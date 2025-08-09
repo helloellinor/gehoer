@@ -11,8 +11,8 @@ type SmuflData struct {
 }
 
 type GlyphBBox struct {
-	BBoxNE []float64 `json:"bBoxNE"` // [x, y]
-	BBoxSW []float64 `json:"bBoxSW"` // [x, y]
+	NE []float64 `json:"bBoxNE"` // [x, y]
+	SW []float64 `json:"bBoxSW"` // [x, y]
 }
 
 // LoadSmuflMetadata loads SMuFL JSON metadata from file
