@@ -1,4 +1,4 @@
-package main
+package metadata
 
 // units.go - SMUFL-compliant unit system
 // Based on: https://w3c.github.io/smufl/latest/specification/scoring-metrics-glyph-registration.html
@@ -35,19 +35,19 @@ var (
 	// Font load size for HiDPI
 	FontLoadSize = EmSizePx * FontLoadMultiplier
 
+	// SMUFL bounding box scale (1 SMUFL unit = 1 staff space)
+	SMUFLBBoxScale = StaffSpacePx
+
 	// Grid spacing (aligned to staff spaces)
 	GridSpacingPx = int(StaffSpacePx * GridSpacingInStaffSpaces)
 
 	// Grid font size (readable relative to em size)
 	GridFontSize = int32(EmSizePx / 15)
-
-	// SMUFL bounding box scale (1 SMUFL unit = 1 staff space)
-	SMUFLBBoxScale = StaffSpacePx
 )
 
 // SMUFL Unit Conversion Functions
 
-// EmsToPixels converts em units to pixels
+// EmsToPixels converts em units to pixels ?Doubtful, but kept for consistency?
 func EmsToPixels(ems float32) float32 {
 	return ems * EmPx
 }

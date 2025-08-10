@@ -1,4 +1,4 @@
-package main
+package localization
 
 import "strings"
 
@@ -7,8 +7,8 @@ type NoteSystem string
 
 const (
 	International NoteSystem = "international" // C D E F G A B
-	Nynorsk      NoteSystem = "nynorsk"       // C D E F G A H
-	German       NoteSystem = "german"        // C D E F G A H (with B for Bb)
+	Nynorsk       NoteSystem = "nynorsk"       // C D E F G A H
+	German        NoteSystem = "german"        // C D E F G A H (with B for Bb)
 )
 
 // KeySignature represents a key signature with its tonic and mode
@@ -35,11 +35,11 @@ func (n NoteName) String() string {
 
 // Localization holds all localized strings and note systems
 type Localization struct {
-	Language     string
-	NoteSystem   NoteSystem
-	Terms        map[string]string
-	NoteNames    map[int]string // MIDI note number to localized name
-	KeySignature KeySignature   // Current key context
+	Language      string
+	NoteSystem    NoteSystem
+	Terms         map[string]string
+	NoteNames     map[int]string // MIDI note number to localized name
+	KeySignature  KeySignature   // Current key context
 	KeySignatures []KeySignature // All available key signatures
 }
 
@@ -67,67 +67,67 @@ func NewNynorskLocalization(keyTonic, keyMode string) *Localization {
 			"clef":           "nøkkel",
 			"time_signature": "taktart",
 			"key_signature":  "forteikn",
-			
+
 			// Modes (toneartar)
-			"ionian":     "ionisk",      // same as major/dur
+			"ionian":     "ionisk", // same as major/dur
 			"dorian":     "dorisk",
 			"phrygian":   "frygisk",
 			"lydian":     "lydisk",
-			"mixolydian": "miksisk",     // or miksolydisk
-			"aeolian":    "æolisk",      // same as minor/moll
+			"mixolydian": "miksisk", // or miksolydisk
+			"aeolian":    "æolisk",  // same as minor/moll
 			"locrian":    "lokrisk",
-			
+
 			// Note values
 			"whole_note":         "heilnote",
-			"half_note":          "halvnote", 
+			"half_note":          "halvnote",
 			"quarter_note":       "fjerdedelsnote",
 			"eighth_note":        "åttedelsnote",
 			"sixteenth_note":     "sekstendelsnote",
 			"thirty_second_note": "trettitodelelsnote",
 			"sixty_fourth_note":  "sekstifjerdelelsnote",
-			
+
 			// Accidentals
-			"sharp":         "krysz",
-			"flat":          "b",
-			"natural":       "oppløysningsteikn",
-			"double_sharp":  "dobbeltkrysz",
-			"double_flat":   "dobbelt-b",
-			"iss":           "iss", // Norwegian sharp suffix
-			"ess":           "ess", // Norwegian flat suffix
-			
+			"sharp":        "krysz",
+			"flat":         "b",
+			"natural":      "oppløysningsteikn",
+			"double_sharp": "dobbeltkrysz",
+			"double_flat":  "dobbelt-b",
+			"iss":          "iss", // Norwegian sharp suffix
+			"ess":          "ess", // Norwegian flat suffix
+
 			// Octave designations (Norwegian system)
-			"subcontra":     "subkontra",
-			"contra":        "kontra",
-			"great":         "store", 
-			"small":         "vesle",
-			"one_line":      "einstroken", // c¹
-			"two_line":      "tostroken",  // c²
-			"three_line":    "trestroken", // c³
-			"four_line":     "firestroken", // c⁴
-			"five_line":     "femstroken", // c⁵
-			
+			"subcontra":  "subkontra",
+			"contra":     "kontra",
+			"great":      "store",
+			"small":      "vesle",
+			"one_line":   "einstroken",  // c¹
+			"two_line":   "tostroken",   // c²
+			"three_line": "trestroken",  // c³
+			"four_line":  "firestroken", // c⁴
+			"five_line":  "femstroken",  // c⁵
+
 			// Intervals - basic
-			"unison":        "prim",
-			"second":        "sekund",
-			"third":         "ters",
-			"fourth":        "kvart",
-			"fifth":         "kvint",
-			"sixth":         "sekst",
-			"seventh":       "septim",
-			"octave":        "oktav",
-			
+			"unison":  "prim",
+			"second":  "sekund",
+			"third":   "ters",
+			"fourth":  "kvart",
+			"fifth":   "kvint",
+			"sixth":   "sekst",
+			"seventh": "septim",
+			"octave":  "oktav",
+
 			// Interval qualities (Norwegian)
-			"diminished":         "forminska",
-			"interval_minor":     "vesle",     
-			"interval_major":     "store",     
-			"perfect":            "rein",
-			"augmented":          "forstørra",
-			"doubly_diminished":  "dobbelforminska",
-			"doubly_augmented":   "dobbelforstørra",
-			
+			"diminished":        "forminska",
+			"interval_minor":    "vesle",
+			"interval_major":    "store",
+			"perfect":           "rein",
+			"augmented":         "forstørra",
+			"doubly_diminished": "dobbelforminska",
+			"doubly_augmented":  "dobbelforstørra",
+
 			// Specific intervals
 			"minor_second":     "vesle sekund",
-			"major_second":     "store sekund", 
+			"major_second":     "store sekund",
 			"minor_third":      "vesle ters",
 			"major_third":      "store ters",
 			"perfect_fourth":   "rein kvart",
@@ -139,24 +139,24 @@ func NewNynorskLocalization(keyTonic, keyMode string) *Localization {
 			"minor_seventh":    "vesle septim",
 			"major_seventh":    "store septim",
 			"perfect_octave":   "rein oktav",
-			
+
 			// Extended intervals
-			"ninth":              "none",
-			"eleventh":           "undecim",
-			"thirteenth":         "terdecim",
-			"minor_ninth":        "vesle none",
-			"major_ninth":        "store none",
-			"perfect_eleventh":   "rein undecim",
-			"sharp_eleventh":     "forstørra undecim",
-			"minor_thirteenth":   "vesle terdecim",
-			"major_thirteenth":   "store terdecim",
+			"ninth":            "none",
+			"eleventh":         "undecim",
+			"thirteenth":       "terdecim",
+			"minor_ninth":      "vesle none",
+			"major_ninth":      "store none",
+			"perfect_eleventh": "rein undecim",
+			"sharp_eleventh":   "forstørra undecim",
+			"minor_thirteenth": "vesle terdecim",
+			"major_thirteenth": "store terdecim",
 		},
 		NoteNames: make(map[int]string),
 	}
-	
+
 	// Initialize all key signatures
 	loc.initializeKeySignatures()
-	
+
 	return loc
 }
 
@@ -164,55 +164,55 @@ func NewNynorskLocalization(keyTonic, keyMode string) *Localization {
 func (l *Localization) initializeKeySignatures() {
 	l.KeySignatures = []KeySignature{
 		// Major keys (dur)
-		{"C", "dur"},      // C major - no accidentals
-		{"G", "dur"},      // G major - 1 sharp (fiss)
-		{"D", "dur"},      // D major - 2 sharps (fiss, ciss)
-		{"A", "dur"},      // A major - 3 sharps (fiss, ciss, giss)
-		{"E", "dur"},      // E major - 4 sharps (fiss, ciss, giss, diss)
-		{"H", "dur"},      // B major - 5 sharps (fiss, ciss, giss, diss, aiss)
-		{"fiss", "dur"},   // F# major - 6 sharps
-		{"ciss", "dur"},   // C# major - 7 sharps
-		
-		{"F", "dur"},      // F major - 1 flat (b)
-		{"b", "dur"},      // Bb major - 2 flats (b, ess)
-		{"ess", "dur"},    // Eb major - 3 flats (b, ess, ass)
-		{"ass", "dur"},    // Ab major - 4 flats (b, ess, ass, dess)
-		{"dess", "dur"},   // Db major - 5 flats (b, ess, ass, dess, gess)
-		{"gess", "dur"},   // Gb major - 6 flats
-		{"cess", "dur"},   // Cb major - 7 flats
-		
+		{"C", "dur"},    // C major - no accidentals
+		{"G", "dur"},    // G major - 1 sharp (fiss)
+		{"D", "dur"},    // D major - 2 sharps (fiss, ciss)
+		{"A", "dur"},    // A major - 3 sharps (fiss, ciss, giss)
+		{"E", "dur"},    // E major - 4 sharps (fiss, ciss, giss, diss)
+		{"H", "dur"},    // B major - 5 sharps (fiss, ciss, giss, diss, aiss)
+		{"fiss", "dur"}, // F# major - 6 sharps
+		{"ciss", "dur"}, // C# major - 7 sharps
+
+		{"F", "dur"},    // F major - 1 flat (b)
+		{"b", "dur"},    // Bb major - 2 flats (b, ess)
+		{"ess", "dur"},  // Eb major - 3 flats (b, ess, ass)
+		{"ass", "dur"},  // Ab major - 4 flats (b, ess, ass, dess)
+		{"dess", "dur"}, // Db major - 5 flats (b, ess, ass, dess, gess)
+		{"gess", "dur"}, // Gb major - 6 flats
+		{"cess", "dur"}, // Cb major - 7 flats
+
 		// Minor keys (moll)
-		{"a", "moll"},     // A minor - no accidentals (relative to C major)
-		{"e", "moll"},     // E minor - 1 sharp (fiss)
-		{"h", "moll"},     // B minor - 2 sharps (fiss, ciss)
-		{"fiss", "moll"},  // F# minor - 3 sharps (fiss, ciss, giss)
-		{"ciss", "moll"},  // C# minor - 4 sharps (fiss, ciss, giss, diss)
-		{"giss", "moll"},  // G# minor - 5 sharps (fiss, ciss, giss, diss, aiss)
-		{"diss", "moll"},  // D# minor - 6 sharps
-		{"aiss", "moll"},  // A# minor - 7 sharps
-		
-		{"d", "moll"},     // D minor - 1 flat (b)
-		{"g", "moll"},     // G minor - 2 flats (b, ess)
-		{"c", "moll"},     // C minor - 3 flats (b, ess, ass)
-		{"f", "moll"},     // F minor - 4 flats (b, ess, ass, dess)
-		{"b", "moll"},     // Bb minor - 5 flats (b, ess, ass, dess, gess)
-		{"ess", "moll"},   // Eb minor - 6 flats
-		{"ass", "moll"},   // Ab minor - 7 flats
-		
+		{"a", "moll"},    // A minor - no accidentals (relative to C major)
+		{"e", "moll"},    // E minor - 1 sharp (fiss)
+		{"h", "moll"},    // B minor - 2 sharps (fiss, ciss)
+		{"fiss", "moll"}, // F# minor - 3 sharps (fiss, ciss, giss)
+		{"ciss", "moll"}, // C# minor - 4 sharps (fiss, ciss, giss, diss)
+		{"giss", "moll"}, // G# minor - 5 sharps (fiss, ciss, giss, diss, aiss)
+		{"diss", "moll"}, // D# minor - 6 sharps
+		{"aiss", "moll"}, // A# minor - 7 sharps
+
+		{"d", "moll"},   // D minor - 1 flat (b)
+		{"g", "moll"},   // G minor - 2 flats (b, ess)
+		{"c", "moll"},   // C minor - 3 flats (b, ess, ass)
+		{"f", "moll"},   // F minor - 4 flats (b, ess, ass, dess)
+		{"b", "moll"},   // Bb minor - 5 flats (b, ess, ass, dess, gess)
+		{"ess", "moll"}, // Eb minor - 6 flats
+		{"ass", "moll"}, // Ab minor - 7 flats
+
 		// Church modes on C (examples)
-		{"C", "ionisk"},    // C Ionian (same as C major)
-		{"C", "dorisk"},    // C Dorian
-		{"C", "frygisk"},   // C Phrygian
-		{"C", "lydisk"},    // C Lydian
-		{"C", "miksisk"},   // C Mixolydian
-		{"C", "æolisk"},    // C Aeolian (same as C minor)
-		{"C", "lokrisk"},   // C Locrian
-		
+		{"C", "ionisk"},  // C Ionian (same as C major)
+		{"C", "dorisk"},  // C Dorian
+		{"C", "frygisk"}, // C Phrygian
+		{"C", "lydisk"},  // C Lydian
+		{"C", "miksisk"}, // C Mixolydian
+		{"C", "æolisk"},  // C Aeolian (same as C minor)
+		{"C", "lokrisk"}, // C Locrian
+
 		// Common modes in other keys
-		{"D", "dorisk"},    // D Dorian (popular in folk music)
-		{"E", "frygisk"},   // E Phrygian
-		{"F", "lydisk"},    // F Lydian
-		{"G", "miksisk"},   // G Mixolydian
+		{"D", "dorisk"},  // D Dorian (popular in folk music)
+		{"E", "frygisk"}, // E Phrygian
+		{"F", "lydisk"},  // F Lydian
+		{"G", "miksisk"}, // G Mixolydian
 	}
 }
 
@@ -224,30 +224,30 @@ func (l *Localization) generateNynorskNoteNames() {
 		semitone int
 	}{
 		{"C", 0},
-		{"ciss", 1},    // C# 
+		{"ciss", 1}, // C#
 		{"D", 2},
-		{"diss", 3},    // D# 
+		{"diss", 3}, // D#
 		{"E", 4},
 		{"F", 5},
-		{"fiss", 6},    // F#
+		{"fiss", 6}, // F#
 		{"G", 7},
-		{"giss", 8},    // G#
+		{"giss", 8}, // G#
 		{"A", 9},
-		{"aiss", 10},   // A# 
-		{"H", 11},      // B in international
+		{"aiss", 10}, // A#
+		{"H", 11},    // B in international
 	}
-	
+
 	// Generate note names for MIDI range 0-127
 	for midi := 0; midi <= 127; midi++ {
 		octave := (midi / 12) - 1
 		semitone := midi % 12
-		
+
 		// Get base note name, considering key signature
 		noteName := l.getNoteNameInKey(chromaticNotes[semitone].name, semitone)
-		
+
 		// Add octave designation using Norwegian system
 		octaveDesignation := l.getOctaveDesignation(octave, noteName)
-		
+
 		l.NoteNames[midi] = noteName + octaveDesignation
 	}
 }
@@ -258,28 +258,28 @@ func (l *Localization) getNoteNameInKey(defaultName string, semitone int) string
 	if semitone == 10 {
 		return "b"
 	}
-	
+
 	// Consider key signature for enharmonic choices
 	switch l.KeySignature.Tonic {
 	case "C", "G", "D", "A", "E", "H", "fiss", "ciss": // Sharp keys
 		// Prefer sharp names where applicable
 		return defaultName
-	case "F", "b", "ess", "ass", "dess", "gess", "cess": // Flat keys  
+	case "F", "b", "ess", "ass", "dess", "gess", "cess": // Flat keys
 		// Convert to flat equivalents where applicable
 		switch semitone {
 		case 1:
 			return "dess" // Db instead of ciss
 		case 3:
-			return "ess"  // Eb instead of diss
+			return "ess" // Eb instead of diss
 		case 6:
 			return "gess" // Gb instead of fiss
 		case 8:
-			return "ass"  // Ab instead of giss
+			return "ass" // Ab instead of giss
 		case 10:
-			return "b"    // Always "b" in Norwegian
+			return "b" // Always "b" in Norwegian
 		}
 	}
-	
+
 	return defaultName
 }
 
@@ -291,7 +291,7 @@ func (l *Localization) getOctaveDesignation(octave int, noteName string) string 
 	case 0:
 		return "" // subkontra (very rare)
 	case 1:
-		return "" // kontra 
+		return "" // kontra
 	case 2:
 		return "" // store
 	case 3:
@@ -343,7 +343,7 @@ func (l *Localization) GetTerm(key string) string {
 // ConvertNoteToMIDI converts a Norwegian note name string to MIDI number
 func (l *Localization) ConvertNoteToMIDI(noteName string, octave int) int {
 	note := strings.ToLower(strings.TrimSpace(noteName))
-	
+
 	var semitone int
 	switch note {
 	// Natural notes
@@ -363,7 +363,7 @@ func (l *Localization) ConvertNoteToMIDI(noteName string, octave int) int {
 		semitone = 11
 	case "b": // This is Hb (H flat) in Norwegian!
 		semitone = 10
-		
+
 	// Sharp variants (iss)
 	case "ciss":
 		semitone = 1
@@ -379,7 +379,7 @@ func (l *Localization) ConvertNoteToMIDI(noteName string, octave int) int {
 		semitone = 10
 	case "hiss":
 		semitone = 0 // H# = C
-		
+
 	// Flat variants (ess)
 	case "cess":
 		semitone = 11 // Cb = B/H
@@ -394,11 +394,11 @@ func (l *Localization) ConvertNoteToMIDI(noteName string, octave int) int {
 	case "ass":
 		semitone = 8 // Ab = G#
 	// Note: "b" is used instead of "hess" for Hb in Norwegian
-		
+
 	default:
 		return -1 // Invalid note
 	}
-	
+
 	return (octave+1)*12 + semitone
 }
 
