@@ -11,6 +11,18 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// usedGlyphs lists the SMuFL glyphs that get rasterised into the font atlas.
+var usedGlyphs = []string{
+	"gClef", "fClef", "cClef",
+	"noteheadWhole", "noteheadHalf", "noteheadBlack",
+	"accidentalSharp", "accidentalFlat", "accidentalNatural",
+	"accidentalDoubleSharp", "accidentalDoubleFlat",
+	"flag8thUp", "flag8thDown", "flag16thUp", "flag16thDown",
+	"restWhole", "restHalf", "restQuarter", "rest8th", "rest16th",
+	"timeSig0", "timeSig1", "timeSig2", "timeSig3", "timeSig4",
+	"timeSig5", "timeSig6", "timeSig7", "timeSig8", "timeSig9",
+}
+
 type MusicFont struct {
 	Metadata          *smufl.Metadata
 	Font              rl.Font
@@ -75,20 +87,20 @@ func LoadMusicFont(smuflRepoPath, fontMetaJSONPath, fontFilePath string, fontSiz
 		return nil, fmt.Errorf("failed to load bounding boxes: %w", err)
 	}
 
-	// Collect all needed runes from metadata:
+	// Load only the glyphs we draw. Loading all ~2900 SMuFL glyphs at this size
+	// needs an 8192x8192 atlas, which is slow and wasteful.
 	var runes []rune
-	for name := range metadata.Glyphs {
-		r, err := metadata.GetGlyphRune(name)
-		if err == nil {
+	for _, name := range usedGlyphs {
+		if r, err := metadata.GetGlyphRune(name); err == nil {
 			runes = append(runes, r)
 		}
 	}
 
-	// Load font with subset of runes (like old fontloader)
 	font := rl.LoadFontEx(fontFilePath, int32(units.FontLoadSizePx), runes, int32(len(runes)))
 	if font.Texture.ID == 0 {
 		return nil, fmt.Errorf("failed to load font texture")
 	}
+	rl.SetTextureFilter(font.Texture, rl.FilterBilinear)
 
 	mf := &MusicFont{
 		Metadata:          metadata,
@@ -166,7 +178,7 @@ func loadBoundingBoxes(jsonPath string) (map[string]GlyphBBox, error) {
 		return nil, fmt.Errorf("failed to read font metadata: %w", err)
 	}
 	var raw struct {
-		GlyphBoundingBoxes map[string]GlyphBBox `json:"glyphBoundingBoxes"`
+		GlyphBoundingBoxes map[string]GlyphBBox `json:"glyphBBoxes"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, fmt.Errorf("failed to parse bounding boxes: %w", err)

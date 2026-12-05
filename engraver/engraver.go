@@ -1,94 +1,147 @@
+// Package engraver turns musical objects into draw commands.
+//
+// Coordinates: y is always the pixel position of the bottom staff line.
+// A staff position counts diatonic steps upwards from that line, so each
+// step is half a staff space (0 = bottom line, 1 = first space, 8 = top line).
 package engraver
 
 import (
-	"gehoer/music"
 	"gehoer/musicfont"
 	"gehoer/renderer"
 	"gehoer/units"
 )
 
 type Engraver struct {
-	Score     *music.Score
 	MusicFont *musicfont.MusicFont
-	fontSize  float32
 }
 
-func NewEngraver(score *music.Score, musicFont *musicfont.MusicFont) *Engraver {
-	return &Engraver{
-		Score:     score,
-		MusicFont: musicFont,
-		fontSize:  units.FontRenderSizePx, // load from your global settings
-	}
+func NewEngraver(musicFont *musicfont.MusicFont) *Engraver {
+	return &Engraver{MusicFont: musicFont}
 }
 
-// CreateGlyphCommand helper to create a glyph command by its name, with color
-func (e *Engraver) CreateGlyphCommand(glyphName string, x, y float32, color renderer.Color) *renderer.GlyphCommand {
-	glyph, ok := e.MusicFont.GetGlyph(glyphName)
+func ss(staffSpaces float64) float32 {
+	return units.StaffSpacesToPixels(float32(staffSpaces))
+}
+
+// PosY returns the pixel y of a staff position.
+func PosY(y float32, pos int) float32 {
+	return y - ss(float64(pos)*0.5)
+}
+
+// GlyphWidth returns the width of a glyph in pixels (0 if unknown).
+func (e *Engraver) GlyphWidth(name string) float32 {
+	g, ok := e.MusicFont.GetGlyph(name)
 	if !ok {
-		// Return nil for missing glyph - caller should check
-		return nil
+		return 0
 	}
-	cmd := renderer.NewGlyphCommand(e.MusicFont.Font, glyph.Codepoint, renderer.Vector2{X: x, Y: y}, e.fontSize, color)
-	return &cmd
+	return ss(g.BBox.Width())
 }
 
-func (e *Engraver) MeasureLengthPx(measure *music.Measure) float32 {
-	totalWidth := float32(0)
-	spacing := units.StaffSpacesToPixels(2) // pixels between glyphs, tweak as needed
-
-	for _, elem := range measure.Elements {
-		glyphName := elem.GlyphName()
-		glyph, ok := e.MusicFont.GetGlyph(glyphName)
-		if !ok {
-			// fallback width for missing glyphs (e.g. 10 px)
-			totalWidth += units.StaffSpacesToPixels(2) + spacing
-			continue
-		}
-		bboxWidth := e.bboxWidthInPixels(glyph.BBox)
-		totalWidth += bboxWidth + spacing
+// Glyph draws a glyph with its SMuFL origin at (x, baselineY).
+func (e *Engraver) Glyph(buf *renderer.CommandBuffer, name string, x, baselineY float32, color renderer.Color) {
+	g, ok := e.MusicFont.GetGlyph(name)
+	if !ok {
+		return
 	}
-	return totalWidth
+	// raylib positions text by the top of the line box; the baseline of this
+	// font sits exactly in the middle of it (see settings.RaylibFontScaleFactor).
+	pos := renderer.Vector2{X: x, Y: baselineY - units.FontRenderSizePx/2}
+	buf.AddCommand(renderer.NewGlyphCommand(e.MusicFont.Font, g.Codepoint, pos, units.FontRenderSizePx, color))
 }
 
-// Helper to calculate pixel width from GlyphBBox
-func (e *Engraver) bboxWidthInPixels(bbox musicfont.GlyphBBox) float32 {
-	// bbox.NE[0] = northeast x; bbox.SW[0] = southwest x
-	widthStaffSpaces := bbox.NE[0] - bbox.SW[0]
-	return units.StaffSpacesToPixels(float32(widthStaffSpaces))
+// Staff draws the five staff lines from x to x+width.
+func (e *Engraver) Staff(buf *renderer.CommandBuffer, x, y, width float32, color renderer.Color) {
+	thickness := ss(e.MusicFont.EngravingDefaults.StaffLineThickness)
+	for line := 0; line < 5; line++ {
+		ly := PosY(y, line*2)
+		buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: x, Y: ly}, renderer.Vector2{X: x + width, Y: ly}, thickness, color))
+	}
 }
 
-// GenerateDrawCommands creates draw commands for the entire score (simplified example)
-func (e *Engraver) GenerateDrawCommands(originX, originY float32, buffer *renderer.CommandBuffer) {
-	x := originX
-	y := originY
+// Barline draws a thin barline across the staff at x.
+func (e *Engraver) Barline(buf *renderer.CommandBuffer, x, y float32, color renderer.Color) {
+	thickness := ss(e.MusicFont.EngravingDefaults.ThinBarlineThickness)
+	half := ss(e.MusicFont.EngravingDefaults.StaffLineThickness) / 2
+	buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: x, Y: PosY(y, 8) - half}, renderer.Vector2{X: x, Y: y + half}, thickness, color))
+}
 
-	for _, measure := range e.Score.Measures {
-		staffLength := e.MeasureLengthPx(measure)
-		e.GenerateStaffCommands(x, y, staffLength, renderer.Black, buffer)
-
-		// Draw clef if present
-		if measure.Clef != "" {
-			if cmd := e.CreateGlyphCommand(measure.Clef, x, y, renderer.Black); cmd != nil {
-				buffer.AddCommand(*cmd)
-			}
-			x += 40 // arbitrary advance, use glyph bbox width ideally
-		}
-
-		// Draw measure elements (notes/rests/etc)
-		for _, elem := range measure.Elements {
-			switch el := elem.(type) {
-			case *music.Note:
-				e.GenerateNoteCommands(el, x, y, renderer.Black, buffer)
-				x += 20 // advance x by some spacing (replace with glyph bbox width)
-			default:
-				if cmd := e.CreateGlyphCommand(el.GlyphName(), x, y, renderer.Black); cmd != nil {
-					buffer.AddCommand(*cmd)
-				}
-				x += 20
-			}
-		}
-
-		// Draw barline (not shown)
-		x += units.StaffSpacesToPixels(5) // some margin after each measure
+// Clef draws a clef on the line it belongs to.
+func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string, x, y float32, color renderer.Color) {
+	pos := 4 // cClef: middle line
+	switch name {
+	case "gClef":
+		pos = 2
+	case "fClef":
+		pos = 6
 	}
+	e.Glyph(buf, name, x, PosY(y, pos), color)
+}
+
+// Note draws a notehead at staff position pos with its left edge at x,
+// including ledger lines, an optional accidental ("sharp", "flat", "natural",
+// "doublesharp", "doubleflat")
+// and a stem unless it is a whole note. accidentalShift moves the accidental
+// further left (in pixels), for when another notehead is in the way.
+func (e *Engraver) Note(buf *renderer.CommandBuffer, notehead string, x, y float32, pos int, accidental string, accidentalShift float32, color renderer.Color) {
+	g, ok := e.MusicFont.GetGlyph(notehead)
+	if !ok {
+		return
+	}
+	defaults := e.MusicFont.EngravingDefaults
+	noteY := PosY(y, pos)
+	width := ss(g.BBox.Width())
+
+	// Ledger lines
+	ext := ss(defaults.LegerLineExtension)
+	ledger := func(p int) {
+		ly := PosY(y, p)
+		buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: x - ext, Y: ly}, renderer.Vector2{X: x + width + ext, Y: ly}, ss(defaults.LegerLineThickness), color))
+	}
+	for p := -2; p >= pos; p -= 2 {
+		ledger(p)
+	}
+	for p := 10; p <= pos; p += 2 {
+		ledger(p)
+	}
+
+	e.Glyph(buf, notehead, x, noteY, color)
+
+	if name := accidentalGlyph(accidental); name != "" {
+		accX := x - e.GlyphWidth(name) - ss(0.3) - accidentalShift
+		e.Glyph(buf, name, accX, noteY, color)
+	}
+
+	if notehead != "noteheadWhole" {
+		stemThickness := ss(defaults.StemThickness)
+		length := ss(3.5)
+		var sx, sy, ey float32
+		if pos < 4 { // below the middle line: stem up, on the right
+			a := g.Anchors["stemUpSE"]
+			sx = x + ss(a[0]) - stemThickness/2
+			sy = noteY - ss(a[1])
+			ey = noteY - length
+		} else {
+			a := g.Anchors["stemDownNW"]
+			sx = x + ss(a[0]) + stemThickness/2
+			sy = noteY - ss(a[1])
+			ey = noteY + length
+		}
+		buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: sx, Y: sy}, renderer.Vector2{X: sx, Y: ey}, stemThickness, color))
+	}
+}
+
+func accidentalGlyph(acc string) string {
+	switch acc {
+	case "sharp":
+		return "accidentalSharp"
+	case "flat":
+		return "accidentalFlat"
+	case "natural":
+		return "accidentalNatural"
+	case "doublesharp":
+		return "accidentalDoubleSharp"
+	case "doubleflat":
+		return "accidentalDoubleFlat"
+	}
+	return ""
 }
