@@ -1,0 +1,31 @@
+#!/bin/sh
+# Byggjer ein usignert APK av Gehør frå Kjeldekoden, for F-Droid.
+# Treng: Go, Android SDK (ANDROID_HOME), NDK (ANDROID_NDK_HOME), javac, zip.
+set -e
+cd "$(dirname "$0")"
+SDK=${ANDROID_HOME:?}
+NDK=${ANDROID_NDK_HOME:-$(ls -d "$SDK"/ndk/* | sort -V | tail -1)}
+BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+PLATFORM=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)
+HOST=$(ls "$NDK/toolchains/llvm/prebuilt" | head -1)
+OUT=build/fdroid
+rm -rf "$OUT" && mkdir -p "$OUT/lib/arm64-v8a"
+
+RAYLIB=$(go list -m -f '{{.Dir}}' github.com/gen2brain/raylib-go/raylib)
+CGO_CFLAGS="-I$RAYLIB/external/android/native_app_glue" \
+CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
+CC="$NDK/toolchains/llvm/prebuilt/$HOST/bin/aarch64-linux-android30-clang" \
+	go build -trimpath -buildvcs=false -buildmode=c-shared \
+	-ldflags="-s -w -buildid= -extldflags=-Wl,-soname,libgehoer.so,-z,max-page-size=16384,--build-id=none" \
+	-o "$OUT/lib/arm64-v8a/libgehoer.so" .
+rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
+
+"$BT/aapt2" compile -o "$OUT/res.zip" android/res/mipmap/icon.png
+mkdir -p "$OUT/classes"
+javac -source 11 -target 11 -nowarn -cp "$PLATFORM/android.jar" -d "$OUT/classes" android/java/no/gehoer/*.java
+"$BT/d8" --release --min-api 30 --lib "$PLATFORM/android.jar" --output "$OUT" $(find "$OUT/classes" -name '*.class')
+"$BT/aapt2" link -o "$OUT/base.apk" -I "$PLATFORM/android.jar" \
+	--manifest android/AndroidManifest.xml "$OUT/res.zip"
+(cd "$OUT" && zip -qr -X base.apk lib classes.dex)
+"$BT/zipalign" -f -P 16 4 "$OUT/base.apk" build/Gehoer-unsigned.apk
+echo build/Gehoer-unsigned.apk

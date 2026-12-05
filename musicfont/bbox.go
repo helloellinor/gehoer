@@ -1,28 +1,11 @@
 package musicfont
 
-import (
-	"encoding/json"
-	"fmt"
-	"os"
-)
-
-// GlyphBBox defines the bounding box for a glyph in staff spaces.
+// GlyphBBox defines the bounding box for a glyph in staff spaces,
+// as found under "glyphBBoxes" in SMuFL font metadata.
 type GlyphBBox struct {
-	SW [2]float64 `json:"sw"` // southwest corner
-	NE [2]float64 `json:"ne"` // northeast corner
+	SW [2]float64 `json:"bBoxSW"` // southwest corner
+	NE [2]float64 `json:"bBoxNE"` // northeast corner
 }
 
-// LoadBoundingBoxes loads glyph bounding boxes from a JSON file.
-func LoadBoundingBoxes(path string) (map[string]GlyphBBox, error) {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read bounding boxes JSON: %w", err)
-	}
-
-	var bboxes map[string]GlyphBBox
-	if err := json.Unmarshal(data, &bboxes); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal bounding boxes JSON: %w", err)
-	}
-
-	return bboxes, nil
-}
+// Width returns the bounding box width in staff spaces.
+func (b GlyphBBox) Width() float64 { return b.NE[0] - b.SW[0] }
