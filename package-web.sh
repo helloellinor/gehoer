@@ -119,7 +119,11 @@ sed -i '' "s|\"./puff-arbeidar.js\"|\"./puff-arbeidar.js?v=$V\"|" "$OUT/lasting.
 # the game is kept on the device (web/sw.js) until a new build is out: the
 # fingerprint of every file of the build tells them apart
 VER=$(cd "$OUT" && find . -type f | LC_ALL=C sort | xargs cat | shasum | cut -c1-12)
+# the files the page asks for with ?v= are kept under that address
+VERSJONERT='(index|lasting|lagring|ljod|puff-arbeidar)\.js'
+VERSJONERT="$VERSJONERT|main(-touch)?\.wasm\.gz"
 FILER=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort \
+	| sed -E "s#^(\./($VERSJONERT))\$#\1?v=$V#" \
 	| sed 's|.*|"&"|' | paste -sd, -)
 sed -e "s|__VERSJON__|$VER|" -e "s|__FILER__|[$FILER]|" web/sw.js > "$OUT/sw.js"
 sed -i '' "s|<meta charset=\"utf-8\">|<meta charset=\"utf-8\">\\
