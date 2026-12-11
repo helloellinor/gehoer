@@ -29,7 +29,10 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
   // the old builds' files go
-  for (const k of await caches.keys()) if (k.startsWith("gehoer-") && k !== LAGER) await caches.delete(k);
+  // (gehoer-topp is the top page's, web/sw-topp.js: it stays)
+  for (const k of await caches.keys())
+    if (k.startsWith("gehoer-") && k !== LAGER && k !== "gehoer-topp")
+      await caches.delete(k);
   await self.clients.claim();
 })()));
 
@@ -48,7 +51,10 @@ self.addEventListener("fetch", (e) => {
 // device says it has no net: behind a VPN (Tailscale on the phone) a dead
 // net never answers, and Chrome waited on a white page (Sak 39)
 function snøggHent(req, opt, ms = 3500) {
-  if (self.navigator?.onLine === false) return Promise.reject(new Error("utan nett"));
+  // «no net» from the browser only shortens the wait: Firefox on Android
+  // kept saying it after the net was back, and the page never updated
+  // (Sak 114)
+  if (self.navigator?.onLine === false) ms = 1000;
   return new Promise((ok, feil) => {
     const t = setTimeout(() => feil(new Error("tidsavbrot")), ms);
     fetch(req, opt).then((s) => { clearTimeout(t); ok(s); }, (e) => { clearTimeout(t); feil(e); });
@@ -73,8 +79,10 @@ async function side(req) {
 // lagra answers from the store, and fetches and keeps what it lacks.
 async function lagra(req) {
   const lager = await caches.open(LAGER);
-  // ?v= only keeps the browser's own cache apart; this store is the build's
-  const har = await lager.match(req, { ignoreSearch: true });
+  // the whole address, ?v= too: an old worker woken again has forgotten
+  // that a newer game is out, and must not give its files to the new
+  // page (Sak 108)
+  const har = await lager.match(req);
   if (har) return har;
   const svar = await fetch(req);
   if (svar.status === 200) lager.put(req, svar.clone()).catch(() => {}); // a full store: then from the net next time too
