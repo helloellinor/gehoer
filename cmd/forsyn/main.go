@@ -134,10 +134,16 @@ func main() {
 		g.PreviewRhythm(st, 2, true)
 		shoot("rytme-notar-" + name + ".png")
 	}
-	for step, name := range []string{"hoyr", "stavingar", "sjaa",
-		"les"} {
+	for step, name := range []string{"hoyr", "stavingar",
+		"les-stavingar", "les"} {
 		g.PreviewRhythm(0, step, false)
 		shoot("rytme-steg-" + name + ".png")
+	}
+	// two hands: each stage with who strikes, answered
+	for i, name := range []string{"saman", "annankvar", "puls",
+		"to-rytmar", "to-mot-tre"} {
+		g.PreviewRhythm(6+i, 1, true)
+		shoot("rytme-hender-" + name + ".png")
 	}
 	g.PreviewRhythm(0, 0, true)
 	shoot("rytme-steg-hoyr-svara.png")

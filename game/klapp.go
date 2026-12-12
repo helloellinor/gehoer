@@ -22,13 +22,29 @@ func clap() *sound.Clip {
 // ms, and from 30 ms the tail, dying over a tenth of a second; a
 // little of a brighter band on top for the snap. 0.25 s in all.
 func makeClap() *sound.Clip {
+	return makeClapAt(1)
+}
+
+var lowClapClip *sound.Clip
+
+// lowClap is the left hand's clap: the same, an octave darker, so
+// the two hands are heard apart.
+func lowClap() *sound.Clip {
+	if lowClapClip == nil {
+		lowClapClip = makeClapAt(0.5)
+	}
+	return lowClapClip
+}
+
+// makeClapAt makes the clap with its bands at pitch times their own.
+func makeClapAt(pitch float64) *sound.Clip {
 	mix := make([]float64, int(clickRate*0.25))
 	ms := func(t float64) int { return int(clickRate * t / 1000) }
 	for i := 0; i < 3; i++ {
-		keyClick(mix, ms(float64(i)*10), 1100, 4, 420, 1)
+		keyClick(mix, ms(float64(i)*10), 1100*pitch, 4, 420, 1)
 	}
-	keyClick(mix, ms(30), 1100, 4, 30, 0.9)
-	keyClick(mix, ms(30), 2400, 5, 55, 0.25)
+	keyClick(mix, ms(30), 1100*pitch, 4, 30, 0.9)
+	keyClick(mix, ms(30), 2400*pitch, 5, 55, 0.25)
 	// 0.6 of full scale: over the beat's click, under the piano
 	peak := 0.0
 	for _, v := range mix {
