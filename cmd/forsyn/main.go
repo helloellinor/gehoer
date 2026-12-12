@@ -126,6 +126,8 @@ func main() {
 	shoot("kvintsirkel.png")
 	g.PreviewCircle(true)
 	shoot("kvintsirkel-feil.png")
+	g.PreviewCircleList()
+	shoot("kvintsirkel-leksjonar.png")
 	g.PreviewGroup(5)
 	shoot("side-rytme.png")
 	// each stage's notes, answered; and the four steps of the first
