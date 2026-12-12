@@ -500,7 +500,7 @@ func (g *Game) updateRhythm() {
 			g.judgeRhythm()
 		}
 	}
-	if pressed(again) && r.state != rhythmPlays {
+	if r.state != rhythmPlays && pressed(again) {
 		if r.state == rhythmDone {
 			g.replayRhythm()
 		} else {
