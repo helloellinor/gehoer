@@ -5,11 +5,16 @@ import "testing"
 // A bar is always four beats, never begins with silence, and its
 // strokes are those of its cells.
 func TestMakeBar(t *testing.T) {
-	for i := 0; i < 500; i++ {
-		bar := makeBar(all(4))
+	for i := 0; i < 2000; i++ {
+		st := rhythmStages[i%len(rhythmStages)]
+		bar := makeBar(st.cells)
 		beats := 0
 		for _, c := range bar {
-			beats += cellBeats(c)
+			beats += cells[c].beats
+			if cells[c].triple != st.triple {
+				t.Fatalf("%s: cell %d of the other meter",
+					st.title, c)
+			}
 		}
 		if beats != rhythmBeats {
 			t.Fatalf("bar %v is %d beats", bar, beats)
@@ -18,8 +23,9 @@ func TestMakeBar(t *testing.T) {
 			t.Fatalf("bar %v begins with silence", bar)
 		}
 	}
-	got := barOnsets([]int{cellTa, cellTaka, cellTaa})
-	want := []float64{0, 1, 1.5, 2}
+	// a tie's second note and a rest are not struck
+	got := barOnsets([]int{cellTieTaka, cellPause, cellTa})
+	want := []float64{0, 0.5, 1.5, 3}
 	if len(got) != len(want) {
 		t.Fatalf("onsets %v, want %v", got, want)
 	}
@@ -43,7 +49,7 @@ func TestJudgeRhythm(t *testing.T) {
 		g.rhythm.state = rhythmDone
 		return g.rhythmRight()
 	}
-	if !judge(0, 1.1, 1.45, 2.15) {
+	if !judge(0, 1.1, 1.45, 2.1) {
 		t.Error("strokes in time judged wrong")
 	}
 	if judge(0, 1, 1.8, 2) {

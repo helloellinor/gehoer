@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"math"
 	"math/rand"
 
@@ -9,26 +10,142 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// Rytme: a bar is heard, then it is played in. Four beats are counted
-// in, the bar sounds over the beat, and the player strikes it back on
-// the pad (the space bar on the Mac). Only the time between the
-// strokes is judged, from the first one on, so a slow sound card or
-// a late start costs nothing. The bar is shown once it is answered:
-// ear first.
+// Rytme: rhythms learned by ear first, then by name, then as notes.
+//
+// What it rests on (Sak 139):
+//   - Sound before symbol: a pattern is heard and played before it
+//     is named, and named before its notes are shown; reading is to
+//     know again what the ear has (Gordon's skill learning sequence:
+//     aural/oral, verbal association, symbolic association).
+//   - The order of the content is Gordon's rhythm content sequence:
+//     the beat and its halves in duple meter, then triple meter, then
+//     divisions, elongations, rests and last ties.
+//   - Syllables carry rhythm better than counting (Bebeau 1982,
+//     Colley 1987). The names here are the user's own: ta, ta-ka.
+//   - The hard part of reading rhythm is holding the pulse, more than
+//     misreading (Univ. of Washington, internal pulse): so the click
+//     goes on while the bar is played in, as an echo in tempo.
+//
+// Each stage has the same four steps, one lesson each (rhythmSteps).
 
-// The cells a bar is built of, each one beat long but ta-a, which is
-// two. A lesson's Choices are indices into these.
+// A cell is a piece of a bar, one or two beats long: its notes, how
+// they are beamed, and its name in syllables.
+type cell struct {
+	name   string
+	beats  int
+	triple bool // of triple meter: the beat is a dotted quarter
+	notes  []rnote
+	beams  [][2]int // notes joined by a beam: first and last
+	beams2 [][2]int // by a second beam (sixteenths)
+}
+
+// rnote is a note of a cell as it is written.
+type rnote struct {
+	at   float64 // in beats from the cell's start
+	head int
+	dot  bool
+	flag bool // a single eighth: a flag on its stem
+	tie  bool // tied to the next note, which is then not struck
+}
+
 const (
-	cellTa    = iota // one stroke on the beat
-	cellTaka         // two strokes: on the beat and half way
-	cellTaa          // one stroke held for two beats
-	cellPause        // a beat of silence
+	headBlack = iota
+	headHalf
+	headRest // a quarter rest: no stroke
 )
 
-var cellNames = [...]string{"ta", "ta-ka", "ta-a", ""}
+// Indices into cells.
+const (
+	cellTa = iota
+	cellTaka
+	cellTiki
+	cellTaTiki
+	cellTikiTa
+	cellTaa
+	cellTaaKa
+	cellPause
+	cellTieTaka
+	cellTieTaa
+	cellTri
+	cellTakada
+	cellTaDa
+)
 
-// rhythmBeats is the length of a bar; rhythmTone is what it sounds on.
-const rhythmBeats, rhythmTone = 4, 67
+var cells = [...]cell{
+	cellTa: {name: "ta", beats: 1, notes: []rnote{{}}},
+	cellTaka: {name: "ta-ka", beats: 1, notes: []rnote{{}, {at: 0.5}},
+		beams: [][2]int{{0, 1}}},
+	cellTiki: {name: "ti-ki-ti-ki", beats: 1,
+		notes: []rnote{{}, {at: 0.25}, {at: 0.5}, {at: 0.75}},
+		beams: [][2]int{{0, 3}}, beams2: [][2]int{{0, 3}}},
+	cellTaTiki: {name: "ta-ti-ki", beats: 1,
+		notes: []rnote{{}, {at: 0.5}, {at: 0.75}},
+		beams: [][2]int{{0, 2}}, beams2: [][2]int{{1, 2}}},
+	cellTikiTa: {name: "ti-ki-ta", beats: 1,
+		notes: []rnote{{}, {at: 0.25}, {at: 0.5}},
+		beams: [][2]int{{0, 2}}, beams2: [][2]int{{0, 1}}},
+	cellTaa: {name: "ta-a", beats: 2,
+		notes: []rnote{{head: headHalf}}},
+	cellTaaKa: {name: "ta-a-ka", beats: 2,
+		notes: []rnote{{dot: true}, {at: 1.5, flag: true}}},
+	cellPause: {name: "", beats: 1,
+		notes: []rnote{{head: headRest}}},
+	// the same sounds as ta-ka ta-ka with the third not struck, and
+	// as ta-a-ka: a tie is another way to write a long tone
+	cellTieTaka: {name: "ta-ka-a-ka", beats: 2,
+		notes: []rnote{{}, {at: 0.5, tie: true}, {at: 1}, {at: 1.5}},
+		beams: [][2]int{{0, 1}, {2, 3}}},
+	cellTieTaa: {name: "ta-a-ka", beats: 2,
+		notes: []rnote{{tie: true}, {at: 1}, {at: 1.5}},
+		beams: [][2]int{{1, 2}}},
+	cellTri: {name: "ta", beats: 1, triple: true,
+		notes: []rnote{{dot: true}}},
+	cellTakada: {name: "ta-ka-da", beats: 1, triple: true,
+		notes: []rnote{{}, {at: 1.0 / 3}, {at: 2.0 / 3}},
+		beams: [][2]int{{0, 2}}},
+	cellTaDa: {name: "ta-da", beats: 1, triple: true,
+		notes: []rnote{{}, {at: 2.0 / 3, flag: true}}},
+}
+
+// rstage is one kind of rhythm content: a card on Rytme's home.
+type rstage struct {
+	title, about string
+	cells        []int
+	bpm          float64
+	triple       bool
+}
+
+// rhythmStages in the order they are learned.
+var rhythmStages = []rstage{
+	{"Ta og ta-ka", "Slaget og dei to halvdelane av det.",
+		[]int{cellTa, cellTaka}, 80, false},
+	{"Tredelt takt", "Slaget delt i tre: ta-ka-da.",
+		[]int{cellTri, cellTakada, cellTaDa}, 72, true},
+	{"Sekstendelar", "Slaget delt i fire: ti-ki-ti-ki.",
+		[]int{cellTa, cellTaka, cellTiki, cellTaTiki, cellTikiTa},
+		66, false},
+	{"Lange notar", "Tonar som varer over fleire slag: ta-a.",
+		[]int{cellTa, cellTaka, cellTaa, cellTaaKa}, 80, false},
+	{"Pausar", "Slag der det er stilt.",
+		[]int{cellTa, cellTaka, cellTaa, cellPause}, 80, false},
+	{"Bindebogar", "To notar bundne saman til éin lang tone.",
+		[]int{cellTa, cellTaka, cellTieTaka, cellTieTaa}, 80, false},
+}
+
+// The four steps of a stage, one lesson each.
+const (
+	stepHear = iota // heard and played in; shown as strokes only
+	stepName        // the syllables are shown as it sounds
+	stepSee         // the notes are shown as it sounds
+	stepRead        // the notes alone: read and played, then heard
+)
+
+var rhythmSteps = [...]string{"Høyr og slå", "Med stavingar",
+	"Sjå notane", "Les og slå"}
+
+// rhythmBeats is the length of a bar asked. Its strokes sound as a
+// clap (klapp.go), the beat as the click of a button.
+const rhythmBeats = 4
 
 // The states of a rhythm question.
 const (
@@ -46,8 +163,9 @@ type cue struct {
 
 // rhythm is the rhythm exercise as it runs.
 type rhythm struct {
-	p, n         int     // program and lesson; p < 0: free practice
-	cells        []int   // what its bars are built of
+	p, n         int // program and lesson; p < 0: free practice
+	stage        rstage
+	step         int
 	beat         float64 // seconds a beat lasts
 	total        int     // questions; 0: endless
 	asked, right int
@@ -57,6 +175,7 @@ type rhythm struct {
 	onsets []float64 // its strokes, in beats from its start
 	state  int
 	start  float64 // when the count began
+	opens  float64 // when the player's strokes begin to count
 	cues   []cue
 	taps   []float64 // when the player struck
 	hit    []bool    // which strokes came at their time
@@ -65,38 +184,39 @@ type rhythm struct {
 	replay bool    // the answered bar is heard again, without a count
 }
 
-// rhythmProgram is the lessons of Rytme.
-func rhythmProgram() Program {
-	l := func(title string, cells []int, n int) Lesson {
-		return Lesson{Title: title, Choices: cells, Questions: n}
+// rhythmPrograms are the stages, each a program of the four steps.
+func rhythmPrograms() []Program {
+	var out []Program
+	for i, st := range rhythmStages {
+		p := Program{ID: fmt.Sprint("rytme-", i+1), Title: st.title,
+			About: st.about, Kind: kindRhythm, Stage: i}
+		for _, step := range rhythmSteps {
+			p.Lessons = append(p.Lessons, Lesson{Title: step,
+				Choices: st.cells, Questions: 8})
+		}
+		out = append(out, p)
 	}
-	return Program{
-		ID:    "rytme",
-		Title: "Rytme",
-		About: "Høyr ein takt og slå han inn: ta, ta-ka og ta-a.",
-		Kind:  kindRhythm,
-		Lessons: []Lesson{
-			l("Ta og ta-ka", []int{cellTa, cellTaka}, 8),
-			l("Ta-a: to slag lang", []int{cellTa, cellTaa}, 8),
-			l("Ta, ta-ka og ta-a",
-				[]int{cellTa, cellTaka, cellTaa}, 10),
-			l("Pausen", []int{cellTa, cellTaka, cellPause}, 10),
-			l("Alt saman", all(4), 12),
-			l("Alt saman, raskare", all(4), 12),
-		},
+	return out
+}
+
+// rhythmAbout is what Rytme is, on its home card.
+const rhythmAbout = "Høyr ein rytme, slå han inn og lær å lesa han."
+
+// rhythmGroup is Rytme's home card: a card for each stage on its
+// own home, in the order they are learned.
+func rhythmGroup(programs []Program) Group {
+	gr := Group{Title: "Rytme", About: rhythmAbout, Kind: kindRhythm}
+	for i, p := range programs {
+		if p.Kind == kindRhythm {
+			gr.Programs = append(gr.Programs, i)
+			gr.Headings = append(gr.Headings, p.Title)
+		}
 	}
+	return gr
 }
 
 // rhythmFreeAbout is what free practice of rhythm is, on its card.
-const rhythmFreeAbout = "Taktar utan ende, med alt i."
-
-// rhythmTempo is the beats a minute of lesson n: the last is faster.
-func rhythmTempo(lessons, n int) float64 {
-	if n == lessons-1 {
-		return 100
-	}
-	return 80
-}
+const rhythmFreeAbout = "Les og slå taktar utan ende, med alt i."
 
 // rhythmAt reports whether program p (p < 0: the open group's free
 // practice) is rhythm.
@@ -113,69 +233,70 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	g.program, g.lessonNo = p, n
-	r := rhythm{p: p, n: n, cells: all(4), beat: 60.0 / 80,
+	// free practice: every duple cell, read
+	free := rstage{bpm: 80, cells: []int{cellTa, cellTaka, cellTiki,
+		cellTaa, cellTaaKa, cellPause, cellTieTaka}}
+	r := rhythm{p: p, n: n, stage: free, step: stepRead,
 		listen: listen}
 	if p >= 0 {
 		prog := g.programs[p]
-		r.cells = prog.Lessons[n].Choices
+		r.stage, r.step = rhythmStages[prog.Stage], n
 		r.total = prog.Lessons[n].Questions
-		r.beat = 60 / rhythmTempo(len(prog.Lessons), n)
 	}
+	if listen {
+		r.step = stepSee // heard with its notes
+	}
+	r.beat = 60 / r.stage.bpm
 	g.rhythm = r
-	g.player.Load(rhythmTone)
 	g.screen = screenRhythm
 	g.nextRhythm()
 }
 
-// nextRhythm makes a new bar and plays it.
+// nextRhythm makes a new bar and begins it.
 func (g *Game) nextRhythm() {
 	r := &g.rhythm
 	old := r.bar
 	for try := 0; try < 20; try++ {
-		r.bar = makeBar(r.cells)
+		r.bar = makeBar(r.stage.cells)
 		if len(barOnsets(r.bar)) >= 2 && !sameBar(r.bar, old) {
 			break
 		}
 	}
 	r.onsets = barOnsets(r.bar)
+	r.replay = false
 	g.playRhythm()
 }
 
-// makeBar fills four beats with cells picked from cells. A bar never
-// begins with silence, and ta-a needs two beats of room.
-func makeBar(cells []int) []int {
+// makeBar fills four beats with cells picked from among from. A bar
+// never begins with silence, and a cell of two beats needs the room.
+func makeBar(from []int) []int {
 	var bar []int
 	for b := 0; b < rhythmBeats; {
-		c := cells[rand.Intn(len(cells))]
-		if c == cellPause && b == 0 || c == cellTaa && b == 3 {
-			c = cellTa
+		c := from[rand.Intn(len(from))]
+		fits := b+cells[c].beats <= rhythmBeats
+		if !fits || c == cellPause && b == 0 {
+			c = from[0] // the stage's plain beat
 		}
 		bar = append(bar, c)
-		b += cellBeats(c)
+		b += cells[c].beats
 	}
 	return bar
 }
 
-// cellBeats is how many beats a cell lasts.
-func cellBeats(c int) int {
-	if c == cellTaa {
-		return 2
-	}
-	return 1
-}
-
-// barOnsets are the strokes of a bar, in beats from its start.
+// barOnsets are the strokes of a bar, in beats from its start: its
+// notes, but not rests and not the notes a tie holds on to.
 func barOnsets(bar []int) []float64 {
 	var out []float64
 	b := 0.0
 	for _, c := range bar {
-		switch c {
-		case cellTa, cellTaa:
-			out = append(out, b)
-		case cellTaka:
-			out = append(out, b, b+0.5)
+		tied := false
+		for _, n := range cells[c].notes {
+			if n.head != headRest && !tied {
+				out = append(out, b+n.at)
+			}
+			tied = n.tie
 		}
-		b += float64(cellBeats(c))
+		b += float64(cells[c].beats)
 	}
 	return out
 }
@@ -192,19 +313,50 @@ func sameBar(a, b []int) bool {
 	return true
 }
 
-// playRhythm counts four beats in and plays the bar over four more.
+// playRhythm begins the question: four beats counted in, the bar
+// over four more, then the click goes on while it is played in, as
+// an echo in tempo. The reading step has no bar to hear: the count,
+// then the player.
 func (g *Game) playRhythm() {
 	r := &g.rhythm
 	r.state, r.taps, r.hit = rhythmPlays, nil, nil
 	r.start = rl.GetTime() + 0.4
 	r.cues = r.cues[:0]
-	for i := 0; i < 2*rhythmBeats; i++ {
+	clicks := 4 * rhythmBeats
+	if r.listen {
+		clicks = 2 * rhythmBeats
+	}
+	for i := 0; i < clicks; i++ {
 		r.cues = append(r.cues, cue{at: r.start + float64(i)*r.beat})
+	}
+	if r.step == stepRead && !r.listen {
+		r.opens = r.start + (rhythmBeats-0.4)*r.beat
+		return
 	}
 	for _, o := range r.onsets {
 		at := r.barStart() + o*r.beat
 		r.cues = append(r.cues, cue{at: at, tone: true})
 	}
+	r.opens = r.barStart() + (rhythmBeats-0.4)*r.beat
+}
+
+// replayRhythm sounds the answered bar again, without a count, and
+// leaves the answer standing.
+func (g *Game) replayRhythm() {
+	r := &g.rhythm
+	now := rl.GetTime()
+	r.state, r.replay = rhythmPlays, true
+	r.start = now + 0.4 - rhythmBeats*r.beat
+	r.cues = r.cues[:0]
+	for i := 0; i < rhythmBeats; i++ {
+		at := r.barStart() + float64(i)*r.beat
+		r.cues = append(r.cues, cue{at: at})
+	}
+	for _, o := range r.onsets {
+		at := r.barStart() + o*r.beat
+		r.cues = append(r.cues, cue{at: at, tone: true})
+	}
+	r.opens = r.barStart() + rhythmBeats*r.beat
 }
 
 // barStart is when the bar begins: after the four beats counted in.
@@ -212,9 +364,16 @@ func (r *rhythm) barStart() float64 {
 	return r.start + rhythmBeats*r.beat
 }
 
-// rhythmTolerance is how far from its time a stroke may come, as a
-// share of a beat: a little under half of a ta-ka's half beat.
-const rhythmTolerance = 0.22
+// rhythmTolerance is how far from its time a stroke may come, in
+// beats: a fifth of a beat, and never as much as half the shortest
+// way between two strokes of the bar.
+func rhythmTolerance(onsets []float64) float64 {
+	tol := 0.2
+	for i := 1; i < len(onsets); i++ {
+		tol = math.Min(tol, 0.42*(onsets[i]-onsets[i-1]))
+	}
+	return tol
+}
 
 // judgeRhythm compares the strokes with the bar, both counted from
 // their first.
@@ -238,13 +397,14 @@ func (g *Game) rhythmRight() bool {
 	r := &g.rhythm
 	r.hit = make([]bool, len(r.taps))
 	good := len(r.taps) == len(r.onsets)
+	tol := rhythmTolerance(r.onsets)
 	for i, t := range r.taps {
 		if i >= len(r.onsets) {
 			break
 		}
 		got := (t - r.taps[0]) / r.beat
 		want := r.onsets[i] - r.onsets[0]
-		r.hit[i] = math.Abs(got-want) <= rhythmTolerance
+		r.hit[i] = math.Abs(got-want) <= tol
 		good = good && r.hit[i]
 	}
 	return good
@@ -269,7 +429,7 @@ func (g *Game) rhythmParts() (strip rl.Rectangle, tap, again, next button) {
 		gap, ctrl = pad, 100
 	}
 	rest := a.Height - ctrl - 2*gap
-	stripH := min(rest*0.45, 300)
+	stripH := min(rest*0.5, 340)
 	strip = rl.NewRectangle(a.X, a.Y, a.Width, stripH)
 	tap = button{label: "Slå", key: "mellomrom",
 		rect: rl.NewRectangle(a.X, a.Y+stripH+gap, a.Width,
@@ -279,6 +439,14 @@ func (g *Game) rhythmParts() (strip rl.Rectangle, tap, again, next button) {
 		rect: rl.NewRectangle(a.X, y, w, ctrl)}
 	next = button{label: "Neste", key: "return",
 		rect: rl.NewRectangle(a.X+w+gap, y, w, ctrl)}
+	if touch {
+		// along the foot of the screen: their outer corners run
+		// with the screen's, as the exercise's buttons do
+		c := screenCorners(next.rect)
+		next.corners = c
+		// the left one is its mirror, so the two are alike
+		again.corners = corners{c[1], c[0], c[3], c[2]}
+	}
 	return
 }
 
@@ -298,7 +466,7 @@ func (g *Game) updateRhythm() {
 		}
 		c.sent = true
 		if c.tone {
-			g.player.PlayIn(rhythmTone, c.at-now)
+			clap().PlayIn(c.at - now)
 		} else if thwockClip != nil {
 			thwockClip.PlayIn(c.at - now)
 		}
@@ -307,18 +475,18 @@ func (g *Game) updateRhythm() {
 	struck := pressedAt(tap) || rl.IsKeyPressed(rl.KeySpace)
 	switch r.state {
 	case rhythmPlays:
-		if now < r.barStart()+rhythmBeats*r.beat {
+		if now < r.opens {
 			break
 		}
 		r.state = rhythmWaits
 		if r.listen || r.replay {
-			r.state = rhythmDone // heard: the bar is shown
+			r.state = rhythmDone // heard: nothing is asked
 		}
 	case rhythmWaits:
 		if struck {
 			r.taps = append(r.taps, now)
 			r.downAt = now
-			g.player.Play(rhythmTone)
+			clap().Play()
 		}
 		if len(r.taps) == 0 {
 			break
@@ -328,20 +496,13 @@ func (g *Game) updateRhythm() {
 		last := r.onsets[len(r.onsets)-1] - r.onsets[0]
 		late := now-r.taps[0] > (last+0.9)*r.beat
 		if late || len(r.taps) > len(r.onsets) {
+			r.cues = r.cues[:0] // the click stops
 			g.judgeRhythm()
 		}
 	}
 	if pressed(again) && r.state != rhythmPlays {
 		if r.state == rhythmDone {
-			// heard again with the answer left standing
-			taps, hit := r.taps, r.hit
-			g.playRhythm()
-			r.taps, r.hit, r.replay = taps, hit, true
-			r.cues = r.cues[rhythmBeats:] // no count this time
-			for i := range r.cues {
-				r.cues[i].at -= rhythmBeats * r.beat
-			}
-			r.start -= rhythmBeats * r.beat
+			g.replayRhythm()
 		} else {
 			g.playRhythm()
 		}
@@ -354,7 +515,6 @@ func (g *Game) updateRhythm() {
 			g.endRhythm()
 			return
 		}
-		r.replay = false
 		g.nextRhythm()
 	}
 }
@@ -408,7 +568,6 @@ func (g *Game) drawRhythm() {
 	if live && now-r.downAt < 0.08 {
 		drawPuffy(tap.rect, tap.corners, colHover, true)
 		tap.rect.Y += sink
-		tap.key = "" // drawn down already: only its label is left
 		g.drawRhythmLabel(tap, ink)
 	} else {
 		g.drawButton(tap, fill, ink, false)
@@ -436,9 +595,25 @@ func (g *Game) drawRhythmLabel(b button, ink rl.Color) {
 		y, size, ink)
 }
 
-// drawRhythmStrip draws the bar's four beats on a panel: a mark for
-// each beat, lit as it sounds; once answered, the bar's strokes with
-// their names over the player's own, green where they came in time.
+// shows is what of the bar is to be seen now: its syllables, its
+// notes. By the step: nothing while it is only heard, the names from
+// the second step, the notes from the third, both as it sounds; the
+// reading step shows the notes at once and the names when done.
+func (r *rhythm) shows() (names, notes bool) {
+	switch r.step {
+	case stepHear:
+		return false, false
+	case stepName:
+		return true, false
+	case stepSee:
+		return true, true
+	}
+	return r.state == rhythmDone || r.replay, true
+}
+
+// drawRhythmStrip draws the bar on a panel: a mark for each beat,
+// lit as it sounds; the bar as the step shows it (shows); and under
+// it the player's strokes, green where they came in time.
 func (g *Game) drawRhythmStrip(s rl.Rectangle, now float64) {
 	r := &g.rhythm
 	c := roundCorners(s, 0.25)
@@ -453,58 +628,84 @@ func (g *Game) drawRhythmStrip(s rl.Rectangle, now float64) {
 			colRight)
 	}
 	in := float32(pad)
-	bw := (s.Width - 2*in) / rhythmBeats
+	bw := (s.Width - 2*in) / (rhythmBeats + 0.5)
 	x := func(beat float64) float32 {
-		return s.X + in + (float32(beat)+0.25)*bw
+		return s.X + in + (float32(beat)+0.75)*bw
 	}
-	mid := s.Y + s.Height/2
-	dot := min(bw*0.11, s.Height*0.09)
+	sp := min(s.Height*0.075, bw*0.14) // a staff space
+	line := s.Y + s.Height*0.5         // the line the notes stand on
+	tapsY := s.Y + s.Height*0.8
+	dot := 0.8 * sp
 
-	// the beat sounding now: counted in, then through the bar
+	// the beat sounding now: counted in, then through the bars
 	sounding := -1
-	if r.state == rhythmPlays && now >= r.start {
+	if r.state != rhythmDone && now >= r.start && len(r.cues) > 0 {
 		sounding = int((now - r.start) / r.beat)
 	}
-	counting := sounding >= 0 && sounding < rhythmBeats && !r.replay
+	counting := sounding >= 0 && sounding < rhythmBeats &&
+		r.state == rhythmPlays
 	for b := 0; b < rhythmBeats; b++ {
 		ink := colFaint
-		if sounding == b || sounding == b+rhythmBeats {
+		if sounding >= 0 && sounding%rhythmBeats == b {
 			ink = colInk
 		}
-		h := s.Height * 0.5
+		h := 1.2 * sp
 		if counting {
-			h = s.Height * 0.2 // short marks while it counts in
+			h = 2.4 * sp // tall marks while it counts in
 		}
-		line := rl.NewRectangle(x(float64(b))-1.5, mid-h/2, 3, h)
-		rl.DrawRectangleRec(line, ink)
+		mark := rl.NewRectangle(x(float64(b))-1.5, tapsY-h/2, 3, h)
+		rl.DrawRectangleRec(mark, ink)
 	}
-	shown := r.state == rhythmDone || r.listen || r.replay
-	if !shown {
-		g.drawRhythmTaps(x, mid, dot, false)
-		return
+
+	names, notes := r.shows()
+	done := r.state == rhythmDone || r.replay
+	if notes {
+		g.drawRhythmNotes(s, x, line, sp)
+	} else if done {
+		// heard only: the bar as balls, a long tone drawn out
+		g.drawRhythmBalls(x, line, dot)
 	}
-	// the bar: a ball for each stroke, ta-a drawn out over its two
-	// beats, and each cell's name under its first ball
-	y := mid - 2*dot
-	b := 0.0
-	for _, cell := range r.bar {
-		switch cell {
-		case cellTa:
-			g.rhythmBall(x(b), y, dot, colInk)
-		case cellTaka:
-			g.rhythmBall(x(b), y, dot, colInk)
-			g.rhythmBall(x(b+0.5), y, dot, colInk)
-		case cellTaa:
-			long := rl.NewRectangle(x(b)-dot, y-dot,
-				x(b+1)-x(b)+2*dot, 2*dot)
+	if names {
+		b := 0.0
+		for _, c := range r.bar {
+			y := s.Y + in/2
+			g.text(cells[c].name, x(b)-0.6*sp, y, 20, colMuted)
+			b += float64(cells[c].beats)
+		}
+	}
+	g.drawRhythmTaps(x, tapsY, dot, done)
+}
+
+// drawRhythmBalls draws the bar as it sounds: a ball for each stroke,
+// drawn out to the next stroke when the tone is longer than a beat.
+func (g *Game) drawRhythmBalls(x func(float64) float32, y, dot float32) {
+	r := &g.rhythm
+	for i, o := range r.onsets {
+		until := float64(rhythmBeats)
+		if i+1 < len(r.onsets) {
+			until = r.onsets[i+1]
+		}
+		if until-o > 1 && !r.restAfter(o) {
+			long := rl.NewRectangle(x(o)-dot, y-dot,
+				x(until-1)-x(o)+2*dot, 2*dot)
 			drawShape(long, roundCorners(long, 1), colInk)
+			continue
 		}
-		name := cellNames[cell]
-		ty := s.Y + in/2
-		g.text(name, x(b)-dot, ty, 20, colMuted)
-		b += float64(cellBeats(cell))
+		g.rhythmBall(x(o), y, dot, colInk)
 	}
-	g.drawRhythmTaps(x, mid+2*dot, dot, true)
+}
+
+// restAfter reports whether the beat after the stroke at o is a
+// rest: then the tone is not long, the bar is silent there.
+func (r *rhythm) restAfter(o float64) bool {
+	b := 0.0
+	for _, c := range r.bar {
+		if c == cellPause && b > o && b <= o+1 {
+			return true
+		}
+		b += float64(cells[c].beats)
+	}
+	return false
 }
 
 // drawRhythmTaps draws the player's strokes at y, the first under the
@@ -524,7 +725,7 @@ func (g *Game) drawRhythmTaps(x func(float64) float32, y, dot float32,
 				ink = colRight
 			}
 		}
-		if beat < rhythmBeats+0.5 {
+		if beat < rhythmBeats+0.25 {
 			g.rhythmBall(x(beat), y, dot, ink)
 		}
 	}
@@ -536,23 +737,40 @@ func (g *Game) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 	drawShape(ball, roundCorners(ball, 1), ink)
 }
 
-// PreviewRhythm opens the first rhythm lesson: asked, or answered
-// with one stroke out of time.
-func (g *Game) PreviewRhythm(answered bool) {
+// PreviewRhythm opens a rhythm lesson of stage st at its step: asked,
+// or answered with one stroke out of time.
+func (g *Game) PreviewRhythm(st, step int, answered bool) {
 	for p, prog := range g.programs {
-		if prog.Kind == kindRhythm {
-			g.startRhythm(p, 2, false)
+		if prog.Kind == kindRhythm && prog.Stage == st {
+			g.startRhythm(p, step, false)
 		}
 	}
 	r := &g.rhythm
-	r.bar = []int{cellTa, cellTaka, cellTaa}
+	switch st {
+	case 0:
+		r.bar = []int{cellTa, cellTaka, cellTaka, cellTa}
+	case 1:
+		r.bar = []int{cellTri, cellTakada, cellTaDa, cellTri}
+	case 2:
+		r.bar = []int{cellTiki, cellTaTiki, cellTikiTa, cellTa}
+	case 3:
+		r.bar = []int{cellTaaKa, cellTaa}
+	case 4:
+		r.bar = []int{cellTa, cellPause, cellTaka, cellPause}
+	case 5:
+		r.bar = []int{cellTieTaka, cellTieTaa}
+	}
 	r.onsets = barOnsets(r.bar)
 	r.cues = nil
 	r.state = rhythmWaits
 	if answered {
 		t := rl.GetTime()
-		r.taps = []float64{t, t + r.beat, t + 1.8*r.beat,
-			t + 2*r.beat}
+		for i, o := range r.onsets {
+			if i == 2 {
+				o += 0.3 // one stroke late
+			}
+			r.taps = append(r.taps, t+o*r.beat)
+		}
 		g.judgeRhythm()
 	}
 }

@@ -128,8 +128,17 @@ func main() {
 	shoot("kvintsirkel-feil.png")
 	g.PreviewGroup(5)
 	shoot("side-rytme.png")
-	g.PreviewRhythm(false)
-	shoot("rytme.png")
-	g.PreviewRhythm(true)
-	shoot("rytme-feil.png")
+	// each stage's notes, answered; and the four steps of the first
+	for st, name := range []string{"ta", "tredelt", "sekstendelar",
+		"lange", "pausar", "bogar"} {
+		g.PreviewRhythm(st, 2, true)
+		shoot("rytme-notar-" + name + ".png")
+	}
+	for step, name := range []string{"hoyr", "stavingar", "sjaa",
+		"les"} {
+		g.PreviewRhythm(0, step, false)
+		shoot("rytme-steg-" + name + ".png")
+	}
+	g.PreviewRhythm(0, 0, true)
+	shoot("rytme-steg-hoyr-svara.png")
 }
