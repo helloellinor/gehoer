@@ -59,6 +59,9 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	if pressed || framleggFlat == "1" {
 		strength = 0
 	}
+	if syn.shade { // pressed in: the panel's shade falls round it
+		glow, strength = rl.Black, 0.45
+	}
 	if syn.dark > 0 {
 		fill = mix(fill, rl.Black, syn.dark)
 	} else if syn.dark < 0 {
