@@ -1070,10 +1070,9 @@ func (g *Game) drawComboBox(base, box rl.Rectangle, round corners,
 	}
 	kind := faceDiamond
 	if c <= 4 {
-		// metal covers its cushion but the dark lip under it, so
-		// the box is as tall as those beside it (Sak 134)
+		// metal stands by itself: a cushion under it, with its lip
+		// and glow, was lit otherwise than the metal
 		kind = faceKind(c - 2)
-		drawPuffy(box, round, colKey, false)
 	} else {
 		drawPuffy(box, round, fill, false) // raised, as on the sheet
 	}

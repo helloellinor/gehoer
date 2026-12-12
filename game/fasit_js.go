@@ -63,7 +63,11 @@ func init() {
 				kall[i] = k
 			}
 			rammeTider, rammeKall = rammeTider[:0], rammeKall[:0]
-			return []any{len(g.results), rett, tider, kall}
+			bakt := make([]any, len(baktLogg))
+			for i, l := range baktLogg {
+				bakt[i] = l
+			}
+			return []any{len(g.results), rett, tider, kall, bakt}
 		}
 		page.Set("gehoerStode", js.FuncOf(stode))
 		puffAlways = func() bool {

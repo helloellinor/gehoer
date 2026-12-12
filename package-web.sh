@@ -63,6 +63,24 @@ MOD
 export GOOS=js GOARCH=wasm GOTOOLCHAIN=go1.26.1+auto
 go mod tidy -modfile=build/nett.mod >/dev/null 2>&1 || true
 
+# The game's metal, worked out here and built into the program as
+# pictures (game/bakt.go): in a browser on a phone each took up to a
+# second, the first time a combo came (Sak 135). The game screen is
+# drawn once at each step of the combo, as a phone and as a Mac lay it
+# out, and every picture it works out is kept.
+rm -rf assets/bakt
+mkdir -p assets/bakt
+for n in 3 6 10 15; do
+	GEHOER_BAK=assets/bakt FLYTT_SKJERM=spel FLYTT_REKKE=$n \
+		FLYTT_BILETE=build/bak.png \
+		env -u GOOS -u GOARCH go run -tags touch ./cmd/flytt \
+		>/dev/null 2>&1
+	GEHOER_BAK=assets/bakt FLYTT_SKJERM=spel FLYTT_REKKE=$n \
+		FLYTT_BILETE=build/bak.png \
+		env -u GOOS -u GOARCH go run ./cmd/flytt mac >/dev/null 2>&1
+done
+[ -n "$(ls assets/bakt)" ] || { echo "ingen bakte bilete" >&2; exit 1; }
+
 rm -rf "$OUT"
 mkdir -p "$OUT"
 go build -modfile=build/nett.mod -ldflags="-s -w" -o "$OUT/main.wasm" .
