@@ -498,7 +498,8 @@
   // gehoerKlaver draws it with the depths and colours Go copied into
   // gehoerKlaverTal. raylib's structs lie in its own memory: a Mesh is 17
   // numbers of four bytes, a Material 7, a Matrix 16.
-  const gehoerKlaverTal = new Float32Array(24 + 24 * 4 + 4);
+  // 24 depths, 24 colours of 4, the wood's 4, the eye's place of 3
+  const gehoerKlaverTal = new Float32Array(24 + 24 * 4 + 4 + 3);
   globalThis.gehoerKlaverBytes = new Uint8Array(gehoerKlaverTal.buffer);
   let klaver = null; // { material, u: uniform locations, buf, ident, meshes }
   function gehoerKlaverLast(vs, fs, names) {
@@ -539,6 +540,8 @@
     m._rlSetUniform(klaver.u[0], b, 0, 24); // the depths: 24 floats
     m._rlSetUniform(klaver.u[1], b + 4 * 24, 3, 24); // the colours: 24 vec4
     m._rlSetUniform(klaver.u[2], b + 4 * (24 + 96), 3, 1); // the wood
+    // the eye (a vec3), for the material that is lit point by point
+    if (klaver.u[3] >= 0) m._rlSetUniform(klaver.u[3], b + 4 * (24 + 96 + 4), 2, 1);
     m._DrawMesh(klaver.meshes[i], klaver.material, klaver.ident);
   }
   function gehoerTrekantar(n, r, g, b, a) {
