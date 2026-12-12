@@ -86,6 +86,15 @@ var PianoLook = 1
 // PianoEye is where the eye is in the model, set before it is drawn.
 var PianoEye rl.Vector3
 
+// How the case is drawn, set before the piano is (klaverFragNy's
+// uMode): 0 worked out, 1 the case alone, to be kept, 2 fetched from
+// the kept picture klaverBake, which is klaverSize pixels.
+var (
+	klaverMode float32
+	klaverBake rl.Texture2D
+	klaverSize [2]float32
+)
+
 // klaverVertNy tips the keys as klaverVert does, and hands each point's
 // place, normal and colour on to klaverFragNy, which lights it.
 const klaverVertNy = `
@@ -128,6 +137,14 @@ void main() {
 // drawn out along the case, bent by a slow noise, with fine fibres.
 const klaverFragNy = `
 uniform vec3 uEye; // the eye's place in the model
+// The case stands still, and its wood is dear to work out. So it is
+// drawn once, alone, onto a picture of its own (uMode 1: the keys are
+// left out), and after that each point of the case is fetched from that
+// picture (uMode 2: texture0, as large as the surface, uSize). uMode 0
+// works everything out every time, as before.
+uniform float uMode;
+uniform vec2 uSize;
+uniform sampler2D texture0;
 varying vec3 vN;
 varying vec3 vP;
 varying vec4 vC;
@@ -282,6 +299,11 @@ vec3 ved(vec3 p, bool pale) {
 }
 
 void main() {
+	if (uMode > 0.5 && uMode < 1.5 && vKey > 0.5) discard;
+	if (uMode > 1.5 && vKey < 0.5) {
+		gl_FragColor = texture2D(texture0, gl_FragCoord.xy / uSize);
+		return;
+	}
 	vec3 N = normalize(vN);
 	vec3 V = normalize(uEye - vP);
 	if (dot(N, V) < 0.0) N = -N;
@@ -368,6 +390,7 @@ precision mediump float;
 out vec4 finalColor;
 #define varying in
 #define gl_FragColor finalColor
+#define texture2D texture
 `
 )
 

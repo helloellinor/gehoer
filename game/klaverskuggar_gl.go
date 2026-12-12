@@ -23,8 +23,12 @@ var (
 	klaverState    int         // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// klaverEye is where the new shader takes the eye's place (uEye).
-var klaverEye int32
+// klaverEye is where the new shader takes the eye's place (uEye);
+// klaverModeLoc and klaverSizeLoc how the case is drawn (uMode, uSize).
+var klaverEye, klaverModeLoc, klaverSizeLoc int32
+
+// klaverWhite is the material's own plain picture, as it came.
+var klaverWhite rl.Texture2D
 
 // loadKlaverShader builds the piano's shader, once (warm, or the first
 // piano): the one PianoLook asks for, and only that.
@@ -42,6 +46,8 @@ func loadKlaverShader() {
 		sh = rl.LoadShaderFromMemory(vs+klaverVertNy,
 			fs+klaverFragNy)
 		klaverEye = rl.GetShaderLocation(sh, "uEye")
+		klaverModeLoc = rl.GetShaderLocation(sh, "uMode")
+		klaverSizeLoc = rl.GetShaderLocation(sh, "uSize")
 	} else {
 		vs, fs := klaverVert33, klaverFrag33
 		if es {
@@ -53,6 +59,7 @@ func loadKlaverShader() {
 	if sh.ID != 0 && sh.ID != rl.GetShaderIdDefault() {
 		klaverState = 1
 		klaverMaterial = rl.LoadMaterialDefault()
+		klaverWhite = klaverMaterial.Maps.Texture
 		klaverMaterial.Shader = sh
 		for i, u := range klaverUniforms {
 			klaverLocs[i] = rl.GetShaderLocation(sh, u)
@@ -94,6 +101,18 @@ func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color)
 		e := PianoEye
 		rl.SetShaderValue(sh, klaverEye, []float32{e.X, e.Y, e.Z},
 			rl.ShaderUniformVec3)
+		// how the case is drawn, and the kept picture of it
+		rl.SetShaderValue(sh, klaverModeLoc, []float32{klaverMode},
+			rl.ShaderUniformFloat)
+		rl.SetShaderValue(sh, klaverSizeLoc, klaverSize[:],
+			rl.ShaderUniformVec2)
+		// the material's first picture is texture0 in the shader:
+		// the kept case when it is fetched, else the plain white one,
+		// never the surface being drawn onto
+		klaverMaterial.Maps.Texture = klaverWhite
+		if klaverMode == 2 {
+			klaverMaterial.Maps.Texture = klaverBake
+		}
 	}
 	rl.DrawMesh(*mesh, klaverMaterial, rl.MatrixIdentity())
 	return true
