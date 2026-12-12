@@ -1,0 +1,13 @@
+package game
+
+// warm makes, under the loading picture, what would else be made the
+// first time it is shown: each of these stopped the game for a moment
+// right when something new came (a first spark, a first time band, the
+// first rhythm). Called once from New.
+func (g *Game) warm() {
+	loadPuffShader()   // every button
+	loadBandShader()   // the time band
+	loadSparkShader()  // the sparks of a right answer
+	loadKlaverShader() // the piano
+	g.noteFont()       // the rhythm's notes
+}

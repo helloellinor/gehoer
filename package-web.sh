@@ -88,7 +88,28 @@ for s in "" spel leksjon samling; do
 	bak "$s" 0
 	bak "$s" 0 1
 done
+# and every screen there is a picture of (cmd/forsyn: all the pages, the
+# rhythm, the circle of fifths, the boards), upright, lying and on the
+# Mac, light and dark, and pressed: a screen left out here works its
+# pictures out on the phone the first time it is shown, and the game
+# stops for that moment (Sak 175)
+syn() { # syn <upright|lying|mac> [dark] [pressed]
+	TAGS=touch
+	[ "$1" = mac ] && TAGS=
+	GEHOER_BAK=assets/bakt FORSYN_MORK=$2 GEHOER_ALLE_TRYKTE=$3 \
+		env -u GOOS -u GOARCH go run -tags="$TAGS" ./cmd/forsyn \
+		build/bak-syn "$1" >/dev/null 2>&1
+}
+for l in upright lying mac; do
+	syn $l
+	syn $l 1
+	syn $l "" 1
+done
 [ -n "$(ls assets/bakt)" ] || { echo "ingen bakte bilete" >&2; exit 1; }
+# the check: with those baked, no screen works a picture out
+VENT=$(FORSYN_VENT=1 env -u GOOS -u GOARCH go run -tags touch \
+	./cmd/forsyn build/bak-syn upright 2>&1 | grep -c "rekna ut:" || true)
+[ "$VENT" = 0 ] || echo "ÅTVARING: $VENT bilete vert rekna ut i spelet" >&2
 
 rm -rf "$OUT"
 mkdir -p "$OUT"

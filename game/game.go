@@ -322,6 +322,7 @@ func New() *Game {
 	for _, night := range []bool{false, true} {
 		sugarTexture(sugarKey{c: colWrong, heart: true, night: night})
 	}
+	g.warm() // shaders and the like, so none is made in mid-game
 	g.intro.loading(1)
 	g.scheduleReminder()
 	return g

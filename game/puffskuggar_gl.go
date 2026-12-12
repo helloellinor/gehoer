@@ -17,23 +17,30 @@ var (
 	puffState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
+// loadPuffShader builds the stickers' shader, once (warm, or the first
+// sticker).
+func loadPuffShader() {
+	if puffState != 0 {
+		return
+	}
+	head := puffHead33
+	if runtime.GOOS == "android" {
+		head = puffHeadES
+	}
+	puffShader = rl.LoadShaderFromMemory("", head+puffFrag)
+	puffState = -1
+	if puffShader.ID != 0 && puffShader.ID != rl.GetShaderIdDefault() {
+		puffState = 1
+		for i, n := range puffUniforms {
+			puffLocs[i] = rl.GetShaderLocation(puffShader, n)
+		}
+	}
+}
+
 // drawPuffQuad draws the sticker with the shader, and tells whether it
 // could.
 func drawPuffQuad(d puffDraw) bool {
-	if puffState == 0 {
-		head := puffHead33
-		if runtime.GOOS == "android" {
-			head = puffHeadES
-		}
-		puffShader = rl.LoadShaderFromMemory("", head+puffFrag)
-		puffState = -1
-		if puffShader.ID != 0 && puffShader.ID != rl.GetShaderIdDefault() {
-			puffState = 1
-			for i, n := range puffUniforms {
-				puffLocs[i] = rl.GetShaderLocation(puffShader, n)
-			}
-		}
-	}
+	loadPuffShader()
 	if puffState < 0 {
 		return false
 	}
