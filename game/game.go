@@ -60,6 +60,9 @@ func (g *Game) bass() bool {
 	if g.mode == modeReview {
 		return g.reviewBass // the clef of the card asked
 	}
+	if g.mode == modeBlitz {
+		return g.blitz.bass // drawn for each question
+	}
 	return g.program >= 0 && g.programs[g.program].Bass
 }
 
@@ -542,6 +545,7 @@ func (g *Game) shapeOf(choice int) shape {
 func (g *Game) newQuestion() {
 	if g.mode == modeBlitz {
 		g.style = blitzStyle(g.blitz.level, g.asked)
+		g.blitz.bass = blitzBass(g.blitz.level)
 	}
 	on := 0
 	for _, e := range g.enabled {
