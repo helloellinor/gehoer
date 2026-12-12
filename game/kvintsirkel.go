@@ -179,6 +179,9 @@ func (g *Game) placeCircle(out []button) {
 // faint, so the whole circle is seen. The home key is in ink: there
 // the sound began. When home is an answer too, it has a ring of ink.
 func (g *Game) drawCircleBoard() {
+	// the answers on their places as the screen is now: when they
+	// were laid out, its measures were not yet final
+	g.placeCircle(g.buttons)
 	major, minor := circleNames()
 	taken := map[[2]int]bool{}
 	for _, d := range g.lesson.Choices {
