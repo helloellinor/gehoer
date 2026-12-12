@@ -37,7 +37,7 @@ var satinRu = func() float64 {
 // medals' metals are than pute's: each part of the colour raised to
 // it, so 1 is as they were. GEHOER_FRAMLEGG_DJUP sets it (Sak 163).
 var metalDeep = func() float64 {
-	deep := 1.7
+	deep := 1.35 // half way from pute's own to 1.7, which was too much
 	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_DJUP"), &deep)
 	return deep
 }()
