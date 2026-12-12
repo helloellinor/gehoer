@@ -64,7 +64,6 @@ const (
 	blitzDownFrom     = 1 // level 2: every other interval goes down
 	blitzBassFrom     = 2 // level 3: the bass clef, a third of the time
 	blitzTogetherFrom = 3 // level 4: one in five sounds together
-	blitzStartBelow   = 2 // a run starts so far below the best level
 )
 
 // blitzStyle is how the tones go at a level: upwards at the first, then
@@ -107,13 +106,6 @@ func blitzRoots(sh shape, shift int) (first, span int) {
 // clef.
 func blitzBass(level int) bool {
 	return level >= blitzBassFrom && rand.Intn(3) == 0
-}
-
-// blitzStart is the level a run starts at: a little below the best
-// reached, so a player who knows the first intervals does not sit
-// through them every time.
-func blitzStart(best int) int {
-	return max(0, best-1-blitzStartBelow) // best counts from 1
 }
 
 // timeLimit is how long a question may wait for its answer.
@@ -167,8 +159,7 @@ func (g *Game) startBlitz() {
 	g.program, g.lessonNo = -1, 0
 	g.mode = modeBlitz
 	g.kind = kindInterval
-	g.blitz = blitz{lives: maxLives,
-		level: blitzStart(g.progress.BestLevel)}
+	g.blitz = blitz{lives: maxLives} // every run from level 1
 	if g.progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
 		g.progress.BestLevel = 1
