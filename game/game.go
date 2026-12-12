@@ -1665,7 +1665,10 @@ func (g *Game) updateExercise() {
 		g.editing = !g.editing
 	}
 	for i, b := range g.buttons {
-		if pressed(b) {
+		// a button that cannot be pressed stays silent, as drawButton
+		live := g.editing || (!g.answered && now >= g.unlockAt &&
+			g.enabled[i])
+		if live && pressed(b) {
 			if g.editing {
 				g.toggle(i)
 			} else {
