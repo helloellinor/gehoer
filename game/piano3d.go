@@ -148,9 +148,9 @@ func octaves(aspect float32) int {
 // piano3D holds the drawing surface and how far down each key is.
 type piano3D struct {
 	target      rl.RenderTexture2D
-	w, h        int32 // the whole view, in pixels
-	top, rows   int32 // the rows of it the surface holds (pianoRows)
-	depth      [24]float32 // 0 up, 1 all the way down
+	w, h        int32       // the whole view, in pixels
+	top, rows   int32       // the rows of it the surface holds (pianoRows)
+	depth       [24]float32 // 0 up, 1 all the way down
 	struckAt    [24]float64 // when the key was last struck
 	litUntil    [24]float64 // a key played in the comparison: gold and down till then
 	litAt       [24]float64 // when it was struck
