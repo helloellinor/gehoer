@@ -13,9 +13,9 @@ const VERSJON = "__VERSJON__";
 // every file of the build (package-web.sh writes the list here)
 const FILER = __FILER__;
 const HEIM = new URL("./", self.location).pathname;
-// the test version (…/gehoer-prove/, publiser-nett.sh) keeps its files
+// the test version (…/gehoer/prøv/, publiser-nett.sh) keeps its files
 // under a name of its own, so the two never clear each other's store
-const FORSTAV = HEIM.includes("/gehoer-prove/") ? "gprove-" : "gehoer-";
+const FORSTAV = decodeURI(HEIM).includes("/prøv/") ? "gprov-" : "gehoer-";
 const LAGER = FORSTAV + VERSJON;
 let utdatert = false;
 
