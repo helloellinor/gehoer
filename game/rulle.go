@@ -104,7 +104,7 @@ func chosen(b button) bool {
 		}
 		return rulle.tapped && in
 	}
-	return pressed(b) && rl.CheckCollisionPointRec(mousePos(), rulle.area)
+	return clicked(b) && rl.CheckCollisionPointRec(mousePos(), rulle.area)
 }
 
 // rowsHeight is how tall the rows stand together, from the first's top.

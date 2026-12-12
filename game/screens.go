@@ -65,7 +65,7 @@ func (g *Game) updateHome() {
 			g.homeGroup = g.groups[g.homeGroup].Under - 1
 			return
 		}
-	} else if pressed(g.gearButton()) {
+	} else if clicked(g.gearButton()) {
 		g.screen = screenSettings
 		return
 	}
@@ -73,7 +73,7 @@ func (g *Game) updateHome() {
 		return
 	}
 	for i, b := range g.homeCards() {
-		if pressed(b) {
+		if clicked(b) {
 			g.openHomeCard(i)
 			return
 		}
@@ -108,7 +108,7 @@ func (g *Game) openHomeCard(i int) {
 
 // updateProgram is the list of a program's lessons.
 func (g *Game) updateProgram() {
-	if escape() || pressed(backButton) || pressed(g.escButton()) {
+	if g.backPressed() {
 		g.screen = screenHome
 		return
 	}
@@ -137,8 +137,7 @@ func (g *Game) updateReviewDone() {
 
 // leaveOnBack is a screen with nothing to press but the way home.
 func (g *core) leaveOnBack() {
-	if escape() || enter() || pressed(backButton) ||
-		pressed(g.escButton()) {
+	if enter() || g.backPressed() {
 		g.screen = screenHome
 	}
 }
