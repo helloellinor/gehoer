@@ -1369,6 +1369,28 @@ func pressedAt(b button) bool {
 	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !ctrlDown() && rl.CheckCollisionPointRec(mousePos(), b.rect)
 }
 
+// clickFrom is where the mouse button last went down (Update).
+var clickFrom rl.Vector2
+
+// clicked is a press that leads to another screen: a card, a row, the
+// way back. On the Mac it is taken when the mouse button is let go
+// over the thing it went down on, so the thing is seen pressed first
+// (Sak 177). With a finger it is a press as any other.
+func clicked(b button) bool {
+	if touch || Taps != nil {
+		return pressed(b)
+	}
+	if pressedAt(b) {
+		thwock() // it sounds as it goes down
+	}
+	left := rl.MouseButtonLeft
+	if onPiano || ctrlDown() || !rl.IsMouseButtonReleased(left) {
+		return false
+	}
+	return rl.CheckCollisionPointRec(clickFrom, b.rect) &&
+		rl.CheckCollisionPointRec(mousePos(), b.rect)
+}
+
 // rightClick is a click with the right button, or, as on a Mac, with the
 // left one while Ctrl is held.
 func rightClick() bool {
@@ -1419,6 +1441,9 @@ func (g *Game) Update() {
 	g.player.Update()
 	g.updateVoice(rl.GetTime())
 	readTaps()
+	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+		clickFrom = mousePos() // for clicked
+	}
 	g.updateRulle()
 	frameRight = RightClicks != nil && RightClicks() > 0
 	onPianoAt = nil
@@ -1481,7 +1506,7 @@ func (g *Game) updateExercise() {
 	}
 	g.schedule = rest
 
-	if escape() || pressed(backButton) || pressed(g.escButton()) {
+	if g.backPressed() {
 		g.leave()
 		return
 	}

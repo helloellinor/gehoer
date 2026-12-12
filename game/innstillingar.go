@@ -223,7 +223,7 @@ func (g *core) drawSettings() {
 var Version string
 
 func (g *core) updateSettings() {
-	if escape() || pressed(backButton) || pressed(g.escButton()) {
+	if g.backPressed() {
 		g.screen = screenHome
 		return
 	}
