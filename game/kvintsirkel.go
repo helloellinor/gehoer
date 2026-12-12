@@ -186,6 +186,7 @@ func (g *Game) drawCircleBoard() {
 	// the answers on their places as the screen is now: when they
 	// were laid out, its measures were not yet final
 	g.placeCircle(g.buttons)
+	g.drawCircleGlow()
 	major, minor := circleNames()
 	taken := map[[2]int]bool{}
 	for _, d := range g.lesson.Choices {
@@ -224,6 +225,42 @@ func (g *Game) drawCircleBoard() {
 		}
 		y := r.Y + (r.Height-size*textScale())/2
 		g.centredIn(f, name, r.X+r.Width/2, y, size, ink)
+	}
+}
+
+// drawCircleGlow lights the key that sounds while the difference is
+// played: a glow round its disc in the disc's own colour, red for
+// the key you named and green for the right one (Sak 162).
+func (g *Game) drawCircleGlow() {
+	now := rl.GetTime()
+	if len(g.compare) < 2 || now >= g.compareEnd || g.chosen < 0 {
+		return
+	}
+	// the two parts: the key you named, then the right one
+	who := [2]int{g.chosen, g.q.choice}
+	ink := [2]rl.Color{colWrong, colRight}
+	ends := [2]float64{g.compare[1].at, g.compareEnd}
+	beginFans()
+	defer endFans()
+	for k, seg := range g.compare[:2] {
+		if now < seg.at || now >= ends[k] || who[k] >= len(g.buttons) {
+			continue
+		}
+		// it comes up quickly and dies away before the next
+		up := min(1, (now-seg.at)/0.15)
+		down := min(1, (ends[k]-now)/0.4)
+		strength := float32(0.9 * up * down)
+		r := g.buttons[who[k]].rect
+		const layers, spread = 14, float32(34)
+		for i := range layers {
+			s := spread * (1 - float32(i)/layers)
+			c := ink[k]
+			c.A = uint8(255 * strength * 1.6 / layers *
+				float32(i+1) / layers)
+			out := rl.NewRectangle(r.X-s/2, r.Y-s/2, r.Width+s,
+				r.Height+s)
+			drawShape(out, roundCorners(out, 1), c)
+		}
 	}
 }
 
