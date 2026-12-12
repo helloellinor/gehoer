@@ -48,7 +48,10 @@ type rhythm struct {
 	at     float64 // the bar line the bar sounds, or is read, from
 	opens  float64 // when the player's strokes begin to count
 	cues   []cue
+	durs   [2][]float64 // how long each stroke lasts, in beats
 	taps   [2][]float64 // when the player struck, each hand
+	lifts  [2][]float64 // when each stroke was let go; -1: still down
+	via    [2]bool      // the open stroke was struck with a key
 	hit    [2][]bool    // which strokes came at their time
 	good   bool
 	downAt [2]float64 // a pad went down: it stays down a moment
@@ -95,13 +98,20 @@ func (g *rhythmPage) nextRhythm() {
 	old := r.bars
 	for try := 0; try < 20; try++ {
 		r.bars = makeBars(r.stage)
-		r.onsets = [2][]float64{barOnsets(r.bars[handR]),
-			barOnsets(r.bars[handL])}
+		r.setLines()
 		if r.barsGood(old) {
 			break
 		}
 	}
 	g.playRhythm()
+}
+
+// setLines works out each hand's strokes and their lengths from bars.
+func (r *rhythm) setLines() {
+	for h := range r.bars {
+		r.onsets[h] = barOnsets(r.bars[h])
+		r.durs[h] = barDurs(r.bars[h])
+	}
 }
 
 // barsGood reports whether the new bars are worth asking: more than
@@ -147,6 +157,7 @@ func (g *rhythmPage) playRhythm() {
 	r := &g.rhythm
 	r.state, r.replay = rhythmPlays, false
 	r.taps, r.hit = [2][]float64{}, [2][]bool{}
+	r.lifts = [2][]float64{}
 	r.at = r.nextCleanBeat()
 	r.cues = r.cues[:0]
 	if r.step >= stepReadNamed && !r.listen {
@@ -211,6 +222,60 @@ func (r *rhythm) span() (first, last float64) {
 	return first, last
 }
 
+// letGo notes the moment hand h's open stroke is let go: the key
+// comes up, or the mouse button or finger does.
+func (r *rhythm) letGo(h int, key int32, now float64) {
+	n := len(r.lifts[h])
+	if n == 0 || r.lifts[h][n-1] >= 0 {
+		return
+	}
+	down := rl.IsMouseButtonDown(rl.MouseButtonLeft)
+	if r.via[h] {
+		down = rl.IsKeyDown(key)
+	}
+	if !down {
+		r.lifts[h][n-1] = now
+	}
+}
+
+// held reports whether hand h's last stroke is still down.
+func (r *rhythm) held(h int) bool {
+	n := len(r.lifts[h])
+	return n > 0 && r.lifts[h][n-1] < 0
+}
+
+// wait is how many beats after the first stroke the bar is judged:
+// 0.9 after the last stroke, and 0.3 after the end of a last note
+// that is held longer than a beat.
+func (r *rhythm) wait() float64 {
+	first, last := r.span()
+	w := last - first + 0.9
+	for h := 0; h < r.hands(); h++ {
+		on, d := r.onsets[h], r.durs[h]
+		if n := len(on); n > 0 && len(d) == n && d[n-1] > 1 {
+			w = max(w, on[n-1]+d[n-1]+0.3-first)
+		}
+	}
+	return w
+}
+
+// holdTolerance is how far from its end a stroke may be let go, in
+// beats.
+const holdTolerance = 0.25
+
+// heldRight reports whether stroke i of hand h was held its length:
+// not let go after its end, and not before it: every note value has
+// its least hold, its length less holdTolerance (an eighth 0.25 of
+// a beat, a quarter 0.75). A stroke with no known release is not judged.
+func (r *rhythm) heldRight(h, i int) bool {
+	if i >= len(r.durs[h]) || i >= len(r.lifts[h]) || r.lifts[h][i] < 0 {
+		return true
+	}
+	held := (r.lifts[h][i] - r.taps[h][i]) / r.beat
+	d := r.durs[h][i]
+	return held <= d+holdTolerance && held >= d-holdTolerance
+}
+
 // rhythmTolerance is how far from its time a stroke may come, in
 // beats: 0.12 of a beat (90 ms at 80 a minute), and never more than
 // 0.3 of the shortest way between two strokes of the hand. A fifth
@@ -228,6 +293,14 @@ func rhythmTolerance(onsets []float64) float64 {
 func (g *rhythmPage) judgeRhythm() {
 	r := &g.rhythm
 	r.state = rhythmDone
+	// a stroke still held is let go now
+	for h := range r.lifts {
+		for i, l := range r.lifts[h] {
+			if l < 0 {
+				r.lifts[h][i] = rl.GetTime()
+			}
+		}
+	}
 	r.good = g.rhythmRight()
 	r.asked++
 	if r.good {
@@ -256,7 +329,8 @@ func (g *rhythmPage) rhythmRight() bool {
 				break
 			}
 			got := (t - t0) / r.beat
-			r.hit[h][i] = math.Abs(got-(on[i]-o0)) <= tol
+			r.hit[h][i] = math.Abs(got-(on[i]-o0)) <= tol &&
+				r.heldRight(h, i)
 			good = good && r.hit[h][i]
 		}
 	}
@@ -362,19 +436,22 @@ func (g *rhythmPage) updateRhythm() {
 		for h := 0; h < r.hands(); h++ {
 			if pressedAt(pads[h]) || rl.IsKeyPressed(keys[h]) {
 				r.taps[h] = append(r.taps[h], now)
+				r.lifts[h] = append(r.lifts[h], -1)
+				r.via[h] = rl.IsKeyPressed(keys[h])
 				r.downAt[h] = now
 				handClap(h).Play()
 			}
+			r.letGo(h, keys[h], now)
 			many = many || len(r.taps[h]) > len(r.onsets[h])
 		}
 		t0, any := r.firstTap()
 		if !any {
 			break
 		}
-		// over when the bar's length has gone since the first stroke,
-		// or with a stroke too many; the click goes on
-		first, last := r.span()
-		if many || now-t0 > (last-first+0.9)*r.beat {
+		// over when the bar's length has gone since the first stroke
+		// (a long last note is held to its end), or with a stroke
+		// too many; the click goes on
+		if many || now-t0 > r.wait()*r.beat {
 			g.judgeRhythm()
 		}
 	}
@@ -463,7 +540,7 @@ func (g *rhythmPage) drawRhythm() {
 	for h := 0; h < r.hands(); h++ {
 		p := pads[h]
 		p.corners = roundCorners(p.rect, 0.25)
-		if live && now-r.downAt[h] < 0.08 {
+		if live && (now-r.downAt[h] < 0.08 || r.held(h)) {
 			drawPuffy(p.rect, p.corners, colHover, true)
 			p.rect.Y += sink
 			g.drawRhythmLabel(p, ink)
@@ -633,6 +710,17 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 			}
 		}
 		if beat < rhythmBeats+0.25 {
+			// the time it was held: a bar that grows while down
+			end := rl.GetTime()
+			if i < len(r.lifts[h]) && r.lifts[h][i] >= 0 {
+				end = r.lifts[h][i]
+			}
+			if w := x(o0+(end-t0)/r.beat) - x(beat); w > dot {
+				bar := rl.NewRectangle(x(beat), y-dot*0.6, w,
+					dot*1.2)
+				rl.DrawRectangleRounded(bar, 1, 8,
+					rl.Fade(ink, 0.55))
+			}
 			g.rhythmBall(x(beat), y, dot, ink)
 		}
 	}
@@ -672,8 +760,7 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 	}
 	r := &g.rhythm
 	r.bars = previewBars[st]
-	r.onsets = [2][]float64{barOnsets(r.bars[handR]),
-		barOnsets(r.bars[handL])}
+	r.setLines()
 	r.cues = nil
 	r.origin = rl.GetTime() + 1e6
 	r.at = r.origin
@@ -686,6 +773,13 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 					o += 0.3 // one stroke late
 				}
 				r.taps[h] = append(r.taps[h], t+o*r.beat)
+				// each held its length, the late one too short
+				d := r.durs[h][i]
+				if h == handR && i == 2 {
+					d = 0.2
+				}
+				r.lifts[h] = append(r.lifts[h],
+					t+(o+d)*r.beat)
 			}
 		}
 		g.judgeRhythm()

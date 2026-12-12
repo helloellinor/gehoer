@@ -75,6 +75,10 @@ func watchForUpdates() {
 	go func() {
 		client := http.Client{Timeout: 6 * time.Second}
 		for _, site := range newerSites {
+			if tester() {
+				// prøv/, as an address spells it
+				site += "pr%C3%B8v/"
+			}
 			res, err := client.Get(site + "versjon-mac.txt")
 			if err != nil {
 				continue
