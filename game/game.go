@@ -223,25 +223,8 @@ const (
 )
 
 type Game struct {
-	piano      piano3D // the 3D piano on a phone
-	engraver   *engraver.Engraver
-	renderer   renderer.Renderer
-	buffer     *renderer.CommandBuffer
-	player     *sound.Player
-	textFont   rl.Font
-	buttonFont rl.Font
-	titleFont  rl.Font
-	digitFont  rl.Font
-	clefFont   rl.Font     // the G clef that stands for the G of the name
-	click      *sound.Clip // the knock of a wrong answer
-	pop        *sound.Clip // the pop of a right one, with its confetti
-	twinkle    *sound.Clip // the glassy twinkle of a won star
-	logoFont   rl.Font     // the name's own cut of Union Gothic
-	logoBig    rl.Font     // the same, and the clef, large, for painting the puffy name
-	clefBig    rl.Font
-	logoCache  map[[3]float32]puffed
-	bigFont    rl.Font // digits only, for the large score on the result screen
-	loc        *localization.Localization
+	kit           // fonts, engraver and player: what all draw with
+	piano piano3D // the 3D piano on a phone
 
 	programs []Program
 	progress *progress
@@ -290,7 +273,6 @@ type Game struct {
 	compareEnd   float64
 	wayNotes     []wayNote // tonetrinn: the way home, written on the staff as it sounds
 	rhythm       rhythm       // the rhythm exercise (rytme.go)
-	rhythmFont   rl.Font      // its notes' glyphs (rytmenotar.go)
 	bandCanvas   rl.Rectangle // where the band over the hidden notes lies, on the canvas
 	bandL, bandR float32      // its edges as drawn, sliding to fit what it covers
 
@@ -308,12 +290,10 @@ type Game struct {
 func New() *Game {
 	rl.SetExitKey(0) // Esc goes back instead of quitting
 
-	g := &Game{
-		renderer: renderer.NewRaylibRenderer(),
-		buffer:   renderer.NewCommandBuffer(),
-		loc:      localization.NewNynorskLocalization("C", "dur"),
-		progress: loadProgress(),
-	}
+	g := &Game{progress: loadProgress()}
+	g.renderer = renderer.NewRaylibRenderer()
+	g.buffer = renderer.NewCommandBuffer()
+	g.loc = localization.NewNynorskLocalization("C", "dur")
 	if Intro {
 		g.intro = newIntro()
 	}

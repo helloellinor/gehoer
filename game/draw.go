@@ -303,28 +303,28 @@ func (g *Game) controlButtons() (replay, next, mode button) {
 
 // textHalo is centred text with a thin edge in the paper's colour, so it
 // reads where it lies over the stave.
-func (g *Game) textHalo(s string, cx, y, size float32, color rl.Color) {
+func (g *kit) textHalo(s string, cx, y, size float32, color rl.Color) {
 	for _, d := range [][2]float32{{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1.5, -1.5}, {1.5, 1.5}, {-1.5, 1.5}, {1.5, -1.5}} {
 		g.textCentered(s, cx+d[0], y+d[1], size, colBackground)
 	}
 	g.textCentered(s, cx, y, size, color)
 }
 
-func (g *Game) text(s string, x, y, size float32, color rl.Color) {
+func (g *kit) text(s string, x, y, size float32, color rl.Color) {
 	s = tr(s)
 	size *= textScale()
 	rl.DrawTextEx(g.textFont, s, rl.NewVector2(x, y), size, 0, color)
 }
 
-func (g *Game) textWidth(s string, size float32) float32 {
+func (g *kit) textWidth(s string, size float32) float32 {
 	return measure(g.textFont, tr(s), size*textScale())
 }
 
-func (g *Game) textCentered(s string, cx, y, size float32, color rl.Color) {
+func (g *kit) textCentered(s string, cx, y, size float32, color rl.Color) {
 	g.text(s, cx-g.textWidth(s, size)/2, y, size, color)
 }
 
-func (g *Game) textRight(s string, right, y, size float32, color rl.Color) {
+func (g *kit) textRight(s string, right, y, size float32, color rl.Color) {
 	g.text(s, right-g.textWidth(s, size), y, size, color)
 }
 
@@ -391,7 +391,7 @@ func keyHeld(name string) bool {
 // keyUpAt is when each key was last seen down (keyHeld).
 var keyUpAt = map[int32]float64{}
 
-func (g *Game) drawButton(b button, fill, ink rl.Color, active bool) {
+func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
 	if b.onPanel && fill == colButton {
 		fill = colKey
 	}
@@ -495,7 +495,7 @@ func (g *Game) Draw() {
 // drawMenuHeader draws the top panel of a menu on a phone: the back button
 // (when there is somewhere to go back to), the title with a line under it,
 // and the stars in the top right corner.
-func (g *Game) drawMenuHeader(title, sub string, back bool) {
+func (g *kit) drawMenuHeader(title, sub string, back bool) {
 	headerSub = sub
 	h := menuHeader()
 	drawShape(h.panel, h.corners, headColour())
@@ -564,15 +564,15 @@ func menuTop() float32 {
 
 // capOffset is how far below the top of a title's line its capitals begin:
 // the room above the ink, which a box's inner margin is measured without.
-func (g *Game) capOffset(size float32) float32 { return g.capOffsetIn(g.titleFont, size) }
+func (g *kit) capOffset(size float32) float32 { return g.capOffsetIn(g.titleFont, size) }
 
-func (g *Game) capOffsetIn(f rl.Font, size float32) float32 {
+func (g *kit) capOffsetIn(f rl.Font, size float32) float32 {
 	scale := size * textScale() / float32(f.BaseSize)
 	return float32(rl.GetGlyphInfo(f, 'H').OffsetY) * scale
 }
 
 // inkLeft is how far in from where s is drawn its first glyph's ink begins.
-func (g *Game) inkLeft(f rl.Font, s string, size float32) float32 {
+func (g *kit) inkLeft(f rl.Font, s string, size float32) float32 {
 	for _, c := range tr(s) {
 		return float32(rl.GetGlyphInfo(f, c).OffsetX) * size * textScale() / float32(f.BaseSize)
 	}
@@ -592,12 +592,12 @@ func macTitleY(f rl.Font, size float32) float32 {
 }
 
 // capHeight is how tall a capital stands in font f at the given size.
-func (g *Game) capHeight(f rl.Font, size float32) float32 {
+func (g *kit) capHeight(f rl.Font, size float32) float32 {
 	return rl.GetGlyphAtlasRec(f, 'H').Height * size * textScale() / float32(f.BaseSize)
 }
 
 // wrapped draws text broken into lines no wider than width.
-func (g *Game) wrapped(s string, x, y, size, width float32, color rl.Color) {
+func (g *kit) wrapped(s string, x, y, size, width float32, color rl.Color) {
 	for _, line := range wrapLines(tr(s), size, width) {
 		g.text(line, x, y, size, color)
 		y += size * 1.3 * textScale() // the text is drawn that much larger
@@ -897,7 +897,7 @@ const labelSize = 28
 // drawLabel writes a tone name in the foot of the band, under the staff and
 // under the lowest ledger line a note can need, so nothing but notes stands
 // on the staff.
-func (g *Game) drawLabel(word string, band rl.Rectangle, color rl.Color) {
+func (g *kit) drawLabel(word string, band rl.Rectangle, color rl.Color) {
 	if word == "" {
 		return
 	}
@@ -1030,7 +1030,7 @@ func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
 }
 
 // descent is how far the letters of s in font f reach below the baseline.
-func (g *Game) descent(f rl.Font, s string, size float32) float32 {
+func (g *kit) descent(f rl.Font, s string, size float32) float32 {
 	base := float32(rl.GetGlyphInfo(f, 'H').OffsetY) + rl.GetGlyphAtlasRec(f, 'H').Height
 	low := base
 	for _, r := range tr(s) {

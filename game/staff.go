@@ -311,7 +311,7 @@ func (g *Game) besideRoom(col []staffNote, headWidth float32) float32 {
 }
 
 // accidentalWidth is how much room a tone's accidental takes before its head.
-func (g *Game) accidentalWidth(t tone) float32 {
+func (g *kit) accidentalWidth(t tone) float32 {
 	names := map[string]string{"sharp": "accidentalSharp", "flat": "accidentalFlat", "natural": "accidentalNatural",
 		"doublesharp": "accidentalDoubleSharp", "doubleflat": "accidentalDoubleFlat"}
 	if n, ok := names[t.accidental]; ok {

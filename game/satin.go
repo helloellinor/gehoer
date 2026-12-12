@@ -172,7 +172,7 @@ var pregFonts = map[faceKind]rl.Font{}
 
 // pregFont is the digit font with its digits struck into the metal of
 // kind: the same glyphs in the same places, so a number is set as ever.
-func (g *Game) pregFont(kind faceKind) rl.Font {
+func (g *kit) pregFont(kind faceKind) rl.Font {
 	if f, ok := pregFonts[kind]; ok {
 		return f
 	}

@@ -26,7 +26,7 @@ func logoK() float32 {
 }
 
 // puffyLogo gives the puffed name for a size, painting it the first time.
-func (g *Game) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangle, bool) {
+func (g *kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangle, bool) {
 	if g.logoBig.Texture.ID == 0 || g.clefBig.Texture.ID == 0 {
 		return rl.Texture2D{}, rl.Rectangle{}, false
 	}
