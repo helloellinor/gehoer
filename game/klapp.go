@@ -1,6 +1,10 @@
 package game
 
-import "gehoer/sound"
+import (
+	"math"
+
+	"gehoer/sound"
+)
 
 // Klapp: the sound of a stroke in Rytme, after the hand clap of the
 // TR-808 drum machine (asked for, 2026-12-11). That clap is noise
@@ -25,15 +29,33 @@ func makeClap() *sound.Clip {
 	return makeClapAt(1)
 }
 
-var lowClapClip *sound.Clip
+var claveClip *sound.Clip
 
-// lowClap is the left hand's clap: the same, an octave darker, so
-// the two hands are heard apart.
-func lowClap() *sound.Clip {
-	if lowClapClip == nil {
-		lowClapClip = makeClapAt(0.5)
+// clave is the left hand's sound: the 808's claves, a short wooden
+// tone, so the two hands are heard apart (Sak 173; the clap an octave
+// darker was too like the right hand's).
+func clave() *sound.Clip {
+	if claveClip == nil {
+		claveClip = makeClave()
 	}
-	return lowClapClip
+	return claveClip
+}
+
+// makeClave is the 808's claves: a sine near 2.5 kHz with a touch of
+// its fifth below, struck hard and dying over some 25 ms. 0.12 s.
+func makeClave() *sound.Clip {
+	mix := make([]float64, int(clickRate*0.12))
+	for i := range mix {
+		t := float64(i) / clickRate
+		decay := math.Exp(-t / 0.025)
+		mix[i] = decay * (math.Sin(2*math.Pi*2500*t) +
+			0.35*math.Sin(2*math.Pi*1670*t))
+	}
+	peak := 0.0
+	for _, v := range mix {
+		peak = max(peak, v, -v)
+	}
+	return clipFrom(mix, 0.6/peak) // as loud as the clap
 }
 
 // makeClapAt makes the clap with its bands at pitch times their own.

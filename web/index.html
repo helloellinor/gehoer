@@ -1,0 +1,1105 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<script>/* éi utgåve: HTTP-adressa på heim går til HTTPS, der passkeyane og lagringa verkar */ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no") location.replace("https://matrix.tail3b07b9.ts.net" + location.pathname + location.search + location.hash);</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Gehør</title>
+<!-- added to the home screen, it opens as an app: full screen, no browser frame -->
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gehør">
+<meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+<style>
+  /* the game's paper and ink, light or dark as the system asks (game/tema.go) */
+  :root { --papir: #faf8f3; --blekk: #030303; --paa-blekk: #ffffff; color-scheme: light dark; }
+  @media (prefers-color-scheme: dark) {
+    :root { --papir: #161514; --blekk: #d0ccc4; --paa-blekk: #161514; }
+  }
+  html, body { margin: 0; height: 100%; background: var(--papir); overflow: hidden; }
+  #lasting {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: var(--papir); transition: opacity .35s ease;
+  }
+  #lasting.borte { opacity: 0; pointer-events: none; }
+  /* the middle of a screen looks low: a little higher, by more upright */
+  #lasting { padding-bottom: 12vh; box-sizing: border-box; }
+  @media (orientation: portrait) { #lasting { padding-bottom: 18vh; } }
+  #skala { position: relative; width: min(440px, 84vw); aspect-ratio: 380 / 120; } /* VIEW in lasting.js */
+  /* The canvas fills the window. The game keeps clear of the camera itself
+     (main_web_touch.go, as on Android); only the home indicator's strip
+     along the bottom is left to the page colour. */
+  #canvas {
+    position: fixed; top: 0; left: 0; display: block; outline: none; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    width: 100% !important;
+    height: calc(100% - env(safe-area-inset-bottom, 0px)) !important;
+  }
+  #kant {
+    position: fixed; visibility: hidden; pointer-events: none;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+             env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+
+  /* the loading picture's parts (lasting.js). Each sits in a frame
+     (.ramme) that can be wiped from one side: the frame slides, and its
+     content (.mot) the other way just as far. Only transforms and fades,
+     which the browser moves on its own, smoothly, however busy the page.
+     A part fades in. Then one sweep: the lines and the notes are wiped away
+     from the right, «ehør» is uncovered behind the same edge, and the whole
+     slides to the middle, all three in one timing (--sveip). */
+  :root { --sveip: .55s cubic-bezier(.45, 0, .25, 1); }
+  #skala { transition: transform var(--sveip); }
+  #skala .ramme, #skala .mot, #skala canvas {
+    position: absolute; inset: 0; width: 100% !important; height: 100% !important;
+  }
+  #skala .ramme { overflow: hidden; will-change: transform, opacity; }
+  #skala .mot { will-change: transform; }
+  #skala .ramme, #skala .mot { transition: transform var(--sveip), opacity .3s ease; }
+  #skala .inn { opacity: 0; }
+  #skala .inn.vist { opacity: 1; }
+  #skala .tone canvas { transform: translateY(6%); transition: transform .3s ease; }
+  #skala .tone.vist canvas { transform: none; }
+  /* ahead of the edge: the frame slides left, so its right edge sweeps */
+  #skala .bort { transform: translateX(-100%); }
+  #skala .bort > .mot { transform: translateX(100%); }
+  /* behind the edge: the frame comes in from the right, its left edge the same sweep */
+  #skala .namn { transform: translateX(100%); }
+  #skala .namn > .mot { transform: translateX(-100%); }
+  #skala .namn.fram, #skala .namn.fram > .mot { transform: none; }
+
+  /* the button on a phone, under the name: the game's own puffy material
+     (game/puff.go, drawPuffy) in its own measures, one unit (--u) being a
+     unit of the game's canvas, 800 to the short side of the screen. A
+     light lip along the top, a dark one along the bottom, and a soft glow
+     under it in its own colour; pressed, it sinks and the glow goes. */
+  @font-face { font-family: "Ubuntu M"; src: url("Ubuntu-M.ttf"); }
+  :root {
+    --u: calc(min(100vw, 100vh) / 800);
+    --fyll: #030303; --tekst: #ffffff;
+    --lepe-lys: #8c8c8c; --lepe-mork: #020202; --glod: rgba(3, 3, 3, .5);
+  }
+  @media (prefers-color-scheme: dark) {
+    /* in the dark the staff's warm grey (colMuted), with the soft lip the
+       game gives buttons in the dark: the light is low */
+    :root { --fyll: #98948c; --tekst: #161514; --lepe-lys: #b5b2ac; --lepe-mork: #77736d; --glod: rgba(152, 148, 140, .3); }
+  }
+  #lasting { flex-direction: column; gap: calc(70 * var(--u)); }
+  /* on a phone the button's room is kept from the start, so the name stands
+     where it ends and the button comes in under it without moving it */
+  #helsing { display: none; opacity: 0; transform: translateY(calc(16 * var(--u))); transition: opacity .3s ease, transform .3s ease; }
+  @media (pointer: coarse) { #helsing { display: block; visibility: hidden; } }
+  #helsing.vist { display: block; visibility: visible; }
+  #helsing.inn { opacity: 1; transform: none; }
+  #helsing button {
+    font: calc(32 * var(--u)) "Ubuntu M", sans-serif; color: var(--tekst);
+    border: 0; border-radius: calc(26 * var(--u)); cursor: pointer;
+    padding: calc(22 * var(--u)) calc(48 * var(--u)) calc(24 * var(--u));
+    background: var(--fyll);
+    box-shadow: inset 0 calc(1.6 * var(--u)) 0 var(--lepe-lys),
+                inset 0 calc(-2.6 * var(--u)) 0 var(--lepe-mork),
+                0 calc(5 * var(--u)) calc(11 * var(--u)) var(--glod);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #helsing button:active {
+    transform: translateY(calc(2 * var(--u)));
+    box-shadow: inset 0 calc(1.6 * var(--u)) 0 var(--lepe-lys), inset 0 calc(-2.6 * var(--u)) 0 var(--lepe-mork);
+  }
+
+  /* An upright phone is asked to turn, with no words: a phone in a ring of
+     two arrows turns to lie down, stays a moment, and turns back. Low on
+     the screen, so the picture above does not move; gone once it lies. */
+  #snu { display: none; }
+  @media (pointer: coarse) and (orientation: portrait) {
+    #snu {
+      display: block; position: absolute; left: 50%; bottom: calc(10vh + env(safe-area-inset-bottom, 0px));
+      width: calc(150 * var(--u)); height: calc(150 * var(--u)); transform: translateX(-50%);
+      color: var(--blekk); opacity: .5;
+    }
+  }
+  #snu svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  #snu .telefon { transform-origin: 50px 50px; animation: snu 3.2s cubic-bezier(.45, 0, .25, 1) infinite; }
+  #snu .ring { transform-origin: 50px 50px; animation: snu 3.2s cubic-bezier(.45, 0, .25, 1) infinite; }
+  @keyframes snu {
+    0%, 20% { transform: rotate(0deg); }
+    45%, 70% { transform: rotate(90deg); }
+    95%, 100% { transform: rotate(0deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { #snu .telefon, #snu .ring { animation: none; } }
+
+  /* The way in (the landing page, once web/nedlasting.html): the ways to
+     play, over the game until «Spel i nettlesaren» is pressed. That press
+     starts the loading on this same page, so the browser lets the loading
+     picture's scale sound. An app on the home screen goes straight in. */
+  @font-face {
+    font-family: "Garamond"; src: url("../../skrift/garamond.woff2") format("woff2");
+    font-weight: 400 800; font-style: normal; font-display: swap;
+  }
+  @font-face {
+    font-family: "Crimson Pro"; src: url("../../skrift/crimson-pro.woff2") format("woff2");
+    font-weight: 300 800; font-style: normal; font-display: swap;
+  }
+  #inngang {
+    --ark: #e4e0d5; --blekk: #2a2621; --blekk-svakt: #7d7564;
+    --strek: #bdb6a4; --stempel: #23405e; --flate: #ece9e0;
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    #inngang {
+      --ark: #1b1916; --blekk: #d6d0c4; --blekk-svakt: #948c7c;
+      --strek: #4a443a; --stempel: #9db5d3; --flate: #24211d;
+    }
+  }
+  /* the loading picture is made ready behind the way in, hidden but laid
+     out. When the game starts (.byrjar) its paper fades in over the way in,
+     the change of colour as gentle as its other fades; then the staff and
+     the clef fade in on it, as the notes do */
+  body.inngang #canvas { display: none; }
+  body.inngang:not(.byrjar) #lasting { visibility: hidden; opacity: 0; }
+  body.inngang #skala .inn { opacity: 0; }
+  body.inngang #inngang {
+    display: block; position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: clamp(2.5rem, 8vw, 6rem) clamp(1.25rem, 6vw, 3rem) 4rem;
+    background: var(--ark); color: var(--blekk);
+    font-family: "Garamond", "EB Garamond", Georgia, serif;
+    font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.2rem); line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.inngang { background: #e4e0d5; }
+  @media (prefers-color-scheme: dark) { body.inngang { background: #1b1916; } }
+  #inngang * { box-sizing: border-box; }
+  #inngang .ark { max-width: 36rem; margin: 0 auto; }
+  #inngang h1 {
+    margin: 0; color: var(--stempel); font-family: "Crimson Pro", Georgia, serif;
+    font-size: clamp(2.8rem, 1.8rem + 4.2vw, 4.2rem); font-weight: 400; line-height: 1.05;
+  }
+  #inngang hr { border: 0; border-top: 1px solid var(--strek); margin: 2rem 0 0; }
+  #inngang ul { margin: 0; padding: 0; list-style: none; }
+  /* minmax(0, …): the text column may shrink below its content's width,
+     so a box or a long line never pushes the page past a phone's edge */
+  #inngang ul > li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); column-gap: 1.1rem; margin: 1.75rem 0 0; }
+  #inngang ol li { margin: .15rem 0 0; }
+  #inngang .ikon { width: 2.6rem; height: 2.6rem; color: var(--stempel); margin-top: .15rem; }
+  #inngang .ikon svg { width: 100%; height: 100%; display: block; }
+  #inngang a, #inngang .lenkje {
+    color: inherit; font: inherit; font-weight: 700; font-size: 1.12em;
+    text-decoration: underline; text-decoration-color: var(--strek); text-decoration-thickness: 1px;
+    text-underline-offset: .18em; transition: text-decoration-color .2s ease;
+  }
+  #inngang .lenkje { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #inngang a:hover, #inngang .lenkje:hover { text-decoration-color: var(--stempel); }
+  #inngang a:focus-visible, #inngang .lenkje:focus-visible { outline: 2px solid var(--stempel); outline-offset: .2rem; }
+  #inngang .storleik { color: var(--blekk-svakt); font-size: .85rem; margin-left: .5rem; white-space: nowrap; }
+  #inngang p { margin: .35rem 0 0; overflow-wrap: break-word; hyphens: auto; }
+  #inngang .ingen, #inngang .ingen .ikon { color: var(--blekk-svakt); }
+  #inngang .tittel { font-weight: 700; font-size: 1.12em; }
+  /* the code in a box of its own, on one line (Sak 111) */
+  #framgang .kode {
+    display: inline-block; white-space: nowrap; max-width: 100%;
+    box-sizing: border-box; overflow-x: auto;
+    padding: .25em .6em; margin: .3em 0; border-radius: .4em;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    font-family: ui-monospace, Menlo, monospace; font-size: 1em;
+    letter-spacing: .03em; user-select: all;
+  }
+  #kode-felt { font: inherit; font-family: ui-monospace, Menlo, monospace; width: 13em; max-width: 100%; padding: .2em .4em; margin: .3em 0; border: 1px solid currentColor; border-radius: .3em; background: transparent; color: inherit; }
+  /* the box and its button on one row, the word under the box (Sak 39) */
+  #kode-inn .kode-rad { display: flex; align-items: center; gap: .5rem; }
+  #kode-inn .kode-rad #kode-felt { flex: 0 1 13em; min-width: 0; box-sizing: border-box; }
+  #kode-inn label { display: block; }
+  #inngang .svakt { color: var(--blekk-svakt); }
+  #namn-felt { font: inherit; font-size: 1.12em; font-weight: 700; width: 14em; max-width: 100%; padding: .2em .4em; margin: 0; border: 1px solid currentColor; border-radius: .3em; background: transparent; color: inherit; }
+  #namn-felt::placeholder { color: var(--blekk-svakt); font-weight: 400; }
+  /* with a name, the title greets the player: «Tren ditt Gehør, Kari» and
+     a pencil; the name is the field itself (Sak 32) */
+  /* with a name, a large greeting in place of the question and the box;
+     the name in it is the field itself, and the pencil selects it (Sak 32).
+     The title stays «Gehør». */
+  #helsing-namn { font-size: 1.9em; font-weight: 700; line-height: 1.2; margin: 0; }
+  #namn-redig { border-bottom: 2px dotted var(--blekk-svakt); outline: none; cursor: text; padding: 0 .05em; }
+  #namn-redig:hover, #namn-redig:focus { border-bottom-style: solid; border-bottom-color: currentColor; }
+  #helsing-under { display: block; font-size: .5em; font-weight: 400; color: var(--blekk-svakt); margin-top: .3em; }
+  #konto-stode .feil { color: var(--stempel); }
+  #konto-val, .knappar { display: flex; flex-wrap: wrap; column-gap: .6rem; row-gap: .5rem; margin-top: .6rem; }
+  /* the account's buttons: the play button's puffy shape, smaller, in a
+     dark paper brown, so the play button stays the one to take */
+  #inngang { --papp: #6b5a45; --paa-papp: #f1ece2; }
+  @media (prefers-color-scheme: dark) { #inngang { --papp: #4d4235; --paa-papp: #e6dfd2; } }
+  #inngang :is(#framgang, #passkey-rad, #kode-rad) button.lenkje {
+    display: inline-block; margin: .5rem 0 0; padding: .35em 1em .4em;
+    background: var(--papp); color: var(--paa-papp); border-radius: .6rem;
+    font-size: 1em; text-decoration: none;
+    box-shadow:
+      inset 0 2px 0 color-mix(in srgb, white 30%, transparent),
+      inset 0 -2px 0 color-mix(in srgb, black 30%, transparent),
+      0 0 14px color-mix(in srgb, var(--papp) 35%, transparent);
+    transition: transform .12s ease, box-shadow .2s ease;
+  }
+  #inngang :is(#framgang, #passkey-rad, #kode-rad) button.lenkje:hover { transform: translateY(-1px); }
+  #inngang :is(#framgang, #passkey-rad, #kode-rad) button.lenkje:active { transform: translateY(1px); box-shadow:
+      inset 0 1px 0 color-mix(in srgb, white 20%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, black 30%, transparent),
+      0 0 8px color-mix(in srgb, var(--papp) 30%, transparent); }
+  :is(#konto-val, .knappar) button.lenkje { margin-top: 0 !important; }
+  /* display: flex/grid over slår hidden-attributtet; utan denne stod «Logg ut» for alle */
+  #inngang [hidden] { display: none !important; }
+  #heimeskjerm { display: none !important; }
+  #heimeskjerm.vis { display: grid !important; }
+  #inngang .del { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -.15em; color: var(--stempel); }
+  #inngang ol { margin: .35rem 0 0; padding-left: 1.2rem; }
+  /* the first way in is the one to take: a filled, puffy button in the
+     ink's blue, light lip on top, dark below, its own colour glowing */
+  #inngang #spel {
+    display: inline-block; margin: 0 0 .35rem; padding: .55em 1.5em .6em;
+    background: var(--stempel); color: var(--ark); border-radius: .8rem;
+    font-size: 1.3em; text-decoration: none;
+    box-shadow:
+      inset 0 2px 0 color-mix(in srgb, white 38%, transparent),
+      inset 0 -3px 0 color-mix(in srgb, black 28%, transparent),
+      0 0 22px color-mix(in srgb, var(--stempel) 45%, transparent);
+    transition: transform .12s ease, box-shadow .2s ease;
+  }
+  #inngang #spel:hover { transform: translateY(-1px); box-shadow:
+      inset 0 2px 0 color-mix(in srgb, white 38%, transparent),
+      inset 0 -3px 0 color-mix(in srgb, black 28%, transparent),
+      0 0 30px color-mix(in srgb, var(--stempel) 60%, transparent); }
+  #inngang #spel:active { transform: translateY(1px); box-shadow:
+      inset 0 1px 0 color-mix(in srgb, white 25%, transparent),
+      inset 0 -1px 0 color-mix(in srgb, black 28%, transparent),
+      0 0 14px color-mix(in srgb, var(--stempel) 40%, transparent); }
+  /* a brace, «{», in the margin beside the downloads: they are one group,
+     apart from the ways to play in the browser */
+  #inngang .nedlasting { position: relative; margin-top: 2.25rem; padding-left: 3.6rem; }
+  /* the word on the apps, above them: a small card of its own, with room
+     above it after the sign-in */
+  #inngang #nedlasting-om { margin: 3rem 0 0; color: var(--blekk-svakt); font-size: .92em;
+    background: var(--flate); border: 1px solid var(--strek); border-radius: .7rem; padding: .8rem 1rem; }
+  #inngang #nedlasting-om + .nedlasting { margin-top: 1.25rem; }
+  #inngang .hare {
+    position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+    width: 2.2rem; height: 2.2rem; color: var(--stempel);
+  }
+  #inngang .hare svg { width: 100%; height: 100%; display: block; }
+  #inngang .nedlasting > ul > li:first-child { margin-top: 0; }
+  /* a phone: smaller icons and less room beside them, so the text has the
+     width (Sak 36) */
+  @media (max-width: 30rem) {
+    #inngang ul > li { grid-template-columns: 1.9rem minmax(0, 1fr); column-gap: .8rem; margin-top: 1.4rem; }
+    #inngang .ikon { width: 1.9rem; height: 1.9rem; }
+    /* the hare, then the brace in a lane of its own, then the icons */
+    #inngang .nedlasting { padding-left: 3.1rem; }
+    #inngang .hare { width: 1.7rem; height: 1.7rem; }
+    #inngang .nedlasting .klamme { left: 2rem; }
+    #namn-felt { width: 100%; box-sizing: border-box; }
+    #kode-inn .kode-rad #kode-felt { flex: 1 1 auto; font-size: .85em; padding: .3em .4em; }
+    #helsing-namn { font-size: 1.6em; overflow-wrap: anywhere; }
+  }
+  #inngang .klamme {
+    position: absolute; top: 0; bottom: 0; left: 2.6rem;
+    width: 12px; display: flex; flex-direction: column; color: var(--blekk-svakt);
+  }
+  #inngang .klamme svg { flex: none; width: 12px; height: 12px; overflow: visible; }
+  #inngang .klamme svg.midt { height: 24px; }
+  #inngang .klamme path { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  #inngang .klamme i { flex: 1; position: relative; }
+  #inngang .klamme i::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5.25px; border-left: 1.5px solid currentColor; }
+</style>
+<link rel="preload" href="Leland.otf" as="font" type="font/otf" crossorigin>
+<script src="wasm_exec.js"></script>
+<script>
+  // The sound's buffer (Sak 100): a big one. With the small one Firefox's
+  // sound thread could not keep up and crackled (tried 2026-12-11: much
+  // less with the big); the tones come a little later.
+  globalThis.gehoerLatens = "playback";
+  // the trials' choices, kept on a device before: gone, so none is stuck
+  localStorage.removeItem("gehoer-lyd");
+  localStorage.removeItem("gehoer-avgrensar");
+  // An opaque canvas. raylib blends the alpha channel as well, so wherever
+  // it draws something see-through (shadows, the soft edges of letters) the
+  // canvas itself would turn see-through and let the page show through.
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+    if (/webgl/.test(type)) attrs = Object.assign({}, attrs, { alpha: false });
+    const gl = getContext.call(this, type, attrs);
+    if (gl && /webgl/.test(type)) kvilGL(gl);
+    return gl;
+  };
+
+  // Resting: while gehoerKvil is set, nothing is drawn onto the canvas, so
+  // the browser keeps the last picture and has nothing to compose (the game
+  // sets it when the picture would be the same, game/loop_js.go). Drawing
+  // into a texture goes on as before. gehoerTeikna counts the frames that
+  // drew onto the canvas, for measuring.
+  globalThis.gehoerKvil = false;
+  globalThis.gehoerTeikna = 0;
+  function kvilGL(gl) {
+    let fb = null; // the framebuffer bound: null is the canvas
+    let sist = -1; // the frame last counted
+    const bind = gl.bindFramebuffer.bind(gl);
+    gl.bindFramebuffer = (t, f) => { if (t !== gl.READ_FRAMEBUFFER) fb = f; bind(t, f); };
+    for (const namn of ["clear", "drawArrays", "drawElements",
+      "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements",
+      "clearBufferfv", "clearBufferiv", "clearBufferuiv", "clearBufferfi"]) {
+      const f = gl[namn]?.bind(gl);
+      if (!f) continue;
+      gl[namn] = (...a) => {
+        if (fb !== null) return f(...a);
+        if (globalThis.gehoerKvil) return;
+        if (sist !== globalThis.gehoerRamme) {
+          sist = globalThis.gehoerRamme;
+          globalThis.gehoerTeikna++;
+        }
+        return f(...a);
+      };
+    }
+  }
+
+  // One crossing a call into raylib (web/ffi_raskare.go, Call): copy the
+  // packed arguments from Go's memory into raylib's area, call, and copy a
+  // struct answer back into Go's memory.
+  let goU8 = new Uint8Array(0);
+  const goMinne = () => {
+    const buf = globalThis.goInstance.exports.mem.buffer;
+    if (goU8.buffer !== buf) goU8 = new Uint8Array(buf); // memory grew
+    return goU8;
+  };
+  function gehoerKall(f, goPtr, n, arena, svarPtr, svarN, ...args) {
+    const m = globalThis.raylib, go = goMinne();
+    m.HEAPU8.set(go.subarray(goPtr, goPtr + n), arena);
+    const r = f(...args);
+    if (svarN) goMinne().set(m.HEAPU8.subarray(arena, arena + svarN), svarPtr);
+    return r;
+  }
+
+  // Triangles drawn in one go: Go copies the corners into gehoerPunkt as x, y
+  // pairs, and this loop hands them to raylib (see game/trekantar_js.go).
+  let gehoerPunkt = new Float32Array(0);
+  function gehoerPunktBuffer(bytes) {
+    gehoerPunkt = new Float32Array(bytes / 4);
+    return new Uint8Array(gehoerPunkt.buffer);
+  }
+  let gehoerFargar = new Uint8Array(0);
+  function gehoerFargeBuffer(bytes) {
+    return gehoerFargar = new Uint8Array(bytes);
+  }
+  // n triangles in 3D: x, y, z for each corner, one colour for each triangle
+  function gehoerTrekantar3D(n) {
+    const m = globalThis.raylib, p = gehoerPunkt, c = gehoerFargar;
+    m._rlBegin(4); // RL_TRIANGLES
+    for (let t = 0; t < n; t++) {
+      m._rlColor4ub(c[4 * t], c[4 * t + 1], c[4 * t + 2], c[4 * t + 3]);
+      const i = 9 * t;
+      m._rlVertex3f(p[i], p[i + 1], p[i + 2]);
+      m._rlVertex3f(p[i + 3], p[i + 4], p[i + 5]);
+      m._rlVertex3f(p[i + 6], p[i + 7], p[i + 8]);
+    }
+    m._rlEnd();
+  }
+  // n fans, each in a colour of its own (see drawFan in game/trekantar_js.go):
+  // in gehoerFargar, two numbers a fan, its number of points and its colour
+  // as four bytes; the points one after another in gehoerPunkt. Each fan is
+  // drawn as raylib draws one: the first point, then each two next to each
+  // other.
+  function gehoerVifter(n) {
+    const m = globalThis.raylib, p = gehoerPunkt, c = gehoerFargar;
+    const h = new Uint32Array(c.buffer, 0, 2 * n);
+    m._rlBegin(4); // RL_TRIANGLES
+    let at = 0;
+    for (let f = 0; f < n; f++) {
+      const k = h[2 * f], b = 8 * f + 4;
+      m._rlColor4ub(c[b], c[b + 1], c[b + 2], c[b + 3]);
+      const x0 = p[2 * at], y0 = p[2 * at + 1];
+      for (let i = at + 1; i + 1 < at + k; i++) {
+        m._rlVertex2f(x0, y0);
+        m._rlVertex2f(p[2 * i], p[2 * i + 1]);
+        m._rlVertex2f(p[2 * i + 2], p[2 * i + 3]);
+      }
+      at += k;
+    }
+    m._rlEnd();
+  }
+  // A sticker drawn by the graphics card (game/puffskuggar.go, _js.go):
+  // gehoerPuffLast loads the shader once and tells whether it compiled;
+  // gehoerPuff draws one sticker from the numbers Go copied into
+  // gehoerPuffTal: its box, its place, then the uniforms.
+  const gehoerPuffTal = new Float32Array(29);
+  globalThis.gehoerPuffBytes = new Uint8Array(gehoerPuffTal.buffer);
+  let puff = null; // { id, locs, u: uniform locations, buf }
+  const cString = (m, s) => {
+    const b = new TextEncoder().encode(s + "\0"), p = m._malloc(b.length);
+    m.HEAPU8.set(b, p);
+    return p;
+  };
+  function gehoerPuffLast(src, names) {
+    const m = globalThis.raylib, ret = m._malloc(8);
+    m._LoadShaderFromMemory(ret, 0, cString(m, src)); // a struct comes back through ret
+    const id = m.HEAPU32[ret >> 2], locs = m.HEAP32[(ret >> 2) + 1];
+    if (!id || id === m._rlGetShaderIdDefault()) return false;
+    puff = { id, locs, u: names.map((n) => m._rlGetLocationUniform(id, cString(m, n))), buf: m._malloc(4 * 23) };
+    return true;
+  }
+  function gehoerPuff() {
+    const m = globalThis.raylib, t = gehoerPuffTal;
+    m._rlSetShader(puff.id, puff.locs); // what came before is drawn first
+    m._rlEnableShader(puff.id);
+    m.HEAPF32.set(t.subarray(6), puff.buf >> 2);
+    const sizes = [2, 4, 1, 4, 4, 4, 4], types = [1, 3, 0, 3, 3, 3, 3]; // vec2, vec4, float
+    for (let i = 0, at = 0; i < sizes.length; at += sizes[i++]) m._rlSetUniform(puff.u[i], puff.buf + 4 * at, types[i], 1);
+    const [bx, by, bw, bh, x, y] = t;
+    m._rlBegin(7); // RL_QUADS: top left, bottom left, bottom right, top right
+    m._rlColor4ub(255, 255, 255, 255);
+    for (const [kx, ky] of [[0, 0], [0, 1], [1, 1], [1, 0]]) {
+      const u = bx + kx * bw, v = by + ky * bh;
+      m._rlTexCoord2f(u, v);
+      m._rlVertex2f(x + u, y + v);
+    }
+    m._rlEnd();
+    m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault()); // drawn now, with this sticker's uniforms
+  }
+  // The sparks on the graphics card (game/gnistar.go, _js.go):
+  // gehoerGnistarLast loads their shader once and tells whether it
+  // compiled; gehoerGnistar draws the n sparks Go copied into gehoerGnistTal,
+  // eight numbers each: the middle, how far the square reaches (in canvas
+  // units, and in the spark's radii), the colour.
+  let gehoerGnistTal = new Float32Array(0), gnist = null; // { id, locs }
+  globalThis.gehoerGnistBuffer = (n) => new Uint8Array((gehoerGnistTal = new Float32Array(n)).buffer);
+  function gehoerGnistarLast(vs, fs) {
+    const m = globalThis.raylib, ret = m._malloc(8);
+    m._LoadShaderFromMemory(ret, cString(m, vs), cString(m, fs));
+    const id = m.HEAPU32[ret >> 2];
+    if (!id || id === m._rlGetShaderIdDefault()) return false;
+    gnist = { id, locs: m.HEAP32[(ret >> 2) + 1] };
+    return true;
+  }
+  function gehoerGnistar(n) {
+    const m = globalThis.raylib, t = gehoerGnistTal;
+    m._rlSetShader(gnist.id, gnist.locs); // what came before is drawn first
+    m._rlBegin(7); // RL_QUADS
+    for (let i = 0; i < n; i++) {
+      const [x, y, h, k, r, g, b, a] = t.subarray(8 * i, 8 * i + 8);
+      m._rlColor4ub(r, g, b, a);
+      for (const [kx, ky] of [[-1, -1], [-1, 1], [1, 1], [1, -1]]) {
+        m._rlTexCoord2f(kx * k, ky * k);
+        m._rlVertex2f(x + kx * h, y + ky * h);
+      }
+    }
+    m._rlEnd();
+    m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault()); // drawn now
+  }
+  // The piano on the graphics card (game/klaverskuggar.go, _js.go):
+  // gehoerKlaverLast loads its shader once and tells whether it compiled;
+  // gehoerKlaverModell uploads the model of one width and gives its number;
+  // gehoerKlaver draws it with the depths and colours Go copied into
+  // gehoerKlaverTal. raylib's structs lie in its own memory: a Mesh is 17
+  // numbers of four bytes, a Material 7, a Matrix 16.
+  const gehoerKlaverTal = new Float32Array(24 + 24 * 4 + 4);
+  globalThis.gehoerKlaverBytes = new Uint8Array(gehoerKlaverTal.buffer);
+  let klaver = null; // { material, u: uniform locations, buf, ident, meshes }
+  function gehoerKlaverLast(vs, fs, names) {
+    const m = globalThis.raylib, ret = m._malloc(8);
+    m._LoadShaderFromMemory(ret, cString(m, vs), cString(m, fs));
+    const id = m.HEAPU32[ret >> 2];
+    if (!id || id === m._rlGetShaderIdDefault()) return false;
+    const material = m._malloc(28);
+    m._LoadMaterialDefault(material); // a struct comes back through its address
+    m.HEAPU32[material >> 2] = id; // its shader
+    m.HEAP32[(material >> 2) + 1] = m.HEAP32[(ret >> 2) + 1];
+    const ident = m._malloc(64);
+    m.HEAPF32.fill(0, ident >> 2, (ident >> 2) + 16);
+    for (const i of [0, 5, 10, 15]) m.HEAPF32[(ident >> 2) + i] = 1;
+    klaver = { id, material, ident, u: names.map((n) => m._rlGetLocationUniform(id, cString(m, n))),
+      buf: m._malloc(4 * gehoerKlaverTal.length), meshes: [] };
+    return true;
+  }
+  function gehoerKlaverModell(count, pos, normal, tex, tex2) {
+    const m = globalThis.raylib, copy = (b) => { const p = m._malloc(b.length); m.HEAPU8.set(b, p); return p; };
+    const mesh = m._malloc(68);
+    m.HEAPU8.fill(0, mesh, mesh + 68);
+    const w = mesh >> 2;
+    m.HEAP32[w] = count; // vertexCount
+    m.HEAP32[w + 1] = count / 3; // triangleCount
+    m.HEAP32[w + 2] = copy(pos); // vertices
+    m.HEAP32[w + 3] = copy(tex); // texcoords
+    m.HEAP32[w + 4] = copy(tex2); // texcoords2
+    m.HEAP32[w + 5] = copy(normal); // normals
+    m._UploadMesh(mesh, 0);
+    klaver.meshes.push(mesh);
+    return klaver.meshes.length - 1;
+  }
+  function gehoerKlaver(i) {
+    const m = globalThis.raylib, t = gehoerKlaverTal, b = klaver.buf;
+    m.HEAPF32.set(t, b >> 2);
+    m._rlEnableShader(klaver.id);
+    m._rlSetUniform(klaver.u[0], b, 0, 24); // the depths: 24 floats
+    m._rlSetUniform(klaver.u[1], b + 4 * 24, 3, 24); // the colours: 24 vec4
+    m._rlSetUniform(klaver.u[2], b + 4 * (24 + 96), 3, 1); // the wood
+    m._DrawMesh(klaver.meshes[i], klaver.material, klaver.ident);
+  }
+  function gehoerTrekantar(n, r, g, b, a) {
+    const m = globalThis.raylib, p = gehoerPunkt;
+    m._rlBegin(4); // RL_TRIANGLES
+    m._rlColor4ub(r, g, b, a);
+    for (let i = 0; i < 2 * n; i += 2) m._rlVertex2f(p[i], p[i + 1]);
+    m._rlEnd();
+  }
+</script>
+</head>
+<body class="inngang">
+<main id="inngang"><div class="ark">
+    <h1>Gehør</h1>
+    <hr>
+    <ul>
+      <li id="namn">
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>
+          </svg>
+        </span>
+        <div>
+          <label class="tittel" for="namn-felt" id="namn-spurd">Kva heiter du?</label>
+          <p id="namn-boks"><input id="namn-felt" maxlength="40" autocomplete="nickname" spellcheck="false" placeholder="Namnet ditt"></p>
+          <p id="helsing-namn" hidden>Hei, <span id="namn-redig" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-label="Namnet ditt"></span>!<span id="helsing-under">Kjekt at du spelar.</span></p>
+        </div>
+      </li>
+      <li>
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9M12 3c-2.5 2.6-3.8 5.6-3.8 9s1.3 6.4 3.8 9"/>
+          </svg>
+        </span>
+        <div>
+          <button type="button" class="lenkje" id="spel">Spel i nettlesaren</button>
+        </div>
+      </li>
+      <li id="framgang" hidden>
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 18h10.5a3.5 3.5 0 0 0 .4-7A5.5 5.5 0 0 0 7.2 9.6 4.2 4.2 0 0 0 7 18z"/>
+          </svg>
+        </span>
+        <div>
+          <button type="button" class="lenkje" id="ta-vare" hidden>Ta vare på framgangen din</button>
+          <p id="ta-vare-om" hidden>Med ein passkey får du han att på alle einingane dine.</p>
+          <span class="tittel" id="teken-vare" hidden>Framgangen din er teken vare på</span>
+          <p id="konto-stode" class="svakt" hidden></p>
+          <p id="konto-val" hidden><button type="button" class="lenkje" id="logg-ut">Logg ut</button></p>
+          <button type="button" class="lenkje" id="hent" hidden>Hent framgangen din</button>
+          <p id="hent-om" hidden>Har du spela før? Logg inn med passkeyen din.</p>
+          <p id="kode-inn" hidden>
+            <span class="kode-rad"><input id="kode-felt" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx"><button type="button" class="lenkje" id="kode-ok">Hent</button></span>
+            <label for="kode-felt" class="svakt">Eller skriv koden</label>
+          </p>
+          <p id="hent-feil" hidden>Fann ingen framgang.</p>
+        </div>
+      </li>
+      <!-- the two ways in, each on its own row (Sak 122) -->
+      <li id="passkey-rad" hidden>
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="12" r="4"/>
+            <path d="M12 12h9M18 12v3M21 12v2"/>
+          </svg>
+        </span>
+        <div>
+          <span class="tittel">Passkey</span>
+          <p id="passkey-stode" class="svakt"></p>
+          <p class="knappar"><button type="button" class="lenkje" id="legg-passkey" hidden>Legg til passkey</button></p>
+        </div>
+      </li>
+      <li id="kode-rad" hidden>
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 4 8 20M16 4l-2 16M4.5 9h15M4 15h15"/>
+          </svg>
+        </span>
+        <div>
+          <span class="tittel">Kode</span>
+          <p class="svakt">Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.</p>
+          <p id="kode-vis" hidden><span id="kode-tekst" class="kode"></span><br>Skriv han ned.</p>
+          <p class="knappar"><button type="button" class="lenkje" id="vis-kode" hidden>Vis koden</button><button type="button" class="lenkje" id="ny-kode">Ny kode</button></p>
+        </div>
+      </li>
+      <li id="heimeskjerm">
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="4"/>
+            <path d="M12 8.5v7M8.5 12h7"/>
+          </svg>
+        </span>
+        <div>
+          <button type="button" class="lenkje" id="installer" hidden>Legg til på heimeskjermen</button>
+          <span class="tittel" id="heimeskjerm-tittel" hidden>Legg til på heimeskjermen</span>
+          <ol id="ios" hidden>
+            <li>Trykk på Del-knappen <svg class="del" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8"/></svg> nedst i Safari.</li>
+            <li>Vel «Legg til på Heim-skjerm».</li>
+          </ol>
+          <p id="firefox" hidden>Opne menyen ⋮ og vel «Installer».</p>
+          <p>Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.</p>
+        </div>
+      </li>
+    </ul>
+    <p id="nedlasting-om">Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.</p>
+    <div class="nedlasting">
+    <span class="hare" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.6 8.7C13.6 5.4 13.8 2.6 15.2 2.4c1.4-.2 2 2.6 1.7 6"/>
+        <path d="M17.2 8.9c.6-3.2 1.9-5.3 3.1-4.8 1.1.5.5 3.3-1.2 6.1"/>
+        <path d="M13.3 12.4c-2.6-1.2-6.8-.8-8.7 1.9-1.6 2.3-.6 5.7 2.9 5.7h7.8c1 0 1.4-1.1.6-1.7l-1.5-1.1"/>
+        <path d="M13.3 12.4a3.3 3.3 0 1 1 5.7 2.3c-.9.9-2.2 1.2-3.4.9"/>
+        <circle cx="3.6" cy="15.6" r="1"/>
+        <circle cx="17" cy="11.1" r=".4" fill="currentColor"/>
+      </svg>
+    </span>
+    <div class="klamme" aria-hidden="true">
+      <svg class="ende" viewBox="0 0 12 12"><path d="M11.5 .5C8 .5 6 2.5 6 6v6"/></svg><i></i><svg class="midt" viewBox="0 0 12 24"><path d="M6 0v6c0 3.3-2.2 5.6-5.5 6c3.3.4 5.5 2.7 5.5 6v6"/></svg><i></i><svg class="ende" viewBox="0 0 12 12"><path d="M11.5 11.5C8 11.5 6 9.5 6 6V0"/></svg>
+    </div>
+    <ul>
+      <li>
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M6.2 9.2h11.6v8.3a1.4 1.4 0 0 1-1.4 1.4h-.9v2.4a1.2 1.2 0 0 1-2.4 0v-2.4h-2.2v2.4a1.2 1.2 0 0 1-2.4 0v-2.4h-.9a1.4 1.4 0 0 1-1.4-1.4z"/>
+            <path d="M3.9 9.4a1.2 1.2 0 0 1 2.4 0v5.4a1.2 1.2 0 0 1-2.4 0zM17.7 9.4a1.2 1.2 0 0 1 2.4 0v5.4a1.2 1.2 0 0 1-2.4 0z"/>
+            <path d="M6.2 8.4a5.8 5.1 0 0 1 11.6 0z"/>
+            <path d="M8.3 3.1l1.1 1.9M15.7 3.1l-1.1 1.9" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+            <circle cx="9.6" cy="6.5" r=".75" fill="var(--ark)"/>
+            <circle cx="14.4" cy="6.5" r=".75" fill="var(--ark)"/>
+          </svg>
+        </span>
+        <div>
+          <a href="../Gehoer.apk" download>Android</a><span class="storleik">__APK__</span>
+          <p>Opne fila, og tillat installering når telefonen spør.</p>
+        </div>
+      </li>
+      <li>
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="5" width="16" height="11" rx="1.6"/>
+            <path d="M2 19h20"/>
+          </svg>
+        </span>
+        <div>
+          <a href="../Gehoer-mac.zip" download>Mac</a><span class="storleik">__MAC__</span>
+          <p>Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».</p>
+        </div>
+      </li>
+      <li class="ingen">
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="2.5" width="10" height="19" rx="2.2"/>
+            <path d="M11 18.5h2"/>
+          </svg>
+        </span>
+        <div>
+          <span class="tittel">iPhone og iPad</span>
+          <p>Ingen app enno. Bruk nettversjonen.</p>
+        </div>
+      </li>
+    </ul>
+    </div>
+  </div></main>
+<script>
+  // The language: the one chosen in the game, else the browser's. A phone
+  // set to bokmål (nb, or plain no) gets bokmål, one set to nynorsk (nn)
+  // or to anything else nynorsk, as the game is written. The way in is then
+  // written in it; the game reads the same (main_web.go).
+  // English (en) gets English, the first of them that comes in the list.
+  globalThis.gehoerSpraak = () => {
+    try {
+      const valt = JSON.parse(localStorage["/gehoer-lagra/gehoer/framgang.json"] || "{}").lang;
+      if (valt) return valt;
+    } catch {}
+    for (const l of navigator.languages || [navigator.language || ""]) {
+      const s = l.toLowerCase();
+      if (s.startsWith("nn")) return "nynorsk";
+      if (s.startsWith("nb") || s === "no" || s.startsWith("no-")) return "bokmål";
+      if (s === "en" || s.startsWith("en-")) return "english";
+    }
+    return "nynorsk";
+  };
+  globalThis.gehoerBokmal = () => gehoerSpraak() === "bokmål";
+  globalThis.gehoerEngelsk = () => gehoerSpraak() === "english";
+  if (gehoerEngelsk()) {
+    document.documentElement.lang = "en";
+    const ord = new Map([
+      ["Spel i nettlesaren", "Play in the browser"],
+      ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
+        "In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app."],
+      ["Legg til på heimeskjermen", "Add to Home Screen"],
+      ["Trykk på Del-knappen", "Tap the Share button"],
+      [" nedst i Safari.", " at the bottom of Safari."],
+      ["Vel «Legg til på Heim-skjerm».", "Choose “Add to Home Screen”."],
+      ["Opne menyen ⋮ og vel «Installer».", "Open the ⋮ menu and choose “Install”."],
+      ["Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.", "Gehør is then on your Home Screen as an app, in full screen."],
+      ["Opne fila, og tillat installering når telefonen spør.", "Open the file, and allow the install when the phone asks."],
+      ["Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».",
+        "Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”."],
+      ["iPhone og iPad", "iPhone and iPad"],
+      ["Ingen app enno. Bruk nettversjonen.", "No app yet. Use the web version."],
+      ["Ta vare på framgangen din", "Keep your progress"],
+      ["Med ein passkey får du han att på alle einingane dine.", "With a passkey you get it back on all your devices."],
+      ["Framgangen din er teken vare på", "Your progress is kept"],
+      ["Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
+        "Another way in: where you do not have the passkey, sign in with the code."],
+      ["Skriv han ned.", "Write it down."],
+      ["Hent framgangen din", "Get your progress"],
+      ["Har du spela før? Logg inn med passkeyen din.", "Played before? Sign in with your passkey."],
+      ["Eller skriv koden", "Or type the code"],
+      ["Fann ingen framgang.", "No progress found."],
+      ["Kva heiter du?", "What is your name?"],
+      ["Hei,", "Hi,"],
+      ["Kjekt at du spelar.", "Glad you are playing."],
+      ["Hent", "Get"],
+      ["Kode", "Code"],
+      ["Ny kode", "New code"],
+      ["Vis koden", "Show the code"],
+      ["Legg til passkey", "Add passkey"],
+      ["Logg ut", "Sign out"],
+    ]);
+    document.getElementById("namn-felt").placeholder = "Your name";
+    const gjennom = document.createTreeWalker(document.getElementById("inngang"), NodeFilter.SHOW_TEXT);
+    for (let n; (n = gjennom.nextNode()); ) {
+      const en = ord.get(n.nodeValue.trim()) ?? ord.get(n.nodeValue);
+      if (en !== undefined) n.nodeValue = n.nodeValue.startsWith(" ") ? en : n.nodeValue.replace(n.nodeValue.trim(), en);
+    }
+  }
+  if (gehoerBokmal()) {
+    document.documentElement.lang = "nb";
+    const ord = new Map([
+      ["Spel i nettlesaren", "Spill i nettleseren"],
+      ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
+        "Spiller du i nettleseren, er det ingenting å installere, og etter første gang virker det uten nett også. Går spillet tregt, kan du laste ned appen."],
+      ["Legg til på heimeskjermen", "Legg til på Hjem-skjermen"],
+      [" nedst i Safari.", " nederst i Safari."],
+      ["Vel «Legg til på Heim-skjerm».", "Velg «Legg til på Hjem-skjerm»."],
+      ["Opne menyen ⋮ og vel «Installer».", "Åpne menyen ⋮ og velg «Installer»."],
+      ["Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.", "Da ligger Gehør på Hjem-skjermen som en app, i fullskjerm."],
+      ["Opne fila, og tillat installering når telefonen spør.", "Åpne filen, og tillat installering når telefonen spør."],
+      ["Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».",
+        "Flytt Gehør til Programmer. Første gang: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel»."],
+      ["Ingen app enno. Bruk nettversjonen.", "Ingen app ennå. Bruk nettversjonen."],
+      ["Ta vare på framgangen din", "Ta vare på fremgangen din"],
+      ["Med ein passkey får du han att på alle einingane dine.", "Med en passkey får du den tilbake på alle enhetene dine."],
+      ["Framgangen din er teken vare på", "Fremgangen din er tatt vare på"],
+      ["Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
+        "En annen vei inn: der du ikke har passkeyen, logger du inn med koden."],
+      ["Skriv han ned.", "Skriv den ned."],
+      ["Hent framgangen din", "Hent fremgangen din"],
+      ["Har du spela før? Logg inn med passkeyen din.", "Har du spilt før? Logg inn med passkeyen din."],
+      ["Eller skriv koden", "Eller skriv koden"],
+      ["Fann ingen framgang.", "Fant ingen fremgang."],
+      ["Kva heiter du?", "Hva heter du?"],
+    ]);
+    document.getElementById("namn-felt").placeholder = "Navnet ditt";
+    const gjennom = document.createTreeWalker(document.getElementById("inngang"), NodeFilter.SHOW_TEXT);
+    for (let n; (n = gjennom.nextNode()); ) {
+      const nb = ord.get(n.nodeValue.trim()) ?? ord.get(n.nodeValue);
+      if (nb !== undefined) n.nodeValue = n.nodeValue.startsWith(" ") ? nb : n.nodeValue.replace(n.nodeValue.trim(), nb);
+    }
+  }
+</script>
+<canvas id="canvas" tabindex="0" autofocus></canvas>
+<div id="kant"></div>
+<div id="lasting">
+  <div id="skala"></div>
+  <div id="helsing"><button type="button">Spel i fullskjerm</button></div>
+  <div id="snu" aria-hidden="true">
+    <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <g class="ring">
+        <path d="M 50 8 A 42 42 0 0 1 92 50"/><path d="M 84 40 L 92 50 L 99 39"/>
+        <path d="M 50 92 A 42 42 0 0 1 8 50"/><path d="M 16 60 L 8 50 L 1 61"/>
+      </g>
+      <g class="telefon">
+        <rect x="37" y="27" width="26" height="46" rx="5"/>
+        <path d="M 46 66 L 54 66"/>
+      </g>
+    </svg>
+  </div>
+</div>
+<script>
+  // Every finger that comes down, in canvas pixels, for the game to take
+  // each frame (main_web_touch.go): two numbers a finger.
+  const gehoerTrykk = (globalThis.gehoerTrykk = []);
+  const lerret = document.getElementById("canvas");
+  lerret.addEventListener("pointerdown", (e) => {
+    const r = lerret.getBoundingClientRect();
+    // the canvas's own pixels per CSS pixel: capped below the phone's
+    // (malKant, Sak 100)
+    const k = lerret.width / r.width;
+    gehoerTrykk.push((e.clientX - r.left) * k, (e.clientY - r.top) * k);
+  });
+
+  // On the iPhone the page asks for playback, so the silent switch does
+  // not mute the game. (The sound opens on the press of «Spel», index.html
+  // below, and again on any press: web/ljod.js.)
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
+
+  // The measures the game reads every frame, in one array it copies in one
+  // go (main_web.go): the canvas's size in CSS pixels, the pixel ratio, the
+  // safe area's distance in from the top, right, bottom and left edges (the
+  // game finds the camera from them, main_web_touch.go), and the screen's
+  // size in CSS pixels (for its round corners).
+  const gehoerMaal = new Float64Array(9);
+  globalThis.gehoerMaalBytes = new Uint8Array(gehoerMaal.buffer);
+  const kant = document.getElementById("kant");
+  function malKant() {
+    const k = getComputedStyle(kant);
+    // The phone's own pixels, sharp: at most 2 per CSS pixel gave some 50
+    // frames a second in Blitz against 37, but a softer picture, and the
+    // user chose sharp (Sak 100). gehoerPikselTak sets a cap, for
+    // measuring (cmd/spelar -tak).
+    const tak = globalThis.gehoerPikselTak || 99;
+    const dpr = Math.min(devicePixelRatio, tak);
+    gehoerMaal.set([lerret.clientWidth, lerret.clientHeight, dpr,
+      ...[k.paddingTop, k.paddingRight, k.paddingBottom, k.paddingLeft].map(parseFloat),
+      screen.width, screen.height]);
+  }
+  malKant();
+  addEventListener("resize", malKant);
+  new ResizeObserver(malKant).observe(lerret);
+
+  // Full screen on a phone. raylib must not hear of it: on its own it would
+  // take the canvas over to the screen's size in CSS pixels, a third as
+  // sharp. Stopped on the way down, the event never reaches raylib's
+  // listeners on the document; the game just sees its canvas grow, as when
+  // the phone turns.
+  for (const t of ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange"])
+    window.addEventListener(t, (e) => { e.stopImmediatePropagation(); setTimeout(malKant, 300); }, true);
+  // raylib also asks these each time the canvas changes size, and puts it
+  // back to the screen's CSS size when they say full screen. They say no.
+  for (const f of ["fullscreen", "fullScreen", "mozFullScreen", "webkitIsFullScreen", "fullscreenElement"])
+    Object.defineProperty(document, f, { get: () => (f === "fullscreenElement" ? null : false), configurable: true });
+
+  // On a phone the finished scale stays, with a greeting and one button:
+  // full screen where the browser has it (an iPhone has not; there the game
+  // may be added to the home screen), and in any case the tap that lets the
+  // sound start. The words follow the game's language.
+  const somApp = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
+  const telefon = matchMedia("(pointer: coarse)").matches;
+  const kanFullskjerm = !!document.documentElement.requestFullscreen && !somApp;
+  globalThis.gehoerVisSpel = () => {
+    const lasting = document.getElementById("lasting");
+    // the press of «Spel i nettlesaren» was the tap: no second one
+    if (!telefon || globalThis.gehoerTrykt) { lasting.classList.add("borte"); return; }
+    const bokmal = gehoerBokmal();
+    const engelsk = gehoerEngelsk();
+    const helsing = document.getElementById("helsing");
+    const knapp = helsing.querySelector("button");
+    knapp.textContent = engelsk ? (kanFullskjerm ? "Play in full screen" : "Start")
+      : kanFullskjerm ? (bokmal ? "Spill i fullskjerm" : "Spel i fullskjerm") : (bokmal ? "Start" : "Byrja");
+    knapp.addEventListener("click", () => {
+      if (kanFullskjerm) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+      lasting.classList.add("borte");
+    }, { once: true });
+    helsing.classList.add("vist");
+    requestAnimationFrame(() => requestAnimationFrame(() => helsing.classList.add("inn")));
+  };
+</script>
+<script>
+  // «Legg til på heimeskjermen»: Chrome and Edge offer their own dialog,
+  // opened by the button; Safari on iPhone and iPad has none, so its two
+  // steps are shown; Firefox on Android has it in its menu. Not shown when
+  // the game is already on the home screen, or where none of this applies.
+  (() => {
+    const boks = document.getElementById("heimeskjerm");
+    const vis = (id) => { document.getElementById(id).hidden = false; boks.classList.add("vis"); };
+    if (matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone) return;
+    const ua = navigator.userAgent;
+    const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (apple) { vis("heimeskjerm-tittel"); vis("ios"); return; }
+    if (/Android/.test(ua) && /Firefox/.test(ua)) { vis("heimeskjerm-tittel"); vis("firefox"); return; }
+    let spurnad = null;
+    addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      spurnad = e;
+      vis("installer");
+    });
+    document.getElementById("installer").addEventListener("click", async () => {
+      if (!spurnad) return;
+      spurnad.prompt();
+      await spurnad.userChoice;
+      spurnad = null;
+      boks.classList.remove("vis");
+    });
+    addEventListener("appinstalled", () => boks.classList.remove("vis"));
+  })();
+</script>
+<script>
+  // the game is kept on the device until a new build is out (sw.js)
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(() => {});
+  // the top page above (the link people share) without net too (web/sw-topp.js, Sak 34)
+  if ("serviceWorker" in navigator && location.protocol === "https:" && location.pathname.endsWith("/spel/"))
+    navigator.serviceWorker.register("../sw-topp.js", { scope: "../" }).catch(() => {});
+</script>
+<script>
+  // The game starts on the press of «Spel i nettlesaren», on this page, so
+  // the browser lets its sound start: the loading picture's scale
+  // (lasting.js) plays on the sound opened here, in the press itself. An
+  // app on the home screen starts at once.
+  // The loading picture is made ready as soon as the page opens, behind the
+  // way in: its fonts, its puffed staff, its piano recordings (lasting.js).
+  // The press then only shows it.
+  globalThis.gehoerLasting = import("./lasting.js").then((m) => m.start(document.getElementById("skala")));
+
+  function byrjaSpel() {
+    // the sound opens in the press itself (lasting.js made it, if it is
+    // here yet), the only time a browser is sure to let it
+    const K = window.AudioContext || window.webkitAudioContext;
+    if (K) (globalThis.gehoerLyd ??= new K({ latencyHint: globalThis.gehoerLatens })).resume().catch(() => {});
+    const inn = () => { document.body.classList.remove("inngang", "byrjar"); malKant(); };
+    if (somApp) inn(); // no way in was shown: nothing to fade from
+    else {
+      document.body.classList.add("byrjar");
+      setTimeout(inn, 350); // as long as the paper takes (#lasting)
+    }
+    import("./index.js");
+    // Ut or spelet er attende til inngangen på same sida, ikkje til sida ein
+    // kom ifrå (som kan vera http). Spelet legg sine eigne steg oppå dette
+    // (index.js); når dette steget sjølv vert teke, er staten tom att, og
+    // sida vert lasta på nytt utan spelet, so tastar og lyd er spelet sine
+    // berre medan det syner seg.
+    if (!somApp) {
+      history.pushState({ gehoerSpel: true }, "");
+      addEventListener("popstate", () => {
+        if (!history.state) location.replace(location.pathname + location.hash);
+      });
+    }
+  }
+  // An app on the home screen starts at once; so does one who comes by the
+  // old way in's link to the game (spel/?v=…), still kept by a browser: the
+  // press is made already. The top of the site sends here with ?side=.
+  if (somApp || new URLSearchParams(location.search).has("v")) byrjaSpel();
+  else document.getElementById("spel").addEventListener("click", () => {
+    // the press opens the sound and, on a phone, full screen: the game
+    // comes straight up when it is loaded
+    globalThis.gehoerTrykt = true;
+    if (telefon && kanFullskjerm) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    byrjaSpel();
+  }, { once: true });
+</script>
+<script type="module">
+  // the progress kept on the server (lagring.js): with progress, a passkey
+  // to keep it under (a code where there are no passkeys); without, the way
+  // to have it back
+  import * as L from "./lagring.js";
+  const $ = (id) => document.getElementById(id);
+  const vis = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
+  const gøym = (...ids) => ids.forEach((id) => { $(id).hidden = true; });
+  const visKode = (k) => { $("kode-tekst").textContent = k; vis("kode-vis"); };
+  // the name the player chose: kept in the browser, sent with the progress,
+  // and the page greets them by it (Sak 32)
+  const nb = document.documentElement.lang === "nb";
+  // texts set after the page was translated: in both languages (Sak 40)
+  const en = document.documentElement.lang === "en";
+  const t = (nn, bm, eng) => (en ? eng : nb ? bm : nn);
+  const stad = en ? "en-GB" : nb ? "nb-NO" : "nn-NO";
+  function helsa() {
+    const n = L.namn();
+    // with a name, the greeting stands in place of the question and the
+    // box, and the name is written over right where it stands, on its
+    // dotted line (Sak 32). The title is left alone.
+    if (document.activeElement !== $("namn-redig")) $("namn-redig").textContent = n;
+    $("helsing-under").textContent = t("Kjekt at du spelar.",
+      "Hyggelig at du spiller.", "Glad you are playing.");
+    $("helsing-namn").hidden = !n;
+    $("namn-spurd").hidden = $("namn-boks").hidden = !!n;
+    $("namn-felt").value = n;
+  }
+  function nyttNamn(v) { L.setNamn(v); helsa(); syn(); L.send(); }
+  helsa();
+  $("namn-felt").addEventListener("change", (e) => nyttNamn(e.target.value));
+  $("namn-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
+  $("namn-redig").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+  $("namn-redig").addEventListener("blur", (e) => nyttNamn(e.target.textContent));
+  // when the progress was last kept: the clock today, else the day
+  function når(iso) {
+    const d = new Date(iso), no = new Date();
+    const kl = d.toLocaleTimeString(stad, { hour: "2-digit", minute: "2-digit" });
+    const ved = t(" kl. ", " kl. ", " at ");
+    return d.toDateString() === no.toDateString() ? t("i dag", "i dag", "today") + ved + kl : d.toLocaleDateString(stad, { day: "numeric", month: "long" }) + ved + kl;
+  }
+  let info = L.sistKonto(); // what the server last said about the account
+  let kodeOpen = false; // the code shown (Sak 121)
+  function syn() {
+    gøym("ta-vare", "ta-vare-om", "teken-vare", "konto-stode", "kode-vis", "konto-val", "legg-passkey", "vis-kode", "hent", "hent-om", "kode-inn", "hent-feil", "passkey-rad", "kode-rad");
+    if (L.harKonto()) { // innlogga: økta ligg i nettlesaren
+      vis("teken-vare", "konto-stode", "konto-val", "kode-rad");
+      // passkey only where the browser has them (Sak 122)
+      if (L.kanPasskey() || info?.passkeyar > 0) vis("passkey-rad");
+      const n = info?.passkeyar ?? 0;
+      $("passkey-stode").textContent = n > 0
+        ? (n === 1 ? t("Éin passkey", "Én passkey", "One passkey")
+          : t(n + " passkeyar", n + " passkeys", n + " passkeys"))
+        : t("Ingen passkey enno", "Ingen passkey ennå", "No passkey yet");
+      const måte = info ? [info.passkeyar > 0 && "passkey", info.kode && t("kode", "kode", "code")].filter(Boolean).join(t(" og ", " og ", " and ")) : "";
+      const s = $("konto-stode");
+      s.textContent = måte ? t("Innlogga med ", "Innlogget med ", "Signed in with ") + måte : t("Innlogga", "Innlogget", "Signed in");
+      if (L.feilar()) { const f = document.createElement("span"); f.className = "feil"; f.textContent = t(" · Lagringa feilar", " · Lagringen feiler", " · Saving fails"); s.append(f); }
+      else if (L.lagraTid()) s.append(t(" · Lagra ", " · Lagret ", " · Saved ") + når(L.lagraTid()));
+      // the code only when asked for, or just made (Sak 121)
+      if (L.kode()) {
+        vis("vis-kode");
+        $("vis-kode").textContent = kodeOpen ? t("Gøym koden", "Skjul koden", "Hide the code")
+          : t("Vis koden", "Vis koden", "Show the code");
+        if (kodeOpen) visKode(L.kode());
+      }
+      if (info && info.passkeyar === 0 && L.kanPasskey()) vis("legg-passkey");
+      $("ny-kode").textContent = info && !info.kode ? t("Lag ein kode", "Lag en kode", "Make a code")
+        : t("Ny kode", "Ny kode", "New code");
+    } else {
+      // utlogga: innlogging alltid; ny konto berre for den som aldri har hatt ein her
+      if (L.harFramgang() && !L.kjendKonto()) {
+        vis("ta-vare");
+        if (L.kanPasskey()) vis("ta-vare-om");
+      }
+      $("hent").textContent = L.kjendKonto() ? t("Logg inn", "Logg inn", "Sign in")
+        : t("Hent framgangen din", "Hent fremgangen din", "Get your progress");
+      if (L.kanPasskey()) { vis("hent"); if (!L.kjendKonto()) vis("hent-om"); }
+      vis("kode-inn");
+    }
+  }
+  addEventListener("gehoer-lagra", () => syn());
+  async function oppdater() { const k = await L.konto(); if (k !== undefined) info = k; syn(); }
+  if (L.her()) { // passkeys and the server only on their own site
+    $("framgang").hidden = false;
+    syn();
+    oppdater();
+  }
+  $("ta-vare").addEventListener("click", async () => {
+    let ok = false;
+    if (L.kanPasskey()) {
+      try { ok = await L.lagPasskey(); }
+      catch (e) { if (e?.name === "NotAllowedError") return; } // the player said no: nothing more
+    }
+    if (!ok) { // no passkeys here: a code to write down
+      await L.lagKode().catch(() => {});
+      kodeOpen = true;
+    }
+    oppdater();
+  });
+  $("vis-kode").addEventListener("click", () => { kodeOpen = !kodeOpen; syn(); });
+  $("legg-passkey").addEventListener("click", async () => { await L.leggTilPasskey().catch(() => {}); oppdater(); });
+  $("ny-kode").addEventListener("click", async () => { await L.bytKode().catch(() => {}); kodeOpen = true; oppdater(); });
+  $("logg-ut").addEventListener("click", async () => {
+    // an account with only a code is lost if the code is: it is on the page above
+    if (info && info.passkeyar === 0 && !confirm(t("Har du skrive ned koden?", "Har du skrevet ned koden?",
+      "Have you written down the code?"))) return;
+    await L.loggUt();
+    info = null;
+    syn();
+  });
+  // the game has not read the progress yet: the panel only shows the account
+  const ferdig = (ok) => { if (ok) oppdater(); else vis("hent-feil"); };
+  $("hent").addEventListener("click", async () => ferdig(await L.loggInn().catch(() => false)));
+  $("kode-ok").addEventListener("click", async () => ferdig(await L.kodeInn($("kode-felt").value).catch(() => false)));
+  $("kode-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") $("kode-ok").click(); });
+</script>
+</body>
+</html>

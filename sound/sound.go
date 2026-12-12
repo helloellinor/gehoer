@@ -1,135 +1,226 @@
-// Package sound plays piano tones: recordings of a grand piano (Salamander
-// Grand Piano by Alexander Holm, CC BY 3.0, in assets/piano), one for every
-// third semitone, tuned to the tones between. Without them it synthesises a
-// simple piano-like tone.
+//go:build !js
+
 package sound
 
 import (
-	"encoding/binary"
-	"fmt"
-	"math"
-	"os"
+	"sync"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-const (
-	sampleRate = 44100
-	seconds    = 2.0
-)
+// voices is how many of one tone can sound at once. A tone played again
+// starts on a voice of its own, so the one still ringing is not cut off,
+// which would pop.
+const voices = 4
+
+// source is one recording (or a synthesised tone), decoded.
+type source struct {
+	wave  rl.Wave // until it becomes sound, on the drawing thread
+	sound rl.Sound
+	ready bool    // sound is loaded
+	gain  float32 // the same loudness for every recording
+	onset float64 // when it strikes, in seconds after it starts
+}
+
+// voice is one tone being played: a source at a pitch.
+type voice struct {
+	sound rl.Sound
+	gain  float32
+	fade  float32 // its volume while it fades out; 0 when not fading
+}
 
 type Player struct {
-	cache map[int]rl.Sound
+	mu      sync.Mutex
+	sources map[int]*source // by recording's MIDI number; a synthesised tone by minus its own
+	tones   map[int]*[voices]voice
+	next    map[int]int // the voice each tone starts next
+	playing []*voice    // started since the last Stop
+	fading  []*voice
+	last    float64 // time of the last Update
 }
 
 func NewPlayer() *Player {
 	rl.InitAudioDevice()
-	return &Player{cache: make(map[int]rl.Sound)}
-}
-
-func (p *Player) Close() {
-	for _, s := range p.cache {
-		rl.UnloadSound(s)
+	p := &Player{
+		sources: map[int]*source{},
+		tones:   map[int]*[voices]voice{},
+		next:    map[int]int{},
 	}
-	rl.CloseAudioDevice()
-}
-
-// Play starts the tone with the given MIDI note number (60 = middle C).
-func (p *Player) Play(midi int) {
-	rl.PlaySound(p.Load(midi))
-}
-
-// Load readies the tone so a later Play starts at once. Decoding and tuning
-// a recording takes a moment; done on the first Play it would make that
-// tone late, so close behind it the next one would drown it.
-func (p *Player) Load(midi int) rl.Sound {
-	s, ok := p.cache[midi]
-	if !ok {
-		w, ok := sampled(midi)
-		if !ok {
-			w = tone(midi)
+	// decode every recording the game can ask for, off the drawing
+	// thread, so no tone waits for its recording when it is first played
+	go func() {
+		for midi := 36; midi <= 96; midi++ {
+			key, _ := find(midi)
+			p.decoded(key)
 		}
-		s = rl.LoadSoundFromWave(w)
-		p.cache[midi] = s
+	}()
+	return p
+}
+
+// decoded is the source with the given key, decoded now if no one has
+// come to it yet. The decoding is done outside the lock, so the drawing
+// thread never waits for the background.
+func (p *Player) decoded(key int) *source {
+	p.mu.Lock()
+	s, ok := p.sources[key]
+	p.mu.Unlock()
+	if ok {
+		return s
 	}
+	s = decode(key)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if first, ok := p.sources[key]; ok {
+		rl.UnloadWave(s.wave) // the other thread came first
+		return first
+	}
+	p.sources[key] = s
 	return s
 }
 
-// Stop silences everything that is sounding.
+// toSound turns the decoded wave into sound. On the drawing thread only.
+func (s *source) toSound() {
+	if s.ready {
+		return
+	}
+	s.sound = rl.LoadSoundFromWave(s.wave)
+	rl.UnloadWave(s.wave)
+	s.wave, s.ready = rl.Wave{}, true
+}
+
+func (p *Player) Close() {
+	for _, vs := range p.tones {
+		for _, v := range vs {
+			rl.UnloadSoundAlias(v.sound)
+		}
+	}
+	p.mu.Lock() // the background may still be decoding
+	for _, s := range p.sources {
+		if s.ready {
+			rl.UnloadSound(s.sound)
+		} else {
+			rl.UnloadWave(s.wave)
+		}
+	}
+	p.mu.Unlock()
+	rl.CloseAudioDevice()
+}
+
+// Ahead is how long before its moment a sound is handed over. Here raylib
+// starts it at once, so it is handed over at its moment.
+const Ahead = 0.0
+
+// PlayIn starts the tone after delay seconds; with Ahead 0 that is now.
+func (p *Player) PlayIn(midi int, delay float64) { p.Play(midi) }
+
+// Play starts the tone with the given MIDI note number (60 = middle C).
+func (p *Player) Play(midi int) {
+	vs := p.load(midi)
+	i := p.next[midi]
+	p.next[midi] = (i + 1) % voices
+	v := &vs[i]
+	p.unfade(v)
+	rl.SetSoundVolume(v.sound, v.gain)
+	rl.PlaySound(v.sound)
+	p.playing = append(p.playing, v)
+}
+
+// Load readies the tone so a later Play starts at once. Decoding a
+// recording takes a moment; done on the first Play it would make that tone
+// late, so close behind it the next one would drown it.
+func (p *Player) Load(midi int) { p.load(midi) }
+
+func (p *Player) load(midi int) *[voices]voice {
+	if vs, ok := p.tones[midi]; ok {
+		return vs
+	}
+	key, ratio := find(midi)
+	s := p.decoded(key)
+	s.toSound()
+	vs := new([voices]voice)
+	for i := range vs {
+		vs[i] = voice{sound: rl.LoadSoundAlias(s.sound), gain: s.gain}
+		rl.SetSoundPitch(vs[i].sound, float32(ratio))
+	}
+	p.tones[midi] = vs
+	return vs
+}
+
+// Onset is when the tone midi strikes, in seconds after it is played.
+func (p *Player) Onset(midi int) float64 {
+	key, ratio := find(midi)
+	return p.decoded(key).onset / ratio
+}
+
+// Stop silences everything that is sounding, in a few hundredths of a
+// second.
 func (p *Player) Stop() {
-	for _, s := range p.cache {
-		rl.StopSound(s)
-	}
-}
-
-// tone builds a decaying tone from a few harmonics, 16 bit mono.
-func tone(midi int) rl.Wave {
-	freq := 440 * math.Pow(2, float64(midi-69)/12)
-	harmonics := []float64{1, 0.45, 0.25, 0.12, 0.06, 0.03}
-	n := int(sampleRate * seconds)
-	data := make([]byte, n*2)
-	for i := 0; i < n; i++ {
-		t := float64(i) / sampleRate
-		v := 0.0
-		for h, amp := range harmonics {
-			k := float64(h + 1)
-			// higher harmonics die away faster, as on a struck string
-			v += amp * math.Exp(-t*(1.6+0.9*k)) * math.Sin(2*math.Pi*freq*k*t)
-		}
-		attack := math.Min(1, t/0.008)
-		release := math.Min(1, (seconds-t)/0.08)
-		// 0.11 keeps a four-note chord below full scale
-		v *= 0.11 * attack * release
-		binary.LittleEndian.PutUint16(data[i*2:], uint16(int16(v*32767)))
-	}
-	return rl.NewWave(uint32(n), sampleRate, 16, 1, data)
-}
-
-// sampleDir holds the recordings, named by MIDI number: 24.mp3, 27.mp3 ...
-const sampleDir = "assets/piano"
-
-// sampled tunes the nearest recording to the tone: played faster for a
-// higher tone, slower for a lower one, at most a semitone and a half away.
-func sampled(midi int) (rl.Wave, bool) {
-	for d := 0; d <= 2; d++ {
-		for _, src := range []int{midi - d, midi + d} {
-			path := fmt.Sprintf("%s/%d.mp3", sampleDir, src)
-			if _, err := os.Stat(path); err != nil {
-				continue
-			}
-			w := rl.LoadWave(path)
-			if w.FrameCount == 0 {
-				continue
-			}
-			in := rl.LoadWaveSamples(w)
-			ch := int(w.Channels)
-			rate := float64(w.SampleRate)
-			rl.UnloadWave(w)
-			return tuned(in, ch, rate, math.Pow(2, float64(midi-src)/12)), true
+	for _, v := range p.playing {
+		if v.fade == 0 {
+			v.fade = v.gain
+			p.fading = append(p.fading, v)
 		}
 	}
-	return rl.Wave{}, false
+	p.playing = p.playing[:0]
 }
 
-// tuned reads the samples ratio times faster, as 16 bit mono at sampleRate.
-func tuned(in []float32, ch int, rate, ratio float64) rl.Wave {
-	frames := len(in) / ch
-	step := ratio * rate / sampleRate
-	n := int(float64(frames-1) / step)
-	peak := float32(0)
-	for _, v := range in {
-		peak = max(peak, v, -v)
+func (p *Player) unfade(v *voice) {
+	if v.fade == 0 {
+		return
 	}
-	// the same loudness for every tone, low enough for a four-note chord
-	gain := 0.3 / math.Max(float64(peak), 1e-6)
-	data := make([]byte, n*2)
-	for i := 0; i < n; i++ {
-		pos := float64(i) * step
-		j := int(pos)
-		f := pos - float64(j)
-		a, b := float64(in[j*ch]), float64(in[min(j+1, frames-1)*ch])
-		v := (a + (b-a)*f) * gain
-		binary.LittleEndian.PutUint16(data[i*2:], uint16(int16(math.Max(-1, math.Min(1, v))*32767)))
+	v.fade = 0
+	for i, f := range p.fading {
+		if f == v {
+			p.fading = append(p.fading[:i], p.fading[i+1:]...)
+			break
+		}
 	}
-	return rl.NewWave(uint32(n), sampleRate, 16, 1, data)
+}
+
+// Update fades out what Stop silenced, and turns one recording decoded in
+// the background into sound, so none is left to do on a first Play. Called
+// once a frame.
+func (p *Player) Update() {
+	now := rl.GetTime()
+	dt := float32(min(now-p.last, 0.1))
+	p.last = now
+	kept := p.fading[:0]
+	for _, v := range p.fading {
+		v.fade -= v.gain * dt / fadeTime
+		if v.fade <= 0 {
+			v.fade = 0
+			rl.StopSound(v.sound)
+			continue
+		}
+		rl.SetSoundVolume(v.sound, v.fade)
+		kept = append(kept, v)
+	}
+	p.fading = kept
+
+	p.mu.Lock()
+	var todo *source
+	for _, s := range p.sources {
+		if !s.ready {
+			todo = s
+			break
+		}
+	}
+	p.mu.Unlock()
+	if todo != nil {
+		todo.toSound()
+	}
+}
+
+// decode reads the recording (or makes the tone) with the given key, and
+// measures its loudness and onset.
+func decode(key int) *source {
+	var w rl.Wave
+	if key > 0 {
+		w = rl.LoadWave(path(key))
+	}
+	if w.FrameCount == 0 {
+		w = waveOf(tone(abs(key)))
+	}
+	_, onset, peak := measure(w)
+	return &source{wave: w, gain: gain(peak), onset: onset}
 }

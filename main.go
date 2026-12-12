@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"gehoer/game"
 
@@ -32,8 +33,16 @@ func main() {
 	rl.InitWindow(w, h, "Gehør")
 	game.FitScreen()
 	defer rl.CloseWindow()
-	rl.SetTargetFPS(60)
+	// on a phone the screen sets the pace: at 90 or 120 Hz a cap of 60
+	// would show the frames unevenly, one refresh and then two, and every
+	// movement would stutter
+	if runtime.GOOS == "android" {
+		rl.SetTargetFPS(0)
+	} else {
+		rl.SetTargetFPS(60)
+	}
 
+	game.Intro = runtime.GOOS == "android" // the loading picture, as on the web page
 	g := game.New()
 	defer g.Close()
 	g.Run()

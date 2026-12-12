@@ -3,7 +3,7 @@ package smufl
 import (
 	"encoding/json"
 	"fmt"
-	"os"
+	"gehoer/fil"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -55,7 +55,7 @@ func LoadMetadata(smuflRepoPath string) (*Metadata, error) {
 }
 
 func loadJSON(path string, v interface{}) error {
-	data, err := os.ReadFile(path)
+	data, err := fil.Les(path)
 	if err != nil {
 		return err
 	}

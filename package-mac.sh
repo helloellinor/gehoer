@@ -8,21 +8,29 @@ APP="build/Gehør.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-go build -o "$APP/Contents/MacOS/gehoer" .
+# each build a higher version: the minutes since 2025 began, as the
+# Android app's. The app asks the site for the newest (versjon-mac.txt,
+# publiser-nett.sh) and offers it; the settings show it
+V=$(( ($(date +%s) - 1735689600) / 60 ))
+go build -ldflags="-X gehoer/game.Version=1.0.$V" -o "$APP/Contents/MacOS/gehoer" .
 cp packaging/Info.plist "$APP/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "$V" "$APP/Contents/Info.plist"
+plutil -replace CFBundleShortVersionString -string "1.0.$V" "$APP/Contents/Info.plist"
 
 # The program reads these by relative path; main.go switches to Resources/ at start.
 R="$APP/Contents/Resources"
 mkdir -p "$R/assets/fonts/Leland" "$R/external/smufl/metadata"
 cp assets/fonts/Leland/Leland.otf assets/fonts/Leland/leland_metadata.json assets/fonts/Leland/LICENSE.txt "$R/assets/fonts/Leland/"
 cp -R assets/piano "$R/assets/"
+cp -R assets/fonts/hus "$R/assets/fonts/"
+cp -R assets/stemme "$R/assets/"
 cp external/smufl/metadata/glyphnames.json external/smufl/metadata/ranges.json external/smufl/metadata/classes.json "$R/external/smufl/metadata/"
 
 # Icon: one 1024 px drawing, scaled to every size macOS asks for.
 ICONSET="build/Gehoer.iconset"
 rm -rf "$ICONSET"
 mkdir -p "$ICONSET"
-python3 packaging/make-icon.py assets/fonts/Leland/Leland.otf build/icon-1024.png
+go run ./cmd/ikon build/icon-1024.png # the clef of the name, puffed, on a staff (game/ikon.go)
 for size in 16 32 128 256 512; do
 	sips -z $size $size build/icon-1024.png --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
 	sips -z $((size * 2)) $((size * 2)) build/icon-1024.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null

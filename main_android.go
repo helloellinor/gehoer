@@ -17,6 +17,27 @@ static void windowSize(int *w, int *h) {
 }
 
 #include <jni.h>
+#include <stdlib.h>
+#include <android/configuration.h>
+
+// nightMode tells whether the phone is set to its dark theme. The glue keeps
+// app->config up to date when the setting changes (uiMode in the manifest's
+// configChanges, so the activity is not started over).
+static int nightMode(void) {
+	struct android_app *app = GetAndroidApp();
+	if (app == NULL || app->config == NULL) return 0;
+	return AConfiguration_getUiModeNight(app->config) == ACONFIGURATION_UI_MODE_NIGHT_YES;
+}
+
+// bokmalPhone tells whether the phone's language is Norwegian bokmål: nb,
+// or plain no, as older phones give it; nynorsk (nn) and all else are not.
+static int bokmalPhone(void) {
+	struct android_app *app = GetAndroidApp();
+	if (app == NULL || app->config == NULL) return 0;
+	char l[2];
+	AConfiguration_getLanguage(app->config, l);
+	return (l[0] == 'n' && l[1] == 'b') || (l[0] == 'n' && l[1] == 'o');
+}
 
 // insets reads from the phone, in pixels: the radius of the screen's rounded
 // corners, and how far up from the bottom edge a swipe goes home (the
@@ -46,9 +67,24 @@ static void insets(int *corner, int *gesture, int *cut) {
 		jint type = tc ? (*env)->CallStaticIntMethod(env, tc, (*env)->GetStaticMethodID(env, tc, "mandatorySystemGestures", "()I")) : 0;
 		jobject in = type ? (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getInsets", "(I)Landroid/graphics/Insets;"), type) : NULL;
 		if (in) *gesture = (*env)->GetIntField(env, in, (*env)->GetFieldID(env, (*env)->GetObjectClass(env, in), "bottom", "I"));
-		// the camera hole: the first bounding rectangle of the display cutout
+		// the camera hole: the bounds of the cutout's own shape. The bounding
+		// rectangles are not to be trusted: a Nothing phone gives the left
+		// half of its round hole (454-540 for a hole round 540).
 		jobject dc = (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getDisplayCutout", "()Landroid/view/DisplayCutout;"));
-		jobject list = dc ? (*env)->CallObjectMethod(env, dc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, dc), "getBoundingRects", "()Ljava/util/List;")) : NULL;
+		jobject path = NULL;
+		if (dc) {
+			jmethodID gp = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, dc), "getCutoutPath", "()Landroid/graphics/Path;");
+			if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); gp = NULL; }
+			if (gp) path = (*env)->CallObjectMethod(env, dc, gp);
+		}
+		if (path) {
+			jclass rfc = (*env)->FindClass(env, "android/graphics/RectF");
+			jobject rf = (*env)->NewObject(env, rfc, (*env)->GetMethodID(env, rfc, "<init>", "()V"));
+			(*env)->CallVoidMethod(env, path, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, path), "computeBounds", "(Landroid/graphics/RectF;Z)V"), rf, JNI_TRUE);
+			const char *f[4] = {"left", "top", "right", "bottom"};
+			for (int i = 0; i < 4; i++) cut[i] = (int)((*env)->GetFloatField(env, rf, (*env)->GetFieldID(env, rfc, f[i], "F")) + 0.5f);
+		}
+		jobject list = (dc && !path) ? (*env)->CallObjectMethod(env, dc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, dc), "getBoundingRects", "()Ljava/util/List;")) : NULL;
 		if (list) {
 			jclass lc = (*env)->GetObjectClass(env, list);
 			jint n = (*env)->CallIntMethod(env, list, (*env)->GetMethodID(env, lc, "size", "()I"));
@@ -64,12 +100,175 @@ static void insets(int *corner, int *gesture, int *cut) {
 	if (attached) (*a->vm)->DetachCurrentThread(a->vm);
 }
 
+// The calls into GehoerActivity all go the same way: java gives the way
+// in, method finds the method once, failed forgets what a call threw.
+
+// java gives the game thread's way into Java, and the activity. The thread
+// is joined to Java the first time and stays joined: the game asks every
+// frame.
+static JNIEnv *java(jobject *activity) {
+	struct android_app *app = GetAndroidApp();
+	if (app == NULL) return NULL;
+	JavaVM *vm = app->activity->vm;
+	JNIEnv *env;
+	if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
+		// not joined yet
+		if ((*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK) {
+			return NULL;
+		}
+	}
+	*activity = app->activity->clazz;
+	return env;
+}
+
+// failed tells whether the last call threw, and forgets what it threw.
+static int failed(JNIEnv *env) {
+	if (!(*env)->ExceptionCheck(env)) return 0;
+	(*env)->ExceptionClear(env);
+	return 1;
+}
+
+// method finds one of the activity's methods; *slot keeps it, so it is
+// looked up once.
+static jmethodID method(JNIEnv *env, jobject activity, jmethodID *slot,
+	const char *name, const char *sig) {
+	if (*slot == NULL) {
+		jclass c = (*env)->GetObjectClass(env, activity);
+		*slot = (*env)->GetMethodID(env, c, name, sig);
+		failed(env);
+		(*env)->DeleteLocalRef(env, c);
+	}
+	return *slot;
+}
+
+// callInt asks the activity's method name, which takes nothing, for a
+// number; 0 when it cannot be asked.
+static int callInt(jmethodID *slot, const char *name) {
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, slot, name, "()I")) return 0;
+	jint n = (*env)->CallIntMethod(env, act, *slot);
+	return failed(env) ? 0 : n;
+}
+
+// callBool is the same for a yes or no.
+static int callBool(jmethodID *slot, const char *name) {
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, slot, name, "()Z")) return 0;
+	jboolean b = (*env)->CallBooleanMethod(env, act, *slot);
+	return failed(env) ? 0 : b;
+}
+
+// haptic asks the activity for a short buzz of the given kind.
+static void haptic(int kind) {
+	static jmethodID m;
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, &m, "haptic", "(I)V")) return;
+	(*env)->CallVoidMethod(env, act, m, (jint)kind);
+	failed(env);
+}
+
+// remind asks the activity to set the reminder for gjentaking at a time in
+// ms since 1970, or to take it away when the time is 0.
+static void remind(long long at, const char *title, const char *text) {
+	static jmethodID m;
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, &m, "remind",
+		"(JLjava/lang/String;Ljava/lang/String;)V")) return;
+	jstring t = (*env)->NewStringUTF(env, title);
+	jstring x = (*env)->NewStringUTF(env, text);
+	(*env)->CallVoidMethod(env, act, m, (jlong)at, t, x);
+	failed(env);
+	(*env)->DeleteLocalRef(env, t);
+	(*env)->DeleteLocalRef(env, x);
+}
+
+// takeBacks is how many backs came since it was last asked
+// (GehoerActivity.wantBack and takeBacks).
+static int takeBacks(void) {
+	static jmethodID m;
+	return callInt(&m, "takeBacks");
+}
+
+// wantBack tells the activity whether the game has a screen to go back from.
+static void wantBack(int want) {
+	static jmethodID m;
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, &m, "wantBack", "(Z)V")) return;
+	(*env)->CallVoidMethod(env, act, m, (jboolean)want);
+	failed(env);
+}
+
+// hasNewer tells whether the site has a newer version of the app
+// (GehoerActivity.askForNewer).
+static int hasNewer(void) {
+	static jmethodID m;
+	return callBool(&m, "hasNewer");
+}
+
+// fetchNewer opens the newer version in the browser.
+static void fetchNewer(void) {
+	static jmethodID m;
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, &m, "fetchNewer", "()V")) return;
+	(*env)->CallVoidMethod(env, act, m);
+	failed(env);
+}
+
+// takeReview tells whether the reminder's notification asked for
+// gjentaking since it was last asked.
+static int takeReview(void) {
+	static jmethodID m;
+	return callBool(&m, "takeReview");
+}
+
 // followWindow lets the drawing buffers take the window size again (raylib
 // fixes them to the size at start), so the picture follows a turned phone.
 static void followWindow() {
 	struct android_app *app = GetAndroidApp();
 	if (app == NULL || app->window == NULL) return;
 	ANativeWindow_setBuffersGeometry(app->window, 0, 0, 0);
+}
+// Every finger that comes down is kept here until the game reads it.
+// raylib only looks at whether a finger is down once a frame, so a quick
+// tap between two frames, or a second finger, would be lost.
+#define MAX_TAPS 32
+static float tapX[MAX_TAPS], tapY[MAX_TAPS];
+static int tapN = 0;
+static int32_t (*raylibInput)(struct android_app *, AInputEvent *) = NULL;
+
+static int32_t onInput(struct android_app *app, AInputEvent *e) {
+	if (AInputEvent_getType(e) == AINPUT_EVENT_TYPE_MOTION) {
+		int32_t a = AMotionEvent_getAction(e);
+		int32_t kind = a & AMOTION_EVENT_ACTION_MASK;
+		if ((kind == AMOTION_EVENT_ACTION_DOWN || kind == AMOTION_EVENT_ACTION_POINTER_DOWN) && tapN < MAX_TAPS) {
+			size_t i = (a & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+			tapX[tapN] = AMotionEvent_getX(e, i);
+			tapY[tapN] = AMotionEvent_getY(e, i);
+			tapN++;
+		}
+	}
+	return raylibInput ? raylibInput(app, e) : 0;
+}
+
+static void catchTaps() {
+	struct android_app *app = GetAndroidApp();
+	if (app == NULL || app->onInputEvent == onInput) return;
+	raylibInput = app->onInputEvent;
+	app->onInputEvent = onInput;
+}
+
+// takeTaps copies the taps since last time into x, y and forgets them.
+static int takeTaps(float *x, float *y) {
+	int n = tapN;
+	for (int i = 0; i < n; i++) { x[i] = tapX[i]; y[i] = tapY[i]; }
+	tapN = 0;
+	return n;
 }
 */
 import "C"
@@ -79,9 +278,11 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime/debug"
+	"time"
+	"unsafe"
 
 	"gehoer/game"
-	"gehoer/settings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -108,15 +309,52 @@ func prepare() (width, height int32) {
 		os.WriteFile(target, data, 0o644)
 		return nil
 	})
-	for _, f := range []string{"/system/fonts/RobotoStatic-Regular.ttf", "/system/fonts/Roboto-Regular.ttf"} {
-		if data, err := os.ReadFile(f); err == nil {
-			os.WriteFile(filepath.Join(home, "text.ttf"), data, 0o644)
-			break
-		}
-	}
 	os.Chdir(home)
-	settings.TextFontPath = "text.ttf"
+	// a crash writes its reason to crash.txt; the next start logs it
+	crash := filepath.Join(home, "crash.txt")
+	if data, err := os.ReadFile(crash); err == nil && len(data) > 0 {
+		rl.TraceLog(rl.LogWarning, "GEHOER CRASH: %s", string(data))
+		os.Rename(crash, filepath.Join(home, "crash-last.txt"))
+	}
+	if f, err := os.Create(crash); err == nil {
+		debug.SetCrashOutput(f, debug.CrashOptions{})
+	}
 	game.WindowSize = windowSize
+	game.DarkMode = func() bool { return C.nightMode() != 0 }
+	game.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
+	game.DrawScale = func() float32 { return 1 } // windowSize is in the phone's pixels
+	game.Haptic = func(kind int) { C.haptic(C.int(kind)) }
+	game.Back = func() bool { return C.takeBacks() > 0 }
+	game.NewerVersion = func() bool { return C.hasNewer() != 0 }
+	game.FetchNewer = func() { C.fetchNewer() }
+	game.ReviewAsked = func() bool { return C.takeReview() != 0 }
+	game.WantBack = func(want bool) {
+		w := 0
+		if want {
+			w = 1
+		}
+		C.wantBack(C.int(w))
+	}
+	game.Remind = func(at time.Time, title, text string) {
+		var ms int64
+		if !at.IsZero() {
+			ms = at.UnixMilli()
+		}
+		t, x := C.CString(title), C.CString(text)
+		C.remind(C.longlong(ms), t, x)
+		C.free(unsafe.Pointer(t))
+		C.free(unsafe.Pointer(x))
+	}
+	game.Taps = func() []rl.Vector2 {
+		C.catchTaps()
+		var x, y [32]C.float
+		n := int(C.takeTaps(&x[0], &y[0]))
+		out := make([]rl.Vector2, n)
+		for i := range out {
+			out[i] = rl.NewVector2(float32(x[i]), float32(y[i]))
+		}
+		return out
+	}
 	game.ScreenCorner = func() float32 { readInsets(); return float32(corner) }
 	game.Cutout = func() [4]float32 {
 		readInsets()
@@ -127,17 +365,16 @@ func prepare() (width, height int32) {
 
 var lastW, lastH C.int
 
-// windowSize is the window size; when it changes (the phone turned) the
-// drawing buffers are let go to the new size.
+// windowSize is the window size; the drawing buffers follow it.
 func windowSize() (float32, float32) {
 	var w, h C.int
 	C.windowSize(&w, &h)
 	if w == 0 || h == 0 {
 		w, h = lastW, lastH
 	}
-	if (w != lastW || h != lastH) && lastW != 0 {
-		C.followWindow()
-	}
+	// raylib fixes the buffers to the old size when the window comes back
+	// (after the screen was locked), so they are let go every frame
+	C.followWindow()
 	lastW, lastH = w, h
 	return float32(w), float32(h)
 }
@@ -145,14 +382,31 @@ func windowSize() (float32, float32) {
 var corner, gesture C.int
 var cut [4]C.int       // the camera hole: left, top, right, bottom, in pixels
 var insetsFor [2]C.int // the window size the insets were read for
+var insetsAt time.Time // when they were read
 
-// readInsets reads the corners and the gesture area again when the window
-// has changed size; they are not known until the window is shown.
+// readInsets reads the corners, the gesture area and the camera hole again
+// when the window has changed size, and every second besides: turned upside
+// down the window keeps its size, but the hole moves to the other end, and
+// read in the middle of a turn it can be where the screen last stood.
+//
+// Seen 2026-12-08: the hole read at the bottom (camera 519,2302-562,2345) in
+// a 1080x2392 window, kept because the size did not change; the header grew
+// down to it, the stars' chip filled the screen's height and the home cards
+// fell off the bottom.
+//
+// Cost (not measured): C.insets makes some twenty JNI calls on the drawing
+// thread, so once a second is a small stall now and then. If it shows (a
+// dropped frame each second), read only when the turn changes instead: let
+// GehoerActivity.onConfigurationChanged, or Display.getRotation, raise a
+// flag that this checks, and drop the timer.
 func readInsets() {
-	if insetsFor == [2]C.int{lastW, lastH} && corner > 0 {
+	if insetsFor == [2]C.int{lastW, lastH} && corner > 0 && time.Since(insetsAt) < time.Second {
 		return
 	}
+	was := [6]C.int{insetsFor[0], insetsFor[1], corner, gesture, cut[0], cut[1]}
 	C.insets(&corner, &gesture, &cut[0])
-	insetsFor = [2]C.int{lastW, lastH}
-	rl.TraceLog(rl.LogInfo, "GEHOER: window %dx%d, corner %d, gesture strip %d, camera %d,%d-%d,%d", int(lastW), int(lastH), int(corner), int(gesture), int(cut[0]), int(cut[1]), int(cut[2]), int(cut[3]))
+	insetsFor, insetsAt = [2]C.int{lastW, lastH}, time.Now()
+	if was != [6]C.int{lastW, lastH, corner, gesture, cut[0], cut[1]} {
+		rl.TraceLog(rl.LogInfo, "GEHOER: window %dx%d, corner %d, gesture strip %d, camera %d,%d-%d,%d", int(lastW), int(lastH), int(corner), int(gesture), int(cut[0]), int(cut[1]), int(cut[2]), int(cut[3]))
+	}
 }

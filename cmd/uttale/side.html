@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uttale</title>
+<style>
+  :root { --papir: #faf8f3; --blekk: #030303; --dempa: #78766f; --knapp: #ebe7de; --nokkel: #fdfcf9; --raud: #d93038; --gron: #5aa43c; }
+  @media (prefers-color-scheme: dark) {
+    :root { --papir: #161514; --blekk: #d0ccc4; --dempa: #98948c; --knapp: #2c2a27; --nokkel: #403d39; }
+  }
+  body { margin: 0; background: var(--papir); color: var(--blekk); font: 16px system-ui, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 24px; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 6px 4px; vertical-align: middle; }
+  td.slug { color: var(--dempa); font: 13px ui-monospace, monospace; white-space: nowrap; }
+  input { width: 100%; box-sizing: border-box; font: 17px system-ui, sans-serif; padding: 8px 10px;
+          border: 0; border-radius: 10px; background: var(--knapp); color: var(--blekk); }
+  button { font: 15px system-ui, sans-serif; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer;
+           background: var(--nokkel); color: var(--blekk); white-space: nowrap;
+           box-shadow: inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 0 rgba(0,0,0,.12); }
+  button:active { transform: translateY(1px); }
+  button.bruk { background: var(--blekk); color: var(--papir); }
+  button.vent { opacity: .5; }
+  button.feil { background: var(--raud); color: #fff; }
+  button.vart { background: var(--gron); color: #fff; }
+  tr.endra td.slug { color: var(--blekk); }
+</style>
+</head>
+<body>
+<main>
+<h1>Uttale</h1>
+<table id="rader"></table>
+</main>
+<script>
+const lyd = new Audio();
+function spel(url) { lyd.src = url; lyd.play(); }
+
+async function lag(knapp, url, data) {
+  knapp.classList.remove("feil", "vart"); knapp.classList.add("vent");
+  try {
+    const svar = await fetch(url, { method: "POST", body: new URLSearchParams(data) });
+    if (!svar.ok) throw new Error(await svar.text());
+    knapp.classList.remove("vent");
+    return svar;
+  } catch (e) {
+    knapp.classList.remove("vent"); knapp.classList.add("feil"); knapp.title = e.message;
+    throw e;
+  }
+}
+
+async function main() {
+  const rader = await (await fetch("/rader")).json();
+  const tabell = document.getElementById("rader");
+  for (const r of rader) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="slug"></td><td><button class="no">▶ No</button></td>
+      <td style="width:100%"><input></td><td><button class="prov">▶ Prøv</button></td>
+      <td><button class="bruk">Bruk</button></td>`;
+    tr.querySelector(".slug").textContent = r.slug;
+    const inn = tr.querySelector("input");
+    inn.value = r.tekst;
+    inn.addEventListener("input", () => tr.classList.toggle("endra", inn.value !== r.tekst));
+    inn.addEventListener("keydown", e => { if (e.key === "Enter") tr.querySelector(".prov").click(); });
+    tr.querySelector(".no").onclick = () => spel("/opptak/" + r.slug + ".mp3?" + Date.now());
+    tr.querySelector(".prov").onclick = async e => {
+      const svar = await lag(e.currentTarget, "/prov", { tekst: inn.value });
+      spel(URL.createObjectURL(await svar.blob()));
+    };
+    tr.querySelector(".bruk").onclick = async e => {
+      const knapp = e.currentTarget;
+      await lag(knapp, "/bruk", { slug: r.slug, tekst: inn.value });
+      r.tekst = inn.value; tr.classList.remove("endra");
+      knapp.classList.add("vart"); setTimeout(() => knapp.classList.remove("vart"), 1200);
+    };
+    tabell.appendChild(tr);
+  }
+}
+main();
+</script>
+</body>
+</html>

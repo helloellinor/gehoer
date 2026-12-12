@@ -1,0 +1,78 @@
+#!/bin/sh
+# Builds the web version and the Mac app, and puts them on
+# heim.bitraf.no/ellinorlinnea/gehoer/ with the Android app and a page that
+# links all three. The Android app is the one last built (build/Gehoer.apk).
+set -e
+cd "$(dirname "$0")"
+
+# one publish at a time: two at once removed build/side under the other's
+# rsync (Sak 33). The lock holds the pid; a lock left by a dead run is taken.
+LAAS="build/.publiser-lås"
+mkdir -p build
+if ! mkdir "$LAAS" 2>/dev/null; then
+	P=$(cat "$LAAS/pid" 2>/dev/null || true)
+	if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then
+		echo "publiser-nett.sh køyrer alt (pid $P); prøv att når han er ferdig." >&2
+		exit 1
+	fi
+	echo "Tek ein gamal lås etter pid ${P:-?}, som ikkje køyrer lenger." >&2
+fi
+echo $$ > "$LAAS/pid"
+trap 'rm -rf "$LAAS"' EXIT
+trap 'exit 1' INT TERM
+
+./package-web.sh
+./package-mac.sh
+
+UT="build/side"
+rm -rf "$UT"
+mkdir -p "$UT"
+cp -R build/nett "$UT/spel"
+cp build/Gehoer.apk "$UT/Gehoer.apk"
+# the number of the Android app given out: the app asks for it and, when
+# it is higher than its own, offers the new one (GehoerActivity.askForNewer)
+SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
+BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+# and under a name of its own, by its version, so each download is told
+# apart on the phone: versjon.txt gives the number, then that name. The
+# plain Gehoer.apk stays for the apps that ask for it by that name.
+N=$("$BT/aapt2" dump badging build/Gehoer.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
+APK="Gehoer-1.0.$N.apk"
+cp build/Gehoer.apk "$UT/$APK"
+printf '%s\n%s\n' "$N" "$APK" > "$UT/versjon.txt"
+# the page's own manifest: added to a home screen from it, the game opens
+cp web/manifest-heim.json "$UT/manifest.json"
+# keeps the top page on the device, so the shared link opens without net
+# (the game page registers it; Sak 34)
+cp web/sw-topp.js "$UT/sw-topp.js"
+ditto -c -k --keepParent "build/Gehør.app" "$UT/Gehoer-mac.zip"
+# the Mac app likewise: under a name by its version too, and its number and
+# that name in versjon-mac.txt, which the app asks for (oppdatering_mac.go)
+M=$(plutil -extract CFBundleVersion raw "build/Gehør.app/Contents/Info.plist")
+MACZIP="Gehoer-mac-1.0.$M.zip"
+cp "$UT/Gehoer-mac.zip" "$UT/$MACZIP"
+printf '%s\n%s\n' "$M" "$MACZIP" > "$UT/versjon-mac.txt"
+
+mb() { echo "$(( ($(stat -f %z "$1") + 524288) / 1048576 )) MB"; }
+# the game's link carries the build's version: a browser that kept an old
+# game page (index.html itself has no version) fetches the new one
+V=$(grep -o 'index.js?v=[a-f0-9]*' build/nett/index.html | cut -d= -f2)
+# the way in is the game's own page (web/index.html): the sizes of the
+# downloads into it; the top only sends on to it, so the link people share,
+# old bookmarks and games already on a home screen all come there
+sed -i '' -e "s/__APK__/$(mb "$UT/Gehoer.apk")/" -e "s|\.\./Gehoer\.apk|../$APK|" -e "s|\.\./Gehoer-mac\.zip|../$MACZIP|" -e "s/__MAC__/$(mb "$UT/Gehoer-mac.zip")/" "$UT/spel/index.html"
+cat > "$UT/index.html" <<HTML
+<!doctype html>
+<html lang="nn"><head><meta charset="utf-8">
+<meta http-equiv="refresh" content="0; url=spel/?side=$V">
+<link rel="manifest" href="manifest.json">
+<title>Gehør</title>
+<script>location.replace((location.protocol === "http:" && location.hostname === "heim.bitraf.no" ? "https://matrix.tail3b07b9.ts.net" + location.pathname : "") + "spel/?side=$V" + location.hash)</script>
+</head><body></body></html>
+HTML
+
+rsync -a --delete "$UT/" heim:www/gehoer/
+# heim's nginx has no TLS; Tailscale Funnel on heim (the node «matrix»)
+# puts HTTPS in front of it, with a Let's Encrypt certificate:
+#   tailscale funnel --bg --https=443 http://127.0.0.1:8736  (snoggvev/framfor → nginx :80)
+echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/"

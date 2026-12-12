@@ -119,7 +119,7 @@ func NewNynorskLocalization(keyTonic, keyMode string) *Localization {
 			// Interval qualities (Norwegian)
 			"diminished":        "forminska",
 			"interval_minor":    "vesle",
-			"interval_major":    "store",
+			"interval_major":    "stor",
 			"perfect":           "rein",
 			"augmented":         "forstørra",
 			"doubly_diminished": "dobbelforminska",
@@ -127,17 +127,17 @@ func NewNynorskLocalization(keyTonic, keyMode string) *Localization {
 
 			// Specific intervals
 			"minor_second":     "vesle sekund",
-			"major_second":     "store sekund",
+			"major_second":     "stor sekund",
 			"minor_third":      "vesle ters",
-			"major_third":      "store ters",
+			"major_third":      "stor ters",
 			"perfect_fourth":   "rein kvart",
 			"tritone":          "tritonus",
 			"diminished_fifth": "forminska kvint",
 			"perfect_fifth":    "rein kvint",
 			"minor_sixth":      "vesle sekst",
-			"major_sixth":      "store sekst",
+			"major_sixth":      "stor sekst",
 			"minor_seventh":    "vesle septim",
-			"major_seventh":    "store septim",
+			"major_seventh":    "stor septim",
 			"perfect_octave":   "rein oktav",
 
 			// Extended intervals
@@ -410,11 +410,11 @@ func (l *Localization) GetIntervalName(semitones int) string {
 	case 1:
 		return l.GetTerm("minor_second") // "vesle sekund"
 	case 2:
-		return l.GetTerm("major_second") // "store sekund"
+		return l.GetTerm("major_second") // "stor sekund"
 	case 3:
 		return l.GetTerm("minor_third") // "vesle ters"
 	case 4:
-		return l.GetTerm("major_third") // "store ters"
+		return l.GetTerm("major_third") // "stor ters"
 	case 5:
 		return l.GetTerm("perfect_fourth") // "rein kvart"
 	case 6:
@@ -424,11 +424,11 @@ func (l *Localization) GetIntervalName(semitones int) string {
 	case 8:
 		return l.GetTerm("minor_sixth") // "vesle sekst"
 	case 9:
-		return l.GetTerm("major_sixth") // "store sekst"
+		return l.GetTerm("major_sixth") // "stor sekst"
 	case 10:
 		return l.GetTerm("minor_seventh") // "vesle septim"
 	case 11:
-		return l.GetTerm("major_seventh") // "store septim"
+		return l.GetTerm("major_seventh") // "stor septim"
 	case 12:
 		return l.GetTerm("perfect_octave") // "rein oktav"
 	default:

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the window is the game's paper until the game draws -->
+    <style name="Gehoer" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@color/papir</item>
+    </style>
+</resources>

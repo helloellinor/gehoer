@@ -3,8 +3,8 @@ package musicfont
 import (
 	"encoding/json"
 	"fmt"
+	"gehoer/fil"
 	"math"
-	"os"
 )
 
 // Anchor represents a named anchor point with coordinates
@@ -29,7 +29,7 @@ func (a Anchor) Distance(b Anchor) float64 {
 
 // LoadAnchors loads glyph anchors from a JSON file.
 func LoadAnchors(path string) (Anchors, error) {
-	data, err := os.ReadFile(path)
+	data, err := fil.Les(path)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read anchors JSON: %w", err)
 	}

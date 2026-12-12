@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- From Android 12 the system shows a picture of its own while an app
+         starts: the icon in a circle. Here it is only the game's paper, so
+         the game's own loading picture (game/lasting.go) is the first thing
+         seen. -->
+    <style name="Gehoer" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowBackground">@color/papir</item>
+        <item name="android:windowSplashScreenBackground">@color/papir</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/tomt</item>
+    </style>
+</resources>

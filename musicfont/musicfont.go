@@ -3,8 +3,8 @@ package musicfont
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 
+	"gehoer/fil"
 	"gehoer/smufl"
 	"gehoer/units"
 
@@ -142,7 +142,7 @@ func (mf *MusicFont) BuildGlyphMap() {
 // --- helpers ---
 
 func loadAnchors(jsonPath string) (Anchors, error) {
-	data, err := os.ReadFile(jsonPath)
+	data, err := fil.Les(jsonPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read font metadata: %w", err)
 	}
@@ -157,7 +157,7 @@ func loadAnchors(jsonPath string) (Anchors, error) {
 
 // loadEngravingDefaults loads engraving defaults from a JSON file.
 func loadEngravingDefaults(jsonPath string) (*EngravingDefaults, error) {
-	data, err := os.ReadFile(jsonPath)
+	data, err := fil.Les(jsonPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read font metadata: %w", err)
 	}
@@ -173,7 +173,7 @@ func loadEngravingDefaults(jsonPath string) (*EngravingDefaults, error) {
 }
 
 func loadBoundingBoxes(jsonPath string) (map[string]GlyphBBox, error) {
-	data, err := os.ReadFile(jsonPath)
+	data, err := fil.Les(jsonPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read font metadata: %w", err)
 	}

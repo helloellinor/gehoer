@@ -1,0 +1,160 @@
+package game
+
+import (
+	"fmt"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// The lists of the pages behind the home screen (a program's lessons, the
+// settings) keep their rows at full height and scroll when they are taller
+// than the screen. The finger drags the list; a row is chosen when the
+// finger lets go without having moved, so a drag never starts a lesson.
+
+type rulleliste struct {
+	key      string  // the page the list belongs to: a new page starts at the top
+	off      float32 // how far the list is pushed up
+	vel      float32 // how fast it runs on after the finger let go, per frame
+	down     bool
+	moved    bool
+	startY   float32
+	startOff float32
+	last     rl.Vector2
+	tap      rl.Vector2
+	tapped   bool
+	area     rl.Rectangle // where the list is shown
+}
+
+var rulle rulleliste
+
+// dragSlop is how far the finger may move and still tap.
+const dragSlop = 14
+
+// update follows the finger over a list of the given height, shown in area.
+func (r *rulleliste) update(key string, content float32, area rl.Rectangle) {
+	if key != r.key {
+		*r = rulleliste{key: key}
+	}
+	r.tapped, r.area = false, area
+	limit := max(0, content-area.Height)
+	held := rl.IsMouseButtonDown(rl.MouseButtonLeft)
+	p := mousePos()
+
+	// where a finger came down this frame; one already up again is a tap
+	var downs []rl.Vector2
+	if Taps != nil {
+		downs = frameTaps
+	} else if touch && rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+		downs = []rl.Vector2{p}
+	} // with a mouse the wheel scrolls, and a click chooses at once
+	for _, d := range downs {
+		if !rl.CheckCollisionPointRec(d, area) {
+			continue
+		}
+		if !held {
+			r.tap, r.tapped, r.vel = d, true, 0
+			continue
+		}
+		r.down, r.moved = true, false
+		r.startY, r.startOff, r.last, r.vel = d.Y, r.off, d, 0
+	}
+
+	switch {
+	case r.down && held:
+		if abs32(p.Y-r.startY) > dragSlop {
+			r.moved = true
+		}
+		if r.moved {
+			r.vel = r.last.Y - p.Y
+			r.off = r.startOff - (p.Y - r.startY)
+		}
+		r.last = p
+	case r.down: // let go
+		r.down = false
+		if !r.moved {
+			r.tap, r.tapped = r.last, true
+		}
+	default:
+		r.off += r.vel
+		r.vel *= 0.94
+		if abs32(r.vel) < 0.2 {
+			r.vel = 0
+		}
+	}
+	if w := rl.GetMouseWheelMove(); w != 0 {
+		r.off -= w * 40
+	}
+	r.off = min(max(r.off, 0), limit)
+	if r.off == 0 || r.off == limit {
+		r.vel = 0
+	}
+}
+
+// scrolling reports whether the finger is dragging the list: no row shows
+// pressed then.
+func (r *rulleliste) scrolling() bool { return r.moved }
+
+// chosen reports whether b was tapped: on a scrolling list when the finger
+// let go on it unmoved, elsewhere as any button.
+func chosen(b button) bool {
+	if touch {
+		in := rl.CheckCollisionPointRec(rulle.tap, b.rect)
+		if rulle.tapped && in {
+			thwock() // a row tapped in a list: as any button
+		}
+		return rulle.tapped && in
+	}
+	return pressed(b) && rl.CheckCollisionPointRec(mousePos(), rulle.area)
+}
+
+// rowsHeight is how tall the rows stand together, from the first's top.
+func rowsHeight(rows []button) float32 {
+	if len(rows) == 0 {
+		return 0
+	}
+	top, bottom := rows[0].rect.Y, rows[0].rect.Y
+	for _, b := range rows {
+		top = min(top, b.rect.Y)
+		bottom = max(bottom, b.rect.Y+b.rect.Height)
+	}
+	return bottom - top
+}
+
+// listArea is where a menu list is shown: under the header with fingers,
+// under the title and the back button on the Mac.
+func listArea() rl.Rectangle {
+	if touch {
+		return menuArea()
+	}
+	return rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-macRowTop)
+}
+
+// coverAboveList paints the paper over what has scrolled up out of the
+// list, before the header is drawn over it.
+func coverAboveList() {
+	top := listArea().Y
+	if !touch {
+		top -= 6 // room for the first row's light lip
+	}
+	rl.DrawRectangleRec(rl.NewRectangle(-ScreenWidth, -ScreenHeight, 3*ScreenWidth, ScreenHeight+top), colBackground)
+}
+
+func (g *Game) updateRulle() {
+	switch g.screen {
+	case screenProgram:
+		rows := g.lessonRowsAt(0)
+		rulle.update(fmt.Sprint("program", g.group), rowsHeight(rows)+pad, listArea())
+	case screenSettings:
+		rows := g.settingRowsAt(0)
+		rulle.update("settings", rowsHeight(rows)+3*pad+18*textScale(), listArea())
+	default:
+		rulle.key = "" // back on the page, the list starts at the top again
+	}
+}
+
+func abs32(x float32) float32 {
+	if x < 0 {
+		return -x
+	}
+	return x
+}

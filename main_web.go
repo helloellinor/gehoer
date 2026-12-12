@@ -60,6 +60,10 @@ func prepare() (width, height int32) {
 		f := js.Global().Get("gehoerBokmal")
 		return f.Type() == js.TypeFunction && f.Invoke().Bool()
 	}
+	game.SystemEnglish = func() bool {
+		f := js.Global().Get("gehoerEngelsk")
+		return f.Type() == js.TypeFunction && f.Invoke().Bool()
+	}
 	// the heap is a few megabytes: let it grow to five times what lives
 	// before collecting, so the collector, which stops the page's one
 	// thread, comes a quarter as often and takes fewer frames

@@ -126,7 +126,20 @@ func (r *rhythm) nextBarLine(lead float64) float64 {
 	return r.origin + max(n, 0)*bar
 }
 
-// playRhythm begins the question at the next bar line: the bar is
+// nextCleanBeat is the first beat of the running click that is still
+// clean to begin on (its sound not yet handed over), made a bar line:
+// the beats are counted from it from now on, so no count-in waits for
+// the old bar to end (Sak 173).
+func (r *rhythm) nextCleanBeat() float64 {
+	n := math.Ceil((rl.GetTime() + sound.Ahead + 0.05 - r.origin) /
+		r.beat)
+	n = max(n, 0)
+	r.origin += n * r.beat
+	r.clicks -= int(n) // the same clicks, counted from the new origin
+	return r.origin
+}
+
+// playRhythm begins the question on the next clean beat: the bar is
 // heard over four beats and played in over the four after, as an
 // echo in tempo. The reading steps have no bar to hear: the player
 // begins at the bar line.
@@ -134,7 +147,7 @@ func (g *Game) playRhythm() {
 	r := &g.rhythm
 	r.state, r.replay = rhythmPlays, false
 	r.taps, r.hit = [2][]float64{}, [2][]bool{}
-	r.at = r.nextBarLine(2)
+	r.at = r.nextCleanBeat()
 	r.cues = r.cues[:0]
 	if r.step >= stepReadNamed && !r.listen {
 		r.opens = r.at - 0.4*r.beat
@@ -166,10 +179,11 @@ func (r *rhythm) cueBar() {
 	}
 }
 
-// handClap is a hand's sound: the clap, and darker for the left.
+// handClap is a hand's sound: the clap for the right, the claves for
+// the left.
 func handClap(h int) *sound.Clip {
 	if h == handL {
-		return lowClap()
+		return clave()
 	}
 	return clap()
 }
@@ -198,12 +212,13 @@ func (r *rhythm) span() (first, last float64) {
 }
 
 // rhythmTolerance is how far from its time a stroke may come, in
-// beats: a fifth of a beat, and never as much as half the shortest
-// way between two strokes of the hand.
+// beats: 0.12 of a beat (90 ms at 80 a minute), and never more than
+// 0.3 of the shortest way between two strokes of the hand. A fifth
+// of a beat was too forgiving (Sak 173).
 func rhythmTolerance(onsets []float64) float64 {
-	tol := 0.2
+	tol := 0.12
 	for i := 1; i < len(onsets); i++ {
-		tol = math.Min(tol, 0.42*(onsets[i]-onsets[i-1]))
+		tol = math.Min(tol, 0.3*(onsets[i]-onsets[i-1]))
 	}
 	return tol
 }
@@ -610,7 +625,7 @@ func (g *Game) drawRhythmTaps(h int, x func(float64) float32,
 	o0, _ := r.span()
 	for i, t := range r.taps[h] {
 		beat := o0 + (t-t0)/r.beat
-		ink := colInk
+		ink := colStar // yellow while you strike (Sak 174)
 		if judged {
 			ink = colWrong
 			if i < len(r.hit[h]) && r.hit[h][i] {
@@ -623,10 +638,9 @@ func (g *Game) drawRhythmTaps(h int, x func(float64) float32,
 	}
 }
 
-// rhythmBall is a stroke's mark: a round ball.
+// rhythmBall is a stroke's mark: a sugar ball in its colour (Sak 170).
 func (g *Game) rhythmBall(cx, cy, radius float32, ink rl.Color) {
-	ball := rl.NewRectangle(cx-radius, cy-radius, 2*radius, 2*radius)
-	drawShape(ball, roundCorners(ball, 1), ink)
+	drawSugarBall(cx, cy, radius, ink, true)
 }
 
 // previewBars is a bar of each stage for PreviewRhythm.
