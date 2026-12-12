@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"os"
 
 	"gehoer/pute"
 
@@ -22,10 +23,20 @@ var homeMetal = "staal"
 // the medals: bronze, silver, gold.
 var faceMetals = []string{"bronse", "sylv", "gull"}
 
+// satinRu is how matt all the game's metal is, 0 a mirror and 1 quite
+// matt; pute's own satin is 0.38, and 0.8 was chosen from pictures
+// (Sak 153). GEHOER_FRAMLEGG_RU sets it, for such pictures.
+var satinRu = func() float64 {
+	ru := 0.8
+	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_RU"), &ru)
+	return ru
+}()
+
 // satinMetal is the satin metal named name, over × over samples a pixel.
 func satinMetal(name string, over int) pute.MetallVal {
 	m, _ := pute.MetallStandard(name, pute.Satin)
 	m.Overs = over
+	m.Ru = satinRu
 	return m
 }
 
