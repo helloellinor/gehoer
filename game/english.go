@@ -59,13 +59,29 @@ var toEnglish = map[string]string{
 	"slag der det er stilt.": "beats of silence.",
 	"to notar bundne saman til éin lang tone.": "two notes tied " +
 		"into one long tone.",
-	"høyr og slå":   "hear and tap",
-	"med stavingar": "with syllables",
-	"sjå notane":    "see the notes",
-	"les og slå":    "read and tap",
-	"slå":           "tap",
-	"høyr att":      "hear again",
-	"ferdig":        "done",
+	"høyr og slå":       "hear and tap",
+	"med stavingar":     "with syllables",
+	"les med stavingar": "read with syllables",
+	"les og slå":        "read and tap",
+	"saman":             "together",
+	"annankvar":         "by turns",
+	"puls og rytme":     "pulse and rhythm",
+	"to rytmar":         "two rhythms",
+	"to mot tre":        "two against three",
+	"båe hender slår same rytmen.": "both hands tap the same " +
+		"rhythm.",
+	"éi hand på slaget, hi midt imillom.": "one hand on the beat, " +
+		"the other half way between.",
+	"éi hand held slaget, hi slår rytmen.": "one hand keeps the " +
+		"beat, the other taps the rhythm.",
+	"kvar hand sin eigen rytme.": "each hand its own rhythm.",
+	"tri slag i éi hand mot to i hi.": "three strokes in one hand " +
+		"against two in the other.",
+	"venstre":  "left",
+	"høgre":    "right",
+	"slå":      "tap",
+	"høyr att": "hear again",
+	"ferdig":   "done",
 	"ingen kort enno. ta ein leksjon først.": "no cards yet. " +
 		"Take a lesson first.",
 	"ingen kort enno":          "no cards yet",

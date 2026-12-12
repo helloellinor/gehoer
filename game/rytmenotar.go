@@ -14,6 +14,7 @@ const (
 	glyphBlack = 0xE0A4 // noteheadBlack
 	glyphHalf  = 0xE0A3 // noteheadHalf
 	glyphRest  = 0xE4E5 // restQuarter
+	glyphRest8 = 0xE4E6 // rest8th
 	glyphFlag  = 0xE240 // flag8thUp
 	glyphSig0  = 0xE080 // timeSig0; the digits follow it
 )
@@ -26,7 +27,8 @@ func (g *Game) noteFont() rl.Font {
 	if g.rhythmFont.Texture.ID != 0 {
 		return g.rhythmFont
 	}
-	runes := []rune{glyphBlack, glyphHalf, glyphRest, glyphFlag}
+	runes := []rune{glyphBlack, glyphHalf, glyphRest, glyphRest8,
+		glyphFlag}
 	for d := rune(0); d < 10; d++ {
 		runes = append(runes, glyphSig0+d)
 	}
@@ -59,11 +61,11 @@ func (g *Game) drawGlyph(cp rune, x, y, sp float32, ink rl.Color) {
 	rl.DrawTextCodepoint(f, cp, at, float32(f.BaseSize)*k, ink)
 }
 
-// drawRhythmNotes writes the bar on strip s: the line, the time
+// drawRhythmNotes writes bar on strip s: the line, the time
 // signature, the notes of each cell where their strokes fall (x),
 // and the barlines. line is the line's height, sp a staff space.
-func (g *Game) drawRhythmNotes(s rl.Rectangle, x func(float64) float32,
-	line, sp float32) {
+func (g *Game) drawRhythmNotes(s rl.Rectangle, bar []int,
+	x func(float64) float32, line, sp float32) {
 	r := &g.rhythm
 	if g.noteFont().Texture.ID == 0 {
 		return
@@ -98,7 +100,7 @@ func (g *Game) drawRhythmNotes(s rl.Rectangle, x func(float64) float32,
 	}
 
 	b := 0.0
-	for _, c := range r.bar {
+	for _, c := range bar {
 		g.drawCell(cells[c], b, x, line, sp)
 		b += float64(cells[c].beats)
 	}
@@ -116,9 +118,13 @@ func (g *Game) drawCell(c cell, b float64, x func(float64) float32,
 	}
 	for i, n := range c.notes {
 		nx := x(b + n.at)
-		if n.head == headRest {
-			w, h := g.glyphSize(glyphRest, sp)
-			g.drawGlyph(glyphRest, nx-w/2, line-h/2, sp, colInk)
+		if n.head >= headRest {
+			rest := rune(glyphRest)
+			if n.head == headRest8 {
+				rest = glyphRest8
+			}
+			w, h := g.glyphSize(rest, sp)
+			g.drawGlyph(rest, nx-w/2, line-h/2, sp, colInk)
 			continue
 		}
 		head := rune(glyphBlack)

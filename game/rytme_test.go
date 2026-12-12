@@ -42,9 +42,10 @@ func TestJudgeRhythm(t *testing.T) {
 	judge := func(taps ...float64) bool {
 		g := &Game{}
 		g.rhythm = rhythm{beat: 0.75,
-			onsets: []float64{0, 1, 1.5, 2}}
+			onsets: [2][]float64{{0, 1, 1.5, 2}}}
 		for _, b := range taps {
-			g.rhythm.taps = append(g.rhythm.taps, 10+b*0.75)
+			g.rhythm.taps[handR] = append(g.rhythm.taps[handR],
+				10+b*0.75)
 		}
 		g.rhythm.state = rhythmDone
 		return g.rhythmRight()
@@ -57,5 +58,79 @@ func TestJudgeRhythm(t *testing.T) {
 	}
 	if judge(0, 1, 2) {
 		t.Error("a stroke too few judged right")
+	}
+}
+
+// The click goes on whatever the question's state is: one a beat for
+// half a minute, through a judged bar too.
+func TestClickGoesOn(t *testing.T) {
+	g := &Game{}
+	g.rhythm = rhythm{beat: 0.75}
+	for f := 0; f < 30*60; f++ {
+		if f == 600 {
+			g.rhythm.state = rhythmDone
+		}
+		g.clickRhythm(float64(f) / 60)
+	}
+	if n := g.rhythm.clicks; n < 40 || n > 41 {
+		t.Errorf("%d clicks in 30 s at 80 a minute, want 40", n)
+	}
+}
+
+// Each hand's bar is four beats, and hands that go apart get lines
+// that differ often enough to be found.
+func TestMakeBars(t *testing.T) {
+	for _, st := range rhythmStages {
+		differ := false
+		for i := 0; i < 200; i++ {
+			bars := makeBars(st)
+			for h, bar := range bars {
+				if st.hands == handsOne && h == handL {
+					continue
+				}
+				beats := 0
+				for _, c := range bar {
+					beats += cells[c].beats
+				}
+				if beats != rhythmBeats {
+					t.Fatalf("%s: hand %d bar %v is %d beats",
+						st.title, h, bar, beats)
+				}
+			}
+			differ = differ || !sameBar(bars[handR], bars[handL])
+		}
+		if st.hands > handsSame && !differ {
+			t.Errorf("%s: the hands never differ", st.title)
+		}
+	}
+}
+
+// Two against three is woven as saman, høgre, venstre, høgre; and two
+// hands are judged each against its own line, from the first stroke.
+func TestTwoHands(t *testing.T) {
+	on := [2][]float64{barOnsets([]int{cellHemi}),
+		barOnsets([]int{cellTri, cellTri})}
+	who := ""
+	for _, s := range weave(on) {
+		who += s.who
+	}
+	if who != "SHVH" {
+		t.Errorf("two against three woven as %s, want SHVH", who)
+	}
+	judge := func(r, l []float64) bool {
+		g := &Game{}
+		g.rhythm = rhythm{beat: 1, onsets: on,
+			stage: rstage{hands: handsCross}}
+		g.rhythm.taps = [2][]float64{r, l}
+		return g.rhythmRight()
+	}
+	if !judge([]float64{5.02, 5.7, 6.3}, []float64{5, 6.05}) {
+		t.Error("two hands in time judged wrong")
+	}
+	if judge([]float64{5, 6, 6.3}, []float64{5, 6}) {
+		t.Error("three struck as the two judged right")
+	}
+	if judge([]float64{5, 5.67, 6.33}, []float64{5}) {
+		t.Error("a hand with a stroke too few judged right")
 	}
 }
