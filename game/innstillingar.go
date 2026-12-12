@@ -68,8 +68,12 @@ func (g *core) drawGear() {
 	// a round button, the cog in it
 	k := min(b.rect.Width, b.rect.Height) / 2
 	b.corners = corners{k, k, k, k}
-	down := hovered(b)
-	drawPuffy(b.rect, b.corners, colKey, down)
+	fill := colKey
+	if hovered(b) {
+		fill = colHover
+	}
+	down := held(b)
+	drawPuffy(b.rect, b.corners, fill, down)
 	if down {
 		b.rect.Y += sink
 	}
@@ -175,8 +179,13 @@ func (g *core) drawSettings() {
 	}
 	rows := g.settingRows()
 	for i, b := range rows {
-		down := hovered(b) && !rulle.scrolling()
-		drawPuffy(b.rect, b.corners, colButton, down)
+		over := hovered(b) && !rulle.scrolling()
+		fill := colButton
+		if over {
+			fill = colHover
+		}
+		down := over && held(b)
+		drawPuffy(b.rect, b.corners, fill, down)
 		if down {
 			b.rect.Y += sink
 		}

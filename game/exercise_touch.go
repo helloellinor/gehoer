@@ -185,7 +185,7 @@ func (g *Game) drawEditButton() {
 	if g.editing {
 		fill, ink = colBlue, colWhite
 	}
-	down := hovered(b)
+	down := held(b)
 	drawPuffy(b.rect, b.corners, fill, down)
 	if down {
 		b.rect.Y += sink

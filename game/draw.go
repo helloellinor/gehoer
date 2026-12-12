@@ -353,6 +353,19 @@ func hovered(b button) bool {
 	return keyHeld(b.key) || rl.CheckCollisionPointRec(mousePos(), b.rect)
 }
 
+// held tells whether the thing under the pointer is pressed down. On a
+// phone the finger on it presses it. On the Mac the pointer over it
+// only lights it; it goes down while the mouse button, or its key, is
+// held (Sak 164). Everything that can be pressed asks here: buttons,
+// cards, rows, the gear (Sak 177).
+func held(b button) bool {
+	if !hovered(b) {
+		return false
+	}
+	return touch || Taps != nil || keyHeld(b.key) ||
+		rl.IsMouseButtonDown(rl.MouseButtonLeft)
+}
+
 // keyHeld reports whether the key a button shows is held down, or was let
 // go only a moment ago: the button on the screen goes down with the key on
 // the keyboard, as if clicked.
@@ -395,10 +408,10 @@ func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
 	if b.onPanel && fill == colButton {
 		fill = colKey
 	}
-	down := active && hovered(b)
-	if down && (fill == colButton || fill == colKey) {
+	over := active && hovered(b)
+	if over && (fill == colButton || fill == colKey) {
 		fill = colHover
-	} else if down {
+	} else if over {
 		// a coloured one lighter, in its own colour (Sak 164)
 		fill = mix(fill, rl.White, 0.2)
 	}
@@ -409,10 +422,7 @@ func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
 	if fill == colOff || fill == colButton && !b.onPanel && touch {
 		drawShape(b.rect, c, fill) // off, or lying flat on the paper
 	} else {
-		// on the Mac the pointer over it only lights it; it goes down
-		// when the button or its key is pressed (Sak 164)
-		press := down && (touch || Taps != nil || keyHeld(b.key) ||
-			rl.IsMouseButtonDown(rl.MouseButtonLeft))
+		press := active && held(b)
 		drawPuffy(b.rect, c, fill, press)
 		if press {
 			b.rect.Y += sink
@@ -644,10 +654,12 @@ func (g *Game) drawProgram() {
 		p, i := g.programs[r.p], r.n
 		open := g.lessonOpen(r.p, i)
 		fill := colButton
-		down := open && hovered(b) && !hovered(listenButton(b)) && !rulle.scrolling()
-		if down {
+		over := open && hovered(b) && !hovered(listenButton(b)) &&
+			!rulle.scrolling()
+		if over {
 			fill = colHover
 		}
+		down := over && held(b)
 		lc := rowCorners(b.rect)
 		if open {
 			drawPuffy(b.rect, lc, fill, down)
@@ -723,10 +735,13 @@ func (g *Game) drawProgram() {
 // line with the lessons' titles, on the row's middle; no number, no
 // score, nothing to listen to first.
 func (g *core) drawFreeRow(b button, titleSize float32) {
-	down := hovered(b) && !rulle.scrolling()
+	over := hovered(b) && !rulle.scrolling()
 	fill := colButton
-	if down {
+	if over {
 		fill = colHover
+	}
+	down := over && held(b)
+	if down {
 		b.rect.Y += sink
 	}
 	drawPuffy(b.rect, rowCorners(b.rect), fill, down)
