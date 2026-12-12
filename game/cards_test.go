@@ -14,25 +14,42 @@ func TestCardsAndStatistics(t *testing.T) {
 	buildShapes(localization.NewNynorskLocalization("C", "dur"))
 
 	c := loadCards()
-	c.introduce(kindInterval, r5, styleUp)
-	c.introduce(kindInterval, r8, styleUp)
-	c.introduce(kindInterval, r5, styleUp) // twice is still one card
+	fifthUp := card{kindInterval, r5, styleUp, false}
+	octaveUp := card{kindInterval, r8, styleUp, false}
+	bassFifth := card{kindInterval, r5, styleUp, true}
+	c.introduce(fifthUp)
+	c.introduce(octaveUp)
+	c.introduce(fifthUp) // twice is still one card
 	if len(c.Cards) != 2 {
 		t.Fatalf("want 2 cards, got %d", len(c.Cards))
 	}
 	if n := c.dueCount(time.Now()); n != 2 {
 		t.Fatalf("new cards should be due at once, got %d due", n)
 	}
-	if got := c.known(kindInterval); len(got) != 2 || got[0] != r5 || got[1] != r8 {
+	if got := c.known(kindInterval, false); len(got) != 2 || got[0] != r5 || got[1] != r8 {
 		t.Fatalf("known = %v", got)
 	}
+	// the bass clef has cards of its own, and choices of its own
+	c.introduce(bassFifth)
+	if len(c.Cards) != 3 || c.dueCount(time.Now()) != 3 {
+		t.Fatalf("a fifth in the bass clef should be a card of its own: %d cards", len(c.Cards))
+	}
+	if got := c.known(kindInterval, true); len(got) != 1 || got[0] != r5 {
+		t.Fatalf("known in the bass clef = %v", got)
+	}
+	c.review(bassFifth.id(), fsrs.Good)
+	c.review(bassFifth.id(), fsrs.Good)
+	if n := c.dueCount(time.Now()); n != 2 {
+		t.Fatalf("the bass card reviewed, the treble cards still due: %d due", n)
+	}
+	delete(c.Cards, bassFifth.id())
 
-	fifth := cardID(kindInterval, r5, styleUp)
+	fifth := fifthUp.id()
 	again := c.review(fifth, fsrs.Again)
 	if d := time.Until(again); d <= 0 || d > 5*time.Minute {
 		t.Fatalf("a wrong answer should come back within minutes, got %v", d)
 	}
-	octave := cardID(kindInterval, r8, styleUp)
+	octave := octaveUp.id()
 	c.review(octave, fsrs.Good)
 	later := c.review(octave, fsrs.Good)
 	if time.Until(later) < 12*time.Hour {
@@ -85,5 +102,29 @@ func TestBonusStatistics(t *testing.T) {
 	}
 	if len(st.byTone) != 2 {
 		t.Fatalf("a skipped round should not count for a tone: %+v", st.byTone)
+	}
+}
+
+// Every id a card writes is read back as it was; anything else is refused.
+func TestParseCard(t *testing.T) {
+	buildShapes(localization.NewNynorskLocalization("C", "dur"))
+	for k := range shapes {
+		for i := range shapes[k] {
+			for st := style(0); st < styleCount; st++ {
+				for _, bass := range []bool{false, true} {
+					want := card{kind(k), i, st, bass}
+					got, ok := parseCard(want.id())
+					if !ok || got != want {
+						t.Fatalf("%q read as %v %v",
+							want.id(), got, ok)
+					}
+				}
+			}
+		}
+	}
+	for _, bad := range []string{"", "1", "1/2", "1/2/", "1/2/3/4", "1/2/3/f/f", "0/0/0/g", "a/1/1", "0/0/x", "-1/0/0", "0/999/0"} {
+		if _, ok := parseCard(bad); ok {
+			t.Errorf("%q was read as a card", bad)
+		}
 	}
 }

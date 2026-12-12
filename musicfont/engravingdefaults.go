@@ -3,7 +3,7 @@ package musicfont
 import (
 	"encoding/json"
 	"fmt"
-	"os"
+	"gehoer/fil"
 )
 
 // FontEngravingDefaults holds engraving default values
@@ -11,7 +11,7 @@ type FontEngravingDefaults map[string]float64
 
 // LoadFontEngravingDefaults loads engravingDefaults from a font metadata JSON file
 func LoadFontEngravingDefaults(fontMetaPath string) (FontEngravingDefaults, error) {
-	data, err := os.ReadFile(fontMetaPath)
+	data, err := fil.Les(fontMetaPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read font metadata: %w", err)
 	}

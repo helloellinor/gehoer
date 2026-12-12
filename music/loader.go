@@ -2,7 +2,7 @@ package music
 
 import (
 	"encoding/json"
-	"os"
+	"gehoer/fil"
 )
 
 type JSONElement struct {
@@ -34,7 +34,7 @@ type JSONScore struct {
 }
 
 func LoadScoreFromJSON(path string) (*Score, error) {
-	data, err := os.ReadFile(path)
+	data, err := fil.Les(path)
 	if err != nil {
 		return nil, err
 	}

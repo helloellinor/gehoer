@@ -12,7 +12,7 @@ OUT=build/fdroid
 rm -rf "$OUT" && mkdir -p "$OUT/lib/arm64-v8a"
 
 RAYLIB=$(go list -m -f '{{.Dir}}' github.com/gen2brain/raylib-go/raylib)
-CGO_CFLAGS="-I$RAYLIB/external/android/native_app_glue" \
+CGO_CFLAGS="-I$RAYLIB/external/android/native_app_glue -DMA_DEFAULT_PERIOD_SIZE_IN_MILLISECONDS_LOW_LATENCY=20" \
 CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
 CC="$NDK/toolchains/llvm/prebuilt/$HOST/bin/aarch64-linux-android30-clang" \
 	go build -trimpath -buildvcs=false -buildmode=c-shared \
@@ -20,7 +20,7 @@ CC="$NDK/toolchains/llvm/prebuilt/$HOST/bin/aarch64-linux-android30-clang" \
 	-o "$OUT/lib/arm64-v8a/libgehoer.so" .
 rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
 
-"$BT/aapt2" compile -o "$OUT/res.zip" android/res/mipmap/icon.png
+"$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 mkdir -p "$OUT/classes"
 javac -source 11 -target 11 -nowarn -cp "$PLATFORM/android.jar" -d "$OUT/classes" android/java/no/gehoer/*.java
 "$BT/d8" --release --min-api 30 --lib "$PLATFORM/android.jar" --output "$OUT" $(find "$OUT/classes" -name '*.class')

@@ -1,0 +1,301 @@
+package game
+
+import (
+	"fmt"
+	"math"
+	"time"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// The score board at the end of a run of the game or of a gjentaking
+// session: the score counting up, the record, three numbers of the run, a
+// row of balls, and the rank's bar filling with the points won.
+
+// board is the end of a run as its score board keeps it.
+type board struct {
+	at      float64 // when the run ended
+	rank    int     // the rank shown, as the bar fills
+	invited bool    // the voice has said its closing lines
+	mid     float32 // the middle of the room where the flashes stand
+	bestRun int     // the longest combo in the run
+}
+
+// boardGuard is how long a board takes no key or tap: one meant for the
+// last question is not taken as a choice on the board.
+const boardGuard = 0.25
+
+// boardStat is one of the run's numbers, with its name under it.
+type boardStat struct{ n, name string }
+
+// endRun ends the run and shows its score board on screen s.
+func (g *Game) endRun(s screen) {
+	g.board.at = rl.GetTime()
+	tapsFrom = g.board.at + boardGuard
+	g.board.rank, _, _ = rankOf(g.juice.xpStart)
+	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
+	// and quiet: nothing left of the last question is said or played over it
+	g.cancelTimed()
+	g.hush()
+	g.compare = nil
+	g.player.Stop()
+	g.schedule = g.schedule[:0]
+	g.screen = s
+	if g.juice.record {
+		g.burst(ScreenWidth/2, 300, 36, []rl.Color{colStar, shade(colStar, 1.3)}, g.board.at+0.6)
+	}
+}
+
+// drawBoard draws the score board: everything in one box, the score, the
+// record up to the right of it as an exponent, the run's three numbers, a
+// row of balls drawn by balls, then at the foot the rank and its points
+// over the rank's bar along the bottom edge; the box centred in the room
+// above the buttons. Once all has counted, the voice says lines.
+func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y float32, now float64), lines []string, buttonsTop float32, buttons func()) {
+	now := rl.GetTime()
+	b := &g.board
+	j := &g.juice
+	ts := textScale()
+	cx := ScreenWidth / 2
+	since := now - b.at
+
+	scoreSize := float32(bigScoreSize * 1.3)
+	if touch && !portrait() {
+		scoreSize = bigScoreSize * 1.1
+	}
+	near := !j.record && j.best > 0 && j.best-j.score > 0 && (j.best-j.score)*5 <= j.best
+	const in = 28
+	barW := min(ScreenWidth-2*margin, 640)
+	numSize, labelSize := float32(30), float32(17)
+	scoreH := scoreSize
+	statsH := (numSize+labelSize)*ts + 4
+	rankH := 22*ts + 22 + 22 + in*0.6 + 14
+	gap := float32(30)
+	switch {
+	case touch && portrait():
+		gap = 16 * ts
+	case touch:
+		gap = 8 * ts
+	}
+	height := in + scoreH + gap + statsH + gap + rankH
+	top := max(pad, (buttonsTop-height)/2)
+	if heading != "" {
+		top = max(pad+24*ts+16, top)
+	}
+	panel := rl.NewRectangle(cx-barW/2-in, top, barW+2*in, height)
+	pc := corners{panelRound, panelRound, panelRound, panelRound}
+	drawShape(panel, pc, colButton)
+	if heading != "" {
+		// what was played, over the box
+		g.textCentered(heading, cx, top-(24*ts+16), 24, colMuted)
+	}
+	y := top + in
+
+	// the score counts up from nothing, quickly
+	t := min(1, since/0.9)
+	ease := 1 - math.Pow(1-t, 3)
+	shown := fmt.Sprint(int(float64(j.score)*ease + 0.5))
+	size := scoreSize
+	if j.record && t >= 1 {
+		size *= swell(since-0.9, 0.12)
+	}
+	color := colInk
+	if j.record {
+		color = colStar
+	}
+	w := rl.MeasureTextEx(g.bigFont, shown, size, 0).X
+	rl.DrawTextEx(g.bigFont, shown, rl.NewVector2(cx-w/2, y+(scoreSize-size)/2), size, 0, color)
+	// the record, up and to the right of the score, its top on the score's:
+	// placed by the score's full width, so it stands still as it counts
+	ex := cx + rl.MeasureTextEx(g.bigFont, fmt.Sprint(j.score), scoreSize, 0).X/2 + 16
+	switch {
+	case j.record && since > 0.6:
+		// in two lines, so it keeps inside the box
+		sw := swell(since-0.6, 0.2)
+		g.title("Ny", ex, y+4, 20*sw, colStar)
+		g.title("rekord!", ex, y+4+24*ts, 20*sw, colStar)
+	case near:
+		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, colWrong)
+		g.text(fmt.Sprintf("berre %d unna", j.best-j.score), ex, y+26*ts, 18, colWrong)
+	case !j.record && j.best > 0:
+		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, colMuted)
+	}
+	y += scoreSize + gap
+
+	// the run's numbers side by side, each its name under it
+	col := barW / float32(len(stats))
+	for i, st := range stats {
+		sx := cx - barW/2 + col*(float32(i)+0.5)
+		g.centredIn(g.titleFont, st.n, sx, y, numSize, colInk)
+		g.textCentered(st.name, sx, y+numSize*ts+4, labelSize, colMuted)
+	}
+	y += statsH + gap
+
+	// the rank bar fills with the points of this run, after the score has counted
+	rt := min(1, max(0, (since-1.0)/1.4))
+	xp := j.xpStart + int(float64(g.progress.XP-j.xpStart)*(1-math.Pow(1-rt, 2)))
+	if r, _, _ := rankOf(xp); r > b.rank {
+		// a new rank: its name, sparks and a buzz, as he says it; only the
+		// highest reached, when the bar comes to it, not each on the way
+		if top, _, _ := rankOf(g.progress.XP); since > 1.0 && b.rank >= 0 && r == top {
+			name := rankName(r) + "!"
+			g.speak(name, sayStyle{color: colStar, size: 40}, func() {
+				c := g.juice.flashC
+				g.burst(c.X, c.Y, 30, []rl.Color{colStar, shade(colStar, 1.3)}, rl.GetTime())
+				buzz(hapticHeavy)
+			})
+		}
+		b.rank = r
+	}
+	if since > 2.6 && !b.invited {
+		// and then, low and slow, what is left to say
+		b.invited = true
+		for _, l := range lines {
+			g.say(l)
+		}
+	}
+	balls(cx, y+11, now)
+	g.drawRankLine(xp, cx-barW/2, y+22+22, barW, 22, colInk)
+	drawBand(panel, pc, 14, 1, shade(colButton, 0.92))
+	drawBand(panel, pc, 14, rankShare(xp), colStar)
+	b.mid = (panel.Y + panel.Height + buttonsTop) / 2 // where the flashes stand: never over the buttons
+
+	buttons()
+}
+
+// drawEndButtons draws the two ways on from a board: the main one large
+// (off when it cannot be taken), home under it.
+func (g *Game) drawEndButtons(again, home button, againOn bool) {
+	again.size, home.size = 30, 24
+	if touch {
+		again.corners = corners{panelRound, panelRound, panelRound, panelRound}
+		home.corners = again.corners
+	}
+	if againOn {
+		g.drawButton(again, colInkFill, colOnInk, true)
+	} else {
+		g.drawButton(again, colOff, colFaint, false)
+	}
+	g.drawButton(home, colButton, colInk, true)
+}
+
+// reviewBoard reports whether the end of gjentaking shows a score board:
+// when a session was played, and not when there was nothing to play.
+func (g *Game) reviewBoard() bool { return g.total > 0 }
+
+// drawReviewBoard is the score board of a gjentaking session: the cards
+// right, the longest combo and the cards still due; the session's answers
+// as balls.
+func (g *Game) drawReviewBoard() {
+	again, home := gameOverButtons()
+	due := g.cards.dueCount(time.Now())
+	lines := []string{"Ferdig for no."}
+	if due > 0 {
+		lines = []string{"Ein gong til?"}
+	}
+	g.drawBoard("", []boardStat{
+		{fmt.Sprintf("%d/%d", g.right, g.total), "rette"},
+		{fmt.Sprint(g.board.bestRun), "lengste kombo"},
+		{fmt.Sprint(due), "kort att"},
+	}, func(cx, y float32, now float64) {
+		const r = 11
+		g.drawQuestionPips(cx-(float32(g.sessionSize())*3*r-r)/2, y, r)
+	}, lines, again.rect.Y, func() { g.drawEndButtons(again, home, due > 0) })
+}
+
+// updateReviewBoard goes home, or on to the next cards if any are due.
+func (g *Game) updateReviewBoard() {
+	again, home := gameOverButtons()
+	if rl.GetTime()-g.board.at < boardGuard {
+		return // not by a tap meant for the last question
+	}
+	switch {
+	case escape() || pressed(home):
+		g.hush()
+		g.screen = screenHome
+	case (enter() || rl.IsKeyPressed(rl.KeySpace) || pressed(again)) && g.cards.dueCount(time.Now()) > 0:
+		g.startReview()
+	}
+}
+
+// lessonButtons are the ways on from a lesson's board: the one to take
+// large (the next lesson once this one is passed, else this one again),
+// and under it, side by side, the other and home.
+func (g *Game) lessonButtons() (again, next, home button) {
+	big, small := gameOverButtons()
+	w := (small.rect.Width - 16) / 2
+	left := rl.NewRectangle(small.rect.X, small.rect.Y, w, small.rect.Height)
+	right := rl.NewRectangle(small.rect.X+w+16, small.rect.Y, w, small.rect.Height)
+	again = button{label: "Ein gong til", key: "mellomrom"}
+	next = button{label: "Neste leksjon", key: "return"}
+	home = button{rect: right, label: "Heim", key: "esc"}
+	if g.lessonPassed() && g.hasNextLesson() {
+		next.rect, again.rect = big.rect, left
+	} else {
+		again.rect, next.rect = big.rect, left
+	}
+	return
+}
+
+// lessonPassed reports whether the lesson just played is passed.
+func (g *Game) lessonPassed() bool { return g.percent() >= PassPercent }
+
+// drawLessonBoard is a lesson's score board: the answers right, the share
+// right (green when passed), the longest combo; the answers as balls.
+func (g *Game) drawLessonBoard() {
+	p := g.programs[g.program]
+	again, next, home := g.lessonButtons()
+	lines := []string{"Godt forsøk!", fmt.Sprintf("Du treng %d %%.", PassPercent)}
+	if g.lessonPassed() {
+		lines = []string{"Leksjonen er greidd."}
+	}
+	g.drawBoard(fmt.Sprintf("%s %d: %s", p.Title, g.lessonNo+1, g.lesson.Title), []boardStat{
+		{fmt.Sprintf("%d/%d", g.right, g.total), "rette"},
+		{fmt.Sprintf("%d %%", g.percent()), "prosent"},
+		{fmt.Sprint(g.board.bestRun), "lengste kombo"},
+	}, func(cx, y float32, now float64) {
+		const r = 11
+		g.drawQuestionPips(cx-(float32(g.sessionSize())*3*r-r)/2, y, r)
+	}, lines, min(again.rect.Y, next.rect.Y), func() {
+		// the one to take large and dark, the other and home light under it
+		main, other := again, next
+		if next.rect == gameOverRect() {
+			main, other = next, again
+		}
+		main.size, other.size, home.size = 30, 24, 24
+		if touch {
+			c := corners{panelRound, panelRound, panelRound, panelRound}
+			main.corners, other.corners, home.corners = c, c, c
+		}
+		g.drawButton(main, colInkFill, colOnInk, true)
+		if other.label == "Neste leksjon" && !g.hasNextLesson() {
+			g.drawButton(other, colOff, colFaint, false)
+		} else {
+			g.drawButton(other, colButton, colInk, true)
+		}
+		g.drawButton(home, colButton, colInk, true)
+	})
+}
+
+// gameOverRect is where the large button of a board stands.
+func gameOverRect() rl.Rectangle {
+	big, _ := gameOverButtons()
+	return big.rect
+}
+
+// updateLessonBoard: again, the next lesson, or home.
+func (g *Game) updateLessonBoard() {
+	again, next, home := g.lessonButtons()
+	if rl.GetTime()-g.board.at < boardGuard {
+		return // not by a tap meant for the last question
+	}
+	switch {
+	case escape() || pressed(home):
+		g.hush()
+		g.screen = screenHome
+	case rl.IsKeyPressed(rl.KeySpace) || pressed(again):
+		g.startLesson(g.program, g.lessonNo)
+	case g.hasNextLesson() && (enter() || pressed(next)):
+		g.startLesson(g.program, g.lessonNo+1)
+	}
+}

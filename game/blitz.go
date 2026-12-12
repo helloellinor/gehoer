@@ -472,7 +472,8 @@ func (g *Game) PreviewRecord() {
 	g.progress.StreakDays, g.progress.StreakLast, g.progress.Freezes = 6, today(), 1
 	g.progress.GoalDay, g.progress.GoalDone = today(), 13
 	for _, sh := range []int{r5, r8, s3, r4, v3} {
-		g.cards.introduce(kindInterval, sh, styleUp, false) // cards for gjentaking
+		// cards for gjentaking
+		g.cards.introduce(card{kindInterval, sh, styleUp, false})
 	}
 }
 

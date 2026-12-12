@@ -4,30 +4,64 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"os"
+	"gehoer/fil"
 	"path/filepath"
 	"sort"
+	"strconv"
+	"strings"
 	"time"
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
-// A card is one thing to recognise by ear: a shape played in one style,
-// for example "rein kvint oppover". FSRS decides when each card is due.
-
-func cardID(k kind, shapeIndex int, st style) string {
-	return fmt.Sprintf("%d/%d/%d", k, shapeIndex, st)
+// card is one thing to recognise by ear: a shape played in one style,
+// for example "rein kvint oppover", in the treble clef or the bass clef.
+// FSRS decides when each card is due.
+type card struct {
+	kind  kind
+	shape int // its place in shapes[kind]
+	style style
+	bass  bool // in the bass clef
 }
 
-func parseCardID(id string) (k kind, shapeIndex int, st style, ok bool) {
-	var a, b, c int
-	if n, _ := fmt.Sscanf(id, "%d/%d/%d", &a, &b, &c); n != 3 {
+// bassMark ends the id of a card in the bass clef; one in the treble clef
+// has none, as all cards had before the bass clef had cards of its own.
+const bassMark = "/f"
+
+// id is the name the card is kept under: "kind/shape/style", and the
+// bass mark after it in the bass clef.
+func (c card) id() string {
+	id := fmt.Sprintf("%d/%d/%d", c.kind, c.shape, c.style)
+	if c.bass {
+		id += bassMark
+	}
+	return id
+}
+
+// parseCard reads an id as card.id writes it; ok is false when it names
+// no shape the game has. The home screen counts the cards every frame,
+// so it is read by hand, not with fmt.Sscanf, which made most of the
+// game's own work in a frame.
+func parseCard(id string) (c card, ok bool) {
+	id, bass := strings.CutSuffix(id, bassMark)
+	parts := [3]int{}
+	for i := range parts {
+		field, rest, found := strings.Cut(id, "/")
+		if found != (i < 2) {
+			return
+		}
+		n, err := strconv.Atoi(field)
+		if err != nil {
+			return
+		}
+		parts[i], id = n, rest
+	}
+	k, shape, st := parts[0], parts[1], parts[2]
+	if k < 0 || k >= len(shapes) || shape < 0 ||
+		shape >= len(shapes[k]) || st < 0 || st >= int(styleCount) {
 		return
 	}
-	if a < 0 || a >= len(shapes) || b < 0 || b >= len(shapes[a]) || c < 0 || c >= int(styleCount) {
-		return
-	}
-	return kind(a), b, style(c), true
+	return card{kind(k), shape, style(st), bass}, true
 }
 
 // answerRecord is one line in the answer log.
@@ -75,14 +109,14 @@ func loadCards() *cardStore {
 		Cards:     map[string]fsrs.Card{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam()), // FSRS-6, 90 % wanted retention
 	}
-	dir, err := os.UserConfigDir()
+	dir, err := fil.Mappe()
 	if err != nil {
 		return c
 	}
 	c.cardsPath = filepath.Join(dir, "gehoer", "kort.json")
 	c.logPath = filepath.Join(dir, "gehoer", "svar.jsonl")
 	c.bonusPath = filepath.Join(dir, "gehoer", "bonus.jsonl")
-	if data, err := os.ReadFile(c.cardsPath); err == nil {
+	if data, err := fil.Hent(c.cardsPath); err == nil {
 		json.Unmarshal(data, c)
 		if c.Cards == nil {
 			c.Cards = map[string]fsrs.Card{}
@@ -94,7 +128,7 @@ func loadCards() *cardStore {
 // usable reports whether a stored card still names an existing shape.
 // Cards that do not are left in the file but never asked.
 func usable(id string) bool {
-	_, _, _, ok := parseCardID(id)
+	_, ok := parseCard(id)
 	return ok
 }
 
@@ -103,14 +137,13 @@ func (c *cardStore) save() {
 		return
 	}
 	if data, err := json.MarshalIndent(c, "", "  "); err == nil {
-		os.MkdirAll(filepath.Dir(c.cardsPath), 0o755)
-		os.WriteFile(c.cardsPath, data, 0o644)
+		fil.Lagra(c.cardsPath, data)
 	}
 }
 
 // introduce adds a card, due at once, the first time a shape is met in a lesson.
-func (c *cardStore) introduce(k kind, shapeIndex int, st style) {
-	id := cardID(k, shapeIndex, st)
+func (c *cardStore) introduce(new card) {
+	id := new.id()
 	if _, ok := c.Cards[id]; ok {
 		return
 	}
@@ -165,12 +198,13 @@ func (c *cardStore) soonest() (time.Time, bool) {
 	return t, !t.IsZero()
 }
 
-// known returns the shapes of a kind that have a card in any style, in order.
-func (c *cardStore) known(k kind) []int {
+// known returns the shapes of a kind that have a card in any style, in
+// one clef, in order.
+func (c *cardStore) known(k kind, bass bool) []int {
 	seen := map[int]bool{}
 	for id := range c.Cards {
-		if ck, s, _, ok := parseCardID(id); ok && ck == k {
-			seen[s] = true
+		if c, ok := parseCard(id); ok && c.kind == k && c.bass == bass {
+			seen[c.shape] = true
 		}
 	}
 	var out []int
@@ -190,14 +224,8 @@ func appendLine(path string, record any) {
 	if path == "" {
 		return
 	}
-	os.MkdirAll(filepath.Dir(path), 0o755)
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		return
-	}
-	defer f.Close()
 	if data, err := json.Marshal(record); err == nil {
-		f.Write(append(data, '\n'))
+		fil.LeggTil(path, append(data, '\n'))
 	}
 }
 
@@ -217,7 +245,7 @@ type bonusStatistics struct {
 
 func (c *cardStore) bonusStatistics() bonusStatistics {
 	var st bonusStatistics
-	f, err := os.Open(c.bonusPath)
+	f, err := fil.Opna(c.bonusPath)
 	if err != nil {
 		return st
 	}
@@ -300,13 +328,20 @@ type statistics struct {
 	since      time.Time
 	confusions []confusion
 	bonus      bonusStatistics
+
+	// for the charts: intervals only, the kind most practised
+	asked  [12]int     // per interval, times asked
+	got    [12]int     // per interval, times answered right
+	mixed  [12][12]int // [asked][answered], wrong answers only
+	days   [14]int     // answers on each of the last 14 days, today last
+	months [6]int      // answers in each of the last 6 months, this one last
 }
 
 // statistics reads the answer log and finds the most common mix-ups.
 func (c *cardStore) statistics() statistics {
 	var st statistics
 	st.bonus = c.bonusStatistics()
-	f, err := os.Open(c.logPath)
+	f, err := fil.Opna(c.logPath)
 	if err != nil {
 		return st
 	}
@@ -332,6 +367,20 @@ func (c *cardStore) statistics() statistics {
 		}
 		st.answers++
 		totals[asked{r.Kind, r.Shape}]++
+		if r.Kind == int(kindInterval) && r.Shape < 12 && r.Chosen < 12 {
+			st.asked[r.Shape]++
+			if r.Shape == r.Chosen {
+				st.got[r.Shape]++
+			} else {
+				st.mixed[r.Shape][r.Chosen]++
+			}
+		}
+		if d := daysAgo(r.Time); d >= 0 && d < len(st.days) {
+			st.days[len(st.days)-1-d]++
+		}
+		if m := monthsAgo(r.Time); m >= 0 && m < len(st.months) {
+			st.months[len(st.months)-1-m]++
+		}
 		if r.Shape == r.Chosen {
 			continue
 		}
@@ -365,6 +414,22 @@ func (c *cardStore) statistics() statistics {
 		return a.chosen < b.chosen
 	})
 	return st
+}
+
+// daysAgo counts the days from t's day to today, by the calendar.
+func daysAgo(t time.Time) int {
+	y1, m1, d1 := t.Local().Date()
+	y2, m2, d2 := time.Now().Date()
+	a := time.Date(y1, m1, d1, 0, 0, 0, 0, time.UTC)
+	b := time.Date(y2, m2, d2, 0, 0, 0, 0, time.UTC)
+	return int(b.Sub(a).Hours() / 24)
+}
+
+// monthsAgo counts the months from t's month to this one, by the calendar.
+func monthsAgo(t time.Time) int {
+	y1, m1, _ := t.Local().Date()
+	y2, m2, _ := time.Now().Date()
+	return (y2-y1)*12 + int(m2-m1)
 }
 
 // inWords says how long it is until t, in Nynorsk.

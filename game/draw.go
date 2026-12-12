@@ -398,6 +398,9 @@ func (g *Game) drawButton(b button, fill, ink rl.Color, active bool) {
 	down := active && hovered(b)
 	if down && (fill == colButton || fill == colKey) {
 		fill = colHover
+	} else if down {
+		// a coloured one lighter, in its own colour (Sak 164)
+		fill = mix(fill, rl.White, 0.2)
 	}
 	c := b.corners
 	if c == (corners{}) {
@@ -406,8 +409,12 @@ func (g *Game) drawButton(b button, fill, ink rl.Color, active bool) {
 	if fill == colOff || fill == colButton && !b.onPanel && touch {
 		drawShape(b.rect, c, fill) // off, or lying flat on the paper
 	} else {
-		drawPuffy(b.rect, c, fill, down)
-		if down {
+		// on the Mac the pointer over it only lights it; it goes down
+		// when the button or its key is pressed (Sak 164)
+		press := down && (touch || Taps != nil || keyHeld(b.key) ||
+			rl.IsMouseButtonDown(rl.MouseButtonLeft))
+		drawPuffy(b.rect, c, fill, press)
+		if press {
 			b.rect.Y += sink
 		}
 	}
@@ -465,34 +472,12 @@ func (g *Game) Draw() {
 	rl.ClearBackground(colBackground)
 	shake = g.shakeOffset(rl.GetTime())
 	shake.Y += g.joltOffset(rl.GetTime()).Y // a jackpot's jump
-	headerBig = touch && (g.screen == screenStats || g.screen == screenCollection || g.screen == screenSettings || g.screen == screenProgram ||
-		g.screen == screenRhythm)
+	p := pages[g.screen] // the screen's own part (screens.go)
+	headerBig = touch && p.big
 	// no page has a line under its title any more: the title alone
-	headerNoSub = touch && (g.screen == screenExercise || g.screen == screenProgram || g.screen == screenStats || g.screen == screenCollection || g.screen == screenSettings ||
-		g.screen == screenRhythm)
+	headerNoSub = touch && p.noSub
 	beginView()
-	switch g.screen {
-	case screenHome:
-		g.drawHome()
-	case screenProgram:
-		g.drawProgram()
-	case screenRhythm:
-		g.drawRhythm()
-	case screenExercise:
-		g.drawExercise()
-	case screenResult:
-		g.drawResult()
-	case screenGameOver:
-		g.drawGameOver()
-	case screenSettings:
-		g.drawSettings()
-	case screenReviewDone:
-		g.drawReviewDone()
-	case screenCollection:
-		g.drawCollectionPage()
-	case screenStats:
-		g.drawStats()
-	}
+	p.draw(g)
 	g.drawJuice(rl.GetTime()) // over the piano too
 	if Arranging {
 		g.drawArrange()

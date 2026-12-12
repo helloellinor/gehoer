@@ -1,9 +1,25 @@
 package no.gehoer;
 
 import android.app.NativeActivity;
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Gehør runs as a NativeActivity. This adds one thing: the system bars are
@@ -16,6 +32,124 @@ public class GehoerActivity extends NativeActivity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         immersive();
+        askForNewer();
+        takeIntent(getIntent());
+        // the reminder for gjentaking needs leave to show itself
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    /*
+     * A new version. The app given out from the site (publiser-nett.sh)
+     * asks the site once each start for the number of the newest; when it is
+     * higher than its own, the game shows a button that fetches it in the
+     * browser, which hands it to the phone to install. An app from a store
+     * is kept up to date by the store, and does not ask.
+     */
+    // the sites, the first that answers: Bitraf's own, once it has HTTPS;
+    // until then the way through Tailscale to the same machine
+    private static final String[] SITES = {
+        "https://heim.bitraf.no/ellinorlinnea/gehoer/",
+        "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/",
+    };
+    private volatile boolean newer;
+    private volatile String newerUrl; // the new version's file, named by its version
+
+    private void askForNewer() {
+        try {
+            String from = getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName();
+            if ("com.android.vending".equals(from) || "org.fdroid.fdroid".equals(from)) return;
+        } catch (Exception e) {
+            return;
+        }
+        new Thread(() -> {
+            long own;
+            try {
+                own = getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+            } catch (Exception e) {
+                return;
+            }
+            for (String site : SITES) {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(site + "versjon.txt").openConnection();
+                    c.setConnectTimeout(5000);
+                    c.setReadTimeout(5000);
+                    c.setUseCaches(false);
+                    try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
+                        // the number, then the file's name (Gehoer-1.0.N.apk)
+                        long n = Long.parseLong(r.readLine().trim());
+                        String file = r.readLine();
+                        newerUrl = site + (file != null && !file.trim().isEmpty() ? file.trim() : "Gehoer.apk");
+                        newer = n > own;
+                        return;
+                    } finally {
+                        c.disconnect();
+                    }
+                } catch (Exception e) {
+                    // this site did not answer: the next
+                }
+            }
+        }).start();
+    }
+
+    /*
+     * The reminder's notification opens gjentaking (Paaminning). The intent
+     * comes at the start, or, with the game already open, to onNewIntent;
+     * the game takes it on its next frame.
+     */
+    static final String REVIEW = "gjentaking";
+    private volatile boolean review;
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        takeIntent(i);
+    }
+
+    private void takeIntent(Intent i) {
+        if (i != null && i.getBooleanExtra(REVIEW, false)) {
+            review = true;
+            i.removeExtra(REVIEW); // once: not again when the activity is made anew
+        }
+    }
+
+    /** Whether gjentaking was asked for since it was last asked. Called from the native side, each frame. */
+    public boolean takeReview() {
+        boolean r = review;
+        review = false;
+        return r;
+    }
+
+    /** Whether the site has a newer version. Called from the native side. */
+    public boolean hasNewer() {
+        return newer;
+    }
+
+    /** Fetches the newer version in the browser. Called from the native side. */
+    public void fetchNewer() {
+        runOnUiThread(() -> {
+            try {
+                if (newerUrl != null) startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(newerUrl)));
+            } catch (Exception e) {
+                // no browser: nothing to do
+            }
+        });
+    }
+
+    /**
+     * Set the reminder for gjentaking at the given time (ms since 1970), or
+     * take it away when the time is 0. Called from the native side.
+     */
+    public void remind(long at, String title, String text) {
+        AlarmManager am = getSystemService(AlarmManager.class);
+        if (am == null) return;
+        Intent i = new Intent(this, Paaminning.class).putExtra("title", title).putExtra("text", text);
+        PendingIntent pi = PendingIntent.getBroadcast(this, 1, i,
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        am.cancel(pi);
+        if (at > 0) am.set(AlarmManager.RTC_WAKEUP, at, pi);
     }
 
     @Override
@@ -29,5 +163,76 @@ public class GehoerActivity extends NativeActivity {
         if (c == null) return;
         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         c.hide(WindowInsets.Type.systemBars());
+    }
+
+    /*
+     * The back gesture. Since Android 13 a back goes to the callbacks the
+     * app has registered, and no longer reaches the game as a key. While the
+     * game has a screen to go back from, one is registered, and counts the
+     * backs for the game to take each frame; on the home screen there is
+     * none, and the gesture leaves the app, as it should.
+     */
+    private final AtomicInteger backs = new AtomicInteger();
+    private OnBackInvokedCallback back;
+    private boolean backOn;
+
+    /** Whether the game has a screen to go back from. Called from the native side. */
+    public void wantBack(boolean want) {
+        if (Build.VERSION.SDK_INT < 33) return; // there the back reaches the game as a key
+        runOnUiThread(() -> {
+            if (want == backOn) return;
+            backOn = want;
+            if (back == null) back = backs::incrementAndGet;
+            OnBackInvokedDispatcher d = getOnBackInvokedDispatcher();
+            if (want) d.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back);
+            else d.unregisterOnBackInvokedCallback(back);
+        });
+    }
+
+    /** How many backs came since it was last asked. Called from the native side, each frame. */
+    public int takeBacks() {
+        return backs.getAndSet(0);
+    }
+
+    /**
+     * A short buzz from the game: 0 a right answer, 1 a combo, a star or a
+     * record, 2 a wrong answer. Called from the native side.
+     */
+    public void haptic(int kind) {
+        Vibrator v = getSystemService(Vibrator.class);
+        if (v == null || !v.hasVibrator()) return;
+        int effect = VibrationEffect.EFFECT_TICK;
+        if (kind == 1) effect = VibrationEffect.EFFECT_HEAVY_CLICK;
+        if (kind == 2) effect = VibrationEffect.EFFECT_DOUBLE_CLICK;
+        v.vibrate(VibrationEffect.createPredefined(effect));
+    }
+
+    /*
+     * Sound. While Gehør is in front it holds the audio focus, like any
+     * player: music elsewhere on the phone (Auxio, or the Mac it sends to)
+     * pauses, so the notes are heard alone; when Gehør goes away the focus is
+     * given back and the music goes on by itself.
+     */
+    private android.media.AudioFocusRequest focus;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        if (focus == null) {
+            focus = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_GAME)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                .setOnAudioFocusChangeListener(c -> {})
+                .build();
+        }
+        am.requestAudioFocus(focus);
+    }
+
+    @Override
+    protected void onPause() {
+        if (focus != null) getSystemService(android.media.AudioManager.class).abandonAudioFocusRequest(focus);
+        super.onPause();
     }
 }

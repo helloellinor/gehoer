@@ -37,21 +37,6 @@ var toneGap = [...]float64{0.55, 0.36, 0.3, 0.55}
 // number of different natural roots a question may start on (from middle C), per kind
 var rootSpan = [...]int{7, 6, 5, 1}
 
-type screen int
-
-const (
-	screenHome screen = iota
-	screenProgram
-	screenExercise
-	screenResult
-	screenReviewDone
-	screenStats
-	screenCollection
-	screenGameOver
-	screenSettings
-	screenRhythm // the rhythm exercise (rytme.go)
-)
-
 // semitones of the natural notes C D E F G A B above C
 var naturals = [...]int{0, 2, 4, 5, 7, 9, 11}
 
@@ -560,9 +545,11 @@ func (g *Game) nextReview() {
 		g.endRun(screenReviewDone)
 		return
 	}
-	k, shapeIndex, st, bass, _ := parseCardID(id)
-	g.kind, g.style, g.reviewBass = k, st, bass
-	g.lesson = Lesson{Title: "Gjentaking", Choices: g.cards.known(k, bass), Style: st}
+	c, _ := parseCard(id)
+	shapeIndex := c.shape
+	g.kind, g.style, g.reviewBass = c.kind, c.style, c.bass
+	g.lesson = Lesson{Title: "Gjentaking",
+		Choices: g.cards.known(c.kind, c.bass), Style: c.style}
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	for i := range g.enabled {
 		g.enabled[i] = true
@@ -1161,7 +1148,8 @@ func (g *Game) record() {
 				continue // read, not heard: gjentaking asks by ear
 			}
 			if g.enabled[i] {
-				g.cards.introduce(g.kind, s, g.style, g.bass())
+				met := card{g.kind, s, g.style, g.bass()}
+				g.cards.introduce(met)
 			}
 		}
 		return
@@ -1173,7 +1161,8 @@ func (g *Game) record() {
 	case g.replays > 0 || thinking > 10:
 		rating = fsrs.Hard
 	}
-	g.nextDue = g.cards.review(cardID(g.kind, played, g.style, g.bass()), rating)
+	answered := card{g.kind, played, g.style, g.bass()}
+	g.nextDue = g.cards.review(answered.id(), rating)
 }
 
 // answerShape answers with a shape index, if that shape is among the choices.
@@ -1452,85 +1441,7 @@ func (g *Game) Update() {
 	g.updateRulle()
 	frameRight = RightClicks != nil && RightClicks() > 0
 	onPianoAt = nil
-	switch g.screen {
-	case screenHome:
-		if g.homeGroup >= 0 {
-			// a group's home: back to the home screen
-			if g.backPressed() {
-				// a page back to its group, a group to home
-				g.homeGroup = g.groups[g.homeGroup].Under - 1
-				return
-			}
-		} else if pressed(g.gearButton()) {
-			g.screen = screenSettings
-			break
-		}
-		if g.updateNewer() {
-			break
-		}
-		for i, b := range g.homeCards() {
-			if pressed(b) {
-				switch kind, p := g.homeKind(i); kind {
-				case homeGame:
-					g.startBlitz()
-				case homeReview:
-					if g.reviewReady() { // nothing due: the card is off
-						g.startReview()
-					}
-				case homeStats:
-					g.stats = g.cards.statistics()
-					g.screen = screenStats
-				case homeCollection:
-					g.screen = screenCollection
-				case homeLessons:
-					// a program of the group: its lessons
-					g.group, g.program = g.homeGroup, p
-					g.screen = screenProgram
-				case homeFree:
-					g.group = g.homeGroup
-					g.startLesson(-1, 0)
-				default:
-					g.openGroup(p)
-				}
-				return
-			}
-		}
-	case screenProgram:
-		if escape() || pressed(backButton) || pressed(g.escButton()) {
-			g.screen = screenHome
-			return
-		}
-		rows := g.pageRows()
-		for i, b := range g.lessonRows() {
-			r := rows[i]
-			switch {
-			case r.p >= 0 && chosen(listenButton(b)):
-				g.startListen(r.p, r.n)
-				return
-			case chosen(b) && g.lessonOpen(r.p, r.n):
-				g.startLesson(r.p, r.n) // p = -1: free practice
-				return
-			}
-		}
-	case screenRhythm:
-		g.updateRhythm()
-	case screenExercise:
-		g.updateExercise()
-	case screenGameOver:
-		g.updateGameOver()
-	case screenSettings:
-		g.updateSettings()
-	case screenReviewDone, screenStats, screenCollection:
-		if g.screen == screenReviewDone && g.reviewBoard() {
-			g.updateReviewBoard()
-			break
-		}
-		if escape() || enter() || pressed(backButton) || pressed(g.escButton()) {
-			g.screen = screenHome
-		}
-	case screenResult:
-		g.updateLessonBoard()
-	}
+	pages[g.screen].update(g) // the screen's own part (screens.go)
 }
 
 // pianoTakes reports whether a tap at p goes to a key of the piano: it

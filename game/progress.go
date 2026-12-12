@@ -2,38 +2,82 @@ package game
 
 import (
 	"encoding/json"
-	"fmt"
-	"os"
+	"gehoer/fil"
 	"path/filepath"
+	"strconv"
 )
 
 // progress remembers the best score in percent for every lesson.
 type progress struct {
-	Best  map[string]int `json:"best"`
-	Stars int            `json:"stars"` // bonus stars for naming the hidden tone
-	Lang  string         `json:"lang,omitempty"`
-	path  string
+	Best      map[string]int `json:"best"`
+	Stars     int            `json:"stars"`            // bonus stars for naming the hidden tone
+	Scores    map[string]int `json:"scores,omitempty"` // the record score per lesson, "fri" and "repetisjon"
+	XP        int            `json:"xp"`               // every point ever won, for the rank
+	BestLevel int            `json:"bestLevel"`        // the highest level reached in the game, from 1
+
+	StreakDays  int            `json:"streakDays"`           // days in a row with at least one right answer
+	StreakLast  string         `json:"streakLast"`           // the last such day, YYYY-MM-DD
+	Freezes     int            `json:"freezes"`              // missed days the streak survives, at most two
+	GoalDay     string         `json:"goalDay"`              // the day GoalDone counts for
+	GoalDone    int            `json:"goalDone"`             // right answers today, with the head start
+	VoiceOff    bool           `json:"voiceOff"`             // settings: the voice is quiet
+	BuzzOff     bool           `json:"buzzOff"`              // settings: the phone does not buzz
+	RemindOff   bool           `json:"remindOff"`            // settings: no reminder for gjentaking
+	KeyNamesOff bool           `json:"keyNamesOff"`          // settings: the keys show no names to type (keyboard only)
+	CompareOff  bool           `json:"compareOff,omitempty"` // settings: a wrong answer does not play the difference by itself
+	Lang        string         `json:"lang,omitempty"`
+	// the scale the records were set in (see scoreScale)
+	ScoreScale int `json:"scoreScale,omitempty"`
+	Medals      map[string]int `json:"medals,omitempty"` // the collection: the medal won by each shape, by medalKey
+	path        string
 }
 
+// SystemBokmal tells whether the phone, computer or browser is set to
+// bokmål; the game then starts in bokmål until a language is chosen in it.
+// The browser build asks the page (gehoerBokmal in web/index.html).
+var SystemBokmal = func() bool { return false }
+
+// SystemEnglish: the same for English (gehoerEngelsk on the page).
+var SystemEnglish = func() bool { return false }
+
 func loadProgress() *progress {
-	p := &progress{Best: map[string]int{}}
-	dir, err := os.UserConfigDir()
+	p := &progress{Best: map[string]int{}, Scores: map[string]int{}}
+	dir, err := fil.Mappe()
 	if err != nil {
 		return p
 	}
 	p.path = filepath.Join(dir, "gehoer", "framgang.json")
-	if data, err := os.ReadFile(p.path); err == nil {
+	bokmal = SystemBokmal() // until a language is chosen in the game
+	english = !bokmal && SystemEnglish()
+	if data, err := fil.Hent(p.path); err == nil {
 		json.Unmarshal(data, p)
-		bokmal = p.Lang == "bokmål"
+		if p.Lang != "" {
+			setLang(p.Lang)
+		}
 		if p.Best == nil {
 			p.Best = map[string]int{}
+		}
+	}
+	if p.Scores == nil {
+		p.Scores = map[string]int{}
+	}
+	if p.ScoreScale < scoreScale {
+		// records set with points of an older, higher scale cannot be
+		// reached now: they start again, once
+		p.Scores, p.ScoreScale = map[string]int{}, scoreScale
+		if p.path != "" {
+			p.save()
 		}
 	}
 	return p
 }
 
+// scoreScale is the scale points are counted in now: 2 since 2026-12-11
+// (10 + speed, combo up to ×5), 0 before (50 + speed, combo up to ×10).
+const scoreScale = 2
+
 func lessonKey(programID string, lesson int) string {
-	return fmt.Sprintf("%s/%d", programID, lesson)
+	return programID + "/" + strconv.Itoa(lesson)
 }
 
 // best returns the best score and whether the lesson has been tried.
@@ -51,6 +95,17 @@ func (p *progress) record(programID string, lesson, percent int) {
 	p.save()
 }
 
+// recordScore keeps a score if it beats the record.
+// It reports whether it saved.
+func (p *progress) recordScore(key string, score int) bool {
+	if score <= p.Scores[key] {
+		return false
+	}
+	p.Scores[key] = score
+	p.save()
+	return true
+}
+
 func (p *progress) addStar() {
 	p.Stars++
 	p.save()
@@ -61,8 +116,7 @@ func (p *progress) save() {
 		return
 	}
 	if data, err := json.MarshalIndent(p, "", "  "); err == nil {
-		os.MkdirAll(filepath.Dir(p.path), 0o755)
-		os.WriteFile(p.path, data, 0o644)
+		fil.Lagra(p.path, data)
 	}
 }
 

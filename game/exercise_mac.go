@@ -1,0 +1,118 @@
+//go:build !android && !touch
+
+package game
+
+import (
+	"fmt"
+	"slices"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// editButton is the pencil at the start of the status row in free
+// practice: lit, a click on an answer switches it on or off, as a right
+// click does. In a browser the right click may bring up its menu all the
+// same (web/index.js). Where it was last drawn (drawMacStatus).
+func (g *Game) editButton() button {
+	if g.mode != modeFree {
+		return button{}
+	}
+	return button{rect: macEditRect}
+}
+
+// The exercise screen's parts as the Mac draws them; exercise_touch.go has
+// the same functions for the phone, and drawExercise calls them.
+
+// drawExerciseFrame: the back button is drawn with the title (escButton). While the
+// layout is arranged, the buttons follow what is dragged, and the flash
+// spot is shown with a word as large as the largest.
+func (g *Game) drawExerciseFrame(now float64) {
+	if !Arranging {
+		return
+	}
+	g.buttons = g.choiceButtons()
+	x, y, _ := g.flashSpot()
+	if !slices.ContainsFunc(g.juice.pops, func(p popup) bool { return p.slot }) {
+		faint := colMuted
+		faint.A = 90
+		g.textIn(g.titleFont, "Strålande!", x-g.inkLeft(g.titleFont, "Strålande!", 56), y-g.capOffsetIn(g.titleFont, 56), 56, faint)
+	}
+}
+
+// escButton is the small back button under the title, at its left edge,
+// with its key, esc, in its corner, as the other buttons show theirs: not
+// everyone knows Escape goes back. drawExerciseHead places it.
+func (g *Game) escButton() button {
+	return button{rect: g.escRect, label: "‹", key: "esc"}
+}
+
+// lessonTitle is the lesson's title, with its program and number in front.
+func (g *Game) lessonTitle() string {
+	if g.program < 0 {
+		return g.lesson.Title
+	}
+	return fmt.Sprintf("%s %d: %s", g.programs[g.program].Title, g.lessonNo+1, g.lesson.Title)
+}
+
+// styleLabel names the mode button.
+func (g *Game) styleLabel() string { return styleNames[g.style] } // a press goes on to the next
+
+// drawExerciseHead draws the title up in the corner, where the back button
+// was, stepping down until it ends short of the status at the right; and
+// the status. The Mac has no feedback board, so the text's end is not used.
+func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
+	titleFont := g.titleFont
+	left := float32(margin)
+	room := ScreenWidth - margin - left
+	if g.mode != modeListen {
+		room = g.macStatusLeft() - left - pad
+	}
+	bubble := func(size float32) float32 { // «Lytt» before the title, listening
+		if g.mode != modeListen {
+			return 0
+		}
+		return g.listenBubbleWidth(titleFont, size)
+	}
+	size := float32(macExerciseTitle)
+	for size > 20 && bubble(size)+g.widthIn(titleFont, title, size) > room {
+		size--
+	}
+	y := macTitleY(titleFont, size)
+	if g.mode == modeListen {
+		g.listenBubble(left, y, titleFont, size)
+	}
+	escX := left // the back button keeps to the margin, under the bubble
+	left += bubble(size)
+	block := rl.NewRectangle(left, y, max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, 20)), size*textScale()+8+20*textScale())
+	translated(moved("tittel", block), func() {
+		ls, ink := g.levelTitle(size, colInk)
+		tw := g.widthIn(titleFont, title, size)
+		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*textScale()/2)
+		g.textIn(titleFont, title, left-(g.widthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*textScale()/2, ls, ink)
+		g.text(subtitle, left, y+size*textScale()+8, 20, colMuted)
+		// the back button escGap under the last ink: the title's
+		// capitals, or the line under it when there is one
+		under := margin + g.capHeight(titleFont, size)
+		if subtitle != "" {
+			sy := y + size*textScale() + 8
+			under = sy + g.capOffsetIn(g.textFont, 20) +
+				g.capHeight(g.textFont, 20)
+		}
+		g.drawEscUnder(escX, under+escGap)
+	})
+	if g.mode != modeListen {
+		g.drawMacStatus(now)
+	}
+	return 0
+}
+
+// feedbackSpot is over the staff, where the flashes are: the piano is
+// under it.
+func (g *Game) feedbackSpot(float32) (x, y float32) {
+	_, fy, _ := g.flashSpot()
+	x, _ = g.staffCentre()
+	return x, fy - g.capOffset(26)
+}
+
+// drawTimer shows the time left as a bar.
+func (g *Game) drawTimer(now float64) { g.drawTimeBar(now) }

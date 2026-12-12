@@ -10,8 +10,18 @@ const (
 	RaylibFontScaleFactor    = 4.024
 	GridSpacingInStaffSpaces = 2
 
-	textFontPathDesktop = "/System/Library/Fonts/Supplemental/Arial.ttf"
+	// the house fonts of the studio (see the wiki, Stilboka §12)
+	fontDir = "assets/fonts/hus/"
 )
 
 // TextFontPath is the UI text font; the raylib default font is used if it is missing.
-var TextFontPath = textFontPathDesktop
+var TextFontPath = fontDir + "Ubuntu-R.ttf"
+
+// ButtonFontPath is the text on buttons: the same family, a step heavier.
+var ButtonFontPath = fontDir + "Ubuntu-M.ttf"
+
+// TitleFontPath is for titles and the big words of the game: Union Gothic, wide.
+var TitleFontPath = fontDir + "UnionGothic-Vid.ttf"
+
+// DigitFontPath is for scores and counts: the dot font Ndot 57.
+var DigitFontPath = fontDir + "Ndot-57.otf"
