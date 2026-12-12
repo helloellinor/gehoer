@@ -66,7 +66,7 @@ const knappKant = 8
 var knappStyrke = func() float64 {
 	s, err := strconv.ParseFloat(os.Getenv("GEHOER_FRAMLEGG_STYRKE"), 64)
 	if err != nil {
-		return 1
+		return 0.6 // chosen from pictures, 2026-12-11
 	}
 	return s
 }()
