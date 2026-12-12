@@ -16,7 +16,39 @@ func TestBlitzLadder(t *testing.T) {
 			t.Fatalf("interval %d missing or doubled: %v", i, last)
 		}
 	}
-	if blitzStyle(len(blitzLadder)-1, 5) != styleUp || blitzStyle(len(blitzLadder)+1, 2) != styleTogether {
-		t.Fatal("styles do not follow the levels")
+}
+
+// The game mixes early: up alone at level 1, down from level 2, the
+// bass clef from level 3, together from level 4 (Sak 176).
+func TestBlitzMix(t *testing.T) {
+	seen := func(level int) (styles [styleCount]bool, bass bool) {
+		for asked := 0; asked < 300; asked++ {
+			styles[blitzStyle(level, asked)] = true
+			bass = bass || blitzBass(level)
+		}
+		return
+	}
+	want := []struct {
+		down, bass, together bool
+	}{{}, {down: true}, {down: true, bass: true},
+		{down: true, bass: true, together: true}}
+	for level, w := range want {
+		s, bass := seen(level)
+		ok := s[styleUp] && s[styleDown] == w.down &&
+			s[styleTogether] == w.together && bass == w.bass
+		if !ok {
+			t.Errorf("level %d: styles %v, bass %v",
+				level+1, s, bass)
+		}
+	}
+	if s, _ := seen(len(blitzLadder) + 1); !s[styleTogether] {
+		t.Error("the last levels have no intervals together")
+	}
+	// a run starts two levels below the best, never below the first
+	for best, start := range []int{0, 0, 0, 0, 1, 2, 3} {
+		if got := blitzStart(best); got != start {
+			t.Errorf("best %d starts at %d, want %d",
+				best, got, start)
+		}
 	}
 }

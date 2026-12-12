@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"math"
+	"math/rand"
 	"sort"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -44,6 +45,7 @@ type blitz struct {
 	golden   bool            // this question is gold: double points
 	lastGold bool
 	chased   bool // the voice has said the record is close
+	bass     bool // this question stands in the bass clef (blitzBass)
 }
 
 // blitzChoices are the intervals of a level, in interval order.
@@ -56,17 +58,43 @@ func blitzChoices(level int) []int {
 	return out
 }
 
-// blitzStyle is how the tones go at a level: upwards until all twelve are
-// in, then also downwards, then also together.
+// The game mixes early (Sak 176): one way only, in one clef, from the
+// same bottom tone, was dull and too easy. Levels count from 0 here.
+const (
+	blitzDownFrom     = 1 // level 2: every other interval goes down
+	blitzBassFrom     = 2 // level 3: the bass clef, a third of the time
+	blitzTogetherFrom = 3 // level 4: one in five sounds together
+	blitzStartBelow   = 2 // a run starts so far below the best level
+)
+
+// blitzStyle is how the tones go at a level: upwards at the first, then
+// every other downwards, then one in five together; with all twelve
+// intervals in, a third of each.
 func blitzStyle(level, asked int) style {
-	past := level - (len(blitzLadder) - 1)
 	switch {
-	case past <= 0:
-		return styleUp
-	case past == 1:
+	case level > len(blitzLadder):
+		return style(asked % 3)
+	case level >= blitzTogetherFrom:
+		// up, down, up, down, together
+		return [...]style{styleUp, styleDown, styleUp, styleDown,
+			styleTogether}[asked%5]
+	case level >= blitzDownFrom:
 		return style(asked % 2) // up, down
 	}
-	return style(asked % 3)
+	return styleUp
+}
+
+// blitzBass draws whether a question at a level stands in the bass
+// clef.
+func blitzBass(level int) bool {
+	return level >= blitzBassFrom && rand.Intn(3) == 0
+}
+
+// blitzStart is the level a run starts at: a little below the best
+// reached, so a player who knows the first intervals does not sit
+// through them every time.
+func blitzStart(best int) int {
+	return max(0, best-1-blitzStartBelow) // best counts from 1
 }
 
 // timeLimit is how long a question may wait for its answer.
@@ -120,7 +148,8 @@ func (g *Game) startBlitz() {
 	g.program, g.lessonNo = -1, 0
 	g.mode = modeBlitz
 	g.kind = kindInterval
-	g.blitz = blitz{lives: maxLives}
+	g.blitz = blitz{lives: maxLives,
+		level: blitzStart(g.progress.BestLevel)}
 	if g.progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
 		g.progress.BestLevel = 1
