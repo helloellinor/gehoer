@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"image/color"
 	"math"
 
@@ -53,7 +54,7 @@ var faceCache = map[faceKey]rl.Texture2D{}
 func drawFace(base, box rl.Rectangle, c corners, kind faceKind) {
 	g := puffLayers(box)[2]
 	if kind != faceDiamond {
-		g = puffLayers(box)[1] // metal: all but the dark lip (faceFor)
+		g = box // metal is the whole thing: no cushion under
 	}
 	t, _ := faceFor(base, c, kind)
 	W, H := float32(t.Width), float32(t.Height)
@@ -75,10 +76,7 @@ func drawFace(base, box rl.Rectangle, c corners, kind faceKind) {
 }
 
 // faceFor is the face of a puffy thing drawn at base, in kind, and
-// whether it had to be made now. Metal covers the cushion down to its
-// dark lip, which shows under it as under every other box: filling the
-// lip's room too, the metal looked taller than the boxes beside it
-// (Sak 134).
+// whether it had to be made now.
 //
 // One face for each metal and height, three heights wide, its ends
 // drawn as they are and its middle stretched to the box's width.
@@ -88,11 +86,13 @@ func faceFor(base rl.Rectangle, c corners, kind faceKind) (
 	t rl.Texture2D, made bool) {
 	f := puffLayers(base)[2]
 	if kind != faceDiamond {
-		f = puffLayers(base)[1]
+		f = base
 	}
-	k := DrawScale() * 2 // sharp on the screen
-	h := int(f.Height * k)
-	key := faceKey{kind, faceStyle, 3 * h, h, int(c[0] * k)}
+	// one size on every screen, sharp on a phone's: the build bakes
+	// the faces (bakt.go), and one baked face fits them all
+	const h = 256
+	corner := int(c[0]/f.Height*h + 0.5)
+	key := faceKey{kind, faceStyle, 3 * h, h, corner}
 	t, ok := faceCache[key]
 	if !ok {
 		t = faceTexture(key)
@@ -106,6 +106,18 @@ func faceTexture(key faceKey) rl.Texture2D {
 	if key.kind != faceDiamond {
 		return satinFace(key) // the metals: satin (satin.go)
 	}
+	w, h := key.w, key.h
+	name := fmt.Sprintf("flate-diamant-%d", key.corner)
+	px := baked(name, w, h, func() []color.RGBA {
+		return facePixels(key)
+	})
+	t := pixelTexture(w, h, px)
+	rl.SetTextureFilter(t, rl.FilterBilinear)
+	return t
+}
+
+// facePixels works faceTexture's picture out.
+func facePixels(key faceKey) []color.RGBA {
 	w, h := key.w, key.h
 	px := blankPixels(w, h, rl.Blank)
 	for y := range h {
@@ -128,9 +140,7 @@ func faceTexture(key faceKey) rl.Texture2D {
 				u8(c[2] * a), u8(a)} // premultiplied
 		}
 	}
-	t := pixelTexture(w, h, px)
-	rl.SetTextureFilter(t, rl.FilterBilinear)
-	return t
+	return px
 }
 
 // metalOf is the metal of a face.
