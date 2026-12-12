@@ -40,6 +40,9 @@ func (g *Game) circleKey(choice int) (tonic int, minor bool) {
 
 // queueCircle schedules the home cadence and then the new key's.
 func (g *Game) queueCircle(at float64) {
+	if g.signs() && !g.answered {
+		return // read, not heard: silent till it is answered
+	}
 	g.queueCadence(g.q.tones[0].midi, false, at)
 	t, minor := g.circleKey(g.q.choice)
 	first := len(g.schedule)

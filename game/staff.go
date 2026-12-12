@@ -73,11 +73,11 @@ func (g *Game) drawStaff() {
 	}
 	clefX := staffX + units.StaffSpacesToPixels(0.6)
 	e.Clef(buf, clef, clefX, staffY, staffInk)
-	if framleggForteikn && g.circle() {
-		// Framlegg (Sak 147): the key's signature after the clef
+	if g.circle() {
+		// the key's signature after the clef (kvintframlegg.go)
 		after := units.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
 		g.drawSignature(buf, clefX+after, staffY, staffInk)
-		if framleggSpor && !g.answered {
+		if g.signs() && !g.answered {
 			buf.Execute(g.renderer) // the signature alone is asked
 			return
 		}

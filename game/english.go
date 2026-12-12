@@ -38,10 +38,13 @@ var toEnglish = map[string]string{
 		"direction and which intervals are in.",
 	"alle naboane utan ende, i fleire toneartar.": "all the " +
 		"neighbours, without end, in several keys.",
-	"leksjonar": "lessons",
-	"rytme":     "rhythm",
-	"éi hand":   "one hand",
-	"to hender": "two hands",
+	"leksjonar":               "lessons",
+	"rytme":                   "rhythm",
+	"les: c, g og f":          "read: C, G and F",
+	"les: dur og parallellar": "read: major and relatives",
+	"les: fleire toneartar":   "read: several keys",
+	"éi hand":                 "one hand",
+	"to hender":               "two hands",
 	"slaget og delingane av det, lange notar, pausar og bogar.": "the " +
 		"beat and its divisions, long notes, rests and ties.",
 	"båe hender: saman, annankvar og kvar sin rytme.": "both hands: " +

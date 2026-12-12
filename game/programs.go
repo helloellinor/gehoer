@@ -209,6 +209,8 @@ type Program struct {
 	// neighbour key on the circle of fifths (kvintsirkel.go)
 	Circle bool
 	Stage  int // rhythm: index into rhythmStages (rytme.go)
+	// Signs: the circle's lessons that are read, not heard, by number
+	Signs map[int]bool
 }
 
 // Group is one home card and its page: one program, or several that
@@ -402,16 +404,21 @@ func circleProgram() Program {
 		Kind:   kindDegree,
 		Circle: true,
 		Lessons: []Lesson{
+			// heard and read by turns (Sak 147): the same keys by
+			// ear, then by their signatures, a step on each time
 			l("G og F: eitt steg kvar veg", []int{4, 3}, 10, false),
+			l("Les: C, G og F", []int{0, 4, 3}, 10, false),
 			l("C og parallellen a-moll", []int{0, 5}, 10, false),
 			l("G, F og a-moll", []int{4, 3, 5}, 12, false),
+			l("Les: dur og parallellar", all6, 12, false),
 			l("Mollnaboane a, e og d", []int{5, 2, 1}, 12, false),
 			l("Alle naboane til C", all6, 15, false),
+			l("Les: fleire toneartar", all6, 15, true),
 			l("Naboane i fleire toneartar", all6, 20, true),
 		},
-	}
-	if framleggForteikn {
-		p.Lessons = framleggLessons(p.Lessons) // Sak 147: a picture
+		// the lessons that are read: the key's signature is shown,
+		// and nothing sounds before the answer
+		Signs: map[int]bool{1: true, 4: true, 7: true},
 	}
 	return p
 }

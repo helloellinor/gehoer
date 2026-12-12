@@ -1,40 +1,67 @@
 package game
 
 import (
-	"os"
-
 	"gehoer/engraver"
 	"gehoer/renderer"
 	"gehoer/units"
 )
 
-// Framlegg (Sak 147), drawn only with GEHOER_FRAMLEGG_FORTEIKN=1: the
-// key signature stands on the stave in the circle's lessons. Before
-// the answer it is the home key's; answered, the new key's, so the
-// step round the circle is seen as a sharp or a flat more or less.
+// The key signature in the circle's lessons (Sak 147). The circle is
+// learned as sound, place and sign together: listeners hear how far
+// apart keys lie along the circle (Krumhansl and Kessler 1982), and
+// near keys are those whose signatures differ by one sign (Janata
+// 2002). No study tells how the circle is best taught; so this rests
+// on those two and on teachers' practice: the keys first, then their
+// signs, much repeated.
+//
+// In a lesson that is heard, the home key's signature stands on the
+// stave, and the new key's once it is answered: the step round the
+// circle is seen as a sign more or less. In a lesson that is read
+// (Program.Signs) the new key's signature is the question.
 
-var framleggForteikn = os.Getenv("GEHOER_FRAMLEGG_FORTEIKN") != ""
+// Where the sharps and the flats of a signature stand in the G clef,
+// in their order: staff positions from the bottom line.
+var (
+	sharpPos = [...]int{8, 5, 9, 6, 3, 7, 4}
+	flatPos  = [...]int{4, 7, 3, 6, 2, 5, 1}
+)
 
-// GEHOER_FRAMLEGG_FORTEIKN=spør: the question is the signature alone;
-// no notes stand on the stave, and the key is found on the circle.
-var framleggSpor = os.Getenv("GEHOER_FRAMLEGG_FORTEIKN") == "spør"
+// signs reports whether the lesson running is one of the circle's
+// that are read (Program.Signs).
+func (g *Game) signs() bool {
+	return g.circle() && g.program >= 0 &&
+		g.programs[g.program].Signs[g.lessonNo]
+}
 
-// framleggLessons is the circle's lessons as proposed: heard and read
-// by turns, a sign more for each step out from C.
-func framleggLessons(old []Lesson) []Lesson {
-	titles := []string{"G og F: høyr eitt steg kvar veg",
-		"Les: eitt kryss og éin b", "C og parallellen a-moll",
-		"Høyr: G, F og a-moll", "Les: to kryss og to b",
-		"Høyr: mollnaboane a, e og d", "Les: tri kryss og tri b",
-		"Høyr: alle naboane til C", "Les: heile sirkelen",
-		"Høyr: naboane i fleire toneartar"}
-	var out []Lesson
-	for i, t := range titles {
-		l := old[i*len(old)/len(titles)]
-		l.Title = t
-		out = append(out, l)
+// circleSigns is how many signs the keys at place have: sharps as a
+// number over nought, flats under it. C, at the top, has none.
+func circleSigns(place int) int {
+	if place > 6 {
+		return place - 12
 	}
-	return out
+	return place
+}
+
+// drawSignature writes the signature of the circle's key now, from x.
+func (g *Game) drawSignature(buf *renderer.CommandBuffer,
+	x, staffY float32, ink renderer.Color) {
+	place := g.circleHome()
+	if g.answered || g.signs() {
+		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
+	}
+	n, name, at := circleSigns(place), "accidentalSharp", sharpPos
+	if n < 0 {
+		n, name, at = -n, "accidentalFlat", flatPos
+	}
+	step := g.engraver.GlyphWidth(name) + units.StaffSpacesToPixels(0.2)
+	for i := 0; i < n; i++ {
+		pos := at[i]
+		if g.bass() {
+			pos -= 2 // the F clef: every sign a line lower
+		}
+		g.engraver.Glyph(buf, name, x+float32(i)*step,
+			engraver.PosY(staffY, pos), ink)
+	}
 }
 
 // PreviewCircleList opens the circle's lesson list.
@@ -52,40 +79,15 @@ func (g *Game) PreviewCircleList() {
 	g.screen = screenProgram
 }
 
-// Where the sharps and the flats of a signature stand in the G clef,
-// in their order: staff positions from the bottom line.
-var (
-	sharpPos = [...]int{8, 5, 9, 6, 3, 7, 4}
-	flatPos  = [...]int{4, 7, 3, 6, 2, 5, 1}
-)
-
-// circleSigns is how many signs the keys at place have: sharps as a
-// number over nought, flats under it. C, at the top, has none.
-func circleSigns(place int) int {
-	if place > 6 {
-		return place - 12
-	}
-	return place
-}
-
-// drawSignature writes the signature of the circle's key now, from x.
-func (g *Game) drawSignature(buf *renderer.CommandBuffer,
-	x, staffY float32, ink renderer.Color) {
-	place := g.circleHome()
-	if g.answered || framleggSpor {
-		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
-	}
-	n, name, at := circleSigns(place), "accidentalSharp", sharpPos
-	if n < 0 {
-		n, name, at = -n, "accidentalFlat", flatPos
-	}
-	step := g.engraver.GlyphWidth(name) + units.StaffSpacesToPixels(0.2)
-	for i := 0; i < n; i++ {
-		pos := at[i]
-		if g.bass() {
-			pos -= 2 // the F clef: every sign a line lower
+// PreviewCircleSigns opens the first circle lesson that is read.
+func (g *Game) PreviewCircleSigns() {
+	for p, prog := range g.programs {
+		for n := range prog.Lessons {
+			if prog.Circle && prog.Signs[n] {
+				g.startLesson(p, n)
+				g.unlockAt = 0
+				return
+			}
 		}
-		g.engraver.Glyph(buf, name, x+float32(i)*step,
-			engraver.PosY(staffY, pos), ink)
 	}
 }

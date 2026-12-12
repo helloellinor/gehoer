@@ -502,6 +502,9 @@ func (g *Game) startLesson(p, n int) {
 		return
 	}
 	g.program, g.lessonNo = p, n
+	// the answer of a lesson before is not this lesson's: laid out
+	// with it, a lesson with fewer choices fell over
+	g.answered, g.chosen = false, -1
 	g.mode = modeLesson
 	g.editing = false
 	if p < 0 {
@@ -754,6 +757,9 @@ func (g *Game) order() []tone { return g.inOrder(g.q.tones) }
 
 // duration is the time from the first to the last tone of a shape.
 func (g *Game) duration(tones []tone) float64 {
+	if g.signs() && !g.answered {
+		return 0 // read: nothing sounds before the answer
+	}
 	if g.circle() {
 		return circleLen // two cadences
 	}
