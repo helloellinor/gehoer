@@ -4,6 +4,8 @@ import (
 	"gehoer/engraver"
 	"gehoer/renderer"
 	"gehoer/units"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The key signature in the circle's lessons (Sak 147). The circle is
@@ -77,6 +79,19 @@ func (g *Game) PreviewCircleList() {
 		}
 	}
 	g.screen = screenProgram
+}
+
+// PreviewCircleCompare opens a wrong answer on the circle while the
+// difference is played: part 0 your key sounds, part 1 the right one.
+func (g *Game) PreviewCircleCompare(part int) {
+	g.PreviewCircle(true)
+	g.startCompare()
+	now := rl.GetTime()
+	g.compare[0].at, g.compare[1].at = now-1, now+10
+	if part == 1 {
+		g.compare[0].at, g.compare[1].at = now-20, now-1
+	}
+	g.compareEnd = now + 20
 }
 
 // PreviewCircleSigns opens the first circle lesson that is read.
