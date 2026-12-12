@@ -44,6 +44,9 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	if pale(fill) {
 		glow, strength = rl.NewColor(90, 80, 60, 255), 0.26
 	}
+	if framleggKnapp > 0 && framleggTrykt > 0 {
+		pressed = true // a proposal's picture of the pressed state
+	}
 	if pressed {
 		r.Y += sink
 		strength = 0
@@ -62,7 +65,7 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 		if strength > 0 {
 			drawGlowLayers(r, c, glow, strength)
 		}
-		if drawKnapp(r, c, fill) {
+		if drawKnapp(r, c, fill, pressed) {
 			return
 		}
 	}

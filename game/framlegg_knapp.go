@@ -21,17 +21,24 @@ import (
 var framleggKnapp, _ = strconv.ParseFloat(
 	os.Getenv("GEHOER_FRAMLEGG_KNAPP"), 64)
 
+// GEHOER_FRAMLEGG_TRYKT=<1|2|3>: every button as pressed, for a picture
+// of that state: 1 the same shape, sunk, without its glow (as today);
+// 2 flatter too, as if pushed in; 3 flatter and a little darker.
+var framleggTrykt, _ = strconv.Atoi(os.Getenv("GEHOER_FRAMLEGG_TRYKT"))
+
 type knappKey struct {
-	w, h int
-	c    [4]int
-	fill rl.Color
+	w, h  int
+	c     [4]int
+	fill  rl.Color
+	trykt int
 }
 
 var knappCache = map[knappKey]rl.Texture2D{}
 
 // drawKnapp draws the button r as a Knapp in fill, and tells whether the
 // proposal is on.
-func drawKnapp(r rl.Rectangle, c corners, fill rl.Color) bool {
+func drawKnapp(r rl.Rectangle, c corners, fill rl.Color,
+	pressed bool) bool {
 	if framleggKnapp <= 0 {
 		return false
 	}
@@ -39,6 +46,12 @@ func drawKnapp(r rl.Rectangle, c corners, fill rl.Color) bool {
 	scale *= DrawScale()
 	key := knappKey{w: int(r.Width * scale), h: int(r.Height * scale),
 		fill: fill}
+	if pressed {
+		key.trykt = max(1, framleggTrykt)
+	}
+	if key.trykt == 3 {
+		key.fill = mix(fill, rl.Black, 0.07)
+	}
 	for i := range c {
 		key.c[i] = int(c[i] * scale)
 	}
@@ -73,6 +86,9 @@ func knappTexture(key knappKey) rl.Texture2D {
 	}
 	v := pute.Standard()
 	v.Profil, v.Djupn, v.Hoegd = pute.Kule, framleggKnapp, 1
+	if key.trykt >= 2 { // pushed in: less of it stands up
+		v.Djupn, v.Hoegd = framleggKnapp*0.45, 0.6
+	}
 	v.Glans = 0
 	v.Overs = 2
 	img := pute.Pute(src, v)
