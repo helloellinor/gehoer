@@ -61,6 +61,39 @@ func TestJudgeRhythm(t *testing.T) {
 	}
 }
 
+// A half note is held two beats; a quarter before a rest is let go
+// after one. The same strokes in time are right or wrong by how long
+// they are held.
+func TestHoldRhythm(t *testing.T) {
+	judge := func(bar []int, lift float64) bool {
+		g := new(Game).wire()
+		r := &g.rhythm
+		r.beat = 1
+		r.bars[handR] = bar
+		r.setLines()
+		for i, o := range r.onsets[handR] {
+			l := 0.9 // the other quarters are held their beat
+			if i == 0 {
+				l = lift
+			}
+			r.taps[handR] = append(r.taps[handR], 10+o)
+			r.lifts[handR] = append(r.lifts[handR], 10+o+l)
+		}
+		return g.rhythmRight()
+	}
+	half := []int{cellTaa, cellTa, cellTa}
+	if !judge(half, 1.9) || judge(half, 0.5) {
+		t.Error("a half note must be held two beats")
+	}
+	rest := []int{cellTa, cellPause, cellTa, cellTa}
+	if !judge(rest, 0.9) || judge(rest, 1.9) {
+		t.Error("a quarter before a rest must be let go after one")
+	}
+	if judge(rest, 0.3) {
+		t.Error("a quarter must be held at least 0.75 of a beat")
+	}
+}
+
 // The click goes on whatever the question's state is: one a beat for
 // half a minute, through a judged bar too.
 func TestClickGoesOn(t *testing.T) {

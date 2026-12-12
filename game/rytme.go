@@ -357,6 +357,32 @@ func barOnsets(bar []int) []float64 {
 	return out
 }
 
+// barDurs is how long each stroke of barOnsets lasts, in beats: to the
+// next note or rest of its cell, or to the cell's end. A tie holds the
+// stroke through the note it is tied to. A quarter before a rest is
+// one beat; a half note is two.
+func barDurs(bar []int) []float64 {
+	var out []float64
+	for _, c := range bar {
+		cl := cells[c]
+		for i, n := range cl.notes {
+			if n.head >= headRest || i > 0 && cl.notes[i-1].tie {
+				continue
+			}
+			next := i + 1
+			if n.tie {
+				next++
+			}
+			end := float64(cl.beats)
+			if next < len(cl.notes) {
+				end = cl.notes[next].at
+			}
+			out = append(out, end-n.at)
+		}
+	}
+	return out
+}
+
 func sameBar(a, b []int) bool {
 	if len(a) != len(b) {
 		return false
