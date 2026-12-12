@@ -176,8 +176,9 @@ func (g *Game) placeCircle(out []button) {
 }
 
 // drawCircleBoard draws the places that are not answers: flat and
-// faint, so the whole circle is seen. The home key is in ink: there
-// the sound began. When home is an answer too, it has a ring of ink.
+// faint, so the whole circle is seen. The home key is gold, as
+// the way home is on the keys (Sak 152): there the sound began. When
+// home is an answer too, it has a ring of gold.
 func (g *Game) drawCircleBoard() {
 	// the answers on their places as the screen is now: when they
 	// were laid out, its measures were not yet final
@@ -201,7 +202,7 @@ func (g *Game) drawCircleBoard() {
 		if taken[[2]int{p, ring}] {
 			if isHome {
 				rim := grow(r, 1.12)
-				drawShape(rim, roundCorners(rim, 1), colInkFill)
+				drawShape(rim, roundCorners(rim, 1), colStar)
 			}
 			continue
 		}
@@ -210,7 +211,7 @@ func (g *Game) drawCircleBoard() {
 			name = minor[p]
 		}
 		if isHome {
-			fill, ink = colInkFill, colOnInk
+			fill, ink = colStar, colOnStar
 		}
 		drawShape(r, round, fill)
 		// the name never taller than fits its disc
