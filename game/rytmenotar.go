@@ -64,7 +64,7 @@ func (g *kit) drawGlyph(cp rune, x, y, sp float32, ink rl.Color) {
 // drawRhythmNotes writes bar on strip s: the line, the time
 // signature, the notes of each cell where their strokes fall (x),
 // and the barlines. line is the line's height, sp a staff space.
-func (g *Game) drawRhythmNotes(s rl.Rectangle, bar []int,
+func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 	x func(float64) float32, line, sp float32) {
 	r := &g.rhythm
 	if g.noteFont().Texture.ID == 0 {
@@ -107,7 +107,7 @@ func (g *Game) drawRhythmNotes(s rl.Rectangle, bar []int,
 }
 
 // drawCell writes one cell whose first beat is b.
-func (g *Game) drawCell(c cell, b float64, x func(float64) float32,
+func (g *rhythmPage) drawCell(c cell, b float64, x func(float64) float32,
 	line, sp float32) {
 	headW, headH := g.glyphSize(glyphBlack, sp)
 	stemW := max(1.5, 0.13*sp)

@@ -1103,7 +1103,7 @@ func (g *Game) warmCombo(base rl.Rectangle, round corners) {
 
 // warmStep makes one thing step c of the combo lacks, and tells
 // whether it made any.
-func (g *Game) warmStep(c int, base rl.Rectangle, round corners) bool {
+func (g *core) warmStep(c int, base rl.Rectangle, round corners) bool {
 	flags := min(c-1, 4)
 	if c == 5 {
 		if _, made := faceFor(base, round, faceDiamond); made {

@@ -46,7 +46,7 @@ func rankShare(xp int) float32 {
 
 // drawRankLine draws the rank's name, and on the right the points towards
 // the next; the bar is the bottom edge of the container it stands in.
-func (g *Game) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
+func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
 	rank, into, cost := rankOf(xp)
 	g.textIn(g.buttonFont, rankName(rank), x, y, size, ink)
 	if width <= 0 {
@@ -58,7 +58,7 @@ func (g *Game) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
 
 // drawCollection draws the twelve intervals as dots: lit for those the game
 // has brought so far, and beating for those that came in this run.
-func (g *Game) drawCollection(cx, cy, r float32, fresh []int, now float64) {
+func (g *core) drawCollection(cx, cy, r float32, fresh []int, now float64) {
 	have := map[int]bool{}
 	if g.progress.BestLevel > 0 {
 		for _, s := range blitzChoices(g.progress.BestLevel - 1) {

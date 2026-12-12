@@ -277,7 +277,7 @@ const rhythmFreeAbout = "Les og slå taktar utan ende, med alt i."
 
 // rhythmAt reports whether program p (p < 0: the open group's free
 // practice) is rhythm.
-func (g *Game) rhythmAt(p int) bool {
+func (g *core) rhythmAt(p int) bool {
 	if p < 0 {
 		return g.groups[g.group].Kind == kindRhythm
 	}

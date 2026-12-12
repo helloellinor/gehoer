@@ -30,7 +30,7 @@ func intervalShort(i int) string {
 	return nn[i]
 }
 
-func (g *Game) drawStats() {
+func (g *statsPage) drawStats() {
 	var area rl.Rectangle
 	if touch {
 		g.drawMenuHeader("Tal", "", true)
@@ -111,7 +111,7 @@ func (g *Game) drawStats() {
 
 // drawIntervalBars shows per interval the share answered right: a thin
 // bar on its track, the number of times asked beside it.
-func (g *Game) drawIntervalBars(r rl.Rectangle) {
+func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 	st := g.stats
 	ts := textScale()
 	g.textIn(g.buttonFont, "Rette per intervall", r.X, r.Y, 18, colInk)
@@ -143,19 +143,19 @@ func (g *Game) drawIntervalBars(r rl.Rectangle) {
 
 // mixupsLabels are the room the map's names take: the row names on the
 // left, and over the grid the title and the column names.
-func (g *Game) mixupsLabels() (left, top float32) {
+func (g *statsPage) mixupsLabels() (left, top float32) {
 	ts := textScale()
 	return g.textWidth("tt", 13) + 12, 30*ts + 16*ts
 }
 
 // mixupsWidth is how wide the map is with a grid as high as h allows.
-func (g *Game) mixupsWidth(h float32) float32 {
+func (g *statsPage) mixupsWidth(h float32) float32 {
 	left, top := g.mixupsLabels()
 	return left + (h - top - 16*textScale())
 }
 
 // mixupsHeight is how high the map is with a grid as wide as w allows.
-func (g *Game) mixupsHeight(w float32) float32 {
+func (g *statsPage) mixupsHeight(w float32) float32 {
 	left, top := g.mixupsLabels()
 	return top + (w - left) + 16*textScale()
 }
@@ -164,7 +164,7 @@ func (g *Game) mixupsHeight(w float32) float32 {
 // column for each answered; the redder a square, the larger the share of
 // that interval taken for that one. The diagonal, the right answers, is left
 // out.
-func (g *Game) drawMixups(r rl.Rectangle) {
+func (g *statsPage) drawMixups(r rl.Rectangle) {
 	st := g.stats
 	ts := textScale()
 	g.textIn(g.buttonFont, "Forvekslingar", r.X, r.Y, 18, colInk)
@@ -207,7 +207,7 @@ func (g *Game) drawMixups(r rl.Rectangle) {
 
 // drawCounts shows a count for each of a row of days or months as bars,
 // the latest last, named under its end.
-func (g *Game) drawCounts(r rl.Rectangle, title string, counts []int, last string) {
+func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last string) {
 	ts := textScale()
 	g.textIn(g.buttonFont, title, r.X, r.Y, 18, colInk)
 	most := 0

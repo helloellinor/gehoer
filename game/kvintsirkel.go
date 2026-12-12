@@ -274,7 +274,7 @@ func (g *Game) openGroup(p int) {
 
 // backPressed reports whether the way back is asked: esc, the back
 // button or the esc button under a title.
-func (g *Game) backPressed() bool {
+func (g *core) backPressed() bool {
 	return escape() || pressed(backButton) || pressed(g.escButton())
 }
 

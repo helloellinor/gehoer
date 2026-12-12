@@ -132,7 +132,7 @@ func (g *Game) say(text string, onStart ...func()) {
 // that very way flash on the stave as he says them: what is written is
 // always what is said. onStart, if given, runs at the same moment. With
 // the voice off, or no recording yet, the words still flash in their turn.
-func (g *Game) speak(text string, st sayStyle, onStart ...func()) {
+func (g *core) speak(text string, st sayStyle, onStart ...func()) {
 	v := &g.voice
 	key := tr(text)
 	ways := spokenOf(text)
@@ -172,7 +172,7 @@ func (g *Game) speak(text string, st sayStyle, onStart ...func()) {
 // comparison sets its own. The parts of a long line being said now are
 // kept (flashSaid): its words are on their way, and «litt til?» is
 // still to be shown when the next question comes.
-func (g *Game) cancelTimed() {
+func (g *core) cancelTimed() {
 	var keep []line
 	for _, l := range append(g.voice.timed, g.voice.later...) {
 		if l.part {
@@ -210,7 +210,7 @@ func voicePath(key string, i int) string {
 
 // voiceSound is the recording of way i of a line, or nil. Only the way
 // to be said is loaded, not every way there is.
-func (g *Game) voiceSound(key string, i int) *sound.Clip {
+func (g *core) voiceSound(key string, i int) *sound.Clip {
 	p := voicePath(key, i)
 	if p == "" {
 		return nil
@@ -317,7 +317,7 @@ func (g *Game) updateVoice(now float64) {
 
 // voiceAhead is how long the voice has yet to speak: what is playing and
 // what is waiting.
-func (g *Game) voiceAhead() float64 {
+func (g *core) voiceAhead() float64 {
 	v := &g.voice
 	t := max(0, v.until-rl.GetTime())
 	for _, l := range v.queue {
@@ -330,12 +330,12 @@ func (g *Game) voiceAhead() float64 {
 }
 
 // voiceBusy reports whether the voice is speaking or has more to say.
-func (g *Game) voiceBusy(now float64) bool {
+func (g *core) voiceBusy(now float64) bool {
 	return now < g.voice.until || len(g.voice.queue) > 0
 }
 
 // hush stops the voice, when leaving the game.
-func (g *Game) hush() {
+func (g *core) hush() {
 	if g.voice.until > rl.GetTime() && g.voice.playing != nil {
 		g.voice.playing.Stop()
 	}

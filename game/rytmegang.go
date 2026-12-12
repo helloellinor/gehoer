@@ -90,7 +90,7 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 }
 
 // nextRhythm makes a new bar and begins it.
-func (g *Game) nextRhythm() {
+func (g *rhythmPage) nextRhythm() {
 	r := &g.rhythm
 	old := r.bars
 	for try := 0; try < 20; try++ {
@@ -143,7 +143,7 @@ func (r *rhythm) nextCleanBeat() float64 {
 // heard over four beats and played in over the four after, as an
 // echo in tempo. The reading steps have no bar to hear: the player
 // begins at the bar line.
-func (g *Game) playRhythm() {
+func (g *rhythmPage) playRhythm() {
 	r := &g.rhythm
 	r.state, r.replay = rhythmPlays, false
 	r.taps, r.hit = [2][]float64{}, [2][]bool{}
@@ -159,7 +159,7 @@ func (g *Game) playRhythm() {
 
 // replayRhythm sounds the answered bar again from the next bar line,
 // and leaves the answer standing.
-func (g *Game) replayRhythm() {
+func (g *rhythmPage) replayRhythm() {
 	r := &g.rhythm
 	r.state, r.replay = rhythmPlays, true
 	r.at = r.nextBarLine(1)
@@ -225,7 +225,7 @@ func rhythmTolerance(onsets []float64) float64 {
 
 // judgeRhythm compares the strokes with the bar, both counted from
 // their first.
-func (g *Game) judgeRhythm() {
+func (g *rhythmPage) judgeRhythm() {
 	r := &g.rhythm
 	r.state = rhythmDone
 	r.good = g.rhythmRight()
@@ -241,7 +241,7 @@ func (g *Game) judgeRhythm() {
 // rhythmRight marks which strokes came at their time (hit) and
 // reports whether the whole bar was right: each hand as many strokes
 // as its line has, each in time.
-func (g *Game) rhythmRight() bool {
+func (g *rhythmPage) rhythmRight() bool {
 	r := &g.rhythm
 	t0, _ := r.firstTap()
 	o0, _ := r.span()
@@ -265,7 +265,7 @@ func (g *Game) rhythmRight() bool {
 
 // rhythmArea is the room under the title: the strip, the pads and
 // the two buttons along the foot.
-func (g *Game) rhythmArea() rl.Rectangle {
+func (g *rhythmPage) rhythmArea() rl.Rectangle {
 	if touch {
 		return menuArea()
 	}
@@ -276,7 +276,7 @@ func (g *Game) rhythmArea() rl.Rectangle {
 // rhythmParts lays the screen out: the strip where the bar is shown,
 // the room to strike in, and under it listening again and going on.
 // Two lines of notes need a taller strip than one.
-func (g *Game) rhythmParts() (strip rl.Rectangle,
+func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 	tap, again, next button) {
 	a := g.rhythmArea()
 	gap, ctrl := float32(buttonGap), float32(buttonH)
@@ -311,7 +311,7 @@ func (g *Game) rhythmParts() (strip rl.Rectangle,
 // rhythmPads are the pads to strike, one a hand, in the room tap:
 // the whole of it for one hand; for two, the left hand's half to the
 // left and the right hand's to the right.
-func (g *Game) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
+func (g *rhythmPage) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
 	if g.rhythm.hands() == 1 {
 		return [2]button{tap}, [2]int32{rl.KeySpace}
 	}
@@ -329,7 +329,7 @@ func (g *Game) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
 }
 
 // updateRhythm runs the rhythm screen for a frame.
-func (g *Game) updateRhythm() {
+func (g *rhythmPage) updateRhythm() {
 	r := &g.rhythm
 	now := rl.GetTime()
 	if g.backPressed() {
@@ -399,7 +399,7 @@ func (g *Game) updateRhythm() {
 
 // clickRhythm hands the beat's clicks to the sound, each a little
 // before its moment: one every beat, as long as the screen is open.
-func (g *Game) clickRhythm(now float64) {
+func (g *rhythmPage) clickRhythm(now float64) {
 	r := &g.rhythm
 	for {
 		at := r.origin + float64(r.clicks)*r.beat
@@ -415,7 +415,7 @@ func (g *Game) clickRhythm(now float64) {
 }
 
 // endRhythm keeps the lesson's score and goes back to the list.
-func (g *Game) endRhythm() {
+func (g *rhythmPage) endRhythm() {
 	r := &g.rhythm
 	if r.p >= 0 && !r.listen {
 		g.progress.record(g.programs[r.p].ID, r.n,
@@ -426,7 +426,7 @@ func (g *Game) endRhythm() {
 
 // leaveRhythm goes back where the exercise was started: the lesson
 // list, or from free practice the group's home.
-func (g *Game) leaveRhythm() {
+func (g *rhythmPage) leaveRhythm() {
 	g.player.Stop()
 	g.rhythm.cues = nil
 	g.screen = screenProgram
@@ -436,7 +436,7 @@ func (g *Game) leaveRhythm() {
 }
 
 // drawRhythm draws the rhythm screen.
-func (g *Game) drawRhythm() {
+func (g *rhythmPage) drawRhythm() {
 	r := &g.rhythm
 	now := rl.GetTime()
 	title := "Fri øving"
@@ -487,7 +487,7 @@ func (g *Game) drawRhythm() {
 }
 
 // drawRhythmLabel writes a button's label on its middle.
-func (g *Game) drawRhythmLabel(b button, ink rl.Color) {
+func (g *rhythmPage) drawRhythmLabel(b button, ink rl.Color) {
 	const size = 24
 	y := b.rect.Y + (b.rect.Height-size*textScale())/2
 	g.centredIn(g.buttonFont, tr(b.label), b.rect.X+b.rect.Width/2,
@@ -531,7 +531,7 @@ func (r *rhythm) rhythmRows(s rl.Rectangle, bw float32) (line,
 // line; the cursor, where in the bar the click is; a mark for each
 // beat, lit as it sounds; the syllables when they are shown (named);
 // and under each line the player's strokes, green where in time.
-func (g *Game) drawRhythmStrip(s rl.Rectangle, now float64) {
+func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	r := &g.rhythm
 	c := roundCorners(s, 0.25)
 	if touch {
@@ -595,7 +595,7 @@ func (g *Game) drawRhythmStrip(s rl.Rectangle, now float64) {
 // drawRhythmNames writes what is said at height y, each piece over
 // the middle of its own note: one hand's syllables, or for two hands
 // who strikes (weave).
-func (g *Game) drawRhythmNames(x func(float64) float32, y float32) {
+func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	r := &g.rhythm
 	if r.hands() == 2 {
 		for _, st := range weave(r.onsets) {
@@ -615,7 +615,7 @@ func (g *Game) drawRhythmNames(x func(float64) float32, y float32) {
 
 // drawRhythmTaps draws hand h's strokes at y, the player's first
 // stroke under the bar's first; judged, green in time and red out.
-func (g *Game) drawRhythmTaps(h int, x func(float64) float32,
+func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 	y, dot float32, judged bool) {
 	r := &g.rhythm
 	t0, any := r.firstTap()
@@ -639,7 +639,7 @@ func (g *Game) drawRhythmTaps(h int, x func(float64) float32,
 }
 
 // rhythmBall is a stroke's mark: a sugar ball in its colour (Sak 170).
-func (g *Game) rhythmBall(cx, cy, radius float32, ink rl.Color) {
+func (g *rhythmPage) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 	drawSugarBall(cx, cy, radius, ink, true)
 }
 

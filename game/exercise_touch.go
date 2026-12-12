@@ -13,7 +13,7 @@ import (
 // drawExerciseFrame draws the panels and the back button. The feedback text
 // lies on the answer panel, so the panels come first.
 // escButton: the phone has its back button in the header.
-func (g *Game) escButton() button { return button{} }
+func (g *core) escButton() button { return button{} }
 
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phone()

@@ -42,7 +42,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 // escButton is the small back button under the title, at its left edge,
 // with its key, esc, in its corner, as the other buttons show theirs: not
 // everyone knows Escape goes back. drawExerciseHead places it.
-func (g *Game) escButton() button {
+func (g *core) escButton() button {
 	return button{rect: g.escRect, label: "‹", key: "esc"}
 }
 
