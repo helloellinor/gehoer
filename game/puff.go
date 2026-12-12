@@ -35,6 +35,12 @@ var sink = func() float32 {
 }()
 
 // drawPuffy draws a raised sticker in the shape r with corners c.
+// headColour is the panel under a page's title: as dark as the rows'
+// and cards' plastic, so only the back button on it is light (Sak 157).
+func headColour() rl.Color {
+	return mix(colButton, rl.Black, knappTryktMoerk)
+}
+
 func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	beginFans()
 	defer endFans()
