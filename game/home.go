@@ -592,6 +592,9 @@ func (g *Game) cardText(i int) (about, status string) {
 		about = g.programs[p].About
 	case homeFree:
 		about = freeAbout[g.groups[g.homeGroup].Kind]
+		if g.groups[g.homeGroup].Circle {
+			about = circleFreeAbout
+		}
 	default:
 		about = g.groups[p].About
 	}

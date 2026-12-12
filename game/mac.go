@@ -15,7 +15,18 @@ import (
 func (g *Game) macStaff() rl.Rectangle {
 	w := g.staffWidth()
 	y, _, _ := g.macMiddle()
-	return nudged("notelinjer", rl.NewRectangle((ScreenWidth-w)/2, y, w, staffBlockBottom-staffBlockTop))
+	return nudged("notelinjer", rl.NewRectangle((ScreenWidth-w)/2, y, w, g.macBlock()))
+}
+
+// macBlock is the height of the staff's room; in a circle lesson the
+// circle stands there, and has all the room over the piano.
+func (g *Game) macBlock() float32 {
+	if !g.circle() {
+		return staffBlockBottom - staffBlockTop
+	}
+	top, pianoH, answersTop := g.macMiddle()
+	room := ratt("mac.piano.luft", 24, 6, 60)
+	return answersTop - 2*room - pianoH - top
 }
 
 // macMiddle lays out what stands between the title and the control
@@ -36,6 +47,11 @@ func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
 	block := float32(staffBlockBottom - staffBlockTop)
 	room := ratt("mac.piano.luft", 24, 6, 60)
 	full := ratt("mac.piano.høgd", 190, 60, 300)
+	if g.circle() {
+		// the circle is staff and answers in one: no rows under the
+		// piano, which stands on the control buttons' gap
+		return top, 150, bottom + room
+	}
 	rest := bottom - top - block - 2*room - answersH // what the piano may have
 	pianoH = min(full, max(60, rest))
 	staffTop = top + max(0, (rest-pianoH)/2) // what is over, shared above and below
