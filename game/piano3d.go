@@ -148,6 +148,11 @@ func octaves(aspect float32) int {
 // piano3D holds the drawing surface and how far down each key is.
 type piano3D struct {
 	target      rl.RenderTexture2D
+	// caseTex is the case alone, as large as target: its wood is
+	// worked out once and fetched from here (klaverFragNy, uMode);
+	// caseFor tells what it was drawn for
+	caseTex     rl.RenderTexture2D
+	caseFor     avtrykk
 	w, h        int32       // the whole view, in pixels
 	top, rows   int32       // the rows of it the surface holds (pianoRows)
 	depth       [24]float32 // 0 up, 1 all the way down
@@ -535,29 +540,43 @@ func (g *Game) renderPiano() {
 			}
 		}
 	}
-	rl.BeginTextureMode(p.target)
-	rl.ClearBackground(rl.Blank) // see-through: the piano stands on its own
 	cam := pianoCamera(float32(w) / float32(h))
 	// The phone's depth buffer has 16 bits. Spread over raylib's default
 	// clip range (0.01 to 1000) that is far too coarse to tell neighbouring
 	// keys apart; with the clip planes close around the piano it is enough.
 	d := float64(rl.Vector3Distance(cam.Position, cam.Target))
-	rl.SetClipPlanes(math.Max(1, d-10), d+10) // close around the piano, for the coarse depth buffer
-	rl.BeginMode3D(cam)
-	// raylib's lens is for the shape of the surface, which holds only
-	// some rows of the view: the view's own lens, cut to those rows
-	near := math.Max(1, d-10)
-	up := near * math.Tan(float64(cam.Fovy)*math.Pi/360)
-	side := up * float64(w) / float64(h)
-	hi := up * (1 - 2*float64(p.top)/float64(h))
-	lo := up * (1 - 2*float64(p.top+p.rows)/float64(h))
-	rl.MatrixMode(rl.Projection)
-	rl.LoadIdentity()
-	rl.Frustum(-side, side, lo, hi, near, d+10)
-	rl.MatrixMode(rl.Modelview)
-	rl.DisableBackfaceCulling()
-	rl.DrawRenderBatchActive()
-	rl.EnableDepthTest()
+	// open starts drawing the piano onto the surface t, as the eye
+	// sees it; shut ends it
+	open := func(t rl.RenderTexture2D) {
+		rl.BeginTextureMode(t)
+		// see-through: the piano stands on its own
+		rl.ClearBackground(rl.Blank)
+		// close around the piano, for the coarse depth buffer
+		rl.SetClipPlanes(math.Max(1, d-10), d+10)
+		rl.BeginMode3D(cam)
+		// raylib's lens is for the shape of the surface, which holds
+		// only some rows of the view: the view's own lens, cut to
+		// those rows
+		near := math.Max(1, d-10)
+		up := near * math.Tan(float64(cam.Fovy)*math.Pi/360)
+		side := up * float64(w) / float64(h)
+		hi := up * (1 - 2*float64(p.top)/float64(h))
+		lo := up * (1 - 2*float64(p.top+p.rows)/float64(h))
+		rl.MatrixMode(rl.Projection)
+		rl.LoadIdentity()
+		rl.Frustum(-side, side, lo, hi, near, d+10)
+		rl.MatrixMode(rl.Modelview)
+		rl.DisableBackfaceCulling()
+		rl.DrawRenderBatchActive()
+		rl.EnableDepthTest()
+	}
+	shut := func() {
+		rl.DrawRenderBatchActive()
+		rl.EnableBackfaceCulling()
+		rl.EndMode3D()
+		rl.SetClipPlanes(0.01, 1000) // raylib's defaults again
+		rl.EndTextureMode()
+	}
 	// the case, in the piano's own material: dark wood, light in the dark
 	// theme; and the keys. The graphics card tips and lights them
 	// (klaverskuggar.go); without it they are built here.
@@ -567,6 +586,37 @@ func (g *Game) renderPiano() {
 		cols[k.pitch] = g.keyColor(k)
 	}
 	PianoEye = cam.Position
+	klaverMode = 0
+	if PianoLook == 1 {
+		// the case alone, kept as a picture: its wood is worked out
+		// when the surface, the eye or the wood changes, never for a
+		// key that moves
+		want := avtrykk(14695981039346656037)
+		want.tal(int64(w), int64(h), int64(p.top), int64(p.rows),
+			int64(n))
+		eye := [...]float32{cam.Position.X, cam.Position.Y,
+			cam.Position.Z, cam.Target.X, cam.Target.Y,
+			cam.Target.Z, cam.Fovy}
+		for _, v := range eye {
+			want.tal(int64(math.Float32bits(v)))
+		}
+		want.farge(woodColor)
+		if p.caseFor != want {
+			if p.caseTex.ID != 0 {
+				rl.UnloadRenderTexture(p.caseTex)
+			}
+			p.caseTex = rl.LoadRenderTexture(w, p.rows)
+			rl.SetTextureFilter(p.caseTex.Texture, rl.FilterPoint)
+			p.caseFor = want
+			klaverMode = 1
+			open(p.caseTex)
+			drawPianoMesh(n, &p.depth, &cols, woodColor)
+			shut()
+		}
+		klaverMode, klaverBake = 2, p.caseTex.Texture
+		klaverSize = [2]float32{float32(w), float32(p.rows)}
+	}
+	open(p.target)
 	if !drawPianoMesh(n, &p.depth, &cols, woodColor) {
 		caseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) { block(x0, x1, y0, y1, z0, z1, woodColor) })
 		for _, k := range octaveKeys[n] {
@@ -604,11 +654,7 @@ func (g *Game) renderPiano() {
 		rl.DrawRenderBatchActive()
 		rl.EnableDepthTest()
 	}
-	rl.DrawRenderBatchActive()
-	rl.EnableBackfaceCulling()
-	rl.EndMode3D()
-	rl.SetClipPlanes(0.01, 1000) // raylib's defaults again
-	rl.EndTextureMode()
+	shut()
 }
 
 // strike starts the press animation of a key.
