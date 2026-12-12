@@ -126,6 +126,14 @@ func main() {
 	shoot("kvintsirkel.png")
 	g.PreviewCircle(true)
 	shoot("kvintsirkel-feil.png")
+	for c, name := range []string{"bronse", "sylv", "gull"} {
+		g.PreviewCombo(c + 2)
+		shoot("kombo-" + name + ".png")
+	}
+	g.PreviewCircleCompare(0)
+	shoot("kvintsirkel-skilnad-ditt.png")
+	g.PreviewCircleCompare(1)
+	shoot("kvintsirkel-skilnad-rett.png")
 	g.PreviewCircleSigns()
 	shoot("kvintsirkel-les.png")
 	g.PreviewCircleList()

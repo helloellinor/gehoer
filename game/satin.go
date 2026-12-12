@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"os"
 
 	"gehoer/pute"
@@ -32,11 +33,32 @@ var satinRu = func() float64 {
 	return ru
 }()
 
+// metalDeep is how much deeper in colour the score box's and the
+// medals' metals are than pute's: each part of the colour raised to
+// it, so 1 is as they were. GEHOER_FRAMLEGG_DJUP sets it (Sak 163).
+var metalDeep = func() float64 {
+	deep := 1.7
+	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_DJUP"), &deep)
+	return deep
+}()
+
+// metalMark names the metal's measures now, for the baked pictures.
+func metalMark() string {
+	return fmt.Sprintf("m%.0f.%.0f.%.0f", satinRu*100, metalDeep*10,
+		pregTone*100)
+}
+
 // satinMetal is the satin metal named name, over × over samples a pixel.
 func satinMetal(name string, over int) pute.MetallVal {
 	m, _ := pute.MetallStandard(name, pute.Satin)
 	m.Overs = over
 	m.Ru = satinRu
+	if name != homeMetal {
+		// deeper in colour: matt, gold and bronze were alike
+		for i, c := range m.F0 {
+			m.F0[i] = math.Pow(c, metalDeep)
+		}
+	}
 	return m
 }
 
@@ -136,10 +158,11 @@ func plate(name string, w, h int, deep float64,
 }
 
 // pregTone is how light what is struck into the metal is against the
-// metal round it: 1 as the metal, less is darker. GEHOER_FRAMLEGG_PREG
-// sets it, for pictures to choose from (Sak 154).
+// metal round it: 1 as the metal, less is darker; 0.35 so the score
+// is read at a glance (Sak 154). GEHOER_FRAMLEGG_PREG sets it, for
+// pictures to choose from.
 var pregTone = func() float64 {
-	tone := 1.0
+	tone := 0.35
 	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_PREG"), &tone)
 	return tone
 }()
