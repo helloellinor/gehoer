@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"strings"
 
 	"gehoer/sound"
 
@@ -37,6 +38,16 @@ type cell struct {
 	notes  []rnote
 	beams  [][2]int // notes joined by a beam: first and last
 	beams2 [][2]int // by a second beam (sixteenths)
+	says   []string // each note's syllable, where name does not split so
+}
+
+// syllables are what is said on each note of the cell: the name split
+// at its hyphens, one piece a note, or says where a note holds two.
+func (c cell) syllables() []string {
+	if c.says != nil {
+		return c.says
+	}
+	return strings.Split(c.name, "-")
 }
 
 // rnote is a note of a cell as it is written.
@@ -85,9 +96,10 @@ var cells = [...]cell{
 		notes: []rnote{{}, {at: 0.25}, {at: 0.5}},
 		beams: [][2]int{{0, 2}}, beams2: [][2]int{{0, 1}}},
 	cellTaa: {name: "ta-a", beats: 2,
-		notes: []rnote{{head: headHalf}}},
+		notes: []rnote{{head: headHalf}}, says: []string{"ta-a"}},
 	cellTaaKa: {name: "ta-a-ka", beats: 2,
-		notes: []rnote{{dot: true}, {at: 1.5, flag: true}}},
+		notes: []rnote{{dot: true}, {at: 1.5, flag: true}},
+		says:  []string{"ta-a", "ka"}},
 	cellPause: {name: "", beats: 1,
 		notes: []rnote{{head: headRest}}},
 	// the same sounds as ta-ka ta-ka with the third not struck, and
@@ -669,7 +681,11 @@ func (g *Game) drawRhythmStrip(s rl.Rectangle, now float64) {
 		b := 0.0
 		for _, c := range r.bar {
 			y := s.Y + in/2
-			g.text(cells[c].name, x(b)-0.6*sp, y, 20, colMuted)
+			// each syllable over the middle of its own note
+			for i, say := range cells[c].syllables() {
+				at := x(b + cells[c].notes[i].at)
+				g.textCentered(say, at, y, 20, colMuted)
+			}
 			b += float64(cells[c].beats)
 		}
 	}
