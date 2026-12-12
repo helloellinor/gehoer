@@ -120,9 +120,6 @@ func main() {
 		"høgst so mange pikslar per CSS-piksel (0: telefonen sine)")
 	pute := flag.Bool("pute", false,
 		"putelageret arbeider medan lyd spelar òg (gehoerPuteAlltid)")
-	profil := flag.String("profil", "",
-		"tek ein profil med Gecko-profileraren medan det vert spela, "+
-			"og legg han i denne fila")
 	flag.Parse()
 	c, err := net.Dial("tcp", "127.0.0.1:6000")
 	if err != nil {
@@ -130,17 +127,6 @@ func main() {
 	}
 	p := &rdp{c, bufio.NewReader(c)}
 	p.until("applicationType")
-	var perf string
-	if *profil != "" {
-		p.send(melding{"to": "root", "type": "getRoot"})
-		perf, _ = p.until("perfActor")["perfActor"].(string)
-		p.send(melding{"to": perf, "type": "startProfiler",
-			"options": melding{"entries": 1 << 24, "interval": 1,
-				"features": []string{"js", "stackwalk", "cpu"},
-				"threads": []string{"GeckoMain", "Renderer",
-					"GraphRunner", "DOM Worker"}}})
-		p.until("from")
-	}
 	p.send(melding{"to": "root", "type": "listTabs"})
 	tabs, _ := p.until("tabs")["tabs"].([]any)
 	var fane string
@@ -219,15 +205,6 @@ func main() {
 		time.Sleep(250 * time.Millisecond)
 	}
 	ramer := n - n0
-	if perf != "" {
-		p.send(melding{"to": perf, "type": "getProfileAndStopProfiler"})
-		m := p.until("profile")
-		b, _ := json.Marshal(m["profile"])
-		if err := os.WriteFile(*profil, b, 0o644); err != nil {
-			log.Fatal(err)
-		}
-		fmt.Printf("profil: %s (%d kB)\n", *profil, len(b)/1024)
-	}
 	s := stode(p, konsoll)
 	goTider = append(goTider, s.tider...)
 	goKall = append(goKall, s.kall...)
@@ -278,7 +255,7 @@ func stode(p *rdp, konsoll string) stoda {
 		json.Unmarshal(r[1], &s.rett)
 		json.Unmarshal(r[2], &s.tider)
 	}
-	if len(r) == 4 {
+	if len(r) >= 4 {
 		json.Unmarshal(r[3], &s.kall)
 	}
 	return s
