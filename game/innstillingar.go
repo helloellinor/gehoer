@@ -189,7 +189,8 @@ func (g *Game) drawSettings() {
 		// indicator: green when on, an empty well when off
 		win, wc := rowControl(b.rect)
 		v := g.settingValue(i)
-		fill, ink := shade(colButton, 0.9), colInk
+		// as the back button: the light colour of a thing on a panel
+		fill, ink := mix(colKey, rl.Black, knappTryktMoerk), colInk
 		switch v {
 		case "På":
 			fill, ink = colRight, colWhite

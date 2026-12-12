@@ -127,16 +127,16 @@ type puffColours [3]rl.Color
 // round; in the hole, where nothing is raised, lies only the flat
 // colour fill (Sak 155).
 func drawCutout(r rl.Rectangle, c corners, fill rl.Color) {
-	beginFans()
-	drawShape(r, c, fill)
-	endFans()
-	// the edge lies on the row, round the hole: as broad as a
-	// button's own edge is
+	// the edge lies round the hole: as broad as a button's own edge
 	g := float32(knappKant * knappTryktDjupn)
 	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)
 	for k := range c {
 		c[k] += g
 	}
+	// the colour all the way out to the edge, the shade on top of it
+	beginFans()
+	drawShape(out, c, fill)
+	endFans()
 	drawKnappShade(out, c, slagDokk)
 }
 
