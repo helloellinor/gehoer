@@ -27,12 +27,19 @@ func loadKlaverShader() {
 		return
 	}
 	klaverState = -1
-	names := make([]any, len(klaverUniforms))
-	for i, u := range klaverUniforms {
-		names[i] = u
+	// the uniforms, and last the eye's place, which only the new
+	// material has
+	names := make([]any, 0, len(klaverUniforms)+1)
+	for _, u := range klaverUniforms {
+		names = append(names, u)
 	}
-	if js.Global().Call("gehoerKlaverLast", klaverVertES+klaverVert,
-		klaverFragES, names).Bool() {
+	names = append(names, "uEye")
+	vs, fs := klaverVertES+klaverVert, klaverFragES
+	if PianoLook == 1 { // plastic and wood, as on the Mac and Android
+		vs = klaverVertNyES + klaverVertNy
+		fs = klaverFragNyES + klaverFragNy
+	}
+	if js.Global().Call("gehoerKlaverLast", vs, fs, names).Bool() {
 		klaverState = 1
 		klaverBuf = js.Global().Get("gehoerKlaverBytes")
 	}
@@ -54,8 +61,15 @@ func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color)
 		}
 		klaverMeshes[n] = js.Global().Call("gehoerKlaverModell", len(m.pos)/3, f(m.pos), f(m.normal), f(m.tex), f(m.tex2)).Int()
 	}
-	v := klaverValues(depth, cols, wood)
-	tilJS(klaverBuf, unsafe.Slice((*byte)(unsafe.Pointer(&v[0])), 4*len(v)))
+	// the values, then where the eye is (gehoerKlaver, web/index.html)
+	var v [klaverValueCount + 3]float32
+	vals := klaverValues(depth, cols, wood)
+	copy(v[:], vals[:])
+	v[klaverValueCount] = PianoEye.X
+	v[klaverValueCount+1] = PianoEye.Y
+	v[klaverValueCount+2] = PianoEye.Z
+	tilJS(klaverBuf, unsafe.Slice((*byte)(unsafe.Pointer(&v[0])),
+		4*len(v)))
 	rl.Merk([]byte{byte(n)}) // which key's model
 	klaverJS.Invoke(klaverMeshes[n])
 	return true

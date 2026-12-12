@@ -80,7 +80,7 @@ void main() { finalColor = fragColor; }
 // PianoLook picks the piano's material: 0 as it was (each face one flat
 // shade), 1 keys of glossy plastic, lit point by point; the case as 0
 // (klaverVertNy, klaverFragNy). Chosen 2026-12-11, with the keys'
-// faces kept flat. The browser still draws 0 (klaverskuggar_js.go).
+// faces kept flat. The browser draws it too (klaverskuggar_js.go).
 var PianoLook = 1
 
 // PianoEye is where the eye is in the model, set before it is drawn.
