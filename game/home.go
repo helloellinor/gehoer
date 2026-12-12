@@ -367,7 +367,7 @@ func (g *core) drawHome() {
 		if off {
 			drawShape(b.rect, cc, fill)
 		} else {
-			down := hovered(b)
+			down := held(b)
 			drawPuffy(b.rect, cc, fill, down)
 			if down {
 				// pressed, it sinks: what stands on it, the bars along its
