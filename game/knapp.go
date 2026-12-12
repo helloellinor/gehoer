@@ -53,7 +53,9 @@ var (
 	// chosen 2026-12-11: the flat shape without its glow (1), and
 	// pressed the same with a shade round its outside (0)
 	framleggFlat  = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
-	framleggTrykt = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "0")
+	// pressed: a dent (1). Chosen 2026-12-12 (Sak 177): the shade round
+	// the outside (0) made a pressed button look lifted
+	framleggTrykt = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "1")
 )
 
 // knappKant is the breadth of a button's rounded edge before it is
