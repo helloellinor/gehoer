@@ -148,6 +148,20 @@ var knappCache = map[knappKey]knappBilete{}
 
 func halvt(v float32) int { return int(v*2 + 0.5) }
 
+// stega is halvt in steps of about a sixteenth of the size: 225 and 228
+// are the same picture, drawn out a hair, where each size had its own
+// before. A round button that grows and shrinks (the rhythm's) asked
+// for a new picture at every size, and each stopped the game (Sak 175).
+// A small button keeps its exact size: there a step would show.
+func stega(v float32) int {
+	n := halvt(v)
+	step := 1
+	for step*32 <= n {
+		step *= 2
+	}
+	return (n + step/2) / step * step
+}
+
 // drawKnappShade lays the shape's light and shade over the button r.
 func drawKnappShade(r rl.Rectangle, c corners, slag int) {
 	// the same rounded edge on a button of any size: by its size, a
@@ -161,10 +175,10 @@ func drawKnappShade(r rl.Rectangle, c corners, slag int) {
 	}
 	hj := float32(math.Ceil(float64(max(big, kant)))) + 2 // in units
 	if r.Width < 2*hj+2 {
-		key.w = halvt(r.Width)
+		key.w = stega(r.Width)
 	}
 	if r.Height < 2*hj+2 {
-		key.h = halvt(r.Height)
+		key.h = stega(r.Height)
 	}
 	b, ok := knappCache[key]
 	if !ok {
