@@ -18,7 +18,7 @@ func (g *Game) escButton() button { return button{} }
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phone()
 	round := corners{panelRound, panelRound, panelRound, panelRound}
-	drawShape(l.dock, l.dockCorners, colButton)
+	drawShape(l.dock, l.dockCorners, headColour())
 	g.drawGoldRim(l.panel, round, now) // a gold question
 	drawShape(l.panel, round, colButton)
 
