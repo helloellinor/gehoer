@@ -58,22 +58,53 @@ const (
 	slagFlat        // flatter
 	slagDokk        // a dent: flat, lit the other way round
 	slagTast        // a key pushed down: flatter still
+	slagDokkDjup    // a dent as deep as a raised button stands up
+	slagIngen       // no shape: level with what it lies on
+	slagSkugge      // a dent's shade, without its light
 )
 
-// knappSlag is the shape of a button now, how much darker than its
-// colour it is, and whether it sinks.
-func knappSlag(pressed bool) (slag int, dark float32, sinks bool) {
+// knappSyn is how a button looks now: its shape, how much darker (or,
+// below 0, lighter) than its colour it is, whether it sinks, how much
+// of the pressed blue is mixed in, and how much smaller it is drawn.
+type knappSyn struct {
+	slag   int
+	dark   float32
+	sinks  bool
+	blue   float32
+	shrink float32
+}
+
+// knappSlag is how a button looks, pressed or not. The pressed looks
+// are proposals to choose among (GEHOER_FRAMLEGG_TRYKT, 1 to 8).
+func knappSlag(pressed bool) knappSyn {
 	switch {
 	case framleggFlat == "" && pressed:
-		return slagFlat, knappTryktMoerk, true
+		return knappSyn{slag: slagFlat, dark: knappTryktMoerk,
+			sinks: true}
 	case framleggFlat == "":
-		return slagHeva, 0, false
+		return knappSyn{slag: slagHeva}
 	case !pressed:
-		return slagFlat, knappTryktMoerk, false
-	case framleggTrykt == "a":
-		return slagDokk, 0.12, false
+		return knappSyn{slag: slagFlat, dark: knappTryktMoerk}
 	}
-	return slagTast, 0.14, true
+	switch framleggTrykt {
+	case "1", "a": // a dent: the light the other way round
+		return knappSyn{slag: slagDokk, dark: 0.12}
+	case "3": // a deep dent
+		return knappSyn{slag: slagDokkDjup, dark: 0.14}
+	case "4": // level with the panel: no shape at all, darker
+		return knappSyn{slag: slagIngen, dark: 0.16, sinks: true}
+	case "5": // a dent with its shade only, no light on its far edge
+		return knappSyn{slag: slagSkugge, dark: 0.10}
+	case "6": // the flat key, in the pressed blue
+		return knappSyn{slag: slagTast, dark: 0.07, sinks: true,
+			blue: 0.3}
+	case "7": // the flat key, lit up
+		return knappSyn{slag: slagTast, dark: -0.5, sinks: true}
+	case "8": // the flat key, a little smaller
+		return knappSyn{slag: slagTast, dark: 0.12, shrink: 0.05}
+	}
+	// 2: a key pushed down: lower, flatter, darker
+	return knappSyn{slag: slagTast, dark: 0.14, sinks: true}
 }
 
 // knappKey is all a button's light and shade hang on, in half units.
@@ -193,9 +224,14 @@ func knappShadePixels(key knappKey, w, h int) []color.RGBA {
 	case slagFlat:
 		v.DjupnPx *= knappTryktDjupn
 		v.Hoegd = knappTryktHoegd
-	case slagDokk: // the light from the other side: it reads as a dent
+	case slagIngen:
+		return make([]color.RGBA, w*h)
+	case slagDokk, slagSkugge:
+		// the light from the other side: it reads as a dent
 		v.DjupnPx *= knappTryktDjupn
 		v.Hoegd = knappTryktHoegd
+		v.Lys = [3]float64{-v.Lys[0], -v.Lys[1], v.Lys[2]}
+	case slagDokkDjup:
 		v.Lys = [3]float64{-v.Lys[0], -v.Lys[1], v.Lys[2]}
 	case slagTast:
 		v.DjupnPx *= 0.2
@@ -217,6 +253,8 @@ func knappShadePixels(key knappKey, w, h int) []color.RGBA {
 		tone := uint8(255)
 		if d < 0 {
 			k, tone = -d/(grey/255.0), 0
+		} else if key.slag == slagSkugge {
+			k = 0 // the shade only
 		}
 		px[i] = color.RGBA{tone, tone, tone, u8(k * cover[i])}
 	}
