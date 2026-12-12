@@ -56,9 +56,6 @@ func pixelsOf(img *image.NRGBA) []color.RGBA {
 func satinFace(key faceKey) rl.Texture2D {
 	w, h := key.w, key.h
 	name := fmt.Sprintf("flate-%s-%d", faceMetals[key.kind], key.corner)
-	if framleggKnapp > 0 { // a proposal: the metal as deep as the buttons
-		name += fmt.Sprintf("-d%g", framleggKnapp)
-	}
 	px := baked(name, w, h, func() []color.RGBA {
 		// a clear pixel all round: the edge is measured from what
 		// is clear
@@ -69,9 +66,7 @@ func satinFace(key faceKey) rl.Texture2D {
 			return cornerCover(x-1, y-1, w, h, key.corner)
 		})
 		m := satinMetal(faceMetals[key.kind], 2).Knapp()
-		if framleggKnapp > 0 {
-			m.Djupn = framleggKnapp
-		}
+		m.Djupn = knappDjupn // as deep as the buttons (knapp.go)
 		img := pute.Metall(mask, m)
 		img = img.SubImage(image.Rect(1, 1, w+1, h+1)).(*image.NRGBA)
 		return pixelsOf(img)
