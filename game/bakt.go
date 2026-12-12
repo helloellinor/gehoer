@@ -58,7 +58,9 @@ func lesBakt() {
 // baked is the picture named name, w × h: read from the baked ones, or
 // worked out by lag; name tells everything lag's picture hangs on.
 func baked(name string, w, h int, lag func() []color.RGBA) []color.RGBA {
-	key := fmt.Sprintf("%s-%dx%d", name, w, h)
+	// the metal's measures are part of the name: a picture baked
+	// with others is not this one (Sak 163)
+	key := fmt.Sprintf("%s-%s-%dx%d", name, metalMark(), w, h)
 	if bakUt != "" {
 		px := lag()
 		skrivBakt(key, w, h, px)

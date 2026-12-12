@@ -323,6 +323,9 @@ func (g *Game) accidentalWidth(t tone) float32 {
 // compareRoom is the room the notes set beside each other in a comparison
 // add to the staff (see staffNotes).
 func (g *Game) compareRoom() float32 {
+	if g.chosen >= len(g.lesson.Choices) {
+		return 0 // an answer left from a lesson with more choices
+	}
 	if g.style == styleTogether || !g.revealed() || g.chosen < 0 || g.chosen == g.q.choice || g.engraver == nil {
 		return 0
 	}
