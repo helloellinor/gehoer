@@ -121,6 +121,25 @@ func u8(v float64) uint8 { return uint8(max(0, min(1, v))*255 + 0.5) }
 // puffColours are a sticker's face and its two lips.
 type puffColours [3]rl.Color
 
+// drawCutout cuts the window r out of the cushion of a row in row's
+// colour. The row's surface bends down into the hole over the same
+// rounded edge as its outside has (knapp.go), lit the other way
+// round; in the hole, where nothing is raised, lies only the flat
+// colour fill (Sak 155).
+func drawCutout(r rl.Rectangle, c corners, fill rl.Color) {
+	beginFans()
+	drawShape(r, c, fill)
+	endFans()
+	// the edge lies on the row, round the hole: as broad as a
+	// button's own edge is
+	g := float32(knappKant * knappTryktDjupn)
+	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)
+	for k := range c {
+		c[k] += g
+	}
+	drawKnappShade(out, c, slagDokk)
+}
+
 // drawInset draws a window cut out of a raised thing, as if the window's
 // shape were taken away from it: through it, lower down, lies the ground,
 // in fill. The cut has walls: the far one, under the top edge, is in
@@ -134,6 +153,11 @@ func drawInset(r rl.Rectangle, c corners, fill rl.Color) {
 	rim := colWhite
 	rim.A = 200
 	drawShape(rl.NewRectangle(r.X, r.Y+2, r.Width, r.Height), c, rim)
+	drawInsetGround(r, c, fill)
+}
+
+// drawInsetGround is the inside of a cut: the far wall and the ground.
+func drawInsetGround(r rl.Rectangle, c corners, fill rl.Color) {
 	// the far wall, in shade, seen across the whole opening
 	wall := mix(fill, rl.Black, 0.22)
 	drawShape(r, c, wall)
@@ -149,8 +173,8 @@ func drawInset(r rl.Rectangle, c corners, fill rl.Color) {
 	for k := range ic {
 		ic[k] *= f
 	}
-	shadow := mix(fill, rl.Black, 0.14)
-	const layers, depth = 14, float32(9)
+	shadow := mix(fill, rl.Black, 0.3) // deep: the hole reads as a hole
+	const layers, depth = 14, float32(14)
 	for i := 0; i <= layers; i++ {
 		t := float32(i) / layers
 		d := depth * t

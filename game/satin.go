@@ -127,10 +127,22 @@ func plate(name string, w, h int, deep float64,
 	px := make([]color.RGBA, w*h)
 	for i := range px {
 		c := img.NRGBAAt(i%w+pad, i/w+pad)
-		px[i] = color.RGBA{c.R, c.G, c.B, u8(cover(i%w, i/w))}
+		// darkened, as an engraving is blackened to be read
+		px[i] = color.RGBA{u8(float64(c.R) / 255 * pregTone),
+			u8(float64(c.G) / 255 * pregTone),
+			u8(float64(c.B) / 255 * pregTone), u8(cover(i%w, i/w))}
 	}
 	return px
 }
+
+// pregTone is how light what is struck into the metal is against the
+// metal round it: 1 as the metal, less is darker. GEHOER_FRAMLEGG_PREG
+// sets it, for pictures to choose from (Sak 154).
+var pregTone = func() float64 {
+	tone := 1.0
+	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_PREG"), &tone)
+	return tone
+}()
 
 // pregFonts are the dot font's digits struck into each metal.
 var pregFonts = map[faceKind]rl.Font{}

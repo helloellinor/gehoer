@@ -18,7 +18,7 @@ func (g *Game) homeColumn() (info, gear rl.Rectangle) {
 	h, _ := g.homeHeader()
 	chipH := h.back.rect.Height
 	stars := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
-	streak := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52 + float32(g.progress.Freezes)*22
+	streak := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
 	w := max(stars, streak) + 2*pad
 	// up in the top right corner, as far from the top as from the side, its
 	// corner round with the screen's (but never up under the status bar)
@@ -111,10 +111,6 @@ func (g *Game) drawInfoChip(r rl.Rectangle) {
 	days := fmt.Sprint(p.StreakDays)
 	nx := x + fr + 12
 	g.digits(days, nx, cy-30*ts/2, 30, ink)
-	ix := nx + g.widthIn(g.digitFont, days, 30) + 16
-	for i := 0; i < p.Freezes; i++ {
-		drawSnowflake(ix+float32(i)*22, cy, 9, colIce)
-	}
 	drawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, colRight) // as thin as the staff it stands on
 }
 
@@ -200,10 +196,10 @@ func (g *Game) drawSettings() {
 		case "Av":
 			ink = colMuted
 		}
-		drawInset(win, wc, fill)
+		drawCutout(win, wc, fill)
 		size := controlSize()
-		low := win.Height * 0.03 // on the ground, a little lower down
-		g.centredIn(g.buttonFont, v, win.X+win.Width/2, win.Y+(win.Height-size*ts)/2+low, size, ink)
+		g.centredIn(g.buttonFont, v, win.X+win.Width/2,
+			win.Y+(win.Height-size*ts)/2, size, ink)
 	}
 	// the version, small and dim under the rows, where it is set
 	if Version != "" && len(rows) > 0 {
