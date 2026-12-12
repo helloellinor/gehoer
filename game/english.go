@@ -40,19 +40,32 @@ var toEnglish = map[string]string{
 		"neighbours, without end, in several keys.",
 	"leksjonar": "lessons",
 	"rytme":     "rhythm",
-	"høyr ein takt og slå han inn: ta, ta-ka og ta-a.": "hear a " +
-		"bar and tap it back: ta, ta-ka and ta-a.",
-	"taktar utan ende, med alt i.": "bars without end, with " +
-		"everything in.",
-	"ta og ta-ka":        "ta and ta-ka",
-	"ta-a: to slag lang": "ta-a: two beats long",
-	"ta, ta-ka og ta-a":  "ta, ta-ka and ta-a",
-	"pausen":             "the rest",
-	"alt saman":          "all of it",
-	"alt saman, raskare": "all of it, faster",
-	"slå":                "tap",
-	"høyr att":           "hear again",
-	"ferdig":             "done",
+	"høyr ein rytme, slå han inn og lær å lesa han.": "hear a " +
+		"rhythm, tap it back and learn to read it.",
+	"les og slå taktar utan ende, med alt i.": "read and tap " +
+		"bars without end, with everything in.",
+	"ta og ta-ka":  "ta and ta-ka",
+	"tredelt takt": "triple meter",
+	"sekstendelar": "sixteenths",
+	"lange notar":  "long notes",
+	"pausar":       "rests",
+	"bindebogar":   "ties",
+	"slaget og dei to halvdelane av det.": "the beat and its " +
+		"two halves.",
+	"slaget delt i tre: ta-ka-da.":     "the beat in three: ta-ka-da.",
+	"slaget delt i fire: ti-ki-ti-ki.": "the beat in four: ti-ki-ti-ki.",
+	"tonar som varer over fleire slag: ta-a.": "tones that last " +
+		"over several beats: ta-a.",
+	"slag der det er stilt.": "beats of silence.",
+	"to notar bundne saman til éin lang tone.": "two notes tied " +
+		"into one long tone.",
+	"høyr og slå":   "hear and tap",
+	"med stavingar": "with syllables",
+	"sjå notane":    "see the notes",
+	"les og slå":    "read and tap",
+	"slå":           "tap",
+	"høyr att":      "hear again",
+	"ferdig":        "done",
 	"ingen kort enno. ta ein leksjon først.": "no cards yet. " +
 		"Take a lesson first.",
 	"ingen kort enno":          "no cards yet",

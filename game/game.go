@@ -305,6 +305,7 @@ type Game struct {
 	compareEnd   float64
 	wayNotes     []wayNote // tonetrinn: the way home, written on the staff as it sounds
 	rhythm       rhythm       // the rhythm exercise (rytme.go)
+	rhythmFont   rl.Font      // its notes' glyphs (rytmenotar.go)
 	bandCanvas   rl.Rectangle // where the band over the hidden notes lies, on the canvas
 	bandL, bandR float32      // its edges as drawn, sliding to fit what it covers
 

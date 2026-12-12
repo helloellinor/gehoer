@@ -208,6 +208,7 @@ type Program struct {
 	// Circle: a degree program whose second cadence is in a
 	// neighbour key on the circle of fifths (kvintsirkel.go)
 	Circle bool
+	Stage  int // rhythm: index into rhythmStages (rytme.go)
 }
 
 // Group is one home card and its page: one program, or several that
@@ -253,7 +254,7 @@ func buildGroups(programs []Program) []Group {
 		one("skalaer", kindScale),
 		one("tonetrinn", kindDegree),
 		circle,
-		one("rytme", kindRhythm),
+		rhythmGroup(programs),
 	}
 }
 
@@ -269,7 +270,7 @@ func all(n int) []int {
 }
 
 func buildPrograms() []Program {
-	return []Program{
+	return append([]Program{
 		{
 			ID:    "intervall",
 			Title: "Intervall",
@@ -377,8 +378,7 @@ func buildPrograms() []Program {
 			},
 		},
 		circleProgram(),
-		rhythmProgram(),
-	}
+	}, rhythmPrograms()...)
 }
 
 // circleProgram: the shapes are the degrees, each the new key's
