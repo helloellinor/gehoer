@@ -77,6 +77,10 @@ func (g *Game) drawStaff() {
 		// Framlegg (Sak 147): the key's signature after the clef
 		after := units.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
 		g.drawSignature(buf, clefX+after, staffY, staffInk)
+		if framleggSpor && !g.answered {
+			buf.Execute(g.renderer) // the signature alone is asked
+			return
+		}
 	}
 
 	const head = "noteheadWhole"

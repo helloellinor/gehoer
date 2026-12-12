@@ -389,7 +389,7 @@ func circleProgram() Program {
 			Questions: n, Keys: keys}
 	}
 	all6 := []int{0, 1, 2, 3, 4, 5}
-	return Program{
+	p := Program{
 		ID:    "kvintsirkel",
 		Title: "Kvintsirkel",
 		About: "Ein kadens set tonearten, så kjem ein kadens i " +
@@ -405,6 +405,10 @@ func circleProgram() Program {
 			l("Naboane i fleire toneartar", all6, 20, true),
 		},
 	}
+	if framleggForteikn {
+		p.Lessons = framleggLessons(p.Lessons) // Sak 147: a picture
+	}
+	return p
 }
 
 // freeAbout is what free practice of each kind is, on its card.
