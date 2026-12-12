@@ -3,32 +3,35 @@ package game
 import (
 	"fmt"
 	"math"
-	"sort"
 	"strings"
-	"time"
 
 	"gehoer/renderer"
-	"gehoer/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// the paper, the ink and the panels are set by the theme, light or dark
+// (tema.go); the Granum colours stay the same in both
 var (
-	colBackground = rl.NewColor(250, 248, 243, 255)
-	colInk        = rl.NewColor(30, 30, 30, 255)
-	colMuted      = rl.NewColor(120, 118, 112, 255)
-	colFaint      = rl.NewColor(190, 187, 180, 255)
-	colButton     = rl.NewColor(235, 231, 222, 255)
-	colHover      = rl.NewColor(222, 216, 203, 255)
-	colOff        = rl.NewColor(243, 241, 236, 255)
-	colKey        = rl.NewColor(253, 252, 249, 255) // a button on a panel
-	colRight      = rl.NewColor(46, 139, 87, 255)
-	colWrong      = rl.NewColor(196, 62, 54, 255)
-	colStar       = rl.NewColor(214, 158, 46, 255)
-	colUnknown    = rl.NewColor(120, 118, 112, 38) // band where the unknown tones will appear
+	colBackground, colInk, colOnInk, colMuted, colFaint rl.Color
+	colInkFill                                          rl.Color                    // what is filled with ink, and the name: warm grey in the dark
+	colOnStar                                           = rl.NewColor(3, 3, 3, 255) // text on yellow: black in either theme
+	colButton, colHover, colOff, colKey, colUnknown     rl.Color
+	colStarOnInk                                        rl.Color // gold on an ink-filled thing
+	staffInk                                            renderer.Color
+	woodColor                                           rl.Color // the piano's case
+)
 
-	inkRight = renderer.Color{R: 46, G: 139, B: 87, A: 255}
-	inkWrong = renderer.Color{R: 196, G: 62, B: 54, A: 255}
+var (
+	colRight     = rl.NewColor(0x5A, 0xA4, 0x3C, 255)
+	colWrong     = rl.NewColor(0xD9, 0x30, 0x38, 255)
+	colStar      = rl.NewColor(0xF6, 0xB2, 0x21, 255)
+	colStarDeep  = rl.NewColor(0xA8, 0x6A, 0x08, 255) // the star's gold, darker: a key for a tone below the keys
+	colStarLight = rl.NewColor(0xFF, 0xE9, 0xA8, 255) // lighter: for a tone above them
+	colBlue      = rl.NewColor(0x28, 0x4D, 0xB2, 255)
+
+	inkRight = renderer.Color{R: 0x5A, G: 0xA4, B: 0x3C, A: 255}
+	inkWrong = renderer.Color{R: 0xD9, G: 0x30, B: 0x38, A: 255}
 )
 
 const margin = 55
@@ -46,53 +49,104 @@ var backButton = button{rect: rl.NewRectangle(margin, 28, 130, 36), label: "Atte
 
 // ---- layout ----
 
-// homeCards are the programs followed by free practice, repetition and statistics.
-func (g *Game) homeCards() []button {
-	h, gap := float32(176), float32(22)
-	cols := 2
-	if touch && portrait() {
-		cols = 1
-	}
-	w := (ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
-	top, left, colGap := float32(160), float32(margin), float32(30)
-	labels := []string{}
-	for _, p := range g.programs {
-		labels = append(labels, p.Title)
-	}
-	labels = append(labels, "Fri øving", "Repetisjon", "Statistikk")
-	var cards []button
+// The lesson list and the settings page are one pattern: rows of the same
+// shape, a label on the left and a control at the right end, «Lytt» on a
+// lesson and the value on a setting, of the same size. On the Mac the rows
+// stand inside the margin, from the same height down; on a phone they fill
+// the room under the header, never higher than menuRowMax.
+const macRowTop, macRowH, macRowStep = 202, 44, 54 // under the title, its line and the back button; the list scrolls
+const menuRowMax = 110
+
+// menuRowH is the height of every row in a menu list with fingers: the
+// lessons and the settings alike. The list scrolls when they do not fit.
+const menuRowH = 104
+
+// rowCorners are a menu row's corners.
+func rowCorners(r rl.Rectangle) corners {
 	if touch {
-		// all on one screen under the header, out to the edges
-		rows := float32((len(labels) + cols - 1) / cols)
-		top, left, colGap, gap = menuTop(), margin2, pad, pad
-		area := menuArea()
-		left = area.X
-		w = (area.Width - colGap*float32(cols-1)) / float32(cols)
-		h = min(260, (ScreenHeight-top-margin2-(rows-1)*gap)/rows)
+		return screenCornersOr(r, panelRound)
 	}
-	for i, label := range labels {
-		cards = append(cards, button{
-			rect:  rl.NewRectangle(left+float32(i%cols)*(w+colGap), top+float32(i/cols)*(h+gap), w, h),
-			label: label,
-		})
-	}
-	return cards
+	return roundCorners(r, 0.3)
 }
 
-// listenButton is the small button at the right end of a lesson row.
+// controlSize is the text size in a row's control.
+func controlSize() float32 {
+	if touch {
+		return 22
+	}
+	return 18
+}
+
+// rowControl is the control at the right end of a menu row: the same gap
+// all round to the row's edge, as wide as the widest word it can hold.
+func rowControl(row rl.Rectangle) (rl.Rectangle, corners) {
+	w := float32(0)
+	for _, v := range []string{"Lytt", "Nynorsk", "Bokmål", "På", "Av"} {
+		w = max(w, measureText(v, controlSize()))
+	}
+	w += 2 * controlSize()
+	in := min(14, row.Height*0.18)
+	r := rl.NewRectangle(row.X+row.Width-in-w, row.Y+in, w, row.Height-2*in)
+	c := rowCorners(row) // concentric with the row's
+	for k := range c {
+		c[k] = max(small/2, c[k]-in)
+	}
+	return r, c
+}
+
+// listenButton is the «Lytt» button at the right end of a lesson row.
 func listenButton(row button) button {
-	if touch {
-		r := rl.NewRectangle(row.rect.X+row.rect.Width-130, row.rect.Y+12, 118, row.rect.Height-24)
-		return button{rect: r, label: "Lytt", corners: screenCorners(r)}
-	}
-	return button{rect: rl.NewRectangle(row.rect.X+row.rect.Width-92, row.rect.Y+4, 84, 28), label: "Lytt"}
+	r, c := rowControl(row.rect)
+	return button{rect: r, label: "Lytt", corners: c, size: controlSize()}
 }
 
-func (g *Game) lessonRows() []button {
+func (g *Game) lessonRows() []button { return g.lessonRowsAt(rulle.off) }
+
+// pageRow is a row of a lesson list: a lesson (program p, number n),
+// or free practice (p = -1).
+type pageRow struct{ p, n int }
+
+// pageRows are the open program's lessons; free practice is never a
+// row here: it is a card on the group's home.
+func (g *Game) pageRows() []pageRow {
+	var rows []pageRow
+	for n := range g.programs[g.program].Lessons {
+		rows = append(rows, pageRow{p: g.program, n: n})
+	}
+	return rows
+}
+
+// pageTitle is the list's title: the program's heading in its group,
+// or the group's title.
+func (g *Game) pageTitle() string {
+	gr := g.groups[g.group]
+	for j, p := range gr.Programs {
+		// a group of one program: the list bears the group's name
+		if p == g.program && len(gr.Programs) > 1 {
+			return gr.Headings[j]
+		}
+	}
+	return gr.Title
+}
+
+// lessonRowsAt lays out the lesson rows pushed up by off. With fingers
+// they are big tiles of one fixed height, as the settings' rows, in one
+// column upright and five to a column lying down; the list scrolls
+// (rulle.go).
+func (g *Game) lessonRowsAt(off float32) []button {
+	rows := g.pageRows()
+	var out []button
+	add := func(x, y, w, h float32, r pageRow) {
+		label := "Fri øving"
+		if r.p >= 0 {
+			label = g.programs[r.p].Lessons[r.n].Title
+		}
+		rect := rl.NewRectangle(x, y, w, h)
+		out = append(out, button{rect: rect, label: label})
+	}
 	if touch {
-		// big tiles, five to a column, all on one screen: no scrolling
-		top, gap := menuTop(), float32(pad)
-		n := len(g.programs[g.program].Lessons)
+		top, gap := menuTop()-off, float32(pad)
+		n := len(rows)
 		perCol := 5
 		if portrait() {
 			perCol = n
@@ -100,59 +154,100 @@ func (g *Game) lessonRows() []button {
 		cols := (n + perCol - 1) / perCol
 		area := menuArea()
 		w := (area.Width - float32(cols-1)*gap) / float32(cols)
-		h := (area.Height - float32(perCol-1)*gap) / float32(perCol)
-		var tiles []button
-		for i, l := range g.programs[g.program].Lessons {
-			c, r := i/perCol, i%perCol
-			tiles = append(tiles, button{rect: rl.NewRectangle(area.X+float32(c)*(w+gap), top+float32(r)*(h+gap), w, h), label: l.Title})
+		h := float32(menuRowH)
+		for i, r := range rows {
+			c, k := float32(i/perCol), float32(i%perCol)
+			add(area.X+c*(w+gap), top+k*(h+gap), w, h, r)
 		}
-		return tiles
+		return out
 	}
-	var rows []button
-	for i, l := range g.programs[g.program].Lessons {
-		rows = append(rows, button{
-			rect:  rl.NewRectangle(margin, 150+float32(i)*42, ScreenWidth-2*margin, 36),
-			label: l.Title,
-		})
+	for i, r := range rows {
+		y := macRowTop - off + float32(i)*macRowStep
+		add(margin, y, ScreenWidth-2*margin, macRowH, r)
 	}
-	return rows
+	return out
 }
 
-// The answer buttons start at choicesY, under the staff and its text.
 const (
-	choicesY           = 496
-	buttonH, buttonGap = 52, 12
+	buttonH, buttonGap = 56, 14
 )
 
-// choiceButtons lays out one button per choice of the lesson, four to a row.
+// macColumns is how many answers stand in a row on the Mac: four, or,
+// when there are more than eight, six or five, if their names still fit
+// at full size, so there are two rows, not three, and the piano keeps its
+// size.
+func (g *Game) macColumns() int {
+	n := len(g.lesson.Choices)
+	if touch || n <= 8 {
+		return 4
+	}
+	key := fmt.Sprint(g.kind, g.lesson.Choices, langName())
+	if key == colsKey {
+		return colsWas // asked many times a frame: worked out once a lesson
+	}
+	colsKey, colsWas = key, g.macColumnsNow()
+	return colsWas
+}
+
+var (
+	colsKey string
+	colsWas int
+)
+
+func (g *Game) macColumnsNow() int {
+	n := len(g.lesson.Choices)
+	for _, cols := range []int{6, 5} {
+		w := (ScreenWidth - 2*margin - float32(cols-1)*buttonGap) / float32(cols)
+		fits := true
+		for i := 0; i < n && fits; i++ {
+			fits = g.widthIn(g.buttonFont, tr(g.shapeOf(i).name), 24) <= w-20
+		}
+		if fits {
+			return cols
+		}
+	}
+	return 4
+}
+
+// choiceButtons lays out one button per choice of the lesson, four to a row
+// (on the Mac maybe more: macColumns).
 func (g *Game) choiceButtons() []button {
 	h, gap := float32(buttonH), float32(buttonGap)
-	w := (ScreenWidth - 2*margin - 3*gap) / 4
 	n := len(g.lesson.Choices)
+	cols := g.macColumns()
+	w := (ScreenWidth - 2*margin - float32(cols-1)*gap) / float32(cols)
 	var out []button
 	var phone []rl.Rectangle
+	var top float32
 	if touch {
 		phone = g.phoneChoices(n)
+	} else {
+		top = g.macAnswersTop()
 	}
 	for i := 0; i < n; i++ {
-		row := i / 4
-		inRow := 4
-		if row == (n-1)/4 {
-			inRow = n - row*4
+		row := i / cols
+		inRow := cols
+		if row == (n-1)/cols {
+			inRow = n - row*cols
 		}
 		left := (ScreenWidth - (float32(inRow)*w + float32(inRow-1)*gap)) / 2
 		b := button{
-			rect:  rl.NewRectangle(left+float32(i%4)*(w+gap), choicesY+float32(row)*(h+gap), w, h),
-			label: g.shapeOf(i).name,
+			rect:  rl.NewRectangle(left+float32(i%cols)*(w+gap), top+float32(row)*(h+gap), w, h),
+			label: g.choiceLabel(i),
 			key:   g.shapeOf(i).key,
 		}
 		if touch {
 			b.rect, b.onPanel, b.corners = phone[i], true, corners{small, small, small, small}
 		}
-		if g.kind != kindInterval && i < 10 {
+		if g.kind == kindDegree {
+			b.key = fmt.Sprint(g.lesson.Choices[i] + 1) // the degree's number
+		} else if g.kind != kindInterval && i < 10 {
 			b.key = fmt.Sprint((i + 1) % 10)
 		}
 		out = append(out, b)
+	}
+	if g.circle() {
+		g.placeCircle(out)
 	}
 	// all the answers have the text size of the one that needs the smallest
 	common := float32(24)
@@ -160,12 +255,22 @@ func (g *Game) choiceButtons() []button {
 		if b.rect.Height < 40 {
 			common = min(common, 18)
 		}
-		for common > 12 && g.textWidth(b.label, common) > b.rect.Width-20 {
+		for common > 12 && g.widthIn(g.buttonFont, b.label, common) > b.rect.Width-20 {
 			common--
 		}
 	}
 	for i := range out {
 		out[i].size = common
+	}
+	if !touch && len(out) > 0 {
+		rs := make([]rl.Rectangle, len(out))
+		for i, b := range out {
+			rs[i] = b.rect
+		}
+		d := moved("svar", union(rs...))
+		for i := range out {
+			out[i].rect = shift(out[i].rect, d)
+		}
 	}
 	return out
 }
@@ -175,34 +280,35 @@ func (g *Game) controlButtons() (replay, next, mode button) {
 		l := g.phone()
 		return l.replay, l.next, l.mode
 	}
-	const h, gap = buttonH, 14
-	w := (ScreenWidth - 2*margin - 2*gap) / 3
-	y := float32(choicesY + 3*(buttonH+buttonGap) + 4)
-	replay = button{rect: rl.NewRectangle(margin, y, w, h), label: "Spel om att", key: "mellomrom"}
-	next = button{rect: rl.NewRectangle(margin+w+gap, y, w, h), label: "Neste", key: "return"}
-	mode = button{rect: rl.NewRectangle(margin+2*(w+gap), y, w, h), key: "M"}
-	return
-}
-
-func resultButtons() (again, next, back button) {
-	const w, h, gap = 300, 58, 14
-	if touch && portrait() {
-		// one above the other
-		x, y := (ScreenWidth-w-100)/2, float32(520)
-		again = button{rect: rl.NewRectangle(x, y, w+100, h+20), label: "Ein gong til"}
-		next = button{rect: rl.NewRectangle(x, y+h+20+gap, w+100, h+20), label: "Neste leksjon"}
-		back = button{rect: rl.NewRectangle(x, y+2*(h+20+gap), w+100, h+20), label: "Heim"}
-		return
+	// on the columns of the answers above: «Neste», the one most pressed,
+	// spans the two middle ones; with no direction to choose, the two
+	// buttons share the row half and half
+	const h, gap = buttonH, buttonGap
+	col := (ScreenWidth - 2*margin - 3*gap) / 4
+	at := func(from, span int) rl.Rectangle {
+		return rl.NewRectangle(margin+float32(from)*(col+gap), macControlsY, float32(span)*col+float32(span-1)*gap, h)
 	}
-	left := float32(ScreenWidth-(3*w+2*gap)) / 2
-	y := float32(520)
-	again = button{rect: rl.NewRectangle(left, y, w, h), label: "Ein gong til", key: "mellomrom"}
-	next = button{rect: rl.NewRectangle(left+w+gap, y, w, h), label: "Neste leksjon", key: "return"}
-	back = button{rect: rl.NewRectangle(left+2*(w+gap), y, w, h), label: "Heim", key: "esc"}
+	replay = button{rect: at(0, 1), label: "Spel om att", key: "mellomrom"}
+	next = button{rect: at(1, 2), label: "Neste", key: "return"}
+	mode = button{rect: at(3, 1), key: "M"}
+	if g.mode != modeFree {
+		replay.rect, next.rect = at(0, 2), at(2, 2)
+	}
+	d := moved("knappar", union(replay.rect, next.rect, mode.rect))
+	replay.rect, next.rect, mode.rect = shift(replay.rect, d), shift(next.rect, d), shift(mode.rect, d)
 	return
 }
 
 // ---- text and buttons ----
+
+// textHalo is centred text with a thin edge in the paper's colour, so it
+// reads where it lies over the stave.
+func (g *Game) textHalo(s string, cx, y, size float32, color rl.Color) {
+	for _, d := range [][2]float32{{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1.5, -1.5}, {1.5, 1.5}, {-1.5, 1.5}, {1.5, -1.5}} {
+		g.textCentered(s, cx+d[0], y+d[1], size, colBackground)
+	}
+	g.textCentered(s, cx, y, size, color)
+}
 
 func (g *Game) text(s string, x, y, size float32, color rl.Color) {
 	s = tr(s)
@@ -211,7 +317,7 @@ func (g *Game) text(s string, x, y, size float32, color rl.Color) {
 }
 
 func (g *Game) textWidth(s string, size float32) float32 {
-	return rl.MeasureTextEx(g.textFont, tr(s), size*textScale(), 0).X
+	return measure(g.textFont, tr(s), size*textScale())
 }
 
 func (g *Game) textCentered(s string, cx, y, size float32, color rl.Color) {
@@ -222,28 +328,106 @@ func (g *Game) textRight(s string, right, y, size float32, color rl.Color) {
 	g.text(s, right-g.textWidth(s, size), y, size, color)
 }
 
+// releasedAt is when the finger last left the screen.
+var releasedAt float64
+
+// hovered is the pointer over b. On a phone only while the finger is down,
+// and a moment after it lets go, so a short tap shows too and the button
+// comes up again after it.
 func hovered(b button) bool {
-	return rl.CheckCollisionPointRec(mousePos(), b.rect)
+	if Taps != nil {
+		// pressed only where a tap the game took came down, while that
+		// finger is down or a moment after
+		on := lastTapAt > 0 && rl.CheckCollisionPointRec(lastTap, b.rect) &&
+			(rl.IsMouseButtonDown(rl.MouseButtonLeft) || rl.GetTime()-lastTapAt < 0.15)
+		return on || keyHeld(b.key)
+	}
+	if touch {
+		if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
+			releasedAt = rl.GetTime()
+		}
+		if !rl.IsMouseButtonDown(rl.MouseButtonLeft) && rl.GetTime()-releasedAt > 0.15 {
+			return false
+		}
+	}
+	return keyHeld(b.key) || rl.CheckCollisionPointRec(mousePos(), b.rect)
 }
+
+// keyHeld reports whether the key a button shows is held down, or was let
+// go only a moment ago: the button on the screen goes down with the key on
+// the keyboard, as if clicked.
+func keyHeld(name string) bool {
+	if touch || name == "" {
+		return false
+	}
+	var keys []int32
+	switch name {
+	case "mellomrom":
+		keys = []int32{rl.KeySpace}
+	case "return":
+		keys = []int32{rl.KeyEnter, rl.KeyKpEnter}
+	case "esc":
+		keys = []int32{rl.KeyEscape}
+	default:
+		r := []rune(strings.ToUpper(name))
+		if len(r) != 1 || !(r[0] >= 'A' && r[0] <= 'Z' || r[0] >= '0' && r[0] <= '9') {
+			return false // two keys together («V 2»): not shown
+		}
+		keys = []int32{int32(r[0])}
+	}
+	now := rl.GetTime()
+	for _, k := range keys {
+		if rl.IsKeyDown(k) {
+			keyUpAt[k] = now
+			return true
+		}
+		if now-keyUpAt[k] < 0.12 {
+			return true
+		}
+	}
+	return false
+}
+
+// keyUpAt is when each key was last seen down (keyHeld).
+var keyUpAt = map[int32]float64{}
 
 func (g *Game) drawButton(b button, fill, ink rl.Color, active bool) {
 	if b.onPanel && fill == colButton {
 		fill = colKey
 	}
-	if active && hovered(b) && (fill == colButton || fill == colKey) {
+	down := active && hovered(b)
+	if down && (fill == colButton || fill == colKey) {
 		fill = colHover
 	}
-	if b.corners != (corners{}) {
-		drawShape(b.rect, b.corners, fill)
+	c := b.corners
+	if c == (corners{}) {
+		c = roundCorners(b.rect, 0.25)
+	}
+	if fill == colOff || fill == colButton && !b.onPanel && touch {
+		drawShape(b.rect, c, fill) // off, or lying flat on the paper
 	} else {
-		rl.DrawRectangleRounded(b.rect, 0.25, 8, fill)
+		drawPuffy(b.rect, c, fill, down)
+		if down {
+			b.rect.Y += sink
+		}
 	}
 	if b.label == "‹" {
 		// back: a chevron, drawn, as the text font has none
 		cx, cy := b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2
-		rl.DrawLineEx(rl.NewVector2(cx+6, cy-14), rl.NewVector2(cx-8, cy), 5, ink)
-		rl.DrawLineEx(rl.NewVector2(cx-8, cy), rl.NewVector2(cx+6, cy+14), 5, ink)
-		rl.DrawCircleV(rl.NewVector2(cx-8, cy), 2.5, ink)
+		if b.key != "" && !touch {
+			// its key in the corner, as on the other buttons; the chevron
+			// a little to the right of it
+			g.text(b.key, b.rect.X+10, b.rect.Y+7, 14, colMuted)
+			cx += 14
+		}
+		// as tall as a label's capitals, its stroke as a letter's
+		const half, wide, stroke = 8, 8, 3
+		tip := rl.NewVector2(cx-wide/2, cy)
+		up := rl.NewVector2(cx+wide/2, cy-half)
+		down := rl.NewVector2(cx+wide/2, cy+half)
+		rl.DrawLineEx(up, tip, stroke, ink)
+		rl.DrawLineEx(tip, down, stroke, ink)
+		rl.DrawCircleV(tip, stroke/2, ink)
 		return
 	}
 	size := float32(24)
@@ -254,14 +438,15 @@ func (g *Game) drawButton(b button, fill, ink rl.Color, active bool) {
 		size = b.size
 	}
 	// smaller until it fits the button
-	for size > 12 && g.textWidth(b.label, size) > b.rect.Width-20 {
+	for size > 12 && g.widthIn(g.buttonFont, b.label, size) > b.rect.Width-20 {
 		size--
 	}
-	g.textCentered(b.label, b.rect.X+b.rect.Width/2, b.rect.Y+(b.rect.Height-size*textScale())/2, size, ink)
+	g.centredIn(g.buttonFont, b.label, b.rect.X+b.rect.Width/2, b.rect.Y+(b.rect.Height-size*textScale())/2, size, ink)
 	if b.key != "" && !touch {
 		keyInk := colMuted
-		if ink == rl.White {
-			keyInk = rl.NewColor(255, 255, 255, 190)
+		if ink == rl.White || ink == colWhite || ink == colOnInk || ink == colOnStar {
+			keyInk = ink
+			keyInk.A = 190
 		}
 		if b.key == "return" {
 			drawReturnKey(b.rect.X+11, b.rect.Y+8, 13, keyInk)
@@ -274,24 +459,51 @@ func (g *Game) drawButton(b button, fill, ink rl.Color, active bool) {
 // ---- screens ----
 
 func (g *Game) Draw() {
+	followTheme()
+	g.escRect = rl.Rectangle{} // drawn again by the screen that has it
 	rl.BeginDrawing()
 	rl.ClearBackground(colBackground)
+	shake = g.shakeOffset(rl.GetTime())
+	shake.Y += g.joltOffset(rl.GetTime()).Y // a jackpot's jump
+	headerBig = touch && (g.screen == screenStats || g.screen == screenCollection || g.screen == screenSettings || g.screen == screenProgram ||
+		g.screen == screenRhythm)
+	// no page has a line under its title any more: the title alone
+	headerNoSub = touch && (g.screen == screenExercise || g.screen == screenProgram || g.screen == screenStats || g.screen == screenCollection || g.screen == screenSettings ||
+		g.screen == screenRhythm)
 	beginView()
 	switch g.screen {
 	case screenHome:
 		g.drawHome()
 	case screenProgram:
 		g.drawProgram()
+	case screenRhythm:
+		g.drawRhythm()
 	case screenExercise:
 		g.drawExercise()
 	case screenResult:
 		g.drawResult()
+	case screenGameOver:
+		g.drawGameOver()
+	case screenSettings:
+		g.drawSettings()
 	case screenReviewDone:
 		g.drawReviewDone()
+	case screenCollection:
+		g.drawCollectionPage()
 	case screenStats:
 		g.drawStats()
 	}
+	g.drawJuice(rl.GetTime()) // over the piano too
+	if Arranging {
+		g.drawArrange()
+	}
+	if g.intro != nil && g.intro.drawOver(rl.GetTime()) {
+		g.intro = nil
+	}
 	rl.EndMode2D()
+	if AfterDraw != nil {
+		AfterDraw() // the layout tool's panel, beside the phone
+	}
 	rl.EndDrawing()
 }
 
@@ -299,7 +511,8 @@ func (g *Game) Draw() {
 // (when there is somewhere to go back to), the title with a line under it,
 // and the stars in the top right corner.
 func (g *Game) drawMenuHeader(title, sub string, back bool) {
-	h := header(false)
+	headerSub = sub
+	h := menuHeader()
 	drawShape(h.panel, h.corners, colButton)
 	x := menuArea().X + float32(28)
 	if back {
@@ -308,24 +521,50 @@ func (g *Game) drawMenuHeader(title, sub string, back bool) {
 		g.drawButton(b, colButton, colInk, true)
 		x = h.titleX
 	}
-	if portrait() {
-		x = h.titleX
+	right := ScreenWidth - pad
+	// smaller until it fits beside the back button, never cut off; kept on
+	// the same middle
+	ts := headTitleSize()
+	for ts > 16 && g.widthIn(g.titleFont, tr(title), ts) > right-x {
+		ts--
 	}
-	right := h.stars.rect.X - 16
+	g.title(title, x, h.titleY+(headTitleSize()-ts)*textScale()/2, ts, colInk)
+	subX, subY := x, h.titleY+headTitleSize()*textScale()+titleGap
 	if portrait() {
-		right = ScreenWidth - pad
+		subX, subY = h.subX, h.subY
 	}
-	g.text(title, x, h.titleY, titleSize, colInk)
-	g.wrapped(sub, x, h.titleY+titleSize*textScale()+titleGap, subSize, right-x, colMuted)
-	headerSub = sub
-	g.drawStarChip(h.stars)
+	g.wrapped(sub, subX, subY, subSize, right-subX, colMuted)
+}
+
+// menuHeader is the header of the pages behind the home screen: the lesson
+// lists, the statistics, the settings. They show no stars, so upright the
+// title stands in the row, beside the back button, and the bar is lower;
+// the line under the title runs under both.
+func menuHeader() headerLayout {
+	h := header(false)
+	h.stars = button{}
+	if !portrait() {
+		return h
+	}
+	b := h.back.rect
+	ts := textScale()
+	h.titleX = b.X + b.Width + pad
+	h.titleY = b.Y + (b.Height-headTitleSize()*ts)/2
+	h.subX, h.subY = margin2+28, b.Y+b.Height+titleGap
+	h.panel.Height = b.Y + b.Height + pad
+	if headerSub != "" {
+		lines := float32(max(1, subLines(headerSub, subSize, ScreenWidth-pad-h.subX)))
+		h.panel.Height = h.subY + ((lines-1)*1.3+1)*subSize*ts + pad
+	}
+	return h
 }
 
 // menuArea is the space for the menu tiles under the header. It keeps out of
 // the camera hole, and leaves the same margin on the other side, so the grid
 // stays centred on the screen.
-func menuArea() rl.Rectangle {
-	top := menuTop()
+func menuArea() rl.Rectangle { return menuAreaFrom(menuTop()) }
+
+func menuAreaFrom(top float32) rl.Rectangle {
 	full := rl.NewRectangle(margin2, top, ScreenWidth-2*margin2, ScreenHeight-top-margin2)
 	a := clear(full)
 	in := max(a.X-full.X, (full.X+full.Width)-(a.X+a.Width))
@@ -334,314 +573,305 @@ func menuArea() rl.Rectangle {
 
 // menuTop is where a menu's content begins, under the header panel.
 func menuTop() float32 {
-	h := header(false)
+	h := menuHeader()
 	return h.panel.Y + h.panel.Height + pad
 }
 
-func (g *Game) drawHome() {
-	if touch {
-		g.drawMenuHeader("Gehør", "Vel eit program. Kvart program går steg for steg frå det lette til det vanskelege.", false)
-	} else {
-		g.text("Gehør", margin, 44, 44, colInk)
-		g.text("Vel eit program. Kvart program går steg for steg frå det lette til det vanskelege.", margin, 102, 20, colMuted)
-		g.drawStars(ScreenWidth-margin, 58)
-	}
+// capOffset is how far below the top of a title's line its capitals begin:
+// the room above the ink, which a box's inner margin is measured without.
+func (g *Game) capOffset(size float32) float32 { return g.capOffsetIn(g.titleFont, size) }
 
-	g.drawButton(g.langButton(), colButton, colInk, true)
+func (g *Game) capOffsetIn(f rl.Font, size float32) float32 {
+	scale := size * textScale() / float32(f.BaseSize)
+	return float32(rl.GetGlyphInfo(f, 'H').OffsetY) * scale
+}
 
-	for i, b := range g.homeCards() {
-		fill := colButton
-		if hovered(b) {
-			fill = colHover
-		}
-		if touch {
-			drawShape(b.rect, screenCornersOr(b.rect, panelRound), fill)
-		} else {
-			rl.DrawRectangleRounded(b.rect, 0.1, 8, fill)
-		}
-		// same inner margin on every side of the card
-		const in = 28
-		x, y := b.rect.X+in, b.rect.Y+in
-		g.text(b.label, x, y, 30, colInk)
-		about, status := "", ""
-		switch i - len(g.programs) {
-		case 0:
-			about = "Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med."
-		case 1:
-			about = "Det du har møtt i leksjonane kjem att her, rett før du ville ha gløymt det."
-			total := g.cards.count()
-			switch due := g.cards.dueCount(time.Now()); {
-			case total == 0:
-				status = "Ingen kort enno. Ta ein leksjon først."
-			case due == 0:
-				soonest, _ := g.cards.soonest()
-				status = "Ingenting no. Neste kort " + inWords(soonest) + "."
-			default:
-				status = fmt.Sprintf("%d av %d kort er klare no", due, total)
-			}
-		case 2:
-			about = "Kva du forvekslar oftast, delt på spelemåte og grunntone."
-		default:
-			p := g.programs[i]
-			about = p.About
-			status = fmt.Sprintf("%d av %d leksjonar greidde", g.progress.passed(p), len(p.Lessons))
-		}
-		g.wrapped(about, x, y+30*textScale()+8, 19, b.rect.Width-2*in, colMuted)
-		g.text(status, x, b.rect.Y+b.rect.Height-in-18*textScale(), 18, colInk)
+// inkLeft is how far in from where s is drawn its first glyph's ink begins.
+func (g *Game) inkLeft(f rl.Font, s string, size float32) float32 {
+	for _, c := range tr(s) {
+		return float32(rl.GetGlyphInfo(f, c).OffsetX) * size * textScale() / float32(f.BaseSize)
 	}
+	return 0
+}
+
+// The Mac has no back button (Escape goes back): a page's title stands up
+// in the top left corner, its capitals as far down from the top as the
+// margin is in from the left.
+// Larger since the back button came closer (Sak 98).
+const macMenuTitle, macExerciseTitle = 58, 46
+
+// macTitleY is where to draw a title of the given size so its capitals
+// begin at the margin.
+func macTitleY(f rl.Font, size float32) float32 {
+	return margin - float32(rl.GetGlyphInfo(f, 'H').OffsetY)*size*textScale()/float32(f.BaseSize)
+}
+
+// capHeight is how tall a capital stands in font f at the given size.
+func (g *Game) capHeight(f rl.Font, size float32) float32 {
+	return rl.GetGlyphAtlasRec(f, 'H').Height * size * textScale() / float32(f.BaseSize)
 }
 
 // wrapped draws text broken into lines no wider than width.
 func (g *Game) wrapped(s string, x, y, size, width float32, color rl.Color) {
-	s = tr(s)
-	line := ""
-	flush := func() {
+	for _, line := range wrapLines(tr(s), size, width) {
 		g.text(line, x, y, size, color)
-		y += size * 1.3
-		line = ""
-	}
-	word := ""
-	for _, r := range s + " " {
-		if r != ' ' {
-			word += string(r)
-			continue
-		}
-		candidate := word
-		if line != "" {
-			candidate = line + " " + word
-		}
-		if line != "" && g.textWidth(candidate, size) > width {
-			flush()
-			candidate = word
-		}
-		line = candidate
-		word = ""
-	}
-	if line != "" {
-		flush()
+		y += size * 1.3 * textScale() // the text is drawn that much larger
 	}
 }
 
 func (g *Game) drawProgram() {
-	p := g.programs[g.program]
+	page := g.pageTitle()
 	if touch {
-		g.drawMenuHeader(p.Title, fmt.Sprintf("Ein leksjon er greidd med %d%% rette. «Lytt» spelar leksjonen utan spørsmål.", PassPercent), true)
+		// the header last, over what has scrolled up under it
+		defer g.drawMenuHeader(page, "", true)
+		defer coverAboveList()
 	} else {
-		g.drawButton(backButton, colButton, colInk, true)
-		g.text(p.Title, margin, 84, 36, colInk)
-		g.textRight(fmt.Sprintf("Ein leksjon er greidd med %d%% rette. «Lytt» spelar leksjonen utan spørsmål.", PassPercent), ScreenWidth-margin, 98, 18, colMuted)
+		// the explanation under the title, flush with it, as the question
+		// stands under the title of an exercise
+		// the title last, over what has scrolled up under it
+		defer g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+		ty := macTitleY(g.titleFont, macMenuTitle)
+		defer g.title(page, margin, ty, macMenuTitle, colInk)
+		defer coverAboveList()
 	}
 
-	for i, b := range g.lessonRows() {
+	rows := g.lessonRows()
+	titleSize := float32(20)
+	for titleSize > 13 {
+		fits := true
+		for _, b := range rows {
+			if g.textWidth(b.label, titleSize) > listenButton(b).rect.X-(b.rect.X+60)-16 {
+				fits = false
+			}
+		}
+		if fits {
+			break
+		}
+		titleSize--
+	}
+	pr := g.pageRows()
+	for k, b := range rows {
+		r := pr[k]
+		if r.p < 0 {
+			g.drawFreeRow(b, titleSize)
+			continue
+		}
+		p, i := g.programs[r.p], r.n
+		open := g.lessonOpen(r.p, i)
 		fill := colButton
-		if hovered(b) && !hovered(listenButton(b)) {
+		down := open && hovered(b) && !hovered(listenButton(b)) && !rulle.scrolling()
+		if down {
 			fill = colHover
 		}
-		if touch {
-			drawShape(b.rect, screenCorners(b.rect), fill)
+		lc := rowCorners(b.rect)
+		if open {
+			drawPuffy(b.rect, lc, fill, down)
 		} else {
-			rl.DrawRectangleRounded(b.rect, 0.3, 8, fill)
+			// not yet open: flat and faint, as an empty gjentaking card
+			drawShape(b.rect, lc, colOff)
+		}
+		if down {
+			b.rect.Y += sink // what stands on the row goes down with it
+		}
+		ink, muted := colInk, colMuted
+		if !open {
+			ink, muted = colFaint, colFaint
 		}
 		y := b.rect.Y + 9
 		if touch {
 			// number and title, and under them how it went
-			y = b.rect.Y + b.rect.Height/2 - 30
-			g.text(fmt.Sprintf("%d", i+1), b.rect.X+18, y, 20, colMuted)
-			g.text(b.label, b.rect.X+60, y, 20, colInk)
-			status, color := fmt.Sprintf("%d spørsmål", p.Lessons[i].Questions), colFaint
-			if best, tried := g.progress.best(p.ID, i); tried {
-				status, color = fmt.Sprintf("ikkje greidd · %d%%", best), colWrong
-				if best >= PassPercent {
-					status, color = fmt.Sprintf("greidd · %d%%", best), colRight
-				}
-			}
-			g.text(status, b.rect.X+60, y+34, 16, color)
+			// the two lines as one block on the row's middle, from the
+			// title's capitals to the status line's baseline
+			top := g.capOffsetIn(g.textFont, 20)
+			bottom := 34 + g.capOffsetIn(g.textFont, 16) + g.capHeight(g.textFont, 16)
+			// the stack of cards reaches a little below the digits
+			k := g.questionGlyphK(16)
+			bottom += (19*k-g.capHeight(g.textFont, 16))/2 + 1.5*k
+			y = b.rect.Y + b.rect.Height/2 - (top+bottom)/2
+			// the number alone on the row's middle
+			mid := b.rect.Y + b.rect.Height/2 - g.capOffsetIn(g.textFont, 20) - g.capHeight(g.textFont, 20)/2
+			g.text(fmt.Sprintf("%d", i+1), b.rect.X+18, mid, 20, muted)
+			g.text(b.label, b.rect.X+60, y+(20-titleSize)*textScale()/2, titleSize, ink)
+			cy := y + 34 + g.capOffsetIn(g.textFont, 16) + g.capHeight(g.textFont, 16)/2
+			g.lessonFacts(p.ID, i, b.rect.X+60, cy, 16, true)
 			g.drawButton(listenButton(b), colBackground, colInk, false)
 			continue
 		}
+		// the Mac: number and title on the left, how it went on the right,
+		// their capitals on the row's middle
+		y = b.rect.Y + b.rect.Height/2 - g.capOffsetIn(g.textFont, 20) - g.capHeight(g.textFont, 20)/2
+		g.text(fmt.Sprintf("%d", i+1), b.rect.X+18, y, 20, muted)
+		g.text(b.label, b.rect.X+60, y+(20-titleSize)*textScale()/2, titleSize, ink)
+		cy := y + g.capOffsetIn(g.textFont, 20) + g.capHeight(g.textFont, 20)/2
+		// what a lesson is and how it went, laid from the right: its
+		// cards against the listen button, every row's in one column, and
+		// the score, once tried, in a column to the left of them
+		cardsX := listenButton(b).rect.X - 16 - g.questionGlyphW(20) - g.widthIn(g.digitFont, "00", 20)
+		var questions int
+		if i < len(p.Lessons) {
+			questions = p.Lessons[i].Questions
+		}
+		g.questionCount(questions, cardsX, cy, 20)
 		if best, tried := g.progress.best(p.ID, i); tried {
-			color, word := colWrong, "ikkje greidd"
+			r := g.capHeight(g.textFont, 20) * 0.6
+			sx := cardsX - 20 - (2*r + 8 + g.widthIn(g.digitFont, "100%", 20))
+			c := colWrong
 			if best >= PassPercent {
-				color, word = colRight, "greidd"
+				c = colRight
 			}
-			g.textRight(fmt.Sprintf("%s · %d%%", word, best), b.rect.X+b.rect.Width-110, y, 20, color)
-		} else {
-			g.textRight(fmt.Sprintf("%d spørsmål", p.Lessons[i].Questions), b.rect.X+b.rect.Width-110, y, 20, colFaint)
+			drawSugarBall(sx+r, cy, r, c, true)
+			g.digits(fmt.Sprintf("%d%%", best), sx+2*r+8, g.digitsTop(cy, 20), 20, c)
 		}
 		lb := listenButton(b)
 		lfill := colBackground
 		if hovered(lb) {
 			lfill = rl.White
+			if darkTheme {
+				lfill = hoverOf(colBackground) // its ink is pale in the dark
+			}
 		}
 		g.drawButton(lb, lfill, colInk, false)
 	}
 }
 
+// drawFreeRow draws free practice's row: always open, its title in
+// line with the lessons' titles, on the row's middle; no number, no
+// score, nothing to listen to first.
+func (g *Game) drawFreeRow(b button, titleSize float32) {
+	down := hovered(b) && !rulle.scrolling()
+	fill := colButton
+	if down {
+		fill = colHover
+		b.rect.Y += sink
+	}
+	drawPuffy(b.rect, rowCorners(b.rect), fill, down)
+	f := g.textFont
+	y := b.rect.Y + b.rect.Height/2 - g.capOffsetIn(f, titleSize) -
+		g.capHeight(f, titleSize)/2
+	g.text(b.label, b.rect.X+60, y, titleSize, colInk)
+}
+
+// lessonFacts draws, from x on the middle line cy, what a lesson is: its
+// questions, as a stack of cards and their number; and once it has been
+// tried, how it went: a green ball and the best score when it is passed, a
+// red one when not, as the answers are marked. It returns the width; with
+// draw false it only measures.
+func (g *Game) lessonFacts(prog string, i int, x, cy, size float32, draw bool) float32 {
+	var questions int
+	for _, p := range g.programs {
+		if p.ID == prog {
+			questions = p.Lessons[i].Questions
+		}
+	}
+	w := g.questionGlyphW(size) + g.widthIn(g.digitFont, fmt.Sprint(questions), size)
+	if draw {
+		g.questionCount(questions, x, cy, size)
+	}
+	best, tried := g.progress.best(prog, i)
+	if !tried {
+		return w
+	}
+	c := colWrong
+	if best >= PassPercent {
+		c = colRight
+	}
+	r := g.capHeight(g.textFont, size) * 0.6
+	score := fmt.Sprintf("%d%%", best)
+	bx := x + w + size
+	if draw {
+		drawSugarBall(bx+r, cy, r, c, true)
+		g.digits(score, bx+2*r+8, g.digitsTop(cy, size), size, c)
+	}
+	return bx + 2*r + 8 + g.widthIn(g.digitFont, score, size) - x
+}
+
+// questionCount draws how many questions a lesson has: the stack of cards
+// the lesson's chip counts them with (drawProgressChip), and the number
+// beside it, from x, on the middle line cy.
+func (g *Game) questionCount(n int, x, cy, size float32) {
+	k := g.questionGlyphK(size) // the chip's glyph, as tall as the digits
+	cw, ch := 14*k, 19*k
+	drawCardStack(x, cy-ch/2+1.5*k, cw, ch, k)
+	g.digits(fmt.Sprint(n), x+g.questionGlyphW(size), g.digitsTop(cy, size), size, colFaint)
+}
+
+// digitsTop is where to draw digits of the given size so their middle is
+// on cy. A number after a glyph is always in the digit font.
+func (g *Game) digitsTop(cy, size float32) float32 {
+	return cy - g.capOffsetIn(g.digitFont, size) - g.capHeight(g.digitFont, size)/2
+}
+
+// questionGlyphW is how far from the glyph's left edge its number begins.
+func (g *Game) questionGlyphW(size float32) float32 {
+	k := g.questionGlyphK(size)
+	return 14*k + 5*k + 8
+}
+
+// questionGlyphK scales the glyph so the front card stands a little
+// taller than the digits beside it.
+func (g *Game) questionGlyphK(size float32) float32 {
+	return g.capHeight(g.textFont, size) * 1.2 / 19
+}
+
 func (g *Game) drawExercise() {
-	if touch {
-		defer g.drawPiano() // last: the piano lies over the buttons
-	}
 	now := rl.GetTime()
-	if touch {
-		l := g.phone()
-		// the panels first: the feedback text lies on the answer panel
-		drawShape(l.dock, l.dockCorners, colButton)
-		drawShape(l.panel, corners{panelRound, panelRound, panelRound, panelRound}, colButton)
-		drawShape(l.head.panel, l.head.corners, colButton)
-		back := backButton
-		back.onPanel = true
-		g.drawButton(back, colButton, colInk, true)
+	defer g.drawBonusFrame(now) // after the piano: its gold frame in the bonus round
+	defer g.drawPiano()         // last but one: the piano lies over the buttons
+	g.drawExerciseFrame(now)
+
+	// the title alone: no line under it (the buttons, the chips and the
+	// sound say what there is to do)
+	title, subtitle := g.lessonTitle(), ""
+	if g.mode == modeBlitz {
+		title = fmt.Sprintf("Nivå %d", g.blitz.level+1) // the game's title is its level
+	}
+	textEnd := g.drawExerciseHead(title, subtitle, now)
+
+	if g.circle() && !touch {
+		// the Mac: the circle stands where the staff does
+		g.bandCanvas = rl.Rectangle{}
 	} else {
-		g.drawButton(backButton, colButton, colInk, true)
+		g.drawStaff()
 	}
-	title := g.lesson.Title
-	if g.program >= 0 {
-		title = fmt.Sprintf("%s %d: %s", g.programs[g.program].Title, g.lessonNo+1, g.lesson.Title)
-	}
-	subtitle := kindQuestions[g.kind]
-	switch {
-	case g.listen:
-		title = "Lytt – " + title
-		subtitle = "Ingen spørsmål. Klikk på eit namn for å høyra det frå same grunntone."
-	case g.review:
-		subtitle += " (" + styleNames[g.style] + ")"
-	}
-	if touch {
-		// beside the back button: the title, and under it the question
-		// and how it goes; the stars at the right
-		hd := header(g.free())
-		x := hd.titleX
-		g.text(title, x, hd.titleY, titleSize, colInk)
-		g.headTitle = title
-		status := ""
-		switch {
-		case g.listen:
-		case g.review:
-			status = fmt.Sprintf("%d av %d rette · %d kort att", g.right, g.total, g.cards.dueCount(time.Now()))
-		case g.lesson.Questions > 0:
-			status = fmt.Sprintf("Spørsmål %d av %d · %d rette", g.asked, g.lesson.Questions, g.right)
-		default:
-			status = fmt.Sprintf("%d av %d rette", g.right, g.total)
-		}
-		if !g.listen {
-			subtitle += "   " + status
-		}
-		g.text(subtitle, x, hd.titleY+titleSize*textScale()+titleGap, subSize, colMuted)
-		g.headSub = subtitle
-		headerSub = subtitle
-		if !g.listen {
-			g.drawStarChip(hd.stars)
-		}
-	} else {
-		g.text(title, margin, 80, 28, colInk)
-		g.text(subtitle, margin, 116, 20, colMuted)
+	if g.circle() {
+		g.drawCircleBoard()
 	}
 
-	switch {
-	case g.listen || touch:
-	case g.review:
-		g.textRight(fmt.Sprintf("%d av %d rette", g.right, g.total), ScreenWidth-margin, 36, 24, colInk)
-		g.textRight(fmt.Sprintf("%d kort att", g.cards.dueCount(time.Now())), ScreenWidth-margin, 70, 20, colMuted)
-	default:
-		g.textRight(fmt.Sprintf("%d av %d rette", g.right, g.total), ScreenWidth-margin, 36, 24, colInk)
-		if g.lesson.Questions > 0 {
-			g.textRight(fmt.Sprintf("Spørsmål %d av %d", g.asked, g.lesson.Questions), ScreenWidth-margin, 70, 20, colMuted)
-		} else if g.streak > 1 {
-			g.textRight(fmt.Sprintf("%d på rad", g.streak), ScreenWidth-margin, 70, 20, colMuted)
-		}
-	}
-
-	if !g.listen && !touch {
-		g.drawStars(ScreenWidth-margin, 100)
-	}
-
-	g.drawStaff()
-
-	feedbackY, fx := float32(392), ScreenWidth/2
-	if touch {
-		feedbackY, fx = g.phone().feedbackY, g.phone().feedbackX
-	}
-	name := g.shapeOf(g.q.choice).name
-	if touch && g.phone().feedOwn && (g.answered || g.listen || g.vesle) {
-		// the feedback board floats in the header, left of the stars, sized to its text
-		hd := header(g.free())
-		w := float32(520)
-		line1 := "Rett! Det var " + name + "."
-		if g.chosen != g.q.choice {
-			line1 = "Feil. Det var " + name + ", ikkje " + g.shapeOf(g.chosen).name + "."
-		}
-		w = max(w, g.textWidth(line1, 26)+2*pad)
-		right := g.starChipRect(hd.stars).X - pad
-		// it fills the bar from the end of the title text to the stars
-		left := hd.titleX + max(g.textWidth(g.headTitle, titleSize), g.textWidth(g.headSub, subSize)) + pad
-		if right-left > w {
-			w = right - left
-		}
-		board := rl.NewRectangle(right-w, hd.back.rect.Y, w, hd.back.rect.Height)
-		drawShape(rl.NewRectangle(board.X, board.Y+4, board.Width, board.Height), corners{small, small, small, small}, rl.NewColor(0, 0, 0, 24))
-		drawShape(board, corners{small, small, small, small}, colKey)
-		fx = board.X + board.Width/2
-		feedbackY = board.Y + (board.Height-(feedSize+lineSize)*textScale()-lineGap)/2
-	}
-	switch {
-	case g.listen:
-		g.textCentered(name, fx, feedbackY-4, 32, colRight)
-	case g.answered && g.chosen == g.q.choice:
-		g.textCentered("Rett! Det var "+name+".", fx, feedbackY, 26, colRight)
-	case g.answered:
-		g.textCentered("Feil. Det var "+name+", ikkje "+g.shapeOf(g.chosen).name+".", fx, feedbackY, 26, colWrong)
-	case g.vesle:
-		g.textCentered("vesle ...", fx, feedbackY, 26, colMuted)
-	}
-	if g.answered && !g.listen {
-		switch {
-		case g.comparing():
-			line := "Høyr skilnaden ..."
-			for _, seg := range g.compare {
-				if now >= seg.at {
-					line = "Høyr skilnaden – " + seg.text
-				}
-			}
-			g.textCentered(line, fx, feedLine2(feedbackY), 20, colInk)
-		case g.bonus.state == bonusPending:
-			g.drawBonusLine(fx, feedLine2(feedbackY), now)
-		case g.bonus.state == bonusWrong || g.bonus.state == bonusSkipped:
-			line := "Tonen var " + g.bonus.names[0] + "."
-			if k := g.bonus.key - 1; k >= 0 && g.bonus.state == bonusWrong {
-				line = "Du spela " + pitchNames[k] + ". Tonen var " + g.bonus.names[0] + "."
-			}
-			lineColor := colMuted
-			if g.bonus.key > 0 && g.bonus.state == bonusWrong {
-				lineColor = colWrong // a wrong key: say so in red, like the key
-			}
-			if g.review {
-				line += "  Kjem att " + inWords(g.nextDue) + "."
-			}
-			g.textCentered(line, fx, feedLine2(feedbackY), 20, lineColor)
-		case g.review:
-			g.textCentered("Dette kortet kjem att "+inWords(g.nextDue)+".", fx, feedLine2(feedbackY), 18, colMuted)
-		}
+	// No written feedback: the voice, the colours, the rings and the flashes
+	// say it (as decided, 2026-12-07); listening, too, names what it plays
+	// in flashes (showShape). Only V on the Mac shows that a minor interval
+	// is coming.
+	fx, feedbackY := g.feedbackSpot(textEnd)
+	if g.vesle {
+		g.textHalo("vesle ...", fx, feedbackY, 26, colMuted)
 	}
 
 	locked := !g.answered && now < g.unlockAt
+	g.drawTimer(now)
 
 	for i, b := range g.buttons {
 		fill, ink := colButton, colInk
 		switch {
 		case g.answered && i == g.q.choice:
-			fill, ink = colRight, rl.White
+			fill, ink = colRight, colWhite
+			if g.chosen == i && g.mode != modeListen {
+				b.rect = grow(b.rect, swell(now-g.juice.rightAt, 0.12))
+			}
 		case g.answered && i == g.chosen:
-			fill, ink = colWrong, rl.White
+			fill, ink = colWrong, colWhite
 		case !g.enabled[i]:
 			fill, ink = colOff, colFaint
 		case locked:
 			ink = colMuted
 		}
-		g.drawButton(b, fill, ink, g.listen || (!g.answered && !locked && g.enabled[i]))
+		g.drawButton(b, fill, ink, g.mode == modeListen || g.editing || (!g.answered && !locked && g.enabled[i]))
 	}
 
+	// while the difference is played, the notes on the staff glow as they
+	// sound (glowNotes); the answers have no rings of their own
+
 	replay, next, mode := g.controlButtons()
-	if g.listen {
+	if g.mode == modeListen {
 		replay.label = "Pause"
 		if g.paused {
 			replay.label = "Hald fram"
@@ -650,7 +880,13 @@ func (g *Game) drawExercise() {
 		g.drawButton(next, colButton, colInk, true)
 		return
 	}
-	g.drawButton(replay, colButton, colInk, true)
+	if g.missed() {
+		// after a wrong answer it plays the difference again: yellow, named so
+		replay.label = "Høyr skilnaden"
+		g.drawButton(replay, colStar, colOnStar, true) // dark on yellow, in either theme
+	} else {
+		g.drawButton(replay, colButton, colInk, true)
+	}
 	if g.answered {
 		if g.lastQuestion() {
 			next.label = "Sjå resultatet"
@@ -658,190 +894,17 @@ func (g *Game) drawExercise() {
 		if g.bonus.state == bonusPending {
 			next.label = "Hopp over bonus"
 		}
-		g.drawButton(next, colInk, rl.White, true)
+		g.drawButton(next, colInkFill, colOnInk, true)
 	} else {
 		g.drawButton(next, colOff, colFaint, false)
 	}
-	if g.free() {
-		mode.label = "Retning: " + styleNames[g.style]
-		if touch {
-			mode.label = styleNames[g.style]
-		}
+	if g.mode == modeFree {
+		mode.label = g.styleLabel()
 		g.drawButton(mode, colButton, colInk, true)
 	}
-	if g.free() && !touch {
-		g.textCentered("Høgreklikk på eit intervall for å ta det ut av eller inn i øvinga.", ScreenWidth/2, ScreenHeight-30, 16, colMuted)
-	}
 }
 
-func (g *Game) drawResult() {
-	p := g.programs[g.program]
-	pct := g.percent()
-	g.textCentered(fmt.Sprintf("%s %d: %s", p.Title, g.lessonNo+1, g.lesson.Title), ScreenWidth/2, 170, 26, colMuted)
-	color, verdict := colWrong, fmt.Sprintf("Ikkje greidd enno. Du treng %d%%.", PassPercent)
-	if pct >= PassPercent {
-		color, verdict = colRight, "Leksjonen er greidd."
-	}
-	score := fmt.Sprintf("%d%%", pct)
-	scoreWidth := rl.MeasureTextEx(g.bigFont, score, bigScoreSize, 0).X
-	rl.DrawTextEx(g.bigFont, score, rl.NewVector2((ScreenWidth-scoreWidth)/2, 240), bigScoreSize, 0, color)
-	g.textCentered(fmt.Sprintf("%d av %d rette", g.right, g.total), ScreenWidth/2, 370, 28, colInk)
-	g.textCentered(verdict, ScreenWidth/2, 420, 24, color)
-
-	again, next, back := resultButtons()
-	g.drawButton(again, colButton, colInk, true)
-	if g.hasNextLesson() {
-		fill, ink := colButton, colInk
-		if pct >= PassPercent {
-			fill, ink = colInk, rl.White
-		}
-		g.drawButton(next, fill, ink, true)
-	} else {
-		g.drawButton(next, colOff, colFaint, false)
-	}
-	g.drawButton(back, colButton, colInk, true)
-}
-
-// drawStaff writes the first tone, and all the others once the answer is given.
-// staffWidth is the length of the staff: room for the clef and the notes.
-func (g *Game) staffWidth() float32 {
-	const lead = 170
-	width := float32(440)
-	if g.style != styleTogether {
-		spacing := [...]float32{130, 92, 64}[g.kind]
-		width = max(width, lead+float32(len(g.order()))*spacing)
-	}
-	return width
-}
-
-func (g *Game) drawStaff() {
-	const staffY = 300 // bottom line
-	e := g.engraver
-	buf := g.buffer
-	buf.Clear()
-
-	tones := g.order()
-	together := g.style == styleTogether
-	spacing := [...]float32{130, 92, 64}[g.kind]
-
-	const lead = 170 // from the start of the staff to the first notehead
-	width := g.staffWidth()
-	staffX := (ScreenWidth - width) / 2
-	if touch {
-		// On a phone the staff is drawn larger, as large as fits between the
-		// header and the feedback text. The staff with its notes, high and low,
-		// takes up about y 150 to 370 of the canvas.
-		l := g.phone()
-		zoom := l.staff.Height / (staffBlockBottom - staffBlockTop)
-		scale, offset := viewScale()
-		rl.EndMode2D()
-		rl.BeginMode2D(rl.Camera2D{
-			Offset: rl.NewVector2(offset.X+(l.staff.X+l.staff.Width/2)*scale, offset.Y+(l.staff.Y+l.staff.Height/2)*scale),
-			Target: rl.NewVector2(ScreenWidth/2, (staffBlockTop+staffBlockBottom)/2),
-			Zoom:   scale * zoom,
-		})
-		defer func() { rl.EndMode2D(); rl.BeginMode2D(viewCamera()) }()
-	}
-
-	e.Staff(buf, staffX, staffY, width, renderer.Black)
-	e.Barline(buf, staffX, staffY, renderer.Black)
-	e.Barline(buf, staffX+width, staffY, renderer.Black)
-	e.Clef(buf, "gClef", staffX+units.StaffSpacesToPixels(0.6), staffY, renderer.Black)
-
-	const head = "noteheadWhole"
-	headWidth := e.GlyphWidth(head)
-	ink := inkRight
-	if g.answered && g.chosen != g.q.choice {
-		ink = inkWrong
-	}
-	firstX := staffX + lead
-
-	if together {
-		firstX = staffX + 250
-		accidentals := 0
-		for _, t := range tones {
-			if t.accidental != "" {
-				accidentals++
-			}
-		}
-		columns := 2
-		if accidentals > 2 {
-			columns = 3
-		}
-		// from the top down, so stacked accidentals can zigzag out of each other's way
-		seen := 0
-		for i := len(tones) - 1; i >= 0; i-- {
-			t := tones[i]
-			if i > 0 && !g.revealed() {
-				continue
-			}
-			color := ink
-			if i == 0 {
-				color = renderer.Black
-			}
-			x := firstX
-			shift := float32(0)
-			if i > 0 && t.diatonic-tones[i-1].diatonic == 1 {
-				x += headWidth // a second cannot be stacked
-				shift = headWidth
-			}
-			if t.accidental != "" {
-				shift += float32(seen%columns) * units.StaffSpacesToPixels(1.2)
-				seen++
-			}
-			e.Note(buf, head, x, staffY, staffPos(t.diatonic), t.accidental, shift, color)
-		}
-	} else {
-		for i, t := range tones {
-			if i > 0 && !g.revealed() {
-				break
-			}
-			color := ink
-			if i == 0 {
-				color = renderer.Black
-			}
-			e.Note(buf, head, firstX+float32(i)*spacing, staffY, staffPos(t.diatonic), t.accidental, 0, color)
-		}
-	}
-	// The tones not yet shown are marked by a band that covers every height
-	// a note can land on, so its placement gives nothing away. It is drawn
-	// first, so the staff lines and the first note lie on top of it.
-	pad := units.StaffSpacesToPixels(0.6)
-	left, right := firstX+spacing-pad, firstX+float32(len(tones)-1)*spacing+headWidth+pad
-	if together {
-		left, right = firstX-pad, firstX+2*headWidth+pad
-	}
-	top := staffY - units.StaffSpacesToPixels(4+3.5)
-	bottom := staffY + units.StaffSpacesToPixels(3.5)
-	band := rl.NewRectangle(left, top, right-left, bottom-top)
-	{
-		// the band stays, also once the notes are shown: they lie on top of it
-		roundness := 2 * small / min(right-left, bottom-top) // same corner as the buttons
-		rl.DrawRectangleRounded(band, roundness, 8, colUnknown)
-	}
-	// A right name stays where it was typed, as the label of the note. It is
-	// drawn before the notes, so the note lies on top of it.
-	if b := g.bonus; b.state == bonusWon || b.state == bonusSlow {
-		g.drawLabel(b.typed, band, colRight)
-		if b.state == bonusWon {
-			x := band.X + band.Width/2 + g.textWidth(b.typed, labelSize)/2 + 14
-			drawStar(x, band.Y+band.Height-12-labelSize/2, 9, colStar)
-		}
-	}
-	buf.Execute(g.renderer)
-
-	// In the bonus round the typed name labels the hidden note, and the lower
-	// edge of the band is the time left for a star. Nothing stands there
-	// before the first letter.
-	if g.bonus.state == bonusPending {
-		cx := band.X + band.Width/2
-		g.drawLabel(g.bonus.typed, band, colInk)
-		if left := float32((g.bonus.until - rl.GetTime()) / bonusSeconds); left > 0 {
-			w := (band.Width - 20) * left
-			rl.DrawRectangleRounded(rl.NewRectangle(cx-w/2, band.Y+band.Height-8, w, 3), 1, 4, colStar)
-		}
-	}
-}
+func (g *Game) drawResult() { g.drawLessonBoard() }
 
 // labelSize is the text size of the typed tone name.
 const labelSize = 28
@@ -857,7 +920,13 @@ func (g *Game) drawLabel(word string, band rl.Rectangle, color rl.Color) {
 }
 
 func (g *Game) drawReviewDone() {
-	g.drawButton(backButton, colButton, colInk, true)
+	if g.reviewBoard() {
+		g.drawReviewBoard()
+		return
+	}
+	if touch {
+		g.drawButton(backButton, colButton, colInk, true)
+	}
 	if g.cards.count() == 0 {
 		g.textCentered("Ingen kort enno", ScreenWidth/2, 280, 40, colInk)
 		g.textCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", ScreenWidth/2, 350, 22, colMuted)
@@ -865,150 +934,35 @@ func (g *Game) drawReviewDone() {
 	}
 	g.textCentered("Ferdig for no", ScreenWidth/2, 260, 40, colInk)
 	if g.total > 0 {
-		g.textCentered(fmt.Sprintf("%d av %d rette i denne økta.", g.right, g.total), ScreenWidth/2, 330, 26, colInk)
+		// the words turned before the numbers go in: «av» is «of» here
+		done := fmt.Sprintf(tr("%d av %d rette i denne økta."),
+			g.right, g.total)
+		g.textCentered(done, ScreenWidth/2, 330, 26, colInk)
 	}
 	if soonest, ok := g.cards.soonest(); ok {
 		g.textCentered("Neste kort er klart "+inWords(soonest)+".", ScreenWidth/2, 380, 22, colMuted)
 	}
 }
 
-var kindLabels = [...]string{"Intervall", "Akkord", "Skala"}
+var kindLabels = [...]string{"Intervall", "Akkord", "Skala", "Tonetrinn"}
 var rootNames = [...]string{"C", "D", "E", "F", "G", "A", "H"}
-
-func (g *Game) drawStats() {
-	g.drawButton(backButton, colButton, colInk, true)
-	g.text("Statistikk", margin, 84, 36, colInk)
-	st := g.stats
-	if st.answers == 0 && st.bonus.rounds == 0 {
-		g.text("Ingen svar er loggførte enno. Kvart svar frå no av blir skrive ned.", margin, 150, 22, colMuted)
-		return
-	}
-	if st.answers > 0 {
-		g.textRight(fmt.Sprintf("%d svar sidan %s, %d av dei feil.", st.answers, st.since.Format("02.01.2006"), st.wrong), ScreenWidth-margin, 98, 18, colMuted)
-	}
-
-	// left column: which shapes are taken for which
-	const colWidth = 530
-	g.text("Forvekslingar", margin, 142, 22, colInk)
-	if len(st.confusions) == 0 {
-		g.text("Ingen feil enno.", margin, 180, 18, colMuted)
-	}
-	const h, gap = 62, 7
-	for i, cf := range st.confusions {
-		if i == 8 {
-			break
-		}
-		y := 178 + float32(i)*(h+gap)
-		rl.DrawRectangleRounded(rl.NewRectangle(margin, y, colWidth, h), 0.2, 8, colButton)
-		names := shapes[cf.kind]
-		g.text(fmt.Sprintf("%s: %s høyrt som %s", kindLabels[cf.kind], names[cf.asked].name, names[cf.chosen].name), margin+14, y+10, 18, colInk)
-		g.textRight(fmt.Sprintf("%d av %d", cf.count, cf.askedTotal), margin+colWidth-14, y+10, 18, colWrong)
-
-		var styles, roots []string
-		for s, n := range cf.byStyle {
-			if n > 0 {
-				styles = append(styles, fmt.Sprintf("%s %d", styleNames[s], n))
-			}
-		}
-		for r, n := range cf.byRoot {
-			if n > 0 {
-				roots = append(roots, fmt.Sprintf("%s %d", rootNames[r], n))
-			}
-		}
-		g.text(strings.Join(styles, ", ")+"  ·  grunntone "+strings.Join(roots, ", "), margin+14, y+36, 16, colMuted)
-	}
-
-	// right column: the bonus rounds, per interval and per tone
-	x := float32(margin + colWidth + 30)
-	bs := st.bonus
-	g.text("Bonus: tonenamn", x, 142, 22, colInk)
-	if bs.rounds == 0 {
-		g.text("Ingen bonusrundar enno.", x, 180, 18, colMuted)
-		return
-	}
-	g.text(fmt.Sprintf("%d rundar: %d stjerner, %d rette men seine, %d feil, %d hoppa over", bs.rounds, bs.stars, bs.slow, bs.wrong, bs.skipped), x, 178, 16, colMuted)
-
-	y := float32(212)
-	table := func(title string, rows []tally) {
-		g.text(title, x, y, 18, colInk)
-		y += 28
-		for i, t := range rows {
-			if i == 8 {
-				break
-			}
-			rl.DrawRectangleRounded(rl.NewRectangle(x, y, colWidth, 28), 0.3, 8, colButton)
-			g.text(t.name, x+14, y+5, 18, colInk)
-			color := colRight
-			if t.right < t.total {
-				color = colWrong
-			}
-			g.text(fmt.Sprintf("%d av %d rette", t.right, t.total), x+190, y+5, 18, color)
-
-			// what was typed instead, most frequent first
-			var typed []string
-			for name := range t.typed {
-				typed = append(typed, name)
-			}
-			sort.Slice(typed, func(a, b int) bool {
-				if t.typed[typed[a]] != t.typed[typed[b]] {
-					return t.typed[typed[a]] > t.typed[typed[b]]
-				}
-				return typed[a] < typed[b]
-			})
-			for j, name := range typed {
-				typed[j] = fmt.Sprintf("%s %d", name, t.typed[name])
-			}
-			if len(typed) > 0 {
-				g.textRight("skreiv: "+strings.Join(typed, ", "), x+colWidth-14, y+6, 16, colMuted)
-			}
-			y += 33
-		}
-		y += 14
-	}
-	table("Etter intervall", bs.byInterval)
-	table("Etter tone", bs.byTone)
-}
 
 // drawStar draws a five-pointed star centred on (cx, cy).
 func drawStar(cx, cy, r float32, color rl.Color) {
-	var pts [10]rl.Vector2
-	for i := range pts {
-		radius := float64(r)
-		if i%2 == 1 {
-			radius *= 0.42
-		}
-		angle := -math.Pi/2 + float64(i)*math.Pi/5
-		pts[i] = rl.NewVector2(cx+float32(radius*math.Cos(angle)), cy+float32(radius*math.Sin(angle)))
-	}
-	centre := rl.NewVector2(cx, cy)
-	for i := range pts {
-		rl.DrawTriangle(centre, pts[(i+1)%10], pts[i], color) // counter-clockwise on screen
-	}
+	drawSugarStar(cx, cy, r*1.12, true)
 }
 
-// drawBonusLine asks for the hidden tone; the name is typed onto the band
-// over that tone on the staff.
-func (g *Game) drawBonusLine(x, y float32, now float64) {
-	which := "den andre tonen"
-	if g.style == styleTogether {
-		which = "den øvste tonen"
-	}
-	line := "Bonus: namnet på " + which + "?"
-	late := now > g.bonus.until
-	if late {
-		line = "For seint for stjerne."
-	}
-	if !late {
-		drawStar(x-g.textWidth(line, 20)/2-18, y+11, 10, colStar)
-	}
-	g.textCentered(line, x, y, 20, colInk)
+// drawStarOf draws the star by a count of n stars: empty while there are
+// none, as a ball is a ring until it is won.
+func drawStarOf(cx, cy, r float32, n int) {
+	drawSugarStar(cx, cy, r*1.12, n > 0)
 }
 
 // drawStarChip shows the number of stars on a chip in the header.
 // starChipRect is the star box fitted to what is in it, with the common gap
 // on each side and room for its corner curve; its right edge stays put.
 func (g *Game) starChipRect(b button) rl.Rectangle {
-	w := g.textWidth(fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
+	w := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	right := b.rect.X + b.rect.Width
 	r := b.rect
 	r.Width = w + 2*pad + max(b.corners[1], b.corners[2])*(1-0.7071)
@@ -1019,17 +973,19 @@ func (g *Game) starChipRect(b button) rl.Rectangle {
 func (g *Game) drawStarChip(b button) {
 	count := fmt.Sprint(g.progress.Stars)
 	const size, r = 30, 18
-	w := g.textWidth(count, size) + 2*r + 12
+	w := g.widthIn(g.digitFont, count, size) + 2*r + 12
 	b.rect = g.starChipRect(b)
-	g.drawButton(button{rect: b.rect, corners: b.corners, onPanel: true}, colButton, colInk, false)
+	// the chip swells when a won star lands in it
+	f := swell(rl.GetTime()-g.juice.starLandAt, 0.16)
+	g.drawButton(button{rect: grow(b.rect, f), corners: b.corners, onPanel: true}, colButton, colInk, false)
 	// centred in the part of the box inside its corner curves: a large
 	// corner on one side takes room there, so the content moves away from it
 	inL := max(b.corners[0], b.corners[3]) * (1 - 0.7071) // how far each curve reaches in at mid-height of the corner
 	inR := max(b.corners[1], b.corners[2]) * (1 - 0.7071)
 	x := b.rect.X + inL + (b.rect.Width-inL-inR-w)/2
 	cy := b.rect.Y + b.rect.Height/2
-	drawStar(x+r, cy, r, colStar)
-	g.text(count, x+2*r+12, cy-size*textScale()/2, size, colInk)
+	drawStarOf(x+r, cy, r, g.progress.Stars)
+	g.digits(count, x+2*r+12, cy-size*textScale()/2, size, colInk)
 }
 
 // drawStars shows the number of bonus stars, right-aligned at (right, y).
@@ -1037,7 +993,118 @@ func (g *Game) drawStars(right, y float32) {
 	count := fmt.Sprint(g.progress.Stars)
 	w := g.textWidth(count, 20)
 	g.text(count, right-w, y, 20, colInk)
-	drawStar(right-w-16, y+10, 10, colStar)
+	drawStarOf(right-w-16, y+10, 10, g.progress.Stars)
+}
+
+// macMenuEscY is where a Mac menu page's back button stands: escGap
+// under the title's capitals, the same on every page.
+func macMenuEscY(f rl.Font) float32 {
+	capH := rl.GetGlyphAtlasRec(f, 'H').Height * macMenuTitle *
+		textScale() / float32(f.BaseSize)
+	return margin + capH + escGap
+}
+
+// escGap is the air between the ink above the back button and its top.
+const escGap = 16
+
+// listenBubble draws «Lytt» before a title whose text is drawn at y in
+// font f at size, its left edge at x, and gives how much room it takes
+// with the gap after it. It is drawn as a chosen setting is in Kommunikator
+// (Prikkord): the word in the dot font, in a frame of dots round
+// its letters, the same air on every side; in the ink's colour, white in
+// the dark.
+func (g *Game) listenBubble(x, y float32, f rl.Font, size float32) float32 {
+	ts, dot, w, h := g.listenBubbleSize(f, size)
+	mid := y + g.capOffsetIn(f, size) + g.capHeight(f, size)/2
+	frame := rl.NewRectangle(x+dot/2, mid-h/2+dot/2, w-dot, h-dot)
+	drawDotFrame(frame, dot, dot, colInk)
+	// the letters' ink in the middle of the frame
+	df := g.digitFont
+	top := mid - (g.capHeight(df, ts)+g.descent(df, "Lytt", ts))/2
+	g.textIn(df, "Lytt", x+dot*1.5-g.inkLeft(df, "Lytt", ts), top-g.capOffsetIn(df, ts), ts, colInk)
+	return w + g.capHeight(f, size)*0.5
+}
+
+// listenBubbleSize is the text size, the dots' spacing, and the width and
+// height of the «Lytt» frame before a title in font f at size.
+func (g *Game) listenBubbleSize(f rl.Font, size float32) (ts, dot, w, h float32) {
+	df := g.digitFont
+	// its capitals as tall as the title's: the word stands as large as it
+	ts = size * g.capHeight(f, size) / max(1, g.capHeight(df, size))
+	dot = g.capHeight(df, ts) * 0.3
+	inkW := g.widthIn(df, "Lytt", ts) - g.inkLeft(df, "Lytt", ts)
+	inkH := g.capHeight(df, ts) + g.descent(df, "Lytt", ts)
+	// a dot's air round the letters, then the dots, half a dot each side
+	return ts, dot, inkW + 3*dot, inkH + 3*dot
+}
+
+// listenBubbleWidth is the room the frame takes, with the gap after it.
+func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
+	_, _, w, _ := g.listenBubbleSize(f, size)
+	return w + g.capHeight(f, size)*0.5
+}
+
+// descent is how far the letters of s in font f reach below the baseline.
+func (g *Game) descent(f rl.Font, s string, size float32) float32 {
+	base := float32(rl.GetGlyphInfo(f, 'H').OffsetY) + rl.GetGlyphAtlasRec(f, 'H').Height
+	low := base
+	for _, r := range tr(s) {
+		low = max(low, float32(rl.GetGlyphInfo(f, r).OffsetY)+rl.GetGlyphAtlasRec(f, r).Height)
+	}
+	return (low - base) * size * textScale() / float32(f.BaseSize)
+}
+
+// drawDotFrame draws a rounded frame of round dots along r's edge, step
+// apart, its corners of the given radius.
+func drawDotFrame(r rl.Rectangle, step, radius float32, color rl.Color) {
+	radius = min(radius, r.Width/2, r.Height/2)
+	straightW, straightH := r.Width-2*radius, r.Height-2*radius
+	arc := float32(math.Pi) / 2 * radius
+	total := 2*straightW + 2*straightH + 4*arc
+	n := max(4, int(total/step+0.5))
+	step = total / float32(n) // the dots evenly round, none doubled where it closes
+	at := func(d float32) rl.Vector2 {
+		// along the top, round the top right corner, down the right, and so on
+		segs := []float32{straightW, arc, straightH, arc, straightW, arc, straightH, arc}
+		for i, l := range segs {
+			if d > l {
+				d -= l
+				continue
+			}
+			t := d / max(l, 0.0001)
+			cx := [4]float32{r.X + r.Width - radius, r.X + r.Width - radius, r.X + radius, r.X + radius}
+			cy := [4]float32{r.Y + radius, r.Y + r.Height - radius, r.Y + r.Height - radius, r.Y + radius}
+			switch i {
+			case 0:
+				return rl.NewVector2(r.X+radius+t*straightW, r.Y)
+			case 2:
+				return rl.NewVector2(r.X+r.Width, r.Y+radius+t*straightH)
+			case 4:
+				return rl.NewVector2(r.X+r.Width-radius-t*straightW, r.Y+r.Height)
+			case 6:
+				return rl.NewVector2(r.X, r.Y+r.Height-radius-t*straightH)
+			default:
+				k := i / 2
+				a := float64(-math.Pi/2 + float64(k)*math.Pi/2 + float64(t)*math.Pi/2)
+				return rl.NewVector2(cx[k]+radius*float32(math.Cos(a)), cy[k]+radius*float32(math.Sin(a)))
+			}
+		}
+		return rl.NewVector2(r.X+radius, r.Y)
+	}
+	for i := range n {
+		rl.DrawCircleV(at(float32(i)*step), step/4, color)
+	}
+}
+
+// escH is the height of the Mac's small back button.
+const escH = 40
+
+// drawEscUnder draws the Mac's small back button at x, y, under a title
+// and its line, with its key, esc, in its corner: not everyone knows
+// Escape goes back. A press on it is taken as Escape (escButton).
+func (g *Game) drawEscUnder(x, y float32) {
+	g.escRect = rl.NewRectangle(x, y, 90, escH)
+	g.drawButton(button{rect: g.escRect, label: "‹", key: "esc"}, colButton, colInk, true)
 }
 
 // drawReturnKey draws the Return symbol of a Mac keyboard: an arrow that
@@ -1049,4 +1116,35 @@ func drawReturnKey(x, y, size float32, color rl.Color) {
 	rl.DrawLineEx(rl.NewVector2(right, mid), rl.NewVector2(x, mid), thick, color)
 	rl.DrawLineEx(rl.NewVector2(x, mid), rl.NewVector2(x+size*0.3, mid-size*0.28), thick, color)
 	rl.DrawLineEx(rl.NewVector2(x, mid), rl.NewVector2(x+size*0.3, mid+size*0.28), thick, color)
+}
+
+// The gold frame of the bonus round: its gap round the piano, its line, and
+// the room the two take beside it (the phone's layout keeps it over the piano).
+const (
+	bonusFrameGap   = pad / 2
+	bonusFrameThick = 6
+	bonusFrameRoom  = bonusFrameGap + bonusFrameThick
+)
+
+// drawBonusFrame lights the piano in gold during the bonus round: that is
+// where the hidden tone is played.
+func (g *Game) drawBonusFrame(now float64) {
+	if g.bonus.state != bonusPending || g.juice.starWon {
+		return // once a star is won in a run, the bonus is known: no hint
+	}
+	// round what is drawn of the piano, the same gap on every side
+	p := pianoDrawn(g.pianoRect())
+	pulse := float32(0.5 + 0.5*math.Sin(now*4))
+	// the gap as small as the screen's edge needs, where the piano comes
+	// near it (lying down it reaches almost to the bottom): the frame, its
+	// line drawn outside it, is never cut off
+	const thick = bonusFrameThick
+	gap := float32(bonusFrameGap)
+	if room := ScreenHeight - (p.Y + p.Height) - thick - 1; room < gap {
+		gap = max(3, room)
+	}
+	r := rl.NewRectangle(p.X-gap, p.Y-gap, p.Width+2*gap, p.Height+2*gap)
+	c := colStar
+	c.A = uint8(150 + 100*pulse)
+	rl.DrawRectangleRoundedLinesEx(r, 0.08, 8, thick-2+2*pulse, c)
 }

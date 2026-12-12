@@ -9,13 +9,9 @@ const (
 	kindInterval kind = iota
 	kindChord
 	kindScale
+	kindDegree // a degree of a key, heard against a cadence (tonetrinn.go)
+	kindRhythm // a bar heard and played in; a screen of its own (rytme.go)
 )
-
-var kindQuestions = [...]string{
-	"Kva intervall høyrer du?",
-	"Kva akkord høyrer du?",
-	"Kva skala høyrer du?",
-}
 
 // style is the way the tones are played.
 type style int
@@ -54,6 +50,26 @@ const (
 	r8
 )
 
+// Indices into shapes[kindInterval] after the twelve: the augmented and
+// diminished intervals. Each sounds as one of the twelve and is told from
+// it only as written, so they are asked in reading lessons alone, with
+// the notes shown (Lesson.written), and never by ear: not in the game,
+// free practice, gjentaking or the collection (heard).
+const (
+	fs2 = r8 + 1 + iota // forstørra sekund
+	fm3
+	fs3
+	fm4
+	fs4
+	fm5
+	fs5
+	fm6
+	fs6
+	fm7
+	fm8
+	heard = fs2 // the intervals told apart by ear: those before
+)
+
 // Indices into shapes[kindChord].
 const (
 	dur = iota
@@ -84,7 +100,7 @@ const (
 	skMollPenta
 )
 
-var shapes [3][]shape
+var shapes [4][]shape
 
 func buildShapes(loc *localization.Localization) {
 	keys := []string{"V 2", "2", "V 3", "3", "4", "T", "5", "V 6", "6", "V 7", "7", "8"}
@@ -98,6 +114,20 @@ func buildShapes(loc *localization.Localization) {
 			semis: []int{i + 1},
 		})
 	}
+
+	shapes[kindInterval] = append(shapes[kindInterval],
+		shape{name: "forstørra sekund", steps: []int{1}, semis: []int{3}},
+		shape{name: "forminska ters", steps: []int{2}, semis: []int{2}},
+		shape{name: "forstørra ters", steps: []int{2}, semis: []int{5}},
+		shape{name: "forminska kvart", steps: []int{3}, semis: []int{4}},
+		shape{name: "forstørra kvart", steps: []int{3}, semis: []int{6}},
+		shape{name: "forminska kvint", steps: []int{4}, semis: []int{6}},
+		shape{name: "forstørra kvint", steps: []int{4}, semis: []int{8}},
+		shape{name: "forminska sekst", steps: []int{5}, semis: []int{7}},
+		shape{name: "forstørra sekst", steps: []int{5}, semis: []int{10}},
+		shape{name: "forminska septim", steps: []int{6}, semis: []int{9}},
+		shape{name: "forminska oktav", steps: []int{7}, semis: []int{11}},
+	)
 
 	thirds3 := []int{2, 4}
 	thirds4 := []int{2, 4, 6}
@@ -114,6 +144,8 @@ func buildShapes(loc *localization.Localization) {
 		{name: "halvforminska", steps: thirds4, semis: []int{3, 6, 10}},
 		{name: "forminska septim", steps: thirds4, semis: []int{3, 6, 9}},
 	}
+
+	shapes[kindDegree] = degreeShapes()
 
 	seven := []int{1, 2, 3, 4, 5, 6, 7}
 	shapes[kindScale] = []shape{
@@ -136,7 +168,33 @@ type Lesson struct {
 	Title     string
 	Choices   []int // indices into shapes[kind]
 	Style     style
-	Questions int // 0 = endless (free practice)
+	Questions int  // 0 = endless (free practice)
+	Inverted  bool // chords: played in an inversion, the root not lowest
+	Keys      bool // degrees: the key moves from question to question
+}
+
+// written reports whether the lesson is read: it asks augmented or
+// diminished intervals, which sound as others do, so its notes are shown
+// before the answer.
+func (l Lesson) written() bool {
+	for _, c := range l.Choices {
+		if c >= heard {
+			return true
+		}
+	}
+	return false
+}
+
+// heardOf are the shapes of a kind told apart by ear: all but the
+// augmented and diminished intervals.
+func heardOf(k kind) []shape {
+	if k == kindDegree {
+		return nil // no medals, no cards: a lesson of their own
+	}
+	if k == kindInterval {
+		return shapes[k][:heard]
+	}
+	return shapes[k]
 }
 
 // Program is a sequence of lessons that grows harder step by step.
@@ -146,6 +204,57 @@ type Program struct {
 	About   string
 	Kind    kind
 	Lessons []Lesson
+	Bass    bool // written in the bass clef, two octaves lower
+	// Circle: a degree program whose second cadence is in a
+	// neighbour key on the circle of fifths (kvintsirkel.go)
+	Circle bool
+}
+
+// Group is one home card and its page: one program, or several that
+// belong together, each a section of the page under its heading.
+type Group struct {
+	Title    string
+	About    string
+	Programs []int    // indices into programs
+	Headings []string // one per program: its card on the group's home
+	Kind     kind     // what its free practice asks
+	Circle   bool     // free practice asks neighbour keys
+}
+
+// buildGroups puts the programs on the home cards: the F clef with
+// the intervals; every other program has a card of its own.
+func buildGroups(programs []Program) []Group {
+	at := func(id string) int {
+		for i, p := range programs {
+			if p.ID == id {
+				return i
+			}
+		}
+		panic("no program " + id)
+	}
+	one := func(id string, k kind) Group {
+		p := programs[at(id)]
+		return Group{Title: p.Title, About: p.About,
+			Programs: []int{at(id)}, Kind: k,
+			Headings: []string{"Leksjonar"}}
+	}
+	circle := one("kvintsirkel", kindDegree)
+	circle.Circle = true
+	return []Group{
+		{
+			Title: "Intervall",
+			About: "Frå kvint og oktav til alle tolv intervalla, " +
+				"i G- og F-nøkkel.",
+			Programs: []int{at("intervall"), at("bass")},
+			Headings: []string{"G-nøkkel", "F-nøkkel"},
+			Kind:     kindInterval,
+		},
+		one("akkordar", kindChord),
+		one("skalaer", kindScale),
+		one("tonetrinn", kindDegree),
+		circle,
+		one("rytme", kindRhythm),
+	}
 }
 
 // PassPercent is the score that counts a lesson as done.
@@ -167,21 +276,45 @@ func buildPrograms() []Program {
 			About: "Frå kvint og oktav til alle tolv intervalla, oppover, nedover og i samklang.",
 			Kind:  kindInterval,
 			Lessons: []Lesson{
-				{"Rein kvint og rein oktav", []int{r5, r8}, styleUp, 10},
-				{"Store ters og rein kvint", []int{s3, r5}, styleUp, 10},
-				{"Rein kvart og rein kvint", []int{r4, r5}, styleUp, 10},
-				{"Kvart, kvint og oktav", []int{r4, r5, r8}, styleUp, 12},
-				{"Ters, kvart, kvint og oktav", []int{s3, r4, r5, r8}, styleUp, 12},
-				{"Vesle og store ters", []int{v3, s3}, styleUp, 10},
-				{"Vesle og store sekund", []int{v2, s2}, styleUp, 10},
-				{"Sekundar og tersar", []int{v2, s2, v3, s3}, styleUp, 12},
-				{"Tritonus mellom kvart og kvint", []int{r4, tt, r5}, styleUp, 12},
-				{"Vesle og store sekst", []int{v6, s6}, styleUp, 10},
-				{"Vesle og store septim", []int{v7, s7}, styleUp, 10},
-				{"Sekstar og septimar", []int{v6, s6, v7, s7}, styleUp, 12},
-				{"Alle intervall oppover", all(12), styleUp, 20},
-				{"Alle intervall nedover", all(12), styleDown, 20},
-				{"Alle intervall i samklang", all(12), styleTogether, 20},
+				{"Rein kvint og rein oktav", []int{r5, r8}, styleUp, 10, false, false},
+				{"Stor ters og rein kvint", []int{s3, r5}, styleUp, 10, false, false},
+				{"Rein kvart og rein kvint", []int{r4, r5}, styleUp, 10, false, false},
+				{"Kvart, kvint og oktav", []int{r4, r5, r8}, styleUp, 12, false, false},
+				{"Ters, kvart, kvint og oktav", []int{s3, r4, r5, r8}, styleUp, 12, false, false},
+				{"Vesle og store ters", []int{v3, s3}, styleUp, 10, false, false},
+				{"Vesle og store sekund", []int{v2, s2}, styleUp, 10, false, false},
+				{"Sekundar og tersar", []int{v2, s2, v3, s3}, styleUp, 12, false, false},
+				{"Tritonus mellom kvart og kvint", []int{r4, tt, r5}, styleUp, 12, false, false},
+				{"Vesle og store sekst", []int{v6, s6}, styleUp, 10, false, false},
+				{"Vesle og store septim", []int{v7, s7}, styleUp, 10, false, false},
+				{"Sekstar og septimar", []int{v6, s6, v7, s7}, styleUp, 12, false, false},
+				{"Alle intervall oppover", all(12), styleUp, 20, false, false},
+				{"Alle intervall nedover", all(12), styleDown, 20, false, false},
+				{"Alle intervall i samklang", all(12), styleTogether, 20, false, false},
+				// reading: the notes shown, the interval named as written
+				{"Les: sekundar og tersar", []int{s2, v3, fs2, fm3}, styleUp, 12, false, false},
+				{"Les: tersar og kvartar", []int{s3, r4, fs3, fm4}, styleUp, 12, false, false},
+				{"Les: kvartar og kvintar", []int{r5, fs4, fm5, fm6}, styleUp, 12, false, false},
+				{"Les: sekstar og septimar", []int{v6, s6, fs5, fm7}, styleUp, 12, false, false},
+				{"Les: septimar og oktav", []int{v7, s7, fs6, fm8}, styleUp, 12, false, false},
+				{"Les: alle forstørra og forminska", all(heard + 11)[heard:], styleUp, 20, false, false},
+			},
+		},
+		{
+			ID:    "bass",
+			Title: "F-nøkkel",
+			About: "Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.",
+			Kind:  kindInterval,
+			Bass:  true,
+			Lessons: []Lesson{
+				{"Rein kvint og rein oktav", []int{r5, r8}, styleUp, 10, false, false},
+				{"Ters, kvart, kvint og oktav", []int{s3, r4, r5, r8}, styleUp, 12, false, false},
+				{"Sekundar og tersar", []int{v2, s2, v3, s3}, styleUp, 12, false, false},
+				{"Tritonus mellom kvart og kvint", []int{r4, tt, r5}, styleUp, 12, false, false},
+				{"Sekstar og septimar", []int{v6, s6, v7, s7}, styleUp, 12, false, false},
+				{"Alle intervall oppover", all(12), styleUp, 20, false, false},
+				{"Alle intervall nedover", all(12), styleDown, 20, false, false},
+				{"Alle intervall i samklang", all(12), styleTogether, 20, false, false},
 			},
 		},
 		{
@@ -190,19 +323,24 @@ func buildPrograms() []Program {
 			About: "Treklangar først, så sus-akkordar og firklangar. Brotne akkordar før samklang.",
 			Kind:  kindChord,
 			Lessons: []Lesson{
-				{"Dur og moll, broten akkord", []int{dur, moll}, styleUp, 10},
-				{"Dur og moll, samklang", []int{dur, moll}, styleTogether, 10},
-				{"Dur, moll og forminska", []int{dur, moll, dim}, styleTogether, 12},
-				{"Dur, moll og forstørra", []int{dur, moll, aug}, styleTogether, 12},
-				{"Dei fire treklangane", []int{dur, moll, dim, aug}, styleTogether, 12},
-				{"Sus4 og sus2 mot dur", []int{dur, sus4, sus2}, styleTogether, 12},
-				{"Treklangar og sus-akkordar", []int{dur, moll, dim, aug, sus4, sus2}, styleTogether, 15},
-				{"Dur og dominantseptim", []int{dur, dom7}, styleTogether, 10},
-				{"Dominantseptim og maj7", []int{dom7, maj7}, styleTogether, 10},
-				{"Moll7, dominantseptim og maj7", []int{moll7, dom7, maj7}, styleTogether, 12},
-				{"Halvforminska og forminska septim", []int{halvdim, dim7}, styleTogether, 10},
-				{"Dei fem firklangane", []int{dom7, maj7, moll7, halvdim, dim7}, styleTogether, 15},
-				{"Alle akkordar", all(11), styleTogether, 20},
+				{"Dur og moll, broten akkord", []int{dur, moll}, styleUp, 10, false, false},
+				{"Dur og moll, samklang", []int{dur, moll}, styleTogether, 10, false, false},
+				{"Dur, moll og forminska", []int{dur, moll, dim}, styleTogether, 12, false, false},
+				{"Dur, moll og forstørra", []int{dur, moll, aug}, styleTogether, 12, false, false},
+				{"Dei fire treklangane", []int{dur, moll, dim, aug}, styleTogether, 12, false, false},
+				{"Sus4 og sus2 mot dur", []int{dur, sus4, sus2}, styleTogether, 12, false, false},
+				{"Treklangar og sus-akkordar", []int{dur, moll, dim, aug, sus4, sus2}, styleTogether, 15, false, false},
+				{"Dur og dominantseptim", []int{dur, dom7}, styleTogether, 10, false, false},
+				{"Dominantseptim og maj7", []int{dom7, maj7}, styleTogether, 10, false, false},
+				{"Moll7, dominantseptim og maj7", []int{moll7, dom7, maj7}, styleTogether, 12, false, false},
+				{"Halvforminska og forminska septim", []int{halvdim, dim7}, styleTogether, 10, false, false},
+				{"Dei fem firklangane", []int{dom7, maj7, moll7, halvdim, dim7}, styleTogether, 15, false, false},
+				{"Alle akkordar", all(11), styleTogether, 20, false, false},
+				// inversions: the lowest tone is no longer the root, which is
+				// then the bonus to name
+				{"Dur og moll i omvending", []int{dur, moll}, styleTogether, 12, true, false},
+				{"Dei fire treklangane i omvending", []int{dur, moll, dim, aug}, styleTogether, 15, true, false},
+				{"Firklangar i omvending", []int{dom7, maj7, moll7, halvdim, dim7}, styleTogether, 15, true, false},
 			},
 		},
 		{
@@ -211,22 +349,89 @@ func buildPrograms() []Program {
 			About: "Dur og dei tre mollskalaene, pentatone skalaer og kyrkjetoneartane.",
 			Kind:  kindScale,
 			Lessons: []Lesson{
-				{"Dur og naturleg moll", []int{skDur, skMoll}, styleUp, 10},
-				{"Naturleg og harmonisk moll", []int{skMoll, skHarmonisk}, styleUp, 10},
-				{"Dei tre mollskalaene", []int{skMoll, skHarmonisk, skMelodisk}, styleUp, 12},
-				{"Dur og dei tre mollskalaene", []int{skDur, skMoll, skHarmonisk, skMelodisk}, styleUp, 12},
-				{"Durpentaton og mollpentaton", []int{skDurPenta, skMollPenta}, styleUp, 10},
-				{"Dur, lydisk og miksolydisk", []int{skDur, skLydisk, skMiksolydisk}, styleUp, 12},
-				{"Naturleg moll, dorisk og frygisk", []int{skMoll, skDorisk, skFrygisk}, styleUp, 12},
-				{"Dei sju kyrkjetoneartane", []int{skDur, skDorisk, skFrygisk, skLydisk, skMiksolydisk, skMoll, skLokrisk}, styleUp, 15},
-				{"Alle skalaer oppover", all(11), styleUp, 20},
-				{"Alle skalaer nedover", all(11), styleDown, 20},
+				{"Dur og naturleg moll", []int{skDur, skMoll}, styleUp, 10, false, false},
+				{"Naturleg og harmonisk moll", []int{skMoll, skHarmonisk}, styleUp, 10, false, false},
+				{"Dei tre mollskalaene", []int{skMoll, skHarmonisk, skMelodisk}, styleUp, 12, false, false},
+				{"Dur og dei tre mollskalaene", []int{skDur, skMoll, skHarmonisk, skMelodisk}, styleUp, 12, false, false},
+				{"Durpentaton og mollpentaton", []int{skDurPenta, skMollPenta}, styleUp, 10, false, false},
+				{"Dur, lydisk og miksolydisk", []int{skDur, skLydisk, skMiksolydisk}, styleUp, 12, false, false},
+				{"Naturleg moll, dorisk og frygisk", []int{skMoll, skDorisk, skFrygisk}, styleUp, 12, false, false},
+				{"Dei sju kyrkjetoneartane", []int{skDur, skDorisk, skFrygisk, skLydisk, skMiksolydisk, skMoll, skLokrisk}, styleUp, 15, false, false},
+				{"Alle skalaer oppover", all(11), styleUp, 20, false, false},
+				{"Alle skalaer nedover", all(11), styleDown, 20, false, false},
 			},
+		},
+		{
+			ID:    "tonetrinn",
+			Title: "Tonetrinn",
+			About: "Ein kadens set tonearten, så kjem éin tone: kva trinn er han?",
+			Kind:  kindDegree,
+			Lessons: []Lesson{
+				{"C, E og G", []int{0, 2, 4}, styleUp, 12, false, false},
+				{"C, F og G", []int{0, 3, 4}, styleUp, 12, false, false},
+				{"C, D og E", []int{0, 1, 2}, styleUp, 12, false, false},
+				{"Frå C til G", []int{0, 1, 2, 3, 4}, styleUp, 15, false, false},
+				{"G, A, H og C", []int{4, 5, 6, 0}, styleUp, 15, false, false},
+				{"Alle sju i C-dur", all(7), styleUp, 20, false, false},
+				{"Alle sju i fleire toneartar", all(7), styleUp, 20, false, true},
+			},
+		},
+		circleProgram(),
+		rhythmProgram(),
+	}
+}
+
+// circleProgram: the shapes are the degrees, each the new key's
+// tonic, major on 1, 4 and 5, minor on 2, 3 and 6 (circleMinor).
+func circleProgram() Program {
+	l := func(title string, choices []int, n int, keys bool) Lesson {
+		return Lesson{Title: title, Choices: choices, Style: styleUp,
+			Questions: n, Keys: keys}
+	}
+	all6 := []int{0, 1, 2, 3, 4, 5}
+	return Program{
+		ID:    "kvintsirkel",
+		Title: "Kvintsirkel",
+		About: "Ein kadens set tonearten, så kjem ein kadens i " +
+			"ein nabotoneart: kva for ein?",
+		Kind:   kindDegree,
+		Circle: true,
+		Lessons: []Lesson{
+			l("G og F: eitt steg kvar veg", []int{4, 3}, 10, false),
+			l("C og parallellen a-moll", []int{0, 5}, 10, false),
+			l("G, F og a-moll", []int{4, 3, 5}, 12, false),
+			l("Mollnaboane a, e og d", []int{5, 2, 1}, 12, false),
+			l("Alle naboane til C", all6, 15, false),
+			l("Naboane i fleire toneartar", all6, 20, true),
 		},
 	}
 }
 
-// freePractice is the endless exercise with every interval.
-func freePractice() Lesson {
-	return Lesson{"Fri øving", all(12), styleUp, 0}
+// freeAbout is what free practice of each kind is, on its card.
+var freeAbout = map[kind]string{
+	kindInterval: "Alle intervalla utan ende. Vel sjølv retning og " +
+		"kva intervall som er med.",
+	kindChord:  "Alle akkordane utan ende. Vel sjølv kva som er med.",
+	kindScale:  "Alle skalaene utan ende. Vel sjølv kva som er med.",
+	kindDegree: "Alle sju trinna utan ende, i fleire toneartar.",
+	kindRhythm: rhythmFreeAbout,
+}
+
+// circleFreeAbout is what free practice on the circle is.
+const circleFreeAbout = "Alle naboane utan ende, i fleire toneartar."
+
+// freePractice is the endless exercise with every shape of kind k
+// told apart by ear (every degree, the key moving); circle: every
+// neighbour key, the home key moving.
+func freePractice(k kind, circle bool) Lesson {
+	if circle {
+		return Lesson{Title: "Fri øving", Choices: all(6),
+			Style: styleUp, Keys: true}
+	}
+	if k == kindDegree {
+		return Lesson{Title: "Fri øving", Choices: all(7),
+			Style: styleUp, Keys: true}
+	}
+	return Lesson{Title: "Fri øving", Choices: all(len(heardOf(k))),
+		Style: styleUp}
 }

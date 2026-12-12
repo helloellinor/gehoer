@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/units"
 	"math"
 	"strings"
 
@@ -10,6 +11,20 @@ import (
 // The game is laid out on a canvas 800 high (the Mac: 1200 × 800). On a phone
 // the short side of the screen is 800 and the long side follows the screen,
 // so it fits in any direction the phone is held.
+
+// DrawScale is how many real pixels each pixel of WindowSize is. On a Retina
+// Mac the window is measured in points and drawn at twice that; where
+// WindowSize is already in pixels (the phone, the tools) it is 1.
+var DrawScale = func() float32 {
+	if sw := rl.GetScreenWidth(); sw > 0 {
+		return float32(rl.GetRenderWidth()) / float32(sw)
+	}
+	return 1
+}
+
+// PointScale is how many pixels a pointer point is: 2 on a Retina Mac
+// window drawn at full resolution (the layout tool), else 1.
+var PointScale = func() float32 { return 1 }
 
 // WindowSize is the size of the window in pixels. The Android build sets it,
 // since raylib there does not follow the phone when it turns.
@@ -35,6 +50,8 @@ func FitScreen() {
 		// in the top left corner, its outer corner alongside the screen's
 		backButton = header(false).back
 		backButton.onPanel = false
+	} else {
+		backButton = button{} // the Mac has none: Escape goes back, and the corner is the title's
 	}
 }
 
@@ -47,15 +64,24 @@ func viewScale() (scale float32, offset rl.Vector2) {
 	return
 }
 
+// shake moves the picture for a moment after a wrong answer.
+var shake rl.Vector2
+
 func viewCamera() rl.Camera2D {
 	scale, offset := viewScale()
+	offset = rl.NewVector2(offset.X+shake.X*scale, offset.Y+shake.Y*scale)
 	return rl.Camera2D{Offset: offset, Zoom: scale}
 }
+
+// OwnProjection has the game set the projection from WindowSize every
+// frame, as on a phone: in a browser raylib does not always follow the
+// canvas when the window changes size. The web build sets it.
+var OwnProjection = false
 
 // beginView draws on the canvas. On a phone the projection is set from the
 // real window size, which raylib does not update when the phone turns.
 func beginView() {
-	if touch {
+	if touch || OwnProjection {
 		w, h := WindowSize()
 		rl.Viewport(0, 0, int32(w), int32(h))
 		rl.MatrixMode(rl.Projection)
@@ -69,13 +95,44 @@ func beginView() {
 // mousePos is the pointer (or finger) position on the canvas.
 func mousePos() rl.Vector2 {
 	p := rl.GetMousePosition()
+	p = rl.NewVector2(p.X*PointScale(), p.Y*PointScale())
 	scale, offset := viewScale()
 	return rl.NewVector2((p.X-offset.X)/scale, (p.Y-offset.Y)/scale)
 }
 
 // escape is Esc on a keyboard and the back gesture on a phone.
 func escape() bool {
-	return rl.IsKeyPressed(rl.KeyEscape) || rl.IsKeyPressed(rl.KeyBack)
+	return rl.IsKeyPressed(rl.KeyEscape) || rl.IsKeyPressed(rl.KeyBack) || frameBack
+}
+
+// The back gesture of a phone, and the browser's back. Back, set where
+// there is one, tells whether one has come since the last frame; it goes
+// back a screen, as Esc does. WantBack tells the platform whether there is
+// a screen to go back from: on the home screen there is none, and the
+// gesture leaves the game, as it leaves any app or page.
+var (
+	Back      func() bool
+	WantBack  func(bool)
+	frameBack bool // a back came this frame
+	wantsBack bool // what WantBack was last told
+)
+
+// readBack takes this frame's back, before the screens look for it.
+func readBack() { frameBack = Back != nil && Back() }
+
+// offerBack tells the platform, after the frame, whether the game now has
+// a screen to go back from. A back taken is told again: the browser has
+// used up its step.
+func (g *Game) offerBack() {
+	if WantBack == nil {
+		return
+	}
+	// a group's own home goes back to the home screen
+	want := g.screen != screenHome || g.homeGroup >= 0
+	if want != wantsBack || frameBack {
+		wantsBack = want
+		WantBack(want)
+	}
 }
 
 // textScale makes text larger on a phone, where the canvas is drawn small.
@@ -127,6 +184,22 @@ func screenCornersOr(r rl.Rectangle, base float32) corners {
 	return corners{near(r.X, r.Y), near(right, r.Y), near(right, bottom), near(r.X, bottom)}
 }
 
+// concentricCorners gives a rectangle corners that run alongside the
+// screen's where it lies in a screen corner: as far from the edges as the
+// radius is less than the screen's (the same distance on both edges, or it
+// cannot be concentric); base elsewhere.
+func concentricCorners(r rl.Rectangle, base float32) corners {
+	R := corner()
+	near := func(dx, dy float32) float32 {
+		if dx < R && dy < R {
+			return max(4, R-max(dx, dy))
+		}
+		return base
+	}
+	right, bottom := ScreenWidth-(r.X+r.Width), ScreenHeight-(r.Y+r.Height)
+	return corners{near(r.X, r.Y), near(right, r.Y), near(right, bottom), near(r.X, bottom)}
+}
+
 // drawShape fills a rectangle whose corners each have their own radius.
 func drawShape(r rl.Rectangle, c corners, color rl.Color) {
 	// as in CSS: when two corners on one side would overlap, all shrink alike
@@ -141,19 +214,22 @@ func drawShape(r rl.Rectangle, c corners, color rl.Color) {
 		{X: r.X + c[3], Y: r.Y + r.Height - c[3]},
 	}
 	// the outline, corner by corner, clockwise on the screen from the top left
-	start := [4]float64{180, 270, 0, 90}
-	var pts []rl.Vector2
+	pts := shapePts[:0]
 	for i, cc := range centres {
-		for k := 0; k <= 10; k++ {
-			a := (start[i] + float64(k)*9) * math.Pi / 180
-			pts = append(pts, rl.NewVector2(cc.X+c[i]*float32(math.Cos(a)), cc.Y+c[i]*float32(math.Sin(a))))
+		for _, u := range cornerArcs[i] {
+			pts = append(pts, rl.NewVector2(cc.X+c[i]*u[0], cc.Y+c[i]*u[1]))
 		}
 	}
-	mid := rl.NewVector2(r.X+r.Width/2, r.Y+r.Height/2)
-	for i := range pts {
-		a, b := pts[i], pts[(i+1)%len(pts)]
-		rl.DrawTriangle(mid, b, a, color)
+	// a fan round the middle: each triangle is the middle and two outline
+	// points, the later one first (mid, pts[i+1], pts[i]), so the outline
+	// goes round backwards, closing where it began
+	fan := shapeTris[:0]
+	fan = append(fan, rl.NewVector2(r.X+r.Width/2, r.Y+r.Height/2), pts[0])
+	for i := len(pts) - 1; i >= 0; i-- {
+		fan = append(fan, pts[i])
 	}
+	drawFan(fan, color)
+	shapePts, shapeTris = pts, fan
 }
 
 // phoneLayout places the parts of the exercise screen. Panels run out to the
@@ -165,10 +241,12 @@ func drawShape(r rl.Rectangle, c corners, color rl.Color) {
 // panels side by side; upright, they stack.
 type phoneLayout struct {
 	staff                rl.Rectangle
+	staffSnap            float32 // added to the staff's width (staff units), so its end sits on a key's line
 	feedbackX, feedbackY float32
 	panel, answers       rl.Rectangle
 	feed                 rl.Rectangle // the feedback container
 	feedOwn              bool         // the feedback floats in a board of its own
+	feedPanel            bool         // upright: the feedback on a panel of its own, above the answers
 	answerCols           int
 	dock                 rl.Rectangle
 	dockCorners          corners
@@ -185,6 +263,7 @@ type headerLayout struct {
 	corners        corners
 	back, stars    button
 	titleX, titleY float32
+	subX, subY     float32 // the line under the title, where it stands apart (menuHeader)
 }
 
 // one gap everywhere; a shape inside another by pad has the outer radius less pad (panelRound - pad = small)
@@ -193,32 +272,75 @@ const pad, small, panelRound, margin2 = 24, 12, 36, 24
 // the header text: title, the line under it, and the space between
 const titleSize, subSize, titleGap = 32, 20, 8
 
+// menuTitleSize is a menu page's title when no line stands under it: it
+// takes the room the line would have had.
+const menuTitleSize = 46
+
+// headTitleSize is the size of the header's title this frame.
+func headTitleSize() float32 {
+	if headerBig {
+		return menuTitleSize
+	}
+	return titleSize
+}
+
 // headerSub is the line under the header title as last drawn, and
 // measureText measures text as drawn; with them the header fits its lines.
 var (
 	headerSub   string
+	headerNoSub bool // the header has the title alone, no line under it
+	headerBig   bool // a menu page with the title alone: the title is larger
 	measureText func(s string, size float32) float32
 )
 
 // subLines is how many lines g.wrapped breaks s into at the given width.
 func subLines(s string, size, width float32) int {
-	if measureText == nil || s == "" {
+	if measureText == nil {
 		return 1
 	}
-	n, line := 1, ""
+	return max(1, len(wrapLines(s, size, width)))
+}
+
+// wrapLines breaks s into lines no wider than width at size, a word at a
+// time. A text is asked for every frame, for its height and to be drawn:
+// it is broken once, and kept.
+func wrapLines(s string, size, width float32) []string {
+	key := lineKey{s, size, width, textScale(), langName()}
+	if l, ok := wrapped[key]; ok {
+		return l
+	}
+	if len(wrapped) > 256 {
+		wrapped = map[lineKey][]string{}
+	}
+	var lines []string
+	line := ""
 	for _, word := range strings.Fields(s) {
 		c := word
 		if line != "" {
 			c = line + " " + word
 		}
 		if line != "" && measureText(c, size) > width {
-			n++
+			lines = append(lines, line)
 			c = word
 		}
 		line = c
 	}
-	return n
+	if line != "" {
+		lines = append(lines, line)
+	}
+	wrapped[key] = lines
+	return lines
 }
+
+// lineKey names a text broken into lines: the text, its size and width,
+// and what changes how wide it is drawn: the text scale and the language.
+type lineKey struct {
+	s               string
+	size, width, ts float32
+	lang            string
+}
+
+var wrapped = map[lineKey][]string{}
 
 // headerH is the height of the header panel lying down.
 const headerH = 140
@@ -243,6 +365,9 @@ func clear(r rl.Rectangle) rl.Rectangle {
 	if !ok || !rl.CheckCollisionRecs(r, c) {
 		return r
 	}
+	if mid := c.X + c.Width/2; mid > ScreenWidth/4 && mid < ScreenWidth*3/4 {
+		return r // a hole in the top or bottom edge, upright or upside down: not at a side
+	}
 	if c.X+c.Width/2 < ScreenWidth/2 {
 		right := r.X + r.Width
 		r.X = max(r.X, c.X+c.Width)
@@ -263,7 +388,8 @@ func header(withMode bool) headerLayout {
 	inner := fit(pad)
 	rowH := float32(headerH)
 	if portrait() {
-		if c, ok := cutout(); ok {
+		// only a hole in the top edge: upside down it sits at the bottom
+		if c, ok := cutout(); ok && c.Y < rowH {
 			rowH = max(rowH, c.Y+c.Height+pad)
 		}
 	}
@@ -277,7 +403,10 @@ func header(withMode bool) headerLayout {
 		ts := textScale()
 		h.titleX, h.titleY = margin2+28, rowH
 		lines := max(1, subLines(headerSub, subSize, W-h.titleX-pad))
-		h.panel = rl.NewRectangle(0, 0, W, rowH+titleSize*ts+titleGap+(float32(lines-1)*1.3+1)*subSize*ts+pad)
+		h.panel = rl.NewRectangle(0, 0, W, rowH+headTitleSize()*ts+titleGap+(float32(lines-1)*1.3+1)*subSize*ts+pad)
+		if headerNoSub {
+			h.panel.Height = rowH + headTitleSize()*ts + pad
+		}
 	} else {
 		if withMode {
 			h.stars = button{rect: rl.NewRectangle(W-pad-200-pad-150, pad, 150, rowH-2*pad), corners: corners{small, small, small, small}, onPanel: true}
@@ -286,6 +415,9 @@ func header(withMode bool) headerLayout {
 		h.titleX = h.back.rect.X + h.back.rect.Width + pad
 		// the title and the line under it, as one block, centred in the bar
 		h.titleY = (rowH - (titleSize+subSize)*textScale() - titleGap) / 2
+		if headerNoSub {
+			h.titleY = (rowH - headTitleSize()*textScale()) / 2
+		}
 	}
 	h.corners = corners{corner(), corner(), panelRound, panelRound}
 	return h
@@ -295,7 +427,7 @@ func (g *Game) phone() phoneLayout {
 	var l phoneLayout
 	W, H := ScreenWidth, ScreenHeight
 	n := max(1, len(g.lesson.Choices))
-	l.head = header(g.free())
+	l.head = header(g.mode == modeFree)
 	headerBottom := l.head.panel.Y + l.head.panel.Height + pad
 	outer, inner := corner(), fit(pad)
 	l.dockCorners = corners{panelRound, panelRound, outer, outer}
@@ -311,67 +443,153 @@ func (g *Game) phone() phoneLayout {
 		// the piano stands well back, over the dock's top edge; above it,
 		// the staff on the left and the answer panel, with the feedback at
 		// its top, on the right
-		l.pianoTop = l.dock.Y - 56
-		top, bottom := headerBottom, l.pianoTop-pad
+		// The answer panel stands as far from every grey surface round it
+		// as from the others: the header, the staff's lines, the phone's
+		// side and the dock. The piano is not measured from: it fits in
+		// under the panel, a little room below it.
+		top, bottom := headerBottom, l.dock.Y-pad
+		l.pianoTop = bottom
 		half := (W - 2*margin2 - pad) / 2
-		l.panel = clear(rl.NewRectangle(W-margin2-half, top, half, bottom-top))
 		l.answerCols = 4
-		// the hidden-note band is the staff's full height: keep a clear gap
-		// between it and the piano's back edge
-		// the gap from the drawn back of the piano up to the panels is the
-		// same as from the panels up to the header
-		view := pianoViewTo(l.piano.X, l.piano.Width, l.pianoTop, l.piano.Y+l.piano.Height)
-		bottom = pianoBackY(view) - pad
 		// the right column: the feedback in a container of its own, the
 		// answers under it; the staff keeps the whole left column
 		// the staff column is only as wide as the staff at full height; the
 		// right column gets the rest
 		left := min(half, (g.staffWidth()+40)*min(2.2, (bottom-top)/(staffBlockBottom-staffBlockTop)))
 		right := W - 2*margin2 - pad - left
-		// the feedback floats at the top over the header, above the answers;
-		// the answers have the whole right column
-		l.feed = rl.NewRectangle(W-margin2-right, pad, right, feedH())
-		l.panel = clear(rl.NewRectangle(W-margin2-right, top, right, bottom-top))
-		g.placeStaff(&l, clear(rl.NewRectangle(margin2, top, left, bottom-top)))
-		l.feedOwn = true
+		// the feedback is lines on the stave, at the top of its column; the
+		// answers have the whole panel
+		// the staff's column keeps a little room each side of its lines
+		// (about 17 at the staff's scale beyond its lines); the panel reaches into that on its
+		// side, so it stands as far from the lines' end as it does from
+		// the header
+		reach := 17 * min(2.2, (bottom-top)/(staffBlockBottom-staffBlockTop))
+		l.panel = clear(rl.NewRectangle(W-margin2-right-reach, top, right+reach, bottom-top))
+		// lying down, height is scarce: the staff keeps all of its column,
+		// and the feedback lines lie over the top of it, on the stave
+		staffCol := clear(rl.NewRectangle(margin2, top, left, bottom-top))
+		g.placeStaff(&l, staffCol)
+		l.feed = rl.NewRectangle(staffCol.X, staffCol.Y-pad/2, staffCol.Width, feedH())
+		l.feedPanel = true
 		// many answers lie in two wide rows, so each stays tall enough to tap
 		if n > 8 {
 			l.answerCols = (n + 1) / 2
 		}
 	} else {
+		// upright: the piano on top in the dock, the drawn case filling its
+		// room rail to wood, so no gap stands over it; the controls under it
+		// along the bottom of the screen, where the thumbs are, their outer
+		// corners running along the screen's
 		const ctrlH = 100
 		pianoH := min(440, H*0.26)
-		dockH := pad + ctrlH + pad + pianoH + pad
+		// over the piano, room for the gold frame of the bonus round as well
+		// (drawBonusFrame), so it stands a whole gap below the answers
+		top := float32(pad + bonusFrameRoom)
+		dockH := top + pianoH + pad + ctrlH + pad
 		l.dock = rl.NewRectangle(0, H-dockH, W, dockH)
-		y := l.dock.Y + pad
+		y := H - pad - ctrlH
+		row := func(x, w float32) rl.Rectangle { return rl.NewRectangle(x, y, w, ctrlH) }
 		w := (W - 4*pad) / 3
-		l.replay = button{rect: rl.NewRectangle(pad, y, w, ctrlH), label: "Spel om att", corners: corners{small, small, small, small}, onPanel: true}
-		l.mode = button{rect: rl.NewRectangle(pad+w+pad, y, w, ctrlH), corners: corners{small, small, small, small}, onPanel: true}
-		l.next = button{rect: rl.NewRectangle(pad+2*(w+pad), y, w, ctrlH), label: "Neste", corners: corners{small, small, small, small}, onPanel: true}
-		if !g.free() {
+		l.replay = button{rect: row(pad, w), label: "Spel om att", onPanel: true}
+		l.mode = button{rect: row(pad+w+pad, w), onPanel: true}
+		l.next = button{rect: row(pad+2*(w+pad), w), label: "Neste", onPanel: true}
+		if g.mode != modeFree {
 			// utan retningsknapp: dei to knappane deler raden, utan hol i midten
 			w2 := (W - 3*pad) / 2
 			l.replay.rect.Width = w2
-			l.next.rect = rl.NewRectangle(pad+w2+pad, y, w2, ctrlH)
+			l.next.rect = row(pad+w2+pad, w2)
 		}
-		l.piano = rl.NewRectangle(pad, y+ctrlH+pad, W-2*pad, pianoH)
-		l.pianoTop = l.piano.Y - pad // the controls lie in the dock above it
+		for _, b := range []*button{&l.replay, &l.mode, &l.next} {
+			b.corners = screenCorners(b.rect)
+		}
+		l.piano = rl.NewRectangle(pad, l.dock.Y+top, W-2*pad, pianoH)
+		l.pianoView = pianoBetween(l.piano.X, l.piano.Width, l.piano.Y, l.piano.Y+l.piano.Height)
+		// the width may hold the drawn piano lower than its room: the dock
+		// shrinks to it, so it stands a gap from the controls as from the top
+		if d := pianoDrawn(l.pianoView); d.Height > 0 && d.Height < l.piano.Height {
+			short := l.piano.Height - d.Height
+			l.dock.Y += short
+			l.dock.Height -= short
+			l.piano = rl.NewRectangle(l.piano.X, l.piano.Y+short, l.piano.Width, d.Height)
+			l.pianoView.Y += l.piano.Y - d.Y // the drawn rail on the room's top
+		}
+		l.pianoTop = l.piano.Y
 		l.answerCols = 3
+		// the answers on a panel of their own; above it the feedback, as lines
+		// on the paper with no box (as asked, 2026-12-07)
 		rows := float32((n + 2) / 3)
-		ph := feedH() + pad + rows*72 + (rows-1)*pad
+		ph := pad + rows*72 + (rows-1)*pad + pad
+		if g.circle() {
+			// the circle is the panel: as tall as it is wide, when
+			// the staff still has room for its one note above it
+			room := l.dock.Y - pad - headerBottom - pad
+			ph = min(W-2*margin2, room-300)
+		}
 		l.panel = rl.NewRectangle(margin2, l.dock.Y-pad-ph, W-2*margin2, ph)
-		l.feed = rl.NewRectangle(l.panel.X, l.panel.Y, l.panel.Width, feedH()-pad/2)
+		// the staff has all the room above the answers; there are no written
+		// lines (only listening names what it plays, over the top of it)
 		g.placeStaff(&l, rl.NewRectangle(margin2, headerBottom, W-2*margin2, l.panel.Y-pad-headerBottom))
+		l.feed = rl.NewRectangle(margin2, headerBottom-pad/2, W-2*margin2, feedH())
+		l.feedPanel = true
 	}
 	// the feedback at the top of the answer panel, the answers under it
 	l.feedbackX, l.feedbackY = l.feed.X+l.feed.Width/2, l.feed.Y+pad
-	if l.feedOwn {
+	if l.feedOwn || l.feedPanel {
 		l.answers = rl.NewRectangle(l.panel.X+pad, l.panel.Y+pad, l.panel.Width-2*pad, l.panel.Height-2*pad)
 	} else {
 		l.answers = rl.NewRectangle(l.panel.X+pad, l.feed.Y+l.feed.Height, l.panel.Width-2*pad, l.panel.Y+l.panel.Height-pad-(l.feed.Y+l.feed.Height))
 	}
-	l.pianoView = pianoViewTo(l.piano.X, l.piano.Width, l.pianoTop, l.piano.Y+l.piano.Height) // the drawn front edge lines up with the bottom of the buttons
+	if portrait() {
+		return l // the piano is placed with the dock
+	}
+	// lying down, a little lower and so a little smaller: room between its
+	// rail and the band over the hidden notes, which turns gold
+	viewTop := l.pianoTop + pianoRoomLying()
+	l.pianoView = pianoViewTo(l.piano.X, l.piano.Width, viewTop, l.piano.Y+l.piano.Height) // the drawn front edge lines up with the bottom of the buttons
+	if !portrait() {
+		g.snapStaffEnd(&l)
+	}
 	return l
+}
+
+// snapStaffEnd moves the staff's right end a little, onto the nearest line
+// between two keys drawn on up towards the piano's vanishing point, so the
+// staff seems cast up from the keys. The left end, with the clef, stays.
+func (g *Game) snapStaffEnd(l *phoneLayout) {
+	v := l.pianoView
+	if v.Width <= 0 || v.Height <= 0 || l.staff.Height <= 0 {
+		return
+	}
+	zoom := l.staff.Height / (staffBlockBottom - staffBlockTop)
+	mid := float32(staffBlockTop+staffBlockBottom) / 2
+	width := g.staffWidth()
+	endX := l.staff.X + l.staff.Width/2 + width/2*zoom
+	// the staff's middle line, on the canvas
+	y := l.staff.Y + l.staff.Height/2 + (300-units.StaffSpacesToPixels(2)-mid)*zoom
+	const H = 1000
+	aspect := v.Width / v.Height
+	W := int32(H * aspect)
+	cam := pianoCamera(aspect)
+	at := func(x, z float32) rl.Vector2 {
+		p := rl.GetWorldToScreenEx(rl.NewVector3(x, keyH, z), cam, W, H)
+		return rl.NewVector2(v.X+p.X/float32(W)*v.Width, v.Y+p.Y/H*v.Height)
+	}
+	best := float32(math.MaxFloat32)
+	for i := 0; i <= whites(octaves(aspect)); i++ {
+		a, b := at(float32(i), -keyLen), at(float32(i), 0)
+		if b.Y == a.Y {
+			continue
+		}
+		x := a.X + (b.X-a.X)*(y-a.Y)/(b.Y-a.Y)
+		if math.Abs(float64(x-endX)) < math.Abs(float64(best)) {
+			best = x - endX
+		}
+	}
+	if math.Abs(float64(best)) > 200 {
+		return // no line near
+	}
+	l.staffSnap = best / zoom
+	l.staff.X += best / 2 // the staff is drawn centred: the left end stays
 }
 
 // The staff with its notes, high and low, takes up about y 150 to 370 of
@@ -426,3 +644,70 @@ func shade(c rl.Color, f float32) rl.Color {
 	ch := func(v uint8) uint8 { return uint8(min(255, float32(v)*f)) }
 	return rl.NewColor(ch(c.R), ch(c.G), ch(c.B), c.A)
 }
+
+// drawBand fills the bottom edge of a rounded shape, h high, from the left
+// up to the share f of its width: a progress bar that is part of the
+// container, following its bottom corners.
+func drawBand(r rl.Rectangle, c corners, h, f float32, color rl.Color) {
+	if f <= 0 {
+		return
+	}
+	bottom, top := r.Y+r.Height, r.Y+r.Height-h
+	left, right := r.X, r.X+r.Width
+	bl, br := c[3], c[2]
+	// the lower edge of the shape at x
+	edge := func(x float32) float32 {
+		switch {
+		case x < left+bl:
+			dx := left + bl - x
+			return bottom - bl + float32(math.Sqrt(float64(max(0, bl*bl-dx*dx))))
+		case x > right-br:
+			dx := x - (right - br)
+			return bottom - br + float32(math.Sqrt(float64(max(0, br*br-dx*dx))))
+		}
+		return bottom
+	}
+	end := left + r.Width*min(1, f)
+	const step = 2
+	// between the corners the lower edge is straight: there the steps go
+	// as one, to the last step short of the right corner
+	flatEnd := left + float32(math.Floor(float64((min(right-br, end)-left)/step)))*step
+	tris := shapeTris[:0]
+	for x, x2 := left, left; x < end; x = x2 {
+		x2 = min(x+step, end)
+		if x >= left+bl && flatEnd > x2 {
+			x2 = flatEnd
+		}
+		y1, y2 := max(top, edge(x)), max(top, edge(x2))
+		if y1 <= top && y2 <= top {
+			continue
+		}
+		a, b := rl.NewVector2(x, top), rl.NewVector2(x2, top)
+		cc, d := rl.NewVector2(x2, y2), rl.NewVector2(x, y1)
+		tris = append(tris, a, d, cc, a, cc, b) // counter-clockwise on screen
+	}
+	drawTriangles(tris, color)
+	shapeTris = tris
+}
+
+// cornerArcs are the points of each corner's quarter circle, of radius 1:
+// eleven of them, 9° apart, clockwise on the screen from the top left. The
+// same every time, so worked out once.
+var cornerArcs = func() (arcs [4][11][2]float32) {
+	start := [4]float64{180, 270, 0, 90}
+	for i := range arcs {
+		for k := range arcs[i] {
+			a := (start[i] + float64(k)*9) * math.Pi / 180
+			arcs[i][k] = [2]float32{float32(math.Cos(a)), float32(math.Sin(a))}
+		}
+	}
+	return
+}()
+
+// shapePts and shapeTris are kept from shape to shape, so drawing a frame
+// makes no new lists. Drawing happens on one thread only.
+var shapePts, shapeTris []rl.Vector2
+
+// pianoRoomLying is how much lower the piano stands lying down: room
+// between its rail and the band over the hidden notes, which turns gold.
+func pianoRoomLying() float32 { return ratt("telefon.liggjande.pianoluft", 16, 0, 60) }

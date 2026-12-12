@@ -1,6 +1,7 @@
 // forsyn draws Gehør as a phone shows it, in a hidden window, and saves the
 // home screen and the bonus question as PNG files. Build with -tags touch.
-// Run from the project folder: go run -tags touch ./cmd/forsyn <out-folder>
+// Run from the project folder: go run -tags touch ./cmd/forsyn <out-folder> [upright]
+// The Mac app: go run ./cmd/forsyn <out-folder> mac
 package main
 
 import (
@@ -21,25 +22,41 @@ func main() {
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	w, h := int32(2392/2), int32(1080/2)
 	upright := len(os.Args) > 2 && os.Args[2] == "upright"
+	// mac: the Mac app's window (build without -tags touch), as it opens
+	mac := len(os.Args) > 2 && os.Args[2] == "mac"
 	if upright {
 		w, h = h, w
 	}
-	rl.InitWindow(w, h, "forsyn")
-	// the window is drawn at twice its size on a Retina screen
-	game.WindowSize = func() (float32, float32) { return float32(rl.GetRenderWidth()), float32(rl.GetRenderHeight()) }
-	defer rl.CloseWindow()
-	game.FitScreen()
-	// the phone's screen corners: a radius of 100 pixels
-	game.ScreenCorner = func() float32 { return 100 }
-	// the camera hole of the phone, upright: at the top, left of the middle
-	game.Cutout = func() [4]float32 {
-		if upright {
-			return [4]float32{454, 0, 540, 126}
-		}
-		return [4]float32{0, 454, 126, 540} // lying with the top to the left
+	if mac {
+		w, h = 1200, 800
 	}
-	g := game.New()
+	rl.InitWindow(w, h, "forsyn")
+	defer rl.CloseWindow()
 	prefix := "liggjande-"
+	if !mac {
+		// the window is drawn at twice its size on a Retina screen
+		game.WindowSize = func() (float32, float32) { return float32(rl.GetRenderWidth()), float32(rl.GetRenderHeight()) }
+		game.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
+		// the phone's screen corners: a radius of 100 pixels
+		game.ScreenCorner = func() float32 { return 100 }
+		// the camera hole of the phone, upright: at the top, left of the middle
+		game.Cutout = func() [4]float32 {
+			if upright {
+				return [4]float32{519, 47, 562, 90}
+			}
+			return [4]float32{47, 519, 90, 562} // lying with the top to the left
+		}
+	} else {
+		prefix = "mac-"
+	}
+	if os.Getenv("FORSYN_KLAVER") != "" {
+		game.PianoLook = 1 // the proposal: plastic keys, grained wood
+	}
+	if os.Getenv("FORSYN_MORK") != "" {
+		game.DarkMode = func() bool { return true } // the dark theme
+	}
+	game.FitScreen()
+	g := game.New()
 	if upright {
 		prefix = "ståande-"
 	}
@@ -52,11 +69,67 @@ func main() {
 		img := rl.LoadImageFromScreen()
 		rl.ExportImage(*img, filepath.Join(out, prefix+name))
 	}
+	g.PreviewRecord()
 	shoot("heim.png")
+	g.PreviewSettings()
+	shoot("innstillingar.png")
+	g.PreviewStats()
+	shoot("statistikk.png")
+	g.PreviewCollection()
+	shoot("samling.png")
+	g.PreviewHome()
+	shoot("heim-samling.png")
 	g.PreviewProgram()
 	shoot("leksjonar.png")
+	g.PreviewLesson()
+	shoot("leksjon.png")
+	g.PreviewReview()
+	shoot("gjentaking.png")
+	g.PreviewReviewDone()
+	shoot("gjentaking-slutt.png")
 	g.PreviewBonus()
 	shoot("bonus.png")
 	g.PreviewWrongKey()
 	shoot("feil.png")
+	g.PreviewGame()
+	shoot("spel.png")
+	g.PreviewGameWrong()
+	shoot("spel-feil.png")
+	g.PreviewGame()
+	g.PreviewGameRight()
+	shoot("spel-rett.png")
+	g.PreviewGameOver()
+	shoot("spel-slutt.png")
+	g.PreviewGameOverShort()
+	shoot("spel-slutt-nær.png")
+	g.PreviewResult()
+	shoot("resultat.png")
+	g.PreviewFreeEdit()
+	shoot("fri-vel.png")
+	g.PreviewInversion()
+	shoot("omvending.png")
+	g.PreviewListen()
+	shoot("lytt.png")
+	g.PreviewDegree(false)
+	shoot("tonetrinn.png")
+	g.PreviewDegree(true)
+	shoot("tonetrinn-feil.png")
+	g.PreviewDegreeWay()
+	shoot("tonetrinn-veg.png")
+	g.PreviewGroup(0)
+	shoot("side-intervall.png")
+	g.PreviewGroup(3)
+	shoot("side-toneartar.png")
+	g.PreviewGroup(1)
+	shoot("side-akkordar.png")
+	g.PreviewCircle(false)
+	shoot("kvintsirkel.png")
+	g.PreviewCircle(true)
+	shoot("kvintsirkel-feil.png")
+	g.PreviewGroup(5)
+	shoot("side-rytme.png")
+	g.PreviewRhythm(false)
+	shoot("rytme.png")
+	g.PreviewRhythm(true)
+	shoot("rytme-feil.png")
 }

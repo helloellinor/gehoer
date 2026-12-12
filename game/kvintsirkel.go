@@ -1,0 +1,262 @@
+package game
+
+import (
+	"math"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// Kvintsirkel: the neighbour keys on the circle of fifths, heard. A
+// cadence sets the home key, then a cadence in a neighbour key sounds;
+// the answer is that key. The neighbours of C are the keys of its own
+// degrees: F and G one step round the circle, a (the parallel minor)
+// beside C, d and e beside F and G. So the shapes are the degrees
+// (tonetrinn.go): the new key's tonic is the degree's tone, major on
+// 1, 4 and 5, minor on 2, 3 and 6.
+
+// circleGap is the breath between the two cadences.
+const circleGap = 0.6
+
+// circle reports whether the lesson running asks neighbour keys.
+func (g *Game) circle() bool {
+	if g.kind != kindDegree {
+		return false
+	}
+	if g.program < 0 {
+		// free practice on the circle's own page
+		return g.mode == modeFree && g.groups[g.group].Circle
+	}
+	return g.programs[g.program].Circle
+}
+
+// circleMinor reports whether degree d is a minor key: 2, 3 and 6.
+func circleMinor(d int) bool { return d == 1 || d == 2 || d == 5 }
+
+// circleKey is the question's new key: its tonic and whether minor.
+func (g *Game) circleKey(choice int) (tonic int, minor bool) {
+	t := g.degreeTones(choice, g.q.root)[1]
+	return t.midi, circleMinor(g.lesson.Choices[choice])
+}
+
+// queueCircle schedules the home cadence and then the new key's.
+func (g *Game) queueCircle(at float64) {
+	g.queueCadence(g.q.tones[0].midi, false, at)
+	t, minor := g.circleKey(g.q.choice)
+	g.queueCadence(t, minor, at+cadenceLen+circleGap)
+}
+
+// circleLen is the time from the first chord to the last of the two
+// cadences.
+const circleLen = cadenceLen + circleGap + 3*chordGap
+
+// nameCircle names the key once it is got right: its name said and
+// shown, as its tonic chord sounds, from at.
+func (g *Game) nameCircle(at float64, color rl.Color) {
+	t, minor := g.circleKey(g.q.choice)
+	g.queueChord(t, minor, at)
+	g.speak(g.choiceLabel(g.q.choice),
+		sayStyle{color: color, size: 40, down: 60, at: at})
+}
+
+// queueChord schedules the tonic chord of a key on tonic t, at.
+func (g *Game) queueChord(t int, minor bool, at float64) {
+	third := 4
+	if minor {
+		third = 3
+	}
+	_, hi := g.pianoRange()
+	for _, m := range []int{t - 12, t, t + third, t + 7} {
+		for m > hi {
+			m -= 12
+		}
+		g.player.Load(m)
+		g.schedule = append(g.schedule,
+			event{at: at, midi: m, show: true, low: m < t})
+	}
+}
+
+// The circle itself is the answer board: twelve places round, a
+// fifth up for each step with the clock, C at the top. The major
+// keys stand in the outer ring, each one's parallel minor inside it.
+
+// circleNames are the keys round the circle from C: major, minor.
+func circleNames() (major, minor [12]string) {
+	if english {
+		return [12]string{"C", "G", "D", "A", "E", "B", "F#", "Db",
+				"Ab", "Eb", "Bb", "F"},
+			[12]string{"a", "e", "b", "f#", "c#", "g#", "eb", "bb",
+				"f", "c", "g", "d"}
+	}
+	return [12]string{"C", "G", "D", "A", "E", "H", "Fiss", "Dess",
+			"Ass", "Ess", "B", "F"},
+		[12]string{"a", "e", "h", "fiss", "ciss", "giss", "ess", "b",
+			"f", "c", "g", "d"}
+}
+
+// circleHome is the home key's place on the circle: 0 is C.
+func (g *Game) circleHome() int {
+	// from the root, as the buttons' names are (choiceLabel): the
+	// buttons are laid out before the question's tones are set
+	root := g.q.root
+	if len(g.q.tones) == 0 {
+		root = 28 - g.shift()
+	}
+	t, _ := tonesOf(g.shapeOf(0), root)
+	// seven half steps are one fifth: one place round
+	return t[0].midi % 12 * 7 % 12
+}
+
+// circlePlace is where degree d's key lies: its place round, and
+// whether in the inner ring. IV and ii lie one place back from home,
+// V and iii one place on, vi inside home itself.
+func (g *Game) circlePlace(d int) (place int, minor bool) {
+	step := 0
+	switch d {
+	case 3, 1:
+		step = -1
+	case 4, 2:
+		step = 1
+	}
+	return (g.circleHome() + step + 12) % 12, circleMinor(d)
+}
+
+// circleRect is the room the circle has: the answers' panel on a
+// phone; on the Mac all the room over the piano (mac.go, macBlock).
+func (g *Game) circleRect() rl.Rectangle {
+	if touch && portrait() {
+		return g.phone().answers
+	}
+	if touch {
+		// lying down height is scarce: all of the panel but a rim
+		p := g.phone().panel
+		const rim = pad / 2
+		return rl.NewRectangle(p.X+rim, p.Y+rim,
+			p.Width-2*rim, p.Height-2*rim)
+	}
+	st := g.macStaff()
+	w := ScreenWidth - 2*margin
+	return rl.NewRectangle(margin, st.Y, w, st.Height)
+}
+
+// circleSpot is the round button of a place on the circle.
+func (g *Game) circleSpot(place int, minor bool) rl.Rectangle {
+	a := g.circleRect()
+	d := min(a.Width, a.Height)
+	// the outer buttons a sixth of the circle wide, the inner ones
+	// smaller, as their ring is shorter
+	size, r := 0.17*d, d/2-0.17*d/2
+	if minor {
+		r -= (0.17*d+0.12*d)/2 + 0.012*d
+		size = 0.12 * d
+	}
+	v := float64(place)/12*2*math.Pi - math.Pi/2 // 0 at the top
+	cx := a.X + a.Width/2 + r*float32(math.Cos(v))
+	cy := a.Y + a.Height/2 + r*float32(math.Sin(v))
+	return rl.NewRectangle(cx-size/2, cy-size/2, size, size)
+}
+
+// placeCircle moves the answers to their places on the circle and
+// makes them round.
+func (g *Game) placeCircle(out []button) {
+	for i := range out {
+		r := g.circleSpot(g.circlePlace(g.lesson.Choices[i]))
+		out[i].rect = r
+		out[i].corners = roundCorners(r, 1)
+		out[i].key = "" // no room for the key's number on a disc
+	}
+}
+
+// drawCircleBoard draws the places that are not answers: flat and
+// faint, so the whole circle is seen. The home key is in ink: there
+// the sound began. When home is an answer too, it has a ring of ink.
+func (g *Game) drawCircleBoard() {
+	major, minor := circleNames()
+	taken := map[[2]int]bool{}
+	for _, d := range g.lesson.Choices {
+		p, m := g.circlePlace(d)
+		k := [2]int{p, 0}
+		if m {
+			k[1] = 1
+		}
+		taken[k] = true
+	}
+	home := g.circleHome()
+	for i := 0; i < 24; i++ {
+		p, ring := i%12, i/12
+		r := g.circleSpot(p, ring == 1)
+		round := roundCorners(r, 1)
+		isHome := p == home && ring == 0
+		if taken[[2]int{p, ring}] {
+			if isHome {
+				rim := grow(r, 1.12)
+				drawShape(rim, roundCorners(rim, 1), colInkFill)
+			}
+			continue
+		}
+		name, fill, ink := major[p], colOff, colFaint
+		if ring == 1 {
+			name = minor[p]
+		}
+		if isHome {
+			fill, ink = colInkFill, colOnInk
+		}
+		drawShape(r, round, fill)
+		// the name never taller than fits its disc
+		f, size := g.buttonFont, min(24, 0.4*r.Height)
+		for size > 12 && g.widthIn(f, name, size) > r.Width-16 {
+			size--
+		}
+		y := r.Y + (r.Height-size*textScale())/2
+		g.centredIn(f, name, r.X+r.Width/2, y, size, ink)
+	}
+}
+
+// openGroup opens home group p: its own home, with a card for each
+// program and one for free practice, the same on every page.
+func (g *Game) openGroup(p int) {
+	g.group = p
+	g.program = g.groups[p].Programs[0]
+	g.homeGroup = p
+}
+
+// backPressed reports whether the way back is asked: esc, the back
+// button or the esc button under a title.
+func (g *Game) backPressed() bool {
+	return escape() || pressed(backButton) || pressed(g.escButton())
+}
+
+// PreviewGroup opens the page of home group i.
+func (g *Game) PreviewGroup(i int) {
+	g.screen, g.homeGroup = screenHome, -1
+	g.openGroup(i)
+}
+
+// PreviewCircle opens the last circle lesson (the key moving), asked;
+// answered, a wrong answer.
+func (g *Game) PreviewCircle(answered bool) {
+	for p, prog := range g.programs {
+		if prog.Circle {
+			g.startLesson(p, len(prog.Lessons)-1)
+		}
+	}
+	g.unlockAt = 0
+	if answered {
+		g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+	}
+}
+
+// compareCircle is the difference after a wrong answer: the key you
+// named, its cadence, then the right one's, each named.
+func (g *Game) compareCircle() {
+	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
+	yours, ym := g.circleKey(g.chosen)
+	right, rm := g.circleKey(g.q.choice)
+	g.queueCadence(yours, ym, t1)
+	t2 := t1 + cadenceLen + ringTime
+	g.queueCadence(right, rm, t2)
+	g.compare = []segment{
+		{t1, "du svara: " + g.choiceLabel(g.chosen)},
+		{t2, "rett: " + g.choiceLabel(g.q.choice)},
+	}
+	g.compareEnd = t2 + cadenceLen
+}
