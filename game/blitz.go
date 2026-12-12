@@ -84,6 +84,25 @@ func blitzStyle(level, asked int) style {
 	return styleUp
 }
 
+// From level 2 the tones of the game lie anywhere on the staff and up
+// to two ledger lines under and over it: in the treble clef from A3 to
+// C6, counted as staffPos counts (the bass clef lies bassShift lower).
+const (
+	blitzWideFrom = 1
+	ledgerLow     = 26 // A3: two ledger lines under the treble staff
+	ledgerHigh    = 42 // C6: two over it
+)
+
+// blitzRoots are the bottom tones a shape may stand on so that all of
+// it stays within two ledger lines: the first, and how many.
+func blitzRoots(sh shape, shift int) (first, span int) {
+	top := 0
+	for _, s := range sh.steps {
+		top = max(top, s)
+	}
+	return ledgerLow - shift, max(1, ledgerHigh-ledgerLow+1-top)
+}
+
 // blitzBass draws whether a question at a level stands in the bass
 // clef.
 func blitzBass(level int) bool {
