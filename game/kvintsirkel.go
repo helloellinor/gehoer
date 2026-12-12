@@ -42,7 +42,16 @@ func (g *Game) circleKey(choice int) (tonic int, minor bool) {
 func (g *Game) queueCircle(at float64) {
 	g.queueCadence(g.q.tones[0].midi, false, at)
 	t, minor := g.circleKey(g.q.choice)
+	first := len(g.schedule)
 	g.queueCadence(t, minor, at+cadenceLen+circleGap)
+	if g.answered {
+		return
+	}
+	// the new key's chords are not lit on the keys before the
+	// answer: there the eye could read what the ear is asked
+	for i := first; i < len(g.schedule); i++ {
+		g.schedule[i].show = false
+	}
 }
 
 // circleLen is the time from the first chord to the last of the two
