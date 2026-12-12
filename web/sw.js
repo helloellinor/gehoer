@@ -12,8 +12,11 @@
 const VERSJON = "__VERSJON__";
 // every file of the build (package-web.sh writes the list here)
 const FILER = __FILER__;
-const LAGER = "gehoer-" + VERSJON;
 const HEIM = new URL("./", self.location).pathname;
+// the test version (…/gehoer-prove/, publiser-nett.sh) keeps its files
+// under a name of its own, so the two never clear each other's store
+const FORSTAV = HEIM.includes("/gehoer-prove/") ? "gprove-" : "gehoer-";
+const LAGER = FORSTAV + VERSJON;
 let utdatert = false;
 
 // the whole build is kept before this worker takes over, so it opens
@@ -31,7 +34,7 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   // the old builds' files go
   // (gehoer-topp is the top page's, web/sw-topp.js: it stays)
   for (const k of await caches.keys())
-    if (k.startsWith("gehoer-") && k !== LAGER && k !== "gehoer-topp")
+    if (k.startsWith(FORSTAV) && k !== LAGER && k !== "gehoer-topp")
       await caches.delete(k);
   await self.clients.claim();
 })()));
