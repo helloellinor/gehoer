@@ -126,6 +126,8 @@ func main() {
 	shoot("kvintsirkel.png")
 	g.PreviewCircle(true)
 	shoot("kvintsirkel-feil.png")
+	g.PreviewCircleSigns()
+	shoot("kvintsirkel-les.png")
 	g.PreviewCircleList()
 	shoot("kvintsirkel-leksjonar.png")
 	g.PreviewGroup(5)
