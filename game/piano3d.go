@@ -80,21 +80,16 @@ var blackKeys = []struct {
 
 const blackHalf = 0.29 // half the width of a black key
 
-// whites is how many white keys the piano has with n octaves: upright,
-// one octave and the c above it, as a keyboard ends, so an octave on c has
-// both its keys; lying down two octaves, which hold every question as it is.
+// whites is how many white keys the piano has with n octaves: upright
+// one, lying down two, which hold every question as it is.
 func whites(n int) int { return 7*n + topC(n) }
 
 // caseWide is how wide the case is: as the white keys.
 func caseWide(n int) float32 { return float32(whites(n)) }
 
-// topC is 1 when the piano has the c above its octaves.
-func topC(n int) int {
-	if n == 1 {
-		return 1
-	}
-	return 0
-}
+// topC is 1 when the piano has the c above its octaves. None has now:
+// upright, the extra c was confusing (2026-12-12).
+func topC(n int) int { return 0 }
 
 // keysFor builds the keys of one or two octaves, white keys first.
 func keysFor(octaves int) []pianoKey3D {
@@ -147,7 +142,7 @@ func octaves(aspect float32) int {
 
 // piano3D holds the drawing surface and how far down each key is.
 type piano3D struct {
-	target      rl.RenderTexture2D
+	target rl.RenderTexture2D
 	// caseTex is the case alone, as large as target: its wood is
 	// worked out once and fetched from here (klaverFragNy, uMode);
 	// caseFor tells what it was drawn for
@@ -171,8 +166,8 @@ type piano3D struct {
 	nameTex     rl.RenderTexture2D // the name pressed into a key, drawn once
 	nameFor     string
 	upright     map[string]rl.RenderTexture2D // the black keys' names, letter under letter
-	drawn       avtrykk // what the surface shows: not drawn again unchanged
-	slid        int     // the key slideNow last sounded, else held
+	drawn       avtrykk                       // what the surface shows: not drawn again unchanged
+	slid        int                           // the key slideNow last sounded, else held
 }
 
 // avtrykk is a fingerprint (FNV-1a) of what the piano shows, built

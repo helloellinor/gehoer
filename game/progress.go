@@ -15,21 +15,21 @@ type progress struct {
 	XP        int            `json:"xp"`               // every point ever won, for the rank
 	BestLevel int            `json:"bestLevel"`        // the highest level reached in the game, from 1
 
-	StreakDays  int            `json:"streakDays"`           // days in a row with at least one right answer
-	StreakLast  string         `json:"streakLast"`           // the last such day, YYYY-MM-DD
-	Freezes     int            `json:"freezes"`              // missed days the streak survives, at most two
-	GoalDay     string         `json:"goalDay"`              // the day GoalDone counts for
-	GoalDone    int            `json:"goalDone"`             // right answers today, with the head start
-	VoiceOff    bool           `json:"voiceOff"`             // settings: the voice is quiet
-	BuzzOff     bool           `json:"buzzOff"`              // settings: the phone does not buzz
-	RemindOff   bool           `json:"remindOff"`            // settings: no reminder for gjentaking
-	KeyNamesOff bool           `json:"keyNamesOff"`          // settings: the keys show no names to type (keyboard only)
-	CompareOff  bool           `json:"compareOff,omitempty"` // settings: a wrong answer does not play the difference by itself
-	Lang        string         `json:"lang,omitempty"`
+	StreakDays  int    `json:"streakDays"`           // days in a row with at least one right answer
+	StreakLast  string `json:"streakLast"`           // the last such day, YYYY-MM-DD
+	Freezes     int    `json:"freezes"`              // missed days the streak survives, at most two
+	GoalDay     string `json:"goalDay"`              // the day GoalDone counts for
+	GoalDone    int    `json:"goalDone"`             // right answers today, with the head start
+	VoiceOff    bool   `json:"voiceOff"`             // settings: the voice is quiet
+	BuzzOff     bool   `json:"buzzOff"`              // settings: the phone does not buzz
+	RemindOff   bool   `json:"remindOff"`            // settings: no reminder for gjentaking
+	KeyNamesOff bool   `json:"keyNamesOff"`          // settings: the keys show no names to type (keyboard only)
+	CompareOff  bool   `json:"compareOff,omitempty"` // settings: a wrong answer does not play the difference by itself
+	Lang        string `json:"lang,omitempty"`
 	// the scale the records were set in (see scoreScale)
-	ScoreScale int `json:"scoreScale,omitempty"`
-	Medals      map[string]int `json:"medals,omitempty"` // the collection: the medal won by each shape, by medalKey
-	path        string
+	ScoreScale int            `json:"scoreScale,omitempty"`
+	Medals     map[string]int `json:"medals,omitempty"` // the collection: the medal won by each shape, by medalKey
+	path       string
 }
 
 // SystemBokmal tells whether the phone, computer or browser is set to

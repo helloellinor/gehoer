@@ -52,7 +52,7 @@ var alleTrykte = os.Getenv("GEHOER_ALLE_TRYKTE") != ""
 var (
 	// chosen 2026-12-11: the flat shape without its glow (1), and
 	// pressed the same with a shade round its outside (0)
-	framleggFlat  = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
+	framleggFlat = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
 	// pressed: a dent (1). Chosen 2026-12-12 (Sak 177): the shade round
 	// the outside (0) made a pressed button look lifted
 	framleggTrykt = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "1")
@@ -75,13 +75,13 @@ var knappStyrke = func() float64 {
 
 // The shapes a button's light and shade are worked out for.
 const (
-	slagHeva = iota // raised
-	slagFlat        // flatter
-	slagDokk        // a dent: flat, lit the other way round
-	slagTast        // a key pushed down: flatter still
-	slagDokkDjup    // a dent as deep as a raised button stands up
-	slagIngen       // no shape: level with what it lies on
-	slagSkugge      // a dent's shade, without its light
+	slagHeva     = iota // raised
+	slagFlat            // flatter
+	slagDokk            // a dent: flat, lit the other way round
+	slagTast            // a key pushed down: flatter still
+	slagDokkDjup        // a dent as deep as a raised button stands up
+	slagIngen           // no shape: level with what it lies on
+	slagSkugge          // a dent's shade, without its light
 )
 
 // knappSyn is how a button looks now: its shape, how much darker (or,

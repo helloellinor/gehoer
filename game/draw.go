@@ -32,6 +32,10 @@ var (
 
 	inkRight = renderer.Color{R: 0x5A, G: 0xA4, B: 0x3C, A: 255}
 	inkWrong = renderer.Color{R: 0xD9, G: 0x30, B: 0x38, A: 255}
+	// inkStar is the neutral guidance gold: notes shown before the
+	// answer are drawn in it, never the right/wrong colours.
+	inkStar = renderer.Color{R: colStar.R, G: colStar.G,
+		B: colStar.B, A: 255}
 )
 
 const margin = 55
@@ -482,7 +486,7 @@ func (g *Game) Draw() {
 	rl.ClearBackground(colBackground)
 	shake = g.shakeOffset(rl.GetTime())
 	shake.Y += g.joltOffset(rl.GetTime()).Y // a jackpot's jump
-	p := pages[g.screen] // the screen's own part (screens.go)
+	p := pages[g.screen]                    // the screen's own part (screens.go)
 	headerBig = touch && p.big
 	// no page has a line under its title any more: the title alone
 	headerNoSub = touch && p.noSub
@@ -881,9 +885,12 @@ func (g *Game) drawExercise() {
 		return
 	}
 	if g.missed() {
-		// after a wrong answer it plays the difference again: yellow, named so
+		// after a wrong answer: the difference again, yellow and named
 		replay.label = "Høyr skilnaden"
-		g.drawButton(replay, colStar, colOnStar, true) // dark on yellow, in either theme
+		g.drawButton(replay, colStar, colOnStar, true) // dark on yellow
+	} else if g.silent() && !g.answered {
+		// nothing has sounded: there is nothing to play again yet
+		g.drawButton(replay, colOff, colFaint, false)
 	} else {
 		g.drawButton(replay, colButton, colInk, true)
 	}

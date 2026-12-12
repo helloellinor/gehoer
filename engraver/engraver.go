@@ -58,6 +58,21 @@ func (e *Engraver) Staff(buf *renderer.CommandBuffer, x, y, width float32, color
 	}
 }
 
+// StaffLines draws the five staff lines, each in the colour its line
+// index maps to: line 0 is the bottom line, line 4 the top. Use it to
+// give some lines a mood of their own.
+func (e *Engraver) StaffLines(buf *renderer.CommandBuffer,
+	x, y, width float32, colour func(line int) renderer.Color) {
+	thickness := ss(e.MusicFont.EngravingDefaults.StaffLineThickness)
+	for line := 0; line < 5; line++ {
+		ly := PosY(y, line*2)
+		buf.AddCommand(renderer.NewLineCommand(
+			renderer.Vector2{X: x, Y: ly},
+			renderer.Vector2{X: x + width, Y: ly},
+			thickness, colour(line)))
+	}
+}
+
 // Barline draws a thin barline across the staff at x.
 func (e *Engraver) Barline(buf *renderer.CommandBuffer, x, y float32, color renderer.Color) {
 	thickness := ss(e.MusicFont.EngravingDefaults.ThinBarlineThickness)
@@ -83,19 +98,36 @@ func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string, x, y float32, 
 // and a stem unless it is a whole note. accidentalShift moves the accidental
 // further left (in pixels), for when another notehead is in the way.
 func (e *Engraver) Note(buf *renderer.CommandBuffer, notehead string, x, y float32, pos int, accidental string, accidentalShift float32, color renderer.Color) {
+	e.Ledgers(buf, notehead, x, y, pos, false, color)
+	e.Ledgers(buf, notehead, x, y, pos, true, color)
+	e.Head(buf, notehead, x, y, pos, accidental, accidentalShift, color)
+}
+
+// Ledgers draws a note's ledger lines alone. With several notes, draw
+// all their ledger lines first and the heads after (Head), so no line
+// crosses another note's head.
+func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
+	x, y float32, pos int, through bool, color renderer.Color) {
 	g, ok := e.MusicFont.GetGlyph(notehead)
 	if !ok {
 		return
 	}
 	defaults := e.MusicFont.EngravingDefaults
-	noteY := PosY(y, pos)
 	width := ss(g.BBox.Width())
-
-	// Ledger lines
 	ext := ss(defaults.LegerLineExtension)
+	thick := ss(defaults.LegerLineThickness)
+	line := func(x0, x1, ly float32) {
+		buf.AddCommand(renderer.NewLineCommand(
+			renderer.Vector2{X: x0, Y: ly},
+			renderer.Vector2{X: x1, Y: ly}, thick, color))
+	}
+	// through: only the line through the head; else all but that one.
+	// The line through a head is drawn last, in the head's own colour,
+	// so no other note's line shows in its hole (Sak 179).
 	ledger := func(p int) {
-		ly := PosY(y, p)
-		buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: x - ext, Y: ly}, renderer.Vector2{X: x + width + ext, Y: ly}, ss(defaults.LegerLineThickness), color))
+		if (p == pos) == through {
+			line(x-ext, x+width+ext, PosY(y, p))
+		}
 	}
 	for p := -2; p >= pos; p -= 2 {
 		ledger(p)
@@ -103,6 +135,19 @@ func (e *Engraver) Note(buf *renderer.CommandBuffer, notehead string, x, y float
 	for p := 10; p <= pos; p += 2 {
 		ledger(p)
 	}
+}
+
+// Head draws a note without its ledger lines: the head, its accidental
+// and its stem.
+func (e *Engraver) Head(buf *renderer.CommandBuffer, notehead string,
+	x, y float32, pos int, accidental string, accidentalShift float32,
+	color renderer.Color) {
+	g, ok := e.MusicFont.GetGlyph(notehead)
+	if !ok {
+		return
+	}
+	defaults := e.MusicFont.EngravingDefaults
+	noteY := PosY(y, pos)
 
 	e.Glyph(buf, notehead, x, noteY, color)
 

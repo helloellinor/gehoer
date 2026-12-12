@@ -14,6 +14,7 @@ const (
 	screenGameOver
 	screenSettings
 	screenRhythm // the rhythm exercise (rytme.go)
+	screenStep   // the tone ladder (tonestige.go)
 )
 
 // page is what a screen is made of. A new screen is one line in pages.
@@ -53,6 +54,9 @@ var pages = [...]page{
 		big: true, noSub: true},
 	screenRhythm: {
 		update: (*Game).updateRhythm, draw: (*Game).drawRhythm,
+		big: true, noSub: true},
+	screenStep: {
+		update: (*Game).updateStep, draw: (*Game).drawStep,
 		big: true, noSub: true},
 }
 
