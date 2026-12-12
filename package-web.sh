@@ -70,14 +70,23 @@ go mod tidy -modfile=build/nett.mod >/dev/null 2>&1 || true
 # out, and every picture it works out is kept.
 rm -rf assets/bakt
 mkdir -p assets/bakt
-for n in 3 6 10 15; do
-	GEHOER_BAK=assets/bakt FLYTT_SKJERM=spel FLYTT_REKKE=$n \
-		FLYTT_BILETE=build/bak.png \
+bak() { # bak <screen> <run of right answers> [pressed]
+	GEHOER_BAK=assets/bakt FLYTT_SKJERM=$1 FLYTT_REKKE=$2 \
+		GEHOER_ALLE_TRYKTE=$3 FLYTT_BILETE=build/bak.png \
 		env -u GOOS -u GOARCH go run -tags touch ./cmd/flytt \
 		>/dev/null 2>&1
-	GEHOER_BAK=assets/bakt FLYTT_SKJERM=spel FLYTT_REKKE=$n \
-		FLYTT_BILETE=build/bak.png \
+	GEHOER_BAK=assets/bakt FLYTT_SKJERM=$1 FLYTT_REKKE=$2 \
+		GEHOER_ALLE_TRYKTE=$3 FLYTT_BILETE=build/bak.png \
 		env -u GOOS -u GOARCH go run ./cmd/flytt mac >/dev/null 2>&1
+}
+for n in 3 6 10 15; do
+	bak spel $n
+done
+# the buttons' light and shade (game/knapp.go), on every screen the
+# preview has, as they stand and pressed
+for s in "" spel leksjon samling; do
+	bak "$s" 0
+	bak "$s" 0 1
 done
 [ -n "$(ls assets/bakt)" ] || { echo "ingen bakte bilete" >&2; exit 1; }
 

@@ -44,41 +44,26 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	if pale(fill) {
 		glow, strength = rl.NewColor(90, 80, 60, 255), 0.26
 	}
-	if framleggKnapp > 0 && framleggTrykt > 0 {
-		pressed = true // a proposal's picture of the pressed state
+	if alleTrykte {
+		pressed = true // for the build, and pictures of that state
 	}
 	if pressed {
 		r.Y += sink
 		strength = 0
+		fill = mix(fill, rl.Black, knappTryktMoerk)
 	}
-	lipLight := mix(fill, rl.White, 0.55)
-	if darkTheme && (fill == colButton || fill == colKey || fill == colHover) {
-		lipLight = mix(fill, rl.White, 0.28) // in the dark a soft lip: the light is low
-	}
-	lipDark := mix(fill, rl.Black, 0.22)
-	if pale(fill) {
-		lipLight, lipDark = colWhite, mix(fill, rl.Black, 0.12)
-	}
-	col := puffColours{fill, lipLight, lipDark}
+	// flat, in its own colour: its shape's light and shade are laid
+	// over it (knapp.go), where its two lips were drawn before
+	col := puffColours{fill, fill, fill}
 	d := puffDraw{r: r, c: c, col: col, glow: glow, strength: strength}
-	if framleggKnapp > 0 { // a proposal, for pictures (framlegg_knapp.go)
+	// stored, else the shader, else as shapes, the glow layer upon layer
+	if !drawPuffStored(d) && !drawPuffQuad(d) {
 		if strength > 0 {
 			drawGlowLayers(r, c, glow, strength)
 		}
-		if drawKnapp(r, c, fill, pressed) {
-			return
-		}
+		drawShape(r, c, fill)
 	}
-	if drawPuffStored(d) || drawPuffQuad(d) { // stored, else the shader
-		return
-	}
-	// no shader: as shapes, the glow layer upon layer
-	if strength > 0 {
-		drawGlowLayers(r, c, glow, strength)
-	}
-	for i, l := range puffLayers(r) {
-		drawShape(l, c, puffColours{lipDark, lipLight, fill}[i])
-	}
+	drawKnappShade(r, c, pressed)
 }
 
 // puffLayers are the sticker's three shapes, bottom up: its dark lip, the
