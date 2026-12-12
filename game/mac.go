@@ -99,20 +99,20 @@ func (g *Game) macAnswersTop() float32 {
 
 // macHomeMid is the middle of that row: the staff's middle line, the H
 // line, where the glyphs and numbers have their middles.
-func (g *Game) macHomeMid() float32 {
+func (g *core) macHomeMid() float32 {
 	_, nameTop := g.homeHeader()
 	return nameTop + g.gehorAbove(gehorSize()) - 2*g.gehorSpace(gehorSize())
 }
 
 // macGearRect is the gear's place at the right end of the row: what is
 // clicked.
-func (g *Game) macGearRect() rl.Rectangle {
+func (g *core) macGearRect() rl.Rectangle {
 	const r = macGlyph
 	side := float32(2*r + 16)
 	return rl.NewRectangle(ScreenWidth-margin-side+8, g.macHomeMid()-side/2, side, side)
 }
 
-func (g *Game) drawMacHomeStatus() {
+func (g *core) drawMacHomeStatus() {
 	p := g.progress
 	p.rollDay()
 	const r = macGlyph
@@ -159,7 +159,7 @@ func (g *Game) drawMacHomeStatus() {
 }
 
 // macHomeStatusLeft is where the home screen's status row begins.
-func (g *Game) macHomeStatusLeft() float32 {
+func (g *core) macHomeStatusLeft() float32 {
 	if newerAvailable() {
 		return g.newerButton().rect.X // the newer version's button ends the row
 	}
@@ -167,7 +167,7 @@ func (g *Game) macHomeStatusLeft() float32 {
 }
 
 // macStatusRowLeft is the left end of the stars and streak by the gear.
-func (g *Game) macStatusRowLeft() float32 {
+func (g *core) macStatusRowLeft() float32 {
 	const r = macGlyph
 	p := g.progress
 	gear := g.macGearRect()

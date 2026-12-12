@@ -11,7 +11,7 @@ import (
 // The home screen: its header with the name, and the cards under it.
 
 // homeCards are the programs followed by free practice, repetition and statistics.
-func (g *Game) homeCards() []button {
+func (g *core) homeCards() []button {
 	h, gap := float32(176), float32(22)
 	cols := 2
 	if touch && portrait() {
@@ -80,7 +80,7 @@ func (g *Game) homeCards() []button {
 
 // drawGroupHeader is a group's home's header: its title and the way
 // back, as a menu page has them.
-func (g *Game) drawGroupHeader() {
+func (g *core) drawGroupHeader() {
 	title := g.groups[g.homeGroup].Title
 	if touch {
 		g.drawMenuHeader(title, "", true)
@@ -93,7 +93,7 @@ func (g *Game) drawGroupHeader() {
 
 // topGroups is how many groups have a card on the home screen: all
 // but the pages of a group (Subs), which stand last.
-func (g *Game) topGroups() int {
+func (g *core) topGroups() int {
 	n := 0
 	for _, gr := range g.groups {
 		if gr.Under == 0 {
@@ -106,7 +106,7 @@ func (g *Game) topGroups() int {
 // homeLabels are the titles of the home cards: on the home screen the
 // game, gjentaking, the groups, Samling and Tal; on a group's own home
 // its programs, under their headings, and free practice.
-func (g *Game) homeLabels() []string {
+func (g *core) homeLabels() []string {
 	if g.homeGroup >= 0 {
 		gr := g.groups[g.homeGroup]
 		var labels []string
@@ -130,7 +130,7 @@ func (g *Game) homeLabels() []string {
 
 // homeHeader is the header of the home screen: as tall as the name needs,
 // with the same room above and below it as the buttons have above them.
-func (g *Game) homeHeader() (h headerLayout, nameTop float32) {
+func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 	h = header(false)
 	// the same room round the name on every side: as far down from the top
 	// to the clef's ink as in from the left to it, and as much again under
@@ -192,7 +192,7 @@ func (g *Game) homeHeader() (h headerLayout, nameTop float32) {
 }
 
 // logoX is where the name stands on the home screen: in line with the cards.
-func (g *Game) logoX() float32 {
+func (g *core) logoX() float32 {
 	if !touch {
 		return margin
 	}
@@ -204,7 +204,7 @@ func (g *Game) logoX() float32 {
 }
 
 // homeTop is where the cards begin on the home screen.
-func (g *Game) homeTop() float32 {
+func (g *core) homeTop() float32 {
 	if g.homeGroup >= 0 {
 		// a group's home: under its title, as a menu's content
 		if touch {
@@ -234,7 +234,7 @@ func (g *Game) homeTop() float32 {
 
 // homeArea is where the home cards lie: upright narrower than the screen,
 // with room on both sides (as asked in Flytt, 2026-12-07).
-func (g *Game) homeArea() rl.Rectangle {
+func (g *core) homeArea() rl.Rectangle {
 	a := menuAreaFrom(g.homeTop())
 	if touch && portrait() {
 		// as far in from the screen's edges as makes the bottom corners
@@ -247,7 +247,7 @@ func (g *Game) homeArea() rl.Rectangle {
 	return a
 }
 
-func (g *Game) drawHome() {
+func (g *core) drawHome() {
 	if g.homeGroup >= 0 {
 		g.drawGroupHeader()
 	} else if touch {
@@ -480,7 +480,7 @@ func (g *Game) drawHome() {
 const cardGap = 14
 
 // cardBand is the height of a home card's bar along its bottom edge, if any.
-func (g *Game) cardBand(i int) float32 {
+func (g *core) cardBand(i int) float32 {
 	switch kind, _ := g.homeKind(i); kind {
 	case homeGame:
 		return 14
@@ -491,7 +491,7 @@ func (g *Game) cardBand(i int) float32 {
 }
 
 // isGame reports whether home card i is the game's.
-func (g *Game) isGame(i int) bool {
+func (g *core) isGame(i int) bool {
 	k, _ := g.homeKind(i)
 	return k == homeGame
 }
@@ -501,7 +501,7 @@ const cardMinMargin = 12
 
 // cardContentH is the height of what stands on home card i.
 // withAbout counts the description in.
-func (g *Game) cardContentH(i int, b button, titleSize, size float32, withAbout bool) float32 {
+func (g *core) cardContentH(i int, b button, titleSize, size float32, withAbout bool) float32 {
 	ts := textScale()
 	if g.isGame(i) {
 		return titleSize*ts + 14 + size*ts // the game: title and the rank's row
@@ -527,7 +527,7 @@ func (g *Game) cardContentH(i int, b button, titleSize, size float32, withAbout 
 // cardTitleSize is one size for the titles of all home cards: 30, or as
 // much smaller as the widest title needs on narrow cards (two columns on a
 // short phone screen). The game's title has its three hearts beside it.
-func (g *Game) cardTitleSize(cards []button) float32 {
+func (g *core) cardTitleSize(cards []button) float32 {
 	size := float32(30)
 	for ; size > 18; size-- {
 		fits := true
@@ -565,7 +565,7 @@ const (
 
 // homeKind is what home card i is, and for a group or a program which
 // one.
-func (g *Game) homeKind(i int) (kind, program int) {
+func (g *core) homeKind(i int) (kind, program int) {
 	if g.homeGroup >= 0 {
 		gr := g.groups[g.homeGroup]
 		if i < len(gr.Subs) {
@@ -590,7 +590,7 @@ func (g *Game) homeKind(i int) (kind, program int) {
 }
 
 // cardText is the description and the status line of home card i.
-func (g *Game) cardText(i int) (about, status string) {
+func (g *core) cardText(i int) (about, status string) {
 	kind, p := g.homeKind(i)
 	switch kind {
 	case homeGame:

@@ -34,7 +34,7 @@ func newerAvailable() bool {
 // newerButton is the button for the newer version: on the phone as tall as
 // the gear, left of it, the common gap between; on the Mac left of the
 // status row, on its middle.
-func (g *Game) newerButton() button {
+func (g *core) newerButton() button {
 	label := "Ny versjon"
 	if NewerBusy() {
 		label = "Hentar …"
@@ -53,7 +53,7 @@ func (g *Game) newerButton() button {
 }
 
 // drawNewer draws the button when there is a newer version.
-func (g *Game) drawNewer() {
+func (g *core) drawNewer() {
 	if !newerAvailable() {
 		return
 	}

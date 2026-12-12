@@ -223,20 +223,15 @@ const (
 )
 
 type Game struct {
-	kit           // fonts, engraver and player: what all draw with
-	piano piano3D // the 3D piano on a phone
+	core       // what every screen shares (core.go)
+	statsPage  // the statistics screen
+	rhythmPage // the rhythm exercise
 
-	programs []Program
-	progress *progress
-	screen   screen
-	mode     mode // what kind of exercise runs
-	program  int  // index into programs, -1 = free practice
+	// all below is the exercise: a lesson, gjentaking, the game
+	piano    piano3D // the 3D piano on a phone
+	mode     mode    // what kind of exercise runs
+	program  int     // index into programs, -1 = free practice
 	lessonNo int
-	groups   []Group // the home cards with programs
-	group    int     // the group whose page is open
-	// homeGroup: the group whose own home shows its programs as
-	// cards, or -1 for the home screen itself
-	homeGroup int
 
 	lesson  Lesson
 	kind    kind
@@ -251,20 +246,17 @@ type Game struct {
 	vesle      bool // V is pressed, so the next digit means the minor interval
 	schedule   []event
 	reviewBass bool         // the card asked in gjentaking is in the bass clef
-	nextAt     []float64    // the times in the schedule, read before it is gone through
-	escRect    rl.Rectangle // the Mac's back button, under the title (escButton)
+	// nextAt: the times in the schedule, read before it is gone through
+	nextAt []float64
 
 	asked, right, total, streak int
 	results                     []bool              // right or not, per question asked in this lesson
 	reviewTotal                 int                 // the cards of this gjentaking session
 	board                       board               // the end of the run, as its score board shows it
-	mastery                     map[string]*mastery // every answer to each shape, for the medals (samling.go)
 
-	cards   *cardStore
-	nextDue time.Time  // when the card just answered comes back
-	replays int        // times the current question was played again
-	askedAt float64    // when the current question started
-	stats   statistics // shown on the statistics screen
+	nextDue time.Time // when the card just answered comes back
+	replays int       // times the current question was played again
+	askedAt float64   // when the current question started
 
 	unlockAt float64 // answers are refused until the tones have sounded
 
@@ -272,14 +264,12 @@ type Game struct {
 	compare      []segment
 	compareEnd   float64
 	wayNotes     []wayNote // tonetrinn: the way home, written on the staff as it sounds
-	rhythm       rhythm       // the rhythm exercise (rytme.go)
-	bandCanvas   rl.Rectangle // where the band over the hidden notes lies, on the canvas
+	bandCanvas  rl.Rectangle // where the band over the hidden notes lies, on the canvas
 	bandL, bandR float32      // its edges as drawn, sliding to fit what it covers
 
 	bonus bonus
 	juice juice  // score, combo and the motion around them
 	blitz blitz  // the endless game with lives
-	voice voice  // the voice that reads out the big moments
 	intro *intro // the loading picture, until it has faded from over the game
 
 	// listening: no questions, the shapes of a lesson are played and named
@@ -290,7 +280,8 @@ type Game struct {
 func New() *Game {
 	rl.SetExitKey(0) // Esc goes back instead of quitting
 
-	g := &Game{progress: loadProgress()}
+	g := new(Game).wire()
+	g.progress = loadProgress()
 	g.renderer = renderer.NewRaylibRenderer()
 	g.buffer = renderer.NewCommandBuffer()
 	g.loc = localization.NewNynorskLocalization("C", "dur")
@@ -1223,7 +1214,7 @@ func (g *Game) hasNextLesson() bool {
 // lessonOpen reports whether lesson n of program p may be played: the
 // first always, every later one once the one before it is passed, so the
 // hard lessons wait until the easier ones are learnt.
-func (g *Game) lessonOpen(p, n int) bool {
+func (g *core) lessonOpen(p, n int) bool {
 	if n == 0 || p < 0 {
 		return true
 	}

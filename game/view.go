@@ -123,7 +123,7 @@ func readBack() { frameBack = Back != nil && Back() }
 // offerBack tells the platform, after the frame, whether the game now has
 // a screen to go back from. A back taken is told again: the browser has
 // used up its step.
-func (g *Game) offerBack() {
+func (g *core) offerBack() {
 	if WantBack == nil {
 		return
 	}

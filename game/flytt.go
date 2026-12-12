@@ -80,7 +80,7 @@ func translated(d rl.Vector2, draw func()) {
 
 // logoAt is where the name stands on the home screen: its left edge and
 // baseline. In the layout tool its ink is what is dragged.
-func (g *Game) logoAt(h headerLayout, nameTop float32) (x, base float32) {
+func (g *core) logoAt(h headerLayout, nameTop float32) (x, base float32) {
 	x, base = g.homeArea().X, nameTop+g.gehorAbove(gehorSize()) // in line with the cards
 	if Arranging {
 		d := nudges[orientation()+"/logo"]

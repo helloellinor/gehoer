@@ -722,7 +722,7 @@ func (g *Game) drawProgram() {
 // drawFreeRow draws free practice's row: always open, its title in
 // line with the lessons' titles, on the row's middle; no number, no
 // score, nothing to listen to first.
-func (g *Game) drawFreeRow(b button, titleSize float32) {
+func (g *core) drawFreeRow(b button, titleSize float32) {
 	down := hovered(b) && !rulle.scrolling()
 	fill := colButton
 	if down {
@@ -741,7 +741,7 @@ func (g *Game) drawFreeRow(b button, titleSize float32) {
 // tried, how it went: a green ball and the best score when it is passed, a
 // red one when not, as the answers are marked. It returns the width; with
 // draw false it only measures.
-func (g *Game) lessonFacts(prog string, i int, x, cy, size float32, draw bool) float32 {
+func (g *core) lessonFacts(prog string, i int, x, cy, size float32, draw bool) float32 {
 	var questions int
 	for _, p := range g.programs {
 		if p.ID == prog {
@@ -773,7 +773,7 @@ func (g *Game) lessonFacts(prog string, i int, x, cy, size float32, draw bool) f
 // questionCount draws how many questions a lesson has: the stack of cards
 // the lesson's chip counts them with (drawProgressChip), and the number
 // beside it, from x, on the middle line cy.
-func (g *Game) questionCount(n int, x, cy, size float32) {
+func (g *core) questionCount(n int, x, cy, size float32) {
 	k := g.questionGlyphK(size) // the chip's glyph, as tall as the digits
 	cw, ch := 14*k, 19*k
 	drawCardStack(x, cy-ch/2+1.5*k, cw, ch, k)
@@ -782,19 +782,19 @@ func (g *Game) questionCount(n int, x, cy, size float32) {
 
 // digitsTop is where to draw digits of the given size so their middle is
 // on cy. A number after a glyph is always in the digit font.
-func (g *Game) digitsTop(cy, size float32) float32 {
+func (g *core) digitsTop(cy, size float32) float32 {
 	return cy - g.capOffsetIn(g.digitFont, size) - g.capHeight(g.digitFont, size)/2
 }
 
 // questionGlyphW is how far from the glyph's left edge its number begins.
-func (g *Game) questionGlyphW(size float32) float32 {
+func (g *core) questionGlyphW(size float32) float32 {
 	k := g.questionGlyphK(size)
 	return 14*k + 5*k + 8
 }
 
 // questionGlyphK scales the glyph so the front card stands a little
 // taller than the digits beside it.
-func (g *Game) questionGlyphK(size float32) float32 {
+func (g *core) questionGlyphK(size float32) float32 {
 	return g.capHeight(g.textFont, size) * 1.2 / 19
 }
 
@@ -946,7 +946,7 @@ func drawStarOf(cx, cy, r float32, n int) {
 // drawStarChip shows the number of stars on a chip in the header.
 // starChipRect is the star box fitted to what is in it, with the common gap
 // on each side and room for its corner curve; its right edge stays put.
-func (g *Game) starChipRect(b button) rl.Rectangle {
+func (g *core) starChipRect(b button) rl.Rectangle {
 	w := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	right := b.rect.X + b.rect.Width
 	r := b.rect
@@ -974,7 +974,7 @@ func (g *Game) drawStarChip(b button) {
 }
 
 // drawStars shows the number of bonus stars, right-aligned at (right, y).
-func (g *Game) drawStars(right, y float32) {
+func (g *core) drawStars(right, y float32) {
 	count := fmt.Sprint(g.progress.Stars)
 	w := g.textWidth(count, 20)
 	g.text(count, right-w, y, 20, colInk)
@@ -998,7 +998,7 @@ const escGap = 16
 // (Prikkord): the word in the dot font, in a frame of dots round
 // its letters, the same air on every side; in the ink's colour, white in
 // the dark.
-func (g *Game) listenBubble(x, y float32, f rl.Font, size float32) float32 {
+func (g *core) listenBubble(x, y float32, f rl.Font, size float32) float32 {
 	ts, dot, w, h := g.listenBubbleSize(f, size)
 	mid := y + g.capOffsetIn(f, size) + g.capHeight(f, size)/2
 	frame := rl.NewRectangle(x+dot/2, mid-h/2+dot/2, w-dot, h-dot)
@@ -1012,7 +1012,7 @@ func (g *Game) listenBubble(x, y float32, f rl.Font, size float32) float32 {
 
 // listenBubbleSize is the text size, the dots' spacing, and the width and
 // height of the «Lytt» frame before a title in font f at size.
-func (g *Game) listenBubbleSize(f rl.Font, size float32) (ts, dot, w, h float32) {
+func (g *core) listenBubbleSize(f rl.Font, size float32) (ts, dot, w, h float32) {
 	df := g.digitFont
 	// its capitals as tall as the title's: the word stands as large as it
 	ts = size * g.capHeight(f, size) / max(1, g.capHeight(df, size))
@@ -1087,7 +1087,7 @@ const escH = 40
 // drawEscUnder draws the Mac's small back button at x, y, under a title
 // and its line, with its key, esc, in its corner: not everyone knows
 // Escape goes back. A press on it is taken as Escape (escButton).
-func (g *Game) drawEscUnder(x, y float32) {
+func (g *core) drawEscUnder(x, y float32) {
 	g.escRect = rl.NewRectangle(x, y, 90, escH)
 	g.drawButton(button{rect: g.escRect, label: "‹", key: "esc"}, colButton, colInk, true)
 }

@@ -140,7 +140,7 @@ func (c *cardStore) loadMastery() map[string]*mastery {
 
 // medal is the medal shape has, kept in the progress: never lower than
 // it once was.
-func (g *Game) medal(k kind, shape int, bass bool) int {
+func (g *core) medal(k kind, shape int, bass bool) int {
 	key := medalKey(k, shape, bass)
 	level := g.progress.Medals[key]
 	if m := g.mastery[key]; m != nil {
@@ -198,7 +198,7 @@ func (g *Game) countMastery(k kind, shape int, bass, right bool) {
 
 // bassMedal is the bass clef's one medal: the lowest any interval has
 // won in it, so it is won by all of them.
-func (g *Game) bassMedal() int {
+func (g *core) bassMedal() int {
 	level := medalGold
 	for s := range heardOf(kindInterval) {
 		level = min(level, g.medal(kindInterval, s, true))
@@ -208,7 +208,7 @@ func (g *Game) bassMedal() int {
 
 // medalCount is how many shapes have at least the given medal, and how
 // many shapes there are.
-func (g *Game) medalCount(level int) (have, of int) {
+func (g *core) medalCount(level int) (have, of int) {
 	for k := range shapes[:kindDegree] {
 		for s := range heardOf(kind(k)) {
 			of++
@@ -226,7 +226,7 @@ func (g *Game) medalCount(level int) (have, of int) {
 
 // drawCollection page: a column for each kind, a row for each shape, its
 // medal as a sugar ball (a ring while there is none) and its name.
-func (g *Game) drawCollectionPage() {
+func (g *core) drawCollectionPage() {
 	var area rl.Rectangle
 	if touch {
 		g.drawMenuHeader("Samling", "", true)
@@ -312,7 +312,7 @@ func (g *Game) drawCollectionPage() {
 }
 
 // medalBall draws a medal as a sugar ball, a ring while there is none.
-func (g *Game) medalBall(cx, cy, r float32, level int) {
+func (g *core) medalBall(cx, cy, r float32, level int) {
 	if level == medalNone {
 		drawSugarBall(cx, cy, r, colFaint, false)
 		return
@@ -331,14 +331,14 @@ func drawMedal(cx, cy, r float32, level int) {
 
 // collectionStatus stands for the home card's line, for its height only:
 // the line itself is drawn as the medals with their counts (drawMedalRow).
-func (g *Game) collectionStatus() string { return "0" }
+func (g *core) collectionStatus() string { return "0" }
 
 // medalRowScale is how much larger than the text the medals' row stands.
 const medalRowScale = 1.5
 
 // drawMedalRow draws, from x on a line of text at y in size, each medal
 // with how many shapes have it as their best: gold, silver, bronze.
-func (g *Game) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
+func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 	ts := textScale()
 	size *= medalRowScale // a row to see, larger than the words
 	h := size * ts

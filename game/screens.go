@@ -136,7 +136,7 @@ func (g *Game) updateReviewDone() {
 }
 
 // leaveOnBack is a screen with nothing to press but the way home.
-func (g *Game) leaveOnBack() {
+func (g *core) leaveOnBack() {
 	if escape() || enter() || pressed(backButton) ||
 		pressed(g.escButton()) {
 		g.screen = screenHome

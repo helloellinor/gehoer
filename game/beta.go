@@ -21,7 +21,7 @@ const stage = "alfa"
 
 // drawBeta draws the tag after the name drawn at (x, base) in the given
 // size: up by the tops of the letters, as an index stands by a word.
-func (g *Game) drawBeta(x, base, size float32) {
+func (g *core) drawBeta(x, base, size float32) {
 	if !beta || g.logoFont.Texture.ID == 0 || g.clefFont.Texture.ID == 0 {
 		return
 	}

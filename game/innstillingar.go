@@ -14,7 +14,7 @@ import (
 // lying down they stand in the row: streak, gear, stars.
 
 // homeColumn is the chip of stars and streak, and the gear under it, upright.
-func (g *Game) homeColumn() (info, gear rl.Rectangle) {
+func (g *core) homeColumn() (info, gear rl.Rectangle) {
 	h, _ := g.homeHeader()
 	chipH := h.back.rect.Height
 	stars := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
@@ -52,7 +52,7 @@ func (g *Game) homeColumn() (info, gear rl.Rectangle) {
 const gearHub = 0.56
 
 // gearButton opens the settings.
-func (g *Game) gearButton() button {
+func (g *core) gearButton() button {
 	switch {
 	case !touch:
 		return button{rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
@@ -63,7 +63,7 @@ func (g *Game) gearButton() button {
 }
 
 // drawGear draws the gear button: a puffed cog, like the sugar, in ink.
-func (g *Game) drawGear() {
+func (g *core) drawGear() {
 	b := g.gearButton()
 	// a round button, the cog in it
 	k := min(b.rect.Width, b.rect.Height) / 2
@@ -79,7 +79,7 @@ func (g *Game) drawGear() {
 
 // drawInfoChip draws the stars and the streak as one chip with two rows;
 // its bottom edge is the day's goal.
-func (g *Game) drawInfoChip(r rl.Rectangle) {
+func (g *core) drawInfoChip(r rl.Rectangle) {
 	p := g.progress
 	p.rollDay()
 	c := corners{small, fit(pad), small, small}
@@ -118,11 +118,11 @@ func (g *Game) drawInfoChip(r rl.Rectangle) {
 
 // settingRows are the rows of the settings page.
 // They follow the lesson list's pattern (draw.go, rowControl).
-func (g *Game) settingRows() []button { return g.settingRowsAt(rulle.off) }
+func (g *core) settingRows() []button { return g.settingRowsAt(rulle.off) }
 
 // settingRowsAt lays out the rows pushed up by off (with fingers they
 // scroll, as the lessons do: rulle.go).
-func (g *Game) settingRowsAt(off float32) []button {
+func (g *core) settingRowsAt(off float32) []button {
 	var rows []button
 	labels := []string{"Språk", "Stemme", "Risting", "Påminning", "Høyr skilnaden"}
 	if !touch {
@@ -140,7 +140,7 @@ func (g *Game) settingRowsAt(off float32) []button {
 	return rows
 }
 
-func (g *Game) settingValue(i int) string {
+func (g *core) settingValue(i int) string {
 	on := func(b bool) string {
 		if b {
 			return "På"
@@ -162,7 +162,7 @@ func (g *Game) settingValue(i int) string {
 	return on(!g.progress.RemindOff)
 }
 
-func (g *Game) drawSettings() {
+func (g *core) drawSettings() {
 	if touch {
 		// the header last, over what has scrolled up under it
 		defer g.drawMenuHeader("Innstillingar", "", true)
@@ -213,7 +213,7 @@ func (g *Game) drawSettings() {
 // "" where it is not, and then not shown.
 var Version string
 
-func (g *Game) updateSettings() {
+func (g *core) updateSettings() {
 	if escape() || pressed(backButton) || pressed(g.escButton()) {
 		g.screen = screenHome
 		return
@@ -251,7 +251,7 @@ func (g *Game) updateSettings() {
 func (g *Game) PreviewSettings() { g.screen = screenSettings }
 
 // reviewReady reports whether any card is due, so repetition can start.
-func (g *Game) reviewReady() bool { return g.cards.dueCount(time.Now()) > 0 }
+func (g *core) reviewReady() bool { return g.cards.dueCount(time.Now()) > 0 }
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {

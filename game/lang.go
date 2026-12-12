@@ -262,7 +262,7 @@ func (g *Game) langButtonAt() button {
 }
 
 // toggleLang goes on to the next language: nynorsk, bokmål, English.
-func (g *Game) toggleLang() {
+func (g *core) toggleLang() {
 	for i, l := range languages {
 		if l == tongue() {
 			setLang(languages[(i+1)%len(languages)].name)

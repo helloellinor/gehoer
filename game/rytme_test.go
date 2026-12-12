@@ -40,7 +40,7 @@ func TestMakeBar(t *testing.T) {
 // out of time or one too few is wrong.
 func TestJudgeRhythm(t *testing.T) {
 	judge := func(taps ...float64) bool {
-		g := &Game{}
+		g := new(Game).wire()
 		g.rhythm = rhythm{beat: 0.75,
 			onsets: [2][]float64{{0, 1, 1.5, 2}}}
 		for _, b := range taps {
@@ -64,7 +64,7 @@ func TestJudgeRhythm(t *testing.T) {
 // The click goes on whatever the question's state is: one a beat for
 // half a minute, through a judged bar too.
 func TestClickGoesOn(t *testing.T) {
-	g := &Game{}
+	g := new(Game).wire()
 	g.rhythm = rhythm{beat: 0.75}
 	for f := 0; f < 30*60; f++ {
 		if f == 600 {
@@ -118,7 +118,7 @@ func TestTwoHands(t *testing.T) {
 		t.Errorf("two against three woven as %s, want SHVH", who)
 	}
 	judge := func(r, l []float64) bool {
-		g := &Game{}
+		g := new(Game).wire()
 		g.rhythm = rhythm{beat: 1, onsets: on,
 			stage: rstage{hands: handsCross}}
 		g.rhythm.taps = [2][]float64{r, l}

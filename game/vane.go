@@ -202,7 +202,7 @@ var (
 
 // streakChipRect is the streak's box in the home header, left of the gear
 // (upright it is part of the chip in the column, see homeColumn).
-func (g *Game) streakChipRect() rl.Rectangle {
+func (g *core) streakChipRect() rl.Rectangle {
 	w := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 2*18 + 52 + float32(g.progress.Freezes)*22
 	next := g.gearButton().rect // on the Mac, beside the gear
 	if touch {
@@ -214,7 +214,7 @@ func (g *Game) streakChipRect() rl.Rectangle {
 
 // drawStreakChip shows the flame and the days in a row; its bottom edge is
 // the day's goal. The flame is lit once today counts.
-func (g *Game) drawStreakChip() {
+func (g *core) drawStreakChip() {
 	p := g.progress
 	p.rollDay()
 	r := nudged("rekkje", g.streakChipRect())
