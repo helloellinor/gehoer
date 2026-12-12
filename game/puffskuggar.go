@@ -36,7 +36,10 @@ void main() {
 	acc = over(acc, uDark, cover(vec4(0.0, 0.0, uSize), uRadii, p));
 	acc = over(acc, uLight, cover(vec4(0.0, 0.0, uSize.x, uSize.y - 2.6), uRadii, p));
 	acc = over(acc, uFace, cover(vec4(0.0, 1.6, uSize.x, uSize.y - 4.2), uRadii, p));
-	FRAG = acc.a > 0.0 ? vec4(acc.rgb / acc.a, acc.a) : vec4(0.0);
+	// outside it all: no cover, but the colour of its outermost part,
+	// so a stored sticker's edge stays clean when it is smoothed
+	vec3 rim = uGlow.a > 0.0 ? uGlow.rgb : uDark.rgb;
+	FRAG = acc.a > 0.0 ? vec4(acc.rgb / acc.a, acc.a) : vec4(rim, 0.0);
 }
 `
 

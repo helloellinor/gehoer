@@ -53,7 +53,8 @@ func main() {
 	// mac: the Mac app's game screen (built without -tags touch: ./flytt.sh mac)
 	mac := len(os.Args) > 1 && os.Args[1] == "mac"
 	flags := uint32(rl.FlagWindowHighdpi | rl.FlagMsaa4xHint)
-	if shot != "" {
+	// measuring (FLYTT_MAAL) is hidden too: nothing on the screen
+	if shot != "" || os.Getenv("FLYTT_MAAL") != "" {
 		flags |= rl.FlagWindowHidden
 	}
 	rl.SetConfigFlags(flags)
