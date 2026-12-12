@@ -19,14 +19,21 @@ var (
 	sparkState int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-func drawDotsShader() bool {
-	if sparkState == 0 {
-		vs, fs := sparkSources()
-		sparkState = -1
-		if js.Global().Call("gehoerGnistarLast", vs, fs).Bool() {
-			sparkState = 1
-		}
+// loadSparkShader builds the sparks' shader, once (warm, or the first
+// spark).
+func loadSparkShader() {
+	if sparkState != 0 {
+		return
 	}
+	vs, fs := sparkSources()
+	sparkState = -1
+	if js.Global().Call("gehoerGnistarLast", vs, fs).Bool() {
+		sparkState = 1
+	}
+}
+
+func drawDotsShader() bool {
+	loadSparkShader()
 	if sparkState < 0 {
 		return false
 	}

@@ -26,34 +26,44 @@ var (
 // klaverEye is where the new shader takes the eye's place (uEye).
 var klaverEye int32
 
+// loadKlaverShader builds the piano's shader, once (warm, or the first
+// piano): the one PianoLook asks for, and only that.
+func loadKlaverShader() {
+	if klaverState != 0 {
+		return
+	}
+	es := runtime.GOOS == "android"
+	var sh rl.Shader
+	if PianoLook == 1 { // plastic and wood, lit point by point
+		vs, fs := klaverVertNy33, klaverFragNy33
+		if es {
+			vs, fs = klaverVertNyES, klaverFragNyES
+		}
+		sh = rl.LoadShaderFromMemory(vs+klaverVertNy,
+			fs+klaverFragNy)
+		klaverEye = rl.GetShaderLocation(sh, "uEye")
+	} else {
+		vs, fs := klaverVert33, klaverFrag33
+		if es {
+			vs, fs = klaverVertES, klaverFragES
+		}
+		sh = rl.LoadShaderFromMemory(vs+klaverVert, fs)
+	}
+	klaverState = -1
+	if sh.ID != 0 && sh.ID != rl.GetShaderIdDefault() {
+		klaverState = 1
+		klaverMaterial = rl.LoadMaterialDefault()
+		klaverMaterial.Shader = sh
+		for i, u := range klaverUniforms {
+			klaverLocs[i] = rl.GetShaderLocation(sh, u)
+		}
+	}
+}
+
 // drawPianoMesh draws the case and keys of n octaves, and tells whether it
 // could.
 func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color) bool {
-	if klaverState == 0 {
-		vs, fs := klaverVert33, klaverFrag33
-		if runtime.GOOS == "android" {
-			vs, fs = klaverVertES, klaverFragES
-		}
-		sh := rl.LoadShaderFromMemory(vs+klaverVert, fs)
-		if PianoLook == 1 { // plastic and wood, lit point by point
-			vs, fs = klaverVertNy33, klaverFragNy33
-			if runtime.GOOS == "android" {
-				vs, fs = klaverVertNyES, klaverFragNyES
-			}
-			sh = rl.LoadShaderFromMemory(vs+klaverVertNy,
-				fs+klaverFragNy)
-			klaverEye = rl.GetShaderLocation(sh, "uEye")
-		}
-		klaverState = -1
-		if sh.ID != 0 && sh.ID != rl.GetShaderIdDefault() {
-			klaverState = 1
-			klaverMaterial = rl.LoadMaterialDefault()
-			klaverMaterial.Shader = sh
-			for i, u := range klaverUniforms {
-				klaverLocs[i] = rl.GetShaderLocation(sh, u)
-			}
-		}
-	}
+	loadKlaverShader()
 	if klaverState < 0 {
 		return false
 	}

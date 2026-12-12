@@ -20,20 +20,28 @@ var (
 	klaverState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
+// loadKlaverShader builds the piano's shader, once (warm, or the first
+// piano).
+func loadKlaverShader() {
+	if klaverState != 0 {
+		return
+	}
+	klaverState = -1
+	names := make([]any, len(klaverUniforms))
+	for i, u := range klaverUniforms {
+		names[i] = u
+	}
+	if js.Global().Call("gehoerKlaverLast", klaverVertES+klaverVert,
+		klaverFragES, names).Bool() {
+		klaverState = 1
+		klaverBuf = js.Global().Get("gehoerKlaverBytes")
+	}
+}
+
 // drawPianoMesh draws the case and keys of n octaves, and tells whether it
 // could.
 func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color) bool {
-	if klaverState == 0 {
-		klaverState = -1
-		names := make([]any, len(klaverUniforms))
-		for i, u := range klaverUniforms {
-			names[i] = u
-		}
-		if js.Global().Call("gehoerKlaverLast", klaverVertES+klaverVert, klaverFragES, names).Bool() {
-			klaverState = 1
-			klaverBuf = js.Global().Get("gehoerKlaverBytes")
-		}
-	}
+	loadKlaverShader()
 	if klaverState < 0 {
 		return false
 	}

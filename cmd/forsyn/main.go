@@ -163,4 +163,11 @@ func main() {
 	}
 	g.PreviewRhythm(0, 0, true)
 	shoot("rytme-steg-hoyr-svara.png")
+	// FORSYN_VENT=1: the pictures worked out on the way, which the
+	// build did not bake: each is a wait the first time it is shown
+	if os.Getenv("FORSYN_VENT") != "" {
+		for _, l := range game.WorkedOut() {
+			println("rekna ut:", l)
+		}
+	}
 }

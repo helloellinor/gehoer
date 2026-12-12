@@ -18,20 +18,28 @@ var (
 	puffState int      // 0 not tried, 1 loaded, -1 would not compile
 )
 
+// loadPuffShader builds the stickers' shader, once (warm, or the first
+// sticker).
+func loadPuffShader() {
+	if puffState != 0 {
+		return
+	}
+	puffState = -1
+	names := make([]any, len(puffUniforms))
+	for i, u := range puffUniforms {
+		names[i] = u
+	}
+	if js.Global().Call("gehoerPuffLast", puffHeadES+puffFrag,
+		names).Bool() {
+		puffState = 1
+		puffBuf = js.Global().Get("gehoerPuffBytes")
+	}
+}
+
 // drawPuffQuad draws the sticker with the shader, and tells whether it
 // could.
 func drawPuffQuad(d puffDraw) bool {
-	if puffState == 0 {
-		puffState = -1
-		names := make([]any, len(puffUniforms))
-		for i, u := range puffUniforms {
-			names[i] = u
-		}
-		if js.Global().Call("gehoerPuffLast", puffHeadES+puffFrag, names).Bool() {
-			puffState = 1
-			puffBuf = js.Global().Get("gehoerPuffBytes")
-		}
-	}
+	loadPuffShader()
 	if puffState < 0 {
 		return false
 	}

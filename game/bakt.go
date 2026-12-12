@@ -78,13 +78,23 @@ func baked(name string, w, h int, lag func() []color.RGBA) []color.RGBA {
 	if px == nil {
 		px, how = lag(), "rekna ut"
 	}
+	ms := time.Since(t0).Milliseconds()
 	if len(baktLogg) < 64 {
-		ms := time.Since(t0).Milliseconds()
 		baktLogg = append(baktLogg,
 			fmt.Sprintf("%s: %s, %d ms", key, how, ms))
 	}
+	if how == "rekna ut" {
+		reknaUt = append(reknaUt, fmt.Sprintf("%s %d ms", key, ms))
+	}
 	return px
 }
+
+// reknaUt are the pictures worked out while the game ran, each with the
+// time it took: every one is a wait the first time it is shown.
+var reknaUt []string
+
+// WorkedOut is reknaUt, for a tool that looks for such waits (forsyn).
+func WorkedOut() []string { return reknaUt }
 
 // baktLogg tells of each picture whether it was baked or worked out, and
 // how long that took: for a test to read (gehoerStode, fasit_js.go)

@@ -73,24 +73,31 @@ var (
 	bandState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
+// loadBandShader builds the band's shader, once (warm, or the first
+// band).
+func loadBandShader() {
+	if bandState != 0 {
+		return
+	}
+	vs, head := bandVert33, puffHead33
+	if runtime.GOOS == "android" || runtime.GOOS == "js" {
+		vs, head = bandVertES, puffHeadES
+	}
+	bandShader = rl.LoadShaderFromMemory(vs, head+bandFrag)
+	bandState = -1
+	if bandShader.ID != 0 && bandShader.ID != rl.GetShaderIdDefault() {
+		bandState = 1
+		for i, n := range bandUniforms {
+			bandLocs[i] = rl.GetShaderLocation(bandShader, n)
+		}
+	}
+}
+
 // drawBandShader draws a band h high along the bottom of panel, of the
 // colour track, with fill over the share f of it from the left; and tells
 // whether it could.
 func drawBandShader(panel rl.Rectangle, c corners, h, f float32, track, fill rl.Color) bool {
-	if bandState == 0 {
-		vs, head := bandVert33, puffHead33
-		if runtime.GOOS == "android" || runtime.GOOS == "js" {
-			vs, head = bandVertES, puffHeadES
-		}
-		bandShader = rl.LoadShaderFromMemory(vs, head+bandFrag)
-		bandState = -1
-		if bandShader.ID != 0 && bandShader.ID != rl.GetShaderIdDefault() {
-			bandState = 1
-			for i, n := range bandUniforms {
-				bandLocs[i] = rl.GetShaderLocation(bandShader, n)
-			}
-		}
-	}
+	loadBandShader()
 	if bandState < 0 {
 		return false
 	}
