@@ -1,6 +1,7 @@
 package game
 
 import (
+	"cmp"
 	"fmt"
 	"image"
 	"image/color"
@@ -48,8 +49,10 @@ var alleTrykte = os.Getenv("GEHOER_ALLE_TRYKTE") != ""
 // cut away. GEHOER_FRAMLEGG_TRYKT=a: a pressed button is a dent, lit
 // the other way round; =b: a key pushed down, lower, flatter, darker.
 var (
-	framleggFlat  = os.Getenv("GEHOER_FRAMLEGG_FLAT")
-	framleggTrykt = os.Getenv("GEHOER_FRAMLEGG_TRYKT")
+	// chosen 2026-12-11: the flat shape without its glow (1), and
+	// pressed the same with a shade round its outside (0)
+	framleggFlat  = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
+	framleggTrykt = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "0")
 )
 
 // The shapes a button's light and shade are worked out for.
@@ -72,6 +75,7 @@ type knappSyn struct {
 	sinks  bool
 	blue   float32
 	shrink float32
+	shade  bool // a dark shade round its outside
 }
 
 // knappSlag is how a button looks, pressed or not. The pressed looks
@@ -87,6 +91,9 @@ func knappSlag(pressed bool) knappSyn {
 		return knappSyn{slag: slagFlat, dark: knappTryktMoerk}
 	}
 	switch framleggTrykt {
+	case "0": // as it stands, with a shade round its outside
+		return knappSyn{slag: slagFlat, dark: knappTryktMoerk,
+			shade: true}
 	case "1", "a": // a dent: the light the other way round
 		return knappSyn{slag: slagDokk, dark: 0.12}
 	case "3": // a deep dent
