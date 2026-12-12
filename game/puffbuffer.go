@@ -68,9 +68,9 @@ func drawPuffStored(d puffDraw) bool {
 		src := rl.NewRectangle(0, 0, tw, -th)
 		// whole pixels, as it was drawn: not stretched to the box
 		dst := rl.NewRectangle(d.r.X+b.X, d.r.Y+b.Y, tw*px, th*px)
-		rl.BeginBlendMode(rl.BlendAlphaPremultiply)
+		// laid down as all else is: a blend mode of its own sent
+		// what was gathered to the graphics card twice a sticker
 		rl.DrawTexturePro(t, src, dst, rl.Vector2{}, 0, rl.White)
-		rl.EndBlendMode()
 		return true
 	}
 	seen := puffSeen[k]
@@ -124,9 +124,10 @@ func storePuffs() {
 }
 
 // storePuff draws one sticker with the shader onto a texture of its own,
-// premultiplied: its colour times its cover, and its cover. Laid down with
-// BlendAlphaPremultiply it is the same as drawn straight on the canvas,
-// and its soft edges stay clean when the texture is smoothed.
+// as the shader gives it: its colour, and its cover. Laid down like any
+// picture it is the same as drawn straight on the canvas. Its soft edges
+// stay clean when the texture is smoothed, for the shader gives the
+// colour of the edge where there is no cover too (puffFrag).
 func storePuff(d puffDraw) {
 	px := puffPx()
 	k := puffKey{d.r.Width, d.r.Height, d.c, d.col, d.glow, d.strength, px}
@@ -144,9 +145,9 @@ func storePuff(d puffDraw) {
 	rl.SetTextureFilter(rt.Texture, rl.FilterBilinear)
 	rl.BeginTextureMode(rt)
 	rl.ClearBackground(rl.Color{})
-	// rgb times alpha, and alpha as it is: nothing under it to blend with
-	const one, zero, srcAlpha, add = 1, 0, 0x0302, 0x8006
-	rl.SetBlendFactorsSeparate(srcAlpha, zero, one, zero, add, add)
+	// colour and cover as they are: nothing under it to blend with
+	const one, zero, add = 1, 0, 0x8006
+	rl.SetBlendFactorsSeparate(one, zero, one, zero, add, add)
 	rl.BeginBlendMode(rl.BlendCustomSeparate)
 	rl.PushMatrix()
 	rl.Scalef(s, s, 1)
