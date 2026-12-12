@@ -513,7 +513,7 @@ func (g *Game) Draw() {
 func (g *Game) drawMenuHeader(title, sub string, back bool) {
 	headerSub = sub
 	h := menuHeader()
-	drawShape(h.panel, h.corners, colButton)
+	drawShape(h.panel, h.corners, headColour())
 	x := menuArea().X + float32(28)
 	if back {
 		b := backButton
