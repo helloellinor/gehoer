@@ -220,6 +220,11 @@ type Group struct {
 	Headings []string // one per program: its card on the group's home
 	Kind     kind     // what its free practice asks
 	Circle   bool     // free practice asks neighbour keys
+	// A group with many programs has pages of its own for them: Subs
+	// are those groups, each a card on its home. They stand last in
+	// the list, not on the home screen; Under is their group, plus 1.
+	Subs  []int
+	Under int
 }
 
 // buildGroups puts the programs on the home cards: the F clef with
@@ -241,7 +246,7 @@ func buildGroups(programs []Program) []Group {
 	}
 	circle := one("kvintsirkel", kindDegree)
 	circle.Circle = true
-	return []Group{
+	return rhythmPages(programs, []Group{
 		{
 			Title: "Intervall",
 			About: "Frå kvint og oktav til alle tolv intervalla, " +
@@ -255,7 +260,7 @@ func buildGroups(programs []Program) []Group {
 		one("tonetrinn", kindDegree),
 		circle,
 		rhythmGroup(programs),
-	}
+	})
 }
 
 // PassPercent is the score that counts a lesson as done.

@@ -130,6 +130,10 @@ func main() {
 	shoot("kvintsirkel-leksjonar.png")
 	g.PreviewGroup(5)
 	shoot("side-rytme.png")
+	g.PreviewGroup(6)
+	shoot("side-rytme-ei-hand.png")
+	g.PreviewGroup(7)
+	shoot("side-rytme-to-hender.png")
 	// each stage's notes, answered; and the four steps of the first
 	for st, name := range []string{"ta", "tredelt", "sekstendelar",
 		"lange", "pausar", "bogar"} {
