@@ -132,11 +132,7 @@ func (g *Game) drawMacHomeStatus() {
 
 	// the streak
 	days := fmt.Sprint(p.StreakDays)
-	ice := float32(r) * 0.6
 	w := 2*r + 12 + g.widthIn(g.digitFont, days, macDigits)
-	if p.Freezes > 0 {
-		w += 14 + float32(p.Freezes)*(2*ice+6) - 6
-	}
 	x -= macGap + w
 	// the day's goal: a glow behind the flame in the flame's own colours,
 	// the stronger the nearer the goal, full when it is reached
@@ -152,10 +148,6 @@ func (g *Game) drawMacHomeStatus() {
 	}
 	ink := colInk
 	num(days, x+2*r+12, ink)
-	ix := x + 2*r + 12 + g.widthIn(g.digitFont, days, macDigits) + 14 + ice
-	for i := 0; i < p.Freezes; i++ {
-		drawSnowflake(ix+float32(i)*(2*ice+6), cy, ice*1.1, colIce)
-	}
 
 	// the gear: a glyph to press, blue under the pointer
 	// in the name's satin metal (satin.go) when at rest
@@ -182,10 +174,6 @@ func (g *Game) macStatusRowLeft() float32 {
 	x := gear.X + 8 - macGap
 	x -= 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(p.Stars), macDigits)
 	w := 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(p.StreakDays), macDigits)
-	if p.Freezes > 0 {
-		ice := float32(r) * 0.6
-		w += 14 + float32(p.Freezes)*(2*ice+6) - 6
-	}
 	return x - macGap - w
 }
 
@@ -287,7 +275,9 @@ func (g *Game) macStatus(now float64) []macItem {
 			mid := base.X + base.Width/2
 			base = rl.NewRectangle(mid-w/2, cy-h/2, w, h)
 		}
-		round := corners{small, small, small, small}
+		// the corners of the Mac's buttons, not softer (Sak 161)
+		const k = 0.25 * buttonH / 2
+		round := corners{k, k, k, k}
 		// the box stands still; only the number and the note beat
 		fill := g.drawComboBox(base, base, round, &note, now,
 			false)
