@@ -47,10 +47,15 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	if alleTrykte {
 		pressed = true // for the build, and pictures of that state
 	}
-	if pressed {
+	slag, dark, sinks := knappSlag(pressed)
+	if sinks {
 		r.Y += sink
+	}
+	if pressed || framleggFlat == "1" {
 		strength = 0
-		fill = mix(fill, rl.Black, knappTryktMoerk)
+	}
+	if dark > 0 {
+		fill = mix(fill, rl.Black, dark)
 	}
 	// flat, in its own colour: its shape's light and shade are laid
 	// over it (knapp.go), where its two lips were drawn before
@@ -63,7 +68,7 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 		}
 		drawShape(r, c, fill)
 	}
-	drawKnappShade(r, c, pressed)
+	drawKnappShade(r, c, slag)
 }
 
 // puffLayers are the sticker's three shapes, bottom up: its dark lip, the

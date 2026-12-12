@@ -41,12 +41,47 @@ const (
 // that state and for pictures of it.
 var alleTrykte = os.Getenv("GEHOER_ALLE_TRYKTE") != ""
 
+// Proposals, for pictures only (Sak 134, 146), until one is chosen:
+// GEHOER_FRAMLEGG_FLAT=1: the flat shape (till now the pressed one) is
+// every button's own, without its glow; =2: with its glow. The metal is
+// then as flat, and its outermost edge, white with mirrored light, is
+// cut away. GEHOER_FRAMLEGG_TRYKT=a: a pressed button is a dent, lit
+// the other way round; =b: a key pushed down, lower, flatter, darker.
+var (
+	framleggFlat  = os.Getenv("GEHOER_FRAMLEGG_FLAT")
+	framleggTrykt = os.Getenv("GEHOER_FRAMLEGG_TRYKT")
+)
+
+// The shapes a button's light and shade are worked out for.
+const (
+	slagHeva = iota // raised
+	slagFlat        // flatter
+	slagDokk        // a dent: flat, lit the other way round
+	slagTast        // a key pushed down: flatter still
+)
+
+// knappSlag is the shape of a button now, how much darker than its
+// colour it is, and whether it sinks.
+func knappSlag(pressed bool) (slag int, dark float32, sinks bool) {
+	switch {
+	case framleggFlat == "" && pressed:
+		return slagFlat, knappTryktMoerk, true
+	case framleggFlat == "":
+		return slagHeva, 0, false
+	case !pressed:
+		return slagFlat, knappTryktMoerk, false
+	case framleggTrykt == "a":
+		return slagDokk, 0.12, false
+	}
+	return slagTast, 0.14, true
+}
+
 // knappKey is all a button's light and shade hang on, in half units.
 type knappKey struct {
-	c       [4]int // the corners' radii
-	kant    int    // the rounded edge's breadth
-	w, h    int    // its size where it is too small to stretch, else 0
-	pressed bool
+	c    [4]int // the corners' radii
+	kant int    // the rounded edge's breadth
+	w, h int    // its size where it is too small to stretch, else 0
+	slag int
 }
 
 type knappBilete struct {
@@ -60,9 +95,9 @@ var knappCache = map[knappKey]knappBilete{}
 func halvt(v float32) int { return int(v*2 + 0.5) }
 
 // drawKnappShade lays the shape's light and shade over the button r.
-func drawKnappShade(r rl.Rectangle, c corners, pressed bool) {
+func drawKnappShade(r rl.Rectangle, c corners, slag int) {
 	kant := knappDjupn * min(r.Width, r.Height) / 2
-	key := knappKey{kant: halvt(kant), pressed: pressed}
+	key := knappKey{kant: halvt(kant), slag: slag}
 	big := float32(0)
 	for i := range c {
 		key.c[i] = halvt(c[i])
@@ -120,8 +155,8 @@ func knappShade(key knappKey, hj float32) knappBilete {
 	if key.h > 0 {
 		h = key.h * knappPx / 2
 	}
-	name := fmt.Sprintf("knapp-%d.%d.%d.%d-%d-%v", key.c[0], key.c[1],
-		key.c[2], key.c[3], key.kant, key.pressed)
+	name := fmt.Sprintf("knapp-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
+		key.c[2], key.c[3], key.kant, key.slag)
 	px := baked(name, w, h, func() []color.RGBA {
 		return knappShadePixels(key, w, h)
 	})
@@ -154,9 +189,17 @@ func knappShadePixels(key knappKey, w, h int) []color.RGBA {
 	v := pute.Standard()
 	v.Profil, v.Hoegd, v.Glans, v.Overs = pute.Kule, 1, 0, 2
 	v.DjupnPx = float64(key.kant) * knappPx / 2
-	if key.pressed {
+	switch key.slag {
+	case slagFlat:
 		v.DjupnPx *= knappTryktDjupn
 		v.Hoegd = knappTryktHoegd
+	case slagDokk: // the light from the other side: it reads as a dent
+		v.DjupnPx *= knappTryktDjupn
+		v.Hoegd = knappTryktHoegd
+		v.Lys = [3]float64{-v.Lys[0], -v.Lys[1], v.Lys[2]}
+	case slagTast:
+		v.DjupnPx *= 0.2
+		v.Hoegd = 0.35
 	}
 	v.DjupnPx = max(v.DjupnPx, 1)
 	img := pute.Pute(src, v)

@@ -56,20 +56,38 @@ func pixelsOf(img *image.NRGBA) []color.RGBA {
 func satinFace(key faceKey) rl.Texture2D {
 	w, h := key.w, key.h
 	name := fmt.Sprintf("flate-%s-%d", faceMetals[key.kind], key.corner)
+	// e: so many pixels of the shape's outermost edge are cut away. An
+	// edge stands straight up there, and mirrors white (Fresnel): a
+	// light line round the box, strange in the dark theme (Sak 146).
+	e := 0
+	if framleggFlat != "" {
+		e = 3
+		name += "-flat"
+	}
 	px := baked(name, w, h, func() []color.RGBA {
 		// a clear pixel all round: the edge is measured from what
 		// is clear
-		mask := coverImage(w+2, h+2, func(x, y int) float64 {
-			if x < 1 || y < 1 || x > w || y > h {
+		p := e + 1
+		mask := coverImage(w+2*p, h+2*p, func(x, y int) float64 {
+			if x < 1 || y < 1 || x > w+2*e || y > h+2*e {
 				return 0
 			}
-			return cornerCover(x-1, y-1, w, h, key.corner)
+			return cornerCover(x-1, y-1, w+2*e, h+2*e, key.corner+e)
 		})
 		m := satinMetal(faceMetals[key.kind], 2).Knapp()
 		m.Djupn = knappDjupn // as deep as the buttons (knapp.go)
+		if framleggFlat != "" {
+			m.Djupn *= knappTryktDjupn
+			m.Hoegd = knappTryktHoegd
+		}
 		img := pute.Metall(mask, m)
-		img = img.SubImage(image.Rect(1, 1, w+1, h+1)).(*image.NRGBA)
-		return pixelsOf(img)
+		img = img.SubImage(image.Rect(p, p, w+p, h+p)).(*image.NRGBA)
+		px := pixelsOf(img)
+		for i := range px { // only what the box itself covers
+			a := cornerCover(i%w, i/w, w, h, key.corner)
+			px[i].A = uint8(float64(px[i].A)*a + 0.5)
+		}
+		return px
 	})
 	t := pixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
