@@ -55,7 +55,7 @@ func (g *Game) drawBeta(x, base, size float32) {
 // measures: a cushion 0.35 of a staff space deep, smoothed over 0.05 of
 // one; sp is the staff space). The picture is painted once, four times as
 // large as it is drawn, and kept.
-func (g *Game) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
+func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	const k = 4
 	ts := textScale()
 	key := fmt.Sprint("merke:", word, r.Width, r.Height, size, ts, colInkFill, darkTheme)
