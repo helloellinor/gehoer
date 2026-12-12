@@ -243,6 +243,35 @@ func rhythmGroup(programs []Program) Group {
 	return gr
 }
 
+// What Rytme's two pages are, on their cards.
+const (
+	rhythmOneAbout = "Slaget og delingane av det, lange notar, " +
+		"pausar og bogar."
+	rhythmTwoAbout = "Båe hender: saman, annankvar og kvar sin rytme."
+)
+
+// rhythmPages gives Rytme, the last of groups, a page for one hand
+// and a page for two: its stages were too many for one home (Sak 158).
+func rhythmPages(programs []Program, groups []Group) []Group {
+	r := len(groups) - 1
+	one, two := groups[r], groups[r]
+	one.Title, one.About = "Éi hand", rhythmOneAbout
+	two.Title, two.About = "To hender", rhythmTwoAbout
+	one.Programs, one.Headings = nil, nil
+	two.Programs, two.Headings = nil, nil
+	for _, p := range groups[r].Programs {
+		page := &one
+		if rhythmStages[programs[p].Stage].hands != handsOne {
+			page = &two
+		}
+		page.Programs = append(page.Programs, p)
+		page.Headings = append(page.Headings, programs[p].Title)
+	}
+	one.Under, two.Under = r+1, r+1
+	groups[r].Subs = []int{len(groups), len(groups) + 1}
+	return append(groups, one, two)
+}
+
 // rhythmFreeAbout is what free practice of rhythm is, on its card.
 const rhythmFreeAbout = "Les og slå taktar utan ende, med alt i."
 

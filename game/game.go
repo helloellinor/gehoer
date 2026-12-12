@@ -1451,7 +1451,8 @@ func (g *Game) Update() {
 		if g.homeGroup >= 0 {
 			// a group's home: back to the home screen
 			if g.backPressed() {
-				g.homeGroup = -1
+				// a page back to its group, a group to home
+				g.homeGroup = g.groups[g.homeGroup].Under - 1
 				return
 			}
 		} else if pressed(g.gearButton()) {

@@ -40,6 +40,12 @@ var toEnglish = map[string]string{
 		"neighbours, without end, in several keys.",
 	"leksjonar": "lessons",
 	"rytme":     "rhythm",
+	"éi hand":   "one hand",
+	"to hender": "two hands",
+	"slaget og delingane av det, lange notar, pausar og bogar.": "the " +
+		"beat and its divisions, long notes, rests and ties.",
+	"båe hender: saman, annankvar og kvar sin rytme.": "both hands: " +
+		"together, by turns and a rhythm each.",
 	"høyr ein rytme, slå han inn og lær å lesa han.": "hear a " +
 		"rhythm, tap it back and learn to read it.",
 	"les og slå taktar utan ende, med alt i.": "read and tap " +

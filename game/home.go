@@ -16,12 +16,12 @@ func (g *Game) homeCards() []button {
 	cols := 2
 	if touch && portrait() {
 		cols = 1
-	} else if touch && len(g.groups)+4 > 6 {
+	} else if touch && g.topGroups()+4 > 6 {
 		cols = 3 // lying down: more than three rows would squeeze the text
 	}
 	w := (ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
 	top, left, colGap := g.homeTop(), float32(margin), float32(30) // under the staff and its room
-	if !touch && len(g.groups)+4 > 6 {
+	if !touch && g.topGroups()+4 > 6 {
 		cols = 3 // three rows fit the window
 	}
 	sub := g.homeGroup >= 0
@@ -91,16 +91,38 @@ func (g *Game) drawGroupHeader() {
 	g.drawEscUnder(margin, macMenuEscY(g.titleFont))
 }
 
+// topGroups is how many groups have a card on the home screen: all
+// but the pages of a group (Subs), which stand last.
+func (g *Game) topGroups() int {
+	n := 0
+	for _, gr := range g.groups {
+		if gr.Under == 0 {
+			n++
+		}
+	}
+	return n
+}
+
 // homeLabels are the titles of the home cards: on the home screen the
 // game, gjentaking, the groups, Samling and Tal; on a group's own home
 // its programs, under their headings, and free practice.
 func (g *Game) homeLabels() []string {
 	if g.homeGroup >= 0 {
 		gr := g.groups[g.homeGroup]
-		return append(append([]string{}, gr.Headings...), "Fri øving")
+		var labels []string
+		for _, s := range gr.Subs { // its pages, not its programs
+			labels = append(labels, g.groups[s].Title)
+		}
+		if len(gr.Subs) == 0 {
+			labels = append(labels, gr.Headings...)
+		}
+		if gr.Under > 0 {
+			return labels // a page: free practice is on its group's
+		}
+		return append(labels, "Fri øving")
 	}
 	labels := []string{"Spel", "Gjentaking"}
-	for _, gr := range g.groups {
+	for _, gr := range g.groups[:g.topGroups()] {
 		labels = append(labels, gr.Title)
 	}
 	return append(labels, "Samling", "Tal")
@@ -545,13 +567,16 @@ const (
 // one.
 func (g *Game) homeKind(i int) (kind, program int) {
 	if g.homeGroup >= 0 {
-		progs := g.groups[g.homeGroup].Programs
-		if i < len(progs) {
-			return homeLessons, progs[i]
+		gr := g.groups[g.homeGroup]
+		if i < len(gr.Subs) {
+			return homeProgram, gr.Subs[i] // a page of its own
+		}
+		if len(gr.Subs) == 0 && i < len(gr.Programs) {
+			return homeLessons, gr.Programs[i]
 		}
 		return homeFree, -1
 	}
-	switch n := len(g.groups); {
+	switch n := g.topGroups(); {
 	case i == 0:
 		return homeGame, -1
 	case i == 1:
