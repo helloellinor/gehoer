@@ -32,6 +32,19 @@ var newerSites = []string{
 	"https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/",
 }
 
+// tester tells whether this Mac is the tester's: a file named «prøv»
+// lies in the game's own folder. Her app follows the test version
+// (…/gehoer/prøv/, publiser-nett.sh); everyone else's follows the
+// one let out (slepp.sh).
+func tester() bool {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return false
+	}
+	_, err = os.Stat(filepath.Join(dir, "gehoer", "prøv"))
+	return err == nil
+}
+
 var (
 	newerHave atomic.Bool
 	newerBusy atomic.Bool
