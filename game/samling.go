@@ -35,7 +35,7 @@ var medalRules = [...]struct {
 	name   string
 	colour rl.Color
 }{
-	// the colours: the metals' middle tones, as the score box (metall.go)
+	// the colours: set by satin.go from what each chip averages to
 	medalBronze: {10, 6, "Bronse", hex(0xa0612e)}, // > 50 %
 	medalSilver: {20, 16, "Sølv", hex(0x9a9a9c)},  // 80 %
 	medalGold:   {30, 27, "Gull", hex(0xb38728)},  // 90 %
@@ -60,6 +60,63 @@ func (m *mastery) add(right bool) {
 	if len(m.recent) > recentKept {
 		m.recent = m.recent[len(m.recent)-recentKept:]
 	}
+}
+
+// struggled reports whether the shape is one usually got wrong: of its
+// last 10 answers (4 at least), fewer than half right.
+func (m *mastery) struggled() bool {
+	last := m.recent[max(0, len(m.recent)-10):]
+	if len(last) < 4 {
+		return false
+	}
+	got := 0
+	for _, ok := range last {
+		if ok {
+			got++
+		}
+	}
+	return 2*got < len(last)
+}
+
+// struggledWith reports whether shape, as asked now, is usually got
+// wrong.
+func (g *Game) struggledWith(shape int) bool {
+	m := g.mastery[medalKey(g.kind, shape, g.bass())]
+	return m != nil && m.struggled()
+}
+
+// grade is the Norwegian school grade, 1 to 6, of the share right in
+// answers: 90 % a 6, 80 % a 5, 60 % a 4, 40 % a 3, 20 % a 2.
+func grade(answers []bool) int {
+	got := 0
+	for _, ok := range answers {
+		if ok {
+			got++
+		}
+	}
+	p := 100 * got / len(answers)
+	for i, at := range []int{90, 80, 60, 40, 20} {
+		if p >= at {
+			return 6 - i
+		}
+	}
+	return 1
+}
+
+// gradeUp is the shape's new grade, of its last 10 answers, if a right
+// answer now lifts it; else 0. Not before 5 answers: fewer tell little.
+func (g *Game) gradeUp(shape int) int {
+	m := g.mastery[medalKey(g.kind, shape, g.bass())]
+	if m == nil || len(m.recent) < 4 {
+		return 0
+	}
+	before := m.recent[max(0, len(m.recent)-10):]
+	after := append(append([]bool{}, m.recent...), true)
+	after = after[max(0, len(after)-10):]
+	if g := grade(after); g > grade(before) {
+		return g
+	}
+	return 0
 }
 
 // medalOf is the highest medal the answers so far earn.

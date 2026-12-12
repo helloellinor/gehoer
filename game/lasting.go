@@ -160,7 +160,7 @@ func (l *intro) puff(paint func(img *rl.Image), depth float64, smooth int) chan 
 		}
 		rl.UnloadImageColors(cols)
 		rl.UnloadImage(img)
-		done <- puffPixels(cover, l.w, l.h, depth, smooth, l.ink)
+		done <- metalPixels(cover, l.w, l.h, depth, smooth, homeMetal)
 	}()
 	return done
 }
@@ -228,7 +228,7 @@ func (l *intro) fontsLoaded(g *Game) {
 				cover[y*l.w+x] = math.Min(1, math.Max(0, 0.5-d)) * (1 - words[y*l.w+x])
 			}
 		}
-		tag <- puffPixels(cover, l.w, l.h, S*0.35, smooth, l.ink)
+		tag <- metalPixels(cover, l.w, l.h, S*0.35, smooth, homeMetal)
 	}()
 	l.name.px = make(chan []color.RGBA, 1)
 	go func() {

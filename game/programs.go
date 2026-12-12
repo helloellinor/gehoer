@@ -185,6 +185,16 @@ func (l Lesson) written() bool {
 	return false
 }
 
+// silent reports whether the open program is read in silence: the notes
+// are shown and nothing sounds until the answer (intervallbestemmelse).
+func (g *Game) silent() bool {
+	return g.program >= 0 && g.programs[g.program].Silent
+}
+
+// shown reports whether the notes may be written before the answer: the
+// read (augmented/diminished) lessons, and the silent programs.
+func (g *Game) shown() bool { return g.lesson.written() || g.silent() }
+
 // heardOf are the shapes of a kind told apart by ear: all but the
 // augmented and diminished intervals.
 func heardOf(k kind) []shape {
@@ -211,6 +221,11 @@ type Program struct {
 	Stage  int // rhythm: index into rhythmStages (rytme.go)
 	// Signs: the circle's lessons that are read, not heard, by number
 	Signs map[int]bool
+	// Silent: the notes are shown and read, nothing sounds until the
+	// answer, when the shape plays as the fasit (intervallbestemmelse).
+	Silent bool
+	// Step: the tone ladder, a screen of its own (tonestige.go).
+	Step bool
 }
 
 // Group is one home card and its page: one program, or several that
@@ -248,21 +263,45 @@ func buildGroups(programs []Program) []Group {
 	}
 	circle := one("kvintsirkel", kindDegree)
 	circle.Circle = true
-	return rhythmPages(programs, []Group{
+	// Tonekjønn is a section with two under-cards: the dur/moll
+	// trainer and Tonetrinn. Nesting them saves a home card.
+	dur := one("tonekjonn", kindScale)
+	dur.Title = "Skala"
+	tre := one("tonekjonn-treklang", kindChord)
+	trinn := one("tonetrinn", kindDegree)
+	groups := rhythmPages(programs, []Group{
 		{
 			Title: "Intervall",
 			About: "Frå kvint og oktav til alle tolv intervalla, " +
 				"i G- og F-nøkkel.",
-			Programs: []int{at("intervall"), at("bass")},
-			Headings: []string{"G-nøkkel", "F-nøkkel"},
-			Kind:     kindInterval,
+			Programs: []int{at("intervall"), at("bass"),
+				at("tonestige"), at("intervall-stille")},
+			Headings: []string{"G-nøkkel", "F-nøkkel",
+				"Tonestige", "Les utan lyd"},
+			Kind: kindInterval,
 		},
 		one("akkordar", kindChord),
 		one("skalaer", kindScale),
-		one("tonetrinn", kindDegree),
+		{
+			Title: "Tonekjønn",
+			About: "Dur mot moll på gehør, " +
+				"og dei sju tonetrinna.",
+			Programs: []int{at("tonekjonn"), at("tonetrinn")},
+			Kind:     kindScale,
+		},
 		circle,
 		rhythmGroup(programs),
 	})
+	for i := range groups {
+		if groups[i].Title == "Tonekjønn" && groups[i].Under == 0 {
+			dur.Under, tre.Under, trinn.Under = i+1, i+1, i+1
+			groups[i].Subs = []int{len(groups),
+				len(groups) + 1, len(groups) + 2}
+			groups = append(groups, dur, tre, trinn)
+			break
+		}
+	}
+	return groups
 }
 
 // PassPercent is the score that counts a lesson as done.
@@ -326,6 +365,35 @@ func buildPrograms() []Program {
 			},
 		},
 		{
+			ID:    "tonestige",
+			Title: "Tonestige",
+			About: "Halvt steg mot heilt steg på ein stige, " +
+				"før notelinja.",
+			Kind: kindInterval,
+			Step: true,
+			Lessons: []Lesson{
+				{"Tonestige", nil, styleUp, 0, false, false},
+			},
+		},
+		{
+			ID:    "intervall-stille",
+			Title: "Les utan lyd",
+			About: "Sjå notane og bestem intervallet, " +
+				"så lyder det som fasit.",
+			Kind:   kindInterval,
+			Silent: true,
+			Lessons: []Lesson{
+				{"Sekundar og tersar", []int{v2, s2, v3, s3},
+					styleUp, 12, false, false},
+				{"Kvartar og kvintar", []int{r4, tt, r5},
+					styleUp, 12, false, false},
+				{"Sekstar og septimar", []int{v6, s6, v7, s7},
+					styleUp, 12, false, false},
+				{"Alle intervall", all(12),
+					styleUp, 20, false, false},
+			},
+		},
+		{
 			ID:    "akkordar",
 			Title: "Akkordar",
 			About: "Treklangar først, så sus-akkordar og firklangar. Brotne akkordar før samklang.",
@@ -367,6 +435,39 @@ func buildPrograms() []Program {
 				{"Dei sju kyrkjetoneartane", []int{skDur, skDorisk, skFrygisk, skLydisk, skMiksolydisk, skMoll, skLokrisk}, styleUp, 15, false, false},
 				{"Alle skalaer oppover", all(11), styleUp, 20, false, false},
 				{"Alle skalaer nedover", all(11), styleDown, 20, false, false},
+			},
+		},
+		{
+			ID:    "tonekjonn",
+			Title: "Tonekjønn",
+			About: "Høyr ein skala og svar om " +
+				"han går i dur eller moll.",
+			Kind: kindScale,
+			Lessons: []Lesson{
+				{"Dur og naturleg moll", []int{skDur, skMoll},
+					styleUp, 10, false, false},
+				{"Dur og harmonisk moll",
+					[]int{skDur, skHarmonisk},
+					styleUp, 10, false, false},
+				{"Dur og melodisk moll",
+					[]int{skDur, skMelodisk},
+					styleUp, 10, false, false},
+				{"Dur og dei tre mollskalaene", []int{skDur,
+					skMoll, skHarmonisk, skMelodisk},
+					styleUp, 12, false, false},
+			},
+		},
+		{
+			ID:    "tonekjonn-treklang",
+			Title: "Treklang",
+			About: "Høyr ein treklang og svar " +
+				"dur eller moll, slik prøva spør.",
+			Kind: kindChord,
+			Lessons: []Lesson{
+				{"Dur og moll i samklang", []int{dur, moll},
+					styleTogether, 10, false, false},
+				{"Dur og moll, brotne", []int{dur, moll},
+					styleUp, 10, false, false},
 			},
 		},
 		{

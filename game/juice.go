@@ -15,7 +15,7 @@ import (
 // practice and repetition keep their own record.
 
 const (
-	basePoints   = 10  // a right answer
+	basePoints = 10 // a right answer
 	// a record is cheered only when the one beaten was at least this
 	recordWorth = 200
 	// extra for an answer at once, less until speedSeconds: quick is
@@ -66,31 +66,31 @@ type spark struct {
 }
 
 type juice struct {
-	flashC     rl.Vector2 // the centre of the last flash, where its sparks fly from
-	score      int
-	shown      float32 // the score as drawn, rolling up to score
-	best       int     // the record when the run began
-	key        string  // where the record is kept
-	xpStart    int     // the total points when the run began
-	record     bool    // the record was beaten in this run
-	gainAt     float64 // when points were last added: the score chip swells
-	rightAt    float64 // when the last answer was right: its button swells
-	shakeAt    float64 // when the last wrong answer came: the screen shakes
-	joltAt     float64 // when a jackpot came: the picture jumps up
-	gainLevel  int     // the luck of the points being gained: their mood
-	chipLevel  int     // the mood of the last points, for the score chip
-	comboSeen  int     // the combo when last drawn: to see it grow or break
-	comboAt    float64 // when the combo last grew: its pill beats
+	flashC      rl.Vector2 // the centre of the last flash, where its sparks fly from
+	score       int
+	shown       float32 // the score as drawn, rolling up to score
+	best        int     // the record when the run began
+	key         string  // where the record is kept
+	xpStart     int     // the total points when the run began
+	record      bool    // the record was beaten in this run
+	gainAt      float64 // when points were last added: the score chip swells
+	rightAt     float64 // when the last answer was right: its button swells
+	shakeAt     float64 // when the last wrong answer came: the screen shakes
+	joltAt      float64 // when a jackpot came: the picture jumps up
+	gainLevel   int     // the luck of the points being gained: their mood
+	chipLevel   int     // the mood of the last points, for the score chip
+	comboSeen   int     // the combo when last drawn: to see it grow or break
+	comboAt     float64 // when the combo last grew: its pill beats
 	comboLostAt float64 // when a wrong answer broke it: the note goes red
-	advanceAt  float64 // when to go on to the next question; 0 for never
-	pops       []popup
-	sparks     []spark
-	fliers     []flier      // stars on their way to the bank
-	popsAt     []laterSound // confetti still to come, its sound with it
-	starLandAt float64      // when the last one lands: the chip swells
-	starWon    bool         // a star was won in this run: the gold frame round the piano is not needed
-	known      map[int]int  // by shape: right in a row in this run, so its name need not be said each time
-	electric   bool         // «Du er elektrisk!» has been said in this run
+	advanceAt   float64 // when to go on to the next question; 0 for never
+	pops        []popup
+	sparks      []spark
+	fliers      []flier      // stars on their way to the bank
+	popsAt      []laterSound // confetti still to come, its sound with it
+	starLandAt  float64      // when the last one lands: the chip swells
+	starWon     bool         // a star was won in this run: the gold frame round the piano is not needed
+	known       map[int]int  // by shape: right in a row in this run, so its name need not be said each time
+	electric    bool         // «Du er elektrisk!» has been said in this run
 }
 
 // combo is the multiplier now: it grows slowly with the right answers in
@@ -256,6 +256,28 @@ func (g *Game) onRight(choice int, now float64) {
 		// the combo has just reached gold: the box turns to gold now
 		lead, onStart = "Gull!", func() {
 			g.burst(x, y, 24, []rl.Color{colStar, shade(colStar, 1.3), shade(colStar, 0.8)}, rl.GetTime())
+			buzz(hapticHeavy)
+		}
+	case g.struggledWith(shape):
+		// right at last on one usually got wrong (counted before
+		// this answer, which record() adds after)
+		lead, style.color, style.size, style.down = "Endeleg!",
+			colRight, 54, 0
+		onStart = func() {
+			c := g.juice.flashC
+			cs := []rl.Color{colRight, shade(colRight, 1.35),
+				colStar}
+			g.burst(c.X, c.Y, 28, cs, rl.GetTime())
+			buzz(hapticHeavy)
+		}
+	case g.gradeUp(shape) >= 2:
+		// this answer lifts the shape's grade
+		lead = fmt.Sprintf("No fekk du ein %d-ar!", g.gradeUp(shape))
+		style.color, style.size, style.down = colRight, 48, 0
+		onStart = func() {
+			c := g.juice.flashC
+			cs := []rl.Color{colRight, shade(colRight, 1.35)}
+			g.burst(c.X, c.Y, 20, cs, rl.GetTime())
 			buzz(hapticHeavy)
 		}
 	case electric(g.streak, thinking) && !j.electric:

@@ -14,9 +14,9 @@ func TestCardsAndStatistics(t *testing.T) {
 	buildShapes(localization.NewNynorskLocalization("C", "dur"))
 
 	c := loadCards()
-	fifthUp := card{kindInterval, r5, styleUp, false}
-	octaveUp := card{kindInterval, r8, styleUp, false}
-	bassFifth := card{kindInterval, r5, styleUp, true}
+	fifthUp := card{kind: kindInterval, shape: r5}
+	octaveUp := card{kind: kindInterval, shape: r8}
+	bassFifth := card{kind: kindInterval, shape: r5, bass: true}
 	c.introduce(fifthUp)
 	c.introduce(octaveUp)
 	c.introduce(fifthUp) // twice is still one card
@@ -26,7 +26,7 @@ func TestCardsAndStatistics(t *testing.T) {
 	if n := c.dueCount(time.Now()); n != 2 {
 		t.Fatalf("new cards should be due at once, got %d due", n)
 	}
-	if got := c.known(kindInterval, false); len(got) != 2 || got[0] != r5 || got[1] != r8 {
+	if got := c.known(kindInterval, false, false); len(got) != 2 || got[0] != r5 || got[1] != r8 {
 		t.Fatalf("known = %v", got)
 	}
 	// the bass clef has cards of its own, and choices of its own
@@ -34,7 +34,7 @@ func TestCardsAndStatistics(t *testing.T) {
 	if len(c.Cards) != 3 || c.dueCount(time.Now()) != 3 {
 		t.Fatalf("a fifth in the bass clef should be a card of its own: %d cards", len(c.Cards))
 	}
-	if got := c.known(kindInterval, true); len(got) != 1 || got[0] != r5 {
+	if got := c.known(kindInterval, true, false); len(got) != 1 || got[0] != r5 {
 		t.Fatalf("known in the bass clef = %v", got)
 	}
 	c.review(bassFifth.id(), fsrs.Good)
@@ -112,7 +112,8 @@ func TestParseCard(t *testing.T) {
 		for i := range shapes[k] {
 			for st := style(0); st < styleCount; st++ {
 				for _, bass := range []bool{false, true} {
-					want := card{kind(k), i, st, bass}
+					want := card{kind(k), i, st, bass,
+						kind(k) == kindDegree && bass}
 					got, ok := parseCard(want.id())
 					if !ok || got != want {
 						t.Fatalf("%q read as %v %v",
@@ -126,5 +127,24 @@ func TestParseCard(t *testing.T) {
 		if _, ok := parseCard(bad); ok {
 			t.Errorf("%q was read as a card", bad)
 		}
+	}
+}
+
+// A rhythm card's id is read back as it was, one hand or two.
+func TestRhythmCard(t *testing.T) {
+	for _, bars := range [][2][]int{
+		{{cellTa, cellTaka, cellTaka, cellTa}},
+		{{cellTaka, cellTa, cellTaa}, {cellTa, cellTa, cellTa, cellTa}},
+	} {
+		id := rhythmCardID(6, bars)
+		st, got, ok := parseRhythmCard(id)
+		if !ok || st != 6 || !usable(id) ||
+			!sameBar(got[handR], bars[handR]) ||
+			!sameBar(got[handL], bars[handL]) {
+			t.Fatalf("%q read as %d %v %v", id, st, got, ok)
+		}
+	}
+	if _, _, ok := parseRhythmCard("r/99/0"); ok {
+		t.Fatal("a stage that does not exist was read")
 	}
 }

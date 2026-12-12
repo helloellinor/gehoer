@@ -1,0 +1,106 @@
+package game
+
+import (
+	"gehoer/renderer"
+	"gehoer/units"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// The one way a staff is drawn. Every screen that shows notes calls
+// drawStaffBlock for the staff, its camera, barlines and clef, and
+// engraveNotes for the notes, so no screen grows a formula of its own.
+
+// staffBlock is where drawStaffBlock put the staff.
+type staffBlock struct {
+	x, y     float32 // the staff's left end and its bottom line
+	clefX    float32 // the clef's left edge
+	toCanvas func(rl.Rectangle) rl.Rectangle
+	done     func() // restore the camera; defer it
+}
+
+// drawStaffBlock clears the buffer and draws a staff width long, with
+// a barline at both ends and the clef. On a phone the staff block
+// (staffBlockTop..Bottom) is zoomed to fill area (see placeStaff).
+// line gives each staff line its colour (0 = bottom); nil is all ink.
+func (g *Game) drawStaffBlock(width float32, clef string,
+	area rl.Rectangle, line func(int) renderer.Color) staffBlock {
+	e, buf := g.engraver, g.buffer
+	buf.Clear()
+	sb := staffBlock{y: 300, done: func() {}}
+	sb.toCanvas = func(r rl.Rectangle) rl.Rectangle { return r }
+	sb.x = (ScreenWidth - width) / 2
+	if !touch {
+		st := g.macStaff()
+		sb.x, sb.y = st.X, sb.y+st.Y-staffBlockTop
+	}
+	if touch {
+		// On a phone the staff is drawn larger, as large as fits
+		// between the header and the feedback text.
+		zoom := area.Height / (staffBlockBottom - staffBlockTop)
+		scale, offset := viewScale()
+		cx := area.X + area.Width/2
+		cy := area.Y + area.Height/2
+		mid := float32(staffBlockTop+staffBlockBottom) / 2
+		rl.EndMode2D()
+		at := rl.NewVector2(offset.X+cx*scale, offset.Y+cy*scale)
+		rl.BeginMode2D(rl.Camera2D{
+			Offset: at,
+			Target: rl.NewVector2(ScreenWidth/2, mid),
+			Zoom:   scale * zoom,
+		})
+		sb.done = func() {
+			rl.EndMode2D()
+			rl.BeginMode2D(viewCamera())
+		}
+		sb.toCanvas = func(r rl.Rectangle) rl.Rectangle {
+			return rl.NewRectangle(cx+(r.X-ScreenWidth/2)*zoom,
+				cy+(r.Y-mid)*zoom, r.Width*zoom, r.Height*zoom)
+		}
+	}
+	if line == nil {
+		line = func(int) renderer.Color { return staffInk }
+	}
+	e.StaffLines(buf, sb.x, sb.y, width, line)
+	e.Barline(buf, sb.x, sb.y, staffInk)
+	e.Barline(buf, sb.x+width, sb.y, staffInk)
+	sb.clefX = sb.x + units.StaffSpacesToPixels(0.6)
+	e.Clef(buf, clef, sb.clefX, sb.y, staffInk)
+	return sb
+}
+
+// staffBand is the band from left to right: tall enough for every
+// height a note can land on, so its place gives nothing away.
+func staffBand(left, right, staffY float32) rl.Rectangle {
+	top := staffY - units.StaffSpacesToPixels(4+3.5)
+	bottom := staffY + units.StaffSpacesToPixels(3.5)
+	return rl.NewRectangle(left, top, right-left, bottom-top)
+}
+
+// drawStaffBand draws the band: the grey over what is asked, under
+// the notes. Draw it before buf.Execute, so the notes lie on top.
+func drawStaffBand(r rl.Rectangle, fill rl.Color) {
+	roundness := 2 * small / min(r.Width, r.Height) // as the buttons
+	rl.DrawRectangleRounded(r, roundness, 8, fill)
+}
+
+// engraveNotes sets the notes: every ledger line first, the lines
+// through the heads last in each note's colour, then the heads, so no
+// line crosses another note's head (Sak 179).
+func (g *Game) engraveNotes(head string, notes []staffNote, y float32) {
+	e, buf := g.engraver, g.buffer
+	for _, through := range []bool{false, true} {
+		for _, n := range notes {
+			if !n.hidden {
+				e.Ledgers(buf, head, n.x, y,
+					g.pos(n.t.diatonic), through, n.color)
+			}
+		}
+	}
+	for _, n := range notes {
+		if !n.hidden {
+			e.Head(buf, head, n.x, y, g.pos(n.t.diatonic),
+				n.accidental(), n.shift, n.color)
+		}
+	}
+}

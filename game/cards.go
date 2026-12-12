@@ -22,18 +22,26 @@ type card struct {
 	shape int // its place in shapes[kind]
 	style style
 	bass  bool // in the bass clef
+	// circle: a degree asked as a neighbour key (kvintsirkel.go)
+	circle bool
 }
 
 // bassMark ends the id of a card in the bass clef; one in the treble clef
 // has none, as all cards had before the bass clef had cards of its own.
 const bassMark = "/f"
 
+// circleMark ends the id of a Kvintsirkel card, after the bass mark.
+const circleMark = "/k"
+
 // id is the name the card is kept under: "kind/shape/style", and the
-// bass mark after it in the bass clef.
+// bass mark after it in the bass clef, the circle mark after that.
 func (c card) id() string {
 	id := fmt.Sprintf("%d/%d/%d", c.kind, c.shape, c.style)
 	if c.bass {
 		id += bassMark
+	}
+	if c.circle {
+		id += circleMark
 	}
 	return id
 }
@@ -43,6 +51,7 @@ func (c card) id() string {
 // so it is read by hand, not with fmt.Sscanf, which made most of the
 // game's own work in a frame.
 func parseCard(id string) (c card, ok bool) {
+	id, circle := strings.CutSuffix(id, circleMark)
 	id, bass := strings.CutSuffix(id, bassMark)
 	parts := [3]int{}
 	for i := range parts {
@@ -61,7 +70,59 @@ func parseCard(id string) (c card, ok bool) {
 		shape >= len(shapes[k]) || st < 0 || st >= int(styleCount) {
 		return
 	}
-	return card{kind(k), shape, style(st), bass}, true
+	if circle && kind(k) != kindDegree {
+		return
+	}
+	return card{kind(k), shape, style(st), bass, circle}, true
+}
+
+// rhythmMark begins the id of a rhythm card: "r/stage/bar", the bar
+// as its cells, "2.1.1.0", and the left hand's after a "/".
+const rhythmMark = "r/"
+
+// rhythmCardID names the card of a bar asked in stage st.
+func rhythmCardID(st int, bars [2][]int) string {
+	id := fmt.Sprintf("%s%d/%s", rhythmMark, st, joinCells(bars[handR]))
+	if len(bars[handL]) > 0 {
+		id += "/" + joinCells(bars[handL])
+	}
+	return id
+}
+
+// joinCells writes a bar's cells with dots between.
+func joinCells(bar []int) string {
+	s := make([]string, len(bar))
+	for i, c := range bar {
+		s[i] = strconv.Itoa(c)
+	}
+	return strings.Join(s, ".")
+}
+
+// parseRhythmCard reads an id as rhythmCardID writes it.
+func parseRhythmCard(id string) (st int, bars [2][]int, ok bool) {
+	rest, found := strings.CutPrefix(id, rhythmMark)
+	if !found {
+		return
+	}
+	parts := strings.Split(rest, "/")
+	if len(parts) < 2 || len(parts) > 3 {
+		return
+	}
+	st, err := strconv.Atoi(parts[0])
+	if err != nil || st < 0 || st >= len(rhythmStages) {
+		return
+	}
+	for h, p := range parts[1:] {
+		hand := []int{handR, handL}[h]
+		for _, f := range strings.Split(p, ".") {
+			c, err := strconv.Atoi(f)
+			if err != nil || c < 0 || c >= len(cells) {
+				return
+			}
+			bars[hand] = append(bars[hand], c)
+		}
+	}
+	return st, bars, true
 }
 
 // answerRecord is one line in the answer log.
@@ -129,7 +190,8 @@ func loadCards() *cardStore {
 // Cards that do not are left in the file but never asked.
 func usable(id string) bool {
 	_, ok := parseCard(id)
-	return ok
+	_, _, rhythm := parseRhythmCard(id)
+	return ok || rhythm
 }
 
 func (c *cardStore) save() {
@@ -142,8 +204,10 @@ func (c *cardStore) save() {
 }
 
 // introduce adds a card, due at once, the first time a shape is met in a lesson.
-func (c *cardStore) introduce(new card) {
-	id := new.id()
+func (c *cardStore) introduce(new card) { c.introduceID(new.id()) }
+
+// introduceID adds the card with this id, due at once, if it is new.
+func (c *cardStore) introduceID(id string) {
 	if _, ok := c.Cards[id]; ok {
 		return
 	}
@@ -200,10 +264,11 @@ func (c *cardStore) soonest() (time.Time, bool) {
 
 // known returns the shapes of a kind that have a card in any style, in
 // one clef, in order.
-func (c *cardStore) known(k kind, bass bool) []int {
+func (c *cardStore) known(k kind, bass, circle bool) []int {
 	seen := map[int]bool{}
 	for id := range c.Cards {
-		if c, ok := parseCard(id); ok && c.kind == k && c.bass == bass {
+		c, ok := parseCard(id)
+		if ok && c.kind == k && c.bass == bass && c.circle == circle {
 			seen[c.shape] = true
 		}
 	}

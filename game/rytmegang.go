@@ -6,6 +6,7 @@ import (
 	"gehoer/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
+	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
 // How a rhythm question runs and is drawn. What is taught, and what
@@ -56,6 +57,13 @@ type rhythm struct {
 	good   bool
 	downAt [2]float64 // a pad went down: it stays down a moment
 	replay bool       // the answered bar is heard again
+
+	// gjentaking: the card asked, and whether the bar was begun
+	// again before it was answered (then right is only Hard)
+	cardID  string
+	retried bool
+	// wantNext: Neste in gjentaking; Game asks the next card
+	wantNext bool
 }
 
 // hands is how many hands the stage is played with.
@@ -302,12 +310,32 @@ func (g *rhythmPage) judgeRhythm() {
 		}
 	}
 	r.good = g.rhythmRight()
+	g.cardRhythm()
 	r.asked++
 	if r.good {
 		r.right++
 		g.pop.Play()
 	} else {
 		g.click.Play()
+	}
+}
+
+// cardRhythm keeps the bar as a card: in a lesson it is met, in
+// gjentaking it is graded. Free practice and listening keep none.
+func (g *rhythmPage) cardRhythm() {
+	r := &g.rhythm
+	switch {
+	case r.cardID != "":
+		rating := fsrs.Good
+		if !r.good {
+			rating = fsrs.Again
+		} else if r.retried {
+			rating = fsrs.Hard
+		}
+		g.cards.review(r.cardID, rating)
+	case r.p >= 0 && !r.listen:
+		st := g.programs[r.p].Stage
+		g.cards.introduceID(rhythmCardID(st, r.bars))
 	}
 }
 
@@ -459,6 +487,7 @@ func (g *rhythmPage) updateRhythm() {
 		if r.state == rhythmDone {
 			g.replayRhythm()
 		} else {
+			r.retried = true
 			g.playRhythm()
 		}
 		return
@@ -466,6 +495,10 @@ func (g *rhythmPage) updateRhythm() {
 	enter := rl.IsKeyPressed(rl.KeyEnter) ||
 		rl.IsKeyPressed(rl.KeyKpEnter)
 	if r.state == rhythmDone && (pressed(next) || enter) {
+		if r.cardID != "" {
+			r.wantNext = true // Game asks the next card
+			return
+		}
 		if r.total > 0 && r.asked >= r.total {
 			g.endRhythm()
 			return
@@ -517,7 +550,9 @@ func (g *rhythmPage) drawRhythm() {
 	r := &g.rhythm
 	now := rl.GetTime()
 	title := "Fri øving"
-	if r.p >= 0 {
+	if r.cardID != "" {
+		title = "Gjentaking"
+	} else if r.p >= 0 {
 		title = g.programs[r.p].Lessons[r.n].Title
 	}
 	if touch {
@@ -729,6 +764,44 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 // rhythmBall is a stroke's mark: a sugar ball in its colour (Sak 170).
 func (g *rhythmPage) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 	drawSugarBall(cx, cy, radius, ink, true)
+}
+
+// askRhythmCard asks a rhythm card in gjentaking: its bar, read and
+// struck (Les og slå). The click goes on from the card before when
+// that was a rhythm card at the same tempo.
+func (g *Game) askRhythmCard(id string, st int, bars [2][]int) {
+	old := g.rhythm
+	r := rhythm{p: -1, stage: rhythmStages[st], step: stepRead,
+		cardID: id}
+	r.beat = 60 / r.stage.bpm
+	r.origin, r.clicks = rl.GetTime()+0.4, 0
+	if g.screen == screenRhythm && old.beat == r.beat {
+		r.origin, r.clicks = old.origin, old.clicks
+	} else {
+		g.hush()
+		g.player.Stop()
+		g.schedule = g.schedule[:0]
+	}
+	r.bars = bars
+	r.setLines()
+	g.rhythm = r
+	g.screen = screenRhythm
+	g.playRhythm()
+}
+
+// updateRhythm runs the rhythm screen, and in gjentaking goes on to
+// the next card when Neste is pressed.
+func (g *Game) updateRhythm() {
+	g.rhythmPage.updateRhythm()
+	if r := &g.rhythm; r.wantNext {
+		r.wantNext = false
+		g.results = append(g.results, r.good)
+		g.asked++
+		if r.good {
+			g.right++
+		}
+		g.nextReview()
+	}
 }
 
 // previewBars is a bar of each stage for PreviewRhythm.

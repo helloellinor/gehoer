@@ -231,10 +231,15 @@ type Game struct {
 	rhythmPage // the rhythm exercise
 
 	// all below is the exercise: a lesson, gjentaking, the game
-	piano    piano3D // the 3D piano on a phone
-	mode     mode    // what kind of exercise runs
-	program  int     // index into programs, -1 = free practice
-	lessonNo int
+	piano         piano3D // the 3D piano on a phone
+	mode          mode    // what kind of exercise runs
+	program       int     // index into programs, -1 = free practice
+	lessonNo      int
+	stepI         int  // tonestige: lower rung of the asked pair
+	stepShown     bool // tonestige: the answer is revealed
+	stepChoseHalf bool // tonestige: the answer the user gave
+	stepAsked     int  // tonestige: questions asked
+	stepRight     int  // tonestige: answered right
 
 	lesson  Lesson
 	kind    kind
@@ -243,19 +248,20 @@ type Game struct {
 	editing bool   // free practice on a phone: a tap on an answer switches it on or off (editButton)
 	buttons []button
 
-	q          question
-	answered   bool
-	chosen     int
-	vesle      bool // V is pressed, so the next digit means the minor interval
-	schedule   []event
-	reviewBass bool         // the card asked in gjentaking is in the bass clef
+	q            question
+	answered     bool
+	chosen       int
+	vesle        bool // V is pressed, so the next digit means the minor interval
+	schedule     []event
+	reviewBass   bool // the card asked in gjentaking is in the bass clef
+	reviewCircle bool // the card asked is a Kvintsirkel card
 	// nextAt: the times in the schedule, read before it is gone through
 	nextAt []float64
 
 	asked, right, total, streak int
-	results                     []bool              // right or not, per question asked in this lesson
-	reviewTotal                 int                 // the cards of this gjentaking session
-	board                       board               // the end of the run, as its score board shows it
+	results                     []bool // right or not, per question asked in this lesson
+	reviewTotal                 int    // the cards of this gjentaking session
+	board                       board  // the end of the run, as its score board shows it
 
 	nextDue time.Time // when the card just answered comes back
 	replays int       // times the current question was played again
@@ -266,8 +272,8 @@ type Game struct {
 	// after a wrong answer the right and the chosen shape are played in turn
 	compare      []segment
 	compareEnd   float64
-	wayNotes     []wayNote // tonetrinn: the way home, written on the staff as it sounds
-	bandCanvas  rl.Rectangle // where the band over the hidden notes lies, on the canvas
+	wayNotes     []wayNote    // tonetrinn: the way home, written on the staff as it sounds
+	bandCanvas   rl.Rectangle // where the band over the hidden notes lies, on the canvas
 	bandL, bandR float32      // its edges as drawn, sliding to fit what it covers
 
 	bonus bonus
@@ -461,6 +467,10 @@ func (g *Game) startLesson(p, n int) {
 		g.startRhythm(p, n, false) // a screen of its own (rytme.go)
 		return
 	}
+	if g.stepAt(p) {
+		g.startStep(p) // the tone ladder (tonestige.go)
+		return
+	}
 	g.program, g.lessonNo = p, n
 	// the answer of a lesson before is not this lesson's: laid out
 	// with it, a lesson with fewer choices fell over
@@ -520,11 +530,17 @@ func (g *Game) nextReview() {
 		g.endRun(screenReviewDone)
 		return
 	}
+	if st, bars, isRhythm := parseRhythmCard(id); isRhythm {
+		g.askRhythmCard(id, st, bars) // on the rhythm screen
+		return
+	}
 	c, _ := parseCard(id)
 	shapeIndex := c.shape
 	g.kind, g.style, g.reviewBass = c.kind, c.style, c.bass
-	g.lesson = Lesson{Title: "Gjentaking",
-		Choices: g.cards.known(c.kind, c.bass), Style: c.style}
+	g.reviewCircle = c.circle
+	g.screen = screenExercise // after a rhythm card too
+	g.lesson = Lesson{Title: "Gjentaking", Keys: true, Style: c.style,
+		Choices: g.cards.known(c.kind, c.bass, c.circle)}
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	for i := range g.enabled {
 		g.enabled[i] = true
@@ -589,6 +605,26 @@ func tonesOf(sh shape, root int) (tones []tone, simple bool) {
 	return
 }
 
+// tonesFromTop spells a shape down from its top tone, lowest first, as
+// tonesOf does up from its root.
+func tonesFromTop(sh shape, top tone) []tone {
+	n := len(sh.steps)
+	if n == 0 {
+		return []tone{top}
+	}
+	ds, ms := sh.steps[n-1], sh.semis[n-1]
+	rootD, rootM := top.diatonic-ds, top.midi-ms
+	tones := []tone{{diatonic: rootD, midi: rootM,
+		accidental: accidentalNames[rootM-naturalMidi(rootD)]}}
+	for i := range sh.steps {
+		d, m := rootD+sh.steps[i], rootM+sh.semis[i]
+		tones = append(tones, tone{diatonic: d, midi: m,
+			accidental: accidentalNames[m-naturalMidi(d)]})
+	}
+	tones[n] = top // the very tone heard
+	return tones
+}
+
 // invert raises the lowest k tones of a chord an octave: its k-th
 // inversion, still lowest first. Should it then reach too high, the whole
 // comes down an octave.
@@ -613,6 +649,10 @@ func invert(tones []tone, k int) []tone {
 func (g *Game) shapeTones(c int) []tone {
 	if g.kind == kindDegree {
 		return g.degreeTones(c, g.q.root)
+	}
+	if g.style == styleDown && g.q.inv == 0 && len(g.q.tones) > 0 {
+		// falling: from the same first tone, the top (Sak 178)
+		return tonesFromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
 	}
 	t, _ := tonesOf(g.shapeOf(c), g.q.root)
 	if g.q.inv > 0 {
@@ -705,7 +745,13 @@ func (g *Game) askOn(choice, root int) {
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
-	g.queueQuestion(g.askedAt)
+	if g.silent() {
+		// nothing sounds: the notes are read, answered at once, and
+		// the shape plays only as the fasit, once answered
+		g.unlockAt = g.askedAt
+	} else {
+		g.queueQuestion(g.askedAt)
+	}
 }
 
 // inOrder returns tones in the order they are played and written.
@@ -970,12 +1016,20 @@ func (g *Game) answer(choice int) {
 		if !g.progress.CompareOff && !g.lesson.written() {
 			g.startCompare()
 		}
-	} else if g.kind == kindInterval && !g.lesson.written() || g.kind == kindChord && g.q.inv > 0 {
+	} else if g.kind == kindInterval && !g.shown() ||
+		g.kind == kindChord && g.q.inv > 0 {
 		g.bonus = bonus{state: bonusPending, names: noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
 		if g.kind == kindChord {
 			// of a chord the root is asked, not a tone left out: so it says
 			g.flashWords("Grunntonen?", sayStyle{color: colStar, size: 32, down: -60}, now)
 		}
+	}
+	if g.silent() && choice == g.q.choice {
+		// right: the fasit sounds, after it was read. A wrong answer
+		// plays the difference instead (startCompare, above).
+		g.player.Stop()
+		g.schedule = g.schedule[:0]
+		g.queue(g.q.tones, now+0.15)
 	}
 }
 
@@ -1125,11 +1179,12 @@ func (g *Game) record() {
 
 	if g.mode != modeReview {
 		for i, s := range g.lesson.Choices {
-			if g.kind == kindInterval && s >= heard || g.kind == kindDegree {
-				continue // read, not heard: gjentaking asks by ear
+			if g.kind == kindInterval && s >= heard {
+				continue // not told apart by ear
 			}
 			if g.enabled[i] {
-				met := card{g.kind, s, g.style, g.bass()}
+				met := card{g.kind, s, g.style, g.bass(),
+					g.circle()}
 				g.cards.introduce(met)
 			}
 		}
@@ -1142,7 +1197,7 @@ func (g *Game) record() {
 	case g.replays > 0 || thinking > 10:
 		rating = fsrs.Hard
 	}
-	answered := card{g.kind, played, g.style, g.bass()}
+	answered := card{g.kind, played, g.style, g.bass(), g.circle()}
 	g.nextDue = g.cards.review(answered.id(), rating)
 }
 
@@ -1654,14 +1709,18 @@ func (g *Game) updateExercise() {
 	}
 
 	replay, next, mode := g.controlButtons()
-	if rl.IsKeyPressed(rl.KeySpace) || pressed(replay) {
+	replayAsked := rl.IsKeyPressed(rl.KeySpace) || pressed(replay)
+	if replayAsked && g.silent() && !g.answered {
+		replayAsked = false // nothing sounds before the answer
+	}
+	if replayAsked {
 		if !g.answered {
 			g.replays++
 		}
 		g.juice.advanceAt = 0 // listening again: stay on this question
 		switch {
 		case g.missed() && !g.lesson.written():
-			g.startCompare() // the difference again, as often as wanted
+			g.startCompare() // the difference again, as often asked
 		case g.answered && g.circle():
 			// the two cadences again, the key named after them
 			g.play()

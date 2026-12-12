@@ -28,7 +28,7 @@ var faceMetals = []string{"bronse", "sylv", "gull"}
 // matt; pute's own satin is 0.38, and 0.8 was chosen from pictures
 // (Sak 153). GEHOER_FRAMLEGG_RU sets it, for such pictures.
 var satinRu = func() float64 {
-	ru := 0.8
+	ru := 0.72 // 10 % shinier than 0.8 (2026-12-12)
 	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_RU"), &ru)
 	return ru
 }()
@@ -44,7 +44,9 @@ var metalDeep = func() float64 {
 
 // metalMark names the metal's measures now, for the baked pictures.
 func metalMark() string {
-	return fmt.Sprintf("m%.0f.%.0f.%.0f", satinRu*100, metalDeep*10,
+	// "g": pute's metals at bronze's value, the text follows them, the
+	// chips 10 % glossier
+	return fmt.Sprintf("m%.0fg.%.0f.%.0f", satinRu*100, metalDeep*10,
 		pregTone*100)
 }
 
@@ -54,12 +56,96 @@ func satinMetal(name string, over int) pute.MetallVal {
 	m.Overs = over
 	m.Ru = satinRu
 	if name != homeMetal {
-		// deeper in colour: matt, gold and bronze were alike
-		for i, c := range m.F0 {
-			m.F0[i] = math.Pow(c, metalDeep)
-		}
+		m.F0 = medalF0(name)
 	}
 	return m
+}
+
+// deepF0 is the metal's F0 made deeper: matt, gold and bronze were
+// alike.
+func deepF0(name string) (f [3]float64) {
+	for i, c := range pute.Metallar[name] {
+		f[i] = math.Pow(c, metalDeep)
+	}
+	return f
+}
+
+// medalF0 is the metal's deeper F0 brought down to bronze's value,
+// every part scaled alike so the hue stays.
+func medalF0(name string) [3]float64 {
+	f := deepF0(name)
+	k := min(1, valueOf(deepF0("bronse"))/valueOf(f))
+	for i := range f {
+		f[i] *= k
+	}
+	return f
+}
+
+// lin is an sRGB channel, 0–1, in linear light; srgb the way back.
+func lin(v float64) float64 {
+	if v <= 0.04045 {
+		return v / 12.92
+	}
+	return math.Pow((v+0.055)/1.055, 2.4)
+}
+
+func srgb(v float64) float64 {
+	if v <= 0.0031308 {
+		return v * 12.92
+	}
+	return 1.055*math.Pow(v, 1/2.4) - 0.055
+}
+
+// valueOf is a colour's value, as a painter means it: its luminance,
+// of linear light.
+func valueOf(c [3]float64) float64 {
+	return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]
+}
+
+// plateRu is how matt the score box's chips are: 10 % glossier than
+// the rest of the metal (2026-12-12).
+func plateRu() float64 { return satinRu * 0.9 }
+
+// chipColour is what a chip of the metal averages to once lit: the
+// colour the metal's text is written in.
+func chipColour(name string) rl.Color {
+	const w, h, corner = 96, 48, 14
+	mask := coverImage(w, h, func(x, y int) float64 {
+		return cornerCover(x, y, w, h, corner)
+	})
+	m := satinMetal(name, 1).Knapp()
+	m.Djupn, m.Ru = knappDjupn, plateRu()
+	c := meanLight(pute.Metall(mask, m))
+	return rl.NewColor(u8(srgb(c[0])), u8(srgb(c[1])), u8(srgb(c[2])),
+		255)
+}
+
+// the medals' text colours follow their chips
+func init() {
+	for i, name := range faceMetals {
+		medalRules[medalBronze+i].colour = chipColour(name)
+	}
+}
+
+// meanLight is the mean colour of img's covered pixels, in linear light,
+// each weighed by its cover.
+func meanLight(img *image.NRGBA) (c [3]float64) {
+	var sum float64
+	b := img.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			p := img.NRGBAAt(x, y)
+			a := float64(p.A) / 255
+			c[0] += a * lin(float64(p.R)/255)
+			c[1] += a * lin(float64(p.G)/255)
+			c[2] += a * lin(float64(p.B)/255)
+			sum += a
+		}
+	}
+	for i := range c {
+		c[i] /= max(sum, 1e-9)
+	}
+	return c
 }
 
 // coverImage is a w × h picture whose coverage at (x, y) is at(x, y).
@@ -108,6 +194,7 @@ func satinFace(key faceKey) rl.Texture2D {
 			return cornerCover(x-1, y-1, w+2*e, h+2*e, key.corner+e)
 		})
 		m := satinMetal(faceMetals[key.kind], 2).Knapp()
+		m.Ru = plateRu()
 		m.Djupn = knappDjupn // as deep as the buttons (knapp.go)
 		if framleggFlat != "" {
 			m.Djupn *= knappTryktDjupn
@@ -137,6 +224,7 @@ func plate(name string, w, h int, deep float64,
 	whole := coverImage(w+2*pad, h+2*pad,
 		func(x, y int) float64 { return 1 })
 	m := satinMetal(name, 2)
+	m.Ru = plateRu() // struck into a chip: as glossy as it
 	m.DjupnPx, m.Kamera = 0.5, 0
 	m.Preg = coverImage(w+2*pad, h+2*pad, func(x, y int) float64 {
 		if x < pad || y < pad || x >= w+pad || y >= h+pad {

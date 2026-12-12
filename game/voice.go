@@ -444,12 +444,16 @@ func capital(s string) string {
 // voiceTexts are all the lines the voice can say, in nynorsk.
 func voiceTexts() []string {
 	lines := []string{"Feil!", "Kjapp deg!", "Ikkje sant?", "Høyr skilnaden", "Nivå-ord", "Bra!", "Sånn, ja!", "Kombo broten", "Strålande!", "Fantastisk!", "Utruleg!", "Ny rekord!", "Stjerne!", "Ein gong til?", "Godt forsøk!", "Leksjonen er greidd.", "Du er smart",
-		"Gull!", "Rekordjakt", "Ny dag", "Dagens mål!",
+		"Gull!", "Endeleg!", "komma Endeleg!", "Rekordjakt", "Ny dag", "Dagens mål!",
 		// the praise that comes before the name of what was heard, with a comma
 		"komma Bra!", "komma Sånn, ja!", "komma Strålande!", "komma Fantastisk!", "komma Utruleg!", "komma Gull!",
 		"komma Ny rekord!", "komma Rekordjakt", "komma Fint!", "komma Du er elektrisk!", "komma Trippel!", "komma Jackpot!", "Ny medalje!"}
 	// the luck of a right answer, and the rhymes before the names
 	lines = append(lines, "komma Flott!", "komma Knallbra!", "komma Rått!")
+	for n := 2; n <= 6; n++ { // a grade lifted (samling.go gradeUp)
+		l := fmt.Sprintf("No fekk du ein %d-ar!", n)
+		lines = append(lines, l, "komma "+l)
+	}
 	for name := range rhymes {
 		lines = append(lines, "rim "+name)
 	}

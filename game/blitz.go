@@ -498,6 +498,15 @@ func (g *Game) PreviewGameWrong() {
 	}
 }
 
+// PreviewFallingWrong is a lesson's falling interval answered wrong:
+// yours stands under the right one (Sak 178).
+func (g *Game) PreviewFallingWrong() {
+	g.PreviewLesson()
+	g.style = styleDown
+	g.askOn(g.q.choice, 24) // low: ledger lines by the heads (Sak 179)
+	g.PreviewGameWrong()
+}
+
 // PreviewGameOver ends the run.
 func (g *Game) PreviewGameOver() {
 	g.blitz.lives = 0
@@ -512,7 +521,7 @@ func (g *Game) PreviewRecord() {
 	g.progress.GoalDay, g.progress.GoalDone = today(), 13
 	for _, sh := range []int{r5, r8, s3, r4, v3} {
 		// cards for gjentaking
-		g.cards.introduce(card{kindInterval, sh, styleUp, false})
+		g.cards.introduce(card{kind: kindInterval, shape: sh})
 	}
 }
 

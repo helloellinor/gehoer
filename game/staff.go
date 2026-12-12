@@ -17,6 +17,9 @@ import (
 // staffWidth is the length of the staff: room for the clef and the notes.
 func (g *Game) staffWidth() float32 {
 	const lead = 170
+	if g.screen == screenStep {
+		return honestWidth // the tone ladder's scale, C4..C5
+	}
 	width := float32(440)
 	if g.style != styleTogether {
 		spacing := [...]float32{130, 92, 64, 130}[g.kind]
@@ -26,53 +29,26 @@ func (g *Game) staffWidth() float32 {
 }
 
 func (g *Game) drawStaff() {
-	staffY := float32(300) // bottom line
 	e := g.engraver
 	buf := g.buffer
-	buf.Clear()
-
 	together := g.style == styleTogether
 	spacing := [...]float32{130, 92, 64, 130}[g.kind]
 
 	const lead = 170 // from the start of the staff to the first notehead
-	width := g.staffWidth()
-	staffX := (ScreenWidth - width) / 2
-	if !touch {
-		st := g.macStaff()
-		staffX, staffY = st.X, staffY+st.Y-staffBlockTop
-	}
-	toCanvas := func(r rl.Rectangle) rl.Rectangle { return r }
-	if touch {
-		// On a phone the staff is drawn larger, as large as fits between the
-		// header and the feedback text. The staff with its notes, high and low,
-		// takes up about y 150 to 370 of the canvas.
-		l := g.phone()
-		width += l.staffSnap // its end on a key's line (snapStaffEnd)
-		staffX = (ScreenWidth - width) / 2
-		zoom := l.staff.Height / (staffBlockBottom - staffBlockTop)
-		scale, offset := viewScale()
-		rl.EndMode2D()
-		rl.BeginMode2D(rl.Camera2D{
-			Offset: rl.NewVector2(offset.X+(l.staff.X+l.staff.Width/2)*scale, offset.Y+(l.staff.Y+l.staff.Height/2)*scale),
-			Target: rl.NewVector2(ScreenWidth/2, (staffBlockTop+staffBlockBottom)/2),
-			Zoom:   scale * zoom,
-		})
-		defer func() { rl.EndMode2D(); rl.BeginMode2D(viewCamera()) }()
-		mid := float32(staffBlockTop+staffBlockBottom) / 2
-		toCanvas = func(r rl.Rectangle) rl.Rectangle {
-			return rl.NewRectangle(l.staff.X+l.staff.Width/2+(r.X-ScreenWidth/2)*zoom, l.staff.Y+l.staff.Height/2+(r.Y-mid)*zoom, r.Width*zoom, r.Height*zoom)
-		}
-	}
-
-	e.Staff(buf, staffX, staffY, width, staffInk)
-	e.Barline(buf, staffX, staffY, staffInk)
-	e.Barline(buf, staffX+width, staffY, staffInk)
 	clef := "gClef"
 	if g.bass() {
 		clef = "fClef"
 	}
-	clefX := staffX + units.StaffSpacesToPixels(0.6)
-	e.Clef(buf, clef, clefX, staffY, staffInk)
+	width := g.staffWidth()
+	var area rl.Rectangle
+	if touch {
+		l := g.phone()
+		width += l.staffSnap // its end on a key's line (snapStaffEnd)
+		area = l.staff
+	}
+	sb := g.drawStaffBlock(width, clef, area, nil)
+	defer sb.done()
+	staffX, staffY, clefX, toCanvas := sb.x, sb.y, sb.clefX, sb.toCanvas
 	if g.circle() {
 		// the key's signature after the clef (kvintframlegg.go)
 		after := units.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
@@ -90,11 +66,7 @@ func (g *Game) drawStaff() {
 		firstX = staffX + 250
 	}
 	notes := g.staffNotes(firstX, spacing, headWidth)
-	for _, n := range notes {
-		if !n.hidden {
-			e.Note(buf, head, n.x, staffY, g.pos(n.t.diatonic), n.accidental(), n.shift, n.color)
-		}
-	}
+	g.engraveNotes(head, notes, staffY)
 	// The tones not yet shown are marked by a band that covers every height
 	// a note can land on, so its placement gives nothing away. It is drawn
 	// first, so the staff lines and the first note lie on top of it.
@@ -113,7 +85,7 @@ func (g *Game) drawStaff() {
 		if n.first && !together {
 			continue // the first tone is not hidden
 		}
-		if !g.revealed() && !g.lesson.written() {
+		if !g.revealed() && !g.shown() {
 			x := n.x
 			if together {
 				x = firstX // the heads' own column, not one moved aside for a second
@@ -131,9 +103,9 @@ func (g *Game) drawStaff() {
 	if g.bandL == 0 && g.bandR == 0 || math.Abs(float64(g.bandL-(lo-pad))) > 400 {
 		g.bandL, g.bandR = lo-pad, hi+pad // the first frame: no sliding in from nothing
 	}
-	left, right := g.bandL, g.bandR
-	top := staffY - units.StaffSpacesToPixels(4+3.5)
-	bottom := staffY + units.StaffSpacesToPixels(3.5)
+	band := staffBand(g.bandL, g.bandR, staffY)
+	left, right, top, bottom := band.X, band.X+band.Width,
+		band.Y, band.Y+band.Height
 	if touch && !portrait() {
 		// lying down, the band reaches as far up and down as the answer
 		// panel beside it: the same gap to the header and to the dock
@@ -143,17 +115,16 @@ func (g *Game) drawStaff() {
 		fromCanvas := func(y float32) float32 { return mid + (y-(l.staff.Y+l.staff.Height/2))/zoom }
 		top, bottom = fromCanvas(l.panel.Y), fromCanvas(l.panel.Y+l.panel.Height)
 	}
-	band := rl.NewRectangle(left, top, right-left, bottom-top)
+	band = rl.NewRectangle(left, top, right-left, bottom-top)
 	{
-		// the band stays, also once the notes are shown: they lie on top of it
-		roundness := 2 * small / min(right-left, bottom-top) // same corner as the buttons
+		// the band stays once the notes are shown: they lie on it
 		fill := colUnknown
 		if g.bonus.state == bonusPending {
 			// the bonus round: the band turns gold, the hidden note is asked for
 			pulse := float32(0.5 + 0.5*math.Sin(rl.GetTime()*4))
 			fill = rl.NewColor(colStar.R, colStar.G, colStar.B, uint8(70+40*pulse))
 		}
-		rl.DrawRectangleRounded(band, roundness, 8, fill)
+		drawStaffBand(band, fill)
 	}
 	g.bandCanvas = toCanvas(band)
 	// while the difference is played, each note glows in its colour as it sounds
@@ -212,9 +183,12 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 		wrong = g.inOrder(g.shapeTones(g.chosen))
 	}
 	note := func(t tone, i int, c renderer.Color) staffNote {
-		n := staffNote{t: t, color: c, first: i == 0, hidden: i > 0 && !g.revealed() && !g.lesson.written()}
+		hide := i > 0 && !g.revealed() && !g.shown()
+		n := staffNote{t: t, color: c, first: i == 0, hidden: hide}
 		if n.first {
 			n.color = staffInk
+		} else if g.shown() && !g.revealed() {
+			n.color = inkStar // neutral gold before the answer
 		}
 		return n
 	}

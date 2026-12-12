@@ -22,6 +22,9 @@ func (g *Game) circle() bool {
 	if g.kind != kindDegree {
 		return false
 	}
+	if g.mode == modeReview {
+		return g.reviewCircle // the card asked
+	}
 	if g.program < 0 {
 		// free practice on the circle's own page
 		return g.mode == modeFree && g.groups[g.group].Circle
