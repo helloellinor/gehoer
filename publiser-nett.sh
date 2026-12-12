@@ -74,10 +74,12 @@ HTML
 # which code this is, for slepp.sh to mark when it is let out
 git rev-parse HEAD > "$UT/utgaave.txt"
 
-# to the test place, which only the tester uses. The link friends have
-# (…/gehoer/) is changed by slepp.sh alone, when this has been tested.
-rsync -a --delete "$UT/" heim:www/gehoer-prove/
+# to the test place, …/gehoer/prøv/, which only the tester uses. The
+# game friends have (…/gehoer/spel/, and …/gehoer/ that sends on to it)
+# is changed by slepp.sh alone, when this has been tested.
+ssh heim 'mkdir -p www/gehoer/prøv'
+rsync -a --delete "$UT/" heim:www/gehoer/prøv/
 # heim's nginx has no TLS; Tailscale Funnel on heim (the node «matrix»)
 # puts HTTPS in front of it, with a Let's Encrypt certificate:
 #   tailscale funnel --bg --https=443 http://127.0.0.1:8736  (snoggvev/framfor → nginx :80)
-echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer-prove/"
+echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/prøv/"
