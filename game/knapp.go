@@ -7,6 +7,7 @@ import (
 	"image/color"
 	"math"
 	"os"
+	"strconv"
 
 	"gehoer/pute"
 
@@ -54,6 +55,21 @@ var (
 	framleggFlat  = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
 	framleggTrykt = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "0")
 )
+
+// knappKant is the breadth of a button's rounded edge before it is
+// flattened, in units: the same on every button.
+const knappKant = 8
+
+// knappStyrke is how strong the shape's light and shade are laid on:
+// 1 as pute works them out. GEHOER_FRAMLEGG_STYRKE sets it, for
+// pictures to choose from.
+var knappStyrke = func() float64 {
+	s, err := strconv.ParseFloat(os.Getenv("GEHOER_FRAMLEGG_STYRKE"), 64)
+	if err != nil {
+		return 1
+	}
+	return s
+}()
 
 // The shapes a button's light and shade are worked out for.
 const (
@@ -134,7 +150,9 @@ func halvt(v float32) int { return int(v*2 + 0.5) }
 
 // drawKnappShade lays the shape's light and shade over the button r.
 func drawKnappShade(r rl.Rectangle, c corners, slag int) {
-	kant := knappDjupn * min(r.Width, r.Height) / 2
+	// the same rounded edge on a button of any size: by its size, a
+	// large button's edge was broad and slack (2026-12-11)
+	kant := float32(knappKant)
 	key := knappKey{kant: halvt(kant), slag: slag}
 	big := float32(0)
 	for i := range c {
@@ -263,7 +281,8 @@ func knappShadePixels(key knappKey, w, h int) []color.RGBA {
 		} else if key.slag == slagSkugge {
 			k = 0 // the shade only
 		}
-		px[i] = color.RGBA{tone, tone, tone, u8(k * cover[i])}
+		px[i] = color.RGBA{tone, tone, tone,
+			u8(k * knappStyrke * cover[i])}
 	}
 	return px
 }
