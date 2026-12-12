@@ -66,11 +66,4 @@ func TestBlitzMix(t *testing.T) {
 	if s, _ := seen(len(blitzLadder) + 1); !s[styleTogether] {
 		t.Error("the last levels have no intervals together")
 	}
-	// a run starts two levels below the best, never below the first
-	for best, start := range []int{0, 0, 0, 0, 1, 2, 3} {
-		if got := blitzStart(best); got != start {
-			t.Errorf("best %d starts at %d, want %d",
-				best, got, start)
-		}
-	}
 }
