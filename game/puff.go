@@ -47,15 +47,25 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	if alleTrykte {
 		pressed = true // for the build, and pictures of that state
 	}
-	slag, dark, sinks := knappSlag(pressed)
-	if sinks {
+	syn := knappSlag(pressed)
+	slag := syn.slag
+	if syn.sinks {
 		r.Y += sink
+	}
+	if syn.shrink > 0 { // smaller, about its middle
+		dx, dy := r.Width*syn.shrink/2, r.Height*syn.shrink/2
+		r = rl.NewRectangle(r.X+dx, r.Y+dy, r.Width-2*dx, r.Height-2*dy)
 	}
 	if pressed || framleggFlat == "1" {
 		strength = 0
 	}
-	if dark > 0 {
-		fill = mix(fill, rl.Black, dark)
+	if syn.dark > 0 {
+		fill = mix(fill, rl.Black, syn.dark)
+	} else if syn.dark < 0 {
+		fill = mix(fill, rl.White, -syn.dark)
+	}
+	if syn.blue > 0 {
+		fill = mix(fill, rl.NewColor(40, 80, 190, 255), syn.blue)
 	}
 	// flat, in its own colour: its shape's light and shade are laid
 	// over it (knapp.go), where its two lips were drawn before
