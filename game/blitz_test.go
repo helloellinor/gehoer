@@ -1,6 +1,10 @@
 package game
 
-import "testing"
+import (
+	"testing"
+
+	"gehoer/localization"
+)
 
 // The ladder starts with two intervals and ends with all twelve.
 func TestBlitzLadder(t *testing.T) {
@@ -14,6 +18,24 @@ func TestBlitzLadder(t *testing.T) {
 	for i, s := range last {
 		if s != i {
 			t.Fatalf("interval %d missing or doubled: %v", i, last)
+		}
+	}
+}
+
+// Every interval of the game stays within two ledger lines under and
+// over the staff, in both clefs, and reaches both ends (Sak 176).
+func TestBlitzRoots(t *testing.T) {
+	buildShapes(localization.NewNynorskLocalization("C", "dur"))
+	for i, sh := range shapes[kindInterval] {
+		for _, shift := range []int{0, bassShift} {
+			first, span := blitzRoots(sh, shift)
+			low := staffPos(first + shift)
+			high := staffPos(first + span - 1 + sh.steps[0] + shift)
+			// -4 is two ledger lines under, 12 two over
+			if low != -4 || high != 12 {
+				t.Errorf("interval %d, shift %d: from %d to %d",
+					i, shift, low, high)
+			}
 		}
 	}
 }

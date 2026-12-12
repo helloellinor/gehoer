@@ -663,6 +663,11 @@ func (g *Game) askOn(choice, root int) {
 			lo, _ := g.pianoRange()
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
 		}
+		if g.mode == modeBlitz && g.blitz.level >= blitzWideFrom {
+			// the game: the whole staff, and two ledger lines
+			// under and over it (Sak 176)
+			first, span = blitzRoots(sh, g.shift())
+		}
 		for try := 0; try < 80 && tones == nil; try++ {
 			t, simple := tonesOf(sh, first+rand.Intn(span))
 			if !simple {
