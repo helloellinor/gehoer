@@ -94,7 +94,9 @@ async function sendGjest() {
 export async function send() {
   const okt = les(OKT);
   if (!okt) return sendGjest();
-  if (!harFramgang()) return;
+  // (with only a name there is still that to keep: a pupil new in a
+  // class is seen by the teacher before the first game, Sak 218)
+  if (!harFramgang() && !namn()) return;
   const filer = samle();
   const innhald = innhaldet(filer);
   if (innhald === sist) return;
@@ -246,3 +248,37 @@ export async function loggUt() {
   skriv(KJEND, "1"); // the next time: log in, not a new account
   sist = "";
 }
+
+// --- classes (Sak 218; cmd/lagring/klasse.go) ---
+// A teacher makes a class and gets a short code; a pupil who types the
+// code in is in the class, and the teacher then sees that pupil's
+// progress, by the name the pupil wrote.
+
+// with the session: any request, its answer when it has one
+async function medOkt(sti, method = "GET") {
+  const svar = await fetch(STAD + sti, { method, cache: "no-store",
+    headers: { Authorization: "Bearer " + les(OKT) } });
+  if (svar.status === 401) gløym(OKT);
+  if (!svar.ok) throw new Error(sti + ": " + svar.status);
+  return svar.status === 204 ? null : svar.json();
+}
+
+// klassar are the session's classes: { laerar: those it teaches (with
+// their codes), elev: those it is in }
+export const klassar = () => medOkt("klassar");
+// bliMed joins the class with the code. A player without an account
+// gets one first, with a code of their own to come back by: the class
+// is the account's, not the browser's.
+export async function bliMed(kode) {
+  if (!harKonto()) await lagKode();
+  const k = await postOkt("bli-med", { kode });
+  sist = "";
+  send(); // the name at once, so the teacher sees who came
+  return k;
+}
+export const forlat = (id) => postOkt("forlat", { id });
+export const nyKlasse = (namn) => postOkt("klasse", { namn });
+// klasse is a class the session teaches, with its pupils' progress
+export const klasse = (id) => medOkt("klasse/" + id);
+export const slettKlasse = (id) => medOkt("klasse/" + id, "DELETE");
+export const taUt = (id, elev) => postOkt("klasse/" + id + "/ut", { elev });

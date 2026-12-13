@@ -15,7 +15,9 @@ const FILER = __FILER__;
 const HEIM = new URL("./", self.location).pathname;
 // the test version (…/gehoer/prøv/, publiser-nett.sh) keeps its files
 // under a name of its own, so the two never clear each other's store
-const FORSTAV = decodeURI(HEIM).includes("/prøv/") ? "gprov-" : "gehoer-";
+// and so does the build with TinyGo (…/tinyweb/, publiser-tinyweb.sh)
+const FORSTAV = decodeURI(HEIM).includes("/tinyweb/") ? "gtiny-"
+  : decodeURI(HEIM).includes("/prøv/") ? "gprov-" : "gehoer-";
 const LAGER = FORSTAV + VERSJON;
 let utdatert = false;
 
