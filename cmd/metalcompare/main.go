@@ -1,0 +1,28 @@
+// metallprov lays the metal worked out point by point beside the
+// metal lit by the graphics card (game.RenderMetalCompare), and tells
+// how far apart they are. Run: go run ./cmd/metalcompare <fil.png>
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+
+	"gehoer/internal/game"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		log.Fatal("bruk: metallprov <fil.png>")
+	}
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(64, 64, "metallprov")
+	defer rl.CloseWindow()
+	worst, err := game.RenderMetalCompare(os.Args[1])
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("største skilnad i ein byte:", worst)
+}

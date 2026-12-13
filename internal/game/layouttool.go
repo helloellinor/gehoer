@@ -1,0 +1,184 @@
+package game
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"sort"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// Flytt, the layout tool (cmd/layouttool, started with scripts/layout-tool.sh): the game as
+// the phone shows it, in a window on the Mac, where the parts of a screen
+// can be dragged to where they ought to be, and the name made larger or
+// smaller with the scroll wheel. Upright and lying down each keep their
+// own moves. Every change is written to build/flytt-<ståande|liggjande>.json,
+// to be made into the layout's own rules.
+//
+// A part becomes movable by passing its rectangle through nudged(name, r)
+// where it is laid out; the tool then finds it by itself, on any screen.
+
+// Arranging is true in the layout tool.
+var Arranging bool
+
+// ArrangeDir is where the tool writes what was moved.
+var ArrangeDir = "build"
+
+var (
+	nudges   = map[string]rl.Vector2{}   // by orientation and part: "ståande/logo"
+	seen     = map[string]rl.Rectangle{} // the movable parts being drawn this frame
+	shown    = map[string]rl.Rectangle{} // those drawn last frame: what the mouse can take
+	dragging string
+	lastDrag rl.Vector2
+)
+
+func orientation() string {
+	if !touch {
+		return "mac"
+	}
+	if portrait() {
+		return "ståande"
+	}
+	return "liggjande"
+}
+
+// nudged moves a part by what was dragged in the layout tool, and makes it
+// known to the tool.
+func nudged(name string, r rl.Rectangle) rl.Rectangle {
+	return shift(r, moved(name, r))
+}
+
+// moved is how far a part has been dragged in the layout tool, and makes
+// the part, at r before the move, known to the tool.
+func moved(name string, r rl.Rectangle) rl.Vector2 {
+	if !Arranging {
+		return rl.Vector2{}
+	}
+	d := nudges[orientation()+"/"+name]
+	seen[name] = shift(r, d)
+	return d
+}
+
+func shift(r rl.Rectangle, d rl.Vector2) rl.Rectangle {
+	return rl.NewRectangle(r.X+d.X, r.Y+d.Y, r.Width, r.Height)
+}
+
+// translated draws what draw draws moved by d.
+func translated(d rl.Vector2, draw func()) {
+	if d.X == 0 && d.Y == 0 {
+		draw()
+		return
+	}
+	rl.DrawRenderBatchActive()
+	rl.PushMatrix()
+	rl.Translatef(d.X, d.Y, 0)
+	draw()
+	rl.DrawRenderBatchActive()
+	rl.PopMatrix()
+}
+
+// logoAt is where the name stands on the home screen: its left edge and
+// baseline. In the layout tool its ink is what is dragged.
+func (g *core) logoAt(h headerLayout, nameTop float32) (x, base float32) {
+	x, base = g.homeArea().X, nameTop+g.gehorAbove(gehorSize()) // in line with the cards
+	if Arranging {
+		d := nudges[orientation()+"/logo"]
+		x, base = x+d.X, base+d.Y
+		seen["logo"] = g.gehorParts(x, base, gehorSize(), g.logoFont, g.clefFont).ink
+	}
+	return
+}
+
+// Arrange reads the mouse and keys in the layout tool: drag a part, turn
+// the wheel over the name, O to turn the phone, R to put this way back.
+func (g *Game) Arrange() (turn bool) {
+	p := mousePos()
+	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+		dragging = ""
+		// the smallest part under the pointer: a button before the name it lies near
+		best := float32(1e9)
+		for name, r := range shown {
+			if rl.CheckCollisionPointRec(p, r) && r.Width*r.Height < best {
+				dragging, best, lastDrag = name, r.Width*r.Height, p
+			}
+		}
+	}
+	if dragging != "" && rl.IsMouseButtonDown(rl.MouseButtonLeft) {
+		key := orientation() + "/" + dragging
+		d := nudges[key]
+		nudges[key] = rl.NewVector2(d.X+p.X-lastDrag.X, d.Y+p.Y-lastDrag.Y)
+		lastDrag = p
+	}
+	if dragging != "" && rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
+		dragging = ""
+		g.saveArrangement()
+	}
+	if w := rl.GetMouseWheelMove(); w != 0 && rl.CheckCollisionPointRec(p, shown["logo"]) {
+		// the wheel over the name turns its size dial
+		if r := rattar["heim.logo."+orientation()]; r != nil {
+			r.Value = max(r.Min, min(r.Max, r.Value*(1+0.03*w)))
+		}
+		g.saveArrangement()
+	}
+	if !Typing() && keyHit(rl.KeyR) {
+		for k := range nudges {
+			if len(k) > len(orientation()) && k[:len(orientation())] == orientation() {
+				delete(nudges, k)
+			}
+		}
+		g.saveArrangement()
+	}
+	return !Typing() && keyHit(rl.KeyO)
+}
+
+// drawArrange outlines the movable parts with their names and how far
+// they have moved, and gives the keys along the bottom.
+func (g *Game) drawArrange() {
+	names := make([]string, 0, len(seen))
+	for name := range seen {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		r := seen[name]
+		c := colBlue
+		if name == dragging {
+			c = colWrong
+		}
+		rl.DrawRectangleLinesEx(r, 2, c)
+		d := nudges[orientation()+"/"+name]
+		label := name
+		if d.X != 0 || d.Y != 0 {
+			label += fmt.Sprintf("  %+.0f, %+.0f", d.X, d.Y)
+		}
+		g.text(label, r.X, r.Y-16*textScale(), 12, c)
+	}
+	// the mouse takes what was drawn this frame; next frame is seen afresh
+	shown, seen = seen, map[string]rl.Rectangle{}
+}
+
+type arrangedPart struct {
+	Moved [2]float32 `json:"flytt"` // how far it was dragged, in canvas units
+	At    [4]float32 `json:"no"`    // where it is now: x, y, width, height
+}
+
+// saveArrangement writes the moves of this way of holding the phone.
+func (g *Game) saveArrangement() {
+	out := struct {
+		Canvas [2]float32              `json:"lerret"`
+		Dials  map[string]float32      `json:"rattar"`
+		Parts  map[string]arrangedPart `json:"delar"`
+	}{[2]float32{ScreenWidth, ScreenHeight}, dialValues(), map[string]arrangedPart{}}
+	for name, r := range shown {
+		d := nudges[orientation()+"/"+name]
+		out.Parts[name] = arrangedPart{[2]float32{d.X, d.Y}, [4]float32{r.X, r.Y, r.Width, r.Height}}
+	}
+	if c, ok := cutout(); ok {
+		out.Parts["kamera"] = arrangedPart{At: [4]float32{c.X + pad, c.Y + pad, c.Width - 2*pad, c.Height - 2*pad}}
+	}
+	if data, err := json.MarshalIndent(out, "", "  "); err == nil {
+		os.MkdirAll(ArrangeDir, 0o755)
+		os.WriteFile(ArrangeDir+"/flytt-"+orientation()+".json", data, 0o644)
+	}
+}

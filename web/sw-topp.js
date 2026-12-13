@@ -1,7 +1,7 @@
 // Keeps the top page (…/gehoer/, the link people share) on the device, so
 // it opens without net too: it only sends on to spel/, which the game's own
 // worker (spel/sw.js) keeps. The game page registers this one
-// (web/index.html), and publiser-nett.sh puts it beside the top page.
+// (web/index.html), and publish-test.sh puts it beside the top page.
 // The page is fetched from the net first, and kept; without net it comes
 // from the store (Sak 34).
 

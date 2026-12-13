@@ -1,0 +1,40 @@
+// sukker paints the glyphs of the game's chips (star, flame, note, balls,
+// cards) as PNGs, from the game's own sugar (game.RenderSugarIcons), in a
+// hidden window. Gehørsanalyse shows them.
+// Run from the project folder: go run ./cmd/chipicons <folder> [px]
+package main
+
+import (
+	"log"
+	"os"
+	"strconv"
+
+	"gehoer/internal/game"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		log.Fatal("bruk: sukker <mappe> [px]")
+	}
+	px := 96
+	if len(os.Args) > 2 {
+		px, _ = strconv.Atoi(os.Args[2])
+	}
+	home, _ := os.MkdirTemp("", "sukker") // never the player's progress
+	defer os.RemoveAll(home)
+	os.Setenv("HOME", home)
+	os.MkdirAll(os.Args[1], 0o755)
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(64, 64, "sukker")
+	defer rl.CloseWindow()
+	g := game.New()
+	if err := g.RenderSugarIcons(os.Args[1], int32(px)); err != nil {
+		log.Fatal(err)
+	}
+	// the ways of drawing a metal button, side by side, to choose from
+	g.RenderFaceSheet(os.Args[1] + "/metall.png")
+	// the candy painted and by the shader, side by side (Sak 205)
+	game.RenderSugarCompare(os.Args[1] + "/sukker-skuggar.png")
+}

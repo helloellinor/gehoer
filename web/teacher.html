@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gehør · Lærarside</title>
+<meta name="robots" content="noindex">
+<style>
+__STIL__
+  /* The teacher's page (Sak 218): the way in's paper and letters. An
+     action is a button, in the way in's own brown; nothing is wider
+     than a phone's screen: the pupils are cards that wrap, and a
+     pupil's forms are rows with a bar. */
+  html, body { overflow: auto; height: auto; }
+  #inngang .ark { max-width: 46rem; }
+  #inngang h2 { font-size: 1.3em; margin: 1.8rem 0 0; overflow-wrap: anywhere; }
+  #inngang h3 { font-size: 1.05em; margin: 1.6rem 0 .2rem; }
+  #inngang .rad { display: flex; flex-wrap: wrap; align-items: center;
+    gap: .5rem .8rem; margin-top: 1.2rem; }
+  #inngang input { font: inherit; min-width: 0; flex: 1 1 12rem;
+    max-width: 100%; box-sizing: border-box; padding: .3em .5em;
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: .4em; background: transparent; color: inherit; }
+  #inngang button.knapp {
+    font: inherit; cursor: pointer; border: 0; padding: .35em 1em .4em;
+    background: var(--papp); color: var(--paa-papp); border-radius: .6rem;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow:
+      inset 0 2px 0 color-mix(in srgb, white 30%, transparent),
+      inset 0 -2px 0 color-mix(in srgb, black 30%, transparent),
+      0 0 14px color-mix(in srgb, var(--papp) 35%, transparent);
+    transition: transform .12s ease, box-shadow .2s ease;
+  }
+  #inngang button.knapp:hover { transform: translateY(-1px); }
+  #inngang button.knapp:active { transform: translateY(1px); }
+  #inngang button.knapp:focus-visible { outline: 2px solid var(--stempel);
+    outline-offset: .2rem; }
+  #inngang .kode { font-family: ui-monospace, Menlo, monospace;
+    font-size: 1.3em; letter-spacing: .12em; user-select: all; }
+  /* a card: a class in the list, a pupil in the class; the whole of it
+     is the button that opens it */
+  #inngang button.kort {
+    display: block; width: 100%; box-sizing: border-box; text-align: left;
+    font: inherit; color: inherit; cursor: pointer; margin-top: .8rem;
+    padding: .8rem 1rem; border-radius: .8rem;
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #inngang button.kort:hover { background:
+    color-mix(in srgb, currentColor 9%, transparent); }
+  #inngang button.kort:focus-visible { outline: 2px solid var(--stempel);
+    outline-offset: .15rem; }
+  #inngang .kort .namn { font-weight: 700; font-size: 1.1em;
+    overflow-wrap: anywhere; }
+  #inngang .tal { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem;
+    margin-top: .35rem; color: var(--blekk-svakt);
+    font-variant-numeric: tabular-nums; }
+  #inngang .tal b { color: var(--blekk); font-weight: 600; }
+  #inngang .tom { color: var(--blekk-svakt); }
+  /* a form of a kind (an interval, a chord): its name, how many right
+     of how many, and a bar as long as the share right */
+  #inngang .form { display: grid; align-items: center; margin-top: .45rem;
+    grid-template-columns: minmax(6.5rem, 11rem) 1fr 5.5rem; column-gap: .7rem; }
+  #inngang .form .kva { overflow-wrap: anywhere; }
+  #inngang .form .stolpe { height: .7rem; border-radius: .35rem;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    overflow: hidden; }
+  #inngang .form .stolpe i { display: block; height: 100%;
+    border-radius: .35rem; background: #5aa43c; }
+  #inngang .form .stolpe i.laag { background: #d93038; }
+  #inngang .form .stolpe i.midt { background: #d9a030; }
+  #inngang .form .kor { text-align: right; white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+  /* a mix-up: what was heard, an arrow, what was answered; how often */
+  #inngang .under { margin: .9rem 0 0; color: var(--blekk-svakt);
+    font-size: .9em; }
+  #inngang .blanding { display: grid; grid-template-columns: 1fr auto;
+    column-gap: .7rem; align-items: baseline; margin-top: .3rem;
+    padding: .3rem .6rem; border-radius: .4rem;
+    background: color-mix(in srgb, currentColor 6%, transparent); }
+  #inngang .blanding .kva { overflow-wrap: anywhere; }
+  #inngang .blanding .kva i { font-style: normal; margin: 0 .5em;
+    color: var(--blekk-svakt); }
+  #inngang .blanding .kor { white-space: nowrap;
+    font-variant-numeric: tabular-nums; }
+  @media (max-width: 30rem) {
+    #inngang .form { grid-template-columns: 1fr 5.5rem; row-gap: .2rem; }
+    #inngang .form .stolpe { grid-column: 1 / -1; grid-row: 2; }
+  }
+</style>
+</head>
+<body class="inngang">
+<main id="inngang"><div class="ark">
+  <h1>Lærarside</h1>
+  <hr>
+
+  <!-- not signed in -->
+  <section id="ute" hidden>
+    <p class="rad">
+      <button type="button" class="knapp" id="logg-inn" hidden>Logg inn med passkey</button>
+      <button type="button" class="knapp" id="ny-konto">Lag konto</button>
+    </p>
+    <p class="rad">
+      <input id="kode-felt" autocomplete="off" autocapitalize="none"
+        spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" aria-label="Koden din">
+      <button type="button" class="knapp" id="kode-ok">Logg inn med kode</button>
+    </p>
+    <p id="inn-feil" hidden>Fann ingen konto.</p>
+  </section>
+  <!-- a code just made, for a device without passkeys: stays in sight -->
+  <p id="ny-kode" hidden>Koden din: <span class="kode" id="ny-kode-tekst"></span><br>Skriv han ned.</p>
+
+  <!-- signed in: the classes -->
+  <section id="inne" hidden>
+    <div id="klassar"></div>
+    <p class="rad">
+      <input id="klasse-namn" maxlength="80" placeholder="Namn på klassa"
+        aria-label="Namn på klassa">
+      <button type="button" class="knapp" id="ny-klasse">Ny klasse</button>
+    </p>
+    <p class="rad"><button type="button" class="knapp" id="logg-ut">Logg ut</button></p>
+  </section>
+
+  <!-- one class: its pupils -->
+  <section id="klasse" hidden>
+    <p class="rad"><button type="button" class="knapp" id="attende">Alle klassane</button></p>
+    <h2 id="klasse-tittel"></h2>
+    <p class="rad"><span>Klassekode</span><span class="kode" id="klasse-kode"></span></p>
+    <div id="elevar"></div>
+    <p id="ingen" class="tom" hidden>Ingen elevar enno.</p>
+    <p class="rad">
+      <button type="button" class="knapp" id="oppdater">Oppdater</button>
+      <button type="button" class="knapp" id="slett">Slett klassa</button>
+    </p>
+  </section>
+
+  <!-- one pupil: every form of every kind -->
+  <section id="elev" hidden>
+    <p class="rad"><button type="button" class="knapp" id="til-klassa"></button></p>
+    <h2 id="elev-namn"></h2>
+    <div class="tal" id="elev-tal"></div>
+    <div id="elev-slag"></div>
+    <p id="elev-tom" class="tom" hidden>Ingen svar enno.</p>
+    <p class="rad"><button type="button" class="knapp" id="ta-ut">Ta ut av klassa</button></p>
+  </section>
+</div></main>
+<script type="module">
+  // The teacher's page (Sak 218): the classes the account teaches; for
+  // each its pupils' progress as the server keeps it
+  // (cmd/server/classes.go); and for each pupil every form (interval,
+  // chord …) with how many were right, and what is mixed up most, as
+  // Gehørsanalyse reckons it: what the pupil's own statistics page
+  // shows in the game, seen from afar.
+  import * as L from "./account.js?v=__V__";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  let open = null;   // the class shown, its id
+  let klassa = null; // that class, as the server last gave it
+  let eleven = null; // the pupil shown, of klassa.elevar
+
+  // when: today's clock, else the day
+  function når(iso) {
+    if (!iso) return "–";
+    const d = new Date(iso), no = new Date();
+    return d.toDateString() === no.toDateString()
+      ? "i dag kl. " + d.toLocaleTimeString("nn-NO",
+        { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleDateString("nn-NO", { day: "numeric", month: "long" });
+  }
+  // a number with its word: «3 dagar på rad»
+  const fakta = (n, ord) => {
+    const s = el("span");
+    s.append(el("b", n), " " + ord);
+    return s;
+  };
+  const sum = (e) => {
+    const slag = e.analyse?.slag ?? [];
+    const alle = slag.reduce((s, x) => s + x.alle, 0);
+    const rett = slag.reduce((s, x) => s + x.rett, 0);
+    return { alle, rett, del: alle ? Math.round(rett * 100 / alle) : null };
+  };
+  // the line of numbers about a pupil, on the card and over the forms
+  function tala(boks, e) {
+    const { alle, del } = sum(e);
+    const sist = el("span", "sist øvd ");
+    sist.append(el("b", når(e.analyse?.sist || e.lagra)));
+    boks.replaceChildren(sist,
+      fakta(e.dagar, e.dagar === 1 ? "dag på rad" : "dagar på rad"),
+      fakta(e.nivaa, "nivå"), fakta(e.poeng, "poeng"),
+      fakta(alle, "svar"), fakta(del === null ? "–" : del + " %", "rett"));
+  }
+
+  async function syn() {
+    const inne = L.harKonto();
+    $("ute").hidden = inne;
+    $("inne").hidden = !inne || !!open;
+    $("klasse").hidden = !inne || !open || !!eleven;
+    $("elev").hidden = !inne || !eleven;
+    $("logg-inn").hidden = !L.kanPasskey();
+    if (!inne) return;
+    if (eleven) return synElev();
+    if (open) return synKlasse();
+    let k;
+    try { k = await L.klassar(); } catch { return syn(); } // session gone
+    const boks = $("klassar");
+    boks.replaceChildren();
+    for (const c of k.laerar) {
+      const kort = el("button", undefined, "kort");
+      kort.type = "button";
+      const tal = el("div", undefined, "tal");
+      const n = c.elevar ?? 0;
+      tal.append(el("span", c.kode, "kode"),
+        fakta(n, n === 1 ? "elev" : "elevar"));
+      kort.append(el("div", c.namn, "namn"), tal);
+      kort.addEventListener("click", () => { open = c.id; syn(); });
+      boks.append(kort);
+    }
+  }
+
+  async function synKlasse() {
+    try { klassa = await L.klasse(open); }
+    catch { open = klassa = null; return syn(); }
+    $("klasse-tittel").textContent = klassa.namn;
+    $("klasse-kode").textContent = klassa.kode;
+    const boks = $("elevar");
+    boks.replaceChildren();
+    const elevar = [...klassa.elevar].sort((a, b) =>
+      (a.namn ?? "").localeCompare(b.namn ?? "", "nn"));
+    $("ingen").hidden = elevar.length > 0;
+    for (const e of elevar) {
+      const kort = el("button", undefined, "kort");
+      kort.type = "button";
+      const tal = el("div", undefined, "tal");
+      tala(tal, e);
+      kort.append(el("div", e.namn || "(utan namn)",
+        e.namn ? "namn" : "namn tom"), tal);
+      kort.addEventListener("click", () => { eleven = e; syn(); });
+      boks.append(kort);
+    }
+  }
+
+  // every kind the pupil has answered, each form with its bar, the
+  // weakest first; and under them what is taken for what, most first
+  function synElev() {
+    const e = eleven;
+    $("til-klassa").textContent = klassa.namn;
+    $("elev-namn").textContent = e.namn || "(utan namn)";
+    tala($("elev-tal"), e);
+    const boks = $("elev-slag");
+    boks.replaceChildren();
+    const slag = e.analyse?.slag ?? [];
+    $("elev-tom").hidden = slag.length > 0;
+    for (const s of slag) {
+      boks.append(el("h3", `${s.namn} · ${s.rett} av ${s.alle} rette`));
+      const former = [...s.former].sort((a, b) =>
+        a.prosent - b.prosent || b.alle - a.alle);
+      for (const f of former) {
+        const rad = el("div", undefined, "form");
+        const stolpe = el("div", undefined, "stolpe");
+        const i = el("i", undefined,
+          f.prosent < 50 ? "laag" : f.prosent < 80 ? "midt" : "");
+        i.style.width = f.prosent + "%";
+        stolpe.append(i);
+        rad.append(el("span", f.namn, "kva"), stolpe,
+          el("span", `${f.rett} av ${f.alle}`, "kor"));
+        boks.append(rad);
+      }
+      // what was heard, what was answered, how often: rows like the
+      // forms', under a word of their own
+      if (s.blandar.length) boks.append(el("p", "Blandar", "under"));
+      for (const b of s.blandar) {
+        const rad = el("div", undefined, "blanding");
+        const kva = el("span", undefined, "kva");
+        kva.append(b.av, el("i", "→"), b.med);
+        rad.append(kva, el("span", b.gonger + " ×", "kor"));
+        boks.append(rad);
+      }
+    }
+  }
+
+  const etter = (ok) => { $("inn-feil").hidden = !!ok; syn(); };
+  $("logg-inn").addEventListener("click", async () => {
+    try { await L.loggInn(); etter(L.harKonto()); }
+    catch (e) { if (e?.name !== "NotAllowedError") etter(false); }
+  });
+  $("kode-ok").addEventListener("click", async () => {
+    try { await L.kodeInn($("kode-felt").value); etter(L.harKonto()); }
+    catch { etter(false); }
+  });
+  $("kode-felt").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("kode-ok").click();
+  });
+  $("ny-konto").addEventListener("click", async () => {
+    let ok = false;
+    if (L.kanPasskey()) {
+      try { ok = await L.lagPasskey(); }
+      catch (e) { if (e?.name === "NotAllowedError") return; }
+    }
+    if (!ok) { // no passkeys here: a code to write down
+      const kode = await L.lagKode().catch(() => null);
+      if (kode) {
+        $("ny-kode-tekst").textContent = kode;
+        $("ny-kode").hidden = false;
+      }
+    }
+    syn();
+  });
+  $("logg-ut").addEventListener("click", async () => {
+    await L.loggUt();
+    open = klassa = eleven = null;
+    syn();
+  });
+  $("ny-klasse").addEventListener("click", async () => {
+    const namn = $("klasse-namn").value.trim();
+    if (!namn) return;
+    await L.nyKlasse(namn).catch(() => {});
+    $("klasse-namn").value = "";
+    syn();
+  });
+  $("klasse-namn").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("ny-klasse").click();
+  });
+  $("attende").addEventListener("click", () => { open = klassa = null; syn(); });
+  $("til-klassa").addEventListener("click", () => { eleven = null; syn(); });
+  $("oppdater").addEventListener("click", () => synKlasse());
+  $("slett").addEventListener("click", async () => {
+    if (!confirm("Slette klassa? Elevane mister ingenting.")) return;
+    await L.slettKlasse(open).catch(() => {});
+    open = klassa = null;
+    syn();
+  });
+  $("ta-ut").addEventListener("click", async () => {
+    if (!confirm(`Ta ${eleven.namn || "eleven"} ut av klassa?`)) return;
+    await L.taUt(open, eleven.elev).catch(() => {});
+    eleven = null;
+    syn();
+  });
+  syn();
+</script>
+</body>
+</html>

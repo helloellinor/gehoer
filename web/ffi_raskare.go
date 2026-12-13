@@ -1,7 +1,7 @@
 //go:build js
 
 // This file is copied into a copy of wasm-ffi-go (the bridge between Go and
-// raylib in the web build) by package-web.sh, in place of five of its own
+// raylib in the web build) by bake-assets.sh, in place of five of its own
 // functions. Theirs fetched a fresh JavaScript object for every copy into or
 // out of raylib's memory, and named JavaScript functions by string on every
 // call; on a phone the finalizers for those objects alone took a fifth of
@@ -224,7 +224,7 @@ type tilbake struct {
 
 // Avtrykk is a fingerprint (FNV-1a) of every call into raylib since it
 // was last set to its start (AvtrykkStart): the same calls with the same
-// arguments, the same picture. game/loop_js.go compares frames by it.
+// arguments, the same picture. internal/game/loop_js.go compares frames by it.
 var Avtrykk uint64 = AvtrykkStart
 
 const AvtrykkStart = 14695981039346656037
