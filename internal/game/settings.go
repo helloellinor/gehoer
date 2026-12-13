@@ -1,0 +1,290 @@
+package game
+
+import (
+	"fmt"
+	"math"
+	"time"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// The buttons of the home header, and the settings page behind the gear.
+// Upright, the stars and the streak are one chip with two rows in the top
+// right, and the gear stands under it (as arranged in Flytt, 2026-12-07);
+// lying down they stand in the row: streak, gear, stars.
+
+// homeColumn is the chip of stars and streak, and the gear under it, upright.
+func (g *core) homeColumn() (info, gear rl.Rectangle) {
+	h, _ := g.homeHeader()
+	chipH := h.back.rect.Height
+	stars := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
+	streak := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
+	w := max(stars, streak) + 2*pad
+	// up in the top right corner, as far from the top as from the side, its
+	// corner round with the screen's (but never up under the status bar)
+	ih := chipH * 1.7
+	if !portrait() {
+		// lying down the header is low: the two side by side, in one row
+		w, ih = stars+streak+3*pad, chipH
+	}
+	top := h.back.rect.Y
+	if !portrait() {
+		// lying down, the chip rests on the staff's second line from the
+		// bottom: its lower edge, the green bar, flush with that line's
+		// lower edge, so no line shows under the green
+		_, nameTop := g.homeHeader()
+		base := nameTop + g.gehorAbove(gehorSize())
+		line := base - g.gehorSpace(gehorSize()) + g.staffThick()/2
+		top = float32(math.Round(float64(line - ih)))
+	}
+	info = nudged("info", rl.NewRectangle(ScreenWidth-pad-w, top, w, ih))
+	gear = rl.NewRectangle(ScreenWidth-pad-chipH, info.Y+info.Height+pad, chipH, chipH)
+	if !portrait() {
+		// lying down there is no room under it: the gear stands beside it,
+		// in the header, at its middle
+		gear = rl.NewRectangle(info.X-pad-chipH, info.Y+(info.Height-chipH)/2, chipH, chipH)
+	}
+	gear = nudged("innstillingar", gear)
+	return
+}
+
+// gearHub is the share of a hub gear's radius that is its hole.
+const gearHub = 0.56
+
+// gearButton opens the settings.
+func (g *core) gearButton() button {
+	switch {
+	case !touch:
+		return button{rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
+	default:
+		_, gear := g.homeColumn()
+		return button{rect: gear, corners: corners{small, small, small, small}, onPanel: true}
+	}
+}
+
+// drawGear draws the gear button: a puffed cog, like the sugar, in ink.
+func (g *core) drawGear() {
+	b := g.gearButton()
+	// a round button, the cog in it
+	k := min(b.rect.Width, b.rect.Height) / 2
+	b.corners = corners{k, k, k, k}
+	fill := colKey
+	if hovered(b) {
+		fill = colHover
+	}
+	down := held(b)
+	drawPuffy(b.rect, b.corners, fill, down)
+	if down {
+		b.rect.Y += sink
+	}
+	r := min(b.rect.Width, b.rect.Height) * 0.3
+	drawSugar(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, r, sugarKey{filled: true, gear: true, satin: homeMetal}, rl.White)
+}
+
+// drawInfoChip draws the stars and the streak as one chip with two rows;
+// its bottom edge is the day's goal.
+func (g *core) drawInfoChip(r rl.Rectangle) {
+	p := g.progress
+	p.rollDay()
+	c := corners{small, fit(pad), small, small}
+	drawPuffy(r, c, colKey, false)
+	rowH := r.Height / 2
+	ts := textScale()
+	// the stars
+	sr := float32(12) * ts
+	x, cy := r.X+pad+sr, r.Y+rowH*0.55
+	oneRow := !portrait()
+	if oneRow {
+		cy = r.Y + r.Height/2
+	}
+	// the same star as the lesson page's chip (drawStarChip)
+	drawStarOf(x, cy, sr, p.Stars)
+	stars := fmt.Sprint(p.Stars)
+	g.digits(stars, x+sr+12, cy-30*ts/2, 30, colInk)
+	// the streak: under the stars, or lying down after them
+	fr := float32(12) * ts
+	cy = r.Y + rowH*1.35
+	if oneRow {
+		cy = r.Y + r.Height/2
+		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + pad + fr
+	}
+	drawSugar(x, cy, fr, sugarKey{c: colFlame, filled: p.playedToday(), flame: true}, rl.White)
+	if p.playedToday() {
+		drawSugar(x, cy, fr, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
+	}
+	ink := colInk
+	days := fmt.Sprint(p.StreakDays)
+	nx := x + fr + 12
+	g.digits(days, nx, cy-30*ts/2, 30, ink)
+	drawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, colRight) // as thin as the staff it stands on
+}
+
+// ---- the settings page ----
+
+// settingRows are the rows of the settings page.
+// They follow the lesson list's pattern (draw.go, rowControl).
+func (g *core) settingRows() []button { return g.settingRowsAt(rulle.off) }
+
+// settingRowsAt lays out the rows pushed up by off (with fingers they
+// scroll, as the lessons do: scroll.go).
+func (g *core) settingRowsAt(off float32) []button {
+	var rows []button
+	labels := []string{"Språk", "Stemme", "Risting", "Påminning", "Høyr skilnaden"}
+	if !touch {
+		labels = append(labels, "Tangentnamn") // the names on the keys, to type: only with a keyboard
+	}
+	for i, label := range labels {
+		r := rl.NewRectangle(margin, macRowTop-off+float32(i)*macRowStep, ScreenWidth-2*margin, macRowH)
+		if touch {
+			// as high as a lesson's row, so the two pages read as one
+			area := menuArea()
+			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+pad), area.Width, menuRowH)
+		}
+		rows = append(rows, button{rect: r, label: label, corners: rowCorners(r)})
+	}
+	return rows
+}
+
+func (g *core) settingValue(i int) string {
+	on := func(b bool) string {
+		if b {
+			return "På"
+		}
+		return "Av"
+	}
+	switch i {
+	case 0:
+		return langLabel()
+	case 1:
+		return on(!g.progress.VoiceOff)
+	case 2:
+		return on(!g.progress.BuzzOff)
+	case 4:
+		return on(!g.progress.CompareOff)
+	case 5:
+		return on(!g.progress.KeyNamesOff)
+	}
+	return on(!g.progress.RemindOff)
+}
+
+func (g *core) drawSettings() {
+	if touch {
+		// the header last, over what has scrolled up under it
+		defer g.drawMenuHeader("Innstillingar", "", true)
+		defer coverAboveList()
+	} else {
+		// the title last, over what has scrolled up under it
+		defer g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+		defer g.title("Innstillingar", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, colInk)
+		defer coverAboveList()
+	}
+	rows := g.settingRows()
+	for i, b := range rows {
+		over := hovered(b) && !rulle.scrolling()
+		fill := colButton
+		if over {
+			fill = colHover
+		}
+		down := over && held(b)
+		drawPuffy(b.rect, b.corners, fill, down)
+		if down {
+			b.rect.Y += sink
+		}
+		ts := textScale()
+		// the label where a lesson's number stands, in the lesson's type
+		// its capitals on the row's middle
+		g.text(b.label, b.rect.X+18, b.rect.Y+b.rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, colInk)
+		// the value in a window cut into the row at its right end, where a
+		// lesson has «Lytt», the same size; the window's ground is the
+		// indicator: green when on, an empty well when off
+		win, wc := rowControl(b.rect)
+		v := g.settingValue(i)
+		// as the back button: the light colour of a thing on a panel
+		fill, ink := mix(colKey, rl.Black, knappTryktMoerk), colInk
+		switch v {
+		case "På":
+			fill, ink = colRight, colWhite
+		case "Av":
+			ink = colMuted
+		}
+		drawCutout(win, wc, fill)
+		size := controlSize()
+		g.centredIn(g.buttonFont, v, win.X+win.Width/2,
+			win.Y+(win.Height-size*ts)/2, size, ink)
+	}
+	// the version, small and dim under the rows, where it is set
+	if Version != "" && len(rows) > 0 {
+		last := rows[len(rows)-1].rect
+		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*pad, 18, colMuted)
+	}
+}
+
+// Version is the app's version, set when it is built (package-android.sh);
+// "" where it is not, and then not shown.
+var Version string
+
+func (g *core) updateSettings() {
+	if g.backPressed() {
+		g.screen = screenHome
+		return
+	}
+	for i, b := range g.settingRows() {
+		if !chosen(b) {
+			continue
+		}
+		switch i {
+		case 0:
+			g.toggleLang()
+		case 1:
+			g.progress.VoiceOff = !g.progress.VoiceOff
+			if g.progress.VoiceOff {
+				g.hush()
+			}
+		case 2:
+			g.progress.BuzzOff = !g.progress.BuzzOff
+			buzzOff = g.progress.BuzzOff
+			buzz(hapticTick) // so you feel it come back
+		case 3:
+			g.progress.RemindOff = !g.progress.RemindOff
+			g.progress.save()
+			g.scheduleReminder()
+		case 4:
+			g.progress.CompareOff = !g.progress.CompareOff
+		case 5:
+			g.progress.KeyNamesOff = !g.progress.KeyNamesOff
+		}
+		g.progress.save()
+	}
+}
+
+// PreviewSettings opens the settings page.
+func (g *Game) PreviewSettings() { g.screen = screenSettings }
+
+// reviewReady reports whether any card is due, so repetition can start.
+func (g *core) reviewReady() bool { return g.cards.dueCount(time.Now()) > 0 }
+
+// PreviewReview opens a gjentaking session with two cards answered.
+func (g *Game) PreviewReview() {
+	g.startReview()
+	g.unlockAt = 0
+	g.answer(g.q.choice)
+	g.next()
+	g.unlockAt = 0
+	g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+}
+
+// PreviewReviewDone plays the session to its end, mostly right, and shows
+// its score board once it has counted.
+func (g *Game) PreviewReviewDone() {
+	g.startReview()
+	for i := 0; g.screen == screenExercise; i++ {
+		g.unlockAt = 0
+		c := g.q.choice
+		if i == 3 {
+			c = (c + 1) % len(g.lesson.Choices)
+		}
+		g.answer(c)
+		g.next()
+	}
+	g.board.at -= 3
+}

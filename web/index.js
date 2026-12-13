@@ -3,11 +3,11 @@
 
 import Module from "./rl/raylib.js";
 import { Runtime } from "./runtime.js";
-import { start } from "./lasting.js";
+import { start } from "./loading.js";
 import "./ljod.js";
 
-// what the build measured of every recording (cmd/ljodmaal), which the
-// game reads as it starts (sound/clip_js.go)
+// what the build measured of every recording (cmd/measureaudio), which the
+// game reads as it starts (internal/sound/clip_js.go)
 const measured = fetch("./ljodmaal.json").then((r) => r.json()).catch(() => ({})); // without it, no sound
 
 // the game has no use for a game controller, and raylib asks the browser
@@ -16,7 +16,7 @@ navigator.getGamepads = () => [];
 
 const canvas = document.getElementById("canvas");
 // A right click, or a click with Ctrl, is the game's: counted as the button
-// goes down, for the game to take each frame (main_web_mus.go); Safari does
+// goes down, for the game to take each frame (cmd/gehoer/main_web_mouse.go); Safari does
 // not hand raylib the right button. The browser's menu is stopped where the
 // page is let: an extension can take the menu's event before the page has
 // it (Proton Pass in Safari does), and then the menu comes all the same.
@@ -25,7 +25,7 @@ globalThis.gehoerHogreklikk = 0;
 // The back gesture, and the browser's back button: while the game is past
 // its home screen, one step of the history is its own (game.WantBack);
 // going back takes that step, and the game goes back a screen (game.Back,
-// main_web.go). Home again by its own button, the game takes the step back
+// cmd/gehoer/main_web.go). Home again by its own button, the game takes the step back
 // itself, so the next back leaves the page.
 let historyStep = false, ownBack = false;
 globalThis.gehoerTilbake = 0;
@@ -70,7 +70,7 @@ addEventListener("mousedown", (e) => {
 }, { capture: true });
 addEventListener("contextmenu", (e) => e.preventDefault(), { capture: true });
 // every press, key, move and resize: the game draws every frame for a
-// while after one (game/loop_js.go)
+// while after one (internal/game/loop_js.go)
 globalThis.gehoerInndata = 0;
 for (const t of ["pointerdown", "pointerup", "pointermove", "keydown",
   "keyup", "wheel", "touchstart", "touchmove", "touchend", "resize",
@@ -78,7 +78,7 @@ for (const t of ["pointerdown", "pointerup", "pointermove", "keydown",
   addEventListener(t, () => { globalThis.gehoerInndata++; vekk(); },
     { capture: true });
 
-// Sleep: a resting game (gehoerSov, game/loop_js.go) asks for its next
+// Sleep: a resting game (gehoerSov, internal/game/loop_js.go) asks for its next
 // frame only after SJEKK ms, or at once on a press, a key or a new size.
 // Each frame crosses into Go; 90 a second cost the phone's main thread
 // a third of its work while nothing moved (Sak 95).
@@ -97,7 +97,7 @@ function vekk() {
   requestAnimationFrame(cb);
 }
 
-// the scale climbs with the bytes of both downloads together (lasting.js)
+// the scale climbs with the bytes of both downloads together (loading.js)
 let show = null, share = 0;
 // begun as the page opened (index.html); here, if it was not
 const lasting = globalThis.gehoerLasting ?? start(document.getElementById("skala"));

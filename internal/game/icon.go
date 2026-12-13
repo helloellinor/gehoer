@@ -1,0 +1,94 @@
+package game
+
+import (
+	"image/color"
+	"math"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// RenderIcon paints the app's icon, 1024 pixels square, into path: the G
+// clef of the name, puffed like it, sitting on a puffed staff, on paper, in
+// the rounded square of the Mac's icon grid (824 of 1024, radius 185). The
+// same picture serves the Mac, Android and the web. Run by cmd/icon.
+func (g *Game) RenderIcon(path string) {
+	const S, pad, radius = 1024, 100, 185
+	was := darkTheme
+	setTheme(false) // the icon is paper and black ink, whatever the screen
+	defer setTheme(was)
+
+	space := float32(74) // one staff space
+	bottom := float32(S/2) + 2*space
+	thick := space * 0.16
+
+	// coverage of what is painted into a blank picture
+	coverOf := func(paint func(img *rl.Image)) []float64 {
+		img := rl.GenImageColor(S, S, rl.Blank)
+		paint(img)
+		cover := make([]float64, S*S)
+		cols := rl.LoadImageColors(img)
+		for i := range cover {
+			cover[i] = float64(cols[i].A) / 255
+		}
+		rl.UnloadImageColors(cols)
+		rl.UnloadImage(img)
+		return cover
+	}
+	smooth := max(1, int(math.Round(float64(space)/12*0.6)))
+	staff := puffPixels(coverOf(func(img *rl.Image) {
+		for i := 0; i < 5; i++ {
+			y := bottom - float32(i)*space
+			rl.ImageDrawRectangleRec(img, rl.NewRectangle(pad, y-thick/2, S-2*pad, thick), rl.White)
+		}
+	}), S, S, float64(space)*0.35, smooth, colInk)
+
+	// the clef: SMuFL's em is four staff spaces; raylib's size is the line
+	// height, 4.024 em (as in gehorParts), drawn a little bold as in the name
+	cf := g.clefBig
+	fs := 4 * space * 4.024
+	scale := fs / float32(cf.BaseSize)
+	gi := rl.GetGlyphInfo(cf, 0xE050)
+	w := rl.GetGlyphAtlasRec(cf, 0xE050).Width * scale
+	x := float32(S)/2 - w/2 - float32(gi.OffsetX)*scale
+	gLine := bottom - space
+	bold := space * 0.07
+	clef := puffPixels(coverOf(func(img *rl.Image) {
+		for _, d := range []float32{-bold, -bold / 2, 0, bold / 2, bold} {
+			paintGlyphs(img, cf, []rune{0xE050}, rl.NewVector2(x+d, gLine-fs/2), fs)
+		}
+	}), S, S, float64(space)*0.35, smooth, colInk)
+
+	// paper in the rounded square, the staff on it, the clef over that
+	paper := colBackground
+	px := make([]color.RGBA, S*S)
+	inside := func(x, y float64) float64 { // coverage of the rounded square at a pixel
+		cx := math.Max(pad+radius, math.Min(S-pad-radius, x))
+		cy := math.Max(pad+radius, math.Min(S-pad-radius, y))
+		d := math.Hypot(x-cx, y-cy) - radius
+		return math.Max(0, math.Min(1, 0.5-d))
+	}
+	over := func(top, under color.RGBA) color.RGBA {
+		a := float64(top.A) / 255
+		m := func(t, u uint8) uint8 { return uint8(float64(t)*a + float64(u)*(1-a) + 0.5) }
+		return color.RGBA{m(top.R, under.R), m(top.G, under.G), m(top.B, under.B), uint8(math.Min(255, float64(top.A)+float64(under.A)*(1-a)+0.5))}
+	}
+	for y := 0; y < S; y++ {
+		for x := 0; x < S; x++ {
+			i := y*S + x
+			k := inside(float64(x)+0.5, float64(y)+0.5)
+			if k <= 0 {
+				continue
+			}
+			c := over(clef[i], over(staff[i], color.RGBA{paper.R, paper.G, paper.B, 255}))
+			c.A = uint8(float64(c.A) * k)
+			px[i] = c
+		}
+	}
+	img := rl.GenImageColor(S, S, rl.Blank)
+	t := pixelTexture(S, S, px)
+	rl.UnloadImage(img)
+	out := rl.LoadImageFromTexture(t)
+	rl.ExportImage(*out, path)
+	rl.UnloadImage(out)
+	rl.UnloadTexture(t)
+}

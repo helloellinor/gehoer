@@ -1,107 +1,119 @@
 # Gehør
 
-Intervalltrening og notelesing. Eitt program i Go (med raylib), bygd for
-Mac, Android og nettlesar.
+Ear training and note reading: intervals, chords, scales, the circle of
+fifths and rhythm, as a game. One program written in Go with raylib,
+built for macOS, Android and the browser.
 
-## Det som trengst for å byggje
+The texts the player sees are Norwegian (nynorsk, with bokmål and
+English translations). The code, its comments and these documents are
+in English.
+
+- `docs/ARCHITECTURE.md`: a map of the code, where to start reading
+- `docs/personvern.html`: the privacy statement
+
+## What you need to build
 
 - Go 1.26
-- TinyGo og Emscripten (nettutgåva)
-- ffmpeg (stemmer pianoopptaka til nettutgåva)
-- Xcode-verktøya (Mac-appen), Android SDK og NDK (Android-appen)
+- TinyGo and Emscripten, for the browser build
+- ffmpeg, to tune the piano recordings for the browser build
+- Xcode's command line tools for the Mac app; the Android SDK and NDK
+  for the Android app
 
-## Byggje
+Two git submodules hold the music font and its metadata:
 
-    ./package-mac.sh        Mac-appen, i build/Gehør.app
-    ./package-android.sh    Android-appen, i build/Gehoer.apk
-    ./package-web.sh        bakar bileta (assets/bakt), stemmer pianoet
-    ./package-nettside.sh   heile nettsida, i build/tinyweb-side
+    git submodule update --init
 
-`package-nettside.sh` treng det `package-web.sh` lagar, so køyr det
-fyrst. raylib 5.5 vert henta frå GitHub fyrste gongen
-(`cmd/hentraylib`), med to liner retta; kva og kvifor står i den fila.
+Three of the game's fonts (Union Gothic, Ndot) are licensed and are not
+in the repository: `assets/fonts/hus/` must be given them before the
+game looks as it should. See `.gitignore` for their file names.
 
-Testane: `go test ./...`
+## Building
 
-## Nettutgåva
+Every script is run from anywhere; each begins by going to the
+repository's root.
 
-Go og raylib er eitt WebAssembly-program: TinyGo skriv spelet som LLVM-
-bitkode, Emscripten byggjer raylib og bind alt saman
-(`package-tinyweb.sh`, limet ligg i `web/tinyweb/`). Ljoden går på ein
-eigen tråd. Fingrar får telefonoppsettet (`finger/`), mus og tastatur
-får Mac-oppsettet (`mus/`); sida vel sjølv (`web/tinyweb/start.js`).
+    scripts/package-mac.sh       the Mac app, in build/Gehør.app
+    scripts/package-android.sh   the Android app, in build/Gehoer.apk
+    scripts/bake-assets.sh       bakes the pictures (assets/bakt), tunes
+                                 the piano, draws the icon
+    scripts/package-web.sh       the whole web page, in build/tinyweb-side
 
-Sida rundt spelet er `web/index.html`: inngangen, namnet, kontoen,
-lastebiletet, heimeskjerm og service worker. Lærarsida er
-`web/laerar.html`.
+`package-web.sh` needs what `bake-assets.sh` makes, so run that first.
+raylib 5.5 is fetched from GitHub the first time (`cmd/fetchraylib`),
+with two lines changed; that file says which and why.
 
-**Tenaren må sende to hovud** med alle filene, elles får ikkje sida
-dele minne mellom trådar, og spelet startar ikkje:
+Tests: `go test ./...`
+
+## The browser build
+
+Go and raylib are one WebAssembly program: TinyGo writes the game as
+LLVM bitcode, and Emscripten builds raylib and links the two
+(`scripts/build-wasm.sh`; the glue is in `web/wasm/`). The sound
+runs on a thread of its own. Fingers get the phone's layout
+(`finger/`), mouse and keys the Mac's (`mus/`); the page picks one
+(`web/wasm/start.js`).
+
+The page round the game is `web/index.html`: the way in, the player's
+name, the account, the loading picture, the home screen prompt and the
+service worker. The teacher's page is `web/teacher.html`.
+
+**The server must send two headers** with every file, or the page may
+not share memory between threads and the game will not start:
 
     Cross-Origin-Opener-Policy: same-origin
     Cross-Origin-Embedder-Policy: require-corp
 
-Sida må òg liggje på HTTPS (eller localhost).
+The page must also be served over HTTPS (or from localhost).
 
-For å sjå kva ei sein ramme går til, på eininga sjølv:
-`TINYWEB_MAAL=1 TINYWEB_TRAD=1 ./package-tinyweb.sh`. Sida sender då
-kvar line attende til tenaren som ein spurnad til `/meld`.
+To see what a slow frame is spent on, on the device itself:
+`TINYWEB_MAAL=1 TINYWEB_TRAD=1 scripts/build-wasm.sh`. The page then
+sends every line back to the server as a request to `/meld`.
 
-## Tenaren for kontoar, framgang og klassar
+## The server for accounts, progress and classes
 
-`cmd/lagring` held ein kopi av framgangen til dei som spelar i
-nettlesaren, under ein konto (passkey eller kode), og klassane til
-lærarmodusen. Berre standardbiblioteket; data ligg som filer.
+`cmd/server` keeps a copy of the progress of those who play in a
+browser, under an account (a passkey or a code), and the classes of the
+teacher mode. Standard library only; the data are plain files.
 
-    go run ./cmd/lagring -port 8735 -dir data
+    go run ./cmd/server -port 8735 -dir data
 
-Ein lærar lagar ei klasse på lærarsida og får ein klassekode. Ein elev
-som skriv koden på inngangssida, er med i klassa, og læraren ser då
-namnet eleven har skrive og framgangen. Kva kvar elev får til og
-blandar, kjem frå Gehørsanalyse (flagget `-analyse`); utan det syner
-lærarsida berre oversynet.
+A teacher makes a class on the teacher's page and gets a class code. A
+pupil who types the code on the way in is in the class, and the teacher
+then sees the name the pupil wrote and the pupil's progress. What each
+pupil gets right and mixes up comes from Gehørsanalyse (the `-analyse`
+flag); without it the teacher's page shows the overview only.
 
-## På eit anna domene
+## Running it on another domain
 
-Desse stadene nemner domenet spelet ligg på i dag, og må endrast:
+These places name the domain the game lives on today and must change:
 
-- `cmd/lagring/main.go`: `rpID` og `origins` (passkeyane høyrer til
-  domenet)
-- `web/lagring.js`: `RP`
-- `web/index.html`: lina som sender HTTP-adressa vidare til HTTPS
-- `oppdatering_mac.go`: kvar Mac-appen spør etter ny utgåve
-- `publiser-nett.sh` og `slepp.sh`: kvar filene vert lagde ut
+- `cmd/server/main.go`: `rpID` and `origins` (passkeys belong to a
+  domain)
+- `web/account.js`: `RP`
+- `web/index.html`: the line that sends the HTTP address on to HTTPS
+- `cmd/gehoer/newversion_mac.go`: where the Mac app asks for a newer
+  version
+- `scripts/publish-test.sh` and `scripts/release.sh`: where the files
+  are laid out
 
-`publiser-nett.sh` legg ei prøveutgåve ut, og `slepp.sh` gjer den
-prøvde utgåva til den folk får. Dei er skrivne for éin bestemd tenar;
-på ein annan er det nok å leggje `build/tinyweb-side` ut som ei mappe
-og køyre `cmd/lagring` bak same domene, under `/gehoer-lagring/`.
+`publish-test.sh` lays a test version out, and `release.sh` makes the
+tested version the one people get. They are written for one particular
+server; on another it is enough to serve `build/tinyweb-side` as a
+folder and run `cmd/server` behind the same domain, under
+`/gehoer-lagring/`.
 
-## Det som ikkje ligg her enno
+## Not in this repository yet
 
-- Gehørsanalyse (reknar ut kva ein spelar får til og blandar) er eit
-  eige prosjekt utanfor dette repoet.
-- Kjelda til `pute/` (bileta i sukker og metall) ligg utanfor og vert
-  kopiert inn med `hent-pute.sh`; kopien her er den som vert bygd.
-- Den eldre nettutgåva (Go sin eigen WebAssembly, `main_web*.go`,
-  `web/index.js`) ligg att i koden, men vert ikkje lagd ut lenger.
+- Gehørsanalyse (reckons what a player gets right and mixes up) is a
+  project of its own.
+- The older browser build (Go's own WebAssembly: `cmd/gehoer/main_web*.go`,
+  `web/index.js`) is still in the code but is no longer published.
 
-## Mappene
+## Sound and licences
 
-    game/         spelet: skjermane, øvingane, teikninga
-    sound/        ljoden: pianoet, røysta, effektane
-    pute/         bileta i sukker og metall
-    engraver/     notesetjinga
-    web/          nettsida rundt spelet
-    web/tinyweb/  limet mellom spelet og nettlesaren
-    cmd/          verktøy og tenaren (kvar har ei forklaring øvst)
-    android/      Android-prosjektet
+The piano is the Salamander Grand Piano by Alexander Holm, CC BY 3.0
+(https://creativecommons.org/licenses/by/3.0/). The recordings are in
+`assets/piano`; see `LICENSE-Salamander.txt` there.
 
-## Lyd
-
-Pianoljoden er Salamander Grand Piano av Alexander Holm, CC BY 3.0
-(https://creativecommons.org/licenses/by/3.0/). Opptaka ligg i
-`assets/piano`, sjå `LICENSE-Salamander.txt` der.
-
-Lisens: GPL-3.0-or-later (sjå `LICENSE`). Skrifta Leland er under SIL
-OFL.
+The code is GPL-3.0-or-later (see `LICENSE`). The Leland font is under
+the SIL OFL.

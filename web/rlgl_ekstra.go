@@ -1,7 +1,7 @@
 //go:build js
 
 // This file is copied into the web build of raylib-go (Raylib-Go-Wasm) by
-// package-web.sh. It adds the rlgl calls Gehør uses that the port lacks.
+// bake-assets.sh. It adds the rlgl calls Gehør uses that the port lacks.
 
 package rl
 
@@ -30,7 +30,7 @@ var (
 	blendSeparate         = wasm.Proc("rlSetBlendFactorsSeparate")
 )
 
-// Scalef and SetBlendFactorsSeparate: the sticker store (game/puffbuffer.go)
+// Scalef and SetBlendFactorsSeparate: the sticker store (internal/game/puffbuffer.go)
 func Scalef(x, y, z float32) { _, fl := scalef.Call(x, y, z); wasm.Free(fl...) }
 func SetBlendFactorsSeparate(srcRGB, dstRGB, srcA, dstA, eqRGB, eqA int32) {
 	_, fl := blendSeparate.Call(srcRGB, dstRGB, srcA, dstA, eqRGB, eqA)
@@ -61,7 +61,7 @@ func Viewport(x, y, width, height int32) {
 func MatrixMode(mode int32) { _, fl := matrixMode.Call(mode); wasm.Free(fl...) }
 func LoadIdentity()         { _, fl := loadIdentity.Call(); wasm.Free(fl...) }
 
-// Frustum: the piano's lens, cut to its rows (game/piano3d.go)
+// Frustum: the piano's lens, cut to its rows (internal/game/piano3d.go)
 var frustum = wasm.Proc("rlFrustum")
 
 func Frustum(left, right, bottom, top, znear, zfar float64) {
@@ -74,7 +74,7 @@ func Ortho(left, right, bottom, top, znear, zfar float64) {
 }
 
 // The port passes Go slices straight to JavaScript, which cannot take them.
-// These two copy the slice into raylib's memory first; package-web.sh renames
+// These two copy the slice into raylib's memory first; bake-assets.sh renames
 // the port's own versions out of the way.
 
 // toC copies data into raylib's memory. Free the pointer after the call.
@@ -225,5 +225,5 @@ func Avtrykk() uint64 { return wasm.Avtrykk }
 // Kalltal is how many calls into raylib were made since the program began
 func Kalltal() int { return wasm.Kalltal }
 
-// Merk mixes bytes drawn past raylib (game/trekantar_js.go) into it.
+// Merk mixes bytes drawn past raylib (internal/game/triangles_js.go) into it.
 func Merk(b []byte) { wasm.Merk(b) }

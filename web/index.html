@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="ikon-180.png">
 <meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
 <style>
-  /* the game's paper and ink, light or dark as the system asks (game/tema.go) */
+  /* the game's paper and ink, light or dark as the system asks (internal/game/theme.go) */
   :root { --papir: #faf8f3; --blekk: #030303; --paa-blekk: #ffffff; color-scheme: light dark; }
   @media (prefers-color-scheme: dark) {
     :root { --papir: #161514; --blekk: #d0ccc4; --paa-blekk: #161514; }
@@ -30,9 +30,9 @@
   /* the middle of a screen looks low: a little higher, by more upright */
   #lasting { padding-bottom: 12vh; box-sizing: border-box; }
   @media (orientation: portrait) { #lasting { padding-bottom: 18vh; } }
-  #skala { position: relative; width: min(440px, 84vw); aspect-ratio: 380 / 120; } /* VIEW in lasting.js */
+  #skala { position: relative; width: min(440px, 84vw); aspect-ratio: 380 / 120; } /* VIEW in loading.js */
   /* The canvas fills the window. The game keeps clear of the camera itself
-     (main_web_touch.go, as on Android); only the home indicator's strip
+     (cmd/gehoer/main_web_touch.go, as on Android); only the home indicator's strip
      along the bottom is left to the page colour. */
   #canvas {
     position: fixed; top: 0; left: 0; display: block; outline: none; touch-action: none;
@@ -46,7 +46,7 @@
              env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
 
-  /* the loading picture's parts (lasting.js). Each sits in a frame
+  /* the loading picture's parts (loading.js). Each sits in a frame
      (.ramme) that can be wiped from one side: the frame slides, and its
      content (.mot) the other way just as far. Only transforms and fades,
      which the browser moves on its own, smoothly, however busy the page.
@@ -74,7 +74,7 @@
   #skala .namn.fram, #skala .namn.fram > .mot { transform: none; }
 
   /* the button on a phone, under the name: the game's own puffy material
-     (game/puff.go, drawPuffy) in its own measures, one unit (--u) being a
+     (internal/game/puff.go, drawPuffy) in its own measures, one unit (--u) being a
      unit of the game's canvas, 800 to the short side of the screen. A
      light lip along the top, a dark one along the bottom, and a soft glow
      under it in its own colour; pressed, it sinks and the glow goes. */
@@ -334,7 +334,7 @@
 
   // Resting: while gehoerKvil is set, nothing is drawn onto the canvas, so
   // the browser keeps the last picture and has nothing to compose (the game
-  // sets it when the picture would be the same, game/loop_js.go). Drawing
+  // sets it when the picture would be the same, internal/game/loop_js.go). Drawing
   // into a texture goes on as before. gehoerTeikna counts the frames that
   // drew onto the canvas, for measuring.
   globalThis.gehoerKvil = false;
@@ -379,7 +379,7 @@
   }
 
   // Triangles drawn in one go: Go copies the corners into gehoerPunkt as x, y
-  // pairs, and this loop hands them to raylib (see game/trekantar_js.go).
+  // pairs, and this loop hands them to raylib (see internal/game/triangles_js.go).
   let gehoerPunkt = new Float32Array(0);
   function gehoerPunktBuffer(bytes) {
     gehoerPunkt = new Float32Array(bytes / 4);
@@ -402,7 +402,7 @@
     }
     m._rlEnd();
   }
-  // n fans, each in a colour of its own (see drawFan in game/trekantar_js.go):
+  // n fans, each in a colour of its own (see drawFan in internal/game/triangles_js.go):
   // in gehoerFargar, two numbers a fan, its number of points and its colour
   // as four bytes; the points one after another in gehoerPunkt. Each fan is
   // drawn as raylib draws one: the first point, then each two next to each
@@ -425,7 +425,7 @@
     }
     m._rlEnd();
   }
-  // A sticker drawn by the graphics card (game/puffskuggar.go, _js.go):
+  // A sticker drawn by the graphics card (internal/game/puffshader.go, _js.go):
   // gehoerPuffLast loads the shader once and tells whether it compiled;
   // gehoerPuff draws one sticker from the numbers Go copied into
   // gehoerPuffTal: its box, its place, then the uniforms.
@@ -463,7 +463,7 @@
     m._rlEnd();
     m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault()); // drawn now, with this sticker's uniforms
   }
-  // The candy ball and star on the graphics card (game/sukkerskuggar.go,
+  // The candy ball and star on the graphics card (internal/game/candyshader.go,
   // _js.go): gehoerSukkerLast loads the shader once; gehoerSukker draws
   // one from gehoerSukkerTal: x, y, size, then uCol, uKind, uTint, uStep.
   const gehoerSukkerTal = new Float32Array(17); // …, and the heart's map
@@ -498,7 +498,7 @@
   }
   globalThis.gehoerSukkerLast = gehoerSukkerLast;
   globalThis.gehoerSukker = gehoerSukker;
-  // The sparks on the graphics card (game/gnistar.go, _js.go):
+  // The sparks on the graphics card (internal/game/sparks.go, _js.go):
   // gehoerGnistarLast loads their shader once and tells whether it
   // compiled; gehoerGnistar draws the n sparks Go copied into gehoerGnistTal,
   // eight numbers each: the middle, how far the square reaches (in canvas
@@ -528,7 +528,7 @@
     m._rlEnd();
     m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault()); // drawn now
   }
-  // The piano on the graphics card (game/klaverskuggar.go, _js.go):
+  // The piano on the graphics card (internal/game/pianoshader.go, _js.go):
   // gehoerKlaverLast loads its shader once and tells whether it compiled;
   // gehoerKlaverModell uploads the model of one width and gives its number;
   // gehoerKlaver draws it with the depths and colours Go copied into
@@ -779,7 +779,7 @@
   // The language: the one chosen in the game, else the browser's. A phone
   // set to bokmål (nb, or plain no) gets bokmål, one set to nynorsk (nn)
   // or to anything else nynorsk, as the game is written. The way in is then
-  // written in it; the game reads the same (main_web.go).
+  // written in it; the game reads the same (cmd/gehoer/main_web.go).
   // English (en) gets English, the first of them that comes in the list.
   globalThis.gehoerSpraak = () => {
     try {
@@ -895,7 +895,7 @@
 </div>
 <script>
   // Every finger that comes down, in canvas pixels, for the game to take
-  // each frame (main_web_touch.go): two numbers a finger.
+  // each frame (cmd/gehoer/main_web_touch.go): two numbers a finger.
   const gehoerTrykk = (globalThis.gehoerTrykk = []);
   const lerret = document.getElementById("canvas");
   lerret.addEventListener("pointerdown", (e) => {
@@ -912,9 +912,9 @@
   if (navigator.audioSession) navigator.audioSession.type = "playback";
 
   // The measures the game reads every frame, in one array it copies in one
-  // go (main_web.go): the canvas's size in CSS pixels, the pixel ratio, the
+  // go (cmd/gehoer/main_web.go): the canvas's size in CSS pixels, the pixel ratio, the
   // safe area's distance in from the top, right, bottom and left edges (the
-  // game finds the camera from them, main_web_touch.go), and the screen's
+  // game finds the camera from them, cmd/gehoer/main_web_touch.go), and the screen's
   // size in CSS pixels (for its round corners).
   const gehoerMaal = new Float64Array(9);
   globalThis.gehoerMaalBytes = new Uint8Array(gehoerMaal.buffer);
@@ -924,7 +924,7 @@
     // The phone's own pixels, sharp: at most 2 per CSS pixel gave some 50
     // frames a second in Blitz against 37, but a softer picture, and the
     // user chose sharp (Sak 100). gehoerPikselTak sets a cap, for
-    // measuring (cmd/spelar -tak).
+    // measuring (cmd/autoplay -tak).
     const tak = globalThis.gehoerPikselTak || 99;
     const dpr = Math.min(devicePixelRatio, tak);
     gehoerMaal.set([lerret.clientWidth, lerret.clientHeight, dpr,
@@ -960,7 +960,7 @@
   const kanFullskjerm = !!document.documentElement.requestFullscreen && !somApp;
   // full screen is left by a swipe, the back key or another app; a page
   // may ask again only on a touch, so the next touch in the game takes it
-  // back (as web/tinyweb/side.html; Sak 221)
+  // back (as web/wasm/shell.html; Sak 221)
   let iSpel = false;
   if (telefon && kanFullskjerm)
     for (const t of ["touchend", "click"])
@@ -1026,15 +1026,15 @@
 <script>
   // The game starts on the press of «Spel i nettlesaren», on this page, so
   // the browser lets its sound start: the loading picture's scale
-  // (lasting.js) plays on the sound opened here, in the press itself. An
+  // (loading.js) plays on the sound opened here, in the press itself. An
   // app on the home screen starts at once.
   // The loading picture is made ready as soon as the page opens, behind the
-  // way in: its fonts, its puffed staff, its piano recordings (lasting.js).
+  // way in: its fonts, its puffed staff, its piano recordings (loading.js).
   // The press then only shows it.
-  globalThis.gehoerLasting = import("./lasting.js").then((m) => m.start(document.getElementById("skala")));
+  globalThis.gehoerLasting = import("./loading.js").then((m) => m.start(document.getElementById("skala")));
 
   function byrjaSpel() {
-    // the sound opens in the press itself (lasting.js made it, if it is
+    // the sound opens in the press itself (loading.js made it, if it is
     // here yet), the only time a browser is sure to let it
     const K = window.AudioContext || window.webkitAudioContext;
     if (K) (globalThis.gehoerLyd ??= new K({ latencyHint: globalThis.gehoerLatens })).resume().catch(() => {});
@@ -1070,10 +1070,10 @@
   }, { once: true });
 </script>
 <script type="module">
-  // the progress kept on the server (lagring.js): with progress, a passkey
+  // the progress kept on the server (account.js): with progress, a passkey
   // to keep it under (a code where there are no passkeys); without, the way
   // to have it back
-  import * as L from "./lagring.js";
+  import * as L from "./account.js";
   const $ = (id) => document.getElementById(id);
   const vis = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
   const gøym = (...ids) => ids.forEach((id) => { $(id).hidden = true; });

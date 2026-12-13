@@ -1,7 +1,7 @@
-// The game's sound in the browser (sound/clip_js.go): the browser decodes
+// The game's sound in the browser (internal/sound/clip_js.go): the browser decodes
 // the recordings and mixes them on a thread of its own, and a sound starts
 // the moment the game asks for it. It plays on the sound the press of «Spel»
-// opened (index.html), which the loading picture plays on too (lasting.js).
+// opened (index.html), which the loading picture plays on too (loading.js).
 
 const lyd = (globalThis.gehoerLyd ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: globalThis.gehoerLatens ?? "playback" }));
 // a browser may shut the sound while the page is away (Safari also when the
@@ -25,7 +25,7 @@ ut.release.value = 0.1;
 ut.connect(lyd.destination); // without it, much worse (tried 2026-12-11)
 
 const fetched = new Map(); // name → its bytes, fetched ahead (hent)
-// The piano comes with a recording for every semitone (package-web.sh),
+// The piano comes with a recording for every semitone (bake-assets.sh),
 // so every tone plays at rate 1: one at another rate is resampled live on
 // the sound thread, which Firefox cannot always keep up with, and crackles.
 // The piano is decoded one at a time, in a queue: sixty at once, as the
@@ -105,7 +105,7 @@ globalThis.gehoerLjod = {
     nesteAvkoding();
   },
   // fram has a recording still queued decoded next (a question's tones,
-  // asked for as the question is made: sound/player_js.go, Load)
+  // asked for as the question is made: internal/sound/player_js.go, Load)
   fram,
   // spel starts a recording at a rate and volume, delay seconds from now
   // on the sound's clock, and gives its number; one still being decoded

@@ -1,0 +1,179 @@
+# A map of the code
+
+Gehør is one Go program. Almost all of it is the package
+`internal/game`; the rest are small packages it leans on, the program's
+entry points for each platform, and the web page round the browser
+build.
+
+Folders and files have English names. Inside the files many names of
+functions and variables are still Norwegian (the game was written in
+nynorsk for a year); they are being renamed, a part at a time. The
+build tag and the settings of the browser build are called `tinyweb`
+and `TINYWEB_…`.
+
+## The top level
+
+    cmd/gehoer/     the program: one main file for each platform
+    cmd/…           tools and the server; each has a comment at its top
+    internal/       the game and the packages it uses
+    web/            the page round the browser build
+    web/wasm/    the glue between the game and the browser
+    scripts/        building, packaging, publishing
+    android/        the Android project the Go library is packed into
+    packaging/      the Mac app's Info.plist and icon; the voice's script
+    assets/         fonts, the piano, the voice, the baked pictures
+    external/smufl  the music font standard's metadata (a submodule)
+    fastlane/       the store listing for Android
+    files*.go       the files built into the program on Android
+
+## Where to start reading
+
+1. `cmd/gehoer/main_desktop.go` and `main.go`: the window is opened,
+   `game.New()` makes the game, `Run()` loops.
+2. `internal/game/game.go`: the `Game` type, `New`, `Update`.
+3. `internal/game/screens.go`: the table of screens, each with its own
+   update and draw.
+4. `internal/game/draw.go`: `Draw`, and the drawing of the exercise
+   screen.
+
+One frame is `Update` (input, the state of the question, sound) and
+then `Draw`. Everything is drawn on a canvas 800 units high
+(`view.go`) and scaled to the window.
+
+## The program for each platform (`cmd/gehoer`)
+
+    main.go, main_desktop.go      macOS (and any desktop)
+    main_android.go               Android: the phone's edges, back, haptics
+    main_tinyweb*.go              the browser build (TinyGo + Emscripten)
+    main_web*.go                  the older browser build, not published
+    oppdatering_*.go              the Mac app looks for a newer version
+    ioscorner.go                  the corner radius of each iPhone's screen
+
+Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
+`game.Haptic` …) to what the platform has.
+
+## `internal/game`, by what the files are about
+
+The frame, the screens, the state:
+
+    game.go        the Game type, New, Update, input
+    core.go, kit.go  what every screen shares
+    screens.go     the screens and which is shown
+    loop*.go       the frame loop on each platform
+    view.go        the canvas, scaling, the pointer, panels
+    progress.go    what is saved between runs
+    warm.go        what is made ready under the loading picture
+
+What is practised:
+
+    programs.go    the kinds of question and the lessons
+    cards.go       one thing to recognise, and spaced repetition
+    blitz.go       «Spel», the endless game with lives and a clock
+    circleoffifths.go, fifthssignature.go   the circle of fifths
+    keysignatures.go   key signatures
+    wholehalfsteps.go   half steps and whole steps on the staff
+    scaledegrees.go   the degrees of a key
+    rhythm.go, rhythmround.go, rhythmnotes.go   rhythm
+
+The screens:
+
+    home.go            the home screen
+    draw.go            the exercise screen
+    exercise_mac.go, exercise_touch.go, mac.go   its two layouts
+    settings.go   settings
+    collection.go         the collection of medals
+    statistics.go      statistics: right, wrong, mixed up
+    scoreboard.go           the board at the end of a run
+    scroll.go           the scrolling lists
+    loading.go         the loading picture
+
+Notes, the piano, text:
+
+    staff.go, staffblock.go   the staff and its notes
+    piano3d.go, klaverskuggar*.go   the 3D piano and its shader
+    fonts.go       the fonts, text, the metal ink
+    lang.go, english.go   bokmål and English from the nynorsk texts
+    voice.go       the recorded voice and its words on screen
+
+The look («the studio's puffy material»):
+
+    controls.go, button.go   buttons and boxes
+    puff*.go       the raised sticker and its shader
+    sukker*.go     the candy ball, heart and star
+    satin.go, metalface.go, metalshader.go   metal faces and digits
+    baked.go        pictures baked at build time, or made between frames
+    glow.go, gnistar*.go, timeband.go, trekantar*.go   glow, sparks,
+                   the clock band, triangles
+    theme.go        light and dark
+
+Reward and habit:
+
+    juice.go       score, combo, flashes, sparks
+    rank.go        the rank from all points
+    habit.go        the streak and the daily goal
+    reminder.go  the reminder
+
+Sounds made in code:
+
+    click.go, clap.go, thwock.go   click, pop, clap, button
+
+Tools built into the game:
+
+    layouttool.go, panel.go, dials.go   the layout tool (scripts/layout-tool.sh)
+    icon.go, candyicons.go        pictures for the icon and the chips
+    maal_*.go      timing of each part of a frame (a measuring build)
+    frysvakt*.go   the freeze watch on the Mac
+
+A file ending in `_js.go` is for the older browser build, `_gl.go` for
+every other; `_tinyweb.go` for the browser build with TinyGo; `_mac.go`
+and `_touch.go` are the two layouts.
+
+## The other packages
+
+    internal/sound         the piano, the voice's clips, tones
+    internal/material      pictures in candy and metal, point by point
+    internal/engraver      which glyphs go where on a staff
+    internal/renderer      the drawing commands the engraver gives
+    internal/musicfont     the music font and its metadata
+    internal/smufl         glyph names of the music font standard
+    internal/localization  note and interval names
+    internal/files         reading the game's files, saving its state
+    internal/threads       starting work on a thread, where there are any
+    internal/units, settings   small shared values
+
+## The browser build
+
+    scripts/build-wasm.sh   TinyGo → LLVM bitcode → Emscripten, with raylib
+    cmd/irfix              mends how Go passes structs to C in the bitcode
+    cmd/fetchraylib         raylib's source, with two lines changed
+    web/wasm/glue.c   the start, one frame, the Go heap, the page's
+                            state kept for Go, the thread that unpacks
+                            recordings
+    web/wasm/platform.js     what the page tells the game (dark mode,
+                            fingers, back, language)
+    web/wasm/start.js    fetches the game with the loading picture
+    web/wasm/report.js     measuring: sends the program's lines back
+    web/index.html          the page; cmd/webpage makes the build's page
+                            and the teacher's page from it
+    web/account.js          the account, the progress on the server,
+                            classes
+    web/sw.js               keeps the game on the device
+
+## The server
+
+`cmd/server` (accounts, progress, classes): `main.go` and `klasse.go`,
+with tests. Its routes are listed at the top of each file.
+
+## The tools in `cmd`
+
+    gehoer        the game itself
+    server        accounts, progress and classes
+    layouttool    the layout tool's window
+    preview       draws every screen to a picture, with no window shown
+    icon          the app's icon
+    chipicons     the chips' glyphs and comparison sheets
+    metalcompare  metal by the CPU beside metal by the graphics card
+    measureaudio  measures every recording (the older browser build)
+    voicelines, pronounce   the voice's lines and how they are said
+    autoplay, devtools      drive the game in a phone's browser, to test
+    fetchraylib, irfix, webpage   parts of the browser build (above)
