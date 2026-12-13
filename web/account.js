@@ -1,252 +1,292 @@
-// Progress kept away from the browser (cmd/server on heim). The game saves
-// its files in localStorage (internal/files/saved_js.go); this sends them all, as one
-// document, to the server whenever they have changed, once the player has
-// an account there. The account is a passkey: the phone's or computer's
-// keychain keeps it and brings it to the player's other devices itself.
-// A device without passkeys gets a code to write down instead.
+// Progress kept away from the browser (cmd/server). The game saves its
+// files in localStorage (internal/files/saved_tinyweb.go); this sends
+// them all, as one document, to the server whenever they have changed,
+// once the player has an account there. The account is a passkey: the
+// phone's or computer's keychain keeps it and brings it to the player's
+// other devices itself. A device without passkeys gets a code to write
+// down instead.
+//
+// The keys in localStorage, the server's routes and the names in the
+// JSON it takes and gives are Norwegian. They are data: browsers and
+// the server already hold them by those names (docs/ARCHITECTURE.md).
 
-const RP = "matrix.tail3b07b9.ts.net"; // the site the passkeys belong to
-const STAD = "https://" + RP + "/gehoer-lagring/";
-const PREFIKS = "/gehoer-lagra/";
-const OKT = "gehoer-okt"; // the session with the server
-const KODE = "gehoer-kode"; // the code, for an account made with one
-const KJEND = "gehoer-kjend-konto"; // this browser has had an account; stays after logging out
-const FRAMGANG = PREFIKS + "gehoer/framgang.json";
-const TID = "gehoer-lagra-tid"; // when the server last took the progress
-const FEIL = "gehoer-lagra-feil"; // set while sending fails
-const KONTO = "gehoer-konto"; // what the server last said about the account
+const SITE = "matrix.tail3b07b9.ts.net"; // the site the passkeys belong to
+const SERVER = "https://" + SITE + "/gehoer-lagring/";
+const SAVED_PREFIX = "/gehoer-lagra/";
+const SESSION = "gehoer-okt"; // the session with the server
+const CODE = "gehoer-kode"; // the code, for an account made with one
+// this browser has had an account; stays after signing out
+const KNOWN = "gehoer-kjend-konto";
+const PROGRESS = SAVED_PREFIX + "gehoer/framgang.json";
+const SAVED_AT = "gehoer-lagra-tid"; // when the server last took the progress
+const FAILING = "gehoer-lagra-feil"; // set while sending fails
+const ACCOUNT = "gehoer-konto"; // what the server last said about the account
 
-const les = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-const skriv = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const fraB64 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const forget = (...k) => k.forEach((n) => {
+  try { localStorage.removeItem(n); } catch {}
+});
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const fromB64 = (s) => Uint8Array.from(
+  atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-export const harFramgang = () => les(FRAMGANG) !== null;
-export const harKonto = () => les(OKT) !== null;
-export const kjendKonto = () => les(KJEND) !== null;
-export const kode = () => les(KODE);
-export const lagraTid = () => les(TID);
-export const feilar = () => les(FEIL) !== null;
-export const sistKonto = () => { try { return JSON.parse(les(KONTO)); } catch { return null; } };
-const gløym = (...k) => k.forEach((n) => { try { localStorage.removeItem(n); } catch {} });
+export const hasProgress = () => read(PROGRESS) !== null;
+export const hasAccount = () => read(SESSION) !== null;
+export const knownAccount = () => read(KNOWN) !== null;
+export const accountCode = () => read(CODE);
+export const savedAt = () => read(SAVED_AT);
+export const failing = () => read(FAILING) !== null;
+export const lastAccountInfo = () => {
+  try { return JSON.parse(read(ACCOUNT)); } catch { return null; }
+};
 // passkeys need the very site they belong to, over HTTPS
-export const her = () => location.host === RP;
-export const kanPasskey = () => !!window.PublicKeyCredential && !!navigator.credentials?.create;
+export const onOwnSite = () => location.host === SITE;
+export const canPasskey = () =>
+  !!window.PublicKeyCredential && !!navigator.credentials?.create;
 
-async function post(sti, kropp) {
-  const svar = await fetch(STAD + sti, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(kropp ?? {}) });
-  if (!svar.ok) throw new Error(sti + ": " + svar.status);
-  return svar.json();
+async function post(path, body) {
+  const res = await fetch(SERVER + path, { method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}) });
+  if (!res.ok) throw new Error(path + ": " + res.status);
+  return res.json();
 }
-const utfordring = async () => fraB64((await post("utfordring")).utfordring);
+const challenge = async () => fromB64((await post("utfordring")).utfordring);
 
-// samle gathers every file the game has saved
-function samle() {
-  const filer = {};
+// savedFiles gathers every file the game has saved
+function savedFiles() {
+  const files = {};
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(PREFIKS)) filer[k] = localStorage.getItem(k);
+      if (k?.startsWith(SAVED_PREFIX)) files[k] = localStorage.getItem(k);
     }
   } catch {}
-  return filer;
+  return files;
 }
 
-let sist = ""; // what was last sent, so the same is not sent again
+let lastSent = ""; // what was last sent, so the same is not sent again
 
 // The name the player chose on the front page (index.html), sent with the
-// progress so Gehørsanalyse shows it in place of the id.
-const NAMN = "gehoer-namn";
-export const namn = () => les(NAMN) ?? "";
-export function setNamn(v) {
+// progress so the teacher and Gehørsanalyse show it in place of the id.
+const NAME = "gehoer-namn";
+export const playerName = () => read(NAME) ?? "";
+export function setPlayerName(v) {
   v = v.trim().slice(0, 40);
-  if (v) skriv(NAMN, v); else gløym(NAMN);
+  if (v) write(NAME, v); else forget(NAME);
 }
-const dokument = (filer) => ({ versjon: 1, lagra: new Date().toISOString(), ...(namn() && { namn: namn() }), filer });
-const innhaldet = (filer) => namn() + "\n" + JSON.stringify(filer); // a new name is sent too
+const documentOf = (files) => ({ versjon: 1, lagra: new Date().toISOString(),
+  ...(playerName() && { namn: playerName() }), filer: files });
+// a new name is sent too
+const contentOf = (files) => playerName() + "\n" + JSON.stringify(files);
 
 // A player without an account is a guest: the same files go to the server
 // under a random id this browser makes once, so Gehørsanalyse sees what
 // guests play too. A guest can not get them back; that takes an account.
-const GJEST = "gehoer-gjest";
-function gjestID() {
-  let id = les(GJEST);
-  if (!id) { id = b64(crypto.getRandomValues(new Uint8Array(16))); skriv(GJEST, id); }
+const GUEST = "gehoer-gjest";
+function guestID() {
+  let id = read(GUEST);
+  if (!id) {
+    id = b64(crypto.getRandomValues(new Uint8Array(16)));
+    write(GUEST, id);
+  }
   return id;
 }
 
-async function sendGjest() {
-  if (!her() || !harFramgang()) return;
-  const filer = samle();
-  const innhald = innhaldet(filer);
-  if (innhald === sist) return;
+async function sendAsGuest() {
+  if (!onOwnSite() || !hasProgress()) return;
+  const files = savedFiles();
+  const content = contentOf(files);
+  if (content === lastSent) return;
   try {
-    const svar = await fetch(STAD + "gjest/" + gjestID(), {
+    const res = await fetch(SERVER + "gjest/" + guestID(), {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(dokument(filer)),
+      body: JSON.stringify(documentOf(files)),
     });
-    if (svar.ok) sist = innhald;
+    if (res.ok) lastSent = content;
   } catch {} // no net: the next time
 }
 
 // send keeps the progress on the server when it has changed since last
 export async function send() {
-  const okt = les(OKT);
-  if (!okt) return sendGjest();
+  const session = read(SESSION);
+  if (!session) return sendAsGuest();
   // (with only a name there is still that to keep: a pupil new in a
   // class is seen by the teacher before the first game, Sak 218)
-  if (!harFramgang() && !namn()) return;
-  const filer = samle();
-  const innhald = innhaldet(filer);
-  if (innhald === sist) return;
+  if (!hasProgress() && !playerName()) return;
+  const files = savedFiles();
+  const content = contentOf(files);
+  if (content === lastSent) return;
   try {
-    const svar = await fetch(STAD + "framgang", {
+    const res = await fetch(SERVER + "framgang", {
       method: "PUT",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + okt },
-      body: JSON.stringify(dokument(filer)),
+      headers: { "Content-Type": "application/json",
+        Authorization: "Bearer " + session },
+      body: JSON.stringify(documentOf(files)),
     });
-    if (svar.ok) { sist = innhald; skriv(TID, new Date().toISOString()); gløym(FEIL); }
-    else skriv(FEIL, String(svar.status));
-    if (svar.status === 401) gløym(OKT);
-  } catch { skriv(FEIL, "nett"); } // no net: the next time
+    if (res.ok) {
+      lastSent = content;
+      write(SAVED_AT, new Date().toISOString());
+      forget(FAILING);
+    } else write(FAILING, String(res.status));
+    if (res.status === 401) forget(SESSION);
+  } catch { write(FAILING, "nett"); } // no net: the next time
   dispatchEvent(new Event("gehoer-lagra")); // the page shows how it went
 }
 
 // every little while, and when the page is put away
 setInterval(send, 20000);
-document.addEventListener("visibilitychange", () => { if (document.hidden) send(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) send();
+});
 setTimeout(send, 3000);
 
-// lagPasskey makes an account with a new passkey and keeps the progress
+// what a new passkey is asked to be
+const passkeyOptions = async (userID) => ({ publicKey: {
+  challenge: await challenge(),
+  rp: { id: SITE, name: "Gehør" },
+  user: { id: userID, name: "Gehør", displayName: "Gehør" },
+  pubKeyCredParams: [{ type: "public-key", alg: -7 },
+    { type: "public-key", alg: -8 }, { type: "public-key", alg: -257 }],
+  authenticatorSelection: { residentKey: "required",
+    requireResidentKey: true, userVerification: "preferred" },
+  timeout: 120000,
+} });
+
+// makePasskey makes an account with a new passkey and keeps the progress
 // under it; false when the browser could not
-export async function lagPasskey() {
-  const konto = crypto.getRandomValues(new Uint8Array(18));
-  const cred = await navigator.credentials.create({ publicKey: {
-    challenge: await utfordring(),
-    rp: { id: RP, name: "Gehør" },
-    user: { id: konto, name: "Gehør", displayName: "Gehør" },
-    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -8 }, { type: "public-key", alg: -257 }],
-    authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "preferred" },
-    timeout: 120000,
-  } });
-  const svar = cred?.response;
-  if (!svar?.getPublicKey || !svar.getPublicKey()) return false; // too old to hand over the key
+export async function makePasskey() {
+  const account = crypto.getRandomValues(new Uint8Array(18));
+  const cred = await navigator.credentials.create(await passkeyOptions(account));
+  const r = cred?.response;
+  if (!r?.getPublicKey || !r.getPublicKey()) return false; // too old to hand over the key
   const { okt } = await post("registrer", {
-    konto: b64(konto), id: cred.id, key: b64(svar.getPublicKey()), alg: svar.getPublicKeyAlgorithm(),
-    clientDataJSON: b64(svar.clientDataJSON),
+    konto: b64(account), id: cred.id, key: b64(r.getPublicKey()),
+    alg: r.getPublicKeyAlgorithm(), clientDataJSON: b64(r.clientDataJSON),
   });
-  skriv(OKT, okt);
-  skriv(KJEND, "1");
-  sist = "";
+  write(SESSION, okt);
+  write(KNOWN, "1");
+  lastSent = "";
   await send();
   return true;
 }
 
-// lagKode makes an account with a code, for a device without passkeys,
+// makeCode makes an account with a code, for a device without passkeys,
 // and gives the code
-export async function lagKode() {
+export async function makeCode() {
   const { kode, okt } = await post("ny-kode");
-  skriv(OKT, okt);
-  skriv(KJEND, "1");
-  skriv(KODE, kode);
-  sist = "";
+  write(SESSION, okt);
+  write(KNOWN, "1");
+  write(CODE, kode);
+  lastSent = "";
   await send();
   return kode;
 }
 
-// hent puts the progress kept under the session in place of what this
-// browser has; true when there was any
-async function hent(okt) {
-  const svar = await fetch(STAD + "framgang", { headers: { Authorization: "Bearer " + okt }, cache: "no-store" });
-  skriv(OKT, okt);
-  skriv(KJEND, "1");
-  if (!svar.ok) return false;
-  const { filer } = await svar.json();
+// fetchProgress puts the progress kept under the session in place of
+// what this browser has; true when there was any
+async function fetchProgress(session) {
+  const res = await fetch(SERVER + "framgang",
+    { headers: { Authorization: "Bearer " + session }, cache: "no-store" });
+  write(SESSION, session);
+  write(KNOWN, "1");
+  if (!res.ok) return false;
+  const { filer } = await res.json();
   if (!filer || typeof filer !== "object") return false;
-  for (const k of Object.keys(samle())) try { localStorage.removeItem(k); } catch {}
-  for (const [namn, innhald] of Object.entries(filer)) {
-    if (namn.startsWith(PREFIKS) && typeof innhald === "string") skriv(namn, innhald);
+  for (const k of Object.keys(savedFiles())) {
+    try { localStorage.removeItem(k); } catch {}
   }
-  sist = JSON.stringify(samle());
+  for (const [name, content] of Object.entries(filer)) {
+    if (name.startsWith(SAVED_PREFIX) && typeof content === "string") {
+      write(name, content);
+    }
+  }
+  lastSent = JSON.stringify(savedFiles());
   return true;
 }
 
-// loggInn signs in with a passkey the keychain offers, and has the progress back
-export async function loggInn() {
-  const cred = await navigator.credentials.get({ publicKey: { challenge: await utfordring(), rpId: RP, userVerification: "preferred", timeout: 120000 } });
-  const svar = cred.response;
+// signIn signs in with a passkey the keychain offers, and has the
+// progress back
+export async function signIn() {
+  const cred = await navigator.credentials.get({ publicKey: {
+    challenge: await challenge(), rpId: SITE,
+    userVerification: "preferred", timeout: 120000 } });
+  const r = cred.response;
   const { okt } = await post("logg-inn", {
-    id: cred.id, konto: b64(svar.userHandle), clientDataJSON: b64(svar.clientDataJSON),
-    authenticatorData: b64(svar.authenticatorData), signature: b64(svar.signature),
+    id: cred.id, konto: b64(r.userHandle),
+    clientDataJSON: b64(r.clientDataJSON),
+    authenticatorData: b64(r.authenticatorData), signature: b64(r.signature),
   });
-  return hent(okt);
+  return fetchProgress(okt);
 }
 
-// kodeInn signs in with a code, and has the progress back
-export async function kodeInn(k) {
-  const { okt } = await post("kode", { kode: k.trim() });
-  skriv(KODE, k.trim().toLowerCase());
-  return hent(okt);
+// signInWithCode signs in with a code, and has the progress back
+export async function signInWithCode(code) {
+  const { okt } = await post("kode", { kode: code.trim() });
+  write(CODE, code.trim().toLowerCase());
+  return fetchProgress(okt);
 }
 
 // with the session: a POST, its answer when it has one
-async function postOkt(sti, kropp) {
-  const svar = await fetch(STAD + sti, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + les(OKT) }, body: JSON.stringify(kropp ?? {}) });
-  if (svar.status === 401) gløym(OKT);
-  if (!svar.ok) throw new Error(sti + ": " + svar.status);
-  return svar.status === 204 ? null : svar.json();
+async function postSigned(path, body) {
+  const res = await fetch(SERVER + path, { method: "POST",
+    headers: { "Content-Type": "application/json",
+      Authorization: "Bearer " + read(SESSION) },
+    body: JSON.stringify(body ?? {}) });
+  if (res.status === 401) forget(SESSION);
+  if (!res.ok) throw new Error(path + ": " + res.status);
+  return res.status === 204 ? null : res.json();
 }
 
-// konto asks the server about the session's account: its passkeys, whether
-// it has a code, when progress was last kept. null when the session is no
-// longer known there (it is then forgotten here); undefined without net.
-export async function konto() {
-  const okt = les(OKT);
-  if (!okt) return null;
+// accountInfo asks the server about the session's account: its passkeys,
+// whether it has a code, when progress was last kept. null when the
+// session is no longer known there (it is then forgotten here);
+// undefined without net.
+export async function accountInfo() {
+  const session = read(SESSION);
+  if (!session) return null;
   try {
-    const svar = await fetch(STAD + "konto", { headers: { Authorization: "Bearer " + okt }, cache: "no-store" });
-    if (svar.status === 401) { gløym(OKT, KONTO); return null; }
-    if (!svar.ok) return undefined;
-    const k = await svar.json();
-    if (k.lagra) skriv(TID, k.lagra);
-    skriv(KONTO, JSON.stringify(k));
-    return k;
+    const res = await fetch(SERVER + "konto",
+      { headers: { Authorization: "Bearer " + session }, cache: "no-store" });
+    if (res.status === 401) { forget(SESSION, ACCOUNT); return null; }
+    if (!res.ok) return undefined;
+    const info = await res.json();
+    if (info.lagra) write(SAVED_AT, info.lagra);
+    write(ACCOUNT, JSON.stringify(info));
+    return info;
   } catch { return undefined; }
 }
 
-// leggTilPasskey makes a passkey for the account the session belongs to,
+// addPasskey makes a passkey for the account the session belongs to,
 // so it can be signed in to without the code
-export async function leggTilPasskey() {
-  const k = await konto();
-  if (!k) return false;
-  const cred = await navigator.credentials.create({ publicKey: {
-    challenge: await utfordring(),
-    rp: { id: RP, name: "Gehør" },
-    user: { id: fraB64(k.konto), name: "Gehør", displayName: "Gehør" },
-    pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -8 }, { type: "public-key", alg: -257 }],
-    authenticatorSelection: { residentKey: "required", requireResidentKey: true, userVerification: "preferred" },
-    timeout: 120000,
-  } });
-  const svar = cred?.response;
-  if (!svar?.getPublicKey || !svar.getPublicKey()) return false;
-  await postOkt("passkey", { id: cred.id, key: b64(svar.getPublicKey()), alg: svar.getPublicKeyAlgorithm(), clientDataJSON: b64(svar.clientDataJSON) });
+export async function addPasskey() {
+  const info = await accountInfo();
+  if (!info) return false;
+  const cred = await navigator.credentials.create(
+    await passkeyOptions(fromB64(info.konto)));
+  const r = cred?.response;
+  if (!r?.getPublicKey || !r.getPublicKey()) return false;
+  await postSigned("passkey", { id: cred.id, key: b64(r.getPublicKey()),
+    alg: r.getPublicKeyAlgorithm(), clientDataJSON: b64(r.clientDataJSON) });
   return true;
 }
 
-// bytKode gives the account a new code, in place of any old one
-export async function bytKode() {
-  const { kode } = await postOkt("byt-kode");
-  skriv(KODE, kode);
+// replaceCode gives the account a new code, in place of any old one
+export async function replaceCode() {
+  const { kode } = await postSigned("byt-kode");
+  write(CODE, kode);
   return kode;
 }
 
-// loggUt ends the session; the progress stays, here and on the server
-export async function loggUt() {
-  await postOkt("logg-ut").catch(() => {});
-  gløym(OKT, KODE, TID, FEIL, KONTO);
-  skriv(KJEND, "1"); // the next time: log in, not a new account
-  sist = "";
+// signOut ends the session; the progress stays, here and on the server
+export async function signOut() {
+  await postSigned("logg-ut").catch(() => {});
+  forget(SESSION, CODE, SAVED_AT, FAILING, ACCOUNT);
+  write(KNOWN, "1"); // the next time: sign in, not a new account
+  lastSent = "";
 }
 
 // --- classes (Sak 218; cmd/server/classes.go) ---
@@ -255,30 +295,31 @@ export async function loggUt() {
 // progress, by the name the pupil wrote.
 
 // with the session: any request, its answer when it has one
-async function medOkt(sti, method = "GET") {
-  const svar = await fetch(STAD + sti, { method, cache: "no-store",
-    headers: { Authorization: "Bearer " + les(OKT) } });
-  if (svar.status === 401) gløym(OKT);
-  if (!svar.ok) throw new Error(sti + ": " + svar.status);
-  return svar.status === 204 ? null : svar.json();
+async function signed(path, method = "GET") {
+  const res = await fetch(SERVER + path, { method, cache: "no-store",
+    headers: { Authorization: "Bearer " + read(SESSION) } });
+  if (res.status === 401) forget(SESSION);
+  if (!res.ok) throw new Error(path + ": " + res.status);
+  return res.status === 204 ? null : res.json();
 }
 
-// klassar are the session's classes: { laerar: those it teaches (with
+// classes are the session's classes: { laerar: those it teaches (with
 // their codes), elev: those it is in }
-export const klassar = () => medOkt("klassar");
-// bliMed joins the class with the code. A player without an account
+export const classes = () => signed("klassar");
+// joinClass joins the class with the code. A player without an account
 // gets one first, with a code of their own to come back by: the class
 // is the account's, not the browser's.
-export async function bliMed(kode) {
-  if (!harKonto()) await lagKode();
-  const k = await postOkt("bli-med", { kode });
-  sist = "";
+export async function joinClass(code) {
+  if (!hasAccount()) await makeCode();
+  const joined = await postSigned("bli-med", { kode: code });
+  lastSent = "";
   send(); // the name at once, so the teacher sees who came
-  return k;
+  return joined;
 }
-export const forlat = (id) => postOkt("forlat", { id });
-export const nyKlasse = (namn) => postOkt("klasse", { namn });
-// klasse is a class the session teaches, with its pupils' progress
-export const klasse = (id) => medOkt("klasse/" + id);
-export const slettKlasse = (id) => medOkt("klasse/" + id, "DELETE");
-export const taUt = (id, elev) => postOkt("klasse/" + id + "/ut", { elev });
+export const leaveClass = (id) => postSigned("forlat", { id });
+export const newClass = (name) => postSigned("klasse", { namn: name });
+// classView is a class the session teaches, with its pupils' progress
+export const classView = (id) => signed("klasse/" + id);
+export const deleteClass = (id) => signed("klasse/" + id, "DELETE");
+export const removePupil = (id, pupil) =>
+  postSigned("klasse/" + id + "/ut", { elev: pupil });
