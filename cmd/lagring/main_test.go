@@ -258,3 +258,120 @@ func TestAccountCodePasskeySignOut(t *testing.T) {
 		t.Fatalf("after sign-out: %d", w.Code)
 	}
 }
+
+// codeAccount makes an account with a code and gives its session.
+func (x tester) codeAccount() string {
+	var out struct{ Okt string }
+	w := x.do("POST", "/gehoer-lagring/ny-kode", "", nil)
+	json.NewDecoder(w.Body).Decode(&out)
+	if out.Okt == "" {
+		x.t.Fatalf("ingen økt: %d %s", w.Code, w.Body)
+	}
+	return out.Okt
+}
+
+func TestClasses(t *testing.T) {
+	x := newTester(t)
+	teacher, pupil, other := x.codeAccount(), x.codeAccount(), x.codeAccount()
+
+	// the pupil's progress, as the page sends it
+	doc := map[string]any{"versjon": 1, "namn": "Kari", "filer": map[string]string{
+		progressKey: `{"xp":120,"bestLevel":4,"streakDays":3,` +
+			`"streakLast":"2026-12-12","stars":2,"scores":{"fri":40}}`}}
+	if w := x.do("PUT", "/gehoer-lagring/framgang", pupil, doc); w.Code != 204 {
+		t.Fatalf("framgang: %d %s", w.Code, w.Body)
+	}
+
+	var made struct{ ID, Namn, Kode string }
+	w := x.do("POST", "/gehoer-lagring/klasse", teacher,
+		map[string]string{"namn": "8B musikk"})
+	json.NewDecoder(w.Body).Decode(&made)
+	if w.Code != 200 || !classCodeRE.MatchString(made.Kode) {
+		t.Fatalf("ny klasse: %d %s", w.Code, w.Body)
+	}
+	if w := x.do("POST", "/gehoer-lagring/klasse", "",
+		map[string]string{"namn": "x"}); w.Code != 401 {
+		t.Fatalf("klasse utan økt: %d", w.Code)
+	}
+
+	// a wrong code is no class; the right one typed a child's way is
+	if w := x.do("POST", "/gehoer-lagring/bli-med", pupil,
+		map[string]string{"kode": "ZZZZZZ"}); w.Code != 404 {
+		t.Fatalf("feil kode: %d", w.Code)
+	}
+	typed := strings.ToLower(made.Kode[:3]) + "-" + made.Kode[3:]
+	for range 2 { // twice is once
+		if w := x.do("POST", "/gehoer-lagring/bli-med", pupil,
+			map[string]string{"kode": typed}); w.Code != 200 {
+			t.Fatalf("bli med: %d %s", w.Code, w.Body)
+		}
+	}
+
+	var seen struct {
+		Namn   string
+		Kode   string
+		Elevar []pupilRow
+	}
+	w = x.do("GET", "/gehoer-lagring/klasse/"+made.ID, teacher, nil)
+	json.NewDecoder(w.Body).Decode(&seen)
+	if w.Code != 200 || len(seen.Elevar) != 1 {
+		t.Fatalf("klassa: %d %s", w.Code, w.Body)
+	}
+	if e := seen.Elevar[0]; e.Namn != "Kari" || e.Nivaa != 4 ||
+		e.Poeng != 120 || e.Dagar != 3 || e.Leksjonar["fri"] != 40 {
+		t.Fatalf("eleven: %+v", e)
+	}
+	// no one but the teacher sees the class: not the pupil, not another
+	for _, who := range []string{pupil, other, ""} {
+		w := x.do("GET", "/gehoer-lagring/klasse/"+made.ID, who, nil)
+		if w.Code == 200 {
+			t.Fatalf("klassa synt til ein annan: %s", w.Body)
+		}
+	}
+
+	var mine struct {
+		Laerar []struct {
+			ID, Kode string
+			Elevar   int
+		}
+		Elev []struct{ ID, Namn, Kode string }
+	}
+	json.NewDecoder(x.do("GET", "/gehoer-lagring/klassar", teacher, nil).Body).Decode(&mine)
+	if len(mine.Laerar) != 1 || mine.Laerar[0].Elevar != 1 || len(mine.Elev) != 0 {
+		t.Fatalf("læraren sine: %+v", mine)
+	}
+	json.NewDecoder(x.do("GET", "/gehoer-lagring/klassar", pupil, nil).Body).Decode(&mine)
+	if len(mine.Elev) != 1 || mine.Elev[0].Namn != "8B musikk" || mine.Elev[0].Kode != "" {
+		t.Fatalf("eleven sine: %+v", mine)
+	}
+
+	// the pupil leaves; another may not take the class away; the teacher may
+	if w := x.do("POST", "/gehoer-lagring/forlat", pupil,
+		map[string]string{"id": made.ID}); w.Code != 204 {
+		t.Fatalf("forlat: %d", w.Code)
+	}
+	w = x.do("GET", "/gehoer-lagring/klasse/"+made.ID, teacher, nil)
+	seen.Elevar = nil
+	json.NewDecoder(w.Body).Decode(&seen)
+	if len(seen.Elevar) != 0 {
+		t.Fatalf("eleven er der enno: %s", w.Body)
+	}
+	if w := x.do("DELETE", "/gehoer-lagring/klasse/"+made.ID, other, nil); w.Code != 404 {
+		t.Fatalf("ein annan sletta klassa: %d", w.Code)
+	}
+	if w := x.do("DELETE", "/gehoer-lagring/klasse/"+made.ID, teacher, nil); w.Code != 204 {
+		t.Fatalf("slett: %d", w.Code)
+	}
+	if w := x.do("POST", "/gehoer-lagring/bli-med", pupil,
+		map[string]string{"kode": made.Kode}); w.Code != 404 {
+		t.Fatalf("koden lever etter klassa: %d", w.Code)
+	}
+}
+
+type pupilRow struct {
+	Namn      string
+	Nivaa     int
+	Poeng     int
+	Dagar     int
+	Leksjonar map[string]int
+}

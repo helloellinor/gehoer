@@ -90,6 +90,10 @@ EMSCRIPTEN_KEEPALIVE void gehoer_mus(void) {
 	printf("mus no: %d,%d\n", GetMouseX(), GetMouseY());
 }
 
+EM_JS(void, gehoer_klar, (void), {
+	if (Module.gehoerKlar) Module.gehoerKlar();
+});
+
 // ramme draws one frame and keeps its time: every 120 frames the mean
 // and the worst are written out, for measuring (meld.js sends them)
 static void ramme(void) {
@@ -104,6 +108,13 @@ static void ramme(void) {
 		glfw_fylg(w, h);
 	}
 	gehoer_frame();
+	// the first frame is drawn: the page takes its loading picture
+	// away (web/tinyweb/start.js), once
+	static int klar;
+	if (!klar) {
+		klar = 1;
+		gehoer_klar();
+	}
 	double ms = emscripten_get_now() - t0;
 	sum += ms;
 	if (ms > worst) worst = ms;

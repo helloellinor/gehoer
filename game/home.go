@@ -24,18 +24,13 @@ func (g *core) homeCards() []button {
 	if !touch && g.topGroups()+4 > 6 {
 		cols = 3 // three rows fit the window
 	}
-	sub := g.homeGroup >= 0
+	sub := g.homeGroup >= 0 || g.atYting
 	if sub && !(touch && portrait()) {
 		cols = 3 // a group's own home: its cards in one row
 	}
 	w = (ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
 	labels := g.homeLabels()
-	// Samling and Tal share one place, each half of it: one row fewer, for
-	// the programs; the same on the phone and with a mouse
-	cells := len(labels) - 1
-	if sub {
-		cells = len(labels) // a group's home has no halves
-	}
+	cells := len(labels)
 	if !touch {
 		// the rows fit between the staff's room and the margin at the foot
 		rows := float32((cells + cols - 1) / cols)
@@ -59,21 +54,8 @@ func (g *core) homeCards() []button {
 	cell := func(i int) rl.Rectangle {
 		return rl.NewRectangle(left+float32(i%cols)*(w+colGap), top+float32(i/cols)*(h+gap), w, h)
 	}
-	if sub {
-		for i, l := range labels {
-			cards = append(cards, button{rect: cell(i), label: l})
-		}
-		return cards
-	}
-	for i, label := range labels[:cells-1] {
-		cards = append(cards, button{rect: cell(i), label: label})
-	}
-	shared := cell(cells - 1)
-	half := (shared.Width - colGap) / 2
-	for j, label := range labels[cells-1:] {
-		r := shared
-		r.X, r.Width = shared.X+float32(j)*(half+colGap), half
-		cards = append(cards, button{rect: r, label: label})
+	for i, l := range labels {
+		cards = append(cards, button{rect: cell(i), label: l})
 	}
 	return cards
 }

@@ -22,6 +22,8 @@ type core struct {
 	// homeGroup: the group whose own home shows its programs as
 	// cards, or -1 for the home screen itself
 	homeGroup int
+	// atYting: the Yting home is open, with Samling and Tal as cards
+	atYting bool
 	// escRect: the Mac's back button, under the title (escButton)
 	escRect rl.Rectangle
 

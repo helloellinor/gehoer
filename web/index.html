@@ -208,11 +208,12 @@
     font-family: ui-monospace, Menlo, monospace; font-size: 1em;
     letter-spacing: .03em; user-select: all;
   }
-  #kode-felt { font: inherit; font-family: ui-monospace, Menlo, monospace; width: 13em; max-width: 100%; padding: .2em .4em; margin: .3em 0; border: 1px solid currentColor; border-radius: .3em; background: transparent; color: inherit; }
+  #kode-felt, #klasse-felt { font: inherit; font-family: ui-monospace, Menlo, monospace; width: 13em; max-width: 100%; padding: .2em .4em; margin: .3em 0; border: 1px solid currentColor; border-radius: .3em; background: transparent; color: inherit; }
   /* the box and its button on one row, the word under the box (Sak 39) */
-  #kode-inn .kode-rad { display: flex; align-items: center; gap: .5rem; }
+  #kode-inn .kode-rad, #klasse-inn .kode-rad { display: flex; align-items: center; gap: .5rem; }
+  #klasse-felt { flex: 0 1 7em; min-width: 0; box-sizing: border-box; text-transform: uppercase; }
   #kode-inn .kode-rad #kode-felt { flex: 0 1 13em; min-width: 0; box-sizing: border-box; }
-  #kode-inn label { display: block; }
+  #kode-inn label, #klasse-inn label { display: block; }
   #inngang .svakt { color: var(--blekk-svakt); }
   #namn-felt { font: inherit; font-size: 1.12em; font-weight: 700; width: 14em; max-width: 100%; padding: .2em .4em; margin: 0; border: 1px solid currentColor; border-radius: .3em; background: transparent; color: inherit; }
   #namn-felt::placeholder { color: var(--blekk-svakt); font-weight: 400; }
@@ -231,7 +232,7 @@
      dark paper brown, so the play button stays the one to take */
   #inngang { --papp: #6b5a45; --paa-papp: #f1ece2; }
   @media (prefers-color-scheme: dark) { #inngang { --papp: #4d4235; --paa-papp: #e6dfd2; } }
-  #inngang :is(#framgang, #passkey-rad, #kode-rad) button.lenkje {
+  #inngang :is(#framgang, #passkey-rad, #kode-rad, #klasse) button.lenkje {
     display: inline-block; margin: .5rem 0 0; padding: .35em 1em .4em;
     background: var(--papp); color: var(--paa-papp); border-radius: .6rem;
     font-size: 1em; text-decoration: none;
@@ -241,8 +242,8 @@
       0 0 14px color-mix(in srgb, var(--papp) 35%, transparent);
     transition: transform .12s ease, box-shadow .2s ease;
   }
-  #inngang :is(#framgang, #passkey-rad, #kode-rad) button.lenkje:hover { transform: translateY(-1px); }
-  #inngang :is(#framgang, #passkey-rad, #kode-rad) button.lenkje:active { transform: translateY(1px); box-shadow:
+  #inngang :is(#framgang, #passkey-rad, #kode-rad, #klasse) button.lenkje:hover { transform: translateY(-1px); }
+  #inngang :is(#framgang, #passkey-rad, #kode-rad, #klasse) button.lenkje:active { transform: translateY(1px); box-shadow:
       inset 0 1px 0 color-mix(in srgb, white 20%, transparent),
       inset 0 -1px 0 color-mix(in srgb, black 30%, transparent),
       0 0 8px color-mix(in srgb, var(--papp) 30%, transparent); }
@@ -673,6 +674,27 @@
           <p class="svakt">Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.</p>
           <p id="kode-vis" hidden><span id="kode-tekst" class="kode"></span><br>Skriv han ned.</p>
           <p class="knappar"><button type="button" class="lenkje" id="vis-kode" hidden>Vis koden</button><button type="button" class="lenkje" id="ny-kode">Ny kode</button></p>
+        </div>
+      </li>
+      <!-- a pupil's class (Sak 218): the code from the teacher; its
+           words are set by the script below, in the page's language -->
+      <li id="klasse" hidden>
+        <span class="ikon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.5"/>
+            <path d="M2.5 20c0-3.3 2.5-5.5 5.500-5.500s5.500 2.200 5.500 5.500M14.500 14.800c3.500-.900 7 1.200 7 5.200"/>
+          </svg>
+        </span>
+        <div>
+          <span class="tittel" id="klasse-tittel"></span>
+          <p id="klasse-med" hidden></p>
+          <p id="klasse-inn" hidden>
+            <span class="kode-rad"><input id="klasse-felt" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC234"><button type="button" class="lenkje" id="klasse-ok"></button></span>
+            <label for="klasse-felt" class="svakt" id="klasse-spurd"></label>
+          </p>
+          <p id="klasse-feil" hidden></p>
+          <p id="klasse-om" class="svakt"></p>
+          <p class="knappar"><button type="button" class="lenkje" id="klasse-ut" hidden></button></p>
         </div>
       </li>
       <li id="heimeskjerm">
@@ -1148,6 +1170,45 @@
   $("hent").addEventListener("click", async () => ferdig(await L.loggInn().catch(() => false)));
   $("kode-ok").addEventListener("click", async () => ferdig(await L.kodeInn($("kode-felt").value).catch(() => false)));
   $("kode-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") $("kode-ok").click(); });
+
+  // The class (Sak 218): a pupil types the teacher's code once; the
+  // teacher then sees the name written above and the progress.
+  $("klasse-tittel").textContent = t("Klasse", "Klasse", "Class");
+  $("klasse-ok").textContent = t("Bli med", "Bli med", "Join");
+  $("klasse-spurd").textContent = t("Klassekode frå læraren",
+    "Klassekode fra læreren", "Class code from your teacher");
+  $("klasse-feil").textContent = t("Fann inga klasse med den koden.",
+    "Fant ingen klasse med den koden.", "No class has that code.");
+  $("klasse-om").textContent = t("Læraren ser namnet ditt og framgangen din.",
+    "Læreren ser navnet ditt og fremgangen din.",
+    "The teacher sees your name and your progress.");
+  $("klasse-ut").textContent = t("Gå ut av klassa", "Gå ut av klassen",
+    "Leave the class");
+  let klassa = null; // the class this account is in, when it is in one
+  async function synKlasse() {
+    if (L.harKonto()) {
+      try { klassa = (await L.klassar()).elev[0] ?? null; } catch { return; }
+    } else klassa = null;
+    $("klasse-med").textContent = klassa ? t("Du er med i ", "Du er med i ",
+      "You are in ") + klassa.namn : "";
+    $("klasse-med").hidden = $("klasse-ut").hidden = !klassa;
+    $("klasse-inn").hidden = !!klassa;
+  }
+  if (L.her()) { $("klasse").hidden = false; synKlasse(); }
+  $("klasse-ok").addEventListener("click", async () => {
+    $("klasse-feil").hidden = true;
+    try { await L.bliMed($("klasse-felt").value); }
+    catch { $("klasse-feil").hidden = false; }
+    $("klasse-felt").value = "";
+    kodeOpen = !!L.kode(); // a code of their own, just made: shown
+    await oppdater();
+    synKlasse();
+  });
+  $("klasse-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") $("klasse-ok").click(); });
+  $("klasse-ut").addEventListener("click", async () => {
+    if (klassa) await L.forlat(klassa.id).catch(() => {});
+    synKlasse();
+  });
 </script>
 </body>
 </html>

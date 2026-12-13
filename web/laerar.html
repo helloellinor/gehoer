@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gehør · Lærarside</title>
+<meta name="robots" content="noindex">
+<style>
+__STIL__
+  /* the teacher's page (Sak 218): the way in's paper and letters, and a
+     table of the class */
+  html, body { overflow: auto; height: auto; }
+  #inngang .ark { max-width: 60rem; }
+  #inngang table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  #inngang th, #inngang td { text-align: left; vertical-align: top;
+    padding: .45rem .9rem .45rem 0; border-top: 1px solid var(--strek); }
+  #inngang th { font-weight: 700; border-top: 0; white-space: nowrap; }
+  #inngang td.tal, #inngang th.tal { text-align: right;
+    font-variant-numeric: tabular-nums; }
+  #inngang .kode { font-family: ui-monospace, Menlo, monospace;
+    font-size: 1.35em; letter-spacing: .12em; user-select: all; }
+  #inngang .rad { display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: .4rem 1.2rem; margin-top: 1.4rem; }
+  #inngang input { font: inherit; padding: .2em .4em; margin: .3em 0;
+    border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    border-radius: .3em; background: transparent; color: inherit; }
+  #inngang h2 { font-size: 1.25em; margin: 2rem 0 0; }
+  #inngang .blandar span { display: block; white-space: nowrap; }
+  #inngang .tom { color: var(--blekk-svakt); }
+  #inngang button.lenkje { font: inherit; color: inherit;
+    text-decoration: underline; text-underline-offset: .2em; }
+</style>
+</head>
+<body class="inngang">
+<main id="inngang"><div class="ark">
+  <h1>Lærarside</h1>
+  <hr>
+
+  <!-- not signed in -->
+  <section id="ute" hidden>
+    <p class="rad">
+      <button type="button" class="lenkje" id="logg-inn" hidden>Logg inn med passkey</button>
+      <button type="button" class="lenkje" id="ny-konto">Lag konto</button>
+    </p>
+    <p class="rad">
+      <input id="kode-felt" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" aria-label="Koden din">
+      <button type="button" class="lenkje" id="kode-ok">Logg inn med kode</button>
+    </p>
+    <p id="inn-feil" hidden>Fann ingen konto.</p>
+  </section>
+  <!-- a code just made, for a device without passkeys: stays in sight -->
+  <p id="ny-kode" hidden>Koden din: <span class="kode" id="ny-kode-tekst"></span><br>Skriv han ned.</p>
+
+  <!-- signed in: the classes -->
+  <section id="inne" hidden>
+    <div id="klassar"></div>
+    <p class="rad">
+      <input id="klasse-namn" maxlength="80" placeholder="Namn på klassa" aria-label="Namn på klassa">
+      <button type="button" class="lenkje" id="ny-klasse">Ny klasse</button>
+    </p>
+    <p class="rad"><button type="button" class="lenkje" id="logg-ut">Logg ut</button></p>
+  </section>
+
+  <!-- one class -->
+  <section id="klasse" hidden>
+    <p class="rad"><button type="button" class="lenkje" id="attende">Alle klassane</button></p>
+    <h2 id="klasse-tittel"></h2>
+    <p class="rad"><span>Klassekode</span><span class="kode" id="klasse-kode"></span></p>
+    <table>
+      <thead><tr>
+        <th>Namn</th><th>Sist øvd</th><th class="tal">Dagar på rad</th>
+        <th class="tal">Nivå</th><th class="tal">Poeng</th>
+        <th class="tal">Svar</th><th class="tal">Rett</th><th>Blandar mest</th><th></th>
+      </tr></thead>
+      <tbody id="elevar"></tbody>
+    </table>
+    <p id="ingen" class="tom" hidden>Ingen elevar enno.</p>
+    <p class="rad"><button type="button" class="lenkje" id="oppdater">Oppdater</button>
+      <button type="button" class="lenkje" id="slett">Slett klassa</button></p>
+  </section>
+</div></main>
+<script type="module">
+  // The teacher's page (Sak 218): the classes the account teaches, and
+  // for each its pupils' progress as the server keeps it
+  // (cmd/lagring/klasse.go), with what each gets right and mixes up as
+  // Gehørsanalyse reckons it.
+  import * as L from "./lagring.js?v=__V__";
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  let open = null; // the class shown, its id
+
+  // when: today's clock, else the day
+  function når(iso) {
+    if (!iso) return "–";
+    const d = new Date(iso), no = new Date();
+    return d.toDateString() === no.toDateString()
+      ? "i dag kl. " + d.toLocaleTimeString("nn-NO", { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleDateString("nn-NO", { day: "numeric", month: "long" });
+  }
+
+  async function syn() {
+    const inne = L.harKonto();
+    $("ute").hidden = inne;
+    $("inne").hidden = !inne || !!open;
+    $("klasse").hidden = !inne || !open;
+    $("logg-inn").hidden = !L.kanPasskey();
+    if (!inne) return;
+    if (open) return synKlasse();
+    let k;
+    try { k = await L.klassar(); } catch { return syn(); } // the session is gone
+    const boks = $("klassar");
+    boks.replaceChildren();
+    for (const c of k.laerar) {
+      const rad = el("p", undefined, "rad");
+      const namn = el("button", c.namn, "lenkje");
+      namn.type = "button";
+      namn.addEventListener("click", () => { open = c.id; syn(); });
+      rad.append(namn, el("span", c.kode, "kode"),
+        el("span", (c.elevar ?? 0) + (c.elevar === 1 ? " elev" : " elevar"), "svakt"));
+      boks.append(rad);
+    }
+  }
+
+  async function synKlasse() {
+    let c;
+    try { c = await L.klasse(open); } catch { open = null; return syn(); }
+    $("klasse-tittel").textContent = c.namn;
+    $("klasse-kode").textContent = c.kode;
+    const body = $("elevar");
+    body.replaceChildren();
+    const elevar = [...c.elevar].sort((a, b) =>
+      (a.namn ?? "").localeCompare(b.namn ?? "", "nn"));
+    $("ingen").hidden = elevar.length > 0;
+    for (const e of elevar) {
+      const tr = el("tr");
+      const slag = e.analyse?.slag ?? [];
+      const alle = slag.reduce((s, x) => s + x.alle, 0);
+      const rett = slag.reduce((s, x) => s + x.rett, 0);
+      // the three mix-ups made most often, of any kind
+      const blandar = slag.flatMap((s) => s.blandar)
+        .sort((a, b) => b.gonger - a.gonger).slice(0, 3);
+      const b = el("td", undefined, "blandar");
+      for (const x of blandar) b.append(el("span", `${x.av} → ${x.med} ×${x.gonger}`));
+      if (!blandar.length) b.append(el("span", "–", "tom"));
+      const ut = el("button", "Ta ut", "lenkje");
+      ut.type = "button";
+      ut.addEventListener("click", async () => {
+        if (!confirm(`Ta ${e.namn || "eleven"} ut av klassa?`)) return;
+        await L.taUt(open, e.elev).catch(() => {});
+        synKlasse();
+      });
+      const sist = e.analyse?.sist || e.lagra;
+      const siste = el("td");
+      siste.append(ut);
+      tr.append(el("td", e.namn || "(utan namn)", e.namn ? "" : "tom"),
+        el("td", når(sist)), el("td", e.dagar, "tal"), el("td", e.nivaa, "tal"),
+        el("td", e.poeng, "tal"), el("td", alle, "tal"),
+        el("td", alle ? Math.round(rett * 100 / alle) + " %" : "–", "tal"), b, siste);
+      body.append(tr);
+    }
+  }
+
+  const etter = (ok) => { $("inn-feil").hidden = !!ok; syn(); };
+  $("logg-inn").addEventListener("click", async () => {
+    try { await L.loggInn(); etter(L.harKonto()); }
+    catch (e) { if (e?.name !== "NotAllowedError") etter(false); }
+  });
+  $("kode-ok").addEventListener("click", async () => {
+    try { await L.kodeInn($("kode-felt").value); etter(L.harKonto()); }
+    catch { etter(false); }
+  });
+  $("kode-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") $("kode-ok").click(); });
+  $("ny-konto").addEventListener("click", async () => {
+    let ok = false;
+    if (L.kanPasskey()) {
+      try { ok = await L.lagPasskey(); }
+      catch (e) { if (e?.name === "NotAllowedError") return; }
+    }
+    if (!ok) { // no passkeys here: a code to write down
+      const kode = await L.lagKode().catch(() => null);
+      if (kode) { $("ny-kode-tekst").textContent = kode; $("ny-kode").hidden = false; }
+    }
+    syn();
+  });
+  $("logg-ut").addEventListener("click", async () => { await L.loggUt(); open = null; syn(); });
+  $("ny-klasse").addEventListener("click", async () => {
+    const namn = $("klasse-namn").value.trim();
+    if (!namn) return;
+    await L.nyKlasse(namn).catch(() => {});
+    $("klasse-namn").value = "";
+    syn();
+  });
+  $("klasse-namn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("ny-klasse").click(); });
+  $("attende").addEventListener("click", () => { open = null; syn(); });
+  $("oppdater").addEventListener("click", () => synKlasse());
+  $("slett").addEventListener("click", async () => {
+    if (!confirm("Slette klassa? Elevane mister ingenting.")) return;
+    await L.slettKlasse(open).catch(() => {});
+    open = null;
+    syn();
+  });
+  syn();
+</script>
+</body>
+</html>

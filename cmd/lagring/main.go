@@ -73,11 +73,14 @@ var idRE = regexp.MustCompile(`^[A-Za-z0-9_-]{16,200}$`)
 func main() {
 	port := flag.String("port", "8735", "port on 127.0.0.1")
 	dir := flag.String("dir", "data", "where the accounts and progress are kept")
+	analyse := flag.String("analyse", "",
+		"where Gehørsanalyse answers, for a class's teacher")
 	flag.Parse()
 	s, err := newServer(*dir)
 	if err != nil {
 		log.Fatal(err)
 	}
+	s.analyse = strings.TrimSuffix(*analyse, "/")
 	log.Printf("lagring svarar på 127.0.0.1:%s, lagrar i %s", *port, *dir)
 	log.Fatal(http.ListenAndServe("127.0.0.1:"+*port, s))
 }
@@ -87,10 +90,14 @@ type server struct {
 	mu         sync.Mutex
 	hits       map[string][]time.Time // writes by address, the last minute
 	challenges map[string]time.Time   // challenges handed out, by when they lapse
+	// analyse is where Gehørsanalyse answers, for a class's teacher
+	// (klasse.go); "": not asked
+	analyse string
 }
 
 func newServer(dir string) (*server, error) {
-	for _, d := range []string{"kontoar", "framgang", "okter", "kodar", "gjester"} {
+	for _, d := range []string{"kontoar", "framgang", "okter", "kodar", "gjester",
+		"klassar", "klassekodar"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			return nil, err
 		}
@@ -129,6 +136,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.putProgress(w, r)
 	case strings.HasPrefix(path, "gjest/") && r.Method == http.MethodPut:
 		s.putGuest(w, r, strings.TrimPrefix(path, "gjest/"))
+	case s.classRoutes(w, r, path):
 	default:
 		http.Error(w, "ukjend", http.StatusNotFound)
 	}
