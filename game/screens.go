@@ -66,7 +66,13 @@ var pages = [...]page{
 
 // updateHome is the home screen, and a group's home under it.
 func (g *Game) updateHome() {
-	if g.homeGroup >= 0 {
+	if g.atYting {
+		// the Yting home: back to the home screen
+		if g.backPressed() {
+			g.atYting = false
+			return
+		}
+	} else if g.homeGroup >= 0 {
 		// a group's home: back to the home screen
 		if g.backPressed() {
 			// a page back to its group, a group to home
@@ -102,6 +108,8 @@ func (g *Game) openHomeCard(i int) {
 		g.screen = screenStats
 	case homeCollection:
 		g.screen = screenCollection
+	case homeYting:
+		g.atYting = true
 	case homeLessons:
 		// a program of the group: its lessons
 		g.group, g.program = g.homeGroup, p

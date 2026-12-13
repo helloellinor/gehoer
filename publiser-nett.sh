@@ -22,12 +22,18 @@ trap 'rm -rf "$LAAS"' EXIT
 trap 'exit 1' INT TERM
 
 ./package-web.sh
+# the game friends play in a browser is the one built with TinyGo and
+# Emscripten, with its whole page round it (package-nettside.sh). The
+# older browser build (build/nett, made by package-web.sh above) is no
+# longer laid out; package-web.sh still bakes the pictures, tunes the
+# piano and draws the icon that the new one uses.
+./package-nettside.sh
 ./package-mac.sh
 
 UT="build/side"
 rm -rf "$UT"
 mkdir -p "$UT"
-cp -R build/nett "$UT/spel"
+cp -R build/tinyweb-side "$UT/spel"
 cp build/Gehoer.apk "$UT/Gehoer.apk"
 # the number of the Android app given out: the app asks for it and, when
 # it is higher than its own, offers the new one (GehoerActivity.askForNewer)
@@ -56,7 +62,7 @@ printf '%s\n%s\n' "$M" "$MACZIP" > "$UT/versjon-mac.txt"
 mb() { echo "$(( ($(stat -f %z "$1") + 524288) / 1048576 )) MB"; }
 # the game's link carries the build's version: a browser that kept an old
 # game page (index.html itself has no version) fetches the new one
-V=$(grep -o 'index.js?v=[a-f0-9]*' build/nett/index.html | cut -d= -f2)
+V=$(grep -o 'start.js?v=[a-f0-9]*' "$UT/spel/index.html" | cut -d= -f2)
 # the way in is the game's own page (web/index.html): the sizes of the
 # downloads into it; the top only sends on to it, so the link people share,
 # old bookmarks and games already on a home screen all come there
@@ -78,12 +84,18 @@ git rev-parse HEAD > "$UT/utgaave.txt"
 # game friends have (…/gehoer/spel/, and …/gehoer/ that sends on to it)
 # is changed by slepp.sh alone, when this has been tested.
 # heim that does not answer fails at once, no hour-long hang (Sak 201)
-ssh -o ConnectTimeout=15 heim 'mkdir -p www/gehoer/prøv'
-# tinyweb/ there is the other browser build (package-tinyweb.sh), laid
-# out by itself: left alone, not swept away with what is not in $UT
-rsync -a --delete --exclude /tinyweb -e 'ssh -o ConnectTimeout=15' \
-	"$UT/" heim:www/gehoer/prøv/
+# A sak's worktree (branch sak/26) has its own place, prøv/26/, so two
+# sessions never lay over each other; main keeps prøv/ and leaves the
+# numbered places be.
+GREIN=$(git branch --show-current)
+case "$GREIN" in
+sak/[0-9]*) STAD="prøv/${GREIN#sak/}" ;;
+*) STAD="prøv" ;;
+esac
+ssh -o ConnectTimeout=15 heim "mkdir -p 'www/gehoer/$STAD'"
+rsync -a --delete --exclude='/[0-9]*/' -e 'ssh -o ConnectTimeout=15' \
+	"$UT/" "heim:www/gehoer/$STAD/"
 # heim's nginx has no TLS; Tailscale Funnel on heim (the node «matrix»)
 # puts HTTPS in front of it, with a Let's Encrypt certificate:
 #   tailscale funnel --bg --https=443 http://127.0.0.1:8736  (snoggvev/framfor → nginx :80)
-echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/prøv/"
+echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/$STAD/"

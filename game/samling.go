@@ -463,7 +463,9 @@ func (g *Game) PreviewCollection() {
 }
 
 // PreviewHome goes back to the home screen.
-func (g *Game) PreviewHome() { g.screen, g.homeGroup = screenHome, -1 }
+func (g *Game) PreviewHome() {
+	g.screen, g.homeGroup, g.atYting = screenHome, -1, false
+}
 
 // colIce is the colour of a freeze: a day the streak survives unplayed.
 var colIce = rl.NewColor(110, 170, 225, 255)

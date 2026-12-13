@@ -1,15 +1,16 @@
 #!/bin/sh
-# Lays the browser build made with TinyGo and Emscripten
-# (package-tinyweb.sh, Sak 206) out on the test link:
-#   …/ellinorlinnea/gehoer/prøv/tinyweb/
+# Builds the game's whole web page into build/tinyweb-side: the game
+# made with TinyGo and Emscripten (package-tinyweb.sh, Sak 206) and
+# everything round it. publiser-nett.sh lays it out as spel/.
 # Two builds under one address (Sak 217): fingers get the phone's
-# layout (finger/), mouse and keys the Mac's (mus/), as the other web
-# build chooses between main-touch.wasm and main.wasm. Round them the
-# same page as the other web build has (web/index.html, by way of
-# cmd/tinyside): the way in, the name and the progress kept on the
-# server, the loading picture, the home screen, and the service worker
-# that keeps the game on the device.
-# The friends' link is not touched (slepp.sh).
+# layout (finger/), mouse and keys the Mac's (mus/); the page fetches
+# the one that fits (web/tinyweb/start.js). Round them web/index.html
+# (by way of cmd/tinyside): the way in, the name and the progress kept
+# on the server, the loading picture, the home screen, the service
+# worker that keeps the game on the device, and the teacher's page
+# (laerar.html, Sak 218).
+# Needs what package-web.sh makes first: the baked pictures
+# (assets/bakt), the tuned piano (build/piano-stemd), build/icon-1024.png.
 set -e
 cd "$(dirname "$0")"
 
@@ -63,9 +64,4 @@ FILER=$(cd "$UT" && find . -type f ! -name index.html | LC_ALL=C sort |
 	sed 's|.*|"&"|' | paste -sd, -)
 sed -e "s|__VERSJON__|$V|" -e "s|__FILER__|[$FILER]|" web/sw.js \
 	> "$UT/sw.js"
-
-# heim that does not answer fails at once
-ssh -o ConnectTimeout=15 heim 'mkdir -p www/gehoer/prøv/tinyweb'
-rsync -a --delete -e 'ssh -o ConnectTimeout=15' \
-	"$UT/" heim:www/gehoer/prøv/tinyweb/
-echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/prøv/tinyweb/"
+echo "Built $UT"
