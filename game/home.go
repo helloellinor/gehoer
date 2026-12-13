@@ -63,7 +63,10 @@ func (g *core) homeCards() []button {
 // drawGroupHeader is a group's home's header: its title and the way
 // back, as a menu page has them.
 func (g *core) drawGroupHeader() {
-	title := g.groups[g.homeGroup].Title
+	title := "Yting" // the Yting home: Samling and Tal
+	if !g.atYting {
+		title = g.groups[g.homeGroup].Title
+	}
 	if touch {
 		g.drawMenuHeader(title, "", true)
 		return
@@ -86,9 +89,12 @@ func (g *core) topGroups() int {
 }
 
 // homeLabels are the titles of the home cards: on the home screen the
-// game, gjentaking, the groups, Samling and Tal; on a group's own home
+// game, gjentaking, the groups and Yting; on a group's own home
 // its programs, under their headings, and free practice.
 func (g *core) homeLabels() []string {
+	if g.atYting {
+		return []string{"Samling", "Tal"}
+	}
 	if g.homeGroup >= 0 {
 		gr := g.groups[g.homeGroup]
 		var labels []string
@@ -107,7 +113,7 @@ func (g *core) homeLabels() []string {
 	for _, gr := range g.groups[:g.topGroups()] {
 		labels = append(labels, gr.Title)
 	}
-	return append(labels, "Samling", "Tal")
+	return append(labels, "Yting")
 }
 
 // homeHeader is the header of the home screen: as tall as the name needs,
@@ -187,7 +193,7 @@ func (g *core) logoX() float32 {
 
 // homeTop is where the cards begin on the home screen.
 func (g *core) homeTop() float32 {
-	if g.homeGroup >= 0 {
+	if g.homeGroup >= 0 || g.atYting {
 		// a group's home: under its title, as a menu's content
 		if touch {
 			return menuTop()
@@ -230,7 +236,7 @@ func (g *core) homeArea() rl.Rectangle {
 }
 
 func (g *core) drawHome() {
-	if g.homeGroup >= 0 {
+	if g.homeGroup >= 0 || g.atYting {
 		g.drawGroupHeader()
 	} else if touch {
 		h, nameTop := g.homeHeader()
@@ -258,7 +264,7 @@ func (g *core) drawHome() {
 		g.drawBeta(margin, base, gehorSize())
 		g.drawMacHomeStatus()
 	}
-	if touch && g.homeGroup < 0 {
+	if touch && g.homeGroup < 0 && !g.atYting {
 		g.drawGear()
 	}
 	g.drawNewer()
@@ -317,6 +323,12 @@ func (g *core) drawHome() {
 		room := b.rect.Height - g.cardBand(i) - g.cardContentH(i, b, ts, size, ab) + g.capOffset(ts)
 		return max(cardMinMargin, min(28, room-cardMinMargin)), ab
 	}
+	// one margin for all cards: the smallest any card needs
+	shared := float32(28)
+	for i, b := range cards {
+		in, _ := inset(i, b)
+		shared = min(shared, in)
+	}
 	for i, b := range cards {
 		fill, ink, statusInk := colButton, colInk, colInk
 		if hovered(b) {
@@ -357,16 +369,8 @@ func (g *core) drawHome() {
 				b.rect.Y += sink
 			}
 		}
-		in, ab := inset(i, b)
-		// the two halves of one place (Samling and Tal) share the smaller
-		// margin, so their titles stand in line; whole cards beside them
-		// keep their own
-		for j, c := range cards {
-			if j != i && c.rect.Y == cards[i].rect.Y && c.rect.Width == cards[i].rect.Width && c.rect.Width < cards[0].rect.Width*0.75 {
-				o, _ := inset(j, c)
-				in = min(in, o)
-			}
-		}
+		_, ab := inset(i, b)
+		in := shared // every title in line (Sak 220)
 		x := b.rect.X + in
 		y := b.rect.Y + in - g.capOffset(ts)
 		// a half card's title steps down in size only where it must, its
@@ -543,11 +547,18 @@ const (
 	homeCollection
 	homeLessons // a program on its group's home
 	homeFree    // free practice on a group's home
+	homeYting   // on the home screen: opens Samling and Tal
 )
 
 // homeKind is what home card i is, and for a group or a program which
 // one.
 func (g *core) homeKind(i int) (kind, program int) {
+	if g.atYting {
+		if i == 0 {
+			return homeCollection, -1
+		}
+		return homeStats, -1
+	}
 	if g.homeGroup >= 0 {
 		gr := g.groups[g.homeGroup]
 		if i < len(gr.Subs) {
@@ -565,10 +576,8 @@ func (g *core) homeKind(i int) (kind, program int) {
 		return homeReview, -1
 	case i-2 < n:
 		return homeProgram, i - 2 // a group
-	case i-2 == n:
-		return homeCollection, -1
 	}
-	return homeStats, -1
+	return homeYting, -1
 }
 
 // cardText is the description and the status line of home card i.
@@ -595,6 +604,8 @@ func (g *core) cardText(i int) (about, status string) {
 		status = g.collectionStatus()
 	case homeStats:
 		about = "Det du forvekslar oftast."
+	case homeYting:
+		return // the title alone: its cards say the rest
 	case homeLessons:
 		about = g.programs[p].About
 	case homeFree:

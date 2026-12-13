@@ -1,5 +1,5 @@
 // tinyside makes the page of the browser build with TinyGo and
-// Emscripten (publiser-tinyweb.sh) out of the other web build's page,
+// Emscripten (package-nettside.sh) out of the other web build's page,
 // web/index.html: the way in, the name and the progress kept on the
 // server, the loading picture, the home screen and the service worker
 // are the same page for both, kept in one place. What only the other

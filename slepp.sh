@@ -24,7 +24,8 @@ fi
 ssh heim 'set -e; cd www
 	test -f gehoer/prøv/versjon.txt
 	rsync -a --delete --exclude=/prøv/ gehoer/ gehoer-forre/
-	rsync -a --delete --exclude=/prøv/ gehoer/prøv/ gehoer/'
+	rsync -a --delete --exclude=/prøv/ --exclude="/[0-9]*/" \
+		gehoer/prøv/ gehoer/'
 # merk koden som no er ute, so det står i git kva venene har
 H=$(curl -s "${STAD}utgaave.txt")
 N=$(curl -s "${STAD}versjon.txt" | head -1)

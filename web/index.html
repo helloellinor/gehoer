@@ -942,6 +942,10 @@
   // the phone turns.
   for (const t of ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange"])
     window.addEventListener(t, (e) => { e.stopImmediatePropagation(); setTimeout(malKant, 300); }, true);
+  // the browser's own answer, kept before it is hidden below
+  const ektaFull = (Object.getOwnPropertyDescriptor(Document.prototype, "fullscreenElement")
+    || Object.getOwnPropertyDescriptor(Document.prototype, "webkitFullscreenElement") || {}).get;
+  const erFull = () => !!(ektaFull && ektaFull.call(document));
   // raylib also asks these each time the canvas changes size, and puts it
   // back to the screen's CSS size when they say full screen. They say no.
   for (const f of ["fullscreen", "fullScreen", "mozFullScreen", "webkitIsFullScreen", "fullscreenElement"])
@@ -954,7 +958,18 @@
   const somApp = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
   const telefon = matchMedia("(pointer: coarse)").matches;
   const kanFullskjerm = !!document.documentElement.requestFullscreen && !somApp;
+  // full screen is left by a swipe, the back key or another app; a page
+  // may ask again only on a touch, so the next touch in the game takes it
+  // back (as web/tinyweb/side.html; Sak 221)
+  let iSpel = false;
+  if (telefon && kanFullskjerm)
+    for (const t of ["touchend", "click"])
+      addEventListener(t, () => {
+        if (iSpel && !erFull())
+          document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+      }, { capture: true });
   globalThis.gehoerVisSpel = () => {
+    iSpel = true;
     const lasting = document.getElementById("lasting");
     // the press of «Spel i nettlesaren» was the tap: no second one
     if (!telefon || globalThis.gehoerTrykt) { lasting.classList.add("borte"); return; }

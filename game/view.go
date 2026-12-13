@@ -128,7 +128,7 @@ func (g *core) offerBack() {
 		return
 	}
 	// a group's own home goes back to the home screen
-	want := g.screen != screenHome || g.homeGroup >= 0
+	want := g.screen != screenHome || g.homeGroup >= 0 || g.atYting
 	if want != wantsBack || frameBack {
 		wantsBack = want
 		WantBack(want)

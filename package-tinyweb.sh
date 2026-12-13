@@ -63,22 +63,10 @@ if [ -n "$TINYWEB_TOUCH" ]; then
 	OUT="$OUT-touch"
 fi
 mkdir -p "$B/$RLD" "$OUT"
-# raylib sizes the canvas to the page's points; one line in
-# build/raylib-5.5 is mended by hand so it is the screen's own pixels
-# (sharp on a Retina screen and a phone); checked here
-if ! grep -q 'the canvas as the page lays it out' \
-	"$RL/platforms/rcore_web.c"; then
-	echo "rcore_web.c manglar rettinga (lerret i skjermpunkt)" >&2
-	exit 1
-fi
-# miniaudio 0.11.21 (in raylib 5.5) forgets to hand the page its device
-# when the sound has a thread of its own, and stops at the first tap:
-# the line is mended by hand in build/raylib-5.5; checked here
-if [ -n "$TINYWEB_TRAD" ] &&
-	! grep -q 'pDevice:  \$1' "$RL/external/miniaudio.h"; then
-	echo "miniaudio.h manglar rettinga (pDevice i track_device)" >&2
-	exit 1
-fi
+# raylib 5.5's source, fetched when it is not here, with the two lines
+# the game needs otherwise (the canvas in the screen's pixels; the
+# sound's device handed to the page): cmd/hentraylib tells of them
+go run ./cmd/hentraylib
 
 # raylib for the web, once (its objects are kept)
 for f in rcore rshapes rtextures rtext utils rmodels raudio; do
