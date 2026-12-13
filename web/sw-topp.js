@@ -5,18 +5,18 @@
 // The page is fetched from the net first, and kept; without net it comes
 // from the store (Sak 34).
 
-const LAGER = "gehoer-topp";
-const TOPP = new URL("./", self.location).href;
+const STORE = "gehoer-topp";
+const TOP = new URL("./", self.location).href;
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(LAGER).then((l) => l.add(TOPP)).catch(() => {}));
+  e.waitUntil(caches.open(STORE).then((l) => l.add(TOP)).catch(() => {}));
 });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 // gives up on the net after a few seconds, or at once without net: behind
-// a VPN a dead net never answers (Sak 39; as snøggHent in spel/sw.js)
-function snøggHent(req, opt, ms = 3500) {
+// a VPN a dead net never answers (Sak 39; as quickFetch in spel/sw.js)
+function quickFetch(req, opt, ms = 3500) {
   // «no net» only shortens the wait: Firefox kept saying it (Sak 114)
   if (self.navigator?.onLine === false) ms = 1000;
   return new Promise((ok, feil) => {
@@ -29,14 +29,14 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || req.mode !== "navigate") return;
   const url = new URL(req.url);
-  if (url.origin + url.pathname !== TOPP && url.origin + url.pathname !== TOPP + "index.html") return;
+  if (url.origin + url.pathname !== TOP && url.origin + url.pathname !== TOP + "index.html") return;
   e.respondWith((async () => {
     try {
-      const svar = await snøggHent(req, { cache: "no-cache" });
-      if (svar.ok) await (await caches.open(LAGER)).put(TOPP, svar.clone());
-      return svar;
+      const res = await quickFetch(req, { cache: "no-cache" });
+      if (res.ok) await (await caches.open(STORE)).put(TOP, res.clone());
+      return res;
     } catch {
-      return (await caches.match(TOPP)) ?? Response.error();
+      return (await caches.match(TOP)) ?? Response.error();
     }
   })());
 });

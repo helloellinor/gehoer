@@ -62,6 +62,6 @@ go run ./cmd/webpage -laerar "$V" < web/index.html > "$OUT/teacher.html"
 FILES=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort |
 	sed -E "s#^(\./(.*\.js|.*\.wasm|index\.data))\$#\1?v=$V#" |
 	sed 's|.*|"&"|' | paste -sd, -)
-sed -e "s|__VERSJON__|$V|" -e "s|__FILER__|[$FILES]|" web/sw.js \
+sed -e "s|__VERSION__|$V|" -e "s|__FILES__|[$FILES]|" web/sw.js \
 	> "$OUT/sw.js"
 echo "Built $OUT"
