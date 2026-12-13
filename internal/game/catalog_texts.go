@@ -96,7 +96,7 @@ var catalog = []wholeText{
 	{
 		key: "om %d minutt",
 		nn:  "om %d minutt",
-		nb:  "om %d minutt",
+		nb:  "om %d minutter",
 		en:  "in %d minutes",
 	},
 
@@ -155,7 +155,7 @@ var catalog = []wholeText{
 
 	{
 		key: "Ny medalje!",
-		nn:  "Ny medalje!",
+		nn:  "Nytt heidersteikn!",
 		nb:  "Ny medalje!",
 		en:  "New medal!",
 	},
@@ -185,7 +185,7 @@ var catalog = []wholeText{
 
 	{
 		key: "Spel om att",
-		nn:  "Spel om att",
+		nn:  "Spel om",
 		nb:  "Spill igjen",
 		en:  "Play again",
 	},
@@ -206,8 +206,8 @@ var catalog = []wholeText{
 
 	{
 		key: "Sjå resultatet",
-		nn:  "Sjå resultatet",
-		nb:  "Se resultatet",
+		nn:  "Sjå utfallet",
+		nb:  "Se utfallet",
 		en:  "See the result",
 	},
 
@@ -335,15 +335,15 @@ var catalog = []wholeText{
 
 	{
 		key: "Det du har lært, att før du gløymer det.",
-		nn:  "Det du har lært, att før du gløymer det.",
-		nb:  "Det du har lært, igjen før du glemmer det.",
+		nn:  "Det du har lært, kjem attende før du får gløymd det.",
+		nb:  "Det du har lært, kommer tilbake før du får glemt det.",
 		en:  "What you have learned, again before you forget it.",
 	},
 
 	{
 		key: "Ingen kort enno. Ta ein leksjon først.",
-		nn:  "Ingen kort enno. Ta ein leksjon først.",
-		nb:  "Ingen kort ennå. Ta en leksjon først.",
+		nn:  "Inkje kort enno. Ta ein leksjon først.",
+		nb:  "Intet kort ennå. Ta en leksjon først.",
 		en:  "No cards yet. Take a lesson first.",
 	},
 
@@ -363,7 +363,7 @@ var catalog = []wholeText{
 
 	{
 		key: "Medaljene dine.",
-		nn:  "Medaljene dine.",
+		nn:  "Heidersteikna dine.",
 		nb:  "Medaljene dine.",
 		en:  "Your medals.",
 	},
@@ -387,7 +387,7 @@ var catalog = []wholeText{
 	{
 		key: "No fekk du ein %d-ar!",
 		nn:  "No fekk du ein %d-ar!",
-		nb:  "Nå fekk du en %d-ar!",
+		nb:  "Nå fikk du en %d-er!",
 		en:  "Now you got a %d-ar!",
 	},
 
@@ -421,7 +421,7 @@ var catalog = []wholeText{
 
 	{
 		key: "Sånn, ja!",
-		nn:  "Sånn, ja!",
+		nn:  "Slik, ja!",
 		nb:  "Sånn, ja!",
 		en:  "That's it!",
 	},
@@ -450,8 +450,8 @@ var catalog = []wholeText{
 	{
 		key: "Dine evner veks",
 		nn:  "Dine evner veks",
-		nb:  "Dine evner veks",
-		en:  "Dine evner veks",
+		nb:  "Evnene dine vokser",
+		en:  "Your skills are growing!",
 	},
 
 	{
@@ -505,7 +505,7 @@ var catalog = []wholeText{
 	{
 		key: "Børsta",
 		nn:  "Børsta",
-		nb:  "Børsta",
+		nb:  "Børstet",
 		en:  "Brushed",
 	},
 
@@ -521,7 +521,7 @@ var catalog = []wholeText{
 	{
 		key: "Hentar …",
 		nn:  "Hentar …",
-		nb:  "Hentar …",
+		nb:  "Henter …",
 		en:  "Fetching …",
 	},
 
@@ -662,8 +662,8 @@ var catalog = []wholeText{
 
 	{
 		key: "Dur mot moll på gehør, og dei sju tonetrinna.",
-		nn:  "Dur mot moll på gehør, og dei sju tonetrinna.",
-		nb:  "Dur mot moll på gehør, og de sju tonetrinna.",
+		nn:  "Dur eller moll på gehør, og dei sju tonetrinna.",
+		nb:  "Dur eller moll på gehør, og de sju tonetrinnene.",
 		en:  "Major against minor by ear, and the seven scale degrees.",
 	},
 
@@ -761,21 +761,21 @@ var catalog = []wholeText{
 	{
 		key: "Alle intervall oppover",
 		nn:  "Alle intervall oppover",
-		nb:  "Alle intervall oppover",
+		nb:  "Alle intervaller oppover",
 		en:  "All intervals ascending",
 	},
 
 	{
 		key: "Alle intervall nedover",
 		nn:  "Alle intervall nedover",
-		nb:  "Alle intervall nedover",
+		nb:  "Alle intervaller nedover",
 		en:  "All intervals descending",
 	},
 
 	{
 		key: "Alle intervall i samklang",
 		nn:  "Alle intervall i samklang",
-		nb:  "Alle intervall i samklang",
+		nb:  "Alle intervaller i samklang",
 		en:  "All intervals harmonic",
 	},
 
@@ -789,14 +789,14 @@ var catalog = []wholeText{
 	{
 		key: "Les: tersar og kvartar",
 		nn:  "Les: tersar og kvartar",
-		nb:  "Les: terser og kvartar",
+		nb:  "Les: terser og kvarter",
 		en:  "Read: thirds and fourths",
 	},
 
 	{
 		key: "Les: kvartar og kvintar",
 		nn:  "Les: kvartar og kvintar",
-		nb:  "Les: kvartar og kvintar",
+		nb:  "Les: kvarter og kvinter",
 		en:  "Read: fourths and fifths",
 	},
 
@@ -823,9 +823,9 @@ var catalog = []wholeText{
 
 	{
 		key: "Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.",
-		nn:  "Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.",
-		nb:  "Intervallene i F-nøkkel, to oktavar lågare: fra kvint og oktav til alle tolv.",
-		en:  "The intervals in bass clef, two octaves lower: from fifth and octave to all twelve.",
+		nn:  "Intervalla i F-nøkkel, to oktavar lågare.",
+		nb:  "Intervallene i F-nøkkel, to oktaver lavere",
+		en:  "The intervals in bass clef, two octaves lower.",
 	},
 
 	{
@@ -838,28 +838,28 @@ var catalog = []wholeText{
 	{
 		key: "Begge nøklane",
 		nn:  "Begge nøklane",
-		nb:  "Begge nøklane",
+		nb:  "Begge nøklene",
 		en:  "Both clefs",
 	},
 
 	{
 		key: "Sjå notane og bestem intervallet, så lyder det som fasit.",
 		nn:  "Sjå notane og bestem intervallet, så lyder det som fasit.",
-		nb:  "Se notane og bestem intervallet, så lyder det som fasit.",
+		nb:  "Se notene og bestem intervallet, så lyder det som fasit.",
 		en:  "Read the notes and name the interval; then it sounds as the answer.",
 	},
 
 	{
 		key: "Kvartar og kvintar",
 		nn:  "Kvartar og kvintar",
-		nb:  "Kvartar og kvintar",
+		nb:  "Kvarter og kvinter",
 		en:  "Fourths and fifths",
 	},
 
 	{
 		key: "Alle intervall",
 		nn:  "Alle intervall",
-		nb:  "Alle intervall",
+		nb:  "Alle intervaller",
 		en:  "All intervals",
 	},
 
@@ -1062,7 +1062,7 @@ var catalog = []wholeText{
 	{
 		key: "Forteikna til kvar toneart, og den parallelle mollen.",
 		nn:  "Forteikna til kvar toneart, og den parallelle mollen.",
-		nb:  "Forteikna til hver toneart, og den parallelle mollen.",
+		nb:  "Fortegnene til hver toneart, og den parallelle mollen.",
 		en:  "The key signature of every key, and its relative minor.",
 	},
 
@@ -1090,14 +1090,14 @@ var catalog = []wholeText{
 	{
 		key: "Alle toneartane",
 		nn:  "Alle toneartane",
-		nb:  "Alle toneartane",
+		nb:  "Alle toneartene",
 		en:  "All the keys",
 	},
 
 	{
 		key: "Høyr ein skala og svar om han går i dur eller moll.",
 		nn:  "Høyr ein skala og svar om han går i dur eller moll.",
-		nb:  "Hør en skala og svar om han går i dur eller moll.",
+		nb:  "Hør en skala og svar om den går i dur eller moll.",
 		en:  "Hear a scale and answer whether it is major or minor.",
 	},
 
@@ -1118,7 +1118,7 @@ var catalog = []wholeText{
 	{
 		key: "Høyr ein treklang og svar dur eller moll, slik prøva spør.",
 		nn:  "Høyr ein treklang og svar dur eller moll, slik prøva spør.",
-		nb:  "Hør en treklang og svar dur eller moll, slik prøva spør.",
+		nb:  "Hør en treklang og svar dur eller moll, slik prøven spør.",
 		en:  "Hear a triad and answer major or minor, as the exam asks.",
 	},
 
@@ -1132,14 +1132,14 @@ var catalog = []wholeText{
 	{
 		key: "Dur og moll, brotne",
 		nn:  "Dur og moll, brotne",
-		nb:  "Dur og moll, brotne",
+		nb:  "Dur og moll, brutte",
 		en:  "Major and minor, broken",
 	},
 
 	{
 		key: "Ein kadens set tonearten, så kjem éin tone: kva trinn er han?",
 		nn:  "Ein kadens set tonearten, så kjem éin tone: kva trinn er han?",
-		nb:  "En kadens set tonearten, så kommer éin tone: hva trinn er han?",
+		nb:  "En kadens setter tonearten, så kommer én tone: hvilket trinn er den?",
 		en:  "A cadence sets the key, then one tone comes: which degree is it?",
 	},
 
@@ -1188,21 +1188,21 @@ var catalog = []wholeText{
 	{
 		key: "Alle sju i fleire toneartar",
 		nn:  "Alle sju i fleire toneartar",
-		nb:  "Alle sju i fleire toneartar",
+		nb:  "Alle sju i flere tonearter",
 		en:  "All seven in several keys",
 	},
 
 	{
 		key: "Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?",
-		nn:  "Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?",
-		nb:  "En kadens set tonearten, så kommer en kadens i en nabotoneart: hva for en?",
+		nn:  "Eit forspel set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?",
+		nb:  "Et forspill setter tonearten, så kommer en kadens i en nabotoneart: hva for en?",
 		en:  "A cadence sets the key, then a cadence in a neighbouring key: which one?",
 	},
 
 	{
 		key: "G og F: eitt steg kvar veg",
 		nn:  "G og F: eitt steg kvar veg",
-		nb:  "G og F: eitt steg hver vei",
+		nb:  "G og F: ett steg hver vei",
 		en:  "G and F: one step each way",
 	},
 
@@ -1230,70 +1230,70 @@ var catalog = []wholeText{
 	{
 		key: "Les: dur og parallellar",
 		nn:  "Les: dur og parallellar",
-		nb:  "Les: dur og parallellar",
+		nb:  "Les: dur og paralleller",
 		en:  "Read: major and relatives",
 	},
 
 	{
 		key: "Mollnaboane a, e og d",
 		nn:  "Mollnaboane a, e og d",
-		nb:  "Mollnaboane a, e og d",
+		nb:  "Mollnaboene a, e og d",
 		en:  "The minor neighbours A, E and D",
 	},
 
 	{
 		key: "Alle naboane til C",
 		nn:  "Alle naboane til C",
-		nb:  "Alle naboane til C",
+		nb:  "Alle naboene til C",
 		en:  "All the neighbours of C",
 	},
 
 	{
 		key: "Les: fleire toneartar",
 		nn:  "Les: fleire toneartar",
-		nb:  "Les: fleire toneartar",
+		nb:  "Les: flere tonearter",
 		en:  "Read: several keys",
 	},
 
 	{
 		key: "Naboane i fleire toneartar",
 		nn:  "Naboane i fleire toneartar",
-		nb:  "Naboane i fleire toneartar",
+		nb:  "Naboene i flere tonearter",
 		en:  "The neighbours in more keys",
 	},
 
 	{
 		key: "Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med.",
-		nn:  "Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med.",
-		nb:  "Alle intervallene uten ende. Vel selv retning og hvilke intervaller som er med.",
+		nn:  "Unedelege intervallar. Vel sjølv retning og kva intervall som er med.",
+		nb:  "Uendelige intervaller. Velg selv retning og hvilke som er med.",
 		en:  "All the intervals, without end. Choose the direction and which intervals are in.",
 	},
 
 	{
 		key: "Alle akkordane utan ende. Vel sjølv kva som er med.",
-		nn:  "Alle akkordane utan ende. Vel sjølv kva som er med.",
-		nb:  "Alle akkordane uten ende. Vel selv hva som er med.",
+		nn:  "Uendelege akkordar. Vel sjølv kva som er med.",
+		nb:  "Uendelige akkorder. Velg selv hva som er med.",
 		en:  "All the chords, without end. Choose which are in.",
 	},
 
 	{
 		key: "Alle skalaene utan ende. Vel sjølv kva som er med.",
-		nn:  "Alle skalaene utan ende. Vel sjølv kva som er med.",
-		nb:  "Alle skalaene uten ende. Vel selv hva som er med.",
+		nn:  "Uendelege skalaer. Vel sjølv kva som er med.",
+		nb:  "Uendelige skalaer. Velg selv hva som er med.",
 		en:  "All the scales, without end. Choose which are in.",
 	},
 
 	{
 		key: "Alle sju trinna utan ende, i fleire toneartar.",
-		nn:  "Alle sju trinna utan ende, i fleire toneartar.",
-		nb:  "Alle sju trinna uten ende, i fleire toneartar.",
+		nn:  "Sju trinn utan ende, i fleire toneartar.",
+		nb:  "Syv trinn uten ende, i flere tonearter.",
 		en:  "All seven degrees, without end, in several keys.",
 	},
 
 	{
 		key: "Alle naboane utan ende, i fleire toneartar.",
 		nn:  "Alle naboane utan ende, i fleire toneartar.",
-		nb:  "Alle naboane uten ende, i fleire toneartar.",
+		nb:  "Alle naboene uten ende, i flere tonearter.",
 		en:  "All the neighbours, without end, in several keys.",
 	},
 
@@ -1327,7 +1327,7 @@ var catalog = []wholeText{
 	{
 		key: "Slaget og dei to halvdelane av det.",
 		nn:  "Slaget og dei to halvdelane av det.",
-		nb:  "Slaget og de to halvdelane av det.",
+		nb:  "Slaget og de to halvdelene av det.",
 		en:  "The beat and its two halves.",
 	},
 
@@ -1347,22 +1347,22 @@ var catalog = []wholeText{
 
 	{
 		key: "Slaget delt i fire: ti-ki-ti-ki.",
-		nn:  "Slaget delt i fire: ti-ki-ti-ki.",
-		nb:  "Slaget delt i fire: ti-ki-ti-ki.",
-		en:  "The beat in four: ti-ki-ti-ki.",
+		nn:  "Slaget delt på fire: ta-ka-ta-ka.",
+		nb:  "Slaget delt på fire: ta-ka-ta-ka.",
+		en:  "The beat in four: ta-ka-ta-ka.",
 	},
 
 	{
 		key: "Lange notar",
 		nn:  "Lange notar",
-		nb:  "Lange notar",
+		nb:  "Lange noter",
 		en:  "Long notes",
 	},
 
 	{
 		key: "Tonar som varer over fleire slag: ta-a.",
-		nn:  "Tonar som varer over fleire slag: ta-a.",
-		nb:  "Tonar som varer over fleire slag: ta-a.",
+		nn:  "Tonar som varer i fleire slag: ta-a.",
+		nb:  "Toner som varer i flere slag: ta-a.",
 		en:  "Tones that last over several beats: ta-a.",
 	},
 
@@ -1376,21 +1376,21 @@ var catalog = []wholeText{
 	{
 		key: "To notar bundne saman til éin lang tone.",
 		nn:  "To notar bundne saman til éin lang tone.",
-		nb:  "To notar bundne saman til éin lang tone.",
+		nb:  "To noter bundet sammen til én lang tone.",
 		en:  "Two notes tied into one long tone.",
 	},
 
 	{
 		key: "Båe hender slår same rytmen.",
 		nn:  "Båe hender slår same rytmen.",
-		nb:  "Båe hender slår same rytmen.",
+		nb:  "Begge hender slår samme rytme.",
 		en:  "Both hands tap the same rhythm.",
 	},
 
 	{
 		key: "Éi hand på slaget, hi midt imillom.",
 		nn:  "Éi hand på slaget, hi midt imillom.",
-		nb:  "Éi hand på slaget, hi midt imillom.",
+		nb:  "Én hånd på slaget, den andre midt imellom.",
 		en:  "One hand on the beat, the other half way between.",
 	},
 
@@ -1404,21 +1404,21 @@ var catalog = []wholeText{
 	{
 		key: "Éi hand held slaget, hi slår rytmen.",
 		nn:  "Éi hand held slaget, hi slår rytmen.",
-		nb:  "Éi hand held slaget, hi slår rytmen.",
+		nb:  "Én hånd holder slaget, den andre slår rytmen.",
 		en:  "One hand keeps the beat, the other taps the rhythm.",
 	},
 
 	{
 		key: "To rytmar",
 		nn:  "To rytmar",
-		nb:  "To rytmar",
+		nb:  "To rytmer",
 		en:  "Two rhythms",
 	},
 
 	{
 		key: "Kvar hand sin eigen rytme.",
 		nn:  "Kvar hand sin eigen rytme.",
-		nb:  "Hver hand sin eigen rytme.",
+		nb:  "Hver hånd sin egen rytme.",
 		en:  "Each hand its own rhythm.",
 	},
 
@@ -1431,8 +1431,8 @@ var catalog = []wholeText{
 
 	{
 		key: "Tri slag i éi hand mot to i hi.",
-		nn:  "Tri slag i éi hand mot to i hi.",
-		nb:  "Tri slag i éi hand mot to i hi.",
+		nn:  "Tre slag i éi hand mot to i hi.",
+		nb:  "Tre slag i én hånd mot to i den andre.",
 		en:  "Three strokes in one hand against two in the other.",
 	},
 
@@ -1446,14 +1446,14 @@ var catalog = []wholeText{
 	{
 		key: "Med stavingar",
 		nn:  "Med stavingar",
-		nb:  "Med stavingar",
+		nb:  "Med stavelser",
 		en:  "With syllables",
 	},
 
 	{
 		key: "Les med stavingar",
 		nn:  "Les med stavingar",
-		nb:  "Les med stavingar",
+		nb:  "Les med stavelser",
 		en:  "Read with syllables",
 	},
 
@@ -1467,28 +1467,28 @@ var catalog = []wholeText{
 	{
 		key: "Høyr ein rytme, slå han inn og lær å lesa han.",
 		nn:  "Høyr ein rytme, slå han inn og lær å lesa han.",
-		nb:  "Hør en rytme, slå han inn og lær å lesa han.",
+		nb:  "Hør en rytme, slå den inn og lær å lese den.",
 		en:  "Hear a rhythm, tap it back and learn to read it.",
 	},
 
 	{
 		key: "Slaget og delingane av det, lange notar, pausar og bogar.",
 		nn:  "Slaget og delingane av det, lange notar, pausar og bogar.",
-		nb:  "Slaget og delingane av det, lange notar, pausar og bogar.",
+		nb:  "Slaget og delingene av det, lange noter, pauser og buer.",
 		en:  "The beat and its divisions, long notes, rests and ties.",
 	},
 
 	{
 		key: "Båe hender: saman, annankvar og kvar sin rytme.",
 		nn:  "Båe hender: saman, annankvar og kvar sin rytme.",
-		nb:  "Båe hender: saman, annankvar og hver sin rytme.",
+		nb:  "Begge hender: sammen, annenhver og hver sin rytme.",
 		en:  "Both hands: together, by turns and a rhythm each.",
 	},
 
 	{
 		key: "Éi hand",
 		nn:  "Éi hand",
-		nb:  "Éi hand",
+		nb:  "Én hånd",
 		en:  "One hand",
 	},
 
@@ -1502,7 +1502,7 @@ var catalog = []wholeText{
 	{
 		key: "Les og slå taktar utan ende, med alt i.",
 		nn:  "Les og slå taktar utan ende, med alt i.",
-		nb:  "Les og slå taktar uten ende, med alt i.",
+		nb:  "Les og slå takter uten ende, med alt i.",
 		en:  "Read and tap bars without end, with everything in.",
 	},
 
@@ -1525,7 +1525,7 @@ var catalog = []wholeText{
 	{
 		key: "Høgre",
 		nn:  "Høgre",
-		nb:  "Høgre",
+		nb:  "Høyre",
 		en:  "Right",
 	},
 
@@ -1636,7 +1636,7 @@ var catalog = []wholeText{
 	{
 		key: "Svar dei siste 6 månadene",
 		nn:  "Svar dei siste 6 månadene",
-		nb:  "Svar de siste 6 månadene",
+		nb:  "Svar de siste 6 månedene",
 		en:  "Answers, the last 6 months",
 	},
 
@@ -1990,7 +1990,7 @@ var catalog = []wholeText{
 	{
 		key: "komma Endeleg!",
 		nn:  "komma Endeleg!",
-		nb:  "komma Endeleg!",
+		nb:  "komma Endelig!",
 		en:  "komma Endeleg!",
 	},
 
