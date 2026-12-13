@@ -783,8 +783,8 @@
   // English (en) gets English, the first of them that comes in the list.
   globalThis.gehoerSpraak = () => {
     try {
-      const valt = JSON.parse(localStorage["/gehoer-lagra/gehoer/framgang.json"] || "{}").lang;
-      if (valt) return valt;
+      const chosen = JSON.parse(localStorage["/gehoer-lagra/gehoer/framgang.json"] || "{}").lang;
+      if (chosen) return chosen;
     } catch {}
     for (const l of navigator.languages || [navigator.language || ""]) {
       const s = l.toLowerCase();
@@ -798,7 +798,7 @@
   globalThis.gehoerEngelsk = () => gehoerSpraak() === "english";
   if (gehoerEngelsk()) {
     document.documentElement.lang = "en";
-    const ord = new Map([
+    const words = new Map([
       ["Spel i nettlesaren", "Play in the browser"],
       ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
         "In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app."],
@@ -834,15 +834,15 @@
       ["Logg ut", "Sign out"],
     ]);
     document.getElementById("name-field").placeholder = "Your name";
-    const gjennom = document.createTreeWalker(document.getElementById("entry"), NodeFilter.SHOW_TEXT);
-    for (let n; (n = gjennom.nextNode()); ) {
-      const en = ord.get(n.nodeValue.trim()) ?? ord.get(n.nodeValue);
+    const walker = document.createTreeWalker(document.getElementById("entry"), NodeFilter.SHOW_TEXT);
+    for (let n; (n = walker.nextNode()); ) {
+      const en = words.get(n.nodeValue.trim()) ?? words.get(n.nodeValue);
       if (en !== undefined) n.nodeValue = n.nodeValue.startsWith(" ") ? en : n.nodeValue.replace(n.nodeValue.trim(), en);
     }
   }
   if (gehoerBokmal()) {
     document.documentElement.lang = "nb";
-    const ord = new Map([
+    const words = new Map([
       ["Spel i nettlesaren", "Spill i nettleseren"],
       ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
         "Spiller du i nettleseren, er det ingenting å installere, og etter første gang virker det uten nett også. Går spillet tregt, kan du laste ned appen."],
@@ -868,9 +868,9 @@
       ["Kva heiter du?", "Hva heter du?"],
     ]);
     document.getElementById("name-field").placeholder = "Navnet ditt";
-    const gjennom = document.createTreeWalker(document.getElementById("entry"), NodeFilter.SHOW_TEXT);
-    for (let n; (n = gjennom.nextNode()); ) {
-      const nb = ord.get(n.nodeValue.trim()) ?? ord.get(n.nodeValue);
+    const walker = document.createTreeWalker(document.getElementById("entry"), NodeFilter.SHOW_TEXT);
+    for (let n; (n = walker.nextNode()); ) {
+      const nb = words.get(n.nodeValue.trim()) ?? words.get(n.nodeValue);
       if (nb !== undefined) n.nodeValue = n.nodeValue.startsWith(" ") ? nb : n.nodeValue.replace(n.nodeValue.trim(), nb);
     }
   }

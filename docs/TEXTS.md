@@ -436,3 +436,93 @@ still has Norwegian in it, or was not changed at all.
 | 145 | Heilt steg | Helt steg | ? Heilt steg |
 | 259 | heilt steg | helt steg | ? heilt steg |
 | 261 | halvt steg | halvt steg | ? halvt steg |
+
+## web/index.html (the way in)
+
+«?» here: the page's list has no entry for the text,
+and the nynorsk is shown as it is.
+
+| nynorsk | bokmål | English |
+|---|---|---|
+| Gehør | ? | ? |
+| Kva heiter du? | Hva heter du? | What is your name? |
+| Kjekt at du spelar. | ? | Glad you are playing. |
+| Spel i nettlesaren | Spill i nettleseren | Play in the browser |
+| Ta vare på framgangen din | Ta vare på fremgangen din | Keep your progress |
+| Med ein passkey får du han att på alle einingane dine. | Med en passkey får du den tilbake på alle enhetene dine. | With a passkey you get it back on all your devices. |
+| Framgangen din er teken vare på | Fremgangen din er tatt vare på | Your progress is kept |
+| Logg ut | ? | Sign out |
+| Hent framgangen din | Hent fremgangen din | Get your progress |
+| Har du spela før? Logg inn med passkeyen din. | Har du spilt før? Logg inn med passkeyen din. | Played before? Sign in with your passkey. |
+| Eller skriv koden | Eller skriv koden | Or type the code |
+| Fann ingen framgang. | Fant ingen fremgang. | No progress found. |
+| Legg til passkey | ? | Add passkey |
+| Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden. | En annen vei inn: der du ikke har passkeyen, logger du inn med koden. | Another way in: where you do not have the passkey, sign in with the code. |
+| Skriv han ned. | Skriv den ned. | Write it down. |
+| Vis koden | ? | Show the code |
+| Ny kode | ? | New code |
+| Legg til på heimeskjermen | Legg til på Hjem-skjermen | Add to Home Screen |
+| Trykk på Del-knappen | ? | Tap the Share button |
+| nedst i Safari. | ? | ? |
+| Vel «Legg til på Heim-skjerm». | Velg «Legg til på Hjem-skjerm». | Choose “Add to Home Screen”. |
+| Opne menyen ⋮ og vel «Installer». | Åpne menyen ⋮ og velg «Installer». | Open the ⋮ menu and choose “Install”. |
+| Då ligg Gehør på heimeskjermen som ein app, i fullskjerm. | Da ligger Gehør på Hjem-skjermen som en app, i fullskjerm. | Gehør is then on your Home Screen as an app, in full screen. |
+| Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen. | Spiller du i nettleseren, er det ingenting å installere, og etter første gang virker det uten nett også. Går spillet tregt, kan du laste ned appen. | In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app. |
+| Opne fila, og tillat installering når telefonen spør. | Åpne filen, og tillat installering når telefonen spør. | Open the file, and allow the install when the phone asks. |
+| Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel». | Flytt Gehør til Programmer. Første gang: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel». | Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”. |
+| iPhone og iPad | ? | iPhone and iPad |
+| Ingen app enno. Bruk nettversjonen. | Ingen app ennå. Bruk nettversjonen. | No app yet. Use the web version. |
+| Spel i fullskjerm | ? | ? |
+| Kode | ? | Code |
+|  nedst i Safari. |  nederst i Safari. |  at the bottom of Safari. |
+| Hei, | ? | Hi, |
+| Hent | ? | Get |
+|  kl.  |  kl.  |  at  |
+| i dag | i dag | today |
+| Éin passkey | Én passkey | One passkey |
+| Ingen passkey enno | Ingen passkey ennå | No passkey yet |
+| kode | kode | code |
+|  og  |  og  |  and  |
+| Innlogga med  | Innlogget med  | Signed in with  |
+| Innlogga | Innlogget | Signed in |
+|  · Lagringa feilar |  · Lagringen feiler |  · Saving fails |
+|  · Lagra  |  · Lagret  |  · Saved  |
+| Gøym koden | Skjul koden | Hide the code |
+| Lag ein kode | Lag en kode | Make a code |
+| Logg inn | Logg inn | Sign in |
+| Har du skrive ned koden? | Har du skrevet ned koden? | Have you written down the code? |
+| Klasse | Klasse | Class |
+| Bli med | Bli med | Join |
+| Klassekode frå læraren | Klassekode fra læreren | Class code from your teacher |
+| Fann inga klasse med den koden. | Fant ingen klasse med den koden. | No class has that code. |
+| Læraren ser namnet ditt og framgangen din. | Læreren ser navnet ditt og fremgangen din. | The teacher sees your name and your progress. |
+| Gå ut av klassa | Gå ut av klassen | Leave the class |
+| Du er med i  | Du er med i  | You are in  |
+
+## web/teacher.html (the teacher's page)
+
+Nynorsk only: this page has no translations yet.
+
+| nynorsk |
+|---|
+| Lærarside |
+| Logg inn med passkey |
+| Lag konto |
+| Logg inn med kode |
+| Fann ingen konto. |
+| Koden din: |
+| Skriv han ned. |
+| Ny klasse |
+| Logg ut |
+| Alle klassane |
+| Ingen elevar enno. |
+| Slett klassa |
+| Ingen svar enno. |
+| Ta ut av klassa |
+| i dag kl. |
+| sist øvd |
+| dag på rad |
+| dagar på rad |
+| nivå |
+| (utan namn) |
+| Slette klassa? Elevane mister ingenting. |
