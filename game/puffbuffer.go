@@ -3,6 +3,7 @@ package game
 import (
 	"math"
 	"os"
+	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -37,7 +38,10 @@ const (
 	puffSteady   = 3   // frames unchanged before a sticker is stored
 	puffPerFrame = 6   // stored at most so many a frame: no long frame
 	puffMax      = 120 // textures kept at most
-	puffIdle     = 600 // frames unused before a texture is let go
+	// puffBudget: in a browser, stickers are stored in a frame only
+	// so long
+	puffBudget = 3 * time.Millisecond
+	puffIdle   = 600 // frames unused before a texture is let go
 )
 
 var (
@@ -109,12 +113,21 @@ func storePuffs() {
 		return
 	}
 	n := 0
+	var t0 time.Time
+	if tinyweb && len(puffWant) > 0 {
+		t0 = time.Now()
+	}
 	for _, d := range puffWant {
 		if n == puffPerFrame || len(puffStore) >= puffMax {
 			break
 		}
 		storePuff(d)
 		n++
+		// in a browser a new texture is dear (5–12 ms each on a
+		// phone, six of them 76 ms): no more when the time is up
+		if tinyweb && time.Since(t0) > puffBudget {
+			break
+		}
 	}
 	// the rest wait for the next frame, not forgotten
 	puffWant = append(puffWant[:0], puffWant[n:]...)

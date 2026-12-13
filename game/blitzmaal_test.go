@@ -1,0 +1,94 @@
+package game
+
+// A measuring run of Blits (Sak 199, 200): every frame's time, and
+// the slow ones named with what stood on the screen. Run with
+// go test -run TestBlitzFrames -v ./game
+
+import (
+	"fmt"
+	"os"
+	"runtime"
+	"runtime/pprof"
+	"testing"
+	"time"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// raylib wants the main thread: the run is made in TestMain
+func init() { runtime.LockOSThread() }
+
+type logger struct{}
+
+func (logger) Logf(f string, a ...any) { fmt.Printf(f+"\n", a...) }
+
+func TestMain(m *testing.M) {
+	if os.Getenv("BLITZMAAL") != "" {
+		os.Chdir("..") // the assets lie at the project's root
+		blitzFrames(logger{})
+		return
+	}
+	os.Exit(m.Run())
+}
+
+func blitzFrames(t logger) {
+	home, _ := os.MkdirTemp("", "blitzmaal")
+	defer os.RemoveAll(home)
+	os.Setenv("HOME", home)
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(1200, 800, "blitzmaal")
+	defer rl.CloseWindow()
+	rl.SetTargetFPS(60)
+	FitScreen()
+	g := New()
+	g.startBlitz()
+	answered := 0
+	for f := 0; f < 1800; f++ { // some 30 seconds
+		t0 := time.Now()
+		FitScreen()
+		var tb, tp time.Duration
+		if g.screen == screenExercise {
+			a := time.Now()
+			g.buttons = g.choiceButtons()
+			tb = time.Since(a)
+			a = time.Now()
+			g.renderPiano()
+			tp = time.Since(a)
+		}
+		if tb+tp > 40*time.Millisecond {
+			t.Logf("  buttons %v, piano %v", tb, tp)
+		}
+		if p := os.Getenv("BLITZPROF"); p != "" && f == 20 {
+			pf, _ := os.Create(p)
+			pprof.StartCPUProfile(pf)
+		}
+		if os.Getenv("BLITZPROF") != "" && f == 80 {
+			pprof.StopCPUProfile()
+		}
+		t1 := time.Now()
+		g.Update()
+		t2 := time.Now()
+		g.Draw()
+		ms := time.Since(t0).Milliseconds()
+		if ms > 40 {
+			lay := t1.Sub(t0).Milliseconds()
+			upd := t2.Sub(t1).Milliseconds()
+			drw := time.Since(t2).Milliseconds()
+			t.Logf("frame %d: %d ms (lay %d, update %d, draw %d),"+
+				" answered %v, sched %d", f, ms, lay, upd, drw,
+				g.answered, len(g.schedule))
+		}
+		// answer right once the question is open, then go on
+		now := rl.GetTime()
+		open := g.unlockAt > 0 && now > g.unlockAt+0.3
+		if g.screen == screenExercise && !g.answered && open {
+			g.answer(g.q.choice)
+			answered++
+		} else if g.answered && len(g.schedule) == 0 &&
+			g.voice.until < now {
+			g.next()
+		}
+	}
+	t.Logf("answered %d, screen %d, asked %d", answered, g.screen,
+		g.asked)
+}

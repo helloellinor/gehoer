@@ -448,7 +448,7 @@ func (g *Game) updateGameOver() {
 	case escape() || pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case enter() || rl.IsKeyPressed(rl.KeySpace) || pressed(again):
+	case enter() || keyHit(rl.KeySpace) || pressed(again):
 		g.startBlitz()
 	}
 }

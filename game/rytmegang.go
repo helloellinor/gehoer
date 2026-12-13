@@ -462,10 +462,10 @@ func (g *rhythmPage) updateRhythm() {
 	case rhythmWaits:
 		many := false
 		for h := 0; h < r.hands(); h++ {
-			if pressedAt(pads[h]) || rl.IsKeyPressed(keys[h]) {
+			if pressedAt(pads[h]) || keyHit(keys[h]) {
 				r.taps[h] = append(r.taps[h], now)
 				r.lifts[h] = append(r.lifts[h], -1)
-				r.via[h] = rl.IsKeyPressed(keys[h])
+				r.via[h] = keyHit(keys[h])
 				r.downAt[h] = now
 				handClap(h).Play()
 			}
@@ -492,8 +492,8 @@ func (g *rhythmPage) updateRhythm() {
 		}
 		return
 	}
-	enter := rl.IsKeyPressed(rl.KeyEnter) ||
-		rl.IsKeyPressed(rl.KeyKpEnter)
+	enter := keyHit(rl.KeyEnter) ||
+		keyHit(rl.KeyKpEnter)
 	if r.state == rhythmDone && (pressed(next) || enter) {
 		if r.cardID != "" {
 			r.wantNext = true // Game asks the next card

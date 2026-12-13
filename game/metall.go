@@ -57,6 +57,9 @@ func drawFace(base, box rl.Rectangle, c corners, kind faceKind) {
 		g = box // metal is the whole thing: no cushion under
 	}
 	t, _ := faceFor(base, c, kind)
+	if t.ID == 0 {
+		return // worked out on a thread: drawn when it is done
+	}
 	W, H := float32(t.Width), float32(t.Height)
 	end := H / 2                 // an end in the texture: holds its corners
 	endOut := end * g.Height / H // an end on the screen, the same shape
@@ -96,7 +99,9 @@ func faceFor(base rl.Rectangle, c corners, kind faceKind) (
 	t, ok := faceCache[key]
 	if !ok {
 		t = faceTexture(key)
-		faceCache[key] = t
+		if t.ID != 0 { // 0: still worked out on a thread (bakedLater)
+			faceCache[key] = t
+		}
 	}
 	return t, !ok
 }
@@ -108,9 +113,12 @@ func faceTexture(key faceKey) rl.Texture2D {
 	}
 	w, h := key.w, key.h
 	name := fmt.Sprintf("flate-diamant-%d", key.corner)
-	px := baked(name, w, h, func() []color.RGBA {
+	px := bakedLater(name, w, h, func() []color.RGBA {
 		return facePixels(key)
 	})
+	if px == nil {
+		return rl.Texture2D{} // not done yet
+	}
 	t := pixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	return t
@@ -287,7 +295,8 @@ func DrawScaleF() float64 { return float64(DrawScale()) }
 // box in bronze, silver, gold and diamond, and the medal balls beside,
 // into the PNG at path: for choosing one look for all. Run by cmd/sukker.
 func (g *Game) RenderFaceSheet(path string) {
-	const bw, bh, gap, label = 230, 96, 30, 190
+	// a plate is a minor tenth wider than high: 96 × 2^(15/12) = 228
+	const bw, bh, gap, label = 228, 96, 30, 190
 	rows := len(metalLooks)
 	w := int32(label + 4*(bw+gap) + 3*(bh+gap) + gap)
 	h := int32(rows*(bh+gap) + gap)

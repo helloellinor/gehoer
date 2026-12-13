@@ -97,7 +97,8 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	if oneRow {
 		cy = r.Y + r.Height/2
 	}
-	drawSugarStar(x, cy, sr, p.Stars > 0)
+	// the same star as the lesson page's chip (drawStarChip)
+	drawStarOf(x, cy, sr, p.Stars)
 	stars := fmt.Sprint(p.Stars)
 	g.digits(stars, x+sr+12, cy-30*ts/2, 30, colInk)
 	// the streak: under the stars, or lying down after them

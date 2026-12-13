@@ -24,6 +24,13 @@ cp assets/fonts/Leland/Leland.otf assets/fonts/Leland/leland_metadata.json asset
 cp -R assets/piano "$R/assets/"
 cp -R assets/fonts/hus "$R/assets/fonts/"
 cp -R assets/stemme "$R/assets/"
+# the baked metal (game/bakt.go): without them the Mac worked each out
+# in mid-game, and the game froze as a combo came near (Sak 200)
+[ -n "$(ls assets/bakt 2>/dev/null)" ] || {
+	echo "ingen bakte bilete i assets/bakt: køyr package-web.sh" >&2
+	exit 1
+}
+cp -R assets/bakt "$R/assets/"
 cp external/smufl/metadata/glyphnames.json external/smufl/metadata/ranges.json external/smufl/metadata/classes.json "$R/external/smufl/metadata/"
 
 # Icon: one 1024 px drawing, scaled to every size macOS asks for.

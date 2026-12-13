@@ -121,7 +121,7 @@ func (g *Game) Arrange() (turn bool) {
 		}
 		g.saveArrangement()
 	}
-	if !Typing() && rl.IsKeyPressed(rl.KeyR) {
+	if !Typing() && keyHit(rl.KeyR) {
 		for k := range nudges {
 			if len(k) > len(orientation()) && k[:len(orientation())] == orientation() {
 				delete(nudges, k)
@@ -129,7 +129,7 @@ func (g *Game) Arrange() (turn bool) {
 		}
 		g.saveArrangement()
 	}
-	return !Typing() && rl.IsKeyPressed(rl.KeyO)
+	return !Typing() && keyHit(rl.KeyO)
 }
 
 // drawArrange outlines the movable parts with their names and how far

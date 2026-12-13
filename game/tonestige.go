@@ -28,8 +28,9 @@ var stepSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
 var stepNames = [...]string{"do", "re", "mi", "fa", "sol", "la", "ti", "do"}
 
 // startStep opens the tone ladder and asks the first question.
-func (g *Game) startStep(p int) {
-	g.program, g.lessonNo = p, 0
+// Lesson n: 0 in the G clef, 1 in the F clef, 2 either, drawn anew.
+func (g *Game) startStep(p, n int) {
+	g.program, g.lessonNo = p, n
 	g.kind = kindInterval
 	g.stepAsked, g.stepRight = 0, 0
 	g.screen = screenStep
@@ -42,27 +43,57 @@ func (g *Game) stepAt(p int) bool {
 }
 
 // newStepQ picks a neighbouring pair and plays it, nothing shown yet.
+// The pair lies anywhere on the staff and two ledger lines past it:
+// in the G clef A3..C6, in the F clef C2..E4. It goes up or down.
+// Half and whole steps come equally often: the kind is drawn first,
+// then a pair of that kind (E–F and B–C are the half steps).
 func (g *Game) newStepQ() {
-	g.stepI = rand.Intn(len(stepSemis) - 1)
+	g.stepBass = g.lessonNo == 1 || g.lessonNo == 2 && rand.Intn(2) == 0
+	lo, hi := 26, 42 // A3..C6, diatonic
+	if g.stepBass {
+		lo, hi = 14, 30 // C2..E4
+	}
+	half := rand.Intn(2) == 0
+	var pairs []int
+	for d := lo; d < hi; d++ {
+		if halfAbove(d) == half {
+			pairs = append(pairs, d)
+		}
+	}
+	g.stepD = pairs[rand.Intn(len(pairs))]
+	g.stepDown = rand.Intn(2) == 0
 	g.stepShown = false
 	g.playStepPair()
 }
 
-// stepIsHalf reports whether the asked pair is a half step.
-func (g *Game) stepIsHalf() bool {
-	return stepSemis[g.stepI+1]-stepSemis[g.stepI] == 1
+// halfAbove: from the note at diatonic d to the next is a half step,
+// as from E or B (d%7 is 0 for C).
+func halfAbove(d int) bool { return d%7 == 2 || d%7 == 6 }
+
+// diatonicMidi is the white key of diatonic d (28 is C4, midi 60).
+func diatonicMidi(d int) int {
+	return 12*(d/7+1) + stepSemis[d%7]
 }
 
-// playStepPair sounds the two tones, low then high, half a beat apart.
-// It plays straight to the sound (PlayIn), not through g.schedule,
-// which only the exercise screen pumps.
+// stepIsHalf reports whether the asked pair is a half step.
+func (g *Game) stepIsHalf() bool { return halfAbove(g.stepD) }
+
+// stepPair is the pair's two diatonics in the order they sound.
+func (g *Game) stepPair() [2]int {
+	if g.stepDown {
+		return [2]int{g.stepD + 1, g.stepD}
+	}
+	return [2]int{g.stepD, g.stepD + 1}
+}
+
+// playStepPair sounds the two tones in order, half a beat apart.
+// It plays through playLater, not g.schedule, which only the
+// exercise screen pumps.
 func (g *Game) playStepPair() {
 	g.player.Stop()
-	lo := g.pianoLow()
-	for i, s := range []int{stepSemis[g.stepI], stepSemis[g.stepI+1]} {
-		m := lo + s
-		g.player.Load(m)
-		g.player.PlayIn(m, 0.15+float64(i)*0.5)
+	g.later = g.later[:0]
+	for i, d := range g.stepPair() {
+		g.playLater(diatonicMidi(d), 0.15+float64(i)*0.5)
 	}
 }
 
@@ -156,20 +187,22 @@ func (g *Game) stepRungs(trueSpacing bool, top, bottom float32) []button {
 
 // updateStep takes a tap: back, an answer, replay, or the next.
 func (g *Game) updateStep() {
+	g.pumpLater()
 	if g.backPressed() {
+		g.later = g.later[:0]
 		g.player.Stop()
 		g.screen = screenProgram
 		return
 	}
 	l := g.stepLayout()
 	// each button's key, as its label shows it (stepLayout)
-	if rl.IsKeyPressed(rl.KeySpace) || pressed(l.replay) {
+	if keyHit(rl.KeySpace) || pressed(l.replay) {
 		g.playStepPair()
 	}
 	if !g.stepShown {
-		if rl.IsKeyPressed(numberKeys[0]) || pressed(l.halv) {
+		if keyHit(numberKeys[0]) || pressed(l.halv) {
 			g.answerStep(true)
-		} else if rl.IsKeyPressed(numberKeys[1]) || pressed(l.heil) {
+		} else if keyHit(numberKeys[1]) || pressed(l.heil) {
 			g.answerStep(false)
 		}
 		return
@@ -251,9 +284,6 @@ const (
 	honestWidth   = 440
 )
 
-// stepDiatonics are the rungs' notes on the staff, C4..C5.
-var stepDiatonics = [...]int{28, 29, 30, 31, 32, 33, 34, 35}
-
 // drawHonestStaff draws the asked pair on the game's own staff, in
 // top..bottom, with the band round it. After the answer the pair turns
 // right or wrong, and the lines a half step touches (E, B, F) gold.
@@ -262,18 +292,32 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	var pl phoneLayout
 	g.placeStaff(&pl, rl.NewRectangle(0, top, ScreenWidth, bottom-top))
 	width := g.staffWidth()
+	// the places on the staff where a half step starts (E or H), from
+	// just below the bottom line to just above the top one
+	var halves []int
+	for d := g.stepD - 14; d <= g.stepD+14; d++ {
+		if p := g.pos(d); halfAbove(d) && p >= -1 && p <= 8 {
+			halves = append(halves, p)
+		}
+	}
 	gold := func(l int) renderer.Color {
-		if g.stepShown && (l == 0 || l == 2 || l == 4) { // E, H, F
-			return inkStar
+		for _, p := range halves { // a line a half step touches
+			if g.stepShown && (2*l == p || 2*l == p+1) {
+				return inkStar
+			}
 		}
 		return staffInk
 	}
-	sb := g.drawStaffBlock(width, "gClef", pl.staff, gold)
+	clef := "gClef"
+	if g.stepBass {
+		clef = "fClef"
+	}
+	sb := g.drawStaffBlock(width, clef, pl.staff, gold)
 	defer sb.done()
 	if g.stepShown {
 		// the half steps are gaps, not lines: a gold strip from the
-		// lower place to the upper, E–F, H–C and E–F at the top
-		for _, p := range []int{0, 4, 7} {
+		// lower place to the upper, E–F and H–C
+		for _, p := range halves {
 			hi := engraver.PosY(sb.y, p+1)
 			lo := engraver.PosY(sb.y, p)
 			strip := rl.NewRectangle(sb.x, hi, width, lo-hi)
@@ -290,9 +334,8 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 		}
 	}
 	notes := make([]staffNote, 2)
-	for k := range notes {
+	for k, d := range g.stepPair() {
 		x := sb.x + honestLead + float32(k)*honestSpacing
-		d := stepDiatonics[g.stepI+k]
 		notes[k] = staffNote{t: tone{diatonic: d}, x: x, color: ink}
 	}
 	// the band round the pair, as the exercise staff pads it
@@ -307,10 +350,11 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 }
 
 // PreviewStep opens the ladder, answered, for a screenshot (forsyn).
-func (g *Game) PreviewStep() {
+// Lesson n: 0 in the G clef, 1 in the F clef.
+func (g *Game) PreviewStep(n int) {
 	for p, pr := range g.programs {
 		if pr.Step {
-			g.startStep(p)
+			g.startStep(p, n)
 			g.answerStep(true)
 			return
 		}

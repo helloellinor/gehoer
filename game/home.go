@@ -477,7 +477,7 @@ func (g *core) drawHome() {
 }
 
 // cardGap is the room between the title, the description and the status.
-const cardGap = 14
+const cardGap = cardMinMargin * minorThird // a minor third: 14.3
 
 // cardBand is the height of a home card's bar along its bottom edge, if any.
 func (g *core) cardBand(i int) float32 {

@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"math"
 	"os"
+	"strconv"
 
 	"gehoer/pute"
 
@@ -28,18 +29,15 @@ var faceMetals = []string{"bronse", "sylv", "gull"}
 // matt; pute's own satin is 0.38, and 0.8 was chosen from pictures
 // (Sak 153). GEHOER_FRAMLEGG_RU sets it, for such pictures.
 var satinRu = func() float64 {
-	ru := 0.72 // 10 % shinier than 0.8 (2026-12-12)
-	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_RU"), &ru)
-	return ru
+	return envFloat("GEHOER_FRAMLEGG_RU", 0.72) // 10 % shinier than 0.8
 }()
 
 // metalDeep is how much deeper in colour the score box's and the
 // medals' metals are than pute's: each part of the colour raised to
 // it, so 1 is as they were. GEHOER_FRAMLEGG_DJUP sets it (Sak 163).
 var metalDeep = func() float64 {
-	deep := 1.35 // half way from pute's own to 1.7, which was too much
-	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_DJUP"), &deep)
-	return deep
+	// half way from pute's own to 1.7, which was too much
+	return envFloat("GEHOER_FRAMLEGG_DJUP", 1.35)
 }()
 
 // metalMark names the metal's measures now, for the baked pictures.
@@ -183,7 +181,7 @@ func satinFace(key faceKey) rl.Texture2D {
 		e = 3
 		name += "-flat"
 	}
-	px := baked(name, w, h, func() []color.RGBA {
+	px := bakedLater(name, w, h, func() []color.RGBA {
 		// a clear pixel all round: the edge is measured from what
 		// is clear
 		p := e + 1
@@ -200,7 +198,7 @@ func satinFace(key faceKey) rl.Texture2D {
 			m.Djupn *= knappTryktDjupn
 			m.Hoegd = knappTryktHoegd
 		}
-		img := pute.Metall(mask, m)
+		img := metalImage(mask, m)
 		img = img.SubImage(image.Rect(p, p, w+p, h+p)).(*image.NRGBA)
 		px := pixelsOf(img)
 		for i := range px { // only what the box itself covers
@@ -209,6 +207,9 @@ func satinFace(key faceKey) rl.Texture2D {
 		}
 		return px
 	})
+	if px == nil {
+		return rl.Texture2D{} // not done yet (bakedLater)
+	}
 	t := pixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	return t
@@ -233,7 +234,7 @@ func plate(name string, w, h int, deep float64,
 		return cover(x-pad, y-pad)
 	})
 	m.PregDjupn = deep
-	img := pute.Metall(whole, m)
+	img := metalImage(whole, m)
 	px := make([]color.RGBA, w*h)
 	for i := range px {
 		c := img.NRGBAAt(i%w+pad, i/w+pad)
@@ -250,10 +251,19 @@ func plate(name string, w, h int, deep float64,
 // is read at a glance (Sak 154). GEHOER_FRAMLEGG_PREG sets it, for
 // pictures to choose from.
 var pregTone = func() float64 {
-	tone := 0.35
-	fmt.Sscan(os.Getenv("GEHOER_FRAMLEGG_PREG"), &tone)
-	return tone
+	return envFloat("GEHOER_FRAMLEGG_PREG", 0.35)
 }()
+
+// envFloat is the number in the environment variable name, or def. Not
+// fmt.Sscan: it reports a blank as a panic it catches again, and
+// TinyGo in the browser cannot catch it (Sak 206).
+func envFloat(name string, def float64) float64 {
+	v, err := strconv.ParseFloat(os.Getenv(name), 64)
+	if err != nil {
+		return def
+	}
+	return v
+}
 
 // pregFonts are the dot font's digits struck into each metal.
 var pregFonts = map[faceKind]rl.Font{}
@@ -275,23 +285,39 @@ func (g *kit) pregFont(kind faceKind) rl.Font {
 			int64(rec.Width), int64(rec.Height))
 	}
 	name := fmt.Sprintf("sifre-%s-%x", faceMetals[kind], uint64(place))
-	atlas := baked(name, W, H, func() []color.RGBA {
+	// the glyphs' shapes are read here, on the main thread: raylib may
+	// be called from nowhere else; the metal is worked out on a thread
+	// of its own (bakedLater, Sak 204)
+	type glyph struct {
+		x, y, w, h int
+		alpha      []float64
+	}
+	var glyphs []glyph
+	for _, r := range "0123456789" {
+		gi := rl.GetGlyphInfo(f, r)
+		rec := rl.GetGlyphAtlasRec(f, r)
+		w, h := int(gi.Image.Width), int(gi.Image.Height)
+		if w == 0 || h == 0 {
+			continue
+		}
+		cols := rl.LoadImageColors(&gi.Image)
+		alpha := make([]float64, w*h)
+		for i := range alpha {
+			alpha[i] = float64(cols[i].A) / 255
+		}
+		rl.UnloadImageColors(cols)
+		glyphs = append(glyphs,
+			glyph{int(rec.X), int(rec.Y), w, h, alpha})
+	}
+	atlas := bakedLater(name, W, H, func() []color.RGBA {
 		atlas := blankPixels(W, H, rl.Blank)
-		for _, r := range "0123456789" {
-			gi := rl.GetGlyphInfo(f, r)
-			rec := rl.GetGlyphAtlasRec(f, r)
-			w, h := int(gi.Image.Width), int(gi.Image.Height)
-			if w == 0 || h == 0 {
-				continue
-			}
-			cols := rl.LoadImageColors(&gi.Image)
-			px := plate(faceMetals[kind], w, h, 5,
+		for _, gl := range glyphs {
+			px := plate(faceMetals[kind], gl.w, gl.h, 5,
 				func(x, y int) float64 {
-					return float64(cols[y*w+x].A) / 255
+					return gl.alpha[y*gl.w+x]
 				})
-			rl.UnloadImageColors(cols)
 			for i, c := range px {
-				x, y := int(rec.X)+i%w, int(rec.Y)+i/w
+				x, y := gl.x+i%gl.w, gl.y+i/gl.w
 				if x < W && y < H {
 					atlas[y*W+x] = c
 				}
@@ -299,6 +325,9 @@ func (g *kit) pregFont(kind faceKind) rl.Font {
 		}
 		return atlas
 	})
+	if atlas == nil {
+		return g.digitFont // not struck yet: the plain digits meanwhile
+	}
 	f.Texture = pixelTexture(W, H, atlas)
 	rl.GenTextureMipmaps(&f.Texture)
 	rl.SetTextureFilter(f.Texture, rl.FilterTrilinear)
@@ -332,8 +361,11 @@ func satinSugar(key sugarKey) rl.Texture2D {
 	const n = sugarPx
 	name := avtrykk(14695981039346656037)
 	name.tekst(fmt.Sprintf("%+v", key))
-	px := baked(fmt.Sprintf("sukker-%x", uint64(name)), n, n,
+	px := bakedLater(fmt.Sprintf("sukker-%x", uint64(name)), n, n,
 		func() []color.RGBA { return satinSugarPixels(key) })
+	if px == nil {
+		return rl.Texture2D{} // not done yet (bakedLater)
+	}
 	t := pixelTexture(n, n, px)
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
@@ -367,7 +399,7 @@ func satinSugarPixels(key sugarKey) []color.RGBA {
 			m = m.Knapp()
 			m.Djupn = 0.6
 		}
-		px = pixelsOf(pute.Metall(coverImage(n, n, at), m))
+		px = pixelsOf(metalImage(coverImage(n, n, at), m))
 	}
 	return px
 }
@@ -379,7 +411,7 @@ func metalPixels(cover []float64, W, H int, depth float64, smooth int,
 	name string) []color.RGBA {
 	m := satinMetal(name, 1)
 	m.DjupnPx, m.Utjamn = depth, float64(smooth)
-	img := pute.Metall(coverImage(W, H, func(x, y int) float64 {
+	img := metalImage(coverImage(W, H, func(x, y int) float64 {
 		return cover[y*W+x]
 	}), m)
 	px := pixelsOf(img)

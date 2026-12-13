@@ -226,6 +226,8 @@ type Program struct {
 	Silent bool
 	// Step: the tone ladder, a screen of its own (tonestige.go).
 	Step bool
+	// KeySigs: faste forteikn, a screen of its own (fasteforteikn.go).
+	KeySigs bool
 }
 
 // Group is one home card and its page: one program, or several that
@@ -281,7 +283,14 @@ func buildGroups(programs []Program) []Group {
 			Kind: kindInterval,
 		},
 		one("akkordar", kindChord),
-		one("skalaer", kindScale),
+		{
+			Title: "Skalaer",
+			About: programs[at("skalaer")].About,
+			Programs: []int{at("skalaer"),
+				at("forteikn")},
+			Headings: []string{"Leksjonar", "Faste forteikn"},
+			Kind:     kindScale,
+		},
 		{
 			Title: "Tonekjønn",
 			About: "Dur mot moll på gehør, " +
@@ -372,7 +381,12 @@ func buildPrograms() []Program {
 			Kind: kindInterval,
 			Step: true,
 			Lessons: []Lesson{
-				{"Tonestige", nil, styleUp, 0, false, false},
+				{"G-nøkkel", nil, styleUp, 0,
+					false, false},
+				{"F-nøkkel", nil, styleUp, 0,
+					false, false},
+				{"Begge nøklane", nil, styleUp, 0,
+					false, false},
 			},
 		},
 		{
@@ -435,6 +449,23 @@ func buildPrograms() []Program {
 				{"Dei sju kyrkjetoneartane", []int{skDur, skDorisk, skFrygisk, skLydisk, skMiksolydisk, skMoll, skLokrisk}, styleUp, 15, false, false},
 				{"Alle skalaer oppover", all(11), styleUp, 20, false, false},
 				{"Alle skalaer nedover", all(11), styleDown, 20, false, false},
+			},
+		},
+		{
+			ID:    "forteikn",
+			Title: "Faste forteikn",
+			About: "Forteikna til kvar toneart, " +
+				"og den parallelle mollen.",
+			Kind:    kindScale,
+			KeySigs: true,
+			// the most signs a lesson's keys have (keySigMax)
+			Lessons: []Lesson{
+				{"Inga eller eitt forteikn", nil, styleUp, 0,
+					false, false},
+				{"Opp til tre", nil, styleUp, 0, false, false},
+				{"Opp til fem", nil, styleUp, 0, false, false},
+				{"Alle toneartane", nil, styleUp, 0,
+					false, false},
 			},
 		},
 		{

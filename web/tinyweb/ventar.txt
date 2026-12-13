@@ -1,0 +1,6 @@
+main
+__main_argc_argv
+InitAudioDevice
+ma_device_init
+ma_device_init_ex
+ma_device_init__webaudio

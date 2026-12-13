@@ -238,7 +238,7 @@ func (g *Game) DrawPanel(x0 float32) {
 		for c := rl.GetCharPressed(); c != 0; c = rl.GetCharPressed() {
 			panel.note += string(rune(c))
 		}
-		if (rl.IsKeyPressed(rl.KeyBackspace) || rl.IsKeyPressedRepeat(rl.KeyBackspace)) && panel.note != "" {
+		if (keyHit(rl.KeyBackspace) || rl.IsKeyPressedRepeat(rl.KeyBackspace)) && panel.note != "" {
 			rs := []rune(panel.note)
 			panel.note = string(rs[:len(rs)-1])
 		}

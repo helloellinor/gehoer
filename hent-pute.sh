@@ -5,5 +5,6 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p pute
-cp ~/snoggvev/pute/pute.go ~/snoggvev/pute/metall.go pute/
+cp ~/snoggvev/pute/pute.go ~/snoggvev/pute/metall.go \
+	~/snoggvev/pute/metallskuggar.go pute/
 gofmt -l pute

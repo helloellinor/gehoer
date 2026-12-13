@@ -15,6 +15,7 @@ const (
 	screenSettings
 	screenRhythm // the rhythm exercise (rytme.go)
 	screenStep   // the tone ladder (tonestige.go)
+	screenKeySig // faste forteikn (fasteforteikn.go)
 )
 
 // page is what a screen is made of. A new screen is one line in pages.
@@ -57,6 +58,9 @@ var pages = [...]page{
 		big: true, noSub: true},
 	screenStep: {
 		update: (*Game).updateStep, draw: (*Game).drawStep,
+		big: true, noSub: true},
+	screenKeySig: {
+		update: (*Game).updateKeySig, draw: (*Game).drawKeySig,
 		big: true, noSub: true},
 }
 

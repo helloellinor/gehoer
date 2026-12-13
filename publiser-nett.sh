@@ -77,8 +77,12 @@ git rev-parse HEAD > "$UT/utgaave.txt"
 # to the test place, …/gehoer/prøv/, which only the tester uses. The
 # game friends have (…/gehoer/spel/, and …/gehoer/ that sends on to it)
 # is changed by slepp.sh alone, when this has been tested.
-ssh heim 'mkdir -p www/gehoer/prøv'
-rsync -a --delete "$UT/" heim:www/gehoer/prøv/
+# heim that does not answer fails at once, no hour-long hang (Sak 201)
+ssh -o ConnectTimeout=15 heim 'mkdir -p www/gehoer/prøv'
+# tinyweb/ there is the other browser build (package-tinyweb.sh), laid
+# out by itself: left alone, not swept away with what is not in $UT
+rsync -a --delete --exclude /tinyweb -e 'ssh -o ConnectTimeout=15' \
+	"$UT/" heim:www/gehoer/prøv/
 # heim's nginx has no TLS; Tailscale Funnel on heim (the node «matrix»)
 # puts HTTPS in front of it, with a Let's Encrypt certificate:
 #   tailscale funnel --bg --https=443 http://127.0.0.1:8736  (snoggvev/framfor → nginx :80)

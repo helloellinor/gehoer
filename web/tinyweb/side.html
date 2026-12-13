@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Gehør</title>
+<style>
+  /* the canvas fills what is seen of the page: fixed to its four
+     edges. 100vh was more than that on a phone, where the browser's
+     address line takes its share, and the picture was stretched.
+     raylib gives it the same share of the screen's pixels. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f6f3ec;
+    touch-action: none; overscroll-behavior: none; }
+  @media (prefers-color-scheme: dark) { html, body { background: #1c1b19; } }
+  /* on an iPhone the strip along the bottom (the home line) is left
+     to the page's colour, as in the other web build */
+  canvas { display: block; position: fixed; left: 0; top: 0;
+    width: 100%; height: calc(100% - env(safe-area-inset-bottom, 0px));
+    outline: none; user-select: none; -webkit-user-select: none;
+    -webkit-touch-callout: none; }
+  /* how far the safe area keeps in from each edge, for the game to
+     read (web/tinyweb/sida.js): the camera's hole lies there */
+  #kant { position: fixed; visibility: hidden; pointer-events: none;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
+</style>
+</head>
+<body>
+<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+<div id="kant"></div>
+<script>
+  var Module = { canvas: document.getElementById('canvas') };
+  // Full screen on a phone, as the other web build has it
+  // (web/index.html, web/index.js). raylib must not hear of it: on its
+  // own it would set the canvas to the screen's size in the page's
+  // points. Stopped on the way down, the event never reaches it; the
+  // game just sees its canvas grow, as when the phone turns.
+  (() => {
+    const names = ['fullscreenchange', 'webkitfullscreenchange',
+      'mozfullscreenchange'];
+    for (const t of names)
+      window.addEventListener(t, (e) => e.stopImmediatePropagation(), true);
+    const proto = Document.prototype;
+    const real = (Object.getOwnPropertyDescriptor(proto, 'fullscreenElement')
+      || Object.getOwnPropertyDescriptor(proto, 'webkitFullscreenElement')
+      || {}).get;
+    const isFull = () => !!(real && real.call(document));
+    for (const f of ['fullscreen', 'fullScreen', 'mozFullScreen',
+      'webkitIsFullScreen', 'fullscreenElement'])
+      Object.defineProperty(document, f, { configurable: true,
+        get: () => (f === 'fullscreenElement' ? null : false) });
+    const app = matchMedia('(display-mode: standalone), ' +
+      '(display-mode: fullscreen)').matches || navigator.standalone;
+    const root = document.documentElement;
+    if (!matchMedia('(pointer: coarse)').matches || app ||
+      !root.requestFullscreen) return;
+    // a page may go into full screen only on a touch: every touch
+    // outside it takes the game in (the first, and the one after a back)
+    for (const t of ['touchend', 'click'])
+      addEventListener(t, () => {
+        if (!isFull())
+          root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      }, { capture: true });
+  })();
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

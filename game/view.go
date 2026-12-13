@@ -102,7 +102,7 @@ func mousePos() rl.Vector2 {
 
 // escape is Esc on a keyboard and the back gesture on a phone.
 func escape() bool {
-	return rl.IsKeyPressed(rl.KeyEscape) || rl.IsKeyPressed(rl.KeyBack) || frameBack
+	return keyHit(rl.KeyEscape) || keyHit(rl.KeyBack) || frameBack
 }
 
 // The back gesture of a phone, and the browser's back. Back, set where
@@ -267,14 +267,17 @@ type headerLayout struct {
 }
 
 // one gap everywhere; a shape inside another by pad has the outer radius less pad (panelRound - pad = small)
-const pad, small, panelRound, margin2 = 24, 12, 36, 24
+const pad, small, margin2 = 24, 12, 24
+
+// panelRound is a fifth over pad: 35.96
+const panelRound = pad * fifth
 
 // the header text: title, the line under it, and the space between
 const titleSize, subSize, titleGap = 32, 20, 8
 
 // menuTitleSize is a menu page's title when no line stands under it: it
 // takes the room the line would have had.
-const menuTitleSize = 46
+const menuTitleSize = labelSize * minorSixth // a minor sixth: 44.4
 
 // headTitleSize is the size of the header's title this frame.
 func headTitleSize() float32 {
@@ -343,7 +346,7 @@ type lineKey struct {
 var wrapped = map[lineKey][]string{}
 
 // headerH is the height of the header panel lying down.
-const headerH = 140
+const headerH = controlH * tritone // a tritone over a control: 141.4
 
 // Cutout is the camera hole in window pixels: left, top, right, bottom; all
 // zero when there is none. The Android build reads it from the phone.

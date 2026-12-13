@@ -51,17 +51,40 @@ func keyClick(out []float64, at int, fc, q, decay, g float64) {
 	}
 }
 
-// keyThwock sounds a key of the keyboard going down, any key from the
-// space bar to the number pad's (letters, digits, space, return, esc,
-// the arrows), as a button on the screen does; the modifiers (shift,
-// ctrl, cmd) lie above the range and stay silent.
+// keyHeard: some screen took a key pressed this frame (keyHit).
+var keyHeard bool
+
+// Basso is the Mac's own «no», for a key no screen takes; the desktop
+// build sets it (main_desktop.go).
+var Basso = func() {}
+
+// keyHit is rl.IsKeyPressed, noting that the key was taken.
+func keyHit(k int32) bool {
+	if rl.IsKeyPressed(k) {
+		keyHeard = true
+		return true
+	}
+	return false
+}
+
+// keyThwock, at the end of a frame, sounds a key of the keyboard gone
+// down, any key from the space bar to the number pad's (letters,
+// digits, space, return, esc, the arrows): a thwock if a screen took
+// it or a field is typed in, Basso if nothing did. The modifiers
+// (shift, ctrl, cmd) lie above the range and stay silent.
 func keyThwock() {
+	heard := keyHeard || Typing()
+	keyHeard = false
 	if touch {
 		return
 	}
 	for k := int32(rl.KeySpace); k <= rl.KeyKpEqual; k++ {
 		if rl.IsKeyPressed(k) {
-			thwock()
+			if heard {
+				thwock()
+			} else {
+				Basso()
+			}
 			return
 		}
 	}

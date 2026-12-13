@@ -1,0 +1,339 @@
+package game
+
+import (
+	"math/rand"
+	"strconv"
+
+	"gehoer/units"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// Faste forteikn (Sak 183): the signature of every key, and the
+// parallel minor that shares it. By turns the question goes both
+// ways: the signs are shown and the key is named on the circle, or
+// the key is named and its place, the number of signs, is chosen.
+// The answer lights the major key and its parallel minor together,
+// one place on the circle, and the scale sounds.
+
+// keySigMax is the most signs the keys of lesson n have.
+var keySigMax = [...]int{1, 3, 5, 6}
+
+// keySigQ is the question on the screen.
+type keySigQ struct {
+	place  int  // the key's place on the circle: 0 is C
+	minor  bool // the minor key of that place is asked
+	toSign bool // the name is shown, the signs are asked
+	shown  bool // answered: the truth is shown
+	chosen int  // the place answered, and its ring (chosenMinor)
+	chMin  bool
+}
+
+// startKeySig opens lesson n and asks the first question.
+func (g *Game) startKeySig(p, n int) {
+	g.program, g.lessonNo = p, n
+	g.kind = kindScale
+	g.screen = screenKeySig
+	g.keySig.toSign = rand.Intn(2) == 0 // the next turns the other way
+	g.newKeySigQ()
+}
+
+// keySigIn reports whether place p is among the lesson's keys.
+func (g *Game) keySigIn(p int) bool {
+	n := circleSigns(p)
+	return max(n, -n) <= keySigMax[g.lessonNo]
+}
+
+// newKeySigQ draws a key of the lesson, turning the question round.
+func (g *Game) newKeySigQ() {
+	q := &g.keySig
+	var places []int
+	for p := range 12 {
+		if g.keySigIn(p) && p != q.place {
+			places = append(places, p)
+		}
+	}
+	q.place = places[rand.Intn(len(places))]
+	q.minor = rand.Intn(2) == 0
+	q.toSign = !q.toSign
+	q.shown = false
+	g.later = g.later[:0]
+	g.player.Stop()
+}
+
+// keySigName is the name of the key asked: «Ess-dur», «c-moll».
+func (g *Game) keySigName() string {
+	major, minor := circleNames()
+	if g.keySig.minor {
+		return minor[g.keySig.place] + "-moll"
+	}
+	return major[g.keySig.place] + "-dur"
+}
+
+// answerKeySig takes the place tapped and shows the truth.
+func (g *Game) answerKeySig(place int, minor bool) {
+	q := &g.keySig
+	q.shown, q.chosen, q.chMin = true, place, minor
+	g.playKeySigScale()
+}
+
+// keySigRight reports whether the answer given is right. Asked for
+// the signs, the place is enough: both its keys have them.
+func (g *Game) keySigRight() bool {
+	q := g.keySig
+	return q.chosen == q.place && (q.toSign || q.chMin == q.minor)
+}
+
+// playKeySigScale sounds the asked key's scale up, an eighth apart.
+func (g *Game) playKeySigScale() {
+	g.player.Stop()
+	g.later = g.later[:0]
+	tonic := 60 + g.keySig.place*7%12 // seven half steps a place
+	steps := []int{0, 2, 4, 5, 7, 9, 11, 12}
+	if g.keySig.minor {
+		tonic -= 3 // the parallel minor: a minor third under
+		steps = []int{0, 2, 3, 5, 7, 8, 10, 12}
+	}
+	if tonic > 66 {
+		tonic -= 12 // round the middle of the keys
+	}
+	for i, s := range steps {
+		g.playLater(tonic+s, 0.15+float64(i)*0.3)
+	}
+}
+
+// timedTone is a tone waiting for its moment (playLater).
+type timedTone struct {
+	at   float64
+	midi int
+}
+
+// playLater queues a tone delay seconds from now. PlayIn plays at
+// once on the Mac (sound.Ahead is 0), so the screens of their own
+// pump the queue each frame (pumpLater).
+func (g *Game) playLater(midi int, delay float64) {
+	g.player.Load(midi)
+	g.later = append(g.later, timedTone{rl.GetTime() + delay, midi})
+}
+
+// pumpLater plays the queued tones whose moment has come.
+func (g *Game) pumpLater() {
+	now, keep := rl.GetTime(), g.later[:0]
+	for _, t := range g.later {
+		if now >= t.at {
+			g.player.Play(t.midi)
+		} else {
+			keep = append(keep, t)
+		}
+	}
+	g.later = keep
+}
+
+// keySigLayout places the staff, the circle and the two controls.
+type keySigLayout struct {
+	staff, circle rl.Rectangle
+	promptY       float32
+	replay, next  button
+	dockH         float32
+	panels        bool
+}
+
+func (g *Game) keySigLayout() keySigLayout {
+	W, H := ScreenWidth, ScreenHeight
+	var l keySigLayout
+	if touch {
+		l.panels = true
+		hd := header(false)
+		top := hd.panel.Y + hd.panel.Height + pad
+		l.dockH = controlH + 2*pad
+		ctl := row(rl.NewRectangle(pad, H-l.dockH+pad,
+			W-2*pad, controlH), 2)
+		l.replay = button{rect: ctl[0], label: "Spel om att"}
+		l.next = button{rect: ctl[1], label: "Neste"}
+		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
+		ct := l.staff.Y + l.staff.Height + pad
+		l.circle = rl.NewRectangle(margin2, ct, W-2*margin2,
+			H-l.dockH-pad-ct)
+		if !portrait() {
+			// lying down: the staff on the left, the circle on the
+			// right, all the height between header and dock
+			bottom := H - l.dockH - pad
+			// the staff is zoomed to its height (drawStaffBlock):
+			// a height that keeps it inside the left half
+			block := float32(staffBlockBottom - staffBlockTop)
+			h := min(bottom-top,
+				(W/2-2*margin2)*block/(g.staffWidth()+40))
+			l.staff = rl.NewRectangle(0, top+(bottom-top-h)/2,
+				W/2, h)
+			l.circle = rl.NewRectangle(W/2, top, W/2-margin2,
+				bottom-top)
+		}
+		l.promptY = l.circle.Y + l.circle.Height/2
+		return l
+	}
+	col := (W - 3*margin) / 2
+	y := H - buttonH - 40
+	l.replay = button{rect: rl.NewRectangle(margin, y, col, buttonH),
+		label: "Spel om att", key: "mellomrom"}
+	l.next = button{rect: rl.NewRectangle(2*margin+col, y, col, buttonH),
+		label: "Neste", key: "return"}
+	// under the staff's block where it stands now (macStaff), so the
+	// two never meet, whatever the window's size
+	// the staff on the left (macStaff), the circle all the height
+	// beside it, from the staff's top to the controls
+	st := g.macStaff()
+	cx := st.X + st.Width + margin
+	l.circle = rl.NewRectangle(cx, st.Y, W-margin-cx, y-pad-st.Y)
+	l.promptY = l.circle.Y + l.circle.Height/2
+	return l
+}
+
+// keySigSpots are the answers: both rings when the key is asked, the
+// outer ring alone, named by its signs, when the signs are.
+func (g *Game) keySigSpots() []button {
+	major, minor := circleNames()
+	var out []button
+	for ring := range 2 {
+		if ring == 1 && g.keySig.toSign {
+			break
+		}
+		for p := range 12 {
+			r := g.circleSpot(p, ring == 1)
+			name := major[p]
+			switch {
+			case g.keySig.toSign:
+				name = signsLabel(circleSigns(p))
+			case ring == 1:
+				name = minor[p]
+			}
+			out = append(out, button{rect: r, label: name,
+				corners: roundCorners(r, 1)})
+		}
+	}
+	return out
+}
+
+// signsLabel names n signs: «ingen», «3 kryss», «2 b».
+func signsLabel(n int) string {
+	switch {
+	case n > 0:
+		return strconv.Itoa(n) + " kryss"
+	case n < 0:
+		return strconv.Itoa(-n) + " b"
+	}
+	return "ingen"
+}
+
+// updateKeySig takes a tap: back, an answer, replay, or the next.
+func (g *Game) updateKeySig() {
+	g.pumpLater()
+	if g.backPressed() {
+		g.later = g.later[:0]
+		g.player.Stop()
+		g.screen = screenProgram
+		return
+	}
+	l := g.keySigLayout()
+	q := &g.keySig
+	if !q.shown {
+		for i, b := range g.keySigSpots() {
+			if g.keySigIn(i%12) && pressed(b) {
+				g.answerKeySig(i%12, i >= 12)
+				return
+			}
+		}
+		return
+	}
+	if keyHit(rl.KeySpace) || pressed(l.replay) {
+		g.playKeySigScale()
+	}
+	if enter() || pressed(l.next) {
+		g.newKeySigQ()
+	}
+}
+
+// keySigMood is a spot's look: its key right, chosen wrong, or out.
+func (g *Game) keySigMood(i int) mood {
+	q := g.keySig
+	p := i % 12
+	switch {
+	case !g.keySigIn(p):
+		return disabled
+	case !q.shown:
+		return neutral
+	case p == q.place: // the key and its parallel, lit together
+		return right
+	case p == q.chosen && (i >= 12) == q.chMin:
+		return wrong
+	}
+	return neutral
+}
+
+// drawKeySig draws the staff, the prompt and the circle.
+func (g *Game) drawKeySig() {
+	title := "Faste forteikn"
+	if touch {
+		g.drawMenuHeader(title, "", true)
+	} else {
+		ty := macTitleY(g.titleFont, macMenuTitle)
+		g.title(title, margin, ty, macMenuTitle, colInk)
+		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+	}
+	l := g.keySigLayout()
+	if l.panels {
+		g.dock(l.dockH)
+	}
+	q := g.keySig
+	// the staff: the signs, unless they are what is asked
+	sb := g.drawStaffBlock(g.staffWidth(), "gClef", l.staff, nil)
+	if !q.toSign || q.shown {
+		after := units.StaffSpacesToPixels(0.6) +
+			g.engraver.GlyphWidth("gClef")
+		g.drawSigns(g.buffer, sb.clefX+after, sb.y,
+			circleSigns(q.place), false, staffInk)
+	}
+	g.buffer.Execute(g.renderer)
+	sb.done()
+	// the prompt: the key's name, or only dur or moll
+	prompt := "dur"
+	if q.minor {
+		prompt = "moll"
+	}
+	if q.toSign || q.shown {
+		prompt = g.keySigName()
+	}
+	// in the ring's middle, never wider than the room inside it
+	c := l.circle
+	d := min(c.Width, c.Height)
+	room := d - 2*outerSpot*d - 2*innerSpot*d - 0.04*d
+	f, size := g.buttonFont, float32(44)
+	for size > 14 && g.widthIn(f, prompt, size) > room {
+		size--
+	}
+	g.centredIn(f, prompt, c.X+c.Width/2,
+		l.promptY-size*textScale()/2, size, colInk)
+	for i, b := range g.keySigSpots() {
+		g.pressable(b, g.keySigMood(i))
+	}
+	if q.shown {
+		g.pressable(l.next, primary)
+		g.pressable(l.replay, neutral)
+	} else {
+		g.pressable(l.next, disabled)
+		g.pressable(l.replay, disabled)
+	}
+}
+
+// PreviewKeySig opens lesson n, a question that way, answered or not.
+func (g *Game) PreviewKeySig(n int, toSign, answered bool) {
+	for p, pr := range g.programs {
+		if pr.KeySigs {
+			g.startKeySig(p, n)
+			g.keySig.toSign = toSign
+			if answered {
+				g.answerKeySig(g.keySig.place, g.keySig.minor)
+			}
+			return
+		}
+	}
+}

@@ -142,6 +142,12 @@ type felt struct {
 
 // lagFelt les forma i src og reiser henne (steg 1–3). Nil: inga form.
 func lagFelt(src image.Image, v Val) *felt {
+	return lagFeltMed(src, v, true)
+}
+
+// lagFeltMed er lagFelt; utan medFarge vert ikkje fargane til forma
+// lesne (metallet har ingen eigen farge): tre tal per piksel spart.
+func lagFeltMed(src image.Image, v Val, medFarge bool) *felt {
 	if v.Overs < 1 {
 		v.Overs = 1
 	}
@@ -155,18 +161,31 @@ func lagFelt(src image.Image, v Val) *felt {
 
 	// 1. forma, i S × S prøver per piksel: dekninga lest bilineært
 	alfa := make([]float64, W*H)
-	farge := make([][3]float64, W*H)
+	var farge [][3]float64
+	if medFarge {
+		farge = make([][3]float64, W*H)
+	}
+	// eit reint dekningsbilete vert lese beinveges, utan omveg um
+	// ein farge for kvar piksel
+	dekning, _ := src.(*image.Alpha)
 	for y := 0; y < H; y++ {
+		if dekning != nil && !medFarge {
+			rad := dekning.Pix[y*dekning.Stride:]
+			for x := 0; x < W; x++ {
+				alfa[y*W+x] = float64(rad[x]) / 255
+			}
+			continue
+		}
 		for x := 0; x < W; x++ {
 			r, g, bl, a := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
 			i := y*W + x
 			alfa[i] = float64(a) / 0xffff
-			if a > 0 { // ikkje førehandsgangen
+			if a > 0 && medFarge { // ikkje førehandsgangen
 				farge[i] = [3]float64{float64(r) / float64(a), float64(g) / float64(a), float64(bl) / float64(a)}
 			}
 		}
 	}
-	if v.Farge != nil {
+	if v.Farge != nil && medFarge {
 		r, g, bl, a := v.Farge.RGBA()
 		f := [3]float64{float64(r) / float64(a), float64(g) / float64(a), float64(bl) / float64(a)}
 		for i := range farge {
@@ -411,33 +430,39 @@ func rampe(cols [][3]float64, stopp []float64, t float64) [3]float64 {
 }
 
 // boksUtjamn er ei boksutjamning med radius r, fyrst bortover, so nedover.
+//
+// Summen glid: for kvar ny prøve kjem éin verdi inn i vindauga og éin
+// gjeng ut, so arbeidet er det same kor breitt vindauga er. Svaret vert
+// lagt attende i v; tmp er arbeidsrom like stort som v.
 func boksUtjamn(v []float64, w, h, r int) []float64 {
-	tmp, ut := make([]float64, len(v)), make([]float64, len(v))
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			sum, n := 0.0, 0
-			for d := -r; d <= r; d++ {
-				if xx := x + d; xx >= 0 && xx < w {
-					sum += v[y*w+xx]
-					n++
-				}
+	tmp := make([]float64, len(v))
+	glid(v, tmp, w, h, 1, w, r) // bortover
+	glid(tmp, v, h, w, w, 1, r) // nedover
+	return v
+}
+
+// glid jamnar ut n liner, kvar m lang: steg er avstanden mellom to
+// prøver i ei line, hopp avstanden mellom to liner.
+func glid(inn, ut []float64, m, n, steg, hopp, r int) {
+	for l := 0; l < n; l++ {
+		p := l * hopp
+		sum, tal := 0.0, 0
+		for i := 0; i <= r && i < m; i++ { // vindauga kring den fyrste
+			sum += inn[p+i*steg]
+			tal++
+		}
+		for i := 0; i < m; i++ {
+			ut[p+i*steg] = sum / float64(tal)
+			if j := i + r + 1; j < m {
+				sum += inn[p+j*steg]
+				tal++
 			}
-			tmp[y*w+x] = sum / float64(n)
+			if j := i - r; j >= 0 {
+				sum -= inn[p+j*steg]
+				tal--
+			}
 		}
 	}
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			sum, n := 0.0, 0
-			for d := -r; d <= r; d++ {
-				if yy := y + d; yy >= 0 && yy < h {
-					sum += tmp[yy*w+x]
-					n++
-				}
-			}
-			ut[y*w+x] = sum / float64(n)
-		}
-	}
-	return ut
 }
 
 // innsideAvstand gjev for kvar prøve i forma kor langt ho ligg frå kanten,

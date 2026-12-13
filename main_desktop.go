@@ -1,4 +1,4 @@
-//go:build !android && !js
+//go:build !android && !js && !tinyweb
 
 package main
 
@@ -15,6 +15,10 @@ func prepare() (width, height int32) {
 	useBundleResources()
 	followSystemTheme()
 	watchForUpdates()
+	game.Basso = func() { // the Mac's «no», for a key nothing takes
+		const basso = "/System/Library/Sounds/Basso.aiff"
+		exec.Command("afplay", basso).Start()
+	}
 	return int32(game.ScreenWidth), int32(game.ScreenHeight)
 }
 

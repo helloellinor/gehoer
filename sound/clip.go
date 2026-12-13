@@ -3,6 +3,9 @@
 package sound
 
 import (
+	"strconv"
+	"time"
+
 	"gehoer/fil"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -24,7 +27,28 @@ func LoadClip(path string) *Clip {
 	if !Has(path) {
 		return nil
 	}
-	return clipOf(rl.LoadWave(path))
+	// unpacked ahead, on a thread of its own, where there is one
+	if w, _, ok := unpackedAhead(path); ok {
+		return clipOf(w)
+	}
+	t := time.Now()
+	c := clipOf(rl.LoadWave(path))
+	if len(unpacked) < 16 {
+		ms := time.Since(t).Milliseconds()
+		unpacked = append(unpacked, path+" "+strconv.Itoa(int(ms))+" ms")
+	}
+	return c
+}
+
+// unpacked are the recordings unpacked since last asked, each with the
+// time it took: every one is a wait in the frame that asked for it.
+var unpacked []string
+
+// Unpacked gives unpacked, and empties it.
+func Unpacked() []string {
+	u := unpacked
+	unpacked = nil
+	return u
 }
 
 // ClipOf makes a clip of 16 bit mono samples.
@@ -41,7 +65,7 @@ func (c *Clip) Play() { rl.PlaySound(c.snd) }
 
 // PlayIn starts the clip after delay seconds; with Ahead 0 that is now.
 func (c *Clip) PlayIn(delay float64) { c.Play() }
-func (c *Clip) Stop() { rl.StopSound(c.snd) }
+func (c *Clip) Stop()                { rl.StopSound(c.snd) }
 
 // Measure reads the recording at path for its length, onset and peak,
 // without making a sound of it (cmd/ljodmaal, for the browser).

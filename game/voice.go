@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/fil"
 	"math/rand"
 	"sort"
 	"strings"
@@ -184,6 +185,21 @@ func (g *core) cancelTimed() {
 		}
 	}
 	g.voice.timed, g.voice.later = nil, keep
+}
+
+// unpackVoice hands every recording of the language now chosen to the
+// thread that unpacks them ahead (sound.UnpackAhead): English has its
+// own (en-), bokmål its own (bm-) and nynorsk's for the rest.
+func unpackVoice() {
+	var paths []string
+	for _, n := range fil.Namn(strings.TrimSuffix(voiceDir, "/")) {
+		en := strings.HasPrefix(n, "en-")
+		bm := strings.HasPrefix(n, "bm-")
+		if en == english && (!bm || bokmal) {
+			paths = append(paths, voiceDir+n)
+		}
+	}
+	sound.UnpackAhead(paths, false)
 }
 
 // voicePath is the recording of way i of a line, bokmål's own where it

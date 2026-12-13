@@ -50,7 +50,9 @@ func (g *kit) loadFonts() {
 		g.logoBig = rl.LoadFontEx(logoFontPath, 800, []rune("eh\u00f8r"), 4)
 	}
 	// the atlas of the large score is as large as it is drawn
-	g.bigFont = loadFont(settings.DigitFontPath, bigScoreSize*2, []rune("0123456789%"), g.digitFont)
+	g.bigFont = loadFont(settings.DigitFontPath,
+		int32(math.Ceil(bigScoreSize*2)), []rune("0123456789%"),
+		g.digitFont)
 	// the clef is drawn large: no smaller copies, which would let the white
 	// corner raylib keeps in every atlas bleed into it
 	if fil.Finst("assets/fonts/Leland/Leland.otf") {
@@ -67,6 +69,14 @@ func (g *kit) loadFonts() {
 // textIn draws s in the given font, scaled like all text.
 func (g *kit) textIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
 	rl.DrawTextEx(f, tr(s), rl.NewVector2(x, y), size*textScale(), 0, color)
+}
+
+// drawLetters draws s as it is, never put into another language: for
+// a text already in its language and drawn a piece at a time. A piece
+// can be a word of its own in the word list: the lone h of «this» was
+// the tone H, and came out as B, «tBis» (Sak 213).
+func drawLetters(f rl.Font, s string, x, y, size float32, c rl.Color) {
+	rl.DrawTextEx(f, s, rl.NewVector2(x, y), size*textScale(), 0, c)
 }
 
 func (g *kit) widthIn(f rl.Font, s string, size float32) float32 {
