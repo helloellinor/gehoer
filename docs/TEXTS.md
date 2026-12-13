@@ -473,10 +473,10 @@ and the nynorsk is shown as it is.
 | iPhone og iPad | ? | iPhone and iPad |
 | Ingen app enno. Bruk nettversjonen. | Ingen app ennå. Bruk nettversjonen. | No app yet. Use the web version. |
 | Spel i fullskjerm | ? | ? |
-| Kode | ? | Code |
 |  nedst i Safari. |  nederst i Safari. |  at the bottom of Safari. |
 | Hei, | ? | Hi, |
 | Hent | ? | Get |
+| Kode | ? | Code |
 |  kl.  |  kl.  |  at  |
 | i dag | i dag | today |
 | Éin passkey | Én passkey | One passkey |
