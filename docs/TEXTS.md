@@ -501,28 +501,42 @@ and the nynorsk is shown as it is.
 
 ## web/teacher.html (the teacher's page)
 
-Nynorsk only: this page has no translations yet.
+The list «texts» at the top of the page's script.
 
-| nynorsk |
-|---|
-| Lærarside |
-| Logg inn med passkey |
-| Lag konto |
-| Logg inn med kode |
-| Fann ingen konto. |
-| Koden din: |
-| Skriv han ned. |
-| Ny klasse |
-| Logg ut |
-| Alle klassane |
-| Ingen elevar enno. |
-| Slett klassa |
-| Ingen svar enno. |
-| Ta ut av klassa |
-| i dag kl. |
-| sist øvd |
-| dag på rad |
-| dagar på rad |
-| nivå |
-| (utan namn) |
-| Slette klassa? Elevane mister ingenting. |
+| nynorsk | bokmål | English |
+|---|---|---|
+| Lærarside | Lærerside | Teacher's page |
+| Logg inn med passkey | Logg inn med passkey | Sign in with a passkey |
+| Lag konto | Lag konto | Make an account |
+| Koden din | Koden din | Your code |
+| Logg inn med kode | Logg inn med kode | Sign in with a code |
+| Fann ingen konto. | Fant ingen konto. | No account found. |
+| Koden din: | Koden din: | Your code: |
+| Skriv han ned. | Skriv den ned. | Write it down. |
+| Namn på klassa | Navn på klassen | Name of the class |
+| Ny klasse | Ny klasse | New class |
+| Logg ut | Logg ut | Sign out |
+| Alle klassane | Alle klassene | All classes |
+| Klassekode | Klassekode | Class code |
+| Ingen elevar enno. | Ingen elever ennå. | No pupils yet. |
+| Oppdater | Oppdater | Refresh |
+| Slett klassa | Slett klassen | Delete the class |
+| Ingen svar enno. | Ingen svar ennå. | No answers yet. |
+| Ta ut av klassa | Ta ut av klassen | Remove from the class |
+| i dag kl.  | i dag kl.  | today at  |
+| sist øvd  | sist øvd  | last practised  |
+| dag på rad | dag på rad | day in a row |
+| dagar på rad | dager på rad | days in a row |
+| nivå | nivå | level |
+| poeng | poeng | points |
+| svar | svar | answers |
+| rett | rett | right |
+| elev | elev | pupil |
+| elevar | elever | pupils |
+| (utan namn) | (uten navn) | (no name) |
+| %d av %d rette | %d av %d rette | %d of %d right |
+| %d av %d | %d av %d | %d of %d |
+| Blandar | Blander | Mixes up |
+| Slette klassa? Elevane mister ingenting. | Slette klassen? Elevene mister ingenting. | Delete the class? The pupils lose nothing. |
+| Ta %s ut av klassa? | Ta %s ut av klassen? | Remove %s from the class? |
+| eleven | eleven | the pupil |

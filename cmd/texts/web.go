@@ -92,6 +92,22 @@ func indexTexts(page string) []webText {
 func teacherTexts(page string) []webText {
 	var out []webText
 	seen := map[string]bool{}
+	// the page's own list, «const texts = [ … ];»: three strings a row
+	list := ""
+	if at := strings.Index(page, "const texts = ["); at > 0 {
+		list = page[at:]
+		if end := strings.Index(list, "\n  ];"); end > 0 {
+			list = list[:end]
+		}
+	}
+	rows := plainRe.FindAllStringSubmatch(list, -1)
+	for i := 0; i+2 < len(rows); i += 3 {
+		t := webText{unquote(rows[i][1]), unquote(rows[i+1][1]),
+			unquote(rows[i+2][1])}
+		seen[strings.TrimSpace(t.nn)] = true
+		out = append(out, t)
+	}
+	// a text of the page that the list lacks: shown with no translation
 	add := func(s string) {
 		s = strings.TrimSpace(s)
 		if words(s) && !seen[s] && !strings.Contains(s, "./") &&
@@ -104,13 +120,9 @@ func teacherTexts(page string) []webText {
 	if at := strings.Index(body, "<body"); at > 0 {
 		body = body[at:]
 	}
-	for _, s := range strings.Split(tagRe.ReplaceAllString(body, "\n"), "\n") {
+	plain := tagRe.ReplaceAllString(body, "\n")
+	for _, s := range strings.Split(plain, "\n") {
 		add(s)
-	}
-	if at := strings.LastIndex(page, "<script"); at > 0 {
-		for _, g := range plainRe.FindAllStringSubmatch(page[at:], -1) {
-			add(unquote(g[1]))
-		}
 	}
 	return out
 }
@@ -151,12 +163,13 @@ func printWeb(cell func(string) string) (n, missing int) {
 	}
 	if b, err := os.ReadFile("web/teacher.html"); err == nil {
 		fmt.Print("\n## web/teacher.html (the teacher's page)\n\n")
-		fmt.Println("Nynorsk only: this page has no translations yet.")
+		fmt.Println("The list «texts» at the top of the page's script.")
 		fmt.Println()
-		fmt.Println("| nynorsk |")
-		fmt.Println("|---|")
+		fmt.Println("| nynorsk | bokmål | English |")
+		fmt.Println("|---|---|---|")
 		for _, t := range teacherTexts(string(b)) {
-			fmt.Printf("| %s |\n", cell(t.nn))
+			fmt.Printf("| %s | %s | %s |\n",
+				cell(t.nn), mark(t.nb), mark(t.en))
 			n++
 		}
 	}
