@@ -126,11 +126,11 @@ func main() {
 		runtime.MemProfileRate = 1
 		rl.SetTargetFPS(0) // the frame's own time, not the pace
 	}
-	var før runtime.MemStats
+	var before runtime.MemStats
 	var t0 time.Time
 	for frame := 0; !rl.WindowShouldClose(); frame++ {
 		if measure != "" && frame == 30 { // past the first, which load
-			runtime.ReadMemStats(&før)
+			runtime.ReadMemStats(&before)
 			t0 = time.Now()
 			// where the frames' time goes
 			if c, err := os.Create(measure + ".cpu"); err == nil {
@@ -139,11 +139,11 @@ func main() {
 		}
 		if measure != "" && frame == 330 {
 			pprof.StopCPUProfile()
-			var etter runtime.MemStats
-			runtime.ReadMemStats(&etter)
+			var after runtime.MemStats
+			runtime.ReadMemStats(&after)
 			fmt.Printf("per ramme: %d allokeringar, %d byte, %v\n",
-				(etter.Mallocs-før.Mallocs)/300,
-				(etter.TotalAlloc-før.TotalAlloc)/300,
+				(after.Mallocs-before.Mallocs)/300,
+				(after.TotalAlloc-before.TotalAlloc)/300,
 				time.Since(t0)/300)
 			f, _ := os.Create(measure)
 			pprof.Lookup("allocs").WriteTo(f, 0)

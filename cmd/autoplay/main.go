@@ -217,7 +217,7 @@ func main() {
 	fmt.Printf("ferdig: %d trykk, %d av %d svar rette; "+
 		"%.0f ramer (%.0f/s); "+
 		"over 20 ms: %d, over 33 ms: %d, over 50 ms: %d\n",
-		answers, s.rett-s0.rett, s.answers-s0.answers,
+		answers, s.right-s0.right, s.answers-s0.answers,
 		frameCount, frameCount/float64(*seconds), over[0], over[1], over[2])
 	// what Go itself took over each frame: the rest of a slow frame is
 	// the browser's and the graphics card's
@@ -240,7 +240,7 @@ func main() {
 
 // stoda is the game's own count (gehoerStode, internal/game/answerkey_js.go)
 type status struct {
-	answers, rett int
+	answers, right int
 	times         []float64
 	calls         []float64 // calls into raylib each frame
 }
@@ -252,7 +252,7 @@ func state(p *rdp, console string) status {
 	var s status
 	if len(r) >= 3 {
 		json.Unmarshal(r[0], &s.answers)
-		json.Unmarshal(r[1], &s.rett)
+		json.Unmarshal(r[1], &s.right)
 		json.Unmarshal(r[2], &s.times)
 	}
 	if len(r) >= 4 {

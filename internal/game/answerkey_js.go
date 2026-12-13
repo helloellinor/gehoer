@@ -48,10 +48,10 @@ func init() {
 		// gehoerStode: the answers so far and how many were right, and
 		// the time Go took over each frame since last asked, in ms
 		state := func(js.Value, []js.Value) any {
-			rett := 0
+			right := 0
 			for _, r := range g.results {
 				if r {
-					rett++
+					right++
 				}
 			}
 			times := make([]any, len(frameTimes))
@@ -67,7 +67,7 @@ func init() {
 			for i, l := range bakedLog {
 				baked[i] = l
 			}
-			return []any{len(g.results), rett, times, calls, baked}
+			return []any{len(g.results), right, times, calls, baked}
 		}
 		page.Set("gehoerStode", js.FuncOf(state))
 		puffAlways = func() bool {

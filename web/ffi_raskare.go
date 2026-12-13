@@ -21,20 +21,20 @@ var (
 	malloc = Module.Get("_malloc")
 	free   = Module.Get("_free")
 
-	// skraap is a buffer on the JavaScript side that every copy goes
+	// scratch is a buffer on the JavaScript side that every copy goes
 	// through; inn and ut move it into and out of raylib's memory.
-	skraap    js.Value
-	skraapLen int
+	scratch    js.Value
+	scratchLen int
 	inn       = js.Global().Get("Function").New("m", "s", "a", "n", "m.HEAPU8.set(s.subarray(0, n), a)")
 	out       = js.Global().Get("Function").New("m", "s", "a", "n", "s.set(m.HEAPU8.subarray(a, a + n))")
 )
 
-func skraapFor(n int) js.Value {
-	if n > skraapLen {
-		skraapLen = max(n, 2*skraapLen, 4096)
-		skraap = js.Global().Get("Uint8Array").New(skraapLen)
+func scratchFor(n int) js.Value {
+	if n > scratchLen {
+		scratchLen = max(n, 2*scratchLen, 4096)
+		scratch = js.Global().Get("Uint8Array").New(scratchLen)
 	}
-	return skraap
+	return scratch
 }
 
 func Malloc(size uintptr) Pointer { return Pointer(malloc.Invoke(size).Int()) }
@@ -49,7 +49,7 @@ func Free(addrs ...Pointer) {
 func copyToWASM(data []byte) Pointer {
 	address := Malloc(uintptr(max(len(data), 1)))
 	if len(data) > 0 {
-		s := skraapFor(len(data))
+		s := scratchFor(len(data))
 		js.CopyBytesToJS(s, data)
 		inn.Invoke(Module, s, address, len(data))
 	}
@@ -60,7 +60,7 @@ func copyToWASM(data []byte) Pointer {
 func ReadFromWASM(addr Pointer, size uintptr) []byte {
 	data := make([]byte, size)
 	if size > 0 {
-		s := skraapFor(int(size))
+		s := scratchFor(int(size))
 		out.Invoke(Module, s, addr, int(size))
 		js.CopyBytesToGo(data, s)
 	}
