@@ -180,17 +180,33 @@ with tests. Its routes are listed at the top of each file.
 
 ## The texts the player sees
 
-`docs/TEXTS.md` lists every text of the game with where it stands in
-the code and what the game makes of it in bokmål and English. It is
-made by `go run ./cmd/texts > docs/TEXTS.md`.
-
 The texts are written in nynorsk where they are used, as string
-literals. `tr` (internal/game/lang.go) turns a text into bokmål or
-English by two word lists (`toBokmal` in lang.go, `toEnglish` in
-english.go): the longest phrase that matches is replaced, then single
-words. So a text is translated whole only if the whole of it stands in
-the list; otherwise word for word, and a word not in the list stays
-Norwegian. `TEXTS.md` marks those with «?».
+literals. `tr` (internal/game/lang.go) gives a text in the chosen
+language:
+
+1. The catalog, `internal/game/catalog_texts.go`, holds each text
+   whole in nynorsk, bokmål and English. A text found there is shown
+   as the catalog has it. **This is the file to change to rewrite a
+   text.** The nynorsk line is the key and must match the code.
+2. A text the catalog lacks (one built at run time, or one added to
+   the code since) is turned word by word by two lists (`toBokmal`
+   in lang.go, `toEnglish` in english.go). That is how every text
+   was made before, and it gives half-translated sentences.
+
+`cmd/texts` reads every text out of the code:
+
+    go run ./cmd/texts > docs/TEXTS.md
+    go run ./cmd/texts -catalog > new.go
+    mv new.go internal/game/catalog_texts.go
+
+The first writes the list to read through (the web pages' texts
+too). The second writes the catalog anew: what it holds is kept, and
+texts new in the code are added with what the word lists make of
+them, marked «?» where the English looks unfinished.
+
+The web pages hold their own texts: `web/index.html` has two lists
+in its script, keyed by the nynorsk text; `web/teacher.html` is in
+nynorsk only.
 
 ## Names that are data, and stay as they are
 

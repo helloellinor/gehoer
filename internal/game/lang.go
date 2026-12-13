@@ -21,11 +21,12 @@ type language struct {
 	words map[string]string // from nynorsk; none for nynorsk itself
 	keys  []string          // the keys of words, longest first
 	cache map[string]string // a text is turned once
+	whole map[string]string // whole texts, from the catalog
 }
 
 func newLanguage(name, label string, words map[string]string) *language {
 	return &language{name, label, words, longestFirst(words),
-		map[string]string{}}
+		map[string]string{}, nil}
 }
 
 // languages are all of them, in the order the button goes through them.
@@ -183,6 +184,9 @@ func isLetter(r rune) bool {
 // tr gives the text in the chosen language.
 func tr(s string) string {
 	l := tongue()
+	if v, ok := l.whole[s]; ok {
+		return v
+	}
 	if s == "" || l.words == nil {
 		return s
 	}
