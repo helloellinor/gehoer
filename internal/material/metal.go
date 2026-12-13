@@ -6,23 +6,23 @@ import (
 	"math"
 )
 
-// Metal: same høgdefeltet som puta, men flata lyser ikkje sjølv. Ho
-// speglar eit rom. Det er det som skil metall frå sukker:
+// Metal: the same height field as the cushion, but the surface gives no
+// light of its own. It mirrors a room. That is what tells metal from candy:
 //
-//  1. Ingen eigen farge i skuggen: alt ein ser er spegla ljos, farga av
-//     metallet (F0, spegling rett imot, i lineært ljos).
-//  2. Rommet har sterk kontrast: ljos himmel, mørkt golv, ei mørk line i
-//     synsranda, og ei ljoskasse øvst til venstre (ljoset i studioet).
-//  3. Mot kanten, der flata vender seg bort, speglar alt metall kvitt
-//     (Fresnel).
-//  4. Ruheita gjer spegelbiletet uklårt; børsting dreg det ut på tvers
-//     av strøka.
+//  1. No colour of its own in the shade: all one sees is mirrored light,
+//     tinted by the metal (F0, the reflectance head-on, in linear light).
+//  2. The room has strong contrast: a light sky, a dark floor, a dark
+//     line at the horizon, and a light box up to the left (the studio's light).
+//  3. Towards the edge, where the surface turns away, every metal mirrors
+//     white (Fresnel).
+//  4. Roughness blurs the mirror image; brushing draws it out across the
+//     strokes.
 //
-// Til slutt vert ljoset pressa saman til skjermen (filmkurve), so det
-// sterkaste ljoset glør og ikkje vert flatt kvitt.
+// Last the light is pressed into the screen's range (a film curve), so
+// the strongest light glows and does not go flat white.
 
-// Metals er speglinga rett imot (F0) for kvart metall, i lineært ljos.
-// Dei fyrste er målte verde; dei farga er eloksert aluminium.
+// Metals is the reflectance head-on (F0) of each metal, in linear light.
+// The first are measured values; the coloured ones are anodised aluminium.
 var Metals = map[string][3]float64{
 	"gull":      {1.00, 0.71, 0.29},
 	"sylv":      {0.97, 0.96, 0.92},
@@ -43,50 +43,51 @@ var Metals = map[string][3]float64{
 	"aluminium": {0.91, 0.92, 0.92},
 }
 
-// Finish er korleis metallet er slipt.
+// Finish is how the metal is ground.
 type Finish int
 
 const (
-	Polished Finish = iota // ein klår spegel
-	Satin                  // matt: eit uklårt spegelbilete
-	Brushed                // børsta bortover: strøk, ljoset drege ut
+	Polished Finish = iota // a clear mirror
+	Satin                  // matt: a blurred mirror image
+	Brushed                // brushed across: strokes, the light drawn out
 )
 
-// MetalParams styrer metallet. Forma (Profile, Depth, Height, Smoothing, Oversample)
-// er den same som for puta.
+// MetalParams steers the metal. The shape (Profile, Depth, Height,
+// Smoothing, Oversample) is the same as for the cushion.
 type MetalParams struct {
-	Val
-	F0 [3]float64 // speglinga rett imot, lineært
-	// Roughness er ruheita, 0 (spegel) til 1 (heilt matt).
+	Params
+	F0 [3]float64 // the reflectance head-on, linear
+	// Roughness, from 0 (a mirror) to 1 (fully matt).
 	Roughness float64
-	// Brushing er kor sterkt metallet er børsta bortover (0: ikkje).
+	// Brushing is how strongly the metal is brushed across (0: not).
 	Brushing float64
-	// Camera er kor langt auga er frå flata, i lengste sider av biletet.
-	// Nært auga ser kvart punkt frå sin vinkel, so jamvel ein flat topp
-	// speglar ein overgang og ikkje éin farge. 0: infinite langt.
+	// Camera is how far the eye is from the surface, in longest sides of the
+	// picture. A near eye sees each point from its own angle, so even a flat
+	// top mirrors a gradient and not one colour. 0: infinitely far.
 	Camera float64
-	// Exposure gangar alt ljoset før filmkurva.
+	// Exposure multiplies all the light before the film curve.
 	Exposure float64
-	// Emboss er eit picture like stort som forma: det som er dekt i det
-	// (tal, notar), vert slege ned i metallet. Nil: ikkje noko.
+	// Emboss is a picture as large as the shape: what is covered in it
+	// (digits, notes) is struck down into the metal. Nil: nothing.
 	Emboss image.Image
-	// EmbossDepth er kor djupt preget gjeng, i pikslar.
+	// EmbossDepth is how deep the embossing goes, in pixels.
 	EmbossDepth float64
 }
 
-// embossInto slær preget ned i høgdefeltet: skarp kant øvst, rund botn.
+// embossInto strikes the embossing down into the height field: a sharp
+// edge at the top, a round bottom.
 func (m MetalParams) embossInto(f *field) {
 	b := m.Emboss.Bounds()
 	S := float64(f.S)
 	mask := make([]bool, f.w*f.h)
 	for i := range mask {
-		// midten av prøva, i pikslar i preget
+		// the middle of the sample, in pixels of the embossing
 		px := b.Min.X + int((float64(i%f.w)+0.5)/S)
 		py := b.Min.Y + int((float64(i/f.w)+0.5)/S)
 		_, _, _, a := m.Emboss.At(px, py).RGBA()
 		mask[i] = a >= 0x8000 && f.body[i]
 	}
-	// kanten i preget er hakkete (heile pikslar): jamna ut
+	// the embossing's edge is jagged (whole pixels): smoothed
 	r := int(S / 2)
 	smoothstep := make([]float64, len(mask))
 	for i, inne := range mask {
@@ -103,7 +104,7 @@ func (m MetalParams) embossInto(f *field) {
 	f.sink = make([]float64, len(mask))
 	for i, t := range distance {
 		u := math.Min(t, d) / d
-		f.sink[i] = math.Sqrt(1 - (1-u)*(1-u)) // ein kvartsirkel
+		f.sink[i] = math.Sqrt(1 - (1-u)*(1-u)) // a quarter circle
 	}
 	f.sink = boxBlur(f.sink, f.w, f.h, 1)
 	for i, s := range f.sink {
@@ -111,11 +112,11 @@ func (m MetalParams) embossInto(f *field) {
 	}
 }
 
-// Grunnformene: kva lekam forma vert reist til.
+// The basic bodies: what the shape is raised into.
 //
-//	Button:    flat topp, kanten runda av som ein kvartsirkel
-//	Hemisphere: rund heilt inn til midten (ein disk vert ei halvkule)
-//	Blown:  ballongen, for stjerner og bokstavar (ingen rygg)
+// Button:     a flat top, the edge rounded off as a quarter circle
+// Hemisphere: round all the way in (a disc becomes a hemisphere)
+// Blown:      the balloon, for stars and letters (no ridge)
 func (m MetalParams) Button() MetalParams {
 	m.Profile, m.Depth, m.Height = Sphere, 0.24, 1
 	return m
@@ -131,14 +132,14 @@ func (m MetalParams) Blown() MetalParams {
 	return m
 }
 
-// MetalDefault er metallet namn (sjå Metals) med overflata o, som
-// ein Button. Ukjent namn: ok er false.
+// MetalDefault is the metal named name (see Metals) with the finish o,
+// as a Button. An unknown name: ok is false.
 func MetalDefault(name string, o Finish) (m MetalParams, ok bool) {
 	m.F0, ok = Metals[name]
-	m.Val = Standard()
+	m.Params = Default()
 	m = m.Button()
 	m.Camera, m.Exposure = 2.2, 1
-	m.Smoothing = 0.6 // jamnar ut hakka i avstanden, so kula vert glatt
+	m.Smoothing = 0.6 // smooths the steps of the distance, so the ball is even
 	switch o {
 	case Polished:
 		m.Roughness = 0.04
@@ -150,19 +151,19 @@ func MetalDefault(name string, o Finish) (m MetalParams, ok bool) {
 	return m, ok
 }
 
-// Metal gjer forma i src til metall, like stor som src.
+// Metal turns the shape in src into metal, as large as src.
 func Metal(src image.Image, m MetalParams) *image.NRGBA {
 	b := src.Bounds()
 	out := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	m.Hollow = false
-	f := buildFieldWith(src, m.Val, false)
+	f := buildFieldWith(src, m.Params, false)
 	if f == nil {
 		return out
 	}
 	if m.Emboss != nil {
 		m.embossInto(f)
 	}
-	// børstinga: fleire prøver av rommet, normalen vippa opp og ned
+	// brushing: several samples of the room, the normal tilted up and down
 	tilt := []float64{0}
 	if m.Brushing > 0 {
 		tilt = []float64{-1, -0.72, -0.45, -0.2, 0, 0.2, 0.45, 0.72, 1}
@@ -175,7 +176,7 @@ func Metal(src image.Image, m MetalParams) *image.NRGBA {
 	return out
 }
 
-// pixel er fargen til pixel (px, py): snittet av prøvene hans.
+// pixel is the colour of pixel (px, py): the mean of its samples.
 func (m MetalParams) pixel(f *field, px, py int,
 	tilt []float64) color.NRGBA {
 	S := f.S
@@ -186,17 +187,17 @@ func (m MetalParams) pixel(f *field, px, py int,
 		if !f.body[y*f.w+x] {
 			continue
 		}
-		gx := (f.ved(x+1, y) - f.ved(x-1, y)) / 2
-		gy := (f.ved(x, y+1) - f.ved(x, y-1)) / 2
-		// retninga frå punktet mot auga, som heng over midten
+		gx := (f.at(x+1, y) - f.at(x-1, y)) / 2
+		gy := (f.at(x, y+1) - f.at(x, y-1)) / 2
+		// the direction from the point towards the eye, which hangs over the middle
 		v := [3]float64{0, 0, 1}
 		if m.Camera > 0 {
 			d := m.Camera * float64(max(f.w, f.h))
 			v = unit(float64(f.w)/2-float64(x),
-				float64(f.h)/2-float64(y), d-f.ved(x, y))
+				float64(f.h)/2-float64(y), d-f.at(x, y))
 		}
 		c := m.sample(gx, gy, v, x, y, S, tilt)
-		shade := 1.0 // nede i preget kjem mindre ljos til
+		shade := 1.0 // down in the embossing less light arrives
 		if f.sink != nil {
 			shade = 1 - 0.45*f.sink[y*f.w+x]
 		}
@@ -208,43 +209,43 @@ func (m MetalParams) pixel(f *field, px, py int,
 	if sa == 0 {
 		return color.NRGBA{}
 	}
-	til := func(v float64) uint8 { // filmkurve, so sRGB
+	encode := func(v float64) uint8 { // the film curve, then sRGB
 		v = film(v / sa * m.Exposure)
 		return uint8(math.Min(255, srgb(v)*255+0.5))
 	}
 	a := uint8(sa/float64(S*S)*255 + 0.5)
-	return color.NRGBA{til(sum[0]), til(sum[1]), til(sum[2]), a}
+	return color.NRGBA{encode(sum[0]), encode(sum[1]), encode(sum[2]), a}
 }
 
-// punkt er ljoset (lineært) frå prøve (x, y), der høgda stig (gx, gy).
-// v er retninga mot auga. Skuggaren er den vanlege for metall
-// (Cook–Torrance): spegelbiletet av rommet, og for kvar lampe glansen
-// GGX gjev, alt farga av Fresnel (Schlick) frå F0.
+// sample is the light (linear) from sample (x, y), where the height rises
+// by (gx, gy). v is the direction towards the eye. The shading is the
+// usual one for metal (Cook–Torrance): the room's mirror image, and for
+// each lamp the gloss GGX gives, all tinted by Fresnel (Schlick) from F0.
 func (m MetalParams) sample(gx, gy float64, v [3]float64, x, y, S int,
 	tilt []float64) [3]float64 {
 	var sum [3]float64
 	stroke := 0.0
-	if m.Brushing > 0 { // kvart strok: ei tynn line bortover
-		rad := y * 2 / S
-		lang := valueNoise(float64(x)/float64(S)/70, rad)
-		stroke = hashNoise(rad, 3)*0.6 + lang*0.4 - 0.5
+	if m.Brushing > 0 { // each stroke: a thin line across
+		row := y * 2 / S
+		along := valueNoise(float64(x)/float64(S)/70, row)
+		stroke = hashNoise(row, 3)*0.6 + along*0.4 - 0.5
 	}
 	for _, t := range tilt {
 		nx, ny, nz := norm(-gx,
 			-gy+m.Brushing*(0.11*t+0.09*stroke), 1)
 		nv := math.Max(0.02, nx*v[0]+ny*v[1]+nz*v[2])
-		// spegelstrålen R: v spegla om normalen
+		// the mirrored ray R: v mirrored about the normal
 		rx, ry, rz := 2*nv*nx-v[0], 2*nv*ny-v[1], 2*nv*nz-v[2]
 		e := room(rx, ry, rz, m.Roughness)
-		for _, l := range lamps { // glansen frå kvar lampe
-			g := ggx(nx, ny, nz, v, l.mot, nv, m.Roughness)
+		for _, l := range lamps { // the gloss from each lamp
+			g := ggx(nx, ny, nz, v, l.dir, nv, m.Roughness)
 			for k := range e {
-				e[k] += g * l.lighten[k]
+				e[k] += g * l.light[k]
 			}
 		}
-		fr := math.Pow(1-nv, 5) // Fresnel: kvitt mot kanten
-		// i det mørke har ljoset spegla seg fleire gonger i metallet:
-		// fargen vert djupare der (gull vert raudbrunt, ikkje grått)
+		fr := math.Pow(1-nv, 5) // Fresnel: white towards the edge
+		// in the dark the light has been mirrored several times in the metal:
+		// the colour grows deeper there (gold goes red-brown, not grey)
 		deep := 1 + 0.9*(1-smoothstep(0.15, 1.1, (e[0]+e[1]+e[2])/3))
 		for k := range sum {
 			f0 := math.Pow(m.F0[k], deep)
@@ -255,25 +256,25 @@ func (m MetalParams) sample(gx, gy float64, v [3]float64, x, y, S int,
 	return [3]float64{sum[0] * k, sum[1] * k, sum[2] * k}
 }
 
-// Ljoskassa heng øvst til venstre, som ljoset til puta; motljoset er ei
-// smal kald stripe nede til høgre.
+// The light box hangs up to the left, as the cushion's light does; the
+// rim light is a narrow cold strip down to the right.
 var (
 	lightBox       = unit(-0.45, -0.6, 0.66)
-	lightBoxAcross = unit(0.66, 0, 0.45)    // bortover kassa
-	lightBoxDown   = unit(-0.27, 0.8, 0.54) // nedover kassa
+	lightBoxAcross = unit(0.66, 0, 0.45)    // across the box
+	lightBoxDown   = unit(-0.27, 0.8, 0.54) // down the box
 	rimLight       = unit(0.7, 0.62, 0.2)
 )
 
-// lampe er eit ljos langt borte: retninga mot det, og ljoset.
-type lamp struct{ mot, lighten [3]float64 }
+// lamp is a light far away: the direction towards it, and its light.
+type lamp struct{ dir, light [3]float64 }
 
 var lamps = []lamp{
-	{lightBox, [3]float64{1.5, 1.45, 1.35}}, // hovudljoset
+	{lightBox, [3]float64{1.5, 1.45, 1.35}}, // the main light
 	{unit(0.6, -0.45, 0.66), [3]float64{0.3, 0.33, 0.4}},
 }
 
-// ggx er glansen frå ei lampe i retninga l på ei flate med normalen n,
-// sett frå v: fordelinga D (GGX) gonger skygginga (Smith), gonger n·l.
+// ggx is the gloss from a lamp in direction l on a surface with normal n,
+// seen from v: the distribution D (GGX) times the shadowing (Smith), times n·l.
 func ggx(nx, ny, nz float64, v, l [3]float64, nv, rough float64) float64 {
 	nl := nx*l[0] + ny*l[1] + nz*l[2]
 	if nl <= 0 {
@@ -281,7 +282,7 @@ func ggx(nx, ny, nz float64, v, l [3]float64, nv, rough float64) float64 {
 	}
 	hx, hy, hz := norm(v[0]+l[0], v[1]+l[1], v[2]+l[2])
 	nh := math.Max(0, nx*hx+ny*hy+nz*hz)
-	a := math.Max(0.06, rough*rough) // lampa har ein viss storleik
+	a := math.Max(0.06, rough*rough) // the lamp has some size
 	a2 := a * a
 	d := nh*nh*(a2-1) + 1
 	D := a2 / (math.Pi * d * d)
@@ -290,52 +291,52 @@ func ggx(nx, ny, nz float64, v, l [3]float64, nv, rough float64) float64 {
 	return D * vis * nl
 }
 
-// romhall er kor mykje studioet hallar mot oss: ei flate som vender
-// rett mot auga speglar låg himmel, ikkje synsranda.
+// The room's tilt is how far the studio leans towards us: a surface facing
+// the eye mirrors low sky, not the horizon.
 var roomSin, roomCos = math.Sincos(14 * math.Pi / 180)
 
-// rom er ljoset (lineært) som kjem frå retninga (x, y, z) i studioet:
-// x til høgre, y nedover, z mot oss. ru gjer alle kantar mjukare, som
-// ei ru flate ser dei.
+// room is the light (linear) that comes from direction (x, y, z) in the
+// studio: x right, y down, z towards us. rough softens every edge, as a
+// rough surface sees them.
 func room(x, y, z, rough float64) [3]float64 {
 	y = y*roomCos - z*roomSin
-	grad := math.Asin(math.Max(-1, math.Min(1, -y))) * 180 / math.Pi
-	// himmelen: ljosare oppover, og litt ljosare på ljossida
-	hm := (0.42 + 0.7*smoothstep(0, 70, grad)) * (1 - 0.22*x)
-	// golvet: mørkare nedover, varmt, aldri heilt svart
-	gv := 0.11 + 0.3*math.Exp(math.Min(grad, 0)/22)
-	b := 1 + 60*rough // kor brei overgangen i synsranda er
-	t := smoothstep(-b, b, grad)
+	deg := math.Asin(math.Max(-1, math.Min(1, -y))) * 180 / math.Pi
+	// the sky: lighter upwards, and a little lighter on the lit side
+	sky := (0.42 + 0.7*smoothstep(0, 70, deg)) * (1 - 0.22*x)
+	// the floor: darker downwards, warm, never quite black
+	floor := 0.11 + 0.3*math.Exp(math.Min(deg, 0)/22)
+	b := 1 + 60*rough // how wide the blend at the horizon is
+	t := smoothstep(-b, b, deg)
 	c := [3]float64{
-		gv*1.00*(1-t) + hm*0.93*t,
-		gv*0.88*(1-t) + hm*0.96*t,
-		gv*0.74*(1-t) + hm*1.00*t,
+		floor*1.00*(1-t) + sky*0.93*t,
+		floor*0.88*(1-t) + sky*0.96*t,
+		floor*0.74*(1-t) + sky*1.00*t,
 	}
-	// den mørke lina like under synsranda: breiare og veikare når ru
-	d := (grad + 7) / (5 + 45*rough)
+	// the dark line just under the horizon: wider and weaker when rough
+	d := (deg + 7) / (5 + 45*rough)
 	line := 1 - 0.78/(1+8*rough)*math.Exp(-d*d)
-	// ljoskassa: ein firkant med mjuke kantar kring kasse
+	// the light box: a rectangle with soft edges round lightBox
 	light := 0.0
 	if dl := x*lightBox[0] + y*lightBox[1] + z*lightBox[2]; dl > 0.05 {
 		a := (x*lightBoxAcross[0] + y*lightBoxAcross[1] + z*lightBoxAcross[2]) / dl
 		bb := (x*lightBoxDown[0] + y*lightBoxDown[1] + z*lightBoxDown[2]) / dl
 		s := 0.035 + 0.9*rough
-		// lang bortover til høgre: ei jamn stripe langs heile
-		// overkanten på ein knapp, ikkje ein flekk som smalnar
-		lang := smoothstep(-0.36-s, -0.36+s, a) *
+		// long across to the right: an even strip along the whole upper
+		// edge of a button, not a spot that narrows
+		strip := smoothstep(-0.36-s, -0.36+s, a) *
 			(1 - smoothstep(1.3-s, 1.3+s, a))
-		// nedkanten held seg unna den flate toppen
-		light = 7 / (1 + 6*rough) * lang *
+		// the lower edge keeps clear of the flat top
+		light = 7 / (1 + 6*rough) * strip *
 			smoothstep(-0.24-s, -0.24+s, bb) *
 			(1 - smoothstep(0.14-s, 0.14+s, bb))
 	}
-	// motljoset
+	// the rim light
 	dm := x*rimLight[0] + y*rimLight[1] + z*rimLight[2]
 	vm := 0.99 - 0.1*rough
-	mot := 0.9 / (1 + 3*rough) * smoothstep(vm-0.02-0.5*rough, vm+0.01, dm)
+	rim := 0.9 / (1 + 3*rough) * smoothstep(vm-0.02-0.5*rough, vm+0.01, dm)
 	for k := range c {
 		c[k] = c[k]*line + light*[3]float64{1, 0.97, 0.92}[k] +
-			mot*[3]float64{0.8, 0.9, 1}[k]
+			rim*[3]float64{0.8, 0.9, 1}[k]
 	}
 	return c
 }
@@ -345,36 +346,36 @@ func unit(x, y, z float64) [3]float64 {
 	return [3]float64{x, y, z}
 }
 
-// mjuk er ein mjuk overgang frå 0 ved a til 1 ved b.
+// smoothstep is a soft blend from 0 at a to 1 at b.
 func smoothstep(a, b, v float64) float64 {
 	t := math.Max(0, math.Min(1, (v-a)/(b-a)))
 	return t * t * (3 - 2*t)
 }
 
-// hakk er fast støy i 0–1 for heile tal.
+// hashNoise is fixed noise in 0–1 for whole numbers.
 func hashNoise(a, b int) float64 {
 	n := uint32(a*374761393+b*668265263) ^ 0x5bd1e995
 	n = (n ^ n>>13) * 1274126177
 	return float64((n^n>>16)&0xffff) / 0xffff
 }
 
-// stoey er mjuk støy langs u, ei ny rekkje for kvar rad.
-func valueNoise(u float64, rad int) float64 {
+// valueNoise is soft noise along u, a new series for each row.
+func valueNoise(u float64, row int) float64 {
 	i := int(math.Floor(u))
 	t := u - float64(i)
 	t = t * t * (3 - 2*t)
-	return hashNoise(i, rad)*(1-t) + hashNoise(i+1, rad)*t
+	return hashNoise(i, row)*(1-t) + hashNoise(i+1, row)*t
 }
 
-// film pressar lineært ljos saman til 0–1 (ACES-tilnærminga til
-// Narkowicz): mørkt held seg mørkt, sterkt ljos glør mot kvitt.
+// film presses linear light into 0–1 (Narkowicz's ACES approximation):
+// dark stays dark, strong light glows towards white.
 func film(v float64) float64 {
 	v *= 0.8
 	return math.Max(0, math.Min(1,
 		v*(2.51*v+0.03)/(v*(2.43*v+0.59)+0.14)))
 }
 
-// srgb kodar lineært ljos for skjermen.
+// srgb encodes linear light for the screen.
 func srgb(v float64) float64 {
 	if v <= 0.0031308 {
 		return 12.92 * v
