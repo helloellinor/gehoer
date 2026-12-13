@@ -49,7 +49,7 @@ func drawDotsShader() bool {
 		sparkBuf = js.Global().Call("gehoerGnistBuffer", sparkCap)
 	}
 	flushFans() // what was gathered so far lies under them
-	tilJS(sparkBuf, unsafe.Slice(
+	toJS(sparkBuf, unsafe.Slice(
 		(*byte)(unsafe.Pointer(&sparkNums[0])), 4*len(sparkNums)))
 	sparkJS.Invoke(len(dots))
 	return true

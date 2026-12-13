@@ -26,7 +26,7 @@
   const apple = /iPhone/.test(ua) ? 1 : /iPad/.test(ua) ||
     (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 2 : 0;
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  const edge = document.getElementById('kant');
+  const edge = document.getElementById("safe-area");
 
   // state hands over all the measures: dark, how far the safe area
   // keeps in from the top, right, bottom and left (the page's points),
@@ -35,7 +35,7 @@
     if (!ready) return;
     const k = getComputedStyle(edge);
     const px = (v) => parseFloat(v) || 0;
-    Module._gehoer_stode(dark.matches ? 1 : 0, px(k.paddingTop),
+    Module._gehoer_state(dark.matches ? 1 : 0, px(k.paddingTop),
       px(k.paddingRight), px(k.paddingBottom), px(k.paddingLeft),
       screen.width, screen.height, devicePixelRatio || 1, apple, lang());
   };
@@ -57,7 +57,7 @@
     if (!ready) return;
     const [x, y] = at(e);
     if (e.isPrimary) down = true;
-    Module._gehoer_trykk(x, y, e.isPrimary ? 1 : 0);
+    Module._gehoer_tap(x, y, e.isPrimary ? 1 : 0);
   });
   canvas.addEventListener('pointermove', (e) => {
     if (!ready || !e.isPrimary || !down) return;
@@ -78,7 +78,7 @@
   // and the game goes back a screen. Home again by its own button, the
   // game takes the step back itself, so the next back leaves the page.
   let step = false, own = false;
-  Module.gehoerVilTilbake = (want) => {
+  Module.wantBack = (want) => {
     if (want && !step) {
       history.pushState({ gehoer: true }, '');
       step = true;
@@ -90,7 +90,7 @@
   };
   addEventListener('popstate', () => {
     if (own) { own = false; return; }
-    if (step) { step = false; if (ready) Module._gehoer_tilbake(); }
+    if (step) { step = false; if (ready) Module._gehoer_back(); }
   });
 
   // the game has no use for a game controller, and raylib asks the

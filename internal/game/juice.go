@@ -1088,7 +1088,7 @@ func (g *Game) drawComboBox(base, box rl.Rectangle, round corners,
 		if kind, ok := g.comboFace(); ok {
 			// struck into the box, as the number is (satin.go)
 			*note = sugarKey{filled: true, note: true,
-				flags: note.flags, preg: true,
+				flags: note.flags, emboss: true,
 				satin: faceMetals[kind]}
 		}
 	}
@@ -1143,12 +1143,12 @@ func (g *core) warmStep(c int, base rl.Rectangle, round corners) bool {
 	if _, made := faceFor(base, round, kind); made {
 		return true
 	}
-	if _, ok := pregFonts[kind]; !ok && g.digitFont.Texture.ID != 0 {
-		g.pregFont(kind)
+	if _, ok := embossFonts[kind]; !ok && g.digitFont.Texture.ID != 0 {
+		g.embossFont(kind)
 		return true
 	}
 	note := sugarKey{filled: true, note: true, flags: flags,
-		preg: true, satin: faceMetals[kind]}
+		emboss: true, satin: faceMetals[kind]}
 	_, had := sugarCache[note]
 	sugarTexture(note)
 	return !had

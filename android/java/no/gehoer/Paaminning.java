@@ -9,9 +9,9 @@ import android.content.Context;
 import android.content.Intent;
 
 /**
- * Påminninga: når det er tid for gjentaking, kjem eit varsel, sjølv om Gehør
- * er lukka. Alarmen vert sett av GehoerActivity.remind; denne mottakaren
- * syner varselet, og eit trykk på det opnar spelet på gjentakinga.
+ * The reminder: when it is time for review, a notification comes, even if
+ * Gehør is closed. GehoerActivity.remind sets the alarm; this receiver
+ * shows the notification, and a tap on it opens the game on the review.
  */
 public class Paaminning extends BroadcastReceiver {
     static final String CHANNEL = "gjentaking";

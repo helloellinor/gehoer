@@ -4,12 +4,12 @@ package main
 
 /*
 int gehoer_apple(void);
-float gehoer_maal(int i);
-int gehoer_finger_nede(void);
+float gehoer_measure(int i);
+int gehoer_finger_down(void);
 float gehoer_finger_x(void);
 float gehoer_finger_y(void);
-int gehoer_ta_trykk(float *out);
-void gehoer_dirr(int ms);
+int gehoer_take_taps(float *out);
+void gehoer_vibrate(int ms);
 */
 import "C"
 
@@ -33,7 +33,7 @@ const (
 	pixelRatio
 )
 
-func maal(i int) float32 { return float32(C.gehoer_maal(C.int(i))) }
+func measure(i int) float32 { return float32(C.gehoer_measure(C.int(i))) }
 
 // fingers hands the game every finger that came down, as the Android
 // build does: the page gathers them, so no quick tap is lost between
@@ -41,7 +41,7 @@ func maal(i int) float32 { return float32(C.gehoer_maal(C.int(i))) }
 func fingers() {
 	var buf [64]C.float
 	game.Taps = func() []rl.Vector2 {
-		n := int(C.gehoer_ta_trykk(&buf[0]))
+		n := int(C.gehoer_take_taps(&buf[0]))
 		out := make([]rl.Vector2, n)
 		for i := range out {
 			out[i] = rl.NewVector2(float32(buf[2*i]),
@@ -52,11 +52,11 @@ func fingers() {
 	game.Finger = func() (rl.Vector2, bool) {
 		at := rl.NewVector2(float32(C.gehoer_finger_x()),
 			float32(C.gehoer_finger_y()))
-		return at, C.gehoer_finger_nede() != 0
+		return at, C.gehoer_finger_down() != 0
 	}
 	game.Cutout = cutout
 	game.ScreenCorner = screenCorner
-	game.Haptic = func(kind int) { C.gehoer_dirr(C.int(10 + 10*kind)) }
+	game.Haptic = func(kind int) { C.gehoer_vibrate(C.int(10 + 10*kind)) }
 }
 
 // cutout is the camera hole, in canvas pixels, as the Android build
@@ -64,9 +64,9 @@ func fingers() {
 // each edge, not where the hole is: it is taken to sit in the middle
 // of that edge, a little wider than deep, as on most phones.
 func cutout() [4]float32 {
-	k := maal(pixelRatio)
-	top, right, left := maal(insetTop)*k, maal(insetRight)*k,
-		maal(insetLeft)*k
+	k := measure(pixelRatio)
+	top, right, left := measure(insetTop)*k, measure(insetRight)*k,
+		measure(insetLeft)*k
 	W, H := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
 	switch {
 	case top > 0:
@@ -88,8 +88,8 @@ func cutout() [4]float32 {
 // the radius is taken as 100 pixels of a screen 1080 wide.
 func screenCorner() float32 {
 	w, h := float64(rl.GetScreenWidth()), float64(rl.GetScreenHeight())
-	k := float64(maal(pixelRatio))
-	cw, ch := float64(maal(screenW)), float64(maal(screenH))
+	k := float64(measure(pixelRatio))
+	cw, ch := float64(measure(screenW)), float64(measure(screenH))
 	sw, sh := cw*k, ch*k
 	near := func(a, b float64) bool { return a > b-4 && a < b+4 }
 	if !(near(w, sw) && near(h, sh)) && !(near(w, sh) && near(h, sw)) {

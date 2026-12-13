@@ -149,24 +149,24 @@ func GenTextureMipmaps(texture *Texture2D) {
 // MeasureTextEx remembers what it has measured. A font's glyphs never
 // change, and the game measures the same few texts many times a frame;
 // each crossing to raylib costs far more than a map lookup.
-type maalNykel struct {
+type measureKey struct {
 	font          uint32
 	text          string
 	size, spacing float32
 }
 
-var maalt = map[maalNykel]Vector2{}
+var measured = map[measureKey]Vector2{}
 
 func MeasureTextEx(font Font, text string, fontSize float32, spacing float32) Vector2 {
-	k := maalNykel{font.Texture.ID, text, fontSize, spacing}
-	if v, ok := maalt[k]; ok {
+	k := measureKey{font.Texture.ID, text, fontSize, spacing}
+	if v, ok := measured[k]; ok {
 		return v
 	}
-	if len(maalt) > 20000 { // sizes that animate make new keys every frame
-		clear(maalt)
+	if len(measured) > 20000 { // sizes that animate make new keys every frame
+		clear(measured)
 	}
 	v := MeasureTextExPort(font, text, fontSize, spacing)
-	maalt[k] = v
+	measured[k] = v
 	return v
 }
 
@@ -217,13 +217,13 @@ func SetShaderValue(shader Shader, locIndex int32, value []float32, uniformType 
 	wasm.Free(fl...)
 }
 
-// AvtrykkStart begins a new fingerprint of the calls into raylib
-// (wasm.Avtrykk, web/ffi_raskare.go); Avtrykk reads it.
-func AvtrykkStart()   { wasm.Avtrykk = wasm.AvtrykkStart }
-func Avtrykk() uint64 { return wasm.Avtrykk }
+// FingerprintStart begins a new fingerprint of the calls into raylib
+// (wasm.Fingerprint, web/ffi_raskare.go); Fingerprint reads it.
+func FingerprintStart()   { wasm.Fingerprint = wasm.FingerprintStart }
+func Fingerprint() uint64 { return wasm.Fingerprint }
 
-// Kalltal is how many calls into raylib were made since the program began
-func Kalltal() int { return wasm.Kalltal }
+// CallCount is how many calls into raylib were made since the program began
+func CallCount() int { return wasm.CallCount }
 
 // Merk mixes bytes drawn past raylib (internal/game/triangles_js.go) into it.
 func Merk(b []byte) { wasm.Merk(b) }

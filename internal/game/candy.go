@@ -24,21 +24,21 @@ const (
 )
 
 type sugarKey struct {
-	c      rl.Color
-	filled bool
-	heart  bool
-	star   bool
-	flame  bool
-	core   bool // the yellow heart of the flame, drawn over it
-	gear   bool // a cog, for the settings
-	note   bool // a note, for the score
-	metal  bool // polished metal (gold, silver, bronze), not candy
-	fasa   bool // that metal bevelled, as the score box (metalLook 1)
-	blend  bool // mirror and bevel together (metalLook 2)
-	flags  int  // the note's flags: 0 a crotchet, 1 an eighth … 4
-	hub    bool // the cog round the camera: a wide hub
-	night  bool // an empty one in the dark theme: its glass dark, not pale
-	preg   bool // satin metal as a plate, the shape struck into it
+	c        rl.Color
+	filled   bool
+	heart    bool
+	star     bool
+	flame    bool
+	core     bool // the yellow heart of the flame, drawn over it
+	gear     bool // a cog, for the settings
+	note     bool // a note, for the score
+	metal    bool // polished metal (gold, silver, bronze), not candy
+	bevelled bool // that metal bevelled, as the score box (metalLook 1)
+	blend    bool // mirror and bevel together (metalLook 2)
+	flags    int  // the note's flags: 0 a crotchet, 1 an eighth … 4
+	hub      bool // the cog round the camera: a wide hub
+	night    bool // an empty one in the dark theme: its glass dark, not pale
+	emboss   bool // satin metal as a plate, the shape struck into it
 	// satin: in this satin metal (satin.go), not candy
 	satin string
 }
@@ -323,10 +323,10 @@ func sugarTexture(key sugarKey) rl.Texture2D {
 		}
 		return t
 	}
-	name := avtrykk(14695981039346656037)
-	name.tekst(fmt.Sprintf("%+v", key))
+	name := fingerprint(14695981039346656037)
+	name.text(fmt.Sprintf("%+v", key))
 	work := func() []color.RGBA { return sugarPixels(key) }
-	px := bakedLater(fmt.Sprintf("sukkerpute-%x", uint64(name)),
+	px := bakedLater(fmt.Sprintf("candy-%x", uint64(name)),
 		sugarPx, sugarPx, work)
 	if px == nil {
 		return rl.Texture2D{} // not done yet: drawn when it is
@@ -401,8 +401,8 @@ func sugarPixels(key sugarKey) []color.RGBA {
 	// shine: candy lit from the top left, or polished metal
 	paint := func(nx, ny, nz float64) ([3]float64, float64) {
 		if key.metal {
-			if key.fasa {
-				return fasaShade(key.c, nx, ny, nz), 0
+			if key.bevelled {
+				return bevelShade(key.c, nx, ny, nz), 0
 			}
 			if key.blend {
 				rim := math.Max(0, (0.45-nz)/0.45) // the edge
@@ -517,11 +517,11 @@ func blendShade(c rl.Color, nx, ny, nz, edge float64) [3]float64 {
 	return mixIn(col, [3]float64{1, 1, 1}, math.Min(1, glint))
 }
 
-// fasaShade is metal c bevelled as the score box (Fasa) where a ball
+// bevelShade is metal c bevelled as the score box (Fasa) where a ball
 // faces (nx, ny, nz): its face a soft gradient from light at the top,
 // and round its edge a bevel, bright where it turns to the top left,
 // dark where it turns away.
-func fasaShade(c rl.Color, nx, ny, nz float64) [3]float64 {
+func bevelShade(c rl.Color, nx, ny, nz float64) [3]float64 {
 	col := ramp([][3]float64{light(c, 0.45), light(c, 0), dark(c, 0.15)},
 		[]float64{0, 0.5, 1}, (ny*nz+1)/2)
 	if nz < 0.8 { // the bevel

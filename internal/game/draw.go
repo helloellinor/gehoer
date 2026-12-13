@@ -108,7 +108,7 @@ func listenButton(row button) button {
 	return button{rect: r, label: "Lytt", corners: c, size: controlSize()}
 }
 
-func (g *Game) lessonRows() []button { return g.lessonRowsAt(rulle.off) }
+func (g *Game) lessonRows() []button { return g.lessonRowsAt(scroll.off) }
 
 // pageRow is a row of a lesson list: a lesson (program p, number n),
 // or free practice (p = -1).
@@ -666,7 +666,7 @@ func (g *Game) drawProgram() {
 		open := g.lessonOpen(r.p, i)
 		fill := colButton
 		over := open && hovered(b) && !hovered(listenButton(b)) &&
-			!rulle.scrolling()
+			!scroll.scrolling()
 		if over {
 			fill = colHover
 		}
@@ -746,7 +746,7 @@ func (g *Game) drawProgram() {
 // line with the lessons' titles, on the row's middle; no number, no
 // score, nothing to listen to first.
 func (g *core) drawFreeRow(b button, titleSize float32) {
-	over := hovered(b) && !rulle.scrolling()
+	over := hovered(b) && !scroll.scrolling()
 	fill := colButton
 	if over {
 		fill = colHover
@@ -848,7 +848,7 @@ func (g *Game) drawExercise() {
 	// in flashes (showShape). Only V on the Mac shows that a minor interval
 	// is coming.
 	fx, feedbackY := g.feedbackSpot(textEnd)
-	if g.vesle {
+	if g.minorKey {
 		g.textHalo("vesle ...", fx, feedbackY, 26, colMuted)
 	}
 

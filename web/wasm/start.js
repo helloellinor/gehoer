@@ -13,7 +13,7 @@ const canvas = document.getElementById("canvas");
 let show = null, share = 0;
 // begun as the page opened (index.html); here, if it was not
 const lasting = globalThis.gehoerLasting ??
-  start(document.getElementById("skala"));
+  start(document.getElementById("scale"));
 lasting.then((l) => { show = l.show; show(share); });
 const sizes = {}, loaded = {};
 function progress(name, got, total) {
@@ -61,7 +61,7 @@ globalThis.Module = {
   // by the build's name, as they are kept on the device (sw.js)
   locateFile: (f) => dir + f + (/\.(js|wasm)$/.test(f) ? "?v=" + V : ""),
   // the game calls this after its first frame (glue.c)
-  gehoerKlar: async () => {
+  gameReady: async () => {
     show?.(1);
     await (await lasting).logo(); // the staff turns into the name
     globalThis.gehoerVisSpel(); // the button on a phone, else straight in

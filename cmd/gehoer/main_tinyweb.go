@@ -11,8 +11,8 @@ package main
 /*
 int gehoer_dark(void);
 int gehoer_lang(void);
-int gehoer_ta_tilbake(void);
-void gehoer_vil_tilbake(int want);
+int gehoer_take_backs(void);
+void gehoer_want_back(int want);
 */
 import "C"
 
@@ -32,7 +32,7 @@ func prepare() {
 	// WindowSize is in the canvas's own pixels, so one each
 	game.DrawScale = func() float32 { return 1 }
 	// the back gesture and button: a step of the history
-	game.Back = func() bool { return C.gehoer_ta_tilbake() > 0 }
+	game.Back = func() bool { return C.gehoer_take_backs() > 0 }
 	wanted := false // the page is told only when it changes
 	game.WantBack = func(want bool) {
 		if want == wanted {
@@ -43,13 +43,13 @@ func prepare() {
 		if want {
 			n = 1
 		}
-		C.gehoer_vil_tilbake(n)
+		C.gehoer_want_back(n)
 	}
 	fingers() // cmd/gehoer/main_tinyweb_touch.go; nothing with a mouse
 }
 
 // tapNow sounds a key the moment the finger comes down, called by the
-// page between two frames (glue.c, gehoer_trykk).
+// page between two frames (glue.c, gehoer_tap).
 //
 //export gehoer_tap_now
 func tapNow(x, y float32) {

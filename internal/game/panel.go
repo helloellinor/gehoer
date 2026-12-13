@@ -78,10 +78,10 @@ func readProposals() {
 // apply shows a proposal on the phone: its dials and its moves.
 func apply(p proposal) {
 	for name, v := range p.Dials {
-		if r := rattar[name]; r != nil {
+		if r := dials[name]; r != nil {
 			r.Value = max(r.Min, min(r.Max, v))
 		} else {
-			ratt(name, v, v/4, v*4)
+			dial(name, v, v/4, v*4)
 		}
 	}
 	for key, m := range p.Moves {
@@ -191,7 +191,7 @@ func (g *Game) DrawPanel(x0 float32) {
 		text("Rattar", 15, g.buttonFont, colMuted)
 		y += 4 * u
 		for _, name := range names {
-			r := rattar[name]
+			r := dials[name]
 			label := fmt.Sprintf("%s  %.2f", name, r.Value)
 			if r.Value != r.Default {
 				label += fmt.Sprintf("  (var %.2f)", r.Default)

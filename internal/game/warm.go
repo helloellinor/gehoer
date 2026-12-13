@@ -5,11 +5,11 @@ package game
 // right when something new came (a first spark, a first time band, the
 // first rhythm). Called once from New.
 func (g *Game) warm() {
-	loadPuffShader()   // every button
-	loadSugarShader()  // the candy balls and stars
-	loadBandShader()   // the time band
-	loadSparkShader()  // the sparks of a right answer
-	loadKlaverShader() // the piano
+	loadPuffShader()  // every button
+	loadSugarShader() // the candy balls and stars
+	loadBandShader()  // the time band
+	loadSparkShader() // the sparks of a right answer
+	loadPianoShader() // the piano
 	if gpuMetal {
 		loadMetalShader() // the metal's light
 	}

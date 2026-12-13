@@ -16,8 +16,8 @@ import (
 // picture is a height field with light laid on it for every sample;
 // the light is nine tenths of the work, and the same sums for every
 // sample. Where the game has one thread only (the browser) the card
-// does them: pute makes the field (MetallFelt), the shader
-// (material.MetallSkuggar) lights it into a texture, and the pixels are
+// does them: material makes the field (MetalField), the shader
+// (material.MetalShader) lights it into a texture, and the pixels are
 // read back to go the way they always went.
 
 // gpuMetal: metalImage lights the metal on the graphics card. Only
@@ -40,36 +40,36 @@ func loadMetalShader() {
 	if glES {
 		head = puffHeadES + "#define TEX texture2D\n"
 	}
-	metalShader = rl.LoadShaderFromMemory("", head+material.MetallSkuggar())
+	metalShader = rl.LoadShaderFromMemory("", head+material.MetalShader())
 	metalState = -1
 	if metalShader.ID != 0 && metalShader.ID != rl.GetShaderIdDefault() {
 		metalState = 1
-		for i, n := range []string{"uFelt", "uF0", "uSyn"} {
+		for i, n := range []string{"uField", "uF0", "uView"} {
 			metalLocs[i] = rl.GetShaderLocation(metalShader, n)
 		}
 	}
 }
 
-// metalImage is material.Metall: the shape in mask made metal. With
+// metalImage is material.Metal: the shape in mask made metal. With
 // gpuMetal the graphics card lights it; a metal the shader does not
 // know (struck, brushed) is worked out as before.
-func metalImage(mask image.Image, m material.MetallVal) *image.NRGBA {
+func metalImage(mask image.Image, m material.MetalParams) *image.NRGBA {
 	if !gpuMetal {
-		return material.Metall(mask, m)
+		return material.Metal(mask, m)
 	}
 	loadMetalShader()
 	if metalState < 0 {
-		return material.Metall(mask, m)
+		return material.Metal(mask, m)
 	}
-	f := m.Felt(mask)
+	f := m.Field(mask)
 	if f == nil || f.Fw > 4096 || f.Fh > 4096 {
-		return material.Metall(mask, m)
+		return material.Metal(mask, m)
 	}
 	return litField(f, m)
 }
 
 // litField lights the field f as metal m, and reads the picture back.
-func litField(f *material.MetallFelt, m material.MetallVal) *image.NRGBA {
+func litField(f *material.MetalField, m material.MetalParams) *image.NRGBA {
 	// the field as a texture, each sample read as it is
 	field := pixelTexture(f.Fw, f.Fh, unsafe.Slice(
 		(*color.RGBA)(unsafe.Pointer(&f.Pix[0])), f.Fw*f.Fh))
@@ -87,11 +87,11 @@ func litField(f *material.MetallFelt, m material.MetallVal) *image.NRGBA {
 	rl.SetBlendFactorsSeparate(one, zero, one, zero, add, add)
 	rl.BeginBlendMode(rl.BlendCustomSeparate)
 	rl.BeginShaderMode(metalShader)
-	felt, f0, syn := f.Verdiar(m)
+	fieldSize, f0, view := f.Uniforms(m)
 	v4 := rl.ShaderUniformVec4
-	rl.SetShaderValue(metalShader, metalLocs[0], felt[:], v4)
+	rl.SetShaderValue(metalShader, metalLocs[0], fieldSize[:], v4)
 	rl.SetShaderValue(metalShader, metalLocs[1], f0[:], v4)
-	rl.SetShaderValue(metalShader, metalLocs[2], syn[:], v4)
+	rl.SetShaderValue(metalShader, metalLocs[2], view[:], v4)
 	rl.SetTexture(field.ID)
 	rl.Begin(rl.Quads)
 	rl.Color4ub(255, 255, 255, 255)
@@ -109,16 +109,16 @@ func litField(f *material.MetallFelt, m material.MetallVal) *image.NRGBA {
 	img := rl.LoadImageFromTexture(rt.Texture)
 	defer rl.UnloadImage(img)
 	px := rl.LoadImageColors(img)
-	ut := image.NewNRGBA(image.Rect(0, 0, f.W, f.H))
+	out := image.NewNRGBA(image.Rect(0, 0, f.W, f.H))
 	for y := range f.H {
 		row := px[(f.H-1-y)*f.W:]
 		for x := range f.W {
 			c := row[x]
-			ut.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
+			out.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
 		}
 	}
 	rl.UnloadImageColors(px)
-	return ut
+	return out
 }
 
 // byteGap is the greatest difference in any of the four bytes of two
@@ -139,16 +139,16 @@ func byteGap(a, b color.NRGBA) int {
 // byte of any pixel. Called on the drawing thread, with a window.
 func RenderMetalCompare(path string) (worst int, err error) {
 	const w, h, corner = 768, 256, 41
-	names := []string{"bronse", "sylv", "gull"}
+	names := []string{"bronze", "silver", "gold"}
 	sheet := image.NewNRGBA(image.Rect(0, 0, w*len(names), 2*h))
 	for i, name := range names {
 		mask := coverImage(w, h, func(x, y int) float64 {
 			return cornerCover(x, y, w, h, corner)
 		})
-		m := satinMetal(name, 2).Knapp()
-		m.Ru = plateRu()
-		m.Djupn = knappDjupn
-		cpu := material.Metall(mask, m)
+		m := satinMetal(name, 2).Button()
+		m.Roughness = plateRoughness()
+		m.Depth = buttonDepth
+		cpu := material.Metal(mask, m)
 		was := gpuMetal
 		gpuMetal = true
 		gpu := metalImage(mask, m)

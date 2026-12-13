@@ -12,7 +12,7 @@ import "embed"
 // Files are the game's files, by their paths in the repository.
 //
 //go:embed assets/fonts/hus
-//go:embed assets/bakt
+//go:embed assets/baked
 //go:embed assets/fonts/Leland/Leland.otf assets/fonts/Leland/leland_metadata.json
 //go:embed external/smufl/metadata/glyphnames.json external/smufl/metadata/ranges.json external/smufl/metadata/classes.json
 var Files embed.FS

@@ -36,25 +36,25 @@ func main() {
 	home, _ := os.MkdirTemp("", "flytt")
 	defer os.RemoveAll(home)
 	os.Setenv("HOME", home)
-	// FLYTT_MOERK=1: the dark theme
-	if os.Getenv("FLYTT_MOERK") != "" {
+	// LAYOUT_DARK=1: the dark theme
+	if os.Getenv("LAYOUT_DARK") != "" {
 		game.DarkMode = func() bool { return true }
 	}
-	// FLYTT_SPRAAK=english (or bokmål): the game in that language
-	if l := os.Getenv("FLYTT_SPRAAK"); l != "" {
+	// LAYOUT_LANGUAGE=english (or bokmål): the game in that language
+	if l := os.Getenv("LAYOUT_LANGUAGE"); l != "" {
 		dir, _ := os.UserConfigDir()
 		dir = filepath.Join(dir, "gehoer")
 		os.MkdirAll(dir, 0o755)
 		os.WriteFile(filepath.Join(dir, "framgang.json"),
 			[]byte(`{"lang":"`+l+`"}`), 0o644)
 	}
-	// FLYTT_BILETE=<file.png>: draw a few frames in a hidden window, save, end
-	shot := os.Getenv("FLYTT_BILETE")
+	// LAYOUT_PICTURE=<file.png>: draw a few frames in a hidden window, save, end
+	shot := os.Getenv("LAYOUT_PICTURE")
 	// mac: the Mac app's game screen (built without -tags touch: scripts/layout-tool.sh mac)
 	mac := len(os.Args) > 1 && os.Args[1] == "mac"
 	flags := uint32(rl.FlagWindowHighdpi | rl.FlagMsaa4xHint)
-	// measuring (FLYTT_MAAL) is hidden too: nothing on the screen
-	if shot != "" || os.Getenv("FLYTT_MAAL") != "" {
+	// measuring (LAYOUT_MEASURE) is hidden too: nothing on the screen
+	if shot != "" || os.Getenv("LAYOUT_MEASURE") != "" {
 		flags |= rl.FlagWindowHidden
 	}
 	rl.SetConfigFlags(flags)
@@ -95,8 +95,8 @@ func main() {
 	game.Arranging = true
 	g := game.New()
 	g.PreviewRecord()
-	skjerm := os.Getenv("FLYTT_SKJERM")
-	switch skjerm {
+	screenName := os.Getenv("LAYOUT_SCREEN")
+	switch screenName {
 	case "spel":
 		g.PreviewGame() // the game screen, in a run with a combo
 	case "leksjon":
@@ -104,48 +104,48 @@ func main() {
 	case "samling":
 		g.PreviewCollection() // the medals
 	}
-	if mac && skjerm == "" {
+	if mac && screenName == "" {
 		// the game, answered wrong: every part of the screen is out
 		g.PreviewGame()
 		g.PreviewGameWrong()
 	}
-	// FLYTT_REKKE=<n>: so many right in a row, last, so it stays
-	n, rekke := 0, os.Getenv("FLYTT_REKKE")
-	if _, err := fmt.Sscan(rekke, &n); err == nil {
+	// LAYOUT_STREAK=<n>: so many right in a row, last, so it stays
+	n, streak := 0, os.Getenv("LAYOUT_STREAK")
+	if _, err := fmt.Sscan(streak, &n); err == nil {
 		g.PreviewStreak(n)
 	}
 	game.AfterDraw = func() {
 		w, _ := phone()
 		g.DrawPanel(w)
 	}
-	// FLYTT_MAAL=<file.pprof>: the game screen for 300 frames, with what
+	// LAYOUT_MEASURE=<file.pprof>: the game screen for 300 frames, with what
 	// each frame allocates; the profile tells from where (go tool pprof)
-	maal := os.Getenv("FLYTT_MAAL")
-	if maal != "" {
+	measure := os.Getenv("LAYOUT_MEASURE")
+	if measure != "" {
 		g.PreviewGame()
 		runtime.MemProfileRate = 1
 		rl.SetTargetFPS(0) // the frame's own time, not the pace
 	}
-	var før runtime.MemStats
+	var before runtime.MemStats
 	var t0 time.Time
 	for frame := 0; !rl.WindowShouldClose(); frame++ {
-		if maal != "" && frame == 30 { // past the first, which load
-			runtime.ReadMemStats(&før)
+		if measure != "" && frame == 30 { // past the first, which load
+			runtime.ReadMemStats(&before)
 			t0 = time.Now()
 			// where the frames' time goes
-			if c, err := os.Create(maal + ".cpu"); err == nil {
+			if c, err := os.Create(measure + ".cpu"); err == nil {
 				pprof.StartCPUProfile(c)
 			}
 		}
-		if maal != "" && frame == 330 {
+		if measure != "" && frame == 330 {
 			pprof.StopCPUProfile()
-			var etter runtime.MemStats
-			runtime.ReadMemStats(&etter)
+			var after runtime.MemStats
+			runtime.ReadMemStats(&after)
 			fmt.Printf("per ramme: %d allokeringar, %d byte, %v\n",
-				(etter.Mallocs-før.Mallocs)/300,
-				(etter.TotalAlloc-før.TotalAlloc)/300,
+				(after.Mallocs-before.Mallocs)/300,
+				(after.TotalAlloc-before.TotalAlloc)/300,
 				time.Since(t0)/300)
-			f, _ := os.Create(maal)
+			f, _ := os.Create(measure)
 			pprof.Lookup("allocs").WriteTo(f, 0)
 			f.Close()
 			return

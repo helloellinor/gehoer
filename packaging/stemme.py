@@ -1,12 +1,12 @@
 """Makes the voice lines of Gehør: one mp3 per line in assets/stemme.
 
 A tool for making assets, not part of the game. It reads the lines from
-cmd/stemmeliste and speaks them with Finn, Microsoft's Norwegian neural
+cmd/voicelines and speaks them with Finn, Microsoft's Norwegian neural
 voice (through edge-tts; only the fixed lines of the game are sent). Finn
 is deep by nature, so he is only made warmer with ffmpeg: a fuller chest,
 softer highs, compressed close to the microphone, and a little room.
 
-  go run ./cmd/stemmeliste | <venv>/bin/python packaging/stemme.py [--alt]
+  go run ./cmd/voicelines | <venv>/bin/python packaging/stemme.py [--alt]
 
 --alt makes every line again; otherwise only the missing ones are made.
 The service sometimes hangs up; each line is tried a few times, and a line
@@ -101,7 +101,7 @@ def make(text, out, pitch=PITCH):
 
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == "--prov":
-        # one try, for the pronunciation tool (cmd/uttale): --prov TEXT OUT
+        # one try, for the pronunciation tool (cmd/pronounce): --prov TEXT OUT
         make(sys.argv[2], sys.argv[3])
         return
     again = "--alt" in sys.argv

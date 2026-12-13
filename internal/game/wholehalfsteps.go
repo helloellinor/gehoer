@@ -115,11 +115,11 @@ func (g *Game) answerStep(half bool) {
 // two controls in a dock, with the band the ladder stands in. On a
 // phone they sit on panels; on the Mac they lie on the paper.
 type stepLayout struct {
-	halv, heil, replay, next button
-	ansPanel                 rl.Rectangle
-	dockH                    float32
-	top, bottom              float32
-	panels                   bool
+	half, whole, replay, next button
+	ansPanel                  rl.Rectangle
+	dockH                     float32
+	top, bottom               float32
+	panels                    bool
 }
 
 func (g *Game) stepLayout() stepLayout {
@@ -141,17 +141,17 @@ func (g *Game) stepLayout() stepLayout {
 		ansInner := rl.NewRectangle(l.ansPanel.X+pad, l.ansPanel.Y+pad,
 			l.ansPanel.Width-2*pad, optionH)
 		ans := row(ansInner, 2)
-		l.halv = button{rect: ans[0], label: "Halvt steg"}
-		l.heil = button{rect: ans[1], label: "Heilt steg"}
+		l.half = button{rect: ans[0], label: "Halvt steg"}
+		l.whole = button{rect: ans[1], label: "Heilt steg"}
 		l.bottom = l.ansPanel.Y - pad
 		return l
 	}
 	col := (W - 3*margin) / 2
 	ay := H - 2*buttonH - buttonGap - 40
 	cy := ay + buttonH + buttonGap
-	l.halv = button{rect: rl.NewRectangle(margin, ay, col, buttonH),
+	l.half = button{rect: rl.NewRectangle(margin, ay, col, buttonH),
 		label: "Halvt steg", key: "1"}
-	l.heil = button{rect: rl.NewRectangle(2*margin+col, ay, col, buttonH),
+	l.whole = button{rect: rl.NewRectangle(2*margin+col, ay, col, buttonH),
 		label: "Heilt steg", key: "2"}
 	l.replay = button{rect: rl.NewRectangle(margin, cy, col, buttonH),
 		label: "Spel om att", key: "mellomrom"}
@@ -200,9 +200,9 @@ func (g *Game) updateStep() {
 		g.playStepPair()
 	}
 	if !g.stepShown {
-		if keyHit(numberKeys[0]) || pressed(l.halv) {
+		if keyHit(numberKeys[0]) || pressed(l.half) {
 			g.answerStep(true)
-		} else if keyHit(numberKeys[1]) || pressed(l.heil) {
+		} else if keyHit(numberKeys[1]) || pressed(l.whole) {
 			g.answerStep(false)
 		}
 		return
@@ -229,12 +229,12 @@ func (g *Game) drawStep() {
 	}
 	g.drawHonestStaff(l.top, l.bottom)
 	if g.stepShown {
-		g.pressable(l.halv, g.stepAnswerMood(true))
-		g.pressable(l.heil, g.stepAnswerMood(false))
+		g.pressable(l.half, g.stepAnswerMood(true))
+		g.pressable(l.whole, g.stepAnswerMood(false))
 		g.pressable(l.next, primary)
 	} else {
-		g.pressable(l.halv, neutral)
-		g.pressable(l.heil, neutral)
+		g.pressable(l.half, neutral)
+		g.pressable(l.whole, neutral)
 		g.pressable(l.next, disabled)
 	}
 	g.pressable(l.replay, neutral)

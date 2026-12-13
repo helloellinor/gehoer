@@ -1,6 +1,7 @@
 #!/bin/sh
-# Byggjer Gehør som Android App Bundle (AAB) for Play Store, signert med opplastingsnøkkelen.
-# Auk versionCode i android/AndroidManifest.xml før kvar ny utgåve.
+# Builds Gehør as an Android App Bundle (AAB) for the Play Store, signed
+# with the upload key.
+# Raise versionCode in android/AndroidManifest.xml before each release.
 set -e
 cd "$(dirname "$0")/.."
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}

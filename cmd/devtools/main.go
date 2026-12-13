@@ -2,7 +2,7 @@
 // socket: `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
 //
 //	go run ./cmd/devtools 'document.fullscreenElement'   evaluates in the page
-//	go run ./cmd/devtools -bilete fil.png                the page as Chrome
+//	go run ./cmd/devtools -picture fil.png                the page as Chrome
 //	                                                 draws it
 //
 // Only the standard library: the WebSocket is spoken by hand.
@@ -27,17 +27,17 @@ import (
 const addr = "localhost:9222"
 
 func main() {
-	bilete := flag.String("bilete", "", "skriv sida som PNG til denne fila")
+	picture := flag.String("image", "", "write the page as a PNG to this file")
 	flag.Parse()
 	ws, err := dial(pageURL())
 	if err != nil {
 		fail(err)
 	}
-	if *bilete != "" {
+	if *picture != "" {
 		var r struct{ Data string }
 		ws.call("Page.captureScreenshot", map[string]any{}, &r)
 		png, _ := base64.StdEncoding.DecodeString(r.Data)
-		if err := os.WriteFile(*bilete, png, 0o644); err != nil {
+		if err := os.WriteFile(*picture, png, 0o644); err != nil {
 			fail(err)
 		}
 		return
@@ -55,8 +55,8 @@ func main() {
 	if r.ExceptionDetails != nil {
 		fail(fmt.Errorf("%s", r.ExceptionDetails))
 	}
-	ut, _ := json.MarshalIndent(r.Result.Value, "", "  ")
-	fmt.Println(string(ut))
+	out, _ := json.MarshalIndent(r.Result.Value, "", "  ")
+	fmt.Println(string(out))
 }
 
 func fail(err error) {

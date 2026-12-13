@@ -2,7 +2,7 @@
 // `adb forward tcp:6000 localabstract:org.mozilla.firefox/
 // firefox-debugger-socket`) and prints every slow frame as it happens.
 //
-//	go run ./cmd/autoplay [-sek 60]
+//	go run ./cmd/autoplay [-seconds 60]
 //
 // The game tells where the right answer is (gehoerFasit,
 // internal/game/answerkey_js.go, only once gehoerTest is set); the tap goes through
@@ -28,7 +28,7 @@ import (
 
 var adb = os.Getenv("HOME") + "/Library/Android/sdk/platform-tools/adb"
 
-type melding = map[string]any
+type message = map[string]any
 
 // rdp is a connection to Firefox's remote protocol: length:json
 type rdp struct {
@@ -36,12 +36,12 @@ type rdp struct {
 	r *bufio.Reader
 }
 
-func (p *rdp) send(m melding) {
+func (p *rdp) send(m message) {
 	b, _ := json.Marshal(m)
 	fmt.Fprintf(p.c, "%d:%s", len(b), b)
 }
 
-func (p *rdp) read() melding {
+func (p *rdp) read() message {
 	n, err := p.r.ReadString(':')
 	if err != nil {
 		log.Fatal(err)
@@ -51,23 +51,23 @@ func (p *rdp) read() melding {
 	if _, err := io.ReadFull(p.r, b); err != nil {
 		log.Fatal(err)
 	}
-	var m melding
+	var m message
 	json.Unmarshal(b, &m)
 	return m
 }
 
 // until reads messages until one has the field
-func (p *rdp) until(felt string) melding {
+func (p *rdp) until(field string) message {
 	for {
-		if m := p.read(); m[felt] != nil {
+		if m := p.read(); m[field] != nil {
 			return m
 		}
 	}
 }
 
 // køyr evaluates code in the page and gives its value, "" if no string
-func (p *rdp) køyr(konsoll, code string) string {
-	p.send(melding{"to": konsoll, "type": "evaluateJSAsync",
+func (p *rdp) run(console, code string) string {
+	p.send(message{"to": console, "type": "evaluateJSAsync",
 		"text": code})
 	var id any
 	for id == nil {
@@ -84,9 +84,9 @@ func (p *rdp) køyr(konsoll, code string) string {
 	}
 }
 
-// opptak, in the page: every frame timed; the slow ones kept, each with
+// recording, in the page: every frame timed; the slow ones kept, each with
 // the last event marked and whether the game was resting
-const opptak = `(() => {
+const recording = `(() => {
   if (globalThis.__opptak) return "alt";
   const o = globalThis.__opptak = { seine: [], hending: "", n: 0 };
   globalThis.__merk = (h) => { o.hending = h; o.t = performance.now(); };
@@ -103,22 +103,22 @@ const opptak = `(() => {
   return "ok";
 })()`
 
-const henta = `JSON.stringify((() => {
+const fetched = `JSON.stringify((() => {
   const o = globalThis.__opptak; const s = o.seine; o.seine = [];
   return [o.n, s]; })())`
 
-const fasit = "JSON.stringify(globalThis.gehoerFasit?.() ?? null)"
+const answerKey = "JSON.stringify(globalThis.gehoerFasit?.() ?? null)"
 
-func trykk(x, y float64) {
+func press(x, y float64) {
 	exec.Command(adb, "shell", "input", "tap",
 		fmt.Sprint(int(x)), fmt.Sprint(int(y))).Run()
 }
 
 func main() {
-	sek := flag.Int("sek", 60, "kor lenge det skal spelast")
-	tak := flag.Float64("tak", 0,
+	seconds := flag.Int("seconds", 60, "how long to play")
+	ceiling := flag.Float64("tak", 0,
 		"høgst so mange pikslar per CSS-piksel (0: telefonen sine)")
-	pute := flag.Bool("pute", false,
+	cushion := flag.Bool("pute", false,
 		"putelageret arbeider medan lyd spelar òg (gehoerPuteAlltid)")
 	flag.Parse()
 	c, err := net.Dial("tcp", "127.0.0.1:6000")
@@ -127,59 +127,59 @@ func main() {
 	}
 	p := &rdp{c, bufio.NewReader(c)}
 	p.until("applicationType")
-	p.send(melding{"to": "root", "type": "listTabs"})
+	p.send(message{"to": "root", "type": "listTabs"})
 	tabs, _ := p.until("tabs")["tabs"].([]any)
-	var fane string
+	var tab string
 	for _, t := range tabs {
-		t := t.(melding)
+		t := t.(message)
 		if strings.Contains(fmt.Sprint(t["url"]), "gehoer") {
-			fane = t["actor"].(string)
+			tab = t["actor"].(string)
 		}
 	}
-	if fane == "" {
+	if tab == "" {
 		log.Fatal("inga Gehør-fane")
 	}
-	p.send(melding{"to": fane, "type": "getTarget"})
-	ramme := p.until("frame")["frame"].(melding)
-	konsoll := ramme["consoleActor"].(string)
-	fmt.Println("opptak:", p.køyr(konsoll, opptak))
-	p.køyr(konsoll, fmt.Sprintf("globalThis.gehoerPuteAlltid = %v", *pute))
+	p.send(message{"to": tab, "type": "getTarget"})
+	ramme := p.until("frame")["frame"].(message)
+	console := ramme["consoleActor"].(string)
+	fmt.Println("opptak:", p.run(console, recording))
+	p.run(console, fmt.Sprintf("globalThis.gehoerPuteAlltid = %v", *cushion))
 	// the cap on pixels per CSS pixel; a resize has the page measure again
-	p.køyr(konsoll, fmt.Sprintf("globalThis.gehoerPikselTak = %v; "+
-		`dispatchEvent(new Event("resize"))`, *tak))
+	p.run(console, fmt.Sprintf("globalThis.gehoerPikselTak = %v; "+
+		`dispatchEvent(new Event("resize"))`, *ceiling))
 
 	start := time.Now()
-	slutt := start.Add(time.Duration(*sek) * time.Second)
-	svar, førre := 0, ""
+	end := start.Add(time.Duration(*seconds) * time.Second)
+	answers, previous := 0, ""
 	n0, n := -1.0, 0.0 // frames in all, from the page's count
 	var over [3]int    // frames over 20, 33 and 50 ms
-	var goTider, goKall []float64
-	s0 := stode(p, konsoll) // the count before, and its frames dropped
-	for time.Now().Before(slutt) {
+	var goTimes, goCalls []float64
+	s0 := state(p, console) // the count before, and its frames dropped
+	for time.Now().Before(end) {
 		var pos []any
-		json.Unmarshal([]byte(p.køyr(konsoll, fasit)), &pos)
+		json.Unmarshal([]byte(p.run(console, answerKey)), &pos)
 		if len(pos) == 3 { // answered: on to the next question
-			p.køyr(konsoll, `__merk("neste")`)
+			p.run(console, `__merk("neste")`)
 			x, _ := pos[0].(float64)
 			y, _ := pos[1].(float64)
-			trykk(x, y)
+			press(x, y)
 			time.Sleep(500 * time.Millisecond)
 		} else if len(pos) == 2 {
-			nøkkel := fmt.Sprint(pos)
-			if nøkkel != førre {
+			key := fmt.Sprint(pos)
+			if key != previous {
 				// a player waits for the tones; the game
 				// takes no answer before
 				time.Sleep(1200 * time.Millisecond)
 			}
-			svar++
-			p.køyr(konsoll, fmt.Sprintf(`__merk("svar %d")`, svar))
+			answers++
+			p.run(console, fmt.Sprintf(`__merk("svar %d")`, answers))
 			x, _ := pos[0].(float64)
 			y, _ := pos[1].(float64)
-			trykk(x, y)
-			førre = nøkkel
+			press(x, y)
+			previous = key
 		}
 		var l []json.RawMessage
-		json.Unmarshal([]byte(p.køyr(konsoll, henta)), &l)
+		json.Unmarshal([]byte(p.run(console, fetched)), &l)
 		if len(l) == 2 {
 			var seine [][]any
 			json.Unmarshal(l[1], &seine)
@@ -189,8 +189,8 @@ func main() {
 			}
 			for _, r := range seine {
 				d, _ := r[1].(float64)
-				for i, grense := range []float64{20, 33, 50} {
-					if d > grense {
+				for i, limit := range []float64{20, 33, 50} {
+					if d > limit {
 						over[i]++
 					}
 				}
@@ -199,35 +199,35 @@ func main() {
 					t, r[1], r[2], r[3], r[4])
 			}
 		}
-		s := stode(p, konsoll)
-		goTider = append(goTider, s.tider...)
-		goKall = append(goKall, s.kall...)
+		s := state(p, console)
+		goTimes = append(goTimes, s.times...)
+		goCalls = append(goCalls, s.calls...)
 		time.Sleep(250 * time.Millisecond)
 	}
-	ramer := n - n0
-	s := stode(p, konsoll)
-	goTider = append(goTider, s.tider...)
-	goKall = append(goKall, s.kall...)
-	if k := len(goKall); k > 0 {
-		sort.Float64s(goKall)
+	frameCount := n - n0
+	s := state(p, console)
+	goTimes = append(goTimes, s.times...)
+	goCalls = append(goCalls, s.calls...)
+	if k := len(goCalls); k > 0 {
+		sort.Float64s(goCalls)
 		fmt.Printf("kall til raylib per rame: midt %.0f, 95 %% %.0f, "+
-			"maks %.0f\n", goKall[k/2], goKall[k*95/100],
-			goKall[k-1])
+			"maks %.0f\n", goCalls[k/2], goCalls[k*95/100],
+			goCalls[k-1])
 	}
 	fmt.Printf("ferdig: %d trykk, %d av %d svar rette; "+
 		"%.0f ramer (%.0f/s); "+
 		"over 20 ms: %d, over 33 ms: %d, over 50 ms: %d\n",
-		svar, s.rett-s0.rett, s.svar-s0.svar,
-		ramer, ramer/float64(*sek), over[0], over[1], over[2])
+		answers, s.right-s0.right, s.answers-s0.answers,
+		frameCount, frameCount/float64(*seconds), over[0], over[1], over[2])
 	// what Go itself took over each frame: the rest of a slow frame is
 	// the browser's and the graphics card's
-	sort.Float64s(goTider)
-	if k := len(goTider); k > 0 {
+	sort.Float64s(goTimes)
+	if k := len(goTimes); k > 0 {
 		q := func(f float64) float64 {
-			return goTider[int(f*float64(k-1))]
+			return goTimes[int(f*float64(k-1))]
 		}
 		over11 := 0
-		for _, t := range goTider {
+		for _, t := range goTimes {
 			if t > 11 {
 				over11++
 			}
@@ -239,24 +239,24 @@ func main() {
 }
 
 // stoda is the game's own count (gehoerStode, internal/game/answerkey_js.go)
-type stoda struct {
-	svar, rett int
-	tider      []float64
-	kall       []float64 // calls into raylib each frame
+type status struct {
+	answers, right int
+	times         []float64
+	calls         []float64 // calls into raylib each frame
 }
 
-func stode(p *rdp, konsoll string) stoda {
+func state(p *rdp, console string) status {
 	var r []json.RawMessage
-	json.Unmarshal([]byte(p.køyr(konsoll,
+	json.Unmarshal([]byte(p.run(console,
 		"JSON.stringify(globalThis.gehoerStode?.() ?? null)")), &r)
-	var s stoda
+	var s status
 	if len(r) >= 3 {
-		json.Unmarshal(r[0], &s.svar)
-		json.Unmarshal(r[1], &s.rett)
-		json.Unmarshal(r[2], &s.tider)
+		json.Unmarshal(r[0], &s.answers)
+		json.Unmarshal(r[1], &s.right)
+		json.Unmarshal(r[2], &s.times)
 	}
 	if len(r) >= 4 {
-		json.Unmarshal(r[3], &s.kall)
+		json.Unmarshal(r[3], &s.calls)
 	}
 	return s
 }

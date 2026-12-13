@@ -32,10 +32,10 @@ function balloon(mask, w, h) {
   return u;
 }
 
-// innsideAvstand: for each pixel in the mask, how far it lies from the
+// insideDistance: for each pixel in the mask, how far it lies from the
 // edge, in pixels (0 outside): Felzenszwalb and Huttenlocher, down the
 // columns, then along the rows. As internal/material/pute.go (Sak 167).
-function innsideAvstand(mask, w, h) {
+function insideDistance(mask, w, h) {
   const g = new Float64Array(w * h);
   for (let i = 0; i < g.length; i++) g[i] = mask[i] ? 1e12 : 0;
   const n = Math.max(w, h);
@@ -96,7 +96,7 @@ function blur(a, w, h, r) {
 function shades(ink, darkTheme) {
   const light = (k) => ink.map((v) => v / 255 + (1 - v / 255) * k);
   const dark = (k) => ink.map((v) => v / 255 * (1 - k));
-  // black has no darker side, so its lit side is lifted (the puffy name);
+  // black has no darker page, so its lit page is lifted (the puffy name);
   // the grey of the dark theme is shaded both ways, as the sugar is
   // (internal/game/candy.go)
   return {
@@ -117,63 +117,63 @@ function ramp(cols, t) {
   return cols[cols.length - 1];
 }
 
-// ---- metal, as internal/material/metall.go (Sak 165) ----
+// ---- metal, as internal/material/metal.go (Sak 165) ----
 // The surface mirrors a studio: bright sky, dark floor, a dark line at
 // the horizon, a light box up to the left; lamps give a GGX gloss;
 // Fresnel turns every metal white towards the edge; a film curve last.
 // Satin finish as the game's (satinRu in internal/game/satin.go: 0.8, Sak 153),
 // the eye 2.2 picture sides away; no brushing and nothing struck in.
-// Keep in step with internal/material/metall.go and internal/game/satin.go.
-const RU = 0.8, KAMERA = 2.2;
+// Keep in step with internal/material/metal.go and internal/game/satin.go.
+const ROUGH = 0.8, KAMERA = 2.2;
 const norm3 = (x, y, z) => {
   const l = Math.hypot(x, y, z);
   return [x / l, y / l, z / l];
 };
-// mjuk: a soft step from 0 at a to 1 at b
-const mjuk = (a, b, v) => {
+// soft: a soft step from 0 at a to 1 at b
+const soft = (a, b, v) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const KASSE = norm3(-0.45, -0.6, 0.66), KASSE_H = norm3(0.66, 0, 0.45);
-const KASSE_U = norm3(-0.27, 0.8, 0.54), MOTLYS = norm3(0.7, 0.62, 0.2);
-const LAMPER = [
-  [KASSE, [1.5, 1.45, 1.35]],
+const LIGHT_BOX = norm3(-0.45, -0.6, 0.66), KASSE_H = norm3(0.66, 0, 0.45);
+const LIGHT_BOX_DOWN = norm3(-0.27, 0.8, 0.54), MOTLYS = norm3(0.7, 0.62, 0.2);
+const LAMPS = [
+  [LIGHT_BOX, [1.5, 1.45, 1.35]],
   [norm3(0.6, -0.45, 0.66), [0.3, 0.33, 0.4]],
 ];
-const ROM_S = Math.sin(14 * Math.PI / 180);
-const ROM_C = Math.cos(14 * Math.PI / 180);
+const ROOM_SIN = Math.sin(14 * Math.PI / 180);
+const ROOM_COS = Math.cos(14 * Math.PI / 180);
 
-// rom: the light (linear) coming from (x, y, z) in the studio
-function rom(x, y, z, ru) {
-  y = y * ROM_C - z * ROM_S;
-  const grad = Math.asin(Math.max(-1, Math.min(1, -y))) * 180 / Math.PI;
-  const hm = (0.42 + 0.7 * mjuk(0, 70, grad)) * (1 - 0.22 * x);
-  const gv = 0.11 + 0.3 * Math.exp(Math.min(grad, 0) / 22);
-  const b = 1 + 60 * ru, t = mjuk(-b, b, grad);
+// room: the light (linear) coming from (x, y, z) in the studio
+function room(x, y, z, ru) {
+  y = y * ROOM_COS - z * ROOM_SIN;
+  const deg = Math.asin(Math.max(-1, Math.min(1, -y))) * 180 / Math.PI;
+  const sky = (0.42 + 0.7 * soft(0, 70, deg)) * (1 - 0.22 * x);
+  const ground = 0.11 + 0.3 * Math.exp(Math.min(deg, 0) / 22);
+  const b = 1 + 60 * ru, t = soft(-b, b, deg);
   const c = [
-    gv * (1 - t) + hm * 0.93 * t,
-    gv * 0.88 * (1 - t) + hm * 0.96 * t,
-    gv * 0.74 * (1 - t) + hm * t,
+    ground * (1 - t) + sky * 0.93 * t,
+    ground * 0.88 * (1 - t) + sky * 0.96 * t,
+    ground * 0.74 * (1 - t) + sky * t,
   ];
-  const d = (grad + 7) / (5 + 45 * ru);
+  const d = (deg + 7) / (5 + 45 * ru);
   const line = 1 - 0.78 / (1 + 8 * ru) * Math.exp(-d * d);
   const r = [x, y, z];
-  let lys = 0;
-  const dl = dot(r, KASSE);
+  let box = 0;
+  const dl = dot(r, LIGHT_BOX);
   if (dl > 0.05) { // the light box, long to the right
-    const a = dot(r, KASSE_H) / dl, bb = dot(r, KASSE_U) / dl;
+    const a = dot(r, KASSE_H) / dl, bb = dot(r, LIGHT_BOX_DOWN) / dl;
     const s = 0.035 + 0.9 * ru;
-    const lang = mjuk(-0.36 - s, -0.36 + s, a) *
-      (1 - mjuk(1.3 - s, 1.3 + s, a));
-    lys = 7 / (1 + 6 * ru) * lang * mjuk(-0.24 - s, -0.24 + s, bb) *
-      (1 - mjuk(0.14 - s, 0.14 + s, bb));
+    const strip = soft(-0.36 - s, -0.36 + s, a) *
+      (1 - soft(1.3 - s, 1.3 + s, a));
+    box = 7 / (1 + 6 * ru) * strip * soft(-0.24 - s, -0.24 + s, bb) *
+      (1 - soft(0.14 - s, 0.14 + s, bb));
   }
   const vm = 0.99 - 0.1 * ru;
-  const mot = 0.9 / (1 + 3 * ru) *
-    mjuk(vm - 0.02 - 0.5 * ru, vm + 0.01, dot(r, MOTLYS));
+  const rim = 0.9 / (1 + 3 * ru) *
+    soft(vm - 0.02 - 0.5 * ru, vm + 0.01, dot(r, MOTLYS));
   const L = [1, 0.97, 0.92], M = [0.8, 0.9, 1];
-  return c.map((v, k) => v * line + lys * L[k] + mot * M[k]);
+  return c.map((v, k) => v * line + box * L[k] + rim * M[k]);
 }
 
 // ggx: a lamp's gloss in direction l on normal n, seen from v
@@ -198,23 +198,23 @@ const film = (v) => {
 const srgb = (v) =>
   v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
 
-// metall is the colour (0–1, sRGB) at (x, y) where the height climbs by
+// metal is the colour (0–1, sRGB) at (x, y) where the height climbs by
 // (gx, gy), in the metal f0, the picture w × h, its height there hgt.
-function metall(gx, gy, x, y, w, h, hgt, f0) {
+function metal(gx, gy, x, y, w, h, hgt, f0) {
   const n = norm3(-gx, -gy, 1);
   const v = norm3(w / 2 - x, h / 2 - y, KAMERA * Math.max(w, h) - hgt);
   const nv = Math.max(0.02, dot(n, v));
-  const e = rom(2 * nv * n[0] - v[0], 2 * nv * n[1] - v[1],
-    2 * nv * n[2] - v[2], RU);
-  for (const [l, ljos] of LAMPER) {
-    const g = ggx(n, v, l, nv, RU);
+  const e = room(2 * nv * n[0] - v[0], 2 * nv * n[1] - v[1],
+    2 * nv * n[2] - v[2], ROUGH);
+  for (const [l, ljos] of LAMPS) {
+    const g = ggx(n, v, l, nv, ROUGH);
     for (let k = 0; k < 3; k++) e[k] += g * ljos[k];
   }
   const fr = Math.pow(1 - nv, 5); // Fresnel: white towards the edge
   // deeper colour in the dark, where light mirrored many times
-  const djup = 1 + 0.9 * (1 - mjuk(0.15, 1.1, (e[0] + e[1] + e[2]) / 3));
+  const deep = 1 + 0.9 * (1 - soft(0.15, 1.1, (e[0] + e[1] + e[2]) / 3));
   return e.map((ev, k) => {
-    const f = Math.pow(f0[k], djup);
+    const f = Math.pow(f0[k], deep);
     return srgb(film(ev * (f + (1 - f) * fr)));
   });
 }
@@ -229,7 +229,7 @@ onmessage = ({ data: { id, alpha, w, h, depth, r, ink, darkTheme, f0 } }) => {
   if (f0) {
     // metal as the game's (pute, profile Kule): a quarter circle from the
     // edge up to a flat top depth in (Sak 167)
-    const dist = innsideAvstand(mask, w, h), djupn = Math.max(depth, 0.5);
+    const dist = insideDistance(mask, w, h), djupn = Math.max(depth, 0.5);
     for (let i = 0; i < n; i++) if (mask[i]) {
       const u = Math.min(dist[i], djupn) / djupn;
       height[i] = djupn * Math.sqrt(1 - (1 - u) * (1 - u));
@@ -256,7 +256,7 @@ onmessage = ({ data: { id, alpha, w, h, depth, r, ink, darkTheme, f0 } }) => {
     if (f0) { // in metal, the soft rim too (Sak 165)
       const gx = (at(x + 1, y) - at(x - 1, y)) / 2;
       const gy = (at(x, y + 1) - at(x, y - 1)) / 2;
-      col = metall(gx, gy, x, y, w, h, at(x, y), f0);
+      col = metal(gx, gy, x, y, w, h, at(x, y), f0);
     } else if (mask[i]) {
       const gx = (at(x + 1, y) - at(x - 1, y)) / 2, gy = (at(x, y + 1) - at(x, y - 1)) / 2;
       let nx = -gx, ny = -gy, nz = 1;

@@ -15,7 +15,7 @@ import (
 )
 
 // the game's files, built into the program (files_js.go at the top)
-var filer = gehoer.Files
+var builtIn = gehoer.Files
 
 // maal holds the page's measures (gehoerMaal in web/index.html): the
 // canvas's size in CSS pixels, the pixel ratio, the safe area's distance in
@@ -23,22 +23,22 @@ var filer = gehoer.Files
 // pixels. The page updates them when
 // the window changes; reading them is one copy, made many times a frame.
 var (
-	maalBuf js.Value
-	maal    [9]float64
+	measureBuf js.Value
+	measure    [9]float64
 )
 
-func lesMaal() {
-	if maalBuf.IsUndefined() {
-		maalBuf = js.Global().Get("gehoerMaalBytes")
+func readMeasures() {
+	if measureBuf.IsUndefined() {
+		measureBuf = js.Global().Get("gehoerMaalBytes")
 	}
-	js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&maal[0])), 8*len(maal)), maalBuf)
+	js.CopyBytesToGo(unsafe.Slice((*byte)(unsafe.Pointer(&measure[0])), 8*len(measure)), measureBuf)
 }
 
 // pixels is the size of the canvas in screen pixels: on a Retina screen
 // twice its size in CSS pixels.
 func pixels() (w, h float64) {
-	lesMaal()
-	return maal[0] * maal[2], maal[1] * maal[2]
+	readMeasures()
+	return measure[0] * measure[2], measure[1] * measure[2]
 }
 
 func prepare() (width, height int32) {
@@ -59,8 +59,8 @@ func prepare() (width, height int32) {
 	// before collecting, so the collector, which stops the page's one
 	// thread, comes a quarter as often and takes fewer frames
 	debug.SetGCPercent(400)
-	files.Inne = filer
-	rl.AddFileSystem(filer)
+	files.Embedded = builtIn
+	rl.AddFileSystem(builtIn)
 	// raylib on the web draws at CSS pixels, which is blurred on a Retina
 	// screen. So the canvas is made as large as the screen pixels, and the
 	// page shrinks it back to the window. raylib scales the pointer itself.
