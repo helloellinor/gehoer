@@ -85,20 +85,20 @@ func baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
 		readBakedList()
 	}
 	t0 := time.Now()
-	how := "rekna ut"
+	how := "computed"
 	var px []color.RGBA
 	if b, ok := bakedList[key]; ok {
-		px, how = readBakedFile(b, w, h), "bakt"
+		px, how = readBakedFile(b, w, h), "baked"
 	}
 	if px == nil {
-		px, how = build(), "rekna ut"
+		px, how = build(), "computed"
 	}
 	ms := time.Since(t0).Milliseconds()
 	if len(bakedLog) < 64 {
 		bakedLog = append(bakedLog,
 			fmt.Sprintf("%s: %s, %d ms", key, how, ms))
 	}
-	if how == "rekna ut" {
+	if how == "computed" {
 		if tinyweb { // for measuring: the page sends the line back
 			println("computed:", key, ms, "ms")
 		}

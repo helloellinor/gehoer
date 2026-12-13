@@ -177,3 +177,40 @@ with tests. Its routes are listed at the top of each file.
     voicelines, pronounce   the voice's lines and how they are said
     autoplay, devtools      drive the game in a phone's browser, to test
     fetchraylib, irfix, webpage   parts of the browser build (above)
+
+## The texts the player sees
+
+`docs/TEXTS.md` lists every text of the game with where it stands in
+the code and what the game makes of it in bokmål and English. It is
+made by `go run ./cmd/texts > docs/TEXTS.md`.
+
+The texts are written in nynorsk where they are used, as string
+literals. `tr` (internal/game/lang.go) turns a text into bokmål or
+English by two word lists (`toBokmal` in lang.go, `toEnglish` in
+english.go): the longest phrase that matches is replaced, then single
+words. So a text is translated whole only if the whole of it stands in
+the list; otherwise word for word, and a word not in the list stays
+Norwegian. `TEXTS.md` marks those with «?».
+
+## Names that are data, and stay as they are
+
+These are Norwegian and must not be renamed, because something outside
+the code knows them by name:
+
+- what the game saves: the files `framgang.json`, `svar.jsonl`,
+  `bonus.jsonl` and their keys; in a browser the same under the
+  localStorage keys `/gehoer-lagra/…`, and `gehoer-namn`, `gehoer-okt`
+  and the like (web/account.js)
+- the server's routes and JSON keys (`/gehoer-lagring/framgang`,
+  `klasse`, `bli-med`, `elevar`, `nivaa` …), listed at the top of
+  cmd/server/main.go and classes.go, and the folders of its data
+- the service workers' file names, `sw.js` and `sw-topp.js`: a browser
+  knows a worker by the address of its file
+- the voice's recordings in assets/stemme: each file is named after the
+  line it says
+- the published addresses (`spel/`, `prøv/`) and `versjon.txt`,
+  `utgaave.txt`, which the apps and the release script read
+- the dials of the layout tool (`heim.logo.ståande` …), kept in JSON
+  files by that name
+
+Rhythm syllables (`ta`, `taa`, `tiki`) are the method's own words.
