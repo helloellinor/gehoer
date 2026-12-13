@@ -127,7 +127,7 @@ nb F-nøkkel
 en Bass clef
 
 = Ny medalje!
-nn Ny medalje!
+nn Nytt heidersteikn!
 nb Ny medalje!
 en New medal!
 
@@ -150,7 +150,7 @@ nb Fri øving
 en Free practice
 
 = Spel om att
-nn Spel om att
+nn Spel om
 nb Spill igjen
 en Play again
 
@@ -165,8 +165,8 @@ nb Fortsett
 en Continue
 
 = Sjå resultatet
-nn Sjå resultatet
-nb Se resultatet
+nn Sjå utfallet
+nb Se utfallet
 en See the result
 
 = Hopp over bonus
@@ -265,13 +265,13 @@ nb hjem.logo.ned.ståande
 en home.logo.ned.ståande
 
 = Det du har lært, att før du gløymer det.
-nn Det du har lært, att før du gløymer det.
-nb Det du har lært, igjen før du glemmer det.
+nn Det du har lært, kjem attende før du får gløymd det.
+nb Det du har lært, kommer tilbake før du får glemt det.
 en What you have learned, again before you forget it.
 
 = Ingen kort enno. Ta ein leksjon først.
-nn Ingen kort enno. Ta ein leksjon først.
-nb Ingen kort ennå. Ta en leksjon først.
+nn Inkje kort enno. Ta ein leksjon først.
+nb Intet kort ennå. Ta en leksjon først.
 en No cards yet. Take a lesson first.
 
 = "Ingenting no. Neste kort "
@@ -285,7 +285,7 @@ nb %d kort er klare nå
 en %d cards are ready now
 
 = Medaljene dine.
-nn Medaljene dine.
+nn Heidersteikna dine.
 nb Medaljene dine.
 en Your medals.
 
@@ -328,7 +328,7 @@ nb Kombo brutt
 en Combo broken
 
 = Sånn, ja!
-nn Sånn, ja!
+nn Slik, ja!
 nb Sånn, ja!
 en That's it!
 
@@ -350,7 +350,7 @@ en minor sixth
 = Dine evner veks
 nn Dine evner veks
 nb Dine evner veks
-en Dine evner veks
+en Your skills are growing!
 
 = stor sekst
 nn stor sekst
@@ -508,8 +508,8 @@ nb Tonekjønn
 en Major or minor
 
 = Dur mot moll på gehør, og dei sju tonetrinna.
-nn Dur mot moll på gehør, og dei sju tonetrinna.
-nb Dur mot moll på gehør, og de sju tonetrinna.
+nn Dur eller moll på gehør, og dei sju tonetrinna.
+nb Dur eller moll på gehør, og de sju tonetrinna.
 en Major against minor by ear, and the seven scale degrees.
 
 = Frå kvint og oktav til alle tolv intervalla, oppover, nedover og i samklang.
@@ -623,9 +623,9 @@ nb Les: alle forstørret og forminsket
 en Read: all augmented and diminished
 
 = Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.
-nn Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.
-nb Intervallene i F-nøkkel, to oktavar lågare: fra kvint og oktav til alle tolv.
-en The intervals in bass clef, two octaves lower: from fifth and octave to all twelve.
+nn Intervalla i F-nøkkel, to oktavar lågare.
+nb Intervallene i F-nøkkel, to oktaver lavere
+en The intervals in bass clef, two octaves lower.
 
 = Halvt steg mot heilt steg på ein stige, før notelinja.
 nn Halvt steg mot heilt steg på ein stige, før notelinja.
@@ -888,8 +888,8 @@ nb Alle sju i fleire toneartar
 en All seven in several keys
 
 = Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?
-nn Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?
-nb En kadens set tonearten, så kommer en kadens i en nabotoneart: hva for en?
+nn Eit forspel set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?
+nb Et forspill setter tonearten, så kommer en kadens i en nabotoneart: hva for en?
 en A cadence sets the key, then a cadence in a neighbouring key: which one?
 
 = G og F: eitt steg kvar veg
@@ -938,23 +938,23 @@ nb Naboane i fleire toneartar
 en The neighbours in more keys
 
 = Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med.
-nn Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med.
-nb Alle intervallene uten ende. Vel selv retning og hvilke intervaller som er med.
+nn Unedelege intervallar. Vel sjølv retning og kva intervall som er med.
+nb Uendelige intervaller. Vel selv retning og hvilke som er med.
 en All the intervals, without end. Choose the direction and which intervals are in.
 
 = Alle akkordane utan ende. Vel sjølv kva som er med.
-nn Alle akkordane utan ende. Vel sjølv kva som er med.
-nb Alle akkordane uten ende. Vel selv hva som er med.
+nn Uendelege akkordar. Vel sjølv kva som er med.
+nb Uendelige akkorder. Vel selv hva som er med.
 en All the chords, without end. Choose which are in.
 
 = Alle skalaene utan ende. Vel sjølv kva som er med.
-nn Alle skalaene utan ende. Vel sjølv kva som er med.
-nb Alle skalaene uten ende. Vel selv hva som er med.
+nn Uendelege skalaer. Vel sjølv kva som er med.
+nb Uendelige skalaer. Vel selv hva som er med.
 en All the scales, without end. Choose which are in.
 
 = Alle sju trinna utan ende, i fleire toneartar.
-nn Alle sju trinna utan ende, i fleire toneartar.
-nb Alle sju trinna uten ende, i fleire toneartar.
+nn Sju trinn utan ende, i fleire toneartar.
+nb Syv trinn uten ende, i flere toneartar.
 en All seven degrees, without end, in several keys.
 
 = Alle naboane utan ende, i fleire toneartar.
@@ -1002,9 +1002,9 @@ nb Slaget delt i tre: ta-ka-da.
 en The beat in three: ta-ka-da.
 
 = Slaget delt i fire: ti-ki-ti-ki.
-nn Slaget delt i fire: ti-ki-ti-ki.
-nb Slaget delt i fire: ti-ki-ti-ki.
-en The beat in four: ti-ki-ti-ki.
+nn Slaget delt på fire: ta-ka-ta-ka.
+nb Slaget delt på fire: ta-ka-ta-ka.
+en The beat in four: ta-ka-ta-ka.
 
 = Lange notar
 nn Lange notar
@@ -1012,8 +1012,8 @@ nb Lange notar
 en Long notes
 
 = Tonar som varer over fleire slag: ta-a.
-nn Tonar som varer over fleire slag: ta-a.
-nb Tonar som varer over fleire slag: ta-a.
+nn Tonar som varer i fleire slag: ta-a.
+nb Tonar som varer i fleire slag: ta-a.
 en Tones that last over several beats: ta-a.
 
 = Slag der det er stilt.
@@ -1028,12 +1028,12 @@ en Two notes tied into one long tone.
 
 = Båe hender slår same rytmen.
 nn Båe hender slår same rytmen.
-nb Båe hender slår same rytmen.
+nb Vegge hender slår same rytmen.
 en Both hands tap the same rhythm.
 
 = Éi hand på slaget, hi midt imillom.
 nn Éi hand på slaget, hi midt imillom.
-nb Éi hand på slaget, hi midt imillom.
+nb Éi hånd på slaget, hi midt imillom.
 en One hand on the beat, the other half way between.
 
 = Puls og rytme
@@ -1042,8 +1042,8 @@ nb Puls og rytme
 en Pulse and rhythm
 
 = Éi hand held slaget, hi slår rytmen.
-nn Éi hand held slaget, hi slår rytmen.
-nb Éi hand held slaget, hi slår rytmen.
+nn Éi hand held slaget, den andre slår rytmen.
+nb Éi hand held slaget, den andre slår rytmen.
 en One hand keeps the beat, the other taps the rhythm.
 
 = To rytmar
@@ -1053,7 +1053,7 @@ en Two rhythms
 
 = Kvar hand sin eigen rytme.
 nn Kvar hand sin eigen rytme.
-nb Hver hand sin eigen rytme.
+nb Hver hand sin egen rytme.
 en Each hand its own rhythm.
 
 = To mot tre
@@ -1062,8 +1062,8 @@ nb To mot tre
 en Two against three
 
 = Tri slag i éi hand mot to i hi.
-nn Tri slag i éi hand mot to i hi.
-nb Tri slag i éi hand mot to i hi.
+nn Tre slag i éi hand mot to i den andre.
+nb Tre slag i éi hånd mot to i den andre.
 en Three strokes in one hand against two in the other.
 
 = Høyr og slå
@@ -1093,12 +1093,12 @@ en Hear a rhythm, tap it back and learn to read it.
 
 = Slaget og delingane av det, lange notar, pausar og bogar.
 nn Slaget og delingane av det, lange notar, pausar og bogar.
-nb Slaget og delingane av det, lange notar, pausar og bogar.
+nb Slaget og delingene av det, lange noter, pauser og buer.
 en The beat and its divisions, long notes, rests and ties.
 
 = Båe hender: saman, annankvar og kvar sin rytme.
 nn Båe hender: saman, annankvar og kvar sin rytme.
-nb Båe hender: saman, annankvar og hver sin rytme.
+nb Begge hender: saman, annankvar og hver sin rytme.
 en Both hands: together, by turns and a rhythm each.
 
 = Éi hand
@@ -1756,7 +1756,7 @@ nb Mac
 en Mac
 
 = Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».
-nn Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».
+nn Flytt Gehør til Programmer. Første gong: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel».
 nb Flytt Gehør til Programmer. Første gang: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel».
 en Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”.
 
