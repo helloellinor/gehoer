@@ -168,7 +168,7 @@ sed -i '' "s|\"./puff-worker.js\"|\"./puff-worker.js?v=$V\"|" "$OUT/loading.js"
 # fingerprint of every file of the build tells them apart
 VER=$(cd "$OUT" && find . -type f | LC_ALL=C sort | xargs cat | shasum | cut -c1-12)
 # the files the page asks for with ?v= are kept under that address
-VERSIONED='(index|lasting|lagring|ljod|puff-arbeidar)\.js'
+VERSIONED='(index|loading|account|ljod|puff-worker)\.js'
 VERSIONED="$VERSIONED|main(-touch)?\.wasm\.gz"
 FILES=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort \
 	| sed -E "s#^(\./($VERSIONED))\$#\1?v=$V#" \
