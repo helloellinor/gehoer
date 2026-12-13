@@ -796,82 +796,173 @@
   };
   globalThis.gehoerBokmal = () => gehoerSpraak() === "bokmål";
   globalThis.gehoerEngelsk = () => gehoerSpraak() === "english";
-  if (gehoerEngelsk()) {
-    document.documentElement.lang = "en";
-    const words = new Map([
-      ["Spel i nettlesaren", "Play in the browser"],
-      ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
-        "In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app."],
-      ["Legg til på heimeskjermen", "Add to Home Screen"],
-      ["Trykk på Del-knappen", "Tap the Share button"],
-      [" nedst i Safari.", " at the bottom of Safari."],
-      ["Vel «Legg til på Heim-skjerm».", "Choose “Add to Home Screen”."],
-      ["Opne menyen ⋮ og vel «Installer».", "Open the ⋮ menu and choose “Install”."],
-      ["Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.", "Gehør is then on your Home Screen as an app, in full screen."],
-      ["Opne fila, og tillat installering når telefonen spør.", "Open the file, and allow the install when the phone asks."],
-      ["Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».",
-        "Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”."],
-      ["iPhone og iPad", "iPhone and iPad"],
-      ["Ingen app enno. Bruk nettversjonen.", "No app yet. Use the web version."],
-      ["Ta vare på framgangen din", "Keep your progress"],
-      ["Med ein passkey får du han att på alle einingane dine.", "With a passkey you get it back on all your devices."],
-      ["Framgangen din er teken vare på", "Your progress is kept"],
-      ["Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
-        "Another way in: where you do not have the passkey, sign in with the code."],
-      ["Skriv han ned.", "Write it down."],
-      ["Hent framgangen din", "Get your progress"],
-      ["Har du spela før? Logg inn med passkeyen din.", "Played before? Sign in with your passkey."],
-      ["Eller skriv koden", "Or type the code"],
-      ["Fann ingen framgang.", "No progress found."],
-      ["Kva heiter du?", "What is your name?"],
-      ["Hei,", "Hi,"],
-      ["Kjekt at du spelar.", "Glad you are playing."],
-      ["Hent", "Get"],
-      ["Kode", "Code"],
-      ["Ny kode", "New code"],
-      ["Vis koden", "Show the code"],
-      ["Legg til passkey", "Add passkey"],
-      ["Logg ut", "Sign out"],
-    ]);
-    document.getElementById("name-field").placeholder = "Your name";
-    const walker = document.createTreeWalker(document.getElementById("entry"), NodeFilter.SHOW_TEXT);
+  {
+    // The page's texts. Made from localization.txt by
+    // «go run ./cmd/texts -apply»: rewrite a text there, not here. A row
+    // is the text as the page has it, then what is shown for it in
+    // nynorsk, bokmål and English.
+    const texts = [
+    ["Gehør", "Gehør", "Gehør", "Gehør"],
+    ["Kva heiter du?", "Kva heiter du?", "Hva heter du?", "What is your name?"],
+    ["Hei,", "Hei,", "Hei,", "Hi,"],
+    ["Kjekt at du spelar.",
+      "Kjekt at du spelar.",
+      "Hyggelig at du spiller.",
+      "Glad you are playing."],
+    ["Spel i nettlesaren",
+      "Spel i nettlesaren",
+      "Spill i nettleseren",
+      "Play in the browser"],
+    ["Ta vare på framgangen din",
+      "Ta vare på framgangen din",
+      "Ta vare på fremgangen din",
+      "Keep your progress"],
+    ["Med ein passkey får du han att på alle einingane dine.",
+      "Med ein passkey får du han att på alle einingane dine.",
+      "Med en passkey får du den tilbake på alle enhetene dine.",
+      "With a passkey you get it back on all your devices."],
+    ["Framgangen din er teken vare på",
+      "Framgangen din er teken vare på",
+      "Fremgangen din er tatt vare på",
+      "Your progress is kept"],
+    ["Logg ut", "Logg ut", "Logg ut", "Sign out"],
+    ["Hent framgangen din",
+      "Hent framgangen din",
+      "Hent fremgangen din",
+      "Get your progress"],
+    ["Har du spela før? Logg inn med passkeyen din.",
+      "Har du spela før? Logg inn med passkeyen din.",
+      "Har du spilt før? Logg inn med passkeyen din.",
+      "Played before? Sign in with your passkey."],
+    ["Hent", "Hent", "Hent", "Get"],
+    ["Eller skriv koden",
+      "Eller skriv koden",
+      "Eller skriv koden",
+      "Or type the code"],
+    ["Fann ingen framgang.",
+      "Fann ingen framgang.",
+      "Fant ingen fremgang.",
+      "No progress found."],
+    ["Passkey", "Passkey", "Passkey", "Passkey"],
+    ["Legg til passkey", "Legg til passkey", "Legg til passkey", "Add passkey"],
+    ["Kode", "Kode", "Kode", "Code"],
+    ["Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
+      "Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
+      "En annen vei inn: der du ikke har passkeyen, logger du inn med koden.",
+      "Another way in: where you do not have the passkey, sign in with the code."],
+    ["Skriv han ned.", "Skriv han ned.", "Skriv den ned.", "Write it down."],
+    ["Vis koden", "Vis koden", "Vis koden", "Show the code"],
+    ["Ny kode", "Ny kode", "Ny kode", "New code"],
+    ["Legg til på heimeskjermen",
+      "Legg til på heimeskjermen",
+      "Legg til på Hjem-skjermen",
+      "Add to Home Screen"],
+    ["Trykk på Del-knappen",
+      "Trykk på Del-knappen",
+      "Trykk på Del-knappen",
+      "Tap the Share button"],
+    ["nedst i Safari.",
+      "nedst i Safari.",
+      "nederst i Safari.",
+      "at the bottom of Safari."],
+    ["Vel «Legg til på Heim-skjerm».",
+      "Vel «Legg til på Heim-skjerm».",
+      "Velg «Legg til på Hjem-skjerm».",
+      "Choose “Add to Home Screen”."],
+    ["Opne menyen ⋮ og vel «Installer».",
+      "Opne menyen ⋮ og vel «Installer».",
+      "Åpne menyen ⋮ og velg «Installer».",
+      "Open the ⋮ menu and choose “Install”."],
+    ["Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.",
+      "Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.",
+      "Da ligger Gehør på Hjem-skjermen som en app, i fullskjerm.",
+      "Gehør is then on your Home Screen as an app, in full screen."],
+    ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
+      "Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
+      "Spiller du i nettleseren, er det ingenting å installere, og etter første gang virker det uten nett også. Går spillet tregt, kan du laste ned appen.",
+      "In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app."],
+    ["Android", "Android", "Android", "Android"],
+    ["Opne fila, og tillat installering når telefonen spør.",
+      "Opne fila, og tillat installering når telefonen spør.",
+      "Åpne filen, og tillat installering når telefonen spør.",
+      "Open the file, and allow the install when the phone asks."],
+    ["Mac", "Mac", "Mac", "Mac"],
+    ["Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».",
+      "Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».",
+      "Flytt Gehør til Programmer. Første gang: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel».",
+      "Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”."],
+    ["iPhone og iPad", "iPhone og iPad", "iPhone og iPad", "iPhone and iPad"],
+    ["Ingen app enno. Bruk nettversjonen.",
+      "Ingen app enno. Bruk nettversjonen.",
+      "Ingen app ennå. Bruk nettversjonen.",
+      "No app yet. Use the web version."],
+    ["Spel i fullskjerm",
+      "Spel i fullskjerm",
+      "Spill i fullskjerm",
+      "Play in full screen"],
+    ["Namnet ditt", "Namnet ditt", "Navnet ditt", "Your name"],
+    ["Byrja", "Byrja", "Start", "Start"],
+    [" kl. ", " kl. ", " kl. ", " at "],
+    ["i dag", "i dag", "i dag", "today"],
+    ["Éin passkey", "Éin passkey", "Én passkey", "One passkey"],
+    [" passkeyar", " passkeyar", " passkeys", " passkeys"],
+    ["Ingen passkey enno",
+      "Ingen passkey enno",
+      "Ingen passkey ennå",
+      "No passkey yet"],
+    ["kode", "kode", "kode", "code"],
+    [" og ", " og ", " og ", " and "],
+    ["Innlogga med ", "Innlogga med ", "Innlogget med ", "Signed in with "],
+    ["Innlogga", "Innlogga", "Innlogget", "Signed in"],
+    [" · Lagringa feilar",
+      " · Lagringa feilar",
+      " · Lagringen feiler",
+      " · Saving fails"],
+    [" · Lagra ", " · Lagra ", " · Lagret ", " · Saved "],
+    ["Gøym koden", "Gøym koden", "Skjul koden", "Hide the code"],
+    ["Lag ein kode", "Lag ein kode", "Lag en kode", "Make a code"],
+    ["Logg inn", "Logg inn", "Logg inn", "Sign in"],
+    ["Har du skrive ned koden?",
+      "Har du skrive ned koden?",
+      "Har du skrevet ned koden?",
+      "Have you written down the code?"],
+    ["Klasse", "Klasse", "Klasse", "Class"],
+    ["Bli med", "Bli med", "Bli med", "Join"],
+    ["Klassekode frå læraren",
+      "Klassekode frå læraren",
+      "Klassekode fra læreren",
+      "Class code from your teacher"],
+    ["Fann inga klasse med den koden.",
+      "Fann inga klasse med den koden.",
+      "Fant ingen klasse med den koden.",
+      "No class has that code."],
+    ["Læraren ser namnet ditt og framgangen din.",
+      "Læraren ser namnet ditt og framgangen din.",
+      "Læreren ser navnet ditt og fremgangen din.",
+      "The teacher sees your name and your progress."],
+    ["Gå ut av klassa",
+      "Gå ut av klassa",
+      "Gå ut av klassen",
+      "Leave the class"],
+    ["Du er med i ", "Du er med i ", "Du er med i ", "You are in "],
+    ];
+    const column = gehoerEngelsk() ? 3 : gehoerBokmal() ? 2 : 1;
+    const shown = new Map(texts.map((row) => [row[0], row[column]]));
+    // gehoerText gives a text of the page in the language shown
+    globalThis.gehoerText = (nn) => shown.get(nn) ?? nn;
+    document.documentElement.lang = ["nn", "nb", "en"][column - 1];
+    // the texts written in the page itself: each swapped where it stands
+    const walker = document.createTreeWalker(
+      document.getElementById("entry"), NodeFilter.SHOW_TEXT);
     for (let n; (n = walker.nextNode()); ) {
-      const en = words.get(n.nodeValue.trim()) ?? words.get(n.nodeValue);
-      if (en !== undefined) n.nodeValue = n.nodeValue.startsWith(" ") ? en : n.nodeValue.replace(n.nodeValue.trim(), en);
+      const nn = n.nodeValue.trim();
+      const to = shown.get(nn);
+      if (to !== undefined) n.nodeValue = n.nodeValue.replace(nn, () => to);
     }
-  }
-  if (gehoerBokmal()) {
-    document.documentElement.lang = "nb";
-    const words = new Map([
-      ["Spel i nettlesaren", "Spill i nettleseren"],
-      ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
-        "Spiller du i nettleseren, er det ingenting å installere, og etter første gang virker det uten nett også. Går spillet tregt, kan du laste ned appen."],
-      ["Legg til på heimeskjermen", "Legg til på Hjem-skjermen"],
-      [" nedst i Safari.", " nederst i Safari."],
-      ["Vel «Legg til på Heim-skjerm».", "Velg «Legg til på Hjem-skjerm»."],
-      ["Opne menyen ⋮ og vel «Installer».", "Åpne menyen ⋮ og velg «Installer»."],
-      ["Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.", "Da ligger Gehør på Hjem-skjermen som en app, i fullskjerm."],
-      ["Opne fila, og tillat installering når telefonen spør.", "Åpne filen, og tillat installering når telefonen spør."],
-      ["Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».",
-        "Flytt Gehør til Programmer. Første gang: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel»."],
-      ["Ingen app enno. Bruk nettversjonen.", "Ingen app ennå. Bruk nettversjonen."],
-      ["Ta vare på framgangen din", "Ta vare på fremgangen din"],
-      ["Med ein passkey får du han att på alle einingane dine.", "Med en passkey får du den tilbake på alle enhetene dine."],
-      ["Framgangen din er teken vare på", "Fremgangen din er tatt vare på"],
-      ["Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
-        "En annen vei inn: der du ikke har passkeyen, logger du inn med koden."],
-      ["Skriv han ned.", "Skriv den ned."],
-      ["Hent framgangen din", "Hent fremgangen din"],
-      ["Har du spela før? Logg inn med passkeyen din.", "Har du spilt før? Logg inn med passkeyen din."],
-      ["Eller skriv koden", "Eller skriv koden"],
-      ["Fann ingen framgang.", "Fant ingen fremgang."],
-      ["Kva heiter du?", "Hva heter du?"],
-    ]);
-    document.getElementById("name-field").placeholder = "Navnet ditt";
-    const walker = document.createTreeWalker(document.getElementById("entry"), NodeFilter.SHOW_TEXT);
-    for (let n; (n = walker.nextNode()); ) {
-      const nb = words.get(n.nodeValue.trim()) ?? words.get(n.nodeValue);
-      if (nb !== undefined) n.nodeValue = n.nodeValue.startsWith(" ") ? nb : n.nodeValue.replace(n.nodeValue.trim(), nb);
+    for (const a of ["placeholder", "aria-label"]) {
+      for (const e of document.querySelectorAll("[" + a + "]")) {
+        e.setAttribute(a, gehoerText(e.getAttribute(a)));
+      }
     }
   }
 </script>
@@ -973,12 +1064,10 @@
     const lasting = document.getElementById("loading");
     // the press of «Spel i nettlesaren» was the tap: no second one
     if (!isPhone || globalThis.gehoerTrykt) { lasting.classList.add("gone"); return; }
-    const bokmal = gehoerBokmal();
-    const engelsk = gehoerEngelsk();
     const greeting = document.getElementById("greeting");
     const button = greeting.querySelector("button");
-    button.textContent = engelsk ? (canFullscreen ? "Play in full screen" : "Start")
-      : canFullscreen ? (bokmal ? "Spill i fullskjerm" : "Spel i fullskjerm") : (bokmal ? "Start" : "Byrja");
+    const t = gehoerText;
+    button.textContent = canFullscreen ? t("Spel i fullskjerm") : t("Byrja");
     button.addEventListener("click", () => {
       if (canFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
       lasting.classList.add("gone");
@@ -1083,7 +1172,7 @@
   const nb = document.documentElement.lang === "nb";
   // texts set after the page was translated: in both languages (Sak 40)
   const en = document.documentElement.lang === "en";
-  const t = (nn, bm, eng) => (en ? eng : nb ? bm : nn);
+  const t = gehoerText; // by its nynorsk, from the page's list
   const locale = en ? "en-GB" : nb ? "nb-NO" : "nn-NO";
   function greet() {
     const n = L.playerName();
@@ -1091,8 +1180,7 @@
     // box, and the name is written over right where it stands, on its
     // dotted line (Sak 32). The title is left alone.
     if (document.activeElement !== $("name-edit")) $("name-edit").textContent = n;
-    $("greeting-sub").textContent = t("Kjekt at du spelar.",
-      "Hyggelig at du spiller.", "Glad you are playing.");
+    $("greeting-sub").textContent = t("Kjekt at du spelar.");
     $("greeting-name").hidden = !n;
     $("name-label").hidden = $("name-box").hidden = !!n;
     $("name-field").value = n;
@@ -1107,8 +1195,8 @@
   function when(iso) {
     const d = new Date(iso), no = new Date();
     const kl = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-    const ved = t(" kl. ", " kl. ", " at ");
-    return d.toDateString() === no.toDateString() ? t("i dag", "i dag", "today") + ved + kl : d.toLocaleDateString(locale, { day: "numeric", month: "long" }) + ved + kl;
+    const ved = t(" kl. ");
+    return d.toDateString() === no.toDateString() ? t("i dag") + ved + kl : d.toLocaleDateString(locale, { day: "numeric", month: "long" }) + ved + kl;
   }
   let info = L.lastAccountInfo(); // what the server last said about the account
   let codeOpen = false; // the code shown (Sak 121)
@@ -1120,32 +1208,28 @@
       if (L.canPasskey() || info?.passkeyar > 0) show("passkey-row");
       const n = info?.passkeyar ?? 0;
       $("passkey-status").textContent = n > 0
-        ? (n === 1 ? t("Éin passkey", "Én passkey", "One passkey")
-          : t(n + " passkeyar", n + " passkeys", n + " passkeys"))
-        : t("Ingen passkey enno", "Ingen passkey ennå", "No passkey yet");
-      const how = info ? [info.passkeyar > 0 && "passkey", info.kode && t("kode", "kode", "code")].filter(Boolean).join(t(" og ", " og ", " and ")) : "";
+        ? (n === 1 ? t("Éin passkey") : n + t(" passkeyar"))
+        : t("Ingen passkey enno");
+      const how = info ? [info.passkeyar > 0 && "passkey", info.kode && t("kode")].filter(Boolean).join(t(" og ")) : "";
       const s = $("account-status");
-      s.textContent = how ? t("Innlogga med ", "Innlogget med ", "Signed in with ") + how : t("Innlogga", "Innlogget", "Signed in");
-      if (L.failing()) { const f = document.createElement("span"); f.className = "error"; f.textContent = t(" · Lagringa feilar", " · Lagringen feiler", " · Saving fails"); s.append(f); }
-      else if (L.savedAt()) s.append(t(" · Lagra ", " · Lagret ", " · Saved ") + when(L.savedAt()));
+      s.textContent = how ? t("Innlogga med ") + how : t("Innlogga");
+      if (L.failing()) { const f = document.createElement("span"); f.className = "error"; f.textContent = t(" · Lagringa feilar"); s.append(f); }
+      else if (L.savedAt()) s.append(t(" · Lagra ") + when(L.savedAt()));
       // the code only when asked for, or just made (Sak 121)
       if (L.accountCode()) {
         show("show-code");
-        $("show-code").textContent = codeOpen ? t("Gøym koden", "Skjul koden", "Hide the code")
-          : t("Vis koden", "Vis koden", "Show the code");
+        $("show-code").textContent = codeOpen ? t("Gøym koden") : t("Vis koden");
         if (codeOpen) showCode(L.accountCode());
       }
       if (info && info.passkeyar === 0 && L.canPasskey()) show("add-passkey");
-      $("new-code").textContent = info && !info.kode ? t("Lag ein kode", "Lag en kode", "Make a code")
-        : t("Ny kode", "Ny kode", "New code");
+      $("new-code").textContent = info && !info.kode ? t("Lag ein kode") : t("Ny kode");
     } else {
       // utlogga: innlogging alltid; ny konto berre for den som aldri har hatt ein her
       if (L.hasProgress() && !L.knownAccount()) {
         show("keep");
         if (L.canPasskey()) show("keep-about");
       }
-      $("fetch").textContent = L.knownAccount() ? t("Logg inn", "Logg inn", "Sign in")
-        : t("Hent framgangen din", "Hent fremgangen din", "Get your progress");
+      $("fetch").textContent = L.knownAccount() ? t("Logg inn") : t("Hent framgangen din");
       if (L.canPasskey()) { show("fetch"); if (!L.knownAccount()) show("fetch-about"); }
       show("code-signin");
     }
@@ -1174,8 +1258,7 @@
   $("new-code").addEventListener("click", async () => { await L.replaceCode().catch(() => {}); codeOpen = true; refresh(); });
   $("sign-out").addEventListener("click", async () => {
     // an account with only a code is lost if the code is: it is on the page above
-    if (info && info.passkeyar === 0 && !confirm(t("Har du skrive ned koden?", "Har du skrevet ned koden?",
-      "Have you written down the code?"))) return;
+    if (info && info.passkeyar === 0 && !confirm(t("Har du skrive ned koden?"))) return;
     await L.signOut();
     info = null;
     render();
@@ -1188,24 +1271,19 @@
 
   // The class (Sak 218): a pupil types the teacher's code once; the
   // teacher then sees the name written above and the progress.
-  $("class-title").textContent = t("Klasse", "Klasse", "Class");
-  $("class-ok").textContent = t("Bli med", "Bli med", "Join");
-  $("class-label").textContent = t("Klassekode frå læraren",
-    "Klassekode fra læreren", "Class code from your teacher");
-  $("class-failed").textContent = t("Fann inga klasse med den koden.",
-    "Fant ingen klasse med den koden.", "No class has that code.");
-  $("class-about").textContent = t("Læraren ser namnet ditt og framgangen din.",
-    "Læreren ser navnet ditt og fremgangen din.",
-    "The teacher sees your name and your progress.");
-  $("class-leave").textContent = t("Gå ut av klassa", "Gå ut av klassen",
-    "Leave the class");
+  $("class-title").textContent = t("Klasse");
+  $("class-ok").textContent = t("Bli med");
+  $("class-label").textContent = t("Klassekode frå læraren");
+  $("class-failed").textContent = t("Fann inga klasse med den koden.");
+  $("class-about").textContent =
+    t("Læraren ser namnet ditt og framgangen din.");
+  $("class-leave").textContent = t("Gå ut av klassa");
   let theClass = null; // the class this account is in, when it is in one
   async function renderClass() {
     if (L.hasAccount()) {
       try { theClass = (await L.classes()).elev[0] ?? null; } catch { return; }
     } else theClass = null;
-    $("class-member").textContent = theClass ? t("Du er med i ", "Du er med i ",
-      "You are in ") + theClass.namn : "";
+    $("class-member").textContent = theClass ? t("Du er med i ") + theClass.namn : "";
     $("class-member").hidden = $("class-leave").hidden = !theClass;
     $("class-join").hidden = !!theClass;
   }
