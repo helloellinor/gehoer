@@ -6,8 +6,12 @@ package game
 // first rhythm). Called once from New.
 func (g *Game) warm() {
 	loadPuffShader()   // every button
+	loadSugarShader()  // the candy balls and stars
 	loadBandShader()   // the time band
 	loadSparkShader()  // the sparks of a right answer
 	loadKlaverShader() // the piano
-	g.noteFont()       // the rhythm's notes
+	if gpuMetal {
+		loadMetalShader() // the metal's light
+	}
+	g.noteFont() // the rhythm's notes
 }

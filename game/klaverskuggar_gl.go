@@ -8,7 +8,6 @@ package game
 import "C"
 
 import (
-	"runtime"
 	"unsafe"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -36,7 +35,7 @@ func loadKlaverShader() {
 	if klaverState != 0 {
 		return
 	}
-	es := runtime.GOOS == "android"
+	es := glES
 	var sh rl.Shader
 	if PianoLook == 1 { // plastic and wood, lit point by point
 		vs, fs := klaverVertNy33, klaverFragNy33

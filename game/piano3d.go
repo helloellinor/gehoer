@@ -19,12 +19,12 @@ import (
 // keyboard, y up, and z from the far end (negative) towards the player (0).
 
 const (
-	keyLen    = 5.0   // white key, front to back
-	keyH      = 0.7   // white key, height of its top
-	blackLen  = 3.1   // black key, from the back
-	blackTop  = 1.05  // black key, height of its top
-	keyGap    = 0.012 // half the gap between white keys: they almost touch
-	pressTilt = 0.32  // how far the front of a pressed key goes down
+	keyLen    = 5.0             // white key, front to back
+	keyH      = 0.7             // white key, height of its top
+	blackLen  = keyLen / golden // black key, from the back: φ, 3.09
+	blackTop  = 1.05            // black key, height of its top
+	keyGap    = 0.012           // half the gap between white keys: they almost touch
+	pressTilt = 0.32            // how far the front of a pressed key goes down
 )
 
 // pianoLow is the lowest key of the piano: middle c, or in the bass clef
@@ -492,6 +492,7 @@ func (g *Game) renderPiano() {
 		rl.SetTextureWrap(p.target.Texture, rl.WrapClamp)
 		p.w, p.h = w, h
 	}
+	part("piano-namn")
 	var nameTex rl.RenderTexture2D
 	if name != "" {
 		nameTex = g.nameTexture(name) // drawn before the piano's own surface is open
@@ -535,6 +536,7 @@ func (g *Game) renderPiano() {
 			}
 		}
 	}
+	part("piano-kasse")
 	cam := pianoCamera(float32(w) / float32(h))
 	// The phone's depth buffer has 16 bits. Spread over raylib's default
 	// clip range (0.01 to 1000) that is far too coarse to tell neighbouring
@@ -611,6 +613,7 @@ func (g *Game) renderPiano() {
 		klaverMode, klaverBake = 2, p.caseTex.Texture
 		klaverSize = [2]float32{float32(w), float32(p.rows)}
 	}
+	part("piano-tangentar")
 	open(p.target)
 	if !drawPianoMesh(n, &p.depth, &cols, woodColor) {
 		caseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) { block(x0, x1, y0, y1, z0, z1, woodColor) })
@@ -618,6 +621,7 @@ func (g *Game) renderPiano() {
 			drawKey(k, p.depth[k.pitch], cols[k.pitch])
 		}
 	}
+	part("piano-preg")
 	if nameTex.ID != 0 || keyNames || litNames {
 		// the name of the hidden tone, pressed into its key once he says it;
 		// with a keyboard, in the bonus, every key's name, which is typed
@@ -649,6 +653,7 @@ func (g *Game) renderPiano() {
 		rl.DrawRenderBatchActive()
 		rl.EnableDepthTest()
 	}
+	part("piano-lukk")
 	shut()
 }
 

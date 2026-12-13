@@ -1,0 +1,102 @@
+//go:build tinyweb && touch
+
+package main
+
+/*
+int gehoer_apple(void);
+float gehoer_maal(int i);
+int gehoer_finger_nede(void);
+float gehoer_finger_x(void);
+float gehoer_finger_y(void);
+int gehoer_ta_trykk(float *out);
+void gehoer_dirr(int ms);
+*/
+import "C"
+
+import (
+	"gehoer/game"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// fingerBuild: the game is laid out for fingers here.
+const fingerBuild = true
+
+// the measures the page hands over (tinyweb.c, sida.maal)
+const (
+	insetTop = iota
+	insetRight
+	insetBottom
+	insetLeft
+	screenW
+	screenH
+	pixelRatio
+)
+
+func maal(i int) float32 { return float32(C.gehoer_maal(C.int(i))) }
+
+// fingers hands the game every finger that came down, as the Android
+// build does: the page gathers them, so no quick tap is lost between
+// two frames (web/tinyweb/sida.js).
+func fingers() {
+	var buf [64]C.float
+	game.Taps = func() []rl.Vector2 {
+		n := int(C.gehoer_ta_trykk(&buf[0]))
+		out := make([]rl.Vector2, n)
+		for i := range out {
+			out[i] = rl.NewVector2(float32(buf[2*i]),
+				float32(buf[2*i+1]))
+		}
+		return out
+	}
+	game.Finger = func() (rl.Vector2, bool) {
+		at := rl.NewVector2(float32(C.gehoer_finger_x()),
+			float32(C.gehoer_finger_y()))
+		return at, C.gehoer_finger_nede() != 0
+	}
+	game.Cutout = cutout
+	game.ScreenCorner = screenCorner
+	game.Haptic = func(kind int) { C.gehoer_dirr(C.int(10 + 10*kind)) }
+}
+
+// cutout is the camera hole, in canvas pixels, as the Android build
+// gives it. A page learns only how far the safe area keeps in from
+// each edge, not where the hole is: it is taken to sit in the middle
+// of that edge, a little wider than deep, as on most phones.
+func cutout() [4]float32 {
+	k := maal(pixelRatio)
+	top, right, left := maal(insetTop)*k, maal(insetRight)*k,
+		maal(insetLeft)*k
+	W, H := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
+	switch {
+	case top > 0:
+		return [4]float32{W/2 - top*0.6, 0, W/2 + top*0.6, top}
+	case left > 0:
+		return [4]float32{0, H/2 - left*0.6, left, H/2 + left*0.6}
+	case right > 0:
+		return [4]float32{W - right, H/2 - right*0.6, W,
+			H/2 + right*0.6}
+	}
+	return [4]float32{}
+}
+
+// screenCorner is the radius of the screen's round corners, in canvas
+// pixels, while the game fills the whole screen; 0 while it does not
+// (in a window, or under the browser's bars), where it meets no screen
+// corner. A page cannot ask the phone for its corners: an iPhone or
+// iPad is known by its screen's size (iosCorner); for an Android phone
+// the radius is taken as 100 pixels of a screen 1080 wide.
+func screenCorner() float32 {
+	w, h := float64(rl.GetScreenWidth()), float64(rl.GetScreenHeight())
+	k := float64(maal(pixelRatio))
+	cw, ch := float64(maal(screenW)), float64(maal(screenH))
+	sw, sh := cw*k, ch*k
+	near := func(a, b float64) bool { return a > b-4 && a < b+4 }
+	if !(near(w, sw) && near(h, sh)) && !(near(w, sh) && near(h, sw)) {
+		return 0
+	}
+	if a := int(C.gehoer_apple()); a != 0 {
+		return float32(iosCorner(min(cw, ch), max(cw, ch), a == 2) * k)
+	}
+	return float32(min(w, h) * 100 / 1080)
+}

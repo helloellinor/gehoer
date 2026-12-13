@@ -213,7 +213,7 @@ func (g *Game) updateReviewBoard() {
 	case escape() || pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case (enter() || rl.IsKeyPressed(rl.KeySpace) || pressed(again)) && g.cards.dueCount(time.Now()) > 0:
+	case (enter() || keyHit(rl.KeySpace) || pressed(again)) && g.cards.dueCount(time.Now()) > 0:
 		g.startReview()
 	}
 }
@@ -293,7 +293,7 @@ func (g *Game) updateLessonBoard() {
 	case escape() || pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case rl.IsKeyPressed(rl.KeySpace) || pressed(again):
+	case keyHit(rl.KeySpace) || pressed(again):
 		g.startLesson(g.program, g.lessonNo)
 	case g.hasNextLesson() && (enter() || pressed(next)):
 		g.startLesson(g.program, g.lessonNo+1)

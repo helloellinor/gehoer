@@ -348,4 +348,28 @@ var toEnglish = map[string]string{
 	"lokrisk":        "Locrian",
 	"durpentaton":    "major pentatonic",
 	"mollpentaton":   "minor pentatonic",
+
+	// home cards, lessons and headings missed before (2026-12-13)
+	"tonekjønn":     "major or minor",
+	"begge nøklane": "both clefs",
+	"opp til tre":   "up to three",
+	"opp til fem":   "up to five",
+	"dur mot moll på gehør, og dei sju tonetrinna.": "major against " +
+		"minor by ear, and the seven scale degrees.",
+	"forteikna til kvar toneart, og den parallelle mollen.": "the " +
+		"key signature of every key, and its relative minor.",
+	"halvt steg mot heilt steg på ein stige, før notelinja.": "half " +
+		"step against whole step on a ladder, before the staff.",
+	"høyr ein skala og svar om han går i dur eller moll.": "hear a " +
+		"scale and answer whether it is major or minor.",
+	"høyr ein treklang og svar dur eller moll, slik prøva spør.": "hear " +
+		"a triad and answer major or minor, as the exam asks.",
+	"sjå notane og bestem intervallet, så lyder det som fasit.": "read " +
+		"the notes and name the interval; then it sounds " +
+		"as the answer.",
+
+	// the grade you rise to (juice.go, voice.go)
+	"no fekk du ein": "now you got a",
+	"2-ar":           "2", "3-ar": "3", "4-ar": "4",
+	"5-ar": "5", "6-ar": "6",
 }

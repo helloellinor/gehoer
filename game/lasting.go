@@ -4,6 +4,8 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/trad"
+
 	"gehoer/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -150,7 +152,7 @@ func (l *intro) glyph(img *rl.Image, r rune, x, y float32) {
 // goroutine, as the web page does it in a worker of its own.
 func (l *intro) puff(paint func(img *rl.Image), depth float64, smooth int) chan []color.RGBA {
 	done := make(chan []color.RGBA, 1)
-	go func() {
+	trad.Start(func() {
 		img := rl.GenImageColor(l.w, l.h, rl.Blank)
 		paint(img)
 		cols := rl.LoadImageColors(img)
@@ -161,7 +163,7 @@ func (l *intro) puff(paint func(img *rl.Image), depth float64, smooth int) chan 
 		rl.UnloadImageColors(cols)
 		rl.UnloadImage(img)
 		done <- metalPixels(cover, l.w, l.h, depth, smooth, homeMetal)
-	}()
+	})
 	return done
 }
 
@@ -211,7 +213,7 @@ func (l *intro) fontsLoaded(g *Game) {
 		paintGlyphs(img, f, []rune("ehør"), rl.NewVector2((textX-introView.X)*l.k, (textY-introView.Y)*l.k), size*l.k)
 	}, S*0.6, smooth)
 	tag := make(chan []color.RGBA, 1)
-	go func() {
+	trad.Start(func() {
 		words := l.cover(func(img *rl.Image) {
 			at := rl.NewVector2((tagX+(tagW-rl.MeasureTextEx(g.buttonFont, stage, tagSize, 0).X)/2-introView.X)*l.k, (-tagSize/2-introView.Y)*l.k)
 			paintGlyphs(img, g.buttonFont, []rune(stage), at, tagSize*l.k)
@@ -229,9 +231,9 @@ func (l *intro) fontsLoaded(g *Game) {
 			}
 		}
 		tag <- metalPixels(cover, l.w, l.h, S*0.35, smooth, homeMetal)
-	}()
+	})
 	l.name.px = make(chan []color.RGBA, 1)
-	go func() {
+	trad.Start(func() {
 		px, over := <-letters, <-tag
 		for i, c := range over { // the tag over the letters
 			a := float64(c.A) / 255
@@ -240,7 +242,7 @@ func (l *intro) fontsLoaded(g *Game) {
 			px[i] = rgba8(mix(c.R, u.R), mix(c.G, u.G), mix(c.B, u.B), uint8(math.Min(255, float64(c.A)+float64(u.A)*(1-a)+0.5)))
 		}
 		l.name.px <- px
-	}()
+	})
 	middle := introView.X + introView.Width/2
 	l.shift = middle - (clefLeft+tagX+tagW)/2
 }

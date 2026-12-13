@@ -5,6 +5,8 @@ package sound
 import (
 	"sync"
 
+	"gehoer/trad"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -40,7 +42,11 @@ type Player struct {
 }
 
 func NewPlayer() *Player {
-	rl.InitAudioDevice()
+	// in the browser with the sound on its own thread it is started
+	// before Go (web/tinyweb/tinyweb.c)
+	if !rl.IsAudioDeviceReady() {
+		rl.InitAudioDevice()
+	}
 	p := &Player{
 		sources: map[int]*source{},
 		tones:   map[int]*[voices]voice{},
@@ -48,12 +54,26 @@ func NewPlayer() *Player {
 	}
 	// decode every recording the game can ask for, off the drawing
 	// thread, so no tone waits for its recording when it is first played
-	go func() {
+	if aheadThread {
+		// in the browser: unpacked and made sound on a thread of
+		// its own (forut_tinyweb.go), each taken when first asked for
+		var paths []string
+		seen := map[int]bool{}
+		for midi := 36; midi <= 96; midi++ {
+			if key, _ := find(midi); key > 0 && !seen[key] {
+				seen[key] = true
+				paths = append(paths, path(key))
+			}
+		}
+		UnpackAhead(paths, true)
+		return p
+	}
+	trad.Start(func() {
 		for midi := 36; midi <= 96; midi++ {
 			key, _ := find(midi)
 			p.decoded(key)
 		}
-	}()
+	})
 	return p
 }
 
@@ -216,6 +236,14 @@ func (p *Player) Update() {
 func decode(key int) *source {
 	var w rl.Wave
 	if key > 0 {
+		// from the thread that unpacks ahead, the sound made too
+		if w, s, ok := unpackedAhead(path(key)); ok &&
+			s.Stream.Buffer != nil {
+			_, onset, peak := measure(w)
+			rl.UnloadWave(w)
+			return &source{sound: s, ready: true, gain: gain(peak),
+				onset: onset}
+		}
 		w = rl.LoadWave(path(key))
 	}
 	if w.FrameCount == 0 {

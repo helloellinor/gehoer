@@ -155,7 +155,7 @@ func Metall(src image.Image, m MetallVal) *image.NRGBA {
 	b := src.Bounds()
 	ut := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	m.Tom = false
-	f := lagFelt(src, m.Val)
+	f := lagFeltMed(src, m.Val, false)
 	if f == nil {
 		return ut
 	}

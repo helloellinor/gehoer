@@ -1,6 +1,8 @@
 package game
 
 import (
+	"gehoer/trad"
+
 	"bytes"
 	"fmt"
 	"image"
@@ -8,7 +10,10 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"gehoer/fil"
@@ -46,10 +51,20 @@ func lesBakt() {
 		if !ok {
 			continue
 		}
+		// not fmt.Sscanf: it tells of a fault with a panic it
+		// catches itself, which TinyGo in a browser cannot
+		v := strings.Split(part, ",")
+		if len(v) != 4 {
+			continue
+		}
 		b := baktFil{fil: baktMappe + "/" + n}
-		_, err := fmt.Sscanf(part, "%d,%d,%d,%d",
-			&b.x, &b.y, &b.w, &b.h)
-		if err == nil {
+		var err [4]error
+		b.x, err[0] = strconv.Atoi(v[0])
+		b.y, err[1] = strconv.Atoi(v[1])
+		b.w, err[2] = strconv.Atoi(v[2])
+		b.h, err[3] = strconv.Atoi(v[3])
+		if err[0] == nil && err[1] == nil && err[2] == nil &&
+			err[3] == nil {
 			baktListe[key] = b
 		}
 	}
@@ -84,6 +99,9 @@ func baked(name string, w, h int, lag func() []color.RGBA) []color.RGBA {
 			fmt.Sprintf("%s: %s, %d ms", key, how, ms))
 	}
 	if how == "rekna ut" {
+		if tinyweb { // for measuring: the page sends the line back
+			println("rekna ut:", key, ms, "ms")
+		}
 		reknaUt = append(reknaUt, fmt.Sprintf("%s %d ms", key, ms))
 	}
 	return px
@@ -97,6 +115,98 @@ var reknaUt []string
 func WorkedOut() []string { return reknaUt }
 
 // baktLogg tells of each picture whether it was baked or worked out, and
+// later holds the pictures worked out on a thread of their own, by
+// their key, and laterMu guards it (bakedLater).
+var (
+	later   = map[string]*laterPicture{}
+	laterMu sync.Mutex
+)
+
+type laterPicture struct {
+	px   []color.RGBA
+	done bool
+}
+
+// bakedLater is baked without ever holding the game up (Sak 204): a
+// baked file is read at once, but a picture to be worked out is
+// worked out on a thread of its own, and nil is given till it is
+// done; the caller draws without it meanwhile, and asks again. In a
+// browser there is one thread only, and it is worked out at once.
+// lag must not call raylib: only the main thread may.
+func bakedLater(name string, w, h int,
+	lag func() []color.RGBA) []color.RGBA {
+	key := fmt.Sprintf("%s-%s-%dx%d", name, metalMark(), w, h)
+	if bakUt != "" || runtime.GOOS == "js" {
+		return baked(name, w, h, lag) // one thread: at once
+	}
+	if baktListe == nil {
+		lesBakt()
+	}
+	if b, ok := baktListe[key]; ok {
+		if px := lesBaktFil(b, w, h); px != nil {
+			return px
+		}
+	}
+	laterMu.Lock()
+	defer laterMu.Unlock()
+	p, ok := later[key]
+	if !ok {
+		p = &laterPicture{}
+		later[key] = p
+		work := func() {
+			px := lag()
+			laterMu.Lock()
+			p.px, p.done = px, true
+			laterMu.Unlock()
+		}
+		if trad.Own {
+			trad.Start(work)
+		} else {
+			laterQueue = append(laterQueue, laterJob{key, work})
+		}
+	}
+	if !p.done {
+		return nil
+	}
+	delete(later, key) // the caller keeps its texture
+	return p.px
+}
+
+// laterQueue are the pictures waiting to be worked out where there is
+// one thread only (the browser built with TinyGo): made between two
+// frames (runLater), never in the middle of the drawing, where one
+// stopped the game right when it was first shown.
+var laterQueue []laterJob
+
+type laterJob struct {
+	key  string
+	work func()
+}
+
+// laterBudget is how long runLater may go on making pictures before a
+// frame: one is always made, more only while there is time.
+const laterBudget = 6 * time.Millisecond
+
+// runLater makes pictures from the queue, before a frame is drawn.
+// Here raylib may be called: the metal is lit by the graphics card
+// (metalImage).
+func runLater() {
+	t0 := time.Now()
+	for len(laterQueue) > 0 {
+		j := laterQueue[0]
+		laterQueue = laterQueue[1:]
+		t := time.Now()
+		j.work()
+		if tinyweb { // for measuring: the page sends the line back
+			println("laga:", j.key,
+				time.Since(t).Milliseconds(), "ms")
+		}
+		if time.Since(t0) > laterBudget {
+			return
+		}
+	}
+}
+
 // how long that took: for a test to read (gehoerStode, fasit_js.go)
 var baktLogg []string
 

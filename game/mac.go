@@ -15,6 +15,10 @@ import (
 func (g *Game) macStaff() rl.Rectangle {
 	w := g.staffWidth()
 	y, _, _ := g.macMiddle()
+	if g.screen == screenKeySig {
+		// faste forteikn: the staff on the left, the circle beside it
+		return rl.NewRectangle(margin, y, w, g.macBlock())
+	}
 	return nudged("notelinjer", rl.NewRectangle((ScreenWidth-w)/2, y, w, g.macBlock()))
 }
 
@@ -182,9 +186,9 @@ func (g *core) macStatusRowLeft() float32 {
 // the cards of a lesson, the star) the same size, every number the same
 // size, the same gap between them all.
 const (
-	macGlyph  = 14 // the radius of every glyph
-	macDigits = 30 // the size of every number
-	macGap    = 34 // between one thing and the next
+	macGlyph  = 14                    // the radius of every glyph
+	macDigits = macGlyph * minorNinth // every number: a minor ninth, 29.7
+	macGap    = macDigits * wholeTone // the gap: a whole tone more, 33.3
 )
 
 // macEditRect is where the pencil of free practice was last drawn (editButton).

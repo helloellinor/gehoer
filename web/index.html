@@ -462,6 +462,41 @@
     m._rlEnd();
     m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault()); // drawn now, with this sticker's uniforms
   }
+  // The candy ball and star on the graphics card (game/sukkerskuggar.go,
+  // _js.go): gehoerSukkerLast loads the shader once; gehoerSukker draws
+  // one from gehoerSukkerTal: x, y, size, then uCol, uKind, uTint, uStep.
+  const gehoerSukkerTal = new Float32Array(17); // …, and the heart's map
+  globalThis.gehoerSukkerBytes = new Uint8Array(gehoerSukkerTal.buffer);
+  let sukker = null; // { id, locs, u, buf }
+  function gehoerSukkerLast(src, names) {
+    const m = globalThis.raylib, ret = m._malloc(8);
+    m._LoadShaderFromMemory(ret, 0, cString(m, src));
+    const id = m.HEAPU32[ret >> 2], locs = m.HEAP32[(ret >> 2) + 1];
+    if (!id || id === m._rlGetShaderIdDefault()) return false;
+    sukker = { id, locs, u: names.map((n) => m._rlGetLocationUniform(id, cString(m, n))), buf: m._malloc(4 * 13) };
+    return true;
+  }
+  function gehoerSukker() {
+    const m = globalThis.raylib, t = gehoerSukkerTal;
+    m._rlSetShader(sukker.id, sukker.locs); // what came before is drawn first
+    m._rlEnableShader(sukker.id);
+    m.HEAPF32.set(t.subarray(3, 16), sukker.buf >> 2);
+    const sizes = [4, 4, 4, 1], types = [3, 3, 3, 0]; // vec4 ×3, float
+    for (let i = 0, at = 0; i < sizes.length; at += sizes[i++]) m._rlSetUniform(sukker.u[i], sukker.buf + 4 * at, types[i], 1);
+    const [x, y, s] = t, tex = t[16];
+    if (tex) m._rlSetTexture(tex); // the heart's distances, as texture0
+    m._rlBegin(7); // RL_QUADS: top left, bottom left, bottom right, top right
+    m._rlColor4ub(255, 255, 255, 255);
+    for (const [kx, ky] of [[0, 0], [0, 1], [1, 1], [1, 0]]) {
+      m._rlTexCoord2f(kx * 128, ky * 128);
+      m._rlVertex2f(x + kx * s, y + ky * s);
+    }
+    m._rlEnd();
+    if (tex) m._rlSetTexture(0);
+    m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault());
+  }
+  globalThis.gehoerSukkerLast = gehoerSukkerLast;
+  globalThis.gehoerSukker = gehoerSukker;
   // The sparks on the graphics card (game/gnistar.go, _js.go):
   // gehoerGnistarLast loads their shader once and tells whether it
   // compiled; gehoerGnistar draws the n sparks Go copied into gehoerGnistTal,

@@ -1,6 +1,8 @@
 package game
 
 import (
+	"fmt"
+	"image/color"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -316,9 +318,29 @@ func sugarTexture(key sugarKey) rl.Texture2D {
 	}
 	if key.satin != "" { // metal: worked out by pute
 		t := satinSugar(key)
-		sugarCache[key] = t
+		if t.ID != 0 { // 0: still worked out (bakedLater)
+			sugarCache[key] = t
+		}
 		return t
 	}
+	name := avtrykk(14695981039346656037)
+	name.tekst(fmt.Sprintf("%+v", key))
+	work := func() []color.RGBA { return sugarPixels(key) }
+	px := bakedLater(fmt.Sprintf("sukkerpute-%x", uint64(name)),
+		sugarPx, sugarPx, work)
+	if px == nil {
+		return rl.Texture2D{} // not done yet: drawn when it is
+	}
+	t := pixelTexture(sugarPx, sugarPx, px)
+	rl.GenTextureMipmaps(&t)
+	rl.SetTextureFilter(t, rl.FilterTrilinear)
+	sugarCache[key] = t
+	return t
+}
+
+// sugarPixels works sugarTexture's picture out. No raylib in it: it
+// runs on a thread of its own (bakedLater).
+func sugarPixels(key sugarKey) []color.RGBA {
 	const n, s = sugarN, float64(sugarPx)
 	r := s / 2 * 0.86
 	body := make([]bool, n*n)  // what is puffed up: the whole shape, or the rim
@@ -433,11 +455,7 @@ func sugarTexture(key sugarKey) rl.Texture2D {
 			pixels[py*sugarPx+px] = rl.NewColor(to(sum.r), to(sum.g), to(sum.b), uint8(a*255+0.5))
 		}
 	}
-	t := pixelTexture(sugarPx, sugarPx, pixels)
-	rl.GenTextureMipmaps(&t)
-	rl.SetTextureFilter(t, rl.FilterTrilinear)
-	sugarCache[key] = t
-	return t
+	return pixels
 }
 
 // metalShade is the colour of polished metal c where its surface faces
@@ -518,8 +536,15 @@ func fasaShade(c rl.Color, nx, ny, nz float64) [3]float64 {
 // drawSugar draws a candy shape whose body has radius r at (cx, cy).
 func drawSugar(cx, cy, r float32, key sugarKey, tint rl.Color) {
 	key.night = darkTheme && !key.filled
-	t := sugarTexture(key)
 	size := 2 * r / 0.86
+	if sugarShaderOn && sugarByShader(key) &&
+		drawSugarQuad(cx-size/2, cy-size/2, size, key, tint) {
+		return // by the graphics card (sukkerskuggar.go)
+	}
+	t := sugarTexture(key)
+	if t.ID == 0 {
+		return // worked out on a thread: drawn when it is done
+	}
 	rl.DrawTexturePro(t, rl.NewRectangle(0, 0, sugarPx, sugarPx), rl.NewRectangle(cx-size/2, cy-size/2, size, size), rl.Vector2{}, 0, tint)
 }
 
@@ -540,6 +565,9 @@ func drawSugarStar(cx, cy, r float32, filled bool) {
 // Upright when r is taller than wide.
 func drawSugarBar(r rl.Rectangle, c rl.Color) {
 	t := sugarTexture(sugarKey{c: c, filled: true})
+	if t.ID == 0 {
+		return // worked out on a thread: drawn when it is done
+	}
 	const half, n = sugarPx / 2, sugarPx
 	if r.Height > r.Width {
 		// standing: the ends at the top and the bottom

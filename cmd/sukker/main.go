@@ -35,4 +35,6 @@ func main() {
 	}
 	// the ways of drawing a metal button, side by side, to choose from
 	g.RenderFaceSheet(os.Args[1] + "/metall.png")
+	// the candy painted and by the shader, side by side (Sak 205)
+	game.RenderSugarCompare(os.Args[1] + "/sukker-skuggar.png")
 }

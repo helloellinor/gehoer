@@ -138,6 +138,9 @@ func (g *Game) circlePlace(d int) (place int, minor bool) {
 // circleRect is the room the circle has: the answers' panel on a
 // phone; on the Mac all the room over the piano (mac.go, macBlock).
 func (g *Game) circleRect() rl.Rectangle {
+	if g.screen == screenKeySig {
+		return g.keySigLayout().circle // fasteforteikn.go
+	}
 	if touch && portrait() {
 		return g.phone().answers
 	}
@@ -153,16 +156,23 @@ func (g *Game) circleRect() rl.Rectangle {
 	return rl.NewRectangle(margin, st.Y, w, st.Height)
 }
 
+// The circle's discs, of its width: the inner a tritone under the
+// outer, the interval that halves the octave the circle goes round.
+const (
+	outerSpot = 0.17
+	innerSpot = outerSpot / tritone // 0.1202
+)
+
 // circleSpot is the round button of a place on the circle.
 func (g *Game) circleSpot(place int, minor bool) rl.Rectangle {
 	a := g.circleRect()
 	d := min(a.Width, a.Height)
 	// the outer buttons a sixth of the circle wide, the inner ones
 	// smaller, as their ring is shorter
-	size, r := 0.17*d, d/2-0.17*d/2
+	size, r := outerSpot*d, d/2-outerSpot*d/2
 	if minor {
-		r -= (0.17*d+0.12*d)/2 + 0.012*d
-		size = 0.12 * d
+		r -= (outerSpot*d+innerSpot*d)/2 + 0.012*d
+		size = innerSpot * d
 	}
 	v := float64(place)/12*2*math.Pi - math.Pi/2 // 0 at the top
 	cx := a.X + a.Width/2 + r*float32(math.Cos(v))

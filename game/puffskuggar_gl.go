@@ -3,8 +3,6 @@
 package game
 
 import (
-	"runtime"
-
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -24,7 +22,7 @@ func loadPuffShader() {
 		return
 	}
 	head := puffHead33
-	if runtime.GOOS == "android" {
+	if glES {
 		head = puffHeadES
 	}
 	puffShader = rl.LoadShaderFromMemory("", head+puffFrag)

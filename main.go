@@ -1,3 +1,5 @@
+//go:build !tinyweb
+
 package main
 
 import (

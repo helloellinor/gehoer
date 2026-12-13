@@ -51,14 +51,21 @@ func (g *Game) drawSignature(buf *renderer.CommandBuffer,
 	if g.answered || g.signs() {
 		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
 	}
-	n, name, at := circleSigns(place), "accidentalSharp", sharpPos
+	g.drawSigns(buf, x, staffY, circleSigns(place), g.bass(), ink)
+}
+
+// drawSigns writes a signature of n signs from x: sharps over
+// nought, flats under; bass is the F clef.
+func (g *Game) drawSigns(buf *renderer.CommandBuffer, x, staffY float32,
+	n int, bass bool, ink renderer.Color) {
+	name, at := "accidentalSharp", sharpPos
 	if n < 0 {
 		n, name, at = -n, "accidentalFlat", flatPos
 	}
 	step := g.engraver.GlyphWidth(name) + units.StaffSpacesToPixels(0.2)
 	for i := 0; i < n; i++ {
 		pos := at[i]
-		if g.bass() {
+		if bass {
 			pos -= 2 // the F clef: every sign a line lower
 		}
 		g.engraver.Glyph(buf, name, x+float32(i)*step,

@@ -890,10 +890,11 @@ func (g *Game) drawJuice(now float64) {
 				g.drawLively(p, font, n, x, y, t, c, edge)
 				continue
 			}
+			// a light edge, to stand out over the staff
 			for _, d := range [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}} {
-				g.textIn(font, shown, x+d[0], y+d[1], size, edge) // a light edge, to stand out over the staff
+				drawLetters(font, shown, x+d[0], y+d[1], size, edge)
 			}
-			g.textIn(font, shown, x, y, size, c)
+			drawLetters(font, shown, x, y, size, c)
 			continue
 		}
 		if p.level >= 1 {
@@ -921,7 +922,8 @@ func (g *Game) drawLively(p popup, font rl.Font, n int, x, y float32,
 	size *= swell(t-done, moodBeat(p.level))
 	around := [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
 	for i := range n {
-		left := g.widthIn(font, string(runes[:i]), size)
+		// measured as written: a piece is no word to translate
+		left := measure(font, string(runes[:i]), size*textScale())
 		dy := float32(0)
 		if p.level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
@@ -934,9 +936,9 @@ func (g *Game) drawLively(p popup, font rl.Font, n int, x, y float32,
 		ch := string(runes[i])
 		lx, ly := x+left, y+dy-(size-p.size)*0.6
 		for _, d := range around {
-			g.textIn(font, ch, lx+d[0], ly+d[1], size, edge)
+			drawLetters(font, ch, lx+d[0], ly+d[1], size, edge)
 		}
-		g.textIn(font, ch, lx, ly, size, ink)
+		drawLetters(font, ch, lx, ly, size, ink)
 	}
 }
 

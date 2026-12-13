@@ -14,6 +14,7 @@ import (
 	"gehoer/renderer"
 	"gehoer/settings"
 	"gehoer/sound"
+	"gehoer/trad"
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 
@@ -28,7 +29,9 @@ var ScreenWidth float32 = 1200
 var ScreenHeight float32 = 800
 
 const (
-	bigScoreSize = 110 // text size of the score on the result screen
+	// the score on the result screen: a major seventh over the
+	// menu title, 109.4
+	bigScoreSize = macMenuTitle * majorSeventh
 )
 
 // seconds between tones played one after the other, per kind
@@ -62,6 +65,9 @@ func (g *Game) bass() bool {
 	}
 	if g.mode == modeBlitz {
 		return g.blitz.bass // drawn for each question
+	}
+	if g.screen == screenStep {
+		return g.stepBass // the ladder's lesson or draw
 	}
 	return g.program >= 0 && g.programs[g.program].Bass
 }
@@ -235,11 +241,16 @@ type Game struct {
 	mode          mode    // what kind of exercise runs
 	program       int     // index into programs, -1 = free practice
 	lessonNo      int
-	stepI         int  // tonestige: lower rung of the asked pair
-	stepShown     bool // tonestige: the answer is revealed
-	stepChoseHalf bool // tonestige: the answer the user gave
-	stepAsked     int  // tonestige: questions asked
-	stepRight     int  // tonestige: answered right
+	stepI         int         // tonestige: lower rung of the asked pair
+	stepShown     bool        // tonestige: the answer is revealed
+	stepBass      bool        // tonestige: this question is in the F clef
+	keySig        keySigQ     // faste forteikn (fasteforteikn.go)
+	later         []timedTone // tones waiting for their moment
+	stepD         int         // tonestige: diatonic of the lower note
+	stepDown      bool        // tonestige: the pair sounds high, then low
+	stepChoseHalf bool        // tonestige: the answer the user gave
+	stepAsked     int         // tonestige: questions asked
+	stepRight     int         // tonestige: answered right
 
 	lesson  Lesson
 	kind    kind
@@ -325,13 +336,42 @@ func New() *Game {
 	thwockClip = makeThwock()
 	g.pop = makePop()
 	g.twinkle = makeTwinkle()
+	// the rhythm's two hands too: made at the first clap, each held
+	// up the game at that moment
+	clap()
+	clave()
 	// the hearts of the game, full and lost, in both themes: painted the
 	// first time they are shown, each held up the game at that moment
-	sugarTexture(sugarKey{c: colWrong, filled: true, heart: true})
+	sugars := []sugarKey{{c: colWrong, filled: true, heart: true}}
 	for _, night := range []bool{false, true} {
-		sugarTexture(sugarKey{c: colWrong, heart: true, night: night})
+		sugars = append(sugars,
+			sugarKey{c: colWrong, heart: true, night: night},
+			// the star on the staff after a right answer, and the
+			// empty one (Sak 199)
+			sugarKey{c: colStar, star: true, night: night})
+	}
+	sugars = append(sugars,
+		sugarKey{c: colStar, filled: true, star: true},
+		// the balls of the answers, right and wrong
+		sugarKey{c: colRight, filled: true},
+		sugarKey{c: colWrong, filled: true})
+	// they are worked out side by side, each on a thread of its own
+	// (bakedLater): wait here, under the loading picture, till all are
+	for ready := false; !ready; {
+		ready = true
+		for _, k := range sugars {
+			if sugarTexture(k).ID == 0 {
+				ready = false
+			}
+		}
+		if !ready && !trad.Own {
+			runLater() // one thread: they are made here
+		} else if !ready {
+			time.Sleep(5 * time.Millisecond)
+		}
 	}
 	g.warm() // shaders and the like, so none is made in mid-game
+	unpackVoice()
 	g.intro.loading(1)
 	g.scheduleReminder()
 	return g
@@ -444,7 +484,9 @@ func (g *Game) Run() {
 			g.listenAt > now
 	}
 	loop(func() {
+		frameBegins() // the freeze watch (frysvakt.go)
 		FitScreen()
+		part("knappebilete")
 		storePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.closed(rl.GetTime()) {
 			g.intro.frame() // the loading picture still covers the game
@@ -453,11 +495,15 @@ func (g *Game) Run() {
 		if g.screen == screenExercise {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
+			part("piano")
 			g.buttons = g.choiceButtons()
 			g.renderPiano()
 		}
+		part("oppdatering")
 		g.Update()
+		part("teikning")
 		g.Draw()
+		partsDone()
 	})
 }
 
@@ -468,7 +514,11 @@ func (g *Game) startLesson(p, n int) {
 		return
 	}
 	if g.stepAt(p) {
-		g.startStep(p) // the tone ladder (tonestige.go)
+		g.startStep(p, n) // the tone ladder (tonestige.go)
+		return
+	}
+	if p >= 0 && g.programs[p].KeySigs {
+		g.startKeySig(p, n) // faste forteikn (fasteforteikn.go)
 		return
 	}
 	g.program, g.lessonNo = p, n
@@ -1075,9 +1125,10 @@ func (g *Game) updateBonus(now float64) {
 		if isNamePrefix(b.typed + string(r)) {
 			b.typed += string(r)
 			b.last = now
+			keyHeard = true // a letter of a note name: taken
 		}
 	}
-	if rl.IsKeyPressed(rl.KeyBackspace) && b.typed != "" {
+	if keyHit(rl.KeyBackspace) && b.typed != "" {
 		b.typed = b.typed[:len(b.typed)-1]
 		b.last = now
 	}
@@ -1468,7 +1519,7 @@ var (
 func ctrlDown() bool { return rl.IsKeyDown(rl.KeyLeftControl) || rl.IsKeyDown(rl.KeyRightControl) }
 
 func enter() bool {
-	return rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeyKpEnter)
+	return keyHit(rl.KeyEnter) || keyHit(rl.KeyKpEnter)
 }
 
 // ReviewAsked tells whether gjentaking was asked for from outside the game
@@ -1477,8 +1528,8 @@ func enter() bool {
 var ReviewAsked = func() bool { return false }
 
 func (g *Game) Update() {
-	thwocked = false // a new frame: the next press may sound
-	keyThwock()      // a key of the keyboard down sounds as a button
+	thwocked = false  // a new frame: the next press may sound
+	defer keyThwock() // a key down sounds: thwock if taken, else Basso
 	readBack()
 	defer g.offerBack()
 	if ReviewAsked() && !(g.screen == screenExercise && g.mode == modeReview) {
@@ -1603,7 +1654,7 @@ func (g *Game) updateExercise() {
 				g.showShape(i, g.q.tones[0].diatonic)
 			}
 		}
-		if rl.IsKeyPressed(rl.KeySpace) || pressed(replay) {
+		if keyHit(rl.KeySpace) || pressed(replay) {
 			g.paused = !g.paused
 			g.listenAt = now + 0.2
 		}
@@ -1663,17 +1714,17 @@ func (g *Game) updateExercise() {
 		if g.kind == kindInterval {
 			// Keys follow the interval names: 6 is stor sekst,
 			// V then 6 is vesle sekst, T is tritonus.
-			if rl.IsKeyPressed(rl.KeyV) {
+			if keyHit(rl.KeyV) {
 				g.vesle = !g.vesle
 			}
-			if rl.IsKeyPressed(rl.KeyS) {
+			if keyHit(rl.KeyS) {
 				g.vesle = false
 			}
-			if rl.IsKeyPressed(rl.KeyT) {
+			if keyHit(rl.KeyT) {
 				g.answerShape(tt)
 			}
 			for _, d := range digitKeys {
-				if rl.IsKeyPressed(d.key) {
+				if keyHit(d.key) {
 					if g.vesle {
 						g.answerShape(d.vesle)
 					} else {
@@ -1685,23 +1736,23 @@ func (g *Game) updateExercise() {
 		} else if g.kind == kindDegree {
 			// the number of the degree: 1 the tonic, 5 the dominant
 			for d, k := range numberKeys[:7] {
-				if rl.IsKeyPressed(k) {
+				if keyHit(k) {
 					g.answerShape(d)
 				}
 			}
 			// or the letter of its note: a major key has each letter once,
 			// so the letter alone tells the degree (b is h, flat, as in f major)
 			for i, k := range letterKeys {
-				if rl.IsKeyPressed(k) {
+				if keyHit(k) {
 					g.answerLetter(i)
 				}
 			}
-			if rl.IsKeyPressed(rl.KeyB) {
+			if keyHit(rl.KeyB) {
 				g.answerLetter(6)
 			}
 		} else {
 			for i, k := range numberKeys {
-				if rl.IsKeyPressed(k) {
+				if keyHit(k) {
 					g.answer(i)
 				}
 			}
@@ -1709,7 +1760,7 @@ func (g *Game) updateExercise() {
 	}
 
 	replay, next, mode := g.controlButtons()
-	replayAsked := rl.IsKeyPressed(rl.KeySpace) || pressed(replay)
+	replayAsked := keyHit(rl.KeySpace) || pressed(replay)
 	if replayAsked && g.silent() && !g.answered {
 		replayAsked = false // nothing sounds before the answer
 	}
@@ -1757,7 +1808,7 @@ func (g *Game) updateExercise() {
 		g.skipOn()
 		return
 	}
-	if g.mode == modeFree && (rl.IsKeyPressed(rl.KeyM) || pressed(mode)) {
+	if g.mode == modeFree && (keyHit(rl.KeyM) || pressed(mode)) {
 		g.style = (g.style + 1) % styleCount
 		g.asked--
 		g.newQuestion()

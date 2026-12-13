@@ -1,8 +1,6 @@
 package game
 
 import (
-	"runtime"
-
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -80,7 +78,7 @@ func loadBandShader() {
 		return
 	}
 	vs, head := bandVert33, puffHead33
-	if runtime.GOOS == "android" || runtime.GOOS == "js" {
+	if glES {
 		vs, head = bandVertES, puffHeadES
 	}
 	bandShader = rl.LoadShaderFromMemory(vs, head+bandFrag)

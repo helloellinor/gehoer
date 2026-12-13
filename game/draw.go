@@ -38,7 +38,7 @@ var (
 		B: colStar.B, A: 255}
 )
 
-const margin = 55
+const margin = pad * majorNinth // a major ninth over pad: 53.9
 
 type button struct {
 	rect    rl.Rectangle
@@ -58,12 +58,16 @@ var backButton = button{rect: rl.NewRectangle(margin, 28, 130, 36), label: "Atte
 // lesson and the value on a setting, of the same size. On the Mac the rows
 // stand inside the margin, from the same height down; on a phone they fill
 // the room under the header, never higher than menuRowMax.
-const macRowTop, macRowH, macRowStep = 202, 44, 54 // under the title, its line and the back button; the list scrolls
+// under the title, its line and the back button; the list scrolls
+const macRowTop, macRowH = 202, 44
+
+// macRowStep is a major third over a row: 55.4
+const macRowStep = macRowH * majorThird
 const menuRowMax = 110
 
 // menuRowH is the height of every row in a menu list with fingers: the
 // lessons and the settings alike. The list scrolls when they do not fit.
-const menuRowH = 104
+const menuRowH = controlH * semitone // a half step over a control: 105.9
 
 // rowCorners are a menu row's corners.
 func rowCorners(r rl.Rectangle) corners {
@@ -597,7 +601,10 @@ func (g *kit) inkLeft(f rl.Font, s string, size float32) float32 {
 // in the top left corner, its capitals as far down from the top as the
 // margin is in from the left.
 // Larger since the back button came closer (Sak 98).
-const macMenuTitle, macExerciseTitle = 58, 46
+const macExerciseTitle = 46
+
+// macMenuTitle is a major third over the exercise title: 57.96
+const macMenuTitle = macExerciseTitle * majorThird
 
 // macTitleY is where to draw a title of the given size so its capitals
 // begin at the margin.
@@ -1104,7 +1111,7 @@ func drawDotFrame(r rl.Rectangle, step, radius float32, color rl.Color) {
 }
 
 // escH is the height of the Mac's small back button.
-const escH = 40
+const escH = escGap * majorTenth // a third over the octave: 40.3
 
 // drawEscUnder draws the Mac's small back button at x, y, under a title
 // and its line, with its key, esc, in its corner: not everyone knows

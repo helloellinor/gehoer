@@ -185,6 +185,9 @@ func drawKnappShade(r rl.Rectangle, c corners, slag int) {
 	b, ok := knappCache[key]
 	if !ok {
 		b = knappShade(key, hj)
+		if b.t.ID == 0 {
+			return // worked out on a thread: drawn when it is done
+		}
 		knappCache[key] = b
 	}
 	// the three columns and rows: a corner, what is drawn out, a corner
@@ -229,9 +232,12 @@ func knappShade(key knappKey, hj float32) knappBilete {
 	}
 	name := fmt.Sprintf("knapp-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
 		key.c[2], key.c[3], key.kant, key.slag)
-	px := baked(name, w, h, func() []color.RGBA {
+	px := bakedLater(name, w, h, func() []color.RGBA {
 		return knappShadePixels(key, w, h)
 	})
+	if px == nil {
+		return knappBilete{} // still worked out: no shade this frame
+	}
 	t := pixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	rl.SetTextureWrap(t, rl.WrapClamp)

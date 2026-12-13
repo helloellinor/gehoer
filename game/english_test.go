@@ -36,7 +36,13 @@ func TestEnglish(t *testing.T) {
 	defer setLang(was)
 	setLang("english")
 	var texts []string
-	for _, p := range buildPrograms() {
+	ps := buildPrograms()
+	// home cards and their headings
+	for _, g := range buildGroups(ps) {
+		texts = append(texts, g.Title, g.About)
+		texts = append(texts, g.Headings...)
+	}
+	for _, p := range ps {
 		texts = append(texts, p.Title, p.About)
 		for _, l := range p.Lessons {
 			texts = append(texts, l.Title)
