@@ -217,6 +217,16 @@ func (r *rhythm) firstTap() (at float64, any bool) {
 	return at, any
 }
 
+// downbeat is when the player's bar begins on the click: the bar line
+// whose first note lies nearest the first stroke. Strokes are drawn
+// and judged from it, as the cursor goes (Sak 231).
+func (r *rhythm) downbeat() float64 {
+	t0, _ := r.firstTap()
+	o0, _ := r.span()
+	bar := rhythmBeats * r.beat
+	return r.at + math.Round((t0-r.at-o0*r.beat)/bar)*bar
+}
+
 // span is where the bar's strokes begin and end, in beats, over both
 // hands.
 func (r *rhythm) span() (first, last float64) {
@@ -253,15 +263,21 @@ func (r *rhythm) held(h int) bool {
 }
 
 // wait is how many beats after the first stroke the bar is judged:
-// 0.9 after the last stroke, and 0.3 after the end of a last note
-// that is held longer than a beat.
+// 0.9 after the last stroke, and 0.4 after the end of a last note
+// that is longer than a beat, or still held: so a last note held too
+// long is seen to be, and is wrong (Sak 228).
 func (r *rhythm) wait() float64 {
 	first, last := r.span()
 	w := last - first + 0.9
 	for h := 0; h < r.hands(); h++ {
 		on, d := r.onsets[h], r.durs[h]
-		if n := len(on); n > 0 && len(d) == n && d[n-1] > 1 {
-			w = max(w, on[n-1]+d[n-1]+0.3-first)
+		n := len(on)
+		if n == 0 || len(d) != n {
+			continue
+		}
+		down := len(r.taps[h]) == n && r.held(h)
+		if d[n-1] > 1 || down {
+			w = max(w, on[n-1]+d[n-1]+0.4-first)
 		}
 	}
 	return w
@@ -286,18 +302,18 @@ func (r *rhythm) heldRight(h, i int) bool {
 
 // rhythmTolerance is how far from its time a stroke may come, in
 // beats: 0.12 of a beat (90 ms at 80 a minute), and never more than
-// 0.3 of the shortest way between two strokes of the hand. A fifth
-// of a beat was too forgiving (Sak 173).
+// 0.4 of the shortest way between two strokes of the hand: 0.3 left
+// sixteenths 68 ms, too strict (Sak 227). A fifth of a beat was too
+// forgiving (Sak 173).
 func rhythmTolerance(onsets []float64) float64 {
 	tol := 0.12
 	for i := 1; i < len(onsets); i++ {
-		tol = math.Min(tol, 0.3*(onsets[i]-onsets[i-1]))
+		tol = math.Min(tol, 0.4*(onsets[i]-onsets[i-1]))
 	}
 	return tol
 }
 
-// judgeRhythm compares the strokes with the bar, both counted from
-// their first.
+// judgeRhythm compares the strokes with the bar, both on the click.
 func (g *rhythmPage) judgeRhythm() {
 	r := &g.rhythm
 	r.state = rhythmDone
@@ -344,8 +360,7 @@ func (g *rhythmPage) cardRhythm() {
 // as its line has, each in time.
 func (g *rhythmPage) rhythmRight() bool {
 	r := &g.rhythm
-	t0, _ := r.firstTap()
-	o0, _ := r.span()
+	d := r.downbeat() // on the click: late is late
 	good := true
 	for h := 0; h < r.hands(); h++ {
 		on, taps := r.onsets[h], r.taps[h]
@@ -356,8 +371,8 @@ func (g *rhythmPage) rhythmRight() bool {
 			if i >= len(on) {
 				break
 			}
-			got := (t - t0) / r.beat
-			r.hit[h][i] = math.Abs(got-(on[i]-o0)) <= tol &&
+			got := (t - d) / r.beat
+			r.hit[h][i] = math.Abs(got-on[i]) <= tol &&
 				r.heldRight(h, i)
 			good = good && r.hit[h][i]
 		}
@@ -700,7 +715,7 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	}
 	done := r.state == rhythmDone || r.replay
 	for h := 0; h < hands; h++ {
-		g.drawRhythmTaps(h, x, taps[h], dot, done)
+		g.drawRhythmTaps(h, x, taps[h], dot, s.X+s.Width, done)
 	}
 }
 
@@ -725,18 +740,19 @@ func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	}
 }
 
-// drawRhythmTaps draws hand h's strokes at y, the player's first
-// stroke under the bar's first; judged, green in time and red out.
+// drawRhythmTaps draws hand h's strokes at y, where they fell on the
+// click; judged, green in time and red out.
+// A held stroke's bar is cut off at edge, the panel's right side
+// (Sak 229).
 func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
-	y, dot float32, judged bool) {
+	y, dot, edge float32, judged bool) {
 	r := &g.rhythm
-	t0, any := r.firstTap()
-	if !any {
+	if _, any := r.firstTap(); !any {
 		return
 	}
-	o0, _ := r.span()
+	d := r.downbeat() // the cursor's clock
 	for i, t := range r.taps[h] {
-		beat := o0 + (t-t0)/r.beat
+		beat := (t - d) / r.beat
 		ink := colStar // yellow while you strike (Sak 174)
 		if judged {
 			ink = colWrong
@@ -750,11 +766,18 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 			if i < len(r.lifts[h]) && r.lifts[h][i] >= 0 {
 				end = r.lifts[h][i]
 			}
-			if w := x(o0+(end-t0)/r.beat) - x(beat); w > dot {
+			if w := x((end-d)/r.beat) - x(beat); w > dot {
 				bar := rl.NewRectangle(x(beat), y-dot*0.6, w,
 					dot*1.2)
-				rl.DrawRectangleRounded(bar, 1, 8,
-					rl.Fade(ink, 0.55))
+				faint := rl.Fade(ink, 0.55)
+				if cut := edge - bar.X; w > cut {
+					// past the panel: cut straight there
+					bar.Width = cut
+					rl.DrawRectangleRec(bar, faint)
+				} else {
+					rl.DrawRectangleRounded(bar, 1, 8,
+						faint)
+				}
 			}
 			g.rhythmBall(x(beat), y, dot, ink)
 		}
