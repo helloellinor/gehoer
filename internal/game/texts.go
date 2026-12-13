@@ -4,12 +4,12 @@ package game
 // English: by the word lists (lang.go, english.go), as the game itself
 // does it. For cmd/texts, which lays all the game's texts out to be
 // read through.
-func Translations(texts []string) (bokmaal, eng []string) {
+func Translations(texts []string) (nb, eng []string) {
 	wasB, wasE := bokmal, english
 	defer func() { bokmal, english = wasB, wasE }()
 	setLang("bokmål")
 	for _, t := range texts {
-		bokmaal = append(bokmaal, tr(t))
+		nb = append(nb, tr(t))
 	}
 	setLang("english")
 	for _, t := range texts {
