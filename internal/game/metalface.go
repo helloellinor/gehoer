@@ -112,7 +112,7 @@ func faceTexture(key faceKey) rl.Texture2D {
 		return satinFace(key) // the metals: satin (satin.go)
 	}
 	w, h := key.w, key.h
-	name := fmt.Sprintf("flate-diamant-%d", key.corner)
+	name := fmt.Sprintf("face-diamond-%d", key.corner)
 	px := bakedLater(name, w, h, func() []color.RGBA {
 		return facePixels(key)
 	})

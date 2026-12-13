@@ -1,51 +1,51 @@
-// For trying the build (build-wasm.sh with TINYWEB_MELD=1): every
+// For trying the build (build-wasm.sh with TINYWEB_MEASURE=1): every
 // line the program writes, and every error, is sent back to the server
 // as a request it logs, so it can be read without the page's console.
 // The sound's thread reads this file too, and has no window: skipped.
 (() => {
   if (typeof window === 'undefined') return;
   const send = (kind, s) => {
-    fetch('/meld?' + kind + '=' + encodeURIComponent(String(s).slice(0, 1500)))
+    fetch('/report?' + kind + '=' + encodeURIComponent(String(s).slice(0, 1500)))
       .catch(() => {});
   };
-  Module.print = (s) => send('ut', s);
-  Module.printErr = (s) => send('feil', s);
-  Module.onAbort = (w) => send('stopp', w);
+  Module.print = (s) => send('out', s);
+  Module.printErr = (s) => send('error', s);
+  Module.onAbort = (w) => send('abort', w);
   window.addEventListener('error', (e) =>
-    send('feil', e.message + ' ' + (e.error && e.error.stack)));
+    send('error', e.message + ' ' + (e.error && e.error.stack)));
   window.addEventListener('unhandledrejection', (e) =>
-    send('feil', e.reason && (e.reason + ' ' + e.reason.stack)));
+    send('error', e.reason && (e.reason + ' ' + e.reason.stack)));
 })();
-// For measuring the pointer (page opened with ?mus): what the canvas
+// For measuring the pointer (page opened with ?pointer): what the canvas
 // is, and a pointer laid at the page's point 300,200 every second; the
-// program's own line «mus:» then tells where it took it to be.
+// program's own line «pointer now:» then tells where it took it to be.
 if (typeof window !== 'undefined' &&
-    location.search.includes('mus')) {
+    location.search.includes('pointer')) {
   setInterval(() => {
     const c = Module.canvas, r = c.getBoundingClientRect();
-    fetch('/meld?ut=' + encodeURIComponent('lerret: ' + c.width + 'x' +
-      c.height + ' side ' + r.width + 'x' + r.height + ' ved ' + r.left +
-      ',' + r.top + ' vindauge ' + innerWidth + 'x' + innerHeight +
-      ' dpr ' + devicePixelRatio + ' stil ' + c.style.cssText));
+    fetch('/report?out=' + encodeURIComponent('canvas: ' + c.width + 'x' +
+      c.height + ' page ' + r.width + 'x' + r.height + ' at ' + r.left +
+      ',' + r.top + ' window ' + innerWidth + 'x' + innerHeight +
+      ' dpr ' + devicePixelRatio + ' style ' + c.style.cssText));
     c.dispatchEvent(new MouseEvent('mousemove',
       { clientX: 300, clientY: 200, bubbles: true }));
-    Module._gehoer_mus();
+    Module._gehoer_pointer_probe();
   }, 1000);
 }
 // What the browser gives the page: whether it may share memory between
 // threads, and how many cores there are; and whether the sound's own
 // thread is running (the sound's clock goes only while it does).
 if (typeof window !== 'undefined') {
-  const si = (s) => fetch('/meld?ut=' + encodeURIComponent(s));
-  si('nettlesar: avstengd ' + self.crossOriginIsolated + ', delt minne ' +
-    (typeof SharedArrayBuffer !== 'undefined') + ', kjernar ' +
+  const say = (s) => fetch('/report?out=' + encodeURIComponent(s));
+  say('browser: isolated ' + self.crossOriginIsolated + ', shared memory ' +
+    (typeof SharedArrayBuffer !== 'undefined') + ', cores ' +
     navigator.hardwareConcurrency + ', ' + navigator.userAgent);
   setInterval(() => {
     const m = window.miniaudio, d = m && m.devices && m.devices[0];
     const a = d && d.webaudio;
-    if (a) si('ljodtraad: ' + a.state + ', klokke ' +
+    if (a) say('sound thread: ' + a.state + ', clock ' +
       a.currentTime.toFixed(2) + ' s, ' + a.sampleRate + ' Hz, ' +
-      (a.audioWorklet ? 'AudioWorklet' : 'utan AudioWorklet'));
+      (a.audioWorklet ? 'AudioWorklet' : 'no AudioWorklet'));
   }, 5000);
 }
 // How many calls the program makes to the graphics card through the
@@ -74,28 +74,28 @@ if (typeof window !== 'undefined') {
       if (!top) return;
       const most = Object.entries(topBy).sort((a, b) => b[1] - a[1])
         .slice(0, 7).map((e) => e[0] + ' ' + e[1]).join(', ');
-      fetch('/meld?ut=' + encodeURIComponent('webgl: ' + top +
-        ' kall i travlaste ramme: ' + most));
+      fetch('/report?out=' + encodeURIComponent('webgl: ' + top +
+        ' calls in the busiest frame: ' + most));
       top = 0;
     }, 5000);
   }, 500);
 }
 // Taps sent from the Mac, for measuring without a hand on the phone:
-// the page asks the server for kommando.txt twice a second; a new line
-// «<nr> trykk <x> <y>» is a finger down and up at that canvas pixel.
+// the page asks the server for command.txt twice a second; a new line
+// «<nr> tap <x> <y>» is a finger down and up at that canvas pixel.
 if (typeof window !== 'undefined') {
   let last = '';
   setInterval(() => {
-    fetch('/kommando.txt', { cache: 'no-store' }).then((r) =>
+    fetch('/command.txt', { cache: 'no-store' }).then((r) =>
       r.ok ? r.text() : '').then((t) => {
       t = t.trim();
-      if (!t || t === last || !Module._gehoer_trykk) return;
+      if (!t || t === last || !Module._gehoer_tap) return;
       const first = last === '';
       last = t;
       if (first) return; // what lay there when the page came up
       const [, what, x, y] = t.split(' ');
-      if (what !== 'trykk') return;
-      Module._gehoer_trykk(+x, +y, 1);
+      if (what !== 'tap') return;
+      Module._gehoer_tap(+x, +y, 1);
       setTimeout(() => Module._gehoer_finger(0, 0, 0), 60);
     }).catch(() => {});
   }, 500);
@@ -138,8 +138,8 @@ if (typeof window !== 'undefined') {
     requestAnimationFrame(look);
     setInterval(() => {
       if (!loud) { frames = 0; return; }
-      fetch('/meld?ut=' + encodeURIComponent('ljodhol: ' + holes +
-        ' hol i ' + loud + ' rammer med ljod (av ' + frames + ')'));
+      fetch('/report?out=' + encodeURIComponent('sound holes: ' + holes +
+        ' holes in ' + loud + ' frames with sound (of ' + frames + ')'));
       holes = loud = frames = 0;
     }, 4000);
   }, 1000);

@@ -23,17 +23,17 @@ import (
 // a moment's work for a computer, but half a second to a second for each
 // picture in a browser on a phone, where it stopped the game the first
 // time a combo came (Sak 135). So the build works them out and keeps
-// them as PNGs in assets/bakt (bake-assets.sh), and the game reads a
+// them as PNGs in assets/baked (bake-assets.sh), and the game reads a
 // picture from there when it is there, and works it out when it is not.
 //
 // A file is named <name>-<w>x<h>@<x>,<y>,<bw>,<bh>.png: the picture's
 // name and size, and the part of it the file holds, which is all of it
 // that is not clear.
 
-const bakedDir = "assets/bakt"
+const bakedDir = "assets/baked"
 
-// GEHOER_BAK=<folder>: every picture is worked out, and written there
-var bakeDir = os.Getenv("GEHOER_BAK")
+// GEHOER_BAKE=<folder>: every picture is worked out, and written there
+var bakeDir = os.Getenv("GEHOER_BAKE")
 
 // bakedFile is a baked picture's file and the part of the picture it holds.
 type bakedFile struct {
@@ -100,7 +100,7 @@ func baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
 	}
 	if how == "rekna ut" {
 		if tinyweb { // for measuring: the page sends the line back
-			println("rekna ut:", key, ms, "ms")
+			println("computed:", key, ms, "ms")
 		}
 		computed = append(computed, fmt.Sprintf("%s %d ms", key, ms))
 	}
@@ -198,7 +198,7 @@ func runLater() {
 		t := time.Now()
 		j.work()
 		if tinyweb { // for measuring: the page sends the line back
-			println("laga:", j.key,
+			println("made:", j.key,
 				time.Since(t).Milliseconds(), "ms")
 		}
 		if time.Since(t0) > laterBudget {

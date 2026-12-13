@@ -139,7 +139,7 @@ func byteGap(a, b color.NRGBA) int {
 // byte of any pixel. Called on the drawing thread, with a window.
 func RenderMetalCompare(path string) (worst int, err error) {
 	const w, h, corner = 768, 256, 41
-	names := []string{"bronse", "sylv", "gull"}
+	names := []string{"bronze", "silver", "gold"}
 	sheet := image.NewNRGBA(image.Rect(0, 0, w*len(names), 2*h))
 	for i, name := range names {
 		mask := coverImage(w, h, func(x, y int) float64 {

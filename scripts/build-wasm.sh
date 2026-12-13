@@ -17,21 +17,21 @@ RL=build/raylib-5.5/src
 LLVM=$(dirname "$(readlink -f "$(command -v emcc)")")/../libexec/llvm/bin
 [ -x "$LLVM/llvm-as" ] || LLVM=$(brew --prefix emscripten)/libexec/llvm/bin
 T=$(tinygo env TINYGOROOT)
-# TINYWEB_TRAD=1: the sound on a thread of its own (AudioWorklet),
+# TINYWEB_THREADS=1: the sound on a thread of its own (AudioWorklet),
 # its start waited for in main (Asyncify, for these functions only)
 RLD=rl
 TRAD=
-if [ -n "$TINYWEB_TRAD" ]; then
+if [ -n "$TINYWEB_THREADS" ]; then
 	RLD=rl-trad
 	OUT=build/tinyweb-trad-ut
 	TRAD="-pthread -sWASM_WORKERS -sAUDIO_WORKLET"
 	TRAD="$TRAD -DMA_ENABLE_AUDIO_WORKLETS"
-	TRAD="$TRAD -DGEHOER_TRAD"
+	TRAD="$TRAD -DGEHOER_THREADS"
 	BIND="-sASYNCIFY -sASYNCIFY_ONLY=@web/wasm/asyncify-only.txt"
 	BIND="$BIND -sINITIAL_MEMORY=320MB"
 fi
 # For trying what makes it faster (measured on the phone, Sak 206):
-# TINYWEB_FAST_MINNE=<MB>: memory of a set size that never grows. With
+# TINYWEB_FIXED_MEMORY=<MB>: memory of a set size that never grows. With
 #   threads and memory that can grow, the page's own code checks at
 #   every reach into memory whether it has grown.
 # TINYWEB_LTO=1: raylib and the game optimized as one program (-O3,
@@ -41,8 +41,8 @@ fi
 #   with each given its true name in the IR.
 MINNE=-sALLOW_MEMORY_GROWTH
 OPT=-O2
-if [ -n "$TINYWEB_FAST_MINNE" ]; then
-	MINNE="-sINITIAL_MEMORY=${TINYWEB_FAST_MINNE}MB"
+if [ -n "$TINYWEB_FIXED_MEMORY" ]; then
+	MINNE="-sINITIAL_MEMORY=${TINYWEB_FIXED_MEMORY}MB"
 	BIND=$(echo "$BIND" | sed 's/ -sINITIAL_MEMORY=[0-9]*MB//')
 fi
 if [ -n "$TINYWEB_LTO" ]; then
@@ -51,12 +51,12 @@ if [ -n "$TINYWEB_LTO" ]; then
 fi
 # TINYWEB_TOUCH=1: laid out for fingers, as on a phone (the touch tag)
 TAGS='tinyweb custommalloc'
-# TINYWEB_MAAL=1: the parts of every slow frame are timed and named
+# TINYWEB_MEASURE=1: the parts of every slow frame are timed and named
 # (internal/game/measure_on.go), and all is sent back to the server (report.js)
-if [ -n "$TINYWEB_MAAL" ]; then
-	TAGS="$TAGS maal"
-	TINYWEB_FLAGG="$TINYWEB_FLAGG --pre-js web/wasm/report.js"
-	TINYWEB_FLAGG="$TINYWEB_FLAGG --profiling-funcs"
+if [ -n "$TINYWEB_MEASURE" ]; then
+	TAGS="$TAGS measure"
+	TINYWEB_FLAGS="$TINYWEB_FLAGS --pre-js web/wasm/report.js"
+	TINYWEB_FLAGS="$TINYWEB_FLAGS --profiling-funcs"
 fi
 if [ -n "$TINYWEB_TOUCH" ]; then
 	TAGS="$TAGS touch"
@@ -131,31 +131,31 @@ emcc -S -emit-llvm -O0 -I"$RL" "$B/sanning.c" -o "$B/sanning.ll"
 "$B/irfix" "$B/gehoer.ll" "$B/sanning.ll" "$B/gehoer-fiksa.ll"
 "$LLVM/llvm-as" "$B/gehoer-fiksa.ll" -o "$B/gehoer-fiksa.bc"
 
-# The baked pictures: bake-assets.sh empties assets/bakt and fills it
+# The baked pictures: bake-assets.sh empties assets/baked and fills it
 # again over some minutes, and another session may be at that right
 # now. A copy is kept here, taken only when the folder is whole (the
 # check file bake-assets.sh writes last is not known here: a hundred
 # pictures or more is taken as whole), and the build uses the copy.
 BAKT="$B/bakt"
-if [ "$(ls assets/bakt 2>/dev/null | wc -l)" -ge 100 ] &&
+if [ "$(ls assets/baked 2>/dev/null | wc -l)" -ge 100 ] &&
 	! pgrep -f 'bake-assets.sh|package-web.sh' >/dev/null; then
 	rm -rf "$BAKT"
-	cp -R assets/bakt "$BAKT"
+	cp -R assets/baked "$BAKT"
 fi
-[ -d "$BAKT" ] || { echo "ingen heil kopi av assets/bakt enno" >&2; exit 1; }
+[ -d "$BAKT" ] || { echo "ingen heil kopi av assets/baked enno" >&2; exit 1; }
 
 # bound together, the files laid in Emscripten's memory
 emcc $OPT $TRAD $BIND -I"$RL" "$B/gehoer-fiksa.bc" \
 	web/wasm/glue.c "$B/$RLD"/*.o \
 	"$T/src/runtime/asm_tinygowasm.S" \
-	--js-library web/wasm/wasi.js ${TINYWEB_FLAGG} \
+	--js-library web/wasm/wasi.js ${TINYWEB_FLAGS} \
 	--pre-js web/wasm/platform.js \
 	--shell-file web/wasm/shell.html \
 	-sUSE_GLFW=3 $MINNE -sSTACK_SIZE=1MB \
 	-sEXPORTED_RUNTIME_METHODS=HEAPF32 \
 	--preload-file assets/fonts@assets/fonts \
 	--preload-file assets/piano@assets/piano \
-	--preload-file "$BAKT"@assets/bakt \
+	--preload-file "$BAKT"@assets/baked \
 	--preload-file assets/lyd.wav@assets/lyd.wav \
 	--preload-file assets/stemme@assets/stemme \
 	--preload-file external/smufl/metadata@external/smufl/metadata \

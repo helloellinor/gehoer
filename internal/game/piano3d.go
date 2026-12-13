@@ -492,7 +492,7 @@ func (g *Game) renderPiano() {
 		rl.SetTextureWrap(p.target.Texture, rl.WrapClamp)
 		p.w, p.h = w, h
 	}
-	part("piano-namn")
+	part("piano-names")
 	var nameTex rl.RenderTexture2D
 	if name != "" {
 		nameTex = g.nameTexture(name) // drawn before the piano's own surface is open
@@ -536,7 +536,7 @@ func (g *Game) renderPiano() {
 			}
 		}
 	}
-	part("piano-kasse")
+	part("piano-case")
 	cam := pianoCamera(float32(w) / float32(h))
 	// The phone's depth buffer has 16 bits. Spread over raylib's default
 	// clip range (0.01 to 1000) that is far too coarse to tell neighbouring
@@ -613,7 +613,7 @@ func (g *Game) renderPiano() {
 		pianoMode, pianoBake = 2, p.caseTex.Texture
 		pianoSize = [2]float32{float32(w), float32(p.rows)}
 	}
-	part("piano-tangentar")
+	part("piano-keys")
 	open(p.target)
 	if !drawPianoMesh(n, &p.depth, &cols, woodColor) {
 		caseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) { block(x0, x1, y0, y1, z0, z1, woodColor) })
@@ -621,7 +621,7 @@ func (g *Game) renderPiano() {
 			drawKey(k, p.depth[k.pitch], cols[k.pitch])
 		}
 	}
-	part("piano-preg")
+	part("piano-labels")
 	if nameTex.ID != 0 || keyNames || litNames {
 		// the name of the hidden tone, pressed into its key once he says it;
 		// with a keyboard, in the bonus, every key's name, which is typed
@@ -653,7 +653,7 @@ func (g *Game) renderPiano() {
 		rl.DrawRenderBatchActive()
 		rl.EnableDepthTest()
 	}
-	part("piano-lukk")
+	part("piano-close")
 	shut()
 }
 
@@ -698,8 +698,8 @@ func (g *Game) drawPiano() {
 	rl.DrawTexturePro(p.target.Texture, src, dst, rl.Vector2{}, 0, rl.White)
 }
 
-// GEHOER_HEILT_KLAVER=1: the whole view on the surface, to compare
-var wholePiano = os.Getenv("GEHOER_HEILT_KLAVER") != ""
+// GEHOER_WHOLE_PIANO=1: the whole view on the surface, to compare
+var wholePiano = os.Getenv("GEHOER_WHOLE_PIANO") != ""
 
 // pianoRows is the part of the view r the piano itself is drawn in: its
 // first row of pixels, and how many, of the view's h. Where the width

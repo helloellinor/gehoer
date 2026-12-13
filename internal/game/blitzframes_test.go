@@ -23,7 +23,7 @@ type logger struct{}
 func (logger) Logf(f string, a ...any) { fmt.Printf(f+"\n", a...) }
 
 func TestMain(m *testing.M) {
-	if os.Getenv("BLITZMAAL") != "" {
+	if os.Getenv("BLITZ_FRAMES") != "" {
 		os.Chdir("../..") // the assets lie at the project's root
 		blitzFrames(logger{})
 		return

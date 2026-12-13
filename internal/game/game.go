@@ -486,7 +486,7 @@ func (g *Game) Run() {
 	loop(func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
-		part("knappebilete")
+		part("stickers")
 		storePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.closed(rl.GetTime()) {
 			g.intro.frame() // the loading picture still covers the game
@@ -499,9 +499,9 @@ func (g *Game) Run() {
 			g.buttons = g.choiceButtons()
 			g.renderPiano()
 		}
-		part("oppdatering")
+		part("update")
 		g.Update()
-		part("teikning")
+		part("draw")
 		g.Draw()
 		partsDone()
 	})

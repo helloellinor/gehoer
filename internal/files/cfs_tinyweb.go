@@ -14,9 +14,9 @@ package files
 // Emscripten's library, and every name read from a folder was rubbish.
 
 /*
-long fil_storleik(const char *p);
-void fil_les(const char *p, char *buf, long n);
-int fil_namn(const char *p, char *buf, int n);
+long file_size(const char *p);
+void file_read(const char *p, char *buf, long n);
+int file_names(const char *p, char *buf, int n);
 */
 import "C"
 
@@ -42,20 +42,20 @@ func (cfs) Open(name string) (fs.File, error) {
 		return &cdir{name: name, names: names}, nil
 	}
 	p := cstr("/" + name)
-	n := int(C.fil_storleik(p))
+	n := int(C.file_size(p))
 	if n < 0 {
 		err := fs.ErrNotExist
 		return nil, &fs.PathError{Op: "open", Path: name, Err: err}
 	}
 	buf := make([]byte, n+1)
-	C.fil_les(p, (*C.char)(unsafe.Pointer(&buf[0])), C.long(n))
+	C.file_read(p, (*C.char)(unsafe.Pointer(&buf[0])), C.long(n))
 	return &cfile{name: name, r: bytes.NewReader(buf[:n]), n: n}, nil
 }
 
 func dirNames(name string) ([]string, bool) {
 	buf := make([]byte, 1<<16)
 	at := (*C.char)(unsafe.Pointer(&buf[0]))
-	c := int(C.fil_namn(cstr("/"+name), at, C.int(len(buf))))
+	c := int(C.file_names(cstr("/"+name), at, C.int(len(buf))))
 	if c < 0 {
 		return nil, false
 	}

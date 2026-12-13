@@ -9,9 +9,9 @@ package files
 // (web/wasm/glue.c).
 
 /*
-int gehoer_lager_len(const char *key);
-void gehoer_lager_les(const char *key, char *buf, int n);
-void gehoer_lager_set(const char *key, const char *val, int n);
+int gehoer_storage_len(const char *key);
+void gehoer_storage_get(const char *key, char *buf, int n);
+void gehoer_storage_set(const char *key, const char *val, int n);
 */
 import "C"
 
@@ -33,12 +33,12 @@ func cstr(s string) *C.char {
 // ReadSaved reads a saved file.
 func ReadSaved(path string) ([]byte, error) {
 	k := cstr(path)
-	n := int(C.gehoer_lager_len(k))
+	n := int(C.gehoer_storage_len(k))
 	if n < 0 {
 		return nil, fs.ErrNotExist
 	}
 	buf := make([]byte, n+1) // and the closing nought
-	C.gehoer_lager_les(k, (*C.char)(unsafe.Pointer(&buf[0])), C.int(n))
+	C.gehoer_storage_get(k, (*C.char)(unsafe.Pointer(&buf[0])), C.int(n))
 	return buf[:n], nil
 }
 
@@ -54,7 +54,7 @@ func Opened(path string) (io.ReadCloser, error) {
 // WriteSaved saves a whole file.
 func WriteSaved(path string, data []byte) {
 	v := append(append([]byte{}, data...), 0)
-	C.gehoer_lager_set(cstr(path), (*C.char)(unsafe.Pointer(&v[0])),
+	C.gehoer_storage_set(cstr(path), (*C.char)(unsafe.Pointer(&v[0])),
 		C.int(len(data)))
 }
 
