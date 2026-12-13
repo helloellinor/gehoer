@@ -33,6 +33,10 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 	if !touch {
 		st := g.macStaff()
 		sb.x, sb.y = st.X, sb.y+st.Y-staffBlockTop
+		// a room higher than the block (the circle's lessons): the
+		// staff stands in its middle
+		block := float32(staffBlockBottom - staffBlockTop)
+		sb.y += max(0, (st.Height-block)/2)
 	}
 	if touch {
 		// On a phone the staff is drawn larger, as large as fits
