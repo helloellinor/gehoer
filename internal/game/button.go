@@ -14,7 +14,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The buttons' shape. Every button and box is raised as pute's Knapp: a
+// The buttons' shape. Every button and box is raised as pute's Button: a
 // flat top, its edge rounded off; the same shape as the score box's
 // metal, and as deep (Sak 134, chosen from pictures 2026-12-11). The
 // button itself is drawn flat in its colour, with its glow, as before
@@ -24,24 +24,24 @@ import (
 // changes costs nothing.
 //
 // The picture is worked out by pute for a grey button, once for each
-// set of corners and depth, at knappPx pixels a unit, and stretched to
+// set of corners and depth, at buttonPx pixels a unit, and stretched to
 // the button: its corners as they are, its sides and middle drawn out.
 // The build bakes them (baked.go).
 
 const (
-	// knappDjupn is how far in from its edge a button reaches its flat
+	// buttonDepth is how far in from its edge a button reaches its flat
 	// top, as a share of half its shorter side. The metal has the same.
-	knappDjupn = 0.18
-	knappPx    = 2 // the picture's pixels a unit of the layout
+	buttonDepth = 0.18
+	buttonPx    = 2 // the picture's pixels a unit of the layout
 	// pressed: flatter, as if pushed in, and a little darker
-	knappTryktDjupn = 0.45
-	knappTryktHoegd = 0.6
-	knappTryktMoerk = 0.07
+	pressedDepth  = 0.45
+	pressedHeight = 0.6
+	pressedDarken = 0.07
 )
 
 // GEHOER_ALLE_TRYKTE=1: every button as pressed, for the build to bake
 // that state and for pictures of it.
-var alleTrykte = os.Getenv("GEHOER_ALLE_TRYKTE") != ""
+var allPressed = os.Getenv("GEHOER_ALLE_TRYKTE") != ""
 
 // Proposals, for pictures only (Sak 134, 146), until one is chosen:
 // GEHOER_FRAMLEGG_FLAT=1: the flat shape (till now the pressed one) is
@@ -52,20 +52,20 @@ var alleTrykte = os.Getenv("GEHOER_ALLE_TRYKTE") != ""
 var (
 	// chosen 2026-12-11: the flat shape without its glow (1), and
 	// pressed the same with a shade round its outside (0)
-	framleggFlat = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
+	flatProposal = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
 	// pressed: a dent (1). Chosen 2026-12-12 (Sak 177): the shade round
 	// the outside (0) made a pressed button look lifted
-	framleggTrykt = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "1")
+	pressedProposal = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "1")
 )
 
-// knappKant is the breadth of a button's rounded edge before it is
+// buttonEdge is the breadth of a button's rounded edge before it is
 // flattened, in units: the same on every button.
-const knappKant = 8
+const buttonEdge = 8
 
-// knappStyrke is how strong the shape's light and shade are laid on:
+// buttonStrength is how strong the shape's light and shade are laid on:
 // 1 as pute works them out. GEHOER_FRAMLEGG_STYRKE sets it, for
 // pictures to choose from.
-var knappStyrke = func() float64 {
+var buttonStrength = func() float64 {
 	s, err := strconv.ParseFloat(os.Getenv("GEHOER_FRAMLEGG_STYRKE"), 64)
 	if err != nil {
 		return 0.6 // chosen from pictures, 2026-12-11
@@ -75,88 +75,88 @@ var knappStyrke = func() float64 {
 
 // The shapes a button's light and shade are worked out for.
 const (
-	slagHeva     = iota // raised
-	slagFlat            // flatter
-	slagDokk            // a dent: flat, lit the other way round
-	slagTast            // a key pushed down: flatter still
-	slagDokkDjup        // a dent as deep as a raised button stands up
-	slagIngen           // no shape: level with what it lies on
-	slagSkugge          // a dent's shade, without its light
+	shadeRaised   = iota // raised
+	shadeFlat            // flatter
+	shadeDent            // a dent: flat, lit the other way round
+	shadeKey             // a key pushed down: flatter still
+	shadeDentDeep        // a dent as deep as a raised button stands up
+	shadeNone            // no shape: level with what it lies on
+	shadeShadow          // a dent's shade, without its light
 )
 
-// knappSyn is how a button looks now: its shape, how much darker (or,
+// buttonLook is how a button looks now: its shape, how much darker (or,
 // below 0, lighter) than its colour it is, whether it sinks, how much
 // of the pressed blue is mixed in, and how much smaller it is drawn.
-type knappSyn struct {
-	slag   int
-	dark   float32
-	sinks  bool
-	blue   float32
-	shrink float32
-	shade  bool // a dark shade round its outside
+type buttonLook struct {
+	shadeKind int
+	dark      float32
+	sinks     bool
+	blue      float32
+	shrink    float32
+	shade     bool // a dark shade round its outside
 }
 
-// knappSlag is how a button looks, pressed or not. The pressed looks
+// buttonLookOf is how a button looks, pressed or not. The pressed looks
 // are proposals to choose among (GEHOER_FRAMLEGG_TRYKT, 1 to 8).
-func knappSlag(pressed bool) knappSyn {
+func buttonLookOf(pressed bool) buttonLook {
 	switch {
-	case framleggFlat == "" && pressed:
-		return knappSyn{slag: slagFlat, dark: knappTryktMoerk,
+	case flatProposal == "" && pressed:
+		return buttonLook{shadeKind: shadeFlat, dark: pressedDarken,
 			sinks: true}
-	case framleggFlat == "":
-		return knappSyn{slag: slagHeva}
+	case flatProposal == "":
+		return buttonLook{shadeKind: shadeRaised}
 	case !pressed:
-		return knappSyn{slag: slagFlat, dark: knappTryktMoerk}
+		return buttonLook{shadeKind: shadeFlat, dark: pressedDarken}
 	}
-	switch framleggTrykt {
+	switch pressedProposal {
 	case "0": // as it stands, with a shade round its outside
-		return knappSyn{slag: slagFlat, dark: knappTryktMoerk,
+		return buttonLook{shadeKind: shadeFlat, dark: pressedDarken,
 			shade: true}
 	case "1", "a": // a dent: the light the other way round
-		return knappSyn{slag: slagDokk, dark: 0.12}
+		return buttonLook{shadeKind: shadeDent, dark: 0.12}
 	case "3": // a deep dent
-		return knappSyn{slag: slagDokkDjup, dark: 0.14}
+		return buttonLook{shadeKind: shadeDentDeep, dark: 0.14}
 	case "4": // level with the panel: no shape at all, darker
-		return knappSyn{slag: slagIngen, dark: 0.16, sinks: true}
+		return buttonLook{shadeKind: shadeNone, dark: 0.16, sinks: true}
 	case "5": // a dent with its shade only, no light on its far edge
-		return knappSyn{slag: slagSkugge, dark: 0.10}
+		return buttonLook{shadeKind: shadeShadow, dark: 0.10}
 	case "6": // the flat key, in the pressed blue
-		return knappSyn{slag: slagTast, dark: 0.07, sinks: true,
+		return buttonLook{shadeKind: shadeKey, dark: 0.07, sinks: true,
 			blue: 0.3}
 	case "7": // the flat key, lit up
-		return knappSyn{slag: slagTast, dark: -0.5, sinks: true}
+		return buttonLook{shadeKind: shadeKey, dark: -0.5, sinks: true}
 	case "8": // the flat key, a little smaller
-		return knappSyn{slag: slagTast, dark: 0.12, shrink: 0.05}
+		return buttonLook{shadeKind: shadeKey, dark: 0.12, shrink: 0.05}
 	}
 	// 2: a key pushed down: lower, flatter, darker
-	return knappSyn{slag: slagTast, dark: 0.14, sinks: true}
+	return buttonLook{shadeKind: shadeKey, dark: 0.14, sinks: true}
 }
 
-// knappKey is all a button's light and shade hang on, in half units.
-type knappKey struct {
-	c    [4]int // the corners' radii
-	kant int    // the rounded edge's breadth
-	w, h int    // its size where it is too small to stretch, else 0
-	slag int
+// buttonKey is all a button's light and shade hang on, in half units.
+type buttonKey struct {
+	c         [4]int // the corners' radii
+	edge      int    // the rounded edge's breadth
+	w, h      int    // its size where it is too small to stretch, else 0
+	shadeKind int
 }
 
-type knappBilete struct {
+type buttonPicture struct {
 	t      rl.Texture2D
 	hj     float32 // a corner's side in the picture, in pixels
 	bw, bh float32 // the picture's size
 }
 
-var knappCache = map[knappKey]knappBilete{}
+var buttonCache = map[buttonKey]buttonPicture{}
 
-func halvt(v float32) int { return int(v*2 + 0.5) }
+func half2(v float32) int { return int(v*2 + 0.5) }
 
 // stega is halvt in steps of about a sixteenth of the size: 225 and 228
 // are the same picture, drawn out a hair, where each size had its own
 // before. A round button that grows and shrinks (the rhythm's) asked
 // for a new picture at every size, and each stopped the game (Sak 175).
 // A small button keeps its exact size: there a step would show.
-func stega(v float32) int {
-	n := halvt(v)
+func steps(v float32) int {
+	n := half2(v)
 	step := 1
 	for step*32 <= n {
 		step *= 2
@@ -164,31 +164,31 @@ func stega(v float32) int {
 	return (n + step/2) / step * step
 }
 
-// drawKnappShade lays the shape's light and shade over the button r.
-func drawKnappShade(r rl.Rectangle, c corners, slag int) {
+// drawButtonShade lays the shape's light and shade over the button r.
+func drawButtonShade(r rl.Rectangle, c corners, shadeKind int) {
 	// the same rounded edge on a button of any size: by its size, a
 	// large button's edge was broad and slack (2026-12-11)
-	kant := float32(knappKant)
-	key := knappKey{kant: halvt(kant), slag: slag}
+	edge := float32(buttonEdge)
+	key := buttonKey{edge: half2(edge), shadeKind: shadeKind}
 	big := float32(0)
 	for i := range c {
-		key.c[i] = halvt(c[i])
+		key.c[i] = half2(c[i])
 		big = max(big, c[i])
 	}
-	hj := float32(math.Ceil(float64(max(big, kant)))) + 2 // in units
+	hj := float32(math.Ceil(float64(max(big, edge)))) + 2 // in units
 	if r.Width < 2*hj+2 {
-		key.w = stega(r.Width)
+		key.w = steps(r.Width)
 	}
 	if r.Height < 2*hj+2 {
-		key.h = stega(r.Height)
+		key.h = steps(r.Height)
 	}
-	b, ok := knappCache[key]
+	b, ok := buttonCache[key]
 	if !ok {
-		b = knappShade(key, hj)
+		b = buttonShade(key, hj)
 		if b.t.ID == 0 {
 			return // worked out on a thread: drawn when it is done
 		}
-		knappCache[key] = b
+		buttonCache[key] = b
 	}
 	// the three columns and rows: a corner, what is drawn out, a corner
 	xs := [4]float32{0, b.hj, b.bw - b.hj, b.bw}
@@ -218,37 +218,37 @@ func drawKnappShade(r rl.Rectangle, c corners, slag int) {
 	}
 }
 
-// knappShade works the light and shade of a button out: pute raises a
+// buttonShade works the light and shade of a button out: pute raises a
 // grey one, and each point is kept as white or black, as strong as it is
 // lighter or darker than the grey.
-func knappShade(key knappKey, hj float32) knappBilete {
-	side := int(hj*knappPx)*2 + 2 // two corners and a strip to draw out
+func buttonShade(key buttonKey, hj float32) buttonPicture {
+	side := int(hj*buttonPx)*2 + 2 // two corners and a strip to draw out
 	w, h := side, side
 	if key.w > 0 {
-		w = key.w * knappPx / 2
+		w = key.w * buttonPx / 2
 	}
 	if key.h > 0 {
-		h = key.h * knappPx / 2
+		h = key.h * buttonPx / 2
 	}
 	name := fmt.Sprintf("knapp-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
-		key.c[2], key.c[3], key.kant, key.slag)
+		key.c[2], key.c[3], key.edge, key.shadeKind)
 	px := bakedLater(name, w, h, func() []color.RGBA {
-		return knappShadePixels(key, w, h)
+		return buttonShadePixels(key, w, h)
 	})
 	if px == nil {
-		return knappBilete{} // still worked out: no shade this frame
+		return buttonPicture{} // still worked out: no shade this frame
 	}
 	t := pixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	rl.SetTextureWrap(t, rl.WrapClamp)
-	return knappBilete{t: t, hj: float32(int(hj * knappPx)),
+	return buttonPicture{t: t, hj: float32(int(hj * buttonPx)),
 		bw: float32(w), bh: float32(h)}
 }
 
-func knappShadePixels(key knappKey, w, h int) []color.RGBA {
+func buttonShadePixels(key buttonKey, w, h int) []color.RGBA {
 	var radii [4]int
 	for i, c := range key.c {
-		radii[i] = c * knappPx / 2
+		radii[i] = c * buttonPx / 2
 	}
 	const grey = 128
 	cover := make([]float64, w*h)
@@ -265,27 +265,27 @@ func knappShadePixels(key knappKey, w, h int) []color.RGBA {
 		}
 	}
 	v := material.Standard()
-	v.Profil, v.Hoegd, v.Glans, v.Overs = material.Kule, 1, 0, 2
-	v.DjupnPx = float64(key.kant) * knappPx / 2
-	switch key.slag {
-	case slagFlat:
-		v.DjupnPx *= knappTryktDjupn
-		v.Hoegd = knappTryktHoegd
-	case slagIngen:
+	v.Profile, v.Height, v.Gloss, v.Oversample = material.Sphere, 1, 0, 2
+	v.DepthPx = float64(key.edge) * buttonPx / 2
+	switch key.shadeKind {
+	case shadeFlat:
+		v.DepthPx *= pressedDepth
+		v.Height = pressedHeight
+	case shadeNone:
 		return make([]color.RGBA, w*h)
-	case slagDokk, slagSkugge:
+	case shadeDent, shadeShadow:
 		// the light from the other side: it reads as a dent
-		v.DjupnPx *= knappTryktDjupn
-		v.Hoegd = knappTryktHoegd
-		v.Lys = [3]float64{-v.Lys[0], -v.Lys[1], v.Lys[2]}
-	case slagDokkDjup:
-		v.Lys = [3]float64{-v.Lys[0], -v.Lys[1], v.Lys[2]}
-	case slagTast:
-		v.DjupnPx *= 0.2
-		v.Hoegd = 0.35
+		v.DepthPx *= pressedDepth
+		v.Height = pressedHeight
+		v.LightDir = [3]float64{-v.LightDir[0], -v.LightDir[1], v.LightDir[2]}
+	case shadeDentDeep:
+		v.LightDir = [3]float64{-v.LightDir[0], -v.LightDir[1], v.LightDir[2]}
+	case shadeKey:
+		v.DepthPx *= 0.2
+		v.Height = 0.35
 	}
-	v.DjupnPx = max(v.DjupnPx, 1)
-	img := material.Pute(src, v)
+	v.DepthPx = max(v.DepthPx, 1)
+	img := material.Cushion(src, v)
 	px := make([]color.RGBA, w*h)
 	for i := range px {
 		p := img.NRGBAAt(i%w+1, i/w+1)
@@ -300,11 +300,11 @@ func knappShadePixels(key knappKey, w, h int) []color.RGBA {
 		tone := uint8(255)
 		if d < 0 {
 			k, tone = -d/(grey/255.0), 0
-		} else if key.slag == slagSkugge {
+		} else if key.shadeKind == shadeShadow {
 			k = 0 // the shade only
 		}
 		px[i] = color.RGBA{tone, tone, tone,
-			u8(k * knappStyrke * cover[i])}
+			u8(k * buttonStrength * cover[i])}
 	}
 	return px
 }

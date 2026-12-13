@@ -170,14 +170,14 @@ func loadCards() *cardStore {
 		Cards:     map[string]fsrs.Card{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam()), // FSRS-6, 90 % wanted retention
 	}
-	dir, err := files.Mappe()
+	dir, err := files.SavedDir()
 	if err != nil {
 		return c
 	}
 	c.cardsPath = filepath.Join(dir, "gehoer", "kort.json")
 	c.logPath = filepath.Join(dir, "gehoer", "svar.jsonl")
 	c.bonusPath = filepath.Join(dir, "gehoer", "bonus.jsonl")
-	if data, err := files.Hent(c.cardsPath); err == nil {
+	if data, err := files.ReadSaved(c.cardsPath); err == nil {
 		json.Unmarshal(data, c)
 		if c.Cards == nil {
 			c.Cards = map[string]fsrs.Card{}
@@ -199,7 +199,7 @@ func (c *cardStore) save() {
 		return
 	}
 	if data, err := json.MarshalIndent(c, "", "  "); err == nil {
-		files.Lagra(c.cardsPath, data)
+		files.WriteSaved(c.cardsPath, data)
 	}
 }
 
@@ -290,7 +290,7 @@ func appendLine(path string, record any) {
 		return
 	}
 	if data, err := json.Marshal(record); err == nil {
-		files.LeggTil(path, append(data, '\n'))
+		files.AppendSaved(path, append(data, '\n'))
 	}
 }
 
@@ -310,7 +310,7 @@ type bonusStatistics struct {
 
 func (c *cardStore) bonusStatistics() bonusStatistics {
 	var st bonusStatistics
-	f, err := files.Opna(c.bonusPath)
+	f, err := files.Opened(c.bonusPath)
 	if err != nil {
 		return st
 	}
@@ -406,7 +406,7 @@ type statistics struct {
 func (c *cardStore) statistics() statistics {
 	var st statistics
 	st.bonus = c.bonusStatistics()
-	f, err := files.Opna(c.logPath)
+	f, err := files.Opened(c.logPath)
 	if err != nil {
 		return st
 	}

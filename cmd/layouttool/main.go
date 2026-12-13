@@ -95,8 +95,8 @@ func main() {
 	game.Arranging = true
 	g := game.New()
 	g.PreviewRecord()
-	skjerm := os.Getenv("FLYTT_SKJERM")
-	switch skjerm {
+	screenName := os.Getenv("FLYTT_SKJERM")
+	switch screenName {
 	case "spel":
 		g.PreviewGame() // the game screen, in a run with a combo
 	case "leksjon":
@@ -104,14 +104,14 @@ func main() {
 	case "samling":
 		g.PreviewCollection() // the medals
 	}
-	if mac && skjerm == "" {
+	if mac && screenName == "" {
 		// the game, answered wrong: every part of the screen is out
 		g.PreviewGame()
 		g.PreviewGameWrong()
 	}
 	// FLYTT_REKKE=<n>: so many right in a row, last, so it stays
-	n, rekke := 0, os.Getenv("FLYTT_REKKE")
-	if _, err := fmt.Sscan(rekke, &n); err == nil {
+	n, streak := 0, os.Getenv("FLYTT_REKKE")
+	if _, err := fmt.Sscan(streak, &n); err == nil {
 		g.PreviewStreak(n)
 	}
 	game.AfterDraw = func() {
@@ -120,8 +120,8 @@ func main() {
 	}
 	// FLYTT_MAAL=<file.pprof>: the game screen for 300 frames, with what
 	// each frame allocates; the profile tells from where (go tool pprof)
-	maal := os.Getenv("FLYTT_MAAL")
-	if maal != "" {
+	measure := os.Getenv("FLYTT_MAAL")
+	if measure != "" {
 		g.PreviewGame()
 		runtime.MemProfileRate = 1
 		rl.SetTargetFPS(0) // the frame's own time, not the pace
@@ -129,15 +129,15 @@ func main() {
 	var før runtime.MemStats
 	var t0 time.Time
 	for frame := 0; !rl.WindowShouldClose(); frame++ {
-		if maal != "" && frame == 30 { // past the first, which load
+		if measure != "" && frame == 30 { // past the first, which load
 			runtime.ReadMemStats(&før)
 			t0 = time.Now()
 			// where the frames' time goes
-			if c, err := os.Create(maal + ".cpu"); err == nil {
+			if c, err := os.Create(measure + ".cpu"); err == nil {
 				pprof.StartCPUProfile(c)
 			}
 		}
-		if maal != "" && frame == 330 {
+		if measure != "" && frame == 330 {
 			pprof.StopCPUProfile()
 			var etter runtime.MemStats
 			runtime.ReadMemStats(&etter)
@@ -145,7 +145,7 @@ func main() {
 				(etter.Mallocs-før.Mallocs)/300,
 				(etter.TotalAlloc-før.TotalAlloc)/300,
 				time.Since(t0)/300)
-			f, _ := os.Create(maal)
+			f, _ := os.Create(measure)
 			pprof.Lookup("allocs").WriteTo(f, 0)
 			f.Close()
 			return

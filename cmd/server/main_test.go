@@ -41,9 +41,11 @@ func (x tester) do(method, path, token string, body any) *httptest.ResponseRecor
 }
 
 func (x tester) challenge() string {
-	var c struct{ Utfordring string }
+	var c struct {
+		Challenge string `json:"utfordring"`
+	}
 	json.NewDecoder(x.do("POST", "/gehoer-lagring/utfordring", "", nil).Body).Decode(&c)
-	return c.Utfordring
+	return c.Challenge
 }
 
 func clientData(kind, challenge, origin string) []byte {
@@ -77,24 +79,26 @@ func TestPasskeyAndProgress(t *testing.T) {
 	x := newTester(t)
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	spki, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
-	konto, credID := b64([]byte("a player of gehor!")), b64([]byte("credential-number-one"))
+	accountID, credID := b64([]byte("a player of gehor!")), b64([]byte("credential-number-one"))
 	origin := "https://" + rpID
 
 	// a new passkey
-	reg := map[string]any{"konto": konto, "id": credID, "key": b64(spki), "alg": -7,
+	reg := map[string]any{"konto": accountID, "id": credID, "key": b64(spki), "alg": -7,
 		"clientDataJSON": b64(clientData("webauthn.create", x.challenge(), origin))}
 	w := x.do("POST", "/gehoer-lagring/registrer", "", reg)
 	if w.Code != 200 {
 		t.Fatalf("register: %d %s", w.Code, w.Body)
 	}
-	var sess struct{ Okt string }
+	var sess struct {
+		Session string `json:"okt"`
+	}
 	json.NewDecoder(w.Body).Decode(&sess)
 
 	// progress kept and given back
-	if w := x.do("PUT", "/gehoer-lagring/framgang", sess.Okt, `{"filer":{"a":"b"}}`); w.Code != http.StatusNoContent {
+	if w := x.do("PUT", "/gehoer-lagring/framgang", sess.Session, `{"filer":{"a":"b"}}`); w.Code != http.StatusNoContent {
 		t.Fatalf("put: %d %s", w.Code, w.Body)
 	}
-	if w := x.do("GET", "/gehoer-lagring/framgang", sess.Okt, nil); w.Code != 200 || !strings.Contains(w.Body.String(), `"a":"b"`) {
+	if w := x.do("GET", "/gehoer-lagring/framgang", sess.Session, nil); w.Code != 200 || !strings.Contains(w.Body.String(), `"a":"b"`) {
 		t.Fatalf("get: %d %s", w.Code, w.Body)
 	}
 	if w := x.do("GET", "/gehoer-lagring/framgang", "", nil); w.Code != http.StatusUnauthorized {
@@ -104,16 +108,18 @@ func TestPasskeyAndProgress(t *testing.T) {
 	// signing in again, as on a new device
 	signIn := func(site, origin string, challenge string, signer *ecdsa.PrivateKey) *httptest.ResponseRecorder {
 		ad, cd := authData(site), clientData("webauthn.get", challenge, origin)
-		return x.do("POST", "/gehoer-lagring/logg-inn", "", map[string]string{"id": credID, "konto": konto,
+		return x.do("POST", "/gehoer-lagring/logg-inn", "", map[string]string{"id": credID, "konto": accountID,
 			"clientDataJSON": b64(cd), "authenticatorData": b64(ad), "signature": b64(sign(signer, ad, cd))})
 	}
 	w = signIn(rpID, origin, x.challenge(), key)
 	if w.Code != 200 {
 		t.Fatalf("sign in: %d %s", w.Code, w.Body)
 	}
-	var again struct{ Okt string }
+	var again struct {
+		Session string `json:"okt"`
+	}
 	json.NewDecoder(w.Body).Decode(&again)
-	if w := x.do("GET", "/gehoer-lagring/framgang", again.Okt, nil); w.Code != 200 {
+	if w := x.do("GET", "/gehoer-lagring/framgang", again.Session, nil); w.Code != 200 {
 		t.Fatalf("get after sign in: %d", w.Code)
 	}
 
@@ -145,21 +151,26 @@ func TestPasskeyAndProgress(t *testing.T) {
 func TestCode(t *testing.T) {
 	x := newTester(t)
 	w := x.do("POST", "/gehoer-lagring/ny-kode", "", nil)
-	var made struct{ Kode, Okt string }
-	json.NewDecoder(w.Body).Decode(&made)
-	if w.Code != 200 || len(made.Kode) != 19 {
-		t.Fatalf("new code: %d %q", w.Code, made.Kode)
+	var made struct {
+		Code    string `json:"kode"`
+		Session string `json:"okt"`
 	}
-	x.do("PUT", "/gehoer-lagring/framgang", made.Okt, `{"filer":{"x":"y"}}`)
+	json.NewDecoder(w.Body).Decode(&made)
+	if w.Code != 200 || len(made.Code) != 19 {
+		t.Fatalf("new code: %d %q", w.Code, made.Code)
+	}
+	x.do("PUT", "/gehoer-lagring/framgang", made.Session, `{"filer":{"x":"y"}}`)
 	// typed back in capitals, without the dashes
-	typed := strings.ToUpper(strings.ReplaceAll(made.Kode, "-", ""))
+	typed := strings.ToUpper(strings.ReplaceAll(made.Code, "-", ""))
 	w = x.do("POST", "/gehoer-lagring/kode", "", map[string]string{"kode": typed})
-	var sess struct{ Okt string }
+	var sess struct {
+		Session string `json:"okt"`
+	}
 	json.NewDecoder(w.Body).Decode(&sess)
 	if w.Code != 200 {
 		t.Fatalf("code: %d %s", w.Code, w.Body)
 	}
-	if w := x.do("GET", "/gehoer-lagring/framgang", sess.Okt, nil); !strings.Contains(w.Body.String(), `"x":"y"`) {
+	if w := x.do("GET", "/gehoer-lagring/framgang", sess.Session, nil); !strings.Contains(w.Body.String(), `"x":"y"`) {
 		t.Fatalf("progress by code: %s", w.Body)
 	}
 	if w := x.do("POST", "/gehoer-lagring/kode", "", map[string]string{"kode": "aaaa-bbbb-cccc-dddd"}); w.Code != http.StatusNotFound {
@@ -208,10 +219,13 @@ func TestHealthAndLimit(t *testing.T) {
 
 func TestAccountCodePasskeySignOut(t *testing.T) {
 	x := newTester(t)
-	var made struct{ Kode, Okt string }
+	var made struct {
+		Code    string `json:"kode"`
+		Session string `json:"okt"`
+	}
 	json.NewDecoder(x.do("POST", "/gehoer-lagring/ny-kode", "", nil).Body).Decode(&made)
 	info := func() (m map[string]any) {
-		w := x.do("GET", "/gehoer-lagring/konto", made.Okt, nil)
+		w := x.do("GET", "/gehoer-lagring/konto", made.Session, nil)
 		if w.Code != 200 {
 			t.Fatalf("konto: %d", w.Code)
 		}
@@ -222,7 +236,7 @@ func TestAccountCodePasskeySignOut(t *testing.T) {
 	if m["kode"] != true || m["passkeyar"] != 0.0 || m["lagra"] != nil {
 		t.Fatalf("new code account: %v", m)
 	}
-	x.do("PUT", "/gehoer-lagring/framgang", made.Okt, `{"filer":{}}`)
+	x.do("PUT", "/gehoer-lagring/framgang", made.Session, `{"filer":{}}`)
 	if info()["lagra"] == nil {
 		t.Fatal("no time of the last save")
 	}
@@ -232,7 +246,7 @@ func TestAccountCodePasskeySignOut(t *testing.T) {
 	spki, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
 	add := map[string]any{"id": b64([]byte("credential-number-two")), "key": b64(spki), "alg": -7,
 		"clientDataJSON": b64(clientData("webauthn.create", x.challenge(), "https://"+rpID))}
-	if w := x.do("POST", "/gehoer-lagring/passkey", made.Okt, add); w.Code != http.StatusNoContent {
+	if w := x.do("POST", "/gehoer-lagring/passkey", made.Session, add); w.Code != http.StatusNoContent {
 		t.Fatalf("passkey: %d %s", w.Code, w.Body)
 	}
 	if info()["passkeyar"] != 1.0 {
@@ -240,34 +254,38 @@ func TestAccountCodePasskeySignOut(t *testing.T) {
 	}
 
 	// a new code: the old one no longer works
-	var ny struct{ Kode string }
-	json.NewDecoder(x.do("POST", "/gehoer-lagring/byt-kode", made.Okt, nil).Body).Decode(&ny)
-	if ny.Kode == "" || ny.Kode == made.Kode {
+	var ny struct {
+		Code string `json:"kode"`
+	}
+	json.NewDecoder(x.do("POST", "/gehoer-lagring/byt-kode", made.Session, nil).Body).Decode(&ny)
+	if ny.Code == "" || ny.Code == made.Code {
 		t.Fatal("no new code")
 	}
-	if w := x.do("POST", "/gehoer-lagring/kode", "", map[string]string{"kode": made.Kode}); w.Code != http.StatusNotFound {
+	if w := x.do("POST", "/gehoer-lagring/kode", "", map[string]string{"kode": made.Code}); w.Code != http.StatusNotFound {
 		t.Fatalf("old code still works: %d", w.Code)
 	}
-	if w := x.do("POST", "/gehoer-lagring/kode", "", map[string]string{"kode": ny.Kode}); w.Code != 200 {
+	if w := x.do("POST", "/gehoer-lagring/kode", "", map[string]string{"kode": ny.Code}); w.Code != 200 {
 		t.Fatalf("new code: %d", w.Code)
 	}
 
 	// signed out: the session is gone
-	x.do("POST", "/gehoer-lagring/logg-ut", made.Okt, nil)
-	if w := x.do("GET", "/gehoer-lagring/konto", made.Okt, nil); w.Code != http.StatusUnauthorized {
+	x.do("POST", "/gehoer-lagring/logg-ut", made.Session, nil)
+	if w := x.do("GET", "/gehoer-lagring/konto", made.Session, nil); w.Code != http.StatusUnauthorized {
 		t.Fatalf("after sign-out: %d", w.Code)
 	}
 }
 
 // codeAccount makes an account with a code and gives its session.
 func (x tester) codeAccount() string {
-	var out struct{ Okt string }
+	var out struct {
+		Session string `json:"okt"`
+	}
 	w := x.do("POST", "/gehoer-lagring/ny-kode", "", nil)
 	json.NewDecoder(w.Body).Decode(&out)
-	if out.Okt == "" {
+	if out.Session == "" {
 		x.t.Fatalf("ingen økt: %d %s", w.Code, w.Body)
 	}
-	return out.Okt
+	return out.Session
 }
 
 func TestClasses(t *testing.T) {
@@ -282,11 +300,15 @@ func TestClasses(t *testing.T) {
 		t.Fatalf("framgang: %d %s", w.Code, w.Body)
 	}
 
-	var made struct{ ID, Namn, Kode string }
+	var made struct {
+		ID   string `json:"id"`
+		Name string `json:"namn"`
+		Code string `json:"kode"`
+	}
 	w := x.do("POST", "/gehoer-lagring/klasse", teacher,
 		map[string]string{"namn": "8B musikk"})
 	json.NewDecoder(w.Body).Decode(&made)
-	if w.Code != 200 || !classCodeRE.MatchString(made.Kode) {
+	if w.Code != 200 || !classCodeRE.MatchString(made.Code) {
 		t.Fatalf("ny klasse: %d %s", w.Code, w.Body)
 	}
 	if w := x.do("POST", "/gehoer-lagring/klasse", "",
@@ -299,7 +321,7 @@ func TestClasses(t *testing.T) {
 		map[string]string{"kode": "ZZZZZZ"}); w.Code != 404 {
 		t.Fatalf("feil kode: %d", w.Code)
 	}
-	typed := strings.ToLower(made.Kode[:3]) + "-" + made.Kode[3:]
+	typed := strings.ToLower(made.Code[:3]) + "-" + made.Code[3:]
 	for range 2 { // twice is once
 		if w := x.do("POST", "/gehoer-lagring/bli-med", pupil,
 			map[string]string{"kode": typed}); w.Code != 200 {
@@ -308,17 +330,17 @@ func TestClasses(t *testing.T) {
 	}
 
 	var seen struct {
-		Namn   string
-		Kode   string
-		Elevar []pupilRow
+		Name   string     `json:"namn"`
+		Code   string     `json:"kode"`
+		Pupils []pupilRow `json:"elevar"`
 	}
 	w = x.do("GET", "/gehoer-lagring/klasse/"+made.ID, teacher, nil)
 	json.NewDecoder(w.Body).Decode(&seen)
-	if w.Code != 200 || len(seen.Elevar) != 1 {
+	if w.Code != 200 || len(seen.Pupils) != 1 {
 		t.Fatalf("klassa: %d %s", w.Code, w.Body)
 	}
-	if e := seen.Elevar[0]; e.Namn != "Kari" || e.Nivaa != 4 ||
-		e.Poeng != 120 || e.Dagar != 3 || e.Leksjonar["fri"] != 40 {
+	if e := seen.Pupils[0]; e.Name != "Kari" || e.Level != 4 ||
+		e.Points != 120 || e.Days != 3 || e.Lessons["fri"] != 40 {
 		t.Fatalf("eleven: %+v", e)
 	}
 	// no one but the teacher sees the class: not the pupil, not another
@@ -330,18 +352,23 @@ func TestClasses(t *testing.T) {
 	}
 
 	var mine struct {
-		Laerar []struct {
-			ID, Kode string
-			Elevar   int
-		}
-		Elev []struct{ ID, Namn, Kode string }
+		Teacher []struct {
+			ID     string `json:"id"`
+			Code   string `json:"kode"`
+			Pupils int    `json:"elevar"`
+		} `json:"laerar"`
+		Pupil []struct {
+			ID   string `json:"id"`
+			Name string `json:"namn"`
+			Code string `json:"kode"`
+		} `json:"elev"`
 	}
 	json.NewDecoder(x.do("GET", "/gehoer-lagring/klassar", teacher, nil).Body).Decode(&mine)
-	if len(mine.Laerar) != 1 || mine.Laerar[0].Elevar != 1 || len(mine.Elev) != 0 {
+	if len(mine.Teacher) != 1 || mine.Teacher[0].Pupils != 1 || len(mine.Pupil) != 0 {
 		t.Fatalf("læraren sine: %+v", mine)
 	}
 	json.NewDecoder(x.do("GET", "/gehoer-lagring/klassar", pupil, nil).Body).Decode(&mine)
-	if len(mine.Elev) != 1 || mine.Elev[0].Namn != "8B musikk" || mine.Elev[0].Kode != "" {
+	if len(mine.Pupil) != 1 || mine.Pupil[0].Name != "8B musikk" || mine.Pupil[0].Code != "" {
 		t.Fatalf("eleven sine: %+v", mine)
 	}
 
@@ -351,9 +378,9 @@ func TestClasses(t *testing.T) {
 		t.Fatalf("forlat: %d", w.Code)
 	}
 	w = x.do("GET", "/gehoer-lagring/klasse/"+made.ID, teacher, nil)
-	seen.Elevar = nil
+	seen.Pupils = nil
 	json.NewDecoder(w.Body).Decode(&seen)
-	if len(seen.Elevar) != 0 {
+	if len(seen.Pupils) != 0 {
 		t.Fatalf("eleven er der enno: %s", w.Body)
 	}
 	if w := x.do("DELETE", "/gehoer-lagring/klasse/"+made.ID, other, nil); w.Code != 404 {
@@ -363,15 +390,15 @@ func TestClasses(t *testing.T) {
 		t.Fatalf("slett: %d", w.Code)
 	}
 	if w := x.do("POST", "/gehoer-lagring/bli-med", pupil,
-		map[string]string{"kode": made.Kode}); w.Code != 404 {
+		map[string]string{"kode": made.Code}); w.Code != 404 {
 		t.Fatalf("koden lever etter klassa: %d", w.Code)
 	}
 }
 
 type pupilRow struct {
-	Namn      string
-	Nivaa     int
-	Poeng     int
-	Dagar     int
-	Leksjonar map[string]int
+	Name    string         `json:"namn"`
+	Level   int            `json:"nivaa"`
+	Points  int            `json:"poeng"`
+	Days    int            `json:"dagar"`
+	Lessons map[string]int `json:"leksjonar"`
 }

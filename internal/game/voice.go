@@ -192,7 +192,7 @@ func (g *core) cancelTimed() {
 // own (en-), bokmål its own (bm-) and nynorsk's for the rest.
 func unpackVoice() {
 	var paths []string
-	for _, n := range files.Namn(strings.TrimSuffix(voiceDir, "/")) {
+	for _, n := range files.Names(strings.TrimSuffix(voiceDir, "/")) {
 		en := strings.HasPrefix(n, "en-")
 		bm := strings.HasPrefix(n, "bm-")
 		if en == english && (!bm || bokmal) {

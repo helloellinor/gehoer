@@ -12,11 +12,11 @@ import (
 // time with it (Run sets it).
 var busy = func() bool { return false }
 
-// rammeTider is how long Go took over each frame it worked out, in ms,
+// frameTimes is how long Go took over each frame it worked out, in ms,
 // until a test fetches them (gehoerStode, answerkey_js.go)
 var (
-	rammeTider []float64
-	rammeKall  []int // calls into raylib each of those frames
+	frameTimes []float64
+	frameCalls []int // calls into raylib each of those frames
 	perf       = js.Global().Get("performance")
 )
 
@@ -35,7 +35,7 @@ const awake = 2.0
 // Resting: when nothing has been pressed for a while and no sound plays,
 // the frame is still worked out, but drawn only if it differs from the
 // last one drawn. Every call that draws is marked in a fingerprint
-// (rl.Avtrykk); while gehoerKvil is set the page lets nothing onto the
+// (rl.Fingerprint); while gehoerKvil is set the page lets nothing onto the
 // canvas (web/index.html), and the browser shows the last picture with no
 // work for the computer's graphics. A frame that does differ while
 // resting wakes the loop, and is drawn in the next, counted in
@@ -68,18 +68,18 @@ func loop(frame func()) {
 		page.Set("gehoerKvil", rest)
 		// resting, the page wakes the loop only now and then
 		// (gehoerSov, web/index.js): each frame woken is worked out
-		sov := false
-		rl.AvtrykkStart()
+		sleeping := false
+		rl.FingerprintStart()
 		// the page's clock: Go's own gave 36 ms for frames the page
 		// drew 75 a second of
-		t0, k0 := perf.Call("now").Float(), rl.Kalltal()
+		t0, k0 := perf.Call("now").Float(), rl.CallCount()
 		frame()
-		if len(rammeTider) < 4096 { // for gehoerStode (answerkey_js.go)
+		if len(frameTimes) < 4096 { // for gehoerStode (answerkey_js.go)
 			ms := perf.Call("now").Float() - t0
-			rammeTider = append(rammeTider, ms)
-			rammeKall = append(rammeKall, rl.Kalltal()-k0)
+			frameTimes = append(frameTimes, ms)
+			frameCalls = append(frameCalls, rl.CallCount()-k0)
 		}
-		switch a := rl.Avtrykk(); {
+		switch a := rl.Fingerprint(); {
 		case !rest:
 			lastDrawn = a
 		case a != lastDrawn:
@@ -87,11 +87,11 @@ func loop(frame func()) {
 			late++
 			page.Set("gehoerSeine", late)
 		default:
-			sov = true // still: sleep until the next look
+			sleeping = true // still: sleep until the next look
 		}
-		if sov != asleep {
-			page.Set("gehoerSov", sov)
-			asleep = sov
+		if sleeping != asleep {
+			page.Set("gehoerSov", sleeping)
+			asleep = sleeping
 		}
 		if first {
 			// the page takes its loading picture away

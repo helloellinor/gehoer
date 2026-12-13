@@ -59,7 +59,7 @@ func drawSugarQuad(x, y, size float32, key sugarKey, tint rl.Color) bool {
 	copy(n[11:15], tnt[:])
 	n[15] = step
 	flushFans() // what was gathered so far lies under it
-	tilJS(sugarBuf, unsafe.Slice((*byte)(unsafe.Pointer(&n[0])), 4*len(n)))
+	toJS(sugarBuf, unsafe.Slice((*byte)(unsafe.Pointer(&n[0])), 4*len(n)))
 	sugarJS.Invoke()
 	return true
 }

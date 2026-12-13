@@ -24,7 +24,7 @@ func (g *core) homeCards() []button {
 	if !touch && g.topGroups()+4 > 6 {
 		cols = 3 // three rows fit the window
 	}
-	sub := g.homeGroup >= 0 || g.atYting
+	sub := g.homeGroup >= 0 || g.atPerformance
 	if sub && !(touch && portrait()) {
 		cols = 3 // a group's own home: its cards in one row
 	}
@@ -64,7 +64,7 @@ func (g *core) homeCards() []button {
 // back, as a menu page has them.
 func (g *core) drawGroupHeader() {
 	title := "Yting" // the Yting home: Samling and Tal
-	if !g.atYting {
+	if !g.atPerformance {
 		title = g.groups[g.homeGroup].Title
 	}
 	if touch {
@@ -92,7 +92,7 @@ func (g *core) topGroups() int {
 // game, gjentaking, the groups and Yting; on a group's own home
 // its programs, under their headings, and free practice.
 func (g *core) homeLabels() []string {
-	if g.atYting {
+	if g.atPerformance {
 		return []string{"Samling", "Tal"}
 	}
 	if g.homeGroup >= 0 {
@@ -139,14 +139,14 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 		}
 		// tight: the clef's rise and half a gap over the top line, as much
 		// under the bottom one
-		m := ratt(name, float32(math.Round(float64(rise+pad/2))), 0, 160)
+		m := dial(name, float32(math.Round(float64(rise+pad/2))), 0, 160)
 		base = h.panel.Y + m + 4*sp
 		nameTop = base - above
 		h.panel.Height = base + m - h.panel.Y
 		if portrait() {
 			// upright: name and staff a bit lower, even gaps
 			// over and under; the panel's bottom stays put
-			ned := ratt("heim.logo.ned.ståande", 24, 0, 80)
+			ned := dial("heim.logo.ned.ståande", 24, 0, 80)
 			base += ned
 			nameTop += ned
 		}
@@ -193,7 +193,7 @@ func (g *core) logoX() float32 {
 
 // homeTop is where the cards begin on the home screen.
 func (g *core) homeTop() float32 {
-	if g.homeGroup >= 0 || g.atYting {
+	if g.homeGroup >= 0 || g.atPerformance {
 		// a group's home: under its title, as a menu's content
 		if touch {
 			return menuTop()
@@ -236,7 +236,7 @@ func (g *core) homeArea() rl.Rectangle {
 }
 
 func (g *core) drawHome() {
-	if g.homeGroup >= 0 || g.atYting {
+	if g.homeGroup >= 0 || g.atPerformance {
 		g.drawGroupHeader()
 	} else if touch {
 		h, nameTop := g.homeHeader()
@@ -264,7 +264,7 @@ func (g *core) drawHome() {
 		g.drawBeta(margin, base, gehorSize())
 		g.drawMacHomeStatus()
 	}
-	if touch && g.homeGroup < 0 && !g.atYting {
+	if touch && g.homeGroup < 0 && !g.atPerformance {
 		g.drawGear()
 	}
 	g.drawNewer()
@@ -545,15 +545,15 @@ const (
 	homeProgram // a group on the home screen
 	homeStats
 	homeCollection
-	homeLessons // a program on its group's home
-	homeFree    // free practice on a group's home
-	homeYting   // on the home screen: opens Samling and Tal
+	homeLessons     // a program on its group's home
+	homeFree        // free practice on a group's home
+	homePerformance // on the home screen: opens Samling and Tal
 )
 
 // homeKind is what home card i is, and for a group or a program which
 // one.
 func (g *core) homeKind(i int) (kind, program int) {
-	if g.atYting {
+	if g.atPerformance {
 		if i == 0 {
 			return homeCollection, -1
 		}
@@ -577,7 +577,7 @@ func (g *core) homeKind(i int) (kind, program int) {
 	case i-2 < n:
 		return homeProgram, i - 2 // a group
 	}
-	return homeYting, -1
+	return homePerformance, -1
 }
 
 // cardText is the description and the status line of home card i.
@@ -604,7 +604,7 @@ func (g *core) cardText(i int) (about, status string) {
 		status = g.collectionStatus()
 	case homeStats:
 		about = "Det du forvekslar oftast."
-	case homeYting:
+	case homePerformance:
 		return // the title alone: its cards say the rest
 	case homeLessons:
 		about = g.programs[p].About

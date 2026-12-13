@@ -33,7 +33,7 @@ const (
 	pixelRatio
 )
 
-func maal(i int) float32 { return float32(C.gehoer_maal(C.int(i))) }
+func measure(i int) float32 { return float32(C.gehoer_maal(C.int(i))) }
 
 // fingers hands the game every finger that came down, as the Android
 // build does: the page gathers them, so no quick tap is lost between
@@ -64,9 +64,9 @@ func fingers() {
 // each edge, not where the hole is: it is taken to sit in the middle
 // of that edge, a little wider than deep, as on most phones.
 func cutout() [4]float32 {
-	k := maal(pixelRatio)
-	top, right, left := maal(insetTop)*k, maal(insetRight)*k,
-		maal(insetLeft)*k
+	k := measure(pixelRatio)
+	top, right, left := measure(insetTop)*k, measure(insetRight)*k,
+		measure(insetLeft)*k
 	W, H := float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
 	switch {
 	case top > 0:
@@ -88,8 +88,8 @@ func cutout() [4]float32 {
 // the radius is taken as 100 pixels of a screen 1080 wide.
 func screenCorner() float32 {
 	w, h := float64(rl.GetScreenWidth()), float64(rl.GetScreenHeight())
-	k := float64(maal(pixelRatio))
-	cw, ch := float64(maal(screenW)), float64(maal(screenH))
+	k := float64(measure(pixelRatio))
+	cw, ch := float64(measure(screenW)), float64(measure(screenH))
 	sw, sh := cw*k, ch*k
 	near := func(a, b float64) bool { return a > b-4 && a < b+4 }
 	if !(near(w, sw) && near(h, sh)) && !(near(w, sh) && near(h, sw)) {

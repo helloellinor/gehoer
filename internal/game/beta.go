@@ -104,9 +104,9 @@ func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
 			})
 		}
 		mv := satinMetal(homeMetal, 1)
-		mv.DjupnPx, mv.Utjamn = space*0.35, float64(smooth)
-		mv.Preg, mv.PregDjupn = cov(letters), space*0.25
-		img := material.Metall(cov(bubble), mv)
+		mv.DepthPx, mv.Smoothing = space*0.35, float64(smooth)
+		mv.Emboss, mv.EmbossDepth = cov(letters), space*0.25
+		img := material.Metal(cov(bubble), mv)
 		tex := pixelTexture(W, H, pixelsOf(img))
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
 		p = puffed{tex: tex, at: rl.NewRectangle(-m, -m, float32(W)/k, float32(H)/k)}

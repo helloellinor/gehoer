@@ -43,7 +43,7 @@ func LoadClip(path string) *Clip {
 		return nil
 	}
 	data := js.Null()
-	if b, err := files.Les(path); err == nil {
+	if b, err := files.Read(path); err == nil {
 		data = bytesJS(b)
 	}
 	ljod.Call("last", path, data)

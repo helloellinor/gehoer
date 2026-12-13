@@ -14,8 +14,8 @@ import rl "github.com/gen2brain/raylib-go/raylib"
 // case) and whether it is the shaded front under a white key's cap (1); in
 // its second, the far and near ends of its key, about which it tips.
 
-// klaverVert is the vertex shader, after its head.
-const klaverVert = `
+// pianoVert is the vertex shader, after its head.
+const pianoVert = `
 uniform mat4 mvp;
 uniform float uDepth[24];  // how far down each key is, by pitch: 0 up, 1 all the way
 uniform vec4 uKeyCol[24];  // the colour of each key's top, by pitch
@@ -51,26 +51,26 @@ void main() {
 // the Mac's OpenGL 3.3; the attribute names are raylib's, so it hands the
 // model's data to them.
 const (
-	klaverVertES = `#version 100
+	pianoVertES = `#version 100
 attribute vec3 vertexPosition;
 attribute vec2 vertexTexCoord;
 attribute vec3 vertexNormal;
 attribute vec2 vertexTexCoord2;
 varying vec4 fragColor;
 `
-	klaverVert33 = `#version 330
+	pianoVert33 = `#version 330
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec3 vertexNormal;
 in vec2 vertexTexCoord2;
 out vec4 fragColor;
 `
-	klaverFragES = `#version 100
+	pianoFragES = `#version 100
 precision mediump float;
 varying vec4 fragColor;
 void main() { gl_FragColor = fragColor; }
 `
-	klaverFrag33 = `#version 330
+	pianoFrag33 = `#version 330
 in vec4 fragColor;
 out vec4 finalColor;
 void main() { finalColor = fragColor; }
@@ -79,25 +79,25 @@ void main() { finalColor = fragColor; }
 
 // PianoLook picks the piano's material: 0 as it was (each face one flat
 // shade), 1 keys of glossy plastic, lit point by point; the case as 0
-// (klaverVertNy, klaverFragNy). Chosen 2026-12-11, with the keys'
+// (pianoVertNew, pianoFragNew). Chosen 2026-12-11, with the keys'
 // faces kept flat. The browser draws it too (pianoshader_js.go).
 var PianoLook = 1
 
 // PianoEye is where the eye is in the model, set before it is drawn.
 var PianoEye rl.Vector3
 
-// How the case is drawn, set before the piano is (klaverFragNy's
+// How the case is drawn, set before the piano is (pianoFragNew's
 // uMode): 0 worked out, 1 the case alone, to be kept, 2 fetched from
-// the kept picture klaverBake, which is klaverSize pixels.
+// the kept picture pianoBake, which is pianoSize pixels.
 var (
-	klaverMode float32
-	klaverBake rl.Texture2D
-	klaverSize [2]float32
+	pianoMode float32
+	pianoBake rl.Texture2D
+	pianoSize [2]float32
 )
 
-// klaverVertNy tips the keys as klaverVert does, and hands each point's
-// place, normal and colour on to klaverFragNy, which lights it.
-const klaverVertNy = `
+// pianoVertNew tips the keys as pianoVert does, and hands each point's
+// place, normal and colour on to pianoFragNew, which lights it.
+const pianoVertNew = `
 uniform mat4 mvp;
 uniform float uDepth[24];
 uniform vec4 uKeyCol[24];
@@ -128,14 +128,14 @@ void main() {
 }
 `
 
-// klaverFragNy lights each point. Both materials are a body that
+// pianoFragNew lights each point. Both materials are a body that
 // scatters light in its own colour under a clear, smooth skin that
 // mirrors a little of the room, more at a glancing angle (Fresnel, 4 %
 // head on): that skin is what makes plastic and varnish look as they do.
 // The keys' skin is smooth, so the lamp's glint (GGX) is small and
 // bright; the wood's is rougher, and its body is grained: year rings
 // drawn out along the case, bent by a slow noise, with fine fibres.
-const klaverFragNy = `
+const pianoFragNew = `
 uniform vec3 uEye; // the eye's place in the model
 // The case stands still, and its wood is dear to work out. So it is
 // drawn once, alone, onto a picture of its own (uMode 1: the keys are
@@ -366,27 +366,27 @@ void main() {
 // The heads of the new pair: the same source for the phone (ES 100) and
 // the Mac (3.30), the old words defined as the new ones there.
 const (
-	klaverVertNyES = `#version 100
+	pianoVertNewES = `#version 100
 attribute vec3 vertexPosition;
 attribute vec2 vertexTexCoord;
 attribute vec3 vertexNormal;
 attribute vec2 vertexTexCoord2;
 `
-	klaverVertNy33 = `#version 330
+	pianoVertNew33 = `#version 330
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec3 vertexNormal;
 in vec2 vertexTexCoord2;
 #define varying out
 `
-	klaverFragNyES = `#version 100
+	pianoFragNewES = `#version 100
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 `
-	klaverFragNy33 = `#version 330
+	pianoFragNew33 = `#version 330
 out vec4 finalColor;
 #define varying in
 #define gl_FragColor finalColor
@@ -394,15 +394,15 @@ out vec4 finalColor;
 `
 )
 
-// klaverModel is the model's data for n octaves, as raylib's mesh holds it:
+// pianoModel is the model's data for n octaves, as raylib's mesh holds it:
 // three numbers a corner for its place and its normal, two for each
 // texture coordinate.
-type klaverModel struct {
+type pianoModel struct {
 	pos, normal, tex, tex2 []float32
 }
 
-func buildKlaverModel(n int) klaverModel {
-	var m klaverModel
+func buildPianoModel(n int) pianoModel {
+	var m pianoModel
 	add := func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, hinge [2]float32, pitch, under float32) {
 		bevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, 0, func(a, b, c, d, nv rl.Vector3) {
 			// each face keeps its own normal: the keys are faceted
@@ -442,14 +442,14 @@ func buildKlaverModel(n int) klaverModel {
 	return m
 }
 
-// klaverUniforms are the shader's uniforms that change, and klaverValues
+// pianoUniforms are the shader's uniforms that change, and pianoValues
 // their values one after another: 24 depths, 24 colours of 4, the wood's 4.
-var klaverUniforms = [...]string{"uDepth", "uKeyCol", "uWood"}
+var pianoUniforms = [...]string{"uDepth", "uKeyCol", "uWood"}
 
-const klaverValueCount = 24 + 24*4 + 4
+const pianoValueCount = 24 + 24*4 + 4
 
-func klaverValues(depth *[24]float32, cols *[24]rl.Color, wood rl.Color) [klaverValueCount]float32 {
-	var v [klaverValueCount]float32
+func pianoValues(depth *[24]float32, cols *[24]rl.Color, wood rl.Color) [pianoValueCount]float32 {
+	var v [pianoValueCount]float32
 	copy(v[:24], depth[:])
 	put := func(at int, c rl.Color) {
 		v[at], v[at+1], v[at+2], v[at+3] = float32(c.R)/255, float32(c.G)/255, float32(c.B)/255, float32(c.A)/255

@@ -210,13 +210,13 @@ func (s *server) accountFile(id string) string {
 
 func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Konto          string `json:"konto"` // the user handle the browser was given, base64url
+		Account        string `json:"konto"` // the user handle the browser was given, base64url
 		ID             string `json:"id"`
 		Key            string `json:"key"`
 		Alg            int    `json:"alg"`
 		ClientDataJSON string `json:"clientDataJSON"`
 	}
-	if !readJSON(w, r, &in) || !idRE.MatchString(in.Konto) || !idRE.MatchString(in.ID) {
+	if !readJSON(w, r, &in) || !idRE.MatchString(in.Account) || !idRE.MatchString(in.ID) {
 		return
 	}
 	cd, err1 := base64.RawURLEncoding.DecodeString(in.ClientDataJSON)
@@ -229,7 +229,7 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "ukjend nøkkel", http.StatusBadRequest)
 		return
 	}
-	file := s.accountFile(in.Konto)
+	file := s.accountFile(in.Account)
 	if _, err := os.Stat(file); err == nil {
 		http.Error(w, "kontoen finst", http.StatusConflict)
 		return
@@ -239,22 +239,22 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
-	s.startSession(w, in.Konto)
+	s.startSession(w, in.Account)
 }
 
 func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		ID                string `json:"id"`
-		Konto             string `json:"konto"` // the user handle in the assertion
+		Account           string `json:"konto"` // the user handle in the assertion
 		ClientDataJSON    string `json:"clientDataJSON"`
 		AuthenticatorData string `json:"authenticatorData"`
 		Signature         string `json:"signature"`
 	}
-	if !readJSON(w, r, &in) || !idRE.MatchString(in.Konto) {
+	if !readJSON(w, r, &in) || !idRE.MatchString(in.Account) {
 		return
 	}
 	var acc account
-	data, err := os.ReadFile(s.accountFile(in.Konto))
+	data, err := os.ReadFile(s.accountFile(in.Account))
 	if err != nil || json.Unmarshal(data, &acc) != nil {
 		http.Error(w, "ukjend konto", http.StatusNotFound)
 		return
@@ -280,7 +280,7 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
-	s.startSession(w, in.Konto)
+	s.startSession(w, in.Account)
 }
 
 // verifyAssertion checks a signature made with the passkey: over the
@@ -356,13 +356,13 @@ func (s *server) newCode(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "for mange", http.StatusTooManyRequests)
 		return
 	}
-	konto, code := randomID(18), newCodeText()
-	if writeFile(s.accountFile(konto), account{Made: time.Now()}) != nil ||
-		os.WriteFile(s.codeFile(code), []byte(konto), 0o600) != nil {
+	accountID, code := randomID(18), newCodeText()
+	if writeFile(s.accountFile(accountID), account{Made: time.Now()}) != nil ||
+		os.WriteFile(s.codeFile(code), []byte(accountID), 0o600) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
-	token := s.newSession(konto)
+	token := s.newSession(accountID)
 	if token == "" {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
@@ -372,7 +372,7 @@ func (s *server) newCode(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) signInCode(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Kode string `json:"kode"`
+		Code string `json:"kode"`
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -381,18 +381,18 @@ func (s *server) signInCode(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "for mange", http.StatusTooManyRequests) // guessing is slow
 		return
 	}
-	konto, err := os.ReadFile(s.codeFile(in.Kode))
-	if err != nil || !idRE.Match(konto) {
+	accountID, err := os.ReadFile(s.codeFile(in.Code))
+	if err != nil || !idRE.Match(accountID) {
 		http.Error(w, "ukjend kode", http.StatusNotFound)
 		return
 	}
-	s.startSession(w, string(konto))
+	s.startSession(w, string(accountID))
 }
 
 // --- sessions: a random token, kept as its hash, naming the account ---
 
-func (s *server) startSession(w http.ResponseWriter, konto string) {
-	token := s.newSession(konto)
+func (s *server) startSession(w http.ResponseWriter, accountID string) {
+	token := s.newSession(accountID)
 	if token == "" {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
@@ -400,10 +400,10 @@ func (s *server) startSession(w http.ResponseWriter, konto string) {
 	writeJSON(w, map[string]string{"okt": token})
 }
 
-func (s *server) newSession(konto string) string {
+func (s *server) newSession(accountID string) string {
 	token := randomID(32)
 	h := sha256.Sum256([]byte(token))
-	if os.WriteFile(filepath.Join(s.dir, "okter", hex.EncodeToString(h[:])), []byte(konto), 0o600) != nil {
+	if os.WriteFile(filepath.Join(s.dir, "okter", hex.EncodeToString(h[:])), []byte(accountID), 0o600) != nil {
 		return ""
 	}
 	return token
@@ -416,11 +416,11 @@ func (s *server) accountOf(r *http.Request) string {
 		return ""
 	}
 	h := sha256.Sum256([]byte(token))
-	konto, err := os.ReadFile(filepath.Join(s.dir, "okter", hex.EncodeToString(h[:])))
-	if err != nil || !idRE.Match(konto) {
+	accountID, err := os.ReadFile(filepath.Join(s.dir, "okter", hex.EncodeToString(h[:])))
+	if err != nil || !idRE.Match(accountID) {
 		return ""
 	}
-	return string(konto)
+	return string(accountID)
 }
 
 // --- the account, seen from a session ---
@@ -432,11 +432,11 @@ func (s *server) sessionFile(r *http.Request) string {
 }
 
 // codesOf is the files naming the account's codes.
-func (s *server) codesOf(konto string) []string {
+func (s *server) codesOf(accountID string) []string {
 	var out []string
 	files, _ := filepath.Glob(filepath.Join(s.dir, "kodar", "*"))
 	for _, f := range files {
-		if b, err := os.ReadFile(f); err == nil && string(b) == konto {
+		if b, err := os.ReadFile(f); err == nil && string(b) == accountID {
 			out = append(out, f)
 		}
 	}
@@ -444,25 +444,25 @@ func (s *server) codesOf(konto string) []string {
 }
 
 func (s *server) accountInfo(w http.ResponseWriter, r *http.Request) {
-	konto := s.accountOf(r)
-	if konto == "" {
+	accountID := s.accountOf(r)
+	if accountID == "" {
 		http.Error(w, "logg inn", http.StatusUnauthorized)
 		return
 	}
 	var acc account
-	if data, err := os.ReadFile(s.accountFile(konto)); err == nil {
+	if data, err := os.ReadFile(s.accountFile(accountID)); err == nil {
 		json.Unmarshal(data, &acc)
 	}
-	info := map[string]any{"konto": konto, "passkeyar": len(acc.Credentials), "kode": len(s.codesOf(konto)) > 0}
-	if st, err := os.Stat(s.progressFile(konto)); err == nil {
+	info := map[string]any{"konto": accountID, "passkeyar": len(acc.Credentials), "kode": len(s.codesOf(accountID)) > 0}
+	if st, err := os.Stat(s.progressFile(accountID)); err == nil {
 		info["lagra"] = st.ModTime().UTC().Format(time.RFC3339)
 	}
 	writeJSON(w, info)
 }
 
 func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
-	konto := s.accountOf(r)
-	if konto == "" {
+	accountID := s.accountOf(r)
+	if accountID == "" {
 		http.Error(w, "logg inn", http.StatusUnauthorized)
 		return
 	}
@@ -488,13 +488,13 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var acc account
-	data, err := os.ReadFile(s.accountFile(konto))
+	data, err := os.ReadFile(s.accountFile(accountID))
 	if err != nil || json.Unmarshal(data, &acc) != nil {
 		http.Error(w, "ukjend konto", http.StatusNotFound)
 		return
 	}
 	acc.Credentials = append(acc.Credentials, credential{in.ID, in.Key, in.Alg})
-	if writeFile(s.accountFile(konto), acc) != nil {
+	if writeFile(s.accountFile(accountID), acc) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
@@ -502,8 +502,8 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) replaceCode(w http.ResponseWriter, r *http.Request) {
-	konto := s.accountOf(r)
-	if konto == "" {
+	accountID := s.accountOf(r)
+	if accountID == "" {
 		http.Error(w, "logg inn", http.StatusUnauthorized)
 		return
 	}
@@ -511,9 +511,9 @@ func (s *server) replaceCode(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "for mange", http.StatusTooManyRequests)
 		return
 	}
-	old := s.codesOf(konto)
+	old := s.codesOf(accountID)
 	code := newCodeText()
-	if os.WriteFile(s.codeFile(code), []byte(konto), 0o600) != nil {
+	if os.WriteFile(s.codeFile(code), []byte(accountID), 0o600) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
@@ -532,23 +532,23 @@ func (s *server) signOut(w http.ResponseWriter, r *http.Request) {
 
 // --- progress ---
 
-func (s *server) progressFile(konto string) string {
-	return filepath.Join(s.dir, "framgang", konto+".json")
+func (s *server) progressFile(accountID string) string {
+	return filepath.Join(s.dir, "framgang", accountID+".json")
 }
 
 func (s *server) getProgress(w http.ResponseWriter, r *http.Request) {
-	konto := s.accountOf(r)
-	if konto == "" {
+	accountID := s.accountOf(r)
+	if accountID == "" {
 		http.Error(w, "logg inn", http.StatusUnauthorized)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	http.ServeFile(w, r, s.progressFile(konto))
+	http.ServeFile(w, r, s.progressFile(accountID))
 }
 
 func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
-	konto := s.accountOf(r)
-	if konto == "" {
+	accountID := s.accountOf(r)
+	if accountID == "" {
 		http.Error(w, "logg inn", http.StatusUnauthorized)
 		return
 	}
@@ -561,7 +561,7 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "ugyldig", http.StatusBadRequest)
 		return
 	}
-	file := s.progressFile(konto)
+	file := s.progressFile(accountID)
 	// written beside it, then put in its place: never half a file
 	if os.WriteFile(file+".ny", body, 0o600) != nil || os.Rename(file+".ny", file) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)

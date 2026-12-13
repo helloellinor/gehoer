@@ -20,7 +20,7 @@ type Clip struct {
 }
 
 // Has tells whether there is a recording at path.
-func Has(path string) bool { return files.Finst(path) }
+func Has(path string) bool { return files.Exists(path) }
 
 // LoadClip loads the recording at path; nil if there is none.
 func LoadClip(path string) *Clip {

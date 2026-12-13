@@ -166,7 +166,7 @@ func (c *cardStore) loadMastery() map[string]*mastery {
 			c.save()
 		}
 	}()
-	f, err := files.Opna(c.logPath)
+	f, err := files.Opened(c.logPath)
 	if err != nil {
 		return out
 	}
@@ -464,7 +464,7 @@ func (g *Game) PreviewCollection() {
 
 // PreviewHome goes back to the home screen.
 func (g *Game) PreviewHome() {
-	g.screen, g.homeGroup, g.atYting = screenHome, -1, false
+	g.screen, g.homeGroup, g.atPerformance = screenHome, -1, false
 }
 
 // colIce is the colour of a freeze: a day the streak survives unplayed.
