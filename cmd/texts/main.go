@@ -103,6 +103,7 @@ func main() {
 		// and the layout tool, which only a developer sees
 		if strings.HasSuffix(base, "_test.go") || base == "english.go" ||
 			base == "lang.go" || strings.Contains(base, "shader") ||
+			strings.HasPrefix(base, "catalog") ||
 			base == "layouttool.go" || base == "panel.go" || base == "dials.go" {
 			continue
 		}
@@ -164,6 +165,10 @@ func main() {
 			return "? " + tr
 		}
 		return tr
+	}
+	if len(os.Args) > 1 && os.Args[1] == "-catalog" {
+		printCatalog(all, nb, en)
+		return
 	}
 	fmt.Println("# The game's texts")
 	fmt.Println()
