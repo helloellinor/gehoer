@@ -257,7 +257,7 @@ func heartField() rl.Texture2D {
 // candy ball, heart or star, full or empty.
 func sugarByShader(key sugarKey) bool {
 	plain := !key.flame && !key.gear && !key.note
-	return plain && !key.metal && key.satin == "" && !key.preg
+	return plain && !key.metal && key.satin == "" && !key.emboss
 }
 
 // sugarUniforms are the shader's values for key and tint, drawn size

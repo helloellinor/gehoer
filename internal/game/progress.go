@@ -42,14 +42,14 @@ var SystemEnglish = func() bool { return false }
 
 func loadProgress() *progress {
 	p := &progress{Best: map[string]int{}, Scores: map[string]int{}}
-	dir, err := files.Mappe()
+	dir, err := files.SavedDir()
 	if err != nil {
 		return p
 	}
 	p.path = filepath.Join(dir, "gehoer", "framgang.json")
 	bokmal = SystemBokmal() // until a language is chosen in the game
 	english = !bokmal && SystemEnglish()
-	if data, err := files.Hent(p.path); err == nil {
+	if data, err := files.ReadSaved(p.path); err == nil {
 		json.Unmarshal(data, p)
 		if p.Lang != "" {
 			setLang(p.Lang)
@@ -116,7 +116,7 @@ func (p *progress) save() {
 		return
 	}
 	if data, err := json.MarshalIndent(p, "", "  "); err == nil {
-		files.Lagra(p.path, data)
+		files.WriteSaved(p.path, data)
 	}
 }
 

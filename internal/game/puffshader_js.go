@@ -52,7 +52,7 @@ func drawPuffQuad(d puffDraw) bool {
 	v := d.values(px)
 	copy(n[6:], v[:])
 	flushFans() // what was gathered so far lies under it
-	tilJS(puffBuf, unsafe.Slice((*byte)(unsafe.Pointer(&n[0])), 4*len(n)))
+	toJS(puffBuf, unsafe.Slice((*byte)(unsafe.Pointer(&n[0])), 4*len(n)))
 	puffJS.Invoke()
 	return true
 }

@@ -288,7 +288,7 @@ import (
 )
 
 // the game's files, built into the program (files_android.go at the top)
-var files = gehoer.Files
+var builtIn = gehoer.Files
 
 func init() {
 	rl.SetCallbackFunc(main)
@@ -299,11 +299,11 @@ func init() {
 func prepare() (width, height int32) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
-	fs.WalkDir(files, ".", func(path string, d fs.DirEntry, err error) error {
+	fs.WalkDir(builtIn, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
 		}
-		data, _ := files.ReadFile(path)
+		data, _ := builtIn.ReadFile(path)
 		target := filepath.Join(home, path)
 		os.MkdirAll(filepath.Dir(target), 0o755)
 		os.WriteFile(target, data, 0o644)

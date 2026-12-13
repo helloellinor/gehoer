@@ -26,7 +26,7 @@ var (
 	skraap    js.Value
 	skraapLen int
 	inn       = js.Global().Get("Function").New("m", "s", "a", "n", "m.HEAPU8.set(s.subarray(0, n), a)")
-	ut        = js.Global().Get("Function").New("m", "s", "a", "n", "s.set(m.HEAPU8.subarray(a, a + n))")
+	out       = js.Global().Get("Function").New("m", "s", "a", "n", "s.set(m.HEAPU8.subarray(a, a + n))")
 )
 
 func skraapFor(n int) js.Value {
@@ -61,7 +61,7 @@ func ReadFromWASM(addr Pointer, size uintptr) []byte {
 	data := make([]byte, size)
 	if size > 0 {
 		s := skraapFor(int(size))
-		ut.Invoke(Module, s, addr, int(size))
+		out.Invoke(Module, s, addr, int(size))
 		js.CopyBytesToGo(data, s)
 	}
 	return data
@@ -89,13 +89,13 @@ func ToCharPointer(s string) Pointer {
 type Bytes []byte
 
 // pakka is a struct passed by address (Struct).
-type pakka []byte
+type unpacked []byte
 
 // Struct passes a struct by address.
-func Struct[T any](t T) pakka { return pakka(StructToBytes(t)) }
+func Struct[T any](t T) unpacked { return unpacked(StructToBytes(t)) }
 
 var (
-	kall     = js.Global().Get("gehoerKall")
+	calls    = js.Global().Get("gehoerKall")
 	arena    Pointer
 	arenaLen int
 	pack     []byte
@@ -140,7 +140,7 @@ func (fn Function) Call(inputs ...any) (ReturnValue, []Pointer) {
 	var back []tilbake // pointers to structs: copied back after the call
 	for _, in := range inputs {
 		switch v := in.(type) {
-		case pakka:
+		case unpacked:
 			offsets = append(offsets, place(v, false))
 		case Bytes:
 			offsets = append(offsets, place(v, false))
@@ -193,11 +193,11 @@ func (fn Function) Call(inputs ...any) (ReturnValue, []Pointer) {
 	if backN > 0 {
 		backPtr = packPtr
 	}
-	merkKall(fn.Name, inputs)
+	noteCall(fn.Name, inputs)
 	call := append(callBuf[:0],
 		wasmFunc, packPtr, len(pack), arena, backPtr, backN)
 	call = append(call, args...)
-	retval := kall.Invoke(call...)
+	retval := calls.Invoke(call...)
 	clear(call) // let go of the arguments
 	callBuf, argBuf, offBuf = call[:0], args[:0], offsets[:0]
 	for _, t := range back {
@@ -222,55 +222,55 @@ type tilbake struct {
 	b  []byte
 }
 
-// Avtrykk is a fingerprint (FNV-1a) of every call into raylib since it
-// was last set to its start (AvtrykkStart): the same calls with the same
+// Fingerprint is a fingerprint (FNV-1a) of every call into raylib since it
+// was last set to its start (FingerprintStart): the same calls with the same
 // arguments, the same picture. internal/game/loop_js.go compares frames by it.
-var Avtrykk uint64 = AvtrykkStart
+var Fingerprint uint64 = FingerprintStart
 
-const AvtrykkStart = 14695981039346656037
+const FingerprintStart = 14695981039346656037
 
 // Merk mixes b into the fingerprint.
 func Merk(b []byte) {
-	h := Avtrykk
+	h := Fingerprint
 	for _, c := range b {
 		h = (h ^ uint64(c)) * 1099511628211
 	}
-	Avtrykk = h
+	Fingerprint = h
 }
 
-// merkTal mixes one number into the fingerprint.
-func merkTal(v uint64) {
-	Avtrykk = (Avtrykk ^ v) * 1099511628211
+// noteNumber mixes one number into the fingerprint.
+func noteNumber(v uint64) {
+	Fingerprint = (Fingerprint ^ v) * 1099511628211
 }
 
-// Kalltal counts the calls into raylib, for measuring (gehoerStode)
-var Kalltal int
+// CallCount counts the calls into raylib, for measuring (gehoerStode)
+var CallCount int
 
-// merkKall mixes a call into the fingerprint: its name, the packed
+// noteCall mixes a call into the fingerprint: its name, the packed
 // buffer (structs, strings, lists) and the plain numbers.
-func merkKall(namn string, inputs []any) {
-	Kalltal++
-	Merk(unsafe.Slice(unsafe.StringData(namn), len(namn)))
+func noteCall(name string, inputs []any) {
+	CallCount++
+	Merk(unsafe.Slice(unsafe.StringData(name), len(name)))
 	Merk(pack)
 	for _, in := range inputs {
 		switch v := in.(type) {
 		case float32:
-			merkTal(uint64(math.Float32bits(v)))
+			noteNumber(uint64(math.Float32bits(v)))
 		case float64:
-			merkTal(math.Float64bits(v))
+			noteNumber(math.Float64bits(v))
 		case int32:
-			merkTal(uint64(v))
+			noteNumber(uint64(v))
 		case uint32:
-			merkTal(uint64(v))
+			noteNumber(uint64(v))
 		case int:
-			merkTal(uint64(v))
+			noteNumber(uint64(v))
 		case uint8:
-			merkTal(uint64(v))
+			noteNumber(uint64(v))
 		case bool:
 			if v {
-				merkTal(1)
+				noteNumber(1)
 			} else {
-				merkTal(2)
+				noteNumber(2)
 			}
 		}
 	}

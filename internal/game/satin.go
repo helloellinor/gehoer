@@ -25,10 +25,10 @@ var homeMetal = "staal"
 // the medals: bronze, silver, gold.
 var faceMetals = []string{"bronse", "sylv", "gull"}
 
-// satinRu is how matt all the game's metal is, 0 a mirror and 1 quite
+// satinRoughness is how matt all the game's metal is, 0 a mirror and 1 quite
 // matt; pute's own satin is 0.38, and 0.8 was chosen from pictures
 // (Sak 153). GEHOER_FRAMLEGG_RU sets it, for such pictures.
-var satinRu = func() float64 {
+var satinRoughness = func() float64 {
 	return envFloat("GEHOER_FRAMLEGG_RU", 0.72) // 10 % shinier than 0.8
 }()
 
@@ -44,15 +44,15 @@ var metalDeep = func() float64 {
 func metalMark() string {
 	// "g": pute's metals at bronze's value, the text follows them, the
 	// chips 10 % glossier
-	return fmt.Sprintf("m%.0fg.%.0f.%.0f", satinRu*100, metalDeep*10,
-		pregTone*100)
+	return fmt.Sprintf("m%.0fg.%.0f.%.0f", satinRoughness*100, metalDeep*10,
+		embossTone*100)
 }
 
 // satinMetal is the satin metal named name, over × over samples a pixel.
-func satinMetal(name string, over int) material.MetallVal {
-	m, _ := material.MetallStandard(name, material.Satin)
-	m.Overs = over
-	m.Ru = satinRu
+func satinMetal(name string, over int) material.MetalParams {
+	m, _ := material.MetalDefault(name, material.Satin)
+	m.Oversample = over
+	m.Roughness = satinRoughness
 	if name != homeMetal {
 		m.F0 = medalF0(name)
 	}
@@ -62,7 +62,7 @@ func satinMetal(name string, over int) material.MetallVal {
 // deepF0 is the metal's F0 made deeper: matt, gold and bronze were
 // alike.
 func deepF0(name string) (f [3]float64) {
-	for i, c := range material.Metallar[name] {
+	for i, c := range material.Metals[name] {
 		f[i] = math.Pow(c, metalDeep)
 	}
 	return f
@@ -100,9 +100,9 @@ func valueOf(c [3]float64) float64 {
 	return 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2]
 }
 
-// plateRu is how matt the score box's chips are: 10 % glossier than
+// plateRoughness is how matt the score box's chips are: 10 % glossier than
 // the rest of the metal (2026-12-12).
-func plateRu() float64 { return satinRu * 0.9 }
+func plateRoughness() float64 { return satinRoughness * 0.9 }
 
 // chipColour is what a chip of the metal averages to once lit: the
 // colour the metal's text is written in.
@@ -111,9 +111,9 @@ func chipColour(name string) rl.Color {
 	mask := coverImage(w, h, func(x, y int) float64 {
 		return cornerCover(x, y, w, h, corner)
 	})
-	m := satinMetal(name, 1).Knapp()
-	m.Djupn, m.Ru = knappDjupn, plateRu()
-	c := meanLight(material.Metall(mask, m))
+	m := satinMetal(name, 1).Button()
+	m.Depth, m.Roughness = buttonDepth, plateRoughness()
+	c := meanLight(material.Metal(mask, m))
 	return rl.NewColor(u8(srgb(c[0])), u8(srgb(c[1])), u8(srgb(c[2])),
 		255)
 }
@@ -177,7 +177,7 @@ func satinFace(key faceKey) rl.Texture2D {
 	// edge stands straight up there, and mirrors white (Fresnel): a
 	// light line round the box, strange in the dark theme (Sak 146).
 	e := 0
-	if framleggFlat != "" {
+	if flatProposal != "" {
 		e = 3
 		name += "-flat"
 	}
@@ -191,12 +191,12 @@ func satinFace(key faceKey) rl.Texture2D {
 			}
 			return cornerCover(x-1, y-1, w+2*e, h+2*e, key.corner+e)
 		})
-		m := satinMetal(faceMetals[key.kind], 2).Knapp()
-		m.Ru = plateRu()
-		m.Djupn = knappDjupn // as deep as the buttons (button.go)
-		if framleggFlat != "" {
-			m.Djupn *= knappTryktDjupn
-			m.Hoegd = knappTryktHoegd
+		m := satinMetal(faceMetals[key.kind], 2).Button()
+		m.Roughness = plateRoughness()
+		m.Depth = buttonDepth // as deep as the buttons (button.go)
+		if flatProposal != "" {
+			m.Depth *= pressedDepth
+			m.Height = pressedHeight
 		}
 		img := metalImage(mask, m)
 		img = img.SubImage(image.Rect(p, p, w+p, h+p)).(*image.NRGBA)
@@ -225,32 +225,32 @@ func plate(name string, w, h int, deep float64,
 	whole := coverImage(w+2*pad, h+2*pad,
 		func(x, y int) float64 { return 1 })
 	m := satinMetal(name, 2)
-	m.Ru = plateRu() // struck into a chip: as glossy as it
-	m.DjupnPx, m.Kamera = 0.5, 0
-	m.Preg = coverImage(w+2*pad, h+2*pad, func(x, y int) float64 {
+	m.Roughness = plateRoughness() // struck into a chip: as glossy as it
+	m.DepthPx, m.Camera = 0.5, 0
+	m.Emboss = coverImage(w+2*pad, h+2*pad, func(x, y int) float64 {
 		if x < pad || y < pad || x >= w+pad || y >= h+pad {
 			return 0
 		}
 		return cover(x-pad, y-pad)
 	})
-	m.PregDjupn = deep
+	m.EmbossDepth = deep
 	img := metalImage(whole, m)
 	px := make([]color.RGBA, w*h)
 	for i := range px {
 		c := img.NRGBAAt(i%w+pad, i/w+pad)
 		// darkened, as an engraving is blackened to be read
-		px[i] = color.RGBA{u8(float64(c.R) / 255 * pregTone),
-			u8(float64(c.G) / 255 * pregTone),
-			u8(float64(c.B) / 255 * pregTone), u8(cover(i%w, i/w))}
+		px[i] = color.RGBA{u8(float64(c.R) / 255 * embossTone),
+			u8(float64(c.G) / 255 * embossTone),
+			u8(float64(c.B) / 255 * embossTone), u8(cover(i%w, i/w))}
 	}
 	return px
 }
 
-// pregTone is how light what is struck into the metal is against the
+// embossTone is how light what is struck into the metal is against the
 // metal round it: 1 as the metal, less is darker; 0.35 so the score
 // is read at a glance (Sak 154). GEHOER_FRAMLEGG_PREG sets it, for
 // pictures to choose from.
-var pregTone = func() float64 {
+var embossTone = func() float64 {
 	return envFloat("GEHOER_FRAMLEGG_PREG", 0.35)
 }()
 
@@ -265,23 +265,23 @@ func envFloat(name string, def float64) float64 {
 	return v
 }
 
-// pregFonts are the dot font's digits struck into each metal.
-var pregFonts = map[faceKind]rl.Font{}
+// embossFonts are the dot font's digits struck into each metal.
+var embossFonts = map[faceKind]rl.Font{}
 
-// pregFont is the digit font with its digits struck into the metal of
+// embossFont is the digit font with its digits struck into the metal of
 // kind: the same glyphs in the same places, so a number is set as ever.
-func (g *kit) pregFont(kind faceKind) rl.Font {
-	if f, ok := pregFonts[kind]; ok {
+func (g *kit) embossFont(kind faceKind) rl.Font {
+	if f, ok := embossFonts[kind]; ok {
 		return f
 	}
 	f := g.digitFont
 	W, H := int(f.Texture.Width), int(f.Texture.Height)
 	// where the digits lie in the font's picture is part of the name:
 	// a baked one fits only a font laid out the same
-	place := avtrykk(14695981039346656037)
+	place := fingerprint(14695981039346656037)
 	for _, r := range "0123456789" {
 		rec := rl.GetGlyphAtlasRec(f, r)
-		place.tal(int64(rec.X), int64(rec.Y),
+		place.nums(int64(rec.X), int64(rec.Y),
 			int64(rec.Width), int64(rec.Height))
 	}
 	name := fmt.Sprintf("sifre-%s-%x", faceMetals[kind], uint64(place))
@@ -332,7 +332,7 @@ func (g *kit) pregFont(kind faceKind) rl.Font {
 	rl.GenTextureMipmaps(&f.Texture)
 	rl.SetTextureFilter(f.Texture, rl.FilterTrilinear)
 	rl.SetTextureWrap(f.Texture, rl.WrapClamp)
-	pregFonts[kind] = f
+	embossFonts[kind] = f
 	return f
 }
 
@@ -351,7 +351,7 @@ func (g *Game) scoreDigits(s string, x, y, size float32, ink rl.Color,
 		g.digits(s, x, y, size, ink)
 		return
 	}
-	g.textIn(g.pregFont(kind), s, x, y, size, rl.White)
+	g.textIn(g.embossFont(kind), s, x, y, size, rl.White)
 }
 
 // satinSugar paints a sugar shape in satin metal: a ball as a half
@@ -359,8 +359,8 @@ func (g *Game) scoreDigits(s string, x, y, size float32, ink rl.Color,
 // key.preg, struck down into a plate of the metal.
 func satinSugar(key sugarKey) rl.Texture2D {
 	const n = sugarPx
-	name := avtrykk(14695981039346656037)
-	name.tekst(fmt.Sprintf("%+v", key))
+	name := fingerprint(14695981039346656037)
+	name.text(fmt.Sprintf("%+v", key))
 	px := bakedLater(fmt.Sprintf("sukker-%x", uint64(name)), n, n,
 		func() []color.RGBA { return satinSugarPixels(key) })
 	if px == nil {
@@ -376,7 +376,7 @@ func satinSugar(key sugarKey) rl.Texture2D {
 func satinSugarPixels(key sugarKey) []color.RGBA {
 	const n = sugarPx
 	shape := key
-	shape.satin, shape.preg = "", false
+	shape.satin, shape.emboss = "", false
 	cover := make([]float64, n*n)
 	for i := range cover {
 		hit := 0
@@ -391,13 +391,13 @@ func satinSugarPixels(key sugarKey) []color.RGBA {
 	}
 	at := func(x, y int) float64 { return cover[y*n+x] }
 	var px []color.RGBA
-	if key.preg {
+	if key.emboss {
 		px = plate(key.satin, n, n, 4, at)
 	} else {
-		m := satinMetal(key.satin, 4).Halvkule()
+		m := satinMetal(key.satin, 4).Hemisphere()
 		if key.gear || key.note || key.star || key.heart {
-			m = m.Knapp()
-			m.Djupn = 0.6
+			m = m.Button()
+			m.Depth = 0.6
 		}
 		px = pixelsOf(metalImage(coverImage(n, n, at), m))
 	}
@@ -410,7 +410,7 @@ func satinSugarPixels(key sugarKey) []color.RGBA {
 func metalPixels(cover []float64, W, H int, depth float64, smooth int,
 	name string) []color.RGBA {
 	m := satinMetal(name, 1)
-	m.DjupnPx, m.Utjamn = depth, float64(smooth)
+	m.DepthPx, m.Smoothing = depth, float64(smooth)
 	img := metalImage(coverImage(W, H, func(x, y int) float64 {
 		return cover[y*W+x]
 	}), m)

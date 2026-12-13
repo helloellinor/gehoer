@@ -6,64 +6,64 @@ import (
 	"math"
 )
 
-// Metallet på grafikkortet. Metall brukar det meste av tida si på
-// ljoset i kvar prøve (piksel, punkt, rom): same summane for kvar
+// Metallet på grafikkortet. Metal brukar det meste av tida si på
+// ljoset i kvar prøve (pixel, punkt, rom): same summane for kvar
 // einaste prøve, og nett det eit grafikkort gjer fort. Høgdefeltet
-// vert framleis laga her (lagFelt); MetallFelt pakkar det som eit
-// bilete, og MetallSkuggar er ljoset som fragmentskuggar. Tala i
-// skuggaren (lamper, ljoskasse, rom) vert skrivne inn frå verdiane
+// vert framleis laga her (buildField); MetalField pakkar det som eit
+// picture, og MetalShader er ljoset som fragmentskuggar. Tala i
+// skuggaren (lamps, ljoskasse, rom) vert skrivne inn frå verdiane
 // i metall.go, so dei to aldri kan skilja lag.
 //
-// Ikkje med: preg og børsting. Felt gjev nil for dei, og den som spør
-// reknar då ut biletet med Metall.
+// Ikkje med: preg og børsting. Field gjev nil for dei, og den som spør
+// reknar då ut biletet med Metal.
 
-// MetallFelt er høgdefeltet til eit metallbilete, pakka for ein
+// MetalField er høgdefeltet til eit metallbilete, pakka for ein
 // skuggar: Pix er Fw × Fh prøver, fire byte kvar. Dei tre fyrste er
 // høgda som eit 24-bits tal av Maks, den fjerde er 255 der forma er.
-type MetallFelt struct {
+type MetalField struct {
 	W, H   int // biletet, i pikslar
-	S      int // prøver per piksel, kvar veg
+	S      int // prøver per pixel, kvar veg
 	Fw, Fh int // feltet, i prøver
 	Maks   float64
 	Pix    []uint8
 }
 
-// Felt er høgdefeltet til forma i src, eller nil når metallet har
+// Field er høgdefeltet til forma i src, eller nil når metallet har
 // preg eller børsting, eller forma er tom.
-func (m MetallVal) Felt(src image.Image) *MetallFelt {
-	if m.Preg != nil || m.Boerste > 0 {
+func (m MetalParams) Field(src image.Image) *MetalField {
+	if m.Emboss != nil || m.Brushing > 0 {
 		return nil
 	}
-	m.Tom = false
-	f := lagFeltMed(src, m.Val, false)
+	m.Hollow = false
+	f := buildFieldWith(src, m.Val, false)
 	if f == nil {
 		return nil
 	}
 	maks := 1e-9
-	for _, v := range f.hoegd {
+	for _, v := range f.height {
 		maks = math.Max(maks, v)
 	}
 	pix := make([]uint8, 4*f.w*f.h)
-	for i, v := range f.hoegd {
+	for i, v := range f.height {
 		n := uint32(math.Max(0, v)/maks*16777215 + 0.5)
 		pix[4*i], pix[4*i+1], pix[4*i+2] =
 			uint8(n>>16), uint8(n>>8), uint8(n)
-		if f.kropp[i] {
+		if f.body[i] {
 			pix[4*i+3] = 255
 		}
 	}
-	return &MetallFelt{f.W, f.H, f.S, f.w, f.h, maks, pix}
+	return &MetalField{f.W, f.H, f.S, f.w, f.h, maks, pix}
 }
 
-// Verdiar er det skuggaren treng å vita om feltet og metallet:
-// uFelt (breidd, høgd, prøver per piksel, Maks), uF0 (F0 og ruheita)
+// Uniforms er det skuggaren treng å vita om feltet og metallet:
+// uFelt (breidd, høgd, prøver per pixel, Maks), uF0 (F0 og ruheita)
 // og uSyn (kamera, ljosstyrke).
-func (f *MetallFelt) Verdiar(m MetallVal) (felt, f0, syn [4]float32) {
-	felt = [4]float32{float32(f.Fw), float32(f.Fh), float32(f.S),
+func (f *MetalField) Uniforms(m MetalParams) (field, f0, view [4]float32) {
+	field = [4]float32{float32(f.Fw), float32(f.Fh), float32(f.S),
 		float32(f.Maks)}
 	f0 = [4]float32{float32(m.F0[0]), float32(m.F0[1]),
-		float32(m.F0[2]), float32(m.Ru)}
-	syn = [4]float32{float32(m.Kamera), float32(m.Ljosstyrke)}
+		float32(m.F0[2]), float32(m.Roughness)}
+	view = [4]float32{float32(m.Camera), float32(m.Exposure)}
 	return
 }
 
@@ -72,21 +72,21 @@ func v3(v [3]float64) string {
 	return fmt.Sprintf("vec3(%.9f, %.9f, %.9f)", v[0], v[1], v[2])
 }
 
-// MetallSkuggar er fragmentskuggaren: piksel, punkt, ggx, rom, film
+// MetalShader er fragmentskuggaren: pixel, punkt, ggx, rom, film
 // og srgb frå metall.go, linje for linje. Framfor han set brukaren
 // hovudet sitt: versjon, presisjon, fragTexCoord (0–1 over biletet,
 // frå øvst til venstre), TEX (texture eller texture2D) og FRAG
 // (fargen ut). texture0 er feltet, lese utan utjamning og utan
 // gjentaking. Fargen ut er ikkje gonga med dekninga.
-func MetallSkuggar() string {
-	return fmt.Sprintf(metallFrag,
-		v3(kasse), v3(kasseH), v3(kasseU), v3(motlys),
-		v3(lamper[0].mot), v3(lamper[0].ljos),
-		v3(lamper[1].mot), v3(lamper[1].ljos),
-		romS, romC)
+func MetalShader() string {
+	return fmt.Sprintf(metalFrag,
+		v3(lightBox), v3(lightBoxAcross), v3(lightBoxDown), v3(rimLight),
+		v3(lamps[0].mot), v3(lamps[0].lighten),
+		v3(lamps[1].mot), v3(lamps[1].lighten),
+		roomSin, roomCos)
 }
 
-const metallFrag = `
+const metalFrag = `
 uniform sampler2D texture0;
 uniform vec4 uFelt; // breidd, hogd, prover per piksel, storste hogd
 uniform vec4 uF0;   // F0, og ruheita i w

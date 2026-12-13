@@ -144,10 +144,10 @@ func octaves(aspect float32) int {
 type piano3D struct {
 	target rl.RenderTexture2D
 	// caseTex is the case alone, as large as target: its wood is
-	// worked out once and fetched from here (klaverFragNy, uMode);
+	// worked out once and fetched from here (pianoFragNew, uMode);
 	// caseFor tells what it was drawn for
 	caseTex     rl.RenderTexture2D
-	caseFor     avtrykk
+	caseFor     fingerprint
 	w, h        int32       // the whole view, in pixels
 	top, rows   int32       // the rows of it the surface holds (pianoRows)
 	depth       [24]float32 // 0 up, 1 all the way down
@@ -166,17 +166,17 @@ type piano3D struct {
 	nameTex     rl.RenderTexture2D // the name pressed into a key, drawn once
 	nameFor     string
 	upright     map[string]rl.RenderTexture2D // the black keys' names, letter under letter
-	drawn       avtrykk                       // what the surface shows: not drawn again unchanged
+	drawn       fingerprint                   // what the surface shows: not drawn again unchanged
 	slid        int                           // the key slideNow last sounded, else held
 }
 
-// avtrykk is a fingerprint (FNV-1a) of what the piano shows, built
+// fingerprint is a fingerprint (FNV-1a) of what the piano shows, built
 // without making garbage
-type avtrykk uint64
+type fingerprint uint64
 
-func (a *avtrykk) byte(b byte) { *a = (*a ^ avtrykk(b)) * 1099511628211 }
+func (a *fingerprint) byte(b byte) { *a = (*a ^ fingerprint(b)) * 1099511628211 }
 
-func (a *avtrykk) tal(ns ...int64) {
+func (a *fingerprint) nums(ns ...int64) {
 	for _, n := range ns {
 		for i := 0; i < 64; i += 8 {
 			a.byte(byte(n >> i))
@@ -184,14 +184,14 @@ func (a *avtrykk) tal(ns ...int64) {
 	}
 }
 
-func (a *avtrykk) tekst(s string) {
-	a.tal(int64(len(s))) // so "ab"+"c" and "a"+"bc" differ
+func (a *fingerprint) text(s string) {
+	a.nums(int64(len(s))) // so "ab"+"c" and "a"+"bc" differ
 	for i := 0; i < len(s); i++ {
 		a.byte(s[i])
 	}
 }
 
-func (a *avtrykk) farge(c rl.Color) {
+func (a *fingerprint) col(c rl.Color) {
 	a.byte(c.R)
 	a.byte(c.G)
 	a.byte(c.B)
@@ -204,7 +204,7 @@ func (a *avtrykk) farge(c rl.Color) {
 // inside a surface of the given shape, so nothing of it is cut off.
 func pianoCamera(aspect float32) rl.Camera3D {
 	// asked several times a frame, for a shape or two of piano: kept
-	key := [3]float32{aspect, ratt("klaver.vinkel", 20, 4, 60), ratt("klaver.linse", 10, 2, 60)}
+	key := [3]float32{aspect, dial("klaver.vinkel", 20, 4, 60), dial("klaver.linse", 10, 2, 60)}
 	if cam, ok := cameras[key]; ok {
 		return cam
 	}
@@ -455,23 +455,23 @@ func (g *Game) renderPiano() {
 	keyNames := g.keyNamesShown()
 	// a hash, not a string: built every frame, a string was garbage for
 	// the collector, whose pauses drop frames in the browser
-	sig := avtrykk(14695981039346656037)
-	sig.tal(int64(w), int64(h), int64(p.held), int64(math.Float32bits(in)))
-	sig.tekst(name)
-	sig.tekst(g.bonus.typed)
-	sig.farge(woodColor)
+	sig := fingerprint(14695981039346656037)
+	sig.nums(int64(w), int64(h), int64(p.held), int64(math.Float32bits(in)))
+	sig.text(name)
+	sig.text(g.bonus.typed)
+	sig.col(woodColor)
 	if keyNames {
-		sig.tal(1)
+		sig.nums(1)
 	}
 	for i, d := range p.depth {
 		if d > 0 { // to a ten-thousandth, as the string had it
-			sig.tal(int64(i), int64(math.Round(float64(d)*1e4)))
+			sig.nums(int64(i), int64(math.Round(float64(d)*1e4)))
 		}
 	}
 	for _, k := range octaveKeys[octaves(float32(w)/float32(h))] {
 		if c := g.keyColor(k); c != (rl.Color{}) {
-			sig.tal(int64(k.pitch))
-			sig.farge(c)
+			sig.nums(int64(k.pitch))
+			sig.col(c)
 		}
 	}
 	top, rows := pianoRows(r, scale, h)
@@ -583,21 +583,21 @@ func (g *Game) renderPiano() {
 		cols[k.pitch] = g.keyColor(k)
 	}
 	PianoEye = cam.Position
-	klaverMode = 0
+	pianoMode = 0
 	if PianoLook == 1 {
 		// the case alone, kept as a picture: its wood is worked out
 		// when the surface, the eye or the wood changes, never for a
 		// key that moves
-		want := avtrykk(14695981039346656037)
-		want.tal(int64(w), int64(h), int64(p.top), int64(p.rows),
+		want := fingerprint(14695981039346656037)
+		want.nums(int64(w), int64(h), int64(p.top), int64(p.rows),
 			int64(n))
 		eye := [...]float32{cam.Position.X, cam.Position.Y,
 			cam.Position.Z, cam.Target.X, cam.Target.Y,
 			cam.Target.Z, cam.Fovy}
 		for _, v := range eye {
-			want.tal(int64(math.Float32bits(v)))
+			want.nums(int64(math.Float32bits(v)))
 		}
-		want.farge(woodColor)
+		want.col(woodColor)
 		if p.caseFor != want {
 			if p.caseTex.ID != 0 {
 				rl.UnloadRenderTexture(p.caseTex)
@@ -605,13 +605,13 @@ func (g *Game) renderPiano() {
 			p.caseTex = rl.LoadRenderTexture(w, p.rows)
 			rl.SetTextureFilter(p.caseTex.Texture, rl.FilterPoint)
 			p.caseFor = want
-			klaverMode = 1
+			pianoMode = 1
 			open(p.caseTex)
 			drawPianoMesh(n, &p.depth, &cols, woodColor)
 			shut()
 		}
-		klaverMode, klaverBake = 2, p.caseTex.Texture
-		klaverSize = [2]float32{float32(w), float32(p.rows)}
+		pianoMode, pianoBake = 2, p.caseTex.Texture
+		pianoSize = [2]float32{float32(w), float32(p.rows)}
 	}
 	part("piano-tangentar")
 	open(p.target)
@@ -699,7 +699,7 @@ func (g *Game) drawPiano() {
 }
 
 // GEHOER_HEILT_KLAVER=1: the whole view on the surface, to compare
-var heiltKlaver = os.Getenv("GEHOER_HEILT_KLAVER") != ""
+var wholePiano = os.Getenv("GEHOER_HEILT_KLAVER") != ""
 
 // pianoRows is the part of the view r the piano itself is drawn in: its
 // first row of pixels, and how many, of the view's h. Where the width
@@ -708,7 +708,7 @@ var heiltKlaver = os.Getenv("GEHOER_HEILT_KLAVER") != ""
 // over the whole screen (Sak 128). All of the view but the piano is empty.
 func pianoRows(r rl.Rectangle, scale float32, h int32) (top, rows int32) {
 	d := pianoDrawn(r)
-	if d.Height <= 0 || heiltKlaver {
+	if d.Height <= 0 || wholePiano {
 		return 0, h
 	}
 	// with room round it: pianoDrawn finds the corners in a small picture
@@ -944,13 +944,13 @@ func (g *Game) pianoRect() rl.Rectangle {
 	// wide, centred on the window, and between the staff above and the
 	// answers below with the same room on both sides: more than the answers
 	// stand apart, so the wood does not read as one more row of them
-	w := min(1000, (ScreenWidth-2*margin)*ratt("mac.piano.breidd", 0.85, 0.3, 1))
+	w := min(1000, (ScreenWidth-2*margin)*dial("mac.piano.breidd", 0.85, 0.3, 1))
 	st := g.macStaff()
 	above := st.Y + st.Height
 	if g.bandCanvas.Height > 0 {
 		above = max(above, g.bandCanvas.Y+g.bandCanvas.Height) // the band over the hidden notes reaches lower
 	}
-	room := ratt("mac.piano.luft", 24, 6, 60)
+	room := dial("mac.piano.luft", 24, 6, 60)
 	r := pianoBetween((ScreenWidth-w)/2, w, above+room, g.macAnswersTop()-room)
 	return nudged("piano", r)
 }

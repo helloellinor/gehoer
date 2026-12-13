@@ -37,7 +37,7 @@ var faceStyles = []string{"Kupla", "Børsta", "Fasa", "Polert", "Kule"}
 var faceStyle = 2
 
 // metalLooks are the two ways all the game's metal may look alike: the
-// medal balls' mirror on the box too (Kule), or the box's bevel on the
+// medal balls' mirror on the box too (Sphere), or the box's bevel on the
 // balls too (Fasa). setMetalLook picks one for both.
 var metalLooks = []string{"Kule-metall", "Fasa", "Kombinert"}
 var metalLook = 1 // Fasa: all of it cushions, in metal colours
@@ -228,7 +228,7 @@ func metalAt(style int, m metal, u, v float64, x, y, w, h int) [3]float64 {
 		return barAt(m[2], x, y, w, h)
 	}
 	if style == 4 {
-		// Kule: the same mirror as the medal balls (metalShade), the
+		// Sphere: the same mirror as the medal balls (metalShade), the
 		// face bent as a cylinder lying along it, round at the ends
 		ny := (v - 0.5) * 1.5
 		side := math.Max(0, math.Abs(u-0.5)-0.42) * 6
@@ -236,7 +236,7 @@ func metalAt(style int, m metal, u, v float64, x, y, w, h int) [3]float64 {
 		nz := math.Sqrt(math.Max(0.05, 1-nx*nx-ny*ny))
 		return metalShade(m[2], nx, ny, nz)
 	}
-	// Polert: domed and polished: the sky bright at the top, the metal
+	// Polished: domed and polished: the sky bright at the top, the metal
 	// itself, and a bright floor bounced back at the very bottom
 	c := ramp([][3]float64{hi, mid, mid, deep, hi},
 		[]float64{0, 0.35, 0.55, 0.85, 1}, v)

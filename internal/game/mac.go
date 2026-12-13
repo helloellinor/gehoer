@@ -29,7 +29,7 @@ func (g *Game) macBlock() float32 {
 		return staffBlockBottom - staffBlockTop
 	}
 	top, pianoH, answersTop := g.macMiddle()
-	room := ratt("mac.piano.luft", 24, 6, 60)
+	room := dial("mac.piano.luft", 24, 6, 60)
 	return answersTop - 2*room - pianoH - top
 }
 
@@ -49,8 +49,8 @@ func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
 	rows := float32((len(g.lesson.Choices) + cols - 1) / cols)
 	answersH := rows*buttonH + (rows-1)*buttonGap
 	block := float32(staffBlockBottom - staffBlockTop)
-	room := ratt("mac.piano.luft", 24, 6, 60)
-	full := ratt("mac.piano.høgd", 190, 60, 300)
+	room := dial("mac.piano.luft", 24, 6, 60)
+	full := dial("mac.piano.høgd", 190, 60, 300)
 	if g.circle() {
 		// the circle is staff and answers in one: no rows under the
 		// piano, which stands on the control buttons' gap
@@ -86,7 +86,7 @@ const ScreenHeightMac = 800
 // macPianoTop is where the piano begins, under the staff.
 func (g *Game) macPianoTop() float32 {
 	st := g.macStaff()
-	return st.Y + st.Height + ratt("mac.piano.luft", 24, 6, 60)
+	return st.Y + st.Height + dial("mac.piano.luft", 24, 6, 60)
 }
 
 // macAnswersTop is where the answers begin: under the piano at its full

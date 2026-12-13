@@ -128,7 +128,7 @@ func (g *core) offerBack() {
 		return
 	}
 	// a group's own home goes back to the home screen
-	want := g.screen != screenHome || g.homeGroup >= 0 || g.atYting
+	want := g.screen != screenHome || g.homeGroup >= 0 || g.atPerformance
 	if want != wantsBack || frameBack {
 		wantsBack = want
 		WantBack(want)
@@ -713,4 +713,4 @@ var shapePts, shapeTris []rl.Vector2
 
 // pianoRoomLying is how much lower the piano stands lying down: room
 // between its rail and the band over the hidden notes, which turns gold.
-func pianoRoomLying() float32 { return ratt("telefon.liggjande.pianoluft", 16, 0, 60) }
+func pianoRoomLying() float32 { return dial("telefon.liggjande.pianoluft", 16, 0, 60) }

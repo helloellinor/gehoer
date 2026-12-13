@@ -14,26 +14,26 @@ import (
 // gehoerTrekantar (web/index.html) feeds them to raylib from JavaScript.
 
 var (
-	trekantar   = js.Global().Get("gehoerTrekantar")
-	trekantar3D = js.Global().Get("gehoerTrekantar3D")
-	punktBuf    js.Value // a Uint8Array over the Float32Array JavaScript reads
-	punktCap    int
-	fargeBuf    js.Value // a Uint8Array of colours, four bytes each
-	fargeCap    int
+	triangles   = js.Global().Get("gehoerTrekantar")
+	triangles3D = js.Global().Get("gehoerTrekantar3D")
+	pointBuf    js.Value // a Uint8Array over the Float32Array JavaScript reads
+	pointCap    int
+	colorBuf    js.Value // a Uint8Array of colours, four bytes each
+	colorCap    int
 )
 
 // punkt copies the corners over to JavaScript.
-func punkt(b []byte) {
-	if len(b) > punktCap {
-		punktCap = max(len(b), 2*punktCap, 1<<16)
-		punktBuf = js.Global().Call("gehoerPunktBuffer", punktCap)
+func sample(b []byte) {
+	if len(b) > pointCap {
+		pointCap = max(len(b), 2*pointCap, 1<<16)
+		pointBuf = js.Global().Call("gehoerPunktBuffer", pointCap)
 	}
-	tilJS(punktBuf, b)
+	toJS(pointBuf, b)
 }
 
-// tilJS copies what is to be drawn over to JavaScript, and marks it in the
+// toJS copies what is to be drawn over to JavaScript, and marks it in the
 // frame's fingerprint (internal/game/loop_js.go): it is drawn past raylib.
-func tilJS(dst js.Value, b []byte) {
+func toJS(dst js.Value, b []byte) {
 	rl.Merk(b)
 	js.CopyBytesToJS(dst, b)
 }
@@ -43,9 +43,9 @@ func drawTriangles(tris []rl.Vector2, color rl.Color) {
 	if len(tris) < 3 {
 		return
 	}
-	punkt(unsafe.Slice((*byte)(unsafe.Pointer(&tris[0])), len(tris)*8))
+	sample(unsafe.Slice((*byte)(unsafe.Pointer(&tris[0])), len(tris)*8))
 	rl.Merk([]byte{color.R, color.G, color.B, color.A})
-	trekantar.Invoke(len(tris), color.R, color.G, color.B, color.A)
+	triangles.Invoke(len(tris), color.R, color.G, color.B, color.A)
 }
 
 // drawTriangles3D draws the triangles in tris, three corners each, the
@@ -54,13 +54,13 @@ func drawTriangles3D(tris []rl.Vector3, cols []rl.Color) {
 	if len(tris) < 3 {
 		return
 	}
-	punkt(unsafe.Slice((*byte)(unsafe.Pointer(&tris[0])), len(tris)*12))
-	if len(cols)*4 > fargeCap {
-		fargeCap = max(len(cols)*4, 2*fargeCap, 1<<12)
-		fargeBuf = js.Global().Call("gehoerFargeBuffer", fargeCap)
+	sample(unsafe.Slice((*byte)(unsafe.Pointer(&tris[0])), len(tris)*12))
+	if len(cols)*4 > colorCap {
+		colorCap = max(len(cols)*4, 2*colorCap, 1<<12)
+		colorBuf = js.Global().Call("gehoerFargeBuffer", colorCap)
 	}
-	js.CopyBytesToJS(fargeBuf, unsafe.Slice((*byte)(unsafe.Pointer(&cols[0])), len(cols)*4))
-	trekantar3D.Invoke(len(tris) / 3)
+	js.CopyBytesToJS(colorBuf, unsafe.Slice((*byte)(unsafe.Pointer(&cols[0])), len(cols)*4))
+	triangles3D.Invoke(len(tris) / 3)
 }
 
 // drawFan draws the triangles fan[0], fan[i], fan[i+1] in one colour, in
@@ -81,7 +81,7 @@ func drawFan(fan []rl.Vector2, color rl.Color) {
 // sticker are gathered and go over in one copy, and gehoerVifter
 // (web/index.html) draws them from JavaScript.
 var (
-	vifter   = js.Global().Get("gehoerVifter")
+	fans     = js.Global().Get("gehoerVifter")
 	fanDepth int
 	fanPts   []rl.Vector2
 	fanHeads []uint32 // for each fan: its number of points, its colour
@@ -100,14 +100,14 @@ func flushFans() {
 	if len(fanHeads) == 0 {
 		return
 	}
-	punkt(unsafe.Slice((*byte)(unsafe.Pointer(&fanPts[0])), len(fanPts)*8))
+	sample(unsafe.Slice((*byte)(unsafe.Pointer(&fanPts[0])), len(fanPts)*8))
 	n := len(fanHeads) * 4
-	if n > fargeCap {
-		fargeCap = max(n, 2*fargeCap, 1<<12)
-		fargeBuf = js.Global().Call("gehoerFargeBuffer", fargeCap)
+	if n > colorCap {
+		colorCap = max(n, 2*colorCap, 1<<12)
+		colorBuf = js.Global().Call("gehoerFargeBuffer", colorCap)
 	}
 	// the colours in the fingerprint too: resting compares frames by it
-	tilJS(fargeBuf, unsafe.Slice((*byte)(unsafe.Pointer(&fanHeads[0])), n))
-	vifter.Invoke(len(fanHeads) / 2)
+	toJS(colorBuf, unsafe.Slice((*byte)(unsafe.Pointer(&fanHeads[0])), n))
+	fans.Invoke(len(fanHeads) / 2)
 	fanPts, fanHeads = fanPts[:0], fanHeads[:0]
 }

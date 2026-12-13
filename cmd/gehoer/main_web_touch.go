@@ -94,8 +94,8 @@ func fingers() {
 // as on most phones.
 func cutout() [4]float32 {
 	w, h := pixels() // reads the measures
-	ratio := float32(maal[2])
-	top, right, left := float32(maal[3])*ratio, float32(maal[4])*ratio, float32(maal[6])*ratio
+	ratio := float32(measure[2])
+	top, right, left := float32(measure[3])*ratio, float32(measure[4])*ratio, float32(measure[6])*ratio
 	W, H := float32(w), float32(h)
 	switch {
 	case top > 0:
@@ -119,8 +119,8 @@ func cutout() [4]float32 {
 // same share of any other; the Android app reads the true one.
 func screenCorner() float32 {
 	w, h := pixels() // reads the measures, the screen's size among them
-	ratio := maal[2]
-	cw, ch := maal[7], maal[8] // the screen, in CSS points
+	ratio := measure[2]
+	cw, ch := measure[7], measure[8] // the screen, in CSS points
 	sw, sh := cw*ratio, ch*ratio
 	near := func(a, b float64) bool { return a > b-4 && a < b+4 }
 	if !(near(w, sw) && near(h, sh)) && !(near(w, sh) && near(h, sw)) {

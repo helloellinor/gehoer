@@ -38,7 +38,7 @@ var sink = func() float32 {
 // headColour is the panel under a page's title: as dark as the rows'
 // and cards' plastic, so only the back button on it is light (Sak 157).
 func headColour() rl.Color {
-	return mix(colButton, rl.Black, knappTryktMoerk)
+	return mix(colButton, rl.Black, pressedDarken)
 }
 
 func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
@@ -50,31 +50,31 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	if pale(fill) {
 		glow, strength = rl.NewColor(90, 80, 60, 255), 0.26
 	}
-	if alleTrykte {
+	if allPressed {
 		pressed = true // for the build, and pictures of that state
 	}
-	syn := knappSlag(pressed)
-	slag := syn.slag
-	if syn.sinks {
+	look := buttonLookOf(pressed)
+	shadeKind := look.shadeKind
+	if look.sinks {
 		r.Y += sink
 	}
-	if syn.shrink > 0 { // smaller, about its middle
-		dx, dy := r.Width*syn.shrink/2, r.Height*syn.shrink/2
+	if look.shrink > 0 { // smaller, about its middle
+		dx, dy := r.Width*look.shrink/2, r.Height*look.shrink/2
 		r = rl.NewRectangle(r.X+dx, r.Y+dy, r.Width-2*dx, r.Height-2*dy)
 	}
-	if pressed || framleggFlat == "1" {
+	if pressed || flatProposal == "1" {
 		strength = 0
 	}
-	if syn.shade { // pressed in: the panel's shade falls round it
+	if look.shade { // pressed in: the panel's shade falls round it
 		glow, strength = rl.Black, 0.45
 	}
-	if syn.dark > 0 {
-		fill = mix(fill, rl.Black, syn.dark)
-	} else if syn.dark < 0 {
-		fill = mix(fill, rl.White, -syn.dark)
+	if look.dark > 0 {
+		fill = mix(fill, rl.Black, look.dark)
+	} else if look.dark < 0 {
+		fill = mix(fill, rl.White, -look.dark)
 	}
-	if syn.blue > 0 {
-		fill = mix(fill, rl.NewColor(40, 80, 190, 255), syn.blue)
+	if look.blue > 0 {
+		fill = mix(fill, rl.NewColor(40, 80, 190, 255), look.blue)
 	}
 	// flat, in its own colour: its shape's light and shade are laid
 	// over it (button.go), where its two lips were drawn before
@@ -87,7 +87,7 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 		}
 		drawShape(r, c, fill)
 	}
-	drawKnappShade(r, c, slag)
+	drawButtonShade(r, c, shadeKind)
 }
 
 // puffLayers are the sticker's three shapes, bottom up: its dark lip, the
@@ -134,7 +134,7 @@ type puffColours [3]rl.Color
 // colour fill (Sak 155).
 func drawCutout(r rl.Rectangle, c corners, fill rl.Color) {
 	// the edge lies round the hole: as broad as a button's own edge
-	g := float32(knappKant * knappTryktDjupn)
+	g := float32(buttonEdge * pressedDepth)
 	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)
 	for k := range c {
 		c[k] += g
@@ -143,7 +143,7 @@ func drawCutout(r rl.Rectangle, c corners, fill rl.Color) {
 	beginFans()
 	drawShape(out, c, fill)
 	endFans()
-	drawKnappShade(out, c, slagDokk)
+	drawButtonShade(out, c, shadeDent)
 }
 
 // drawInset draws a window cut out of a raised thing, as if the window's

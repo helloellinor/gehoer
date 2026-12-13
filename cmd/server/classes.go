@@ -35,11 +35,11 @@ const (
 
 // class is kept as klassar/<id>.json; klassekodar/<code> names its id.
 type class struct {
-	Namn   string    `json:"namn"`
-	Kode   string    `json:"kode"`
-	Laerar string    `json:"laerar"` // the account that made it
-	Elevar []string  `json:"elevar"` // the accounts in it
-	Laga   time.Time `json:"laga"`
+	Name    string    `json:"namn"`
+	Code    string    `json:"kode"`
+	Teacher string    `json:"laerar"` // the account that made it
+	Pupils  []string  `json:"elevar"` // the accounts in it
+	Made    time.Time `json:"laga"`
 }
 
 var classCodeRE = regexp.MustCompile(`^[A-Z0-9]{6}$`)
@@ -126,26 +126,26 @@ func (s *server) classRoutes(w http.ResponseWriter, r *http.Request,
 
 // signedIn is the session's account; it answers itself when there is none.
 func (s *server) signedIn(w http.ResponseWriter, r *http.Request) string {
-	konto := s.accountOf(r)
-	if konto == "" {
+	accountID := s.accountOf(r)
+	if accountID == "" {
 		http.Error(w, "logg inn", http.StatusUnauthorized)
 	}
-	return konto
+	return accountID
 }
 
 func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
-	konto := s.signedIn(w, r)
-	if konto == "" {
+	accountID := s.signedIn(w, r)
+	if accountID == "" {
 		return
 	}
 	var in struct {
-		Namn string `json:"namn"`
+		Name string `json:"namn"`
 	}
 	if !readJSON(w, r, &in) {
 		return
 	}
-	in.Namn = strings.TrimSpace(in.Namn)
-	if in.Namn == "" || len(in.Namn) > 80 {
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" || len(in.Name) > 80 {
 		http.Error(w, "ugyldig namn", http.StatusBadRequest)
 		return
 	}
@@ -157,7 +157,7 @@ func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	mine := 0
 	for _, c := range s.classes() {
-		if c.Laerar == konto {
+		if c.Teacher == accountID {
 			mine++
 		}
 	}
@@ -173,36 +173,36 @@ func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
 		code = newClassCode()
 	}
 	id := randomID(18)
-	c := class{Namn: in.Namn, Kode: code, Laerar: konto, Laga: time.Now()}
+	c := class{Name: in.Name, Code: code, Teacher: accountID, Made: time.Now()}
 	if writeFile(s.classFile(id), c) != nil ||
 		os.WriteFile(s.classCodeFile(code), []byte(id), 0o600) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, map[string]string{"id": id, "namn": c.Namn, "kode": code})
+	writeJSON(w, map[string]string{"id": id, "namn": c.Name, "kode": code})
 }
 
 func (s *server) myClasses(w http.ResponseWriter, r *http.Request) {
-	konto := s.signedIn(w, r)
-	if konto == "" {
+	accountID := s.signedIn(w, r)
+	if accountID == "" {
 		return
 	}
 	type row struct {
 		ID     string `json:"id"`
-		Namn   string `json:"namn"`
-		Kode   string `json:"kode,omitempty"`
-		Elevar int    `json:"elevar,omitempty"`
+		Name   string `json:"namn"`
+		Code   string `json:"kode,omitempty"`
+		Pupils int    `json:"elevar,omitempty"`
 		laga   time.Time
 	}
 	teach, in := []row{}, []row{}
 	for id, c := range s.classes() {
-		if c.Laerar == konto {
+		if c.Teacher == accountID {
 			teach = append(teach,
-				row{id, c.Namn, c.Kode, len(c.Elevar), c.Laga})
+				row{id, c.Name, c.Code, len(c.Pupils), c.Made})
 		}
-		for _, e := range c.Elevar {
-			if e == konto { // a pupil is not told the code again
-				in = append(in, row{ID: id, Namn: c.Namn, laga: c.Laga})
+		for _, e := range c.Pupils {
+			if e == accountID { // a pupil is not told the code again
+				in = append(in, row{ID: id, Name: c.Name, laga: c.Made})
 			}
 		}
 	}
@@ -215,12 +215,12 @@ func (s *server) myClasses(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) joinClass(w http.ResponseWriter, r *http.Request) {
-	konto := s.signedIn(w, r)
-	if konto == "" {
+	accountID := s.signedIn(w, r)
+	if accountID == "" {
 		return
 	}
 	var in struct {
-		Kode string `json:"kode"`
+		Code string `json:"kode"`
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -229,7 +229,7 @@ func (s *server) joinClass(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "for mange", http.StatusTooManyRequests)
 		return
 	}
-	code := tidyCode(in.Kode)
+	code := tidyCode(in.Code)
 	if !classCodeRE.MatchString(code) {
 		http.Error(w, "ukjend kode", http.StatusNotFound)
 		return
@@ -243,39 +243,39 @@ func (s *server) joinClass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := string(idb)
-	for _, e := range c.Elevar {
-		if e == konto { // in it already
-			writeJSON(w, map[string]string{"id": id, "namn": c.Namn})
+	for _, e := range c.Pupils {
+		if e == accountID { // in it already
+			writeJSON(w, map[string]string{"id": id, "namn": c.Name})
 			return
 		}
 	}
-	if len(c.Elevar) >= maxPupils {
+	if len(c.Pupils) >= maxPupils {
 		http.Error(w, "klassa er full", http.StatusInsufficientStorage)
 		return
 	}
-	c.Elevar = append(c.Elevar, konto)
+	c.Pupils = append(c.Pupils, accountID)
 	if writeFile(s.classFile(id), c) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, map[string]string{"id": id, "namn": c.Namn})
+	writeJSON(w, map[string]string{"id": id, "namn": c.Name})
 }
 
 // without takes account out of the class's pupils, and keeps the class.
-func (s *server) without(id string, c class, konto string) error {
-	kept := c.Elevar[:0]
-	for _, e := range c.Elevar {
-		if e != konto {
+func (s *server) without(id string, c class, accountID string) error {
+	kept := c.Pupils[:0]
+	for _, e := range c.Pupils {
+		if e != accountID {
 			kept = append(kept, e)
 		}
 	}
-	c.Elevar = kept
+	c.Pupils = kept
 	return writeFile(s.classFile(id), c)
 }
 
 func (s *server) leaveClass(w http.ResponseWriter, r *http.Request) {
-	konto := s.signedIn(w, r)
-	if konto == "" {
+	accountID := s.signedIn(w, r)
+	if accountID == "" {
 		return
 	}
 	var in struct {
@@ -291,7 +291,7 @@ func (s *server) leaveClass(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "ukjend klasse", http.StatusNotFound)
 		return
 	}
-	if s.without(in.ID, c, konto) != nil {
+	if s.without(in.ID, c, accountID) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
@@ -302,12 +302,12 @@ func (s *server) leaveClass(w http.ResponseWriter, r *http.Request) {
 // it answers itself when it is not.
 func (s *server) taught(w http.ResponseWriter, r *http.Request,
 	id string) (class, bool) {
-	konto := s.signedIn(w, r)
-	if konto == "" {
+	accountID := s.signedIn(w, r)
+	if accountID == "" {
 		return class{}, false
 	}
 	c, ok := s.readClass(id)
-	if !ok || c.Laerar != konto { // another's class is no class at all
+	if !ok || c.Teacher != accountID { // another's class is no class at all
 		http.Error(w, "ukjend klasse", http.StatusNotFound)
 		return c, false
 	}
@@ -322,14 +322,14 @@ func (s *server) dropClass(w http.ResponseWriter, r *http.Request,
 	if !ok {
 		return
 	}
-	os.Remove(s.classCodeFile(c.Kode))
+	os.Remove(s.classCodeFile(c.Code))
 	os.Remove(s.classFile(id))
 	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *server) putOut(w http.ResponseWriter, r *http.Request, id string) {
 	var in struct {
-		Elev string `json:"elev"`
+		Pupil string `json:"elev"`
 	}
 	if !readJSON(w, r, &in) {
 		return
@@ -340,7 +340,7 @@ func (s *server) putOut(w http.ResponseWriter, r *http.Request, id string) {
 	if !ok {
 		return
 	}
-	if s.without(id, c, in.Elev) != nil {
+	if s.without(id, c, in.Pupil) != nil {
 		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
 		return
 	}
@@ -349,15 +349,15 @@ func (s *server) putOut(w http.ResponseWriter, r *http.Request, id string) {
 
 // pupil is what the teacher sees of one pupil.
 type pupil struct {
-	Elev      string         `json:"elev"` // the account, to take it out by
-	Namn      string         `json:"namn,omitempty"`
-	Lagra     string         `json:"lagra,omitempty"` // progress last kept
-	Dagar     int            `json:"dagar"`           // days in a row
-	SistDag   string         `json:"sistDag,omitempty"`
-	Nivaa     int            `json:"nivaa"`
-	Poeng     int            `json:"poeng"`
-	Stjerner  int            `json:"stjerner"`
-	Leksjonar map[string]int `json:"leksjonar,omitempty"` // records
+	Pupil   string         `json:"elev"` // the account, to take it out by
+	Name    string         `json:"namn,omitempty"`
+	Lagra   string         `json:"lagra,omitempty"` // progress last kept
+	Days    int            `json:"dagar"`           // days in a row
+	LastDay string         `json:"sistDag,omitempty"`
+	Level   int            `json:"nivaa"`
+	Points  int            `json:"poeng"`
+	Stars   int            `json:"stjerner"`
+	Lessons map[string]int `json:"leksjonar,omitempty"` // records
 	// what the pupil gets right and mixes up, as Gehørsanalyse reckons
 	// it (its /elev.json); left out when it does not answer
 	Analyse json.RawMessage `json:"analyse,omitempty"`
@@ -367,21 +367,21 @@ type pupil struct {
 const progressKey = "/gehoer-lagra/gehoer/framgang.json"
 
 // pupilOf reads what the teacher sees from the account's kept progress.
-func (s *server) pupilOf(konto string) pupil {
-	p := pupil{Elev: konto}
-	file := s.progressFile(konto)
+func (s *server) pupilOf(accountID string) pupil {
+	p := pupil{Pupil: accountID}
+	file := s.progressFile(accountID)
 	if st, err := os.Stat(file); err == nil {
 		p.Lagra = st.ModTime().UTC().Format(time.RFC3339)
 	}
 	var doc struct {
-		Namn  string            `json:"namn"`
-		Filer map[string]string `json:"filer"`
+		Name  string            `json:"namn"`
+		Files map[string]string `json:"filer"`
 	}
 	data, err := os.ReadFile(file)
 	if err != nil || json.Unmarshal(data, &doc) != nil {
 		return p
 	}
-	p.Namn = doc.Namn
+	p.Name = doc.Name
 	var g struct {
 		Stars      int            `json:"stars"`
 		Scores     map[string]int `json:"scores"`
@@ -390,24 +390,24 @@ func (s *server) pupilOf(konto string) pupil {
 		StreakDays int            `json:"streakDays"`
 		StreakLast string         `json:"streakLast"`
 	}
-	if json.Unmarshal([]byte(doc.Filer[progressKey]), &g) == nil {
-		p.Dagar, p.SistDag = g.StreakDays, g.StreakLast
-		p.Nivaa, p.Poeng, p.Stjerner = g.BestLevel, g.XP, g.Stars
-		p.Leksjonar = g.Scores
+	if json.Unmarshal([]byte(doc.Files[progressKey]), &g) == nil {
+		p.Days, p.LastDay = g.StreakDays, g.StreakLast
+		p.Level, p.Points, p.Stars = g.BestLevel, g.XP, g.Stars
+		p.Lessons = g.Scores
 	}
-	p.Analyse = s.analysis(konto)
+	p.Analyse = s.analysis(accountID)
 	return p
 }
 
 // analysis asks Gehørsanalyse, on the same machine, what the account
 // gets right and mixes up; nil when it is not asked or does not answer.
-func (s *server) analysis(konto string) json.RawMessage {
+func (s *server) analysis(accountID string) json.RawMessage {
 	if s.analyse == "" {
 		return nil
 	}
 	c := http.Client{Timeout: 3 * time.Second}
 	res, err := c.Get(s.analyse + "/elev.json?spelar=" +
-		url.QueryEscape("@"+konto))
+		url.QueryEscape("@"+accountID))
 	if err != nil {
 		return nil
 	}
@@ -425,10 +425,10 @@ func (s *server) showClass(w http.ResponseWriter, r *http.Request,
 	if !ok {
 		return
 	}
-	pupils := make([]pupil, 0, len(c.Elevar))
-	for _, e := range c.Elevar {
+	pupils := make([]pupil, 0, len(c.Pupils))
+	for _, e := range c.Pupils {
 		pupils = append(pupils, s.pupilOf(e))
 	}
-	writeJSON(w, map[string]any{"id": id, "namn": c.Namn, "kode": c.Kode,
+	writeJSON(w, map[string]any{"id": id, "namn": c.Name, "kode": c.Code,
 		"elevar": pupils})
 }

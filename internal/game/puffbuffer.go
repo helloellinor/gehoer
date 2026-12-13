@@ -51,14 +51,14 @@ var (
 	puffWant  []puffDraw // seen steady, to be stored
 	puffFrame int
 	// GEHOER_UTAN_PUFFLAGER=1: every sticker by the shader, to compare
-	utanPuffLager = os.Getenv("GEHOER_UTAN_PUFFLAGER") != ""
+	withoutPuffStore = os.Getenv("GEHOER_UTAN_PUFFLAGER") != ""
 )
 
 // drawPuffStored lays down the stored texture of the sticker d, and tells
 // whether there was one. A sticker without one is counted, and asked for
 // once it has been the same long enough.
 func drawPuffStored(d puffDraw) bool {
-	if utanPuffLager {
+	if withoutPuffStore {
 		return false
 	}
 	px := puffPx()

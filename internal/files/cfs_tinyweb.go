@@ -6,7 +6,7 @@ package files
 // Emscripten's files in memory, put there before the start
 // (build-wasm.sh), where raylib reads them too. Go's own way to
 // files there is WASI, which Emscripten does not give: so they are
-// read through C, and the game reads them through Inne as always.
+// read through C, and the game reads them through Embedded as always.
 
 // The three C functions are in web/wasm/glue.c, built by
 // Emscripten: written here they were built with WASI's headers, where
@@ -29,7 +29,7 @@ import (
 	"unsafe"
 )
 
-func init() { Inne = cfs{} }
+func init() { Embedded = cfs{} }
 
 // cfs is Emscripten's files, as an fs.FS.
 type cfs struct{}
