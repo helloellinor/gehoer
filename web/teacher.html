@@ -161,11 +161,11 @@ __STIL__
     return e;
   };
   let open = null;   // the class shown, its id
-  let klassa = null; // that class, as the server last gave it
-  let eleven = null; // the pupil shown, of klassa.elevar
+  let theClass = null; // that class, as the server last gave it
+  let thePupil = null; // the pupil shown, of theClass.elevar
 
   // when: today's clock, else the day
-  function når(iso) {
+  function when(iso) {
     if (!iso) return "–";
     const d = new Date(iso), no = new Date();
     return d.toDateString() === no.toDateString()
@@ -173,125 +173,125 @@ __STIL__
         { hour: "2-digit", minute: "2-digit" })
       : d.toLocaleDateString("nn-NO", { day: "numeric", month: "long" });
   }
-  // a number with its word: «3 dagar på rad»
-  const fakta = (n, ord) => {
+  // a number with its word: «3 dagar på row»
+  const fact = (n, ord) => {
     const s = el("span");
     s.append(el("b", n), " " + ord);
     return s;
   };
   const sum = (e) => {
-    const slag = e.analyse?.slag ?? [];
-    const alle = slag.reduce((s, x) => s + x.alle, 0);
-    const rett = slag.reduce((s, x) => s + x.rett, 0);
+    const kinds = e.analyse?.slag ?? [];
+    const alle = kinds.reduce((s, x) => s + x.alle, 0);
+    const rett = kinds.reduce((s, x) => s + x.rett, 0);
     return { alle, rett, del: alle ? Math.round(rett * 100 / alle) : null };
   };
   // the line of numbers about a pupil, on the card and over the forms
-  function tala(boks, e) {
+  function facts(box, e) {
     const { alle, del } = sum(e);
-    const sist = el("span", "sist øvd ");
-    sist.append(el("b", når(e.analyse?.sist || e.lagra)));
-    boks.replaceChildren(sist,
-      fakta(e.dagar, e.dagar === 1 ? "dag på rad" : "dagar på rad"),
-      fakta(e.nivaa, "nivå"), fakta(e.poeng, "poeng"),
-      fakta(alle, "svar"), fakta(del === null ? "–" : del + " %", "rett"));
+    const last = el("span", "sist øvd ");
+    last.append(el("b", when(e.analyse?.sist || e.lagra)));
+    box.replaceChildren(last,
+      fact(e.dagar, e.dagar === 1 ? "dag på rad" : "dagar på rad"),
+      fact(e.nivaa, "nivå"), fact(e.poeng, "poeng"),
+      fact(alle, "svar"), fact(del === null ? "–" : del + " %", "rett"));
   }
 
-  async function syn() {
+  async function render() {
     const inne = L.hasAccount();
     $("signed-out").hidden = inne;
     $("signed-in").hidden = !inne || !!open;
-    $("class").hidden = !inne || !open || !!eleven;
-    $("pupil").hidden = !inne || !eleven;
+    $("class").hidden = !inne || !open || !!thePupil;
+    $("pupil").hidden = !inne || !thePupil;
     $("sign-in").hidden = !L.canPasskey();
     if (!inne) return;
-    if (eleven) return synElev();
-    if (open) return synKlasse();
+    if (thePupil) return renderPupil();
+    if (open) return renderClass();
     let k;
-    try { k = await L.classes(); } catch { return syn(); } // session gone
-    const boks = $("classes");
-    boks.replaceChildren();
+    try { k = await L.classes(); } catch { return render(); } // session gone
+    const box = $("classes");
+    box.replaceChildren();
     for (const c of k.laerar) {
-      const kort = el("button", undefined, "card");
-      kort.type = "button";
+      const card = el("button", undefined, "card");
+      card.type = "button";
       const tal = el("div", undefined, "facts");
       const n = c.elevar ?? 0;
       tal.append(el("span", c.kode, "code"),
-        fakta(n, n === 1 ? "elev" : "elevar"));
-      kort.append(el("div", c.namn, "name"), tal);
-      kort.addEventListener("click", () => { open = c.id; syn(); });
-      boks.append(kort);
+        fact(n, n === 1 ? "elev" : "elevar"));
+      card.append(el("div", c.namn, "name"), tal);
+      card.addEventListener("click", () => { open = c.id; render(); });
+      box.append(card);
     }
   }
 
-  async function synKlasse() {
-    try { klassa = await L.classView(open); }
-    catch { open = klassa = null; return syn(); }
-    $("class-title").textContent = klassa.namn;
-    $("class-code").textContent = klassa.kode;
-    const boks = $("pupils");
-    boks.replaceChildren();
-    const elevar = [...klassa.elevar].sort((a, b) =>
+  async function renderClass() {
+    try { theClass = await L.classView(open); }
+    catch { open = theClass = null; return render(); }
+    $("class-title").textContent = theClass.namn;
+    $("class-code").textContent = theClass.kode;
+    const box = $("pupils");
+    box.replaceChildren();
+    const pupils = [...theClass.elevar].sort((a, b) =>
       (a.namn ?? "").localeCompare(b.namn ?? "", "nn"));
-    $("none").hidden = elevar.length > 0;
-    for (const e of elevar) {
-      const kort = el("button", undefined, "card");
-      kort.type = "button";
+    $("none").hidden = pupils.length > 0;
+    for (const e of pupils) {
+      const card = el("button", undefined, "card");
+      card.type = "button";
       const tal = el("div", undefined, "facts");
-      tala(tal, e);
-      kort.append(el("div", e.namn || "(utan namn)",
+      facts(tal, e);
+      card.append(el("div", e.namn || "(utan namn)",
         e.namn ? "name" : "name empty"), tal);
-      kort.addEventListener("click", () => { eleven = e; syn(); });
-      boks.append(kort);
+      card.addEventListener("click", () => { thePupil = e; render(); });
+      box.append(card);
     }
   }
 
   // every kind the pupil has answered, each form with its bar, the
   // weakest first; and under them what is taken for what, most first
-  function synElev() {
-    const e = eleven;
-    $("to-class").textContent = klassa.namn;
+  function renderPupil() {
+    const e = thePupil;
+    $("to-class").textContent = theClass.namn;
     $("pupil-name").textContent = e.namn || "(utan namn)";
-    tala($("pupil-facts"), e);
-    const boks = $("pupil-kinds");
-    boks.replaceChildren();
-    const slag = e.analyse?.slag ?? [];
-    $("pupil-empty").hidden = slag.length > 0;
-    for (const s of slag) {
-      boks.append(el("h3", `${s.namn} · ${s.rett} av ${s.alle} rette`));
-      const former = [...s.former].sort((a, b) =>
+    facts($("pupil-facts"), e);
+    const box = $("pupil-kinds");
+    box.replaceChildren();
+    const kinds = e.analyse?.slag ?? [];
+    $("pupil-empty").hidden = kinds.length > 0;
+    for (const s of kinds) {
+      box.append(el("h3", `${s.namn} · ${s.rett} av ${s.alle} rette`));
+      const forms = [...s.former].sort((a, b) =>
         a.prosent - b.prosent || b.alle - a.alle);
-      for (const f of former) {
-        const rad = el("div", undefined, "form");
-        const stolpe = el("div", undefined, "bar");
+      for (const f of forms) {
+        const row = el("div", undefined, "form");
+        const bar = el("div", undefined, "bar");
         const i = el("i", undefined,
           f.prosent < 50 ? "low" : f.prosent < 80 ? "middle" : "");
         i.style.width = f.prosent + "%";
-        stolpe.append(i);
-        rad.append(el("span", f.namn, "what"), stolpe,
+        bar.append(i);
+        row.append(el("span", f.namn, "what"), bar,
           el("span", `${f.rett} av ${f.alle}`, "count"));
-        boks.append(rad);
+        box.append(row);
       }
       // what was heard, what was answered, how often: rows like the
       // forms', under a word of their own
-      if (s.blandar.length) boks.append(el("p", "Blandar", "subhead"));
+      if (s.blandar.length) box.append(el("p", "Blandar", "subhead"));
       for (const b of s.blandar) {
-        const rad = el("div", undefined, "mixup");
+        const row = el("div", undefined, "mixup");
         const kva = el("span", undefined, "what");
         kva.append(b.av, el("i", "→"), b.med);
-        rad.append(kva, el("span", b.gonger + " ×", "count"));
-        boks.append(rad);
+        row.append(kva, el("span", b.gonger + " ×", "count"));
+        box.append(row);
       }
     }
   }
 
-  const etter = (ok) => { $("signin-failed").hidden = !!ok; syn(); };
+  const after = (ok) => { $("signin-failed").hidden = !!ok; render(); };
   $("sign-in").addEventListener("click", async () => {
-    try { await L.signIn(); etter(L.hasAccount()); }
-    catch (e) { if (e?.name !== "NotAllowedError") etter(false); }
+    try { await L.signIn(); after(L.hasAccount()); }
+    catch (e) { if (e?.name !== "NotAllowedError") after(false); }
   });
   $("code-ok").addEventListener("click", async () => {
-    try { await L.signInWithCode($("code-field").value); etter(L.hasAccount()); }
-    catch { etter(false); }
+    try { await L.signInWithCode($("code-field").value); after(L.hasAccount()); }
+    catch { after(false); }
   });
   $("code-field").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("code-ok").click();
@@ -309,39 +309,39 @@ __STIL__
         $("new-code").hidden = false;
       }
     }
-    syn();
+    render();
   });
   $("sign-out").addEventListener("click", async () => {
     await L.signOut();
-    open = klassa = eleven = null;
-    syn();
+    open = theClass = thePupil = null;
+    render();
   });
   $("new-class").addEventListener("click", async () => {
     const namn = $("class-name").value.trim();
     if (!namn) return;
     await L.newClass(namn).catch(() => {});
     $("class-name").value = "";
-    syn();
+    render();
   });
   $("class-name").addEventListener("keydown", (e) => {
     if (e.key === "Enter") $("new-class").click();
   });
-  $("back").addEventListener("click", () => { open = klassa = null; syn(); });
-  $("to-class").addEventListener("click", () => { eleven = null; syn(); });
-  $("refresh").addEventListener("click", () => synKlasse());
+  $("back").addEventListener("click", () => { open = theClass = null; render(); });
+  $("to-class").addEventListener("click", () => { thePupil = null; render(); });
+  $("refresh").addEventListener("click", () => renderClass());
   $("delete").addEventListener("click", async () => {
     if (!confirm("Slette klassa? Elevane mister ingenting.")) return;
     await L.deleteClass(open).catch(() => {});
-    open = klassa = null;
-    syn();
+    open = theClass = null;
+    render();
   });
   $("remove").addEventListener("click", async () => {
-    if (!confirm(`Ta ${eleven.namn || "eleven"} ut av klassa?`)) return;
-    await L.removePupil(open, eleven.elev).catch(() => {});
-    eleven = null;
-    syn();
+    if (!confirm(`Ta ${thePupil.namn || "eleven"} ut av klassa?`)) return;
+    await L.removePupil(open, thePupil.elev).catch(() => {});
+    thePupil = null;
+    render();
   });
-  syn();
+  render();
 </script>
 </body>
 </html>
