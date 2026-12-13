@@ -14,54 +14,54 @@
 set -e
 cd "$(dirname "$0")/.."
 
-UT=build/tinyweb-side
-rm -rf "$UT"
-mkdir -p "$UT/finger" "$UT/mus" "$UT/piano"
+OUT=build/tinyweb-side
+rm -rf "$OUT"
+mkdir -p "$OUT/finger" "$OUT/mus" "$OUT/piano"
 
 TINYWEB_THREADS=1 TINYWEB_TOUCH=1 scripts/build-wasm.sh >/dev/null
 F=build/tinyweb-trad-ut-touch
-cp "$F/index.js" "$F/index.wasm" "$UT/finger/"
+cp "$F/index.js" "$F/index.wasm" "$OUT/finger/"
 # the fonts, the pictures and the recordings: the same for both, once
-cp "$F/index.data" "$UT/"
+cp "$F/index.data" "$OUT/"
 TINYWEB_THREADS=1 scripts/build-wasm.sh >/dev/null
 M=build/tinyweb-trad-ut
-cp "$M/index.js" "$M/index.wasm" "$UT/mus/"
+cp "$M/index.js" "$M/index.wasm" "$OUT/mus/"
 
 # a new name for every build, so a browser never runs an old one
-V=$(cat "$UT/finger/index.wasm" "$UT/mus/index.wasm" "$UT/index.data" \
+V=$(cat "$OUT/finger/index.wasm" "$OUT/mus/index.wasm" "$OUT/index.data" \
 	web/wasm/start.js web/loading.js web/account.js web/index.html \
 	web/teacher.html |
 	shasum | cut -c1-12)
 
 # the page's own helpers, each asked for by the build's name
 sed -e "s|__V__|$V|" -e "s|\"./loading.js\"|\"./loading.js?v=$V\"|" \
-	web/wasm/start.js > "$UT/start.js"
+	web/wasm/start.js > "$OUT/start.js"
 sed "s|\"./puff-worker.js\"|\"./puff-worker.js?v=$V\"|" \
-	web/loading.js > "$UT/loading.js"
-cp web/account.js web/puff-worker.js "$UT/"
+	web/loading.js > "$OUT/loading.js"
+cp web/account.js web/puff-worker.js "$OUT/"
 # the loading picture draws its staff in Leland, and the name and the
 # button in the game's own fonts
 cp assets/fonts/Leland/Leland.otf assets/fonts/hus/UnionGothic-Logo.ttf \
-	assets/fonts/hus/Ubuntu-M.ttf "$UT/"
+	assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
 # the tones of its scale (web/loading.js, NOTES), tuned by
 # bake-assets.sh (build/piano-stemd)
 for m in $(grep -o 'midi: [0-9]*' web/loading.js | grep -o '[0-9]*' |
 	sort -u); do
-	cp "build/piano-stemd/$m.mp3" "$UT/piano/"
+	cp "build/piano-stemd/$m.mp3" "$OUT/piano/"
 done
 # the icon, for a phone's home screen
-cp web/manifest.json "$UT/"
-go run ./cmd/icon -flat build/icon-1024.png "$UT"
+cp web/manifest.json "$OUT/"
+go run ./cmd/icon -flat build/icon-1024.png "$OUT"
 
-go run ./cmd/webpage "$V" < web/index.html > "$UT/index.html"
+go run ./cmd/webpage "$V" < web/index.html > "$OUT/index.html"
 # the teacher's page (Sak 218), in the way in's own style
-go run ./cmd/webpage -laerar "$V" < web/index.html > "$UT/teacher.html"
+go run ./cmd/webpage -laerar "$V" < web/index.html > "$OUT/teacher.html"
 
 # the game is kept on the device (web/sw.js) until a new build is out:
 # every file of the build, those asked for by name with it
-FILER=$(cd "$UT" && find . -type f ! -name index.html | LC_ALL=C sort |
+FILES=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort |
 	sed -E "s#^(\./(.*\.js|.*\.wasm|index\.data))\$#\1?v=$V#" |
 	sed 's|.*|"&"|' | paste -sd, -)
-sed -e "s|__VERSJON__|$V|" -e "s|__FILER__|[$FILER]|" web/sw.js \
-	> "$UT/sw.js"
-echo "Built $UT"
+sed -e "s|__VERSJON__|$V|" -e "s|__FILER__|[$FILES]|" web/sw.js \
+	> "$OUT/sw.js"
+echo "Built $OUT"

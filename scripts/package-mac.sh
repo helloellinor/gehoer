@@ -27,7 +27,7 @@ cp -R assets/stemme "$R/assets/"
 # the baked metal (internal/game/baked.go): without them the Mac worked each out
 # in mid-game, and the game froze as a combo came near (Sak 200)
 [ -n "$(ls assets/baked 2>/dev/null)" ] || {
-	echo "ingen bakte bilete i assets/baked: køyr bake-assets.sh" >&2
+	echo "no baked pictures in assets/baked: run scripts/bake-assets.sh" >&2
 	exit 1
 }
 cp -R assets/baked "$R/assets/"
