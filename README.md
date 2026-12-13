@@ -89,7 +89,7 @@ These places name the domain the game lives on today and must change:
 
 - `cmd/server/main.go`: `rpID` and `origins` (passkeys belong to a
   domain)
-- `web/account.js`: `RP`
+- `web/account.js`: `SITE`
 - `web/index.html`: the line that sends the HTTP address on to HTTPS
 - `cmd/gehoer/newversion_mac.go`: where the Mac app asks for a newer
   version

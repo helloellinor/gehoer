@@ -187,5 +187,7 @@ func main() {
 		}
 		fmt.Printf("| %d | %s | %s | %s |\n", t.line, cell(t.s), cell(nb[i]), cell(e))
 	}
-	fmt.Fprintf(os.Stderr, "%d texts, %d marked «?»\n", len(all), doubts)
+	webN, webMissing := printWeb(cell)
+	fmt.Fprintf(os.Stderr, "%d texts, %d marked «?»\n",
+		len(all)+webN, doubts+webMissing)
 }
