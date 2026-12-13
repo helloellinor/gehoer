@@ -1,0 +1,2074 @@
+# Gehør's texts: the game's, and the two web pages'.
+#
+# Each text is four lines. The line with = is the text as the code has
+# it: leave that one alone. Rewrite the other three freely:
+#
+#   nn  what is shown in nynorsk
+#   nb  what is shown in bokmål
+#   en  what is shown in English
+#
+# %d and %s stand for a number or a word the game puts in: keep them.
+# A text in "quotes" begins or ends with a space, which the quotes keep.
+# Lines that begin with # are notes, and ## names where the texts under
+# it come from.
+#
+# The game and the pages take the texts from here when they are built.
+
+
+## blitz.go
+
+= Nivå %d
+nn Nivå %d
+nb Nivå %d
+en Level %d
+
+= "komma "
+nn "komma "
+nb "komma "
+en "komma "
+
+= Nivå-ord
+nn Nivå-ord
+nb Nivå-ord
+en Nivå-ord
+
+= "Nytt: "
+nn "Nytt: "
+nb "Nytt: "
+en "New: "
+
+= Kjapp deg!
+nn Kjapp deg!
+nb Kjapp deg!
+en Hurry up!
+
+= Ein gong til
+nn Ein gong til
+nb En gang til
+en Once more
+
+= Ein gong til?
+nn Ein gong til?
+nb En gang til?
+en One more time?
+
+= Godt forsøk!
+nn Godt forsøk!
+nb Godt forsøk!
+en Good try!
+
+= nivå
+nn nivå
+nb nivå
+en level
+
+= lengste kombo
+nn lengste kombo
+nb lengste kombo
+en longest combo
+
+= Høyr skilnaden
+nn Høyr skilnaden
+nb Hør forskjellen
+en Hear the difference
+
+
+## cards.go
+
+= om 1 minutt
+nn om 1 minutt
+nb om 1 minutt
+en in 1 minute
+
+= om %d minutt
+nn om %d minutt
+nb om %d minutt
+en in %d minutes
+
+= om %d timar
+nn om %d timar
+nb om %d timer
+en in %d hours
+
+= om 1 time
+nn om 1 time
+nb om 1 time
+en in 1 hour
+
+= om %d dagar
+nn om %d dagar
+nb om %d dager
+en in %d days
+
+
+## circleoffifths.go
+
+= "du svara: "
+nn "du svara: "
+nb "du svarte: "
+en "you answered: "
+
+= "rett: "
+nn "rett: "
+nb "riktig: "
+en "correct: "
+
+
+## collection.go
+
+= Sølv
+nn Sølv
+nb Sølv
+en Silver
+
+= F-nøkkel
+nn F-nøkkel
+nb F-nøkkel
+en Bass clef
+
+= Ny medalje!
+nn Ny medalje!
+nb Ny medalje!
+en New medal!
+
+
+## draw.go
+
+= Bokmål
+nn Bokmål
+nb Bokmål
+en Bokmål
+
+= På
+nn På
+nb På
+en On
+
+= Fri øving
+nn Fri øving
+nb Fri øving
+en Free practice
+
+= Spel om att
+nn Spel om att
+nb Spill igjen
+en Play again
+
+= vesle ...
+nn vesle ...
+nb liten ...
+en minor ...
+
+= Hald fram
+nn Hald fram
+nb Fortsett
+en Continue
+
+= Sjå resultatet
+nn Sjå resultatet
+nb Se resultatet
+en See the result
+
+= Hopp over bonus
+nn Hopp over bonus
+nb Hopp over bonus
+en Skip bonus
+
+= Ingen kort enno
+nn Ingen kort enno
+nb Ingen kort ennå
+en No cards yet
+
+= Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.
+nn Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.
+nb Hvert intervall, hver akkord og hver skala du møter i en leksjon, blir et kort her.
+en Every interval, chord and scale you meet in a lesson becomes a card here.
+
+= Ferdig for no
+nn Ferdig for no
+nb Ferdig for nå
+en Done for now
+
+= %d av %d rette i denne økta.
+nn %d av %d rette i denne økta.
+nb %d av %d riktige i denne økten.
+en %d of %d right this session.
+
+= "Neste kort er klart "
+nn "Neste kort er klart "
+nb "Neste kort er klart "
+en "Next card is ready "
+
+
+## exercise_mac.go
+
+= Strålande!
+nn Strålande!
+nb Strålende!
+en Brilliant!
+
+
+## fonts.go
+
+= ehør
+nn ehør
+nb ehør
+en ehør
+
+= heim.logo.ståande
+nn heim.logo.ståande
+nb hjem.logo.ståande
+en home.logo.ståande
+
+= Gehør
+nn Gehør
+nb Gehør
+en Gehør
+
+
+## game.go
+
+= Ikkje sant?
+nn Ikkje sant?
+nb Ikke sant?
+en Right?
+
+= "fall2 "
+nn "fall2 "
+nb "fall2 "
+en "fall2 "
+
+
+## habit.go
+
+= Ny dag
+nn Ny dag
+nb Ny dag
+en New day
+
+= Dagens mål!
+nn Dagens mål!
+nb Dagens mål!
+en Today's goal!
+
+
+## home.go
+
+= heim.notelinjer.marg.ståande
+nn heim.notelinjer.marg.ståande
+nb hjem.notelinjer.marg.ståande
+en home.notelinjer.marg.ståande
+
+= heim.logo.ned.ståande
+nn heim.logo.ned.ståande
+nb hjem.logo.ned.ståande
+en home.logo.ned.ståande
+
+= Det du har lært, att før du gløymer det.
+nn Det du har lært, att før du gløymer det.
+nb Det du har lært, igjen før du glemmer det.
+en What you have learned, again before you forget it.
+
+= Ingen kort enno. Ta ein leksjon først.
+nn Ingen kort enno. Ta ein leksjon først.
+nb Ingen kort ennå. Ta en leksjon først.
+en No cards yet. Take a lesson first.
+
+= "Ingenting no. Neste kort "
+nn "Ingenting no. Neste kort "
+nb "Ingenting nå. Neste kort "
+en "Nothing now. Next card "
+
+= %d kort er klare no
+nn %d kort er klare no
+nb %d kort er klare nå
+en %d cards are ready now
+
+= Medaljene dine.
+nn Medaljene dine.
+nb Medaljene dine.
+en Your medals.
+
+= Det du forvekslar oftast.
+nn Det du forvekslar oftast.
+nb Det du forveksler oftest.
+en What you mix up most.
+
+
+## juice.go
+
+= Ny rekord!
+nn Ny rekord!
+nb Ny rekord!
+en New record!
+
+= No fekk du ein %d-ar!
+nn No fekk du ein %d-ar!
+nb Nå fekk du en %d-ar!
+en Now you got a %d-ar!
+
+= Du er elektrisk!
+nn Du er elektrisk!
+nb Du er elektrisk!
+en You're electric!
+
+= Rått!
+nn Rått!
+nb Rått!
+en Wicked!
+
+= "rim "
+nn "rim "
+nb "rim "
+en "rim "
+
+= Kombo broten
+nn Kombo broten
+nb Kombo brutt
+en Combo broken
+
+= Sånn, ja!
+nn Sånn, ja!
+nb Sånn, ja!
+en That's it!
+
+= rein kvart
+nn rein kvart
+nb ren kvart
+en perfect fourth
+
+= Du er smart
+nn Du er smart
+nb Du er smart
+en You're smart
+
+= vesle sekst
+nn vesle sekst
+nb liten sekst
+en minor sixth
+
+= Dine evner veks
+nn Dine evner veks
+nb Dine evner veks
+en Dine evner veks
+
+= stor sekst
+nn stor sekst
+nb stor sekst
+en major sixth
+
+= rein kvint
+nn rein kvint
+nb ren kvint
+en perfect fifth
+
+= stor septim
+nn stor septim
+nb stor septim
+en major seventh
+
+
+## keysignatures.go
+
+= " kryss"
+nn " kryss"
+nb " kryss"
+en " sharps"
+
+= Faste forteikn
+nn Faste forteikn
+nb Faste fortegn
+en Key signatures
+
+
+## mac.go
+
+= mac.piano.høgd
+nn mac.piano.høgd
+nb mac.piano.høgd
+en mac.piano.høgd
+
+
+## metalface.go
+
+= Børsta
+nn Børsta
+nb Børsta
+en Brushed
+
+
+## newversion.go
+
+= Ny versjon
+nn Ny versjon
+nb Ny versjon
+en New version
+
+= Hentar …
+nn Hentar …
+nb Hentar …
+en Fetching …
+
+
+## programs.go
+
+= forstørra sekund
+nn forstørra sekund
+nb forstørret sekund
+en augmented second
+
+= forminska ters
+nn forminska ters
+nb forminsket ters
+en diminished third
+
+= forstørra ters
+nn forstørra ters
+nb forstørret ters
+en augmented third
+
+= forminska kvart
+nn forminska kvart
+nb forminsket kvart
+en diminished fourth
+
+= forstørra kvart
+nn forstørra kvart
+nb forstørret kvart
+en augmented fourth
+
+= forminska kvint
+nn forminska kvint
+nb forminsket kvint
+en diminished fifth
+
+= forstørra kvint
+nn forstørra kvint
+nb forstørret kvint
+en augmented fifth
+
+= forminska sekst
+nn forminska sekst
+nb forminsket sekst
+en diminished sixth
+
+= forstørra sekst
+nn forstørra sekst
+nb forstørret sekst
+en augmented sixth
+
+= forminska septim
+nn forminska septim
+nb forminsket septim
+en diminished seventh
+
+= forminska oktav
+nn forminska oktav
+nb forminsket oktav
+en diminished octave
+
+= forstørra
+nn forstørra
+nb forstørret
+en augmented
+
+= naturleg moll
+nn naturleg moll
+nb naturlig moll
+en natural minor
+
+= harmonisk moll
+nn harmonisk moll
+nb harmonisk moll
+en harmonic minor
+
+= melodisk moll
+nn melodisk moll
+nb melodisk moll
+en melodic minor
+
+= Frå kvint og oktav til alle tolv intervalla, i G- og F-nøkkel.
+nn Frå kvint og oktav til alle tolv intervalla, i G- og F-nøkkel.
+nb Fra kvint og oktav til alle tolv intervallene, i G- og F-nøkkel.
+en From fifth and octave to all twelve intervals, in treble and bass clef.
+
+= G-nøkkel
+nn G-nøkkel
+nb G-nøkkel
+en Treble clef
+
+= Les utan lyd
+nn Les utan lyd
+nb Les uten lyd
+en Read in silence
+
+= Tonekjønn
+nn Tonekjønn
+nb Tonekjønn
+en Major or minor
+
+= Dur mot moll på gehør, og dei sju tonetrinna.
+nn Dur mot moll på gehør, og dei sju tonetrinna.
+nb Dur mot moll på gehør, og de sju tonetrinna.
+en Major against minor by ear, and the seven scale degrees.
+
+= Frå kvint og oktav til alle tolv intervalla, oppover, nedover og i samklang.
+nn Frå kvint og oktav til alle tolv intervalla, oppover, nedover og i samklang.
+nb Fra kvint og oktav til alle tolv intervallene, oppover, nedover og i samklang.
+en From fifth and octave to all twelve intervals, ascending, descending and harmonic.
+
+= Rein kvint og rein oktav
+nn Rein kvint og rein oktav
+nb Ren kvint og ren oktav
+en Perfect fifth and perfect octave
+
+= Stor ters og rein kvint
+nn Stor ters og rein kvint
+nb Stor ters og ren kvint
+en Major third and perfect fifth
+
+= Rein kvart og rein kvint
+nn Rein kvart og rein kvint
+nb Ren kvart og ren kvint
+en Perfect fourth and perfect fifth
+
+= Kvart, kvint og oktav
+nn Kvart, kvint og oktav
+nb Kvart, kvint og oktav
+en Fourth, fifth and octave
+
+= Ters, kvart, kvint og oktav
+nn Ters, kvart, kvint og oktav
+nb Ters, kvart, kvint og oktav
+en Third, fourth, fifth and octave
+
+= Vesle og store ters
+nn Vesle og store ters
+nb Liten og stor ters
+en Minor and major third
+
+= Vesle og store sekund
+nn Vesle og store sekund
+nb Liten og stor sekund
+en Minor and major second
+
+= Sekundar og tersar
+nn Sekundar og tersar
+nb Sekunder og terser
+en Seconds and thirds
+
+= Tritonus mellom kvart og kvint
+nn Tritonus mellom kvart og kvint
+nb Tritonus mellom kvart og kvint
+en Tritone between fourth and fifth
+
+= Vesle og store sekst
+nn Vesle og store sekst
+nb Liten og stor sekst
+en Minor and major sixth
+
+= Vesle og store septim
+nn Vesle og store septim
+nb Liten og stor septim
+en Minor and major seventh
+
+= Sekstar og septimar
+nn Sekstar og septimar
+nb Sekster og septimer
+en Sixths and sevenths
+
+= Alle intervall oppover
+nn Alle intervall oppover
+nb Alle intervall oppover
+en All intervals ascending
+
+= Alle intervall nedover
+nn Alle intervall nedover
+nb Alle intervall nedover
+en All intervals descending
+
+= Alle intervall i samklang
+nn Alle intervall i samklang
+nb Alle intervall i samklang
+en All intervals harmonic
+
+= Les: sekundar og tersar
+nn Les: sekundar og tersar
+nb Les: sekunder og terser
+en Read: seconds and thirds
+
+= Les: tersar og kvartar
+nn Les: tersar og kvartar
+nb Les: terser og kvartar
+en Read: thirds and fourths
+
+= Les: kvartar og kvintar
+nn Les: kvartar og kvintar
+nb Les: kvartar og kvintar
+en Read: fourths and fifths
+
+= Les: sekstar og septimar
+nn Les: sekstar og septimar
+nb Les: sekster og septimer
+en Read: sixths and sevenths
+
+= Les: septimar og oktav
+nn Les: septimar og oktav
+nb Les: septimer og oktav
+en Read: sevenths and octave
+
+= Les: alle forstørra og forminska
+nn Les: alle forstørra og forminska
+nb Les: alle forstørret og forminsket
+en Read: all augmented and diminished
+
+= Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.
+nn Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.
+nb Intervallene i F-nøkkel, to oktavar lågare: fra kvint og oktav til alle tolv.
+en The intervals in bass clef, two octaves lower: from fifth and octave to all twelve.
+
+= Halvt steg mot heilt steg på ein stige, før notelinja.
+nn Halvt steg mot heilt steg på ein stige, før notelinja.
+nb Halvt steg mot helt steg på en stige, før notelinja.
+en Half step against whole step on a ladder, before the staff.
+
+= Begge nøklane
+nn Begge nøklane
+nb Begge nøklane
+en Both clefs
+
+= Sjå notane og bestem intervallet, så lyder det som fasit.
+nn Sjå notane og bestem intervallet, så lyder det som fasit.
+nb Se notane og bestem intervallet, så lyder det som fasit.
+en Read the notes and name the interval; then it sounds as the answer.
+
+= Kvartar og kvintar
+nn Kvartar og kvintar
+nb Kvartar og kvintar
+en Fourths and fifths
+
+= Alle intervall
+nn Alle intervall
+nb Alle intervall
+en All intervals
+
+= Treklangar først, så sus-akkordar og firklangar. Brotne akkordar før samklang.
+nn Treklangar først, så sus-akkordar og firklangar. Brotne akkordar før samklang.
+nb Treklanger først, så sus-akkorder og firklanger. Brutte akkorder før samklang.
+en Triads first, then sus chords and seventh chords. Broken chords before block chords.
+
+= Dur og moll, broten akkord
+nn Dur og moll, broten akkord
+nb Dur og moll, brutt akkord
+en Major and minor, broken chord
+
+= Dur og moll, samklang
+nn Dur og moll, samklang
+nb Dur og moll, samklang
+en Major and minor, block chord
+
+= Dur, moll og forminska
+nn Dur, moll og forminska
+nb Dur, moll og forminsket
+en Major, minor and diminished
+
+= Dur, moll og forstørra
+nn Dur, moll og forstørra
+nb Dur, moll og forstørret
+en Major, minor and augmented
+
+= Dei fire treklangane
+nn Dei fire treklangane
+nb De fire treklangene
+en The four triads
+
+= Sus4 og sus2 mot dur
+nn Sus4 og sus2 mot dur
+nb Sus4 og sus2 mot dur
+en Sus4 and sus2 against major
+
+= Treklangar og sus-akkordar
+nn Treklangar og sus-akkordar
+nb Treklanger og sus-akkorder
+en Triads and sus chords
+
+= Dur og dominantseptim
+nn Dur og dominantseptim
+nb Dur og dominantseptim
+en Major and dominant seventh
+
+= Dominantseptim og maj7
+nn Dominantseptim og maj7
+nb Dominantseptim og maj7
+en Dominant seventh and maj7
+
+= Moll7, dominantseptim og maj7
+nn Moll7, dominantseptim og maj7
+nb Moll7, dominantseptim og maj7
+en Min7, dominant seventh and maj7
+
+= Halvforminska og forminska septim
+nn Halvforminska og forminska septim
+nb Halvforminsket og forminsket septim
+en Half-diminished and diminished seventh
+
+= Dei fem firklangane
+nn Dei fem firklangane
+nb De fem firklangene
+en The five seventh chords
+
+= Alle akkordar
+nn Alle akkordar
+nb Alle akkorder
+en All chords
+
+= Dur og moll i omvending
+nn Dur og moll i omvending
+nb Dur og moll i omvending
+en Major and minor inverted
+
+= Dei fire treklangane i omvending
+nn Dei fire treklangane i omvending
+nb De fire treklangene i omvending
+en The four triads inverted
+
+= Firklangar i omvending
+nn Firklangar i omvending
+nb Firklanger i omvending
+en Seventh chords inverted
+
+= Dur og dei tre mollskalaene, pentatone skalaer og kyrkjetoneartane.
+nn Dur og dei tre mollskalaene, pentatone skalaer og kyrkjetoneartane.
+nb Dur og de tre mollskalaene, pentatone skalaer og kirketoneartene.
+en Major and the three minor scales, pentatonic scales and the church modes.
+
+= Dur og naturleg moll
+nn Dur og naturleg moll
+nb Dur og naturlig moll
+en Major and natural minor
+
+= Naturleg og harmonisk moll
+nn Naturleg og harmonisk moll
+nb Naturlig og harmonisk moll
+en Natural and harmonic minor
+
+= Dei tre mollskalaene
+nn Dei tre mollskalaene
+nb De tre mollskalaene
+en The three minor scales
+
+= Dur og dei tre mollskalaene
+nn Dur og dei tre mollskalaene
+nb Dur og de tre mollskalaene
+en Major and the three minor scales
+
+= Durpentaton og mollpentaton
+nn Durpentaton og mollpentaton
+nb Durpentaton og mollpentaton
+en Major pentatonic and minor pentatonic
+
+= Dur, lydisk og miksolydisk
+nn Dur, lydisk og miksolydisk
+nb Dur, lydisk og miksolydisk
+en Major, Lydian and Mixolydian
+
+= Naturleg moll, dorisk og frygisk
+nn Naturleg moll, dorisk og frygisk
+nb Naturlig moll, dorisk og frygisk
+en Natural minor, Dorian and Phrygian
+
+= Dei sju kyrkjetoneartane
+nn Dei sju kyrkjetoneartane
+nb De sju kirketoneartene
+en The seven church modes
+
+= Alle skalaer oppover
+nn Alle skalaer oppover
+nb Alle skalaer oppover
+en All scales ascending
+
+= Alle skalaer nedover
+nn Alle skalaer nedover
+nb Alle skalaer nedover
+en All scales descending
+
+= Forteikna til kvar toneart, og den parallelle mollen.
+nn Forteikna til kvar toneart, og den parallelle mollen.
+nb Forteikna til hver toneart, og den parallelle mollen.
+en The key signature of every key, and its relative minor.
+
+= Inga eller eitt forteikn
+nn Inga eller eitt forteikn
+nb Ingen eller ett fortegn
+en None or one sharp or flat
+
+= Opp til tre
+nn Opp til tre
+nb Opp til tre
+en Up to three
+
+= Opp til fem
+nn Opp til fem
+nb Opp til fem
+en Up to five
+
+= Alle toneartane
+nn Alle toneartane
+nb Alle toneartane
+en All the keys
+
+= Høyr ein skala og svar om han går i dur eller moll.
+nn Høyr ein skala og svar om han går i dur eller moll.
+nb Hør en skala og svar om han går i dur eller moll.
+en Hear a scale and answer whether it is major or minor.
+
+= Dur og harmonisk moll
+nn Dur og harmonisk moll
+nb Dur og harmonisk moll
+en Major and harmonic minor
+
+= Dur og melodisk moll
+nn Dur og melodisk moll
+nb Dur og melodisk moll
+en Major and melodic minor
+
+= Høyr ein treklang og svar dur eller moll, slik prøva spør.
+nn Høyr ein treklang og svar dur eller moll, slik prøva spør.
+nb Hør en treklang og svar dur eller moll, slik prøva spør.
+en Hear a triad and answer major or minor, as the exam asks.
+
+= Dur og moll i samklang
+nn Dur og moll i samklang
+nb Dur og moll i samklang
+en Major and minor i harmonic
+
+= Dur og moll, brotne
+nn Dur og moll, brotne
+nb Dur og moll, brotne
+en Major and minor, broken
+
+= Ein kadens set tonearten, så kjem éin tone: kva trinn er han?
+nn Ein kadens set tonearten, så kjem éin tone: kva trinn er han?
+nb En kadens set tonearten, så kommer éin tone: hva trinn er han?
+en A cadence sets the key, then one tone comes: which degree is it?
+
+= C, E og G
+nn C, E og G
+nb C, E og G
+en C, E and G
+
+= C, F og G
+nn C, F og G
+nb C, F og G
+en C, F and G
+
+= C, D og E
+nn C, D og E
+nb C, D og E
+en C, D and E
+
+= Frå C til G
+nn Frå C til G
+nb Fra C til G
+en From C to G
+
+= G, A, H og C
+nn G, A, H og C
+nb G, A, H og C
+en G, A, B and C
+
+= Alle sju i C-dur
+nn Alle sju i C-dur
+nb Alle sju i C-dur
+en All seven in C major
+
+= Alle sju i fleire toneartar
+nn Alle sju i fleire toneartar
+nb Alle sju i fleire toneartar
+en All seven in several keys
+
+= Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?
+nn Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?
+nb En kadens set tonearten, så kommer en kadens i en nabotoneart: hva for en?
+en A cadence sets the key, then a cadence in a neighbouring key: which one?
+
+= G og F: eitt steg kvar veg
+nn G og F: eitt steg kvar veg
+nb G og F: eitt steg hver vei
+en G and F: one step each way
+
+= Les: C, G og F
+nn Les: C, G og F
+nb Les: C, G og F
+en Read: C, G and F
+
+= C og parallellen a-moll
+nn C og parallellen a-moll
+nb C og parallellen a-moll
+en C and its relative, A minor
+
+= G, F og a-moll
+nn G, F og a-moll
+nb G, F og a-moll
+en G, F and A minor
+
+= Les: dur og parallellar
+nn Les: dur og parallellar
+nb Les: dur og parallellar
+en Read: major and relatives
+
+= Mollnaboane a, e og d
+nn Mollnaboane a, e og d
+nb Mollnaboane a, e og d
+en The minor neighbours A, E and D
+
+= Alle naboane til C
+nn Alle naboane til C
+nb Alle naboane til C
+en All the neighbours of C
+
+= Les: fleire toneartar
+nn Les: fleire toneartar
+nb Les: fleire toneartar
+en Read: several keys
+
+= Naboane i fleire toneartar
+nn Naboane i fleire toneartar
+nb Naboane i fleire toneartar
+en The neighbours in more keys
+
+= Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med.
+nn Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med.
+nb Alle intervallene uten ende. Vel selv retning og hvilke intervaller som er med.
+en All the intervals, without end. Choose the direction and which intervals are in.
+
+= Alle akkordane utan ende. Vel sjølv kva som er med.
+nn Alle akkordane utan ende. Vel sjølv kva som er med.
+nb Alle akkordane uten ende. Vel selv hva som er med.
+en All the chords, without end. Choose which are in.
+
+= Alle skalaene utan ende. Vel sjølv kva som er med.
+nn Alle skalaene utan ende. Vel sjølv kva som er med.
+nb Alle skalaene uten ende. Vel selv hva som er med.
+en All the scales, without end. Choose which are in.
+
+= Alle sju trinna utan ende, i fleire toneartar.
+nn Alle sju trinna utan ende, i fleire toneartar.
+nb Alle sju trinna uten ende, i fleire toneartar.
+en All seven degrees, without end, in several keys.
+
+= Alle naboane utan ende, i fleire toneartar.
+nn Alle naboane utan ende, i fleire toneartar.
+nb Alle naboane uten ende, i fleire toneartar.
+en All the neighbours, without end, in several keys.
+
+
+## rank.go
+
+= Lærling
+nn Lærling
+nb Lærling
+en Apprentice
+
+
+## reminder.go
+
+= Det er tid for gjentaking.
+nn Det er tid for gjentaking.
+nb Det er tid for gjentagelse.
+en It's time for review.
+
+
+## rhythm.go
+
+= Ta og ta-ka
+nn Ta og ta-ka
+nb Ta og ta-ka
+en Ta and ta-ka
+
+= Slaget og dei to halvdelane av det.
+nn Slaget og dei to halvdelane av det.
+nb Slaget og de to halvdelane av det.
+en The beat and its two halves.
+
+= Tredelt takt
+nn Tredelt takt
+nb Tredelt takt
+en Triple meter
+
+= Slaget delt i tre: ta-ka-da.
+nn Slaget delt i tre: ta-ka-da.
+nb Slaget delt i tre: ta-ka-da.
+en The beat in three: ta-ka-da.
+
+= Slaget delt i fire: ti-ki-ti-ki.
+nn Slaget delt i fire: ti-ki-ti-ki.
+nb Slaget delt i fire: ti-ki-ti-ki.
+en The beat in four: ti-ki-ti-ki.
+
+= Lange notar
+nn Lange notar
+nb Lange notar
+en Long notes
+
+= Tonar som varer over fleire slag: ta-a.
+nn Tonar som varer over fleire slag: ta-a.
+nb Tonar som varer over fleire slag: ta-a.
+en Tones that last over several beats: ta-a.
+
+= Slag der det er stilt.
+nn Slag der det er stilt.
+nb Slag der det er stilt.
+en Beats of silence.
+
+= To notar bundne saman til éin lang tone.
+nn To notar bundne saman til éin lang tone.
+nb To notar bundne saman til éin lang tone.
+en Two notes tied into one long tone.
+
+= Båe hender slår same rytmen.
+nn Båe hender slår same rytmen.
+nb Båe hender slår same rytmen.
+en Both hands tap the same rhythm.
+
+= Éi hand på slaget, hi midt imillom.
+nn Éi hand på slaget, hi midt imillom.
+nb Éi hand på slaget, hi midt imillom.
+en One hand on the beat, the other half way between.
+
+= Puls og rytme
+nn Puls og rytme
+nb Puls og rytme
+en Pulse and rhythm
+
+= Éi hand held slaget, hi slår rytmen.
+nn Éi hand held slaget, hi slår rytmen.
+nb Éi hand held slaget, hi slår rytmen.
+en One hand keeps the beat, the other taps the rhythm.
+
+= To rytmar
+nn To rytmar
+nb To rytmar
+en Two rhythms
+
+= Kvar hand sin eigen rytme.
+nn Kvar hand sin eigen rytme.
+nb Hver hand sin eigen rytme.
+en Each hand its own rhythm.
+
+= To mot tre
+nn To mot tre
+nb To mot tre
+en Two against three
+
+= Tri slag i éi hand mot to i hi.
+nn Tri slag i éi hand mot to i hi.
+nb Tri slag i éi hand mot to i hi.
+en Three strokes in one hand against two in the other.
+
+= Høyr og slå
+nn Høyr og slå
+nb Hør og slå
+en Hear and tap
+
+= Med stavingar
+nn Med stavingar
+nb Med stavingar
+en With syllables
+
+= Les med stavingar
+nn Les med stavingar
+nb Les med stavingar
+en Read with syllables
+
+= Les og slå
+nn Les og slå
+nb Les og slå
+en Read and tap
+
+= Høyr ein rytme, slå han inn og lær å lesa han.
+nn Høyr ein rytme, slå han inn og lær å lesa han.
+nb Hør en rytme, slå han inn og lær å lesa han.
+en Hear a rhythm, tap it back and learn to read it.
+
+= Slaget og delingane av det, lange notar, pausar og bogar.
+nn Slaget og delingane av det, lange notar, pausar og bogar.
+nb Slaget og delingane av det, lange notar, pausar og bogar.
+en The beat and its divisions, long notes, rests and ties.
+
+= Båe hender: saman, annankvar og kvar sin rytme.
+nn Båe hender: saman, annankvar og kvar sin rytme.
+nb Båe hender: saman, annankvar og hver sin rytme.
+en Both hands: together, by turns and a rhythm each.
+
+= Éi hand
+nn Éi hand
+nb Éi hand
+en One hand
+
+= To hender
+nn To hender
+nb To hender
+en Two hands
+
+= Les og slå taktar utan ende, med alt i.
+nn Les og slå taktar utan ende, med alt i.
+nb Les og slå taktar uten ende, med alt i.
+en Read and tap bars without end, with everything in.
+
+
+## rhythmround.go
+
+= Slå
+nn Slå
+nb Slå
+en Tap
+
+= Høyr att
+nn Høyr att
+nb Hør igjen
+en Hear again
+
+= Høgre
+nn Høgre
+nb Høgre
+en Right
+
+
+## scoreboard.go
+
+= rekord %d
+nn rekord %d
+nb rekord %d
+en record %d
+
+= berre %d unna
+nn berre %d unna
+nb bare %d unna
+en only %d away
+
+= Ferdig for no.
+nn Ferdig for no.
+nb Ferdig for nå.
+en Done for now.
+
+= kort att
+nn kort att
+nb kort igjen
+en cards left
+
+= Neste leksjon
+nn Neste leksjon
+nb Neste leksjon
+en Next lesson
+
+= Du treng %d %%.
+nn Du treng %d %%.
+nb Du trenger %d %%.
+en You need %d %%.
+
+= Leksjonen er greidd.
+nn Leksjonen er greidd.
+nb Leksjonen er bestått.
+en Lesson passed.
+
+
+## settings.go
+
+= Språk
+nn Språk
+nb Språk
+en Language
+
+= Påminning
+nn Påminning
+nb Påminnelse
+en Reminder
+
+= "Versjon "
+nn "Versjon "
+nb "Versjon "
+en "Version "
+
+
+## statistics.go
+
+= Ingen svar enno.
+nn Ingen svar enno.
+nb Ingen svar ennå.
+en No answers yet.
+
+= dagar på rad
+nn dagar på rad
+nb dager på rad
+en days in a row
+
+= Svar dei siste 14 dagane
+nn Svar dei siste 14 dagane
+nb Svar de siste 14 dagene
+en Answers, the last 14 days
+
+= i dag
+nn i dag
+nb i dag
+en today
+
+= Svar dei siste 6 månadene
+nn Svar dei siste 6 månadene
+nb Svar de siste 6 månadene
+en Answers, the last 6 months
+
+= Rette per intervall
+nn Rette per intervall
+nb Riktige per intervall
+en Right per interval
+
+
+## texts.go
+
+= bokmål
+nn bokmål
+nb bokmål
+en bokmål
+
+
+## voice.go
+
+= " sharp"
+nn " sharp"
+nb " sharp"
+en " sharp"
+
+= Sånnja,
+nn Sånnja,
+nb Sånnja,
+en That's it,
+
+= Sånn, ja,
+nn Sånn, ja,
+nb Sånn, ja,
+en That's it,
+
+= Sånnja!
+nn Sånnja!
+nb Sånnja!
+en That's it!
+
+= Godt høyrt!
+nn Godt høyrt!
+nb Godt hørt!
+en Good ear!
+
+= Høyr skilnaden.
+nn Høyr skilnaden.
+nb Hør forskjellen.
+en Hear the difference.
+
+= Oj! Kombo broten!
+nn Oj! Kombo broten!
+nb Oj! Kombo brutt!
+en Oops! Combo broken!
+
+= Oi! Der rauk komboen.
+nn Oi! Der rauk komboen.
+nb Oi! Der røk komboen.
+en Oh! There goes the combo.
+
+= Der satt den!
+nn Der satt den!
+nb Der satt den!
+en Nailed it!
+
+= Strålande. Ikkje stopp no.
+nn Strålande. Ikkje stopp no.
+nb Strålende. Ikke stopp nå.
+en Brilliant. Don't stop now.
+
+= Strålande! Du høyrer alt.
+nn Strålande! Du høyrer alt.
+nb Strålende! Du hører alt.
+en Brilliant! You hear everything.
+
+= Strålande. Fem på rad!
+nn Strålande. Fem på rad!
+nb Strålende. Fem på rad!
+en Brilliant. Five in a row!
+
+= Fantastisk. Meir!
+nn Fantastisk. Meir!
+nb Fantastisk. Mer!
+en Fantastic. More!
+
+= Fantastisk! Sju på rad.
+nn Fantastisk! Sju på rad.
+nb Fantastisk! Sju på rad.
+en Fantastic! Seven in a row.
+
+= Fantastisk. Du er i flyt.
+nn Fantastisk. Du er i flyt.
+nb Fantastisk. Du er i flyt.
+en Fantastic. You're in the flow.
+
+= Utruleg. Du er rå.
+nn Utruleg. Du er rå.
+nb Utrolig. Du er rå.
+en Incredible. You're a beast.
+
+= Utruleg! Kven er du?
+nn Utruleg! Kven er du?
+nb Utrolig! Hvem er du?
+en Incredible! Who are you?
+
+= Utruleg. Ikkje stopp no.
+nn Utruleg. Ikkje stopp no.
+nb Utrolig. Ikke stopp nå.
+en Incredible. Don't stop now.
+
+= Ny rekord. Å, du er god. Klarar du meir?
+nn Ny rekord. Å, du er god. Klarar du meir?
+nb Ny rekord. Å, du er god. Klarer du mer?
+en New record. Oh, you're good. Can you do more?
+
+= Ny rekord! Kor høgt kan du gå?
+nn Ny rekord! Kor høgt kan du gå?
+nb Ny rekord! Hvor høyt kan du gå?
+en New record! How high can you go?
+
+= Ny rekord. Sjå på deg.
+nn Ny rekord. Sjå på deg.
+nb Ny rekord. Se på deg.
+en New record. Look at you.
+
+= Ein gong til? Kom igjen. Eg veit du vil.
+nn Ein gong til? Kom igjen. Eg veit du vil.
+nb En gang til? Kom igjen. Jeg vet du vil.
+en One more time? Come on. I know you want to.
+
+= Ein runde til?
+nn Ein runde til?
+nb En runde til?
+en Another round?
+
+= Prøv igjen. Du er nær.
+nn Prøv igjen. Du er nær.
+nb Prøv igjen. Du er nær.
+en Try again. You're close.
+
+= Godt forsøk. Men du kan betre enn det.
+nn Godt forsøk. Men du kan betre enn det.
+nb Godt forsøk. Men du kan bedre enn det.
+en Good try. But you can do better than that.
+
+= Nesten. Ein gong til.
+nn Nesten. Ein gong til.
+nb Nesten. En gang til.
+en Almost. Once more.
+
+= Godt forsøk. Neste blir betre.
+nn Godt forsøk. Neste blir betre.
+nb Godt forsøk. Neste blir bedre.
+en Good try. The next one will be better.
+
+= Leksjonen er greidd. Godt jobba, du.
+nn Leksjonen er greidd. Godt jobba, du.
+nb Leksjonen er bestått. Godt jobbet, du.
+en Lesson passed. Well done, you.
+
+= Greidd! Vidare til neste.
+nn Greidd! Vidare til neste.
+nb Bestått! Videre til neste.
+en Passed! On to the next.
+
+= Gull! Dobbel poeng.
+nn Gull! Dobbel poeng.
+nb Gull! Dobbel poeng.
+en Gold! Double points.
+
+= Gull! Dobbelt opp.
+nn Gull! Dobbelt opp.
+nb Gull! Dobbelt opp.
+en Gold! Double up.
+
+= Rekorden er rett framfor deg.
+nn Rekorden er rett framfor deg.
+nb Rekorden er rett foran deg.
+en The record is right in front of you.
+
+= Rekorden er nær. Ikkje gje deg no.
+nn Rekorden er nær. Ikkje gje deg no.
+nb Rekorden er nær. Ikke gi deg nå.
+en The record is close. Don't give up now.
+
+= Ny dag på rad, ikkje bryt rekkja no.
+nn Ny dag på rad, ikkje bryt rekkja no.
+nb Ny dag på rad, ikke bryt rekken nå.
+en Another day in a row, don't break the streak now.
+
+= Ein dag til på rad, godt.
+nn Ein dag til på rad, godt.
+nb En dag til på rad, godt.
+en One more day in a row, good.
+
+= Dagens mål er nådd, men du stoppar vel ikkje no?
+nn Dagens mål er nådd, men du stoppar vel ikkje no?
+nb Dagens mål er nådd, men du stopper vel ikke nå?
+en Today's goal is reached, but you're not stopping now, are you?
+
+= Dagens mål er nådd, litt til?
+nn Dagens mål er nådd, litt til?
+nb Dagens mål er nådd, litt til?
+en Today's goal is reached, a little more?
+
+= No blir det spanande.
+nn No blir det spanande.
+nb Nå blir det spennende.
+en Now it gets exciting.
+
+= Du er på veg.
+nn Du er på veg.
+nb Du er på vei.
+en You're on your way.
+
+= Høyr godt etter no.
+nn Høyr godt etter no.
+nb Hør godt etter nå.
+en Listen closely now.
+
+= Dette klarar du.
+nn Dette klarar du.
+nb Dette klarer du.
+en You can do this.
+
+= "Nivå "
+nn "Nivå "
+nb "Nivå "
+en "Level "
+
+= "Det var ein | "
+nn "Det var ein | "
+nb "Det var en | "
+en "It was a | "
+
+= "Nytt intervall. "
+nn "Nytt intervall. "
+nb "Nytt intervall. "
+en "New interval. "
+
+= . Lytt godt.
+nn . Lytt godt.
+nb . Lytt godt.
+en . Listen well.
+
+= "Gratulerer. No er du "
+nn "Gratulerer. No er du "
+nb "Gratulerer. Nå er du "
+en "Congratulations. You are now "
+
+= . Det kler deg.
+nn . Det kler deg.
+nb . Det kler deg.
+en . It suits you.
+
+= komma Endeleg!
+nn komma Endeleg!
+nb komma Endeleg!
+en komma Endeleg!
+
+= komma Bra!
+nn komma Bra!
+nb komma Bra!
+en komma Good!
+
+= komma Sånn, ja!
+nn komma Sånn, ja!
+nb komma Sånn, ja!
+en komma That's it!
+
+= komma Strålande!
+nn komma Strålande!
+nb komma Strålende!
+en komma Brilliant!
+
+= komma Fantastisk!
+nn komma Fantastisk!
+nb komma Fantastisk!
+en komma Fantastic!
+
+= komma Utruleg!
+nn komma Utruleg!
+nb komma Utrolig!
+en komma Incredible!
+
+= komma Gull!
+nn komma Gull!
+nb komma Gull!
+en komma Gold!
+
+= komma Ny rekord!
+nn komma Ny rekord!
+nb komma Ny rekord!
+en komma New record!
+
+= komma Rekordjakt
+nn komma Rekordjakt
+nb komma Rekordjakt
+en komma Record hunt
+
+= komma Fint!
+nn komma Fint!
+nb komma Fint!
+en komma Nice!
+
+= komma Du er elektrisk!
+nn komma Du er elektrisk!
+nb komma Du er elektrisk!
+en komma You're electric!
+
+= komma Trippel!
+nn komma Trippel!
+nb komma Trippel!
+en komma Triple!
+
+= komma Jackpot!
+nn komma Jackpot!
+nb komma Jackpot!
+en komma Jackpot!
+
+= komma Flott!
+nn komma Flott!
+nb komma Flott!
+en komma Great!
+
+= komma Knallbra!
+nn komma Knallbra!
+nb komma Knallbra!
+en komma Awesome!
+
+= komma Rått!
+nn komma Rått!
+nb komma Rått!
+en komma Wicked!
+
+= komma Nivå %d
+nn komma Nivå %d
+nb komma Nivå %d
+en komma Level %d
+
+= Minor seven
+nn Minor seven
+nb Minor seven
+en Minor seven
+
+= Major seven
+nn Major seven
+nb Major seven
+en Major seven
+
+= " flat"
+nn " flat"
+nb " flat"
+en " flat"
+
+= ærs
+nn ærs
+nb ærs
+en ærs
+
+
+## wholehalfsteps.go
+
+= Halvt steg
+nn Halvt steg
+nb Halvt steg
+en Half step
+
+= Heilt steg
+nn Heilt steg
+nb Helt steg
+en Whole step
+
+= heilt steg
+nn heilt steg
+nb helt steg
+en whole step
+
+= halvt steg
+nn halvt steg
+nb halvt steg
+en half step
+
+
+## web/index.html
+
+= Gehør
+nn Gehør
+nb Gehør
+en Gehør
+
+= Kva heiter du?
+nn Kva heiter du?
+nb Hva heter du?
+en What is your name?
+
+= Hei,
+nn Hei,
+nb Hei,
+en Hi,
+
+= Kjekt at du spelar.
+nn Kjekt at du spelar.
+nb Hyggelig at du spiller.
+en Glad you are playing.
+
+= Spel i nettlesaren
+nn Spel i nettlesaren
+nb Spill i nettleseren
+en Play in the browser
+
+= Ta vare på framgangen din
+nn Ta vare på framgangen din
+nb Ta vare på fremgangen din
+en Keep your progress
+
+= Med ein passkey får du han att på alle einingane dine.
+nn Med ein passkey får du han att på alle einingane dine.
+nb Med en passkey får du den tilbake på alle enhetene dine.
+en With a passkey you get it back on all your devices.
+
+= Framgangen din er teken vare på
+nn Framgangen din er teken vare på
+nb Fremgangen din er tatt vare på
+en Your progress is kept
+
+= Logg ut
+nn Logg ut
+nb Logg ut
+en Sign out
+
+= Hent framgangen din
+nn Hent framgangen din
+nb Hent fremgangen din
+en Get your progress
+
+= Har du spela før? Logg inn med passkeyen din.
+nn Har du spela før? Logg inn med passkeyen din.
+nb Har du spilt før? Logg inn med passkeyen din.
+en Played before? Sign in with your passkey.
+
+= Hent
+nn Hent
+nb Hent
+en Get
+
+= Eller skriv koden
+nn Eller skriv koden
+nb Eller skriv koden
+en Or type the code
+
+= Fann ingen framgang.
+nn Fann ingen framgang.
+nb Fant ingen fremgang.
+en No progress found.
+
+= Passkey
+nn Passkey
+nb Passkey
+en Passkey
+
+= Legg til passkey
+nn Legg til passkey
+nb Legg til passkey
+en Add passkey
+
+= Kode
+nn Kode
+nb Kode
+en Code
+
+= Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.
+nn Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.
+nb En annen vei inn: der du ikke har passkeyen, logger du inn med koden.
+en Another way in: where you do not have the passkey, sign in with the code.
+
+= Skriv han ned.
+nn Skriv han ned.
+nb Skriv den ned.
+en Write it down.
+
+= Vis koden
+nn Vis koden
+nb Vis koden
+en Show the code
+
+= Ny kode
+nn Ny kode
+nb Ny kode
+en New code
+
+= Legg til på heimeskjermen
+nn Legg til på heimeskjermen
+nb Legg til på Hjem-skjermen
+en Add to Home Screen
+
+= Trykk på Del-knappen
+nn Trykk på Del-knappen
+nb Trykk på Del-knappen
+en Tap the Share button
+
+= nedst i Safari.
+nn nedst i Safari.
+nb nederst i Safari.
+en at the bottom of Safari.
+
+= Vel «Legg til på Heim-skjerm».
+nn Vel «Legg til på Heim-skjerm».
+nb Velg «Legg til på Hjem-skjerm».
+en Choose “Add to Home Screen”.
+
+= Opne menyen ⋮ og vel «Installer».
+nn Opne menyen ⋮ og vel «Installer».
+nb Åpne menyen ⋮ og velg «Installer».
+en Open the ⋮ menu and choose “Install”.
+
+= Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.
+nn Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.
+nb Da ligger Gehør på Hjem-skjermen som en app, i fullskjerm.
+en Gehør is then on your Home Screen as an app, in full screen.
+
+= Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.
+nn Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.
+nb Spiller du i nettleseren, er det ingenting å installere, og etter første gang virker det uten nett også. Går spillet tregt, kan du laste ned appen.
+en In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app.
+
+= Android
+nn Android
+nb Android
+en Android
+
+= Opne fila, og tillat installering når telefonen spør.
+nn Opne fila, og tillat installering når telefonen spør.
+nb Åpne filen, og tillat installering når telefonen spør.
+en Open the file, and allow the install when the phone asks.
+
+= Mac
+nn Mac
+nb Mac
+en Mac
+
+= Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».
+nn Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».
+nb Flytt Gehør til Programmer. Første gang: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel».
+en Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”.
+
+= iPhone og iPad
+nn iPhone og iPad
+nb iPhone og iPad
+en iPhone and iPad
+
+= Ingen app enno. Bruk nettversjonen.
+nn Ingen app enno. Bruk nettversjonen.
+nb Ingen app ennå. Bruk nettversjonen.
+en No app yet. Use the web version.
+
+= Spel i fullskjerm
+nn Spel i fullskjerm
+nb Spill i fullskjerm
+en Play in full screen
+
+= Namnet ditt
+nn Namnet ditt
+nb Navnet ditt
+en Your name
+
+= Byrja
+nn Byrja
+nb Start
+en Start
+
+= " kl. "
+nn " kl. "
+nb " kl. "
+en " at "
+
+= i dag
+nn i dag
+nb i dag
+en today
+
+= Éin passkey
+nn Éin passkey
+nb Én passkey
+en One passkey
+
+= " passkeyar"
+nn " passkeyar"
+nb " passkeys"
+en " passkeys"
+
+= Ingen passkey enno
+nn Ingen passkey enno
+nb Ingen passkey ennå
+en No passkey yet
+
+= kode
+nn kode
+nb kode
+en code
+
+= " og "
+nn " og "
+nb " og "
+en " and "
+
+= "Innlogga med "
+nn "Innlogga med "
+nb "Innlogget med "
+en "Signed in with "
+
+= Innlogga
+nn Innlogga
+nb Innlogget
+en Signed in
+
+= " · Lagringa feilar"
+nn " · Lagringa feilar"
+nb " · Lagringen feiler"
+en " · Saving fails"
+
+= " · Lagra "
+nn " · Lagra "
+nb " · Lagret "
+en " · Saved "
+
+= Gøym koden
+nn Gøym koden
+nb Skjul koden
+en Hide the code
+
+= Lag ein kode
+nn Lag ein kode
+nb Lag en kode
+en Make a code
+
+= Logg inn
+nn Logg inn
+nb Logg inn
+en Sign in
+
+= Har du skrive ned koden?
+nn Har du skrive ned koden?
+nb Har du skrevet ned koden?
+en Have you written down the code?
+
+= Klasse
+nn Klasse
+nb Klasse
+en Class
+
+= Bli med
+nn Bli med
+nb Bli med
+en Join
+
+= Klassekode frå læraren
+nn Klassekode frå læraren
+nb Klassekode fra læreren
+en Class code from your teacher
+
+= Fann inga klasse med den koden.
+nn Fann inga klasse med den koden.
+nb Fant ingen klasse med den koden.
+en No class has that code.
+
+= Læraren ser namnet ditt og framgangen din.
+nn Læraren ser namnet ditt og framgangen din.
+nb Læreren ser navnet ditt og fremgangen din.
+en The teacher sees your name and your progress.
+
+= Gå ut av klassa
+nn Gå ut av klassa
+nb Gå ut av klassen
+en Leave the class
+
+= "Du er med i "
+nn "Du er med i "
+nb "Du er med i "
+en "You are in "
+
+
+## web/teacher.html
+
+= Lærarside
+nn Lærarside
+nb Lærerside
+en Teacher's page
+
+= Logg inn med passkey
+nn Logg inn med passkey
+nb Logg inn med passkey
+en Sign in with a passkey
+
+= Lag konto
+nn Lag konto
+nb Lag konto
+en Make an account
+
+= Logg inn med kode
+nn Logg inn med kode
+nb Logg inn med kode
+en Sign in with a code
+
+= Fann ingen konto.
+nn Fann ingen konto.
+nb Fant ingen konto.
+en No account found.
+
+= Koden din:
+nn Koden din:
+nb Koden din:
+en Your code:
+
+= Skriv han ned.
+nn Skriv han ned.
+nb Skriv den ned.
+en Write it down.
+
+= Ny klasse
+nn Ny klasse
+nb Ny klasse
+en New class
+
+= Logg ut
+nn Logg ut
+nb Logg ut
+en Sign out
+
+= Alle klassane
+nn Alle klassane
+nb Alle klassene
+en All classes
+
+= Klassekode
+nn Klassekode
+nb Klassekode
+en Class code
+
+= Ingen elevar enno.
+nn Ingen elevar enno.
+nb Ingen elever ennå.
+en No pupils yet.
+
+= Oppdater
+nn Oppdater
+nb Oppdater
+en Refresh
+
+= Slett klassa
+nn Slett klassa
+nb Slett klassen
+en Delete the class
+
+= Ingen svar enno.
+nn Ingen svar enno.
+nb Ingen svar ennå.
+en No answers yet.
+
+= Ta ut av klassa
+nn Ta ut av klassa
+nb Ta ut av klassen
+en Remove from the class
+
+= Koden din
+nn Koden din
+nb Koden din
+en Your code
+
+= Namn på klassa
+nn Namn på klassa
+nb Navn på klassen
+en Name of the class
+
+= "i dag kl. "
+nn "i dag kl. "
+nb "i dag kl. "
+en "today at "
+
+= "sist øvd "
+nn "sist øvd "
+nb "sist øvd "
+en "last practised "
+
+= dag på rad
+nn dag på rad
+nb dag på rad
+en day in a row
+
+= dagar på rad
+nn dagar på rad
+nb dager på rad
+en days in a row
+
+= nivå
+nn nivå
+nb nivå
+en level
+
+= poeng
+nn poeng
+nb poeng
+en points
+
+= svar
+nn svar
+nb svar
+en answers
+
+= rett
+nn rett
+nb rett
+en right
+
+= elev
+nn elev
+nb elev
+en pupil
+
+= elevar
+nn elevar
+nb elever
+en pupils
+
+= (utan namn)
+nn (utan namn)
+nb (uten navn)
+en (no name)
+
+= %d av %d rette
+nn %d av %d rette
+nb %d av %d rette
+en %d of %d right
+
+= %d av %d
+nn %d av %d
+nb %d av %d
+en %d of %d
+
+= Blandar
+nn Blandar
+nb Blander
+en Mixes up
+
+= Slette klassa? Elevane mister ingenting.
+nn Slette klassa? Elevane mister ingenting.
+nb Slette klassen? Elevene mister ingenting.
+en Delete the class? The pupils lose nothing.
+
+= eleven
+nn eleven
+nb eleven
+en the pupil
+
+= Ta %s ut av klassa?
+nn Ta %s ut av klassa?
+nb Ta %s ut av klassen?
+en Remove %s from the class?

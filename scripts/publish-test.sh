@@ -21,6 +21,9 @@ echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT
 trap 'exit 1' INT TERM
 
+# the texts, as localization.txt has them now, into the game and the pages
+go run ./cmd/texts -apply
+
 scripts/bake-assets.sh
 # the game friends play in a browser is the one built with TinyGo and
 # Emscripten, with its whole page round it (package-web.sh). The

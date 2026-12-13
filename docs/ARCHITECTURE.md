@@ -186,27 +186,28 @@ language:
 
 1. The catalog, `internal/game/catalog_texts.go`, holds each text
    whole in nynorsk, bokmål and English. A text found there is shown
-   as the catalog has it. **This is the file to change to rewrite a
-   text.** The nynorsk line is the key and must match the code.
-2. A text the catalog lacks (one built at run time, or one added to
-   the code since) is turned word by word by two lists (`toBokmal`
-   in lang.go, `toEnglish` in english.go). That is how every text
-   was made before, and it gives half-translated sentences.
+   as the catalog has it.
+2. A text the catalog lacks (one built at run time) is turned word
+   by word by two lists (`toBokmal` in lang.go, `toEnglish` in
+   english.go). That is how every text was made before, and it gives
+   half-translated sentences.
 
-`cmd/texts` reads every text out of the code:
+**To rewrite a text, change it in `localization.txt`** at the top of
+the project. It holds every text of the game and of the two web
+pages, four lines each: the text as the code has it (`=`, the key,
+left alone), and what is shown in nynorsk, bokmål and English.
 
-    go run ./cmd/texts > docs/TEXTS.md
-    go run ./cmd/texts -catalog > new.go
-    mv new.go internal/game/catalog_texts.go
+    go run ./cmd/texts -apply
 
-The first writes the list to read through (the web pages' texts
-too). The second writes the catalog anew: what it holds is kept, and
-texts new in the code are added with what the word lists make of
-them, marked «?» where the English looks unfinished.
+brings the file and the code together: it writes the catalog and
+the list `texts` in the script of `web/index.html` and of
+`web/teacher.html` from the file, and adds to the file any text new
+in the code. A text the code no longer has is kept at the file's end
+under `unused`. `scripts/publish-test.sh` runs it first, so a text
+rewritten in the file is in the next build.
 
-The web pages hold their own texts: `web/index.html` has two lists
-in its script, keyed by the nynorsk text; `web/teacher.html` is in
-nynorsk only.
+The pages are written in nynorsk. Their scripts swap each text
+between the tags for the list's, and ask for the rest with `t("…")`.
 
 ## Names that are data, and stay as they are
 

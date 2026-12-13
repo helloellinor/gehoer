@@ -160,54 +160,78 @@ __STIL__
     if (cls) e.className = cls;
     return e;
   };
-  // The page's texts: nynorsk as the page is written, then bokmål and
-  // English. Rewrite a text here. The nynorsk in the first column is
-  // the key the page asks by; %d and %s stand for a number or a name.
+  // The page's texts. Made from localization.txt by
+  // «go run ./cmd/texts -apply»: rewrite a text there, not here. A row
+  // is the text as the page has it, then what is shown for it in
+  // nynorsk, bokmål and English; %d and %s stand for a number or a name.
   const texts = [
-    ["Lærarside", "Lærerside", "Teacher's page"],
-    ["Logg inn med passkey", "Logg inn med passkey",
+    ["Lærarside", "Lærarside", "Lærerside", "Teacher's page"],
+    ["Logg inn med passkey",
+      "Logg inn med passkey",
+      "Logg inn med passkey",
       "Sign in with a passkey"],
-    ["Lag konto", "Lag konto", "Make an account"],
-    ["Koden din", "Koden din", "Your code"],
-    ["Logg inn med kode", "Logg inn med kode", "Sign in with a code"],
-    ["Fann ingen konto.", "Fant ingen konto.", "No account found."],
-    ["Koden din:", "Koden din:", "Your code:"],
-    ["Skriv han ned.", "Skriv den ned.", "Write it down."],
-    ["Namn på klassa", "Navn på klassen", "Name of the class"],
-    ["Ny klasse", "Ny klasse", "New class"],
-    ["Logg ut", "Logg ut", "Sign out"],
-    ["Alle klassane", "Alle klassene", "All classes"],
-    ["Klassekode", "Klassekode", "Class code"],
-    ["Ingen elevar enno.", "Ingen elever ennå.", "No pupils yet."],
-    ["Oppdater", "Oppdater", "Refresh"],
-    ["Slett klassa", "Slett klassen", "Delete the class"],
-    ["Ingen svar enno.", "Ingen svar ennå.", "No answers yet."],
-    ["Ta ut av klassa", "Ta ut av klassen", "Remove from the class"],
-    ["i dag kl. ", "i dag kl. ", "today at "],
-    ["sist øvd ", "sist øvd ", "last practised "],
-    ["dag på rad", "dag på rad", "day in a row"],
-    ["dagar på rad", "dager på rad", "days in a row"],
-    ["nivå", "nivå", "level"],
-    ["poeng", "poeng", "points"],
-    ["svar", "svar", "answers"],
-    ["rett", "rett", "right"],
-    ["elev", "elev", "pupil"],
-    ["elevar", "elever", "pupils"],
-    ["(utan namn)", "(uten navn)", "(no name)"],
-    ["%d av %d rette", "%d av %d rette", "%d of %d right"],
-    ["%d av %d", "%d av %d", "%d of %d"],
-    ["Blandar", "Blander", "Mixes up"],
+    ["Lag konto", "Lag konto", "Lag konto", "Make an account"],
+    ["Logg inn med kode",
+      "Logg inn med kode",
+      "Logg inn med kode",
+      "Sign in with a code"],
+    ["Fann ingen konto.",
+      "Fann ingen konto.",
+      "Fant ingen konto.",
+      "No account found."],
+    ["Koden din:", "Koden din:", "Koden din:", "Your code:"],
+    ["Skriv han ned.", "Skriv han ned.", "Skriv den ned.", "Write it down."],
+    ["Ny klasse", "Ny klasse", "Ny klasse", "New class"],
+    ["Logg ut", "Logg ut", "Logg ut", "Sign out"],
+    ["Alle klassane", "Alle klassane", "Alle klassene", "All classes"],
+    ["Klassekode", "Klassekode", "Klassekode", "Class code"],
+    ["Ingen elevar enno.",
+      "Ingen elevar enno.",
+      "Ingen elever ennå.",
+      "No pupils yet."],
+    ["Oppdater", "Oppdater", "Oppdater", "Refresh"],
+    ["Slett klassa", "Slett klassa", "Slett klassen", "Delete the class"],
+    ["Ingen svar enno.",
+      "Ingen svar enno.",
+      "Ingen svar ennå.",
+      "No answers yet."],
+    ["Ta ut av klassa",
+      "Ta ut av klassa",
+      "Ta ut av klassen",
+      "Remove from the class"],
+    ["Koden din", "Koden din", "Koden din", "Your code"],
+    ["Namn på klassa",
+      "Namn på klassa",
+      "Navn på klassen",
+      "Name of the class"],
+    ["i dag kl. ", "i dag kl. ", "i dag kl. ", "today at "],
+    ["sist øvd ", "sist øvd ", "sist øvd ", "last practised "],
+    ["dag på rad", "dag på rad", "dag på rad", "day in a row"],
+    ["dagar på rad", "dagar på rad", "dager på rad", "days in a row"],
+    ["nivå", "nivå", "nivå", "level"],
+    ["poeng", "poeng", "poeng", "points"],
+    ["svar", "svar", "svar", "answers"],
+    ["rett", "rett", "rett", "right"],
+    ["elev", "elev", "elev", "pupil"],
+    ["elevar", "elevar", "elever", "pupils"],
+    ["(utan namn)", "(utan namn)", "(uten navn)", "(no name)"],
+    ["%d av %d rette", "%d av %d rette", "%d av %d rette", "%d of %d right"],
+    ["%d av %d", "%d av %d", "%d av %d", "%d of %d"],
+    ["Blandar", "Blandar", "Blander", "Mixes up"],
     ["Slette klassa? Elevane mister ingenting.",
+      "Slette klassa? Elevane mister ingenting.",
       "Slette klassen? Elevene mister ingenting.",
       "Delete the class? The pupils lose nothing."],
-    ["Ta %s ut av klassa?", "Ta %s ut av klassen?",
+    ["eleven", "eleven", "eleven", "the pupil"],
+    ["Ta %s ut av klassa?",
+      "Ta %s ut av klassa?",
+      "Ta %s ut av klassen?",
       "Remove %s from the class?"],
-    ["eleven", "eleven", "the pupil"],
   ];
   // the column to read: the language chosen in the game on this device,
   // else the browser's first of nynorsk, bokmål and English
   const column = (() => {
-    const names = { nynorsk: 0, "bokmål": 1, english: 2 };
+    const names = { nynorsk: 1, "bokmål": 2, english: 3 };
     try {
       const saved = localStorage["/gehoer-lagra/gehoer/framgang.json"];
       const chosen = JSON.parse(saved || "{}").lang;
@@ -215,28 +239,29 @@ __STIL__
     } catch {}
     for (const l of navigator.languages || [navigator.language || ""]) {
       const s = l.toLowerCase();
-      if (s.startsWith("nn")) return 0;
-      if (s.startsWith("nb") || s === "no" || s.startsWith("no-")) return 1;
-      if (s === "en" || s.startsWith("en-")) return 2;
+      if (s.startsWith("nn")) return 1;
+      if (s.startsWith("nb") || s === "no" || s.startsWith("no-")) return 2;
+      if (s === "en" || s.startsWith("en-")) return 3;
     }
-    return 0;
+    return 1;
   })();
-  const locale = ["nn-NO", "nb-NO", "en-GB"][column];
-  const byNynorsk = new Map(texts.map((row) => [row[0], row[column]]));
+  const locale = ["nn-NO", "nb-NO", "en-GB"][column - 1];
+  const shown = new Map(texts.map((row) => [row[0], row[column]]));
   // t gives a text in the page's language; a, b … fill its %d and %s
   const t = (nn, ...fill) => {
-    let s = byNynorsk.get(nn) ?? nn;
-    for (const f of fill) s = s.replace(/%[ds]/, f);
+    let s = shown.get(nn) ?? nn;
+    for (const f of fill) s = s.replace(/%[ds]/, () => f);
     return s;
   };
   // the texts written in the page itself, above: each swapped in place
-  if (column > 0) {
+  {
     document.documentElement.lang = locale.slice(0, 2);
     const walker = document.createTreeWalker($("entry"),
       NodeFilter.SHOW_TEXT);
     for (let n; (n = walker.nextNode()); ) {
       const nn = n.nodeValue.trim();
-      if (byNynorsk.has(nn)) n.nodeValue = n.nodeValue.replace(nn, t(nn));
+      const to = shown.get(nn);
+      if (to !== undefined) n.nodeValue = n.nodeValue.replace(nn, () => to);
     }
     for (const e of document.querySelectorAll("[placeholder], [aria-label]")) {
       for (const a of ["placeholder", "aria-label"]) {
@@ -277,7 +302,7 @@ __STIL__
     const last = el("span", t("sist øvd "));
     last.append(el("b", when(e.analyse?.sist || e.lagra)));
     box.replaceChildren(last,
-      fact(e.dagar, t(e.dagar === 1 ? "dag på rad" : "dagar på rad")),
+      fact(e.dagar, e.dagar === 1 ? t("dag på rad") : t("dagar på rad")),
       fact(e.nivaa, t("nivå")), fact(e.poeng, t("poeng")),
       fact(alle, t("svar")),
       fact(del === null ? "–" : del + " %", t("rett")));
@@ -303,7 +328,7 @@ __STIL__
       const tal = el("div", undefined, "facts");
       const n = c.elevar ?? 0;
       tal.append(el("span", c.kode, "code"),
-        fact(n, t(n === 1 ? "elev" : "elevar")));
+        fact(n, n === 1 ? t("elev") : t("elevar")));
       card.append(el("div", c.namn, "name"), tal);
       card.addEventListener("click", () => { open = c.id; render(); });
       box.append(card);
