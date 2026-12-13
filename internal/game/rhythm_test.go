@@ -36,12 +36,13 @@ func TestMakeBar(t *testing.T) {
 	}
 }
 
-// Strokes are judged from the first one on: in time is right, one
-// out of time or one too few is wrong.
+// Strokes are judged on the click (a bar line at 10 s): in time is
+// right, one out of time or one too few is wrong, and so is a bar
+// begun late (Sak 231).
 func TestJudgeRhythm(t *testing.T) {
 	judge := func(taps ...float64) bool {
 		g := new(Game).wire()
-		g.rhythm = rhythm{beat: 0.75,
+		g.rhythm = rhythm{beat: 0.75, at: 10,
 			onsets: [2][]float64{{0, 1, 1.5, 2}}}
 		for _, b := range taps {
 			g.rhythm.taps[handR] = append(g.rhythm.taps[handR],
@@ -59,6 +60,56 @@ func TestJudgeRhythm(t *testing.T) {
 	if judge(0, 1, 2) {
 		t.Error("a stroke too few judged right")
 	}
+	if judge(0.3, 1.3, 1.8, 2.3) {
+		t.Error("a bar begun late judged right")
+	}
+}
+
+// Sixteenths a little off the click are right; one sixteenth half
+// its length out is wrong.
+func TestJudgeSixteenths(t *testing.T) {
+	judge := func(taps ...float64) bool {
+		g := new(Game).wire()
+		g.rhythm = rhythm{beat: 0.9, at: 10,
+			onsets: [2][]float64{{0, 0.25, 0.5, 0.75, 1}}}
+		for _, b := range taps {
+			g.rhythm.taps[handR] = append(g.rhythm.taps[handR],
+				10+b*0.9)
+		}
+		return g.rhythmRight()
+	}
+	if !judge(0, 0.34, 0.59, 0.84, 1.09) {
+		t.Error("strokes a little late judged wrong")
+	}
+	if judge(0, 0.25, 0.63, 0.75, 1) {
+		t.Error("a sixteenth half its length late judged right")
+	}
+}
+
+// A last quarter still held is waited for till past its end, and is
+// then wrong: it cannot be held without end (Sak 228).
+func TestHeldLastNote(t *testing.T) {
+	g := new(Game).wire()
+	r := &g.rhythm
+	r.beat, r.at = 1, 10
+	r.bars[handR] = []int{cellTa, cellTa, cellTa, cellTa}
+	r.setLines()
+	for _, o := range r.onsets[handR] {
+		r.taps[handR] = append(r.taps[handR], 10+o)
+		r.lifts[handR] = append(r.lifts[handR], 10+o+0.9)
+	}
+	if w := r.wait(); w != 3.9 {
+		t.Errorf("let go: judged after %v beats, want 3.9", w)
+	}
+	r.lifts[handR][3] = -1 // the last one is still down
+	w := r.wait()
+	if w < 4.4 {
+		t.Fatalf("held: judged after %v beats, want 4.4", w)
+	}
+	r.lifts[handR][3] = 10 + w // let go as it is judged
+	if g.rhythmRight() {
+		t.Error("a last quarter held too long judged right")
+	}
 }
 
 // A half note is held two beats; a quarter before a rest is let go
@@ -68,7 +119,7 @@ func TestHoldRhythm(t *testing.T) {
 	judge := func(bar []int, lift float64) bool {
 		g := new(Game).wire()
 		r := &g.rhythm
-		r.beat = 1
+		r.beat, r.at = 1, 10
 		r.bars[handR] = bar
 		r.setLines()
 		for i, o := range r.onsets[handR] {
@@ -152,7 +203,7 @@ func TestTwoHands(t *testing.T) {
 	}
 	judge := func(r, l []float64) bool {
 		g := new(Game).wire()
-		g.rhythm = rhythm{beat: 1, onsets: on,
+		g.rhythm = rhythm{beat: 1, at: 5, onsets: on,
 			stage: rstage{hands: handsCross}}
 		g.rhythm.taps = [2][]float64{r, l}
 		return g.rhythmRight()
