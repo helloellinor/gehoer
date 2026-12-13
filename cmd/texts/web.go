@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -72,8 +73,13 @@ func indexTexts(page string) []webText {
 		add(webText{s, nb[s], en[s]})
 	}
 	// texts the lists know that the HTML scan did not meet as one piece
-	for nn, e := range en {
-		add(webText{nn, nb[nn], e})
+	rest := make([]string, 0, len(en))
+	for nn := range en {
+		rest = append(rest, nn)
+	}
+	sort.Strings(rest) // a map has no order of its own
+	for _, nn := range rest {
+		add(webText{nn, nb[nn], en[nn]})
 	}
 	for _, g := range tripRe.FindAllStringSubmatch(page, -1) {
 		add(webText{unquote(g[1]), unquote(g[2]), unquote(g[3])})
