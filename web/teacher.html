@@ -12,16 +12,16 @@ __STIL__
      than a phone's screen: the pupils are cards that wrap, and a
      pupil's forms are rows with a bar. */
   html, body { overflow: auto; height: auto; }
-  #inngang .ark { max-width: 46rem; }
-  #inngang h2 { font-size: 1.3em; margin: 1.8rem 0 0; overflow-wrap: anywhere; }
-  #inngang h3 { font-size: 1.05em; margin: 1.6rem 0 .2rem; }
-  #inngang .rad { display: flex; flex-wrap: wrap; align-items: center;
+  #entry .sheet { max-width: 46rem; }
+  #entry h2 { font-size: 1.3em; margin: 1.8rem 0 0; overflow-wrap: anywhere; }
+  #entry h3 { font-size: 1.05em; margin: 1.6rem 0 .2rem; }
+  #entry .row { display: flex; flex-wrap: wrap; align-items: center;
     gap: .5rem .8rem; margin-top: 1.2rem; }
-  #inngang input { font: inherit; min-width: 0; flex: 1 1 12rem;
+  #entry input { font: inherit; min-width: 0; flex: 1 1 12rem;
     max-width: 100%; box-sizing: border-box; padding: .3em .5em;
     border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
     border-radius: .4em; background: transparent; color: inherit; }
-  #inngang button.knapp {
+  #entry button.button {
     font: inherit; cursor: pointer; border: 0; padding: .35em 1em .4em;
     background: var(--papp); color: var(--paa-papp); border-radius: .6rem;
     -webkit-tap-highlight-color: transparent;
@@ -31,15 +31,15 @@ __STIL__
       0 0 14px color-mix(in srgb, var(--papp) 35%, transparent);
     transition: transform .12s ease, box-shadow .2s ease;
   }
-  #inngang button.knapp:hover { transform: translateY(-1px); }
-  #inngang button.knapp:active { transform: translateY(1px); }
-  #inngang button.knapp:focus-visible { outline: 2px solid var(--stempel);
+  #entry button.button:hover { transform: translateY(-1px); }
+  #entry button.button:active { transform: translateY(1px); }
+  #entry button.button:focus-visible { outline: 2px solid var(--stempel);
     outline-offset: .2rem; }
-  #inngang .kode { font-family: ui-monospace, Menlo, monospace;
+  #entry .code { font-family: ui-monospace, Menlo, monospace;
     font-size: 1.3em; letter-spacing: .12em; user-select: all; }
   /* a card: a class in the list, a pupil in the class; the whole of it
      is the button that opens it */
-  #inngang button.kort {
+  #entry button.card {
     display: block; width: 100%; box-sizing: border-box; text-align: left;
     font: inherit; color: inherit; cursor: pointer; margin-top: .8rem;
     padding: .8rem 1rem; border-radius: .8rem;
@@ -47,102 +47,102 @@ __STIL__
     background: color-mix(in srgb, currentColor 5%, transparent);
     -webkit-tap-highlight-color: transparent;
   }
-  #inngang button.kort:hover { background:
+  #entry button.card:hover { background:
     color-mix(in srgb, currentColor 9%, transparent); }
-  #inngang button.kort:focus-visible { outline: 2px solid var(--stempel);
+  #entry button.card:focus-visible { outline: 2px solid var(--stempel);
     outline-offset: .15rem; }
-  #inngang .kort .namn { font-weight: 700; font-size: 1.1em;
+  #entry .card .name { font-weight: 700; font-size: 1.1em;
     overflow-wrap: anywhere; }
-  #inngang .tal { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem;
+  #entry .facts { display: flex; flex-wrap: wrap; gap: .1rem 1.2rem;
     margin-top: .35rem; color: var(--blekk-svakt);
     font-variant-numeric: tabular-nums; }
-  #inngang .tal b { color: var(--blekk); font-weight: 600; }
-  #inngang .tom { color: var(--blekk-svakt); }
+  #entry .facts b { color: var(--blekk); font-weight: 600; }
+  #entry .empty { color: var(--blekk-svakt); }
   /* a form of a kind (an interval, a chord): its name, how many right
      of how many, and a bar as long as the share right */
-  #inngang .form { display: grid; align-items: center; margin-top: .45rem;
+  #entry .form { display: grid; align-items: center; margin-top: .45rem;
     grid-template-columns: minmax(6.5rem, 11rem) 1fr 5.5rem; column-gap: .7rem; }
-  #inngang .form .kva { overflow-wrap: anywhere; }
-  #inngang .form .stolpe { height: .7rem; border-radius: .35rem;
+  #entry .form .what { overflow-wrap: anywhere; }
+  #entry .form .bar { height: .7rem; border-radius: .35rem;
     background: color-mix(in srgb, currentColor 12%, transparent);
     overflow: hidden; }
-  #inngang .form .stolpe i { display: block; height: 100%;
+  #entry .form .bar i { display: block; height: 100%;
     border-radius: .35rem; background: #5aa43c; }
-  #inngang .form .stolpe i.laag { background: #d93038; }
-  #inngang .form .stolpe i.midt { background: #d9a030; }
-  #inngang .form .kor { text-align: right; white-space: nowrap;
+  #entry .form .bar i.low { background: #d93038; }
+  #entry .form .bar i.middle { background: #d9a030; }
+  #entry .form .count { text-align: right; white-space: nowrap;
     font-variant-numeric: tabular-nums; }
   /* a mix-up: what was heard, an arrow, what was answered; how often */
-  #inngang .under { margin: .9rem 0 0; color: var(--blekk-svakt);
+  #entry .subhead { margin: .9rem 0 0; color: var(--blekk-svakt);
     font-size: .9em; }
-  #inngang .blanding { display: grid; grid-template-columns: 1fr auto;
+  #entry .mixup { display: grid; grid-template-columns: 1fr auto;
     column-gap: .7rem; align-items: baseline; margin-top: .3rem;
     padding: .3rem .6rem; border-radius: .4rem;
     background: color-mix(in srgb, currentColor 6%, transparent); }
-  #inngang .blanding .kva { overflow-wrap: anywhere; }
-  #inngang .blanding .kva i { font-style: normal; margin: 0 .5em;
+  #entry .mixup .what { overflow-wrap: anywhere; }
+  #entry .mixup .what i { font-style: normal; margin: 0 .5em;
     color: var(--blekk-svakt); }
-  #inngang .blanding .kor { white-space: nowrap;
+  #entry .mixup .count { white-space: nowrap;
     font-variant-numeric: tabular-nums; }
   @media (max-width: 30rem) {
-    #inngang .form { grid-template-columns: 1fr 5.5rem; row-gap: .2rem; }
-    #inngang .form .stolpe { grid-column: 1 / -1; grid-row: 2; }
+    #entry .form { grid-template-columns: 1fr 5.5rem; row-gap: .2rem; }
+    #entry .form .bar { grid-column: 1 / -1; grid-row: 2; }
   }
 </style>
 </head>
-<body class="inngang">
-<main id="inngang"><div class="ark">
+<body class="entry">
+<main id="entry"><div class="sheet">
   <h1>Lærarside</h1>
   <hr>
 
   <!-- not signed in -->
-  <section id="ute" hidden>
-    <p class="rad">
-      <button type="button" class="knapp" id="logg-inn" hidden>Logg inn med passkey</button>
-      <button type="button" class="knapp" id="ny-konto">Lag konto</button>
+  <section id="signed-out" hidden>
+    <p class="row">
+      <button type="button" class="button" id="sign-in" hidden>Logg inn med passkey</button>
+      <button type="button" class="button" id="new-account">Lag konto</button>
     </p>
-    <p class="rad">
-      <input id="kode-felt" autocomplete="off" autocapitalize="none"
+    <p class="row">
+      <input id="code-field" autocomplete="off" autocapitalize="none"
         spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" aria-label="Koden din">
-      <button type="button" class="knapp" id="kode-ok">Logg inn med kode</button>
+      <button type="button" class="button" id="code-ok">Logg inn med kode</button>
     </p>
-    <p id="inn-feil" hidden>Fann ingen konto.</p>
+    <p id="signin-failed" hidden>Fann ingen konto.</p>
   </section>
   <!-- a code just made, for a device without passkeys: stays in sight -->
-  <p id="ny-kode" hidden>Koden din: <span class="kode" id="ny-kode-tekst"></span><br>Skriv han ned.</p>
+  <p id="new-code" hidden>Koden din: <span class="code" id="new-code-text"></span><br>Skriv han ned.</p>
 
   <!-- signed in: the classes -->
-  <section id="inne" hidden>
-    <div id="klassar"></div>
-    <p class="rad">
-      <input id="klasse-namn" maxlength="80" placeholder="Namn på klassa"
+  <section id="signed-in" hidden>
+    <div id="classes"></div>
+    <p class="row">
+      <input id="class-name" maxlength="80" placeholder="Namn på klassa"
         aria-label="Namn på klassa">
-      <button type="button" class="knapp" id="ny-klasse">Ny klasse</button>
+      <button type="button" class="button" id="new-class">Ny klasse</button>
     </p>
-    <p class="rad"><button type="button" class="knapp" id="logg-ut">Logg ut</button></p>
+    <p class="row"><button type="button" class="button" id="sign-out">Logg ut</button></p>
   </section>
 
   <!-- one class: its pupils -->
-  <section id="klasse" hidden>
-    <p class="rad"><button type="button" class="knapp" id="attende">Alle klassane</button></p>
-    <h2 id="klasse-tittel"></h2>
-    <p class="rad"><span>Klassekode</span><span class="kode" id="klasse-kode"></span></p>
-    <div id="elevar"></div>
-    <p id="ingen" class="tom" hidden>Ingen elevar enno.</p>
-    <p class="rad">
-      <button type="button" class="knapp" id="oppdater">Oppdater</button>
-      <button type="button" class="knapp" id="slett">Slett klassa</button>
+  <section id="class" hidden>
+    <p class="row"><button type="button" class="button" id="back">Alle klassane</button></p>
+    <h2 id="class-title"></h2>
+    <p class="row"><span>Klassekode</span><span class="code" id="class-code"></span></p>
+    <div id="pupils"></div>
+    <p id="none" class="empty" hidden>Ingen elevar enno.</p>
+    <p class="row">
+      <button type="button" class="button" id="refresh">Oppdater</button>
+      <button type="button" class="button" id="delete">Slett klassa</button>
     </p>
   </section>
 
   <!-- one pupil: every form of every kind -->
-  <section id="elev" hidden>
-    <p class="rad"><button type="button" class="knapp" id="til-klassa"></button></p>
-    <h2 id="elev-namn"></h2>
-    <div class="tal" id="elev-tal"></div>
-    <div id="elev-slag"></div>
-    <p id="elev-tom" class="tom" hidden>Ingen svar enno.</p>
-    <p class="rad"><button type="button" class="knapp" id="ta-ut">Ta ut av klassa</button></p>
+  <section id="pupil" hidden>
+    <p class="row"><button type="button" class="button" id="to-class"></button></p>
+    <h2 id="pupil-name"></h2>
+    <div class="facts" id="pupil-facts"></div>
+    <div id="pupil-kinds"></div>
+    <p id="pupil-empty" class="empty" hidden>Ingen svar enno.</p>
+    <p class="row"><button type="button" class="button" id="remove">Ta ut av klassa</button></p>
   </section>
 </div></main>
 <script type="module">
@@ -198,26 +198,26 @@ __STIL__
 
   async function syn() {
     const inne = L.hasAccount();
-    $("ute").hidden = inne;
-    $("inne").hidden = !inne || !!open;
-    $("klasse").hidden = !inne || !open || !!eleven;
-    $("elev").hidden = !inne || !eleven;
-    $("logg-inn").hidden = !L.canPasskey();
+    $("signed-out").hidden = inne;
+    $("signed-in").hidden = !inne || !!open;
+    $("class").hidden = !inne || !open || !!eleven;
+    $("pupil").hidden = !inne || !eleven;
+    $("sign-in").hidden = !L.canPasskey();
     if (!inne) return;
     if (eleven) return synElev();
     if (open) return synKlasse();
     let k;
     try { k = await L.classes(); } catch { return syn(); } // session gone
-    const boks = $("klassar");
+    const boks = $("classes");
     boks.replaceChildren();
     for (const c of k.laerar) {
-      const kort = el("button", undefined, "kort");
+      const kort = el("button", undefined, "card");
       kort.type = "button";
-      const tal = el("div", undefined, "tal");
+      const tal = el("div", undefined, "facts");
       const n = c.elevar ?? 0;
-      tal.append(el("span", c.kode, "kode"),
+      tal.append(el("span", c.kode, "code"),
         fakta(n, n === 1 ? "elev" : "elevar"));
-      kort.append(el("div", c.namn, "namn"), tal);
+      kort.append(el("div", c.namn, "name"), tal);
       kort.addEventListener("click", () => { open = c.id; syn(); });
       boks.append(kort);
     }
@@ -226,20 +226,20 @@ __STIL__
   async function synKlasse() {
     try { klassa = await L.classView(open); }
     catch { open = klassa = null; return syn(); }
-    $("klasse-tittel").textContent = klassa.namn;
-    $("klasse-kode").textContent = klassa.kode;
-    const boks = $("elevar");
+    $("class-title").textContent = klassa.namn;
+    $("class-code").textContent = klassa.kode;
+    const boks = $("pupils");
     boks.replaceChildren();
     const elevar = [...klassa.elevar].sort((a, b) =>
       (a.namn ?? "").localeCompare(b.namn ?? "", "nn"));
-    $("ingen").hidden = elevar.length > 0;
+    $("none").hidden = elevar.length > 0;
     for (const e of elevar) {
-      const kort = el("button", undefined, "kort");
+      const kort = el("button", undefined, "card");
       kort.type = "button";
-      const tal = el("div", undefined, "tal");
+      const tal = el("div", undefined, "facts");
       tala(tal, e);
       kort.append(el("div", e.namn || "(utan namn)",
-        e.namn ? "namn" : "namn tom"), tal);
+        e.namn ? "name" : "name empty"), tal);
       kort.addEventListener("click", () => { eleven = e; syn(); });
       boks.append(kort);
     }
@@ -249,54 +249,54 @@ __STIL__
   // weakest first; and under them what is taken for what, most first
   function synElev() {
     const e = eleven;
-    $("til-klassa").textContent = klassa.namn;
-    $("elev-namn").textContent = e.namn || "(utan namn)";
-    tala($("elev-tal"), e);
-    const boks = $("elev-slag");
+    $("to-class").textContent = klassa.namn;
+    $("pupil-name").textContent = e.namn || "(utan namn)";
+    tala($("pupil-facts"), e);
+    const boks = $("pupil-kinds");
     boks.replaceChildren();
     const slag = e.analyse?.slag ?? [];
-    $("elev-tom").hidden = slag.length > 0;
+    $("pupil-empty").hidden = slag.length > 0;
     for (const s of slag) {
       boks.append(el("h3", `${s.namn} · ${s.rett} av ${s.alle} rette`));
       const former = [...s.former].sort((a, b) =>
         a.prosent - b.prosent || b.alle - a.alle);
       for (const f of former) {
         const rad = el("div", undefined, "form");
-        const stolpe = el("div", undefined, "stolpe");
+        const stolpe = el("div", undefined, "bar");
         const i = el("i", undefined,
-          f.prosent < 50 ? "laag" : f.prosent < 80 ? "midt" : "");
+          f.prosent < 50 ? "low" : f.prosent < 80 ? "middle" : "");
         i.style.width = f.prosent + "%";
         stolpe.append(i);
-        rad.append(el("span", f.namn, "kva"), stolpe,
-          el("span", `${f.rett} av ${f.alle}`, "kor"));
+        rad.append(el("span", f.namn, "what"), stolpe,
+          el("span", `${f.rett} av ${f.alle}`, "count"));
         boks.append(rad);
       }
       // what was heard, what was answered, how often: rows like the
       // forms', under a word of their own
-      if (s.blandar.length) boks.append(el("p", "Blandar", "under"));
+      if (s.blandar.length) boks.append(el("p", "Blandar", "subhead"));
       for (const b of s.blandar) {
-        const rad = el("div", undefined, "blanding");
-        const kva = el("span", undefined, "kva");
+        const rad = el("div", undefined, "mixup");
+        const kva = el("span", undefined, "what");
         kva.append(b.av, el("i", "→"), b.med);
-        rad.append(kva, el("span", b.gonger + " ×", "kor"));
+        rad.append(kva, el("span", b.gonger + " ×", "count"));
         boks.append(rad);
       }
     }
   }
 
-  const etter = (ok) => { $("inn-feil").hidden = !!ok; syn(); };
-  $("logg-inn").addEventListener("click", async () => {
+  const etter = (ok) => { $("signin-failed").hidden = !!ok; syn(); };
+  $("sign-in").addEventListener("click", async () => {
     try { await L.signIn(); etter(L.hasAccount()); }
     catch (e) { if (e?.name !== "NotAllowedError") etter(false); }
   });
-  $("kode-ok").addEventListener("click", async () => {
-    try { await L.signInWithCode($("kode-felt").value); etter(L.hasAccount()); }
+  $("code-ok").addEventListener("click", async () => {
+    try { await L.signInWithCode($("code-field").value); etter(L.hasAccount()); }
     catch { etter(false); }
   });
-  $("kode-felt").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") $("kode-ok").click();
+  $("code-field").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("code-ok").click();
   });
-  $("ny-konto").addEventListener("click", async () => {
+  $("new-account").addEventListener("click", async () => {
     let ok = false;
     if (L.canPasskey()) {
       try { ok = await L.makePasskey(); }
@@ -305,37 +305,37 @@ __STIL__
     if (!ok) { // no passkeys here: a code to write down
       const kode = await L.makeCode().catch(() => null);
       if (kode) {
-        $("ny-kode-tekst").textContent = kode;
-        $("ny-kode").hidden = false;
+        $("new-code-text").textContent = kode;
+        $("new-code").hidden = false;
       }
     }
     syn();
   });
-  $("logg-ut").addEventListener("click", async () => {
+  $("sign-out").addEventListener("click", async () => {
     await L.signOut();
     open = klassa = eleven = null;
     syn();
   });
-  $("ny-klasse").addEventListener("click", async () => {
-    const namn = $("klasse-namn").value.trim();
+  $("new-class").addEventListener("click", async () => {
+    const namn = $("class-name").value.trim();
     if (!namn) return;
     await L.newClass(namn).catch(() => {});
-    $("klasse-namn").value = "";
+    $("class-name").value = "";
     syn();
   });
-  $("klasse-namn").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") $("ny-klasse").click();
+  $("class-name").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") $("new-class").click();
   });
-  $("attende").addEventListener("click", () => { open = klassa = null; syn(); });
-  $("til-klassa").addEventListener("click", () => { eleven = null; syn(); });
-  $("oppdater").addEventListener("click", () => synKlasse());
-  $("slett").addEventListener("click", async () => {
+  $("back").addEventListener("click", () => { open = klassa = null; syn(); });
+  $("to-class").addEventListener("click", () => { eleven = null; syn(); });
+  $("refresh").addEventListener("click", () => synKlasse());
+  $("delete").addEventListener("click", async () => {
     if (!confirm("Slette klassa? Elevane mister ingenting.")) return;
     await L.deleteClass(open).catch(() => {});
     open = klassa = null;
     syn();
   });
-  $("ta-ut").addEventListener("click", async () => {
+  $("remove").addEventListener("click", async () => {
     if (!confirm(`Ta ${eleven.namn || "eleven"} ut av klassa?`)) return;
     await L.removePupil(open, eleven.elev).catch(() => {});
     eleven = null;

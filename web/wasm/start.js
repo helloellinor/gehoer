@@ -13,7 +13,7 @@ const canvas = document.getElementById("canvas");
 let show = null, share = 0;
 // begun as the page opened (index.html); here, if it was not
 const lasting = globalThis.gehoerLasting ??
-  start(document.getElementById("skala"));
+  start(document.getElementById("scale"));
 lasting.then((l) => { show = l.show; show(share); });
 const sizes = {}, loaded = {};
 function progress(name, got, total) {

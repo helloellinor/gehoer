@@ -26,7 +26,7 @@
   const apple = /iPhone/.test(ua) ? 1 : /iPad/.test(ua) ||
     (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 2 : 0;
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  const edge = document.getElementById('kant');
+  const edge = document.getElementById("safe-area");
 
   // state hands over all the measures: dark, how far the safe area
   // keeps in from the top, right, bottom and left (the page's points),
