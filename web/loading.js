@@ -117,8 +117,8 @@ const glyph = (ctx, text, x, y) => {
 // transforms, which the browser moves on its own, smoothly.
 function part(box, canvas, cls) {
   const ramme = document.createElement("div"), mot = document.createElement("div");
-  ramme.className = "ramme " + (cls || "");
-  mot.className = "mot";
+  ramme.className = "frame " + (cls || "");
+  mot.className = "counter";
   mot.appendChild(canvas);
   ramme.appendChild(mot);
   box.appendChild(ramme);
@@ -160,8 +160,8 @@ export async function start(box) {
   }, w, h, scale));
 
   const [lines, key] = await Promise.all([staff, clef]);
-  const fadeIn = async (el) => { await frame(); el.classList.add("vist"); };
-  const linesPart = part(box, lines, "inn"), keyPart = part(box, key, "inn");
+  const fadeIn = async (el) => { await frame(); el.classList.add("shown"); };
+  const linesPart = part(box, lines, "in"), keyPart = part(box, key, "in");
   fadeIn(linesPart); fadeIn(keyPart);
 
   // the notes come in order, each when its share is reached and it is
@@ -173,7 +173,7 @@ export async function start(box) {
     busy = true;
     if (shown == 0) await soundReady();
     while (shown < Math.min(want, NOTES.length)) {
-      const el = part(box, await tones[shown], "inn tone");
+      const el = part(box, await tones[shown], "in tone");
       // the note and its tone together, the next one in time
       const at = performance.now();
       play(NOTES[shown].midi);
@@ -244,11 +244,11 @@ export async function start(box) {
     // the whole scale, a moment; the notes still to come come first
     show(1);
     while (busy || shown < NOTES.length) await sleep(30);
-    const namePart = part(box, tag(await name, await tagPic), "namn");
+    const namePart = part(box, tag(await name, await tagPic), "name");
     await sleep(300);
     await frame();
-    for (const el of [linesPart, ...notes]) el.classList.add("bort");
-    namePart.classList.add("fram");
+    for (const el of [linesPart, ...notes]) el.classList.add("away");
+    namePart.classList.add("forward");
     const middle = VIEW.x + VIEW.w / 2, centre = (clefLeft + textRight) / 2;
     box.style.transform = `translateX(${((middle - centre) / VIEW.w) * 100}%)`;
     await sleep(560);

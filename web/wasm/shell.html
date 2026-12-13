@@ -20,16 +20,16 @@
     -webkit-touch-callout: none; }
   /* how far the safe area keeps in from each edge, for the game to
      read (web/wasm/platform.js): the camera's hole lies there */
-  #kant { position: fixed; visibility: hidden; pointer-events: none;
+  #safe-area { position: fixed; visibility: hidden; pointer-events: none;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
       env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 </style>
 </head>
 <body>
 <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-<div id="kant"></div>
+<div id="safe-area"></div>
 <script>
-  var Module = { canvas: document.getElementById('canvas') };
+  var Module = { canvas: document.getElementById("canvas") };
   // Full screen on a phone, as the other web build has it
   // (web/index.html, web/index.js). raylib must not hear of it: on its
   // own it would set the canvas to the screen's size in the page's
