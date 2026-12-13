@@ -30,6 +30,31 @@ func TestCatalog(t *testing.T) {
 	}
 }
 
+// The count of signs on the circle of fifths reads as English does:
+// one sharp, three sharps, two flats.
+func TestSignsInEnglish(t *testing.T) {
+	wasB, wasE := bokmal, english
+	defer func() { bokmal, english = wasB, wasE }()
+	setLang("english")
+	want := map[int]string{0: "none", 1: "1 sharp", 3: "3 sharps",
+		-1: "1 flat", -2: "2 flats", -5: "5 flats"}
+	for n, w := range want {
+		if got := tr(signsLabel(n)); got != w {
+			t.Errorf("%d signs: %q, want %q", n, got, w)
+		}
+	}
+	whole := map[string]string{
+		"Halvt steg":     "Half step",
+		"Faste forteikn": "Key signatures",
+		"Les utan lyd":   "Read in silence",
+	}
+	for nn, w := range whole {
+		if got := tr(nn); got != w {
+			t.Errorf("%q: %q, want %q", nn, got, w)
+		}
+	}
+}
+
 // Every text of the shipped catalog has both translations.
 func TestCatalogWhole(t *testing.T) {
 	nb, en := readCatalog(catalog)

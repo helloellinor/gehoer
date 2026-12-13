@@ -129,8 +129,8 @@ still has Norwegian in it, or was not changed at all.
 
 | line | nynorsk | bokmål | English |
 |---:|---|---|---|
-| 220 |  kryss |  kryss | ?  kryss |
-| 274 | Faste forteikn | Faste forteikn | ? Faste forteikn |
+| 220 |  kryss |  kryss |  sharps |
+| 274 | Faste forteikn | Faste fortegn | Key signatures |
 
 ## mac.go
 
@@ -142,7 +142,7 @@ still has Norwegian in it, or was not changed at all.
 
 | line | nynorsk | bokmål | English |
 |---:|---|---|---|
-| 33 | Børsta | Børsta | ? Børsta |
+| 33 | Børsta | Børsta | Brushed |
 
 ## newversion.go
 
@@ -172,7 +172,7 @@ still has Norwegian in it, or was not changed at all.
 | 155 | melodisk moll | melodisk moll | melodic minor |
 | 277 | Frå kvint og oktav til alle tolv intervalla, i G- og F-nøkkel. | Fra kvint og oktav til alle tolv intervallene, i G- og F-nøkkel. | From fifth and octave to all twelve intervals, in treble and bass clef. |
 | 281 | G-nøkkel | G-nøkkel | Treble clef |
-| 282 | Les utan lyd | Les uten lyd | ? Les utan lyd |
+| 282 | Les utan lyd | Les uten lyd | Read in silence |
 | 295 | Tonekjønn | Tonekjønn | Major or minor |
 | 296 | Dur mot moll på gehør, og dei sju tonetrinna. | Dur mot moll på gehør, og de sju tonetrinna. | Major against minor by ear, and the seven scale degrees. |
 | 332 | Frå kvint og oktav til alle tolv intervalla, oppover, nedover og i samklang. | Fra kvint og oktav til alle tolv intervallene, oppover, nedover og i samklang. | From fifth and octave to all twelve intervals, ascending, descending and harmonic. |
@@ -232,16 +232,16 @@ still has Norwegian in it, or was not changed at all.
 | 450 | Alle skalaer oppover | Alle skalaer oppover | All scales ascending |
 | 451 | Alle skalaer nedover | Alle skalaer nedover | All scales descending |
 | 457 | Forteikna til kvar toneart, og den parallelle mollen. | Forteikna til hver toneart, og den parallelle mollen. | The key signature of every key, and its relative minor. |
-| 463 | Inga eller eitt forteikn | Inga eller eitt forteikn | ? Inga eller eitt forteikn |
+| 463 | Inga eller eitt forteikn | Ingen eller ett fortegn | None or one sharp or flat |
 | 465 | Opp til tre | Opp til tre | Up to three |
 | 466 | Opp til fem | Opp til fem | Up to five |
-| 467 | Alle toneartane | Alle toneartane | All toneartane |
+| 467 | Alle toneartane | Alle toneartane | All the keys |
 | 474 | Høyr ein skala og svar om han går i dur eller moll. | Hør en skala og svar om han går i dur eller moll. | Hear a scale and answer whether it is major or minor. |
 | 480 | Dur og harmonisk moll | Dur og harmonisk moll | Major and harmonic minor |
 | 483 | Dur og melodisk moll | Dur og melodisk moll | Major and melodic minor |
 | 494 | Høyr ein treklang og svar dur eller moll, slik prøva spør. | Hør en treklang og svar dur eller moll, slik prøva spør. | Hear a triad and answer major or minor, as the exam asks. |
 | 498 | Dur og moll i samklang | Dur og moll i samklang | Major and minor i harmonic |
-| 500 | Dur og moll, brotne | Dur og moll, brotne | Major and minor, brotne |
+| 500 | Dur og moll, brotne | Dur og moll, brotne | Major and minor, broken |
 | 507 | Ein kadens set tonearten, så kjem éin tone: kva trinn er han? | En kadens set tonearten, så kommer éin tone: hva trinn er han? | A cadence sets the key, then one tone comes: which degree is it? |
 | 510 | C, E og G | C, E og G | C, E and G |
 | 511 | C, F og G | C, F og G | C, F and G |
@@ -261,9 +261,9 @@ still has Norwegian in it, or was not changed at all.
 | 548 | Les: fleire toneartar | Les: fleire toneartar | Read: several keys |
 | 549 | Naboane i fleire toneartar | Naboane i fleire toneartar | The neighbours in more keys |
 | 560 | Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med. | Alle intervallene uten ende. Vel selv retning og hvilke intervaller som er med. | All the intervals, without end. Choose the direction and which intervals are in. |
-| 562 | Alle akkordane utan ende. Vel sjølv kva som er med. | Alle akkordane uten ende. Vel selv hva som er med. | ? All akkordane utan ende. Vel sjølv kva som er med. |
-| 563 | Alle skalaene utan ende. Vel sjølv kva som er med. | Alle skalaene uten ende. Vel selv hva som er med. | ? All skalaene utan ende. Vel sjølv kva som er med. |
-| 564 | Alle sju trinna utan ende, i fleire toneartar. | Alle sju trinna uten ende, i fleire toneartar. | All sju trinna utan ende, i fleire keys. |
+| 562 | Alle akkordane utan ende. Vel sjølv kva som er med. | Alle akkordane uten ende. Vel selv hva som er med. | All the chords, without end. Choose which are in. |
+| 563 | Alle skalaene utan ende. Vel sjølv kva som er med. | Alle skalaene uten ende. Vel selv hva som er med. | All the scales, without end. Choose which are in. |
+| 564 | Alle sju trinna utan ende, i fleire toneartar. | Alle sju trinna uten ende, i fleire toneartar. | All seven degrees, without end, in several keys. |
 | 569 | Alle naboane utan ende, i fleire toneartar. | Alle naboane uten ende, i fleire toneartar. | All the neighbours, without end, in several keys. |
 
 ## rank.go
@@ -432,10 +432,10 @@ still has Norwegian in it, or was not changed at all.
 
 | line | nynorsk | bokmål | English |
 |---:|---|---|---|
-| 144 | Halvt steg | Halvt steg | ? Halvt steg |
-| 145 | Heilt steg | Helt steg | ? Heilt steg |
-| 259 | heilt steg | helt steg | ? heilt steg |
-| 261 | halvt steg | halvt steg | ? halvt steg |
+| 144 | Halvt steg | Halvt steg | Half step |
+| 145 | Heilt steg | Helt steg | Whole step |
+| 259 | heilt steg | helt steg | whole step |
+| 261 | halvt steg | halvt steg | half step |
 
 ## web/index.html (the way in)
 
