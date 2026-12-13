@@ -432,18 +432,16 @@ var catalog = []wholeText{
 
 	// ---- keysignatures.go ----
 
-	// ?
 	{
 		nn: " kryss",
 		nb: " kryss",
-		en: " kryss",
+		en: " sharps",
 	},
 
-	// ?
 	{
 		nn: "Faste forteikn",
-		nb: "Faste forteikn",
-		en: "Faste forteikn",
+		nb: "Faste fortegn",
+		en: "Key signatures",
 	},
 
 	// ---- mac.go ----
@@ -457,11 +455,10 @@ var catalog = []wholeText{
 
 	// ---- metalface.go ----
 
-	// ?
 	{
 		nn: "Børsta",
 		nb: "Børsta",
-		en: "Børsta",
+		en: "Brushed",
 	},
 
 	// ---- newversion.go ----
@@ -582,11 +579,10 @@ var catalog = []wholeText{
 		en: "Treble clef",
 	},
 
-	// ?
 	{
 		nn: "Les utan lyd",
 		nb: "Les uten lyd",
-		en: "Les utan lyd",
+		en: "Read in silence",
 	},
 
 	{
@@ -943,11 +939,10 @@ var catalog = []wholeText{
 		en: "The key signature of every key, and its relative minor.",
 	},
 
-	// ?
 	{
 		nn: "Inga eller eitt forteikn",
-		nb: "Inga eller eitt forteikn",
-		en: "Inga eller eitt forteikn",
+		nb: "Ingen eller ett fortegn",
+		en: "None or one sharp or flat",
 	},
 
 	{
@@ -965,7 +960,7 @@ var catalog = []wholeText{
 	{
 		nn: "Alle toneartane",
 		nb: "Alle toneartane",
-		en: "All toneartane",
+		en: "All the keys",
 	},
 
 	{
@@ -1001,7 +996,7 @@ var catalog = []wholeText{
 	{
 		nn: "Dur og moll, brotne",
 		nb: "Dur og moll, brotne",
-		en: "Major and minor, brotne",
+		en: "Major and minor, broken",
 	},
 
 	{
@@ -1118,24 +1113,22 @@ var catalog = []wholeText{
 		en: "All the intervals, without end. Choose the direction and which intervals are in.",
 	},
 
-	// ?
 	{
 		nn: "Alle akkordane utan ende. Vel sjølv kva som er med.",
 		nb: "Alle akkordane uten ende. Vel selv hva som er med.",
-		en: "All akkordane utan ende. Vel sjølv kva som er med.",
+		en: "All the chords, without end. Choose which are in.",
 	},
 
-	// ?
 	{
 		nn: "Alle skalaene utan ende. Vel sjølv kva som er med.",
 		nb: "Alle skalaene uten ende. Vel selv hva som er med.",
-		en: "All skalaene utan ende. Vel sjølv kva som er med.",
+		en: "All the scales, without end. Choose which are in.",
 	},
 
 	{
 		nn: "Alle sju trinna utan ende, i fleire toneartar.",
 		nb: "Alle sju trinna uten ende, i fleire toneartar.",
-		en: "All sju trinna utan ende, i fleire keys.",
+		en: "All seven degrees, without end, in several keys.",
 	},
 
 	{
@@ -1874,31 +1867,27 @@ var catalog = []wholeText{
 
 	// ---- wholehalfsteps.go ----
 
-	// ?
 	{
 		nn: "Halvt steg",
 		nb: "Halvt steg",
-		en: "Halvt steg",
+		en: "Half step",
 	},
 
-	// ?
 	{
 		nn: "Heilt steg",
 		nb: "Helt steg",
-		en: "Heilt steg",
+		en: "Whole step",
 	},
 
-	// ?
 	{
 		nn: "heilt steg",
 		nb: "helt steg",
-		en: "heilt steg",
+		en: "whole step",
 	},
 
-	// ?
 	{
 		nn: "halvt steg",
 		nb: "halvt steg",
-		en: "halvt steg",
+		en: "half step",
 	},
 }
