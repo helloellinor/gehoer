@@ -341,7 +341,7 @@
   globalThis.gehoerTeikna = 0;
   function kvilGL(gl) {
     let fb = null; // the framebuffer bound: null is the canvas
-    let sist = -1; // the frame last counted
+    let last = -1; // the frame last counted
     const bind = gl.bindFramebuffer.bind(gl);
     gl.bindFramebuffer = (t, f) => { if (t !== gl.READ_FRAMEBUFFER) fb = f; bind(t, f); };
     for (const namn of ["clear", "drawArrays", "drawElements",
@@ -352,8 +352,8 @@
       gl[namn] = (...a) => {
         if (fb !== null) return f(...a);
         if (globalThis.gehoerKvil) return;
-        if (sist !== globalThis.gehoerRamme) {
-          sist = globalThis.gehoerRamme;
+        if (last !== globalThis.gehoerRamme) {
+          last = globalThis.gehoerRamme;
           globalThis.gehoerTeikna++;
         }
         return f(...a);
@@ -897,12 +897,12 @@
   // Every finger that comes down, in canvas pixels, for the game to take
   // each frame (cmd/gehoer/main_web_touch.go): two numbers a finger.
   const gehoerTrykk = (globalThis.gehoerTrykk = []);
-  const lerret = document.getElementById("canvas");
-  lerret.addEventListener("pointerdown", (e) => {
-    const r = lerret.getBoundingClientRect();
+  const canvasEl = document.getElementById("canvas");
+  canvasEl.addEventListener("pointerdown", (e) => {
+    const r = canvasEl.getBoundingClientRect();
     // the canvas's own pixels per CSS pixel: capped below the phone's
-    // (malKant, Sak 100)
-    const k = lerret.width / r.width;
+    // (measureEdges, Sak 100)
+    const k = canvasEl.width / r.width;
     gehoerTrykk.push((e.clientX - r.left) * k, (e.clientY - r.top) * k);
   });
 
@@ -918,22 +918,22 @@
   // size in CSS pixels (for its round corners).
   const gehoerMaal = new Float64Array(9);
   globalThis.gehoerMaalBytes = new Uint8Array(gehoerMaal.buffer);
-  const kant = document.getElementById("safe-area");
-  function malKant() {
-    const k = getComputedStyle(kant);
+  const edge = document.getElementById("safe-area");
+  function measureEdges() {
+    const k = getComputedStyle(edge);
     // The phone's own pixels, sharp: at most 2 per CSS pixel gave some 50
     // frames a second in Blitz against 37, but a softer picture, and the
     // user chose sharp (Sak 100). gehoerPikselTak sets a cap, for
     // measuring (cmd/autoplay -tak).
     const tak = globalThis.gehoerPikselTak || 99;
     const dpr = Math.min(devicePixelRatio, tak);
-    gehoerMaal.set([lerret.clientWidth, lerret.clientHeight, dpr,
+    gehoerMaal.set([canvasEl.clientWidth, canvasEl.clientHeight, dpr,
       ...[k.paddingTop, k.paddingRight, k.paddingBottom, k.paddingLeft].map(parseFloat),
       screen.width, screen.height]);
   }
-  malKant();
-  addEventListener("resize", malKant);
-  new ResizeObserver(malKant).observe(lerret);
+  measureEdges();
+  addEventListener("resize", measureEdges);
+  new ResizeObserver(measureEdges).observe(canvasEl);
 
   // Full screen on a phone. raylib must not hear of it: on its own it would
   // take the canvas over to the screen's size in CSS pixels, a third as
@@ -941,7 +941,7 @@
   // listeners on the document; the game just sees its canvas grow, as when
   // the phone turns.
   for (const t of ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange"])
-    window.addEventListener(t, (e) => { e.stopImmediatePropagation(); setTimeout(malKant, 300); }, true);
+    window.addEventListener(t, (e) => { e.stopImmediatePropagation(); setTimeout(measureEdges, 300); }, true);
   // the browser's own answer, kept before it is hidden below
   const ektaFull = (Object.getOwnPropertyDescriptor(Document.prototype, "fullscreenElement")
     || Object.getOwnPropertyDescriptor(Document.prototype, "webkitFullscreenElement") || {}).get;
@@ -955,14 +955,14 @@
   // full screen where the browser has it (an iPhone has not; there the game
   // may be added to the home screen), and in any case the tap that lets the
   // sound start. The words follow the game's language.
-  const somApp = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
-  const telefon = matchMedia("(pointer: coarse)").matches;
-  const kanFullskjerm = !!document.documentElement.requestFullscreen && !somApp;
+  const asApp = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
+  const isPhone = matchMedia("(pointer: coarse)").matches;
+  const canFullscreen = !!document.documentElement.requestFullscreen && !asApp;
   // full screen is left by a swipe, the back key or another app; a page
   // may ask again only on a touch, so the next touch in the game takes it
   // back (as web/wasm/shell.html; Sak 221)
   let iSpel = false;
-  if (telefon && kanFullskjerm)
+  if (isPhone && canFullscreen)
     for (const t of ["touchend", "click"])
       addEventListener(t, () => {
         if (iSpel && !erFull())
@@ -972,19 +972,19 @@
     iSpel = true;
     const lasting = document.getElementById("loading");
     // the press of «Spel i nettlesaren» was the tap: no second one
-    if (!telefon || globalThis.gehoerTrykt) { lasting.classList.add("gone"); return; }
+    if (!isPhone || globalThis.gehoerTrykt) { lasting.classList.add("gone"); return; }
     const bokmal = gehoerBokmal();
     const engelsk = gehoerEngelsk();
-    const helsing = document.getElementById("greeting");
-    const knapp = helsing.querySelector("button");
-    knapp.textContent = engelsk ? (kanFullskjerm ? "Play in full screen" : "Start")
-      : kanFullskjerm ? (bokmal ? "Spill i fullskjerm" : "Spel i fullskjerm") : (bokmal ? "Start" : "Byrja");
-    knapp.addEventListener("click", () => {
-      if (kanFullskjerm) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    const greeting = document.getElementById("greeting");
+    const button = greeting.querySelector("button");
+    button.textContent = engelsk ? (canFullscreen ? "Play in full screen" : "Start")
+      : canFullscreen ? (bokmal ? "Spill i fullskjerm" : "Spel i fullskjerm") : (bokmal ? "Start" : "Byrja");
+    button.addEventListener("click", () => {
+      if (canFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
       lasting.classList.add("gone");
     }, { once: true });
-    helsing.classList.add("shown");
-    requestAnimationFrame(() => requestAnimationFrame(() => helsing.classList.add("in")));
+    greeting.classList.add("shown");
+    requestAnimationFrame(() => requestAnimationFrame(() => greeting.classList.add("in")));
   };
 </script>
 <script>
@@ -993,27 +993,27 @@
   // steps are shown; Firefox on Android has it in its menu. Not shown when
   // the game is already on the home screen, or where none of this applies.
   (() => {
-    const boks = document.getElementById("homescreen");
-    const vis = (id) => { document.getElementById(id).hidden = false; boks.classList.add("show"); };
+    const box = document.getElementById("homescreen");
+    const show = (id) => { document.getElementById(id).hidden = false; box.classList.add("show"); };
     if (matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone) return;
     const ua = navigator.userAgent;
     const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    if (apple) { vis("homescreen-title"); vis("ios"); return; }
-    if (/Android/.test(ua) && /Firefox/.test(ua)) { vis("homescreen-title"); vis("firefox"); return; }
-    let spurnad = null;
+    if (apple) { show("homescreen-title"); show("ios"); return; }
+    if (/Android/.test(ua) && /Firefox/.test(ua)) { show("homescreen-title"); show("firefox"); return; }
+    let installPrompt = null;
     addEventListener("beforeinstallprompt", (e) => {
       e.preventDefault();
-      spurnad = e;
-      vis("install");
+      installPrompt = e;
+      show("install");
     });
     document.getElementById("install").addEventListener("click", async () => {
-      if (!spurnad) return;
-      spurnad.prompt();
-      await spurnad.userChoice;
-      spurnad = null;
-      boks.classList.remove("show");
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      box.classList.remove("show");
     });
-    addEventListener("appinstalled", () => boks.classList.remove("show"));
+    addEventListener("appinstalled", () => box.classList.remove("show"));
   })();
 </script>
 <script>
@@ -1033,13 +1033,13 @@
   // The press then only shows it.
   globalThis.gehoerLasting = import("./loading.js").then((m) => m.start(document.getElementById("scale")));
 
-  function byrjaSpel() {
+  function startGame() {
     // the sound opens in the press itself (loading.js made it, if it is
     // here yet), the only time a browser is sure to let it
     const K = window.AudioContext || window.webkitAudioContext;
     if (K) (globalThis.gehoerLyd ??= new K({ latencyHint: globalThis.gehoerLatens })).resume().catch(() => {});
-    const inn = () => { document.body.classList.remove("entry", "starting"); malKant(); };
-    if (somApp) inn(); // no way in was shown: nothing to fade from
+    const inn = () => { document.body.classList.remove("entry", "starting"); measureEdges(); };
+    if (asApp) inn(); // no way in was shown: nothing to fade from
     else {
       document.body.classList.add("starting");
       setTimeout(inn, 350); // as long as the paper takes (#lasting)
@@ -1047,10 +1047,10 @@
     import("./index.js");
     // Ut or spelet er attende til inngangen på same sida, ikkje til sida ein
     // kom ifrå (som kan vera http). Spelet legg sine eigne steg oppå dette
-    // (index.js); når dette steget sjølv vert teke, er staten tom att, og
+    // (index.js); when dette steget sjølv vert teke, er staten tom att, og
     // sida vert lasta på nytt utan spelet, so tastar og lyd er spelet sine
     // berre medan det syner seg.
-    if (!somApp) {
+    if (!asApp) {
       history.pushState({ gehoerSpel: true }, "");
       addEventListener("popstate", () => {
         if (!history.state) location.replace(location.pathname + location.hash);
@@ -1060,13 +1060,13 @@
   // An app on the home screen starts at once; so does one who comes by the
   // old way in's link to the game (spel/?v=…), still kept by a browser: the
   // press is made already. The top of the site sends here with ?side=.
-  if (somApp || new URLSearchParams(location.search).has("v")) byrjaSpel();
+  if (asApp || new URLSearchParams(location.search).has("v")) startGame();
   else document.getElementById("play").addEventListener("click", () => {
     // the press opens the sound and, on a phone, full screen: the game
     // comes straight up when it is loaded
     globalThis.gehoerTrykt = true;
-    if (telefon && kanFullskjerm) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
-    byrjaSpel();
+    if (isPhone && canFullscreen) document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    startGame();
   }, { once: true });
 </script>
 <script type="module">
@@ -1075,17 +1075,17 @@
   // to have it back
   import * as L from "./account.js";
   const $ = (id) => document.getElementById(id);
-  const vis = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
-  const gøym = (...ids) => ids.forEach((id) => { $(id).hidden = true; });
-  const visKode = (k) => { $("code-text").textContent = k; vis("code-shown"); };
+  const show = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
+  const hide = (...ids) => ids.forEach((id) => { $(id).hidden = true; });
+  const showCode = (k) => { $("code-text").textContent = k; show("code-shown"); };
   // the name the player chose: kept in the browser, sent with the progress,
   // and the page greets them by it (Sak 32)
   const nb = document.documentElement.lang === "nb";
   // texts set after the page was translated: in both languages (Sak 40)
   const en = document.documentElement.lang === "en";
   const t = (nn, bm, eng) => (en ? eng : nb ? bm : nn);
-  const stad = en ? "en-GB" : nb ? "nb-NO" : "nn-NO";
-  function helsa() {
+  const locale = en ? "en-GB" : nb ? "nb-NO" : "nn-NO";
+  function greet() {
     const n = L.playerName();
     // with a name, the greeting stands in place of the question and the
     // box, and the name is written over right where it stands, on its
@@ -1097,65 +1097,65 @@
     $("name-label").hidden = $("name-box").hidden = !!n;
     $("name-field").value = n;
   }
-  function nyttNamn(v) { L.setPlayerName(v); helsa(); syn(); L.send(); }
-  helsa();
-  $("name-field").addEventListener("change", (e) => nyttNamn(e.target.value));
+  function newName(v) { L.setPlayerName(v); greet(); render(); L.send(); }
+  greet();
+  $("name-field").addEventListener("change", (e) => newName(e.target.value));
   $("name-field").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
   $("name-edit").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
-  $("name-edit").addEventListener("blur", (e) => nyttNamn(e.target.textContent));
+  $("name-edit").addEventListener("blur", (e) => newName(e.target.textContent));
   // when the progress was last kept: the clock today, else the day
-  function når(iso) {
+  function when(iso) {
     const d = new Date(iso), no = new Date();
-    const kl = d.toLocaleTimeString(stad, { hour: "2-digit", minute: "2-digit" });
+    const kl = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
     const ved = t(" kl. ", " kl. ", " at ");
-    return d.toDateString() === no.toDateString() ? t("i dag", "i dag", "today") + ved + kl : d.toLocaleDateString(stad, { day: "numeric", month: "long" }) + ved + kl;
+    return d.toDateString() === no.toDateString() ? t("i dag", "i dag", "today") + ved + kl : d.toLocaleDateString(locale, { day: "numeric", month: "long" }) + ved + kl;
   }
   let info = L.lastAccountInfo(); // what the server last said about the account
-  let kodeOpen = false; // the code shown (Sak 121)
-  function syn() {
-    gøym("keep", "keep-about", "kept", "account-status", "code-shown", "account-actions", "add-passkey", "show-code", "fetch", "fetch-about", "code-signin", "fetch-failed", "passkey-row", "code-row");
+  let codeOpen = false; // the code shown (Sak 121)
+  function render() {
+    hide("keep", "keep-about", "kept", "account-status", "code-shown", "account-actions", "add-passkey", "show-code", "fetch", "fetch-about", "code-signin", "fetch-failed", "passkey-row", "code-row");
     if (L.hasAccount()) { // innlogga: økta ligg i nettlesaren
-      vis("kept", "account-status", "account-actions", "code-row");
+      show("kept", "account-status", "account-actions", "code-row");
       // passkey only where the browser has them (Sak 122)
-      if (L.canPasskey() || info?.passkeyar > 0) vis("passkey-row");
+      if (L.canPasskey() || info?.passkeyar > 0) show("passkey-row");
       const n = info?.passkeyar ?? 0;
       $("passkey-status").textContent = n > 0
         ? (n === 1 ? t("Éin passkey", "Én passkey", "One passkey")
           : t(n + " passkeyar", n + " passkeys", n + " passkeys"))
         : t("Ingen passkey enno", "Ingen passkey ennå", "No passkey yet");
-      const måte = info ? [info.passkeyar > 0 && "passkey", info.kode && t("kode", "kode", "code")].filter(Boolean).join(t(" og ", " og ", " and ")) : "";
+      const how = info ? [info.passkeyar > 0 && "passkey", info.kode && t("kode", "kode", "code")].filter(Boolean).join(t(" og ", " og ", " and ")) : "";
       const s = $("account-status");
-      s.textContent = måte ? t("Innlogga med ", "Innlogget med ", "Signed in with ") + måte : t("Innlogga", "Innlogget", "Signed in");
+      s.textContent = how ? t("Innlogga med ", "Innlogget med ", "Signed in with ") + how : t("Innlogga", "Innlogget", "Signed in");
       if (L.failing()) { const f = document.createElement("span"); f.className = "error"; f.textContent = t(" · Lagringa feilar", " · Lagringen feiler", " · Saving fails"); s.append(f); }
-      else if (L.savedAt()) s.append(t(" · Lagra ", " · Lagret ", " · Saved ") + når(L.savedAt()));
+      else if (L.savedAt()) s.append(t(" · Lagra ", " · Lagret ", " · Saved ") + when(L.savedAt()));
       // the code only when asked for, or just made (Sak 121)
       if (L.accountCode()) {
-        vis("show-code");
-        $("show-code").textContent = kodeOpen ? t("Gøym koden", "Skjul koden", "Hide the code")
+        show("show-code");
+        $("show-code").textContent = codeOpen ? t("Gøym koden", "Skjul koden", "Hide the code")
           : t("Vis koden", "Vis koden", "Show the code");
-        if (kodeOpen) visKode(L.accountCode());
+        if (codeOpen) showCode(L.accountCode());
       }
-      if (info && info.passkeyar === 0 && L.canPasskey()) vis("add-passkey");
+      if (info && info.passkeyar === 0 && L.canPasskey()) show("add-passkey");
       $("new-code").textContent = info && !info.kode ? t("Lag ein kode", "Lag en kode", "Make a code")
         : t("Ny kode", "Ny kode", "New code");
     } else {
       // utlogga: innlogging alltid; ny konto berre for den som aldri har hatt ein her
       if (L.hasProgress() && !L.knownAccount()) {
-        vis("keep");
-        if (L.canPasskey()) vis("keep-about");
+        show("keep");
+        if (L.canPasskey()) show("keep-about");
       }
       $("fetch").textContent = L.knownAccount() ? t("Logg inn", "Logg inn", "Sign in")
         : t("Hent framgangen din", "Hent fremgangen din", "Get your progress");
-      if (L.canPasskey()) { vis("fetch"); if (!L.knownAccount()) vis("fetch-about"); }
-      vis("code-signin");
+      if (L.canPasskey()) { show("fetch"); if (!L.knownAccount()) show("fetch-about"); }
+      show("code-signin");
     }
   }
-  addEventListener("gehoer-lagra", () => syn());
-  async function oppdater() { const k = await L.accountInfo(); if (k !== undefined) info = k; syn(); }
+  addEventListener("gehoer-lagra", () => render());
+  async function refresh() { const k = await L.accountInfo(); if (k !== undefined) info = k; render(); }
   if (L.onOwnSite()) { // passkeys and the server only on their own site
     $("progress").hidden = false;
-    syn();
-    oppdater();
+    render();
+    refresh();
   }
   $("keep").addEventListener("click", async () => {
     let ok = false;
@@ -1165,25 +1165,25 @@
     }
     if (!ok) { // no passkeys here: a code to write down
       await L.makeCode().catch(() => {});
-      kodeOpen = true;
+      codeOpen = true;
     }
-    oppdater();
+    refresh();
   });
-  $("show-code").addEventListener("click", () => { kodeOpen = !kodeOpen; syn(); });
-  $("add-passkey").addEventListener("click", async () => { await L.addPasskey().catch(() => {}); oppdater(); });
-  $("new-code").addEventListener("click", async () => { await L.replaceCode().catch(() => {}); kodeOpen = true; oppdater(); });
+  $("show-code").addEventListener("click", () => { codeOpen = !codeOpen; render(); });
+  $("add-passkey").addEventListener("click", async () => { await L.addPasskey().catch(() => {}); refresh(); });
+  $("new-code").addEventListener("click", async () => { await L.replaceCode().catch(() => {}); codeOpen = true; refresh(); });
   $("sign-out").addEventListener("click", async () => {
     // an account with only a code is lost if the code is: it is on the page above
     if (info && info.passkeyar === 0 && !confirm(t("Har du skrive ned koden?", "Har du skrevet ned koden?",
       "Have you written down the code?"))) return;
     await L.signOut();
     info = null;
-    syn();
+    render();
   });
   // the game has not read the progress yet: the panel only shows the account
-  const ferdig = (ok) => { if (ok) oppdater(); else vis("fetch-failed"); };
-  $("fetch").addEventListener("click", async () => ferdig(await L.signIn().catch(() => false)));
-  $("code-ok").addEventListener("click", async () => ferdig(await L.signInWithCode($("code-field").value).catch(() => false)));
+  const done = (ok) => { if (ok) refresh(); else show("fetch-failed"); };
+  $("fetch").addEventListener("click", async () => done(await L.signIn().catch(() => false)));
+  $("code-ok").addEventListener("click", async () => done(await L.signInWithCode($("code-field").value).catch(() => false)));
   $("code-field").addEventListener("keydown", (e) => { if (e.key === "Enter") $("code-ok").click(); });
 
   // The class (Sak 218): a pupil types the teacher's code once; the
@@ -1199,30 +1199,30 @@
     "The teacher sees your name and your progress.");
   $("class-leave").textContent = t("Gå ut av klassa", "Gå ut av klassen",
     "Leave the class");
-  let klassa = null; // the class this account is in, when it is in one
-  async function synKlasse() {
+  let theClass = null; // the class this account is in, when it is in one
+  async function renderClass() {
     if (L.hasAccount()) {
-      try { klassa = (await L.classes()).elev[0] ?? null; } catch { return; }
-    } else klassa = null;
-    $("class-member").textContent = klassa ? t("Du er med i ", "Du er med i ",
-      "You are in ") + klassa.namn : "";
-    $("class-member").hidden = $("class-leave").hidden = !klassa;
-    $("class-join").hidden = !!klassa;
+      try { theClass = (await L.classes()).elev[0] ?? null; } catch { return; }
+    } else theClass = null;
+    $("class-member").textContent = theClass ? t("Du er med i ", "Du er med i ",
+      "You are in ") + theClass.namn : "";
+    $("class-member").hidden = $("class-leave").hidden = !theClass;
+    $("class-join").hidden = !!theClass;
   }
-  if (L.onOwnSite()) { $("class").hidden = false; synKlasse(); }
+  if (L.onOwnSite()) { $("class").hidden = false; renderClass(); }
   $("class-ok").addEventListener("click", async () => {
     $("class-failed").hidden = true;
     try { await L.joinClass($("class-field").value); }
     catch { $("class-failed").hidden = false; }
     $("class-field").value = "";
-    kodeOpen = !!L.accountCode(); // a code of their own, just made: shown
-    await oppdater();
-    synKlasse();
+    codeOpen = !!L.accountCode(); // a code of their own, just made: shown
+    await refresh();
+    renderClass();
   });
   $("class-field").addEventListener("keydown", (e) => { if (e.key === "Enter") $("class-ok").click(); });
   $("class-leave").addEventListener("click", async () => {
-    if (klassa) await L.leaveClass(klassa.id).catch(() => {});
-    synKlasse();
+    if (theClass) await L.leaveClass(theClass.id).catch(() => {});
+    renderClass();
   });
 </script>
 </body>
