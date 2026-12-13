@@ -11,7 +11,7 @@
 const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
 const INK = DARK ? [152, 148, 140] : [3, 3, 3];
 // every part in satin metal, as the name in the game (Sak 165): dark
-// metal on the light paper, steel in the dark (F0, internal/material/metall.go)
+// metal on the light paper, steel in the dark (F0, internal/material/metal.go)
 const METAL = DARK ? [0.56, 0.57, 0.58] : [0.14, 0.15, 0.17];
 const SPACE = 12; // one staff space, in layout units
 // the layout: x from -4 to 376, y from -46 to 74; y 0 is the top line
@@ -33,15 +33,15 @@ const STEP = 160; // ms from one note to the next, as the app plays them (intern
 // (internal/sound/sound.go, decode).
 // A browser lets a page sound only after a press on it: the press of «Spel
 // i nettlesaren» opens this sound (index.html), or a later press does.
-const lyd = (globalThis.gehoerLyd ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: globalThis.gehoerLatens ?? "playback" }));
-lyd.resume().catch(() => {});
-for (const t of ["pointerdown", "keydown"]) addEventListener(t, () => lyd.resume().catch(() => {}), { capture: true, once: true });
+const sound = (globalThis.gehoerLyd ??= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: globalThis.gehoerLatens ?? "playback" }));
+sound.resume().catch(() => {});
+for (const t of ["pointerdown", "keydown"]) addEventListener(t, () => sound.resume().catch(() => {}), { capture: true, once: true });
 // a recording for each note, tuned when the game was built (piano/,
 // bake-assets.sh): played as it is, never tuned while it sounds
 const KEYS = NOTES.map((n) => n.midi);
 const ready = new Map(); // key → { buf, gain }, once decoded
 const decoded = Promise.all(KEYS.map((k) => fetch(`piano/${k}.mp3`).then((r) => r.arrayBuffer())
-  .then((b) => new Promise((ok, feil) => lyd.decodeAudioData(b, ok, feil)))
+  .then((b) => new Promise((ok, feil) => sound.decodeAudioData(b, ok, feil)))
   .then((buf) => {
     let peak = 1e-6;
     for (let c = 0; c < buf.numberOfChannels; c++)
@@ -52,20 +52,20 @@ const decoded = Promise.all(KEYS.map((k) => fetch(`piano/${k}.mp3`).then((r) => 
 // while the sound is open the scale waits for its tones (they come with the
 // page, long before as a rule), never for a sound that is shut
 async function soundReady() {
-  await Promise.race([lyd.resume().catch(() => {}), sleep(300)]); // the press may still be opening it
-  if (lyd.state === "running") await Promise.race([decoded, sleep(4000)]);
+  await Promise.race([sound.resume().catch(() => {}), sleep(300)]); // the press may still be opening it
+  if (sound.state === "running") await Promise.race([decoded, sleep(4000)]);
 }
 const tone = (midi) => (KEYS.includes(midi) ? { key: midi, rate: 1 } : null);
 // play sounds a note now, or not at all: never late, out of step with it
 function play(midi) {
   const t = tone(midi);
   const o = t && ready.get(t.key);
-  if (!o || lyd.state !== "running") return;
-  const src = lyd.createBufferSource(), g = lyd.createGain();
+  if (!o || sound.state !== "running") return;
+  const src = sound.createBufferSource(), g = sound.createGain();
   src.buffer = o.buf;
   src.playbackRate.value = t.rate;
   g.gain.value = o.gain;
-  src.connect(g).connect(lyd.destination);
+  src.connect(g).connect(sound.destination);
   src.start();
 }
 
@@ -73,10 +73,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
 // the thread that puffs
-const arbeidar = new Worker(new URL("./puff-worker.js", import.meta.url));
-const venter = new Map();
-let nesteId = 0;
-arbeidar.onmessage = ({ data: { id, px } }) => { venter.get(id)(px); venter.delete(id); };
+const worker = new Worker(new URL("./puff-worker.js", import.meta.url));
+const waiting = new Map();
+let nextId = 0;
+worker.onmessage = ({ data: { id, px } }) => { waiting.get(id)(px); waiting.delete(id); };
 
 // puff draws a shape with draw (in layout units) on a w × h mask at scale
 // pixels a unit, has it puffed, and gives a canvas with the result.
@@ -89,10 +89,10 @@ async function puff(draw, w, h, scale, puffiness = 0.35, ink = INK) {
   const rgba = m.getImageData(0, 0, w, h).data;
   const alpha = new Uint8Array(w * h);
   for (let i = 0; i < alpha.length; i++) alpha[i] = rgba[4 * i + 3];
-  const id = nesteId++;
+  const id = nextId++;
   const px = await new Promise((resolve) => {
-    venter.set(id, resolve);
-    arbeidar.postMessage({
+    waiting.set(id, resolve);
+    worker.postMessage({
       // the shading goes by the ink, as in the game (puffPixels): a light
       // ink is shaded both ways, a dark one lifted
       id, alpha, w, h, ink, darkTheme: ink[0] + ink[1] + ink[2] > 3 * 127,
@@ -111,18 +111,19 @@ const glyph = (ctx, text, x, y) => {
   ctx.fillText(text, x, y);
 };
 
-// A part of the picture sits in a frame that can be wiped from one side:
+// A part of the picture sits in a frame that can be wiped from one page:
 // the frame slides one way and the picture the other way just as far, so
 // the picture stays put and the frame's edge sweeps across it. Both are
 // transforms, which the browser moves on its own, smoothly.
 function part(box, canvas, cls) {
-  const ramme = document.createElement("div"), mot = document.createElement("div");
-  ramme.className = "frame " + (cls || "");
-  mot.className = "counter";
-  mot.appendChild(canvas);
-  ramme.appendChild(mot);
-  box.appendChild(ramme);
-  return ramme;
+  const wrap = document.createElement("div"),
+    counter = document.createElement("div");
+  wrap.className = "frame " + (cls || "");
+  counter.className = "counter";
+  counter.appendChild(canvas);
+  wrap.appendChild(counter);
+  box.appendChild(wrap);
+  return wrap;
 }
 
 // start draws the staff and clef into box. It gives show, which shows the

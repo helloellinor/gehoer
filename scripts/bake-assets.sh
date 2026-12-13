@@ -173,7 +173,7 @@ VERSIONED="$VERSIONED|main(-touch)?\.wasm\.gz"
 FILES=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort \
 	| sed -E "s#^(\./($VERSIONED))\$#\1?v=$V#" \
 	| sed 's|.*|"&"|' | paste -sd, -)
-sed -e "s|__VERSJON__|$VER|" -e "s|__FILER__|[$FILES]|" web/sw.js > "$OUT/sw.js"
+sed -e "s|__VERSION__|$VER|" -e "s|__FILES__|[$FILES]|" web/sw.js > "$OUT/sw.js"
 sed -i '' "s|<meta charset=\"utf-8\">|<meta charset=\"utf-8\">\\
 <meta name=\"gehoer-versjon\" content=\"$VER\">|" "$OUT/index.html"
 echo "Built $OUT"
