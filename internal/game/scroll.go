@@ -11,7 +11,7 @@ import (
 // than the screen. The finger drags the list; a row is chosen when the
 // finger lets go without having moved, so a drag never starts a lesson.
 
-type rulleliste struct {
+type scrollList struct {
 	key      string  // the page the list belongs to: a new page starts at the top
 	off      float32 // how far the list is pushed up
 	vel      float32 // how fast it runs on after the finger let go, per frame
@@ -25,15 +25,15 @@ type rulleliste struct {
 	area     rl.Rectangle // where the list is shown
 }
 
-var rulle rulleliste
+var scroll scrollList
 
 // dragSlop is how far the finger may move and still tap.
 const dragSlop = 14
 
 // update follows the finger over a list of the given height, shown in area.
-func (r *rulleliste) update(key string, content float32, area rl.Rectangle) {
+func (r *scrollList) update(key string, content float32, area rl.Rectangle) {
 	if key != r.key {
-		*r = rulleliste{key: key}
+		*r = scrollList{key: key}
 	}
 	r.tapped, r.area = false, area
 	limit := max(0, content-area.Height)
@@ -92,19 +92,19 @@ func (r *rulleliste) update(key string, content float32, area rl.Rectangle) {
 
 // scrolling reports whether the finger is dragging the list: no row shows
 // pressed then.
-func (r *rulleliste) scrolling() bool { return r.moved }
+func (r *scrollList) scrolling() bool { return r.moved }
 
 // chosen reports whether b was tapped: on a scrolling list when the finger
 // let go on it unmoved, elsewhere as any button.
 func chosen(b button) bool {
 	if touch {
-		in := rl.CheckCollisionPointRec(rulle.tap, b.rect)
-		if rulle.tapped && in {
+		in := rl.CheckCollisionPointRec(scroll.tap, b.rect)
+		if scroll.tapped && in {
 			thwock() // a row tapped in a list: as any button
 		}
-		return rulle.tapped && in
+		return scroll.tapped && in
 	}
-	return clicked(b) && rl.CheckCollisionPointRec(mousePos(), rulle.area)
+	return clicked(b) && rl.CheckCollisionPointRec(mousePos(), scroll.area)
 }
 
 // rowsHeight is how tall the rows stand together, from the first's top.
@@ -139,16 +139,16 @@ func coverAboveList() {
 	rl.DrawRectangleRec(rl.NewRectangle(-ScreenWidth, -ScreenHeight, 3*ScreenWidth, ScreenHeight+top), colBackground)
 }
 
-func (g *Game) updateRulle() {
+func (g *Game) updateScroll() {
 	switch g.screen {
 	case screenProgram:
 		rows := g.lessonRowsAt(0)
-		rulle.update(fmt.Sprint("program", g.group), rowsHeight(rows)+pad, listArea())
+		scroll.update(fmt.Sprint("program", g.group), rowsHeight(rows)+pad, listArea())
 	case screenSettings:
 		rows := g.settingRowsAt(0)
-		rulle.update("settings", rowsHeight(rows)+3*pad+18*textScale(), listArea())
+		scroll.update("settings", rowsHeight(rows)+3*pad+18*textScale(), listArea())
 	default:
-		rulle.key = "" // back on the page, the list starts at the top again
+		scroll.key = "" // back on the page, the list starts at the top again
 	}
 }
 

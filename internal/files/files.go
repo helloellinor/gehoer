@@ -7,22 +7,22 @@ import (
 	"os"
 )
 
-// Inne holds the built-in files. Nil means read from disk.
-var Inne fs.FS
+// Embedded holds the built-in files. Nil means read from disk.
+var Embedded fs.FS
 
-// Les reads a whole file.
-func Les(path string) ([]byte, error) {
-	if Inne != nil {
-		return fs.ReadFile(Inne, path)
+// Read reads a whole file.
+func Read(path string) ([]byte, error) {
+	if Embedded != nil {
+		return fs.ReadFile(Embedded, path)
 	}
 	return os.ReadFile(path)
 }
 
-// Namn are the names of the files in a folder; none when it is not there.
-func Namn(dir string) []string {
+// Names are the names of the files in a folder; none when it is not there.
+func Names(dir string) []string {
 	var es []fs.DirEntry
-	if Inne != nil {
-		es, _ = fs.ReadDir(Inne, dir)
+	if Embedded != nil {
+		es, _ = fs.ReadDir(Embedded, dir)
 	} else {
 		es, _ = os.ReadDir(dir)
 	}
@@ -33,11 +33,11 @@ func Namn(dir string) []string {
 	return names
 }
 
-// Finst tells whether the file is there.
-func Finst(path string) bool {
+// Exists tells whether the file is there.
+func Exists(path string) bool {
 	var err error
-	if Inne != nil {
-		_, err = fs.Stat(Inne, path)
+	if Embedded != nil {
+		_, err = fs.Stat(Embedded, path)
 	} else {
 		_, err = os.Stat(path)
 	}

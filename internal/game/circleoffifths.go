@@ -294,7 +294,7 @@ func (g *core) backPressed() bool {
 
 // PreviewGroup opens the page of home group i.
 func (g *Game) PreviewGroup(i int) {
-	g.screen, g.homeGroup, g.atYting = screenHome, -1, false
+	g.screen, g.homeGroup, g.atPerformance = screenHome, -1, false
 	g.openGroup(i)
 }
 

@@ -55,7 +55,7 @@ func LoadMetadata(smuflRepoPath string) (*Metadata, error) {
 }
 
 func loadJSON(path string, v interface{}) error {
-	data, err := files.Les(path)
+	data, err := files.Read(path)
 	if err != nil {
 		return err
 	}

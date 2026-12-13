@@ -29,7 +29,7 @@ func (a Anchor) Distance(b Anchor) float64 {
 
 // LoadAnchors loads glyph anchors from a JSON file.
 func LoadAnchors(path string) (Anchors, error) {
-	data, err := files.Les(path)
+	data, err := files.Read(path)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read anchors JSON: %w", err)
 	}

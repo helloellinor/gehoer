@@ -7,19 +7,22 @@ cd "$(dirname "$0")/.."
 
 # one publish at a time: two at once removed build/side under the other's
 # rsync (Sak 33). The lock holds the pid; a lock left by a dead run is taken.
-LAAS="build/.publiser-lås"
+LOCK="build/.publish-lock"
 mkdir -p build
-if ! mkdir "$LAAS" 2>/dev/null; then
-	P=$(cat "$LAAS/pid" 2>/dev/null || true)
+if ! mkdir "$LOCK" 2>/dev/null; then
+	P=$(cat "$LOCK/pid" 2>/dev/null || true)
 	if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then
-		echo "publish-test.sh køyrer alt (pid $P); prøv att når han er ferdig." >&2
+		echo "publish-test.sh is already running (pid $P); try again when it is done." >&2
 		exit 1
 	fi
-	echo "Tek ein gamal lås etter pid ${P:-?}, som ikkje køyrer lenger." >&2
+	echo "Taking an old lock left by pid ${P:-?}, which no longer runs." >&2
 fi
-echo $$ > "$LAAS/pid"
-trap 'rm -rf "$LAAS"' EXIT
+echo $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
 trap 'exit 1' INT TERM
+
+# the texts, as localization.txt has them now, into the game and the pages
+go run ./cmd/texts -apply
 
 scripts/bake-assets.sh
 # the game friends play in a browser is the one built with TinyGo and
@@ -30,11 +33,11 @@ scripts/bake-assets.sh
 scripts/package-web.sh
 scripts/package-mac.sh
 
-UT="build/side"
-rm -rf "$UT"
-mkdir -p "$UT"
-cp -R build/tinyweb-side "$UT/spel"
-cp build/Gehoer.apk "$UT/Gehoer.apk"
+OUT="build/side"
+rm -rf "$OUT"
+mkdir -p "$OUT"
+cp -R build/tinyweb-side "$OUT/spel"
+cp build/Gehoer.apk "$OUT/Gehoer.apk"
 # the number of the Android app given out: the app asks for it and, when
 # it is higher than its own, offers the new one (GehoerActivity.askForNewer)
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
@@ -44,30 +47,30 @@ BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
 # plain Gehoer.apk stays for the apps that ask for it by that name.
 N=$("$BT/aapt2" dump badging build/Gehoer.apk | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")
 APK="Gehoer-1.0.$N.apk"
-cp build/Gehoer.apk "$UT/$APK"
-printf '%s\n%s\n' "$N" "$APK" > "$UT/versjon.txt"
+cp build/Gehoer.apk "$OUT/$APK"
+printf '%s\n%s\n' "$N" "$APK" > "$OUT/versjon.txt"
 # the page's own manifest: added to a home screen from it, the game opens
-cp web/manifest-heim.json "$UT/manifest.json"
+cp web/manifest-heim.json "$OUT/manifest.json"
 # keeps the top page on the device, so the shared link opens without net
 # (the game page registers it; Sak 34)
-cp web/sw-topp.js "$UT/sw-topp.js"
-ditto -c -k --keepParent "build/Gehør.app" "$UT/Gehoer-mac.zip"
+cp web/sw-topp.js "$OUT/sw-topp.js"
+ditto -c -k --keepParent "build/Gehør.app" "$OUT/Gehoer-mac.zip"
 # the Mac app likewise: under a name by its version too, and its number and
 # that name in versjon-mac.txt, which the app asks for (cmd/gehoer/newversion_mac.go)
 M=$(plutil -extract CFBundleVersion raw "build/Gehør.app/Contents/Info.plist")
 MACZIP="Gehoer-mac-1.0.$M.zip"
-cp "$UT/Gehoer-mac.zip" "$UT/$MACZIP"
-printf '%s\n%s\n' "$M" "$MACZIP" > "$UT/versjon-mac.txt"
+cp "$OUT/Gehoer-mac.zip" "$OUT/$MACZIP"
+printf '%s\n%s\n' "$M" "$MACZIP" > "$OUT/versjon-mac.txt"
 
 mb() { echo "$(( ($(stat -f %z "$1") + 524288) / 1048576 )) MB"; }
 # the game's link carries the build's version: a browser that kept an old
 # game page (index.html itself has no version) fetches the new one
-V=$(grep -o 'start.js?v=[a-f0-9]*' "$UT/spel/index.html" | cut -d= -f2)
+V=$(grep -o 'start.js?v=[a-f0-9]*' "$OUT/spel/index.html" | cut -d= -f2)
 # the way in is the game's own page (web/index.html): the sizes of the
 # downloads into it; the top only sends on to it, so the link people share,
 # old bookmarks and games already on a home screen all come there
-sed -i '' -e "s/__APK__/$(mb "$UT/Gehoer.apk")/" -e "s|\.\./Gehoer\.apk|../$APK|" -e "s|\.\./Gehoer-mac\.zip|../$MACZIP|" -e "s/__MAC__/$(mb "$UT/Gehoer-mac.zip")/" "$UT/spel/index.html"
-cat > "$UT/index.html" <<HTML
+sed -i '' -e "s/__APK__/$(mb "$OUT/Gehoer.apk")/" -e "s|\.\./Gehoer\.apk|../$APK|" -e "s|\.\./Gehoer-mac\.zip|../$MACZIP|" -e "s/__MAC__/$(mb "$OUT/Gehoer-mac.zip")/" "$OUT/spel/index.html"
+cat > "$OUT/index.html" <<HTML
 <!doctype html>
 <html lang="nn"><head><meta charset="utf-8">
 <meta http-equiv="refresh" content="0; url=spel/?side=$V">
@@ -78,7 +81,7 @@ cat > "$UT/index.html" <<HTML
 HTML
 
 # which code this is, for release.sh to mark when it is let out
-git rev-parse HEAD > "$UT/utgaave.txt"
+git rev-parse HEAD > "$OUT/utgaave.txt"
 
 # to the test place, …/gehoer/prøv/, which only the tester uses. The
 # game friends have (…/gehoer/spel/, and …/gehoer/ that sends on to it)
@@ -87,15 +90,15 @@ git rev-parse HEAD > "$UT/utgaave.txt"
 # A sak's worktree (branch sak/26) has its own place, prøv/26/, so two
 # sessions never lay over each other; main keeps prøv/ and leaves the
 # numbered places be.
-GREIN=$(git branch --show-current)
-case "$GREIN" in
-sak/[0-9]*) STAD="prøv/${GREIN#sak/}" ;;
-*) STAD="prøv" ;;
+BRANCH=$(git branch --show-current)
+case "$BRANCH" in
+sak/[0-9]*) PLACE="prøv/${BRANCH#sak/}" ;;
+*) PLACE="prøv" ;;
 esac
-ssh -o ConnectTimeout=15 heim "mkdir -p 'www/gehoer/$STAD'"
+ssh -o ConnectTimeout=15 heim "mkdir -p 'www/gehoer/$PLACE'"
 rsync -a --delete --exclude='/[0-9]*/' -e 'ssh -o ConnectTimeout=15' \
-	"$UT/" "heim:www/gehoer/$STAD/"
+	"$OUT/" "heim:www/gehoer/$PLACE/"
 # heim's nginx has no TLS; Tailscale Funnel on heim (the node «matrix»)
 # puts HTTPS in front of it, with a Let's Encrypt certificate:
 #   tailscale funnel --bg --https=443 http://127.0.0.1:8736  (snoggvev/framfor → nginx :80)
-echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/$STAD/"
+echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/$PLACE/"

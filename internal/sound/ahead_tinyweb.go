@@ -4,8 +4,8 @@ package sound
 
 /*
 #include <stdlib.h>
-void gehoer_pakk_ut(const char *path, int med_ljod);
-int gehoer_pakka(const char *path, unsigned *ut);
+void gehoer_unpack_ahead(const char *path, int with_sound);
+int gehoer_take_unpacked(const char *path, unsigned *ut);
 */
 import "C"
 
@@ -33,7 +33,7 @@ func UnpackAhead(paths []string, withSound bool) {
 	}
 	for _, p := range paths {
 		c := C.CString(p)
-		C.gehoer_pakk_ut(c, n)
+		C.gehoer_unpack_ahead(c, n)
 		C.free(unsafe.Pointer(c))
 	}
 }
@@ -45,7 +45,7 @@ func unpackedAhead(path string) (w rl.Wave, s rl.Sound, ok bool) {
 	c := C.CString(path)
 	defer C.free(unsafe.Pointer(c))
 	var v [11]C.uint
-	if C.gehoer_pakka(c, &v[0]) == 0 {
+	if C.gehoer_take_unpacked(c, &v[0]) == 0 {
 		return w, s, false
 	}
 	at := func(i int) unsafe.Pointer {

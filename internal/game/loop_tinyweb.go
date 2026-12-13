@@ -19,9 +19,9 @@ func loop(frame func()) { frameNow = frame }
 //
 //export gehoer_frame
 func gehoerFrame() {
-	part("bilete")
+	part("pictures")
 	runLater() // pictures waiting to be made (baked.go)
-	part("ramme")
+	part("frame")
 	if frameNow != nil {
 		frameNow()
 	}

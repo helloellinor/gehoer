@@ -143,7 +143,7 @@ void main() {
 `
 
 // sugarShaderOn: the shader draws the candy it can. Off, it is all
-// painted as before: to compare the two (forsyn, FORSYN_SUKKER).
+// painted as before: to compare the two (forsyn, PREVIEW_CANDY).
 var sugarShaderOn = true
 
 // sugarScreenPx is screen pixels to a canvas unit; 0: the game's own
@@ -220,7 +220,7 @@ func heartField() rl.Texture2D {
 		return heartTex
 	}
 	const n = sugarN
-	px := bakedLater("hjarte-felt", n, n, func() []color.RGBA {
+	px := bakedLater("heart-field", n, n, func() []color.RGBA {
 		s := float64(sugarPx)
 		r := s / 2 * 0.86
 		in, out := make([]bool, n*n), make([]bool, n*n)
@@ -257,7 +257,7 @@ func heartField() rl.Texture2D {
 // candy ball, heart or star, full or empty.
 func sugarByShader(key sugarKey) bool {
 	plain := !key.flame && !key.gear && !key.note
-	return plain && !key.metal && key.satin == "" && !key.preg
+	return plain && !key.metal && key.satin == "" && !key.emboss
 }
 
 // sugarUniforms are the shader's values for key and tint, drawn size

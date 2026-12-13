@@ -11,7 +11,7 @@ type FontEngravingDefaults map[string]float64
 
 // LoadFontEngravingDefaults loads engravingDefaults from a font metadata JSON file
 func LoadFontEngravingDefaults(fontMetaPath string) (FontEngravingDefaults, error) {
-	data, err := files.Les(fontMetaPath)
+	data, err := files.Read(fontMetaPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read font metadata: %w", err)
 	}

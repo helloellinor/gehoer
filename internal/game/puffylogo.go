@@ -176,7 +176,7 @@ func puffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Col
 	for i, c := range cover {
 		mask[i] = c >= 0.5
 	}
-	// blown up like a balloon (Ballong in ~/snoggvev/pute): round over
+	// blown up like a balloon (Balloon in ~/snoggvev/pute): round over
 	// every stroke, with no ridge and no flat top, at 0.7 of its full
 	// height. depth no longer shapes it: a balloon is as high as the stroke
 	// is wide. web/puff-worker.js does the same, so the web page's

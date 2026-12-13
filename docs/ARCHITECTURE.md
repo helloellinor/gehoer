@@ -177,3 +177,57 @@ with tests. Its routes are listed at the top of each file.
     voicelines, pronounce   the voice's lines and how they are said
     autoplay, devtools      drive the game in a phone's browser, to test
     fetchraylib, irfix, webpage   parts of the browser build (above)
+
+## The texts the player sees
+
+The texts are written in nynorsk where they are used, as string
+literals. `tr` (internal/game/lang.go) gives a text in the chosen
+language:
+
+1. The catalog, `internal/game/catalog_texts.go`, holds each text
+   whole in nynorsk, bokmål and English. A text found there is shown
+   as the catalog has it.
+2. A text the catalog lacks (one built at run time) is turned word
+   by word by two lists (`toBokmal` in lang.go, `toEnglish` in
+   english.go). That is how every text was made before, and it gives
+   half-translated sentences.
+
+**To rewrite a text, change it in `localization.txt`** at the top of
+the project. It holds every text of the game and of the two web
+pages, four lines each: the text as the code has it (`=`, the key,
+left alone), and what is shown in nynorsk, bokmål and English.
+
+    go run ./cmd/texts -apply
+
+brings the file and the code together: it writes the catalog and
+the list `texts` in the script of `web/index.html` and of
+`web/teacher.html` from the file, and adds to the file any text new
+in the code. A text the code no longer has is kept at the file's end
+under `unused`. `scripts/publish-test.sh` runs it first, so a text
+rewritten in the file is in the next build.
+
+The pages are written in nynorsk. Their scripts swap each text
+between the tags for the list's, and ask for the rest with `t("…")`.
+
+## Names that are data, and stay as they are
+
+These are Norwegian and must not be renamed, because something outside
+the code knows them by name:
+
+- what the game saves: the files `framgang.json`, `svar.jsonl`,
+  `bonus.jsonl` and their keys; in a browser the same under the
+  localStorage keys `/gehoer-lagra/…`, and `gehoer-namn`, `gehoer-okt`
+  and the like (web/account.js)
+- the server's routes and JSON keys (`/gehoer-lagring/framgang`,
+  `klasse`, `bli-med`, `elevar`, `nivaa` …), listed at the top of
+  cmd/server/main.go and classes.go, and the folders of its data
+- the service workers' file names, `sw.js` and `sw-topp.js`: a browser
+  knows a worker by the address of its file
+- the voice's recordings in assets/stemme: each file is named after the
+  line it says
+- the published addresses (`spel/`, `prøv/`) and `versjon.txt`,
+  `utgaave.txt`, which the apps and the release script read
+- the dials of the layout tool (`heim.logo.ståande` …), kept in JSON
+  files by that name
+
+Rhythm syllables (`ta`, `taa`, `tiki`) are the method's own words.

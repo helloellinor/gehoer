@@ -1,4 +1,4 @@
-// stemmeliste prints every line the voice of Gehør can say, one per line:
+// voicelines prints every line the voice of Gehør can say, one per line:
 // the file name, a tab, and the text. packaging/stemme.py reads it.
 // A spelling chosen in the pronunciation tool (cmd/pronounce), kept in
 // packaging/uttale.json, takes the place of the line's own.

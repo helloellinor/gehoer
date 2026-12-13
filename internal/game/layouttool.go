@@ -116,7 +116,7 @@ func (g *Game) Arrange() (turn bool) {
 	}
 	if w := rl.GetMouseWheelMove(); w != 0 && rl.CheckCollisionPointRec(p, shown["logo"]) {
 		// the wheel over the name turns its size dial
-		if r := rattar["heim.logo."+orientation()]; r != nil {
+		if r := dials["heim.logo."+orientation()]; r != nil {
 			r.Value = max(r.Min, min(r.Max, r.Value*(1+0.03*w)))
 		}
 		g.saveArrangement()

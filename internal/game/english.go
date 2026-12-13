@@ -373,4 +373,12 @@ var toEnglish = map[string]string{
 	"no fekk du ein": "now you got a",
 	"2-ar":           "2", "3-ar": "3", "4-ar": "4",
 	"5-ar": "5", "6-ar": "6",
+
+	// the count of signs on the circle (signsLabel): «3 kryss», «2 b».
+	// The flats stand one by one: «b» alone is a note name elsewhere.
+	"ingen":   "none",
+	"1 kryss": "1 sharp",
+	"kryss":   "sharps",
+	"1 b":     "1 flat", "2 b": "2 flats", "3 b": "3 flats",
+	"4 b": "4 flats", "5 b": "5 flats", "6 b": "6 flats",
 }

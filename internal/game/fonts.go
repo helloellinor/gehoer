@@ -24,7 +24,7 @@ var latin = func() []rune {
 
 // loadFont loads a font at the given atlas size, or gives fallback.
 func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
-	if !files.Finst(path) {
+	if !files.Exists(path) {
 		return fallback
 	}
 	f := rl.LoadFontEx(path, size, runes, int32(len(runes)))
@@ -46,7 +46,7 @@ func (g *kit) loadFonts() {
 	g.titleFont = loadFont(settings.TitleFontPath, 128, latin, g.textFont)
 	g.digitFont = loadFont(settings.DigitFontPath, 128, latin, g.textFont)
 	g.logoFont = loadFont(logoFontPath, 160, []rune("eh\u00f8r"), rl.Font{})
-	if files.Finst(logoFontPath) {
+	if files.Exists(logoFontPath) {
 		g.logoBig = rl.LoadFontEx(logoFontPath, 800, []rune("eh\u00f8r"), 4)
 	}
 	// the atlas of the large score is as large as it is drawn
@@ -55,7 +55,7 @@ func (g *kit) loadFonts() {
 		g.digitFont)
 	// the clef is drawn large: no smaller copies, which would let the white
 	// corner raylib keeps in every atlas bleed into it
-	if files.Finst("assets/fonts/Leland/Leland.otf") {
+	if files.Exists("assets/fonts/Leland/Leland.otf") {
 		g.clefFont = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 256, []rune{0xE050}, 1)
 		rl.SetTextureFilter(g.clefFont.Texture, rl.FilterBilinear)
 		// a large copy for painting the puffy name, so it is never enlarged; 1024, since at some sizes
@@ -124,9 +124,9 @@ func (g *kit) digits(s string, x, y, size float32, color rl.Color) {
 func gehorSize() float32 {
 	switch {
 	case touch && portrait():
-		return ratt("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
+		return dial("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
 	case touch:
-		return ratt("heim.logo.liggjande", 62, 20, 90)
+		return dial("heim.logo.liggjande", 62, 20, 90)
 	}
 	return 70
 }

@@ -44,12 +44,12 @@ int gehoer_go_heap_grow(int memory, int pages) {
 	int end = page(GO_HEAP);
 	if (now >= end) return -1;
 	go_pages = now + pages < end ? now + pages : end;
-	printf("minne: go-hagen %d MB\n", (go_pages - page(0)) / 16);
-#ifdef GEHOER_KVEN
+	printf("memory: Go heap %d MB\n", (go_pages - page(0)) / 16);
+#ifdef GEHOER_WHO
 	// for measuring: who asked for the memory that made it grow
-	static char kven[3000];
-	emscripten_get_callstack(EM_LOG_JS_STACK, kven, sizeof kven);
-	printf("kven: %s\n", kven);
+	static char who[3000];
+	emscripten_get_callstack(EM_LOG_JS_STACK, who, sizeof who);
+	printf("asked by: %s\n", who);
 #endif
 	return now;
 }
@@ -68,7 +68,7 @@ uint32_t arc4random(void) {
 // Go, made ready as a library: never ended (-buildmode=c-shared)
 void _initialize(void);
 void gehoer_start(void); // cmd/gehoer/main_tinyweb.go: the window, the game
-void gehoer_i_gang(void);
+void gehoer_running(void);
 void gehoer_frame(void); // loop_tinyweb.go: one frame
 unsigned gehoer_gc(void); // loop_tinyweb.go: collections so far
 
@@ -78,7 +78,7 @@ extern char __global_base, __heap_base, __stack_low, __stack_high;
 // canvas on the page. raylib sizes the canvas to the browser window
 // but never tells GLFW, which kept 1200 × 800: GLFW's window is set
 // to the canvas here, so pointer and finger land where they are.
-EM_JS(void, glfw_fylg, (int w, int h), {
+EM_JS(void, glfw_follow, (int w, int h), {
 	if (GLFW.active) {
 		GLFW.active.width = w;
 		GLFW.active.height = h;
@@ -86,17 +86,17 @@ EM_JS(void, glfw_fylg, (int w, int h), {
 });
 
 // for measuring (report.js): where raylib takes the pointer to be
-EMSCRIPTEN_KEEPALIVE void gehoer_mus(void) {
-	printf("mus no: %d,%d\n", GetMouseX(), GetMouseY());
+EMSCRIPTEN_KEEPALIVE void gehoer_pointer_probe(void) {
+	printf("pointer now: %d,%d\n", GetMouseX(), GetMouseY());
 }
 
-EM_JS(void, gehoer_klar, (void), {
-	if (Module.gehoerKlar) Module.gehoerKlar();
+EM_JS(void, gehoer_ready, (void), {
+	if (Module.gameReady) Module.gameReady();
 });
 
-// ramme draws one frame and keeps its time: every 120 frames the mean
+// frame draws one frame and keeps its time: every 120 frames the mean
 // and the worst are written out, for measuring (report.js sends them)
-static void ramme(void) {
+static void frame(void) {
 	static double sum, worst;
 	static int n;
 	double t0 = emscripten_get_now();
@@ -105,15 +105,15 @@ static void ramme(void) {
 	if (w != GetScreenWidth() || h != GetScreenHeight()) {
 		w = GetScreenWidth();
 		h = GetScreenHeight();
-		glfw_fylg(w, h);
+		glfw_follow(w, h);
 	}
 	gehoer_frame();
 	// the first frame is drawn: the page takes its loading picture
 	// away (web/wasm/start.js), once
-	static int klar;
-	if (!klar) {
-		klar = 1;
-		gehoer_klar();
+	static int ready;
+	if (!ready) {
+		ready = 1;
+		gehoer_ready();
 	}
 	double ms = emscripten_get_now() - t0;
 	sum += ms;
@@ -122,16 +122,16 @@ static void ramme(void) {
 	static unsigned gc;
 	unsigned gc_no = gehoer_gc();
 	if (ms > 25)
-		printf("sein ramme: %.0f ms, samla %u\n", ms, gc_no - gc);
+		printf("slow frame: %.0f ms, collections %u\n", ms, gc_no - gc);
 	gc = gc_no;
 	if (++n == 120) {
 		// and how many frames a second there were, by the clock
-		static double sist;
+		static double last;
 		double no = emscripten_get_now();
-		printf("ramme: snitt %.1f ms, verst %.1f ms, %.0f i sekundet\n",
-			sum / n, worst, sist ? n * 1000.0 / (no - sist) : 0.0);
-		sist = no;
-		printf("mus: %.0f,%.0f skjerm %dx%d teikn %dx%d\n",
+		printf("frames: mean %.1f ms, worst %.1f ms, %.0f a second\n",
+			sum / n, worst, last ? n * 1000.0 / (no - last) : 0.0);
+		last = no;
+		printf("pointer: %.0f,%.0f screen %dx%d drawn %dx%d\n",
 			GetMouseX() * 1.0, GetMouseY() * 1.0,
 			GetScreenWidth(), GetScreenHeight(),
 			GetRenderWidth(), GetRenderHeight());
@@ -143,39 +143,39 @@ static void ramme(void) {
 int main(void) {
 	// where things lie, for finding faults in the memory
 	char *go = gehoer_go_heap_base;
-	printf("minne: stabel %p-%p globale %p\n",
+	printf("memory: stack %p-%p globals %p\n",
 		&__stack_low, &__stack_high, &__global_base);
-	printf("minne: go %p-%p heap %p heile %zu\n",
+	printf("memory: Go %p-%p heap %p all %zu\n",
 		go, go + GO_HEAP, &__heap_base, emscripten_get_heap_size());
-#ifndef GEHOER_ALT
+#ifndef GEHOER_VERBOSE
 	// raylib tells of every file and texture: each line a call to
 	// the page. Only what is wrong is told.
 	SetTraceLogLevel(LOG_WARNING);
 #endif
 	_initialize();
-#ifdef GEHOER_TRAD
+#ifdef GEHOER_THREADS
 	// the sound's own thread is started here, where its start can be
 	// waited for (Asyncify); Go finds the sound ready (sound.NewPlayer)
 	InitAudioDevice();
 #endif
 	gehoer_start();
-	gehoer_i_gang();
+	gehoer_running();
 	// the browser calls a frame when the screen is ready for one
-	emscripten_set_main_loop(ramme, 0, 0);
+	emscripten_set_main_loop(frame, 0, 0);
 	return 0;
 }
 
 // localStorage, a string per key, as the other web build keeps it
-EM_JS(int, gehoer_lager_len, (const char *key), {
+EM_JS(int, gehoer_storage_len, (const char *key), {
 	var v = localStorage.getItem(UTF8ToString(key));
 	return v === null ? -1 : lengthBytesUTF8(v);
 });
 
-EM_JS(void, gehoer_lager_les, (const char *key, char *buf, int n), {
+EM_JS(void, gehoer_storage_get, (const char *key, char *buf, int n), {
 	stringToUTF8(localStorage.getItem(UTF8ToString(key)), buf, n + 1);
 });
 
-EM_JS(void, gehoer_lager_set, (const char *key, const char *v, int n), {
+EM_JS(void, gehoer_storage_set, (const char *key, const char *v, int n), {
 	localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
 });
 
@@ -183,7 +183,7 @@ EM_JS(void, gehoer_lager_set, (const char *key, const char *v, int n), {
 // Emscripten's own headers.
 
 // the size of a file, -1 when it is not there
-long fil_storleik(const char *p) {
+long file_size(const char *p) {
 	FILE *f = fopen(p, "rb");
 	if (!f) return -1;
 	fseek(f, 0, SEEK_END);
@@ -193,7 +193,7 @@ long fil_storleik(const char *p) {
 }
 
 // read a whole file into buf, n long
-void fil_les(const char *p, char *buf, long n) {
+void file_read(const char *p, char *buf, long n) {
 	FILE *f = fopen(p, "rb");
 	if (!f) return;
 	fread(buf, 1, n, f);
@@ -201,7 +201,7 @@ void fil_les(const char *p, char *buf, long n) {
 }
 
 // the names in a folder, each ended by a nought, into buf; their count
-int fil_namn(const char *p, char *buf, int n) {
+int file_names(const char *p, char *buf, int n) {
 	DIR *d = opendir(p);
 	if (!d) return -1;
 	int at = 0, count = 0;
@@ -222,113 +222,113 @@ int fil_namn(const char *p, char *buf, int n) {
 void gehoer_tap_now(float x, float y);   // cmd/gehoer/main_tinyweb.go
 void gehoer_slide_now(float x, float y); // cmd/gehoer/main_tinyweb.go
 
-#define MAX_TRYKK 32
+#define MAX_TAPS 32
 static struct {
 	int dark, apple, lang, back, down, n;
-	float maal[7]; // insets top, right, bottom, left; screen w, h; ratio
-	float trykk[2 * MAX_TRYKK], fx, fy;
-} sida;
-static int i_gang; // the game is up: a tap may sound at once
+	float measures[7]; // insets top, right, bottom, left; screen w, h; ratio
+	float taps[2 * MAX_TAPS], fx, fy;
+} page_state;
+static int running; // the game is up: a tap may sound at once
 
-EMSCRIPTEN_KEEPALIVE void gehoer_stode(int dark, float top, float right,
+EMSCRIPTEN_KEEPALIVE void gehoer_state(int dark, float top, float right,
 	float bottom, float left, float sw, float sh, float ratio, int apple,
 	int lang) {
 	float m[7] = {top, right, bottom, left, sw, sh, ratio};
-	for (int i = 0; i < 7; i++) sida.maal[i] = m[i];
-	sida.dark = dark;
-	sida.apple = apple;
-	sida.lang = lang;
+	for (int i = 0; i < 7; i++) page_state.measures[i] = m[i];
+	page_state.dark = dark;
+	page_state.apple = apple;
+	page_state.lang = lang;
 }
 
-EMSCRIPTEN_KEEPALIVE void gehoer_trykk(float x, float y, int first) {
-	if (sida.n < MAX_TRYKK) {
-		sida.trykk[2 * sida.n] = x;
-		sida.trykk[2 * sida.n + 1] = y;
-		sida.n++;
+EMSCRIPTEN_KEEPALIVE void gehoer_tap(float x, float y, int first) {
+	if (page_state.n < MAX_TAPS) {
+		page_state.taps[2 * page_state.n] = x;
+		page_state.taps[2 * page_state.n + 1] = y;
+		page_state.n++;
 	}
-	if (first) sida.fx = x, sida.fy = y, sida.down = 1;
+	if (first) page_state.fx = x, page_state.fy = y, page_state.down = 1;
 	// a key sounds the moment the finger comes down, not next frame
-	if (i_gang) gehoer_tap_now(x, y);
+	if (running) gehoer_tap_now(x, y);
 }
 
 EMSCRIPTEN_KEEPALIVE void gehoer_finger(float x, float y, int down) {
-	sida.down = down;
+	page_state.down = down;
 	if (!down) return;
-	sida.fx = x, sida.fy = y;
-	if (i_gang) gehoer_slide_now(x, y);
+	page_state.fx = x, page_state.fy = y;
+	if (running) gehoer_slide_now(x, y);
 }
 
-EMSCRIPTEN_KEEPALIVE void gehoer_tilbake(void) { sida.back++; }
+EMSCRIPTEN_KEEPALIVE void gehoer_back(void) { page_state.back++; }
 
-void gehoer_i_gang(void) { i_gang = 1; }
-int gehoer_dark(void) { return sida.dark; }
-int gehoer_apple(void) { return sida.apple; }
-int gehoer_lang(void) { return sida.lang; }
-float gehoer_maal(int i) { return sida.maal[i]; }
-int gehoer_finger_nede(void) { return sida.down; }
-float gehoer_finger_x(void) { return sida.fx; }
-float gehoer_finger_y(void) { return sida.fy; }
+void gehoer_running(void) { running = 1; }
+int gehoer_dark(void) { return page_state.dark; }
+int gehoer_apple(void) { return page_state.apple; }
+int gehoer_lang(void) { return page_state.lang; }
+float gehoer_measure(int i) { return page_state.measures[i]; }
+int gehoer_finger_down(void) { return page_state.down; }
+float gehoer_finger_x(void) { return page_state.fx; }
+float gehoer_finger_y(void) { return page_state.fy; }
 
 // the backs since last asked
-int gehoer_ta_tilbake(void) {
-	int n = sida.back;
-	sida.back = 0;
+int gehoer_take_backs(void) {
+	int n = page_state.back;
+	page_state.back = 0;
 	return n;
 }
 
 // the taps since last asked, two numbers each, into out; their count
-int gehoer_ta_trykk(float *out) {
-	int n = sida.n;
-	for (int i = 0; i < 2 * n; i++) out[i] = sida.trykk[i];
-	sida.n = 0;
+int gehoer_take_taps(float *out) {
+	int n = page_state.n;
+	for (int i = 0; i < 2 * n; i++) out[i] = page_state.taps[i];
+	page_state.n = 0;
 	return n;
 }
 
-EM_JS(void, gehoer_vil_tilbake, (int want), {
-	Module.gehoerVilTilbake(!!want);
+EM_JS(void, gehoer_want_back, (int want), {
+	Module.wantBack(!!want);
 });
 
-EM_JS(void, gehoer_dirr, (int ms), {
+EM_JS(void, gehoer_vibrate, (int ms), {
 	if (navigator.vibrate) navigator.vibrate(ms);
 });
 
 // The voice's recordings unpacked ahead, on a thread of their own
 // (internal/sound/ahead_tinyweb.go). Unpacked when it was to be said, each took
 // 5–16 ms of a frame on a phone, and one answer could ask for five
-// (60 ms). Go names them all at the start (gehoer_pakk_ut): the file
+// (60 ms). Go names them all at the start (gehoer_unpack_ahead): the file
 // is read here, on the drawing thread, which has the files; the other
 // thread unpacks them one by one, from memory. When a recording is to
-// be said, Go takes it (gehoer_pakka) if it is ready, and unpacks it
+// be said, Go takes it (gehoer_take_unpacked) if it is ready, and unpacks it
 // itself if it is not.
-#ifdef GEHOER_TRAD
+#ifdef GEHOER_THREADS
 #include <pthread.h>
 #include <stdatomic.h>
 #include <string.h>
 #include <unistd.h>
 
-enum { VENTAR, ARBEIDER, FERDIG, TEKEN };
+enum { WAITING, WORKING, READY, TAKEN };
 typedef struct {
 	char path[112];
 	unsigned char *fil; // the file as it is, till unpacked
 	int n;
-	int med_ljod; // the sound is made on the thread too
+	int with_sound; // the sound is made on the thread too
 	Wave wave;
 	Sound sound; // made of the wave, on the thread too
-	atomic_int stode;
-} opptak;
-#define MAX_OPPTAK 560
-static opptak opptaka[MAX_OPPTAK];
-static atomic_int opptak_n;
+	atomic_int state;
+} recording;
+#define MAX_RECORDINGS 560
+static recording recordings[MAX_RECORDINGS];
+static atomic_int recording_count;
 
-static void *pakkar(void *arg) {
+static void *unpacker(void *arg) {
 	for (int i = 0;;) {
-		if (i >= atomic_load(&opptak_n)) {
+		if (i >= atomic_load(&recording_count)) {
 			usleep(30000);
 			continue;
 		}
-		opptak *o = &opptaka[i++];
-		int v = VENTAR;
-		if (!atomic_compare_exchange_strong(&o->stode, &v, ARBEIDER))
+		recording *o = &recordings[i++];
+		int v = WAITING;
+		if (!atomic_compare_exchange_strong(&o->state, &v, WORKING))
 			continue; // taken by Go already
 		Wave w = LoadWaveFromMemory(".mp3", o->fil, o->n);
 		UnloadFileData(o->fil);
@@ -340,48 +340,48 @@ static void *pakkar(void *arg) {
 		// of a frame for each recording, and the next tone came
 		// late. (A sound is several times its recording in size:
 		// the voice's 200 are made when they are said.)
-		if (w.data && o->med_ljod) o->sound = LoadSoundFromWave(w);
-		v = ARBEIDER;
+		if (w.data && o->with_sound) o->sound = LoadSoundFromWave(w);
+		v = WORKING;
 		if (w.data &&
-			atomic_compare_exchange_strong(&o->stode, &v, FERDIG))
+			atomic_compare_exchange_strong(&o->state, &v, READY))
 			continue;
 		// no sound in it, or Go went on without it meanwhile
 		if (w.data) {
-			if (o->med_ljod) UnloadSound(o->sound);
+			if (o->with_sound) UnloadSound(o->sound);
 			UnloadWave(w);
 		}
-		atomic_store(&o->stode, TEKEN);
+		atomic_store(&o->state, TAKEN);
 	}
 	return NULL;
 }
 
-void gehoer_pakk_ut(const char *path, int med_ljod) {
-	static int i_gang;
-	int n = atomic_load(&opptak_n);
-	if (n >= MAX_OPPTAK || strlen(path) >= sizeof opptaka[0].path) return;
-	opptak *o = &opptaka[n];
+void gehoer_unpack_ahead(const char *path, int with_sound) {
+	static int running;
+	int n = atomic_load(&recording_count);
+	if (n >= MAX_RECORDINGS || strlen(path) >= sizeof recordings[0].path) return;
+	recording *o = &recordings[n];
 	o->fil = LoadFileData(path, &o->n);
 	if (!o->fil) return;
 	strcpy(o->path, path);
-	o->med_ljod = med_ljod;
+	o->with_sound = with_sound;
 	o->sound = (Sound){0};
-	atomic_store(&o->stode, VENTAR);
-	atomic_store(&opptak_n, n + 1);
-	if (!i_gang) {
+	atomic_store(&o->state, WAITING);
+	atomic_store(&recording_count, n + 1);
+	if (!running) {
 		pthread_t t;
-		i_gang = !pthread_create(&t, NULL, pakkar, NULL);
+		running = !pthread_create(&t, NULL, unpacker, NULL);
 	}
 }
 
 // ut: the wave (frames, rate, bits, channels, data) and the sound
 // (buffer, processor, rate, bits, channels, frames), eleven numbers
-int gehoer_pakka(const char *path, unsigned *ut) {
-	int n = atomic_load(&opptak_n);
+int gehoer_take_unpacked(const char *path, unsigned *ut) {
+	int n = atomic_load(&recording_count);
 	for (int i = 0; i < n; i++) {
-		opptak *o = &opptaka[i];
+		recording *o = &recordings[i];
 		if (strcmp(o->path, path)) continue;
-		int v = FERDIG;
-		if (atomic_compare_exchange_strong(&o->stode, &v, TEKEN)) {
+		int v = READY;
+		if (atomic_compare_exchange_strong(&o->state, &v, TAKEN)) {
 			Wave w = o->wave;
 			Sound s = o->sound;
 			unsigned v[11] = {w.frameCount, w.sampleRate, w.sampleSize,
@@ -394,16 +394,16 @@ int gehoer_pakka(const char *path, unsigned *ut) {
 			return 1;
 		}
 		// not ready: Go unpacks it itself, and the thread lets it be
-		v = VENTAR;
-		if (atomic_compare_exchange_strong(&o->stode, &v, TEKEN))
+		v = WAITING;
+		if (atomic_compare_exchange_strong(&o->state, &v, TAKEN))
 			UnloadFileData(o->fil);
-		v = ARBEIDER;
-		atomic_compare_exchange_strong(&o->stode, &v, TEKEN);
+		v = WORKING;
+		atomic_compare_exchange_strong(&o->state, &v, TAKEN);
 		return 0;
 	}
 	return 0;
 }
 #else
-void gehoer_pakk_ut(const char *path, int med_ljod) {}
-int gehoer_pakka(const char *path, unsigned *ut) { return 0; }
+void gehoer_unpack_ahead(const char *path, int with_sound) {}
+int gehoer_take_unpacked(const char *path, unsigned *ut) { return 0; }
 #endif

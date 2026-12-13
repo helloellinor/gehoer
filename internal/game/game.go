@@ -262,7 +262,7 @@ type Game struct {
 	q            question
 	answered     bool
 	chosen       int
-	vesle        bool // V is pressed, so the next digit means the minor interval
+	minorKey     bool // V is pressed, so the next digit means the minor interval
 	schedule     []event
 	reviewBass   bool // the card asked in gjentaking is in the bass clef
 	reviewCircle bool // the card asked is a Kvintsirkel card
@@ -486,7 +486,7 @@ func (g *Game) Run() {
 	loop(func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
-		part("knappebilete")
+		part("stickers")
 		storePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.closed(rl.GetTime()) {
 			g.intro.frame() // the loading picture still covers the game
@@ -499,9 +499,9 @@ func (g *Game) Run() {
 			g.buttons = g.choiceButtons()
 			g.renderPiano()
 		}
-		part("oppdatering")
+		part("update")
 		g.Update()
-		part("teikning")
+		part("draw")
 		g.Draw()
 		partsDone()
 	})
@@ -777,7 +777,7 @@ func (g *Game) askOn(choice, root int) {
 
 	g.q = question{choice: choice, tones: played, root: tones[0].diatonic, inv: inv}
 	g.answered = false
-	g.vesle = false
+	g.minorKey = false
 	g.asked++
 	g.replays = 0
 	g.bonus = bonus{}
@@ -1341,8 +1341,8 @@ func (g *core) lessonOpen(p, n int) bool {
 // digitKeys maps a digit key to the interval it names: the index of the
 // minor (vesle) and of the major (store) or perfect interval.
 var digitKeys = []struct {
-	key          int32
-	vesle, store int
+	key             int32
+	minorKey, store int
 }{
 	{rl.KeyTwo, v2, s2},
 	{rl.KeyThree, v3, s3},
@@ -1550,7 +1550,7 @@ func (g *Game) Update() {
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		clickFrom = mousePos() // for clicked
 	}
-	g.updateRulle()
+	g.updateScroll()
 	frameRight = RightClicks != nil && RightClicks() > 0
 	onPianoAt = nil
 	pages[g.screen].update(g) // the screen's own part (screens.go)
@@ -1715,22 +1715,22 @@ func (g *Game) updateExercise() {
 			// Keys follow the interval names: 6 is stor sekst,
 			// V then 6 is vesle sekst, T is tritonus.
 			if keyHit(rl.KeyV) {
-				g.vesle = !g.vesle
+				g.minorKey = !g.minorKey
 			}
 			if keyHit(rl.KeyS) {
-				g.vesle = false
+				g.minorKey = false
 			}
 			if keyHit(rl.KeyT) {
 				g.answerShape(tt)
 			}
 			for _, d := range digitKeys {
 				if keyHit(d.key) {
-					if g.vesle {
-						g.answerShape(d.vesle)
+					if g.minorKey {
+						g.answerShape(d.minorKey)
 					} else {
 						g.answerShape(d.store)
 					}
-					g.vesle = false
+					g.minorKey = false
 				}
 			}
 		} else if g.kind == kindDegree {

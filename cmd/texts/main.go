@@ -1,0 +1,161 @@
+// texts keeps every text the player can meet in one file to rewrite,
+// localization.txt (file.go), and writes the game's catalog and the
+// web pages' lists from it (apply.go).
+//
+// The game's texts are string literals in internal/game. A literal
+// counts as a text when it reads as words: it has a space, or a
+// Norwegian letter. Paths, keys, formats and shader code are left out.
+//
+// Run from the project folder, after rewriting a text or adding one
+// to the code: go run ./cmd/texts -apply
+package main
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode"
+)
+
+type text struct {
+	file string
+	line int
+	s    string
+}
+
+// words tells whether s reads as words for a person, not as a name for
+// the program.
+func words(s string) bool {
+	if len(s) < 2 || strings.ContainsAny(s, "\n\t{}<>=;\\") {
+		return false
+	}
+	if strings.Contains(s, "/") && !strings.Contains(s, " ") {
+		return false // a path
+	}
+	letters, lower := 0, 0
+	for _, r := range s {
+		if unicode.IsLetter(r) {
+			letters++
+		}
+		if unicode.IsLower(r) {
+			lower++
+		}
+	}
+	if letters < 2 || lower == 0 {
+		return false
+	}
+	// a format with nothing but verbs and signs in it
+	bare := s
+	for _, v := range []string{"%s", "%d", "%v", "%x", "%q", "%.1f", "%.0f", "ms"} {
+		bare = strings.ReplaceAll(bare, v, "")
+	}
+	if strings.IndexFunc(bare, unicode.IsLetter) < 0 {
+		return false
+	}
+	if strings.ContainsAny(s, "æøåÆØÅ") || strings.Contains(s, " ") {
+		return true
+	}
+	return false
+}
+
+// joined is the text of string literals added together, if e is only that.
+func joined(e ast.Expr) (string, bool) {
+	switch x := e.(type) {
+	case *ast.BasicLit:
+		if x.Kind != token.STRING {
+			return "", false
+		}
+		s, err := strconv.Unquote(x.Value)
+		return s, err == nil
+	case *ast.BinaryExpr:
+		if x.Op != token.ADD {
+			return "", false
+		}
+		a, ok1 := joined(x.X)
+		b, ok2 := joined(x.Y)
+		return a + b, ok1 && ok2
+	case *ast.ParenExpr:
+		return joined(x.X)
+	}
+	return "", false
+}
+
+// gameTexts reads every text out of the game's code, in the order of
+// its files and lines.
+func gameTexts() []text {
+	dir := "internal/game"
+	fset := token.NewFileSet()
+	files, _ := filepath.Glob(dir + "/*.go")
+	sort.Strings(files)
+	var all []text
+	seen := map[string]bool{}
+	for _, f := range files {
+		base := filepath.Base(f)
+		// the word lists themselves, tests, and shader sources
+		// and the layout tool, which only a developer sees
+		if strings.HasSuffix(base, "_test.go") || base == "english.go" ||
+			base == "lang.go" || strings.Contains(base, "shader") ||
+			strings.HasPrefix(base, "catalog") ||
+			base == "layouttool.go" || base == "panel.go" || base == "dials.go" {
+			continue
+		}
+		a, err := parser.ParseFile(fset, f, nil, 0)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		ast.Inspect(a, func(n ast.Node) bool {
+			// not what is printed for a developer, nor an import
+			switch x := n.(type) {
+			case *ast.ImportSpec:
+				return false
+			case *ast.CallExpr:
+				if id, ok := x.Fun.(*ast.Ident); ok &&
+					(id.Name == "println" || id.Name == "print" || id.Name == "panic") {
+					return false
+				}
+				if sel, ok := x.Fun.(*ast.SelectorExpr); ok {
+					if p, ok := sel.X.(*ast.Ident); ok &&
+						(p.Name == "os" || p.Name == "log" || p.Name == "errors" ||
+							p.Name == "fmt" && sel.Sel.Name == "Errorf") {
+						return false
+					}
+				}
+			case *ast.BinaryExpr:
+				// "a text " + "written over two lines" is one text
+				if s, ok := joined(x); ok {
+					if words(s) && !seen[s] {
+						seen[s] = true
+						all = append(all, text{base, fset.Position(x.Pos()).Line, s})
+					}
+					return false
+				}
+			case *ast.BasicLit:
+				if x.Kind != token.STRING {
+					return true
+				}
+				s, err := strconv.Unquote(x.Value)
+				if err != nil || !words(s) || seen[s] {
+					return true
+				}
+				seen[s] = true
+				all = append(all, text{base, fset.Position(x.Pos()).Line, s})
+			}
+			return true
+		})
+	}
+	return all
+}
+
+func main() {
+	if err := apply(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

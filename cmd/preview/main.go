@@ -49,10 +49,10 @@ func main() {
 	} else {
 		prefix = "mac-"
 	}
-	if os.Getenv("FORSYN_KLAVER") != "" {
+	if os.Getenv("PREVIEW_PIANO") != "" {
 		game.PianoLook = 1 // the proposal: plastic keys, grained wood
 	}
-	if os.Getenv("FORSYN_MORK") != "" {
+	if os.Getenv("PREVIEW_DARK") != "" {
 		game.DarkMode = func() bool { return true } // the dark theme
 	}
 	game.FitScreen()
@@ -138,7 +138,7 @@ func main() {
 	shoot("kvintsirkel.png")
 	g.PreviewCircle(true)
 	shoot("kvintsirkel-feil.png")
-	for c, name := range []string{"bronse", "sylv", "gull"} {
+	for c, name := range []string{"bronze", "silver", "gold"} {
 		g.PreviewCombo(c + 2)
 		shoot("kombo-" + name + ".png")
 	}
@@ -175,11 +175,11 @@ func main() {
 	}
 	g.PreviewRhythm(0, 0, true)
 	shoot("rytme-steg-hoyr-svara.png")
-	// FORSYN_VENT=1: the pictures worked out on the way, which the
+	// PREVIEW_WAITS=1: the pictures worked out on the way, which the
 	// build did not bake: each is a wait the first time it is shown
-	if os.Getenv("FORSYN_VENT") != "" {
+	if os.Getenv("PREVIEW_WAITS") != "" {
 		for _, l := range game.WorkedOut() {
-			println("rekna ut:", l)
+			println("computed:", l)
 		}
 	}
 }

@@ -120,7 +120,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 // the chips, and is drawn here.
 func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
 	l := g.phone()
-	if !l.feedOwn || !(g.answered || g.mode == modeListen || g.vesle) {
+	if !l.feedOwn || !(g.answered || g.mode == modeListen || g.minorKey) {
 		return l.feedbackX, l.feedbackY
 	}
 	hd := header(g.mode == modeFree)
