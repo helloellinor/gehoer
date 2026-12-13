@@ -179,7 +179,7 @@ func main() {
 	// build did not bake: each is a wait the first time it is shown
 	if os.Getenv("PREVIEW_WAITS") != "" {
 		for _, l := range game.WorkedOut() {
-			println("rekna ut:", l)
+			println("computed:", l)
 		}
 	}
 }
