@@ -8,8 +8,8 @@ The texts the player sees are Norwegian (nynorsk, with bokmål and
 English translations). The code, its comments and these documents are
 in English.
 
-- `docs/ARCHITECTURE.md`: a map of the code, where to start reading
-- `docs/personvern.html`: the privacy statement
+`docs/ARCHITECTURE.md` is a map of the code, and says where to start
+reading.
 
 ## What you need to build
 
