@@ -138,7 +138,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.putGuest(w, r, strings.TrimPrefix(path, "gjest/"))
 	case s.classRoutes(w, r, path):
 	default:
-		http.Error(w, "ukjend", http.StatusNotFound)
+		http.Error(w, "unknown", http.StatusNotFound)
 	}
 }
 
@@ -222,21 +222,21 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	cd, err1 := base64.RawURLEncoding.DecodeString(in.ClientDataJSON)
 	key, err2 := base64.RawURLEncoding.DecodeString(in.Key)
 	if err1 != nil || err2 != nil || s.clientData(cd, "webauthn.create") != nil {
-		http.Error(w, "ugyldig", http.StatusBadRequest)
+		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
 	if _, err := x509.ParsePKIXPublicKey(key); err != nil {
-		http.Error(w, "ukjend nøkkel", http.StatusBadRequest)
+		http.Error(w, "unknown key", http.StatusBadRequest)
 		return
 	}
 	file := s.accountFile(in.Account)
 	if _, err := os.Stat(file); err == nil {
-		http.Error(w, "kontoen finst", http.StatusConflict)
+		http.Error(w, "the account exists", http.StatusConflict)
 		return
 	}
 	acc := account{Credentials: []credential{{in.ID, in.Key, in.Alg}}, Made: time.Now()}
 	if writeFile(file, acc) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	s.startSession(w, in.Account)
@@ -256,7 +256,7 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 	var acc account
 	data, err := os.ReadFile(s.accountFile(in.Account))
 	if err != nil || json.Unmarshal(data, &acc) != nil {
-		http.Error(w, "ukjend konto", http.StatusNotFound)
+		http.Error(w, "unknown account", http.StatusNotFound)
 		return
 	}
 	var cred *credential
@@ -269,7 +269,7 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 	ad, e2 := base64.RawURLEncoding.DecodeString(in.AuthenticatorData)
 	sig, e3 := base64.RawURLEncoding.DecodeString(in.Signature)
 	if cred == nil || e1 != nil || e2 != nil || e3 != nil {
-		http.Error(w, "ugyldig", http.StatusBadRequest)
+		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
 	if err := s.clientData(cd, "webauthn.get"); err != nil {
@@ -353,18 +353,18 @@ func (s *server) codeFile(code string) string {
 
 func (s *server) newCode(w http.ResponseWriter, r *http.Request) {
 	if !s.allow(r) {
-		http.Error(w, "for mange", http.StatusTooManyRequests)
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
 	accountID, code := randomID(18), newCodeText()
 	if writeFile(s.accountFile(accountID), account{Made: time.Now()}) != nil ||
 		os.WriteFile(s.codeFile(code), []byte(accountID), 0o600) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	token := s.newSession(accountID)
 	if token == "" {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]string{"kode": code, "okt": token})
@@ -378,12 +378,12 @@ func (s *server) signInCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.allow(r) {
-		http.Error(w, "for mange", http.StatusTooManyRequests) // guessing is slow
+		http.Error(w, "too many", http.StatusTooManyRequests) // guessing is slow
 		return
 	}
 	accountID, err := os.ReadFile(s.codeFile(in.Code))
 	if err != nil || !idRE.Match(accountID) {
-		http.Error(w, "ukjend kode", http.StatusNotFound)
+		http.Error(w, "unknown code", http.StatusNotFound)
 		return
 	}
 	s.startSession(w, string(accountID))
@@ -394,7 +394,7 @@ func (s *server) signInCode(w http.ResponseWriter, r *http.Request) {
 func (s *server) startSession(w http.ResponseWriter, accountID string) {
 	token := s.newSession(accountID)
 	if token == "" {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]string{"okt": token})
@@ -446,7 +446,7 @@ func (s *server) codesOf(accountID string) []string {
 func (s *server) accountInfo(w http.ResponseWriter, r *http.Request) {
 	accountID := s.accountOf(r)
 	if accountID == "" {
-		http.Error(w, "logg inn", http.StatusUnauthorized)
+		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	var acc account
@@ -463,7 +463,7 @@ func (s *server) accountInfo(w http.ResponseWriter, r *http.Request) {
 func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 	accountID := s.accountOf(r)
 	if accountID == "" {
-		http.Error(w, "logg inn", http.StatusUnauthorized)
+		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	var in struct {
@@ -478,11 +478,11 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 	cd, err1 := base64.RawURLEncoding.DecodeString(in.ClientDataJSON)
 	key, err2 := base64.RawURLEncoding.DecodeString(in.Key)
 	if err1 != nil || err2 != nil || s.clientData(cd, "webauthn.create") != nil {
-		http.Error(w, "ugyldig", http.StatusBadRequest)
+		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
 	if _, err := x509.ParsePKIXPublicKey(key); err != nil {
-		http.Error(w, "ukjend nøkkel", http.StatusBadRequest)
+		http.Error(w, "unknown key", http.StatusBadRequest)
 		return
 	}
 	s.mu.Lock()
@@ -490,12 +490,12 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 	var acc account
 	data, err := os.ReadFile(s.accountFile(accountID))
 	if err != nil || json.Unmarshal(data, &acc) != nil {
-		http.Error(w, "ukjend konto", http.StatusNotFound)
+		http.Error(w, "unknown account", http.StatusNotFound)
 		return
 	}
 	acc.Credentials = append(acc.Credentials, credential{in.ID, in.Key, in.Alg})
 	if writeFile(s.accountFile(accountID), acc) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -504,17 +504,17 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 func (s *server) replaceCode(w http.ResponseWriter, r *http.Request) {
 	accountID := s.accountOf(r)
 	if accountID == "" {
-		http.Error(w, "logg inn", http.StatusUnauthorized)
+		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	if !s.allow(r) {
-		http.Error(w, "for mange", http.StatusTooManyRequests)
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
 	old := s.codesOf(accountID)
 	code := newCodeText()
 	if os.WriteFile(s.codeFile(code), []byte(accountID), 0o600) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	for _, f := range old {
@@ -539,7 +539,7 @@ func (s *server) progressFile(accountID string) string {
 func (s *server) getProgress(w http.ResponseWriter, r *http.Request) {
 	accountID := s.accountOf(r)
 	if accountID == "" {
-		http.Error(w, "logg inn", http.StatusUnauthorized)
+		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -549,22 +549,22 @@ func (s *server) getProgress(w http.ResponseWriter, r *http.Request) {
 func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 	accountID := s.accountOf(r)
 	if accountID == "" {
-		http.Error(w, "logg inn", http.StatusUnauthorized)
+		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	if !s.allow(r) {
-		http.Error(w, "for mange", http.StatusTooManyRequests)
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxSize+1))
 	if err != nil || len(body) > maxSize || !json.Valid(body) {
-		http.Error(w, "ugyldig", http.StatusBadRequest)
+		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
 	file := s.progressFile(accountID)
 	// written beside it, then put in its place: never half a file
 	if os.WriteFile(file+".ny", body, 0o600) != nil || os.Rename(file+".ny", file) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -583,27 +583,27 @@ const (
 
 func (s *server) putGuest(w http.ResponseWriter, r *http.Request, id string) {
 	if !idRE.MatchString(id) {
-		http.Error(w, "ugyldig id", http.StatusBadRequest)
+		http.Error(w, "invalid id", http.StatusBadRequest)
 		return
 	}
 	if !s.allow(r) {
-		http.Error(w, "for mange", http.StatusTooManyRequests)
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxGuestSize+1))
 	if err != nil || len(body) > maxGuestSize || !json.Valid(body) {
-		http.Error(w, "ugyldig", http.StatusBadRequest)
+		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
 	file := filepath.Join(s.dir, "gjester", id+".json")
 	if _, err := os.Stat(file); err != nil {
 		if all, _ := os.ReadDir(filepath.Join(s.dir, "gjester")); len(all) >= maxGuests {
-			http.Error(w, "fullt", http.StatusInsufficientStorage)
+			http.Error(w, "full", http.StatusInsufficientStorage)
 			return
 		}
 	}
 	if os.WriteFile(file+".ny", body, 0o600) != nil || os.Rename(file+".ny", file) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -638,7 +638,7 @@ func (s *server) allow(r *http.Request) bool {
 
 func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	if json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(v) != nil {
-		http.Error(w, "ugyldig", http.StatusBadRequest)
+		http.Error(w, "invalid", http.StatusBadRequest)
 		return false
 	}
 	return true

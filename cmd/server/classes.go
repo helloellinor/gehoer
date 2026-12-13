@@ -128,7 +128,7 @@ func (s *server) classRoutes(w http.ResponseWriter, r *http.Request,
 func (s *server) signedIn(w http.ResponseWriter, r *http.Request) string {
 	accountID := s.accountOf(r)
 	if accountID == "" {
-		http.Error(w, "logg inn", http.StatusUnauthorized)
+		http.Error(w, "sign in", http.StatusUnauthorized)
 	}
 	return accountID
 }
@@ -146,11 +146,11 @@ func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Name = strings.TrimSpace(in.Name)
 	if in.Name == "" || len(in.Name) > 80 {
-		http.Error(w, "ugyldig namn", http.StatusBadRequest)
+		http.Error(w, "invalid name", http.StatusBadRequest)
 		return
 	}
 	if !s.allow(r) {
-		http.Error(w, "for mange", http.StatusTooManyRequests)
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
 	s.mu.Lock()
@@ -162,7 +162,7 @@ func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if mine >= maxClasses {
-		http.Error(w, "for mange klassar", http.StatusInsufficientStorage)
+		http.Error(w, "too many classes", http.StatusInsufficientStorage)
 		return
 	}
 	code := newClassCode()
@@ -176,7 +176,7 @@ func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
 	c := class{Name: in.Name, Code: code, Teacher: accountID, Made: time.Now()}
 	if writeFile(s.classFile(id), c) != nil ||
 		os.WriteFile(s.classCodeFile(code), []byte(id), 0o600) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]string{"id": id, "namn": c.Name, "kode": code})
@@ -226,12 +226,12 @@ func (s *server) joinClass(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !s.allow(r) { // guessing codes is slow
-		http.Error(w, "for mange", http.StatusTooManyRequests)
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
 	code := tidyCode(in.Code)
 	if !classCodeRE.MatchString(code) {
-		http.Error(w, "ukjend kode", http.StatusNotFound)
+		http.Error(w, "unknown code", http.StatusNotFound)
 		return
 	}
 	s.mu.Lock()
@@ -239,7 +239,7 @@ func (s *server) joinClass(w http.ResponseWriter, r *http.Request) {
 	idb, err := os.ReadFile(s.classCodeFile(code))
 	c, ok := s.readClass(string(idb))
 	if err != nil || !ok {
-		http.Error(w, "ukjend kode", http.StatusNotFound)
+		http.Error(w, "unknown code", http.StatusNotFound)
 		return
 	}
 	id := string(idb)
@@ -250,12 +250,12 @@ func (s *server) joinClass(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if len(c.Pupils) >= maxPupils {
-		http.Error(w, "klassa er full", http.StatusInsufficientStorage)
+		http.Error(w, "the class is full", http.StatusInsufficientStorage)
 		return
 	}
 	c.Pupils = append(c.Pupils, accountID)
 	if writeFile(s.classFile(id), c) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	writeJSON(w, map[string]string{"id": id, "namn": c.Name})
@@ -288,11 +288,11 @@ func (s *server) leaveClass(w http.ResponseWriter, r *http.Request) {
 	defer s.mu.Unlock()
 	c, ok := s.readClass(in.ID)
 	if !ok {
-		http.Error(w, "ukjend klasse", http.StatusNotFound)
+		http.Error(w, "unknown class", http.StatusNotFound)
 		return
 	}
 	if s.without(in.ID, c, accountID) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -308,7 +308,7 @@ func (s *server) taught(w http.ResponseWriter, r *http.Request,
 	}
 	c, ok := s.readClass(id)
 	if !ok || c.Teacher != accountID { // another's class is no class at all
-		http.Error(w, "ukjend klasse", http.StatusNotFound)
+		http.Error(w, "unknown class", http.StatusNotFound)
 		return c, false
 	}
 	return c, true
@@ -341,7 +341,7 @@ func (s *server) putOut(w http.ResponseWriter, r *http.Request, id string) {
 		return
 	}
 	if s.without(id, c, in.Pupil) != nil {
-		http.Error(w, "kunne ikkje lagra", http.StatusInternalServerError)
+		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

@@ -15,7 +15,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		log.Fatal("bruk: metallprov <fil.png>")
+		log.Fatal("usage: metalcompare <file.png>")
 	}
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(64, 64, "metallprov")
@@ -24,5 +24,5 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("største skilnad i ein byte:", worst)
+	fmt.Println("largest difference in one byte:", worst)
 }

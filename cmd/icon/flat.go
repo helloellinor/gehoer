@@ -30,7 +30,7 @@ func flat(src, dir string) error {
 		return err
 	}
 	if b := im.Bounds(); b.Dx() != full || b.Dy() != full {
-		return fmt.Errorf("%s er %dx%d, ikkje %dx%d", src, b.Dx(), b.Dy(), full, full)
+		return fmt.Errorf("%s is %dx%d, want %dx%d", src, b.Dx(), b.Dy(), full, full)
 	}
 	m := (full - art) / 2
 	paper := color.NRGBAModel.Convert(im.At(m+412, m+60)).(color.NRGBA)

@@ -38,7 +38,7 @@ func fail(f string, a ...any) {
 
 func main() {
 	if len(os.Args) != 4 {
-		fail("bruk: irfix <inn.ll> <sanning.ll> <ut.ll>")
+		fail("usage: irfix <in.ll> <truth.ll> <out.ll>")
 	}
 	truth := readTruth(os.Args[2])
 	data, err := os.ReadFile(os.Args[1])
@@ -380,7 +380,7 @@ func (s *sig) mendCall(l string, n *int) ([]string, error) {
 	open := at + len(s.name) + 1
 	end := matching(l, open)
 	if end < 0 {
-		return nil, fmt.Errorf("fann ikkje slutten på argumenta")
+		return nil, fmt.Errorf("the end of the arguments was not found")
 	}
 	head, argStr, tail := l[:at], l[open+1:end], l[end+1:]
 	c := &call{ind: head[:len(head)-len(strings.TrimLeft(head, " "))],

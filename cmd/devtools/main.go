@@ -27,7 +27,7 @@ import (
 const addr = "localhost:9222"
 
 func main() {
-	picture := flag.String("bilete", "", "skriv sida som PNG til denne fila")
+	picture := flag.String("image", "", "write the page as a PNG to this file")
 	flag.Parse()
 	ws, err := dial(pageURL())
 	if err != nil {
