@@ -1,4 +1,4 @@
-// uttale is a tool for finding how the voice should be given the interval
+// pronounce is a tool for finding how the voice should be given the interval
 // names, so they come out right: a page with a row for every recording of
 // an interval name or a word of one. Play the one the game has, try other
 // spellings (an accent, a sentence round it: «Det var ein | oktav.» keeps
@@ -142,6 +142,6 @@ func main() {
 		mu.Unlock()
 		fmt.Fprintln(w, "ok")
 	})
-	log.Printf("uttale: http://localhost:%d", *port)
+	log.Printf("pronounce: http://localhost:%d", *port)
 	log.Fatal(http.ListenAndServe(fmt.Sprintf("127.0.0.1:%d", *port), nil))
 }

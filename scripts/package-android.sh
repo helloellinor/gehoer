@@ -1,5 +1,6 @@
 #!/bin/sh
-# Byggjer Gehør som APK for Android (arm64) og installerer på telefonen via adb.
+# Builds Gehør as an APK for Android (arm64) and installs it on the phone
+# through adb.
 set -e
 cd "$(dirname "$0")/.."
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}

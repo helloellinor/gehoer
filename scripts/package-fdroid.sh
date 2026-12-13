@@ -1,6 +1,6 @@
 #!/bin/sh
-# Byggjer ein usignert APK av Gehør frå Kjeldekoden, for F-Droid.
-# Treng: Go, Android SDK (ANDROID_HOME), NDK (ANDROID_NDK_HOME), javac, zip.
+# Builds an unsigned APK of Gehør from the source code, for F-Droid.
+# Needs: Go, Android SDK (ANDROID_HOME), NDK (ANDROID_NDK_HOME), javac, zip.
 set -e
 cd "$(dirname "$0")/.."
 SDK=${ANDROID_HOME:?}
