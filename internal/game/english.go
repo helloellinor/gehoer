@@ -12,6 +12,7 @@ var toEnglish = map[string]string{
 	"repetisjon":                "review",
 	"samling":                   "collection",
 	"tal":                       "stats",
+	"yting":                     "performance",
 	"innstillingar":             "settings",
 	"språk":                     "language",
 	"stemme":                    "voice",

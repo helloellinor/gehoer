@@ -124,6 +124,7 @@ var toBokmal = map[string]string{
 	"veg":                 "vei",
 	"innstillingar":       "innstillinger",
 	"gjentaking":          "gjentagelse",
+	"yting":               "ytelse",
 	"påminning":           "påminnelse",
 	"tangentnamn":         "tangentnavn",
 	"det du har lært, att før du gløymer det.": "det du har lært, igjen før du glemmer det.",
