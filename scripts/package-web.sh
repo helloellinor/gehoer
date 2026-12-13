@@ -55,7 +55,7 @@ go run ./cmd/icon -flat build/icon-1024.png "$OUT"
 
 go run ./cmd/webpage "$V" < web/index.html > "$OUT/index.html"
 # the teacher's page (Sak 218), in the way in's own style
-go run ./cmd/webpage -laerar "$V" < web/index.html > "$OUT/teacher.html"
+go run ./cmd/webpage -teacher "$V" < web/index.html > "$OUT/teacher.html"
 
 # the game is kept on the device (web/sw.js) until a new build is out:
 # every file of the build, those asked for by name with it

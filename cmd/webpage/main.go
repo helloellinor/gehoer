@@ -7,7 +7,7 @@
 // script that draws for it on the page's side; and the game is started
 // by web/wasm/start.js.
 // Run: go run ./cmd/webpage <versjon> < web/index.html > index.html
-// and, for the teacher's page: … -laerar <versjon> … > teacher.html
+// and, for the teacher's page: … -teacher <version> … > teacher.html
 package main
 
 import (
@@ -33,7 +33,7 @@ const head = `<script>
 `
 
 func fail(what string) {
-	fmt.Fprintln(os.Stderr, "webpage: fann ikkje", what, "i sida")
+	fmt.Fprintln(os.Stderr, "webpage:", what, "was not found in the page")
 	os.Exit(1)
 }
 
@@ -61,13 +61,13 @@ func teacher(s, v string) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "bruk: tinyside [-laerar] <versjon>")
+		fmt.Fprintln(os.Stderr, "usage: webpage [-teacher] <version>")
 		os.Exit(1)
 	}
 	v := os.Args[len(os.Args)-1]
 	in, _ := io.ReadAll(os.Stdin)
 	s := string(in)
-	if os.Args[1] == "-laerar" {
+	if os.Args[1] == "-teacher" {
 		teacher(s, v)
 		return
 	}

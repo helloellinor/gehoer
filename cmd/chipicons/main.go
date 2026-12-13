@@ -16,7 +16,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		log.Fatal("bruk: sukker <mappe> [px]")
+		log.Fatal("usage: chipicons <folder> [px]")
 	}
 	px := 96
 	if len(os.Args) > 2 {

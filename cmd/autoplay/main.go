@@ -2,7 +2,7 @@
 // `adb forward tcp:6000 localabstract:org.mozilla.firefox/
 // firefox-debugger-socket`) and prints every slow frame as it happens.
 //
-//	go run ./cmd/autoplay [-sek 60]
+//	go run ./cmd/autoplay [-seconds 60]
 //
 // The game tells where the right answer is (gehoerFasit,
 // internal/game/answerkey_js.go, only once gehoerTest is set); the tap goes through
@@ -115,7 +115,7 @@ func press(x, y float64) {
 }
 
 func main() {
-	seconds := flag.Int("sek", 60, "kor lenge det skal spelast")
+	seconds := flag.Int("seconds", 60, "how long to play")
 	ceiling := flag.Float64("tak", 0,
 		"høgst so mange pikslar per CSS-piksel (0: telefonen sine)")
 	cushion := flag.Bool("pute", false,

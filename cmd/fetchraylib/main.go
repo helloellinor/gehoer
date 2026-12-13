@@ -66,7 +66,7 @@ var changes = []change{{
 
 func main() {
 	if _, err := os.Stat(filepath.Join(dir, "src", "raylib.h")); err != nil {
-		fmt.Println("hentar raylib 5.5 frå", source)
+		fmt.Println("fetching raylib 5.5 from", source)
 		if err := fetch(); err != nil {
 			fmt.Fprintln(os.Stderr, "fetchraylib:", err)
 			os.Exit(1)
@@ -144,13 +144,13 @@ func mend(c change) error {
 		return nil // made already
 	}
 	if strings.Count(s, c.from) != 1 {
-		return fmt.Errorf("%s: fann ikkje staden som skal rettast", c.file)
+		return fmt.Errorf("%s: the place to patch was not found", c.file)
 	}
 	s = strings.Replace(s, c.from, c.to, 1)
 	if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
 		return err
 	}
-	fmt.Println("retta", c.file)
+	fmt.Println("patched", c.file)
 	old, _ := filepath.Glob("build/tinyweb/rl*/*.o")
 	for _, o := range old {
 		for _, name := range c.objects {
