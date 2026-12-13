@@ -68,14 +68,14 @@ func drawFace(base, box rl.Rectangle, c corners, kind faceKind) {
 		rl.DrawTexturePro(t, src, g, rl.Vector2{}, 0, rl.White)
 		return
 	}
-	del := func(sx, sw, dx, dw float32) {
+	part := func(sx, sw, dx, dw float32) {
 		src := rl.NewRectangle(sx, 0, sw, H)
 		dst := rl.NewRectangle(g.X+dx, g.Y, dw, g.Height)
 		rl.DrawTexturePro(t, src, dst, rl.Vector2{}, 0, rl.White)
 	}
-	del(0, end, 0, endOut)
-	del(end, W-2*end, endOut, g.Width-2*endOut)
-	del(W-end, end, g.Width-endOut, endOut)
+	part(0, end, 0, endOut)
+	part(end, W-2*end, endOut, g.Width-2*endOut)
+	part(W-end, end, g.Width-endOut, endOut)
 }
 
 // faceFor is the face of a puffy thing drawn at base, in kind, and

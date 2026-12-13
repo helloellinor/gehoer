@@ -204,7 +204,7 @@ func main() {
 		goCalls = append(goCalls, s.calls...)
 		time.Sleep(250 * time.Millisecond)
 	}
-	ramer := n - n0
+	frameCount := n - n0
 	s := state(p, console)
 	goTimes = append(goTimes, s.times...)
 	goCalls = append(goCalls, s.calls...)
@@ -218,7 +218,7 @@ func main() {
 		"%.0f ramer (%.0f/s); "+
 		"over 20 ms: %d, over 33 ms: %d, over 50 ms: %d\n",
 		answers, s.rett-s0.rett, s.answers-s0.answers,
-		ramer, ramer/float64(*seconds), over[0], over[1], over[2])
+		frameCount, frameCount/float64(*seconds), over[0], over[1], over[2])
 	// what Go itself took over each frame: the rest of a slow frame is
 	// the browser's and the graphics card's
 	sort.Float64s(goTimes)

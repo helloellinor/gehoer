@@ -351,7 +351,7 @@ func (s *server) putOut(w http.ResponseWriter, r *http.Request, id string) {
 type pupil struct {
 	Pupil   string         `json:"elev"` // the account, to take it out by
 	Name    string         `json:"namn,omitempty"`
-	Lagra   string         `json:"lagra,omitempty"` // progress last kept
+	Saved   string         `json:"lagra,omitempty"` // progress last kept
 	Days    int            `json:"dagar"`           // days in a row
 	LastDay string         `json:"sistDag,omitempty"`
 	Level   int            `json:"nivaa"`
@@ -371,7 +371,7 @@ func (s *server) pupilOf(accountID string) pupil {
 	p := pupil{Pupil: accountID}
 	file := s.progressFile(accountID)
 	if st, err := os.Stat(file); err == nil {
-		p.Lagra = st.ModTime().UTC().Format(time.RFC3339)
+		p.Saved = st.ModTime().UTC().Format(time.RFC3339)
 	}
 	var doc struct {
 		Name  string            `json:"namn"`

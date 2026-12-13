@@ -1,24 +1,24 @@
-// Package pute gjer ei flat form til ei pute: sukkeret i studioet, slik
-// Gehør teiknar kuler, stjerner og flammar (internal/game/candy.go), og Kommunikator
-// sine sukkerkuler (Sukkerkule.kt).
+// Package material turns a flat shape into something with depth: the
+// «sugar» of the studio, as Gehør draws balls, stars and flames
+// (internal/game/candy.go), and metal (metal.go).
 //
-// Det gjeng i fire steg:
+// A cushion is made in four steps:
 //
-//  1. Forma er det som er dekt i biletet (alfa ≥ ½), sett i Oversample × Oversample
-//     prøver per pixel, so kanten vert mjuk.
-//  2. Kvar prøve inne i forma får avstanden sin til kanten (ein eksakt
-//     euklidsk avstandstransform).
-//  3. Avstanden vert til høgd: ein kvartsirkel (Sphere) eller ein sinusboge
-//     (Arc) som stig frå kanten og når toppen Depth inn. Høgda × Height.
-//  4. Normalen til høgdeflata møter eitt ljos frå øvst til venstre: shade
-//     og ljos i fargen til forma (Darken, Lighten), ein glans (Gloss, Sharpness),
-//     og litt ljos som kjem attende nedanfrå på underkanten (BounceLight).
+//  1. The shape is what is covered in the picture (alpha ≥ ½), taken as
+//     Oversample × Oversample samples a pixel, so the edge is soft.
+//  2. Every sample inside the shape gets its distance to the edge (an
+//     exact Euclidean distance transform).
+//  3. The distance becomes height: a quarter circle (Sphere) or a sine
+//     arc (Arc) that rises from the edge and tops out Depth in. × Height.
+//  4. The normal of the height field meets one light from the top left:
+//     shade and light in the shape's own colour (Darken, Lighten), a gloss
+//     (Gloss, Sharpness), and a little light back from below (BounceLight).
 //
-// More pute: Depth opp mot 1 (då er forma heilt rund der ho er tjukkast),
-// og deretter Height over 1 (brattare kantar, sterkare shade og glans).
-// Sjå More. Ei smal eller kantete form (ei stjerne, ein bokstav) får ein
-// skarp rygg langs midten når Depth når tjukna hennar; vil ein ha ho
-// rundare enn det, er Balloon profilen: han har ingen rygg.
+// More puff: Depth up towards 1 (the shape is then fully round where it
+// is thickest), and after that Height over 1 (steeper edges, stronger
+// shade and gloss). See More. A narrow or angular shape (a star, a
+// letter) gets a sharp ridge along its middle when Depth reaches its
+// thickness; for a rounder one the profile is Balloon: it has no ridge.
 package material
 
 import (
@@ -27,63 +27,63 @@ import (
 	"math"
 )
 
-// Profile er korleis høgda stig frå kanten.
+// Profile is how the height rises from the edge.
 type Profile int
 
 const (
-	Sphere Profile = iota // ein kvartsirkel: rund som ei kule (sukkeret)
-	Arc                   // ein sinusboge: mjukare, flatare kant (det puta namnet i Gehør)
-	// Balloon: forma blåsen opp som ein balloon (Poisson-likninga, so
-	// kvadratrota): ingen rygg langs midten, same kor smal og kantete forma
-	// er; ei kule vert ei nøyaktig halvkule. Depth gjeld ikkje; Height gjer.
+	Sphere Profile = iota // a quarter circle: round as a ball (the candy)
+	Arc                   // a sine arc: a softer, flatter edge (the puffed name in Gehør)
+	// Balloon: the shape blown up like a balloon (Poisson's equation, then
+	// its square root): no ridge along the middle, however narrow and
+	// angular the shape; a disc becomes an exact hemisphere. Depth does not apply; Height does.
 	Balloon
-	// Chamfer: ei rett skråflate frå kanten opp til ein flat topp, som ein
-	// mynt eller ei støypt blokk. Height er stiginga (1 = 45°).
+	// Chamfer: a straight slope from the edge up to a flat top, like a
+	// coin or a cast block. Height is the slope (1 = 45°).
 	Chamfer
 )
 
-// Val styrer puta. Standard gjev sukkeret i Gehør.
-type Val struct {
-	// Depth er kor langt inn frå kanten puta når toppen, i del av den
-	// tjukkaste halvbreidda til forma (den største avstanden inne i henne).
-	// 1: heilt rund der forma er tjukkast. Mindre: ein flat topp med
-	// avrunda kantar. Er DepthPx sett, gjeld han i staden.
+// Params steers the cushion. Default gives the candy of Gehør.
+type Params struct {
+	// Depth is how far in from the edge the cushion tops out, as a share
+	// of the shape's thickest half-width (the greatest distance inside it).
+	// 1: fully round where the shape is thickest. Less: a flat top with
+	// rounded edges. If DepthPx is set, it applies instead.
 	Depth float64
-	// DepthPx er djupna i pikslar i det ferdige biletet, når ho skal vera
-	// den same for mange former (som i Gehør, der ho fylgjer storleiken).
+	// DepthPx is the depth in pixels of the finished picture, when it is to
+	// be the same for many shapes (as in Gehør, where it follows the size).
 	DepthPx float64
-	// Height gangar høgda: over 1 brattare kantar og sterkare ljos og shade.
+	// Height multiplies the height: over 1, steeper edges, stronger light and shade.
 	Height  float64
 	Profile Profile
-	// Smoothing er radien på ei mjuk utjamning av høgda, i pikslar i det
-	// ferdige biletet, so ljoset gjeng jamt langs tunne strok (bokstavar).
+	// Smoothing is the radius of a soft blur of the height, in pixels of the
+	// finished picture, so the light runs evenly along thin strokes (letters).
 	Smoothing float64
 
-	// Ljoset: retninga mot ljoset, x til høgre, y nedover, z mot oss.
+	// LightDir is the direction towards the light: x right, y down, z towards us.
 	LightDir [3]float64
-	// Darken og Lighten: kor mykje mørkare den skuggesida og kor mykje ljosare
-	// den ljose sida er enn fargen sjølv (0–1).
+	// Darken and Lighten: how much darker the shaded side and how much lighter
+	// the lit side is than the colour itself (0–1).
 	Darken, Lighten float64
-	Gloss           float64 // kor sterk glansen er
-	Sharpness       float64 // kor liten og skarp glansen er (eksponent)
-	BounceLight     float64 // ljos attende nedanfrå på underkanten
+	Gloss           float64 // how strong the gloss is
+	Sharpness       float64 // how small and sharp the gloss is (an exponent)
+	BounceLight     float64 // light back from below, on the lower edge
 
-	// Hollow: berre ein oppblåsen kant kring glas, som dei tomme i Gehør.
+	// Hollow: only a puffed rim round glass, as the empty ones in Gehør.
 	Hollow bool
-	// Edge er breidda på kanten til ei tom, i del av den tjukkaste halvbreidda.
+	// Edge is the width of a hollow one's rim, as a share of the thickest half-width.
 	Edge float64
-	// Night: glaset i ei tom er mørkt, for mørk modus.
+	// Night: the glass of a hollow one is dark, for the dark theme.
 	Night bool
 
-	// Color: heile forma i éin farge. Null: kvar pixel held sin eigen.
+	// Color: the whole shape in one colour. Nil: each pixel keeps its own.
 	Color color.Color
-	// Oversample er kor mange prøver langs kvar side av ein pixel.
+	// Oversample is how many samples there are along each side of a pixel.
 	Oversample int
 }
 
-// Standard er sukkeret i Gehør, med djupna til kula.
-func Standard() Val {
-	return Val{
+// Default is the candy of Gehør, with the ball's depth.
+func Default() Params {
+	return Params{
 		Depth:       1,
 		Height:      1,
 		Profile:     Sphere,
@@ -98,10 +98,10 @@ func Standard() Val {
 	}
 }
 
-// More gjev meir pute med steg > 0 og mindre med steg < 0. Eitt steg er
-// det ein ser skilnad på: fyrst djupare (til ho er rund), so høgare.
-func More(v Val, step float64) Val {
-	if v.Profile == Balloon { // ballongen har inga djupn, berre høgd
+// More gives more puff with steps > 0 and less with steps < 0. One step is
+// what the eye can tell apart: deeper first (till it is round), then higher.
+func More(v Params, step float64) Params {
+	if v.Profile == Balloon { // the balloon has no depth, only height
 		v.Height *= math.Pow(1.35, step)
 		return v
 	}
@@ -128,26 +128,26 @@ func More(v Val, step float64) Val {
 	return v
 }
 
-// felt er forma som høgdefelt, i S × S prøver per pixel: det puta og
-// metallet har sams.
+// field is the shape as a height field, S × S samples a pixel: what the
+// cushion and the metal share.
 type field struct {
 	W, H, S, w, h int
-	alfa          []float64    // dekninga til kvar pixel
-	rgb           [][3]float64 // fargen til kvar pixel
-	body, glass   []bool       // kvar prøve: i forma, i glaset
-	height        []float64    // høgda til kvar prøve
-	thickness     float64      // den tjukkaste halvbreidda, i prøver
-	sink          []float64    // metall: kor djupt pregt, 0–1 (nil: ikkje)
+	alpha         []float64    // each pixel's coverage
+	rgb           [][3]float64 // each pixel's colour
+	body, glass   []bool       // each sample: in the shape, in the glass
+	height        []float64    // each sample's height
+	thickness     float64      // the thickest half-width, in samples
+	sink          []float64    // metal: how deeply embossed, 0–1 (nil: not)
 }
 
-// buildField les forma i src og reiser henne (steg 1–3). Nil: inga form.
-func buildField(src image.Image, v Val) *field {
+// buildField reads the shape in src and raises it (steps 1–3). Nil: no shape.
+func buildField(src image.Image, v Params) *field {
 	return buildFieldWith(src, v, true)
 }
 
-// buildFieldWith er buildField; utan withColor vert ikkje fargane til forma
-// lesne (metallet har ingen eigen farge): tre tal per pixel spart.
-func buildFieldWith(src image.Image, v Val, withColor bool) *field {
+// buildFieldWith is buildField; without withColor the shape's colours are
+// not read (metal has no colour of its own): three numbers a pixel saved.
+func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 	if v.Oversample < 1 {
 		v.Oversample = 1
 	}
@@ -159,28 +159,28 @@ func buildFieldWith(src image.Image, v Val, withColor bool) *field {
 	S := v.Oversample
 	w, h := W*S, H*S
 
-	// 1. forma, i S × S prøver per pixel: dekninga lest bilineært
-	alfa := make([]float64, W*H)
+	// 1. the shape, S × S samples a pixel: the coverage read bilinearly
+	alpha := make([]float64, W*H)
 	var rgb [][3]float64
 	if withColor {
 		rgb = make([][3]float64, W*H)
 	}
-	// eit reint dekningsbilete vert lese beinveges, utan omveg um
-	// ein farge for kvar pixel
+	// a plain coverage picture is read straight, with no detour by way of
+	// a colour for each pixel
 	coverage, _ := src.(*image.Alpha)
 	for y := 0; y < H; y++ {
 		if coverage != nil && !withColor {
 			rad := coverage.Pix[y*coverage.Stride:]
 			for x := 0; x < W; x++ {
-				alfa[y*W+x] = float64(rad[x]) / 255
+				alpha[y*W+x] = float64(rad[x]) / 255
 			}
 			continue
 		}
 		for x := 0; x < W; x++ {
 			r, g, bl, a := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
 			i := y*W + x
-			alfa[i] = float64(a) / 0xffff
-			if a > 0 && withColor { // ikkje førehandsgangen
+			alpha[i] = float64(a) / 0xffff
+			if a > 0 && withColor { // not premultiplied
 				rgb[i] = [3]float64{float64(r) / float64(a), float64(g) / float64(a), float64(bl) / float64(a)}
 			}
 		}
@@ -192,7 +192,7 @@ func buildFieldWith(src image.Image, v Val, withColor bool) *field {
 			rgb[i] = f
 		}
 	}
-	les := func(fx, fy float64) float64 { // dekninga ved (fx, fy) i pikslar
+	coverageAt := func(fx, fy float64) float64 { // the coverage at (fx, fy), in pixels
 		fx, fy = fx-0.5, fy-0.5
 		x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
 		tx, ty := fx-float64(x0), fy-float64(y0)
@@ -200,18 +200,18 @@ func buildFieldWith(src image.Image, v Val, withColor bool) *field {
 			if x < 0 || y < 0 || x >= W || y >= H {
 				return 0
 			}
-			return alfa[y*W+x]
+			return alpha[y*W+x]
 		}
 		return (p(x0, y0)*(1-tx)+p(x0+1, y0)*tx)*(1-ty) + (p(x0, y0+1)*(1-tx)+p(x0+1, y0+1)*tx)*ty
 	}
 	body := make([]bool, w*h)
 	for y := 0; y < h; y++ {
 		for x := 0; x < w; x++ {
-			body[y*w+x] = les((float64(x)+0.5)/float64(S), (float64(y)+0.5)/float64(S)) >= 0.5
+			body[y*w+x] = coverageAt((float64(x)+0.5)/float64(S), (float64(y)+0.5)/float64(S)) >= 0.5
 		}
 	}
 
-	// 2. avstanden til kanten
+	// 2. the distance to the edge
 	dist := insideDistance(body, w, h)
 	thickness := 0.0
 	for _, d := range dist {
@@ -220,7 +220,7 @@ func buildFieldWith(src image.Image, v Val, withColor bool) *field {
 	if thickness == 0 {
 		return nil
 	}
-	whole := thickness // før ei tom gjer kroppen til ein slange
+	whole := thickness // before a hollow one makes the body a tube
 	glass := make([]bool, w*h)
 	if v.Hollow {
 		edge := math.Max(1, v.Edge*thickness)
@@ -230,10 +230,10 @@ func buildFieldWith(src image.Image, v Val, withColor bool) *field {
 			}
 		}
 		dist = insideDistance(body, w, h)
-		thickness = edge / 2 // ein rund slange
+		thickness = edge / 2 // a round tube
 	}
 
-	// 3. høgda
+	// 3. the height
 	depth := v.Depth * thickness
 	if v.DepthPx > 0 {
 		depth = v.DepthPx * float64(S)
@@ -254,7 +254,7 @@ func buildFieldWith(src image.Image, v Val, withColor bool) *field {
 		if body[i] {
 			u := math.Min(t, depth) / depth
 			if v.Profile == Chamfer {
-				height[i] = depth * u // ei rett skråflate
+				height[i] = depth * u // a straight slope
 			} else if v.Profile == Arc {
 				height[i] = depth * math.Sin(u*math.Pi/2)
 			} else {
@@ -266,28 +266,28 @@ func buildFieldWith(src image.Image, v Val, withColor bool) *field {
 	if r := int(math.Round(v.Smoothing * float64(S))); r > 0 {
 		height = boxBlur(boxBlur(height, w, h, r), w, h, r)
 	}
-	return &field{W, H, S, w, h, alfa, rgb, body, glass, height, whole,
+	return &field{W, H, S, w, h, alpha, rgb, body, glass, height, whole,
 		nil}
 }
 
-// ved er høgda ved prøve (x, y), kanten halden utanfor.
-func (f *field) ved(x, y int) float64 {
+// at is the height at sample (x, y), the edge held beyond it.
+func (f *field) at(x, y int) float64 {
 	x, y = max(0, min(f.w-1, x)), max(0, min(f.h-1, y))
 	return f.height[y*f.w+x]
 }
 
-// Cushion gjer forma i src til ei pute, like stor som src.
-func Cushion(src image.Image, v Val) *image.NRGBA {
+// Cushion turns the shape in src into a cushion, as large as src.
+func Cushion(src image.Image, v Params) *image.NRGBA {
 	f := buildField(src, v)
 	if f == nil {
 		b := src.Bounds()
 		return image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	}
 	W, H, S, w := f.W, f.H, f.S, f.w
-	alfa, rgb, body, glass := f.alfa, f.rgb, f.body, f.glass
-	ved := f.ved
+	alpha, rgb, body, glass := f.alpha, f.rgb, f.body, f.glass
+	at := f.at
 
-	// 4. ljoset
+	// 4. the light
 	lx, ly, lz := norm(v.LightDir[0], v.LightDir[1], v.LightDir[2])
 	hx, hy, hz := norm(lx, ly, lz+1)
 	out := image.NewNRGBA(image.Rect(0, 0, W, H))
@@ -295,10 +295,10 @@ func Cushion(src image.Image, v Val) *image.NRGBA {
 	for py := 0; py < H; py++ {
 		for px := 0; px < W; px++ {
 			c := rgb[py*W+px]
-			if v.Color == nil && alfa[py*W+px] == 0 {
-				c = neighbourColor(rgb, alfa, W, H, px, py)
+			if v.Color == nil && alpha[py*W+px] == 0 {
+				c = neighbourColor(rgb, alpha, W, H, px, py)
 			}
-			skuggar := [][3]float64{darken(c, v.Darken), darken(c, 0.12), c, lighten(c, v.Lighten)}
+			shades := [][3]float64{darken(c, v.Darken), darken(c, 0.12), c, lighten(c, v.Lighten)}
 			var sr, sg, sb, sa float64
 			for sy := 0; sy < S; sy++ {
 				for sx := 0; sx < S; sx++ {
@@ -312,15 +312,15 @@ func Cushion(src image.Image, v Val) *image.NRGBA {
 						}
 						sr, sg, sb, sa = sr+g[0]*a, sg+g[1]*a, sb+g[2]*a, sa+a
 					case body[i]:
-						gx := (ved(x+1, y) - ved(x-1, y)) / 2
-						gy := (ved(x, y+1) - ved(x, y-1)) / 2
+						gx := (at(x+1, y) - at(x-1, y)) / 2
+						gy := (at(x, y+1) - at(x, y-1)) / 2
 						nx, ny, nz := norm(-gx, -gy, 1)
 						diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
 						gloss := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), v.Sharpness)
-						col := ramp(skuggar, []float64{0, 0.35, 0.75, 1}, diffuse)
-						att := math.Max(0, ny) * (1 - nz) * v.BounceLight
+						col := ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
+						bounce := math.Max(0, ny) * (1 - nz) * v.BounceLight
 						for k := range col {
-							col[k] += (1 - col[k]) * (gloss*v.Gloss + att)
+							col[k] += (1 - col[k]) * (gloss*v.Gloss + bounce)
 						}
 						sr, sg, sb, sa = sr+col[0], sg+col[1], sb+col[2], sa+1
 					}
@@ -336,10 +336,10 @@ func Cushion(src image.Image, v Val) *image.NRGBA {
 	return out
 }
 
-// balloon løyser ∇²u = −1 inne i forma, u = 0 utanfor, med Gauss–Seidel
-// på eit grovt rutenett fyrst og so finare og finare (kvar gong dobbelt so
-// fint, med det grove svaret som byrjing). For ein disk med radius R er
-// u = (R² − r²)/4, so 2√u er ei halvkule.
+// balloon solves ∇²u = −1 inside the shape, u = 0 outside, by Gauss–Seidel
+// on a coarse grid first and then finer and finer (twice as fine each
+// time, with the coarse answer to begin from). For a disc of radius R,
+// u = (R² − r²)/4, so 2√u is a hemisphere.
 func balloon(mask []bool, w, h int) []float64 {
 	u := make([]float64, w*h)
 	if w > 48 && h > 48 {
@@ -360,7 +360,7 @@ func balloon(mask []bool, w, h int) []float64 {
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
 				if mask[y*w+x] {
-					u[y*w+x] = 4 * cu[min(ch-1, y/2)*cw+min(cw-1, x/2)] // u veks med lengda i andre
+					u[y*w+x] = 4 * cu[min(ch-1, y/2)*cw+min(cw-1, x/2)] // u grows with the length squared
 				}
 			}
 		}
@@ -369,7 +369,7 @@ func balloon(mask []bool, w, h int) []float64 {
 	if w <= 48 || h <= 48 {
 		rounds = 400
 	}
-	ved := func(x, y int) float64 {
+	at := func(x, y int) float64 {
 		if x < 0 || y < 0 || x >= w || y >= h {
 			return 0
 		}
@@ -379,7 +379,7 @@ func balloon(mask []bool, w, h int) []float64 {
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
 				if mask[y*w+x] {
-					u[y*w+x] = (ved(x-1, y) + ved(x+1, y) + ved(x, y-1) + ved(x, y+1) + 1) / 4
+					u[y*w+x] = (at(x-1, y) + at(x+1, y) + at(x, y-1) + at(x, y+1) + 1) / 4
 				}
 			}
 		}
@@ -387,14 +387,14 @@ func balloon(mask []bool, w, h int) []float64 {
 	return u
 }
 
-// neighbourColor er fargen til den næraste dekte pikselen, for kanten som veks
-// ut i ein pixel som var tom i src.
-func neighbourColor(rgb [][3]float64, alfa []float64, W, H, x, y int) [3]float64 {
+// neighbourColor is the colour of the nearest covered pixel, for the edge
+// that grows out into a pixel which was empty in src.
+func neighbourColor(rgb [][3]float64, alpha []float64, W, H, x, y int) [3]float64 {
 	for r := 1; r <= 3; r++ {
 		for dy := -r; dy <= r; dy++ {
 			for dx := -r; dx <= r; dx++ {
 				xx, yy := x+dx, y+dy
-				if xx >= 0 && yy >= 0 && xx < W && yy < H && alfa[yy*W+xx] > 0 {
+				if xx >= 0 && yy >= 0 && xx < W && yy < H && alpha[yy*W+xx] > 0 {
 					return rgb[yy*W+xx]
 				}
 			}
@@ -416,7 +416,7 @@ func darken(c [3]float64, k float64) [3]float64 {
 	return [3]float64{c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k)}
 }
 
-// rampe er ein overgang gjennom fargar ved stopp, ved t.
+// ramp is a blend through colours at stops, at t.
 func ramp(cols [][3]float64, stop []float64, t float64) [3]float64 {
 	t = math.Max(0, math.Min(1, t))
 	for i := 1; i < len(stop); i++ {
@@ -429,25 +429,25 @@ func ramp(cols [][3]float64, stop []float64, t float64) [3]float64 {
 	return cols[len(cols)-1]
 }
 
-// boxBlur er ei boksutjamning med radius r, fyrst bortover, so nedover.
+// boxBlur is a box blur of radius r, first across, then down.
 //
-// Summen glid: for kvar ny prøve kjem éin verdi inn i vindauga og éin
-// gjeng ut, so arbeidet er det same kor breitt vindauga er. Svaret vert
-// lagt attende i v; tmp er arbeidsrom like stort som v.
+// The sum slides: for each new sample one value comes into the window
+// and one leaves, so the work is the same however wide the window is.
+// The answer is put back in v; tmp is working room as large as v.
 func boxBlur(v []float64, w, h, r int) []float64 {
-	tmp := make([]float64, len(v))
-	slidingMean(v, tmp, w, h, 1, w, r) // bortover
-	slidingMean(tmp, v, h, w, w, 1, r) // nedover
+	scratch := make([]float64, len(v))
+	slidingMean(v, scratch, w, h, 1, w, r) // across
+	slidingMean(scratch, v, h, w, w, 1, r) // down
 	return v
 }
 
-// glid jamnar ut n liner, kvar m lang: steg er avstanden mellom to
-// prøver i ei line, hopp avstanden mellom to liner.
+// slidingMean smooths n lines, each m long: step is the distance between
+// two samples of a line, stride the distance between two lines.
 func slidingMean(inn, out []float64, m, n, step, stride, r int) {
 	for l := 0; l < n; l++ {
 		p := l * stride
 		sum, nums := 0.0, 0
-		for i := 0; i <= r && i < m; i++ { // vindauga kring den fyrste
+		for i := 0; i <= r && i < m; i++ { // the window round the first
 			sum += inn[p+i*step]
 			nums++
 		}
@@ -465,9 +465,9 @@ func slidingMean(inn, out []float64, m, n, step, stride, r int) {
 	}
 }
 
-// insideDistance gjev for kvar prøve i forma kor langt ho ligg frå kanten,
-// i prøver (0 utanfor): Felzenszwalb og Huttenlocher, fyrst langs kolonnane,
-// so langs radene.
+// insideDistance gives, for each sample in the shape, how far it lies
+// from the edge, in samples (0 outside): Felzenszwalb and Huttenlocher,
+// first along the columns, then along the rows.
 func insideDistance(mask []bool, w, h int) []float64 {
 	const infinite = 1e12
 	g := make([]float64, w*h)
@@ -498,7 +498,7 @@ func insideDistance(mask []bool, w, h int) []float64 {
 	return g
 }
 
-// edt1 er den kvadrerte avstanden langs éi line.
+// edt1 is the squared distance along one line.
 func edt1(f, d []float64, v []int, z []float64) {
 	n := len(f)
 	k := 0

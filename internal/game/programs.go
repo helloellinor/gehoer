@@ -72,8 +72,8 @@ const (
 
 // Indices into shapes[kindChord].
 const (
-	dur = iota
-	moll
+	major = iota
+	minor
 	dim
 	aug
 	sus4
@@ -267,8 +267,8 @@ func buildGroups(programs []Program) []Group {
 	circle.Circle = true
 	// Tonekjønn is a section with two under-cards: the dur/moll
 	// trainer and Tonetrinn. Nesting them saves a home card.
-	dur := one("tonekjonn", kindScale)
-	dur.Title = "Skala"
+	major := one("tonekjonn", kindScale)
+	major.Title = "Skala"
 	triad := one("tonekjonn-treklang", kindChord)
 	degree := one("tonetrinn", kindDegree)
 	groups := rhythmPages(programs, []Group{
@@ -303,10 +303,10 @@ func buildGroups(programs []Program) []Group {
 	})
 	for i := range groups {
 		if groups[i].Title == "Tonekjønn" && groups[i].Under == 0 {
-			dur.Under, triad.Under, degree.Under = i+1, i+1, i+1
+			major.Under, triad.Under, degree.Under = i+1, i+1, i+1
 			groups[i].Subs = []int{len(groups),
 				len(groups) + 1, len(groups) + 2}
-			groups = append(groups, dur, triad, degree)
+			groups = append(groups, major, triad, degree)
 			break
 		}
 	}
@@ -413,14 +413,14 @@ func buildPrograms() []Program {
 			About: "Treklangar først, så sus-akkordar og firklangar. Brotne akkordar før samklang.",
 			Kind:  kindChord,
 			Lessons: []Lesson{
-				{"Dur og moll, broten akkord", []int{dur, moll}, styleUp, 10, false, false},
-				{"Dur og moll, samklang", []int{dur, moll}, styleTogether, 10, false, false},
-				{"Dur, moll og forminska", []int{dur, moll, dim}, styleTogether, 12, false, false},
-				{"Dur, moll og forstørra", []int{dur, moll, aug}, styleTogether, 12, false, false},
-				{"Dei fire treklangane", []int{dur, moll, dim, aug}, styleTogether, 12, false, false},
-				{"Sus4 og sus2 mot dur", []int{dur, sus4, sus2}, styleTogether, 12, false, false},
-				{"Treklangar og sus-akkordar", []int{dur, moll, dim, aug, sus4, sus2}, styleTogether, 15, false, false},
-				{"Dur og dominantseptim", []int{dur, dom7}, styleTogether, 10, false, false},
+				{"Dur og moll, broten akkord", []int{major, minor}, styleUp, 10, false, false},
+				{"Dur og moll, samklang", []int{major, minor}, styleTogether, 10, false, false},
+				{"Dur, moll og forminska", []int{major, minor, dim}, styleTogether, 12, false, false},
+				{"Dur, moll og forstørra", []int{major, minor, aug}, styleTogether, 12, false, false},
+				{"Dei fire treklangane", []int{major, minor, dim, aug}, styleTogether, 12, false, false},
+				{"Sus4 og sus2 mot dur", []int{major, sus4, sus2}, styleTogether, 12, false, false},
+				{"Treklangar og sus-akkordar", []int{major, minor, dim, aug, sus4, sus2}, styleTogether, 15, false, false},
+				{"Dur og dominantseptim", []int{major, dom7}, styleTogether, 10, false, false},
 				{"Dominantseptim og maj7", []int{dom7, maj7}, styleTogether, 10, false, false},
 				{"Moll7, dominantseptim og maj7", []int{minor7, dom7, maj7}, styleTogether, 12, false, false},
 				{"Halvforminska og forminska septim", []int{halfDim, dim7}, styleTogether, 10, false, false},
@@ -428,8 +428,8 @@ func buildPrograms() []Program {
 				{"Alle akkordar", all(11), styleTogether, 20, false, false},
 				// inversions: the lowest tone is no longer the root, which is
 				// then the bonus to name
-				{"Dur og moll i omvending", []int{dur, moll}, styleTogether, 12, true, false},
-				{"Dei fire treklangane i omvending", []int{dur, moll, dim, aug}, styleTogether, 15, true, false},
+				{"Dur og moll i omvending", []int{major, minor}, styleTogether, 12, true, false},
+				{"Dei fire treklangane i omvending", []int{major, minor, dim, aug}, styleTogether, 15, true, false},
 				{"Firklangar i omvending", []int{dom7, maj7, minor7, halfDim, dim7}, styleTogether, 15, true, false},
 			},
 		},
@@ -495,9 +495,9 @@ func buildPrograms() []Program {
 				"dur eller moll, slik prøva spør.",
 			Kind: kindChord,
 			Lessons: []Lesson{
-				{"Dur og moll i samklang", []int{dur, moll},
+				{"Dur og moll i samklang", []int{major, minor},
 					styleTogether, 10, false, false},
-				{"Dur og moll, brotne", []int{dur, moll},
+				{"Dur og moll, brotne", []int{major, minor},
 					styleUp, 10, false, false},
 			},
 		},

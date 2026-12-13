@@ -44,7 +44,7 @@ func loadMetalShader() {
 	metalState = -1
 	if metalShader.ID != 0 && metalShader.ID != rl.GetShaderIdDefault() {
 		metalState = 1
-		for i, n := range []string{"uFelt", "uF0", "uSyn"} {
+		for i, n := range []string{"uField", "uF0", "uView"} {
 			metalLocs[i] = rl.GetShaderLocation(metalShader, n)
 		}
 	}
