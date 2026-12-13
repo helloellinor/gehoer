@@ -15,15 +15,17 @@ import (
 func (g *Game) macStaff() rl.Rectangle {
 	w := g.staffWidth()
 	y, _, _ := g.macMiddle()
-	if g.screen == screenKeySig {
-		// faste forteikn: the staff on the left, the circle beside it
+	if g.screen == screenKeySig || g.circle() {
+		// faste forteikn and the circle's lessons (Sak 226): the
+		// staff on the left, the circle beside it
 		return rl.NewRectangle(margin, y, w, g.macBlock())
 	}
 	return nudged("notelinjer", rl.NewRectangle((ScreenWidth-w)/2, y, w, g.macBlock()))
 }
 
 // macBlock is the height of the staff's room; in a circle lesson the
-// circle stands there, and has all the room over the piano.
+// circle stands beside the staff, and both have all the height over
+// the piano (the staff in its middle, drawStaffBlock).
 func (g *Game) macBlock() float32 {
 	if !g.circle() {
 		return staffBlockBottom - staffBlockTop
@@ -98,8 +100,8 @@ func (g *Game) macAnswersTop() float32 {
 }
 
 // The Mac's home screen has the same row as the game, with no bubbles, on
-// the name's row, at the right: the streak (the flame, the days, the balls
-// of ice, the day's goal as a thin bar under it), the stars, the gear.
+// the name's row, at the right: the gear, the streak (the flame, the
+// days, the day's goal as a glow behind it), the stars.
 
 // macHomeMid is the middle of that row: the staff's middle line, the H
 // line, where the glyphs and numbers have their middles.
@@ -108,12 +110,29 @@ func (g *core) macHomeMid() float32 {
 	return nameTop + g.gehorAbove(gehorSize()) - 2*g.gehorSpace(gehorSize())
 }
 
-// macGearRect is the gear's place at the right end of the row: what is
+// macHomeRow is where the row's parts begin, left to right: the gear,
+// first, nearest the name's staff (Sak 230), the streak, the stars,
+// whose number ends at the margin.
+func (g *core) macHomeRow() (gear, streak, stars float32) {
+	const r = macGlyph
+	p := g.progress
+	part := func(n int) float32 {
+		return 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(n),
+			macDigits)
+	}
+	stars = ScreenWidth - margin - part(p.Stars)
+	streak = stars - macGap - part(p.StreakDays)
+	gear = streak - macGap - 2*r
+	return
+}
+
+// macGearRect is the gear's place at the left end of the row: what is
 // clicked.
 func (g *core) macGearRect() rl.Rectangle {
 	const r = macGlyph
 	side := float32(2*r + 16)
-	return rl.NewRectangle(ScreenWidth-margin-side+8, g.macHomeMid()-side/2, side, side)
+	x, _, _ := g.macHomeRow()
+	return rl.NewRectangle(x-8, g.macHomeMid()-side/2, side, side)
 }
 
 func (g *core) drawMacHomeStatus() {
@@ -125,19 +144,15 @@ func (g *core) drawMacHomeStatus() {
 	num := func(s string, x float32, ink rl.Color) { g.digits(s, x, cy-macDigits*ts/2, macDigits, ink) }
 
 	gear := g.macGearRect()
-	x := gear.X + 8 - macGap // the right end of what stands left of the gear
+	_, x, starsX := g.macHomeRow()
 
 	// the stars
 	stars := fmt.Sprint(g.progress.Stars)
-	sw := 2*r + 12 + g.widthIn(g.digitFont, stars, macDigits)
-	x -= sw
-	drawStarOf(x+r, cy, r, p.Stars)
-	num(stars, x+2*r+12, colInk)
+	drawStarOf(starsX+r, cy, r, p.Stars)
+	num(stars, starsX+2*r+12, colInk)
 
-	// the streak
+	// the streak, from x
 	days := fmt.Sprint(p.StreakDays)
-	w := 2*r + 12 + g.widthIn(g.digitFont, days, macDigits)
-	x -= macGap + w
 	// the day's goal: a glow behind the flame in the flame's own colours,
 	// the stronger the nearer the goal, full when it is reached
 	if done := float32(min(p.GoalDone, dailyGoal)) / dailyGoal; done > 0 {
@@ -170,15 +185,10 @@ func (g *core) macHomeStatusLeft() float32 {
 	return g.macStatusRowLeft()
 }
 
-// macStatusRowLeft is the left end of the stars and streak by the gear.
+// macStatusRowLeft is the left end of the row: the gear's.
 func (g *core) macStatusRowLeft() float32 {
-	const r = macGlyph
-	p := g.progress
-	gear := g.macGearRect()
-	x := gear.X + 8 - macGap
-	x -= 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(p.Stars), macDigits)
-	w := 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(p.StreakDays), macDigits)
-	return x - macGap - w
+	x, _, _ := g.macHomeRow()
+	return x
 }
 
 // The Mac's status: one row on the title's row, at the right, with no

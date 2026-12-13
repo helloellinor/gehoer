@@ -838,12 +838,7 @@ func (g *Game) drawExercise() {
 	}
 	textEnd := g.drawExerciseHead(title, subtitle, now)
 
-	if g.circle() && !touch {
-		// the Mac: the circle stands where the staff does
-		g.bandCanvas = rl.Rectangle{}
-	} else {
-		g.drawStaff()
-	}
+	g.drawStaff()
 	if g.circle() {
 		g.drawCircleBoard()
 	}

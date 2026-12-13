@@ -136,7 +136,7 @@ func (g *Game) circlePlace(d int) (place int, minor bool) {
 }
 
 // circleRect is the room the circle has: the answers' panel on a
-// phone; on the Mac all the room over the piano (mac.go, macBlock).
+// phone; on the Mac the right half over the piano (mac.go, macBlock).
 func (g *Game) circleRect() rl.Rectangle {
 	if g.screen == screenKeySig {
 		return g.keySigLayout().circle // keysignatures.go
@@ -151,9 +151,10 @@ func (g *Game) circleRect() rl.Rectangle {
 		return rl.NewRectangle(p.X+rim, p.Y+rim,
 			p.Width-2*rim, p.Height-2*rim)
 	}
+	// the right half; the staff has the left (Sak 226)
 	st := g.macStaff()
-	w := ScreenWidth - 2*margin
-	return rl.NewRectangle(margin, st.Y, w, st.Height)
+	half := float32(ScreenWidth) / 2
+	return rl.NewRectangle(half, st.Y, half-margin, st.Height)
 }
 
 // The circle's discs, of its width: the inner a tritone under the
