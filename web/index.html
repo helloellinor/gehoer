@@ -1086,7 +1086,7 @@
   const t = (nn, bm, eng) => (en ? eng : nb ? bm : nn);
   const stad = en ? "en-GB" : nb ? "nb-NO" : "nn-NO";
   function helsa() {
-    const n = L.namn();
+    const n = L.playerName();
     // with a name, the greeting stands in place of the question and the
     // box, and the name is written over right where it stands, on its
     // dotted line (Sak 32). The title is left alone.
@@ -1097,7 +1097,7 @@
     $("namn-spurd").hidden = $("namn-boks").hidden = !!n;
     $("namn-felt").value = n;
   }
-  function nyttNamn(v) { L.setNamn(v); helsa(); syn(); L.send(); }
+  function nyttNamn(v) { L.setPlayerName(v); helsa(); syn(); L.send(); }
   helsa();
   $("namn-felt").addEventListener("change", (e) => nyttNamn(e.target.value));
   $("namn-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
@@ -1110,14 +1110,14 @@
     const ved = t(" kl. ", " kl. ", " at ");
     return d.toDateString() === no.toDateString() ? t("i dag", "i dag", "today") + ved + kl : d.toLocaleDateString(stad, { day: "numeric", month: "long" }) + ved + kl;
   }
-  let info = L.sistKonto(); // what the server last said about the account
+  let info = L.lastAccountInfo(); // what the server last said about the account
   let kodeOpen = false; // the code shown (Sak 121)
   function syn() {
     gøym("ta-vare", "ta-vare-om", "teken-vare", "konto-stode", "kode-vis", "konto-val", "legg-passkey", "vis-kode", "hent", "hent-om", "kode-inn", "hent-feil", "passkey-rad", "kode-rad");
-    if (L.harKonto()) { // innlogga: økta ligg i nettlesaren
+    if (L.hasAccount()) { // innlogga: økta ligg i nettlesaren
       vis("teken-vare", "konto-stode", "konto-val", "kode-rad");
       // passkey only where the browser has them (Sak 122)
-      if (L.kanPasskey() || info?.passkeyar > 0) vis("passkey-rad");
+      if (L.canPasskey() || info?.passkeyar > 0) vis("passkey-rad");
       const n = info?.passkeyar ?? 0;
       $("passkey-stode").textContent = n > 0
         ? (n === 1 ? t("Éin passkey", "Én passkey", "One passkey")
@@ -1126,64 +1126,64 @@
       const måte = info ? [info.passkeyar > 0 && "passkey", info.kode && t("kode", "kode", "code")].filter(Boolean).join(t(" og ", " og ", " and ")) : "";
       const s = $("konto-stode");
       s.textContent = måte ? t("Innlogga med ", "Innlogget med ", "Signed in with ") + måte : t("Innlogga", "Innlogget", "Signed in");
-      if (L.feilar()) { const f = document.createElement("span"); f.className = "feil"; f.textContent = t(" · Lagringa feilar", " · Lagringen feiler", " · Saving fails"); s.append(f); }
-      else if (L.lagraTid()) s.append(t(" · Lagra ", " · Lagret ", " · Saved ") + når(L.lagraTid()));
+      if (L.failing()) { const f = document.createElement("span"); f.className = "feil"; f.textContent = t(" · Lagringa feilar", " · Lagringen feiler", " · Saving fails"); s.append(f); }
+      else if (L.savedAt()) s.append(t(" · Lagra ", " · Lagret ", " · Saved ") + når(L.savedAt()));
       // the code only when asked for, or just made (Sak 121)
-      if (L.kode()) {
+      if (L.accountCode()) {
         vis("vis-kode");
         $("vis-kode").textContent = kodeOpen ? t("Gøym koden", "Skjul koden", "Hide the code")
           : t("Vis koden", "Vis koden", "Show the code");
-        if (kodeOpen) visKode(L.kode());
+        if (kodeOpen) visKode(L.accountCode());
       }
-      if (info && info.passkeyar === 0 && L.kanPasskey()) vis("legg-passkey");
+      if (info && info.passkeyar === 0 && L.canPasskey()) vis("legg-passkey");
       $("ny-kode").textContent = info && !info.kode ? t("Lag ein kode", "Lag en kode", "Make a code")
         : t("Ny kode", "Ny kode", "New code");
     } else {
       // utlogga: innlogging alltid; ny konto berre for den som aldri har hatt ein her
-      if (L.harFramgang() && !L.kjendKonto()) {
+      if (L.hasProgress() && !L.knownAccount()) {
         vis("ta-vare");
-        if (L.kanPasskey()) vis("ta-vare-om");
+        if (L.canPasskey()) vis("ta-vare-om");
       }
-      $("hent").textContent = L.kjendKonto() ? t("Logg inn", "Logg inn", "Sign in")
+      $("hent").textContent = L.knownAccount() ? t("Logg inn", "Logg inn", "Sign in")
         : t("Hent framgangen din", "Hent fremgangen din", "Get your progress");
-      if (L.kanPasskey()) { vis("hent"); if (!L.kjendKonto()) vis("hent-om"); }
+      if (L.canPasskey()) { vis("hent"); if (!L.knownAccount()) vis("hent-om"); }
       vis("kode-inn");
     }
   }
   addEventListener("gehoer-lagra", () => syn());
-  async function oppdater() { const k = await L.konto(); if (k !== undefined) info = k; syn(); }
-  if (L.her()) { // passkeys and the server only on their own site
+  async function oppdater() { const k = await L.accountInfo(); if (k !== undefined) info = k; syn(); }
+  if (L.onOwnSite()) { // passkeys and the server only on their own site
     $("framgang").hidden = false;
     syn();
     oppdater();
   }
   $("ta-vare").addEventListener("click", async () => {
     let ok = false;
-    if (L.kanPasskey()) {
-      try { ok = await L.lagPasskey(); }
+    if (L.canPasskey()) {
+      try { ok = await L.makePasskey(); }
       catch (e) { if (e?.name === "NotAllowedError") return; } // the player said no: nothing more
     }
     if (!ok) { // no passkeys here: a code to write down
-      await L.lagKode().catch(() => {});
+      await L.makeCode().catch(() => {});
       kodeOpen = true;
     }
     oppdater();
   });
   $("vis-kode").addEventListener("click", () => { kodeOpen = !kodeOpen; syn(); });
-  $("legg-passkey").addEventListener("click", async () => { await L.leggTilPasskey().catch(() => {}); oppdater(); });
-  $("ny-kode").addEventListener("click", async () => { await L.bytKode().catch(() => {}); kodeOpen = true; oppdater(); });
+  $("legg-passkey").addEventListener("click", async () => { await L.addPasskey().catch(() => {}); oppdater(); });
+  $("ny-kode").addEventListener("click", async () => { await L.replaceCode().catch(() => {}); kodeOpen = true; oppdater(); });
   $("logg-ut").addEventListener("click", async () => {
     // an account with only a code is lost if the code is: it is on the page above
     if (info && info.passkeyar === 0 && !confirm(t("Har du skrive ned koden?", "Har du skrevet ned koden?",
       "Have you written down the code?"))) return;
-    await L.loggUt();
+    await L.signOut();
     info = null;
     syn();
   });
   // the game has not read the progress yet: the panel only shows the account
   const ferdig = (ok) => { if (ok) oppdater(); else vis("hent-feil"); };
-  $("hent").addEventListener("click", async () => ferdig(await L.loggInn().catch(() => false)));
-  $("kode-ok").addEventListener("click", async () => ferdig(await L.kodeInn($("kode-felt").value).catch(() => false)));
+  $("hent").addEventListener("click", async () => ferdig(await L.signIn().catch(() => false)));
+  $("kode-ok").addEventListener("click", async () => ferdig(await L.signInWithCode($("kode-felt").value).catch(() => false)));
   $("kode-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") $("kode-ok").click(); });
 
   // The class (Sak 218): a pupil types the teacher's code once; the
@@ -1201,27 +1201,27 @@
     "Leave the class");
   let klassa = null; // the class this account is in, when it is in one
   async function synKlasse() {
-    if (L.harKonto()) {
-      try { klassa = (await L.klassar()).elev[0] ?? null; } catch { return; }
+    if (L.hasAccount()) {
+      try { klassa = (await L.classes()).elev[0] ?? null; } catch { return; }
     } else klassa = null;
     $("klasse-med").textContent = klassa ? t("Du er med i ", "Du er med i ",
       "You are in ") + klassa.namn : "";
     $("klasse-med").hidden = $("klasse-ut").hidden = !klassa;
     $("klasse-inn").hidden = !!klassa;
   }
-  if (L.her()) { $("klasse").hidden = false; synKlasse(); }
+  if (L.onOwnSite()) { $("klasse").hidden = false; synKlasse(); }
   $("klasse-ok").addEventListener("click", async () => {
     $("klasse-feil").hidden = true;
-    try { await L.bliMed($("klasse-felt").value); }
+    try { await L.joinClass($("klasse-felt").value); }
     catch { $("klasse-feil").hidden = false; }
     $("klasse-felt").value = "";
-    kodeOpen = !!L.kode(); // a code of their own, just made: shown
+    kodeOpen = !!L.accountCode(); // a code of their own, just made: shown
     await oppdater();
     synKlasse();
   });
   $("klasse-felt").addEventListener("keydown", (e) => { if (e.key === "Enter") $("klasse-ok").click(); });
   $("klasse-ut").addEventListener("click", async () => {
-    if (klassa) await L.forlat(klassa.id).catch(() => {});
+    if (klassa) await L.leaveClass(klassa.id).catch(() => {});
     synKlasse();
   });
 </script>

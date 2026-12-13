@@ -197,17 +197,17 @@ __STIL__
   }
 
   async function syn() {
-    const inne = L.harKonto();
+    const inne = L.hasAccount();
     $("ute").hidden = inne;
     $("inne").hidden = !inne || !!open;
     $("klasse").hidden = !inne || !open || !!eleven;
     $("elev").hidden = !inne || !eleven;
-    $("logg-inn").hidden = !L.kanPasskey();
+    $("logg-inn").hidden = !L.canPasskey();
     if (!inne) return;
     if (eleven) return synElev();
     if (open) return synKlasse();
     let k;
-    try { k = await L.klassar(); } catch { return syn(); } // session gone
+    try { k = await L.classes(); } catch { return syn(); } // session gone
     const boks = $("klassar");
     boks.replaceChildren();
     for (const c of k.laerar) {
@@ -224,7 +224,7 @@ __STIL__
   }
 
   async function synKlasse() {
-    try { klassa = await L.klasse(open); }
+    try { klassa = await L.classView(open); }
     catch { open = klassa = null; return syn(); }
     $("klasse-tittel").textContent = klassa.namn;
     $("klasse-kode").textContent = klassa.kode;
@@ -286,11 +286,11 @@ __STIL__
 
   const etter = (ok) => { $("inn-feil").hidden = !!ok; syn(); };
   $("logg-inn").addEventListener("click", async () => {
-    try { await L.loggInn(); etter(L.harKonto()); }
+    try { await L.signIn(); etter(L.hasAccount()); }
     catch (e) { if (e?.name !== "NotAllowedError") etter(false); }
   });
   $("kode-ok").addEventListener("click", async () => {
-    try { await L.kodeInn($("kode-felt").value); etter(L.harKonto()); }
+    try { await L.signInWithCode($("kode-felt").value); etter(L.hasAccount()); }
     catch { etter(false); }
   });
   $("kode-felt").addEventListener("keydown", (e) => {
@@ -298,12 +298,12 @@ __STIL__
   });
   $("ny-konto").addEventListener("click", async () => {
     let ok = false;
-    if (L.kanPasskey()) {
-      try { ok = await L.lagPasskey(); }
+    if (L.canPasskey()) {
+      try { ok = await L.makePasskey(); }
       catch (e) { if (e?.name === "NotAllowedError") return; }
     }
     if (!ok) { // no passkeys here: a code to write down
-      const kode = await L.lagKode().catch(() => null);
+      const kode = await L.makeCode().catch(() => null);
       if (kode) {
         $("ny-kode-tekst").textContent = kode;
         $("ny-kode").hidden = false;
@@ -312,14 +312,14 @@ __STIL__
     syn();
   });
   $("logg-ut").addEventListener("click", async () => {
-    await L.loggUt();
+    await L.signOut();
     open = klassa = eleven = null;
     syn();
   });
   $("ny-klasse").addEventListener("click", async () => {
     const namn = $("klasse-namn").value.trim();
     if (!namn) return;
-    await L.nyKlasse(namn).catch(() => {});
+    await L.newClass(namn).catch(() => {});
     $("klasse-namn").value = "";
     syn();
   });
@@ -331,13 +331,13 @@ __STIL__
   $("oppdater").addEventListener("click", () => synKlasse());
   $("slett").addEventListener("click", async () => {
     if (!confirm("Slette klassa? Elevane mister ingenting.")) return;
-    await L.slettKlasse(open).catch(() => {});
+    await L.deleteClass(open).catch(() => {});
     open = klassa = null;
     syn();
   });
   $("ta-ut").addEventListener("click", async () => {
     if (!confirm(`Ta ${eleven.namn || "eleven"} ut av klassa?`)) return;
-    await L.taUt(open, eleven.elev).catch(() => {});
+    await L.removePupil(open, eleven.elev).catch(() => {});
     eleven = null;
     syn();
   });
