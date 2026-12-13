@@ -50,8 +50,8 @@ var (
 	puffSeen  = map[puffKey][2]int{}
 	puffWant  []puffDraw // seen steady, to be stored
 	puffFrame int
-	// GEHOER_UTAN_PUFFLAGER=1: every sticker by the shader, to compare
-	withoutPuffStore = os.Getenv("GEHOER_UTAN_PUFFLAGER") != ""
+	// GEHOER_NO_STICKER_STORE=1: every sticker by the shader, to compare
+	withoutPuffStore = os.Getenv("GEHOER_NO_STICKER_STORE") != ""
 )
 
 // drawPuffStored lays down the stored texture of the sticker d, and tells

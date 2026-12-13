@@ -10,7 +10,7 @@
 # worker that keeps the game on the device, and the teacher's page
 # (teacher.html, Sak 218).
 # Needs what bake-assets.sh makes first: the baked pictures
-# (assets/bakt), the tuned piano (build/piano-stemd), build/icon-1024.png.
+# (assets/baked), the tuned piano (build/piano-stemd), build/icon-1024.png.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -18,12 +18,12 @@ UT=build/tinyweb-side
 rm -rf "$UT"
 mkdir -p "$UT/finger" "$UT/mus" "$UT/piano"
 
-TINYWEB_TRAD=1 TINYWEB_TOUCH=1 scripts/build-wasm.sh >/dev/null
+TINYWEB_THREADS=1 TINYWEB_TOUCH=1 scripts/build-wasm.sh >/dev/null
 F=build/tinyweb-trad-ut-touch
 cp "$F/index.js" "$F/index.wasm" "$UT/finger/"
 # the fonts, the pictures and the recordings: the same for both, once
 cp "$F/index.data" "$UT/"
-TINYWEB_TRAD=1 scripts/build-wasm.sh >/dev/null
+TINYWEB_THREADS=1 scripts/build-wasm.sh >/dev/null
 M=build/tinyweb-trad-ut
 cp "$M/index.js" "$M/index.wasm" "$UT/mus/"
 

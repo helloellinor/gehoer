@@ -1,4 +1,4 @@
-//go:build maal
+//go:build measure
 
 package game
 
@@ -9,7 +9,7 @@ import (
 )
 
 // measuring: the build times the parts of every frame and names the
-// slow ones (build-wasm.sh with TINYWEB_MAAL=1): for finding what
+// slow ones (build-wasm.sh with TINYWEB_MEASURE=1): for finding what
 // a slow frame was spent on, on the phone itself.
 const measuring = true
 
@@ -39,13 +39,13 @@ func partsDone() {
 		total += us
 	}
 	if total > 20000 {
-		print("delar:")
+		print("parts:")
 		for i, n := range partNames {
 			print(" ", n, " ", partMs[i]/1000)
 		}
 		println(" ms")
 		for _, c := range sound.Unpacked() {
-			println("pakka ut:", c)
+			println("unpacked:", c)
 		}
 	} else {
 		sound.Unpacked()

@@ -34,7 +34,7 @@ repository's root.
 
     scripts/package-mac.sh       the Mac app, in build/Gehør.app
     scripts/package-android.sh   the Android app, in build/Gehoer.apk
-    scripts/bake-assets.sh       bakes the pictures (assets/bakt), tunes
+    scripts/bake-assets.sh       bakes the pictures (assets/baked), tunes
                                  the piano, draws the icon
     scripts/package-web.sh       the whole web page, in build/tinyweb-side
 
@@ -66,8 +66,8 @@ not share memory between threads and the game will not start:
 The page must also be served over HTTPS (or from localhost).
 
 To see what a slow frame is spent on, on the device itself:
-`TINYWEB_MAAL=1 TINYWEB_TRAD=1 scripts/build-wasm.sh`. The page then
-sends every line back to the server as a request to `/meld`.
+`TINYWEB_MEASURE=1 TINYWEB_THREADS=1 scripts/build-wasm.sh`. The page then
+sends every line back to the server as a request to `/report`.
 
 ## The server for accounts, progress and classes
 

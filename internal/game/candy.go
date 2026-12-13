@@ -326,7 +326,7 @@ func sugarTexture(key sugarKey) rl.Texture2D {
 	name := fingerprint(14695981039346656037)
 	name.text(fmt.Sprintf("%+v", key))
 	work := func() []color.RGBA { return sugarPixels(key) }
-	px := bakedLater(fmt.Sprintf("sukkerpute-%x", uint64(name)),
+	px := bakedLater(fmt.Sprintf("candy-%x", uint64(name)),
 		sugarPx, sugarPx, work)
 	if px == nil {
 		return rl.Texture2D{} // not done yet: drawn when it is

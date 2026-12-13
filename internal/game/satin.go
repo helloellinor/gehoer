@@ -19,25 +19,25 @@ import (
 // fetch-pute.sh; see there for how the light is reckoned.
 
 // homeMetal is the metal of the name and the gear on the home screen.
-var homeMetal = "staal"
+var homeMetal = "steel"
 
 // faceMetals are the metals of the score box at ×2, ×3 and ×4, and of
 // the medals: bronze, silver, gold.
-var faceMetals = []string{"bronse", "sylv", "gull"}
+var faceMetals = []string{"bronze", "silver", "gold"}
 
 // satinRoughness is how matt all the game's metal is, 0 a mirror and 1 quite
 // matt; pute's own satin is 0.38, and 0.8 was chosen from pictures
-// (Sak 153). GEHOER_FRAMLEGG_RU sets it, for such pictures.
+// (Sak 153). GEHOER_PROPOSAL_ROUGHNESS sets it, for such pictures.
 var satinRoughness = func() float64 {
-	return envFloat("GEHOER_FRAMLEGG_RU", 0.72) // 10 % shinier than 0.8
+	return envFloat("GEHOER_PROPOSAL_ROUGHNESS", 0.72) // 10 % shinier than 0.8
 }()
 
 // metalDeep is how much deeper in colour the score box's and the
 // medals' metals are than pute's: each part of the colour raised to
-// it, so 1 is as they were. GEHOER_FRAMLEGG_DJUP sets it (Sak 163).
+// it, so 1 is as they were. GEHOER_PROPOSAL_DEPTH sets it (Sak 163).
 var metalDeep = func() float64 {
 	// half way from pute's own to 1.7, which was too much
-	return envFloat("GEHOER_FRAMLEGG_DJUP", 1.35)
+	return envFloat("GEHOER_PROPOSAL_DEPTH", 1.35)
 }()
 
 // metalMark names the metal's measures now, for the baked pictures.
@@ -72,7 +72,7 @@ func deepF0(name string) (f [3]float64) {
 // every part scaled alike so the hue stays.
 func medalF0(name string) [3]float64 {
 	f := deepF0(name)
-	k := min(1, valueOf(deepF0("bronse"))/valueOf(f))
+	k := min(1, valueOf(deepF0("bronze"))/valueOf(f))
 	for i := range f {
 		f[i] *= k
 	}
@@ -172,7 +172,7 @@ func pixelsOf(img *image.NRGBA) []color.RGBA {
 // top, its edge and corners rounded.
 func satinFace(key faceKey) rl.Texture2D {
 	w, h := key.w, key.h
-	name := fmt.Sprintf("flate-%s-%d", faceMetals[key.kind], key.corner)
+	name := fmt.Sprintf("face-%s-%d", faceMetals[key.kind], key.corner)
 	// e: so many pixels of the shape's outermost edge are cut away. An
 	// edge stands straight up there, and mirrors white (Fresnel): a
 	// light line round the box, strange in the dark theme (Sak 146).
@@ -248,10 +248,10 @@ func plate(name string, w, h int, deep float64,
 
 // embossTone is how light what is struck into the metal is against the
 // metal round it: 1 as the metal, less is darker; 0.35 so the score
-// is read at a glance (Sak 154). GEHOER_FRAMLEGG_PREG sets it, for
+// is read at a glance (Sak 154). GEHOER_PROPOSAL_EMBOSS sets it, for
 // pictures to choose from.
 var embossTone = func() float64 {
-	return envFloat("GEHOER_FRAMLEGG_PREG", 0.35)
+	return envFloat("GEHOER_PROPOSAL_EMBOSS", 0.35)
 }()
 
 // envFloat is the number in the environment variable name, or def. Not
@@ -284,7 +284,7 @@ func (g *kit) embossFont(kind faceKind) rl.Font {
 		place.nums(int64(rec.X), int64(rec.Y),
 			int64(rec.Width), int64(rec.Height))
 	}
-	name := fmt.Sprintf("sifre-%s-%x", faceMetals[kind], uint64(place))
+	name := fmt.Sprintf("digits-%s-%x", faceMetals[kind], uint64(place))
 	// the glyphs' shapes are read here, on the main thread: raylib may
 	// be called from nowhere else; the metal is worked out on a thread
 	// of its own (bakedLater, Sak 204)
@@ -361,7 +361,7 @@ func satinSugar(key sugarKey) rl.Texture2D {
 	const n = sugarPx
 	name := fingerprint(14695981039346656037)
 	name.text(fmt.Sprintf("%+v", key))
-	px := bakedLater(fmt.Sprintf("sukker-%x", uint64(name)), n, n,
+	px := bakedLater(fmt.Sprintf("metalcandy-%x", uint64(name)), n, n,
 		func() []color.RGBA { return satinSugarPixels(key) })
 	if px == nil {
 		return rl.Texture2D{} // not done yet (bakedLater)

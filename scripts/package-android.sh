@@ -36,5 +36,5 @@ javac -source 11 -target 11 -nowarn -cp "$PLATFORM/android.jar" -d "$OUT/classes
 "$BT/zipalign" -f -P 16 4 "$OUT/base.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
 	--out build/Gehoer.apk "$OUT/aligned.apk"
-# GEHOER_IKKJE_INSTALLER=1: built only, to be fetched from the site
-[ -n "$GEHOER_IKKJE_INSTALLER" ] || "$SDK/platform-tools/adb" install -r build/Gehoer.apk
+# GEHOER_NO_INSTALL=1: built only, to be fetched from the site
+[ -n "$GEHOER_NO_INSTALL" ] || "$SDK/platform-tools/adb" install -r build/Gehoer.apk

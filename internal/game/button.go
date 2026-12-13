@@ -39,23 +39,23 @@ const (
 	pressedDarken = 0.07
 )
 
-// GEHOER_ALLE_TRYKTE=1: every button as pressed, for the build to bake
+// GEHOER_ALL_PRESSED=1: every button as pressed, for the build to bake
 // that state and for pictures of it.
-var allPressed = os.Getenv("GEHOER_ALLE_TRYKTE") != ""
+var allPressed = os.Getenv("GEHOER_ALL_PRESSED") != ""
 
 // Proposals, for pictures only (Sak 134, 146), until one is chosen:
-// GEHOER_FRAMLEGG_FLAT=1: the flat shape (till now the pressed one) is
+// GEHOER_PROPOSAL_FLAT=1: the flat shape (till now the pressed one) is
 // every button's own, without its glow; =2: with its glow. The metal is
 // then as flat, and its outermost edge, white with mirrored light, is
-// cut away. GEHOER_FRAMLEGG_TRYKT=a: a pressed button is a dent, lit
+// cut away. GEHOER_PROPOSAL_PRESSED=a: a pressed button is a dent, lit
 // the other way round; =b: a key pushed down, lower, flatter, darker.
 var (
 	// chosen 2026-12-11: the flat shape without its glow (1), and
 	// pressed the same with a shade round its outside (0)
-	flatProposal = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_FLAT"), "1")
+	flatProposal = cmp.Or(os.Getenv("GEHOER_PROPOSAL_FLAT"), "1")
 	// pressed: a dent (1). Chosen 2026-12-12 (Sak 177): the shade round
 	// the outside (0) made a pressed button look lifted
-	pressedProposal = cmp.Or(os.Getenv("GEHOER_FRAMLEGG_TRYKT"), "1")
+	pressedProposal = cmp.Or(os.Getenv("GEHOER_PROPOSAL_PRESSED"), "1")
 )
 
 // buttonEdge is the breadth of a button's rounded edge before it is
@@ -63,10 +63,10 @@ var (
 const buttonEdge = 8
 
 // buttonStrength is how strong the shape's light and shade are laid on:
-// 1 as pute works them out. GEHOER_FRAMLEGG_STYRKE sets it, for
+// 1 as pute works them out. GEHOER_PROPOSAL_STRENGTH sets it, for
 // pictures to choose from.
 var buttonStrength = func() float64 {
-	s, err := strconv.ParseFloat(os.Getenv("GEHOER_FRAMLEGG_STYRKE"), 64)
+	s, err := strconv.ParseFloat(os.Getenv("GEHOER_PROPOSAL_STRENGTH"), 64)
 	if err != nil {
 		return 0.6 // chosen from pictures, 2026-12-11
 	}
@@ -97,7 +97,7 @@ type buttonLook struct {
 }
 
 // buttonLookOf is how a button looks, pressed or not. The pressed looks
-// are proposals to choose among (GEHOER_FRAMLEGG_TRYKT, 1 to 8).
+// are proposals to choose among (GEHOER_PROPOSAL_PRESSED, 1 to 8).
 func buttonLookOf(pressed bool) buttonLook {
 	switch {
 	case flatProposal == "" && pressed:
@@ -230,7 +230,7 @@ func buttonShade(key buttonKey, hj float32) buttonPicture {
 	if key.h > 0 {
 		h = key.h * buttonPx / 2
 	}
-	name := fmt.Sprintf("knapp-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
+	name := fmt.Sprintf("button-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
 		key.c[2], key.c[3], key.edge, key.shadeKind)
 	px := bakedLater(name, w, h, func() []color.RGBA {
 		return buttonShadePixels(key, w, h)

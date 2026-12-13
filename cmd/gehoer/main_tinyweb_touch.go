@@ -4,12 +4,12 @@ package main
 
 /*
 int gehoer_apple(void);
-float gehoer_maal(int i);
-int gehoer_finger_nede(void);
+float gehoer_measure(int i);
+int gehoer_finger_down(void);
 float gehoer_finger_x(void);
 float gehoer_finger_y(void);
-int gehoer_ta_trykk(float *out);
-void gehoer_dirr(int ms);
+int gehoer_take_taps(float *out);
+void gehoer_vibrate(int ms);
 */
 import "C"
 
@@ -33,7 +33,7 @@ const (
 	pixelRatio
 )
 
-func measure(i int) float32 { return float32(C.gehoer_maal(C.int(i))) }
+func measure(i int) float32 { return float32(C.gehoer_measure(C.int(i))) }
 
 // fingers hands the game every finger that came down, as the Android
 // build does: the page gathers them, so no quick tap is lost between
@@ -41,7 +41,7 @@ func measure(i int) float32 { return float32(C.gehoer_maal(C.int(i))) }
 func fingers() {
 	var buf [64]C.float
 	game.Taps = func() []rl.Vector2 {
-		n := int(C.gehoer_ta_trykk(&buf[0]))
+		n := int(C.gehoer_take_taps(&buf[0]))
 		out := make([]rl.Vector2, n)
 		for i := range out {
 			out[i] = rl.NewVector2(float32(buf[2*i]),
@@ -52,11 +52,11 @@ func fingers() {
 	game.Finger = func() (rl.Vector2, bool) {
 		at := rl.NewVector2(float32(C.gehoer_finger_x()),
 			float32(C.gehoer_finger_y()))
-		return at, C.gehoer_finger_nede() != 0
+		return at, C.gehoer_finger_down() != 0
 	}
 	game.Cutout = cutout
 	game.ScreenCorner = screenCorner
-	game.Haptic = func(kind int) { C.gehoer_dirr(C.int(10 + 10*kind)) }
+	game.Haptic = func(kind int) { C.gehoer_vibrate(C.int(10 + 10*kind)) }
 }
 
 // cutout is the camera hole, in canvas pixels, as the Android build

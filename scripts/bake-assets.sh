@@ -68,15 +68,15 @@ go mod tidy -modfile=build/nett.mod >/dev/null 2>&1 || true
 # second, the first time a combo came (Sak 135). The game screen is
 # drawn once at each step of the combo, as a phone and as a Mac lay it
 # out, and every picture it works out is kept.
-rm -rf assets/bakt
-mkdir -p assets/bakt
+rm -rf assets/baked
+mkdir -p assets/baked
 bak() { # bak <screen> <run of right answers> [pressed]
-	GEHOER_BAK=assets/bakt FLYTT_SKJERM=$1 FLYTT_REKKE=$2 \
-		GEHOER_ALLE_TRYKTE=$3 FLYTT_BILETE=build/bak.png \
+	GEHOER_BAKE=assets/baked LAYOUT_SCREEN=$1 LAYOUT_STREAK=$2 \
+		GEHOER_ALL_PRESSED=$3 LAYOUT_PICTURE=build/bak.png \
 		env -u GOOS -u GOARCH go run -tags touch ./cmd/layouttool \
 		>/dev/null 2>&1
-	GEHOER_BAK=assets/bakt FLYTT_SKJERM=$1 FLYTT_REKKE=$2 \
-		GEHOER_ALLE_TRYKTE=$3 FLYTT_BILETE=build/bak.png \
+	GEHOER_BAKE=assets/baked LAYOUT_SCREEN=$1 LAYOUT_STREAK=$2 \
+		GEHOER_ALL_PRESSED=$3 LAYOUT_PICTURE=build/bak.png \
 		env -u GOOS -u GOARCH go run ./cmd/layouttool mac >/dev/null 2>&1
 }
 for n in 3 6 10 15; do
@@ -96,7 +96,7 @@ done
 syn() { # syn <upright|lying|mac> [dark] [pressed]
 	TAGS=touch
 	[ "$1" = mac ] && TAGS=
-	GEHOER_BAK=assets/bakt FORSYN_MORK=$2 GEHOER_ALLE_TRYKTE=$3 \
+	GEHOER_BAKE=assets/baked PREVIEW_DARK=$2 GEHOER_ALL_PRESSED=$3 \
 		env -u GOOS -u GOARCH go run -tags="$TAGS" ./cmd/preview \
 		build/bak-syn "$1" >/dev/null 2>&1
 }
@@ -105,9 +105,9 @@ for l in upright lying mac; do
 	syn $l 1
 	syn $l "" 1
 done
-[ -n "$(ls assets/bakt)" ] || { echo "ingen bakte bilete" >&2; exit 1; }
+[ -n "$(ls assets/baked)" ] || { echo "ingen bakte bilete" >&2; exit 1; }
 # the check: with those baked, no screen works a picture out
-VENT=$(FORSYN_VENT=1 env -u GOOS -u GOARCH go run -tags touch \
+VENT=$(PREVIEW_WAITS=1 env -u GOOS -u GOARCH go run -tags touch \
 	./cmd/preview build/bak-syn upright 2>&1 | grep -c "rekna ut:" || true)
 [ "$VENT" = 0 ] || echo "ÅTVARING: $VENT bilete vert rekna ut i spelet" >&2
 
