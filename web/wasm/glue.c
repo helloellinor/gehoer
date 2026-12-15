@@ -70,6 +70,7 @@ void _initialize(void);
 void gehoer_start(void); // cmd/gehoer/main_tinyweb.go: the window, the game
 void gehoer_running(void);
 void gehoer_frame(void); // loop_tinyweb.go: one frame
+void gehoer_workers_start(void); // below: the kernels' threads
 unsigned gehoer_gc(void); // loop_tinyweb.go: collections so far
 
 extern char __global_base, __heap_base, __stack_low, __stack_high;
@@ -158,6 +159,7 @@ int main(void) {
 	// waited for (Asyncify); Go finds the sound ready (sound.NewPlayer)
 	InitAudioDevice();
 #endif
+	gehoer_workers_start(); // before Go: they are ready when it starts
 	gehoer_start();
 	gehoer_running();
 	// the browser calls a frame when the screen is ready for one
@@ -406,4 +408,88 @@ int gehoer_take_unpacked(const char *path, unsigned *ut) {
 #else
 void gehoer_unpack_ahead(const char *path, int with_sound) {}
 int gehoer_take_unpacked(const char *path, unsigned *ut) { return 0; }
+#endif
+
+// The workers (Sak 235): threads that run the game's kernels, Go
+// code that only reckons on memory made before it was called
+// (internal/threads, For). A job is cut in pieces; the workers and
+// the drawing thread take them one by one till none is left, then the
+// drawing thread waits for the last. A worker not started yet takes
+// none, so the drawing thread never waits for one that is not there.
+#ifdef GEHOER_THREADS
+#include <emscripten/threading.h>
+#include <limits.h>
+#include <math.h>
+
+void gehoer_kernel_run(int k, int lo, int hi); // Go: internal/threads
+
+#ifndef MAX_WORKERS // -DMAX_WORKERS=0: all on the drawing thread
+#define MAX_WORKERS 6
+#endif
+static int workers_n;
+// the job: its number and the next piece to take, in one word, so a
+// piece is never taken from a job that is already over
+static _Atomic uint64_t work_claim;
+static _Atomic uint32_t work_wake; // the job's number, waited on
+static atomic_int work_n, work_pieces, work_left;
+
+// work_take runs pieces of job g till none is left.
+static void work_take(uint32_t g) {
+	for (;;) {
+		uint64_t c = atomic_load(&work_claim);
+		uint32_t k = (uint32_t)c;
+		int pieces = atomic_load(&work_pieces);
+		long long n = atomic_load(&work_n);
+		if ((uint32_t)(c >> 32) != g || k >= (uint32_t)pieces)
+			return;
+		if (!atomic_compare_exchange_weak(&work_claim, &c, c + 1))
+			continue;
+		gehoer_kernel_run(k, n * k / pieces, n * (k + 1) / pieces);
+		atomic_fetch_sub(&work_left, 1);
+	}
+}
+
+static void *worker(void *arg) {
+	uint32_t seen = 0;
+	for (;;) {
+		uint32_t g = atomic_load(&work_wake);
+		if (g == seen) {
+			emscripten_futex_wait((void *)&work_wake, g, INFINITY);
+			continue;
+		}
+		seen = g;
+		work_take(g);
+	}
+	return NULL;
+}
+
+// gehoer_workers_start starts a worker a core, less two: one for the
+// drawing thread, one for the sound and the unpacking.
+void gehoer_workers_start(void) {
+	int want = emscripten_num_logical_cores() - 2;
+	want = want < 0 ? 0 : want > MAX_WORKERS ? MAX_WORKERS : want;
+	for (int i = 0; i < want; i++) {
+		pthread_t t;
+		if (pthread_create(&t, NULL, worker, NULL)) break;
+		workers_n++;
+	}
+}
+
+int gehoer_workers_count(void) { return workers_n + 1; }
+
+void gehoer_workers_for(int n, int pieces) {
+	static uint32_t gen;
+	gen++;
+	atomic_store(&work_n, n);
+	atomic_store(&work_pieces, pieces);
+	atomic_store(&work_left, pieces);
+	atomic_store(&work_claim, (uint64_t)gen << 32);
+	atomic_store(&work_wake, gen);
+	emscripten_futex_wake((void *)&work_wake, INT_MAX);
+	work_take(gen);
+	while (atomic_load(&work_left) > 0)
+		; // the last pieces, on the workers
+}
+#else
+void gehoer_workers_start(void) {}
 #endif

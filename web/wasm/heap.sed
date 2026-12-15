@@ -13,3 +13,8 @@ s/@__global_base$/@__stack_high/
 s/name: "__global_base"/name: "__stack_high"/
 s/@llvm\.wasm\.memory\.size\.i32(/@gehoer_go_heap_pages(/g
 s/@llvm\.wasm\.memory\.grow\.i32(/@gehoer_go_heap_grow(/g
+# the list of stack roots, one for each thread (Sak 235): a kernel on
+# a worker keeps its own; the collector never walks it (it reads the
+# drawing thread's stack as it lies), so the workers' lists are no
+# roots, only kept apart from the drawing thread's
+s/^@runtime\.stackChainStart = internal global/@runtime.stackChainStart = internal thread_local global/

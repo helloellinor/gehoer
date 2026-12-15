@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"image"
 	"math"
+
+	"gehoer/internal/threads"
 )
 
 // Metal on the graphics card. Metal spends most of its time on the
@@ -45,14 +47,17 @@ func (m MetalParams) Field(src image.Image) *MetalField {
 		highest = math.Max(highest, v)
 	}
 	pix := make([]uint8, 4*f.w*f.h)
-	for i, v := range f.height {
-		n := uint32(math.Max(0, v)/highest*16777215 + 0.5)
-		pix[4*i], pix[4*i+1], pix[4*i+2] =
-			uint8(n>>16), uint8(n>>8), uint8(n)
-		if f.body[i] {
-			pix[4*i+3] = 255
+	threads.For(len(f.height), func(_, lo, hi int) { // a kernel
+		for i := lo; i < hi; i++ {
+			v := f.height[i]
+			n := uint32(math.Max(0, v)/highest*16777215 + 0.5)
+			pix[4*i], pix[4*i+1], pix[4*i+2] =
+				uint8(n>>16), uint8(n>>8), uint8(n)
+			if f.body[i] {
+				pix[4*i+3] = 255
+			}
 		}
-	}
+	})
 	return &MetalField{f.W, f.H, f.S, f.w, f.h, highest, pix}
 }
 
