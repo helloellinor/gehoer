@@ -25,6 +25,8 @@ import (
 	"image"
 	"image/color"
 	"math"
+
+	"gehoer/internal/threads"
 )
 
 // Profile is how the height rises from the edge.
@@ -205,11 +207,16 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 		return (p(x0, y0)*(1-tx)+p(x0+1, y0)*tx)*(1-ty) + (p(x0, y0+1)*(1-tx)+p(x0+1, y0+1)*tx)*ty
 	}
 	body := make([]bool, w*h)
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			body[y*w+x] = coverageAt((float64(x)+0.5)/float64(S), (float64(y)+0.5)/float64(S)) >= 0.5
+	s := float64(S)
+	threads.For(h, func(_, lo, hi int) { // a kernel: rows of its own
+		for y := lo; y < hi; y++ {
+			fy := (float64(y) + 0.5) / s
+			for x := 0; x < w; x++ {
+				fx := (float64(x) + 0.5) / s
+				body[y*w+x] = coverageAt(fx, fy) >= 0.5
+			}
 		}
-	}
+	})
 
 	// 2. the distance to the edge
 	dist := insideDistance(body, w, h)
@@ -436,15 +443,21 @@ func ramp(cols [][3]float64, stop []float64, t float64) [3]float64 {
 // The answer is put back in v; tmp is working room as large as v.
 func boxBlur(v []float64, w, h, r int) []float64 {
 	scratch := make([]float64, len(v))
-	slidingMean(v, scratch, w, h, 1, w, r) // across
-	slidingMean(scratch, v, h, w, w, 1, r) // down
+	// kernels: each thread smooths lines of its own (threads.For)
+	threads.For(h, func(_, lo, hi int) { // across
+		slidingMean(v, scratch, w, lo, hi, 1, w, r)
+	})
+	threads.For(w, func(_, lo, hi int) { // down
+		slidingMean(scratch, v, h, lo, hi, w, 1, r)
+	})
 	return v
 }
 
-// slidingMean smooths n lines, each m long: step is the distance between
-// two samples of a line, stride the distance between two lines.
-func slidingMean(inn, out []float64, m, n, step, stride, r int) {
-	for l := 0; l < n; l++ {
+// slidingMean smooths lines lo to hi, each m long: step is the distance
+// between two samples of a line, stride the distance between two lines.
+// A kernel: it allocates nothing.
+func slidingMean(inn, out []float64, m, lo, hi, step, stride, r int) {
+	for l := lo; l < hi; l++ {
 		p := l * stride
 		sum, nums := 0.0, 0
 		for i := 0; i <= r && i < m; i++ { // the window round the first
@@ -476,25 +489,36 @@ func insideDistance(mask []bool, w, h int) []float64 {
 			g[i] = infinite
 		}
 	}
-	n := max(w, h)
-	f, d, z := make([]float64, n), make([]float64, n), make([]float64, n+1)
-	v := make([]int, n)
-	for x := 0; x < w; x++ {
-		for y := 0; y < h; y++ {
-			f[y] = g[y*w+x]
-		}
-		edt1(f[:h], d[:h], v[:h], z[:h+1])
-		for y := 0; y < h; y++ {
-			g[y*w+x] = d[y]
-		}
+	// working room for each thread: kernels may not allocate
+	n, c := max(w, h), threads.Count()
+	fs, ds := make([]float64, c*n), make([]float64, c*n)
+	zs, vs := make([]float64, c*(n+1)), make([]int, c*n)
+	room := func(k int) (f, d, z []float64, v []int) {
+		return fs[k*n : (k+1)*n], ds[k*n : (k+1)*n],
+			zs[k*(n+1) : (k+1)*(n+1)], vs[k*n : (k+1)*n]
 	}
-	for y := 0; y < h; y++ {
-		copy(f[:w], g[y*w:(y+1)*w])
-		edt1(f[:w], d[:w], v[:w], z[:w+1])
-		for x := 0; x < w; x++ {
-			g[y*w+x] = math.Sqrt(d[x])
+	threads.For(w, func(k, lo, hi int) { // the columns
+		f, d, z, v := room(k)
+		for x := lo; x < hi; x++ {
+			for y := 0; y < h; y++ {
+				f[y] = g[y*w+x]
+			}
+			edt1(f[:h], d[:h], v[:h], z[:h+1])
+			for y := 0; y < h; y++ {
+				g[y*w+x] = d[y]
+			}
 		}
-	}
+	})
+	threads.For(h, func(k, lo, hi int) { // the rows
+		f, d, z, v := room(k)
+		for y := lo; y < hi; y++ {
+			copy(f[:w], g[y*w:(y+1)*w])
+			edt1(f[:w], d[:w], v[:w], z[:w+1])
+			for x := 0; x < w; x++ {
+				g[y*w+x] = math.Sqrt(d[x])
+			}
+		}
+	})
 	return g
 }
 

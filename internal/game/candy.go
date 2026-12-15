@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/threads"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -288,24 +290,36 @@ func insideDistance(mask []bool, n int) []float64 {
 			g[i] = inf
 		}
 	}
-	f, d, z := make([]float64, n), make([]float64, n), make([]float64, n+1)
-	v := make([]int, n)
-	for x := 0; x < n; x++ {
-		for y := 0; y < n; y++ {
-			f[y] = g[y*n+x]
-		}
-		edt1(f, d, v, z)
-		for y := 0; y < n; y++ {
-			g[y*n+x] = d[y]
-		}
+	// working room for each thread: kernels may not allocate (Sak 235)
+	c := threads.Count()
+	fs, ds := make([]float64, c*n), make([]float64, c*n)
+	zs, vs := make([]float64, c*(n+1)), make([]int, c*n)
+	room := func(k int) (f, d, z []float64, v []int) {
+		return fs[k*n : (k+1)*n], ds[k*n : (k+1)*n],
+			zs[k*(n+1) : (k+1)*(n+1)], vs[k*n : (k+1)*n]
 	}
-	for y := 0; y < n; y++ {
-		copy(f, g[y*n:(y+1)*n])
-		edt1(f, d, v, z)
-		for x := 0; x < n; x++ {
-			g[y*n+x] = math.Sqrt(d[x])
+	threads.For(n, func(k, lo, hi int) { // the columns
+		f, d, z, v := room(k)
+		for x := lo; x < hi; x++ {
+			for y := 0; y < n; y++ {
+				f[y] = g[y*n+x]
+			}
+			edt1(f, d, v, z)
+			for y := 0; y < n; y++ {
+				g[y*n+x] = d[y]
+			}
 		}
-	}
+	})
+	threads.For(n, func(k, lo, hi int) { // the rows
+		f, d, z, v := room(k)
+		for y := lo; y < hi; y++ {
+			copy(f, g[y*n:(y+1)*n])
+			edt1(f, d, v, z)
+			for x := 0; x < n; x++ {
+				g[y*n+x] = math.Sqrt(d[x])
+			}
+		}
+	})
 	return g
 }
 
@@ -343,14 +357,17 @@ func sugarTexture(key sugarKey) rl.Texture2D {
 func sugarPixels(key sugarKey) []color.RGBA {
 	const n, s = sugarN, float64(sugarPx)
 	r := s / 2 * 0.86
-	body := make([]bool, n*n)  // what is puffed up: the whole shape, or the rim
-	glass := make([]bool, n*n) // the pale glass inside an empty one
-	for y := 0; y < n; y++ {
-		for x := 0; x < n; x++ {
-			px, py := (float64(x)+0.5)/sugarSS, (float64(y)+0.5)/sugarSS
-			body[y*n+x] = inShape(key, px, py, s, 1)
+	body := make([]bool, n*n)            // what is puffed up: the whole shape, or the rim
+	glass := make([]bool, n*n)           // the pale glass inside an empty one
+	threads.For(n, func(_, lo, hi int) { // a kernel: rows of its own
+		for y := lo; y < hi; y++ {
+			py := (float64(y) + 0.5) / sugarSS
+			for x := 0; x < n; x++ {
+				px := (float64(x) + 0.5) / sugarSS
+				body[y*n+x] = inShape(key, px, py, s, 1)
+			}
 		}
-	}
+	})
 	rim := r * 0.2 * sugarSS // the width of an empty one's rim, the same all round
 	if !key.filled {
 		// the rim is all that lies within its width of the edge; the rest is glass
@@ -397,6 +414,7 @@ func sugarPixels(key sugarKey) []color.RGBA {
 	hx, hy, hz = hx/hl, hy/hl, hz/hl
 	shades := [][3]float64{dark(key.c, 0.42), dark(key.c, 0.12),
 		light(key.c, 0), light(key.c, 0.3)}
+	stops := []float64{0, 0.35, 0.75, 1} // made here: kernels cannot
 	// paint is the colour where the surface faces (nx, ny, nz), and its
 	// shine: candy lit from the top left, or polished metal
 	paint := func(nx, ny, nz float64) ([3]float64, float64) {
@@ -412,49 +430,50 @@ func sugarPixels(key sugarKey) []color.RGBA {
 		}
 		diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
 		spec := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), 60)
-		stops := []float64{0, 0.35, 0.75, 1}
 		return ramp(shades, stops, diffuse), spec
 	}
 
 	pixels := blankPixels(sugarPx, sugarPx, rl.NewColor(key.c.R, key.c.G, key.c.B, 0))
-	for py := 0; py < sugarPx; py++ {
-		for px := 0; px < sugarPx; px++ {
-			var sum rgba
-			for sy := 0; sy < sugarSS; sy++ {
-				for sx := 0; sx < sugarSS; sx++ {
-					x, y := px*sugarSS+sx, py*sugarSS+sy
-					i := y*n + x
-					switch {
-					case glass[i]:
-						c := solid(light(key.c, 0.82), 0.5)
-						if key.night {
-							c = solid(dark(key.c, 0.7), 0.4) // in the dark, dark glass
+	threads.For(sugarPx, func(_, lo, hi int) { // a kernel: rows
+		for py := lo; py < hi; py++ {
+			for px := 0; px < sugarPx; px++ {
+				var sum rgba
+				for sy := 0; sy < sugarSS; sy++ {
+					for sx := 0; sx < sugarSS; sx++ {
+						x, y := px*sugarSS+sx, py*sugarSS+sy
+						i := y*n + x
+						switch {
+						case glass[i]:
+							c := solid(light(key.c, 0.82), 0.5)
+							if key.night {
+								c = solid(dark(key.c, 0.7), 0.4) // in the dark, dark glass
+							}
+							sum = rgba{sum.r + c.r, sum.g + c.g, sum.b + c.b, sum.a + c.a}
+						case body[i]:
+							gx := (at(x+1, y) - at(x-1, y)) / 2
+							gy := (at(x, y+1) - at(x, y-1)) / 2
+							nx, ny, nz := -gx, -gy, 1.0
+							nl := math.Sqrt(nx*nx + ny*ny + nz*nz)
+							nx, ny, nz = nx/nl, ny/nl, nz/nl
+							col, spec := paint(nx, ny, nz)
+							// light thrown back from below, onto the lower edge
+							back := math.Max(0, ny) * (1 - nz) * 0.22
+							for k := range col {
+								col[k] += (1 - col[k]) * (spec*0.85 + back)
+							}
+							sum = rgba{sum.r + col[0], sum.g + col[1], sum.b + col[2], sum.a + 1}
 						}
-						sum = rgba{sum.r + c.r, sum.g + c.g, sum.b + c.b, sum.a + c.a}
-					case body[i]:
-						gx := (at(x+1, y) - at(x-1, y)) / 2
-						gy := (at(x, y+1) - at(x, y-1)) / 2
-						nx, ny, nz := -gx, -gy, 1.0
-						nl := math.Sqrt(nx*nx + ny*ny + nz*nz)
-						nx, ny, nz = nx/nl, ny/nl, nz/nl
-						col, spec := paint(nx, ny, nz)
-						// light thrown back from below, onto the lower edge
-						back := math.Max(0, ny) * (1 - nz) * 0.22
-						for k := range col {
-							col[k] += (1 - col[k]) * (spec*0.85 + back)
-						}
-						sum = rgba{sum.r + col[0], sum.g + col[1], sum.b + col[2], sum.a + 1}
 					}
 				}
+				a := sum.a / (sugarSS * sugarSS)
+				if a <= 0 {
+					continue
+				}
+				to := func(v float64) uint8 { return uint8(math.Min(255, v/(sugarSS*sugarSS)/a*255+0.5)) }
+				pixels[py*sugarPx+px] = rl.NewColor(to(sum.r), to(sum.g), to(sum.b), uint8(a*255+0.5))
 			}
-			a := sum.a / (sugarSS * sugarSS)
-			if a <= 0 {
-				continue
-			}
-			to := func(v float64) uint8 { return uint8(math.Min(255, v/(sugarSS*sugarSS)/a*255+0.5)) }
-			pixels[py*sugarPx+px] = rl.NewColor(to(sum.r), to(sum.g), to(sum.b), uint8(a*255+0.5))
 		}
-	}
+	})
 	return pixels
 }
 

@@ -51,6 +51,12 @@ if [ -n "$TINYWEB_LTO" ]; then
 fi
 # TINYWEB_TOUCH=1: laid out for fingers, as on a phone (the touch tag)
 TAGS='tinyweb custommalloc'
+# with threads: Go's kernels on C's workers too (Sak 235); the
+# threads are made ready before the game starts, so none waits
+if [ -n "$TINYWEB_THREADS" ]; then
+	TAGS="$TAGS workers"
+	THREADS="$THREADS -sPTHREAD_POOL_SIZE=7"
+fi
 # TINYWEB_MEASURE=1: the parts of every slow frame are timed and named
 # (internal/game/measure_on.go), and all is sent back to the server (report.js)
 if [ -n "$TINYWEB_MEASURE" ]; then
