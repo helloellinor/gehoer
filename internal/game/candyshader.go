@@ -1,25 +1,30 @@
 package game
 
 import (
+	"fmt"
 	"image/color"
 	"math"
+
+	"gehoer/internal/threads"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The candy ball, heart and star drawn by the graphics card (Sak 205):
-// the same sums as sugarPixels, for each pixel on the screen, so no
-// picture is painted first and the shape is sharp at every size.
-// The others (flame, note, cog, metal) are painted as before.
+// The candy drawn by the graphics card (Sak 205, Sak 238): the same
+// sums as sugarPixels, for each pixel on the screen, so no picture is
+// painted first and the shape is sharp at every size. Ball and star
+// are reckoned in the shader; heart, flame, cog and note are read from
+// a map of each shape (shapeField). Metal is painted as before.
 
 // sugarFrag is the fragment shader. Its texture coordinate is the
 // place in the 128 × 128 square sugarPixels paints, from its top left.
 const sugarFrag = `
 uniform vec4 uCol;   // the candy's colour
-uniform vec4 uKind;  // x: 0 ball, 1 heart, 2 star; y: filled; z: night
+uniform vec4 uKind;  // x: 0 ball, 1 a map, 2 star; y: filled; z: night;
+                     // w: how deep it puffs, in R
 uniform vec4 uTint;  // drawSugar's tint
 uniform float uStep; // square pixels to one screen pixel
-uniform sampler2D texture0; // the heart's distances (heartField)
+uniform sampler2D texture0; // the shape's distances (shapeField)
 
 const float R = 64.0 * 0.86;
 const vec2 C = vec2(64.0, 64.0);
@@ -51,10 +56,10 @@ float starD(vec2 p) {
 	return (inside ? -d : d) - round;
 }
 
-// the heart's distance to its edge, measured once over the whole shape
-// as sugarPixels measures it (heartField), sixteen bits in red and
+// the shape's distance to its edge, measured once over the whole shape
+// as sugarPixels measures it (shapeField), sixteen bits in red and
 // green: from -4 to 44 square pixels
-float heartMap(vec2 p) {
+float shapeMap(vec2 p) {
 	vec4 v = TEX(texture0, p / 128.0);
 	float u = (floor(v.r * 255.0 + 0.5) * 256.0 +
 		floor(v.g * 255.0 + 0.5)) / 65535.0;
@@ -64,15 +69,13 @@ float heartMap(vec2 p) {
 // sd: the signed distance to the shape's edge, negative inside
 float sd(vec2 p) {
 	if (uKind.x > 1.5) return starD(p);
-	if (uKind.x > 0.5) return -heartMap(p);
+	if (uKind.x > 0.5) return -shapeMap(p);
 	return length(p - C) - R;
 }
 
 float depth() {
 	if (uKind.y < 0.5) return R * 0.2 / 2.0; // an empty rim: a tube
-	if (uKind.x > 1.5) return R * 0.42;
-	if (uKind.x > 0.5) return R * 0.62;
-	return R;
+	return R * uKind.w;
 }
 
 // height of the cushion: a quarter circle up from the edge. An empty
@@ -155,7 +158,10 @@ var sugarScreenPx float32
 // shader on the right, full and empty, large; and small ones under.
 func RenderSugarCompare(path string) {
 	cols := []rl.Color{colWrong, colStar, colRight, colBlue}
-	shapes := []sugarKey{{}, {heart: true}, {star: true}}
+	shapes := []sugarKey{{}, {heart: true}, {star: true},
+		{flame: true}, {flame: true, core: true}, {gear: true},
+		{gear: true, hub: true}, {note: true}, {note: true, flags: 1},
+		{note: true, flags: 3}}
 	var keys []sugarKey
 	for _, c := range cols {
 		for _, s := range shapes {
@@ -172,6 +178,9 @@ func RenderSugarCompare(path string) {
 		for _, k := range keys {
 			if sugarTexture(k).ID == 0 {
 				ready = false
+			}
+			if mapped(k) && shapeField(k).ID == 0 {
+				ready = false // and the shader's maps
 			}
 		}
 	}
@@ -208,31 +217,51 @@ func RenderSugarCompare(path string) {
 	rl.UnloadImage(img)
 }
 
-// heartTex is the heart's distance map once made (heartField).
-var heartTex rl.Texture2D
+// fieldTex are the shapes' distance maps once made (shapeField), by
+// the shape alone (shapeOnly).
+var fieldTex = map[sugarKey]rl.Texture2D{}
 
-// heartField is the heart's distance to its edge at each of
+// shapeOnly is key without what the map does not hang on: colour,
+// filled or empty, light or dark.
+func shapeOnly(key sugarKey) sugarKey {
+	return sugarKey{heart: key.heart, flame: key.flame,
+		core: key.core, gear: key.gear, hub: key.hub,
+		note: key.note, flags: key.flags}
+}
+
+// shapeField is the shape's distance to its edge at each of
 // sugarPixels' samples, 512 × 512, measured as sugarPixels measures
 // it: over the whole shape, inside and out. One map for every colour
 // and size; 0 till it is worked out (bakedLater).
-func heartField() rl.Texture2D {
-	if heartTex.ID != 0 {
-		return heartTex
+func shapeField(key sugarKey) rl.Texture2D {
+	key = shapeOnly(key)
+	if t, ok := fieldTex[key]; ok {
+		return t
 	}
 	const n = sugarN
-	px := bakedLater("heart-field", n, n, func() []color.RGBA {
+	name := "heart-field" // the name it was baked under first
+	if !key.heart {
+		f := fingerprint(14695981039346656037)
+		f.text(fmt.Sprintf("%+v", key))
+		name = fmt.Sprintf("field-%x", uint64(f))
+	}
+	if t := bakedTexture(name, n, n); t.ID != 0 { // baked: read in C
+		return keepField(key, t)
+	}
+	px := bakedLater(name, n, n, func() []color.RGBA {
 		s := float64(sugarPx)
-		r := s / 2 * 0.86
 		in, out := make([]bool, n*n), make([]bool, n*n)
-		for y := range n {
-			for x := range n {
-				fx := (float64(x) + 0.5) / sugarSS
+		threads.For(n, func(_, lo, hi int) { // a kernel: rows
+			for y := lo; y < hi; y++ {
 				fy := (float64(y) + 0.5) / sugarSS
-				i := y*n + x
-				in[i] = heartDist(fx, fy, s/2, s/2, r) <= 0
-				out[i] = !in[i]
+				for x := range n {
+					fx := (float64(x) + 0.5) / sugarSS
+					i := y*n + x
+					in[i] = inShape(key, fx, fy, s, 1)
+					out[i] = !in[i]
+				}
 			}
-		}
+		})
 		di, do := insideDistance(in, n), insideDistance(out, n)
 		pix := make([]color.RGBA, n*n)
 		for i := range pix {
@@ -246,18 +275,47 @@ func heartField() rl.Texture2D {
 	if px == nil {
 		return rl.Texture2D{}
 	}
-	heartTex = pixelTexture(n, n, px)
+	return keepField(key, pixelTexture(n, n, px))
+}
+
+// keepField sets the map t up to be read and keeps it for key.
+func keepField(key sugarKey, t rl.Texture2D) rl.Texture2D {
 	// each sample read as it is: blending the two bytes would be wrong
-	rl.SetTextureFilter(heartTex, rl.FilterPoint)
-	rl.SetTextureWrap(heartTex, rl.WrapClamp)
-	return heartTex
+	rl.SetTextureFilter(t, rl.FilterPoint)
+	rl.SetTextureWrap(t, rl.WrapClamp)
+	fieldTex[key] = t
+	return t
+}
+
+// mapped reports whether the shader reads key's shape from a map
+// (shapeField): all but the ball and the star, which it reckons.
+func mapped(key sugarKey) bool {
+	return key.heart || key.flame || key.gear || key.note
 }
 
 // sugarByShader reports whether key is a shape the shader draws: a
-// candy ball, heart or star, full or empty.
+// candy ball, heart, star, flame, cog or note, full or empty. Metal
+// is painted.
 func sugarByShader(key sugarKey) bool {
-	plain := !key.flame && !key.gear && !key.note
-	return plain && !key.metal && key.satin == "" && !key.emboss
+	return !key.metal && key.satin == "" && !key.emboss
+}
+
+// sugarDepth is how deep the shape puffs up, in its radius: a ball is
+// a sphere, the others are puffed less (sugarPixels' depth).
+func sugarDepth(key sugarKey) float32 {
+	switch {
+	case key.heart:
+		return 0.62
+	case key.star:
+		return 0.42
+	case key.flame:
+		return 0.5
+	case key.gear:
+		return 0.22
+	case key.note:
+		return 0.16
+	}
+	return 1
 }
 
 // sugarUniforms are the shader's values for key and tint, drawn size
@@ -272,9 +330,10 @@ func sugarUniforms(key sugarKey, tint rl.Color, size float32) (
 	switch {
 	case key.star:
 		kind[0] = 2
-	case key.heart:
+	case mapped(key):
 		kind[0] = 1
 	}
+	kind[3] = sugarDepth(key)
 	if key.filled {
 		kind[1] = 1
 	}

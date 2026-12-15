@@ -40,8 +40,8 @@ func drawSugarQuad(x, y, size float32, key sugarKey, tint rl.Color) bool {
 		return false
 	}
 	var tex uint32
-	if key.heart {
-		tex = heartField().ID
+	if mapped(key) {
+		tex = shapeField(key).ID
 		if tex == 0 {
 			return false // its map not made yet: painted meanwhile
 		}
