@@ -605,7 +605,7 @@ func (g *core) cardText(i int) (about, status string) {
 	case homeStats:
 		about = "Det du forvekslar oftast."
 	case homePerformance:
-		return // the title alone: its cards say the rest
+		about = "Medaljene dine og det du forvekslar oftast."
 	case homeLessons:
 		about = g.programs[p].About
 	case homeFree:
