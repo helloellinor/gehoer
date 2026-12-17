@@ -108,7 +108,7 @@ func (g *Game) drawQuestionPips(x, cy, r float32) float32 {
 }
 
 func (g *Game) drawLevelPips(x, cy, r float32) float32 {
-	done := g.blitz.rights % rightPerLevel
+	done := g.blitz.levelRights
 	for i := 0; i < rightPerLevel; i++ {
 		p := rl.NewVector2(x+r+float32(i)*(2*r+r), cy)
 		drawSugarBall(p.X, p.Y, r, colRight, i < done)
