@@ -47,13 +47,8 @@ func loadProgress() *progress {
 		return p
 	}
 	p.path = filepath.Join(dir, "gehoer", "framgang.json")
-	bokmal = SystemBokmal() // until a language is chosen in the game
-	english = !bokmal && SystemEnglish()
 	if data, err := files.ReadSaved(p.path); err == nil {
 		json.Unmarshal(data, p)
-		if p.Lang != "" {
-			setLang(p.Lang)
-		}
 		if p.Best == nil {
 			p.Best = map[string]int{}
 		}

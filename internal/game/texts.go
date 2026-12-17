@@ -5,15 +5,9 @@ package game
 // does it. For cmd/texts, which lays all the game's texts out to be
 // read through.
 func Translations(texts []string) (nb, eng []string) {
-	wasB, wasE := bokmal, english
-	defer func() { bokmal, english = wasB, wasE }()
-	setLang("bokmål")
 	for _, t := range texts {
-		nb = append(nb, tr(t))
-	}
-	setLang("english")
-	for _, t := range texts {
-		eng = append(eng, tr(t))
+		nb = append(nb, bokmal.tr(t))
+		eng = append(eng, english.tr(t))
 	}
 	return
 }

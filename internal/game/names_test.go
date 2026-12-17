@@ -12,8 +12,8 @@ func TestNoteNames(t *testing.T) {
 		{31, "sharp", "fiss"}, {29, "flat", "dess"}, {30, "sharp", "eiss"}, {35, "sharp", "ciss"},
 	}
 	for _, c := range cases {
-		if got := noteNames(tone{diatonic: c.diatonic, accidental: c.accidental})[0]; got != c.want {
-			t.Errorf("noteNames(%d, %q) = %q, want %q", c.diatonic, c.accidental, got, c.want)
+		if got := nynorsk.noteNames(tone{diatonic: c.diatonic, accidental: c.accidental})[0]; got != c.want {
+			t.Errorf("nynorsk.noteNames(%d, %q) = %q, want %q", c.diatonic, c.accidental, got, c.want)
 		}
 	}
 }
@@ -21,7 +21,7 @@ func TestNoteNames(t *testing.T) {
 // A fourth above F is B flat: the tone a beginner most easily misnames.
 func TestFourthAboveF(t *testing.T) {
 	tones, simple := tonesOf(shape{steps: []int{3}, semis: []int{5}}, 31)
-	if !simple || noteNames(tones[1])[0] != "b" {
-		t.Fatalf("fourth above f = %v", noteNames(tones[1]))
+	if !simple || nynorsk.noteNames(tones[1])[0] != "b" {
+		t.Fatalf("fourth above f = %v", nynorsk.noteNames(tones[1]))
 	}
 }
