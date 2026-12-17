@@ -202,9 +202,9 @@ func (r *rhythm) cueBar() {
 // the left.
 func handClap(h int) *sound.Clip {
 	if h == handL {
-		return clave()
+		return sound.Clave()
 	}
-	return clap()
+	return sound.Clap()
 }
 
 // firstTap is when the player first struck, with either hand.

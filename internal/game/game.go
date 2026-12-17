@@ -323,14 +323,14 @@ func New() *Game {
 	g.intro.fontsLoaded(g)
 	g.intro.loading(0.75)
 
-	g.click = makeClick()
-	thwockClip = makeThwock()
-	g.pop = makePop()
-	g.twinkle = makeTwinkle()
+	g.click = sound.MakeClick()
+	thwockClip = sound.MakeThwock()
+	g.pop = sound.MakePop()
+	g.twinkle = sound.MakeTwinkle()
 	// the rhythm's two hands too: made at the first clap, each held
 	// up the game at that moment
-	clap()
-	clave()
+	sound.Clap()
+	sound.Clave()
 	// the hearts of the game, full and lost, in both themes: painted the
 	// first time they are shown, each held up the game at that moment
 	sugars := []sugarKey{{c: colWrong, filled: true, heart: true}}
