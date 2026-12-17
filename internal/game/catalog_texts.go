@@ -375,6 +375,13 @@ var catalog = []wholeText{
 		en:  "What you mix up most.",
 	},
 
+	{
+		key: "Medaljene dine og det du forvekslar oftast.",
+		nn:  "Heidersteikna dine og det du forvekslar oftast.",
+		nb:  "Medaljene dine og det du forveksler oftest.",
+		en:  "Your medals and what you mix up most.",
+	},
+
 	// ---- juice.go ----
 
 	{

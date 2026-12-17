@@ -45,6 +45,9 @@ cp web/account.js web/puff-worker.js "$OUT/"
 # button in the game's own fonts
 cp assets/fonts/Leland/Leland.otf assets/fonts/hus/UnionGothic-Logo.ttf \
 	assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
+# the way in (web/index.html) reads in Garamond and Crimson Pro
+cp assets/fonts/hus/garamond.woff2 assets/fonts/hus/crimson-pro.woff2 \
+	"$OUT/"
 # the tones of its scale (web/loading.js, NOTES), tuned by
 # bake-assets.sh (build/piano-stemd)
 for m in $(grep -o 'midi: [0-9]*' web/loading.js | grep -o '[0-9]*' |

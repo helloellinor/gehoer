@@ -64,7 +64,7 @@ globalThis.Module = {
   locateFile: (f) => dir + f + (/\.(js|wasm)$/.test(f) ? "?v=" + V : ""),
   // the game calls this after its first frame (glue.c)
   gameReady: async () => {
-    funnel.mark("load_done", performance.now()); // ms since the page began
+    funnel.markLoadDone();
     show?.(1);
     await (await lasting).logo(); // the staff turns into the name
     globalThis.gehoerVisSpel(); // the button on a phone, else straight in
