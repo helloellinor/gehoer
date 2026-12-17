@@ -1221,14 +1221,6 @@ nb Riktige per intervall
 en Right per interval
 
 
-## texts.go
-
-= bokmål
-nn bokmål
-nb bokmål
-en bokmål
-
-
 ## voice.go
 
 = " sharp"
@@ -2059,6 +2051,14 @@ en the pupil
 nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
+
+
+## unused (texts.go)
+
+= bokmål
+nn bokmål
+nb bokmål
+en bokmål
 
 
 ## unused (metalface.go)

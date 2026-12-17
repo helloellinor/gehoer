@@ -1,4 +1,4 @@
-package game
+package localization
 
 // The catalog (catalog_texts.go) holds each text whole, in all three
 // languages. A text found there is shown as the catalog has it; one
@@ -16,7 +16,7 @@ type wholeText struct{ key, nn, nb, en string }
 
 func init() {
 	nn, nb, en := readCatalog(catalog)
-	languages[0].whole, languages[1].whole, languages[2].whole = nn, nb, en
+	Nynorsk.whole, Bokmal.whole, English.whole = nn, nb, en
 }
 
 // readCatalog gives the texts by their key, for each language. Nynorsk

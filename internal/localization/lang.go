@@ -1,4 +1,4 @@
-package game
+package localization
 
 import (
 	"sort"
@@ -7,55 +7,44 @@ import (
 	"unicode/utf8"
 )
 
-// The program is written in nynorsk; every text passes tr on its way
-// to the screen, into the language the kit holds (kit.tongue).
+// The program is written in nynorsk; every text passes Tr on its way
+// to the screen, into the language the game is shown in (the game's
+// kit.tongue).
 
-// language is one language the game can be shown in.
-type language struct {
-	name  string            // as kept in progress.Lang
-	label string            // its own name for itself, on the button
+// Language is one language the game can be shown in.
+type Language struct {
+	Name  string            // as kept in the game's progress
+	Label string            // its own name for itself, on the button
 	words map[string]string // from nynorsk; none for nynorsk itself
 	keys  []string          // the keys of words, longest first
 	cache map[string]string // a text is turned once
 	whole map[string]string // whole texts, from the catalog
 }
 
-func newLanguage(name, label string, words map[string]string) *language {
-	return &language{name, label, words, longestFirst(words),
+func newLanguage(name, label string, words map[string]string) *Language {
+	return &Language{name, label, words, longestFirst(words),
 		map[string]string{}, nil}
 }
 
 // the three languages
 var (
-	nynorsk = newLanguage("nynorsk", "Nynorsk", nil)
-	bokmal  = newLanguage("bokmål", "Bokmål", toBokmal)
-	english = newLanguage("english", "English", toEnglish)
+	Nynorsk = newLanguage("nynorsk", "Nynorsk", nil)
+	Bokmal  = newLanguage("bokmål", "Bokmål", toBokmal)
+	English = newLanguage("english", "English", toEnglish)
 )
 
-// languages are all of them, in the order the button goes through them.
-var languages = []*language{nynorsk, bokmal, english}
+// Languages are all of them, in the order the button goes through them.
+var Languages = []*Language{Nynorsk, Bokmal, English}
 
-// languageNamed is the language of that name (progress.Lang), or
-// nynorsk for a name it does not know.
-func languageNamed(name string) *language {
-	for _, l := range languages {
-		if l.name == name {
+// LanguageNamed is the language of that name, or nynorsk for a name it
+// does not know.
+func LanguageNamed(name string) *Language {
+	for _, l := range Languages {
+		if l.Name == name {
 			return l
 		}
 	}
-	return nynorsk
-}
-
-// systemLanguage is the device's language, until one is chosen in the
-// game.
-func systemLanguage() *language {
-	switch {
-	case SystemBokmal():
-		return bokmal
-	case SystemEnglish():
-		return english
-	}
-	return nynorsk
+	return Nynorsk
 }
 
 // toBokmal maps nynorsk words and phrases to bokmål. Keys are lower case;
@@ -181,11 +170,8 @@ func isLetter(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-'
 }
 
-// tr gives the text in the language the game is shown in.
-func (k *kit) tr(s string) string { return k.tongue.tr(s) }
-
-// tr gives s, which is nynorsk, in the language l.
-func (l *language) tr(s string) string {
+// Tr gives s, which is nynorsk, in the language l.
+func (l *Language) Tr(s string) string {
 	if v, ok := l.whole[s]; ok {
 		return v
 	}
@@ -197,7 +183,7 @@ func (l *language) tr(s string) string {
 
 // turn puts s, which is nynorsk, into the language by its word list;
 // the result is kept in its cache.
-func (l *language) turn(s string) string {
+func (l *Language) turn(s string) string {
 	if v, ok := l.cache[s]; ok {
 		return v
 	}
@@ -240,19 +226,4 @@ func (l *language) turn(s string) string {
 	v := out.String()
 	l.cache[s] = v
 	return v
-}
-
-// toggleLang goes on to the next language: nynorsk, bokmål, English.
-func (g *core) toggleLang() {
-	for i, l := range languages {
-		if l == g.tongue {
-			g.tongue = languages[(i+1)%len(languages)]
-			break
-		}
-	}
-	// lines broken in the language before (wrapLines); the builtin
-	// clear is taken by the game's own (clear in view.go)
-	wrapped = map[lineKey][]string{}
-	g.progress.Lang = g.tongue.name
-	g.progress.save()
 }

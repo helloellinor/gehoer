@@ -1,6 +1,10 @@
 package game
 
-import "testing"
+import (
+	"testing"
+
+	"gehoer/internal/localization"
+)
 
 func TestNoteNames(t *testing.T) {
 	cases := []struct {
@@ -8,12 +12,17 @@ func TestNoteNames(t *testing.T) {
 		accidental string
 		want       string
 	}{
-		{28, "", "c"}, {34, "", "h"}, {34, "flat", "b"}, {30, "flat", "ess"}, {33, "flat", "ass"},
-		{31, "sharp", "fiss"}, {29, "flat", "dess"}, {30, "sharp", "eiss"}, {35, "sharp", "ciss"},
+		{28, "", "c"}, {34, "", "h"}, {34, "flat", "b"},
+		{30, "flat", "ess"}, {33, "flat", "ass"},
+		{31, "sharp", "fiss"}, {29, "flat", "dess"},
+		{30, "sharp", "eiss"}, {35, "sharp", "ciss"},
 	}
+	nn := localization.Nynorsk
 	for _, c := range cases {
-		if got := nynorsk.noteNames(tone{diatonic: c.diatonic, accidental: c.accidental})[0]; got != c.want {
-			t.Errorf("nynorsk.noteNames(%d, %q) = %q, want %q", c.diatonic, c.accidental, got, c.want)
+		got := nn.NoteNames(c.diatonic, c.accidental)[0]
+		if got != c.want {
+			t.Errorf("NoteNames(%d, %q) = %q, want %q",
+				c.diatonic, c.accidental, got, c.want)
 		}
 	}
 }
@@ -21,7 +30,9 @@ func TestNoteNames(t *testing.T) {
 // A fourth above F is B flat: the tone a beginner most easily misnames.
 func TestFourthAboveF(t *testing.T) {
 	tones, simple := tonesOf(shape{steps: []int{3}, semis: []int{5}}, 31)
-	if !simple || nynorsk.noteNames(tones[1])[0] != "b" {
-		t.Fatalf("fourth above f = %v", nynorsk.noteNames(tones[1]))
+	b := tones[1]
+	names := localization.Nynorsk.NoteNames(b.diatonic, b.accidental)
+	if !simple || names[0] != "b" {
+		t.Fatalf("fourth above f = %v", names)
 	}
 }

@@ -5,8 +5,26 @@ import (
 	"math"
 	"time"
 
+	"gehoer/internal/localization"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
+
+// toggleLang goes on to the next language: nynorsk, bokmål, English.
+func (g *core) toggleLang() {
+	all := localization.Languages
+	for i, l := range all {
+		if l == g.tongue {
+			g.tongue = all[(i+1)%len(all)]
+			break
+		}
+	}
+	// lines broken in the language before (wrapLines); the builtin
+	// clear is taken by the game's own (clear in view.go)
+	wrapped = map[lineKey][]string{}
+	g.progress.Lang = g.tongue.Name
+	g.progress.save()
+}
 
 // The buttons of the home header, and the settings page behind the gear.
 // Upright, the stars and the streak are one chip with two rows in the top
@@ -154,7 +172,7 @@ func (g *core) settingValue(i int) string {
 	}
 	switch i {
 	case 0:
-		return g.tongue.label
+		return g.tongue.Label
 	case 1:
 		return on(!g.progress.VoiceOff)
 	case 2:

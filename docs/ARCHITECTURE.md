@@ -94,7 +94,8 @@ Notes, the piano, text:
     staff.go, staffblock.go   the staff and its notes
     piano3d.go, klaverskuggar*.go   the 3D piano and its shader
     fonts.go       the fonts, text, the metal ink
-    lang.go, english.go   bokmål and English from the nynorsk texts
+    kit.go (tr), settings.go (toggleLang)   the language shown,
+                   kit.tongue (the languages: internal/localization)
     voice.go       the recorded voice and its words on screen
 
 The look («the studio's puffy material»):
@@ -115,9 +116,10 @@ Reward and habit:
     habit.go        the streak and the daily goal
     reminder.go  the reminder
 
-Sounds made in code:
+Sounds made in code: made in internal/sound (click.go, clap.go,
+thwock.go); when a button thwocks is the game's:
 
-    click.go, clap.go, thwock.go   click, pop, clap, button
+    thwock.go      keyHit, keyThwock, thwock
 
 Tools built into the game:
 
@@ -132,13 +134,17 @@ and `_touch.go` are the two layouts.
 
 ## The other packages
 
-    internal/sound         the piano, the voice's clips, tones
+    internal/sound         the piano, the voice's clips, tones, and the
+                           sounds made in code: knock, pop, twinkle,
+                           clap, claves, thwock
     internal/material      pictures in candy and metal, point by point
     internal/engraver      which glyphs go where on a staff
     internal/renderer      the drawing commands the engraver gives
     internal/musicfont     the music font and its metadata
     internal/smufl         glyph names of the music font standard
-    internal/localization  note and interval names
+    internal/localization  the three languages (lang.go), their word
+                           lists and catalog, and the names of notes,
+                           keys and intervals in each
     internal/files         reading the game's files, saving its state
     internal/threads       starting work on a thread, where there are any
     internal/funnel        marks where a player has come (web build only)
@@ -186,10 +192,10 @@ with tests. Its routes are listed at the top of each file.
 ## The texts the player sees
 
 The texts are written in nynorsk where they are used, as string
-literals. `tr` (internal/game/lang.go) gives a text in the chosen
-language:
+literals. `g.tr` (internal/game/kit.go) gives a text in the language
+shown, through `Language.Tr` (internal/localization/lang.go):
 
-1. The catalog, `internal/game/catalog_texts.go`, holds each text
+1. The catalog, `internal/localization/catalog_texts.go`, holds each text
    whole in nynorsk, bokmål and English. A text found there is shown
    as the catalog has it.
 2. A text the catalog lacks (one built at run time) is turned word
