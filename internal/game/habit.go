@@ -5,6 +5,8 @@ import (
 	"math/rand"
 	"time"
 
+	"gehoer/internal/funnel"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -69,6 +71,17 @@ func (p *progress) playedToday() bool { return p.StreakLast == today() }
 
 // countRight counts a right answer towards the day: the streak on the first
 // one, the goal on the twentieth.
+// counted makes an answer count, in every exercise alike: the funnel
+// hears of it, and a right one goes to the daily goal and the streak.
+func (g *Game) counted(right bool) {
+	r := 0
+	if right {
+		r = 1
+		g.countRight(rl.GetTime())
+	}
+	funnel.Mark("answer", r) // where players stop (funnel.go)
+}
+
 func (g *Game) countRight(now float64) {
 	p := g.progress
 	p.rollDay()

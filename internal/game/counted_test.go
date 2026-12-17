@@ -1,0 +1,61 @@
+package game
+
+import (
+	"fmt"
+	"os"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// countedOffTheQuestion: a right answer in Tonestige and in Faste
+// forteikn counts toward the daily goal, as one in a lesson does
+// (Sak 246). It needs a window, which raylib opens on the main thread
+// only, so TestMain runs it; it returns what went wrong, or "".
+func countedOffTheQuestion() string {
+	home, _ := os.MkdirTemp("", "counted")
+	defer os.RemoveAll(home)
+	oldHome := os.Getenv("HOME")
+	wd, _ := os.Getwd()
+	os.Setenv("HOME", home) // a progress of its own
+	defer os.Setenv("HOME", oldHome)
+	os.Chdir("../..") // the assets lie at the project's root
+	defer os.Chdir(wd)
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(1200, 800, "counted")
+	defer rl.CloseWindow()
+	FitScreen()
+	g := New()
+	g.progress.rollDay() // the day's head start given, so one is one
+	g.progress.StreakLast = today()
+
+	for p, pr := range g.programs {
+		if pr.Step {
+			g.startStep(p, 0)
+		}
+	}
+	before := g.progress.GoalDone
+	g.answerStep(g.stepIsHalf()) // the right answer
+	if g.progress.GoalDone != before+1 || g.step.right != 1 {
+		return fmt.Sprintf("Tonestige: goal %d → %d, right %d",
+			before, g.progress.GoalDone, g.step.right)
+	}
+
+	for p, pr := range g.programs {
+		if pr.KeySigs {
+			g.startKeySig(p, 0)
+		}
+	}
+	before = g.progress.GoalDone
+	g.answerKeySig(g.keySig.place, g.keySig.minor) // the right one
+	if g.progress.GoalDone != before+1 {
+		return fmt.Sprintf("Faste forteikn: goal %d → %d", before,
+			g.progress.GoalDone)
+	}
+	before = g.progress.GoalDone
+	g.newKeySigQ()
+	g.answerKeySig((g.keySig.place+1)%12, false) // a wrong one
+	if g.progress.GoalDone != before {
+		return "Faste forteikn: a wrong answer counted toward the goal"
+	}
+	return ""
+}

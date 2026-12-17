@@ -74,6 +74,8 @@ func (g *Game) keySigName() string {
 func (g *Game) answerKeySig(place int, minor bool) {
 	q := &g.keySig
 	q.shown, q.chosen, q.chMin = true, place, minor
+	// right is the place: the key and its parallel share it (keySigMood)
+	g.counted(place == q.place)
 	g.playKeySigScale()
 }
 
