@@ -66,4 +66,12 @@ if (Context) {
   };
 }
 
+const loadStart = performance.now();
 mark("load_start");
+
+// markLoadDone records how long the load took: funnel.js is first
+// imported on the press of Play (index.js), so idle time on the way in
+// is left out.
+export function markLoadDone() {
+  mark("load_done", Math.max(1, performance.now() - loadStart));
+}

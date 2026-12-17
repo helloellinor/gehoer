@@ -6,6 +6,17 @@
 set -e
 cd "$(dirname "$0")/.."
 
+# Union Gothic and Ndot may be used in the game, not handed out, so they
+# stay out of the public repo. They live in gehoer-lisens on heim (set
+# GEHOER_LISENS to fetch them from elsewhere) and are fetched when missing.
+LISENS="${GEHOER_LISENS:-heim:gehoer-lisens}"
+for f in UnionGothic-Logo.ttf UnionGothic-Vid.ttf Ndot-57.otf; do
+	[ -f "assets/fonts/hus/$f" ] && continue
+	rsync -a -e 'ssh -o ConnectTimeout=15' "$LISENS/$f" assets/fonts/hus/ ||
+		{ echo "Missing assets/fonts/hus/$f, and $LISENS has none." >&2
+		  exit 1; }
+done
+
 PORT_REPO=https://github.com/BrownNPC/Raylib-Go-Wasm
 PORT_COMMIT=88d6cba0477811f35660882e26f6314b8c4c37f3
 P="$PWD/build/raylib-go-wasm"
