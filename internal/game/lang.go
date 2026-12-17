@@ -5,8 +5,6 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // bokmal is true when the text is shown in bokmål, english when in
@@ -239,31 +237,6 @@ func (l *language) turn(s string) string {
 	v := out.String()
 	l.cache[s] = v
 	return v
-}
-
-// langButton goes through the languages, on the home screen.
-func (g *Game) langButton() button {
-	b := g.langButtonAt()
-	b.rect = nudged("språk", b.rect)
-	return b
-}
-
-// langButtonAt is the language button where the layout puts it.
-func (g *Game) langButtonAt() button {
-	label := langLabel()
-	w := g.textWidth(label, 22) + 2*pad
-	if touch {
-		hh, _ := g.homeHeader() // the language button lives on the home header
-		s := g.starChipRect(hh.stars)
-		r := rl.NewRectangle(s.X-pad-w, s.Y, w, s.Height)
-		if c, ok := cutout(); ok && portrait() && c.Y < s.Y+s.Height {
-			// upright: left of the camera hole, a common gap from it
-			r.X = c.X - w
-		}
-		return button{rect: r, label: label, size: 22,
-			corners: corners{small, small, small, small}, onPanel: true}
-	}
-	return button{rect: rl.NewRectangle(ScreenWidth-margin-w, 100, w, 44), label: label, size: 22}
 }
 
 // toggleLang goes on to the next language: nynorsk, bokmål, English.

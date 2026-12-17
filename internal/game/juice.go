@@ -426,7 +426,8 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 // them (see speak). Long words are made smaller to fit; away from the
 // stave, they flash in the middle of what is shown.
 func (g *Game) flashWords(text string, st sayStyle, at float64) {
-	cx, cy := g.staffCentre()
+	// elsewhere: in the middle, a little below
+	var cx, cy float32 = ScreenWidth / 2, ScreenHeight * 0.62
 	switch g.screen {
 	case screenExercise:
 		// always the same spot by the staff, written from its left edge
@@ -453,8 +454,6 @@ func (g *Game) flashWords(text string, st sayStyle, at float64) {
 		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.color, big: true, slot: true},
 			rl.NewVector2(ScreenWidth/2, g.board.mid))
 		return
-	default:
-		cx, cy = ScreenWidth/2, ScreenHeight*0.62
 	}
 	g.juice.pops = append(g.juice.pops, popup{text: text, x: cx, y: cy + st.down, at: at, size: st.size, color: st.color, big: true})
 	g.juice.flashC = rl.NewVector2(cx, cy+st.down)
@@ -1152,24 +1151,6 @@ func (g *core) warmStep(c int, base rl.Rectangle, round corners) bool {
 	_, had := sugarCache[note]
 	sugarTexture(note)
 	return !had
-}
-
-// noteOn is the colour of the note on the box at tier c: deep copper on
-// bronze, slate on silver, amber on gold, blue on diamond, and on the
-// rainbow a deep hue running round with it.
-func noteOn(c int, now float64) rl.Color {
-	switch c {
-	case 2:
-		return hex(0x7a3a12)
-	case 3:
-		return hex(0x3e4f66)
-	case 4:
-		return hex(0x8a5200)
-	case 5:
-		return hex(0x2f6fb8)
-	}
-	hue := float32(math.Mod(now*90+180, 360))
-	return rl.ColorFromHSV(hue, 0.85, 0.6)
 }
 
 // comboMetal is the metal of combo c: bronze, silver, gold; nil for none

@@ -8,11 +8,9 @@ import (
 	"gehoer/internal/sound"
 )
 
-// measuring: the build times the parts of every frame and names the
+// A measuring build times the parts of every frame and names the
 // slow ones (build-wasm.sh with TINYWEB_MEASURE=1): for finding what
 // a slow frame was spent on, on the phone itself.
-const measuring = true
-
 var (
 	partAt    time.Time
 	partName  string

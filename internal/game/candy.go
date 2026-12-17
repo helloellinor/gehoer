@@ -49,11 +49,6 @@ var sugarCache = map[sugarKey]rl.Texture2D{}
 
 type rgba struct{ r, g, b, a float64 } // premultiplied
 
-func (d rgba) over(s rgba) rgba {
-	k := 1 - s.a
-	return rgba{s.r + d.r*k, s.g + d.g*k, s.b + d.b*k, s.a + d.a*k}
-}
-
 func solid(c [3]float64, a float64) rgba { return rgba{c[0] * a, c[1] * a, c[2] * a, a} }
 
 func light(c rl.Color, k float64) [3]float64 {

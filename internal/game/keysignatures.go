@@ -77,13 +77,6 @@ func (g *Game) answerKeySig(place int, minor bool) {
 	g.playKeySigScale()
 }
 
-// keySigRight reports whether the answer given is right. Asked for
-// the signs, the place is enough: both its keys have them.
-func (g *Game) keySigRight() bool {
-	q := g.keySig
-	return q.chosen == q.place && (q.toSign || q.chMin == q.minor)
-}
-
 // playKeySigScale sounds the asked key's scale up, an eighth apart.
 func (g *Game) playKeySigScale() {
 	g.player.Stop()

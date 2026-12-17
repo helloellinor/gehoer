@@ -116,7 +116,8 @@ func main() {
 		out := filepath.Join(tries, name)
 		if _, err := os.Stat(out); err != nil {
 			if err := say(text, out); err != nil {
-				http.Error(w, err.Error(), 502)
+				http.Error(w, err.Error(),
+					http.StatusBadGateway)
 				return
 			}
 		}
@@ -131,7 +132,7 @@ func main() {
 			return
 		}
 		if err := say(text, filepath.Join("assets/stemme", slug+".mp3")); err != nil {
-			http.Error(w, err.Error(), 502)
+			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}
 		mu.Lock()

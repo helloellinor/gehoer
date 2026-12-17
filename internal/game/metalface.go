@@ -24,13 +24,13 @@ const (
 
 type faceKey struct {
 	kind   faceKind
-	style  int // how metal is drawn: see faceStyles
+	style  int // how metal is drawn: see faceStyle
 	w, h   int // in pixels
 	corner int // the corners' radius in pixels
 }
 
-// faceStyles are the ways of drawing a metal button tried out, by name.
-var faceStyles = []string{"Kupla", "Børsta", "Fasa", "Polert", "Kule"}
+// The ways of drawing a metal button tried out, by number:
+// 0 Kupla, 1 Børsta, 2 Fasa, 3 Polert, 4 Kule.
 
 // faceStyle is the way the box is drawn: Fasa, a metal cushion
 // (telleksjon.png, chosen 2026-12-11).

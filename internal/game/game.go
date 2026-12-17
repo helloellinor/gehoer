@@ -241,7 +241,6 @@ type Game struct {
 	mode          mode    // what kind of exercise runs
 	program       int     // index into programs, -1 = free practice
 	lessonNo      int
-	stepI         int         // tonestige: lower rung of the asked pair
 	stepShown     bool        // tonestige: the answer is revealed
 	stepBass      bool        // tonestige: this question is in the F clef
 	keySig        keySigQ     // faste forteikn (keysignatures.go)
@@ -396,14 +395,6 @@ func midis(tones []tone) []int {
 		out[i] = t.midi
 	}
 	return out
-}
-
-// tapped is the piano key tapped this frame, or -1.
-func (g *Game) tapped() int {
-	if !rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
-		return -1
-	}
-	return g.keyAt(mousePos())
 }
 
 // playKey sounds the piano key p semitones above middle c.
@@ -988,11 +979,6 @@ func (g *Game) toneDown(at, last float64) float64 {
 // ghostHold is how long the last tone of a shape is held down, out of the
 // comparison and «Lytt».
 const ghostHold = 0.8
-
-// comparing reports whether the comparison after a wrong answer is still sounding.
-func (g *Game) comparing() bool {
-	return g.compare != nil && rl.GetTime() < g.compareEnd
-}
 
 // startListen opens a lesson for listening only: its shapes are played in
 // turn on one root, each with its name, then again on a new root.

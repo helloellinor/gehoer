@@ -1,8 +1,6 @@
 package game
 
 import (
-	"gehoer/internal/renderer"
-
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -31,30 +29,6 @@ const (
 	wrong                  // a wrong answer, revealed
 	disabled               // not pressable now
 )
-
-// moodColour is the foreground colour of a mood, for anything drawn in
-// it — a control's text, a note, a staff line. In this world anything
-// can carry a mood, not only buttons.
-func moodColour(m mood) rl.Color {
-	switch m {
-	case indicative:
-		// the base yellow; its light/dark shades are kept for octave
-		return colStar
-	case right:
-		return colRight
-	case wrong:
-		return colWrong
-	case disabled:
-		return colFaint
-	}
-	return colInk // neutral and primary read as ink in the foreground
-}
-
-// renderColour converts an rl colour to an engraver colour, so a mood
-// (moodColour) can paint staff lines and noteheads too.
-func renderColour(c rl.Color) renderer.Color {
-	return renderer.Color{R: c.R, G: c.G, B: c.B, A: 255}
-}
 
 // pressable draws a control in its mood: always a cushion, with the
 // right colour, hover and press. Pair it with pressed(b) for the tap.

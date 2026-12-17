@@ -114,7 +114,7 @@ func litField(f *material.MetalField, m material.MetalParams) *image.NRGBA {
 		row := px[(f.H-1-y)*f.W:]
 		for x := range f.W {
 			c := row[x]
-			out.SetNRGBA(x, y, color.NRGBA{c.R, c.G, c.B, c.A})
+			out.SetNRGBA(x, y, color.NRGBA(c))
 		}
 	}
 	rl.UnloadImageColors(px)

@@ -85,12 +85,6 @@ const macControlsY = ScreenHeightMac - 12 - 22 - buttonH
 // ScreenHeightMac is the height of the Mac's canvas.
 const ScreenHeightMac = 800
 
-// macPianoTop is where the piano begins, under the staff.
-func (g *Game) macPianoTop() float32 {
-	st := g.macStaff()
-	return st.Y + st.Height + dial("mac.piano.luft", 24, 6, 60)
-}
-
 // macAnswersTop is where the answers begin: under the piano at its full
 // height when there is room, and higher, with the piano lower, when three
 // rows of answers have to fit above the control buttons.

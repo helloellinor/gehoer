@@ -1,7 +1,6 @@
 package game
 
 import (
-	"fmt"
 	"math"
 	"math/rand"
 	"time"
@@ -199,41 +198,3 @@ var (
 	colFlame     = colWrong // red, with the yellow at its heart
 	colFlameCore = colStar
 )
-
-// streakChipRect is the streak's box in the home header, left of the gear
-// (upright it is part of the chip in the column, see homeColumn).
-func (g *core) streakChipRect() rl.Rectangle {
-	w := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 2*18 + 52 + float32(g.progress.Freezes)*22
-	next := g.gearButton().rect // on the Mac, beside the gear
-	if touch {
-		h, _ := g.homeHeader() // lying down: beside the stars; the gear is in the corner below
-		next = g.starChipRect(h.stars)
-	}
-	return rl.NewRectangle(next.X-pad-w, next.Y, w, next.Height)
-}
-
-// drawStreakChip shows the flame and the days in a row; its bottom edge is
-// the day's goal. The flame is lit once today counts.
-func (g *core) drawStreakChip() {
-	p := g.progress
-	p.rollDay()
-	r := nudged("rekkje", g.streakChipRect())
-	c := corners{small, small, small, small}
-	drawPuffy(r, c, colKey, false)
-	fr := float32(13) * textScale()
-	x, cy := r.X+18+fr, r.Y+r.Height/2-4
-	drawSugar(x, cy, fr, sugarKey{c: colFlame, filled: p.playedToday(), flame: true}, rl.White)
-	if p.playedToday() {
-		drawSugar(x, cy, fr, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
-	}
-	ink := colInk
-	days := fmt.Sprint(p.StreakDays)
-	nx := x + fr + 10
-	g.digits(days, nx, cy-30*textScale()/2, 30, ink)
-	// the freezes: small balls of ice after the number
-	ix := nx + g.widthIn(g.digitFont, days, 30) + 16
-	for i := 0; i < p.Freezes; i++ {
-		drawSugarBall(ix+float32(i)*22, cy, 8, colBlue, true)
-	}
-	drawBand(r, c, chipBand, float32(min(p.GoalDone, dailyGoal))/dailyGoal, colRight)
-}
