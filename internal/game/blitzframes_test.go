@@ -28,6 +28,14 @@ func TestMain(m *testing.M) {
 		blitzFrames(logger{})
 		return
 	}
+	// the checks that need a window, on the main thread; not in CI,
+	// which has no screen
+	if os.Getenv("CI") == "" {
+		if e := countedOffTheQuestion(); e != "" {
+			fmt.Println("FAIL countedOffTheQuestion:", e)
+			os.Exit(1)
+		}
+	}
 	os.Exit(m.Run())
 }
 

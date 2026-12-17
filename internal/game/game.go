@@ -9,7 +9,6 @@ import (
 	"unicode"
 
 	"gehoer/internal/engraver"
-	"gehoer/internal/funnel"
 	"gehoer/internal/localization"
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
@@ -68,7 +67,7 @@ func (g *Game) bass() bool {
 		return g.blitz.bass // drawn for each question
 	}
 	if g.screen == screenStep {
-		return g.stepBass // the ladder's lesson or draw
+		return g.step.bass // the ladder's lesson or draw
 	}
 	return g.program >= 0 && g.programs[g.program].Bass
 }
@@ -238,19 +237,13 @@ type Game struct {
 	rhythmPage // the rhythm exercise
 
 	// all below is the exercise: a lesson, gjentaking, the game
-	piano         piano3D // the 3D piano on a phone
-	mode          mode    // what kind of exercise runs
-	program       int     // index into programs, -1 = free practice
-	lessonNo      int
-	stepShown     bool        // tonestige: the answer is revealed
-	stepBass      bool        // tonestige: this question is in the F clef
-	keySig        keySigQ     // faste forteikn (keysignatures.go)
-	later         []timedTone // tones waiting for their moment
-	stepD         int         // tonestige: diatonic of the lower note
-	stepDown      bool        // tonestige: the pair sounds high, then low
-	stepChoseHalf bool        // tonestige: the answer the user gave
-	stepAsked     int         // tonestige: questions asked
-	stepRight     int         // tonestige: answered right
+	piano    piano3D // the 3D piano on a phone
+	mode     mode    // what kind of exercise runs
+	program  int     // index into programs, -1 = free practice
+	lessonNo int
+	step     stepQ       // tonestige (wholehalfsteps.go)
+	keySig   keySigQ     // faste forteikn (keysignatures.go)
+	later    []timedTone // tones waiting for their moment
 
 	lesson  Lesson
 	kind    kind
@@ -1039,7 +1032,6 @@ func (g *Game) answer(choice int) {
 		g.streak++
 		g.board.bestRun = max(g.board.bestRun, g.streak)
 		g.onRight(choice, now)
-		g.countRight(now)
 	} else {
 		g.onWrong(g.streak, now, "Feil!")
 		g.streak = 0
@@ -1052,6 +1044,7 @@ func (g *Game) answer(choice int) {
 			g.lesson.Choices[choice])
 	}
 	g.record()
+	g.counted(choice == g.q.choice)
 	if choice != g.q.choice && !(g.mode == modeBlitz && g.blitz.lives <= 0) {
 		// a wrong answer waits for Neste: that is when the difference is
 		// listened to, as long as it takes (as asked, 2026-12-07); with it
@@ -1206,11 +1199,6 @@ func (g *Game) record() {
 		source = "fri"
 	}
 	played := g.lesson.Choices[g.q.choice]
-	right := 0
-	if correct {
-		right = 1
-	}
-	funnel.Mark("answer", right) // where players stop (funnel.go)
 	if g.mode != modeListen {
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
