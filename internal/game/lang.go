@@ -7,10 +7,8 @@ import (
 	"unicode/utf8"
 )
 
-// bokmal is true when the text is shown in bokmål, english when in
-// English; never both. The program is written in nynorsk; every text
-// passes tr on its way to the screen.
-var bokmal, english bool
+// The program is written in nynorsk; every text passes tr on its way
+// to the screen, into the language the kit holds (kit.tongue).
 
 // language is one language the game can be shown in.
 type language struct {
@@ -27,34 +25,37 @@ func newLanguage(name, label string, words map[string]string) *language {
 		map[string]string{}, nil}
 }
 
+// the three languages
+var (
+	nynorsk = newLanguage("nynorsk", "Nynorsk", nil)
+	bokmal  = newLanguage("bokmål", "Bokmål", toBokmal)
+	english = newLanguage("english", "English", toEnglish)
+)
+
 // languages are all of them, in the order the button goes through them.
-var languages = []*language{
-	newLanguage("nynorsk", "Nynorsk", nil),
-	newLanguage("bokmål", "Bokmål", toBokmal),
-	newLanguage("english", "English", toEnglish),
-}
+var languages = []*language{nynorsk, bokmal, english}
 
-// tongue is the language the game is shown in now.
-func tongue() *language {
-	switch {
-	case english:
-		return languages[2]
-	case bokmal:
-		return languages[1]
+// languageNamed is the language of that name (progress.Lang), or
+// nynorsk for a name it does not know.
+func languageNamed(name string) *language {
+	for _, l := range languages {
+		if l.name == name {
+			return l
+		}
 	}
-	return languages[0]
+	return nynorsk
 }
 
-// langName is the language shown, as kept in progress.Lang.
-func langName() string { return tongue().name }
-
-// langLabel is the name of the language shown, in that language.
-func langLabel() string { return tongue().label }
-
-// setLang shows the game in the named language.
-func setLang(name string) {
-	bokmal = name == "bokmål"
-	english = name == "english"
+// systemLanguage is the device's language, until one is chosen in the
+// game.
+func systemLanguage() *language {
+	switch {
+	case SystemBokmal():
+		return bokmal
+	case SystemEnglish():
+		return english
+	}
+	return nynorsk
 }
 
 // toBokmal maps nynorsk words and phrases to bokmål. Keys are lower case;
@@ -180,9 +181,11 @@ func isLetter(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-'
 }
 
-// tr gives the text in the chosen language.
-func tr(s string) string {
-	l := tongue()
+// tr gives the text in the language the game is shown in.
+func (k *kit) tr(s string) string { return k.tongue.tr(s) }
+
+// tr gives s, which is nynorsk, in the language l.
+func (l *language) tr(s string) string {
 	if v, ok := l.whole[s]; ok {
 		return v
 	}
@@ -242,11 +245,14 @@ func (l *language) turn(s string) string {
 // toggleLang goes on to the next language: nynorsk, bokmål, English.
 func (g *core) toggleLang() {
 	for i, l := range languages {
-		if l == tongue() {
-			setLang(languages[(i+1)%len(languages)].name)
+		if l == g.tongue {
+			g.tongue = languages[(i+1)%len(languages)]
 			break
 		}
 	}
-	g.progress.Lang = langName()
+	// lines broken in the language before (wrapLines); the builtin
+	// clear is taken by the game's own (clear in view.go)
+	wrapped = map[lineKey][]string{}
+	g.progress.Lang = g.tongue.name
 	g.progress.save()
 }

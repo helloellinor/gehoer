@@ -32,9 +32,6 @@ func stillNorwegian(s string) string {
 // TestEnglish: every name, lesson and voice line comes out in English.
 func TestEnglish(t *testing.T) {
 	buildShapes(localization.NewNynorskLocalization("C", "dur"))
-	was := langName()
-	defer setLang(was)
-	setLang("english")
 	var texts []string
 	ps := buildPrograms()
 	// home cards and their headings
@@ -54,8 +51,8 @@ func TestEnglish(t *testing.T) {
 		}
 	}
 	for _, s := range texts {
-		if w := stillNorwegian(tr(s)); w != "" {
-			t.Errorf("%q → %q: %s", s, tr(s), w)
+		if w := stillNorwegian(english.tr(s)); w != "" {
+			t.Errorf("%q → %q: %s", s, english.tr(s), w)
 		}
 	}
 	for _, l := range VoiceLines() {
