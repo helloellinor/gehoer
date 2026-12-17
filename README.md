@@ -24,8 +24,10 @@ Two git submodules hold the music font and its metadata:
     git submodule update --init
 
 Three of the game's fonts (Union Gothic, Ndot) are licensed and are not
-in the repository: `assets/fonts/hus/` must be given them before the
-game looks as it should. See `.gitignore` for their file names.
+in the repository. `scripts/bake-assets.sh` fetches the missing ones
+over rsync from `heim:gehoer-lisens`; set `GEHOER_LISENS` to another
+`host:folder`, or put them in `assets/fonts/hus/` by hand. See
+`.gitignore` for their file names.
 
 ## Building
 
