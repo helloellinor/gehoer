@@ -154,7 +154,7 @@ func (g *core) settingValue(i int) string {
 	}
 	switch i {
 	case 0:
-		return langLabel()
+		return g.tongue.label
 	case 1:
 		return on(!g.progress.VoiceOff)
 	case 2:

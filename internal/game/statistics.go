@@ -16,12 +16,12 @@ import (
 // column, lying down (and on the Mac) in two.
 
 // intervalShort are short names for the intervals, for the map's edges.
-func intervalShort(i int) string {
+func (l *language) intervalShort(i int) string {
 	nn := [...]string{"v2", "s2", "v3", "s3", "r4", "tt", "r5", "v6", "s6", "v7", "s7", "r8"}
 	bm := [...]string{"l2", "s2", "l3", "s3", "r4", "tt", "r5", "l6", "s6", "l7", "s7", "r8"}
 	en := [...]string{"m2", "M2", "m3", "M3", "P4", "TT",
 		"P5", "m6", "M6", "m7", "M7", "P8"}
-	switch {
+	switch l {
 	case english:
 		return en[i]
 	case bokmal:
@@ -184,8 +184,8 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 		}
 	}
 	for a := 0; a < 12; a++ {
-		g.text(intervalShort(a), lx, grid.Y+float32(a)*cell+(cell-13*ts)/2, 13, colMuted)
-		g.centredIn(g.textFont, intervalShort(a), grid.X+float32(a)*cell+cell/2, grid.Y-15*ts, 13, colMuted)
+		g.text(g.tongue.intervalShort(a), lx, grid.Y+float32(a)*cell+(cell-13*ts)/2, 13, colMuted)
+		g.centredIn(g.textFont, g.tongue.intervalShort(a), grid.X+float32(a)*cell+cell/2, grid.Y-15*ts, 13, colMuted)
 		for b := 0; b < 12; b++ {
 			c := rl.NewRectangle(grid.X+float32(b)*cell+1, grid.Y+float32(a)*cell+1, cell-2, cell-2)
 			fill := colKey // lighter than the tile it lies on

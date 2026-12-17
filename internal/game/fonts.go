@@ -68,7 +68,7 @@ func (g *kit) loadFonts() {
 
 // textIn draws s in the given font, scaled like all text.
 func (g *kit) textIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
-	rl.DrawTextEx(f, tr(s), rl.NewVector2(x, y), size*textScale(), 0, color)
+	rl.DrawTextEx(f, g.tr(s), rl.NewVector2(x, y), size*textScale(), 0, color)
 }
 
 // drawLetters draws s as it is, never put into another language: for
@@ -80,7 +80,7 @@ func drawLetters(f rl.Font, s string, x, y, size float32, c rl.Color) {
 }
 
 func (g *kit) widthIn(f rl.Font, s string, size float32) float32 {
-	return measure(f, tr(s), size*textScale())
+	return measure(f, g.tr(s), size*textScale())
 }
 
 // widthKey names a text in a font.
