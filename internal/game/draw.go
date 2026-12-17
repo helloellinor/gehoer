@@ -188,7 +188,7 @@ func (g *Game) macColumns() int {
 	if touch || n <= 8 {
 		return 4
 	}
-	key := fmt.Sprint(g.kind, g.lesson.Choices, g.tongue.name)
+	key := fmt.Sprint(g.kind, g.lesson.Choices, g.tongue.Name)
 	if key == colsKey {
 		return colsWas // asked many times a frame: worked out once a lesson
 	}

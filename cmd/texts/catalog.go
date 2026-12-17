@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-const catalogFile = "internal/game/catalog_texts.go"
+const catalogFile = "internal/localization/catalog_texts.go"
 
-const catalogHead = `package game
+const catalogHead = `package localization
 
 // The game's texts, whole, in its three languages. Made from
 // localization.txt by «go run ./cmd/texts -apply»: rewrite a text
@@ -18,7 +18,7 @@ const catalogHead = `package game
 
 var catalog = []wholeText{`
 
-// writeCatalog writes internal/game/catalog_texts.go from the game's
+// writeCatalog writes internal/localization/catalog_texts.go from the game's
 // texts of the file.
 func writeCatalog(texts []entry) error {
 	var b strings.Builder

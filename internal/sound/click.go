@@ -1,8 +1,12 @@
-package game
+package sound
+
+// The sounds the game makes in code, not recorded: the knock of a
+// wrong answer, the pop of a right one, the twinkle of a star (here),
+// the clap and the claves of Rytme (clap.go), the thwock of a button
+// (thwock.go).
 
 import (
 	"encoding/binary"
-	"gehoer/internal/sound"
 	"math"
 	"math/rand"
 )
@@ -25,10 +29,10 @@ func clickDry() []float64 {
 	return out
 }
 
-// makeClick is the click of a wrong answer: the dry knock as it was first
+// MakeClick is the click of a wrong answer: the dry knock as it was first
 // made, with a low thump under it for body. (A wet room round it was tried,
 // 2026-12-07, and taken off again: it was better dry.)
-func makeClick() *sound.Clip {
+func MakeClick() *Clip {
 	dry := clickDry()
 	body := clickBody()
 	mix := make([]float64, max(len(dry), len(body)))
@@ -50,7 +54,7 @@ func makeClick() *sound.Clip {
 	for i, v := range mix {
 		binary.LittleEndian.PutUint16(data[2*i:], uint16(int16(v*32767*gain)))
 	}
-	return sound.ClipOf(data)
+	return ClipOf(data)
 }
 
 // clickBody is the low thump under the knock, its «thwep»: a sine that
@@ -70,12 +74,12 @@ func clickBody() []float64 {
 	return out
 }
 
-// makePop is the sound of a right answer: the knock's opposite, without a
+// MakePop is the sound of a right answer: the knock's opposite, without a
 // tone of its own, so it says nothing of pitch. A pop that sweeps quickly
 // upwards, a drop into water, and over it a bright rustle that fades:
 // some 0.14 seconds, as loud as the knock: the voice and the tones
 // come with it, and it must be heard over them.
-func makePop() *sound.Clip {
+func MakePop() *Clip {
 	return clipFrom(popSamples(), 10) // up to full scale
 }
 
@@ -106,7 +110,7 @@ func popSamples() []float64 {
 }
 
 // clipFrom makes a clip of samples at a gain, kept under full scale.
-func clipFrom(mix []float64, gain float64) *sound.Clip {
+func clipFrom(mix []float64, gain float64) *Clip {
 	peak := 0.0
 	for _, v := range mix {
 		peak = math.Max(peak, math.Abs(v))
@@ -118,14 +122,14 @@ func clipFrom(mix []float64, gain float64) *sound.Clip {
 	for i, v := range mix {
 		binary.LittleEndian.PutUint16(data[2*i:], uint16(int16(v*32767*gain)))
 	}
-	return sound.ClipOf(data)
+	return ClipOf(data)
 }
 
-// makeTwinkle is the sound of a won star: glass, struck lightly four times
+// MakeTwinkle is the sound of a won star: glass, struck lightly four times
 // in quick succession, each time a little higher and fainter. Each strike
 // is three partials that are no harmonics of one another, high up, as a
 // small glass or a wind chime rings: bright, but not a note to be named.
-func makeTwinkle() *sound.Clip {
+func MakeTwinkle() *Clip {
 	return clipFrom(twinkleSamples(), 0.5)
 }
 

@@ -3,6 +3,7 @@ package game
 import (
 	"encoding/json"
 	"gehoer/internal/files"
+	"gehoer/internal/localization"
 	"path/filepath"
 	"strconv"
 )
@@ -39,6 +40,18 @@ var SystemBokmal = func() bool { return false }
 
 // SystemEnglish: the same for English (gehoerEngelsk on the page).
 var SystemEnglish = func() bool { return false }
+
+// systemLanguage is the device's language, until one is chosen in the
+// game.
+func systemLanguage() *localization.Language {
+	switch {
+	case SystemBokmal():
+		return localization.Bokmal
+	case SystemEnglish():
+		return localization.English
+	}
+	return localization.Nynorsk
+}
 
 func loadProgress() *progress {
 	p := &progress{Best: map[string]int{}, Scores: map[string]int{}}
