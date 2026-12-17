@@ -617,7 +617,7 @@ func (g *rhythmPage) drawRhythm() {
 func (g *rhythmPage) drawRhythmLabel(b button, ink rl.Color) {
 	const size = 24
 	y := b.rect.Y + (b.rect.Height-size*textScale())/2
-	g.centredIn(g.buttonFont, tr(b.label), b.rect.X+b.rect.Width/2,
+	g.centredIn(g.buttonFont, g.tr(b.label), b.rect.X+b.rect.Width/2,
 		y, size, ink)
 }
 

@@ -308,7 +308,7 @@ func subLines(s string, size, width float32) int {
 // time. A text is asked for every frame, for its height and to be drawn:
 // it is broken once, and kept.
 func wrapLines(s string, size, width float32) []string {
-	key := lineKey{s, size, width, textScale(), langName()}
+	key := lineKey{s, size, width, textScale()}
 	if l, ok := wrapped[key]; ok {
 		return l
 	}
@@ -336,11 +336,11 @@ func wrapLines(s string, size, width float32) []string {
 }
 
 // lineKey names a text broken into lines: the text, its size and width,
-// and what changes how wide it is drawn: the text scale and the language.
+// and the text scale, which changes how wide it is drawn. The language
+// changes it too: toggleLang empties wrapped.
 type lineKey struct {
 	s               string
 	size, width, ts float32
-	lang            string
 }
 
 var wrapped = map[lineKey][]string{}

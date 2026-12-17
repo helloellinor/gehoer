@@ -227,7 +227,7 @@ func (g *Game) onRight(choice int, now float64) {
 		j.known = map[int]int{}
 	}
 	rhyme := ""
-	if g.kind == kindInterval && !english {
+	if g.kind == kindInterval && g.tongue != english {
 		rhyme = rhymes[g.shapeOf(g.q.choice).name]
 	}
 	// one thing said before the name, with a comma, never two or three in

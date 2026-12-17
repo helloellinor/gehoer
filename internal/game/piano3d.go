@@ -524,15 +524,17 @@ func (g *Game) renderPiano() {
 	if keyNames || litNames {
 		for pc := range label {
 			if isBlack(pc) {
-				name := strings.ToUpper(tr(pitchName(pc)))
+				name := g.tr(g.tongue.pitchName(pc))
+				name = strings.ToUpper(name)
 				for _, r := range name {
 					stack[pc] = append(stack[pc], g.labelTexture(string(r), -1))
 				}
 				continue
 			}
-			label[pc] = g.labelTexture(pitchName(pc), -1)
-			if n := g.typedOf(pitchName(pc)); n > 0 {
-				typed[pc] = g.labelTexture(pitchName(pc), n)
+			name := g.tongue.pitchName(pc)
+			label[pc] = g.labelTexture(name, -1)
+			if n := g.typedOf(name); n > 0 {
+				typed[pc] = g.labelTexture(name, n)
 			}
 		}
 	}
@@ -645,7 +647,7 @@ func (g *Game) renderPiano() {
 					pressName(k, nameTex, g.keyColor(k), in, g.piano.depth[k.pitch])
 				}
 			case len(stack[k.pitch%12]) > 0:
-				pressStack(k, stack[k.pitch%12], g.typedOf(pitchName(k.pitch%12)), g.keyColor(k), g.piano.depth[k.pitch])
+				pressStack(k, stack[k.pitch%12], g.typedOf(g.tongue.pitchName(k.pitch%12)), g.keyColor(k), g.piano.depth[k.pitch])
 			case label[k.pitch%12].ID != 0:
 				pressLabel(k, label[k.pitch%12], typed[k.pitch%12], g.keyColor(k), g.piano.depth[k.pitch])
 			}
@@ -729,7 +731,7 @@ func (g *Game) keyName() (string, float32) {
 	if !g.bonusShown() || len(b.names) == 0 || sayToneName && b.namedAt == 0 {
 		return "", 0
 	}
-	name := []rune(tr(b.names[0]))
+	name := []rune(g.tr(b.names[0]))
 	name[0] = unicode.ToUpper(name[0]) // a capital, as on a key
 	return string(name), 1
 }
@@ -767,7 +769,7 @@ func (g *Game) nameTexture(name string) rl.RenderTexture2D {
 // the ones typed.
 func (g *Game) labelTexture(name string, upTo int) rl.RenderTexture2D {
 	p := &g.piano
-	letters := []rune(tr(name))
+	letters := []rune(g.tr(name))
 	letters[0] = unicode.ToUpper(letters[0])
 	key := fmt.Sprint(string(letters), "/", upTo)
 	if t, ok := p.upright[key]; ok {
@@ -813,7 +815,7 @@ func (g *Game) keyNamesShown() bool {
 // typed so far is how the name begins; else 0.
 func (g *Game) typedOf(name string) int {
 	t := []rune(strings.ToLower(g.bonus.typed))
-	n := []rune(strings.ToLower(tr(name)))
+	n := []rune(strings.ToLower(g.tr(name)))
 	if g.bonus.state != bonusPending || len(t) == 0 || len(t) > len(n) || string(n[:len(t)]) != string(t) {
 		return 0
 	}
@@ -995,8 +997,8 @@ var pitchNames = [12]string{"c", "ciss", "d", "ess", "e", "f", "fiss",
 var englishPitchNames = [12]string{"c", "c#", "d", "eb", "e", "f", "f#",
 	"g", "ab", "a", "bb", "b"}
 
-func pitchName(pc int) string {
-	if english {
+func (l *language) pitchName(pc int) string {
+	if l == english {
 		return englishPitchNames[pc]
 	}
 	return pitchNames[pc]

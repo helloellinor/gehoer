@@ -188,7 +188,7 @@ func (g *Game) macColumns() int {
 	if touch || n <= 8 {
 		return 4
 	}
-	key := fmt.Sprint(g.kind, g.lesson.Choices, langName())
+	key := fmt.Sprint(g.kind, g.lesson.Choices, g.tongue.name)
 	if key == colsKey {
 		return colsWas // asked many times a frame: worked out once a lesson
 	}
@@ -207,7 +207,7 @@ func (g *Game) macColumnsNow() int {
 		w := (ScreenWidth - 2*margin - float32(cols-1)*buttonGap) / float32(cols)
 		fits := true
 		for i := 0; i < n && fits; i++ {
-			fits = g.widthIn(g.buttonFont, tr(g.shapeOf(i).name), 24) <= w-20
+			fits = g.widthIn(g.buttonFont, g.tr(g.shapeOf(i).name), 24) <= w-20
 		}
 		if fits {
 			return cols
@@ -318,13 +318,13 @@ func (g *kit) textHalo(s string, cx, y, size float32, color rl.Color) {
 }
 
 func (g *kit) text(s string, x, y, size float32, color rl.Color) {
-	s = tr(s)
+	s = g.tr(s)
 	size *= textScale()
 	rl.DrawTextEx(g.textFont, s, rl.NewVector2(x, y), size, 0, color)
 }
 
 func (g *kit) textWidth(s string, size float32) float32 {
-	return measure(g.textFont, tr(s), size*textScale())
+	return measure(g.textFont, g.tr(s), size*textScale())
 }
 
 func (g *kit) textCentered(s string, cx, y, size float32, color rl.Color) {
@@ -527,7 +527,7 @@ func (g *kit) drawMenuHeader(title, sub string, back bool) {
 	// smaller until it fits beside the back button, never cut off; kept on
 	// the same middle
 	ts := headTitleSize()
-	for ts > 16 && g.widthIn(g.titleFont, tr(title), ts) > right-x {
+	for ts > 16 && g.widthIn(g.titleFont, g.tr(title), ts) > right-x {
 		ts--
 	}
 	g.title(title, x, h.titleY+(headTitleSize()-ts)*textScale()/2, ts, colInk)
@@ -590,7 +590,7 @@ func (g *kit) capOffsetIn(f rl.Font, size float32) float32 {
 
 // inkLeft is how far in from where s is drawn its first glyph's ink begins.
 func (g *kit) inkLeft(f rl.Font, s string, size float32) float32 {
-	for _, c := range tr(s) {
+	for _, c := range g.tr(s) {
 		return float32(rl.GetGlyphInfo(f, c).OffsetX) * size * textScale() / float32(f.BaseSize)
 	}
 	return 0
@@ -618,7 +618,7 @@ func (g *kit) capHeight(f rl.Font, size float32) float32 {
 
 // wrapped draws text broken into lines no wider than width.
 func (g *kit) wrapped(s string, x, y, size, width float32, color rl.Color) {
-	for _, line := range wrapLines(tr(s), size, width) {
+	for _, line := range wrapLines(g.tr(s), size, width) {
 		g.text(line, x, y, size, color)
 		y += size * 1.3 * textScale() // the text is drawn that much larger
 	}
@@ -944,7 +944,7 @@ func (g *Game) drawReviewDone() {
 	g.textCentered("Ferdig for no", ScreenWidth/2, 260, 40, colInk)
 	if g.total > 0 {
 		// the words turned before the numbers go in: «av» is «of» here
-		done := fmt.Sprintf(tr("%d av %d rette i denne økta."),
+		done := fmt.Sprintf(g.tr("%d av %d rette i denne økta."),
 			g.right, g.total)
 		g.textCentered(done, ScreenWidth/2, 330, 26, colInk)
 	}
@@ -1041,7 +1041,7 @@ func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
 func (g *kit) descent(f rl.Font, s string, size float32) float32 {
 	base := float32(rl.GetGlyphInfo(f, 'H').OffsetY) + rl.GetGlyphAtlasRec(f, 'H').Height
 	low := base
-	for _, r := range tr(s) {
+	for _, r := range g.tr(s) {
 		low = max(low, float32(rl.GetGlyphInfo(f, r).OffsetY)+rl.GetGlyphAtlasRec(f, r).Height)
 	}
 	return (low - base) * size * textScale() / float32(f.BaseSize)
