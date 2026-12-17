@@ -9,6 +9,7 @@ import (
 	"unicode"
 
 	"gehoer/internal/engraver"
+	"gehoer/internal/funnel"
 	"gehoer/internal/localization"
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
@@ -1197,6 +1198,11 @@ func (g *Game) record() {
 		source = "fri"
 	}
 	played := g.lesson.Choices[g.q.choice]
+	right := 0
+	if correct {
+		right = 1
+	}
+	funnel.Mark("answer", right) // where players stop (funnel.go)
 	if g.mode != modeListen {
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
@@ -1540,6 +1546,7 @@ func (g *Game) Update() {
 	frameRight = RightClicks != nil && RightClicks() > 0
 	onPianoAt = nil
 	pages[g.screen].update(g) // the screen's own part (screens.go)
+	g.markFunnel()            // where the player has come (funnel.go)
 }
 
 // pianoTakes reports whether a tap at p goes to a key of the piano: it

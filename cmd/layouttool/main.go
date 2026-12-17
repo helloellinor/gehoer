@@ -94,6 +94,11 @@ func main() {
 	game.FitScreen()
 	game.Arranging = true
 	g := game.New()
+	if shot != "" {
+		// a picture for a build (bake-assets.sh): no sound out of the
+		// speakers; the window for arranging keeps its sound
+		rl.SetMasterVolume(0)
+	}
 	g.PreviewRecord()
 	screenName := os.Getenv("LAYOUT_SCREEN")
 	switch screenName {

@@ -5,6 +5,7 @@
 // the picture goes when the game has drawn its first frame.
 
 import { start } from "./loading.js";
+import * as funnel from "./funnel.js"; // where players stop (Sak 240)
 
 const V = "__V__"; // the build's name, so a browser never runs an old one
 const canvas = document.getElementById("canvas");
@@ -43,6 +44,7 @@ async function fetched(url, name, guess) {
 
 // fingers get the phone's layout, as on Android; mouse and keys the Mac's
 const dir = matchMedia("(pointer: coarse)").matches ? "finger/" : "mus/";
+funnel.setup(dir.slice(0, -1), V);
 const [wasm, data] = await Promise.all([
   fetched(dir + "index.wasm?v=" + V, "spel", 2e6),
   // the fonts, the pictures and the recordings: the same for both
@@ -62,6 +64,7 @@ globalThis.Module = {
   locateFile: (f) => dir + f + (/\.(js|wasm)$/.test(f) ? "?v=" + V : ""),
   // the game calls this after its first frame (glue.c)
   gameReady: async () => {
+    funnel.mark("load_done", performance.now()); // ms since the page began
     show?.(1);
     await (await lasting).logo(); // the staff turns into the name
     globalThis.gehoerVisSpel(); // the button on a phone, else straight in

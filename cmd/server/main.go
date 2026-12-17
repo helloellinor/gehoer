@@ -25,6 +25,9 @@
 //	PUT  /gehoer-lagring/gjest/<id>   a guest's progress, for Gehørsanalyse: a
 //	                                  player without an account sends the same
 //	                                  document under a random id of its own
+//	POST /gehoer-lagring/funnel       a session's events, anonymous
+//	                                  (funnel.go; Gehørsanalyse counts
+//	                                  them on its page, «Fråfall»)
 //	GET  /gehoer-lagring/             "ok", for Tilstand
 //
 // Run: lagring -port 8735 -dir ~/gehoer-lagring/data
@@ -96,8 +99,8 @@ type server struct {
 }
 
 func newServer(dir string) (*server, error) {
-	for _, d := range []string{"kontoar", "framgang", "okter", "kodar", "gjester",
-		"klassar", "klassekodar"} {
+	for _, d := range []string{"kontoar", "framgang", "okter", "kodar",
+		"gjester", "klassar", "klassekodar", "funnel"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			return nil, err
 		}
@@ -136,6 +139,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.putProgress(w, r)
 	case strings.HasPrefix(path, "gjest/") && r.Method == http.MethodPut:
 		s.putGuest(w, r, strings.TrimPrefix(path, "gjest/"))
+	case path == "funnel" && r.Method == http.MethodPost:
+		s.putFunnel(w, r)
 	case s.classRoutes(w, r, path):
 	default:
 		http.Error(w, "unknown", http.StatusNotFound)
