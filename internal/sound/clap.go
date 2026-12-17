@@ -1,10 +1,6 @@
-package game
+package sound
 
-import (
-	"math"
-
-	"gehoer/internal/sound"
-)
+import "math"
 
 // Klapp: the sound of a stroke in Rytme, after the hand clap of the
 // TR-808 drum machine (asked for, 2026-12-11). That clap is noise
@@ -12,10 +8,10 @@ import (
 // hundredth of a second apart, as several hands that do not quite
 // meet, and then a longer tail, the room.
 
-var clapClip *sound.Clip
+var clapClip *Clip
 
-// clap gives the clap, made the first time it is asked for.
-func clap() *sound.Clip {
+// Clap gives the clap, made the first time it is asked for.
+func Clap() *Clip {
 	if clapClip == nil {
 		clapClip = makeClap()
 	}
@@ -25,16 +21,16 @@ func clap() *sound.Clip {
 // makeClap is three bursts at 0, 10 and 20 ms, each dying in a few
 // ms, and from 30 ms the tail, dying over a tenth of a second; a
 // little of a brighter band on top for the snap. 0.25 s in all.
-func makeClap() *sound.Clip {
+func makeClap() *Clip {
 	return makeClapAt(1)
 }
 
-var claveClip *sound.Clip
+var claveClip *Clip
 
-// clave is the left hand's sound: the 808's claves, a short wooden
+// Clave is the left hand's sound: the 808's claves, a short wooden
 // tone, so the two hands are heard apart (Sak 173; the clap an octave
 // darker was too like the right hand's).
-func clave() *sound.Clip {
+func Clave() *Clip {
 	if claveClip == nil {
 		claveClip = makeClave()
 	}
@@ -43,7 +39,7 @@ func clave() *sound.Clip {
 
 // makeClave is the 808's claves: a sine near 2.5 kHz with a touch of
 // its fifth below, struck hard and dying over some 25 ms. 0.12 s.
-func makeClave() *sound.Clip {
+func makeClave() *Clip {
 	mix := make([]float64, int(clickRate*0.12))
 	for i := range mix {
 		t := float64(i) / clickRate
@@ -59,7 +55,7 @@ func makeClave() *sound.Clip {
 }
 
 // makeClapAt makes the clap with its bands at pitch times their own.
-func makeClapAt(pitch float64) *sound.Clip {
+func makeClapAt(pitch float64) *Clip {
 	mix := make([]float64, int(clickRate*0.25))
 	ms := func(t float64) int { return int(clickRate * t / 1000) }
 	for i := 0; i < 3; i++ {

@@ -145,10 +145,10 @@ func (g *core) speak(text string, st sayStyle, onStart ...func()) {
 	}
 	if !g.progress.VoiceOff && !st.mute {
 		// the way chosen, if it is recorded; else another that is
-		if g.tongue.voicePath(key, i) == "" {
+		if voicePath(g.tongue, key, i) == "" {
 			var have []int
 			for j := range ways {
-				if g.tongue.voicePath(key, j) != "" {
+				if voicePath(g.tongue, key, j) != "" {
 					have = append(have, j)
 				}
 			}
@@ -191,12 +191,13 @@ func (g *core) cancelTimed() {
 // unpackVoice hands every recording of the language now chosen to the
 // thread that unpacks them ahead (sound.UnpackAhead): English has its
 // own (en-), bokmål its own (bm-) and nynorsk's for the rest.
-func (l *language) unpackVoice() {
+func unpackVoice(l *localization.Language) {
 	var paths []string
 	for _, n := range files.Names(strings.TrimSuffix(voiceDir, "/")) {
 		en := strings.HasPrefix(n, "en-")
 		bm := strings.HasPrefix(n, "bm-")
-		if en == (l == english) && (!bm || l == bokmal) {
+		if en == (l == localization.English) &&
+			(!bm || l == localization.Bokmal) {
 			paths = append(paths, voiceDir+n)
 		}
 	}
@@ -205,16 +206,16 @@ func (l *language) unpackVoice() {
 
 // voicePath is the recording of way i of a line, bokmål's own where it
 // says it otherwise; "" when there is none.
-func (l *language) voicePath(key string, i int) string {
+func voicePath(l *localization.Language, key string, i int) string {
 	slug := variantSlug(key, i)
-	if l == english {
+	if l == localization.English {
 		// English has only its own: never a Norwegian line in its place
 		if p := voiceDir + "en-" + slug + ".mp3"; sound.Has(p) {
 			return p
 		}
 		return ""
 	}
-	if l == bokmal {
+	if l == localization.Bokmal {
 		if p := voiceDir + "bm-" + slug + ".mp3"; sound.Has(p) {
 			return p
 		}
@@ -228,7 +229,7 @@ func (l *language) voicePath(key string, i int) string {
 // voiceSound is the recording of way i of a line, or nil. Only the way
 // to be said is loaded, not every way there is.
 func (g *core) voiceSound(key string, i int) *sound.Clip {
-	p := g.tongue.voicePath(key, i)
+	p := voicePath(g.tongue, key, i)
 	if p == "" {
 		return nil
 	}
@@ -459,7 +460,7 @@ func capital(s string) string {
 }
 
 // voiceTexts are all the lines the voice can say, in nynorsk.
-func (l *language) voiceTexts() []string {
+func voiceTexts(l *localization.Language) []string {
 	lines := []string{"Feil!", "Kjapp deg!", "Ikkje sant?", "Høyr skilnaden", "Nivå-ord", "Bra!", "Sånn, ja!", "Kombo broten", "Strålande!", "Fantastisk!", "Utruleg!", "Ny rekord!", "Stjerne!", "Ein gong til?", "Godt forsøk!", "Leksjonen er greidd.", "Du er smart",
 		"Gull!", "Endeleg!", "komma Endeleg!", "Rekordjakt", "Ny dag", "Dagens mål!",
 		// the praise that comes before the name of what was heard, with a comma
@@ -490,13 +491,14 @@ func (l *language) voiceTexts() []string {
 	// the words of the interval names, one by one, in both languages: said a
 	// word to a tone as an interval is played (see nameAsPlayed); in
 	// English only English
-	both := []*language{nynorsk, bokmal}
-	if l == english {
-		both = []*language{english}
+	both := []*localization.Language{localization.Nynorsk,
+		localization.Bokmal}
+	if l == localization.English {
+		both = []*localization.Language{localization.English}
 	}
 	for _, in := range both {
 		for _, s := range shapes[kindInterval] {
-			words := strings.Fields(in.tr(s.name))
+			words := strings.Fields(in.Tr(s.name))
 			lines = append(lines, words...)
 			for j, w := range words {
 				if f := fallWord(w, j, len(words)); f != w {
@@ -507,7 +509,7 @@ func (l *language) voiceTexts() []string {
 	}
 	// the names of the tones, for the bonus round
 	var tones []string
-	for _, usual := range l.allNoteNames() {
+	for _, usual := range l.AllNoteNames() {
 		tones = append(tones, usual)
 	}
 	sort.Strings(tones)
@@ -526,16 +528,17 @@ func (l *language) voiceTexts() []string {
 func VoiceLines() []string {
 	seen := map[string]bool{}
 	var out []string
-	for _, t := range nynorsk.voiceTexts() {
+	bokmal, english := localization.Bokmal, localization.English
+	for _, t := range voiceTexts(localization.Nynorsk) {
 		for i, v := range spokenOf(t) {
-			nn := variantSlug(nynorsk.tr(t), i)
+			nn := variantSlug(localization.Nynorsk.Tr(t), i)
 			if !seen[nn] {
 				seen[nn] = true
 				out = append(out, nn+"\t"+pronounced(v))
 			}
 			// bokmål says it otherwise: its own file
-			if bm := bokmal.tr(v); bm != v {
-				slug := "bm-" + variantSlug(bokmal.tr(t), i)
+			if bm := bokmal.Tr(v); bm != v {
+				slug := "bm-" + variantSlug(bokmal.Tr(t), i)
 				if !seen[slug] {
 					seen[slug] = true
 					out = append(out,
@@ -546,15 +549,15 @@ func VoiceLines() []string {
 	}
 	// English: every line its own file, en-, with the English note
 	// names and interval words
-	for _, t := range english.voiceTexts() {
+	for _, t := range voiceTexts(english) {
 		if strings.HasPrefix(t, "rim ") {
 			continue // the rhymes rhyme only in Norwegian
 		}
 		for i, v := range spokenOf(t) {
-			slug := "en-" + variantSlug(english.tr(t), i)
+			slug := "en-" + variantSlug(english.Tr(t), i)
 			if !seen[slug] {
 				seen[slug] = true
-				said := saidInEnglish(english.tr(v))
+				said := saidInEnglish(english.Tr(v))
 				out = append(out, slug+"\t"+said)
 			}
 		}
@@ -609,9 +612,10 @@ func pronounced(line string) string {
 // intervals.
 func IntervalWords() map[string]bool {
 	out := map[string]bool{}
-	for _, in := range []*language{nynorsk, bokmal} {
+	for _, in := range []*localization.Language{localization.Nynorsk,
+		localization.Bokmal} {
 		for _, s := range shapes[kindInterval] {
-			for _, w := range strings.Fields(in.tr(s.name)) {
+			for _, w := range strings.Fields(in.Tr(s.name)) {
 				out[strings.ToLower(w)] = true
 				for _, p := range strings.Fields(pronounced(capital(w) + ".")) {
 					out[strings.ToLower(strings.TrimRight(p, ".,!?"))] = true

@@ -19,7 +19,8 @@ type kit struct {
 	buffer   *renderer.CommandBuffer
 	player   *sound.Player
 	loc      *localization.Localization
-	tongue   *language // the language the game is shown in (lang.go)
+	// the language the game is shown in (internal/localization, lang.go)
+	tongue *localization.Language
 
 	textFont   rl.Font
 	buttonFont rl.Font
@@ -37,3 +38,6 @@ type kit struct {
 	pop     *sound.Clip // the pop of a right one, with its confetti
 	twinkle *sound.Clip // the glassy twinkle of a won star
 }
+
+// tr gives the text, which is nynorsk, in the language shown.
+func (k *kit) tr(s string) string { return k.tongue.Tr(s) }

@@ -2,15 +2,6 @@ package localization
 
 import "strings"
 
-// NoteSystem represents different note naming systems
-type NoteSystem string
-
-const (
-	International NoteSystem = "international" // C D E F G A B
-	Nynorsk       NoteSystem = "nynorsk"       // C D E F G A H
-	German        NoteSystem = "german"        // C D E F G A H (with B for Bb)
-)
-
 // KeySignature represents a key signature with its tonic and mode
 type KeySignature struct {
 	Tonic string // Root note name (e.g., "C", "fiss", "b")
@@ -36,7 +27,6 @@ func (n NoteName) String() string {
 // Localization holds all localized strings and note systems
 type Localization struct {
 	Language      string
-	NoteSystem    NoteSystem
 	Terms         map[string]string
 	NoteNames     map[int]string // MIDI note number to localized name
 	KeySignature  KeySignature   // Current key context
@@ -46,8 +36,7 @@ type Localization struct {
 // NewNynorskLocalization creates a Norwegian Nynorsk localization
 func NewNynorskLocalization(keyTonic, keyMode string) *Localization {
 	loc := &Localization{
-		Language:   "nynorsk",
-		NoteSystem: Nynorsk,
+		Language: "nynorsk",
 		KeySignature: KeySignature{
 			Tonic: keyTonic,
 			Mode:  keyMode,
@@ -457,4 +446,124 @@ var Loc *Localization
 // InitLocalization initializes the global localization with a key signature
 func InitLocalization(keyTonic, keyMode string) {
 	Loc = NewNynorskLocalization(keyTonic, keyMode)
+}
+
+// ---- the names of notes, keys and intervals, in each language ----
+
+// LetterNames are the Norwegian letters of the white keys, from c.
+var LetterNames = [...]string{"c", "d", "e", "f", "g", "a", "h"}
+
+// NoteNames gives the Norwegian names of a tone, by its step from c
+// (diatonic) and its accidental ("sharp", "flat" or ""): ciss, ess, b
+// and so on. In English: c#, eb, bb, and b for the Norwegian h.
+func (l *Language) NoteNames(diatonic int, accidental string) []string {
+	if l == English {
+		letter := "cdefgab"[diatonic%7 : diatonic%7+1]
+		switch accidental {
+		case "sharp":
+			return []string{letter + "#"}
+		case "flat":
+			return []string{letter + "b"}
+		}
+		return []string{letter}
+	}
+	letter := LetterNames[diatonic%7]
+	switch accidental {
+	case "sharp":
+		return []string{letter + "iss"}
+	case "flat":
+		switch letter {
+		case "h":
+			return []string{"b"}
+		case "e":
+			return []string{"ess", "es"}
+		case "a":
+			return []string{"ass", "as"}
+		}
+		return []string{letter + "ess"}
+	}
+	return []string{letter}
+}
+
+// AllNoteNames holds every spelling of every tone the bonus can ask
+// for, mapped to the usual spelling of that tone, in the language l.
+func (l *Language) AllNoteNames() map[string]string {
+	if l == English {
+		return englishNoteNames
+	}
+	return norwegianNoteNames
+}
+
+var norwegianNoteNames, englishNoteNames = Nynorsk.noteNamesMade(),
+	English.noteNamesMade()
+
+func (l *Language) noteNamesMade() map[string]string {
+	m := map[string]string{}
+	for d := 0; d < 7; d++ {
+		for _, acc := range []string{"", "sharp", "flat"} {
+			names := l.NoteNames(d, acc)
+			for _, n := range names {
+				m[n] = names[0]
+			}
+		}
+	}
+	return m
+}
+
+// IsNamePrefix reports whether typed is the start of some note name.
+func (l *Language) IsNamePrefix(typed string) bool {
+	for n := range l.AllNoteNames() {
+		if strings.HasPrefix(n, typed) {
+			return true
+		}
+	}
+	return false
+}
+
+// pitchNames is the usual name of each pitch class; PitchName picks
+// the one of the language.
+var pitchNames = [12]string{"c", "ciss", "d", "ess", "e", "f", "fiss",
+	"g", "ass", "a", "b", "h"}
+var englishPitchNames = [12]string{"c", "c#", "d", "eb", "e", "f", "f#",
+	"g", "ab", "a", "bb", "b"}
+
+// PitchName is the usual name of pitch class pc (0 is c).
+func (l *Language) PitchName(pc int) string {
+	if l == English {
+		return englishPitchNames[pc]
+	}
+	return pitchNames[pc]
+}
+
+// CircleNames are the keys round the circle of fifths from C: major,
+// minor.
+func (l *Language) CircleNames() (major, minor [12]string) {
+	if l == English {
+		return [12]string{"C", "G", "D", "A", "E", "B", "F#", "Db",
+				"Ab", "Eb", "Bb", "F"},
+			[12]string{"a", "e", "b", "f#", "c#", "g#", "eb", "bb",
+				"f", "c", "g", "d"}
+	}
+	return [12]string{"C", "G", "D", "A", "E", "H", "Fiss", "Dess",
+			"Ass", "Ess", "B", "F"},
+		[12]string{"a", "e", "h", "fiss", "ciss", "giss", "ess", "b",
+			"f", "c", "g", "d"}
+}
+
+// IntervalShort are short names for the intervals, i half steps less
+// one (0 is the minor second), for the statistics map's edges.
+func (l *Language) IntervalShort(i int) string {
+	nn := [...]string{"v2", "s2", "v3", "s3", "r4", "tt",
+		"r5", "v6", "s6", "v7", "s7", "r8"}
+	bm := [...]string{"l2", "s2", "l3", "s3", "r4", "tt",
+		"r5", "l6", "s6", "l7", "s7", "r8"}
+	en := [...]string{"m2", "M2", "m3", "M3", "P4", "TT",
+		"P5", "m6", "M6", "m7", "M7", "P8"}
+	switch l {
+	case English:
+		return en[i]
+	case Bokmal:
+		return bm[i]
+	}
+	return nn[i]
 }

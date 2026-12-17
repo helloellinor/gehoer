@@ -138,72 +138,10 @@ const (
 
 var bonusResults = [...]string{bonusWon: "stjerne", bonusSlow: "sein", bonusWrong: "feil", bonusSkipped: "hoppa"}
 
-var letterNames = [...]string{"c", "d", "e", "f", "g", "a", "h"}
-
-// noteNames gives the Norwegian names of a tone: ciss, ess, b and so on.
-// In English: c#, eb, bb, and b for the Norwegian h.
-func (l *language) noteNames(t tone) []string {
-	if l == english {
-		letter := "cdefgab"[t.diatonic%7 : t.diatonic%7+1]
-		switch t.accidental {
-		case "sharp":
-			return []string{letter + "#"}
-		case "flat":
-			return []string{letter + "b"}
-		}
-		return []string{letter}
-	}
-	letter := letterNames[t.diatonic%7]
-	switch t.accidental {
-	case "sharp":
-		return []string{letter + "iss"}
-	case "flat":
-		switch letter {
-		case "h":
-			return []string{"b"}
-		case "e":
-			return []string{"ess", "es"}
-		case "a":
-			return []string{"ass", "as"}
-		}
-		return []string{letter + "ess"}
-	}
-	return []string{letter}
-}
-
-// allNoteNames holds every spelling of every tone the bonus can ask for,
-// mapped to the usual spelling of that tone, in the language l.
-func (l *language) allNoteNames() map[string]string {
-	if l == english {
-		return englishNoteNames
-	}
-	return norwegianNoteNames
-}
-
-var norwegianNoteNames, englishNoteNames = nynorsk.noteNamesMade(),
-	english.noteNamesMade()
-
-func (l *language) noteNamesMade() map[string]string {
-	m := map[string]string{}
-	for d := 0; d < 7; d++ {
-		for _, acc := range []string{"", "sharp", "flat"} {
-			names := l.noteNames(tone{diatonic: d, accidental: acc})
-			for _, n := range names {
-				m[n] = names[0]
-			}
-		}
-	}
-	return m
-}
-
-// isNamePrefix reports whether typed is the start of some note name.
-func (l *language) isNamePrefix(typed string) bool {
-	for n := range l.allNoteNames() {
-		if strings.HasPrefix(n, typed) {
-			return true
-		}
-	}
-	return false
+// noteNames gives the names of tone t in the language shown
+// (localization.NoteNames).
+func (k *kit) noteNames(t tone) []string {
+	return k.tongue.NoteNames(t.diatonic, t.accidental)
 }
 
 type event struct {
@@ -291,7 +229,7 @@ func New() *Game {
 	g.progress = loadProgress()
 	g.tongue = systemLanguage() // until one is chosen in the game
 	if g.progress.Lang != "" {
-		g.tongue = languageNamed(g.progress.Lang)
+		g.tongue = localization.LanguageNamed(g.progress.Lang)
 	}
 	g.renderer = renderer.NewRaylibRenderer()
 	g.buffer = renderer.NewCommandBuffer()
@@ -323,14 +261,14 @@ func New() *Game {
 	g.intro.fontsLoaded(g)
 	g.intro.loading(0.75)
 
-	g.click = makeClick()
-	thwockClip = makeThwock()
-	g.pop = makePop()
-	g.twinkle = makeTwinkle()
+	g.click = sound.MakeClick()
+	thwockClip = sound.MakeThwock()
+	g.pop = sound.MakePop()
+	g.twinkle = sound.MakeTwinkle()
 	// the rhythm's two hands too: made at the first clap, each held
 	// up the game at that moment
-	clap()
-	clave()
+	sound.Clap()
+	sound.Clave()
 	// the hearts of the game, full and lost, in both themes: painted the
 	// first time they are shown, each held up the game at that moment
 	sugars := []sugarKey{{c: colWrong, filled: true, heart: true}}
@@ -362,7 +300,7 @@ func New() *Game {
 		}
 	}
 	g.warm() // shaders and the like, so none is made in mid-game
-	g.tongue.unpackVoice()
+	unpackVoice(g.tongue)
 	g.intro.loading(1)
 	g.scheduleReminder()
 	return g
@@ -412,7 +350,7 @@ func (g *Game) pianoTap(p int, now float64) {
 	}
 	b := &g.bonus
 	b.key = p + 1
-	b.typed = g.tongue.pitchName(p % 12)
+	b.typed = g.tongue.PitchName(p % 12)
 	if g.pianoRight(p) {
 		b.typed = b.names[0]
 	}
@@ -1054,7 +992,7 @@ func (g *Game) answer(choice int) {
 		}
 	} else if g.kind == kindInterval && !g.shown() ||
 		g.kind == kindChord && g.q.inv > 0 {
-		g.bonus = bonus{state: bonusPending, names: g.tongue.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
+		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
 		if g.kind == kindChord {
 			// of a chord the root is asked, not a tone left out: so it says
 			g.flashWords("Grunntonen?", sayStyle{color: colStar, size: 32, down: -60}, now)
@@ -1108,7 +1046,7 @@ func (g *Game) updateBonus(now float64) {
 	}
 	for _, c := range typed {
 		r := unicode.ToLower(c)
-		if g.tongue.isNamePrefix(b.typed + string(r)) {
+		if g.tongue.IsNamePrefix(b.typed + string(r)) {
 			b.typed += string(r)
 			b.last = now
 			keyHeard = true // a letter of a note name: taken

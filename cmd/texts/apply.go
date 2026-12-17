@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"gehoer/internal/game"
+	"gehoer/internal/localization"
 )
 
 // The web pages that take their texts from the file. Each has a list
@@ -61,7 +61,7 @@ func apply() error {
 	for i, t := range all {
 		src[i] = t.s
 	}
-	nb, en := game.Translations(src)
+	nb, en := localization.Translations(src)
 	var catalog []entry
 	for i, t := range all {
 		e := take(entry{t.file, t.s, t.s, nb[i], en[i]})

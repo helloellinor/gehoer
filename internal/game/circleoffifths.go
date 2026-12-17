@@ -94,20 +94,6 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 // fifth up for each step with the clock, C at the top. The major
 // keys stand in the outer ring, each one's parallel minor inside it.
 
-// circleNames are the keys round the circle from C: major, minor.
-func (l *language) circleNames() (major, minor [12]string) {
-	if l == english {
-		return [12]string{"C", "G", "D", "A", "E", "B", "F#", "Db",
-				"Ab", "Eb", "Bb", "F"},
-			[12]string{"a", "e", "b", "f#", "c#", "g#", "eb", "bb",
-				"f", "c", "g", "d"}
-	}
-	return [12]string{"C", "G", "D", "A", "E", "H", "Fiss", "Dess",
-			"Ass", "Ess", "B", "F"},
-		[12]string{"a", "e", "h", "fiss", "ciss", "giss", "ess", "b",
-			"f", "c", "g", "d"}
-}
-
 // circleHome is the home key's place on the circle: 0 is C.
 func (g *Game) circleHome() int {
 	// from the root, as the buttons' names are (choiceLabel): the
@@ -201,7 +187,7 @@ func (g *Game) drawCircleBoard() {
 	// were laid out, its measures were not yet final
 	g.placeCircle(g.buttons)
 	g.drawCircleGlow()
-	major, minor := g.tongue.circleNames()
+	major, minor := g.tongue.CircleNames()
 	taken := map[[2]int]bool{}
 	for _, d := range g.lesson.Choices {
 		p, m := g.circlePlace(d)

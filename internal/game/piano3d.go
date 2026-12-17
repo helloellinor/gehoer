@@ -524,14 +524,14 @@ func (g *Game) renderPiano() {
 	if keyNames || litNames {
 		for pc := range label {
 			if isBlack(pc) {
-				name := g.tr(g.tongue.pitchName(pc))
+				name := g.tr(g.tongue.PitchName(pc))
 				name = strings.ToUpper(name)
 				for _, r := range name {
 					stack[pc] = append(stack[pc], g.labelTexture(string(r), -1))
 				}
 				continue
 			}
-			name := g.tongue.pitchName(pc)
+			name := g.tongue.PitchName(pc)
 			label[pc] = g.labelTexture(name, -1)
 			if n := g.typedOf(name); n > 0 {
 				typed[pc] = g.labelTexture(name, n)
@@ -647,7 +647,7 @@ func (g *Game) renderPiano() {
 					pressName(k, nameTex, g.keyColor(k), in, g.piano.depth[k.pitch])
 				}
 			case len(stack[k.pitch%12]) > 0:
-				pressStack(k, stack[k.pitch%12], g.typedOf(g.tongue.pitchName(k.pitch%12)), g.keyColor(k), g.piano.depth[k.pitch])
+				pressStack(k, stack[k.pitch%12], g.typedOf(g.tongue.PitchName(k.pitch%12)), g.keyColor(k), g.piano.depth[k.pitch])
 			case label[k.pitch%12].ID != 0:
 				pressLabel(k, label[k.pitch%12], typed[k.pitch%12], g.keyColor(k), g.piano.depth[k.pitch])
 			}
@@ -988,20 +988,6 @@ func (g *Game) RenderPiano() {
 	if g.screen == screenExercise {
 		g.renderPiano()
 	}
-}
-
-// pitchNames is the usual name of each pitch class; pitchName picks the
-// one of the language shown.
-var pitchNames = [12]string{"c", "ciss", "d", "ess", "e", "f", "fiss",
-	"g", "ass", "a", "b", "h"}
-var englishPitchNames = [12]string{"c", "c#", "d", "eb", "e", "f", "f#",
-	"g", "ab", "a", "bb", "b"}
-
-func (l *language) pitchName(pc int) string {
-	if l == english {
-		return englishPitchNames[pc]
-	}
-	return pitchNames[pc]
 }
 
 // pianoFrontY is where the bottom of the case's front is drawn on
