@@ -69,6 +69,8 @@ What is practised:
     programs.go    the kinds of question and the lessons
     cards.go       one thing to recognise, and spaced repetition
     blitz.go       «Spel», the endless game with lives and a clock
+    spacing.go     inside a run: ARTS (Kellman), which interval comes
+                   next, by right/wrong and the time taken
     circleoffifths.go, fifthssignature.go   the circle of fifths
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff

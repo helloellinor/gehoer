@@ -1027,6 +1027,13 @@ func (g *Game) answer(choice int) {
 	g.total++
 	g.results = append(g.results, choice == g.q.choice)
 	now := rl.GetTime()
+	if g.mode == modeBlitz {
+		// when the interval comes back in this run (spacing.go);
+		// before blitzRight, which asks ARTS if the level is learnt
+		thought := max(0, now-g.askedAt-g.duration(g.q.tones))
+		g.blitz.spaceAfter(g.lesson.Choices[g.q.choice],
+			choice == g.q.choice, thought, g.total)
+	}
 	if choice == g.q.choice {
 		g.right++
 		g.streak++
@@ -1041,7 +1048,8 @@ func (g *Game) answer(choice int) {
 		}
 	}
 	if g.mode == modeBlitz {
-		g.tune(choice == g.q.choice, g.lesson.Choices[g.q.choice], g.lesson.Choices[choice])
+		g.tune(choice == g.q.choice, g.lesson.Choices[g.q.choice],
+			g.lesson.Choices[choice])
 	}
 	g.record()
 	if choice != g.q.choice && !(g.mode == modeBlitz && g.blitz.lives <= 0) {

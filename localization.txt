@@ -389,14 +389,6 @@ nb mac.piano.høgd
 en mac.piano.høgd
 
 
-## metalface.go
-
-= Børsta
-nn Børsta
-nb Børstet
-en Brushed
-
-
 ## newversion.go
 
 = Ny versjon
@@ -1587,16 +1579,6 @@ nn Heilt steg
 nb Helt steg
 en Whole step
 
-= heilt steg
-nn heilt steg
-nb helt steg
-en whole step
-
-= halvt steg
-nn halvt steg
-nb halvt steg
-en half step
-
 
 ## web/index.html
 
@@ -2072,3 +2054,24 @@ en the pupil
 nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
+
+
+## unused (metalface.go)
+
+= Børsta
+nn Børsta
+nb Børstet
+en Brushed
+
+
+## unused (wholehalfsteps.go)
+
+= heilt steg
+nn heilt steg
+nb helt steg
+en whole step
+
+= halvt steg
+nn halvt steg
+nb halvt steg
+en half step

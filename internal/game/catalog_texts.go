@@ -500,15 +500,6 @@ var catalog = []wholeText{
 		en:  "mac.piano.høgd",
 	},
 
-	// ---- metalface.go ----
-
-	{
-		key: "Børsta",
-		nn:  "Børsta",
-		nb:  "Børstet",
-		en:  "Brushed",
-	},
-
 	// ---- newversion.go ----
 
 	{
@@ -2148,19 +2139,5 @@ var catalog = []wholeText{
 		nn:  "Heilt steg",
 		nb:  "Helt steg",
 		en:  "Whole step",
-	},
-
-	{
-		key: "heilt steg",
-		nn:  "heilt steg",
-		nb:  "helt steg",
-		en:  "whole step",
-	},
-
-	{
-		key: "halvt steg",
-		nn:  "halvt steg",
-		nb:  "halvt steg",
-		en:  "half step",
 	},
 }

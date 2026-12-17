@@ -16,7 +16,9 @@ import (
 
 const (
 	maxLives      = 3
-	rightPerLevel = 6 // right answers from one level to the next
+	rightPerLevel = 6 // right answers from one level to the next, at most
+	// right answers before ARTS may let a learnt level go sooner (Sak 243)
+	leastPerLevel = 3
 )
 
 // blitzLadder is the order the intervals come in, one step per level, as in
@@ -31,12 +33,14 @@ type blitz struct {
 	lives    int
 	level    int // from 0
 	rights   int // right answers in this run
-	pending  bool
-	news     []int   // the intervals the new level brings
-	lostAt   float64 // when a life was last lost: its heart breaks
-	timedOut bool    // the question ran out of time
-	over     bool
-	fresh    []int // intervals the game brought for the first time in this run
+	// right answers on this level; the level pips show them
+	levelRights int
+	pending     bool
+	news        []int   // the intervals the new level brings
+	lostAt      float64 // when a life was last lost: its heart breaks
+	timedOut    bool    // the question ran out of time
+	over        bool
+	fresh       []int // intervals the game brought for the first time in this run
 
 	diff     float64         // how hard the clock is: above 1 faster, below 1 slower
 	quick    map[int]float64 // by interval: its own share of the clock, smaller each time it is got right (quickAfter)
@@ -46,6 +50,9 @@ type blitz struct {
 	lastGold bool
 	chased   bool // the voice has said the record is close
 	bass     bool // this question stands in the bass clef (blitzBass)
+
+	// by interval: its last answer in this run, for ARTS (spacing.go)
+	spacing map[int]spaced
 }
 
 // blitzChoices are the intervals of a level, in interval order.
@@ -182,13 +189,18 @@ func (g *Game) setBlitzLevel() {
 	g.buttons = g.choiceButtons()
 }
 
-// blitzRight counts a right answer, and goes up a level now and then.
+// blitzRight counts a right answer, and goes up a level: after
+// rightPerLevel right answers, or sooner, from leastPerLevel on, when ARTS
+// has nothing left to bring back (spacing.go: learnt).
 func (g *Game) blitzRight(now float64) {
 	b := &g.blitz
 	b.rights++
-	if b.rights%rightPerLevel != 0 {
+	b.levelRights++
+	if b.levelRights < leastPerLevel || (b.levelRights < rightPerLevel &&
+		!b.learnt(g.lesson.Choices)) {
 		return
 	}
+	b.levelRights = 0
 	b.level++
 	b.pending = true
 	b.news = nil
@@ -264,6 +276,7 @@ func (g *Game) timeOut(now float64) {
 	g.streak = 0
 	g.blitzWrong(now)
 	g.tune(false, g.lesson.Choices[g.q.choice], -1)
+	g.blitz.spaceAfter(g.lesson.Choices[g.q.choice], false, 0, g.total)
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	if g.blitz.lives <= 0 {
