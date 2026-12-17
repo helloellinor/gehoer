@@ -1,4 +1,4 @@
-package game
+package localization
 
 // toEnglish maps nynorsk to English, as toBokmal does to bokmål: keys
 // lower case, longer keys first, whole words only, a capital first

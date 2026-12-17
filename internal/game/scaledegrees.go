@@ -3,6 +3,8 @@ package game
 import (
 	"math/rand"
 
+	"gehoer/internal/localization"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -27,7 +29,7 @@ var majorSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
 func degreeShapes() []shape {
 	var out []shape
 	for d := 0; d < 7; d++ {
-		out = append(out, shape{name: letterNames[d], steps: []int{d}, semis: []int{majorSemis[d]}})
+		out = append(out, shape{name: localization.LetterNames[d], steps: []int{d}, semis: []int{majorSemis[d]}})
 	}
 	return out
 }
@@ -92,9 +94,9 @@ func (g *Game) choiceLabel(i int) string {
 	t, _ := tonesOf(g.shapeOf(i), root)
 	if g.circle() && circleMinor(g.lesson.Choices[i]) {
 		// a minor key: small, as on the circle
-		return g.tongue.noteNames(t[1])[0]
+		return g.noteNames(t[1])[0]
 	}
-	return capital(g.tongue.noteNames(t[1])[0])
+	return capital(g.noteNames(t[1])[0])
 }
 
 // queueQuestion schedules the question's tones from at: for a degree, the
@@ -234,7 +236,7 @@ func (g *Game) resolveDegree(d tone, at float64, color rl.Color) float64 {
 		when := at + float64(i)*resolveGap
 		g.player.Load(t.midi)
 		g.schedule = append(g.schedule, event{at: when, midi: t.midi})
-		g.speak(g.tongue.noteNames(t)[0], sayStyle{color: color, size: 40, down: 60, at: when})
+		g.speak(g.noteNames(t)[0], sayStyle{color: color, size: 40, down: 60, at: when})
 		g.wayNotes = append(g.wayNotes, wayNote{t: t, at: when})
 	}
 	return at + float64(len(g.wayHome(d))-1)*resolveGap
@@ -287,7 +289,7 @@ func (g *Game) compareDegree() {
 	yours := g.degreeTones(g.chosen, g.q.root)[1]
 	t2 := g.resolveDegree(yours, t1, colWrong) + ringTime
 	end := g.resolveDegree(g.q.tones[1], t2, colRight) + ringTime
-	name := func(t tone) string { return capital(g.tongue.noteNames(t)[0]) }
+	name := func(t tone) string { return capital(g.noteNames(t)[0]) }
 	g.compare = []segment{{t1, "du svara: " + name(yours)}, {t2, "rett: " + name(g.q.tones[1])}}
 	g.compareEnd = end
 }

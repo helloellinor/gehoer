@@ -1,4 +1,4 @@
-package game
+package localization
 
 // The game's texts, whole, in its three languages. Made from
 // localization.txt by «go run ./cmd/texts -apply»: rewrite a text
@@ -1643,15 +1643,6 @@ var catalog = []wholeText{
 		nn:  "Rette per intervall",
 		nb:  "Riktige per intervall",
 		en:  "Right per interval",
-	},
-
-	// ---- texts.go ----
-
-	{
-		key: "bokmål",
-		nn:  "bokmål",
-		nb:  "bokmål",
-		en:  "bokmål",
 	},
 
 	// ---- voice.go ----

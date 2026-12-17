@@ -97,11 +97,11 @@ func gameTexts() []text {
 	seen := map[string]bool{}
 	for _, f := range files {
 		base := filepath.Base(f)
-		// the word lists themselves, tests, and shader sources
-		// and the layout tool, which only a developer sees
-		if strings.HasSuffix(base, "_test.go") || base == "english.go" ||
-			base == "lang.go" || strings.Contains(base, "shader") ||
-			strings.HasPrefix(base, "catalog") ||
+		// tests, and shader sources and the layout tool, which only a
+		// developer sees (the word lists and the catalog lie in
+		// internal/localization)
+		if strings.HasSuffix(base, "_test.go") ||
+			strings.Contains(base, "shader") ||
 			base == "layouttool.go" || base == "panel.go" || base == "dials.go" {
 			continue
 		}

@@ -63,7 +63,7 @@ func (g *Game) newKeySigQ() {
 
 // keySigName is the name of the key asked: «Ess-dur», «c-moll».
 func (g *Game) keySigName() string {
-	major, minor := g.tongue.circleNames()
+	major, minor := g.tongue.CircleNames()
 	if g.keySig.minor {
 		return minor[g.keySig.place] + "-moll"
 	}
@@ -186,7 +186,7 @@ func (g *Game) keySigLayout() keySigLayout {
 // keySigSpots are the answers: both rings when the key is asked, the
 // outer ring alone, named by its signs, when the signs are.
 func (g *Game) keySigSpots() []button {
-	major, minor := g.tongue.circleNames()
+	major, minor := g.tongue.CircleNames()
 	var out []button
 	for ring := range 2 {
 		if ring == 1 && g.keySig.toSign {
