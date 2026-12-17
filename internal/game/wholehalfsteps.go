@@ -24,12 +24,24 @@ import (
 // stepSemis are the semitones of the major scale above do.
 var stepSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
 
+// stepQ is the question on the ladder, as keySigQ is for Faste
+// forteikn: all of it in one place, off the Game.
+type stepQ struct {
+	d         int  // diatonic of the lower note
+	bass      bool // this question is in the F clef
+	down      bool // the pair sounds high, then low
+	shown     bool // answered: the ladder is revealed
+	choseHalf bool // the answer given
+	asked     int  // questions asked
+	right     int  // answered right
+}
+
 // startStep opens the tone ladder and asks the first question.
 // Lesson n: 0 in the G clef, 1 in the F clef, 2 either, drawn anew.
 func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
 	g.kind = kindInterval
-	g.stepAsked, g.stepRight = 0, 0
+	g.step = stepQ{}
 	g.screen = screenStep
 	g.newStepQ()
 }
@@ -45,9 +57,9 @@ func (g *Game) stepAt(p int) bool {
 // Half and whole steps come equally often: the kind is drawn first,
 // then a pair of that kind (E–F and B–C are the half steps).
 func (g *Game) newStepQ() {
-	g.stepBass = g.lessonNo == 1 || g.lessonNo == 2 && rand.Intn(2) == 0
+	g.step.bass = g.lessonNo == 1 || g.lessonNo == 2 && rand.Intn(2) == 0
 	lo, hi := 26, 42 // A3..C6, diatonic
-	if g.stepBass {
+	if g.step.bass {
 		lo, hi = 14, 30 // C2..E4
 	}
 	half := rand.Intn(2) == 0
@@ -57,9 +69,9 @@ func (g *Game) newStepQ() {
 			pairs = append(pairs, d)
 		}
 	}
-	g.stepD = pairs[rand.Intn(len(pairs))]
-	g.stepDown = rand.Intn(2) == 0
-	g.stepShown = false
+	g.step.d = pairs[rand.Intn(len(pairs))]
+	g.step.down = rand.Intn(2) == 0
+	g.step.shown = false
 	g.playStepPair()
 }
 
@@ -73,14 +85,14 @@ func diatonicMidi(d int) int {
 }
 
 // stepIsHalf reports whether the asked pair is a half step.
-func (g *Game) stepIsHalf() bool { return halfAbove(g.stepD) }
+func (g *Game) stepIsHalf() bool { return halfAbove(g.step.d) }
 
 // stepPair is the pair's two diatonics in the order they sound.
 func (g *Game) stepPair() [2]int {
-	if g.stepDown {
-		return [2]int{g.stepD + 1, g.stepD}
+	if g.step.down {
+		return [2]int{g.step.d + 1, g.step.d}
 	}
-	return [2]int{g.stepD, g.stepD + 1}
+	return [2]int{g.step.d, g.step.d + 1}
 }
 
 // playStepPair sounds the two tones in order, half a beat apart.
@@ -96,15 +108,17 @@ func (g *Game) playStepPair() {
 
 // answerStep judges the answer and reveals the ladder.
 func (g *Game) answerStep(half bool) {
-	if g.stepShown {
+	if g.step.shown {
 		return
 	}
-	g.stepShown = true
-	g.stepChoseHalf = half
-	g.stepAsked++
-	if half == g.stepIsHalf() {
-		g.stepRight++
+	g.step.shown = true
+	g.step.choseHalf = half
+	g.step.asked++
+	right := half == g.stepIsHalf()
+	if right {
+		g.step.right++
 	}
+	g.counted(right) // the funnel and the daily goal, as every answer
 	g.playStepPair() // hear it again as the ladder shows the truth
 }
 
@@ -172,7 +186,7 @@ func (g *Game) updateStep() {
 	if keyHit(rl.KeySpace) || pressed(l.replay) {
 		g.playStepPair()
 	}
-	if !g.stepShown {
+	if !g.step.shown {
 		if keyHit(numberKeys[0]) || pressed(l.half) {
 			g.answerStep(true)
 		} else if keyHit(numberKeys[1]) || pressed(l.whole) {
@@ -201,7 +215,7 @@ func (g *Game) drawStep() {
 		g.panel(l.ansPanel)
 	}
 	g.drawHonestStaff(l.top, l.bottom)
-	if g.stepShown {
+	if g.step.shown {
 		g.pressable(l.half, g.stepAnswerMood(true))
 		g.pressable(l.whole, g.stepAnswerMood(false))
 		g.pressable(l.next, primary)
@@ -219,7 +233,7 @@ func (g *Game) stepAnswerMood(thisHalf bool) mood {
 	switch {
 	case thisHalf == g.stepIsHalf():
 		return right
-	case g.stepChoseHalf == thisHalf:
+	case g.step.choseHalf == thisHalf:
 		return wrong
 	}
 	return neutral
@@ -244,26 +258,26 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one
 	var halves []int
-	for d := g.stepD - 14; d <= g.stepD+14; d++ {
+	for d := g.step.d - 14; d <= g.step.d+14; d++ {
 		if p := g.pos(d); halfAbove(d) && p >= -1 && p <= 8 {
 			halves = append(halves, p)
 		}
 	}
 	gold := func(l int) renderer.Color {
 		for _, p := range halves { // a line a half step touches
-			if g.stepShown && (2*l == p || 2*l == p+1) {
+			if g.step.shown && (2*l == p || 2*l == p+1) {
 				return inkStar
 			}
 		}
 		return staffInk
 	}
 	clef := "gClef"
-	if g.stepBass {
+	if g.step.bass {
 		clef = "fClef"
 	}
 	sb := g.drawStaffBlock(width, clef, pl.staff, gold)
 	defer sb.done()
-	if g.stepShown {
+	if g.step.shown {
 		// the half steps are gaps, not lines: a gold strip from the
 		// lower place to the upper, E–F and H–C
 		for _, p := range halves {
@@ -276,9 +290,9 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 		}
 	}
 	ink := staffInk
-	if g.stepShown {
+	if g.step.shown {
 		ink = inkWrong
-		if g.stepChoseHalf == g.stepIsHalf() {
+		if g.step.choseHalf == g.stepIsHalf() {
 			ink = inkRight
 		}
 	}
