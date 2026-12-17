@@ -139,6 +139,7 @@ and `_touch.go` are the two layouts.
     internal/localization  note and interval names
     internal/files         reading the game's files, saving its state
     internal/threads       starting work on a thread, where there are any
+    internal/funnel        marks where a player has come (web build only)
     internal/units, settings   small shared values
 
 ## The browser build
@@ -152,6 +153,8 @@ and `_touch.go` are the two layouts.
     web/wasm/platform.js     what the page tells the game (dark mode,
                             fingers, back, language)
     web/wasm/start.js    fetches the game with the loading picture
+    web/wasm/funnel.js     sends the funnel's events to the server: the
+                            load, the sound, screens, answers, frames/s
     web/wasm/report.js     measuring: sends the program's lines back
     web/index.html          the page; cmd/webpage makes the build's page
                             and the teacher's page from it

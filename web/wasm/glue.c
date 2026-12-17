@@ -95,6 +95,12 @@ EM_JS(void, gehoer_ready, (void), {
 	if (Module.gameReady) Module.gameReady();
 });
 
+// an event for the funnel (web/wasm/funnel.js; internal/funnel)
+EM_JS(void, gehoer_funnel, (const char *event, int value), {
+	if (globalThis.gehoerFunnel)
+		globalThis.gehoerFunnel(UTF8ToString(event), value);
+});
+
 // frame draws one frame and keeps its time: every 120 frames the mean
 // and the worst are written out, for measuring (report.js sends them)
 static void frame(void) {

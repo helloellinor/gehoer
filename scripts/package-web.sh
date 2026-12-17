@@ -29,13 +29,15 @@ cp "$M/index.js" "$M/index.wasm" "$OUT/mus/"
 
 # a new name for every build, so a browser never runs an old one
 V=$(cat "$OUT/finger/index.wasm" "$OUT/mus/index.wasm" "$OUT/index.data" \
-	web/wasm/start.js web/loading.js web/account.js web/index.html \
-	web/teacher.html |
+	web/wasm/start.js web/wasm/funnel.js web/loading.js web/account.js \
+	web/index.html web/teacher.html |
 	shasum | cut -c1-12)
 
 # the page's own helpers, each asked for by the build's name
 sed -e "s|__V__|$V|" -e "s|\"./loading.js\"|\"./loading.js?v=$V\"|" \
+	-e "s|\"./funnel.js\"|\"./funnel.js?v=$V\"|" \
 	web/wasm/start.js > "$OUT/start.js"
+cp web/wasm/funnel.js "$OUT/"
 sed "s|\"./puff-worker.js\"|\"./puff-worker.js?v=$V\"|" \
 	web/loading.js > "$OUT/loading.js"
 cp web/account.js web/puff-worker.js "$OUT/"

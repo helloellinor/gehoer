@@ -57,6 +57,7 @@ func main() {
 	}
 	game.FitScreen()
 	g := game.New()
+	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 	if upright {
 		prefix = "ståande-"
 	}
