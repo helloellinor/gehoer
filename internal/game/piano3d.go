@@ -1002,20 +1002,6 @@ func pitchName(pc int) string {
 	return pitchNames[pc]
 }
 
-// pianoBackY is where the top of the rail behind the keys is drawn on the
-// canvas, when the piano is drawn into r.
-func pianoBackY(r rl.Rectangle) float32 {
-	scale, _ := viewScale()
-	w, h := int32(r.Width*scale), int32(r.Height*scale)
-	if w <= 0 || h <= 0 {
-		return r.Y
-	}
-	cam := pianoCamera(float32(w) / float32(h))
-	n := octaves(float32(w) / float32(h))
-	p := rl.GetWorldToScreenEx(rl.NewVector3(caseWide(n)/2, 0.75, -keyLen-0.5), cam, w, h)
-	return r.Y + p.Y/scale
-}
-
 // pianoFrontY is where the bottom of the case's front is drawn on
 // the canvas, when the piano is drawn into r.
 func pianoFrontY(r rl.Rectangle) float32 {

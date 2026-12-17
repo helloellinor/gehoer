@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"math"
 	"time"
 
 	"gehoer/internal/files"
@@ -465,31 +464,4 @@ func (g *Game) PreviewCollection() {
 // PreviewHome goes back to the home screen.
 func (g *Game) PreviewHome() {
 	g.screen, g.homeGroup, g.atPerformance = screenHome, -1, false
-}
-
-// colIce is the colour of a freeze: a day the streak survives unplayed.
-var colIce = rl.NewColor(110, 170, 225, 255)
-
-// drawSnowflake draws a freeze as a snowflake of radius r at (cx, cy):
-// three strokes through the middle, each with a little V near both ends.
-func drawSnowflake(cx, cy, r float32, c rl.Color) {
-	thick := max(1.5, r*0.2)
-	for k := 0; k < 3; k++ {
-		a := float64(k)*math.Pi/3 + math.Pi/2
-		dx, dy := float32(math.Cos(a)), float32(math.Sin(a))
-		rl.DrawLineEx(rl.NewVector2(cx-dx*r, cy-dy*r), rl.NewVector2(cx+dx*r, cy+dy*r), thick, c)
-		for _, end := range []float32{1, -1} {
-			// the V: from 0.6 of the way out, back towards the middle
-			mx, my := cx+dx*r*0.6*end, cy+dy*r*0.6*end
-			for _, side := range []float64{1, -1} {
-				b := a + side*math.Pi/4
-				if end < 0 {
-					b = a + math.Pi + side*math.Pi/4
-				}
-				ex, ey := float32(math.Cos(b))*r*0.35, float32(math.Sin(b))*r*0.35
-				rl.DrawLineEx(rl.NewVector2(mx, my), rl.NewVector2(mx+ex, my+ey), thick*0.8, c)
-			}
-		}
-		rl.DrawCircleV(rl.NewVector2(cx, cy), thick*0.6, c)
-	}
 }

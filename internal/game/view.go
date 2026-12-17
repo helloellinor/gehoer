@@ -617,9 +617,6 @@ func feedH() float32 { return 2*pad + (feedSize+lineSize)*textScale() + lineGap 
 // the feedback's text sizes and the space between its two lines
 const feedSize, lineSize, lineGap = 26, 20, 8
 
-// feedLine2 is where the feedback's second line starts.
-func feedLine2(y float32) float32 { return y + feedSize*textScale() + lineGap }
-
 // phoneChoices lays the answer buttons out on the answer panel, filling it.
 func (g *Game) phoneChoices(n int) []rl.Rectangle {
 	l := g.phone()
@@ -676,7 +673,8 @@ func drawBand(r rl.Rectangle, c corners, h, f float32, color rl.Color) {
 	// as one, to the last step short of the right corner
 	flatEnd := left + float32(math.Floor(float64((min(right-br, end)-left)/step)))*step
 	tris := shapeTris[:0]
-	for x, x2 := left, left; x < end; x = x2 {
+	var x2 float32 // where this step ends: set first thing in the loop
+	for x := left; x < end; x = x2 {
 		x2 = min(x+step, end)
 		if x >= left+bl && flatEnd > x2 {
 			x2 = flatEnd

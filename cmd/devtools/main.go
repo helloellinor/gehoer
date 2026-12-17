@@ -113,6 +113,7 @@ func dial(url string) (*socket, error) {
 		return nil, err
 	}
 	if res.StatusCode != 101 {
+		//lint:ignore ST1005 Chrome is a name, so the capital stays
 		return nil, fmt.Errorf("Chrome svara %s", res.Status)
 	}
 	return &socket{c: c, r: r}, nil

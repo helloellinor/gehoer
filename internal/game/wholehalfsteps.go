@@ -24,9 +24,6 @@ import (
 // stepSemis are the semitones of the major scale above do.
 var stepSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
 
-// stepNames are the movable-do names of the rungs, bottom do first.
-var stepNames = [...]string{"do", "re", "mi", "fa", "sol", "la", "ti", "do"}
-
 // startStep opens the tone ladder and asks the first question.
 // Lesson n: 0 in the G clef, 1 in the F clef, 2 either, drawn anew.
 func (g *Game) startStep(p, n int) {
@@ -161,30 +158,6 @@ func (g *Game) stepLayout() stepLayout {
 	return l
 }
 
-// stepRungs gives each rung's bar within the band top..bottom.
-// trueSpacing lays them out by semitone (the reveal); otherwise evenly
-// (the question, no giveaway).
-func (g *Game) stepRungs(trueSpacing bool, top, bottom float32) []button {
-	span := float32(stepSemis[len(stepSemis)-1])
-	unit := (bottom - top) / span
-	h := min(float32(50), unit*0.9) // tight rungs never touch
-	w := min(float32(360), ScreenWidth-2*margin2)
-	cx := ScreenWidth / 2
-	cc := corners{small, small, small, small}
-	var out []button
-	for i, s := range stepSemis {
-		frac := float32(i) / float32(len(stepSemis)-1)
-		if trueSpacing {
-			frac = float32(s) / span
-		}
-		y := bottom - (bottom-top)*frac
-		r := rl.NewRectangle(cx-w/2, y-h/2, w, h)
-		out = append(out, button{rect: r, label: stepNames[i],
-			corners: cc})
-	}
-	return out
-}
-
 // updateStep takes a tap: back, an answer, replay, or the next.
 func (g *Game) updateStep() {
 	g.pumpLater()
@@ -238,30 +211,6 @@ func (g *Game) drawStep() {
 		g.pressable(l.next, disabled)
 	}
 	g.pressable(l.replay, neutral)
-}
-
-// drawStepLadder draws the revealed ladder, the asked pair lit, the
-// gap between them named.
-func (g *Game) drawStepLadder(top, bottom float32) {
-	rungs := g.stepRungs(true, top, bottom)
-	cx := ScreenWidth / 2
-	rl.DrawLineEx(
-		rl.NewVector2(cx, rungs[0].rect.Y+rungs[0].rect.Height/2),
-		rl.NewVector2(cx, rungs[7].rect.Y+rungs[7].rect.Height/2),
-		3, colMuted)
-	for i, b := range rungs {
-		m := neutral
-		if i == g.stepI || i == g.stepI+1 {
-			m = indicative
-		}
-		g.pressable(b, m)
-	}
-	word := "heilt steg"
-	if g.stepIsHalf() {
-		word = "halvt steg"
-	}
-	a, b := rungs[g.stepI].rect, rungs[g.stepI+1].rect
-	g.text(word, a.X+a.Width+20, (a.Y+b.Y)/2, 26, colMuted)
 }
 
 // stepAnswerMood is the mood of an answer button after the reveal:

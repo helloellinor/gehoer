@@ -163,7 +163,7 @@ func pixelsOf(img *image.NRGBA) []color.RGBA {
 	px := make([]color.RGBA, b.Dx()*b.Dy())
 	for i := range px {
 		c := img.NRGBAAt(b.Min.X+i%b.Dx(), b.Min.Y+i/b.Dx())
-		px[i] = color.RGBA{c.R, c.G, c.B, c.A}
+		px[i] = color.RGBA(c)
 	}
 	return px
 }

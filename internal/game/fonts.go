@@ -149,12 +149,6 @@ func (g *kit) gehorSpace(size float32) float32 {
 // 4.024 em (see settings)
 const clefAbove, clefBelow = 4.392, 2.632
 
-// gehorAscent is how far the letters reach above the baseline: the top of the «h».
-func (g *kit) gehorAscent(size float32) float32 {
-	scale := size * textScale() / float32(g.logoFont.BaseSize)
-	return rl.GetGlyphAtlasRec(g.logoFont, 'h').Height * scale
-}
-
 // gehorAbove is how far the name reaches above its baseline: the clef's top.
 func (g *kit) gehorAbove(size float32) float32 {
 	return (1 + clefAbove) * g.gehorSpace(size)

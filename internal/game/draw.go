@@ -57,13 +57,12 @@ var backButton = button{rect: rl.NewRectangle(margin, 28, 130, 36), label: "Atte
 // shape, a label on the left and a control at the right end, «Lytt» on a
 // lesson and the value on a setting, of the same size. On the Mac the rows
 // stand inside the margin, from the same height down; on a phone they fill
-// the room under the header, never higher than menuRowMax.
+// the room under the header.
 // under the title, its line and the back button; the list scrolls
 const macRowTop, macRowH = 202, 44
 
 // macRowStep is a major third over a row: 55.4
 const macRowStep = macRowH * majorThird
-const menuRowMax = 110
 
 // menuRowH is the height of every row in a menu list with fingers: the
 // lessons and the settings alike. The list scrolls when they do not fit.
@@ -685,7 +684,6 @@ func (g *Game) drawProgram() {
 		if !open {
 			ink, muted = colFaint, colFaint
 		}
-		y := b.rect.Y + 9
 		if touch {
 			// number and title, and under them how it went
 			// the two lines as one block on the row's middle, from the
@@ -695,7 +693,7 @@ func (g *Game) drawProgram() {
 			// the stack of cards reaches a little below the digits
 			k := g.questionGlyphK(16)
 			bottom += (19*k-g.capHeight(g.textFont, 16))/2 + 1.5*k
-			y = b.rect.Y + b.rect.Height/2 - (top+bottom)/2
+			y := b.rect.Y + b.rect.Height/2 - (top+bottom)/2
 			// the number alone on the row's middle
 			mid := b.rect.Y + b.rect.Height/2 - g.capOffsetIn(g.textFont, 20) - g.capHeight(g.textFont, 20)/2
 			g.text(fmt.Sprintf("%d", i+1), b.rect.X+18, mid, 20, muted)
@@ -707,7 +705,9 @@ func (g *Game) drawProgram() {
 		}
 		// the Mac: number and title on the left, how it went on the right,
 		// their capitals on the row's middle
-		y = b.rect.Y + b.rect.Height/2 - g.capOffsetIn(g.textFont, 20) - g.capHeight(g.textFont, 20)/2
+		capMid := g.capOffsetIn(g.textFont, 20) +
+			g.capHeight(g.textFont, 20)/2
+		y := b.rect.Y + b.rect.Height/2 - capMid
 		g.text(fmt.Sprintf("%d", i+1), b.rect.X+18, y, 20, muted)
 		g.text(b.label, b.rect.X+60, y+(20-titleSize)*textScale()/2, titleSize, ink)
 		cy := y + g.capOffsetIn(g.textFont, 20) + g.capHeight(g.textFont, 20)/2
@@ -953,14 +953,6 @@ func (g *Game) drawReviewDone() {
 	}
 }
 
-var kindLabels = [...]string{"Intervall", "Akkord", "Skala", "Tonetrinn"}
-var rootNames = [...]string{"C", "D", "E", "F", "G", "A", "H"}
-
-// drawStar draws a five-pointed star centred on (cx, cy).
-func drawStar(cx, cy, r float32, color rl.Color) {
-	drawSugarStar(cx, cy, r*1.12, true)
-}
-
 // drawStarOf draws the star by a count of n stars: empty while there are
 // none, as a ball is a ring until it is won.
 func drawStarOf(cx, cy, r float32, n int) {
@@ -995,14 +987,6 @@ func (g *Game) drawStarChip(b button) {
 	cy := b.rect.Y + b.rect.Height/2
 	drawStarOf(x+r, cy, r, g.progress.Stars)
 	g.digits(count, x+2*r+12, cy-size*textScale()/2, size, colInk)
-}
-
-// drawStars shows the number of bonus stars, right-aligned at (right, y).
-func (g *core) drawStars(right, y float32) {
-	count := fmt.Sprint(g.progress.Stars)
-	w := g.textWidth(count, 20)
-	g.text(count, right-w, y, 20, colInk)
-	drawStarOf(right-w-16, y+10, 10, g.progress.Stars)
 }
 
 // macMenuEscY is where a Mac menu page's back button stands: escGap

@@ -359,14 +359,6 @@ func (g *Game) drawTimeBand(panel rl.Rectangle, c corners, now float64) {
 	drawBand(panel, c, 12, float32(left), col)
 }
 
-// drawHeart draws a heart centred on (cx, cy), r wide on each side.
-func drawHeart(cx, cy, r float32, color rl.Color) {
-	rr := r * 0.52
-	rl.DrawCircleV(rl.NewVector2(cx-rr*0.95, cy-rr*0.35), rr, color)
-	rl.DrawCircleV(rl.NewVector2(cx+rr*0.95, cy-rr*0.35), rr, color)
-	rl.DrawTriangle(rl.NewVector2(cx-r*0.98, cy-rr*0.1), rl.NewVector2(cx, cy+r), rl.NewVector2(cx+r*0.98, cy-rr*0.1), color)
-}
-
 // drawHearts draws the lives from (x, cy) to the right; the one just lost
 // swells and fades.
 func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
