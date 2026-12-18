@@ -11,6 +11,7 @@ import (
 	"gehoer/internal/engraver"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
 	"gehoer/internal/settings"
@@ -264,25 +265,25 @@ func New() *Game {
 	sound.Clave()
 	// the hearts of the game, full and lost, in both themes: painted the
 	// first time they are shown, each held up the game at that moment
-	sugars := []sugarKey{{c: look.Wrong, filled: true, heart: true}}
+	sugars := []material.SugarKey{{Colour: look.Wrong, Filled: true, Heart: true}}
 	for _, night := range []bool{false, true} {
 		sugars = append(sugars,
-			sugarKey{c: look.Wrong, heart: true, night: night},
+			material.SugarKey{Colour: look.Wrong, Heart: true, Night: night},
 			// the star on the staff after a right answer, and the
 			// empty one (Sak 199)
-			sugarKey{c: look.Star, star: true, night: night})
+			material.SugarKey{Colour: look.Star, Star: true, Night: night})
 	}
 	sugars = append(sugars,
-		sugarKey{c: look.Star, filled: true, star: true},
+		material.SugarKey{Colour: look.Star, Filled: true, Star: true},
 		// the balls of the answers, right and wrong
-		sugarKey{c: look.Right, filled: true},
-		sugarKey{c: look.Wrong, filled: true})
+		material.SugarKey{Colour: look.Right, Filled: true},
+		material.SugarKey{Colour: look.Wrong, Filled: true})
 	// they are worked out side by side, each on a thread of its own
 	// (bakedLater): wait here, under the loading picture, till all are
 	for ready := false; !ready; {
 		ready = true
 		for _, k := range sugars {
-			if sugarTexture(k).ID == 0 {
+			if material.SugarTexture(k).ID == 0 {
 				ready = false
 			}
 		}
@@ -392,7 +393,7 @@ func (g *Game) Run() {
 		g.intro.loaded = true
 	}
 	// sound due or playing: the web page draws every frame (loop_js.go)
-	busy = func() bool {
+	look.Busy = func() bool {
 		now := rl.GetTime()
 		return len(g.schedule) > 0 || g.voice.until > now ||
 			g.listenAt > now
@@ -401,7 +402,7 @@ func (g *Game) Run() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
 		look.Part("stickers")
-		storePuffs() // stickers kept the same, onto textures
+		material.StorePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.closed(rl.GetTime()) {
 			g.intro.frame() // the loading picture still covers the game
 			return

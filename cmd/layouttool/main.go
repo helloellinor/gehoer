@@ -18,6 +18,7 @@ import (
 
 	"gehoer/internal/game"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -171,8 +172,8 @@ func main() {
 				rl.SetWindowSize(phoneH/2+panelW, phoneW/2)
 			}
 		}
-		g.RenderPiano()   // the 3D piano, before the frame
-		game.StorePuffs() // and the stickers kept the same
+		g.RenderPiano()       // the 3D piano, before the frame
+		material.StorePuffs() // and the stickers kept the same
 		// drawing into the piano's own surface leaves raylib's view in
 		// points on a Retina screen; back to the window's pixels
 		w, h := int32(rl.GetRenderWidth()), int32(rl.GetRenderHeight())

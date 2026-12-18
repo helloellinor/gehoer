@@ -3,14 +3,11 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"syscall/js"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
-
-// busy tells whether sound is playing or due, so every frame is drawn on
-// time with it (Run sets it).
-var busy = func() bool { return false }
 
 // frameTimes is how long Go took over each frame it worked out, in ms,
 // until a test fetches them (gehoerStode, answerkey_js.go)
@@ -60,7 +57,7 @@ func loop(frame func()) {
 		page.Set("gehoerRamme", frameNo)
 		now := rl.GetTime()
 		n := page.Get("gehoerInndata").Float()
-		if n != lastInput || busy() {
+		if n != lastInput || look.Busy() {
 			lastInput = n
 			until = max(until, now+awake)
 		}

@@ -4,6 +4,7 @@ package game
 
 import (
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -19,11 +20,11 @@ func (g *core) escButton() button { return button{} }
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phone()
 	round := look.Corners{panelRound, panelRound, panelRound, panelRound}
-	look.DrawShape(l.dock, l.dockCorners, headColour())
+	look.DrawShape(l.dock, l.dockCorners, material.HeadColour())
 	g.drawGoldRim(l.panel, round, now) // a gold question
 	look.DrawShape(l.panel, round, look.ButtonFill)
 
-	look.DrawShape(l.head.panel, l.head.corners, headColour())
+	look.DrawShape(l.head.panel, l.head.corners, material.HeadColour())
 	back := backButton
 	back.onPanel = true
 	g.drawButton(back, look.ButtonFill, look.Ink, true)
@@ -132,7 +133,7 @@ func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
 	}
 	w := max(520, right-(textEnd+look.Pad))
 	board := rl.NewRectangle(right-w, hd.back.rect.Y, w, hd.back.rect.Height)
-	drawPuffy(board, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
+	material.DrawPuffy(board, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
 	return board.X + board.Width/2, board.Y + (board.Height-(feedSize+lineSize)*look.TextScale()-lineGap)/2
 }
 
@@ -187,9 +188,9 @@ func (g *Game) drawEditButton() {
 		fill, ink = look.Blue, look.White
 	}
 	down := held(b)
-	drawPuffy(b.rect, b.corners, fill, down)
+	material.DrawPuffy(b.rect, b.corners, fill, down)
 	if down {
-		b.rect.Y += sink
+		b.rect.Y += material.Sink
 	}
 	drawPencil(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, b.rect.Height*0.5, ink)
 }

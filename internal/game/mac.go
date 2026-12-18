@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -156,20 +157,20 @@ func (g *core) drawMacHomeStatus() {
 		glow.A, clear.A = uint8(150*done), 0
 		rl.DrawCircleGradient(int32(x+r), int32(cy), 2.4*r, glow, clear)
 	}
-	drawSugar(x+r, cy, r, sugarKey{c: colFlame, filled: p.playedToday(), flame: true}, rl.White)
+	material.DrawSugar(x+r, cy, r, material.SugarKey{Colour: colFlame, Filled: p.playedToday(), Flame: true}, rl.White)
 	if p.playedToday() {
-		drawSugar(x+r, cy, r, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
+		material.DrawSugar(x+r, cy, r, material.SugarKey{Colour: colFlameCore, Filled: true, Flame: true, Core: true}, rl.White)
 	}
 	ink := look.Ink
 	num(days, x+2*r+12, ink)
 
 	// the gear: a glyph to press, blue under the pointer
 	// in the name's satin metal (satin.go) when at rest
-	key := sugarKey{filled: true, gear: true, satin: homeMetal}
+	key := material.SugarKey{Filled: true, Gear: true, Satin: material.HomeMetal}
 	if rl.CheckCollisionPointRec(look.MousePos(), gear) {
-		key = sugarKey{c: look.Blue, filled: true, gear: true}
+		key = material.SugarKey{Colour: look.Blue, Filled: true, Gear: true}
 	}
-	drawSugar(gear.X+gear.Width/2, cy, float32(r), key, rl.White)
+	material.DrawSugar(gear.X+gear.Width/2, cy, float32(r), key, rl.White)
 }
 
 // macHomeStatusLeft is where the home screen's status row begins.
@@ -276,8 +277,8 @@ func (g *Game) macStatus(now float64) []macItem {
 			// of metal: as far from its edge to the ink over and
 			// under the note as to the sides (measured to the ink)
 			const m = 9
-			nl, nr := noteInk(note.flags)
-			top, bottom := noteInkV(note.flags)
+			nl, nr := noteInk(note.Flags)
+			top, bottom := noteInkV(note.Flags)
 			dl, dr := g.digitInk(shown, macDigits)
 			w := (nr-nl)*r + scoreGap*ts + dr - dl + 2*m*ts
 			h := (bottom-top)*r + 2*m*ts
@@ -292,8 +293,8 @@ func (g *Game) macStatus(now float64) []macItem {
 			false)
 		// set by their ink, as on the phone (scoreLayout)
 		noteX, numX := g.scoreLayout(base, r, shown, macDigits*f,
-			note.flags)
-		drawSugar(noteX, noteMid(cy, r, note.flags), r*beat, note,
+			note.Flags)
+		material.DrawSugar(noteX, noteMid(cy, r, note.Flags), r*beat, note,
 			rl.White)
 		ink := look.Ink
 		g.scoreDigits(shown, numX, g.digitsTop(cy, macDigits*f),

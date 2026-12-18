@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"path/filepath"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -19,19 +20,23 @@ func (g *Game) RenderSugarIcons(dir string, px int32) error {
 	s := float32(px)
 	r := s * 0.86 / 2 // drawSugar's radius for a glyph that fills the picture
 	icons := map[string]func(){
-		"stjerne":     func() { drawSugarStar(s/2, s/2, r, true) },
-		"stjerne-tom": func() { drawSugarStar(s/2, s/2, r, false) },
+		"stjerne":     func() { material.DrawSugarStar(s/2, s/2, r, true) },
+		"stjerne-tom": func() { material.DrawSugarStar(s/2, s/2, r, false) },
 		"flamme": func() {
-			drawSugar(s/2, s/2, r, sugarKey{c: colFlame, filled: true, flame: true}, rl.White)
-			drawSugar(s/2, s/2, r, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
+			material.DrawSugar(s/2, s/2, r, material.SugarKey{Colour: colFlame, Filled: true, Flame: true}, rl.White)
+			material.DrawSugar(s/2, s/2, r, material.SugarKey{Colour: colFlameCore, Filled: true, Flame: true, Core: true}, rl.White)
 		},
-		"flamme-tom": func() { drawSugar(s/2, s/2, r, sugarKey{c: colFlame, filled: false, flame: true}, rl.White) },
-		"note":       func() { drawSugar(s/2, s/2, r, sugarKey{c: look.Ink, filled: true, note: true, flags: 1}, rl.White) },
-		"rett":       func() { drawSugarBall(s/2, s/2, r, look.Right, true) },
-		"feil":       func() { drawSugarBall(s/2, s/2, r, look.Wrong, true) },
-		"bla":        func() { drawSugarBall(s/2, s/2, r, look.Blue, true) },
-		"bla-tom":    func() { drawSugarBall(s/2, s/2, r, look.Blue, false) },
-		"hjarte":     func() { drawSugarHeart(s/2, s/2, r, look.Wrong, true) },
+		"flamme-tom": func() {
+			material.DrawSugar(s/2, s/2, r, material.SugarKey{Colour: colFlame, Filled: false, Flame: true}, rl.White)
+		},
+		"note": func() {
+			material.DrawSugar(s/2, s/2, r, material.SugarKey{Colour: look.Ink, Filled: true, Note: true, Flags: 1}, rl.White)
+		},
+		"rett":    func() { material.DrawSugarBall(s/2, s/2, r, look.Right, true) },
+		"feil":    func() { material.DrawSugarBall(s/2, s/2, r, look.Wrong, true) },
+		"bla":     func() { material.DrawSugarBall(s/2, s/2, r, look.Blue, true) },
+		"bla-tom": func() { material.DrawSugarBall(s/2, s/2, r, look.Blue, false) },
+		"hjarte":  func() { material.DrawSugarHeart(s/2, s/2, r, look.Wrong, true) },
 		"kort": func() {
 			k := s / 40
 			cw, ch := s*0.55, s*0.72
@@ -49,10 +54,10 @@ func (g *Game) RenderSugarIcons(dir string, px int32) error {
 	}
 	// the score's note at each step of the combo: note-1 … note-5
 	for c := 1; c <= 5; c++ {
-		key := sugarKey{c: comboColour(c, 0), filled: true, note: true}
-		key.flags = c - 1
+		key := material.SugarKey{Colour: comboColour(c, 0), Filled: true, Note: true}
+		key.Flags = c - 1
 		icons[fmt.Sprintf("note-%d", c)] = func() {
-			drawSugar(s/2, s/2, r, key, rl.White)
+			material.DrawSugar(s/2, s/2, r, key, rl.White)
 		}
 	}
 	for name, paint := range icons {

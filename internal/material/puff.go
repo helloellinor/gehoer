@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"gehoer/internal/look"
@@ -14,8 +14,8 @@ import (
 // casts only a faint shade). Pressed, it sinks: the glow goes and it moves
 // down a little. Panels stay flat: they are the paper the stickers sit on.
 
-// roundCorners gives the corners raylib draws for a roundness.
-func roundCorners(r rl.Rectangle, roundness float32) look.Corners {
+// RoundCorners gives the corners raylib draws for a roundness.
+func RoundCorners(r rl.Rectangle, roundness float32) look.Corners {
 	k := roundness * min(r.Width, r.Height) / 2
 	return look.Corners{k, k, k, k}
 }
@@ -23,10 +23,10 @@ func roundCorners(r rl.Rectangle, roundness float32) look.Corners {
 // pale reports whether a colour is light, like the keys and the panels.
 func pale(c rl.Color) bool { return int(c.R)+int(c.G)+int(c.B) > 600 }
 
-// sink is how far a sticker goes down while pressed: under a finger, which
+// Sink is how far a sticker goes down while pressed: under a finger, which
 // hides most of it, two units; under the pointer, where it is seen whole,
 // one, so it gives without dropping away.
-var sink = func() float32 {
+var Sink = func() float32 {
 	if look.Touch {
 		return 2
 	}
@@ -34,13 +34,13 @@ var sink = func() float32 {
 }()
 
 // drawPuffy draws a raised sticker in the shape r with corners c.
-// headColour is the panel under a page's title: as dark as the rows'
+// HeadColour is the panel under a page's title: as dark as the rows'
 // and cards' plastic, so only the back button on it is light (Sak 157).
-func headColour() rl.Color {
-	return look.Mix(look.ButtonFill, rl.Black, pressedDarken)
+func HeadColour() rl.Color {
+	return look.Mix(look.ButtonFill, rl.Black, PressedDarken)
 }
 
-func drawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
+func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 	look.BeginFans()
 	defer look.EndFans()
 	// the glow: its own colour under a coloured thing, a faint shade under a
@@ -55,7 +55,7 @@ func drawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 	bl := buttonLookOf(pressed)
 	shadeKind := bl.shadeKind
 	if bl.sinks {
-		r.Y += sink
+		r.Y += Sink
 	}
 	if bl.shrink > 0 { // smaller, about its middle
 		dx, dy := r.Width*bl.shrink/2, r.Height*bl.shrink/2
@@ -101,22 +101,22 @@ func puffLayers(r rl.Rectangle) [3]rl.Rectangle {
 	}
 }
 
-// metal is a polished metal as a gradient top to bottom: bands of light
+// MetalColours is a polished MetalColours as a gradient top to bottom: bands of light
 // and shade in its own warm tones, as gold, silver and bronze mirror the
 // room; the last is its darkest, for a glyph on it.
-type metal []rl.Color
+type MetalColours []rl.Color
 
 var (
-	metalBronze = metal{hex(0x8c5221), hex(0xf0b98a), hex(0xa0612e),
-		hex(0xe8ae7c), hex(0x7a4519), hex(0x5a3010)}
-	metalSilver = metal{hex(0x8a8a8c), hex(0xf4f4f4), hex(0x9a9a9c),
-		hex(0xe6e6e6), hex(0x7c7c7e), hex(0x4a4a4c)}
-	metalGold = metal{hex(0xbf953f), hex(0xfcf6ba), hex(0xb38728),
-		hex(0xfbf5b7), hex(0xaa771c), hex(0x6e4a0c)}
+	MetalBronze = MetalColours{Hex(0x8c5221), Hex(0xf0b98a), Hex(0xa0612e),
+		Hex(0xe8ae7c), Hex(0x7a4519), Hex(0x5a3010)}
+	MetalSilver = MetalColours{Hex(0x8a8a8c), Hex(0xf4f4f4), Hex(0x9a9a9c),
+		Hex(0xe6e6e6), Hex(0x7c7c7e), Hex(0x4a4a4c)}
+	MetalGold = MetalColours{Hex(0xbf953f), Hex(0xfcf6ba), Hex(0xb38728),
+		Hex(0xfbf5b7), Hex(0xaa771c), Hex(0x6e4a0c)}
 )
 
-// hex is a colour written as 0xrrggbb.
-func hex(v uint32) rl.Color {
+// Hex is a colour written as 0xrrggbb.
+func Hex(v uint32) rl.Color {
 	return rl.NewColor(uint8(v>>16), uint8(v>>8), uint8(v), 255)
 }
 
@@ -126,12 +126,12 @@ func u8(v float64) uint8 { return uint8(max(0, min(1, v))*255 + 0.5) }
 // puffColours are a sticker's face and its two lips.
 type puffColours [3]rl.Color
 
-// drawCutout cuts the window r out of the cushion of a row in row's
+// DrawCutout cuts the window r out of the cushion of a row in row's
 // colour. The row's surface bends down into the hole over the same
 // rounded edge as its outside has (button.go), lit the other way
 // round; in the hole, where nothing is raised, lies only the flat
 // colour fill (Sak 155).
-func drawCutout(r rl.Rectangle, c look.Corners, fill rl.Color) {
+func DrawCutout(r rl.Rectangle, c look.Corners, fill rl.Color) {
 	// the edge lies round the hole: as broad as a button's own edge
 	g := float32(buttonEdge * pressedDepth)
 	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)

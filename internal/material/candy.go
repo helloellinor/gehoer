@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"fmt"
@@ -6,7 +6,6 @@ import (
 	"math"
 
 	"gehoer/internal/look"
-	"gehoer/internal/material"
 	"gehoer/internal/threads"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -27,38 +26,50 @@ const (
 	sugarN  = sugarPx * sugarSS
 )
 
-type sugarKey struct {
-	c        rl.Color
-	filled   bool
-	heart    bool
-	star     bool
-	flame    bool
-	core     bool // the yellow heart of the flame, drawn over it
-	gear     bool // a cog, for the settings
-	note     bool // a note, for the score
-	metal    bool // polished metal (gold, silver, bronze), not candy
-	bevelled bool // that metal bevelled, as the score box (metalLook 1)
-	blend    bool // mirror and bevel together (metalLook 2)
-	flags    int  // the note's flags: 0 a crotchet, 1 an eighth … 4
-	hub      bool // the cog round the camera: a wide hub
-	night    bool // an empty one in the dark theme: its glass dark, not pale
-	emboss   bool // satin metal as a plate, the shape struck into it
-	// satin: in this satin metal (satin.go), not candy
-	satin string
+type SugarKey struct {
+	Colour   rl.Color
+	Filled   bool
+	Heart    bool
+	Star     bool
+	Flame    bool
+	Core     bool // the yellow heart of the flame, drawn over it
+	Gear     bool // a cog, for the settings
+	Note     bool // a note, for the score
+	Metal    bool // polished metal (gold, silver, bronze), not candy
+	Bevelled bool // that metal bevelled, as the score box (metalLook 1)
+	Blend    bool // mirror and bevel together (metalLook 2)
+	Flags    int  // the note's flags: 0 a crotchet, 1 an eighth … 4
+	Hub      bool // the cog round the camera: a wide hub
+	Night    bool // an empty one in the dark theme: its glass dark, not pale
+	Emboss   bool // satin metal as a plate, the shape struck into it
+	// Satin: in this Satin metal (Satin.go), not candy
+	Satin string
 }
 
-var sugarCache = map[sugarKey]rl.Texture2D{}
+// bakeName is the key as it names its baked picture: written as %+v
+// wrote it when the fields had small letters, so the pictures baked
+// then are found still.
+func (k SugarKey) bakeName() string {
+	return fmt.Sprintf("{c:%+v filled:%v heart:%v star:%v flame:%v"+
+		" core:%v gear:%v note:%v metal:%v bevelled:%v blend:%v"+
+		" flags:%v hub:%v night:%v emboss:%v satin:%v}",
+		k.Colour, k.Filled, k.Heart, k.Star, k.Flame, k.Core, k.Gear,
+		k.Note, k.Metal, k.Bevelled, k.Blend, k.Flags, k.Hub, k.Night,
+		k.Emboss, k.Satin)
+}
+
+var SugarCache = map[SugarKey]rl.Texture2D{}
 
 type rgba struct{ r, g, b, a float64 } // premultiplied
 
 func solid(c [3]float64, a float64) rgba { return rgba{c[0] * a, c[1] * a, c[2] * a, a} }
 
-func light(c rl.Color, k float64) [3]float64 {
+func Light(c rl.Color, k float64) [3]float64 {
 	f := func(v uint8) float64 { x := float64(v) / 255; return x + (1-x)*k }
 	return [3]float64{f(c.R), f(c.G), f(c.B)}
 }
 
-func dark(c rl.Color, k float64) [3]float64 {
+func Dark(c rl.Color, k float64) [3]float64 {
 	f := func(v uint8) float64 { return float64(v) / 255 * (1 - k) }
 	return [3]float64{f(c.R), f(c.G), f(c.B)}
 }
@@ -107,18 +118,18 @@ func polyDist(x, y float64, p [10][2]float64) float64 {
 	return d
 }
 
-// inShape reports whether a point (in texture pixels) lies in the shape of
+// InShape reports whether a point (in texture pixels) lies in the shape of
 // size s, scaled by f about its middle (f < 1 for the inner edge of a rim).
-func inShape(key sugarKey, x, y, s, f float64) bool {
+func InShape(key SugarKey, x, y, s, f float64) bool {
 	r := s / 2 * 0.86
 	cx, cy := s/2, s/2
 	x, y = cx+(x-cx)/f, cy+(y-cy)/f
 	switch {
-	case key.heart:
+	case key.Heart:
 		return heartDist(x, y, cx, cy, r) <= 0
-	case key.flame:
-		return inFlame(x, y, cx, cy, r, key.core)
-	case key.note:
+	case key.Flame:
+		return inFlame(x, y, cx, cy, r, key.Core)
+	case key.Note:
 		// a note: a tilted head, its stem up the right, and its flags
 		// one under the other down the stem
 		hx, hy := cx-r*0.28, cy+r*0.58
@@ -132,10 +143,10 @@ func inShape(key sugarKey, x, y, s, f float64) bool {
 		if x >= cx+r*0.02 && x <= cx+r*0.17 && y >= cy-r*0.98 && y <= cy+r*0.5 {
 			return true
 		}
-		if key.flags == 1 {
+		if key.Flags == 1 {
 			return inFlag(x, y, cx, cy, r) // the eighth note's own
 		}
-		for k := range key.flags {
+		for k := range key.Flags {
 			// more: thin ones, each lower down the stem, with room
 			// between them
 			if inThinFlag(x, y-r*0.27*float64(k), cx, cy, r) {
@@ -143,18 +154,18 @@ func inShape(key sugarKey, x, y, s, f float64) bool {
 			}
 		}
 		return false
-	case key.gear:
+	case key.Gear:
 		// eight rounded teeth round a ring, a hole in the middle
 		d := math.Hypot(x-cx, y-cy)
 		a := math.Atan2(y-cy, x-cx)
 		hole, teeth, broad := 0.3, 8.0, 0.15
-		if key.hub {
+		if key.Hub {
 			// round the camera: more teeth, and broader, so it reads as a cog and not a sun
-			hole, teeth, broad = gearHub, 10, 0.5
+			hole, teeth, broad = GearHub, 10, 0.5
 		}
 		t := math.Max(0, math.Min(1, (math.Cos(teeth*a)+broad)*1.6))
 		return d <= r*(0.74+0.26*t) && d >= r*hole
-	case key.star:
+	case key.Star:
 		round := r * 0.1
 		return polyDist(x, y+r*0.05, starCorners(cx, cy, r-round))-round <= 0
 	}
@@ -231,30 +242,27 @@ func inPoly(x, y float64, p [][2]float64) bool {
 	return in
 }
 
-// ramp is material.Ramp: a blend through colours at stops, at t.
-var ramp = material.Ramp
-
 // insideDistance is material.InsideDistance on a square of side n.
 func insideDistance(mask []bool, n int) []float64 {
-	return material.InsideDistance(mask, n, n)
+	return InsideDistance(mask, n, n)
 }
 
-// sugarTexture paints a ball, heart or star once: the mask of the shape,
+// SugarTexture paints a ball, heart or star once: the mask of the shape,
 // its height as a cushion, the light on that cushion, and 4 × 4 samples a
 // pixel taken together.
-func sugarTexture(key sugarKey) rl.Texture2D {
-	if t, ok := sugarCache[key]; ok {
+func SugarTexture(key SugarKey) rl.Texture2D {
+	if t, ok := SugarCache[key]; ok {
 		return t
 	}
-	if key.satin != "" { // metal: worked out by pute
+	if key.Satin != "" { // metal: worked out by pute
 		t := satinSugar(key)
 		if t.ID != 0 { // 0: still worked out (bakedLater)
-			sugarCache[key] = t
+			SugarCache[key] = t
 		}
 		return t
 	}
 	name := look.Fingerprint(14695981039346656037)
-	name.Text(fmt.Sprintf("%+v", key))
+	name.Text(key.bakeName())
 	work := func() []color.RGBA { return sugarPixels(key) }
 	px := look.BakedLater(fmt.Sprintf("candy-%x", uint64(name)),
 		sugarPx, sugarPx, work)
@@ -264,13 +272,13 @@ func sugarTexture(key sugarKey) rl.Texture2D {
 	t := look.PixelTexture(sugarPx, sugarPx, px)
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
-	sugarCache[key] = t
+	SugarCache[key] = t
 	return t
 }
 
 // sugarPixels works sugarTexture's picture out. No raylib in it: it
 // runs on a thread of its own (bakedLater).
-func sugarPixels(key sugarKey) []color.RGBA {
+func sugarPixels(key SugarKey) []color.RGBA {
 	const n, s = sugarN, float64(sugarPx)
 	r := s / 2 * 0.86
 	body := make([]bool, n*n)            // what is puffed up: the whole shape, or the rim
@@ -280,12 +288,12 @@ func sugarPixels(key sugarKey) []color.RGBA {
 			py := (float64(y) + 0.5) / sugarSS
 			for x := 0; x < n; x++ {
 				px := (float64(x) + 0.5) / sugarSS
-				body[y*n+x] = inShape(key, px, py, s, 1)
+				body[y*n+x] = InShape(key, px, py, s, 1)
 			}
 		}
 	})
 	rim := r * 0.2 * sugarSS // the width of an empty one's rim, the same all round
-	if !key.filled {
+	if !key.Filled {
 		// the rim is all that lies within its width of the edge; the rest is glass
 		for i, d := range insideDistance(body, n) {
 			if body[i] && d >= rim {
@@ -298,17 +306,17 @@ func sugarPixels(key sugarKey) []color.RGBA {
 	// puffed less; an empty rim is a round tube
 	depth := r * sugarSS
 	switch {
-	case !key.filled:
+	case !key.Filled:
 		depth = rim / 2
-	case key.heart:
+	case key.Heart:
 		depth = r * 0.62 * sugarSS
-	case key.star:
+	case key.Star:
 		depth = r * 0.42 * sugarSS
-	case key.flame:
+	case key.Flame:
 		depth = r * 0.5 * sugarSS
-	case key.gear:
+	case key.Gear:
 		depth = r * 0.22 * sugarSS
-	case key.note:
+	case key.Note:
 		depth = r * 0.16 * sugarSS
 	}
 	height := make([]float64, n*n)
@@ -328,28 +336,28 @@ func sugarPixels(key sugarKey) []color.RGBA {
 	hx, hy, hz := lx, ly, lz+1
 	hl := math.Sqrt(hx*hx + hy*hy + hz*hz)
 	hx, hy, hz = hx/hl, hy/hl, hz/hl
-	shades := [][3]float64{dark(key.c, 0.42), dark(key.c, 0.12),
-		light(key.c, 0), light(key.c, 0.3)}
+	shades := [][3]float64{Dark(key.Colour, 0.42), Dark(key.Colour, 0.12),
+		Light(key.Colour, 0), Light(key.Colour, 0.3)}
 	stops := []float64{0, 0.35, 0.75, 1} // made here: kernels cannot
 	// paint is the colour where the surface faces (nx, ny, nz), and its
 	// shine: candy lit from the top left, or polished metal
 	paint := func(nx, ny, nz float64) ([3]float64, float64) {
-		if key.metal {
-			if key.bevelled {
-				return bevelShade(key.c, nx, ny, nz), 0
+		if key.Metal {
+			if key.Bevelled {
+				return bevelShade(key.Colour, nx, ny, nz), 0
 			}
-			if key.blend {
+			if key.Blend {
 				rim := math.Max(0, (0.45-nz)/0.45) // the edge
-				return blendShade(key.c, nx, ny, nz, rim), 0
+				return blendShade(key.Colour, nx, ny, nz, rim), 0
 			}
-			return metalShade(key.c, nx, ny, nz), 0 // its own glint
+			return metalShade(key.Colour, nx, ny, nz), 0 // its own glint
 		}
 		diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
 		spec := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), 60)
-		return ramp(shades, stops, diffuse), spec
+		return Ramp(shades, stops, diffuse), spec
 	}
 
-	pixels := look.BlankPixels(sugarPx, sugarPx, rl.NewColor(key.c.R, key.c.G, key.c.B, 0))
+	pixels := look.BlankPixels(sugarPx, sugarPx, rl.NewColor(key.Colour.R, key.Colour.G, key.Colour.B, 0))
 	threads.For(sugarPx, func(_, lo, hi int) { // a kernel: rows
 		for py := lo; py < hi; py++ {
 			for px := 0; px < sugarPx; px++ {
@@ -360,9 +368,9 @@ func sugarPixels(key sugarKey) []color.RGBA {
 						i := y*n + x
 						switch {
 						case glass[i]:
-							c := solid(light(key.c, 0.82), 0.5)
-							if key.night {
-								c = solid(dark(key.c, 0.7), 0.4) // in the dark, dark glass
+							c := solid(Light(key.Colour, 0.82), 0.5)
+							if key.Night {
+								c = solid(Dark(key.Colour, 0.7), 0.4) // in the dark, dark glass
 							}
 							sum = rgba{sum.r + c.r, sum.g + c.g, sum.b + c.b, sum.a + c.a}
 						case body[i]:
@@ -401,14 +409,14 @@ func metalShade(c rl.Color, nx, ny, nz float64) [3]float64 {
 	// the eye looks along -z: the reflected ray's height is -2·nz·ny
 	up := -2 * nz * ny // > 0: it sees the sky
 	stops := [][3]float64{
-		dark(c, 0.55),  // the floor, far below
-		light(c, 0.1),  // the floor near the horizon
-		dark(c, 0.72),  // the horizon: the darkest band
-		light(c, 0.35), // the sky low
-		light(c, 0.85), // the sky high: nearly white
+		Dark(c, 0.55),  // the floor, far below
+		Light(c, 0.1),  // the floor near the horizon
+		Dark(c, 0.72),  // the horizon: the darkest band
+		Light(c, 0.35), // the sky low
+		Light(c, 0.85), // the sky high: nearly white
 	}
 	t := math.Max(0, math.Min(1, (up+1)/2))
-	col := ramp(stops, []float64{0, 0.42, 0.5, 0.6, 1}, t)
+	col := Ramp(stops, []float64{0, 0.42, 0.5, 0.6, 1}, t)
 	// the body: lit from the top left, darker turned away, so it reads
 	// round and not as a flat disc
 	body := math.Max(0, -0.45*nx-0.6*ny+0.66*nz)
@@ -428,14 +436,14 @@ func metalShade(c rl.Color, nx, ny, nz float64) [3]float64 {
 func blendShade(c rl.Color, nx, ny, nz, edge float64) [3]float64 {
 	up := -2 * nz * ny
 	stops := [][3]float64{
-		dark(c, 0.35),  // the floor
-		light(c, 0.05), // near the horizon
-		dark(c, 0.25),  // the horizon, soft
-		light(c, 0.3),  // the sky low
-		light(c, 0.7),  // the sky high
+		Dark(c, 0.35),  // the floor
+		Light(c, 0.05), // near the horizon
+		Dark(c, 0.25),  // the horizon, soft
+		Light(c, 0.3),  // the sky low
+		Light(c, 0.7),  // the sky high
 	}
 	t := math.Max(0, math.Min(1, (up+1)/2))
-	col := ramp(stops, []float64{0, 0.3, 0.5, 0.7, 1}, t)
+	col := Ramp(stops, []float64{0, 0.3, 0.5, 0.7, 1}, t)
 	body := math.Max(0, -0.45*nx-0.6*ny+0.66*nz)
 	for k := range col {
 		col[k] *= 0.75 + 0.3*body
@@ -445,7 +453,7 @@ func blendShade(c rl.Color, nx, ny, nz, edge float64) [3]float64 {
 		if toLight > 0 {
 			col = mixIn(col, [3]float64{1, 1, 1}, 0.55*edge)
 		} else {
-			col = mixIn(col, dark(c, 0.55), 0.6*edge)
+			col = mixIn(col, Dark(c, 0.55), 0.6*edge)
 		}
 	}
 	glint := math.Pow(math.Max(0, nz*0.6-ny*0.55-nx*0.4), 24)
@@ -457,49 +465,49 @@ func blendShade(c rl.Color, nx, ny, nz, edge float64) [3]float64 {
 // and round its edge a bevel, bright where it turns to the top left,
 // dark where it turns away.
 func bevelShade(c rl.Color, nx, ny, nz float64) [3]float64 {
-	col := ramp([][3]float64{light(c, 0.45), light(c, 0), dark(c, 0.15)},
+	col := Ramp([][3]float64{Light(c, 0.45), Light(c, 0), Dark(c, 0.15)},
 		[]float64{0, 0.5, 1}, (ny*nz+1)/2)
 	if nz < 0.8 { // the bevel
 		if -nx-ny > 0 {
 			return mixIn(col, [3]float64{1, 1, 1}, 0.6)
 		}
-		return mixIn(col, dark(c, 0.55), 0.7)
+		return mixIn(col, Dark(c, 0.55), 0.7)
 	}
 	return col
 }
 
-// drawSugar draws a candy shape whose body has radius r at (cx, cy).
-func drawSugar(cx, cy, r float32, key sugarKey, tint rl.Color) {
-	key.night = look.Dark && !key.filled
+// DrawSugar draws a candy shape whose body has radius r at (cx, cy).
+func DrawSugar(cx, cy, r float32, key SugarKey, tint rl.Color) {
+	key.Night = look.Dark && !key.Filled
 	size := 2 * r / 0.86
 	if sugarShaderOn && sugarByShader(key) &&
 		drawSugarQuad(cx-size/2, cy-size/2, size, key, tint) {
 		return // by the graphics card (candyshader.go)
 	}
-	t := sugarTexture(key)
+	t := SugarTexture(key)
 	if t.ID == 0 {
 		return // worked out on a thread: drawn when it is done
 	}
 	rl.DrawTexturePro(t, rl.NewRectangle(0, 0, sugarPx, sugarPx), rl.NewRectangle(cx-size/2, cy-size/2, size, size), rl.Vector2{}, 0, tint)
 }
 
-func drawSugarHeart(cx, cy, r float32, c rl.Color, filled bool) {
-	drawSugar(cx, cy, r, sugarKey{c: c, filled: filled, heart: true}, rl.White)
+func DrawSugarHeart(cx, cy, r float32, c rl.Color, filled bool) {
+	DrawSugar(cx, cy, r, SugarKey{Colour: c, Filled: filled, Heart: true}, rl.White)
 }
 
-func drawSugarBall(cx, cy, r float32, c rl.Color, filled bool) {
-	drawSugar(cx, cy, r, sugarKey{c: c, filled: filled}, rl.White)
+func DrawSugarBall(cx, cy, r float32, c rl.Color, filled bool) {
+	DrawSugar(cx, cy, r, SugarKey{Colour: c, Filled: filled}, rl.White)
 }
 
-func drawSugarStar(cx, cy, r float32, filled bool) {
-	drawSugar(cx, cy, r, sugarKey{c: look.Star, filled: filled, star: true}, rl.White)
+func DrawSugarStar(cx, cy, r float32, filled bool) {
+	DrawSugar(cx, cy, r, SugarKey{Colour: look.Star, Filled: filled, Star: true}, rl.White)
 }
 
-// drawSugarBar draws a stick of candy in r: a ball cut in half for its two
+// DrawSugarBar draws a stick of candy in r: a ball cut in half for its two
 // ends, its middle drawn out between them, so it is lit like the balls.
 // Upright when r is taller than wide.
-func drawSugarBar(r rl.Rectangle, c rl.Color) {
-	t := sugarTexture(sugarKey{c: c, filled: true})
+func DrawSugarBar(r rl.Rectangle, c rl.Color) {
+	t := SugarTexture(SugarKey{Colour: c, Filled: true})
 	if t.ID == 0 {
 		return // worked out on a thread: drawn when it is done
 	}

@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"math"
 	"time"
 
@@ -355,7 +356,7 @@ func (g *core) drawHome() {
 				fill = look.HoverOf(look.InkFill)
 			}
 		}
-		cc := roundCorners(b.rect, 0.1)
+		cc := material.RoundCorners(b.rect, 0.1)
 		if look.Touch {
 			cc = look.ConcentricCorners(b.rect, panelRound)
 		}
@@ -363,11 +364,11 @@ func (g *core) drawHome() {
 			look.DrawShape(b.rect, cc, fill)
 		} else {
 			down := held(b)
-			drawPuffy(b.rect, cc, fill, down)
+			material.DrawPuffy(b.rect, cc, fill, down)
 			if down {
 				// pressed, it sinks: what stands on it, the bars along its
 				// edge too, is part of it and goes down with it
-				b.rect.Y += sink
+				b.rect.Y += material.Sink
 			}
 		}
 		_, ab := inset(i, b)
@@ -407,7 +408,7 @@ func (g *core) drawHome() {
 			r := 12 * look.TextScale()
 			hx := x + g.widthIn(g.titleFont, b.label, ts) + 18
 			for k := 0; k < maxLives; k++ {
-				drawSugarHeart(hx+r+float32(k)*(2*r+8), y+ts*look.TextScale()/2, r, look.Wrong, true)
+				material.DrawSugarHeart(hx+r+float32(k)*(2*r+8), y+ts*look.TextScale()/2, r, look.Wrong, true)
 			}
 			if best := g.progress.Scores["spel"]; best > 0 {
 				right := b.rect.X + b.rect.Width - in
@@ -442,7 +443,7 @@ func (g *core) drawHome() {
 		}
 		if p := prog; kind == homeProgram || kind == homeLessons {
 			// the share of the lessons passed, as the bottom edge
-			cc := roundCorners(b.rect, 0.1)
+			cc := material.RoundCorners(b.rect, 0.1)
 			if look.Touch {
 				cc = look.ConcentricCorners(b.rect, panelRound)
 			}

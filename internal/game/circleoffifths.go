@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -174,7 +175,7 @@ func (g *Game) placeCircle(out []button) {
 	for i := range out {
 		r := g.circleSpot(g.circlePlace(g.lesson.Choices[i]))
 		out[i].rect = r
-		out[i].corners = roundCorners(r, 1)
+		out[i].corners = material.RoundCorners(r, 1)
 		out[i].key = "" // no room for the key's number on a disc
 	}
 }
@@ -202,12 +203,12 @@ func (g *Game) drawCircleBoard() {
 	for i := 0; i < 24; i++ {
 		p, ring := i%12, i/12
 		r := g.circleSpot(p, ring == 1)
-		round := roundCorners(r, 1)
+		round := material.RoundCorners(r, 1)
 		isHome := p == home && ring == 0
 		if taken[[2]int{p, ring}] {
 			if isHome {
 				rim := grow(r, 1.12)
-				look.DrawShape(rim, roundCorners(rim, 1), look.Star)
+				look.DrawShape(rim, material.RoundCorners(rim, 1), look.Star)
 			}
 			continue
 		}
@@ -260,7 +261,7 @@ func (g *Game) drawCircleGlow() {
 				float32(i+1) / layers)
 			out := rl.NewRectangle(r.X-s/2, r.Y-s/2, r.Width+s,
 				r.Height+s)
-			look.DrawShape(out, roundCorners(out, 1), c)
+			look.DrawShape(out, material.RoundCorners(out, 1), c)
 		}
 	}
 }

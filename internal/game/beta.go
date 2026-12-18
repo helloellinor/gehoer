@@ -100,15 +100,15 @@ func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
 		smooth := max(1, int(math.Round(space/12*0.6)))
 		// a satin metal pill, the word struck down into it (Sak 151)
 		cov := func(c []float64) *image.Alpha {
-			return coverImage(W, H, func(x, y int) float64 {
+			return material.CoverImage(W, H, func(x, y int) float64 {
 				return c[y*W+x]
 			})
 		}
-		mv := satinMetal(homeMetal, 1)
+		mv := material.SatinMetal(material.HomeMetal, 1)
 		mv.DepthPx, mv.Smoothing = space*0.35, float64(smooth)
 		mv.Emboss, mv.EmbossDepth = cov(letters), space*0.25
 		img := material.Metal(cov(bubble), mv)
-		tex := look.PixelTexture(W, H, pixelsOf(img))
+		tex := look.PixelTexture(W, H, material.PixelsOf(img))
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
 		p = puffed{tex: tex, at: rl.NewRectangle(-m, -m, float32(W)/k, float32(H)/k)}
 		puffedCache[key] = p

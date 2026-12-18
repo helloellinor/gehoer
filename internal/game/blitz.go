@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"math"
 	"math/rand"
 	"sort"
@@ -386,14 +387,14 @@ func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
 			if i == b.lives-1 && b.lives > 1 {
 				f = swell(now-g.juice.gainAt, 0.06)
 			}
-			drawSugarHeart(hx, cy, r*f, look.Wrong, true)
+			material.DrawSugarHeart(hx, cy, r*f, look.Wrong, true)
 		case i == b.lives && now-b.lostAt < 0.5:
 			// the lost one swells and fades over its empty glass
-			drawSugarHeart(hx, cy, r, look.Wrong, false)
+			material.DrawSugarHeart(hx, cy, r, look.Wrong, false)
 			t := float32((now - b.lostAt) / 0.5)
-			drawSugar(hx, cy, r*(1+0.8*t), sugarKey{c: look.Wrong, filled: true, heart: true}, rl.NewColor(255, 255, 255, uint8(255*(1-t))))
+			material.DrawSugar(hx, cy, r*(1+0.8*t), material.SugarKey{Colour: look.Wrong, Filled: true, Heart: true}, rl.NewColor(255, 255, 255, uint8(255*(1-t))))
 		default:
-			drawSugarHeart(hx, cy, r, look.Wrong, false)
+			material.DrawSugarHeart(hx, cy, r, look.Wrong, false)
 		}
 	}
 	return maxLives*(2*r+10) - 10
@@ -414,7 +415,7 @@ func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 
 func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
 	r := g.heartsChipRect(score)
-	drawPuffy(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
+	material.DrawPuffy(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
 	g.drawHearts(r.X+18, r.Y+r.Height/2, 15, now)
 }
 

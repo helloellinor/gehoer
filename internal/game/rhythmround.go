@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -590,10 +591,10 @@ func (g *rhythmPage) drawRhythm() {
 	pads, _ := g.rhythmPads(tap)
 	for h := 0; h < r.hands(); h++ {
 		p := pads[h]
-		p.corners = roundCorners(p.rect, 0.25)
+		p.corners = material.RoundCorners(p.rect, 0.25)
 		if live && (now-r.downAt[h] < 0.08 || r.held(h)) {
-			drawPuffy(p.rect, p.corners, look.HoverFill, true)
-			p.rect.Y += sink
+			material.DrawPuffy(p.rect, p.corners, look.HoverFill, true)
+			p.rect.Y += material.Sink
 			g.drawRhythmLabel(p, ink)
 		} else {
 			g.drawButton(p, fill, ink, false)
@@ -661,7 +662,7 @@ func (r *rhythm) rhythmRows(s rl.Rectangle, bw float32) (line,
 // and under each line the player's strokes, green where in time.
 func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	r := &g.rhythm
-	c := roundCorners(s, 0.25)
+	c := material.RoundCorners(s, 0.25)
 	if look.Touch {
 		c = look.Corners{panelRound, panelRound, panelRound, panelRound}
 	}
@@ -691,7 +692,7 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 		top := line[handR] - 4*sp
 		cursor := rl.NewRectangle(x(at)-sp, top, 2*sp,
 			taps[hands-1]+1.6*dot-top)
-		look.DrawShape(cursor, roundCorners(cursor, 1),
+		look.DrawShape(cursor, material.RoundCorners(cursor, 1),
 			look.Shade(look.ButtonFill, 0.9))
 	}
 	// tall marks before the bar begins
@@ -787,7 +788,7 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 
 // rhythmBall is a stroke's mark: a sugar ball in its colour (Sak 170).
 func (g *rhythmPage) rhythmBall(cx, cy, radius float32, ink rl.Color) {
-	drawSugarBall(cx, cy, radius, ink, true)
+	material.DrawSugarBall(cx, cy, radius, ink, true)
 }
 
 // askRhythmCard asks a rhythm card in gjentaking: its bar, read and

@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/engraver"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 	"math"
@@ -146,7 +147,7 @@ func (g *Game) drawStaff() {
 		left := max(0, float32((g.bonus.until-rl.GetTime())/(g.bonus.until-g.bonus.started)))
 		// the star is the time: it shrinks away, and with it the star to win
 		if left > 0 {
-			drawSugarStar(cx, band.Y+26, 18*left, true)
+			material.DrawSugarStar(cx, band.Y+26, 18*left, true)
 		}
 		g.drawLabel(g.bonus.typed, band, look.Ink)
 	}

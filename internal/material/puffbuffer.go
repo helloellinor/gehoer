@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"gehoer/internal/look"
@@ -62,7 +62,7 @@ func drawPuffStored(d puffDraw) bool {
 	if withoutPuffStore {
 		return false
 	}
-	px := puffPx()
+	px := PuffPx()
 	k := puffKey{d.r.Width, d.r.Height, d.c, d.col, d.glow, d.strength, px}
 	if s, ok := puffStore[k]; ok {
 		s.used = puffFrame
@@ -100,17 +100,15 @@ func drawPuffStored(d puffDraw) bool {
 // measuring that wait (gehoerPuteAlltid, internal/game/answerkey_js.go)
 var puffAlways = func() bool { return false }
 
-// StorePuffs is storePuffs, for a frame loop of its own (cmd/layouttool).
-func StorePuffs() { storePuffs() }
-
-// storePuffs draws the stickers asked for onto textures of their own. It
-// runs before the frame is drawn, as the piano's surface does.
-func storePuffs() {
+// StorePuffs draws the stickers asked for onto textures of their own. It
+// runs before the frame is drawn, as the piano's surface does (a frame
+// loop of its own too: cmd/layouttool).
+func StorePuffs() {
 	puffFrame++
 	// not while a sound plays: the work then starved the browser's sound
 	// thread, which crackled (Sak 100); the stickers wait, drawn by the
 	// shader meanwhile
-	if busy != nil && busy() && !puffAlways() {
+	if look.Busy != nil && look.Busy() && !puffAlways() {
 		return
 	}
 	n := 0
@@ -143,7 +141,7 @@ func storePuffs() {
 // stay clean when the texture is smoothed, for the shader gives the
 // colour of the edge where there is no cover too (puffFrag).
 func storePuff(d puffDraw) {
-	px := puffPx()
+	px := PuffPx()
 	k := puffKey{d.r.Width, d.r.Height, d.c, d.col, d.glow, d.strength, px}
 	if _, ok := puffStore[k]; ok {
 		return
