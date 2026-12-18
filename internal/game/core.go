@@ -16,8 +16,8 @@ type core struct {
 
 	programs []Program
 	groups   []Group // the home cards with programs
-	progress *progress
-	cards    *cardStore
+	progress *Progress
+	cards    *CardStore
 	// mastery: every answer to each shape, for the medals (collection.go)
 	mastery map[string]*mastery
 
@@ -38,7 +38,7 @@ type core struct {
 // statsPage is the statistics screen: core, and its own numbers.
 type statsPage struct {
 	*core
-	stats statistics // read from the answer log when it opens
+	stats Statistics // read from the answer log when it opens
 }
 
 // rhythmPage is the rhythm exercise (rhythm.go): core, and its own run.
@@ -53,3 +53,22 @@ func (g *Game) wire() *Game {
 	g.rhythmPage.core = &g.core
 	return g
 }
+
+// rhythmAt reports whether program p (p < 0: the open group's free
+// practice) is rhythm.
+func (g *core) rhythmAt(p int) bool {
+	if p < 0 {
+		return g.groups[g.group].Kind == KindRhythm
+	}
+	return g.programs[p].Kind == KindRhythm
+}
+
+// silent reports whether the open program is read in silence: the notes
+// are shown and nothing sounds until the answer (intervallbestemmelse).
+func (g *Game) silent() bool {
+	return g.program >= 0 && g.programs[g.program].Silent
+}
+
+// shown reports whether the notes may be written before the answer: the
+// read (augmented/diminished) lessons, and the silent programs.
+func (g *Game) shown() bool { return g.lesson.Written() || g.silent() }

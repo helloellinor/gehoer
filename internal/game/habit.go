@@ -46,7 +46,7 @@ func dayBefore(d string) string {
 
 // rollDay starts a new day: the goal with its head start, and the streak
 // kept by freezes over days that were missed, or lost.
-func (p *progress) rollDay() {
+func (p *Progress) rollDay() {
 	now := today()
 	if p.GoalDay == now {
 		return
@@ -64,11 +64,11 @@ func (p *progress) rollDay() {
 			p.StreakDays = 0
 		}
 	}
-	p.save()
+	p.Save()
 }
 
 // playedToday reports whether the streak has been kept today.
-func (p *progress) playedToday() bool { return p.StreakLast == today() }
+func (p *Progress) playedToday() bool { return p.StreakLast == today() }
 
 // countRight counts a right answer towards the day: the streak on the first
 // one, the goal on the twentieth.
@@ -102,7 +102,7 @@ func (g *Game) countRight(now float64) {
 			buzz(hapticHeavy)
 		})
 	}
-	p.save()
+	p.Save()
 }
 
 // ---- the sweet spot: about 85 % right ----

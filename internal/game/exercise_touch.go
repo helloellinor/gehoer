@@ -36,7 +36,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 func (g *Game) lessonTitle() string { return g.lesson.Title }
 
 // styleLabel names the mode button.
-func (g *Game) styleLabel() string { return styleNames[g.style] }
+func (g *Game) styleLabel() string { return StyleNames[g.style] }
 
 // drawExerciseHead draws, beside the back button, the title, and under it
 // the question and how it goes; the chips at the right. It gives where the

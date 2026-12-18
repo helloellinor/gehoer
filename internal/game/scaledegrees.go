@@ -3,7 +3,6 @@ package game
 import (
 	"math/rand"
 
-	"gehoer/internal/localization"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -20,20 +19,6 @@ import (
 // a tonic and the degree above it (steps and semitones), so tonesOf spells
 // them in the key. The question's first tone is the tonic, its second the
 // degree; only the second is played after the cadence.
-
-// majorSemis are the semitones of the major scale's degrees over the
-// tonic, and the tonic an octave up.
-var majorSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
-
-// degreeShapes are the seven degrees, named as they are in c major; in
-// another key the buttons name the real notes (choiceLabel).
-func degreeShapes() []shape {
-	var out []shape
-	for d := 0; d < 7; d++ {
-		out = append(out, shape{name: localization.LetterNames[d], steps: []int{d}, semis: []int{majorSemis[d]}})
-	}
-	return out
-}
 
 // cadence timing: the four chords, then a breath, then the tone.
 const (
@@ -85,8 +70,8 @@ func (g *Game) askDegree(c int) []tone {
 // choiceLabel is what answer button i says: the shape's name, or of a
 // degree the name of its note in the question's key.
 func (g *Game) choiceLabel(i int) string {
-	if g.kind != kindDegree {
-		return g.shapeOf(i).name
+	if g.kind != KindDegree {
+		return g.shapeOf(i).Name
 	}
 	root := g.q.root
 	if len(g.q.tones) == 0 {
@@ -103,7 +88,7 @@ func (g *Game) choiceLabel(i int) string {
 // queueQuestion schedules the question's tones from at: for a degree, the
 // cadence first and then the degree alone; else the shape.
 func (g *Game) queueQuestion(at float64) {
-	if g.kind != kindDegree {
+	if g.kind != KindDegree {
 		g.queue(g.q.tones, at)
 		return
 	}
@@ -188,7 +173,7 @@ func (g *Game) heldOver(ev event, down float64) float64 {
 func (g *Game) wayHome(d tone) []tone {
 	tonic := g.q.tones[0]
 	k := ((d.diatonic-tonic.diatonic)%7 + 7) % 7 // the degree, 0 for the tonic
-	base := d.midi - majorSemis[k]               // the tonic in the tone's octave
+	base := d.midi - MajorSemis[k]               // the tonic in the tone's octave
 	step := -1
 	if k >= 4 {
 		step = 1
@@ -196,7 +181,7 @@ func (g *Game) wayHome(d tone) []tone {
 	var out []tone
 	for j := k; ; j += step {
 		dia := d.diatonic - k + j
-		m := base + majorSemis[j]
+		m := base + MajorSemis[j]
 		out = append(out, tone{diatonic: dia, midi: m, accidental: accidentalNames[m-naturalMidi(dia)]})
 		if j == 0 || j == 7 {
 			break
@@ -311,7 +296,7 @@ func (g *Game) degreeKey(p int) int {
 // not yet answered; answered, a wrong answer.
 func (g *Game) PreviewDegree(answered bool) {
 	for p, prog := range g.programs {
-		if prog.Kind == kindDegree {
+		if prog.Kind == KindDegree {
 			g.startLesson(p, len(prog.Lessons)-1)
 		}
 	}

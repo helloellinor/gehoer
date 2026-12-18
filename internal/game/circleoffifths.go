@@ -22,7 +22,7 @@ const circleGap = 0.6
 
 // circle reports whether the lesson running asks neighbour keys.
 func (g *Game) circle() bool {
-	if g.kind != kindDegree {
+	if g.kind != KindDegree {
 		return false
 	}
 	if g.mode == modeReview {

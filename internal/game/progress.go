@@ -8,8 +8,8 @@ import (
 	"strconv"
 )
 
-// progress remembers the best score in percent for every lesson.
-type progress struct {
+// Progress remembers the best score in percent for every lesson.
+type Progress struct {
 	Best      map[string]int `json:"best"`
 	Stars     int            `json:"stars"`            // bonus stars for naming the hidden tone
 	Scores    map[string]int `json:"scores,omitempty"` // the record score per lesson, "fri" and "repetisjon"
@@ -41,9 +41,9 @@ var SystemBokmal = func() bool { return false }
 // SystemEnglish: the same for English (gehoerEngelsk on the page).
 var SystemEnglish = func() bool { return false }
 
-// systemLanguage is the device's language, until one is chosen in the
+// SystemLanguage is the device's language, until one is chosen in the
 // game.
-func systemLanguage() *localization.Language {
+func SystemLanguage() *localization.Language {
 	switch {
 	case SystemBokmal():
 		return localization.Bokmal
@@ -53,8 +53,8 @@ func systemLanguage() *localization.Language {
 	return localization.Nynorsk
 }
 
-func loadProgress() *progress {
-	p := &progress{Best: map[string]int{}, Scores: map[string]int{}}
+func LoadProgress() *Progress {
+	p := &Progress{Best: map[string]int{}, Scores: map[string]int{}}
 	dir, err := files.SavedDir()
 	if err != nil {
 		return p
@@ -74,7 +74,7 @@ func loadProgress() *progress {
 		// reached now: they start again, once
 		p.Scores, p.ScoreScale = map[string]int{}, scoreScale
 		if p.path != "" {
-			p.save()
+			p.Save()
 		}
 	}
 	return p
@@ -84,42 +84,42 @@ func loadProgress() *progress {
 // (10 + speed, combo up to ×5), 0 before (50 + speed, combo up to ×10).
 const scoreScale = 2
 
-func lessonKey(programID string, lesson int) string {
+func LessonKey(programID string, lesson int) string {
 	return programID + "/" + strconv.Itoa(lesson)
 }
 
-// best returns the best score and whether the lesson has been tried.
-func (p *progress) best(programID string, lesson int) (int, bool) {
-	v, ok := p.Best[lessonKey(programID, lesson)]
+// BestScore returns the BestScore score and whether the lesson has been tried.
+func (p *Progress) BestScore(programID string, lesson int) (int, bool) {
+	v, ok := p.Best[LessonKey(programID, lesson)]
 	return v, ok
 }
 
-func (p *progress) record(programID string, lesson, percent int) {
-	key := lessonKey(programID, lesson)
+func (p *Progress) Record(programID string, lesson, percent int) {
+	key := LessonKey(programID, lesson)
 	if old, ok := p.Best[key]; ok && old >= percent {
 		return
 	}
 	p.Best[key] = percent
-	p.save()
+	p.Save()
 }
 
-// recordScore keeps a score if it beats the record.
+// RecordScore keeps a score if it beats the record.
 // It reports whether it saved.
-func (p *progress) recordScore(key string, score int) bool {
+func (p *Progress) RecordScore(key string, score int) bool {
 	if score <= p.Scores[key] {
 		return false
 	}
 	p.Scores[key] = score
-	p.save()
+	p.Save()
 	return true
 }
 
-func (p *progress) addStar() {
+func (p *Progress) AddStar() {
 	p.Stars++
-	p.save()
+	p.Save()
 }
 
-func (p *progress) save() {
+func (p *Progress) Save() {
 	if p.path == "" {
 		return
 	}
@@ -128,11 +128,11 @@ func (p *progress) save() {
 	}
 }
 
-// passed counts the lessons of a program with a passing score.
-func (p *progress) passed(prog Program) int {
+// Passed counts the lessons of a program with a passing score.
+func (p *Progress) Passed(prog Program) int {
 	n := 0
 	for i := range prog.Lessons {
-		if v, ok := p.best(prog.ID, i); ok && v >= PassPercent {
+		if v, ok := p.BestScore(prog.ID, i); ok && v >= PassPercent {
 			n++
 		}
 	}

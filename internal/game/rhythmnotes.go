@@ -79,7 +79,7 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 
 	// the time signature: 4 over 4, or in triple meter 6 over 8
 	over, under := rune(4), rune(4)
-	if r.stage.triple {
+	if r.stage.Triple {
 		over, under = 6, 8
 	}
 	_, dh := g.glyphSize(glyphSig0+over, sp)
@@ -92,7 +92,7 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 	// half way from the last eighth before it to the beat after
 	gapX := (x(1) - x(0)) / 6
 	bars := []float32{right - thin}
-	if r.stage.triple {
+	if r.stage.Triple {
 		bars = append(bars, x(2)-gapX)
 	}
 	for _, bx := range bars {
@@ -102,26 +102,26 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 
 	b := 0.0
 	for _, c := range bar {
-		g.drawCell(cells[c], b, x, line, sp)
-		b += float64(cells[c].beats)
+		g.drawCell(Cells[c], b, x, line, sp)
+		b += float64(Cells[c].Beats)
 	}
 }
 
 // drawCell writes one cell whose first beat is b.
-func (g *rhythmPage) drawCell(c cell, b float64, x func(float64) float32,
+func (g *rhythmPage) drawCell(c Cell, b float64, x func(float64) float32,
 	line, sp float32) {
 	headW, headH := g.glyphSize(glyphBlack, sp)
 	stemW := max(1.5, 0.13*sp)
 	top := line - 3.5*sp // where the stems end
 	// stemX is the left edge of note i's stem: on the head's right
 	stemX := func(i int) float32 {
-		return x(b+c.notes[i].at) + headW/2 - stemW
+		return x(b+c.Notes[i].At) + headW/2 - stemW
 	}
-	for i, n := range c.notes {
-		nx := x(b + n.at)
-		if n.head >= headRest {
+	for i, n := range c.Notes {
+		nx := x(b + n.At)
+		if n.Head >= HeadRest {
 			rest := rune(glyphRest)
-			if n.head == headRest8 {
+			if n.Head == HeadRest8 {
 				rest = glyphRest8
 			}
 			w, h := g.glyphSize(rest, sp)
@@ -129,27 +129,27 @@ func (g *rhythmPage) drawCell(c cell, b float64, x func(float64) float32,
 			continue
 		}
 		head := rune(glyphBlack)
-		if n.head == headHalf {
+		if n.Head == HeadHalf {
 			head = glyphHalf
 		}
 		g.drawGlyph(head, nx-headW/2, line-headH/2, sp, look.Ink)
 		stem := rl.NewRectangle(stemX(i), top, stemW,
 			line-0.15*sp-top)
 		rl.DrawRectangleRec(stem, look.Ink)
-		if n.dot {
+		if n.Dot {
 			at := rl.NewVector2(nx+headW/2+0.5*sp, line-0.5*sp)
 			rl.DrawCircleV(at, 0.2*sp, look.Ink)
 		}
-		if n.flag {
+		if n.Flag {
 			g.drawGlyph(glyphFlag, stemX(i)+stemW*0.5, top, sp,
 				look.Ink)
 		}
-		if n.tie && i+1 < len(c.notes) {
-			drawTie(nx, x(b+c.notes[i+1].at), line+0.8*sp, sp)
+		if n.Tie && i+1 < len(c.Notes) {
+			drawTie(nx, x(b+c.Notes[i+1].At), line+0.8*sp, sp)
 		}
 	}
 	// beams: half a space thick, the second under the first
-	for level, set := range [][][2]int{c.beams, c.beams2} {
+	for level, set := range [][][2]int{c.Beams, c.Beams2} {
 		y := top + float32(level)*0.75*sp
 		for _, be := range set {
 			from := stemX(be[0])

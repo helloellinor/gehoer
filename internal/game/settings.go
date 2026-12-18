@@ -26,7 +26,7 @@ func (g *core) toggleLang() {
 	// clear is taken by the game's own (clear in view.go)
 	wrapped = map[lineKey][]string{}
 	g.progress.Lang = g.tongue.Name
-	g.progress.save()
+	g.progress.Save()
 }
 
 // The buttons of the home header, and the settings page behind the gear.
@@ -264,14 +264,14 @@ func (g *core) updateSettings() {
 			buzz(hapticTick) // so you feel it come back
 		case 3:
 			g.progress.RemindOff = !g.progress.RemindOff
-			g.progress.save()
+			g.progress.Save()
 			g.scheduleReminder()
 		case 4:
 			g.progress.CompareOff = !g.progress.CompareOff
 		case 5:
 			g.progress.KeyNamesOff = !g.progress.KeyNamesOff
 		}
-		g.progress.save()
+		g.progress.Save()
 	}
 }
 
@@ -279,7 +279,7 @@ func (g *core) updateSettings() {
 func (g *Game) PreviewSettings() { g.screen = screenSettings }
 
 // reviewReady reports whether any card is due, so repetition can start.
-func (g *core) reviewReady() bool { return g.cards.dueCount(time.Now()) > 0 }
+func (g *core) reviewReady() bool { return g.cards.DueCount(time.Now()) > 0 }
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {

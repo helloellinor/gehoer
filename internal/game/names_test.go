@@ -29,7 +29,7 @@ func TestNoteNames(t *testing.T) {
 
 // A fourth above F is B flat: the tone a beginner most easily misnames.
 func TestFourthAboveF(t *testing.T) {
-	tones, simple := tonesOf(shape{steps: []int{3}, semis: []int{5}}, 31)
+	tones, simple := tonesOf(Shape{Steps: []int{3}, Semis: []int{5}}, 31)
 	b := tones[1]
 	names := localization.Nynorsk.NoteNames(b.diatonic, b.accidental)
 	if !simple || names[0] != "b" {

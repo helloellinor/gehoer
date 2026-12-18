@@ -14,45 +14,45 @@ import (
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
-// card is one thing to recognise by ear: a shape played in one style,
+// Card is one thing to recognise by ear: a shape played in one style,
 // for example "rein kvint oppover", in the treble clef or the bass clef.
-// FSRS decides when each card is due.
-type card struct {
-	kind  kind
-	shape int // its place in shapes[kind]
-	style style
-	bass  bool // in the bass clef
-	// circle: a degree asked as a neighbour key (circleoffifths.go)
-	circle bool
+// FSRS decides when each Card is due.
+type Card struct {
+	Kind  Kind
+	Shape int // its place in shapes[kind]
+	Style Style
+	Bass  bool // in the bass clef
+	// Circle: a degree asked as a neighbour key (circleoffifths.go)
+	Circle bool
 }
 
-// bassMark ends the id of a card in the bass clef; one in the treble clef
+// BassMark ends the id of a card in the bass clef; one in the treble clef
 // has none, as all cards had before the bass clef had cards of its own.
-const bassMark = "/f"
+const BassMark = "/f"
 
 // circleMark ends the id of a Kvintsirkel card, after the bass mark.
 const circleMark = "/k"
 
-// id is the name the card is kept under: "kind/shape/style", and the
+// Id is the name the card is kept under: "kind/shape/style", and the
 // bass mark after it in the bass clef, the circle mark after that.
-func (c card) id() string {
-	id := fmt.Sprintf("%d/%d/%d", c.kind, c.shape, c.style)
-	if c.bass {
-		id += bassMark
+func (c Card) Id() string {
+	id := fmt.Sprintf("%d/%d/%d", c.Kind, c.Shape, c.Style)
+	if c.Bass {
+		id += BassMark
 	}
-	if c.circle {
+	if c.Circle {
 		id += circleMark
 	}
 	return id
 }
 
-// parseCard reads an id as card.id writes it; ok is false when it names
+// ParseCard reads an id as card.id writes it; ok is false when it names
 // no shape the game has. The home screen counts the cards every frame,
 // so it is read by hand, not with fmt.Sscanf, which made most of the
 // game's own work in a frame.
-func parseCard(id string) (c card, ok bool) {
+func ParseCard(id string) (c Card, ok bool) {
 	id, circle := strings.CutSuffix(id, circleMark)
-	id, bass := strings.CutSuffix(id, bassMark)
+	id, bass := strings.CutSuffix(id, BassMark)
 	parts := [3]int{}
 	for i := range parts {
 		field, rest, found := strings.Cut(id, "/")
@@ -66,25 +66,25 @@ func parseCard(id string) (c card, ok bool) {
 		parts[i], id = n, rest
 	}
 	k, shape, st := parts[0], parts[1], parts[2]
-	if k < 0 || k >= len(shapes) || shape < 0 ||
-		shape >= len(shapes[k]) || st < 0 || st >= int(styleCount) {
+	if k < 0 || k >= len(Shapes) || shape < 0 ||
+		shape >= len(Shapes[k]) || st < 0 || st >= int(StyleCount) {
 		return
 	}
-	if circle && kind(k) != kindDegree {
+	if circle && Kind(k) != KindDegree {
 		return
 	}
-	return card{kind(k), shape, style(st), bass, circle}, true
+	return Card{Kind(k), shape, Style(st), bass, circle}, true
 }
 
 // rhythmMark begins the id of a rhythm card: "r/stage/bar", the bar
 // as its cells, "2.1.1.0", and the left hand's after a "/".
 const rhythmMark = "r/"
 
-// rhythmCardID names the card of a bar asked in stage st.
-func rhythmCardID(st int, bars [2][]int) string {
-	id := fmt.Sprintf("%s%d/%s", rhythmMark, st, joinCells(bars[handR]))
-	if len(bars[handL]) > 0 {
-		id += "/" + joinCells(bars[handL])
+// RhythmCardID names the card of a bar asked in stage st.
+func RhythmCardID(st int, bars [2][]int) string {
+	id := fmt.Sprintf("%s%d/%s", rhythmMark, st, joinCells(bars[HandR]))
+	if len(bars[HandL]) > 0 {
+		id += "/" + joinCells(bars[HandL])
 	}
 	return id
 }
@@ -98,8 +98,8 @@ func joinCells(bar []int) string {
 	return strings.Join(s, ".")
 }
 
-// parseRhythmCard reads an id as rhythmCardID writes it.
-func parseRhythmCard(id string) (st int, bars [2][]int, ok bool) {
+// ParseRhythmCard reads an id as rhythmCardID writes it.
+func ParseRhythmCard(id string) (st int, bars [2][]int, ok bool) {
 	rest, found := strings.CutPrefix(id, rhythmMark)
 	if !found {
 		return
@@ -109,14 +109,14 @@ func parseRhythmCard(id string) (st int, bars [2][]int, ok bool) {
 		return
 	}
 	st, err := strconv.Atoi(parts[0])
-	if err != nil || st < 0 || st >= len(rhythmStages) {
+	if err != nil || st < 0 || st >= len(RhythmStages) {
 		return
 	}
 	for h, p := range parts[1:] {
-		hand := []int{handR, handL}[h]
+		hand := []int{HandR, HandL}[h]
 		for _, f := range strings.Split(p, ".") {
 			c, err := strconv.Atoi(f)
-			if err != nil || c < 0 || c >= len(cells) {
+			if err != nil || c < 0 || c >= len(Cells) {
 				return
 			}
 			bars[hand] = append(bars[hand], c)
@@ -125,8 +125,8 @@ func parseRhythmCard(id string) (st int, bars [2][]int, ok bool) {
 	return st, bars, true
 }
 
-// answerRecord is one line in the answer log.
-type answerRecord struct {
+// AnswerRecord is one line in the answer log.
+type AnswerRecord struct {
 	Time    time.Time `json:"time"`
 	Kind    int       `json:"kind"`
 	Shape   int       `json:"shape"`  // what was played
@@ -140,8 +140,8 @@ type answerRecord struct {
 	Midi    []int     `json:"midi"`    // the tones played, lowest first
 }
 
-// bonusRecord is one line in the bonus log: a round of naming the hidden tone.
-type bonusRecord struct {
+// BonusRecord is one line in the bonus log: a round of naming the hidden tone.
+type BonusRecord struct {
 	Time   time.Time `json:"time"`
 	Shape  int       `json:"shape"` // the interval
 	Style  int       `json:"style"`
@@ -156,17 +156,17 @@ type bonusRecord struct {
 	Played int       `json:"played"` // the key played on the piano, 0 when typed
 }
 
-type cardStore struct {
+type CardStore struct {
 	Cards map[string]fsrs.Card `json:"cards"`
 
 	scheduler *fsrs.FSRS
 	cardsPath string
-	logPath   string
+	LogPath   string
 	bonusPath string
 }
 
-func loadCards() *cardStore {
-	c := &cardStore{
+func LoadCards() *CardStore {
+	c := &CardStore{
 		Cards:     map[string]fsrs.Card{},
 		scheduler: fsrs.NewFSRS(fsrs.DefaultParam()), // FSRS-6, 90 % wanted retention
 	}
@@ -175,7 +175,7 @@ func loadCards() *cardStore {
 		return c
 	}
 	c.cardsPath = filepath.Join(dir, "gehoer", "kort.json")
-	c.logPath = filepath.Join(dir, "gehoer", "svar.jsonl")
+	c.LogPath = filepath.Join(dir, "gehoer", "svar.jsonl")
 	c.bonusPath = filepath.Join(dir, "gehoer", "bonus.jsonl")
 	if data, err := files.ReadSaved(c.cardsPath); err == nil {
 		json.Unmarshal(data, c)
@@ -186,15 +186,15 @@ func loadCards() *cardStore {
 	return c
 }
 
-// usable reports whether a stored card still names an existing shape.
+// Usable reports whether a stored card still names an existing shape.
 // Cards that do not are left in the file but never asked.
-func usable(id string) bool {
-	_, ok := parseCard(id)
-	_, _, rhythm := parseRhythmCard(id)
+func Usable(id string) bool {
+	_, ok := ParseCard(id)
+	_, _, rhythm := ParseRhythmCard(id)
 	return ok || rhythm
 }
 
-func (c *cardStore) save() {
+func (c *CardStore) Save() {
 	if c.cardsPath == "" {
 		return
 	}
@@ -203,35 +203,35 @@ func (c *cardStore) save() {
 	}
 }
 
-// introduce adds a card, due at once, the first time a shape is met in a lesson.
-func (c *cardStore) introduce(new card) { c.introduceID(new.id()) }
+// Introduce adds a card, due at once, the first time a shape is met in a lesson.
+func (c *CardStore) Introduce(new Card) { c.IntroduceID(new.Id()) }
 
-// introduceID adds the card with this id, due at once, if it is new.
-func (c *cardStore) introduceID(id string) {
+// IntroduceID adds the card with this id, due at once, if it is new.
+func (c *CardStore) IntroduceID(id string) {
 	if _, ok := c.Cards[id]; ok {
 		return
 	}
 	c.Cards[id] = fsrs.NewCard(time.Now())
-	c.save()
+	c.Save()
 }
 
-// review grades a card and returns when it is due again.
-func (c *cardStore) review(id string, rating fsrs.Rating) time.Time {
+// Review grades a card and returns when it is due again.
+func (c *CardStore) Review(id string, rating fsrs.Rating) time.Time {
 	now := time.Now()
 	info, err := c.scheduler.Next(c.Cards[id], now, rating)
 	if err != nil {
 		return now
 	}
 	c.Cards[id] = info.Card
-	c.save()
+	c.Save()
 	return info.Card.Due
 }
 
-// nextDue returns the card that has been due the longest.
-func (c *cardStore) nextDue(now time.Time) (string, bool) {
+// NextDue returns the card that has been due the longest.
+func (c *CardStore) NextDue(now time.Time) (string, bool) {
 	best := ""
 	for id, card := range c.Cards {
-		if card.Due.After(now) || !usable(id) {
+		if card.Due.After(now) || !Usable(id) {
 			continue
 		}
 		if best == "" || card.Due.Before(c.Cards[best].Due) || (card.Due.Equal(c.Cards[best].Due) && id < best) {
@@ -241,35 +241,35 @@ func (c *cardStore) nextDue(now time.Time) (string, bool) {
 	return best, best != ""
 }
 
-func (c *cardStore) dueCount(now time.Time) int {
+func (c *CardStore) DueCount(now time.Time) int {
 	n := 0
 	for id, card := range c.Cards {
-		if !card.Due.After(now) && usable(id) {
+		if !card.Due.After(now) && Usable(id) {
 			n++
 		}
 	}
 	return n
 }
 
-// soonest returns the earliest due time of all cards.
-func (c *cardStore) soonest() (time.Time, bool) {
+// Soonest returns the earliest due time of all cards.
+func (c *CardStore) Soonest() (time.Time, bool) {
 	var t time.Time
 	for id, card := range c.Cards {
-		if usable(id) && (t.IsZero() || card.Due.Before(t)) {
+		if Usable(id) && (t.IsZero() || card.Due.Before(t)) {
 			t = card.Due
 		}
 	}
 	return t, !t.IsZero()
 }
 
-// known returns the shapes of a kind that have a card in any style, in
+// Known returns the shapes of a kind that have a card in any style, in
 // one clef, in order.
-func (c *cardStore) known(k kind, bass, circle bool) []int {
+func (c *CardStore) Known(k Kind, bass, circle bool) []int {
 	seen := map[int]bool{}
 	for id := range c.Cards {
-		c, ok := parseCard(id)
-		if ok && c.kind == k && c.bass == bass && c.circle == circle {
-			seen[c.shape] = true
+		c, ok := ParseCard(id)
+		if ok && c.Kind == k && c.Bass == bass && c.Circle == circle {
+			seen[c.Shape] = true
 		}
 	}
 	var out []int
@@ -280,9 +280,9 @@ func (c *cardStore) known(k kind, bass, circle bool) []int {
 	return out
 }
 
-func (c *cardStore) log(r answerRecord) { appendLine(c.logPath, r) }
+func (c *CardStore) Log(r AnswerRecord) { appendLine(c.LogPath, r) }
 
-func (c *cardStore) logBonus(r bonusRecord) { appendLine(c.bonusPath, r) }
+func (c *CardStore) LogBonus(r BonusRecord) { appendLine(c.bonusPath, r) }
 
 // appendLine adds one JSON line to a log file.
 func appendLine(path string, record any) {
@@ -296,19 +296,19 @@ func appendLine(path string, record any) {
 
 // tally counts right answers out of all answers.
 type tally struct {
-	name         string
-	right, total int
-	typed        map[string]int // wrong names sent, with counts
+	Name         string
+	Right, Total int
+	Typed        map[string]int // wrong names sent, with counts
 }
 
 // bonusStatistics sums up the bonus rounds per interval and per tone.
 type bonusStatistics struct {
-	rounds, stars, slow, wrong, skipped int
-	byInterval                          []tally
-	byTone                              []tally
+	Rounds, Stars, Slow, Wrong, Skipped int
+	ByInterval                          []tally
+	ByTone                              []tally
 }
 
-func (c *cardStore) bonusStatistics() bonusStatistics {
+func (c *CardStore) BonusStatistics() bonusStatistics {
 	var st bonusStatistics
 	f, err := files.Opened(c.bonusPath)
 	if err != nil {
@@ -321,38 +321,38 @@ func (c *cardStore) bonusStatistics() bonusStatistics {
 	count := func(m map[string]*tally, name string, right bool, typed string) {
 		t := m[name]
 		if t == nil {
-			t = &tally{name: name, typed: map[string]int{}}
+			t = &tally{Name: name, Typed: map[string]int{}}
 			m[name] = t
 		}
-		t.total++
+		t.Total++
 		if right {
-			t.right++
+			t.Right++
 		} else {
-			t.typed[typed]++
+			t.Typed[typed]++
 		}
 	}
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
-		var r bonusRecord
-		if json.Unmarshal(scanner.Bytes(), &r) != nil || r.Shape < 0 || r.Shape >= len(shapes[kindInterval]) {
+		var r BonusRecord
+		if json.Unmarshal(scanner.Bytes(), &r) != nil || r.Shape < 0 || r.Shape >= len(Shapes[KindInterval]) {
 			continue
 		}
-		st.rounds++
+		st.Rounds++
 		right := false
 		switch r.Result {
 		case "stjerne":
-			st.stars++
+			st.Stars++
 			right = true
 		case "sein":
-			st.slow++
+			st.Slow++
 			right = true
 		case "feil":
-			st.wrong++
+			st.Wrong++
 		default:
-			st.skipped++
+			st.Skipped++
 			continue // a skipped round says nothing about which name was believed
 		}
-		count(intervals, shapes[kindInterval][r.Shape].name, right, r.Typed)
+		count(intervals, Shapes[KindInterval][r.Shape].Name, right, r.Typed)
 		count(tones, r.Tone, right, r.Typed)
 	}
 	// most mistakes first
@@ -363,50 +363,50 @@ func (c *cardStore) bonusStatistics() bonusStatistics {
 		}
 		sort.Slice(out, func(i, j int) bool {
 			a, b := out[i], out[j]
-			if wa, wb := a.total-a.right, b.total-b.right; wa != wb {
+			if wa, wb := a.Total-a.Right, b.Total-b.Right; wa != wb {
 				return wa > wb
 			}
-			if a.total != b.total {
-				return a.total > b.total
+			if a.Total != b.Total {
+				return a.Total > b.Total
 			}
-			return a.name < b.name
+			return a.Name < b.Name
 		})
 		return out
 	}
-	st.byInterval, st.byTone = flatten(intervals), flatten(tones)
+	st.ByInterval, st.ByTone = flatten(intervals), flatten(tones)
 	return st
 }
 
 // confusion counts how often one shape was taken for another.
 type confusion struct {
-	kind          kind
-	asked, chosen int
-	count         int    // times asked was answered as chosen
-	askedTotal    int    // times asked was played at all
-	byStyle       [3]int // the count split by style
-	byRoot        [7]int // the count split by root note, C D E F G A H
+	kind          Kind
+	Asked, Chosen int
+	Count         int    // times asked was answered as chosen
+	AskedTotal    int    // times asked was played at all
+	ByStyle       [3]int // the count split by style
+	ByRoot        [7]int // the count split by root note, C D E F G A H
 }
 
-type statistics struct {
-	answers    int
-	wrong      int
+type Statistics struct {
+	Answers    int
+	Wrong      int
 	since      time.Time
-	confusions []confusion
+	Confusions []confusion
 	bonus      bonusStatistics
 
 	// for the charts: intervals only, the kind most practised
-	asked  [12]int     // per interval, times asked
-	got    [12]int     // per interval, times answered right
-	mixed  [12][12]int // [asked][answered], wrong answers only
-	days   [14]int     // answers on each of the last 14 days, today last
-	months [6]int      // answers in each of the last 6 months, this one last
+	Asked  [12]int     // per interval, times asked
+	Got    [12]int     // per interval, times answered right
+	Mixed  [12][12]int // [asked][answered], wrong answers only
+	Days   [14]int     // answers on each of the last 14 days, today last
+	Months [6]int      // answers in each of the last 6 months, this one last
 }
 
-// statistics reads the answer log and finds the most common mix-ups.
-func (c *cardStore) statistics() statistics {
-	var st statistics
-	st.bonus = c.bonusStatistics()
-	f, err := files.Opened(c.logPath)
+// Statistics reads the answer log and finds the most common mix-ups.
+func (c *CardStore) Statistics() Statistics {
+	var st Statistics
+	st.bonus = c.BonusStatistics()
+	f, err := files.Opened(c.LogPath)
 	if err != nil {
 		return st
 	}
@@ -419,64 +419,64 @@ func (c *cardStore) statistics() statistics {
 
 	scanner := bufio.NewScanner(f)
 	for scanner.Scan() {
-		var r answerRecord
+		var r AnswerRecord
 		if json.Unmarshal(scanner.Bytes(), &r) != nil {
 			continue
 		}
-		if r.Kind < 0 || r.Kind >= len(shapes) || r.Shape < 0 || r.Shape >= len(shapes[r.Kind]) ||
-			r.Chosen < 0 || r.Chosen >= len(shapes[r.Kind]) || r.Style < 0 || r.Style >= int(styleCount) || r.Root < 0 {
+		if r.Kind < 0 || r.Kind >= len(Shapes) || r.Shape < 0 || r.Shape >= len(Shapes[r.Kind]) ||
+			r.Chosen < 0 || r.Chosen >= len(Shapes[r.Kind]) || r.Style < 0 || r.Style >= int(StyleCount) || r.Root < 0 {
 			continue
 		}
-		if st.answers == 0 {
+		if st.Answers == 0 {
 			st.since = r.Time
 		}
-		st.answers++
+		st.Answers++
 		totals[asked{r.Kind, r.Shape}]++
-		if r.Kind == int(kindInterval) && r.Shape < 12 && r.Chosen < 12 {
-			st.asked[r.Shape]++
+		if r.Kind == int(KindInterval) && r.Shape < 12 && r.Chosen < 12 {
+			st.Asked[r.Shape]++
 			if r.Shape == r.Chosen {
-				st.got[r.Shape]++
+				st.Got[r.Shape]++
 			} else {
-				st.mixed[r.Shape][r.Chosen]++
+				st.Mixed[r.Shape][r.Chosen]++
 			}
 		}
-		if d := daysAgo(r.Time); d >= 0 && d < len(st.days) {
-			st.days[len(st.days)-1-d]++
+		if d := daysAgo(r.Time); d >= 0 && d < len(st.Days) {
+			st.Days[len(st.Days)-1-d]++
 		}
-		if m := monthsAgo(r.Time); m >= 0 && m < len(st.months) {
-			st.months[len(st.months)-1-m]++
+		if m := monthsAgo(r.Time); m >= 0 && m < len(st.Months) {
+			st.Months[len(st.Months)-1-m]++
 		}
 		if r.Shape == r.Chosen {
 			continue
 		}
-		st.wrong++
+		st.Wrong++
 		key := pair{r.Kind, r.Shape, r.Chosen}
 		cf := found[key]
 		if cf == nil {
-			cf = &confusion{kind: kind(r.Kind), asked: r.Shape, chosen: r.Chosen}
+			cf = &confusion{kind: Kind(r.Kind), Asked: r.Shape, Chosen: r.Chosen}
 			found[key] = cf
 		}
-		cf.count++
-		cf.byStyle[r.Style]++
-		cf.byRoot[r.Root%7]++
+		cf.Count++
+		cf.ByStyle[r.Style]++
+		cf.ByRoot[r.Root%7]++
 	}
 
 	for key, cf := range found {
-		cf.askedTotal = totals[asked{key.kind, key.asked}]
-		st.confusions = append(st.confusions, *cf)
+		cf.AskedTotal = totals[asked{key.kind, key.asked}]
+		st.Confusions = append(st.Confusions, *cf)
 	}
-	sort.Slice(st.confusions, func(i, j int) bool {
-		a, b := st.confusions[i], st.confusions[j]
-		if a.count != b.count {
-			return a.count > b.count
+	sort.Slice(st.Confusions, func(i, j int) bool {
+		a, b := st.Confusions[i], st.Confusions[j]
+		if a.Count != b.Count {
+			return a.Count > b.Count
 		}
 		if a.kind != b.kind {
 			return a.kind < b.kind
 		}
-		if a.asked != b.asked {
-			return a.asked < b.asked
+		if a.Asked != b.Asked {
+			return a.Asked < b.Asked
 		}
-		return a.chosen < b.chosen
+		return a.Chosen < b.Chosen
 	})
 	return st
 }
@@ -497,8 +497,8 @@ func monthsAgo(t time.Time) int {
 	return (y2-y1)*12 + int(m2-m1)
 }
 
-// inWords says how long it is until t, in Nynorsk.
-func inWords(t time.Time) string {
+// InWords says how long it is until t, in Nynorsk.
+func InWords(t time.Time) string {
 	d := time.Until(t)
 	switch {
 	case d < 90*time.Second:
@@ -515,11 +515,11 @@ func inWords(t time.Time) string {
 	}
 }
 
-// count is the number of usable cards.
-func (c *cardStore) count() int {
+// Count is the number of usable cards.
+func (c *CardStore) Count() int {
 	n := 0
 	for id := range c.Cards {
-		if usable(id) {
+		if Usable(id) {
 			n++
 		}
 	}

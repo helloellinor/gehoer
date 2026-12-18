@@ -35,7 +35,7 @@ type keySigQ struct {
 // startKeySig opens lesson n and asks the first question.
 func (g *Game) startKeySig(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.kind = kindScale
+	g.kind = KindScale
 	g.screen = screenKeySig
 	g.keySig.toSign = rand.Intn(2) == 0 // the next turns the other way
 	g.newKeySigQ()

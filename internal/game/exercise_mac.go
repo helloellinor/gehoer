@@ -57,7 +57,7 @@ func (g *Game) lessonTitle() string {
 }
 
 // styleLabel names the mode button.
-func (g *Game) styleLabel() string { return styleNames[g.style] } // a press goes on to the next
+func (g *Game) styleLabel() string { return StyleNames[g.style] } // a press goes on to the next
 
 // drawExerciseHead draws the title up in the corner, where the back button
 // was, stepping down until it ends short of the status at the right; and
