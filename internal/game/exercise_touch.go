@@ -43,7 +43,7 @@ func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 // the question and how it goes; the chips at the right. It gives where the
 // header's text ends, for the feedback board beside it.
 func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
-	titleFont := g.titleFont
+	titleFont := g.TitleFont
 	hd := header(g.mode == modeFree)
 	x := hd.titleX
 	// the title steps down until it fits: upright, the width of the
@@ -56,13 +56,13 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 		// «Lytt»'s bubble starts at the edge itself
 		x = hd.back.Rect.X
 		if g.mode != modeListen {
-			x -= g.inkLeft(titleFont, title, titleSize)
+			x -= g.InkLeft(titleFont, title, titleSize)
 		}
 		room = look.ScreenWidth - look.Pad - x
 	}
 	var pr, pw float32
 	if g.mode == modeBlitz {
-		pr = g.capHeight(titleFont, titleSize) / 2
+		pr = g.CapHeight(titleFont, titleSize) / 2
 		pw = rightPerLevel*3*pr - pr
 	}
 	if !look.Portrait() {
@@ -76,19 +76,19 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 		room -= bw
 	}
 	size := float32(titleSize)
-	for size > 16 && g.widthIn(titleFont, title, size) > room-pw-look.Pad {
+	for size > 16 && g.WidthIn(titleFont, title, size) > room-pw-look.Pad {
 		size--
 	}
 	{
 		// a new level swells from the middle of its line, blue for a moment
 		ls, ink := g.levelTitle(size, look.Ink)
-		tw := g.widthIn(titleFont, title, size)
+		tw := g.WidthIn(titleFont, title, size)
 		cy := hd.titleY + titleSize*look.TextScale()/2
 		g.blitz.titleMid = rl.NewVector2(x+tw/2, cy)
-		g.textIn(titleFont, title, x-(g.widthIn(titleFont, title, ls)-tw)/2, cy-ls*look.TextScale()/2, ls, ink)
+		g.TextIn(titleFont, title, x-(g.WidthIn(titleFont, title, ls)-tw)/2, cy-ls*look.TextScale()/2, ls, ink)
 	}
 	if g.mode == modeBlitz {
-		cy := hd.titleY + g.capOffsetIn(titleFont, titleSize) + pr
+		cy := hd.titleY + g.CapOffsetIn(titleFont, titleSize) + pr
 		g.drawLevelPips(x+room-pw, cy, pr)
 	}
 
@@ -99,7 +99,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	case g.mode == modeReview:
 		// the cards of the session are balls, not words
 	}
-	g.text(subtitle, x, hd.titleY+titleSize*look.TextScale()+titleGap, subSize, look.Muted)
+	g.Text(subtitle, x, hd.titleY+titleSize*look.TextScale()+titleGap, subSize, look.Muted)
 	headerSub = subtitle
 
 	if g.mode != modeListen {
@@ -117,7 +117,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 			g.drawEditButton()
 		}
 	}
-	return hd.titleX + max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, subSize))
+	return hd.titleX + max(g.WidthIn(titleFont, title, size), g.TextWidth(subtitle, subSize))
 }
 
 // feedbackSpot is where the feedback goes. Where the layout gives it a board

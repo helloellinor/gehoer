@@ -24,13 +24,13 @@ func (g *statsPage) drawStats() {
 		g.drawMenuHeader("Tal", "", true)
 		area = menuArea()
 	} else {
-		g.title("Tal", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		g.Title("Tal", look.Margin, macTitleY(g.TitleFont, macMenuTitle), macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
 		area = rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin, look.ScreenHeight-20-macRowTop)
 	}
 	st := g.stats
 	if st.Answers == 0 {
-		g.text("Ingen svar enno.", area.X, area.Y+10, 22, look.Muted)
+		g.Text("Ingen svar enno.", area.X, area.Y+10, 22, look.Muted)
 		return
 	}
 	ts := look.TextScale()
@@ -52,8 +52,8 @@ func (g *statsPage) drawStats() {
 	for i, t := range tiles {
 		r := rl.NewRectangle(area.X+float32(i)*(tw+gap), area.Y, tw, tileH)
 		look.DrawShape(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.ButtonFill)
-		g.digits(t.value, r.X+look.Pad, r.Y+look.Pad, 38, look.Ink)
-		g.text(t.label, r.X+look.Pad, r.Y+look.Pad+40*ts, 16, look.Muted)
+		g.Digits(t.value, r.X+look.Pad, r.Y+look.Pad, 38, look.Ink)
+		g.Text(t.label, r.X+look.Pad, r.Y+look.Pad+40*ts, 16, look.Muted)
 	}
 	top := area.Y + tileH + gap
 
@@ -102,19 +102,19 @@ func (g *statsPage) drawStats() {
 func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 	st := g.stats
 	ts := look.TextScale()
-	g.textIn(g.buttonFont, "Rette per intervall", r.X, r.Y, 18, look.Ink)
+	g.TextIn(g.ButtonFont, "Rette per intervall", r.X, r.Y, 18, look.Ink)
 	y := r.Y + 30*ts
 	rowH := min(40*ts, (r.Y+r.Height-y)/12) // the rows spread over the tile
 	nameW := float32(0)
 	for i := 0; i < 12; i++ {
-		nameW = max(nameW, g.textWidth(drill.Shapes[drill.KindInterval][i].Name, 15))
+		nameW = max(nameW, g.TextWidth(drill.Shapes[drill.KindInterval][i].Name, 15))
 	}
-	valueW := g.textWidth("100%  · 999", 13)
+	valueW := g.TextWidth("100%  · 999", 13)
 	trackX := r.X + nameW + 14
 	trackW := r.Width - nameW - 14 - valueW - 14
 	for i := 0; i < 12; i++ {
 		cy := y + float32(i)*rowH + rowH/2
-		g.text(drill.Shapes[drill.KindInterval][i].Name, r.X, cy-15*ts/2, 15, look.Ink)
+		g.Text(drill.Shapes[drill.KindInterval][i].Name, r.X, cy-15*ts/2, 15, look.Ink)
 		track := rl.NewRectangle(trackX, cy-8, trackW, 16)
 		rl.DrawRectangleRounded(track, 1, 8, look.KeyFill) // lighter than the tile it lies on
 		value := "–"
@@ -125,7 +125,7 @@ func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 			}
 			value = fmt.Sprintf("%d%%  · %d", int(math.Round(float64(f*100))), n)
 		}
-		g.text(value, trackX+trackW+14, cy-13*ts/2, 13, look.Muted)
+		g.Text(value, trackX+trackW+14, cy-13*ts/2, 13, look.Muted)
 	}
 }
 
@@ -133,7 +133,7 @@ func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 // left, and over the grid the title and the column names.
 func (g *statsPage) mixupsLabels() (left, top float32) {
 	ts := look.TextScale()
-	return g.textWidth("tt", 13) + 12, 30*ts + 16*ts
+	return g.TextWidth("tt", 13) + 12, 30*ts + 16*ts
 }
 
 // mixupsWidth is how wide the map is with a grid as high as h allows.
@@ -155,8 +155,8 @@ func (g *statsPage) mixupsHeight(w float32) float32 {
 func (g *statsPage) drawMixups(r rl.Rectangle) {
 	st := g.stats
 	ts := look.TextScale()
-	g.textIn(g.buttonFont, "Forvekslingar", r.X, r.Y, 18, look.Ink)
-	labelW := g.textWidth("tt", 13) + 12
+	g.TextIn(g.ButtonFont, "Forvekslingar", r.X, r.Y, 18, look.Ink)
+	labelW := g.TextWidth("tt", 13) + 12
 	top := r.Y + 30*ts + 16*ts // title, then the column labels
 	cell := min((r.Width-labelW)/12, (r.Y+r.Height-top-16*ts)/12)
 	// a grid the height holds back stands in the middle of the tile, its
@@ -172,8 +172,8 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 		}
 	}
 	for a := 0; a < 12; a++ {
-		g.text(g.tongue.IntervalShort(a), lx, grid.Y+float32(a)*cell+(cell-13*ts)/2, 13, look.Muted)
-		g.centredIn(g.textFont, g.tongue.IntervalShort(a), grid.X+float32(a)*cell+cell/2, grid.Y-15*ts, 13, look.Muted)
+		g.Text(g.Tongue.IntervalShort(a), lx, grid.Y+float32(a)*cell+(cell-13*ts)/2, 13, look.Muted)
+		g.CentredIn(g.TextFont, g.Tongue.IntervalShort(a), grid.X+float32(a)*cell+cell/2, grid.Y-15*ts, 13, look.Muted)
 		for b := 0; b < 12; b++ {
 			c := rl.NewRectangle(grid.X+float32(b)*cell+1, grid.Y+float32(a)*cell+1, cell-2, cell-2)
 			fill := look.KeyFill // lighter than the tile it lies on
@@ -189,15 +189,15 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 		}
 	}
 	// the axes, named once
-	g.text("svara", grid.X, grid.Y+grid.Height+4, 12, look.Muted)
-	g.text("spelt", grid.X-labelW, grid.Y-30*ts, 12, look.Muted) // over the row names
+	g.Text("svara", grid.X, grid.Y+grid.Height+4, 12, look.Muted)
+	g.Text("spelt", grid.X-labelW, grid.Y-30*ts, 12, look.Muted) // over the row names
 }
 
 // drawCounts shows a count for each of a row of days or months as bars,
 // the latest last, named under its end.
 func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last string) {
 	ts := look.TextScale()
-	g.textIn(g.buttonFont, title, r.X, r.Y, 18, look.Ink)
+	g.TextIn(g.ButtonFont, title, r.X, r.Y, 18, look.Ink)
 	most := 0
 	for _, n := range counts {
 		most = max(most, n)
@@ -218,10 +218,10 @@ func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last 
 		h = max(h, sw)
 		material.DrawSugarBar(rl.NewRectangle(x+(w-sw)/2, base-h, sw, h), look.Blue)
 		if n == most {
-			g.centredIn(g.textFont, fmt.Sprint(n), x+w/2, base-h-15*ts, 13, look.Ink)
+			g.CentredIn(g.TextFont, fmt.Sprint(n), x+w/2, base-h-15*ts, 13, look.Ink)
 		}
 	}
-	g.textRight(last, r.X+r.Width, base+2, 12, look.Muted)
+	g.TextRight(last, r.X+r.Width, base+2, 12, look.Muted)
 }
 
 // PreviewStats fills the log with made-up answers and opens the page.

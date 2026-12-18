@@ -38,7 +38,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 	if !slices.ContainsFunc(g.juice.pops, func(p popup) bool { return p.slot }) {
 		faint := look.Muted
 		faint.A = 90
-		g.textIn(g.titleFont, "Strålande!", x-g.inkLeft(g.titleFont, "Strålande!", 56), y-g.capOffsetIn(g.titleFont, 56), 56, faint)
+		g.TextIn(g.TitleFont, "Strålande!", x-g.InkLeft(g.TitleFont, "Strålande!", 56), y-g.CapOffsetIn(g.TitleFont, 56), 56, faint)
 	}
 }
 
@@ -64,7 +64,7 @@ func (g *Game) styleLabel() string { return drill.StyleNames[g.style] } // a pre
 // was, stepping down until it ends short of the status at the right; and
 // the status. The Mac has no feedback board, so the text's end is not used.
 func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
-	titleFont := g.titleFont
+	titleFont := g.TitleFont
 	left := float32(look.Margin)
 	room := look.ScreenWidth - look.Margin - left
 	if g.mode != modeListen {
@@ -77,7 +77,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 		return g.listenBubbleWidth(titleFont, size)
 	}
 	size := float32(macExerciseTitle)
-	for size > 20 && bubble(size)+g.widthIn(titleFont, title, size) > room {
+	for size > 20 && bubble(size)+g.WidthIn(titleFont, title, size) > room {
 		size--
 	}
 	y := macTitleY(titleFont, size)
@@ -86,20 +86,20 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	}
 	escX := left // the back button keeps to the margin, under the bubble
 	left += bubble(size)
-	block := rl.NewRectangle(left, y, max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, 20)), size*look.TextScale()+8+20*look.TextScale())
+	block := rl.NewRectangle(left, y, max(g.WidthIn(titleFont, title, size), g.TextWidth(subtitle, 20)), size*look.TextScale()+8+20*look.TextScale())
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
-		tw := g.widthIn(titleFont, title, size)
+		tw := g.WidthIn(titleFont, title, size)
 		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*look.TextScale()/2)
-		g.textIn(titleFont, title, left-(g.widthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*look.TextScale()/2, ls, ink)
-		g.text(subtitle, left, y+size*look.TextScale()+8, 20, look.Muted)
+		g.TextIn(titleFont, title, left-(g.WidthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*look.TextScale()/2, ls, ink)
+		g.Text(subtitle, left, y+size*look.TextScale()+8, 20, look.Muted)
 		// the back button escGap under the last ink: the title's
 		// capitals, or the line under it when there is one
-		under := look.Margin + g.capHeight(titleFont, size)
+		under := look.Margin + g.CapHeight(titleFont, size)
 		if subtitle != "" {
 			sy := y + size*look.TextScale() + 8
-			under = sy + g.capOffsetIn(g.textFont, 20) +
-				g.capHeight(g.textFont, 20)
+			under = sy + g.CapOffsetIn(g.TextFont, 20) +
+				g.CapHeight(g.TextFont, 20)
 		}
 		g.drawEscUnder(escX, under+escGap)
 	})
@@ -114,7 +114,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 func (g *Game) feedbackSpot(float32) (x, y float32) {
 	_, fy, _ := g.flashSpot()
 	x, _ = g.staffCentre()
-	return x, fy - g.capOffset(26)
+	return x, fy - g.CapOffset(26)
 }
 
 // drawTimer shows the time left as a bar.

@@ -11,7 +11,7 @@ import (
 // drawMenuHeader draws the top panel of a menu on a phone: the back button
 // (when there is somewhere to go back to), the title with a line under it,
 // and the stars in the top right corner.
-func (g *kit) drawMenuHeader(title, sub string, back bool) {
+func (g *core) drawMenuHeader(title, sub string, back bool) {
 	headerSub = sub
 	h := menuHeader()
 	look.DrawShape(h.panel, h.corners, material.HeadColour())
@@ -26,15 +26,15 @@ func (g *kit) drawMenuHeader(title, sub string, back bool) {
 	// smaller until it fits beside the back button, never cut off; kept on
 	// the same middle
 	ts := headTitleSize()
-	for ts > 16 && g.widthIn(g.titleFont, g.tr(title), ts) > right-x {
+	for ts > 16 && g.WidthIn(g.TitleFont, g.Tr(title), ts) > right-x {
 		ts--
 	}
-	g.title(title, x, h.titleY+(headTitleSize()-ts)*look.TextScale()/2, ts, look.Ink)
+	g.Title(title, x, h.titleY+(headTitleSize()-ts)*look.TextScale()/2, ts, look.Ink)
 	subX, subY := x, h.titleY+headTitleSize()*look.TextScale()+titleGap
 	if look.Portrait() {
 		subX, subY = h.subX, h.subY
 	}
-	g.wrapped(sub, subX, subY, subSize, right-subX, look.Muted)
+	g.Wrapped(sub, subX, subY, subSize, right-subX, look.Muted)
 }
 
 // menuHeader is the header of the pages behind the home screen: the lesson

@@ -82,7 +82,7 @@ func (g *Game) answer(choice int) {
 	if g.silent() && choice == g.q.choice {
 		// right: the fasit sounds, after it was read. A wrong answer
 		// plays the difference instead (startCompare, above).
-		g.player.Stop()
+		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 		g.queue(g.q.tones, now+0.15)
 	}

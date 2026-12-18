@@ -8,8 +8,8 @@ import (
 )
 
 // The program is written in nynorsk; every text passes Tr on its way
-// to the screen, into the language the game is shown in (the game's
-// kit.tongue).
+// to the screen, into the language the game is shown in (Kit.Tongue,
+// internal/kit).
 
 // Language is one language the game can be shown in.
 type Language struct {

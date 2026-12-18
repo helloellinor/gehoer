@@ -22,11 +22,11 @@ var embossFonts = map[material.FaceKind]rl.Font{}
 
 // embossFont is the digit font with its digits struck into the metal of
 // kind: the same glyphs in the same places, so a number is set as ever.
-func (g *kit) embossFont(kind material.FaceKind) rl.Font {
+func (g *core) embossFont(kind material.FaceKind) rl.Font {
 	if f, ok := embossFonts[kind]; ok {
 		return f
 	}
-	f := g.digitFont
+	f := g.DigitFont
 	W, H := int(f.Texture.Width), int(f.Texture.Height)
 	// where the digits lie in the font's picture is part of the name:
 	// a baked one fits only a font laid out the same
@@ -78,7 +78,7 @@ func (g *kit) embossFont(kind material.FaceKind) rl.Font {
 		return atlas
 	})
 	if atlas == nil {
-		return g.digitFont // not struck yet: the plain digits meanwhile
+		return g.DigitFont // not struck yet: the plain digits meanwhile
 	}
 	f.Texture = look.PixelTexture(W, H, atlas)
 	rl.GenTextureMipmaps(&f.Texture)
@@ -99,9 +99,9 @@ func (g *Game) comboFace() (material.FaceKind, bool) {
 func (g *Game) scoreDigits(s string, x, y, size float32, ink rl.Color,
 	struck bool) {
 	kind, metal := g.comboFace()
-	if !struck || !metal || g.digitFont.Texture.ID == 0 {
-		g.digits(s, x, y, size, ink)
+	if !struck || !metal || g.DigitFont.Texture.ID == 0 {
+		g.Digits(s, x, y, size, ink)
 		return
 	}
-	g.textIn(g.embossFont(kind), s, x, y, size, rl.White)
+	g.TextIn(g.embossFont(kind), s, x, y, size, rl.White)
 }

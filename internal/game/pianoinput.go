@@ -9,7 +9,7 @@ import (
 )
 
 // playKey sounds the piano key p semitones above middle c.
-func (g *Game) playKey(p int) { g.player.Play(g.pianoLow() + p) }
+func (g *Game) playKey(p int) { g.Player.Play(g.pianoLow() + p) }
 
 // pianoTap plays a key of the piano. In the bonus round the key is the
 // answer and counts at once, like a played note: any key of the hidden
@@ -31,7 +31,7 @@ func (g *Game) pianoTap(p int, now float64) {
 	}
 	b := &g.bonus
 	b.key = p + 1
-	b.typed = g.tongue.PitchName(p % 12)
+	b.typed = g.Tongue.PitchName(p % 12)
 	if g.pianoRight(p) {
 		b.typed = b.names[0]
 	}

@@ -137,26 +137,26 @@ func (g *Game) say(text string, onStart ...func()) {
 // the voice off, or no recording yet, the words still flash in their turn.
 func (g *core) speak(text string, st sayStyle, onStart ...func()) {
 	v := &g.voice
-	key := g.tr(text)
+	key := g.Tr(text)
 	ways := spokenOf(text)
 	i := rand.Intn(len(ways))
 	l := line{gap: st.gap, at: st.at, style: st,
-		show: g.tr(shownAs(ways[i]))}
+		show: g.Tr(shownAs(ways[i]))}
 	if st.noText {
 		l.show = ""
 	}
 	if !g.progress.VoiceOff && !st.mute {
 		// the way chosen, if it is recorded; else another that is
-		if voicePath(g.tongue, key, i) == "" {
+		if voicePath(g.Tongue, key, i) == "" {
 			var have []int
 			for j := range ways {
-				if voicePath(g.tongue, key, j) != "" {
+				if voicePath(g.Tongue, key, j) != "" {
 					have = append(have, j)
 				}
 			}
 			if len(have) > 0 {
 				i = have[rand.Intn(len(have))]
-				l.show = g.tr(shownAs(ways[i]))
+				l.show = g.Tr(shownAs(ways[i]))
 			}
 		}
 		l.sound = g.voiceSound(key, i)
@@ -231,7 +231,7 @@ func voicePath(l *localization.Language, key string, i int) string {
 // voiceSound is the recording of way i of a line, or nil. Only the way
 // to be said is loaded, not every way there is.
 func (g *core) voiceSound(key string, i int) *sound.Clip {
-	p := voicePath(g.tongue, key, i)
+	p := voicePath(g.Tongue, key, i)
 	if p == "" {
 		return nil
 	}
