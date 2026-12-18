@@ -46,7 +46,6 @@ then `Draw`. Everything is drawn on a canvas 800 units high
     main.go, main_desktop.go      macOS (and any desktop)
     main_android.go               Android: the phone's edges, back, haptics
     main_tinyweb*.go              the browser build (TinyGo + Emscripten)
-    main_web*.go                  the older browser build, not published
     newversion_*.go               the Mac app looks for a newer version
     ioscorner.go                  the corner radius of each iPhone's screen
 
@@ -146,9 +145,9 @@ Tools built into the game:
     (timing of each part of a frame, a measuring build: internal/look)
     preview.go     the states cmd/preview draws the game in
 
-A file ending in `_js.go` is for the older browser build, `_gl.go` for
-every other; `_tinyweb.go` for the browser build with TinyGo; `_mac.go`
-and `_touch.go` are the two layouts.
+A file ending in `_tinyweb.go` is for the browser build with TinyGo,
+`_gl.go` for every other; `_mac.go` and `_touch.go` are the two
+layouts.
 
 ## The other packages
 
@@ -243,11 +242,10 @@ The routes are listed at the top of `main.go` and `classes.go`.
     icon          the app's icon
     chipicons     the chips' glyphs and comparison sheets
     metalcompare  metal by the CPU beside metal by the graphics card
-    measureaudio  measures every recording (the older browser build)
     voicelines, pronounce   the voice's lines and how they are said
-    autoplay, devtools      drive the game in a phone's browser, to test;
-                            devtools -iphone8 opens the web build as an
-                            iPhone 8 and times it (docs/speed.jsonl)
+    devtools      drives the game in a browser, to test; -iphone8
+                  opens the web build as an iPhone 8 and times it
+                  (docs/speed.jsonl)
     fetchraylib, irfix, webpage   parts of the browser build (above)
 
 ## The texts the player sees
