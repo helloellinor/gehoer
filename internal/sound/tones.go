@@ -4,8 +4,7 @@
 // synthesises a simple piano-like tone. It also plays recordings whole, as
 // they are (Clip): the lines of the voice, the knock of a wrong answer.
 //
-// raylib plays the sound on the Mac and on Android (sound.go, clip.go). In
-// the browser the page does (player_js.go, clip_js.go, web/ljod.js).
+// raylib plays the sound (sound.go, clip.go).
 package sound
 
 import (

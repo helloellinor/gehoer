@@ -16,12 +16,6 @@ import (
 // pixels. The Android build sets it, so no tap is lost however quick.
 var Taps func() []rl.Vector2
 
-// RightClicks, set in the browser, tells how many right clicks (or
-// clicks with Ctrl) the page has had since it was last asked: Safari
-// does not hand raylib the right button, but the page hears it go down
-// (web/index.js).
-var RightClicks func() int
-
 // Click, set by the game, sounds a button going down.
 var Click = func() {}
 
@@ -51,8 +45,6 @@ var (
 	releasedAt float64
 	// clickFrom is where the mouse button last went down (Clicked).
 	clickFrom rl.Vector2
-	// frameRight is whether this frame had a right click.
-	frameRight bool
 	// keyUpAt is when each key was last seen down (KeyHeld).
 	keyUpAt = map[int32]float64{}
 )
@@ -64,7 +56,6 @@ func BeginFrame() {
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		clickFrom = look.MousePos()
 	}
-	frameRight = RightClicks != nil && RightClicks() > 0
 	OnPianoAt = nil
 }
 
@@ -217,9 +208,6 @@ func Clicked(b Button) bool {
 // RightClick is a click with the right button, or, as on a Mac, with
 // the left one while Ctrl is held.
 func RightClick() bool {
-	if RightClicks != nil {
-		return frameRight
-	}
 	return rl.IsMouseButtonPressed(rl.MouseButtonRight) ||
 		rl.IsMouseButtonPressed(rl.MouseButtonLeft) && CtrlDown()
 }
