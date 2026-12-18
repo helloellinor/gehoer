@@ -61,21 +61,17 @@ The frame, the screens, the state:
     screens.go     the screens and which is shown
     loop*.go       the frame loop on each platform
     view.go        the canvas, scaling, the pointer, panels
-    progress.go    what is saved between runs
     warm.go        what is made ready under the loading picture
 
-What is practised:
+The exercises, as they are played and drawn (what they ask, the
+lessons, the cards and what is saved: internal/drill):
 
-    programs.go    the kinds of question and the lessons
-    cards.go       one thing to recognise, and spaced repetition
     blitz.go       «Spel», the endless game with lives and a clock
-                   (which interval comes next inside a run:
-                   internal/drill)
     circleoffifths.go, fifthssignature.go   the circle of fifths
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
     scaledegrees.go   the degrees of a key
-    rhythm.go, rhythmround.go, rhythmnotes.go   rhythm
+    rhythmround.go, rhythmnotes.go   rhythm
 
 The screens:
 
@@ -112,7 +108,8 @@ Reward and habit:
 
     juice.go       score, combo, flashes, sparks
     rank.go        the rank from all points
-    habit.go        the streak and the daily goal
+    habit.go        the streak and the daily goal, as shown and said
+                    (their counting: drill/progress.go)
     reminder.go  the reminder
 
 Sounds made in code: made in internal/sound (click.go, clap.go,
@@ -144,8 +141,19 @@ From the bottom up: `look` and `material` know nothing of the game;
                            keys that press them (control.BeginFrame
                            each frame)
     internal/piano         the 3D piano's model and shader
-    internal/drill         inside a run: ARTS (Kellman), which interval
-                           comes next, by right/wrong and time taken
+    internal/drill         what is practised, without drawing:
+                           programs.go  the kinds of question
+                                        (Kind, Shapes) and the lessons
+                           cards.go     one thing to recognise
+                                        (Card), spaced repetition
+                                        (FSRS), the answer logs
+                           progress.go  what is saved between runs,
+                                        the streak and the daily goal
+                           rhythm.go    the rhythm stages and bars
+                           spacing.go   inside a run: ARTS (Kellman),
+                                        which interval comes next
+                           drill.Now is the date all of it reads;
+                           cmd/preview stops it
     internal/sound         the piano, the voice's clips, tones, and the
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
