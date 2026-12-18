@@ -115,7 +115,14 @@ buttons internal/control; sparks and the clock band internal/effects):
 
 Reward and habit:
 
-    juice.go       score, combo, flashes, sparks
+    juice.go       the score of a run, its points, and drawing the
+                   flashes and sparks over everything
+    reward.go      what a right answer, a wrong one and the hidden
+                   tone bring
+    flash.go       the words flashed by the staff, letter by letter
+    luck.go        praise, the luck that multiplies the points, moods
+    burst.go       confetti, and the stars flying to the bank
+    scorechip.go   the score chip and the combo's note and metal
     rank.go        the rank from all points
     habit.go        the streak and the daily goal, as shown and said
                     (their counting: drill/progress.go)
