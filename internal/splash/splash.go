@@ -1,4 +1,10 @@
-package game
+// Package splash draws the app's loading picture, as the web page has it
+// (web/loading.js): a puffy staff with a G clef, and G harmonic minor
+// climbing up it as the game loads; then one sweep turns the staff into
+// the name, and the picture fades from over the game. The web page's
+// button (full screen, and the tap that lets the sound start) is not
+// needed in an app.
+package splash
 
 import (
 	"image/color"
@@ -13,15 +19,6 @@ import (
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
-
-// The loading picture of the app, as the web page has it (web/loading.js):
-// a puffy staff with a G clef, and G harmonic minor climbing up it as the
-// game loads; then one sweep turns the staff into the name, and the picture
-// fades from over the game. The web page's button (full screen, and the tap
-// that lets the sound start) is not needed in an app.
-
-// Intro, set before New, shows the loading picture while the game loads.
-var Intro bool
 
 // The picture's layout, in units of its own, as on the web page: x from -4
 // to 376, y from -46 to 74; y 0 is the top line.
@@ -64,7 +61,7 @@ type introPart struct {
 	at  float64 // when it was shown; 0 before
 }
 
-type intro struct {
+type Screen struct {
 	w, h   int     // the parts' size in pixels
 	k      float32 // pixels a layout unit
 	ink    rl.Color
@@ -80,16 +77,16 @@ type intro struct {
 	sweepAt     float64 // when the sweep began; 0 before
 }
 
-// newIntro starts puffing the staff, the clef and the notes, and draws the
-// first frame.
-func newIntro() *intro {
+// New starts puffing the staff, the clef and the notes, and draws the
+// first frame; fit lays the screen out first, as the game does.
+func New(fit func()) *Screen {
 	look.FollowTheme()
-	l := &intro{ink: look.Ink}
+	l := &Screen{ink: look.Ink}
 	if look.Dark {
 		l.ink = look.Muted // a warm grey in the dark, as on the web page
 	}
 	l.leland = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 512, []rune{0xE050, 0xE0A2, 0xE260, 0xE262}, 4)
-	FitScreen()
+	fit()
 	scale, _ := look.ViewScale()
 	l.w = int(introBox(0).Width * scale * look.DrawScale())
 	l.h = int(float32(l.w) * introView.Height / introView.Width)
@@ -121,7 +118,7 @@ func newIntro() *intro {
 			l.glyph(img, 0xE0A2, n.x, n.y)
 		})
 	}
-	l.frame()
+	l.Frame()
 	return l
 }
 
@@ -139,21 +136,21 @@ func introBox(shift float32) rl.Rectangle {
 }
 
 // fill paints a rectangle, given in layout units, into a part.
-func (l *intro) fill(img *rl.Image, x, y, w, h float32) {
+func (l *Screen) fill(img *rl.Image, x, y, w, h float32) {
 	rl.ImageDrawRectangleRec(img, rl.NewRectangle((x-introView.X)*l.k, (y-introView.Y)*l.k, w*l.k, h*l.k), rl.White)
 }
 
 // glyph paints a glyph of Leland on a baseline at (x, y), in layout units,
 // one em four staff spaces. raylib sizes a font by its ascent and descent
 // together, which in Leland is 4.024 em, and puts the baseline half way.
-func (l *intro) glyph(img *rl.Image, r rune, x, y float32) {
+func (l *Screen) glyph(img *rl.Image, r rune, x, y float32) {
 	fs := 4 * introSpace * l.k * 4.024
 	kit.PaintGlyphs(img, l.leland, []rune{r}, rl.NewVector2((x-introView.X)*l.k, (y-introView.Y)*l.k-fs/2), fs)
 }
 
 // puff paints a part and blows it up like the name (kit.PuffPixels), in a
 // goroutine, as the web page does it in a worker of its own.
-func (l *intro) puff(paint func(img *rl.Image), depth float64, smooth int) chan []color.RGBA {
+func (l *Screen) puff(paint func(img *rl.Image), depth float64, smooth int) chan []color.RGBA {
 	done := make(chan []color.RGBA, 1)
 	threads.Start(func() {
 		img := rl.GenImageColor(l.w, l.h, rl.Blank)
@@ -170,25 +167,26 @@ func (l *intro) puff(paint func(img *rl.Image), depth float64, smooth int) chan 
 	return done
 }
 
-// loading shows the notes for a share of the loading, from 0 to 1, and
+// Loading shows the notes for a share of the loading, from 0 to 1, and
 // draws a frame. It does nothing without the picture.
-func (l *intro) loading(share float64) {
+func (l *Screen) Loading(share float64) {
 	if l == nil {
 		return
 	}
 	l.want = max(l.want, int(share*float64(len(introNotes))+1e-9))
-	l.frame()
+	l.Frame()
 }
 
-// fontsLoaded puffs the name, as the game lays it, with the stage's tag
+// FontsLoaded puffs the name, as the game lays it, with the stage's tag
 // after it: a staff space is half the height of the «e», the G line a
 // space above the letters' baseline (here the bottom line), and the clef as
-// far from the «e» as one letter from the next.
-func (l *intro) fontsLoaded(g *Game) {
-	if l == nil || g.LogoBig.Texture.ID == 0 {
+// far from the «e» as one letter from the next. logo is the name's
+// font, button the tag's.
+func (l *Screen) FontsLoaded(logo, button rl.Font) {
+	if l == nil || logo.Texture.ID == 0 {
 		return
 	}
-	f := g.LogoBig
+	f := logo
 	e, h := rl.GetGlyphInfo(f, 'e'), rl.GetGlyphInfo(f, 'h')
 	eRec, hRec := rl.GetGlyphAtlasRec(f, 'e'), rl.GetGlyphAtlasRec(f, 'h')
 	scale := 2 * introSpace / 0.97 / eRec.Height // layout units a font pixel
@@ -206,7 +204,7 @@ func (l *intro) fontsLoaded(g *Game) {
 	// line with the word cut out of it
 	const stage = "alfa"
 	tagSize := float32(1.1 * introSpace)
-	tagW := rl.MeasureTextEx(g.ButtonFont, stage, tagSize, 0).X + 1.2*introSpace
+	tagW := rl.MeasureTextEx(button, stage, tagSize, 0).X + 1.2*introSpace
 	tagH := float32(1.6 * introSpace)
 	tagX := textRight + 0.6*introSpace
 
@@ -218,8 +216,8 @@ func (l *intro) fontsLoaded(g *Game) {
 	tag := make(chan []color.RGBA, 1)
 	threads.Start(func() {
 		words := l.cover(func(img *rl.Image) {
-			at := rl.NewVector2((tagX+(tagW-rl.MeasureTextEx(g.ButtonFont, stage, tagSize, 0).X)/2-introView.X)*l.k, (-tagSize/2-introView.Y)*l.k)
-			kit.PaintGlyphs(img, g.ButtonFont, []rune(stage), at, tagSize*l.k)
+			at := rl.NewVector2((tagX+(tagW-rl.MeasureTextEx(button, stage, tagSize, 0).X)/2-introView.X)*l.k, (-tagSize/2-introView.Y)*l.k)
+			kit.PaintGlyphs(img, button, []rune(stage), at, tagSize*l.k)
 		})
 		// the pill, reckoned, its edge soft over one pixel; the word taken out
 		cover := make([]float64, l.w*l.h)
@@ -251,7 +249,7 @@ func (l *intro) fontsLoaded(g *Game) {
 }
 
 // cover is the coverage of what paint paints, in a part's size.
-func (l *intro) cover(paint func(img *rl.Image)) []float64 {
+func (l *Screen) cover(paint func(img *rl.Image)) []float64 {
 	img := rl.GenImageColor(l.w, l.h, rl.Blank)
 	paint(img)
 	cols := rl.LoadImageColors(img)
@@ -283,14 +281,18 @@ func (p *introPart) ready(w int) bool {
 	}
 }
 
-// closed tells whether the picture still covers the game: it does until
+// MarkLoaded tells the picture the game has loaded: the rest of the
+// scale, then the name.
+func (l *Screen) MarkLoaded() { l.loaded = true }
+
+// Closed tells whether the picture still covers the game: it does until
 // the sweep is over. A game that has loaded asks it every frame.
-func (l *intro) closed(now float64) bool {
+func (l *Screen) Closed(now float64) bool {
 	return l.sweepAt == 0 || now < l.sweepAt+introStay
 }
 
-// frame draws the picture alone, as a frame of its own.
-func (l *intro) frame() {
+// Frame draws the picture alone, as a frame of its own.
+func (l *Screen) Frame() {
 	look.FollowTheme()
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
@@ -300,9 +302,9 @@ func (l *intro) frame() {
 	rl.EndDrawing()
 }
 
-// drawOver draws the picture over the game while it fades, and gives
+// DrawOver draws the picture over the game while it fades, and gives
 // whether it is gone.
-func (l *intro) drawOver(now float64) (gone bool) {
+func (l *Screen) DrawOver(now float64) (gone bool) {
 	t := (now - l.sweepAt - introStay) / introFade
 	if t >= 1 {
 		l.unload()
@@ -316,11 +318,11 @@ func (l *intro) drawOver(now float64) (gone bool) {
 	return false
 }
 
-func (l *intro) draw(now float64) { l.drawWith(now, 1) }
+func (l *Screen) draw(now float64) { l.drawWith(now, 1) }
 
 // drawWith draws the picture at the opacity a: the staff and the clef once
 // puffed, the notes in turn, then the sweep.
-func (l *intro) drawWith(now float64, a float32) {
+func (l *Screen) drawWith(now float64, a float32) {
 	show := func(p *introPart) bool {
 		if !p.ready(l.w) {
 			return false
@@ -384,7 +386,7 @@ func (l *intro) drawWith(now float64, a float32) {
 }
 
 // unload lets the pictures go.
-func (l *intro) unload() {
+func (l *Screen) unload() {
 	parts := []*introPart{&l.staff, &l.clef, &l.name}
 	for i := range l.notes {
 		parts = append(parts, &l.notes[i])
@@ -419,15 +421,15 @@ func cubicBezier(x1, y1, x2, y2, t float64) float64 {
 	return at(y1, y2, (lo+hi)/2)
 }
 
-// withSound readies the scale's tones, so none comes late, and has the
+// WithSound readies the scale's tones, so none comes late, and has the
 // notes sound as they come. It does nothing without the picture.
-func (l *intro) withSound(p *sound.Player) {
+func (l *Screen) WithSound(p *sound.Player) {
 	if l == nil {
 		return
 	}
 	for _, n := range introNotes {
 		p.Load(n.midi)
-		l.frame() // the staff may come meanwhile
+		l.Frame() // the staff may come meanwhile
 	}
 	l.play = p.Play
 }
