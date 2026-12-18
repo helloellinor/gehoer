@@ -31,10 +31,14 @@ type Progress struct {
 	// the scale the records were set in (see scoreScale)
 	ScoreScale int            `json:"scoreScale,omitempty"`
 	Medals     map[string]int `json:"medals,omitempty"` // the collection: the medal won by each shape, by medalKey
-	path       string
-	batch      int
-	dirty      bool
-	version    int
+	// the rhythm tempo the player chose, beats a minute, by stage
+	// title ("fri" for free practice); a stage not here goes at its
+	// own tempo (Rstage.Bpm)
+	RhythmBpm map[string]float64 `json:"rhythmBpm,omitempty"`
+	path      string
+	batch     int
+	dirty     bool
+	version   int
 }
 
 // SystemBokmal tells whether the phone, computer or browser is set to

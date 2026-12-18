@@ -25,3 +25,12 @@ var TitleFontPath = fontDir + "UnionGothic-Vid.ttf"
 
 // DigitFontPath is for scores and counts: the dot font Ndot 57.
 var DigitFontPath = fontDir + "Ndot-57.otf"
+
+// The rhythm tempo the player may set on the rhythm screen, beats a
+// minute: from RhythmBpmMin to RhythmBpmMax, RhythmBpmStep a press.
+// Each stage starts at its own tempo (drill.Rstage.Bpm), 56 to 80.
+const (
+	RhythmBpmMin  = 40
+	RhythmBpmMax  = 120
+	RhythmBpmStep = 4
+)

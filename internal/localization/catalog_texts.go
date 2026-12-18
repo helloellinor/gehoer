@@ -1537,6 +1537,15 @@ var catalog = []wholeText{
 		en:  "Read and tap bars without end, with everything in.",
 	},
 
+	// ---- rhythmdraw.go ----
+
+	{
+		key: "Tempo %d",
+		nn:  "Tempo %d",
+		nb:  "Tempo %d",
+		en:  "Tempo %d",
+	},
+
 	// ---- rhythmround.go ----
 
 	{

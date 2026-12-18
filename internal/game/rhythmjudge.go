@@ -111,9 +111,12 @@ func (r *rhythm) heldRight(h, i int) bool {
 // beats: 0.12 of a beat (90 ms at 80 a minute), and never more than
 // 0.4 of the shortest way between two strokes of the hand: 0.3 left
 // sixteenths 68 ms, too strict (Sak 227). A fifth of a beat was too
-// forgiving (Sak 173).
-func rhythmTolerance(onsets []float64) float64 {
-	tol := 0.12
+// forgiving (Sak 173). Those were found in time, not in beats: at a
+// tempo the player chose, the window stays as many milliseconds as
+// at the stage's own, scale (tempoScale) times as many beats; slowed
+// down, the beats are easier to follow, not looser to hit.
+func rhythmTolerance(onsets []float64, scale float64) float64 {
+	tol := 0.12 * scale
 	for i := 1; i < len(onsets); i++ {
 		tol = math.Min(tol, 0.4*(onsets[i]-onsets[i-1]))
 	}
@@ -173,7 +176,7 @@ func (g *rhythmPage) rhythmRight() bool {
 		on, taps := r.onsets[h], r.taps[h]
 		r.hit[h] = make([]bool, len(taps))
 		good = good && len(taps) == len(on)
-		tol := rhythmTolerance(on)
+		tol := rhythmTolerance(on, r.tempoScale())
 		for i, t := range taps {
 			if i >= len(on) {
 				break
