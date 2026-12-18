@@ -99,7 +99,7 @@ func (r *scrollList) scrolling() bool { return r.moved }
 // let go on it unmoved, elsewhere as any button.
 func chosen(b button) bool {
 	if look.Touch {
-		in := rl.CheckCollisionPointRec(scroll.tap, b.rect)
+		in := rl.CheckCollisionPointRec(scroll.tap, b.Rect)
 		if scroll.tapped && in {
 			thwock() // a row tapped in a list: as any button
 		}
@@ -113,10 +113,10 @@ func rowsHeight(rows []button) float32 {
 	if len(rows) == 0 {
 		return 0
 	}
-	top, bottom := rows[0].rect.Y, rows[0].rect.Y
+	top, bottom := rows[0].Rect.Y, rows[0].Rect.Y
 	for _, b := range rows {
-		top = min(top, b.rect.Y)
-		bottom = max(bottom, b.rect.Y+b.rect.Height)
+		top = min(top, b.Rect.Y)
+		bottom = max(bottom, b.Rect.Y+b.Rect.Height)
 	}
 	return bottom - top
 }

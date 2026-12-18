@@ -198,7 +198,7 @@ func (g *Game) onRight(choice int, now float64) {
 	x, y := g.buttonCentre(choice)
 	top := y
 	if choice >= 0 && choice < len(g.buttons) {
-		top = g.buttons[choice].rect.Y
+		top = g.buttons[choice].Rect.Y
 	}
 	thinking := max(0, now-g.unlockAt)
 	speed := int(speedPoints * max(0, 1-thinking/speedSeconds))
@@ -738,7 +738,7 @@ func (g *Game) buttonCentre(choice int) (float32, float32) {
 	if choice < 0 || choice >= len(g.buttons) {
 		return look.ScreenWidth / 2, look.ScreenHeight / 2
 	}
-	r := g.buttons[choice].rect
+	r := g.buttons[choice].Rect
 	return r.X + r.Width/2, r.Y + r.Height/2
 }
 

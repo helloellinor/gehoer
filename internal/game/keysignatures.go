@@ -145,8 +145,8 @@ func (g *Game) keySigLayout() keySigLayout {
 		l.dockH = controlH + 2*look.Pad
 		ctl := row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
 			W-2*look.Pad, controlH), 2)
-		l.replay = button{rect: ctl[0], label: "Spel om att"}
-		l.next = button{rect: ctl[1], label: "Neste"}
+		l.replay = button{Rect: ctl[0], Label: "Spel om att"}
+		l.next = button{Rect: ctl[1], Label: "Neste"}
 		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
 		ct := l.staff.Y + l.staff.Height + look.Pad
 		l.circle = rl.NewRectangle(margin2, ct, W-2*margin2,
@@ -170,10 +170,10 @@ func (g *Game) keySigLayout() keySigLayout {
 	}
 	col := (W - 3*look.Margin) / 2
 	y := H - buttonH - 40
-	l.replay = button{rect: rl.NewRectangle(look.Margin, y, col, buttonH),
-		label: "Spel om att", key: "mellomrom"}
-	l.next = button{rect: rl.NewRectangle(2*look.Margin+col, y, col, buttonH),
-		label: "Neste", key: "return"}
+	l.replay = button{Rect: rl.NewRectangle(look.Margin, y, col, buttonH),
+		Label: "Spel om att", Key: "mellomrom"}
+	l.next = button{Rect: rl.NewRectangle(2*look.Margin+col, y, col, buttonH),
+		Label: "Neste", Key: "return"}
 	// under the staff's block where it stands now (macStaff), so the
 	// two never meet, whatever the window's size
 	// the staff on the left (macStaff), the circle all the height
@@ -203,8 +203,8 @@ func (g *Game) keySigSpots() []button {
 			case ring == 1:
 				name = minor[p]
 			}
-			out = append(out, button{rect: r, label: name,
-				corners: material.RoundCorners(r, 1)})
+			out = append(out, button{Rect: r, Label: name,
+				Corners: material.RoundCorners(r, 1)})
 		}
 	}
 	return out

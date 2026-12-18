@@ -167,10 +167,10 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 // drawEndButtons draws the two ways on from a board: the main one large
 // (off when it cannot be taken), home under it.
 func (g *Game) drawEndButtons(again, home button, againOn bool) {
-	again.size, home.size = 30, 24
+	again.Size, home.Size = 30, 24
 	if look.Touch {
-		again.corners = look.Corners{panelRound, panelRound, panelRound, panelRound}
-		home.corners = again.corners
+		again.Corners = look.Corners{panelRound, panelRound, panelRound, panelRound}
+		home.Corners = again.Corners
 	}
 	if againOn {
 		g.drawButton(again, look.InkFill, look.OnInk, true)
@@ -201,7 +201,7 @@ func (g *Game) drawReviewBoard() {
 	}, func(cx, y float32, now float64) {
 		const r = 11
 		g.drawQuestionPips(cx-(float32(g.sessionSize())*3*r-r)/2, y, r)
-	}, lines, again.rect.Y, func() { g.drawEndButtons(again, home, due > 0) })
+	}, lines, again.Rect.Y, func() { g.drawEndButtons(again, home, due > 0) })
 }
 
 // updateReviewBoard goes home, or on to the next cards if any are due.
@@ -224,16 +224,16 @@ func (g *Game) updateReviewBoard() {
 // and under it, side by side, the other and home.
 func (g *Game) lessonButtons() (again, next, home button) {
 	big, small := gameOverButtons()
-	w := (small.rect.Width - 16) / 2
-	left := rl.NewRectangle(small.rect.X, small.rect.Y, w, small.rect.Height)
-	right := rl.NewRectangle(small.rect.X+w+16, small.rect.Y, w, small.rect.Height)
-	again = button{label: "Ein gong til", key: "mellomrom"}
-	next = button{label: "Neste leksjon", key: "return"}
-	home = button{rect: right, label: "Heim", key: "esc"}
+	w := (small.Rect.Width - 16) / 2
+	left := rl.NewRectangle(small.Rect.X, small.Rect.Y, w, small.Rect.Height)
+	right := rl.NewRectangle(small.Rect.X+w+16, small.Rect.Y, w, small.Rect.Height)
+	again = button{Label: "Ein gong til", Key: "mellomrom"}
+	next = button{Label: "Neste leksjon", Key: "return"}
+	home = button{Rect: right, Label: "Heim", Key: "esc"}
 	if g.lessonPassed() && g.hasNextLesson() {
-		next.rect, again.rect = big.rect, left
+		next.Rect, again.Rect = big.Rect, left
 	} else {
-		again.rect, next.rect = big.rect, left
+		again.Rect, next.Rect = big.Rect, left
 	}
 	return
 }
@@ -257,19 +257,19 @@ func (g *Game) drawLessonBoard() {
 	}, func(cx, y float32, now float64) {
 		const r = 11
 		g.drawQuestionPips(cx-(float32(g.sessionSize())*3*r-r)/2, y, r)
-	}, lines, min(again.rect.Y, next.rect.Y), func() {
+	}, lines, min(again.Rect.Y, next.Rect.Y), func() {
 		// the one to take large and dark, the other and home light under it
 		main, other := again, next
-		if next.rect == gameOverRect() {
+		if next.Rect == gameOverRect() {
 			main, other = next, again
 		}
-		main.size, other.size, home.size = 30, 24, 24
+		main.Size, other.Size, home.Size = 30, 24, 24
 		if look.Touch {
 			c := look.Corners{panelRound, panelRound, panelRound, panelRound}
-			main.corners, other.corners, home.corners = c, c, c
+			main.Corners, other.Corners, home.Corners = c, c, c
 		}
 		g.drawButton(main, look.InkFill, look.OnInk, true)
-		if other.label == "Neste leksjon" && !g.hasNextLesson() {
+		if other.Label == "Neste leksjon" && !g.hasNextLesson() {
 			g.drawButton(other, look.OffFill, look.Faint, false)
 		} else {
 			g.drawButton(other, look.ButtonFill, look.Ink, true)
@@ -281,7 +281,7 @@ func (g *Game) drawLessonBoard() {
 // gameOverRect is where the large button of a board stands.
 func gameOverRect() rl.Rectangle {
 	big, _ := gameOverButtons()
-	return big.rect
+	return big.Rect
 }
 
 // updateLessonBoard: again, the next lesson, or home.

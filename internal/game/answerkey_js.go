@@ -36,13 +36,13 @@ func init() {
 				return x * k, y * k
 			}
 			if g.answered {
-				x, y := middle(g.phone().next.rect)
+				x, y := middle(g.phone().next.Rect)
 				return []any{x, y, "neste"}
 			}
 			if g.q.choice < 0 || g.q.choice >= len(g.buttons) {
 				return nil
 			}
-			x, y := middle(g.buttons[g.q.choice].rect)
+			x, y := middle(g.buttons[g.q.choice].Rect)
 			return []any{x, y}
 		}
 		page.Set("gehoerFasit", js.FuncOf(answerKey))

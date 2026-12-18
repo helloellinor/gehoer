@@ -74,7 +74,7 @@ func (g *Game) askDegree(c int) []tone {
 	tones := g.degreeTones(c, g.degreeTonic())
 	g.q.root = tones[0].diatonic
 	for i := range g.buttons {
-		g.buttons[i].label = g.choiceLabel(i)
+		g.buttons[i].Label = g.choiceLabel(i)
 	}
 	if g.circle() {
 		g.placeCircle(g.buttons) // the new key's places on the circle

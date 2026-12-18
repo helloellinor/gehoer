@@ -176,7 +176,7 @@ func (g *core) drawMacHomeStatus() {
 // macHomeStatusLeft is where the home screen's status row begins.
 func (g *core) macHomeStatusLeft() float32 {
 	if newerAvailable() {
-		return g.newerButton().rect.X // the newer version's button ends the row
+		return g.newerButton().Rect.X // the newer version's button ends the row
 	}
 	return g.macStatusRowLeft()
 }

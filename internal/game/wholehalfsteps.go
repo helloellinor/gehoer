@@ -145,30 +145,30 @@ func (g *Game) stepLayout() stepLayout {
 		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
 			W-2*look.Pad, controlH)
 		ctl := row(dockInner, 2)
-		l.replay = button{rect: ctl[0], label: "Spel om att"}
-		l.next = button{rect: ctl[1], label: "Neste"}
+		l.replay = button{Rect: ctl[0], Label: "Spel om att"}
+		l.next = button{Rect: ctl[1], Label: "Neste"}
 		aph := float32(optionH + 2*look.Pad)
 		l.ansPanel = rl.NewRectangle(margin2, H-l.dockH-look.Pad-aph,
 			W-2*margin2, aph)
 		ansInner := rl.NewRectangle(l.ansPanel.X+look.Pad, l.ansPanel.Y+look.Pad,
 			l.ansPanel.Width-2*look.Pad, optionH)
 		ans := row(ansInner, 2)
-		l.half = button{rect: ans[0], label: "Halvt steg"}
-		l.whole = button{rect: ans[1], label: "Heilt steg"}
+		l.half = button{Rect: ans[0], Label: "Halvt steg"}
+		l.whole = button{Rect: ans[1], Label: "Heilt steg"}
 		l.bottom = l.ansPanel.Y - look.Pad
 		return l
 	}
 	col := (W - 3*look.Margin) / 2
 	ay := H - 2*buttonH - buttonGap - 40
 	cy := ay + buttonH + buttonGap
-	l.half = button{rect: rl.NewRectangle(look.Margin, ay, col, buttonH),
-		label: "Halvt steg", key: "1"}
-	l.whole = button{rect: rl.NewRectangle(2*look.Margin+col, ay, col, buttonH),
-		label: "Heilt steg", key: "2"}
-	l.replay = button{rect: rl.NewRectangle(look.Margin, cy, col, buttonH),
-		label: "Spel om att", key: "mellomrom"}
-	l.next = button{rect: rl.NewRectangle(2*look.Margin+col, cy, col, buttonH),
-		label: "Neste", key: "return"}
+	l.half = button{Rect: rl.NewRectangle(look.Margin, ay, col, buttonH),
+		Label: "Halvt steg", Key: "1"}
+	l.whole = button{Rect: rl.NewRectangle(2*look.Margin+col, ay, col, buttonH),
+		Label: "Heilt steg", Key: "2"}
+	l.replay = button{Rect: rl.NewRectangle(look.Margin, cy, col, buttonH),
+		Label: "Spel om att", Key: "mellomrom"}
+	l.next = button{Rect: rl.NewRectangle(2*look.Margin+col, cy, col, buttonH),
+		Label: "Neste", Key: "return"}
 	l.top, l.bottom = 200, ay-look.Pad
 	return l
 }

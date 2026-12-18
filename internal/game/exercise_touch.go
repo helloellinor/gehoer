@@ -26,7 +26,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 
 	look.DrawShape(l.head.panel, l.head.corners, material.HeadColour())
 	back := backButton
-	back.onPanel = true
+	back.OnPanel = true
 	g.drawButton(back, look.ButtonFill, look.Ink, true)
 }
 
@@ -52,7 +52,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	if look.Portrait() {
 		// ink in line with the back button's edge, in every mode;
 		// «Lytt»'s bubble starts at the edge itself
-		x = hd.back.rect.X
+		x = hd.back.Rect.X
 		if g.mode != modeListen {
 			x -= g.inkLeft(titleFont, title, titleSize)
 		}
@@ -132,7 +132,7 @@ func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
 		right = g.chipsLeft(hd) - look.Pad
 	}
 	w := max(520, right-(textEnd+look.Pad))
-	board := rl.NewRectangle(right-w, hd.back.rect.Y, w, hd.back.rect.Height)
+	board := rl.NewRectangle(right-w, hd.back.Rect.Y, w, hd.back.Rect.Height)
 	material.DrawPuffy(board, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
 	return board.X + board.Width/2, board.Y + (board.Height-(feedSize+lineSize)*look.TextScale()-lineGap)/2
 }
@@ -155,7 +155,7 @@ func (g *Game) chipsLeft(hd headerLayout) float32 {
 	case g.mode == modeFree && look.Portrait():
 		return g.tallyChipRect(hd).X
 	case g.mode == modeFree:
-		return g.editButton().rect.X
+		return g.editButton().Rect.X
 	}
 	return score.X
 }
@@ -177,7 +177,8 @@ func (g *Game) editButton() button {
 		mid := hd.titleY + (titleSize*ts+titleGap+subSize*ts)/2
 		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
 	}
-	return button{rect: r, corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, onPanel: true}
+	const s = look.Small
+	return button{Rect: r, Corners: look.Corners{s, s, s, s}, OnPanel: true}
 }
 
 // drawEditButton draws the edit button: a pencil, blue while editing.
@@ -188,9 +189,10 @@ func (g *Game) drawEditButton() {
 		fill, ink = look.Blue, look.White
 	}
 	down := held(b)
-	material.DrawPuffy(b.rect, b.corners, fill, down)
+	material.DrawPuffy(b.Rect, b.Corners, fill, down)
 	if down {
-		b.rect.Y += material.Sink
+		b.Rect.Y += material.Sink
 	}
-	drawPencil(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, b.rect.Height*0.5, ink)
+	r := b.Rect
+	drawPencil(r.X+r.Width/2, r.Y+r.Height/2, r.Height*0.5, ink)
 }

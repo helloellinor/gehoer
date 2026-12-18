@@ -407,7 +407,7 @@ func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 	w := float32(maxLives*(2*r+10)-10) + 2*18
 	if look.Portrait() {
 		// upright, beside the back button, away from the camera hole
-		back := header(false).back.rect
+		back := header(false).back.Rect
 		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y, w, score.Height)
 	}
 	return rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
@@ -429,8 +429,8 @@ func gameOverButtons() (again, home button) {
 	if look.Touch && look.Portrait() {
 		y = look.ScreenHeight * 0.66
 	}
-	again = button{rect: rl.NewRectangle((look.ScreenWidth-w)/2, y, w, h), label: "Ein gong til", key: "return"}
-	home = button{rect: rl.NewRectangle((look.ScreenWidth-w)/2, y+h+16, w, h*0.7), label: "Heim", key: "esc"}
+	again = button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y, w, h), Label: "Ein gong til", Key: "return"}
+	home = button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y+h+16, w, h*0.7), Label: "Heim", Key: "esc"}
 	return
 }
 
@@ -443,7 +443,7 @@ func (g *Game) drawGameOver() {
 	}
 	g.drawBoard("", []boardStat{{fmt.Sprint(b.level + 1), "nivå"}, {fmt.Sprint(b.rights), "rette"}, {fmt.Sprint(g.board.bestRun), "lengste kombo"}},
 		func(cx, y float32, now float64) { g.drawCollection(cx, y, 11, b.fresh, now) },
-		lines, again.rect.Y, func() { g.drawEndButtons(again, home, true) })
+		lines, again.Rect.Y, func() { g.drawEndButtons(again, home, true) })
 }
 
 // updateGameOver starts a new run on the first key or tap.

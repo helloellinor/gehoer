@@ -138,7 +138,7 @@ func (g *Game) progressChipRect(hd headerLayout) rl.Rectangle {
 	r := rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
 	if look.Portrait() {
 		// upright: on the left, beside the back button, the common gap between
-		r.X = hd.back.rect.X + hd.back.rect.Width + look.Pad
+		r.X = hd.back.Rect.X + hd.back.Rect.Width + look.Pad
 	}
 	return r
 }
