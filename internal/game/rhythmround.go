@@ -493,12 +493,17 @@ func (g *rhythmPage) leaveRhythm() {
 	}
 }
 
-// askRhythmCard asks a rhythm card in gjentaking: its bar, read and
-// struck (Les og slå). The click goes on from the card before when
-// that was a rhythm card at the same tempo.
-func (g *Game) askRhythmCard(id string, st int, bars [2][]int) {
+// askRhythmCard asks a rhythm card in gjentaking as its task asks:
+// heard and struck back (Høyr og slå), or read and struck (Les og
+// slå). The click goes on from the card before when that was a
+// rhythm card at the same tempo.
+func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 	old := g.rhythm
-	r := rhythm{p: -1, stage: drill.RhythmStages[st], step: drill.StepRead,
+	step := drill.StepRead
+	if c.Task == drill.TaskEcho {
+		step = drill.StepHear
+	}
+	r := rhythm{p: -1, stage: drill.RhythmStages[c.Stage], step: step,
 		cardID: id}
 	r.tempoKey = r.stage.Title
 	r.beat = 60 / g.rhythmBpm(r)
@@ -510,7 +515,7 @@ func (g *Game) askRhythmCard(id string, st int, bars [2][]int) {
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 	}
-	r.bars = bars
+	r.bars = c.Bars
 	r.setLines()
 	g.rhythm = r
 	g.screen = screenRhythm
