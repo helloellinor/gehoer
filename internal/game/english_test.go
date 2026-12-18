@@ -80,3 +80,22 @@ func TestEnglish(t *testing.T) {
 		}
 	}
 }
+
+// No line the voice says, and shows, ends with a period after its own
+// end mark: «Endeleg!», never «Endeleg!.» (Sak 265).
+func TestPunctuation(t *testing.T) {
+	for _, l := range []*localization.Language{localization.Nynorsk,
+		localization.Bokmal, localization.English} {
+		for _, k := range voiceTexts(l) {
+			for _, w := range spokenOf(k) {
+				for _, s := range []string{w, l.Tr(shownAs(w))} {
+					if strings.Contains(s, "!.") ||
+						strings.Contains(s, "?.") ||
+						strings.Contains(s, "….") {
+						t.Errorf("%q: %q", k, s)
+					}
+				}
+			}
+		}
+	}
+}
