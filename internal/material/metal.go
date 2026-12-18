@@ -90,8 +90,8 @@ func (m MetalParams) embossInto(f *field) {
 	// the embossing's edge is jagged (whole pixels): smoothed
 	r := int(S / 2)
 	smoothstep := make([]float64, len(mask))
-	for i, inne := range mask {
-		if inne {
+	for i, inside := range mask {
+		if inside {
 			smoothstep[i] = 1
 		}
 	}

@@ -336,8 +336,8 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 			if sa <= 0 {
 				continue
 			}
-			til := func(v float64) uint8 { return uint8(math.Min(255, v/sa*255+0.5)) }
-			out.SetNRGBA(px, py, color.NRGBA{til(sr), til(sg), til(sb), uint8(sa/n*255 + 0.5)})
+			toByte := func(v float64) uint8 { return uint8(math.Min(255, v/sa*255+0.5)) }
+			out.SetNRGBA(px, py, color.NRGBA{toByte(sr), toByte(sg), toByte(sb), uint8(sa/n*255 + 0.5)})
 		}
 	}
 	return out
@@ -484,8 +484,8 @@ func slidingMean(inn, out []float64, m, lo, hi, step, stride, r int) {
 func InsideDistance(mask []bool, w, h int) []float64 {
 	const infinite = 1e12
 	g := make([]float64, w*h)
-	for i, inne := range mask {
-		if inne {
+	for i, inside := range mask {
+		if inside {
 			g[i] = infinite
 		}
 	}

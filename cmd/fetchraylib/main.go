@@ -1,4 +1,4 @@
-// hentraylib makes raylib ready for the browser build
+// fetchraylib makes raylib ready for the browser build
 // (build-wasm.sh): the source of raylib 5.5 in build/raylib-5.5,
 // fetched from GitHub when it is not there, with the two lines the game
 // needs otherwise than raylib has them. So a fresh clone builds: nothing

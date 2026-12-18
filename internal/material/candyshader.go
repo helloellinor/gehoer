@@ -147,7 +147,7 @@ void main() {
 `
 
 // sugarShaderOn: the shader draws the candy it can. Off, it is all
-// painted as before: to compare the two (forsyn, PREVIEW_CANDY).
+// painted as before: to compare the two (cmd/preview, PREVIEW_CANDY).
 var sugarShaderOn = true
 
 // sugarScreenPx is screen pixels to a canvas unit; 0: the game's own
