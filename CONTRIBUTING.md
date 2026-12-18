@@ -24,6 +24,9 @@ by paths relative to it. If you cloned without the submodules,
 Three fonts (Union Gothic and Ndot) are licensed and are not in the
 repository. Without them the game draws its titles, digits and name
 in its text font, Ubuntu, and everything else works as it should.
+The scripts that package the game stop without them, so nothing is
+published in the wrong fonts by mistake; `GEHOER_LISENS=` before the
+script (set to nothing) packages it in Ubuntu.
 
 To see a screen without opening a window:
 

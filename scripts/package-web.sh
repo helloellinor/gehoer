@@ -13,6 +13,8 @@
 # (assets/baked), the tuned piano (build/piano-stemd), build/icon-1024.png.
 set -e
 cd "$(dirname "$0")/.."
+# the licensed fonts, or stop
+. scripts/fetch-fonts.sh
 
 OUT=build/tinyweb-side
 rm -rf "$OUT"
