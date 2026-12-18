@@ -1,6 +1,6 @@
 //go:build js
 
-package game
+package piano
 
 import (
 	"syscall/js"
@@ -20,9 +20,9 @@ var (
 	pianoState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// loadPianoShader builds the piano's shader, once (warm, or the first
+// LoadShader builds the piano's shader, once (warm, or the first
 // piano).
-func loadPianoShader() {
+func LoadShader() {
 	if pianoState != 0 {
 		return
 	}
@@ -45,10 +45,10 @@ func loadPianoShader() {
 	}
 }
 
-// drawPianoMesh draws the case and keys of n octaves, and tells whether it
+// DrawMesh draws the case and keys of n octaves, and tells whether it
 // could.
-func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color) bool {
-	loadPianoShader()
+func DrawMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color) bool {
+	LoadShader()
 	if pianoState < 0 {
 		return false
 	}
@@ -69,9 +69,9 @@ func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color)
 	copy(v[:], vals[:])
 	e := v[pianoValueCount:]
 	e[0], e[1], e[2] = PianoEye.X, PianoEye.Y, PianoEye.Z
-	e[3] = pianoMode
-	e[4], e[5] = pianoSize[0], pianoSize[1]
-	e[6] = float32(pianoBake.ID)
+	e[3] = Mode
+	e[4], e[5] = Size[0], Size[1]
+	e[6] = float32(Bake.ID)
 	toJS(pianoBuf, unsafe.Slice((*byte)(unsafe.Pointer(&v[0])),
 		4*len(v)))
 	rl.Merk([]byte{byte(n)}) // which key's model

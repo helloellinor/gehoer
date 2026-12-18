@@ -1,6 +1,6 @@
 //go:build !js
 
-package game
+package piano
 
 /*
 #include <stdlib.h>
@@ -30,15 +30,15 @@ var pianoEye, pianoModeLoc, pianoSizeLoc int32
 // pianoWhite is the material's own plain picture, as it came.
 var pianoWhite rl.Texture2D
 
-// loadPianoShader builds the piano's shader, once (warm, or the first
-// piano): the one PianoLook asks for, and only that.
-func loadPianoShader() {
+// LoadShader builds the piano's shader, once (warm, or the first
+// piano): the one Look asks for, and only that.
+func LoadShader() {
 	if pianoState != 0 {
 		return
 	}
 	es := look.GLES
 	var sh rl.Shader
-	if PianoLook == 1 { // plastic and wood, lit point by point
+	if Look == 1 { // plastic and wood, lit point by point
 		vs, fs := pianoVertNew33, pianoFragNew33
 		if es {
 			vs, fs = pianoVertNewES, pianoFragNewES
@@ -67,10 +67,10 @@ func loadPianoShader() {
 	}
 }
 
-// drawPianoMesh draws the case and keys of n octaves, and tells whether it
+// DrawMesh draws the case and keys of n octaves, and tells whether it
 // could.
-func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color) bool {
-	loadPianoShader()
+func DrawMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color) bool {
+	LoadShader()
 	if pianoState < 0 {
 		return false
 	}
@@ -97,21 +97,21 @@ func drawPianoMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color)
 	rl.SetShaderValueV(sh, pianoLocs[0], v[:24], rl.ShaderUniformFloat, 24)
 	rl.SetShaderValueV(sh, pianoLocs[1], v[24:24+96], rl.ShaderUniformVec4, 24)
 	rl.SetShaderValue(sh, pianoLocs[2], v[24+96:], rl.ShaderUniformVec4)
-	if PianoLook == 1 {
-		e := PianoEye
+	if Look == 1 {
+		e := Eye
 		rl.SetShaderValue(sh, pianoEye, []float32{e.X, e.Y, e.Z},
 			rl.ShaderUniformVec3)
 		// how the case is drawn, and the kept picture of it
-		rl.SetShaderValue(sh, pianoModeLoc, []float32{pianoMode},
+		rl.SetShaderValue(sh, pianoModeLoc, []float32{Mode},
 			rl.ShaderUniformFloat)
-		rl.SetShaderValue(sh, pianoSizeLoc, pianoSize[:],
+		rl.SetShaderValue(sh, pianoSizeLoc, Size[:],
 			rl.ShaderUniformVec2)
 		// the material's first picture is texture0 in the shader:
 		// the kept case when it is fetched, else the plain white one,
 		// never the surface being drawn onto
 		pianoMaterial.Maps.Texture = pianoWhite
-		if pianoMode == 2 {
-			pianoMaterial.Maps.Texture = pianoBake
+		if Mode == 2 {
+			pianoMaterial.Maps.Texture = Bake
 		}
 	}
 	rl.DrawMesh(*mesh, pianoMaterial, rl.MatrixIdentity())

@@ -281,10 +281,10 @@ func (g *kit) embossFont(kind faceKind) rl.Font {
 	W, H := int(f.Texture.Width), int(f.Texture.Height)
 	// where the digits lie in the font's picture is part of the name:
 	// a baked one fits only a font laid out the same
-	place := fingerprint(14695981039346656037)
+	place := look.Fingerprint(14695981039346656037)
 	for _, r := range "0123456789" {
 		rec := rl.GetGlyphAtlasRec(f, r)
-		place.nums(int64(rec.X), int64(rec.Y),
+		place.Nums(int64(rec.X), int64(rec.Y),
 			int64(rec.Width), int64(rec.Height))
 	}
 	name := fmt.Sprintf("digits-%s-%x", faceMetals[kind], uint64(place))
@@ -362,8 +362,8 @@ func (g *Game) scoreDigits(s string, x, y, size float32, ink rl.Color,
 // key.preg, struck down into a plate of the metal.
 func satinSugar(key sugarKey) rl.Texture2D {
 	const n = sugarPx
-	name := fingerprint(14695981039346656037)
-	name.text(fmt.Sprintf("%+v", key))
+	name := look.Fingerprint(14695981039346656037)
+	name.Text(fmt.Sprintf("%+v", key))
 	px := look.BakedLater(fmt.Sprintf("metalcandy-%x", uint64(name)), n, n,
 		func() []color.RGBA { return satinSugarPixels(key) })
 	if px == nil {
