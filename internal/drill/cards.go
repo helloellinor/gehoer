@@ -214,13 +214,13 @@ func (c *CardStore) IntroduceID(id string) {
 	if _, ok := c.Cards[id]; ok {
 		return
 	}
-	c.Cards[id] = fsrs.NewCard(time.Now())
+	c.Cards[id] = fsrs.NewCard(Now())
 	c.Save()
 }
 
 // Review grades a card and returns when it is due again.
 func (c *CardStore) Review(id string, rating fsrs.Rating) time.Time {
-	now := time.Now()
+	now := Now()
 	info, err := c.scheduler.Next(c.Cards[id], now, rating)
 	if err != nil {
 		return now
@@ -487,7 +487,7 @@ func (c *CardStore) Statistics() Statistics {
 // daysAgo counts the days from t's day to today, by the calendar.
 func daysAgo(t time.Time) int {
 	y1, m1, d1 := t.Local().Date()
-	y2, m2, d2 := time.Now().Date()
+	y2, m2, d2 := Now().Date()
 	a := time.Date(y1, m1, d1, 0, 0, 0, 0, time.UTC)
 	b := time.Date(y2, m2, d2, 0, 0, 0, 0, time.UTC)
 	return int(b.Sub(a).Hours() / 24)
@@ -496,7 +496,7 @@ func daysAgo(t time.Time) int {
 // monthsAgo counts the months from t's month to this one, by the calendar.
 func monthsAgo(t time.Time) int {
 	y1, m1, _ := t.Local().Date()
-	y2, m2, _ := time.Now().Date()
+	y2, m2, _ := Now().Date()
 	return (y2-y1)*12 + int(m2-m1)
 }
 

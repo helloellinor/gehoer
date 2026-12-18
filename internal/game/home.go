@@ -7,7 +7,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
-	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -593,7 +592,7 @@ func (g *core) cardText(i int) (about, status string) {
 	case homeReview:
 		about = "Det du har lært, att før du gløymer det."
 		total := g.cards.Count()
-		switch due := g.cards.DueCount(time.Now()); {
+		switch due := g.cards.DueCount(drill.Now()); {
 		case total == 0:
 			status = "Ingen kort enno. Ta ein leksjon først."
 		case due == 0:

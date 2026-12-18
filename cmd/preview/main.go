@@ -7,7 +7,9 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"time"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
@@ -62,6 +64,9 @@ func main() {
 	clock := 10.0
 	look.Seconds = func() float64 { return clock }
 	look.FrameSeconds = func() float32 { return 1.0 / 60 }
+	// and a date of its own, for the days of the statistics
+	day := time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local)
+	drill.Now = func() time.Time { return day }
 	game.FitScreen()
 	g := game.New()
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers

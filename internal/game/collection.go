@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"time"
 
 	"gehoer/internal/drill"
 	"gehoer/internal/files"
@@ -184,7 +183,7 @@ func loadMastery(c *drill.CardStore) map[string]*mastery {
 				Style: drill.Style(r.Style), Bass: true}
 			id := inBass.ID()
 			if _, ok := c.Cards[id]; !ok {
-				c.Cards[id] = fsrs.NewCard(time.Now())
+				c.Cards[id] = fsrs.NewCard(drill.Now())
 				added = true
 			}
 		}

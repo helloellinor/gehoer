@@ -133,8 +133,12 @@ func (p *Progress) Save() {
 // coming back (the endowed progress effect, Nunes & Drèze 2006).
 const HeadStart = 3
 
+// Now is the date and time the cards, the logs and the days are kept
+// by. cmd/preview stops it, so the statistics come out the same.
+var Now = time.Now
+
 // Today is the date as the progress writes it.
-func Today() string { return time.Now().Format("2006-01-02") }
+func Today() string { return Now().Format("2006-01-02") }
 
 func dayBefore(d string) string {
 	t, err := time.Parse("2006-01-02", d)
