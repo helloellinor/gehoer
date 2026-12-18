@@ -85,7 +85,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 		top = max(look.Pad+24*ts+16, top)
 	}
 	panel := rl.NewRectangle(cx-barW/2-in, top, barW+2*in, height)
-	pc := look.Corners{panelRound, panelRound, panelRound, panelRound}
+	pc := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
 	look.DrawShape(panel, pc, look.ButtonFill)
 	if heading != "" {
 		// what was played, over the box
@@ -170,15 +170,15 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 func (g *Game) drawEndButtons(again, home control.Button, againOn bool) {
 	again.Size, home.Size = 30, 24
 	if look.Touch {
-		again.Corners = look.Corners{panelRound, panelRound, panelRound, panelRound}
+		again.Corners = look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
 		home.Corners = again.Corners
 	}
 	if againOn {
-		g.drawButton(again, look.InkFill, look.OnInk, true)
+		control.Draw(g, again, look.InkFill, look.OnInk, true)
 	} else {
-		g.drawButton(again, look.OffFill, look.Faint, false)
+		control.Draw(g, again, look.OffFill, look.Faint, false)
 	}
-	g.drawButton(home, look.ButtonFill, look.Ink, true)
+	control.Draw(g, home, look.ButtonFill, look.Ink, true)
 }
 
 // reviewBoard reports whether the end of gjentaking shows a score board:
@@ -266,16 +266,16 @@ func (g *Game) drawLessonBoard() {
 		}
 		main.Size, other.Size, home.Size = 30, 24, 24
 		if look.Touch {
-			c := look.Corners{panelRound, panelRound, panelRound, panelRound}
+			c := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
 			main.Corners, other.Corners, home.Corners = c, c, c
 		}
-		g.drawButton(main, look.InkFill, look.OnInk, true)
+		control.Draw(g, main, look.InkFill, look.OnInk, true)
 		if other.Label == "Neste leksjon" && !g.hasNextLesson() {
-			g.drawButton(other, look.OffFill, look.Faint, false)
+			control.Draw(g, other, look.OffFill, look.Faint, false)
 		} else {
-			g.drawButton(other, look.ButtonFill, look.Ink, true)
+			control.Draw(g, other, look.ButtonFill, look.Ink, true)
 		}
-		g.drawButton(home, look.ButtonFill, look.Ink, true)
+		control.Draw(g, home, look.ButtonFill, look.Ink, true)
 	})
 }
 

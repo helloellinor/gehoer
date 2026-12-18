@@ -143,9 +143,9 @@ func (g *Game) keySigLayout() keySigLayout {
 		l.panels = true
 		hd := header(false)
 		top := hd.panel.Y + hd.panel.Height + look.Pad
-		l.dockH = controlH + 2*look.Pad
+		l.dockH = control.ControlH + 2*look.Pad
 		ctl := control.Row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
-			W-2*look.Pad, controlH), 2)
+			W-2*look.Pad, control.ControlH), 2)
 
 		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
 		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
@@ -252,20 +252,20 @@ func (g *Game) updateKeySig() {
 }
 
 // keySigMood is a spot's look: its key right, chosen wrong, or out.
-func (g *Game) keySigMood(i int) mood {
+func (g *Game) keySigMood(i int) control.Mood {
 	q := g.keySig
 	p := i % 12
 	switch {
 	case !g.keySigIn(p):
-		return disabled
+		return control.Disabled
 	case !q.shown:
-		return neutral
+		return control.Neutral
 	case p == q.place: // the key and its parallel, lit together
-		return right
+		return control.Right
 	case p == q.chosen && (i >= 12) == q.chMin:
-		return wrong
+		return control.Wrong
 	}
-	return neutral
+	return control.Neutral
 }
 
 // drawKeySig draws the staff, the prompt and the circle.
@@ -280,7 +280,7 @@ func (g *Game) drawKeySig() {
 	}
 	l := g.keySigLayout()
 	if l.panels {
-		g.dock(l.dockH)
+		control.Dock(l.dockH)
 	}
 	q := g.keySig
 	// the staff: the signs, unless they are what is asked
@@ -312,14 +312,14 @@ func (g *Game) drawKeySig() {
 	g.centredIn(f, prompt, c.X+c.Width/2,
 		l.promptY-size*look.TextScale()/2, size, look.Ink)
 	for i, b := range g.keySigSpots() {
-		g.pressable(b, g.keySigMood(i))
+		control.Pressable(g, b, g.keySigMood(i))
 	}
 	if q.shown {
-		g.pressable(l.next, primary)
-		g.pressable(l.replay, neutral)
+		control.Pressable(g, l.next, control.Primary)
+		control.Pressable(g, l.replay, control.Neutral)
 	} else {
-		g.pressable(l.next, disabled)
-		g.pressable(l.replay, disabled)
+		control.Pressable(g, l.next, control.Disabled)
+		control.Pressable(g, l.replay, control.Disabled)
 	}
 }
 

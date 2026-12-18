@@ -241,8 +241,8 @@ func main() {
 // stoda is the game's own count (gehoerStode, internal/game/answerkey_js.go)
 type status struct {
 	answers, right int
-	times         []float64
-	calls         []float64 // calls into raylib each frame
+	times          []float64
+	calls          []float64 // calls into raylib each frame
 }
 
 func state(p *rdp, console string) status {

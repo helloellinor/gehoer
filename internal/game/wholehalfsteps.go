@@ -142,17 +142,17 @@ func (g *Game) stepLayout() stepLayout {
 		l.panels = true
 		hd := header(false)
 		l.top = hd.panel.Y + hd.panel.Height + look.Pad
-		l.dockH = controlH + 2*look.Pad
+		l.dockH = control.ControlH + 2*look.Pad
 		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
-			W-2*look.Pad, controlH)
+			W-2*look.Pad, control.ControlH)
 		ctl := control.Row(dockInner, 2)
 		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
 		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
-		aph := float32(optionH + 2*look.Pad)
+		aph := float32(control.OptionH + 2*look.Pad)
 		l.ansPanel = rl.NewRectangle(margin2, H-l.dockH-look.Pad-aph,
 			W-2*margin2, aph)
 		ansInner := rl.NewRectangle(l.ansPanel.X+look.Pad, l.ansPanel.Y+look.Pad,
-			l.ansPanel.Width-2*look.Pad, optionH)
+			l.ansPanel.Width-2*look.Pad, control.OptionH)
 		ans := control.Row(ansInner, 2)
 		l.half = control.Button{Rect: ans[0], Label: "Halvt steg"}
 		l.whole = control.Button{Rect: ans[1], Label: "Heilt steg"}
@@ -213,32 +213,32 @@ func (g *Game) drawStep() {
 	}
 	l := g.stepLayout()
 	if l.panels {
-		g.dock(l.dockH)
-		g.panel(l.ansPanel)
+		control.Dock(l.dockH)
+		control.Panel(l.ansPanel)
 	}
 	g.drawHonestStaff(l.top, l.bottom)
 	if g.step.shown {
-		g.pressable(l.half, g.stepAnswerMood(true))
-		g.pressable(l.whole, g.stepAnswerMood(false))
-		g.pressable(l.next, primary)
+		control.Pressable(g, l.half, g.stepAnswerMood(true))
+		control.Pressable(g, l.whole, g.stepAnswerMood(false))
+		control.Pressable(g, l.next, control.Primary)
 	} else {
-		g.pressable(l.half, neutral)
-		g.pressable(l.whole, neutral)
-		g.pressable(l.next, disabled)
+		control.Pressable(g, l.half, control.Neutral)
+		control.Pressable(g, l.whole, control.Neutral)
+		control.Pressable(g, l.next, control.Disabled)
 	}
-	g.pressable(l.replay, neutral)
+	control.Pressable(g, l.replay, control.Neutral)
 }
 
 // stepAnswerMood is the mood of an answer button after the reveal:
 // right for the correct one, wrong for a wrong choice, else neutral.
-func (g *Game) stepAnswerMood(thisHalf bool) mood {
+func (g *Game) stepAnswerMood(thisHalf bool) control.Mood {
 	switch {
 	case thisHalf == g.stepIsHalf():
-		return right
+		return control.Right
 	case g.step.choseHalf == thisHalf:
-		return wrong
+		return control.Wrong
 	}
-	return neutral
+	return control.Neutral
 }
 
 // The staff's measures, as the exercise screen sets an interval;

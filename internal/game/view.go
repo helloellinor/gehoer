@@ -106,9 +106,6 @@ type headerLayout struct {
 // margin2 is a second margin, as wide as look.Pad.
 const margin2 = 24
 
-// panelRound is a fifth over pad: 35.96
-const panelRound = look.Pad * look.Fifth
-
 // the header text: title, the line under it, and the space between
 const titleSize, subSize, titleGap = 32, 20, 8
 
@@ -183,7 +180,7 @@ type lineKey struct {
 var wrapped = map[lineKey][]string{}
 
 // headerH is the height of the header panel lying down.
-const headerH = controlH * look.Tritone // a tritone over a control: 141.4
+const headerH = control.ControlH * look.Tritone // a tritone over a control: 141.4
 
 // Cutout is the camera hole in window pixels: left, top, right, bottom; all
 // zero when there is none. The Android build reads it from the phone.
@@ -259,7 +256,7 @@ func header(withMode bool) headerLayout {
 			h.titleY = (rowH - headTitleSize()*look.TextScale()) / 2
 		}
 	}
-	h.corners = look.Corners{look.Corner(), look.Corner(), panelRound, panelRound}
+	h.corners = look.Corners{look.Corner(), look.Corner(), control.PanelRound, control.PanelRound}
 	return h
 }
 
@@ -270,7 +267,7 @@ func (g *Game) phone() phoneLayout {
 	l.head = header(g.mode == modeFree)
 	headerBottom := l.head.panel.Y + l.head.panel.Height + look.Pad
 	outer, inner := look.Corner(), look.Fit(look.Pad)
-	l.dockCorners = look.Corners{panelRound, panelRound, outer, outer}
+	l.dockCorners = look.Corners{control.PanelRound, control.PanelRound, outer, outer}
 	if !look.Portrait() {
 		const dockH, col = 260, 210
 		l.dock = rl.NewRectangle(0, H-dockH, W, dockH)
