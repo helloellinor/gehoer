@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -369,7 +370,7 @@ func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners, now float64) {
 	}
 	left, col := g.timeLeft(now)
 	track := look.Shade(look.ButtonFill, 0.92)
-	if drawBandShader(panel, c, 12, float32(left), track, col) {
+	if effects.DrawBand(panel, c, 12, float32(left), track, col) {
 		return
 	}
 	look.DrawBand(panel, c, 12, 1, track)

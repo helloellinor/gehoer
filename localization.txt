@@ -134,26 +134,6 @@ en New medal!
 
 ## draw.go
 
-= Bokmål
-nn Bokmål
-nb Bokmål
-en Bokmål
-
-= På
-nn På
-nb På
-en On
-
-= Fri øving
-nn Fri øving
-nb Fri øving
-en Free practice
-
-= Spel om att
-nn Spel om
-nb Spill igjen
-en Play again
-
 = vesle ...
 nn vesle ...
 nb liten ...
@@ -208,6 +188,14 @@ nb Strålende!
 en Brilliant!
 
 
+## exercisebuttons.go
+
+= Spel om att
+nn Spel om
+nb Spill igjen
+en Play again
+
+
 ## fonts.go
 
 = ehør
@@ -226,19 +214,6 @@ nb Gehør
 en Gehør
 
 
-## game.go
-
-= Ikkje sant?
-nn Ikkje sant?
-nb Ikke sant?
-en Right?
-
-= "fall2 "
-nn "fall2 "
-nb "fall2 "
-en "fall2 "
-
-
 ## habit.go
 
 = Ny dag
@@ -253,6 +228,11 @@ en Today's goal!
 
 
 ## home.go
+
+= Fri øving
+nn Fri øving
+nb Fri øving
+en Free practice
 
 = heim.notelinjer.marg.ståande
 nn heim.notelinjer.marg.ståande
@@ -307,35 +287,44 @@ nn Ny rekord!
 nb Ny rekord!
 en New record!
 
-= No fekk du ein %d-ar!
-nn No fekk du ein %d-ar!
-nb Nå fikk du en %d-er!
-en Now you got a %d-ar!
 
-= Du er elektrisk!
-nn Du er elektrisk!
-nb Du er elektrisk!
-en You're electric!
+## keysignatures.go
 
-= Rått!
-nn Rått!
-nb Rått!
-en Wicked!
+= " kryss"
+nn " kryss"
+nb " kryss"
+en " sharps"
 
-= "rim "
-nn "rim "
-nb "rim "
-en "rim "
+= Faste forteikn
+nn Faste forteikn
+nb Faste fortegn
+en Key signatures
 
-= Kombo broten
-nn Kombo broten
-nb Kombo brutt
-en Combo broken
+
+## lessonlist.go
+
+= Bokmål
+nn Bokmål
+nb Bokmål
+en Bokmål
+
+= På
+nn På
+nb På
+en On
+
+
+## luck.go
 
 = Sånn, ja!
 nn Slik, ja!
 nb Sånn, ja!
 en That's it!
+
+= Rått!
+nn Rått!
+nb Rått!
+en Wicked!
 
 = rein kvart
 nn rein kvart
@@ -373,19 +362,6 @@ nb stor septim
 en major seventh
 
 
-## keysignatures.go
-
-= " kryss"
-nn " kryss"
-nb " kryss"
-en " sharps"
-
-= Faste forteikn
-nn Faste forteikn
-nb Faste fortegn
-en Key signatures
-
-
 ## mac.go
 
 = mac.piano.høgd
@@ -405,6 +381,19 @@ en New version
 nn Hentar …
 nb Henter …
 en Fetching …
+
+
+## playback.go
+
+= Ikkje sant?
+nn Ikkje sant?
+nb Ikke sant?
+en Right?
+
+= "fall2 "
+nn "fall2 "
+nb "fall2 "
+en "fall2 "
 
 
 ## programs.go
@@ -974,6 +963,29 @@ en Apprentice
 nn Det er tid for gjentaking.
 nb Det er tid for gjentagelse.
 en It's time for review.
+
+
+## reward.go
+
+= No fekk du ein %d-ar!
+nn No fekk du ein %d-ar!
+nb Nå fikk du en %d-er!
+en Now you got a %d-ar!
+
+= Du er elektrisk!
+nn Du er elektrisk!
+nb Du er elektrisk!
+en You're electric!
+
+= "rim "
+nn "rim "
+nb "rim "
+en "rim "
+
+= Kombo broten
+nn Kombo broten
+nb Kombo brutt
+en Combo broken
 
 
 ## rhythm.go

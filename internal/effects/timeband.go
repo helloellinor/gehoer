@@ -1,4 +1,4 @@
-package game
+package effects
 
 import (
 	"gehoer/internal/look"
@@ -74,9 +74,9 @@ var (
 	bandState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// loadBandShader builds the band's shader, once (warm, or the first
+// LoadBandShader builds the band's shader, once (warm, or the first
 // band).
-func loadBandShader() {
+func LoadBandShader() {
 	if bandState != 0 {
 		return
 	}
@@ -94,11 +94,13 @@ func loadBandShader() {
 	}
 }
 
-// drawBandShader draws a band h high along the bottom of panel, of the
+// DrawBand draws a band h high along the bottom of panel, of the
 // colour track, with fill over the share f of it from the left; and tells
-// whether it could.
-func drawBandShader(panel rl.Rectangle, c look.Corners, h, f float32, track, fill rl.Color) bool {
-	loadBandShader()
+// whether it could. Where it could not, look.DrawBand draws it without
+// the shader.
+func DrawBand(panel rl.Rectangle, c look.Corners, h, f float32,
+	track, fill rl.Color) bool {
+	LoadBandShader()
 	if bandState < 0 {
 		return false
 	}

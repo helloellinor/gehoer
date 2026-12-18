@@ -1,0 +1,281 @@
+package game
+
+import (
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+	"gehoer/internal/sound"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// digitKeys maps a digit key to the interval it names: the index of the
+// minor (vesle) and of the major (store) or perfect interval.
+var digitKeys = []struct {
+	key             int32
+	minorKey, store int
+}{
+	{rl.KeyTwo, drill.V2, drill.S2},
+	{rl.KeyThree, drill.V3, drill.S3},
+	{rl.KeyFour, drill.R4, drill.R4},
+	{rl.KeyFive, drill.R5, drill.R5},
+	{rl.KeySix, drill.V6, drill.S6},
+	{rl.KeySeven, drill.V7, drill.S7},
+	{rl.KeyEight, drill.R8, drill.R8},
+}
+
+var numberKeys = []int32{rl.KeyOne, rl.KeyTwo, rl.KeyThree, rl.KeyFour, rl.KeyFive, rl.KeySix, rl.KeySeven, rl.KeyEight, rl.KeyNine, rl.KeyZero}
+
+func enter() bool {
+	return keyHit(rl.KeyEnter) || keyHit(rl.KeyKpEnter)
+}
+
+// skipOn stops what sounds and goes on to the next question at once.
+func (g *Game) skipOn() {
+	// what he had yet to say of this question («Høyr skilnaden», its name)
+	// is left unsaid: it goes with the notes, as its text does
+	g.cancelTimed()
+	g.hush()
+	g.player.Stop()
+	g.schedule = g.schedule[:0]
+	g.compare = nil
+	g.fadeFlashes(look.Seconds()) // what was said of this question goes with its notes
+	g.next()
+}
+
+func (g *Game) updateExercise() {
+	now := look.Seconds()
+	last := 0.0 // the last tone still to come, for the end of the shape
+	for _, ev := range g.schedule {
+		last = max(last, ev.at)
+	}
+	g.nextAt = g.nextAt[:0]
+	for _, ev := range g.schedule {
+		g.nextAt = append(g.nextAt, ev.at)
+	}
+	rest := g.schedule[:0]
+	for _, ev := range g.schedule {
+		// handed to the sound a little ahead, to start on its own clock
+		// at its moment (sound.Ahead); the key lights at the moment itself
+		if !ev.sent && now >= ev.at-sound.Ahead {
+			g.player.PlayIn(ev.midi, ev.at-now)
+			ev.sent = true
+		}
+		if now >= ev.at {
+			if g.ghostPlays() || ev.show {
+				g.piano.openNext, g.piano.lowNext = ev.show, ev.low
+				down := g.toneDown(ev.at, last)
+				if ev.show {
+					down = g.heldOver(ev, down)
+				}
+				g.light(ev.midi, down)
+				g.piano.openNext, g.piano.lowNext = false, false
+			}
+		} else {
+			rest = append(rest, ev)
+		}
+	}
+	g.schedule = rest
+
+	if g.backPressed() {
+		g.leave()
+		return
+	}
+
+	{
+		// The control buttons win over the piano where the model runs
+		// over their edges. (On the Mac the piano can be clicked too.)
+		// only a finger or button that is down plays the piano or is kept
+		// from the buttons by it: the ray into the model is cast only then
+		pt := look.MousePos()
+		down := rl.IsMouseButtonDown(rl.MouseButtonLeft)
+		if Finger != nil { // a phone in the browser: the page's finger
+			w, d := Finger()
+			s, o := look.ViewScale()
+			pt = rl.NewVector2((w.X-o.X)/s, (w.Y-o.Y)/s)
+			down = d
+		}
+		control.OnPiano = down && g.pianoTakes(pt)
+		control.OnPianoAt = g.pianoTakes
+		defer func() { control.OnPiano = false }()
+		// a key sounds whenever it goes down: on the tap, and when the
+		// finger slides onto it; the drawing shows the same held key
+		held := -1
+		if control.OnPiano {
+			held = g.keyAt(pt)
+		}
+		if held >= 0 && (held != g.piano.held || rl.IsMouseButtonPressed(rl.MouseButtonLeft)) {
+			g.pianoTap(held, now)
+		}
+		g.piano.held = held
+		g.piano.slid = held // slideNow sounds only a key after this
+		g.piano.sounded = [24]bool{}
+	}
+
+	if g.mode == modeListen {
+		replay, next, _ := g.controlButtons()
+		for i, b := range g.buttons {
+			if control.Pressed(b) {
+				g.showShape(i, g.q.tones[0].diatonic)
+			}
+		}
+		if keyHit(rl.KeySpace) || control.Pressed(replay) {
+			g.paused = !g.paused
+			g.listenAt = now + 0.2
+		}
+		if enter() || control.Pressed(next) || (!g.paused && now >= g.listenAt) {
+			g.nextShape()
+		}
+		return
+	}
+
+	// in the game, a question left too long counts as wrong
+	if d := g.deadline(); d > 0 && now > d && g.bonus.state != bonusPending {
+		g.timeOut(now)
+	}
+
+	// the bonus round ends by itself when its time is out
+	if g.bonus.state == bonusPending && now > g.bonus.until {
+		g.sendBonus(now)
+	}
+
+	// an answer goes on by itself after a moment, like the next piece coming
+	// in: a right one at once, a wrong one once the difference is heard.
+	// Not while he is still saying, or writing, what goes with it: the
+	// words, their text and the notes go together
+	if g.answered && g.juice.advanceAt > 0 && now >= g.juice.advanceAt && g.bonus.state != bonusPending &&
+		now >= g.flashesWritten() && !g.voiceBusy(now) && len(g.voice.timed) == 0 {
+		g.skipOn()
+		return
+	}
+
+	// A bonus round that started this frame waits until the next one, so the
+	// key that gave the answer is not read as the first letter of the name.
+	bonusRound := g.bonus.state == bonusPending
+	if bonusRound {
+		g.updateBonus(now)
+	}
+
+	if g.mode == modeFree && control.Pressed(g.editButton()) {
+		g.editing = !g.editing
+	}
+	for i, b := range g.buttons {
+		// a button that cannot be pressed stays silent, as drawButton
+		live := g.editing || (!g.answered && now >= g.unlockAt &&
+			g.enabled[i])
+		if live && control.Pressed(b) {
+			if g.editing {
+				g.toggle(i)
+			} else {
+				g.answer(i)
+			}
+		}
+		if control.RightClick() && rl.CheckCollisionPointRec(look.MousePos(), b.Rect) {
+			g.toggle(i)
+		}
+	}
+
+	if !g.answered {
+		if g.kind == drill.KindInterval {
+			// Keys follow the interval names: 6 is stor sekst,
+			// V then 6 is vesle sekst, T is tritonus.
+			if keyHit(rl.KeyV) {
+				g.minorKey = !g.minorKey
+			}
+			if keyHit(rl.KeyS) {
+				g.minorKey = false
+			}
+			if keyHit(rl.KeyT) {
+				g.answerShape(drill.TT)
+			}
+			for _, d := range digitKeys {
+				if keyHit(d.key) {
+					if g.minorKey {
+						g.answerShape(d.minorKey)
+					} else {
+						g.answerShape(d.store)
+					}
+					g.minorKey = false
+				}
+			}
+		} else if g.kind == drill.KindDegree {
+			// the number of the degree: 1 the tonic, 5 the dominant
+			for d, k := range numberKeys[:7] {
+				if keyHit(k) {
+					g.answerShape(d)
+				}
+			}
+			// or the letter of its note: a major key has each letter once,
+			// so the letter alone tells the degree (b is h, flat, as in f major)
+			for i, k := range letterKeys {
+				if keyHit(k) {
+					g.answerLetter(i)
+				}
+			}
+			if keyHit(rl.KeyB) {
+				g.answerLetter(6)
+			}
+		} else {
+			for i, k := range numberKeys {
+				if keyHit(k) {
+					g.answer(i)
+				}
+			}
+		}
+	}
+
+	replay, next, mode := g.controlButtons()
+	replayAsked := keyHit(rl.KeySpace) || control.Pressed(replay)
+	if replayAsked && g.silent() && !g.answered {
+		replayAsked = false // nothing sounds before the answer
+	}
+	if replayAsked {
+		if !g.answered {
+			g.replays++
+		}
+		g.juice.advanceAt = 0 // listening again: stay on this question
+		switch {
+		case g.missed() && !g.lesson.Written():
+			g.startCompare() // the difference again, as often asked
+		case g.answered && g.circle():
+			// the two cadences again, the key named after them
+			g.play()
+			g.cancelTimed()
+			at := look.Seconds() + 0.15 + circleLen + chordGap
+			g.nameCircle(at, look.Right)
+		case g.answered && g.kind == drill.KindDegree:
+			// once answered, the tone goes home again, named
+			g.player.Stop()
+			g.schedule = g.schedule[:0]
+			g.cancelTimed()
+			g.wayNotes = nil
+			g.resolveDegree(g.q.tones[1], look.Seconds()+0.15, look.Right)
+		case g.answered && g.q.choice >= 0:
+			// once answered, it is named as it plays, a word to a tone
+			g.play()
+			g.cancelTimed()
+			g.nameAsPlayed(g.shapeOf(g.q.choice).Name, g.q.tones, look.Seconds()+0.15, look.Right, false)
+		default:
+			g.play()
+		}
+	}
+	if bonusRound {
+		// Neste skips the bonus and goes on at once: one press, never two
+		if g.bonus.state == bonusPending && (enter() || control.Pressed(next)) {
+			g.sendBonus(now)
+			g.skipOn()
+		}
+		return
+	}
+	// Neste works at once, also while the comparison after a wrong answer
+	// is still playing: that stops it
+	if g.answered && (enter() || control.Pressed(next)) {
+		g.skipOn()
+		return
+	}
+	if g.mode == modeFree && (keyHit(rl.KeyM) || control.Pressed(mode)) {
+		g.style = (g.style + 1) % drill.StyleCount
+		g.asked--
+		g.newQuestion()
+	}
+}
