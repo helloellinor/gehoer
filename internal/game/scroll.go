@@ -127,7 +127,7 @@ func listArea() rl.Rectangle {
 	if look.Touch {
 		return menuArea()
 	}
-	return rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin, look.ScreenHeight-macRowTop)
+	return rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin, look.ScreenHeight-macRowTop)
 }
 
 // coverAboveList paints the paper over what has scrolled up out of the

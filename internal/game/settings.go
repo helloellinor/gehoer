@@ -153,7 +153,7 @@ func (g *core) settingRowsAt(off float32) []button {
 		labels = append(labels, "Tangentnamn") // the names on the keys, to type: only with a keyboard
 	}
 	for i, label := range labels {
-		r := rl.NewRectangle(margin, macRowTop-off+float32(i)*macRowStep, look.ScreenWidth-2*margin, macRowH)
+		r := rl.NewRectangle(look.Margin, macRowTop-off+float32(i)*macRowStep, look.ScreenWidth-2*look.Margin, macRowH)
 		if look.Touch {
 			// as high as a lesson's row, so the two pages read as one
 			area := menuArea()
@@ -193,8 +193,8 @@ func (g *core) drawSettings() {
 		defer coverAboveList()
 	} else {
 		// the title last, over what has scrolled up under it
-		defer g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		defer g.title("Innstillingar", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
+		defer g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		defer g.title("Innstillingar", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
 		defer coverAboveList()
 	}
 	rows := g.settingRows()

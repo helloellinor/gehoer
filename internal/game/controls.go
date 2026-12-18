@@ -16,7 +16,7 @@ import (
 // answer/option in a panel. They match the exercise screen.
 const (
 	controlH = 100
-	optionH  = controlH / fourth // a fourth under: 74.9
+	optionH  = controlH / look.Fourth // a fourth under: 74.9
 )
 
 // mood is the stance a pressable takes right now; it picks the styling.

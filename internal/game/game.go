@@ -25,7 +25,7 @@ import (
 const
 // the score on the result screen: a major seventh over the
 // menu title, 109.4
-bigScoreSize = macMenuTitle * majorSeventh
+bigScoreSize = macMenuTitle * look.MajorSeventh
 
 // seconds between tones played one after the other, per kind
 var toneGap = [...]float64{0.55, 0.36, 0.3, 0.55}
@@ -400,7 +400,7 @@ func (g *Game) Run() {
 	loop(func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
-		part("stickers")
+		look.Part("stickers")
 		storePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.closed(rl.GetTime()) {
 			g.intro.frame() // the loading picture still covers the game
@@ -409,15 +409,15 @@ func (g *Game) Run() {
 		if g.screen == screenExercise {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
-			part("piano")
+			look.Part("piano")
 			g.buttons = g.choiceButtons()
 			g.renderPiano()
 		}
-		part("update")
+		look.Part("update")
 		g.Update()
-		part("draw")
+		look.Part("draw")
 		g.Draw()
-		partsDone()
+		look.PartsDone()
 	})
 }
 

@@ -22,9 +22,9 @@ func (g *statsPage) drawStats() {
 		g.drawMenuHeader("Tal", "", true)
 		area = menuArea()
 	} else {
-		g.title("Tal", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
-		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		area = rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin, look.ScreenHeight-20-macRowTop)
+		g.title("Tal", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		area = rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin, look.ScreenHeight-20-macRowTop)
 	}
 	st := g.stats
 	if st.answers == 0 {

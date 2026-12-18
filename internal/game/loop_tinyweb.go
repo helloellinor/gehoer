@@ -22,9 +22,9 @@ func loop(frame func()) { frameNow = frame }
 //
 //export gehoer_frame
 func gehoerFrame() {
-	part("pictures")
+	look.Part("pictures")
 	look.RunLater() // pictures waiting to be made (baked.go)
-	part("frame")
+	look.Part("frame")
 	if frameNow != nil {
 		frameNow()
 	}

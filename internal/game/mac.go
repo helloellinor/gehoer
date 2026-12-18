@@ -19,7 +19,7 @@ func (g *Game) macStaff() rl.Rectangle {
 	if g.screen == screenKeySig || g.circle() {
 		// faste forteikn and the circle's lessons (Sak 226): the
 		// staff on the left, the circle beside it
-		return rl.NewRectangle(margin, y, w, g.macBlock())
+		return rl.NewRectangle(look.Margin, y, w, g.macBlock())
 	}
 	return nudged("notelinjer", rl.NewRectangle((look.ScreenWidth-w)/2, y, w, g.macBlock()))
 }
@@ -32,7 +32,7 @@ func (g *Game) macBlock() float32 {
 		return staffBlockBottom - staffBlockTop
 	}
 	top, pianoH, answersTop := g.macMiddle()
-	room := dial("mac.piano.luft", 24, 6, 60)
+	room := look.ReadDial("mac.piano.luft", 24, 6, 60)
 	return answersTop - 2*room - pianoH - top
 }
 
@@ -52,8 +52,8 @@ func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
 	rows := float32((len(g.lesson.Choices) + cols - 1) / cols)
 	answersH := rows*buttonH + (rows-1)*buttonGap
 	block := float32(staffBlockBottom - staffBlockTop)
-	room := dial("mac.piano.luft", 24, 6, 60)
-	full := dial("mac.piano.høgd", 190, 60, 300)
+	room := look.ReadDial("mac.piano.luft", 24, 6, 60)
+	full := look.ReadDial("mac.piano.høgd", 190, 60, 300)
 	if g.circle() {
 		// the circle is staff and answers in one: no rows under the
 		// piano, which stands on the control buttons' gap
@@ -115,7 +115,7 @@ func (g *core) macHomeRow() (gear, streak, stars float32) {
 		return 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(n),
 			macDigits)
 	}
-	stars = look.ScreenWidth - margin - part(p.Stars)
+	stars = look.ScreenWidth - look.Margin - part(p.Stars)
 	streak = stars - macGap - part(p.StreakDays)
 	gear = streak - macGap - 2*r
 	return
@@ -191,9 +191,9 @@ func (g *core) macStatusRowLeft() float32 {
 // the cards of a lesson, the star) the same size, every number the same
 // size, the same gap between them all.
 const (
-	macGlyph  = 14                    // the radius of every glyph
-	macDigits = macGlyph * minorNinth // every number: a minor ninth, 29.7
-	macGap    = macDigits * wholeTone // the gap: a whole tone more, 33.3
+	macGlyph  = 14                         // the radius of every glyph
+	macDigits = macGlyph * look.MinorNinth // every number: a minor ninth, 29.7
+	macGap    = macDigits * look.WholeTone // the gap: a whole tone more, 33.3
 )
 
 // macEditRect is where the pencil of free practice was last drawn (editButton).
@@ -319,15 +319,15 @@ func (g *Game) macStatusLeft() float32 {
 		w += it.w
 	}
 	w += macGap * float32(len(items)-1)
-	return look.ScreenWidth - margin - w + nudges["mac/status"].X
+	return look.ScreenWidth - look.Margin - w + nudges["mac/status"].X
 }
 
 // drawMacStatus draws the status row, its middle level with the middle of
 // the title's capitals.
 func (g *Game) drawMacStatus(now float64) {
-	cy := margin + g.capHeight(g.titleFont, macExerciseTitle)/2
+	cy := look.Margin + g.capHeight(g.titleFont, macExerciseTitle)/2
 	x := g.macStatusLeft()
-	d := moved("status", rl.NewRectangle(x-nudges["mac/status"].X, cy-24, look.ScreenWidth-margin-x+nudges["mac/status"].X, 48))
+	d := moved("status", rl.NewRectangle(x-nudges["mac/status"].X, cy-24, look.ScreenWidth-look.Margin-x+nudges["mac/status"].X, 48))
 	cy += d.Y
 	for _, it := range g.macStatus(now) {
 		it.draw(x, cy)

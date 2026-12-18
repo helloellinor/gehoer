@@ -158,16 +158,16 @@ func (g *Game) stepLayout() stepLayout {
 		l.bottom = l.ansPanel.Y - look.Pad
 		return l
 	}
-	col := (W - 3*margin) / 2
+	col := (W - 3*look.Margin) / 2
 	ay := H - 2*buttonH - buttonGap - 40
 	cy := ay + buttonH + buttonGap
-	l.half = button{rect: rl.NewRectangle(margin, ay, col, buttonH),
+	l.half = button{rect: rl.NewRectangle(look.Margin, ay, col, buttonH),
 		label: "Halvt steg", key: "1"}
-	l.whole = button{rect: rl.NewRectangle(2*margin+col, ay, col, buttonH),
+	l.whole = button{rect: rl.NewRectangle(2*look.Margin+col, ay, col, buttonH),
 		label: "Heilt steg", key: "2"}
-	l.replay = button{rect: rl.NewRectangle(margin, cy, col, buttonH),
+	l.replay = button{rect: rl.NewRectangle(look.Margin, cy, col, buttonH),
 		label: "Spel om att", key: "mellomrom"}
-	l.next = button{rect: rl.NewRectangle(2*margin+col, cy, col, buttonH),
+	l.next = button{rect: rl.NewRectangle(2*look.Margin+col, cy, col, buttonH),
 		label: "Neste", key: "return"}
 	l.top, l.bottom = 200, ay-look.Pad
 	return l
@@ -207,8 +207,8 @@ func (g *Game) drawStep() {
 		g.drawMenuHeader(title, "", true)
 	} else {
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+		g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
 	}
 	l := g.stepLayout()
 	if l.panels {
