@@ -36,10 +36,10 @@ const (
 // pressable draws a control in its mood: always a cushion, with the
 // right colour, hover and press. Pair it with pressed(b) for the tap.
 func (g *Game) pressable(b button, m mood) {
-	b.onPanel = true // a pressable is a cushion, never flat on paper
-	if b.corners == (look.Corners{}) {
+	b.OnPanel = true // a pressable is a cushion, never flat on paper
+	if b.Corners == (look.Corners{}) {
 		// follow the screen's rounded corners at the edges, small away
-		b.corners = look.ScreenCorners(b.rect)
+		b.Corners = look.ScreenCorners(b.Rect)
 	}
 	fill, ink, active := look.ButtonFill, look.Ink, true
 	switch m {

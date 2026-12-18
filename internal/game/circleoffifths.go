@@ -174,9 +174,9 @@ func (g *Game) circleSpot(place int, minor bool) rl.Rectangle {
 func (g *Game) placeCircle(out []button) {
 	for i := range out {
 		r := g.circleSpot(g.circlePlace(g.lesson.Choices[i]))
-		out[i].rect = r
-		out[i].corners = material.RoundCorners(r, 1)
-		out[i].key = "" // no room for the key's number on a disc
+		out[i].Rect = r
+		out[i].Corners = material.RoundCorners(r, 1)
+		out[i].Key = "" // no room for the key's number on a disc
 	}
 }
 
@@ -252,7 +252,7 @@ func (g *Game) drawCircleGlow() {
 		up := min(1, (now-seg.at)/0.15)
 		down := min(1, (ends[k]-now)/0.4)
 		strength := float32(0.9 * up * down)
-		r := g.buttons[who[k]].rect
+		r := g.buttons[who[k]].Rect
 		const layers, spread = 14, float32(34)
 		for i := range layers {
 			s := spread * (1 - float32(i)/layers)

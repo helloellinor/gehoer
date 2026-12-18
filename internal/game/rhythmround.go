@@ -408,21 +408,21 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 		stripH = min(rest*0.68, 480)
 	}
 	strip = rl.NewRectangle(a.X, a.Y, a.Width, stripH)
-	tap = button{label: "Slå", key: "mellomrom",
-		rect: rl.NewRectangle(a.X, a.Y+stripH+gap, a.Width,
+	tap = button{Label: "Slå", Key: "mellomrom",
+		Rect: rl.NewRectangle(a.X, a.Y+stripH+gap, a.Width,
 			rest-stripH)}
 	y, w := a.Y+a.Height-ctrl, (a.Width-gap)/2
-	again = button{label: "Høyr att",
-		rect: rl.NewRectangle(a.X, y, w, ctrl)}
-	next = button{label: "Neste", key: "return",
-		rect: rl.NewRectangle(a.X+w+gap, y, w, ctrl)}
+	again = button{Label: "Høyr att",
+		Rect: rl.NewRectangle(a.X, y, w, ctrl)}
+	next = button{Label: "Neste", Key: "return",
+		Rect: rl.NewRectangle(a.X+w+gap, y, w, ctrl)}
 	if look.Touch {
 		// along the foot of the screen: their outer corners run
 		// with the screen's, as the exercise's buttons do
-		c := look.ScreenCorners(next.rect)
-		next.corners = c
+		c := look.ScreenCorners(next.Rect)
+		next.Corners = c
 		// the left one is its mirror, so the two are alike
-		again.corners = look.Corners{c[1], c[0], c[3], c[2]}
+		again.Corners = look.Corners{c[1], c[0], c[3], c[2]}
 	}
 	return
 }
@@ -438,12 +438,12 @@ func (g *rhythmPage) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
 	if look.Touch {
 		gap = look.Pad
 	}
-	w := (tap.rect.Width - gap) / 2
-	half := tap.rect
+	w := (tap.Rect.Width - gap) / 2
+	half := tap.Rect
 	half.Width = w
-	pads[handL] = button{label: "Venstre", key: "F", rect: half}
+	pads[handL] = button{Label: "Venstre", Key: "F", Rect: half}
 	half.X += w + gap
-	pads[handR] = button{label: "Høgre", key: "J", rect: half}
+	pads[handR] = button{Label: "Høgre", Key: "J", Rect: half}
 	return pads, [2]int32{handR: rl.KeyJ, handL: rl.KeyF}
 }
 
@@ -591,10 +591,10 @@ func (g *rhythmPage) drawRhythm() {
 	pads, _ := g.rhythmPads(tap)
 	for h := 0; h < r.hands(); h++ {
 		p := pads[h]
-		p.corners = material.RoundCorners(p.rect, 0.25)
+		p.Corners = material.RoundCorners(p.Rect, 0.25)
 		if live && (now-r.downAt[h] < 0.08 || r.held(h)) {
-			material.DrawPuffy(p.rect, p.corners, look.HoverFill, true)
-			p.rect.Y += material.Sink
+			material.DrawPuffy(p.Rect, p.Corners, look.HoverFill, true)
+			p.Rect.Y += material.Sink
 			g.drawRhythmLabel(p, ink)
 		} else {
 			g.drawButton(p, fill, ink, false)
@@ -607,7 +607,7 @@ func (g *rhythmPage) drawRhythm() {
 	}
 	if r.state == rhythmDone {
 		if r.total > 0 && r.asked >= r.total {
-			next.label = "Ferdig"
+			next.Label = "Ferdig"
 		}
 		g.drawButton(next, look.InkFill, look.OnInk, true)
 	} else {
@@ -618,8 +618,8 @@ func (g *rhythmPage) drawRhythm() {
 // drawRhythmLabel writes a button's label on its middle.
 func (g *rhythmPage) drawRhythmLabel(b button, ink rl.Color) {
 	const size = 24
-	y := b.rect.Y + (b.rect.Height-size*look.TextScale())/2
-	g.centredIn(g.buttonFont, g.tr(b.label), b.rect.X+b.rect.Width/2,
+	y := b.Rect.Y + (b.Rect.Height-size*look.TextScale())/2
+	g.centredIn(g.buttonFont, g.tr(b.Label), b.Rect.X+b.Rect.Width/2,
 		y, size, ink)
 }
 

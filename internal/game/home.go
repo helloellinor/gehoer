@@ -57,7 +57,7 @@ func (g *core) homeCards() []button {
 		return rl.NewRectangle(left+float32(i%cols)*(w+colGap), top+float32(i/cols)*(h+gap), w, h)
 	}
 	for i, l := range labels {
-		cards = append(cards, button{rect: cell(i), label: l})
+		cards = append(cards, button{Rect: cell(i), Label: l})
 	}
 	return cards
 }
@@ -154,9 +154,9 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 		}
 		if !look.Portrait() {
 			// lying down, the buttons rest on the staff's lowest line, as notes do
-			dy := base - (h.stars.rect.Y + h.stars.rect.Height)
-			h.stars.rect.Y += dy
-			h.back.rect.Y += dy
+			dy := base - (h.stars.Rect.Y + h.stars.Rect.Height)
+			h.stars.Rect.Y += dy
+			h.back.Rect.Y += dy
 		}
 		return
 	}
@@ -175,9 +175,9 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 		return
 	}
 	// lying down, the buttons rest on the staff's lowest line, as notes do
-	dy := base - (h.stars.rect.Y + h.stars.rect.Height)
-	h.stars.rect.Y += dy
-	h.back.rect.Y += dy
+	dy := base - (h.stars.Rect.Y + h.stars.Rect.Height)
+	h.stars.Rect.Y += dy
+	h.back.Rect.Y += dy
 	return
 }
 
@@ -278,7 +278,7 @@ func (g *core) drawHome() {
 	ts, size, withAbout := fullTs, float32(21), false
 	fits := func(size float32, about bool) bool {
 		for i, b := range cards {
-			if g.cardContentH(i, b, ts, size, about) > b.rect.Height-2*28+g.capOffset(ts)-g.cardBand(i) {
+			if g.cardContentH(i, b, ts, size, about) > b.Rect.Height-2*28+g.capOffset(ts)-g.cardBand(i) {
 				return false
 			}
 		}
@@ -298,7 +298,7 @@ func (g *core) drawHome() {
 				// first: such a card decides for itself (aboutFits)
 				continue
 			}
-			if b.rect.Height-g.cardBand(i)-with+g.capOffset(ts) < 2*cardMinMargin {
+			if b.Rect.Height-g.cardBand(i)-with+g.capOffset(ts) < 2*cardMinMargin {
 				withAbout = false
 			}
 		}
@@ -318,11 +318,11 @@ func (g *core) drawHome() {
 	// a card with a status line too keeps its description only where
 	// both fit
 	inset := func(i int, b button) (in float32, ab bool) {
-		ab = withAbout && b.rect.Height-g.cardBand(i)-g.cardContentH(i, b, ts, size, true)+g.capOffset(ts) >= 2*cardMinMargin
+		ab = withAbout && b.Rect.Height-g.cardBand(i)-g.cardContentH(i, b, ts, size, true)+g.capOffset(ts) >= 2*cardMinMargin
 		if _, status := g.cardText(i); status == "" {
 			ab = withAbout
 		}
-		room := b.rect.Height - g.cardBand(i) - g.cardContentH(i, b, ts, size, ab) + g.capOffset(ts)
+		room := b.Rect.Height - g.cardBand(i) - g.cardContentH(i, b, ts, size, ab) + g.capOffset(ts)
 		return max(cardMinMargin, min(28, room-cardMinMargin)), ab
 	}
 	// one margin for all cards: the smallest any card needs
@@ -356,62 +356,62 @@ func (g *core) drawHome() {
 				fill = look.HoverOf(look.InkFill)
 			}
 		}
-		cc := material.RoundCorners(b.rect, 0.1)
+		cc := material.RoundCorners(b.Rect, 0.1)
 		if look.Touch {
-			cc = look.ConcentricCorners(b.rect, panelRound)
+			cc = look.ConcentricCorners(b.Rect, panelRound)
 		}
 		if off {
-			look.DrawShape(b.rect, cc, fill)
+			look.DrawShape(b.Rect, cc, fill)
 		} else {
 			down := held(b)
-			material.DrawPuffy(b.rect, cc, fill, down)
+			material.DrawPuffy(b.Rect, cc, fill, down)
 			if down {
 				// pressed, it sinks: what stands on it, the bars along its
 				// edge too, is part of it and goes down with it
-				b.rect.Y += material.Sink
+				b.Rect.Y += material.Sink
 			}
 		}
 		_, ab := inset(i, b)
 		in := shared // every title in line (Sak 220)
-		x := b.rect.X + in
-		y := b.rect.Y + in - g.capOffset(ts)
+		x := b.Rect.X + in
+		y := b.Rect.Y + in - g.capOffset(ts)
 		// a half card's title steps down in size only where it must, its
 		// capitals still standing at the margin; the two halves of one
 		// place take the smaller size, so their titles match
 		fit := func(c button) float32 {
 			s := ts
-			for s > 12 && g.widthIn(g.titleFont, c.label, s) > c.rect.Width-2*in {
+			for s > 12 && g.widthIn(g.titleFont, c.Label, s) > c.Rect.Width-2*in {
 				s--
 			}
 			return s
 		}
 		tsOwn := fit(b)
 		for j, c := range cards {
-			if j != i && c.rect.Y == cards[i].rect.Y && c.rect.Width == cards[i].rect.Width {
+			if j != i && c.Rect.Y == cards[i].Rect.Y && c.Rect.Width == cards[i].Rect.Width {
 				tsOwn = min(tsOwn, fit(c))
 			}
 		}
-		g.title(b.label, x, b.rect.Y+in-g.capOffset(tsOwn), tsOwn, ink)
+		g.title(b.Label, x, b.Rect.Y+in-g.capOffset(tsOwn), tsOwn, ink)
 		if g.isGame(i) {
 			rowY := y + ts*look.TextScale() + 14
 			g.drawRankLine(g.progress.XP, x, rowY, 0, size, look.StarOnInk)
 			c := look.Corners{8.8, 8.8, 8.8, 8.8} // as DrawRectangleRounded(0.1) draws it
 			if look.Touch {
-				c = look.ConcentricCorners(b.rect, panelRound)
+				c = look.ConcentricCorners(b.Rect, panelRound)
 			}
 			// the track a step toward the text's colour: lighter on the
 			// black card, darker on the pale grey one in the dark
-			look.DrawBand(b.rect, c, 14, 1, look.Mix(look.InkFill, look.OnInk, 0.18))
-			look.DrawBand(b.rect, c, 14, rankShare(g.progress.XP), look.Star)
+			look.DrawBand(b.Rect, c, 14, 1, look.Mix(look.InkFill, look.OnInk, 0.18))
+			look.DrawBand(b.Rect, c, 14, rankShare(g.progress.XP), look.Star)
 			// the hearts beside the title; the record big on the rank's row,
 			// right, for all to see and to beat
 			r := 12 * look.TextScale()
-			hx := x + g.widthIn(g.titleFont, b.label, ts) + 18
+			hx := x + g.widthIn(g.titleFont, b.Label, ts) + 18
 			for k := 0; k < maxLives; k++ {
 				material.DrawSugarHeart(hx+r+float32(k)*(2*r+8), y+ts*look.TextScale()/2, r, look.Wrong, true)
 			}
 			if best := g.progress.Scores["spel"]; best > 0 {
-				right := b.rect.X + b.rect.Width - in
+				right := b.Rect.X + b.Rect.Width - in
 				num := fmt.Sprint(best)
 				nw := g.widthIn(g.digitFont, num, 34)
 				ny := rowY + (size-34)*look.TextScale()/2
@@ -428,24 +428,24 @@ func (g *core) drawHome() {
 		aboutY := y + ts*look.TextScale() + cardGap
 		statusY := aboutY
 		if about != "" {
-			statusY += float32(subLines(about, size, b.rect.Width-2*in))*size*1.3*look.TextScale() + cardGap
+			statusY += float32(subLines(about, size, b.Rect.Width-2*in))*size*1.3*look.TextScale() + cardGap
 		}
 		aboutInk := look.Muted
 		if kind == homeReview && !off {
 			aboutInk = look.White
 			aboutInk.A = 200
 		}
-		g.wrapped(about, x, aboutY, size, b.rect.Width-2*in, aboutInk)
+		g.wrapped(about, x, aboutY, size, b.Rect.Width-2*in, aboutInk)
 		if kind == homeCollection {
-			g.drawMedalRow(x, statusY, size, b.rect.Width-2*in, b.rect.Y+b.rect.Height-g.cardBand(i)-in, statusInk) // shown, not told: the medals and their counts
+			g.drawMedalRow(x, statusY, size, b.Rect.Width-2*in, b.Rect.Y+b.Rect.Height-g.cardBand(i)-in, statusInk) // shown, not told: the medals and their counts
 		} else {
-			g.wrapped(status, x, statusY, size, b.rect.Width-2*in, statusInk) // one size for all the words under a title
+			g.wrapped(status, x, statusY, size, b.Rect.Width-2*in, statusInk) // one size for all the words under a title
 		}
 		if p := prog; kind == homeProgram || kind == homeLessons {
 			// the share of the lessons passed, as the bottom edge
-			cc := material.RoundCorners(b.rect, 0.1)
+			cc := material.RoundCorners(b.Rect, 0.1)
 			if look.Touch {
-				cc = look.ConcentricCorners(b.rect, panelRound)
+				cc = look.ConcentricCorners(b.Rect, panelRound)
 			}
 			// a group: the share of all its programs' lessons
 			progs := []int{p}
@@ -457,8 +457,8 @@ func (g *core) drawHome() {
 				passed += g.progress.passed(g.programs[q])
 				total += len(g.programs[q].Lessons)
 			}
-			look.DrawBand(b.rect, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
-			look.DrawBand(b.rect, cc, 10,
+			look.DrawBand(b.Rect, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
+			look.DrawBand(b.Rect, cc, 10,
 				float32(passed)/float32(total), look.Right)
 		}
 	}
@@ -500,14 +500,14 @@ func (g *core) cardContentH(i int, b button, titleSize, size float32, withAbout 
 	}
 	h := titleSize * ts
 	if about != "" {
-		h += cardGap + float32(subLines(about, size, b.rect.Width-2*28))*size*1.3*ts
+		h += cardGap + float32(subLines(about, size, b.Rect.Width-2*28))*size*1.3*ts
 	}
 	if kind, _ := g.homeKind(i); kind == homeCollection {
 		return h + cardGap + medalRowScale*size*ts // the medals' row, larger than a line (drawMedalRow)
 	}
 	if status != "" {
 		// one line, or more where a narrow card breaks it
-		h += cardGap + size*ts + float32(subLines(status, size, b.rect.Width-2*28)-1)*size*1.3*ts
+		h += cardGap + size*ts + float32(subLines(status, size, b.Rect.Width-2*28)-1)*size*1.3*ts
 	}
 	return h
 }
@@ -520,15 +520,15 @@ func (g *core) cardTitleSize(cards []button) float32 {
 	for ; size > 18; size-- {
 		fits := true
 		for i, b := range cards {
-			w := g.widthIn(g.titleFont, b.label, size)
+			w := g.widthIn(g.titleFont, b.Label, size)
 			if g.isGame(i) {
 				r := 12 * look.TextScale()
 				w += 18 + float32(maxLives)*(2*r+8)
 			}
-			if b.rect.Width < cards[0].rect.Width*0.75 {
+			if b.Rect.Width < cards[0].Rect.Width*0.75 {
 				continue // a half card fits its own title (drawHome)
 			}
-			if w > b.rect.Width-2*28 {
+			if w > b.Rect.Width-2*28 {
 				fits = false
 			}
 		}

@@ -18,7 +18,7 @@ func (g *Game) editButton() button {
 	if g.mode != modeFree {
 		return button{}
 	}
-	return button{rect: macEditRect}
+	return button{Rect: macEditRect}
 }
 
 // The exercise screen's parts as the Mac draws them; exercise_touch.go has
@@ -44,7 +44,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 // with its key, esc, in its corner, as the other buttons show theirs: not
 // everyone knows Escape goes back. drawExerciseHead places it.
 func (g *core) escButton() button {
-	return button{rect: g.escRect, label: "‹", key: "esc"}
+	return button{Rect: g.escRect, Label: "‹", Key: "esc"}
 }
 
 // lessonTitle is the lesson's title, with its program and number in front.

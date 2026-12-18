@@ -36,7 +36,7 @@ func (g *core) toggleLang() {
 // homeColumn is the chip of stars and streak, and the gear under it, upright.
 func (g *core) homeColumn() (info, gear rl.Rectangle) {
 	h, _ := g.homeHeader()
-	chipH := h.back.rect.Height
+	chipH := h.back.Rect.Height
 	stars := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	streak := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
 	w := max(stars, streak) + 2*look.Pad
@@ -47,7 +47,7 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 		// lying down the header is low: the two side by side, in one row
 		w, ih = stars+streak+3*look.Pad, chipH
 	}
-	top := h.back.rect.Y
+	top := h.back.Rect.Y
 	if !look.Portrait() {
 		// lying down, the chip rests on the staff's second line from the
 		// bottom: its lower edge, the green bar, flush with that line's
@@ -72,10 +72,10 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 func (g *core) gearButton() button {
 	switch {
 	case !look.Touch:
-		return button{rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
+		return button{Rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
 	default:
 		_, gear := g.homeColumn()
-		return button{rect: gear, corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, onPanel: true}
+		return button{Rect: gear, Corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, OnPanel: true}
 	}
 }
 
@@ -83,19 +83,19 @@ func (g *core) gearButton() button {
 func (g *core) drawGear() {
 	b := g.gearButton()
 	// a round button, the cog in it
-	k := min(b.rect.Width, b.rect.Height) / 2
-	b.corners = look.Corners{k, k, k, k}
+	k := min(b.Rect.Width, b.Rect.Height) / 2
+	b.Corners = look.Corners{k, k, k, k}
 	fill := look.KeyFill
 	if hovered(b) {
 		fill = look.HoverFill
 	}
 	down := held(b)
-	material.DrawPuffy(b.rect, b.corners, fill, down)
+	material.DrawPuffy(b.Rect, b.Corners, fill, down)
 	if down {
-		b.rect.Y += material.Sink
+		b.Rect.Y += material.Sink
 	}
-	r := min(b.rect.Width, b.rect.Height) * 0.3
-	material.DrawSugar(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, r, material.SugarKey{Filled: true, Gear: true, Satin: material.HomeMetal}, rl.White)
+	r := min(b.Rect.Width, b.Rect.Height) * 0.3
+	material.DrawSugar(b.Rect.X+b.Rect.Width/2, b.Rect.Y+b.Rect.Height/2, r, material.SugarKey{Filled: true, Gear: true, Satin: material.HomeMetal}, rl.White)
 }
 
 // drawInfoChip draws the stars and the streak as one chip with two rows;
@@ -157,7 +157,7 @@ func (g *core) settingRowsAt(off float32) []button {
 			area := menuArea()
 			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+look.Pad), area.Width, menuRowH)
 		}
-		rows = append(rows, button{rect: r, label: label, corners: rowCorners(r)})
+		rows = append(rows, button{Rect: r, Label: label, Corners: rowCorners(r)})
 	}
 	return rows
 }
@@ -203,18 +203,18 @@ func (g *core) drawSettings() {
 			fill = look.HoverFill
 		}
 		down := over && held(b)
-		material.DrawPuffy(b.rect, b.corners, fill, down)
+		material.DrawPuffy(b.Rect, b.Corners, fill, down)
 		if down {
-			b.rect.Y += material.Sink
+			b.Rect.Y += material.Sink
 		}
 		ts := look.TextScale()
 		// the label where a lesson's number stands, in the lesson's type
 		// its capitals on the row's middle
-		g.text(b.label, b.rect.X+18, b.rect.Y+b.rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, look.Ink)
+		g.text(b.Label, b.Rect.X+18, b.Rect.Y+b.Rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, look.Ink)
 		// the value in a window cut into the row at its right end, where a
 		// lesson has «Lytt», the same size; the window's ground is the
 		// indicator: green when on, an empty well when off
-		win, wc := rowControl(b.rect)
+		win, wc := rowControl(b.Rect)
 		v := g.settingValue(i)
 		// as the back button: the light colour of a thing on a panel
 		fill, ink := look.Mix(look.KeyFill, rl.Black, material.PressedDarken), look.Ink
@@ -231,7 +231,7 @@ func (g *core) drawSettings() {
 	}
 	// the version, small and dim under the rows, where it is set
 	if Version != "" && len(rows) > 0 {
-		last := rows[len(rows)-1].rect
+		last := rows[len(rows)-1].Rect
 		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*look.Pad, 18, look.Muted)
 	}
 }

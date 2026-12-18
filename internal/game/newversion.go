@@ -47,13 +47,13 @@ func (g *core) newerButton() button {
 	if !look.Touch {
 		h := float32(44)
 		right := g.macStatusRowLeft() - macGap
-		return button{rect: rl.NewRectangle(right-w, g.macHomeMid()-h/2, w, h), label: label, size: 22,
-			corners: look.Corners{h / 2, h / 2, h / 2, h / 2}}
+		return button{Rect: rl.NewRectangle(right-w, g.macHomeMid()-h/2, w, h), Label: label, Size: 22,
+			Corners: look.Corners{h / 2, h / 2, h / 2, h / 2}}
 	}
-	gear := g.gearButton().rect
+	gear := g.gearButton().Rect
 	h := min(gear.Height, 56*look.TextScale())
 	r := rl.NewRectangle(gear.X-look.Pad-w, gear.Y+(gear.Height-h)/2, w, h)
-	return button{rect: r, label: label, size: 22, corners: look.Corners{h / 2, h / 2, h / 2, h / 2}, onPanel: true}
+	return button{Rect: r, Label: label, Size: 22, Corners: look.Corners{h / 2, h / 2, h / 2, h / 2}, OnPanel: true}
 }
 
 // drawNewer draws the button when there is a newer version.

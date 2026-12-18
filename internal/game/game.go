@@ -1382,7 +1382,7 @@ func pressed(b button) bool {
 func pressedAt(b button) bool {
 	if Taps != nil {
 		for _, p := range frameTaps {
-			if rl.CheckCollisionPointRec(p, b.rect) && (onPianoAt == nil || !onPianoAt(p)) {
+			if rl.CheckCollisionPointRec(p, b.Rect) && (onPianoAt == nil || !onPianoAt(p)) {
 				return true
 			}
 		}
@@ -1391,7 +1391,7 @@ func pressedAt(b button) bool {
 	if onPiano {
 		return false
 	}
-	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !ctrlDown() && rl.CheckCollisionPointRec(look.MousePos(), b.rect)
+	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !ctrlDown() && rl.CheckCollisionPointRec(look.MousePos(), b.Rect)
 }
 
 // clickFrom is where the mouse button last went down (Update).
@@ -1412,8 +1412,8 @@ func clicked(b button) bool {
 	if onPiano || ctrlDown() || !rl.IsMouseButtonReleased(left) {
 		return false
 	}
-	return rl.CheckCollisionPointRec(clickFrom, b.rect) &&
-		rl.CheckCollisionPointRec(look.MousePos(), b.rect)
+	return rl.CheckCollisionPointRec(clickFrom, b.Rect) &&
+		rl.CheckCollisionPointRec(look.MousePos(), b.Rect)
 }
 
 // rightClick is a click with the right button, or, as on a Mac, with the
@@ -1480,8 +1480,8 @@ func (g *Game) Update() {
 // lies on a key and not on a control button.
 func (g *Game) pianoTakes(p rl.Vector2) bool {
 	r, n, m := g.controlButtons()
-	onControl := rl.CheckCollisionPointRec(p, r.rect) || rl.CheckCollisionPointRec(p, n.rect) ||
-		(m.label != "" && rl.CheckCollisionPointRec(p, m.rect))
+	onControl := rl.CheckCollisionPointRec(p, r.Rect) || rl.CheckCollisionPointRec(p, n.Rect) ||
+		(m.Label != "" && rl.CheckCollisionPointRec(p, m.Rect))
 	return !onControl && g.keyAt(p) >= 0
 }
 
@@ -1625,7 +1625,7 @@ func (g *Game) updateExercise() {
 				g.answer(i)
 			}
 		}
-		if rightClick() && rl.CheckCollisionPointRec(look.MousePos(), b.rect) {
+		if rightClick() && rl.CheckCollisionPointRec(look.MousePos(), b.Rect) {
 			g.toggle(i)
 		}
 	}
