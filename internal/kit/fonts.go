@@ -1,4 +1,4 @@
-package game
+package kit
 
 import (
 	"fmt"
@@ -41,7 +41,9 @@ func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 	return f
 }
 
-func (g *Kit) LoadFonts() {
+// LoadFonts loads the house fonts, the name's and the clef; bigScore is
+// the size the large score is drawn at, so its atlas is as large.
+func (g *Kit) LoadFonts(bigScore float32) {
 	def := rl.GetFontDefault()
 	g.TextFont = loadFont(settings.TextFontPath, 128, latin, def) // large atlas: letters come out even when drawn small
 	g.ButtonFont = loadFont(settings.ButtonFontPath, 128, latin, g.TextFont)
@@ -62,7 +64,7 @@ func (g *Kit) LoadFonts() {
 	}
 	// the atlas of the large score is as large as it is drawn
 	g.BigFont = loadFont(settings.DigitFontPath,
-		int32(math.Ceil(bigScoreSize*2)), []rune("0123456789%"),
+		int32(math.Ceil(float64(bigScore)*2)), []rune("0123456789%"),
 		g.DigitFont)
 	// the clef is drawn large: no smaller copies, which would let the white
 	// corner raylib keeps in every atlas bleed into it
@@ -165,7 +167,7 @@ func (g *Kit) GehorAbove(size float32) float32 {
 	return (1 + ClefAbove) * g.GehorSpace(size)
 }
 
-// drawGehor writes the name with a G clef for its G, on the baseline base.
+// DrawGehor writes the name with a G clef for its G, on the baseline base.
 // The clef is sized and placed by its own staff: the E line lies on the
 // baseline and the H line on the top of the «e», so its curl is exactly
 // the height of the small letters beside it; its tail hangs below. Between
@@ -366,7 +368,7 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 	if len(parts) == 0 {
 		return
 	}
-	box := Union(parts...)
+	box := look.Union(parts...)
 	key := fmt.Sprint(parts, space, ink, look.Dark)
 	p, ok := puffedCache[key]
 	if !ok {

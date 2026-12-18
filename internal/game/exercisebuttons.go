@@ -106,7 +106,7 @@ func (g *Game) choiceButtons() []control.Button {
 		for i, b := range out {
 			rs[i] = b.Rect
 		}
-		d := moved("svar", Union(rs...))
+		d := moved("svar", look.Union(rs...))
 		for i := range out {
 			out[i].Rect = shift(out[i].Rect, d)
 		}
@@ -133,7 +133,7 @@ func (g *Game) controlButtons() (replay, next, mode control.Button) {
 	if g.mode != modeFree {
 		replay.Rect, next.Rect = at(0, 2), at(2, 2)
 	}
-	d := moved("knappar", Union(replay.Rect, next.Rect, mode.Rect))
+	d := moved("knappar", look.Union(replay.Rect, next.Rect, mode.Rect))
 	replay.Rect, next.Rect, mode.Rect = shift(replay.Rect, d), shift(next.Rect, d), shift(mode.Rect, d)
 	return
 }

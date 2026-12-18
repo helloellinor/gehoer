@@ -137,7 +137,7 @@ const labelSize = 28
 // drawLabel writes a tone name in the foot of the band, under the staff and
 // under the lowest ledger line a note can need, so nothing but notes stands
 // on the staff.
-func (g *Kit) drawLabel(word string, band rl.Rectangle, color rl.Color) {
+func (g *core) drawLabel(word string, band rl.Rectangle, color rl.Color) {
 	if word == "" {
 		return
 	}

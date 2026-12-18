@@ -41,7 +41,7 @@ var bonusResults = [...]string{bonusWon: "stjerne", bonusSlow: "sein", bonusWron
 
 // noteNames gives the names of tone t in the language shown
 // (localization.NoteNames).
-func (k *Kit) noteNames(t tone) []string {
+func (k *core) noteNames(t tone) []string {
 	return k.Tongue.NoteNames(t.diatonic, t.accidental)
 }
 

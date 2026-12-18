@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"math"
 
@@ -112,7 +113,7 @@ func (g *Game) drawLively(p popup, font rl.Font, n int, x, y float32,
 	around := [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
 	for i := range n {
 		// measured as written: a piece is no word to translate
-		left := Measure(font, string(runes[:i]), size*look.TextScale())
+		left := kit.Measure(font, string(runes[:i]), size*look.TextScale())
 		dy := float32(0)
 		if p.level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
@@ -125,9 +126,9 @@ func (g *Game) drawLively(p popup, font rl.Font, n int, x, y float32,
 		ch := string(runes[i])
 		lx, ly := x+left, y+dy-(size-p.size)*0.6
 		for _, d := range around {
-			DrawLetters(font, ch, lx+d[0], ly+d[1], size, edge)
+			kit.DrawLetters(font, ch, lx+d[0], ly+d[1], size, edge)
 		}
-		DrawLetters(font, ch, lx, ly, size, ink)
+		kit.DrawLetters(font, ch, lx, ly, size, ink)
 	}
 }
 

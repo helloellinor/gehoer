@@ -145,7 +145,7 @@ func New() *Game {
 	g.Engraver = engraver.NewEngraver(font)
 	g.intro.loading(0.5)
 
-	g.LoadFonts()
+	g.LoadFonts(bigScoreSize)
 	g.intro.fontsLoaded(g)
 	g.intro.loading(0.75)
 

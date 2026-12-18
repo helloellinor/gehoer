@@ -3,6 +3,7 @@ package game
 import (
 	"encoding/json"
 	"fmt"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"os"
 	"sort"
@@ -82,11 +83,11 @@ func translated(d rl.Vector2, draw func()) {
 // logoAt is where the name stands on the home screen: its left edge and
 // baseline. In the layout tool its ink is what is dragged.
 func (g *core) logoAt(h headerLayout, nameTop float32) (x, base float32) {
-	x, base = g.homeArea().X, nameTop+g.GehorAbove(GehorSize()) // in line with the cards
+	x, base = g.homeArea().X, nameTop+g.GehorAbove(kit.GehorSize()) // in line with the cards
 	if Arranging {
 		d := nudges[orientation()+"/logo"]
 		x, base = x+d.X, base+d.Y
-		seen["logo"] = g.GehorParts(x, base, GehorSize(), g.LogoFont, g.ClefFont).Ink
+		seen["logo"] = g.GehorParts(x, base, kit.GehorSize(), g.LogoFont, g.ClefFont).Ink
 	}
 	return
 }

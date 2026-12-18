@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -67,19 +68,6 @@ func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
 	return
 }
 
-// Union is the smallest rectangle round all of rs.
-func Union(rs ...rl.Rectangle) rl.Rectangle {
-	if len(rs) == 0 {
-		return rl.Rectangle{}
-	}
-	x0, y0, x1, y1 := rs[0].X, rs[0].Y, rs[0].X+rs[0].Width, rs[0].Y+rs[0].Height
-	for _, r := range rs[1:] {
-		x0, y0 = min(x0, r.X), min(y0, r.Y)
-		x1, y1 = max(x1, r.X+r.Width), max(y1, r.Y+r.Height)
-	}
-	return rl.NewRectangle(x0, y0, x1-x0, y1-y0)
-}
-
 // macControlsY is the top of the row of control buttons on the Mac, at the
 // foot of the window, above the clock along its bottom edge.
 const macControlsY = ScreenHeightMac - 12 - 22 - buttonH
@@ -103,7 +91,7 @@ func (g *Game) macAnswersTop() float32 {
 // line, where the glyphs and numbers have their middles.
 func (g *core) macHomeMid() float32 {
 	_, nameTop := g.homeHeader()
-	return nameTop + g.GehorAbove(GehorSize()) - 2*g.GehorSpace(GehorSize())
+	return nameTop + g.GehorAbove(kit.GehorSize()) - 2*g.GehorSpace(kit.GehorSize())
 }
 
 // macHomeRow is where the row's parts begin, left to right: the gear,
