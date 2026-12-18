@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"math"
 	"time"
@@ -32,7 +33,7 @@ type boardStat struct{ n, name string }
 // endRun ends the run and shows its score board on screen s.
 func (g *Game) endRun(s screen) {
 	g.board.at = look.Seconds()
-	tapsFrom = g.board.at + boardGuard
+	control.TapsFrom = g.board.at + boardGuard
 	g.board.rank, _, _ = rankOf(g.juice.xpStart)
 	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
 	// and quiet: nothing left of the last question is said or played over it
@@ -166,7 +167,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 
 // drawEndButtons draws the two ways on from a board: the main one large
 // (off when it cannot be taken), home under it.
-func (g *Game) drawEndButtons(again, home button, againOn bool) {
+func (g *Game) drawEndButtons(again, home control.Button, againOn bool) {
 	again.Size, home.Size = 30, 24
 	if look.Touch {
 		again.Corners = look.Corners{panelRound, panelRound, panelRound, panelRound}
@@ -211,10 +212,10 @@ func (g *Game) updateReviewBoard() {
 		return // not by a tap meant for the last question
 	}
 	switch {
-	case escape() || pressed(home):
+	case escape() || control.Pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case (enter() || keyHit(rl.KeySpace) || pressed(again)) && g.cards.dueCount(time.Now()) > 0:
+	case (enter() || keyHit(rl.KeySpace) || control.Pressed(again)) && g.cards.dueCount(time.Now()) > 0:
 		g.startReview()
 	}
 }
@@ -222,14 +223,14 @@ func (g *Game) updateReviewBoard() {
 // lessonButtons are the ways on from a lesson's board: the one to take
 // large (the next lesson once this one is passed, else this one again),
 // and under it, side by side, the other and home.
-func (g *Game) lessonButtons() (again, next, home button) {
+func (g *Game) lessonButtons() (again, next, home control.Button) {
 	big, small := gameOverButtons()
 	w := (small.Rect.Width - 16) / 2
 	left := rl.NewRectangle(small.Rect.X, small.Rect.Y, w, small.Rect.Height)
 	right := rl.NewRectangle(small.Rect.X+w+16, small.Rect.Y, w, small.Rect.Height)
-	again = button{Label: "Ein gong til", Key: "mellomrom"}
-	next = button{Label: "Neste leksjon", Key: "return"}
-	home = button{Rect: right, Label: "Heim", Key: "esc"}
+	again = control.Button{Label: "Ein gong til", Key: "mellomrom"}
+	next = control.Button{Label: "Neste leksjon", Key: "return"}
+	home = control.Button{Rect: right, Label: "Heim", Key: "esc"}
 	if g.lessonPassed() && g.hasNextLesson() {
 		next.Rect, again.Rect = big.Rect, left
 	} else {
@@ -291,12 +292,12 @@ func (g *Game) updateLessonBoard() {
 		return // not by a tap meant for the last question
 	}
 	switch {
-	case escape() || pressed(home):
+	case escape() || control.Pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case keyHit(rl.KeySpace) || pressed(again):
+	case keyHit(rl.KeySpace) || control.Pressed(again):
 		g.startLesson(g.program, g.lessonNo)
-	case g.hasNextLesson() && (enter() || pressed(next)):
+	case g.hasNextLesson() && (enter() || control.Pressed(next)):
 		g.startLesson(g.program, g.lessonNo+1)
 	}
 }

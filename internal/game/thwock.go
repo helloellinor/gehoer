@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/sound"
 
@@ -14,6 +15,9 @@ var (
 	thwockClip *sound.Clip
 	thwocked   bool // this frame has had its thwock
 )
+
+// every button pressed sounds the thwock
+func init() { control.Click = thwock }
 
 // keyHeard: some screen took a key pressed this frame (keyHit).
 var keyHeard bool

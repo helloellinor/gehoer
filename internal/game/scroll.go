@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -43,8 +44,8 @@ func (r *scrollList) update(key string, content float32, area rl.Rectangle) {
 
 	// where a finger came down this frame; one already up again is a tap
 	var downs []rl.Vector2
-	if Taps != nil {
-		downs = frameTaps
+	if control.Taps != nil {
+		downs = control.FrameTaps()
 	} else if look.Touch && rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		downs = []rl.Vector2{p}
 	} // with a mouse the wheel scrolls, and a click chooses at once
@@ -97,7 +98,7 @@ func (r *scrollList) scrolling() bool { return r.moved }
 
 // chosen reports whether b was tapped: on a scrolling list when the finger
 // let go on it unmoved, elsewhere as any button.
-func chosen(b button) bool {
+func chosen(b control.Button) bool {
 	if look.Touch {
 		in := rl.CheckCollisionPointRec(scroll.tap, b.Rect)
 		if scroll.tapped && in {
@@ -105,11 +106,11 @@ func chosen(b button) bool {
 		}
 		return scroll.tapped && in
 	}
-	return clicked(b) && rl.CheckCollisionPointRec(look.MousePos(), scroll.area)
+	return control.Clicked(b) && rl.CheckCollisionPointRec(look.MousePos(), scroll.area)
 }
 
 // rowsHeight is how tall the rows stand together, from the first's top.
-func rowsHeight(rows []button) float32 {
+func rowsHeight(rows []control.Button) float32 {
 	if len(rows) == 0 {
 		return 0
 	}

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 	"gehoer/internal/units"
@@ -29,7 +30,7 @@ func FitScreen() {
 		backButton = header(false).back
 		backButton.OnPanel = false
 	} else {
-		backButton = button{} // the Mac has none: Escape goes back, and the corner is the title's
+		backButton = control.Button{} // the Mac has none: Escape goes back, and the corner is the title's
 	}
 }
 
@@ -86,7 +87,7 @@ type phoneLayout struct {
 	answerCols           int
 	dock                 rl.Rectangle
 	dockCorners          look.Corners
-	replay, next, mode   button
+	replay, next, mode   control.Button
 	piano                rl.Rectangle
 	pianoTop             float32      // where the piano's back is
 	pianoView            rl.Rectangle // where the 3D piano is drawn: over the dock and past it
@@ -97,7 +98,7 @@ type phoneLayout struct {
 type headerLayout struct {
 	panel          rl.Rectangle
 	corners        look.Corners
-	back, stars    button
+	back, stars    control.Button
 	titleX, titleY float32
 	subX, subY     float32 // the line under the title, where it stands apart (menuHeader)
 }
@@ -232,9 +233,9 @@ func header(withMode bool) headerLayout {
 			rowH = max(rowH, c.Y+c.Height+look.Pad)
 		}
 	}
-	h.back = button{Rect: rl.NewRectangle(look.Pad, look.Pad, 110, rowH-2*look.Pad), Label: "‹", Corners: look.Corners{inner, look.Small, look.Small, look.Small}, OnPanel: true}
+	h.back = control.Button{Rect: rl.NewRectangle(look.Pad, look.Pad, 110, rowH-2*look.Pad), Label: "‹", Corners: look.Corners{inner, look.Small, look.Small, look.Small}, OnPanel: true}
 	if look.Portrait() || !withMode {
-		h.stars = button{Rect: rl.NewRectangle(W-look.Pad-160, look.Pad, 160, rowH-2*look.Pad), Corners: look.Corners{look.Small, inner, look.Small, look.Small}, OnPanel: true}
+		h.stars = control.Button{Rect: rl.NewRectangle(W-look.Pad-160, look.Pad, 160, rowH-2*look.Pad), Corners: look.Corners{look.Small, inner, look.Small, look.Small}, OnPanel: true}
 	}
 	if look.Portrait() {
 		// under the buttons: the title and up to two lines under it, then the common gap
@@ -248,7 +249,7 @@ func header(withMode bool) headerLayout {
 		}
 	} else {
 		if withMode {
-			h.stars = button{Rect: rl.NewRectangle(W-look.Pad-200-look.Pad-150, look.Pad, 150, rowH-2*look.Pad), Corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, OnPanel: true}
+			h.stars = control.Button{Rect: rl.NewRectangle(W-look.Pad-200-look.Pad-150, look.Pad, 150, rowH-2*look.Pad), Corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, OnPanel: true}
 		}
 		h.panel = rl.NewRectangle(0, 0, W, rowH)
 		h.titleX = h.back.Rect.X + h.back.Rect.Width + look.Pad
@@ -274,11 +275,11 @@ func (g *Game) phone() phoneLayout {
 		const dockH, col = 260, 210
 		l.dock = rl.NewRectangle(0, H-dockH, W, dockH)
 		y, h := l.dock.Y+look.Pad, float32(dockH-2*look.Pad)
-		l.replay = button{Rect: rl.NewRectangle(look.Pad, y, col, h), Label: "Spel om att", Corners: look.Corners{look.Small, look.Small, look.Small, inner}, OnPanel: true}
-		l.next = button{Rect: rl.NewRectangle(W-look.Pad-col, y, col, h), Label: "Neste", Corners: look.Corners{look.Small, look.Small, inner, look.Small}, OnPanel: true}
+		l.replay = control.Button{Rect: rl.NewRectangle(look.Pad, y, col, h), Label: "Spel om att", Corners: look.Corners{look.Small, look.Small, look.Small, inner}, OnPanel: true}
+		l.next = control.Button{Rect: rl.NewRectangle(W-look.Pad-col, y, col, h), Label: "Neste", Corners: look.Corners{look.Small, look.Small, inner, look.Small}, OnPanel: true}
 		px := l.replay.Rect.X + col + look.Pad
 		l.piano = rl.NewRectangle(px, y, l.next.Rect.X-look.Pad-px, h)
-		l.mode = button{Rect: rl.NewRectangle(W-look.Pad-200, look.Pad, 200, headerH-2*look.Pad), Corners: look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}, OnPanel: true}
+		l.mode = control.Button{Rect: rl.NewRectangle(W-look.Pad-200, look.Pad, 200, headerH-2*look.Pad), Corners: look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}, OnPanel: true}
 		// the piano stands well back, over the dock's top edge; above it,
 		// the staff on the left and the answer panel, with the feedback at
 		// its top, on the right
@@ -329,16 +330,16 @@ func (g *Game) phone() phoneLayout {
 		y := H - look.Pad - ctrlH
 		row := func(x, w float32) rl.Rectangle { return rl.NewRectangle(x, y, w, ctrlH) }
 		w := (W - 4*look.Pad) / 3
-		l.replay = button{Rect: row(look.Pad, w), Label: "Spel om att", OnPanel: true}
-		l.mode = button{Rect: row(look.Pad+w+look.Pad, w), OnPanel: true}
-		l.next = button{Rect: row(look.Pad+2*(w+look.Pad), w), Label: "Neste", OnPanel: true}
+		l.replay = control.Button{Rect: row(look.Pad, w), Label: "Spel om att", OnPanel: true}
+		l.mode = control.Button{Rect: row(look.Pad+w+look.Pad, w), OnPanel: true}
+		l.next = control.Button{Rect: row(look.Pad+2*(w+look.Pad), w), Label: "Neste", OnPanel: true}
 		if g.mode != modeFree {
 			// utan retningsknapp: dei to knappane deler raden, utan hol i midten
 			w2 := (W - 3*look.Pad) / 2
 			l.replay.Rect.Width = w2
 			l.next.Rect = row(look.Pad+w2+look.Pad, w2)
 		}
-		for _, b := range []*button{&l.replay, &l.mode, &l.next} {
+		for _, b := range []*control.Button{&l.replay, &l.mode, &l.next} {
 			b.Corners = look.ScreenCorners(b.Rect)
 		}
 		l.piano = rl.NewRectangle(look.Pad, l.dock.Y+top, W-2*look.Pad, pianoH)

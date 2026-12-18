@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -35,7 +36,7 @@ const (
 
 // pressable draws a control in its mood: always a cushion, with the
 // right colour, hover and press. Pair it with pressed(b) for the tap.
-func (g *Game) pressable(b button, m mood) {
+func (g *Game) pressable(b control.Button, m mood) {
 	b.OnPanel = true // a pressable is a cushion, never flat on paper
 	if b.Corners == (look.Corners{}) {
 		// follow the screen's rounded corners at the edges, small away
@@ -74,16 +75,4 @@ func (g *Game) dock(h float32) rl.Rectangle {
 	o := look.Corner()
 	look.DrawShape(r, look.Corners{panelRound, panelRound, o, o}, material.HeadColour())
 	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Pad, r.Width-2*look.Pad, r.Height-2*look.Pad)
-}
-
-// row splits a rectangle into n control rects of equal width, a pad
-// between them. Use it to lay a line of pressables in a panel or dock.
-func row(r rl.Rectangle, n int) []rl.Rectangle {
-	w := (r.Width - float32(n-1)*look.Pad) / float32(n)
-	out := make([]rl.Rectangle, n)
-	for i := range out {
-		x := r.X + float32(i)*(w+look.Pad)
-		out[i] = rl.NewRectangle(x, r.Y, w, r.Height)
-	}
-	return out
 }

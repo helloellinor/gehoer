@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode"
 
+	"gehoer/internal/control"
 	"gehoer/internal/engraver"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
@@ -176,7 +177,7 @@ type Game struct {
 	style   style
 	enabled []bool // per choice; only free practice can switch choices off
 	editing bool   // free practice on a phone: a tap on an answer switches it on or off (editButton)
-	buttons []button
+	buttons []control.Button
 
 	q            question
 	answered     bool
@@ -1274,32 +1275,6 @@ var digitKeys = []struct {
 
 var numberKeys = []int32{rl.KeyOne, rl.KeyTwo, rl.KeyThree, rl.KeyFour, rl.KeyFive, rl.KeySix, rl.KeySeven, rl.KeyEight, rl.KeyNine, rl.KeyZero}
 
-// onPiano is true while the finger is on a key of the piano, which lies
-// over the edges of the buttons: there the key gets the tap, not the button.
-var onPiano bool
-
-// Taps gives every finger that came down since the last frame, in window
-// pixels. The Android build sets it, so no tap is lost however quick.
-var Taps func() []rl.Vector2
-
-// frameTaps are this frame's taps on the canvas.
-var frameTaps []rl.Vector2
-
-// lastTap is where the last finger came down that the game took, and
-// lastTapAt when: a button shows pressed by the same taps that press it.
-// tapsFrom is when taps are taken again: those before it are dropped, so a
-// tap meant for the last question neither presses nor lights a board's
-// button.
-var (
-	lastTap   rl.Vector2
-	lastTapAt float64
-	tapsFrom  float64
-)
-
-// onPianoAt reports whether a point is on a key of the piano and not on a
-// control button; set while the exercise is shown.
-var onPianoAt func(rl.Vector2) bool
-
 // TapNow, set by the game, sounds the piano key under a finger the moment
 // it comes down, in window pixels. The browser hands the finger over
 // between frames (cmd/gehoer/main_web_touch.go); the next frame may be a sixtieth of
@@ -1317,12 +1292,12 @@ var SlideNow func(rl.Vector2)
 
 // slideNow sounds the key under w if the finger was not on it already.
 func (g *Game) slideNow(w rl.Vector2) {
-	if onPianoAt == nil {
+	if control.OnPianoAt == nil {
 		return
 	}
 	scale, offset := look.ViewScale()
 	p := rl.NewVector2((w.X-offset.X)/scale, (w.Y-offset.Y)/scale)
-	if !onPianoAt(p) {
+	if !control.OnPianoAt(p) {
 		return
 	}
 	k := g.keyAt(p)
@@ -1337,105 +1312,18 @@ func (g *Game) slideNow(w rl.Vector2) {
 }
 
 func (g *Game) soundNow(w rl.Vector2) {
-	if onPianoAt == nil {
+	if control.OnPianoAt == nil {
 		return // the last frame showed no piano
 	}
 	scale, offset := look.ViewScale()
 	p := rl.NewVector2((w.X-offset.X)/scale, (w.Y-offset.Y)/scale)
-	if !onPianoAt(p) {
+	if !control.OnPianoAt(p) {
 		return
 	}
 	k := g.keyAt(p)
 	g.playKey(k)
 	g.piano.sounded[k] = true
 }
-
-func readTaps() {
-	frameTaps = frameTaps[:0]
-	if Taps == nil {
-		return
-	}
-	scale, offset := look.ViewScale()
-	now := look.Seconds()
-	taps := Taps()
-	if now < tapsFrom {
-		return
-	}
-	for _, p := range taps {
-		frameTaps = append(frameTaps, rl.NewVector2((p.X-offset.X)/scale, (p.Y-offset.Y)/scale))
-	}
-	if len(frameTaps) > 0 {
-		releasedAt = now // a quick tap lights its button too
-		lastTap, lastTapAt = frameTaps[len(frameTaps)-1], now
-	}
-}
-
-func pressed(b button) bool {
-	if pressedAt(b) {
-		thwock() // every button sounds as it goes down
-		return true
-	}
-	return false
-}
-
-// pressedAt reports whether b is pressed this frame, without a sound.
-func pressedAt(b button) bool {
-	if Taps != nil {
-		for _, p := range frameTaps {
-			if rl.CheckCollisionPointRec(p, b.Rect) && (onPianoAt == nil || !onPianoAt(p)) {
-				return true
-			}
-		}
-		return false
-	}
-	if onPiano {
-		return false
-	}
-	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !ctrlDown() && rl.CheckCollisionPointRec(look.MousePos(), b.Rect)
-}
-
-// clickFrom is where the mouse button last went down (Update).
-var clickFrom rl.Vector2
-
-// clicked is a press that leads to another screen: a card, a row, the
-// way back. On the Mac it is taken when the mouse button is let go
-// over the thing it went down on, so the thing is seen pressed first
-// (Sak 177). With a finger it is a press as any other.
-func clicked(b button) bool {
-	if look.Touch || Taps != nil {
-		return pressed(b)
-	}
-	if pressedAt(b) {
-		thwock() // it sounds as it goes down
-	}
-	left := rl.MouseButtonLeft
-	if onPiano || ctrlDown() || !rl.IsMouseButtonReleased(left) {
-		return false
-	}
-	return rl.CheckCollisionPointRec(clickFrom, b.Rect) &&
-		rl.CheckCollisionPointRec(look.MousePos(), b.Rect)
-}
-
-// rightClick is a click with the right button, or, as on a Mac, with the
-// left one while Ctrl is held.
-func rightClick() bool {
-	if RightClicks != nil {
-		return frameRight
-	}
-	return rl.IsMouseButtonPressed(rl.MouseButtonRight) ||
-		rl.IsMouseButtonPressed(rl.MouseButtonLeft) && ctrlDown()
-}
-
-// RightClicks, set in the browser, tells how many right clicks (or clicks
-// with Ctrl) the page has had since it was last asked: Safari does not
-// hand raylib the right button, but the page hears it go down
-// (web/index.js). frameRight is whether this frame had one.
-var (
-	RightClicks func() int
-	frameRight  bool
-)
-
-func ctrlDown() bool { return rl.IsKeyDown(rl.KeyLeftControl) || rl.IsKeyDown(rl.KeyRightControl) }
 
 func enter() bool {
 	return keyHit(rl.KeyEnter) || keyHit(rl.KeyKpEnter)
@@ -1465,13 +1353,8 @@ func (g *Game) Update() {
 	}
 	g.player.Update()
 	g.updateVoice(look.Seconds())
-	readTaps()
-	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
-		clickFrom = look.MousePos() // for clicked
-	}
+	control.BeginFrame() // this frame's fingers, clicks and keys
 	g.updateScroll()
-	frameRight = RightClicks != nil && RightClicks() > 0
-	onPianoAt = nil
 	pages[g.screen].update(g) // the screen's own part (screens.go)
 	g.markFunnel()            // where the player has come (funnel.go)
 }
@@ -1550,13 +1433,13 @@ func (g *Game) updateExercise() {
 			pt = rl.NewVector2((w.X-o.X)/s, (w.Y-o.Y)/s)
 			down = d
 		}
-		onPiano = down && g.pianoTakes(pt)
-		onPianoAt = g.pianoTakes
-		defer func() { onPiano = false }()
+		control.OnPiano = down && g.pianoTakes(pt)
+		control.OnPianoAt = g.pianoTakes
+		defer func() { control.OnPiano = false }()
 		// a key sounds whenever it goes down: on the tap, and when the
 		// finger slides onto it; the drawing shows the same held key
 		held := -1
-		if onPiano {
+		if control.OnPiano {
 			held = g.keyAt(pt)
 		}
 		if held >= 0 && (held != g.piano.held || rl.IsMouseButtonPressed(rl.MouseButtonLeft)) {
@@ -1570,15 +1453,15 @@ func (g *Game) updateExercise() {
 	if g.mode == modeListen {
 		replay, next, _ := g.controlButtons()
 		for i, b := range g.buttons {
-			if pressed(b) {
+			if control.Pressed(b) {
 				g.showShape(i, g.q.tones[0].diatonic)
 			}
 		}
-		if keyHit(rl.KeySpace) || pressed(replay) {
+		if keyHit(rl.KeySpace) || control.Pressed(replay) {
 			g.paused = !g.paused
 			g.listenAt = now + 0.2
 		}
-		if enter() || pressed(next) || (!g.paused && now >= g.listenAt) {
+		if enter() || control.Pressed(next) || (!g.paused && now >= g.listenAt) {
 			g.nextShape()
 		}
 		return
@@ -1611,21 +1494,21 @@ func (g *Game) updateExercise() {
 		g.updateBonus(now)
 	}
 
-	if g.mode == modeFree && pressed(g.editButton()) {
+	if g.mode == modeFree && control.Pressed(g.editButton()) {
 		g.editing = !g.editing
 	}
 	for i, b := range g.buttons {
 		// a button that cannot be pressed stays silent, as drawButton
 		live := g.editing || (!g.answered && now >= g.unlockAt &&
 			g.enabled[i])
-		if live && pressed(b) {
+		if live && control.Pressed(b) {
 			if g.editing {
 				g.toggle(i)
 			} else {
 				g.answer(i)
 			}
 		}
-		if rightClick() && rl.CheckCollisionPointRec(look.MousePos(), b.Rect) {
+		if control.RightClick() && rl.CheckCollisionPointRec(look.MousePos(), b.Rect) {
 			g.toggle(i)
 		}
 	}
@@ -1680,7 +1563,7 @@ func (g *Game) updateExercise() {
 	}
 
 	replay, next, mode := g.controlButtons()
-	replayAsked := keyHit(rl.KeySpace) || pressed(replay)
+	replayAsked := keyHit(rl.KeySpace) || control.Pressed(replay)
 	if replayAsked && g.silent() && !g.answered {
 		replayAsked = false // nothing sounds before the answer
 	}
@@ -1716,7 +1599,7 @@ func (g *Game) updateExercise() {
 	}
 	if bonusRound {
 		// Neste skips the bonus and goes on at once: one press, never two
-		if g.bonus.state == bonusPending && (enter() || pressed(next)) {
+		if g.bonus.state == bonusPending && (enter() || control.Pressed(next)) {
 			g.sendBonus(now)
 			g.skipOn()
 		}
@@ -1724,11 +1607,11 @@ func (g *Game) updateExercise() {
 	}
 	// Neste works at once, also while the comparison after a wrong answer
 	// is still playing: that stops it
-	if g.answered && (enter() || pressed(next)) {
+	if g.answered && (enter() || control.Pressed(next)) {
 		g.skipOn()
 		return
 	}
-	if g.mode == modeFree && (keyHit(rl.KeyM) || pressed(mode)) {
+	if g.mode == modeFree && (keyHit(rl.KeyM) || control.Pressed(mode)) {
 		g.style = (g.style + 1) % styleCount
 		g.asked--
 		g.newQuestion()

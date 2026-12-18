@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -15,7 +16,7 @@ import (
 // drawExerciseFrame draws the panels and the back button. The feedback text
 // lies on the answer panel, so the panels come first.
 // escButton: the phone has its back button in the header.
-func (g *core) escButton() button { return button{} }
+func (g *core) escButton() control.Button { return control.Button{} }
 
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phone()
@@ -163,9 +164,9 @@ func (g *Game) chipsLeft(hd headerLayout) float32 {
 // editButton stands left of the tally in free practice: lit, a tap on an
 // answer switches it on or off instead of answering, as a right click
 // does on the Mac.
-func (g *Game) editButton() button {
+func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
-		return button{}
+		return control.Button{}
 	}
 	hd := header(true)
 	t := g.tallyChipRect(hd)
@@ -178,7 +179,7 @@ func (g *Game) editButton() button {
 		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
 	}
 	const s = look.Small
-	return button{Rect: r, Corners: look.Corners{s, s, s, s}, OnPanel: true}
+	return control.Button{Rect: r, Corners: look.Corners{s, s, s, s}, OnPanel: true}
 }
 
 // drawEditButton draws the edit button: a pencil, blue while editing.
@@ -188,7 +189,7 @@ func (g *Game) drawEditButton() {
 	if g.editing {
 		fill, ink = look.Blue, look.White
 	}
-	down := held(b)
+	down := control.Held(b)
 	material.DrawPuffy(b.Rect, b.Corners, fill, down)
 	if down {
 		b.Rect.Y += material.Sink
