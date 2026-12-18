@@ -21,7 +21,8 @@
 //	                                  place of any old one: the code
 //	POST /gehoer-lagring/logg-ut      the session ends
 //	GET  /gehoer-lagring/framgang     the progress (Authorization: Bearer …)
-//	PUT  /gehoer-lagring/framgang     keep this progress (JSON, at most 8 MB)
+//	PUT  /gehoer-lagring/framgang     keep this progress (JSON, ≤ 8 MB);
+//	                                  answers a teacher's repair (repair.go)
 //	PUT  /gehoer-lagring/gjest/<id>   a guest's progress, for Gehørsanalyse: a
 //	                                  player without an account sends the same
 //	                                  document under a random id of its own
@@ -87,7 +88,7 @@ type server struct {
 
 func newServer(dir string) (*server, error) {
 	for _, d := range []string{"kontoar", "framgang", "okter", "kodar",
-		"gjester", "klassar", "klassekodar", "funnel"} {
+		"gjester", "klassar", "klassekodar", "funnel", "boter"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			return nil, err
 		}

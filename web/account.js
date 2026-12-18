@@ -18,6 +18,8 @@ const CODE = "gehoer-kode"; // the code, for an account made with one
 // this browser has had an account; stays after signing out
 const KNOWN = "gehoer-kjend-konto";
 const PROGRESS = SAVED_PREFIX + "gehoer/framgang.json";
+// a teacher's repair of the streak, for the game (drill.RepairOrdered)
+const REPAIR = SAVED_PREFIX + "gehoer/bot.txt";
 const SAVED_AT = "gehoer-lagra-tid"; // when the server last took the progress
 const FAILING = "gehoer-lagra-feil"; // set while sending fails
 const ACCOUNT = "gehoer-konto"; // what the server last said about the account
@@ -147,6 +149,11 @@ export async function send() {
       lastSent = content;
       write(SAVED_AT, new Date().toISOString());
       forget(FAILING);
+      // a teacher's repair of the streak: kept beside the progress for
+      // the game, as long as the server still has it (repair.go)
+      const order = res.status === 200 ? (await res.json())?.bot : null;
+      if (order) write(REPAIR, order);
+      else forget(REPAIR);
     } else write(FAILING, String(res.status));
     if (res.status === 401) forget(SESSION);
   } catch { write(FAILING, "nett"); } // no net: the next time
@@ -339,3 +346,6 @@ export const classView = (id) => signed("klasse/" + id);
 export const deleteClass = (id) => signed("klasse/" + id, "DELETE");
 export const removePupil = (id, pupil) =>
   postSigned("klasse/" + id + "/ut", { elev: pupil });
+// repairStreak has a pupil's broken streak repaired (cmd/server/repair.go)
+export const repairStreak = (id, pupil) =>
+  postSigned("klasse/" + id + "/bot", { elev: pupil });

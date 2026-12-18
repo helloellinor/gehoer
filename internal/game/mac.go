@@ -138,8 +138,10 @@ func (g *core) drawMacHomeStatus() {
 	// the streak, from x
 	days := fmt.Sprint(p.StreakDays)
 	// the day's goal: a glow behind the flame in the flame's own colours,
-	// the stronger the nearer the goal, full when it is reached
-	if done := float32(min(p.GoalDone, dailyGoal)) / dailyGoal; done > 0 {
+	// the stronger the nearer the goal, full when it is reached; on a day
+	// of catching up, the goal that repairs the streak
+	goal := max(dailyGoal, p.RepairGoal(dailyGoal))
+	if done := float32(min(p.GoalDone, goal)) / float32(goal); done > 0 {
 		glow := look.Mix(colFlame, colFlameCore, 0.5)
 		clear := glow
 		glow.A, clear.A = uint8(150*done), 0

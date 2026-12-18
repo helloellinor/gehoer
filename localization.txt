@@ -224,6 +224,21 @@ en Gehør
 
 ## habit.go
 
+= 40 rette i dag bøter rekkja.
+nn 40 rette i dag bøter rekkja.
+nb 40 riktige i dag bøter rekken.
+en 40 right today repairs your streak.
+
+= 60 rette i dag bøter rekkja.
+nn 60 rette i dag bøter rekkja.
+nb 60 riktige i dag bøter rekken.
+en 60 right today repairs your streak.
+
+= 80 rette i dag bøter rekkja.
+nn 80 rette i dag bøter rekkja.
+nb 80 riktige i dag bøter rekken.
+en 80 right today repairs your streak.
+
 = Ny dag
 nn Ny dag
 nb Ny dag
@@ -233,6 +248,16 @@ en New day
 nn Dagens mål!
 nb Dagens mål!
 en Today's goal!
+
+= Læraren har bøtt rekkja di!
+nn Læraren har bøtt rekkja di!
+nb Læreren har bøtt rekken din!
+en Your teacher has repaired your streak!
+
+= Rekkja er bøtt!
+nn Rekkja er bøtt!
+nb Rekken er bøtt!
+en Streak repaired!
 
 
 ## home.go
@@ -1991,6 +2016,11 @@ nn Slett klassa
 nb Slett klassen
 en Delete the class
 
+= Bøt rekkja
+nn Bøt rekkja
+nb Bøt rekken
+en Repair the streak
+
 = Ingen svar enno.
 nn Ingen svar enno.
 nb Ingen svar ennå.
@@ -2065,6 +2095,21 @@ en pupils
 nn (utan namn)
 nb (uten navn)
 en (no name)
+
+= Rekkja er bøtt. Ho kjem att neste gong eleven spelar.
+nn Rekkja er bøtt. Ho kjem att neste gong eleven spelar.
+nb Rekken er bøtt. Den kommer tilbake neste gang eleven spiller.
+en The streak is repaired. It comes back the next time the pupil plays.
+
+= Rekkja braut etter 1 dag.
+nn Rekkja braut etter 1 dag.
+nb Rekken brøt etter 1 dag.
+en The streak broke after 1 day.
+
+= Rekkja braut etter %d dagar.
+nn Rekkja braut etter %d dagar.
+nb Rekken brøt etter %d dager.
+en The streak broke after %d days.
 
 = %d av %d rette
 nn %d av %d rette
