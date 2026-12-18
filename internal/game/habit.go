@@ -56,6 +56,10 @@ func (g *Game) countRight(now float64) {
 			p.Freezes++
 		}
 		g.speak("Ny dag", sayStyle{color: colFlame, size: 30, down: 80})
+		// today is played: the reminder moves to tomorrow, at the time
+		// of day this began
+		g.dayBegan = drill.Now()
+		defer g.scheduleReminder()
 	}
 	if p.GoalDone == dailyGoal {
 		g.speak("Dagens mål!", sayStyle{color: look.Right, size: 30, down: 80}, func() {
