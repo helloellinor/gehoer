@@ -214,19 +214,6 @@ nb Gehør
 en Gehør
 
 
-## game.go
-
-= Ikkje sant?
-nn Ikkje sant?
-nb Ikke sant?
-en Right?
-
-= "fall2 "
-nn "fall2 "
-nb "fall2 "
-en "fall2 "
-
-
 ## habit.go
 
 = Ny dag
@@ -411,6 +398,19 @@ en New version
 nn Hentar …
 nb Henter …
 en Fetching …
+
+
+## playback.go
+
+= Ikkje sant?
+nn Ikkje sant?
+nb Ikke sant?
+en Right?
+
+= "fall2 "
+nn "fall2 "
+nb "fall2 "
+en "fall2 "
 
 
 ## programs.go

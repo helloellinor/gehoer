@@ -266,22 +266,6 @@ var catalog = []wholeText{
 		en:  "Gehør",
 	},
 
-	// ---- game.go ----
-
-	{
-		key: "Ikkje sant?",
-		nn:  "Ikkje sant?",
-		nb:  "Ikke sant?",
-		en:  "Right?",
-	},
-
-	{
-		key: "fall2 ",
-		nn:  "fall2 ",
-		nb:  "fall2 ",
-		en:  "fall2 ",
-	},
-
 	// ---- habit.go ----
 
 	{
@@ -525,6 +509,22 @@ var catalog = []wholeText{
 		nn:  "Hentar …",
 		nb:  "Henter …",
 		en:  "Fetching …",
+	},
+
+	// ---- playback.go ----
+
+	{
+		key: "Ikkje sant?",
+		nn:  "Ikkje sant?",
+		nb:  "Ikke sant?",
+		en:  "Right?",
+	},
+
+	{
+		key: "fall2 ",
+		nn:  "fall2 ",
+		nb:  "fall2 ",
+		en:  "fall2 ",
 	},
 
 	// ---- programs.go ----
