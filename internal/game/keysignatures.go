@@ -167,19 +167,19 @@ func (g *Game) keySigLayout() keySigLayout {
 		l.promptY = l.circle.Y + l.circle.Height/2
 		return l
 	}
-	col := (W - 3*margin) / 2
+	col := (W - 3*look.Margin) / 2
 	y := H - buttonH - 40
-	l.replay = button{rect: rl.NewRectangle(margin, y, col, buttonH),
+	l.replay = button{rect: rl.NewRectangle(look.Margin, y, col, buttonH),
 		label: "Spel om att", key: "mellomrom"}
-	l.next = button{rect: rl.NewRectangle(2*margin+col, y, col, buttonH),
+	l.next = button{rect: rl.NewRectangle(2*look.Margin+col, y, col, buttonH),
 		label: "Neste", key: "return"}
 	// under the staff's block where it stands now (macStaff), so the
 	// two never meet, whatever the window's size
 	// the staff on the left (macStaff), the circle all the height
 	// beside it, from the staff's top to the controls
 	st := g.macStaff()
-	cx := st.X + st.Width + margin
-	l.circle = rl.NewRectangle(cx, st.Y, W-margin-cx, y-look.Pad-st.Y)
+	cx := st.X + st.Width + look.Margin
+	l.circle = rl.NewRectangle(cx, st.Y, W-look.Margin-cx, y-look.Pad-st.Y)
 	l.promptY = l.circle.Y + l.circle.Height/2
 	return l
 }
@@ -272,8 +272,8 @@ func (g *Game) drawKeySig() {
 		g.drawMenuHeader(title, "", true)
 	} else {
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+		g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
 	}
 	l := g.keySigLayout()
 	if l.panels {

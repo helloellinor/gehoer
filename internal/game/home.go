@@ -20,8 +20,8 @@ func (g *core) homeCards() []button {
 	} else if look.Touch && g.topGroups()+4 > 6 {
 		cols = 3 // lying down: more than three rows would squeeze the text
 	}
-	w := (look.ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
-	top, left, colGap := g.homeTop(), float32(margin), float32(30) // under the staff and its room
+	w := (look.ScreenWidth - 2*look.Margin - 30*float32(cols-1)) / float32(cols)
+	top, left, colGap := g.homeTop(), float32(look.Margin), float32(30) // under the staff and its room
 	if !look.Touch && g.topGroups()+4 > 6 {
 		cols = 3 // three rows fit the window
 	}
@@ -29,13 +29,13 @@ func (g *core) homeCards() []button {
 	if sub && !(look.Touch && look.Portrait()) {
 		cols = 3 // a group's own home: its cards in one row
 	}
-	w = (look.ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
+	w = (look.ScreenWidth - 2*look.Margin - 30*float32(cols-1)) / float32(cols)
 	labels := g.homeLabels()
 	cells := len(labels)
 	if !look.Touch {
 		// the rows fit between the staff's room and the margin at the foot
 		rows := float32((cells + cols - 1) / cols)
-		h = min(h, (look.ScreenHeight-margin-top-(rows-1)*gap)/rows)
+		h = min(h, (look.ScreenHeight-look.Margin-top-(rows-1)*gap)/rows)
 	}
 	var cards []button
 	if look.Touch {
@@ -73,8 +73,8 @@ func (g *core) drawGroupHeader() {
 		return
 	}
 	ty := macTitleY(g.titleFont, macMenuTitle)
-	g.title(title, margin, ty, macMenuTitle, look.Ink)
-	g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+	g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
+	g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
 }
 
 // topGroups is how many groups have a card on the home screen: all
@@ -140,14 +140,14 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 		}
 		// tight: the clef's rise and half a gap over the top line, as much
 		// under the bottom one
-		m := dial(name, float32(math.Round(float64(rise+look.Pad/2))), 0, 160)
+		m := look.ReadDial(name, float32(math.Round(float64(rise+look.Pad/2))), 0, 160)
 		base = h.panel.Y + m + 4*sp
 		nameTop = base - above
 		h.panel.Height = base + m - h.panel.Y
 		if look.Portrait() {
 			// upright: name and staff a bit lower, even gaps
 			// over and under; the panel's bottom stays put
-			ned := dial("heim.logo.ned.ståande", 24, 0, 80)
+			ned := look.ReadDial("heim.logo.ned.ståande", 24, 0, 80)
 			base += ned
 			nameTop += ned
 		}
@@ -183,7 +183,7 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 // logoX is where the name stands on the home screen: in line with the cards.
 func (g *core) logoX() float32 {
 	if !look.Touch {
-		return margin
+		return look.Margin
 	}
 	a := menuAreaFrom(look.ScreenHeight / 2) // measured where no camera hole narrows it
 	if look.Portrait() {
@@ -260,9 +260,9 @@ func (g *core) drawHome() {
 		// the staff runs from the window's edge to just short of the status
 		end := g.macHomeStatusLeft() - macGap
 		// and it ends as a piece does, with a final barline
-		g.drawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight), look.Corners{}, margin, base, gehorSize(), look.Background, true)
-		g.drawGehor(margin, base, gehorSize(), look.InkFill)
-		g.drawBeta(margin, base, gehorSize())
+		g.drawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight), look.Corners{}, look.Margin, base, gehorSize(), look.Background, true)
+		g.drawGehor(look.Margin, base, gehorSize(), look.InkFill)
+		g.drawBeta(look.Margin, base, gehorSize())
 		g.drawMacHomeStatus()
 	}
 	if look.Touch && g.homeGroup < 0 && !g.atPerformance {
@@ -464,7 +464,7 @@ func (g *core) drawHome() {
 }
 
 // cardGap is the room between the title, the description and the status.
-const cardGap = cardMinMargin * minorThird // a minor third: 14.3
+const cardGap = cardMinMargin * look.MinorThird // a minor third: 14.3
 
 // cardBand is the height of a home card's bar along its bottom edge, if any.
 func (g *core) cardBand(i int) float32 {

@@ -125,9 +125,9 @@ func (g *kit) digits(s string, x, y, size float32, color rl.Color) {
 func gehorSize() float32 {
 	switch {
 	case look.Touch && look.Portrait():
-		return dial("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
+		return look.ReadDial("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
 	case look.Touch:
-		return dial("heim.logo.liggjande", 62, 20, 90)
+		return look.ReadDial("heim.logo.liggjande", 62, 20, 90)
 	}
 	return 70
 }

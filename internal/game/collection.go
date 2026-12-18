@@ -289,9 +289,9 @@ func (g *core) drawCollectionPage() {
 		g.drawMenuHeader("Samling", "", true)
 		area = menuArea()
 	} else {
-		g.title("Samling", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
-		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		area = rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin, look.ScreenHeight-20-macRowTop)
+		g.title("Samling", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		area = rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin, look.ScreenHeight-20-macRowTop)
 	}
 	ts := look.TextScale()
 	gap := float32(look.Pad)

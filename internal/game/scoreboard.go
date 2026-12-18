@@ -66,7 +66,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	}
 	near := !j.record && j.best > 0 && j.best-j.score > 0 && (j.best-j.score)*5 <= j.best
 	const in = 28
-	barW := min(look.ScreenWidth-2*margin, 640)
+	barW := min(look.ScreenWidth-2*look.Margin, 640)
 	numSize, labelSize := float32(30), float32(17)
 	scoreH := scoreSize
 	statsH := (numSize+labelSize)*ts + 4

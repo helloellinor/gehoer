@@ -1,6 +1,6 @@
 //go:build measure
 
-package game
+package look
 
 import (
 	"time"
@@ -18,8 +18,8 @@ var (
 	partMs    []int64
 )
 
-// part ends the part of the frame now going and begins the one named.
-func part(name string) {
+// Part ends the part of the frame now going and begins the one named.
+func Part(name string) {
 	now := time.Now()
 	if partName != "" {
 		partNames = append(partNames, partName)
@@ -28,10 +28,10 @@ func part(name string) {
 	partAt, partName = now, name
 }
 
-// partsDone ends the frame: one over 20 ms is written out, each part
+// PartsDone ends the frame: one over 20 ms is written out, each part
 // with its time, and the recordings unpacked in it.
-func partsDone() {
-	part("")
+func PartsDone() {
+	Part("")
 	total := int64(0)
 	for _, us := range partMs {
 		total += us

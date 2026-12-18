@@ -117,7 +117,7 @@ func (g *Game) Arrange() (turn bool) {
 	}
 	if w := rl.GetMouseWheelMove(); w != 0 && rl.CheckCollisionPointRec(p, shown["logo"]) {
 		// the wheel over the name turns its size dial
-		if r := dials["heim.logo."+orientation()]; r != nil {
+		if r := look.Dials["heim.logo."+orientation()]; r != nil {
 			r.Value = max(r.Min, min(r.Max, r.Value*(1+0.03*w)))
 		}
 		g.saveArrangement()
@@ -170,7 +170,7 @@ func (g *Game) saveArrangement() {
 		Canvas [2]float32              `json:"lerret"`
 		Dials  map[string]float32      `json:"rattar"`
 		Parts  map[string]arrangedPart `json:"delar"`
-	}{[2]float32{look.ScreenWidth, look.ScreenHeight}, dialValues(), map[string]arrangedPart{}}
+	}{[2]float32{look.ScreenWidth, look.ScreenHeight}, look.DialValues(), map[string]arrangedPart{}}
 	for name, r := range shown {
 		d := nudges[orientation()+"/"+name]
 		out.Parts[name] = arrangedPart{[2]float32{d.X, d.Y}, [4]float32{r.X, r.Y, r.Width, r.Height}}

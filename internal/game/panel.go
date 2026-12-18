@@ -79,10 +79,10 @@ func readProposals() {
 // apply shows a proposal on the phone: its dials and its moves.
 func apply(p proposal) {
 	for name, v := range p.Dials {
-		if r := dials[name]; r != nil {
+		if r := look.Dials[name]; r != nil {
 			r.Value = max(r.Min, min(r.Max, v))
 		} else {
-			dial(name, v, v/4, v*4)
+			look.ReadDial(name, v, v/4, v*4)
 		}
 	}
 	for key, m := range p.Moves {
@@ -102,7 +102,7 @@ func answer() {
 		Dials  map[string]float32    `json:"rattar"`
 		Moves  map[string][2]float32 `json:"flytt"`
 		Note   string                `json:"merknad"`
-	}{time.Now().Format(time.RFC3339), panel.chosen, dialValues(), moves, panel.note}
+	}{time.Now().Format(time.RFC3339), panel.chosen, look.DialValues(), moves, panel.note}
 	if data, err := json.MarshalIndent(out, "", "  "); err == nil {
 		os.MkdirAll("build", 0o755)
 		os.WriteFile(AnswerFile, data, 0o644)
@@ -188,11 +188,11 @@ func (g *Game) DrawPanel(x0 float32) {
 
 	// the dials
 	y += 8 * u
-	if names := dialNames(); len(names) > 0 {
+	if names := look.DialNames(); len(names) > 0 {
 		text("Rattar", 15, g.buttonFont, look.Muted)
 		y += 4 * u
 		for _, name := range names {
-			r := dials[name]
+			r := look.Dials[name]
 			label := fmt.Sprintf("%s  %.2f", name, r.Value)
 			if r.Value != r.Default {
 				label += fmt.Sprintf("  (var %.2f)", r.Default)

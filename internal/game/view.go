@@ -105,14 +105,14 @@ type headerLayout struct {
 const margin2 = 24
 
 // panelRound is a fifth over pad: 35.96
-const panelRound = look.Pad * fifth
+const panelRound = look.Pad * look.Fifth
 
 // the header text: title, the line under it, and the space between
 const titleSize, subSize, titleGap = 32, 20, 8
 
 // menuTitleSize is a menu page's title when no line stands under it: it
 // takes the room the line would have had.
-const menuTitleSize = labelSize * minorSixth // a minor sixth: 44.4
+const menuTitleSize = labelSize * look.MinorSixth // a minor sixth: 44.4
 
 // headTitleSize is the size of the header's title this frame.
 func headTitleSize() float32 {
@@ -181,7 +181,7 @@ type lineKey struct {
 var wrapped = map[lineKey][]string{}
 
 // headerH is the height of the header panel lying down.
-const headerH = controlH * tritone // a tritone over a control: 141.4
+const headerH = controlH * look.Tritone // a tritone over a control: 141.4
 
 // Cutout is the camera hole in window pixels: left, top, right, bottom; all
 // zero when there is none. The Android build reads it from the phone.
@@ -476,4 +476,4 @@ func (g *Game) phoneChoices(n int) []rl.Rectangle {
 
 // pianoRoomLying is how much lower the piano stands lying down: room
 // between its rail and the band over the hidden notes, which turns gold.
-func pianoRoomLying() float32 { return dial("telefon.liggjande.pianoluft", 16, 0, 60) }
+func pianoRoomLying() float32 { return look.ReadDial("telefon.liggjande.pianoluft", 16, 0, 60) }

@@ -9,8 +9,6 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-const margin = look.Pad * majorNinth // a major ninth over pad: 53.9
-
 type button struct {
 	rect    rl.Rectangle
 	label   string
@@ -20,7 +18,7 @@ type button struct {
 	size    float32      // text size, when a group of buttons shares one; 0 fits the button alone
 }
 
-var backButton = button{rect: rl.NewRectangle(margin, 28, 130, 36), label: "Attende", key: ""}
+var backButton = button{rect: rl.NewRectangle(look.Margin, 28, 130, 36), label: "Attende", key: ""}
 
 // ---- layout ----
 
@@ -33,11 +31,11 @@ var backButton = button{rect: rl.NewRectangle(margin, 28, 130, 36), label: "Atte
 const macRowTop, macRowH = 202, 44
 
 // macRowStep is a major third over a row: 55.4
-const macRowStep = macRowH * majorThird
+const macRowStep = macRowH * look.MajorThird
 
 // menuRowH is the height of every row in a menu list with fingers: the
 // lessons and the settings alike. The list scrolls when they do not fit.
-const menuRowH = controlH * semitone // a half step over a control: 105.9
+const menuRowH = controlH * look.Semitone // a half step over a control: 105.9
 
 // rowCorners are a menu row's corners.
 func rowCorners(r rl.Rectangle) look.Corners {
@@ -141,14 +139,12 @@ func (g *Game) lessonRowsAt(off float32) []button {
 	}
 	for i, r := range rows {
 		y := macRowTop - off + float32(i)*macRowStep
-		add(margin, y, look.ScreenWidth-2*margin, macRowH, r)
+		add(look.Margin, y, look.ScreenWidth-2*look.Margin, macRowH, r)
 	}
 	return out
 }
 
-const (
-	buttonH, buttonGap = 56, 14
-)
+const buttonH, buttonGap = 56, 14
 
 // macColumns is how many answers stand in a row on the Mac: four, or,
 // when there are more than eight, six or five, if their names still fit
@@ -175,7 +171,7 @@ var (
 func (g *Game) macColumnsNow() int {
 	n := len(g.lesson.Choices)
 	for _, cols := range []int{6, 5} {
-		w := (look.ScreenWidth - 2*margin - float32(cols-1)*buttonGap) / float32(cols)
+		w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*buttonGap) / float32(cols)
 		fits := true
 		for i := 0; i < n && fits; i++ {
 			fits = g.widthIn(g.buttonFont, g.tr(g.shapeOf(i).name), 24) <= w-20
@@ -193,7 +189,7 @@ func (g *Game) choiceButtons() []button {
 	h, gap := float32(buttonH), float32(buttonGap)
 	n := len(g.lesson.Choices)
 	cols := g.macColumns()
-	w := (look.ScreenWidth - 2*margin - float32(cols-1)*gap) / float32(cols)
+	w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*gap) / float32(cols)
 	var out []button
 	var phone []rl.Rectangle
 	var top float32
@@ -262,9 +258,9 @@ func (g *Game) controlButtons() (replay, next, mode button) {
 	// spans the two middle ones; with no direction to choose, the two
 	// buttons share the row half and half
 	const h, gap = buttonH, buttonGap
-	col := (look.ScreenWidth - 2*margin - 3*gap) / 4
+	col := (look.ScreenWidth - 2*look.Margin - 3*gap) / 4
 	at := func(from, span int) rl.Rectangle {
-		return rl.NewRectangle(margin+float32(from)*(col+gap), macControlsY, float32(span)*col+float32(span-1)*gap, h)
+		return rl.NewRectangle(look.Margin+float32(from)*(col+gap), macControlsY, float32(span)*col+float32(span-1)*gap, h)
 	}
 	replay = button{rect: at(0, 1), label: "Spel om att", key: "mellomrom"}
 	next = button{rect: at(1, 2), label: "Neste", key: "return"}
@@ -574,12 +570,12 @@ func (g *kit) inkLeft(f rl.Font, s string, size float32) float32 {
 const macExerciseTitle = 46
 
 // macMenuTitle is a major third over the exercise title: 57.96
-const macMenuTitle = macExerciseTitle * majorThird
+const macMenuTitle = macExerciseTitle * look.MajorThird
 
 // macTitleY is where to draw a title of the given size so its capitals
 // begin at the margin.
 func macTitleY(f rl.Font, size float32) float32 {
-	return margin - float32(rl.GetGlyphInfo(f, 'H').OffsetY)*size*look.TextScale()/float32(f.BaseSize)
+	return look.Margin - float32(rl.GetGlyphInfo(f, 'H').OffsetY)*size*look.TextScale()/float32(f.BaseSize)
 }
 
 // capHeight is how tall a capital stands in font f at the given size.
@@ -605,9 +601,9 @@ func (g *Game) drawProgram() {
 		// the explanation under the title, flush with it, as the question
 		// stands under the title of an exercise
 		// the title last, over what has scrolled up under it
-		defer g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+		defer g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		defer g.title(page, margin, ty, macMenuTitle, look.Ink)
+		defer g.title(page, look.Margin, ty, macMenuTitle, look.Ink)
 		defer coverAboveList()
 	}
 
@@ -965,7 +961,7 @@ func (g *Game) drawStarChip(b button) {
 func macMenuEscY(f rl.Font) float32 {
 	capH := rl.GetGlyphAtlasRec(f, 'H').Height * macMenuTitle *
 		look.TextScale() / float32(f.BaseSize)
-	return margin + capH + escGap
+	return look.Margin + capH + escGap
 }
 
 // escGap is the air between the ink above the back button and its top.
@@ -1061,7 +1057,7 @@ func drawDotFrame(r rl.Rectangle, step, radius float32, color rl.Color) {
 }
 
 // escH is the height of the Mac's small back button.
-const escH = escGap * majorTenth // a third over the octave: 40.3
+const escH = escGap * look.MajorTenth // a third over the octave: 40.3
 
 // drawEscUnder draws the Mac's small back button at x, y, under a title
 // and its line, with its key, esc, in its corner: not everyone knows

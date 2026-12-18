@@ -141,14 +141,14 @@ func (g *Game) circleRect() rl.Rectangle {
 	// the right half; the staff has the left (Sak 226)
 	st := g.macStaff()
 	half := float32(look.ScreenWidth) / 2
-	return rl.NewRectangle(half, st.Y, half-margin, st.Height)
+	return rl.NewRectangle(half, st.Y, half-look.Margin, st.Height)
 }
 
 // The circle's discs, of its width: the inner a tritone under the
 // outer, the interval that halves the octave the circle goes round.
 const (
 	outerSpot = 0.17
-	innerSpot = outerSpot / tritone // 0.1202
+	innerSpot = outerSpot / look.Tritone // 0.1202
 )
 
 // circleSpot is the round button of a place on the circle.

@@ -63,8 +63,8 @@ func (g *Game) styleLabel() string { return styleNames[g.style] } // a press goe
 // the status. The Mac has no feedback board, so the text's end is not used.
 func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
 	titleFont := g.titleFont
-	left := float32(margin)
-	room := look.ScreenWidth - margin - left
+	left := float32(look.Margin)
+	room := look.ScreenWidth - look.Margin - left
 	if g.mode != modeListen {
 		room = g.macStatusLeft() - left - look.Pad
 	}
@@ -93,7 +93,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 		g.text(subtitle, left, y+size*look.TextScale()+8, 20, look.Muted)
 		// the back button escGap under the last ink: the title's
 		// capitals, or the line under it when there is one
-		under := margin + g.capHeight(titleFont, size)
+		under := look.Margin + g.capHeight(titleFont, size)
 		if subtitle != "" {
 			sy := y + size*look.TextScale() + 8
 			under = sy + g.capOffsetIn(g.textFont, 20) +

@@ -387,8 +387,8 @@ func (g *rhythmPage) rhythmArea() rl.Rectangle {
 	if look.Touch {
 		return menuArea()
 	}
-	return rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin,
-		look.ScreenHeight-macRowTop-margin)
+	return rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin,
+		look.ScreenHeight-macRowTop-look.Margin)
 }
 
 // rhythmParts lays the screen out: the strip where the bar is shown,
@@ -575,8 +575,8 @@ func (g *rhythmPage) drawRhythm() {
 		g.drawMenuHeader(title, "", true)
 	} else {
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+		g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
 	}
 	strip, tap, again, next := g.rhythmParts()
 	g.drawRhythmStrip(strip, now)
