@@ -1,0 +1,107 @@
+package game
+
+import (
+	"fmt"
+	"gehoer/internal/files"
+	"strings"
+
+	"gehoer/internal/localization"
+	"gehoer/internal/sound"
+)
+
+// The voice's recordings: where each line's file lies, in each
+// language, and how long it lasts.
+
+// voiceSlug names the file of a line.
+func voiceSlug(text string) string {
+	r := strings.NewReplacer("æ", "ae", "ø", "o", "å", "aa",
+		"Æ", "ae", "Ø", "o", "Å", "aa",
+		"#", " sharp") // English c#: not the file of c
+	s := strings.ToLower(r.Replace(text))
+	var b strings.Builder
+	dash := false
+	for _, c := range s {
+		if c >= 'a' && c <= 'z' || c >= '0' && c <= '9' {
+			b.WriteRune(c)
+			dash = false
+		} else if !dash && b.Len() > 0 {
+			b.WriteByte('-')
+			dash = true
+		}
+	}
+	return strings.TrimSuffix(b.String(), "-")
+}
+
+// unpackVoice hands every recording of the language now chosen to the
+// thread that unpacks them ahead (sound.UnpackAhead): English has its
+// own (en-), bokmål its own (bm-) and nynorsk's for the rest.
+func unpackVoice(l *localization.Language) {
+	var paths []string
+	for _, n := range files.Names(strings.TrimSuffix(voiceDir, "/")) {
+		en := strings.HasPrefix(n, "en-")
+		bm := strings.HasPrefix(n, "bm-")
+		if en == (l == localization.English) &&
+			(!bm || l == localization.Bokmal) {
+			paths = append(paths, voiceDir+n)
+		}
+	}
+	sound.UnpackAhead(paths, false)
+}
+
+// voicePath is the recording of way i of a line, bokmål's own where it
+// says it otherwise; "" when there is none.
+func voicePath(l *localization.Language, key string, i int) string {
+	slug := variantSlug(key, i)
+	if l == localization.English {
+		// English has only its own: never a Norwegian line in its place
+		if p := voiceDir + "en-" + slug + ".mp3"; sound.Has(p) {
+			return p
+		}
+		return ""
+	}
+	if l == localization.Bokmal {
+		if p := voiceDir + "bm-" + slug + ".mp3"; sound.Has(p) {
+			return p
+		}
+	}
+	if p := voiceDir + slug + ".mp3"; sound.Has(p) {
+		return p
+	}
+	return ""
+}
+
+// voiceSound is the recording of way i of a line, or nil. Only the way
+// to be said is loaded, not every way there is.
+func (g *core) voiceSound(key string, i int) *sound.Clip {
+	p := voicePath(g.Tongue, key, i)
+	if p == "" {
+		return nil
+	}
+	v := &g.voice
+	s, ok := v.sounds[p]
+	if !ok {
+		if v.sounds == nil {
+			v.sounds = map[string]*sound.Clip{}
+		}
+		s = sound.LoadClip(p)
+		v.sounds[p] = s
+	}
+	return s
+}
+
+// voiceLength is how long a recording lasts; 0 for none.
+func voiceLength(s *sound.Clip) float64 {
+	if s == nil {
+		return 0
+	}
+	return s.Length
+}
+
+// variantSlug names the file of variant i of a line: the first has the
+// line's own name, the others a number after it.
+func variantSlug(key string, i int) string {
+	if i == 0 {
+		return voiceSlug(key)
+	}
+	return fmt.Sprintf("%s-%d", voiceSlug(key), i+1)
+}

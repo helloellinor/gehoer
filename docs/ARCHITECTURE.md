@@ -73,7 +73,8 @@ The frame, the screens, the state:
 The exercises, as they are played and drawn (what they ask, the
 lessons, the cards and what is saved: internal/drill):
 
-    blitz.go       «Spel», the endless game with lives and a clock
+    blitz.go       «Spel», the endless game with lives and a clock;
+                   blitzdraw.go draws its clock, lives and end
     circleoffifths.go, fifthssignature.go   the circle of fifths
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
@@ -83,6 +84,7 @@ lessons, the cards and what is saved: internal/drill):
 The screens:
 
     home.go            the home screen
+    homecards.go       its cards: their layout and texts
     draw.go            the exercise screen
     lessonlist.go      the rows of the menus and the lesson list
     exercisebuttons.go   the answer and control buttons
@@ -100,10 +102,13 @@ Notes, the piano, text:
 
     staff.go, staffblock.go   the staff and its notes
     piano3d.go     the 3D piano in the exercise (its model and shader:
-                   internal/piano)
+                   internal/piano); pianokeys.go its keys: which is
+                   pressed, their names, which are lit
     settings.go (toggleLang)   the language shown, Kit.Tongue (the
                    languages: internal/localization)
     voice.go       the recorded voice and its words on screen
+    voicefiles.go  its recordings, in each language
+    voicelines.go  what it says, and the lines its files are made from
 
 (The fonts, text and the name: internal/kit.)
 
@@ -139,6 +144,7 @@ Tools built into the game:
     icon.go, candyicons.go        pictures for the icon and the chips
     freezewatch*.go   the freeze watch on the Mac
     (timing of each part of a frame, a measuring build: internal/look)
+    preview.go     the states cmd/preview draws the game in
 
 A file ending in `_js.go` is for the older browser build, `_gl.go` for
 every other; `_tinyweb.go` for the browser build with TinyGo; `_mac.go`
@@ -203,6 +209,8 @@ uses them all.
 
     scripts/build-wasm.sh   TinyGo → LLVM bitcode → Emscripten, with raylib
     cmd/irfix              mends how Go passes structs to C in the bitcode
+                           (truth.go clang's side, sig.go TinyGo's,
+                           call.go the calls, parse.go reading the IR)
     cmd/fetchraylib         raylib's source, with two lines changed
     web/wasm/glue.c   the start, one frame, the Go heap, the page's
                             state kept for Go, the thread that unpacks
