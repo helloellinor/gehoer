@@ -70,11 +70,13 @@ func (g *Game) countRight(now float64) {
 	if !p.PlayedToday() {
 		p.StreakDays++
 		p.StreakLast = drill.Today()
-		g.speak("Ny dag", sayStyle{color: colFlame, size: 30, down: 80})
+		st := sayStyle{color: colFlame, size: 30, down: 80}
 		if goal := p.RepairGoal(dailyGoal); goal > 0 {
-			missed := goal/dailyGoal - 1
-			g.speak(catchUpText(missed),
-				sayStyle{color: colFlame, size: 30, down: 80})
+			// the day after a break: how to mend it, not «Ny dag på
+			// rad», which the streak is not
+			g.speak(catchUpText(goal/dailyGoal-1), st)
+		} else {
+			g.speak("Ny dag", st)
 		}
 		// today is played: the reminder moves to tomorrow, at the time
 		// of day this began

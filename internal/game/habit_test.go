@@ -96,4 +96,11 @@ func TestCatchUpTexts(t *testing.T) {
 				missed, s, goal)
 		}
 	}
+	// said as written: the voice adds no second full stop
+	for _, s := range []string{catchUpText(2), "Rekkja er bøtt!",
+		"Læraren har bøtt rekkja di!"} {
+		if w := spokenOf(s); len(w) != 1 || w[0] != s {
+			t.Errorf("%q is said as %q", s, w)
+		}
+	}
 }
