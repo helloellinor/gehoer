@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/drill"
 	"gehoer/internal/files"
 	"gehoer/internal/look"
 	"math/rand"
@@ -481,11 +482,11 @@ func voiceTexts(l *localization.Language) []string {
 	}
 	for _, s := range blitzLadder {
 		for _, i := range s {
-			lines = append(lines, "Nytt: "+Shapes[KindInterval][i].Name)
+			lines = append(lines, "Nytt: "+drill.Shapes[drill.KindInterval][i].Name)
 		}
 	}
-	for k := range Shapes {
-		for _, s := range Shapes[k] {
+	for k := range drill.Shapes {
+		for _, s := range drill.Shapes[k] {
 			lines = append(lines, s.Name)
 		}
 	}
@@ -498,7 +499,7 @@ func voiceTexts(l *localization.Language) []string {
 		both = []*localization.Language{localization.English}
 	}
 	for _, in := range both {
-		for _, s := range Shapes[KindInterval] {
+		for _, s := range drill.Shapes[drill.KindInterval] {
 			words := strings.Fields(in.Tr(s.Name))
 			lines = append(lines, words...)
 			for j, w := range words {
@@ -615,7 +616,7 @@ func IntervalWords() map[string]bool {
 	out := map[string]bool{}
 	for _, in := range []*localization.Language{localization.Nynorsk,
 		localization.Bokmal} {
-		for _, s := range Shapes[KindInterval] {
+		for _, s := range drill.Shapes[drill.KindInterval] {
 			for _, w := range strings.Fields(in.Tr(s.Name)) {
 				out[strings.ToLower(w)] = true
 				for _, p := range strings.Fields(pronounced(capital(w) + ".")) {

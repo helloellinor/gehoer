@@ -3,6 +3,7 @@ package game
 import (
 	"math/rand"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -70,7 +71,7 @@ func (g *Game) askDegree(c int) []tone {
 // choiceLabel is what answer button i says: the shape's name, or of a
 // degree the name of its note in the question's key.
 func (g *Game) choiceLabel(i int) string {
-	if g.kind != KindDegree {
+	if g.kind != drill.KindDegree {
 		return g.shapeOf(i).Name
 	}
 	root := g.q.root
@@ -88,7 +89,7 @@ func (g *Game) choiceLabel(i int) string {
 // queueQuestion schedules the question's tones from at: for a degree, the
 // cadence first and then the degree alone; else the shape.
 func (g *Game) queueQuestion(at float64) {
-	if g.kind != KindDegree {
+	if g.kind != drill.KindDegree {
 		g.queue(g.q.tones, at)
 		return
 	}
@@ -173,7 +174,7 @@ func (g *Game) heldOver(ev event, down float64) float64 {
 func (g *Game) wayHome(d tone) []tone {
 	tonic := g.q.tones[0]
 	k := ((d.diatonic-tonic.diatonic)%7 + 7) % 7 // the degree, 0 for the tonic
-	base := d.midi - MajorSemis[k]               // the tonic in the tone's octave
+	base := d.midi - drill.MajorSemis[k]         // the tonic in the tone's octave
 	step := -1
 	if k >= 4 {
 		step = 1
@@ -181,7 +182,7 @@ func (g *Game) wayHome(d tone) []tone {
 	var out []tone
 	for j := k; ; j += step {
 		dia := d.diatonic - k + j
-		m := base + MajorSemis[j]
+		m := base + drill.MajorSemis[j]
 		out = append(out, tone{diatonic: dia, midi: m, accidental: accidentalNames[m-naturalMidi(dia)]})
 		if j == 0 || j == 7 {
 			break
@@ -296,7 +297,7 @@ func (g *Game) degreeKey(p int) int {
 // not yet answered; answered, a wrong answer.
 func (g *Game) PreviewDegree(answered bool) {
 	for p, prog := range g.programs {
-		if prog.Kind == KindDegree {
+		if prog.Kind == drill.KindDegree {
 			g.startLesson(p, len(prog.Lessons)-1)
 		}
 	}

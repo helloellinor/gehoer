@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -597,7 +598,7 @@ func (g *core) cardText(i int) (about, status string) {
 			status = "Ingen kort enno. Ta ein leksjon først."
 		case due == 0:
 			soonest, _ := g.cards.Soonest()
-			status = "Ingenting no. Neste kort " + InWords(soonest) + "."
+			status = "Ingenting no. Neste kort " + drill.InWords(soonest) + "."
 		default:
 			// the count says enough: the card is the call
 			about, status = "", fmt.Sprintf("%d kort er klare no", due)
@@ -612,9 +613,9 @@ func (g *core) cardText(i int) (about, status string) {
 	case homeLessons:
 		about = g.programs[p].About
 	case homeFree:
-		about = FreeAbout[g.groups[g.homeGroup].Kind]
+		about = drill.FreeAbout[g.groups[g.homeGroup].Kind]
 		if g.groups[g.homeGroup].Circle {
-			about = CircleFreeAbout
+			about = drill.CircleFreeAbout
 		}
 	default:
 		about = g.groups[p].About

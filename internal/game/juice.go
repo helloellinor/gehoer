@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -124,7 +125,7 @@ func (g *Game) scoreKey() string {
 	case g.program < 0:
 		return "fri"
 	}
-	return LessonKey(g.programs[g.program].ID, g.lessonNo)
+	return drill.LessonKey(g.programs[g.program].ID, g.lessonNo)
 }
 
 // startRun clears the score for a new lesson or session.
@@ -230,7 +231,7 @@ func (g *Game) onRight(choice int, now float64) {
 		j.known = map[int]int{}
 	}
 	rhyme := ""
-	if g.kind == KindInterval && g.tongue != localization.English {
+	if g.kind == drill.KindInterval && g.tongue != localization.English {
 		rhyme = rhymes[g.shapeOf(g.q.choice).Name]
 	}
 	// one thing said before the name, with a comma, never two or three in
@@ -320,7 +321,7 @@ func (g *Game) onRight(choice int, now float64) {
 			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 			g.burst(c.X, c.Y, 10, cs, look.Seconds())
 		}
-	case rhyme != "" && (shape == R5 || j.known[shape] < 2):
+	case rhyme != "" && (shape == drill.R5 || j.known[shape] < 2):
 		// ×1: a word rhyming with the name, when the name is said:
 		// «Fint, rein kvint.» always, the others while still new
 		lead = rhyme
@@ -365,13 +366,13 @@ func (g *Game) onRight(choice int, now float64) {
 		// the key named as its tonic chord sounds
 		g.nameCircle(max(now+g.voiceAhead(), now+0.15), look.Right)
 		named = false
-	} else if g.kind == KindDegree {
+	} else if g.kind == drill.KindDegree {
 		// no name said whole: the tone goes home to the tonic, each step
 		// named as it sounds
 		g.resolveDegree(g.q.tones[1], max(now+g.voiceAhead(), now+0.15), look.Right)
 		named = false
 	}
-	if g.kind == KindInterval {
+	if g.kind == drill.KindInterval {
 		at := max(now+g.voiceAhead(), now+0.15)
 		for _, t := range g.q.tones {
 			g.player.Load(t.midi)
@@ -384,7 +385,7 @@ func (g *Game) onRight(choice int, now float64) {
 	if g.mode == modeBlitz {
 		g.blitzRight(now)
 	}
-	if g.kind != KindInterval {
+	if g.kind != drill.KindInterval {
 		j.advanceAt = now + advanceRight*g.pace()
 	}
 }

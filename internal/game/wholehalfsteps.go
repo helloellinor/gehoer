@@ -4,6 +4,7 @@ import (
 	"math/rand"
 
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
@@ -42,7 +43,7 @@ type stepQ struct {
 // Lesson n: 0 in the G clef, 1 in the F clef, 2 either, drawn anew.
 func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.kind = KindInterval
+	g.kind = drill.KindInterval
 	g.step = stepQ{}
 	g.screen = screenStep
 	g.newStepQ()

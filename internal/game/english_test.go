@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 )
 
@@ -44,11 +45,11 @@ func stillNorwegian(s string) string {
 
 // TestEnglish: every name, lesson and voice line comes out in English.
 func TestEnglish(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
 	var texts []string
-	ps := BuildPrograms()
+	ps := drill.BuildPrograms()
 	// home cards and their headings
-	for _, g := range BuildGroups(ps) {
+	for _, g := range drill.BuildGroups(ps) {
 		texts = append(texts, g.Title, g.About)
 		texts = append(texts, g.Headings...)
 	}
@@ -58,8 +59,8 @@ func TestEnglish(t *testing.T) {
 			texts = append(texts, l.Title)
 		}
 	}
-	for k := range Shapes {
-		for _, s := range Shapes[k] {
+	for k := range drill.Shapes {
+		for _, s := range drill.Shapes[k] {
 			texts = append(texts, s.Name)
 		}
 	}

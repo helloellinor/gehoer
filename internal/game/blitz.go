@@ -28,7 +28,7 @@ const (
 // blitzLadder is the order the intervals come in, one step per level, as in
 // the interval program. After all twelve, downwards and together follow.
 var blitzLadder = [][]int{
-	{R5, R8}, {S3}, {R4}, {V3}, {S2}, {V2}, {TT}, {S6}, {V6}, {S7}, {V7},
+	{drill.R5, drill.R8}, {drill.S3}, {drill.R4}, {drill.V3}, {drill.S2}, {drill.V2}, {drill.TT}, {drill.S6}, {drill.V6}, {drill.S7}, {drill.V7},
 }
 
 type blitz struct {
@@ -80,18 +80,18 @@ const (
 // blitzStyle is how the tones go at a level: upwards at the first, then
 // every other downwards, then one in five together; with all twelve
 // intervals in, a third of each.
-func blitzStyle(level, asked int) Style {
+func blitzStyle(level, asked int) drill.Style {
 	switch {
 	case level > len(blitzLadder):
-		return Style(asked % 3)
+		return drill.Style(asked % 3)
 	case level >= blitzTogetherFrom:
 		// up, down, up, down, together
-		return [...]Style{StyleUp, StyleDown, StyleUp, StyleDown,
-			StyleTogether}[asked%5]
+		return [...]drill.Style{drill.StyleUp, drill.StyleDown, drill.StyleUp, drill.StyleDown,
+			drill.StyleTogether}[asked%5]
 	case level >= blitzDownFrom:
-		return Style(asked % 2) // up, down
+		return drill.Style(asked % 2) // up, down
 	}
-	return StyleUp
+	return drill.StyleUp
 }
 
 // From level 2 the tones of the game lie anywhere on the staff and up
@@ -105,7 +105,7 @@ const (
 
 // blitzRoots are the bottom tones a shape may stand on so that all of
 // it stays within two ledger lines: the first, and how many.
-func blitzRoots(sh Shape, shift int) (first, span int) {
+func blitzRoots(sh drill.Shape, shift int) (first, span int) {
 	top := 0
 	for _, s := range sh.Steps {
 		top = max(top, s)
@@ -169,7 +169,7 @@ func (g *Game) startBlitz() {
 	g.hush()
 	g.program, g.lessonNo = -1, 0
 	g.mode = modeBlitz
-	g.kind = KindInterval
+	g.kind = drill.KindInterval
 	g.blitz = blitz{lives: maxLives} // every run from level 1
 	if g.progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
@@ -185,7 +185,7 @@ func (g *Game) startBlitz() {
 }
 
 func (g *Game) setBlitzLevel() {
-	g.lesson = Lesson{Title: "Spel", Choices: blitzChoices(g.blitz.level), Style: StyleUp}
+	g.lesson = drill.Lesson{Title: "Spel", Choices: blitzChoices(g.blitz.level), Style: drill.StyleUp}
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	for i := range g.enabled {
 		g.enabled[i] = true
@@ -236,9 +236,9 @@ func (g *Game) blitzRight(now float64) {
 		g.progress.Save()
 		b.fresh = append(b.fresh, b.news...)
 		for i, s := range b.news {
-			text, y := "Nytt: "+Shapes[KindInterval][s].Name, cy-60+float32(i)*50
+			text, y := "Nytt: "+drill.Shapes[drill.KindInterval][s].Name, cy-60+float32(i)*50
 			g.speak(text, sayStyle{color: look.Star, size: 30, down: y - cy})
-			g.playNew(Shapes[KindInterval][s])
+			g.playNew(drill.Shapes[drill.KindInterval][s])
 		}
 	}
 }
@@ -246,15 +246,15 @@ func (g *Game) blitzRight(now float64) {
 // playNew plays a new interval once its name is said, one tone after the
 // other, upwards: the player hears what the new name sounds like. The voice
 // waits while it rings, so the next line, and the next question, come after.
-func (g *Game) playNew(sh Shape) {
+func (g *Game) playNew(sh drill.Shape) {
 	g.speak(sh.Name, sayStyle{mute: true, noText: true}, func() {
 		tones, _ := tonesOf(sh, 28-g.shift())
 		at := look.Seconds() + 0.15
 		for i, t := range tones {
 			g.player.Load(t.midi)
-			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[KindInterval], midi: t.midi})
+			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[drill.KindInterval], midi: t.midi})
 		}
-		g.voice.until = at + float64(len(tones)-1)*toneGap[KindInterval] + ringTime
+		g.voice.until = at + float64(len(tones)-1)*toneGap[drill.KindInterval] + ringTime
 	})
 }
 
@@ -511,7 +511,7 @@ func (g *Game) PreviewGameWrong() {
 // yours stands under the right one (Sak 178).
 func (g *Game) PreviewFallingWrong() {
 	g.PreviewLesson()
-	g.style = StyleDown
+	g.style = drill.StyleDown
 	g.askOn(g.q.choice, 24) // low: ledger lines by the heads (Sak 179)
 	g.PreviewGameWrong()
 }
@@ -526,11 +526,11 @@ func (g *Game) PreviewGameOver() {
 // PreviewRecord gives the preview a record and some points, for the home card.
 func (g *Game) PreviewRecord() {
 	g.progress.Scores["spel"], g.progress.XP = 1240, 1700
-	g.progress.StreakDays, g.progress.StreakLast, g.progress.Freezes = 6, today(), 1
-	g.progress.GoalDay, g.progress.GoalDone = today(), 13
-	for _, sh := range []int{R5, R8, S3, R4, V3} {
+	g.progress.StreakDays, g.progress.StreakLast, g.progress.Freezes = 6, drill.Today(), 1
+	g.progress.GoalDay, g.progress.GoalDone = drill.Today(), 13
+	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4, drill.V3} {
 		// cards for gjentaking
-		g.cards.Introduce(Card{Kind: KindInterval, Shape: sh})
+		g.cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: sh})
 	}
 }
 
@@ -593,7 +593,7 @@ func (g *Game) PreviewListen() { g.startListen(0, 0) }
 // right: the bonus asks for the root.
 func (g *Game) PreviewInversion() {
 	for p, pr := range g.programs {
-		if pr.Kind != KindChord {
+		if pr.Kind != drill.KindChord {
 			continue
 		}
 		for n, l := range pr.Lessons {

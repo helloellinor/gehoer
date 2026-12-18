@@ -2,7 +2,8 @@
 // localization.txt (file.go), and writes the game's catalog and the
 // web pages' lists from it (apply.go).
 //
-// The game's texts are string literals in internal/game. A literal
+// The game's texts are string literals in internal/game and
+// internal/drill (the lessons' titles). A literal
 // counts as a text when it reads as words: it has a space, or a
 // Norwegian letter. Paths, keys, formats and shader code are left out.
 //
@@ -89,10 +90,15 @@ func joined(e ast.Expr) (string, bool) {
 // gameTexts reads every text out of the game's code, in the order of
 // its files and lines.
 func gameTexts() []text {
-	dir := "internal/game"
 	fset := token.NewFileSet()
-	files, _ := filepath.Glob(dir + "/*.go")
-	sort.Strings(files)
+	// the screens, and what is practised (the lessons' titles)
+	files, _ := filepath.Glob("internal/game/*.go")
+	drill, _ := filepath.Glob("internal/drill/*.go")
+	files = append(files, drill...)
+	// by file name, so a file moved between the two keeps its place
+	sort.Slice(files, func(i, j int) bool {
+		return filepath.Base(files[i]) < filepath.Base(files[j])
+	})
 	var all []text
 	seen := map[string]bool{}
 	for _, f := range files {

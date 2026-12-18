@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/piano"
@@ -206,9 +207,9 @@ func (g *Game) choiceButtons() []control.Button {
 		if look.Touch {
 			b.Rect, b.OnPanel, b.Corners = phone[i], true, look.Corners{look.Small, look.Small, look.Small, look.Small}
 		}
-		if g.kind == KindDegree {
+		if g.kind == drill.KindDegree {
 			b.Key = fmt.Sprint(g.lesson.Choices[i] + 1) // the degree's number
-		} else if g.kind != KindInterval && i < 10 {
+		} else if g.kind != drill.KindInterval && i < 10 {
 			b.Key = fmt.Sprint((i + 1) % 10)
 		}
 		out = append(out, b)
@@ -556,7 +557,7 @@ func (g *Game) drawProgram() {
 			r := g.capHeight(g.textFont, 20) * 0.6
 			sx := cardsX - 20 - (2*r + 8 + g.widthIn(g.digitFont, "100%", 20))
 			c := look.Wrong
-			if best >= PassPercent {
+			if best >= drill.PassPercent {
 				c = look.Right
 			}
 			material.DrawSugarBall(sx+r, cy, r, c, true)
@@ -615,7 +616,7 @@ func (g *core) lessonFacts(prog string, i int, x, cy, size float32, draw bool) f
 		return w
 	}
 	c := look.Wrong
-	if best >= PassPercent {
+	if best >= drill.PassPercent {
 		c = look.Right
 	}
 	r := g.capHeight(g.textFont, size) * 0.6
@@ -781,7 +782,7 @@ func (g *Game) drawReviewDone() {
 		g.textCentered(done, look.ScreenWidth/2, 330, 26, look.Ink)
 	}
 	if soonest, ok := g.cards.Soonest(); ok {
-		g.textCentered("Neste kort er klart "+InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
+		g.textCentered("Neste kort er klart "+drill.InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
 	}
 }
 

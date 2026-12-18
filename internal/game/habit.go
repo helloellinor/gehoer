@@ -3,8 +3,8 @@ package game
 import (
 	"math"
 	"math/rand"
-	"time"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/funnel"
 	"gehoer/internal/look"
 
@@ -28,47 +28,10 @@ import (
 //     close (goal gradient, and the pull of the near miss, Clark et al. 2009).
 
 const (
-	dailyGoal  = 20 // right answers a day
-	headStart  = 3  // the goal begins with these, a gift for coming back
+	dailyGoal  = 20 // right answers a day (the head start: drill)
 	maxFreezes = 2
 	goldChance = 0.12
 )
-
-func today() string { return time.Now().Format("2006-01-02") }
-
-func dayBefore(d string) string {
-	t, err := time.Parse("2006-01-02", d)
-	if err != nil {
-		return ""
-	}
-	return t.AddDate(0, 0, -1).Format("2006-01-02")
-}
-
-// rollDay starts a new day: the goal with its head start, and the streak
-// kept by freezes over days that were missed, or lost.
-func (p *Progress) rollDay() {
-	now := today()
-	if p.GoalDay == now {
-		return
-	}
-	p.GoalDay, p.GoalDone = now, headStart
-	if p.StreakLast != "" && p.StreakLast != now && p.StreakLast != dayBefore(now) {
-		missed := 0
-		for d := dayBefore(now); d != p.StreakLast && missed < 400; d = dayBefore(d) {
-			missed++
-		}
-		if missed <= p.Freezes {
-			p.Freezes -= missed
-			p.StreakLast = dayBefore(now) // the freezes bridge the gap
-		} else {
-			p.StreakDays = 0
-		}
-	}
-	p.Save()
-}
-
-// playedToday reports whether the streak has been kept today.
-func (p *Progress) playedToday() bool { return p.StreakLast == today() }
 
 // countRight counts a right answer towards the day: the streak on the first
 // one, the goal on the twentieth.
@@ -85,11 +48,11 @@ func (g *Game) counted(right bool) {
 
 func (g *Game) countRight(now float64) {
 	p := g.progress
-	p.rollDay()
+	p.RollDay()
 	p.GoalDone++
-	if !p.playedToday() {
+	if !p.PlayedToday() {
 		p.StreakDays++
-		p.StreakLast = today()
+		p.StreakLast = drill.Today()
 		if p.StreakDays%7 == 0 && p.Freezes < maxFreezes {
 			p.Freezes++
 		}

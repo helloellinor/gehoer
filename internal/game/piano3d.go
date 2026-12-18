@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 	"math"
@@ -16,7 +17,7 @@ import (
 // notes on the staff are and only one key is the right one.
 func (g *Game) pianoLow() int {
 	if !g.bass() {
-		if g.kind == KindDegree {
+		if g.kind == drill.KindDegree {
 			// tonetrinn lying down: the octave of the key to the right,
 			// the cadence's bass in the octave below it, to the left
 			if r := g.pianoRect(); r.Height > 0 && piano.Octaves(r.Width/r.Height) == 2 {
@@ -88,7 +89,7 @@ func (g *Game) keyColor(k piano.Key) rl.Color {
 	if g.lit(k.Pitch, look.Seconds()) {
 		// tonetrinn: right is green and wrong is red on the keys too, as
 		// on the buttons and the staff; the rest of the way home is gold
-		if g.kind == KindDegree && g.answered && len(g.q.tones) > 1 {
+		if g.kind == drill.KindDegree && g.answered && len(g.q.tones) > 1 {
 			if k.Pitch == g.keyOf(g.q.tones[1].midi) {
 				return look.Right
 			}
@@ -482,7 +483,7 @@ func (g *Game) keyNamesShown() bool {
 	if g.progress.KeyNamesOff || len(g.q.tones) == 0 {
 		return false
 	}
-	if g.kind == KindDegree {
+	if g.kind == drill.KindDegree {
 		// a degree is not typed: a key bears its name only in colour
 		return false
 	}

@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/sound"
@@ -36,7 +37,7 @@ type cue struct {
 // rhythm is the rhythm exercise as it runs.
 type rhythm struct {
 	p, n         int // program and lesson; p < 0: free practice
-	stage        Rstage
+	stage        drill.Rstage
 	step         int
 	beat         float64 // seconds a beat lasts
 	total        int     // questions; 0: endless
@@ -71,7 +72,7 @@ type rhythm struct {
 
 // hands is how many hands the stage is played with.
 func (r *rhythm) hands() int {
-	if r.stage.Hands == HandsOne {
+	if r.stage.Hands == drill.HandsOne {
 		return 1
 	}
 	return 2
@@ -84,17 +85,17 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 	g.schedule = g.schedule[:0]
 	g.program, g.lessonNo = p, n
 	// free practice: every duple cell, read
-	free := Rstage{Bpm: 80, Cells: []int{CellTa, CellTaka, CellTiki,
-		CellTaa, CellTaaKa, CellPause, CellTieTaka}}
-	r := rhythm{p: p, n: n, stage: free, step: StepRead,
+	free := drill.Rstage{Bpm: 80, Cells: []int{drill.CellTa, drill.CellTaka, drill.CellTiki,
+		drill.CellTaa, drill.CellTaaKa, drill.CellPause, drill.CellTieTaka}}
+	r := rhythm{p: p, n: n, stage: free, step: drill.StepRead,
 		listen: listen}
 	if p >= 0 {
 		prog := g.programs[p]
-		r.stage, r.step = RhythmStages[prog.Stage], n
+		r.stage, r.step = drill.RhythmStages[prog.Stage], n
 		r.total = prog.Lessons[n].Questions
 	}
 	if listen {
-		r.step = StepName // heard with its syllables
+		r.step = drill.StepName // heard with its syllables
 	}
 	r.beat = 60 / r.stage.Bpm
 	r.origin = look.Seconds() + 0.4
@@ -108,7 +109,7 @@ func (g *rhythmPage) nextRhythm() {
 	r := &g.rhythm
 	old := r.bars
 	for try := 0; try < 20; try++ {
-		r.bars = MakeBars(r.stage)
+		r.bars = drill.MakeBars(r.stage)
 		r.setLines()
 		if r.barsGood(old) {
 			break
@@ -120,8 +121,8 @@ func (g *rhythmPage) nextRhythm() {
 // setLines works out each hand's strokes and their lengths from bars.
 func (r *rhythm) setLines() {
 	for h := range r.bars {
-		r.onsets[h] = BarOnsets(r.bars[h])
-		r.durs[h] = BarDurs(r.bars[h])
+		r.onsets[h] = drill.BarOnsets(r.bars[h])
+		r.durs[h] = drill.BarDurs(r.bars[h])
 	}
 }
 
@@ -129,20 +130,20 @@ func (r *rhythm) setLines() {
 // one stroke, not the bar before, and with two hands that go apart,
 // two lines that differ.
 func (r *rhythm) barsGood(old [2][]int) bool {
-	if len(r.onsets[HandR])+len(r.onsets[HandL]) < 2 {
+	if len(r.onsets[drill.HandR])+len(r.onsets[drill.HandL]) < 2 {
 		return false
 	}
-	if SameBar(r.bars[HandR], old[HandR]) &&
-		SameBar(r.bars[HandL], old[HandL]) {
+	if drill.SameBar(r.bars[drill.HandR], old[drill.HandR]) &&
+		drill.SameBar(r.bars[drill.HandL], old[drill.HandL]) {
 		return false
 	}
-	apart := r.stage.Hands > HandsSame
-	return !apart || !SameBar(r.bars[HandR], r.bars[HandL])
+	apart := r.stage.Hands > drill.HandsSame
+	return !apart || !drill.SameBar(r.bars[drill.HandR], r.bars[drill.HandL])
 }
 
 // nextBarLine is the first bar line at least lead beats from now.
 func (r *rhythm) nextBarLine(lead float64) float64 {
-	bar := RhythmBeats * r.beat
+	bar := drill.RhythmBeats * r.beat
 	n := math.Ceil((look.Seconds() + lead*r.beat - r.origin) / bar)
 	return r.origin + max(n, 0)*bar
 }
@@ -171,12 +172,12 @@ func (g *rhythmPage) playRhythm() {
 	r.lifts = [2][]float64{}
 	r.at = r.nextCleanBeat()
 	r.cues = r.cues[:0]
-	if r.step >= StepReadNamed && !r.listen {
+	if r.step >= drill.StepReadNamed && !r.listen {
 		r.opens = r.at - 0.4*r.beat
 		return
 	}
 	r.cueBar()
-	r.opens = r.at + (RhythmBeats-0.4)*r.beat
+	r.opens = r.at + (drill.RhythmBeats-0.4)*r.beat
 }
 
 // replayRhythm sounds the answered bar again from the next bar line,
@@ -187,7 +188,7 @@ func (g *rhythmPage) replayRhythm() {
 	r.at = r.nextBarLine(1)
 	r.cues = r.cues[:0]
 	r.cueBar()
-	r.opens = r.at + RhythmBeats*r.beat
+	r.opens = r.at + drill.RhythmBeats*r.beat
 }
 
 // cueBar sets the bar's strokes to sound from r.at, each hand's in
@@ -204,7 +205,7 @@ func (r *rhythm) cueBar() {
 // handClap is a hand's sound: the clap for the right, the claves for
 // the left.
 func handClap(h int) *sound.Clip {
-	if h == HandL {
+	if h == drill.HandL {
 		return sound.Clave()
 	}
 	return sound.Clap()
@@ -226,14 +227,14 @@ func (r *rhythm) firstTap() (at float64, any bool) {
 func (r *rhythm) downbeat() float64 {
 	t0, _ := r.firstTap()
 	o0, _ := r.span()
-	bar := RhythmBeats * r.beat
+	bar := drill.RhythmBeats * r.beat
 	return r.at + math.Round((t0-r.at-o0*r.beat)/bar)*bar
 }
 
 // span is where the bar's strokes begin and end, in beats, over both
 // hands.
 func (r *rhythm) span() (first, last float64) {
-	first = RhythmBeats
+	first = drill.RhythmBeats
 	for h := 0; h < r.hands(); h++ {
 		if on := r.onsets[h]; len(on) > 0 {
 			first = min(first, on[0])
@@ -354,7 +355,7 @@ func (g *rhythmPage) cardRhythm() {
 		g.cards.Review(r.cardID, rating)
 	case r.p >= 0 && !r.listen:
 		st := g.programs[r.p].Stage
-		g.cards.IntroduceID(RhythmCardID(st, r.bars))
+		g.cards.IntroduceID(drill.RhythmCardID(st, r.bars))
 	}
 }
 
@@ -442,10 +443,10 @@ func (g *rhythmPage) rhythmPads(tap control.Button) (pads [2]control.Button, key
 	w := (tap.Rect.Width - gap) / 2
 	half := tap.Rect
 	half.Width = w
-	pads[HandL] = control.Button{Label: "Venstre", Key: "F", Rect: half}
+	pads[drill.HandL] = control.Button{Label: "Venstre", Key: "F", Rect: half}
 	half.X += w + gap
-	pads[HandR] = control.Button{Label: "Høgre", Key: "J", Rect: half}
-	return pads, [2]int32{HandR: rl.KeyJ, HandL: rl.KeyF}
+	pads[drill.HandR] = control.Button{Label: "Høgre", Key: "J", Rect: half}
+	return pads, [2]int32{drill.HandR: rl.KeyJ, drill.HandL: rl.KeyF}
 }
 
 // updateRhythm runs the rhythm screen for a frame.
@@ -629,9 +630,9 @@ func (g *rhythmPage) drawRhythmLabel(b control.Button, ink rl.Color) {
 // the bar is answered.
 func (r *rhythm) named() bool {
 	switch r.step {
-	case StepName, StepReadNamed:
+	case drill.StepName, drill.StepReadNamed:
 		return true
-	case StepRead:
+	case drill.StepRead:
 		return r.state == rhythmDone || r.replay
 	}
 	return false
@@ -643,14 +644,14 @@ func (r *rhythm) rhythmRows(s rl.Rectangle, bw float32) (line,
 	taps [2]float32, sp float32) {
 	if r.hands() == 1 {
 		sp = min(s.Height*0.075, bw*0.14)
-		line[HandR] = s.Y + s.Height*0.5
-		taps[HandR] = s.Y + s.Height*0.8
+		line[drill.HandR] = s.Y + s.Height*0.5
+		taps[drill.HandR] = s.Y + s.Height*0.8
 		return
 	}
 	// small enough that the lower stems clear the upper strokes
 	sp = min(s.Height*0.047, bw*0.14)
-	line[HandR] = s.Y + s.Height*0.36
-	line[HandL] = s.Y + s.Height*0.72
+	line[drill.HandR] = s.Y + s.Height*0.36
+	line[drill.HandL] = s.Y + s.Height*0.72
 	for h := range line {
 		taps[h] = line[h] + 2.6*sp
 	}
@@ -675,7 +676,7 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 			look.Right)
 	}
 	in := float32(look.Pad)
-	bw := (s.Width - 2*in) / (RhythmBeats + 0.5)
+	bw := (s.Width - 2*in) / (drill.RhythmBeats + 0.5)
 	x := func(beat float64) float32 {
 		return s.X + in + (float32(beat)+0.75)*bw
 	}
@@ -686,11 +687,11 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	// the beat sounding now, and the cursor over the bar's notes
 	sounding := -1
 	if now >= r.origin {
-		sounding = int((now-r.origin)/r.beat) % RhythmBeats
+		sounding = int((now-r.origin)/r.beat) % drill.RhythmBeats
 	}
 	if r.state != rhythmDone && now >= r.at {
-		at := math.Mod((now-r.at)/r.beat, RhythmBeats)
-		top := line[HandR] - 4*sp
+		at := math.Mod((now-r.at)/r.beat, drill.RhythmBeats)
+		top := line[drill.HandR] - 4*sp
 		cursor := rl.NewRectangle(x(at)-sp, top, 2*sp,
 			taps[hands-1]+1.6*dot-top)
 		look.DrawShape(cursor, material.RoundCorners(cursor, 1),
@@ -702,7 +703,7 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 		markH = 2.4 * sp
 	}
 	for h := 0; h < hands; h++ {
-		for b := 0; b < RhythmBeats; b++ {
+		for b := 0; b < drill.RhythmBeats; b++ {
 			ink := look.Faint
 			if sounding == b {
 				ink = look.Ink
@@ -728,18 +729,18 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	r := &g.rhythm
 	if r.hands() == 2 {
-		for _, st := range Weave(r.onsets) {
+		for _, st := range drill.Weave(r.onsets) {
 			g.textCentered(st.Who, x(st.At), y, 20, look.Muted)
 		}
 		return
 	}
 	b := 0.0
-	for _, c := range r.bars[HandR] {
-		for i, say := range Cells[c].Syllables() {
-			at := x(b + Cells[c].Notes[i].At)
+	for _, c := range r.bars[drill.HandR] {
+		for i, say := range drill.Cells[c].Syllables() {
+			at := x(b + drill.Cells[c].Notes[i].At)
 			g.textCentered(say, at, y, 20, look.Muted)
 		}
-		b += float64(Cells[c].Beats)
+		b += float64(drill.Cells[c].Beats)
 	}
 }
 
@@ -763,7 +764,7 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 				ink = look.Right
 			}
 		}
-		if beat < RhythmBeats+0.25 {
+		if beat < drill.RhythmBeats+0.25 {
 			// the time it was held: a bar that grows while down
 			end := look.Seconds()
 			if i < len(r.lifts[h]) && r.lifts[h][i] >= 0 {
@@ -797,7 +798,7 @@ func (g *rhythmPage) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 // that was a rhythm card at the same tempo.
 func (g *Game) askRhythmCard(id string, st int, bars [2][]int) {
 	old := g.rhythm
-	r := rhythm{p: -1, stage: RhythmStages[st], step: StepRead,
+	r := rhythm{p: -1, stage: drill.RhythmStages[st], step: drill.StepRead,
 		cardID: id}
 	r.beat = 60 / r.stage.Bpm
 	r.origin, r.clicks = look.Seconds()+0.4, 0
@@ -832,28 +833,28 @@ func (g *Game) updateRhythm() {
 
 // previewBars is a bar of each stage for PreviewRhythm.
 var previewBars = [][2][]int{
-	{{CellTa, CellTaka, CellTaka, CellTa}},
-	{{CellTri, CellTakada, CellTaDa, CellTri}},
-	{{CellTiki, CellTaTiki, CellTikiTa, CellTa}},
-	{{CellTaaKa, CellTaa}},
-	{{CellTa, CellPause, CellTaka, CellPause}},
-	{{CellTieTaka, CellTieTaa}},
-	{{CellTa, CellTaka, CellTaka, CellTa},
-		{CellTa, CellTaka, CellTaka, CellTa}},
-	{{CellTa, CellKa, CellTa, CellTa},
-		{CellKa, CellTa, CellTa, CellKa}},
-	{{CellTaka, CellTa, CellTaka, CellTaka},
-		{CellTa, CellTa, CellTa, CellTa}},
-	{{CellTaka, CellTa, CellTaa},
-		{CellTa, CellTaka, CellTa, CellTaka}},
-	{{CellHemi, CellTri, CellTri}, {CellTri, CellTri, CellHemi}},
+	{{drill.CellTa, drill.CellTaka, drill.CellTaka, drill.CellTa}},
+	{{drill.CellTri, drill.CellTakada, drill.CellTaDa, drill.CellTri}},
+	{{drill.CellTiki, drill.CellTaTiki, drill.CellTikiTa, drill.CellTa}},
+	{{drill.CellTaaKa, drill.CellTaa}},
+	{{drill.CellTa, drill.CellPause, drill.CellTaka, drill.CellPause}},
+	{{drill.CellTieTaka, drill.CellTieTaa}},
+	{{drill.CellTa, drill.CellTaka, drill.CellTaka, drill.CellTa},
+		{drill.CellTa, drill.CellTaka, drill.CellTaka, drill.CellTa}},
+	{{drill.CellTa, drill.CellKa, drill.CellTa, drill.CellTa},
+		{drill.CellKa, drill.CellTa, drill.CellTa, drill.CellKa}},
+	{{drill.CellTaka, drill.CellTa, drill.CellTaka, drill.CellTaka},
+		{drill.CellTa, drill.CellTa, drill.CellTa, drill.CellTa}},
+	{{drill.CellTaka, drill.CellTa, drill.CellTaa},
+		{drill.CellTa, drill.CellTaka, drill.CellTa, drill.CellTaka}},
+	{{drill.CellHemi, drill.CellTri, drill.CellTri}, {drill.CellTri, drill.CellTri, drill.CellHemi}},
 }
 
 // PreviewRhythm opens a rhythm lesson of stage st at its step: asked,
 // or answered with one stroke out of time. The click stands still.
 func (g *Game) PreviewRhythm(st, step int, answered bool) {
 	for p, prog := range g.programs {
-		if prog.Kind == KindRhythm && prog.Stage == st {
+		if prog.Kind == drill.KindRhythm && prog.Stage == st {
 			g.startRhythm(p, step, false)
 		}
 	}
@@ -868,13 +869,13 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 		t := look.Seconds()
 		for h := 0; h < r.hands(); h++ {
 			for i, o := range r.onsets[h] {
-				if h == HandR && i == 2 {
+				if h == drill.HandR && i == 2 {
 					o += 0.3 // one stroke late
 				}
 				r.taps[h] = append(r.taps[h], t+o*r.beat)
 				// each held its length, the late one too short
 				d := r.durs[h][i]
-				if h == HandR && i == 2 {
+				if h == drill.HandR && i == 2 {
 					d = 0.2
 				}
 				r.lifts[h] = append(r.lifts[h],

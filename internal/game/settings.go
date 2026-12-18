@@ -103,7 +103,7 @@ func (g *core) drawGear() {
 // its bottom edge is the day's goal.
 func (g *core) drawInfoChip(r rl.Rectangle) {
 	p := g.progress
-	p.rollDay()
+	p.RollDay()
 	c := look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}
 	material.DrawPuffy(r, c, look.KeyFill, false)
 	rowH := r.Height / 2
@@ -126,8 +126,8 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 		cy = r.Y + r.Height/2
 		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + look.Pad + fr
 	}
-	material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlame, Filled: p.playedToday(), Flame: true}, rl.White)
-	if p.playedToday() {
+	material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlame, Filled: p.PlayedToday(), Flame: true}, rl.White)
+	if p.PlayedToday() {
 		material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlameCore, Filled: true, Flame: true, Core: true}, rl.White)
 	}
 	ink := look.Ink

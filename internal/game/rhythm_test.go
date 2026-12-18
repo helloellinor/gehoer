@@ -1,30 +1,33 @@
 package game
 
-import "testing"
+import (
+	"gehoer/internal/drill"
+	"testing"
+)
 
 // A bar is always four beats, never begins with silence, and its
 // strokes are those of its cells.
 func TestMakeBar(t *testing.T) {
 	for i := 0; i < 2000; i++ {
-		st := RhythmStages[i%len(RhythmStages)]
-		bar := MakeBar(st.Cells)
+		st := drill.RhythmStages[i%len(drill.RhythmStages)]
+		bar := drill.MakeBar(st.Cells)
 		beats := 0
 		for _, c := range bar {
-			beats += Cells[c].Beats
-			if Cells[c].Triple != st.Triple {
+			beats += drill.Cells[c].Beats
+			if drill.Cells[c].Triple != st.Triple {
 				t.Fatalf("%s: cell %d of the other meter",
 					st.Title, c)
 			}
 		}
-		if beats != RhythmBeats {
+		if beats != drill.RhythmBeats {
 			t.Fatalf("bar %v is %d beats", bar, beats)
 		}
-		if bar[0] == CellPause {
+		if bar[0] == drill.CellPause {
 			t.Fatalf("bar %v begins with silence", bar)
 		}
 	}
 	// a tie's second note and a rest are not struck
-	got := BarOnsets([]int{CellTieTaka, CellPause, CellTa})
+	got := drill.BarOnsets([]int{drill.CellTieTaka, drill.CellPause, drill.CellTa})
 	want := []float64{0, 0.5, 1.5, 3}
 	if len(got) != len(want) {
 		t.Fatalf("onsets %v, want %v", got, want)
@@ -45,7 +48,7 @@ func TestJudgeRhythm(t *testing.T) {
 		g.rhythm = rhythm{beat: 0.75, at: 10,
 			onsets: [2][]float64{{0, 1, 1.5, 2}}}
 		for _, b := range taps {
-			g.rhythm.taps[HandR] = append(g.rhythm.taps[HandR],
+			g.rhythm.taps[drill.HandR] = append(g.rhythm.taps[drill.HandR],
 				10+b*0.75)
 		}
 		g.rhythm.state = rhythmDone
@@ -73,7 +76,7 @@ func TestJudgeSixteenths(t *testing.T) {
 		g.rhythm = rhythm{beat: 0.9, at: 10,
 			onsets: [2][]float64{{0, 0.25, 0.5, 0.75, 1}}}
 		for _, b := range taps {
-			g.rhythm.taps[HandR] = append(g.rhythm.taps[HandR],
+			g.rhythm.taps[drill.HandR] = append(g.rhythm.taps[drill.HandR],
 				10+b*0.9)
 		}
 		return g.rhythmRight()
@@ -92,21 +95,21 @@ func TestHeldLastNote(t *testing.T) {
 	g := new(Game).wire()
 	r := &g.rhythm
 	r.beat, r.at = 1, 10
-	r.bars[HandR] = []int{CellTa, CellTa, CellTa, CellTa}
+	r.bars[drill.HandR] = []int{drill.CellTa, drill.CellTa, drill.CellTa, drill.CellTa}
 	r.setLines()
-	for _, o := range r.onsets[HandR] {
-		r.taps[HandR] = append(r.taps[HandR], 10+o)
-		r.lifts[HandR] = append(r.lifts[HandR], 10+o+0.9)
+	for _, o := range r.onsets[drill.HandR] {
+		r.taps[drill.HandR] = append(r.taps[drill.HandR], 10+o)
+		r.lifts[drill.HandR] = append(r.lifts[drill.HandR], 10+o+0.9)
 	}
 	if w := r.wait(); w != 3.9 {
 		t.Errorf("let go: judged after %v beats, want 3.9", w)
 	}
-	r.lifts[HandR][3] = -1 // the last one is still down
+	r.lifts[drill.HandR][3] = -1 // the last one is still down
 	w := r.wait()
 	if w < 4.4 {
 		t.Fatalf("held: judged after %v beats, want 4.4", w)
 	}
-	r.lifts[HandR][3] = 10 + w // let go as it is judged
+	r.lifts[drill.HandR][3] = 10 + w // let go as it is judged
 	if g.rhythmRight() {
 		t.Error("a last quarter held too long judged right")
 	}
@@ -120,23 +123,23 @@ func TestHoldRhythm(t *testing.T) {
 		g := new(Game).wire()
 		r := &g.rhythm
 		r.beat, r.at = 1, 10
-		r.bars[HandR] = bar
+		r.bars[drill.HandR] = bar
 		r.setLines()
-		for i, o := range r.onsets[HandR] {
+		for i, o := range r.onsets[drill.HandR] {
 			l := 0.9 // the other quarters are held their beat
 			if i == 0 {
 				l = lift
 			}
-			r.taps[HandR] = append(r.taps[HandR], 10+o)
-			r.lifts[HandR] = append(r.lifts[HandR], 10+o+l)
+			r.taps[drill.HandR] = append(r.taps[drill.HandR], 10+o)
+			r.lifts[drill.HandR] = append(r.lifts[drill.HandR], 10+o+l)
 		}
 		return g.rhythmRight()
 	}
-	half := []int{CellTaa, CellTa, CellTa}
+	half := []int{drill.CellTaa, drill.CellTa, drill.CellTa}
 	if !judge(half, 1.9) || judge(half, 0.5) {
 		t.Error("a half note must be held two beats")
 	}
-	rest := []int{CellTa, CellPause, CellTa, CellTa}
+	rest := []int{drill.CellTa, drill.CellPause, drill.CellTa, drill.CellTa}
 	if !judge(rest, 0.9) || judge(rest, 1.9) {
 		t.Error("a quarter before a rest must be let go after one")
 	}
@@ -164,26 +167,26 @@ func TestClickGoesOn(t *testing.T) {
 // Each hand's bar is four beats, and hands that go apart get lines
 // that differ often enough to be found.
 func TestMakeBars(t *testing.T) {
-	for _, st := range RhythmStages {
+	for _, st := range drill.RhythmStages {
 		differ := false
 		for i := 0; i < 200; i++ {
-			bars := MakeBars(st)
+			bars := drill.MakeBars(st)
 			for h, bar := range bars {
-				if st.Hands == HandsOne && h == HandL {
+				if st.Hands == drill.HandsOne && h == drill.HandL {
 					continue
 				}
 				beats := 0
 				for _, c := range bar {
-					beats += Cells[c].Beats
+					beats += drill.Cells[c].Beats
 				}
-				if beats != RhythmBeats {
+				if beats != drill.RhythmBeats {
 					t.Fatalf("%s: hand %d bar %v is %d beats",
 						st.Title, h, bar, beats)
 				}
 			}
-			differ = differ || !SameBar(bars[HandR], bars[HandL])
+			differ = differ || !drill.SameBar(bars[drill.HandR], bars[drill.HandL])
 		}
-		if st.Hands > HandsSame && !differ {
+		if st.Hands > drill.HandsSame && !differ {
 			t.Errorf("%s: the hands never differ", st.Title)
 		}
 	}
@@ -192,10 +195,10 @@ func TestMakeBars(t *testing.T) {
 // Two against three is woven as saman, høgre, venstre, høgre; and two
 // hands are judged each against its own line, from the first stroke.
 func TestTwoHands(t *testing.T) {
-	on := [2][]float64{BarOnsets([]int{CellHemi}),
-		BarOnsets([]int{CellTri, CellTri})}
+	on := [2][]float64{drill.BarOnsets([]int{drill.CellHemi}),
+		drill.BarOnsets([]int{drill.CellTri, drill.CellTri})}
 	who := ""
-	for _, s := range Weave(on) {
+	for _, s := range drill.Weave(on) {
 		who += s.Who
 	}
 	if who != "SHVH" {
@@ -204,7 +207,7 @@ func TestTwoHands(t *testing.T) {
 	judge := func(r, l []float64) bool {
 		g := new(Game).wire()
 		g.rhythm = rhythm{beat: 1, at: 5, onsets: on,
-			stage: Rstage{Hands: HandsCross}}
+			stage: drill.Rstage{Hands: drill.HandsCross}}
 		g.rhythm.taps = [2][]float64{r, l}
 		return g.rhythmRight()
 	}
