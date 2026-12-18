@@ -107,7 +107,7 @@ func answer() {
 	if data, err := json.MarshalIndent(out, "", "  "); err == nil {
 		os.MkdirAll("build", 0o755)
 		os.WriteFile(AnswerFile, data, 0o644)
-		panel.sentAt = rl.GetTime()
+		panel.sentAt = look.Seconds()
 	}
 }
 
@@ -247,7 +247,7 @@ func (g *Game) DrawPanel(x0 float32) {
 	}
 	ty := y + 10*u
 	shownNote := panel.note
-	if panel.typing && int(rl.GetTime()*2)%2 == 0 {
+	if panel.typing && int(look.Seconds()*2)%2 == 0 {
 		shownNote += "|"
 	}
 	if shownNote == "" {
@@ -266,7 +266,7 @@ func (g *Game) DrawPanel(x0 float32) {
 	}
 	look.DrawShape(send, look.Corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
 	label := "Godta"
-	if panel.sentAt > 0 && rl.GetTime()-panel.sentAt < 2 {
+	if panel.sentAt > 0 && look.Seconds()-panel.sentAt < 2 {
 		label = "Sendt til Claude"
 	}
 	lw := rl.MeasureTextEx(g.buttonFont, label, 18*u, 0).X

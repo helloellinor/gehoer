@@ -220,7 +220,7 @@ func (g *Game) blitzRight(now float64) {
 	// «Nivå 3, no blir det spanande.»: the level and its words one sentence,
 	// the words in the comma's pause
 	g.speak("komma "+text, sayStyle{color: look.Blue, onTitle: true, comma: true}, func() {
-		t := rl.GetTime()
+		t := look.Seconds()
 		g.blitz.levelAt = t
 		c := g.blitz.titleMid
 		g.burst(c.X, c.Y, 24, []rl.Color{look.Blue, look.Star, look.Right, look.Wrong}, t)
@@ -248,7 +248,7 @@ func (g *Game) blitzRight(now float64) {
 func (g *Game) playNew(sh shape) {
 	g.speak(sh.name, sayStyle{mute: true, noText: true}, func() {
 		tones, _ := tonesOf(sh, 28-g.shift())
-		at := rl.GetTime() + 0.15
+		at := look.Seconds() + 0.15
 		for i, t := range tones {
 			g.player.Load(t.midi)
 			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[kindInterval], midi: t.midi})
@@ -449,7 +449,7 @@ func (g *Game) drawGameOver() {
 // updateGameOver starts a new run on the first key or tap.
 func (g *Game) updateGameOver() {
 	again, home := gameOverButtons()
-	if rl.GetTime()-g.board.at < boardGuard {
+	if look.Seconds()-g.board.at < boardGuard {
 		return // not by a tap meant for the last question
 	}
 	switch {
@@ -470,7 +470,7 @@ func (g *Game) PreviewGame() {
 	g.setBlitzLevel()
 	g.streak, g.juice.score, g.juice.shown = 3, 1240, 1240
 	g.newQuestion()
-	g.unlockAt = rl.GetTime() - g.timeLimit()/2
+	g.unlockAt = look.Seconds() - g.timeLimit()/2
 	g.blitz.golden = true
 }
 
@@ -498,10 +498,10 @@ func (g *Game) PreviewGameWrong() {
 		}
 	}
 	g.answer(wrong)
-	g.flashWords("Høyr skilnaden", sayStyle{color: look.Ink, size: 32}, rl.GetTime()-1) // as the flash stands, written out
+	g.flashWords("Høyr skilnaden", sayStyle{color: look.Ink, size: 32}, look.Seconds()-1) // as the flash stands, written out
 	if g.compare != nil {
 		for _, t := range g.q.tones {
-			g.light(t.midi, rl.GetTime()+5) // as the right one sounds in the comparison
+			g.light(t.midi, look.Seconds()+5) // as the right one sounds in the comparison
 		}
 	}
 }
@@ -546,7 +546,7 @@ func (g *Game) levelTitle(size float32, ink rl.Color) (float32, rl.Color) {
 	if g.mode != modeBlitz || g.blitz.levelAt == 0 {
 		return size, ink
 	}
-	since := rl.GetTime() - g.blitz.levelAt
+	since := look.Seconds() - g.blitz.levelAt
 	if since < 0 || since > 1.2 {
 		return size, ink
 	}

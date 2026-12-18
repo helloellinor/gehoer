@@ -107,7 +107,7 @@ func (g *Game) queueQuestion(at float64) {
 		g.queue(g.q.tones, at)
 		return
 	}
-	at = max(at, rl.GetTime()+0.15)
+	at = max(at, look.Seconds()+0.15)
 	if g.circle() {
 		g.queueCircle(at)
 		return
@@ -232,7 +232,7 @@ func (g *Game) keyGold(midi int) rl.Color {
 // as it sounds and written on the staff, in colour; it gives when the last
 // has sounded.
 func (g *Game) resolveDegree(d tone, at float64, color rl.Color) float64 {
-	at = max(at, rl.GetTime()+0.15)
+	at = max(at, look.Seconds()+0.15)
 	for i, t := range g.wayHome(d) {
 		when := at + float64(i)*resolveGap
 		g.player.Load(t.midi)
@@ -286,7 +286,7 @@ func (g *Game) compareDegree() {
 		g.compareCircle()
 		return
 	}
-	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
 	yours := g.degreeTones(g.chosen, g.q.root)[1]
 	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
 	end := g.resolveDegree(g.q.tones[1], t2, look.Right) + ringTime
@@ -329,7 +329,7 @@ func (g *Game) PreviewDegreeWay() {
 	g.unlockAt = 0
 	g.answer(g.q.choice)
 	if len(g.wayNotes) > 1 {
-		d := rl.GetTime() - g.wayNotes[1].at - 0.05
+		d := look.Seconds() - g.wayNotes[1].at - 0.05
 		for i := range g.wayNotes {
 			g.wayNotes[i].at += d
 		}

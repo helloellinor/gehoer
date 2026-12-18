@@ -248,7 +248,7 @@ func (g *Game) countMastery(k kind, shape int, bass, right bool) {
 	st := sayStyle{color: r.colour, size: 48, level: 3}
 	g.speak("Ny medalje!", st, func() {
 		c := g.juice.flashC
-		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, look.Shade(r.colour, 1.3), look.Star}, rl.GetTime(), g.twinkle)
+		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, look.Shade(r.colour, 1.3), look.Star}, look.Seconds(), g.twinkle)
 		buzz(hapticHeavy)
 	})
 	g.speak(r.name+": "+name, sayStyle{color: r.colour, size: 36, mute: true})

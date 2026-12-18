@@ -338,7 +338,7 @@ func (g *Game) updateVoice(now float64) {
 // what is waiting.
 func (g *core) voiceAhead() float64 {
 	v := &g.voice
-	t := max(0, v.until-rl.GetTime())
+	t := max(0, v.until-look.Seconds())
 	for _, l := range v.queue {
 		t += l.gap // the breath before it
 		if l.sound != nil {
@@ -355,7 +355,7 @@ func (g *core) voiceBusy(now float64) bool {
 
 // hush stops the voice, when leaving the game.
 func (g *core) hush() {
-	if g.voice.until > rl.GetTime() && g.voice.playing != nil {
+	if g.voice.until > look.Seconds() && g.voice.playing != nil {
 		g.voice.playing.Stop()
 	}
 	g.voice.queue, g.voice.timed, g.voice.later, g.voice.until = nil, nil, nil, 0

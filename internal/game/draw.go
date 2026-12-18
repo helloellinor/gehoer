@@ -315,14 +315,14 @@ func hovered(b button) bool {
 		// pressed only where a tap the game took came down, while that
 		// finger is down or a moment after
 		on := lastTapAt > 0 && rl.CheckCollisionPointRec(lastTap, b.rect) &&
-			(rl.IsMouseButtonDown(rl.MouseButtonLeft) || rl.GetTime()-lastTapAt < 0.15)
+			(rl.IsMouseButtonDown(rl.MouseButtonLeft) || look.Seconds()-lastTapAt < 0.15)
 		return on || keyHeld(b.key)
 	}
 	if look.Touch {
 		if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
-			releasedAt = rl.GetTime()
+			releasedAt = look.Seconds()
 		}
-		if !rl.IsMouseButtonDown(rl.MouseButtonLeft) && rl.GetTime()-releasedAt > 0.15 {
+		if !rl.IsMouseButtonDown(rl.MouseButtonLeft) && look.Seconds()-releasedAt > 0.15 {
 			return false
 		}
 	}
@@ -364,7 +364,7 @@ func keyHeld(name string) bool {
 		}
 		keys = []int32{int32(r[0])}
 	}
-	now := rl.GetTime()
+	now := look.Seconds()
 	for _, k := range keys {
 		if rl.IsKeyDown(k) {
 			keyUpAt[k] = now
@@ -456,19 +456,19 @@ func (g *Game) Draw() {
 	g.escRect = rl.Rectangle{} // drawn again by the screen that has it
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
-	look.Shake = g.shakeOffset(rl.GetTime())
-	look.Shake.Y += g.joltOffset(rl.GetTime()).Y // a jackpot's jump
-	p := pages[g.screen]                         // the screen's own part (screens.go)
+	look.Shake = g.shakeOffset(look.Seconds())
+	look.Shake.Y += g.joltOffset(look.Seconds()).Y // a jackpot's jump
+	p := pages[g.screen]                           // the screen's own part (screens.go)
 	headerBig = look.Touch && p.big
 	// no page has a line under its title any more: the title alone
 	headerNoSub = look.Touch && p.noSub
 	look.BeginView()
 	p.draw(g)
-	g.drawJuice(rl.GetTime()) // over the piano too
+	g.drawJuice(look.Seconds()) // over the piano too
 	if Arranging {
 		g.drawArrange()
 	}
-	if g.intro != nil && g.intro.drawOver(rl.GetTime()) {
+	if g.intro != nil && g.intro.drawOver(look.Seconds()) {
 		g.intro = nil
 	}
 	rl.EndMode2D()
@@ -794,7 +794,7 @@ func (g *core) questionGlyphK(size float32) float32 {
 }
 
 func (g *Game) drawExercise() {
-	now := rl.GetTime()
+	now := look.Seconds()
 	defer g.drawBonusFrame(now) // after the piano: its gold frame in the bonus round
 	defer g.drawPiano()         // last but one: the piano lies over the buttons
 	g.drawExerciseFrame(now)
@@ -946,7 +946,7 @@ func (g *Game) drawStarChip(b button) {
 	w := g.widthIn(g.digitFont, count, size) + 2*r + 12
 	b.rect = g.starChipRect(b)
 	// the chip swells when a won star lands in it
-	f := swell(rl.GetTime()-g.juice.starLandAt, 0.16)
+	f := swell(look.Seconds()-g.juice.starLandAt, 0.16)
 	g.drawButton(button{rect: grow(b.rect, f), corners: b.corners, onPanel: true}, look.ButtonFill, look.Ink, false)
 	// centred in the part of the box inside its corner curves: a large
 	// corner on one side takes room there, so the content moves away from it

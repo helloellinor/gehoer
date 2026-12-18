@@ -96,7 +96,7 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 		r.step = stepName // heard with its syllables
 	}
 	r.beat = 60 / r.stage.bpm
-	r.origin = rl.GetTime() + 0.4
+	r.origin = look.Seconds() + 0.4
 	g.rhythm = r
 	g.screen = screenRhythm
 	g.nextRhythm()
@@ -142,7 +142,7 @@ func (r *rhythm) barsGood(old [2][]int) bool {
 // nextBarLine is the first bar line at least lead beats from now.
 func (r *rhythm) nextBarLine(lead float64) float64 {
 	bar := rhythmBeats * r.beat
-	n := math.Ceil((rl.GetTime() + lead*r.beat - r.origin) / bar)
+	n := math.Ceil((look.Seconds() + lead*r.beat - r.origin) / bar)
 	return r.origin + max(n, 0)*bar
 }
 
@@ -151,7 +151,7 @@ func (r *rhythm) nextBarLine(lead float64) float64 {
 // the beats are counted from it from now on, so no count-in waits for
 // the old bar to end (Sak 173).
 func (r *rhythm) nextCleanBeat() float64 {
-	n := math.Ceil((rl.GetTime() + sound.Ahead + 0.05 - r.origin) /
+	n := math.Ceil((look.Seconds() + sound.Ahead + 0.05 - r.origin) /
 		r.beat)
 	n = max(n, 0)
 	r.origin += n * r.beat
@@ -323,7 +323,7 @@ func (g *rhythmPage) judgeRhythm() {
 	for h := range r.lifts {
 		for i, l := range r.lifts[h] {
 			if l < 0 {
-				r.lifts[h][i] = rl.GetTime()
+				r.lifts[h][i] = look.Seconds()
 			}
 		}
 	}
@@ -450,7 +450,7 @@ func (g *rhythmPage) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
 // updateRhythm runs the rhythm screen for a frame.
 func (g *rhythmPage) updateRhythm() {
 	r := &g.rhythm
-	now := rl.GetTime()
+	now := look.Seconds()
 	if g.backPressed() {
 		g.leaveRhythm()
 		return
@@ -565,7 +565,7 @@ func (g *rhythmPage) leaveRhythm() {
 // drawRhythm draws the rhythm screen.
 func (g *rhythmPage) drawRhythm() {
 	r := &g.rhythm
-	now := rl.GetTime()
+	now := look.Seconds()
 	title := "Fri øving"
 	if r.cardID != "" {
 		title = "Gjentaking"
@@ -764,7 +764,7 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 		}
 		if beat < rhythmBeats+0.25 {
 			// the time it was held: a bar that grows while down
-			end := rl.GetTime()
+			end := look.Seconds()
 			if i < len(r.lifts[h]) && r.lifts[h][i] >= 0 {
 				end = r.lifts[h][i]
 			}
@@ -799,7 +799,7 @@ func (g *Game) askRhythmCard(id string, st int, bars [2][]int) {
 	r := rhythm{p: -1, stage: rhythmStages[st], step: stepRead,
 		cardID: id}
 	r.beat = 60 / r.stage.bpm
-	r.origin, r.clicks = rl.GetTime()+0.4, 0
+	r.origin, r.clicks = look.Seconds()+0.4, 0
 	if g.screen == screenRhythm && old.beat == r.beat {
 		r.origin, r.clicks = old.origin, old.clicks
 	} else {
@@ -860,11 +860,11 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 	r.bars = previewBars[st]
 	r.setLines()
 	r.cues = nil
-	r.origin = rl.GetTime() + 1e6
+	r.origin = look.Seconds() + 1e6
 	r.at = r.origin
 	r.state = rhythmWaits
 	if answered {
-		t := rl.GetTime()
+		t := look.Seconds()
 		for h := 0; h < r.hands(); h++ {
 			for i, o := range r.onsets[h] {
 				if h == handR && i == 2 {

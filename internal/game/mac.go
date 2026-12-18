@@ -315,7 +315,7 @@ func (g *Game) macStatus(now float64) []macItem {
 // macStatusLeft is where the status row begins, for the title to end short of.
 func (g *Game) macStatusLeft() float32 {
 	w := float32(0)
-	items := g.macStatus(rl.GetTime())
+	items := g.macStatus(look.Seconds())
 	for _, it := range items {
 		w += it.w
 	}

@@ -57,6 +57,11 @@ func main() {
 	if os.Getenv("PREVIEW_DARK") != "" {
 		look.DarkMode = func() bool { return true } // the dark theme
 	}
+	// a clock of its own that moves one frame per frame drawn, so the
+	// same screen gives the same picture on every run
+	clock := 10.0
+	look.Seconds = func() float64 { return clock }
+	look.FrameSeconds = func() float32 { return 1.0 / 60 }
 	game.FitScreen()
 	g := game.New()
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
@@ -68,6 +73,7 @@ func main() {
 			game.FitScreen()
 			g.RenderPiano()
 			g.Draw()
+			clock += 1.0 / 60
 		}
 		img := rl.LoadImageFromScreen()
 		rl.ExportImage(*img, filepath.Join(out, prefix+name))

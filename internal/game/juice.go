@@ -143,7 +143,7 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 			st.size, st.level = 56, 4
 			was := onStart
 			onStart = func() {
-				g.juice.joltAt = rl.GetTime()
+				g.juice.joltAt = look.Seconds()
 				if was != nil {
 					was()
 				}
@@ -155,7 +155,7 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 
 // recordSparks are the sparks and the buzz of a new record, as it is said.
 func (g *Game) recordSparks() {
-	t := rl.GetTime()
+	t := look.Seconds()
 	c := g.juice.flashC
 	g.burst(c.X, c.Y, 24, []rl.Color{look.Star, look.Shade(look.Star, 1.25)}, t)
 	buzz(hapticHeavy)
@@ -242,23 +242,23 @@ func (g *Game) onRight(choice int, now float64) {
 		// in Jackpot's mood: every colour, and the picture jumps
 		lead, style.size, style.down, style.level = record, 56, 0, 4
 		onStart = func() {
-			g.juice.joltAt = rl.GetTime()
+			g.juice.joltAt = look.Seconds()
 			recordStart()
 		}
 	case luck == "Jackpot!":
 		// ×10: the biggest, in every colour, and the picture jumps
 		lead, style.size, style.down, style.level = luck, 66, 0, 4
 		onStart = func() {
-			g.juice.joltAt = rl.GetTime()
+			g.juice.joltAt = look.Seconds()
 			c := g.juice.flashC
-			g.burstWith(c.X, c.Y, 60, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right, look.Blue, look.Wrong}, rl.GetTime(), g.twinkle)
-			g.burst(c.X, c.Y, 40, []rl.Color{look.Star, look.Shade(look.Star, 0.8)}, rl.GetTime()+0.25)
+			g.burstWith(c.X, c.Y, 60, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right, look.Blue, look.Wrong}, look.Seconds(), g.twinkle)
+			g.burst(c.X, c.Y, 40, []rl.Color{look.Star, look.Shade(look.Star, 0.8)}, look.Seconds()+0.25)
 			buzz(hapticHeavy)
 		}
 	case g.combo() == 4 && comboOf(g.streak-1) < 4:
 		// the combo has just reached gold: the box turns to gold now
 		lead, onStart = "Gull!", func() {
-			g.burst(x, y, 24, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Shade(look.Star, 0.8)}, rl.GetTime())
+			g.burst(x, y, 24, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Shade(look.Star, 0.8)}, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	case g.struggledWith(shape):
@@ -270,7 +270,7 @@ func (g *Game) onRight(choice int, now float64) {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Right, look.Shade(look.Right, 1.35),
 				look.Star}
-			g.burst(c.X, c.Y, 28, cs, rl.GetTime())
+			g.burst(c.X, c.Y, 28, cs, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	case g.gradeUp(shape) >= 2:
@@ -280,7 +280,7 @@ func (g *Game) onRight(choice int, now float64) {
 		onStart = func() {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
-			g.burst(c.X, c.Y, 20, cs, rl.GetTime())
+			g.burst(c.X, c.Y, 20, cs, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	case electric(g.streak, thinking) && !j.electric:
@@ -289,7 +289,7 @@ func (g *Game) onRight(choice int, now float64) {
 		lead, style.color, style.size, style.down = "Du er elektrisk!", look.Blue, 52, 0
 		onStart = func() {
 			c := g.juice.flashC
-			g.burst(c.X, c.Y, 36, []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), look.Star}, rl.GetTime())
+			g.burst(c.X, c.Y, 36, []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), look.Star}, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	case luck == "Rått!":
@@ -300,7 +300,7 @@ func (g *Game) onRight(choice int, now float64) {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), look.Star,
 				look.Shade(look.Star, 1.3)}
-			g.burst(c.X, c.Y, 44, cs, rl.GetTime())
+			g.burst(c.X, c.Y, 44, cs, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	case luck == "Knallbra!":
@@ -309,7 +309,7 @@ func (g *Game) onRight(choice int, now float64) {
 		onStart = func() {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right}
-			g.burst(c.X, c.Y, 28, cs, rl.GetTime())
+			g.burst(c.X, c.Y, 28, cs, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	case luck == "Flott!":
@@ -318,7 +318,7 @@ func (g *Game) onRight(choice int, now float64) {
 		onStart = func() {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
-			g.burst(c.X, c.Y, 10, cs, rl.GetTime())
+			g.burst(c.X, c.Y, 10, cs, look.Seconds())
 		}
 	case rhyme != "" && (shape == r5 || j.known[shape] < 2):
 		// ×1: a word rhyming with the name, when the name is said:
@@ -331,7 +331,7 @@ func (g *Game) onRight(choice int, now float64) {
 			green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 			onStart = func() {
 				c := g.juice.flashC
-				g.burst(c.X, c.Y, 16, green, rl.GetTime())
+				g.burst(c.X, c.Y, 16, green, look.Seconds())
 				buzz(hapticHeavy)
 			}
 		}
@@ -341,7 +341,7 @@ func (g *Game) onRight(choice int, now float64) {
 		lead, style.color, style.size, style.down = praise(g.streak), look.Right, 52, 0
 		onStart = func() {
 			c := g.juice.flashC
-			g.burst(c.X, c.Y, 16, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, rl.GetTime())
+			g.burst(c.X, c.Y, 16, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	}
@@ -529,7 +529,7 @@ func (g *Game) onBonus(state int, now float64) {
 	// its name is written on its key, not on the staff, as he says it; or
 	// at once, while he does not say it
 	if sayToneName {
-		g.speak(g.bonus.names[0], sayStyle{color: nameColor, size: 44, onKey: true}, func() { g.bonus.namedAt = rl.GetTime() })
+		g.speak(g.bonus.names[0], sayStyle{color: nameColor, size: 44, onKey: true}, func() { g.bonus.namedAt = look.Seconds() })
 	} else {
 		g.bonus.namedAt = now
 	}
@@ -716,7 +716,7 @@ func (g *Game) burstWith(x, y float32, n int, colors []rl.Color, at float64, cli
 	// confetti sounds as it flies: now, or when it comes; nil: quietly
 	switch {
 	case clip == nil:
-	case at <= rl.GetTime()+0.01:
+	case at <= look.Seconds()+0.01:
 		clip.Play()
 	default:
 		g.juice.popsAt = append(g.juice.popsAt, laterSound{at, clip})
@@ -985,7 +985,7 @@ func (g *Game) rollScore() int {
 	// the more luck, the quicker it rolls
 	speed := 9 + 4*float32(j.chipLevel)
 	gap := float32(j.score) - j.shown
-	j.shown += gap * min(1, rl.GetFrameTime()*speed)
+	j.shown += gap * min(1, look.FrameSeconds()*speed)
 	if math.Abs(float64(float32(j.score)-j.shown)) < 0.5 {
 		j.shown = float32(j.score)
 	}

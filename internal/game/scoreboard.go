@@ -31,7 +31,7 @@ type boardStat struct{ n, name string }
 
 // endRun ends the run and shows its score board on screen s.
 func (g *Game) endRun(s screen) {
-	g.board.at = rl.GetTime()
+	g.board.at = look.Seconds()
 	tapsFrom = g.board.at + boardGuard
 	g.board.rank, _, _ = rankOf(g.juice.xpStart)
 	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
@@ -53,7 +53,7 @@ func (g *Game) endRun(s screen) {
 // over the rank's bar along the bottom edge; the box centred in the room
 // above the buttons. Once all has counted, the voice says lines.
 func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y float32, now float64), lines []string, buttonsTop float32, buttons func()) {
-	now := rl.GetTime()
+	now := look.Seconds()
 	b := &g.board
 	j := &g.juice
 	ts := look.TextScale()
@@ -142,7 +142,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 			name := rankName(r) + "!"
 			g.speak(name, sayStyle{color: look.Star, size: 40}, func() {
 				c := g.juice.flashC
-				g.burst(c.X, c.Y, 30, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, rl.GetTime())
+				g.burst(c.X, c.Y, 30, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, look.Seconds())
 				buzz(hapticHeavy)
 			})
 		}
@@ -207,7 +207,7 @@ func (g *Game) drawReviewBoard() {
 // updateReviewBoard goes home, or on to the next cards if any are due.
 func (g *Game) updateReviewBoard() {
 	again, home := gameOverButtons()
-	if rl.GetTime()-g.board.at < boardGuard {
+	if look.Seconds()-g.board.at < boardGuard {
 		return // not by a tap meant for the last question
 	}
 	switch {
@@ -287,7 +287,7 @@ func gameOverRect() rl.Rectangle {
 // updateLessonBoard: again, the next lesson, or home.
 func (g *Game) updateLessonBoard() {
 	again, next, home := g.lessonButtons()
-	if rl.GetTime()-g.board.at < boardGuard {
+	if look.Seconds()-g.board.at < boardGuard {
 		return // not by a tap meant for the last question
 	}
 	switch {
