@@ -1,5 +1,5 @@
-// flytt is the layout tool: Gehør as the phone shows it, in a window on the
-// Mac, with a panel beside it for working together with Claude. Drag the
+// layouttool is the layout tool: Gehør as the phone shows it, in a window
+// on the Mac, with a panel beside it for working together with Claude. Drag the
 // parts of a screen to where they ought to be; turn the wheel over the name
 // to make it larger or smaller; O turns the phone; R puts this way of
 // holding it back as it was. The panel shows Claude's proposals

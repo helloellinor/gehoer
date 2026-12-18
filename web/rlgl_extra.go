@@ -218,7 +218,7 @@ func SetShaderValue(shader Shader, locIndex int32, value []float32, uniformType 
 }
 
 // FingerprintStart begins a new fingerprint of the calls into raylib
-// (wasm.Fingerprint, web/ffi_raskare.go); Fingerprint reads it.
+// (wasm.Fingerprint, web/ffi_fast.go); Fingerprint reads it.
 func FingerprintStart()   { wasm.Fingerprint = wasm.FingerprintStart }
 func Fingerprint() uint64 { return wasm.Fingerprint }
 

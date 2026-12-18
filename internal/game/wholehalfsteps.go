@@ -315,7 +315,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	g.Buffer.Execute(g.Renderer)
 }
 
-// PreviewStep opens the ladder, answered, for a screenshot (forsyn).
+// PreviewStep opens the ladder, answered, for a screenshot (cmd/preview).
 // Lesson n: 0 in the G clef, 1 in the F clef.
 func (g *Game) PreviewStep(n int) {
 	for p, pr := range g.programs {

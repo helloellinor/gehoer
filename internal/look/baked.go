@@ -116,7 +116,7 @@ func Baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
 // time it took: every one is a wait the first time it is shown.
 var Computed []string
 
-// WorkedOut is computed, for a tool that looks for such waits (forsyn).
+// WorkedOut is computed, for a tool that looks for such waits (cmd/preview).
 func WorkedOut() []string { return Computed }
 
 // bakedLog tells of each picture whether it was baked or worked out, and

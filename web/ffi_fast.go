@@ -137,7 +137,7 @@ func (fn Function) Call(inputs ...any) (ReturnValue, []Pointer) {
 		return at
 	}
 	offsets := offBuf[:0]
-	var back []tilbake // pointers to structs: copied back after the call
+	var back []copyBack // pointers to structs: copied back after the call
 	for _, in := range inputs {
 		switch v := in.(type) {
 		case unpacked:
@@ -156,7 +156,7 @@ func (fn Function) Call(inputs ...any) (ReturnValue, []Pointer) {
 				b := unsafe.Slice((*byte)(rv.UnsafePointer()), rv.Elem().Type().Size())
 				at := place(b, false)
 				offsets = append(offsets, at)
-				back = append(back, tilbake{at, b})
+				back = append(back, copyBack{at, b})
 				continue
 			}
 			offsets = append(offsets, -1)
@@ -215,9 +215,9 @@ func (fn Function) Call(inputs ...any) (ReturnValue, []Pointer) {
 	return retval, nil
 }
 
-// tilbake is a struct pointed to by an argument: where it lies in the
+// copyBack is a struct pointed to by an argument: where it lies in the
 // packed buffer, and its own bytes to copy the result back into.
-type tilbake struct {
+type copyBack struct {
 	at int
 	b  []byte
 }
@@ -282,7 +282,7 @@ func noteCall(name string, inputs []any) {
 var FrameTime float64
 
 // SetMainLoop calls frame once a frame, as the browser paces it, and keeps
-// the time the browser gives the frame (GetTime in web/rlgl_ekstra.go).
+// the time the browser gives the frame (GetTime in web/rlgl_extra.go).
 func SetMainLoop(frame func()) {
 	// the page's own (gehoerNesteRamme, web/index.js) lets a resting game
 	// sleep between frames; requestAnimationFrame where there is none
