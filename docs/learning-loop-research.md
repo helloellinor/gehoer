@@ -177,10 +177,12 @@ feedback on competence (L7).
    run's intervals, mostly the missed ones, with their names, while the
    end board shows, cut off by any tap. Build it as an experiment that
    can be switched off, and measure it with 7.
-5. **Spel nearer the player's level.** Every run starts at level 1,
-   where a returning player is far above 85 % (L6). Start a few levels
-   below the best, or open with due cards. Records from different
-   starts are not comparable: a design call.
+5. **Spel nearer the player's level.** Every run started at level 1,
+   where a returning player is far above 85 % (L6). *Done*: a run still
+   starts at level 1, but the levels more than three below the best
+   pass after one right answer, quietly (`headStartLevels` in
+   `internal/game/blitz.go`). Everyone climbs the same ladder, so the
+   records stay comparable.
 6. **Repair a broken streak** (L9): reaching the goal twice over on the
    day after a break brings it back; don't show a large 0.
 7. **A fair weekly check.** Everything the game measures now moves with
@@ -207,4 +209,12 @@ Made by the user (2026-12-18):
   not be sought out, so listening has to come without being chosen. It
   stays a proposal. «Høyr skilnaden» stays as it is.
 
-Open: 5 to 9.
+- Build 5 as a fast warm-up, three levels below the best (2026-12-18,
+  after PR #21).
+- Streaks: a repair is welcome, a freeze is not. A teacher may repair a
+  pupil's streak, and players outside a class need a way of their own.
+  Not built yet. Note against it: in Duolingo's tests, holding up to
+  two freezes raised daily active learners slightly (L8); repair is
+  what weakens the harm of a break (L9).
+
+Open: 6 (how a repair works), 7 to 9.
