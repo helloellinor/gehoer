@@ -68,3 +68,24 @@ func TestBlitzMix(t *testing.T) {
 		t.Error("the last levels have no intervals together")
 	}
 }
+
+// The head start: the levels more than headStartLevels below the best
+// pass quickly; a new player, or one near level 1, has none.
+func TestInHeadStart(t *testing.T) {
+	const best = 12 // level 12 reached, from 1
+	full := best - 1 - headStartLevels
+	for level := range full {
+		if !inHeadStart(level, best) {
+			t.Errorf("level %d (from 0) should be in the head start",
+				level)
+		}
+	}
+	if inHeadStart(full, best) {
+		t.Errorf("level %d (from 0) should be played in full", full)
+	}
+	for _, b := range []int{0, 1, headStartLevels + 1} {
+		if inHeadStart(0, b) {
+			t.Errorf("best %d: level 1 should be played in full", b)
+		}
+	}
+}
