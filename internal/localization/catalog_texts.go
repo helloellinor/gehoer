@@ -163,34 +163,6 @@ var catalog = []wholeText{
 	// ---- draw.go ----
 
 	{
-		key: "Bokmål",
-		nn:  "Bokmål",
-		nb:  "Bokmål",
-		en:  "Bokmål",
-	},
-
-	{
-		key: "På",
-		nn:  "På",
-		nb:  "På",
-		en:  "On",
-	},
-
-	{
-		key: "Fri øving",
-		nn:  "Fri øving",
-		nb:  "Fri øving",
-		en:  "Free practice",
-	},
-
-	{
-		key: "Spel om att",
-		nn:  "Spel om",
-		nb:  "Spill igjen",
-		en:  "Play again",
-	},
-
-	{
 		key: "vesle ...",
 		nn:  "vesle ...",
 		nb:  "liten ...",
@@ -262,6 +234,15 @@ var catalog = []wholeText{
 		en:  "Brilliant!",
 	},
 
+	// ---- exercisebuttons.go ----
+
+	{
+		key: "Spel om att",
+		nn:  "Spel om",
+		nb:  "Spill igjen",
+		en:  "Play again",
+	},
+
 	// ---- fonts.go ----
 
 	{
@@ -285,22 +266,6 @@ var catalog = []wholeText{
 		en:  "Gehør",
 	},
 
-	// ---- game.go ----
-
-	{
-		key: "Ikkje sant?",
-		nn:  "Ikkje sant?",
-		nb:  "Ikke sant?",
-		en:  "Right?",
-	},
-
-	{
-		key: "fall2 ",
-		nn:  "fall2 ",
-		nb:  "fall2 ",
-		en:  "fall2 ",
-	},
-
 	// ---- habit.go ----
 
 	{
@@ -318,6 +283,13 @@ var catalog = []wholeText{
 	},
 
 	// ---- home.go ----
+
+	{
+		key: "Fri øving",
+		nn:  "Fri øving",
+		nb:  "Fri øving",
+		en:  "Free practice",
+	},
 
 	{
 		key: "heim.notelinjer.marg.ståande",
@@ -391,18 +363,45 @@ var catalog = []wholeText{
 		en:  "New record!",
 	},
 
+	// ---- keysignatures.go ----
+
 	{
-		key: "No fekk du ein %d-ar!",
-		nn:  "No fekk du ein %d-ar!",
-		nb:  "Nå fikk du en %d-er!",
-		en:  "Now you got a %d-ar!",
+		key: " kryss",
+		nn:  " kryss",
+		nb:  " kryss",
+		en:  " sharps",
 	},
 
 	{
-		key: "Du er elektrisk!",
-		nn:  "Du er elektrisk!",
-		nb:  "Du er elektrisk!",
-		en:  "You're electric!",
+		key: "Faste forteikn",
+		nn:  "Faste forteikn",
+		nb:  "Faste fortegn",
+		en:  "Key signatures",
+	},
+
+	// ---- lessonlist.go ----
+
+	{
+		key: "Bokmål",
+		nn:  "Bokmål",
+		nb:  "Bokmål",
+		en:  "Bokmål",
+	},
+
+	{
+		key: "På",
+		nn:  "På",
+		nb:  "På",
+		en:  "On",
+	},
+
+	// ---- luck.go ----
+
+	{
+		key: "Sånn, ja!",
+		nn:  "Slik, ja!",
+		nb:  "Sånn, ja!",
+		en:  "That's it!",
 	},
 
 	{
@@ -410,27 +409,6 @@ var catalog = []wholeText{
 		nn:  "Rått!",
 		nb:  "Rått!",
 		en:  "Wicked!",
-	},
-
-	{
-		key: "rim ",
-		nn:  "rim ",
-		nb:  "rim ",
-		en:  "rim ",
-	},
-
-	{
-		key: "Kombo broten",
-		nn:  "Kombo broten",
-		nb:  "Kombo brutt",
-		en:  "Combo broken",
-	},
-
-	{
-		key: "Sånn, ja!",
-		nn:  "Slik, ja!",
-		nb:  "Sånn, ja!",
-		en:  "That's it!",
 	},
 
 	{
@@ -482,22 +460,6 @@ var catalog = []wholeText{
 		en:  "major seventh",
 	},
 
-	// ---- keysignatures.go ----
-
-	{
-		key: " kryss",
-		nn:  " kryss",
-		nb:  " kryss",
-		en:  " sharps",
-	},
-
-	{
-		key: "Faste forteikn",
-		nn:  "Faste forteikn",
-		nb:  "Faste fortegn",
-		en:  "Key signatures",
-	},
-
 	// ---- mac.go ----
 
 	{
@@ -521,6 +483,22 @@ var catalog = []wholeText{
 		nn:  "Hentar …",
 		nb:  "Henter …",
 		en:  "Fetching …",
+	},
+
+	// ---- playback.go ----
+
+	{
+		key: "Ikkje sant?",
+		nn:  "Ikkje sant?",
+		nb:  "Ikke sant?",
+		en:  "Right?",
+	},
+
+	{
+		key: "fall2 ",
+		nn:  "fall2 ",
+		nb:  "fall2 ",
+		en:  "fall2 ",
 	},
 
 	// ---- programs.go ----
@@ -1311,6 +1289,36 @@ var catalog = []wholeText{
 		nn:  "Det er tid for gjentaking.",
 		nb:  "Det er tid for gjentagelse.",
 		en:  "It's time for review.",
+	},
+
+	// ---- reward.go ----
+
+	{
+		key: "No fekk du ein %d-ar!",
+		nn:  "No fekk du ein %d-ar!",
+		nb:  "Nå fikk du en %d-er!",
+		en:  "Now you got a %d-ar!",
+	},
+
+	{
+		key: "Du er elektrisk!",
+		nn:  "Du er elektrisk!",
+		nb:  "Du er elektrisk!",
+		en:  "You're electric!",
+	},
+
+	{
+		key: "rim ",
+		nn:  "rim ",
+		nb:  "rim ",
+		en:  "rim ",
+	},
+
+	{
+		key: "Kombo broten",
+		nn:  "Kombo broten",
+		nb:  "Kombo brutt",
+		en:  "Combo broken",
 	},
 
 	// ---- rhythm.go ----

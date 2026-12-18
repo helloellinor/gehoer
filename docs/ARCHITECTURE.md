@@ -57,7 +57,13 @@ Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
 
 The frame, the screens, the state:
 
-    game.go        the Game type, New, Update, input
+    game.go        the Game type, New, Run, Update
+    question.go    the tones of a question and how it is asked
+    answer.go      an answer is judged and recorded
+    bonus.go       the bonus question with a hidden tone
+    lesson.go      a lesson or a review starts, goes on and ends
+    exercise.go, pianoinput.go   input on the exercise screen and the piano
+    playback.go    the question is played and its names are said
     core.go, kit.go  what every screen shares
     screens.go     the screens and which is shown
     loop*.go       the frame loop on each platform
@@ -72,12 +78,15 @@ lessons, the cards and what is saved: internal/drill):
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
     scaledegrees.go   the degrees of a key
-    rhythmround.go, rhythmnotes.go   rhythm
+    rhythmround.go, rhythmjudge.go, rhythmdraw.go, rhythmnotes.go   rhythm
 
 The screens:
 
     home.go            the home screen
     draw.go            the exercise screen
+    lessonlist.go      the rows of the menus and the lesson list
+    exercisebuttons.go   the answer and control buttons
+    menuheader.go, badges.go, lettering.go   the header, its chips, text
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
     settings.go   settings
     collection.go         the collection of medals
@@ -99,15 +108,21 @@ Notes, the piano, text:
 
 The look of the game's own parts (the material itself is
 internal/material; colours, sizes and the theme internal/look;
-buttons internal/control):
+buttons internal/control; sparks and the clock band internal/effects):
 
     satin.go, metalface.go   the metal of the score chips
     puffylogo.go   the logo
-    sparks*.go, timeband.go   sparks, the clock band
 
 Reward and habit:
 
-    juice.go       score, combo, flashes, sparks
+    juice.go       the score of a run, its points, and drawing the
+                   flashes and sparks over everything
+    reward.go      what a right answer, a wrong one and the hidden
+                   tone bring
+    flash.go       the words flashed by the staff, letter by letter
+    luck.go        praise, the luck that multiplies the points, moods
+    burst.go       confetti, and the stars flying to the bank
+    scorechip.go   the score chip and the combo's note and metal
     rank.go        the rank from all points
     habit.go        the streak and the daily goal, as shown and said
                     (their counting: drill/progress.go)
@@ -132,7 +147,8 @@ and `_touch.go` are the two layouts.
 ## The other packages
 
 From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano` and `drill` build on them; `game` uses them all.
+`control`, `piano`, `effects` and `drill` build on them; `game` uses
+them all.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -142,6 +158,8 @@ From the bottom up: `look` and `material` know nothing of the game;
                            keys that press them (control.BeginFrame
                            each frame)
     internal/piano         the 3D piano's model and shader
+    internal/effects       the sparks of a right answer and the clock
+                           band, drawn by shaders
     internal/drill         what is practised, without drawing:
                            programs.go  the kinds of question
                                         (Kind, Shapes) and the lessons
@@ -194,7 +212,9 @@ From the bottom up: `look` and `material` know nothing of the game;
 ## The server
 
 `cmd/server` (accounts, progress, classes, and the funnel: where
-players stop): `main.go`, `classes.go` and `funnel.go`, with tests. Its routes are listed at the top of each file.
+players stop): `main.go` with the routes, `auth.go`, `account.go`,
+`progress.go`, `classes.go`, `funnel.go` and `helpers.go`, with tests.
+The routes are listed at the top of `main.go` and `classes.go`.
 
 ## The tools in `cmd`
 
