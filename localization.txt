@@ -1147,6 +1147,14 @@ nb Les og slå takter uten ende, med alt i.
 en Read and tap bars without end, with everything in.
 
 
+## rhythmdraw.go
+
+= Tempo %d
+nn Tempo %d
+nb Tempo %d
+en Tempo %d
+
+
 ## rhythmround.go
 
 = Slå

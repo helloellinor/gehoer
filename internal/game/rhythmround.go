@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -66,6 +67,9 @@ type rhythm struct {
 	retried bool
 	// wantNext: Neste in gjentaking; Game asks the next card
 	wantNext bool
+	// where the tempo the player chose is kept (Progress.RhythmBpm):
+	// the stage's title, or "fri"
+	tempoKey string
 }
 
 // hands is how many hands the stage is played with.
@@ -74,6 +78,52 @@ func (r *rhythm) hands() int {
 		return 1
 	}
 	return 2
+}
+
+// rhythmBpm is the tempo r goes at, beats a minute: the one the player
+// chose for its stage, or the stage's own.
+func (g *core) rhythmBpm(r rhythm) float64 {
+	if bpm, ok := g.progress.RhythmBpm[r.tempoKey]; ok {
+		return bpm
+	}
+	return r.stage.Bpm
+}
+
+// tempoScale is how many times faster than its stage's own tempo the
+// bar goes: under 1 when the player has slowed it down.
+func (r *rhythm) tempoScale() float64 { return 60 / r.beat / r.stage.Bpm }
+
+// setTempo sets the tempo to bpm, within what may be chosen, and keeps
+// it for the stage; the stage's own tempo is kept as no choice. A bar
+// not yet answered is begun again in it at once; an answered one
+// stands as it was struck, and the next bar comes in the new tempo.
+func (g *rhythmPage) setTempo(bpm float64) {
+	r := &g.rhythm
+	bpm = min(max(bpm, settings.RhythmBpmMin), settings.RhythmBpmMax)
+	if g.progress.RhythmBpm == nil {
+		g.progress.RhythmBpm = map[string]float64{}
+	}
+	g.progress.RhythmBpm[r.tempoKey] = bpm
+	if bpm == r.stage.Bpm {
+		delete(g.progress.RhythmBpm, r.tempoKey)
+	}
+	g.progress.Save()
+	if r.state != rhythmDone && !r.replay {
+		g.playRhythm()
+	}
+}
+
+// takeTempo puts the click in the tempo chosen, when it has changed:
+// it goes on from its next beat in it.
+func (g *rhythmPage) takeTempo() {
+	r := &g.rhythm
+	beat := 60 / g.rhythmBpm(*r)
+	if beat == r.beat {
+		return
+	}
+	r.origin += float64(r.clicks) * r.beat
+	r.clicks = 0
+	r.beat = beat
 }
 
 // startRhythm begins lesson n of program p (p < 0: free practice).
@@ -86,16 +136,17 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 	free := drill.Rstage{Bpm: 80, Cells: []int{drill.CellTa, drill.CellTaka, drill.CellTiki,
 		drill.CellTaa, drill.CellTaaKa, drill.CellPause, drill.CellTieTaka}}
 	r := rhythm{p: p, n: n, stage: free, step: drill.StepRead,
-		listen: listen}
+		listen: listen, tempoKey: "fri"}
 	if p >= 0 {
 		prog := g.programs[p]
 		r.stage, r.step = drill.RhythmStages[prog.Stage], n
 		r.total = prog.Lessons[n].Questions
+		r.tempoKey = r.stage.Title
 	}
 	if listen {
 		r.step = drill.StepName // heard with its syllables
 	}
-	r.beat = 60 / r.stage.Bpm
+	r.beat = 60 / g.rhythmBpm(r)
 	r.origin = look.Seconds() + 0.4
 	g.rhythm = r
 	g.screen = screenRhythm
@@ -165,6 +216,7 @@ func (r *rhythm) nextCleanBeat() float64 {
 // begins at the bar line.
 func (g *rhythmPage) playRhythm() {
 	r := &g.rhythm
+	g.takeTempo() // one chosen since the bar before
 	r.state, r.replay = rhythmPlays, false
 	r.taps, r.hit = [2][]float64{}, [2][]bool{}
 	r.lifts = [2][]float64{}
@@ -238,11 +290,14 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 	tap = control.Button{Label: "Slå", Key: "mellomrom",
 		Rect: rl.NewRectangle(a.X, a.Y+stripH+gap, a.Width,
 			rest-stripH)}
-	y, w := a.Y+a.Height-ctrl, (a.Width-gap)/2
+	// the tempo in the middle of the foot (rhythmTempo), the two
+	// buttons either side of it
+	y := a.Y + a.Height - ctrl
+	w := (a.Width - 2*gap - tempoWidth(ctrl, gap)) / 2
 	again = control.Button{Label: "Høyr att",
 		Rect: rl.NewRectangle(a.X, y, w, ctrl)}
 	next = control.Button{Label: "Neste", Key: "return",
-		Rect: rl.NewRectangle(a.X+w+gap, y, w, ctrl)}
+		Rect: rl.NewRectangle(a.X+a.Width-w, y, w, ctrl)}
 	if look.Touch {
 		// along the foot of the screen: their outer corners run
 		// with the screen's, as the exercise's buttons do
@@ -251,6 +306,30 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 		// the left one is its mirror, so the two are alike
 		again.Corners = look.Corners{c[1], c[0], c[3], c[2]}
 	}
+	return
+}
+
+// tempoWidth is how wide the tempo is in the foot: two square buttons
+// and the number between them.
+func tempoWidth(ctrl, gap float32) float32 { return 2*ctrl + 2*gap + 150 }
+
+// rhythmTempo is the tempo in the middle of the foot, between Høyr att
+// and Neste: slower, the number (label), faster.
+func (g *rhythmPage) rhythmTempo() (slower, faster control.Button,
+	label rl.Rectangle) {
+	_, _, again, _ := g.rhythmParts()
+	gap := float32(buttonGap)
+	if look.Touch {
+		gap = look.Pad
+	}
+	ctrl := again.Rect.Height
+	x := again.Rect.X + again.Rect.Width + gap
+	y := again.Rect.Y
+	slower = control.Button{Label: "–",
+		Rect: rl.NewRectangle(x, y, ctrl, ctrl)}
+	label = rl.NewRectangle(x+ctrl, y, 2*gap+150, ctrl)
+	faster = control.Button{Label: "+",
+		Rect: rl.NewRectangle(label.X+label.Width, y, ctrl, ctrl)}
 	return
 }
 
@@ -327,6 +406,18 @@ func (g *rhythmPage) updateRhythm() {
 			g.judgeRhythm()
 		}
 	}
+	// slower or faster, in any state: a bar not yet answered begins
+	// again in the new tempo (setTempo)
+	slower, faster, _ := g.rhythmTempo()
+	bpm := g.rhythmBpm(*r)
+	if control.Pressed(slower) && bpm > settings.RhythmBpmMin {
+		g.setTempo(bpm - settings.RhythmBpmStep)
+		return
+	}
+	if control.Pressed(faster) && bpm < settings.RhythmBpmMax {
+		g.setTempo(bpm + settings.RhythmBpmStep)
+		return
+	}
 	if r.state != rhythmPlays && control.Pressed(again) {
 		if r.state == rhythmDone {
 			g.replayRhythm()
@@ -396,7 +487,8 @@ func (g *Game) askRhythmCard(id string, st int, bars [2][]int) {
 	old := g.rhythm
 	r := rhythm{p: -1, stage: drill.RhythmStages[st], step: drill.StepRead,
 		cardID: id}
-	r.beat = 60 / r.stage.Bpm
+	r.tempoKey = r.stage.Title
+	r.beat = 60 / g.rhythmBpm(r)
 	r.origin, r.clicks = look.Seconds()+0.4, 0
 	if g.screen == screenRhythm && old.beat == r.beat {
 		r.origin, r.clicks = old.origin, old.clicks
