@@ -1,0 +1,87 @@
+# Working on Gehør
+
+Gehør is an ear training game in Go with raylib. The README says what
+it is and how each platform is built; `docs/ARCHITECTURE.md` is a map
+of the code and says where to start reading. This file is what you
+need before your first change.
+
+## The first run
+
+You need Go 1.26 and a C compiler. On Linux, raylib also needs the
+headers CI installs (see `.github/workflows/go.yml`).
+
+    git clone --recurse-submodules <the repository's address>
+    cd gehoer
+    go run ./cmd/gehoer              the Mac layout, in a window
+    go run -tags touch ./cmd/gehoer  the phone layout
+    go test ./...
+
+Run everything from the repository's root: the game finds its files
+by paths relative to it. If you cloned without the submodules,
+`git submodule update --init` fetches them; the tests in
+`internal/game` stop at once without them.
+
+Three fonts (Union Gothic and Ndot) are licensed and are not in the
+repository. Without them the game draws its titles, digits and name
+in its text font, Ubuntu, and everything else works as it should.
+
+To see a screen without opening a window:
+
+    go run -tags touch ./cmd/preview build/preview
+    go run ./cmd/preview build/preview mac
+
+## Before you open a pull request
+
+    gofmt -l .
+    go vet ./...
+    go test ./...
+    go run ./cmd/texts -check
+
+CI runs the build, part of the tests and `cmd/texts -check`. Open
+the pull request against `main`.
+
+## Language
+
+The code, its comments, the docs and commit messages are in English.
+The player reads Norwegian (nynorsk), with bokmål and English made
+from it.
+
+Some names in the code are Norwegian on purpose: they are data that
+something outside the code knows by name (saved files, the server's
+routes, the voice's recordings). The end of `docs/ARCHITECTURE.md`
+lists them. Do not rename them.
+
+A text the player sees is written in nynorsk in the code. After you
+add or change one, run `go run ./cmd/texts -apply`: it puts the text
+in `localization.txt`, where its bokmål and English are written, and
+writes the game's catalog from that file. `docs/ARCHITECTURE.md` says
+more about it.
+
+## Ways the code already has
+
+Before you build something new, look for the way the game already
+does it, and use that:
+
+- a staff with notes: `drawStaffBlock` and `engraveNotes`
+  (`internal/game/staffblock.go`)
+- a button and its key: set `Key` on the button
+  (`internal/control/button.go`) and read the same key in the
+  screen's update (space, 1–9, return, escape)
+- a new screen: an entry in the table in `internal/game/screens.go`,
+  with its own update and draw
+- a part of the layout someone may want to move: pass its rectangle
+  through `nudged` (`internal/game/layouttool.go`)
+
+A file for one platform carries it in its name: `_tinyweb.go` the
+browser, `_js.go` the older browser build, `_gl.go` every other,
+`_mac.go` and `_touch.go` the two layouts.
+
+## Tools and scripts
+
+Scripts are POSIX `sh`; a tool that does more is a Go program under
+`cmd/`, standard library only. No Python, please; the two old files
+in `packaging/` are the only ones.
+
+`scripts/publish-test.sh` and `scripts/release.sh` lay the game out on
+the owner's server. You do not need them; to run the web build on a
+server of your own, see «Running it on another domain» in the README.
