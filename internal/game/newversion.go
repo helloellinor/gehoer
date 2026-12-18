@@ -63,10 +63,10 @@ func (g *core) drawNewer() {
 		return
 	}
 	if NewerBusy() {
-		g.drawButton(g.newerButton(), look.OffFill, look.Muted, false)
+		control.Draw(g, g.newerButton(), look.OffFill, look.Muted, false)
 		return
 	}
-	g.drawButton(g.newerButton(), look.Blue, rl.White, true)
+	control.Draw(g, g.newerButton(), look.Blue, rl.White, true)
 }
 
 // updateNewer fetches the newer version when its button is pressed, and

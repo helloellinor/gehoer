@@ -28,12 +28,12 @@ const macRowStep = macRowH * look.MajorThird
 
 // menuRowH is the height of every row in a menu list with fingers: the
 // lessons and the settings alike. The list scrolls when they do not fit.
-const menuRowH = controlH * look.Semitone // a half step over a control: 105.9
+const menuRowH = control.ControlH * look.Semitone // a half step over a control: 105.9
 
 // rowCorners are a menu row's corners.
 func rowCorners(r rl.Rectangle) look.Corners {
 	if look.Touch {
-		return look.ScreenCornersOr(r, panelRound)
+		return look.ScreenCornersOr(r, control.PanelRound)
 	}
 	return material.RoundCorners(r, 0.3)
 }
@@ -295,73 +295,21 @@ func (g *kit) textRight(s string, right, y, size float32, color rl.Color) {
 	g.text(s, right-g.textWidth(s, size), y, size, color)
 }
 
-func (g *kit) drawButton(b control.Button, fill, ink rl.Color, active bool) {
-	if b.OnPanel && fill == look.ButtonFill {
-		fill = look.KeyFill
-	}
-	over := active && control.Hovered(b)
-	if over && (fill == look.ButtonFill || fill == look.KeyFill) {
-		fill = look.HoverFill
-	} else if over {
-		// a coloured one lighter, in its own colour (Sak 164)
-		fill = look.Mix(fill, rl.White, 0.2)
-	}
-	c := b.Corners
-	if c == (look.Corners{}) {
-		c = material.RoundCorners(b.Rect, 0.25)
-	}
-	if fill == look.OffFill || fill == look.ButtonFill && !b.OnPanel && look.Touch {
-		look.DrawShape(b.Rect, c, fill) // off, or lying flat on the paper
-	} else {
-		press := active && control.Held(b)
-		material.DrawPuffy(b.Rect, c, fill, press)
-		if press {
-			b.Rect.Y += material.Sink
-		}
-	}
-	if b.Label == "‹" {
-		// back: a chevron, drawn, as the text font has none
-		cx, cy := b.Rect.X+b.Rect.Width/2, b.Rect.Y+b.Rect.Height/2
-		if b.Key != "" && !look.Touch {
-			// its key in the corner, as on the other buttons; the chevron
-			// a little to the right of it
-			g.text(b.Key, b.Rect.X+10, b.Rect.Y+7, 14, look.Muted)
-			cx += 14
-		}
-		// as tall as a label's capitals, its stroke as a letter's
-		const half, wide, stroke = 8, 8, 3
-		tip := rl.NewVector2(cx-wide/2, cy)
-		up := rl.NewVector2(cx+wide/2, cy-half)
-		down := rl.NewVector2(cx+wide/2, cy+half)
-		rl.DrawLineEx(up, tip, stroke, ink)
-		rl.DrawLineEx(tip, down, stroke, ink)
-		rl.DrawCircleV(tip, stroke/2, ink)
-		return
-	}
-	size := float32(24)
-	if b.Rect.Height < 40 {
-		size = 18
-	}
-	if b.Size > 0 {
-		size = b.Size
-	}
-	// smaller until it fits the button
-	for size > 12 && g.widthIn(g.buttonFont, b.Label, size) > b.Rect.Width-20 {
-		size--
-	}
-	g.centredIn(g.buttonFont, b.Label, b.Rect.X+b.Rect.Width/2, b.Rect.Y+(b.Rect.Height-size*look.TextScale())/2, size, ink)
-	if b.Key != "" && !look.Touch {
-		keyInk := look.Muted
-		if ink == rl.White || ink == look.White || ink == look.OnInk || ink == look.OnStar {
-			keyInk = ink
-			keyInk.A = 190
-		}
-		if b.Key == "return" {
-			drawReturnKey(b.Rect.X+11, b.Rect.Y+8, 13, keyInk)
-		} else {
-			g.text(b.Key, b.Rect.X+10, b.Rect.Y+7, 14, keyInk)
-		}
-	}
+// The game writes the buttons' text for control (control.Writer).
+
+// Label writes a button's label centred on cx, in the button font.
+func (g *kit) Label(s string, cx, y, size float32, c rl.Color) {
+	g.centredIn(g.buttonFont, s, cx, y, size, c)
+}
+
+// LabelWidth is how wide Label writes s.
+func (g *kit) LabelWidth(s string, size float32) float32 {
+	return g.widthIn(g.buttonFont, s, size)
+}
+
+// Hint writes the key that presses a button.
+func (g *kit) Hint(s string, x, y, size float32, c rl.Color) {
+	g.text(s, x, y, size, c)
 }
 
 // ---- screens ----
@@ -404,7 +352,7 @@ func (g *kit) drawMenuHeader(title, sub string, back bool) {
 	if back {
 		b := backButton
 		b.OnPanel = true
-		g.drawButton(b, look.ButtonFill, look.Ink, true)
+		control.Draw(g, b, look.ButtonFill, look.Ink, true)
 		x = h.titleX
 	}
 	right := look.ScreenWidth - look.Pad
@@ -584,7 +532,7 @@ func (g *Game) drawProgram() {
 			g.text(b.Label, b.Rect.X+60, y+(20-titleSize)*look.TextScale()/2, titleSize, ink)
 			cy := y + 34 + g.capOffsetIn(g.textFont, 16) + g.capHeight(g.textFont, 16)/2
 			g.lessonFacts(p.ID, i, b.Rect.X+60, cy, 16, true)
-			g.drawButton(listenButton(b), look.Background, look.Ink, false)
+			control.Draw(g, listenButton(b), look.Background, look.Ink, false)
 			continue
 		}
 		// the Mac: number and title on the left, how it went on the right,
@@ -622,7 +570,7 @@ func (g *Game) drawProgram() {
 				lfill = look.HoverOf(look.Background) // its ink is pale in the dark
 			}
 		}
-		g.drawButton(lb, lfill, look.Ink, false)
+		control.Draw(g, lb, lfill, look.Ink, false)
 	}
 }
 
@@ -754,7 +702,7 @@ func (g *Game) drawExercise() {
 		case locked:
 			ink = look.Muted
 		}
-		g.drawButton(b, fill, ink, g.mode == modeListen || g.editing || (!g.answered && !locked && g.enabled[i]))
+		control.Draw(g, b, fill, ink, g.mode == modeListen || g.editing || (!g.answered && !locked && g.enabled[i]))
 	}
 
 	// while the difference is played, the notes on the staff glow as they
@@ -766,19 +714,19 @@ func (g *Game) drawExercise() {
 		if g.paused {
 			replay.Label = "Hald fram"
 		}
-		g.drawButton(replay, look.ButtonFill, look.Ink, true)
-		g.drawButton(next, look.ButtonFill, look.Ink, true)
+		control.Draw(g, replay, look.ButtonFill, look.Ink, true)
+		control.Draw(g, next, look.ButtonFill, look.Ink, true)
 		return
 	}
 	if g.missed() {
 		// after a wrong answer: the difference again, yellow and named
 		replay.Label = "Høyr skilnaden"
-		g.drawButton(replay, look.Star, look.OnStar, true) // dark on yellow
+		control.Draw(g, replay, look.Star, look.OnStar, true) // dark on yellow
 	} else if g.silent() && !g.answered {
 		// nothing has sounded: there is nothing to play again yet
-		g.drawButton(replay, look.OffFill, look.Faint, false)
+		control.Draw(g, replay, look.OffFill, look.Faint, false)
 	} else {
-		g.drawButton(replay, look.ButtonFill, look.Ink, true)
+		control.Draw(g, replay, look.ButtonFill, look.Ink, true)
 	}
 	if g.answered {
 		if g.lastQuestion() {
@@ -787,13 +735,13 @@ func (g *Game) drawExercise() {
 		if g.bonus.state == bonusPending {
 			next.Label = "Hopp over bonus"
 		}
-		g.drawButton(next, look.InkFill, look.OnInk, true)
+		control.Draw(g, next, look.InkFill, look.OnInk, true)
 	} else {
-		g.drawButton(next, look.OffFill, look.Faint, false)
+		control.Draw(g, next, look.OffFill, look.Faint, false)
 	}
 	if g.mode == modeFree {
 		mode.Label = g.styleLabel()
-		g.drawButton(mode, look.ButtonFill, look.Ink, true)
+		control.Draw(g, mode, look.ButtonFill, look.Ink, true)
 	}
 }
 
@@ -818,7 +766,7 @@ func (g *Game) drawReviewDone() {
 		return
 	}
 	if look.Touch {
-		g.drawButton(backButton, look.ButtonFill, look.Ink, true)
+		control.Draw(g, backButton, look.ButtonFill, look.Ink, true)
 	}
 	if g.cards.count() == 0 {
 		g.textCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)
@@ -862,7 +810,7 @@ func (g *Game) drawStarChip(b control.Button) {
 	b.Rect = g.starChipRect(b)
 	// the chip swells when a won star lands in it
 	f := swell(look.Seconds()-g.juice.starLandAt, 0.16)
-	g.drawButton(control.Button{Rect: grow(b.Rect, f), Corners: b.Corners, OnPanel: true}, look.ButtonFill, look.Ink, false)
+	control.Draw(g, control.Button{Rect: grow(b.Rect, f), Corners: b.Corners, OnPanel: true}, look.ButtonFill, look.Ink, false)
 	// centred in the part of the box inside its corner curves: a large
 	// corner on one side takes room there, so the content moves away from it
 	inL := max(b.Corners[0], b.Corners[3]) * (1 - 0.7071) // how far each curve reaches in at mid-height of the corner
@@ -981,18 +929,7 @@ const escH = escGap * look.MajorTenth // a third over the octave: 40.3
 // Escape goes back. A press on it is taken as Escape (escButton).
 func (g *core) drawEscUnder(x, y float32) {
 	g.escRect = rl.NewRectangle(x, y, 90, escH)
-	g.drawButton(control.Button{Rect: g.escRect, Label: "‹", Key: "esc"}, look.ButtonFill, look.Ink, true)
-}
-
-// drawReturnKey draws the Return symbol of a Mac keyboard: an arrow that
-// goes down and then points left.
-func drawReturnKey(x, y, size float32, color rl.Color) {
-	const thick = 1.5
-	right, mid := x+size, y+size*0.6
-	rl.DrawLineEx(rl.NewVector2(right, y), rl.NewVector2(right, mid), thick, color)
-	rl.DrawLineEx(rl.NewVector2(right, mid), rl.NewVector2(x, mid), thick, color)
-	rl.DrawLineEx(rl.NewVector2(x, mid), rl.NewVector2(x+size*0.3, mid-size*0.28), thick, color)
-	rl.DrawLineEx(rl.NewVector2(x, mid), rl.NewVector2(x+size*0.3, mid+size*0.28), thick, color)
+	control.Draw(g, control.Button{Rect: g.escRect, Label: "‹", Key: "esc"}, look.ButtonFill, look.Ink, true)
 }
 
 // The gold frame of the bonus round: its gap round the piano, its line, and

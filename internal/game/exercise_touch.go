@@ -20,7 +20,7 @@ func (g *core) escButton() control.Button { return control.Button{} }
 
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phone()
-	round := look.Corners{panelRound, panelRound, panelRound, panelRound}
+	round := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
 	look.DrawShape(l.dock, l.dockCorners, material.HeadColour())
 	g.drawGoldRim(l.panel, round, now) // a gold question
 	look.DrawShape(l.panel, round, look.ButtonFill)
@@ -28,7 +28,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 	look.DrawShape(l.head.panel, l.head.corners, material.HeadColour())
 	back := backButton
 	back.OnPanel = true
-	g.drawButton(back, look.ButtonFill, look.Ink, true)
+	control.Draw(g, back, look.ButtonFill, look.Ink, true)
 }
 
 // lessonTitle is the lesson's title; its program and number go on the line
@@ -140,7 +140,7 @@ func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
 
 // drawTimer shows the time left as a band round the answer panel.
 func (g *Game) drawTimer(now float64) {
-	g.drawTimeBand(g.phone().panel, look.Corners{panelRound, panelRound, panelRound, panelRound}, now)
+	g.drawTimeBand(g.phone().panel, look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}, now)
 }
 
 // chipsLeft is the left edge of the chips at the right of the header: the

@@ -598,21 +598,21 @@ func (g *rhythmPage) drawRhythm() {
 			p.Rect.Y += material.Sink
 			g.drawRhythmLabel(p, ink)
 		} else {
-			g.drawButton(p, fill, ink, false)
+			control.Draw(g, p, fill, ink, false)
 		}
 	}
 	if r.state == rhythmPlays {
-		g.drawButton(again, look.OffFill, look.Faint, false)
+		control.Draw(g, again, look.OffFill, look.Faint, false)
 	} else {
-		g.drawButton(again, look.ButtonFill, look.Ink, true)
+		control.Draw(g, again, look.ButtonFill, look.Ink, true)
 	}
 	if r.state == rhythmDone {
 		if r.total > 0 && r.asked >= r.total {
 			next.Label = "Ferdig"
 		}
-		g.drawButton(next, look.InkFill, look.OnInk, true)
+		control.Draw(g, next, look.InkFill, look.OnInk, true)
 	} else {
-		g.drawButton(next, look.OffFill, look.Faint, false)
+		control.Draw(g, next, look.OffFill, look.Faint, false)
 	}
 }
 
@@ -665,7 +665,7 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	r := &g.rhythm
 	c := material.RoundCorners(s, 0.25)
 	if look.Touch {
-		c = look.Corners{panelRound, panelRound, panelRound, panelRound}
+		c = look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
 	}
 	look.DrawShape(s, c, look.ButtonFill)
 	if r.total > 0 {

@@ -189,7 +189,7 @@ func (g *core) logoX() float32 {
 	}
 	a := menuAreaFrom(look.ScreenHeight / 2) // measured where no camera hole narrows it
 	if look.Portrait() {
-		return max(a.X, look.Corner()-panelRound) // as homeArea
+		return max(a.X, look.Corner()-control.PanelRound) // as homeArea
 	}
 	return a.X
 }
@@ -231,7 +231,7 @@ func (g *core) homeArea() rl.Rectangle {
 		// as far in from the screen's edges as makes the bottom corners
 		// concentric with the screen's and as round as the cards' others:
 		// the screen's radius less the cards'
-		edge := max(a.X, look.Corner()-panelRound)
+		edge := max(a.X, look.Corner()-control.PanelRound)
 		a.Width -= 2 * (edge - a.X)
 		a.X = edge
 	}
@@ -359,7 +359,7 @@ func (g *core) drawHome() {
 		}
 		cc := material.RoundCorners(b.Rect, 0.1)
 		if look.Touch {
-			cc = look.ConcentricCorners(b.Rect, panelRound)
+			cc = look.ConcentricCorners(b.Rect, control.PanelRound)
 		}
 		if off {
 			look.DrawShape(b.Rect, cc, fill)
@@ -398,7 +398,7 @@ func (g *core) drawHome() {
 			g.drawRankLine(g.progress.XP, x, rowY, 0, size, look.StarOnInk)
 			c := look.Corners{8.8, 8.8, 8.8, 8.8} // as DrawRectangleRounded(0.1) draws it
 			if look.Touch {
-				c = look.ConcentricCorners(b.Rect, panelRound)
+				c = look.ConcentricCorners(b.Rect, control.PanelRound)
 			}
 			// the track a step toward the text's colour: lighter on the
 			// black card, darker on the pale grey one in the dark
@@ -446,7 +446,7 @@ func (g *core) drawHome() {
 			// the share of the lessons passed, as the bottom edge
 			cc := material.RoundCorners(b.Rect, 0.1)
 			if look.Touch {
-				cc = look.ConcentricCorners(b.Rect, panelRound)
+				cc = look.ConcentricCorners(b.Rect, control.PanelRound)
 			}
 			// a group: the share of all its programs' lessons
 			progs := []int{p}
