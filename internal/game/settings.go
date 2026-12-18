@@ -289,6 +289,8 @@ func (g *core) reviewReady() bool {
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {
+	// this week's Vekeprøve taken: the cards, not the test
+	g.progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	g.unlockAt = 0
 	g.answer(g.q.choice)
@@ -300,6 +302,7 @@ func (g *Game) PreviewReview() {
 // PreviewReviewDone plays the session to its end, mostly right, and shows
 // its score board once it has counted.
 func (g *Game) PreviewReviewDone() {
+	g.progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	for i := 0; g.screen == screenExercise; i++ {
 		g.unlockAt = 0

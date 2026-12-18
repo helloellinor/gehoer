@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -35,14 +36,23 @@ func (g *Game) weeklyTestAnswerRows() []control.Button {
 	top := 64 * look.TextScale()
 	area.Y += top
 	area.Height -= top
-	gap := float32(8)
-	h := min(64*look.TextScale(),
-		(area.Height-gap*float32(n-1))/float32(n))
+	// the rows of the lesson list, as high and as far apart; in as
+	// many columns as it takes to fit them, the columns sharing the
+	// width and the rows shared evenly among them (6 and 6, not 9
+	// and 3)
+	h, gap := float32(macRowH), float32(macRowStep-macRowH)
+	if look.Touch {
+		h, gap = menuRowH, look.Pad
+	}
+	perCol := max(1, int((area.Height+gap)/(h+gap)))
+	cols := (n + perCol - 1) / perCol
+	perCol = (n + cols - 1) / cols
+	w := (area.Width - float32(cols-1)*gap) / float32(cols)
 	rows := make([]control.Button, n)
 	for i := range rows {
-		y := area.Y + float32(i)*(h+gap)
-		rows[i] = control.Button{
-			Rect: rl.NewRectangle(area.X, y, area.Width, h)}
+		c, k := float32(i/perCol), float32(i%perCol)
+		rows[i] = control.Button{Rect: rl.NewRectangle(
+			area.X+c*(w+gap), area.Y+k*(h+gap), w, h)}
 	}
 	return rows
 }
@@ -104,24 +114,38 @@ func (g *Game) drawWeeklyTestAnswers() {
 	w := g.drawQuestionPips(x, cy, r)
 	score := fmt.Sprintf("%d/%d", g.right, g.total)
 	g.Digits(score, x+w+24, cy-15*ts, 30, look.Ink)
-	// a row a question: the interval asked, green, as its button is
-	// after an answer; a missed one with the answer red beside it
+	// a row a question, drawn as a row of the lesson list: its ball,
+	// green or red, the interval asked, and a missed one's answer red
+	// against the right edge, where a lesson's score stands
 	names := drill.Shapes[drill.KindInterval]
+	const size = 20
+	capMid := g.CapOffsetIn(g.TextFont, size) +
+		g.CapHeight(g.TextFont, size)/2
 	for i, b := range rows {
-		row := b.Rect
-		if i == t.lit || control.Hovered(b) {
-			look.DrawShape(row, look.Corners{look.Small, look.Small,
-				look.Small, look.Small}, look.HoverFill)
+		fill := look.ButtonFill
+		over := control.Hovered(b)
+		if over || i == t.lit {
+			fill = look.HoverFill
 		}
-		cw := min(340*ts, (row.Width-3*12)/2)
-		chip := control.Button{Rect: rl.NewRectangle(row.X+12,
-			row.Y+4, cw, row.Height-8),
-			Label: names[t.shapes[i]].Name}
-		control.Draw(g, chip, look.Right, look.White, false)
+		down := over && control.Held(b)
+		material.DrawPuffy(b.Rect, rowCorners(b.Rect), fill, down)
+		if down {
+			b.Rect.Y += material.Sink // what stands on it goes down
+		}
+		row := b.Rect
+		cy := row.Y + row.Height/2
+		ball := look.Right
 		if !t.right[i] {
-			chip.Rect.X += cw + 12
-			chip.Label = names[t.chosen[i]].Name
-			control.Draw(g, chip, look.Wrong, look.White, false)
+			ball = look.Wrong
+		}
+		br := g.CapHeight(g.TextFont, size) * 0.6
+		material.DrawSugarBall(row.X+18+br, cy, br, ball, true)
+		g.Text(names[t.shapes[i]].Name, row.X+18+2*br+12, cy-capMid,
+			size, look.Ink)
+		if !t.right[i] {
+			yours := names[t.chosen[i]].Name
+			x := row.X + row.Width - 18 - g.TextWidth(yours, size)
+			g.Text(yours, x, cy-capMid, size, look.Wrong)
 		}
 	}
 }
@@ -142,4 +166,30 @@ func (g *Game) updateWeeklyTestAnswers() {
 			g.playWeeklyTestAnswer(i)
 		}
 	}
+}
+
+// PreviewWeeklyTestBoard takes a Vekeprøve on every interval, three
+// of them missed, and shows its board (cmd/preview).
+func (g *Game) PreviewWeeklyTestBoard() {
+	for s := drill.V2; s <= drill.R8; s++ {
+		g.cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: s})
+	}
+	g.progress.WeeklyTests = nil // due, whatever was taken before
+	g.startReview()
+	for i := 0; g.weeklyTest.on; i++ {
+		g.unlockAt = 0
+		c := g.q.choice
+		if i%4 == 1 { // a miss, now and then
+			c = (c + 1) % len(g.lesson.Choices)
+		}
+		g.answer(c)
+	}
+	g.board.at -= 3
+}
+
+// PreviewWeeklyTestAnswers shows that test's answers, «Sjå svara».
+func (g *Game) PreviewWeeklyTestAnswers() {
+	g.PreviewWeeklyTestBoard()
+	g.weeklyTest.lit = -1
+	g.screen = screenWeeklyTestAnswers
 }
