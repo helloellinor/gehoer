@@ -950,11 +950,12 @@ func (g *Game) answer(choice int) {
 	g.results = append(g.results, choice == g.q.choice)
 	now := rl.GetTime()
 	if g.mode == modeBlitz {
-		// when the interval comes back in this run (spacing.go);
+		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
 		thought := max(0, now-g.askedAt-g.duration(g.q.tones))
-		g.blitz.spaceAfter(g.lesson.Choices[g.q.choice],
+		g.blitz.spacing.After(g.lesson.Choices[g.q.choice],
 			choice == g.q.choice, thought, g.total)
+
 	}
 	if choice == g.q.choice {
 		g.right++

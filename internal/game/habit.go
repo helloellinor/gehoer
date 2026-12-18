@@ -152,15 +152,15 @@ func (g *Game) tune(right bool, asked, chosen int) {
 }
 
 // pickWeighted picks a choice for the game: the highest ARTS priority
-// first (spacing.go); else what you mix up, and what just came in, more
+// first (drill.Spacing); else what you mix up, and what just came in, more
 // often, leaving out what is inside its enforced delay.
 func (g *Game) pickWeighted(pool []int) int {
-	if c, ok := g.blitz.dueOf(pool, g.lesson.Choices, g.total); ok {
+	if c, ok := g.blitz.spacing.Due(pool, g.lesson.Choices, g.total); ok {
 		return c
 	}
 	var free []int
 	for _, c := range pool {
-		if !g.blitz.held(g.lesson.Choices[c], g.total) {
+		if !g.blitz.spacing.Held(g.lesson.Choices[c], g.total) {
 			free = append(free, c)
 		}
 	}
