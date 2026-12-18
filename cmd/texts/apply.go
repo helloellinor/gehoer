@@ -107,7 +107,7 @@ func apply() error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", name, err)
 		}
-		if err := os.WriteFile(name, []byte(page), 0o644); err != nil {
+		if err := save(name, []byte(page)); err != nil {
 			return err
 		}
 	}

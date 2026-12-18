@@ -9,6 +9,9 @@
 //
 // Run from the project folder, after rewriting a text or adding one
 // to the code: go run ./cmd/texts -apply
+//
+// go run ./cmd/texts -check writes nothing, and fails when -apply
+// would change a file (the tests in CI run it).
 package main
 
 import (
@@ -159,9 +162,38 @@ func gameTexts() []text {
 	return all
 }
 
+// checking is set by -check: nothing is written, and save only notes
+// the files that -apply would change.
+var (
+	checking bool
+	stale    []string
+)
+
+// save writes a file, or under -check notes it when its content would
+// change.
+func save(path string, data []byte) error {
+	if !checking {
+		return os.WriteFile(path, data, 0o644)
+	}
+	old, err := os.ReadFile(path)
+	if err != nil || string(old) != string(data) {
+		stale = append(stale, path)
+	}
+	return nil
+}
+
 func main() {
+	checking = len(os.Args) > 1 && os.Args[1] == "-check"
 	if err := apply(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	if len(stale) > 0 {
+		fmt.Fprintln(os.Stderr, "texts out of step with the code;")
+		fmt.Fprintln(os.Stderr, "run: go run ./cmd/texts -apply")
+		for _, p := range stale {
+			fmt.Fprintln(os.Stderr, "  would change:", p)
+		}
 		os.Exit(1)
 	}
 }
