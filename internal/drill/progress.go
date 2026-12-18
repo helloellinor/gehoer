@@ -32,6 +32,9 @@ type Progress struct {
 	ScoreScale int            `json:"scoreScale,omitempty"`
 	Medals     map[string]int `json:"medals,omitempty"` // the collection: the medal won by each shape, by medalKey
 	path       string
+	batch      int
+	dirty      bool
+	version    int
 }
 
 // SystemBokmal tells whether the phone, computer or browser is set to
@@ -120,10 +123,37 @@ func (p *Progress) AddStar() {
 	p.Save()
 }
 
+// BeginBatch holds back the writing of the file until EndBatch, so one
+// answer that changes several things writes once.
+func (p *Progress) BeginBatch() { p.batch++ }
+
+// EndBatch writes what was held back since BeginBatch.
+func (p *Progress) EndBatch() {
+	if p.batch > 0 {
+		p.batch--
+	}
+	if p.batch == 0 && p.dirty {
+		p.dirty = false
+		p.writeNow()
+	}
+}
+
 func (p *Progress) Save() {
+	p.version++
 	if p.path == "" {
 		return
 	}
+	if p.batch > 0 {
+		p.dirty = true
+		return
+	}
+	p.writeNow()
+}
+
+// Version counts the changes, so a screen knows when to count anew.
+func (p *Progress) Version() int { return p.version }
+
+func (p *Progress) writeNow() {
 	if data, err := json.MarshalIndent(p, "", "  "); err == nil {
 		files.WriteSaved(p.path, data)
 	}
