@@ -161,9 +161,14 @@ func (g *Game) record() {
 	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
 		Bass: g.bass(), Circle: g.circle()}
 	switch {
+	case g.weeklyTest.on && !correct:
+		// missed in the test: due again at once, even if graded
+		// today, and the upward card made if only another was known
+		g.cards.Introduce(answered)
+		g.cards.Review(answered.ID(), fsrs.Again)
 	case g.weeklyTest.on:
-		// a test asks cards not due: like practice, the day's first
-		// answer only
+		// a test asks cards not due: right, like practice, the
+		// day's first answer only
 		g.cards.ReviewOnce(answered.ID(), rating)
 	case g.mode == modeReview:
 		g.nextDue = g.cards.Review(answered.ID(), rating)

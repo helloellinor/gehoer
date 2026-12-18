@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"os"
+	"time"
 
 	"gehoer/internal/drill"
 
@@ -105,8 +106,19 @@ func weeklyTestTaken() string {
 		return fmt.Sprintf("%d points, want %d", g.juice.score,
 			2*basePoints)
 	}
-	if g.weeklyTestDue() || g.reviewReady() {
+	if g.weeklyTestDue() {
 		return "due again the same day"
+	}
+	// the missed one comes back: its card due within the hour, though
+	// it was graded Easy today; the two right ones are not due
+	missed := drill.Card{Kind: drill.KindInterval,
+		Shape: g.weeklyTest.shapes[2]}
+	soon := drill.Now().Add(time.Hour)
+	if c := g.cards.Cards[missed.ID()]; c.Due.After(soon) {
+		return fmt.Sprintf("the missed card is due %v", c.Due)
+	}
+	if n := g.cards.DueCount(soon); n != 1 {
+		return fmt.Sprintf("%d cards due within the hour, want 1", n)
 	}
 
 	// the answers: kept with the score, and shown on a page of their
@@ -121,10 +133,18 @@ func weeklyTestTaken() string {
 		return "no ball or row for every question"
 	}
 	g.playWeeklyTestAnswer(2) // the wrong one: the difference
-	if !g.answered || g.compare == nil {
+	if !g.answered || g.compare == nil || len(g.schedule) == 0 {
 		return "a wrong answer's row does not play the difference"
 	}
+	// and the answers page sends its tones to the sound: each due now
+	for i := range g.schedule {
+		g.schedule[i].at = 0
+	}
 	g.screen = screenWeeklyTestAnswers
+	g.updateWeeklyTestAnswers()
+	if len(g.schedule) != 0 {
+		return "the answers page leaves its tones unplayed"
+	}
 	g.drawWeeklyTestAnswers() // draws without a fault
 	return ""
 }
