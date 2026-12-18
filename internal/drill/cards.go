@@ -76,55 +76,6 @@ func ParseCard(id string) (c Card, ok bool) {
 	return Card{Kind(k), shape, Style(st), bass, circle}, true
 }
 
-// rhythmMark begins the id of a rhythm card: "r/stage/bar", the bar
-// as its cells, "2.1.1.0", and the left hand's after a "/".
-const rhythmMark = "r/"
-
-// RhythmCardID names the card of a bar asked in stage st.
-func RhythmCardID(st int, bars [2][]int) string {
-	id := fmt.Sprintf("%s%d/%s", rhythmMark, st, joinCells(bars[HandR]))
-	if len(bars[HandL]) > 0 {
-		id += "/" + joinCells(bars[HandL])
-	}
-	return id
-}
-
-// joinCells writes a bar's cells with dots between.
-func joinCells(bar []int) string {
-	s := make([]string, len(bar))
-	for i, c := range bar {
-		s[i] = strconv.Itoa(c)
-	}
-	return strings.Join(s, ".")
-}
-
-// ParseRhythmCard reads an id as rhythmCardID writes it.
-func ParseRhythmCard(id string) (st int, bars [2][]int, ok bool) {
-	rest, found := strings.CutPrefix(id, rhythmMark)
-	if !found {
-		return
-	}
-	parts := strings.Split(rest, "/")
-	if len(parts) < 2 || len(parts) > 3 {
-		return
-	}
-	st, err := strconv.Atoi(parts[0])
-	if err != nil || st < 0 || st >= len(RhythmStages) {
-		return
-	}
-	for h, p := range parts[1:] {
-		hand := []int{HandR, HandL}[h]
-		for _, f := range strings.Split(p, ".") {
-			c, err := strconv.Atoi(f)
-			if err != nil || c < 0 || c >= len(Cells) {
-				return
-			}
-			bars[hand] = append(bars[hand], c)
-		}
-	}
-	return st, bars, true
-}
-
 // AnswerRecord is one line in the answer log.
 type AnswerRecord struct {
 	Time    time.Time `json:"time"`
@@ -201,7 +152,7 @@ func LoadCards() *CardStore {
 // Cards that do not are left in the file but never asked.
 func Usable(id string) bool {
 	_, ok := ParseCard(id)
-	_, _, rhythm := ParseRhythmCard(id)
+	_, rhythm := ParseRhythmCard(id)
 	return ok || rhythm
 }
 

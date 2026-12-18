@@ -78,23 +78,22 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 	staff := rl.NewRectangle(left, line-thin/2, right-left, thin)
 	rl.DrawRectangleRec(staff, look.Muted)
 
-	// the time signature: 4 over 4, or in triple meter 6 over 8
-	over, under := rune(4), rune(4)
-	if r.stage.Triple {
-		over, under = 6, 8
-	}
+	// the time signature, the stage's: 4 over 4, 6 over 8
+	over, under := rune(r.stage.Meter.Top), rune(r.stage.Meter.Bottom)
 	_, dh := g.glyphSize(glyphSig0+over, sp)
 	g.drawGlyph(glyphSig0+over, left+0.6*sp, line-0.15*sp-dh, sp,
 		look.Ink)
 	g.drawGlyph(glyphSig0+under, left+0.6*sp, line+0.15*sp, sp,
 		look.Ink)
 
-	// barlines: at the end, and in 6/8 after two beats
-	// half way from the last eighth before it to the beat after
+	// barlines: at the end, and inside after each written bar (in 6/8
+	// two beats), half way from the last note before it to the beat
+	// after
 	gapX := (x(1) - x(0)) / 6
 	bars := []float32{right - thin}
-	if r.stage.Triple {
-		bars = append(bars, x(2)-gapX)
+	per := r.stage.Meter.Beats()
+	for b := per; b < drill.RhythmBeats; b += per {
+		bars = append(bars, x(float64(b))-gapX)
 	}
 	for _, bx := range bars {
 		bar := rl.NewRectangle(bx, line-1.5*sp, thin, 3*sp)
