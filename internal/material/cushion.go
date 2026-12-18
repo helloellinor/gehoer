@@ -219,7 +219,7 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 	})
 
 	// 2. the distance to the edge
-	dist := insideDistance(body, w, h)
+	dist := InsideDistance(body, w, h)
 	thickness := 0.0
 	for _, d := range dist {
 		thickness = math.Max(thickness, d)
@@ -236,7 +236,7 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 				body[i], glass[i] = false, true
 			}
 		}
-		dist = insideDistance(body, w, h)
+		dist = InsideDistance(body, w, h)
 		thickness = edge / 2 // a round tube
 	}
 
@@ -324,7 +324,7 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 						nx, ny, nz := norm(-gx, -gy, 1)
 						diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
 						gloss := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), v.Sharpness)
-						col := ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
+						col := Ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
 						bounce := math.Max(0, ny) * (1 - nz) * v.BounceLight
 						for k := range col {
 							col[k] += (1 - col[k]) * (gloss*v.Gloss + bounce)
@@ -423,8 +423,8 @@ func darken(c [3]float64, k float64) [3]float64 {
 	return [3]float64{c[0] * (1 - k), c[1] * (1 - k), c[2] * (1 - k)}
 }
 
-// ramp is a blend through colours at stops, at t.
-func ramp(cols [][3]float64, stop []float64, t float64) [3]float64 {
+// Ramp is a blend through colours at stops, at t.
+func Ramp(cols [][3]float64, stop []float64, t float64) [3]float64 {
 	t = math.Max(0, math.Min(1, t))
 	for i := 1; i < len(stop); i++ {
 		if t <= stop[i] {
@@ -478,10 +478,10 @@ func slidingMean(inn, out []float64, m, lo, hi, step, stride, r int) {
 	}
 }
 
-// insideDistance gives, for each sample in the shape, how far it lies
+// InsideDistance gives, for each sample in the shape, how far it lies
 // from the edge, in samples (0 outside): Felzenszwalb and Huttenlocher,
 // first along the columns, then along the rows.
-func insideDistance(mask []bool, w, h int) []float64 {
+func InsideDistance(mask []bool, w, h int) []float64 {
 	const infinite = 1e12
 	g := make([]float64, w*h)
 	for i, inne := range mask {

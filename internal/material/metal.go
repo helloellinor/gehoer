@@ -100,7 +100,7 @@ func (m MetalParams) embossInto(f *field) {
 		mask[i] = smoothstep[i] >= 0.5
 	}
 	d := math.Max(1, m.EmbossDepth*S)
-	distance := insideDistance(mask, f.w, f.h)
+	distance := InsideDistance(mask, f.w, f.h)
 	f.sink = make([]float64, len(mask))
 	for i, t := range distance {
 		u := math.Min(t, d) / d
