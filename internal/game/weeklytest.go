@@ -145,10 +145,10 @@ func (g *Game) weeklyTestReplay() bool {
 	return !g.weeklyTest.on || g.replays < weeklyTestPlays-1
 }
 
-// sessionDone is how many questions of the lesson or session are
+// sessionAnswered is how many questions of the lesson or session are
 // answered; in Vekeprøve that is counted apart, as its answers are told
 // only at the end.
-func (g *Game) sessionDone() int {
+func (g *Game) sessionAnswered() int {
 	if g.weeklyTest.on {
 		return g.weeklyTest.at
 	}

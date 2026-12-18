@@ -156,7 +156,7 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 	ts := look.TextScale()
 	// the glyph: two cards, one behind the other
 	cw, ch := 14*ts, 19*ts
-	done := g.sessionDone()
+	done := g.sessionAnswered()
 	left := fmt.Sprint(n - done)
 	w := cw + 5*ts + 12 + g.WidthIn(g.DigitFont, left, 30) // glyph and number, centred
 	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
