@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 	"go/format"
-	"os"
 	"strconv"
 	"strings"
 )
@@ -44,5 +43,5 @@ func writeCatalog(texts []entry) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(catalogFile, src, 0o644)
+	return save(catalogFile, src)
 }
