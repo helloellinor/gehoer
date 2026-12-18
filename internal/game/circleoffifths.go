@@ -128,19 +128,19 @@ func (g *Game) circleRect() rl.Rectangle {
 	if g.screen == screenKeySig {
 		return g.keySigLayout().circle // keysignatures.go
 	}
-	if look.Touch && portrait() {
+	if look.Touch && look.Portrait() {
 		return g.phone().answers
 	}
 	if look.Touch {
 		// lying down height is scarce: all of the panel but a rim
 		p := g.phone().panel
-		const rim = pad / 2
+		const rim = look.Pad / 2
 		return rl.NewRectangle(p.X+rim, p.Y+rim,
 			p.Width-2*rim, p.Height-2*rim)
 	}
 	// the right half; the staff has the left (Sak 226)
 	st := g.macStaff()
-	half := float32(ScreenWidth) / 2
+	half := float32(look.ScreenWidth) / 2
 	return rl.NewRectangle(half, st.Y, half-margin, st.Height)
 }
 
@@ -207,7 +207,7 @@ func (g *Game) drawCircleBoard() {
 		if taken[[2]int{p, ring}] {
 			if isHome {
 				rim := grow(r, 1.12)
-				drawShape(rim, roundCorners(rim, 1), look.Star)
+				look.DrawShape(rim, roundCorners(rim, 1), look.Star)
 			}
 			continue
 		}
@@ -218,13 +218,13 @@ func (g *Game) drawCircleBoard() {
 		if isHome {
 			fill, ink = look.Star, look.OnStar
 		}
-		drawShape(r, round, fill)
+		look.DrawShape(r, round, fill)
 		// the name never taller than fits its disc
 		f, size := g.buttonFont, min(24, 0.4*r.Height)
 		for size > 12 && g.widthIn(f, name, size) > r.Width-16 {
 			size--
 		}
-		y := r.Y + (r.Height-size*textScale())/2
+		y := r.Y + (r.Height-size*look.TextScale())/2
 		g.centredIn(f, name, r.X+r.Width/2, y, size, ink)
 	}
 }
@@ -260,7 +260,7 @@ func (g *Game) drawCircleGlow() {
 				float32(i+1) / layers)
 			out := rl.NewRectangle(r.X-s/2, r.Y-s/2, r.Width+s,
 				r.Height+s)
-			drawShape(out, roundCorners(out, 1), c)
+			look.DrawShape(out, roundCorners(out, 1), c)
 		}
 	}
 }

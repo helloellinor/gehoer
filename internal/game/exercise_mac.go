@@ -64,9 +64,9 @@ func (g *Game) styleLabel() string { return styleNames[g.style] } // a press goe
 func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
 	titleFont := g.titleFont
 	left := float32(margin)
-	room := ScreenWidth - margin - left
+	room := look.ScreenWidth - margin - left
 	if g.mode != modeListen {
-		room = g.macStatusLeft() - left - pad
+		room = g.macStatusLeft() - left - look.Pad
 	}
 	bubble := func(size float32) float32 { // «Lytt» before the title, listening
 		if g.mode != modeListen {
@@ -84,18 +84,18 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	}
 	escX := left // the back button keeps to the margin, under the bubble
 	left += bubble(size)
-	block := rl.NewRectangle(left, y, max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, 20)), size*textScale()+8+20*textScale())
+	block := rl.NewRectangle(left, y, max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, 20)), size*look.TextScale()+8+20*look.TextScale())
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.widthIn(titleFont, title, size)
-		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*textScale()/2)
-		g.textIn(titleFont, title, left-(g.widthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*textScale()/2, ls, ink)
-		g.text(subtitle, left, y+size*textScale()+8, 20, look.Muted)
+		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*look.TextScale()/2)
+		g.textIn(titleFont, title, left-(g.widthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*look.TextScale()/2, ls, ink)
+		g.text(subtitle, left, y+size*look.TextScale()+8, 20, look.Muted)
 		// the back button escGap under the last ink: the title's
 		// capitals, or the line under it when there is one
 		under := margin + g.capHeight(titleFont, size)
 		if subtitle != "" {
-			sy := y + size*textScale() + 8
+			sy := y + size*look.TextScale() + 8
 			under = sy + g.capOffsetIn(g.textFont, 20) +
 				g.capHeight(g.textFont, 20)
 		}

@@ -23,7 +23,7 @@ import (
 // puffKey is everything that makes a sticker look as it does, but where.
 type puffKey struct {
 	w, h     float32
-	c        corners
+	c        look.Corners
 	col      puffColours
 	glow     rl.Color
 	strength float32

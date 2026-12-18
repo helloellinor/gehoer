@@ -69,7 +69,7 @@ func (g *kit) loadFonts() {
 
 // textIn draws s in the given font, scaled like all text.
 func (g *kit) textIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
-	rl.DrawTextEx(f, g.tr(s), rl.NewVector2(x, y), size*textScale(), 0, color)
+	rl.DrawTextEx(f, g.tr(s), rl.NewVector2(x, y), size*look.TextScale(), 0, color)
 }
 
 // drawLetters draws s as it is, never put into another language: for
@@ -77,11 +77,11 @@ func (g *kit) textIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
 // can be a word of its own in the word list: the lone h of «this» was
 // the tone H, and came out as B, «tBis» (Sak 213).
 func drawLetters(f rl.Font, s string, x, y, size float32, c rl.Color) {
-	rl.DrawTextEx(f, s, rl.NewVector2(x, y), size*textScale(), 0, c)
+	rl.DrawTextEx(f, s, rl.NewVector2(x, y), size*look.TextScale(), 0, c)
 }
 
 func (g *kit) widthIn(f rl.Font, s string, size float32) float32 {
-	return measure(f, g.tr(s), size*textScale())
+	return measure(f, g.tr(s), size*look.TextScale())
 }
 
 // widthKey names a text in a font.
@@ -124,7 +124,7 @@ func (g *kit) digits(s string, x, y, size float32, color rl.Color) {
 // gehorSize is the size of the name on the home screen: larger than other titles.
 func gehorSize() float32 {
 	switch {
-	case look.Touch && portrait():
+	case look.Touch && look.Portrait():
 		return dial("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
 	case look.Touch:
 		return dial("heim.logo.liggjande", 62, 20, 90)
@@ -141,7 +141,7 @@ const logoFontPath = "assets/fonts/hus/UnionGothic-Logo.ttf"
 // height of the «e», so the E line lies on the baseline and the H line on
 // the top of the «e».
 func (g *kit) gehorSpace(size float32) float32 {
-	scale := size * textScale() / float32(g.logoFont.BaseSize)
+	scale := size * look.TextScale() / float32(g.logoFont.BaseSize)
 	return rl.GetGlyphAtlasRec(g.logoFont, 'e').Height * scale * 0.97 / 2
 }
 
@@ -166,7 +166,7 @@ func (g *kit) gehorAbove(size float32) float32 {
 // five lines a clef's space apart, the E line on the letters' baseline.
 // Round the letters «ehør» the lines are rubbed out, so they stand free on
 // paper, the colour behind them; only the clef sits on the staff.
-func (g *kit) drawGehorStaff(within rl.Rectangle, c corners, x, base, size float32, paper rl.Color, final bool) {
+func (g *kit) drawGehorStaff(within rl.Rectangle, c look.Corners, x, base, size float32, paper rl.Color, final bool) {
 	if g.clefFont.Texture.ID == 0 || g.logoFont.Texture.ID == 0 {
 		return
 	}
@@ -220,7 +220,7 @@ func (g *kit) staffThick() float32 { return max(1, g.gehorSpace(gehorSize())*0.1
 
 func (g *kit) drawGehor(x, base, size float32, color rl.Color) {
 	if g.clefFont.Texture.ID == 0 || g.logoFont.Texture.ID == 0 {
-		g.title("Gehør", x, base-size*textScale()*0.8, size, color)
+		g.title("Gehør", x, base-size*look.TextScale()*0.8, size, color)
 		return
 	}
 	if t, l, ok := g.puffyLogo(size, color); ok {
@@ -249,7 +249,7 @@ type gehorParts struct {
 }
 
 func (g *kit) gehorParts(x, base, size float32, f, cf rl.Font) gehorParts {
-	scale := size * textScale() / float32(f.BaseSize)
+	scale := size * look.TextScale() / float32(f.BaseSize)
 	e := rl.GetGlyphInfo(f, 'e')
 	hh := rl.GetGlyphInfo(f, 'h')
 	eRec := rl.GetGlyphAtlasRec(f, 'e')
@@ -269,7 +269,7 @@ func (g *kit) gehorParts(x, base, size float32, f, cf rl.Font) gehorParts {
 	// ink to ink between two letters: what «e» leaves on its right and «h» on its left
 	gap := (float32(e.AdvanceX) - float32(e.OffsetX) - eRec.Width + float32(hh.OffsetX)) * scale
 	text := rl.NewVector2(inkRight+gap-float32(e.OffsetX)*scale, base-baseFromTop)
-	ts := size * textScale()
+	ts := size * look.TextScale()
 	right := text.X + rl.MeasureTextEx(f, "ehør", ts, 0).X
 	top, bottom := gLine-clefAbove*space, gLine+clefBelow*space
 	return gehorParts{

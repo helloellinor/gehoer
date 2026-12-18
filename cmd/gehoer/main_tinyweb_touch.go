@@ -15,6 +15,7 @@ import "C"
 
 import (
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -55,7 +56,7 @@ func fingers() {
 		return at, C.gehoer_finger_down() != 0
 	}
 	game.Cutout = cutout
-	game.ScreenCorner = screenCorner
+	look.ScreenCorner = screenCorner
 	game.Haptic = func(kind int) { C.gehoer_vibrate(C.int(10 + 10*kind)) }
 }
 

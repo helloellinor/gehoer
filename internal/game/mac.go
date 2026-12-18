@@ -21,7 +21,7 @@ func (g *Game) macStaff() rl.Rectangle {
 		// staff on the left, the circle beside it
 		return rl.NewRectangle(margin, y, w, g.macBlock())
 	}
-	return nudged("notelinjer", rl.NewRectangle((ScreenWidth-w)/2, y, w, g.macBlock()))
+	return nudged("notelinjer", rl.NewRectangle((look.ScreenWidth-w)/2, y, w, g.macBlock()))
 }
 
 // macBlock is the height of the staff's room; in a circle lesson the
@@ -45,7 +45,7 @@ func (g *Game) macBlock() float32 {
 // the piano gives way. It gives the staff's top, the piano's height, and
 // where the answers begin.
 func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
-	ts := textScale()
+	ts := look.TextScale()
 	top := macTitleY(g.titleFont, macExerciseTitle) + macExerciseTitle*ts + 8 + 20*ts + 8 // under the title and its line
 	bottom := float32(macControlsY - buttonGap)
 	cols := g.macColumns()
@@ -115,7 +115,7 @@ func (g *core) macHomeRow() (gear, streak, stars float32) {
 		return 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(n),
 			macDigits)
 	}
-	stars = ScreenWidth - margin - part(p.Stars)
+	stars = look.ScreenWidth - margin - part(p.Stars)
 	streak = stars - macGap - part(p.StreakDays)
 	gear = streak - macGap - 2*r
 	return
@@ -134,7 +134,7 @@ func (g *core) drawMacHomeStatus() {
 	p := g.progress
 	p.rollDay()
 	const r = macGlyph
-	ts := textScale()
+	ts := look.TextScale()
 	cy := g.macHomeMid()
 	num := func(s string, x float32, ink rl.Color) { g.digits(s, x, cy-macDigits*ts/2, macDigits, ink) }
 
@@ -166,7 +166,7 @@ func (g *core) drawMacHomeStatus() {
 	// the gear: a glyph to press, blue under the pointer
 	// in the name's satin metal (satin.go) when at rest
 	key := sugarKey{filled: true, gear: true, satin: homeMetal}
-	if rl.CheckCollisionPointRec(mousePos(), gear) {
+	if rl.CheckCollisionPointRec(look.MousePos(), gear) {
 		key = sugarKey{c: look.Blue, filled: true, gear: true}
 	}
 	drawSugar(gear.X+gear.Width/2, cy, float32(r), key, rl.White)
@@ -210,7 +210,7 @@ type macItem struct {
 // macStatus is what stands in the row, left to right.
 func (g *Game) macStatus(now float64) []macItem {
 	const r = macGlyph
-	ts := textScale()
+	ts := look.TextScale()
 	num := func(s string, x, cy, f float32, ink rl.Color) {
 		g.digits(s, x, cy-macDigits*f*ts/2, macDigits*f, ink)
 	}
@@ -245,7 +245,7 @@ func (g *Game) macStatus(now float64) []macItem {
 			side := float32(2*r + 16)
 			macEditRect = rl.NewRectangle(x-8, cy-side/2, side, side)
 			ink := look.Ink
-			if g.editing || rl.CheckCollisionPointRec(mousePos(), macEditRect) {
+			if g.editing || rl.CheckCollisionPointRec(look.MousePos(), macEditRect) {
 				ink = look.Blue
 			}
 			drawPencil(x+r, cy, 2*r*1.1, ink)
@@ -286,7 +286,7 @@ func (g *Game) macStatus(now float64) []macItem {
 		}
 		// the corners of the Mac's buttons, not softer (Sak 161)
 		const k = 0.25 * buttonH / 2
-		round := corners{k, k, k, k}
+		round := look.Corners{k, k, k, k}
 		// the box stands still; only the number and the note beat
 		fill := g.drawComboBox(base, base, round, &note, now,
 			false)
@@ -319,7 +319,7 @@ func (g *Game) macStatusLeft() float32 {
 		w += it.w
 	}
 	w += macGap * float32(len(items)-1)
-	return ScreenWidth - margin - w + nudges["mac/status"].X
+	return look.ScreenWidth - margin - w + nudges["mac/status"].X
 }
 
 // drawMacStatus draws the status row, its middle level with the middle of
@@ -327,7 +327,7 @@ func (g *Game) macStatusLeft() float32 {
 func (g *Game) drawMacStatus(now float64) {
 	cy := margin + g.capHeight(g.titleFont, macExerciseTitle)/2
 	x := g.macStatusLeft()
-	d := moved("status", rl.NewRectangle(x-nudges["mac/status"].X, cy-24, ScreenWidth-margin-x+nudges["mac/status"].X, 48))
+	d := moved("status", rl.NewRectangle(x-nudges["mac/status"].X, cy-24, look.ScreenWidth-margin-x+nudges["mac/status"].X, 48))
 	cy += d.Y
 	for _, it := range g.macStatus(now) {
 		it.draw(x, cy)

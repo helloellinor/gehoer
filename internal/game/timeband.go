@@ -96,7 +96,7 @@ func loadBandShader() {
 // drawBandShader draws a band h high along the bottom of panel, of the
 // colour track, with fill over the share f of it from the left; and tells
 // whether it could.
-func drawBandShader(panel rl.Rectangle, c corners, h, f float32, track, fill rl.Color) bool {
+func drawBandShader(panel rl.Rectangle, c look.Corners, h, f float32, track, fill rl.Color) bool {
 	loadBandShader()
 	if bandState < 0 {
 		return false

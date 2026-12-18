@@ -43,17 +43,17 @@ func (g *core) newerButton() button {
 	if NewerBusy() {
 		label = "Hentar …"
 	}
-	w := g.textWidth("Ny versjon", 22) + 2*pad
+	w := g.textWidth("Ny versjon", 22) + 2*look.Pad
 	if !look.Touch {
 		h := float32(44)
 		right := g.macStatusRowLeft() - macGap
 		return button{rect: rl.NewRectangle(right-w, g.macHomeMid()-h/2, w, h), label: label, size: 22,
-			corners: corners{h / 2, h / 2, h / 2, h / 2}}
+			corners: look.Corners{h / 2, h / 2, h / 2, h / 2}}
 	}
 	gear := g.gearButton().rect
-	h := min(gear.Height, 56*textScale())
-	r := rl.NewRectangle(gear.X-pad-w, gear.Y+(gear.Height-h)/2, w, h)
-	return button{rect: r, label: label, size: 22, corners: corners{h / 2, h / 2, h / 2, h / 2}, onPanel: true}
+	h := min(gear.Height, 56*look.TextScale())
+	r := rl.NewRectangle(gear.X-look.Pad-w, gear.Y+(gear.Height-h)/2, w, h)
+	return button{rect: r, label: label, size: 22, corners: look.Corners{h / 2, h / 2, h / 2, h / 2}, onPanel: true}
 }
 
 // drawNewer draws the button when there is a newer version.

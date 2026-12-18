@@ -283,6 +283,7 @@ import (
 
 	"gehoer"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -319,10 +320,10 @@ func prepare() (width, height int32) {
 	if f, err := os.Create(crash); err == nil {
 		debug.SetCrashOutput(f, debug.CrashOptions{})
 	}
-	game.WindowSize = windowSize
-	game.DarkMode = func() bool { return C.nightMode() != 0 }
+	look.WindowSize = windowSize
+	look.DarkMode = func() bool { return C.nightMode() != 0 }
 	game.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
-	game.DrawScale = func() float32 { return 1 } // windowSize is in the phone's pixels
+	look.DrawScale = func() float32 { return 1 } // windowSize is in the phone's pixels
 	game.Haptic = func(kind int) { C.haptic(C.int(kind)) }
 	game.Back = func() bool { return C.takeBacks() > 0 }
 	game.NewerVersion = func() bool { return C.hasNewer() != 0 }
@@ -355,7 +356,7 @@ func prepare() (width, height int32) {
 		}
 		return out
 	}
-	game.ScreenCorner = func() float32 { readInsets(); return float32(corner) }
+	look.ScreenCorner = func() float32 { readInsets(); return float32(corner) }
 	game.Cutout = func() [4]float32 {
 		readInsets()
 		return [4]float32{float32(cut[0]), float32(cut[1]), float32(cut[2]), float32(cut[3])}

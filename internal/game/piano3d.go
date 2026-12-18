@@ -427,8 +427,8 @@ func (g *Game) keyColoured(k pianoKey3D) bool {
 func (g *Game) renderPiano() {
 	look.FollowTheme() // before the frame: the case's wood follows the theme
 	r := g.pianoRect()
-	scale, _ := viewScale()
-	scale *= DrawScale() // sharp on a Retina screen: as many pixels as are shown
+	scale, _ := look.ViewScale()
+	scale *= look.DrawScale() // sharp on a Retina screen: as many pixels as are shown
 	w, h := int32(r.Width*scale), int32(r.Height*scale)
 	if w <= 0 || h <= 0 {
 		return
@@ -947,14 +947,14 @@ func (g *Game) pianoRect() rl.Rectangle {
 	// wide, centred on the window, and between the staff above and the
 	// answers below with the same room on both sides: more than the answers
 	// stand apart, so the wood does not read as one more row of them
-	w := min(1000, (ScreenWidth-2*margin)*dial("mac.piano.breidd", 0.85, 0.3, 1))
+	w := min(1000, (look.ScreenWidth-2*margin)*dial("mac.piano.breidd", 0.85, 0.3, 1))
 	st := g.macStaff()
 	above := st.Y + st.Height
 	if g.bandCanvas.Height > 0 {
 		above = max(above, g.bandCanvas.Y+g.bandCanvas.Height) // the band over the hidden notes reaches lower
 	}
 	room := dial("mac.piano.luft", 24, 6, 60)
-	r := pianoBetween((ScreenWidth-w)/2, w, above+room, g.macAnswersTop()-room)
+	r := pianoBetween((look.ScreenWidth-w)/2, w, above+room, g.macAnswersTop()-room)
 	return nudged("piano", r)
 }
 
@@ -994,7 +994,7 @@ func (g *Game) RenderPiano() {
 // pianoFrontY is where the bottom of the case's front is drawn on
 // the canvas, when the piano is drawn into r.
 func pianoFrontY(r rl.Rectangle) float32 {
-	scale, _ := viewScale()
+	scale, _ := look.ViewScale()
 	w, h := int32(r.Width*scale), int32(r.Height*scale)
 	if w <= 0 || h <= 0 {
 		return r.Y + r.Height
@@ -1009,7 +1009,7 @@ func pianoFrontY(r rl.Rectangle) float32 {
 func pianoViewTo(x, w, top, bottom float32) rl.Rectangle {
 	// the phone's layout asks for it many times a frame, and each answer
 	// asks the camera over and over: worked out once for each place
-	scale, _ := viewScale()
+	scale, _ := look.ViewScale()
 	key := [5]float32{x, w, top, bottom, scale}
 	if r, ok := pianoViews[key]; ok {
 		return r

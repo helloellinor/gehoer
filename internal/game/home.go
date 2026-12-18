@@ -15,39 +15,39 @@ import (
 func (g *core) homeCards() []button {
 	h, gap := float32(176), float32(22)
 	cols := 2
-	if look.Touch && portrait() {
+	if look.Touch && look.Portrait() {
 		cols = 1
 	} else if look.Touch && g.topGroups()+4 > 6 {
 		cols = 3 // lying down: more than three rows would squeeze the text
 	}
-	w := (ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
+	w := (look.ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
 	top, left, colGap := g.homeTop(), float32(margin), float32(30) // under the staff and its room
 	if !look.Touch && g.topGroups()+4 > 6 {
 		cols = 3 // three rows fit the window
 	}
 	sub := g.homeGroup >= 0 || g.atPerformance
-	if sub && !(look.Touch && portrait()) {
+	if sub && !(look.Touch && look.Portrait()) {
 		cols = 3 // a group's own home: its cards in one row
 	}
-	w = (ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
+	w = (look.ScreenWidth - 2*margin - 30*float32(cols-1)) / float32(cols)
 	labels := g.homeLabels()
 	cells := len(labels)
 	if !look.Touch {
 		// the rows fit between the staff's room and the margin at the foot
 		rows := float32((cells + cols - 1) / cols)
-		h = min(h, (ScreenHeight-margin-top-(rows-1)*gap)/rows)
+		h = min(h, (look.ScreenHeight-margin-top-(rows-1)*gap)/rows)
 	}
 	var cards []button
 	if look.Touch {
 		// all on one screen under the header, out to the edges
-		top, left, colGap, gap = g.homeTop(), margin2, pad, pad
+		top, left, colGap, gap = g.homeTop(), margin2, look.Pad, look.Pad
 		area := g.homeArea()
 		left = area.X
 		// the last row as far from the bottom edge as the cards are from the
 		// side, so the bottom corners can be concentric with the screen's
 		height := func(cols int) float32 {
 			rows := float32((cells + cols - 1) / cols)
-			return min(260, (ScreenHeight-top-area.X-(rows-1)*gap)/rows)
+			return min(260, (look.ScreenHeight-top-area.X-(rows-1)*gap)/rows)
 		}
 		w = (area.Width - colGap*float32(cols-1)) / float32(cols)
 		h = height(cols)
@@ -135,23 +135,23 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 		sp := g.gehorSpace(size)
 		rise := -ink.Y - 4*sp
 		name := "heim.notelinjer.marg.liggjande"
-		if portrait() {
+		if look.Portrait() {
 			name = "heim.notelinjer.marg.ståande"
 		}
 		// tight: the clef's rise and half a gap over the top line, as much
 		// under the bottom one
-		m := dial(name, float32(math.Round(float64(rise+pad/2))), 0, 160)
+		m := dial(name, float32(math.Round(float64(rise+look.Pad/2))), 0, 160)
 		base = h.panel.Y + m + 4*sp
 		nameTop = base - above
 		h.panel.Height = base + m - h.panel.Y
-		if portrait() {
+		if look.Portrait() {
 			// upright: name and staff a bit lower, even gaps
 			// over and under; the panel's bottom stays put
 			ned := dial("heim.logo.ned.ståande", 24, 0, 80)
 			base += ned
 			nameTop += ned
 		}
-		if !portrait() {
+		if !look.Portrait() {
 			// lying down, the buttons rest on the staff's lowest line, as notes do
 			dy := base - (h.stars.rect.Y + h.stars.rect.Height)
 			h.stars.rect.Y += dy
@@ -159,7 +159,7 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 		}
 		return
 	}
-	if !portrait() {
+	if !look.Portrait() {
 		// on the Mac the room above is to the staff's top line, not the
 		// clef's top: the clef rises into that room, as it does over any
 		// staff, and the staff does not float low; a hair higher, half a
@@ -170,7 +170,7 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 	}
 	nameTop = base - above
 	h.panel.Height = base + L - h.panel.Y
-	if portrait() {
+	if look.Portrait() {
 		return
 	}
 	// lying down, the buttons rest on the staff's lowest line, as notes do
@@ -185,9 +185,9 @@ func (g *core) logoX() float32 {
 	if !look.Touch {
 		return margin
 	}
-	a := menuAreaFrom(ScreenHeight / 2) // measured where no camera hole narrows it
-	if portrait() {
-		return max(a.X, corner()-panelRound) // as homeArea
+	a := menuAreaFrom(look.ScreenHeight / 2) // measured where no camera hole narrows it
+	if look.Portrait() {
+		return max(a.X, look.Corner()-panelRound) // as homeArea
 	}
 	return a.X
 }
@@ -202,21 +202,21 @@ func (g *core) homeTop() float32 {
 		return macRowTop
 	}
 	h, nameTop := g.homeHeader()
-	top := h.panel.Y + h.panel.Height + pad
+	top := h.panel.Y + h.panel.Height + look.Pad
 	if !look.Touch {
 		// no paper on the Mac: the room under the staff is the gap itself
 		top = h.panel.Y + h.panel.Height
 	}
-	if look.Touch && !portrait() {
+	if look.Touch && !look.Portrait() {
 		info, _ := g.homeColumn()
-		top = max(top, info.Y+info.Height+pad)
+		top = max(top, info.Y+info.Height+look.Pad)
 	}
-	if look.Touch && portrait() {
+	if look.Touch && look.Portrait() {
 		// below the clef's tail and the buttons, which hang off the paper
 		sp := g.gehorSpace(gehorSize())
 		tail := nameTop + (clefAbove+clefBelow)*sp
 		_, gear := g.homeColumn()
-		top = max(top, tail+pad/2, gear.Y+gear.Height+pad)
+		top = max(top, tail+look.Pad/2, gear.Y+gear.Height+look.Pad)
 	}
 	return top
 }
@@ -225,11 +225,11 @@ func (g *core) homeTop() float32 {
 // with room on both sides (as asked in Flytt, 2026-12-07).
 func (g *core) homeArea() rl.Rectangle {
 	a := menuAreaFrom(g.homeTop())
-	if look.Touch && portrait() {
+	if look.Touch && look.Portrait() {
 		// as far in from the screen's edges as makes the bottom corners
 		// concentric with the screen's and as round as the cards' others:
 		// the screen's radius less the cards'
-		edge := max(a.X, corner()-panelRound)
+		edge := max(a.X, look.Corner()-panelRound)
 		a.Width -= 2 * (edge - a.X)
 		a.X = edge
 	}
@@ -260,7 +260,7 @@ func (g *core) drawHome() {
 		// the staff runs from the window's edge to just short of the status
 		end := g.macHomeStatusLeft() - macGap
 		// and it ends as a piece does, with a final barline
-		g.drawGehorStaff(rl.NewRectangle(0, 0, end, ScreenHeight), corners{}, margin, base, gehorSize(), look.Background, true)
+		g.drawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight), look.Corners{}, margin, base, gehorSize(), look.Background, true)
 		g.drawGehor(margin, base, gehorSize(), look.InkFill)
 		g.drawBeta(margin, base, gehorSize())
 		g.drawMacHomeStatus()
@@ -357,10 +357,10 @@ func (g *core) drawHome() {
 		}
 		cc := roundCorners(b.rect, 0.1)
 		if look.Touch {
-			cc = concentricCorners(b.rect, panelRound)
+			cc = look.ConcentricCorners(b.rect, panelRound)
 		}
 		if off {
-			drawShape(b.rect, cc, fill)
+			look.DrawShape(b.rect, cc, fill)
 		} else {
 			down := held(b)
 			drawPuffy(b.rect, cc, fill, down)
@@ -392,28 +392,28 @@ func (g *core) drawHome() {
 		}
 		g.title(b.label, x, b.rect.Y+in-g.capOffset(tsOwn), tsOwn, ink)
 		if g.isGame(i) {
-			rowY := y + ts*textScale() + 14
+			rowY := y + ts*look.TextScale() + 14
 			g.drawRankLine(g.progress.XP, x, rowY, 0, size, look.StarOnInk)
-			c := corners{8.8, 8.8, 8.8, 8.8} // as DrawRectangleRounded(0.1) draws it
+			c := look.Corners{8.8, 8.8, 8.8, 8.8} // as DrawRectangleRounded(0.1) draws it
 			if look.Touch {
-				c = concentricCorners(b.rect, panelRound)
+				c = look.ConcentricCorners(b.rect, panelRound)
 			}
 			// the track a step toward the text's colour: lighter on the
 			// black card, darker on the pale grey one in the dark
-			drawBand(b.rect, c, 14, 1, look.Mix(look.InkFill, look.OnInk, 0.18))
-			drawBand(b.rect, c, 14, rankShare(g.progress.XP), look.Star)
+			look.DrawBand(b.rect, c, 14, 1, look.Mix(look.InkFill, look.OnInk, 0.18))
+			look.DrawBand(b.rect, c, 14, rankShare(g.progress.XP), look.Star)
 			// the hearts beside the title; the record big on the rank's row,
 			// right, for all to see and to beat
-			r := 12 * textScale()
+			r := 12 * look.TextScale()
 			hx := x + g.widthIn(g.titleFont, b.label, ts) + 18
 			for k := 0; k < maxLives; k++ {
-				drawSugarHeart(hx+r+float32(k)*(2*r+8), y+ts*textScale()/2, r, look.Wrong, true)
+				drawSugarHeart(hx+r+float32(k)*(2*r+8), y+ts*look.TextScale()/2, r, look.Wrong, true)
 			}
 			if best := g.progress.Scores["spel"]; best > 0 {
 				right := b.rect.X + b.rect.Width - in
 				num := fmt.Sprint(best)
 				nw := g.widthIn(g.digitFont, num, 34)
-				ny := rowY + (size-34)*textScale()/2
+				ny := rowY + (size-34)*look.TextScale()/2
 				g.digits(num, right-nw, ny, 34, look.StarOnInk)
 				g.textRight("rekord", right-nw-12, rowY, size, look.Mix(look.OnInk, look.InkFill, 0.25))
 			}
@@ -424,10 +424,10 @@ func (g *core) drawHome() {
 		}
 		// the description keeps clear of the status line: on a small card
 		// it steps down in size until it fits above it
-		aboutY := y + ts*textScale() + cardGap
+		aboutY := y + ts*look.TextScale() + cardGap
 		statusY := aboutY
 		if about != "" {
-			statusY += float32(subLines(about, size, b.rect.Width-2*in))*size*1.3*textScale() + cardGap
+			statusY += float32(subLines(about, size, b.rect.Width-2*in))*size*1.3*look.TextScale() + cardGap
 		}
 		aboutInk := look.Muted
 		if kind == homeReview && !off {
@@ -444,7 +444,7 @@ func (g *core) drawHome() {
 			// the share of the lessons passed, as the bottom edge
 			cc := roundCorners(b.rect, 0.1)
 			if look.Touch {
-				cc = concentricCorners(b.rect, panelRound)
+				cc = look.ConcentricCorners(b.rect, panelRound)
 			}
 			// a group: the share of all its programs' lessons
 			progs := []int{p}
@@ -456,8 +456,8 @@ func (g *core) drawHome() {
 				passed += g.progress.passed(g.programs[q])
 				total += len(g.programs[q].Lessons)
 			}
-			drawBand(b.rect, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
-			drawBand(b.rect, cc, 10,
+			look.DrawBand(b.rect, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
+			look.DrawBand(b.rect, cc, 10,
 				float32(passed)/float32(total), look.Right)
 		}
 	}
@@ -489,7 +489,7 @@ const cardMinMargin = 12
 // cardContentH is the height of what stands on home card i.
 // withAbout counts the description in.
 func (g *core) cardContentH(i int, b button, titleSize, size float32, withAbout bool) float32 {
-	ts := textScale()
+	ts := look.TextScale()
 	if g.isGame(i) {
 		return titleSize*ts + 14 + size*ts // the game: title and the rank's row
 	}
@@ -521,7 +521,7 @@ func (g *core) cardTitleSize(cards []button) float32 {
 		for i, b := range cards {
 			w := g.widthIn(g.titleFont, b.label, size)
 			if g.isGame(i) {
-				r := 12 * textScale()
+				r := 12 * look.TextScale()
 				w += 18 + float32(maxLives)*(2*r+8)
 			}
 			if b.rect.Width < cards[0].rect.Width*0.75 {

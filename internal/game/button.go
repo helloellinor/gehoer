@@ -166,7 +166,7 @@ func steps(v float32) int {
 }
 
 // drawButtonShade lays the shape's light and shade over the button r.
-func drawButtonShade(r rl.Rectangle, c corners, shadeKind int) {
+func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
 	// the same rounded edge on a button of any size: by its size, a
 	// large button's edge was broad and slack (2026-12-11)
 	edge := float32(buttonEdge)

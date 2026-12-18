@@ -71,7 +71,7 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 	if g.noteFont().Texture.ID == 0 {
 		return
 	}
-	in := float32(pad)
+	in := float32(look.Pad)
 	thin := max(1.5, 0.12*sp)
 	left, right := s.X+in, s.X+s.Width-in
 	staff := rl.NewRectangle(left, line-thin/2, right-left, thin)

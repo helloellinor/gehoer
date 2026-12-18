@@ -204,7 +204,7 @@ func (g *Game) maybeGold() {
 }
 
 // drawGoldRim lays a gold edge around the answers of a gold question.
-func (g *Game) drawGoldRim(r rl.Rectangle, c corners, now float64) {
+func (g *Game) drawGoldRim(r rl.Rectangle, c look.Corners, now float64) {
 	if !g.blitz.golden {
 		return
 	}
@@ -216,7 +216,7 @@ func (g *Game) drawGoldRim(r rl.Rectangle, c corners, now float64) {
 	for i := range cc {
 		cc[i] += w
 	}
-	drawShape(rl.NewRectangle(r.X-w, r.Y-w, r.Width+2*w, r.Height+2*w), cc, gold)
+	look.DrawShape(rl.NewRectangle(r.X-w, r.Y-w, r.Width+2*w, r.Height+2*w), cc, gold)
 }
 
 // ---- the streak on the home screen ----

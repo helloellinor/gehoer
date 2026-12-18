@@ -29,7 +29,7 @@ func init() {
 			if !page.Get("gehoerTest").Truthy() {
 				return nil
 			}
-			c, k := viewCamera(), phonePixels(page)
+			c, k := look.ViewCamera(), phonePixels(page)
 			middle := func(r rl.Rectangle) (float32, float32) {
 				x := (r.X+r.Width/2)*c.Zoom + c.Offset.X
 				y := (r.Y+r.Height/2)*c.Zoom + c.Offset.Y
