@@ -199,7 +199,9 @@ export async function start(box) {
   // space above the letters' baseline (here the bottom line), and the clef
   // as far from the «e» as one letter from the next. It resolves when done.
   async function logo() {
-    const union = new FontFace("Gehør Logo", "url(UnionGothic-Logo.ttf)");
+    // Ubuntu when Union Gothic, which is licensed, is not in the build
+    const union = new FontFace("Gehør Logo",
+      "url(UnionGothic-Logo.ttf), url(Ubuntu-M.ttf)");
     document.fonts.add(await union.load());
     const m = document.createElement("canvas").getContext("2d");
     m.font = `${4 * SPACE}px Leland`;
