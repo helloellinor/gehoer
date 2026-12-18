@@ -26,10 +26,8 @@ go run ./cmd/texts -apply
 
 scripts/bake-assets.sh
 # the game friends play in a browser is the one built with TinyGo and
-# Emscripten, with its whole page round it (package-web.sh). The
-# older browser build (build/nett, made by bake-assets.sh above) is no
-# longer laid out; bake-assets.sh still bakes the pictures, tunes the
-# piano and draws the icon that the new one uses.
+# Emscripten, with its whole page round it (package-web.sh), from the
+# pictures, the piano and the icon bake-assets.sh makes
 scripts/package-web.sh
 scripts/package-mac.sh
 
