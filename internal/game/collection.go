@@ -9,6 +9,7 @@ import (
 	"gehoer/internal/files"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -159,8 +160,13 @@ func hasBass(k drill.Kind) bool { return k == drill.KindInterval }
 // given, by the shape that was asked. On the way it gives a card to each
 // shape answered in the bass clef before the bass clef had cards of its
 // own (its roots lie under middle c), so they come up in gjentaking too.
-func loadMastery(c *drill.CardStore) map[string]*mastery {
-	out := map[string]*mastery{}
+// began is when today's first answer was given, zero when none was: the
+// reminder rings at that time of day (reminder.go).
+func loadMastery(c *drill.CardStore) (out map[string]*mastery,
+	began time.Time) {
+	out = map[string]*mastery{}
+	now := drill.Now()
+	year, day := now.Year(), now.YearDay()
 	added := false
 	defer func() {
 		if added {
@@ -169,7 +175,7 @@ func loadMastery(c *drill.CardStore) map[string]*mastery {
 	}()
 	f, err := files.Opened(c.LogPath)
 	if err != nil {
-		return out
+		return out, began
 	}
 	defer f.Close()
 	sc := bufio.NewScanner(f)
@@ -177,6 +183,12 @@ func loadMastery(c *drill.CardStore) map[string]*mastery {
 		var r drill.AnswerRecord
 		if json.Unmarshal(sc.Bytes(), &r) != nil || r.Kind < 0 || r.Kind >= len(drill.Shapes) || r.Shape < 0 || r.Shape >= len(drill.Shapes[r.Kind]) {
 			continue
+		}
+		if began.IsZero() {
+			if t := r.Time.In(now.Location()); t.Year() == year &&
+				t.YearDay() == day {
+				began = t
+			}
 		}
 		if r.Root < 28 && r.Source != "repetisjon" && r.Style >= 0 && r.Style < int(drill.StyleCount) {
 			inBass := drill.Card{Kind: drill.Kind(r.Kind), Shape: r.Shape,
@@ -193,7 +205,7 @@ func loadMastery(c *drill.CardStore) map[string]*mastery {
 		}
 		out[key].add(r.Shape == r.Chosen)
 	}
-	return out
+	return out, began
 }
 
 // medal is the medal shape has, kept in the progress: never lower than

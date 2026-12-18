@@ -1302,6 +1302,20 @@ var catalog = []wholeText{
 		en:  "It's time for review.",
 	},
 
+	{
+		key: "Ein liten runde med øyret?",
+		nn:  "Ein liten runde med øyret?",
+		nb:  "En liten runde med øret?",
+		en:  "A quick round for your ear?",
+	},
+
+	{
+		key: "%d dagar på rad. Ein runde i dag òg?",
+		nn:  "%d dagar på rad. Ein runde i dag òg?",
+		nb:  "%d dager på rad. En runde i dag også?",
+		en:  "%d days in a row. A round today too?",
+	},
+
 	// ---- reward.go ----
 
 	{

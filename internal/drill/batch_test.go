@@ -61,3 +61,31 @@ func TestProgressBatchCoalescesWrites(t *testing.T) {
 		t.Fatalf("coalesced save lost state: %+v", reloaded)
 	}
 }
+
+// Outside gjentaking, the first answer of a day grades a card and the
+// rest of that day leave it be; a card the store lacks is not made.
+func TestReviewOnceADay(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	day := time.Date(2026, 12, 18, 9, 0, 0, 0, time.Local)
+	Now = func() time.Time { return day }
+	defer func() { Now = time.Now }()
+	c := LoadCards()
+	id := Card{Kind: KindInterval, Shape: R5}.ID()
+	c.IntroduceID(id)
+	if !c.ReviewOnce(id, fsrs.Good) {
+		t.Fatal("the first answer of the day did not grade")
+	}
+	reps := c.Cards[id].Reps
+	day = day.Add(3 * time.Hour)
+	if c.ReviewOnce(id, fsrs.Again) || c.Cards[id].Reps != reps {
+		t.Fatal("a second answer the same day graded the card")
+	}
+	day = day.Add(24 * time.Hour)
+	if !c.ReviewOnce(id, fsrs.Good) {
+		t.Fatal("the first answer of the next day did not grade")
+	}
+	if c.ReviewOnce("0/99/0", fsrs.Good) || len(c.Cards) != 1 {
+		t.Fatal("graded a card the store does not have")
+	}
+}
