@@ -43,6 +43,11 @@ type Progress struct {
 	batch     int
 	dirty     bool
 	version   int
+	// the days missed between the broken streak and the day, as last
+	// counted, with the two days they were counted from: RepairGoal is
+	// asked every frame, and dates are not read anew each time
+	missedFrom, missedTo string
+	missed               int
 }
 
 // SystemBokmal tells whether the phone, computer or browser is set to
@@ -234,18 +239,28 @@ const CatchUpDays = 3
 // each day missed. It is 0 when the streak cannot be repaired so: none
 // broke, more than CatchUpDays were missed, or today is not the day of
 // coming back.
+//
+// It is asked every frame where the goal is drawn, after RollDay, so it
+// counts from GoalDay, the day RollDay set, and reads no clock; the
+// days missed are counted once for each pair of days.
 func (p *Progress) RepairGoal(goal int) int {
 	if p.BrokenDays == 0 {
 		return 0
 	}
-	today := Today()
+	today := p.GoalDay
 	back := p.StreakDays == 0 ||
 		p.StreakDays == 1 && p.StreakLast == today
-	missed := daysBetween(p.BrokenLast, today) - 1
-	if !back || missed < 1 || missed > CatchUpDays {
+	if !back {
 		return 0
 	}
-	return goal * (missed + 1)
+	if p.missedFrom != p.BrokenLast || p.missedTo != today {
+		p.missedFrom, p.missedTo = p.BrokenLast, today
+		p.missed = daysBetween(p.BrokenLast, today) - 1
+	}
+	if p.missed < 1 || p.missed > CatchUpDays {
+		return 0
+	}
+	return goal * (p.missed + 1)
 }
 
 // Repair makes good the broken streak: the days missed count as kept,
