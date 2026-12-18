@@ -290,6 +290,11 @@ nn Inkje kort enno. Ta ein leksjon først.
 nb Intet kort ennå. Ta en leksjon først.
 en No cards yet. Take a lesson first.
 
+= Vekeprøva er klar
+nn Vekeprøva er klar
+nb Ukeprøven er klar
+en This week's test is ready
+
 = "Ingenting no. Neste kort "
 nn "Ingenting no. Neste kort "
 nb "Ingenting nå. Neste kort "
@@ -1219,6 +1224,21 @@ en Done for now.
 nn kort att
 nb kort igjen
 en cards left
+
+= Vekeprøve
+nn Vekeprøve
+nb Ukeprøve
+en Weekly test
+
+= førre veke
+nn førre veke
+nb forrige uke
+en last week
+
+= Vidare til korta?
+nn Vidare til korta?
+nb Videre til kortene?
+en On to the cards?
 
 = Neste leksjon
 nn Neste leksjon

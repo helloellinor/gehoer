@@ -366,6 +366,13 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Vekeprøva er klar",
+		nn:  "Vekeprøva er klar",
+		nb:  "Ukeprøven er klar",
+		en:  "This week's test is ready",
+	},
+
+	{
 		key: "Ingenting no. Neste kort ",
 		nn:  "Ingenting no. Neste kort ",
 		nb:  "Ingenting nå. Neste kort ",
@@ -1632,6 +1639,27 @@ var catalog = []wholeText{
 		nn:  "kort att",
 		nb:  "kort igjen",
 		en:  "cards left",
+	},
+
+	{
+		key: "Vekeprøve",
+		nn:  "Vekeprøve",
+		nb:  "Ukeprøve",
+		en:  "Weekly test",
+	},
+
+	{
+		key: "førre veke",
+		nn:  "førre veke",
+		nb:  "forrige uke",
+		en:  "last week",
+	},
+
+	{
+		key: "Vidare til korta?",
+		nn:  "Vidare til korta?",
+		nb:  "Videre til kortene?",
+		en:  "On to the cards?",
 	},
 
 	{

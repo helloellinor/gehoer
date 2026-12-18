@@ -223,4 +223,18 @@ Made by the user (2026-12-18):
   answers for each), or the teacher; freezes already held vanish. The
   word is «bøta» (Old Norse bœta, to make good).
 
-Open: 7 to 9.
+- Build 7 as «Vekeprøve», inside gjentaking (2026-12-18): once a week
+  the first gjentaking opens with it. Exam-like: every known interval
+  once, upward, all known intervals to choose from; no colour, word,
+  points or goal until the end; a question sounds at most three times.
+  The board shows the score beside last week's, then goes on to the
+  due cards. Saved as `weeklyTests` in framgang.json, logged with source
+  `weeklyTest`. Each answer grades its card as practice does (the day's
+  first only). Differs from 7 as written: the mix grows with what is
+  known, so scores of different weeks are only comparable while the
+  known intervals stay the same; answers are chosen, not played (P-F2
+  says that overstates skill); the teacher page does not show it yet.
+  To take it out: `weeklyTestDue` in internal/game/weeklytest.go
+  returns false.
+
+Open: 8 and 9.

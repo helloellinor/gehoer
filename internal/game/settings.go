@@ -281,8 +281,11 @@ func (g *core) updateSettings() {
 // PreviewSettings opens the settings page.
 func (g *Game) PreviewSettings() { g.screen = screenSettings }
 
-// reviewReady reports whether any card is due, so repetition can start.
-func (g *core) reviewReady() bool { return g.cards.DueCount(drill.Now()) > 0 }
+// reviewReady reports whether any card is due, or Vekeprøve, so
+// repetition can start.
+func (g *core) reviewReady() bool {
+	return g.cards.DueCount(drill.Now()) > 0 || g.weeklyTestDue()
+}
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {

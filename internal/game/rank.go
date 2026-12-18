@@ -156,12 +156,14 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 	ts := look.TextScale()
 	// the glyph: two cards, one behind the other
 	cw, ch := 14*ts, 19*ts
-	left := fmt.Sprint(n - len(g.results))
+	done := g.sessionDone()
+	left := fmt.Sprint(n - done)
 	w := cw + 5*ts + 12 + g.WidthIn(g.DigitFont, left, 30) // glyph and number, centred
 	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
 	drawCardStack(gx, gy, cw, ch, ts)
 	g.Digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, look.Ink)
-	look.DrawBand(r, c, chipBand, float32(len(g.results))/float32(n), look.Blue)
+	look.DrawBand(r, c, chipBand, float32(done)/float32(n),
+		look.Blue)
 }
 
 // drawCardStack draws the glyph for questions: two cards, one behind the

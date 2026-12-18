@@ -39,6 +39,10 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL lastLifeTaught:", e)
 			os.Exit(1)
 		}
+		if e := weeklyTestTaken(); e != "" {
+			fmt.Println("FAIL weeklyTestTaken:", e)
+			os.Exit(1)
+		}
 	}
 	os.Exit(m.Run())
 }

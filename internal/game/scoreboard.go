@@ -195,11 +195,23 @@ func (g *Game) drawReviewBoard() {
 	if due > 0 {
 		lines = []string{"Ein gong til?"}
 	}
-	g.drawBoard("", []boardStat{
+	heading, stats := "", []boardStat{
 		{fmt.Sprintf("%d/%d", g.right, g.total), "rette"},
 		{fmt.Sprint(g.board.bestRun), "lengste kombo"},
 		{fmt.Sprint(due), "kort att"},
-	}, func(cx, y float32, now float64) {
+	}
+	if t := g.weeklyTest; t.done {
+		// Vekeprøve: no combo, as nothing was told; last week's instead
+		heading, stats[1] = "Vekeprøve", boardStat{"–", "førre veke"}
+		if t.hadLast {
+			l := t.last
+			stats[1].n = fmt.Sprintf("%d/%d", l.Right, l.Total)
+		}
+		if due > 0 {
+			lines = []string{"Vidare til korta?"}
+		}
+	}
+	g.drawBoard(heading, stats, func(cx, y float32, now float64) {
 		const r = 11
 		g.drawQuestionPips(cx-(float32(g.sessionSize())*3*r-r)/2, y, r)
 	}, lines, again.Rect.Y, func() { g.drawEndButtons(again, home, due > 0) })

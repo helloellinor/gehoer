@@ -1,0 +1,112 @@
+package game
+
+import (
+	"fmt"
+	"os"
+
+	"gehoer/internal/drill"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
+)
+
+// weeklyTestTaken: Vekeprøve asks every known interval once and tells
+// nothing until the end (no result, no points, no goal), lets a
+// question sound three times, and then keeps its score and shows it.
+// It needs a window, so TestMain runs it; it returns what went wrong,
+// or "".
+func weeklyTestTaken() string {
+	home, _ := os.MkdirTemp("", "weeklytest")
+	defer os.RemoveAll(home)
+	oldHome := os.Getenv("HOME")
+	wd, _ := os.Getwd()
+	os.Setenv("HOME", home) // a progress of its own
+	defer os.Setenv("HOME", oldHome)
+	os.Chdir("../..") // the assets lie at the project's root
+	defer os.Chdir(wd)
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(1200, 800, "weeklytest")
+	defer rl.CloseWindow()
+	FitScreen()
+	g := New()
+	g.progress.RollDay()
+	g.progress.StreakLast = drill.Today()
+
+	if g.weeklyTestDue() {
+		return "due with no intervals known"
+	}
+	for _, s := range []int{drill.R4, drill.R5, drill.R8} {
+		c := drill.Card{Kind: drill.KindInterval, Shape: s}
+		g.cards.Introduce(c)
+		g.cards.Review(c.ID(), fsrs.Easy) // known, and not due
+	}
+	if !g.weeklyTestDue() || !g.reviewReady() {
+		return "not due with three intervals and none taken"
+	}
+
+	g.startReview()
+	g.startBlitz() // left half way, for Spel
+	if g.weeklyTest.on {
+		return "a test left half way goes on in Spel"
+	}
+	g.startReview()
+	if !g.weeklyTest.on || g.reviewTotal != 3 {
+		return fmt.Sprintf("no test in review: on %v, %d",
+			g.weeklyTest.on, g.reviewTotal)
+	}
+	goal := g.progress.GoalDone
+	for i := 0; i < 3; i++ {
+		if g.lesson.Title != "Vekeprøve" || len(g.lesson.Choices) != 3 {
+			return fmt.Sprintf("question %d: %q, %d choices", i,
+				g.lesson.Title, len(g.lesson.Choices))
+		}
+		g.replays = weeklyTestPlays - 2
+		if !g.weeklyTestReplay() {
+			return "the second replay refused"
+		}
+		g.replays = weeklyTestPlays - 1
+		if g.weeklyTestReplay() {
+			return "a fourth play allowed"
+		}
+		g.next() // Neste does not pass a question over
+		if g.weeklyTest.at != i {
+			return "Neste passed a question over"
+		}
+		g.unlockAt = 0
+		c := g.q.choice
+		if i == 2 {
+			c = (c + 1) % 3 // the last one wrong
+		}
+		g.answer(c)
+		if i < 2 && (len(g.results) != 0 || g.juice.score != 0 ||
+			g.progress.GoalDone != goal) {
+			return fmt.Sprintf("told in the test: %v, %d points, "+
+				"goal %d → %d", g.results, g.juice.score, goal,
+				g.progress.GoalDone)
+		}
+	}
+
+	if g.screen != screenReviewDone || !g.weeklyTest.done {
+		return "no board after the last question"
+	}
+	if g.right != 2 || g.total != 3 || len(g.results) != 3 {
+		return fmt.Sprintf("board: %d of %d, %v", g.right, g.total,
+			g.results)
+	}
+	if n := len(g.progress.WeeklyTests); n != 1 ||
+		g.progress.WeeklyTests[0].Right != 2 {
+		return fmt.Sprintf("kept: %v", g.progress.WeeklyTests)
+	}
+	if g.progress.GoalDone != goal+2 {
+		return fmt.Sprintf("goal %d → %d, want +2", goal,
+			g.progress.GoalDone)
+	}
+	if g.juice.score != 2*basePoints {
+		return fmt.Sprintf("%d points, want %d", g.juice.score,
+			2*basePoints)
+	}
+	if g.weeklyTestDue() || g.reviewReady() {
+		return "due again the same day"
+	}
+	return ""
+}

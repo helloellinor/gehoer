@@ -229,6 +229,9 @@ func (g *Game) updateExercise() {
 	if replayAsked && g.silent() && !g.answered {
 		replayAsked = false // nothing sounds before the answer
 	}
+	if replayAsked && !g.weeklyTestReplay() {
+		replayAsked = false // Vekeprøve: three times, no more
+	}
 	if replayAsked {
 		if !g.answered {
 			g.replays++
