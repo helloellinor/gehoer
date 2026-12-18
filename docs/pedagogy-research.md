@@ -361,6 +361,121 @@ Laypeople judge other people's singing reliably
 - Practice tests behind a login, where mistakes are stored, «gjør
   terskelen høyere» (UiT analysis 2025).
 
+### F18. Which rhythms, in which metres, in what order
+
+- **Musicificium's cards (UiT, Maria Medby Tollefsen).** Every card is
+  one bar, and the numbered sets go from easy to hard
+  ([index](https://result.uit.no/musicificium/laerematerialer/rytmekort/)).
+  The basic sets are «ordnet progressivt, med de aller enkleste
+  rytmefigurene på første side»
+  ([basic figures](https://result.uit.no/musicificium/laerematerialer/rytmekort/enkle-noteverdier-alminnelige-rytmefigurer/)).
+  - 4/4, seven sets: crotchets and quavers; quavers and semiquavers;
+    semiquaver figures; dotted crotchet and dotted minim; mixed;
+    «toslagssynkoper» 1 and 2
+    ([4/4](https://result.uit.no/musicificium/laerematerialer/rytmekort/rytmekort-i-4-4/)).
+    Set 6 holds syncopes such as quaver–crotchet–quaver–minim and
+    crotchet–crotchet–quaver–crotchet–quaver (read from the PDF).
+  - 3/4, four sets: crotchets and quavers; quavers and semiquavers;
+    semiquaver figures; dotted crotchet
+    ([3/4](https://result.uit.no/musicificium/laerematerialer/rytmekort/rytmekort-i-3-4/)).
+  - 6/8, three sets: quavers, dotted crotchet and crotchet; dotted
+    quaver; semiquavers
+    ([6/8](https://result.uit.no/musicificium/laerematerialer/rytmekort/rytmekort-i-6-8/)).
+    Set 1 has twelve bars, among them three quavers twice, dotted
+    crotchet twice, crotchet–quaver twice, and dotted-crotchet rests
+    (read from the PDF).
+  - Quaver triplets: 18 one-beat cards. They cover three quavers,
+    crotchet–quaver and quaver–crotchet, rests inside the triplet,
+    semiquavers inside it, and a dotted quaver inside it. Two cards
+    are left blank for the student's own patterns
+    ([triplet cards](https://result.uit.no/musicificium/wp-content/uploads/sites/35/2026/06/Attendelstriol-rytmekort-Musicificiumversjon.pdf)).
+- **Musicificium's card activities**
+  ([Læringsaktiviteter](https://result.uit.no/musicificium/laerematerialer/rytmekort/inspirasjon/)):
+  - «Rytmekortdiktat»: the teacher sings or taps a rhythm, the
+    students repeat it and then lay it out in cards. It has three
+    levels: lay out given cards, choose from a larger set, notate
+    with the cards as support.
+  - «Førstemann!»: one student lays out a rhythm and sings it; the
+    first to copy it correctly makes the next one.
+  - Large cards: the group walks a crotchet pulse and claps each card
+    held up. Later steps add a time signature, beat one, a named
+    beat, and finally no walking.
+- **Musicificium's quaver-triplet étude**
+  ([with explanation](https://result.uit.no/musicificium/wp-content/uploads/sites/35/2026/06/Attendelstrioletude-med-forklaring-Musicificiumversjon.pdf)).
+  - It is in 4/4. Duple bars (crotchets, quavers) alternate with
+    bars of quaver triplets. Later lines put crotchet–quaver, dotted
+    figures and semiquavers inside the triplets.
+  - The goal: «veksle presist mellom to- og tredelt underdeling».
+  - Two ways to read it. «Horisontalt»: sing while conducting or
+    tapping the pulse. «Vertikalt»: read the triplet bars alone,
+    imagined as 12/8 with the triplet marks gone.
+  - Tips:
+    - Warm up by tapping the pulse while switching between 2-, 3-
+      and 4-part subdivision, one bar each.
+    - Before each switch to triplets, put in a «blindtakt» and sing
+      the new subdivision in it.
+    - As a duet, one person sings the rhythm and the other sings the
+      subdivision.
+  - A crotchet-triplet étude in alla breve repeats the plan one level
+    up. Its tip is to start in bar 2, practise vertically, and imagine
+    a fast 3/4
+    ([crotchet triplets](https://result.uit.no/musicificium/wp-content/uploads/sites/35/2026/06/Fjerdedelstriol-alla-breve-Musiciversjon.pdf)).
+- **Telesco, «Teaching 3/8 as a prelude to teaching 6/8»**, Journal
+  of Music Theory Pedagogy e-journal
+  ([PDF](https://journals.ou.edu/jmtp/ojs/ejournal/article/download/904/1795/1815)):
+  - Students «tend to conceive of beats—all beats—as undotted notes
+    dividing in two». The dotted beat is the obstacle in compound
+    metre.
+  - Students hear the two-part and three-part divisions first,
+    written in protonotation (lines), using nursery rhymes: «Bah, Bah,
+    Black Sheep» for two parts, «Witch, witch, fell in a ditch» for
+    three, «One, Two, Buckle My Shoe» for both. Students take this
+    dictation «even before they have been introduced to time
+    signatures».
+  - The beat is played louder than the division: the left chopstick
+    taps the desk on the beat, and taps the right chopstick on the
+    divisions.
+  - Every three-part division is counted «1-trip-let», so 3/8 is
+    counted as triplets are in simple metre.
+  - The order: triplets in simple metre, then 3/8, then two bars of
+    3/8 counted as one (1-trip-let, 2-trip-let), then 6/8.
+  - The arithmetic: an undotted beat at the semiquaver level has 8
+    patterns. A dotted beat «divided, and subdivided» has 32.
+  - Counting syllables compared: Takadimi says ta-di for two parts
+    and ta-ki-da for three, with no numbers
+    ([Hoffman 1996](https://doi.org/10.71156/2994-7073.1082)).
+- **Toney 2017**, EdD dissertation, University of Georgia
+  ([PDF](https://openscholar.uga.edu/record/16272/files/toney_brian_m_201708_edd.pdf)).
+  146 high-school band students played 165 one-bar patterns, which
+  were ranked by Rasch measurement.
+  - Mean difficulty by metre (logits, higher is harder): 2/4 −0.39,
+    4/4 −0.13, 6/8 +0.89 (p. 85). Toney reads this as support for
+    Gordon's claim that duple is easier than triple.
+  - «Evenly organized rhythms tend to be easier … than more uneven
+    rhythm patterns.» Some simple-looking bars ranked hard and some
+    complex-looking bars ranked easy (pp. 84–86).
+  - Read from Appendix J (6/8): the easiest bars are dotted crotchet
+    twice, three quavers plus dotted crotchet, and six quavers.
+    Each of the 15 hardest 6/8 bars holds a dotted quaver–semiquaver–quaver
+    figure.
+  - Read from Appendix H (2/4): a bar with one quaver triplet ranked
+    18th of 106 (−1.14). That makes it easier than most bars with
+    semiquavers.
+  - Limits: US band students, and the task was performance (reading
+    and playing), not dictation.
+- **Desain & Honing 2003**, «The formation of rhythmic categories and
+  metric priming», Perception 32(3), 341–365
+  ([DOI](https://doi.org/10.1068/p3370),
+  [PDF](https://www.mcg.uva.nl/mmm-2003/papers/mmm-28.pdf)):
+  - Trained musicians wrote down three-note rhythms played with
+    varied timing. With no metre given, most answers were in duple
+    metre.
+  - Simple ratios (1-1-1, 2-1-1, 1-2-1, 1-1-2) were the most stable
+    categories.
+  - A duple or triple prime played first changed what the same
+    sound was heard as. 1-2-1 is easy after a duple prime and almost
+    never heard after a triple one; 1-3-2 is the reverse.
+
 ## 3. Recommendations for Gehør (ours)
 
 These are our conclusions. They are not research results; each
@@ -444,6 +559,68 @@ lines one of the test's very easy tasks. We would therefore move
 its step 7 (rhythm dictation with words) and step 8 (wrong bar)
 right after step 3 (the three missing beat-words, which dictation
 needs), and move steps 10 (which metre) and 11 (bar lines) later.
+
+### A rhythm ladder (F6, F9, F18)
+
+One rung is one card set. A rung opens once the one before it is
+secure.
+
+- 2/4 and 4/4:
+  1. crotchets, quavers and their rests;
+  2. quavers with semiquavers;
+  3. semiquaver figures (the eight beat-words);
+  4. quaver triplets, alternating with duple bars;
+  5. dotted crotchet and dotted minim;
+  6. mixed;
+  7. two-beat syncopes.
+- 3/4: rungs 1–3 and 5, opening after the same rungs in 4/4.
+- Then 3/8, then 6/8:
+  1. quavers, dotted crotchet, crotchet;
+  2. semiquavers;
+  3. dotted quaver last.
+- Crotchet triplets come after 6/8.
+
+The order follows Musicificium's set numbers, with these changes:
+
+- 2/4 opens the ladder, because Toney found it easiest.
+- Triplets come before 3/8 and 6/8, as Telesco orders them. In
+  Toney they were not hard in 2/4.
+- The dotted quaver comes last in 6/8, because Toney's hardest 6/8
+  bars all hold it.
+
+Gehør's rhythm code knows only 4/4 and 6/8 today. JMK's oral test
+also reads 2/4, 3/4, 3/8 and 4/8 (F6).
+
+### How rhythm exercises behave (F18)
+
+- Prime the metre first: one bar of pulse with its subdivision
+  before the question (Desain & Honing).
+- The beat is louder than the division (Telesco). Today the click
+  is the same on every beat (`rytme-plan.md`).
+- Sound before notation: a new figure is heard and tapped before
+  its notes appear (Telesco).
+- The answer is built from cards, one card per beat. This matches
+  the test's selected-response format (F1).
+
+### Mini-games for triplets (F18)
+
+The names are still open; the user chooses them.
+
+- **A. Switch.** The pulse runs and the subdivision changes every
+  bar between 2, 3 and 4. A «blindtakt» before each switch plays
+  only the coming subdivision. The player says which bar was the
+  triplet bar, and later taps along.
+- **B. Card dictation.** Hear one bar and lay it out from cards.
+  There are three levels: given cards, a larger set, an empty bar.
+  This is Musicificium's «Rytmekortdiktat».
+- **C. Same sound, two spellings.** A bar of 4/4 with triplets and a
+  bar of 12/8 play one after the other: same or different? Later,
+  fast 3/8 is heard as one beat split in three.
+- **D. Duet.** The game sings the subdivision while the player taps
+  the rhythm, then they swap. No microphone is needed.
+- **E. Make a card.** Like the two blank triplet cards: the player
+  builds a beat, hears it, and the game puts it into the next
+  round.
 
 ## 4. Decisions
 
