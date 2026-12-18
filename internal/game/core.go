@@ -1,6 +1,10 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/control"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // core is what every screen shares: the kit, what is saved, and where
 // the game stands. A method on core cannot reach the exercise: its
@@ -18,7 +22,8 @@ type core struct {
 	mastery map[string]*mastery
 
 	screen screen
-	group  int // the group whose page is open
+	list   control.List // the scrolling rows of a menu page (scroll.go)
+	group  int          // the group whose page is open
 	// homeGroup: the group whose own home shows its programs as
 	// cards, or -1 for the home screen itself
 	homeGroup int

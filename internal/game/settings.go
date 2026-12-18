@@ -141,7 +141,7 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 
 // settingRows are the rows of the settings page.
 // They follow the lesson list's pattern (draw.go, rowControl).
-func (g *core) settingRows() []control.Button { return g.settingRowsAt(scroll.off) }
+func (g *core) settingRows() []control.Button { return g.settingRowsAt(g.list.Off()) }
 
 // settingRowsAt lays out the rows pushed up by off (with fingers they
 // scroll, as the lessons do: scroll.go).
@@ -198,7 +198,7 @@ func (g *core) drawSettings() {
 	}
 	rows := g.settingRows()
 	for i, b := range rows {
-		over := control.Hovered(b) && !scroll.scrolling()
+		over := control.Hovered(b) && !g.list.Scrolling()
 		fill := look.ButtonFill
 		if over {
 			fill = look.HoverFill
@@ -247,7 +247,7 @@ func (g *core) updateSettings() {
 		return
 	}
 	for i, b := range g.settingRows() {
-		if !chosen(b) {
+		if !g.list.Chosen(b) {
 			continue
 		}
 		switch i {

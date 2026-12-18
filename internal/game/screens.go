@@ -134,10 +134,10 @@ func (g *Game) updateProgram() {
 	for i, b := range g.lessonRows() {
 		r := rows[i]
 		switch {
-		case r.p >= 0 && chosen(listenButton(b)):
+		case r.p >= 0 && g.list.Chosen(listenButton(b)):
 			g.startListen(r.p, r.n)
 			return
-		case chosen(b) && g.lessonOpen(r.p, r.n):
+		case g.list.Chosen(b) && g.lessonOpen(r.p, r.n):
 			g.startLesson(r.p, r.n) // p = -1: free practice
 			return
 		}
