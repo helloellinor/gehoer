@@ -78,7 +78,7 @@ func (g *Game) counted(right bool) {
 	r := 0
 	if right {
 		r = 1
-		g.countRight(rl.GetTime())
+		g.countRight(look.Seconds())
 	}
 	funnel.Mark("answer", r) // where players stop (funnel.go)
 }
@@ -98,7 +98,7 @@ func (g *Game) countRight(now float64) {
 	if p.GoalDone == dailyGoal {
 		g.speak("Dagens mål!", sayStyle{color: look.Right, size: 30, down: 80}, func() {
 			c := g.juice.flashC
-			g.burst(c.X, c.Y, 24, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, rl.GetTime())
+			g.burst(c.X, c.Y, 24, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, look.Seconds())
 			buzz(hapticHeavy)
 		})
 	}

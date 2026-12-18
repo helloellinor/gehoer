@@ -234,7 +234,7 @@ func (g *Game) drawCircleBoard() {
 // played: a glow round its disc in the disc's own colour, red for
 // the key you named and green for the right one (Sak 162).
 func (g *Game) drawCircleGlow() {
-	now := rl.GetTime()
+	now := look.Seconds()
 	if len(g.compare) < 2 || now >= g.compareEnd || g.chosen < 0 {
 		return
 	}
@@ -303,7 +303,7 @@ func (g *Game) PreviewCircle(answered bool) {
 // compareCircle is the difference after a wrong answer: the key you
 // named, its cadence, then the right one's, each named.
 func (g *Game) compareCircle() {
-	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
 	yours, ym := g.circleKey(g.chosen)
 	right, rm := g.circleKey(g.q.choice)
 	g.queueCadence(yours, ym, t1)

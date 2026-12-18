@@ -28,7 +28,7 @@ var (
 
 // newerAvailable is NewerVersion, asked at most once a second.
 func newerAvailable() bool {
-	if now := rl.GetTime(); now-newerAskedAt >= 1 || newerAskedAt == 0 {
+	if now := look.Seconds(); now-newerAskedAt >= 1 || newerAskedAt == 0 {
 		newerAskedAt = now
 		newerKnown = NewerVersion()
 	}

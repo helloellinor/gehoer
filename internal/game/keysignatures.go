@@ -110,12 +110,12 @@ type timedTone struct {
 // pump the queue each frame (pumpLater).
 func (g *Game) playLater(midi int, delay float64) {
 	g.player.Load(midi)
-	g.later = append(g.later, timedTone{rl.GetTime() + delay, midi})
+	g.later = append(g.later, timedTone{look.Seconds() + delay, midi})
 }
 
 // pumpLater plays the queued tones whose moment has come.
 func (g *Game) pumpLater() {
-	now, keep := rl.GetTime(), g.later[:0]
+	now, keep := look.Seconds(), g.later[:0]
 	for _, t := range g.later {
 		if now >= t.at {
 			g.player.Play(t.midi)

@@ -100,8 +100,8 @@ func (g *Game) drawStaff() {
 			cover(n.x-w-n.shift, n.x)
 		}
 	}
-	g.bandL += (lo - pad - g.bandL) * min(1, rl.GetFrameTime()*12)
-	g.bandR += (hi + pad - g.bandR) * min(1, rl.GetFrameTime()*12)
+	g.bandL += (lo - pad - g.bandL) * min(1, look.FrameSeconds()*12)
+	g.bandR += (hi + pad - g.bandR) * min(1, look.FrameSeconds()*12)
 	if g.bandL == 0 && g.bandR == 0 || math.Abs(float64(g.bandL-(lo-pad))) > 400 {
 		g.bandL, g.bandR = lo-pad, hi+pad // the first frame: no sliding in from nothing
 	}
@@ -123,7 +123,7 @@ func (g *Game) drawStaff() {
 		fill := look.Unknown
 		if g.bonus.state == bonusPending {
 			// the bonus round: the band turns gold, the hidden note is asked for
-			pulse := float32(0.5 + 0.5*math.Sin(rl.GetTime()*4))
+			pulse := float32(0.5 + 0.5*math.Sin(look.Seconds()*4))
 			fill = rl.NewColor(look.Star.R, look.Star.G, look.Star.B, uint8(70+40*pulse))
 		}
 		drawStaffBand(band, fill)
@@ -144,7 +144,7 @@ func (g *Game) drawStaff() {
 		cx := band.X + band.Width/2
 		// a star at the top: there is one to win. Nothing stands where the
 		// note will: the gold band is the question
-		left := max(0, float32((g.bonus.until-rl.GetTime())/(g.bonus.until-g.bonus.started)))
+		left := max(0, float32((g.bonus.until-look.Seconds())/(g.bonus.until-g.bonus.started)))
 		// the star is the time: it shrinks away, and with it the star to win
 		if left > 0 {
 			material.DrawSugarStar(cx, band.Y+26, 18*left, true)
@@ -243,7 +243,7 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 		// tonetrinn: the tones of the way home, flashed over the column of
 		// the tone asked as they sound, stepping up or down to the tonic;
 		// in gold, neutral: they only show the way
-		for _, w := range g.wayNow(rl.GetTime()) {
+		for _, w := range g.wayNow(look.Seconds()) {
 			// red and green, wrong and right, always win: where the way
 			// passes a note of the answer, that note stays as it is
 			mine := false
@@ -345,7 +345,7 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 	if g.compare == nil || g.chosen < 0 {
 		return
 	}
-	now := rl.GetTime()
+	now := look.Seconds()
 	right := g.order()
 	w := g.shapeTones(g.chosen)
 	wrong := g.inOrder(w)

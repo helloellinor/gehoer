@@ -85,7 +85,7 @@ func (g *Game) keyColor(k piano.Key) rl.Color {
 			return look.Wrong
 		}
 	}
-	if g.lit(k.Pitch, rl.GetTime()) {
+	if g.lit(k.Pitch, look.Seconds()) {
 		// tonetrinn: right is green and wrong is red on the keys too, as
 		// on the buttons and the staff; the rest of the way home is gold
 		if g.kind == kindDegree && g.answered && len(g.q.tones) > 1 {
@@ -98,7 +98,7 @@ func (g *Game) keyColor(k piano.Key) rl.Color {
 		}
 		pk := &g.piano
 		sh := pk.shade[k.Pitch]
-		if rl.GetTime() < pk.shadeAt[k.Pitch] {
+		if look.Seconds() < pk.shadeAt[k.Pitch] {
 			sh = pk.shadeBefore[k.Pitch] // the stroke before, till the key is struck again
 		}
 		switch sh {
@@ -135,8 +135,8 @@ func (g *Game) renderPiano() {
 	}
 	p := &g.piano
 	// each key moves towards down while held or just struck, else up
-	now := rl.GetTime()
-	step := min(1, rl.GetFrameTime()*28)
+	now := look.Seconds()
+	step := min(1, look.FrameSeconds()*28)
 	for i := range p.depth {
 		want := float32(0)
 		if i == p.held || now-p.struckAt[i] < 0.12 || g.lit(i, now) {
@@ -361,7 +361,7 @@ func (g *Game) renderPiano() {
 }
 
 // strike starts the press animation of a key.
-func (g *Game) strike(pitch int) { g.piano.struckAt[pitch] = rl.GetTime() }
+func (g *Game) strike(pitch int) { g.piano.struckAt[pitch] = look.Seconds() }
 
 // keyAt is the key under a point of the canvas, found by casting a ray from
 // the camera through it into the model; -1 when there is none.
@@ -583,7 +583,7 @@ func (g *Game) light(midi int, down float64) {
 		return
 	}
 	pk := &g.piano
-	now := rl.GetTime()
+	now := look.Seconds()
 	at := now
 	if pk.openNext && now < pk.litUntil[p] && pk.againAt[p] == 0 {
 		// a cadence's tone held over into the next chord, or doubled in

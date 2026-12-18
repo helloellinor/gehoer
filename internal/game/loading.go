@@ -294,7 +294,7 @@ func (l *intro) frame() {
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
 	look.BeginView()
-	l.draw(rl.GetTime())
+	l.draw(look.Seconds())
 	rl.EndMode2D()
 	rl.EndDrawing()
 }

@@ -55,7 +55,7 @@ func loop(frame func()) {
 	rl.SetMain(func() {
 		frameNo++
 		page.Set("gehoerRamme", frameNo)
-		now := rl.GetTime()
+		now := look.Seconds()
 		n := page.Get("gehoerInndata").Float()
 		if n != lastInput || look.Busy() {
 			lastInput = n

@@ -368,8 +368,8 @@ func (g *Game) PreviewBonus() {
 
 // PreviewWrongKey plays a wrong key in the bonus round.
 func (g *Game) PreviewWrongKey() {
-	g.pianoTap((g.hiddenTone().midi+1)%12, rl.GetTime())
-	g.bonus.namedAt = rl.GetTime() - 1 // as when he has said the name
+	g.pianoTap((g.hiddenTone().midi+1)%12, look.Seconds())
+	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
 }
 
 // PreviewProgram opens the lesson list of the first program.
@@ -394,7 +394,7 @@ func (g *Game) Run() {
 	}
 	// sound due or playing: the web page draws every frame (loop_js.go)
 	look.Busy = func() bool {
-		now := rl.GetTime()
+		now := look.Seconds()
 		return len(g.schedule) > 0 || g.voice.until > now ||
 			g.listenAt > now
 	}
@@ -403,7 +403,7 @@ func (g *Game) Run() {
 		FitScreen()
 		look.Part("stickers")
 		material.StorePuffs() // stickers kept the same, onto textures
-		if g.intro != nil && g.intro.closed(rl.GetTime()) {
+		if g.intro != nil && g.intro.closed(look.Seconds()) {
 			g.intro.frame() // the loading picture still covers the game
 			return
 		}
@@ -702,7 +702,7 @@ func (g *Game) askOn(choice, root int) {
 	g.maybeGold()
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
-	g.askedAt = rl.GetTime()
+	g.askedAt = look.Seconds()
 	if ahead := g.voiceAhead(); ahead > 0 {
 		g.askedAt += ahead + 0.3
 	}
@@ -759,7 +759,7 @@ func (g *Game) queue(tones []tone, at float64) {
 	}
 	// a short lead, so the first tone is not cut while the sound
 	// stream wakes up
-	at = max(at, rl.GetTime()+0.15)
+	at = max(at, look.Seconds()+0.15)
 	for i, t := range g.inOrder(tones) {
 		when := at
 		if g.style != styleTogether {
@@ -773,7 +773,7 @@ func (g *Game) play() {
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
-	g.queueQuestion(rl.GetTime())
+	g.queueQuestion(look.Seconds())
 }
 
 // startCompare plays the right shape, then the one that was answered, then
@@ -792,7 +792,7 @@ func (g *Game) startCompare() {
 	g.cancelTimed()                  // the names of an earlier comparison would come out of step
 	g.piano.litUntil = [24]float64{} // no gold left from an earlier one
 	// the difference begins once he has said «Høyr skilnaden» (queued just before)
-	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
 	// each shape is given its time to ring, and its name its time to be
 	// said: a chord's or a scale's name, said whole as it starts, is longer
 	// than the chord, and the next must not come over it
@@ -851,7 +851,7 @@ func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Colo
 	// each word starts so its stressed vowel falls on the strike of its key:
 	// a word whose vowel comes late starts before its tone
 	played := g.inOrder(tones)
-	now := rl.GetTime()
+	now := look.Seconds()
 	for j, w := range words {
 		if falling {
 			// recorded so: the last word falling (fallWord)
@@ -925,7 +925,7 @@ func (g *Game) showShape(choice, root int) {
 	// its name flashes on the stave and is said as it plays, a word to a
 	// tone, as in the comparison after a wrong answer
 	g.nameAsPlayed(g.shapeOf(choice).name, g.q.tones, g.askedAt, look.Right, false)
-	g.listenAt = rl.GetTime() + g.duration(g.q.tones) + ringTime + 0.4
+	g.listenAt = look.Seconds() + g.duration(g.q.tones) + ringTime + 0.4
 }
 
 // nextShape moves on to the next shape, and to a new root after the last one.
@@ -942,14 +942,14 @@ func (g *Game) answer(choice int) {
 	if g.answered || choice < 0 || choice >= len(g.enabled) || !g.enabled[choice] {
 		return
 	}
-	if rl.GetTime() < g.unlockAt {
+	if look.Seconds() < g.unlockAt {
 		return // no answering before the tones have sounded
 	}
 	g.answered = true
 	g.chosen = choice
 	g.total++
 	g.results = append(g.results, choice == g.q.choice)
-	now := rl.GetTime()
+	now := look.Seconds()
 	if g.mode == modeBlitz {
 		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
@@ -1080,7 +1080,7 @@ func (g *Game) sendBonus(now float64) {
 	if b.key > 0 {
 		input, played = "piano", g.pianoLow()+b.key-1
 	}
-	b.endedAt = rl.GetTime()
+	b.endedAt = look.Seconds()
 	b.state = bonusWrong
 	if b.typed == "" {
 		b.state = bonusSkipped
@@ -1095,7 +1095,7 @@ func (g *Game) sendBonus(now float64) {
 			}
 		}
 	}
-	g.onBonus(b.state, rl.GetTime())
+	g.onBonus(b.state, look.Seconds())
 	g.cards.logBonus(bonusRecord{
 		Time:   time.Now(),
 		Shape:  g.lesson.Choices[g.q.choice],
@@ -1117,7 +1117,7 @@ func (g *Game) sendBonus(now float64) {
 // listening again or thinking for long is Hard.
 func (g *Game) record() {
 	correct := g.chosen == g.q.choice
-	thinking := rl.GetTime() - g.askedAt - g.duration(g.q.tones)
+	thinking := look.Seconds() - g.askedAt - g.duration(g.q.tones)
 	if thinking < 0 {
 		thinking = 0
 	}
@@ -1356,7 +1356,7 @@ func readTaps() {
 		return
 	}
 	scale, offset := look.ViewScale()
-	now := rl.GetTime()
+	now := look.Seconds()
 	taps := Taps()
 	if now < tapsFrom {
 		return
@@ -1464,7 +1464,7 @@ func (g *Game) Update() {
 		}
 	}
 	g.player.Update()
-	g.updateVoice(rl.GetTime())
+	g.updateVoice(look.Seconds())
 	readTaps()
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		clickFrom = look.MousePos() // for clicked
@@ -1494,12 +1494,12 @@ func (g *Game) skipOn() {
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
-	g.fadeFlashes(rl.GetTime()) // what was said of this question goes with its notes
+	g.fadeFlashes(look.Seconds()) // what was said of this question goes with its notes
 	g.next()
 }
 
 func (g *Game) updateExercise() {
-	now := rl.GetTime()
+	now := look.Seconds()
 	last := 0.0 // the last tone still to come, for the end of the shape
 	for _, ev := range g.schedule {
 		last = max(last, ev.at)
@@ -1696,7 +1696,7 @@ func (g *Game) updateExercise() {
 			// the two cadences again, the key named after them
 			g.play()
 			g.cancelTimed()
-			at := rl.GetTime() + 0.15 + circleLen + chordGap
+			at := look.Seconds() + 0.15 + circleLen + chordGap
 			g.nameCircle(at, look.Right)
 		case g.answered && g.kind == kindDegree:
 			// once answered, the tone goes home again, named
@@ -1704,12 +1704,12 @@ func (g *Game) updateExercise() {
 			g.schedule = g.schedule[:0]
 			g.cancelTimed()
 			g.wayNotes = nil
-			g.resolveDegree(g.q.tones[1], rl.GetTime()+0.15, look.Right)
+			g.resolveDegree(g.q.tones[1], look.Seconds()+0.15, look.Right)
 		case g.answered && g.q.choice >= 0:
 			// once answered, it is named as it plays, a word to a tone
 			g.play()
 			g.cancelTimed()
-			g.nameAsPlayed(g.shapeOf(g.q.choice).name, g.q.tones, rl.GetTime()+0.15, look.Right, false)
+			g.nameAsPlayed(g.shapeOf(g.q.choice).name, g.q.tones, look.Seconds()+0.15, look.Right, false)
 		default:
 			g.play()
 		}
