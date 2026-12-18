@@ -115,22 +115,22 @@ func New() *Game {
 
 	g := new(Game).wire()
 	g.progress = drill.LoadProgress()
-	g.tongue = drill.SystemLanguage() // until one is chosen in the game
+	g.Tongue = drill.SystemLanguage() // until one is chosen in the game
 	if g.progress.Lang != "" {
-		g.tongue = localization.LanguageNamed(g.progress.Lang)
+		g.Tongue = localization.LanguageNamed(g.progress.Lang)
 	}
-	g.renderer = renderer.NewRaylibRenderer()
-	g.buffer = renderer.NewCommandBuffer()
-	g.loc = localization.NewNynorskLocalization("C", "dur")
+	g.Renderer = renderer.NewRaylibRenderer()
+	g.Buffer = renderer.NewCommandBuffer()
+	g.Loc = localization.NewNynorskLocalization("C", "dur")
 	if Intro {
 		g.intro = newIntro()
 	}
-	g.player = sound.NewPlayer()
+	g.Player = sound.NewPlayer()
 	TapNow = g.soundNow
 	SlideNow = g.slideNow
-	g.intro.withSound(g.player)  // the loading picture's scale sounds
+	g.intro.withSound(g.Player)  // the loading picture's scale sounds
 	buzzOff = g.progress.BuzzOff // the setting, from last time
-	drill.BuildShapes(g.loc)
+	drill.BuildShapes(g.Loc)
 	g.cards = drill.LoadCards()
 	g.mastery = loadMastery(g.cards)
 	g.programs = drill.BuildPrograms()
@@ -142,17 +142,17 @@ func New() *Game {
 	if err != nil {
 		panic("Failed to load music font: " + err.Error())
 	}
-	g.engraver = engraver.NewEngraver(font)
+	g.Engraver = engraver.NewEngraver(font)
 	g.intro.loading(0.5)
 
-	g.loadFonts()
+	g.LoadFonts()
 	g.intro.fontsLoaded(g)
 	g.intro.loading(0.75)
 
-	g.click = sound.MakeClick()
+	g.Click = sound.MakeClick()
 	thwockClip = sound.MakeThwock()
-	g.pop = sound.MakePop()
-	g.twinkle = sound.MakeTwinkle()
+	g.Pop = sound.MakePop()
+	g.Twinkle = sound.MakeTwinkle()
 	// the rhythm's two hands too: made at the first clap, each held
 	// up the game at that moment
 	sound.Clap()
@@ -188,14 +188,14 @@ func New() *Game {
 		}
 	}
 	g.warm() // shaders and the like, so none is made in mid-game
-	unpackVoice(g.tongue)
+	unpackVoice(g.Tongue)
 	g.intro.loading(1)
 	g.scheduleReminder()
 	return g
 }
 
 func (g *Game) Close() {
-	g.player.Close()
+	g.Player.Close()
 }
 
 // testHook lets a build give a test what it needs (internal/game/answerkey_js.go)
@@ -251,7 +251,7 @@ func (g *Game) syncChoiceButtons() {
 		choices:  len(g.lesson.Choices),
 		circle:   g.circle(),
 		editing:  g.editing,
-		tongue:   g.tongue,
+		tongue:   g.Tongue,
 	}
 	if !Arranging && len(g.buttons) == k.choices && k == g.buttonsCacheKey {
 		return
@@ -276,7 +276,7 @@ func (g *Game) Update() {
 		// straight to gjentaking, from wherever the game stood; one going
 		// on already is left to go on
 		g.hush()
-		g.player.Stop()
+		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 		if g.reviewReady() {
 			g.startReview()
@@ -284,7 +284,7 @@ func (g *Game) Update() {
 			g.screen = screenHome // nothing due after all: the home screen says when
 		}
 	}
-	g.player.Update()
+	g.Player.Update()
 	g.updateVoice(look.Seconds())
 	control.BeginFrame() // this frame's fingers, clicks and keys
 	g.updateScroll()

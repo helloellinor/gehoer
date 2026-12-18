@@ -23,17 +23,17 @@ const stage = "alfa"
 // drawBeta draws the tag after the name drawn at (x, base) in the given
 // size: up by the tops of the letters, as an index stands by a word.
 func (g *core) drawBeta(x, base, size float32) {
-	if !beta || g.logoFont.Texture.ID == 0 || g.clefFont.Texture.ID == 0 {
+	if !beta || g.LogoFont.Texture.ID == 0 || g.ClefFont.Texture.ID == 0 {
 		return
 	}
-	p := g.gehorParts(x, base, size, g.logoFont, g.clefFont)
-	sp := g.gehorSpace(size)
+	p := g.GehorParts(x, base, size, g.LogoFont, g.ClefFont)
+	sp := g.GehorSpace(size)
 	ts := look.TextScale()
 	text := float32(int(max(11, 1.1*sp/ts)))
-	w := g.widthIn(g.buttonFont, stage, text) + 1.2*sp
+	w := g.WidthIn(g.ButtonFont, stage, text) + 1.2*sp
 	h := text*ts + 0.5*sp
 	// the letters' top is the staff's top line (base less four spaces)
-	r := rl.NewRectangle(p.ink.X+p.ink.Width+0.6*sp, base-4*sp-h/2, w, h)
+	r := rl.NewRectangle(p.Ink.X+p.Ink.Width+0.6*sp, base-4*sp-h/2, w, h)
 	if look.Touch && look.Portrait() {
 		// upright the stars stand there: as far left of them as the rows
 		// stand apart, over the low letters at the end of the name
@@ -48,15 +48,15 @@ func (g *core) drawBeta(x, base, size float32) {
 		paper = look.ButtonFill // the phone's top panel
 	}
 	look.DrawShape(r, look.Corners{h / 2, h / 2, h / 2, h / 2}, paper)
-	g.drawCutTag(stage, r, text, sp)
+	g.DrawCutTag(stage, r, text, sp)
 }
 
-// drawCutTag draws a bubble in r with word cut out of it, in size, and
+// DrawCutTag draws a bubble in r with word cut out of it, in size, and
 // puffs the whole as the name is (puffPixels, the loading picture's
 // measures: a cushion 0.35 of a staff space deep, smoothed over 0.05 of
 // one; sp is the staff space). The picture is painted once, four times as
 // large as it is drawn, and kept.
-func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
+func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	const k = 4
 	ts := look.TextScale()
 	key := fmt.Sprint("merke:", word, r.Width, r.Height, size, ts, look.InkFill, look.Dark)
@@ -91,10 +91,10 @@ func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
 			}
 		}
 		px := size * ts * k
-		tw := rl.MeasureTextEx(g.buttonFont, word, px, 0).X
+		tw := rl.MeasureTextEx(g.ButtonFont, word, px, 0).X
 		letters := paint(func(img *rl.Image) {
 			at := rl.NewVector2((m+r.Width/2)*k-tw/2, (m+(r.Height-size*ts)/2)*k)
-			paintGlyphs(img, g.buttonFont, []rune(word), at, px)
+			PaintGlyphs(img, g.ButtonFont, []rune(word), at, px)
 		})
 		space := float64(sp * k)
 		smooth := max(1, int(math.Round(space/12*0.6)))

@@ -49,7 +49,7 @@ func (g *Game) duration(tones []tone) float64 {
 func (g *Game) queue(tones []tone, at float64) {
 	// ready every tone first, and count the time from when they are ready
 	for _, t := range tones {
-		g.player.Load(t.midi)
+		g.Player.Load(t.midi)
 	}
 	// a short lead, so the first tone is not cut while the sound
 	// stream wakes up
@@ -64,7 +64,7 @@ func (g *Game) queue(tones []tone, at float64) {
 }
 
 func (g *Game) play() {
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
 	g.queueQuestion(look.Seconds())
@@ -81,7 +81,7 @@ func (g *Game) startCompare() {
 	wrong := g.shapeTones(g.chosen)
 	rightName, wrongName := g.shapeOf(g.q.choice).Name, g.shapeOf(g.chosen).Name
 
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.cancelTimed()                  // the names of an earlier comparison would come out of step
 	g.piano.litUntil = [24]float64{} // no gold left from an earlier one
@@ -121,7 +121,7 @@ func (g *Game) sayLength(name string) float64 {
 	if g.progress.VoiceOff {
 		return 0
 	}
-	if c := g.voiceSound(g.tr(name), 0); c != nil {
+	if c := g.voiceSound(g.Tr(name), 0); c != nil {
 		return c.Length
 	}
 	return 0
@@ -136,7 +136,7 @@ func (g *Game) sayLength(name string) float64 {
 // falling says it as a statement: the last word falling, recorded so
 // (fallWord).
 func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Color, falling bool) {
-	words := strings.Fields(g.tr(name))
+	words := strings.Fields(g.Tr(name))
 	if g.kind != drill.KindInterval || g.style == drill.StyleTogether || len(words) > len(tones) {
 		g.speak(name, sayStyle{color: color, size: 40, down: 60, at: at})
 		return
@@ -152,8 +152,8 @@ func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Colo
 			w = fallWord(w, j, len(words))
 		}
 		t := at + float64(j)*toneGap[g.kind]
-		if s := g.voiceSound(g.tr(w), 0); s != nil {
-			t += g.player.Onset(played[j].midi) - s.Onset
+		if s := g.voiceSound(g.Tr(w), 0); s != nil {
+			t += g.Player.Onset(played[j].midi) - s.Onset
 		}
 		g.speak(w, sayStyle{at: max(t, now), noText: true})
 	}

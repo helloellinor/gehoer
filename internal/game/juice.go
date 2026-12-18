@@ -325,25 +325,25 @@ func (g *Game) drawJuice(now float64) {
 		c.A = uint8(float64(c.A) * alpha)
 		y := p.y - rise - size*look.TextScale()/2
 		if p.slot {
-			y = p.y - g.capOffsetIn(g.titleFont, size)
+			y = p.y - g.CapOffsetIn(g.TitleFont, size)
 		}
 		// a light edge, so the text stands out over the staff and the buttons
 		edge := look.Background
 		// drawn four times over itself, the edge would stay when the text is
 		// nearly gone: each a share, so the four together are as faint as it
 		edge.A = uint8(255 * (1 - math.Pow(1-float64(c.A)/255, 0.25)))
-		font := g.digitFont
+		font := g.DigitFont
 		if p.big {
-			font = g.titleFont
+			font = g.TitleFont
 		}
 		if p.big {
 			// like a text generator: the letters come one after another; the
 			// line stands where the whole of it will, so nothing moves
 			n := min(len(runes), int(t*typeRate)+1)
 			shown := string(runes[:n])
-			x := p.x - g.widthIn(font, p.text, size)/2
+			x := p.x - g.WidthIn(font, p.text, size)/2
 			if p.slot {
-				x = p.x - g.inkLeft(font, p.text, size)
+				x = p.x - g.InkLeft(font, p.text, size)
 			}
 			if p.level >= 1 {
 				g.drawLively(p, font, n, x, y, t, c, edge)
@@ -351,18 +351,18 @@ func (g *Game) drawJuice(now float64) {
 			}
 			// a light edge, to stand out over the staff
 			for _, d := range [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}} {
-				drawLetters(font, shown, x+d[0], y+d[1], size, edge)
+				DrawLetters(font, shown, x+d[0], y+d[1], size, edge)
 			}
-			drawLetters(font, shown, x, y, size, c)
+			DrawLetters(font, shown, x, y, size, c)
 			continue
 		}
 		if p.level >= 1 {
 			// points in the mood of their luck, rising
-			x := p.x - g.widthIn(font, p.text, size)/2
+			x := p.x - g.WidthIn(font, p.text, size)/2
 			g.drawLively(p, font, len(runes), x, y, t, c, edge)
 			continue
 		}
-		g.centredIn(font, p.text, p.x, y, size, c)
+		g.CentredIn(font, p.text, p.x, y, size, c)
 	}
 	j.pops = keep
 }

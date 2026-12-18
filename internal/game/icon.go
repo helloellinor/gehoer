@@ -36,7 +36,7 @@ func (g *Game) RenderIcon(path string) {
 		return cover
 	}
 	smooth := max(1, int(math.Round(float64(space)/12*0.6)))
-	staff := puffPixels(coverOf(func(img *rl.Image) {
+	staff := PuffPixels(coverOf(func(img *rl.Image) {
 		for i := 0; i < 5; i++ {
 			y := bottom - float32(i)*space
 			rl.ImageDrawRectangleRec(img, rl.NewRectangle(pad, y-thick/2, S-2*pad, thick), rl.White)
@@ -45,7 +45,7 @@ func (g *Game) RenderIcon(path string) {
 
 	// the clef: SMuFL's em is four staff spaces; raylib's size is the line
 	// height, 4.024 em (as in gehorParts), drawn a little bold as in the name
-	cf := g.clefBig
+	cf := g.ClefBig
 	fs := 4 * space * 4.024
 	scale := fs / float32(cf.BaseSize)
 	gi := rl.GetGlyphInfo(cf, 0xE050)
@@ -53,9 +53,9 @@ func (g *Game) RenderIcon(path string) {
 	x := float32(S)/2 - w/2 - float32(gi.OffsetX)*scale
 	gLine := bottom - space
 	bold := space * 0.07
-	clef := puffPixels(coverOf(func(img *rl.Image) {
+	clef := PuffPixels(coverOf(func(img *rl.Image) {
 		for _, d := range []float32{-bold, -bold / 2, 0, bold / 2, bold} {
-			paintGlyphs(img, cf, []rune{0xE050}, rl.NewVector2(x+d, gLine-fs/2), fs)
+			PaintGlyphs(img, cf, []rune{0xE050}, rl.NewVector2(x+d, gLine-fs/2), fs)
 		}
 	}), S, S, float64(space)*0.35, smooth, look.Ink)
 
