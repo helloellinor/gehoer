@@ -61,13 +61,13 @@ func (g *Game) drawSigns(buf *renderer.CommandBuffer, x, staffY float32,
 	if n < 0 {
 		n, name, at = -n, "accidentalFlat", flatPos
 	}
-	step := g.engraver.GlyphWidth(name) + units.StaffSpacesToPixels(0.2)
+	step := g.Engraver.GlyphWidth(name) + units.StaffSpacesToPixels(0.2)
 	for i := 0; i < n; i++ {
 		pos := at[i]
 		if bass {
 			pos -= 2 // the F clef: every sign a line lower
 		}
-		g.engraver.Glyph(buf, name, x+float32(i)*step,
+		g.Engraver.Glyph(buf, name, x+float32(i)*step,
 			engraver.PosY(staffY, pos), ink)
 	}
 }

@@ -13,6 +13,8 @@
 # (assets/baked), the tuned piano (build/piano-stemd), build/icon-1024.png.
 set -e
 cd "$(dirname "$0")/.."
+# the licensed fonts, or stop
+. scripts/fetch-fonts.sh
 
 OUT=build/tinyweb-side
 rm -rf "$OUT"
@@ -45,9 +47,11 @@ sed "s|\"./puff-worker.js\"|\"./puff-worker.js?v=$V\"|" \
 	web/loading.js > "$OUT/loading.js"
 cp web/account.js web/puff-worker.js "$OUT/"
 # the loading picture draws its staff in Leland, and the name and the
-# button in the game's own fonts
-cp assets/fonts/Leland/Leland.otf assets/fonts/hus/UnionGothic-Logo.ttf \
-	assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
+# button in the game's own fonts; the name in Ubuntu when Union Gothic,
+# which is licensed, is missing
+cp assets/fonts/Leland/Leland.otf assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
+[ ! -f assets/fonts/hus/UnionGothic-Logo.ttf ] ||
+	cp assets/fonts/hus/UnionGothic-Logo.ttf "$OUT/"
 # the way in (web/index.html) reads in Garamond and Crimson Pro
 cp assets/fonts/hus/garamond.woff2 assets/fonts/hus/crimson-pro.woff2 \
 	"$OUT/"

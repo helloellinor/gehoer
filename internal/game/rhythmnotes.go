@@ -25,36 +25,36 @@ const noteFontPath = "assets/fonts/Leland/Leland.otf"
 
 // noteFont is the music font with the glyphs rhythm needs, loaded
 // the first time a bar is written.
-func (g *kit) noteFont() rl.Font {
-	if g.rhythmFont.Texture.ID != 0 {
-		return g.rhythmFont
+func (g *core) noteFont() rl.Font {
+	if g.RhythmFont.Texture.ID != 0 {
+		return g.RhythmFont
 	}
 	runes := []rune{glyphBlack, glyphHalf, glyphRest, glyphRest8,
 		glyphFlag}
 	for d := rune(0); d < 10; d++ {
 		runes = append(runes, glyphSig0+d)
 	}
-	g.rhythmFont = rl.LoadFontEx(noteFontPath, 256, runes,
+	g.RhythmFont = rl.LoadFontEx(noteFontPath, 256, runes,
 		int32(len(runes)))
-	rl.SetTextureFilter(g.rhythmFont.Texture, rl.FilterBilinear)
-	return g.rhythmFont
+	rl.SetTextureFilter(g.RhythmFont.Texture, rl.FilterBilinear)
+	return g.RhythmFont
 }
 
 // noteScale is what a glyph's pixels in the atlas are multiplied by
 // when a staff space is sp: a black notehead is one space tall.
-func (g *kit) noteScale(sp float32) float32 {
+func (g *core) noteScale(sp float32) float32 {
 	return sp / rl.GetGlyphAtlasRec(g.noteFont(), glyphBlack).Height
 }
 
 // glyphSize is how wide and tall glyph cp's ink is at space sp.
-func (g *kit) glyphSize(cp rune, sp float32) (w, h float32) {
+func (g *core) glyphSize(cp rune, sp float32) (w, h float32) {
 	rec := rl.GetGlyphAtlasRec(g.noteFont(), cp)
 	k := g.noteScale(sp)
 	return rec.Width * k, rec.Height * k
 }
 
 // drawGlyph draws glyph cp with the top left of its ink at x, y.
-func (g *kit) drawGlyph(cp rune, x, y, sp float32, ink rl.Color) {
+func (g *core) drawGlyph(cp rune, x, y, sp float32, ink rl.Color) {
 	f := g.noteFont()
 	k := g.noteScale(sp)
 	info := rl.GetGlyphInfo(f, cp)

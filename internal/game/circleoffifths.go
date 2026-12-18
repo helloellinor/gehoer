@@ -88,7 +88,7 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 		for m > hi {
 			m -= 12
 		}
-		g.player.Load(m)
+		g.Player.Load(m)
 		g.schedule = append(g.schedule,
 			event{at: at, midi: m, show: true, low: m < t})
 	}
@@ -191,7 +191,7 @@ func (g *Game) drawCircleBoard() {
 	// were laid out, its measures were not yet final
 	g.placeCircle(g.buttons)
 	g.drawCircleGlow()
-	major, minor := g.tongue.CircleNames()
+	major, minor := g.Tongue.CircleNames()
 	taken := map[[2]int]bool{}
 	for _, d := range g.lesson.Choices {
 		p, m := g.circlePlace(d)
@@ -223,12 +223,12 @@ func (g *Game) drawCircleBoard() {
 		}
 		look.DrawShape(r, round, fill)
 		// the name never taller than fits its disc
-		f, size := g.buttonFont, min(24, 0.4*r.Height)
-		for size > 12 && g.widthIn(f, name, size) > r.Width-16 {
+		f, size := g.ButtonFont, min(24, 0.4*r.Height)
+		for size > 12 && g.WidthIn(f, name, size) > r.Width-16 {
 			size--
 		}
 		y := r.Y + (r.Height-size*look.TextScale())/2
-		g.centredIn(f, name, r.X+r.Width/2, y, size, ink)
+		g.CentredIn(f, name, r.X+r.Width/2, y, size, ink)
 	}
 }
 

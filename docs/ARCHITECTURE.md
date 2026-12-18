@@ -1,15 +1,15 @@
 # A map of the code
 
-Gehør is one Go program. Almost all of it is the package
-`internal/game`; the rest are small packages it leans on, the program's
-entry points for each platform, and the web page round the browser
-build.
+Gehør is one Go program. The largest part is the package
+`internal/game` (the screens and the frame); the rest are packages it
+leans on, the program's entry points for each platform, and the web
+page round the browser build.
 
-Folders and files have English names. Inside the files many names of
-functions and variables are still Norwegian (the game was written in
-nynorsk for a year); they are being renamed, a part at a time. The
-build tag and the settings of the browser build are called `tinyweb`
-and `TINYWEB_…`.
+Folders, files, names in the code and comments are in English (the
+game was written in nynorsk for its first year). What is still
+Norwegian is either a text the player sees, or a name that is data and
+must stay (see the end of this map). The build tag and the settings
+of the browser build are called `tinyweb` and `TINYWEB_…`.
 
 ## The top level
 
@@ -18,7 +18,8 @@ and `TINYWEB_…`.
     internal/       the game and the packages it uses
     web/            the page round the browser build
     web/wasm/    the glue between the game and the browser
-    scripts/        building, packaging, publishing
+    scripts/        building, packaging, publishing; fetch-fonts.sh
+                    gets the licensed fonts for every package
     android/        the Android project the Go library is packed into
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice, the baked pictures
@@ -46,7 +47,7 @@ then `Draw`. Everything is drawn on a canvas 800 units high
     main_android.go               Android: the phone's edges, back, haptics
     main_tinyweb*.go              the browser build (TinyGo + Emscripten)
     main_web*.go                  the older browser build, not published
-    oppdatering_*.go              the Mac app looks for a newer version
+    newversion_*.go               the Mac app looks for a newer version
     ioscorner.go                  the corner radius of each iPhone's screen
 
 Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
@@ -56,8 +57,14 @@ Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
 
 The frame, the screens, the state:
 
-    game.go        the Game type, New, Update, input
-    core.go, kit.go  what every screen shares
+    game.go        the Game type, New, Run, Update
+    question.go    the tones of a question and how it is asked
+    answer.go      an answer is judged and recorded
+    bonus.go       the bonus question with a hidden tone
+    lesson.go      a lesson or a review starts, goes on and ends
+    exercise.go, pianoinput.go   input on the exercise screen and the piano
+    playback.go    the question is played and its names are said
+    core.go        what every screen shares (with internal/kit)
     screens.go     the screens and which is shown
     loop*.go       the frame loop on each platform
     view.go        the canvas, scaling, the pointer, panels
@@ -66,17 +73,22 @@ The frame, the screens, the state:
 The exercises, as they are played and drawn (what they ask, the
 lessons, the cards and what is saved: internal/drill):
 
-    blitz.go       «Spel», the endless game with lives and a clock
+    blitz.go       «Spel», the endless game with lives and a clock;
+                   blitzdraw.go draws its clock, lives and end
     circleoffifths.go, fifthssignature.go   the circle of fifths
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
     scaledegrees.go   the degrees of a key
-    rhythmround.go, rhythmnotes.go   rhythm
+    rhythmround.go, rhythmjudge.go, rhythmdraw.go, rhythmnotes.go   rhythm
 
 The screens:
 
     home.go            the home screen
+    homecards.go       its cards: their layout and texts
     draw.go            the exercise screen
+    lessonlist.go      the rows of the menus and the lesson list
+    exercisebuttons.go   the answer and control buttons
+    menuheader.go, badges.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
     settings.go   settings
     collection.go         the collection of medals
@@ -90,23 +102,32 @@ Notes, the piano, text:
 
     staff.go, staffblock.go   the staff and its notes
     piano3d.go     the 3D piano in the exercise (its model and shader:
-                   internal/piano)
-    fonts.go       the fonts, text, the metal ink
-    kit.go (tr), settings.go (toggleLang)   the language shown,
-                   kit.tongue (the languages: internal/localization)
+                   internal/piano); pianokeys.go its keys: which is
+                   pressed, their names, which are lit
+    settings.go (toggleLang)   the language shown, Kit.Tongue (the
+                   languages: internal/localization)
     voice.go       the recorded voice and its words on screen
+    voicefiles.go  its recordings, in each language
+    voicelines.go  what it says, and the lines its files are made from
+
+(The fonts, text and the name: internal/kit.)
 
 The look of the game's own parts (the material itself is
 internal/material; colours, sizes and the theme internal/look;
-buttons internal/control):
+buttons internal/control; sparks and the clock band internal/effects):
 
     satin.go, metalface.go   the metal of the score chips
-    puffylogo.go   the logo
-    sparks*.go, timeband.go   sparks, the clock band
 
 Reward and habit:
 
-    juice.go       score, combo, flashes, sparks
+    juice.go       the score of a run, its points, and drawing the
+                   flashes and sparks over everything
+    reward.go      what a right answer, a wrong one and the hidden
+                   tone bring
+    flash.go       the words flashed by the staff, letter by letter
+    luck.go        praise, the luck that multiplies the points, moods
+    burst.go       confetti, and the stars flying to the bank
+    scorechip.go   the score chip and the combo's note and metal
     rank.go        the rank from all points
     habit.go        the streak and the daily goal, as shown and said
                     (their counting: drill/progress.go)
@@ -123,6 +144,7 @@ Tools built into the game:
     icon.go, candyicons.go        pictures for the icon and the chips
     freezewatch*.go   the freeze watch on the Mac
     (timing of each part of a frame, a measuring build: internal/look)
+    preview.go     the states cmd/preview draws the game in
 
 A file ending in `_js.go` is for the older browser build, `_gl.go` for
 every other; `_tinyweb.go` for the browser build with TinyGo; `_mac.go`
@@ -131,7 +153,8 @@ and `_touch.go` are the two layouts.
 ## The other packages
 
 From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano` and `drill` build on them; `game` uses them all.
+`control`, `piano`, `effects`, `kit` and `drill` build on them; `game`
+uses them all.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -141,6 +164,18 @@ From the bottom up: `look` and `material` know nothing of the game;
                            keys that press them (control.BeginFrame
                            each frame)
     internal/piano         the 3D piano's model and shader
+    internal/effects       the sparks of a right answer and the clock
+                           band, drawn by shaders
+    internal/kit           what every screen draws and sounds with
+                           (Kit, which the game's core embeds):
+                           kit.go       the fonts, the engraver, the
+                                        player and its clips; Tr
+                           fonts.go     loading the fonts, the name
+                                        on the home screen
+                           lettering.go text: measured, centred,
+                                        wrapped (wrap.go)
+                           puffylogo.go, cuttag.go   the puffed name
+                                        and the tag beside it
     internal/drill         what is practised, without drawing:
                            programs.go  the kinds of question
                                         (Kind, Shapes) and the lessons
@@ -174,6 +209,8 @@ From the bottom up: `look` and `material` know nothing of the game;
 
     scripts/build-wasm.sh   TinyGo → LLVM bitcode → Emscripten, with raylib
     cmd/irfix              mends how Go passes structs to C in the bitcode
+                           (truth.go clang's side, sig.go TinyGo's,
+                           call.go the calls, parse.go reading the IR)
     cmd/fetchraylib         raylib's source, with two lines changed
     web/wasm/glue.c   the start, one frame, the Go heap, the page's
                             state kept for Go, the thread that unpacks
@@ -192,8 +229,10 @@ From the bottom up: `look` and `material` know nothing of the game;
 
 ## The server
 
-`cmd/server` (accounts, progress, classes): `main.go` and `klasse.go`,
-with tests. Its routes are listed at the top of each file.
+`cmd/server` (accounts, progress, classes, and the funnel: where
+players stop): `main.go` with the routes, `auth.go`, `account.go`,
+`progress.go`, `classes.go`, `funnel.go` and `helpers.go`, with tests.
+The routes are listed at the top of `main.go` and `classes.go`.
 
 ## The tools in `cmd`
 
@@ -212,7 +251,7 @@ with tests. Its routes are listed at the top of each file.
 ## The texts the player sees
 
 The texts are written in nynorsk where they are used, as string
-literals. `g.tr` (internal/game/kit.go) gives a text in the language
+literals. `g.Tr` (internal/kit/kit.go) gives a text in the language
 shown, through `Language.Tr` (internal/localization/lang.go):
 
 1. The catalog, `internal/localization/catalog_texts.go`, holds each text

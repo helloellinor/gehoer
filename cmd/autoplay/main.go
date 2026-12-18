@@ -1,4 +1,4 @@
-// Spelar plays Gehør on the phone (Firefox with USB debugging, and
+// autoplay plays Gehør on the phone (Firefox with USB debugging, and
 // `adb forward tcp:6000 localabstract:org.mozilla.firefox/
 // firefox-debugger-socket`) and prints every slow frame as it happens.
 //
@@ -140,8 +140,8 @@ func main() {
 		log.Fatal("inga Gehør-fane")
 	}
 	p.send(message{"to": tab, "type": "getTarget"})
-	ramme := p.until("frame")["frame"].(message)
-	console := ramme["consoleActor"].(string)
+	frame := p.until("frame")["frame"].(message)
+	console := frame["consoleActor"].(string)
 	fmt.Println("opptak:", p.run(console, recording))
 	p.run(console, fmt.Sprintf("globalThis.gehoerPuteAlltid = %v", *cushion))
 	// the cap on pixels per CSS pixel; a resize has the page measure again

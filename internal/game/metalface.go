@@ -24,7 +24,7 @@ func (g *Game) RenderFaceSheet(path string) {
 	for s := range material.MetalLooks {
 		material.SetMetalLook(s)
 		y := float32(gap + s*(bh+gap))
-		g.text(material.MetalLooks[s], 10, y+bh/2-12, 26, look.Ink)
+		g.Text(material.MetalLooks[s], 10, y+bh/2-12, 26, look.Ink)
 		for k := range 4 {
 			x := float32(label + k*(bw+gap))
 			r := rl.NewRectangle(x, y, bw, bh)
@@ -39,7 +39,7 @@ func (g *Game) RenderFaceSheet(path string) {
 			material.DrawFace(r, r, round, material.FaceKind(k))
 			note.Flags = k + 1
 			material.DrawSugar(x+40, y+bh/2, 22, note, rl.White)
-			g.digits("1240", x+75, y+bh/2-15, 30, look.Ink)
+			g.Digits("1240", x+75, y+bh/2-15, 30, look.Ink)
 		}
 		// the medals: bronze, silver, gold
 		for k := range 3 {

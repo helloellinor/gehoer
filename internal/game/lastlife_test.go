@@ -1,0 +1,60 @@
+package game
+
+import (
+	"os"
+
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// lastLifeTaught: the wrong answer that ends a run of the game is
+// taught like any other, the difference played, and the end board
+// waits for Neste; so does a question left too long on the last life.
+// It needs a window, so TestMain runs it; it returns what went wrong,
+// or "".
+func lastLifeTaught() string {
+	home, _ := os.MkdirTemp("", "lastlife")
+	defer os.RemoveAll(home)
+	oldHome := os.Getenv("HOME")
+	wd, _ := os.Getwd()
+	os.Setenv("HOME", home) // a progress of its own
+	defer os.Setenv("HOME", oldHome)
+	os.Chdir("../..") // the assets lie at the project's root
+	defer os.Chdir(wd)
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(1200, 800, "lastlife")
+	defer rl.CloseWindow()
+	FitScreen()
+	g := New()
+
+	g.startBlitz()
+	g.blitz.lives = 1
+	g.unlockAt = 0
+	g.answer((g.q.choice + 1) % len(g.lesson.Choices)) // wrong
+	switch {
+	case g.blitz.lives != 0:
+		return "the wrong answer did not take the last life"
+	case g.compare == nil || len(g.schedule) == 0:
+		return "the last wrong answer played no difference"
+	case g.bonus.state == bonusPending:
+		return "the last wrong answer started a bonus round"
+	case g.juice.advanceAt != 0:
+		return "the last wrong answer goes on by itself"
+	}
+	g.skipOn() // Neste, early
+	if g.screen != screenGameOver {
+		return "Neste after the last wrong answer did not end the run"
+	}
+
+	g.startBlitz()
+	g.blitz.lives = 1
+	g.timeOut(look.Seconds())
+	switch {
+	case len(g.schedule) == 0:
+		return "the last question left too long played nothing"
+	case g.screen != screenExercise:
+		return "the last question left too long ended the run at once"
+	}
+	return ""
+}

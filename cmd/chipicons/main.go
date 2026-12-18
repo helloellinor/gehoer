@@ -1,4 +1,4 @@
-// sukker paints the glyphs of the game's chips (star, flame, note, balls,
+// chipicons paints the glyphs of the game's chips (star, flame, note, balls,
 // cards) as PNGs, from the game's own sugar (game.RenderSugarIcons), in a
 // hidden window. Gehørsanalyse shows them.
 // Run from the project folder: go run ./cmd/chipicons <folder> [px]

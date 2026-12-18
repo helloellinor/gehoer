@@ -1,0 +1,146 @@
+package game
+
+import (
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+)
+
+// The states cmd/preview draws the game in, set up without playing.
+
+// PreviewGame opens the game halfway into a run, with the clock half gone.
+// PreviewStreak sets the run of right answers in a row: the combo.
+func (g *Game) PreviewStreak(n int) { g.streak = n }
+
+func (g *Game) PreviewGame() {
+	g.startBlitz()
+	g.blitz.level, g.blitz.rights, g.blitz.lives = 2, 14, 2
+	g.setBlitzLevel()
+	g.streak, g.juice.score, g.juice.shown = 3, 1240, 1240
+	g.newQuestion()
+	g.unlockAt = look.Seconds() - g.timeLimit()/2
+	g.blitz.golden = true
+}
+
+// PreviewGameRight answers the question right.
+func (g *Game) PreviewGameRight() {
+	g.unlockAt = 0
+	g.answer(g.q.choice)
+}
+
+// PreviewCombo opens the game with the combo at ×c: 2 bronze, 3
+// silver, 4 gold.
+func (g *Game) PreviewCombo(c int) {
+	g.PreviewGame()
+	g.streak = comboSteps[c-2]
+}
+
+// PreviewGameWrong answers the question wrong, with the nearest other choice.
+func (g *Game) PreviewGameWrong() {
+	g.unlockAt = 0
+	wrong := (g.q.choice + 1) % len(g.lesson.Choices)
+	for i := range g.lesson.Choices {
+		if i != g.q.choice && g.enabled[i] {
+			wrong = i
+			break
+		}
+	}
+	g.answer(wrong)
+	g.flashWords("Høyr skilnaden", sayStyle{color: look.Ink, size: 32}, look.Seconds()-1) // as the flash stands, written out
+	if g.compare != nil {
+		for _, t := range g.q.tones {
+			g.light(t.midi, look.Seconds()+5) // as the right one sounds in the comparison
+		}
+	}
+}
+
+// PreviewFallingWrong is a lesson's falling interval answered wrong:
+// yours stands under the right one (Sak 178).
+func (g *Game) PreviewFallingWrong() {
+	g.PreviewLesson()
+	g.style = drill.StyleDown
+	g.askOn(g.q.choice, 24) // low: ledger lines by the heads (Sak 179)
+	g.PreviewGameWrong()
+}
+
+// PreviewGameLastWrong is the game's last life answered wrong: the
+// difference is played, and Neste ends the run.
+func (g *Game) PreviewGameLastWrong() {
+	g.PreviewGame()
+	g.blitz.lives = 1
+	g.PreviewGameWrong()
+}
+
+// PreviewGameOver ends the run.
+func (g *Game) PreviewGameOver() {
+	g.blitz.lives = 0
+	g.blitzNext()
+	g.board.at -= 1.6
+}
+
+// PreviewRecord gives the preview a record and some points, for the home card.
+func (g *Game) PreviewRecord() {
+	g.progress.Scores["spel"], g.progress.XP = 1240, 1700
+	g.progress.StreakDays, g.progress.StreakLast, g.progress.Freezes = 6, drill.Today(), 1
+	g.progress.GoalDay, g.progress.GoalDone = drill.Today(), 13
+	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4, drill.V3} {
+		// cards for gjentaking
+		g.cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: sh})
+	}
+}
+
+// PreviewLesson opens the lesson with the longest title, answered right.
+func (g *Game) PreviewLesson() {
+	g.startLesson(0, 8)
+	g.unlockAt = 0
+	g.answer(g.q.choice)
+}
+
+// PreviewFreeEdit opens free practice editing which answers are in it, one
+// of them switched off.
+func (g *Game) PreviewFreeEdit() {
+	g.startLesson(-1, 0)
+	g.editing = true
+	for i := range g.enabled {
+		if i != g.q.choice {
+			g.toggle(i)
+			break
+		}
+	}
+}
+
+// PreviewResult shows a finished lesson's result, passed, with points.
+func (g *Game) PreviewResult() {
+	g.startLesson(0, 1)
+	g.right, g.total = 9, 10
+	g.juice.score, g.juice.best = 820, 1100
+	g.results = []bool{true, true, true, false, true, true, true, true, true, true}
+	g.board.bestRun = 6
+	g.endRun(screenResult)
+	g.board.at -= 3
+}
+
+// PreviewGameOverShort ends the run a little short of the record.
+func (g *Game) PreviewGameOverShort() {
+	g.juice.record, g.juice.best = false, g.juice.score+150
+}
+
+// PreviewListen opens the first lesson for listening.
+func (g *Game) PreviewListen() { g.startListen(0, 0) }
+
+// PreviewInversion opens the first lesson of chords in inversion, answered
+// right: the bonus asks for the root.
+func (g *Game) PreviewInversion() {
+	for p, pr := range g.programs {
+		if pr.Kind != drill.KindChord {
+			continue
+		}
+		for n, l := range pr.Lessons {
+			if l.Inverted {
+				g.startLesson(p, n)
+				g.unlockAt = 0
+				g.answer(g.q.choice)
+				return
+			}
+		}
+	}
+}

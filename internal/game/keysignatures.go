@@ -62,12 +62,12 @@ func (g *Game) newKeySigQ() {
 	q.toSign = !q.toSign
 	q.shown = false
 	g.later = g.later[:0]
-	g.player.Stop()
+	g.Player.Stop()
 }
 
 // keySigName is the name of the key asked: «Ess-dur», «c-moll».
 func (g *Game) keySigName() string {
-	major, minor := g.tongue.CircleNames()
+	major, minor := g.Tongue.CircleNames()
 	if g.keySig.minor {
 		return minor[g.keySig.place] + "-moll"
 	}
@@ -85,7 +85,7 @@ func (g *Game) answerKeySig(place int, minor bool) {
 
 // playKeySigScale sounds the asked key's scale up, an eighth apart.
 func (g *Game) playKeySigScale() {
-	g.player.Stop()
+	g.Player.Stop()
 	g.later = g.later[:0]
 	tonic := 60 + g.keySig.place*7%12 // seven half steps a place
 	steps := []int{0, 2, 4, 5, 7, 9, 11, 12}
@@ -111,7 +111,7 @@ type timedTone struct {
 // once on the Mac (sound.Ahead is 0), so the screens of their own
 // pump the queue each frame (pumpLater).
 func (g *Game) playLater(midi int, delay float64) {
-	g.player.Load(midi)
+	g.Player.Load(midi)
 	g.later = append(g.later, timedTone{look.Seconds() + delay, midi})
 }
 
@@ -120,7 +120,7 @@ func (g *Game) pumpLater() {
 	now, keep := look.Seconds(), g.later[:0]
 	for _, t := range g.later {
 		if now >= t.at {
-			g.player.Play(t.midi)
+			g.Player.Play(t.midi)
 		} else {
 			keep = append(keep, t)
 		}
@@ -191,7 +191,7 @@ func (g *Game) keySigLayout() keySigLayout {
 // keySigSpots are the answers: both rings when the key is asked, the
 // outer ring alone, named by its signs, when the signs are.
 func (g *Game) keySigSpots() []control.Button {
-	major, minor := g.tongue.CircleNames()
+	major, minor := g.Tongue.CircleNames()
 	var out []control.Button
 	for ring := range 2 {
 		if ring == 1 && g.keySig.toSign {
@@ -229,7 +229,7 @@ func (g *Game) updateKeySig() {
 	g.pumpLater()
 	if g.backPressed() {
 		g.later = g.later[:0]
-		g.player.Stop()
+		g.Player.Stop()
 		g.screen = screenProgram
 		return
 	}
@@ -275,9 +275,9 @@ func (g *Game) drawKeySig() {
 	if look.Touch {
 		g.drawMenuHeader(title, "", true)
 	} else {
-		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		ty := macTitleY(g.TitleFont, macMenuTitle)
+		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
 	}
 	l := g.keySigLayout()
 	if l.panels {
@@ -288,11 +288,11 @@ func (g *Game) drawKeySig() {
 	sb := g.drawStaffBlock(g.staffWidth(), "gClef", l.staff, nil)
 	if !q.toSign || q.shown {
 		after := units.StaffSpacesToPixels(0.6) +
-			g.engraver.GlyphWidth("gClef")
-		g.drawSigns(g.buffer, sb.clefX+after, sb.y,
+			g.Engraver.GlyphWidth("gClef")
+		g.drawSigns(g.Buffer, sb.clefX+after, sb.y,
 			circleSigns(q.place), false, look.StaffInk)
 	}
-	g.buffer.Execute(g.renderer)
+	g.Buffer.Execute(g.Renderer)
 	sb.done()
 	// the prompt: the key's name, or only dur or moll
 	prompt := "dur"
@@ -306,11 +306,11 @@ func (g *Game) drawKeySig() {
 	c := l.circle
 	d := min(c.Width, c.Height)
 	room := d - 2*outerSpot*d - 2*innerSpot*d - 0.04*d
-	f, size := g.buttonFont, float32(44)
-	for size > 14 && g.widthIn(f, prompt, size) > room {
+	f, size := g.ButtonFont, float32(44)
+	for size > 14 && g.WidthIn(f, prompt, size) > room {
 		size--
 	}
-	g.centredIn(f, prompt, c.X+c.Width/2,
+	g.CentredIn(f, prompt, c.X+c.Width/2,
 		l.promptY-size*look.TextScale()/2, size, look.Ink)
 	for i, b := range g.keySigSpots() {
 		control.Pressable(g, b, g.keySigMood(i))

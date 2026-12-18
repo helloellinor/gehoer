@@ -100,7 +100,7 @@ func (g *Game) queueQuestion(at float64) {
 	}
 	g.queueCadence(g.q.tones[0].midi, false, at)
 	m := g.q.tones[1].midi
-	g.player.Load(m)
+	g.Player.Load(m)
 	g.schedule = append(g.schedule, event{at: at + cadenceLen, midi: m})
 }
 
@@ -134,7 +134,7 @@ func (g *Game) queueCadence(t int, minor bool, at float64) {
 				continue
 			}
 			seen[m] = true
-			g.player.Load(m)
+			g.Player.Load(m)
 			// the ghost plays the cadence on the keys; the tone asked stays hidden
 			g.schedule = append(g.schedule, event{at: at + float64(i)*chordGap, midi: m, show: true, low: m < t})
 		}
@@ -221,7 +221,7 @@ func (g *Game) resolveDegree(d tone, at float64, color rl.Color) float64 {
 	at = max(at, look.Seconds()+0.15)
 	for i, t := range g.wayHome(d) {
 		when := at + float64(i)*resolveGap
-		g.player.Load(t.midi)
+		g.Player.Load(t.midi)
 		g.schedule = append(g.schedule, event{at: when, midi: t.midi})
 		g.speak(g.noteNames(t)[0], sayStyle{color: color, size: 40, down: 60, at: when})
 		g.wayNotes = append(g.wayNotes, wayNote{t: t, at: when})
@@ -264,7 +264,7 @@ func (g *Game) wayNow(now float64) []wayShown {
 // going home in red, then the right one in green.
 func (g *Game) compareDegree() {
 	g.wayNotes = nil
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.cancelTimed()
 	g.piano.litUntil = [24]float64{}

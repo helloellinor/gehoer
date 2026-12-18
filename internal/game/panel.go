@@ -145,18 +145,18 @@ func (g *Game) DrawPanel(x0 float32) {
 		}
 	}
 
-	text("Flytt", 26, g.titleFont, look.Ink)
+	text("Flytt", 26, g.TitleFont, look.Ink)
 	y += 6 * u
 	if panel.file.Task != "" {
-		text(panel.file.Task, 14, g.textFont, look.Ink)
+		text(panel.file.Task, 14, g.TextFont, look.Ink)
 	} else {
-		text("Ingen oppgåve enno.", 14, g.textFont, look.Muted)
+		text("Ingen oppgåve enno.", 14, g.TextFont, look.Muted)
 	}
 	y += 14 * u
 
 	// the proposals
 	if len(panel.file.Items) > 0 {
-		text("Forslag", 15, g.buttonFont, look.Muted)
+		text("Forslag", 15, g.ButtonFont, look.Muted)
 		y += 4 * u
 	}
 	for _, p := range panel.file.Items {
@@ -165,7 +165,7 @@ func (g *Game) DrawPanel(x0 float32) {
 		x += 12 * u
 		width -= 24 * u
 		// measure, then draw the card under the text
-		lines := len(wrapText(g.buttonFont, p.Title, 16*u, width)) + len(wrapText(g.textFont, p.About, 13*u, width))
+		lines := len(wrapText(g.ButtonFont, p.Title, 16*u, width)) + len(wrapText(g.TextFont, p.About, 13*u, width))
 		cardH := float32(lines)*14*u*1.25 + 24*u + 6*u
 		card := rl.NewRectangle(x0+pad, top, w-x0-2*pad, cardH)
 		active := panel.chosen == p.ID
@@ -177,8 +177,8 @@ func (g *Game) DrawPanel(x0 float32) {
 		if active {
 			rl.DrawRectangleRoundedLinesEx(card, 0.15, 8, 3*u, look.Blue)
 		}
-		text(p.Title, 16, g.buttonFont, look.Ink)
-		text(p.About, 13, g.textFont, look.Muted)
+		text(p.Title, 16, g.ButtonFont, look.Ink)
+		text(p.About, 13, g.TextFont, look.Muted)
 		x -= 12 * u
 		width += 24 * u
 		y = top + cardH + 10*u
@@ -190,7 +190,7 @@ func (g *Game) DrawPanel(x0 float32) {
 	// the dials
 	y += 8 * u
 	if names := look.DialNames(); len(names) > 0 {
-		text("Rattar", 15, g.buttonFont, look.Muted)
+		text("Rattar", 15, g.ButtonFont, look.Muted)
 		y += 4 * u
 		for _, name := range names {
 			r := look.Dials[name]
@@ -198,7 +198,7 @@ func (g *Game) DrawPanel(x0 float32) {
 			if r.Value != r.Default {
 				label += fmt.Sprintf("  (var %.2f)", r.Default)
 			}
-			text(label, 13, g.textFont, look.Ink)
+			text(label, 13, g.TextFont, look.Ink)
 			track := rl.NewRectangle(x, y+4*u, width, 8*u)
 			rl.DrawRectangleRounded(track, 1, 8, look.Shade(look.ButtonFill, 0.88))
 			f := (r.Value - r.Min) / (r.Max - r.Min)
@@ -225,9 +225,9 @@ func (g *Game) DrawPanel(x0 float32) {
 
 	// the note, and the answer
 	y += 6 * u
-	text("Merknad", 15, g.buttonFont, look.Muted)
+	text("Merknad", 15, g.ButtonFont, look.Muted)
 	y += 4 * u
-	noteLines := wrapText(g.textFont, panel.note+"|", 14*u, width-20*u)
+	noteLines := wrapText(g.TextFont, panel.note+"|", 14*u, width-20*u)
 	box := rl.NewRectangle(x, y, width, max(70*u, float32(len(noteLines))*14*u*1.3+20*u))
 	look.DrawShape(box, look.Corners{10 * u, 10 * u, 10 * u, 10 * u}, look.KeyFill)
 	if panel.typing {
@@ -251,10 +251,10 @@ func (g *Game) DrawPanel(x0 float32) {
 		shownNote += "|"
 	}
 	if shownNote == "" {
-		rl.DrawTextEx(g.textFont, "Skriv kva du meiner …", rl.NewVector2(x+10*u, ty), 14*u, 0, look.Faint)
+		rl.DrawTextEx(g.TextFont, "Skriv kva du meiner …", rl.NewVector2(x+10*u, ty), 14*u, 0, look.Faint)
 	}
-	for _, line := range wrapText(g.textFont, shownNote, 14*u, width-20*u) {
-		rl.DrawTextEx(g.textFont, line, rl.NewVector2(x+10*u, ty), 14*u, 0, look.Ink)
+	for _, line := range wrapText(g.TextFont, shownNote, 14*u, width-20*u) {
+		rl.DrawTextEx(g.TextFont, line, rl.NewVector2(x+10*u, ty), 14*u, 0, look.Ink)
 		ty += 14 * u * 1.3
 	}
 	y += box.Height + 12*u
@@ -269,15 +269,15 @@ func (g *Game) DrawPanel(x0 float32) {
 	if panel.sentAt > 0 && look.Seconds()-panel.sentAt < 2 {
 		label = "Sendt til Claude"
 	}
-	lw := rl.MeasureTextEx(g.buttonFont, label, 18*u, 0).X
-	rl.DrawTextEx(g.buttonFont, label, rl.NewVector2(send.X+(send.Width-lw)/2, send.Y+(send.Height-18*u)/2), 18*u, 0, rl.White)
+	lw := rl.MeasureTextEx(g.ButtonFont, label, 18*u, 0).X
+	rl.DrawTextEx(g.ButtonFont, label, rl.NewVector2(send.X+(send.Width-lw)/2, send.Y+(send.Height-18*u)/2), 18*u, 0, rl.White)
 	if click && rl.CheckCollisionPointRec(mouse, send) {
 		g.saveArrangement()
 		answer()
 	}
 	y += send.Height + 14*u
 
-	text("Dra delane på telefonen. Hjul over logoen: storleik. O: snu. R: nullstill.", 12, g.textFont, look.Muted)
+	text("Dra delane på telefonen. Hjul over logoen: storleik. O: snu. R: nullstill.", 12, g.TextFont, look.Muted)
 }
 
 // wrapText breaks text into lines no wider than width.
