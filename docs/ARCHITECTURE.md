@@ -108,11 +108,10 @@ Notes, the piano, text:
 
 The look of the game's own parts (the material itself is
 internal/material; colours, sizes and the theme internal/look;
-buttons internal/control):
+buttons internal/control; sparks and the clock band internal/effects):
 
     satin.go, metalface.go   the metal of the score chips
     puffylogo.go   the logo
-    sparks*.go, timeband.go   sparks, the clock band
 
 Reward and habit:
 
@@ -141,7 +140,8 @@ and `_touch.go` are the two layouts.
 ## The other packages
 
 From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano` and `drill` build on them; `game` uses them all.
+`control`, `piano`, `effects` and `drill` build on them; `game` uses
+them all.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -151,6 +151,8 @@ From the bottom up: `look` and `material` know nothing of the game;
                            keys that press them (control.BeginFrame
                            each frame)
     internal/piano         the 3D piano's model and shader
+    internal/effects       the sparks of a right answer and the clock
+                           band, drawn by shaders
     internal/drill         what is practised, without drawing:
                            programs.go  the kinds of question
                                         (Kind, Shapes) and the lessons

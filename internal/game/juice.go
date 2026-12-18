@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -830,10 +831,10 @@ func (g *Game) drawJuice(now float64) {
 		x, y := s.x+s.vx*t, s.y+s.vy*t+gravity*t*t/2
 		c := s.color
 		c.A = uint8(255 * (1 - t/sparkLife))
-		dots = append(dots, dot{x, y, s.r * (1 - t/sparkLife*0.5), c})
+		effects.AddSpark(x, y, s.r*(1-t/sparkLife*0.5), c)
 	}
 	j.sparks = live
-	drawDots()
+	effects.DrawSparks()
 
 	keep := j.pops[:0]
 	for _, p := range j.pops {
