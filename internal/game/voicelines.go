@@ -95,12 +95,12 @@ func spokenOf(key string) []string {
 	if name, ok := strings.CutPrefix(key, "rim "); ok {
 		// the rhyme said as the start of one sentence with the name:
 		// «Ny pers, stor ters.», of which only «Ny pers,» is kept
-		return []string{rhymes[name] + ", <| " + name + "."}
+		return []string{sentence(rhymes[name] + ", <| " + name)}
 	}
 	if w, ok := strings.CutPrefix(key, "fall2 "); ok {
 		// falling, settled: said last in a sentence, and cut out of it
 		// (packaging/stemme.py); said alone a word rises, as a question
-		return []string{"Det var ein | " + w + "."}
+		return []string{sentence("Det var ein | " + w)}
 	}
 	if name, ok := strings.CutPrefix(key, "Nytt: "); ok {
 		return []string{"Nytt intervall. " + capital(name) + ". Lytt godt."}
@@ -110,7 +110,17 @@ func spokenOf(key string) []string {
 			return []string{"Gratulerer. No er du " + rankName(r) + ". Det kler deg."}
 		}
 	}
-	return []string{capital(key) + "."} // the name of what was heard
+	return []string{sentence(capital(key))} // the name of what was heard
+}
+
+// sentence ends a sentence with a period, unless it has its own end
+// mark: «Endeleg!» stays as it is, never «Endeleg!.» (Sak 265).
+func sentence(s string) string {
+	if strings.HasSuffix(s, ".") || strings.HasSuffix(s, "!") ||
+		strings.HasSuffix(s, "?") || strings.HasSuffix(s, "…") {
+		return s
+	}
+	return s + "."
 }
 
 // capital starts a sentence with a capital letter, for the voice's tune.
@@ -280,7 +290,7 @@ func IntervalWords() map[string]bool {
 		for _, s := range drill.Shapes[drill.KindInterval] {
 			for _, w := range strings.Fields(in.Tr(s.Name)) {
 				out[strings.ToLower(w)] = true
-				for _, p := range strings.Fields(pronounced(capital(w) + ".")) {
+				for _, p := range strings.Fields(pronounced(sentence(capital(w)))) {
 					out[strings.ToLower(strings.TrimRight(p, ".,!?"))] = true
 				}
 			}
