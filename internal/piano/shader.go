@@ -33,8 +33,7 @@ void main() {
 		p.y += k * (p.z - z0);
 		n = normalize(vec3(n.x, n.y, n.z - k * n.y)); // the normal of the tipped face
 		c = uKeyCol[i];
-		if (vertexTexCoord.y > 1.5) c.rgb *= 0.45; // a side wall
-		else if (vertexTexCoord.y > 0.5) c.rgb *= 0.97; // underShade
+		if (vertexTexCoord.y > 0.5) c.rgb *= 0.97; // underShade
 	}
 	// as lit does: by how the face turns to the light, and a shine on a dark
 	// one where it looks towards the light and the eye
@@ -106,11 +105,9 @@ uniform vec4 uWood;
 varying vec3 vN;     // the face's normal
 varying vec3 vP;     // the point's place in the model
 varying vec4 vC;     // its colour
-varying float vKey;  // 1 on a key, 2 a white key's side, 0 the case
-varying float vH;    // the point's height before the key tips
+varying float vKey;  // 1 on a key, 0 on the case
 
 void main() {
-	vH = vertexPosition.y;
 	vec3 p = vertexPosition;
 	vec3 n = vertexNormal;
 	vec4 c = uWood;
@@ -123,10 +120,8 @@ void main() {
 		p.y += k * (p.z - z0);
 		n = normalize(vec3(n.x, n.y, n.z - k * n.y));
 		c = uKeyCol[i];
-		if (vertexTexCoord.y > 0.5 && vertexTexCoord.y < 1.5)
-			c.rgb *= 0.97; // underShade
+		if (vertexTexCoord.y > 0.5) c.rgb *= 0.97; // underShade
 		vKey = 1.0;
-		if (vertexTexCoord.y > 1.5) vKey = 2.0; // wood under the top
 	}
 	vN = n; vP = p; vC = c;
 	gl_Position = mvp * vec4(p, 1.0);
@@ -154,7 +149,6 @@ varying vec3 vN;
 varying vec3 vP;
 varying vec4 vC;
 varying float vKey;
-varying float vH;
 
 // rom is the light from the direction d of the studio the game's metal
 // mirrors (rom in internal/material/metall.go): x to the right, y down, z towards
@@ -323,17 +317,6 @@ void main() {
 		gl_FragColor = vec4(0.055, 0.047, 0.043, vC.a);
 		return;
 	}
-	// the white on a key's side: the top, 0.14 (keyBoxes' capH); and
-	// the white plate on the key's front, two thirds as deep as the
-	// hat is high, behind its face (z over -0.05 - 0.093)
-	if (vKey > 1.5 && vH < 0.56 && vP.z < -0.143) {
-		// a white key's side under its shell: the bare wood of the
-		// key, pale, as on a good piano, a little in shadow (Sak 234)
-		body = ved(vec3(vP.z * 0.26, vP.y * 0.26 + 0.6, vP.x * 0.26),
-			true);
-		gl_FragColor = vec4(body * 0.7 * (0.68 + 0.4 * nl), vC.a);
-		return;
-	}
 	if (vKey < 0.5) {
 		// the case: each face one shade, a soft shine. Its wood is
 		// a plank sawn off the side of a log that lies along the
@@ -418,34 +401,16 @@ type pianoModel struct {
 	pos, normal, tex, tex2 []float32
 }
 
-// isBlack tells whether pitch class pc is a black key.
-func isBlack(pc int) bool {
-	return pc == 1 || pc == 3 || pc == 6 || pc == 8 || pc == 10
-}
-
-func abs32(x float32) float32 {
-	if x < 0 {
-		return -x
-	}
-	return x
-}
-
 func buildPianoModel(n int) pianoModel {
 	var m pianoModel
 	add := func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, hinge [2]float32, pitch, under float32) {
 		BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, 0, func(a, b, c, d, nv rl.Vector3) {
 			// each face keeps its own normal: the keys are faceted
 			// (rounded edges were tried and dropped, 2026-12-11)
-			// a white key's side wall stands in the shade (Sak 234)
-			u := under
-			white := pitch >= 0 && !isBlack(int(pitch)%12)
-			if white && abs32(nv.X) > 0.5 {
-				u = 2
-			}
 			for _, v := range [6]rl.Vector3{a, b, c, a, c, d} {
 				m.pos = append(m.pos, v.X, v.Y, v.Z)
 				m.normal = append(m.normal, nv.X, nv.Y, nv.Z)
-				m.tex = append(m.tex, pitch, u)
+				m.tex = append(m.tex, pitch, under)
 				m.tex2 = append(m.tex2, hinge[0], hinge[1])
 			}
 		})
