@@ -71,6 +71,10 @@ func (g *Game) startReview() {
 	g.reviewTotal = min(g.cards.DueCount(drill.Now()), reviewSize)
 	g.startRun()
 	g.screen = screenExercise
+	if g.weeklyTestDue() {
+		g.startWeeklyTest() // once a week, before the cards
+		return
+	}
 	g.nextReview()
 }
 
@@ -160,6 +164,9 @@ func (g *Game) next() {
 	if g.mode == modeBlitz {
 		g.blitzNext()
 		return
+	}
+	if g.weeklyTest.on {
+		return // no question of the test is passed over
 	}
 	if g.mode == modeReview {
 		g.nextReview()

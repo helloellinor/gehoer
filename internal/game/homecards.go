@@ -166,7 +166,7 @@ func (g *core) homeLayout() *homeSnapshot {
 		abouts:        abouts,
 		statuses:      statuses,
 		passedRatio:   passedRatio,
-		reviewOff:     due == 0,
+		reviewOff:     due == 0 && !g.weeklyTestDue(),
 	}
 	return s
 }
@@ -303,6 +303,9 @@ func (g *core) cardText(i int) (about, status string) {
 		switch due := g.cards.DueCount(drill.Now()); {
 		case total == 0:
 			status = "Ingen kort enno. Ta ein leksjon først."
+		case g.weeklyTestDue():
+			// once a week the card calls for the test
+			about, status = "", "Vekeprøva er klar"
 		case due == 0:
 			soonest, _ := g.cards.Soonest()
 			status = "Ingenting no. Neste kort " + drill.InWords(soonest) + "."

@@ -89,7 +89,9 @@ type Game struct {
 
 	nextDue time.Time // when the card just answered comes back
 	replays int       // times the current question was played again
-	askedAt float64   // when the current question started
+	// Vekeprøve, while it is taken
+	weeklyTest weeklyTest
+	askedAt    float64 // when the current question started
 
 	unlockAt float64 // answers are refused until the tones have sounded
 
