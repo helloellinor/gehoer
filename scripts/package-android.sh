@@ -3,6 +3,8 @@
 # through adb.
 set -e
 cd "$(dirname "$0")/.."
+# the licensed fonts, or stop
+. scripts/fetch-fonts.sh
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 NDK=$(ls -d "$SDK"/ndk/* | sort -V | tail -1)
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)

@@ -24,11 +24,14 @@ Two git submodules hold the music font and its metadata:
     git submodule update --init
 
 Three of the game's fonts (Union Gothic, Ndot) are licensed and are not
-in the repository. `scripts/bake-assets.sh` fetches the missing ones
-over rsync from `heim:gehoer-lisens`; set `GEHOER_LISENS` to another
-`host:folder`, or put them in `assets/fonts/hus/` by hand. See
-`.gitignore` for their file names. Without them the game builds and
-runs, with its text font in their place.
+in the repository. Every script that packages or publishes the game
+fetches the missing ones over rsync from `heim:gehoer-lisens`
+(`scripts/fetch-fonts.sh`) and stops if it cannot; set
+`GEHOER_LISENS` to another `host:folder`, or put them in
+`assets/fonts/hus/` by hand. See `.gitignore` for their file names.
+Without them `go run` and `go test` work as they should, with Ubuntu
+in their place; to package without them, set `GEHOER_LISENS` to
+nothing (`GEHOER_LISENS= scripts/package-mac.sh`).
 
 ## Building
 

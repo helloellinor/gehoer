@@ -6,16 +6,8 @@
 set -e
 cd "$(dirname "$0")/.."
 
-# Union Gothic and Ndot may be used in the game, not handed out, so they
-# stay out of the public repo. They live in gehoer-lisens on heim (set
-# GEHOER_LISENS to fetch them from elsewhere) and are fetched when missing.
-# Without them the game draws its titles and digits in its text font.
-LISENS="${GEHOER_LISENS:-heim:gehoer-lisens}"
-for f in UnionGothic-Logo.ttf UnionGothic-Vid.ttf Ndot-57.otf; do
-	[ -f "assets/fonts/hus/$f" ] && continue
-	rsync -a -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' "$LISENS/$f" assets/fonts/hus/ 2>/dev/null ||
-		echo "No assets/fonts/hus/$f: the game will use its text font in its place." >&2
-done
+# the licensed fonts, or stop
+. scripts/fetch-fonts.sh
 
 PORT_REPO=https://github.com/BrownNPC/Raylib-Go-Wasm
 PORT_COMMIT=88d6cba0477811f35660882e26f6314b8c4c37f3

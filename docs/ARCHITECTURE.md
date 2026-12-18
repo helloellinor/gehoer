@@ -18,7 +18,8 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     internal/       the game and the packages it uses
     web/            the page round the browser build
     web/wasm/    the glue between the game and the browser
-    scripts/        building, packaging, publishing
+    scripts/        building, packaging, publishing; fetch-fonts.sh
+                    gets the licensed fonts for every package
     android/        the Android project the Go library is packed into
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice, the baked pictures
