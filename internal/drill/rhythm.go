@@ -1,8 +1,8 @@
 package drill
 
 import (
-	"fmt"
 	"math/rand"
+	"slices"
 	"strings"
 )
 
@@ -30,8 +30,11 @@ import (
 // Each stage has the same four steps, one lesson each (rhythmSteps).
 
 // A Cell is a piece of a bar, one or two beats long: its notes, how
-// they are beamed, and its name in syllables.
+// they are beamed, and its name in syllables. ID names it for good,
+// in the cards (its note values: the syllables may change, and two
+// cells share one).
 type Cell struct {
+	ID     string
 	name   string
 	Beats  int
 	Triple bool // of triple meter: the beat is a dotted quarter
@@ -86,47 +89,62 @@ const (
 )
 
 var Cells = [...]Cell{
-	CellTa: {name: "ta", Beats: 1, Notes: []rnote{{}}},
-	CellTaka: {name: "ta-ka", Beats: 1, Notes: []rnote{{}, {At: 0.5}},
+	CellTa: {ID: "quarter",
+		name: "ta", Beats: 1, Notes: []rnote{{}}},
+	CellTaka: {ID: "two-eighths",
+		name: "ta-ka", Beats: 1, Notes: []rnote{{}, {At: 0.5}},
 		Beams: [][2]int{{0, 1}}},
-	CellTiki: {name: "ti-ki-ti-ki", Beats: 1,
+	CellTiki: {ID: "four-sixteenths",
+		name: "ti-ki-ti-ki", Beats: 1,
 		Notes: []rnote{{}, {At: 0.25}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 3}}, Beams2: [][2]int{{0, 3}}},
-	CellTaTiki: {name: "ta-ti-ki", Beats: 1,
+	CellTaTiki: {ID: "eighth-two-sixteenths",
+		name: "ta-ti-ki", Beats: 1,
 		Notes: []rnote{{}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{1, 2}}},
-	CellTikiTa: {name: "ti-ki-ta", Beats: 1,
+	CellTikiTa: {ID: "two-sixteenths-eighth",
+		name: "ti-ki-ta", Beats: 1,
 		Notes: []rnote{{}, {At: 0.25}, {At: 0.5}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{0, 1}}},
-	CellTaa: {name: "ta-a", Beats: 2,
+	CellTaa: {ID: "half",
+		name: "ta-a", Beats: 2,
 		Notes: []rnote{{Head: HeadHalf}}, says: []string{"ta-a"}},
-	CellTaaKa: {name: "ta-a-ka", Beats: 2,
+	CellTaaKa: {ID: "dotted-quarter-eighth",
+		name: "ta-a-ka", Beats: 2,
 		Notes: []rnote{{Dot: true}, {At: 1.5, Flag: true}},
 		says:  []string{"ta-a", "ka"}},
-	CellPause: {name: "", Beats: 1,
+	CellPause: {ID: "quarter-rest",
+		name: "", Beats: 1,
 		Notes: []rnote{{Head: HeadRest}}},
 	// the same sounds as ta-ka ta-ka with the third not struck, and
 	// as ta-a-ka: a tie is another way to write a long tone
-	CellTieTaka: {name: "ta-ka-a-ka", Beats: 2,
+	CellTieTaka: {ID: "tied-eighths",
+		name: "ta-ka-a-ka", Beats: 2,
 		Notes: []rnote{{}, {At: 0.5, Tie: true}, {At: 1}, {At: 1.5}},
 		Beams: [][2]int{{0, 1}, {2, 3}}},
-	CellTieTaa: {name: "ta-a-ka", Beats: 2,
+	CellTieTaa: {ID: "tied-quarter",
+		name: "ta-a-ka", Beats: 2,
 		Notes: []rnote{{Tie: true}, {At: 1}, {At: 1.5}},
 		Beams: [][2]int{{1, 2}}},
-	CellTri: {name: "ta", Beats: 1, Triple: true,
+	CellTri: {ID: "dotted-quarter",
+		name: "ta", Beats: 1, Triple: true,
 		Notes: []rnote{{Dot: true}}},
-	CellTakada: {name: "ta-ka-da", Beats: 1, Triple: true,
+	CellTakada: {ID: "three-eighths",
+		name: "ta-ka-da", Beats: 1, Triple: true,
 		Notes: []rnote{{}, {At: 1.0 / 3}, {At: 2.0 / 3}},
 		Beams: [][2]int{{0, 2}}},
-	CellTaDa: {name: "ta-da", Beats: 1, Triple: true,
+	CellTaDa: {ID: "quarter-eighth",
+		name: "ta-da", Beats: 1, Triple: true,
 		Notes: []rnote{{}, {At: 2.0 / 3, Flag: true}}},
 	// the second half of the beat alone: the other hand has the first
-	CellKa: {name: "ka", Beats: 1,
+	CellKa: {ID: "eighth-rest-eighth",
+		name: "ka", Beats: 1,
 		Notes: []rnote{{Head: HeadRest8}, {At: 0.5, Flag: true}},
 		says:  []string{"", "ka"}},
 	// three even strokes over two beats of triple meter: with two
 	// beats in the other hand, two against three
-	CellHemi: {name: "ta-ta-ta", Beats: 2, Triple: true,
+	CellHemi: {ID: "three-over-two",
+		name: "ta-ta-ta", Beats: 2, Triple: true,
 		Notes: []rnote{{}, {At: 2.0 / 3}, {At: 4.0 / 3}}},
 }
 
@@ -146,33 +164,53 @@ const (
 	HandL
 )
 
-// Rstage is one kind of rhythm content: a card on Rytme's home.
+// Rstage is one kind of rhythm content: a card on Rytme's home. ID
+// names it for good, in the cards and the progress («halves»): the
+// stages may be put in another order, and their titles change.
 type Rstage struct {
+	ID           string
 	Title, about string
 	Cells        []int
 	Bpm          float64
-	Triple       bool
+	Meter        Meter
 	Hands        int // handsOne, or how two hands go together
+}
+
+// Meter is a time signature as written: Top over Bottom.
+type Meter struct{ Top, Bottom int }
+
+// Compound tells a meter whose beat is a dotted note, three eighths
+// (6/8, 9/8, 12/8), from one whose beat is the note under it.
+func (m Meter) Compound() bool { return m.Bottom == 8 && m.Top%3 == 0 }
+
+// Beats is how many beats a written bar has: 4/4 four, 6/8 two.
+func (m Meter) Beats() int {
+	if m.Compound() {
+		return m.Top / 3
+	}
+	return m.Top
 }
 
 // RhythmStages in the order they are learned.
 var RhythmStages = []Rstage{
-	{"Ta og ta-ka", "Slaget og dei to halvdelane av det.",
-		[]int{CellTa, CellTaka}, 80, false, HandsOne},
-	{"Tredelt takt", "Slaget delt i tre: ta-ka-da.",
-		[]int{CellTri, CellTakada, CellTaDa}, 72, true, HandsOne},
-	{"Sekstendelar", "Slaget delt i fire: ti-ki-ti-ki.",
+	{"halves", "Ta og ta-ka", "Slaget og dei to halvdelane av det.",
+		[]int{CellTa, CellTaka}, 80, Meter{4, 4}, HandsOne},
+	{"triple", "Tredelt takt", "Slaget delt i tre: ta-ka-da.",
+		[]int{CellTri, CellTakada, CellTaDa}, 72, Meter{6, 8},
+		HandsOne},
+	{"sixteenths", "Sekstendelar", "Slaget delt i fire: ti-ki-ti-ki.",
 		[]int{CellTa, CellTaka, CellTiki, CellTaTiki, CellTikiTa},
-		66, false, HandsOne},
-	{"Lange notar", "Tonar som varer over fleire slag: ta-a.",
-		[]int{CellTa, CellTaka, CellTaa, CellTaaKa}, 80, false,
+		66, Meter{4, 4}, HandsOne},
+	{"long-notes", "Lange notar",
+		"Tonar som varer over fleire slag: ta-a.",
+		[]int{CellTa, CellTaka, CellTaa, CellTaaKa}, 80, Meter{4, 4},
 		HandsOne},
-	{"Pausar", "Slag der det er stilt.",
-		[]int{CellTa, CellTaka, CellTaa, CellPause}, 80, false,
+	{"rests", "Pausar", "Slag der det er stilt.",
+		[]int{CellTa, CellTaka, CellTaa, CellPause}, 80, Meter{4, 4},
 		HandsOne},
-	{"Bindebogar", "To notar bundne saman til éin lang tone.",
-		[]int{CellTa, CellTaka, CellTieTaka, CellTieTaa}, 80, false,
-		HandsOne},
+	{"ties", "Bindebogar", "To notar bundne saman til éin lang tone.",
+		[]int{CellTa, CellTaka, CellTieTaka, CellTieTaa}, 80,
+		Meter{4, 4}, HandsOne},
 	// Two hands (Sak 144). What it rests on:
 	//   - Two hands do not become independent: also skilled players
 	//     strike one rhythm woven of both (Klapp 1985, 1998; Summers
@@ -185,22 +223,24 @@ var RhythmStages = []Rstage{
 	//   - Thin: the order after that (pulse against rhythm, a rhythm
 	//     each, two against three) follows how uneven the hands are;
 	//     it is not tried on beginners.
-	{"Saman", "Båe hender slår same rytmen.",
-		[]int{CellTa, CellTaka}, 66, false, HandsSame},
-	{"Annankvar", "Éi hand på slaget, hi midt imillom.",
-		[]int{CellTa, CellKa}, 60, false, handsTurns},
-	{"Puls og rytme", "Éi hand held slaget, hi slår rytmen.",
-		[]int{CellTa, CellTaka}, 60, false, handsPulse},
-	{"To rytmar", "Kvar hand sin eigen rytme.",
-		[]int{CellTa, CellTaka, CellTaa}, 60, false, handsFree},
-	{"To mot tre", "Tri slag i éi hand mot to i hi.",
-		[]int{CellTri, CellHemi}, 56, true, HandsCross},
+	{"together", "Saman", "Båe hender slår same rytmen.",
+		[]int{CellTa, CellTaka}, 66, Meter{4, 4}, HandsSame},
+	{"turns", "Annankvar", "Éi hand på slaget, hi midt imillom.",
+		[]int{CellTa, CellKa}, 60, Meter{4, 4}, handsTurns},
+	{"pulse-and-rhythm", "Puls og rytme",
+		"Éi hand held slaget, hi slår rytmen.",
+		[]int{CellTa, CellTaka}, 60, Meter{4, 4}, handsPulse},
+	{"two-rhythms", "To rytmar", "Kvar hand sin eigen rytme.",
+		[]int{CellTa, CellTaka, CellTaa}, 60, Meter{4, 4}, handsFree},
+	{"two-against-three", "To mot tre",
+		"Tri slag i éi hand mot to i hi.",
+		[]int{CellTri, CellHemi}, 56, Meter{6, 8}, HandsCross},
 }
 
 // The four steps of a stage, one lesson each. The notes are shown in
 // all of them (Sak 143): the steps differ in what else helps.
 const (
-	stepHear      = iota // heard, then played in
+	StepHear      = iota // heard, then played in
 	StepName             // heard, with the syllables over the notes
 	StepReadNamed        // not heard: read, with the syllables
 	StepRead             // read alone; the syllables when done
@@ -208,6 +248,85 @@ const (
 
 var rhythmSteps = [...]string{"Høyr og slå", "Med stavingar",
 	"Les med stavingar", "Les og slå"}
+
+// What a rhythm card asks. Echo and read are asked today, by the
+// steps; the rest are the tasks to come (.context/rhythm-design.md).
+const (
+	TaskEcho    = "echo"    // hear a bar, strike it back
+	TaskRead    = "read"    // read a bar, strike it
+	TaskSame    = "same"    // hear two bars: the same or not
+	TaskWhich   = "which"   // hear a bar, pick it of a few written
+	TaskCorrect = "correct" // hear a bar, find what is written wrong
+	TaskDictate = "dictate" // hear a bar, write it
+)
+
+var rhythmTasks = []string{TaskEcho, TaskRead, TaskSame, TaskWhich,
+	TaskCorrect, TaskDictate}
+
+// RhythmCard is a bar asked: in which stage, how, and its cells, the
+// left hand's empty with one hand.
+type RhythmCard struct {
+	Stage int // in RhythmStages
+	Task  string
+	Bars  [2][]int
+}
+
+// rhythmMark begins the id of a rhythm card:
+// "r/halves/echo/quarter.two-eighths.half", the bar as its cells, and
+// the left hand's after another "/". Names, not places: a card stays
+// itself when stages and cells are put in another order.
+const rhythmMark = "r/"
+
+// RhythmCardID names the card.
+func RhythmCardID(c RhythmCard) string {
+	id := rhythmMark + RhythmStages[c.Stage].ID + "/" + c.Task + "/" +
+		joinCells(c.Bars[HandR])
+	if len(c.Bars[HandL]) > 0 {
+		id += "/" + joinCells(c.Bars[HandL])
+	}
+	return id
+}
+
+// joinCells writes a bar's cells with dots between.
+func joinCells(bar []int) string {
+	s := make([]string, len(bar))
+	for i, c := range bar {
+		s[i] = Cells[c].ID
+	}
+	return strings.Join(s, ".")
+}
+
+// ParseRhythmCard reads an id as RhythmCardID writes it. Ids of
+// before (stage and cells as numbers) are not read: in alpha those
+// cards are let go.
+func ParseRhythmCard(id string) (c RhythmCard, ok bool) {
+	rest, found := strings.CutPrefix(id, rhythmMark)
+	if !found {
+		return
+	}
+	parts := strings.Split(rest, "/")
+	if len(parts) < 3 || len(parts) > 4 {
+		return
+	}
+	c.Stage = slices.IndexFunc(RhythmStages,
+		func(s Rstage) bool { return s.ID == parts[0] })
+	if c.Stage < 0 || !slices.Contains(rhythmTasks, parts[1]) {
+		return
+	}
+	c.Task = parts[1]
+	for h, p := range parts[2:] {
+		hand := []int{HandR, HandL}[h]
+		for _, f := range strings.Split(p, ".") {
+			n := slices.IndexFunc(Cells[:],
+				func(x Cell) bool { return x.ID == f })
+			if n < 0 {
+				return
+			}
+			c.Bars[hand] = append(c.Bars[hand], n)
+		}
+	}
+	return c, true
+}
 
 // RhythmBeats is the length of a bar asked. Its strokes sound as a
 // clap (clap.go), the beat as the click of a button.
@@ -217,7 +336,7 @@ const RhythmBeats = 4
 func rhythmPrograms() []Program {
 	var out []Program
 	for i, st := range RhythmStages {
-		p := Program{ID: fmt.Sprint("rytme-", i+1), Title: st.Title,
+		p := Program{ID: "rhythm-" + st.ID, Title: st.Title,
 			About: st.about, Kind: KindRhythm, Stage: i}
 		for _, step := range rhythmSteps {
 			p.Lessons = append(p.Lessons, Lesson{Title: step,

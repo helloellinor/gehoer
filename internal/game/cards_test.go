@@ -133,22 +133,3 @@ func TestParseCard(t *testing.T) {
 		}
 	}
 }
-
-// A rhythm card's id is read back as it was, one hand or two.
-func TestRhythmCard(t *testing.T) {
-	for _, bars := range [][2][]int{
-		{{drill.CellTa, drill.CellTaka, drill.CellTaka, drill.CellTa}},
-		{{drill.CellTaka, drill.CellTa, drill.CellTaa}, {drill.CellTa, drill.CellTa, drill.CellTa, drill.CellTa}},
-	} {
-		id := drill.RhythmCardID(6, bars)
-		st, got, ok := drill.ParseRhythmCard(id)
-		if !ok || st != 6 || !drill.Usable(id) ||
-			!drill.SameBar(got[drill.HandR], bars[drill.HandR]) ||
-			!drill.SameBar(got[drill.HandL], bars[drill.HandL]) {
-			t.Fatalf("%q read as %d %v %v", id, st, got, ok)
-		}
-	}
-	if _, _, ok := drill.ParseRhythmCard("r/99/0"); ok {
-		t.Fatal("a stage that does not exist was read")
-	}
-}
