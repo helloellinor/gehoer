@@ -219,8 +219,10 @@ func (g *Game) Run() {
 	// sound due or playing: the web page draws every frame (loop_js.go)
 	look.Busy = func() bool {
 		now := look.Seconds()
+		// the rhythm screen's click goes on as long as it is open,
+		// handed out frame by frame (clickRhythm)
 		return len(g.schedule) > 0 || g.voice.until > now ||
-			g.listenAt > now
+			g.listenAt > now || g.screen == screenRhythm
 	}
 	ticking = func() bool { return g.deadline() > look.Seconds() }
 	loop(func() {
