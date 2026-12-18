@@ -137,5 +137,5 @@ func writeLocalization(path string, texts []entry) error {
 		fmt.Fprintf(&b, "\n= %s\nnn %s\nnb %s\nen %s\n",
 			write(t.key), write(t.nn), write(t.nb), write(t.en))
 	}
-	return os.WriteFile(path, []byte(b.String()), 0o644)
+	return save(path, []byte(b.String()))
 }

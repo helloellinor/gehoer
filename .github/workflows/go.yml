@@ -34,3 +34,8 @@ jobs:
 
     - name: Test
       run: go test ./cmd/server ./internal/sound
+
+    # a text written or rewritten in the code must be in the catalog,
+    # or bokmål and English show the old one
+    - name: Texts in step with the code
+      run: go run ./cmd/texts -check
