@@ -211,10 +211,36 @@ func (g *Game) drawReviewBoard() {
 			lines = []string{"Vidare til korta?"}
 		}
 	}
+	buttonsTop, buttons := again.Rect.Y, func() {
+		g.drawEndButtons(again, home, due > 0)
+	}
+	if g.weeklyTest.done && due == 0 {
+		// nothing more to do: the answers large
+		again.Label = "Sjå svara"
+		buttons = func() { g.drawEndButtons(again, home, true) }
+	} else if g.weeklyTest.done {
+		// the lesson board's three: on to the cards large, and under
+		// it the answers and home
+		again, answers, home := g.lessonButtons()
+		again.Label, answers.Label = "Vidare til korta", "Sjå svara"
+		answers.Key = "" // Enter is the large one's
+		answers.Size = 24
+		if look.Touch {
+			p := float32(control.PanelRound)
+			answers.Corners = look.Corners{p, p, p, p}
+		}
+		buttonsTop, buttons = again.Rect.Y, func() {
+			g.drawEndButtons(again, home, due > 0)
+			control.Draw(g, answers, look.ButtonFill, look.Ink,
+				true)
+		}
+	}
 	g.drawBoard(heading, stats, func(cx, y float32, now float64) {
 		const r = 11
-		g.drawQuestionPips(cx-(float32(g.sessionSize())*3*r-r)/2, y, r)
-	}, lines, again.Rect.Y, func() { g.drawEndButtons(again, home, due > 0) })
+		x := cx - (float32(g.sessionSize())*3*r-r)/2
+		g.weeklyTest.pipsAt = rl.NewVector2(x, y) // tapped: see update
+		g.drawQuestionPips(x, y, r)
+	}, lines, buttonsTop, buttons)
 }
 
 // updateReviewBoard goes home, or on to the next cards if any are due.
@@ -222,6 +248,26 @@ func (g *Game) updateReviewBoard() {
 	again, home := gameOverButtons()
 	if look.Seconds()-g.board.at < boardGuard {
 		return // not by a tap meant for the last question
+	}
+	if t := &g.weeklyTest; t.done {
+		// Vekeprøve: its answers, all, or the one of a ball tapped
+		answers := again // with no cards due, the large one
+		if g.cards.DueCount(drill.Now()) > 0 {
+			again, answers, home = g.lessonButtons()
+		}
+		if control.Pressed(answers) || answers == again && enter() {
+			t.lit = -1
+			g.screen = screenWeeklyTestAnswers
+			return
+		}
+		for i, b := range g.weeklyTestPipButtons() {
+			if control.Pressed(b) {
+				t.lit = i
+				g.screen = screenWeeklyTestAnswers
+				g.playWeeklyTestAnswer(i)
+				return
+			}
+		}
 	}
 	switch {
 	case escape() || control.Pressed(home):

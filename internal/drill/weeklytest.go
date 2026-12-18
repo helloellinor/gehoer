@@ -2,11 +2,20 @@ package drill
 
 import "time"
 
-// WeeklyTest is one Vekeprøve: the day it was taken and its score.
+// WeeklyTest is one Vekeprøve: the day it was taken, its score, and
+// every answer (none in tests kept before 2026-12-18's evening).
 type WeeklyTest struct {
-	Day   string `json:"day"` // YYYY-MM-DD
-	Right int    `json:"right"`
-	Total int    `json:"total"`
+	Day     string             `json:"day"` // YYYY-MM-DD
+	Right   int                `json:"right"`
+	Total   int                `json:"total"`
+	Answers []WeeklyTestAnswer `json:"answers,omitempty"`
+}
+
+// WeeklyTestAnswer is one question of a Vekeprøve: the interval asked
+// and the one answered, as shape numbers (drill.Shapes).
+type WeeklyTestAnswer struct {
+	Asked  int `json:"asked"`
+	Chosen int `json:"chosen"`
 }
 
 // WeeklyTestDue reports whether days have gone since the last
@@ -36,9 +45,15 @@ func (p *Progress) LastWeeklyTest() (WeeklyTest, bool) {
 	return p.WeeklyTests[len(p.WeeklyTests)-1], true
 }
 
-// RecordWeeklyTest keeps today's Vekeprøve.
-func (p *Progress) RecordWeeklyTest(right, total int) {
-	p.WeeklyTests = append(p.WeeklyTests,
-		WeeklyTest{Day: Today(), Right: right, Total: total})
+// RecordWeeklyTest keeps today's Vekeprøve, and returns it.
+func (p *Progress) RecordWeeklyTest(answers []WeeklyTestAnswer) WeeklyTest {
+	t := WeeklyTest{Day: Today(), Total: len(answers), Answers: answers}
+	for _, a := range answers {
+		if a.Asked == a.Chosen {
+			t.Right++
+		}
+	}
+	p.WeeklyTests = append(p.WeeklyTests, t)
 	p.Save()
+	return t
 }

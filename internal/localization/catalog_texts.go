@@ -1663,6 +1663,20 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Sjå svara",
+		nn:  "Sjå svara",
+		nb:  "Se svarene",
+		en:  "See answers",
+	},
+
+	{
+		key: "Vidare til korta",
+		nn:  "Vidare til korta",
+		nb:  "Videre til kortene",
+		en:  "On to the cards",
+	},
+
+	{
 		key: "Neste leksjon",
 		nn:  "Neste leksjon",
 		nb:  "Neste leksjon",
@@ -2228,6 +2242,15 @@ var catalog = []wholeText{
 		nn:  "ærs",
 		nb:  "ærs",
 		en:  "ærs",
+	},
+
+	// ---- weeklytestanswers.go ----
+
+	{
+		key: "Vekeprøve: %d av %d rette",
+		nn:  "Vekeprøve: %d av %d rette",
+		nb:  "Ukeprøve: %d av %d riktige",
+		en:  "Weekly test: %d of %d right",
 	},
 
 	// ---- wholehalfsteps.go ----
