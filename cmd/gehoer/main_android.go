@@ -283,6 +283,7 @@ import (
 
 	"gehoer"
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 
@@ -323,7 +324,7 @@ func prepare() (width, height int32) {
 	}
 	look.WindowSize = windowSize
 	look.DarkMode = func() bool { return C.nightMode() != 0 }
-	game.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
+	drill.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
 	look.DrawScale = func() float32 { return 1 } // windowSize is in the phone's pixels
 	game.Haptic = func(kind int) { C.haptic(C.int(kind)) }
 	game.Back = func() bool { return C.takeBacks() > 0 }
