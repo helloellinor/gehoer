@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"syscall/js"
 	"unsafe"
 
@@ -58,7 +59,7 @@ func drawSugarQuad(x, y, size float32, key sugarKey, tint rl.Color) bool {
 	copy(n[7:11], kind[:])
 	copy(n[11:15], tnt[:])
 	n[15] = step
-	flushFans() // what was gathered so far lies under it
+	look.FlushFans() // what was gathered so far lies under it
 	toJS(sugarBuf, unsafe.Slice((*byte)(unsafe.Pointer(&n[0])), 4*len(n)))
 	sugarJS.Invoke()
 	return true

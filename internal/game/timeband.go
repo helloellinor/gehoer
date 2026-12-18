@@ -1,6 +1,8 @@
 package game
 
 import (
+	"gehoer/internal/look"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -78,7 +80,7 @@ func loadBandShader() {
 		return
 	}
 	vs, head := bandVert33, puffHead33
-	if glES {
+	if look.GLES {
 		vs, head = bandVertES, puffHeadES
 	}
 	bandShader = rl.LoadShaderFromMemory(vs, head+bandFrag)
@@ -103,7 +105,7 @@ func drawBandShader(panel rl.Rectangle, c corners, h, f float32, track, fill rl.
 	col := func(c rl.Color) []float32 {
 		return []float32{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255, float32(c.A) / 255}
 	}
-	flushFans() // what was gathered so far lies under it
+	look.FlushFans() // what was gathered so far lies under it
 	rl.BeginShaderMode(bandShader)
 	set := func(i int, v []float32, t rl.ShaderUniformDataType) { rl.SetShaderValue(bandShader, bandLocs[i], v, t) }
 	set(0, []float32{panel.Width, panel.Height}, rl.ShaderUniformVec2)

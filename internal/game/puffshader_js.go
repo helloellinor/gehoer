@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"syscall/js"
 	"unsafe"
 )
@@ -51,7 +52,7 @@ func drawPuffQuad(d puffDraw) bool {
 	n[4], n[5] = d.r.X, d.r.Y
 	v := d.values(px)
 	copy(n[6:], v[:])
-	flushFans() // what was gathered so far lies under it
+	look.FlushFans() // what was gathered so far lies under it
 	toJS(puffBuf, unsafe.Slice((*byte)(unsafe.Pointer(&n[0])), 4*len(n)))
 	puffJS.Invoke()
 	return true

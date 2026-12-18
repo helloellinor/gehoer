@@ -3,6 +3,8 @@
 package game
 
 import (
+	"gehoer/internal/look"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -22,7 +24,7 @@ func loadPuffShader() {
 		return
 	}
 	head := puffHead33
-	if glES {
+	if look.GLES {
 		head = puffHeadES
 	}
 	puffShader = rl.LoadShaderFromMemory("", head+puffFrag)

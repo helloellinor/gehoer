@@ -4,6 +4,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/look"
 	"gehoer/internal/threads"
 
 	"gehoer/internal/sound"
@@ -80,10 +81,10 @@ type intro struct {
 // newIntro starts puffing the staff, the clef and the notes, and draws the
 // first frame.
 func newIntro() *intro {
-	followTheme()
-	l := &intro{ink: colInk}
-	if darkTheme {
-		l.ink = colMuted // a warm grey in the dark, as on the web page
+	look.FollowTheme()
+	l := &intro{ink: look.Ink}
+	if look.Dark {
+		l.ink = look.Muted // a warm grey in the dark, as on the web page
 	}
 	l.leland = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 512, []rune{0xE050, 0xE0A2, 0xE260, 0xE262}, 4)
 	FitScreen()
@@ -272,7 +273,7 @@ func (p *introPart) ready(w int) bool {
 	}
 	select {
 	case px := <-p.px:
-		p.tex = pixelTexture(w, len(px)/w, px)
+		p.tex = look.PixelTexture(w, len(px)/w, px)
 		rl.SetTextureFilter(p.tex, rl.FilterBilinear)
 		return true
 	default:
@@ -288,9 +289,9 @@ func (l *intro) closed(now float64) bool {
 
 // frame draws the picture alone, as a frame of its own.
 func (l *intro) frame() {
-	followTheme()
+	look.FollowTheme()
 	rl.BeginDrawing()
-	rl.ClearBackground(colBackground)
+	rl.ClearBackground(look.Background)
 	beginView()
 	l.draw(rl.GetTime())
 	rl.EndMode2D()
@@ -306,7 +307,7 @@ func (l *intro) drawOver(now float64) (gone bool) {
 		return true
 	}
 	a := float32(1 - ease(t))
-	paper := colBackground
+	paper := look.Background
 	paper.A = uint8(255 * a)
 	rl.DrawRectangleRec(rl.NewRectangle(-ScreenWidth, -ScreenHeight, 3*ScreenWidth, 3*ScreenHeight), paper)
 	l.drawWith(now, a)

@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"math"
 	"os"
 	"strings"
@@ -297,7 +298,7 @@ func bevelBox(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, h
 		tris = append(tris, a, b, c, a, c, d)
 		cols = append(cols, col, col)
 	})
-	drawTriangles3D(tris, cols)
+	look.DrawTriangles3D(tris, cols)
 }
 
 // bevelQuads gives the faces of a bevelBox, each four corners and its
@@ -352,7 +353,7 @@ func drawKey(k pianoKey3D, depth float32, top rl.Color) {
 	keyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, under bool) {
 		c := top
 		if under {
-			c = shade(top, underShade)
+			c = look.Shade(top, underShade)
 		}
 		bevelBox(x0, x1, y0, y1, z0, z1, bevel, taper, [2]float32{k.z0, k.z1}, depth, c)
 	})
@@ -379,9 +380,9 @@ func (g *Game) keyColor(k pianoKey3D) rl.Color {
 	if g.bonusShown() {
 		switch {
 		case g.pianoRight(k.pitch):
-			return colStar // the bonus is gold: its key too
+			return look.Star // the bonus is gold: its key too
 		case k.pitch == g.bonus.key-1:
-			return colWrong
+			return look.Wrong
 		}
 	}
 	if g.lit(k.pitch, rl.GetTime()) {
@@ -389,10 +390,10 @@ func (g *Game) keyColor(k pianoKey3D) rl.Color {
 		// on the buttons and the staff; the rest of the way home is gold
 		if g.kind == kindDegree && g.answered && len(g.q.tones) > 1 {
 			if k.pitch == g.keyOf(g.q.tones[1].midi) {
-				return colRight
+				return look.Right
 			}
 			if g.chosen >= 0 && g.chosen != g.q.choice && k.pitch == g.keyOf(g.degreeTones(g.chosen, g.q.root)[1].midi) {
-				return colWrong
+				return look.Wrong
 			}
 		}
 		pk := &g.piano
@@ -402,29 +403,29 @@ func (g *Game) keyColor(k pianoKey3D) rl.Color {
 		}
 		switch sh {
 		case 1:
-			return colStarLight // a tone above the keys: light, as high tones are
+			return look.StarLight // a tone above the keys: light, as high tones are
 		case -1:
-			return colStarDeep // below: dark
+			return look.StarDeep // below: dark
 		}
-		return colStar // played in the comparison: gold, as the bonus
+		return look.Star // played in the comparison: gold, as the bonus
 	}
 	if k.black {
 		return rl.NewColor(34, 33, 36, 255) // a key's black: not quite the ink, so its facets can catch the light
 	}
-	return colKeyWhite
+	return look.KeyWhite
 }
 
 // keyColoured reports whether key k is drawn in a colour of its own, not
 // its plain white or black: such a key bears its name.
 func (g *Game) keyColoured(k pianoKey3D) bool {
 	c := g.keyColor(k)
-	return c != colKeyWhite && c != rl.NewColor(34, 33, 36, 255)
+	return c != look.KeyWhite && c != rl.NewColor(34, 33, 36, 255)
 }
 
 // renderPiano draws the model onto its surface, sized to the piano's place
 // on the screen in real pixels. It runs before the frame is drawn.
 func (g *Game) renderPiano() {
-	followTheme() // before the frame: the case's wood follows the theme
+	look.FollowTheme() // before the frame: the case's wood follows the theme
 	r := g.pianoRect()
 	scale, _ := viewScale()
 	scale *= DrawScale() // sharp on a Retina screen: as many pixels as are shown
@@ -459,7 +460,7 @@ func (g *Game) renderPiano() {
 	sig.nums(int64(w), int64(h), int64(p.held), int64(math.Float32bits(in)))
 	sig.text(name)
 	sig.text(g.bonus.typed)
-	sig.col(woodColor)
+	sig.col(look.Wood)
 	if keyNames {
 		sig.nums(1)
 	}
@@ -599,7 +600,7 @@ func (g *Game) renderPiano() {
 		for _, v := range eye {
 			want.nums(int64(math.Float32bits(v)))
 		}
-		want.col(woodColor)
+		want.col(look.Wood)
 		if p.caseFor != want {
 			if p.caseTex.ID != 0 {
 				rl.UnloadRenderTexture(p.caseTex)
@@ -609,7 +610,7 @@ func (g *Game) renderPiano() {
 			p.caseFor = want
 			pianoMode = 1
 			open(p.caseTex)
-			drawPianoMesh(n, &p.depth, &cols, woodColor)
+			drawPianoMesh(n, &p.depth, &cols, look.Wood)
 			shut()
 		}
 		pianoMode, pianoBake = 2, p.caseTex.Texture
@@ -617,8 +618,8 @@ func (g *Game) renderPiano() {
 	}
 	part("piano-keys")
 	open(p.target)
-	if !drawPianoMesh(n, &p.depth, &cols, woodColor) {
-		caseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) { block(x0, x1, y0, y1, z0, z1, woodColor) })
+	if !drawPianoMesh(n, &p.depth, &cols, look.Wood) {
+		caseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) { block(x0, x1, y0, y1, z0, z1, look.Wood) })
 		for _, k := range octaveKeys[n] {
 			drawKey(k, p.depth[k.pitch], cols[k.pitch])
 		}
@@ -634,7 +635,7 @@ func (g *Game) renderPiano() {
 			// with a keyboard every key bears its name, to be typed; on the
 			// phone only a key in colour, as the ghost plays it: a key the
 			// finger taps, white as it is, bears none
-			if !named && !(litNames && g.keyColoured(k)) && !(keyNames && !touch) {
+			if !named && !(litNames && g.keyColoured(k)) && !(keyNames && !look.Touch) {
 				continue
 			}
 			switch {
@@ -848,7 +849,7 @@ func pressName(k pianoKey3D, tex rl.RenderTexture2D, top rl.Color, in, depth flo
 	cz, w, h := nameAt(k, tex)
 	h *= 0.7 + 0.3*in // it settles in as it comes
 	w *= 0.7 + 0.3*in
-	pressAt(k, tex, cz, w, h, shade(top, 1.22), shade(top, 0.55), shade(top, 0.8), in, depth)
+	pressAt(k, tex, cz, w, h, look.Shade(top, 1.22), look.Shade(top, 0.55), look.Shade(top, 0.8), in, depth)
 }
 
 // pressLabel presses a key's name into its top just as pressName does the
@@ -857,9 +858,9 @@ func pressName(k pianoKey3D, tex rl.RenderTexture2D, top rl.Color, in, depth flo
 // letters typed, in filled, over them in the key's strongest contrast.
 func pressLabel(k pianoKey3D, tex, filled rl.RenderTexture2D, top rl.Color, depth float32) {
 	cz, w, h := nameAt(k, tex)
-	light, dark, ink, full := shade(top, 1.22), shade(top, 0.55), shade(top, 0.8), rl.NewColor(30, 30, 30, 255)
+	light, dark, ink, full := look.Shade(top, 1.22), look.Shade(top, 0.55), look.Shade(top, 0.8), rl.NewColor(30, 30, 30, 255)
 	if lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) + 0.0722*float32(top.B); lum < 140 {
-		light, dark, ink, full = mix(top, rl.White, 0.14), shade(top, 0.4), mix(top, rl.White, 0.42), rl.NewColor(245, 243, 238, 255)
+		light, dark, ink, full = look.Mix(top, rl.White, 0.14), look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42), rl.NewColor(245, 243, 238, 255)
 	}
 	pressAt(k, tex, cz, w, h, light, dark, ink, 1, depth)
 	if filled.ID != 0 {
@@ -876,9 +877,9 @@ func pressStack(k pianoKey3D, letters []rl.RenderTexture2D, typed int, top rl.Co
 		return
 	}
 	room := (k.x1 - k.x0) * 0.85
-	light, dark, ink, full := mix(top, rl.White, 0.14), shade(top, 0.4), mix(top, rl.White, 0.42), rl.NewColor(245, 243, 238, 255)
+	light, dark, ink, full := look.Mix(top, rl.White, 0.14), look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42), rl.NewColor(245, 243, 238, 255)
 	if lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) + 0.0722*float32(top.B); lum >= 140 {
-		light, dark, ink, full = shade(top, 1.22), shade(top, 0.55), shade(top, 0.8), rl.NewColor(30, 30, 30, 255)
+		light, dark, ink, full = look.Shade(top, 1.22), look.Shade(top, 0.55), look.Shade(top, 0.8), rl.NewColor(30, 30, 30, 255)
 	}
 	// one height for every letter: the widest one's fitted to the key
 	aspect := float32(0)
@@ -940,7 +941,7 @@ func pressAt(k pianoKey3D, tex rl.RenderTexture2D, cz, w, h float32, light, dark
 // staff, like the keys under the music on a piano's desk, and wide; it is
 // there to be seen more than played.
 func (g *Game) pianoRect() rl.Rectangle {
-	if touch {
+	if look.Touch {
 		return g.phone().pianoView
 	}
 	// wide, centred on the window, and between the staff above and the

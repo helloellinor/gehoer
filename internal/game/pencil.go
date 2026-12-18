@@ -1,6 +1,10 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // drawPencil draws a pencil s long, centred on (cx, cy), lying from bottom
 // left to top right: its body, a gap, the sharpened tip.
@@ -16,6 +20,6 @@ func drawPencil(cx, cy, s float32, ink rl.Color) {
 		at(end, -w), at(neck, -w), at(neck, w),
 		at(end, -w), at(neck, w), at(end, w),
 	}
-	drawTriangles(body, ink)
-	drawTriangles([]rl.Vector2{at(neck-s*0.06, -w), at(tip, 0), at(neck-s*0.06, w)}, ink)
+	look.DrawTriangles(body, ink)
+	look.DrawTriangles([]rl.Vector2{at(neck-s*0.06, -w), at(tip, 0), at(neck-s*0.06, w)}, ink)
 }

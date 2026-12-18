@@ -3,6 +3,8 @@
 package game
 
 import (
+	"gehoer/internal/look"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -19,12 +21,12 @@ func (g *Game) drawExerciseFrame(now float64) {
 	round := corners{panelRound, panelRound, panelRound, panelRound}
 	drawShape(l.dock, l.dockCorners, headColour())
 	g.drawGoldRim(l.panel, round, now) // a gold question
-	drawShape(l.panel, round, colButton)
+	drawShape(l.panel, round, look.ButtonFill)
 
 	drawShape(l.head.panel, l.head.corners, headColour())
 	back := backButton
 	back.onPanel = true
-	g.drawButton(back, colButton, colInk, true)
+	g.drawButton(back, look.ButtonFill, look.Ink, true)
 }
 
 // lessonTitle is the lesson's title; its program and number go on the line
@@ -76,7 +78,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	}
 	{
 		// a new level swells from the middle of its line, blue for a moment
-		ls, ink := g.levelTitle(size, colInk)
+		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.widthIn(titleFont, title, size)
 		cy := hd.titleY + titleSize*textScale()/2
 		g.blitz.titleMid = rl.NewVector2(x+tw/2, cy)
@@ -94,7 +96,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	case g.mode == modeReview:
 		// the cards of the session are balls, not words
 	}
-	g.text(subtitle, x, hd.titleY+titleSize*textScale()+titleGap, subSize, colMuted)
+	g.text(subtitle, x, hd.titleY+titleSize*textScale()+titleGap, subSize, look.Muted)
 	headerSub = subtitle
 
 	if g.mode != modeListen {
@@ -130,7 +132,7 @@ func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
 	}
 	w := max(520, right-(textEnd+pad))
 	board := rl.NewRectangle(right-w, hd.back.rect.Y, w, hd.back.rect.Height)
-	drawPuffy(board, corners{small, small, small, small}, colKey, false)
+	drawPuffy(board, corners{small, small, small, small}, look.KeyFill, false)
 	return board.X + board.Width/2, board.Y + (board.Height-(feedSize+lineSize)*textScale()-lineGap)/2
 }
 
@@ -180,9 +182,9 @@ func (g *Game) editButton() button {
 // drawEditButton draws the edit button: a pencil, blue while editing.
 func (g *Game) drawEditButton() {
 	b := g.editButton()
-	fill, ink := colKey, colInk
+	fill, ink := look.KeyFill, look.Ink
 	if g.editing {
-		fill, ink = colBlue, colWhite
+		fill, ink = look.Blue, look.White
 	}
 	down := held(b)
 	drawPuffy(b.rect, b.corners, fill, down)

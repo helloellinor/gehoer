@@ -3,6 +3,7 @@ package game
 import (
 	"math"
 
+	"gehoer/internal/look"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -383,7 +384,7 @@ func (g *rhythmPage) rhythmRight() bool {
 // rhythmArea is the room under the title: the strip, the pads and
 // the two buttons along the foot.
 func (g *rhythmPage) rhythmArea() rl.Rectangle {
-	if touch {
+	if look.Touch {
 		return menuArea()
 	}
 	return rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin,
@@ -397,7 +398,7 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 	tap, again, next button) {
 	a := g.rhythmArea()
 	gap, ctrl := float32(buttonGap), float32(buttonH)
-	if touch {
+	if look.Touch {
 		gap, ctrl = pad, 100
 	}
 	rest := a.Height - ctrl - 2*gap
@@ -414,7 +415,7 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 		rect: rl.NewRectangle(a.X, y, w, ctrl)}
 	next = button{label: "Neste", key: "return",
 		rect: rl.NewRectangle(a.X+w+gap, y, w, ctrl)}
-	if touch {
+	if look.Touch {
 		// along the foot of the screen: their outer corners run
 		// with the screen's, as the exercise's buttons do
 		c := screenCorners(next.rect)
@@ -433,7 +434,7 @@ func (g *rhythmPage) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
 		return [2]button{tap}, [2]int32{rl.KeySpace}
 	}
 	gap := float32(buttonGap)
-	if touch {
+	if look.Touch {
 		gap = pad
 	}
 	w := (tap.rect.Width - gap) / 2
@@ -570,11 +571,11 @@ func (g *rhythmPage) drawRhythm() {
 	} else if r.p >= 0 {
 		title = g.programs[r.p].Lessons[r.n].Title
 	}
-	if touch {
+	if look.Touch {
 		g.drawMenuHeader(title, "", true)
 	} else {
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, margin, ty, macMenuTitle, colInk)
+		g.title(title, margin, ty, macMenuTitle, look.Ink)
 		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
 	}
 	strip, tap, again, next := g.rhythmParts()
@@ -582,16 +583,16 @@ func (g *rhythmPage) drawRhythm() {
 
 	// the pads: down a moment with each stroke; off while it sounds
 	live := r.state == rhythmWaits
-	fill, ink := colButton, colInk
+	fill, ink := look.ButtonFill, look.Ink
 	if !live {
-		fill, ink = colOff, colFaint
+		fill, ink = look.OffFill, look.Faint
 	}
 	pads, _ := g.rhythmPads(tap)
 	for h := 0; h < r.hands(); h++ {
 		p := pads[h]
 		p.corners = roundCorners(p.rect, 0.25)
 		if live && (now-r.downAt[h] < 0.08 || r.held(h)) {
-			drawPuffy(p.rect, p.corners, colHover, true)
+			drawPuffy(p.rect, p.corners, look.HoverFill, true)
 			p.rect.Y += sink
 			g.drawRhythmLabel(p, ink)
 		} else {
@@ -599,17 +600,17 @@ func (g *rhythmPage) drawRhythm() {
 		}
 	}
 	if r.state == rhythmPlays {
-		g.drawButton(again, colOff, colFaint, false)
+		g.drawButton(again, look.OffFill, look.Faint, false)
 	} else {
-		g.drawButton(again, colButton, colInk, true)
+		g.drawButton(again, look.ButtonFill, look.Ink, true)
 	}
 	if r.state == rhythmDone {
 		if r.total > 0 && r.asked >= r.total {
 			next.label = "Ferdig"
 		}
-		g.drawButton(next, colInkFill, colOnInk, true)
+		g.drawButton(next, look.InkFill, look.OnInk, true)
 	} else {
-		g.drawButton(next, colOff, colFaint, false)
+		g.drawButton(next, look.OffFill, look.Faint, false)
 	}
 }
 
@@ -661,15 +662,15 @@ func (r *rhythm) rhythmRows(s rl.Rectangle, bw float32) (line,
 func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	r := &g.rhythm
 	c := roundCorners(s, 0.25)
-	if touch {
+	if look.Touch {
 		c = corners{panelRound, panelRound, panelRound, panelRound}
 	}
-	drawShape(s, c, colButton)
+	drawShape(s, c, look.ButtonFill)
 	if r.total > 0 {
 		// how far the lesson has come, as the panel's bottom edge
-		drawBand(s, c, 10, 1, shade(colButton, 0.9))
+		drawBand(s, c, 10, 1, look.Shade(look.ButtonFill, 0.9))
 		drawBand(s, c, 10, float32(r.asked)/float32(r.total),
-			colRight)
+			look.Right)
 	}
 	in := float32(pad)
 	bw := (s.Width - 2*in) / (rhythmBeats + 0.5)
@@ -691,7 +692,7 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 		cursor := rl.NewRectangle(x(at)-sp, top, 2*sp,
 			taps[hands-1]+1.6*dot-top)
 		drawShape(cursor, roundCorners(cursor, 1),
-			shade(colButton, 0.9))
+			look.Shade(look.ButtonFill, 0.9))
 	}
 	// tall marks before the bar begins
 	markH := 1.2 * sp
@@ -700,9 +701,9 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	}
 	for h := 0; h < hands; h++ {
 		for b := 0; b < rhythmBeats; b++ {
-			ink := colFaint
+			ink := look.Faint
 			if sounding == b {
-				ink = colInk
+				ink = look.Ink
 			}
 			mark := rl.NewRectangle(x(float64(b))-1.5,
 				taps[h]-markH/2, 3, markH)
@@ -726,7 +727,7 @@ func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	r := &g.rhythm
 	if r.hands() == 2 {
 		for _, st := range weave(r.onsets) {
-			g.textCentered(st.who, x(st.at), y, 20, colMuted)
+			g.textCentered(st.who, x(st.at), y, 20, look.Muted)
 		}
 		return
 	}
@@ -734,7 +735,7 @@ func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	for _, c := range r.bars[handR] {
 		for i, say := range cells[c].syllables() {
 			at := x(b + cells[c].notes[i].at)
-			g.textCentered(say, at, y, 20, colMuted)
+			g.textCentered(say, at, y, 20, look.Muted)
 		}
 		b += float64(cells[c].beats)
 	}
@@ -753,11 +754,11 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 	d := r.downbeat() // the cursor's clock
 	for i, t := range r.taps[h] {
 		beat := (t - d) / r.beat
-		ink := colStar // yellow while you strike (Sak 174)
+		ink := look.Star // yellow while you strike (Sak 174)
 		if judged {
-			ink = colWrong
+			ink = look.Wrong
 			if i < len(r.hit[h]) && r.hit[h][i] {
-				ink = colRight
+				ink = look.Right
 			}
 		}
 		if beat < rhythmBeats+0.25 {

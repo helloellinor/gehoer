@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 
+	"gehoer/internal/look"
 	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -39,6 +40,8 @@ var metalDeep = func() float64 {
 	// half way from pute's own to 1.7, which was too much
 	return envFloat("GEHOER_PROPOSAL_DEPTH", 1.35)
 }()
+
+func init() { look.BakeMark = metalMark }
 
 // metalMark names the metal's measures now, for the baked pictures.
 func metalMark() string {
@@ -181,7 +184,7 @@ func satinFace(key faceKey) rl.Texture2D {
 		e = 3
 		name += "-flat"
 	}
-	px := bakedLater(name, w, h, func() []color.RGBA {
+	px := look.BakedLater(name, w, h, func() []color.RGBA {
 		// a clear pixel all round: the edge is measured from what
 		// is clear
 		p := e + 1
@@ -210,7 +213,7 @@ func satinFace(key faceKey) rl.Texture2D {
 	if px == nil {
 		return rl.Texture2D{} // not done yet (bakedLater)
 	}
-	t := pixelTexture(w, h, px)
+	t := look.PixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	return t
 }
@@ -309,8 +312,8 @@ func (g *kit) embossFont(kind faceKind) rl.Font {
 		glyphs = append(glyphs,
 			glyph{int(rec.X), int(rec.Y), w, h, alpha})
 	}
-	atlas := bakedLater(name, W, H, func() []color.RGBA {
-		atlas := blankPixels(W, H, rl.Blank)
+	atlas := look.BakedLater(name, W, H, func() []color.RGBA {
+		atlas := look.BlankPixels(W, H, rl.Blank)
 		for _, gl := range glyphs {
 			px := plate(faceMetals[kind], gl.w, gl.h, 5,
 				func(x, y int) float64 {
@@ -328,7 +331,7 @@ func (g *kit) embossFont(kind faceKind) rl.Font {
 	if atlas == nil {
 		return g.digitFont // not struck yet: the plain digits meanwhile
 	}
-	f.Texture = pixelTexture(W, H, atlas)
+	f.Texture = look.PixelTexture(W, H, atlas)
 	rl.GenTextureMipmaps(&f.Texture)
 	rl.SetTextureFilter(f.Texture, rl.FilterTrilinear)
 	rl.SetTextureWrap(f.Texture, rl.WrapClamp)
@@ -361,12 +364,12 @@ func satinSugar(key sugarKey) rl.Texture2D {
 	const n = sugarPx
 	name := fingerprint(14695981039346656037)
 	name.text(fmt.Sprintf("%+v", key))
-	px := bakedLater(fmt.Sprintf("metalcandy-%x", uint64(name)), n, n,
+	px := look.BakedLater(fmt.Sprintf("metalcandy-%x", uint64(name)), n, n,
 		func() []color.RGBA { return satinSugarPixels(key) })
 	if px == nil {
 		return rl.Texture2D{} // not done yet (bakedLater)
 	}
-	t := pixelTexture(n, n, px)
+	t := look.PixelTexture(n, n, px)
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
 	return t

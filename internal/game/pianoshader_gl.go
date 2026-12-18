@@ -8,6 +8,7 @@ package game
 import "C"
 
 import (
+	"gehoer/internal/look"
 	"unsafe"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -35,7 +36,7 @@ func loadPianoShader() {
 	if pianoState != 0 {
 		return
 	}
-	es := glES
+	es := look.GLES
 	var sh rl.Shader
 	if PianoLook == 1 { // plastic and wood, lit point by point
 		vs, fs := pianoVertNew33, pianoFragNew33

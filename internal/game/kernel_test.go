@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"runtime"
 	"slices"
 	"testing"
@@ -10,9 +11,9 @@ import (
 // many threads its kernels are cut over (Sak 235).
 func TestSugarAnyThreads(t *testing.T) {
 	keys := []sugarKey{
-		{c: colRight, filled: true},
-		{c: colWrong},
-		{c: colRight, filled: true, star: true},
+		{c: look.Right, filled: true},
+		{c: look.Wrong},
+		{c: look.Right, filled: true, star: true},
 	}
 	was := runtime.GOMAXPROCS(1)
 	defer runtime.GOMAXPROCS(was)

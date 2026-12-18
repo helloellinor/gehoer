@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"image/color"
 	"math"
 
@@ -35,7 +36,7 @@ func (g *kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 	// smooth as before, and as sharp as the screen can show
 	k := 2 * logoK()
 	key := [3]float32{size * k, textScale(), float32(uint32(color.R)<<16 | uint32(color.G)<<8 | uint32(color.B))}
-	if darkTheme {
+	if look.Dark {
 		key[1] = -key[1] // shaded otherwise in the dark
 	}
 	if p, ok := g.logoCache[key]; ok {
@@ -85,7 +86,7 @@ func (g *kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 	// where it lies, in canvas units, from the name's (x, baseline)
 	at := rl.NewRectangle(-dx/k, -dy/k, float32(W)/k, float32(H)/k)
 	px, W, H = halve(px, W, H)
-	tex := pixelTexture(W, H, px)
+	tex := look.PixelTexture(W, H, px)
 	rl.SetTextureFilter(tex, rl.FilterBilinear) // drawn about pixel for pixel
 	rl.SetTextureWrap(tex, rl.WrapClamp)
 	p := puffed{tex: tex, at: at}
@@ -210,7 +211,7 @@ func puffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Col
 	if lum := 0.2126*float64(ink.R) + 0.7152*float64(ink.G) + 0.0722*float64(ink.B); lum >= 100 {
 		shades = [][3]float64{dark(ink, 0.42), dark(ink, 0.12), light(ink, 0), light(ink, 0.3)}
 	}
-	px := blankPixels(W, H, rl.NewColor(ink.R, ink.G, ink.B, 0))
+	px := look.BlankPixels(W, H, rl.NewColor(ink.R, ink.G, ink.B, 0))
 	for y := 0; y < H; y++ {
 		for x := 0; x < W; x++ {
 			i := y*W + x

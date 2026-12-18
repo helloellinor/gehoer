@@ -4,6 +4,7 @@ import (
 	"math/rand"
 
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -220,11 +221,11 @@ func (g *Game) keyGold(midi int) rl.Color {
 	lo, hi := g.pianoRange()
 	switch {
 	case midi > hi:
-		return colStarLight
+		return look.StarLight
 	case midi < lo:
-		return colStarDeep
+		return look.StarDeep
 	}
-	return colStar
+	return look.Star
 }
 
 // resolveDegree plays the way home from tone d, from at, each tone named
@@ -287,8 +288,8 @@ func (g *Game) compareDegree() {
 	}
 	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
 	yours := g.degreeTones(g.chosen, g.q.root)[1]
-	t2 := g.resolveDegree(yours, t1, colWrong) + ringTime
-	end := g.resolveDegree(g.q.tones[1], t2, colRight) + ringTime
+	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
+	end := g.resolveDegree(g.q.tones[1], t2, look.Right) + ringTime
 	name := func(t tone) string { return capital(g.noteNames(t)[0]) }
 	g.compare = []segment{{t1, "du svara: " + name(yours)}, {t2, "rett: " + name(g.q.tones[1])}}
 	g.compareEnd = end

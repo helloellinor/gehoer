@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/files"
+	"gehoer/internal/look"
 	"gehoer/internal/settings"
 	"math"
 
@@ -123,9 +124,9 @@ func (g *kit) digits(s string, x, y, size float32, color rl.Color) {
 // gehorSize is the size of the name on the home screen: larger than other titles.
 func gehorSize() float32 {
 	switch {
-	case touch && portrait():
+	case look.Touch && portrait():
 		return dial("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
-	case touch:
+	case look.Touch:
 		return dial("heim.logo.liggjande", 62, 20, 90)
 	}
 	return 70
@@ -199,7 +200,7 @@ func (g *kit) drawGehorStaff(within rl.Rectangle, c corners, x, base, size float
 			rl.NewRectangle(end-0.55*space, top, 0.55*space, h),
 			rl.NewRectangle(end-(0.55+0.37+0.18)*space, top, 0.18*space, h))
 	}
-	g.drawPuffed(parts, space, colInkFill)
+	g.drawPuffed(parts, space, look.InkFill)
 	// the rubbing out: the letters drawn in the paper's colour, a little
 	// wider all round (0.315 of a space until 2026-12-08, 30 % thinner now)
 	p := g.gehorParts(x, base, size, g.logoFont, g.clefFont)
@@ -292,7 +293,7 @@ func (g *kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		return
 	}
 	box := union(parts...)
-	key := fmt.Sprint(parts, space, ink, darkTheme)
+	key := fmt.Sprint(parts, space, ink, look.Dark)
 	p, ok := puffedCache[key]
 	if !ok {
 		const k = 2
@@ -313,7 +314,7 @@ func (g *kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		// in the name's satin metal, as round bars (Sak 151)
 		px := metalPixels(cover, W, H, float64(depth*k), smooth,
 			homeMetal)
-		tex := pixelTexture(W, H, px)
+		tex := look.PixelTexture(W, H, px)
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
 		if len(puffedCache) > 16 {
 			for k, old := range puffedCache {

@@ -3,6 +3,7 @@ package game
 import (
 	"encoding/json"
 	"fmt"
+	"gehoer/internal/look"
 	"os"
 	"sort"
 
@@ -34,7 +35,7 @@ var (
 )
 
 func orientation() string {
-	if !touch {
+	if !look.Touch {
 		return "mac"
 	}
 	if portrait() {
@@ -142,9 +143,9 @@ func (g *Game) drawArrange() {
 	sort.Strings(names)
 	for _, name := range names {
 		r := seen[name]
-		c := colBlue
+		c := look.Blue
 		if name == dragging {
-			c = colWrong
+			c = look.Wrong
 		}
 		rl.DrawRectangleLinesEx(r, 2, c)
 		d := nudges[orientation()+"/"+name]

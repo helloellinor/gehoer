@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -38,7 +39,7 @@ func main() {
 	os.Setenv("HOME", home)
 	// LAYOUT_DARK=1: the dark theme
 	if os.Getenv("LAYOUT_DARK") != "" {
-		game.DarkMode = func() bool { return true }
+		look.DarkMode = func() bool { return true }
 	}
 	// LAYOUT_LANGUAGE=english (or bokmål): the game in that language
 	if l := os.Getenv("LAYOUT_LANGUAGE"); l != "" {

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -127,10 +128,10 @@ func (g *Game) circleRect() rl.Rectangle {
 	if g.screen == screenKeySig {
 		return g.keySigLayout().circle // keysignatures.go
 	}
-	if touch && portrait() {
+	if look.Touch && portrait() {
 		return g.phone().answers
 	}
-	if touch {
+	if look.Touch {
 		// lying down height is scarce: all of the panel but a rim
 		p := g.phone().panel
 		const rim = pad / 2
@@ -206,16 +207,16 @@ func (g *Game) drawCircleBoard() {
 		if taken[[2]int{p, ring}] {
 			if isHome {
 				rim := grow(r, 1.12)
-				drawShape(rim, roundCorners(rim, 1), colStar)
+				drawShape(rim, roundCorners(rim, 1), look.Star)
 			}
 			continue
 		}
-		name, fill, ink := major[p], colOff, colFaint
+		name, fill, ink := major[p], look.OffFill, look.Faint
 		if ring == 1 {
 			name = minor[p]
 		}
 		if isHome {
-			fill, ink = colStar, colOnStar
+			fill, ink = look.Star, look.OnStar
 		}
 		drawShape(r, round, fill)
 		// the name never taller than fits its disc
@@ -238,10 +239,10 @@ func (g *Game) drawCircleGlow() {
 	}
 	// the two parts: the key you named, then the right one
 	who := [2]int{g.chosen, g.q.choice}
-	ink := [2]rl.Color{colWrong, colRight}
+	ink := [2]rl.Color{look.Wrong, look.Right}
 	ends := [2]float64{g.compare[1].at, g.compareEnd}
-	beginFans()
-	defer endFans()
+	look.BeginFans()
+	defer look.EndFans()
 	for k, seg := range g.compare[:2] {
 		if now < seg.at || now >= ends[k] || who[k] >= len(g.buttons) {
 			continue

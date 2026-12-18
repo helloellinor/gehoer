@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gehoer/internal/files"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -246,7 +247,7 @@ func (g *Game) countMastery(k kind, shape int, bass, right bool) {
 	st := sayStyle{color: r.colour, size: 48, level: 3}
 	g.speak("Ny medalje!", st, func() {
 		c := g.juice.flashC
-		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, shade(r.colour, 1.3), colStar}, rl.GetTime(), g.twinkle)
+		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, look.Shade(r.colour, 1.3), look.Star}, rl.GetTime(), g.twinkle)
 		buzz(hapticHeavy)
 	})
 	g.speak(r.name+": "+name, sayStyle{color: r.colour, size: 36, mute: true})
@@ -284,11 +285,11 @@ func (g *core) medalCount(level int) (have, of int) {
 // medal as a sugar ball (a ring while there is none) and its name.
 func (g *core) drawCollectionPage() {
 	var area rl.Rectangle
-	if touch {
+	if look.Touch {
 		g.drawMenuHeader("Samling", "", true)
 		area = menuArea()
 	} else {
-		g.title("Samling", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, colInk)
+		g.title("Samling", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
 		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
 		area = rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-20-macRowTop)
 	}
@@ -300,7 +301,7 @@ func (g *core) drawCollectionPage() {
 	// each in two columns, so the names keep their full length
 	boxes := [3]rl.Rectangle{}
 	inner := 1
-	if touch && portrait() {
+	if look.Touch && portrait() {
 		inner = 2
 		rows := 0
 		for k := range shapes[:kindDegree] {
@@ -338,8 +339,8 @@ func (g *core) drawCollectionPage() {
 				size--
 			}
 		}
-		drawShape(box, corners{small, small, small, small}, colButton)
-		g.textIn(g.buttonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22, colInk)
+		drawShape(box, corners{small, small, small, small}, look.ButtonFill)
+		g.textIn(g.buttonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22, look.Ink)
 		if hasBass(kind(k)) {
 			// the bass clef's one medal, on the title's line at the right
 			label := "F-nøkkel"
@@ -347,9 +348,9 @@ func (g *core) drawCollectionPage() {
 			w := g.textWidth(label, size)
 			x := box.X + box.Width - gap - w - 2*r - gap*0.8
 			g.medalBall(x+r, cy, r, g.bassMedal())
-			ink := colInk
+			ink := look.Ink
 			if g.bassMedal() == medalNone {
-				ink = colMuted
+				ink = look.Muted
 			}
 			g.text(label, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
 		}
@@ -357,9 +358,9 @@ func (g *core) drawCollectionPage() {
 			x := box.X + gap + float32(s/perCol)*colW
 			cy := box.Y + headH + float32(s%perCol)*rowH + rowH/2
 			level := g.medal(kind(k), s, false)
-			ink := colInk
+			ink := look.Ink
 			if level == medalNone {
-				ink = colMuted
+				ink = look.Muted
 			}
 			g.medalBall(x+r, cy, r, level)
 			g.text(heardOf(kind(k))[s].name, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
@@ -370,7 +371,7 @@ func (g *core) drawCollectionPage() {
 // medalBall draws a medal as a sugar ball, a ring while there is none.
 func (g *core) medalBall(cx, cy, r float32, level int) {
 	if level == medalNone {
-		drawSugarBall(cx, cy, r, colFaint, false)
+		drawSugarBall(cx, cy, r, look.Faint, false)
 		return
 	}
 	drawMedal(cx, cy, r, level)
@@ -422,7 +423,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 			if n > 0 {
 				drawMedal(cx, y+rr, rr, level)
 			} else {
-				drawSugarBall(cx, y+rr, rr, colFaint, false)
+				drawSugarBall(cx, y+rr, rr, look.Faint, false)
 			}
 			num := fmt.Sprint(n)
 			g.digits(num, cx-g.widthIn(g.digitFont, num, ns)/2, y+2*rr+3, ns, ink)
@@ -436,7 +437,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 		if n > 0 {
 			drawMedal(x+r, cy, r, level)
 		} else {
-			drawSugarBall(x+r, cy, r, colFaint, false)
+			drawSugarBall(x+r, cy, r, look.Faint, false)
 		}
 		num := fmt.Sprint(n)
 		g.digits(num, x+2*r+8, y, size, ink)

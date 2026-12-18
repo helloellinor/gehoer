@@ -4,6 +4,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"slices"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -33,7 +34,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 	g.buttons = g.choiceButtons()
 	x, y, _ := g.flashSpot()
 	if !slices.ContainsFunc(g.juice.pops, func(p popup) bool { return p.slot }) {
-		faint := colMuted
+		faint := look.Muted
 		faint.A = 90
 		g.textIn(g.titleFont, "Strålande!", x-g.inkLeft(g.titleFont, "Strålande!", 56), y-g.capOffsetIn(g.titleFont, 56), 56, faint)
 	}
@@ -85,11 +86,11 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	left += bubble(size)
 	block := rl.NewRectangle(left, y, max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, 20)), size*textScale()+8+20*textScale())
 	translated(moved("tittel", block), func() {
-		ls, ink := g.levelTitle(size, colInk)
+		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.widthIn(titleFont, title, size)
 		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*textScale()/2)
 		g.textIn(titleFont, title, left-(g.widthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*textScale()/2, ls, ink)
-		g.text(subtitle, left, y+size*textScale()+8, 20, colMuted)
+		g.text(subtitle, left, y+size*textScale()+8, 20, look.Muted)
 		// the back button escGap under the last ink: the title's
 		// capitals, or the line under it when there is one
 		under := margin + g.capHeight(titleFont, size)

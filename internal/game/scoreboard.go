@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"math"
 	"time"
 
@@ -42,7 +43,7 @@ func (g *Game) endRun(s screen) {
 	g.schedule = g.schedule[:0]
 	g.screen = s
 	if g.juice.record {
-		g.burst(ScreenWidth/2, 300, 36, []rl.Color{colStar, shade(colStar, 1.3)}, g.board.at+0.6)
+		g.burst(ScreenWidth/2, 300, 36, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, g.board.at+0.6)
 	}
 }
 
@@ -60,7 +61,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	since := now - b.at
 
 	scoreSize := float32(bigScoreSize * 1.3)
-	if touch && !portrait() {
+	if look.Touch && !portrait() {
 		scoreSize = bigScoreSize * 1.1
 	}
 	near := !j.record && j.best > 0 && j.best-j.score > 0 && (j.best-j.score)*5 <= j.best
@@ -72,9 +73,9 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	rankH := 22*ts + 22 + 22 + in*0.6 + 14
 	gap := float32(30)
 	switch {
-	case touch && portrait():
+	case look.Touch && portrait():
 		gap = 16 * ts
-	case touch:
+	case look.Touch:
 		gap = 8 * ts
 	}
 	height := in + scoreH + gap + statsH + gap + rankH
@@ -84,10 +85,10 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	}
 	panel := rl.NewRectangle(cx-barW/2-in, top, barW+2*in, height)
 	pc := corners{panelRound, panelRound, panelRound, panelRound}
-	drawShape(panel, pc, colButton)
+	drawShape(panel, pc, look.ButtonFill)
 	if heading != "" {
 		// what was played, over the box
-		g.textCentered(heading, cx, top-(24*ts+16), 24, colMuted)
+		g.textCentered(heading, cx, top-(24*ts+16), 24, look.Muted)
 	}
 	y := top + in
 
@@ -99,9 +100,9 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	if j.record && t >= 1 {
 		size *= swell(since-0.9, 0.12)
 	}
-	color := colInk
+	color := look.Ink
 	if j.record {
-		color = colStar
+		color = look.Star
 	}
 	w := rl.MeasureTextEx(g.bigFont, shown, size, 0).X
 	rl.DrawTextEx(g.bigFont, shown, rl.NewVector2(cx-w/2, y+(scoreSize-size)/2), size, 0, color)
@@ -112,13 +113,13 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	case j.record && since > 0.6:
 		// in two lines, so it keeps inside the box
 		sw := swell(since-0.6, 0.2)
-		g.title("Ny", ex, y+4, 20*sw, colStar)
-		g.title("rekord!", ex, y+4+24*ts, 20*sw, colStar)
+		g.title("Ny", ex, y+4, 20*sw, look.Star)
+		g.title("rekord!", ex, y+4+24*ts, 20*sw, look.Star)
 	case near:
-		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, colWrong)
-		g.text(fmt.Sprintf("berre %d unna", j.best-j.score), ex, y+26*ts, 18, colWrong)
+		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Wrong)
+		g.text(fmt.Sprintf("berre %d unna", j.best-j.score), ex, y+26*ts, 18, look.Wrong)
 	case !j.record && j.best > 0:
-		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, colMuted)
+		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Muted)
 	}
 	y += scoreSize + gap
 
@@ -126,8 +127,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	col := barW / float32(len(stats))
 	for i, st := range stats {
 		sx := cx - barW/2 + col*(float32(i)+0.5)
-		g.centredIn(g.titleFont, st.n, sx, y, numSize, colInk)
-		g.textCentered(st.name, sx, y+numSize*ts+4, labelSize, colMuted)
+		g.centredIn(g.titleFont, st.n, sx, y, numSize, look.Ink)
+		g.textCentered(st.name, sx, y+numSize*ts+4, labelSize, look.Muted)
 	}
 	y += statsH + gap
 
@@ -139,9 +140,9 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 		// highest reached, when the bar comes to it, not each on the way
 		if top, _, _ := rankOf(g.progress.XP); since > 1.0 && b.rank >= 0 && r == top {
 			name := rankName(r) + "!"
-			g.speak(name, sayStyle{color: colStar, size: 40}, func() {
+			g.speak(name, sayStyle{color: look.Star, size: 40}, func() {
 				c := g.juice.flashC
-				g.burst(c.X, c.Y, 30, []rl.Color{colStar, shade(colStar, 1.3)}, rl.GetTime())
+				g.burst(c.X, c.Y, 30, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, rl.GetTime())
 				buzz(hapticHeavy)
 			})
 		}
@@ -155,9 +156,9 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 		}
 	}
 	balls(cx, y+11, now)
-	g.drawRankLine(xp, cx-barW/2, y+22+22, barW, 22, colInk)
-	drawBand(panel, pc, 14, 1, shade(colButton, 0.92))
-	drawBand(panel, pc, 14, rankShare(xp), colStar)
+	g.drawRankLine(xp, cx-barW/2, y+22+22, barW, 22, look.Ink)
+	drawBand(panel, pc, 14, 1, look.Shade(look.ButtonFill, 0.92))
+	drawBand(panel, pc, 14, rankShare(xp), look.Star)
 	b.mid = (panel.Y + panel.Height + buttonsTop) / 2 // where the flashes stand: never over the buttons
 
 	buttons()
@@ -167,16 +168,16 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 // (off when it cannot be taken), home under it.
 func (g *Game) drawEndButtons(again, home button, againOn bool) {
 	again.size, home.size = 30, 24
-	if touch {
+	if look.Touch {
 		again.corners = corners{panelRound, panelRound, panelRound, panelRound}
 		home.corners = again.corners
 	}
 	if againOn {
-		g.drawButton(again, colInkFill, colOnInk, true)
+		g.drawButton(again, look.InkFill, look.OnInk, true)
 	} else {
-		g.drawButton(again, colOff, colFaint, false)
+		g.drawButton(again, look.OffFill, look.Faint, false)
 	}
-	g.drawButton(home, colButton, colInk, true)
+	g.drawButton(home, look.ButtonFill, look.Ink, true)
 }
 
 // reviewBoard reports whether the end of gjentaking shows a score board:
@@ -263,17 +264,17 @@ func (g *Game) drawLessonBoard() {
 			main, other = next, again
 		}
 		main.size, other.size, home.size = 30, 24, 24
-		if touch {
+		if look.Touch {
 			c := corners{panelRound, panelRound, panelRound, panelRound}
 			main.corners, other.corners, home.corners = c, c, c
 		}
-		g.drawButton(main, colInkFill, colOnInk, true)
+		g.drawButton(main, look.InkFill, look.OnInk, true)
 		if other.label == "Neste leksjon" && !g.hasNextLesson() {
-			g.drawButton(other, colOff, colFaint, false)
+			g.drawButton(other, look.OffFill, look.Faint, false)
 		} else {
-			g.drawButton(other, colButton, colInk, true)
+			g.drawButton(other, look.ButtonFill, look.Ink, true)
 		}
-		g.drawButton(home, colButton, colInk, true)
+		g.drawButton(home, look.ButtonFill, look.Ink, true)
 	})
 }
 

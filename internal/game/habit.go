@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gehoer/internal/funnel"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -95,9 +96,9 @@ func (g *Game) countRight(now float64) {
 		g.speak("Ny dag", sayStyle{color: colFlame, size: 30, down: 80})
 	}
 	if p.GoalDone == dailyGoal {
-		g.speak("Dagens mål!", sayStyle{color: colRight, size: 30, down: 80}, func() {
+		g.speak("Dagens mål!", sayStyle{color: look.Right, size: 30, down: 80}, func() {
 			c := g.juice.flashC
-			g.burst(c.X, c.Y, 24, []rl.Color{colRight, shade(colRight, 1.35)}, rl.GetTime())
+			g.burst(c.X, c.Y, 24, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, rl.GetTime())
 			buzz(hapticHeavy)
 		})
 	}
@@ -209,7 +210,7 @@ func (g *Game) drawGoldRim(r rl.Rectangle, c corners, now float64) {
 	}
 	const w = 6
 	pulse := uint8(200 + 55*(0.5+0.5*math.Sin(now*5)))
-	gold := colStar
+	gold := look.Star
 	gold.A = pulse
 	cc := c
 	for i := range cc {
@@ -221,6 +222,6 @@ func (g *Game) drawGoldRim(r rl.Rectangle, c corners, now float64) {
 // ---- the streak on the home screen ----
 
 var (
-	colFlame     = colWrong // red, with the yellow at its heart
-	colFlameCore = colStar
+	colFlame     = look.Wrong // red, with the yellow at its heart
+	colFlameCore = look.Star
 )

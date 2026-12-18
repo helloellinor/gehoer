@@ -9,6 +9,7 @@ import (
 	"os"
 	"strconv"
 
+	"gehoer/internal/look"
 	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -232,13 +233,13 @@ func buttonShade(key buttonKey, hj float32) buttonPicture {
 	}
 	name := fmt.Sprintf("button-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
 		key.c[2], key.c[3], key.edge, key.shadeKind)
-	px := bakedLater(name, w, h, func() []color.RGBA {
+	px := look.BakedLater(name, w, h, func() []color.RGBA {
 		return buttonShadePixels(key, w, h)
 	})
 	if px == nil {
 		return buttonPicture{} // still worked out: no shade this frame
 	}
-	t := pixelTexture(w, h, px)
+	t := look.PixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	rl.SetTextureWrap(t, rl.WrapClamp)
 	return buttonPicture{t: t, hj: float32(int(hj * buttonPx)),

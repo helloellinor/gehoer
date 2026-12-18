@@ -4,6 +4,7 @@ import (
 	"math/rand"
 
 	"gehoer/internal/engraver"
+	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 
@@ -136,7 +137,7 @@ type stepLayout struct {
 func (g *Game) stepLayout() stepLayout {
 	W, H := ScreenWidth, ScreenHeight
 	var l stepLayout
-	if touch {
+	if look.Touch {
 		l.panels = true
 		hd := header(false)
 		l.top = hd.panel.Y + hd.panel.Height + pad
@@ -202,11 +203,11 @@ func (g *Game) updateStep() {
 // drawStep draws the question, or the revealed ladder.
 func (g *Game) drawStep() {
 	title := "Tonestige"
-	if touch {
+	if look.Touch {
 		g.drawMenuHeader(title, "", true)
 	} else {
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, margin, ty, macMenuTitle, colInk)
+		g.title(title, margin, ty, macMenuTitle, look.Ink)
 		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
 	}
 	l := g.stepLayout()
@@ -266,10 +267,10 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	gold := func(l int) renderer.Color {
 		for _, p := range halves { // a line a half step touches
 			if g.step.shown && (2*l == p || 2*l == p+1) {
-				return inkStar
+				return look.NoteStar
 			}
 		}
-		return staffInk
+		return look.StaffInk
 	}
 	clef := "gClef"
 	if g.step.bass {
@@ -284,16 +285,16 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 			hi := engraver.PosY(sb.y, p+1)
 			lo := engraver.PosY(sb.y, p)
 			strip := rl.NewRectangle(sb.x, hi, width, lo-hi)
-			gold := colStar
+			gold := look.Star
 			gold.A = 110
 			rl.DrawRectangleRec(strip, gold)
 		}
 	}
-	ink := staffInk
+	ink := look.StaffInk
 	if g.step.shown {
-		ink = inkWrong
+		ink = look.NoteWrong
 		if g.step.choseHalf == g.stepIsHalf() {
-			ink = inkRight
+			ink = look.NoteRight
 		}
 	}
 	notes := make([]staffNote, 2)
@@ -307,7 +308,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	pad := units.StaffSpacesToPixels(0.6)
 	l := notes[0].x - ext - pad
 	r := notes[1].x + hw + ext + pad
-	drawStaffBand(staffBand(l, r, sb.y), colUnknown)
+	drawStaffBand(staffBand(l, r, sb.y), look.Unknown)
 	g.engraveNotes(head, notes, sb.y)
 	g.buffer.Execute(g.renderer)
 }

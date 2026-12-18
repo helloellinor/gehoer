@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -72,7 +73,7 @@ const gearHub = 0.56
 // gearButton opens the settings.
 func (g *core) gearButton() button {
 	switch {
-	case !touch:
+	case !look.Touch:
 		return button{rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
 	default:
 		_, gear := g.homeColumn()
@@ -86,9 +87,9 @@ func (g *core) drawGear() {
 	// a round button, the cog in it
 	k := min(b.rect.Width, b.rect.Height) / 2
 	b.corners = corners{k, k, k, k}
-	fill := colKey
+	fill := look.KeyFill
 	if hovered(b) {
-		fill = colHover
+		fill = look.HoverFill
 	}
 	down := held(b)
 	drawPuffy(b.rect, b.corners, fill, down)
@@ -105,7 +106,7 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	p := g.progress
 	p.rollDay()
 	c := corners{small, fit(pad), small, small}
-	drawPuffy(r, c, colKey, false)
+	drawPuffy(r, c, look.KeyFill, false)
 	rowH := r.Height / 2
 	ts := textScale()
 	// the stars
@@ -118,7 +119,7 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	// the same star as the lesson page's chip (drawStarChip)
 	drawStarOf(x, cy, sr, p.Stars)
 	stars := fmt.Sprint(p.Stars)
-	g.digits(stars, x+sr+12, cy-30*ts/2, 30, colInk)
+	g.digits(stars, x+sr+12, cy-30*ts/2, 30, look.Ink)
 	// the streak: under the stars, or lying down after them
 	fr := float32(12) * ts
 	cy = r.Y + rowH*1.35
@@ -130,11 +131,11 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	if p.playedToday() {
 		drawSugar(x, cy, fr, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
 	}
-	ink := colInk
+	ink := look.Ink
 	days := fmt.Sprint(p.StreakDays)
 	nx := x + fr + 12
 	g.digits(days, nx, cy-30*ts/2, 30, ink)
-	drawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, colRight) // as thin as the staff it stands on
+	drawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, look.Right) // as thin as the staff it stands on
 }
 
 // ---- the settings page ----
@@ -148,12 +149,12 @@ func (g *core) settingRows() []button { return g.settingRowsAt(scroll.off) }
 func (g *core) settingRowsAt(off float32) []button {
 	var rows []button
 	labels := []string{"Språk", "Stemme", "Risting", "Påminning", "Høyr skilnaden"}
-	if !touch {
+	if !look.Touch {
 		labels = append(labels, "Tangentnamn") // the names on the keys, to type: only with a keyboard
 	}
 	for i, label := range labels {
 		r := rl.NewRectangle(margin, macRowTop-off+float32(i)*macRowStep, ScreenWidth-2*margin, macRowH)
-		if touch {
+		if look.Touch {
 			// as high as a lesson's row, so the two pages read as one
 			area := menuArea()
 			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+pad), area.Width, menuRowH)
@@ -186,22 +187,22 @@ func (g *core) settingValue(i int) string {
 }
 
 func (g *core) drawSettings() {
-	if touch {
+	if look.Touch {
 		// the header last, over what has scrolled up under it
 		defer g.drawMenuHeader("Innstillingar", "", true)
 		defer coverAboveList()
 	} else {
 		// the title last, over what has scrolled up under it
 		defer g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		defer g.title("Innstillingar", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, colInk)
+		defer g.title("Innstillingar", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
 		defer coverAboveList()
 	}
 	rows := g.settingRows()
 	for i, b := range rows {
 		over := hovered(b) && !scroll.scrolling()
-		fill := colButton
+		fill := look.ButtonFill
 		if over {
-			fill = colHover
+			fill = look.HoverFill
 		}
 		down := over && held(b)
 		drawPuffy(b.rect, b.corners, fill, down)
@@ -211,19 +212,19 @@ func (g *core) drawSettings() {
 		ts := textScale()
 		// the label where a lesson's number stands, in the lesson's type
 		// its capitals on the row's middle
-		g.text(b.label, b.rect.X+18, b.rect.Y+b.rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, colInk)
+		g.text(b.label, b.rect.X+18, b.rect.Y+b.rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, look.Ink)
 		// the value in a window cut into the row at its right end, where a
 		// lesson has «Lytt», the same size; the window's ground is the
 		// indicator: green when on, an empty well when off
 		win, wc := rowControl(b.rect)
 		v := g.settingValue(i)
 		// as the back button: the light colour of a thing on a panel
-		fill, ink := mix(colKey, rl.Black, pressedDarken), colInk
+		fill, ink := look.Mix(look.KeyFill, rl.Black, pressedDarken), look.Ink
 		switch v {
 		case "På":
-			fill, ink = colRight, colWhite
+			fill, ink = look.Right, look.White
 		case "Av":
-			ink = colMuted
+			ink = look.Muted
 		}
 		drawCutout(win, wc, fill)
 		size := controlSize()
@@ -233,7 +234,7 @@ func (g *core) drawSettings() {
 	// the version, small and dim under the rows, where it is set
 	if Version != "" && len(rows) > 0 {
 		last := rows[len(rows)-1].rect
-		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*pad, 18, colMuted)
+		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*pad, 18, look.Muted)
 	}
 }
 

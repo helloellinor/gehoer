@@ -2,7 +2,10 @@
 
 package game
 
-import _ "unsafe" // for go:linkname (gcCount)
+import (
+	"gehoer/internal/look"
+	_ "unsafe"
+) // for go:linkname (gcCount)
 
 // In the browser built with TinyGo the page calls a frame when the
 // screen is ready for one (web/wasm/glue.c): the loop only keeps
@@ -20,7 +23,7 @@ func loop(frame func()) { frameNow = frame }
 //export gehoer_frame
 func gehoerFrame() {
 	part("pictures")
-	runLater() // pictures waiting to be made (baked.go)
+	look.RunLater() // pictures waiting to be made (baked.go)
 	part("frame")
 	if frameNow != nil {
 		frameNow()

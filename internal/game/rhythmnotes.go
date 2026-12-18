@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -74,7 +75,7 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 	thin := max(1.5, 0.12*sp)
 	left, right := s.X+in, s.X+s.Width-in
 	staff := rl.NewRectangle(left, line-thin/2, right-left, thin)
-	rl.DrawRectangleRec(staff, colMuted)
+	rl.DrawRectangleRec(staff, look.Muted)
 
 	// the time signature: 4 over 4, or in triple meter 6 over 8
 	over, under := rune(4), rune(4)
@@ -83,9 +84,9 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 	}
 	_, dh := g.glyphSize(glyphSig0+over, sp)
 	g.drawGlyph(glyphSig0+over, left+0.6*sp, line-0.15*sp-dh, sp,
-		colInk)
+		look.Ink)
 	g.drawGlyph(glyphSig0+under, left+0.6*sp, line+0.15*sp, sp,
-		colInk)
+		look.Ink)
 
 	// barlines: at the end, and in 6/8 after two beats
 	// half way from the last eighth before it to the beat after
@@ -96,7 +97,7 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 	}
 	for _, bx := range bars {
 		bar := rl.NewRectangle(bx, line-1.5*sp, thin, 3*sp)
-		rl.DrawRectangleRec(bar, colInk)
+		rl.DrawRectangleRec(bar, look.Ink)
 	}
 
 	b := 0.0
@@ -124,24 +125,24 @@ func (g *rhythmPage) drawCell(c cell, b float64, x func(float64) float32,
 				rest = glyphRest8
 			}
 			w, h := g.glyphSize(rest, sp)
-			g.drawGlyph(rest, nx-w/2, line-h/2, sp, colInk)
+			g.drawGlyph(rest, nx-w/2, line-h/2, sp, look.Ink)
 			continue
 		}
 		head := rune(glyphBlack)
 		if n.head == headHalf {
 			head = glyphHalf
 		}
-		g.drawGlyph(head, nx-headW/2, line-headH/2, sp, colInk)
+		g.drawGlyph(head, nx-headW/2, line-headH/2, sp, look.Ink)
 		stem := rl.NewRectangle(stemX(i), top, stemW,
 			line-0.15*sp-top)
-		rl.DrawRectangleRec(stem, colInk)
+		rl.DrawRectangleRec(stem, look.Ink)
 		if n.dot {
 			at := rl.NewVector2(nx+headW/2+0.5*sp, line-0.5*sp)
-			rl.DrawCircleV(at, 0.2*sp, colInk)
+			rl.DrawCircleV(at, 0.2*sp, look.Ink)
 		}
 		if n.flag {
 			g.drawGlyph(glyphFlag, stemX(i)+stemW*0.5, top, sp,
-				colInk)
+				look.Ink)
 		}
 		if n.tie && i+1 < len(c.notes) {
 			drawTie(nx, x(b+c.notes[i+1].at), line+0.8*sp, sp)
@@ -154,7 +155,7 @@ func (g *rhythmPage) drawCell(c cell, b float64, x func(float64) float32,
 			from := stemX(be[0])
 			beam := rl.NewRectangle(from, y,
 				stemX(be[1])+stemW-from, 0.5*sp)
-			rl.DrawRectangleRec(beam, colInk)
+			rl.DrawRectangleRec(beam, look.Ink)
 		}
 	}
 }
@@ -171,6 +172,6 @@ func drawTie(x1, x2, y, sp float32) {
 	}
 	for i := 0; i < parts; i++ {
 		mid := float32(math.Sin((float64(i) + 0.5) / parts * math.Pi))
-		rl.DrawLineEx(at(i), at(i+1), (0.06+0.14*mid)*sp, colInk)
+		rl.DrawLineEx(at(i), at(i+1), (0.06+0.14*mid)*sp, look.Ink)
 	}
 }

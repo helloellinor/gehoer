@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"image/color"
 	"math"
 
@@ -113,13 +114,13 @@ func faceTexture(key faceKey) rl.Texture2D {
 	}
 	w, h := key.w, key.h
 	name := fmt.Sprintf("face-diamond-%d", key.corner)
-	px := bakedLater(name, w, h, func() []color.RGBA {
+	px := look.BakedLater(name, w, h, func() []color.RGBA {
 		return facePixels(key)
 	})
 	if px == nil {
 		return rl.Texture2D{} // not done yet
 	}
-	t := pixelTexture(w, h, px)
+	t := look.PixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	return t
 }
@@ -127,7 +128,7 @@ func faceTexture(key faceKey) rl.Texture2D {
 // facePixels works faceTexture's picture out.
 func facePixels(key faceKey) []color.RGBA {
 	w, h := key.w, key.h
-	px := blankPixels(w, h, rl.Blank)
+	px := look.BlankPixels(w, h, rl.Blank)
 	for y := range h {
 		for x := range w {
 			a := cornerCover(x, y, w, h, key.corner)
@@ -302,13 +303,13 @@ func (g *Game) RenderFaceSheet(path string) {
 	h := int32(rows*(bh+gap) + gap)
 	rt := rl.LoadRenderTexture(w, h)
 	rl.BeginTextureMode(rt)
-	rl.ClearBackground(colBackground)
+	rl.ClearBackground(look.Background)
 	was := metalLook
 	round := corners{small, small, small, small}
 	for s := range metalLooks {
 		setMetalLook(s)
 		y := float32(gap + s*(bh+gap))
-		g.text(metalLooks[s], 10, y+bh/2-12, 26, colInk)
+		g.text(metalLooks[s], 10, y+bh/2-12, 26, look.Ink)
 		for k := range 4 {
 			x := float32(label + k*(bw+gap))
 			r := rl.NewRectangle(x, y, bw, bh)
@@ -323,7 +324,7 @@ func (g *Game) RenderFaceSheet(path string) {
 			drawFace(r, r, round, faceKind(k))
 			note.flags = k + 1
 			drawSugar(x+40, y+bh/2, 22, note, rl.White)
-			g.digits("1240", x+75, y+bh/2-15, 30, colInk)
+			g.digits("1240", x+75, y+bh/2-15, 30, look.Ink)
 		}
 		// the medals: bronze, silver, gold
 		for k := range 3 {

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 
@@ -30,7 +31,7 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 	sb := staffBlock{y: 300, done: func() {}}
 	sb.toCanvas = func(r rl.Rectangle) rl.Rectangle { return r }
 	sb.x = (ScreenWidth - width) / 2
-	if !touch {
+	if !look.Touch {
 		st := g.macStaff()
 		sb.x, sb.y = st.X, sb.y+st.Y-staffBlockTop
 		// a room higher than the block (the circle's lessons): the
@@ -38,7 +39,7 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 		block := float32(staffBlockBottom - staffBlockTop)
 		sb.y += max(0, (st.Height-block)/2)
 	}
-	if touch {
+	if look.Touch {
 		// On a phone the staff is drawn larger, as large as fits
 		// between the header and the feedback text.
 		zoom := area.Height / (staffBlockBottom - staffBlockTop)
@@ -63,13 +64,13 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 		}
 	}
 	if line == nil {
-		line = func(int) renderer.Color { return staffInk }
+		line = func(int) renderer.Color { return look.StaffInk }
 	}
 	e.StaffLines(buf, sb.x, sb.y, width, line)
-	e.Barline(buf, sb.x, sb.y, staffInk)
-	e.Barline(buf, sb.x+width, sb.y, staffInk)
+	e.Barline(buf, sb.x, sb.y, look.StaffInk)
+	e.Barline(buf, sb.x+width, sb.y, look.StaffInk)
 	sb.clefX = sb.x + units.StaffSpacesToPixels(0.6)
-	e.Clef(buf, clef, sb.clefX, sb.y, staffInk)
+	e.Clef(buf, clef, sb.clefX, sb.y, look.StaffInk)
 	return sb
 }
 

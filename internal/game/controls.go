@@ -1,6 +1,8 @@
 package game
 
 import (
+	"gehoer/internal/look"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -38,18 +40,18 @@ func (g *Game) pressable(b button, m mood) {
 		// follow the screen's rounded corners at the edges, small away
 		b.corners = screenCorners(b.rect)
 	}
-	fill, ink, active := colButton, colInk, true
+	fill, ink, active := look.ButtonFill, look.Ink, true
 	switch m {
 	case primary:
-		fill, ink = colInkFill, colOnInk
+		fill, ink = look.InkFill, look.OnInk
 	case indicative:
-		fill, ink = colStar, colOnStar
+		fill, ink = look.Star, look.OnStar
 	case right:
-		fill, ink = colRight, colWhite
+		fill, ink = look.Right, look.White
 	case wrong:
-		fill, ink = colWrong, colWhite
+		fill, ink = look.Wrong, look.White
 	case disabled:
-		fill, ink, active = colOff, colFaint, false
+		fill, ink, active = look.OffFill, look.Faint, false
 	}
 	g.drawButton(b, fill, ink, active)
 }
@@ -58,7 +60,7 @@ func (g *Game) pressable(b button, m mood) {
 // inner area, inset by the standard gap.
 func (g *Game) panel(r rl.Rectangle) rl.Rectangle {
 	round := corners{panelRound, panelRound, panelRound, panelRound}
-	drawShape(r, round, colButton)
+	drawShape(r, round, look.ButtonFill)
 	return rl.NewRectangle(r.X+pad, r.Y+pad, r.Width-2*pad, r.Height-2*pad)
 }
 

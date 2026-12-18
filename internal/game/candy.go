@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/threads"
 
@@ -255,12 +256,12 @@ func sugarTexture(key sugarKey) rl.Texture2D {
 	name := fingerprint(14695981039346656037)
 	name.text(fmt.Sprintf("%+v", key))
 	work := func() []color.RGBA { return sugarPixels(key) }
-	px := bakedLater(fmt.Sprintf("candy-%x", uint64(name)),
+	px := look.BakedLater(fmt.Sprintf("candy-%x", uint64(name)),
 		sugarPx, sugarPx, work)
 	if px == nil {
 		return rl.Texture2D{} // not done yet: drawn when it is
 	}
-	t := pixelTexture(sugarPx, sugarPx, px)
+	t := look.PixelTexture(sugarPx, sugarPx, px)
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
 	sugarCache[key] = t
@@ -348,7 +349,7 @@ func sugarPixels(key sugarKey) []color.RGBA {
 		return ramp(shades, stops, diffuse), spec
 	}
 
-	pixels := blankPixels(sugarPx, sugarPx, rl.NewColor(key.c.R, key.c.G, key.c.B, 0))
+	pixels := look.BlankPixels(sugarPx, sugarPx, rl.NewColor(key.c.R, key.c.G, key.c.B, 0))
 	threads.For(sugarPx, func(_, lo, hi int) { // a kernel: rows
 		for py := lo; py < hi; py++ {
 			for px := 0; px < sugarPx; px++ {
@@ -469,7 +470,7 @@ func bevelShade(c rl.Color, nx, ny, nz float64) [3]float64 {
 
 // drawSugar draws a candy shape whose body has radius r at (cx, cy).
 func drawSugar(cx, cy, r float32, key sugarKey, tint rl.Color) {
-	key.night = darkTheme && !key.filled
+	key.night = look.Dark && !key.filled
 	size := 2 * r / 0.86
 	if sugarShaderOn && sugarByShader(key) &&
 		drawSugarQuad(cx-size/2, cy-size/2, size, key, tint) {
@@ -491,7 +492,7 @@ func drawSugarBall(cx, cy, r float32, c rl.Color, filled bool) {
 }
 
 func drawSugarStar(cx, cy, r float32, filled bool) {
-	drawSugar(cx, cy, r, sugarKey{c: colStar, filled: filled, star: true}, rl.White)
+	drawSugar(cx, cy, r, sugarKey{c: look.Star, filled: filled, star: true}, rl.White)
 }
 
 // drawSugarBar draws a stick of candy in r: a ball cut in half for its two

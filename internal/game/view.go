@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"gehoer/internal/units"
 	"math"
 	"strings"
@@ -39,14 +40,14 @@ func FitScreen() {
 		return
 	}
 	switch {
-	case !touch:
+	case !look.Touch:
 		ScreenWidth, ScreenHeight = max(1200, 800*sw/sh), 800
 	case sw >= sh:
 		ScreenWidth, ScreenHeight = 800*sw/sh, 800
 	default:
 		ScreenWidth, ScreenHeight = 800, 800*sh/sw
 	}
-	if touch {
+	if look.Touch {
 		// in the top left corner, its outer corner alongside the screen's
 		backButton = header(false).back
 		backButton.onPanel = false
@@ -81,7 +82,7 @@ var OwnProjection = false
 // beginView draws on the canvas. On a phone the projection is set from the
 // real window size, which raylib does not update when the phone turns.
 func beginView() {
-	if touch || OwnProjection {
+	if look.Touch || OwnProjection {
 		w, h := WindowSize()
 		rl.Viewport(0, 0, int32(w), int32(h))
 		rl.MatrixMode(rl.Projection)
@@ -137,7 +138,7 @@ func (g *core) offerBack() {
 
 // textScale makes text larger on a phone, where the canvas is drawn small.
 func textScale() float32 {
-	if touch {
+	if look.Touch {
 		return 1.5
 	}
 	return 1
@@ -228,7 +229,7 @@ func drawShape(r rl.Rectangle, c corners, color rl.Color) {
 	for i := len(pts) - 1; i >= 0; i-- {
 		fan = append(fan, pts[i])
 	}
-	drawFan(fan, color)
+	look.DrawFan(fan, color)
 	shapePts, shapeTris = pts, fan
 }
 
@@ -639,12 +640,6 @@ func (g *Game) phoneChoices(n int) []rl.Rectangle {
 	return out
 }
 
-// shade makes a colour darker (f < 1) or lighter (f > 1).
-func shade(c rl.Color, f float32) rl.Color {
-	ch := func(v uint8) uint8 { return uint8(min(255, float32(v)*f)) }
-	return rl.NewColor(ch(c.R), ch(c.G), ch(c.B), c.A)
-}
-
 // drawBand fills the bottom edge of a rounded shape, h high, from the left
 // up to the share f of its width: a progress bar that is part of the
 // container, following its bottom corners.
@@ -687,7 +682,7 @@ func drawBand(r rl.Rectangle, c corners, h, f float32, color rl.Color) {
 		cc, d := rl.NewVector2(x2, y2), rl.NewVector2(x, y1)
 		tris = append(tris, a, d, cc, a, cc, b) // counter-clockwise on screen
 	}
-	drawTriangles(tris, color)
+	look.DrawTriangles(tris, color)
 	shapeTris = tris
 }
 
