@@ -282,6 +282,7 @@ import (
 	"unsafe"
 
 	"gehoer"
+	"gehoer/internal/control"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 
@@ -346,7 +347,7 @@ func prepare() (width, height int32) {
 		C.free(unsafe.Pointer(t))
 		C.free(unsafe.Pointer(x))
 	}
-	game.Taps = func() []rl.Vector2 {
+	control.Taps = func() []rl.Vector2 {
 		C.catchTaps()
 		var x, y [32]C.float
 		n := int(C.takeTaps(&x[0], &y[0]))

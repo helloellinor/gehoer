@@ -2,25 +2,16 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/piano"
 	"math"
-	"strings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-type button struct {
-	Rect    rl.Rectangle
-	Label   string
-	Key     string
-	Corners look.Corners // own radius per corner, for shapes that follow the screen
-	OnPanel bool         // lies on a dock or panel: drawn light on the darker panel
-	Size    float32      // text size, when a group of buttons shares one; 0 fits the button alone
-}
-
-var backButton = button{Rect: rl.NewRectangle(look.Margin, 28, 130, 36), Label: "Attende", Key: ""}
+var backButton = control.Button{Rect: rl.NewRectangle(look.Margin, 28, 130, 36), Label: "Attende", Key: ""}
 
 // ---- layout ----
 
@@ -73,12 +64,12 @@ func rowControl(row rl.Rectangle) (rl.Rectangle, look.Corners) {
 }
 
 // listenButton is the «Lytt» button at the right end of a lesson row.
-func listenButton(row button) button {
+func listenButton(row control.Button) control.Button {
 	r, c := rowControl(row.Rect)
-	return button{Rect: r, Label: "Lytt", Corners: c, Size: controlSize()}
+	return control.Button{Rect: r, Label: "Lytt", Corners: c, Size: controlSize()}
 }
 
-func (g *Game) lessonRows() []button { return g.lessonRowsAt(scroll.off) }
+func (g *Game) lessonRows() []control.Button { return g.lessonRowsAt(scroll.off) }
 
 // pageRow is a row of a lesson list: a lesson (program p, number n),
 // or free practice (p = -1).
@@ -111,16 +102,16 @@ func (g *Game) pageTitle() string {
 // they are big tiles of one fixed height, as the settings' rows, in one
 // column upright and five to a column lying down; the list scrolls
 // (scroll.go).
-func (g *Game) lessonRowsAt(off float32) []button {
+func (g *Game) lessonRowsAt(off float32) []control.Button {
 	rows := g.pageRows()
-	var out []button
+	var out []control.Button
 	add := func(x, y, w, h float32, r pageRow) {
 		label := "Fri øving"
 		if r.p >= 0 {
 			label = g.programs[r.p].Lessons[r.n].Title
 		}
 		rect := rl.NewRectangle(x, y, w, h)
-		out = append(out, button{Rect: rect, Label: label})
+		out = append(out, control.Button{Rect: rect, Label: label})
 	}
 	if look.Touch {
 		top, gap := menuTop()-off, float32(look.Pad)
@@ -187,12 +178,12 @@ func (g *Game) macColumnsNow() int {
 
 // choiceButtons lays out one button per choice of the lesson, four to a row
 // (on the Mac maybe more: macColumns).
-func (g *Game) choiceButtons() []button {
+func (g *Game) choiceButtons() []control.Button {
 	h, gap := float32(buttonH), float32(buttonGap)
 	n := len(g.lesson.Choices)
 	cols := g.macColumns()
 	w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*gap) / float32(cols)
-	var out []button
+	var out []control.Button
 	var phone []rl.Rectangle
 	var top float32
 	if look.Touch {
@@ -207,7 +198,7 @@ func (g *Game) choiceButtons() []button {
 			inRow = n - row*cols
 		}
 		left := (look.ScreenWidth - (float32(inRow)*w + float32(inRow-1)*gap)) / 2
-		b := button{
+		b := control.Button{
 			Rect:  rl.NewRectangle(left+float32(i%cols)*(w+gap), top+float32(row)*(h+gap), w, h),
 			Label: g.choiceLabel(i),
 			Key:   g.shapeOf(i).key,
@@ -251,7 +242,7 @@ func (g *Game) choiceButtons() []button {
 	return out
 }
 
-func (g *Game) controlButtons() (replay, next, mode button) {
+func (g *Game) controlButtons() (replay, next, mode control.Button) {
 	if look.Touch {
 		l := g.phone()
 		return l.replay, l.next, l.mode
@@ -264,9 +255,9 @@ func (g *Game) controlButtons() (replay, next, mode button) {
 	at := func(from, span int) rl.Rectangle {
 		return rl.NewRectangle(look.Margin+float32(from)*(col+gap), macControlsY, float32(span)*col+float32(span-1)*gap, h)
 	}
-	replay = button{Rect: at(0, 1), Label: "Spel om att", Key: "mellomrom"}
-	next = button{Rect: at(1, 2), Label: "Neste", Key: "return"}
-	mode = button{Rect: at(3, 1), Key: "M"}
+	replay = control.Button{Rect: at(0, 1), Label: "Spel om att", Key: "mellomrom"}
+	next = control.Button{Rect: at(1, 2), Label: "Neste", Key: "return"}
+	mode = control.Button{Rect: at(3, 1), Key: "M"}
 	if g.mode != modeFree {
 		replay.Rect, next.Rect = at(0, 2), at(2, 2)
 	}
@@ -304,87 +295,11 @@ func (g *kit) textRight(s string, right, y, size float32, color rl.Color) {
 	g.text(s, right-g.textWidth(s, size), y, size, color)
 }
 
-// releasedAt is when the finger last left the screen.
-var releasedAt float64
-
-// hovered is the pointer over b. On a phone only while the finger is down,
-// and a moment after it lets go, so a short tap shows too and the button
-// comes up again after it.
-func hovered(b button) bool {
-	if Taps != nil {
-		// pressed only where a tap the game took came down, while that
-		// finger is down or a moment after
-		on := lastTapAt > 0 && rl.CheckCollisionPointRec(lastTap, b.Rect) &&
-			(rl.IsMouseButtonDown(rl.MouseButtonLeft) || look.Seconds()-lastTapAt < 0.15)
-		return on || keyHeld(b.Key)
-	}
-	if look.Touch {
-		if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
-			releasedAt = look.Seconds()
-		}
-		if !rl.IsMouseButtonDown(rl.MouseButtonLeft) && look.Seconds()-releasedAt > 0.15 {
-			return false
-		}
-	}
-	return keyHeld(b.Key) || rl.CheckCollisionPointRec(look.MousePos(), b.Rect)
-}
-
-// held tells whether the thing under the pointer is pressed down. On a
-// phone the finger on it presses it. On the Mac the pointer over it
-// only lights it; it goes down while the mouse button, or its key, is
-// held (Sak 164). Everything that can be pressed asks here: buttons,
-// cards, rows, the gear (Sak 177).
-func held(b button) bool {
-	if !hovered(b) {
-		return false
-	}
-	return look.Touch || Taps != nil || keyHeld(b.Key) ||
-		rl.IsMouseButtonDown(rl.MouseButtonLeft)
-}
-
-// keyHeld reports whether the key a button shows is held down, or was let
-// go only a moment ago: the button on the screen goes down with the key on
-// the keyboard, as if clicked.
-func keyHeld(name string) bool {
-	if look.Touch || name == "" {
-		return false
-	}
-	var keys []int32
-	switch name {
-	case "mellomrom":
-		keys = []int32{rl.KeySpace}
-	case "return":
-		keys = []int32{rl.KeyEnter, rl.KeyKpEnter}
-	case "esc":
-		keys = []int32{rl.KeyEscape}
-	default:
-		r := []rune(strings.ToUpper(name))
-		if len(r) != 1 || !(r[0] >= 'A' && r[0] <= 'Z' || r[0] >= '0' && r[0] <= '9') {
-			return false // two keys together («V 2»): not shown
-		}
-		keys = []int32{int32(r[0])}
-	}
-	now := look.Seconds()
-	for _, k := range keys {
-		if rl.IsKeyDown(k) {
-			keyUpAt[k] = now
-			return true
-		}
-		if now-keyUpAt[k] < 0.12 {
-			return true
-		}
-	}
-	return false
-}
-
-// keyUpAt is when each key was last seen down (keyHeld).
-var keyUpAt = map[int32]float64{}
-
-func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
+func (g *kit) drawButton(b control.Button, fill, ink rl.Color, active bool) {
 	if b.OnPanel && fill == look.ButtonFill {
 		fill = look.KeyFill
 	}
-	over := active && hovered(b)
+	over := active && control.Hovered(b)
 	if over && (fill == look.ButtonFill || fill == look.KeyFill) {
 		fill = look.HoverFill
 	} else if over {
@@ -398,7 +313,7 @@ func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
 	if fill == look.OffFill || fill == look.ButtonFill && !b.OnPanel && look.Touch {
 		look.DrawShape(b.Rect, c, fill) // off, or lying flat on the paper
 	} else {
-		press := active && held(b)
+		press := active && control.Held(b)
 		material.DrawPuffy(b.Rect, c, fill, press)
 		if press {
 			b.Rect.Y += material.Sink
@@ -513,7 +428,7 @@ func (g *kit) drawMenuHeader(title, sub string, back bool) {
 // the line under the title runs under both.
 func menuHeader() headerLayout {
 	h := header(false)
-	h.stars = button{}
+	h.stars = control.Button{}
 	if !look.Portrait() {
 		return h
 	}
@@ -633,12 +548,12 @@ func (g *Game) drawProgram() {
 		p, i := g.programs[r.p], r.n
 		open := g.lessonOpen(r.p, i)
 		fill := look.ButtonFill
-		over := open && hovered(b) && !hovered(listenButton(b)) &&
+		over := open && control.Hovered(b) && !control.Hovered(listenButton(b)) &&
 			!scroll.scrolling()
 		if over {
 			fill = look.HoverFill
 		}
-		down := over && held(b)
+		down := over && control.Held(b)
 		lc := rowCorners(b.Rect)
 		if open {
 			material.DrawPuffy(b.Rect, lc, fill, down)
@@ -701,7 +616,7 @@ func (g *Game) drawProgram() {
 		}
 		lb := listenButton(b)
 		lfill := look.Background
-		if hovered(lb) {
+		if control.Hovered(lb) {
 			lfill = rl.White
 			if look.Dark {
 				lfill = look.HoverOf(look.Background) // its ink is pale in the dark
@@ -714,13 +629,13 @@ func (g *Game) drawProgram() {
 // drawFreeRow draws free practice's row: always open, its title in
 // line with the lessons' titles, on the row's middle; no number, no
 // score, nothing to listen to first.
-func (g *core) drawFreeRow(b button, titleSize float32) {
-	over := hovered(b) && !scroll.scrolling()
+func (g *core) drawFreeRow(b control.Button, titleSize float32) {
+	over := control.Hovered(b) && !scroll.scrolling()
 	fill := look.ButtonFill
 	if over {
 		fill = look.HoverFill
 	}
-	down := over && held(b)
+	down := over && control.Held(b)
 	if down {
 		b.Rect.Y += material.Sink
 	}
@@ -931,7 +846,7 @@ func drawStarOf(cx, cy, r float32, n int) {
 // drawStarChip shows the number of stars on a chip in the header.
 // starChipRect is the star box fitted to what is in it, with the common gap
 // on each side and room for its corner curve; its right edge stays put.
-func (g *core) starChipRect(b button) rl.Rectangle {
+func (g *core) starChipRect(b control.Button) rl.Rectangle {
 	w := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	right := b.Rect.X + b.Rect.Width
 	r := b.Rect
@@ -940,14 +855,14 @@ func (g *core) starChipRect(b button) rl.Rectangle {
 	return r
 }
 
-func (g *Game) drawStarChip(b button) {
+func (g *Game) drawStarChip(b control.Button) {
 	count := fmt.Sprint(g.progress.Stars)
 	const size, r = 30, 18
 	w := g.widthIn(g.digitFont, count, size) + 2*r + 12
 	b.Rect = g.starChipRect(b)
 	// the chip swells when a won star lands in it
 	f := swell(look.Seconds()-g.juice.starLandAt, 0.16)
-	g.drawButton(button{Rect: grow(b.Rect, f), Corners: b.Corners, OnPanel: true}, look.ButtonFill, look.Ink, false)
+	g.drawButton(control.Button{Rect: grow(b.Rect, f), Corners: b.Corners, OnPanel: true}, look.ButtonFill, look.Ink, false)
 	// centred in the part of the box inside its corner curves: a large
 	// corner on one side takes room there, so the content moves away from it
 	inL := max(b.Corners[0], b.Corners[3]) * (1 - 0.7071) // how far each curve reaches in at mid-height of the corner
@@ -1066,7 +981,7 @@ const escH = escGap * look.MajorTenth // a third over the octave: 40.3
 // Escape goes back. A press on it is taken as Escape (escButton).
 func (g *core) drawEscUnder(x, y float32) {
 	g.escRect = rl.NewRectangle(x, y, 90, escH)
-	g.drawButton(button{Rect: g.escRect, Label: "‹", Key: "esc"}, look.ButtonFill, look.Ink, true)
+	g.drawButton(control.Button{Rect: g.escRect, Label: "‹", Key: "esc"}, look.ButtonFill, look.Ink, true)
 }
 
 // drawReturnKey draws the Return symbol of a Mac keyboard: an arrow that

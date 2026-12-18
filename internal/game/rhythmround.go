@@ -3,6 +3,7 @@ package game
 import (
 	"math"
 
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/sound"
@@ -396,7 +397,7 @@ func (g *rhythmPage) rhythmArea() rl.Rectangle {
 // the room to strike in, and under it listening again and going on.
 // Two lines of notes need a taller strip than one.
 func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
-	tap, again, next button) {
+	tap, again, next control.Button) {
 	a := g.rhythmArea()
 	gap, ctrl := float32(buttonGap), float32(buttonH)
 	if look.Touch {
@@ -408,13 +409,13 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 		stripH = min(rest*0.68, 480)
 	}
 	strip = rl.NewRectangle(a.X, a.Y, a.Width, stripH)
-	tap = button{Label: "Slå", Key: "mellomrom",
+	tap = control.Button{Label: "Slå", Key: "mellomrom",
 		Rect: rl.NewRectangle(a.X, a.Y+stripH+gap, a.Width,
 			rest-stripH)}
 	y, w := a.Y+a.Height-ctrl, (a.Width-gap)/2
-	again = button{Label: "Høyr att",
+	again = control.Button{Label: "Høyr att",
 		Rect: rl.NewRectangle(a.X, y, w, ctrl)}
-	next = button{Label: "Neste", Key: "return",
+	next = control.Button{Label: "Neste", Key: "return",
 		Rect: rl.NewRectangle(a.X+w+gap, y, w, ctrl)}
 	if look.Touch {
 		// along the foot of the screen: their outer corners run
@@ -430,9 +431,9 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 // rhythmPads are the pads to strike, one a hand, in the room tap:
 // the whole of it for one hand; for two, the left hand's half to the
 // left and the right hand's to the right.
-func (g *rhythmPage) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
+func (g *rhythmPage) rhythmPads(tap control.Button) (pads [2]control.Button, keys [2]int32) {
 	if g.rhythm.hands() == 1 {
-		return [2]button{tap}, [2]int32{rl.KeySpace}
+		return [2]control.Button{tap}, [2]int32{rl.KeySpace}
 	}
 	gap := float32(buttonGap)
 	if look.Touch {
@@ -441,9 +442,9 @@ func (g *rhythmPage) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
 	w := (tap.Rect.Width - gap) / 2
 	half := tap.Rect
 	half.Width = w
-	pads[handL] = button{Label: "Venstre", Key: "F", Rect: half}
+	pads[handL] = control.Button{Label: "Venstre", Key: "F", Rect: half}
 	half.X += w + gap
-	pads[handR] = button{Label: "Høgre", Key: "J", Rect: half}
+	pads[handR] = control.Button{Label: "Høgre", Key: "J", Rect: half}
 	return pads, [2]int32{handR: rl.KeyJ, handL: rl.KeyF}
 }
 
@@ -479,7 +480,7 @@ func (g *rhythmPage) updateRhythm() {
 	case rhythmWaits:
 		many := false
 		for h := 0; h < r.hands(); h++ {
-			if pressedAt(pads[h]) || keyHit(keys[h]) {
+			if control.PressedAt(pads[h]) || keyHit(keys[h]) {
 				r.taps[h] = append(r.taps[h], now)
 				r.lifts[h] = append(r.lifts[h], -1)
 				r.via[h] = keyHit(keys[h])
@@ -500,7 +501,7 @@ func (g *rhythmPage) updateRhythm() {
 			g.judgeRhythm()
 		}
 	}
-	if r.state != rhythmPlays && pressed(again) {
+	if r.state != rhythmPlays && control.Pressed(again) {
 		if r.state == rhythmDone {
 			g.replayRhythm()
 		} else {
@@ -511,7 +512,7 @@ func (g *rhythmPage) updateRhythm() {
 	}
 	enter := keyHit(rl.KeyEnter) ||
 		keyHit(rl.KeyKpEnter)
-	if r.state == rhythmDone && (pressed(next) || enter) {
+	if r.state == rhythmDone && (control.Pressed(next) || enter) {
 		if r.cardID != "" {
 			r.wantNext = true // Game asks the next card
 			return
@@ -616,7 +617,7 @@ func (g *rhythmPage) drawRhythm() {
 }
 
 // drawRhythmLabel writes a button's label on its middle.
-func (g *rhythmPage) drawRhythmLabel(b button, ink rl.Color) {
+func (g *rhythmPage) drawRhythmLabel(b control.Button, ink rl.Color) {
 	const size = 24
 	y := b.Rect.Y + (b.Rect.Height-size*look.TextScale())/2
 	g.centredIn(g.buttonFont, g.tr(b.Label), b.Rect.X+b.Rect.Width/2,

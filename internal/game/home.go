@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -13,7 +14,7 @@ import (
 // The home screen: its header with the name, and the cards under it.
 
 // homeCards are the programs followed by free practice, repetition and statistics.
-func (g *core) homeCards() []button {
+func (g *core) homeCards() []control.Button {
 	h, gap := float32(176), float32(22)
 	cols := 2
 	if look.Touch && look.Portrait() {
@@ -38,7 +39,7 @@ func (g *core) homeCards() []button {
 		rows := float32((cells + cols - 1) / cols)
 		h = min(h, (look.ScreenHeight-look.Margin-top-(rows-1)*gap)/rows)
 	}
-	var cards []button
+	var cards []control.Button
 	if look.Touch {
 		// all on one screen under the header, out to the edges
 		top, left, colGap, gap = g.homeTop(), margin2, look.Pad, look.Pad
@@ -57,7 +58,7 @@ func (g *core) homeCards() []button {
 		return rl.NewRectangle(left+float32(i%cols)*(w+colGap), top+float32(i/cols)*(h+gap), w, h)
 	}
 	for i, l := range labels {
-		cards = append(cards, button{Rect: cell(i), Label: l})
+		cards = append(cards, control.Button{Rect: cell(i), Label: l})
 	}
 	return cards
 }
@@ -317,7 +318,7 @@ func (g *core) drawHome() {
 	// every side, so the content keeps cardMinMargin clear of the bottom
 	// a card with a status line too keeps its description only where
 	// both fit
-	inset := func(i int, b button) (in float32, ab bool) {
+	inset := func(i int, b control.Button) (in float32, ab bool) {
 		ab = withAbout && b.Rect.Height-g.cardBand(i)-g.cardContentH(i, b, ts, size, true)+g.capOffset(ts) >= 2*cardMinMargin
 		if _, status := g.cardText(i); status == "" {
 			ab = withAbout
@@ -333,7 +334,7 @@ func (g *core) drawHome() {
 	}
 	for i, b := range cards {
 		fill, ink, statusInk := look.ButtonFill, look.Ink, look.Ink
-		if hovered(b) {
+		if control.Hovered(b) {
 			fill = look.HoverFill
 		}
 		kind, prog := g.homeKind(i)
@@ -345,14 +346,14 @@ func (g *core) drawHome() {
 		case kind == homeReview:
 			// cards are due: blue, so it is what the eye finds after the game
 			fill, ink, statusInk = look.Blue, look.White, look.White
-			if hovered(b) {
+			if control.Hovered(b) {
 				fill = look.Shade(look.Blue, 1.15)
 			}
 		}
 		if g.isGame(i) {
 			// the game: dark, with its three hearts, so it is what the eye finds first
 			fill, ink, statusInk = look.InkFill, look.OnInk, look.StarOnInk
-			if hovered(b) {
+			if control.Hovered(b) {
 				fill = look.HoverOf(look.InkFill)
 			}
 		}
@@ -363,7 +364,7 @@ func (g *core) drawHome() {
 		if off {
 			look.DrawShape(b.Rect, cc, fill)
 		} else {
-			down := held(b)
+			down := control.Held(b)
 			material.DrawPuffy(b.Rect, cc, fill, down)
 			if down {
 				// pressed, it sinks: what stands on it, the bars along its
@@ -378,7 +379,7 @@ func (g *core) drawHome() {
 		// a half card's title steps down in size only where it must, its
 		// capitals still standing at the margin; the two halves of one
 		// place take the smaller size, so their titles match
-		fit := func(c button) float32 {
+		fit := func(c control.Button) float32 {
 			s := ts
 			for s > 12 && g.widthIn(g.titleFont, c.Label, s) > c.Rect.Width-2*in {
 				s--
@@ -489,7 +490,7 @@ const cardMinMargin = 12
 
 // cardContentH is the height of what stands on home card i.
 // withAbout counts the description in.
-func (g *core) cardContentH(i int, b button, titleSize, size float32, withAbout bool) float32 {
+func (g *core) cardContentH(i int, b control.Button, titleSize, size float32, withAbout bool) float32 {
 	ts := look.TextScale()
 	if g.isGame(i) {
 		return titleSize*ts + 14 + size*ts // the game: title and the rank's row
@@ -515,7 +516,7 @@ func (g *core) cardContentH(i int, b button, titleSize, size float32, withAbout 
 // cardTitleSize is one size for the titles of all home cards: 30, or as
 // much smaller as the widest title needs on narrow cards (two columns on a
 // short phone screen). The game's title has its three hearts beside it.
-func (g *core) cardTitleSize(cards []button) float32 {
+func (g *core) cardTitleSize(cards []control.Button) float32 {
 	size := float32(30)
 	for ; size > 18; size-- {
 		fits := true

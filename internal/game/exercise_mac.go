@@ -4,6 +4,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"slices"
 
@@ -14,11 +15,11 @@ import (
 // practice: lit, a click on an answer switches it on or off, as a right
 // click does. In a browser the right click may bring up its menu all the
 // same (web/index.js). Where it was last drawn (drawMacStatus).
-func (g *Game) editButton() button {
+func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
-		return button{}
+		return control.Button{}
 	}
-	return button{Rect: macEditRect}
+	return control.Button{Rect: macEditRect}
 }
 
 // The exercise screen's parts as the Mac draws them; exercise_touch.go has
@@ -43,8 +44,8 @@ func (g *Game) drawExerciseFrame(now float64) {
 // escButton is the small back button under the title, at its left edge,
 // with its key, esc, in its corner, as the other buttons show theirs: not
 // everyone knows Escape goes back. drawExerciseHead places it.
-func (g *core) escButton() button {
-	return button{Rect: g.escRect, Label: "‹", Key: "esc"}
+func (g *core) escButton() control.Button {
+	return control.Button{Rect: g.escRect, Label: "‹", Key: "esc"}
 }
 
 // lessonTitle is the lesson's title, with its program and number in front.

@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -420,7 +421,7 @@ func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
 }
 
 // gameOverButtons are the two ways on from the end of a run.
-func gameOverButtons() (again, home button) {
+func gameOverButtons() (again, home control.Button) {
 	w, h := float32(460), float32(78)
 	if look.Touch {
 		h = 110
@@ -429,8 +430,8 @@ func gameOverButtons() (again, home button) {
 	if look.Touch && look.Portrait() {
 		y = look.ScreenHeight * 0.66
 	}
-	again = button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y, w, h), Label: "Ein gong til", Key: "return"}
-	home = button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y+h+16, w, h*0.7), Label: "Heim", Key: "esc"}
+	again = control.Button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y, w, h), Label: "Ein gong til", Key: "return"}
+	home = control.Button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y+h+16, w, h*0.7), Label: "Heim", Key: "esc"}
 	return
 }
 
@@ -453,10 +454,10 @@ func (g *Game) updateGameOver() {
 		return // not by a tap meant for the last question
 	}
 	switch {
-	case escape() || pressed(home):
+	case escape() || control.Pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case enter() || keyHit(rl.KeySpace) || pressed(again):
+	case enter() || keyHit(rl.KeySpace) || control.Pressed(again):
 		g.startBlitz()
 	}
 }

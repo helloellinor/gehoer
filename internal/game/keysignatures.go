@@ -4,6 +4,7 @@ import (
 	"math/rand"
 	"strconv"
 
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/units"
@@ -130,7 +131,7 @@ func (g *Game) pumpLater() {
 type keySigLayout struct {
 	staff, circle rl.Rectangle
 	promptY       float32
-	replay, next  button
+	replay, next  control.Button
 	dockH         float32
 	panels        bool
 }
@@ -143,10 +144,11 @@ func (g *Game) keySigLayout() keySigLayout {
 		hd := header(false)
 		top := hd.panel.Y + hd.panel.Height + look.Pad
 		l.dockH = controlH + 2*look.Pad
-		ctl := row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
+		ctl := control.Row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
 			W-2*look.Pad, controlH), 2)
-		l.replay = button{Rect: ctl[0], Label: "Spel om att"}
-		l.next = button{Rect: ctl[1], Label: "Neste"}
+
+		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
+		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
 		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
 		ct := l.staff.Y + l.staff.Height + look.Pad
 		l.circle = rl.NewRectangle(margin2, ct, W-2*margin2,
@@ -170,9 +172,9 @@ func (g *Game) keySigLayout() keySigLayout {
 	}
 	col := (W - 3*look.Margin) / 2
 	y := H - buttonH - 40
-	l.replay = button{Rect: rl.NewRectangle(look.Margin, y, col, buttonH),
+	l.replay = control.Button{Rect: rl.NewRectangle(look.Margin, y, col, buttonH),
 		Label: "Spel om att", Key: "mellomrom"}
-	l.next = button{Rect: rl.NewRectangle(2*look.Margin+col, y, col, buttonH),
+	l.next = control.Button{Rect: rl.NewRectangle(2*look.Margin+col, y, col, buttonH),
 		Label: "Neste", Key: "return"}
 	// under the staff's block where it stands now (macStaff), so the
 	// two never meet, whatever the window's size
@@ -187,9 +189,9 @@ func (g *Game) keySigLayout() keySigLayout {
 
 // keySigSpots are the answers: both rings when the key is asked, the
 // outer ring alone, named by its signs, when the signs are.
-func (g *Game) keySigSpots() []button {
+func (g *Game) keySigSpots() []control.Button {
 	major, minor := g.tongue.CircleNames()
-	var out []button
+	var out []control.Button
 	for ring := range 2 {
 		if ring == 1 && g.keySig.toSign {
 			break
@@ -203,7 +205,7 @@ func (g *Game) keySigSpots() []button {
 			case ring == 1:
 				name = minor[p]
 			}
-			out = append(out, button{Rect: r, Label: name,
+			out = append(out, control.Button{Rect: r, Label: name,
 				Corners: material.RoundCorners(r, 1)})
 		}
 	}
@@ -234,17 +236,17 @@ func (g *Game) updateKeySig() {
 	q := &g.keySig
 	if !q.shown {
 		for i, b := range g.keySigSpots() {
-			if g.keySigIn(i%12) && pressed(b) {
+			if g.keySigIn(i%12) && control.Pressed(b) {
 				g.answerKeySig(i%12, i >= 12)
 				return
 			}
 		}
 		return
 	}
-	if keyHit(rl.KeySpace) || pressed(l.replay) {
+	if keyHit(rl.KeySpace) || control.Pressed(l.replay) {
 		g.playKeySigScale()
 	}
-	if enter() || pressed(l.next) {
+	if enter() || control.Pressed(l.next) {
 		g.newKeySigQ()
 	}
 }

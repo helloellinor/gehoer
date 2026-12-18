@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -171,7 +172,7 @@ func (g *Game) circleSpot(place int, minor bool) rl.Rectangle {
 
 // placeCircle moves the answers to their places on the circle and
 // makes them round.
-func (g *Game) placeCircle(out []button) {
+func (g *Game) placeCircle(out []control.Button) {
 	for i := range out {
 		r := g.circleSpot(g.circlePlace(g.lesson.Choices[i]))
 		out[i].Rect = r
@@ -277,7 +278,7 @@ func (g *Game) openGroup(p int) {
 // backPressed reports whether the way back is asked: esc, the back
 // button or the esc button under a title.
 func (g *core) backPressed() bool {
-	return escape() || clicked(backButton) || clicked(g.escButton())
+	return escape() || control.Clicked(backButton) || control.Clicked(g.escButton())
 }
 
 // PreviewGroup opens the page of home group i.

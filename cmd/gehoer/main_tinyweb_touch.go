@@ -14,6 +14,7 @@ void gehoer_vibrate(int ms);
 import "C"
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 
@@ -41,7 +42,7 @@ func measure(i int) float32 { return float32(C.gehoer_measure(C.int(i))) }
 // two frames (web/wasm/platform.js).
 func fingers() {
 	var buf [64]C.float
-	game.Taps = func() []rl.Vector2 {
+	control.Taps = func() []rl.Vector2 {
 		n := int(C.gehoer_take_taps(&buf[0]))
 		out := make([]rl.Vector2, n)
 		for i := range out {

@@ -3,6 +3,7 @@ package game
 import (
 	"math/rand"
 
+	"gehoer/internal/control"
 	"gehoer/internal/engraver"
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
@@ -127,7 +128,7 @@ func (g *Game) answerStep(half bool) {
 // two controls in a dock, with the band the ladder stands in. On a
 // phone they sit on panels; on the Mac they lie on the paper.
 type stepLayout struct {
-	half, whole, replay, next button
+	half, whole, replay, next control.Button
 	ansPanel                  rl.Rectangle
 	dockH                     float32
 	top, bottom               float32
@@ -144,30 +145,30 @@ func (g *Game) stepLayout() stepLayout {
 		l.dockH = controlH + 2*look.Pad
 		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
 			W-2*look.Pad, controlH)
-		ctl := row(dockInner, 2)
-		l.replay = button{Rect: ctl[0], Label: "Spel om att"}
-		l.next = button{Rect: ctl[1], Label: "Neste"}
+		ctl := control.Row(dockInner, 2)
+		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
+		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
 		aph := float32(optionH + 2*look.Pad)
 		l.ansPanel = rl.NewRectangle(margin2, H-l.dockH-look.Pad-aph,
 			W-2*margin2, aph)
 		ansInner := rl.NewRectangle(l.ansPanel.X+look.Pad, l.ansPanel.Y+look.Pad,
 			l.ansPanel.Width-2*look.Pad, optionH)
-		ans := row(ansInner, 2)
-		l.half = button{Rect: ans[0], Label: "Halvt steg"}
-		l.whole = button{Rect: ans[1], Label: "Heilt steg"}
+		ans := control.Row(ansInner, 2)
+		l.half = control.Button{Rect: ans[0], Label: "Halvt steg"}
+		l.whole = control.Button{Rect: ans[1], Label: "Heilt steg"}
 		l.bottom = l.ansPanel.Y - look.Pad
 		return l
 	}
 	col := (W - 3*look.Margin) / 2
 	ay := H - 2*buttonH - buttonGap - 40
 	cy := ay + buttonH + buttonGap
-	l.half = button{Rect: rl.NewRectangle(look.Margin, ay, col, buttonH),
+	l.half = control.Button{Rect: rl.NewRectangle(look.Margin, ay, col, buttonH),
 		Label: "Halvt steg", Key: "1"}
-	l.whole = button{Rect: rl.NewRectangle(2*look.Margin+col, ay, col, buttonH),
+	l.whole = control.Button{Rect: rl.NewRectangle(2*look.Margin+col, ay, col, buttonH),
 		Label: "Heilt steg", Key: "2"}
-	l.replay = button{Rect: rl.NewRectangle(look.Margin, cy, col, buttonH),
+	l.replay = control.Button{Rect: rl.NewRectangle(look.Margin, cy, col, buttonH),
 		Label: "Spel om att", Key: "mellomrom"}
-	l.next = button{Rect: rl.NewRectangle(2*look.Margin+col, cy, col, buttonH),
+	l.next = control.Button{Rect: rl.NewRectangle(2*look.Margin+col, cy, col, buttonH),
 		Label: "Neste", Key: "return"}
 	l.top, l.bottom = 200, ay-look.Pad
 	return l
@@ -184,18 +185,18 @@ func (g *Game) updateStep() {
 	}
 	l := g.stepLayout()
 	// each button's key, as its label shows it (stepLayout)
-	if keyHit(rl.KeySpace) || pressed(l.replay) {
+	if keyHit(rl.KeySpace) || control.Pressed(l.replay) {
 		g.playStepPair()
 	}
 	if !g.step.shown {
-		if keyHit(numberKeys[0]) || pressed(l.half) {
+		if keyHit(numberKeys[0]) || control.Pressed(l.half) {
 			g.answerStep(true)
-		} else if keyHit(numberKeys[1]) || pressed(l.whole) {
+		} else if keyHit(numberKeys[1]) || control.Pressed(l.whole) {
 			g.answerStep(false)
 		}
 		return
 	}
-	if enter() || pressed(l.next) {
+	if enter() || control.Pressed(l.next) {
 		g.newStepQ()
 	}
 }

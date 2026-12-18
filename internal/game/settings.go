@@ -5,6 +5,7 @@ import (
 	"math"
 	"time"
 
+	"gehoer/internal/control"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -69,13 +70,13 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 }
 
 // gearButton opens the settings.
-func (g *core) gearButton() button {
+func (g *core) gearButton() control.Button {
 	switch {
 	case !look.Touch:
-		return button{Rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
+		return control.Button{Rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
 	default:
 		_, gear := g.homeColumn()
-		return button{Rect: gear, Corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, OnPanel: true}
+		return control.Button{Rect: gear, Corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, OnPanel: true}
 	}
 }
 
@@ -86,10 +87,10 @@ func (g *core) drawGear() {
 	k := min(b.Rect.Width, b.Rect.Height) / 2
 	b.Corners = look.Corners{k, k, k, k}
 	fill := look.KeyFill
-	if hovered(b) {
+	if control.Hovered(b) {
 		fill = look.HoverFill
 	}
-	down := held(b)
+	down := control.Held(b)
 	material.DrawPuffy(b.Rect, b.Corners, fill, down)
 	if down {
 		b.Rect.Y += material.Sink
@@ -140,12 +141,12 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 
 // settingRows are the rows of the settings page.
 // They follow the lesson list's pattern (draw.go, rowControl).
-func (g *core) settingRows() []button { return g.settingRowsAt(scroll.off) }
+func (g *core) settingRows() []control.Button { return g.settingRowsAt(scroll.off) }
 
 // settingRowsAt lays out the rows pushed up by off (with fingers they
 // scroll, as the lessons do: scroll.go).
-func (g *core) settingRowsAt(off float32) []button {
-	var rows []button
+func (g *core) settingRowsAt(off float32) []control.Button {
+	var rows []control.Button
 	labels := []string{"Språk", "Stemme", "Risting", "Påminning", "Høyr skilnaden"}
 	if !look.Touch {
 		labels = append(labels, "Tangentnamn") // the names on the keys, to type: only with a keyboard
@@ -157,7 +158,7 @@ func (g *core) settingRowsAt(off float32) []button {
 			area := menuArea()
 			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+look.Pad), area.Width, menuRowH)
 		}
-		rows = append(rows, button{Rect: r, Label: label, Corners: rowCorners(r)})
+		rows = append(rows, control.Button{Rect: r, Label: label, Corners: rowCorners(r)})
 	}
 	return rows
 }
@@ -197,12 +198,12 @@ func (g *core) drawSettings() {
 	}
 	rows := g.settingRows()
 	for i, b := range rows {
-		over := hovered(b) && !scroll.scrolling()
+		over := control.Hovered(b) && !scroll.scrolling()
 		fill := look.ButtonFill
 		if over {
 			fill = look.HoverFill
 		}
-		down := over && held(b)
+		down := over && control.Held(b)
 		material.DrawPuffy(b.Rect, b.Corners, fill, down)
 		if down {
 			b.Rect.Y += material.Sink

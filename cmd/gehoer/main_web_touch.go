@@ -6,6 +6,7 @@ import (
 	"strings"
 	"syscall/js"
 
+	"gehoer/internal/control"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 
@@ -28,7 +29,7 @@ func canvasAt(canvas, e js.Value) rl.Vector2 {
 // between two frames.
 func fingers() {
 	taps := js.Global().Get("gehoerTrykk")
-	game.Taps = func() []rl.Vector2 {
+	control.Taps = func() []rl.Vector2 {
 		n := taps.Length() / 2
 		out := make([]rl.Vector2, n)
 		for i := range out {
