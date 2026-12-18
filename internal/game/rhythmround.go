@@ -351,8 +351,17 @@ func (g *rhythmPage) updateRhythm() {
 	}
 }
 
+// downbeatClip is the click on a bar's first beat, heavier than the
+// others (internal/sound/downbeat.go)
+var downbeatClip *sound.Clip
+
+// downbeat reports whether click n, counted from the origin, is the
+// first beat of a bar: the bar line, where the click is heavier.
+func downbeat(n int) bool { return n%drill.RhythmBeats == 0 }
+
 // clickRhythm hands the beat's clicks to the sound, each a little
-// before its moment: one every beat, as long as the screen is open.
+// before its moment: one every beat, as long as the screen is open,
+// the first of each bar heavier, so the bar line pulls.
 func (g *rhythmPage) clickRhythm(now float64) {
 	r := &g.rhythm
 	for {
@@ -360,9 +369,13 @@ func (g *rhythmPage) clickRhythm(now float64) {
 		if now < at-sound.Ahead {
 			return
 		}
+		clip := thwockClip
+		if downbeat(r.clicks) {
+			clip = downbeatClip
+		}
 		// a click whose moment is long gone (the app slept): left out
-		if thwockClip != nil && at > now-0.05 {
-			thwockClip.PlayIn(max(at-now, 0))
+		if clip != nil && at > now-0.05 {
+			clip.PlayIn(max(at-now, 0))
 		}
 		r.clicks++
 	}
