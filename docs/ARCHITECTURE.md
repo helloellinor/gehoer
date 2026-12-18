@@ -235,7 +235,9 @@ the list `texts` in the script of `web/index.html` and of
 `web/teacher.html` from the file, and adds to the file any text new
 in the code. A text the code no longer has is kept at the file's end
 under `unused`. `scripts/publish-test.sh` runs it first, so a text
-rewritten in the file is in the next build.
+rewritten in the file is in the next build. `go run ./cmd/texts
+-check` writes nothing and fails when `-apply` would change a file;
+CI runs it, so a text changed in the code alone is caught there.
 
 The pages are written in nynorsk. Their scripts swap each text
 between the tags for the list's, and ask for the rest with `t("…")`.
