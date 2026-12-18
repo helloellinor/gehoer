@@ -4,7 +4,7 @@
 //
 // With -flat, it makes the web's home-screen icons from that PNG instead:
 //
-//	go run ./cmd/icon -flat build/icon-1024.png build/nett
+//	go run ./cmd/icon -flat build/icon-1024.png build/tinyweb-side
 //
 // A phone rounds the corners itself and fills see-through ones with
 // black, so they are the square without the Mac's margin, on its own

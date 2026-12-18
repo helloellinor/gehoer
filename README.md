@@ -115,7 +115,9 @@ folder and run `cmd/server` behind the same domain, under
 - Gehørsanalyse (reckons what a player gets right and mixes up) is a
   project of its own.
 - The older browser build (Go's own WebAssembly: `cmd/gehoer/main_web*.go`,
-  `web/index.js`) is still in the code but is no longer published.
+  `web/index.js`) is still in the code but is no longer published,
+  and no script builds it; it has not compiled since the game was
+  split into packages.
 
 ## Sound and licences
 
