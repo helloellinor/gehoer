@@ -43,8 +43,23 @@ func (g *rhythmPage) drawRhythm() {
 	if !live {
 		fill, ink = look.OffFill, look.Faint
 	}
+	// Finn feilen: a button under each cell; answered, the cell
+	// swapped is green, and the one tapped red when it was another
+	for i, b := range g.cellButtons() {
+		if r.step != drill.StepCorrect {
+			break
+		}
+		switch {
+		case r.state == rhythmDone && i == r.changed:
+			control.Draw(g, b, look.Right, look.OnInk, false)
+		case r.state == rhythmDone && i == r.chosen:
+			control.Draw(g, b, look.Wrong, look.OnInk, false)
+		default:
+			control.Draw(g, b, fill, ink, live)
+		}
+	}
 	pads, _ := g.rhythmPads(tap)
-	for h := 0; h < r.hands(); h++ {
+	for h := 0; h < r.hands() && r.step != drill.StepCorrect; h++ {
 		p := pads[h]
 		p.Corners = material.RoundCorners(p.Rect, 0.25)
 		if live && (now-r.downAt[h] < 0.08 || r.held(h)) {
@@ -103,13 +118,13 @@ func (g *rhythmPage) drawRhythmLabel(b control.Button, ink rl.Color) {
 }
 
 // named reports whether the syllables are shown over the notes now:
-// in the two steps with syllables always, in the reading step when
-// the bar is answered.
+// in the two steps with syllables always, in the reading step and in
+// Finn feilen when the bar is answered.
 func (r *rhythm) named() bool {
 	switch r.step {
 	case drill.StepName, drill.StepReadNamed:
 		return true
-	case drill.StepRead:
+	case drill.StepRead, drill.StepCorrect:
 		return r.state == rhythmDone || r.replay
 	}
 	return false
@@ -304,6 +319,13 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 	r.origin = look.Seconds() + 1e6
 	r.at = r.origin
 	r.state = rhythmWaits
+	if r.step == drill.StepCorrect {
+		if answered && r.changed >= 0 { // the cell after it tapped
+			r.chosen = (r.changed + 1) % len(r.bars[drill.HandR])
+			g.judgeRhythm()
+		}
+		return
+	}
 	if answered {
 		t := look.Seconds()
 		for h := 0; h < r.hands(); h++ {

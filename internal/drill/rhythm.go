@@ -27,7 +27,7 @@ import (
 //     misreading (Univ. of Washington, internal pulse): so the click
 //     never stops (Sak 142), and every bar begins on its bar line.
 //
-// Each stage has the same four steps, one lesson each (rhythmSteps).
+// Each stage has the same steps, one lesson each (rhythmSteps).
 
 // A Cell is a piece of a bar, one or two beats long: its notes, how
 // they are beamed, and its name in syllables. ID names it for good,
@@ -237,17 +237,21 @@ var RhythmStages = []Rstage{
 		[]int{CellTri, CellHemi}, 56, Meter{6, 8}, HandsCross},
 }
 
-// The four steps of a stage, one lesson each. The notes are shown in
-// all of them (Sak 143): the steps differ in what else helps.
+// The steps of a stage, one lesson each. The notes are shown in all
+// of them (Sak 143): the steps differ in what else helps. The last
+// strikes nothing: a bar is written and another played, one cell
+// swapped (AlterBar), and the player taps the cell that differs (the
+// test's rhythm correction, by cell; .context/rhythm-design.md).
 const (
 	StepHear      = iota // heard, then played in
 	StepName             // heard, with the syllables over the notes
 	StepReadNamed        // not heard: read, with the syllables
 	StepRead             // read alone; the syllables when done
+	StepCorrect          // Finn feilen: which cell was played wrong
 )
 
 var rhythmSteps = [...]string{"Høyr og slå", "Med stavingar",
-	"Les med stavingar", "Les og slå"}
+	"Les med stavingar", "Les og slå", "Finn feilen"}
 
 // What a rhythm card asks. Echo and read are asked today, by the
 // steps; the rest are the tasks to come (.context/rhythm-design.md).
@@ -332,7 +336,7 @@ func ParseRhythmCard(id string) (c RhythmCard, ok bool) {
 // clap (clap.go), the beat as the click of a button.
 const RhythmBeats = 4
 
-// rhythmPrograms are the stages, each a program of the four steps.
+// rhythmPrograms are the stages, each a program of the steps.
 func rhythmPrograms() []Program {
 	var out []Program
 	for i, st := range RhythmStages {
@@ -448,6 +452,34 @@ func MakeBars(st Rstage) (bars [2][]int) {
 		bars[HandR], bars[HandL] = bars[HandL], bars[HandR]
 	}
 	return bars
+}
+
+// AlterBar is bar with one cell swapped for another of from that
+// lasts as long and sounds otherwise: the bar played in Finn feilen,
+// with changed the index of the cell swapped. A bar where no cell
+// can be swapped comes back as it was, changed -1. Its first cell is
+// never made a rest: a bar does not begin with silence.
+func AlterBar(bar, from []int) (played []int, changed int) {
+	type swap struct{ at, to int }
+	var swaps []swap
+	for i, c := range bar {
+		for _, d := range from {
+			heard := slices.Equal(BarOnsets([]int{c}),
+				BarOnsets([]int{d}))
+			if Cells[d].Beats != Cells[c].Beats || heard ||
+				d == CellPause && i == 0 {
+				continue
+			}
+			swaps = append(swaps, swap{i, d})
+		}
+	}
+	if len(swaps) == 0 {
+		return bar, -1
+	}
+	s := swaps[rand.Intn(len(swaps))]
+	played = slices.Clone(bar)
+	played[s.at] = s.to
+	return played, s.at
 }
 
 // BarOnsets are the strokes of a bar, in beats from its start: its
