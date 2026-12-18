@@ -140,7 +140,7 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 // ---- the settings page ----
 
 // settingRows are the rows of the settings page.
-// They follow the lesson list's pattern (draw.go, rowControl).
+// They follow the lesson list's pattern (lessonlist.go, rowControl).
 func (g *core) settingRows() []control.Button { return g.settingRowsAt(g.list.Off()) }
 
 // settingRowsAt lays out the rows pushed up by off (with fingers they
