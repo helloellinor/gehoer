@@ -1,10 +1,13 @@
 # The research behind Gehør
 
 A compendium of every source the game rests on, for selling Gehør to
-music schools (kulturskular, upper secondary schools with the music,
+music schools (kulturskoler, upper secondary schools with the music,
 dance and drama programme, folk high schools, conservatory prep). The
 pitch deck (`deck.html`) and the homepage (`index.html`) in this folder
-cite only what is written here, by the numbers used here.
+cite only what is written here, by the numbers used here. Both are
+in bokmål, the written standard most schools in the audience use, and
+their screenshots show the game's bokmål texts (where the review mode
+is called «Gjentagelse»).
 
 Each source has: the full reference, what it found in plain words, what
 Gehør does with it (with the file in the code), and how strong the
@@ -12,39 +15,55 @@ evidence is. References were checked against the publisher's record,
 a library catalogue or the authors' own pages on 2026-12-18, and every
 DOI was looked up in Crossref and resolves to the title given.
 
-Three other notes feed this one, and go deeper:
+Two research documents on main go deeper, and this one cites their
+findings by number:
 
 - `docs/pedagogy-research.md` (PR #20): the admission tests in Norway
-  and abroad, and the research on how people learn to hear.
-- The rhythm plan (`rytme-plan.md`, from the rhythm work): rhythm
-  pedagogy and Norwegian rhythm sources.
-- The learning-loop report (brussels workspace,
-  `learning-loop-research.md`): habit, retention and spaced
-  repetition in the game as it stands.
+  and abroad, and how people learn to hear. Findings **F1–F17**,
+  recommendations in its section 3.
+- `docs/learning-loop-research.md` (PR #21): habit, retention, rewards
+  and spaced repetition in the game. Findings **L1–L12**.
 
-## What Gehør has, and what is planned
+The rhythm plan (`rytme-plan.md`, not in this repository) gave the
+Norwegian rhythm sources in section 7; F9 summarises it.
 
-The pitch claims only what is on `origin/main` on 2026-12-18. Anything
-else is marked **planned**. Checked in the code:
+Where a source here is also a finding there:
 
-- On main: FSRS review mode («Gjentaking»); ARTS ordering inside a
-  «Spel» run; the difficulty tuner (78–90 % right); mixing, with what
-  the player confuses asked more often in a run; «Høyr skilnaden»
-  after a wrong answer; a listen-only mode for every lesson (shapes
-  played and named, no question); rhythm by ear and by notes, with
-  syllables, one and two hands; intervals, chords with inversions,
-  scales and modes, major or minor, scale degrees, the circle of
-  fifths, key signatures, G and F clef; the statistics screen; the
-  teacher page with classes, class codes and each pupil's progress;
-  nynorsk, bokmål and English; no ads, no third-party scripts.
+- F1: 34, 35, 41 (the national test). F2: 40. F3–F5: 41.
+- F7: 43. F9: 36, 47–50. F10: 45. F11: 46.
+- F15 and L5: 10, 13, 39. F15 and L1: 37. L2: 38.
+- L6: 18. L7: 51, 54. L8: 55. L9: 53. L10: 52.
+
+## What Gehør has, and what is not there yet
+
+The pitch claims only what is on `origin/main` on 2026-12-18 (after
+PR #21). Checked in the code:
+
+- On main: FSRS scheduling, fed by practice in every mode (the first
+  answer of a day to a card is its review; «Gjentaking» asks the due
+  cards); ARTS ordering inside a «Spel» run; the difficulty tuner
+  (78–90 % right); mixing, with what the player confuses asked more
+  often in a run; «Høyr skilnaden» after a wrong answer; words about
+  learning («Endeleg!», a better grade) said before any luck word, and
+  luck on one right answer in twenty; on Android, a reminder at the
+  time of day the player usually plays (08–21), not on a day already
+  played; a listen-only mode for every lesson (shapes played and
+  named, no question); rhythm by ear and by notes, with syllables, one
+  and two hands; intervals, chords with inversions, scales and modes,
+  major or minor, scale degrees, the circle of fifths, key signatures,
+  G and F clef; the statistics screen; the teacher page with classes,
+  class codes and each pupil's progress; nynorsk, bokmål and English;
+  no ads, no third-party scripts.
 - Depends on a service outside this repository: what each pupil mixes
   up, on the teacher page, comes from Gehørsanalyse (`-analyse` on the
-  server). Present it as planned until that service runs for schools.
-- Planned: answers in «Spel» and lessons feeding FSRS (today only
-  «Gjentaking» grades the cards); listening blocks placed
-  automatically between rounds; a weekly fair learning check; melody
-  correction, rhythm dictation, metre by ear and by score, figured
-  bass and Roman-numeral analysis; finding the tonic; a mock exam.
+  server). Do not claim it until that service runs for schools.
+- Not on main, and not decided: listening placed automatically between
+  rounds (the user said not now; L-recommendation 4); a weekly fair
+  learning check (L-recommendation 7); the test tasks Gehør lacks
+  (melody correction, rhythm dictation, finding the tonic, metre by ear
+  and by score, figured bass and analysis, a mock exam;
+  `docs/opptaksprove-nmh.md`, F-recommendations 1–8). The pitch lists
+  the test tasks as «manglar enno» and leaves the rest out.
 
 ## How strong is the evidence
 
@@ -78,14 +97,14 @@ session. This is called the spacing effect, and it is one of the oldest
 and best-replicated findings in psychology.
 
 **In Gehør.** Every interval, chord, scale, key and scale degree a pupil
-has met becomes a card. The «Gjentaking» (review) mode asks the cards
-that are due today. A scheduler (FSRS) works out, for each card and each
-pupil, the day the chance of still knowing it falls to 90 %, and asks
-it then. A wrong answer brings the card back soon; a slow or replayed
-answer counts as «hard». (`internal/drill/cards.go`,
-`internal/game/answer.go`) Today only «Gjentaking» grades the cards;
-letting «Spel» and the lessons feed them too is **planned** (the
-learning-loop report, gap 2).
+has met becomes a card. A scheduler (FSRS) works out, for each card and
+each pupil, the day the chance of still knowing it falls to 90 %. The
+first answer of a day to a card, in any mode, is its review; the rest
+of that day is extra practice and leaves the schedule alone. The
+«Gjentaking» (review) mode asks the cards that are due today. A wrong
+answer brings the card back soon; a slow or replayed answer counts as
+«hard». (`internal/drill/cards.go`, `internal/game/answer.go`; L5,
+L-recommendation 1)
 
 **Sources**
 
@@ -275,8 +294,8 @@ Listening alone taught nothing; it worked only next to practice.
 **In Gehør.** Every lesson can be opened to listen only: its intervals
 or chords are played and named, with no question («Lytt»,
 `internal/game/lesson.go` `startListen`). Placing such listening
-automatically between rounds (on the end board, at a level-up) is
-**planned** (the learning-loop report, gap 1).
+automatically between rounds was proposed (L-recommendation 4); the
+user decided not now, so the pitch does not promise it.
 
 **Sources**
 
@@ -483,13 +502,18 @@ ask the key signature. (`internal/game/circleoffifths.go`,
 
 ## 10. Coming back each day (design only)
 
-These explain why the game has a daily goal and a streak. They come
-from consumer research, company experiments and, in one case, gambling
-research. They are not evidence that pupils learn more, and the pitch
-does not use them. A teacher who asks will get a straight answer: the
-streak exists to make short daily practice (which spacing needs) a
-habit, and it has freezes so a missed day is not punished. The
-learning-loop report covers this in full.
+These explain why the game has a daily goal, a streak and a reminder.
+They come from consumer research, company experiments and, in one
+case, gambling research. They are not evidence that pupils learn more,
+and the pitch does not use them, with one exception: since PR #21 the
+words that report learning («Endeleg!», a better grade) come before any
+luck word, and luck comes on one right answer in twenty
+(`internal/game/reward.go`, `luck.go`). That follows 51, a strong
+meta-analysis, and the pitch may say so. A teacher who asks about the
+streak will get a straight answer: it exists to make short daily
+practice (which spacing needs) a habit, and it has freezes so a missed
+day is not punished. `docs/learning-loop-research.md` (L7–L11) covers
+this in full.
 
 30. Nunes, J. C., & Drèze, X. (2006). The endowed progress effect: How
     artificial advancement increases effort. *Journal of Consumer
@@ -583,9 +607,9 @@ recordings fit that; real recordings of ensemble music are not in the
 game.
 
 33. Universitetet i Bergen, Griegakademiet. *Teori- og gehørprøve.*
-    https://www.uib.no/grieg/22962/teori-og-gehørprøve (read
-    2026-12-18). The test is common to the performing music
-    programmes in Norway. **Context.**
+    https://www.uib.no/grieg/22962/teori-og-gehørprøve — returned 404
+    on 2026-12-18; it was seen only through a search summary. Do not
+    cite it. That the test is shared rests on 34 and 41 (F1).
 
 34. NTNU. *Teoriprøve, Musikk, utøvende – bachelor.*
     https://www.ntnu.no/studier/bmusp/teoriprove (read 2026-12-18). A
