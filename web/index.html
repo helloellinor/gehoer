@@ -361,7 +361,7 @@
     }
   }
 
-  // One crossing a call into raylib (web/ffi_raskare.go, Call): copy the
+  // One crossing a call into raylib (web/ffi_fast.go, Call): copy the
   // packed arguments from Go's memory into raylib's area, call, and copy a
   // struct answer back into Go's memory.
   let goU8 = new Uint8Array(0);
@@ -498,7 +498,7 @@
   }
   globalThis.gehoerSukkerLast = gehoerSukkerLast;
   globalThis.gehoerSukker = gehoerSukker;
-  // The sparks on the graphics card (internal/game/sparks.go, _js.go):
+  // The sparks on the graphics card (internal/effects/sparks.go, _js.go):
   // gehoerGnistarLast loads their shader once and tells whether it
   // compiled; gehoerGnistar draws the n sparks Go copied into gehoerGnistTal,
   // eight numbers each: the middle, how far the square reaches (in canvas

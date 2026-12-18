@@ -35,6 +35,10 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL countedOffTheQuestion:", e)
 			os.Exit(1)
 		}
+		if e := lastLifeTaught(); e != "" {
+			fmt.Println("FAIL lastLifeTaught:", e)
+			os.Exit(1)
+		}
 	}
 	os.Exit(m.Run())
 }

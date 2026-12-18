@@ -14,7 +14,7 @@ import (
 // decodes and mixes it on a thread of its own and starts it the moment it
 // is asked. raylib would mix it on the page's one thread, in blocks that
 // put a tenth of a second between a tap and its tone.
-var ljod = js.Global().Get("gehoerLjod")
+var soundJS = js.Global().Get("gehoerLjod")
 
 // Clip is a recording played whole, as it is: a line of the voice, the
 // knock of a wrong answer.
@@ -46,7 +46,7 @@ func LoadClip(path string) *Clip {
 	if b, err := files.Read(path); err == nil {
 		data = bytesJS(b)
 	}
-	ljod.Call("last", path, data)
+	soundJS.Call("last", path, data)
 	return &Clip{Length: m.Index(0).Float(), Onset: m.Index(1).Float(), peak: float32(m.Index(2).Float()), name: path}
 }
 
@@ -64,7 +64,7 @@ func ClipOf(pcm []byte) *Clip {
 	}
 	c.Length = float64(len(samples)) / sampleRate
 	c.Onset = Onset(samples, 1, sampleRate)
-	ljod.Call("last", c.name, bytesJS(wav(pcm)))
+	soundJS.Call("last", c.name, bytesJS(wav(pcm)))
 	return c
 }
 
@@ -73,12 +73,12 @@ func (c *Clip) Play() { c.id = c.play(1, 1, 0) }
 // PlayIn starts the clip delay seconds from now, timed by the browser's
 // sound clock (see Ahead).
 func (c *Clip) PlayIn(delay float64) { c.id = c.play(1, 1, delay) }
-func (c *Clip) Stop()                { ljod.Call("stogg", c.id, 0) }
+func (c *Clip) Stop()                { soundJS.Call("stogg", c.id, 0) }
 
 // play starts the clip at a rate (2 is an octave up) and a volume, delay
 // seconds from now, and gives the page's number for this sounding of it.
 func (c *Clip) play(rate, volume float32, delay float64) int {
-	return ljod.Call("spel", c.name, rate, volume, max(0, delay)).Int()
+	return soundJS.Call("spel", c.name, rate, volume, max(0, delay)).Int()
 }
 
 func bytesJS(b []byte) js.Value {

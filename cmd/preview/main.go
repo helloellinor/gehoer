@@ -1,4 +1,4 @@
-// forsyn draws Gehør as a phone shows it, in a hidden window, and saves the
+// preview draws Gehør as a phone shows it, in a hidden window, and saves the
 // home screen and the bonus question as PNG files. Build with -tags touch.
 // Run from the project folder: go run -tags touch ./cmd/preview <out-folder> [upright]
 // The Mac app: go run ./cmd/preview <out-folder> mac
@@ -109,6 +109,8 @@ func main() {
 	shoot("spel.png")
 	g.PreviewGameWrong()
 	shoot("spel-feil.png")
+	g.PreviewGameLastWrong()
+	shoot("spel-siste-feil.png")
 	g.PreviewFallingWrong()
 	shoot("fallande-feil.png")
 	g.PreviewGame()

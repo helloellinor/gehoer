@@ -102,7 +102,7 @@ func (g *Game) stepPair() [2]int {
 // It plays through playLater, not g.schedule, which only the
 // exercise screen pumps.
 func (g *Game) playStepPair() {
-	g.player.Stop()
+	g.Player.Stop()
 	g.later = g.later[:0]
 	for i, d := range g.stepPair() {
 		g.playLater(diatonicMidi(d), 0.15+float64(i)*0.5)
@@ -180,7 +180,7 @@ func (g *Game) updateStep() {
 	g.pumpLater()
 	if g.backPressed() {
 		g.later = g.later[:0]
-		g.player.Stop()
+		g.Player.Stop()
 		g.screen = screenProgram
 		return
 	}
@@ -208,9 +208,9 @@ func (g *Game) drawStep() {
 	if look.Touch {
 		g.drawMenuHeader(title, "", true)
 	} else {
-		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		ty := macTitleY(g.TitleFont, macMenuTitle)
+		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
 	}
 	l := g.stepLayout()
 	if l.panels {
@@ -305,17 +305,17 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 		notes[k] = staffNote{t: tone{diatonic: d}, x: x, color: ink}
 	}
 	// the band round the pair, as the exercise staff pads it
-	hw := g.engraver.GlyphWidth(head)
+	hw := g.Engraver.GlyphWidth(head)
 	ext := units.StaffSpacesToPixels(0.4) // ledger lines reach past
 	pad := units.StaffSpacesToPixels(0.6)
 	l := notes[0].x - ext - pad
 	r := notes[1].x + hw + ext + pad
 	drawStaffBand(staffBand(l, r, sb.y), look.Unknown)
 	g.engraveNotes(head, notes, sb.y)
-	g.buffer.Execute(g.renderer)
+	g.Buffer.Execute(g.Renderer)
 }
 
-// PreviewStep opens the ladder, answered, for a screenshot (forsyn).
+// PreviewStep opens the ladder, answered, for a screenshot (cmd/preview).
 // Lesson n: 0 in the G clef, 1 in the F clef.
 func (g *Game) PreviewStep(n int) {
 	for p, pr := range g.programs {

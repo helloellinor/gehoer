@@ -1,4 +1,8 @@
-package game
+// Package effects draws what the graphics card draws best for the game:
+// the sparks of a right answer (sparks.go) and the clock band of the
+// answer panel (timeband.go). It knows nothing of the game; warm loads
+// the shaders under the loading picture.
+package effects
 
 import (
 	"gehoer/internal/look"
@@ -53,16 +57,22 @@ type dot struct {
 	c       rl.Color
 }
 
-// dots are this frame's sparks, gathered by drawJuice.
+// dots are this frame's sparks, gathered by AddSpark.
 var dots []dot
+
+// AddSpark adds a spark to this frame's: its middle, its radius, its
+// colour. DrawSparks draws them all at once.
+func AddSpark(x, y, r float32, c rl.Color) {
+	dots = append(dots, dot{x, y, r, c})
+}
 
 // dotBox is how far the square round a spark of radius r reaches, in
 // units of r: a pixel past its edge, for the soft edge.
 func dotBox(r float32) float32 { return (r + max(1, material.PuffPx())) / r }
 
-// drawDots draws the gathered sparks, with the shader if it could be
+// DrawSparks draws the gathered sparks, with the shader if it could be
 // loaded, else as circles.
-func drawDots() {
+func DrawSparks() {
 	if len(dots) == 0 {
 		return
 	}

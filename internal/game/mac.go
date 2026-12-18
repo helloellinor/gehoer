@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -47,7 +48,7 @@ func (g *Game) macBlock() float32 {
 // where the answers begin.
 func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
 	ts := look.TextScale()
-	top := macTitleY(g.titleFont, macExerciseTitle) + macExerciseTitle*ts + 8 + 20*ts + 8 // under the title and its line
+	top := macTitleY(g.TitleFont, macExerciseTitle) + macExerciseTitle*ts + 8 + 20*ts + 8 // under the title and its line
 	bottom := float32(macControlsY - buttonGap)
 	cols := g.macColumns()
 	rows := float32((len(g.lesson.Choices) + cols - 1) / cols)
@@ -65,19 +66,6 @@ func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
 	staffTop = top + max(0, (rest-pianoH)/2) // what is over, shared above and below
 	answersTop = staffTop + block + room + pianoH + room
 	return
-}
-
-// union is the smallest rectangle round all of rs.
-func union(rs ...rl.Rectangle) rl.Rectangle {
-	if len(rs) == 0 {
-		return rl.Rectangle{}
-	}
-	x0, y0, x1, y1 := rs[0].X, rs[0].Y, rs[0].X+rs[0].Width, rs[0].Y+rs[0].Height
-	for _, r := range rs[1:] {
-		x0, y0 = min(x0, r.X), min(y0, r.Y)
-		x1, y1 = max(x1, r.X+r.Width), max(y1, r.Y+r.Height)
-	}
-	return rl.NewRectangle(x0, y0, x1-x0, y1-y0)
 }
 
 // macControlsY is the top of the row of control buttons on the Mac, at the
@@ -103,7 +91,7 @@ func (g *Game) macAnswersTop() float32 {
 // line, where the glyphs and numbers have their middles.
 func (g *core) macHomeMid() float32 {
 	_, nameTop := g.homeHeader()
-	return nameTop + g.gehorAbove(gehorSize()) - 2*g.gehorSpace(gehorSize())
+	return nameTop + g.GehorAbove(kit.GehorSize()) - 2*g.GehorSpace(kit.GehorSize())
 }
 
 // macHomeRow is where the row's parts begin, left to right: the gear,
@@ -113,7 +101,7 @@ func (g *core) macHomeRow() (gear, streak, stars float32) {
 	const r = macGlyph
 	p := g.progress
 	part := func(n int) float32 {
-		return 2*r + 12 + g.widthIn(g.digitFont, fmt.Sprint(n),
+		return 2*r + 12 + g.WidthIn(g.DigitFont, fmt.Sprint(n),
 			macDigits)
 	}
 	stars = look.ScreenWidth - look.Margin - part(p.Stars)
@@ -137,7 +125,7 @@ func (g *core) drawMacHomeStatus() {
 	const r = macGlyph
 	ts := look.TextScale()
 	cy := g.macHomeMid()
-	num := func(s string, x float32, ink rl.Color) { g.digits(s, x, cy-macDigits*ts/2, macDigits, ink) }
+	num := func(s string, x float32, ink rl.Color) { g.Digits(s, x, cy-macDigits*ts/2, macDigits, ink) }
 
 	gear := g.macGearRect()
 	_, x, starsX := g.macHomeRow()
@@ -213,7 +201,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	const r = macGlyph
 	ts := look.TextScale()
 	num := func(s string, x, cy, f float32, ink rl.Color) {
-		g.digits(s, x, cy-macDigits*f*ts/2, macDigits*f, ink)
+		g.Digits(s, x, cy-macDigits*f*ts/2, macDigits*f, ink)
 	}
 	// a thin bar under a number: how far it has come
 	bar := func(x, w, cy, share float32, c rl.Color) {
@@ -232,7 +220,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	} else if n := g.sessionSize(); (g.mode == modeReview || g.lesson.Questions > 0) && n > 0 {
 		left := fmt.Sprint(n - len(g.results))
 		cw, ch := float32(r), float32(1.36*r) // the glyph: two cards, one behind the other
-		w := cw + 5 + 12 + g.widthIn(g.digitFont, left, macDigits)
+		w := cw + 5 + 12 + g.WidthIn(g.DigitFont, left, macDigits)
 		items = append(items, macItem{w, func(x, cy float32) {
 			gy := cy - ch/2
 			drawCardStack(x, gy, cw, ch, 1)
@@ -258,7 +246,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	}
 	// the score: the note, whose flags are the combo, the number rolling up
 	best := fmt.Sprint(max(g.juice.score, 0))
-	sw := 2*r + 12 + g.widthIn(g.digitFont, best, macDigits)
+	sw := 2*r + 12 + g.WidthIn(g.DigitFont, best, macDigits)
 	// room for the box kept always, so nothing moves when it comes
 	const padX, padY = 12, 3 // no higher than the row
 	items = append(items, macItem{sw + 2*padX, func(x, cy float32) {
@@ -303,7 +291,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	}})
 	// the stars
 	stars := fmt.Sprint(g.progress.Stars)
-	items = append(items, macItem{2*r + 12 + g.widthIn(g.digitFont, stars, macDigits), func(x, cy float32) {
+	items = append(items, macItem{2*r + 12 + g.WidthIn(g.DigitFont, stars, macDigits), func(x, cy float32) {
 		f := swell(now-g.juice.starLandAt, 0.16)
 		macStarPos = rl.NewVector2(x+r, cy)
 		drawStarOf(x+r, cy, r*f, g.progress.Stars)
@@ -326,7 +314,7 @@ func (g *Game) macStatusLeft() float32 {
 // drawMacStatus draws the status row, its middle level with the middle of
 // the title's capitals.
 func (g *Game) drawMacStatus(now float64) {
-	cy := look.Margin + g.capHeight(g.titleFont, macExerciseTitle)/2
+	cy := look.Margin + g.CapHeight(g.TitleFont, macExerciseTitle)/2
 	x := g.macStatusLeft()
 	d := moved("status", rl.NewRectangle(x-nudges["mac/status"].X, cy-24, look.ScreenWidth-look.Margin-x+nudges["mac/status"].X, 48))
 	cy += d.Y

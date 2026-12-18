@@ -26,7 +26,7 @@ type staffBlock struct {
 // line gives each staff line its colour (0 = bottom); nil is all ink.
 func (g *Game) drawStaffBlock(width float32, clef string,
 	area rl.Rectangle, line func(int) renderer.Color) staffBlock {
-	e, buf := g.engraver, g.buffer
+	e, buf := g.Engraver, g.Buffer
 	buf.Clear()
 	sb := staffBlock{y: 300, done: func() {}}
 	sb.toCanvas = func(r rl.Rectangle) rl.Rectangle { return r }
@@ -93,7 +93,7 @@ func drawStaffBand(r rl.Rectangle, fill rl.Color) {
 // through the heads last in each note's colour, then the heads, so no
 // line crosses another note's head (Sak 179).
 func (g *Game) engraveNotes(head string, notes []staffNote, y float32) {
-	e, buf := g.engraver, g.buffer
+	e, buf := g.Engraver, g.Buffer
 	for _, through := range []bool{false, true} {
 		for _, n := range notes {
 			if !n.hidden {

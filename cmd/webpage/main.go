@@ -1,4 +1,4 @@
-// tinyside makes the page of the browser build with TinyGo and
+// webpage makes the page of the browser build with TinyGo and
 // Emscripten (package-web.sh) out of the other web build's page,
 // web/index.html: the way in, the name and the progress kept on the
 // server, the loading picture, the home screen and the service worker

@@ -50,12 +50,12 @@ func rankShare(xp int) float32 {
 // the next; the bar is the bottom edge of the container it stands in.
 func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
 	rank, into, cost := rankOf(xp)
-	g.textIn(g.buttonFont, rankName(rank), x, y, size, ink)
+	g.TextIn(g.ButtonFont, rankName(rank), x, y, size, ink)
 	if width <= 0 {
 		return // the name only
 	}
 	next := fmt.Sprintf("%d / %d", into, cost)
-	g.textRight(next, x+width, y+(size-18)*look.TextScale()/2, 18, look.Muted)
+	g.TextRight(next, x+width, y+(size-18)*look.TextScale()/2, 18, look.Muted)
 }
 
 // drawCollection draws the twelve intervals as dots: lit for those the game
@@ -134,7 +134,7 @@ func (g *Game) sessionSize() int {
 // left of the camera hole, where there is room.
 func (g *Game) progressChipRect(hd headerLayout) rl.Rectangle {
 	score := g.scoreChipRect(g.starChipRect(hd.stars))
-	w := g.widthIn(g.digitFont, "20", 30) + 2*18 + 40
+	w := g.WidthIn(g.DigitFont, "20", 30) + 2*18 + 40
 	r := rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
 	if look.Portrait() {
 		// upright: on the left, beside the back button, the common gap between
@@ -157,10 +157,10 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 	// the glyph: two cards, one behind the other
 	cw, ch := 14*ts, 19*ts
 	left := fmt.Sprint(n - len(g.results))
-	w := cw + 5*ts + 12 + g.widthIn(g.digitFont, left, 30) // glyph and number, centred
+	w := cw + 5*ts + 12 + g.WidthIn(g.DigitFont, left, 30) // glyph and number, centred
 	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
 	drawCardStack(gx, gy, cw, ch, ts)
-	g.digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, look.Ink)
+	g.Digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, look.Ink)
 	look.DrawBand(r, c, chipBand, float32(len(g.results))/float32(n), look.Blue)
 }
 
@@ -183,7 +183,7 @@ const chipBand = 7
 // of the given size.
 func (g *Game) tallyWidth(r, size float32) float32 {
 	right, wrong := fmt.Sprint(g.right), fmt.Sprint(g.total-g.right)
-	return 2*(2*r+10) + g.widthIn(g.digitFont, right, size) + 22 + g.widthIn(g.digitFont, wrong, size)
+	return 2*(2*r+10) + g.WidthIn(g.DigitFont, right, size) + 22 + g.WidthIn(g.DigitFont, wrong, size)
 }
 
 // drawTally draws the tally from x, its middle at cy.
@@ -195,8 +195,8 @@ func (g *Game) drawTally(x, cy, r, size float32) {
 	}{{g.right, look.Right}, {g.total - g.right, look.Wrong}} {
 		s := fmt.Sprint(t.n)
 		material.DrawSugarBall(x+r, cy, r, t.c, true)
-		g.digits(s, x+2*r+10, cy-size*ts/2, size, look.Ink)
-		x += 2*r + 10 + g.widthIn(g.digitFont, s, size) + 22
+		g.Digits(s, x+2*r+10, cy-size*ts/2, size, look.Ink)
+		x += 2*r + 10 + g.WidthIn(g.DigitFont, s, size) + 22
 	}
 }
 

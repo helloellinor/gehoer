@@ -53,7 +53,7 @@ func (p *Player) PlayIn(midi int, delay float64) {
 // A tone still waiting to be decoded is decoded next.
 func (p *Player) Load(midi int) {
 	c, _ := p.clip(midi)
-	ljod.Call("fram", c.name)
+	soundJS.Call("fram", c.name)
 }
 
 // Onset is when the tone midi strikes, in seconds after it is played.
@@ -66,7 +66,7 @@ func (p *Player) Onset(midi int) float64 {
 // second.
 func (p *Player) Stop() {
 	for _, id := range p.playing {
-		ljod.Call("stogg", id, fadeTime)
+		soundJS.Call("stogg", id, fadeTime)
 	}
 	p.playing = p.playing[:0]
 }

@@ -1,4 +1,4 @@
-// Command ljodmaal measures every recording the browser plays: its length,
+// Command measureaudio measures every recording the browser plays: its length,
 // its onset and its peak, as JSON by path. The browser decodes a recording
 // only when it is first played, and the game needs these before
 // (internal/sound/clip_js.go). bake-assets.sh runs it from the top of the project.

@@ -32,8 +32,8 @@ func (g *Game) staffWidth() float32 {
 }
 
 func (g *Game) drawStaff() {
-	e := g.engraver
-	buf := g.buffer
+	e := g.Engraver
+	buf := g.Buffer
 	together := g.style == drill.StyleTogether
 	spacing := [...]float32{130, 92, 64, 130}[g.kind]
 
@@ -57,7 +57,7 @@ func (g *Game) drawStaff() {
 		after := units.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
 		g.drawSignature(buf, clefX+after, staffY, look.StaffInk)
 		if g.signs() && !g.answered {
-			buf.Execute(g.renderer) // the signature alone is asked
+			buf.Execute(g.Renderer) // the signature alone is asked
 			return
 		}
 	}
@@ -136,7 +136,7 @@ func (g *Game) drawStaff() {
 	// drawn before the notes, so the note lies on top of it.
 	// the name of the hidden tone is not written in the band: it flashes, and
 	// is said, when the round ends (see onBonus)
-	buf.Execute(g.renderer)
+	buf.Execute(g.Renderer)
 
 	// In the bonus round the typed name labels the hidden note, and the star
 	// at the top is the time left for it. Nothing stands at the foot before
@@ -288,11 +288,11 @@ func (g *Game) besideRoom(col []staffNote, headWidth float32) float32 {
 }
 
 // accidentalWidth is how much room a tone's accidental takes before its head.
-func (g *kit) accidentalWidth(t tone) float32 {
+func (g *core) accidentalWidth(t tone) float32 {
 	names := map[string]string{"sharp": "accidentalSharp", "flat": "accidentalFlat", "natural": "accidentalNatural",
 		"doublesharp": "accidentalDoubleSharp", "doubleflat": "accidentalDoubleFlat"}
 	if n, ok := names[t.accidental]; ok {
-		return g.engraver.GlyphWidth(n) + units.StaffSpacesToPixels(0.3)
+		return g.Engraver.GlyphWidth(n) + units.StaffSpacesToPixels(0.3)
 	}
 	return 0
 }
@@ -303,10 +303,10 @@ func (g *Game) compareRoom() float32 {
 	if g.chosen >= len(g.lesson.Choices) {
 		return 0 // an answer left from a lesson with more choices
 	}
-	if g.style == drill.StyleTogether || !g.revealed() || g.chosen < 0 || g.chosen == g.q.choice || g.engraver == nil {
+	if g.style == drill.StyleTogether || !g.revealed() || g.chosen < 0 || g.chosen == g.q.choice || g.Engraver == nil {
 		return 0
 	}
-	head := g.engraver.GlyphWidth("noteheadWhole")
+	head := g.Engraver.GlyphWidth("noteheadWhole")
 	right := g.order()
 	w := g.shapeTones(g.chosen)
 	wrong := g.inOrder(w)

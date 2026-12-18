@@ -6,16 +6,8 @@
 set -e
 cd "$(dirname "$0")/.."
 
-# Union Gothic and Ndot may be used in the game, not handed out, so they
-# stay out of the public repo. They live in gehoer-lisens on heim (set
-# GEHOER_LISENS to fetch them from elsewhere) and are fetched when missing.
-LISENS="${GEHOER_LISENS:-heim:gehoer-lisens}"
-for f in UnionGothic-Logo.ttf UnionGothic-Vid.ttf Ndot-57.otf; do
-	[ -f "assets/fonts/hus/$f" ] && continue
-	rsync -a -e 'ssh -o ConnectTimeout=15' "$LISENS/$f" assets/fonts/hus/ ||
-		{ echo "Missing assets/fonts/hus/$f, and $LISENS has none." >&2
-		  exit 1; }
-done
+# the licensed fonts, or stop
+. scripts/fetch-fonts.sh
 
 PORT_REPO=https://github.com/BrownNPC/Raylib-Go-Wasm
 PORT_COMMIT=88d6cba0477811f35660882e26f6314b8c4c37f3
@@ -33,10 +25,11 @@ for f in LoadFontEx LoadWaveFromMemory LoadWaveSamples UnloadWaveSamples GenText
 	sed -i '' "s/^func $f(/func ${f}Port(/" "$P"/raylib/*_wasm.go
 done
 sed -i '' "s/wasm.Struct(\*collisionPoint)/wasm.StructPort(*collisionPoint)/" "$P/raylib/rcore_wasm.go"
-cp web/rlgl_ekstra.go "$P/raylib/"
+rm -f "$P/raylib/rlgl_ekstra.go" # its old name, left in older clones
+cp web/rlgl_extra.go "$P/raylib/"
 # Shader as raylib lays it out in its memory: its pointer is four bytes
 # there, not Go's eight. Laid out the Go way, raylib read its locations
-# from the padding, nothing, and a shader set from Go (internal/game/timeband.go)
+# from the padding, nothing, and a shader set from Go (internal/effects/timeband.go)
 # drew with no matrix.
 R="$P/raylib/raylib.go"
 grep -q '^	// Shader locations array$' "$R" && grep -q '^	Locs \*int32$' "$R" ||
@@ -46,7 +39,7 @@ sed -i '' -e 's|^	// Shader locations array$|	// Shader locations array, a point
 	-e 's|return Shader{id, locs}|return Shader{ID: id}|' "$R" # a Go pointer means nothing in raylib's memory
 
 # The bridge between Go and raylib (wasm-ffi-go), with faster copies:
-# web/ffi_raskare.go takes the place of six of its functions.
+# web/ffi_fast.go takes the place of six of its functions.
 F="$PWD/build/wasm-ffi-go"
 rm -rf "$F"
 cp -R "$(GOOS= GOARCH= go env GOMODCACHE)/github.com/!brown!n!p!c/wasm-ffi-go@v1.3.0" "$F"
@@ -54,11 +47,11 @@ chmod -R u+w "$F"
 for f in Malloc Free copyToWASM ReadFromWASM ToCharPointer SetMainLoop; do
 	sed -i '' "s/^func $f(/func ${f}Port(/" "$F"/*.go
 done
-# one crossing a call (Call and Struct in web/ffi_raskare.go); the port's own
+# one crossing a call (Call and Struct in web/ffi_fast.go); the port's own
 # Struct stays for the one binding that keeps its address after the call
 sed -i '' "s/^func (fn Function) Call(/func (fn Function) callPort(/" "$F/wasm.go"
 sed -i '' "s/^func Struct\[/func StructPort[/" "$F/struct.go"
-cp web/ffi_raskare.go "$F/"
+cp web/ffi_fast.go "$F/"
 
 # A go.mod for the web build only; the ordinary go.mod stays as it is.
 cp go.mod build/nett.mod
@@ -160,7 +153,9 @@ env -u GOOS -u GOARCH go run ./cmd/measureaudio "$S" > "$OUT/ljodmaal.json"
 # the loading picture (web/loading.js) draws its staff in Leland
 cp web/loading.js web/puff-worker.js assets/fonts/Leland/Leland.otf "$OUT/"
 # the name's and the button's fonts, the game's own
-cp assets/fonts/hus/UnionGothic-Logo.ttf assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
+cp assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
+[ ! -f assets/fonts/hus/UnionGothic-Logo.ttf ] ||
+	cp assets/fonts/hus/UnionGothic-Logo.ttf "$OUT/"
 # the icon, for a phone's home screen
 cp web/manifest.json "$OUT/"
 env -u GOOS -u GOARCH go run ./cmd/icon build/icon-1024.png # the clef of the name, puffed, on a staff (internal/game/icon.go); for this machine, not the web

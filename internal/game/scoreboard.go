@@ -40,7 +40,7 @@ func (g *Game) endRun(s screen) {
 	g.cancelTimed()
 	g.hush()
 	g.compare = nil
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.screen = s
 	if g.juice.record {
@@ -89,7 +89,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	look.DrawShape(panel, pc, look.ButtonFill)
 	if heading != "" {
 		// what was played, over the box
-		g.textCentered(heading, cx, top-(24*ts+16), 24, look.Muted)
+		g.TextCentered(heading, cx, top-(24*ts+16), 24, look.Muted)
 	}
 	y := top + in
 
@@ -105,22 +105,22 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	if j.record {
 		color = look.Star
 	}
-	w := rl.MeasureTextEx(g.bigFont, shown, size, 0).X
-	rl.DrawTextEx(g.bigFont, shown, rl.NewVector2(cx-w/2, y+(scoreSize-size)/2), size, 0, color)
+	w := rl.MeasureTextEx(g.BigFont, shown, size, 0).X
+	rl.DrawTextEx(g.BigFont, shown, rl.NewVector2(cx-w/2, y+(scoreSize-size)/2), size, 0, color)
 	// the record, up and to the right of the score, its top on the score's:
 	// placed by the score's full width, so it stands still as it counts
-	ex := cx + rl.MeasureTextEx(g.bigFont, fmt.Sprint(j.score), scoreSize, 0).X/2 + 16
+	ex := cx + rl.MeasureTextEx(g.BigFont, fmt.Sprint(j.score), scoreSize, 0).X/2 + 16
 	switch {
 	case j.record && since > 0.6:
 		// in two lines, so it keeps inside the box
 		sw := swell(since-0.6, 0.2)
-		g.title("Ny", ex, y+4, 20*sw, look.Star)
-		g.title("rekord!", ex, y+4+24*ts, 20*sw, look.Star)
+		g.Title("Ny", ex, y+4, 20*sw, look.Star)
+		g.Title("rekord!", ex, y+4+24*ts, 20*sw, look.Star)
 	case near:
-		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Wrong)
-		g.text(fmt.Sprintf("berre %d unna", j.best-j.score), ex, y+26*ts, 18, look.Wrong)
+		g.Text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Wrong)
+		g.Text(fmt.Sprintf("berre %d unna", j.best-j.score), ex, y+26*ts, 18, look.Wrong)
 	case !j.record && j.best > 0:
-		g.text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Muted)
+		g.Text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Muted)
 	}
 	y += scoreSize + gap
 
@@ -128,8 +128,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	col := barW / float32(len(stats))
 	for i, st := range stats {
 		sx := cx - barW/2 + col*(float32(i)+0.5)
-		g.centredIn(g.titleFont, st.n, sx, y, numSize, look.Ink)
-		g.textCentered(st.name, sx, y+numSize*ts+4, labelSize, look.Muted)
+		g.CentredIn(g.TitleFont, st.n, sx, y, numSize, look.Ink)
+		g.TextCentered(st.name, sx, y+numSize*ts+4, labelSize, look.Muted)
 	}
 	y += statsH + gap
 

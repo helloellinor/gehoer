@@ -6,6 +6,7 @@ import (
 
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -17,15 +18,13 @@ import (
 func (g *core) toggleLang() {
 	all := localization.Languages
 	for i, l := range all {
-		if l == g.tongue {
-			g.tongue = all[(i+1)%len(all)]
+		if l == g.Tongue {
+			g.Tongue = all[(i+1)%len(all)]
 			break
 		}
 	}
-	// lines broken in the language before (wrapLines); the builtin
-	// clear is taken by the game's own (clear in view.go)
-	wrapped = map[lineKey][]string{}
-	g.progress.Lang = g.tongue.Name
+	kit.ForgetLines() // lines broken in the language before
+	g.progress.Lang = g.Tongue.Name
 	g.progress.Save()
 }
 
@@ -38,8 +37,8 @@ func (g *core) toggleLang() {
 func (g *core) homeColumn() (info, gear rl.Rectangle) {
 	h, _ := g.homeHeader()
 	chipH := h.back.Rect.Height
-	stars := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
-	streak := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
+	stars := g.WidthIn(g.DigitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
+	streak := g.WidthIn(g.DigitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
 	w := max(stars, streak) + 2*look.Pad
 	// up in the top right corner, as far from the top as from the side, its
 	// corner round with the screen's (but never up under the status bar)
@@ -54,8 +53,8 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 		// bottom: its lower edge, the green bar, flush with that line's
 		// lower edge, so no line shows under the green
 		_, nameTop := g.homeHeader()
-		base := nameTop + g.gehorAbove(gehorSize())
-		line := base - g.gehorSpace(gehorSize()) + g.staffThick()/2
+		base := nameTop + g.GehorAbove(kit.GehorSize())
+		line := base - g.GehorSpace(kit.GehorSize()) + g.StaffThick()/2
 		top = float32(math.Round(float64(line - ih)))
 	}
 	info = nudged("info", rl.NewRectangle(look.ScreenWidth-look.Pad-w, top, w, ih))
@@ -118,13 +117,13 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	// the same star as the lesson page's chip (drawStarChip)
 	drawStarOf(x, cy, sr, p.Stars)
 	stars := fmt.Sprint(p.Stars)
-	g.digits(stars, x+sr+12, cy-30*ts/2, 30, look.Ink)
+	g.Digits(stars, x+sr+12, cy-30*ts/2, 30, look.Ink)
 	// the streak: under the stars, or lying down after them
 	fr := float32(12) * ts
 	cy = r.Y + rowH*1.35
 	if oneRow {
 		cy = r.Y + r.Height/2
-		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + look.Pad + fr
+		x += sr + 12 + g.WidthIn(g.DigitFont, stars, 30) + look.Pad + fr
 	}
 	material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlame, Filled: p.PlayedToday(), Flame: true}, rl.White)
 	if p.PlayedToday() {
@@ -133,14 +132,14 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	ink := look.Ink
 	days := fmt.Sprint(p.StreakDays)
 	nx := x + fr + 12
-	g.digits(days, nx, cy-30*ts/2, 30, ink)
-	look.DrawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, look.Right) // as thin as the staff it stands on
+	g.Digits(days, nx, cy-30*ts/2, 30, ink)
+	look.DrawBand(r, c, g.StaffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, look.Right) // as thin as the staff it stands on
 }
 
 // ---- the settings page ----
 
 // settingRows are the rows of the settings page.
-// They follow the lesson list's pattern (draw.go, rowControl).
+// They follow the lesson list's pattern (lessonlist.go, rowControl).
 func (g *core) settingRows() []control.Button { return g.settingRowsAt(g.list.Off()) }
 
 // settingRowsAt lays out the rows pushed up by off (with fingers they
@@ -172,7 +171,7 @@ func (g *core) settingValue(i int) string {
 	}
 	switch i {
 	case 0:
-		return g.tongue.Label
+		return g.Tongue.Label
 	case 1:
 		return on(!g.progress.VoiceOff)
 	case 2:
@@ -192,8 +191,8 @@ func (g *core) drawSettings() {
 		defer coverAboveList()
 	} else {
 		// the title last, over what has scrolled up under it
-		defer g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
-		defer g.title("Innstillingar", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
+		defer g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
+		defer g.Title("Innstillingar", look.Margin, macTitleY(g.TitleFont, macMenuTitle), macMenuTitle, look.Ink)
 		defer coverAboveList()
 	}
 	rows := g.settingRows()
@@ -211,7 +210,7 @@ func (g *core) drawSettings() {
 		ts := look.TextScale()
 		// the label where a lesson's number stands, in the lesson's type
 		// its capitals on the row's middle
-		g.text(b.Label, b.Rect.X+18, b.Rect.Y+b.Rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, look.Ink)
+		g.Text(b.Label, b.Rect.X+18, b.Rect.Y+b.Rect.Height/2-g.CapOffsetIn(g.TextFont, 20)-g.CapHeight(g.TextFont, 20)/2, 20, look.Ink)
 		// the value in a window cut into the row at its right end, where a
 		// lesson has «Lytt», the same size; the window's ground is the
 		// indicator: green when on, an empty well when off
@@ -227,13 +226,13 @@ func (g *core) drawSettings() {
 		}
 		material.DrawCutout(win, wc, fill)
 		size := controlSize()
-		g.centredIn(g.buttonFont, v, win.X+win.Width/2,
+		g.CentredIn(g.ButtonFont, v, win.X+win.Width/2,
 			win.Y+(win.Height-size*ts)/2, size, ink)
 	}
 	// the version, small and dim under the rows, where it is set
 	if Version != "" && len(rows) > 0 {
 		last := rows[len(rows)-1].Rect
-		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*look.Pad, 18, look.Muted)
+		g.TextCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*look.Pad, 18, look.Muted)
 	}
 }
 

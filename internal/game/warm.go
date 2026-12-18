@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/effects"
 	"gehoer/internal/material"
 	"gehoer/internal/piano"
 )
@@ -12,8 +13,8 @@ import (
 func (g *Game) warm() {
 	material.LoadPuffShader()  // every button
 	material.LoadSugarShader() // the candy balls and stars
-	loadBandShader()           // the time band
-	loadSparkShader()          // the sparks of a right answer
+	effects.LoadBandShader()   // the time band
+	effects.LoadSparkShader()  // the sparks of a right answer
 	piano.LoadShader()         // the piano
 	if material.GpuMetal {
 		material.LoadMetalShader() // the metal's light
