@@ -272,73 +272,16 @@ func (g *core) drawHome() {
 	}
 	g.drawNewer()
 
-	// one size for every description: the largest that fits above the
-	// status line on every card
-	cards := g.homeCards()
-	fullTs := g.cardTitleSize(cards)
-	ts, size, withAbout := fullTs, float32(21), false
-	fits := func(size float32, about bool) bool {
-		for i, b := range cards {
-			if g.cardContentH(i, b, ts, size, about) > b.Rect.Height-2*28+g.capOffset(ts)-g.cardBand(i) {
-				return false
-			}
-		}
-		return true
-	}
-	// the descriptions stay, on a small phone too: first the description
-	// steps down, then the titles with it, as far as 0.6 of their size; only cards too low even then (a phone's browser with its bars)
-	// show the titles and the status alone
-	for ; ts >= fullTs*0.6; ts-- {
-		for size = 21; size > 12 && !fits(size, true); size-- {
-		}
-		withAbout = true
-		for i, b := range cards {
-			with := g.cardContentH(i, b, ts, size, true)
-			if _, status := g.cardText(i); status != "" || with == g.cardContentH(i, b, ts, size, false) {
-				// no description (the game), or a status line, which comes
-				// first: such a card decides for itself (aboutFits)
-				continue
-			}
-			if b.Rect.Height-g.cardBand(i)-with+g.capOffset(ts) < 2*cardMinMargin {
-				withAbout = false
-			}
-		}
-		if withAbout {
-			break
-		}
-	}
-	if !withAbout {
-		ts, size = fullTs, 15
-	}
-	// same inner margin on every side of the card
-	// concentric with the card's corner: the title's ink stands as far
-	// down from the top edge as in from the left (as in Kommunikator,
-	// Kritiskeboks.konsentrisk)
-	// on a card too low for it the margin gives way, the same on
-	// every side, so the content keeps cardMinMargin clear of the bottom
-	// a card with a status line too keeps its description only where
-	// both fit
-	inset := func(i int, b control.Button) (in float32, ab bool) {
-		ab = withAbout && b.Rect.Height-g.cardBand(i)-g.cardContentH(i, b, ts, size, true)+g.capOffset(ts) >= 2*cardMinMargin
-		if _, status := g.cardText(i); status == "" {
-			ab = withAbout
-		}
-		room := b.Rect.Height - g.cardBand(i) - g.cardContentH(i, b, ts, size, ab) + g.capOffset(ts)
-		return max(cardMinMargin, min(28, room-cardMinMargin)), ab
-	}
-	// one margin for all cards: the smallest any card needs
-	shared := float32(28)
-	for i, b := range cards {
-		in, _ := inset(i, b)
-		shared = min(shared, in)
-	}
+	s := g.homeLayout()
+	cards, ts, size := s.cards, s.titleSize, s.textSize
+	shared := s.sharedInset
 	for i, b := range cards {
 		fill, ink, statusInk := look.ButtonFill, look.Ink, look.Ink
 		if control.Hovered(b) {
 			fill = look.HoverFill
 		}
-		kind, prog := g.homeKind(i)
-		off := kind == homeReview && !g.reviewReady()
+		kind, _ := g.homeKind(i)
+		off := kind == homeReview && s.reviewOff
 		switch {
 		case off:
 			// nothing to repeat now: flat and faint, it cannot be pressed
@@ -372,26 +315,10 @@ func (g *core) drawHome() {
 				b.Rect.Y += material.Sink
 			}
 		}
-		_, ab := inset(i, b)
 		in := shared // every title in line (Sak 220)
 		x := b.Rect.X + in
 		y := b.Rect.Y + in - g.capOffset(ts)
-		// a half card's title steps down in size only where it must, its
-		// capitals still standing at the margin; the two halves of one
-		// place take the smaller size, so their titles match
-		fit := func(c control.Button) float32 {
-			s := ts
-			for s > 12 && g.widthIn(g.titleFont, c.Label, s) > c.Rect.Width-2*in {
-				s--
-			}
-			return s
-		}
-		tsOwn := fit(b)
-		for j, c := range cards {
-			if j != i && c.Rect.Y == cards[i].Rect.Y && c.Rect.Width == cards[i].Rect.Width {
-				tsOwn = min(tsOwn, fit(c))
-			}
-		}
+		tsOwn := s.titleOwn[i]
 		g.title(b.Label, x, b.Rect.Y+in-g.capOffset(tsOwn), tsOwn, ink)
 		if g.isGame(i) {
 			rowY := y + ts*look.TextScale() + 14
@@ -420,8 +347,8 @@ func (g *core) drawHome() {
 				g.textRight("rekord", right-nw-12, rowY, size, look.Mix(look.OnInk, look.InkFill, 0.25))
 			}
 		}
-		about, status := g.cardText(i)
-		if !ab {
+		about, status := s.abouts[i], s.statuses[i]
+		if !s.showAbout[i] {
 			about = ""
 		}
 		// the description keeps clear of the status line: on a small card
@@ -442,27 +369,179 @@ func (g *core) drawHome() {
 		} else {
 			g.wrapped(status, x, statusY, size, b.Rect.Width-2*in, statusInk) // one size for all the words under a title
 		}
-		if p := prog; kind == homeProgram || kind == homeLessons {
+		if kind == homeProgram || kind == homeLessons {
 			// the share of the lessons passed, as the bottom edge
 			cc := material.RoundCorners(b.Rect, 0.1)
 			if look.Touch {
 				cc = look.ConcentricCorners(b.Rect, control.PanelRound)
 			}
-			// a group: the share of all its programs' lessons
-			progs := []int{p}
+			look.DrawBand(b.Rect, cc, 10, 1,
+				look.Shade(look.ButtonFill, 0.9))
+			look.DrawBand(b.Rect, cc, 10, s.passedRatio[i],
+				look.Right)
+		}
+	}
+}
+
+// homeLayout returns the cached home-card geometry, font sizes, and card texts,
+// rebuilding only when screen size, navigation state, language, progress, or
+// due card status changes.
+func (g *core) homeLayout() *homeSnapshot {
+	now := drill.Now()
+	due := g.cards.DueCount(now)
+	bucket := now.Unix() / 5
+	if due > 0 {
+		bucket = 0
+	}
+	s := &g.homeSnap
+	if !Arranging && s.valid &&
+		s.w == look.ScreenWidth && s.h == look.ScreenHeight &&
+		s.ts == look.TextScale() && s.portrait == look.Portrait() &&
+		s.homeGroup == g.homeGroup &&
+		s.atPerformance == g.atPerformance && s.tongue == g.tongue &&
+		s.progVer == g.progress.Version() &&
+		s.cardVer == g.cards.Version() &&
+		s.cardLen == len(g.cards.Cards) && s.dueCount == due &&
+		s.dueBucket == bucket {
+		return s
+	}
+	cards := g.homeCards()
+	abouts := make([]string, len(cards))
+	statuses := make([]string, len(cards))
+	for i := range cards {
+		abouts[i], statuses[i] = g.cardText(i)
+	}
+	fullTs := g.cardTitleSize(cards)
+	ts, size, withAbout := fullTs, float32(21), false
+	cardH := func(i int, b control.Button, ts, size float32,
+		withAb bool) float32 {
+		return g.cardContentHText(i, b, ts, size, abouts[i],
+			statuses[i], withAb)
+	}
+	// the room below the title on card i, at the title size ts
+	room := func(i int, b control.Button) float32 {
+		return b.Rect.Height - g.cardBand(i) + g.capOffset(ts)
+	}
+	fits := func(size float32, about bool) bool {
+		for i, b := range cards {
+			if cardH(i, b, ts, size, about) > room(i, b)-2*28 {
+				return false
+			}
+		}
+		return true
+	}
+	// the descriptions stay, on a small phone too: first the description
+	// steps down, then the titles with it, as far as 0.6 of their size;
+	// only cards too low even then (a phone's browser with its bars)
+	// show the titles and the status alone
+	for ; ts >= fullTs*0.6; ts-- {
+		for size = 21; size > 12 && !fits(size, true); size-- {
+		}
+		withAbout = true
+		for i, b := range cards {
+			with := cardH(i, b, ts, size, true)
+			if statuses[i] != "" || with == cardH(i, b, ts, size, false) {
+				// no description (the game), or a status line, which comes
+				// first: such a card decides for itself (aboutFits)
+				continue
+			}
+			if room(i, b)-with < 2*cardMinMargin {
+				withAbout = false
+			}
+		}
+		if withAbout {
+			break
+		}
+	}
+	if !withAbout {
+		ts, size = fullTs, 15
+	}
+	// same inner margin on every side of the card, concentric with its
+	// corner; on a card too low for it the margin gives way, so the
+	// content keeps cardMinMargin clear of the bottom. A card with a
+	// status line too keeps its description only where both fit.
+	inset := func(i int, b control.Button) (in float32, ab bool) {
+		full := cardH(i, b, ts, size, true)
+		ab = withAbout && room(i, b)-full >= 2*cardMinMargin
+		if statuses[i] == "" {
+			ab = withAbout
+		}
+		left := room(i, b) - cardH(i, b, ts, size, ab)
+		return max(cardMinMargin, min(28, left-cardMinMargin)), ab
+	}
+	// one margin for all cards: the smallest any card needs
+	shared := float32(28)
+	showAbout := make([]bool, len(cards))
+	for i, b := range cards {
+		in, ab := inset(i, b)
+		shared = min(shared, in)
+		showAbout[i] = ab
+	}
+	// a half card's title steps down in size only where it must; the
+	// two halves of one place take the smaller size, so they match
+	fitTitle := func(c control.Button) float32 {
+		s := ts
+		for s > 12 && g.widthIn(g.titleFont, c.Label, s) >
+			c.Rect.Width-2*shared {
+			s--
+		}
+		return s
+	}
+	titleOwn := make([]float32, len(cards))
+	for i, b := range cards {
+		tsOwn := fitTitle(b)
+		for j, c := range cards {
+			if j != i && c.Rect.Y == b.Rect.Y &&
+				c.Rect.Width == b.Rect.Width {
+				tsOwn = min(tsOwn, fitTitle(c))
+			}
+		}
+		titleOwn[i] = tsOwn
+	}
+	passedRatio := make([]float32, len(cards))
+	for i := range cards {
+		if kind, prog := g.homeKind(i); kind == homeProgram || kind == homeLessons {
+			progs := []int{prog}
 			if kind == homeProgram {
-				progs = g.groups[p].Programs
+				progs = g.groups[prog].Programs
 			}
 			passed, total := 0, 0
 			for _, q := range progs {
 				passed += g.progress.Passed(g.programs[q])
 				total += len(g.programs[q].Lessons)
 			}
-			look.DrawBand(b.Rect, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
-			look.DrawBand(b.Rect, cc, 10,
-				float32(passed)/float32(total), look.Right)
+			if total > 0 {
+				passedRatio[i] = float32(passed) /
+					float32(total)
+			}
 		}
 	}
+	*s = homeSnapshot{
+		valid:         true,
+		w:             look.ScreenWidth,
+		h:             look.ScreenHeight,
+		ts:            look.TextScale(),
+		portrait:      look.Portrait(),
+		homeGroup:     g.homeGroup,
+		atPerformance: g.atPerformance,
+		tongue:        g.tongue,
+		progVer:       g.progress.Version(),
+		cardVer:       g.cards.Version(),
+		cardLen:       len(g.cards.Cards),
+		dueCount:      due,
+		dueBucket:     bucket,
+		cards:         cards,
+		titleSize:     ts,
+		textSize:      size,
+		sharedInset:   shared,
+		showAbout:     showAbout,
+		titleOwn:      titleOwn,
+		abouts:        abouts,
+		statuses:      statuses,
+		passedRatio:   passedRatio,
+		reviewOff:     due == 0,
+	}
+	return s
 }
 
 // cardGap is the room between the title, the description and the status.
@@ -490,12 +569,14 @@ const cardMinMargin = 12
 
 // cardContentH is the height of what stands on home card i.
 // withAbout counts the description in.
-func (g *core) cardContentH(i int, b control.Button, titleSize, size float32, withAbout bool) float32 {
+// about and status are the card's texts (cardText), read once.
+func (g *core) cardContentHText(i int, b control.Button,
+	titleSize, size float32, about, status string,
+	withAbout bool) float32 {
 	ts := look.TextScale()
 	if g.isGame(i) {
 		return titleSize*ts + 14 + size*ts // the game: title and the rank's row
 	}
-	about, status := g.cardText(i)
 	if !withAbout {
 		about = ""
 	}

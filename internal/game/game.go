@@ -159,10 +159,25 @@ const (
 	modeBlitz              // the endless game with lives
 )
 
+type buttonsKey struct {
+	w, h, ts float32
+	mode     mode
+	kind     drill.Kind
+	program  int
+	lessonNo int
+	group    int
+	choices  int
+	circle   bool
+	editing  bool
+	tongue   *localization.Language
+}
+
 type Game struct {
 	core       // what every screen shares (core.go)
 	statsPage  // the statistics screen
 	rhythmPage // the rhythm exercise
+
+	buttonsCacheKey buttonsKey
 
 	// all below is the exercise: a lesson, gjentaking, the game
 	piano    piano3D // the 3D piano on a phone
@@ -413,7 +428,7 @@ func (g *Game) Run() {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
 			look.Part("piano")
-			g.buttons = g.choiceButtons()
+			g.syncChoiceButtons()
 			g.renderPiano()
 		}
 		look.Part("update")
@@ -422,6 +437,28 @@ func (g *Game) Run() {
 		g.Draw()
 		look.PartsDone()
 	})
+}
+
+func (g *Game) syncChoiceButtons() {
+	k := buttonsKey{
+		w:        look.ScreenWidth,
+		h:        look.ScreenHeight,
+		ts:       look.TextScale(),
+		mode:     g.mode,
+		kind:     g.kind,
+		program:  g.program,
+		lessonNo: g.lessonNo,
+		group:    g.group,
+		choices:  len(g.lesson.Choices),
+		circle:   g.circle(),
+		editing:  g.editing,
+		tongue:   g.tongue,
+	}
+	if !Arranging && len(g.buttons) == k.choices && k == g.buttonsCacheKey {
+		return
+	}
+	g.buttons = g.choiceButtons()
+	g.buttonsCacheKey = k
 }
 
 // startLesson begins lesson number n of program p (p = -1 is free practice).
@@ -1150,17 +1187,18 @@ func (g *Game) record() {
 	})
 
 	if g.mode != modeReview {
+		var met []drill.Card
 		for i, s := range g.lesson.Choices {
 			if g.kind == drill.KindInterval && s >= drill.Heard {
 				continue // not told apart by ear
 			}
 			if g.enabled[i] {
-				met := drill.Card{Kind: g.kind, Shape: s,
-					Style: g.style, Bass: g.bass(),
-					Circle: g.circle()}
-				g.cards.Introduce(met)
+				met = append(met, drill.Card{Kind: g.kind,
+					Shape: s, Style: g.style,
+					Bass: g.bass(), Circle: g.circle()})
 			}
 		}
+		g.cards.IntroduceAll(met)
 		return
 	}
 	rating := fsrs.Good
@@ -1338,6 +1376,8 @@ func enter() bool {
 var ReviewAsked = func() bool { return false }
 
 func (g *Game) Update() {
+	g.progress.BeginBatch()
+	defer g.progress.EndBatch()
 	thwocked = false  // a new frame: the next press may sound
 	defer keyThwock() // a key down sounds: thwock if taken, else Basso
 	readBack()

@@ -206,12 +206,76 @@ func (g *kit) drawGehorStaff(within rl.Rectangle, c look.Corners, x, base, size 
 	// wider all round (0.315 of a space until 2026-12-08, 30 % thinner now)
 	p := g.gehorParts(x, base, size, g.logoFont, g.clefFont)
 	r := space * 0.22
-	for k := 0; k < 48; k++ {
-		a := float64(k) * math.Pi / 24
-		d := rl.NewVector2(p.text.X+r*float32(math.Cos(a)), p.text.Y+r*float32(math.Sin(a)))
-		rl.DrawTextEx(g.logoFont, "ehør", d, p.textSize, 0, paper)
+	g.drawLogoHalo(p.text, p.textSize, r, paper)
+}
+
+// drawLogoHalo draws the rubbing out behind "ehør" (49 passes of the
+// letters in the paper's colour) from a texture painted once, so a
+// frame draws one picture instead of 49 lines of text. The texture
+// lies on whole pixels, and the letters in it keep their place within
+// a pixel, so the picture is the same as drawn letter by letter.
+func (g *kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
+	paper rl.Color) {
+	k := logoK()
+	padPx := r + 4
+	// where the texture's corner falls within a real pixel
+	ds := look.DrawScale()
+	at := rl.GetWorldToScreen2D(rl.NewVector2(textPos.X-padPx,
+		textPos.Y-padPx), look.ViewCamera())
+	fx := at.X*ds - float32(math.Floor(float64(at.X*ds)))
+	fy := at.Y*ds - float32(math.Floor(float64(at.Y*ds)))
+	colBits := float32(uint32(paper.R)<<16 | uint32(paper.G)<<8 |
+		uint32(paper.B))
+	key := [6]float32{textSize, r, k, colBits, fx, fy}
+	h := &g.logoHalo
+	if h.tex.ID == 0 || h.key != key {
+		m := rl.MeasureTextEx(g.logoFont, "ehør", textSize, 0)
+		cw, ch := m.X+2*padPx, m.Y+2*padPx
+		tw := int32(math.Ceil(float64(cw*k))) + 1
+		th := int32(math.Ceil(float64(ch*k))) + 1
+		if tw <= 1 || th <= 1 {
+			return
+		}
+		if h.tex.ID != 0 {
+			rl.UnloadRenderTexture(h.tex)
+		}
+		rt := rl.LoadRenderTexture(tw, th)
+		rl.SetTextureFilter(rt.Texture, rl.FilterBilinear)
+		rl.SetTextureWrap(rt.Texture, rl.WrapClamp)
+		rl.BeginTextureMode(rt)
+		// Clear RGB to paper with alpha 0 so BlendCustomSeparate keeps
+		// straight RGB = paper and exact accumulated Porter-Duff alpha.
+		rl.ClearBackground(rl.Color{R: paper.R, G: paper.G,
+			B: paper.B, A: 0})
+		const srcAlpha, one, oneMinusSrcAlpha = 0x0302, 1, 0x0303
+		const add = 0x8006
+		rl.SetBlendFactorsSeparate(srcAlpha, oneMinusSrcAlpha,
+			one, oneMinusSrcAlpha, add, add)
+		rl.BeginBlendMode(rl.BlendCustomSeparate)
+		rl.PushMatrix()
+		rl.Scalef(k, k, 1)
+		// the letters' corner, with its place within a pixel
+		ox, oy := padPx+fx/k, padPx+fy/k
+		for i := 0; i < 48; i++ {
+			a := float64(i) * math.Pi / 24
+			d := rl.NewVector2(ox+r*float32(math.Cos(a)),
+				oy+r*float32(math.Sin(a)))
+			rl.DrawTextEx(g.logoFont, "ehør", d, textSize, 0, paper)
+		}
+		rl.DrawTextEx(g.logoFont, "ehør", rl.NewVector2(ox, oy),
+			textSize, 0, paper)
+		rl.PopMatrix()
+		rl.EndBlendMode()
+		rl.EndTextureMode()
+		h.key, h.tex = key, rt
+		h.w, h.h = float32(tw)/k, float32(th)/k
 	}
-	rl.DrawTextEx(g.logoFont, "ehør", p.text, p.textSize, 0, paper)
+	t := h.tex.Texture
+	src := rl.NewRectangle(0, 0, float32(t.Width), -float32(t.Height))
+	// the corner on the whole pixel at or before the letters' own
+	dst := rl.NewRectangle(textPos.X-padPx-fx/k, textPos.Y-padPx-fy/k,
+		h.w, h.h)
+	rl.DrawTexturePro(t, src, dst, rl.Vector2{}, 0, rl.White)
 }
 
 // staffThick is how thick the lines of the name's staff are drawn:
