@@ -163,34 +163,6 @@ var catalog = []wholeText{
 	// ---- draw.go ----
 
 	{
-		key: "Bokmål",
-		nn:  "Bokmål",
-		nb:  "Bokmål",
-		en:  "Bokmål",
-	},
-
-	{
-		key: "På",
-		nn:  "På",
-		nb:  "På",
-		en:  "On",
-	},
-
-	{
-		key: "Fri øving",
-		nn:  "Fri øving",
-		nb:  "Fri øving",
-		en:  "Free practice",
-	},
-
-	{
-		key: "Spel om att",
-		nn:  "Spel om",
-		nb:  "Spill igjen",
-		en:  "Play again",
-	},
-
-	{
 		key: "vesle ...",
 		nn:  "vesle ...",
 		nb:  "liten ...",
@@ -262,6 +234,15 @@ var catalog = []wholeText{
 		en:  "Brilliant!",
 	},
 
+	// ---- exercisebuttons.go ----
+
+	{
+		key: "Spel om att",
+		nn:  "Spel om",
+		nb:  "Spill igjen",
+		en:  "Play again",
+	},
+
 	// ---- fonts.go ----
 
 	{
@@ -318,6 +299,13 @@ var catalog = []wholeText{
 	},
 
 	// ---- home.go ----
+
+	{
+		key: "Fri øving",
+		nn:  "Fri øving",
+		nb:  "Fri øving",
+		en:  "Free practice",
+	},
 
 	{
 		key: "heim.notelinjer.marg.ståande",
@@ -496,6 +484,22 @@ var catalog = []wholeText{
 		nn:  "Faste forteikn",
 		nb:  "Faste fortegn",
 		en:  "Key signatures",
+	},
+
+	// ---- lessonlist.go ----
+
+	{
+		key: "Bokmål",
+		nn:  "Bokmål",
+		nb:  "Bokmål",
+		en:  "Bokmål",
+	},
+
+	{
+		key: "På",
+		nn:  "På",
+		nb:  "På",
+		en:  "On",
 	},
 
 	// ---- mac.go ----
