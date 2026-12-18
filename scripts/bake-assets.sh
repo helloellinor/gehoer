@@ -25,7 +25,8 @@ for f in LoadFontEx LoadWaveFromMemory LoadWaveSamples UnloadWaveSamples GenText
 	sed -i '' "s/^func $f(/func ${f}Port(/" "$P"/raylib/*_wasm.go
 done
 sed -i '' "s/wasm.Struct(\*collisionPoint)/wasm.StructPort(*collisionPoint)/" "$P/raylib/rcore_wasm.go"
-cp web/rlgl_ekstra.go "$P/raylib/"
+rm -f "$P/raylib/rlgl_ekstra.go" # its old name, left in older clones
+cp web/rlgl_extra.go "$P/raylib/"
 # Shader as raylib lays it out in its memory: its pointer is four bytes
 # there, not Go's eight. Laid out the Go way, raylib read its locations
 # from the padding, nothing, and a shader set from Go (internal/effects/timeband.go)
@@ -38,7 +39,7 @@ sed -i '' -e 's|^	// Shader locations array$|	// Shader locations array, a point
 	-e 's|return Shader{id, locs}|return Shader{ID: id}|' "$R" # a Go pointer means nothing in raylib's memory
 
 # The bridge between Go and raylib (wasm-ffi-go), with faster copies:
-# web/ffi_raskare.go takes the place of six of its functions.
+# web/ffi_fast.go takes the place of six of its functions.
 F="$PWD/build/wasm-ffi-go"
 rm -rf "$F"
 cp -R "$(GOOS= GOARCH= go env GOMODCACHE)/github.com/!brown!n!p!c/wasm-ffi-go@v1.3.0" "$F"
@@ -46,11 +47,11 @@ chmod -R u+w "$F"
 for f in Malloc Free copyToWASM ReadFromWASM ToCharPointer SetMainLoop; do
 	sed -i '' "s/^func $f(/func ${f}Port(/" "$F"/*.go
 done
-# one crossing a call (Call and Struct in web/ffi_raskare.go); the port's own
+# one crossing a call (Call and Struct in web/ffi_fast.go); the port's own
 # Struct stays for the one binding that keeps its address after the call
 sed -i '' "s/^func (fn Function) Call(/func (fn Function) callPort(/" "$F/wasm.go"
 sed -i '' "s/^func Struct\[/func StructPort[/" "$F/struct.go"
-cp web/ffi_raskare.go "$F/"
+cp web/ffi_fast.go "$F/"
 
 # A go.mod for the web build only; the ordinary go.mod stays as it is.
 cp go.mod build/nett.mod

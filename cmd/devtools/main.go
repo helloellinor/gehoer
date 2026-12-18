@@ -1,4 +1,4 @@
-// Krom asks Chrome on the phone about the Gehør page, over its debugging
+// devtools asks Chrome on the phone about the Gehør page, over its debugging
 // socket: `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
 //
 //	go run ./cmd/devtools 'document.fullscreenElement'   evaluates in the page
