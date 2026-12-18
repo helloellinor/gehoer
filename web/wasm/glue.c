@@ -187,9 +187,8 @@ EM_JS(void, gehoer_storage_set, (const char *key, const char *v, int n), {
 	localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
 });
 
-EM_JS(void, gehoer_storage_append, (const char *key, const char *v, int n), {
-	var k = UTF8ToString(key);
-	localStorage.setItem(k, (localStorage.getItem(k) || "") + UTF8ToString(v, n));
+EM_JS(void, gehoer_storage_remove, (const char *key), {
+	localStorage.removeItem(UTF8ToString(key));
 });
 
 // The program's files, for Go (internal/files/cfs_tinyweb.go): built here, with

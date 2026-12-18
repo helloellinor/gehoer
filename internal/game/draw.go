@@ -339,8 +339,15 @@ func (g *Game) Draw() {
 	if AfterDraw != nil {
 		AfterDraw() // the layout tool's panel, beside the phone
 	}
+	if beforeShow != nil {
+		beforeShow() // the Mac, resting: is it still? (loop.go)
+	}
 	rl.EndDrawing()
 }
+
+// beforeShow, when set, is called with the frame drawn, before it is
+// shown.
+var beforeShow func()
 
 // drawMenuHeader draws the top panel of a menu on a phone: the back button
 // (when there is somewhere to go back to), the title with a line under it,
