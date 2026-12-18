@@ -245,7 +245,9 @@ The routes are listed at the top of `main.go` and `classes.go`.
     metalcompare  metal by the CPU beside metal by the graphics card
     measureaudio  measures every recording (the older browser build)
     voicelines, pronounce   the voice's lines and how they are said
-    autoplay, devtools      drive the game in a phone's browser, to test
+    autoplay, devtools      drive the game in a phone's browser, to test;
+                            devtools -iphone8 opens the web build as an
+                            iPhone 8 and times it (docs/speed.jsonl)
     fetchraylib, irfix, webpage   parts of the browser build (above)
 
 ## The texts the player sees

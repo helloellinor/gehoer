@@ -1,9 +1,14 @@
-// devtools asks Chrome on the phone about the Gehør page, over its debugging
-// socket: `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
+// Devtools asks Chrome on the phone about the Gehør page, over its
+// debugging socket:
+// `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
+// With -iphone8 it starts a Chromium of its own on this machine instead.
 //
-//	go run ./cmd/devtools 'document.fullscreenElement'   evaluates in the page
-//	go run ./cmd/devtools -picture fil.png                the page as Chrome
-//	                                                 draws it
+//	go run ./cmd/devtools 'document.fullscreenElement'
+//	                                        evaluates in the page
+//	go run ./cmd/devtools -image fil.png    the page as Chrome draws it
+//	go run ./cmd/devtools -iphone8          does the page open, and how
+//	                                        fast, on an iPhone 8
+//	                                        (iphone8.go)
 //
 // Only the standard library: the WebSocket is spoken by hand.
 package main
@@ -24,11 +29,24 @@ import (
 	"time"
 )
 
-const addr = "localhost:9222"
+// Chrome's debugging socket: the phone's, through adb, unless -iphone8
+// starts a Chromium of its own
+var addr = "localhost:9222"
 
 func main() {
-	picture := flag.String("image", "", "write the page as a PNG to this file")
+	picture := flag.String("image", "",
+		"write the page as a PNG to this file")
+	phone := flag.Bool("iphone8", false, "open the page as an iPhone 8 "+
+		"would, and time it (iphone8.go)")
 	flag.Parse()
+	if *phone {
+		target := "build/tinyweb-side"
+		if flag.NArg() > 0 {
+			target = flag.Arg(0)
+		}
+		iphone8(target)
+		return
+	}
 	ws, err := dial(pageURL())
 	if err != nil {
 		fail(err)
@@ -60,7 +78,7 @@ func main() {
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "krom:", err)
+	fmt.Fprintln(os.Stderr, "devtools:", err)
 	os.Exit(1)
 }
 
