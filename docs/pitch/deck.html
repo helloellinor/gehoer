@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="conductor-theme" content="none">
+<title>Gehør · for musikkskoler</title>
+<!-- The pitch deck for music schools. Every claim is numbered after
+     docs/pitch/research.md, where the full references are. bundle.sh
+     makes a single file of it (fonts and pictures inside) to send. -->
+<style>
+@font-face { font-family: "Garamond"; src: url("../../assets/fonts/hus/garamond.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Crimson Pro"; src: url("../../assets/fonts/hus/crimson-pro.woff2") format("woff2"); font-weight: 300 800; font-display: swap; }
+/* the paper of the game's way in (web/index.html #entry) */
+:root {
+  --ark: #e4e0d5; --flate: #f2efe7; --blekk: #2a2621; --blekk-svakt: #7d7564;
+  --strek: #bdb6a4; --stempel: #23405e; --papp: #6b5a45; --rett: #4f8a3a;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { height: 100dvh; display: flex; flex-direction: column; background: var(--ark); color: var(--blekk);
+  font-family: "Garamond", "EB Garamond", Georgia, serif; line-height: 1.38; -webkit-font-smoothing: antialiased; }
+
+.stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 18px; container-type: size; }
+.deck { position: relative; width: min(100cqw, 100cqh * 16 / 9); aspect-ratio: 16 / 9; }
+.slide { position: absolute; inset: 0; display: none; flex-direction: column; padding: 5.5% 6.5%;
+  background: var(--flate); border: 1px solid var(--strek); border-radius: 10px;
+  box-shadow: 0 1px 0 #fff8 inset, 0 10px 30px #2a262118;
+  font-size: clamp(10px, 1.85cqw, 24px); container-type: inline-size; overflow: hidden; }
+.slide.is-active { display: flex; }
+
+.eyebrow { margin: 0 0 .7em; color: var(--papp); font-size: .68em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+h1, h2 { font-family: "Crimson Pro", Georgia, serif; color: var(--stempel); font-weight: 500; text-wrap: balance; }
+h1 { margin: 0 0 .35em; font-size: 2.9em; line-height: 1.02; letter-spacing: -.01em; }
+h2 { margin: 0 0 .65em; font-size: 1.75em; line-height: 1.08; }
+p { margin: 0 0 .6em; text-wrap: pretty; }
+.lede { font-size: 1.12em; color: var(--blekk); }
+.plain { color: var(--blekk-svakt); font-style: italic; }
+.byline { margin-top: auto !important; padding-top: .9em; border-top: 1px solid var(--strek); color: var(--blekk-svakt); font-size: .72em; }
+sup.c { font-size: .62em; color: var(--stempel); font-weight: 700; margin-left: .08em; white-space: nowrap; }
+
+.points { margin: 0; padding: 0; list-style: none; display: grid; gap: .5em; }
+.points li { position: relative; padding-left: 1.1em; text-wrap: pretty; }
+.points li::before { content: ""; position: absolute; left: .1em; top: .55em; width: .38em; height: .38em; border-radius: 50%; background: var(--strek); }
+.points li b { color: var(--stempel); font-weight: 700; }
+.slide:not(:has(.split)) > .points, .slide:not(:has(.split)) > .plain { font-size: 1.12em; }
+.slide:not(:has(.split)) > .points { gap: .7em; }
+ol.six { font-size: 1.15em; }
+ol.six { margin: 0; padding: 0; list-style: none; counter-reset: n; display: grid; grid-template-columns: 1fr 1fr; gap: .7em 2em; }
+ol.six li { counter-increment: n; display: grid; grid-template-columns: 1.6em 1fr; }
+ol.six li::before { content: counter(n); font-family: "Crimson Pro", Georgia, serif; font-size: 1.5em; line-height: 1; color: var(--stempel); }
+ol.six b { display: block; color: var(--stempel); }
+
+.split { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); gap: 5%; flex: 1; min-height: 0; }
+.split > div { display: flex; flex-direction: column; min-height: 0; }
+.phone { height: 100%; width: auto; aspect-ratio: 1080 / 2392; border-radius: 1.1em; border: .35em solid #1f1c18;
+  box-shadow: 0 .6em 1.6em #2a262140; object-fit: cover; background: #fff; align-self: center; }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; }
+.card { border: 1px solid var(--strek); border-radius: 8px; padding: .8em 1em; background: #fffdf8; }
+.card h3 { margin: 0 0 .5em; font-size: .78em; letter-spacing: .12em; text-transform: uppercase; color: var(--papp); }
+.card .points { gap: .32em; font-size: .9em; }
+.card.has .points li::before { background: var(--rett); }
+
+.callout { margin-top: auto !important; padding: .7em 1em; border-left: 3px solid var(--stempel); background: #23405e10; border-radius: 4px; font-size: .9em; }
+.refs { columns: 2; column-gap: 2em; font-size: .7em; line-height: 1.3; margin: 0; padding: 0; list-style: none; }
+.refs li { break-inside: avoid; margin: 0 0 .5em; padding-left: 2.1em; text-indent: -2.1em; }
+.refs li span { display: inline-block; width: 2.1em; text-indent: 0; color: var(--stempel); font-weight: 700; }
+
+nav { flex: none; display: flex; align-items: center; justify-content: center; padding: 0 18px 14px; color: var(--blekk-svakt); font: 13px/1 ui-monospace, Menlo, monospace; }
+nav > button, nav > span, nav > .dots { height: 30px; border: 1px solid var(--strek); background: var(--flate); }
+nav > * + * { margin-left: -1px; }
+nav > :first-child { border-radius: 6px 0 0 6px; } nav > :last-child { border-radius: 0 6px 6px 0; }
+nav > span { display: grid; place-items: center; padding: 0 12px; }
+nav > .dots { display: flex; align-items: center; gap: 6px; padding: 0 12px; }
+nav > button { width: 32px; color: var(--blekk); font: 600 15px/1 Georgia, serif; cursor: pointer; }
+nav > button:disabled { color: var(--strek); cursor: default; }
+.dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: var(--strek); cursor: pointer; }
+.dots button[aria-current="true"] { background: var(--stempel); }
+
+/* print: one slide a page, for a PDF to send */
+@media print {
+  @page { size: 297mm 167mm; margin: 0; }
+  body { height: auto; display: block; background: #fff; }
+  nav { display: none; }
+  .stage { display: block; padding: 0; container-type: normal; }
+  .deck { width: 297mm; aspect-ratio: auto; }
+  .slide { position: relative; display: flex !important; width: 297mm; height: 167mm; border: 0; border-radius: 0; box-shadow: none; break-after: page; font-size: 5.4mm; }
+}
+</style>
+</head>
+<body>
+<main class="stage">
+<div class="deck" data-auto="deck">
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="split">
+    <div>
+      <p class="eyebrow">Gehør · for musikkskoler</p>
+      <h1>Gehørtrening hver dag, bygget på forskning om hvordan vi lærer</h1>
+      <p class="lede">Et spill for mobil, nettbrett og datamaskin. Eleven øver ti minutter om dagen. Læreren ser fremgangen til hver elev.</p>
+      <p class="byline">Kulturskole · videregående skole, musikk, dans og drama · folkehøgskole · forberedelse til opptaksprøven — desember 2026</p>
+    </div>
+    <img class="phone" src="img/home.jpg" alt="Hjemskjermen i Gehør">
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="eyebrow">Utfordringen</p>
+  <h2>Gehør kommer av mange korte økter, og timen kommer én gang i uka</h2>
+  <ul class="points">
+    <li>Gehør er en perseptuell ferdighet. Øret lærer av mange eksempler med svar med en gang, spredt over tid.<sup class="c">2, 14</sup></li>
+    <li>I timen er det lite tid til slik drill. Hjemme vet eleven sjelden hva som bør øves på i dag.</li>
+    <li>Rammeplanen for kulturskolen ber om at eleven «imiterer … rytmemønstre på gehør» og «finner grunnpulsen i musikken».<sup class="c">36</sup></li>
+    <li>Opptak til utøvende bachelor i musikk krever bestått nasjonal teori- og gehørprøve.<sup class="c">34, 35, 41</sup></li>
+  </ul>
+  <p class="callout">Gehør gir eleven den daglige økta, og læreren oversikt over den.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="split">
+    <div>
+      <p class="eyebrow">Hva Gehør er</p>
+      <h2>Et helt gehørprogram i lomma</h2>
+      <ul class="points">
+        <li>Intervaller, akkorder (også i omvending), skalaer og kirketonearter, tonekjønn, trinn, kvintsirkelen, faste fortegn, notelesing i G- og F-nøkkel, og rytme med én og to hender.</li>
+        <li>Hvert program går steg for steg fra det lette til det vanskelige.</li>
+        <li>Ekte flygellyd, spilt på et piano på skjermen. Svaret kan gis på pianoet.</li>
+        <li>I nettleseren (også iPhone og iPad), på Android og på Mac. Bokmål, nynorsk og engelsk.</li>
+      </ul>
+    </div>
+    <img class="phone" src="img/game.jpg" alt="Et intervallspørsmål i Gehør">
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="eyebrow">Forskningen</p>
+  <h2>Sju prinsipper med god dokumentasjon</h2>
+  <ol class="six">
+    <li><span><b>Spredt repetisjon</b>Øv rett før du ville ha glemt.</span></li>
+    <li><span><b>Hente frem</b>Å svare lærer mer enn å se på svaret.</span></li>
+    <li><span><b>Blandet øving</b>Å sammenligne lærer forskjellen.</span></li>
+    <li><span><b>Svartid</b>Hvor raskt et riktig svar kommer, sier hvor godt det sitter.</span></li>
+    <li><span><b>Lytte uten spørsmål</b>Litt lytting mellom øvingene hjelper øvingen.</span></li>
+    <li><span><b>Riktig vanskegrad</b>Omtrent 85 % riktig.</span></li>
+    <li><span><b>Lyd før symbol</b>Høre, så navngi, så lese.</span></li>
+  </ol>
+  <p class="callout">Av ti vanlige studieteknikker fikk bare to karakteren «høy nytte» i den store gjennomgangen til Dunlosky og kolleger: spredt øving og å teste seg selv.<sup class="c">3</sup> Gehør er bygget på nettopp de to.</p>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="split">
+    <div>
+      <p class="eyebrow">Prinsipp 1 · Spredt repetisjon</p>
+      <h2>Øv på det rett før du ville ha glemt det</h2>
+      <p class="plain">Vi glemmer fort i begynnelsen og senere sakte. Hver gang vi henter frem noe like før det glipper, varer minnet lenger. Samme øvingstid spredt over flere dager gir mye bedre minne enn én lang økt.</p>
+      <ul class="points">
+        <li>Kjent siden Ebbinghaus i 1885.<sup class="c">1</sup> En metaanalyse av 839 målinger fra 317 forsøk bekrefter det.<sup class="c">2</sup> Prøvd på intervaller også.<sup class="c">13, 39</sup></li>
+        <li>I Gehør blir alt eleven har møtt, et <b>kort</b>. For hvert kort og hver elev regner planleggeren FSRS ut dagen da sjansen for å huske det faller til 90 %.<sup class="c">4–6</sup></li>
+        <li>Det første svaret hver dag teller, uansett hvor i spillet eleven øver. <b>Gjentagelse</b> spør om kortene som står for tur. Et feil svar kommer tilbake snart, et kort eleven kan godt, om uker.</li>
+      </ul>
+    </div>
+    <img class="phone" src="img/review.jpg" alt="Gjentagelse i Gehør, med et feil svar">
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="eyebrow">Prinsipp 2 · Hente frem</p>
+  <h2>Å svare lærer mer enn å lese på nytt</h2>
+  <p class="plain">Når eleven må hente svaret frem fra minnet, blir minnet sterkere. En test er en læringsøkt i seg selv.</p>
+  <ul class="points">
+    <li>Studenter som ble testet, husket mer etter en uke enn de som leste samme tekst på nytt, selv om det å lese på nytt føltes bedre.<sup class="c">7</sup></li>
+    <li>Rask tilbakemelding på selve oppgaven er blant det som virker sterkest på læring.<sup class="c">9</sup></li>
+    <li>I Gehør er alt et spørsmål: eleven hører og svarer før svaret vises. Ved feil svar kommer <b>«Hør forskjellen»</b>: det riktige og det valgte intervallet, spilt etter hverandre.</li>
+  </ul>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <p class="eyebrow">Prinsipp 3 · Blandet øving</p>
+  <h2>Når kvarter og kvinter kommer om hverandre, lærer øret forskjellen</h2>
+  <p class="plain">Å øve på én ting om gangen føles lettere. Å blande tvinger øret til å sammenligne.</p>
+  <ul class="points">
+    <li>Prøvd på melodiske intervaller: blandet øving ga bedre intervallgjenkjenning. De fleste deltakerne trodde likevel at øving på ett om gangen hadde virket best.<sup class="c">10</sup></li>
+    <li>Samme mønster for kategorier mer generelt,<sup class="c">11</sup> og hos viderekomne musikere.<sup class="c">12</sup></li>
+    <li>I Gehør kommer intervallene blandet så snart de er innført. Det eleven blander i en runde, kommer oftere.</li>
+  </ul>
+  <p class="callout">Til læreren: det elevene selv tror virker, stemmer ofte dårlig med det som virker.<sup class="c">10, 11</sup> Derfor styrer programmet rekkefølgen.</p>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="eyebrow">Prinsipp 4 · Svartid</p>
+  <h2>Et sakte riktig svar trenger mer øving enn et raskt</h2>
+  <p class="plain">Å høre intervaller er perseptuell læring, slik en radiolog lærer å lese røntgenbilder: mange korte eksempler med svar, til svaret kommer uten å tenke.<sup class="c">14</sup></p>
+  <ul class="points">
+    <li>Kellman-laboratoriet ved UCLA har utviklet ARTS, som velger neste spørsmål etter både riktig eller feil og svartid.<sup class="c">15, 16</sup></li>
+    <li>I kontrollerte forsøk slo slik tilpasset rekkefølge en godt valgt fast rekkefølge.<sup class="c">17</sup></li>
+    <li>I spillet bruker Gehør ARTS med de publiserte konstantene. Et bommet intervall kommer tilbake etter to andre spørsmål. Et sakte riktig svar kommer tilbake snart, et raskt senere.</li>
+  </ul>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <p class="eyebrow">Prinsipp 5 · Lytte uten spørsmål</p>
+  <h2>Litt lytting mellom øvingene gjør øvingen mer verdt</h2>
+  <ul class="points">
+    <li>I et forsøk med intervaller lærte de som vekslet mellom øving og ren lytting til de samme intervallene, mer enn de som bare øvde, på samme tid.<sup class="c">37, 38</sup></li>
+    <li>Lytting alene lærte ingenting. Den virket bare sammen med øving.</li>
+    <li>I Gehør kan hver leksjon åpnes for bare å lytte: intervallene eller akkordene spilles og navngis, uten spørsmål.</li>
+  </ul>
+  <p class="callout">Ærlig talt: funnene kommer stort sett fra ett laboratorium og korte forsøk.</p>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="eyebrow">Prinsipp 6 · Riktig vanskegrad</p>
+  <h2>Omtrent 85 % riktig: vanskelig nok til å lære, lett nok til å fortsette</h2>
+  <ul class="points">
+    <li>En matematisk modell av læring finner at den går raskest ved omtrent 85 % riktige svar.<sup class="c">18</sup></li>
+    <li>I spillet justerer klokka seg etter eleven: over 90 % riktig går den fortere, under 78 % gir den mer tid.</li>
+  </ul>
+  <p class="callout">Ærlig talt: dette er teori, bevist for oppgaver med to svaralternativer og ikke prøvd på elever. Vi bruker 85 % som et fornuftig mål. Det stemmer med det lærere kjenner fra praksis.</p>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="split">
+    <div>
+      <p class="eyebrow">Prinsipp 7 · Lyd før symbol</p>
+      <h2>Høre og spille først, så navngi, så lese</h2>
+      <p class="plain">Barn lærer å snakke før de lærer å lese. Kodály- og Gordon-tradisjonene ber om samme rekkefølge i musikk.<sup class="c">19, 20</sup> En voksen nybegynner hører allerede mye; det som mangler, er navnene.<sup class="c">45</sup></p>
+      <ul class="points">
+        <li><b>Rytme:</b> hør og slå, så stavelser (ta, ta-ka), så les med stavelser, så les alene. Innholdet følger Gordons rekkefølge.</li>
+        <li>Stavelser ga bedre rytmelesing enn telling hos unge elever,<sup class="c">21</sup> og stavelser som skiller to- og tredelt ga størst fremgang.<sup class="c">22</sup></li>
+        <li><b>To hender</b> som ett mønster: også dyktige spillere slår én sammenvevd rytme.<sup class="c">23–25</sup></li>
+        <li><b>Trinn</b> høres mot en kadens og navngis med tall.</li>
+      </ul>
+    </div>
+    <img class="phone" src="img/rhythm.jpg" alt="Rytmelesing med stavelser i Gehør">
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="split">
+    <div>
+      <p class="eyebrow">For læreren</p>
+      <h2>Én klasse, én kode, og oversikt over hver elev</h2>
+      <ul class="points">
+        <li>Læreren lager en klasse på lærersiden og får en klassekode.</li>
+        <li>Eleven skriver koden i spillet, og læreren ser fremgangen til hver elev.</li>
+        <li>Eleven ser selv riktig per intervall, hva som blandes, og dager på rad.</li>
+        <li>Timen kan begynne der eleven står fast.</li>
+      </ul>
+    </div>
+    <img class="phone" src="img/statistics.jpg" alt="Statistikk i Gehør: riktig per intervall og forvekslinger">
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <p class="eyebrow">Opptaksprøven · hva utviklerne fant</p>
+  <h2>Prøven kan bestås på teori. Første studieår krever gehør.</h2>
+  <ul class="points">
+    <li>Den nasjonale prøven: 90 minutter, 18 oppgaver, bare valg, dra og klikk. 60 av 100 poeng for å bestå.<sup class="c">35, 41</sup></li>
+    <li>Gehøroppgavene er 63 % av oppgavene, men 44 % av poengene.<sup class="c">40</sup></li>
+    <li>96 førsteårsstudenter som hadde bestått, tok den eldre prøven med diktat. Under halvparten besto gehørdelen.<sup class="c">40</sup></li>
+    <li>De strøk mest på melodikorreksjon, rytmediktat og grunntonebestemmelse.<sup class="c">40</sup> En ny nasjonal prøve kommer i februar 2028.<sup class="c">41</sup></li>
+  </ul>
+  <p class="callout">Gehør øver selve hørselen, daglig. Det er det første studieår spør etter.</p>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <p class="eyebrow">Opptaksprøven · mot Gehør</p>
+  <h2>Det Gehør øver i dag, og det som mangler ennå</h2>
+  <div class="cols">
+    <div class="card has">
+      <h3>Har i dag</h3>
+      <ul class="points">
+        <li>Intervaller oppover, nedover og i samklang</li>
+        <li>Treklanger og firklanger, også i omvending</li>
+        <li>Tonekjønn: dur eller moll</li>
+        <li>Trinn og kvintsirkelen</li>
+        <li>Faste fortegn, notelesing i G- og F-nøkkel</li>
+        <li>Rytme, med stavelser og to hender</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Mangler ennå</h3>
+      <ul class="points">
+        <li>Melodikorreksjon</li>
+        <li>Rytmediktat</li>
+        <li>Grunntonebestemmelse</li>
+        <li>Taktart fra lyd og fra noter</li>
+        <li>Besifring og trinnanalyse</li>
+        <li>En prøveeksamen i samme form som prøven</li>
+      </ul>
+    </div>
+  </div>
+  <p class="byline">Høgskolelærerne (78 svar, 2025) vil helst at nye studenter hører taktart, treklanger, rytmefigurer, dur og moll, og intervaller.<sup class="c">41</sup> Alle unntatt taktart er i Gehør i dag.</p>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <p class="eyebrow">Personvern og ærlighet</p>
+  <h2>Det vi lover, og det vi ikke vet ennå</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Personvern og ro</h3>
+      <ul class="points">
+        <li>Ingen reklame og ingen sporing fra tredjepart.</li>
+        <li>Ros for mestring kommer før flaks, og flaks er sjelden.<sup class="c">51</sup></li>
+        <li>Konto uten e-post: passkey eller en kode.</li>
+        <li>Eleven velger selv navnet læreren ser.</li>
+        <li>Spillet virker også uten konto og uten nett.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Hva vi ikke vet</h3>
+      <ul class="points">
+        <li>Metodene er godt dokumentert i andre studier.</li>
+        <li>Gehør selv er ikke prøvd i en kontrollert studie.</li>
+        <li>Det vil vi måle, sammen med dere.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide">
+  <p class="eyebrow">Neste steg</p>
+  <h2>En pilot: én klasse, ett semester, målt før og etter</h2>
+  <ul class="points">
+    <li>Klassen bruker Gehør omtrent ti minutter om dagen i et semester.</li>
+    <li>En kort gehørtest før og etter, sammenlignet med en klasse som øver som før.</li>
+    <li>Læreren har oversikt underveis, og vi justerer etter det dere ser.</li>
+    <li>Resultatene deler vi med skolen, uansett hva de viser.</li>
+  </ul>
+  <p class="byline">[Vilkår for piloten] · [Navn, e-post, telefon]</p>
+</section>
+
+<!-- 17 -->
+<section class="slide">
+  <p class="eyebrow">Kilder · 1 av 2</p>
+  <ol class="refs">
+    <li><span>1</span>Ebbinghaus, H. (1885). <i>Über das Gedächtnis.</i> Duncker &amp; Humblot. Eng. <i>Memory</i> (1913), Teachers College.</li>
+    <li><span>2</span>Cepeda, N. J., Pashler, H., Vul, E., Wixted, J. T., &amp; Rohrer, D. (2006). Distributed practice in verbal recall tasks. <i>Psychological Bulletin, 132</i>(3), 354–380. doi:10.1037/0033-2909.132.3.354</li>
+    <li><span>3</span>Dunlosky, J., Rawson, K. A., Marsh, E. J., Nathan, M. J., &amp; Willingham, D. T. (2013). Improving students' learning with effective learning techniques. <i>Psychological Science in the Public Interest, 14</i>(1), 4–58. doi:10.1177/1529100612453266</li>
+    <li><span>4</span>Ye, J., Su, J., &amp; Cao, Y. (2022). A stochastic shortest path algorithm for optimizing spaced repetition scheduling. <i>KDD '22</i>, 4381–4390. doi:10.1145/3534678.3539081</li>
+    <li><span>5</span>Su, J., Ye, J., Nie, L., Cao, Y., &amp; Chen, Y. (2023). Optimizing spaced repetition schedule by capturing the dynamics of memory. <i>IEEE TKDE, 35</i>(10), 10085–10097. doi:10.1109/TKDE.2023.3251721</li>
+    <li><span>6</span>Open Spaced Repetition. <i>FSRS</i> og <i>srs-benchmark.</i> github.com/open-spaced-repetition</li>
+    <li><span>7</span>Roediger, H. L., &amp; Karpicke, J. D. (2006). Test-enhanced learning. <i>Psychological Science, 17</i>(3), 249–255. doi:10.1111/j.1467-9280.2006.01693.x</li>
+    <li><span>9</span>Hattie, J., &amp; Timperley, H. (2007). The power of feedback. <i>Review of Educational Research, 77</i>(1), 81–112. doi:10.3102/003465430298487</li>
+    <li><span>10</span>Wong, S. S. H., Chen, S., &amp; Lim, S. W. H. (2021). Learning melodic musical intervals: To block or to interleave? <i>Psychology of Music, 49</i>(4), 1027–1046. doi:10.1177/0305735620922595</li>
+    <li><span>11</span>Kornell, N., &amp; Bjork, R. A. (2008). Learning concepts and categories. <i>Psychological Science, 19</i>(6), 585–592. doi:10.1111/j.1467-9280.2008.02127.x</li>
+    <li><span>12</span>Carter, C. E., &amp; Grahn, J. A. (2016). Optimizing music learning. <i>Frontiers in Psychology, 7</i>, 1251. doi:10.3389/fpsyg.2016.01251</li>
+    <li><span>13</span>Pavlik, P. I., Hua, H., Williams, J., &amp; Bidelman, G. M. (2013). Modeling and optimizing forgetting and spacing effects during musical interval training. <i>Proc. Educational Data Mining 2013.</i></li>
+    <li><span>14</span>Kellman, P. J., &amp; Massey, C. M. (2013). Perceptual learning, cognition, and expertise. <i>Psychology of Learning and Motivation, 58</i>, 117–165. doi:10.1016/B978-0-12-407237-4.00004-9</li>
+    <li><span>15</span>Mettler, E., Massey, C. M., &amp; Kellman, P. J. (2011). Improving adaptive learning technology through the use of response times. <i>Proc. 33rd Annual Conference of the Cognitive Science Society</i>, 2532–2537.</li>
+    <li><span>16</span>Mettler, E., &amp; Kellman, P. J. (2014). Adaptive response-time-based category sequencing in perceptual learning. <i>Vision Research, 99</i>, 111–123. doi:10.1016/j.visres.2013.12.009</li>
+    <li><span>17</span>Mettler, E., Massey, C. M., &amp; Kellman, P. J. (2016). A comparison of adaptive and fixed schedules of practice. <i>JEP: General, 145</i>(7), 897–917. doi:10.1037/xge0000170</li>
+    <li><span>18</span>Wilson, R. C., Shenhav, A., Straccia, M., &amp; Cohen, J. D. (2019). The Eighty Five Percent Rule for optimal learning. <i>Nature Communications, 10</i>, 4646. doi:10.1038/s41467-019-12552-4</li>
+    <li><span>19</span>Gordon, E. E. (2012). <i>Learning Sequences in Music.</i> GIA Publications.</li>
+    <li><span>20</span>Choksy, L. (1999). <i>The Kodály Method I</i> (3. utg.). Prentice Hall.</li>
+  </ol>
+</section>
+
+<!-- 18 -->
+<section class="slide">
+  <p class="eyebrow">Kilder · 2 av 2</p>
+  <ol class="refs">
+    <li><span>21</span>Bebeau, M. J. (1982). Effects of traditional and simplified methods of rhythm-reading instruction. <i>JRME, 30</i>(2), 107–119. doi:10.2307/3345042</li>
+    <li><span>22</span>Colley, B. (1987). A comparison of syllabic methods for improving rhythm literacy. <i>JRME, 35</i>(4), 221–235. doi:10.2307/3345075</li>
+    <li><span>23</span>Klapp, S. T., et al. (1985). On marching to two different drummers. <i>JEP: HPP, 11</i>(6), 814–827. doi:10.1037/0096-1523.11.6.814</li>
+    <li><span>24</span>Klapp, S. T., Nelson, J. M., &amp; Jagacinski, R. J. (1998). Can people tap concurrent bimanual rhythms independently? <i>Journal of Motor Behavior, 30</i>(4), 301–322. doi:10.1080/00222899809601346</li>
+    <li><span>25</span>Summers, J. J., Rosenbaum, D. A., Burns, B. D., &amp; Ford, S. K. (1993). Production of polyrhythms. <i>JEP: HPP, 19</i>(2), 416–428. doi:10.1037/0096-1523.19.2.416</li>
+    <li><span>34</span>NTNU. <i>Teoriprøve, Musikk, utøvende.</i> ntnu.no/studier/bmusp/teoriprove (lest 18.12.2026)</li>
+    <li><span>35</span>Norges musikkhøgskole. <i>Auditions, undergraduate</i>, og demoprøven i Inspera. nmh.no (lest 18.12.2026)</li>
+    <li><span>36</span>Norsk kulturskoleråd (2016). <i>Rammeplan for kulturskolen: Mangfold og fordypning</i>, musikk, fase 1.</li>
+    <li><span>37</span>Little, D. F., Cheng, H. H., &amp; Wright, B. A. (2019). Inducing musical-interval learning by combining task practice with periods of stimulus exposure alone. <i>Attention, Perception, &amp; Psychophysics, 81</i>, 344–357. doi:10.3758/s13414-018-1584-x</li>
+    <li><span>38</span>Wright, B. A., Sabin, A. T., Zhang, Y., Marrone, N., &amp; Fitzgerald, M. B. (2010). Enhancing perceptual learning by combining practice with periods of additional sensory stimulation. <i>Journal of Neuroscience, 30</i>(38), 12868–12877. doi:10.1523/JNEUROSCI.0487-10.2010</li>
+    <li><span>39</span>Hua, H. Y.-C. (2015). <i>Effects of spaced practice on learning musical intervals.</i> University of Memphis.</li>
+    <li><span>40</span>Tollefsen, M. M., Lilja, E., &amp; Gaustad, T. (2025). Vurdering av gehør- og musikkteorikompetanse i opptaket til høyere musikkutdanning. I <i>Vurderingsformer og tilbakemelding i kunstfaglig utdanning</i> (s. 29–65). Cappelen Damm Akademisk. doi:10.23865/cdf.269.ch2</li>
+    <li><span>41</span>UiT. <i>Opptaksprøvene i gehør og musikkteori</i>: analyse av skandinaviske prøver og spørreundersøkelse blant ansatte (2025). site.uit.no/opptakseksamen</li>
+    <li><span>45</span>Bigand, E., &amp; Poulin-Charronnat, B. (2006). Are we «experienced listeners»? <i>Cognition, 100</i>(1), 100–130. doi:10.1016/j.cognition.2005.11.007</li>
+    <li><span>51</span>Deci, E. L., Koestner, R., &amp; Ryan, R. M. (1999). A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation. <i>Psychological Bulletin, 125</i>(6), 627–668. doi:10.1037/0033-2909.125.6.627</li>
+  </ol>
+  <p class="byline">Numrene følger kildelisten i <i>research.md</i>, der hver kilde har en kort forklaring og en vurdering av hvor sterk dokumentasjonen er.</p>
+</section>
+
+</div>
+</main>
+<nav>
+  <button type="button" data-auto="prev" aria-label="Forrige">‹</button>
+  <div class="dots" data-auto="dots"></div>
+  <span data-auto="count"></span>
+  <button type="button" data-auto="next" aria-label="Neste">›</button>
+</nav>
+<script type="module">
+const auto = (name) => document.querySelector(`[data-auto="${name}"]`);
+const slides = [...auto("deck").querySelectorAll(".slide")];
+const dots = slides.map((_, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.setAttribute("aria-label", `Side ${i + 1}`);
+  b.addEventListener("click", () => show(i));
+  auto("dots").append(b);
+  return b;
+});
+let current = 0;
+function show(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, j) => s.classList.toggle("is-active", j === current));
+  dots.forEach((d, j) => d.setAttribute("aria-current", String(j === current)));
+  auto("count").textContent = `${current + 1} / ${slides.length}`;
+  auto("prev").disabled = current === 0;
+  auto("next").disabled = current === slides.length - 1;
+}
+auto("prev").addEventListener("click", () => show(current - 1));
+auto("next").addEventListener("click", () => show(current + 1));
+auto("deck").addEventListener("click", (e) => { if (!e.target.closest("a")) show(current + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+addEventListener("keydown", (e) => {
+  if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(current + 1); }
+  if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(current - 1); }
+  if (e.key === "Home") show(0);
+  if (e.key === "End") show(slides.length - 1);
+});
+show(Number(new URLSearchParams(location.search).get("slide") ?? 1) - 1);
+</script>
+</body>
+</html>
