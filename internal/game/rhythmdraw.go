@@ -28,9 +28,9 @@ func (g *rhythmPage) drawRhythm() {
 	if look.Touch {
 		g.drawMenuHeader(title, "", true)
 	} else {
-		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		ty := macTitleY(g.TitleFont, macMenuTitle)
+		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
 	}
 	strip, tap, again, next := g.rhythmParts()
 	g.drawRhythmStrip(strip, now)
@@ -72,7 +72,7 @@ func (g *rhythmPage) drawRhythm() {
 func (g *rhythmPage) drawRhythmLabel(b control.Button, ink rl.Color) {
 	const size = 24
 	y := b.Rect.Y + (b.Rect.Height-size*look.TextScale())/2
-	g.centredIn(g.buttonFont, g.tr(b.Label), b.Rect.X+b.Rect.Width/2,
+	g.CentredIn(g.ButtonFont, g.Tr(b.Label), b.Rect.X+b.Rect.Width/2,
 		y, size, ink)
 }
 
@@ -181,7 +181,7 @@ func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	r := &g.rhythm
 	if r.hands() == 2 {
 		for _, st := range drill.Weave(r.onsets) {
-			g.textCentered(st.Who, x(st.At), y, 20, look.Muted)
+			g.TextCentered(st.Who, x(st.At), y, 20, look.Muted)
 		}
 		return
 	}
@@ -189,7 +189,7 @@ func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	for _, c := range r.bars[drill.HandR] {
 		for i, say := range drill.Cells[c].Syllables() {
 			at := x(b + drill.Cells[c].Notes[i].At)
-			g.textCentered(say, at, y, 20, look.Muted)
+			g.TextCentered(say, at, y, 20, look.Muted)
 		}
 		b += float64(drill.Cells[c].Beats)
 	}

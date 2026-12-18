@@ -36,7 +36,7 @@ func (g *Game) skipOn() {
 	// is left unsaid: it goes with the notes, as its text does
 	g.cancelTimed()
 	g.hush()
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
 	g.fadeFlashes(look.Seconds()) // what was said of this question goes with its notes
@@ -58,7 +58,7 @@ func (g *Game) updateExercise() {
 		// handed to the sound a little ahead, to start on its own clock
 		// at its moment (sound.Ahead); the key lights at the moment itself
 		if !ev.sent && now >= ev.at-sound.Ahead {
-			g.player.PlayIn(ev.midi, ev.at-now)
+			g.Player.PlayIn(ev.midi, ev.at-now)
 			ev.sent = true
 		}
 		if now >= ev.at {
@@ -245,7 +245,7 @@ func (g *Game) updateExercise() {
 			g.nameCircle(at, look.Right)
 		case g.answered && g.kind == drill.KindDegree:
 			// once answered, the tone goes home again, named
-			g.player.Stop()
+			g.Player.Stop()
 			g.schedule = g.schedule[:0]
 			g.cancelTimed()
 			g.wayNotes = nil

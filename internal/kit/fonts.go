@@ -1,4 +1,4 @@
-package game
+package kit
 
 import (
 	"fmt"
@@ -41,16 +41,18 @@ func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 	return f
 }
 
-func (g *kit) loadFonts() {
+// LoadFonts loads the house fonts, the name's and the clef; bigScore is
+// the size the large score is drawn at, so its atlas is as large.
+func (g *Kit) LoadFonts(bigScore float32) {
 	def := rl.GetFontDefault()
-	g.textFont = loadFont(settings.TextFontPath, 128, latin, def) // large atlas: letters come out even when drawn small
-	g.buttonFont = loadFont(settings.ButtonFontPath, 128, latin, g.textFont)
-	g.titleFont = loadFont(settings.TitleFontPath, 128, latin, g.textFont)
-	g.digitFont = loadFont(settings.DigitFontPath, 128, latin, g.textFont)
+	g.TextFont = loadFont(settings.TextFontPath, 128, latin, def) // large atlas: letters come out even when drawn small
+	g.ButtonFont = loadFont(settings.ButtonFontPath, 128, latin, g.TextFont)
+	g.TitleFont = loadFont(settings.TitleFontPath, 128, latin, g.TextFont)
+	g.DigitFont = loadFont(settings.DigitFontPath, 128, latin, g.TextFont)
 	if files.Exists(logoFontPath) {
-		g.logoFont = loadFont(logoFontPath, 160,
+		g.LogoFont = loadFont(logoFontPath, 160,
 			[]rune("eh\u00f8r"), rl.Font{})
-		g.logoBig = rl.LoadFontEx(logoFontPath, 800,
+		g.LogoBig = rl.LoadFontEx(logoFontPath, 800,
 			[]rune("eh\u00f8r"), 4)
 	} else {
 		// Union Gothic is licensed and not in the
@@ -58,40 +60,40 @@ func (g *kit) loadFonts() {
 		// the web page does (web/loading.js), and not
 		// puffed. Its own atlas of four letters would not
 		// do: raylib makes it too small for the \u00abr\u00bb.
-		g.logoFont = g.buttonFont
+		g.LogoFont = g.ButtonFont
 	}
 	// the atlas of the large score is as large as it is drawn
-	g.bigFont = loadFont(settings.DigitFontPath,
-		int32(math.Ceil(bigScoreSize*2)), []rune("0123456789%"),
-		g.digitFont)
+	g.BigFont = loadFont(settings.DigitFontPath,
+		int32(math.Ceil(float64(bigScore)*2)), []rune("0123456789%"),
+		g.DigitFont)
 	// the clef is drawn large: no smaller copies, which would let the white
 	// corner raylib keeps in every atlas bleed into it
 	if files.Exists("assets/fonts/Leland/Leland.otf") {
-		g.clefFont = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 256, []rune{0xE050}, 1)
-		rl.SetTextureFilter(g.clefFont.Texture, rl.FilterBilinear)
+		g.ClefFont = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 256, []rune{0xE050}, 1)
+		rl.SetTextureFilter(g.ClefFont.Texture, rl.FilterBilinear)
 		// a large copy for painting the puffy name, so it is never enlarged; 1024, since at some sizes
 		// (300, 360, 1200) the rasterizer cuts the bottom of the clef's tail
-		g.clefBig = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 1024, []rune{0xE050}, 1)
-		rl.SetTextureWrap(g.clefFont.Texture, rl.WrapClamp)
+		g.ClefBig = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 1024, []rune{0xE050}, 1)
+		rl.SetTextureWrap(g.ClefFont.Texture, rl.WrapClamp)
 	}
-	measureText = g.textWidth
+	MeasureText = g.TextWidth
 }
 
-// textIn draws s in the given font, scaled like all text.
-func (g *kit) textIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
-	rl.DrawTextEx(f, g.tr(s), rl.NewVector2(x, y), size*look.TextScale(), 0, color)
+// TextIn draws s in the given font, scaled like all text.
+func (g *Kit) TextIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
+	rl.DrawTextEx(f, g.Tr(s), rl.NewVector2(x, y), size*look.TextScale(), 0, color)
 }
 
-// drawLetters draws s as it is, never put into another language: for
+// DrawLetters draws s as it is, never put into another language: for
 // a text already in its language and drawn a piece at a time. A piece
 // can be a word of its own in the word list: the lone h of «this» was
 // the tone H, and came out as B, «tBis» (Sak 213).
-func drawLetters(f rl.Font, s string, x, y, size float32, c rl.Color) {
+func DrawLetters(f rl.Font, s string, x, y, size float32, c rl.Color) {
 	rl.DrawTextEx(f, s, rl.NewVector2(x, y), size*look.TextScale(), 0, c)
 }
 
-func (g *kit) widthIn(f rl.Font, s string, size float32) float32 {
-	return measure(f, g.tr(s), size*look.TextScale())
+func (g *Kit) WidthIn(f rl.Font, s string, size float32) float32 {
+	return Measure(f, g.Tr(s), size*look.TextScale())
 }
 
 // widthKey names a text in a font.
@@ -106,8 +108,8 @@ type widthKey struct {
 // it fits cost nothing. Each measurement is a call into raylib.
 var widths = map[widthKey]float32{}
 
-// measure is what rl.MeasureTextEx(f, s, size, 0).X gives, to the bit.
-func measure(f rl.Font, s string, size float32) float32 {
+// Measure is what rl.MeasureTextEx(f, s, size, 0).X gives, to the bit.
+func Measure(f rl.Font, s string, size float32) float32 {
 	k := widthKey{f.Texture.ID, s}
 	w, ok := widths[k]
 	if !ok {
@@ -117,22 +119,22 @@ func measure(f rl.Font, s string, size float32) float32 {
 	return w * (size / float32(f.BaseSize))
 }
 
-func (g *kit) centredIn(f rl.Font, s string, cx, y, size float32, color rl.Color) {
-	g.textIn(f, s, cx-g.widthIn(f, s, size)/2, y, size, color)
+func (g *Kit) CentredIn(f rl.Font, s string, cx, y, size float32, color rl.Color) {
+	g.TextIn(f, s, cx-g.WidthIn(f, s, size)/2, y, size, color)
 }
 
-// title draws a title in Union Gothic.
-func (g *kit) title(s string, x, y, size float32, color rl.Color) {
-	g.textIn(g.titleFont, s, x, y, size, color)
+// Title draws a Title in Union Gothic.
+func (g *Kit) Title(s string, x, y, size float32, color rl.Color) {
+	g.TextIn(g.TitleFont, s, x, y, size, color)
 }
 
-// digits draws a score or a count in the dot font.
-func (g *kit) digits(s string, x, y, size float32, color rl.Color) {
-	g.textIn(g.digitFont, s, x, y, size, color)
+// Digits draws a score or a count in the dot font.
+func (g *Kit) Digits(s string, x, y, size float32, color rl.Color) {
+	g.TextIn(g.DigitFont, s, x, y, size, color)
 }
 
-// gehorSize is the size of the name on the home screen: larger than other titles.
-func gehorSize() float32 {
+// GehorSize is the size of the name on the home screen: larger than other titles.
+func GehorSize() float32 {
 	switch {
 	case look.Touch && look.Portrait():
 		return look.ReadDial("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
@@ -147,41 +149,41 @@ func gehorSize() float32 {
 // clef and the letters are of one build.
 const logoFontPath = "assets/fonts/hus/UnionGothic-Logo.ttf"
 
-// gehorSpace is a staff space of the clef in the name at a size: half the
+// GehorSpace is a staff space of the clef in the name at a size: half the
 // height of the «e», so the E line lies on the baseline and the H line on
 // the top of the «e».
-func (g *kit) gehorSpace(size float32) float32 {
-	scale := size * look.TextScale() / float32(g.logoFont.BaseSize)
-	return rl.GetGlyphAtlasRec(g.logoFont, 'e').Height * scale * 0.97 / 2
+func (g *Kit) GehorSpace(size float32) float32 {
+	scale := size * look.TextScale() / float32(g.LogoFont.BaseSize)
+	return rl.GetGlyphAtlasRec(g.LogoFont, 'e').Height * scale * 0.97 / 2
 }
 
 // Leland's G clef, in staff spaces from its G line: 4.392 above and 2.632
 // below; a font em is four spaces, and raylib's size is the line height,
 // 4.024 em (see settings)
-const clefAbove, clefBelow = 4.392, 2.632
+const ClefAbove, ClefBelow = 4.392, 2.632
 
-// gehorAbove is how far the name reaches above its baseline: the clef's top.
-func (g *kit) gehorAbove(size float32) float32 {
-	return (1 + clefAbove) * g.gehorSpace(size)
+// GehorAbove is how far the name reaches above its baseline: the clef's top.
+func (g *Kit) GehorAbove(size float32) float32 {
+	return (1 + ClefAbove) * g.GehorSpace(size)
 }
 
-// drawGehor writes the name with a G clef for its G, on the baseline base.
+// DrawGehor writes the name with a G clef for its G, on the baseline base.
 // The clef is sized and placed by its own staff: the E line lies on the
 // baseline and the H line on the top of the «e», so its curl is exactly
 // the height of the small letters beside it; its tail hangs below. Between
 // the clef's ink and the «e»'s is the same distance as between the ink of
 // any two letters.
-// drawGehorStaff draws the staff the name's clef sits on, across within,
+// DrawGehorStaff draws the staff the name's clef sits on, across within,
 // following its round corners c:
 // five lines a clef's space apart, the E line on the letters' baseline.
 // Round the letters «ehør» the lines are rubbed out, so they stand free on
 // paper, the colour behind them; only the clef sits on the staff.
-func (g *kit) drawGehorStaff(within rl.Rectangle, c look.Corners, x, base, size float32, paper rl.Color, final bool) {
-	if g.clefFont.Texture.ID == 0 || g.logoFont.Texture.ID == 0 {
+func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners, x, base, size float32, paper rl.Color, final bool) {
+	if g.ClefFont.Texture.ID == 0 || g.LogoFont.Texture.ID == 0 {
 		return
 	}
-	space := g.gehorSpace(size)
-	thick := g.staffThick()
+	space := g.GehorSpace(size)
+	thick := g.StaffThick()
 	// how far in the curve of a corner of radius r is, dy from its end
 	in := func(r, dy float32) float32 {
 		if dy >= r || r <= 0 {
@@ -213,7 +215,7 @@ func (g *kit) drawGehorStaff(within rl.Rectangle, c look.Corners, x, base, size 
 	g.drawPuffed(parts, space, look.InkFill)
 	// the rubbing out: the letters drawn in the paper's colour, a little
 	// wider all round (0.315 of a space until 2026-12-08, 30 % thinner now)
-	p := g.gehorParts(x, base, size, g.logoFont, g.clefFont)
+	p := g.GehorParts(x, base, size, g.LogoFont, g.ClefFont)
 	r := space * 0.22
 	g.drawLogoHalo(p.text, p.textSize, r, paper)
 }
@@ -223,7 +225,7 @@ func (g *kit) drawGehorStaff(within rl.Rectangle, c look.Corners, x, base, size 
 // frame draws one picture instead of 49 lines of text. The texture
 // lies on whole pixels, and the letters in it keep their place within
 // a pixel, so the picture is the same as drawn letter by letter.
-func (g *kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
+func (g *Kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 	paper rl.Color) {
 	k := logoK()
 	padPx := r + 4
@@ -238,7 +240,7 @@ func (g *kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 	key := [6]float32{textSize, r, k, colBits, fx, fy}
 	h := &g.logoHalo
 	if h.tex.ID == 0 || h.key != key {
-		m := rl.MeasureTextEx(g.logoFont, "ehør", textSize, 0)
+		m := rl.MeasureTextEx(g.LogoFont, "ehør", textSize, 0)
 		cw, ch := m.X+2*padPx, m.Y+2*padPx
 		tw := int32(math.Ceil(float64(cw*k))) + 1
 		th := int32(math.Ceil(float64(ch*k))) + 1
@@ -269,9 +271,9 @@ func (g *kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 			a := float64(i) * math.Pi / 24
 			d := rl.NewVector2(ox+r*float32(math.Cos(a)),
 				oy+r*float32(math.Sin(a)))
-			rl.DrawTextEx(g.logoFont, "ehør", d, textSize, 0, paper)
+			rl.DrawTextEx(g.LogoFont, "ehør", d, textSize, 0, paper)
 		}
-		rl.DrawTextEx(g.logoFont, "ehør", rl.NewVector2(ox, oy),
+		rl.DrawTextEx(g.LogoFont, "ehør", rl.NewVector2(ox, oy),
 			textSize, 0, paper)
 		rl.PopMatrix()
 		rl.EndBlendMode()
@@ -287,14 +289,14 @@ func (g *kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 	rl.DrawTexturePro(t, src, dst, rl.Vector2{}, 0, rl.White)
 }
 
-// staffThick is how thick the lines of the name's staff are drawn:
+// StaffThick is how thick the lines of the name's staff are drawn:
 // a clef's space × 0.16, as the web page's loading picture has it. What stands on that staff,
 // like the bar of the day's goal, is drawn as thin.
-func (g *kit) staffThick() float32 { return max(1, g.gehorSpace(gehorSize())*0.16) }
+func (g *Kit) StaffThick() float32 { return max(1, g.GehorSpace(GehorSize())*0.16) }
 
-func (g *kit) drawGehor(x, base, size float32, color rl.Color) {
-	if g.clefFont.Texture.ID == 0 || g.logoFont.Texture.ID == 0 {
-		g.title("Gehør", x, base-size*look.TextScale()*0.8, size, color)
+func (g *Kit) DrawGehor(x, base, size float32, color rl.Color) {
+	if g.ClefFont.Texture.ID == 0 || g.LogoFont.Texture.ID == 0 {
+		g.Title("Gehør", x, base-size*look.TextScale()*0.8, size, color)
 		return
 	}
 	if t, l, ok := g.puffyLogo(size, color); ok {
@@ -303,26 +305,26 @@ func (g *kit) drawGehor(x, base, size float32, color rl.Color) {
 			rl.NewRectangle(x+l.X, base+l.Y, l.Width, l.Height), rl.Vector2{}, 0, rl.White)
 		return
 	}
-	p := g.gehorParts(x, base, size, g.logoFont, g.clefFont)
+	p := g.GehorParts(x, base, size, g.LogoFont, g.ClefFont)
 	for _, d := range []float32{-p.bold, -p.bold / 2, 0, p.bold / 2, p.bold} {
-		rl.DrawTextCodepoint(g.clefFont, 0xE050, rl.NewVector2(p.clef.X+d, p.clef.Y), p.clefSize, color)
+		rl.DrawTextCodepoint(g.ClefFont, 0xE050, rl.NewVector2(p.clef.X+d, p.clef.Y), p.clefSize, color)
 	}
-	rl.DrawTextEx(g.logoFont, "ehør", p.text, p.textSize, 0, color)
+	rl.DrawTextEx(g.LogoFont, "ehør", p.text, p.textSize, 0, color)
 }
 
-// gehorParts is where the parts of the name go for a baseline at (x, base):
+// GehorParts is where the parts of the name go for a baseline at (x, base):
 // where the clef and the letters are drawn, at what sizes, and the box of
 // all the ink. It is measured from the fonts given, so the same layout can
 // be drawn on the screen or painted into an image.
-type gehorParts struct {
+type GehorParts struct {
 	clef           rl.Vector2 // where the clef is drawn from (as DrawTextCodepoint)
 	clefSize, bold float32
 	text           rl.Vector2 // where «ehør» is drawn from
 	textSize       float32
-	ink            rl.Rectangle
+	Ink            rl.Rectangle
 }
 
-func (g *kit) gehorParts(x, base, size float32, f, cf rl.Font) gehorParts {
+func (g *Kit) GehorParts(x, base, size float32, f, cf rl.Font) GehorParts {
 	scale := size * look.TextScale() / float32(f.BaseSize)
 	e := rl.GetGlyphInfo(f, 'e')
 	hh := rl.GetGlyphInfo(f, 'h')
@@ -345,11 +347,11 @@ func (g *kit) gehorParts(x, base, size float32, f, cf rl.Font) gehorParts {
 	text := rl.NewVector2(inkRight+gap-float32(e.OffsetX)*scale, base-baseFromTop)
 	ts := size * look.TextScale()
 	right := text.X + rl.MeasureTextEx(f, "ehør", ts, 0).X
-	top, bottom := gLine-clefAbove*space, gLine+clefBelow*space
-	return gehorParts{
+	top, bottom := gLine-ClefAbove*space, gLine+ClefBelow*space
+	return GehorParts{
 		clef: rl.NewVector2(cx, gLine-fs/2), clefSize: fs, bold: bold,
 		text: text, textSize: ts,
-		ink: rl.NewRectangle(x, top, right-x, bottom-top),
+		Ink: rl.NewRectangle(x, top, right-x, bottom-top),
 	}
 }
 
@@ -361,12 +363,12 @@ var puffedCache = map[string]puffed{}
 // loading picture (web/loading.js): a cushion 0.35 of a staff space deep,
 // smoothed over 0.05 of one; space is the staff space. The picture is
 // painted once, at twice the size it is drawn, and kept.
-func (g *kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
+func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 	depth := space * 0.35
 	if len(parts) == 0 {
 		return
 	}
-	box := union(parts...)
+	box := look.Union(parts...)
 	key := fmt.Sprint(parts, space, ink, look.Dark)
 	p, ok := puffedCache[key]
 	if !ok {

@@ -38,7 +38,7 @@ func (g *Game) scoreChipRect(stars rl.Rectangle) rl.Rectangle {
 func (g *Game) scoreChip(stars rl.Rectangle) (rl.Rectangle, float32) {
 	shown := fmt.Sprint(max(g.juice.score, 0))
 	width := func(size float32) float32 {
-		digits := g.widthIn(g.digitFont, shown, size)
+		digits := g.WidthIn(g.DigitFont, shown, size)
 		return scoreGlyph() + 12 + digits + 2*18
 	}
 	right := stars.X - look.Pad
@@ -178,7 +178,7 @@ func (g *core) warmStep(c int, base rl.Rectangle, round look.Corners) bool {
 	if _, made := material.FaceFor(base, round, kind); made {
 		return true
 	}
-	if _, ok := embossFonts[kind]; !ok && g.digitFont.Texture.ID != 0 {
+	if _, ok := embossFonts[kind]; !ok && g.DigitFont.Texture.ID != 0 {
 		g.embossFont(kind)
 		return true
 	}
@@ -250,18 +250,18 @@ func (g *Game) scoreLayout(box rl.Rectangle, gr float32, s string,
 // digitInk is where the ink of the number s at size begins and ends,
 // from where it is drawn: its first glyph's left edge and its last
 // glyph's right edge, without the empty room the font keeps round them.
-func (g *kit) digitInk(s string, size float32) (left, right float32) {
-	f := g.digitFont
+func (g *core) digitInk(s string, size float32) (left, right float32) {
+	f := g.DigitFont
 	rs := []rune(s)
 	if len(rs) == 0 || f.BaseSize == 0 {
-		return 0, g.widthIn(f, s, size)
+		return 0, g.WidthIn(f, s, size)
 	}
 	k := size * look.TextScale() / float32(f.BaseSize)
 	first := rl.GetGlyphInfo(f, rs[0])
 	last := rl.GetGlyphInfo(f, rs[len(rs)-1])
 	end := float32(last.OffsetX + last.Image.Width)
 	slack := (float32(last.AdvanceX) - end) * k
-	return float32(first.OffsetX) * k, g.widthIn(f, s, size) - slack
+	return float32(first.OffsetX) * k, g.WidthIn(f, s, size) - slack
 }
 
 var noteInks = map[int][2]float32{}

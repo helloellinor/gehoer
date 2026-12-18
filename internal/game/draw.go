@@ -65,7 +65,7 @@ func (g *Game) drawExercise() {
 	// is coming.
 	fx, feedbackY := g.feedbackSpot(textEnd)
 	if g.minorKey {
-		g.textHalo("vesle ...", fx, feedbackY, 26, look.Muted)
+		g.TextHalo("vesle ...", fx, feedbackY, 26, look.Muted)
 	}
 
 	locked := !g.answered && now < g.unlockAt
@@ -137,11 +137,11 @@ const labelSize = 28
 // drawLabel writes a tone name in the foot of the band, under the staff and
 // under the lowest ledger line a note can need, so nothing but notes stands
 // on the staff.
-func (g *kit) drawLabel(word string, band rl.Rectangle, color rl.Color) {
+func (g *core) drawLabel(word string, band rl.Rectangle, color rl.Color) {
 	if word == "" {
 		return
 	}
-	g.textCentered(word, band.X+band.Width/2, band.Y+band.Height-labelSize-12, labelSize, color)
+	g.TextCentered(word, band.X+band.Width/2, band.Y+band.Height-labelSize-12, labelSize, color)
 }
 
 func (g *Game) drawReviewDone() {
@@ -153,19 +153,19 @@ func (g *Game) drawReviewDone() {
 		control.Draw(g, backButton, look.ButtonFill, look.Ink, true)
 	}
 	if g.cards.Count() == 0 {
-		g.textCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)
-		g.textCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", look.ScreenWidth/2, 350, 22, look.Muted)
+		g.TextCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)
+		g.TextCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", look.ScreenWidth/2, 350, 22, look.Muted)
 		return
 	}
-	g.textCentered("Ferdig for no", look.ScreenWidth/2, 260, 40, look.Ink)
+	g.TextCentered("Ferdig for no", look.ScreenWidth/2, 260, 40, look.Ink)
 	if g.total > 0 {
 		// the words turned before the numbers go in: «av» is «of» here
-		done := fmt.Sprintf(g.tr("%d av %d rette i denne økta."),
+		done := fmt.Sprintf(g.Tr("%d av %d rette i denne økta."),
 			g.right, g.total)
-		g.textCentered(done, look.ScreenWidth/2, 330, 26, look.Ink)
+		g.TextCentered(done, look.ScreenWidth/2, 330, 26, look.Ink)
 	}
 	if soonest, ok := g.cards.Soonest(); ok {
-		g.textCentered("Neste kort er klart "+drill.InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
+		g.TextCentered("Neste kort er klart "+drill.InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
 	}
 }
 

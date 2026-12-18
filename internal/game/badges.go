@@ -20,7 +20,7 @@ func drawStarOf(cx, cy, r float32, n int) {
 // starChipRect is the star box fitted to what is in it, with the common gap
 // on each side and room for its corner curve; its right edge stays put.
 func (g *core) starChipRect(b control.Button) rl.Rectangle {
-	w := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
+	w := g.WidthIn(g.DigitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	right := b.Rect.X + b.Rect.Width
 	r := b.Rect
 	r.Width = w + 2*look.Pad + max(b.Corners[1], b.Corners[2])*(1-0.7071)
@@ -31,7 +31,7 @@ func (g *core) starChipRect(b control.Button) rl.Rectangle {
 func (g *Game) drawStarChip(b control.Button) {
 	count := fmt.Sprint(g.progress.Stars)
 	const size, r = 30, 18
-	w := g.widthIn(g.digitFont, count, size) + 2*r + 12
+	w := g.WidthIn(g.DigitFont, count, size) + 2*r + 12
 	b.Rect = g.starChipRect(b)
 	// the chip swells when a won star lands in it
 	f := swell(look.Seconds()-g.juice.starLandAt, 0.16)
@@ -43,7 +43,7 @@ func (g *Game) drawStarChip(b control.Button) {
 	x := b.Rect.X + inL + (b.Rect.Width-inL-inR-w)/2
 	cy := b.Rect.Y + b.Rect.Height/2
 	drawStarOf(x+r, cy, r, g.progress.Stars)
-	g.digits(count, x+2*r+12, cy-size*look.TextScale()/2, size, look.Ink)
+	g.Digits(count, x+2*r+12, cy-size*look.TextScale()/2, size, look.Ink)
 }
 
 // listenBubble draws «Lytt» before a title whose text is drawn at y in
@@ -54,25 +54,25 @@ func (g *Game) drawStarChip(b control.Button) {
 // the dark.
 func (g *core) listenBubble(x, y float32, f rl.Font, size float32) float32 {
 	ts, dot, w, h := g.listenBubbleSize(f, size)
-	mid := y + g.capOffsetIn(f, size) + g.capHeight(f, size)/2
+	mid := y + g.CapOffsetIn(f, size) + g.CapHeight(f, size)/2
 	frame := rl.NewRectangle(x+dot/2, mid-h/2+dot/2, w-dot, h-dot)
 	drawDotFrame(frame, dot, dot, look.Ink)
 	// the letters' ink in the middle of the frame
-	df := g.digitFont
-	top := mid - (g.capHeight(df, ts)+g.descent(df, "Lytt", ts))/2
-	g.textIn(df, "Lytt", x+dot*1.5-g.inkLeft(df, "Lytt", ts), top-g.capOffsetIn(df, ts), ts, look.Ink)
-	return w + g.capHeight(f, size)*0.5
+	df := g.DigitFont
+	top := mid - (g.CapHeight(df, ts)+g.Descent(df, "Lytt", ts))/2
+	g.TextIn(df, "Lytt", x+dot*1.5-g.InkLeft(df, "Lytt", ts), top-g.CapOffsetIn(df, ts), ts, look.Ink)
+	return w + g.CapHeight(f, size)*0.5
 }
 
 // listenBubbleSize is the text size, the dots' spacing, and the width and
 // height of the «Lytt» frame before a title in font f at size.
 func (g *core) listenBubbleSize(f rl.Font, size float32) (ts, dot, w, h float32) {
-	df := g.digitFont
+	df := g.DigitFont
 	// its capitals as tall as the title's: the word stands as large as it
-	ts = size * g.capHeight(f, size) / max(1, g.capHeight(df, size))
-	dot = g.capHeight(df, ts) * 0.3
-	inkW := g.widthIn(df, "Lytt", ts) - g.inkLeft(df, "Lytt", ts)
-	inkH := g.capHeight(df, ts) + g.descent(df, "Lytt", ts)
+	ts = size * g.CapHeight(f, size) / max(1, g.CapHeight(df, size))
+	dot = g.CapHeight(df, ts) * 0.3
+	inkW := g.WidthIn(df, "Lytt", ts) - g.InkLeft(df, "Lytt", ts)
+	inkH := g.CapHeight(df, ts) + g.Descent(df, "Lytt", ts)
 	// a dot's air round the letters, then the dots, half a dot each side
 	return ts, dot, inkW + 3*dot, inkH + 3*dot
 }
@@ -80,7 +80,7 @@ func (g *core) listenBubbleSize(f rl.Font, size float32) (ts, dot, w, h float32)
 // listenBubbleWidth is the room the frame takes, with the gap after it.
 func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
 	_, _, w, _ := g.listenBubbleSize(f, size)
-	return w + g.capHeight(f, size)*0.5
+	return w + g.CapHeight(f, size)*0.5
 }
 
 // drawDotFrame draws a rounded frame of round dots along r's edge, step

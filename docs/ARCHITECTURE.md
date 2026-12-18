@@ -64,7 +64,7 @@ The frame, the screens, the state:
     lesson.go      a lesson or a review starts, goes on and ends
     exercise.go, pianoinput.go   input on the exercise screen and the piano
     playback.go    the question is played and its names are said
-    core.go, kit.go  what every screen shares
+    core.go        what every screen shares (with internal/kit)
     screens.go     the screens and which is shown
     loop*.go       the frame loop on each platform
     view.go        the canvas, scaling, the pointer, panels
@@ -86,7 +86,7 @@ The screens:
     draw.go            the exercise screen
     lessonlist.go      the rows of the menus and the lesson list
     exercisebuttons.go   the answer and control buttons
-    menuheader.go, badges.go, lettering.go   the header, its chips, text
+    menuheader.go, badges.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
     settings.go   settings
     collection.go         the collection of medals
@@ -101,17 +101,17 @@ Notes, the piano, text:
     staff.go, staffblock.go   the staff and its notes
     piano3d.go     the 3D piano in the exercise (its model and shader:
                    internal/piano)
-    fonts.go       the fonts, text, the metal ink
-    kit.go (tr), settings.go (toggleLang)   the language shown,
-                   kit.tongue (the languages: internal/localization)
+    settings.go (toggleLang)   the language shown, Kit.Tongue (the
+                   languages: internal/localization)
     voice.go       the recorded voice and its words on screen
+
+(The fonts, text and the name: internal/kit.)
 
 The look of the game's own parts (the material itself is
 internal/material; colours, sizes and the theme internal/look;
 buttons internal/control; sparks and the clock band internal/effects):
 
     satin.go, metalface.go   the metal of the score chips
-    puffylogo.go   the logo
 
 Reward and habit:
 
@@ -147,8 +147,8 @@ and `_touch.go` are the two layouts.
 ## The other packages
 
 From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano`, `effects` and `drill` build on them; `game` uses
-them all.
+`control`, `piano`, `effects`, `kit` and `drill` build on them; `game`
+uses them all.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -160,6 +160,16 @@ them all.
     internal/piano         the 3D piano's model and shader
     internal/effects       the sparks of a right answer and the clock
                            band, drawn by shaders
+    internal/kit           what every screen draws and sounds with
+                           (Kit, which the game's core embeds):
+                           kit.go       the fonts, the engraver, the
+                                        player and its clips; Tr
+                           fonts.go     loading the fonts, the name
+                                        on the home screen
+                           lettering.go text: measured, centred,
+                                        wrapped (wrap.go)
+                           puffylogo.go, cuttag.go   the puffed name
+                                        and the tag beside it
     internal/drill         what is practised, without drawing:
                            programs.go  the kinds of question
                                         (Kind, Shapes) and the lessons
@@ -233,7 +243,7 @@ The routes are listed at the top of `main.go` and `classes.go`.
 ## The texts the player sees
 
 The texts are written in nynorsk where they are used, as string
-literals. `g.tr` (internal/game/kit.go) gives a text in the language
+literals. `g.Tr` (internal/kit/kit.go) gives a text in the language
 shown, through `Language.Tr` (internal/localization/lang.go):
 
 1. The catalog, `internal/localization/catalog_texts.go`, holds each text

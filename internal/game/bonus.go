@@ -41,8 +41,8 @@ var bonusResults = [...]string{bonusWon: "stjerne", bonusSlow: "sein", bonusWron
 
 // noteNames gives the names of tone t in the language shown
 // (localization.NoteNames).
-func (k *kit) noteNames(t tone) []string {
-	return k.tongue.NoteNames(t.diatonic, t.accidental)
+func (k *core) noteNames(t tone) []string {
+	return k.Tongue.NoteNames(t.diatonic, t.accidental)
 }
 
 // PreviewBonus opens free practice with the first question answered right, so
@@ -92,7 +92,7 @@ func (g *Game) updateBonus(now float64) {
 	}
 	for _, c := range typed {
 		r := unicode.ToLower(c)
-		if g.tongue.IsNamePrefix(b.typed + string(r)) {
+		if g.Tongue.IsNamePrefix(b.typed + string(r)) {
 			b.typed += string(r)
 			b.last = now
 			keyHeard = true // a letter of a note name: taken

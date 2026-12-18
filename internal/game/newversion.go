@@ -44,7 +44,7 @@ func (g *core) newerButton() control.Button {
 	if NewerBusy() {
 		label = "Hentar …"
 	}
-	w := g.textWidth("Ny versjon", 22) + 2*look.Pad
+	w := g.TextWidth("Ny versjon", 22) + 2*look.Pad
 	if !look.Touch {
 		h := float32(44)
 		right := g.macStatusRowLeft() - macGap

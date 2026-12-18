@@ -248,7 +248,7 @@ func (g *Game) countMastery(k drill.Kind, shape int, bass, right bool) {
 	st := sayStyle{color: r.colour, size: 48, level: 3}
 	g.speak("Ny medalje!", st, func() {
 		c := g.juice.flashC
-		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, look.Shade(r.colour, 1.3), look.Star}, look.Seconds(), g.twinkle)
+		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, look.Shade(r.colour, 1.3), look.Star}, look.Seconds(), g.Twinkle)
 		buzz(hapticHeavy)
 	})
 	g.speak(r.name+": "+name, sayStyle{color: r.colour, size: 36, mute: true})
@@ -290,8 +290,8 @@ func (g *core) drawCollectionPage() {
 		g.drawMenuHeader("Samling", "", true)
 		area = menuArea()
 	} else {
-		g.title("Samling", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		g.Title("Samling", look.Margin, macTitleY(g.TitleFont, macMenuTitle), macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
 		area = rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin, look.ScreenHeight-20-macRowTop)
 	}
 	ts := look.TextScale()
@@ -336,24 +336,24 @@ func (g *core) drawCollectionPage() {
 		// one size for the names of a box: the largest at which all fit
 		size := min(float32(22), rowH/ts*0.5)
 		for s := range drill.HeardOf(drill.Kind(k)) {
-			for size > 12 && g.textWidth(drill.HeardOf(drill.Kind(k))[s].Name, size)+2*r+gap*1.8 > colW {
+			for size > 12 && g.TextWidth(drill.HeardOf(drill.Kind(k))[s].Name, size)+2*r+gap*1.8 > colW {
 				size--
 			}
 		}
 		look.DrawShape(box, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.ButtonFill)
-		g.textIn(g.buttonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22, look.Ink)
+		g.TextIn(g.ButtonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22, look.Ink)
 		if hasBass(drill.Kind(k)) {
 			// the bass clef's one medal, on the title's line at the right
 			label := "F-nøkkel"
 			cy := box.Y + gap*0.6 + 11*ts
-			w := g.textWidth(label, size)
+			w := g.TextWidth(label, size)
 			x := box.X + box.Width - gap - w - 2*r - gap*0.8
 			g.medalBall(x+r, cy, r, g.bassMedal())
 			ink := look.Ink
 			if g.bassMedal() == medalNone {
 				ink = look.Muted
 			}
-			g.text(label, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
+			g.Text(label, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
 		}
 		for s := range drill.HeardOf(drill.Kind(k)) {
 			x := box.X + gap + float32(s/perCol)*colW
@@ -364,7 +364,7 @@ func (g *core) drawCollectionPage() {
 				ink = look.Muted
 			}
 			g.medalBall(x+r, cy, r, level)
-			g.text(drill.HeardOf(drill.Kind(k))[s].Name, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
+			g.Text(drill.HeardOf(drill.Kind(k))[s].Name, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
 		}
 	}
 }
@@ -407,7 +407,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 	counts := []int{gold, silver - gold, bronze - silver}
 	var w float32
 	for _, n := range counts {
-		w += 2*r + 8 + g.widthIn(g.digitFont, fmt.Sprint(n), size)
+		w += 2*r + 8 + g.WidthIn(g.DigitFont, fmt.Sprint(n), size)
 	}
 	if maxW > 0 && w+2*2.5*r > maxW {
 		// too narrow for the numbers beside: each under its medal, the
@@ -427,7 +427,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 				material.DrawSugarBall(cx, y+rr, rr, look.Faint, false)
 			}
 			num := fmt.Sprint(n)
-			g.digits(num, cx-g.widthIn(g.digitFont, num, ns)/2, y+2*rr+3, ns, ink)
+			g.Digits(num, cx-g.WidthIn(g.DigitFont, num, ns)/2, y+2*rr+3, ns, ink)
 		}
 		return
 	}
@@ -441,8 +441,8 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 			material.DrawSugarBall(x+r, cy, r, look.Faint, false)
 		}
 		num := fmt.Sprint(n)
-		g.digits(num, x+2*r+8, y, size, ink)
-		x += 2*r + 8 + g.widthIn(g.digitFont, num, size) + between
+		g.Digits(num, x+2*r+8, y, size, ink)
+		x += 2*r + 8 + g.WidthIn(g.DigitFont, num, size) + between
 	}
 }
 

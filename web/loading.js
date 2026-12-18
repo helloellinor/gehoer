@@ -2,7 +2,7 @@
 // climbing up it, a note for every eighth of the download; when the game is
 // ready, the staff turns into the name. Each part is blown up like a
 // cushion from its edges and lit from the top left, as the puffy name in
-// the game (internal/game/puffylogo.go); the work is done in a thread of its own
+// the game (internal/kit/puffylogo.go); the work is done in a thread of its own
 // (puff-worker.js), and every movement is a transform or a fade, which
 // the browser draws smoothly however busy the page is.
 
@@ -194,7 +194,7 @@ export async function start(box) {
   // right end of the staff to the left: ahead of it the staff and the notes
   // still stand, behind it «ehør» already does; at the same time, with the
   // same timing, the name slides to the middle, so all of it arrives there
-  // together. «ehør» is laid as the game lays its name (internal/game/fonts.go,
+  // together. «ehør» is laid as the game lays its name (internal/kit/fonts.go,
   // gehorParts): a staff space is half the height of the «e», the G line a
   // space above the letters' baseline (here the bottom line), and the clef
   // as far from the «e» as one letter from the next. It resolves when done.
