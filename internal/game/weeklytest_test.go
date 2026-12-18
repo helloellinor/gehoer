@@ -108,5 +108,23 @@ func weeklyTestTaken() string {
 	if g.weeklyTestDue() || g.reviewReady() {
 		return "due again the same day"
 	}
+
+	// the answers: kept with the score, and shown on a page of their
+	// own, the wrong one with what was answered
+	kept := g.progress.WeeklyTests[0].Answers
+	if len(kept) != 3 || kept[2].Asked == kept[2].Chosen ||
+		kept[0].Asked != kept[0].Chosen {
+		return fmt.Sprintf("answers kept: %v", kept)
+	}
+	if len(g.weeklyTestPipButtons()) != 3 ||
+		len(g.weeklyTestAnswerRows()) != 3 {
+		return "no ball or row for every question"
+	}
+	g.playWeeklyTestAnswer(2) // the wrong one: the difference
+	if !g.answered || g.compare == nil {
+		return "a wrong answer's row does not play the difference"
+	}
+	g.screen = screenWeeklyTestAnswers
+	g.drawWeeklyTestAnswers() // draws without a fault
 	return ""
 }

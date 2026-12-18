@@ -18,6 +18,7 @@ var screenNames = [...]string{
 	screenCollection: "collection", screenGameOver: "game_over",
 	screenSettings: "settings", screenRhythm: "rhythm",
 	screenStep: "step", screenKeySig: "key_sig",
+	screenWeeklyTestAnswers: "weekly_test_answers",
 }
 
 // fpsSpan is how long the frames are counted for each mark, seconds.

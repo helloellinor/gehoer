@@ -6,6 +6,8 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Vekeprøve: once a week the first gjentaking begins with a test, like an
@@ -34,10 +36,15 @@ type weeklyTest struct {
 	shapes []int  // the intervals asked, in the order asked
 	at     int    // the question now asked, in shapes
 	right  []bool // per question answered, told at the end only
+	chosen []int  // per question answered: the interval chosen
 	// after it, for the board: it is over, and last week's score
 	done    bool
 	last    drill.WeeklyTest
 	hadLast bool
+	// the answers page: the row lit by a ball tapped on the board (-1
+	// none), and where the board drew its balls
+	lit    int
+	pipsAt rl.Vector2
 }
 
 // weeklyTestShapes are the intervals the test asks: every interval with
@@ -103,6 +110,7 @@ func (g *Game) answerWeeklyTest(choice int) {
 	g.chosen = choice
 	right := choice == g.q.choice
 	t.right = append(t.right, right)
+	t.chosen = append(t.chosen, g.lesson.Choices[choice])
 	g.record()
 	t.at++
 	if t.at < len(t.shapes) {
@@ -126,7 +134,13 @@ func (g *Game) endWeeklyTest() {
 		}
 	}
 	t.last, t.hadLast = g.progress.LastWeeklyTest()
-	g.progress.RecordWeeklyTest(g.right, g.total)
+	answers := make([]drill.WeeklyTestAnswer, len(t.chosen))
+	for i, c := range t.chosen {
+		answers[i] = drill.WeeklyTestAnswer{Asked: t.shapes[i],
+			Chosen: c}
+	}
+	g.progress.RecordWeeklyTest(answers)
+	t.lit = -1
 	g.gainQuiet(basePoints*g.right, look.ScreenWidth/2, 300,
 		look.Seconds())
 	t.on, t.done = false, true
