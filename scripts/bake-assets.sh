@@ -28,7 +28,7 @@ sed -i '' "s/wasm.Struct(\*collisionPoint)/wasm.StructPort(*collisionPoint)/" "$
 cp web/rlgl_ekstra.go "$P/raylib/"
 # Shader as raylib lays it out in its memory: its pointer is four bytes
 # there, not Go's eight. Laid out the Go way, raylib read its locations
-# from the padding, nothing, and a shader set from Go (internal/game/timeband.go)
+# from the padding, nothing, and a shader set from Go (internal/effects/timeband.go)
 # drew with no matrix.
 R="$P/raylib/raylib.go"
 grep -q '^	// Shader locations array$' "$R" && grep -q '^	Locs \*int32$' "$R" ||

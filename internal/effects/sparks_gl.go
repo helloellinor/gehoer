@@ -1,6 +1,6 @@
 //go:build !js
 
-package game
+package effects
 
 import (
 	"gehoer/internal/look"
@@ -16,9 +16,9 @@ var (
 	sparkState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// loadSparkShader builds the sparks' shader, once (warm, or the first
+// LoadSparkShader builds the sparks' shader, once (warm, or the first
 // spark).
-func loadSparkShader() {
+func LoadSparkShader() {
 	if sparkState != 0 {
 		return
 	}
@@ -30,7 +30,7 @@ func loadSparkShader() {
 }
 
 func drawDotsShader() bool {
-	loadSparkShader()
+	LoadSparkShader()
 	if sparkState < 0 {
 		return false
 	}
