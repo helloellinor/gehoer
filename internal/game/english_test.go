@@ -98,4 +98,17 @@ func TestPunctuation(t *testing.T) {
 			}
 		}
 	}
+	// lines said that are not in voiceTexts, as the boards' (scoreboard.go)
+	for _, k := range []string{"Ein gong til?", "Vidare til korta?",
+		"Ferdig for no.", "Du treng 80 %.", "Kjapp deg!", "Kvint"} {
+		for _, s := range spokenOf(k) {
+			bad := strings.Contains(s, "!.") ||
+				strings.Contains(s, "?.") ||
+				strings.HasSuffix(s, "..") ||
+				!strings.ContainsAny(s[len(s)-1:], ".!?")
+			if bad {
+				t.Errorf("%q: %q", k, s)
+			}
+		}
+	}
 }
