@@ -39,7 +39,42 @@
       px(k.paddingRight), px(k.paddingBottom), px(k.paddingLeft),
       screen.width, screen.height, devicePixelRatio || 1, apple, lang());
   };
-  Module.onRuntimeInitialized = () => { ready = true; state(); };
+  // The voice comes after the game has started (Sak 257): 14 MB in
+  // some 600 small files would hold the loading picture up for long on
+  // a phone. The chosen language's come first, then the rest, four at
+  // a time, from stemme/ beside the page (build-wasm.sh). A line whose
+  // recording has not come yet is left unsaid, as one with none.
+  const voice = async () => {
+    let names;
+    try {
+      const res = await fetch('stemme/liste.txt');
+      if (!res.ok) return;
+      names = (await res.text()).split('\n').filter(Boolean);
+    } catch { return; }
+    const want = globalThis.gehoerSpraak?.() ??
+      ['nynorsk', 'bokmål', 'english'][lang()];
+    const mine = (n) => want === 'english' ? n.startsWith('en-') :
+      !n.startsWith('en-') && (want === 'bokmål' || !n.startsWith('bm-'));
+    try { FS.mkdirTree('/assets/stemme'); } catch {}
+    const fetchAll = async (list) => {
+      let i = 0;
+      const one = async () => {
+        while (i < list.length) {
+          const n = list[i++];
+          try {
+            const res = await fetch('stemme/' + n);
+            if (res.ok) FS.writeFile('/assets/stemme/' + n,
+              new Uint8Array(await res.arrayBuffer()));
+          } catch {}
+        }
+      };
+      await Promise.all([one(), one(), one(), one()]);
+      Module._gehoer_voice_came(); // the game unpacks them ahead
+    };
+    await fetchAll(names.filter(mine));
+    await fetchAll(names.filter((n) => !mine(n)));
+  };
+  Module.onRuntimeInitialized = () => { ready = true; state(); voice(); };
   dark.addEventListener('change', state);
   for (const t of ['resize', 'orientationchange', 'languagechange'])
     addEventListener(t, state);

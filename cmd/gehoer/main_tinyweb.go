@@ -69,6 +69,16 @@ func slideNow(x, y float32) {
 	}
 }
 
+// voiceArrived: the voice's recordings have come, after the game began
+// (web/wasm/platform.js, voice).
+//
+//export gehoer_voice_arrived
+func voiceArrived() {
+	if game.VoiceArrived != nil {
+		game.VoiceArrived()
+	}
+}
+
 func main() {}
 
 var g *game.Game

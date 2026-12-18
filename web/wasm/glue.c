@@ -187,9 +187,8 @@ EM_JS(void, gehoer_storage_set, (const char *key, const char *v, int n), {
 	localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
 });
 
-EM_JS(void, gehoer_storage_append, (const char *key, const char *v, int n), {
-	var k = UTF8ToString(key);
-	localStorage.setItem(k, (localStorage.getItem(k) || "") + UTF8ToString(v, n));
+EM_JS(void, gehoer_storage_remove, (const char *key), {
+	localStorage.removeItem(UTF8ToString(key));
 });
 
 // The program's files, for Go (internal/files/cfs_tinyweb.go): built here, with
@@ -274,6 +273,13 @@ EMSCRIPTEN_KEEPALIVE void gehoer_finger(float x, float y, int down) {
 EMSCRIPTEN_KEEPALIVE void gehoer_back(void) { page_state.back++; }
 
 void gehoer_running(void) { running = 1; }
+
+// the voice's recordings have come (platform.js, voice): the game hands
+// them to the thread that unpacks them ahead
+void gehoer_voice_arrived(void); // cmd/gehoer/main_tinyweb.go
+EMSCRIPTEN_KEEPALIVE void gehoer_voice_came(void) {
+	if (running) gehoer_voice_arrived();
+}
 int gehoer_dark(void) { return page_state.dark; }
 int gehoer_apple(void) { return page_state.apple; }
 int gehoer_lang(void) { return page_state.lang; }
