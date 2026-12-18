@@ -22,6 +22,22 @@ const (
 	leastPerLevel = 3
 )
 
+// headStartLevels: a run still starts at level 1, but the levels more
+// than this many below the player's best pass after one right answer,
+// quietly, so a returning player is soon where there is something to
+// learn. Until 2026-12-18 every level asked 3 to 6 right answers in
+// every run: a player at level 12 spent some 30 answers far above 85 %
+// right, too easy to learn from (docs/learning-loop-research.md,
+// recommendation 5). Everyone climbs the same ladder, so the records
+// stay comparable. To go back, set it to a large number (99).
+const headStartLevels = 3
+
+// inHeadStart reports whether level (from 0) is part of a run's head
+// start, for a player whose best level is best (from 1, 0 for none).
+func inHeadStart(level, best int) bool {
+	return level < best-1-headStartLevels
+}
+
 // blitzLadder is the order the intervals come in, one step per level, as in
 // the interval program. After all twelve, downwards and together follow.
 var blitzLadder = [][]int{
@@ -192,13 +208,16 @@ func (g *Game) setBlitzLevel() {
 
 // blitzRight counts a right answer, and goes up a level: after
 // rightPerLevel right answers, or sooner, from leastPerLevel on, when ARTS
-// has nothing left to bring back (drill.Spacing.Learnt).
+// has nothing left to bring back (drill.Spacing.Learnt). A level of the
+// head start goes after one, and the next comes quietly.
 func (g *Game) blitzRight(now float64) {
 	b := &g.blitz
 	b.rights++
 	b.levelRights++
-	if b.levelRights < leastPerLevel || (b.levelRights < rightPerLevel &&
-		!b.spacing.Learnt(g.lesson.Choices)) {
+	warm := inHeadStart(b.level, g.progress.BestLevel)
+	if !warm && (b.levelRights < leastPerLevel ||
+		(b.levelRights < rightPerLevel &&
+			!b.spacing.Learnt(g.lesson.Choices))) {
 		return
 	}
 	b.levelRights = 0
@@ -210,6 +229,12 @@ func (g *Game) blitzRight(now float64) {
 	}
 	if b.lives < maxLives {
 		b.lives++
+	}
+	if inHeadStart(b.level, g.progress.BestLevel) {
+		// still in the head start: the title swells, nothing is said
+		b.levelAt = now
+		buzz(hapticTick)
+		return
 	}
 	_, cy := g.staffCentre()
 	text := fmt.Sprintf("Nivå %d", b.level+1)
