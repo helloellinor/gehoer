@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"math"
 	"math/rand"
@@ -52,8 +53,8 @@ type blitz struct {
 	chased   bool // the voice has said the record is close
 	bass     bool // this question stands in the bass clef (blitzBass)
 
-	// by interval: its last answer in this run, for ARTS (spacing.go)
-	spacing map[int]spaced
+	// by interval: its last answer in this run, for ARTS (drill)
+	spacing drill.Spacing
 }
 
 // blitzChoices are the intervals of a level, in interval order.
@@ -192,13 +193,13 @@ func (g *Game) setBlitzLevel() {
 
 // blitzRight counts a right answer, and goes up a level: after
 // rightPerLevel right answers, or sooner, from leastPerLevel on, when ARTS
-// has nothing left to bring back (spacing.go: learnt).
+// has nothing left to bring back (drill.Spacing.Learnt).
 func (g *Game) blitzRight(now float64) {
 	b := &g.blitz
 	b.rights++
 	b.levelRights++
 	if b.levelRights < leastPerLevel || (b.levelRights < rightPerLevel &&
-		!b.learnt(g.lesson.Choices)) {
+		!b.spacing.Learnt(g.lesson.Choices)) {
 		return
 	}
 	b.levelRights = 0
@@ -277,7 +278,7 @@ func (g *Game) timeOut(now float64) {
 	g.streak = 0
 	g.blitzWrong(now)
 	g.tune(false, g.lesson.Choices[g.q.choice], -1)
-	g.blitz.spaceAfter(g.lesson.Choices[g.q.choice], false, 0, g.total)
+	g.blitz.spacing.After(g.lesson.Choices[g.q.choice], false, 0, g.total)
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	if g.blitz.lives <= 0 {

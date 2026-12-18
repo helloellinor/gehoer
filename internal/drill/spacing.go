@@ -1,4 +1,6 @@
-package game
+// Package drill is what an exercise is made of, apart from how it is
+// drawn: how the questions are spaced.
+package drill
 
 // Spacing inside a blitz run (Sak 243), by ARTS: adaptive response-
 // time-based sequencing (Mettler, Massey & Kellman 2011; Mettler &
@@ -28,6 +30,12 @@ const (
 	artsD = 2   // enforced delay, questions
 )
 
+// Spacing is the last answer to each interval in a run. The zero
+// Spacing is ready to use.
+type Spacing struct {
+	last map[int]spaced
+}
+
 // spaced is the last answer to an interval in this run.
 type spaced struct {
 	at      int     // the run's answer count when it was answered
@@ -35,14 +43,14 @@ type spaced struct {
 	thought float64 // thinking time after the tones, seconds
 }
 
-// spaceAfter keeps the answer to interval asked. answered is how many
+// After keeps the answer to interval asked. answered is how many
 // answers the run has had, this one with them.
-func (b *blitz) spaceAfter(asked int, right bool, thought float64,
+func (s *Spacing) After(asked int, right bool, thought float64,
 	answered int) {
-	if b.spacing == nil {
-		b.spacing = map[int]spaced{}
+	if s.last == nil {
+		s.last = map[int]spaced{}
 	}
-	b.spacing[asked] = spaced{at: answered, wrong: !right,
+	s.last[asked] = spaced{at: answered, wrong: !right,
 		thought: thought}
 }
 
@@ -62,38 +70,38 @@ func (s spaced) priority(answered int) float64 {
 	return artsA * (n - artsD) * artsB * math.Log(rt/artsR)
 }
 
-// dueOf is the choice of pool (choice numbers into choices) with the
+// Due is the choice of pool (choice numbers into choices) with the
 // highest priority above 0; ok false when there is none.
-func (b *blitz) dueOf(pool, choices []int, answered int) (int, bool) {
+func (s *Spacing) Due(pool, choices []int, answered int) (int, bool) {
 	best, top := 0, 0.0
 	for _, c := range pool {
-		s, seen := b.spacing[choices[c]]
+		a, seen := s.last[choices[c]]
 		if !seen {
 			continue
 		}
-		if p := s.priority(answered); p > top {
+		if p := a.priority(answered); p > top {
 			best, top = c, p
 		}
 	}
 	return best, top > 0
 }
 
-// learnt reports whether ARTS has nothing left to bring back among
+// Learnt reports whether ARTS has nothing left to bring back among
 // choices: each was asked in this run, its last answer right and
 // quicker than r, so its priority never rises above 0.
-func (b *blitz) learnt(choices []int) bool {
+func (s *Spacing) Learnt(choices []int) bool {
 	for _, c := range choices {
-		s, seen := b.spacing[c]
-		if !seen || s.wrong || s.thought >= artsR {
+		a, seen := s.last[c]
+		if !seen || a.wrong || a.thought >= artsR {
 			return false
 		}
 	}
 	return true
 }
 
-// held reports whether interval is inside its enforced delay: asked
+// Held reports whether interval is inside its enforced delay: asked
 // less than D questions ago.
-func (b *blitz) held(interval, answered int) bool {
-	s, seen := b.spacing[interval]
-	return seen && answered-s.at < artsD
+func (s *Spacing) Held(interval, answered int) bool {
+	a, seen := s.last[interval]
+	return seen && answered-a.at < artsD
 }
