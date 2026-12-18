@@ -186,6 +186,13 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Avslutt spelet",
+		nn:  "Avslutt spelet",
+		nb:  "Avslutt spillet",
+		en:  "End game",
+	},
+
+	{
 		key: "Hopp over bonus",
 		nn:  "Hopp over bonus",
 		nb:  "Hopp over bonus",
