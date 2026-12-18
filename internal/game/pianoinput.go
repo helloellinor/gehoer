@@ -51,6 +51,11 @@ func (g *Game) pianoRight(p int) bool {
 // a second away. That frame then takes the tap without sounding it again.
 var TapNow func(rl.Vector2)
 
+// VoiceArrived is called when recordings of the voice have come after
+// the game began (the browser fetches them then, web/wasm/platform.js):
+// those of the language now chosen are unpacked ahead.
+var VoiceArrived func()
+
 // Finger, set by the browser on a phone (cmd/gehoer/main_web_touch.go), is where the
 // finger is, in window pixels, and whether it is down: as the page saw it
 // last, not as raylib passes it on, which lagged a sliding finger.

@@ -55,15 +55,31 @@ async function post(path, body) {
 }
 const challenge = async () => fromB64((await post("utfordring")).utfordring);
 
-// savedFiles gathers every file the game has saved
-function savedFiles() {
-  const files = {};
+// savedKeys is every entry the game has saved, parts too
+function savedKeys() {
+  const keys = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(SAVED_PREFIX)) files[k] = localStorage.getItem(k);
+      if (k?.startsWith(SAVED_PREFIX)) keys.push(k);
     }
   } catch {}
+  return keys;
+}
+
+// savedFiles gathers every file the game has saved. A log grows in
+// parts, "k", "k#1", "k#2" … (internal/files/parts.go): they are joined
+// here, in order, so the server keeps each file whole.
+function savedFiles() {
+  const files = {}, parts = {};
+  for (const k of savedKeys()) {
+    const m = /^(.*)#(\d+)$/.exec(k);
+    if (m) (parts[m[1]] ??= [])[+m[2]] = read(k) ?? "";
+    else files[k] = read(k);
+  }
+  for (const [k, list] of Object.entries(parts)) {
+    files[k] = (files[k] ?? "") + list.join("");
+  }
   return files;
 }
 
@@ -196,7 +212,7 @@ async function fetchProgress(session) {
   if (!res.ok) return false;
   const { filer } = await res.json();
   if (!filer || typeof filer !== "object") return false;
-  for (const k of Object.keys(savedFiles())) {
+  for (const k of savedKeys()) {
     try { localStorage.removeItem(k); } catch {}
   }
   for (const [name, content] of Object.entries(filer)) {

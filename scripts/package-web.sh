@@ -23,14 +23,17 @@ mkdir -p "$OUT/finger" "$OUT/mus" "$OUT/piano"
 TINYWEB_THREADS=1 TINYWEB_TOUCH=1 scripts/build-wasm.sh >/dev/null
 F=build/tinyweb-trad-ut-touch
 cp "$F/index.js" "$F/index.wasm" "$OUT/finger/"
-# the fonts, the pictures and the recordings: the same for both, once
+# the fonts and the pictures: the same for both, once; the voice beside
+# them, fetched after the game has started (web/wasm/platform.js)
 cp "$F/index.data" "$OUT/"
+cp -R "$F/stemme" "$OUT/stemme"
 TINYWEB_THREADS=1 scripts/build-wasm.sh >/dev/null
 M=build/tinyweb-trad-ut
 cp "$M/index.js" "$M/index.wasm" "$OUT/mus/"
 
 # a new name for every build, so a browser never runs an old one
 V=$(cat "$OUT/finger/index.wasm" "$OUT/mus/index.wasm" "$OUT/index.data" \
+	"$OUT"/stemme/* \
 	web/wasm/start.js web/wasm/funnel.js web/loading.js web/account.js \
 	web/index.html web/teacher.html |
 	shasum | cut -c1-12)
