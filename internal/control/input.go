@@ -57,9 +57,6 @@ var (
 	keyUpAt = map[int32]float64{}
 )
 
-// FrameTaps are this frame's taps on the canvas.
-func FrameTaps() []rl.Vector2 { return frameTaps }
-
 // BeginFrame takes in this frame's fingers and clicks. The piano is
 // forgotten until the exercise says where it lies again.
 func BeginFrame() {

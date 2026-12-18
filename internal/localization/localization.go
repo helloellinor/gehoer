@@ -13,17 +13,6 @@ func (k KeySignature) String() string {
 	return k.Tonic + "-" + k.Mode
 }
 
-// NoteName represents a note with its letter name and accidental
-type NoteName struct {
-	Letter     string // C, D, E, F, G, A, H, B (B is used for Hb in Norwegian)
-	Accidental string // "", "ess", "iss", "essess", "ississ"
-}
-
-// String returns the string representation of the note name
-func (n NoteName) String() string {
-	return n.Letter + n.Accidental
-}
-
 // Localization holds all localized strings and note systems
 type Localization struct {
 	Language      string
@@ -438,14 +427,6 @@ func (l *Localization) GetIntervalName(semitones int) string {
 // GetKeySignatures returns all available key signatures
 func (l *Localization) GetKeySignatures() []KeySignature {
 	return l.KeySignatures
-}
-
-// Global localization instance
-var Loc *Localization
-
-// InitLocalization initializes the global localization with a key signature
-func InitLocalization(keyTonic, keyMode string) {
-	Loc = NewNynorskLocalization(keyTonic, keyMode)
 }
 
 // ---- the names of notes, keys and intervals, in each language ----
