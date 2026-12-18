@@ -226,7 +226,7 @@ func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last 
 
 // PreviewStats fills the log with made-up answers and opens the page.
 func (g *Game) PreviewStats() {
-	now := time.Now()
+	now := drill.Now()
 	for i := 0; i < 300; i++ {
 		s := rand.Intn(12)
 		c := s

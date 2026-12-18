@@ -3,9 +3,9 @@ package game
 import (
 	"fmt"
 	"math"
-	"time"
 
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -279,7 +279,7 @@ func (g *core) updateSettings() {
 func (g *Game) PreviewSettings() { g.screen = screenSettings }
 
 // reviewReady reports whether any card is due, so repetition can start.
-func (g *core) reviewReady() bool { return g.cards.DueCount(time.Now()) > 0 }
+func (g *core) reviewReady() bool { return g.cards.DueCount(drill.Now()) > 0 }
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {

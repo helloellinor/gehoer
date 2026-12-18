@@ -477,7 +477,7 @@ func (g *Game) startReview() {
 	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
 	g.results = nil
 	// one session is a handful of cards, so it has an end in sight
-	g.reviewTotal = min(g.cards.DueCount(time.Now()), reviewSize)
+	g.reviewTotal = min(g.cards.DueCount(drill.Now()), reviewSize)
 	g.startRun()
 	g.screen = screenExercise
 	g.nextReview()
@@ -486,7 +486,7 @@ func (g *Game) startReview() {
 // nextReview asks the card that has been due the longest. The choices are
 // all shapes of that kind met so far.
 func (g *Game) nextReview() {
-	id, ok := g.cards.NextDue(time.Now())
+	id, ok := g.cards.NextDue(drill.Now())
 	if len(g.results) >= g.reviewTotal {
 		ok = false // the session is done; the rest wait for the next
 	}
@@ -1099,7 +1099,7 @@ func (g *Game) sendBonus(now float64) {
 	}
 	g.onBonus(b.state, look.Seconds())
 	g.cards.LogBonus(drill.BonusRecord{
-		Time:   time.Now(),
+		Time:   drill.Now(),
 		Shape:  g.lesson.Choices[g.q.choice],
 		Style:  int(g.style),
 		Root:   g.q.tones[0].diatonic,
@@ -1136,7 +1136,7 @@ func (g *Game) record() {
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
 	g.cards.Log(drill.AnswerRecord{
-		Time:    time.Now(),
+		Time:    drill.Now(),
 		Kind:    int(g.kind),
 		Shape:   played,
 		Chosen:  g.lesson.Choices[g.chosen],

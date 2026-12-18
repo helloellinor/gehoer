@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"math"
-	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -191,7 +190,7 @@ func (g *Game) reviewBoard() bool { return g.total > 0 }
 // as balls.
 func (g *Game) drawReviewBoard() {
 	again, home := gameOverButtons()
-	due := g.cards.DueCount(time.Now())
+	due := g.cards.DueCount(drill.Now())
 	lines := []string{"Ferdig for no."}
 	if due > 0 {
 		lines = []string{"Ein gong til?"}
@@ -216,7 +215,7 @@ func (g *Game) updateReviewBoard() {
 	case escape() || control.Pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case (enter() || keyHit(rl.KeySpace) || control.Pressed(again)) && g.cards.DueCount(time.Now()) > 0:
+	case (enter() || keyHit(rl.KeySpace) || control.Pressed(again)) && g.cards.DueCount(drill.Now()) > 0:
 		g.startReview()
 	}
 }
