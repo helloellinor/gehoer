@@ -12,6 +12,7 @@ package files
 int gehoer_storage_len(const char *key);
 void gehoer_storage_get(const char *key, char *buf, int n);
 void gehoer_storage_set(const char *key, const char *val, int n);
+void gehoer_storage_append(const char *key, const char *val, int n);
 */
 import "C"
 
@@ -58,8 +59,12 @@ func WriteSaved(path string, data []byte) {
 		C.int(len(data)))
 }
 
-// AppendSaved adds data to the end of a saved file.
+// AppendSaved adds data to the end of a saved file without copying the
+// existing contents back through Go memory.
 func AppendSaved(path string, data []byte) {
-	old, _ := ReadSaved(path)
-	WriteSaved(path, append(old, data...))
+	if len(data) == 0 {
+		return
+	}
+	C.gehoer_storage_append(cstr(path), (*C.char)(unsafe.Pointer(&data[0])),
+		C.int(len(data)))
 }
