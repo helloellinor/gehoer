@@ -17,6 +17,7 @@ void gehoer_want_back(int want);
 import "C"
 
 import (
+	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 
@@ -28,8 +29,8 @@ import (
 // it is read from the program's own memory, at no cost to a frame.
 func prepare() {
 	look.DarkMode = func() bool { return C.gehoer_dark() != 0 }
-	game.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
-	game.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
+	drill.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
+	drill.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
 	// WindowSize is in the canvas's own pixels, so one each
 	look.DrawScale = func() float32 { return 1 }
 	// the back gesture and button: a step of the history

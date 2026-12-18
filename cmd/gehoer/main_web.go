@@ -8,6 +8,7 @@ import (
 	"unsafe"
 
 	"gehoer"
+	"gehoer/internal/drill"
 	"gehoer/internal/files"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
@@ -48,11 +49,11 @@ func prepare() (width, height int32) {
 	darkQuery := js.Global().Call("matchMedia", "(prefers-color-scheme: dark)")
 	look.DarkMode = func() bool { return darkQuery.Get("matches").Bool() }
 	// bokmål or nynorsk as the page found it: chosen before, or the browser's
-	game.SystemBokmal = func() bool {
+	drill.SystemBokmal = func() bool {
 		f := js.Global().Get("gehoerBokmal")
 		return f.Type() == js.TypeFunction && f.Invoke().Bool()
 	}
-	game.SystemEnglish = func() bool {
+	drill.SystemEnglish = func() bool {
 		f := js.Global().Get("gehoerEngelsk")
 		return f.Type() == js.TypeFunction && f.Invoke().Bool()
 	}
