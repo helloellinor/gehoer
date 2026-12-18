@@ -49,12 +49,68 @@ test from 2022 to 2025:
   numbers (UiT 2023: 1 of 11 passed both parts). Teachers meet
   students who cannot place notes on the treble staff or sing a
   third.
-- Bergby (NMH, 2013) found no significant link between the
-  admission test and later main-instrument exam results.
+- Bergby (NMH, 2013) found that admission results predict the
+  ear-training exam, and neither predicts the main-instrument
+  exam. Ear skills are their own skill: an instrumentalist can't
+  count on them coming along.
 
 For Gehør this is a warning. A player can pass the test and still
 struggle from the first week. Train hearing and singing hard; theory
 points come cheaply.
+
+### The 2017 test, task by task
+
+The full study is Tollefsen, Lilja & Gaustad (2025), chapter 2 of
+an open (CC BY) anthology. Its blueprint of the 2017 test:
+
+- 19 tasks, 100 points. 12 ear tasks give 44 points; 7 theory tasks
+  give 56. Ear tasks are 63% of the tasks but 44% of the points.
+- Melody (1a–l): major or minor and closing interval from audio,
+  intervals on the staff, keys and signatures, melody reading,
+  melody correction.
+- Harmony (2a–r): triads, then seventh chords, then inversions by
+  ear; name single chords; parallel keys; harmonic analysis on the
+  staff; short progressions by ear.
+- Rhythm (3a–k): rhythm reading, rhythm dictation by choosing
+  figures, metre by ear, rhythm correction, sound against notation,
+  metre in a score.
+
+96 first-year students at UiT and UiS (2022–24) had passed this test
+with an average of 78.7. The same students then took the older test
+with written dictation. Average 61 of 100 on its ear part; under
+half passed it. Of those who scored 80% or more on the 2017 test, at
+least 47% would have failed the old one. On the 2017 test they
+averaged 30 of 44 ear points and 48.5 of 56 theory points.
+
+Where those students failed, by share of points won on the old ear
+test (the hardest first):
+
+- melody correction: 29%
+- rhythm dictation: 32%
+- finding the tonic (grunntonebestemmelse): 44%
+- melodic dictation: 53%
+- closing melodic interval: 53%
+- rhythm correction: 55%
+- harmonic intervals: 64%
+- chord type and inversion: 67%
+- triad type: 75%
+- out-of-tune notes: 82%
+- major or minor: 84–97%
+- metre: 90%
+
+Old theory test: counterpoint line 18%, transposition and clefs
+23%, chorale harmonisation 29%, scales 43%, harmonic analysis 51%,
+chords and inversions 55%, intervals on the staff 68%.
+
+The same students scored 72% on selected-answer ear tasks and 55%
+on constructed ones. A Norwegian school study (Ravlo 2010, 275
+pupils) found the same gap, widest for the weakest pupils. When the
+alternatives are there, people recognise answers they could not
+have produced.
+
+The work to do is plain from this list: melody correction, rhythm
+dictation, the tonic and dictation. Major or minor and metre are
+mostly there already.
 
 ### The new test, ready February 2028
 
@@ -184,6 +240,21 @@ Gehør's Tonetrinn already trains scale degrees against a tonic.
 Syllables (do re mi, or numbers) give the ear a handle for each
 degree and make singing easier.
 
+Minor from do or from la? Music Theory Online held a symposium on
+this in 2021. Karpinski argues for do-based minor (the tonic is
+do in major and minor alike). Marvin adds the evidence: listeners,
+trained or not, hear one focal tone in parallel major and minor
+keys (Krumhansl's key profiles); the leading tone pulls to the
+tonic in both. With la-based minor you must hear the whole scale
+before you can name the final; with do-based minor you name it as
+soon as you hear the tonic. Scale-degree numbers (1 to 7) behave
+like do-based minor.
+
+How the tonic is found: rare intervals (the tritone, the semitone)
+locate you in the scale; so do frequency, the final note, the bass,
+and cadences. Pop songs built on loops can leave the tonic open
+on purpose. The test plays the tonic first, sometimes.
+
 ### Rhythm: pulse, subdivision, and words
 
 Mick Aspen Melby's guide for choir singers (2021) stacks rhythm in
@@ -201,13 +272,75 @@ or mark each beat in the score.
 For Gehør: rhythm reading and dictation should work beat by beat,
 with the eight beat-words as the alphabet, and a visible pulse.
 
+### What an untrained adult already has
+
+Bigand & Poulin-Charronnat (2006) reviewed what listeners without
+training can do. Through listening alone they build implicit
+knowledge of the tonal hierarchy, harmonic expectation and tension,
+close to musicians' on many tasks. Naming is what they lack; the
+review warns that naming tasks hide what people can hear. Musicians
+pull ahead on the finer points of the pitch hierarchy.
+
+For an adult learner this is good news, and it shapes the order of
+work: much of ear training is attaching names to distinctions the
+ear already makes. Early exercises can ask «same or different?»,
+«does it end at home?», «which sounds more tense?» before asking
+for a name.
+
+### Dictation: what happens and what predicts it
+
+Karpinski's model has four steps in order: hearing, memory,
+understanding, notation. Memory is held by extractive listening
+(picking out a part) and chunking. Two hearings should do for 12 to
+20 notes for a listener with little chunking skill.
+
+Nichols & Springer (2025, 34 music students): tonal working memory
+predicted dictation, and so did years of piano lessons and
+semesters of ear training. Verbal digit span, attention, auditory
+imagery and years on one's main instrument did not.
+
+Baker's dissertation: more notes per second and less tonal melodies
+are harder. More precisely, segments made of patterns the listener
+knows well are easy, whatever the style. Pattern knowledge grows
+with sight-singing.
+
+Paney (2016): telling students what to listen for, in words, made
+dictation worse. Pembrook: writing during or after listening made
+no difference.
+
+### Hearing the top and the bottom
+
+People hear the highest voice best; it holds from infancy (Marie &
+Trainor). Bass players narrow the gap after years. The test's
+inversion tasks ask for the bass, so it has to be trained, but
+after the top voice.
+
+### Inner hearing and singing
+
+Gates and Marvin (2021) list three ways to train inner hearing:
+learn common patterns, give each tone a name (syllables or
+numbers), and use the body: silent singing in the throat, imagined
+fingers on a keyboard. Imagining music lights up the motor areas
+that would play it; piano study helps inner hearing, which fits the
+finding that piano lessons predict dictation.
+
+Weak singers drift toward a comfortable pitch, and some sing back a
+sung model more easily than a piano one: hearing a voice primes the
+singing muscles. Gehør has a voice; it can sing the model.
+
+Self-judgment is unreliable. Trained sopranos overrated the pitch
+accuracy of their own singing; the better singers judged themselves
+better (Journal of Voice, 2021). Laypeople are fair judges of other
+people's singing (Larrouy-Maestri et al. 2015). A sing-back
+exercise needs a check from outside the singer.
+
 ### What lab research says about practice
 
 - Interleaving: learning six intervals mixed beat learning them in
   blocks, clearly so when learners had no reference songs or
-  singing to lean on (SMU study on melodic intervals). Learners
-  wrongly believed blocks worked better. Pavlik et al. (2013) found
-  the same for consonant and dissonant pairs.
+  singing to lean on (Wong, Chen & Lim 2021, Psychology of Music).
+  Learners wrongly believed blocks worked better. Pavlik et al.
+  (2013) found the same for consonant and dissonant pairs.
 - Spacing: helps, more so for larger intervals (Hua 2015). Gehør
   already spaces with ARTS (Mettler & Kellman 2014), a method built
   for perceptual categories.
@@ -245,29 +378,51 @@ Ordered by value for a player applying in 2027 or 2028.
 
 ### Close the gaps in the 2017 test (for 2027 applicants)
 
-From `docs/opptaksprove-nmh.md`, still missing:
+From `docs/opptaksprove-nmh.md`, still missing, ordered by where
+first-year students fail most (section 1):
 
-1. Melody correction: one wrong note per bar, tonic first.
-2. Rhythm dictation by dragging beat-words into bars.
-3. Time signature from sound, and bar lines into notation.
-4. Inversions by ear: which chord tone is in the bass.
-5. Chord quality by ear in context, then short progressions.
-6. Harmonic analysis with one simple system (Roman numerals on
+1. Melody correction (29%): one wrong note per bar, tonic first.
+2. Rhythm dictation (32%) by dragging beat-words into bars.
+3. Find the tonic (44%): hear a phrase, sing or pick home. Start
+   with melodies that end on it, then ones that don't, then a bass
+   line or cadence alone.
+4. Rhythm correction (55%), and sound against notation.
+5. Inversions by ear: which chord tone is in the bass.
+6. Chord quality by ear in context, then short progressions.
+7. Harmonic analysis with one simple system (Roman numerals on
    letter names, as Lilja proposes: Dm7b5 in C is IIm7b5).
-7. Major or minor for an interval; rhythm correction.
+8. Time signature from sound, bar lines into notation, major or
+   minor for an interval. Students already do well here (84–97%);
+   keep these short.
 
 ### Train what the 2028 test and the first year demand
 
-8. Write it yourself: melodic dictation in Danish steps (rhythm
+9. Write it yourself: melodic dictation in Danish steps (rhythm
    given, write pitches; pitches given, write rhythm; then both).
-9. Sing it back: hear a short melody or rhythm, sing or clap it,
-   then hear it again to check. No microphone needed; the player
-   judges, Gehør can ask «was it right?»
-10. Sing the bass: hear a chord, sing its lowest note, say root,
-    third or fifth (the Danish oral test).
-11. Sight-singing with tonic-do: tonic first, then a short line.
-12. Listening analysis of real music: style period, form, texture,
+   Order the melodies by Baker's findings: few notes per second,
+   clearly tonal, built of common patterns first.
+10. Sing it back, with a check from outside: the player can't judge
+    their own pitch. Without a microphone, Gehør can sing the model,
+    let the player sing, then play the model and a slightly wrong
+    version and ask which one they sang. That trains comparison
+    and is honest about what it measures. Real pitch checking
+    needs a microphone (an open decision).
+11. Sing the bass: hear a chord, sing its lowest note, say root,
+    third or fifth (the Danish oral test). Train the top voice
+    first.
+12. Sight-singing with syllables or numbers: tonic first, then a
+    short line.
+13. Listening analysis of real music: style period, form, texture,
     instrument, metre, major, minor or modal.
+
+### For the adult who starts late
+
+- Begin with judgements that need no names (same or different,
+  home or away, tense or calm). The ear already makes them.
+- Attach names afterwards, one family at a time, then mix.
+- Play piano in the exercises: Gehør has a keyboard. Piano
+  history predicts dictation, and fingers help inner hearing.
+- Use the sung voice for models to be sung back.
 
 ### Rules for how the exercises behave
 
@@ -290,9 +445,11 @@ From `docs/opptaksprove-nmh.md`, still missing:
 
 - The new test's task types will be set during 2026–27. Watch
   https://site.uit.no/opptakseksamen/ (phase 4).
-- The Tollefsen et al. 2025 article is in print; not read here.
-- Gro Shetelig Kruse's «Hører du?» was not found online; only
-  through Melby's quote.
+- Minor from do or from la: the research leans to do (or numbers);
+  Norwegian choir tradition uses la. A choice for Gehør's design.
+- A microphone for sing-back checks: a choice for Gehør's design.
+- Gro Shetelig Kruse, «Hører du?» (2000): a hørelære workbook with
+  two CDs for upper secondary (VK1, VK2). Only found second-hand.
 - The UiT appendix «Del 2 Fagstoff», content across all
   Scandinavian tests, was not in the published PDF.
 - NMH's Brage archive (Reitan 2006, «Gehørtrening i praksis») did
@@ -310,6 +467,7 @@ Admission tests:
 - UiT project «Opptaksprøvene i gehør og musikkteori»: https://site.uit.no/opptakseksamen/
 - Project plan (Tollefsen 2023): https://site.uit.no/opptakseksamen/wp-content/uploads/sites/516/2024/04/Prosjektbeskrivelse.pdf
 - Scandinavian test analysis (2025): https://site.uit.no/opptakseksamen/wp-content/uploads/sites/516/2025/10/analyse-av-opptaksprover-fra-andre-skandinaviske-land-sept-25-1.pdf
+- Tollefsen, Lilja & Gaustad (2025), the 2017 test evaluated (CC BY): https://doi.org/10.23865/cdf.269.ch2
 - Staff survey (2025): https://site.uit.no/opptakseksamen/wp-content/uploads/sites/516/2025/10/Rapport-fra-sporreundersokelse-var25-hjemmesideversjon-1.pdf
 - UiS ear-training conference 2023, links to tests across Europe: https://www.uis.no/en/research/ear-training-pedagogic-conference
 - Lilja, harmony analysis tasks: https://journals.uis.no/index.php/playspace/article/view/821
@@ -326,7 +484,13 @@ Pedagogy and psychology:
 - Melby (2021), «Bli bedre på å lese rytme», a PDF in the user's Downloads.
 - Tonika-do in Norway (SNL): https://snl.no/tonika-do-metoden
 - Svenska kyrkan on solmisation: https://www.svenskakyrkan.se/linkoping/solmisation
-- Learning melodic intervals, block or interleave: https://ink.library.smu.edu.sg/soss_research/4316
+- Wong, Chen & Lim (2021), block or interleave: https://doi.org/10.1177/0305735620922595
+- Bigand & Poulin-Charronnat (2006), untrained listeners: https://lead.ube.fr/publications/are-we-experienced-listeners-a-review-of-the-musical-capacities-that-do-not-depend-on-formal-musical-training/
+- Nichols & Springer (2025), what predicts dictation: https://pmc.ncbi.nlm.nih.gov/articles/PMC12341474/
+- Baker, Modeling Melodic Dictation: https://davidjohnbaker1.github.io/document/
+- Marvin (2021), response to Karpinski, Chenette and Gates: https://mtosmt.org/issues/mto.21.27.2/mto.21.27.2.marvin.pdf
+- Singers overrate their own pitch (2021): https://www.aesthetics.mpg.de/en/newsroom/news/news-article/article/hitting-the-right-note.html
+- Larrouy-Maestri et al. (2015), who judges singing: https://pmc.ncbi.nlm.nih.gov/articles/PMC4550346
 - Little, Cheng & Wright (2019): https://pmc.ncbi.nlm.nih.gov/articles/PMC6384134
 - Hua (2015), spacing in interval training: https://digitalcommons.memphis.edu/etd/1262
 - Chenette, What are the truly aural skills?: https://mtosmt.org/ojs/index.php/mto/article/view/613/149
