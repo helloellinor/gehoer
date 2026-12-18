@@ -69,8 +69,8 @@ What is practised:
     programs.go    the kinds of question and the lessons
     cards.go       one thing to recognise, and spaced repetition
     blitz.go       «Spel», the endless game with lives and a clock
-    spacing.go     inside a run: ARTS (Kellman), which interval comes
-                   next, by right/wrong and the time taken
+                   (which interval comes next inside a run:
+                   internal/drill)
     circleoffifths.go, fifthssignature.go   the circle of fifths
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
@@ -86,28 +86,27 @@ The screens:
     collection.go         the collection of medals
     statistics.go      statistics: right, wrong, mixed up
     scoreboard.go           the board at the end of a run
-    scroll.go           the scrolling lists
+    scroll.go           where the scrolling lists stand (the list
+                        itself: internal/control)
     loading.go         the loading picture
 
 Notes, the piano, text:
 
     staff.go, staffblock.go   the staff and its notes
-    piano3d.go, klaverskuggar*.go   the 3D piano and its shader
+    piano3d.go     the 3D piano in the exercise (its model and shader:
+                   internal/piano)
     fonts.go       the fonts, text, the metal ink
     kit.go (tr), settings.go (toggleLang)   the language shown,
                    kit.tongue (the languages: internal/localization)
     voice.go       the recorded voice and its words on screen
 
-The look («the studio's puffy material»):
+The look of the game's own parts (the material itself is
+internal/material; colours, sizes and the theme internal/look;
+buttons internal/control):
 
-    controls.go, button.go   buttons and boxes
-    puff*.go       the raised sticker and its shader
-    sukker*.go     the candy ball, heart and star
-    satin.go, metalface.go, metalshader.go   metal faces and digits
-    baked.go        pictures baked at build time, or made between frames
-    glow.go, gnistar*.go, timeband.go, trekantar*.go   glow, sparks,
-                   the clock band, triangles
-    theme.go        light and dark
+    satin.go, metalface.go   the metal of the score chips
+    puffylogo.go   the logo
+    sparks*.go, timeband.go   sparks, the clock band
 
 Reward and habit:
 
@@ -125,8 +124,8 @@ Tools built into the game:
 
     layouttool.go, panel.go, dials.go   the layout tool (scripts/layout-tool.sh)
     icon.go, candyicons.go        pictures for the icon and the chips
-    maal_*.go      timing of each part of a frame (a measuring build)
-    frysvakt*.go   the freeze watch on the Mac
+    freezewatch*.go   the freeze watch on the Mac
+    (timing of each part of a frame, a measuring build: internal/look)
 
 A file ending in `_js.go` is for the older browser build, `_gl.go` for
 every other; `_tinyweb.go` for the browser build with TinyGo; `_mac.go`
@@ -134,6 +133,19 @@ and `_touch.go` are the two layouts.
 
 ## The other packages
 
+From the bottom up: `look` and `material` know nothing of the game;
+`control`, `piano` and `drill` build on them; `game` uses them all.
+
+    internal/look          colours, sizes, the theme, the screen and
+                           its corners, the clock (look.Seconds, which
+                           cmd/preview stops), baked pictures
+    internal/control       buttons, their moods, panels and docks, the
+                           scrolling list, and the fingers, mouse and
+                           keys that press them (control.BeginFrame
+                           each frame)
+    internal/piano         the 3D piano's model and shader
+    internal/drill         inside a run: ARTS (Kellman), which interval
+                           comes next, by right/wrong and time taken
     internal/sound         the piano, the voice's clips, tones, and the
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
