@@ -189,6 +189,7 @@ func New() *Game {
 	}
 	g.warm() // shaders and the like, so none is made in mid-game
 	unpackVoice(g.Tongue)
+	VoiceArrived = func() { unpackVoice(g.Tongue) }
 	g.intro.loading(1)
 	g.scheduleReminder()
 	return g
