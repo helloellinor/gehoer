@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/localization"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -14,7 +15,7 @@ import (
 // collection and the voice live here. Game has one, so g.progress
 // and the rest are reached as before.
 type core struct {
-	Kit
+	kit.Kit
 
 	programs []drill.Program
 	groups   []drill.Group // the home cards with programs

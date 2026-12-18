@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -46,7 +47,7 @@ func controlSize() float32 {
 func rowControl(row rl.Rectangle) (rl.Rectangle, look.Corners) {
 	w := float32(0)
 	for _, v := range []string{"Lytt", "Nynorsk", "Bokmål", "På", "Av"} {
-		w = max(w, MeasureText(v, controlSize()))
+		w = max(w, kit.MeasureText(v, controlSize()))
 	}
 	w += 2 * controlSize()
 	in := min(14, row.Height*0.18)

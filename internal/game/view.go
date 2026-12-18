@@ -2,11 +2,11 @@ package game
 
 import (
 	"gehoer/internal/control"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 	"gehoer/internal/units"
 	"math"
-	"strings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -121,63 +121,21 @@ func headTitleSize() float32 {
 	return titleSize
 }
 
-// headerSub is the line under the header title as last drawn, and
-// MeasureText measures text as drawn; with them the header fits its lines.
+// headerSub is the line under the header title as last drawn; with it
+// the header fits its lines (kit.MeasureText measures them).
 var (
 	headerSub   string
 	headerNoSub bool // the header has the title alone, no line under it
 	headerBig   bool // a menu page with the title alone: the title is larger
-	MeasureText func(s string, size float32) float32
 )
 
-// subLines is how many lines g.wrapped breaks s into at the given width.
+// subLines is how many lines g.Wrapped breaks s into at the given width.
 func subLines(s string, size, width float32) int {
-	if MeasureText == nil {
+	if kit.MeasureText == nil {
 		return 1
 	}
-	return max(1, len(WrapLines(s, size, width)))
+	return max(1, len(kit.WrapLines(s, size, width)))
 }
-
-// WrapLines breaks s into lines no wider than width at size, a word at a
-// time. A text is asked for every frame, for its height and to be drawn:
-// it is broken once, and kept.
-func WrapLines(s string, size, width float32) []string {
-	key := lineKey{s, size, width, look.TextScale()}
-	if l, ok := wrapped[key]; ok {
-		return l
-	}
-	if len(wrapped) > 256 {
-		wrapped = map[lineKey][]string{}
-	}
-	var lines []string
-	line := ""
-	for _, word := range strings.Fields(s) {
-		c := word
-		if line != "" {
-			c = line + " " + word
-		}
-		if line != "" && MeasureText(c, size) > width {
-			lines = append(lines, line)
-			c = word
-		}
-		line = c
-	}
-	if line != "" {
-		lines = append(lines, line)
-	}
-	wrapped[key] = lines
-	return lines
-}
-
-// lineKey names a text broken into lines: the text, its size and width,
-// and the text scale, which changes how wide it is drawn. The language
-// changes it too: toggleLang empties wrapped.
-type lineKey struct {
-	s               string
-	size, width, ts float32
-}
-
-var wrapped = map[lineKey][]string{}
 
 // headerH is the height of the header panel lying down.
 const headerH = control.ControlH * look.Tritone // a tritone over a control: 141.4

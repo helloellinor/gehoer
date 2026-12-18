@@ -22,7 +22,7 @@ var embossFonts = map[material.FaceKind]rl.Font{}
 
 // embossFont is the digit font with its digits struck into the metal of
 // kind: the same glyphs in the same places, so a number is set as ever.
-func (g *Kit) embossFont(kind material.FaceKind) rl.Font {
+func (g *core) embossFont(kind material.FaceKind) rl.Font {
 	if f, ok := embossFonts[kind]; ok {
 		return f
 	}

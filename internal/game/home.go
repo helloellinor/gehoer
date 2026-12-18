@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -126,7 +127,7 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 	// the same room round the name on every side: as far down from the top
 	// to the clef's ink as in from the left to it, and as much again under
 	// the staff's lowest line (studio rule: corner concentricity)
-	size := GehorSize()
+	size := kit.GehorSize()
 	above := g.GehorAbove(size)
 	ink := g.GehorParts(0, 0, size, g.LogoFont, g.ClefFont).Ink // from (x, baseline)
 	L := g.logoX() + ink.X
@@ -215,8 +216,8 @@ func (g *core) homeTop() float32 {
 	}
 	if look.Touch && look.Portrait() {
 		// below the clef's tail and the buttons, which hang off the paper
-		sp := g.GehorSpace(GehorSize())
-		tail := nameTop + (ClefAbove+ClefBelow)*sp
+		sp := g.GehorSpace(kit.GehorSize())
+		tail := nameTop + (kit.ClefAbove+kit.ClefBelow)*sp
 		_, gear := g.homeColumn()
 		top = max(top, tail+look.Pad/2, gear.Y+gear.Height+look.Pad)
 	}
@@ -249,22 +250,22 @@ func (g *core) drawHome() {
 		// no panel behind the name: it stands on the page itself
 		x, base := g.logoAt(h, nameTop)
 		// the staff the clef sits on runs across the whole top bar
-		g.DrawGehorStaff(h.panel, h.corners, x, base, GehorSize(),
+		g.DrawGehorStaff(h.panel, h.corners, x, base, kit.GehorSize(),
 			look.Background, false)
-		g.DrawGehor(x, base, GehorSize(), look.InkFill)
-		g.drawBeta(x, base, GehorSize())
+		g.DrawGehor(x, base, kit.GehorSize(), look.InkFill)
+		g.drawBeta(x, base, kit.GehorSize())
 		// the stars and the streak in one chip, the gear by it, as upright
 		info, _ := g.homeColumn()
 		g.drawInfoChip(info)
 	} else {
 		_, nameTop := g.homeHeader()
-		base := nameTop + g.GehorAbove(GehorSize())
+		base := nameTop + g.GehorAbove(kit.GehorSize())
 		// the staff runs from the window's edge to just short of the status
 		end := g.macHomeStatusLeft() - macGap
 		// and it ends as a piece does, with a final barline
-		g.DrawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight), look.Corners{}, look.Margin, base, GehorSize(), look.Background, true)
-		g.DrawGehor(look.Margin, base, GehorSize(), look.InkFill)
-		g.drawBeta(look.Margin, base, GehorSize())
+		g.DrawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight), look.Corners{}, look.Margin, base, kit.GehorSize(), look.Background, true)
+		g.DrawGehor(look.Margin, base, kit.GehorSize(), look.InkFill)
+		g.drawBeta(look.Margin, base, kit.GehorSize())
 		g.drawMacHomeStatus()
 	}
 	if look.Touch && g.homeGroup < 0 && !g.atPerformance {

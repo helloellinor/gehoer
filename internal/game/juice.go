@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"math"
 
@@ -351,9 +352,9 @@ func (g *Game) drawJuice(now float64) {
 			}
 			// a light edge, to stand out over the staff
 			for _, d := range [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}} {
-				DrawLetters(font, shown, x+d[0], y+d[1], size, edge)
+				kit.DrawLetters(font, shown, x+d[0], y+d[1], size, edge)
 			}
-			DrawLetters(font, shown, x, y, size, c)
+			kit.DrawLetters(font, shown, x, y, size, c)
 			continue
 		}
 		if p.level >= 1 {

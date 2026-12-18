@@ -6,6 +6,7 @@ import (
 
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -22,9 +23,7 @@ func (g *core) toggleLang() {
 			break
 		}
 	}
-	// lines broken in the language before (wrapLines); the builtin
-	// clear is taken by the game's own (clear in view.go)
-	wrapped = map[lineKey][]string{}
+	kit.ForgetLines() // lines broken in the language before
 	g.progress.Lang = g.Tongue.Name
 	g.progress.Save()
 }
@@ -54,8 +53,8 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 		// bottom: its lower edge, the green bar, flush with that line's
 		// lower edge, so no line shows under the green
 		_, nameTop := g.homeHeader()
-		base := nameTop + g.GehorAbove(GehorSize())
-		line := base - g.GehorSpace(GehorSize()) + g.StaffThick()/2
+		base := nameTop + g.GehorAbove(kit.GehorSize())
+		line := base - g.GehorSpace(kit.GehorSize()) + g.StaffThick()/2
 		top = float32(math.Round(float64(line - ih)))
 	}
 	info = nudged("info", rl.NewRectangle(look.ScreenWidth-look.Pad-w, top, w, ih))

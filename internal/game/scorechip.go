@@ -250,7 +250,7 @@ func (g *Game) scoreLayout(box rl.Rectangle, gr float32, s string,
 // digitInk is where the ink of the number s at size begins and ends,
 // from where it is drawn: its first glyph's left edge and its last
 // glyph's right edge, without the empty room the font keeps round them.
-func (g *Kit) digitInk(s string, size float32) (left, right float32) {
+func (g *core) digitInk(s string, size float32) (left, right float32) {
 	f := g.DigitFont
 	rs := []rune(s)
 	if len(rs) == 0 || f.BaseSize == 0 {

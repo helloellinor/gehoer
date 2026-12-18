@@ -1,4 +1,7 @@
-package game
+// Package kit is what every screen of the game draws and sounds with:
+// the fonts and the text drawn in them, the name on the home screen, the
+// engraver, the player and its clips. It knows nothing of the game.
+package kit
 
 import (
 	"gehoer/internal/engraver"
@@ -10,9 +13,9 @@ import (
 )
 
 // Kit is what every screen draws and sounds with: the fonts, the
-// engraver, the player. It knows nothing of the game: a method on Kit
-// cannot reach the lesson, the score or the screen. Game has one, so
-// g.text and the rest are called as before.
+// engraver, the player. A method on Kit cannot reach the lesson, the
+// score or the screen. The game's core embeds one, so g.Text and the
+// rest are called on the game itself.
 type Kit struct {
 	Engraver *engraver.Engraver
 	Renderer renderer.Renderer
@@ -31,7 +34,7 @@ type Kit struct {
 	LogoFont   rl.Font // the name's own cut of Union Gothic
 	LogoBig    rl.Font // the same, large, for painting the puffy name
 	ClefBig    rl.Font // the clef, large, for the same
-	RhythmFont rl.Font // the rhythm's notes (rhythmnotes.go)
+	RhythmFont rl.Font // the rhythm's notes (game, rhythmnotes.go)
 	logoCache  map[[3]float32]puffed
 	logoHalo   struct {
 		key  [6]float32

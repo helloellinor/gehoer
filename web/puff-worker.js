@@ -1,6 +1,6 @@
 // Works out the puffy material for the loading picture (loading.js), in a
 // thread of its own, so the page never stops while a part is being puffed.
-// The recipe is the game's (internal/game/puffylogo.go): the shape is blown up like a
+// The recipe is the game's (internal/kit/puffylogo.go): the shape is blown up like a
 // balloon, round over every stroke, smoothed, and lit from the top left.
 //
 // In: the shape's coverage (alpha, one byte a pixel), its size, how deep
@@ -10,7 +10,7 @@
 
 // balloon solves ∇²u = −1 inside the mask, u = 0 outside it (2√u is the
 // height), by Gauss–Seidel from the answer on a grid half as fine: as
-// balloon in internal/game/puffylogo.go.
+// balloon in internal/kit/puffylogo.go.
 const BALLOON_LIFT = 0.7;
 function balloon(mask, w, h) {
   const u = new Float64Array(w * h);
@@ -224,7 +224,7 @@ onmessage = ({ data: { id, alpha, w, h, depth, r, ink, darkTheme, f0 } }) => {
   for (let i = 0; i < n; i++) { cover[i] = alpha[i] / 255; mask[i] = cover[i] >= 0.5; }
 
   // blown up like a balloon, at 0.7 of its full height (puffPixels in
-  // internal/game/puffylogo.go does the same); depth no longer shapes it
+  // internal/kit/puffylogo.go does the same); depth no longer shapes it
   let height = new Float64Array(n);
   if (f0) {
     // metal as the game's (pute, profile Kule): a quarter circle from the

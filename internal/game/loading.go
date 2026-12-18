@@ -4,6 +4,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/threads"
@@ -147,10 +148,10 @@ func (l *intro) fill(img *rl.Image, x, y, w, h float32) {
 // together, which in Leland is 4.024 em, and puts the baseline half way.
 func (l *intro) glyph(img *rl.Image, r rune, x, y float32) {
 	fs := 4 * introSpace * l.k * 4.024
-	PaintGlyphs(img, l.leland, []rune{r}, rl.NewVector2((x-introView.X)*l.k, (y-introView.Y)*l.k-fs/2), fs)
+	kit.PaintGlyphs(img, l.leland, []rune{r}, rl.NewVector2((x-introView.X)*l.k, (y-introView.Y)*l.k-fs/2), fs)
 }
 
-// puff paints a part and blows it up like the name (puffPixels), in a
+// puff paints a part and blows it up like the name (kit.PuffPixels), in a
 // goroutine, as the web page does it in a worker of its own.
 func (l *intro) puff(paint func(img *rl.Image), depth float64, smooth int) chan []color.RGBA {
 	done := make(chan []color.RGBA, 1)
@@ -201,7 +202,7 @@ func (l *intro) fontsLoaded(g *Game) {
 	textY := 4*introSpace - (float32(h.OffsetY)+hRec.Height)*scale // on the bottom line
 	textRight := textX + rl.MeasureTextEx(f, "ehør", size, 0).X
 
-	// the tag, as the game draws it (drawCutTag): a pill centred on the top
+	// the tag, as the game draws it (DrawCutTag): a pill centred on the top
 	// line with the word cut out of it
 	const stage = "alfa"
 	tagSize := float32(1.1 * introSpace)
@@ -212,13 +213,13 @@ func (l *intro) fontsLoaded(g *Game) {
 	S := float64(introSpace * l.k)
 	smooth := max(1, int(math.Round(float64(l.k)*0.6)))
 	letters := l.puff(func(img *rl.Image) {
-		PaintGlyphs(img, f, []rune("ehør"), rl.NewVector2((textX-introView.X)*l.k, (textY-introView.Y)*l.k), size*l.k)
+		kit.PaintGlyphs(img, f, []rune("ehør"), rl.NewVector2((textX-introView.X)*l.k, (textY-introView.Y)*l.k), size*l.k)
 	}, S*0.6, smooth)
 	tag := make(chan []color.RGBA, 1)
 	threads.Start(func() {
 		words := l.cover(func(img *rl.Image) {
 			at := rl.NewVector2((tagX+(tagW-rl.MeasureTextEx(g.ButtonFont, stage, tagSize, 0).X)/2-introView.X)*l.k, (-tagSize/2-introView.Y)*l.k)
-			PaintGlyphs(img, g.ButtonFont, []rune(stage), at, tagSize*l.k)
+			kit.PaintGlyphs(img, g.ButtonFont, []rune(stage), at, tagSize*l.k)
 		})
 		// the pill, reckoned, its edge soft over one pixel; the word taken out
 		cover := make([]float64, l.w*l.h)
@@ -241,7 +242,7 @@ func (l *intro) fontsLoaded(g *Game) {
 			a := float64(c.A) / 255
 			u := px[i]
 			mix := func(top, under uint8) uint8 { return uint8(float64(top)*a + float64(under)*(1-a) + 0.5) }
-			px[i] = RGBA8(mix(c.R, u.R), mix(c.G, u.G), mix(c.B, u.B), uint8(math.Min(255, float64(c.A)+float64(u.A)*(1-a)+0.5)))
+			px[i] = kit.RGBA8(mix(c.R, u.R), mix(c.G, u.G), mix(c.B, u.B), uint8(math.Min(255, float64(c.A)+float64(u.A)*(1-a)+0.5)))
 		}
 		l.name.px <- px
 	})

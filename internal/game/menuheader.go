@@ -11,7 +11,7 @@ import (
 // drawMenuHeader draws the top panel of a menu on a phone: the back button
 // (when there is somewhere to go back to), the title with a line under it,
 // and the stars in the top right corner.
-func (g *Kit) drawMenuHeader(title, sub string, back bool) {
+func (g *core) drawMenuHeader(title, sub string, back bool) {
 	headerSub = sub
 	h := menuHeader()
 	look.DrawShape(h.panel, h.corners, material.HeadColour())
