@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -143,14 +144,14 @@ func (g *core) drawMacHomeStatus() {
 	// the stars
 	stars := fmt.Sprint(g.progress.Stars)
 	drawStarOf(starsX+r, cy, r, p.Stars)
-	num(stars, starsX+2*r+12, colInk)
+	num(stars, starsX+2*r+12, look.Ink)
 
 	// the streak, from x
 	days := fmt.Sprint(p.StreakDays)
 	// the day's goal: a glow behind the flame in the flame's own colours,
 	// the stronger the nearer the goal, full when it is reached
 	if done := float32(min(p.GoalDone, dailyGoal)) / dailyGoal; done > 0 {
-		glow := mix(colFlame, colFlameCore, 0.5)
+		glow := look.Mix(colFlame, colFlameCore, 0.5)
 		clear := glow
 		glow.A, clear.A = uint8(150*done), 0
 		rl.DrawCircleGradient(int32(x+r), int32(cy), 2.4*r, glow, clear)
@@ -159,14 +160,14 @@ func (g *core) drawMacHomeStatus() {
 	if p.playedToday() {
 		drawSugar(x+r, cy, r, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
 	}
-	ink := colInk
+	ink := look.Ink
 	num(days, x+2*r+12, ink)
 
 	// the gear: a glyph to press, blue under the pointer
 	// in the name's satin metal (satin.go) when at rest
 	key := sugarKey{filled: true, gear: true, satin: homeMetal}
 	if rl.CheckCollisionPointRec(mousePos(), gear) {
-		key = sugarKey{c: colBlue, filled: true, gear: true}
+		key = sugarKey{c: look.Blue, filled: true, gear: true}
 	}
 	drawSugar(gear.X+gear.Width/2, cy, float32(r), key, rl.White)
 }
@@ -216,7 +217,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	// a thin bar under a number: how far it has come
 	bar := func(x, w, cy, share float32, c rl.Color) {
 		y := cy + macDigits*ts/2 + 8
-		rl.DrawRectangleRounded(rl.NewRectangle(x, y, w, 5), 1, 4, shade(colButton, 0.92))
+		rl.DrawRectangleRounded(rl.NewRectangle(x, y, w, 5), 1, 4, look.Shade(look.ButtonFill, 0.92))
 		if share > 0 {
 			rl.DrawRectangleRounded(rl.NewRectangle(x, y, max(5, w*min(1, share)), 5), 1, 4, c)
 		}
@@ -234,8 +235,8 @@ func (g *Game) macStatus(now float64) []macItem {
 		items = append(items, macItem{w, func(x, cy float32) {
 			gy := cy - ch/2
 			drawCardStack(x, gy, cw, ch, 1)
-			num(left, x+cw+5+12, cy, 1, colInk)
-			bar(x, w, cy, float32(len(g.results))/float32(n), colBlue)
+			num(left, x+cw+5+12, cy, 1, look.Ink)
+			bar(x, w, cy, float32(len(g.results))/float32(n), look.Blue)
 		}})
 	} else if g.mode == modeFree {
 		// the pencil, a glyph to press as the gear on the home screen: blue
@@ -243,9 +244,9 @@ func (g *Game) macStatus(now float64) []macItem {
 		items = append(items, macItem{2 * r, func(x, cy float32) {
 			side := float32(2*r + 16)
 			macEditRect = rl.NewRectangle(x-8, cy-side/2, side, side)
-			ink := colInk
+			ink := look.Ink
 			if g.editing || rl.CheckCollisionPointRec(mousePos(), macEditRect) {
-				ink = colBlue
+				ink = look.Blue
 			}
 			drawPencil(x+r, cy, 2*r*1.1, ink)
 		}})
@@ -294,9 +295,9 @@ func (g *Game) macStatus(now float64) []macItem {
 			note.flags)
 		drawSugar(noteX, noteMid(cy, r, note.flags), r*beat, note,
 			rl.White)
-		ink := colInk
+		ink := look.Ink
 		g.scoreDigits(shown, numX, g.digitsTop(cy, macDigits*f),
-			macDigits*f, ink, fill != colKey)
+			macDigits*f, ink, fill != look.KeyFill)
 		// no bar under it for the way to the record, as on the phone
 	}})
 	// the stars
@@ -305,7 +306,7 @@ func (g *Game) macStatus(now float64) []macItem {
 		f := swell(now-g.juice.starLandAt, 0.16)
 		macStarPos = rl.NewVector2(x+r, cy)
 		drawStarOf(x+r, cy, r*f, g.progress.Stars)
-		num(stars, x+2*r+12, cy, 1, colInk)
+		num(stars, x+2*r+12, cy, 1, look.Ink)
 	}})
 	return items
 }

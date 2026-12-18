@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/engraver"
+	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 	"math"
@@ -41,7 +42,7 @@ func (g *Game) drawStaff() {
 	}
 	width := g.staffWidth()
 	var area rl.Rectangle
-	if touch {
+	if look.Touch {
 		l := g.phone()
 		width += l.staffSnap // its end on a key's line (snapStaffEnd)
 		area = l.staff
@@ -52,7 +53,7 @@ func (g *Game) drawStaff() {
 	if g.circle() {
 		// the key's signature after the clef (fifthssignature.go)
 		after := units.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
-		g.drawSignature(buf, clefX+after, staffY, staffInk)
+		g.drawSignature(buf, clefX+after, staffY, look.StaffInk)
 		if g.signs() && !g.answered {
 			buf.Execute(g.renderer) // the signature alone is asked
 			return
@@ -106,7 +107,7 @@ func (g *Game) drawStaff() {
 	band := staffBand(g.bandL, g.bandR, staffY)
 	left, right, top, bottom := band.X, band.X+band.Width,
 		band.Y, band.Y+band.Height
-	if touch && !portrait() {
+	if look.Touch && !portrait() {
 		// lying down, the band reaches as far up and down as the answer
 		// panel beside it: the same gap to the header and to the dock
 		l := g.phone()
@@ -118,11 +119,11 @@ func (g *Game) drawStaff() {
 	band = rl.NewRectangle(left, top, right-left, bottom-top)
 	{
 		// the band stays once the notes are shown: they lie on it
-		fill := colUnknown
+		fill := look.Unknown
 		if g.bonus.state == bonusPending {
 			// the bonus round: the band turns gold, the hidden note is asked for
 			pulse := float32(0.5 + 0.5*math.Sin(rl.GetTime()*4))
-			fill = rl.NewColor(colStar.R, colStar.G, colStar.B, uint8(70+40*pulse))
+			fill = rl.NewColor(look.Star.R, look.Star.G, look.Star.B, uint8(70+40*pulse))
 		}
 		drawStaffBand(band, fill)
 	}
@@ -147,7 +148,7 @@ func (g *Game) drawStaff() {
 		if left > 0 {
 			drawSugarStar(cx, band.Y+26, 18*left, true)
 		}
-		g.drawLabel(g.bonus.typed, band, colInk)
+		g.drawLabel(g.bonus.typed, band, look.Ink)
 	}
 }
 
@@ -186,9 +187,9 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 		hide := i > 0 && !g.revealed() && !g.shown()
 		n := staffNote{t: t, color: c, first: i == 0, hidden: hide}
 		if n.first {
-			n.color = staffInk
+			n.color = look.StaffInk
 		} else if g.shown() && !g.revealed() {
-			n.color = inkStar // neutral gold before the answer
+			n.color = look.NoteStar // neutral gold before the answer
 		}
 		return n
 	}
@@ -196,11 +197,11 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 	if g.style == styleTogether {
 		var col []staffNote
 		for i, t := range right {
-			col = append(col, note(t, i, inkRight))
+			col = append(col, note(t, i, look.NoteRight))
 		}
 		for _, t := range wrong {
 			if !slices.Contains(right, t) {
-				col = append(col, note(t, 1, inkWrong))
+				col = append(col, note(t, 1, look.NoteWrong))
 			}
 		}
 		return setColumn(col, firstX, headWidth)
@@ -213,10 +214,10 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 			wayX = x
 		}
 		if i < len(right) {
-			col = append(col, note(right[i], i, inkRight))
+			col = append(col, note(right[i], i, look.NoteRight))
 		}
 		if i < len(wrong) && (i >= len(right) || wrong[i] != right[i]) {
-			col = append(col, note(wrong[i], max(i, 1), inkWrong))
+			col = append(col, note(wrong[i], max(i, 1), look.NoteWrong))
 		}
 		for j := range col {
 			col[j].col = i
@@ -329,8 +330,8 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 		// glows brighter as it is struck. The halo of the lightest gold
 		// (a tone above the keys) is the deep gold, so the light note reads
 		glow := rl.NewColor(n.color.R, n.color.G, n.color.B, 255)
-		if glow == colStarLight {
-			glow = colStarDeep
+		if glow == look.StarLight {
+			glow = look.StarDeep
 		}
 		shown := float32(n.color.A) / 255
 		inner := glow
@@ -371,7 +372,7 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 				// black root a grey shade
 				glow := rl.NewColor(n.color.R, n.color.G, n.color.B, 255)
 				if n.first {
-					glow = colMuted
+					glow = look.Muted
 				}
 				inner := glow
 				inner.A = uint8(200 * a)

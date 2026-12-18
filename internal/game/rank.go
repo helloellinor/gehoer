@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -53,7 +54,7 @@ func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
 		return // the name only
 	}
 	next := fmt.Sprintf("%d / %d", into, cost)
-	g.textRight(next, x+width, y+(size-18)*textScale()/2, 18, colMuted)
+	g.textRight(next, x+width, y+(size-18)*textScale()/2, 18, look.Muted)
 }
 
 // drawCollection draws the twelve intervals as dots: lit for those the game
@@ -76,11 +77,11 @@ func (g *core) drawCollection(cx, cy, r float32, fresh []int, now float64) {
 		switch {
 		case isNew[s]:
 			k := 1 + 0.25*float32(math.Abs(math.Sin(now*5)))
-			drawSugarBall(p.X, p.Y, r*k, colStar, true)
+			drawSugarBall(p.X, p.Y, r*k, look.Star, true)
 		case have[s]:
-			drawSugarBall(p.X, p.Y, r, colRight, true)
+			drawSugarBall(p.X, p.Y, r, look.Right, true)
 		default:
-			drawSugarBall(p.X, p.Y, r, colFaint, false)
+			drawSugarBall(p.X, p.Y, r, look.Faint, false)
 		}
 	}
 }
@@ -95,13 +96,13 @@ func (g *Game) drawQuestionPips(x, cy, r float32) float32 {
 		px := x + r + float32(i)*3*r
 		switch {
 		case i < len(g.results) && g.results[i]:
-			drawSugarBall(px, cy, r, colRight, true)
+			drawSugarBall(px, cy, r, look.Right, true)
 		case i < len(g.results):
-			drawSugarBall(px, cy, r, colWrong, true)
+			drawSugarBall(px, cy, r, look.Wrong, true)
 		case i == len(g.results):
-			drawSugarBall(px, cy, r, colBlue, false)
+			drawSugarBall(px, cy, r, look.Blue, false)
 		default:
-			drawSugarBall(px, cy, r, colFaint, false)
+			drawSugarBall(px, cy, r, look.Faint, false)
 		}
 	}
 	return float32(n)*3*r - r
@@ -111,7 +112,7 @@ func (g *Game) drawLevelPips(x, cy, r float32) float32 {
 	done := g.blitz.levelRights
 	for i := 0; i < rightPerLevel; i++ {
 		p := rl.NewVector2(x+r+float32(i)*(2*r+r), cy)
-		drawSugarBall(p.X, p.Y, r, colRight, i < done)
+		drawSugarBall(p.X, p.Y, r, look.Right, i < done)
 	}
 	return rightPerLevel*3*r - r
 }
@@ -150,7 +151,7 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 	}
 	r := g.progressChipRect(hd)
 	c := corners{small, small, small, small}
-	drawPuffy(r, c, colKey, false)
+	drawPuffy(r, c, look.KeyFill, false)
 	ts := textScale()
 	// the glyph: two cards, one behind the other
 	cw, ch := 14*ts, 19*ts
@@ -158,16 +159,16 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 	w := cw + 5*ts + 12 + g.widthIn(g.digitFont, left, 30) // glyph and number, centred
 	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
 	drawCardStack(gx, gy, cw, ch, ts)
-	g.digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, colInk)
-	drawBand(r, c, chipBand, float32(len(g.results))/float32(n), colBlue)
+	g.digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, look.Ink)
+	drawBand(r, c, chipBand, float32(len(g.results))/float32(n), look.Blue)
 }
 
 // drawCardStack draws the glyph for questions: two cards, one behind the
 // other, the front one's top left corner at (x, y), each cw by ch; k scales
 // the step between them and their corners.
 func drawCardStack(x, y, cw, ch, k float32) {
-	drawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), corners{3 * k, 3 * k, 3 * k, 3 * k}, colFaint)
-	drawPuffy(rl.NewRectangle(x, y, cw, ch), corners{3 * k, 3 * k, 3 * k, 3 * k}, colBlue, false)
+	drawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Faint)
+	drawPuffy(rl.NewRectangle(x, y, cw, ch), corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Blue, false)
 }
 
 // chipBand is how high the band along the bottom of a chip is, that tells
@@ -190,10 +191,10 @@ func (g *Game) drawTally(x, cy, r, size float32) {
 	for _, t := range []struct {
 		n int
 		c rl.Color
-	}{{g.right, colRight}, {g.total - g.right, colWrong}} {
+	}{{g.right, look.Right}, {g.total - g.right, look.Wrong}} {
 		s := fmt.Sprint(t.n)
 		drawSugarBall(x+r, cy, r, t.c, true)
-		g.digits(s, x+2*r+10, cy-size*ts/2, size, colInk)
+		g.digits(s, x+2*r+10, cy-size*ts/2, size, look.Ink)
 		x += 2*r + 10 + g.widthIn(g.digitFont, s, size) + 22
 	}
 }
@@ -212,6 +213,6 @@ func (g *Game) tallyChipRect(hd headerLayout) rl.Rectangle {
 
 func (g *Game) drawTallyChip(hd headerLayout) {
 	r := g.tallyChipRect(hd)
-	drawPuffy(r, corners{small, small, small, small}, colKey, false)
+	drawPuffy(r, corners{small, small, small, small}, look.KeyFill, false)
 	g.drawTally(r.X+18, r.Y+r.Height/2, 10*textScale(), 30)
 }

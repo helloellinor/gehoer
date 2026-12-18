@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"syscall/js"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -63,8 +64,8 @@ func init() {
 				calls[i] = k
 			}
 			frameTimes, frameCalls = frameTimes[:0], frameCalls[:0]
-			baked := make([]any, len(bakedLog))
-			for i, l := range bakedLog {
+			baked := make([]any, len(look.BakedLog))
+			for i, l := range look.BakedLog {
 				baked[i] = l
 			}
 			return []any{len(g.results), right, times, calls, baked}

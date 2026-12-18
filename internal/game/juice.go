@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
 	"gehoer/internal/sound"
 	"math"
 	"math/rand"
@@ -135,7 +136,7 @@ func (g *Game) startRun() {
 // gain adds points, shows them rising from (x, y), and keeps the record.
 func (g *Game) gain(points int, x, y float32, now float64) {
 	if line, onStart := g.gainQuiet(points, x, y, now); line != "" {
-		st := sayStyle{color: colStar, size: 40, down: 70}
+		st := sayStyle{color: look.Star, size: 40, down: 70}
 		if line == "Ny rekord!" {
 			// Jackpot's mood: every colour, and the picture jumps
 			st.size, st.level = 56, 4
@@ -155,7 +156,7 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 func (g *Game) recordSparks() {
 	t := rl.GetTime()
 	c := g.juice.flashC
-	g.burst(c.X, c.Y, 24, []rl.Color{colStar, shade(colStar, 1.25)}, t)
+	g.burst(c.X, c.Y, 24, []rl.Color{look.Star, look.Shade(look.Star, 1.25)}, t)
 	buzz(hapticHeavy)
 }
 
@@ -220,7 +221,7 @@ func (g *Game) onRight(choice int, now float64) {
 	record, recordStart := g.gainQuiet(points, x, top-8, now)
 	j.gainLevel = 0 // other points (a bonus, a star) are plain
 	j.rightAt = now
-	g.burst(x, y, 12, []rl.Color{colRight, shade(colRight, 1.35)}, now)
+	g.burst(x, y, 12, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, now)
 	// the rhyme of the interval heard, said before its name (nynorsk and
 	// bokmål only: in English it does not rhyme)
 	shape := g.lesson.Choices[g.q.choice]
@@ -234,7 +235,7 @@ func (g *Game) onRight(choice int, now float64) {
 	// one thing said before the name, with a comma, never two or three in
 	// a row: a new record, else luck, gold, the rhyme, the chase of the
 	// record, else the praise of a run (only its milestones have a word)
-	lead, style, onStart := "", sayStyle{color: colStar, size: 40, down: -60, comma: true}, func() {}
+	lead, style, onStart := "", sayStyle{color: look.Star, size: 40, down: -60, comma: true}, func() {}
 	switch {
 	case record == "Ny rekord!":
 		// in Jackpot's mood: every colour, and the picture jumps
@@ -249,55 +250,55 @@ func (g *Game) onRight(choice int, now float64) {
 		onStart = func() {
 			g.juice.joltAt = rl.GetTime()
 			c := g.juice.flashC
-			g.burstWith(c.X, c.Y, 60, []rl.Color{colStar, shade(colStar, 1.3), colRight, colBlue, colWrong}, rl.GetTime(), g.twinkle)
-			g.burst(c.X, c.Y, 40, []rl.Color{colStar, shade(colStar, 0.8)}, rl.GetTime()+0.25)
+			g.burstWith(c.X, c.Y, 60, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right, look.Blue, look.Wrong}, rl.GetTime(), g.twinkle)
+			g.burst(c.X, c.Y, 40, []rl.Color{look.Star, look.Shade(look.Star, 0.8)}, rl.GetTime()+0.25)
 			buzz(hapticHeavy)
 		}
 	case g.combo() == 4 && comboOf(g.streak-1) < 4:
 		// the combo has just reached gold: the box turns to gold now
 		lead, onStart = "Gull!", func() {
-			g.burst(x, y, 24, []rl.Color{colStar, shade(colStar, 1.3), shade(colStar, 0.8)}, rl.GetTime())
+			g.burst(x, y, 24, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Shade(look.Star, 0.8)}, rl.GetTime())
 			buzz(hapticHeavy)
 		}
 	case g.struggledWith(shape):
 		// right at last on one usually got wrong (counted before
 		// this answer, which record() adds after)
 		lead, style.color, style.size, style.down = "Endeleg!",
-			colRight, 54, 0
+			look.Right, 54, 0
 		onStart = func() {
 			c := g.juice.flashC
-			cs := []rl.Color{colRight, shade(colRight, 1.35),
-				colStar}
+			cs := []rl.Color{look.Right, look.Shade(look.Right, 1.35),
+				look.Star}
 			g.burst(c.X, c.Y, 28, cs, rl.GetTime())
 			buzz(hapticHeavy)
 		}
 	case g.gradeUp(shape) >= 2:
 		// this answer lifts the shape's grade
 		lead = fmt.Sprintf("No fekk du ein %d-ar!", g.gradeUp(shape))
-		style.color, style.size, style.down = colRight, 48, 0
+		style.color, style.size, style.down = look.Right, 48, 0
 		onStart = func() {
 			c := g.juice.flashC
-			cs := []rl.Color{colRight, shade(colRight, 1.35)}
+			cs := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 			g.burst(c.X, c.Y, 20, cs, rl.GetTime())
 			buzz(hapticHeavy)
 		}
 	case electric(g.streak, thinking) && !j.electric:
 		// rare: a long run, answered in a flash; once a run
 		j.electric = true
-		lead, style.color, style.size, style.down = "Du er elektrisk!", colBlue, 52, 0
+		lead, style.color, style.size, style.down = "Du er elektrisk!", look.Blue, 52, 0
 		onStart = func() {
 			c := g.juice.flashC
-			g.burst(c.X, c.Y, 36, []rl.Color{colBlue, shade(colBlue, 1.4), colStar}, rl.GetTime())
+			g.burst(c.X, c.Y, 36, []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), look.Star}, rl.GetTime())
 			buzz(hapticHeavy)
 		}
 	case luck == "Rått!":
 		// ×5: blue and gold, a big cloud of sparks, the letters dance
-		lead, style.color, style.size, style.down = luck, colBlue, 60, 0
+		lead, style.color, style.size, style.down = luck, look.Blue, 60, 0
 		style.level = 3
 		onStart = func() {
 			c := g.juice.flashC
-			cs := []rl.Color{colBlue, shade(colBlue, 1.4), colStar,
-				shade(colStar, 1.3)}
+			cs := []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), look.Star,
+				look.Shade(look.Star, 1.3)}
 			g.burst(c.X, c.Y, 44, cs, rl.GetTime())
 			buzz(hapticHeavy)
 		}
@@ -306,7 +307,7 @@ func (g *Game) onRight(choice int, now float64) {
 		lead, style.size, style.down, style.level = luck, 54, 0, 2
 		onStart = func() {
 			c := g.juice.flashC
-			cs := []rl.Color{colStar, shade(colStar, 1.3), colRight}
+			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right}
 			g.burst(c.X, c.Y, 28, cs, rl.GetTime())
 			buzz(hapticHeavy)
 		}
@@ -315,18 +316,18 @@ func (g *Game) onRight(choice int, now float64) {
 		lead, style.size, style.down, style.level = luck, 48, 0, 1
 		onStart = func() {
 			c := g.juice.flashC
-			cs := []rl.Color{colStar, shade(colStar, 1.3)}
+			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 			g.burst(c.X, c.Y, 10, cs, rl.GetTime())
 		}
 	case rhyme != "" && (shape == r5 || j.known[shape] < 2):
 		// ×1: a word rhyming with the name, when the name is said:
 		// «Fint, rein kvint.» always, the others while still new
 		lead = rhyme
-		style.color, style.size = colRight, 40
+		style.color, style.size = look.Right, 40
 		if g.streak >= 2 && praise(g.streak) != "" {
 			// a milestone of the run keeps its sparks
 			style.size, style.down = 52, 0
-			green := []rl.Color{colRight, shade(colRight, 1.35)}
+			green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 			onStart = func() {
 				c := g.juice.flashC
 				g.burst(c.X, c.Y, 16, green, rl.GetTime())
@@ -336,10 +337,10 @@ func (g *Game) onRight(choice int, now float64) {
 	case record == "Rekordjakt":
 		lead = record
 	case g.streak >= 2 && praise(g.streak) != "":
-		lead, style.color, style.size, style.down = praise(g.streak), colRight, 52, 0
+		lead, style.color, style.size, style.down = praise(g.streak), look.Right, 52, 0
 		onStart = func() {
 			c := g.juice.flashC
-			g.burst(c.X, c.Y, 16, []rl.Color{colRight, shade(colRight, 1.35)}, rl.GetTime())
+			g.burst(c.X, c.Y, 16, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, rl.GetTime())
 			buzz(hapticHeavy)
 		}
 	}
@@ -361,12 +362,12 @@ func (g *Game) onRight(choice int, now float64) {
 	// and with the name the interval's two tones sound together
 	if g.circle() {
 		// the key named as its tonic chord sounds
-		g.nameCircle(max(now+g.voiceAhead(), now+0.15), colRight)
+		g.nameCircle(max(now+g.voiceAhead(), now+0.15), look.Right)
 		named = false
 	} else if g.kind == kindDegree {
 		// no name said whole: the tone goes home to the tonic, each step
 		// named as it sounds
-		g.resolveDegree(g.q.tones[1], max(now+g.voiceAhead(), now+0.15), colRight)
+		g.resolveDegree(g.q.tones[1], max(now+g.voiceAhead(), now+0.15), look.Right)
 		named = false
 	}
 	if g.kind == kindInterval {
@@ -377,7 +378,7 @@ func (g *Game) onRight(choice int, now float64) {
 		}
 	}
 	if named {
-		g.speak(g.shapeOf(g.q.choice).name, sayStyle{color: colRight, size: 40, down: 60})
+		g.speak(g.shapeOf(g.q.choice).name, sayStyle{color: look.Right, size: 40, down: 60})
 	}
 	if g.mode == modeBlitz {
 		g.blitzRight(now)
@@ -403,7 +404,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	// word flashes: whatever he was saying is cut off for it
 	g.hush()
 	g.click.Play()
-	g.speak(word, sayStyle{color: colWrong, size: 56, down: -50})
+	g.speak(word, sayStyle{color: look.Wrong, size: 56, down: -50})
 	if g.lastLife() {
 		// the game is over: no lesson in it, the end board comes next
 		buzz(hapticWrong)
@@ -411,13 +412,13 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	}
 	if lost >= 2 {
 		// he says so, and the words come as he does
-		g.speak("Kombo broten", sayStyle{color: colMuted, size: 34})
+		g.speak("Kombo broten", sayStyle{color: look.Muted, size: 34})
 	}
 	if g.chosen >= 0 && g.lesson.written() {
 		// nothing to hear: he names what it was, as the staff shows it
-		g.speak(g.shapeOf(g.q.choice).name, sayStyle{color: colRight, size: 40, down: 60})
+		g.speak(g.shapeOf(g.q.choice).name, sayStyle{color: look.Right, size: 40, down: 60})
 	} else if g.chosen >= 0 && !g.progress.CompareOff {
-		g.speak("Høyr skilnaden", sayStyle{color: colInk, size: 32, down: 60}) // and then the difference is played
+		g.speak("Høyr skilnaden", sayStyle{color: look.Ink, size: 32, down: 60}) // and then the difference is played
 	}
 	buzz(hapticWrong)
 }
@@ -496,7 +497,7 @@ func (g *Game) setFlash(p popup, centre rl.Vector2) {
 // and where the capitals begin, at the top of the room over the staff; and
 // how wide a flash may be.
 func (g *Game) flashSpot() (x, y, w float32) {
-	if !touch {
+	if !look.Touch {
 		// on the Mac, as on the phone lying down, in the staff's own room
 		// over its lines: the piano is under it
 		st := g.macStaff()
@@ -520,9 +521,9 @@ func (g *Game) onBonus(state int, now float64) {
 	x, y := g.starCentre()
 	// the name of the hidden tone flashes and is said: green when you had it,
 	// red when you did not
-	nameColor := colRight
+	nameColor := look.Right
 	if state == bonusWrong || state == bonusSkipped {
-		nameColor = colWrong
+		nameColor = look.Wrong
 	}
 	// its name is written on its key, not on the staff, as he says it; or
 	// at once, while he does not say it
@@ -540,13 +541,13 @@ func (g *Game) onBonus(state int, now float64) {
 		j.starLandAt = now + flightTime
 		// at once, on the key: the glass rings and the star takes off; it
 		// lands in the bank with a spray of its own, quietly
-		g.burstWith(from.X, from.Y, 14, []rl.Color{colStar, shade(colStar, 1.3)}, now, g.twinkle)
-		g.burstWith(x, y, 10, []rl.Color{colStar, shade(colStar, 1.3)}, now+flightTime, nil)
+		g.burstWith(from.X, from.Y, 14, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, now, g.twinkle)
+		g.burstWith(x, y, 10, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, now+flightTime, nil)
 		buzz(hapticHeavy)
 		// he says so only when he has nothing else to say: after praise it
 		// would come long after the star
 		if !g.voiceBusy(now) {
-			g.speak("Stjerne!", sayStyle{color: colStar, size: 36, down: -60})
+			g.speak("Stjerne!", sayStyle{color: look.Star, size: 36, down: -60})
 		}
 	case bonusSlow:
 		g.gain(slowPoints*g.combo(), x, y+40, now)
@@ -663,12 +664,12 @@ func luckLevel(word string) int {
 func moodInk(level int, t float64, i int) rl.Color {
 	switch {
 	case level >= 4:
-		rainbow := []rl.Color{colStar, colRight, colBlue, colWrong}
+		rainbow := []rl.Color{look.Star, look.Right, look.Blue, look.Wrong}
 		return rainbow[(int(t*8)+i)%len(rainbow)]
 	case level == 3:
-		return colBlue
+		return look.Blue
 	}
-	return colStar
+	return look.Star
 }
 
 // moodBeat is how much a level's mood swells (see swell).
@@ -742,7 +743,7 @@ func (g *Game) buttonCentre(choice int) (float32, float32) {
 
 // staffCentre is the middle of the staff, where the combo is shown.
 func (g *Game) staffCentre() (float32, float32) {
-	if touch {
+	if look.Touch {
 		s := g.phone().staff
 		return s.X + s.Width/2, s.Y + s.Height/2
 	}
@@ -752,7 +753,7 @@ func (g *Game) staffCentre() (float32, float32) {
 
 // starCentre is where the stars are counted.
 func (g *Game) starCentre() (float32, float32) {
-	if touch {
+	if look.Touch {
 		r := g.starChipRect(header(g.mode == modeFree).stars)
 		return r.X + r.Width/2, r.Y + r.Height/2
 	}
@@ -869,7 +870,7 @@ func (g *Game) drawJuice(now float64) {
 			y = p.y - g.capOffsetIn(g.titleFont, size)
 		}
 		// a light edge, so the text stands out over the staff and the buttons
-		edge := colBackground
+		edge := look.Background
 		// drawn four times over itself, the edge would stay when the text is
 		// nearly gone: each a share, so the four together are as faint as it
 		edge.A = uint8(255 * (1 - math.Pow(1-float64(c.A)/255, 0.25)))
@@ -1038,7 +1039,7 @@ func (g *Game) scoreNote(now float64) (key sugarKey, f float32) {
 	key.flags = min(c-1, 4)
 	key.metal = c > 1 // bronze, silver, gold, diamond: polished
 	if gone := now - j.comboLostAt; j.comboLostAt > 0 && gone < 0.5 {
-		key.c = colWrong // broken
+		key.c = look.Wrong // broken
 	}
 	return key, swell(now-j.comboAt, 0.35)
 }
@@ -1052,7 +1053,7 @@ func (g *Game) comboTier() int { return g.combo() }
 // running round.
 func comboColour(c int, now float64) rl.Color {
 	if c == 1 {
-		return colInk
+		return look.Ink
 	}
 	if m := comboMetal(c); m != nil {
 		return m[2] // the metal's middle tone
@@ -1076,12 +1077,12 @@ func (g *Game) drawComboBox(base, box rl.Rectangle, round corners,
 	g.warmCombo(base, round)
 	if c <= 1 {
 		if plain {
-			drawPuffy(box, round, colKey, false)
+			drawPuffy(box, round, look.KeyFill, false)
 		}
-		return colKey
+		return look.KeyFill
 	}
 	fill := comboColour(c, now)
-	if note.c != colWrong {
+	if note.c != look.Wrong {
 		// the note in the box's own metal, a deeper band of it, so it
 		// looks of a piece with the box and still stands out
 		note.c, note.metal = hex(0x2f6aa8), false // diamond's deep ice
@@ -1189,10 +1190,10 @@ func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
 	noteX, x := g.scoreLayout(r, gr, shown, size*f, note.flags)
 	drawSugar(noteX, noteMid(cy, gr, note.flags), gr*beat, note,
 		rl.White)
-	ink := colInk
+	ink := look.Ink
 	// no bar under it for the way to the record (dropped 2026-12-11)
 	g.scoreDigits(shown, x, g.digitsTop(cy, size*f), size*f, ink,
-		fill != colKey)
+		fill != look.KeyFill)
 }
 
 // scoreGap is the room between the note's ink and the number's.

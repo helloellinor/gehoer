@@ -10,6 +10,7 @@ import (
 
 	"gehoer/internal/engraver"
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
 	"gehoer/internal/settings"
@@ -271,19 +272,19 @@ func New() *Game {
 	sound.Clave()
 	// the hearts of the game, full and lost, in both themes: painted the
 	// first time they are shown, each held up the game at that moment
-	sugars := []sugarKey{{c: colWrong, filled: true, heart: true}}
+	sugars := []sugarKey{{c: look.Wrong, filled: true, heart: true}}
 	for _, night := range []bool{false, true} {
 		sugars = append(sugars,
-			sugarKey{c: colWrong, heart: true, night: night},
+			sugarKey{c: look.Wrong, heart: true, night: night},
 			// the star on the staff after a right answer, and the
 			// empty one (Sak 199)
-			sugarKey{c: colStar, star: true, night: night})
+			sugarKey{c: look.Star, star: true, night: night})
 	}
 	sugars = append(sugars,
-		sugarKey{c: colStar, filled: true, star: true},
+		sugarKey{c: look.Star, filled: true, star: true},
 		// the balls of the answers, right and wrong
-		sugarKey{c: colRight, filled: true},
-		sugarKey{c: colWrong, filled: true})
+		sugarKey{c: look.Right, filled: true},
+		sugarKey{c: look.Wrong, filled: true})
 	// they are worked out side by side, each on a thread of its own
 	// (bakedLater): wait here, under the loading picture, till all are
 	for ready := false; !ready; {
@@ -294,7 +295,7 @@ func New() *Game {
 			}
 		}
 		if !ready && !threads.Own {
-			runLater() // one thread: they are made here
+			look.RunLater() // one thread: they are made here
 		} else if !ready {
 			time.Sleep(5 * time.Millisecond)
 		}
@@ -313,7 +314,7 @@ func (g *Game) Close() {
 // device names where an answer was given, so the logs from the Mac and the
 // phone can be told apart when they are read together.
 func device() string {
-	if touch {
+	if look.Touch {
 		return "telefon"
 	}
 	return "mac"
@@ -670,7 +671,7 @@ func (g *Game) askOn(choice, root int) {
 		// for the octave. Holding every shape on the keys made the root C
 		// for every wide interval upright (Sak 30, 2026-12-10).
 		first, span := 28-g.shift(), rootSpan[g.kind]
-		if touch && portrait() {
+		if look.Touch && portrait() {
 			lo, _ := g.pianoRange()
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
 		}
@@ -813,14 +814,14 @@ func (g *Game) startCompare() {
 	g.compare = []segment{{t1, "rett: " + rightName}, {t2, "du svara: " + wrongName}, {t3, "rett: " + rightName}}
 	g.compareEnd = t3 + span(right, rightName)
 	// each name flashes on the stave as it is played: the right one green, yours red
-	g.nameAsPlayed(rightName, right, t1, colRight, false)
-	g.nameAsPlayed(wrongName, wrong, t2, colWrong, false)
+	g.nameAsPlayed(rightName, right, t1, look.Right, false)
+	g.nameAsPlayed(wrongName, wrong, t2, look.Wrong, false)
 	// and the right one again, named again, falling at the end, as one says
 	// what is so
-	g.nameAsPlayed(rightName, right, t3, colRight, true)
+	g.nameAsPlayed(rightName, right, t3, look.Right, true)
 	// and when it has rung out, as long as between the shapes: you heard
 	// it, didn't you
-	g.speak("Ikkje sant?", sayStyle{color: colInk, size: 36, down: 60, at: g.compareEnd})
+	g.speak("Ikkje sant?", sayStyle{color: look.Ink, size: 36, down: 60, at: g.compareEnd})
 }
 
 // sayLength is how long the voice takes to say a shape's name whole, as
@@ -930,7 +931,7 @@ func (g *Game) showShape(choice, root int) {
 	g.chosen = choice
 	// its name flashes on the stave and is said as it plays, a word to a
 	// tone, as in the comparison after a wrong answer
-	g.nameAsPlayed(g.shapeOf(choice).name, g.q.tones, g.askedAt, colRight, false)
+	g.nameAsPlayed(g.shapeOf(choice).name, g.q.tones, g.askedAt, look.Right, false)
 	g.listenAt = rl.GetTime() + g.duration(g.q.tones) + ringTime + 0.4
 }
 
@@ -995,7 +996,7 @@ func (g *Game) answer(choice int) {
 		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
 		if g.kind == kindChord {
 			// of a chord the root is asked, not a tone left out: so it says
-			g.flashWords("Grunntonen?", sayStyle{color: colStar, size: 32, down: -60}, now)
+			g.flashWords("Grunntonen?", sayStyle{color: look.Star, size: 32, down: -60}, now)
 		}
 	}
 	if g.silent() && choice == g.q.choice {
@@ -1407,7 +1408,7 @@ var clickFrom rl.Vector2
 // over the thing it went down on, so the thing is seen pressed first
 // (Sak 177). With a finger it is a press as any other.
 func clicked(b button) bool {
-	if touch || Taps != nil {
+	if look.Touch || Taps != nil {
 		return pressed(b)
 	}
 	if pressedAt(b) {
@@ -1702,19 +1703,19 @@ func (g *Game) updateExercise() {
 			g.play()
 			g.cancelTimed()
 			at := rl.GetTime() + 0.15 + circleLen + chordGap
-			g.nameCircle(at, colRight)
+			g.nameCircle(at, look.Right)
 		case g.answered && g.kind == kindDegree:
 			// once answered, the tone goes home again, named
 			g.player.Stop()
 			g.schedule = g.schedule[:0]
 			g.cancelTimed()
 			g.wayNotes = nil
-			g.resolveDegree(g.q.tones[1], rl.GetTime()+0.15, colRight)
+			g.resolveDegree(g.q.tones[1], rl.GetTime()+0.15, look.Right)
 		case g.answered && g.q.choice >= 0:
 			// once answered, it is named as it plays, a word to a tone
 			g.play()
 			g.cancelTimed()
-			g.nameAsPlayed(g.shapeOf(g.q.choice).name, g.q.tones, rl.GetTime()+0.15, colRight, false)
+			g.nameAsPlayed(g.shapeOf(g.q.choice).name, g.q.tones, rl.GetTime()+0.15, look.Right, false)
 		default:
 			g.play()
 		}

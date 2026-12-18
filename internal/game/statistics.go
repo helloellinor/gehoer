@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"math"
 	"math/rand"
 	"time"
@@ -17,17 +18,17 @@ import (
 
 func (g *statsPage) drawStats() {
 	var area rl.Rectangle
-	if touch {
+	if look.Touch {
 		g.drawMenuHeader("Tal", "", true)
 		area = menuArea()
 	} else {
-		g.title("Tal", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, colInk)
+		g.title("Tal", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
 		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
 		area = rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-20-macRowTop)
 	}
 	st := g.stats
 	if st.answers == 0 {
-		g.text("Ingen svar enno.", area.X, area.Y+10, 22, colMuted)
+		g.text("Ingen svar enno.", area.X, area.Y+10, 22, look.Muted)
 		return
 	}
 	ts := textScale()
@@ -48,9 +49,9 @@ func (g *statsPage) drawStats() {
 	tw := (area.Width - gap*float32(len(tiles)-1)) / float32(len(tiles))
 	for i, t := range tiles {
 		r := rl.NewRectangle(area.X+float32(i)*(tw+gap), area.Y, tw, tileH)
-		drawShape(r, corners{small, small, small, small}, colButton)
-		g.digits(t.value, r.X+pad, r.Y+pad, 38, colInk)
-		g.text(t.label, r.X+pad, r.Y+pad+40*ts, 16, colMuted)
+		drawShape(r, corners{small, small, small, small}, look.ButtonFill)
+		g.digits(t.value, r.X+pad, r.Y+pad, 38, look.Ink)
+		g.text(t.label, r.X+pad, r.Y+pad+40*ts, 16, look.Muted)
 	}
 	top := area.Y + tileH + gap
 
@@ -58,7 +59,7 @@ func (g *statsPage) drawStats() {
 	// numbers; the bars and the map of the same height, and beside them,
 	// half as high each, the answers by day and by month
 	box := func(r rl.Rectangle) rl.Rectangle {
-		drawShape(r, corners{small, small, small, small}, colButton)
+		drawShape(r, corners{small, small, small, small}, look.ButtonFill)
 		return rl.NewRectangle(r.X+pad, r.Y+pad, r.Width-2*pad, r.Height-2*pad)
 	}
 	if portrait() {
@@ -99,7 +100,7 @@ func (g *statsPage) drawStats() {
 func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 	st := g.stats
 	ts := textScale()
-	g.textIn(g.buttonFont, "Rette per intervall", r.X, r.Y, 18, colInk)
+	g.textIn(g.buttonFont, "Rette per intervall", r.X, r.Y, 18, look.Ink)
 	y := r.Y + 30*ts
 	rowH := min(40*ts, (r.Y+r.Height-y)/12) // the rows spread over the tile
 	nameW := float32(0)
@@ -111,18 +112,18 @@ func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 	trackW := r.Width - nameW - 14 - valueW - 14
 	for i := 0; i < 12; i++ {
 		cy := y + float32(i)*rowH + rowH/2
-		g.text(shapes[kindInterval][i].name, r.X, cy-15*ts/2, 15, colInk)
+		g.text(shapes[kindInterval][i].name, r.X, cy-15*ts/2, 15, look.Ink)
 		track := rl.NewRectangle(trackX, cy-8, trackW, 16)
-		rl.DrawRectangleRounded(track, 1, 8, colKey) // lighter than the tile it lies on
+		rl.DrawRectangleRounded(track, 1, 8, look.KeyFill) // lighter than the tile it lies on
 		value := "–"
 		if n := st.asked[i]; n > 0 {
 			f := float32(st.got[i]) / float32(n)
 			if f > 0 {
-				drawSugarBar(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), colRight)
+				drawSugarBar(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), look.Right)
 			}
 			value = fmt.Sprintf("%d%%  · %d", int(math.Round(float64(f*100))), n)
 		}
-		g.text(value, trackX+trackW+14, cy-13*ts/2, 13, colMuted)
+		g.text(value, trackX+trackW+14, cy-13*ts/2, 13, look.Muted)
 	}
 }
 
@@ -152,7 +153,7 @@ func (g *statsPage) mixupsHeight(w float32) float32 {
 func (g *statsPage) drawMixups(r rl.Rectangle) {
 	st := g.stats
 	ts := textScale()
-	g.textIn(g.buttonFont, "Forvekslingar", r.X, r.Y, 18, colInk)
+	g.textIn(g.buttonFont, "Forvekslingar", r.X, r.Y, 18, look.Ink)
 	labelW := g.textWidth("tt", 13) + 12
 	top := r.Y + 30*ts + 16*ts // title, then the column labels
 	cell := min((r.Width-labelW)/12, (r.Y+r.Height-top-16*ts)/12)
@@ -169,32 +170,32 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 		}
 	}
 	for a := 0; a < 12; a++ {
-		g.text(g.tongue.IntervalShort(a), lx, grid.Y+float32(a)*cell+(cell-13*ts)/2, 13, colMuted)
-		g.centredIn(g.textFont, g.tongue.IntervalShort(a), grid.X+float32(a)*cell+cell/2, grid.Y-15*ts, 13, colMuted)
+		g.text(g.tongue.IntervalShort(a), lx, grid.Y+float32(a)*cell+(cell-13*ts)/2, 13, look.Muted)
+		g.centredIn(g.textFont, g.tongue.IntervalShort(a), grid.X+float32(a)*cell+cell/2, grid.Y-15*ts, 13, look.Muted)
 		for b := 0; b < 12; b++ {
 			c := rl.NewRectangle(grid.X+float32(b)*cell+1, grid.Y+float32(a)*cell+1, cell-2, cell-2)
-			fill := colKey // lighter than the tile it lies on
+			fill := look.KeyFill // lighter than the tile it lies on
 			if a == b {
-				fill = shade(colButton, 0.94) // the right answer: not a mix-up
+				fill = look.Shade(look.ButtonFill, 0.94) // the right answer: not a mix-up
 			}
 			rl.DrawRectangleRounded(c, 0.2, 4, fill)
 			if a != b && st.asked[a] > 0 && st.mixed[a][b] > 0 && most > 0 {
 				// a red ball, the larger the more often it was taken for it
 				t := float32(float64(st.mixed[a][b]) / float64(st.asked[a]) / most)
-				drawSugarBall(c.X+c.Width/2, c.Y+c.Height/2, c.Width/2*(0.35+0.6*t), colWrong, true)
+				drawSugarBall(c.X+c.Width/2, c.Y+c.Height/2, c.Width/2*(0.35+0.6*t), look.Wrong, true)
 			}
 		}
 	}
 	// the axes, named once
-	g.text("svara", grid.X, grid.Y+grid.Height+4, 12, colMuted)
-	g.text("spelt", grid.X-labelW, grid.Y-30*ts, 12, colMuted) // over the row names
+	g.text("svara", grid.X, grid.Y+grid.Height+4, 12, look.Muted)
+	g.text("spelt", grid.X-labelW, grid.Y-30*ts, 12, look.Muted) // over the row names
 }
 
 // drawCounts shows a count for each of a row of days or months as bars,
 // the latest last, named under its end.
 func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last string) {
 	ts := textScale()
-	g.textIn(g.buttonFont, title, r.X, r.Y, 18, colInk)
+	g.textIn(g.buttonFont, title, r.X, r.Y, 18, look.Ink)
 	most := 0
 	for _, n := range counts {
 		most = max(most, n)
@@ -205,7 +206,7 @@ func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last 
 	w := (r.Width - (k-1)*4) / k
 	for i, n := range counts {
 		x := r.X + float32(i)*(w+4)
-		rl.DrawRectangleRec(rl.NewRectangle(x, base-1, w, 1), colFaint)
+		rl.DrawRectangleRec(rl.NewRectangle(x, base-1, w, 1), look.Faint)
 		if n == 0 || most == 0 {
 			continue
 		}
@@ -213,12 +214,12 @@ func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last 
 		// a stick of candy, standing; never shorter than it is wide
 		sw := min(w*0.62, 26)
 		h = max(h, sw)
-		drawSugarBar(rl.NewRectangle(x+(w-sw)/2, base-h, sw, h), colBlue)
+		drawSugarBar(rl.NewRectangle(x+(w-sw)/2, base-h, sw, h), look.Blue)
 		if n == most {
-			g.centredIn(g.textFont, fmt.Sprint(n), x+w/2, base-h-15*ts, 13, colInk)
+			g.centredIn(g.textFont, fmt.Sprint(n), x+w/2, base-h-15*ts, 13, look.Ink)
 		}
 	}
-	g.textRight(last, r.X+r.Width, base+2, 12, colMuted)
+	g.textRight(last, r.X+r.Width, base+2, 12, look.Muted)
 }
 
 // PreviewStats fills the log with made-up answers and opens the page.

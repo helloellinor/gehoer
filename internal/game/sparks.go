@@ -1,6 +1,8 @@
 package game
 
 import (
+	"gehoer/internal/look"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -38,7 +40,7 @@ varying vec4 fragColor;
 
 // sparkSources are the vertex and fragment shaders for this platform.
 func sparkSources() (vs, fs string) {
-	if glES {
+	if look.GLES {
 		return bandVertES, sparkHeadES + sparkFrag
 	}
 	return bandVert33, puffHead33 + sparkFrag

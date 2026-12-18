@@ -3,6 +3,8 @@
 package game
 
 import (
+	"gehoer/internal/look"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -21,7 +23,7 @@ func loadSugarShader() {
 		return
 	}
 	head := puffHead33 + "#define TEX texture\n"
-	if glES {
+	if look.GLES {
 		head = puffHeadES + "#define TEX texture2D\n"
 	}
 	sugarShader = rl.LoadShaderFromMemory("", head+sugarFrag)

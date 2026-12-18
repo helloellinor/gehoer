@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"image/color"
 	"math"
 
@@ -13,9 +14,9 @@ import (
 // same picture serves the Mac, Android and the web. Run by cmd/icon.
 func (g *Game) RenderIcon(path string) {
 	const S, pad, radius = 1024, 100, 185
-	was := darkTheme
-	setTheme(false) // the icon is paper and black ink, whatever the screen
-	defer setTheme(was)
+	was := look.Dark
+	look.SetTheme(false) // the icon is paper and black ink, whatever the screen
+	defer look.SetTheme(was)
 
 	space := float32(74) // one staff space
 	bottom := float32(S/2) + 2*space
@@ -40,7 +41,7 @@ func (g *Game) RenderIcon(path string) {
 			y := bottom - float32(i)*space
 			rl.ImageDrawRectangleRec(img, rl.NewRectangle(pad, y-thick/2, S-2*pad, thick), rl.White)
 		}
-	}), S, S, float64(space)*0.35, smooth, colInk)
+	}), S, S, float64(space)*0.35, smooth, look.Ink)
 
 	// the clef: SMuFL's em is four staff spaces; raylib's size is the line
 	// height, 4.024 em (as in gehorParts), drawn a little bold as in the name
@@ -56,10 +57,10 @@ func (g *Game) RenderIcon(path string) {
 		for _, d := range []float32{-bold, -bold / 2, 0, bold / 2, bold} {
 			paintGlyphs(img, cf, []rune{0xE050}, rl.NewVector2(x+d, gLine-fs/2), fs)
 		}
-	}), S, S, float64(space)*0.35, smooth, colInk)
+	}), S, S, float64(space)*0.35, smooth, look.Ink)
 
 	// paper in the rounded square, the staff on it, the clef over that
-	paper := colBackground
+	paper := look.Background
 	px := make([]color.RGBA, S*S)
 	inside := func(x, y float64) float64 { // coverage of the rounded square at a pixel
 		cx := math.Max(pad+radius, math.Min(S-pad-radius, x))
@@ -85,7 +86,7 @@ func (g *Game) RenderIcon(path string) {
 		}
 	}
 	img := rl.GenImageColor(S, S, rl.Blank)
-	t := pixelTexture(S, S, px)
+	t := look.PixelTexture(S, S, px)
 	rl.UnloadImage(img)
 	out := rl.LoadImageFromTexture(t)
 	rl.ExportImage(*out, path)

@@ -1,4 +1,4 @@
-package game
+package look
 
 import (
 	"gehoer/internal/threads"
@@ -31,6 +31,11 @@ import (
 // that is not clear.
 
 const bakedDir = "assets/baked"
+
+// BakeMark names the metal's measures now, in every baked picture's
+// name, so a change of metal makes the old files stale. The game sets
+// it (satin.go).
+var BakeMark = func() string { return "" }
 
 // GEHOER_BAKE=<folder>: every picture is worked out, and written there
 var bakeDir = os.Getenv("GEHOER_BAKE")
@@ -70,12 +75,12 @@ func readBakedList() {
 	}
 }
 
-// baked is the picture named name, w × h: read from the baked ones, or
+// Baked is the picture named name, w × h: read from the baked ones, or
 // worked out by lag; name tells everything lag's picture hangs on.
-func baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
+func Baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
 	// the metal's measures are part of the name: a picture baked
 	// with others is not this one (Sak 163)
-	key := fmt.Sprintf("%s-%s-%dx%d", name, metalMark(), w, h)
+	key := fmt.Sprintf("%s-%s-%dx%d", name, BakeMark(), w, h)
 	if bakeDir != "" {
 		px := build()
 		writeBaked(key, w, h, px)
@@ -94,25 +99,25 @@ func baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
 		px, how = build(), "computed"
 	}
 	ms := time.Since(t0).Milliseconds()
-	if len(bakedLog) < 64 {
-		bakedLog = append(bakedLog,
+	if len(BakedLog) < 64 {
+		BakedLog = append(BakedLog,
 			fmt.Sprintf("%s: %s, %d ms", key, how, ms))
 	}
 	if how == "computed" {
-		if tinyweb { // for measuring: the page sends the line back
+		if TinyWeb { // for measuring: the page sends the line back
 			println("computed:", key, ms, "ms")
 		}
-		computed = append(computed, fmt.Sprintf("%s %d ms", key, ms))
+		Computed = append(Computed, fmt.Sprintf("%s %d ms", key, ms))
 	}
 	return px
 }
 
-// computed are the pictures worked out while the game ran, each with the
+// Computed are the pictures worked out while the game ran, each with the
 // time it took: every one is a wait the first time it is shown.
-var computed []string
+var Computed []string
 
 // WorkedOut is computed, for a tool that looks for such waits (forsyn).
-func WorkedOut() []string { return computed }
+func WorkedOut() []string { return Computed }
 
 // bakedLog tells of each picture whether it was baked or worked out, and
 // later holds the pictures worked out on a thread of their own, by
@@ -127,17 +132,17 @@ type laterPicture struct {
 	done bool
 }
 
-// bakedLater is baked without ever holding the game up (Sak 204): a
+// BakedLater is baked without ever holding the game up (Sak 204): a
 // baked file is read at once, but a picture to be worked out is
 // worked out on a thread of its own, and nil is given till it is
 // done; the caller draws without it meanwhile, and asks again. In a
 // browser there is one thread only, and it is worked out at once.
 // lag must not call raylib: only the main thread may.
-func bakedLater(name string, w, h int,
+func BakedLater(name string, w, h int,
 	build func() []color.RGBA) []color.RGBA {
-	key := fmt.Sprintf("%s-%s-%dx%d", name, metalMark(), w, h)
+	key := fmt.Sprintf("%s-%s-%dx%d", name, BakeMark(), w, h)
 	if bakeDir != "" || runtime.GOOS == "js" {
-		return baked(name, w, h, build) // one thread: at once
+		return Baked(name, w, h, build) // one thread: at once
 	}
 	if bakedList == nil {
 		readBakedList()
@@ -187,17 +192,17 @@ type laterJob struct {
 // frame: one is always made, more only while there is time.
 const laterBudget = 6 * time.Millisecond
 
-// runLater makes pictures from the queue, before a frame is drawn.
+// RunLater makes pictures from the queue, before a frame is drawn.
 // Here raylib may be called: the metal is lit by the graphics card
 // (metalImage).
-func runLater() {
+func RunLater() {
 	t0 := time.Now()
 	for len(laterQueue) > 0 {
 		j := laterQueue[0]
 		laterQueue = laterQueue[1:]
 		t := time.Now()
 		j.work()
-		if tinyweb { // for measuring: the page sends the line back
+		if TinyWeb { // for measuring: the page sends the line back
 			println("made:", j.key,
 				time.Since(t).Milliseconds(), "ms")
 		}
@@ -208,7 +213,7 @@ func runLater() {
 }
 
 // how long that took: for a test to read (gehoerStode, answerkey_js.go)
-var bakedLog []string
+var BakedLog []string
 
 // readBakedFile reads a baked file into its place in a clear picture.
 func readBakedFile(b bakedFile, w, h int) []color.RGBA {

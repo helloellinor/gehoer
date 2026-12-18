@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 )
 
 func prepare() (width, height int32) {
@@ -38,5 +39,5 @@ func followSystemTheme() {
 			read()
 		}
 	}()
-	game.DarkMode = isDark.Load
+	look.DarkMode = isDark.Load
 }

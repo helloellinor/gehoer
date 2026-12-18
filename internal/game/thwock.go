@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -38,7 +39,7 @@ func keyHit(k int32) bool {
 func keyThwock() {
 	heard := keyHeard || Typing()
 	keyHeard = false
-	if touch {
+	if look.Touch {
 		return
 	}
 	for k := int32(rl.KeySpace); k <= rl.KeyKpEqual; k++ {

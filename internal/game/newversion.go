@@ -1,6 +1,10 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // A newer version of the app: the Android app given out from the site asks
 // the site for it each start (GehoerActivity.askForNewer). When there is
@@ -40,7 +44,7 @@ func (g *core) newerButton() button {
 		label = "Hentar …"
 	}
 	w := g.textWidth("Ny versjon", 22) + 2*pad
-	if !touch {
+	if !look.Touch {
 		h := float32(44)
 		right := g.macStatusRowLeft() - macGap
 		return button{rect: rl.NewRectangle(right-w, g.macHomeMid()-h/2, w, h), label: label, size: 22,
@@ -58,10 +62,10 @@ func (g *core) drawNewer() {
 		return
 	}
 	if NewerBusy() {
-		g.drawButton(g.newerButton(), colOff, colMuted, false)
+		g.drawButton(g.newerButton(), look.OffFill, look.Muted, false)
 		return
 	}
-	g.drawButton(g.newerButton(), colBlue, rl.White, true)
+	g.drawButton(g.newerButton(), look.Blue, rl.White, true)
 }
 
 // updateNewer fetches the newer version when its button is pressed, and

@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"path/filepath"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -11,9 +12,9 @@ import (
 // px pixels square, into dir: the same sugar the game draws, so pages
 // outside the game (Gehørsanalyse) show the very same icons. Run by cmd/chipicons.
 func (g *Game) RenderSugarIcons(dir string, px int32) error {
-	was := darkTheme
-	setTheme(false)
-	defer setTheme(was)
+	was := look.Dark
+	look.SetTheme(false)
+	defer look.SetTheme(was)
 
 	s := float32(px)
 	r := s * 0.86 / 2 // drawSugar's radius for a glyph that fills the picture
@@ -25,12 +26,12 @@ func (g *Game) RenderSugarIcons(dir string, px int32) error {
 			drawSugar(s/2, s/2, r, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
 		},
 		"flamme-tom": func() { drawSugar(s/2, s/2, r, sugarKey{c: colFlame, filled: false, flame: true}, rl.White) },
-		"note":       func() { drawSugar(s/2, s/2, r, sugarKey{c: colInk, filled: true, note: true, flags: 1}, rl.White) },
-		"rett":       func() { drawSugarBall(s/2, s/2, r, colRight, true) },
-		"feil":       func() { drawSugarBall(s/2, s/2, r, colWrong, true) },
-		"bla":        func() { drawSugarBall(s/2, s/2, r, colBlue, true) },
-		"bla-tom":    func() { drawSugarBall(s/2, s/2, r, colBlue, false) },
-		"hjarte":     func() { drawSugarHeart(s/2, s/2, r, colWrong, true) },
+		"note":       func() { drawSugar(s/2, s/2, r, sugarKey{c: look.Ink, filled: true, note: true, flags: 1}, rl.White) },
+		"rett":       func() { drawSugarBall(s/2, s/2, r, look.Right, true) },
+		"feil":       func() { drawSugarBall(s/2, s/2, r, look.Wrong, true) },
+		"bla":        func() { drawSugarBall(s/2, s/2, r, look.Blue, true) },
+		"bla-tom":    func() { drawSugarBall(s/2, s/2, r, look.Blue, false) },
+		"hjarte":     func() { drawSugarHeart(s/2, s/2, r, look.Wrong, true) },
 		"kort": func() {
 			k := s / 40
 			cw, ch := s*0.55, s*0.72
@@ -41,8 +42,8 @@ func (g *Game) RenderSugarIcons(dir string, px int32) error {
 	for _, name := range []string{"stjerne-tom", "flamme-tom", "bla-tom"} {
 		paint := icons[name]
 		icons[name+"-natt"] = func() {
-			setTheme(true)
-			defer setTheme(false)
+			look.SetTheme(true)
+			defer look.SetTheme(false)
 			paint()
 		}
 	}

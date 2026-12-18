@@ -5,6 +5,7 @@ import (
 	"image"
 	"math"
 
+	"gehoer/internal/look"
 	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -33,7 +34,7 @@ func (g *core) drawBeta(x, base, size float32) {
 	h := text*ts + 0.5*sp
 	// the letters' top is the staff's top line (base less four spaces)
 	r := rl.NewRectangle(p.ink.X+p.ink.Width+0.6*sp, base-4*sp-h/2, w, h)
-	if touch && portrait() {
+	if look.Touch && portrait() {
 		// upright the stars stand there: as far left of them as the rows
 		// stand apart, over the low letters at the end of the name
 		info, _ := g.homeColumn()
@@ -42,9 +43,9 @@ func (g *core) drawBeta(x, base, size float32) {
 	// the staff is rubbed out under the tag, so the paper shows through its
 	// letters; then the tag: the bubble with the word cut out of it, the
 	// whole puffed as the name is
-	paper := colBackground
-	if touch {
-		paper = colButton // the phone's top panel
+	paper := look.Background
+	if look.Touch {
+		paper = look.ButtonFill // the phone's top panel
 	}
 	drawShape(r, corners{h / 2, h / 2, h / 2, h / 2}, paper)
 	g.drawCutTag(stage, r, text, sp)
@@ -58,7 +59,7 @@ func (g *core) drawBeta(x, base, size float32) {
 func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	const k = 4
 	ts := textScale()
-	key := fmt.Sprint("merke:", word, r.Width, r.Height, size, ts, colInkFill, darkTheme)
+	key := fmt.Sprint("merke:", word, r.Width, r.Height, size, ts, look.InkFill, look.Dark)
 	p, ok := puffedCache[key]
 	if !ok {
 		m := sp * 0.3 // room round the bubble for its edge
@@ -107,7 +108,7 @@ func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
 		mv.DepthPx, mv.Smoothing = space*0.35, float64(smooth)
 		mv.Emboss, mv.EmbossDepth = cov(letters), space*0.25
 		img := material.Metal(cov(bubble), mv)
-		tex := pixelTexture(W, H, pixelsOf(img))
+		tex := look.PixelTexture(W, H, pixelsOf(img))
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
 		p = puffed{tex: tex, at: rl.NewRectangle(-m, -m, float32(W)/k, float32(H)/k)}
 		puffedCache[key] = p

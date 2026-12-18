@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/look"
 	"gehoer/internal/threads"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -157,7 +158,7 @@ var sugarScreenPx float32
 // draws, painted as before on the left of each pair and by the
 // shader on the right, full and empty, large; and small ones under.
 func RenderSugarCompare(path string) {
-	cols := []rl.Color{colWrong, colStar, colRight, colBlue}
+	cols := []rl.Color{look.Wrong, look.Star, look.Right, look.Blue}
 	shapes := []sugarKey{{}, {heart: true}, {star: true},
 		{flame: true}, {flame: true, core: true}, {gear: true},
 		{gear: true, hub: true}, {note: true}, {note: true, flags: 1},
@@ -190,7 +191,7 @@ func RenderSugarCompare(path string) {
 	rt := rl.LoadRenderTexture(w, h)
 	defer rl.UnloadRenderTexture(rt)
 	rl.BeginTextureMode(rt)
-	rl.ClearBackground(colBackground)
+	rl.ClearBackground(look.Background)
 	sugarScreenPx = 1 // the sheet is its own pixels
 	defer func() { sugarScreenPx = 0 }()
 	for i, k := range keys {
@@ -245,10 +246,10 @@ func shapeField(key sugarKey) rl.Texture2D {
 		f.text(fmt.Sprintf("%+v", key))
 		name = fmt.Sprintf("field-%x", uint64(f))
 	}
-	if t := bakedTexture(name, n, n); t.ID != 0 { // baked: read in C
+	if t := look.BakedTexture(name, n, n); t.ID != 0 { // baked: read in C
 		return keepField(key, t)
 	}
-	px := bakedLater(name, n, n, func() []color.RGBA {
+	px := look.BakedLater(name, n, n, func() []color.RGBA {
 		s := float64(sugarPx)
 		in, out := make([]bool, n*n), make([]bool, n*n)
 		threads.For(n, func(_, lo, hi int) { // a kernel: rows
@@ -275,7 +276,7 @@ func shapeField(key sugarKey) rl.Texture2D {
 	if px == nil {
 		return rl.Texture2D{}
 	}
-	return keepField(key, pixelTexture(n, n, px))
+	return keepField(key, look.PixelTexture(n, n, px))
 }
 
 // keepField sets the map t up to be read and keeps it for key.

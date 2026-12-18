@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -44,7 +45,7 @@ func (r *scrollList) update(key string, content float32, area rl.Rectangle) {
 	var downs []rl.Vector2
 	if Taps != nil {
 		downs = frameTaps
-	} else if touch && rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+	} else if look.Touch && rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		downs = []rl.Vector2{p}
 	} // with a mouse the wheel scrolls, and a click chooses at once
 	for _, d := range downs {
@@ -97,7 +98,7 @@ func (r *scrollList) scrolling() bool { return r.moved }
 // chosen reports whether b was tapped: on a scrolling list when the finger
 // let go on it unmoved, elsewhere as any button.
 func chosen(b button) bool {
-	if touch {
+	if look.Touch {
 		in := rl.CheckCollisionPointRec(scroll.tap, b.rect)
 		if scroll.tapped && in {
 			thwock() // a row tapped in a list: as any button
@@ -123,7 +124,7 @@ func rowsHeight(rows []button) float32 {
 // listArea is where a menu list is shown: under the header with fingers,
 // under the title and the back button on the Mac.
 func listArea() rl.Rectangle {
-	if touch {
+	if look.Touch {
 		return menuArea()
 	}
 	return rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-macRowTop)
@@ -133,10 +134,10 @@ func listArea() rl.Rectangle {
 // list, before the header is drawn over it.
 func coverAboveList() {
 	top := listArea().Y
-	if !touch {
+	if !look.Touch {
 		top -= 6 // room for the first row's light lip
 	}
-	rl.DrawRectangleRec(rl.NewRectangle(-ScreenWidth, -ScreenHeight, 3*ScreenWidth, ScreenHeight+top), colBackground)
+	rl.DrawRectangleRec(rl.NewRectangle(-ScreenWidth, -ScreenHeight, 3*ScreenWidth, ScreenHeight+top), look.Background)
 }
 
 func (g *Game) updateScroll() {

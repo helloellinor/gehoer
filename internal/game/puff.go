@@ -1,6 +1,10 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // The puffy material of the studio: the alert box on Tilstand, and the box
 // of missed calls on the home screen of Kommunikator (Kritiskeboks.kt). A
@@ -16,11 +20,6 @@ func roundCorners(r rl.Rectangle, roundness float32) corners {
 	return corners{k, k, k, k}
 }
 
-func mix(a, b rl.Color, t float32) rl.Color {
-	f := func(x, y uint8) uint8 { return uint8(float32(x) + (float32(y)-float32(x))*t) }
-	return rl.NewColor(f(a.R, b.R), f(a.G, b.G), f(a.B, b.B), f(a.A, b.A))
-}
-
 // pale reports whether a colour is light, like the keys and the panels.
 func pale(c rl.Color) bool { return int(c.R)+int(c.G)+int(c.B) > 600 }
 
@@ -28,7 +27,7 @@ func pale(c rl.Color) bool { return int(c.R)+int(c.G)+int(c.B) > 600 }
 // hides most of it, two units; under the pointer, where it is seen whole,
 // one, so it gives without dropping away.
 var sink = func() float32 {
-	if touch {
+	if look.Touch {
 		return 2
 	}
 	return 1
@@ -38,12 +37,12 @@ var sink = func() float32 {
 // headColour is the panel under a page's title: as dark as the rows'
 // and cards' plastic, so only the back button on it is light (Sak 157).
 func headColour() rl.Color {
-	return mix(colButton, rl.Black, pressedDarken)
+	return look.Mix(look.ButtonFill, rl.Black, pressedDarken)
 }
 
 func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
-	beginFans()
-	defer endFans()
+	look.BeginFans()
+	defer look.EndFans()
 	// the glow: its own colour under a coloured thing, a faint shade under a
 	// pale one; none under a pressed one
 	glow, strength := fill, float32(0.5)
@@ -53,28 +52,28 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 	if allPressed {
 		pressed = true // for the build, and pictures of that state
 	}
-	look := buttonLookOf(pressed)
-	shadeKind := look.shadeKind
-	if look.sinks {
+	bl := buttonLookOf(pressed)
+	shadeKind := bl.shadeKind
+	if bl.sinks {
 		r.Y += sink
 	}
-	if look.shrink > 0 { // smaller, about its middle
-		dx, dy := r.Width*look.shrink/2, r.Height*look.shrink/2
+	if bl.shrink > 0 { // smaller, about its middle
+		dx, dy := r.Width*bl.shrink/2, r.Height*bl.shrink/2
 		r = rl.NewRectangle(r.X+dx, r.Y+dy, r.Width-2*dx, r.Height-2*dy)
 	}
 	if pressed || flatProposal == "1" {
 		strength = 0
 	}
-	if look.shade { // pressed in: the panel's shade falls round it
+	if bl.shade { // pressed in: the panel's shade falls round it
 		glow, strength = rl.Black, 0.45
 	}
-	if look.dark > 0 {
-		fill = mix(fill, rl.Black, look.dark)
-	} else if look.dark < 0 {
-		fill = mix(fill, rl.White, -look.dark)
+	if bl.dark > 0 {
+		fill = look.Mix(fill, rl.Black, bl.dark)
+	} else if bl.dark < 0 {
+		fill = look.Mix(fill, rl.White, -bl.dark)
 	}
-	if look.blue > 0 {
-		fill = mix(fill, rl.NewColor(40, 80, 190, 255), look.blue)
+	if bl.blue > 0 {
+		fill = look.Mix(fill, rl.NewColor(40, 80, 190, 255), bl.blue)
 	}
 	// flat, in its own colour: its shape's light and shade are laid
 	// over it (button.go), where its two lips were drawn before
@@ -140,8 +139,8 @@ func drawCutout(r rl.Rectangle, c corners, fill rl.Color) {
 		c[k] += g
 	}
 	// the colour all the way out to the edge, the shade on top of it
-	beginFans()
+	look.BeginFans()
 	drawShape(out, c, fill)
-	endFans()
+	look.EndFans()
 	drawButtonShade(out, c, shadeDent)
 }

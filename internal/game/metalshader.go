@@ -7,6 +7,7 @@ import (
 	"os"
 	"unsafe"
 
+	"gehoer/internal/look"
 	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -23,7 +24,7 @@ import (
 // gpuMetal: metalImage lights the metal on the graphics card. Only
 // where pictures are made on the drawing thread: raylib may be called
 // from no other.
-var gpuMetal = tinyweb
+var gpuMetal = look.TinyWeb
 
 var (
 	metalShader rl.Shader
@@ -37,7 +38,7 @@ func loadMetalShader() {
 		return
 	}
 	head := puffHead33 + "#define TEX texture\n"
-	if glES {
+	if look.GLES {
 		head = puffHeadES + "#define TEX texture2D\n"
 	}
 	metalShader = rl.LoadShaderFromMemory("", head+material.MetalShader())
@@ -71,7 +72,7 @@ func metalImage(mask image.Image, m material.MetalParams) *image.NRGBA {
 // litField lights the field f as metal m, and reads the picture back.
 func litField(f *material.MetalField, m material.MetalParams) *image.NRGBA {
 	// the field as a texture, each sample read as it is
-	field := pixelTexture(f.Fw, f.Fh, unsafe.Slice(
+	field := look.PixelTexture(f.Fw, f.Fh, unsafe.Slice(
 		(*color.RGBA)(unsafe.Pointer(&f.Pix[0])), f.Fw*f.Fh))
 	defer rl.UnloadTexture(field)
 	rl.SetTextureFilter(field, rl.FilterPoint)

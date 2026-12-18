@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/files"
+	"gehoer/internal/look"
 	"math/rand"
 	"sort"
 	"strings"
@@ -126,7 +127,7 @@ type voice struct {
 // say queues a line, in the language shown; onStart, if given, runs the
 // moment the voice begins it.
 func (g *Game) say(text string, onStart ...func()) {
-	g.speak(text, sayStyle{color: colInk, size: 36, down: 60}, onStart...)
+	g.speak(text, sayStyle{color: look.Ink, size: 36, down: 60}, onStart...)
 }
 
 // speak queues a line, said one of its ways at random, and the words of

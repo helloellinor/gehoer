@@ -2,7 +2,11 @@
 
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // On the Mac and the phone the sparks are drawn from Go: every call into
 // raylib is cheap there.
@@ -30,7 +34,7 @@ func drawDotsShader() bool {
 	if sparkState < 0 {
 		return false
 	}
-	flushFans() // what was gathered so far lies under them
+	look.FlushFans() // what was gathered so far lies under them
 	rl.BeginShaderMode(sparkShader)
 	rl.Begin(rl.Quads)
 	for _, d := range dots {

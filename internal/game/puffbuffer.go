@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"math"
 	"os"
 	"time"
@@ -114,7 +115,7 @@ func storePuffs() {
 	}
 	n := 0
 	var t0 time.Time
-	if tinyweb && len(puffWant) > 0 {
+	if look.TinyWeb && len(puffWant) > 0 {
 		t0 = time.Now()
 	}
 	for _, d := range puffWant {
@@ -125,7 +126,7 @@ func storePuffs() {
 		n++
 		// in a browser a new texture is dear (5–12 ms each on a
 		// phone, six of them 76 ms): no more when the time is up
-		if tinyweb && time.Since(t0) > puffBudget {
+		if look.TinyWeb && time.Since(t0) > puffBudget {
 			break
 		}
 	}

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -53,7 +54,7 @@ func main() {
 		game.PianoLook = 1 // the proposal: plastic keys, grained wood
 	}
 	if os.Getenv("PREVIEW_DARK") != "" {
-		game.DarkMode = func() bool { return true } // the dark theme
+		look.DarkMode = func() bool { return true } // the dark theme
 	}
 	game.FitScreen()
 	g := game.New()
@@ -179,7 +180,7 @@ func main() {
 	// PREVIEW_WAITS=1: the pictures worked out on the way, which the
 	// build did not bake: each is a wait the first time it is shown
 	if os.Getenv("PREVIEW_WAITS") != "" {
-		for _, l := range game.WorkedOut() {
+		for _, l := range look.WorkedOut() {
 			println("computed:", l)
 		}
 	}

@@ -1,6 +1,6 @@
 //go:build js
 
-package game
+package look
 
 import (
 	"syscall/js"
@@ -39,7 +39,7 @@ func toJS(dst js.Value, b []byte) {
 }
 
 // drawTriangles draws the triangles in tris, three corners each, in one colour.
-func drawTriangles(tris []rl.Vector2, color rl.Color) {
+func DrawTriangles(tris []rl.Vector2, color rl.Color) {
 	if len(tris) < 3 {
 		return
 	}
@@ -50,7 +50,7 @@ func drawTriangles(tris []rl.Vector2, color rl.Color) {
 
 // drawTriangles3D draws the triangles in tris, three corners each, the
 // triangle i in the colour cols[i].
-func drawTriangles3D(tris []rl.Vector3, cols []rl.Color) {
+func DrawTriangles3D(tris []rl.Vector3, cols []rl.Color) {
 	if len(tris) < 3 {
 		return
 	}
@@ -66,7 +66,7 @@ func drawTriangles3D(tris []rl.Vector3, cols []rl.Color) {
 // drawFan draws the triangles fan[0], fan[i], fan[i+1] in one colour, in
 // one call: raylib's own loop runs inside its WebAssembly. Between
 // beginFans and endFans it only gathers the fan, to go over with the rest.
-func drawFan(fan []rl.Vector2, color rl.Color) {
+func DrawFan(fan []rl.Vector2, color rl.Color) {
 	if fanDepth == 0 {
 		rl.DrawTriangleFan(fan, color)
 		return
@@ -87,16 +87,16 @@ var (
 	fanHeads []uint32 // for each fan: its number of points, its colour
 )
 
-func beginFans() { fanDepth++ }
+func BeginFans() { fanDepth++ }
 
-func endFans() {
+func EndFans() {
 	if fanDepth--; fanDepth == 0 {
-		flushFans()
+		FlushFans()
 	}
 }
 
 // flushFans sends what is gathered so far, so what is drawn next lies over it.
-func flushFans() {
+func FlushFans() {
 	if len(fanHeads) == 0 {
 		return
 	}

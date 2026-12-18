@@ -4,6 +4,7 @@ import (
 	"math/rand"
 	"strconv"
 
+	"gehoer/internal/look"
 	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -136,7 +137,7 @@ type keySigLayout struct {
 func (g *Game) keySigLayout() keySigLayout {
 	W, H := ScreenWidth, ScreenHeight
 	var l keySigLayout
-	if touch {
+	if look.Touch {
 		l.panels = true
 		hd := header(false)
 		top := hd.panel.Y + hd.panel.Height + pad
@@ -267,11 +268,11 @@ func (g *Game) keySigMood(i int) mood {
 // drawKeySig draws the staff, the prompt and the circle.
 func (g *Game) drawKeySig() {
 	title := "Faste forteikn"
-	if touch {
+	if look.Touch {
 		g.drawMenuHeader(title, "", true)
 	} else {
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, margin, ty, macMenuTitle, colInk)
+		g.title(title, margin, ty, macMenuTitle, look.Ink)
 		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
 	}
 	l := g.keySigLayout()
@@ -285,7 +286,7 @@ func (g *Game) drawKeySig() {
 		after := units.StaffSpacesToPixels(0.6) +
 			g.engraver.GlyphWidth("gClef")
 		g.drawSigns(g.buffer, sb.clefX+after, sb.y,
-			circleSigns(q.place), false, staffInk)
+			circleSigns(q.place), false, look.StaffInk)
 	}
 	g.buffer.Execute(g.renderer)
 	sb.done()
@@ -306,7 +307,7 @@ func (g *Game) drawKeySig() {
 		size--
 	}
 	g.centredIn(f, prompt, c.X+c.Width/2,
-		l.promptY-size*textScale()/2, size, colInk)
+		l.promptY-size*textScale()/2, size, look.Ink)
 	for i, b := range g.keySigSpots() {
 		g.pressable(b, g.keySigMood(i))
 	}
