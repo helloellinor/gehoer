@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/localization"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -17,9 +18,12 @@ type Progress struct {
 	XP        int            `json:"xp"`               // every point ever won, for the rank
 	BestLevel int            `json:"bestLevel"`        // the highest level reached in the game, from 1
 
-	StreakDays  int    `json:"streakDays"`           // days in a row with at least one right answer
-	StreakLast  string `json:"streakLast"`           // the last such day, YYYY-MM-DD
-	Freezes     int    `json:"freezes"`              // missed days the streak survives, at most two
+	StreakDays int    `json:"streakDays"` // days in a row with at least one right answer
+	StreakLast string `json:"streakLast"` // the last such day, YYYY-MM-DD
+	// the streak that broke, while it may be repaired: its days and its
+	// last day (RollDay, Repair)
+	BrokenDays  int    `json:"brokenDays,omitempty"`
+	BrokenLast  string `json:"brokenLast,omitempty"`
 	GoalDay     string `json:"goalDay"`              // the day GoalDone counts for
 	GoalDone    int    `json:"goalDone"`             // right answers today, with the head start
 	VoiceOff    bool   `json:"voiceOff"`             // settings: the voice is quiet
@@ -182,8 +186,25 @@ func dayBefore(d string) string {
 	return t.AddDate(0, 0, -1).Format("2006-01-02")
 }
 
-// RollDay starts a new day: the goal with its head start, and the
-// streak kept by freezes over days that were missed, or lost.
+// daysBetween counts the days from a to b, both written as the
+// progress writes days; 0 when either cannot be read.
+func daysBetween(a, b string) int {
+	ta, errA := time.Parse("2006-01-02", a)
+	tb, errB := time.Parse("2006-01-02", b)
+	if errA != nil || errB != nil {
+		return 0
+	}
+	return int(tb.Sub(ta).Hours()/24 + 0.5)
+}
+
+// RollDay starts a new day: the goal with its head start; and when a day
+// or more was missed, the streak breaks, and is kept as broken
+// (BrokenDays, BrokenLast) so it can still be repaired.
+//
+// Until 2026-12-18 up to two freezes, one earned every 7 days, carried a
+// streak over missed days unseen. The user chose a repair instead: a
+// break is made good by catching up (RepairGoal) or by the teacher
+// (RepairOrdered), never covered over in advance.
 func (p *Progress) RollDay() {
 	now := Today()
 	if p.GoalDay == now {
@@ -195,23 +216,77 @@ func (p *Progress) RollDay() {
 		p.Save()
 		return
 	}
-	missed := 0
-	for d := dayBefore(now); d != last && missed < 400; {
-		missed++
-		d = dayBefore(d)
+	if p.StreakDays > 0 {
+		p.BrokenDays, p.BrokenLast = p.StreakDays, last
 	}
-	if missed <= p.Freezes {
-		// the freezes bridge the gap
-		p.Freezes -= missed
-		p.StreakLast = dayBefore(now)
-	} else {
-		p.StreakDays = 0
-	}
+	p.StreakDays = 0
 	p.Save()
 }
 
 // PlayedToday reports whether the streak has been kept today.
 func (p *Progress) PlayedToday() bool { return p.StreakLast == Today() }
+
+// CatchUpDays is the most days missed that playing can make good.
+const CatchUpDays = 3
+
+// RepairGoal is the right answers today, the head start with them, that
+// repair the broken streak by catching up: goal for today and goal for
+// each day missed. It is 0 when the streak cannot be repaired so: none
+// broke, more than CatchUpDays were missed, or today is not the day of
+// coming back.
+func (p *Progress) RepairGoal(goal int) int {
+	if p.BrokenDays == 0 {
+		return 0
+	}
+	today := Today()
+	back := p.StreakDays == 0 ||
+		p.StreakDays == 1 && p.StreakLast == today
+	missed := daysBetween(p.BrokenLast, today) - 1
+	if !back || missed < 1 || missed > CatchUpDays {
+		return 0
+	}
+	return goal * (missed + 1)
+}
+
+// Repair makes good the broken streak: the days missed count as kept,
+// and the streak runs from the broken one's first day through today, or
+// through yesterday when today is not played yet. It reports whether
+// there was a broken streak to repair.
+func (p *Progress) Repair() bool {
+	if p.BrokenDays == 0 {
+		return false
+	}
+	start := p.BrokenLast
+	for range p.BrokenDays - 1 {
+		start = dayBefore(start)
+	}
+	end := Today()
+	if !p.PlayedToday() {
+		end = dayBefore(end)
+	}
+	p.StreakDays = daysBetween(start, end) + 1
+	p.StreakLast = end
+	p.BrokenDays, p.BrokenLast = 0, ""
+	p.Save()
+	return true
+}
+
+// repairOrder is the file the page writes beside the progress when a
+// teacher has repaired the streak (web/account.js, cmd/server): the last
+// day of the broken streak the teacher saw, so an order is never taken
+// for a later break.
+const repairOrder = "bot.txt"
+
+// RepairOrdered reports whether a teacher has ordered the broken streak
+// repaired.
+func (p *Progress) RepairOrdered() bool {
+	if p.path == "" || p.BrokenDays == 0 {
+		return false
+	}
+	order := filepath.Join(filepath.Dir(p.path), repairOrder)
+	data, err := files.ReadSaved(order)
+	return err == nil && strings.TrimSpace(string(data)) == p.BrokenLast
+}
 
 // Passed counts the lessons of a program with a passing score.
 func (p *Progress) Passed(prog Program) int {

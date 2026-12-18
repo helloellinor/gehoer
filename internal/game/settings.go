@@ -133,7 +133,11 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	days := fmt.Sprint(p.StreakDays)
 	nx := x + fr + 12
 	g.Digits(days, nx, cy-30*ts/2, 30, ink)
-	look.DrawBand(r, c, g.StaffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, look.Right) // as thin as the staff it stands on
+	// as thin as the staff it stands on; on a day of catching up it
+	// counts to the goal that repairs the streak
+	goal := max(dailyGoal, p.RepairGoal(dailyGoal))
+	done := float32(min(p.GoalDone, goal)) / float32(goal)
+	look.DrawBand(r, c, g.StaffThick(), done, look.Right)
 }
 
 // ---- the settings page ----
