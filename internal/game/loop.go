@@ -23,6 +23,11 @@ const awake = 2.0
 // move by itself shows up to a quarter of a second late.
 const lookEvery = 250 * time.Millisecond
 
+// resting is set while the window rests: a frame then stands until an
+// event or the next look, which the freeze watch must not take for a
+// freeze (freezewatch.go).
+var resting atomic.Bool
+
 // loop runs frame once per frame until the window closes.
 //
 // Resting, on the Mac: when nothing has been pressed for awake seconds
@@ -39,9 +44,8 @@ func loop(frame func()) {
 		return
 	}
 	var (
-		resting atomic.Bool
-		until   float64 // every frame is drawn until then
-		still   uint64  // the picture the rest began with
+		until float64 // every frame is drawn until then
+		still uint64  // the picture the rest began with
 	)
 	go func() {
 		for range time.Tick(lookEvery) {

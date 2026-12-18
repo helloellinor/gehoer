@@ -38,10 +38,16 @@ func freezeWatch() {
 	dir := filepath.Join(home, "Library", "Logs", "Gehør")
 	os.MkdirAll(dir, 0o755)
 	path := filepath.Join(dir, "frys.log")
-	var caught int64 // the frame last written down: once a frame
+	// the frame last written down, or passed over: once a frame
+	var caught int64
 	for range time.Tick(20 * time.Millisecond) {
 		n := frameNo.Load()
 		held := time.Since(time.Unix(0, frameStart.Load()))
+		// resting, a frame waits on purpose (loop.go, Sak 261): it is
+		// passed over, also in the moment after it wakes
+		if resting.Load() {
+			caught = n
+		}
 		if held < freezeAfter || n == caught {
 			continue
 		}
