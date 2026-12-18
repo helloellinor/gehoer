@@ -1,6 +1,10 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // A sticker and its glow are drawn by the graphics card: one rectangle
 // over them both, and for each of its pixels the card reckons how far the
@@ -102,7 +106,7 @@ var puffUniforms = [...]string{"uSize", "uRadii", "uPx", "uFace", "uLight", "uDa
 // colours (face, light lip, dark lip), and its glow (strength 0: none).
 type puffDraw struct {
 	r        rl.Rectangle
-	c        corners
+	c        look.Corners
 	col      puffColours
 	glow     rl.Color
 	strength float32
@@ -138,4 +142,4 @@ func (d puffDraw) values(px float32) [23]float32 {
 }
 
 // puffPx is how many canvas units a screen pixel is.
-func puffPx() float32 { return 1 / (viewCamera().Zoom * DrawScale()) }
+func puffPx() float32 { return 1 / (look.ViewCamera().Zoom * look.DrawScale()) }

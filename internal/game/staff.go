@@ -107,7 +107,7 @@ func (g *Game) drawStaff() {
 	band := staffBand(g.bandL, g.bandR, staffY)
 	left, right, top, bottom := band.X, band.X+band.Width,
 		band.Y, band.Y+band.Height
-	if look.Touch && !portrait() {
+	if look.Touch && !look.Portrait() {
 		// lying down, the band reaches as far up and down as the answer
 		// panel beside it: the same gap to the header and to the dock
 		l := g.phone()

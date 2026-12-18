@@ -9,15 +9,15 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-const margin = pad * majorNinth // a major ninth over pad: 53.9
+const margin = look.Pad * majorNinth // a major ninth over pad: 53.9
 
 type button struct {
 	rect    rl.Rectangle
 	label   string
 	key     string
-	corners corners // own radius per corner, for shapes that follow the screen
-	onPanel bool    // lies on a dock or panel: drawn light on the darker panel
-	size    float32 // text size, when a group of buttons shares one; 0 fits the button alone
+	corners look.Corners // own radius per corner, for shapes that follow the screen
+	onPanel bool         // lies on a dock or panel: drawn light on the darker panel
+	size    float32      // text size, when a group of buttons shares one; 0 fits the button alone
 }
 
 var backButton = button{rect: rl.NewRectangle(margin, 28, 130, 36), label: "Attende", key: ""}
@@ -40,9 +40,9 @@ const macRowStep = macRowH * majorThird
 const menuRowH = controlH * semitone // a half step over a control: 105.9
 
 // rowCorners are a menu row's corners.
-func rowCorners(r rl.Rectangle) corners {
+func rowCorners(r rl.Rectangle) look.Corners {
 	if look.Touch {
-		return screenCornersOr(r, panelRound)
+		return look.ScreenCornersOr(r, panelRound)
 	}
 	return roundCorners(r, 0.3)
 }
@@ -57,7 +57,7 @@ func controlSize() float32 {
 
 // rowControl is the control at the right end of a menu row: the same gap
 // all round to the row's edge, as wide as the widest word it can hold.
-func rowControl(row rl.Rectangle) (rl.Rectangle, corners) {
+func rowControl(row rl.Rectangle) (rl.Rectangle, look.Corners) {
 	w := float32(0)
 	for _, v := range []string{"Lytt", "Nynorsk", "Bokmål", "På", "Av"} {
 		w = max(w, measureText(v, controlSize()))
@@ -67,7 +67,7 @@ func rowControl(row rl.Rectangle) (rl.Rectangle, corners) {
 	r := rl.NewRectangle(row.X+row.Width-in-w, row.Y+in, w, row.Height-2*in)
 	c := rowCorners(row) // concentric with the row's
 	for k := range c {
-		c[k] = max(small/2, c[k]-in)
+		c[k] = max(look.Small/2, c[k]-in)
 	}
 	return r, c
 }
@@ -123,10 +123,10 @@ func (g *Game) lessonRowsAt(off float32) []button {
 		out = append(out, button{rect: rect, label: label})
 	}
 	if look.Touch {
-		top, gap := menuTop()-off, float32(pad)
+		top, gap := menuTop()-off, float32(look.Pad)
 		n := len(rows)
 		perCol := 5
-		if portrait() {
+		if look.Portrait() {
 			perCol = n
 		}
 		cols := (n + perCol - 1) / perCol
@@ -141,7 +141,7 @@ func (g *Game) lessonRowsAt(off float32) []button {
 	}
 	for i, r := range rows {
 		y := macRowTop - off + float32(i)*macRowStep
-		add(margin, y, ScreenWidth-2*margin, macRowH, r)
+		add(margin, y, look.ScreenWidth-2*margin, macRowH, r)
 	}
 	return out
 }
@@ -175,7 +175,7 @@ var (
 func (g *Game) macColumnsNow() int {
 	n := len(g.lesson.Choices)
 	for _, cols := range []int{6, 5} {
-		w := (ScreenWidth - 2*margin - float32(cols-1)*buttonGap) / float32(cols)
+		w := (look.ScreenWidth - 2*margin - float32(cols-1)*buttonGap) / float32(cols)
 		fits := true
 		for i := 0; i < n && fits; i++ {
 			fits = g.widthIn(g.buttonFont, g.tr(g.shapeOf(i).name), 24) <= w-20
@@ -193,7 +193,7 @@ func (g *Game) choiceButtons() []button {
 	h, gap := float32(buttonH), float32(buttonGap)
 	n := len(g.lesson.Choices)
 	cols := g.macColumns()
-	w := (ScreenWidth - 2*margin - float32(cols-1)*gap) / float32(cols)
+	w := (look.ScreenWidth - 2*margin - float32(cols-1)*gap) / float32(cols)
 	var out []button
 	var phone []rl.Rectangle
 	var top float32
@@ -208,14 +208,14 @@ func (g *Game) choiceButtons() []button {
 		if row == (n-1)/cols {
 			inRow = n - row*cols
 		}
-		left := (ScreenWidth - (float32(inRow)*w + float32(inRow-1)*gap)) / 2
+		left := (look.ScreenWidth - (float32(inRow)*w + float32(inRow-1)*gap)) / 2
 		b := button{
 			rect:  rl.NewRectangle(left+float32(i%cols)*(w+gap), top+float32(row)*(h+gap), w, h),
 			label: g.choiceLabel(i),
 			key:   g.shapeOf(i).key,
 		}
 		if look.Touch {
-			b.rect, b.onPanel, b.corners = phone[i], true, corners{small, small, small, small}
+			b.rect, b.onPanel, b.corners = phone[i], true, look.Corners{look.Small, look.Small, look.Small, look.Small}
 		}
 		if g.kind == kindDegree {
 			b.key = fmt.Sprint(g.lesson.Choices[i] + 1) // the degree's number
@@ -262,7 +262,7 @@ func (g *Game) controlButtons() (replay, next, mode button) {
 	// spans the two middle ones; with no direction to choose, the two
 	// buttons share the row half and half
 	const h, gap = buttonH, buttonGap
-	col := (ScreenWidth - 2*margin - 3*gap) / 4
+	col := (look.ScreenWidth - 2*margin - 3*gap) / 4
 	at := func(from, span int) rl.Rectangle {
 		return rl.NewRectangle(margin+float32(from)*(col+gap), macControlsY, float32(span)*col+float32(span-1)*gap, h)
 	}
@@ -290,12 +290,12 @@ func (g *kit) textHalo(s string, cx, y, size float32, color rl.Color) {
 
 func (g *kit) text(s string, x, y, size float32, color rl.Color) {
 	s = g.tr(s)
-	size *= textScale()
+	size *= look.TextScale()
 	rl.DrawTextEx(g.textFont, s, rl.NewVector2(x, y), size, 0, color)
 }
 
 func (g *kit) textWidth(s string, size float32) float32 {
-	return measure(g.textFont, g.tr(s), size*textScale())
+	return measure(g.textFont, g.tr(s), size*look.TextScale())
 }
 
 func (g *kit) textCentered(s string, cx, y, size float32, color rl.Color) {
@@ -328,7 +328,7 @@ func hovered(b button) bool {
 			return false
 		}
 	}
-	return keyHeld(b.key) || rl.CheckCollisionPointRec(mousePos(), b.rect)
+	return keyHeld(b.key) || rl.CheckCollisionPointRec(look.MousePos(), b.rect)
 }
 
 // held tells whether the thing under the pointer is pressed down. On a
@@ -394,11 +394,11 @@ func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
 		fill = look.Mix(fill, rl.White, 0.2)
 	}
 	c := b.corners
-	if c == (corners{}) {
+	if c == (look.Corners{}) {
 		c = roundCorners(b.rect, 0.25)
 	}
 	if fill == look.OffFill || fill == look.ButtonFill && !b.onPanel && look.Touch {
-		drawShape(b.rect, c, fill) // off, or lying flat on the paper
+		look.DrawShape(b.rect, c, fill) // off, or lying flat on the paper
 	} else {
 		press := active && held(b)
 		drawPuffy(b.rect, c, fill, press)
@@ -436,7 +436,7 @@ func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
 	for size > 12 && g.widthIn(g.buttonFont, b.label, size) > b.rect.Width-20 {
 		size--
 	}
-	g.centredIn(g.buttonFont, b.label, b.rect.X+b.rect.Width/2, b.rect.Y+(b.rect.Height-size*textScale())/2, size, ink)
+	g.centredIn(g.buttonFont, b.label, b.rect.X+b.rect.Width/2, b.rect.Y+(b.rect.Height-size*look.TextScale())/2, size, ink)
 	if b.key != "" && !look.Touch {
 		keyInk := look.Muted
 		if ink == rl.White || ink == look.White || ink == look.OnInk || ink == look.OnStar {
@@ -458,13 +458,13 @@ func (g *Game) Draw() {
 	g.escRect = rl.Rectangle{} // drawn again by the screen that has it
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
-	shake = g.shakeOffset(rl.GetTime())
-	shake.Y += g.joltOffset(rl.GetTime()).Y // a jackpot's jump
-	p := pages[g.screen]                    // the screen's own part (screens.go)
+	look.Shake = g.shakeOffset(rl.GetTime())
+	look.Shake.Y += g.joltOffset(rl.GetTime()).Y // a jackpot's jump
+	p := pages[g.screen]                         // the screen's own part (screens.go)
 	headerBig = look.Touch && p.big
 	// no page has a line under its title any more: the title alone
 	headerNoSub = look.Touch && p.noSub
-	beginView()
+	look.BeginView()
 	p.draw(g)
 	g.drawJuice(rl.GetTime()) // over the piano too
 	if Arranging {
@@ -486,7 +486,7 @@ func (g *Game) Draw() {
 func (g *kit) drawMenuHeader(title, sub string, back bool) {
 	headerSub = sub
 	h := menuHeader()
-	drawShape(h.panel, h.corners, headColour())
+	look.DrawShape(h.panel, h.corners, headColour())
 	x := menuArea().X + float32(28)
 	if back {
 		b := backButton
@@ -494,16 +494,16 @@ func (g *kit) drawMenuHeader(title, sub string, back bool) {
 		g.drawButton(b, look.ButtonFill, look.Ink, true)
 		x = h.titleX
 	}
-	right := ScreenWidth - pad
+	right := look.ScreenWidth - look.Pad
 	// smaller until it fits beside the back button, never cut off; kept on
 	// the same middle
 	ts := headTitleSize()
 	for ts > 16 && g.widthIn(g.titleFont, g.tr(title), ts) > right-x {
 		ts--
 	}
-	g.title(title, x, h.titleY+(headTitleSize()-ts)*textScale()/2, ts, look.Ink)
-	subX, subY := x, h.titleY+headTitleSize()*textScale()+titleGap
-	if portrait() {
+	g.title(title, x, h.titleY+(headTitleSize()-ts)*look.TextScale()/2, ts, look.Ink)
+	subX, subY := x, h.titleY+headTitleSize()*look.TextScale()+titleGap
+	if look.Portrait() {
 		subX, subY = h.subX, h.subY
 	}
 	g.wrapped(sub, subX, subY, subSize, right-subX, look.Muted)
@@ -516,18 +516,18 @@ func (g *kit) drawMenuHeader(title, sub string, back bool) {
 func menuHeader() headerLayout {
 	h := header(false)
 	h.stars = button{}
-	if !portrait() {
+	if !look.Portrait() {
 		return h
 	}
 	b := h.back.rect
-	ts := textScale()
-	h.titleX = b.X + b.Width + pad
+	ts := look.TextScale()
+	h.titleX = b.X + b.Width + look.Pad
 	h.titleY = b.Y + (b.Height-headTitleSize()*ts)/2
 	h.subX, h.subY = margin2+28, b.Y+b.Height+titleGap
-	h.panel.Height = b.Y + b.Height + pad
+	h.panel.Height = b.Y + b.Height + look.Pad
 	if headerSub != "" {
-		lines := float32(max(1, subLines(headerSub, subSize, ScreenWidth-pad-h.subX)))
-		h.panel.Height = h.subY + ((lines-1)*1.3+1)*subSize*ts + pad
+		lines := float32(max(1, subLines(headerSub, subSize, look.ScreenWidth-look.Pad-h.subX)))
+		h.panel.Height = h.subY + ((lines-1)*1.3+1)*subSize*ts + look.Pad
 	}
 	return h
 }
@@ -538,7 +538,7 @@ func menuHeader() headerLayout {
 func menuArea() rl.Rectangle { return menuAreaFrom(menuTop()) }
 
 func menuAreaFrom(top float32) rl.Rectangle {
-	full := rl.NewRectangle(margin2, top, ScreenWidth-2*margin2, ScreenHeight-top-margin2)
+	full := rl.NewRectangle(margin2, top, look.ScreenWidth-2*margin2, look.ScreenHeight-top-margin2)
 	a := clear(full)
 	in := max(a.X-full.X, (full.X+full.Width)-(a.X+a.Width))
 	return rl.NewRectangle(full.X+in, top, full.Width-2*in, full.Height)
@@ -547,7 +547,7 @@ func menuAreaFrom(top float32) rl.Rectangle {
 // menuTop is where a menu's content begins, under the header panel.
 func menuTop() float32 {
 	h := menuHeader()
-	return h.panel.Y + h.panel.Height + pad
+	return h.panel.Y + h.panel.Height + look.Pad
 }
 
 // capOffset is how far below the top of a title's line its capitals begin:
@@ -555,14 +555,14 @@ func menuTop() float32 {
 func (g *kit) capOffset(size float32) float32 { return g.capOffsetIn(g.titleFont, size) }
 
 func (g *kit) capOffsetIn(f rl.Font, size float32) float32 {
-	scale := size * textScale() / float32(f.BaseSize)
+	scale := size * look.TextScale() / float32(f.BaseSize)
 	return float32(rl.GetGlyphInfo(f, 'H').OffsetY) * scale
 }
 
 // inkLeft is how far in from where s is drawn its first glyph's ink begins.
 func (g *kit) inkLeft(f rl.Font, s string, size float32) float32 {
 	for _, c := range g.tr(s) {
-		return float32(rl.GetGlyphInfo(f, c).OffsetX) * size * textScale() / float32(f.BaseSize)
+		return float32(rl.GetGlyphInfo(f, c).OffsetX) * size * look.TextScale() / float32(f.BaseSize)
 	}
 	return 0
 }
@@ -579,19 +579,19 @@ const macMenuTitle = macExerciseTitle * majorThird
 // macTitleY is where to draw a title of the given size so its capitals
 // begin at the margin.
 func macTitleY(f rl.Font, size float32) float32 {
-	return margin - float32(rl.GetGlyphInfo(f, 'H').OffsetY)*size*textScale()/float32(f.BaseSize)
+	return margin - float32(rl.GetGlyphInfo(f, 'H').OffsetY)*size*look.TextScale()/float32(f.BaseSize)
 }
 
 // capHeight is how tall a capital stands in font f at the given size.
 func (g *kit) capHeight(f rl.Font, size float32) float32 {
-	return rl.GetGlyphAtlasRec(f, 'H').Height * size * textScale() / float32(f.BaseSize)
+	return rl.GetGlyphAtlasRec(f, 'H').Height * size * look.TextScale() / float32(f.BaseSize)
 }
 
 // wrapped draws text broken into lines no wider than width.
 func (g *kit) wrapped(s string, x, y, size, width float32, color rl.Color) {
 	for _, line := range wrapLines(g.tr(s), size, width) {
 		g.text(line, x, y, size, color)
-		y += size * 1.3 * textScale() // the text is drawn that much larger
+		y += size * 1.3 * look.TextScale() // the text is drawn that much larger
 	}
 }
 
@@ -646,7 +646,7 @@ func (g *Game) drawProgram() {
 			drawPuffy(b.rect, lc, fill, down)
 		} else {
 			// not yet open: flat and faint, as an empty gjentaking card
-			drawShape(b.rect, lc, look.OffFill)
+			look.DrawShape(b.rect, lc, look.OffFill)
 		}
 		if down {
 			b.rect.Y += sink // what stands on the row goes down with it
@@ -668,7 +668,7 @@ func (g *Game) drawProgram() {
 			// the number alone on the row's middle
 			mid := b.rect.Y + b.rect.Height/2 - g.capOffsetIn(g.textFont, 20) - g.capHeight(g.textFont, 20)/2
 			g.text(fmt.Sprintf("%d", i+1), b.rect.X+18, mid, 20, muted)
-			g.text(b.label, b.rect.X+60, y+(20-titleSize)*textScale()/2, titleSize, ink)
+			g.text(b.label, b.rect.X+60, y+(20-titleSize)*look.TextScale()/2, titleSize, ink)
 			cy := y + 34 + g.capOffsetIn(g.textFont, 16) + g.capHeight(g.textFont, 16)/2
 			g.lessonFacts(p.ID, i, b.rect.X+60, cy, 16, true)
 			g.drawButton(listenButton(b), look.Background, look.Ink, false)
@@ -680,7 +680,7 @@ func (g *Game) drawProgram() {
 			g.capHeight(g.textFont, 20)/2
 		y := b.rect.Y + b.rect.Height/2 - capMid
 		g.text(fmt.Sprintf("%d", i+1), b.rect.X+18, y, 20, muted)
-		g.text(b.label, b.rect.X+60, y+(20-titleSize)*textScale()/2, titleSize, ink)
+		g.text(b.label, b.rect.X+60, y+(20-titleSize)*look.TextScale()/2, titleSize, ink)
 		cy := y + g.capOffsetIn(g.textFont, 20) + g.capHeight(g.textFont, 20)/2
 		// what a lesson is and how it went, laid from the right: its
 		// cards against the listen button, every row's in one column, and
@@ -908,19 +908,19 @@ func (g *Game) drawReviewDone() {
 		g.drawButton(backButton, look.ButtonFill, look.Ink, true)
 	}
 	if g.cards.count() == 0 {
-		g.textCentered("Ingen kort enno", ScreenWidth/2, 280, 40, look.Ink)
-		g.textCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", ScreenWidth/2, 350, 22, look.Muted)
+		g.textCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)
+		g.textCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", look.ScreenWidth/2, 350, 22, look.Muted)
 		return
 	}
-	g.textCentered("Ferdig for no", ScreenWidth/2, 260, 40, look.Ink)
+	g.textCentered("Ferdig for no", look.ScreenWidth/2, 260, 40, look.Ink)
 	if g.total > 0 {
 		// the words turned before the numbers go in: «av» is «of» here
 		done := fmt.Sprintf(g.tr("%d av %d rette i denne økta."),
 			g.right, g.total)
-		g.textCentered(done, ScreenWidth/2, 330, 26, look.Ink)
+		g.textCentered(done, look.ScreenWidth/2, 330, 26, look.Ink)
 	}
 	if soonest, ok := g.cards.soonest(); ok {
-		g.textCentered("Neste kort er klart "+inWords(soonest)+".", ScreenWidth/2, 380, 22, look.Muted)
+		g.textCentered("Neste kort er klart "+inWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
 	}
 }
 
@@ -937,7 +937,7 @@ func (g *core) starChipRect(b button) rl.Rectangle {
 	w := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	right := b.rect.X + b.rect.Width
 	r := b.rect
-	r.Width = w + 2*pad + max(b.corners[1], b.corners[2])*(1-0.7071)
+	r.Width = w + 2*look.Pad + max(b.corners[1], b.corners[2])*(1-0.7071)
 	r.X = right - r.Width
 	return r
 }
@@ -957,14 +957,14 @@ func (g *Game) drawStarChip(b button) {
 	x := b.rect.X + inL + (b.rect.Width-inL-inR-w)/2
 	cy := b.rect.Y + b.rect.Height/2
 	drawStarOf(x+r, cy, r, g.progress.Stars)
-	g.digits(count, x+2*r+12, cy-size*textScale()/2, size, look.Ink)
+	g.digits(count, x+2*r+12, cy-size*look.TextScale()/2, size, look.Ink)
 }
 
 // macMenuEscY is where a Mac menu page's back button stands: escGap
 // under the title's capitals, the same on every page.
 func macMenuEscY(f rl.Font) float32 {
 	capH := rl.GetGlyphAtlasRec(f, 'H').Height * macMenuTitle *
-		textScale() / float32(f.BaseSize)
+		look.TextScale() / float32(f.BaseSize)
 	return margin + capH + escGap
 }
 
@@ -1015,7 +1015,7 @@ func (g *kit) descent(f rl.Font, s string, size float32) float32 {
 	for _, r := range g.tr(s) {
 		low = max(low, float32(rl.GetGlyphInfo(f, r).OffsetY)+rl.GetGlyphAtlasRec(f, r).Height)
 	}
-	return (low - base) * size * textScale() / float32(f.BaseSize)
+	return (low - base) * size * look.TextScale() / float32(f.BaseSize)
 }
 
 // drawDotFrame draws a rounded frame of round dots along r's edge, step
@@ -1085,7 +1085,7 @@ func drawReturnKey(x, y, size float32, color rl.Color) {
 // The gold frame of the bonus round: its gap round the piano, its line, and
 // the room the two take beside it (the phone's layout keeps it over the piano).
 const (
-	bonusFrameGap   = pad / 2
+	bonusFrameGap   = look.Pad / 2
 	bonusFrameThick = 6
 	bonusFrameRoom  = bonusFrameGap + bonusFrameThick
 )
@@ -1104,7 +1104,7 @@ func (g *Game) drawBonusFrame(now float64) {
 	// line drawn outside it, is never cut off
 	const thick = bonusFrameThick
 	gap := float32(bonusFrameGap)
-	if room := ScreenHeight - (p.Y + p.Height) - thick - 1; room < gap {
+	if room := look.ScreenHeight - (p.Y + p.Height) - thick - 1; room < gap {
 		gap = max(3, room)
 	}
 	r := rl.NewRectangle(p.X-gap, p.Y-gap, p.Width+2*gap, p.Height+2*gap)

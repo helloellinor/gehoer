@@ -135,25 +135,25 @@ type keySigLayout struct {
 }
 
 func (g *Game) keySigLayout() keySigLayout {
-	W, H := ScreenWidth, ScreenHeight
+	W, H := look.ScreenWidth, look.ScreenHeight
 	var l keySigLayout
 	if look.Touch {
 		l.panels = true
 		hd := header(false)
-		top := hd.panel.Y + hd.panel.Height + pad
-		l.dockH = controlH + 2*pad
-		ctl := row(rl.NewRectangle(pad, H-l.dockH+pad,
-			W-2*pad, controlH), 2)
+		top := hd.panel.Y + hd.panel.Height + look.Pad
+		l.dockH = controlH + 2*look.Pad
+		ctl := row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
+			W-2*look.Pad, controlH), 2)
 		l.replay = button{rect: ctl[0], label: "Spel om att"}
 		l.next = button{rect: ctl[1], label: "Neste"}
 		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
-		ct := l.staff.Y + l.staff.Height + pad
+		ct := l.staff.Y + l.staff.Height + look.Pad
 		l.circle = rl.NewRectangle(margin2, ct, W-2*margin2,
-			H-l.dockH-pad-ct)
-		if !portrait() {
+			H-l.dockH-look.Pad-ct)
+		if !look.Portrait() {
 			// lying down: the staff on the left, the circle on the
 			// right, all the height between header and dock
-			bottom := H - l.dockH - pad
+			bottom := H - l.dockH - look.Pad
 			// the staff is zoomed to its height (drawStaffBlock):
 			// a height that keeps it inside the left half
 			block := float32(staffBlockBottom - staffBlockTop)
@@ -179,7 +179,7 @@ func (g *Game) keySigLayout() keySigLayout {
 	// beside it, from the staff's top to the controls
 	st := g.macStaff()
 	cx := st.X + st.Width + margin
-	l.circle = rl.NewRectangle(cx, st.Y, W-margin-cx, y-pad-st.Y)
+	l.circle = rl.NewRectangle(cx, st.Y, W-margin-cx, y-look.Pad-st.Y)
 	l.promptY = l.circle.Y + l.circle.Height/2
 	return l
 }
@@ -307,7 +307,7 @@ func (g *Game) drawKeySig() {
 		size--
 	}
 	g.centredIn(f, prompt, c.X+c.Width/2,
-		l.promptY-size*textScale()/2, size, look.Ink)
+		l.promptY-size*look.TextScale()/2, size, look.Ink)
 	for i, b := range g.keySigSpots() {
 		g.pressable(b, g.keySigMood(i))
 	}

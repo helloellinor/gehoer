@@ -28,17 +28,17 @@ func (g *core) drawBeta(x, base, size float32) {
 	}
 	p := g.gehorParts(x, base, size, g.logoFont, g.clefFont)
 	sp := g.gehorSpace(size)
-	ts := textScale()
+	ts := look.TextScale()
 	text := float32(int(max(11, 1.1*sp/ts)))
 	w := g.widthIn(g.buttonFont, stage, text) + 1.2*sp
 	h := text*ts + 0.5*sp
 	// the letters' top is the staff's top line (base less four spaces)
 	r := rl.NewRectangle(p.ink.X+p.ink.Width+0.6*sp, base-4*sp-h/2, w, h)
-	if look.Touch && portrait() {
+	if look.Touch && look.Portrait() {
 		// upright the stars stand there: as far left of them as the rows
 		// stand apart, over the low letters at the end of the name
 		info, _ := g.homeColumn()
-		r.X = min(r.X, info.X-pad-w)
+		r.X = min(r.X, info.X-look.Pad-w)
 	}
 	// the staff is rubbed out under the tag, so the paper shows through its
 	// letters; then the tag: the bubble with the word cut out of it, the
@@ -47,7 +47,7 @@ func (g *core) drawBeta(x, base, size float32) {
 	if look.Touch {
 		paper = look.ButtonFill // the phone's top panel
 	}
-	drawShape(r, corners{h / 2, h / 2, h / 2, h / 2}, paper)
+	look.DrawShape(r, look.Corners{h / 2, h / 2, h / 2, h / 2}, paper)
 	g.drawCutTag(stage, r, text, sp)
 }
 
@@ -58,7 +58,7 @@ func (g *core) drawBeta(x, base, size float32) {
 // large as it is drawn, and kept.
 func (g *kit) drawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	const k = 4
-	ts := textScale()
+	ts := look.TextScale()
 	key := fmt.Sprint("merke:", word, r.Width, r.Height, size, ts, look.InkFill, look.Dark)
 	p, ok := puffedCache[key]
 	if !ok {

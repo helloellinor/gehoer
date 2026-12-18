@@ -7,6 +7,7 @@ import (
 	"syscall/js"
 
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -79,7 +80,7 @@ func fingers() {
 	on("pointercancel", up)
 	game.Finger = func() (rl.Vector2, bool) { return finger, down }
 	game.Cutout = cutout
-	game.ScreenCorner = screenCorner
+	look.ScreenCorner = screenCorner
 	game.Haptic = func(kind int) {
 		if v := js.Global().Get("navigator").Get("vibrate"); v.Truthy() {
 			js.Global().Get("navigator").Call("vibrate", 10+10*kind)

@@ -353,14 +353,14 @@ func (g *Game) drawTimeBar(now float64) {
 	}
 	left, c := g.timeLeft(now)
 	const h = 12
-	rl.DrawRectangleRec(rl.NewRectangle(0, ScreenHeight-h, ScreenWidth, h), look.Shade(look.Background, 0.94))
+	rl.DrawRectangleRec(rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth, h), look.Shade(look.Background, 0.94))
 	if left > 0 {
-		rl.DrawRectangleRec(rl.NewRectangle(0, ScreenHeight-h, ScreenWidth*float32(left), h), c)
+		rl.DrawRectangleRec(rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth*float32(left), h), c)
 	}
 }
 
 // drawTimeBand shows the clock as the bottom edge of the answer panel.
-func (g *Game) drawTimeBand(panel rl.Rectangle, c corners, now float64) {
+func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners, now float64) {
 	if g.mode != modeBlitz {
 		return
 	}
@@ -369,8 +369,8 @@ func (g *Game) drawTimeBand(panel rl.Rectangle, c corners, now float64) {
 	if drawBandShader(panel, c, 12, float32(left), track, col) {
 		return
 	}
-	drawBand(panel, c, 12, 1, track)
-	drawBand(panel, c, 12, float32(left), col)
+	look.DrawBand(panel, c, 12, 1, track)
+	look.DrawBand(panel, c, 12, float32(left), col)
 }
 
 // drawHearts draws the lives from (x, cy) to the right; the one just lost
@@ -403,17 +403,17 @@ func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
 func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 	const r = 15
 	w := float32(maxLives*(2*r+10)-10) + 2*18
-	if portrait() {
+	if look.Portrait() {
 		// upright, beside the back button, away from the camera hole
 		back := header(false).back.rect
-		return rl.NewRectangle(back.X+back.Width+pad, score.Y, w, score.Height)
+		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y, w, score.Height)
 	}
-	return rl.NewRectangle(score.X-pad-w, score.Y, w, score.Height)
+	return rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
 }
 
 func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
 	r := g.heartsChipRect(score)
-	drawPuffy(r, corners{small, small, small, small}, look.KeyFill, false)
+	drawPuffy(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
 	g.drawHearts(r.X+18, r.Y+r.Height/2, 15, now)
 }
 
@@ -423,12 +423,12 @@ func gameOverButtons() (again, home button) {
 	if look.Touch {
 		h = 110
 	}
-	y := ScreenHeight - pad - (h + 16 + h*0.7)
-	if look.Touch && portrait() {
-		y = ScreenHeight * 0.66
+	y := look.ScreenHeight - look.Pad - (h + 16 + h*0.7)
+	if look.Touch && look.Portrait() {
+		y = look.ScreenHeight * 0.66
 	}
-	again = button{rect: rl.NewRectangle((ScreenWidth-w)/2, y, w, h), label: "Ein gong til", key: "return"}
-	home = button{rect: rl.NewRectangle((ScreenWidth-w)/2, y+h+16, w, h*0.7), label: "Heim", key: "esc"}
+	again = button{rect: rl.NewRectangle((look.ScreenWidth-w)/2, y, w, h), label: "Ein gong til", key: "return"}
+	home = button{rect: rl.NewRectangle((look.ScreenWidth-w)/2, y+h+16, w, h*0.7), label: "Heim", key: "esc"}
 	return
 }
 

@@ -88,8 +88,8 @@ func newIntro() *intro {
 	}
 	l.leland = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 512, []rune{0xE050, 0xE0A2, 0xE260, 0xE262}, 4)
 	FitScreen()
-	scale, _ := viewScale()
-	l.w = int(introBox(0).Width * scale * DrawScale())
+	scale, _ := look.ViewScale()
+	l.w = int(introBox(0).Width * scale * look.DrawScale())
 	l.h = int(float32(l.w) * introView.Height / introView.Width)
 	l.k = float32(l.w) / introView.Width
 
@@ -127,13 +127,13 @@ func newIntro() *intro {
 // units: 440 CSS pixels wide on a phone (some 860 units) or 84 % of the
 // width, whichever is less, in the middle, a little high, as on the web page.
 func introBox(shift float32) rl.Rectangle {
-	w := min(0.84*ScreenWidth, 856)
+	w := min(0.84*look.ScreenWidth, 856)
 	h := w * introView.Height / introView.Width
 	lift := float32(0.12)
-	if portrait() {
+	if look.Portrait() {
 		lift = 0.18
 	}
-	return rl.NewRectangle((ScreenWidth-w)/2+shift*w/introView.Width, ScreenHeight*(1-lift)/2-h/2, w, h)
+	return rl.NewRectangle((look.ScreenWidth-w)/2+shift*w/introView.Width, look.ScreenHeight*(1-lift)/2-h/2, w, h)
 }
 
 // fill paints a rectangle, given in layout units, into a part.
@@ -292,7 +292,7 @@ func (l *intro) frame() {
 	look.FollowTheme()
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
-	beginView()
+	look.BeginView()
 	l.draw(rl.GetTime())
 	rl.EndMode2D()
 	rl.EndDrawing()
@@ -309,7 +309,7 @@ func (l *intro) drawOver(now float64) (gone bool) {
 	a := float32(1 - ease(t))
 	paper := look.Background
 	paper.A = uint8(255 * a)
-	rl.DrawRectangleRec(rl.NewRectangle(-ScreenWidth, -ScreenHeight, 3*ScreenWidth, 3*ScreenHeight), paper)
+	rl.DrawRectangleRec(rl.NewRectangle(-look.ScreenWidth, -look.ScreenHeight, 3*look.ScreenWidth, 3*look.ScreenHeight), paper)
 	l.drawWith(now, a)
 	return false
 }

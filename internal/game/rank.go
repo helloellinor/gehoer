@@ -54,7 +54,7 @@ func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
 		return // the name only
 	}
 	next := fmt.Sprintf("%d / %d", into, cost)
-	g.textRight(next, x+width, y+(size-18)*textScale()/2, 18, look.Muted)
+	g.textRight(next, x+width, y+(size-18)*look.TextScale()/2, 18, look.Muted)
 }
 
 // drawCollection draws the twelve intervals as dots: lit for those the game
@@ -134,10 +134,10 @@ func (g *Game) sessionSize() int {
 func (g *Game) progressChipRect(hd headerLayout) rl.Rectangle {
 	score := g.scoreChipRect(g.starChipRect(hd.stars))
 	w := g.widthIn(g.digitFont, "20", 30) + 2*18 + 40
-	r := rl.NewRectangle(score.X-pad-w, score.Y, w, score.Height)
-	if portrait() {
+	r := rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
+	if look.Portrait() {
 		// upright: on the left, beside the back button, the common gap between
-		r.X = hd.back.rect.X + hd.back.rect.Width + pad
+		r.X = hd.back.rect.X + hd.back.rect.Width + look.Pad
 	}
 	return r
 }
@@ -150,9 +150,9 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 		return
 	}
 	r := g.progressChipRect(hd)
-	c := corners{small, small, small, small}
+	c := look.Corners{look.Small, look.Small, look.Small, look.Small}
 	drawPuffy(r, c, look.KeyFill, false)
-	ts := textScale()
+	ts := look.TextScale()
 	// the glyph: two cards, one behind the other
 	cw, ch := 14*ts, 19*ts
 	left := fmt.Sprint(n - len(g.results))
@@ -160,15 +160,15 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
 	drawCardStack(gx, gy, cw, ch, ts)
 	g.digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, look.Ink)
-	drawBand(r, c, chipBand, float32(len(g.results))/float32(n), look.Blue)
+	look.DrawBand(r, c, chipBand, float32(len(g.results))/float32(n), look.Blue)
 }
 
 // drawCardStack draws the glyph for questions: two cards, one behind the
 // other, the front one's top left corner at (x, y), each cw by ch; k scales
 // the step between them and their corners.
 func drawCardStack(x, y, cw, ch, k float32) {
-	drawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Faint)
-	drawPuffy(rl.NewRectangle(x, y, cw, ch), corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Blue, false)
+	look.DrawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), look.Corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Faint)
+	drawPuffy(rl.NewRectangle(x, y, cw, ch), look.Corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Blue, false)
 }
 
 // chipBand is how high the band along the bottom of a chip is, that tells
@@ -187,7 +187,7 @@ func (g *Game) tallyWidth(r, size float32) float32 {
 
 // drawTally draws the tally from x, its middle at cy.
 func (g *Game) drawTally(x, cy, r, size float32) {
-	ts := textScale()
+	ts := look.TextScale()
 	for _, t := range []struct {
 		n int
 		c rl.Color
@@ -203,8 +203,8 @@ func (g *Game) drawTally(x, cy, r, size float32) {
 // progress chip does.
 func (g *Game) tallyChipRect(hd headerLayout) rl.Rectangle {
 	r := g.progressChipRect(hd)
-	w := g.tallyWidth(10*textScale(), 30) + 2*18
-	if !portrait() {
+	w := g.tallyWidth(10*look.TextScale(), 30) + 2*18
+	if !look.Portrait() {
 		r.X += r.Width - w // it grows to the left, away from the score
 	}
 	r.Width = w
@@ -213,6 +213,6 @@ func (g *Game) tallyChipRect(hd headerLayout) rl.Rectangle {
 
 func (g *Game) drawTallyChip(hd headerLayout) {
 	r := g.tallyChipRect(hd)
-	drawPuffy(r, corners{small, small, small, small}, look.KeyFill, false)
-	g.drawTally(r.X+18, r.Y+r.Height/2, 10*textScale(), 30)
+	drawPuffy(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
+	g.drawTally(r.X+18, r.Y+r.Height/2, 10*look.TextScale(), 30)
 }

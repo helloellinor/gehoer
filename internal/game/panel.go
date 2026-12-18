@@ -123,7 +123,7 @@ func (g *Game) DrawPanel(x0 float32) {
 	rl.MatrixMode(rl.Modelview)
 	rl.LoadIdentity()
 
-	u := PointScale()
+	u := look.PointScale()
 	m := rl.GetMousePosition()
 	mouse := rl.NewVector2(m.X*u, m.Y*u)
 	inPanel := mouse.X >= x0
@@ -172,7 +172,7 @@ func (g *Game) DrawPanel(x0 float32) {
 		if rl.CheckCollisionPointRec(mouse, card) {
 			fill = look.HoverFill
 		}
-		drawShape(card, corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
+		look.DrawShape(card, look.Corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
 		if active {
 			rl.DrawRectangleRoundedLinesEx(card, 0.15, 8, 3*u, look.Blue)
 		}
@@ -228,7 +228,7 @@ func (g *Game) DrawPanel(x0 float32) {
 	y += 4 * u
 	noteLines := wrapText(g.textFont, panel.note+"|", 14*u, width-20*u)
 	box := rl.NewRectangle(x, y, width, max(70*u, float32(len(noteLines))*14*u*1.3+20*u))
-	drawShape(box, corners{10 * u, 10 * u, 10 * u, 10 * u}, look.KeyFill)
+	look.DrawShape(box, look.Corners{10 * u, 10 * u, 10 * u, 10 * u}, look.KeyFill)
 	if panel.typing {
 		rl.DrawRectangleRoundedLinesEx(box, 0.15, 8, 2*u, look.Blue)
 	}
@@ -263,7 +263,7 @@ func (g *Game) DrawPanel(x0 float32) {
 	if rl.CheckCollisionPointRec(mouse, send) {
 		fill = look.Shade(look.Ink, 3)
 	}
-	drawShape(send, corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
+	look.DrawShape(send, look.Corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
 	label := "Godta"
 	if panel.sentAt > 0 && rl.GetTime()-panel.sentAt < 2 {
 		label = "Sendt til Claude"

@@ -22,18 +22,10 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The canvas is ScreenHeight tall. ScreenWidth is 1200 on the Mac and wider
-// on a wide phone screen, so the layout uses the whole screen (see FitScreen).
-var ScreenWidth float32 = 1200
-
-// ScreenHeight is 800, and taller when a phone is held upright.
-var ScreenHeight float32 = 800
-
-const (
-	// the score on the result screen: a major seventh over the
-	// menu title, 109.4
-	bigScoreSize = macMenuTitle * majorSeventh
-)
+const
+// the score on the result screen: a major seventh over the
+// menu title, 109.4
+bigScoreSize = macMenuTitle * majorSeventh
 
 // seconds between tones played one after the other, per kind
 var toneGap = [...]float64{0.55, 0.36, 0.3, 0.55}
@@ -671,7 +663,7 @@ func (g *Game) askOn(choice, root int) {
 		// for the octave. Holding every shape on the keys made the root C
 		// for every wide interval upright (Sak 30, 2026-12-10).
 		first, span := 28-g.shift(), rootSpan[g.kind]
-		if look.Touch && portrait() {
+		if look.Touch && look.Portrait() {
 			lo, _ := g.pianoRange()
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
 		}
@@ -1326,7 +1318,7 @@ func (g *Game) slideNow(w rl.Vector2) {
 	if onPianoAt == nil {
 		return
 	}
-	scale, offset := viewScale()
+	scale, offset := look.ViewScale()
 	p := rl.NewVector2((w.X-offset.X)/scale, (w.Y-offset.Y)/scale)
 	if !onPianoAt(p) {
 		return
@@ -1346,7 +1338,7 @@ func (g *Game) soundNow(w rl.Vector2) {
 	if onPianoAt == nil {
 		return // the last frame showed no piano
 	}
-	scale, offset := viewScale()
+	scale, offset := look.ViewScale()
 	p := rl.NewVector2((w.X-offset.X)/scale, (w.Y-offset.Y)/scale)
 	if !onPianoAt(p) {
 		return
@@ -1361,7 +1353,7 @@ func readTaps() {
 	if Taps == nil {
 		return
 	}
-	scale, offset := viewScale()
+	scale, offset := look.ViewScale()
 	now := rl.GetTime()
 	taps := Taps()
 	if now < tapsFrom {
@@ -1397,7 +1389,7 @@ func pressedAt(b button) bool {
 	if onPiano {
 		return false
 	}
-	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !ctrlDown() && rl.CheckCollisionPointRec(mousePos(), b.rect)
+	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !ctrlDown() && rl.CheckCollisionPointRec(look.MousePos(), b.rect)
 }
 
 // clickFrom is where the mouse button last went down (Update).
@@ -1419,7 +1411,7 @@ func clicked(b button) bool {
 		return false
 	}
 	return rl.CheckCollisionPointRec(clickFrom, b.rect) &&
-		rl.CheckCollisionPointRec(mousePos(), b.rect)
+		rl.CheckCollisionPointRec(look.MousePos(), b.rect)
 }
 
 // rightClick is a click with the right button, or, as on a Mac, with the
@@ -1473,7 +1465,7 @@ func (g *Game) Update() {
 	g.updateVoice(rl.GetTime())
 	readTaps()
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
-		clickFrom = mousePos() // for clicked
+		clickFrom = look.MousePos() // for clicked
 	}
 	g.updateScroll()
 	frameRight = RightClicks != nil && RightClicks() > 0
@@ -1548,11 +1540,11 @@ func (g *Game) updateExercise() {
 		// over their edges. (On the Mac the piano can be clicked too.)
 		// only a finger or button that is down plays the piano or is kept
 		// from the buttons by it: the ray into the model is cast only then
-		pt := mousePos()
+		pt := look.MousePos()
 		down := rl.IsMouseButtonDown(rl.MouseButtonLeft)
 		if Finger != nil { // a phone in the browser: the page's finger
 			w, d := Finger()
-			s, o := viewScale()
+			s, o := look.ViewScale()
 			pt = rl.NewVector2((w.X-o.X)/s, (w.Y-o.Y)/s)
 			down = d
 		}
@@ -1631,7 +1623,7 @@ func (g *Game) updateExercise() {
 				g.answer(i)
 			}
 		}
-		if rightClick() && rl.CheckCollisionPointRec(mousePos(), b.rect) {
+		if rightClick() && rl.CheckCollisionPointRec(look.MousePos(), b.rect) {
 			g.toggle(i)
 		}
 	}

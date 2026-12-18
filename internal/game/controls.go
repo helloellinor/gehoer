@@ -36,9 +36,9 @@ const (
 // right colour, hover and press. Pair it with pressed(b) for the tap.
 func (g *Game) pressable(b button, m mood) {
 	b.onPanel = true // a pressable is a cushion, never flat on paper
-	if b.corners == (corners{}) {
+	if b.corners == (look.Corners{}) {
 		// follow the screen's rounded corners at the edges, small away
-		b.corners = screenCorners(b.rect)
+		b.corners = look.ScreenCorners(b.rect)
 	}
 	fill, ink, active := look.ButtonFill, look.Ink, true
 	switch m {
@@ -59,29 +59,29 @@ func (g *Game) pressable(b button, m mood) {
 // panel draws a rounded surface that hosts controls, and returns its
 // inner area, inset by the standard gap.
 func (g *Game) panel(r rl.Rectangle) rl.Rectangle {
-	round := corners{panelRound, panelRound, panelRound, panelRound}
-	drawShape(r, round, look.ButtonFill)
-	return rl.NewRectangle(r.X+pad, r.Y+pad, r.Width-2*pad, r.Height-2*pad)
+	round := look.Corners{panelRound, panelRound, panelRound, panelRound}
+	look.DrawShape(r, round, look.ButtonFill)
+	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Pad, r.Width-2*look.Pad, r.Height-2*look.Pad)
 }
 
 // dock draws the bottom bar that holds a page's controls, h tall, with
 // its top corners rounded and its foot to the screen edge. It returns
 // the inner area.
 func (g *Game) dock(h float32) rl.Rectangle {
-	r := rl.NewRectangle(0, ScreenHeight-h, ScreenWidth, h)
+	r := rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth, h)
 	// top rounded into the page, foot hugging the screen's corners
-	o := corner()
-	drawShape(r, corners{panelRound, panelRound, o, o}, headColour())
-	return rl.NewRectangle(r.X+pad, r.Y+pad, r.Width-2*pad, r.Height-2*pad)
+	o := look.Corner()
+	look.DrawShape(r, look.Corners{panelRound, panelRound, o, o}, headColour())
+	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Pad, r.Width-2*look.Pad, r.Height-2*look.Pad)
 }
 
 // row splits a rectangle into n control rects of equal width, a pad
 // between them. Use it to lay a line of pressables in a panel or dock.
 func row(r rl.Rectangle, n int) []rl.Rectangle {
-	w := (r.Width - float32(n-1)*pad) / float32(n)
+	w := (r.Width - float32(n-1)*look.Pad) / float32(n)
 	out := make([]rl.Rectangle, n)
 	for i := range out {
-		x := r.X + float32(i)*(w+pad)
+		x := r.X + float32(i)*(w+look.Pad)
 		out[i] = rl.NewRectangle(x, r.Y, w, r.Height)
 	}
 	return out

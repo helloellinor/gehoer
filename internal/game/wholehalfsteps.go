@@ -135,27 +135,27 @@ type stepLayout struct {
 }
 
 func (g *Game) stepLayout() stepLayout {
-	W, H := ScreenWidth, ScreenHeight
+	W, H := look.ScreenWidth, look.ScreenHeight
 	var l stepLayout
 	if look.Touch {
 		l.panels = true
 		hd := header(false)
-		l.top = hd.panel.Y + hd.panel.Height + pad
-		l.dockH = controlH + 2*pad
-		dockInner := rl.NewRectangle(pad, H-l.dockH+pad,
-			W-2*pad, controlH)
+		l.top = hd.panel.Y + hd.panel.Height + look.Pad
+		l.dockH = controlH + 2*look.Pad
+		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
+			W-2*look.Pad, controlH)
 		ctl := row(dockInner, 2)
 		l.replay = button{rect: ctl[0], label: "Spel om att"}
 		l.next = button{rect: ctl[1], label: "Neste"}
-		aph := float32(optionH + 2*pad)
-		l.ansPanel = rl.NewRectangle(margin2, H-l.dockH-pad-aph,
+		aph := float32(optionH + 2*look.Pad)
+		l.ansPanel = rl.NewRectangle(margin2, H-l.dockH-look.Pad-aph,
 			W-2*margin2, aph)
-		ansInner := rl.NewRectangle(l.ansPanel.X+pad, l.ansPanel.Y+pad,
-			l.ansPanel.Width-2*pad, optionH)
+		ansInner := rl.NewRectangle(l.ansPanel.X+look.Pad, l.ansPanel.Y+look.Pad,
+			l.ansPanel.Width-2*look.Pad, optionH)
 		ans := row(ansInner, 2)
 		l.half = button{rect: ans[0], label: "Halvt steg"}
 		l.whole = button{rect: ans[1], label: "Heilt steg"}
-		l.bottom = l.ansPanel.Y - pad
+		l.bottom = l.ansPanel.Y - look.Pad
 		return l
 	}
 	col := (W - 3*margin) / 2
@@ -169,7 +169,7 @@ func (g *Game) stepLayout() stepLayout {
 		label: "Spel om att", key: "mellomrom"}
 	l.next = button{rect: rl.NewRectangle(2*margin+col, cy, col, buttonH),
 		label: "Neste", key: "return"}
-	l.top, l.bottom = 200, ay-pad
+	l.top, l.bottom = 200, ay-look.Pad
 	return l
 }
 
@@ -254,7 +254,7 @@ const (
 func (g *Game) drawHonestStaff(top, bottom float32) {
 	const head = "noteheadWhole"
 	var pl phoneLayout
-	g.placeStaff(&pl, rl.NewRectangle(0, top, ScreenWidth, bottom-top))
+	g.placeStaff(&pl, rl.NewRectangle(0, top, look.ScreenWidth, bottom-top))
 	width := g.staffWidth()
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one

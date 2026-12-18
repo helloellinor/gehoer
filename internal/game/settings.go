@@ -38,16 +38,16 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 	chipH := h.back.rect.Height
 	stars := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	streak := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
-	w := max(stars, streak) + 2*pad
+	w := max(stars, streak) + 2*look.Pad
 	// up in the top right corner, as far from the top as from the side, its
 	// corner round with the screen's (but never up under the status bar)
 	ih := chipH * 1.7
-	if !portrait() {
+	if !look.Portrait() {
 		// lying down the header is low: the two side by side, in one row
-		w, ih = stars+streak+3*pad, chipH
+		w, ih = stars+streak+3*look.Pad, chipH
 	}
 	top := h.back.rect.Y
-	if !portrait() {
+	if !look.Portrait() {
 		// lying down, the chip rests on the staff's second line from the
 		// bottom: its lower edge, the green bar, flush with that line's
 		// lower edge, so no line shows under the green
@@ -56,12 +56,12 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 		line := base - g.gehorSpace(gehorSize()) + g.staffThick()/2
 		top = float32(math.Round(float64(line - ih)))
 	}
-	info = nudged("info", rl.NewRectangle(ScreenWidth-pad-w, top, w, ih))
-	gear = rl.NewRectangle(ScreenWidth-pad-chipH, info.Y+info.Height+pad, chipH, chipH)
-	if !portrait() {
+	info = nudged("info", rl.NewRectangle(look.ScreenWidth-look.Pad-w, top, w, ih))
+	gear = rl.NewRectangle(look.ScreenWidth-look.Pad-chipH, info.Y+info.Height+look.Pad, chipH, chipH)
+	if !look.Portrait() {
 		// lying down there is no room under it: the gear stands beside it,
 		// in the header, at its middle
-		gear = rl.NewRectangle(info.X-pad-chipH, info.Y+(info.Height-chipH)/2, chipH, chipH)
+		gear = rl.NewRectangle(info.X-look.Pad-chipH, info.Y+(info.Height-chipH)/2, chipH, chipH)
 	}
 	gear = nudged("innstillingar", gear)
 	return
@@ -77,7 +77,7 @@ func (g *core) gearButton() button {
 		return button{rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
 	default:
 		_, gear := g.homeColumn()
-		return button{rect: gear, corners: corners{small, small, small, small}, onPanel: true}
+		return button{rect: gear, corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, onPanel: true}
 	}
 }
 
@@ -86,7 +86,7 @@ func (g *core) drawGear() {
 	b := g.gearButton()
 	// a round button, the cog in it
 	k := min(b.rect.Width, b.rect.Height) / 2
-	b.corners = corners{k, k, k, k}
+	b.corners = look.Corners{k, k, k, k}
 	fill := look.KeyFill
 	if hovered(b) {
 		fill = look.HoverFill
@@ -105,14 +105,14 @@ func (g *core) drawGear() {
 func (g *core) drawInfoChip(r rl.Rectangle) {
 	p := g.progress
 	p.rollDay()
-	c := corners{small, fit(pad), small, small}
+	c := look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}
 	drawPuffy(r, c, look.KeyFill, false)
 	rowH := r.Height / 2
-	ts := textScale()
+	ts := look.TextScale()
 	// the stars
 	sr := float32(12) * ts
-	x, cy := r.X+pad+sr, r.Y+rowH*0.55
-	oneRow := !portrait()
+	x, cy := r.X+look.Pad+sr, r.Y+rowH*0.55
+	oneRow := !look.Portrait()
 	if oneRow {
 		cy = r.Y + r.Height/2
 	}
@@ -125,7 +125,7 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	cy = r.Y + rowH*1.35
 	if oneRow {
 		cy = r.Y + r.Height/2
-		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + pad + fr
+		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + look.Pad + fr
 	}
 	drawSugar(x, cy, fr, sugarKey{c: colFlame, filled: p.playedToday(), flame: true}, rl.White)
 	if p.playedToday() {
@@ -135,7 +135,7 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	days := fmt.Sprint(p.StreakDays)
 	nx := x + fr + 12
 	g.digits(days, nx, cy-30*ts/2, 30, ink)
-	drawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, look.Right) // as thin as the staff it stands on
+	look.DrawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, look.Right) // as thin as the staff it stands on
 }
 
 // ---- the settings page ----
@@ -153,11 +153,11 @@ func (g *core) settingRowsAt(off float32) []button {
 		labels = append(labels, "Tangentnamn") // the names on the keys, to type: only with a keyboard
 	}
 	for i, label := range labels {
-		r := rl.NewRectangle(margin, macRowTop-off+float32(i)*macRowStep, ScreenWidth-2*margin, macRowH)
+		r := rl.NewRectangle(margin, macRowTop-off+float32(i)*macRowStep, look.ScreenWidth-2*margin, macRowH)
 		if look.Touch {
 			// as high as a lesson's row, so the two pages read as one
 			area := menuArea()
-			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+pad), area.Width, menuRowH)
+			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+look.Pad), area.Width, menuRowH)
 		}
 		rows = append(rows, button{rect: r, label: label, corners: rowCorners(r)})
 	}
@@ -209,7 +209,7 @@ func (g *core) drawSettings() {
 		if down {
 			b.rect.Y += sink
 		}
-		ts := textScale()
+		ts := look.TextScale()
 		// the label where a lesson's number stands, in the lesson's type
 		// its capitals on the row's middle
 		g.text(b.label, b.rect.X+18, b.rect.Y+b.rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, look.Ink)
@@ -234,7 +234,7 @@ func (g *core) drawSettings() {
 	// the version, small and dim under the rows, where it is set
 	if Version != "" && len(rows) > 0 {
 		last := rows[len(rows)-1].rect
-		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*pad, 18, look.Muted)
+		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*look.Pad, 18, look.Muted)
 	}
 }
 

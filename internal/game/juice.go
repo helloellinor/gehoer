@@ -429,7 +429,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 // stave, they flash in the middle of what is shown.
 func (g *Game) flashWords(text string, st sayStyle, at float64) {
 	// elsewhere: in the middle, a little below
-	var cx, cy float32 = ScreenWidth / 2, ScreenHeight * 0.62
+	var cx, cy float32 = look.ScreenWidth / 2, look.ScreenHeight * 0.62
 	switch g.screen {
 	case screenExercise:
 		// always the same spot by the staff, written from its left edge
@@ -447,14 +447,14 @@ func (g *Game) flashWords(text string, st sayStyle, at float64) {
 		// room between the rank panel and the buttons; a new flash takes it
 		// from the one before
 		size := st.size
-		for size > 16 && g.widthIn(g.titleFont, text, size) > ScreenWidth-2*pad {
+		for size > 16 && g.widthIn(g.titleFont, text, size) > look.ScreenWidth-2*look.Pad {
 			size--
 		}
 		w := g.widthIn(g.titleFont, text, size)
-		x := ScreenWidth/2 - w/2 + g.inkLeft(g.titleFont, text, size)
+		x := look.ScreenWidth/2 - w/2 + g.inkLeft(g.titleFont, text, size)
 		y := g.board.mid - g.capHeight(g.titleFont, size)/2
 		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.color, big: true, slot: true},
-			rl.NewVector2(ScreenWidth/2, g.board.mid))
+			rl.NewVector2(look.ScreenWidth/2, g.board.mid))
 		return
 	}
 	g.juice.pops = append(g.juice.pops, popup{text: text, x: cx, y: cy + st.down, at: at, size: st.size, color: st.color, big: true})
@@ -467,7 +467,7 @@ func (g *Game) flashWords(text string, st sayStyle, at float64) {
 // flashFits reports whether text stands in the flash spot without being
 // made much smaller than asked (flashWords shrinks it to fit).
 func (g *Game) flashFits(text string, size float32) bool {
-	w := ScreenWidth - 2*pad
+	w := look.ScreenWidth - 2*look.Pad
 	if g.screen == screenExercise {
 		_, _, w = g.flashSpot()
 	}
@@ -735,7 +735,7 @@ func (g *Game) burstWith(x, y float32, n int, colors []rl.Color, at float64, cli
 // buttonCentre is the middle of an answer button.
 func (g *Game) buttonCentre(choice int) (float32, float32) {
 	if choice < 0 || choice >= len(g.buttons) {
-		return ScreenWidth / 2, ScreenHeight / 2
+		return look.ScreenWidth / 2, look.ScreenHeight / 2
 	}
 	r := g.buttons[choice].rect
 	return r.X + r.Width/2, r.Y + r.Height/2
@@ -865,7 +865,7 @@ func (g *Game) drawJuice(now float64) {
 			alpha *= 1 - easeInOut((now-p.cut)/flashCut)
 		}
 		c.A = uint8(float64(c.A) * alpha)
-		y := p.y - rise - size*textScale()/2
+		y := p.y - rise - size*look.TextScale()/2
 		if p.slot {
 			y = p.y - g.capOffsetIn(g.titleFont, size)
 		}
@@ -924,7 +924,7 @@ func (g *Game) drawLively(p popup, font rl.Font, n int, x, y float32,
 	around := [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
 	for i := range n {
 		// measured as written: a piece is no word to translate
-		left := measure(font, string(runes[:i]), size*textScale())
+		left := measure(font, string(runes[:i]), size*look.TextScale())
 		dy := float32(0)
 		if p.level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
@@ -1007,7 +1007,7 @@ func (g *Game) scoreChip(stars rl.Rectangle) (rl.Rectangle, float32) {
 		digits := g.widthIn(g.digitFont, shown, size)
 		return scoreGlyph() + 12 + digits + 2*18
 	}
-	right := stars.X - pad
+	right := stars.X - look.Pad
 	room := right
 	if c, ok := cutout(); ok && c.Y < stars.Y+stars.Height && c.X+c.Width < right {
 		room = right - (c.X + c.Width) // keep out of the camera hole
@@ -1071,7 +1071,7 @@ func comboColour(c int, now float64) rl.Color {
 // diamond; and the note in it the same metal. At ×1 it is a plain box,
 // or none when plain is false (the Mac's row has no boxes). It returns
 // the box's colour, colKey for plain or none.
-func (g *Game) drawComboBox(base, box rl.Rectangle, round corners,
+func (g *Game) drawComboBox(base, box rl.Rectangle, round look.Corners,
 	note *sugarKey, now float64, plain bool) rl.Color {
 	c := g.comboTier()
 	g.warmCombo(base, round)
@@ -1113,7 +1113,7 @@ var warmWait int
 // frame the combo came, they stopped the game for a moment (Sak 135).
 // One thing a frame, the nearest step first, and in a frame without
 // sound if one comes soon.
-func (g *Game) warmCombo(base rl.Rectangle, round corners) {
+func (g *Game) warmCombo(base rl.Rectangle, round look.Corners) {
 	warmWait++
 	if busy != nil && busy() && warmWait < 30 {
 		return
@@ -1128,7 +1128,7 @@ func (g *Game) warmCombo(base rl.Rectangle, round corners) {
 
 // warmStep makes one thing step c of the combo lacks, and tells
 // whether it made any.
-func (g *core) warmStep(c int, base rl.Rectangle, round corners) bool {
+func (g *core) warmStep(c int, base rl.Rectangle, round look.Corners) bool {
 	flags := min(c-1, 4)
 	if c == 5 {
 		if _, made := faceFor(base, round, faceDiamond); made {
@@ -1170,7 +1170,7 @@ func comboMetal(c int) metal {
 }
 
 // scoreGlyph is the width of the score's note glyph.
-func scoreGlyph() float32 { return 26 * textScale() }
+func scoreGlyph() float32 { return 26 * look.TextScale() }
 
 // drawScoreChip shows the score, and in its note the combo.
 func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
@@ -1178,7 +1178,7 @@ func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
 	shown := fmt.Sprint(g.rollScore())
 	// the number never grows nor changes colour (taken out 2026-12-11)
 	const f = float32(1)
-	round := corners{small, small, small, small}
+	round := look.Corners{look.Small, look.Small, look.Small, look.Small}
 	note, beat := g.scoreNote(now)
 	// the box stands still; only the note beats, at ×1
 	fill := g.drawComboBox(r, r, round, &note, now, true)
@@ -1208,7 +1208,7 @@ func (g *Game) scoreLayout(box rl.Rectangle, gr float32, s string,
 	nl, nr := noteInk(flags)
 	dl, dr := g.digitInk(s, size)
 	noteW := (nr - nl) * gr
-	gap := scoreGap * textScale()
+	gap := scoreGap * look.TextScale()
 	x := box.X + (box.Width-noteW-gap-(dr-dl))/2
 	return x - nl*gr, x + noteW + gap - dl
 }
@@ -1222,7 +1222,7 @@ func (g *kit) digitInk(s string, size float32) (left, right float32) {
 	if len(rs) == 0 || f.BaseSize == 0 {
 		return 0, g.widthIn(f, s, size)
 	}
-	k := size * textScale() / float32(f.BaseSize)
+	k := size * look.TextScale() / float32(f.BaseSize)
 	first := rl.GetGlyphInfo(f, rs[0])
 	last := rl.GetGlyphInfo(f, rs[len(rs)-1])
 	end := float32(last.OffsetX + last.Image.Width)

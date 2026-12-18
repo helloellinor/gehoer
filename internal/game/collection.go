@@ -291,17 +291,17 @@ func (g *core) drawCollectionPage() {
 	} else {
 		g.title("Samling", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
 		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		area = rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-20-macRowTop)
+		area = rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin, look.ScreenHeight-20-macRowTop)
 	}
-	ts := textScale()
-	gap := float32(pad)
+	ts := look.TextScale()
+	gap := float32(look.Pad)
 	titles := [...]string{"Intervall", "Akkordar", "Skalaer"}
 	headH := 26*ts + gap
 	// side by side, a column for each kind; upright, one under the other,
 	// each in two columns, so the names keep their full length
 	boxes := [3]rl.Rectangle{}
 	inner := 1
-	if look.Touch && portrait() {
+	if look.Touch && look.Portrait() {
 		inner = 2
 		rows := 0
 		for k := range shapes[:kindDegree] {
@@ -339,7 +339,7 @@ func (g *core) drawCollectionPage() {
 				size--
 			}
 		}
-		drawShape(box, corners{small, small, small, small}, look.ButtonFill)
+		look.DrawShape(box, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.ButtonFill)
 		g.textIn(g.buttonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22, look.Ink)
 		if hasBass(kind(k)) {
 			// the bass clef's one medal, on the title's line at the right
@@ -396,7 +396,7 @@ const medalRowScale = 1.5
 // drawMedalRow draws, from x on a line of text at y in size, each medal
 // with how many shapes have it as their best: gold, silver, bronze.
 func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
-	ts := textScale()
+	ts := look.TextScale()
 	size *= medalRowScale // a row to see, larger than the words
 	h := size * ts
 	r := h * 0.45

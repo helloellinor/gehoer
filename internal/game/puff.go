@@ -15,9 +15,9 @@ import (
 // down a little. Panels stay flat: they are the paper the stickers sit on.
 
 // roundCorners gives the corners raylib draws for a roundness.
-func roundCorners(r rl.Rectangle, roundness float32) corners {
+func roundCorners(r rl.Rectangle, roundness float32) look.Corners {
 	k := roundness * min(r.Width, r.Height) / 2
-	return corners{k, k, k, k}
+	return look.Corners{k, k, k, k}
 }
 
 // pale reports whether a colour is light, like the keys and the panels.
@@ -40,7 +40,7 @@ func headColour() rl.Color {
 	return look.Mix(look.ButtonFill, rl.Black, pressedDarken)
 }
 
-func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
+func drawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 	look.BeginFans()
 	defer look.EndFans()
 	// the glow: its own colour under a coloured thing, a faint shade under a
@@ -84,7 +84,7 @@ func drawPuffy(r rl.Rectangle, c corners, fill rl.Color, pressed bool) {
 		if strength > 0 {
 			drawGlowLayers(r, c, glow, strength)
 		}
-		drawShape(r, c, fill)
+		look.DrawShape(r, c, fill)
 	}
 	drawButtonShade(r, c, shadeKind)
 }
@@ -131,7 +131,7 @@ type puffColours [3]rl.Color
 // rounded edge as its outside has (button.go), lit the other way
 // round; in the hole, where nothing is raised, lies only the flat
 // colour fill (Sak 155).
-func drawCutout(r rl.Rectangle, c corners, fill rl.Color) {
+func drawCutout(r rl.Rectangle, c look.Corners, fill rl.Color) {
 	// the edge lies round the hole: as broad as a button's own edge
 	g := float32(buttonEdge * pressedDepth)
 	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)
@@ -140,7 +140,7 @@ func drawCutout(r rl.Rectangle, c corners, fill rl.Color) {
 	}
 	// the colour all the way out to the edge, the shade on top of it
 	look.BeginFans()
-	drawShape(out, c, fill)
+	look.DrawShape(out, c, fill)
 	look.EndFans()
 	drawButtonShade(out, c, shadeDent)
 }

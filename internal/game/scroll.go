@@ -39,7 +39,7 @@ func (r *scrollList) update(key string, content float32, area rl.Rectangle) {
 	r.tapped, r.area = false, area
 	limit := max(0, content-area.Height)
 	held := rl.IsMouseButtonDown(rl.MouseButtonLeft)
-	p := mousePos()
+	p := look.MousePos()
 
 	// where a finger came down this frame; one already up again is a tap
 	var downs []rl.Vector2
@@ -105,7 +105,7 @@ func chosen(b button) bool {
 		}
 		return scroll.tapped && in
 	}
-	return clicked(b) && rl.CheckCollisionPointRec(mousePos(), scroll.area)
+	return clicked(b) && rl.CheckCollisionPointRec(look.MousePos(), scroll.area)
 }
 
 // rowsHeight is how tall the rows stand together, from the first's top.
@@ -127,7 +127,7 @@ func listArea() rl.Rectangle {
 	if look.Touch {
 		return menuArea()
 	}
-	return rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-macRowTop)
+	return rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin, look.ScreenHeight-macRowTop)
 }
 
 // coverAboveList paints the paper over what has scrolled up out of the
@@ -137,17 +137,17 @@ func coverAboveList() {
 	if !look.Touch {
 		top -= 6 // room for the first row's light lip
 	}
-	rl.DrawRectangleRec(rl.NewRectangle(-ScreenWidth, -ScreenHeight, 3*ScreenWidth, ScreenHeight+top), look.Background)
+	rl.DrawRectangleRec(rl.NewRectangle(-look.ScreenWidth, -look.ScreenHeight, 3*look.ScreenWidth, look.ScreenHeight+top), look.Background)
 }
 
 func (g *Game) updateScroll() {
 	switch g.screen {
 	case screenProgram:
 		rows := g.lessonRowsAt(0)
-		scroll.update(fmt.Sprint("program", g.group), rowsHeight(rows)+pad, listArea())
+		scroll.update(fmt.Sprint("program", g.group), rowsHeight(rows)+look.Pad, listArea())
 	case screenSettings:
 		rows := g.settingRowsAt(0)
-		scroll.update("settings", rowsHeight(rows)+3*pad+18*textScale(), listArea())
+		scroll.update("settings", rowsHeight(rows)+3*look.Pad+18*look.TextScale(), listArea())
 	default:
 		scroll.key = "" // back on the page, the list starts at the top again
 	}

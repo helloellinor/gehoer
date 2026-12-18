@@ -72,14 +72,14 @@ func main() {
 	phone := func() (float32, float32) {
 		return float32(rl.GetRenderWidth()) - panelW*scale(), float32(rl.GetRenderHeight())
 	}
-	game.WindowSize = phone
-	game.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
-	game.PointScale = scale
+	look.WindowSize = phone
+	look.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
+	look.PointScale = scale
 	short := func() float32 { w, h := phone(); return min(w, h) }
 	// the phone's corners: a radius of 100 of its pixels, at the window's scale
-	game.ScreenCorner = func() float32 { return 100 * short() / phoneW }
+	look.ScreenCorner = func() float32 { return 100 * short() / phoneW }
 	if mac {
-		game.ScreenCorner = func() float32 { return 0 }
+		look.ScreenCorner = func() float32 { return 0 }
 	}
 	game.Cutout = func() [4]float32 {
 		if mac {

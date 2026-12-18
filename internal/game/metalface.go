@@ -52,7 +52,7 @@ var faceCache = map[faceKey]rl.Texture2D{}
 
 // drawFace paints the face of a puffy thing drawn at base, grown to box,
 // in kind; the texture is made once for base's size.
-func drawFace(base, box rl.Rectangle, c corners, kind faceKind) {
+func drawFace(base, box rl.Rectangle, c look.Corners, kind faceKind) {
 	g := puffLayers(box)[2]
 	if kind != faceDiamond {
 		g = box // metal is the whole thing: no cushion under
@@ -86,7 +86,7 @@ func drawFace(base, box rl.Rectangle, c corners, kind faceKind) {
 // drawn as they are and its middle stretched to the box's width.
 // Worked out again for every width, each new digit of the score
 // cost a phone up to 3 s, and the faces were never let go (Sak 100).
-func faceFor(base rl.Rectangle, c corners, kind faceKind) (
+func faceFor(base rl.Rectangle, c look.Corners, kind faceKind) (
 	t rl.Texture2D, made bool) {
 	f := puffLayers(base)[2]
 	if kind != faceDiamond {
@@ -290,7 +290,7 @@ func mixIn(a, b [3]float64, t float64) [3]float64 {
 }
 
 // DrawScaleF is DrawScale as a float64.
-func DrawScaleF() float64 { return float64(DrawScale()) }
+func DrawScaleF() float64 { return float64(look.DrawScale()) }
 
 // RenderFaceSheet paints the game's metal in each look (rows): the score
 // box in bronze, silver, gold and diamond, and the medal balls beside,
@@ -305,7 +305,7 @@ func (g *Game) RenderFaceSheet(path string) {
 	rl.BeginTextureMode(rt)
 	rl.ClearBackground(look.Background)
 	was := metalLook
-	round := corners{small, small, small, small}
+	round := look.Corners{look.Small, look.Small, look.Small, look.Small}
 	for s := range metalLooks {
 		setMetalLook(s)
 		y := float32(gap + s*(bh+gap))

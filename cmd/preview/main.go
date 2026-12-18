@@ -36,10 +36,10 @@ func main() {
 	prefix := "liggjande-"
 	if !mac {
 		// the window is drawn at twice its size on a Retina screen
-		game.WindowSize = func() (float32, float32) { return float32(rl.GetRenderWidth()), float32(rl.GetRenderHeight()) }
-		game.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
+		look.WindowSize = func() (float32, float32) { return float32(rl.GetRenderWidth()), float32(rl.GetRenderHeight()) }
+		look.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
 		// the phone's screen corners: a radius of 100 pixels
-		game.ScreenCorner = func() float32 { return 100 }
+		look.ScreenCorner = func() float32 { return 100 }
 		// the camera hole of the phone, upright: at the top, left of the middle
 		game.Cutout = func() [4]float32 {
 			if upright {

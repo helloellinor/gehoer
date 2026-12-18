@@ -22,8 +22,8 @@ type puffed struct {
 // as many as the screen shows, so it is drawn pixel for pixel, never
 // shrunk through blurred mipmaps (at a fixed 2 it was softer than the rest).
 func logoK() float32 {
-	scale, _ := viewScale()
-	return max(1, scale*DrawScale())
+	scale, _ := look.ViewScale()
+	return max(1, scale*look.DrawScale())
 }
 
 // puffyLogo gives the puffed name for a size, painting it the first time.
@@ -35,7 +35,7 @@ func (g *kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 	// painted at twice the screen's pixels, then halved by averaging: as
 	// smooth as before, and as sharp as the screen can show
 	k := 2 * logoK()
-	key := [3]float32{size * k, textScale(), float32(uint32(color.R)<<16 | uint32(color.G)<<8 | uint32(color.B))}
+	key := [3]float32{size * k, look.TextScale(), float32(uint32(color.R)<<16 | uint32(color.G)<<8 | uint32(color.B))}
 	if look.Dark {
 		key[1] = -key[1] // shaded otherwise in the dark
 	}

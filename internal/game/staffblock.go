@@ -30,7 +30,7 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 	buf.Clear()
 	sb := staffBlock{y: 300, done: func() {}}
 	sb.toCanvas = func(r rl.Rectangle) rl.Rectangle { return r }
-	sb.x = (ScreenWidth - width) / 2
+	sb.x = (look.ScreenWidth - width) / 2
 	if !look.Touch {
 		st := g.macStaff()
 		sb.x, sb.y = st.X, sb.y+st.Y-staffBlockTop
@@ -43,7 +43,7 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 		// On a phone the staff is drawn larger, as large as fits
 		// between the header and the feedback text.
 		zoom := area.Height / (staffBlockBottom - staffBlockTop)
-		scale, offset := viewScale()
+		scale, offset := look.ViewScale()
 		cx := area.X + area.Width/2
 		cy := area.Y + area.Height/2
 		mid := float32(staffBlockTop+staffBlockBottom) / 2
@@ -51,15 +51,15 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 		at := rl.NewVector2(offset.X+cx*scale, offset.Y+cy*scale)
 		rl.BeginMode2D(rl.Camera2D{
 			Offset: at,
-			Target: rl.NewVector2(ScreenWidth/2, mid),
+			Target: rl.NewVector2(look.ScreenWidth/2, mid),
 			Zoom:   scale * zoom,
 		})
 		sb.done = func() {
 			rl.EndMode2D()
-			rl.BeginMode2D(viewCamera())
+			rl.BeginMode2D(look.ViewCamera())
 		}
 		sb.toCanvas = func(r rl.Rectangle) rl.Rectangle {
-			return rl.NewRectangle(cx+(r.X-ScreenWidth/2)*zoom,
+			return rl.NewRectangle(cx+(r.X-look.ScreenWidth/2)*zoom,
 				cy+(r.Y-mid)*zoom, r.Width*zoom, r.Height*zoom)
 		}
 	}
@@ -85,7 +85,7 @@ func staffBand(left, right, staffY float32) rl.Rectangle {
 // drawStaffBand draws the band: the grey over what is asked, under
 // the notes. Draw it before buf.Execute, so the notes lie on top.
 func drawStaffBand(r rl.Rectangle, fill rl.Color) {
-	roundness := 2 * small / min(r.Width, r.Height) // as the buttons
+	roundness := 2 * look.Small / min(r.Width, r.Height) // as the buttons
 	rl.DrawRectangleRounded(r, roundness, 8, fill)
 }
 

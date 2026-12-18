@@ -10,6 +10,7 @@ import (
 	"gehoer"
 	"gehoer/internal/files"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -45,7 +46,7 @@ func prepare() (width, height int32) {
 	// light or dark, as the phone or computer is set: the page is asked
 	// once, and the answer it keeps up to date is read every frame
 	darkQuery := js.Global().Call("matchMedia", "(prefers-color-scheme: dark)")
-	game.DarkMode = func() bool { return darkQuery.Get("matches").Bool() }
+	look.DarkMode = func() bool { return darkQuery.Get("matches").Bool() }
 	// bokmål or nynorsk as the page found it: chosen before, or the browser's
 	game.SystemBokmal = func() bool {
 		f := js.Global().Get("gehoerBokmal")
@@ -64,15 +65,15 @@ func prepare() (width, height int32) {
 	// raylib on the web draws at CSS pixels, which is blurred on a Retina
 	// screen. So the canvas is made as large as the screen pixels, and the
 	// page shrinks it back to the window. raylib scales the pointer itself.
-	game.OwnProjection = true
+	look.OwnProjection = true
 	// WindowSize is in the canvas's own pixels, so one each: asked of
 	// raylib, it crossed the bridge twice a call, and the metal faces ask
 	// for every pixel (internal/game/metalface.go; 473 000 calls in one frame, Sak 100)
-	game.DrawScale = func() float32 { return 1 }
+	look.DrawScale = func() float32 { return 1 }
 	// the size raylib was last given: asked many times a frame, raylib
 	// would answer each time across the bridge into its own memory
 	var size [2]float64
-	game.WindowSize = func() (float32, float32) {
+	look.WindowSize = func() (float32, float32) {
 		w, h := pixels()
 		if w != size[0] || h != size[1] {
 			rl.SetWindowSize(int(w), int(h))

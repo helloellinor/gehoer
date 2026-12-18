@@ -24,15 +24,15 @@ func (g *statsPage) drawStats() {
 	} else {
 		g.title("Tal", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
 		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		area = rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-20-macRowTop)
+		area = rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin, look.ScreenHeight-20-macRowTop)
 	}
 	st := g.stats
 	if st.answers == 0 {
 		g.text("Ingen svar enno.", area.X, area.Y+10, 22, look.Muted)
 		return
 	}
-	ts := textScale()
-	gap := float32(pad)
+	ts := look.TextScale()
+	gap := float32(look.Pad)
 
 	// the key numbers, a row of tiles
 	right := 0
@@ -45,13 +45,13 @@ func (g *statsPage) drawStats() {
 		{fmt.Sprint(g.progress.StreakDays), "dagar på rad"},
 		{fmt.Sprint(g.progress.Stars), "stjerner"},
 	}
-	tileH := 64*ts + 2*pad
+	tileH := 64*ts + 2*look.Pad
 	tw := (area.Width - gap*float32(len(tiles)-1)) / float32(len(tiles))
 	for i, t := range tiles {
 		r := rl.NewRectangle(area.X+float32(i)*(tw+gap), area.Y, tw, tileH)
-		drawShape(r, corners{small, small, small, small}, look.ButtonFill)
-		g.digits(t.value, r.X+pad, r.Y+pad, 38, look.Ink)
-		g.text(t.label, r.X+pad, r.Y+pad+40*ts, 16, look.Muted)
+		look.DrawShape(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.ButtonFill)
+		g.digits(t.value, r.X+look.Pad, r.Y+look.Pad, 38, look.Ink)
+		g.text(t.label, r.X+look.Pad, r.Y+look.Pad+40*ts, 16, look.Muted)
 	}
 	top := area.Y + tileH + gap
 
@@ -59,17 +59,17 @@ func (g *statsPage) drawStats() {
 	// numbers; the bars and the map of the same height, and beside them,
 	// half as high each, the answers by day and by month
 	box := func(r rl.Rectangle) rl.Rectangle {
-		drawShape(r, corners{small, small, small, small}, look.ButtonFill)
-		return rl.NewRectangle(r.X+pad, r.Y+pad, r.Width-2*pad, r.Height-2*pad)
+		look.DrawShape(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.ButtonFill)
+		return rl.NewRectangle(r.X+look.Pad, r.Y+look.Pad, r.Width-2*look.Pad, r.Height-2*look.Pad)
 	}
-	if portrait() {
+	if look.Portrait() {
 		// one column: the bars, the map, and under them day and month side by side
-		bars := rl.NewRectangle(area.X, top, area.Width, 12*28*ts+40*ts+2*pad)
+		bars := rl.NewRectangle(area.X, top, area.Width, 12*28*ts+40*ts+2*look.Pad)
 		bottom := area.Y + area.Height
 		// the map as high as its square grid needs at this width; day and
 		// month take what is left
 		mapsY := bars.Y + bars.Height + gap
-		mapsH := min(g.mixupsHeight(area.Width-2*pad)+2*pad, bottom-mapsY-gap-150*ts)
+		mapsH := min(g.mixupsHeight(area.Width-2*look.Pad)+2*look.Pad, bottom-mapsY-gap-150*ts)
 		maps := rl.NewRectangle(area.X, mapsY, area.Width, mapsH)
 		counts := bottom - (maps.Y + maps.Height + gap)
 		half := (area.Width - gap) / 2
@@ -84,7 +84,7 @@ func (g *statsPage) drawStats() {
 	w := area.Width - 2*gap
 	// the map as wide as makes its square grid fill the height; the day and
 	// month charts a fifth or so; the bars the rest
-	mw := g.mixupsWidth(h-2*pad) + 2*pad
+	mw := g.mixupsWidth(h-2*look.Pad) + 2*look.Pad
 	cw := w * 0.22
 	bw := w - mw - cw
 	cx := area.X + bw + gap + mw + gap
@@ -99,7 +99,7 @@ func (g *statsPage) drawStats() {
 // bar on its track, the number of times asked beside it.
 func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 	st := g.stats
-	ts := textScale()
+	ts := look.TextScale()
 	g.textIn(g.buttonFont, "Rette per intervall", r.X, r.Y, 18, look.Ink)
 	y := r.Y + 30*ts
 	rowH := min(40*ts, (r.Y+r.Height-y)/12) // the rows spread over the tile
@@ -130,20 +130,20 @@ func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 // mixupsLabels are the room the map's names take: the row names on the
 // left, and over the grid the title and the column names.
 func (g *statsPage) mixupsLabels() (left, top float32) {
-	ts := textScale()
+	ts := look.TextScale()
 	return g.textWidth("tt", 13) + 12, 30*ts + 16*ts
 }
 
 // mixupsWidth is how wide the map is with a grid as high as h allows.
 func (g *statsPage) mixupsWidth(h float32) float32 {
 	left, top := g.mixupsLabels()
-	return left + (h - top - 16*textScale())
+	return left + (h - top - 16*look.TextScale())
 }
 
 // mixupsHeight is how high the map is with a grid as wide as w allows.
 func (g *statsPage) mixupsHeight(w float32) float32 {
 	left, top := g.mixupsLabels()
-	return top + (w - left) + 16*textScale()
+	return top + (w - left) + 16*look.TextScale()
 }
 
 // drawMixups is the map of mix-ups: a row for each interval played, a
@@ -152,7 +152,7 @@ func (g *statsPage) mixupsHeight(w float32) float32 {
 // out.
 func (g *statsPage) drawMixups(r rl.Rectangle) {
 	st := g.stats
-	ts := textScale()
+	ts := look.TextScale()
 	g.textIn(g.buttonFont, "Forvekslingar", r.X, r.Y, 18, look.Ink)
 	labelW := g.textWidth("tt", 13) + 12
 	top := r.Y + 30*ts + 16*ts // title, then the column labels
@@ -194,7 +194,7 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 // drawCounts shows a count for each of a row of days or months as bars,
 // the latest last, named under its end.
 func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last string) {
-	ts := textScale()
+	ts := look.TextScale()
 	g.textIn(g.buttonFont, title, r.X, r.Y, 18, look.Ink)
 	most := 0
 	for _, n := range counts {

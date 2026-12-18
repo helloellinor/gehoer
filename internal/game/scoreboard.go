@@ -43,7 +43,7 @@ func (g *Game) endRun(s screen) {
 	g.schedule = g.schedule[:0]
 	g.screen = s
 	if g.juice.record {
-		g.burst(ScreenWidth/2, 300, 36, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, g.board.at+0.6)
+		g.burst(look.ScreenWidth/2, 300, 36, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, g.board.at+0.6)
 	}
 }
 
@@ -56,36 +56,36 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	now := rl.GetTime()
 	b := &g.board
 	j := &g.juice
-	ts := textScale()
-	cx := ScreenWidth / 2
+	ts := look.TextScale()
+	cx := look.ScreenWidth / 2
 	since := now - b.at
 
 	scoreSize := float32(bigScoreSize * 1.3)
-	if look.Touch && !portrait() {
+	if look.Touch && !look.Portrait() {
 		scoreSize = bigScoreSize * 1.1
 	}
 	near := !j.record && j.best > 0 && j.best-j.score > 0 && (j.best-j.score)*5 <= j.best
 	const in = 28
-	barW := min(ScreenWidth-2*margin, 640)
+	barW := min(look.ScreenWidth-2*margin, 640)
 	numSize, labelSize := float32(30), float32(17)
 	scoreH := scoreSize
 	statsH := (numSize+labelSize)*ts + 4
 	rankH := 22*ts + 22 + 22 + in*0.6 + 14
 	gap := float32(30)
 	switch {
-	case look.Touch && portrait():
+	case look.Touch && look.Portrait():
 		gap = 16 * ts
 	case look.Touch:
 		gap = 8 * ts
 	}
 	height := in + scoreH + gap + statsH + gap + rankH
-	top := max(pad, (buttonsTop-height)/2)
+	top := max(look.Pad, (buttonsTop-height)/2)
 	if heading != "" {
-		top = max(pad+24*ts+16, top)
+		top = max(look.Pad+24*ts+16, top)
 	}
 	panel := rl.NewRectangle(cx-barW/2-in, top, barW+2*in, height)
-	pc := corners{panelRound, panelRound, panelRound, panelRound}
-	drawShape(panel, pc, look.ButtonFill)
+	pc := look.Corners{panelRound, panelRound, panelRound, panelRound}
+	look.DrawShape(panel, pc, look.ButtonFill)
 	if heading != "" {
 		// what was played, over the box
 		g.textCentered(heading, cx, top-(24*ts+16), 24, look.Muted)
@@ -157,8 +157,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	}
 	balls(cx, y+11, now)
 	g.drawRankLine(xp, cx-barW/2, y+22+22, barW, 22, look.Ink)
-	drawBand(panel, pc, 14, 1, look.Shade(look.ButtonFill, 0.92))
-	drawBand(panel, pc, 14, rankShare(xp), look.Star)
+	look.DrawBand(panel, pc, 14, 1, look.Shade(look.ButtonFill, 0.92))
+	look.DrawBand(panel, pc, 14, rankShare(xp), look.Star)
 	b.mid = (panel.Y + panel.Height + buttonsTop) / 2 // where the flashes stand: never over the buttons
 
 	buttons()
@@ -169,7 +169,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 func (g *Game) drawEndButtons(again, home button, againOn bool) {
 	again.size, home.size = 30, 24
 	if look.Touch {
-		again.corners = corners{panelRound, panelRound, panelRound, panelRound}
+		again.corners = look.Corners{panelRound, panelRound, panelRound, panelRound}
 		home.corners = again.corners
 	}
 	if againOn {
@@ -265,7 +265,7 @@ func (g *Game) drawLessonBoard() {
 		}
 		main.size, other.size, home.size = 30, 24, 24
 		if look.Touch {
-			c := corners{panelRound, panelRound, panelRound, panelRound}
+			c := look.Corners{panelRound, panelRound, panelRound, panelRound}
 			main.corners, other.corners, home.corners = c, c, c
 		}
 		g.drawButton(main, look.InkFill, look.OnInk, true)

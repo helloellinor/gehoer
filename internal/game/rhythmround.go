@@ -387,8 +387,8 @@ func (g *rhythmPage) rhythmArea() rl.Rectangle {
 	if look.Touch {
 		return menuArea()
 	}
-	return rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin,
-		ScreenHeight-macRowTop-margin)
+	return rl.NewRectangle(margin, macRowTop, look.ScreenWidth-2*margin,
+		look.ScreenHeight-macRowTop-margin)
 }
 
 // rhythmParts lays the screen out: the strip where the bar is shown,
@@ -399,7 +399,7 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 	a := g.rhythmArea()
 	gap, ctrl := float32(buttonGap), float32(buttonH)
 	if look.Touch {
-		gap, ctrl = pad, 100
+		gap, ctrl = look.Pad, 100
 	}
 	rest := a.Height - ctrl - 2*gap
 	stripH := min(rest*0.5, 340)
@@ -418,10 +418,10 @@ func (g *rhythmPage) rhythmParts() (strip rl.Rectangle,
 	if look.Touch {
 		// along the foot of the screen: their outer corners run
 		// with the screen's, as the exercise's buttons do
-		c := screenCorners(next.rect)
+		c := look.ScreenCorners(next.rect)
 		next.corners = c
 		// the left one is its mirror, so the two are alike
-		again.corners = corners{c[1], c[0], c[3], c[2]}
+		again.corners = look.Corners{c[1], c[0], c[3], c[2]}
 	}
 	return
 }
@@ -435,7 +435,7 @@ func (g *rhythmPage) rhythmPads(tap button) (pads [2]button, keys [2]int32) {
 	}
 	gap := float32(buttonGap)
 	if look.Touch {
-		gap = pad
+		gap = look.Pad
 	}
 	w := (tap.rect.Width - gap) / 2
 	half := tap.rect
@@ -617,7 +617,7 @@ func (g *rhythmPage) drawRhythm() {
 // drawRhythmLabel writes a button's label on its middle.
 func (g *rhythmPage) drawRhythmLabel(b button, ink rl.Color) {
 	const size = 24
-	y := b.rect.Y + (b.rect.Height-size*textScale())/2
+	y := b.rect.Y + (b.rect.Height-size*look.TextScale())/2
 	g.centredIn(g.buttonFont, g.tr(b.label), b.rect.X+b.rect.Width/2,
 		y, size, ink)
 }
@@ -663,16 +663,16 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	r := &g.rhythm
 	c := roundCorners(s, 0.25)
 	if look.Touch {
-		c = corners{panelRound, panelRound, panelRound, panelRound}
+		c = look.Corners{panelRound, panelRound, panelRound, panelRound}
 	}
-	drawShape(s, c, look.ButtonFill)
+	look.DrawShape(s, c, look.ButtonFill)
 	if r.total > 0 {
 		// how far the lesson has come, as the panel's bottom edge
-		drawBand(s, c, 10, 1, look.Shade(look.ButtonFill, 0.9))
-		drawBand(s, c, 10, float32(r.asked)/float32(r.total),
+		look.DrawBand(s, c, 10, 1, look.Shade(look.ButtonFill, 0.9))
+		look.DrawBand(s, c, 10, float32(r.asked)/float32(r.total),
 			look.Right)
 	}
-	in := float32(pad)
+	in := float32(look.Pad)
 	bw := (s.Width - 2*in) / (rhythmBeats + 0.5)
 	x := func(beat float64) float32 {
 		return s.X + in + (float32(beat)+0.75)*bw
@@ -691,7 +691,7 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 		top := line[handR] - 4*sp
 		cursor := rl.NewRectangle(x(at)-sp, top, 2*sp,
 			taps[hands-1]+1.6*dot-top)
-		drawShape(cursor, roundCorners(cursor, 1),
+		look.DrawShape(cursor, roundCorners(cursor, 1),
 			look.Shade(look.ButtonFill, 0.9))
 	}
 	// tall marks before the bar begins
