@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/kit"
 	"gehoer/internal/localization"
+	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -37,6 +38,10 @@ type core struct {
 
 	voice    voice        // the voice that reads out the big moments
 	homeSnap homeSnapshot // cached home-card layout and text
+
+	// dayBegan: when today's first right answer was given, the time of
+	// day the reminder rings at (reminder.go)
+	dayBegan time.Time
 }
 
 type homeSnapshot struct {

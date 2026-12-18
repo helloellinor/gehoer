@@ -975,6 +975,16 @@ nn Det er tid for gjentaking.
 nb Det er tid for gjentagelse.
 en It's time for review.
 
+= Ein liten runde med øyret?
+nn Ein liten runde med øyret?
+nb En liten runde med øret?
+en A quick round for your ear?
+
+= %d dagar på rad. Ein runde i dag òg?
+nn %d dagar på rad. Ein runde i dag òg?
+nb %d dager på rad. En runde i dag også?
+en %d days in a row. A round today too?
+
 
 ## reward.go
 

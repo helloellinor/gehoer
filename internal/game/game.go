@@ -132,7 +132,7 @@ func New() *Game {
 	buzzOff = g.progress.BuzzOff // the setting, from last time
 	drill.BuildShapes(g.Loc)
 	g.cards = drill.LoadCards()
-	g.mastery = loadMastery(g.cards)
+	g.mastery, g.dayBegan = loadMastery(g.cards)
 	g.programs = drill.BuildPrograms()
 	g.groups = drill.BuildGroups(g.programs)
 	g.homeGroup = -1
