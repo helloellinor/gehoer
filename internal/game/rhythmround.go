@@ -79,7 +79,7 @@ func (r *rhythm) hands() int {
 // startRhythm begins lesson n of program p (p < 0: free practice).
 func (g *Game) startRhythm(p, n int, listen bool) {
 	g.hush()
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.program, g.lessonNo = p, n
 	// free practice: every duple cell, read
@@ -381,7 +381,7 @@ func (g *rhythmPage) endRhythm() {
 // leaveRhythm goes back where the exercise was started: the lesson
 // list, or from free practice the group's home.
 func (g *rhythmPage) leaveRhythm() {
-	g.player.Stop()
+	g.Player.Stop()
 	g.rhythm.cues = nil
 	g.screen = screenProgram
 	if g.rhythm.p < 0 {
@@ -402,7 +402,7 @@ func (g *Game) askRhythmCard(id string, st int, bars [2][]int) {
 		r.origin, r.clicks = old.origin, old.clicks
 	} else {
 		g.hush()
-		g.player.Stop()
+		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 	}
 	r.bars = bars

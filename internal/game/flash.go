@@ -22,11 +22,11 @@ func (g *Game) flashWords(text string, st sayStyle, at float64) {
 		// always the same spot by the staff, written from its left edge
 		x, y, w := g.flashSpot()
 		size := st.size
-		for size > 16 && g.widthIn(g.titleFont, text, size) > w {
+		for size > 16 && g.WidthIn(g.TitleFont, text, size) > w {
 			size--
 		}
 		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.color, big: true, slot: true},
-			rl.NewVector2(x+g.widthIn(g.titleFont, text, size)/2, y+g.capHeight(g.titleFont, size)/2))
+			rl.NewVector2(x+g.WidthIn(g.TitleFont, text, size)/2, y+g.CapHeight(g.TitleFont, size)/2))
 		g.juice.pops[len(g.juice.pops)-1].level = st.level
 		return
 	case screenGameOver, screenReviewDone, screenResult:
@@ -34,12 +34,12 @@ func (g *Game) flashWords(text string, st sayStyle, at float64) {
 		// room between the rank panel and the buttons; a new flash takes it
 		// from the one before
 		size := st.size
-		for size > 16 && g.widthIn(g.titleFont, text, size) > look.ScreenWidth-2*look.Pad {
+		for size > 16 && g.WidthIn(g.TitleFont, text, size) > look.ScreenWidth-2*look.Pad {
 			size--
 		}
-		w := g.widthIn(g.titleFont, text, size)
-		x := look.ScreenWidth/2 - w/2 + g.inkLeft(g.titleFont, text, size)
-		y := g.board.mid - g.capHeight(g.titleFont, size)/2
+		w := g.WidthIn(g.TitleFont, text, size)
+		x := look.ScreenWidth/2 - w/2 + g.InkLeft(g.TitleFont, text, size)
+		y := g.board.mid - g.CapHeight(g.TitleFont, size)/2
 		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.color, big: true, slot: true},
 			rl.NewVector2(look.ScreenWidth/2, g.board.mid))
 		return
@@ -58,7 +58,7 @@ func (g *Game) flashFits(text string, size float32) bool {
 	if g.screen == screenExercise {
 		_, _, w = g.flashSpot()
 	}
-	return g.widthIn(g.titleFont, text, size*0.8) <= w
+	return g.WidthIn(g.TitleFont, text, size*0.8) <= w
 }
 
 func (g *Game) holdFlash(d float64) {
@@ -88,7 +88,7 @@ func (g *Game) flashSpot() (x, y, w float32) {
 		// on the Mac, as on the phone lying down, in the staff's own room
 		// over its lines: the piano is under it
 		st := g.macStaff()
-		r := nudged("blinkord", rl.NewRectangle(st.X, st.Y, st.Width, g.capHeight(g.titleFont, 56)))
+		r := nudged("blinkord", rl.NewRectangle(st.X, st.Y, st.Width, g.CapHeight(g.TitleFont, 56)))
 		return r.X, r.Y, r.Width
 	}
 	s := g.phone().staff
@@ -112,7 +112,7 @@ func (g *Game) drawLively(p popup, font rl.Font, n int, x, y float32,
 	around := [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
 	for i := range n {
 		// measured as written: a piece is no word to translate
-		left := measure(font, string(runes[:i]), size*look.TextScale())
+		left := Measure(font, string(runes[:i]), size*look.TextScale())
 		dy := float32(0)
 		if p.level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
@@ -125,9 +125,9 @@ func (g *Game) drawLively(p popup, font rl.Font, n int, x, y float32,
 		ch := string(runes[i])
 		lx, ly := x+left, y+dy-(size-p.size)*0.6
 		for _, d := range around {
-			drawLetters(font, ch, lx+d[0], ly+d[1], size, edge)
+			DrawLetters(font, ch, lx+d[0], ly+d[1], size, edge)
 		}
-		drawLetters(font, ch, lx, ly, size, ink)
+		DrawLetters(font, ch, lx, ly, size, ink)
 	}
 }
 

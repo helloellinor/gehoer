@@ -122,26 +122,26 @@ func headTitleSize() float32 {
 }
 
 // headerSub is the line under the header title as last drawn, and
-// measureText measures text as drawn; with them the header fits its lines.
+// MeasureText measures text as drawn; with them the header fits its lines.
 var (
 	headerSub   string
 	headerNoSub bool // the header has the title alone, no line under it
 	headerBig   bool // a menu page with the title alone: the title is larger
-	measureText func(s string, size float32) float32
+	MeasureText func(s string, size float32) float32
 )
 
 // subLines is how many lines g.wrapped breaks s into at the given width.
 func subLines(s string, size, width float32) int {
-	if measureText == nil {
+	if MeasureText == nil {
 		return 1
 	}
-	return max(1, len(wrapLines(s, size, width)))
+	return max(1, len(WrapLines(s, size, width)))
 }
 
-// wrapLines breaks s into lines no wider than width at size, a word at a
+// WrapLines breaks s into lines no wider than width at size, a word at a
 // time. A text is asked for every frame, for its height and to be drawn:
 // it is broken once, and kept.
-func wrapLines(s string, size, width float32) []string {
+func WrapLines(s string, size, width float32) []string {
 	key := lineKey{s, size, width, look.TextScale()}
 	if l, ok := wrapped[key]; ok {
 		return l
@@ -156,7 +156,7 @@ func wrapLines(s string, size, width float32) []string {
 		if line != "" {
 			c = line + " " + word
 		}
-		if line != "" && measureText(c, size) > width {
+		if line != "" && MeasureText(c, size) > width {
 			lines = append(lines, line)
 			c = word
 		}

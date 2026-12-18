@@ -83,7 +83,7 @@ func (g *Game) nextReview() {
 	}
 	if !ok {
 		g.scheduleReminder() // done: the reminder for the next time
-		g.player.Stop()
+		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 		g.endRun(screenReviewDone)
 		return
@@ -169,7 +169,7 @@ func (g *Game) next() {
 		g.newQuestion()
 		return
 	}
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.progress.Record(g.programs[g.program].ID, g.lessonNo, g.percent())
 	g.scheduleReminder()   // the lesson may have brought new cards
@@ -179,7 +179,7 @@ func (g *Game) next() {
 func (g *Game) leave() {
 	g.hush()
 	g.scheduleReminder() // the cards may have moved
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	if g.program < 0 && (g.mode != modeFree || g.homeGroup >= 0) {
 		// free practice from a group's home goes back to it

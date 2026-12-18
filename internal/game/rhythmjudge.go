@@ -137,9 +137,9 @@ func (g *rhythmPage) judgeRhythm() {
 	r.asked++
 	if r.good {
 		r.right++
-		g.pop.Play()
+		g.Pop.Play()
 	} else {
-		g.click.Play()
+		g.Click.Play()
 	}
 }
 

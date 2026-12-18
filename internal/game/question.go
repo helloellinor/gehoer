@@ -260,7 +260,7 @@ func (g *Game) askOn(choice, root int) {
 		g.askedAt += ahead + 0.3
 	}
 	g.unlockAt = g.askedAt + g.duration(tones) + answerPause
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
 	if g.silent() {

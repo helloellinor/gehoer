@@ -226,14 +226,14 @@ func (g *Game) renderPiano() {
 	if keyNames || litNames {
 		for pc := range label {
 			if isBlack(pc) {
-				name := g.tr(g.tongue.PitchName(pc))
+				name := g.Tr(g.Tongue.PitchName(pc))
 				name = strings.ToUpper(name)
 				for _, r := range name {
 					stack[pc] = append(stack[pc], g.labelTexture(string(r), -1))
 				}
 				continue
 			}
-			name := g.tongue.PitchName(pc)
+			name := g.Tongue.PitchName(pc)
 			label[pc] = g.labelTexture(name, -1)
 			if n := g.typedOf(name); n > 0 {
 				typed[pc] = g.labelTexture(name, n)
@@ -349,7 +349,7 @@ func (g *Game) renderPiano() {
 					piano.PressName(k, nameTex, g.keyColor(k), in, g.piano.depth[k.Pitch])
 				}
 			case len(stack[k.Pitch%12]) > 0:
-				piano.PressStack(k, stack[k.Pitch%12], g.typedOf(g.tongue.PitchName(k.Pitch%12)), g.keyColor(k), g.piano.depth[k.Pitch])
+				piano.PressStack(k, stack[k.Pitch%12], g.typedOf(g.Tongue.PitchName(k.Pitch%12)), g.keyColor(k), g.piano.depth[k.Pitch])
 			case label[k.Pitch%12].ID != 0:
 				piano.PressLabel(k, label[k.Pitch%12], typed[k.Pitch%12], g.keyColor(k), g.piano.depth[k.Pitch])
 			}
@@ -410,7 +410,7 @@ func (g *Game) keyName() (string, float32) {
 	if !g.bonusShown() || len(b.names) == 0 || sayToneName && b.namedAt == 0 {
 		return "", 0
 	}
-	name := []rune(g.tr(b.names[0]))
+	name := []rune(g.Tr(b.names[0]))
 	name[0] = unicode.ToUpper(name[0]) // a capital, as on a key
 	return string(name), 1
 }
@@ -431,12 +431,12 @@ func (g *Game) nameTexture(name string) rl.RenderTexture2D {
 		rl.UnloadRenderTexture(p.nameTex)
 	}
 	const size = 128 // the font's own size: sharp
-	m := rl.MeasureTextEx(g.buttonFont, name, size, 0)
+	m := rl.MeasureTextEx(g.ButtonFont, name, size, 0)
 	t := rl.LoadRenderTexture(int32(m.X)+16, int32(m.Y)+8)
 	rl.SetTextureFilter(t.Texture, rl.FilterBilinear)
 	rl.BeginTextureMode(t)
 	rl.ClearBackground(rl.NewColor(255, 255, 255, 0)) // white, so the soft edges stay white
-	rl.DrawTextEx(g.buttonFont, name, rl.NewVector2(8, 4), size, 0, rl.White)
+	rl.DrawTextEx(g.ButtonFont, name, rl.NewVector2(8, 4), size, 0, rl.White)
 	rl.EndTextureMode()
 	p.nameTex, p.nameFor = t, name
 	return t
@@ -448,7 +448,7 @@ func (g *Game) nameTexture(name string) rl.RenderTexture2D {
 // the ones typed.
 func (g *Game) labelTexture(name string, upTo int) rl.RenderTexture2D {
 	p := &g.piano
-	letters := []rune(g.tr(name))
+	letters := []rune(g.Tr(name))
 	letters[0] = unicode.ToUpper(letters[0])
 	key := fmt.Sprint(string(letters), "/", upTo)
 	if t, ok := p.upright[key]; ok {
@@ -458,7 +458,7 @@ func (g *Game) labelTexture(name string, upTo int) rl.RenderTexture2D {
 		p.upright = map[string]rl.RenderTexture2D{}
 	}
 	const size = 128 // the font's own size: sharp
-	m := rl.MeasureTextEx(g.buttonFont, string(letters), size, 0)
+	m := rl.MeasureTextEx(g.ButtonFont, string(letters), size, 0)
 	t := rl.LoadRenderTexture(int32(m.X)+16, int32(m.Y)+8)
 	rl.SetTextureFilter(t.Texture, rl.FilterBilinear)
 	rl.BeginTextureMode(t)
@@ -467,7 +467,7 @@ func (g *Game) labelTexture(name string, upTo int) rl.RenderTexture2D {
 	if upTo >= 0 && upTo < len(letters) {
 		shown = letters[:upTo]
 	}
-	rl.DrawTextEx(g.buttonFont, string(shown), rl.NewVector2(8, 4), size, 0, rl.White)
+	rl.DrawTextEx(g.ButtonFont, string(shown), rl.NewVector2(8, 4), size, 0, rl.White)
 	rl.EndTextureMode()
 	p.upright[key] = t
 	return t
@@ -494,7 +494,7 @@ func (g *Game) keyNamesShown() bool {
 // typed so far is how the name begins; else 0.
 func (g *Game) typedOf(name string) int {
 	t := []rune(strings.ToLower(g.bonus.typed))
-	n := []rune(strings.ToLower(g.tr(name)))
+	n := []rune(strings.ToLower(g.Tr(name)))
 	if g.bonus.state != bonusPending || len(t) == 0 || len(t) > len(n) || string(n[:len(t)]) != string(t) {
 		return 0
 	}

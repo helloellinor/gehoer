@@ -14,7 +14,7 @@ import (
 
 // burst throws n sparks out from (x, y).
 func (g *Game) burst(x, y float32, n int, colors []rl.Color, at float64) {
-	g.burstWith(x, y, n, colors, at, g.pop)
+	g.burstWith(x, y, n, colors, at, g.Pop)
 }
 
 // laterSound is a sound to be played when the confetti it goes with comes.

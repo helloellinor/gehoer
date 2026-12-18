@@ -14,7 +14,7 @@ import (
 // collection and the voice live here. Game has one, so g.progress
 // and the rest are reached as before.
 type core struct {
-	kit
+	Kit
 
 	programs []drill.Program
 	groups   []drill.Group // the home cards with programs

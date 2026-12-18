@@ -82,11 +82,11 @@ func translated(d rl.Vector2, draw func()) {
 // logoAt is where the name stands on the home screen: its left edge and
 // baseline. In the layout tool its ink is what is dragged.
 func (g *core) logoAt(h headerLayout, nameTop float32) (x, base float32) {
-	x, base = g.homeArea().X, nameTop+g.gehorAbove(gehorSize()) // in line with the cards
+	x, base = g.homeArea().X, nameTop+g.GehorAbove(GehorSize()) // in line with the cards
 	if Arranging {
 		d := nudges[orientation()+"/logo"]
 		x, base = x+d.X, base+d.Y
-		seen["logo"] = g.gehorParts(x, base, gehorSize(), g.logoFont, g.clefFont).ink
+		seen["logo"] = g.GehorParts(x, base, GehorSize(), g.LogoFont, g.ClefFont).Ink
 	}
 	return
 }
@@ -153,7 +153,7 @@ func (g *Game) drawArrange() {
 		if d.X != 0 || d.Y != 0 {
 			label += fmt.Sprintf("  %+.0f, %+.0f", d.X, d.Y)
 		}
-		g.text(label, r.X, r.Y-16*look.TextScale(), 12, c)
+		g.Text(label, r.X, r.Y-16*look.TextScale(), 12, c)
 	}
 	// the mouse takes what was drawn this frame; next frame is seen afresh
 	shown, seen = seen, map[string]rl.Rectangle{}

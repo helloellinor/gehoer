@@ -26,5 +26,5 @@ func (g *core) scheduleReminder() {
 	if earliest := drill.Now().Add(remindQuiet); at.Before(earliest) {
 		at = earliest
 	}
-	Remind(at, "Gehør", g.tr("Det er tid for gjentaking."))
+	Remind(at, "Gehør", g.Tr("Det er tid for gjentaking."))
 }

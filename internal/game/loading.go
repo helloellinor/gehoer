@@ -147,7 +147,7 @@ func (l *intro) fill(img *rl.Image, x, y, w, h float32) {
 // together, which in Leland is 4.024 em, and puts the baseline half way.
 func (l *intro) glyph(img *rl.Image, r rune, x, y float32) {
 	fs := 4 * introSpace * l.k * 4.024
-	paintGlyphs(img, l.leland, []rune{r}, rl.NewVector2((x-introView.X)*l.k, (y-introView.Y)*l.k-fs/2), fs)
+	PaintGlyphs(img, l.leland, []rune{r}, rl.NewVector2((x-introView.X)*l.k, (y-introView.Y)*l.k-fs/2), fs)
 }
 
 // puff paints a part and blows it up like the name (puffPixels), in a
@@ -184,10 +184,10 @@ func (l *intro) loading(share float64) {
 // space above the letters' baseline (here the bottom line), and the clef as
 // far from the «e» as one letter from the next.
 func (l *intro) fontsLoaded(g *Game) {
-	if l == nil || g.logoBig.Texture.ID == 0 {
+	if l == nil || g.LogoBig.Texture.ID == 0 {
 		return
 	}
-	f := g.logoBig
+	f := g.LogoBig
 	e, h := rl.GetGlyphInfo(f, 'e'), rl.GetGlyphInfo(f, 'h')
 	eRec, hRec := rl.GetGlyphAtlasRec(f, 'e'), rl.GetGlyphAtlasRec(f, 'h')
 	scale := 2 * introSpace / 0.97 / eRec.Height // layout units a font pixel
@@ -205,20 +205,20 @@ func (l *intro) fontsLoaded(g *Game) {
 	// line with the word cut out of it
 	const stage = "alfa"
 	tagSize := float32(1.1 * introSpace)
-	tagW := rl.MeasureTextEx(g.buttonFont, stage, tagSize, 0).X + 1.2*introSpace
+	tagW := rl.MeasureTextEx(g.ButtonFont, stage, tagSize, 0).X + 1.2*introSpace
 	tagH := float32(1.6 * introSpace)
 	tagX := textRight + 0.6*introSpace
 
 	S := float64(introSpace * l.k)
 	smooth := max(1, int(math.Round(float64(l.k)*0.6)))
 	letters := l.puff(func(img *rl.Image) {
-		paintGlyphs(img, f, []rune("ehør"), rl.NewVector2((textX-introView.X)*l.k, (textY-introView.Y)*l.k), size*l.k)
+		PaintGlyphs(img, f, []rune("ehør"), rl.NewVector2((textX-introView.X)*l.k, (textY-introView.Y)*l.k), size*l.k)
 	}, S*0.6, smooth)
 	tag := make(chan []color.RGBA, 1)
 	threads.Start(func() {
 		words := l.cover(func(img *rl.Image) {
-			at := rl.NewVector2((tagX+(tagW-rl.MeasureTextEx(g.buttonFont, stage, tagSize, 0).X)/2-introView.X)*l.k, (-tagSize/2-introView.Y)*l.k)
-			paintGlyphs(img, g.buttonFont, []rune(stage), at, tagSize*l.k)
+			at := rl.NewVector2((tagX+(tagW-rl.MeasureTextEx(g.ButtonFont, stage, tagSize, 0).X)/2-introView.X)*l.k, (-tagSize/2-introView.Y)*l.k)
+			PaintGlyphs(img, g.ButtonFont, []rune(stage), at, tagSize*l.k)
 		})
 		// the pill, reckoned, its edge soft over one pixel; the word taken out
 		cover := make([]float64, l.w*l.h)
@@ -241,7 +241,7 @@ func (l *intro) fontsLoaded(g *Game) {
 			a := float64(c.A) / 255
 			u := px[i]
 			mix := func(top, under uint8) uint8 { return uint8(float64(top)*a + float64(under)*(1-a) + 0.5) }
-			px[i] = rgba8(mix(c.R, u.R), mix(c.G, u.G), mix(c.B, u.B), uint8(math.Min(255, float64(c.A)+float64(u.A)*(1-a)+0.5)))
+			px[i] = RGBA8(mix(c.R, u.R), mix(c.G, u.G), mix(c.B, u.B), uint8(math.Min(255, float64(c.A)+float64(u.A)*(1-a)+0.5)))
 		}
 		l.name.px <- px
 	})

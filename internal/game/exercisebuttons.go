@@ -20,7 +20,7 @@ func (g *Game) macColumns() int {
 	if look.Touch || n <= 8 {
 		return 4
 	}
-	key := fmt.Sprint(g.kind, g.lesson.Choices, g.tongue.Name)
+	key := fmt.Sprint(g.kind, g.lesson.Choices, g.Tongue.Name)
 	if key == colsKey {
 		return colsWas // asked many times a frame: worked out once a lesson
 	}
@@ -39,7 +39,7 @@ func (g *Game) macColumnsNow() int {
 		w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*buttonGap) / float32(cols)
 		fits := true
 		for i := 0; i < n && fits; i++ {
-			fits = g.widthIn(g.buttonFont, g.tr(g.shapeOf(i).Name), 24) <= w-20
+			fits = g.WidthIn(g.ButtonFont, g.Tr(g.shapeOf(i).Name), 24) <= w-20
 		}
 		if fits {
 			return cols
@@ -94,7 +94,7 @@ func (g *Game) choiceButtons() []control.Button {
 		if b.Rect.Height < 40 {
 			common = min(common, 18)
 		}
-		for common > 12 && g.widthIn(g.buttonFont, b.Label, common) > b.Rect.Width-20 {
+		for common > 12 && g.WidthIn(g.ButtonFont, b.Label, common) > b.Rect.Width-20 {
 			common--
 		}
 	}
@@ -106,7 +106,7 @@ func (g *Game) choiceButtons() []control.Button {
 		for i, b := range out {
 			rs[i] = b.Rect
 		}
-		d := moved("svar", union(rs...))
+		d := moved("svar", Union(rs...))
 		for i := range out {
 			out[i].Rect = shift(out[i].Rect, d)
 		}
@@ -133,7 +133,7 @@ func (g *Game) controlButtons() (replay, next, mode control.Button) {
 	if g.mode != modeFree {
 		replay.Rect, next.Rect = at(0, 2), at(2, 2)
 	}
-	d := moved("knappar", union(replay.Rect, next.Rect, mode.Rect))
+	d := moved("knappar", Union(replay.Rect, next.Rect, mode.Rect))
 	replay.Rect, next.Rect, mode.Rect = shift(replay.Rect, d), shift(next.Rect, d), shift(mode.Rect, d)
 	return
 }

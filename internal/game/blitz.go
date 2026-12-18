@@ -252,7 +252,7 @@ func (g *Game) playNew(sh drill.Shape) {
 		tones, _ := tonesOf(sh, 28-g.shift())
 		at := look.Seconds() + 0.15
 		for i, t := range tones {
-			g.player.Load(t.midi)
+			g.Player.Load(t.midi)
 			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[drill.KindInterval], midi: t.midi})
 		}
 		g.voice.until = at + float64(len(tones)-1)*toneGap[drill.KindInterval] + ringTime
@@ -282,7 +282,7 @@ func (g *Game) timeOut(now float64) {
 	g.blitzWrong(now)
 	g.tune(false, g.lesson.Choices[g.q.choice], -1)
 	g.blitz.spacing.After(g.lesson.Choices[g.q.choice], false, 0, g.total)
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	if g.blitz.lives <= 0 {
 		return // the game is over: nothing more to hear, the end board comes next
@@ -300,7 +300,7 @@ func (g *Game) timeOut(now float64) {
 // buttons before the next question.
 func (g *Game) blitzNext() {
 	b := &g.blitz
-	g.player.Stop()
+	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	if b.lives <= 0 {
 		b.over = true

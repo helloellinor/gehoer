@@ -51,7 +51,7 @@ func (g *Game) onRight(choice int, now float64) {
 		j.known = map[int]int{}
 	}
 	rhyme := ""
-	if g.kind == drill.KindInterval && g.tongue != localization.English {
+	if g.kind == drill.KindInterval && g.Tongue != localization.English {
 		rhyme = rhymes[g.shapeOf(g.q.choice).Name]
 	}
 	// one thing said before the name, with a comma, never two or three in
@@ -72,7 +72,7 @@ func (g *Game) onRight(choice int, now float64) {
 		onStart = func() {
 			g.juice.joltAt = look.Seconds()
 			c := g.juice.flashC
-			g.burstWith(c.X, c.Y, 60, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right, look.Blue, look.Wrong}, look.Seconds(), g.twinkle)
+			g.burstWith(c.X, c.Y, 60, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right, look.Blue, look.Wrong}, look.Seconds(), g.Twinkle)
 			g.burst(c.X, c.Y, 40, []rl.Color{look.Star, look.Shade(look.Star, 0.8)}, look.Seconds()+0.25)
 			buzz(hapticHeavy)
 		}
@@ -195,7 +195,7 @@ func (g *Game) onRight(choice int, now float64) {
 	if g.kind == drill.KindInterval {
 		at := max(now+g.voiceAhead(), now+0.15)
 		for _, t := range g.q.tones {
-			g.player.Load(t.midi)
+			g.Player.Load(t.midi)
 			g.schedule = append(g.schedule, event{at: at, midi: t.midi})
 		}
 	}
@@ -225,7 +225,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	// a dry knock at once, and he says it with it, short and hard, as the
 	// word flashes: whatever he was saying is cut off for it
 	g.hush()
-	g.click.Play()
+	g.Click.Play()
 	g.speak(word, sayStyle{color: look.Wrong, size: 56, down: -50})
 	if g.lastLife() {
 		// the game is over: no lesson in it, the end board comes next
@@ -276,7 +276,7 @@ func (g *Game) onBonus(state int, now float64) {
 		j.starLandAt = now + flightTime
 		// at once, on the key: the glass rings and the star takes off; it
 		// lands in the bank with a spray of its own, quietly
-		g.burstWith(from.X, from.Y, 14, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, now, g.twinkle)
+		g.burstWith(from.X, from.Y, 14, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, now, g.Twinkle)
 		g.burstWith(x, y, 10, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, now+flightTime, nil)
 		buzz(hapticHeavy)
 		// he says so only when he has nothing else to say: after praise it
