@@ -280,9 +280,7 @@ func (g *Game) timeOut(now float64) {
 	g.blitz.spacing.After(g.lesson.Choices[g.q.choice], false, 0, g.total)
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	if g.blitz.lives <= 0 {
-		return // the game is over: nothing more to hear, the end board comes next
-	}
+	// on the last life too, before the end board:
 	// the right one once more, after «Kjapp deg!», named as it plays, a word
 	// to a tone
 	at := now + max(0.4, g.voiceAhead()+0.1)

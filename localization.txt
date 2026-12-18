@@ -152,6 +152,11 @@ nn Sjå utfallet
 nb Se utfallet
 en See the result
 
+= Avslutt spelet
+nn Avslutt spelet
+nb Avslutt spillet
+en End game
+
 = Hopp over bonus
 nn Hopp over bonus
 nb Hopp over bonus

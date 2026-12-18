@@ -116,6 +116,10 @@ func (g *Game) drawExercise() {
 		if g.lastQuestion() {
 			next.Label = "Sjå resultatet"
 		}
+		if g.mode == modeBlitz && g.blitz.lives <= 0 {
+			// the next press ends the run
+			next.Label = "Avslutt spelet"
+		}
 		if g.bonus.state == bonusPending {
 			next.Label = "Hopp over bonus"
 		}
