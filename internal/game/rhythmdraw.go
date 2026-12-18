@@ -1,12 +1,14 @@
 package game
 
 import (
+	"fmt"
 	"math"
 
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/settings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -66,6 +68,30 @@ func (g *rhythmPage) drawRhythm() {
 	} else {
 		control.Draw(g, next, look.OffFill, look.Faint, false)
 	}
+	g.drawTempo()
+}
+
+// drawTempo draws the tempo between the two buttons: slower, the
+// beats a minute, faster; a button that can go no further is off.
+func (g *rhythmPage) drawTempo() {
+	slower, faster, label := g.rhythmTempo()
+	bpm := g.rhythmBpm(g.rhythm)
+	g.drawTempoButton(slower, bpm > settings.RhythmBpmMin)
+	g.drawTempoButton(faster, bpm < settings.RhythmBpmMax)
+	const size = 24
+	text := fmt.Sprintf(g.Tr("Tempo %d"), int(math.Round(bpm)))
+	y := label.Y + (label.Height-size*look.TextScale())/2
+	g.CentredIn(g.ButtonFont, text, label.X+label.Width/2, y, size,
+		look.Ink)
+}
+
+// drawTempoButton draws slower or faster: off at the end of the range.
+func (g *rhythmPage) drawTempoButton(b control.Button, live bool) {
+	if live {
+		control.Draw(g, b, look.ButtonFill, look.Ink, true)
+		return
+	}
+	control.Draw(g, b, look.OffFill, look.Faint, false)
 }
 
 // drawRhythmLabel writes a button's label on its middle.
