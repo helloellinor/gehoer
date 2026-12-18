@@ -1,9 +1,8 @@
 package main
 
-// -iphone8: does the page open and the game start, and how fast, on a
-// phone like the one Gehør is made for (Sak 259). Chromium is started
-// headless as an iPhone 8: its screen, touch, and its processor about
-// four times slower than this Mac's.
+// -iphone8: does the page open and the game start, and is it getting
+// faster (Sak 259). Chrome is started headless with the screen of the
+// phone Gehør is made for, an iPhone 8, and its touch.
 //
 //	go run ./cmd/devtools -iphone8                  build/tinyweb-side,
 //	                                                served here
@@ -12,11 +11,18 @@ package main
 //
 // It presses «Spel i nettlesaren» as a player does, waits for the
 // game's first frame, then reads the game's own lines about its frames
-// (web/wasm/glue.c) for a while; three times, keeping the middle values. It writes what it saw
-// as one line at the end of docs/speed.jsonl, and says how that stands
-// against the line before it for the same page. The page is drawn to
+// (web/wasm/glue.c) for a while. It does this five times and keeps the
+// fastest of each measure, which is the steadiest: now and then a load
+// meets something slow in Chrome itself. It writes what it kept as one
+// line at the end of docs/speed.jsonl, and says how that stands against
+// the line before it for the same page. The page is drawn to
 // build/iphone8.png. It fails when the game does not start, or the page
 // throws an error.
+//
+// The times are this machine's. Chrome's own slowdown of the processor
+// was tried, to be like the phone's: headless, it held for some loads
+// and not others, and the numbers wandered by half. An iPhone 8 is
+// about four times slower than an M-series Mac; the trend is the same.
 //
 // The page's reports to the server (where players stop, the progress)
 // are blocked, so a test is never counted as a player.
@@ -39,28 +45,28 @@ import (
 )
 
 const (
-	// the Mac's processor against an iPhone 8's
-	cpuSlowdown = 4
 	// to the first frame
 	startLimit = 90 * time.Second
 	// the frames after it
-	watchFor  = 20 * time.Second
+	watchFor  = 10 * time.Second
 	speedFile = "docs/speed.jsonl"
-	// the page is opened this many times; the middle values are kept
-	loads = 3
+	// the page is opened this many times; the fastest values are kept
+	loads = 5
 )
 
 // a run, as written to docs/speed.jsonl
 type run struct {
-	Date       string  `json:"date"`
-	Commit     string  `json:"commit"`
-	Page       string  `json:"page"`
-	FirstFrame int     `json:"first_frame_ms"`
-	FrameMean  float64 `json:"frame_mean_ms"`
-	FrameWorst float64 `json:"frame_worst_ms"`
-	PerSecond  float64 `json:"frames_a_second"`
-	SlowFrames int     `json:"slow_frames"`
-	Errors     int     `json:"errors"`
+	Date        string  `json:"date"`
+	Commit      string  `json:"commit"`
+	Page        string  `json:"page"`
+	Machine     string  `json:"machine"`
+	LoadAverage float64 `json:"load_average"`
+	FirstFrame  int     `json:"first_frame_ms"`
+	FrameMean   float64 `json:"frame_mean_ms"`
+	FrameWorst  float64 `json:"frame_worst_ms"`
+	PerSecond   float64 `json:"frames_a_second"`
+	SlowFrames  int     `json:"slow_frames"`
+	Errors      int     `json:"errors"`
 }
 
 // written into the page before its own scripts: the moment the game
@@ -93,22 +99,23 @@ func iphone8(target string) {
 		page = "local"
 		target = serve(target)
 	}
-	// one load says little: the same build came up 40 % faster the
-	// second time. The middle one of three, each in a new profile.
+	// one load says little: the fastest of five, each in a new profile
 	var all []run
 	for i := 0; i < loads; i++ {
 		fmt.Fprintf(os.Stderr, "load %d of %d …\n", i+1, loads)
 		all = append(all, load(target))
 	}
-	r := middle(all)
+	r := fastest(all)
 	r.Date = time.Now().Format("2006-01-02 15:04")
 	r.Page = page
+	r.Machine = machine()
+	r.LoadAverage = loadAverage()
 	if page == "local" {
 		// a published page is whatever was laid out there, not this
 		r.Commit = commit()
 	}
 
-	before, hadBefore := lastRun(page)
+	before, hadBefore := lastRun(page, r.Machine)
 	line, _ := json.Marshal(r)
 	f, err := os.OpenFile(speedFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY,
 		0o644)
@@ -123,27 +130,32 @@ func iphone8(target string) {
 	}
 }
 
-// middle is each measure's middle value over the loads; errors are all
+// fastest is each measure's best value over the loads; errors are all
 // of them, and a load where the game did not start makes it 0.
-func middle(all []run) run {
+func fastest(all []run) run {
 	var r run
-	pick := func(get func(run) float64) float64 {
+	values := func(get func(run) float64) []float64 {
 		var v []float64
 		for _, x := range all {
 			v = append(v, get(x))
 		}
-		slices.Sort(v)
-		return v[len(v)/2]
+		return v
 	}
-	r.FirstFrame = int(pick(func(x run) float64 {
+	r.FirstFrame = int(slices.Min(values(func(x run) float64 {
 		return float64(x.FirstFrame)
+	})))
+	r.FrameMean = slices.Min(values(func(x run) float64 {
+		return x.FrameMean
 	}))
-	r.FrameMean = pick(func(x run) float64 { return x.FrameMean })
-	r.FrameWorst = pick(func(x run) float64 { return x.FrameWorst })
-	r.PerSecond = pick(func(x run) float64 { return x.PerSecond })
-	r.SlowFrames = int(pick(func(x run) float64 {
+	r.FrameWorst = slices.Min(values(func(x run) float64 {
+		return x.FrameWorst
+	}))
+	r.PerSecond = slices.Max(values(func(x run) float64 {
+		return x.PerSecond
+	}))
+	r.SlowFrames = int(slices.Min(values(func(x run) float64 {
 		return float64(x.SlowFrames)
-	}))
+	})))
 	for _, x := range all {
 		r.Errors += x.Errors
 		if x.FirstFrame == 0 {
@@ -172,9 +184,6 @@ func load(target string) run {
 	}, &none)
 	ws.call("Emulation.setEmitTouchEventsForMouse", map[string]any{
 		"enabled": true, "configuration": "mobile",
-	}, &none)
-	ws.call("Emulation.setCPUThrottlingRate", map[string]any{
-		"rate": cpuSlowdown,
 	}, &none)
 	ws.call("Network.enable", map[string]any{}, &none)
 	ws.call("Network.setBlockedURLs", map[string]any{
@@ -283,15 +292,19 @@ func watch(ws *socket) run {
 const pressPlay = `document.getElementById("play")?.click()`
 
 // press clicks the way in's button as a press of the player's own, so
-// the page may start the sound. The answer is not waited for: call would
-// pass over the page's lines meanwhile, and watch reads them.
+// the page may start the sound.
 func press(ws *socket) {
+	send(ws, "Runtime.evaluate", map[string]any{
+		"expression": pressPlay, "userGesture": true,
+	})
+}
+
+// send sends a command and does not wait for its answer: call would pass
+// over the page's events meanwhile, and the caller reads them.
+func send(ws *socket, method string, params any) {
 	ws.id++
 	msg, _ := json.Marshal(map[string]any{
-		"id": ws.id, "method": "Runtime.evaluate",
-		"params": map[string]any{
-			"expression": pressPlay, "userGesture": true,
-		},
+		"id": ws.id, "method": method, "params": params,
 	})
 	if err := ws.write(msg); err != nil {
 		fail(err)
@@ -335,8 +348,9 @@ func change(was, now float64, had bool) string {
 	return "   as before"
 }
 
-// lastRun is the last line in docs/speed.jsonl for the same page.
-func lastRun(page string) (run, bool) {
+// lastRun is the last line in docs/speed.jsonl for the same page, made
+// on the same kind of machine: the times are the machine's.
+func lastRun(page, mach string) (run, bool) {
 	f, err := os.Open(speedFile)
 	if err != nil {
 		return run{}, false
@@ -348,11 +362,35 @@ func lastRun(page string) (run, bool) {
 	for sc.Scan() {
 		var r run
 		if json.Unmarshal(sc.Bytes(), &r) == nil && r.Page == page &&
-			r.FirstFrame > 0 {
+			r.Machine == mach && r.FirstFrame > 0 {
 			last, found = r, true
 		}
 	}
 	return last, found
+}
+
+// loadAverage is how busy the machine was over the last minute: how
+// many programs on average wanted a core.
+func loadAverage() float64 {
+	out, err := exec.Command("sysctl", "-n", "vm.loadavg").Output()
+	if err != nil {
+		return 0
+	}
+	f := strings.Fields(strings.Trim(string(out), "{} \n"))
+	if len(f) == 0 {
+		return 0
+	}
+	return round(number(f[0]))
+}
+
+// machine is the kind of processor the times were taken on.
+func machine() string {
+	out, err := exec.Command("sysctl", "-n",
+		"machdep.cpu.brand_string").Output()
+	if err != nil {
+		return "?"
+	}
+	return strings.TrimSpace(string(out))
 }
 
 // serve lays the folder out on a port of this machine, with the two
