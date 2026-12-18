@@ -369,7 +369,7 @@ var toEnglish = map[string]string{
 		"the notes and name the interval; then it sounds " +
 		"as the answer.",
 
-	// the grade you rise to (reward.go, voice.go)
+	// the grade you rise to (reward.go, voicelines.go)
 	"no fekk du ein": "now you got a",
 	"2-ar":           "2", "3-ar": "3", "4-ar": "4",
 	"5-ar": "5", "6-ar": "6",

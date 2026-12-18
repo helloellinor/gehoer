@@ -42,6 +42,9 @@ nn Kjapp deg!
 nb Kjapp deg!
 en Hurry up!
 
+
+## blitzdraw.go
+
 = Ein gong til
 nn Ein gong til
 nb En gang til
@@ -66,11 +69,6 @@ en level
 nn lengste kombo
 nb lengste kombo
 en longest combo
-
-= Høyr skilnaden
-nn Høyr skilnaden
-nb Hør forskjellen
-en Hear the difference
 
 
 ## cards.go
@@ -143,6 +141,11 @@ en minor ...
 nn Hald fram
 nb Fortsett
 en Continue
+
+= Høyr skilnaden
+nn Høyr skilnaden
+nb Hør forskjellen
+en Hear the difference
 
 = Sjå resultatet
 nn Sjå utfallet
@@ -243,6 +246,9 @@ en home.notelinjer.marg.ståande
 nn heim.logo.ned.ståande
 nb hjem.logo.ned.ståande
 en home.logo.ned.ståande
+
+
+## homecards.go
 
 = Det du har lært, att før du gløymer det.
 nn Det du har lært, kjem attende før du får gløymd det.
@@ -1233,12 +1239,15 @@ nb Riktige per intervall
 en Right per interval
 
 
-## voice.go
+## voicefiles.go
 
 = " sharp"
 nn " sharp"
 nb " sharp"
 en " sharp"
+
+
+## voicelines.go
 
 = Sånnja,
 nn Sånnja,
