@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/material"
 	"gehoer/internal/threads"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -59,19 +60,6 @@ func light(c rl.Color, k float64) [3]float64 {
 func dark(c rl.Color, k float64) [3]float64 {
 	f := func(v uint8) float64 { return float64(v) / 255 * (1 - k) }
 	return [3]float64{f(c.R), f(c.G), f(c.B)}
-}
-
-// ramp is a gradient through colours at stops, at t.
-func ramp(cols [][3]float64, stops []float64, t float64) [3]float64 {
-	t = math.Max(0, math.Min(1, t))
-	for i := 1; i < len(stops); i++ {
-		if t <= stops[i] {
-			u := (t - stops[i-1]) / (stops[i] - stops[i-1])
-			a, b := cols[i-1], cols[i]
-			return [3]float64{a[0] + (b[0]-a[0])*u, a[1] + (b[1]-a[1])*u, a[2] + (b[2]-a[2])*u}
-		}
-	}
-	return cols[len(cols)-1]
 }
 
 // heartDist is the signed distance to the heart: a square on its point with
@@ -242,80 +230,12 @@ func inPoly(x, y float64, p [][2]float64) bool {
 	return in
 }
 
-// edt1 is the squared distance transform of one line (Felzenszwalb).
-func edt1(f []float64, d []float64, v []int, z []float64) {
-	n := len(f)
-	k := 0
-	v[0] = 0
-	z[0], z[1] = math.Inf(-1), math.Inf(1)
-	for q := 1; q < n; q++ {
-		var s float64
-		for {
-			p := v[k]
-			s = ((f[q] + float64(q*q)) - (f[p] + float64(p*p))) / float64(2*q-2*p)
-			if s <= z[k] && k > 0 {
-				k--
-				continue
-			}
-			if s <= z[k] {
-				k--
-			}
-			break
-		}
-		k++
-		v[k] = q
-		z[k], z[k+1] = s, math.Inf(1)
-	}
-	k = 0
-	for q := 0; q < n; q++ {
-		for z[k+1] < float64(q) {
-			k++
-		}
-		d[q] = float64((q-v[k])*(q-v[k])) + f[v[k]]
-	}
-}
+// ramp is material.Ramp: a blend through colours at stops, at t.
+var ramp = material.Ramp
 
-// insideDistance gives, for every sample in the mask, how far it lies from
-// the edge of the shape, in samples (0 outside).
+// insideDistance is material.InsideDistance on a square of side n.
 func insideDistance(mask []bool, n int) []float64 {
-	const inf = 1e12
-	g := make([]float64, n*n)
-	for i, in := range mask {
-		if in {
-			g[i] = inf
-		}
-	}
-	// working room for each thread: kernels may not allocate (Sak 235)
-	c := threads.Count()
-	fs, ds := make([]float64, c*n), make([]float64, c*n)
-	zs, vs := make([]float64, c*(n+1)), make([]int, c*n)
-	room := func(k int) (f, d, z []float64, v []int) {
-		return fs[k*n : (k+1)*n], ds[k*n : (k+1)*n],
-			zs[k*(n+1) : (k+1)*(n+1)], vs[k*n : (k+1)*n]
-	}
-	threads.For(n, func(k, lo, hi int) { // the columns
-		f, d, z, v := room(k)
-		for x := lo; x < hi; x++ {
-			for y := 0; y < n; y++ {
-				f[y] = g[y*n+x]
-			}
-			edt1(f, d, v, z)
-			for y := 0; y < n; y++ {
-				g[y*n+x] = d[y]
-			}
-		}
-	})
-	threads.For(n, func(k, lo, hi int) { // the rows
-		f, d, z, v := room(k)
-		for y := lo; y < hi; y++ {
-			copy(f, g[y*n:(y+1)*n])
-			edt1(f, d, v, z)
-			for x := 0; x < n; x++ {
-				g[y*n+x] = math.Sqrt(d[x])
-			}
-		}
-	})
-	return g
+	return material.InsideDistance(mask, n, n)
 }
 
 // sugarTexture paints a ball, heart or star once: the mask of the shape,
