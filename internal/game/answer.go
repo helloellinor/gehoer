@@ -144,7 +144,6 @@ func (g *Game) record() {
 			}
 		}
 		g.cards.IntroduceAll(met)
-		return
 	}
 	rating := fsrs.Good
 	switch {
@@ -155,8 +154,24 @@ func (g *Game) record() {
 	}
 	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
 		Bass: g.bass(), Circle: g.circle()}
-	g.nextDue = g.cards.Review(answered.ID(), rating)
+	switch {
+	case g.mode == modeReview:
+		g.nextDue = g.cards.Review(answered.ID(), rating)
+	case practiceGrades && g.mode != modeListen:
+		g.cards.ReviewOnce(answered.ID(), rating)
+	}
 }
+
+// practiceGrades lets an answer in Spel, a lesson or free practice grade
+// its card, the first answer of the day only (drill.ReviewOnce). Until
+// 2026-12-18 only gjentaking graded cards, so FSRS never heard of the
+// practice in Spel: a player who only played Spel saw the pile of due
+// cards grow though they practised every day, and got no spaced review
+// of what they knew. The first answer of a day is a fair retrieval
+// test; the rest of that day is massed practice, which FSRS should not
+// count. Research: docs/learning-loop-research.md, recommendation 1.
+// To go back, set it to false.
+const practiceGrades = true
 
 // answerShape answers with a shape index, if that shape is among the choices.
 func (g *Game) answerShape(shapeIndex int) {

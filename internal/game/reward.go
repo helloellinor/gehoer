@@ -55,8 +55,15 @@ func (g *Game) onRight(choice int, now float64) {
 		rhyme = rhymes[g.shapeOf(g.q.choice).Name]
 	}
 	// one thing said before the name, with a comma, never two or three in
-	// a row: a new record, else luck, gold, the rhyme, the chase of the
-	// record, else the praise of a run (only its milestones have a word)
+	// a row: a new record, else what this answer tells of learning
+	// (Endeleg!, a better grade), else luck, gold, the rhyme, the chase of
+	// the record, else the praise of a run (only its milestones have a
+	// word). Until 2026-12-18 luck and gold came before the learning
+	// words and often took their place: feedback that says something
+	// about competence keeps the wish to learn, and random points do not
+	// (Deci, Koestner & Ryan 1999; docs/learning-loop-research.md,
+	// recommendation 2). To go back, move the Jackpot and Gull cases
+	// above Endeleg.
 	lead, style, onStart := "", sayStyle{color: look.Star, size: 40, down: -60, comma: true}, func() {}
 	switch {
 	case record == "Ny rekord!":
@@ -65,22 +72,6 @@ func (g *Game) onRight(choice int, now float64) {
 		onStart = func() {
 			g.juice.joltAt = look.Seconds()
 			recordStart()
-		}
-	case luck == "Jackpot!":
-		// ×10: the biggest, in every colour, and the picture jumps
-		lead, style.size, style.down, style.level = luck, 66, 0, 4
-		onStart = func() {
-			g.juice.joltAt = look.Seconds()
-			c := g.juice.flashC
-			g.burstWith(c.X, c.Y, 60, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right, look.Blue, look.Wrong}, look.Seconds(), g.Twinkle)
-			g.burst(c.X, c.Y, 40, []rl.Color{look.Star, look.Shade(look.Star, 0.8)}, look.Seconds()+0.25)
-			buzz(hapticHeavy)
-		}
-	case g.combo() == 4 && comboOf(g.streak-1) < 4:
-		// the combo has just reached gold: the box turns to gold now
-		lead, onStart = "Gull!", func() {
-			g.burst(x, y, 24, []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Shade(look.Star, 0.8)}, look.Seconds())
-			buzz(hapticHeavy)
 		}
 	case g.struggledWith(shape):
 		// right at last on one usually got wrong (counted before
@@ -102,6 +93,29 @@ func (g *Game) onRight(choice int, now float64) {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 			g.burst(c.X, c.Y, 20, cs, look.Seconds())
+			buzz(hapticHeavy)
+		}
+	case luck == "Jackpot!":
+		// ×10: the biggest, in every colour, and the picture jumps
+		lead, style.size, style.down, style.level = luck, 66, 0, 4
+		onStart = func() {
+			g.juice.joltAt = look.Seconds()
+			c, at := g.juice.flashC, look.Seconds()
+			all := []rl.Color{look.Star, look.Shade(look.Star, 1.3),
+				look.Right, look.Blue, look.Wrong}
+			gold := []rl.Color{look.Star,
+				look.Shade(look.Star, 0.8)}
+			g.burstWith(c.X, c.Y, 60, all, at, g.Twinkle)
+			g.burst(c.X, c.Y, 40, gold, at+0.25)
+			buzz(hapticHeavy)
+		}
+	case g.combo() == 4 && comboOf(g.streak-1) < 4:
+		// the combo has just reached gold: the box turns to gold now
+		lead, onStart = "Gull!", func() {
+			gold := []rl.Color{look.Star,
+				look.Shade(look.Star, 1.3),
+				look.Shade(look.Star, 0.8)}
+			g.burst(x, y, 24, gold, look.Seconds())
 			buzz(hapticHeavy)
 		}
 	case electric(g.streak, thinking) && !j.electric:

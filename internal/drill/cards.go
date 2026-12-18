@@ -257,6 +257,24 @@ func (c *CardStore) Review(id string, rating fsrs.Rating) time.Time {
 	return info.Card.Due
 }
 
+// ReviewOnce grades a card answered outside a gjentaking session, at
+// most once a day: the first answer of a day is the card's review, the
+// later ones the same day are practice and leave its schedule alone. A
+// card the store does not have is left alone too. It reports whether
+// the card was graded.
+func (c *CardStore) ReviewOnce(id string, rating fsrs.Rating) bool {
+	card, ok := c.Cards[id]
+	if !ok {
+		return false
+	}
+	last := card.LastReview.In(Now().Location())
+	if !card.LastReview.IsZero() && last.Format("2006-01-02") == Today() {
+		return false
+	}
+	c.Review(id, rating)
+	return true
+}
+
 // NextDue returns the card that has been due the longest.
 func (c *CardStore) NextDue(now time.Time) (string, bool) {
 	best := ""

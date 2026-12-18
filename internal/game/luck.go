@@ -52,12 +52,18 @@ var luckLevels = []struct {
 	{2, "Flott!", doubleChance},
 }
 
+// The chances of luck, together one right answer in twenty. Until
+// 2026-12-18 they were 0.01, 0.02, 0.05 and 0.125, together one in five:
+// so often that luck was no surprise, it was noise in the feedback, and
+// it turned the ear towards points. Nothing shows random point
+// multipliers help anyone learn (docs/learning-loop-research.md,
+// recommendation 2). To go back, put the old numbers back.
 const (
 	surpriseFrom  = 3     // right answers in a run before luck may strike
-	jackpotChance = 0.01  // one right answer in a hundred
-	fiveChance    = 0.02  // one in fifty
-	tripleChance  = 0.05  // one in twenty
-	doubleChance  = 0.125 // one in eight
+	jackpotChance = 0.005 // one right answer in two hundred
+	fiveChance    = 0.01  // one in a hundred
+	tripleChance  = 0.015 // one in about seventy
+	doubleChance  = 0.02  // one in fifty
 )
 
 // luckLevel is the level of a word of luck: 1 Flott, 2 Knallbra, 3 Rått,
