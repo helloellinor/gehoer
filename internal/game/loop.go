@@ -54,7 +54,7 @@ func loop(frame func()) {
 		now := look.Seconds()
 		// the Mac's window also wakes the wait now and then with no
 		// press in it: only a press counts (pressing)
-		if pressing() || look.Busy() {
+		if pressing() || look.Busy() || ticking() {
 			until = max(until, now+awake)
 		}
 		if now < until {
