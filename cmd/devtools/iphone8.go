@@ -450,7 +450,9 @@ func commit() string {
 		return "?"
 	}
 	c := strings.TrimSpace(string(out))
-	if exec.Command("git", "diff", "--quiet", "HEAD").Run() != nil {
+	// its own lines do not count as a change to the game
+	if exec.Command("git", "diff", "--quiet", "HEAD", "--", ".",
+		":!"+speedFile).Run() != nil {
 		c += "+changes"
 	}
 	return c
