@@ -134,26 +134,6 @@ en New medal!
 
 ## draw.go
 
-= Bokmål
-nn Bokmål
-nb Bokmål
-en Bokmål
-
-= På
-nn På
-nb På
-en On
-
-= Fri øving
-nn Fri øving
-nb Fri øving
-en Free practice
-
-= Spel om att
-nn Spel om
-nb Spill igjen
-en Play again
-
 = vesle ...
 nn vesle ...
 nb liten ...
@@ -208,6 +188,14 @@ nb Strålende!
 en Brilliant!
 
 
+## exercisebuttons.go
+
+= Spel om att
+nn Spel om
+nb Spill igjen
+en Play again
+
+
 ## fonts.go
 
 = ehør
@@ -253,6 +241,11 @@ en Today's goal!
 
 
 ## home.go
+
+= Fri øving
+nn Fri øving
+nb Fri øving
+en Free practice
 
 = heim.notelinjer.marg.ståande
 nn heim.notelinjer.marg.ståande
@@ -384,6 +377,19 @@ en " sharps"
 nn Faste forteikn
 nb Faste fortegn
 en Key signatures
+
+
+## lessonlist.go
+
+= Bokmål
+nn Bokmål
+nb Bokmål
+en Bokmål
+
+= På
+nn På
+nb På
+en On
 
 
 ## mac.go
