@@ -1,4 +1,4 @@
-package game
+package piano
 
 import rl "github.com/gen2brain/raylib-go/raylib"
 
@@ -77,22 +77,22 @@ void main() { finalColor = fragColor; }
 `
 )
 
-// PianoLook picks the piano's material: 0 as it was (each face one flat
+// Look picks the piano's material: 0 as it was (each face one flat
 // shade), 1 keys of glossy plastic, lit point by point; the case as 0
 // (pianoVertNew, pianoFragNew). Chosen 2026-12-11, with the keys'
 // faces kept flat. The browser draws it too (pianoshader_js.go).
-var PianoLook = 1
+var Look = 1
 
-// PianoEye is where the eye is in the model, set before it is drawn.
-var PianoEye rl.Vector3
+// Eye is where the eye is in the model, set before it is drawn.
+var Eye rl.Vector3
 
 // How the case is drawn, set before the piano is (pianoFragNew's
 // uMode): 0 worked out, 1 the case alone, to be kept, 2 fetched from
 // the kept picture pianoBake, which is pianoSize pixels.
 var (
-	pianoMode float32
-	pianoBake rl.Texture2D
-	pianoSize [2]float32
+	Mode float32
+	Bake rl.Texture2D
+	Size [2]float32
 )
 
 // pianoVertNew tips the keys as pianoVert does, and hands each point's
@@ -404,7 +404,7 @@ type pianoModel struct {
 func buildPianoModel(n int) pianoModel {
 	var m pianoModel
 	add := func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, hinge [2]float32, pitch, under float32) {
-		bevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, 0, func(a, b, c, d, nv rl.Vector3) {
+		BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, 0, func(a, b, c, d, nv rl.Vector3) {
 			// each face keeps its own normal: the keys are faceted
 			// (rounded edges were tried and dropped, 2026-12-11)
 			for _, v := range [6]rl.Vector3{a, b, c, a, c, d} {
@@ -415,28 +415,28 @@ func buildPianoModel(n int) pianoModel {
 			}
 		})
 	}
-	caseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
+	CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
 		add(x0, x1, y0, y1, z0, z1, [4]float32{}, 0, [2]float32{z0, z1}, -1, 0)
 	})
 	// dark inside the case (Sak 169): a thin sheet on the bed under
 	// the keys and one on the rail behind them, so the keys go down
 	// into a hole, not into the wood. Marked by 1 beside the -1.
 	const thin = 0.01
-	wide, back := caseWide(n), float32(-keyLen-0.08)
+	wide, back := CaseWide(n), float32(-KeyLen-0.08)
 	for _, s := range [][6]float32{
 		{0, wide, 0, thin, back, 0},
-		{0, wide, 0, keyH, back, back + thin},
+		{0, wide, 0, KeyH, back, back + thin},
 	} {
 		add(s[0], s[1], s[2], s[3], s[4], s[5], [4]float32{}, 0,
 			[2]float32{s[4], s[5]}, -1, 1)
 	}
-	for _, k := range octaveKeys[n] {
-		keyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, under bool) {
+	for _, k := range OctaveKeys[n] {
+		KeyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, under bool) {
 			u := float32(0)
 			if under {
 				u = 1
 			}
-			add(x0, x1, y0, y1, z0, z1, bevel, taper, [2]float32{k.z0, k.z1}, float32(k.pitch), u)
+			add(x0, x1, y0, y1, z0, z1, bevel, taper, [2]float32{k.Z0, k.Z1}, float32(k.Pitch), u)
 		})
 	}
 	return m

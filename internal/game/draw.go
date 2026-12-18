@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/look"
+	"gehoer/internal/piano"
 	"math"
 	"strings"
 
@@ -1093,7 +1094,7 @@ func (g *Game) drawBonusFrame(now float64) {
 		return // once a star is won in a run, the bonus is known: no hint
 	}
 	// round what is drawn of the piano, the same gap on every side
-	p := pianoDrawn(g.pianoRect())
+	p := piano.Drawn(g.pianoRect())
 	pulse := float32(0.5 + 0.5*math.Sin(now*4))
 	// the gap as small as the screen's edge needs, where the piano comes
 	// near it (lying down it reaches almost to the bottom): the frame, its

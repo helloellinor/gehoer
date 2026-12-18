@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/look"
+	"gehoer/internal/piano"
 	"gehoer/internal/units"
 	"math"
 	"strings"
@@ -341,10 +342,10 @@ func (g *Game) phone() phoneLayout {
 			b.corners = look.ScreenCorners(b.rect)
 		}
 		l.piano = rl.NewRectangle(look.Pad, l.dock.Y+top, W-2*look.Pad, pianoH)
-		l.pianoView = pianoBetween(l.piano.X, l.piano.Width, l.piano.Y, l.piano.Y+l.piano.Height)
+		l.pianoView = piano.Between(l.piano.X, l.piano.Width, l.piano.Y, l.piano.Y+l.piano.Height)
 		// the width may hold the drawn piano lower than its room: the dock
 		// shrinks to it, so it stands a gap from the controls as from the top
-		if d := pianoDrawn(l.pianoView); d.Height > 0 && d.Height < l.piano.Height {
+		if d := piano.Drawn(l.pianoView); d.Height > 0 && d.Height < l.piano.Height {
 			short := l.piano.Height - d.Height
 			l.dock.Y += short
 			l.dock.Height -= short
@@ -383,7 +384,7 @@ func (g *Game) phone() phoneLayout {
 	// lying down, a little lower and so a little smaller: room between its
 	// rail and the band over the hidden notes, which turns gold
 	viewTop := l.pianoTop + pianoRoomLying()
-	l.pianoView = pianoViewTo(l.piano.X, l.piano.Width, viewTop, l.piano.Y+l.piano.Height) // the drawn front edge lines up with the bottom of the buttons
+	l.pianoView = piano.ViewTo(l.piano.X, l.piano.Width, viewTop, l.piano.Y+l.piano.Height) // the drawn front edge lines up with the bottom of the buttons
 	if !look.Portrait() {
 		g.snapStaffEnd(&l)
 	}
@@ -407,14 +408,14 @@ func (g *Game) snapStaffEnd(l *phoneLayout) {
 	const H = 1000
 	aspect := v.Width / v.Height
 	W := int32(H * aspect)
-	cam := pianoCamera(aspect)
+	cam := piano.Camera(aspect)
 	at := func(x, z float32) rl.Vector2 {
-		p := rl.GetWorldToScreenEx(rl.NewVector3(x, keyH, z), cam, W, H)
+		p := rl.GetWorldToScreenEx(rl.NewVector3(x, piano.KeyH, z), cam, W, H)
 		return rl.NewVector2(v.X+p.X/float32(W)*v.Width, v.Y+p.Y/H*v.Height)
 	}
 	best := float32(math.MaxFloat32)
-	for i := 0; i <= whites(octaves(aspect)); i++ {
-		a, b := at(float32(i), -keyLen), at(float32(i), 0)
+	for i := 0; i <= piano.Whites(piano.Octaves(aspect)); i++ {
+		a, b := at(float32(i), -piano.KeyLen), at(float32(i), 0)
 		if b.Y == a.Y {
 			continue
 		}

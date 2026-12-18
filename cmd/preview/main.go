@@ -10,6 +10,7 @@ import (
 
 	"gehoer/internal/game"
 	"gehoer/internal/look"
+	"gehoer/internal/piano"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -51,7 +52,7 @@ func main() {
 		prefix = "mac-"
 	}
 	if os.Getenv("PREVIEW_PIANO") != "" {
-		game.PianoLook = 1 // the proposal: plastic keys, grained wood
+		piano.Look = 1 // the proposal: plastic keys, grained wood
 	}
 	if os.Getenv("PREVIEW_DARK") != "" {
 		look.DarkMode = func() bool { return true } // the dark theme
