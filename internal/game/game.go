@@ -312,6 +312,7 @@ func New() *Game {
 	}
 	g.warm() // shaders and the like, so none is made in mid-game
 	unpackVoice(g.tongue)
+	VoiceArrived = func() { unpackVoice(g.tongue) }
 	g.intro.loading(1)
 	g.scheduleReminder()
 	return g
@@ -1321,6 +1322,11 @@ var numberKeys = []int32{rl.KeyOne, rl.KeyTwo, rl.KeyThree, rl.KeyFour, rl.KeyFi
 // between frames (cmd/gehoer/main_web_touch.go); the next frame may be a sixtieth of
 // a second away. That frame then takes the tap without sounding it again.
 var TapNow func(rl.Vector2)
+
+// VoiceArrived is called when recordings of the voice have come after
+// the game began (the browser fetches them then, web/wasm/platform.js):
+// those of the language now chosen are unpacked ahead.
+var VoiceArrived func()
 
 // Finger, set by the browser on a phone (cmd/gehoer/main_web_touch.go), is where the
 // finger is, in window pixels, and whether it is down: as the page saw it

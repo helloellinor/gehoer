@@ -47,8 +47,9 @@ const dir = matchMedia("(pointer: coarse)").matches ? "finger/" : "mus/";
 funnel.setup(dir.slice(0, -1), V);
 const [wasm, data] = await Promise.all([
   fetched(dir + "index.wasm?v=" + V, "spel", 2e6),
-  // the fonts, the pictures and the recordings: the same for both
-  fetched("index.data?v=" + V, "filer", 17e6),
+  // the fonts and the pictures: the same for both (the voice comes
+  // after the game has started, web/wasm/platform.js)
+  fetched("index.data?v=" + V, "filer", 4e6),
 ]);
 
 // Ask the browser to keep the saved progress (localStorage) even when it

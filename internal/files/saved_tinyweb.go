@@ -12,7 +12,7 @@ package files
 int gehoer_storage_len(const char *key);
 void gehoer_storage_get(const char *key, char *buf, int n);
 void gehoer_storage_set(const char *key, const char *val, int n);
-void gehoer_storage_append(const char *key, const char *val, int n);
+void gehoer_storage_remove(const char *key);
 */
 import "C"
 
@@ -31,16 +31,40 @@ func cstr(s string) *C.char {
 	return (*C.char)(unsafe.Pointer(&b[0]))
 }
 
-// ReadSaved reads a saved file.
-func ReadSaved(path string) ([]byte, error) {
-	k := cstr(path)
+// localStorage is the browser's storage, one entry at a time.
+type localStorage struct{}
+
+func (localStorage) get(key string) (string, bool) {
+	k := cstr(key)
 	n := int(C.gehoer_storage_len(k))
 	if n < 0 {
-		return nil, fs.ErrNotExist
+		return "", false
 	}
 	buf := make([]byte, n+1) // and the closing nought
 	C.gehoer_storage_get(k, (*C.char)(unsafe.Pointer(&buf[0])), C.int(n))
-	return buf[:n], nil
+	return string(buf[:n]), true
+}
+
+func (localStorage) set(key, value string) {
+	v := append([]byte(value), 0)
+	C.gehoer_storage_set(cstr(key), (*C.char)(unsafe.Pointer(&v[0])),
+		C.int(len(value)))
+}
+
+func (localStorage) remove(key string) {
+	C.gehoer_storage_remove(cstr(key))
+}
+
+// saved is every saved file, in parts (parts.go).
+var saved = parts{store: localStorage{}}
+
+// ReadSaved reads a saved file.
+func ReadSaved(path string) ([]byte, error) {
+	v, ok := saved.read(path)
+	if !ok {
+		return nil, fs.ErrNotExist
+	}
+	return []byte(v), nil
 }
 
 // Opened opens a saved file for reading.
@@ -54,17 +78,13 @@ func Opened(path string) (io.ReadCloser, error) {
 
 // WriteSaved saves a whole file.
 func WriteSaved(path string, data []byte) {
-	v := append(append([]byte{}, data...), 0)
-	C.gehoer_storage_set(cstr(path), (*C.char)(unsafe.Pointer(&v[0])),
-		C.int(len(data)))
+	saved.write(path, string(data))
 }
 
-// AppendSaved adds data to the end of a saved file without copying the
-// existing contents back through Go memory.
+// AppendSaved adds data to the end of a saved file: it writes the last
+// part only, never the whole file.
 func AppendSaved(path string, data []byte) {
-	if len(data) == 0 {
-		return
+	if len(data) > 0 {
+		saved.add(path, string(data))
 	}
-	C.gehoer_storage_append(cstr(path), (*C.char)(unsafe.Pointer(&data[0])),
-		C.int(len(data)))
 }

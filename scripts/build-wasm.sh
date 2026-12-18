@@ -163,7 +163,11 @@ emcc $OPT $THREADS $BIND -I"$RL" "$B/gehoer-fiksa.bc" \
 	--preload-file assets/piano@assets/piano \
 	--preload-file "$BAKED"@assets/baked \
 	--preload-file assets/lyd.wav@assets/lyd.wav \
-	--preload-file assets/stemme@assets/stemme \
 	--preload-file external/smufl/metadata@external/smufl/metadata \
 	-o "$OUT/index.html"
+# the voice is fetched after the game has started (web/wasm/platform.js,
+# Sak 257), from stemme/ beside the page, by the list in it
+rm -rf "$OUT/stemme"
+cp -R assets/stemme "$OUT/stemme"
+ls assets/stemme > "$OUT/stemme/liste.txt"
 ls -la "$OUT"
