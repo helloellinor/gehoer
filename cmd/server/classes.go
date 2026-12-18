@@ -192,7 +192,7 @@ func (s *server) myClasses(w http.ResponseWriter, r *http.Request) {
 		Name   string `json:"namn"`
 		Code   string `json:"kode,omitempty"`
 		Pupils int    `json:"elevar,omitempty"`
-		laga   time.Time
+		made   time.Time
 	}
 	teach, in := []row{}, []row{}
 	for id, c := range s.classes() {
@@ -202,13 +202,13 @@ func (s *server) myClasses(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, e := range c.Pupils {
 			if e == accountID { // a pupil is not told the code again
-				in = append(in, row{ID: id, Name: c.Name, laga: c.Made})
+				in = append(in, row{ID: id, Name: c.Name, made: c.Made})
 			}
 		}
 	}
 	for _, l := range [][]row{teach, in} {
 		sort.Slice(l, func(i, j int) bool {
-			return l[i].laga.Before(l[j].laga)
+			return l[i].made.Before(l[j].made)
 		})
 	}
 	writeJSON(w, map[string]any{"laerar": teach, "elev": in})
