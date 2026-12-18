@@ -57,6 +57,13 @@ func blitzFrames(t logger) {
 	rl.SetTargetFPS(60)
 	FitScreen()
 	g := New()
+	// silent: after New, which opens the sound (a volume set before
+	// is lost); if it did not take, stop before a tone sounds
+	rl.SetMasterVolume(0)
+	if rl.GetMasterVolume() != 0 {
+		fmt.Println("FAIL blitzFrames: the sound is not muted")
+		os.Exit(1)
+	}
 	g.startBlitz()
 	answered := 0
 	for f := 0; f < 1800; f++ { // some 30 seconds

@@ -31,6 +31,9 @@ func weeklyTestTaken() string {
 	FitScreen()
 	g := New()
 	rl.SetMasterVolume(0) // tested, not heard: the user may be playing
+	if rl.GetMasterVolume() != 0 {
+		return "the sound is not muted"
+	}
 	g.progress.RollDay()
 	g.progress.StreakLast = drill.Today()
 
