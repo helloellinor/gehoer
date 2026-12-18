@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"gehoer/internal/look"

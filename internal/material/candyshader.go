@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"fmt"
@@ -159,16 +159,16 @@ var sugarScreenPx float32
 // shader on the right, full and empty, large; and small ones under.
 func RenderSugarCompare(path string) {
 	cols := []rl.Color{look.Wrong, look.Star, look.Right, look.Blue}
-	shapes := []sugarKey{{}, {heart: true}, {star: true},
-		{flame: true}, {flame: true, core: true}, {gear: true},
-		{gear: true, hub: true}, {note: true}, {note: true, flags: 1},
-		{note: true, flags: 3}}
-	var keys []sugarKey
+	shapes := []SugarKey{{}, {Heart: true}, {Star: true},
+		{Flame: true}, {Flame: true, Core: true}, {Gear: true},
+		{Gear: true, Hub: true}, {Note: true}, {Note: true, Flags: 1},
+		{Note: true, Flags: 3}}
+	var keys []SugarKey
 	for _, c := range cols {
 		for _, s := range shapes {
 			for _, filled := range []bool{true, false} {
 				k := s
-				k.c, k.filled = c, filled
+				k.Colour, k.Filled = c, filled
 				keys = append(keys, k)
 			}
 		}
@@ -177,7 +177,7 @@ func RenderSugarCompare(path string) {
 	for ready := false; !ready; {
 		ready = true
 		for _, k := range keys {
-			if sugarTexture(k).ID == 0 {
+			if SugarTexture(k).ID == 0 {
 				ready = false
 			}
 			if mapped(k) && shapeField(k).ID == 0 {
@@ -200,14 +200,14 @@ func RenderSugarCompare(path string) {
 		y := float32(i/(len(shapes)*2)*cell) + cell/2
 		for side, on := range []bool{false, true} {
 			sugarShaderOn = on
-			drawSugar(x+float32(side*cell), y, 60, k, rl.White)
+			DrawSugar(x+float32(side*cell), y, 60, k, rl.White)
 		}
 	}
 	for side, on := range []bool{false, true} { // small, as on screen
 		sugarShaderOn = on
 		for i := range 6 {
 			x := float32(40+side*600) + float32(i)*40
-			drawSugar(x, float32(h)-cell/4, 14, keys[i], rl.White)
+			DrawSugar(x, float32(h)-cell/4, 14, keys[i], rl.White)
 		}
 	}
 	sugarShaderOn = true
@@ -220,30 +220,30 @@ func RenderSugarCompare(path string) {
 
 // fieldTex are the shapes' distance maps once made (shapeField), by
 // the shape alone (shapeOnly).
-var fieldTex = map[sugarKey]rl.Texture2D{}
+var fieldTex = map[SugarKey]rl.Texture2D{}
 
 // shapeOnly is key without what the map does not hang on: colour,
 // filled or empty, light or dark.
-func shapeOnly(key sugarKey) sugarKey {
-	return sugarKey{heart: key.heart, flame: key.flame,
-		core: key.core, gear: key.gear, hub: key.hub,
-		note: key.note, flags: key.flags}
+func shapeOnly(key SugarKey) SugarKey {
+	return SugarKey{Heart: key.Heart, Flame: key.Flame,
+		Core: key.Core, Gear: key.Gear, Hub: key.Hub,
+		Note: key.Note, Flags: key.Flags}
 }
 
 // shapeField is the shape's distance to its edge at each of
 // sugarPixels' samples, 512 × 512, measured as sugarPixels measures
 // it: over the whole shape, inside and out. One map for every colour
 // and size; 0 till it is worked out (bakedLater).
-func shapeField(key sugarKey) rl.Texture2D {
+func shapeField(key SugarKey) rl.Texture2D {
 	key = shapeOnly(key)
 	if t, ok := fieldTex[key]; ok {
 		return t
 	}
 	const n = sugarN
 	name := "heart-field" // the name it was baked under first
-	if !key.heart {
+	if !key.Heart {
 		f := look.Fingerprint(14695981039346656037)
-		f.Text(fmt.Sprintf("%+v", key))
+		f.Text(key.bakeName())
 		name = fmt.Sprintf("field-%x", uint64(f))
 	}
 	if t := look.BakedTexture(name, n, n); t.ID != 0 { // baked: read in C
@@ -258,7 +258,7 @@ func shapeField(key sugarKey) rl.Texture2D {
 				for x := range n {
 					fx := (float64(x) + 0.5) / sugarSS
 					i := y*n + x
-					in[i] = inShape(key, fx, fy, s, 1)
+					in[i] = InShape(key, fx, fy, s, 1)
 					out[i] = !in[i]
 				}
 			}
@@ -280,7 +280,7 @@ func shapeField(key sugarKey) rl.Texture2D {
 }
 
 // keepField sets the map t up to be read and keeps it for key.
-func keepField(key sugarKey, t rl.Texture2D) rl.Texture2D {
+func keepField(key SugarKey, t rl.Texture2D) rl.Texture2D {
 	// each sample read as it is: blending the two bytes would be wrong
 	rl.SetTextureFilter(t, rl.FilterPoint)
 	rl.SetTextureWrap(t, rl.WrapClamp)
@@ -290,30 +290,30 @@ func keepField(key sugarKey, t rl.Texture2D) rl.Texture2D {
 
 // mapped reports whether the shader reads key's shape from a map
 // (shapeField): all but the ball and the star, which it reckons.
-func mapped(key sugarKey) bool {
-	return key.heart || key.flame || key.gear || key.note
+func mapped(key SugarKey) bool {
+	return key.Heart || key.Flame || key.Gear || key.Note
 }
 
 // sugarByShader reports whether key is a shape the shader draws: a
 // candy ball, heart, star, flame, cog or note, full or empty. Metal
 // is painted.
-func sugarByShader(key sugarKey) bool {
-	return !key.metal && key.satin == "" && !key.emboss
+func sugarByShader(key SugarKey) bool {
+	return !key.Metal && key.Satin == "" && !key.Emboss
 }
 
 // sugarDepth is how deep the shape puffs up, in its radius: a ball is
 // a sphere, the others are puffed less (sugarPixels' depth).
-func sugarDepth(key sugarKey) float32 {
+func sugarDepth(key SugarKey) float32 {
 	switch {
-	case key.heart:
+	case key.Heart:
 		return 0.62
-	case key.star:
+	case key.Star:
 		return 0.42
-	case key.flame:
+	case key.Flame:
 		return 0.5
-	case key.gear:
+	case key.Gear:
 		return 0.22
-	case key.note:
+	case key.Note:
 		return 0.16
 	}
 	return 1
@@ -321,24 +321,24 @@ func sugarDepth(key sugarKey) float32 {
 
 // sugarUniforms are the shader's values for key and tint, drawn size
 // pixels wide on the screen: colour, kind, tint, and the step.
-func sugarUniforms(key sugarKey, tint rl.Color, size float32) (
+func sugarUniforms(key SugarKey, tint rl.Color, size float32) (
 	col, kind, tnt [4]float32, step float32) {
 	f := func(c rl.Color) [4]float32 {
 		return [4]float32{float32(c.R) / 255, float32(c.G) / 255,
 			float32(c.B) / 255, float32(c.A) / 255}
 	}
-	col, tnt = f(key.c), f(tint)
+	col, tnt = f(key.Colour), f(tint)
 	switch {
-	case key.star:
+	case key.Star:
 		kind[0] = 2
 	case mapped(key):
 		kind[0] = 1
 	}
 	kind[3] = sugarDepth(key)
-	if key.filled {
+	if key.Filled {
 		kind[1] = 1
 	}
-	if key.night {
+	if key.Night {
 		kind[2] = 1
 	}
 	step = float32(sugarPx) / float32(math.Max(1, float64(size)))

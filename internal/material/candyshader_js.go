@@ -1,6 +1,6 @@
 //go:build js
 
-package game
+package material
 
 import (
 	"gehoer/internal/look"
@@ -20,13 +20,13 @@ var (
 	sugarState int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-func loadSugarShader() {
+func LoadSugarShader() {
 	if sugarState != 0 {
 		return
 	}
 	sugarState = -1
 	names := []any{"uCol", "uKind", "uTint", "uStep"}
-	src := puffHeadES + "#define TEX texture2D\n" + sugarFrag
+	src := PuffHeadES + "#define TEX texture2D\n" + sugarFrag
 	if js.Global().Call("gehoerSukkerLast", src, names).Bool() {
 		sugarState = 1
 		sugarBuf = js.Global().Get("gehoerSukkerBytes")
@@ -35,8 +35,8 @@ func loadSugarShader() {
 
 // drawSugarQuad draws key with the shader in the square at (x, y),
 // size wide, and tells whether it could.
-func drawSugarQuad(x, y, size float32, key sugarKey, tint rl.Color) bool {
-	loadSugarShader()
+func drawSugarQuad(x, y, size float32, key SugarKey, tint rl.Color) bool {
+	LoadSugarShader()
 	if sugarState < 0 {
 		return false
 	}
@@ -49,7 +49,7 @@ func drawSugarQuad(x, y, size float32, key sugarKey, tint rl.Color) bool {
 	}
 	perUnit := sugarScreenPx
 	if perUnit == 0 {
-		perUnit = 1 / puffPx()
+		perUnit = 1 / PuffPx()
 	}
 	col, kind, tnt, step := sugarUniforms(key, tint, size*perUnit)
 	var n [17]float32

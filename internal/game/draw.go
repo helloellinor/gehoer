@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/piano"
 	"math"
 	"strings"
@@ -43,7 +44,7 @@ func rowCorners(r rl.Rectangle) look.Corners {
 	if look.Touch {
 		return look.ScreenCornersOr(r, panelRound)
 	}
-	return roundCorners(r, 0.3)
+	return material.RoundCorners(r, 0.3)
 }
 
 // controlSize is the text size in a row's control.
@@ -392,15 +393,15 @@ func (g *kit) drawButton(b button, fill, ink rl.Color, active bool) {
 	}
 	c := b.corners
 	if c == (look.Corners{}) {
-		c = roundCorners(b.rect, 0.25)
+		c = material.RoundCorners(b.rect, 0.25)
 	}
 	if fill == look.OffFill || fill == look.ButtonFill && !b.onPanel && look.Touch {
 		look.DrawShape(b.rect, c, fill) // off, or lying flat on the paper
 	} else {
 		press := active && held(b)
-		drawPuffy(b.rect, c, fill, press)
+		material.DrawPuffy(b.rect, c, fill, press)
 		if press {
-			b.rect.Y += sink
+			b.rect.Y += material.Sink
 		}
 	}
 	if b.label == "‹" {
@@ -483,7 +484,7 @@ func (g *Game) Draw() {
 func (g *kit) drawMenuHeader(title, sub string, back bool) {
 	headerSub = sub
 	h := menuHeader()
-	look.DrawShape(h.panel, h.corners, headColour())
+	look.DrawShape(h.panel, h.corners, material.HeadColour())
 	x := menuArea().X + float32(28)
 	if back {
 		b := backButton
@@ -640,13 +641,13 @@ func (g *Game) drawProgram() {
 		down := over && held(b)
 		lc := rowCorners(b.rect)
 		if open {
-			drawPuffy(b.rect, lc, fill, down)
+			material.DrawPuffy(b.rect, lc, fill, down)
 		} else {
 			// not yet open: flat and faint, as an empty gjentaking card
 			look.DrawShape(b.rect, lc, look.OffFill)
 		}
 		if down {
-			b.rect.Y += sink // what stands on the row goes down with it
+			b.rect.Y += material.Sink // what stands on the row goes down with it
 		}
 		ink, muted := look.Ink, look.Muted
 		if !open {
@@ -695,7 +696,7 @@ func (g *Game) drawProgram() {
 			if best >= PassPercent {
 				c = look.Right
 			}
-			drawSugarBall(sx+r, cy, r, c, true)
+			material.DrawSugarBall(sx+r, cy, r, c, true)
 			g.digits(fmt.Sprintf("%d%%", best), sx+2*r+8, g.digitsTop(cy, 20), 20, c)
 		}
 		lb := listenButton(b)
@@ -721,9 +722,9 @@ func (g *core) drawFreeRow(b button, titleSize float32) {
 	}
 	down := over && held(b)
 	if down {
-		b.rect.Y += sink
+		b.rect.Y += material.Sink
 	}
-	drawPuffy(b.rect, rowCorners(b.rect), fill, down)
+	material.DrawPuffy(b.rect, rowCorners(b.rect), fill, down)
 	f := g.textFont
 	y := b.rect.Y + b.rect.Height/2 - g.capOffsetIn(f, titleSize) -
 		g.capHeight(f, titleSize)/2
@@ -758,7 +759,7 @@ func (g *core) lessonFacts(prog string, i int, x, cy, size float32, draw bool) f
 	score := fmt.Sprintf("%d%%", best)
 	bx := x + w + size
 	if draw {
-		drawSugarBall(bx+r, cy, r, c, true)
+		material.DrawSugarBall(bx+r, cy, r, c, true)
 		g.digits(score, bx+2*r+8, g.digitsTop(cy, size), size, c)
 	}
 	return bx + 2*r + 8 + g.widthIn(g.digitFont, score, size) - x
@@ -924,7 +925,7 @@ func (g *Game) drawReviewDone() {
 // drawStarOf draws the star by a count of n stars: empty while there are
 // none, as a ball is a ring until it is won.
 func drawStarOf(cx, cy, r float32, n int) {
-	drawSugarStar(cx, cy, r*1.12, n > 0)
+	material.DrawSugarStar(cx, cy, r*1.12, n > 0)
 }
 
 // drawStarChip shows the number of stars on a chip in the header.

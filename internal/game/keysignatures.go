@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -203,7 +204,7 @@ func (g *Game) keySigSpots() []button {
 				name = minor[p]
 			}
 			out = append(out, button{rect: r, label: name,
-				corners: roundCorners(r, 1)})
+				corners: material.RoundCorners(r, 1)})
 		}
 	}
 	return out

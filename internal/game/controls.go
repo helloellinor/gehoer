@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -71,7 +72,7 @@ func (g *Game) dock(h float32) rl.Rectangle {
 	r := rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth, h)
 	// top rounded into the page, foot hugging the screen's corners
 	o := look.Corner()
-	look.DrawShape(r, look.Corners{panelRound, panelRound, o, o}, headColour())
+	look.DrawShape(r, look.Corners{panelRound, panelRound, o, o}, material.HeadColour())
 	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Pad, r.Width-2*look.Pad, r.Height-2*look.Pad)
 }
 

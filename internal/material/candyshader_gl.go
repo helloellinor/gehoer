@@ -1,6 +1,6 @@
 //go:build !js
 
-package game
+package material
 
 import (
 	"gehoer/internal/look"
@@ -17,14 +17,14 @@ var (
 	sugarState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// loadSugarShader builds the candy's shader, once (warm).
-func loadSugarShader() {
+// LoadSugarShader builds the candy's shader, once (warm).
+func LoadSugarShader() {
 	if sugarState != 0 {
 		return
 	}
-	head := puffHead33 + "#define TEX texture\n"
+	head := PuffHead33 + "#define TEX texture\n"
 	if look.GLES {
-		head = puffHeadES + "#define TEX texture2D\n"
+		head = PuffHeadES + "#define TEX texture2D\n"
 	}
 	sugarShader = rl.LoadShaderFromMemory("", head+sugarFrag)
 	sugarState = -1
@@ -38,8 +38,8 @@ func loadSugarShader() {
 
 // drawSugarQuad draws key with the shader in the square at (x, y),
 // size wide, and tells whether it could.
-func drawSugarQuad(x, y, size float32, key sugarKey, tint rl.Color) bool {
-	loadSugarShader()
+func drawSugarQuad(x, y, size float32, key SugarKey, tint rl.Color) bool {
+	LoadSugarShader()
 	if sugarState < 0 {
 		return false
 	}
@@ -52,7 +52,7 @@ func drawSugarQuad(x, y, size float32, key sugarKey, tint rl.Color) bool {
 	}
 	perUnit := sugarScreenPx
 	if perUnit == 0 {
-		perUnit = 1 / puffPx()
+		perUnit = 1 / PuffPx()
 	}
 	col, kind, tnt, step := sugarUniforms(key, tint, size*perUnit)
 	rl.BeginShaderMode(sugarShader)

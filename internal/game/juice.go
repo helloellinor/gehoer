@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/sound"
 	"math"
 	"math/rand"
@@ -588,7 +589,7 @@ func (g *Game) drawFliers(now float64) {
 		x := (1-e)*(1-e)*f.from.X + 2*(1-e)*e*cx + e*e*f.to.X
 		y := (1-e)*(1-e)*f.from.Y + 2*(1-e)*e*cy + e*e*f.to.Y
 		r := 16 + 14*float32(math.Sin(float64(t)*math.Pi))
-		drawSugarStar(x, y, r, true)
+		material.DrawSugarStar(x, y, r, true)
 	}
 	j.fliers = keep
 }
@@ -1025,7 +1026,7 @@ func (g *Game) scoreChip(stars rl.Rectangle) (rl.Rectangle, float32) {
 // ×5; faster notes for a faster run. As the combo grows it beats (f is
 // how much bigger it is drawn); when a wrong answer breaks it, it flashes
 // red as a crotchet again.
-func (g *Game) scoreNote(now float64) (key sugarKey, f float32) {
+func (g *Game) scoreNote(now float64) (key material.SugarKey, f float32) {
 	j := &g.juice
 	c := g.comboTier()
 	switch {
@@ -1035,11 +1036,11 @@ func (g *Game) scoreNote(now float64) (key sugarKey, f float32) {
 		j.comboLostAt = now
 	}
 	j.comboSeen = c
-	key = sugarKey{c: comboColour(c, now), filled: true, note: true}
-	key.flags = min(c-1, 4)
-	key.metal = c > 1 // bronze, silver, gold, diamond: polished
+	key = material.SugarKey{Colour: comboColour(c, now), Filled: true, Note: true}
+	key.Flags = min(c-1, 4)
+	key.Metal = c > 1 // bronze, silver, gold, diamond: polished
 	if gone := now - j.comboLostAt; j.comboLostAt > 0 && gone < 0.5 {
-		key.c = look.Wrong // broken
+		key.Colour = look.Wrong // broken
 	}
 	return key, swell(now-j.comboAt, 0.35)
 }
@@ -1072,36 +1073,36 @@ func comboColour(c int, now float64) rl.Color {
 // or none when plain is false (the Mac's row has no boxes). It returns
 // the box's colour, colKey for plain or none.
 func (g *Game) drawComboBox(base, box rl.Rectangle, round look.Corners,
-	note *sugarKey, now float64, plain bool) rl.Color {
+	note *material.SugarKey, now float64, plain bool) rl.Color {
 	c := g.comboTier()
 	g.warmCombo(base, round)
 	if c <= 1 {
 		if plain {
-			drawPuffy(box, round, look.KeyFill, false)
+			material.DrawPuffy(box, round, look.KeyFill, false)
 		}
 		return look.KeyFill
 	}
 	fill := comboColour(c, now)
-	if note.c != look.Wrong {
+	if note.Colour != look.Wrong {
 		// the note in the box's own metal, a deeper band of it, so it
 		// looks of a piece with the box and still stands out
-		note.c, note.metal = hex(0x2f6aa8), false // diamond's deep ice
+		note.Colour, note.Metal = material.Hex(0x2f6aa8), false // diamond's deep ice
 		if kind, ok := g.comboFace(); ok {
 			// struck into the box, as the number is (satin.go)
-			*note = sugarKey{filled: true, note: true,
-				flags: note.flags, emboss: true,
-				satin: faceMetals[kind]}
+			*note = material.SugarKey{Filled: true, Note: true,
+				Flags: note.Flags, Emboss: true,
+				Satin: material.FaceMetals[kind]}
 		}
 	}
-	kind := faceDiamond
+	kind := material.FaceDiamond
 	if c <= 4 {
 		// metal stands by itself: a cushion under it, with its lip
 		// and glow, was lit otherwise than the metal
-		kind = faceKind(c - 2)
+		kind = material.FaceKind(c - 2)
 	} else {
-		drawPuffy(box, round, fill, false) // raised, as on the sheet
+		material.DrawPuffy(box, round, fill, false) // raised, as on the sheet
 	}
-	drawFace(base, box, round, kind)
+	material.DrawFace(base, box, round, kind)
 	return fill
 }
 
@@ -1115,7 +1116,7 @@ var warmWait int
 // sound if one comes soon.
 func (g *Game) warmCombo(base rl.Rectangle, round look.Corners) {
 	warmWait++
-	if busy != nil && busy() && warmWait < 30 {
+	if look.Busy != nil && look.Busy() && warmWait < 30 {
 		return
 	}
 	for c := g.comboTier() + 1; c <= 5; c++ {
@@ -1131,40 +1132,40 @@ func (g *Game) warmCombo(base rl.Rectangle, round look.Corners) {
 func (g *core) warmStep(c int, base rl.Rectangle, round look.Corners) bool {
 	flags := min(c-1, 4)
 	if c == 5 {
-		if _, made := faceFor(base, round, faceDiamond); made {
+		if _, made := material.FaceFor(base, round, material.FaceDiamond); made {
 			return true
 		}
-		note := sugarKey{c: hex(0x2f6aa8), filled: true, note: true,
-			flags: flags}
-		_, had := sugarCache[note]
-		sugarTexture(note)
+		note := material.SugarKey{Colour: material.Hex(0x2f6aa8), Filled: true, Note: true,
+			Flags: flags}
+		_, had := material.SugarCache[note]
+		material.SugarTexture(note)
 		return !had
 	}
-	kind := faceKind(c - 2)
-	if _, made := faceFor(base, round, kind); made {
+	kind := material.FaceKind(c - 2)
+	if _, made := material.FaceFor(base, round, kind); made {
 		return true
 	}
 	if _, ok := embossFonts[kind]; !ok && g.digitFont.Texture.ID != 0 {
 		g.embossFont(kind)
 		return true
 	}
-	note := sugarKey{filled: true, note: true, flags: flags,
-		emboss: true, satin: faceMetals[kind]}
-	_, had := sugarCache[note]
-	sugarTexture(note)
+	note := material.SugarKey{Filled: true, Note: true, Flags: flags,
+		Emboss: true, Satin: material.FaceMetals[kind]}
+	_, had := material.SugarCache[note]
+	material.SugarTexture(note)
 	return !had
 }
 
 // comboMetal is the metal of combo c: bronze, silver, gold; nil for none
 // (×1) and for the rainbow (×5).
-func comboMetal(c int) metal {
+func comboMetal(c int) material.MetalColours {
 	switch c {
 	case 2:
-		return metalBronze
+		return material.MetalBronze
 	case 3:
-		return metalSilver
+		return material.MetalSilver
 	case 4:
-		return metalGold
+		return material.MetalGold
 	}
 	return nil
 }
@@ -1187,8 +1188,8 @@ func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
 	}
 	cy := r.Y + r.Height/2
 	gr := scoreGlyph() / 2
-	noteX, x := g.scoreLayout(r, gr, shown, size*f, note.flags)
-	drawSugar(noteX, noteMid(cy, gr, note.flags), gr*beat, note,
+	noteX, x := g.scoreLayout(r, gr, shown, size*f, note.Flags)
+	material.DrawSugar(noteX, noteMid(cy, gr, note.Flags), gr*beat, note,
 		rl.White)
 	ink := look.Ink
 	// no bar under it for the way to the record (dropped 2026-12-11)
@@ -1239,11 +1240,11 @@ func noteInk(flags int) (left, right float32) {
 		return v[0], v[1]
 	}
 	const s = 200.0
-	key := sugarKey{filled: true, note: true, flags: flags}
+	key := material.SugarKey{Filled: true, Note: true, Flags: flags}
 	lo, hi := s, 0.0
 	for y := 0.5; y < s; y++ {
 		for x := 0.5; x < s; x++ {
-			if inShape(key, x, y, s, 1) {
+			if material.InShape(key, x, y, s, 1) {
 				lo, hi = min(lo, x), max(hi, x)
 			}
 		}
@@ -1263,11 +1264,11 @@ func noteInkV(flags int) (top, bottom float32) {
 		return v[0], v[1]
 	}
 	const s = 200.0
-	key := sugarKey{filled: true, note: true, flags: flags}
+	key := material.SugarKey{Filled: true, Note: true, Flags: flags}
 	lo, hi := s, 0.0
 	for y := 0.5; y < s; y++ {
 		for x := 0.5; x < s; x++ {
-			if inShape(key, x, y, s, 1) {
+			if material.InShape(key, x, y, s, 1) {
 				lo, hi = min(lo, y), max(hi, y)
 			}
 		}

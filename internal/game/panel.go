@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"os"
 	"strings"
 	"time"
@@ -203,7 +204,7 @@ func (g *Game) DrawPanel(x0 float32) {
 			f := (r.Value - r.Min) / (r.Max - r.Min)
 			knob := rl.NewVector2(track.X+track.Width*f, track.Y+track.Height/2)
 			rl.DrawRectangleRounded(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), 1, 8, look.Blue)
-			drawSugarBall(knob.X, knob.Y, 9*u, look.Blue, true)
+			material.DrawSugarBall(knob.X, knob.Y, 9*u, look.Blue, true)
 			hit := rl.NewRectangle(track.X-10*u, track.Y-12*u, track.Width+20*u, track.Height+24*u)
 			if click && rl.CheckCollisionPointRec(mouse, hit) {
 				panel.dragDial = name

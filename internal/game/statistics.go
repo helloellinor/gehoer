@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"math"
 	"math/rand"
 	"time"
@@ -119,7 +120,7 @@ func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 		if n := st.asked[i]; n > 0 {
 			f := float32(st.got[i]) / float32(n)
 			if f > 0 {
-				drawSugarBar(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), look.Right)
+				material.DrawSugarBar(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), look.Right)
 			}
 			value = fmt.Sprintf("%d%%  · %d", int(math.Round(float64(f*100))), n)
 		}
@@ -182,7 +183,7 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 			if a != b && st.asked[a] > 0 && st.mixed[a][b] > 0 && most > 0 {
 				// a red ball, the larger the more often it was taken for it
 				t := float32(float64(st.mixed[a][b]) / float64(st.asked[a]) / most)
-				drawSugarBall(c.X+c.Width/2, c.Y+c.Height/2, c.Width/2*(0.35+0.6*t), look.Wrong, true)
+				material.DrawSugarBall(c.X+c.Width/2, c.Y+c.Height/2, c.Width/2*(0.35+0.6*t), look.Wrong, true)
 			}
 		}
 	}
@@ -214,7 +215,7 @@ func (g *statsPage) drawCounts(r rl.Rectangle, title string, counts []int, last 
 		// a stick of candy, standing; never shorter than it is wide
 		sw := min(w*0.62, 26)
 		h = max(h, sw)
-		drawSugarBar(rl.NewRectangle(x+(w-sw)/2, base-h, sw, h), look.Blue)
+		material.DrawSugarBar(rl.NewRectangle(x+(w-sw)/2, base-h, sw, h), look.Blue)
 		if n == most {
 			g.centredIn(g.textFont, fmt.Sprint(n), x+w/2, base-h-15*ts, 13, look.Ink)
 		}

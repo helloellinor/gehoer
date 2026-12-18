@@ -5,10 +5,9 @@ package main
 
 import (
 	"fmt"
+	"gehoer/internal/material"
 	"log"
 	"os"
-
-	"gehoer/internal/game"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -20,7 +19,7 @@ func main() {
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(64, 64, "metallprov")
 	defer rl.CloseWindow()
-	worst, err := game.RenderMetalCompare(os.Args[1])
+	worst, err := material.RenderMetalCompare(os.Args[1])
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -7,6 +7,7 @@ import (
 
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -67,9 +68,6 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 	return
 }
 
-// gearHub is the share of a hub gear's radius that is its hole.
-const gearHub = 0.56
-
 // gearButton opens the settings.
 func (g *core) gearButton() button {
 	switch {
@@ -92,12 +90,12 @@ func (g *core) drawGear() {
 		fill = look.HoverFill
 	}
 	down := held(b)
-	drawPuffy(b.rect, b.corners, fill, down)
+	material.DrawPuffy(b.rect, b.corners, fill, down)
 	if down {
-		b.rect.Y += sink
+		b.rect.Y += material.Sink
 	}
 	r := min(b.rect.Width, b.rect.Height) * 0.3
-	drawSugar(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, r, sugarKey{filled: true, gear: true, satin: homeMetal}, rl.White)
+	material.DrawSugar(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, r, material.SugarKey{Filled: true, Gear: true, Satin: material.HomeMetal}, rl.White)
 }
 
 // drawInfoChip draws the stars and the streak as one chip with two rows;
@@ -106,7 +104,7 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 	p := g.progress
 	p.rollDay()
 	c := look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}
-	drawPuffy(r, c, look.KeyFill, false)
+	material.DrawPuffy(r, c, look.KeyFill, false)
 	rowH := r.Height / 2
 	ts := look.TextScale()
 	// the stars
@@ -127,9 +125,9 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 		cy = r.Y + r.Height/2
 		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + look.Pad + fr
 	}
-	drawSugar(x, cy, fr, sugarKey{c: colFlame, filled: p.playedToday(), flame: true}, rl.White)
+	material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlame, Filled: p.playedToday(), Flame: true}, rl.White)
 	if p.playedToday() {
-		drawSugar(x, cy, fr, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
+		material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlameCore, Filled: true, Flame: true, Core: true}, rl.White)
 	}
 	ink := look.Ink
 	days := fmt.Sprint(p.StreakDays)
@@ -205,9 +203,9 @@ func (g *core) drawSettings() {
 			fill = look.HoverFill
 		}
 		down := over && held(b)
-		drawPuffy(b.rect, b.corners, fill, down)
+		material.DrawPuffy(b.rect, b.corners, fill, down)
 		if down {
-			b.rect.Y += sink
+			b.rect.Y += material.Sink
 		}
 		ts := look.TextScale()
 		// the label where a lesson's number stands, in the lesson's type
@@ -219,14 +217,14 @@ func (g *core) drawSettings() {
 		win, wc := rowControl(b.rect)
 		v := g.settingValue(i)
 		// as the back button: the light colour of a thing on a panel
-		fill, ink := look.Mix(look.KeyFill, rl.Black, pressedDarken), look.Ink
+		fill, ink := look.Mix(look.KeyFill, rl.Black, material.PressedDarken), look.Ink
 		switch v {
 		case "På":
 			fill, ink = look.Right, look.White
 		case "Av":
 			ink = look.Muted
 		}
-		drawCutout(win, wc, fill)
+		material.DrawCutout(win, wc, fill)
 		size := controlSize()
 		g.centredIn(g.buttonFont, v, win.X+win.Width/2,
 			win.Y+(win.Height-size*ts)/2, size, ink)

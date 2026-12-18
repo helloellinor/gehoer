@@ -1,6 +1,6 @@
 //go:build !js
 
-package game
+package material
 
 import (
 	"gehoer/internal/look"
@@ -17,15 +17,15 @@ var (
 	puffState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// loadPuffShader builds the stickers' shader, once (warm, or the first
+// LoadPuffShader builds the stickers' shader, once (warm, or the first
 // sticker).
-func loadPuffShader() {
+func LoadPuffShader() {
 	if puffState != 0 {
 		return
 	}
-	head := puffHead33
+	head := PuffHead33
 	if look.GLES {
-		head = puffHeadES
+		head = PuffHeadES
 	}
 	puffShader = rl.LoadShaderFromMemory("", head+puffFrag)
 	puffState = -1
@@ -40,11 +40,11 @@ func loadPuffShader() {
 // drawPuffQuad draws the sticker with the shader, and tells whether it
 // could.
 func drawPuffQuad(d puffDraw) bool {
-	loadPuffShader()
+	LoadPuffShader()
 	if puffState < 0 {
 		return false
 	}
-	px := puffPx()
+	px := PuffPx()
 	v := d.values(px)
 	b := d.box(px)
 	rl.BeginShaderMode(puffShader) // what came before is drawn first

@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"image"
@@ -8,7 +8,6 @@ import (
 	"unsafe"
 
 	"gehoer/internal/look"
-	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -21,10 +20,10 @@ import (
 // (material.MetalShader) lights it into a texture, and the pixels are
 // read back to go the way they always went.
 
-// gpuMetal: metalImage lights the metal on the graphics card. Only
+// GpuMetal: metalImage lights the metal on the graphics card. Only
 // where pictures are made on the drawing thread: raylib may be called
 // from no other.
-var gpuMetal = look.TinyWeb
+var GpuMetal = look.TinyWeb
 
 var (
 	metalShader rl.Shader
@@ -32,16 +31,16 @@ var (
 	metalState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// loadMetalShader builds the metal's shader, once (warm).
-func loadMetalShader() {
+// LoadMetalShader builds the metal's shader, once (warm).
+func LoadMetalShader() {
 	if metalState != 0 {
 		return
 	}
-	head := puffHead33 + "#define TEX texture\n"
+	head := PuffHead33 + "#define TEX texture\n"
 	if look.GLES {
-		head = puffHeadES + "#define TEX texture2D\n"
+		head = PuffHeadES + "#define TEX texture2D\n"
 	}
-	metalShader = rl.LoadShaderFromMemory("", head+material.MetalShader())
+	metalShader = rl.LoadShaderFromMemory("", head+MetalShader())
 	metalState = -1
 	if metalShader.ID != 0 && metalShader.ID != rl.GetShaderIdDefault() {
 		metalState = 1
@@ -54,23 +53,23 @@ func loadMetalShader() {
 // metalImage is material.Metal: the shape in mask made metal. With
 // gpuMetal the graphics card lights it; a metal the shader does not
 // know (struck, brushed) is worked out as before.
-func metalImage(mask image.Image, m material.MetalParams) *image.NRGBA {
-	if !gpuMetal {
-		return material.Metal(mask, m)
+func metalImage(mask image.Image, m MetalParams) *image.NRGBA {
+	if !GpuMetal {
+		return Metal(mask, m)
 	}
-	loadMetalShader()
+	LoadMetalShader()
 	if metalState < 0 {
-		return material.Metal(mask, m)
+		return Metal(mask, m)
 	}
 	f := m.Field(mask)
 	if f == nil || f.Fw > 4096 || f.Fh > 4096 {
-		return material.Metal(mask, m)
+		return Metal(mask, m)
 	}
 	return litField(f, m)
 }
 
 // litField lights the field f as metal m, and reads the picture back.
-func litField(f *material.MetalField, m material.MetalParams) *image.NRGBA {
+func litField(f *MetalField, m MetalParams) *image.NRGBA {
 	// the field as a texture, each sample read as it is
 	field := look.PixelTexture(f.Fw, f.Fh, unsafe.Slice(
 		(*color.RGBA)(unsafe.Pointer(&f.Pix[0])), f.Fw*f.Fh))
@@ -143,17 +142,17 @@ func RenderMetalCompare(path string) (worst int, err error) {
 	names := []string{"bronze", "silver", "gold"}
 	sheet := image.NewNRGBA(image.Rect(0, 0, w*len(names), 2*h))
 	for i, name := range names {
-		mask := coverImage(w, h, func(x, y int) float64 {
+		mask := CoverImage(w, h, func(x, y int) float64 {
 			return cornerCover(x, y, w, h, corner)
 		})
-		m := satinMetal(name, 2).Button()
+		m := SatinMetal(name, 2).Button()
 		m.Roughness = plateRoughness()
 		m.Depth = buttonDepth
-		cpu := material.Metal(mask, m)
-		was := gpuMetal
-		gpuMetal = true
+		cpu := Metal(mask, m)
+		was := GpuMetal
+		GpuMetal = true
 		gpu := metalImage(mask, m)
-		gpuMetal = was
+		GpuMetal = was
 		for y := range h {
 			for x := range w {
 				a, b := cpu.NRGBAAt(x, y), gpu.NRGBAAt(x, y)

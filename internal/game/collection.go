@@ -8,6 +8,7 @@ import (
 
 	"gehoer/internal/files"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -36,9 +37,9 @@ var medalRules = [...]struct {
 	colour rl.Color
 }{
 	// the colours: set by satin.go from what each chip averages to
-	medalBronze: {10, 6, "Bronse", hex(0xa0612e)}, // > 50 %
-	medalSilver: {20, 16, "Sølv", hex(0x9a9a9c)},  // 80 %
-	medalGold:   {30, 27, "Gull", hex(0xb38728)},  // 90 %
+	medalBronze: {10, 6, "Bronse", material.Hex(0xa0612e)}, // > 50 %
+	medalSilver: {20, 16, "Sølv", material.Hex(0x9a9a9c)},  // 80 %
+	medalGold:   {30, 27, "Gull", material.Hex(0xb38728)},  // 90 %
 }
 
 // recentKept is how many of the last answers to each shape are kept.
@@ -371,7 +372,7 @@ func (g *core) drawCollectionPage() {
 // medalBall draws a medal as a sugar ball, a ring while there is none.
 func (g *core) medalBall(cx, cy, r float32, level int) {
 	if level == medalNone {
-		drawSugarBall(cx, cy, r, look.Faint, false)
+		material.DrawSugarBall(cx, cy, r, look.Faint, false)
 		return
 	}
 	drawMedal(cx, cy, r, level)
@@ -382,8 +383,8 @@ func (g *core) medalBall(cx, cy, r float32, level int) {
 // as the score box at those steps of the combo.
 func drawMedal(cx, cy, r float32, level int) {
 	// a half ball of satin metal (satin.go)
-	key := sugarKey{filled: true, satin: faceMetals[level-medalBronze]}
-	drawSugar(cx, cy, r, key, rl.White)
+	key := material.SugarKey{Filled: true, Satin: material.FaceMetals[level-medalBronze]}
+	material.DrawSugar(cx, cy, r, key, rl.White)
 }
 
 // collectionStatus stands for the home card's line, for its height only:
@@ -423,7 +424,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 			if n > 0 {
 				drawMedal(cx, y+rr, rr, level)
 			} else {
-				drawSugarBall(cx, y+rr, rr, look.Faint, false)
+				material.DrawSugarBall(cx, y+rr, rr, look.Faint, false)
 			}
 			num := fmt.Sprint(n)
 			g.digits(num, cx-g.widthIn(g.digitFont, num, ns)/2, y+2*rr+3, ns, ink)
@@ -437,7 +438,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 		if n > 0 {
 			drawMedal(x+r, cy, r, level)
 		} else {
-			drawSugarBall(x+r, cy, r, look.Faint, false)
+			material.DrawSugarBall(x+r, cy, r, look.Faint, false)
 		}
 		num := fmt.Sprint(n)
 		g.digits(num, x+2*r+8, y, size, ink)

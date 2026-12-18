@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"gehoer/internal/look"
@@ -10,10 +10,10 @@ import (
 // TestSugarAnyThreads: a sugar ball is the same pixel for pixel however
 // many threads its kernels are cut over (Sak 235).
 func TestSugarAnyThreads(t *testing.T) {
-	keys := []sugarKey{
-		{c: look.Right, filled: true},
-		{c: look.Wrong},
-		{c: look.Right, filled: true, star: true},
+	keys := []SugarKey{
+		{Colour: look.Right, Filled: true},
+		{Colour: look.Wrong},
+		{Colour: look.Right, Filled: true, Star: true},
 	}
 	was := runtime.GOMAXPROCS(1)
 	defer runtime.GOMAXPROCS(was)

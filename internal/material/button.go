@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"cmp"
@@ -10,7 +10,6 @@ import (
 	"strconv"
 
 	"gehoer/internal/look"
-	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -37,7 +36,7 @@ const (
 	// pressed: flatter, as if pushed in, and a little darker
 	pressedDepth  = 0.45
 	pressedHeight = 0.6
-	pressedDarken = 0.07
+	PressedDarken = 0.07
 )
 
 // GEHOER_ALL_PRESSED=1: every button as pressed, for the build to bake
@@ -102,16 +101,16 @@ type buttonLook struct {
 func buttonLookOf(pressed bool) buttonLook {
 	switch {
 	case flatProposal == "" && pressed:
-		return buttonLook{shadeKind: shadeFlat, dark: pressedDarken,
+		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken,
 			sinks: true}
 	case flatProposal == "":
 		return buttonLook{shadeKind: shadeRaised}
 	case !pressed:
-		return buttonLook{shadeKind: shadeFlat, dark: pressedDarken}
+		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken}
 	}
 	switch pressedProposal {
 	case "0": // as it stands, with a shade round its outside
-		return buttonLook{shadeKind: shadeFlat, dark: pressedDarken,
+		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken,
 			shade: true}
 	case "1", "a": // a dent: the light the other way round
 		return buttonLook{shadeKind: shadeDent, dark: 0.12}
@@ -265,8 +264,8 @@ func buttonShadePixels(key buttonKey, w, h int) []color.RGBA {
 			}
 		}
 	}
-	v := material.Default()
-	v.Profile, v.Height, v.Gloss, v.Oversample = material.Sphere, 1, 0, 2
+	v := Default()
+	v.Profile, v.Height, v.Gloss, v.Oversample = Sphere, 1, 0, 2
 	v.DepthPx = float64(key.edge) * buttonPx / 2
 	switch key.shadeKind {
 	case shadeFlat:
@@ -286,7 +285,7 @@ func buttonShadePixels(key buttonKey, w, h int) []color.RGBA {
 		v.Height = 0.35
 	}
 	v.DepthPx = max(v.DepthPx, 1)
-	img := material.Cushion(src, v)
+	img := Cushion(src, v)
 	px := make([]color.RGBA, w*h)
 	for i := range px {
 		p := img.NRGBAAt(i%w+1, i/w+1)

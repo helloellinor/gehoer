@@ -1,4 +1,4 @@
-package game
+package material
 
 import (
 	"gehoer/internal/look"
@@ -21,7 +21,7 @@ uniform vec4 uFace;
 uniform vec4 uLight;
 uniform vec4 uDark;
 uniform vec4 uGlow;   // the glow's colour; its strength in a, 0 for none
-` + shapesGLSL + `
+` + ShapesGLSL + `
 void main() {
 	vec2 p = fragTexCoord;
 	// the glow: 14 layers of the shape, widest and faintest first (glowLayer)
@@ -47,10 +47,10 @@ void main() {
 }
 `
 
-// shapesGLSL is what the shaders that draw rounded shapes share (puffFrag,
+// ShapesGLSL is what the shaders that draw rounded shapes share (puffFrag,
 // bandFrag): how far a point lies from a shape's edge, how much of a pixel
 // the shape covers, and one colour laid over another.
-const shapesGLSL = `
+const ShapesGLSL = `
 uniform float uPx;    // canvas units to a screen pixel
 
 // how far p lies outside the rectangle b (x, y, w, h) with corners c; inside,
@@ -81,7 +81,7 @@ vec4 over(vec4 acc, vec4 c, float cov) {
 // Mac's OpenGL 3.3. raylib's own vertex shader hands on the texture
 // coordinate and colour.
 const (
-	puffHeadES = `#version 100
+	PuffHeadES = `#version 100
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
@@ -91,7 +91,7 @@ varying vec2 fragTexCoord;
 varying vec4 fragColor;
 #define FRAG gl_FragColor
 `
-	puffHead33 = `#version 330
+	PuffHead33 = `#version 330
 in vec2 fragTexCoord;
 in vec4 fragColor;
 out vec4 finalColor;
@@ -141,5 +141,5 @@ func (d puffDraw) values(px float32) [23]float32 {
 	}
 }
 
-// puffPx is how many canvas units a screen pixel is.
-func puffPx() float32 { return 1 / (look.ViewCamera().Zoom * look.DrawScale()) }
+// PuffPx is how many canvas units a screen pixel is.
+func PuffPx() float32 { return 1 / (look.ViewCamera().Zoom * look.DrawScale()) }
