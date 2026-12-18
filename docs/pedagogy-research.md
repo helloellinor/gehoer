@@ -476,6 +476,89 @@ Laypeople judge other people's singing reliably
     sound was heard as. 1-2-1 is easy after a duple prime and almost
     never heard after a triple one; 1-3-2 is the reverse.
 
+### F19. Reading at sight, and chunking
+
+- **Where it is tested.** Norwegian schools are free to add their
+  own tests, but this is not widespread, «utover at enkelte
+  studiesteder tester søkerne i prima vista-spill» (UiT analysis
+  2025). UiA's rhythmic programme tests prima vista
+  ([UiA](https://www.uia.no/studier/soknad-og-opptak/musikkstudier/opptaksprove/opptaksprove-for-bachelor-i-utovende-musikk-rytmis.html)).
+  JMK in Denmark reads rhythm and sight-sings orally (F6). Teachers
+  rank reading basic rhythms and treble and bass clef among the
+  most important skills (F5). Reading is also inside the national
+  test: melody and rhythm correction compare notation with sound
+  (F1).
+- **What goes with reading skill.** Mishra's meta-analysis covers 92
+  studies. Improvisation, ear-training ability, technical ability
+  and music knowledge correlate most with sight-reading; attitude
+  and personality do not. «Music constructs that improve with
+  practice correlated more strongly with sight-reading than did
+  stable characteristics.» This supports sight-reading as «a music
+  skill … rather than a simple visuo-motor decoding process»
+  ([Mishra 2013, JRME 61(4)](https://doi.org/10.1177/0022429413508585)).
+- **What training helps.** A second meta-analysis covers 92 studies.
+  Training categorised as «Aural Training», «Controlled Reading»,
+  «Creative Activities» and «Singing/Solfege» improved sight-reading
+  significantly. The overall effect was small
+  ([Mishra 2014, Psychology of Music 42(2)](https://doi.org/10.1177/0305735612463770)).
+  We read only the abstracts.
+- **Sight-singing strategies** (56 Québec students): «using body
+  movements predicted rhythm scores, … using musical knowledge
+  predicted pitch and combined scores, and … relying on automatic
+  skills predicted all dimensions». The authors recommend teaching
+  strategies explicitly
+  ([Pomerleau-Turcotte et al. 2022](https://doi.org/10.1177/03057356221087444)).
+- **Chunking.**
+  - Experts «encode larger quantities of domain-specific visual
+    patterns called chunks».
+  - The eye-hand span is how far the eye is ahead of the hand. It
+    «increases in line with the musician's expertise level,
+    diminishes as a function of the complexity of the score». The
+    best readers adapt its size to the music.
+  - Weaver (1943), as the review reports him: about 1.9–3.1 notes
+    ahead ([Perra et al. 2021](https://doi.org/10.16910/jemr.14.4.4)).
+- **Finland, adult beginners.** These were future teachers over a
+  nine-month course.
+  - Their attention within each bar slowly approached the amateurs'
+    pattern, which follows the metre.
+  - They read a large leap by recognising the written note directly
+    «rather than … note comparison across the skip». Skill grew as
+    «increasing fluency of this identification process»
+    ([Penttinen & Huovinen 2011](https://doi.org/10.1177/0022429411405339)).
+  - At a set tempo the eye was «typically around one second or less»
+    ahead. Readers looked at about two crotchet areas per beat.
+    Performance majors looked further ahead than education majors
+    ([Penttinen, Huovinen & Ylitalo 2014](https://doi.org/10.1177/0255761413515813)).
+- **Gaps in the notation.** Short fragments separated «by vertical
+  white gaps» reduced sight-reading mistakes significantly
+  ([Stenberg & Cross 2019](https://doi.org/10.1038/s41598-019-41445-1)).
+- **Tempo is the common failure.**
+  - Second-graders: tempo was 57% of all errors
+    ([UMKC thesis](https://mospace.umsystem.edu/bitstreams/3d11a4af-8b2d-4409-bc0e-99c2bd044df6/download)).
+  - 53 instrumentalists had more trouble keeping a steady tempo than
+    reading the rhythms. Rhythm reading is cited there as the best
+    predictor of sight-reading
+    ([UW](https://digital.lib.washington.edu/researchworks/bitstreams/d6cb7626-d9d0-4bbc-af06-41741813cfb0/download)).
+  - Both are read through search excerpts.
+- **Musicificium's melody ladder (UiT).** It sings in scale-degree
+  numbers («trinntallsmetodikk») and follows Johansen's «Med på
+  notene». Dictations are «ordnet progressivt med økende toneomfang
+  og vanskelighetsgrad», and also serve as reading exercises.
+  - The method: find the tonic with an instrument, sing on numbers,
+    then check against the recording
+    ([melody dictations](https://result.uit.no/musicificium/laerematerialer/melodidiktater/korte-diktater-uten-modulasjon/)).
+  - The level pages are titled only «Nivå 1–7». Their web addresses
+    name each step:
+    - «fra ledetone til fjerde trinn» (dur, moll);
+    - «forbindelsen 5–1»;
+    - «fra kvint til kvint» (two levels in major);
+    - «varianter av mollskalaen»;
+    - «sjette trinn over grunntonen»;
+    - «grunntonen i flere oktaver»;
+    - «skalafremmede toner».
+  - Grete Vargeid's «Flerstemnte prima vista-øvelser» follows the
+    same progression (named on that page).
+
 ## 3. Recommendations for Gehør (ours)
 
 These are our conclusions. They are not research results; each
@@ -621,6 +704,70 @@ The names are still open; the user chooses them.
 - **E. Make a card.** Like the two blank triplet cards: the player
   builds a beat, hears it, and the game puts it into the next
   round.
+
+### A reading strand: chunks before notes (F5, F18, F19)
+
+Triplets are one hard spot among many. The reading strand covers all
+of them, and it is built on chunks: the player learns to see a beat,
+a figure or a scale-degree step as one unit.
+
+- **Chunk sizes, from small to large:**
+  1. one beat (the eight beat-words);
+  2. one bar (the card sets);
+  3. two bars;
+  4. a phrase.
+
+  The window grows only while answers stay right. The research says
+  the span shrinks as the music gets harder (F19).
+- **Gaps between chunks.** Early levels draw a white gap between
+  beats or figures. The gaps narrow as the level rises (Stenberg &
+  Cross).
+- **Keep the tempo.** The pulse runs on and the reading never stops
+  for a mistake. Tempo is where readers fail (F19).
+- **Body first for rhythm, knowledge first for pitch.** Tap or
+  conduct while reading rhythm; name the scale degree and the tonic
+  while reading melody (Pomerleau-Turcotte).
+- **The melodic ladder** follows Musicificium's levels in numbers:
+  1. leading note to 4th degree;
+  2. 5–1;
+  3. fifth to fifth;
+  4. minor variants;
+  5. 6th above the tonic;
+  6. tonic in several octaves;
+  7. notes outside the scale.
+
+  This fits the decision to use scale-degree numbers (section 4).
+- **Hard spots, each with its own short drill:**
+  - leaps, read as a known note: Penttinen & Huovinen;
+  - the dotted beat in 6/8: Telesco, Toney;
+  - uneven figures and syncopes: Toney, Musicificium set 6–7;
+  - bass clef, and C clefs later: F5;
+  - harmonic and melodic minor: F5, Musicificium level 4;
+  - notes outside the scale: Musicificium level 7.
+- **Reading meets hearing.** Each read item is also heard, so the
+  player can check their inner hearing, as Musicificium does with
+  its recordings. Ear training is what correlates with reading
+  (Mishra).
+
+### Reading mini-games (F19)
+
+Names are open here too; letters skip F to avoid the finding
+numbers.
+
+- **G. Glimpse a chunk.** One chunk shows for a moment and then hides. The
+  player taps or sings it from memory. The chunk grows with skill.
+  Flash training has mixed evidence in older dissertations, read
+  only through search excerpts.
+- **H. Read ahead of a mask.** The score scrolls at a fixed tempo, and a mask
+  covers the notes just before they are played. The player has to
+  read ahead of the mask. The mask moves further ahead as skill
+  grows.
+- **I. Wrong bar.** Read a phrase while hearing it, and tap the bar
+  that differs. This is the national test's correction task as a
+  game (F1).
+- **J. Find the tonic, then sing.** A phrase in numbers or in notes.
+  The player hears the tonic, sings the phrase silently or aloud,
+  then hears the answer (Musicificium's reading use).
 
 ## 4. Decisions
 
