@@ -47,9 +47,18 @@ func (g *kit) loadFonts() {
 	g.buttonFont = loadFont(settings.ButtonFontPath, 128, latin, g.textFont)
 	g.titleFont = loadFont(settings.TitleFontPath, 128, latin, g.textFont)
 	g.digitFont = loadFont(settings.DigitFontPath, 128, latin, g.textFont)
-	g.logoFont = loadFont(logoFontPath, 160, []rune("eh\u00f8r"), rl.Font{})
 	if files.Exists(logoFontPath) {
-		g.logoBig = rl.LoadFontEx(logoFontPath, 800, []rune("eh\u00f8r"), 4)
+		g.logoFont = loadFont(logoFontPath, 160,
+			[]rune("eh\u00f8r"), rl.Font{})
+		g.logoBig = rl.LoadFontEx(logoFontPath, 800,
+			[]rune("eh\u00f8r"), 4)
+	} else {
+		// Union Gothic is licensed and not in the
+		// repository: the name in the buttons' Ubuntu, as
+		// the web page does (web/loading.js), and not
+		// puffed. Its own atlas of four letters would not
+		// do: raylib makes it too small for the \u00abr\u00bb.
+		g.logoFont = g.buttonFont
 	}
 	// the atlas of the large score is as large as it is drawn
 	g.bigFont = loadFont(settings.DigitFontPath,

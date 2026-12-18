@@ -3,6 +3,8 @@
 # With "install" as argument it is also copied to /Applications.
 set -e
 cd "$(dirname "$0")/.."
+# the licensed fonts, or stop
+. scripts/fetch-fonts.sh
 
 APP="build/Gehør.app"
 rm -rf "$APP"

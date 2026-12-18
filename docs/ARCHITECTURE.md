@@ -1,15 +1,15 @@
 # A map of the code
 
-Gehør is one Go program. Almost all of it is the package
-`internal/game`; the rest are small packages it leans on, the program's
-entry points for each platform, and the web page round the browser
-build.
+Gehør is one Go program. The largest part is the package
+`internal/game` (the screens and the frame); the rest are packages it
+leans on, the program's entry points for each platform, and the web
+page round the browser build.
 
-Folders and files have English names. Inside the files many names of
-functions and variables are still Norwegian (the game was written in
-nynorsk for a year); they are being renamed, a part at a time. The
-build tag and the settings of the browser build are called `tinyweb`
-and `TINYWEB_…`.
+Folders, files, names in the code and comments are in English (the
+game was written in nynorsk for its first year). What is still
+Norwegian is either a text the player sees, or a name that is data and
+must stay (see the end of this map). The build tag and the settings
+of the browser build are called `tinyweb` and `TINYWEB_…`.
 
 ## The top level
 
@@ -18,7 +18,8 @@ and `TINYWEB_…`.
     internal/       the game and the packages it uses
     web/            the page round the browser build
     web/wasm/    the glue between the game and the browser
-    scripts/        building, packaging, publishing
+    scripts/        building, packaging, publishing; fetch-fonts.sh
+                    gets the licensed fonts for every package
     android/        the Android project the Go library is packed into
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice, the baked pictures
@@ -46,7 +47,7 @@ then `Draw`. Everything is drawn on a canvas 800 units high
     main_android.go               Android: the phone's edges, back, haptics
     main_tinyweb*.go              the browser build (TinyGo + Emscripten)
     main_web*.go                  the older browser build, not published
-    oppdatering_*.go              the Mac app looks for a newer version
+    newversion_*.go               the Mac app looks for a newer version
     ioscorner.go                  the corner radius of each iPhone's screen
 
 Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
@@ -192,8 +193,8 @@ From the bottom up: `look` and `material` know nothing of the game;
 
 ## The server
 
-`cmd/server` (accounts, progress, classes): `main.go` and `klasse.go`,
-with tests. Its routes are listed at the top of each file.
+`cmd/server` (accounts, progress, classes, and the funnel: where
+players stop): `main.go`, `classes.go` and `funnel.go`, with tests. Its routes are listed at the top of each file.
 
 ## The tools in `cmd`
 

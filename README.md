@@ -9,7 +9,7 @@ English translations). The code, its comments and these documents are
 in English.
 
 `docs/ARCHITECTURE.md` is a map of the code, and says where to start
-reading.
+reading. `CONTRIBUTING.md` is what you need before your first change.
 
 ## What you need to build
 
@@ -24,10 +24,14 @@ Two git submodules hold the music font and its metadata:
     git submodule update --init
 
 Three of the game's fonts (Union Gothic, Ndot) are licensed and are not
-in the repository. `scripts/bake-assets.sh` fetches the missing ones
-over rsync from `heim:gehoer-lisens`; set `GEHOER_LISENS` to another
-`host:folder`, or put them in `assets/fonts/hus/` by hand. See
-`.gitignore` for their file names.
+in the repository. Every script that packages or publishes the game
+fetches the missing ones over rsync from `heim:gehoer-lisens`
+(`scripts/fetch-fonts.sh`) and stops if it cannot; set
+`GEHOER_LISENS` to another `host:folder`, or put them in
+`assets/fonts/hus/` by hand. See `.gitignore` for their file names.
+Without them `go run` and `go test` work as they should, with Ubuntu
+in their place; to package without them, set `GEHOER_LISENS` to
+nothing (`GEHOER_LISENS= scripts/package-mac.sh`).
 
 ## Building
 
@@ -92,6 +96,8 @@ These places name the domain the game lives on today and must change:
 - `cmd/server/main.go`: `rpID` and `origins` (passkeys belong to a
   domain)
 - `web/account.js`: `SITE`
+- `web/wasm/funnel.js`: `URL`, where the page reports where players
+  stop
 - `web/index.html`: the line that sends the HTTP address on to HTTPS
 - `cmd/gehoer/newversion_mac.go`: where the Mac app asks for a newer
   version
