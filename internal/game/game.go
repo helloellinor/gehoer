@@ -151,6 +151,7 @@ func New() *Game {
 
 	g.Click = sound.MakeClick()
 	thwockClip = sound.MakeThwock()
+	downbeatClip = sound.MakeDownbeat()
 	g.Pop = sound.MakePop()
 	g.Twinkle = sound.MakeTwinkle()
 	// the rhythm's two hands too: made at the first clap, each held
