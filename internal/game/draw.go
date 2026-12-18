@@ -69,7 +69,7 @@ func listenButton(row control.Button) control.Button {
 	return control.Button{Rect: r, Label: "Lytt", Corners: c, Size: controlSize()}
 }
 
-func (g *Game) lessonRows() []control.Button { return g.lessonRowsAt(scroll.off) }
+func (g *Game) lessonRows() []control.Button { return g.lessonRowsAt(g.list.Off()) }
 
 // pageRow is a row of a lesson list: a lesson (program p, number n),
 // or free practice (p = -1).
@@ -497,7 +497,7 @@ func (g *Game) drawProgram() {
 		open := g.lessonOpen(r.p, i)
 		fill := look.ButtonFill
 		over := open && control.Hovered(b) && !control.Hovered(listenButton(b)) &&
-			!scroll.scrolling()
+			!g.list.Scrolling()
 		if over {
 			fill = look.HoverFill
 		}
@@ -578,7 +578,7 @@ func (g *Game) drawProgram() {
 // line with the lessons' titles, on the row's middle; no number, no
 // score, nothing to listen to first.
 func (g *core) drawFreeRow(b control.Button, titleSize float32) {
-	over := control.Hovered(b) && !scroll.scrolling()
+	over := control.Hovered(b) && !g.list.Scrolling()
 	fill := look.ButtonFill
 	if over {
 		fill = look.HoverFill
