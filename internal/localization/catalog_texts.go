@@ -2244,15 +2244,6 @@ var catalog = []wholeText{
 		en:  "ærs",
 	},
 
-	// ---- weeklytestanswers.go ----
-
-	{
-		key: "Vekeprøve: %d av %d rette",
-		nn:  "Vekeprøve: %d av %d rette",
-		nb:  "Ukeprøve: %d av %d riktige",
-		en:  "Weekly test: %d of %d right",
-	},
-
 	// ---- wholehalfsteps.go ----
 
 	{

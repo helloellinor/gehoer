@@ -229,8 +229,10 @@ Made by the user (2026-12-18):
   points or goal until the end; a question sounds at most three times.
   The board shows the score beside last week's, then goes on to the
   due cards. Saved as `weeklyTests` in framgang.json, logged with source
-  `weeklyTest`. Each answer grades its card as practice does (the day's
-  first only). Differs from 7 as written: the mix grows with what is
+  `weeklyTest`. A right answer grades its card as practice does (the
+  day's first only); a wrong one makes it due again at once, even if
+  graded earlier that day. «Sjå svara» lists every answer, and a tap
+  plays it again. Differs from 7 as written: the mix grows with what is
   known, so scores of different weeks are only comparable while the
   known intervals stay the same; answers are chosen, not played (P-F2
   says that overstates skill); the teacher page does not show it yet.

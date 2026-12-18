@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
-	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -32,6 +31,10 @@ func (g *Game) weeklyTestAnswerRows() []control.Button {
 	if n == 0 {
 		return nil
 	}
+	// over the rows, the score: its balls and its digits
+	top := 64 * look.TextScale()
+	area.Y += top
+	area.Height -= top
 	gap := float32(8)
 	h := min(64*look.TextScale(),
 		(area.Height-gap*float32(n-1))/float32(n))
@@ -81,46 +84,50 @@ func (g *Game) playWeeklyTestAnswer(i int) {
 
 func (g *Game) drawWeeklyTestAnswers() {
 	t := g.weeklyTest
-	title := fmt.Sprintf(g.Tr("Vekeprøve: %d av %d rette"),
-		g.right, g.total)
+	// the house style: a short title, and the rest drawn
 	if look.Touch {
-		g.drawMenuHeader(title, "", true)
+		g.drawMenuHeader("Vekeprøve", "", true)
 	} else {
-		g.Title(title, look.Margin,
+		g.Title("Vekeprøve", look.Margin,
 			macTitleY(g.TitleFont, macMenuTitle), macMenuTitle,
 			look.Ink)
 		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
 	}
+	rows := g.weeklyTestAnswerRows()
+	if len(rows) == 0 {
+		return
+	}
 	ts := look.TextScale()
-	for i, b := range g.weeklyTestAnswerRows() {
-		r := b.Rect
-		fill := look.ButtonFill
+	// the score: a ball an answer, green or red, and its digits
+	const r = 11
+	x, cy := rows[0].Rect.X, rows[0].Rect.Y-32*ts
+	w := g.drawQuestionPips(x, cy, r)
+	score := fmt.Sprintf("%d/%d", g.right, g.total)
+	g.Digits(score, x+w+24, cy-15*ts, 30, look.Ink)
+	// a row a question: the interval asked, green, as its button is
+	// after an answer; a missed one with the answer red beside it
+	names := drill.Shapes[drill.KindInterval]
+	for i, b := range rows {
+		row := b.Rect
 		if i == t.lit || control.Hovered(b) {
-			fill = look.HoverFill
+			look.DrawShape(row, look.Corners{look.Small, look.Small,
+				look.Small, look.Small}, look.HoverFill)
 		}
-		look.DrawShape(r, look.Corners{look.Small, look.Small,
-			look.Small, look.Small}, fill)
-		ball := look.Right
+		cw := min(340*ts, (row.Width-3*12)/2)
+		chip := control.Button{Rect: rl.NewRectangle(row.X+12,
+			row.Y+4, cw, row.Height-8),
+			Label: names[t.shapes[i]].Name}
+		control.Draw(g, chip, look.Right, look.White, false)
 		if !t.right[i] {
-			ball = look.Wrong
-		}
-		rad := min(11*ts, r.Height/4)
-		material.DrawSugarBall(r.X+18+rad, r.Y+r.Height/2, rad, ball,
-			true)
-		size := min(24, r.Height/ts*0.45)
-		y := r.Y + (r.Height-size*ts)/2
-		x := r.X + 18 + 2*rad + 16
-		names := drill.Shapes[drill.KindInterval]
-		g.Text(names[t.shapes[i]].Name, x, y, size, look.Ink)
-		if !t.right[i] {
-			// what was answered
-			yours := "du svara: " + names[t.chosen[i]].Name
-			g.Text(yours, r.X+r.Width/2, y, size, look.Wrong)
+			chip.Rect.X += cw + 12
+			chip.Label = names[t.chosen[i]].Name
+			control.Draw(g, chip, look.Wrong, look.White, false)
 		}
 	}
 }
 
 func (g *Game) updateWeeklyTestAnswers() {
+	g.soundSchedule() // a row's tones, as they come
 	if g.backPressed() {
 		g.hush()
 		g.Player.Stop()
