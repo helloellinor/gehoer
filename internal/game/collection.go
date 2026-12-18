@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
-	"time"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/files"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -35,9 +37,9 @@ var medalRules = [...]struct {
 	colour rl.Color
 }{
 	// the colours: set by satin.go from what each chip averages to
-	medalBronze: {10, 6, "Bronse", hex(0xa0612e)}, // > 50 %
-	medalSilver: {20, 16, "Sølv", hex(0x9a9a9c)},  // 80 %
-	medalGold:   {30, 27, "Gull", hex(0xb38728)},  // 90 %
+	medalBronze: {10, 6, "Bronse", material.Hex(0xa0612e)}, // > 50 %
+	medalSilver: {20, 16, "Sølv", material.Hex(0x9a9a9c)},  // 80 %
+	medalGold:   {30, 27, "Gull", material.Hex(0xb38728)},  // 90 %
 }
 
 // recentKept is how many of the last answers to each shape are kept.
@@ -141,51 +143,51 @@ func medalOf(m mastery) int {
 }
 
 // medalKey names a shape in the collection.
-func medalKey(k kind, shape int, bass bool) string {
+func medalKey(k drill.Kind, shape int, bass bool) string {
 	key := fmt.Sprintf("%d/%d", k, shape)
 	if bass {
-		key += bassMark // the bass clef's medals are its own
+		key += drill.BassMark // the bass clef's medals are its own
 	}
 	return key
 }
 
 // hasBass reports whether a kind is also asked in the bass clef, with
 // medals of its own there.
-func hasBass(k kind) bool { return k == kindInterval }
+func hasBass(k drill.Kind) bool { return k == drill.KindInterval }
 
 // loadMastery reads the answer log once, at the start: every answer ever
 // given, by the shape that was asked. On the way it gives a card to each
 // shape answered in the bass clef before the bass clef had cards of its
 // own (its roots lie under middle c), so they come up in gjentaking too.
-func (c *cardStore) loadMastery() map[string]*mastery {
+func loadMastery(c *drill.CardStore) map[string]*mastery {
 	out := map[string]*mastery{}
 	added := false
 	defer func() {
 		if added {
-			c.save()
+			c.Save()
 		}
 	}()
-	f, err := files.Opened(c.logPath)
+	f, err := files.Opened(c.LogPath)
 	if err != nil {
 		return out
 	}
 	defer f.Close()
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
-		var r answerRecord
-		if json.Unmarshal(sc.Bytes(), &r) != nil || r.Kind < 0 || r.Kind >= len(shapes) || r.Shape < 0 || r.Shape >= len(shapes[r.Kind]) {
+		var r drill.AnswerRecord
+		if json.Unmarshal(sc.Bytes(), &r) != nil || r.Kind < 0 || r.Kind >= len(drill.Shapes) || r.Shape < 0 || r.Shape >= len(drill.Shapes[r.Kind]) {
 			continue
 		}
-		if r.Root < 28 && r.Source != "repetisjon" && r.Style >= 0 && r.Style < int(styleCount) {
-			inBass := card{kind: kind(r.Kind), shape: r.Shape,
-				style: style(r.Style), bass: true}
-			id := inBass.id()
+		if r.Root < 28 && r.Source != "repetisjon" && r.Style >= 0 && r.Style < int(drill.StyleCount) {
+			inBass := drill.Card{Kind: drill.Kind(r.Kind), Shape: r.Shape,
+				Style: drill.Style(r.Style), Bass: true}
+			id := inBass.ID()
 			if _, ok := c.Cards[id]; !ok {
-				c.Cards[id] = fsrs.NewCard(time.Now())
+				c.Cards[id] = fsrs.NewCard(drill.Now())
 				added = true
 			}
 		}
-		key := medalKey(kind(r.Kind), r.Shape, r.Root < 28)
+		key := medalKey(drill.Kind(r.Kind), r.Shape, r.Root < 28)
 		if out[key] == nil {
 			out[key] = &mastery{}
 		}
@@ -196,7 +198,7 @@ func (c *cardStore) loadMastery() map[string]*mastery {
 
 // medal is the medal shape has, kept in the progress: never lower than
 // it once was.
-func (g *core) medal(k kind, shape int, bass bool) int {
+func (g *core) medal(k drill.Kind, shape int, bass bool) int {
 	key := medalKey(k, shape, bass)
 	level := g.progress.Medals[key]
 	if m := g.mastery[key]; m != nil {
@@ -208,11 +210,11 @@ func (g *core) medal(k kind, shape int, bass bool) int {
 // countMastery counts an answer to the shape asked, and when it wins a
 // new medal, says so: the medal's name and the shape's, sparks in its
 // colour and the star's glass ring.
-func (g *Game) countMastery(k kind, shape int, bass, right bool) {
+func (g *Game) countMastery(k drill.Kind, shape int, bass, right bool) {
 	if g.mastery == nil {
 		g.mastery = map[string]*mastery{}
 	}
-	if shape >= len(heardOf(k)) {
+	if shape >= len(drill.HeardOf(k)) {
 		return // read, not heard: no medal
 	}
 	key := medalKey(k, shape, bass)
@@ -230,8 +232,8 @@ func (g *Game) countMastery(k kind, shape int, bass, right bool) {
 		g.progress.Medals = map[string]int{}
 	}
 	g.progress.Medals[key] = after
-	g.progress.save()
-	name := heardOf(kind(k))[shape].name
+	g.progress.Save()
+	name := drill.HeardOf(drill.Kind(k))[shape].Name
 	if bass {
 		// in the bass clef the medal is the clef's own, for all its
 		// intervals: it rises when the last of them does
@@ -246,7 +248,7 @@ func (g *Game) countMastery(k kind, shape int, bass, right bool) {
 	st := sayStyle{color: r.colour, size: 48, level: 3}
 	g.speak("Ny medalje!", st, func() {
 		c := g.juice.flashC
-		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, shade(r.colour, 1.3), colStar}, rl.GetTime(), g.twinkle)
+		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, look.Shade(r.colour, 1.3), look.Star}, look.Seconds(), g.twinkle)
 		buzz(hapticHeavy)
 	})
 	g.speak(r.name+": "+name, sayStyle{color: r.colour, size: 36, mute: true})
@@ -256,8 +258,8 @@ func (g *Game) countMastery(k kind, shape int, bass, right bool) {
 // won in it, so it is won by all of them.
 func (g *core) bassMedal() int {
 	level := medalGold
-	for s := range heardOf(kindInterval) {
-		level = min(level, g.medal(kindInterval, s, true))
+	for s := range drill.HeardOf(drill.KindInterval) {
+		level = min(level, g.medal(drill.KindInterval, s, true))
 	}
 	return level
 }
@@ -265,10 +267,10 @@ func (g *core) bassMedal() int {
 // medalCount is how many shapes have at least the given medal, and how
 // many shapes there are.
 func (g *core) medalCount(level int) (have, of int) {
-	for k := range shapes[:kindDegree] {
-		for s := range heardOf(kind(k)) {
+	for k := range drill.Shapes[:drill.KindDegree] {
+		for s := range drill.HeardOf(drill.Kind(k)) {
 			of++
-			if g.medal(kind(k), s, false) >= level {
+			if g.medal(drill.Kind(k), s, false) >= level {
 				have++
 			}
 		}
@@ -284,85 +286,85 @@ func (g *core) medalCount(level int) (have, of int) {
 // medal as a sugar ball (a ring while there is none) and its name.
 func (g *core) drawCollectionPage() {
 	var area rl.Rectangle
-	if touch {
+	if look.Touch {
 		g.drawMenuHeader("Samling", "", true)
 		area = menuArea()
 	} else {
-		g.title("Samling", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, colInk)
-		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		area = rl.NewRectangle(margin, macRowTop, ScreenWidth-2*margin, ScreenHeight-20-macRowTop)
+		g.title("Samling", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		area = rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin, look.ScreenHeight-20-macRowTop)
 	}
-	ts := textScale()
-	gap := float32(pad)
+	ts := look.TextScale()
+	gap := float32(look.Pad)
 	titles := [...]string{"Intervall", "Akkordar", "Skalaer"}
 	headH := 26*ts + gap
 	// side by side, a column for each kind; upright, one under the other,
 	// each in two columns, so the names keep their full length
 	boxes := [3]rl.Rectangle{}
 	inner := 1
-	if touch && portrait() {
+	if look.Touch && look.Portrait() {
 		inner = 2
 		rows := 0
-		for k := range shapes[:kindDegree] {
-			rows += (len(heardOf(kind(k))) + 1) / 2
+		for k := range drill.Shapes[:drill.KindDegree] {
+			rows += (len(drill.HeardOf(drill.Kind(k))) + 1) / 2
 		}
 		rowH := min(64*ts, (area.Height-3*headH-5*gap)/float32(rows))
 		y := area.Y
-		for k := range shapes[:kindDegree] {
-			h := headH + float32((len(heardOf(kind(k)))+1)/2)*rowH + gap
+		for k := range drill.Shapes[:drill.KindDegree] {
+			h := headH + float32((len(drill.HeardOf(drill.Kind(k)))+1)/2)*rowH + gap
 			boxes[k] = rl.NewRectangle(area.X, y, area.Width, h)
 			y += h + gap
 		}
 	} else {
 		colW := (area.Width - 2*gap) / 3
 		most := 0
-		for k := range shapes[:kindDegree] {
-			most = max(most, len(heardOf(kind(k))))
+		for k := range drill.Shapes[:drill.KindDegree] {
+			most = max(most, len(drill.HeardOf(drill.Kind(k))))
 		}
 		rowH := min(56*ts, (area.Height-headH-2*gap)/float32(most))
-		for k := range shapes[:kindDegree] {
-			boxes[k] = rl.NewRectangle(area.X+float32(k)*(colW+gap), area.Y, colW, headH+float32(len(heardOf(kind(k))))*rowH+gap)
+		for k := range drill.Shapes[:drill.KindDegree] {
+			boxes[k] = rl.NewRectangle(area.X+float32(k)*(colW+gap), area.Y, colW, headH+float32(len(drill.HeardOf(drill.Kind(k))))*rowH+gap)
 		}
 	}
-	for k := range shapes[:kindDegree] {
+	for k := range drill.Shapes[:drill.KindDegree] {
 		box := boxes[k]
-		n := len(heardOf(kind(k)))
+		n := len(drill.HeardOf(drill.Kind(k)))
 		perCol := (n + inner - 1) / inner
 		rowH := (box.Height - headH - gap) / float32(perCol)
 		colW := (box.Width - gap) / float32(inner)
 		r := min(14*ts, rowH*0.3)
 		// one size for the names of a box: the largest at which all fit
 		size := min(float32(22), rowH/ts*0.5)
-		for s := range heardOf(kind(k)) {
-			for size > 12 && g.textWidth(heardOf(kind(k))[s].name, size)+2*r+gap*1.8 > colW {
+		for s := range drill.HeardOf(drill.Kind(k)) {
+			for size > 12 && g.textWidth(drill.HeardOf(drill.Kind(k))[s].Name, size)+2*r+gap*1.8 > colW {
 				size--
 			}
 		}
-		drawShape(box, corners{small, small, small, small}, colButton)
-		g.textIn(g.buttonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22, colInk)
-		if hasBass(kind(k)) {
+		look.DrawShape(box, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.ButtonFill)
+		g.textIn(g.buttonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22, look.Ink)
+		if hasBass(drill.Kind(k)) {
 			// the bass clef's one medal, on the title's line at the right
 			label := "F-nøkkel"
 			cy := box.Y + gap*0.6 + 11*ts
 			w := g.textWidth(label, size)
 			x := box.X + box.Width - gap - w - 2*r - gap*0.8
 			g.medalBall(x+r, cy, r, g.bassMedal())
-			ink := colInk
+			ink := look.Ink
 			if g.bassMedal() == medalNone {
-				ink = colMuted
+				ink = look.Muted
 			}
 			g.text(label, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
 		}
-		for s := range heardOf(kind(k)) {
+		for s := range drill.HeardOf(drill.Kind(k)) {
 			x := box.X + gap + float32(s/perCol)*colW
 			cy := box.Y + headH + float32(s%perCol)*rowH + rowH/2
-			level := g.medal(kind(k), s, false)
-			ink := colInk
+			level := g.medal(drill.Kind(k), s, false)
+			ink := look.Ink
 			if level == medalNone {
-				ink = colMuted
+				ink = look.Muted
 			}
 			g.medalBall(x+r, cy, r, level)
-			g.text(heardOf(kind(k))[s].name, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
+			g.text(drill.HeardOf(drill.Kind(k))[s].Name, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
 		}
 	}
 }
@@ -370,7 +372,7 @@ func (g *core) drawCollectionPage() {
 // medalBall draws a medal as a sugar ball, a ring while there is none.
 func (g *core) medalBall(cx, cy, r float32, level int) {
 	if level == medalNone {
-		drawSugarBall(cx, cy, r, colFaint, false)
+		material.DrawSugarBall(cx, cy, r, look.Faint, false)
 		return
 	}
 	drawMedal(cx, cy, r, level)
@@ -381,8 +383,8 @@ func (g *core) medalBall(cx, cy, r float32, level int) {
 // as the score box at those steps of the combo.
 func drawMedal(cx, cy, r float32, level int) {
 	// a half ball of satin metal (satin.go)
-	key := sugarKey{filled: true, satin: faceMetals[level-medalBronze]}
-	drawSugar(cx, cy, r, key, rl.White)
+	key := material.SugarKey{Filled: true, Satin: material.FaceMetals[level-medalBronze]}
+	material.DrawSugar(cx, cy, r, key, rl.White)
 }
 
 // collectionStatus stands for the home card's line, for its height only:
@@ -395,7 +397,7 @@ const medalRowScale = 1.5
 // drawMedalRow draws, from x on a line of text at y in size, each medal
 // with how many shapes have it as their best: gold, silver, bronze.
 func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
-	ts := textScale()
+	ts := look.TextScale()
 	size *= medalRowScale // a row to see, larger than the words
 	h := size * ts
 	r := h * 0.45
@@ -422,7 +424,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 			if n > 0 {
 				drawMedal(cx, y+rr, rr, level)
 			} else {
-				drawSugarBall(cx, y+rr, rr, colFaint, false)
+				material.DrawSugarBall(cx, y+rr, rr, look.Faint, false)
 			}
 			num := fmt.Sprint(n)
 			g.digits(num, cx-g.widthIn(g.digitFont, num, ns)/2, y+2*rr+3, ns, ink)
@@ -436,7 +438,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 		if n > 0 {
 			drawMedal(x+r, cy, r, level)
 		} else {
-			drawSugarBall(x+r, cy, r, colFaint, false)
+			material.DrawSugarBall(x+r, cy, r, look.Faint, false)
 		}
 		num := fmt.Sprint(n)
 		g.digits(num, x+2*r+8, y, size, ink)
@@ -447,7 +449,7 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 // PreviewCollection opens the collection with some medals won.
 func (g *Game) PreviewCollection() {
 	g.progress.Medals = map[string]int{}
-	won := map[kind][]int{kindInterval: {3, 3, 2, 3, 1, 0, 3, 2, 1, 0, 0, 3}, kindChord: {3, 2, 1, 0, 1}, kindScale: {2, 1}}
+	won := map[drill.Kind][]int{drill.KindInterval: {3, 3, 2, 3, 1, 0, 3, 2, 1, 0, 0, 3}, drill.KindChord: {3, 2, 1, 0, 1}, drill.KindScale: {2, 1}}
 	for k, levels := range won {
 		for s, l := range levels {
 			if l > 0 {
@@ -455,8 +457,8 @@ func (g *Game) PreviewCollection() {
 			}
 		}
 	}
-	for s := range heardOf(kindInterval) {
-		g.progress.Medals[medalKey(kindInterval, s, true)] = medalBronze // the bass clef's: bronze for all
+	for s := range drill.HeardOf(drill.KindInterval) {
+		g.progress.Medals[medalKey(drill.KindInterval, s, true)] = medalBronze // the bass clef's: bronze for all
 	}
 	g.screen = screenCollection
 }

@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"syscall/js"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -28,20 +29,20 @@ func init() {
 			if !page.Get("gehoerTest").Truthy() {
 				return nil
 			}
-			c, k := viewCamera(), phonePixels(page)
+			c, k := look.ViewCamera(), phonePixels(page)
 			middle := func(r rl.Rectangle) (float32, float32) {
 				x := (r.X+r.Width/2)*c.Zoom + c.Offset.X
 				y := (r.Y+r.Height/2)*c.Zoom + c.Offset.Y
 				return x * k, y * k
 			}
 			if g.answered {
-				x, y := middle(g.phone().next.rect)
+				x, y := middle(g.phone().next.Rect)
 				return []any{x, y, "neste"}
 			}
 			if g.q.choice < 0 || g.q.choice >= len(g.buttons) {
 				return nil
 			}
-			x, y := middle(g.buttons[g.q.choice].rect)
+			x, y := middle(g.buttons[g.q.choice].Rect)
 			return []any{x, y}
 		}
 		page.Set("gehoerFasit", js.FuncOf(answerKey))
@@ -63,8 +64,8 @@ func init() {
 				calls[i] = k
 			}
 			frameTimes, frameCalls = frameTimes[:0], frameCalls[:0]
-			baked := make([]any, len(bakedLog))
-			for i, l := range bakedLog {
+			baked := make([]any, len(look.BakedLog))
+			for i, l := range look.BakedLog {
 				baked[i] = l
 			}
 			return []any{len(g.results), right, times, calls, baked}

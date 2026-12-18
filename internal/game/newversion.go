@@ -1,6 +1,11 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/control"
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // A newer version of the app: the Android app given out from the site asks
 // the site for it each start (GehoerActivity.askForNewer). When there is
@@ -24,7 +29,7 @@ var (
 
 // newerAvailable is NewerVersion, asked at most once a second.
 func newerAvailable() bool {
-	if now := rl.GetTime(); now-newerAskedAt >= 1 || newerAskedAt == 0 {
+	if now := look.Seconds(); now-newerAskedAt >= 1 || newerAskedAt == 0 {
 		newerAskedAt = now
 		newerKnown = NewerVersion()
 	}
@@ -34,22 +39,22 @@ func newerAvailable() bool {
 // newerButton is the button for the newer version: on the phone as tall as
 // the gear, left of it, the common gap between; on the Mac left of the
 // status row, on its middle.
-func (g *core) newerButton() button {
+func (g *core) newerButton() control.Button {
 	label := "Ny versjon"
 	if NewerBusy() {
 		label = "Hentar …"
 	}
-	w := g.textWidth("Ny versjon", 22) + 2*pad
-	if !touch {
+	w := g.textWidth("Ny versjon", 22) + 2*look.Pad
+	if !look.Touch {
 		h := float32(44)
 		right := g.macStatusRowLeft() - macGap
-		return button{rect: rl.NewRectangle(right-w, g.macHomeMid()-h/2, w, h), label: label, size: 22,
-			corners: corners{h / 2, h / 2, h / 2, h / 2}}
+		return control.Button{Rect: rl.NewRectangle(right-w, g.macHomeMid()-h/2, w, h), Label: label, Size: 22,
+			Corners: look.Corners{h / 2, h / 2, h / 2, h / 2}}
 	}
-	gear := g.gearButton().rect
-	h := min(gear.Height, 56*textScale())
-	r := rl.NewRectangle(gear.X-pad-w, gear.Y+(gear.Height-h)/2, w, h)
-	return button{rect: r, label: label, size: 22, corners: corners{h / 2, h / 2, h / 2, h / 2}, onPanel: true}
+	gear := g.gearButton().Rect
+	h := min(gear.Height, 56*look.TextScale())
+	r := rl.NewRectangle(gear.X-look.Pad-w, gear.Y+(gear.Height-h)/2, w, h)
+	return control.Button{Rect: r, Label: label, Size: 22, Corners: look.Corners{h / 2, h / 2, h / 2, h / 2}, OnPanel: true}
 }
 
 // drawNewer draws the button when there is a newer version.
@@ -58,16 +63,16 @@ func (g *core) drawNewer() {
 		return
 	}
 	if NewerBusy() {
-		g.drawButton(g.newerButton(), colOff, colMuted, false)
+		control.Draw(g, g.newerButton(), look.OffFill, look.Muted, false)
 		return
 	}
-	g.drawButton(g.newerButton(), colBlue, rl.White, true)
+	control.Draw(g, g.newerButton(), look.Blue, rl.White, true)
 }
 
 // updateNewer fetches the newer version when its button is pressed, and
 // tells whether it was.
 func (g *Game) updateNewer() bool {
-	if !newerAvailable() || NewerBusy() || !pressed(g.newerButton()) {
+	if !newerAvailable() || NewerBusy() || !control.Pressed(g.newerButton()) {
 		return false
 	}
 	FetchNewer()

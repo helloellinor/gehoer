@@ -8,8 +8,12 @@ import (
 	"time"
 	"unicode"
 
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
 	"gehoer/internal/settings"
@@ -21,18 +25,10 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The canvas is ScreenHeight tall. ScreenWidth is 1200 on the Mac and wider
-// on a wide phone screen, so the layout uses the whole screen (see FitScreen).
-var ScreenWidth float32 = 1200
-
-// ScreenHeight is 800, and taller when a phone is held upright.
-var ScreenHeight float32 = 800
-
-const (
-	// the score on the result screen: a major seventh over the
-	// menu title, 109.4
-	bigScoreSize = macMenuTitle * majorSeventh
-)
+const
+// the score on the result screen: a major seventh over the
+// menu title, 109.4
+bigScoreSize = macMenuTitle * look.MajorSeventh
 
 // seconds between tones played one after the other, per kind
 var toneGap = [...]float64{0.55, 0.36, 0.3, 0.55}
@@ -177,12 +173,12 @@ type Game struct {
 	keySig   keySigQ     // faste forteikn (keysignatures.go)
 	later    []timedTone // tones waiting for their moment
 
-	lesson  Lesson
-	kind    kind
-	style   style
+	lesson  drill.Lesson
+	kind    drill.Kind
+	style   drill.Style
 	enabled []bool // per choice; only free practice can switch choices off
 	editing bool   // free practice on a phone: a tap on an answer switches it on or off (editButton)
-	buttons []button
+	buttons []control.Button
 
 	q            question
 	answered     bool
@@ -226,8 +222,8 @@ func New() *Game {
 	rl.SetExitKey(0) // Esc goes back instead of quitting
 
 	g := new(Game).wire()
-	g.progress = loadProgress()
-	g.tongue = systemLanguage() // until one is chosen in the game
+	g.progress = drill.LoadProgress()
+	g.tongue = drill.SystemLanguage() // until one is chosen in the game
 	if g.progress.Lang != "" {
 		g.tongue = localization.LanguageNamed(g.progress.Lang)
 	}
@@ -242,11 +238,11 @@ func New() *Game {
 	SlideNow = g.slideNow
 	g.intro.withSound(g.player)  // the loading picture's scale sounds
 	buzzOff = g.progress.BuzzOff // the setting, from last time
-	buildShapes(g.loc)
-	g.cards = loadCards()
-	g.mastery = g.cards.loadMastery()
-	g.programs = buildPrograms()
-	g.groups = buildGroups(g.programs)
+	drill.BuildShapes(g.loc)
+	g.cards = drill.LoadCards()
+	g.mastery = loadMastery(g.cards)
+	g.programs = drill.BuildPrograms()
+	g.groups = drill.BuildGroups(g.programs)
 	g.homeGroup = -1
 	g.intro.loading(0.25)
 
@@ -271,30 +267,30 @@ func New() *Game {
 	sound.Clave()
 	// the hearts of the game, full and lost, in both themes: painted the
 	// first time they are shown, each held up the game at that moment
-	sugars := []sugarKey{{c: colWrong, filled: true, heart: true}}
+	sugars := []material.SugarKey{{Colour: look.Wrong, Filled: true, Heart: true}}
 	for _, night := range []bool{false, true} {
 		sugars = append(sugars,
-			sugarKey{c: colWrong, heart: true, night: night},
+			material.SugarKey{Colour: look.Wrong, Heart: true, Night: night},
 			// the star on the staff after a right answer, and the
 			// empty one (Sak 199)
-			sugarKey{c: colStar, star: true, night: night})
+			material.SugarKey{Colour: look.Star, Star: true, Night: night})
 	}
 	sugars = append(sugars,
-		sugarKey{c: colStar, filled: true, star: true},
+		material.SugarKey{Colour: look.Star, Filled: true, Star: true},
 		// the balls of the answers, right and wrong
-		sugarKey{c: colRight, filled: true},
-		sugarKey{c: colWrong, filled: true})
+		material.SugarKey{Colour: look.Right, Filled: true},
+		material.SugarKey{Colour: look.Wrong, Filled: true})
 	// they are worked out side by side, each on a thread of its own
 	// (bakedLater): wait here, under the loading picture, till all are
 	for ready := false; !ready; {
 		ready = true
 		for _, k := range sugars {
-			if sugarTexture(k).ID == 0 {
+			if material.SugarTexture(k).ID == 0 {
 				ready = false
 			}
 		}
 		if !ready && !threads.Own {
-			runLater() // one thread: they are made here
+			look.RunLater() // one thread: they are made here
 		} else if !ready {
 			time.Sleep(5 * time.Millisecond)
 		}
@@ -313,7 +309,7 @@ func (g *Game) Close() {
 // device names where an answer was given, so the logs from the Mac and the
 // phone can be told apart when they are read together.
 func device() string {
-	if touch {
+	if look.Touch {
 		return "telefon"
 	}
 	return "mac"
@@ -338,7 +334,7 @@ func (g *Game) pianoTap(p int, now float64) {
 		g.playKey(p)
 	}
 	g.strike(p)
-	if g.kind == kindDegree && len(g.q.tones) > 0 && !g.answered && g.mode != modeListen {
+	if g.kind == drill.KindDegree && len(g.q.tones) > 0 && !g.answered && g.mode != modeListen {
 		// a degree is answered on the piano too: the key of its name
 		if c := g.degreeKey(p); c >= 0 {
 			g.answer(c)
@@ -374,8 +370,8 @@ func (g *Game) PreviewBonus() {
 
 // PreviewWrongKey plays a wrong key in the bonus round.
 func (g *Game) PreviewWrongKey() {
-	g.pianoTap((g.hiddenTone().midi+1)%12, rl.GetTime())
-	g.bonus.namedAt = rl.GetTime() - 1 // as when he has said the name
+	g.pianoTap((g.hiddenTone().midi+1)%12, look.Seconds())
+	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
 }
 
 // PreviewProgram opens the lesson list of the first program.
@@ -384,8 +380,8 @@ func (g *Game) PreviewProgram() {
 	g.screen = screenProgram
 	// one lesson passed and one not, so both marks show (not saved)
 	id := g.programs[0].ID
-	g.progress.Best[lessonKey(id, 0)] = 90
-	g.progress.Best[lessonKey(id, 1)] = 60
+	g.progress.Best[drill.LessonKey(id, 0)] = 90
+	g.progress.Best[drill.LessonKey(id, 1)] = 60
 }
 
 // testHook lets a build give a test what it needs (internal/game/answerkey_js.go)
@@ -399,32 +395,32 @@ func (g *Game) Run() {
 		g.intro.loaded = true
 	}
 	// sound due or playing: the web page draws every frame (loop_js.go)
-	busy = func() bool {
-		now := rl.GetTime()
+	look.Busy = func() bool {
+		now := look.Seconds()
 		return len(g.schedule) > 0 || g.voice.until > now ||
 			g.listenAt > now
 	}
 	loop(func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
-		part("stickers")
-		storePuffs() // stickers kept the same, onto textures
-		if g.intro != nil && g.intro.closed(rl.GetTime()) {
+		look.Part("stickers")
+		material.StorePuffs() // stickers kept the same, onto textures
+		if g.intro != nil && g.intro.closed(look.Seconds()) {
 			g.intro.frame() // the loading picture still covers the game
 			return
 		}
 		if g.screen == screenExercise {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
-			part("piano")
+			look.Part("piano")
 			g.buttons = g.choiceButtons()
 			g.renderPiano()
 		}
-		part("update")
+		look.Part("update")
 		g.Update()
-		part("draw")
+		look.Part("draw")
 		g.Draw()
-		partsDone()
+		look.PartsDone()
 	})
 }
 
@@ -455,7 +451,7 @@ func (g *Game) startLesson(p, n int) {
 	if p < 0 {
 		// free practice: of the open page's kind
 		g.kind = g.groups[g.group].Kind
-		g.lesson = freePractice(g.kind, g.groups[g.group].Circle)
+		g.lesson = drill.FreePractice(g.kind, g.groups[g.group].Circle)
 	} else {
 		g.lesson = g.programs[p].Lessons[n]
 		g.kind = g.programs[p].Kind
@@ -481,7 +477,7 @@ func (g *Game) startReview() {
 	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
 	g.results = nil
 	// one session is a handful of cards, so it has an end in sight
-	g.reviewTotal = min(g.cards.dueCount(time.Now()), reviewSize)
+	g.reviewTotal = min(g.cards.DueCount(drill.Now()), reviewSize)
 	g.startRun()
 	g.screen = screenExercise
 	g.nextReview()
@@ -490,7 +486,7 @@ func (g *Game) startReview() {
 // nextReview asks the card that has been due the longest. The choices are
 // all shapes of that kind met so far.
 func (g *Game) nextReview() {
-	id, ok := g.cards.nextDue(time.Now())
+	id, ok := g.cards.NextDue(drill.Now())
 	if len(g.results) >= g.reviewTotal {
 		ok = false // the session is done; the rest wait for the next
 	}
@@ -501,17 +497,17 @@ func (g *Game) nextReview() {
 		g.endRun(screenReviewDone)
 		return
 	}
-	if st, bars, isRhythm := parseRhythmCard(id); isRhythm {
+	if st, bars, isRhythm := drill.ParseRhythmCard(id); isRhythm {
 		g.askRhythmCard(id, st, bars) // on the rhythm screen
 		return
 	}
-	c, _ := parseCard(id)
-	shapeIndex := c.shape
-	g.kind, g.style, g.reviewBass = c.kind, c.style, c.bass
-	g.reviewCircle = c.circle
+	c, _ := drill.ParseCard(id)
+	shapeIndex := c.Shape
+	g.kind, g.style, g.reviewBass = c.Kind, c.Style, c.Bass
+	g.reviewCircle = c.Circle
 	g.screen = screenExercise // after a rhythm card too
-	g.lesson = Lesson{Title: "Gjentaking", Keys: true, Style: c.style,
-		Choices: g.cards.known(c.kind, c.bass, c.circle)}
+	g.lesson = drill.Lesson{Title: "Gjentaking", Keys: true, Style: c.Style,
+		Choices: g.cards.Known(c.Kind, c.Bass, c.Circle)}
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	for i := range g.enabled {
 		g.enabled[i] = true
@@ -524,8 +520,8 @@ func (g *Game) nextReview() {
 	}
 }
 
-func (g *Game) shapeOf(choice int) shape {
-	return shapes[g.kind][g.lesson.Choices[choice]]
+func (g *Game) shapeOf(choice int) drill.Shape {
+	return drill.Shapes[g.kind][g.lesson.Choices[choice]]
 }
 
 // newQuestion picks a random enabled choice and a random natural root.
@@ -560,13 +556,13 @@ func (g *Game) newQuestion() {
 }
 
 // tonesOf spells a shape on a root. simple is false if it needs double accidentals.
-func tonesOf(sh shape, root int) (tones []tone, simple bool) {
+func tonesOf(sh drill.Shape, root int) (tones []tone, simple bool) {
 	rootMidi := naturalMidi(root)
 	tones = []tone{{diatonic: root, midi: rootMidi}}
 	simple = true
-	for i := range sh.steps {
-		d := root + sh.steps[i]
-		m := rootMidi + sh.semis[i]
+	for i := range sh.Steps {
+		d := root + sh.Steps[i]
+		m := rootMidi + sh.Semis[i]
 		diff := m - naturalMidi(d)
 		if diff < -1 || diff > 1 {
 			simple = false
@@ -578,17 +574,17 @@ func tonesOf(sh shape, root int) (tones []tone, simple bool) {
 
 // tonesFromTop spells a shape down from its top tone, lowest first, as
 // tonesOf does up from its root.
-func tonesFromTop(sh shape, top tone) []tone {
-	n := len(sh.steps)
+func tonesFromTop(sh drill.Shape, top tone) []tone {
+	n := len(sh.Steps)
 	if n == 0 {
 		return []tone{top}
 	}
-	ds, ms := sh.steps[n-1], sh.semis[n-1]
+	ds, ms := sh.Steps[n-1], sh.Semis[n-1]
 	rootD, rootM := top.diatonic-ds, top.midi-ms
 	tones := []tone{{diatonic: rootD, midi: rootM,
 		accidental: accidentalNames[rootM-naturalMidi(rootD)]}}
-	for i := range sh.steps {
-		d, m := rootD+sh.steps[i], rootM+sh.semis[i]
+	for i := range sh.Steps {
+		d, m := rootD+sh.Steps[i], rootM+sh.Semis[i]
 		tones = append(tones, tone{diatonic: d, midi: m,
 			accidental: accidentalNames[m-naturalMidi(d)]})
 	}
@@ -618,10 +614,10 @@ func invert(tones []tone, k int) []tone {
 // shapeTones are the tones of the lesson's choice c on this question's root
 // and in its inversion: what the answer given would have sounded like.
 func (g *Game) shapeTones(c int) []tone {
-	if g.kind == kindDegree {
+	if g.kind == drill.KindDegree {
 		return g.degreeTones(c, g.q.root)
 	}
-	if g.style == styleDown && g.q.inv == 0 && len(g.q.tones) > 0 {
+	if g.style == drill.StyleDown && g.q.inv == 0 && len(g.q.tones) > 0 {
 		// falling: from the same first tone, the top (Sak 178)
 		return tonesFromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
 	}
@@ -647,12 +643,12 @@ func (g *Game) ask(choice int) {
 // askOn does the same on a given root (diatonic step); -1 picks one at random.
 func (g *Game) askOn(choice, root int) {
 	sh := g.shapeOf(choice)
-	inverted := g.kind == kindChord && g.lesson.Inverted
+	inverted := g.kind == drill.KindChord && g.lesson.Inverted
 	// first, second (or with a seventh third) inversion, never root position
 	inversion := func(tones []tone) int { return 1 + rand.Intn(len(tones)-1) }
 	var tones, played []tone
 	inv := 0
-	if g.kind == kindDegree {
+	if g.kind == drill.KindDegree {
 		tones = g.askDegree(choice)
 		played = tones
 	} else if root >= 0 {
@@ -670,7 +666,7 @@ func (g *Game) askOn(choice, root int) {
 		// for the octave. Holding every shape on the keys made the root C
 		// for every wide interval upright (Sak 30, 2026-12-10).
 		first, span := 28-g.shift(), rootSpan[g.kind]
-		if touch && portrait() {
+		if look.Touch && look.Portrait() {
 			lo, _ := g.pianoRange()
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
 		}
@@ -708,7 +704,7 @@ func (g *Game) askOn(choice, root int) {
 	g.maybeGold()
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
-	g.askedAt = rl.GetTime()
+	g.askedAt = look.Seconds()
 	if ahead := g.voiceAhead(); ahead > 0 {
 		g.askedAt += ahead + 0.3
 	}
@@ -727,7 +723,7 @@ func (g *Game) askOn(choice, root int) {
 
 // inOrder returns tones in the order they are played and written.
 func (g *Game) inOrder(tones []tone) []tone {
-	if g.style != styleDown {
+	if g.style != drill.StyleDown {
 		return tones
 	}
 	n := len(tones)
@@ -748,10 +744,10 @@ func (g *Game) duration(tones []tone) float64 {
 	if g.circle() {
 		return circleLen // two cadences
 	}
-	if g.kind == kindDegree {
+	if g.kind == drill.KindDegree {
 		return cadenceLen // the cadence, then the tone
 	}
-	if g.style == styleTogether {
+	if g.style == drill.StyleTogether {
 		return 0
 	}
 	return float64(len(tones)-1) * toneGap[g.kind]
@@ -765,10 +761,10 @@ func (g *Game) queue(tones []tone, at float64) {
 	}
 	// a short lead, so the first tone is not cut while the sound
 	// stream wakes up
-	at = max(at, rl.GetTime()+0.15)
+	at = max(at, look.Seconds()+0.15)
 	for i, t := range g.inOrder(tones) {
 		when := at
-		if g.style != styleTogether {
+		if g.style != drill.StyleTogether {
 			when += float64(i) * toneGap[g.kind]
 		}
 		g.schedule = append(g.schedule, event{at: when, midi: t.midi})
@@ -779,26 +775,26 @@ func (g *Game) play() {
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
-	g.queueQuestion(rl.GetTime())
+	g.queueQuestion(look.Seconds())
 }
 
 // startCompare plays the right shape, then the one that was answered, then
 // the right one again, all on the same root, so the difference can be heard.
 func (g *Game) startCompare() {
-	if g.kind == kindDegree {
+	if g.kind == drill.KindDegree {
 		g.compareDegree()
 		return
 	}
 	right := g.q.tones
 	wrong := g.shapeTones(g.chosen)
-	rightName, wrongName := g.shapeOf(g.q.choice).name, g.shapeOf(g.chosen).name
+	rightName, wrongName := g.shapeOf(g.q.choice).Name, g.shapeOf(g.chosen).Name
 
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	g.cancelTimed()                  // the names of an earlier comparison would come out of step
 	g.piano.litUntil = [24]float64{} // no gold left from an earlier one
 	// the difference begins once he has said «Høyr skilnaden» (queued just before)
-	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
 	// each shape is given its time to ring, and its name its time to be
 	// said: a chord's or a scale's name, said whole as it starts, is longer
 	// than the chord, and the next must not come over it
@@ -813,21 +809,21 @@ func (g *Game) startCompare() {
 	g.compare = []segment{{t1, "rett: " + rightName}, {t2, "du svara: " + wrongName}, {t3, "rett: " + rightName}}
 	g.compareEnd = t3 + span(right, rightName)
 	// each name flashes on the stave as it is played: the right one green, yours red
-	g.nameAsPlayed(rightName, right, t1, colRight, false)
-	g.nameAsPlayed(wrongName, wrong, t2, colWrong, false)
+	g.nameAsPlayed(rightName, right, t1, look.Right, false)
+	g.nameAsPlayed(wrongName, wrong, t2, look.Wrong, false)
 	// and the right one again, named again, falling at the end, as one says
 	// what is so
-	g.nameAsPlayed(rightName, right, t3, colRight, true)
+	g.nameAsPlayed(rightName, right, t3, look.Right, true)
 	// and when it has rung out, as long as between the shapes: you heard
 	// it, didn't you
-	g.speak("Ikkje sant?", sayStyle{color: colInk, size: 36, down: 60, at: g.compareEnd})
+	g.speak("Ikkje sant?", sayStyle{color: look.Ink, size: 36, down: 60, at: g.compareEnd})
 }
 
 // sayLength is how long the voice takes to say a shape's name whole, as
 // nameAsPlayed says a chord's or a scale's; 0 for a name said a word to a
 // tone with its tones, or not recorded.
 func (g *Game) sayLength(name string) float64 {
-	if g.kind == kindInterval && g.style != styleTogether {
+	if g.kind == drill.KindInterval && g.style != drill.StyleTogether {
 		return 0
 	}
 	if g.progress.VoiceOff {
@@ -849,7 +845,7 @@ func (g *Game) sayLength(name string) float64 {
 // (fallWord).
 func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Color, falling bool) {
 	words := strings.Fields(g.tr(name))
-	if g.kind != kindInterval || g.style == styleTogether || len(words) > len(tones) {
+	if g.kind != drill.KindInterval || g.style == drill.StyleTogether || len(words) > len(tones) {
 		g.speak(name, sayStyle{color: color, size: 40, down: 60, at: at})
 		return
 	}
@@ -857,7 +853,7 @@ func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Colo
 	// each word starts so its stressed vowel falls on the strike of its key:
 	// a word whose vowel comes late starts before its tone
 	played := g.inOrder(tones)
-	now := rl.GetTime()
+	now := look.Seconds()
 	for j, w := range words {
 		if falling {
 			// recorded so: the last word falling (fallWord)
@@ -930,8 +926,8 @@ func (g *Game) showShape(choice, root int) {
 	g.chosen = choice
 	// its name flashes on the stave and is said as it plays, a word to a
 	// tone, as in the comparison after a wrong answer
-	g.nameAsPlayed(g.shapeOf(choice).name, g.q.tones, g.askedAt, colRight, false)
-	g.listenAt = rl.GetTime() + g.duration(g.q.tones) + ringTime + 0.4
+	g.nameAsPlayed(g.shapeOf(choice).Name, g.q.tones, g.askedAt, look.Right, false)
+	g.listenAt = look.Seconds() + g.duration(g.q.tones) + ringTime + 0.4
 }
 
 // nextShape moves on to the next shape, and to a new root after the last one.
@@ -948,20 +944,21 @@ func (g *Game) answer(choice int) {
 	if g.answered || choice < 0 || choice >= len(g.enabled) || !g.enabled[choice] {
 		return
 	}
-	if rl.GetTime() < g.unlockAt {
+	if look.Seconds() < g.unlockAt {
 		return // no answering before the tones have sounded
 	}
 	g.answered = true
 	g.chosen = choice
 	g.total++
 	g.results = append(g.results, choice == g.q.choice)
-	now := rl.GetTime()
+	now := look.Seconds()
 	if g.mode == modeBlitz {
-		// when the interval comes back in this run (spacing.go);
+		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
 		thought := max(0, now-g.askedAt-g.duration(g.q.tones))
-		g.blitz.spaceAfter(g.lesson.Choices[g.q.choice],
+		g.blitz.spacing.After(g.lesson.Choices[g.q.choice],
 			choice == g.q.choice, thought, g.total)
+
 	}
 	if choice == g.q.choice {
 		g.right++
@@ -987,15 +984,15 @@ func (g *Game) answer(choice int) {
 		// off in the settings, only when asked for (Spel av att)
 		// read intervals sound alike: there is no difference to hear, the
 		// staff shows it (your notes in red by the right ones)
-		if !g.progress.CompareOff && !g.lesson.written() {
+		if !g.progress.CompareOff && !g.lesson.Written() {
 			g.startCompare()
 		}
-	} else if g.kind == kindInterval && !g.shown() ||
-		g.kind == kindChord && g.q.inv > 0 {
+	} else if g.kind == drill.KindInterval && !g.shown() ||
+		g.kind == drill.KindChord && g.q.inv > 0 {
 		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
-		if g.kind == kindChord {
+		if g.kind == drill.KindChord {
 			// of a chord the root is asked, not a tone left out: so it says
-			g.flashWords("Grunntonen?", sayStyle{color: colStar, size: 32, down: -60}, now)
+			g.flashWords("Grunntonen?", sayStyle{color: look.Star, size: 32, down: -60}, now)
 		}
 	}
 	if g.silent() && choice == g.q.choice {
@@ -1017,14 +1014,14 @@ func (g *Game) missed() bool {
 // written before the answer; of an inverted chord its root, which is not
 // the lowest, written tone.
 func (g *Game) hiddenTone() tone {
-	if g.kind == kindChord {
+	if g.kind == drill.KindChord {
 		for _, t := range g.q.tones {
 			if t.diatonic%7 == g.q.root%7 {
 				return t
 			}
 		}
 	}
-	if g.style == styleDown {
+	if g.style == drill.StyleDown {
 		return g.q.tones[0]
 	}
 	return g.q.tones[1]
@@ -1085,7 +1082,7 @@ func (g *Game) sendBonus(now float64) {
 	if b.key > 0 {
 		input, played = "piano", g.pianoLow()+b.key-1
 	}
-	b.endedAt = rl.GetTime()
+	b.endedAt = look.Seconds()
 	b.state = bonusWrong
 	if b.typed == "" {
 		b.state = bonusSkipped
@@ -1096,13 +1093,13 @@ func (g *Game) sendBonus(now float64) {
 			if now <= b.until {
 				b.state = bonusWon
 				g.juice.starWon = true
-				g.progress.addStar()
+				g.progress.AddStar()
 			}
 		}
 	}
-	g.onBonus(b.state, rl.GetTime())
-	g.cards.logBonus(bonusRecord{
-		Time:   time.Now(),
+	g.onBonus(b.state, look.Seconds())
+	g.cards.LogBonus(drill.BonusRecord{
+		Time:   drill.Now(),
 		Shape:  g.lesson.Choices[g.q.choice],
 		Style:  int(g.style),
 		Root:   g.q.tones[0].diatonic,
@@ -1122,7 +1119,7 @@ func (g *Game) sendBonus(now float64) {
 // listening again or thinking for long is Hard.
 func (g *Game) record() {
 	correct := g.chosen == g.q.choice
-	thinking := rl.GetTime() - g.askedAt - g.duration(g.q.tones)
+	thinking := look.Seconds() - g.askedAt - g.duration(g.q.tones)
 	if thinking < 0 {
 		thinking = 0
 	}
@@ -1138,8 +1135,8 @@ func (g *Game) record() {
 	if g.mode != modeListen {
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
-	g.cards.log(answerRecord{
-		Time:    time.Now(),
+	g.cards.Log(drill.AnswerRecord{
+		Time:    drill.Now(),
 		Kind:    int(g.kind),
 		Shape:   played,
 		Chosen:  g.lesson.Choices[g.chosen],
@@ -1154,13 +1151,14 @@ func (g *Game) record() {
 
 	if g.mode != modeReview {
 		for i, s := range g.lesson.Choices {
-			if g.kind == kindInterval && s >= heard {
+			if g.kind == drill.KindInterval && s >= drill.Heard {
 				continue // not told apart by ear
 			}
 			if g.enabled[i] {
-				met := card{g.kind, s, g.style, g.bass(),
-					g.circle()}
-				g.cards.introduce(met)
+				met := drill.Card{Kind: g.kind, Shape: s,
+					Style: g.style, Bass: g.bass(),
+					Circle: g.circle()}
+				g.cards.Introduce(met)
 			}
 		}
 		return
@@ -1172,8 +1170,9 @@ func (g *Game) record() {
 	case g.replays > 0 || thinking > 10:
 		rating = fsrs.Hard
 	}
-	answered := card{g.kind, played, g.style, g.bass(), g.circle()}
-	g.nextDue = g.cards.review(answered.id(), rating)
+	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
+		Bass: g.bass(), Circle: g.circle()}
+	g.nextDue = g.cards.Review(answered.ID(), rating)
 }
 
 // answerShape answers with a shape index, if that shape is among the choices.
@@ -1229,7 +1228,7 @@ func (g *Game) next() {
 	}
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
-	g.progress.record(g.programs[g.program].ID, g.lessonNo, g.percent())
+	g.progress.Record(g.programs[g.program].ID, g.lessonNo, g.percent())
 	g.scheduleReminder()   // the lesson may have brought new cards
 	g.endRun(screenResult) // «Leksjonen er greidd.» is said on the board, once it has counted
 }
@@ -1258,8 +1257,8 @@ func (g *core) lessonOpen(p, n int) bool {
 	if n == 0 || p < 0 {
 		return true
 	}
-	best, tried := g.progress.best(g.programs[p].ID, n-1)
-	return tried && best >= PassPercent
+	best, tried := g.progress.BestScore(g.programs[p].ID, n-1)
+	return tried && best >= drill.PassPercent
 }
 
 // digitKeys maps a digit key to the interval it names: the index of the
@@ -1268,42 +1267,16 @@ var digitKeys = []struct {
 	key             int32
 	minorKey, store int
 }{
-	{rl.KeyTwo, v2, s2},
-	{rl.KeyThree, v3, s3},
-	{rl.KeyFour, r4, r4},
-	{rl.KeyFive, r5, r5},
-	{rl.KeySix, v6, s6},
-	{rl.KeySeven, v7, s7},
-	{rl.KeyEight, r8, r8},
+	{rl.KeyTwo, drill.V2, drill.S2},
+	{rl.KeyThree, drill.V3, drill.S3},
+	{rl.KeyFour, drill.R4, drill.R4},
+	{rl.KeyFive, drill.R5, drill.R5},
+	{rl.KeySix, drill.V6, drill.S6},
+	{rl.KeySeven, drill.V7, drill.S7},
+	{rl.KeyEight, drill.R8, drill.R8},
 }
 
 var numberKeys = []int32{rl.KeyOne, rl.KeyTwo, rl.KeyThree, rl.KeyFour, rl.KeyFive, rl.KeySix, rl.KeySeven, rl.KeyEight, rl.KeyNine, rl.KeyZero}
-
-// onPiano is true while the finger is on a key of the piano, which lies
-// over the edges of the buttons: there the key gets the tap, not the button.
-var onPiano bool
-
-// Taps gives every finger that came down since the last frame, in window
-// pixels. The Android build sets it, so no tap is lost however quick.
-var Taps func() []rl.Vector2
-
-// frameTaps are this frame's taps on the canvas.
-var frameTaps []rl.Vector2
-
-// lastTap is where the last finger came down that the game took, and
-// lastTapAt when: a button shows pressed by the same taps that press it.
-// tapsFrom is when taps are taken again: those before it are dropped, so a
-// tap meant for the last question neither presses nor lights a board's
-// button.
-var (
-	lastTap   rl.Vector2
-	lastTapAt float64
-	tapsFrom  float64
-)
-
-// onPianoAt reports whether a point is on a key of the piano and not on a
-// control button; set while the exercise is shown.
-var onPianoAt func(rl.Vector2) bool
 
 // TapNow, set by the game, sounds the piano key under a finger the moment
 // it comes down, in window pixels. The browser hands the finger over
@@ -1322,12 +1295,12 @@ var SlideNow func(rl.Vector2)
 
 // slideNow sounds the key under w if the finger was not on it already.
 func (g *Game) slideNow(w rl.Vector2) {
-	if onPianoAt == nil {
+	if control.OnPianoAt == nil {
 		return
 	}
-	scale, offset := viewScale()
+	scale, offset := look.ViewScale()
 	p := rl.NewVector2((w.X-offset.X)/scale, (w.Y-offset.Y)/scale)
-	if !onPianoAt(p) {
+	if !control.OnPianoAt(p) {
 		return
 	}
 	k := g.keyAt(p)
@@ -1342,105 +1315,18 @@ func (g *Game) slideNow(w rl.Vector2) {
 }
 
 func (g *Game) soundNow(w rl.Vector2) {
-	if onPianoAt == nil {
+	if control.OnPianoAt == nil {
 		return // the last frame showed no piano
 	}
-	scale, offset := viewScale()
+	scale, offset := look.ViewScale()
 	p := rl.NewVector2((w.X-offset.X)/scale, (w.Y-offset.Y)/scale)
-	if !onPianoAt(p) {
+	if !control.OnPianoAt(p) {
 		return
 	}
 	k := g.keyAt(p)
 	g.playKey(k)
 	g.piano.sounded[k] = true
 }
-
-func readTaps() {
-	frameTaps = frameTaps[:0]
-	if Taps == nil {
-		return
-	}
-	scale, offset := viewScale()
-	now := rl.GetTime()
-	taps := Taps()
-	if now < tapsFrom {
-		return
-	}
-	for _, p := range taps {
-		frameTaps = append(frameTaps, rl.NewVector2((p.X-offset.X)/scale, (p.Y-offset.Y)/scale))
-	}
-	if len(frameTaps) > 0 {
-		releasedAt = now // a quick tap lights its button too
-		lastTap, lastTapAt = frameTaps[len(frameTaps)-1], now
-	}
-}
-
-func pressed(b button) bool {
-	if pressedAt(b) {
-		thwock() // every button sounds as it goes down
-		return true
-	}
-	return false
-}
-
-// pressedAt reports whether b is pressed this frame, without a sound.
-func pressedAt(b button) bool {
-	if Taps != nil {
-		for _, p := range frameTaps {
-			if rl.CheckCollisionPointRec(p, b.rect) && (onPianoAt == nil || !onPianoAt(p)) {
-				return true
-			}
-		}
-		return false
-	}
-	if onPiano {
-		return false
-	}
-	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !ctrlDown() && rl.CheckCollisionPointRec(mousePos(), b.rect)
-}
-
-// clickFrom is where the mouse button last went down (Update).
-var clickFrom rl.Vector2
-
-// clicked is a press that leads to another screen: a card, a row, the
-// way back. On the Mac it is taken when the mouse button is let go
-// over the thing it went down on, so the thing is seen pressed first
-// (Sak 177). With a finger it is a press as any other.
-func clicked(b button) bool {
-	if touch || Taps != nil {
-		return pressed(b)
-	}
-	if pressedAt(b) {
-		thwock() // it sounds as it goes down
-	}
-	left := rl.MouseButtonLeft
-	if onPiano || ctrlDown() || !rl.IsMouseButtonReleased(left) {
-		return false
-	}
-	return rl.CheckCollisionPointRec(clickFrom, b.rect) &&
-		rl.CheckCollisionPointRec(mousePos(), b.rect)
-}
-
-// rightClick is a click with the right button, or, as on a Mac, with the
-// left one while Ctrl is held.
-func rightClick() bool {
-	if RightClicks != nil {
-		return frameRight
-	}
-	return rl.IsMouseButtonPressed(rl.MouseButtonRight) ||
-		rl.IsMouseButtonPressed(rl.MouseButtonLeft) && ctrlDown()
-}
-
-// RightClicks, set in the browser, tells how many right clicks (or clicks
-// with Ctrl) the page has had since it was last asked: Safari does not
-// hand raylib the right button, but the page hears it go down
-// (web/index.js). frameRight is whether this frame had one.
-var (
-	RightClicks func() int
-	frameRight  bool
-)
-
-func ctrlDown() bool { return rl.IsKeyDown(rl.KeyLeftControl) || rl.IsKeyDown(rl.KeyRightControl) }
 
 func enter() bool {
 	return keyHit(rl.KeyEnter) || keyHit(rl.KeyKpEnter)
@@ -1469,14 +1355,9 @@ func (g *Game) Update() {
 		}
 	}
 	g.player.Update()
-	g.updateVoice(rl.GetTime())
-	readTaps()
-	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
-		clickFrom = mousePos() // for clicked
-	}
+	g.updateVoice(look.Seconds())
+	control.BeginFrame() // this frame's fingers, clicks and keys
 	g.updateScroll()
-	frameRight = RightClicks != nil && RightClicks() > 0
-	onPianoAt = nil
 	pages[g.screen].update(g) // the screen's own part (screens.go)
 	g.markFunnel()            // where the player has come (funnel.go)
 }
@@ -1485,8 +1366,8 @@ func (g *Game) Update() {
 // lies on a key and not on a control button.
 func (g *Game) pianoTakes(p rl.Vector2) bool {
 	r, n, m := g.controlButtons()
-	onControl := rl.CheckCollisionPointRec(p, r.rect) || rl.CheckCollisionPointRec(p, n.rect) ||
-		(m.label != "" && rl.CheckCollisionPointRec(p, m.rect))
+	onControl := rl.CheckCollisionPointRec(p, r.Rect) || rl.CheckCollisionPointRec(p, n.Rect) ||
+		(m.Label != "" && rl.CheckCollisionPointRec(p, m.Rect))
 	return !onControl && g.keyAt(p) >= 0
 }
 
@@ -1499,12 +1380,12 @@ func (g *Game) skipOn() {
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
-	g.fadeFlashes(rl.GetTime()) // what was said of this question goes with its notes
+	g.fadeFlashes(look.Seconds()) // what was said of this question goes with its notes
 	g.next()
 }
 
 func (g *Game) updateExercise() {
-	now := rl.GetTime()
+	now := look.Seconds()
 	last := 0.0 // the last tone still to come, for the end of the shape
 	for _, ev := range g.schedule {
 		last = max(last, ev.at)
@@ -1547,21 +1428,21 @@ func (g *Game) updateExercise() {
 		// over their edges. (On the Mac the piano can be clicked too.)
 		// only a finger or button that is down plays the piano or is kept
 		// from the buttons by it: the ray into the model is cast only then
-		pt := mousePos()
+		pt := look.MousePos()
 		down := rl.IsMouseButtonDown(rl.MouseButtonLeft)
 		if Finger != nil { // a phone in the browser: the page's finger
 			w, d := Finger()
-			s, o := viewScale()
+			s, o := look.ViewScale()
 			pt = rl.NewVector2((w.X-o.X)/s, (w.Y-o.Y)/s)
 			down = d
 		}
-		onPiano = down && g.pianoTakes(pt)
-		onPianoAt = g.pianoTakes
-		defer func() { onPiano = false }()
+		control.OnPiano = down && g.pianoTakes(pt)
+		control.OnPianoAt = g.pianoTakes
+		defer func() { control.OnPiano = false }()
 		// a key sounds whenever it goes down: on the tap, and when the
 		// finger slides onto it; the drawing shows the same held key
 		held := -1
-		if onPiano {
+		if control.OnPiano {
 			held = g.keyAt(pt)
 		}
 		if held >= 0 && (held != g.piano.held || rl.IsMouseButtonPressed(rl.MouseButtonLeft)) {
@@ -1575,15 +1456,15 @@ func (g *Game) updateExercise() {
 	if g.mode == modeListen {
 		replay, next, _ := g.controlButtons()
 		for i, b := range g.buttons {
-			if pressed(b) {
+			if control.Pressed(b) {
 				g.showShape(i, g.q.tones[0].diatonic)
 			}
 		}
-		if keyHit(rl.KeySpace) || pressed(replay) {
+		if keyHit(rl.KeySpace) || control.Pressed(replay) {
 			g.paused = !g.paused
 			g.listenAt = now + 0.2
 		}
-		if enter() || pressed(next) || (!g.paused && now >= g.listenAt) {
+		if enter() || control.Pressed(next) || (!g.paused && now >= g.listenAt) {
 			g.nextShape()
 		}
 		return
@@ -1616,27 +1497,27 @@ func (g *Game) updateExercise() {
 		g.updateBonus(now)
 	}
 
-	if g.mode == modeFree && pressed(g.editButton()) {
+	if g.mode == modeFree && control.Pressed(g.editButton()) {
 		g.editing = !g.editing
 	}
 	for i, b := range g.buttons {
 		// a button that cannot be pressed stays silent, as drawButton
 		live := g.editing || (!g.answered && now >= g.unlockAt &&
 			g.enabled[i])
-		if live && pressed(b) {
+		if live && control.Pressed(b) {
 			if g.editing {
 				g.toggle(i)
 			} else {
 				g.answer(i)
 			}
 		}
-		if rightClick() && rl.CheckCollisionPointRec(mousePos(), b.rect) {
+		if control.RightClick() && rl.CheckCollisionPointRec(look.MousePos(), b.Rect) {
 			g.toggle(i)
 		}
 	}
 
 	if !g.answered {
-		if g.kind == kindInterval {
+		if g.kind == drill.KindInterval {
 			// Keys follow the interval names: 6 is stor sekst,
 			// V then 6 is vesle sekst, T is tritonus.
 			if keyHit(rl.KeyV) {
@@ -1646,7 +1527,7 @@ func (g *Game) updateExercise() {
 				g.minorKey = false
 			}
 			if keyHit(rl.KeyT) {
-				g.answerShape(tt)
+				g.answerShape(drill.TT)
 			}
 			for _, d := range digitKeys {
 				if keyHit(d.key) {
@@ -1658,7 +1539,7 @@ func (g *Game) updateExercise() {
 					g.minorKey = false
 				}
 			}
-		} else if g.kind == kindDegree {
+		} else if g.kind == drill.KindDegree {
 			// the number of the degree: 1 the tonic, 5 the dominant
 			for d, k := range numberKeys[:7] {
 				if keyHit(k) {
@@ -1685,7 +1566,7 @@ func (g *Game) updateExercise() {
 	}
 
 	replay, next, mode := g.controlButtons()
-	replayAsked := keyHit(rl.KeySpace) || pressed(replay)
+	replayAsked := keyHit(rl.KeySpace) || control.Pressed(replay)
 	if replayAsked && g.silent() && !g.answered {
 		replayAsked = false // nothing sounds before the answer
 	}
@@ -1695,33 +1576,33 @@ func (g *Game) updateExercise() {
 		}
 		g.juice.advanceAt = 0 // listening again: stay on this question
 		switch {
-		case g.missed() && !g.lesson.written():
+		case g.missed() && !g.lesson.Written():
 			g.startCompare() // the difference again, as often asked
 		case g.answered && g.circle():
 			// the two cadences again, the key named after them
 			g.play()
 			g.cancelTimed()
-			at := rl.GetTime() + 0.15 + circleLen + chordGap
-			g.nameCircle(at, colRight)
-		case g.answered && g.kind == kindDegree:
+			at := look.Seconds() + 0.15 + circleLen + chordGap
+			g.nameCircle(at, look.Right)
+		case g.answered && g.kind == drill.KindDegree:
 			// once answered, the tone goes home again, named
 			g.player.Stop()
 			g.schedule = g.schedule[:0]
 			g.cancelTimed()
 			g.wayNotes = nil
-			g.resolveDegree(g.q.tones[1], rl.GetTime()+0.15, colRight)
+			g.resolveDegree(g.q.tones[1], look.Seconds()+0.15, look.Right)
 		case g.answered && g.q.choice >= 0:
 			// once answered, it is named as it plays, a word to a tone
 			g.play()
 			g.cancelTimed()
-			g.nameAsPlayed(g.shapeOf(g.q.choice).name, g.q.tones, rl.GetTime()+0.15, colRight, false)
+			g.nameAsPlayed(g.shapeOf(g.q.choice).Name, g.q.tones, look.Seconds()+0.15, look.Right, false)
 		default:
 			g.play()
 		}
 	}
 	if bonusRound {
 		// Neste skips the bonus and goes on at once: one press, never two
-		if g.bonus.state == bonusPending && (enter() || pressed(next)) {
+		if g.bonus.state == bonusPending && (enter() || control.Pressed(next)) {
 			g.sendBonus(now)
 			g.skipOn()
 		}
@@ -1729,12 +1610,12 @@ func (g *Game) updateExercise() {
 	}
 	// Neste works at once, also while the comparison after a wrong answer
 	// is still playing: that stops it
-	if g.answered && (enter() || pressed(next)) {
+	if g.answered && (enter() || control.Pressed(next)) {
 		g.skipOn()
 		return
 	}
-	if g.mode == modeFree && (keyHit(rl.KeyM) || pressed(mode)) {
-		g.style = (g.style + 1) % styleCount
+	if g.mode == modeFree && (keyHit(rl.KeyM) || control.Pressed(mode)) {
+		g.style = (g.style + 1) % drill.StyleCount
 		g.asked--
 		g.newQuestion()
 	}

@@ -3,6 +3,11 @@
 package game
 
 import (
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -12,19 +17,19 @@ import (
 // drawExerciseFrame draws the panels and the back button. The feedback text
 // lies on the answer panel, so the panels come first.
 // escButton: the phone has its back button in the header.
-func (g *core) escButton() button { return button{} }
+func (g *core) escButton() control.Button { return control.Button{} }
 
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phone()
-	round := corners{panelRound, panelRound, panelRound, panelRound}
-	drawShape(l.dock, l.dockCorners, headColour())
+	round := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
+	look.DrawShape(l.dock, l.dockCorners, material.HeadColour())
 	g.drawGoldRim(l.panel, round, now) // a gold question
-	drawShape(l.panel, round, colButton)
+	look.DrawShape(l.panel, round, look.ButtonFill)
 
-	drawShape(l.head.panel, l.head.corners, headColour())
+	look.DrawShape(l.head.panel, l.head.corners, material.HeadColour())
 	back := backButton
-	back.onPanel = true
-	g.drawButton(back, colButton, colInk, true)
+	back.OnPanel = true
+	control.Draw(g, back, look.ButtonFill, look.Ink, true)
 }
 
 // lessonTitle is the lesson's title; its program and number go on the line
@@ -32,7 +37,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 func (g *Game) lessonTitle() string { return g.lesson.Title }
 
 // styleLabel names the mode button.
-func (g *Game) styleLabel() string { return styleNames[g.style] }
+func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
 // drawExerciseHead draws, beside the back button, the title, and under it
 // the question and how it goes; the chips at the right. It gives where the
@@ -43,44 +48,44 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	x := hd.titleX
 	// the title steps down until it fits: upright, the width of the
 	// screen; lying down, the room left of the feedback board and chips
-	room := ScreenWidth - pad - x
+	room := look.ScreenWidth - look.Pad - x
 	// in the game the title is the level, and its balls cling to the
 	// right end of the title's row, as tall as its capitals
-	if portrait() {
+	if look.Portrait() {
 		// ink in line with the back button's edge, in every mode;
 		// «Lytt»'s bubble starts at the edge itself
-		x = hd.back.rect.X
+		x = hd.back.Rect.X
 		if g.mode != modeListen {
 			x -= g.inkLeft(titleFont, title, titleSize)
 		}
-		room = ScreenWidth - pad - x
+		room = look.ScreenWidth - look.Pad - x
 	}
 	var pr, pw float32
 	if g.mode == modeBlitz {
 		pr = g.capHeight(titleFont, titleSize) / 2
 		pw = rightPerLevel*3*pr - pr
 	}
-	if !portrait() {
+	if !look.Portrait() {
 		// left of the feedback board, which stands left of the chips
-		room = g.chipsLeft(hd) - x - 2*pad
+		room = g.chipsLeft(hd) - x - 2*look.Pad
 	}
 	if g.mode == modeListen {
 		// «Lytt» as a bubble before the title
-		bw := g.listenBubble(x, hd.titleY+titleSize*textScale()/2-titleSize*textScale()/2, titleFont, titleSize)
+		bw := g.listenBubble(x, hd.titleY+titleSize*look.TextScale()/2-titleSize*look.TextScale()/2, titleFont, titleSize)
 		x += bw
 		room -= bw
 	}
 	size := float32(titleSize)
-	for size > 16 && g.widthIn(titleFont, title, size) > room-pw-pad {
+	for size > 16 && g.widthIn(titleFont, title, size) > room-pw-look.Pad {
 		size--
 	}
 	{
 		// a new level swells from the middle of its line, blue for a moment
-		ls, ink := g.levelTitle(size, colInk)
+		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.widthIn(titleFont, title, size)
-		cy := hd.titleY + titleSize*textScale()/2
+		cy := hd.titleY + titleSize*look.TextScale()/2
 		g.blitz.titleMid = rl.NewVector2(x+tw/2, cy)
-		g.textIn(titleFont, title, x-(g.widthIn(titleFont, title, ls)-tw)/2, cy-ls*textScale()/2, ls, ink)
+		g.textIn(titleFont, title, x-(g.widthIn(titleFont, title, ls)-tw)/2, cy-ls*look.TextScale()/2, ls, ink)
 	}
 	if g.mode == modeBlitz {
 		cy := hd.titleY + g.capOffsetIn(titleFont, titleSize) + pr
@@ -94,7 +99,7 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	case g.mode == modeReview:
 		// the cards of the session are balls, not words
 	}
-	g.text(subtitle, x, hd.titleY+titleSize*textScale()+titleGap, subSize, colMuted)
+	g.text(subtitle, x, hd.titleY+titleSize*look.TextScale()+titleGap, subSize, look.Muted)
 	headerSub = subtitle
 
 	if g.mode != modeListen {
@@ -124,19 +129,19 @@ func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
 		return l.feedbackX, l.feedbackY
 	}
 	hd := header(g.mode == modeFree)
-	right := g.starChipRect(hd.stars).X - pad
+	right := g.starChipRect(hd.stars).X - look.Pad
 	if g.mode != modeListen {
-		right = g.chipsLeft(hd) - pad
+		right = g.chipsLeft(hd) - look.Pad
 	}
-	w := max(520, right-(textEnd+pad))
-	board := rl.NewRectangle(right-w, hd.back.rect.Y, w, hd.back.rect.Height)
-	drawPuffy(board, corners{small, small, small, small}, colKey, false)
-	return board.X + board.Width/2, board.Y + (board.Height-(feedSize+lineSize)*textScale()-lineGap)/2
+	w := max(520, right-(textEnd+look.Pad))
+	board := rl.NewRectangle(right-w, hd.back.Rect.Y, w, hd.back.Rect.Height)
+	material.DrawPuffy(board, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
+	return board.X + board.Width/2, board.Y + (board.Height-(feedSize+lineSize)*look.TextScale()-lineGap)/2
 }
 
 // drawTimer shows the time left as a band round the answer panel.
 func (g *Game) drawTimer(now float64) {
-	g.drawTimeBand(g.phone().panel, corners{panelRound, panelRound, panelRound, panelRound}, now)
+	g.drawTimeBand(g.phone().panel, look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}, now)
 }
 
 // chipsLeft is the left edge of the chips at the right of the header: the
@@ -149,10 +154,10 @@ func (g *Game) chipsLeft(hd headerLayout) float32 {
 		return g.heartsChipRect(score).X
 	case g.mode == modeReview || g.lesson.Questions > 0:
 		return g.progressChipRect(hd).X
-	case g.mode == modeFree && portrait():
+	case g.mode == modeFree && look.Portrait():
 		return g.tallyChipRect(hd).X
 	case g.mode == modeFree:
-		return g.editButton().rect.X
+		return g.editButton().Rect.X
 	}
 	return score.X
 }
@@ -160,34 +165,36 @@ func (g *Game) chipsLeft(hd headerLayout) float32 {
 // editButton stands left of the tally in free practice: lit, a tap on an
 // answer switches it on or off instead of answering, as a right click
 // does on the Mac.
-func (g *Game) editButton() button {
+func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
-		return button{}
+		return control.Button{}
 	}
 	hd := header(true)
 	t := g.tallyChipRect(hd)
-	r := rl.NewRectangle(t.X-pad-t.Height, t.Y, t.Height, t.Height)
-	if portrait() {
+	r := rl.NewRectangle(t.X-look.Pad-t.Height, t.Y, t.Height, t.Height)
+	if look.Portrait() {
 		// upright the row of chips is full up to the camera hole: at the
 		// right end of the title's rows, under the stars
-		ts := textScale()
+		ts := look.TextScale()
 		mid := hd.titleY + (titleSize*ts+titleGap+subSize*ts)/2
-		r.X, r.Y = ScreenWidth-pad-r.Width, mid-r.Height/2
+		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
 	}
-	return button{rect: r, corners: corners{small, small, small, small}, onPanel: true}
+	const s = look.Small
+	return control.Button{Rect: r, Corners: look.Corners{s, s, s, s}, OnPanel: true}
 }
 
 // drawEditButton draws the edit button: a pencil, blue while editing.
 func (g *Game) drawEditButton() {
 	b := g.editButton()
-	fill, ink := colKey, colInk
+	fill, ink := look.KeyFill, look.Ink
 	if g.editing {
-		fill, ink = colBlue, colWhite
+		fill, ink = look.Blue, look.White
 	}
-	down := held(b)
-	drawPuffy(b.rect, b.corners, fill, down)
+	down := control.Held(b)
+	material.DrawPuffy(b.Rect, b.Corners, fill, down)
 	if down {
-		b.rect.Y += sink
+		b.Rect.Y += material.Sink
 	}
-	drawPencil(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, b.rect.Height*0.5, ink)
+	r := b.Rect
+	drawPencil(r.X+r.Width/2, r.Y+r.Height/2, r.Height*0.5, ink)
 }

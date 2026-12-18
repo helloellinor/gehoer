@@ -3,6 +3,8 @@ package game
 import (
 	"encoding/json"
 	"fmt"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"os"
 	"strings"
 	"time"
@@ -78,10 +80,10 @@ func readProposals() {
 // apply shows a proposal on the phone: its dials and its moves.
 func apply(p proposal) {
 	for name, v := range p.Dials {
-		if r := dials[name]; r != nil {
+		if r := look.Dials[name]; r != nil {
 			r.Value = max(r.Min, min(r.Max, v))
 		} else {
-			dial(name, v, v/4, v*4)
+			look.ReadDial(name, v, v/4, v*4)
 		}
 	}
 	for key, m := range p.Moves {
@@ -101,11 +103,11 @@ func answer() {
 		Dials  map[string]float32    `json:"rattar"`
 		Moves  map[string][2]float32 `json:"flytt"`
 		Note   string                `json:"merknad"`
-	}{time.Now().Format(time.RFC3339), panel.chosen, dialValues(), moves, panel.note}
+	}{time.Now().Format(time.RFC3339), panel.chosen, look.DialValues(), moves, panel.note}
 	if data, err := json.MarshalIndent(out, "", "  "); err == nil {
 		os.MkdirAll("build", 0o755)
 		os.WriteFile(AnswerFile, data, 0o644)
-		panel.sentAt = rl.GetTime()
+		panel.sentAt = look.Seconds()
 	}
 }
 
@@ -122,14 +124,14 @@ func (g *Game) DrawPanel(x0 float32) {
 	rl.MatrixMode(rl.Modelview)
 	rl.LoadIdentity()
 
-	u := PointScale()
+	u := look.PointScale()
 	m := rl.GetMousePosition()
 	mouse := rl.NewVector2(m.X*u, m.Y*u)
 	inPanel := mouse.X >= x0
 	click := inPanel && rl.IsMouseButtonPressed(rl.MouseButtonLeft)
 
-	rl.DrawRectangleRec(rl.NewRectangle(x0, 0, w-x0, h), colButton)
-	rl.DrawRectangleRec(rl.NewRectangle(x0, 0, 2*u, h), shade(colButton, 0.9))
+	rl.DrawRectangleRec(rl.NewRectangle(x0, 0, w-x0, h), look.ButtonFill)
+	rl.DrawRectangleRec(rl.NewRectangle(x0, 0, 2*u, h), look.Shade(look.ButtonFill, 0.9))
 	if wheel := rl.GetMouseWheelMove(); wheel != 0 && inPanel {
 		panel.scroll = min(0, panel.scroll+wheel*40*u)
 	}
@@ -143,18 +145,18 @@ func (g *Game) DrawPanel(x0 float32) {
 		}
 	}
 
-	text("Flytt", 26, g.titleFont, colInk)
+	text("Flytt", 26, g.titleFont, look.Ink)
 	y += 6 * u
 	if panel.file.Task != "" {
-		text(panel.file.Task, 14, g.textFont, colInk)
+		text(panel.file.Task, 14, g.textFont, look.Ink)
 	} else {
-		text("Ingen oppgåve enno.", 14, g.textFont, colMuted)
+		text("Ingen oppgåve enno.", 14, g.textFont, look.Muted)
 	}
 	y += 14 * u
 
 	// the proposals
 	if len(panel.file.Items) > 0 {
-		text("Forslag", 15, g.buttonFont, colMuted)
+		text("Forslag", 15, g.buttonFont, look.Muted)
 		y += 4 * u
 	}
 	for _, p := range panel.file.Items {
@@ -167,16 +169,16 @@ func (g *Game) DrawPanel(x0 float32) {
 		cardH := float32(lines)*14*u*1.25 + 24*u + 6*u
 		card := rl.NewRectangle(x0+pad, top, w-x0-2*pad, cardH)
 		active := panel.chosen == p.ID
-		fill := colKey
+		fill := look.KeyFill
 		if rl.CheckCollisionPointRec(mouse, card) {
-			fill = colHover
+			fill = look.HoverFill
 		}
-		drawShape(card, corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
+		look.DrawShape(card, look.Corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
 		if active {
-			rl.DrawRectangleRoundedLinesEx(card, 0.15, 8, 3*u, colBlue)
+			rl.DrawRectangleRoundedLinesEx(card, 0.15, 8, 3*u, look.Blue)
 		}
-		text(p.Title, 16, g.buttonFont, colInk)
-		text(p.About, 13, g.textFont, colMuted)
+		text(p.Title, 16, g.buttonFont, look.Ink)
+		text(p.About, 13, g.textFont, look.Muted)
 		x -= 12 * u
 		width += 24 * u
 		y = top + cardH + 10*u
@@ -187,22 +189,22 @@ func (g *Game) DrawPanel(x0 float32) {
 
 	// the dials
 	y += 8 * u
-	if names := dialNames(); len(names) > 0 {
-		text("Rattar", 15, g.buttonFont, colMuted)
+	if names := look.DialNames(); len(names) > 0 {
+		text("Rattar", 15, g.buttonFont, look.Muted)
 		y += 4 * u
 		for _, name := range names {
-			r := dials[name]
+			r := look.Dials[name]
 			label := fmt.Sprintf("%s  %.2f", name, r.Value)
 			if r.Value != r.Default {
 				label += fmt.Sprintf("  (var %.2f)", r.Default)
 			}
-			text(label, 13, g.textFont, colInk)
+			text(label, 13, g.textFont, look.Ink)
 			track := rl.NewRectangle(x, y+4*u, width, 8*u)
-			rl.DrawRectangleRounded(track, 1, 8, shade(colButton, 0.88))
+			rl.DrawRectangleRounded(track, 1, 8, look.Shade(look.ButtonFill, 0.88))
 			f := (r.Value - r.Min) / (r.Max - r.Min)
 			knob := rl.NewVector2(track.X+track.Width*f, track.Y+track.Height/2)
-			rl.DrawRectangleRounded(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), 1, 8, colBlue)
-			drawSugarBall(knob.X, knob.Y, 9*u, colBlue, true)
+			rl.DrawRectangleRounded(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), 1, 8, look.Blue)
+			material.DrawSugarBall(knob.X, knob.Y, 9*u, look.Blue, true)
 			hit := rl.NewRectangle(track.X-10*u, track.Y-12*u, track.Width+20*u, track.Height+24*u)
 			if click && rl.CheckCollisionPointRec(mouse, hit) {
 				panel.dragDial = name
@@ -223,13 +225,13 @@ func (g *Game) DrawPanel(x0 float32) {
 
 	// the note, and the answer
 	y += 6 * u
-	text("Merknad", 15, g.buttonFont, colMuted)
+	text("Merknad", 15, g.buttonFont, look.Muted)
 	y += 4 * u
 	noteLines := wrapText(g.textFont, panel.note+"|", 14*u, width-20*u)
 	box := rl.NewRectangle(x, y, width, max(70*u, float32(len(noteLines))*14*u*1.3+20*u))
-	drawShape(box, corners{10 * u, 10 * u, 10 * u, 10 * u}, colKey)
+	look.DrawShape(box, look.Corners{10 * u, 10 * u, 10 * u, 10 * u}, look.KeyFill)
 	if panel.typing {
-		rl.DrawRectangleRoundedLinesEx(box, 0.15, 8, 2*u, colBlue)
+		rl.DrawRectangleRoundedLinesEx(box, 0.15, 8, 2*u, look.Blue)
 	}
 	if click {
 		panel.typing = rl.CheckCollisionPointRec(mouse, box)
@@ -245,26 +247,26 @@ func (g *Game) DrawPanel(x0 float32) {
 	}
 	ty := y + 10*u
 	shownNote := panel.note
-	if panel.typing && int(rl.GetTime()*2)%2 == 0 {
+	if panel.typing && int(look.Seconds()*2)%2 == 0 {
 		shownNote += "|"
 	}
 	if shownNote == "" {
-		rl.DrawTextEx(g.textFont, "Skriv kva du meiner …", rl.NewVector2(x+10*u, ty), 14*u, 0, colFaint)
+		rl.DrawTextEx(g.textFont, "Skriv kva du meiner …", rl.NewVector2(x+10*u, ty), 14*u, 0, look.Faint)
 	}
 	for _, line := range wrapText(g.textFont, shownNote, 14*u, width-20*u) {
-		rl.DrawTextEx(g.textFont, line, rl.NewVector2(x+10*u, ty), 14*u, 0, colInk)
+		rl.DrawTextEx(g.textFont, line, rl.NewVector2(x+10*u, ty), 14*u, 0, look.Ink)
 		ty += 14 * u * 1.3
 	}
 	y += box.Height + 12*u
 
 	send := rl.NewRectangle(x, y, width, 46*u)
-	fill := colInk
+	fill := look.Ink
 	if rl.CheckCollisionPointRec(mouse, send) {
-		fill = shade(colInk, 3)
+		fill = look.Shade(look.Ink, 3)
 	}
-	drawShape(send, corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
+	look.DrawShape(send, look.Corners{12 * u, 12 * u, 12 * u, 12 * u}, fill)
 	label := "Godta"
-	if panel.sentAt > 0 && rl.GetTime()-panel.sentAt < 2 {
+	if panel.sentAt > 0 && look.Seconds()-panel.sentAt < 2 {
 		label = "Sendt til Claude"
 	}
 	lw := rl.MeasureTextEx(g.buttonFont, label, 18*u, 0).X
@@ -275,7 +277,7 @@ func (g *Game) DrawPanel(x0 float32) {
 	}
 	y += send.Height + 14*u
 
-	text("Dra delane på telefonen. Hjul over logoen: storleik. O: snu. R: nullstill.", 12, g.textFont, colMuted)
+	text("Dra delane på telefonen. Hjul over logoen: storleik. O: snu. R: nullstill.", 12, g.textFont, look.Muted)
 }
 
 // wrapText breaks text into lines no wider than width.

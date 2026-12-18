@@ -14,7 +14,9 @@ void gehoer_vibrate(int ms);
 import "C"
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -40,7 +42,7 @@ func measure(i int) float32 { return float32(C.gehoer_measure(C.int(i))) }
 // two frames (web/wasm/platform.js).
 func fingers() {
 	var buf [64]C.float
-	game.Taps = func() []rl.Vector2 {
+	control.Taps = func() []rl.Vector2 {
 		n := int(C.gehoer_take_taps(&buf[0]))
 		out := make([]rl.Vector2, n)
 		for i := range out {
@@ -55,7 +57,7 @@ func fingers() {
 		return at, C.gehoer_finger_down() != 0
 	}
 	game.Cutout = cutout
-	game.ScreenCorner = screenCorner
+	look.ScreenCorner = screenCorner
 	game.Haptic = func(kind int) { C.gehoer_vibrate(C.int(10 + 10*kind)) }
 }
 

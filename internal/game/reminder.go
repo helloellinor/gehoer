@@ -1,6 +1,9 @@
 package game
 
-import "time"
+import (
+	"gehoer/internal/drill"
+	"time"
+)
 
 // The reminder: when cards are due for gjentaking, the phone says so, even
 // with Gehør closed. The Android build sets Remind; it sets an alarm for the
@@ -14,13 +17,13 @@ const remindQuiet = 30 * time.Minute
 // scheduleReminder sets the reminder for when the next card is due, or
 // takes it away when there are no cards or it is turned off.
 func (g *core) scheduleReminder() {
-	soonest, ok := g.cards.soonest()
+	soonest, ok := g.cards.Soonest()
 	if !ok || g.progress.RemindOff {
 		Remind(time.Time{}, "", "")
 		return
 	}
 	at := soonest
-	if earliest := time.Now().Add(remindQuiet); at.Before(earliest) {
+	if earliest := drill.Now().Add(remindQuiet); at.Before(earliest) {
 		at = earliest
 	}
 	Remind(at, "Gehør", g.tr("Det er tid for gjentaking."))

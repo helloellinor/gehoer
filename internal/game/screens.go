@@ -1,5 +1,7 @@
 package game
 
+import "gehoer/internal/control"
+
 // screen is where the game stands: the home screen, a lesson, a board.
 type screen int
 
@@ -79,7 +81,7 @@ func (g *Game) updateHome() {
 			g.homeGroup = g.groups[g.homeGroup].Under - 1
 			return
 		}
-	} else if clicked(g.gearButton()) {
+	} else if control.Clicked(g.gearButton()) {
 		g.screen = screenSettings
 		return
 	}
@@ -87,7 +89,7 @@ func (g *Game) updateHome() {
 		return
 	}
 	for i, b := range g.homeCards() {
-		if clicked(b) {
+		if control.Clicked(b) {
 			g.openHomeCard(i)
 			return
 		}
@@ -104,7 +106,7 @@ func (g *Game) openHomeCard(i int) {
 			g.startReview()
 		}
 	case homeStats:
-		g.stats = g.cards.statistics()
+		g.stats = g.cards.Statistics()
 		g.screen = screenStats
 	case homeCollection:
 		g.screen = screenCollection
@@ -132,10 +134,10 @@ func (g *Game) updateProgram() {
 	for i, b := range g.lessonRows() {
 		r := rows[i]
 		switch {
-		case r.p >= 0 && chosen(listenButton(b)):
+		case r.p >= 0 && g.list.Chosen(listenButton(b)):
 			g.startListen(r.p, r.n)
 			return
-		case chosen(b) && g.lessonOpen(r.p, r.n):
+		case g.list.Chosen(b) && g.lessonOpen(r.p, r.n):
 			g.startLesson(r.p, r.n) // p = -1: free practice
 			return
 		}

@@ -4,6 +4,9 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
 	"slices"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -13,11 +16,11 @@ import (
 // practice: lit, a click on an answer switches it on or off, as a right
 // click does. In a browser the right click may bring up its menu all the
 // same (web/index.js). Where it was last drawn (drawMacStatus).
-func (g *Game) editButton() button {
+func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
-		return button{}
+		return control.Button{}
 	}
-	return button{rect: macEditRect}
+	return control.Button{Rect: macEditRect}
 }
 
 // The exercise screen's parts as the Mac draws them; exercise_touch.go has
@@ -33,7 +36,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 	g.buttons = g.choiceButtons()
 	x, y, _ := g.flashSpot()
 	if !slices.ContainsFunc(g.juice.pops, func(p popup) bool { return p.slot }) {
-		faint := colMuted
+		faint := look.Muted
 		faint.A = 90
 		g.textIn(g.titleFont, "Strålande!", x-g.inkLeft(g.titleFont, "Strålande!", 56), y-g.capOffsetIn(g.titleFont, 56), 56, faint)
 	}
@@ -42,8 +45,8 @@ func (g *Game) drawExerciseFrame(now float64) {
 // escButton is the small back button under the title, at its left edge,
 // with its key, esc, in its corner, as the other buttons show theirs: not
 // everyone knows Escape goes back. drawExerciseHead places it.
-func (g *core) escButton() button {
-	return button{rect: g.escRect, label: "‹", key: "esc"}
+func (g *core) escButton() control.Button {
+	return control.Button{Rect: g.escRect, Label: "‹", Key: "esc"}
 }
 
 // lessonTitle is the lesson's title, with its program and number in front.
@@ -55,17 +58,17 @@ func (g *Game) lessonTitle() string {
 }
 
 // styleLabel names the mode button.
-func (g *Game) styleLabel() string { return styleNames[g.style] } // a press goes on to the next
+func (g *Game) styleLabel() string { return drill.StyleNames[g.style] } // a press goes on to the next
 
 // drawExerciseHead draws the title up in the corner, where the back button
 // was, stepping down until it ends short of the status at the right; and
 // the status. The Mac has no feedback board, so the text's end is not used.
 func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
 	titleFont := g.titleFont
-	left := float32(margin)
-	room := ScreenWidth - margin - left
+	left := float32(look.Margin)
+	room := look.ScreenWidth - look.Margin - left
 	if g.mode != modeListen {
-		room = g.macStatusLeft() - left - pad
+		room = g.macStatusLeft() - left - look.Pad
 	}
 	bubble := func(size float32) float32 { // «Lytt» before the title, listening
 		if g.mode != modeListen {
@@ -83,18 +86,18 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	}
 	escX := left // the back button keeps to the margin, under the bubble
 	left += bubble(size)
-	block := rl.NewRectangle(left, y, max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, 20)), size*textScale()+8+20*textScale())
+	block := rl.NewRectangle(left, y, max(g.widthIn(titleFont, title, size), g.textWidth(subtitle, 20)), size*look.TextScale()+8+20*look.TextScale())
 	translated(moved("tittel", block), func() {
-		ls, ink := g.levelTitle(size, colInk)
+		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.widthIn(titleFont, title, size)
-		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*textScale()/2)
-		g.textIn(titleFont, title, left-(g.widthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*textScale()/2, ls, ink)
-		g.text(subtitle, left, y+size*textScale()+8, 20, colMuted)
+		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*look.TextScale()/2)
+		g.textIn(titleFont, title, left-(g.widthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*look.TextScale()/2, ls, ink)
+		g.text(subtitle, left, y+size*look.TextScale()+8, 20, look.Muted)
 		// the back button escGap under the last ink: the title's
 		// capitals, or the line under it when there is one
-		under := margin + g.capHeight(titleFont, size)
+		under := look.Margin + g.capHeight(titleFont, size)
 		if subtitle != "" {
-			sy := y + size*textScale() + 8
+			sy := y + size*look.TextScale() + 8
 			under = sy + g.capOffsetIn(g.textFont, 20) +
 				g.capHeight(g.textFont, 20)
 		}

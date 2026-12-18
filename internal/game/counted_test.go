@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/drill"
 	"os"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -25,8 +26,8 @@ func countedOffTheQuestion() string {
 	defer rl.CloseWindow()
 	FitScreen()
 	g := New()
-	g.progress.rollDay() // the day's head start given, so one is one
-	g.progress.StreakLast = today()
+	g.progress.RollDay() // the day's head start given, so one is one
+	g.progress.StreakLast = drill.Today()
 
 	for p, pr := range g.programs {
 		if pr.Step {

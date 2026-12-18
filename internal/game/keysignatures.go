@@ -4,6 +4,10 @@ import (
 	"math/rand"
 	"strconv"
 
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -32,7 +36,7 @@ type keySigQ struct {
 // startKeySig opens lesson n and asks the first question.
 func (g *Game) startKeySig(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.kind = kindScale
+	g.kind = drill.KindScale
 	g.screen = screenKeySig
 	g.keySig.toSign = rand.Intn(2) == 0 // the next turns the other way
 	g.newKeySigQ()
@@ -108,12 +112,12 @@ type timedTone struct {
 // pump the queue each frame (pumpLater).
 func (g *Game) playLater(midi int, delay float64) {
 	g.player.Load(midi)
-	g.later = append(g.later, timedTone{rl.GetTime() + delay, midi})
+	g.later = append(g.later, timedTone{look.Seconds() + delay, midi})
 }
 
 // pumpLater plays the queued tones whose moment has come.
 func (g *Game) pumpLater() {
-	now, keep := rl.GetTime(), g.later[:0]
+	now, keep := look.Seconds(), g.later[:0]
 	for _, t := range g.later {
 		if now >= t.at {
 			g.player.Play(t.midi)
@@ -128,31 +132,32 @@ func (g *Game) pumpLater() {
 type keySigLayout struct {
 	staff, circle rl.Rectangle
 	promptY       float32
-	replay, next  button
+	replay, next  control.Button
 	dockH         float32
 	panels        bool
 }
 
 func (g *Game) keySigLayout() keySigLayout {
-	W, H := ScreenWidth, ScreenHeight
+	W, H := look.ScreenWidth, look.ScreenHeight
 	var l keySigLayout
-	if touch {
+	if look.Touch {
 		l.panels = true
 		hd := header(false)
-		top := hd.panel.Y + hd.panel.Height + pad
-		l.dockH = controlH + 2*pad
-		ctl := row(rl.NewRectangle(pad, H-l.dockH+pad,
-			W-2*pad, controlH), 2)
-		l.replay = button{rect: ctl[0], label: "Spel om att"}
-		l.next = button{rect: ctl[1], label: "Neste"}
+		top := hd.panel.Y + hd.panel.Height + look.Pad
+		l.dockH = control.ControlH + 2*look.Pad
+		ctl := control.Row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
+			W-2*look.Pad, control.ControlH), 2)
+
+		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
+		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
 		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
-		ct := l.staff.Y + l.staff.Height + pad
+		ct := l.staff.Y + l.staff.Height + look.Pad
 		l.circle = rl.NewRectangle(margin2, ct, W-2*margin2,
-			H-l.dockH-pad-ct)
-		if !portrait() {
+			H-l.dockH-look.Pad-ct)
+		if !look.Portrait() {
 			// lying down: the staff on the left, the circle on the
 			// right, all the height between header and dock
-			bottom := H - l.dockH - pad
+			bottom := H - l.dockH - look.Pad
 			// the staff is zoomed to its height (drawStaffBlock):
 			// a height that keeps it inside the left half
 			block := float32(staffBlockBottom - staffBlockTop)
@@ -166,28 +171,28 @@ func (g *Game) keySigLayout() keySigLayout {
 		l.promptY = l.circle.Y + l.circle.Height/2
 		return l
 	}
-	col := (W - 3*margin) / 2
+	col := (W - 3*look.Margin) / 2
 	y := H - buttonH - 40
-	l.replay = button{rect: rl.NewRectangle(margin, y, col, buttonH),
-		label: "Spel om att", key: "mellomrom"}
-	l.next = button{rect: rl.NewRectangle(2*margin+col, y, col, buttonH),
-		label: "Neste", key: "return"}
+	l.replay = control.Button{Rect: rl.NewRectangle(look.Margin, y, col, buttonH),
+		Label: "Spel om att", Key: "mellomrom"}
+	l.next = control.Button{Rect: rl.NewRectangle(2*look.Margin+col, y, col, buttonH),
+		Label: "Neste", Key: "return"}
 	// under the staff's block where it stands now (macStaff), so the
 	// two never meet, whatever the window's size
 	// the staff on the left (macStaff), the circle all the height
 	// beside it, from the staff's top to the controls
 	st := g.macStaff()
-	cx := st.X + st.Width + margin
-	l.circle = rl.NewRectangle(cx, st.Y, W-margin-cx, y-pad-st.Y)
+	cx := st.X + st.Width + look.Margin
+	l.circle = rl.NewRectangle(cx, st.Y, W-look.Margin-cx, y-look.Pad-st.Y)
 	l.promptY = l.circle.Y + l.circle.Height/2
 	return l
 }
 
 // keySigSpots are the answers: both rings when the key is asked, the
 // outer ring alone, named by its signs, when the signs are.
-func (g *Game) keySigSpots() []button {
+func (g *Game) keySigSpots() []control.Button {
 	major, minor := g.tongue.CircleNames()
-	var out []button
+	var out []control.Button
 	for ring := range 2 {
 		if ring == 1 && g.keySig.toSign {
 			break
@@ -201,8 +206,8 @@ func (g *Game) keySigSpots() []button {
 			case ring == 1:
 				name = minor[p]
 			}
-			out = append(out, button{rect: r, label: name,
-				corners: roundCorners(r, 1)})
+			out = append(out, control.Button{Rect: r, Label: name,
+				Corners: material.RoundCorners(r, 1)})
 		}
 	}
 	return out
@@ -232,51 +237,51 @@ func (g *Game) updateKeySig() {
 	q := &g.keySig
 	if !q.shown {
 		for i, b := range g.keySigSpots() {
-			if g.keySigIn(i%12) && pressed(b) {
+			if g.keySigIn(i%12) && control.Pressed(b) {
 				g.answerKeySig(i%12, i >= 12)
 				return
 			}
 		}
 		return
 	}
-	if keyHit(rl.KeySpace) || pressed(l.replay) {
+	if keyHit(rl.KeySpace) || control.Pressed(l.replay) {
 		g.playKeySigScale()
 	}
-	if enter() || pressed(l.next) {
+	if enter() || control.Pressed(l.next) {
 		g.newKeySigQ()
 	}
 }
 
 // keySigMood is a spot's look: its key right, chosen wrong, or out.
-func (g *Game) keySigMood(i int) mood {
+func (g *Game) keySigMood(i int) control.Mood {
 	q := g.keySig
 	p := i % 12
 	switch {
 	case !g.keySigIn(p):
-		return disabled
+		return control.Disabled
 	case !q.shown:
-		return neutral
+		return control.Neutral
 	case p == q.place: // the key and its parallel, lit together
-		return right
+		return control.Right
 	case p == q.chosen && (i >= 12) == q.chMin:
-		return wrong
+		return control.Wrong
 	}
-	return neutral
+	return control.Neutral
 }
 
 // drawKeySig draws the staff, the prompt and the circle.
 func (g *Game) drawKeySig() {
 	title := "Faste forteikn"
-	if touch {
+	if look.Touch {
 		g.drawMenuHeader(title, "", true)
 	} else {
 		ty := macTitleY(g.titleFont, macMenuTitle)
-		g.title(title, margin, ty, macMenuTitle, colInk)
-		g.drawEscUnder(margin, macMenuEscY(g.titleFont))
+		g.title(title, look.Margin, ty, macMenuTitle, look.Ink)
+		g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
 	}
 	l := g.keySigLayout()
 	if l.panels {
-		g.dock(l.dockH)
+		control.Dock(l.dockH)
 	}
 	q := g.keySig
 	// the staff: the signs, unless they are what is asked
@@ -285,7 +290,7 @@ func (g *Game) drawKeySig() {
 		after := units.StaffSpacesToPixels(0.6) +
 			g.engraver.GlyphWidth("gClef")
 		g.drawSigns(g.buffer, sb.clefX+after, sb.y,
-			circleSigns(q.place), false, staffInk)
+			circleSigns(q.place), false, look.StaffInk)
 	}
 	g.buffer.Execute(g.renderer)
 	sb.done()
@@ -306,16 +311,16 @@ func (g *Game) drawKeySig() {
 		size--
 	}
 	g.centredIn(f, prompt, c.X+c.Width/2,
-		l.promptY-size*textScale()/2, size, colInk)
+		l.promptY-size*look.TextScale()/2, size, look.Ink)
 	for i, b := range g.keySigSpots() {
-		g.pressable(b, g.keySigMood(i))
+		control.Pressable(g, b, g.keySigMood(i))
 	}
 	if q.shown {
-		g.pressable(l.next, primary)
-		g.pressable(l.replay, neutral)
+		control.Pressable(g, l.next, control.Primary)
+		control.Pressable(g, l.replay, control.Neutral)
 	} else {
-		g.pressable(l.next, disabled)
-		g.pressable(l.replay, disabled)
+		control.Pressable(g, l.next, control.Disabled)
+		control.Pressable(g, l.replay, control.Disabled)
 	}
 }
 

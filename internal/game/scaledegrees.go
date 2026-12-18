@@ -3,7 +3,8 @@ package game
 import (
 	"math/rand"
 
-	"gehoer/internal/localization"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -19,20 +20,6 @@ import (
 // a tonic and the degree above it (steps and semitones), so tonesOf spells
 // them in the key. The question's first tone is the tonic, its second the
 // degree; only the second is played after the cadence.
-
-// majorSemis are the semitones of the major scale's degrees over the
-// tonic, and the tonic an octave up.
-var majorSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
-
-// degreeShapes are the seven degrees, named as they are in c major; in
-// another key the buttons name the real notes (choiceLabel).
-func degreeShapes() []shape {
-	var out []shape
-	for d := 0; d < 7; d++ {
-		out = append(out, shape{name: localization.LetterNames[d], steps: []int{d}, semis: []int{majorSemis[d]}})
-	}
-	return out
-}
 
 // cadence timing: the four chords, then a breath, then the tone.
 const (
@@ -73,7 +60,7 @@ func (g *Game) askDegree(c int) []tone {
 	tones := g.degreeTones(c, g.degreeTonic())
 	g.q.root = tones[0].diatonic
 	for i := range g.buttons {
-		g.buttons[i].label = g.choiceLabel(i)
+		g.buttons[i].Label = g.choiceLabel(i)
 	}
 	if g.circle() {
 		g.placeCircle(g.buttons) // the new key's places on the circle
@@ -84,8 +71,8 @@ func (g *Game) askDegree(c int) []tone {
 // choiceLabel is what answer button i says: the shape's name, or of a
 // degree the name of its note in the question's key.
 func (g *Game) choiceLabel(i int) string {
-	if g.kind != kindDegree {
-		return g.shapeOf(i).name
+	if g.kind != drill.KindDegree {
+		return g.shapeOf(i).Name
 	}
 	root := g.q.root
 	if len(g.q.tones) == 0 {
@@ -102,11 +89,11 @@ func (g *Game) choiceLabel(i int) string {
 // queueQuestion schedules the question's tones from at: for a degree, the
 // cadence first and then the degree alone; else the shape.
 func (g *Game) queueQuestion(at float64) {
-	if g.kind != kindDegree {
+	if g.kind != drill.KindDegree {
 		g.queue(g.q.tones, at)
 		return
 	}
-	at = max(at, rl.GetTime()+0.15)
+	at = max(at, look.Seconds()+0.15)
 	if g.circle() {
 		g.queueCircle(at)
 		return
@@ -187,7 +174,7 @@ func (g *Game) heldOver(ev event, down float64) float64 {
 func (g *Game) wayHome(d tone) []tone {
 	tonic := g.q.tones[0]
 	k := ((d.diatonic-tonic.diatonic)%7 + 7) % 7 // the degree, 0 for the tonic
-	base := d.midi - majorSemis[k]               // the tonic in the tone's octave
+	base := d.midi - drill.MajorSemis[k]         // the tonic in the tone's octave
 	step := -1
 	if k >= 4 {
 		step = 1
@@ -195,7 +182,7 @@ func (g *Game) wayHome(d tone) []tone {
 	var out []tone
 	for j := k; ; j += step {
 		dia := d.diatonic - k + j
-		m := base + majorSemis[j]
+		m := base + drill.MajorSemis[j]
 		out = append(out, tone{diatonic: dia, midi: m, accidental: accidentalNames[m-naturalMidi(dia)]})
 		if j == 0 || j == 7 {
 			break
@@ -220,18 +207,18 @@ func (g *Game) keyGold(midi int) rl.Color {
 	lo, hi := g.pianoRange()
 	switch {
 	case midi > hi:
-		return colStarLight
+		return look.StarLight
 	case midi < lo:
-		return colStarDeep
+		return look.StarDeep
 	}
-	return colStar
+	return look.Star
 }
 
 // resolveDegree plays the way home from tone d, from at, each tone named
 // as it sounds and written on the staff, in colour; it gives when the last
 // has sounded.
 func (g *Game) resolveDegree(d tone, at float64, color rl.Color) float64 {
-	at = max(at, rl.GetTime()+0.15)
+	at = max(at, look.Seconds()+0.15)
 	for i, t := range g.wayHome(d) {
 		when := at + float64(i)*resolveGap
 		g.player.Load(t.midi)
@@ -285,10 +272,10 @@ func (g *Game) compareDegree() {
 		g.compareCircle()
 		return
 	}
-	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
 	yours := g.degreeTones(g.chosen, g.q.root)[1]
-	t2 := g.resolveDegree(yours, t1, colWrong) + ringTime
-	end := g.resolveDegree(g.q.tones[1], t2, colRight) + ringTime
+	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
+	end := g.resolveDegree(g.q.tones[1], t2, look.Right) + ringTime
 	name := func(t tone) string { return capital(g.noteNames(t)[0]) }
 	g.compare = []segment{{t1, "du svara: " + name(yours)}, {t2, "rett: " + name(g.q.tones[1])}}
 	g.compareEnd = end
@@ -310,7 +297,7 @@ func (g *Game) degreeKey(p int) int {
 // not yet answered; answered, a wrong answer.
 func (g *Game) PreviewDegree(answered bool) {
 	for p, prog := range g.programs {
-		if prog.Kind == kindDegree {
+		if prog.Kind == drill.KindDegree {
 			g.startLesson(p, len(prog.Lessons)-1)
 		}
 	}
@@ -328,7 +315,7 @@ func (g *Game) PreviewDegreeWay() {
 	g.unlockAt = 0
 	g.answer(g.q.choice)
 	if len(g.wayNotes) > 1 {
-		d := rl.GetTime() - g.wayNotes[1].at - 0.05
+		d := look.Seconds() - g.wayNotes[1].at - 0.05
 		for i := range g.wayNotes {
 			g.wayNotes[i].at += d
 		}

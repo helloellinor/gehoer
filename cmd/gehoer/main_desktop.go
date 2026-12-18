@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 )
 
 func prepare() (width, height int32) {
@@ -19,7 +20,7 @@ func prepare() (width, height int32) {
 		const basso = "/System/Library/Sounds/Basso.aiff"
 		exec.Command("afplay", basso).Start()
 	}
-	return int32(game.ScreenWidth), int32(game.ScreenHeight)
+	return int32(look.ScreenWidth), int32(look.ScreenHeight)
 }
 
 // followSystemTheme lets the game follow the Mac's light or dark look. The
@@ -38,5 +39,5 @@ func followSystemTheme() {
 			read()
 		}
 	}()
-	game.DarkMode = isDark.Load
+	look.DarkMode = isDark.Load
 }

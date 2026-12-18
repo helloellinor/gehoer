@@ -3,6 +3,7 @@ package game
 import (
 	"encoding/json"
 	"fmt"
+	"gehoer/internal/look"
 	"os"
 	"sort"
 
@@ -34,10 +35,10 @@ var (
 )
 
 func orientation() string {
-	if !touch {
+	if !look.Touch {
 		return "mac"
 	}
-	if portrait() {
+	if look.Portrait() {
 		return "ståande"
 	}
 	return "liggjande"
@@ -93,7 +94,7 @@ func (g *core) logoAt(h headerLayout, nameTop float32) (x, base float32) {
 // Arrange reads the mouse and keys in the layout tool: drag a part, turn
 // the wheel over the name, O to turn the phone, R to put this way back.
 func (g *Game) Arrange() (turn bool) {
-	p := mousePos()
+	p := look.MousePos()
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		dragging = ""
 		// the smallest part under the pointer: a button before the name it lies near
@@ -116,7 +117,7 @@ func (g *Game) Arrange() (turn bool) {
 	}
 	if w := rl.GetMouseWheelMove(); w != 0 && rl.CheckCollisionPointRec(p, shown["logo"]) {
 		// the wheel over the name turns its size dial
-		if r := dials["heim.logo."+orientation()]; r != nil {
+		if r := look.Dials["heim.logo."+orientation()]; r != nil {
 			r.Value = max(r.Min, min(r.Max, r.Value*(1+0.03*w)))
 		}
 		g.saveArrangement()
@@ -142,9 +143,9 @@ func (g *Game) drawArrange() {
 	sort.Strings(names)
 	for _, name := range names {
 		r := seen[name]
-		c := colBlue
+		c := look.Blue
 		if name == dragging {
-			c = colWrong
+			c = look.Wrong
 		}
 		rl.DrawRectangleLinesEx(r, 2, c)
 		d := nudges[orientation()+"/"+name]
@@ -152,7 +153,7 @@ func (g *Game) drawArrange() {
 		if d.X != 0 || d.Y != 0 {
 			label += fmt.Sprintf("  %+.0f, %+.0f", d.X, d.Y)
 		}
-		g.text(label, r.X, r.Y-16*textScale(), 12, c)
+		g.text(label, r.X, r.Y-16*look.TextScale(), 12, c)
 	}
 	// the mouse takes what was drawn this frame; next frame is seen afresh
 	shown, seen = seen, map[string]rl.Rectangle{}
@@ -169,13 +170,13 @@ func (g *Game) saveArrangement() {
 		Canvas [2]float32              `json:"lerret"`
 		Dials  map[string]float32      `json:"rattar"`
 		Parts  map[string]arrangedPart `json:"delar"`
-	}{[2]float32{ScreenWidth, ScreenHeight}, dialValues(), map[string]arrangedPart{}}
+	}{[2]float32{look.ScreenWidth, look.ScreenHeight}, look.DialValues(), map[string]arrangedPart{}}
 	for name, r := range shown {
 		d := nudges[orientation()+"/"+name]
 		out.Parts[name] = arrangedPart{[2]float32{d.X, d.Y}, [4]float32{r.X, r.Y, r.Width, r.Height}}
 	}
 	if c, ok := cutout(); ok {
-		out.Parts["kamera"] = arrangedPart{At: [4]float32{c.X + pad, c.Y + pad, c.Width - 2*pad, c.Height - 2*pad}}
+		out.Parts["kamera"] = arrangedPart{At: [4]float32{c.X + look.Pad, c.Y + look.Pad, c.Width - 2*look.Pad, c.Height - 2*look.Pad}}
 	}
 	if data, err := json.MarshalIndent(out, "", "  "); err == nil {
 		os.MkdirAll(ArrangeDir, 0o755)

@@ -2,10 +2,9 @@ package game
 
 import (
 	"gehoer/internal/engraver"
+	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The key signature in the circle's lessons (Sak 147). The circle is
@@ -93,7 +92,7 @@ func (g *Game) PreviewCircleList() {
 func (g *Game) PreviewCircleCompare(part int) {
 	g.PreviewCircle(true)
 	g.startCompare()
-	now := rl.GetTime()
+	now := look.Seconds()
 	g.compare[0].at, g.compare[1].at = now-1, now+10
 	if part == 1 {
 		g.compare[0].at, g.compare[1].at = now-20, now-1

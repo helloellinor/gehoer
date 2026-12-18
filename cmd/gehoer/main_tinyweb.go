@@ -17,7 +17,9 @@ void gehoer_want_back(int want);
 import "C"
 
 import (
+	"gehoer/internal/drill"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -26,11 +28,11 @@ import (
 // when it happens and C keeps it (web/wasm/platform.js, glue.c): here
 // it is read from the program's own memory, at no cost to a frame.
 func prepare() {
-	game.DarkMode = func() bool { return C.gehoer_dark() != 0 }
-	game.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
-	game.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
+	look.DarkMode = func() bool { return C.gehoer_dark() != 0 }
+	drill.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
+	drill.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
 	// WindowSize is in the canvas's own pixels, so one each
-	game.DrawScale = func() float32 { return 1 }
+	look.DrawScale = func() float32 { return 1 }
 	// the back gesture and button: a step of the history
 	game.Back = func() bool { return C.gehoer_take_backs() > 0 }
 	wanted := false // the page is told only when it changes

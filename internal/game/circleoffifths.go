@@ -1,6 +1,10 @@
 package game
 
 import (
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -19,7 +23,7 @@ const circleGap = 0.6
 
 // circle reports whether the lesson running asks neighbour keys.
 func (g *Game) circle() bool {
-	if g.kind != kindDegree {
+	if g.kind != drill.KindDegree {
 		return false
 	}
 	if g.mode == modeReview {
@@ -127,27 +131,27 @@ func (g *Game) circleRect() rl.Rectangle {
 	if g.screen == screenKeySig {
 		return g.keySigLayout().circle // keysignatures.go
 	}
-	if touch && portrait() {
+	if look.Touch && look.Portrait() {
 		return g.phone().answers
 	}
-	if touch {
+	if look.Touch {
 		// lying down height is scarce: all of the panel but a rim
 		p := g.phone().panel
-		const rim = pad / 2
+		const rim = look.Pad / 2
 		return rl.NewRectangle(p.X+rim, p.Y+rim,
 			p.Width-2*rim, p.Height-2*rim)
 	}
 	// the right half; the staff has the left (Sak 226)
 	st := g.macStaff()
-	half := float32(ScreenWidth) / 2
-	return rl.NewRectangle(half, st.Y, half-margin, st.Height)
+	half := float32(look.ScreenWidth) / 2
+	return rl.NewRectangle(half, st.Y, half-look.Margin, st.Height)
 }
 
 // The circle's discs, of its width: the inner a tritone under the
 // outer, the interval that halves the octave the circle goes round.
 const (
 	outerSpot = 0.17
-	innerSpot = outerSpot / tritone // 0.1202
+	innerSpot = outerSpot / look.Tritone // 0.1202
 )
 
 // circleSpot is the round button of a place on the circle.
@@ -169,12 +173,12 @@ func (g *Game) circleSpot(place int, minor bool) rl.Rectangle {
 
 // placeCircle moves the answers to their places on the circle and
 // makes them round.
-func (g *Game) placeCircle(out []button) {
+func (g *Game) placeCircle(out []control.Button) {
 	for i := range out {
 		r := g.circleSpot(g.circlePlace(g.lesson.Choices[i]))
-		out[i].rect = r
-		out[i].corners = roundCorners(r, 1)
-		out[i].key = "" // no room for the key's number on a disc
+		out[i].Rect = r
+		out[i].Corners = material.RoundCorners(r, 1)
+		out[i].Key = "" // no room for the key's number on a disc
 	}
 }
 
@@ -201,29 +205,29 @@ func (g *Game) drawCircleBoard() {
 	for i := 0; i < 24; i++ {
 		p, ring := i%12, i/12
 		r := g.circleSpot(p, ring == 1)
-		round := roundCorners(r, 1)
+		round := material.RoundCorners(r, 1)
 		isHome := p == home && ring == 0
 		if taken[[2]int{p, ring}] {
 			if isHome {
 				rim := grow(r, 1.12)
-				drawShape(rim, roundCorners(rim, 1), colStar)
+				look.DrawShape(rim, material.RoundCorners(rim, 1), look.Star)
 			}
 			continue
 		}
-		name, fill, ink := major[p], colOff, colFaint
+		name, fill, ink := major[p], look.OffFill, look.Faint
 		if ring == 1 {
 			name = minor[p]
 		}
 		if isHome {
-			fill, ink = colStar, colOnStar
+			fill, ink = look.Star, look.OnStar
 		}
-		drawShape(r, round, fill)
+		look.DrawShape(r, round, fill)
 		// the name never taller than fits its disc
 		f, size := g.buttonFont, min(24, 0.4*r.Height)
 		for size > 12 && g.widthIn(f, name, size) > r.Width-16 {
 			size--
 		}
-		y := r.Y + (r.Height-size*textScale())/2
+		y := r.Y + (r.Height-size*look.TextScale())/2
 		g.centredIn(f, name, r.X+r.Width/2, y, size, ink)
 	}
 }
@@ -232,16 +236,16 @@ func (g *Game) drawCircleBoard() {
 // played: a glow round its disc in the disc's own colour, red for
 // the key you named and green for the right one (Sak 162).
 func (g *Game) drawCircleGlow() {
-	now := rl.GetTime()
+	now := look.Seconds()
 	if len(g.compare) < 2 || now >= g.compareEnd || g.chosen < 0 {
 		return
 	}
 	// the two parts: the key you named, then the right one
 	who := [2]int{g.chosen, g.q.choice}
-	ink := [2]rl.Color{colWrong, colRight}
+	ink := [2]rl.Color{look.Wrong, look.Right}
 	ends := [2]float64{g.compare[1].at, g.compareEnd}
-	beginFans()
-	defer endFans()
+	look.BeginFans()
+	defer look.EndFans()
 	for k, seg := range g.compare[:2] {
 		if now < seg.at || now >= ends[k] || who[k] >= len(g.buttons) {
 			continue
@@ -250,7 +254,7 @@ func (g *Game) drawCircleGlow() {
 		up := min(1, (now-seg.at)/0.15)
 		down := min(1, (ends[k]-now)/0.4)
 		strength := float32(0.9 * up * down)
-		r := g.buttons[who[k]].rect
+		r := g.buttons[who[k]].Rect
 		const layers, spread = 14, float32(34)
 		for i := range layers {
 			s := spread * (1 - float32(i)/layers)
@@ -259,7 +263,7 @@ func (g *Game) drawCircleGlow() {
 				float32(i+1) / layers)
 			out := rl.NewRectangle(r.X-s/2, r.Y-s/2, r.Width+s,
 				r.Height+s)
-			drawShape(out, roundCorners(out, 1), c)
+			look.DrawShape(out, material.RoundCorners(out, 1), c)
 		}
 	}
 }
@@ -275,7 +279,7 @@ func (g *Game) openGroup(p int) {
 // backPressed reports whether the way back is asked: esc, the back
 // button or the esc button under a title.
 func (g *core) backPressed() bool {
-	return escape() || clicked(backButton) || clicked(g.escButton())
+	return escape() || control.Clicked(backButton) || control.Clicked(g.escButton())
 }
 
 // PreviewGroup opens the page of home group i.
@@ -301,7 +305,7 @@ func (g *Game) PreviewCircle(answered bool) {
 // compareCircle is the difference after a wrong answer: the key you
 // named, its cadence, then the right one's, each named.
 func (g *Game) compareCircle() {
-	t1 := rl.GetTime() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
 	yours, ym := g.circleKey(g.chosen)
 	right, rm := g.circleKey(g.q.choice)
 	g.queueCadence(yours, ym, t1)

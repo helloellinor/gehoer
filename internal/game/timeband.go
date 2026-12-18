@@ -1,6 +1,9 @@
 package game
 
 import (
+	"gehoer/internal/look"
+	"gehoer/internal/material"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -21,7 +24,7 @@ uniform float uTop;   // the band's top, from the panel's
 uniform float uEnd;   // where the clock's colour ends, from the panel's left
 uniform vec4 uTrack;  // the band where the time is gone
 uniform vec4 uFill;   // the time left
-` + shapesGLSL + `
+` + material.ShapesGLSL + `
 void main() {
 	vec2 p = fragTexCoord;
 	float band = cover(vec4(0.0, 0.0, uSize), uRadii, p) * clamp((p.y - uTop) / uPx + 0.5, 0.0, 1.0);
@@ -77,9 +80,9 @@ func loadBandShader() {
 	if bandState != 0 {
 		return
 	}
-	vs, head := bandVert33, puffHead33
-	if glES {
-		vs, head = bandVertES, puffHeadES
+	vs, head := bandVert33, material.PuffHead33
+	if look.GLES {
+		vs, head = bandVertES, material.PuffHeadES
 	}
 	bandShader = rl.LoadShaderFromMemory(vs, head+bandFrag)
 	bandState = -1
@@ -94,16 +97,16 @@ func loadBandShader() {
 // drawBandShader draws a band h high along the bottom of panel, of the
 // colour track, with fill over the share f of it from the left; and tells
 // whether it could.
-func drawBandShader(panel rl.Rectangle, c corners, h, f float32, track, fill rl.Color) bool {
+func drawBandShader(panel rl.Rectangle, c look.Corners, h, f float32, track, fill rl.Color) bool {
 	loadBandShader()
 	if bandState < 0 {
 		return false
 	}
-	px := puffPx()
+	px := material.PuffPx()
 	col := func(c rl.Color) []float32 {
 		return []float32{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255, float32(c.A) / 255}
 	}
-	flushFans() // what was gathered so far lies under it
+	look.FlushFans() // what was gathered so far lies under it
 	rl.BeginShaderMode(bandShader)
 	set := func(i int, v []float32, t rl.ShaderUniformDataType) { rl.SetShaderValue(bandShader, bandLocs[i], v, t) }
 	set(0, []float32{panel.Width, panel.Height}, rl.ShaderUniformVec2)
