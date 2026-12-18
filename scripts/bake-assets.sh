@@ -9,12 +9,12 @@ cd "$(dirname "$0")/.."
 # Union Gothic and Ndot may be used in the game, not handed out, so they
 # stay out of the public repo. They live in gehoer-lisens on heim (set
 # GEHOER_LISENS to fetch them from elsewhere) and are fetched when missing.
+# Without them the game draws its titles and digits in its text font.
 LISENS="${GEHOER_LISENS:-heim:gehoer-lisens}"
 for f in UnionGothic-Logo.ttf UnionGothic-Vid.ttf Ndot-57.otf; do
 	[ -f "assets/fonts/hus/$f" ] && continue
-	rsync -a -e 'ssh -o ConnectTimeout=15' "$LISENS/$f" assets/fonts/hus/ ||
-		{ echo "Missing assets/fonts/hus/$f, and $LISENS has none." >&2
-		  exit 1; }
+	rsync -a -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' "$LISENS/$f" assets/fonts/hus/ 2>/dev/null ||
+		echo "No assets/fonts/hus/$f: the game will use its text font in its place." >&2
 done
 
 PORT_REPO=https://github.com/BrownNPC/Raylib-Go-Wasm
@@ -160,7 +160,9 @@ env -u GOOS -u GOARCH go run ./cmd/measureaudio "$S" > "$OUT/ljodmaal.json"
 # the loading picture (web/loading.js) draws its staff in Leland
 cp web/loading.js web/puff-worker.js assets/fonts/Leland/Leland.otf "$OUT/"
 # the name's and the button's fonts, the game's own
-cp assets/fonts/hus/UnionGothic-Logo.ttf assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
+cp assets/fonts/hus/Ubuntu-M.ttf "$OUT/"
+[ ! -f assets/fonts/hus/UnionGothic-Logo.ttf ] ||
+	cp assets/fonts/hus/UnionGothic-Logo.ttf "$OUT/"
 # the icon, for a phone's home screen
 cp web/manifest.json "$OUT/"
 env -u GOOS -u GOARCH go run ./cmd/icon build/icon-1024.png # the clef of the name, puffed, on a staff (internal/game/icon.go); for this machine, not the web

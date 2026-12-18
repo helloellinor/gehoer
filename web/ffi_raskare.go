@@ -25,8 +25,8 @@ var (
 	// through; inn and ut move it into and out of raylib's memory.
 	scratch    js.Value
 	scratchLen int
-	inn       = js.Global().Get("Function").New("m", "s", "a", "n", "m.HEAPU8.set(s.subarray(0, n), a)")
-	out       = js.Global().Get("Function").New("m", "s", "a", "n", "s.set(m.HEAPU8.subarray(a, a + n))")
+	inn        = js.Global().Get("Function").New("m", "s", "a", "n", "m.HEAPU8.set(s.subarray(0, n), a)")
+	out        = js.Global().Get("Function").New("m", "s", "a", "n", "s.set(m.HEAPU8.subarray(a, a + n))")
 )
 
 func scratchFor(n int) js.Value {
