@@ -3,6 +3,7 @@ package game
 import (
 	"testing"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 )
 
@@ -25,8 +26,8 @@ func TestBlitzLadder(t *testing.T) {
 // Every interval of the game stays within two ledger lines under and
 // over the staff, in both clefs, and reaches both ends (Sak 176).
 func TestBlitzRoots(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
-	for i, sh := range Shapes[KindInterval] {
+	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	for i, sh := range drill.Shapes[drill.KindInterval] {
 		for _, shift := range []int{0, bassShift} {
 			first, span := blitzRoots(sh, shift)
 			low := staffPos(first + shift)
@@ -43,7 +44,7 @@ func TestBlitzRoots(t *testing.T) {
 // The game mixes early: up alone at level 1, down from level 2, the
 // bass clef from level 3, together from level 4 (Sak 176).
 func TestBlitzMix(t *testing.T) {
-	seen := func(level int) (styles [StyleCount]bool, bass bool) {
+	seen := func(level int) (styles [drill.StyleCount]bool, bass bool) {
 		for asked := 0; asked < 300; asked++ {
 			styles[blitzStyle(level, asked)] = true
 			bass = bass || blitzBass(level)
@@ -56,14 +57,14 @@ func TestBlitzMix(t *testing.T) {
 		{down: true, bass: true, together: true}}
 	for level, w := range want {
 		s, bass := seen(level)
-		ok := s[StyleUp] && s[StyleDown] == w.down &&
-			s[StyleTogether] == w.together && bass == w.bass
+		ok := s[drill.StyleUp] && s[drill.StyleDown] == w.down &&
+			s[drill.StyleTogether] == w.together && bass == w.bass
 		if !ok {
 			t.Errorf("level %d: styles %v, bass %v",
 				level+1, s, bass)
 		}
 	}
-	if s, _ := seen(len(blitzLadder) + 1); !s[StyleTogether] {
+	if s, _ := seen(len(blitzLadder) + 1); !s[drill.StyleTogether] {
 		t.Error("the last levels have no intervals together")
 	}
 }

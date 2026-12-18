@@ -1,4 +1,4 @@
-package game
+package drill
 
 import (
 	"encoding/json"
@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/localization"
 	"path/filepath"
 	"strconv"
+	"time"
 )
 
 // Progress remembers the best score in percent for every lesson.
@@ -127,6 +128,52 @@ func (p *Progress) Save() {
 		files.WriteSaved(p.path, data)
 	}
 }
+
+// HeadStart is the right answers the daily goal begins with, a gift for
+// coming back (the endowed progress effect, Nunes & Drèze 2006).
+const HeadStart = 3
+
+// Today is the date as the progress writes it.
+func Today() string { return time.Now().Format("2006-01-02") }
+
+func dayBefore(d string) string {
+	t, err := time.Parse("2006-01-02", d)
+	if err != nil {
+		return ""
+	}
+	return t.AddDate(0, 0, -1).Format("2006-01-02")
+}
+
+// RollDay starts a new day: the goal with its head start, and the
+// streak kept by freezes over days that were missed, or lost.
+func (p *Progress) RollDay() {
+	now := Today()
+	if p.GoalDay == now {
+		return
+	}
+	p.GoalDay, p.GoalDone = now, HeadStart
+	last := p.StreakLast
+	if last == "" || last == now || last == dayBefore(now) {
+		p.Save()
+		return
+	}
+	missed := 0
+	for d := dayBefore(now); d != last && missed < 400; {
+		missed++
+		d = dayBefore(d)
+	}
+	if missed <= p.Freezes {
+		// the freezes bridge the gap
+		p.Freezes -= missed
+		p.StreakLast = dayBefore(now)
+	} else {
+		p.StreakDays = 0
+	}
+	p.Save()
+}
+
+// PlayedToday reports whether the streak has been kept today.
+func (p *Progress) PlayedToday() bool { return p.StreakLast == Today() }
 
 // Passed counts the lessons of a program with a passing score.
 func (p *Progress) Passed(prog Program) int {

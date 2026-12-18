@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"math"
 
@@ -102,13 +103,13 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 
 	b := 0.0
 	for _, c := range bar {
-		g.drawCell(Cells[c], b, x, line, sp)
-		b += float64(Cells[c].Beats)
+		g.drawCell(drill.Cells[c], b, x, line, sp)
+		b += float64(drill.Cells[c].Beats)
 	}
 }
 
 // drawCell writes one cell whose first beat is b.
-func (g *rhythmPage) drawCell(c Cell, b float64, x func(float64) float32,
+func (g *rhythmPage) drawCell(c drill.Cell, b float64, x func(float64) float32,
 	line, sp float32) {
 	headW, headH := g.glyphSize(glyphBlack, sp)
 	stemW := max(1.5, 0.13*sp)
@@ -119,9 +120,9 @@ func (g *rhythmPage) drawCell(c Cell, b float64, x func(float64) float32,
 	}
 	for i, n := range c.Notes {
 		nx := x(b + n.At)
-		if n.Head >= HeadRest {
+		if n.Head >= drill.HeadRest {
 			rest := rune(glyphRest)
-			if n.Head == HeadRest8 {
+			if n.Head == drill.HeadRest8 {
 				rest = glyphRest8
 			}
 			w, h := g.glyphSize(rest, sp)
@@ -129,7 +130,7 @@ func (g *rhythmPage) drawCell(c Cell, b float64, x func(float64) float32,
 			continue
 		}
 		head := rune(glyphBlack)
-		if n.Head == HeadHalf {
+		if n.Head == drill.HeadHalf {
 			head = glyphHalf
 		}
 		g.drawGlyph(head, nx-headW/2, line-headH/2, sp, look.Ink)

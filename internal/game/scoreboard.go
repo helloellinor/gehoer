@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"math"
 	"time"
@@ -240,14 +241,14 @@ func (g *Game) lessonButtons() (again, next, home control.Button) {
 }
 
 // lessonPassed reports whether the lesson just played is passed.
-func (g *Game) lessonPassed() bool { return g.percent() >= PassPercent }
+func (g *Game) lessonPassed() bool { return g.percent() >= drill.PassPercent }
 
 // drawLessonBoard is a lesson's score board: the answers right, the share
 // right (green when passed), the longest combo; the answers as balls.
 func (g *Game) drawLessonBoard() {
 	p := g.programs[g.program]
 	again, next, home := g.lessonButtons()
-	lines := []string{"Godt forsøk!", fmt.Sprintf("Du treng %d %%.", PassPercent)}
+	lines := []string{"Godt forsøk!", fmt.Sprintf("Du treng %d %%.", drill.PassPercent)}
 	if g.lessonPassed() {
 		lines = []string{"Leksjonen er greidd."}
 	}

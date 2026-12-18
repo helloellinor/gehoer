@@ -1,4 +1,4 @@
-package game
+package drill
 
 import (
 	"bufio"
@@ -33,9 +33,9 @@ const BassMark = "/f"
 // circleMark ends the id of a Kvintsirkel card, after the bass mark.
 const circleMark = "/k"
 
-// Id is the name the card is kept under: "kind/shape/style", and the
+// ID is the name the card is kept under: "kind/shape/style", and the
 // bass mark after it in the bass clef, the circle mark after that.
-func (c Card) Id() string {
+func (c Card) ID() string {
 	id := fmt.Sprintf("%d/%d/%d", c.Kind, c.Shape, c.Style)
 	if c.Bass {
 		id += BassMark
@@ -156,12 +156,15 @@ type BonusRecord struct {
 	Played int       `json:"played"` // the key played on the piano, 0 when typed
 }
 
+// CardStore is every card met, with when each is due again (FSRS), and
+// the logs of every answer given.
 type CardStore struct {
 	Cards map[string]fsrs.Card `json:"cards"`
 
 	scheduler *fsrs.FSRS
 	cardsPath string
-	LogPath   string
+	// LogPath is the answer log; not saved in the cards' file
+	LogPath   string `json:"-"`
 	bonusPath string
 }
 
@@ -204,7 +207,7 @@ func (c *CardStore) Save() {
 }
 
 // Introduce adds a card, due at once, the first time a shape is met in a lesson.
-func (c *CardStore) Introduce(new Card) { c.IntroduceID(new.Id()) }
+func (c *CardStore) Introduce(new Card) { c.IntroduceID(new.ID()) }
 
 // IntroduceID adds the card with this id, due at once, if it is new.
 func (c *CardStore) IntroduceID(id string) {

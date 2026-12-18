@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -22,7 +23,7 @@ const circleGap = 0.6
 
 // circle reports whether the lesson running asks neighbour keys.
 func (g *Game) circle() bool {
-	if g.kind != KindDegree {
+	if g.kind != drill.KindDegree {
 		return false
 	}
 	if g.mode == modeReview {

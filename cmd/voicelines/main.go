@@ -11,12 +11,13 @@ import (
 	"os"
 	"strings"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/localization"
 )
 
 func main() {
-	game.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
 	chosen := map[string]string{}
 	if data, err := os.ReadFile("packaging/uttale.json"); err == nil {
 		json.Unmarshal(data, &chosen)

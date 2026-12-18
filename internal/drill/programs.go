@@ -1,4 +1,4 @@
-package game
+package drill
 
 import "gehoer/internal/localization"
 

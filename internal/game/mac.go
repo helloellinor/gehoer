@@ -133,7 +133,7 @@ func (g *core) macGearRect() rl.Rectangle {
 
 func (g *core) drawMacHomeStatus() {
 	p := g.progress
-	p.rollDay()
+	p.RollDay()
 	const r = macGlyph
 	ts := look.TextScale()
 	cy := g.macHomeMid()
@@ -157,8 +157,8 @@ func (g *core) drawMacHomeStatus() {
 		glow.A, clear.A = uint8(150*done), 0
 		rl.DrawCircleGradient(int32(x+r), int32(cy), 2.4*r, glow, clear)
 	}
-	material.DrawSugar(x+r, cy, r, material.SugarKey{Colour: colFlame, Filled: p.playedToday(), Flame: true}, rl.White)
-	if p.playedToday() {
+	material.DrawSugar(x+r, cy, r, material.SugarKey{Colour: colFlame, Filled: p.PlayedToday(), Flame: true}, rl.White)
+	if p.PlayedToday() {
 		material.DrawSugar(x+r, cy, r, material.SugarKey{Colour: colFlameCore, Filled: true, Flame: true, Core: true}, rl.White)
 	}
 	ink := look.Ink

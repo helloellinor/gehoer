@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -106,14 +107,14 @@ func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 	rowH := min(40*ts, (r.Y+r.Height-y)/12) // the rows spread over the tile
 	nameW := float32(0)
 	for i := 0; i < 12; i++ {
-		nameW = max(nameW, g.textWidth(Shapes[KindInterval][i].Name, 15))
+		nameW = max(nameW, g.textWidth(drill.Shapes[drill.KindInterval][i].Name, 15))
 	}
 	valueW := g.textWidth("100%  · 999", 13)
 	trackX := r.X + nameW + 14
 	trackW := r.Width - nameW - 14 - valueW - 14
 	for i := 0; i < 12; i++ {
 		cy := y + float32(i)*rowH + rowH/2
-		g.text(Shapes[KindInterval][i].Name, r.X, cy-15*ts/2, 15, look.Ink)
+		g.text(drill.Shapes[drill.KindInterval][i].Name, r.X, cy-15*ts/2, 15, look.Ink)
 		track := rl.NewRectangle(trackX, cy-8, trackW, 16)
 		rl.DrawRectangleRounded(track, 1, 8, look.KeyFill) // lighter than the tile it lies on
 		value := "–"
@@ -232,7 +233,7 @@ func (g *Game) PreviewStats() {
 		if rand.Float64() < 0.25 {
 			c = (s + 1 + rand.Intn(2)) % 12
 		}
-		g.cards.Log(AnswerRecord{Time: now.Add(-time.Duration(rand.Intn(14*24)) * time.Hour), Kind: int(KindInterval), Shape: s, Chosen: c})
+		g.cards.Log(drill.AnswerRecord{Time: now.Add(-time.Duration(rand.Intn(14*24)) * time.Hour), Kind: int(drill.KindInterval), Shape: s, Chosen: c})
 	}
 	g.stats = g.cards.Statistics()
 	g.screen = screenStats

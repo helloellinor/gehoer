@@ -25,6 +25,7 @@ import (
 	"strings"
 	"sync"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/localization"
 )
@@ -92,7 +93,7 @@ func say(text, out string) error {
 func main() {
 	port := flag.Int("port", 8621, "")
 	flag.Parse()
-	game.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
 	tries, _ := os.MkdirTemp("", "uttale")
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {

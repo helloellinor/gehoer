@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -14,10 +15,10 @@ import (
 type core struct {
 	kit
 
-	programs []Program
-	groups   []Group // the home cards with programs
-	progress *Progress
-	cards    *CardStore
+	programs []drill.Program
+	groups   []drill.Group // the home cards with programs
+	progress *drill.Progress
+	cards    *drill.CardStore
 	// mastery: every answer to each shape, for the medals (collection.go)
 	mastery map[string]*mastery
 
@@ -38,7 +39,7 @@ type core struct {
 // statsPage is the statistics screen: core, and its own numbers.
 type statsPage struct {
 	*core
-	stats Statistics // read from the answer log when it opens
+	stats drill.Statistics // read from the answer log when it opens
 }
 
 // rhythmPage is the rhythm exercise (rhythm.go): core, and its own run.
@@ -58,9 +59,9 @@ func (g *Game) wire() *Game {
 // practice) is rhythm.
 func (g *core) rhythmAt(p int) bool {
 	if p < 0 {
-		return g.groups[g.group].Kind == KindRhythm
+		return g.groups[g.group].Kind == drill.KindRhythm
 	}
-	return g.programs[p].Kind == KindRhythm
+	return g.programs[p].Kind == drill.KindRhythm
 }
 
 // silent reports whether the open program is read in silence: the notes
