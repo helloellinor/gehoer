@@ -166,6 +166,14 @@ type CardStore struct {
 	// LogPath is the answer log; not saved in the cards' file
 	LogPath   string `json:"-"`
 	bonusPath string
+
+	version       int
+	cachedValid   bool
+	cachedVersion int
+	cachedLen     int
+	cachedDue     int
+	nextDueChange time.Time
+	cachedSoonest time.Time
 }
 
 func LoadCards() *CardStore {
@@ -198,6 +206,8 @@ func Usable(id string) bool {
 }
 
 func (c *CardStore) Save() {
+	c.version++
+	c.cachedValid = false
 	if c.cardsPath == "" {
 		return
 	}
@@ -208,6 +218,23 @@ func (c *CardStore) Save() {
 
 // Introduce adds a card, due at once, the first time a shape is met in a lesson.
 func (c *CardStore) Introduce(new Card) { c.IntroduceID(new.ID()) }
+
+// IntroduceAll adds all unseen cards in one batch and writes kort.json
+// at most once.
+func (c *CardStore) IntroduceAll(cards []Card) {
+	now := Now()
+	added := false
+	for _, n := range cards {
+		id := n.ID()
+		if _, ok := c.Cards[id]; !ok {
+			c.Cards[id] = fsrs.NewCard(now)
+			added = true
+		}
+	}
+	if added {
+		c.Save()
+	}
+}
 
 // IntroduceID adds the card with this id, due at once, if it is new.
 func (c *CardStore) IntroduceID(id string) {
@@ -244,25 +271,51 @@ func (c *CardStore) NextDue(now time.Time) (string, bool) {
 	return best, best != ""
 }
 
-func (c *CardStore) DueCount(now time.Time) int {
-	n := 0
+// refreshSummary counts the due cards and finds the soonest anew, only
+// when a card changed or a due time has passed since the last count.
+func (c *CardStore) refreshSummary(now time.Time) {
+	same := c.cachedValid && c.cachedVersion == c.version &&
+		c.cachedLen == len(c.Cards)
+	if same && (c.nextDueChange.IsZero() ||
+		now.Before(c.nextDueChange)) {
+		return
+	}
+	due := 0
+	var soonest, nextChange time.Time
 	for id, card := range c.Cards {
-		if !card.Due.After(now) && Usable(id) {
-			n++
+		if !Usable(id) {
+			continue
+		}
+		if soonest.IsZero() || card.Due.Before(soonest) {
+			soonest = card.Due
+		}
+		if !card.Due.After(now) {
+			due++
+		} else if nextChange.IsZero() ||
+			card.Due.Before(nextChange) {
+			nextChange = card.Due
 		}
 	}
-	return n
+	c.cachedValid = true
+	c.cachedVersion = c.version
+	c.cachedLen = len(c.Cards)
+	c.cachedDue = due
+	c.nextDueChange = nextChange
+	c.cachedSoonest = soonest
+}
+
+// Version counts the saves, so a screen knows when to count anew.
+func (c *CardStore) Version() int { return c.version }
+
+func (c *CardStore) DueCount(now time.Time) int {
+	c.refreshSummary(now)
+	return c.cachedDue
 }
 
 // Soonest returns the earliest due time of all cards.
 func (c *CardStore) Soonest() (time.Time, bool) {
-	var t time.Time
-	for id, card := range c.Cards {
-		if Usable(id) && (t.IsZero() || card.Due.Before(t)) {
-			t = card.Due
-		}
-	}
-	return t, !t.IsZero()
+	c.refreshSummary(Now())
+	return c.cachedSoonest, !c.cachedSoonest.IsZero()
 }
 
 // Known returns the shapes of a kind that have a card in any style, in

@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/localization"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -33,7 +34,33 @@ type core struct {
 	// escRect: the Mac's back button, under the title (escButton)
 	escRect rl.Rectangle
 
-	voice voice // the voice that reads out the big moments
+	voice    voice        // the voice that reads out the big moments
+	homeSnap homeSnapshot // cached home-card layout and text
+}
+
+type homeSnapshot struct {
+	valid         bool
+	w, h, ts      float32
+	portrait      bool
+	homeGroup     int
+	atPerformance bool
+	tongue        *localization.Language
+	progVer       int
+	cardVer       int
+	cardLen       int
+	dueCount      int
+	dueBucket     int64
+
+	cards       []control.Button
+	titleSize   float32
+	textSize    float32
+	sharedInset float32
+	showAbout   []bool
+	titleOwn    []float32
+	abouts      []string
+	statuses    []string
+	passedRatio []float32
+	reviewOff   bool
 }
 
 // statsPage is the statistics screen: core, and its own numbers.

@@ -33,6 +33,11 @@ type kit struct {
 	clefBig    rl.Font // the clef, large, for the same
 	rhythmFont rl.Font // the rhythm's notes (rhythmnotes.go)
 	logoCache  map[[3]float32]puffed
+	logoHalo   struct {
+		key  [6]float32
+		tex  rl.RenderTexture2D
+		w, h float32
+	}
 
 	click   *sound.Clip // the knock of a wrong answer
 	pop     *sound.Clip // the pop of a right one, with its confetti
