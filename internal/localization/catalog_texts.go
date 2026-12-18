@@ -42,6 +42,8 @@ var catalog = []wholeText{
 		en:  "Hurry up!",
 	},
 
+	// ---- blitzdraw.go ----
+
 	{
 		key: "Ein gong til",
 		nn:  "Ein gong til",
@@ -75,13 +77,6 @@ var catalog = []wholeText{
 		nn:  "lengste kombo",
 		nb:  "lengste kombo",
 		en:  "longest combo",
-	},
-
-	{
-		key: "Høyr skilnaden",
-		nn:  "Høyr skilnaden",
-		nb:  "Hør forskjellen",
-		en:  "Hear the difference",
 	},
 
 	// ---- cards.go ----
@@ -174,6 +169,13 @@ var catalog = []wholeText{
 		nn:  "Hald fram",
 		nb:  "Fortsett",
 		en:  "Continue",
+	},
+
+	{
+		key: "Høyr skilnaden",
+		nn:  "Høyr skilnaden",
+		nb:  "Hør forskjellen",
+		en:  "Hear the difference",
 	},
 
 	{
@@ -304,6 +306,8 @@ var catalog = []wholeText{
 		nb:  "hjem.logo.ned.ståande",
 		en:  "home.logo.ned.ståande",
 	},
+
+	// ---- homecards.go ----
 
 	{
 		key: "Det du har lært, att før du gløymer det.",
@@ -1653,7 +1657,7 @@ var catalog = []wholeText{
 		en:  "Right per interval",
 	},
 
-	// ---- voice.go ----
+	// ---- voicefiles.go ----
 
 	{
 		key: " sharp",
@@ -1661,6 +1665,8 @@ var catalog = []wholeText{
 		nb:  " sharp",
 		en:  " sharp",
 	},
+
+	// ---- voicelines.go ----
 
 	{
 		key: "Sånnja,",
