@@ -43,6 +43,20 @@ To see a screen without opening a window:
 CI runs the build, part of the tests and `cmd/texts -check`. Open
 the pull request against `main`.
 
+If your change touches the game or the web page, check that the page
+still opens and how fast, on the phone Gehør is made for, an iPhone 8.
+After `scripts/package-web.sh`:
+
+    go run ./cmd/devtools -iphone8
+
+It opens the page three times in headless Chrome, as an iPhone 8 with
+its slower processor, presses «Spel i nettlesaren», and times the
+first frame and the frames after it. It adds a line to
+`docs/speed.jsonl` and says how it stands against the last one; put
+that line in your commit, and the numbers in the pull request. Run it
+while the machine is otherwise quiet: a busy machine makes the game
+look slower.
+
 ## Language
 
 The code, its comments, the docs and commit messages are in English.
