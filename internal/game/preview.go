@@ -62,6 +62,14 @@ func (g *Game) PreviewFallingWrong() {
 	g.PreviewGameWrong()
 }
 
+// PreviewGameLastWrong is the game's last life answered wrong: the
+// difference is played, and Neste ends the run.
+func (g *Game) PreviewGameLastWrong() {
+	g.PreviewGame()
+	g.blitz.lives = 1
+	g.PreviewGameWrong()
+}
+
 // PreviewGameOver ends the run.
 func (g *Game) PreviewGameOver() {
 	g.blitz.lives = 0

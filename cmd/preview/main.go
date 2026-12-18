@@ -109,6 +109,8 @@ func main() {
 	shoot("spel.png")
 	g.PreviewGameWrong()
 	shoot("spel-feil.png")
+	g.PreviewGameLastWrong()
+	shoot("spel-siste-feil.png")
 	g.PreviewFallingWrong()
 	shoot("fallande-feil.png")
 	g.PreviewGame()

@@ -227,13 +227,11 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	g.hush()
 	g.Click.Play()
 	g.speak(word, sayStyle{color: look.Wrong, size: 56, down: -50})
-	if g.lastLife() {
-		// the game is over: no lesson in it, the end board comes next
-		buzz(hapticWrong)
-		return
-	}
-	if lost >= 2 {
-		// he says so, and the words come as he does
+	// the last life's wrong answer is taught like any other: the end
+	// board waits for Neste (blitzNext)
+	if lost >= 2 && !g.lastLife() {
+		// he says so, and the words come as he does; not as the run
+		// ends, when the combo goes with it
 		g.speak("Kombo broten", sayStyle{color: look.Muted, size: 34})
 	}
 	if g.chosen >= 0 && g.lesson.Written() {
