@@ -107,8 +107,8 @@
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
 
-  // The back gesture, and the browser's back button, as in the other
-  // web build (web/index.js): while the game is past its home screen
+  // The back gesture, and the browser's back button: while the game
+  // is past its home screen
   // one step of the history is its own; going back takes that step,
   // and the game goes back a screen. Home again by its own button, the
   // game takes the step back itself, so the next back leaves the page.

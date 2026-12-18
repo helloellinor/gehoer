@@ -312,291 +312,17 @@
   #entry .brace i::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5.25px; border-left: 1.5px solid currentColor; }
 </style>
 <link rel="preload" href="Leland.otf" as="font" type="font/otf" crossorigin>
-<script src="wasm_exec.js"></script>
 <script>
-  // The sound's buffer (Sak 100): a big one. With the small one Firefox's
-  // sound thread could not keep up and crackled (tried 2026-12-11: much
-  // less with the big); the tones come a little later.
-  globalThis.gehoerLatens = "playback";
-  // the trials' choices, kept on a device before: gone, so none is stuck
-  localStorage.removeItem("gehoer-lyd");
-  localStorage.removeItem("gehoer-avgrensar");
   // An opaque canvas. raylib blends the alpha channel as well, so wherever
   // it draws something see-through (shadows, the soft edges of letters) the
   // canvas itself would turn see-through and let the page show through.
-  const getContext = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (type, attrs) {
-    if (/webgl/.test(type)) attrs = Object.assign({}, attrs, { alpha: false });
-    const gl = getContext.call(this, type, attrs);
-    if (gl && /webgl/.test(type)) kvilGL(gl);
-    return gl;
-  };
-
-  // Resting: while gehoerKvil is set, nothing is drawn onto the canvas, so
-  // the browser keeps the last picture and has nothing to compose (the game
-  // sets it when the picture would be the same, internal/game/loop_js.go). Drawing
-  // into a texture goes on as before. gehoerTeikna counts the frames that
-  // drew onto the canvas, for measuring.
-  globalThis.gehoerKvil = false;
-  globalThis.gehoerTeikna = 0;
-  function kvilGL(gl) {
-    let fb = null; // the framebuffer bound: null is the canvas
-    let last = -1; // the frame last counted
-    const bind = gl.bindFramebuffer.bind(gl);
-    gl.bindFramebuffer = (t, f) => { if (t !== gl.READ_FRAMEBUFFER) fb = f; bind(t, f); };
-    for (const namn of ["clear", "drawArrays", "drawElements",
-      "drawArraysInstanced", "drawElementsInstanced", "drawRangeElements",
-      "clearBufferfv", "clearBufferiv", "clearBufferuiv", "clearBufferfi"]) {
-      const f = gl[namn]?.bind(gl);
-      if (!f) continue;
-      gl[namn] = (...a) => {
-        if (fb !== null) return f(...a);
-        if (globalThis.gehoerKvil) return;
-        if (last !== globalThis.gehoerRamme) {
-          last = globalThis.gehoerRamme;
-          globalThis.gehoerTeikna++;
-        }
-        return f(...a);
-      };
-    }
-  }
-
-  // One crossing a call into raylib (web/ffi_fast.go, Call): copy the
-  // packed arguments from Go's memory into raylib's area, call, and copy a
-  // struct answer back into Go's memory.
-  let goU8 = new Uint8Array(0);
-  const goMinne = () => {
-    const buf = globalThis.goInstance.exports.mem.buffer;
-    if (goU8.buffer !== buf) goU8 = new Uint8Array(buf); // memory grew
-    return goU8;
-  };
-  function gehoerKall(f, goPtr, n, arena, svarPtr, svarN, ...args) {
-    const m = globalThis.raylib, go = goMinne();
-    m.HEAPU8.set(go.subarray(goPtr, goPtr + n), arena);
-    const r = f(...args);
-    if (svarN) goMinne().set(m.HEAPU8.subarray(arena, arena + svarN), svarPtr);
-    return r;
-  }
-
-  // Triangles drawn in one go: Go copies the corners into gehoerPunkt as x, y
-  // pairs, and this loop hands them to raylib (see internal/game/triangles_js.go).
-  let gehoerPunkt = new Float32Array(0);
-  function gehoerPunktBuffer(bytes) {
-    gehoerPunkt = new Float32Array(bytes / 4);
-    return new Uint8Array(gehoerPunkt.buffer);
-  }
-  let gehoerFargar = new Uint8Array(0);
-  function gehoerFargeBuffer(bytes) {
-    return gehoerFargar = new Uint8Array(bytes);
-  }
-  // n triangles in 3D: x, y, z for each corner, one colour for each triangle
-  function gehoerTrekantar3D(n) {
-    const m = globalThis.raylib, p = gehoerPunkt, c = gehoerFargar;
-    m._rlBegin(4); // RL_TRIANGLES
-    for (let t = 0; t < n; t++) {
-      m._rlColor4ub(c[4 * t], c[4 * t + 1], c[4 * t + 2], c[4 * t + 3]);
-      const i = 9 * t;
-      m._rlVertex3f(p[i], p[i + 1], p[i + 2]);
-      m._rlVertex3f(p[i + 3], p[i + 4], p[i + 5]);
-      m._rlVertex3f(p[i + 6], p[i + 7], p[i + 8]);
-    }
-    m._rlEnd();
-  }
-  // n fans, each in a colour of its own (see drawFan in internal/game/triangles_js.go):
-  // in gehoerFargar, two numbers a fan, its number of points and its colour
-  // as four bytes; the points one after another in gehoerPunkt. Each fan is
-  // drawn as raylib draws one: the first point, then each two next to each
-  // other.
-  function gehoerVifter(n) {
-    const m = globalThis.raylib, p = gehoerPunkt, c = gehoerFargar;
-    const h = new Uint32Array(c.buffer, 0, 2 * n);
-    m._rlBegin(4); // RL_TRIANGLES
-    let at = 0;
-    for (let f = 0; f < n; f++) {
-      const k = h[2 * f], b = 8 * f + 4;
-      m._rlColor4ub(c[b], c[b + 1], c[b + 2], c[b + 3]);
-      const x0 = p[2 * at], y0 = p[2 * at + 1];
-      for (let i = at + 1; i + 1 < at + k; i++) {
-        m._rlVertex2f(x0, y0);
-        m._rlVertex2f(p[2 * i], p[2 * i + 1]);
-        m._rlVertex2f(p[2 * i + 2], p[2 * i + 3]);
-      }
-      at += k;
-    }
-    m._rlEnd();
-  }
-  // A sticker drawn by the graphics card (internal/game/puffshader.go, _js.go):
-  // gehoerPuffLast loads the shader once and tells whether it compiled;
-  // gehoerPuff draws one sticker from the numbers Go copied into
-  // gehoerPuffTal: its box, its place, then the uniforms.
-  const gehoerPuffTal = new Float32Array(29);
-  globalThis.gehoerPuffBytes = new Uint8Array(gehoerPuffTal.buffer);
-  let puff = null; // { id, locs, u: uniform locations, buf }
-  const cString = (m, s) => {
-    const b = new TextEncoder().encode(s + "\0"), p = m._malloc(b.length);
-    m.HEAPU8.set(b, p);
-    return p;
-  };
-  function gehoerPuffLast(src, names) {
-    const m = globalThis.raylib, ret = m._malloc(8);
-    m._LoadShaderFromMemory(ret, 0, cString(m, src)); // a struct comes back through ret
-    const id = m.HEAPU32[ret >> 2], locs = m.HEAP32[(ret >> 2) + 1];
-    if (!id || id === m._rlGetShaderIdDefault()) return false;
-    puff = { id, locs, u: names.map((n) => m._rlGetLocationUniform(id, cString(m, n))), buf: m._malloc(4 * 23) };
-    return true;
-  }
-  function gehoerPuff() {
-    const m = globalThis.raylib, t = gehoerPuffTal;
-    m._rlSetShader(puff.id, puff.locs); // what came before is drawn first
-    m._rlEnableShader(puff.id);
-    m.HEAPF32.set(t.subarray(6), puff.buf >> 2);
-    const sizes = [2, 4, 1, 4, 4, 4, 4], types = [1, 3, 0, 3, 3, 3, 3]; // vec2, vec4, float
-    for (let i = 0, at = 0; i < sizes.length; at += sizes[i++]) m._rlSetUniform(puff.u[i], puff.buf + 4 * at, types[i], 1);
-    const [bx, by, bw, bh, x, y] = t;
-    m._rlBegin(7); // RL_QUADS: top left, bottom left, bottom right, top right
-    m._rlColor4ub(255, 255, 255, 255);
-    for (const [kx, ky] of [[0, 0], [0, 1], [1, 1], [1, 0]]) {
-      const u = bx + kx * bw, v = by + ky * bh;
-      m._rlTexCoord2f(u, v);
-      m._rlVertex2f(x + u, y + v);
-    }
-    m._rlEnd();
-    m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault()); // drawn now, with this sticker's uniforms
-  }
-  // The candy ball and star on the graphics card (internal/game/candyshader.go,
-  // _js.go): gehoerSukkerLast loads the shader once; gehoerSukker draws
-  // one from gehoerSukkerTal: x, y, size, then uCol, uKind, uTint, uStep.
-  const gehoerSukkerTal = new Float32Array(17); // …, and the heart's map
-  globalThis.gehoerSukkerBytes = new Uint8Array(gehoerSukkerTal.buffer);
-  let sukker = null; // { id, locs, u, buf }
-  function gehoerSukkerLast(src, names) {
-    const m = globalThis.raylib, ret = m._malloc(8);
-    m._LoadShaderFromMemory(ret, 0, cString(m, src));
-    const id = m.HEAPU32[ret >> 2], locs = m.HEAP32[(ret >> 2) + 1];
-    if (!id || id === m._rlGetShaderIdDefault()) return false;
-    sukker = { id, locs, u: names.map((n) => m._rlGetLocationUniform(id, cString(m, n))), buf: m._malloc(4 * 13) };
-    return true;
-  }
-  function gehoerSukker() {
-    const m = globalThis.raylib, t = gehoerSukkerTal;
-    m._rlSetShader(sukker.id, sukker.locs); // what came before is drawn first
-    m._rlEnableShader(sukker.id);
-    m.HEAPF32.set(t.subarray(3, 16), sukker.buf >> 2);
-    const sizes = [4, 4, 4, 1], types = [3, 3, 3, 0]; // vec4 ×3, float
-    for (let i = 0, at = 0; i < sizes.length; at += sizes[i++]) m._rlSetUniform(sukker.u[i], sukker.buf + 4 * at, types[i], 1);
-    const [x, y, s] = t, tex = t[16];
-    if (tex) m._rlSetTexture(tex); // the heart's distances, as texture0
-    m._rlBegin(7); // RL_QUADS: top left, bottom left, bottom right, top right
-    m._rlColor4ub(255, 255, 255, 255);
-    for (const [kx, ky] of [[0, 0], [0, 1], [1, 1], [1, 0]]) {
-      m._rlTexCoord2f(kx * 128, ky * 128);
-      m._rlVertex2f(x + kx * s, y + ky * s);
-    }
-    m._rlEnd();
-    if (tex) m._rlSetTexture(0);
-    m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault());
-  }
-  globalThis.gehoerSukkerLast = gehoerSukkerLast;
-  globalThis.gehoerSukker = gehoerSukker;
-  // The sparks on the graphics card (internal/effects/sparks.go, _js.go):
-  // gehoerGnistarLast loads their shader once and tells whether it
-  // compiled; gehoerGnistar draws the n sparks Go copied into gehoerGnistTal,
-  // eight numbers each: the middle, how far the square reaches (in canvas
-  // units, and in the spark's radii), the colour.
-  let gehoerGnistTal = new Float32Array(0), gnist = null; // { id, locs }
-  globalThis.gehoerGnistBuffer = (n) => new Uint8Array((gehoerGnistTal = new Float32Array(n)).buffer);
-  function gehoerGnistarLast(vs, fs) {
-    const m = globalThis.raylib, ret = m._malloc(8);
-    m._LoadShaderFromMemory(ret, cString(m, vs), cString(m, fs));
-    const id = m.HEAPU32[ret >> 2];
-    if (!id || id === m._rlGetShaderIdDefault()) return false;
-    gnist = { id, locs: m.HEAP32[(ret >> 2) + 1] };
-    return true;
-  }
-  function gehoerGnistar(n) {
-    const m = globalThis.raylib, t = gehoerGnistTal;
-    m._rlSetShader(gnist.id, gnist.locs); // what came before is drawn first
-    m._rlBegin(7); // RL_QUADS
-    for (let i = 0; i < n; i++) {
-      const [x, y, h, k, r, g, b, a] = t.subarray(8 * i, 8 * i + 8);
-      m._rlColor4ub(r, g, b, a);
-      for (const [kx, ky] of [[-1, -1], [-1, 1], [1, 1], [1, -1]]) {
-        m._rlTexCoord2f(kx * k, ky * k);
-        m._rlVertex2f(x + kx * h, y + ky * h);
-      }
-    }
-    m._rlEnd();
-    m._rlSetShader(m._rlGetShaderIdDefault(), m._rlGetShaderLocsDefault()); // drawn now
-  }
-  // The piano on the graphics card (internal/game/pianoshader.go, _js.go):
-  // gehoerKlaverLast loads its shader once and tells whether it compiled;
-  // gehoerKlaverModell uploads the model of one width and gives its number;
-  // gehoerKlaver draws it with the depths and colours Go copied into
-  // gehoerKlaverTal. raylib's structs lie in its own memory: a Mesh is 17
-  // numbers of four bytes, a Material 7, a Matrix 16.
-  // 24 depths, 24 colours of 4, the wood's 4, the eye's place of 3, how
-  // the case is drawn, the surface's size of 2, the kept picture's number
-  const gehoerKlaverTal = new Float32Array(24 + 24 * 4 + 4 + 3 + 4);
-  globalThis.gehoerKlaverBytes = new Uint8Array(gehoerKlaverTal.buffer);
-  let klaver = null; // { material, u: uniform locations, buf, ident, meshes }
-  function gehoerKlaverLast(vs, fs, names) {
-    const m = globalThis.raylib, ret = m._malloc(8);
-    m._LoadShaderFromMemory(ret, cString(m, vs), cString(m, fs));
-    const id = m.HEAPU32[ret >> 2];
-    if (!id || id === m._rlGetShaderIdDefault()) return false;
-    const material = m._malloc(28);
-    m._LoadMaterialDefault(material); // a struct comes back through its address
-    m.HEAPU32[material >> 2] = id; // its shader
-    m.HEAP32[(material >> 2) + 1] = m.HEAP32[(ret >> 2) + 1];
-    const ident = m._malloc(64);
-    m.HEAPF32.fill(0, ident >> 2, (ident >> 2) + 16);
-    for (const i of [0, 5, 10, 15]) m.HEAPF32[(ident >> 2) + i] = 1;
-    klaver = { id, material, ident, u: names.map((n) => m._rlGetLocationUniform(id, cString(m, n))),
-      buf: m._malloc(4 * gehoerKlaverTal.length), meshes: [] };
-    return true;
-  }
-  function gehoerKlaverModell(count, pos, normal, tex, tex2) {
-    const m = globalThis.raylib, copy = (b) => { const p = m._malloc(b.length); m.HEAPU8.set(b, p); return p; };
-    const mesh = m._malloc(68);
-    m.HEAPU8.fill(0, mesh, mesh + 68);
-    const w = mesh >> 2;
-    m.HEAP32[w] = count; // vertexCount
-    m.HEAP32[w + 1] = count / 3; // triangleCount
-    m.HEAP32[w + 2] = copy(pos); // vertices
-    m.HEAP32[w + 3] = copy(tex); // texcoords
-    m.HEAP32[w + 4] = copy(tex2); // texcoords2
-    m.HEAP32[w + 5] = copy(normal); // normals
-    m._UploadMesh(mesh, 0);
-    klaver.meshes.push(mesh);
-    return klaver.meshes.length - 1;
-  }
-  function gehoerKlaver(i) {
-    const m = globalThis.raylib, t = gehoerKlaverTal, b = klaver.buf;
-    m.HEAPF32.set(t, b >> 2);
-    m._rlEnableShader(klaver.id);
-    m._rlSetUniform(klaver.u[0], b, 0, 24); // the depths: 24 floats
-    m._rlSetUniform(klaver.u[1], b + 4 * 24, 3, 24); // the colours: 24 vec4
-    m._rlSetUniform(klaver.u[2], b + 4 * (24 + 96), 3, 1); // the wood
-    // the eye (a vec3), for the material that is lit point by point
-    const e = 24 + 96 + 4; // where the eye's place begins
-    if (klaver.u[3] >= 0) m._rlSetUniform(klaver.u[3], b + 4 * e, 2, 1);
-    // the case: worked out (0), alone to be kept (1), or fetched from the
-    // kept picture (2), which is the material's first: texture0
-    if (klaver.u[4] >= 0) m._rlSetUniform(klaver.u[4], b + 4 * (e + 3), 0, 1);
-    if (klaver.u[5] >= 0) m._rlSetUniform(klaver.u[5], b + 4 * (e + 4), 1, 1);
-    // else the plain white one, never the surface being drawn onto
-    const first = m.HEAPU32[(klaver.material >> 2) + 2] >> 2;
-    if (klaver.white === undefined) klaver.white = m.HEAPU32[first];
-    m.HEAPU32[first] = t[e + 3] === 2 && t[e + 6] > 0 ? t[e + 6] : klaver.white;
-    m._DrawMesh(klaver.meshes[i], klaver.material, klaver.ident);
-  }
-  function gehoerTrekantar(n, r, g, b, a) {
-    const m = globalThis.raylib, p = gehoerPunkt;
-    m._rlBegin(4); // RL_TRIANGLES
-    m._rlColor4ub(r, g, b, a);
-    for (let i = 0; i < 2 * n; i += 2) m._rlVertex2f(p[i], p[i + 1]);
-    m._rlEnd();
-  }
+  (() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+      if (/webgl/.test(type)) attrs = Object.assign({}, attrs, { alpha: false });
+      return getContext.call(this, type, attrs);
+    };
+  })();
 </script>
 </head>
 <body class="entry">
@@ -985,46 +711,9 @@
   </div>
 </div>
 <script>
-  // Every finger that comes down, in canvas pixels, for the game to take
-  // each frame (cmd/gehoer/main_web_touch.go): two numbers a finger.
-  const gehoerTrykk = (globalThis.gehoerTrykk = []);
-  const canvasEl = document.getElementById("canvas");
-  canvasEl.addEventListener("pointerdown", (e) => {
-    const r = canvasEl.getBoundingClientRect();
-    // the canvas's own pixels per CSS pixel: capped below the phone's
-    // (measureEdges, Sak 100)
-    const k = canvasEl.width / r.width;
-    gehoerTrykk.push((e.clientX - r.left) * k, (e.clientY - r.top) * k);
-  });
-
   // On the iPhone the page asks for playback, so the silent switch does
-  // not mute the game. (The sound opens on the press of «Spel», index.html
-  // below, and again on any press: web/ljod.js.)
+  // not mute the game. (The sound opens on the press of «Spel», below.)
   if (navigator.audioSession) navigator.audioSession.type = "playback";
-
-  // The measures the game reads every frame, in one array it copies in one
-  // go (cmd/gehoer/main_web.go): the canvas's size in CSS pixels, the pixel ratio, the
-  // safe area's distance in from the top, right, bottom and left edges (the
-  // game finds the camera from them, cmd/gehoer/main_web_touch.go), and the screen's
-  // size in CSS pixels (for its round corners).
-  const gehoerMaal = new Float64Array(9);
-  globalThis.gehoerMaalBytes = new Uint8Array(gehoerMaal.buffer);
-  const edge = document.getElementById("safe-area");
-  function measureEdges() {
-    const k = getComputedStyle(edge);
-    // The phone's own pixels, sharp: at most 2 per CSS pixel gave some 50
-    // frames a second in Blitz against 37, but a softer picture, and the
-    // user chose sharp (Sak 100). gehoerPikselTak sets a cap, for
-    // measuring (cmd/autoplay -tak).
-    const tak = globalThis.gehoerPikselTak || 99;
-    const dpr = Math.min(devicePixelRatio, tak);
-    gehoerMaal.set([canvasEl.clientWidth, canvasEl.clientHeight, dpr,
-      ...[k.paddingTop, k.paddingRight, k.paddingBottom, k.paddingLeft].map(parseFloat),
-      screen.width, screen.height]);
-  }
-  measureEdges();
-  addEventListener("resize", measureEdges);
-  new ResizeObserver(measureEdges).observe(canvasEl);
 
   // Full screen on a phone. raylib must not hear of it: on its own it would
   // take the canvas over to the screen's size in CSS pixels, a third as
@@ -1032,7 +721,7 @@
   // listeners on the document; the game just sees its canvas grow, as when
   // the phone turns.
   for (const t of ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange"])
-    window.addEventListener(t, (e) => { e.stopImmediatePropagation(); setTimeout(measureEdges, 300); }, true);
+    window.addEventListener(t, (e) => e.stopImmediatePropagation(), true);
   // the browser's own answer, kept before it is hidden below
   const ektaFull = (Object.getOwnPropertyDescriptor(Document.prototype, "fullscreenElement")
     || Object.getOwnPropertyDescriptor(Document.prototype, "webkitFullscreenElement") || {}).get;
@@ -1127,16 +816,16 @@
     // here yet), the only time a browser is sure to let it
     const K = window.AudioContext || window.webkitAudioContext;
     if (K) (globalThis.gehoerLyd ??= new K({ latencyHint: globalThis.gehoerLatens })).resume().catch(() => {});
-    const inn = () => { document.body.classList.remove("entry", "starting"); measureEdges(); };
+    const inn = () => document.body.classList.remove("entry", "starting");
     if (asApp) inn(); // no way in was shown: nothing to fade from
     else {
       document.body.classList.add("starting");
       setTimeout(inn, 350); // as long as the paper takes (#lasting)
     }
-    import("./index.js");
+    import("./start.js");
     // Ut or spelet er attende til inngangen på same sida, ikkje til sida ein
     // kom ifrå (som kan vera http). Spelet legg sine eigne steg oppå dette
-    // (index.js); when dette steget sjølv vert teke, er staten tom att, og
+    // (start.js); when dette steget sjølv vert teke, er staten tom att, og
     // sida vert lasta på nytt utan spelet, so tastar og lyd er spelet sine
     // berre medan det syner seg.
     if (!asApp) {

@@ -14,8 +14,7 @@ import (
 
 // editButton is the pencil at the start of the status row in free
 // practice: lit, a click on an answer switches it on or off, as a right
-// click does. In a browser the right click may bring up its menu all the
-// same (web/index.js). Where it was last drawn (drawMacStatus).
+// click does. Where it was last drawn (drawMacStatus).
 func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
 		return control.Button{}
