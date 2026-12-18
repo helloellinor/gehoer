@@ -57,7 +57,13 @@ Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
 
 The frame, the screens, the state:
 
-    game.go        the Game type, New, Update, input
+    game.go        the Game type, New, Run, Update
+    question.go    the tones of a question and how it is asked
+    answer.go      an answer is judged and recorded
+    bonus.go       the bonus question with a hidden tone
+    lesson.go      a lesson or a review starts, goes on and ends
+    exercise.go, pianoinput.go   input on the exercise screen and the piano
+    playback.go    the question is played and its names are said
     core.go, kit.go  what every screen shares
     screens.go     the screens and which is shown
     loop*.go       the frame loop on each platform
@@ -72,12 +78,15 @@ lessons, the cards and what is saved: internal/drill):
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
     scaledegrees.go   the degrees of a key
-    rhythmround.go, rhythmnotes.go   rhythm
+    rhythmround.go, rhythmjudge.go, rhythmdraw.go, rhythmnotes.go   rhythm
 
 The screens:
 
     home.go            the home screen
     draw.go            the exercise screen
+    lessonlist.go      the rows of the menus and the lesson list
+    exercisebuttons.go   the answer and control buttons
+    menuheader.go, badges.go, lettering.go   the header, its chips, text
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
     settings.go   settings
     collection.go         the collection of medals
@@ -194,7 +203,9 @@ From the bottom up: `look` and `material` know nothing of the game;
 ## The server
 
 `cmd/server` (accounts, progress, classes, and the funnel: where
-players stop): `main.go`, `classes.go` and `funnel.go`, with tests. Its routes are listed at the top of each file.
+players stop): `main.go` with the routes, `auth.go`, `account.go`,
+`progress.go`, `classes.go`, `funnel.go` and `helpers.go`, with tests.
+The routes are listed at the top of `main.go` and `classes.go`.
 
 ## The tools in `cmd`
 

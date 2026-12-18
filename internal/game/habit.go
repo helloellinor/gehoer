@@ -30,7 +30,6 @@ import (
 const (
 	dailyGoal  = 20 // right answers a day (the head start: drill)
 	maxFreezes = 2
-	goldChance = 0.12
 )
 
 // countRight counts a right answer towards the day: the streak on the first
