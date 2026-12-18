@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"gehoer/internal/game"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -38,7 +40,7 @@ func main() {
 	os.Setenv("HOME", home)
 	// LAYOUT_DARK=1: the dark theme
 	if os.Getenv("LAYOUT_DARK") != "" {
-		game.DarkMode = func() bool { return true }
+		look.DarkMode = func() bool { return true }
 	}
 	// LAYOUT_LANGUAGE=english (or bokmål): the game in that language
 	if l := os.Getenv("LAYOUT_LANGUAGE"); l != "" {
@@ -71,14 +73,14 @@ func main() {
 	phone := func() (float32, float32) {
 		return float32(rl.GetRenderWidth()) - panelW*scale(), float32(rl.GetRenderHeight())
 	}
-	game.WindowSize = phone
-	game.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
-	game.PointScale = scale
+	look.WindowSize = phone
+	look.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
+	look.PointScale = scale
 	short := func() float32 { w, h := phone(); return min(w, h) }
 	// the phone's corners: a radius of 100 of its pixels, at the window's scale
-	game.ScreenCorner = func() float32 { return 100 * short() / phoneW }
+	look.ScreenCorner = func() float32 { return 100 * short() / phoneW }
 	if mac {
-		game.ScreenCorner = func() float32 { return 0 }
+		look.ScreenCorner = func() float32 { return 0 }
 	}
 	game.Cutout = func() [4]float32 {
 		if mac {
@@ -170,8 +172,8 @@ func main() {
 				rl.SetWindowSize(phoneH/2+panelW, phoneW/2)
 			}
 		}
-		g.RenderPiano()   // the 3D piano, before the frame
-		game.StorePuffs() // and the stickers kept the same
+		g.RenderPiano()       // the 3D piano, before the frame
+		material.StorePuffs() // and the stickers kept the same
 		// drawing into the piano's own surface leaves raylib's view in
 		// points on a Retina screen; back to the window's pixels
 		w, h := int32(rl.GetRenderWidth()), int32(rl.GetRenderHeight())

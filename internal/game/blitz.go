@@ -2,6 +2,10 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"math"
 	"math/rand"
 	"sort"
@@ -24,7 +28,7 @@ const (
 // blitzLadder is the order the intervals come in, one step per level, as in
 // the interval program. After all twelve, downwards and together follow.
 var blitzLadder = [][]int{
-	{r5, r8}, {s3}, {r4}, {v3}, {s2}, {v2}, {tt}, {s6}, {v6}, {s7}, {v7},
+	{drill.R5, drill.R8}, {drill.S3}, {drill.R4}, {drill.V3}, {drill.S2}, {drill.V2}, {drill.TT}, {drill.S6}, {drill.V6}, {drill.S7}, {drill.V7},
 }
 
 type blitz struct {
@@ -51,8 +55,8 @@ type blitz struct {
 	chased   bool // the voice has said the record is close
 	bass     bool // this question stands in the bass clef (blitzBass)
 
-	// by interval: its last answer in this run, for ARTS (spacing.go)
-	spacing map[int]spaced
+	// by interval: its last answer in this run, for ARTS (drill)
+	spacing drill.Spacing
 }
 
 // blitzChoices are the intervals of a level, in interval order.
@@ -76,18 +80,18 @@ const (
 // blitzStyle is how the tones go at a level: upwards at the first, then
 // every other downwards, then one in five together; with all twelve
 // intervals in, a third of each.
-func blitzStyle(level, asked int) style {
+func blitzStyle(level, asked int) drill.Style {
 	switch {
 	case level > len(blitzLadder):
-		return style(asked % 3)
+		return drill.Style(asked % 3)
 	case level >= blitzTogetherFrom:
 		// up, down, up, down, together
-		return [...]style{styleUp, styleDown, styleUp, styleDown,
-			styleTogether}[asked%5]
+		return [...]drill.Style{drill.StyleUp, drill.StyleDown, drill.StyleUp, drill.StyleDown,
+			drill.StyleTogether}[asked%5]
 	case level >= blitzDownFrom:
-		return style(asked % 2) // up, down
+		return drill.Style(asked % 2) // up, down
 	}
-	return styleUp
+	return drill.StyleUp
 }
 
 // From level 2 the tones of the game lie anywhere on the staff and up
@@ -101,9 +105,9 @@ const (
 
 // blitzRoots are the bottom tones a shape may stand on so that all of
 // it stays within two ledger lines: the first, and how many.
-func blitzRoots(sh shape, shift int) (first, span int) {
+func blitzRoots(sh drill.Shape, shift int) (first, span int) {
 	top := 0
-	for _, s := range sh.steps {
+	for _, s := range sh.Steps {
 		top = max(top, s)
 	}
 	return ledgerLow - shift, max(1, ledgerHigh-ledgerLow+1-top)
@@ -165,7 +169,7 @@ func (g *Game) startBlitz() {
 	g.hush()
 	g.program, g.lessonNo = -1, 0
 	g.mode = modeBlitz
-	g.kind = kindInterval
+	g.kind = drill.KindInterval
 	g.blitz = blitz{lives: maxLives} // every run from level 1
 	if g.progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
@@ -181,7 +185,7 @@ func (g *Game) startBlitz() {
 }
 
 func (g *Game) setBlitzLevel() {
-	g.lesson = Lesson{Title: "Spel", Choices: blitzChoices(g.blitz.level), Style: styleUp}
+	g.lesson = drill.Lesson{Title: "Spel", Choices: blitzChoices(g.blitz.level), Style: drill.StyleUp}
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	for i := range g.enabled {
 		g.enabled[i] = true
@@ -191,13 +195,13 @@ func (g *Game) setBlitzLevel() {
 
 // blitzRight counts a right answer, and goes up a level: after
 // rightPerLevel right answers, or sooner, from leastPerLevel on, when ARTS
-// has nothing left to bring back (spacing.go: learnt).
+// has nothing left to bring back (drill.Spacing.Learnt).
 func (g *Game) blitzRight(now float64) {
 	b := &g.blitz
 	b.rights++
 	b.levelRights++
 	if b.levelRights < leastPerLevel || (b.levelRights < rightPerLevel &&
-		!b.learnt(g.lesson.Choices)) {
+		!b.spacing.Learnt(g.lesson.Choices)) {
 		return
 	}
 	b.levelRights = 0
@@ -216,25 +220,25 @@ func (g *Game) blitzRight(now float64) {
 	// the staff: as he says it, the title swells, blue, with sparks
 	// «Nivå 3, no blir det spanande.»: the level and its words one sentence,
 	// the words in the comma's pause
-	g.speak("komma "+text, sayStyle{color: colBlue, onTitle: true, comma: true}, func() {
-		t := rl.GetTime()
+	g.speak("komma "+text, sayStyle{color: look.Blue, onTitle: true, comma: true}, func() {
+		t := look.Seconds()
 		g.blitz.levelAt = t
 		c := g.blitz.titleMid
-		g.burst(c.X, c.Y, 24, []rl.Color{colBlue, colStar, colRight, colWrong}, t)
+		g.burst(c.X, c.Y, 24, []rl.Color{look.Blue, look.Star, look.Right, look.Wrong}, t)
 		buzz(hapticHeavy)
 	})
 	// a few words for the new level, in Knallbra's mood
-	g.speak("Nivå-ord", sayStyle{color: colStar, size: 32, down: -70,
+	g.speak("Nivå-ord", sayStyle{color: look.Star, size: 32, down: -70,
 		level: 2})
 	if b.level+1 > g.progress.BestLevel {
 		// further than ever: the new intervals join the collection
 		g.progress.BestLevel = b.level + 1
-		g.progress.save()
+		g.progress.Save()
 		b.fresh = append(b.fresh, b.news...)
 		for i, s := range b.news {
-			text, y := "Nytt: "+shapes[kindInterval][s].name, cy-60+float32(i)*50
-			g.speak(text, sayStyle{color: colStar, size: 30, down: y - cy})
-			g.playNew(shapes[kindInterval][s])
+			text, y := "Nytt: "+drill.Shapes[drill.KindInterval][s].Name, cy-60+float32(i)*50
+			g.speak(text, sayStyle{color: look.Star, size: 30, down: y - cy})
+			g.playNew(drill.Shapes[drill.KindInterval][s])
 		}
 	}
 }
@@ -242,15 +246,15 @@ func (g *Game) blitzRight(now float64) {
 // playNew plays a new interval once its name is said, one tone after the
 // other, upwards: the player hears what the new name sounds like. The voice
 // waits while it rings, so the next line, and the next question, come after.
-func (g *Game) playNew(sh shape) {
-	g.speak(sh.name, sayStyle{mute: true, noText: true}, func() {
+func (g *Game) playNew(sh drill.Shape) {
+	g.speak(sh.Name, sayStyle{mute: true, noText: true}, func() {
 		tones, _ := tonesOf(sh, 28-g.shift())
-		at := rl.GetTime() + 0.15
+		at := look.Seconds() + 0.15
 		for i, t := range tones {
 			g.player.Load(t.midi)
-			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[kindInterval], midi: t.midi})
+			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[drill.KindInterval], midi: t.midi})
 		}
-		g.voice.until = at + float64(len(tones)-1)*toneGap[kindInterval] + ringTime
+		g.voice.until = at + float64(len(tones)-1)*toneGap[drill.KindInterval] + ringTime
 	})
 }
 
@@ -276,7 +280,7 @@ func (g *Game) timeOut(now float64) {
 	g.streak = 0
 	g.blitzWrong(now)
 	g.tune(false, g.lesson.Choices[g.q.choice], -1)
-	g.blitz.spaceAfter(g.lesson.Choices[g.q.choice], false, 0, g.total)
+	g.blitz.spacing.After(g.lesson.Choices[g.q.choice], false, 0, g.total)
 	g.player.Stop()
 	g.schedule = g.schedule[:0]
 	if g.blitz.lives <= 0 {
@@ -287,7 +291,7 @@ func (g *Game) timeOut(now float64) {
 	at := now + max(0.4, g.voiceAhead()+0.1)
 	g.queue(g.q.tones, at)
 	g.cancelTimed()
-	g.nameAsPlayed(g.shapeOf(g.q.choice).name, g.q.tones, at, colRight, false)
+	g.nameAsPlayed(g.shapeOf(g.q.choice).Name, g.q.tones, at, look.Right, false)
 	// like a wrong answer, it waits for Neste
 }
 
@@ -330,16 +334,16 @@ func (g *Game) timeLeft(now float64) (float64, rl.Color) {
 	case now > g.unlockAt:
 		left = max(0, 1-(now-g.unlockAt)/g.timeLimit())
 	}
-	c := colBlue // plenty of time: blue; then yellow; then a beating red
+	c := look.Blue // plenty of time: blue; then yellow; then a beating red
 	switch {
 	case left < 0.25:
-		c = colWrong
+		c = look.Wrong
 		if !g.answered {
 			// it beats in the last part
 			c.A = uint8(170 + 85*math.Abs(math.Sin(now*14)))
 		}
 	case left < 0.5:
-		c = colStar
+		c = look.Star
 	}
 	return left, c
 }
@@ -352,24 +356,24 @@ func (g *Game) drawTimeBar(now float64) {
 	}
 	left, c := g.timeLeft(now)
 	const h = 12
-	rl.DrawRectangleRec(rl.NewRectangle(0, ScreenHeight-h, ScreenWidth, h), shade(colBackground, 0.94))
+	rl.DrawRectangleRec(rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth, h), look.Shade(look.Background, 0.94))
 	if left > 0 {
-		rl.DrawRectangleRec(rl.NewRectangle(0, ScreenHeight-h, ScreenWidth*float32(left), h), c)
+		rl.DrawRectangleRec(rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth*float32(left), h), c)
 	}
 }
 
 // drawTimeBand shows the clock as the bottom edge of the answer panel.
-func (g *Game) drawTimeBand(panel rl.Rectangle, c corners, now float64) {
+func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners, now float64) {
 	if g.mode != modeBlitz {
 		return
 	}
 	left, col := g.timeLeft(now)
-	track := shade(colButton, 0.92)
+	track := look.Shade(look.ButtonFill, 0.92)
 	if drawBandShader(panel, c, 12, float32(left), track, col) {
 		return
 	}
-	drawBand(panel, c, 12, 1, track)
-	drawBand(panel, c, 12, float32(left), col)
+	look.DrawBand(panel, c, 12, 1, track)
+	look.DrawBand(panel, c, 12, float32(left), col)
 }
 
 // drawHearts draws the lives from (x, cy) to the right; the one just lost
@@ -384,14 +388,14 @@ func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
 			if i == b.lives-1 && b.lives > 1 {
 				f = swell(now-g.juice.gainAt, 0.06)
 			}
-			drawSugarHeart(hx, cy, r*f, colWrong, true)
+			material.DrawSugarHeart(hx, cy, r*f, look.Wrong, true)
 		case i == b.lives && now-b.lostAt < 0.5:
 			// the lost one swells and fades over its empty glass
-			drawSugarHeart(hx, cy, r, colWrong, false)
+			material.DrawSugarHeart(hx, cy, r, look.Wrong, false)
 			t := float32((now - b.lostAt) / 0.5)
-			drawSugar(hx, cy, r*(1+0.8*t), sugarKey{c: colWrong, filled: true, heart: true}, rl.NewColor(255, 255, 255, uint8(255*(1-t))))
+			material.DrawSugar(hx, cy, r*(1+0.8*t), material.SugarKey{Colour: look.Wrong, Filled: true, Heart: true}, rl.NewColor(255, 255, 255, uint8(255*(1-t))))
 		default:
-			drawSugarHeart(hx, cy, r, colWrong, false)
+			material.DrawSugarHeart(hx, cy, r, look.Wrong, false)
 		}
 	}
 	return maxLives*(2*r+10) - 10
@@ -402,32 +406,32 @@ func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
 func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 	const r = 15
 	w := float32(maxLives*(2*r+10)-10) + 2*18
-	if portrait() {
+	if look.Portrait() {
 		// upright, beside the back button, away from the camera hole
-		back := header(false).back.rect
-		return rl.NewRectangle(back.X+back.Width+pad, score.Y, w, score.Height)
+		back := header(false).back.Rect
+		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y, w, score.Height)
 	}
-	return rl.NewRectangle(score.X-pad-w, score.Y, w, score.Height)
+	return rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
 }
 
 func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
 	r := g.heartsChipRect(score)
-	drawPuffy(r, corners{small, small, small, small}, colKey, false)
+	material.DrawPuffy(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
 	g.drawHearts(r.X+18, r.Y+r.Height/2, 15, now)
 }
 
 // gameOverButtons are the two ways on from the end of a run.
-func gameOverButtons() (again, home button) {
+func gameOverButtons() (again, home control.Button) {
 	w, h := float32(460), float32(78)
-	if touch {
+	if look.Touch {
 		h = 110
 	}
-	y := ScreenHeight - pad - (h + 16 + h*0.7)
-	if touch && portrait() {
-		y = ScreenHeight * 0.66
+	y := look.ScreenHeight - look.Pad - (h + 16 + h*0.7)
+	if look.Touch && look.Portrait() {
+		y = look.ScreenHeight * 0.66
 	}
-	again = button{rect: rl.NewRectangle((ScreenWidth-w)/2, y, w, h), label: "Ein gong til", key: "return"}
-	home = button{rect: rl.NewRectangle((ScreenWidth-w)/2, y+h+16, w, h*0.7), label: "Heim", key: "esc"}
+	again = control.Button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y, w, h), Label: "Ein gong til", Key: "return"}
+	home = control.Button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y+h+16, w, h*0.7), Label: "Heim", Key: "esc"}
 	return
 }
 
@@ -440,20 +444,20 @@ func (g *Game) drawGameOver() {
 	}
 	g.drawBoard("", []boardStat{{fmt.Sprint(b.level + 1), "nivå"}, {fmt.Sprint(b.rights), "rette"}, {fmt.Sprint(g.board.bestRun), "lengste kombo"}},
 		func(cx, y float32, now float64) { g.drawCollection(cx, y, 11, b.fresh, now) },
-		lines, again.rect.Y, func() { g.drawEndButtons(again, home, true) })
+		lines, again.Rect.Y, func() { g.drawEndButtons(again, home, true) })
 }
 
 // updateGameOver starts a new run on the first key or tap.
 func (g *Game) updateGameOver() {
 	again, home := gameOverButtons()
-	if rl.GetTime()-g.board.at < boardGuard {
+	if look.Seconds()-g.board.at < boardGuard {
 		return // not by a tap meant for the last question
 	}
 	switch {
-	case escape() || pressed(home):
+	case escape() || control.Pressed(home):
 		g.hush()
 		g.screen = screenHome
-	case enter() || keyHit(rl.KeySpace) || pressed(again):
+	case enter() || keyHit(rl.KeySpace) || control.Pressed(again):
 		g.startBlitz()
 	}
 }
@@ -467,7 +471,7 @@ func (g *Game) PreviewGame() {
 	g.setBlitzLevel()
 	g.streak, g.juice.score, g.juice.shown = 3, 1240, 1240
 	g.newQuestion()
-	g.unlockAt = rl.GetTime() - g.timeLimit()/2
+	g.unlockAt = look.Seconds() - g.timeLimit()/2
 	g.blitz.golden = true
 }
 
@@ -495,10 +499,10 @@ func (g *Game) PreviewGameWrong() {
 		}
 	}
 	g.answer(wrong)
-	g.flashWords("Høyr skilnaden", sayStyle{color: colInk, size: 32}, rl.GetTime()-1) // as the flash stands, written out
+	g.flashWords("Høyr skilnaden", sayStyle{color: look.Ink, size: 32}, look.Seconds()-1) // as the flash stands, written out
 	if g.compare != nil {
 		for _, t := range g.q.tones {
-			g.light(t.midi, rl.GetTime()+5) // as the right one sounds in the comparison
+			g.light(t.midi, look.Seconds()+5) // as the right one sounds in the comparison
 		}
 	}
 }
@@ -507,7 +511,7 @@ func (g *Game) PreviewGameWrong() {
 // yours stands under the right one (Sak 178).
 func (g *Game) PreviewFallingWrong() {
 	g.PreviewLesson()
-	g.style = styleDown
+	g.style = drill.StyleDown
 	g.askOn(g.q.choice, 24) // low: ledger lines by the heads (Sak 179)
 	g.PreviewGameWrong()
 }
@@ -522,11 +526,11 @@ func (g *Game) PreviewGameOver() {
 // PreviewRecord gives the preview a record and some points, for the home card.
 func (g *Game) PreviewRecord() {
 	g.progress.Scores["spel"], g.progress.XP = 1240, 1700
-	g.progress.StreakDays, g.progress.StreakLast, g.progress.Freezes = 6, today(), 1
-	g.progress.GoalDay, g.progress.GoalDone = today(), 13
-	for _, sh := range []int{r5, r8, s3, r4, v3} {
+	g.progress.StreakDays, g.progress.StreakLast, g.progress.Freezes = 6, drill.Today(), 1
+	g.progress.GoalDay, g.progress.GoalDone = drill.Today(), 13
+	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4, drill.V3} {
 		// cards for gjentaking
-		g.cards.introduce(card{kind: kindInterval, shape: sh})
+		g.cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: sh})
 	}
 }
 
@@ -543,13 +547,13 @@ func (g *Game) levelTitle(size float32, ink rl.Color) (float32, rl.Color) {
 	if g.mode != modeBlitz || g.blitz.levelAt == 0 {
 		return size, ink
 	}
-	since := rl.GetTime() - g.blitz.levelAt
+	since := look.Seconds() - g.blitz.levelAt
 	if since < 0 || since > 1.2 {
 		return size, ink
 	}
 	// in Knallbra's mood: gold that beats once
 	back := float32(math.Max(0, since-0.4) / 0.8)
-	gold := mix(moodInk(2, since, 0), ink, back)
+	gold := look.Mix(moodInk(2, since, 0), ink, back)
 	return size * swell(since, moodBeat(2)), gold
 }
 
@@ -589,7 +593,7 @@ func (g *Game) PreviewListen() { g.startListen(0, 0) }
 // right: the bonus asks for the root.
 func (g *Game) PreviewInversion() {
 	for p, pr := range g.programs {
-		if pr.Kind != kindChord {
+		if pr.Kind != drill.KindChord {
 			continue
 		}
 		for n, l := range pr.Lessons {

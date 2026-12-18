@@ -2,7 +2,9 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/drill"
 	"gehoer/internal/files"
+	"gehoer/internal/look"
 	"math/rand"
 	"sort"
 	"strings"
@@ -126,7 +128,7 @@ type voice struct {
 // say queues a line, in the language shown; onStart, if given, runs the
 // moment the voice begins it.
 func (g *Game) say(text string, onStart ...func()) {
-	g.speak(text, sayStyle{color: colInk, size: 36, down: 60}, onStart...)
+	g.speak(text, sayStyle{color: look.Ink, size: 36, down: 60}, onStart...)
 }
 
 // speak queues a line, said one of its ways at random, and the words of
@@ -337,7 +339,7 @@ func (g *Game) updateVoice(now float64) {
 // what is waiting.
 func (g *core) voiceAhead() float64 {
 	v := &g.voice
-	t := max(0, v.until-rl.GetTime())
+	t := max(0, v.until-look.Seconds())
 	for _, l := range v.queue {
 		t += l.gap // the breath before it
 		if l.sound != nil {
@@ -354,7 +356,7 @@ func (g *core) voiceBusy(now float64) bool {
 
 // hush stops the voice, when leaving the game.
 func (g *core) hush() {
-	if g.voice.until > rl.GetTime() && g.voice.playing != nil {
+	if g.voice.until > look.Seconds() && g.voice.playing != nil {
 		g.voice.playing.Stop()
 	}
 	g.voice.queue, g.voice.timed, g.voice.later, g.voice.until = nil, nil, nil, 0
@@ -480,12 +482,12 @@ func voiceTexts(l *localization.Language) []string {
 	}
 	for _, s := range blitzLadder {
 		for _, i := range s {
-			lines = append(lines, "Nytt: "+shapes[kindInterval][i].name)
+			lines = append(lines, "Nytt: "+drill.Shapes[drill.KindInterval][i].Name)
 		}
 	}
-	for k := range shapes {
-		for _, s := range shapes[k] {
-			lines = append(lines, s.name)
+	for k := range drill.Shapes {
+		for _, s := range drill.Shapes[k] {
+			lines = append(lines, s.Name)
 		}
 	}
 	// the words of the interval names, one by one, in both languages: said a
@@ -497,8 +499,8 @@ func voiceTexts(l *localization.Language) []string {
 		both = []*localization.Language{localization.English}
 	}
 	for _, in := range both {
-		for _, s := range shapes[kindInterval] {
-			words := strings.Fields(in.Tr(s.name))
+		for _, s := range drill.Shapes[drill.KindInterval] {
+			words := strings.Fields(in.Tr(s.Name))
 			lines = append(lines, words...)
 			for j, w := range words {
 				if f := fallWord(w, j, len(words)); f != w {
@@ -614,8 +616,8 @@ func IntervalWords() map[string]bool {
 	out := map[string]bool{}
 	for _, in := range []*localization.Language{localization.Nynorsk,
 		localization.Bokmal} {
-		for _, s := range shapes[kindInterval] {
-			for _, w := range strings.Fields(in.Tr(s.name)) {
+		for _, s := range drill.Shapes[drill.KindInterval] {
+			for _, w := range strings.Fields(in.Tr(s.Name)) {
 				out[strings.ToLower(w)] = true
 				for _, p := range strings.Fields(pronounced(capital(w) + ".")) {
 					out[strings.ToLower(strings.TrimRight(p, ".,!?"))] = true
@@ -625,6 +627,3 @@ func IntervalWords() map[string]bool {
 	}
 	return out
 }
-
-// BuildShapes makes the interval names known without opening a window.
-func BuildShapes(loc *localization.Localization) { buildShapes(loc) }

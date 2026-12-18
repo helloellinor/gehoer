@@ -1,6 +1,8 @@
 package game
 
 import (
+	"gehoer/internal/control"
+	"gehoer/internal/look"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -13,6 +15,9 @@ var (
 	thwockClip *sound.Clip
 	thwocked   bool // this frame has had its thwock
 )
+
+// every button pressed sounds the thwock
+func init() { control.Click = thwock }
 
 // keyHeard: some screen took a key pressed this frame (keyHit).
 var keyHeard bool
@@ -38,7 +43,7 @@ func keyHit(k int32) bool {
 func keyThwock() {
 	heard := keyHeard || Typing()
 	keyHeard = false
-	if touch {
+	if look.Touch {
 		return
 	}
 	for k := int32(rl.KeySpace); k <= rl.KeyKpEqual; k++ {

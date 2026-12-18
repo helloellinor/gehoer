@@ -1,6 +1,9 @@
 package game
 
 import (
+	"gehoer/internal/look"
+	"gehoer/internal/material"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -38,10 +41,10 @@ varying vec4 fragColor;
 
 // sparkSources are the vertex and fragment shaders for this platform.
 func sparkSources() (vs, fs string) {
-	if glES {
+	if look.GLES {
 		return bandVertES, sparkHeadES + sparkFrag
 	}
-	return bandVert33, puffHead33 + sparkFrag
+	return bandVert33, material.PuffHead33 + sparkFrag
 }
 
 // dot is one spark to draw: its middle, its radius, its colour.
@@ -55,7 +58,7 @@ var dots []dot
 
 // dotBox is how far the square round a spark of radius r reaches, in
 // units of r: a pixel past its edge, for the soft edge.
-func dotBox(r float32) float32 { return (r + max(1, puffPx())) / r }
+func dotBox(r float32) float32 { return (r + max(1, material.PuffPx())) / r }
 
 // drawDots draws the gathered sparks, with the shader if it could be
 // loaded, else as circles.

@@ -1,6 +1,11 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // core is what every screen shares: the kit, what is saved, and where
 // the game stands. A method on core cannot reach the exercise: its
@@ -10,15 +15,16 @@ import rl "github.com/gen2brain/raylib-go/raylib"
 type core struct {
 	kit
 
-	programs []Program
-	groups   []Group // the home cards with programs
-	progress *progress
-	cards    *cardStore
+	programs []drill.Program
+	groups   []drill.Group // the home cards with programs
+	progress *drill.Progress
+	cards    *drill.CardStore
 	// mastery: every answer to each shape, for the medals (collection.go)
 	mastery map[string]*mastery
 
 	screen screen
-	group  int // the group whose page is open
+	list   control.List // the scrolling rows of a menu page (scroll.go)
+	group  int          // the group whose page is open
 	// homeGroup: the group whose own home shows its programs as
 	// cards, or -1 for the home screen itself
 	homeGroup int
@@ -33,7 +39,7 @@ type core struct {
 // statsPage is the statistics screen: core, and its own numbers.
 type statsPage struct {
 	*core
-	stats statistics // read from the answer log when it opens
+	stats drill.Statistics // read from the answer log when it opens
 }
 
 // rhythmPage is the rhythm exercise (rhythm.go): core, and its own run.
@@ -48,3 +54,22 @@ func (g *Game) wire() *Game {
 	g.rhythmPage.core = &g.core
 	return g
 }
+
+// rhythmAt reports whether program p (p < 0: the open group's free
+// practice) is rhythm.
+func (g *core) rhythmAt(p int) bool {
+	if p < 0 {
+		return g.groups[g.group].Kind == drill.KindRhythm
+	}
+	return g.programs[p].Kind == drill.KindRhythm
+}
+
+// silent reports whether the open program is read in silence: the notes
+// are shown and nothing sounds until the answer (intervallbestemmelse).
+func (g *Game) silent() bool {
+	return g.program >= 0 && g.programs[g.program].Silent
+}
+
+// shown reports whether the notes may be written before the answer: the
+// read (augmented/diminished) lessons, and the silent programs.
+func (g *Game) shown() bool { return g.lesson.Written() || g.silent() }

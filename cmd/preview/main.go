@@ -7,8 +7,12 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"time"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
+	"gehoer/internal/piano"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -35,10 +39,10 @@ func main() {
 	prefix := "liggjande-"
 	if !mac {
 		// the window is drawn at twice its size on a Retina screen
-		game.WindowSize = func() (float32, float32) { return float32(rl.GetRenderWidth()), float32(rl.GetRenderHeight()) }
-		game.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
+		look.WindowSize = func() (float32, float32) { return float32(rl.GetRenderWidth()), float32(rl.GetRenderHeight()) }
+		look.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
 		// the phone's screen corners: a radius of 100 pixels
-		game.ScreenCorner = func() float32 { return 100 }
+		look.ScreenCorner = func() float32 { return 100 }
 		// the camera hole of the phone, upright: at the top, left of the middle
 		game.Cutout = func() [4]float32 {
 			if upright {
@@ -50,11 +54,19 @@ func main() {
 		prefix = "mac-"
 	}
 	if os.Getenv("PREVIEW_PIANO") != "" {
-		game.PianoLook = 1 // the proposal: plastic keys, grained wood
+		piano.Look = 1 // the proposal: plastic keys, grained wood
 	}
 	if os.Getenv("PREVIEW_DARK") != "" {
-		game.DarkMode = func() bool { return true } // the dark theme
+		look.DarkMode = func() bool { return true } // the dark theme
 	}
+	// a clock of its own that moves one frame per frame drawn, so the
+	// same screen gives the same picture on every run
+	clock := 10.0
+	look.Seconds = func() float64 { return clock }
+	look.FrameSeconds = func() float32 { return 1.0 / 60 }
+	// and a date of its own, for the days of the statistics
+	day := time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local)
+	drill.Now = func() time.Time { return day }
 	game.FitScreen()
 	g := game.New()
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
@@ -66,6 +78,7 @@ func main() {
 			game.FitScreen()
 			g.RenderPiano()
 			g.Draw()
+			clock += 1.0 / 60
 		}
 		img := rl.LoadImageFromScreen()
 		rl.ExportImage(*img, filepath.Join(out, prefix+name))
@@ -179,7 +192,7 @@ func main() {
 	// PREVIEW_WAITS=1: the pictures worked out on the way, which the
 	// build did not bake: each is a wait the first time it is shown
 	if os.Getenv("PREVIEW_WAITS") != "" {
-		for _, l := range game.WorkedOut() {
+		for _, l := range look.WorkedOut() {
 			println("computed:", l)
 		}
 	}

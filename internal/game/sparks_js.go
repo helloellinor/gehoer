@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/look"
 	"syscall/js"
 	"unsafe"
 )
@@ -48,7 +49,7 @@ func drawDotsShader() bool {
 		sparkCap = max(len(sparkNums), 2*sparkCap, 512)
 		sparkBuf = js.Global().Call("gehoerGnistBuffer", sparkCap)
 	}
-	flushFans() // what was gathered so far lies under them
+	look.FlushFans() // what was gathered so far lies under them
 	toJS(sparkBuf, unsafe.Slice(
 		(*byte)(unsafe.Pointer(&sparkNums[0])), 4*len(sparkNums)))
 	sparkJS.Invoke(len(dots))

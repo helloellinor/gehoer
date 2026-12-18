@@ -1,6 +1,8 @@
 package game
 
 import (
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"image/color"
 	"math"
 
@@ -21,8 +23,8 @@ type puffed struct {
 // as many as the screen shows, so it is drawn pixel for pixel, never
 // shrunk through blurred mipmaps (at a fixed 2 it was softer than the rest).
 func logoK() float32 {
-	scale, _ := viewScale()
-	return max(1, scale*DrawScale())
+	scale, _ := look.ViewScale()
+	return max(1, scale*look.DrawScale())
 }
 
 // puffyLogo gives the puffed name for a size, painting it the first time.
@@ -34,8 +36,8 @@ func (g *kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 	// painted at twice the screen's pixels, then halved by averaging: as
 	// smooth as before, and as sharp as the screen can show
 	k := 2 * logoK()
-	key := [3]float32{size * k, textScale(), float32(uint32(color.R)<<16 | uint32(color.G)<<8 | uint32(color.B))}
-	if darkTheme {
+	key := [3]float32{size * k, look.TextScale(), float32(uint32(color.R)<<16 | uint32(color.G)<<8 | uint32(color.B))}
+	if look.Dark {
 		key[1] = -key[1] // shaded otherwise in the dark
 	}
 	if p, ok := g.logoCache[key]; ok {
@@ -67,14 +69,14 @@ func (g *kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 		return cover
 	}
 	// in satin metal (satin.go); color only names the theme now
-	clef := metalPixels(coverOf(func(img *rl.Image) {
+	clef := material.MetalPixels(coverOf(func(img *rl.Image) {
 		for _, d := range []float32{-parts.bold, -parts.bold / 2, 0, parts.bold / 2, parts.bold} {
 			paintGlyphs(img, g.clefBig, []rune{0xE050}, rl.NewVector2(parts.clef.X+d+dx, parts.clef.Y+dy), parts.clefSize)
 		}
-	}), W, H, space*0.35, smooth, homeMetal)
-	px := metalPixels(coverOf(func(img *rl.Image) {
+	}), W, H, space*0.35, smooth, material.HomeMetal)
+	px := material.MetalPixels(coverOf(func(img *rl.Image) {
 		paintGlyphs(img, g.logoBig, []rune("ehør"), rl.NewVector2(parts.text.X+dx, parts.text.Y+dy), parts.textSize)
-	}), W, H, space*0.6, smooth, homeMetal)
+	}), W, H, space*0.6, smooth, material.HomeMetal)
 	for i, c := range px {
 		// the letters over the clef, by their coverage
 		a := float64(c.A) / 255
@@ -85,7 +87,7 @@ func (g *kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 	// where it lies, in canvas units, from the name's (x, baseline)
 	at := rl.NewRectangle(-dx/k, -dy/k, float32(W)/k, float32(H)/k)
 	px, W, H = halve(px, W, H)
-	tex := pixelTexture(W, H, px)
+	tex := look.PixelTexture(W, H, px)
 	rl.SetTextureFilter(tex, rl.FilterBilinear) // drawn about pixel for pixel
 	rl.SetTextureWrap(tex, rl.WrapClamp)
 	p := puffed{tex: tex, at: at}
@@ -206,18 +208,18 @@ func puffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Col
 	// light one (the dark theme's grey, white letters) is shaded both ways,
 	// as the sugar is. By the ink, not the theme: white letters in the
 	// light theme would else be white all over.
-	shades := [][3]float64{light(ink, 0), light(ink, 0.04), light(ink, 0.16), light(ink, 0.34)}
+	shades := [][3]float64{material.Light(ink, 0), material.Light(ink, 0.04), material.Light(ink, 0.16), material.Light(ink, 0.34)}
 	if lum := 0.2126*float64(ink.R) + 0.7152*float64(ink.G) + 0.0722*float64(ink.B); lum >= 100 {
-		shades = [][3]float64{dark(ink, 0.42), dark(ink, 0.12), light(ink, 0), light(ink, 0.3)}
+		shades = [][3]float64{material.Dark(ink, 0.42), material.Dark(ink, 0.12), material.Light(ink, 0), material.Light(ink, 0.3)}
 	}
-	px := blankPixels(W, H, rl.NewColor(ink.R, ink.G, ink.B, 0))
+	px := look.BlankPixels(W, H, rl.NewColor(ink.R, ink.G, ink.B, 0))
 	for y := 0; y < H; y++ {
 		for x := 0; x < W; x++ {
 			i := y*W + x
 			if cover[i] <= 0 {
 				continue
 			}
-			col := light(ink, 0)
+			col := material.Light(ink, 0)
 			if mask[i] {
 				gx := (at(x+1, y) - at(x-1, y)) / 2
 				gy := (at(x, y+1) - at(x, y-1)) / 2
@@ -226,7 +228,7 @@ func puffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Col
 				nx, ny, nz = nx/nl, ny/nl, nz/nl
 				diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
 				spec := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), 50)
-				col = ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
+				col = material.Ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
 				back := math.Max(0, ny) * (1 - nz) * 0.18
 				for c := range col {
 					col[c] += (1 - col[c]) * (spec*0.8 + back)

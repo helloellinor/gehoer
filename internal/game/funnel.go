@@ -6,8 +6,7 @@ package game
 
 import (
 	"gehoer/internal/funnel"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
+	"gehoer/internal/look"
 )
 
 // screenNames are the screens as the funnel sends them; the server
@@ -41,7 +40,7 @@ func (g *Game) markFunnel() {
 		f.told, f.shown = true, g.screen
 		funnel.Mark("screen:"+screenNames[g.screen], 0)
 	}
-	now := rl.GetTime()
+	now := look.Seconds()
 	switch {
 	case f.frames == 0 || now-f.last > 0.5:
 		f.from, f.frames = now, 0

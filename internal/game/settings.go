@@ -3,9 +3,12 @@ package game
 import (
 	"fmt"
 	"math"
-	"time"
 
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -23,7 +26,7 @@ func (g *core) toggleLang() {
 	// clear is taken by the game's own (clear in view.go)
 	wrapped = map[lineKey][]string{}
 	g.progress.Lang = g.tongue.Name
-	g.progress.save()
+	g.progress.Save()
 }
 
 // The buttons of the home header, and the settings page behind the gear.
@@ -34,19 +37,19 @@ func (g *core) toggleLang() {
 // homeColumn is the chip of stars and streak, and the gear under it, upright.
 func (g *core) homeColumn() (info, gear rl.Rectangle) {
 	h, _ := g.homeHeader()
-	chipH := h.back.rect.Height
+	chipH := h.back.Rect.Height
 	stars := g.widthIn(g.digitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
 	streak := g.widthIn(g.digitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
-	w := max(stars, streak) + 2*pad
+	w := max(stars, streak) + 2*look.Pad
 	// up in the top right corner, as far from the top as from the side, its
 	// corner round with the screen's (but never up under the status bar)
 	ih := chipH * 1.7
-	if !portrait() {
+	if !look.Portrait() {
 		// lying down the header is low: the two side by side, in one row
-		w, ih = stars+streak+3*pad, chipH
+		w, ih = stars+streak+3*look.Pad, chipH
 	}
-	top := h.back.rect.Y
-	if !portrait() {
+	top := h.back.Rect.Y
+	if !look.Portrait() {
 		// lying down, the chip rests on the staff's second line from the
 		// bottom: its lower edge, the green bar, flush with that line's
 		// lower edge, so no line shows under the green
@@ -55,28 +58,25 @@ func (g *core) homeColumn() (info, gear rl.Rectangle) {
 		line := base - g.gehorSpace(gehorSize()) + g.staffThick()/2
 		top = float32(math.Round(float64(line - ih)))
 	}
-	info = nudged("info", rl.NewRectangle(ScreenWidth-pad-w, top, w, ih))
-	gear = rl.NewRectangle(ScreenWidth-pad-chipH, info.Y+info.Height+pad, chipH, chipH)
-	if !portrait() {
+	info = nudged("info", rl.NewRectangle(look.ScreenWidth-look.Pad-w, top, w, ih))
+	gear = rl.NewRectangle(look.ScreenWidth-look.Pad-chipH, info.Y+info.Height+look.Pad, chipH, chipH)
+	if !look.Portrait() {
 		// lying down there is no room under it: the gear stands beside it,
 		// in the header, at its middle
-		gear = rl.NewRectangle(info.X-pad-chipH, info.Y+(info.Height-chipH)/2, chipH, chipH)
+		gear = rl.NewRectangle(info.X-look.Pad-chipH, info.Y+(info.Height-chipH)/2, chipH, chipH)
 	}
 	gear = nudged("innstillingar", gear)
 	return
 }
 
-// gearHub is the share of a hub gear's radius that is its hole.
-const gearHub = 0.56
-
 // gearButton opens the settings.
-func (g *core) gearButton() button {
+func (g *core) gearButton() control.Button {
 	switch {
-	case !touch:
-		return button{rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
+	case !look.Touch:
+		return control.Button{Rect: g.macGearRect()} // drawn with the row, in drawMacHomeStatus
 	default:
 		_, gear := g.homeColumn()
-		return button{rect: gear, corners: corners{small, small, small, small}, onPanel: true}
+		return control.Button{Rect: gear, Corners: look.Corners{look.Small, look.Small, look.Small, look.Small}, OnPanel: true}
 	}
 }
 
@@ -84,81 +84,81 @@ func (g *core) gearButton() button {
 func (g *core) drawGear() {
 	b := g.gearButton()
 	// a round button, the cog in it
-	k := min(b.rect.Width, b.rect.Height) / 2
-	b.corners = corners{k, k, k, k}
-	fill := colKey
-	if hovered(b) {
-		fill = colHover
+	k := min(b.Rect.Width, b.Rect.Height) / 2
+	b.Corners = look.Corners{k, k, k, k}
+	fill := look.KeyFill
+	if control.Hovered(b) {
+		fill = look.HoverFill
 	}
-	down := held(b)
-	drawPuffy(b.rect, b.corners, fill, down)
+	down := control.Held(b)
+	material.DrawPuffy(b.Rect, b.Corners, fill, down)
 	if down {
-		b.rect.Y += sink
+		b.Rect.Y += material.Sink
 	}
-	r := min(b.rect.Width, b.rect.Height) * 0.3
-	drawSugar(b.rect.X+b.rect.Width/2, b.rect.Y+b.rect.Height/2, r, sugarKey{filled: true, gear: true, satin: homeMetal}, rl.White)
+	r := min(b.Rect.Width, b.Rect.Height) * 0.3
+	material.DrawSugar(b.Rect.X+b.Rect.Width/2, b.Rect.Y+b.Rect.Height/2, r, material.SugarKey{Filled: true, Gear: true, Satin: material.HomeMetal}, rl.White)
 }
 
 // drawInfoChip draws the stars and the streak as one chip with two rows;
 // its bottom edge is the day's goal.
 func (g *core) drawInfoChip(r rl.Rectangle) {
 	p := g.progress
-	p.rollDay()
-	c := corners{small, fit(pad), small, small}
-	drawPuffy(r, c, colKey, false)
+	p.RollDay()
+	c := look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}
+	material.DrawPuffy(r, c, look.KeyFill, false)
 	rowH := r.Height / 2
-	ts := textScale()
+	ts := look.TextScale()
 	// the stars
 	sr := float32(12) * ts
-	x, cy := r.X+pad+sr, r.Y+rowH*0.55
-	oneRow := !portrait()
+	x, cy := r.X+look.Pad+sr, r.Y+rowH*0.55
+	oneRow := !look.Portrait()
 	if oneRow {
 		cy = r.Y + r.Height/2
 	}
 	// the same star as the lesson page's chip (drawStarChip)
 	drawStarOf(x, cy, sr, p.Stars)
 	stars := fmt.Sprint(p.Stars)
-	g.digits(stars, x+sr+12, cy-30*ts/2, 30, colInk)
+	g.digits(stars, x+sr+12, cy-30*ts/2, 30, look.Ink)
 	// the streak: under the stars, or lying down after them
 	fr := float32(12) * ts
 	cy = r.Y + rowH*1.35
 	if oneRow {
 		cy = r.Y + r.Height/2
-		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + pad + fr
+		x += sr + 12 + g.widthIn(g.digitFont, stars, 30) + look.Pad + fr
 	}
-	drawSugar(x, cy, fr, sugarKey{c: colFlame, filled: p.playedToday(), flame: true}, rl.White)
-	if p.playedToday() {
-		drawSugar(x, cy, fr, sugarKey{c: colFlameCore, filled: true, flame: true, core: true}, rl.White)
+	material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlame, Filled: p.PlayedToday(), Flame: true}, rl.White)
+	if p.PlayedToday() {
+		material.DrawSugar(x, cy, fr, material.SugarKey{Colour: colFlameCore, Filled: true, Flame: true, Core: true}, rl.White)
 	}
-	ink := colInk
+	ink := look.Ink
 	days := fmt.Sprint(p.StreakDays)
 	nx := x + fr + 12
 	g.digits(days, nx, cy-30*ts/2, 30, ink)
-	drawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, colRight) // as thin as the staff it stands on
+	look.DrawBand(r, c, g.staffThick(), float32(min(p.GoalDone, dailyGoal))/dailyGoal, look.Right) // as thin as the staff it stands on
 }
 
 // ---- the settings page ----
 
 // settingRows are the rows of the settings page.
 // They follow the lesson list's pattern (draw.go, rowControl).
-func (g *core) settingRows() []button { return g.settingRowsAt(scroll.off) }
+func (g *core) settingRows() []control.Button { return g.settingRowsAt(g.list.Off()) }
 
 // settingRowsAt lays out the rows pushed up by off (with fingers they
 // scroll, as the lessons do: scroll.go).
-func (g *core) settingRowsAt(off float32) []button {
-	var rows []button
+func (g *core) settingRowsAt(off float32) []control.Button {
+	var rows []control.Button
 	labels := []string{"Språk", "Stemme", "Risting", "Påminning", "Høyr skilnaden"}
-	if !touch {
+	if !look.Touch {
 		labels = append(labels, "Tangentnamn") // the names on the keys, to type: only with a keyboard
 	}
 	for i, label := range labels {
-		r := rl.NewRectangle(margin, macRowTop-off+float32(i)*macRowStep, ScreenWidth-2*margin, macRowH)
-		if touch {
+		r := rl.NewRectangle(look.Margin, macRowTop-off+float32(i)*macRowStep, look.ScreenWidth-2*look.Margin, macRowH)
+		if look.Touch {
 			// as high as a lesson's row, so the two pages read as one
 			area := menuArea()
-			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+pad), area.Width, menuRowH)
+			r = rl.NewRectangle(area.X, area.Y-off+float32(i)*(menuRowH+look.Pad), area.Width, menuRowH)
 		}
-		rows = append(rows, button{rect: r, label: label, corners: rowCorners(r)})
+		rows = append(rows, control.Button{Rect: r, Label: label, Corners: rowCorners(r)})
 	}
 	return rows
 }
@@ -186,54 +186,54 @@ func (g *core) settingValue(i int) string {
 }
 
 func (g *core) drawSettings() {
-	if touch {
+	if look.Touch {
 		// the header last, over what has scrolled up under it
 		defer g.drawMenuHeader("Innstillingar", "", true)
 		defer coverAboveList()
 	} else {
 		// the title last, over what has scrolled up under it
-		defer g.drawEscUnder(margin, macMenuEscY(g.titleFont))
-		defer g.title("Innstillingar", margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, colInk)
+		defer g.drawEscUnder(look.Margin, macMenuEscY(g.titleFont))
+		defer g.title("Innstillingar", look.Margin, macTitleY(g.titleFont, macMenuTitle), macMenuTitle, look.Ink)
 		defer coverAboveList()
 	}
 	rows := g.settingRows()
 	for i, b := range rows {
-		over := hovered(b) && !scroll.scrolling()
-		fill := colButton
+		over := control.Hovered(b) && !g.list.Scrolling()
+		fill := look.ButtonFill
 		if over {
-			fill = colHover
+			fill = look.HoverFill
 		}
-		down := over && held(b)
-		drawPuffy(b.rect, b.corners, fill, down)
+		down := over && control.Held(b)
+		material.DrawPuffy(b.Rect, b.Corners, fill, down)
 		if down {
-			b.rect.Y += sink
+			b.Rect.Y += material.Sink
 		}
-		ts := textScale()
+		ts := look.TextScale()
 		// the label where a lesson's number stands, in the lesson's type
 		// its capitals on the row's middle
-		g.text(b.label, b.rect.X+18, b.rect.Y+b.rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, colInk)
+		g.text(b.Label, b.Rect.X+18, b.Rect.Y+b.Rect.Height/2-g.capOffsetIn(g.textFont, 20)-g.capHeight(g.textFont, 20)/2, 20, look.Ink)
 		// the value in a window cut into the row at its right end, where a
 		// lesson has «Lytt», the same size; the window's ground is the
 		// indicator: green when on, an empty well when off
-		win, wc := rowControl(b.rect)
+		win, wc := rowControl(b.Rect)
 		v := g.settingValue(i)
 		// as the back button: the light colour of a thing on a panel
-		fill, ink := mix(colKey, rl.Black, pressedDarken), colInk
+		fill, ink := look.Mix(look.KeyFill, rl.Black, material.PressedDarken), look.Ink
 		switch v {
 		case "På":
-			fill, ink = colRight, colWhite
+			fill, ink = look.Right, look.White
 		case "Av":
-			ink = colMuted
+			ink = look.Muted
 		}
-		drawCutout(win, wc, fill)
+		material.DrawCutout(win, wc, fill)
 		size := controlSize()
 		g.centredIn(g.buttonFont, v, win.X+win.Width/2,
 			win.Y+(win.Height-size*ts)/2, size, ink)
 	}
 	// the version, small and dim under the rows, where it is set
 	if Version != "" && len(rows) > 0 {
-		last := rows[len(rows)-1].rect
-		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*pad, 18, colMuted)
+		last := rows[len(rows)-1].Rect
+		g.textCentered("Versjon "+Version, last.X+last.Width/2, last.Y+last.Height+2*look.Pad, 18, look.Muted)
 	}
 }
 
@@ -247,7 +247,7 @@ func (g *core) updateSettings() {
 		return
 	}
 	for i, b := range g.settingRows() {
-		if !chosen(b) {
+		if !g.list.Chosen(b) {
 			continue
 		}
 		switch i {
@@ -264,14 +264,14 @@ func (g *core) updateSettings() {
 			buzz(hapticTick) // so you feel it come back
 		case 3:
 			g.progress.RemindOff = !g.progress.RemindOff
-			g.progress.save()
+			g.progress.Save()
 			g.scheduleReminder()
 		case 4:
 			g.progress.CompareOff = !g.progress.CompareOff
 		case 5:
 			g.progress.KeyNamesOff = !g.progress.KeyNamesOff
 		}
-		g.progress.save()
+		g.progress.Save()
 	}
 }
 
@@ -279,7 +279,7 @@ func (g *core) updateSettings() {
 func (g *Game) PreviewSettings() { g.screen = screenSettings }
 
 // reviewReady reports whether any card is due, so repetition can start.
-func (g *core) reviewReady() bool { return g.cards.dueCount(time.Now()) > 0 }
+func (g *core) reviewReady() bool { return g.cards.DueCount(drill.Now()) > 0 }
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {
