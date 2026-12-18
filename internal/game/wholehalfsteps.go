@@ -42,7 +42,7 @@ type stepQ struct {
 // Lesson n: 0 in the G clef, 1 in the F clef, 2 either, drawn anew.
 func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.kind = kindInterval
+	g.kind = KindInterval
 	g.step = stepQ{}
 	g.screen = screenStep
 	g.newStepQ()

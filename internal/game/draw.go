@@ -167,7 +167,7 @@ func (g *Game) macColumnsNow() int {
 		w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*buttonGap) / float32(cols)
 		fits := true
 		for i := 0; i < n && fits; i++ {
-			fits = g.widthIn(g.buttonFont, g.tr(g.shapeOf(i).name), 24) <= w-20
+			fits = g.widthIn(g.buttonFont, g.tr(g.shapeOf(i).Name), 24) <= w-20
 		}
 		if fits {
 			return cols
@@ -201,14 +201,14 @@ func (g *Game) choiceButtons() []control.Button {
 		b := control.Button{
 			Rect:  rl.NewRectangle(left+float32(i%cols)*(w+gap), top+float32(row)*(h+gap), w, h),
 			Label: g.choiceLabel(i),
-			Key:   g.shapeOf(i).key,
+			Key:   g.shapeOf(i).Key,
 		}
 		if look.Touch {
 			b.Rect, b.OnPanel, b.Corners = phone[i], true, look.Corners{look.Small, look.Small, look.Small, look.Small}
 		}
-		if g.kind == kindDegree {
+		if g.kind == KindDegree {
 			b.Key = fmt.Sprint(g.lesson.Choices[i] + 1) // the degree's number
-		} else if g.kind != kindInterval && i < 10 {
+		} else if g.kind != KindInterval && i < 10 {
 			b.Key = fmt.Sprint((i + 1) % 10)
 		}
 		out = append(out, b)
@@ -552,7 +552,7 @@ func (g *Game) drawProgram() {
 			questions = p.Lessons[i].Questions
 		}
 		g.questionCount(questions, cardsX, cy, 20)
-		if best, tried := g.progress.best(p.ID, i); tried {
+		if best, tried := g.progress.BestScore(p.ID, i); tried {
 			r := g.capHeight(g.textFont, 20) * 0.6
 			sx := cardsX - 20 - (2*r + 8 + g.widthIn(g.digitFont, "100%", 20))
 			c := look.Wrong
@@ -610,7 +610,7 @@ func (g *core) lessonFacts(prog string, i int, x, cy, size float32, draw bool) f
 	if draw {
 		g.questionCount(questions, x, cy, size)
 	}
-	best, tried := g.progress.best(prog, i)
+	best, tried := g.progress.BestScore(prog, i)
 	if !tried {
 		return w
 	}
@@ -768,7 +768,7 @@ func (g *Game) drawReviewDone() {
 	if look.Touch {
 		control.Draw(g, backButton, look.ButtonFill, look.Ink, true)
 	}
-	if g.cards.count() == 0 {
+	if g.cards.Count() == 0 {
 		g.textCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)
 		g.textCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", look.ScreenWidth/2, 350, 22, look.Muted)
 		return
@@ -780,8 +780,8 @@ func (g *Game) drawReviewDone() {
 			g.right, g.total)
 		g.textCentered(done, look.ScreenWidth/2, 330, 26, look.Ink)
 	}
-	if soonest, ok := g.cards.soonest(); ok {
-		g.textCentered("Neste kort er klart "+inWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
+	if soonest, ok := g.cards.Soonest(); ok {
+		g.textCentered("Neste kort er klart "+InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
 	}
 }
 

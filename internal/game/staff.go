@@ -23,7 +23,7 @@ func (g *Game) staffWidth() float32 {
 		return honestWidth // the tone ladder's scale, C4..C5
 	}
 	width := float32(440)
-	if g.style != styleTogether {
+	if g.style != StyleTogether {
 		spacing := [...]float32{130, 92, 64, 130}[g.kind]
 		width = max(width, lead+float32(len(g.order()))*spacing+g.compareRoom())
 	}
@@ -33,7 +33,7 @@ func (g *Game) staffWidth() float32 {
 func (g *Game) drawStaff() {
 	e := g.engraver
 	buf := g.buffer
-	together := g.style == styleTogether
+	together := g.style == StyleTogether
 	spacing := [...]float32{130, 92, 64, 130}[g.kind]
 
 	const lead = 170 // from the start of the staff to the first notehead
@@ -195,7 +195,7 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 		return n
 	}
 	var out []staffNote
-	if g.style == styleTogether {
+	if g.style == StyleTogether {
 		var col []staffNote
 		for i, t := range right {
 			col = append(col, note(t, i, look.NoteRight))
@@ -211,7 +211,7 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 	wayX := float32(-1) // tonetrinn: the column of the tone asked, where the way home is flashed
 	for i := range max(len(right), len(wrong)) {
 		var col []staffNote
-		if i == 1 && g.kind == kindDegree {
+		if i == 1 && g.kind == KindDegree {
 			wayX = x
 		}
 		if i < len(right) {
@@ -239,7 +239,7 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 		out = append(out, setColumn(col, x, headWidth)...)
 		x += spacing
 	}
-	if g.kind == kindDegree && g.revealed() && wayX >= 0 {
+	if g.kind == KindDegree && g.revealed() && wayX >= 0 {
 		// tonetrinn: the tones of the way home, flashed over the column of
 		// the tone asked as they sound, stepping up or down to the tonic;
 		// in gold, neutral: they only show the way
@@ -302,7 +302,7 @@ func (g *Game) compareRoom() float32 {
 	if g.chosen >= len(g.lesson.Choices) {
 		return 0 // an answer left from a lesson with more choices
 	}
-	if g.style == styleTogether || !g.revealed() || g.chosen < 0 || g.chosen == g.q.choice || g.engraver == nil {
+	if g.style == StyleTogether || !g.revealed() || g.chosen < 0 || g.chosen == g.q.choice || g.engraver == nil {
 		return 0
 	}
 	head := g.engraver.GlyphWidth("noteheadWhole")
@@ -356,7 +356,7 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 		}
 		for i, t := range tones {
 			at := seg.at
-			if g.style != styleTogether {
+			if g.style != StyleTogether {
 				at += float64(i) * toneGap[g.kind]
 			}
 			since := now - at
@@ -366,7 +366,7 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 			// a quick rise, then it fades as the tone dies away
 			a := float32(min(since/0.06, 1) * (1 - since/ringTime))
 			for _, n := range notes {
-				if n.t != t || g.style != styleTogether && n.col != i {
+				if n.t != t || g.style != StyleTogether && n.col != i {
 					continue
 				}
 				// the glow is the note's own colour: green, red, or for the

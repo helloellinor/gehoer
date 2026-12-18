@@ -44,11 +44,11 @@ func stillNorwegian(s string) string {
 
 // TestEnglish: every name, lesson and voice line comes out in English.
 func TestEnglish(t *testing.T) {
-	buildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
 	var texts []string
-	ps := buildPrograms()
+	ps := BuildPrograms()
 	// home cards and their headings
-	for _, g := range buildGroups(ps) {
+	for _, g := range BuildGroups(ps) {
 		texts = append(texts, g.Title, g.About)
 		texts = append(texts, g.Headings...)
 	}
@@ -58,9 +58,9 @@ func TestEnglish(t *testing.T) {
 			texts = append(texts, l.Title)
 		}
 	}
-	for k := range shapes {
-		for _, s := range shapes[k] {
-			texts = append(texts, s.name)
+	for k := range Shapes {
+		for _, s := range Shapes[k] {
+			texts = append(texts, s.Name)
 		}
 	}
 	for _, s := range texts {

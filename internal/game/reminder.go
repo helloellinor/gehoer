@@ -14,7 +14,7 @@ const remindQuiet = 30 * time.Minute
 // scheduleReminder sets the reminder for when the next card is due, or
 // takes it away when there are no cards or it is turned off.
 func (g *core) scheduleReminder() {
-	soonest, ok := g.cards.soonest()
+	soonest, ok := g.cards.Soonest()
 	if !ok || g.progress.RemindOff {
 		Remind(time.Time{}, "", "")
 		return

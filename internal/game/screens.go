@@ -106,7 +106,7 @@ func (g *Game) openHomeCard(i int) {
 			g.startReview()
 		}
 	case homeStats:
-		g.stats = g.cards.statistics()
+		g.stats = g.cards.Statistics()
 		g.screen = screenStats
 	case homeCollection:
 		g.screen = screenCollection

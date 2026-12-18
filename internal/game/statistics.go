@@ -28,7 +28,7 @@ func (g *statsPage) drawStats() {
 		area = rl.NewRectangle(look.Margin, macRowTop, look.ScreenWidth-2*look.Margin, look.ScreenHeight-20-macRowTop)
 	}
 	st := g.stats
-	if st.answers == 0 {
+	if st.Answers == 0 {
 		g.text("Ingen svar enno.", area.X, area.Y+10, 22, look.Muted)
 		return
 	}
@@ -37,11 +37,11 @@ func (g *statsPage) drawStats() {
 
 	// the key numbers, a row of tiles
 	right := 0
-	if st.answers > 0 {
-		right = int(math.Round(float64(st.answers-st.wrong) * 100 / float64(st.answers)))
+	if st.Answers > 0 {
+		right = int(math.Round(float64(st.Answers-st.Wrong) * 100 / float64(st.Answers)))
 	}
 	tiles := []struct{ value, label string }{
-		{fmt.Sprint(st.answers), "svar"},
+		{fmt.Sprint(st.Answers), "svar"},
 		{fmt.Sprintf("%d%%", right), "rette"},
 		{fmt.Sprint(g.progress.StreakDays), "dagar på rad"},
 		{fmt.Sprint(g.progress.Stars), "stjerner"},
@@ -76,8 +76,8 @@ func (g *statsPage) drawStats() {
 		half := (area.Width - gap) / 2
 		g.drawIntervalBars(box(bars))
 		g.drawMixups(box(maps))
-		g.drawCounts(box(rl.NewRectangle(area.X, bottom-counts, half, counts)), "Svar dei siste 14 dagane", st.days[:], "i dag")
-		g.drawCounts(box(rl.NewRectangle(area.X+half+gap, bottom-counts, half, counts)), "Svar dei siste 6 månadene", st.months[:], "no")
+		g.drawCounts(box(rl.NewRectangle(area.X, bottom-counts, half, counts)), "Svar dei siste 14 dagane", st.Days[:], "i dag")
+		g.drawCounts(box(rl.NewRectangle(area.X+half+gap, bottom-counts, half, counts)), "Svar dei siste 6 månadene", st.Months[:], "no")
 		return
 	}
 	// lying down: three columns side by side, so the map keeps its size
@@ -92,8 +92,8 @@ func (g *statsPage) drawStats() {
 	half := (h - gap) / 2
 	g.drawIntervalBars(box(rl.NewRectangle(area.X, top, bw, h)))
 	g.drawMixups(box(rl.NewRectangle(area.X+bw+gap, top, mw, h)))
-	g.drawCounts(box(rl.NewRectangle(cx, top, cw, half)), "Svar dei siste 14 dagane", st.days[:], "i dag")
-	g.drawCounts(box(rl.NewRectangle(cx, top+half+gap, cw, half)), "Svar dei siste 6 månadene", st.months[:], "no")
+	g.drawCounts(box(rl.NewRectangle(cx, top, cw, half)), "Svar dei siste 14 dagane", st.Days[:], "i dag")
+	g.drawCounts(box(rl.NewRectangle(cx, top+half+gap, cw, half)), "Svar dei siste 6 månadene", st.Months[:], "no")
 }
 
 // drawIntervalBars shows per interval the share answered right: a thin
@@ -106,19 +106,19 @@ func (g *statsPage) drawIntervalBars(r rl.Rectangle) {
 	rowH := min(40*ts, (r.Y+r.Height-y)/12) // the rows spread over the tile
 	nameW := float32(0)
 	for i := 0; i < 12; i++ {
-		nameW = max(nameW, g.textWidth(shapes[kindInterval][i].name, 15))
+		nameW = max(nameW, g.textWidth(Shapes[KindInterval][i].Name, 15))
 	}
 	valueW := g.textWidth("100%  · 999", 13)
 	trackX := r.X + nameW + 14
 	trackW := r.Width - nameW - 14 - valueW - 14
 	for i := 0; i < 12; i++ {
 		cy := y + float32(i)*rowH + rowH/2
-		g.text(shapes[kindInterval][i].name, r.X, cy-15*ts/2, 15, look.Ink)
+		g.text(Shapes[KindInterval][i].Name, r.X, cy-15*ts/2, 15, look.Ink)
 		track := rl.NewRectangle(trackX, cy-8, trackW, 16)
 		rl.DrawRectangleRounded(track, 1, 8, look.KeyFill) // lighter than the tile it lies on
 		value := "–"
-		if n := st.asked[i]; n > 0 {
-			f := float32(st.got[i]) / float32(n)
+		if n := st.Asked[i]; n > 0 {
+			f := float32(st.Got[i]) / float32(n)
 			if f > 0 {
 				material.DrawSugarBar(rl.NewRectangle(track.X, track.Y, track.Width*f, track.Height), look.Right)
 			}
@@ -165,8 +165,8 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 	most := 0.0
 	for a := 0; a < 12; a++ {
 		for b := 0; b < 12; b++ {
-			if a != b && st.asked[a] > 0 {
-				most = max(most, float64(st.mixed[a][b])/float64(st.asked[a]))
+			if a != b && st.Asked[a] > 0 {
+				most = max(most, float64(st.Mixed[a][b])/float64(st.Asked[a]))
 			}
 		}
 	}
@@ -180,9 +180,9 @@ func (g *statsPage) drawMixups(r rl.Rectangle) {
 				fill = look.Shade(look.ButtonFill, 0.94) // the right answer: not a mix-up
 			}
 			rl.DrawRectangleRounded(c, 0.2, 4, fill)
-			if a != b && st.asked[a] > 0 && st.mixed[a][b] > 0 && most > 0 {
+			if a != b && st.Asked[a] > 0 && st.Mixed[a][b] > 0 && most > 0 {
 				// a red ball, the larger the more often it was taken for it
-				t := float32(float64(st.mixed[a][b]) / float64(st.asked[a]) / most)
+				t := float32(float64(st.Mixed[a][b]) / float64(st.Asked[a]) / most)
 				material.DrawSugarBall(c.X+c.Width/2, c.Y+c.Height/2, c.Width/2*(0.35+0.6*t), look.Wrong, true)
 			}
 		}
@@ -232,8 +232,8 @@ func (g *Game) PreviewStats() {
 		if rand.Float64() < 0.25 {
 			c = (s + 1 + rand.Intn(2)) % 12
 		}
-		g.cards.log(answerRecord{Time: now.Add(-time.Duration(rand.Intn(14*24)) * time.Hour), Kind: int(kindInterval), Shape: s, Chosen: c})
+		g.cards.Log(AnswerRecord{Time: now.Add(-time.Duration(rand.Intn(14*24)) * time.Hour), Kind: int(KindInterval), Shape: s, Chosen: c})
 	}
-	g.stats = g.cards.statistics()
+	g.stats = g.cards.Statistics()
 	g.screen = screenStats
 }

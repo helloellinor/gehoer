@@ -455,7 +455,7 @@ func (g *core) drawHome() {
 			}
 			passed, total := 0, 0
 			for _, q := range progs {
-				passed += g.progress.passed(g.programs[q])
+				passed += g.progress.Passed(g.programs[q])
 				total += len(g.programs[q].Lessons)
 			}
 			look.DrawBand(b.Rect, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
@@ -591,13 +591,13 @@ func (g *core) cardText(i int) (about, status string) {
 		return // the game card draws its own: rank, record and hearts
 	case homeReview:
 		about = "Det du har lært, att før du gløymer det."
-		total := g.cards.count()
-		switch due := g.cards.dueCount(time.Now()); {
+		total := g.cards.Count()
+		switch due := g.cards.DueCount(time.Now()); {
 		case total == 0:
 			status = "Ingen kort enno. Ta ein leksjon først."
 		case due == 0:
-			soonest, _ := g.cards.soonest()
-			status = "Ingenting no. Neste kort " + inWords(soonest) + "."
+			soonest, _ := g.cards.Soonest()
+			status = "Ingenting no. Neste kort " + InWords(soonest) + "."
 		default:
 			// the count says enough: the card is the call
 			about, status = "", fmt.Sprintf("%d kort er klare no", due)
@@ -612,9 +612,9 @@ func (g *core) cardText(i int) (about, status string) {
 	case homeLessons:
 		about = g.programs[p].About
 	case homeFree:
-		about = freeAbout[g.groups[g.homeGroup].Kind]
+		about = FreeAbout[g.groups[g.homeGroup].Kind]
 		if g.groups[g.homeGroup].Circle {
-			about = circleFreeAbout
+			about = CircleFreeAbout
 		}
 	default:
 		about = g.groups[p].About

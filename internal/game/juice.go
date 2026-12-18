@@ -124,7 +124,7 @@ func (g *Game) scoreKey() string {
 	case g.program < 0:
 		return "fri"
 	}
-	return lessonKey(g.programs[g.program].ID, g.lessonNo)
+	return LessonKey(g.programs[g.program].ID, g.lessonNo)
 }
 
 // startRun clears the score for a new lesson or session.
@@ -186,8 +186,8 @@ func (g *Game) gainQuiet(points int, x, y float32, now float64) (line string, on
 		g.blitz.chased = true
 		line, onStart = "Rekordjakt", nil
 	}
-	if !g.progress.recordScore(j.key, j.score) {
-		g.progress.save()
+	if !g.progress.RecordScore(j.key, j.score) {
+		g.progress.Save()
 	}
 	return
 }
@@ -230,8 +230,8 @@ func (g *Game) onRight(choice int, now float64) {
 		j.known = map[int]int{}
 	}
 	rhyme := ""
-	if g.kind == kindInterval && g.tongue != localization.English {
-		rhyme = rhymes[g.shapeOf(g.q.choice).name]
+	if g.kind == KindInterval && g.tongue != localization.English {
+		rhyme = rhymes[g.shapeOf(g.q.choice).Name]
 	}
 	// one thing said before the name, with a comma, never two or three in
 	// a row: a new record, else luck, gold, the rhyme, the chase of the
@@ -320,7 +320,7 @@ func (g *Game) onRight(choice int, now float64) {
 			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 			g.burst(c.X, c.Y, 10, cs, look.Seconds())
 		}
-	case rhyme != "" && (shape == r5 || j.known[shape] < 2):
+	case rhyme != "" && (shape == R5 || j.known[shape] < 2):
 		// ×1: a word rhyming with the name, when the name is said:
 		// «Fint, rein kvint.» always, the others while still new
 		lead = rhyme
@@ -354,7 +354,7 @@ func (g *Game) onRight(choice int, now float64) {
 	switch {
 	case lead != "" && lead == rhyme:
 		// «Ny pers, stor ters.»: said as one sentence with the name
-		g.speak("rim "+g.shapeOf(g.q.choice).name, style, onStart)
+		g.speak("rim "+g.shapeOf(g.q.choice).Name, style, onStart)
 	case lead != "":
 		g.speak("komma "+lead, style, onStart) // «Bra, rein kvint.»
 	}
@@ -365,13 +365,13 @@ func (g *Game) onRight(choice int, now float64) {
 		// the key named as its tonic chord sounds
 		g.nameCircle(max(now+g.voiceAhead(), now+0.15), look.Right)
 		named = false
-	} else if g.kind == kindDegree {
+	} else if g.kind == KindDegree {
 		// no name said whole: the tone goes home to the tonic, each step
 		// named as it sounds
 		g.resolveDegree(g.q.tones[1], max(now+g.voiceAhead(), now+0.15), look.Right)
 		named = false
 	}
-	if g.kind == kindInterval {
+	if g.kind == KindInterval {
 		at := max(now+g.voiceAhead(), now+0.15)
 		for _, t := range g.q.tones {
 			g.player.Load(t.midi)
@@ -379,12 +379,12 @@ func (g *Game) onRight(choice int, now float64) {
 		}
 	}
 	if named {
-		g.speak(g.shapeOf(g.q.choice).name, sayStyle{color: look.Right, size: 40, down: 60})
+		g.speak(g.shapeOf(g.q.choice).Name, sayStyle{color: look.Right, size: 40, down: 60})
 	}
 	if g.mode == modeBlitz {
 		g.blitzRight(now)
 	}
-	if g.kind != kindInterval {
+	if g.kind != KindInterval {
 		j.advanceAt = now + advanceRight*g.pace()
 	}
 }
@@ -415,9 +415,9 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 		// he says so, and the words come as he does
 		g.speak("Kombo broten", sayStyle{color: look.Muted, size: 34})
 	}
-	if g.chosen >= 0 && g.lesson.written() {
+	if g.chosen >= 0 && g.lesson.Written() {
 		// nothing to hear: he names what it was, as the staff shows it
-		g.speak(g.shapeOf(g.q.choice).name, sayStyle{color: look.Right, size: 40, down: 60})
+		g.speak(g.shapeOf(g.q.choice).Name, sayStyle{color: look.Right, size: 40, down: 60})
 	} else if g.chosen >= 0 && !g.progress.CompareOff {
 		g.speak("Høyr skilnaden", sayStyle{color: look.Ink, size: 32, down: 60}) // and then the difference is played
 	}
