@@ -203,6 +203,12 @@ func (g *Game) Close() {
 // testHook lets a build give a test what it needs (internal/game/answerkey_js.go)
 var testHook func(g *Game)
 
+// ticking tells whether a clock runs on the question, Spel's (Run sets
+// it). The Mac's window does not rest then (loop.go): resting, it looks
+// only every lookEvery, and the time ran out up to that much late
+// (Sak 260).
+var ticking = func() bool { return false }
+
 func (g *Game) Run() {
 	if testHook != nil {
 		testHook(g)
@@ -216,6 +222,7 @@ func (g *Game) Run() {
 		return len(g.schedule) > 0 || g.voice.until > now ||
 			g.listenAt > now
 	}
+	ticking = func() bool { return g.deadline() > look.Seconds() }
 	loop(func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
