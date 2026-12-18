@@ -62,7 +62,9 @@ func (g *Game) answer(choice int) {
 	}
 	g.record()
 	g.counted(choice == g.q.choice)
-	if choice != g.q.choice && !(g.mode == modeBlitz && g.blitz.lives <= 0) {
+	// the last life's wrong answer too: the run ends on Neste, after
+	// the difference is heard
+	if choice != g.q.choice {
 		// a wrong answer waits for Neste: that is when the difference is
 		// listened to, as long as it takes (as asked, 2026-12-07); with it
 		// off in the settings, only when asked for (Spel av att)
