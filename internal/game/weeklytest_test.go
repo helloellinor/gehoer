@@ -30,6 +30,7 @@ func weeklyTestTaken() string {
 	defer rl.CloseWindow()
 	FitScreen()
 	g := New()
+	rl.SetMasterVolume(0) // tested, not heard: the user may be playing
 	g.progress.RollDay()
 	g.progress.StreakLast = drill.Today()
 
