@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"strings"
 )
 
@@ -22,13 +21,11 @@ type cSig struct {
 
 var cTypes = map[string]string{}
 
-// readTruth reads clang's declarations of the C functions.
-func readTruth(path string) map[string]cSig {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		fail("%v", err)
-	}
-	lines := strings.Split(string(data), "\n")
+// readTruth reads clang's declarations of the C functions from its IR
+// as text.
+func readTruth(src string) map[string]cSig {
+	cTypes = map[string]string{}
+	lines := strings.Split(src, "\n")
 	for _, l := range lines {
 		if m := typeDef.FindStringSubmatch(l); m != nil {
 			cTypes[m[1]] = m[2]

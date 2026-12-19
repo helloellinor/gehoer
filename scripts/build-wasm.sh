@@ -6,15 +6,50 @@
 # The way: TinyGo writes the game as LLVM bitcode; its data layout and
 # target are set to Emscripten's; irfix (cmd/irfix) mends its calls
 # into C so a struct goes as clang's C does; Emscripten builds raylib
-# and binds it all with the start (web/wasm/). Needs tinygo, emcc.
+# and binds it all with the start (web/wasm/). Needs tinygo and emcc,
+# of the versions in scripts/toolchain.sh.
 set -e
 cd "$(dirname "$0")/.."
+
+# TinyGo and Emscripten of the versions pinned in scripts/toolchain.sh,
+# or stop: another version makes another program than the one tested.
+# TINYWEB_ANY_TOOLCHAIN=1 goes on with whatever is installed.
+. scripts/toolchain.sh
+for tool in tinygo emcc; do
+	command -v $tool >/dev/null || {
+		echo "build-wasm.sh: $tool is not installed" >&2
+		exit 1
+	}
+done
+TINYGO_HAS=$(tinygo version | awk '{print $3}')
+# Homebrew's Emscripten says 7.0.5-git, emsdk's 7.0.5: the same release
+EMSCRIPTEN_HAS=$(emcc -dumpversion)
+EMSCRIPTEN_HAS=${EMSCRIPTEN_HAS%-git}
+pinned() { # pinned <name> <installed> <pinned>
+	[ "$2" = "$3" ] && return
+	if [ -n "$TINYWEB_ANY_TOOLCHAIN" ]; then
+		echo "build-wasm.sh: $1 $2, not $3 as pinned" \
+			"(TINYWEB_ANY_TOOLCHAIN is set)" >&2
+		return
+	fi
+	echo "build-wasm.sh: $1 $2 is installed; the build is pinned to" \
+		"$3 (scripts/toolchain.sh)." >&2
+	echo "Install $1 $3, or set TINYWEB_ANY_TOOLCHAIN=1 to try" \
+		"this one (never for what is published)." >&2
+	exit 1
+}
+pinned TinyGo "$TINYGO_HAS" "$TINYGO_VERSION"
+pinned Emscripten "$EMSCRIPTEN_HAS" "$EMSCRIPTEN_VERSION"
 
 B=build/tinyweb
 OUT=build/tinyweb-ut
 RL=build/raylib-5.5/src
-LLVM=$(dirname "$(readlink -f "$(command -v emcc)")")/../libexec/llvm/bin
-[ -x "$LLVM/llvm-as" ] || LLVM=$(brew --prefix emscripten)/libexec/llvm/bin
+# LLVM's tools of Emscripten's own version (Homebrew or emsdk)
+LLVM=$(em-config LLVM_ROOT)
+[ -x "$LLVM/llvm-as" ] || {
+	echo "build-wasm.sh: no llvm-as in $LLVM (em-config LLVM_ROOT)" >&2
+	exit 1
+}
 T=$(tinygo env TINYGOROOT)
 # TINYWEB_THREADS=1: the sound on a thread of its own (AudioWorklet),
 # its start waited for in main (Asyncify, for these functions only)
@@ -82,7 +117,9 @@ for f in rcore rshapes rtextures rtext utils rmodels raudio; do
 done
 
 # raylib-go as TinyGo can read it: C.bool is a macro to TinyGo, so the
-# five places it is used say C._Bool, C's own type
+# five places it is used say C._Bool, C's own type (fetched first: on a
+# fresh machine the module is not yet in Go's cache)
+go mod download github.com/gen2brain/raylib-go/raylib
 R=$(go list -m -f '{{.Dir}}' github.com/gen2brain/raylib-go/raylib)
 rm -rf build/tinyrl
 cp -R "$R" build/tinyrl
