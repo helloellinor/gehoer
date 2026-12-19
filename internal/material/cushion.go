@@ -100,36 +100,6 @@ func Default() Params {
 	}
 }
 
-// More gives more puff with steps > 0 and less with steps < 0. One step is
-// what the eye can tell apart: deeper first (till it is round), then higher.
-func More(v Params, step float64) Params {
-	if v.Profile == Balloon { // the balloon has no depth, only height
-		v.Height *= math.Pow(1.35, step)
-		return v
-	}
-	for ; step > 0; step-- {
-		k := math.Min(1, step)
-		if v.DepthPx == 0 && v.Depth < 1 {
-			v.Depth = math.Min(1, v.Depth+0.2*k)
-		} else if v.DepthPx > 0 {
-			v.DepthPx *= 1 + 0.25*k
-		} else {
-			v.Height *= 1 + 0.35*k
-		}
-	}
-	for ; step < 0; step++ {
-		k := math.Min(1, -step)
-		if v.Height > 1 {
-			v.Height = math.Max(1, v.Height/(1+0.35*k))
-		} else if v.DepthPx > 0 {
-			v.DepthPx /= 1 + 0.25*k
-		} else {
-			v.Depth = math.Max(0.05, v.Depth-0.2*k)
-		}
-	}
-	return v
-}
-
 // field is the shape as a height field, S × S samples a pixel: what the
 // cushion and the metal share.
 type field struct {

@@ -1,6 +1,6 @@
 // Starts Gehør built with TinyGo and Emscripten (build-wasm.sh),
-// from the same page as the other web build (web/index.html, made into
-// this build's page by cmd/webpage): the program and its files are
+// from the way in (web/index.html, made into the published page by
+// cmd/webpage): the program and its files are
 // fetched with the loading picture's scale following (loading.js), and
 // the picture goes when the game has drawn its first frame.
 

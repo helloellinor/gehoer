@@ -45,6 +45,10 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
+	if order := s.repairReply(accountID, body); order != "" {
+		writeJSON(w, map[string]string{"bot": order}) // repair.go
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

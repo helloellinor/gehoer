@@ -7,8 +7,7 @@ const (
 	MusicFontLoadMultiplier = 8
 	// RaylibFontScaleFactor: raylib font size is the line height (ascent - descent).
 	// Leland has ascent 2012 and descent -2012 on a 1000 unit em, so line height = 4.024 em.
-	RaylibFontScaleFactor    = 4.024
-	GridSpacingInStaffSpaces = 2
+	RaylibFontScaleFactor = 4.024
 
 	// the house fonts of the studio (see the wiki, Stilboka §12)
 	fontDir = "assets/fonts/hus/"
