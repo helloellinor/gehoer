@@ -2,8 +2,11 @@ package drill
 
 import (
 	"encoding/json"
+	"errors"
 	"gehoer/internal/files"
 	"gehoer/internal/localization"
+	"io/fs"
+	"log"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -79,11 +82,23 @@ func LoadProgress() *Progress {
 		return p
 	}
 	p.path = filepath.Join(dir, "gehoer", "framgang.json")
-	if data, err := files.ReadSaved(p.path); err == nil {
-		json.Unmarshal(data, p)
-		if p.Best == nil {
-			p.Best = map[string]int{}
+	// damaged: there is a file, but it could not be read; it is not
+	// written over here, only when the player changes something
+	damaged := false
+	data, err := files.ReadSaved(p.path)
+	switch {
+	case err == nil:
+		if err := json.Unmarshal(data, p); err != nil {
+			damaged = true
+			log.Printf("drill: %s does not parse: %v", p.path, err)
+			backUpDamaged(p.path, data)
 		}
+	case !errors.Is(err, fs.ErrNotExist):
+		damaged = true
+		log.Printf("drill: %v", err)
+	}
+	if p.Best == nil {
+		p.Best = map[string]int{}
 	}
 	if p.Scores == nil {
 		p.Scores = map[string]int{}
@@ -92,11 +107,25 @@ func LoadProgress() *Progress {
 		// records set with points of an older, higher scale cannot be
 		// reached now: they start again, once
 		p.Scores, p.ScoreScale = map[string]int{}, scoreScale
-		if p.path != "" {
+		if p.path != "" && !damaged {
 			p.Save()
 		}
 	}
 	return p
+}
+
+// backUpDamaged keeps a saved file that does not parse as path+".bak",
+// so the player's data is still there when the game later writes the
+// file anew. A .bak already there is kept: it may be the older, better
+// one.
+func backUpDamaged(path string, data []byte) {
+	bak := path + ".bak"
+	if _, err := files.ReadSaved(bak); !errors.Is(err, fs.ErrNotExist) {
+		return
+	}
+	if err := files.WriteSaved(bak, data); err != nil {
+		log.Printf("drill: keeping %s: %v", bak, err)
+	}
 }
 
 // scoreScale is the scale points are counted in now: 2 since 2026-12-11
@@ -169,8 +198,12 @@ func (p *Progress) Save() {
 func (p *Progress) Version() int { return p.version }
 
 func (p *Progress) writeNow() {
-	if data, err := json.MarshalIndent(p, "", "  "); err == nil {
-		files.WriteSaved(p.path, data)
+	data, err := json.MarshalIndent(p, "", "  ")
+	if err == nil {
+		err = files.WriteSaved(p.path, data)
+	}
+	if err != nil {
+		log.Printf("drill: saving %s: %v", p.path, err)
 	}
 }
 
