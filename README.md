@@ -110,10 +110,19 @@ server; on another it is enough to serve `build/tinyweb-side` as a
 folder and run `cmd/server` behind the same domain, under
 `/gehoer-lagring/`.
 
-## Not in this repository yet
+## Gehørsanalyse
 
-- Gehørsanalyse (reckons what a player gets right and mixes up) is a
-  project of its own.
+`cmd/analyse` reckons what each player gets right and mixes up, from
+the answers `cmd/server` keeps, and gives it to the teacher's page:
+
+    go run ./cmd/analyse -data analyse-data \
+        -lagring data -adresse 127.0.0.1:8440
+    go run ./cmd/server -analyse http://127.0.0.1:8440 …
+
+`-lagring` is the server's `-dir`. Its own page, on its address,
+shows every player; keep it off the open internet. Two of its fonts
+are the licensed ones and are not in git; the page uses Ubuntu
+without them.
 
 ## Sound and licences
 

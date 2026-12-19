@@ -5,3 +5,7 @@ CLAUDE.md
 assets/fonts/hus/UnionGothic-Vid.ttf
 assets/fonts/hus/Ndot-57.otf
 assets/fonts/hus/UnionGothic-Logo.ttf
+# licensed, as the game's (assets/fonts/hus): the page falls back to
+# Ubuntu without them
+cmd/analyse/hus/UnionGothic-Vid.ttf
+cmd/analyse/hus/Ndot-57.otf
