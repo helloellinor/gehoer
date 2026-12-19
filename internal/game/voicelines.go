@@ -62,6 +62,12 @@ var cheers = map[string][]string{
 	"Rekordjakt":           {"Rekorden er rett framfor deg.", "Rekorden er nær. Ikkje gje deg no."},
 	"Ny dag":               {"Ny dag på rad, ikkje bryt rekkja no.", "Ein dag til på rad, godt."},
 	"Dagens mål!":          {"Dagens mål er nådd, men du stoppar vel ikkje no?", "Dagens mål er nådd, litt til?"},
+	// a broken streak: how to mend it, and that it is mended
+	"40 rette i dag bøter rekkja.": {"40 rette i dag bøter rekkja."},
+	"60 rette i dag bøter rekkja.": {"60 rette i dag bøter rekkja."},
+	"80 rette i dag bøter rekkja.": {"80 rette i dag bøter rekkja."},
+	"Rekkja er bøtt!":              {"Rekkja er bøtt!"},
+	"Læraren har bøtt rekkja di!":  {"Læraren har bøtt rekkja di!"},
 	// after «Nivå N», a breath, then one of these
 	"Nivå-ord": {"No blir det spanande.", "Du er på veg.", "Høyr godt etter no.", "Dette klarar du."},
 }
@@ -141,6 +147,10 @@ func voiceTexts(l *localization.Language) []string {
 		"komma Ny rekord!", "komma Rekordjakt", "komma Fint!", "komma Du er elektrisk!", "komma Trippel!", "komma Jackpot!", "Ny medalje!"}
 	// the luck of a right answer, and the rhymes before the names
 	lines = append(lines, "komma Flott!", "komma Knallbra!", "komma Rått!")
+	for missed := 1; missed <= drill.CatchUpDays; missed++ {
+		lines = append(lines, catchUpText(missed))
+	}
+	lines = append(lines, "Rekkja er bøtt!", "Læraren har bøtt rekkja di!")
 	for n := 2; n <= 6; n++ { // a grade lifted (collection.go gradeUp)
 		l := fmt.Sprintf("No fekk du ein %d-ar!", n)
 		lines = append(lines, l, "komma "+l)

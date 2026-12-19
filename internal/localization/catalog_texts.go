@@ -278,6 +278,27 @@ var catalog = []wholeText{
 	// ---- habit.go ----
 
 	{
+		key: "40 rette i dag bøter rekkja.",
+		nn:  "40 rette i dag bøter rekkja.",
+		nb:  "40 riktige i dag bøter rekken.",
+		en:  "40 right today repairs your streak.",
+	},
+
+	{
+		key: "60 rette i dag bøter rekkja.",
+		nn:  "60 rette i dag bøter rekkja.",
+		nb:  "60 riktige i dag bøter rekken.",
+		en:  "60 right today repairs your streak.",
+	},
+
+	{
+		key: "80 rette i dag bøter rekkja.",
+		nn:  "80 rette i dag bøter rekkja.",
+		nb:  "80 riktige i dag bøter rekken.",
+		en:  "80 right today repairs your streak.",
+	},
+
+	{
 		key: "Ny dag",
 		nn:  "Ny dag",
 		nb:  "Ny dag",
@@ -289,6 +310,20 @@ var catalog = []wholeText{
 		nn:  "Dagens mål!",
 		nb:  "Dagens mål!",
 		en:  "Today's goal!",
+	},
+
+	{
+		key: "Læraren har bøtt rekkja di!",
+		nn:  "Læraren har bøtt rekkja di!",
+		nb:  "Læreren har bøtt rekken din!",
+		en:  "Your teacher has repaired your streak!",
+	},
+
+	{
+		key: "Rekkja er bøtt!",
+		nn:  "Rekkja er bøtt!",
+		nb:  "Rekken er bøtt!",
+		en:  "Streak repaired!",
 	},
 
 	// ---- home.go ----
