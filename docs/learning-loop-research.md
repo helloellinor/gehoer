@@ -183,8 +183,11 @@ feedback on competence (L7).
    pass after one right answer, quietly (`headStartLevels` in
    `internal/game/blitz.go`). Everyone climbs the same ladder, so the
    records stay comparable.
-6. **Repair a broken streak** (L9): reaching the goal twice over on the
-   day after a break brings it back; don't show a large 0.
+6. **Repair a broken streak** (L9). *Done*: freezes are gone. On the
+   day of coming back, after at most three missed days, the goal for
+   today and for each missed day repairs the streak; a teacher can
+   repair a pupil's streak from the teacher's page («Bøt rekkja»).
+   Still open: not showing a large 0 after a break.
 7. **A fair weekly check.** Everything the game measures now moves with
    the player's level, so it cannot show learning. A short weekly test,
    the same mix each week, no clock, feedback at the end. Per P-F2,
@@ -213,8 +216,11 @@ Made by the user (2026-12-18):
   after PR #21).
 - Streaks: a repair is welcome, a freeze is not. A teacher may repair a
   pupil's streak, and players outside a class need a way of their own.
-  Not built yet. Note against it: in Duolingo's tests, holding up to
-  two freezes raised daily active learners slightly (L8); repair is
-  what weakens the harm of a break (L9).
+  Note against it: in Duolingo's tests, holding up to two freezes
+  raised daily active learners slightly (L8); repair is what weakens
+  the harm of a break (L9).
+- How a repair works: catching up within three missed days (20 right
+  answers for each), or the teacher; freezes already held vanish. The
+  word is «bøta» (Old Norse bœta, to make good).
 
-Open: 6 (how a repair works), 7 to 9.
+Open: 7 to 9.
