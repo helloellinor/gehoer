@@ -39,10 +39,12 @@ type Progress struct {
 	// title ("fri" for free practice); a stage not here goes at its
 	// own tempo (Rstage.Bpm)
 	RhythmBpm map[string]float64 `json:"rhythmBpm,omitempty"`
-	path      string
-	batch     int
-	dirty     bool
-	version   int
+	// every Vekeprøve taken, oldest first
+	WeeklyTests []WeeklyTest `json:"weeklyTests,omitempty"`
+	path        string
+	batch       int
+	dirty       bool
+	version     int
 	// the days missed between the broken streak and the day, as last
 	// counted, with the two days they were counted from: RepairGoal is
 	// asked every frame, and dates are not read anew each time

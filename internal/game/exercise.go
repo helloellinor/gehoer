@@ -43,7 +43,10 @@ func (g *Game) skipOn() {
 	g.next()
 }
 
-func (g *Game) updateExercise() {
+// soundSchedule hands the queued tones to the sound as their time
+// comes, and lights their keys. Every screen that queues tones calls
+// it once a frame: the exercise, and Vekeprøve's answers page.
+func (g *Game) soundSchedule() {
 	now := look.Seconds()
 	last := 0.0 // the last tone still to come, for the end of the shape
 	for _, ev := range g.schedule {
@@ -76,6 +79,11 @@ func (g *Game) updateExercise() {
 		}
 	}
 	g.schedule = rest
+}
+
+func (g *Game) updateExercise() {
+	now := look.Seconds()
+	g.soundSchedule()
 
 	if g.backPressed() {
 		g.leave()
@@ -228,6 +236,9 @@ func (g *Game) updateExercise() {
 	replayAsked := keyHit(rl.KeySpace) || control.Pressed(replay)
 	if replayAsked && g.silent() && !g.answered {
 		replayAsked = false // nothing sounds before the answer
+	}
+	if replayAsked && !g.weeklyTestReplay() {
+		replayAsked = false // Vekeprøve: three times, no more
 	}
 	if replayAsked {
 		if !g.answered {
