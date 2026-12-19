@@ -32,8 +32,19 @@ jobs:
     - name: Build
       run: go build ./...
 
+    # the Mac's layout, the phone's, and the browser's (TinyGo reads
+    # the browser build as wasip1; plain Go vets what it can of it)
+    - name: Vet
+      run: |
+        go vet ./...
+        go vet -tags touch ./...
+        GOOS=wasip1 GOARCH=wasm go vet -tags tinyweb ./cmd/gehoer
+        GOOS=wasip1 GOARCH=wasm go vet -tags tinyweb,touch ./cmd/gehoer
+
+    # every test; those that need a window skip themselves where CI is
+    # set, as GitHub sets it
     - name: Test
-      run: go test ./cmd/server ./internal/sound
+      run: go test ./...
 
     # a text written or rewritten in the code must be in the catalog,
     # or bokmål and English show the old one

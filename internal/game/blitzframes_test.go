@@ -23,6 +23,10 @@ type logger struct{}
 func (logger) Logf(f string, a ...any) { fmt.Printf(f+"\n", a...) }
 
 func TestMain(m *testing.M) {
+	// the tests keep their saved files under a HOME of their own; on
+	// Linux the files follow XDG_CONFIG_HOME first, where it is set,
+	// and the tests would share the player's own (CI sets it)
+	os.Unsetenv("XDG_CONFIG_HOME")
 	if os.Getenv("BLITZ_FRAMES") != "" {
 		os.Chdir("../..") // the assets lie at the project's root
 		blitzFrames(logger{})
