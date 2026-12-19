@@ -129,42 +129,8 @@ func (g *Game) sessionSize() int {
 	return g.lesson.Questions
 }
 
-// progressChipRect is the pill for how much is left of a lesson or a
-// gjentaking session, in the row of chips: left of the score, or upright
-// left of the camera hole, where there is room.
-func (g *Game) progressChipRect(hd headerLayout) rl.Rectangle {
-	score := g.scoreChipRect(g.starChipRect(hd.stars))
-	w := g.WidthIn(g.DigitFont, "20", 30) + 2*18 + 40
-	r := rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
-	if look.Portrait() {
-		// upright: on the left, beside the back button, the common gap between
-		r.X = hd.back.Rect.X + hd.back.Rect.Width + look.Pad
-	}
-	return r
-}
-
-// drawProgressChip draws that pill: a little stack of cards, the number of
-// questions left, and as its bottom edge how far the session has come.
-func (g *Game) drawProgressChip(hd headerLayout) {
-	n := g.sessionSize()
-	if n == 0 {
-		return
-	}
-	r := g.progressChipRect(hd)
-	c := look.Corners{look.Small, look.Small, look.Small, look.Small}
-	material.DrawPuffy(r, c, look.KeyFill, false)
-	ts := look.TextScale()
-	// the glyph: two cards, one behind the other
-	cw, ch := 14*ts, 19*ts
-	done := g.sessionAnswered()
-	left := fmt.Sprint(n - done)
-	w := cw + 5*ts + 12 + g.WidthIn(g.DigitFont, left, 30) // glyph and number, centred
-	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
-	drawCardStack(gx, gy, cw, ch, ts)
-	g.Digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, look.Ink)
-	look.DrawBand(r, c, chipBand, float32(done)/float32(n),
-		look.Blue)
-}
+// The phone shows a lesson's progress and free practice's tally on chips
+// in its header (rank_touch.go).
 
 // drawCardStack draws the glyph for questions: two cards, one behind the
 // other, the front one's top left corner at (x, y), each cw by ch; k scales
@@ -173,10 +139,6 @@ func drawCardStack(x, y, cw, ch, k float32) {
 	look.DrawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), look.Corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Faint)
 	material.DrawPuffy(rl.NewRectangle(x, y, cw, ch), look.Corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Blue, false)
 }
-
-// chipBand is how high the band along the bottom of a chip is, that tells
-// how far something has come (the session's questions, the day's goal).
-const chipBand = 7
 
 // Free practice has no end to count down to: its chip tallies instead, a
 // green ball and the answers right, a red one and the answers wrong.
@@ -200,22 +162,4 @@ func (g *Game) drawTally(x, cy, r, size float32) {
 		g.Digits(s, x+2*r+10, cy-size*ts/2, size, look.Ink)
 		x += 2*r + 10 + g.WidthIn(g.DigitFont, s, size) + 22
 	}
-}
-
-// tallyChipRect is where the tally's chip stands: where a lesson's
-// progress chip does.
-func (g *Game) tallyChipRect(hd headerLayout) rl.Rectangle {
-	r := g.progressChipRect(hd)
-	w := g.tallyWidth(10*look.TextScale(), 30) + 2*18
-	if !look.Portrait() {
-		r.X += r.Width - w // it grows to the left, away from the score
-	}
-	r.Width = w
-	return r
-}
-
-func (g *Game) drawTallyChip(hd headerLayout) {
-	r := g.tallyChipRect(hd)
-	material.DrawPuffy(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
-	g.drawTally(r.X+18, r.Y+r.Height/2, 10*look.TextScale(), 30)
 }

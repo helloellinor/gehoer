@@ -17,6 +17,8 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -51,8 +53,9 @@ func brokenIn(document []byte) brokenStreak {
 		Files map[string]string `json:"filer"`
 	}
 	var b brokenStreak
-	if json.Unmarshal(document, &doc) == nil {
-		json.Unmarshal([]byte(doc.Files[progressKey]), &b)
+	if json.Unmarshal(document, &doc) != nil ||
+		json.Unmarshal([]byte(doc.Files[progressKey]), &b) != nil {
+		return brokenStreak{} // unreadable: no broken streak in it
 	}
 	return b
 }
@@ -90,7 +93,13 @@ func (s *server) orderRepair(w http.ResponseWriter, r *http.Request,
 		http.Error(w, "unknown pupil", http.StatusNotFound)
 		return
 	}
-	data, _ := os.ReadFile(s.progressFile(in.Pupil))
+	// no progress uploaded yet is no broken streak; a file that is there
+	// but can't be read is the server's trouble
+	data, err := os.ReadFile(s.progressFile(in.Pupil))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		http.Error(w, "could not read", http.StatusInternalServerError)
+		return
+	}
 	b := brokenIn(data)
 	if b.Days == 0 {
 		http.Error(w, "no broken streak", http.StatusConflict)

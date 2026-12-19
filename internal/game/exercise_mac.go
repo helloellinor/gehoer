@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"slices"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -118,3 +119,199 @@ func (g *Game) feedbackSpot(float32) (x, y float32) {
 
 // drawTimer shows the time left as a bar.
 func (g *Game) drawTimer(now float64) { g.drawTimeBar(now) }
+
+// drawTimeBar shows the clock on the Mac, where there is no panel: as the
+// bottom edge of the window itself, as on the phone it is the panel's.
+func (g *Game) drawTimeBar(now float64) {
+	if g.mode != modeBlitz {
+		return
+	}
+	left, c := g.timeLeft(now)
+	const h = 12
+	y := look.ScreenHeight - h
+	rl.DrawRectangleRec(rl.NewRectangle(0, y, look.ScreenWidth, h),
+		look.Shade(look.Background, 0.94))
+	if left > 0 {
+		w := look.ScreenWidth * float32(left)
+		rl.DrawRectangleRec(rl.NewRectangle(0, y, w, h), c)
+	}
+}
+
+// listenBubbleWidth is the room the «Lytt» frame (listenBubble) takes,
+// with the gap after it.
+func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
+	_, _, w, _ := g.listenBubbleSize(f, size)
+	return w + g.CapHeight(f, size)*0.5
+}
+
+// translated draws what draw draws moved by d (the layout tool's moves).
+func translated(d rl.Vector2, draw func()) {
+	if d.X == 0 && d.Y == 0 {
+		draw()
+		return
+	}
+	rl.DrawRenderBatchActive()
+	rl.PushMatrix()
+	rl.Translatef(d.X, d.Y, 0)
+	draw()
+	rl.DrawRenderBatchActive()
+	rl.PopMatrix()
+}
+
+// The Mac's status row on the exercise screen; its sizes are in mac.go.
+
+// macEditRect is where the pencil of free practice was last drawn
+// (editButton).
+var macEditRect rl.Rectangle
+
+type macItem struct {
+	w    float32
+	draw func(x, cy float32)
+}
+
+// macStatus is what stands in the row, left to right.
+func (g *Game) macStatus(now float64) []macItem {
+	const r = macGlyph
+	ts := look.TextScale()
+	num := func(s string, x, cy, f float32, ink rl.Color) {
+		g.Digits(s, x, cy-macDigits*f*ts/2, macDigits*f, ink)
+	}
+	// a thin bar under a number: how far it has come
+	bar := func(x, w, cy, share float32, c rl.Color) {
+		y := cy + macDigits*ts/2 + 8
+		rl.DrawRectangleRounded(rl.NewRectangle(x, y, w, 5), 1, 4,
+			look.Shade(look.ButtonFill, 0.92))
+		if share > 0 {
+			dw := max(5, w*min(1, share))
+			rl.DrawRectangleRounded(rl.NewRectangle(x, y, dw, 5),
+				1, 4, c)
+		}
+	}
+	var items []macItem
+	session := g.mode == modeReview || g.lesson.Questions > 0
+	if g.mode == modeBlitz {
+		// a ball fills its circle, a heart does not: a little smaller,
+		// so they look the same
+		pips := func(x, cy float32) { g.drawLevelPips(x, cy, r*0.86) }
+		hearts := func(x, cy float32) { g.drawHearts(x, cy, r, now) }
+		items = append(items,
+			macItem{rightPerLevel*3*r*0.86 - r*0.86, pips},
+			macItem{maxLives*(2*r+10) - 10, hearts})
+	} else if n := g.sessionSize(); session && n > 0 {
+		done := g.sessionAnswered()
+		left := fmt.Sprint(n - done)
+		// the glyph: two cards, one behind the other
+		cw, ch := float32(r), float32(1.36*r)
+		w := cw + 5 + 12 + g.WidthIn(g.DigitFont, left, macDigits)
+		items = append(items, macItem{w, func(x, cy float32) {
+			gy := cy - ch/2
+			drawCardStack(x, gy, cw, ch, 1)
+			num(left, x+cw+5+12, cy, 1, look.Ink)
+			bar(x, w, cy, float32(done)/float32(n),
+				look.Blue)
+		}})
+	} else if g.mode == modeFree {
+		// the pencil, a glyph to press as the gear on the home
+		// screen: blue under the pointer and while editing
+		items = append(items, macItem{2 * r, func(x, cy float32) {
+			side := float32(2*r + 16)
+			macEditRect = rl.NewRectangle(x-8, cy-side/2,
+				side, side)
+			ink := look.Ink
+			over := rl.CheckCollisionPointRec(look.MousePos(),
+				macEditRect)
+			if g.editing || over {
+				ink = look.Blue
+			}
+			drawPencil(x+r, cy, 2*r*1.1, ink)
+		}})
+		// a ball fills its circle: a little smaller, as the level's
+		// pips
+		tw := g.tallyWidth(r*0.86, macDigits)
+		items = append(items, macItem{tw, func(x, cy float32) {
+			g.drawTally(x, cy, r*0.86, macDigits)
+		}})
+	}
+	// the score: the note, whose flags are the combo, the number rolling up
+	best := fmt.Sprint(max(g.juice.score, 0))
+	sw := 2*r + 12 + g.WidthIn(g.DigitFont, best, macDigits)
+	// room for the box kept always, so nothing moves when it comes
+	const padX, padY = 12, 3 // no higher than the row
+	items = append(items, macItem{sw + 2*padX, func(x, cy float32) {
+		x += padX
+		// once a frame: it rolls up as it is drawn
+		shown := fmt.Sprint(g.rollScore())
+		// the number never grows nor changes colour, as on the phone
+		const f = float32(1)
+		note, beat := g.scoreNote(now)
+		// from ×2 a box in the combo's metal round note and number, as
+		// on the phone
+		bh := macDigits*ts + 2*padY
+		base := rl.NewRectangle(x-padX, cy-bh/2, sw+2*padX, bh)
+		if _, metal := g.comboFace(); metal {
+			beat = 1 // struck in metal: part of it, still
+			// of metal: as far from its edge to the ink over and
+			// under the note as to the sides (measured to the ink)
+			const m = 9
+			nl, nr := noteInk(note.Flags)
+			top, bottom := noteInkV(note.Flags)
+			dl, dr := g.digitInk(shown, macDigits)
+			w := (nr-nl)*r + scoreGap*ts + dr - dl + 2*m*ts
+			h := (bottom-top)*r + 2*m*ts
+			mid := base.X + base.Width/2
+			base = rl.NewRectangle(mid-w/2, cy-h/2, w, h)
+		}
+		// the corners of the Mac's buttons, not softer (Sak 161)
+		const k = 0.25 * buttonH / 2
+		round := look.Corners{k, k, k, k}
+		// the box stands still; only the number and the note beat
+		fill := g.drawComboBox(base, base, round, &note, now,
+			false)
+		// set by their ink, as on the phone (scoreLayout)
+		noteX, numX := g.scoreLayout(base, r, shown, macDigits*f,
+			note.Flags)
+		material.DrawSugar(noteX, noteMid(cy, r, note.Flags), r*beat,
+			note, rl.White)
+		ink := look.Ink
+		g.scoreDigits(shown, numX, g.digitsTop(cy, macDigits*f),
+			macDigits*f, ink, fill != look.KeyFill)
+		// no bar under it for the way to the record, as on the phone
+	}})
+	// the stars
+	stars := fmt.Sprint(g.progress.Stars)
+	starsW := 2*r + 12 + g.WidthIn(g.DigitFont, stars, macDigits)
+	items = append(items, macItem{starsW, func(x, cy float32) {
+		f := swell(now-g.juice.starLandAt, 0.16)
+		macStarPos = rl.NewVector2(x+r, cy)
+		drawStarOf(x+r, cy, r*f, g.progress.Stars)
+		num(stars, x+2*r+12, cy, 1, look.Ink)
+	}})
+	return items
+}
+
+// macStatusLeft is where the status row begins, for the title to end
+// short of.
+func (g *Game) macStatusLeft() float32 {
+	w := float32(0)
+	items := g.macStatus(look.Seconds())
+	for _, it := range items {
+		w += it.w
+	}
+	w += macGap * float32(len(items)-1)
+	return look.ScreenWidth - look.Margin - w + nudges["mac/status"].X
+}
+
+// drawMacStatus draws the status row, its middle level with the middle of
+// the title's capitals.
+func (g *Game) drawMacStatus(now float64) {
+	cy := look.Margin + g.CapHeight(g.TitleFont, macExerciseTitle)/2
+	x := g.macStatusLeft()
+	nx := nudges["mac/status"].X
+	d := moved("status", rl.NewRectangle(x-nx, cy-24,
+		look.ScreenWidth-look.Margin-x+nx, 48))
+	cy += d.Y
+	for _, it := range g.macStatus(now) {
+		it.draw(x, cy)
+		x += it.w + macGap
+	}
+}

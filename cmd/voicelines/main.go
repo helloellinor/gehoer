@@ -20,7 +20,10 @@ func main() {
 	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
 	chosen := map[string]string{}
 	if data, err := os.ReadFile("packaging/uttale.json"); err == nil {
-		json.Unmarshal(data, &chosen)
+		if err := json.Unmarshal(data, &chosen); err != nil {
+			fmt.Fprintln(os.Stderr, "packaging/uttale.json:", err)
+			os.Exit(1)
+		}
 	}
 	for _, l := range game.VoiceLines() {
 		slug, _, _ := strings.Cut(l, "\t")

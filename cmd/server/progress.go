@@ -79,7 +79,15 @@ func (s *server) putGuest(w http.ResponseWriter, r *http.Request, id string) {
 	}
 	file := filepath.Join(s.dir, "gjester", id+".json")
 	if _, err := os.Stat(file); err != nil {
-		if all, _ := os.ReadDir(filepath.Join(s.dir, "gjester")); len(all) >= maxGuests {
+		// a new guest: refused when the guests can't be counted, so
+		// the limit holds (fail closed)
+		all, err := os.ReadDir(filepath.Join(s.dir, "gjester"))
+		if err != nil {
+			http.Error(w, "could not count guests",
+				http.StatusInternalServerError)
+			return
+		}
+		if len(all) >= maxGuests {
 			http.Error(w, "full", http.StatusInsufficientStorage)
 			return
 		}

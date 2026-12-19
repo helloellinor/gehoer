@@ -81,8 +81,10 @@ func (l *Lager) kontoLaga(id string) time.Time {
 	var k struct {
 		Made time.Time `json:"made"`
 	}
-	data, _ := os.ReadFile(filepath.Join(l.lagring, "kontoar", id+".json"))
-	json.Unmarshal(data, &k)
+	// no account file, or a broken one: the zero time, shown as unknown
+	fil := filepath.Join(l.lagring, "kontoar", id+".json")
+	data, _ := os.ReadFile(fil)
+	_ = json.Unmarshal(data, &k)
 	return k.Made
 }
 
