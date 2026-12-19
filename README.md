@@ -44,7 +44,10 @@ repository's root.
                                  the piano, draws the icon
     scripts/package-web.sh       the whole web page, in build/tinyweb-side
 
-`package-web.sh` needs what `bake-assets.sh` makes, so run that first.
+The three packages need what `bake-assets.sh` makes, so run that
+first. The baked pictures are not in git: they follow the layout and
+the fonts on the machine. `go run` works without them, working each
+picture out the first time it is shown.
 raylib 5.5 is fetched from GitHub the first time (`cmd/fetchraylib`),
 with two lines changed; that file says which and why.
 
