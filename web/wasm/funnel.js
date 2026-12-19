@@ -7,7 +7,9 @@
 // The page marks the load and the sound here; the game marks screens,
 // answers and frames a second through gehoer_funnel (glue.c).
 
-const URL = "https://matrix.tail3b07b9.ts.net/gehoer-lagring/funnel";
+// to cmd/server on the page's own site; from a plain http page
+// (a test on localhost) nothing is sent, so tests are never counted
+const URL = location.protocol === "https:" ? "/gehoer-lagring/funnel" : "";
 const session = crypto.getRandomValues(new Uint32Array(4))
   .reduce((s, n) => s + n.toString(36).padStart(7, "0"), "");
 let kind = "mus", build = "", queue = [];
@@ -27,6 +29,7 @@ export function mark(event, value = 0) {
 
 // send sends what has been kept, as plain text (no CORS preflight).
 function send() {
+  if (!URL) queue = []; // kept nowhere: let it not grow
   if (queue.length === 0) return;
   const ev = queue.splice(0, 100);
   const body = JSON.stringify({ s: session, b: build, k: kind, ev });

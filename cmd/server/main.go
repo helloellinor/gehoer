@@ -53,7 +53,8 @@ const (
 	pathRoot = "/gehoer-lagring"
 )
 
-// The site the passkeys belong to, and the pages that may use them.
+// The site the passkeys belong to, and the pages that may use them:
+// the domain the page is served from (-domain).
 var (
 	rpID    = "matrix.tail3b07b9.ts.net"
 	origins = map[string]bool{"https://matrix.tail3b07b9.ts.net": true}
@@ -66,14 +67,42 @@ func main() {
 	dir := flag.String("dir", "data", "where the accounts and progress are kept")
 	analyse := flag.String("analyse", "",
 		"where Gehørsanalyse answers, for a class's teacher")
+	domain := flag.String("domain", rpID,
+		"the domain the page is served from; its passkeys belong to it")
+	page := flag.String("page", "",
+		"a folder to serve as the page, beside the accounts "+
+			"(build/tinyweb-side); none: the accounts only")
 	flag.Parse()
+	rpID = *domain
+	origins = map[string]bool{"https://" + rpID: true}
 	s, err := newServer(*dir)
 	if err != nil {
 		log.Fatal(err)
 	}
 	s.analyse = strings.TrimSuffix(*analyse, "/")
+	h := http.Handler(s)
+	if *page != "" {
+		// the page at the root, the accounts under pathRoot: one
+		// program and one port for the whole game. Every file goes
+		// with the two headers without which the page may not share
+		// memory between its threads, and the game does not start
+		files := http.FileServer(http.Dir(*page))
+		h = http.HandlerFunc(func(w http.ResponseWriter,
+			r *http.Request) {
+			p := r.URL.Path
+			if p == pathRoot || strings.HasPrefix(p, pathRoot+"/") {
+				s.ServeHTTP(w, r)
+				return
+			}
+			head := w.Header()
+			head.Set("Cross-Origin-Opener-Policy", "same-origin")
+			head.Set("Cross-Origin-Embedder-Policy", "require-corp")
+			files.ServeHTTP(w, r)
+		})
+		log.Printf("sida frå %s", *page)
+	}
 	log.Printf("lagring svarar på 127.0.0.1:%s, lagrar i %s", *port, *dir)
-	log.Fatal(http.ListenAndServe("127.0.0.1:"+*port, s))
+	log.Fatal(http.ListenAndServe("127.0.0.1:"+*port, h))
 }
 
 type server struct {
