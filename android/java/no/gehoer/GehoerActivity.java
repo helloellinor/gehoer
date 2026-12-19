@@ -47,11 +47,13 @@ public class GehoerActivity extends NativeActivity {
      * browser, which hands it to the phone to install. An app from a store
      * is kept up to date by the store, and does not ask.
      */
-    // the sites, the first that answers: Bitraf's own, once it has HTTPS;
-    // until then the way through Tailscale to the same machine
+    // the site asked: GEHOER_DOMAIN when package-android.sh builds the
+    // app (it rewrites this line), the one the game lives on otherwise
+    private static final String DOMAIN = "matrix.tail3b07b9.ts.net";
+    // the sites, the first that answers: the domain, in the folder
+    // publish-test.sh and release.sh lay the files out in
     private static final String[] SITES = {
-        "https://heim.bitraf.no/ellinorlinnea/gehoer/",
-        "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/",
+        "https://" + DOMAIN + "/ellinorlinnea/gehoer/",
     };
     private volatile boolean newer;
     private volatile String newerUrl; // the new version's file, named by its version

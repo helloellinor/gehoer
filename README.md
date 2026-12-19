@@ -86,6 +86,8 @@ teacher mode. Standard library only; the data are plain files.
 
     go run ./cmd/server -port 8735 -dir data
 
+With `-page` it serves the page too (see the next part).
+
 A teacher makes a class on the teacher's page and gets a class code. A
 pupil who types the code on the way in is in the class, and the teacher
 then sees the name the pupil wrote and the pupil's progress. What each
@@ -94,24 +96,32 @@ flag); without it the teacher's page shows the overview only.
 
 ## Running it on another domain
 
-These places name the domain the game lives on today and must change:
+One program serves the whole game, the page and the accounts, on one
+port:
 
-- `cmd/server/main.go`: `rpID` and `origins` (passkeys belong to a
-  domain)
-- `web/account.js`: `SITE`
-- `web/wasm/funnel.js`: `URL`, where the page reports where players
-  stop
-- `web/index.html`: the line that sends the HTTP address on to HTTPS
-- `cmd/gehoer/newversion_mac.go`: where the Mac app asks for a newer
-  version
-- `scripts/publish-test.sh` and `scripts/release.sh`: where the files
-  are laid out
+    scripts/bake-assets.sh && scripts/package-web.sh
+    go run ./cmd/server -domain gehoer.example.org \
+        -page build/tinyweb-side -dir data
+
+Put anything that gives it HTTPS in front of 127.0.0.1:8735 (Caddy,
+nginx, Tailscale Funnel). `-page` sends the two headers above with
+every file. `-domain` is the domain the page is served from: the
+passkeys belong to it. The page itself uses its own address, so it
+needs no setting; served over plain http (a test on localhost) it
+plays, but keeps no account and sends nothing.
+
+The domain is the one setting. When it is not the one in the code,
+give it to the server as `-domain`, and to the scripts as
+`GEHOER_DOMAIN`: `package-mac.sh` and `package-android.sh` build it
+into the apps, which ask it for a newer version, and `publish-test.sh`
+and `release.sh` name it.
 
 `publish-test.sh` lays a test version out, and `release.sh` makes the
-tested version the one people get. They are written for one particular
-server; on another it is enough to serve `build/tinyweb-side` as a
-folder and run `cmd/server` behind the same domain, under
-`/gehoer-lagring/`.
+tested version the one people get. They copy over ssh to one
+particular server (heim) in the folder `/ellinorlinnea/gehoer/`; on
+another server the command above is enough. The line in
+`web/index.html` that sends `heim.bitraf.no` on to HTTPS does nothing
+on any other domain.
 
 ## Not in this repository yet
 

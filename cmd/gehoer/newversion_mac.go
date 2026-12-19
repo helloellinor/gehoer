@@ -25,11 +25,14 @@ import (
 // one, and opens it. Fetched by the app itself, the new one carries no
 // quarantine mark, so the Mac does not ask again whether to open it.
 
-// newerSites are asked in turn, the first that answers: Bitraf's own, once
-// it has HTTPS; until then the way through Tailscale to the same machine.
+// domain is the site the app asks: GEHOER_DOMAIN when package-mac.sh
+// builds it (-X), the one the game lives on today otherwise.
+var domain = "matrix.tail3b07b9.ts.net"
+
+// newerSites are asked in turn, the first that answers: the domain, in
+// the folder publish-test.sh and release.sh lay the files out in.
 var newerSites = []string{
-	"https://heim.bitraf.no/ellinorlinnea/gehoer/",
-	"https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/",
+	"https://" + domain + "/ellinorlinnea/gehoer/",
 }
 
 // tester tells whether this Mac is the tester's: a file named «prøv»

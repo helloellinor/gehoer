@@ -35,8 +35,16 @@ rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
 
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 # the small Java activity (immersive mode), compiled to classes.dex
-mkdir -p "$OUT/classes"
-javac -source 11 -target 11 -nowarn -cp "$PLATFORM/android.jar" -d "$OUT/classes" android/java/no/gehoer/*.java
+mkdir -p "$OUT/classes" "$OUT/java"
+# GEHOER_DOMAIN: the site the app asks, when not the one in the code
+S=
+[ -z "$GEHOER_DOMAIN" ] ||
+	S="s|DOMAIN = \".*\";|DOMAIN = \"$GEHOER_DOMAIN\";|"
+for f in android/java/no/gehoer/*.java; do
+	sed "$S" "$f" > "$OUT/java/$(basename "$f")"
+done
+javac -source 11 -target 11 -nowarn -cp "$PLATFORM/android.jar" \
+	-d "$OUT/classes" "$OUT"/java/*.java
 "$BT/d8" --min-api 30 --lib "$PLATFORM/android.jar" --output "$OUT" $(find "$OUT/classes" -name '*.class')
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$PLATFORM/android.jar" \
 	--version-code "$V" --version-name "1.0.$V" --replace-version \
