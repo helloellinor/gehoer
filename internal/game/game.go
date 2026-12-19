@@ -15,6 +15,7 @@ import (
 	"gehoer/internal/renderer"
 	"gehoer/internal/settings"
 	"gehoer/internal/sound"
+	"gehoer/internal/splash"
 	"gehoer/internal/threads"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -103,14 +104,18 @@ type Game struct {
 	bandL, bandR float32      // its edges as drawn, sliding to fit what it covers
 
 	bonus bonus
-	juice juice  // score, combo and the motion around them
-	blitz blitz  // the endless game with lives
-	intro *intro // the loading picture, until it has faded from over the game
+	juice juice // score, combo and the motion around them
+	blitz blitz // the endless game with lives
+	// the loading picture, until it has faded from over the game
+	intro *splash.Screen
 
 	// listening: no questions, the shapes of a lesson are played and named
 	paused   bool
 	listenAt float64 // when the next shape starts
 }
+
+// Intro, set before New, shows the loading picture while the game loads.
+var Intro bool
 
 // New makes the game on the platform p (platform.go).
 func New(p Platform) *Game {
@@ -152,12 +157,12 @@ func New(p Platform) *Game {
 	g.Buffer = renderer.NewCommandBuffer()
 	g.Loc = localization.NewNynorskLocalization("C", "dur")
 	if Intro {
-		g.intro = newIntro()
+		g.intro = splash.New(FitScreen)
 	}
 	g.Player = sound.NewPlayer()
 	TapNow = g.soundNow
 	SlideNow = g.slideNow
-	g.intro.withSound(g.Player)  // the loading picture's scale sounds
+	g.intro.WithSound(g.Player)  // the loading picture's scale sounds
 	buzzOff = g.progress.BuzzOff // the setting, from last time
 	drill.BuildShapes(g.Loc)
 	g.cards = drill.LoadCards()
@@ -165,18 +170,18 @@ func New(p Platform) *Game {
 	g.programs = drill.BuildPrograms()
 	g.groups = drill.BuildGroups(g.programs)
 	g.homeGroup = -1
-	g.intro.loading(0.25)
+	g.intro.Loading(0.25)
 
 	font, err := musicfont.LoadMusicFont("external/smufl", "assets/fonts/Leland/leland_metadata.json", "assets/fonts/Leland/Leland.otf", settings.MusicFontSizePx)
 	if err != nil {
 		panic("Failed to load music font: " + err.Error())
 	}
 	g.Engraver = engraver.NewEngraver(font)
-	g.intro.loading(0.5)
+	g.intro.Loading(0.5)
 
 	g.LoadFonts(bigScoreSize)
-	g.intro.fontsLoaded(g)
-	g.intro.loading(0.75)
+	g.intro.FontsLoaded(g.LogoBig, g.ButtonFont)
+	g.intro.Loading(0.75)
 
 	g.Click = sound.MakeClick()
 	thwockClip = sound.MakeThwock()
@@ -220,7 +225,7 @@ func New(p Platform) *Game {
 	g.warm() // shaders and the like, so none is made in mid-game
 	unpackVoice(g.Tongue)
 	VoiceArrived = func() { unpackVoice(g.Tongue) }
-	g.intro.loading(1)
+	g.intro.Loading(1)
 	g.scheduleReminder()
 	return g
 }
@@ -243,7 +248,7 @@ func (g *Game) Run() {
 		testHook(g)
 	}
 	if g.intro != nil {
-		g.intro.loaded = true
+		g.intro.MarkLoaded()
 	}
 	// sound due or playing: the web page draws every frame (loop_js.go)
 	look.Busy = func() bool {
@@ -259,8 +264,9 @@ func (g *Game) Run() {
 		FitScreen()
 		look.Part("stickers")
 		material.StorePuffs() // stickers kept the same, onto textures
-		if g.intro != nil && g.intro.closed(look.Seconds()) {
-			g.intro.frame() // the loading picture still covers the game
+		if g.intro != nil && g.intro.Closed(look.Seconds()) {
+			// the loading picture still covers the game
+			g.intro.Frame()
 			return
 		}
 		if g.screen == screenExercise {

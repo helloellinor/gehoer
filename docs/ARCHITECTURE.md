@@ -96,7 +96,6 @@ The screens:
     scoreboard.go           the board at the end of a run
     scroll.go           where the scrolling lists stand (the list
                         itself: internal/control)
-    loading.go         the loading picture
 
 Notes, the piano, text:
 
@@ -166,6 +165,8 @@ uses them all.
     internal/piano         the 3D piano's model and shader
     internal/effects       the sparks of a right answer and the clock
                            band, drawn by shaders
+    internal/splash        the app's loading picture, as the web page
+                           has it (web/loading.js)
     internal/kit           what every screen draws and sounds with
                            (Kit, which the game's core embeds):
                            kit.go       the fonts, the engraver, the

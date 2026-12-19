@@ -30,7 +30,7 @@ func (g *Game) Draw() {
 	if Arranging {
 		g.drawArrange()
 	}
-	if g.intro != nil && g.intro.drawOver(look.Seconds()) {
+	if g.intro != nil && g.intro.DrawOver(look.Seconds()) {
 		g.intro = nil
 	}
 	rl.EndMode2D()
