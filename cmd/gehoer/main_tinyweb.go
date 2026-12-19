@@ -17,9 +17,7 @@ void gehoer_want_back(int want);
 import "C"
 
 import (
-	"gehoer/internal/drill"
 	"gehoer/internal/game"
-	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -27,16 +25,16 @@ import (
 // prepare ties the game to what the page knows. The page hands it over
 // when it happens and C keeps it (web/wasm/platform.js, glue.c): here
 // it is read from the program's own memory, at no cost to a frame.
-func prepare() {
-	look.DarkMode = func() bool { return C.gehoer_dark() != 0 }
-	drill.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
-	drill.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
+func prepare() (p game.Platform) {
+	p.DarkMode = func() bool { return C.gehoer_dark() != 0 }
+	p.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
+	p.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
 	// WindowSize is in the canvas's own pixels, so one each
-	look.DrawScale = func() float32 { return 1 }
+	p.DrawScale = func() float32 { return 1 }
 	// the back gesture and button: a step of the history
-	game.Back = func() bool { return C.gehoer_take_backs() > 0 }
+	p.Back = func() bool { return C.gehoer_take_backs() > 0 }
 	wanted := false // the page is told only when it changes
-	game.WantBack = func(want bool) {
+	p.WantBack = func(want bool) {
 		if want == wanted {
 			return
 		}
@@ -47,7 +45,8 @@ func prepare() {
 		}
 		C.gehoer_want_back(n)
 	}
-	fingers() // cmd/gehoer/main_tinyweb_touch.go; nothing with a mouse
+	fingers(&p) // cmd/gehoer/main_tinyweb_touch.go; nothing with a mouse
+	return p
 }
 
 // tapNow sounds a key the moment the finger comes down, called by the
@@ -94,9 +93,8 @@ func gehoerStart() {
 		flags |= rl.FlagMsaa4xHint
 	}
 	rl.SetConfigFlags(flags)
-	prepare()
+	p := prepare()
 	rl.InitWindow(1200, 800, "Gehør")
-	game.FitScreen()
-	g = game.New()
+	g = game.New(p)
 	g.Run() // keeps the frame; the page calls it (internal/game/loop_tinyweb.go)
 }

@@ -30,15 +30,12 @@ const (
 	advanceTone  = 1.2 // the same, after a wrong name of the hidden tone
 )
 
-// Haptic makes the phone give a short buzz. The Android build sets it.
-var Haptic = func(kind int) {}
-
 // buzzOff is the setting that keeps the phone still.
 var buzzOff bool
 
 func buzz(kind int) {
-	if !buzzOff {
-		Haptic(kind)
+	if !buzzOff && platform.Haptic != nil {
+		platform.Haptic(kind)
 	}
 }
 

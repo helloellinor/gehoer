@@ -12,23 +12,23 @@ import (
 	"gehoer/internal/look"
 )
 
-func prepare() (width, height int32) {
+func prepare() (width, height int32, p game.Platform) {
 	useBundleResources()
-	followSystemTheme()
-	watchForUpdates()
-	game.Basso = func() { // the Mac's «no», for a key nothing takes
+	p.DarkMode = followSystemTheme()
+	watchForUpdates(&p)
+	p.Basso = func() { // the Mac's «no», for a key nothing takes
 		const basso = "/System/Library/Sounds/Basso.aiff"
 		// waited for, so it leaves no zombie; no sound is no harm
 		go func() { _ = exec.Command("afplay", basso).Run() }()
 	}
-	return int32(look.ScreenWidth), int32(look.ScreenHeight)
+	return int32(look.ScreenWidth), int32(look.ScreenHeight), p
 }
 
 // followSystemTheme lets the game follow the Mac's light or dark look. The
 // Mac keeps it as a setting that is there only when dark; it is read every
 // few seconds, off the drawing, so a change in System Settings comes
 // through while the game is open.
-func followSystemTheme() {
+func followSystemTheme() func() bool {
 	var isDark atomic.Bool
 	read := func() {
 		out, err := exec.Command("defaults", "read", "-g", "AppleInterfaceStyle").Output()
@@ -40,5 +40,5 @@ func followSystemTheme() {
 			read()
 		}
 	}()
-	look.DarkMode = isDark.Load
+	return isDark.Load
 }

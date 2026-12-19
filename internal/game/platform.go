@@ -1,0 +1,87 @@
+package game
+
+import (
+	"time"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// Platform is what a build gives the game from the machine it runs on:
+// the Mac (cmd/gehoer/main_desktop.go, newversion_mac.go), Android
+// (main_android.go), the browser (main_tinyweb.go, main_tinyweb_touch.go)
+// and the tools (cmd/preview, cmd/layouttool). Each build fills in what
+// it has and leaves the rest nil; nil is the game's own way, as said by
+// each field.
+//
+// It is a struct of funcs rather than an interface because a missing
+// hook means something: no Taps is a mouse, no Back is a platform with
+// no back gesture. A build sets only what it has; an interface would
+// need every method in every build and a second way to say «none».
+type Platform struct {
+	// DarkMode reports whether the system asks for the dark theme; nil
+	// is always light. Read once a frame (look.FollowTheme).
+	DarkMode func() bool
+	// DrawScale is how many real pixels each pixel of WindowSize is;
+	// nil is raylib's render size over its screen size, as on a Retina
+	// Mac. Where WindowSize is in pixels already, it is 1.
+	DrawScale func() float32
+	// WindowSize is the size of the window in pixels; nil is raylib's
+	// screen size. Android gives it, since raylib there does not
+	// follow the phone when it turns.
+	WindowSize func() (float32, float32)
+	// ScreenCorner is the radius of the screen's rounded corners in
+	// window pixels; nil is square corners.
+	ScreenCorner func() float32
+
+	// SystemBokmal tells whether the phone, computer or browser is set
+	// to bokmål; the game then starts in bokmål until a language is
+	// chosen in it. SystemEnglish: the same for English. Nil is no.
+	SystemBokmal  func() bool
+	SystemEnglish func() bool
+
+	// Taps gives every finger that came down since the last frame, in
+	// window pixels, so no tap is lost however quick. Nil: no fingers,
+	// the mouse is read from raylib.
+	Taps func() []rl.Vector2
+	// Finger is where the finger is, in window pixels, and whether it
+	// is down: as the page saw it last, not as raylib passes it on,
+	// which lagged a sliding finger. Nil: raylib's pointer.
+	Finger func() (rl.Vector2, bool)
+
+	// Back tells whether the back gesture of a phone, or the browser's
+	// back, has come since the last frame; it goes back a screen, as
+	// Esc does. WantBack tells the platform whether there is a screen
+	// to go back from: on the home screen there is none, and the
+	// gesture leaves the game, as it leaves any app or page. Nil: no
+	// back but Esc.
+	Back     func() bool
+	WantBack func(bool)
+
+	// Basso is the Mac's own «no», for a key no screen takes. Nil is
+	// silent.
+	Basso func()
+	// Haptic makes the phone give a short buzz of the kind given
+	// (hapticTick, hapticHeavy, hapticWrong). Nil is still.
+	Haptic func(kind int)
+	// Cutout is the camera hole in window pixels: left, top, right,
+	// bottom; all zero when there is none. Nil is none.
+	Cutout func() [4]float32
+
+	// Remind sets the reminder's notification for the time at, with
+	// its title and text; a zero time takes it away. Nil: no reminder.
+	Remind func(at time.Time, title, text string)
+	// ReviewAsked tells whether gjentaking was asked for from outside
+	// the game since it was last asked: the reminder's notification
+	// tapped. Nil is never.
+	ReviewAsked func() bool
+
+	// NewerVersion tells whether a newer version is to be had;
+	// FetchNewer gets it; NewerBusy tells whether it is being fetched.
+	// Nil: there is never a newer one.
+	NewerVersion func() bool
+	FetchNewer   func()
+	NewerBusy    func() bool
+}
+
+// platform is the Platform New was given.
+var platform Platform

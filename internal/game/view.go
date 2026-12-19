@@ -39,33 +39,30 @@ func escape() bool {
 	return keyHit(rl.KeyEscape) || keyHit(rl.KeyBack) || frameBack
 }
 
-// The back gesture of a phone, and the browser's back. Back, set where
-// there is one, tells whether one has come since the last frame; it goes
-// back a screen, as Esc does. WantBack tells the platform whether there is
-// a screen to go back from: on the home screen there is none, and the
-// gesture leaves the game, as it leaves any app or page.
+// The back gesture of a phone, and the browser's back: Platform.Back
+// and Platform.WantBack.
 var (
-	Back      func() bool
-	WantBack  func(bool)
 	frameBack bool // a back came this frame
 	wantsBack bool // what WantBack was last told
 )
 
 // readBack takes this frame's back, before the screens look for it.
-func readBack() { frameBack = Back != nil && Back() }
+func readBack() {
+	frameBack = platform.Back != nil && platform.Back()
+}
 
 // offerBack tells the platform, after the frame, whether the game now has
 // a screen to go back from. A back taken is told again: the browser has
 // used up its step.
 func (g *core) offerBack() {
-	if WantBack == nil {
+	if platform.WantBack == nil {
 		return
 	}
 	// a group's own home goes back to the home screen
 	want := g.screen != screenHome || g.homeGroup >= 0 || g.atPerformance
 	if want != wantsBack || frameBack {
 		wantsBack = want
-		WantBack(want)
+		platform.WantBack(want)
 	}
 }
 
@@ -140,13 +137,13 @@ func subLines(s string, size, width float32) int {
 // headerH is the height of the header panel lying down.
 const headerH = control.ControlH * look.Tritone // a tritone over a control: 141.4
 
-// Cutout is the camera hole in window pixels: left, top, right, bottom; all
-// zero when there is none. The Android build reads it from the phone.
-var Cutout = func() [4]float32 { return [4]float32{} }
-
-// cutout is the camera hole on the canvas, widened by a gap.
+// cutout is the camera hole on the canvas, widened by a gap: the
+// platform's Cutout, which is in window pixels.
 func cutout() (rl.Rectangle, bool) {
-	c := Cutout()
+	if platform.Cutout == nil {
+		return rl.Rectangle{}, false
+	}
+	c := platform.Cutout()
 	if c[2] <= c[0] || c[3] <= c[1] {
 		return rl.Rectangle{}, false
 	}

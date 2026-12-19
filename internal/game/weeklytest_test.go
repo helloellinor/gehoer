@@ -29,7 +29,7 @@ func weeklyTestTaken() string {
 	rl.InitWindow(1200, 800, "weeklytest")
 	defer rl.CloseWindow()
 	FitScreen()
-	g := New()
+	g := New(new(fakePlatform).Platform())
 	rl.SetMasterVolume(0) // tested, not heard: the user may be playing
 	if rl.GetMasterVolume() != 0 {
 		return "the sound is not muted"

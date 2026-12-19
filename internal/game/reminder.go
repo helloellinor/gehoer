@@ -8,7 +8,7 @@ import (
 )
 
 // The reminder: once a day, at the time the player usually plays, the
-// phone says so, even with Gehør closed. The Android build sets Remind;
+// phone says so, even with Gehør closed. Android gives Platform.Remind;
 // it sets an alarm for the time, or takes it away when the time is zero.
 // The alarm rings once: the next is set when the game runs again, so a
 // player who stays away hears from it once, not every day.
@@ -21,7 +21,6 @@ import (
 // again loses its pull: Yancey & Settles 2020).
 // docs/learning-loop-research.md, recommendation 3. To go back, set
 // remindUsualTime to false.
-var Remind = func(at time.Time, title, text string) {}
 
 // remindUsualTime: the reminder rings at the player's time of day; false
 // is the old reminder, when the soonest card falls due.
@@ -38,16 +37,20 @@ const (
 )
 
 // scheduleReminder sets the reminder, or takes it away when there are
-// no cards or it is turned off.
+// no cards or it is turned off. A platform with no reminder is not
+// asked.
 func (g *core) scheduleReminder() {
+	if platform.Remind == nil {
+		return
+	}
 	if g.cards.Count() == 0 || g.progress.RemindOff {
-		Remind(time.Time{}, "", "")
+		platform.Remind(time.Time{}, "", "")
 		return
 	}
 	now := drill.Now()
 	if !remindUsualTime {
 		soonest, _ := g.cards.Soonest()
-		Remind(later(soonest, now.Add(remindQuiet)), "Gehør",
+		platform.Remind(later(soonest, now.Add(remindQuiet)), "Gehør",
 			g.Tr("Det er tid for gjentaking."))
 		return
 	}
@@ -56,7 +59,7 @@ func (g *core) scheduleReminder() {
 		began = now // not played today yet: the time it is opened
 	}
 	at := remindAt(now, began, g.progress.PlayedToday())
-	Remind(at, "Gehør", g.reminderText(at))
+	platform.Remind(at, "Gehør", g.reminderText(at))
 }
 
 // later is the later of a and b.

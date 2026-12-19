@@ -10,8 +10,9 @@ import (
 )
 
 // The theme: light (paper and black ink) or dark (a dark room and pale
-// ink). It follows the system's choice on every platform: DarkMode is set
-// by the Mac, Android and web builds, and read once a frame.
+// ink). It follows the system's choice on every platform: game.New sets
+// DarkMode from the platform's (game.Platform), and it is read once a
+// frame.
 
 // DarkMode reports whether the system asks for the dark theme.
 var DarkMode = func() bool { return false }

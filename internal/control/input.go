@@ -13,7 +13,8 @@ import (
 )
 
 // Taps gives every finger that came down since the last frame, in window
-// pixels. The Android build sets it, so no tap is lost however quick.
+// pixels, so no tap is lost however quick. game.New sets it from the
+// platform's (game.Platform); nil is a mouse.
 var Taps func() []rl.Vector2
 
 // Click, set by the game, sounds a button going down.
