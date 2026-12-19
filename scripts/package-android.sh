@@ -36,7 +36,15 @@ rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 # the small Java activity (immersive mode), compiled to classes.dex
 mkdir -p "$OUT/classes" "$OUT/java"
-# GEHOER_DOMAIN: the site the app asks, when not the one in the code
+# the site the app asks for newer versions: GEHOER_DOMAIN, or else its
+# line in .env (untracked; as .env.example). Without it the app
+# asks none
+[ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
+	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
+		tr -d "\"' \r" | tail -1)
+[ -n "$GEHOER_DOMAIN" ] ||
+	echo "No domain (GEHOER_DOMAIN, .env): the app will not ask" \
+		"for newer versions." >&2
 S=
 [ -z "$GEHOER_DOMAIN" ] ||
 	S="s|DOMAIN = \".*\";|DOMAIN = \"$GEHOER_DOMAIN\";|"
