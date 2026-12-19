@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/drill"
+	"slices"
 	"testing"
 )
 
@@ -290,5 +291,42 @@ func TestMeter(t *testing.T) {
 			t.Errorf("%v: %d beats, compound %v", m, m.Beats(),
 				m.Compound())
 		}
+	}
+}
+
+// AlterBar swaps one cell for one as long that sounds otherwise, and
+// never makes the first a rest; with nothing to swap, it says so.
+func TestAlterBar(t *testing.T) {
+	for i := 0; i < 2000; i++ {
+		st := drill.RhythmStages[i%len(drill.RhythmStages)]
+		bar := drill.MakeBar(st.Cells)
+		played, n := drill.AlterBar(bar, st.Cells)
+		if n < 0 {
+			if !drill.SameBar(played, bar) {
+				t.Fatalf("%v: none changed, yet %v", bar,
+					played)
+			}
+			continue
+		}
+		if len(played) != len(bar) || played[0] == drill.CellPause {
+			t.Fatalf("%v played as %v", bar, played)
+		}
+		for j := range bar {
+			if (j == n) == (played[j] == bar[j]) {
+				t.Fatalf("%v played as %v, changed %d", bar,
+					played, n)
+			}
+		}
+		was, is := bar[n:n+1], played[n:n+1]
+		heard := drill.BarOnsets(is)
+		if drill.Cells[was[0]].Beats != drill.Cells[is[0]].Beats ||
+			slices.Equal(drill.BarOnsets(was), heard) {
+			t.Fatalf("%v: cell %d swapped for one alike", bar, n)
+		}
+	}
+	ta := drill.CellTa
+	one := []int{ta, ta, ta, ta}
+	if _, n := drill.AlterBar(one, []int{ta}); n >= 0 {
+		t.Fatal("a cell was swapped for itself")
 	}
 }

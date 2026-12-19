@@ -1538,6 +1538,13 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Finn feilen",
+		nn:  "Finn feilen",
+		nb:  "Finn feilen",
+		en:  "Find the mistake",
+	},
+
+	{
 		key: "Høyr ein rytme, slå han inn og lær å lesa han.",
 		nn:  "Høyr ein rytme, slå han inn og lær å lesa han.",
 		nb:  "Hør en rytme, slå den inn og lær å lese den.",
