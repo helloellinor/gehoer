@@ -74,7 +74,7 @@ func blitzFrames(t logger) {
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
 	FitScreen()
-	g := New()
+	g := New(new(fakePlatform).Platform())
 	// silent: after New, which opens the sound (a volume set before
 	// is lost); if it did not take, stop before a tone sounds
 	rl.SetMasterVolume(0)

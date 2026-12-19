@@ -26,7 +26,7 @@ func lastLifeTaught() string {
 	rl.InitWindow(1200, 800, "lastlife")
 	defer rl.CloseWindow()
 	FitScreen()
-	g := New()
+	g := New(new(fakePlatform).Platform())
 	// never heard: the user may be playing on this Mac (Sak 269)
 	if rl.SetMasterVolume(0); rl.GetMasterVolume() != 0 {
 		return "the sound would be heard"

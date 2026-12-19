@@ -282,10 +282,7 @@ import (
 	"unsafe"
 
 	"gehoer"
-	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/game"
-	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -299,7 +296,7 @@ func init() {
 
 // prepare writes the game files to the app's own storage and works from
 // there, since the game reads them as plain files. The window fills the screen.
-func prepare() (width, height int32) {
+func prepare() (width, height int32, p game.Platform) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
 	fs.WalkDir(builtIn, ".", func(path string, d fs.DirEntry, err error) error {
@@ -322,23 +319,24 @@ func prepare() (width, height int32) {
 	if f, err := os.Create(crash); err == nil {
 		debug.SetCrashOutput(f, debug.CrashOptions{})
 	}
-	look.WindowSize = windowSize
-	look.DarkMode = func() bool { return C.nightMode() != 0 }
-	drill.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
-	look.DrawScale = func() float32 { return 1 } // windowSize is in the phone's pixels
-	game.Haptic = func(kind int) { C.haptic(C.int(kind)) }
-	game.Back = func() bool { return C.takeBacks() > 0 }
-	game.NewerVersion = func() bool { return C.hasNewer() != 0 }
-	game.FetchNewer = func() { C.fetchNewer() }
-	game.ReviewAsked = func() bool { return C.takeReview() != 0 }
-	game.WantBack = func(want bool) {
+	p.WindowSize = windowSize
+	p.DarkMode = func() bool { return C.nightMode() != 0 }
+	p.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
+	// windowSize is in the phone's pixels
+	p.DrawScale = func() float32 { return 1 }
+	p.Haptic = func(kind int) { C.haptic(C.int(kind)) }
+	p.Back = func() bool { return C.takeBacks() > 0 }
+	p.NewerVersion = func() bool { return C.hasNewer() != 0 }
+	p.FetchNewer = func() { C.fetchNewer() }
+	p.ReviewAsked = func() bool { return C.takeReview() != 0 }
+	p.WantBack = func(want bool) {
 		w := 0
 		if want {
 			w = 1
 		}
 		C.wantBack(C.int(w))
 	}
-	game.Remind = func(at time.Time, title, text string) {
+	p.Remind = func(at time.Time, title, text string) {
 		var ms int64
 		if !at.IsZero() {
 			ms = at.UnixMilli()
@@ -348,7 +346,7 @@ func prepare() (width, height int32) {
 		C.free(unsafe.Pointer(t))
 		C.free(unsafe.Pointer(x))
 	}
-	control.Taps = func() []rl.Vector2 {
+	p.Taps = func() []rl.Vector2 {
 		C.catchTaps()
 		var x, y [32]C.float
 		n := int(C.takeTaps(&x[0], &y[0]))
@@ -358,12 +356,13 @@ func prepare() (width, height int32) {
 		}
 		return out
 	}
-	look.ScreenCorner = func() float32 { readInsets(); return float32(corner) }
-	game.Cutout = func() [4]float32 {
+	p.ScreenCorner = func() float32 { readInsets(); return float32(corner) }
+	p.Cutout = func() [4]float32 {
 		readInsets()
-		return [4]float32{float32(cut[0]), float32(cut[1]), float32(cut[2]), float32(cut[3])}
+		return [4]float32{float32(cut[0]), float32(cut[1]),
+			float32(cut[2]), float32(cut[3])}
 	}
-	return 0, 0
+	return 0, 0, p
 }
 
 var lastW, lastH C.int

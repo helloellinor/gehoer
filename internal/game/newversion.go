@@ -11,16 +11,8 @@ import (
 // the site for it each start (GehoerActivity.askForNewer). When there is
 // one, a button stands on the home screen, left of the gear (on the Mac,
 // left of the status row), that fetches it. The Mac app asks too
-// (cmd/gehoer/newversion_mac.go).
-
-// NewerVersion tells whether a newer version is to be had; FetchNewer gets
-// it; NewerBusy tells whether it is being fetched. The Android and Mac
-// builds set them.
-var (
-	NewerVersion = func() bool { return false }
-	FetchNewer   = func() {}
-	NewerBusy    = func() bool { return false }
-)
+// (cmd/gehoer/newversion_mac.go). Both give Platform.NewerVersion,
+// FetchNewer and NewerBusy.
 
 var (
 	newerAskedAt float64 // asked once a second, not every frame
@@ -31,7 +23,8 @@ var (
 func newerAvailable() bool {
 	if now := look.Seconds(); now-newerAskedAt >= 1 || newerAskedAt == 0 {
 		newerAskedAt = now
-		newerKnown = NewerVersion()
+		newerKnown = platform.NewerVersion != nil &&
+			platform.NewerVersion()
 	}
 	return newerKnown
 }
@@ -41,7 +34,7 @@ func newerAvailable() bool {
 // status row, on its middle.
 func (g *core) newerButton() control.Button {
 	label := "Ny versjon"
-	if NewerBusy() {
+	if platform.NewerBusy != nil && platform.NewerBusy() {
 		label = "Hentar …"
 	}
 	w := g.TextWidth("Ny versjon", 22) + 2*look.Pad
@@ -62,7 +55,7 @@ func (g *core) drawNewer() {
 	if !newerAvailable() {
 		return
 	}
-	if NewerBusy() {
+	if platform.NewerBusy != nil && platform.NewerBusy() {
 		control.Draw(g, g.newerButton(), look.OffFill, look.Muted, false)
 		return
 	}
@@ -72,9 +65,13 @@ func (g *core) drawNewer() {
 // updateNewer fetches the newer version when its button is pressed, and
 // tells whether it was.
 func (g *Game) updateNewer() bool {
-	if !newerAvailable() || NewerBusy() || !control.Pressed(g.newerButton()) {
+	if !newerAvailable() ||
+		platform.NewerBusy != nil && platform.NewerBusy() ||
+		!control.Pressed(g.newerButton()) {
 		return false
 	}
-	FetchNewer()
+	if platform.FetchNewer != nil {
+		platform.FetchNewer()
+	}
 	return true
 }

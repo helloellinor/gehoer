@@ -31,10 +31,9 @@ func useBundleResources() {
 }
 
 func main() {
-	w, h := prepare()
+	w, h, p := prepare()
 	rl.SetConfigFlags(rl.FlagMsaa4xHint | rl.FlagVsyncHint)
 	rl.InitWindow(w, h, "Gehør")
-	game.FitScreen()
 	defer rl.CloseWindow()
 	// on a phone the screen sets the pace: at 90 or 120 Hz a cap of 60
 	// would show the frames unevenly, one refresh and then two, and every
@@ -46,7 +45,7 @@ func main() {
 	}
 
 	game.Intro = runtime.GOOS == "android" // the loading picture, as on the web page
-	g := game.New()
+	g := game.New(p)
 	defer g.Close()
 	g.Run()
 }

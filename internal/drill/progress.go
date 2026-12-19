@@ -57,7 +57,8 @@ type Progress struct {
 
 // SystemBokmal tells whether the phone, computer or browser is set to
 // bokmål; the game then starts in bokmål until a language is chosen in it.
-// The browser build asks the page (gehoerBokmal in web/index.html).
+// game.New sets it from the platform's (game.Platform); the browser
+// build asks the page (gehoerBokmal in web/index.html).
 var SystemBokmal = func() bool { return false }
 
 // SystemEnglish: the same for English (gehoerEngelsk on the page).

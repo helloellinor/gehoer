@@ -33,5 +33,5 @@ func main() {
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(64, 64, "ikon")
 	defer rl.CloseWindow()
-	game.New().RenderIcon(os.Args[1])
+	game.New(game.Platform{}).RenderIcon(os.Args[1])
 }

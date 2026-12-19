@@ -112,8 +112,35 @@ type Game struct {
 	listenAt float64 // when the next shape starts
 }
 
-func New() *Game {
+// New makes the game on the platform p (platform.go).
+func New(p Platform) *Game {
 	rl.SetExitKey(0) // Esc goes back instead of quitting
+
+	// the platform's hooks, and those the packages under the game
+	// read; a nil hook leaves theirs as it is, their own way
+	platform = p
+	if p.DarkMode != nil {
+		look.DarkMode = p.DarkMode
+	}
+	if p.DrawScale != nil {
+		look.DrawScale = p.DrawScale
+	}
+	if p.WindowSize != nil {
+		look.WindowSize = p.WindowSize
+	}
+	if p.ScreenCorner != nil {
+		look.ScreenCorner = p.ScreenCorner
+	}
+	if p.SystemBokmal != nil {
+		drill.SystemBokmal = p.SystemBokmal
+	}
+	if p.SystemEnglish != nil {
+		drill.SystemEnglish = p.SystemEnglish
+	}
+	if p.Taps != nil {
+		control.Taps = p.Taps
+	}
+	FitScreen() // with the platform's window
 
 	g := new(Game).wire()
 	g.progress = drill.LoadProgress()
@@ -273,11 +300,6 @@ func (g *Game) syncChoiceButtons() {
 	g.buttonsCacheKey = k
 }
 
-// ReviewAsked tells whether gjentaking was asked for from outside the game
-// since it was last asked: the reminder's notification tapped. The Android
-// build sets it.
-var ReviewAsked = func() bool { return false }
-
 func (g *Game) Update() {
 	g.progress.BeginBatch()
 	defer g.progress.EndBatch()
@@ -285,7 +307,8 @@ func (g *Game) Update() {
 	defer keyThwock() // a key down sounds: thwock if taken, else Basso
 	readBack()
 	defer g.offerBack()
-	if ReviewAsked() && !(g.screen == screenExercise && g.mode == modeReview) {
+	if platform.ReviewAsked != nil && platform.ReviewAsked() &&
+		!(g.screen == screenExercise && g.mode == modeReview) {
 		// straight to gjentaking, from wherever the game stood; one going
 		// on already is left to go on
 		g.hush()

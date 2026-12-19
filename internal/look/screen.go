@@ -21,6 +21,7 @@ var ScreenHeight float32 = 800
 // DrawScale is how many real pixels each pixel of WindowSize is. On a
 // Retina Mac the window is measured in points and drawn at twice that;
 // where WindowSize is already in pixels (the phone, the tools) it is 1.
+// game.New sets it from the platform's (game.Platform).
 var DrawScale = func() float32 {
 	if sw := rl.GetScreenWidth(); sw > 0 {
 		return float32(rl.GetRenderWidth()) / float32(sw)
@@ -32,8 +33,9 @@ var DrawScale = func() float32 {
 // window drawn at full resolution (the layout tool), else 1.
 var PointScale = func() float32 { return 1 }
 
-// WindowSize is the size of the window in pixels. The Android build sets
-// it, since raylib there does not follow the phone when it turns.
+// WindowSize is the size of the window in pixels. game.New sets it from
+// the platform's (game.Platform): Android gives one, since raylib there
+// does not follow the phone when it turns.
 var WindowSize = func() (float32, float32) {
 	return float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
 }
@@ -105,7 +107,7 @@ const Edge = 0
 const Pad, Small = 24, 12
 
 // ScreenCorner is the radius of the screen's rounded corners in window
-// pixels; the Android build reads it from the phone.
+// pixels; game.New sets it from the platform's (game.Platform).
 var ScreenCorner = func() float32 { return 0 }
 
 // Corner is the screen corner radius on the canvas.

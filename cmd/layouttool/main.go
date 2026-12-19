@@ -40,8 +40,9 @@ func main() {
 	defer os.RemoveAll(home)
 	os.Setenv("HOME", home)
 	// LAYOUT_DARK=1: the dark theme
+	var p game.Platform
 	if os.Getenv("LAYOUT_DARK") != "" {
-		look.DarkMode = func() bool { return true }
+		p.DarkMode = func() bool { return true }
 	}
 	// LAYOUT_LANGUAGE=english (or bokmål): the game in that language
 	if l := os.Getenv("LAYOUT_LANGUAGE"); l != "" {
@@ -80,16 +81,18 @@ func main() {
 	phone := func() (float32, float32) {
 		return float32(rl.GetRenderWidth()) - panelW*scale(), float32(rl.GetRenderHeight())
 	}
-	look.WindowSize = phone
-	look.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
+	p.WindowSize = phone
+	// the window is measured in pixels here
+	p.DrawScale = func() float32 { return 1 }
 	look.PointScale = scale
 	short := func() float32 { w, h := phone(); return min(w, h) }
-	// the phone's corners: a radius of 100 of its pixels, at the window's scale
-	look.ScreenCorner = func() float32 { return 100 * short() / phoneW }
+	// the phone's corners: a radius of 100 of its pixels, at the
+	// window's scale
+	p.ScreenCorner = func() float32 { return 100 * short() / phoneW }
 	if mac {
-		look.ScreenCorner = func() float32 { return 0 }
+		p.ScreenCorner = func() float32 { return 0 }
 	}
-	game.Cutout = func() [4]float32 {
+	p.Cutout = func() [4]float32 {
 		if mac {
 			return [4]float32{}
 		}
@@ -100,9 +103,8 @@ func main() {
 		}
 		return [4]float32{camera[0] * k, camera[1] * k, camera[2] * k, camera[3] * k}
 	}
-	game.FitScreen()
 	game.Arranging = true
-	g := game.New()
+	g := game.New(p)
 	if shot != "" {
 		// a picture for a build (bake-assets.sh): no sound out of the
 		// speakers; the window for arranging keeps its sound
