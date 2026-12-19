@@ -173,7 +173,7 @@ int main(void) {
 	return 0;
 }
 
-// localStorage, a string per key, as the other web build keeps it
+// localStorage, a string per key
 EM_JS(int, gehoer_storage_len, (const char *key), {
 	var v = localStorage.getItem(UTF8ToString(key));
 	return v === null ? -1 : lengthBytesUTF8(v);

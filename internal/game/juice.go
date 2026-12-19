@@ -131,6 +131,9 @@ func (g *Game) startRun() {
 	key := g.scoreKey()
 	g.juice = juice{key: key, best: g.progress.Scores[key], xpStart: g.progress.XP}
 	g.board = board{}
+	// a Vekeprøve left half way is not taken: it waits for the next
+	// gjentaking, and nothing else is answered as it
+	g.weeklyTest = weeklyTest{}
 }
 
 // gain adds points, shows them rising from (x, y), and keeps the record.

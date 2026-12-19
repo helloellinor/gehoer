@@ -138,8 +138,10 @@ func (g *core) drawMacHomeStatus() {
 	// the streak, from x
 	days := fmt.Sprint(p.StreakDays)
 	// the day's goal: a glow behind the flame in the flame's own colours,
-	// the stronger the nearer the goal, full when it is reached
-	if done := float32(min(p.GoalDone, dailyGoal)) / dailyGoal; done > 0 {
+	// the stronger the nearer the goal, full when it is reached; on a day
+	// of catching up, the goal that repairs the streak
+	goal := max(dailyGoal, p.RepairGoal(dailyGoal))
+	if done := float32(min(p.GoalDone, goal)) / float32(goal); done > 0 {
 		glow := look.Mix(colFlame, colFlameCore, 0.5)
 		clear := glow
 		glow.A, clear.A = uint8(150*done), 0
@@ -218,14 +220,16 @@ func (g *Game) macStatus(now float64) []macItem {
 			macItem{rightPerLevel*3*r*0.86 - r*0.86, func(x, cy float32) { g.drawLevelPips(x, cy, r*0.86) }},
 			macItem{maxLives*(2*r+10) - 10, func(x, cy float32) { g.drawHearts(x, cy, r, now) }})
 	} else if n := g.sessionSize(); (g.mode == modeReview || g.lesson.Questions > 0) && n > 0 {
-		left := fmt.Sprint(n - len(g.results))
+		done := g.sessionAnswered()
+		left := fmt.Sprint(n - done)
 		cw, ch := float32(r), float32(1.36*r) // the glyph: two cards, one behind the other
 		w := cw + 5 + 12 + g.WidthIn(g.DigitFont, left, macDigits)
 		items = append(items, macItem{w, func(x, cy float32) {
 			gy := cy - ch/2
 			drawCardStack(x, gy, cw, ch, 1)
 			num(left, x+cw+5+12, cy, 1, look.Ink)
-			bar(x, w, cy, float32(len(g.results))/float32(n), look.Blue)
+			bar(x, w, cy, float32(done)/float32(n),
+				look.Blue)
 		}})
 	} else if g.mode == modeFree {
 		// the pencil, a glyph to press as the gear on the home screen: blue

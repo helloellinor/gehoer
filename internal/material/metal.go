@@ -116,7 +116,6 @@ func (m MetalParams) embossInto(f *field) {
 //
 // Button:     a flat top, the edge rounded off as a quarter circle
 // Hemisphere: round all the way in (a disc becomes a hemisphere)
-// Blown:      the balloon, for stars and letters (no ridge)
 func (m MetalParams) Button() MetalParams {
 	m.Profile, m.Depth, m.Height = Sphere, 0.24, 1
 	return m
@@ -124,11 +123,6 @@ func (m MetalParams) Button() MetalParams {
 
 func (m MetalParams) Hemisphere() MetalParams {
 	m.Profile, m.Depth, m.Height = Sphere, 1, 1
-	return m
-}
-
-func (m MetalParams) Blown() MetalParams {
-	m.Profile, m.Height = Balloon, 1
 	return m
 }
 

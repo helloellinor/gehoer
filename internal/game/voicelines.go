@@ -62,6 +62,12 @@ var cheers = map[string][]string{
 	"Rekordjakt":           {"Rekorden er rett framfor deg.", "Rekorden er nær. Ikkje gje deg no."},
 	"Ny dag":               {"Ny dag på rad, ikkje bryt rekkja no.", "Ein dag til på rad, godt."},
 	"Dagens mål!":          {"Dagens mål er nådd, men du stoppar vel ikkje no?", "Dagens mål er nådd, litt til?"},
+	// a broken streak: how to mend it, and that it is mended
+	"40 rette i dag bøter rekkja.": {"40 rette i dag bøter rekkja."},
+	"60 rette i dag bøter rekkja.": {"60 rette i dag bøter rekkja."},
+	"80 rette i dag bøter rekkja.": {"80 rette i dag bøter rekkja."},
+	"Rekkja er bøtt!":              {"Rekkja er bøtt!"},
+	"Læraren har bøtt rekkja di!":  {"Læraren har bøtt rekkja di!"},
 	// after «Nivå N», a breath, then one of these
 	"Nivå-ord": {"No blir det spanande.", "Du er på veg.", "Høyr godt etter no.", "Dette klarar du."},
 }
@@ -95,12 +101,12 @@ func spokenOf(key string) []string {
 	if name, ok := strings.CutPrefix(key, "rim "); ok {
 		// the rhyme said as the start of one sentence with the name:
 		// «Ny pers, stor ters.», of which only «Ny pers,» is kept
-		return []string{rhymes[name] + ", <| " + name + "."}
+		return []string{sentence(rhymes[name] + ", <| " + name)}
 	}
 	if w, ok := strings.CutPrefix(key, "fall2 "); ok {
 		// falling, settled: said last in a sentence, and cut out of it
 		// (packaging/stemme.py); said alone a word rises, as a question
-		return []string{"Det var ein | " + w + "."}
+		return []string{sentence("Det var ein | " + w)}
 	}
 	if name, ok := strings.CutPrefix(key, "Nytt: "); ok {
 		return []string{"Nytt intervall. " + capital(name) + ". Lytt godt."}
@@ -110,7 +116,17 @@ func spokenOf(key string) []string {
 			return []string{"Gratulerer. No er du " + rankName(r) + ". Det kler deg."}
 		}
 	}
-	return []string{capital(key) + "."} // the name of what was heard
+	return []string{sentence(capital(key))} // the name of what was heard
+}
+
+// sentence ends a sentence with a period, unless it has its own end
+// mark: «Endeleg!» stays as it is, never «Endeleg!.» (Sak 265).
+func sentence(s string) string {
+	if strings.HasSuffix(s, ".") || strings.HasSuffix(s, "!") ||
+		strings.HasSuffix(s, "?") || strings.HasSuffix(s, "…") {
+		return s
+	}
+	return s + "."
 }
 
 // capital starts a sentence with a capital letter, for the voice's tune.
@@ -131,6 +147,10 @@ func voiceTexts(l *localization.Language) []string {
 		"komma Ny rekord!", "komma Rekordjakt", "komma Fint!", "komma Du er elektrisk!", "komma Trippel!", "komma Jackpot!", "Ny medalje!"}
 	// the luck of a right answer, and the rhymes before the names
 	lines = append(lines, "komma Flott!", "komma Knallbra!", "komma Rått!")
+	for missed := 1; missed <= drill.CatchUpDays; missed++ {
+		lines = append(lines, catchUpText(missed))
+	}
+	lines = append(lines, "Rekkja er bøtt!", "Læraren har bøtt rekkja di!")
 	for n := 2; n <= 6; n++ { // a grade lifted (collection.go gradeUp)
 		l := fmt.Sprintf("No fekk du ein %d-ar!", n)
 		lines = append(lines, l, "komma "+l)
@@ -280,7 +300,7 @@ func IntervalWords() map[string]bool {
 		for _, s := range drill.Shapes[drill.KindInterval] {
 			for _, w := range strings.Fields(in.Tr(s.Name)) {
 				out[strings.ToLower(w)] = true
-				for _, p := range strings.Fields(pronounced(capital(w) + ".")) {
+				for _, p := range strings.Fields(pronounced(sentence(capital(w)))) {
 					out[strings.ToLower(strings.TrimRight(p, ".,!?"))] = true
 				}
 			}

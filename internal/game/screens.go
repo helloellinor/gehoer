@@ -18,6 +18,8 @@ const (
 	screenRhythm // the rhythm exercise (rhythm.go)
 	screenStep   // the tone ladder (wholehalfsteps.go)
 	screenKeySig // faste forteikn (keysignatures.go)
+	// the answers of a Vekeprøve (weeklytestanswers.go)
+	screenWeeklyTestAnswers
 )
 
 // page is what a screen is made of. A new screen is one line in pages.
@@ -64,6 +66,10 @@ var pages = [...]page{
 	screenKeySig: {
 		update: (*Game).updateKeySig, draw: (*Game).drawKeySig,
 		big: true, noSub: true},
+	screenWeeklyTestAnswers: {
+		update: (*Game).updateWeeklyTestAnswers,
+		draw:   (*Game).drawWeeklyTestAnswers,
+		big:    true, noSub: true},
 }
 
 // updateHome is the home screen, and a group's home under it.

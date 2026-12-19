@@ -278,6 +278,27 @@ var catalog = []wholeText{
 	// ---- habit.go ----
 
 	{
+		key: "40 rette i dag bøter rekkja.",
+		nn:  "40 rette i dag bøter rekkja.",
+		nb:  "40 riktige i dag bøter rekken.",
+		en:  "40 right today repairs your streak.",
+	},
+
+	{
+		key: "60 rette i dag bøter rekkja.",
+		nn:  "60 rette i dag bøter rekkja.",
+		nb:  "60 riktige i dag bøter rekken.",
+		en:  "60 right today repairs your streak.",
+	},
+
+	{
+		key: "80 rette i dag bøter rekkja.",
+		nn:  "80 rette i dag bøter rekkja.",
+		nb:  "80 riktige i dag bøter rekken.",
+		en:  "80 right today repairs your streak.",
+	},
+
+	{
 		key: "Ny dag",
 		nn:  "Ny dag",
 		nb:  "Ny dag",
@@ -289,6 +310,20 @@ var catalog = []wholeText{
 		nn:  "Dagens mål!",
 		nb:  "Dagens mål!",
 		en:  "Today's goal!",
+	},
+
+	{
+		key: "Læraren har bøtt rekkja di!",
+		nn:  "Læraren har bøtt rekkja di!",
+		nb:  "Læreren har bøtt rekken din!",
+		en:  "Your teacher has repaired your streak!",
+	},
+
+	{
+		key: "Rekkja er bøtt!",
+		nn:  "Rekkja er bøtt!",
+		nb:  "Rekken er bøtt!",
+		en:  "Streak repaired!",
 	},
 
 	// ---- home.go ----
@@ -328,6 +363,13 @@ var catalog = []wholeText{
 		nn:  "Inkje kort enno. Ta ein leksjon først.",
 		nb:  "Intet kort ennå. Ta en leksjon først.",
 		en:  "No cards yet. Take a lesson first.",
+	},
+
+	{
+		key: "Vekeprøva er klar",
+		nn:  "Vekeprøva er klar",
+		nb:  "Ukeprøven er klar",
+		en:  "This week's test is ready",
 	},
 
 	{
@@ -1597,6 +1639,41 @@ var catalog = []wholeText{
 		nn:  "kort att",
 		nb:  "kort igjen",
 		en:  "cards left",
+	},
+
+	{
+		key: "Vekeprøve",
+		nn:  "Vekeprøve",
+		nb:  "Ukeprøve",
+		en:  "Weekly test",
+	},
+
+	{
+		key: "førre veke",
+		nn:  "førre veke",
+		nb:  "forrige uke",
+		en:  "last week",
+	},
+
+	{
+		key: "Vidare til korta?",
+		nn:  "Vidare til korta?",
+		nb:  "Videre til kortene?",
+		en:  "On to the cards?",
+	},
+
+	{
+		key: "Sjå svara",
+		nn:  "Sjå svara",
+		nb:  "Se svarene",
+		en:  "See answers",
+	},
+
+	{
+		key: "Vidare til korta",
+		nn:  "Vidare til korta",
+		nb:  "Videre til kortene",
+		en:  "On to the cards",
 	},
 
 	{
