@@ -99,4 +99,5 @@ rsync -a --delete --exclude='/[0-9]*/' -e 'ssh -o ConnectTimeout=15' \
 # heim's nginx has no TLS; Tailscale Funnel on heim (the node «matrix»)
 # puts HTTPS in front of it, with a Let's Encrypt certificate:
 #   tailscale funnel --bg --https=443 http://127.0.0.1:8736  (snoggvev/framfor → nginx :80)
-echo "https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/$PLACE/"
+D=${GEHOER_DOMAIN:-matrix.tail3b07b9.ts.net}
+echo "https://$D/ellinorlinnea/gehoer/$PLACE/"

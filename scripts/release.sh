@@ -11,7 +11,7 @@
 # prøv/ lies inside gehoer/ and is never touched here.
 set -e
 cd "$(dirname "$0")/.."
-SITE="https://matrix.tail3b07b9.ts.net/ellinorlinnea/gehoer/"
+SITE="https://${GEHOER_DOMAIN:-matrix.tail3b07b9.ts.net}/ellinorlinnea/gehoer/"
 
 if [ "$1" = undo ] || [ "$1" = attende ]; then
 	ssh heim 'set -e; cd www
