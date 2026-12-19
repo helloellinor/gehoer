@@ -244,8 +244,6 @@ func (g *Game) drawCircleGlow() {
 	who := [2]int{g.chosen, g.q.choice}
 	ink := [2]rl.Color{look.Wrong, look.Right}
 	ends := [2]float64{g.compare[1].at, g.compareEnd}
-	look.BeginFans()
-	defer look.EndFans()
 	for k, seg := range g.compare[:2] {
 		if now < seg.at || now >= ends[k] || who[k] >= len(g.buttons) {
 			continue

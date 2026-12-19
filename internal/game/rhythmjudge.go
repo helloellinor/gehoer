@@ -144,6 +144,9 @@ func (g *rhythmPage) judgeRhythm() {
 		}
 	}
 	r.good = g.rhythmRight()
+	if r.step == drill.StepCorrect {
+		r.good = r.chosen == r.changed
+	}
 	g.cardRhythm()
 	r.asked++
 	if r.good {
@@ -170,7 +173,10 @@ func (g *rhythmPage) cardRhythm() {
 	case r.p >= 0 && !r.listen:
 		c := drill.RhythmCard{Stage: g.programs[r.p].Stage,
 			Task: drill.TaskRead, Bars: r.bars}
-		if r.step < drill.StepReadNamed { // heard first
+		switch {
+		case r.step == drill.StepCorrect:
+			c.Task = drill.TaskCorrect
+		case r.step < drill.StepReadNamed: // heard first
 			c.Task = drill.TaskEcho
 		}
 		g.cards.IntroduceID(drill.RhythmCardID(c))

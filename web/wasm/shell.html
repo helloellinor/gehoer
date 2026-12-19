@@ -13,7 +13,7 @@
     touch-action: none; overscroll-behavior: none; }
   @media (prefers-color-scheme: dark) { html, body { background: #1c1b19; } }
   /* on an iPhone the strip along the bottom (the home line) is left
-     to the page's colour, as in the other web build */
+     to the page's colour, as on the way in (web/index.html) */
   canvas { display: block; position: fixed; left: 0; top: 0;
     width: 100%; height: calc(100% - env(safe-area-inset-bottom, 0px));
     outline: none; user-select: none; -webkit-user-select: none;
@@ -30,8 +30,8 @@
 <div id="safe-area"></div>
 <script>
   var Module = { canvas: document.getElementById("canvas") };
-  // Full screen on a phone, as the other web build has it
-  // (web/index.html, web/index.js). raylib must not hear of it: on its
+  // Full screen on a phone, as on the way in (web/index.html).
+  // raylib must not hear of it: on its
   // own it would set the canvas to the screen's size in the page's
   // points. Stopped on the way down, the event never reaches it; the
   // game just sees its canvas grow, as when the phone turns.

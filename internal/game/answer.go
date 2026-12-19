@@ -31,6 +31,10 @@ func (g *Game) answer(choice int) {
 	if look.Seconds() < g.unlockAt {
 		return // no answering before the tones have sounded
 	}
+	if g.weeklyTest.on {
+		g.answerWeeklyTest(choice) // told only at the end
+		return
+	}
 	g.answered = true
 	g.chosen = choice
 	g.total++
@@ -106,7 +110,9 @@ func (g *Game) record() {
 		thinking = 0
 	}
 	source := "leksjon"
-	if g.mode == modeReview {
+	if g.weeklyTest.on {
+		source = "weeklyTest"
+	} else if g.mode == modeReview {
 		source = "repetisjon"
 	} else if g.mode == modeBlitz {
 		source = "spel"
@@ -114,7 +120,7 @@ func (g *Game) record() {
 		source = "fri"
 	}
 	played := g.lesson.Choices[g.q.choice]
-	if g.mode != modeListen {
+	if g.mode != modeListen && !g.weeklyTest.on { // the test's at its end
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
 	g.cards.Log(drill.AnswerRecord{
@@ -155,6 +161,15 @@ func (g *Game) record() {
 	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
 		Bass: g.bass(), Circle: g.circle()}
 	switch {
+	case g.weeklyTest.on && !correct:
+		// missed in the test: due again at once, even if graded
+		// today, and the upward card made if only another was known
+		g.cards.Introduce(answered)
+		g.cards.Review(answered.ID(), fsrs.Again)
+	case g.weeklyTest.on:
+		// a test asks cards not due: right, like practice, the
+		// day's first answer only
+		g.cards.ReviewOnce(answered.ID(), rating)
 	case g.mode == modeReview:
 		g.nextDue = g.cards.Review(answered.ID(), rating)
 	case practiceGrades && g.mode != modeListen:

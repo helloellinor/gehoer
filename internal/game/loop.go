@@ -13,14 +13,14 @@ import (
 )
 
 // awake is how long every frame is drawn after a press, a key or a
-// sound, in seconds, as on the web page (loop_js.go).
+// sound, in seconds.
 const awake = 2.0
 
 // lookEvery is how often a resting window draws a frame to see whether
-// anything moves by itself. The web page looks every 100 ms (SJEKK,
-// web/index.js); a look on the Mac reads the whole Retina picture back
-// (screenPrint), some 25 ms, so it looks less often: what begins to
-// move by itself shows up to a quarter of a second late.
+// anything moves by itself. A look on the Mac reads the whole Retina
+// picture back (screenPrint), some 25 ms, so it looks only now and
+// then: what begins to move by itself shows up to a quarter of a
+// second late.
 const lookEvery = 250 * time.Millisecond
 
 // resting is set while the window rests: a frame then stands until an

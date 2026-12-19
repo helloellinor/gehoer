@@ -67,14 +67,6 @@ func (c *Clip) Play() { rl.PlaySound(c.snd) }
 func (c *Clip) PlayIn(delay float64) { c.Play() }
 func (c *Clip) Stop()                { rl.StopSound(c.snd) }
 
-// Measure reads the recording at path for its length, onset and peak,
-// without making a sound of it (cmd/measureaudio, for the browser).
-func Measure(path string) (length, onset float64, peak float32) {
-	w := rl.LoadWave(path)
-	defer rl.UnloadWave(w)
-	return measure(w)
-}
-
 // measure is a wave's length and onset in seconds, and its loudest sample.
 func measure(w rl.Wave) (length, onset float64, peak float32) {
 	if w.SampleRate == 0 || w.FrameCount == 0 {

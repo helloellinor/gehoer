@@ -140,6 +140,8 @@ __STIL__
     <p class="row"><button type="button" class="button" id="to-class"></button></p>
     <h2 id="pupil-name"></h2>
     <div class="facts" id="pupil-facts"></div>
+    <p class="row" id="repair-row" hidden><span id="repair-says"></span>
+      <button type="button" class="button" id="repair">Bøt rekkja</button></p>
     <div id="pupil-kinds"></div>
     <p id="pupil-empty" class="empty" hidden>Ingen svar enno.</p>
     <p class="row"><button type="button" class="button" id="remove">Ta ut av klassa</button></p>
@@ -191,6 +193,7 @@ __STIL__
       "No pupils yet."],
     ["Oppdater", "Oppdater", "Oppdater", "Refresh"],
     ["Slett klassa", "Slett klassa", "Slett klassen", "Delete the class"],
+    ["Bøt rekkja", "Bøt rekkja", "Bøt rekken", "Repair the streak"],
     ["Ingen svar enno.",
       "Ingen svar enno.",
       "Ingen svar ennå.",
@@ -215,6 +218,18 @@ __STIL__
     ["elev", "elev", "elev", "pupil"],
     ["elevar", "elevar", "elever", "pupils"],
     ["(utan namn)", "(utan namn)", "(uten navn)", "(no name)"],
+    ["Rekkja er bøtt. Ho kjem att neste gong eleven spelar.",
+      "Rekkja er bøtt. Ho kjem att neste gong eleven spelar.",
+      "Rekken er bøtt. Den kommer tilbake neste gang eleven spiller.",
+      "The streak is repaired. It comes back the next time the pupil plays."],
+    ["Rekkja braut etter 1 dag.",
+      "Rekkja braut etter 1 dag.",
+      "Rekken brøt etter 1 dag.",
+      "The streak broke after 1 day."],
+    ["Rekkja braut etter %d dagar.",
+      "Rekkja braut etter %d dagar.",
+      "Rekken brøt etter %d dager.",
+      "The streak broke after %d days."],
     ["%d av %d rette", "%d av %d rette", "%d av %d rette", "%d of %d right"],
     ["%d av %d", "%d av %d", "%d av %d", "%d of %d"],
     ["Blandar", "Blandar", "Blander", "Mixes up"],
@@ -364,6 +379,13 @@ __STIL__
     $("to-class").textContent = theClass.namn;
     $("pupil-name").textContent = e.namn || t("(utan namn)");
     facts($("pupil-facts"), e);
+    // a broken streak the teacher may repair (cmd/server/repair.go)
+    $("repair-row").hidden = !(e.brotne > 0);
+    $("repair").hidden = !!e.bot;
+    $("repair-says").textContent = e.bot
+      ? t("Rekkja er bøtt. Ho kjem att neste gong eleven spelar.")
+      : e.brotne === 1 ? t("Rekkja braut etter 1 dag.")
+      : t("Rekkja braut etter %d dagar.", e.brotne);
     const box = $("pupil-kinds");
     box.replaceChildren();
     const kinds = e.analyse?.slag ?? [];
@@ -454,6 +476,14 @@ __STIL__
     if (!confirm(t("Ta %s ut av klassa?", who))) return;
     await L.removePupil(open, thePupil.elev).catch(() => {});
     thePupil = null;
+    render();
+  });
+  $("repair").addEventListener("click", async () => {
+    const who = thePupil.elev;
+    await L.repairStreak(open, who).catch(() => {});
+    // the class anew, so the pupil shows the repair
+    try { theClass = await L.classView(open); } catch { return render(); }
+    thePupil = theClass.elevar.find((e) => e.elev === who) ?? null;
     render();
   });
   render();

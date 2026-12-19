@@ -41,8 +41,6 @@ func HeadColour() rl.Color {
 }
 
 func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
-	look.BeginFans()
-	defer look.EndFans()
 	// the glow: its own colour under a coloured thing, a faint shade under a
 	// pale one; none under a pressed one
 	glow, strength := fill, float32(0.5)
@@ -139,8 +137,6 @@ func DrawCutout(r rl.Rectangle, c look.Corners, fill rl.Color) {
 		c[k] += g
 	}
 	// the colour all the way out to the edge, the shade on top of it
-	look.BeginFans()
 	look.DrawShape(out, c, fill)
-	look.EndFans()
 	drawButtonShade(out, c, shadeDent)
 }

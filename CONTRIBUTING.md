@@ -91,8 +91,8 @@ does it, and use that:
   through `nudged` (`internal/game/layouttool.go`)
 
 A file for one platform carries it in its name: `_tinyweb.go` the
-browser, `_js.go` the older browser build, `_gl.go` every other,
-`_mac.go` and `_touch.go` the two layouts.
+browser, `_gl.go` every other, `_mac.go` and `_touch.go` the two
+layouts.
 
 ## Tools and scripts
 

@@ -96,10 +96,6 @@ func drawPuffStored(d puffDraw) bool {
 	return false
 }
 
-// puffAlways has the stickers stored while sound plays too: for
-// measuring that wait (gehoerPuteAlltid, internal/game/answerkey_js.go)
-var puffAlways = func() bool { return false }
-
 // StorePuffs draws the stickers asked for onto textures of their own. It
 // runs before the frame is drawn, as the piano's surface does (a frame
 // loop of its own too: cmd/layouttool).
@@ -108,7 +104,7 @@ func StorePuffs() {
 	// not while a sound plays: the work then starved the browser's sound
 	// thread, which crackled (Sak 100); the stickers wait, drawn by the
 	// shader meanwhile
-	if look.Busy != nil && look.Busy() && !puffAlways() {
+	if look.Busy != nil && look.Busy() {
 		return
 	}
 	n := 0
