@@ -59,7 +59,7 @@ func syncDir(dir string) {
 	if err != nil {
 		return
 	}
-	d.Sync()
+	_ = d.Sync() // best effort, as above: the file itself is synced
 	d.Close()
 }
 

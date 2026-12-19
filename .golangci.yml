@@ -37,10 +37,6 @@ linters:
       - path: _test\.go
         linters:
           - errcheck
-      # TODO: drop once the save-safety work on these files is merged
-      - path: ^internal/(files/saved|drill/progress|drill/cards)\.go$
-        linters:
-          - errcheck
 
 formatters:
   enable:
