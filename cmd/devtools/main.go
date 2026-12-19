@@ -118,7 +118,9 @@ func dial(url string) (*socket, error) {
 		return nil, err
 	}
 	// a page that loads anew never answers: give up, do not hang
-	c.SetDeadline(time.Now().Add(20 * time.Second))
+	if err := c.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
+		return nil, err
+	}
 	key := make([]byte, 16)
 	rand.Read(key)
 	fmt.Fprintf(c, "GET %s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\n"+
@@ -131,8 +133,7 @@ func dial(url string) (*socket, error) {
 		return nil, err
 	}
 	if res.StatusCode != 101 {
-		//lint:ignore ST1005 Chrome is a name, so the capital stays
-		return nil, fmt.Errorf("Chrome svara %s", res.Status)
+		return nil, fmt.Errorf("svaret frå Chrome: %s", res.Status)
 	}
 	return &socket{c: c, r: r}, nil
 }
@@ -162,7 +163,9 @@ func (s *socket) call(method string, params, result any) {
 		if a.Error != nil {
 			fail(fmt.Errorf("%s: %s", method, a.Error))
 		}
-		json.Unmarshal(a.Result, result)
+		if err := json.Unmarshal(a.Result, result); err != nil {
+			fail(fmt.Errorf("%s: %v", method, err))
+		}
 		return
 	}
 }
@@ -201,11 +204,15 @@ func (s *socket) read() ([]byte, error) {
 		switch n {
 		case 126:
 			var l [2]byte
-			io.ReadFull(s.r, l[:])
+			if _, err := io.ReadFull(s.r, l[:]); err != nil {
+				return nil, err
+			}
 			n = uint64(binary.BigEndian.Uint16(l[:]))
 		case 127:
 			var l [8]byte
-			io.ReadFull(s.r, l[:])
+			if _, err := io.ReadFull(s.r, l[:]); err != nil {
+				return nil, err
+			}
 			n = binary.BigEndian.Uint64(l[:])
 		}
 		p := make([]byte, n)

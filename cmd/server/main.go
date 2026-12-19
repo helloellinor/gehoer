@@ -135,7 +135,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, pathRoot), "/")
 	switch {
 	case path == "" && r.Method == http.MethodGet:
-		io.WriteString(w, "ok\n")
+		_, _ = io.WriteString(w, "ok\n") // a health check gone away
 	case path == "utfordring" && r.Method == http.MethodPost:
 		s.challenge(w)
 	case path == "registrer" && r.Method == http.MethodPost:

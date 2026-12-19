@@ -66,19 +66,7 @@ func shift(r rl.Rectangle, d rl.Vector2) rl.Rectangle {
 	return rl.NewRectangle(r.X+d.X, r.Y+d.Y, r.Width, r.Height)
 }
 
-// translated draws what draw draws moved by d.
-func translated(d rl.Vector2, draw func()) {
-	if d.X == 0 && d.Y == 0 {
-		draw()
-		return
-	}
-	rl.DrawRenderBatchActive()
-	rl.PushMatrix()
-	rl.Translatef(d.X, d.Y, 0)
-	draw()
-	rl.DrawRenderBatchActive()
-	rl.PopMatrix()
-}
+// translated (exercise_mac.go) draws a part moved by its d.
 
 // logoAt is where the name stands on the home screen: its left edge and
 // baseline. In the layout tool its ink is what is dragged.
@@ -179,8 +167,15 @@ func (g *Game) saveArrangement() {
 	if c, ok := cutout(); ok {
 		out.Parts["kamera"] = arrangedPart{At: [4]float32{c.X + look.Pad, c.Y + look.Pad, c.Width - 2*look.Pad, c.Height - 2*look.Pad}}
 	}
-	if data, err := json.MarshalIndent(out, "", "  "); err == nil {
-		os.MkdirAll(ArrangeDir, 0o755)
-		os.WriteFile(ArrangeDir+"/flytt-"+orientation()+".json", data, 0o644)
+	file := ArrangeDir + "/flytt-" + orientation() + ".json"
+	data, err := json.MarshalIndent(out, "", "  ")
+	if err == nil {
+		err = os.MkdirAll(ArrangeDir, 0o755)
+	}
+	if err == nil {
+		err = os.WriteFile(file, data, 0o644)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "flytt:", err)
 	}
 }
