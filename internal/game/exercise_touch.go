@@ -3,10 +3,13 @@
 package game
 
 import (
+	"fmt"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -142,6 +145,82 @@ func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
 // drawTimer shows the time left as a band round the answer panel.
 func (g *Game) drawTimer(now float64) {
 	g.drawTimeBand(g.phone().panel, look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}, now)
+}
+
+// drawTimeBand shows the clock as the bottom edge of the answer panel.
+func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners,
+	now float64) {
+	if g.mode != modeBlitz {
+		return
+	}
+	left, col := g.timeLeft(now)
+	track := look.Shade(look.ButtonFill, 0.92)
+	if effects.DrawBand(panel, c, 12, float32(left), track, col) {
+		return
+	}
+	look.DrawBand(panel, c, 12, 1, track)
+	look.DrawBand(panel, c, 12, float32(left), col)
+}
+
+// drawGoldRim lays a gold edge around the answers of a gold question.
+func (g *Game) drawGoldRim(r rl.Rectangle, c look.Corners, now float64) {
+	if !g.blitz.golden {
+		return
+	}
+	const w = 6
+	pulse := uint8(200 + 55*(0.5+0.5*math.Sin(now*5)))
+	gold := look.Star
+	gold.A = pulse
+	cc := c
+	for i := range cc {
+		cc[i] += w
+	}
+	rim := rl.NewRectangle(r.X-w, r.Y-w, r.Width+2*w, r.Height+2*w)
+	look.DrawShape(rim, cc, gold)
+}
+
+// drawStarChip shows the number of stars on a chip in the header.
+func (g *Game) drawStarChip(b control.Button) {
+	count := fmt.Sprint(g.progress.Stars)
+	const size, r = 30, 18
+	w := g.WidthIn(g.DigitFont, count, size) + 2*r + 12
+	b.Rect = g.starChipRect(b)
+	// the chip swells when a won star lands in it
+	f := swell(look.Seconds()-g.juice.starLandAt, 0.16)
+	chip := control.Button{Rect: grow(b.Rect, f), Corners: b.Corners,
+		OnPanel: true}
+	control.Draw(g, chip, look.ButtonFill, look.Ink, false)
+	// centred in the part of the box inside its corner curves: a large
+	// corner on one side takes room there, so the content moves away
+	// from it; how far each curve reaches in at mid-height of the corner
+	inL := max(b.Corners[0], b.Corners[3]) * (1 - 0.7071)
+	inR := max(b.Corners[1], b.Corners[2]) * (1 - 0.7071)
+	x := b.Rect.X + inL + (b.Rect.Width-inL-inR-w)/2
+	cy := b.Rect.Y + b.Rect.Height/2
+	drawStarOf(x+r, cy, r, g.progress.Stars)
+	g.Digits(count, x+2*r+12, cy-size*look.TextScale()/2, size,
+		look.Ink)
+}
+
+// heartsChipRect is the box for the lives in the phone's header, left of
+// the score.
+func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
+	const r = 15
+	w := float32(maxLives*(2*r+10)-10) + 2*18
+	if look.Portrait() {
+		// upright, beside the back button, away from the camera hole
+		back := header(false).back.Rect
+		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y,
+			w, score.Height)
+	}
+	return rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
+}
+
+func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
+	r := g.heartsChipRect(score)
+	const s = look.Small
+	material.DrawPuffy(r, look.Corners{s, s, s, s}, look.KeyFill, false)
+	g.drawHearts(r.X+18, r.Y+r.Height/2, 15, now)
 }
 
 // chipsLeft is the left edge of the chips at the right of the header: the

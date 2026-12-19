@@ -122,8 +122,12 @@ func iphone8(target string) {
 	if err != nil {
 		fail(err)
 	}
-	f.Write(append(line, '\n'))
-	f.Close()
+	if _, err := f.Write(append(line, '\n')); err != nil {
+		fail(err)
+	}
+	if err := f.Close(); err != nil {
+		fail(err)
+	}
 	report(r, before, hadBefore)
 	if r.FirstFrame == 0 || r.Errors > 0 {
 		os.Exit(1)
@@ -200,8 +204,12 @@ func load(target string) run {
 	var shot struct{ Data string }
 	ws.call("Page.captureScreenshot", map[string]any{}, &shot)
 	png, _ := base64.StdEncoding.DecodeString(shot.Data)
-	os.MkdirAll("build", 0o755)
-	os.WriteFile("build/iphone8.png", png, 0o644)
+	if err := os.MkdirAll("build", 0o755); err != nil {
+		fail(err)
+	}
+	if err := os.WriteFile("build/iphone8.png", png, 0o644); err != nil {
+		fail(err)
+	}
 	return r
 }
 
@@ -213,7 +221,8 @@ func watch(ws *socket) run {
 	pressed := false
 	end := time.Now().Add(startLimit)
 	for time.Now().Before(end) {
-		ws.c.SetDeadline(end)
+		// fails only on a closed socket, and then the read does too
+		_ = ws.c.SetDeadline(end)
 		b, err := ws.read()
 		if err != nil {
 			break
@@ -271,7 +280,8 @@ func watch(ws *socket) run {
 			}
 		}
 	}
-	ws.c.SetDeadline(time.Now().Add(20 * time.Second))
+	// fails only on a closed socket, and then the next call does too
+	_ = ws.c.SetDeadline(time.Now().Add(20 * time.Second))
 	if r.FirstFrame == 0 {
 		fmt.Fprintln(os.Stderr,
 			"the game did not draw its first frame in", startLimit)
@@ -406,12 +416,15 @@ func serve(dir string) string {
 		fail(err)
 	}
 	files := http.FileServer(http.Dir(dir))
-	go http.Serve(l, http.HandlerFunc(func(w http.ResponseWriter,
+	serve := http.HandlerFunc(func(w http.ResponseWriter,
 		q *http.Request) {
 		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 		w.Header().Set("Cross-Origin-Embedder-Policy", "require-corp")
 		files.ServeHTTP(w, q)
-	}))
+	})
+	// it serves until the program ends; a page it fails to serve shows
+	// as no first frame
+	go func() { _ = http.Serve(l, serve) }()
 	return "http://" + l.Addr().String() + "/"
 }
 
@@ -458,8 +471,10 @@ func startChromium() (stop func()) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	return func() {
-		cmd.Process.Kill()
-		cmd.Wait()
+		// a Chromium already gone is as good as stopped, and Wait
+		// reports the kill itself
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
 		os.RemoveAll(profile)
 	}
 }
@@ -480,7 +495,7 @@ func firstPage() string {
 			return t.WebSocketDebuggerURL
 		}
 	}
-	fail(fmt.Errorf("Chromium has no page open"))
+	fail(fmt.Errorf("no page open in Chromium"))
 	return ""
 }
 

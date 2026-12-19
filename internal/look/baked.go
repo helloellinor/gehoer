@@ -270,5 +270,9 @@ func writeBaked(key string, w, h int, px []color.RGBA) {
 		return
 	}
 	name := fmt.Sprintf("%s@%d,%d,%d,%d.png", key, x0, y0, x1-x0, y1-y0)
-	os.WriteFile(filepath.Join(bakeDir, name), buf.Bytes(), 0o644)
+	file := filepath.Join(bakeDir, name)
+	if err := os.WriteFile(file, buf.Bytes(), 0o644); err != nil {
+		// the bake goes on; the picture missing is told
+		fmt.Fprintln(os.Stderr, "GEHOER_BAKE:", err)
+	}
 }

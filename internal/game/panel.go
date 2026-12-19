@@ -104,11 +104,18 @@ func answer() {
 		Moves  map[string][2]float32 `json:"flytt"`
 		Note   string                `json:"merknad"`
 	}{time.Now().Format(time.RFC3339), panel.chosen, look.DialValues(), moves, panel.note}
-	if data, err := json.MarshalIndent(out, "", "  "); err == nil {
-		os.MkdirAll("build", 0o755)
-		os.WriteFile(AnswerFile, data, 0o644)
-		panel.sentAt = look.Seconds()
+	data, err := json.MarshalIndent(out, "", "  ")
+	if err == nil {
+		err = os.MkdirAll("build", 0o755)
 	}
+	if err == nil {
+		err = os.WriteFile(AnswerFile, data, 0o644)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "panel:", err) // and not shown as sent
+		return
+	}
+	panel.sentAt = look.Seconds()
 }
 
 // DrawPanel draws the panel over the window from x to the right edge, in

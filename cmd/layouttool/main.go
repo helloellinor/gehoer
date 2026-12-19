@@ -9,6 +9,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,9 +47,15 @@ func main() {
 	if l := os.Getenv("LAYOUT_LANGUAGE"); l != "" {
 		dir, _ := os.UserConfigDir()
 		dir = filepath.Join(dir, "gehoer")
-		os.MkdirAll(dir, 0o755)
-		os.WriteFile(filepath.Join(dir, "framgang.json"),
-			[]byte(`{"lang":"`+l+`"}`), 0o644)
+		err := os.MkdirAll(dir, 0o755)
+		if err == nil {
+			err = os.WriteFile(filepath.Join(dir, "framgang.json"),
+				[]byte(`{"lang":"`+l+`"}`), 0o644)
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "LAYOUT_LANGUAGE:", err)
+			os.Exit(1)
+		}
 	}
 	// LAYOUT_PICTURE=<file.png>: draw a few frames in a hidden window, save, end
 	shot := os.Getenv("LAYOUT_PICTURE")
@@ -140,8 +147,12 @@ func main() {
 			runtime.ReadMemStats(&before)
 			t0 = time.Now()
 			// where the frames' time goes
-			if c, err := os.Create(measure + ".cpu"); err == nil {
-				pprof.StartCPUProfile(c)
+			c, err := os.Create(measure + ".cpu")
+			if err == nil {
+				err = pprof.StartCPUProfile(c)
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "cpu profile:", err)
 			}
 		}
 		if measure != "" && frame == 330 {
@@ -152,9 +163,14 @@ func main() {
 				(after.Mallocs-before.Mallocs)/300,
 				(after.TotalAlloc-before.TotalAlloc)/300,
 				time.Since(t0)/300)
-			f, _ := os.Create(measure)
-			pprof.Lookup("allocs").WriteTo(f, 0)
-			f.Close()
+			f, err := os.Create(measure)
+			if err == nil {
+				err = pprof.Lookup("allocs").WriteTo(f, 0)
+				err = errors.Join(err, f.Close())
+			}
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "allocs profile:", err)
+			}
 			return
 		}
 		// frame 10: the stickers kept the same are stored by then

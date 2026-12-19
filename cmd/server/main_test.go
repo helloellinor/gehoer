@@ -208,6 +208,26 @@ func TestGuest(t *testing.T) {
 	}
 }
 
+// A new guest is refused when the guests can't be counted, so the limit
+// holds.
+func TestGuestLimitFailsClosed(t *testing.T) {
+	x := newTester(t)
+	// the folder can be written to but not listed
+	guests := filepath.Join(x.s.dir, "gjester")
+	if err := os.Chmod(guests, 0o300); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(guests, 0o700) }) // for TempDir
+	if _, err := os.ReadDir(guests); err == nil {
+		t.Skip("the folder is listed all the same (as root?)")
+	}
+	path := "/gehoer-lagring/gjest/gjestAbcdefghijklmnop"
+	w := x.do("PUT", path, "", `{"filer":{"x":"y"}}`)
+	if w.Code != http.StatusInternalServerError {
+		t.Fatalf("guests not counted, yet: %d %s", w.Code, w.Body)
+	}
+}
+
 func TestHealthAndLimit(t *testing.T) {
 	x := newTester(t)
 	if w := x.do("GET", "/gehoer-lagring/", "", nil); w.Code != 200 {

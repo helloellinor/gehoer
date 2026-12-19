@@ -1,7 +1,6 @@
 package game
 
 import (
-	"math"
 	"math/rand"
 
 	"gehoer/internal/drill"
@@ -213,22 +212,6 @@ func (g *Game) maybeGold() {
 	// combo's gold. «Gull!» is now said when the combo reaches gold
 	// (onRight), and no question is gold by chance.
 	b.golden, b.lastGold = false, false
-}
-
-// drawGoldRim lays a gold edge around the answers of a gold question.
-func (g *Game) drawGoldRim(r rl.Rectangle, c look.Corners, now float64) {
-	if !g.blitz.golden {
-		return
-	}
-	const w = 6
-	pulse := uint8(200 + 55*(0.5+0.5*math.Sin(now*5)))
-	gold := look.Star
-	gold.A = pulse
-	cc := c
-	for i := range cc {
-		cc[i] += w
-	}
-	look.DrawShape(rl.NewRectangle(r.X-w, r.Y-w, r.Width+2*w, r.Height+2*w), cc, gold)
 }
 
 // ---- the streak on the home screen ----

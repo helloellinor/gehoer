@@ -41,7 +41,11 @@ func (s *server) accountInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	var acc account
 	if data, err := os.ReadFile(s.accountFile(accountID)); err == nil {
-		json.Unmarshal(data, &acc)
+		if json.Unmarshal(data, &acc) != nil {
+			http.Error(w, "could not read account",
+				http.StatusInternalServerError)
+			return
+		}
 	}
 	info := map[string]any{"konto": accountID, "passkeyar": len(acc.Credentials), "kode": len(s.codesOf(accountID)) > 0}
 	if st, err := os.Stat(s.progressFile(accountID)); err == nil {

@@ -69,7 +69,7 @@ func quoted(s string) string {
 	var b bytes.Buffer
 	e := json.NewEncoder(&b)
 	e.SetEscapeHTML(false)
-	e.Encode(s)
+	_ = e.Encode(s) // a string into memory: it can't fail
 	return strings.TrimSpace(b.String())
 }
 

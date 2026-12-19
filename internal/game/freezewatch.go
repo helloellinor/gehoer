@@ -34,9 +34,16 @@ func frameBegins() {
 }
 
 func freezeWatch() {
-	home, _ := os.UserHomeDir()
+	// with no home, or no room for the log, there is no watch: the log
+	// would land wherever the game was started from
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return
+	}
 	dir := filepath.Join(home, "Library", "Logs", "Gehør")
-	os.MkdirAll(dir, 0o755)
+	if os.MkdirAll(dir, 0o755) != nil {
+		return
+	}
 	path := filepath.Join(dir, "frys.log")
 	// the frame last written down, or passed over: once a frame
 	var caught int64
@@ -59,7 +66,9 @@ func freezeWatch() {
 		}
 		fmt.Fprintf(f, "\n=== %s: frame %d has stood %v ===\n",
 			time.Now().Format("15:04:05.000"), n, held)
-		pprof.Lookup("goroutine").WriteTo(f, 2)
+		// the log is the only place to tell of a failure; part of the
+		// stacks is still worth having
+		_ = pprof.Lookup("goroutine").WriteTo(f, 2)
 		f.Close()
 	}
 }

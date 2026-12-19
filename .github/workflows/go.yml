@@ -50,3 +50,65 @@ jobs:
     # or bokmål and English show the old one
     - name: Texts in step with the code
       run: go run ./cmd/texts -check
+
+  # static checks (.golangci.yml), once for each build CI vets above
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    - name: What raylib needs to build on Linux
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgl1-mesa-dev libxi-dev libxcursor-dev \
+          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev
+
+    # every Go file, whatever build it belongs to
+    - name: gofmt
+      run: |
+        out=$(gofmt -l $(git ls-files '*.go'))
+        if [ -n "$out" ]; then
+          echo "Not formatted with gofmt:"
+          echo "$out"
+          exit 1
+        fi
+
+    - name: Install golangci-lint
+      uses: golangci/golangci-lint-action@v9
+      with:
+        version: v2.16.0
+        install-only: true
+
+    # errcheck, staticcheck and unused; each layout's code is built
+    # only into its own layout, so unused code shows in either
+    - name: Lint, the Mac's layout
+      run: golangci-lint run ./...
+
+    - name: Lint, the phone's layout
+      run: golangci-lint run --build-tags touch ./...
+
+    # plain Go drops the files that use cgo here, so what only they use
+    # looks unused: unused is left out for the browser
+    - name: Lint, the browser's
+      run: |
+        GOOS=wasip1 GOARCH=wasm golangci-lint run --build-tags tinyweb \
+          --disable unused ./cmd/gehoer
+        GOOS=wasip1 GOARCH=wasm golangci-lint run \
+          --build-tags tinyweb,touch --disable unused ./cmd/gehoer
+
+    # house rule: lines of at most 80 columns. A warning only until the
+    # code is folded; then this step blocks too.
+    - name: Lines over 80 columns (warning only)
+      run: |
+        golangci-lint run --enable-only lll --issues-exit-code 0 \
+          --output.text.print-issued-lines=false ./... > "$RUNNER_TEMP/lll"
+        cat "$RUNNER_TEMP/lll"
+        n=$(grep -c '(lll)$' "$RUNNER_TEMP/lll" || true)
+        echo "::warning title=Lines over 80 columns::$n (house rule: 80)"
