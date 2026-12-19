@@ -11,13 +11,14 @@ package files
 /*
 int gehoer_storage_len(const char *key);
 void gehoer_storage_get(const char *key, char *buf, int n);
-void gehoer_storage_set(const char *key, const char *val, int n);
+int gehoer_storage_set(const char *key, const char *val, int n);
 void gehoer_storage_remove(const char *key);
 */
 import "C"
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"io/fs"
 	"unsafe"
@@ -45,10 +46,10 @@ func (localStorage) get(key string) (string, bool) {
 	return string(buf[:n]), true
 }
 
-func (localStorage) set(key, value string) {
+func (localStorage) set(key, value string) bool {
 	v := append([]byte(value), 0)
-	C.gehoer_storage_set(cstr(key), (*C.char)(unsafe.Pointer(&v[0])),
-		C.int(len(value)))
+	return C.gehoer_storage_set(cstr(key), (*C.char)(unsafe.Pointer(&v[0])),
+		C.int(len(value))) != 0
 }
 
 func (localStorage) remove(key string) {
@@ -57,6 +58,10 @@ func (localStorage) remove(key string) {
 
 // saved is every saved file, in parts (parts.go).
 var saved = parts{store: localStorage{}}
+
+// errNotStored is a write the browser refused: its storage is full or
+// turned off. The entry keeps what it held before.
+var errNotStored = errors.New("files: the browser did not store it")
 
 // ReadSaved reads a saved file.
 func ReadSaved(path string) ([]byte, error) {
@@ -76,15 +81,20 @@ func Opened(path string) (io.ReadCloser, error) {
 	return io.NopCloser(bytes.NewReader(data)), nil
 }
 
-// WriteSaved saves a whole file.
-func WriteSaved(path string, data []byte) {
-	saved.write(path, string(data))
+// WriteSaved saves a whole file. No temporary file and rename here:
+// localStorage.setItem replaces an entry whole or not at all already.
+func WriteSaved(path string, data []byte) error {
+	if !saved.write(path, string(data)) {
+		return errNotStored
+	}
+	return nil
 }
 
 // AppendSaved adds data to the end of a saved file: it writes the last
 // part only, never the whole file.
-func AppendSaved(path string, data []byte) {
-	if len(data) > 0 {
-		saved.add(path, string(data))
+func AppendSaved(path string, data []byte) error {
+	if len(data) > 0 && !saved.add(path, string(data)) {
+		return errNotStored
 	}
+	return nil
 }

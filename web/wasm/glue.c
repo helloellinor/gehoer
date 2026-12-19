@@ -183,8 +183,14 @@ EM_JS(void, gehoer_storage_get, (const char *key, char *buf, int n), {
 	stringToUTF8(localStorage.getItem(UTF8ToString(key)), buf, n + 1);
 });
 
-EM_JS(void, gehoer_storage_set, (const char *key, const char *v, int n), {
-	localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
+// 1 when stored, 0 when the browser would not (full, or storage off)
+EM_JS(int, gehoer_storage_set, (const char *key, const char *v, int n), {
+	try {
+		localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
+		return 1;
+	} catch (e) {
+		return 0;
+	}
 });
 
 EM_JS(void, gehoer_storage_remove, (const char *key), {

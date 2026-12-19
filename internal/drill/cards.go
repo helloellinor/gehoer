@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"gehoer/internal/files"
+	"log"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -140,7 +141,11 @@ func LoadCards() *CardStore {
 	c.LogPath = filepath.Join(dir, "gehoer", "svar.jsonl")
 	c.bonusPath = filepath.Join(dir, "gehoer", "bonus.jsonl")
 	if data, err := files.ReadSaved(c.cardsPath); err == nil {
-		json.Unmarshal(data, c)
+		if err := json.Unmarshal(data, c); err != nil {
+			log.Printf("drill: %s does not parse: %v",
+				c.cardsPath, err)
+			backUpDamaged(c.cardsPath, data)
+		}
 		if c.Cards == nil {
 			c.Cards = map[string]fsrs.Card{}
 		}
@@ -162,8 +167,12 @@ func (c *CardStore) Save() {
 	if c.cardsPath == "" {
 		return
 	}
-	if data, err := json.MarshalIndent(c, "", "  "); err == nil {
-		files.WriteSaved(c.cardsPath, data)
+	data, err := json.MarshalIndent(c, "", "  ")
+	if err == nil {
+		err = files.WriteSaved(c.cardsPath, data)
+	}
+	if err != nil {
+		log.Printf("drill: saving %s: %v", c.cardsPath, err)
 	}
 }
 
@@ -314,8 +323,12 @@ func appendLine(path string, record any) {
 	if path == "" {
 		return
 	}
-	if data, err := json.Marshal(record); err == nil {
-		files.AppendSaved(path, append(data, '\n'))
+	data, err := json.Marshal(record)
+	if err == nil {
+		err = files.AppendSaved(path, append(data, '\n'))
+	}
+	if err != nil {
+		log.Printf("drill: adding to %s: %v", path, err)
 	}
 }
 

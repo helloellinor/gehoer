@@ -16,7 +16,11 @@ func (s *mapStore) get(k string) (string, bool) {
 	v, ok := s.m[k]
 	return v, ok
 }
-func (s *mapStore) set(k, v string) { s.m[k] = v; s.written += len(v) }
+func (s *mapStore) set(k, v string) bool {
+	s.m[k] = v
+	s.written += len(v)
+	return true
+}
 func (s *mapStore) remove(k string) { delete(s.m, k) }
 
 // A log saved before the parts came reads as it was, and lines added
@@ -81,5 +85,34 @@ func TestPartsFollowAStorageChangedOutside(t *testing.T) {
 	p.add("svar", "c\n")
 	if v, _ := p.read("svar"); v != "frå tenaren\nc\n" {
 		t.Fatalf("read %q", v)
+	}
+}
+
+// fullStore is a browser's storage that is full: it takes nothing.
+type fullStore struct{ mapStore }
+
+func (s *fullStore) set(k, v string) bool { return false }
+
+// A refused write or addition is reported, and the file reads as it
+// did before.
+func TestPartsRefusedWriteKeepsOld(t *testing.T) {
+	s := &fullStore{mapStore{m: map[string]string{
+		"kort": "{}", "svar": "a\n", "svar#1": "b\n",
+	}}}
+	p := parts{store: s}
+	if p.write("kort", `{"x":1}`) {
+		t.Fatal("write reported stored")
+	}
+	if v, _ := p.read("kort"); v != "{}" {
+		t.Fatalf("kort reads %q", v)
+	}
+	if p.add("svar", "c\n") {
+		t.Fatal("add reported stored")
+	}
+	if v, _ := p.read("svar"); v != "a\nb\n" {
+		t.Fatalf("svar reads %q", v)
+	}
+	if p.last["svar"] != 1 {
+		t.Fatalf("last part %d, want 1", p.last["svar"])
 	}
 }
