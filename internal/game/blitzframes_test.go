@@ -27,14 +27,28 @@ func TestMain(m *testing.M) {
 	// Linux the files follow XDG_CONFIG_HOME first, where it is set,
 	// and the tests would share the player's own (CI sets it)
 	os.Unsetenv("XDG_CONFIG_HOME")
+	// New needs the submodules' files; without them it panics
+	missing := missingSubmodule("../..")
+	if missing != "" {
+		missing += " is missing; run git submodule update --init"
+	}
 	if os.Getenv("BLITZ_FRAMES") != "" {
+		if missing != "" {
+			fmt.Println("FAIL blitzFrames:", missing)
+			os.Exit(1)
+		}
 		os.Chdir("../..") // the assets lie at the project's root
 		blitzFrames(logger{})
 		return
 	}
 	// the checks that need a window, on the main thread; not in CI,
 	// which has no screen
-	if os.Getenv("CI") == "" {
+	switch {
+	case os.Getenv("CI") != "":
+		windowSkip = "CI has no screen"
+	case missing != "":
+		windowSkip = missing
+	default:
 		if e := countedOffTheQuestion(); e != "" {
 			fmt.Println("FAIL countedOffTheQuestion:", e)
 			os.Exit(1)
