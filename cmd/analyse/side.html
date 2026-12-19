@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gehørsanalyse</title>
+<style>
+@font-face { font-family: Ubuntu; src: url(/hus/Ubuntu-R.ttf); }
+@font-face { font-family: Ubuntu; font-weight: 500; src: url(/hus/Ubuntu-M.ttf); }
+@font-face { font-family: Union; src: url(/hus/UnionGothic-Vid.ttf); }
+@font-face { font-family: Ndot; src: url(/hus/Ndot-57.otf); }
+:root {
+  --papir: #f6f1e7; --kort: #fffdf8; --blekk: #2b2620; --dim: #8a8073; --strek: #e4dccd;
+  --rett: #5aa43c; --feil: #d93038; --sein: #f6b221; --bla: #284db2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --papir: #1d1a17; --kort: #26221e; --blekk: #efe8dc; --dim: #9b9184; --strek: #3a342e;
+          --rett: #5aa43c; --feil: #d93038; --sein: #f6b221; --bla: #4a6fd4; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papir); color: var(--blekk); font: 16px/1.45 Ubuntu, system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 20px; }
+h1 { font: 44px/1.1 Union, Ubuntu, sans-serif; margin: 0; }
+h2 { font: 500 17px/1.4 Ubuntu, sans-serif; color: var(--dim); margin: 0 0 12px; }
+h3 { font: 500 15px/1.4 Ubuntu, sans-serif; color: var(--dim); margin: 16px 0 8px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+nav a { padding: 4px 12px; border-radius: 999px; color: var(--blekk); text-decoration: none; background: var(--kort);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.08); }
+nav a.her { background: var(--bla); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.ikon { width: 20px; height: 20px; vertical-align: -4px; }
+th .ikon { width: 16px; height: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px; background: var(--kort);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.08); }
+.n { font-family: Ndot, monospace; font-size: 20px; letter-spacing: .04em; }
+.dim { color: var(--dim); }
+.rutenett { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+section { background: var(--kort); border-radius: 18px; padding: 16px 18px 18px; margin-bottom: 16px;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(0,0,0,.06); min-width: 0; }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: 4px 6px; text-align: left; white-space: nowrap; }
+th { font-weight: 500; color: var(--dim); font-size: 13px; }
+td.tal, th.tal { text-align: right; font-family: Ndot, monospace; }
+tr + tr td { border-top: 1px solid var(--strek); }
+.stong { position: relative; height: 10px; border-radius: 5px; background: color-mix(in oklab, var(--feil) 25%, transparent); min-width: 80px; }
+.stong i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--rett); }
+.rull { overflow-x: auto; }
+.matrise td, .matrise th { text-align: center; padding: 0; width: 30px; height: 28px; font-size: 12px; }
+.matrise td { font-family: Ndot, monospace; border: 1px solid var(--strek); }
+.matrise th.rad { text-align: right; padding-right: 6px; }
+.dagar { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+.dagar div { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; position: relative;
+             background: linear-gradient(to top, var(--rett) var(--p), color-mix(in oklab, var(--feil) 45%, transparent) var(--p)); }
+.par { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.par + .par { border-top: 1px solid var(--strek); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Gehørsanalyse</h1>
+  <nav>
+    <a href="/" {{if not .Spelar}}class="her"{{end}}>Alle</a>
+    {{if .Spelar}}<a href="/?spelar={{.Spelar}}" class="her">{{kort .Spelar}}</a>{{end}}
+  </nav>
+  <div class="chips">
+    {{with .Besok}}<span class="chip" title="gjester i dag">{{ikon "bla-tom"}}<span class="n">{{.IDag}}</span></span>{{end}}
+    {{if not .Spelar}}<span class="chip" title="spelarar">{{ikon "bla"}}<span class="n">{{len .Folk}}</span></span>
+    <span class="chip" title="i streak">{{ikon "flamme"}}<span class="n">{{.IStreak}}</span></span>{{end}}
+    <span class="chip" title="svar">{{ikon "kort"}}<span class="n">{{.Tal}}</span></span>
+    {{range .Slag}}{{if eq .Namn "Intervall"}}<span class="chip" title="rette intervall">{{ikon "rett"}}<span class="n">{{.Alt.Prosent}}%</span></span>{{end}}{{end}}
+    {{if .Tonedel.Alle}}<span class="chip" title="rette tonenamn">{{ikon "stjerne"}}<span class="n">{{.Tonedel.Prosent}}%</span></span>{{end}}
+    <span class="chip dim">{{dato .}}</span>
+  </div>
+</header>
+
+{{with .Besok}}{{if .Dagar}}
+<div class="rutenett">
+<section>
+  <h2>Gjester</h2>
+  <div class="dagar">{{range .Dagar}}<div title="{{.Dato}} · {{.Gjester}} gjester · {{.Opningar}} opningar" style="height:{{gjhogd . $.Besok.Dagar}}%;--p:100%"></div>{{end}}</div>
+  <table style="margin-top:12px"><tr><td>i dag</td><td class="tal">{{.IDag}}</td></tr><tr><td>i går</td><td class="tal">{{.IGaar}}</td></tr><tr><td>opningar</td><td class="tal">{{.Opningar}}</td></tr></table>
+</section>
+<section>
+  <h2>Eining</h2>
+  <table>{{range .Einingar}}<tr><td>{{.Namn}}</td><td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>
+  {{if .Fra}}<h3>Frå</h3><table>{{range .Fra}}<tr><td>{{.Namn}}</td><td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>{{end}}
+</section>
+</div>
+{{end}}{{end}}
+
+{{with .Fraafall}}
+<div class="rutenett">
+<section>
+  <h2>Fråfall</h2>
+  <table>
+    <tr><th></th><th class="tal">opna</th><th class="tal">lasta</th>
+      <th class="tal">lyd</th><th class="tal">svara</th>
+      <th class="tal">lastetid</th><th class="tal">bilete/s</th></tr>
+    {{range .Dagar}}<tr><td>{{.Dato}}</td><td class="tal">{{.Opna}}</td>
+      <td class="tal">{{.Lasta}}</td><td class="tal">{{.Lyd}}</td>
+      <td class="tal">{{.Svara}}</td><td class="tal">{{.Lastetid}}</td>
+      <td class="tal">{{.BileteISekund}}</td></tr>{{end}}
+  </table>
+</section>
+<section>
+  <h2>Siste skjerm</h2>
+  <table>{{range .Stopp}}<tr><td>{{.Namn}}</td>
+    <td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>
+</section>
+</div>
+{{end}}
+
+{{if and (not .Spelar) .Folk}}
+<section>
+  <h2>Spelarar</h2>
+  <div class="rull"><table>
+    <tr><th></th><th class="tal">{{ikon "flamme"}}</th><th class="tal">{{ikon "stjerne"}}</th><th class="tal">xp</th><th class="tal">nivå</th><th class="tal">{{ikon "kort"}}</th><th class="tal">{{ikon "rett"}}</th><th class="tal">dagar</th><th>sist</th><th>konto</th></tr>
+    {{range .Folk}}<tr>
+      <td><a href="/?spelar={{.Namn}}" style="color:inherit">{{.Kort}}</a></td>
+      <td class="tal" {{if not .Streak}}style="color:var(--dim)"{{end}}>{{if .Streak}}{{ikon "flamme"}} {{.Streak}}{{else}}{{ikon "flamme-tom"}} {{.Lengd}}{{end}}</td>
+      <td class="tal">{{.Stjerner}}</td><td class="tal">{{.XP}}</td><td class="tal">{{.Nivaa}}</td>
+      <td class="tal">{{.Svar.Alle}}</td><td class="tal">{{if .Svar.Alle}}{{.Svar.Prosent}}%{{end}}</td><td class="tal">{{.Dagar}}</td>
+      <td class="dim">{{tid .Sist}}</td><td class="dim">{{if .Gjest}}gjest{{else}}{{tid .Laga}}{{end}}</td>
+    </tr>{{end}}
+  </table></div>
+  {{if .KjemAtt.Alle}}<h3>Kjem att</h3><div style="display:flex;gap:12px;align-items:center"><div class="stong" style="flex:1"><i style="width:{{.KjemAtt.Prosent}}%"></i></div><span class="n">{{.KjemAtt.Rett}}/{{.KjemAtt.Alle}}</span></div>{{end}}
+</section>
+{{end}}
+
+<div class="rutenett">
+<section>
+  <h2>Øv mot kvarandre</h2>
+  {{range .Framlegg.Kontrast}}<div class="par"><span>{{.Namn}}</span><span class="n">{{.Gonger}}</span></div>
+  {{else}}<span class="dim">–</span>{{end}}
+  {{if .Framlegg.Svakaste}}<h3>Svakaste måte</h3><div>{{.Framlegg.Svakaste}}</div>{{end}}
+  {{if .Framlegg.Tonar}}<h3>Tonenamn</h3><div>{{range $i, $t := .Framlegg.Tonar}}{{if $i}}, {{end}}{{$t}}{{end}}</div>{{end}}
+</section>
+<section>
+  <h2>Vanskelegast {{if .Spelar}}for {{.Spelar}}{{else}}for alle{{end}}</h2>
+  <table>
+  {{range .Framlegg.Vanske}}<tr><td>{{.Namn}}</td><td class="tal">{{printf "%.0f" .Feil}}%</td><td class="tal dim">{{.Spelarar}}</td></tr>{{end}}
+  </table>
+</section>
+</div>
+
+{{range .Slag}}
+<section>
+  <h2>{{.Namn}}</h2>
+  <div class="rull"><table>
+    <tr><th></th><th></th><th class="tal">{{ikon "rett"}}</th><th class="tal">{{ikon "kort"}}</th><th class="tal">oppover</th><th class="tal">nedover</th><th class="tal">samklang</th><th class="tal">s</th></tr>
+    {{range .Former}}{{if .Alt.Alle}}
+    <tr>
+      <td>{{.Namn}}</td>
+      <td style="width:30%"><div class="stong"><i style="width:{{.Alt.Prosent}}%"></i></div></td>
+      <td class="tal">{{.Alt.Prosent}}%</td>
+      <td class="tal dim">{{.Alt.Alle}}</td>
+      {{range .Maate}}<td class="tal">{{if .Alle}}{{.Prosent}}%{{else}}<span class="dim">·</span>{{end}}</td>{{end}}
+      <td class="tal dim">{{if .Tenking}}{{sek .Tenking}}{{end}}</td>
+    </tr>{{end}}{{end}}
+  </table></div>
+
+  {{if .Matrise}}{{$m := maks .Matrise}}{{$h := .Hoved}}
+  <h3>Høyrd → svara</h3>
+  <div class="rull"><table class="matrise">
+    <tr><th></th>{{range .Hoved}}<th>{{.}}</th>{{end}}</tr>
+    {{range $i, $rad := .Matrise}}<tr><th class="rad">{{index $h $i}}</th>
+      {{range $rad}}<td style="background:{{varme . $m}}">{{if .}}{{.}}{{end}}</td>{{end}}</tr>{{end}}
+  </table></div>
+  {{else if .Fv}}
+  <h3>Høyrd → svara</h3>
+  {{range .Fv}}<div class="par"><span>{{.Av}} → {{.Med}}</span><span class="n">{{.Gonger}}</span></div>{{end}}
+  {{end}}
+</section>
+{{end}}
+
+<div class="rutenett">
+{{define "rader"}}<table>{{range .}}<tr><td>{{.Namn}}</td><td style="width:50%"><div class="stong"><i style="width:{{.Del.Prosent}}%"></i></div></td><td class="tal">{{.Del.Prosent}}%</td><td class="tal dim">{{.Del.Alle}}</td></tr>{{end}}</table>{{end}}
+{{if .Register}}<section><h2>Register</h2>{{template "rader" .Register}}</section>{{end}}
+{{if .Gjenspel}}<section><h2>Gjenspelingar</h2>{{template "rader" .Gjenspel}}</section>{{end}}
+{{if .Kjelder}}<section><h2>Kvar</h2>{{template "rader" .Kjelder}}</section>{{end}}
+{{if .Einingar}}<section><h2>Eining</h2>{{template "rader" .Einingar}}</section>{{end}}
+</div>
+
+{{if .Dagar}}
+<section>
+  <h2>Dagar</h2>
+  <div class="dagar">{{range .Dagar}}<div title="{{.Dato}} · {{.Del.Rett}}/{{.Del.Alle}}" style="height:{{hogd .Del $.Dagar}}%;--p:{{.Del.Prosent}}%"></div>{{end}}</div>
+</section>
+{{end}}
+
+{{if .Tonar}}
+<section>
+  <h2>Tonenamn</h2>
+  <div class="rull"><table>
+    <tr><th></th><th></th><th class="tal">{{ikon "rett"}}</th><th class="tal">{{ikon "stjerne"}}</th><th class="tal">sein</th><th class="tal">{{ikon "feil"}}</th><th class="tal">hoppa</th><th>oftast skrive</th></tr>
+    {{range .Tonar}}<tr><td>{{.Namn}}</td><td style="width:25%"><div class="stong"><i style="width:{{.Prosent}}%"></i></div></td>
+      <td class="tal">{{.Prosent}}%</td><td class="tal">{{.Stjerne}}</td><td class="tal">{{.Sein}}</td><td class="tal">{{.Feil}}</td><td class="tal">{{.Hop}}</td><td>{{.Vanlegaste}}</td></tr>{{end}}
+  </table></div>
+</section>
+{{end}}
+</main>
+</body>
+</html>
