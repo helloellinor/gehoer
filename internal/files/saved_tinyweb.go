@@ -3,8 +3,8 @@
 package files
 
 // In the browser built with TinyGo (tinyweb) the saved state lives in
-// localStorage, as in the other web build (saved_js.go): one entry per
-// file, by the same keys, so a player's progress is found again. The
+// localStorage: one entry per file, by the keys the older web build
+// used, so a player's progress is found again. The
 // three calls are C, done in JavaScript by Emscripten
 // (web/wasm/glue.c).
 

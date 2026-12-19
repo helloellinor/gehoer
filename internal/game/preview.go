@@ -80,7 +80,7 @@ func (g *Game) PreviewGameOver() {
 // PreviewRecord gives the preview a record and some points, for the home card.
 func (g *Game) PreviewRecord() {
 	g.progress.Scores["spel"], g.progress.XP = 1240, 1700
-	g.progress.StreakDays, g.progress.StreakLast, g.progress.Freezes = 6, drill.Today(), 1
+	g.progress.StreakDays, g.progress.StreakLast = 6, drill.Today()
 	g.progress.GoalDay, g.progress.GoalDone = drill.Today(), 13
 	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4, drill.V3} {
 		// cards for gjentaking
