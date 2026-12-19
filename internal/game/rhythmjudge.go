@@ -160,8 +160,12 @@ func (g *rhythmPage) cardRhythm() {
 		}
 		g.cards.Review(r.cardID, rating)
 	case r.p >= 0 && !r.listen:
-		st := g.programs[r.p].Stage
-		g.cards.IntroduceID(drill.RhythmCardID(st, r.bars))
+		c := drill.RhythmCard{Stage: g.programs[r.p].Stage,
+			Task: drill.TaskRead, Bars: r.bars}
+		if r.step < drill.StepReadNamed { // heard first
+			c.Task = drill.TaskEcho
+		}
+		g.cards.IntroduceID(drill.RhythmCardID(c))
 	}
 }
 

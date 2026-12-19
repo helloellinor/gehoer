@@ -92,8 +92,8 @@ func (g *Game) nextReview() {
 		g.endRun(screenReviewDone)
 		return
 	}
-	if st, bars, isRhythm := drill.ParseRhythmCard(id); isRhythm {
-		g.askRhythmCard(id, st, bars) // on the rhythm screen
+	if rc, isRhythm := drill.ParseRhythmCard(id); isRhythm {
+		g.askRhythmCard(id, rc) // on the rhythm screen
 		return
 	}
 	c, _ := drill.ParseCard(id)

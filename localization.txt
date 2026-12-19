@@ -2170,32 +2170,3 @@ en the pupil
 nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
-
-
-## unused (texts.go)
-
-= bokmål
-nn bokmål
-nb bokmål
-en bokmål
-
-
-## unused (metalface.go)
-
-= Børsta
-nn Børsta
-nb Børstet
-en Brushed
-
-
-## unused (wholehalfsteps.go)
-
-= heilt steg
-nn heilt steg
-nb helt steg
-en whole step
-
-= halvt steg
-nn halvt steg
-nb halvt steg
-en half step
