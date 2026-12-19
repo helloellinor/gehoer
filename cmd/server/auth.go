@@ -63,7 +63,8 @@ func (s *server) clientData(raw []byte, kind string) error {
 	if json.Unmarshal(raw, &cd) != nil {
 		return errors.New("clientData")
 	}
-	if cd.Type != kind || !origins[cd.Origin] || !s.useChallenge(cd.Challenge) {
+	if cd.Type != kind || cd.Origin != s.origin ||
+		!s.useChallenge(cd.Challenge) {
 		return errors.New("utfordring eller opphav")
 	}
 	return nil
@@ -154,7 +155,7 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
-	if err := verifyAssertion(*cred, ad, cd, sig); err != nil {
+	if err := verifyAssertion(s.rpID, *cred, ad, cd, sig); err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
@@ -162,9 +163,10 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 }
 
 // verifyAssertion checks a signature made with the passkey: over the
-// authenticator's data and the hash of what the browser signed, for this
-// site, with the user present.
-func verifyAssertion(c credential, authData, clientData, sig []byte) error {
+// authenticator's data and the hash of what the browser signed, for the
+// site rpID, with the user present.
+func verifyAssertion(rpID string, c credential, authData, clientData,
+	sig []byte) error {
 	if len(authData) < 37 {
 		return errors.New("authenticatorData")
 	}

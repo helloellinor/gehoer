@@ -47,9 +47,9 @@ public class GehoerActivity extends NativeActivity {
      * browser, which hands it to the phone to install. An app from a store
      * is kept up to date by the store, and does not ask.
      */
-    // the site asked: GEHOER_DOMAIN when package-android.sh builds the
-    // app (it rewrites this line), the one the game lives on otherwise
-    private static final String DOMAIN = "matrix.tail3b07b9.ts.net";
+    // the site asked: GEHOER_DOMAIN, baked in when package-android.sh
+    // builds the app (it rewrites this line); "": no site is asked
+    private static final String DOMAIN = "";
     // the sites, the first that answers: the domain, in the folder
     // publish-test.sh and release.sh lay the files out in
     private static final String[] SITES = {
@@ -59,6 +59,7 @@ public class GehoerActivity extends NativeActivity {
     private volatile String newerUrl; // the new version's file, named by its version
 
     private void askForNewer() {
+        if (DOMAIN.isEmpty()) return;
         try {
             String from = getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName();
             if ("com.android.vending".equals(from) || "org.fdroid.fdroid".equals(from)) return;

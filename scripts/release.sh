@@ -6,14 +6,59 @@
 #
 #   scripts/release.sh        release the test version
 #   scripts/release.sh undo   put back the version that was there before
+#   scripts/release.sh -n …   tell what it would do, and do nothing
 #
 # The version that is replaced is kept in gehoer-forre/ on the server.
 # prøv/ lies inside gehoer/ and is never touched here.
 set -e
 cd "$(dirname "$0")/.."
-SITE="https://${GEHOER_DOMAIN:-matrix.tail3b07b9.ts.net}/ellinorlinnea/gehoer/"
+# -n anywhere: a dry run. Anything unknown stops it, so a mistyped
+# switch never releases
+DRY= UNDO=
+for a; do
+	case "$a" in
+	-n) DRY=1 ;;
+	undo | attende) UNDO=1 ;;
+	*)
+		echo "usage: scripts/release.sh [-n] [undo]" >&2
+		exit 2
+		;;
+	esac
+done
+# the site: GEHOER_DOMAIN, or else its line in .env (untracked; as
+# .env.example)
+[ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
+	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
+		tr -d "\"' \r" | tail -1)
+[ -n "$GEHOER_DOMAIN" ] || {
+	echo "No domain: set GEHOER_DOMAIN, or write it in .env" \
+		"(as .env.example)." >&2
+	exit 1
+}
+SITE="https://$GEHOER_DOMAIN/ellinorlinnea/gehoer/"
 
-if [ "$1" = undo ] || [ "$1" = attende ]; then
+# -n: what it would do, and nothing done. It only reads the version
+# numbers off the site
+if [ -n "$DRY" ]; then
+	R="rsync -a --delete --exclude=/prøv/"
+	echo "Domain: $GEHOER_DOMAIN"
+	echo "Out now: 1.0.$(curl -s "${SITE}versjon.txt" | head -1)"
+	if [ -n "$UNDO" ]; then
+		echo "Would put back www/gehoer-forre/ on heim:"
+		echo "  $R gehoer-forre/ gehoer/"
+	else
+		P=$(curl -s "${SITE}pr%C3%B8v/versjon.txt" | head -1)
+		echo "Would let out the test version 1.0.$P on heim:"
+		echo "  $R gehoer/ gehoer-forre/"
+		echo "  $R --exclude=\"/[0-9]*/\" gehoer/prøv/ gehoer/"
+		H=$(curl -s "${SITE}pr%C3%B8v/utgaave.txt")
+		echo "and tag $H slept-1.0.$P"
+	fi
+	echo "${SITE}spel/"
+	exit 0
+fi
+
+if [ -n "$UNDO" ]; then
 	ssh heim 'set -e; cd www
 		test -f gehoer-forre/versjon.txt
 		rsync -a --delete --exclude=/prøv/ gehoer-forre/ gehoer/'
