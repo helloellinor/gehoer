@@ -1,6 +1,7 @@
 package drill
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -8,6 +9,14 @@ import (
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
+
+// The tests keep their saved files under a HOME of their own; on
+// Linux the files follow XDG_CONFIG_HOME first, where it is set, and
+// the tests would share the player's own (CI sets it).
+func TestMain(m *testing.M) {
+	os.Unsetenv("XDG_CONFIG_HOME")
+	os.Exit(m.Run())
+}
 
 // Introducing a lesson's cards writes the cards' file once, and only
 // when a card is new; the count of due cards follows every review.
