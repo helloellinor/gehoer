@@ -1,0 +1,119 @@
+# Builds the browser game end to end, as friends get it: TinyGo and
+# Emscripten of the versions in scripts/toolchain.sh, raylib checked by
+# its sum, and scripts/build-wasm.sh run for both of the builds the page
+# holds (fingers and mouse). Nothing is published from here.
+#
+# The baked pictures (assets/baked) are made by bake-assets.sh with the
+# licensed fonts and a window, and are not in the repository: an empty
+# copy stands in, so the build is whole but for those pictures, which
+# the game works out itself when they are missing.
+
+name: Browser build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+jobs:
+
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    - name: The pinned versions
+      id: pin
+      run: |
+        . scripts/toolchain.sh
+        echo "tinygo=$TINYGO_VERSION" >> "$GITHUB_OUTPUT"
+        echo "tinygo-sha256=$TINYGO_LINUX_SHA256" >> "$GITHUB_OUTPUT"
+
+    # TinyGo's release, checked by its sum before it is unpacked
+    - name: Install TinyGo
+      env:
+        V: ${{ steps.pin.outputs.tinygo }}
+        SUM: ${{ steps.pin.outputs.tinygo-sha256 }}
+      run: |
+        F="tinygo$V.linux-amd64.tar.gz"
+        curl -sSfL -o "$RUNNER_TEMP/$F" \
+          "https://github.com/tinygo-org/tinygo/releases/download/v$V/$F"
+        echo "$SUM  $RUNNER_TEMP/$F" | sha256sum -c -
+        tar -xzf "$RUNNER_TEMP/$F" -C "$HOME"
+        echo "$HOME/tinygo/bin" >> "$GITHUB_PATH"
+
+    # Homebrew's Emscripten, as on the Mac the release is built on: its
+    # LLVM has the llvm-dis and llvm-as build-wasm.sh mends TinyGo's IR
+    # with, which emsdk's leaves out. Homebrew gives its newest only:
+    # when that is past the pin, build-wasm.sh stops and says so, and
+    # the pin is moved on purpose (scripts/toolchain.sh).
+    - name: Install Emscripten
+      id: emscripten
+      env:
+        HOMEBREW_NO_ANALYTICS: 1
+        HOMEBREW_NO_INSTALL_CLEANUP: 1
+      run: |
+        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+        brew install emscripten
+        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+        echo "EM_CACHE_DIR=$(em-config CACHE)" >> "$GITHUB_ENV"
+        echo "version=$(emcc -dumpversion)" >> "$GITHUB_OUTPUT"
+
+    # the libraries Emscripten builds for itself on first use (some
+    # minutes, the threads' ones most), kept by the version installed
+    - name: Cache Emscripten's own builds
+      uses: actions/cache@v4
+      with:
+        path: ${{ env.EM_CACHE_DIR }}
+        key: emcache-${{ runner.os }}-${{ steps.emscripten.outputs.version }}
+
+    - name: Cache TinyGo's own builds
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/tinygo
+        key: tinygo-${{ runner.os }}-${{ steps.pin.outputs.tinygo }}
+
+    - name: Versions
+      run: |
+        go version
+        tinygo version
+        emcc --version | head -1
+
+    # irfix's golden cases (go test checks what irfix makes of them):
+    # each file is IR that Emscripten's own LLVM reads
+    - name: irfix's golden files are good IR
+      run: |
+        L=$(em-config LLVM_ROOT)
+        for f in cmd/irfix/testdata/*/*.ll; do
+          "$L/llvm-as" "$f" -o /dev/null
+        done
+
+    - name: Stand-in for the baked pictures
+      run: mkdir -p build/tinyweb/bakt
+
+    # as scripts/package-web.sh builds them for the page
+    - name: Build for fingers
+      run: TINYWEB_THREADS=1 TINYWEB_TOUCH=1 scripts/build-wasm.sh
+
+    - name: Build for mouse and keys
+      run: TINYWEB_THREADS=1 scripts/build-wasm.sh
+
+    - name: What was built
+      run: |
+        for d in build/tinyweb-trad-ut-touch build/tinyweb-trad-ut; do
+          for f in index.html index.js index.wasm index.data; do
+            test -s "$d/$f"
+          done
+        done
