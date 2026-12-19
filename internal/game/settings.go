@@ -281,11 +281,16 @@ func (g *core) updateSettings() {
 // PreviewSettings opens the settings page.
 func (g *Game) PreviewSettings() { g.screen = screenSettings }
 
-// reviewReady reports whether any card is due, so repetition can start.
-func (g *core) reviewReady() bool { return g.cards.DueCount(drill.Now()) > 0 }
+// reviewReady reports whether any card is due, or Vekeprøve, so
+// repetition can start.
+func (g *core) reviewReady() bool {
+	return g.cards.DueCount(drill.Now()) > 0 || g.weeklyTestDue()
+}
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {
+	// this week's Vekeprøve taken: the cards, not the test
+	g.progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	g.unlockAt = 0
 	g.answer(g.q.choice)
@@ -297,6 +302,7 @@ func (g *Game) PreviewReview() {
 // PreviewReviewDone plays the session to its end, mostly right, and shows
 // its score board once it has counted.
 func (g *Game) PreviewReviewDone() {
+	g.progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	for i := 0; g.screen == screenExercise; i++ {
 		g.unlockAt = 0
