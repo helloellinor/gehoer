@@ -37,12 +37,18 @@ func main() {
 	spelar := flag.String("spelar", standardSpelar, "spelaren `hent` skriv til")
 	lagring := flag.String("lagring", "", "datamappa til Gehør-lagringa (på heim: ~/gehoer-lagring/data)")
 	besok := flag.String("besok", "", "besøksloggen frå framfor (på heim: ~/framfor-besok.jsonl)")
-	til := flag.String("til", "http://matrix.tail3b07b9.ts.net:8440", "tenaren `hent` sender til")
+	til := flag.String("til", heim(), "tenaren `hent` sender til")
 	flag.Parse()
 	l := &Lager{mappe: *mappe, lagring: *lagring, besokSti: *besok}
 
 	switch flag.Arg(0) {
 	case "hent":
+		if *til == "" {
+			fmt.Fprintln(os.Stderr, "analyse: ingen tenar å "+
+				"senda til. Gje -til http://<domene>:8440 "+
+				"eller GEHOER_DOMAIN")
+			os.Exit(2)
+		}
 		hent(*til, *spelar)
 	case "", "tenar":
 		tenar(l, *adresse)
@@ -50,6 +56,23 @@ func main() {
 		fmt.Fprintln(os.Stderr, "bruk: analyse [hent|tenar]")
 		os.Exit(2)
 	}
+}
+
+// domain is heim's, baked in at build time
+// (go build -ldflags "-X main.domain=$GEHOER_DOMAIN")
+var domain string
+
+// heim is where `hent` sends to when -til is not given: Gehørsanalyse on
+// heim, by the domain baked in, or else by GEHOER_DOMAIN; "": none.
+func heim() string {
+	d := domain
+	if d == "" {
+		d = os.Getenv("GEHOER_DOMAIN")
+	}
+	if d == "" {
+		return ""
+	}
+	return "http://" + d + ":8440"
 }
 
 func datamappe() string {

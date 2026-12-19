@@ -2,7 +2,11 @@
 <html lang="nn">
 <head>
 <meta charset="utf-8">
-<script>/* éi utgåve: HTTP-adressa på heim går til HTTPS, der passkeyane og lagringa verkar */ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no") location.replace("https://matrix.tail3b07b9.ts.net" + location.pathname + location.search + location.hash);</script>
+<script>/* one version: heim's HTTP address goes on to HTTPS, where the
+passkeys and the saving work; publish-test.sh fills in the domain */
+if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
+  location.replace("https://__DOMAIN__" + location.pathname +
+    location.search + location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Gehør</title>
 <!-- added to the home screen, it opens as an app: full screen, no browser frame -->

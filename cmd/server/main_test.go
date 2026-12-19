@@ -67,8 +67,11 @@ func sign(key *ecdsa.PrivateKey, ad, cd []byte) []byte {
 	return sig
 }
 
+// testDomain stands for the domain the page is served from
+const testDomain = "gehoer.example.org"
+
 func newTester(t *testing.T) tester {
-	s, err := newServer(t.TempDir())
+	s, err := newServer(t.TempDir(), testDomain)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +83,7 @@ func TestPasskeyAndProgress(t *testing.T) {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	spki, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
 	accountID, credID := b64([]byte("a player of gehor!")), b64([]byte("credential-number-one"))
-	origin := "https://" + rpID
+	origin := "https://" + testDomain
 
 	// a new passkey
 	reg := map[string]any{"konto": accountID, "id": credID, "key": b64(spki), "alg": -7,
@@ -111,7 +114,7 @@ func TestPasskeyAndProgress(t *testing.T) {
 		return x.do("POST", "/gehoer-lagring/logg-inn", "", map[string]string{"id": credID, "konto": accountID,
 			"clientDataJSON": b64(cd), "authenticatorData": b64(ad), "signature": b64(sign(signer, ad, cd))})
 	}
-	w = signIn(rpID, origin, x.challenge(), key)
+	w = signIn(testDomain, origin, x.challenge(), key)
 	if w.Code != 200 {
 		t.Fatalf("sign in: %d %s", w.Code, w.Body)
 	}
@@ -125,21 +128,25 @@ func TestPasskeyAndProgress(t *testing.T) {
 
 	// what must fail
 	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if w := signIn(rpID, origin, x.challenge(), other); w.Code != http.StatusUnauthorized {
+	no := http.StatusUnauthorized
+	w = signIn(testDomain, origin, x.challenge(), other)
+	if w.Code != no {
 		t.Errorf("another key signed: %d", w.Code)
 	}
-	if w := signIn(rpID, "https://evil.example", x.challenge(), key); w.Code != http.StatusUnauthorized {
+	w = signIn(testDomain, "https://evil.example", x.challenge(), key)
+	if w.Code != no {
 		t.Errorf("another page: %d", w.Code)
 	}
 	if w := signIn("evil.example", origin, x.challenge(), key); w.Code != http.StatusUnauthorized {
 		t.Errorf("another site in authData: %d", w.Code)
 	}
-	if w := signIn(rpID, origin, "never-handed-out-challenge-xyz", key); w.Code != http.StatusUnauthorized {
+	w = signIn(testDomain, origin, "never-handed-out-challenge-xyz", key)
+	if w.Code != no {
 		t.Errorf("a made-up challenge: %d", w.Code)
 	}
 	c := x.challenge()
-	signIn(rpID, origin, c, key)
-	if w := signIn(rpID, origin, c, key); w.Code != http.StatusUnauthorized {
+	signIn(testDomain, origin, c, key)
+	if w := signIn(testDomain, origin, c, key); w.Code != no {
 		t.Errorf("a challenge used twice: %d", w.Code)
 	}
 	reg["clientDataJSON"] = b64(clientData("webauthn.create", x.challenge(), origin))
@@ -245,7 +252,8 @@ func TestAccountCodePasskeySignOut(t *testing.T) {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	spki, _ := x509.MarshalPKIXPublicKey(&key.PublicKey)
 	add := map[string]any{"id": b64([]byte("credential-number-two")), "key": b64(spki), "alg": -7,
-		"clientDataJSON": b64(clientData("webauthn.create", x.challenge(), "https://"+rpID))}
+		"clientDataJSON": b64(clientData("webauthn.create",
+			x.challenge(), "https://"+testDomain))}
 	if w := x.do("POST", "/gehoer-lagring/passkey", made.Session, add); w.Code != http.StatusNoContent {
 		t.Fatalf("passkey: %d %s", w.Code, w.Body)
 	}
