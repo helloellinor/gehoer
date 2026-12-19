@@ -32,7 +32,7 @@ func main() {
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(64, 64, "sukker")
 	defer rl.CloseWindow()
-	g := game.New()
+	g := game.New(game.Platform{})
 	if err := g.RenderSugarIcons(os.Args[1], int32(px)); err != nil {
 		log.Fatal(err)
 	}

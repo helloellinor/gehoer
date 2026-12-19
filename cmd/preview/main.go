@@ -37,14 +37,20 @@ func main() {
 	rl.InitWindow(w, h, "forsyn")
 	defer rl.CloseWindow()
 	prefix := "liggjande-"
+	var p game.Platform
 	if !mac {
 		// the window is drawn at twice its size on a Retina screen
-		look.WindowSize = func() (float32, float32) { return float32(rl.GetRenderWidth()), float32(rl.GetRenderHeight()) }
-		look.DrawScale = func() float32 { return 1 } // the window is measured in pixels here
+		p.WindowSize = func() (float32, float32) {
+			return float32(rl.GetRenderWidth()),
+				float32(rl.GetRenderHeight())
+		}
+		// the window is measured in pixels here
+		p.DrawScale = func() float32 { return 1 }
 		// the phone's screen corners: a radius of 100 pixels
-		look.ScreenCorner = func() float32 { return 100 }
-		// the camera hole of the phone, upright: at the top, left of the middle
-		game.Cutout = func() [4]float32 {
+		p.ScreenCorner = func() float32 { return 100 }
+		// the camera hole of the phone, upright: at the top, left of
+		// the middle
+		p.Cutout = func() [4]float32 {
 			if upright {
 				return [4]float32{519, 47, 562, 90}
 			}
@@ -57,7 +63,7 @@ func main() {
 		piano.Look = 1 // the proposal: plastic keys, grained wood
 	}
 	if os.Getenv("PREVIEW_DARK") != "" {
-		look.DarkMode = func() bool { return true } // the dark theme
+		p.DarkMode = func() bool { return true } // the dark theme
 	}
 	// a clock of its own that moves one frame per frame drawn, so the
 	// same screen gives the same picture on every run
@@ -67,8 +73,7 @@ func main() {
 	// and a date of its own, for the days of the statistics
 	day := time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local)
 	drill.Now = func() time.Time { return day }
-	game.FitScreen()
-	g := game.New()
+	g := game.New(p)
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 	if upright {
 		prefix = "ståande-"

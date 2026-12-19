@@ -14,9 +14,7 @@ void gehoer_vibrate(int ms);
 import "C"
 
 import (
-	"gehoer/internal/control"
 	"gehoer/internal/game"
-	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -39,10 +37,10 @@ func measure(i int) float32 { return float32(C.gehoer_measure(C.int(i))) }
 
 // fingers hands the game every finger that came down, as the Android
 // build does: the page gathers them, so no quick tap is lost between
-// two frames (web/wasm/platform.js).
-func fingers() {
+// two frames (web/wasm/platform.js). It gives p what a phone has.
+func fingers(p *game.Platform) {
 	var buf [64]C.float
-	control.Taps = func() []rl.Vector2 {
+	p.Taps = func() []rl.Vector2 {
 		n := int(C.gehoer_take_taps(&buf[0]))
 		out := make([]rl.Vector2, n)
 		for i := range out {
@@ -51,14 +49,14 @@ func fingers() {
 		}
 		return out
 	}
-	game.Finger = func() (rl.Vector2, bool) {
+	p.Finger = func() (rl.Vector2, bool) {
 		at := rl.NewVector2(float32(C.gehoer_finger_x()),
 			float32(C.gehoer_finger_y()))
 		return at, C.gehoer_finger_down() != 0
 	}
-	game.Cutout = cutout
-	look.ScreenCorner = screenCorner
-	game.Haptic = func(kind int) { C.gehoer_vibrate(C.int(10 + 10*kind)) }
+	p.Cutout = cutout
+	p.ScreenCorner = screenCorner
+	p.Haptic = func(kind int) { C.gehoer_vibrate(C.int(10 + 10*kind)) }
 }
 
 // cutout is the camera hole, in canvas pixels, as the Android build

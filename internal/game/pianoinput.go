@@ -56,11 +56,6 @@ var TapNow func(rl.Vector2)
 // those of the language now chosen are unpacked ahead.
 var VoiceArrived func()
 
-// Finger, set by the browser on a phone (cmd/gehoer/main_web_touch.go), is where the
-// finger is, in window pixels, and whether it is down: as the page saw it
-// last, not as raylib passes it on, which lagged a sliding finger.
-var Finger func() (rl.Vector2, bool)
-
 // SlideNow, set by the game, sounds the key a sliding finger has just
 // come onto, the moment the browser says so, as TapNow does for a tap.
 var SlideNow func(rl.Vector2)

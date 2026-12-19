@@ -22,10 +22,6 @@ func init() { control.Click = thwock }
 // keyHeard: some screen took a key pressed this frame (keyHit).
 var keyHeard bool
 
-// Basso is the Mac's own «no», for a key no screen takes; the desktop
-// build sets it (cmd/gehoer/main_desktop.go).
-var Basso = func() {}
-
 // keyHit is rl.IsKeyPressed, noting that the key was taken.
 func keyHit(k int32) bool {
 	if rl.IsKeyPressed(k) {
@@ -50,8 +46,8 @@ func keyThwock() {
 		if rl.IsKeyPressed(k) {
 			if heard {
 				thwock()
-			} else {
-				Basso()
+			} else if platform.Basso != nil {
+				platform.Basso()
 			}
 			return
 		}

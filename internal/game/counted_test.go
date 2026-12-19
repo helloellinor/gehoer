@@ -25,7 +25,12 @@ func countedOffTheQuestion() string {
 	rl.InitWindow(1200, 800, "counted")
 	defer rl.CloseWindow()
 	FitScreen()
-	g := New()
+	f := new(fakePlatform)
+	g := New(f.Platform())
+	if len(f.reminders) != 1 {
+		return fmt.Sprintf("New set the reminder %d times, want once",
+			len(f.reminders))
+	}
 	// never heard: the user may be playing on this Mac (Sak 269)
 	if rl.SetMasterVolume(0); rl.GetMasterVolume() != 0 {
 		return "the sound would be heard"

@@ -56,8 +56,8 @@ var (
 )
 
 // watchForUpdates asks the sites once, off the drawing, and hands the game
-// what it needs to show and fetch the newer version.
-func watchForUpdates() {
+// what it needs to show and fetch the newer version, in p.
+func watchForUpdates(p *game.Platform) {
 	own, err := strconv.ParseInt(strings.TrimPrefix(game.Version, "1.0."), 10, 64)
 	if err != nil || appBundle() == "" {
 		return // not a built app (go run): nothing to replace
@@ -65,9 +65,9 @@ func watchForUpdates() {
 	if domain == "" {
 		return // built without a site: none to ask
 	}
-	game.NewerVersion = newerHave.Load
-	game.NewerBusy = newerBusy.Load
-	game.FetchNewer = func() {
+	p.NewerVersion = newerHave.Load
+	p.NewerBusy = newerBusy.Load
+	p.FetchNewer = func() {
 		if newerBusy.Swap(true) {
 			return
 		}

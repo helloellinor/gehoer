@@ -97,8 +97,9 @@ func (g *Game) updateExercise() {
 		// from the buttons by it: the ray into the model is cast only then
 		pt := look.MousePos()
 		down := rl.IsMouseButtonDown(rl.MouseButtonLeft)
-		if Finger != nil { // a phone in the browser: the page's finger
-			w, d := Finger()
+		// a phone in the browser: the page's finger
+		if platform.Finger != nil {
+			w, d := platform.Finger()
 			s, o := look.ViewScale()
 			pt = rl.NewVector2((w.X-o.X)/s, (w.Y-o.Y)/s)
 			down = d
