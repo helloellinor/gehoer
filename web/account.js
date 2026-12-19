@@ -10,8 +10,10 @@
 // JSON it takes and gives are Norwegian. They are data: browsers and
 // the server already hold them by those names (docs/ARCHITECTURE.md).
 
-const SITE = "matrix.tail3b07b9.ts.net"; // the site the passkeys belong to
-const SERVER = "https://" + SITE + "/gehoer-lagring/";
+// the site the passkeys belong to: the one the page is served from,
+// with cmd/server beside it under /gehoer-lagring/ (its -domain)
+const SITE = location.hostname;
+const SERVER = "/gehoer-lagring/";
 const SAVED_PREFIX = "/gehoer-lagra/";
 const SESSION = "gehoer-okt"; // the session with the server
 const CODE = "gehoer-kode"; // the code, for an account made with one
@@ -43,8 +45,9 @@ export const failing = () => read(FAILING) !== null;
 export const lastAccountInfo = () => {
   try { return JSON.parse(read(ACCOUNT)); } catch { return null; }
 };
-// passkeys need the very site they belong to, over HTTPS
-export const onOwnSite = () => location.host === SITE;
+// passkeys and the server need the page over HTTPS: served plain (a
+// test on localhost, or an http address) the page keeps to itself
+export const onOwnSite = () => location.protocol === "https:";
 export const canPasskey = () =>
   !!window.PublicKeyCredential && !!navigator.credentials?.create;
 
