@@ -53,13 +53,6 @@ const (
 	pathRoot = "/gehoer-lagring"
 )
 
-// The site the passkeys belong to, and the pages that may use them:
-// the domain the page is served from (-domain).
-var (
-	rpID    = "matrix.tail3b07b9.ts.net"
-	origins = map[string]bool{"https://matrix.tail3b07b9.ts.net": true}
-)
-
 var idRE = regexp.MustCompile(`^[A-Za-z0-9_-]{16,200}$`)
 
 func main() {
@@ -67,15 +60,20 @@ func main() {
 	dir := flag.String("dir", "data", "where the accounts and progress are kept")
 	analyse := flag.String("analyse", "",
 		"where Gehørsanalyse answers, for a class's teacher")
-	domain := flag.String("domain", rpID,
-		"the domain the page is served from; its passkeys belong to it")
+	domain := flag.String("domain", os.Getenv("GEHOER_DOMAIN"),
+		"the domain the page is served from; its passkeys belong to "+
+			"it (default: GEHOER_DOMAIN)")
 	page := flag.String("page", "",
 		"a folder to serve as the page, beside the accounts "+
 			"(build/tinyweb-side); none: the accounts only")
 	flag.Parse()
-	rpID = *domain
-	origins = map[string]bool{"https://" + rpID: true}
-	s, err := newServer(*dir)
+	if *domain == "" || strings.ContainsAny(*domain, "/:") {
+		log.Fatalf("lagring: domenet manglar eller er feil (%q). Gje "+
+			"-domain eller GEHOER_DOMAIN: domenet sida er på, "+
+			"utan https:// og utan stig, til dømes "+
+			"-domain gehoer.example.org", *domain)
+	}
+	s, err := newServer(*dir, *domain)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -106,6 +104,10 @@ func main() {
 }
 
 type server struct {
+	// rpID is the site the passkeys belong to, origin the page that
+	// may use them: the domain the page is served from (-domain)
+	rpID       string
+	origin     string
 	dir        string
 	mu         sync.Mutex
 	hits       map[string][]time.Time // writes by address, the last minute
@@ -115,14 +117,16 @@ type server struct {
 	analyse string
 }
 
-func newServer(dir string) (*server, error) {
+func newServer(dir, domain string) (*server, error) {
 	for _, d := range []string{"kontoar", "framgang", "okter", "kodar",
 		"gjester", "klassar", "klassekodar", "funnel", "boter"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			return nil, err
 		}
 	}
-	return &server{dir: dir, hits: map[string][]time.Time{}, challenges: map[string]time.Time{}}, nil
+	return &server{rpID: domain, origin: "https://" + domain, dir: dir,
+		hits:       map[string][]time.Time{},
+		challenges: map[string]time.Time{}}, nil
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

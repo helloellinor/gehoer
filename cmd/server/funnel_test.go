@@ -14,7 +14,7 @@ const funnelPath = "/gehoer-lagring/funnel"
 // each; a bad session id and a bad event name are turned away.
 func TestFunnel(t *testing.T) {
 	dir := t.TempDir()
-	s, err := newServer(dir)
+	s, err := newServer(dir, testDomain)
 	if err != nil {
 		t.Fatal(err)
 	}

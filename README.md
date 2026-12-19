@@ -110,18 +110,28 @@ passkeys belong to it. The page itself uses its own address, so it
 needs no setting; served over plain http (a test on localhost) it
 plays, but keeps no account and sends nothing.
 
-The domain is the one setting. When it is not the one in the code,
-give it to the server as `-domain`, and to the scripts as
-`GEHOER_DOMAIN`: `package-mac.sh` and `package-android.sh` build it
-into the apps, which ask it for a newer version, and `publish-test.sh`
-and `release.sh` name it.
+The domain is the one setting, and no domain is in the code. The
+server takes it as `-domain`, or else from `GEHOER_DOMAIN`, and does
+not start without it. The scripts take `GEHOER_DOMAIN` from the
+environment, or else from its line in `.env` in the repo's root:
+
+    GEHOER_DOMAIN=gehoer.example.org
+
+`.env` is not in git; `.env.example` shows it.
+`package-mac.sh` and `package-android.sh` build the domain into the
+apps, which ask it for a newer version (without it they ask none);
+`publish-test.sh` and `release.sh` stop without it. With `-n` the
+two only tell what they would do.
+Gehørsanalyse's `hent` sends to the domain built in
+(`go build -ldflags "-X main.domain=$GEHOER_DOMAIN" ./cmd/analyse`),
+or else to `GEHOER_DOMAIN`.
 
 `publish-test.sh` lays a test version out, and `release.sh` makes the
 tested version the one people get. They copy over ssh to one
 particular server (heim) in the folder `/ellinorlinnea/gehoer/`; on
 another server the command above is enough. The line in
-`web/index.html` that sends `heim.bitraf.no` on to HTTPS does nothing
-on any other domain.
+`web/index.html` that sends `heim.bitraf.no` on to HTTPS (at the
+domain `publish-test.sh` fills in) does nothing on any other domain.
 
 ## Gehørsanalyse
 

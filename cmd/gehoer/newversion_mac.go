@@ -25,9 +25,10 @@ import (
 // one, and opens it. Fetched by the app itself, the new one carries no
 // quarantine mark, so the Mac does not ask again whether to open it.
 
-// domain is the site the app asks: GEHOER_DOMAIN when package-mac.sh
-// builds it (-X), the one the game lives on today otherwise.
-var domain = "matrix.tail3b07b9.ts.net"
+// domain is the site the app asks, baked in by package-mac.sh (-X) from
+// GEHOER_DOMAIN. Without it (go run, or a build with no domain) the app
+// asks no site.
+var domain string
 
 // newerSites are asked in turn, the first that answers: the domain, in
 // the folder publish-test.sh and release.sh lay the files out in.
@@ -60,6 +61,9 @@ func watchForUpdates() {
 	own, err := strconv.ParseInt(strings.TrimPrefix(game.Version, "1.0."), 10, 64)
 	if err != nil || appBundle() == "" {
 		return // not a built app (go run): nothing to replace
+	}
+	if domain == "" {
+		return // built without a site: none to ask
 	}
 	game.NewerVersion = newerHave.Load
 	game.NewerBusy = newerBusy.Load
