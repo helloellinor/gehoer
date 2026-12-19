@@ -1,8 +1,9 @@
 # The toolchain the browser build is made with, in one place:
 # scripts/build-wasm.sh reads this (`. scripts/toolchain.sh`) and stops
 # on any other version, and CI (.github/workflows/wasm.yml) installs
-# these. TINYWEB_ANY_TOOLCHAIN=1 builds with whatever is installed, to
-# try another version; what is published is built with these.
+# this TinyGo and Homebrew's Emscripten, which build-wasm.sh checks.
+# TINYWEB_ANY_TOOLCHAIN=1 builds with whatever is installed, to try
+# another version; what is published is built with these.
 #
 # These built the live release (1.0.1023623, commit 8627002, built
 # 2026-12-13): both were installed with Homebrew on 2026-12-12, the
