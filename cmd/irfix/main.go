@@ -40,12 +40,32 @@ func main() {
 	if len(os.Args) != 4 {
 		fail("usage: irfix <in.ll> <truth.ll> <out.ll>")
 	}
-	truth := readTruth(os.Args[2])
 	data, err := os.ReadFile(os.Args[1])
 	if err != nil {
 		fail("%v", err)
 	}
-	lines := strings.Split(string(data), "\n")
+	truth, err := os.ReadFile(os.Args[2])
+	if err != nil {
+		fail("%v", err)
+	}
+	out, funcs, calls, err := fixModule(string(data), string(truth))
+	if err != nil {
+		fail("%v", err)
+	}
+	if err := os.WriteFile(os.Args[3], []byte(out), 0o644); err != nil {
+		fail("%v", err)
+	}
+	fmt.Fprintf(os.Stderr, "irfix: %d C-funksjonar, %d kall\n",
+		funcs, calls)
+}
+
+// fixModule rewrites the module src, TinyGo's IR as text, by truth,
+// clang's IR of the same C functions: the module, how many C functions
+// were mended, and how many calls.
+func fixModule(src, truthSrc string) (string, int, int, error) {
+	types = map[string]string{}
+	truth := readTruth(truthSrc)
+	lines := strings.Split(src, "\n")
 	for _, l := range lines {
 		if m := typeDef.FindStringSubmatch(l); m != nil {
 			types[m[1]] = m[2]
@@ -66,7 +86,7 @@ func main() {
 			continue
 		}
 		if err := s.plan(c); err != nil {
-			fail("%s: %v", s.name, err)
+			return "", 0, 0, fmt.Errorf("%s: %v", s.name, err)
 		}
 		if s.mended() {
 			sigs[s.name] = s
@@ -83,7 +103,8 @@ func main() {
 		}
 		mended, err := s.mendCall(l, &n)
 		if err != nil {
-			fail("%s: %v\n  %s", s.name, err, l)
+			err = fmt.Errorf("%s: %v\n  %s", s.name, err, l)
+			return "", 0, 0, err
 		}
 		out = append(out, mended...)
 		calls++
@@ -92,10 +113,5 @@ func main() {
 		out = append(out, "declare ptr @llvm.stacksave.p0()",
 			"declare void @llvm.stackrestore.p0(ptr)")
 	}
-	err = os.WriteFile(os.Args[3], []byte(strings.Join(out, "\n")), 0o644)
-	if err != nil {
-		fail("%v", err)
-	}
-	fmt.Fprintf(os.Stderr, "irfix: %d C-funksjonar, %d kall\n",
-		len(sigs), calls)
+	return strings.Join(out, "\n"), len(sigs), calls, nil
 }

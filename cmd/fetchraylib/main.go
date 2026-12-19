@@ -18,7 +18,9 @@ package main
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"net/http"
@@ -28,7 +30,14 @@ import (
 )
 
 const (
-	dir    = "build/raylib-5.5"
+	dir = "build/raylib-5.5"
+	// the sha256 of the archive at source, as fetched 2026-12-19:
+	// unpacked, it is the build/raylib-5.5 the live release was built
+	// from, file for file, save the two changes. A tag moved or an
+	// archive made anew by GitHub stops the build here; see what
+	// changed before this is changed.
+	sourceSHA256 = "aea98ecf5bc5c5e0b789a76de0083a21" +
+		"a70457050ea4cc2aec7566935f5e258e"
 	source = "https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz"
 )
 
@@ -80,7 +89,8 @@ func main() {
 	}
 }
 
-// fetch unpacks raylib's source into dir.
+// fetch unpacks raylib's source into dir, once its sum is the one
+// pinned: nothing is written from an archive that is not.
 func fetch() error {
 	res, err := http.Get(source)
 	if err != nil {
@@ -90,7 +100,28 @@ func fetch() error {
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %s", source, res.Status)
 	}
-	gz, err := gzip.NewReader(res.Body)
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		return err
+	}
+	if err := checkSum(data, sourceSHA256); err != nil {
+		return fmt.Errorf("%s: %v", source, err)
+	}
+	return unpack(data)
+}
+
+// checkSum reports whether data's sha256 is want, in hex.
+func checkSum(data []byte, want string) error {
+	got := fmt.Sprintf("%x", sha256.Sum256(data))
+	if got != want {
+		return fmt.Errorf("sha256 is %s, want %s", got, want)
+	}
+	return nil
+}
+
+// unpack lays raylib's source from a .tar.gz into dir.
+func unpack(data []byte) error {
+	gz, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
 		return err
 	}
