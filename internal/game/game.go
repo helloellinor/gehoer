@@ -265,7 +265,8 @@ func (g *Game) Run() {
 		look.Part("stickers")
 		material.StorePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.Closed(look.Seconds()) {
-			g.intro.Frame() // the loading picture still covers the game
+			// the loading picture still covers the game
+			g.intro.Frame()
 			return
 		}
 		if g.screen == screenExercise {
