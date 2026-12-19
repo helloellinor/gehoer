@@ -13,10 +13,11 @@ import "strconv"
 // partSize is the most an added-to part holds, in characters.
 const partSize = 64 << 10
 
-// keyStore is the browser's storage, one entry at a time.
+// keyStore is the browser's storage, one entry at a time. set reports
+// whether the entry was stored; when not, the entry is as it was.
 type keyStore interface {
 	get(key string) (string, bool)
-	set(key, value string)
+	set(key, value string) bool
 	remove(key string)
 }
 
@@ -69,17 +70,20 @@ func (p *parts) read(key string) (string, bool) {
 	return v, true
 }
 
-// write puts the whole file in place, as one entry.
-func (p *parts) write(key, value string) {
+// write puts the whole file in place, as one entry, and reports whether
+// it was stored. A file with no parts (every file written whole) keeps
+// its old entry when not.
+func (p *parts) write(key, value string) bool {
 	for i := p.lastPart(key); i > 0; i-- {
 		p.store.remove(partKey(key, i))
 	}
 	p.last[key] = 0
-	p.store.set(key, value)
+	return p.store.set(key, value)
 }
 
-// add puts value at the end of the file, writing one part only.
-func (p *parts) add(key, value string) {
+// add puts value at the end of the file, writing one part only, and
+// reports whether it was stored.
+func (p *parts) add(key, value string) bool {
 	n := p.lastPart(key)
 	old := ""
 	if n > 0 {
@@ -87,7 +91,10 @@ func (p *parts) add(key, value string) {
 	}
 	if n == 0 || len(old)+len(value) > partSize {
 		n, old = n+1, ""
-		p.last[key] = n
 	}
-	p.store.set(partKey(key, n), old+value)
+	if !p.store.set(partKey(key, n), old+value) {
+		return false
+	}
+	p.last[key] = n
+	return true
 }

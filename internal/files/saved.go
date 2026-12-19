@@ -17,19 +17,64 @@ func ReadSaved(path string) ([]byte, error) { return os.ReadFile(path) }
 // Opened opens a saved file for reading.
 func Opened(path string) (io.ReadCloser, error) { return os.Open(path) }
 
-// WriteSaved saves a whole file.
-func WriteSaved(path string, data []byte) {
-	os.MkdirAll(filepath.Dir(path), 0o755)
-	os.WriteFile(path, data, 0o644)
+// WriteSaved saves a whole file. It writes a temporary file beside it,
+// syncs it to the disk and renames it over the old one, so a crash or a
+// full disk leaves either the old file or the new one, never half of
+// one.
+func WriteSaved(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Chmod(tmp, 0o644) // CreateTemp makes it 0600
+	}
+	if err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	syncDir(dir)
+	return nil
 }
 
-// AppendSaved adds data to the end of a saved file.
-func AppendSaved(path string, data []byte) {
-	os.MkdirAll(filepath.Dir(path), 0o755)
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+// syncDir writes a folder's list of names to the disk, so a rename in it
+// outlasts a power cut. Best effort: some systems cannot sync a folder.
+func syncDir(dir string) {
+	d, err := os.Open(dir)
 	if err != nil {
 		return
 	}
-	defer f.Close()
-	f.Write(data)
+	d.Sync()
+	d.Close()
+}
+
+// AppendSaved adds data to the end of a saved file.
+func AppendSaved(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
 }
