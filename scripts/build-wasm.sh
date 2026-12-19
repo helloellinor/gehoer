@@ -44,12 +44,20 @@ pinned Emscripten "$EMSCRIPTEN_HAS" "$EMSCRIPTEN_VERSION"
 B=build/tinyweb
 OUT=build/tinyweb-ut
 RL=build/raylib-5.5/src
-# LLVM's tools of Emscripten's own version (Homebrew or emsdk)
+# llvm-dis and llvm-as, to mend TinyGo's IR as text: Emscripten's own
+# (Homebrew's has them, what is published is built with those), or,
+# where its LLVM has none (emsdk's), those on the PATH, of an LLVM at
+# least as new as TinyGo's (CI)
 LLVM=$(em-config LLVM_ROOT)
-[ -x "$LLVM/llvm-as" ] || {
-	echo "build-wasm.sh: no llvm-as in $LLVM (em-config LLVM_ROOT)" >&2
-	exit 1
-}
+if [ ! -x "$LLVM/llvm-as" ] || [ ! -x "$LLVM/llvm-dis" ]; then
+	command -v llvm-as >/dev/null && command -v llvm-dis >/dev/null || {
+		echo "build-wasm.sh: no llvm-as and llvm-dis in $LLVM" \
+			"(em-config LLVM_ROOT) nor on the PATH" >&2
+		exit 1
+	}
+	LLVM=$(dirname "$(command -v llvm-as)")
+	echo "build-wasm.sh: llvm-as and llvm-dis from $LLVM" >&2
+fi
 T=$(tinygo env TINYGOROOT)
 # TINYWEB_THREADS=1: the sound on a thread of its own (AudioWorklet),
 # its start waited for in main (Asyncify, for these functions only)
