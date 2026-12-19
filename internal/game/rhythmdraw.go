@@ -211,7 +211,8 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	}
 	done := r.state == rhythmDone || r.replay
 	for h := 0; h < hands; h++ {
-		if done {
+		// Finn feilen has no strokes to set beside their targets
+		if done && r.step != drill.StepCorrect {
 			g.drawRhythmTargets(h, x, taps[h], dot,
 				s.X+s.Width-in)
 		}
