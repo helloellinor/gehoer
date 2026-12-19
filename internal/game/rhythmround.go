@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"math"
 
 	"gehoer/internal/control"
@@ -60,6 +61,13 @@ type rhythm struct {
 	good   bool
 	downAt [2]float64 // a pad went down: it stays down a moment
 	replay bool       // the answered bar is heard again
+
+	// Finn feilen (StepCorrect): the bar heard, one cell of the right
+	// hand's swapped (AlterBar); that cell's index, -1 for none; and
+	// the cell the player tapped
+	played  [2][]int
+	changed int
+	chosen  int
 
 	// gjentaking: the card asked, and whether the bar was begun
 	// again before it was answered (then right is only Hard)
@@ -167,19 +175,33 @@ func (g *rhythmPage) nextRhythm() {
 	g.playRhythm()
 }
 
-// setLines works out each hand's strokes and their lengths from bars.
+// setLines works out each hand's strokes and their lengths from bars,
+// and in Finn feilen the bar played: the right hand's with one cell
+// swapped, and the left's the same when the hands strike together.
 func (r *rhythm) setLines() {
 	for h := range r.bars {
 		r.onsets[h] = drill.BarOnsets(r.bars[h])
 		r.durs[h] = drill.BarDurs(r.bars[h])
 	}
+	r.played, r.changed = r.bars, -1
+	if r.step != drill.StepCorrect {
+		return
+	}
+	right, changed := drill.AlterBar(r.bars[drill.HandR], r.stage.Cells)
+	r.played[drill.HandR], r.changed = right, changed
+	if r.stage.Hands == drill.HandsSame {
+		r.played[drill.HandL] = right
+	}
 }
 
 // barsGood reports whether the new bars are worth asking: more than
-// one stroke, not the bar before, and with two hands that go apart,
-// two lines that differ.
+// one stroke, not the bar before, with two hands that go apart two
+// lines that differ, and in Finn feilen a cell that could be swapped.
 func (r *rhythm) barsGood(old [2][]int) bool {
 	if len(r.onsets[drill.HandR])+len(r.onsets[drill.HandL]) < 2 {
+		return false
+	}
+	if r.step == drill.StepCorrect && r.changed < 0 {
 		return false
 	}
 	if drill.SameBar(r.bars[drill.HandR], old[drill.HandR]) &&
@@ -213,7 +235,8 @@ func (r *rhythm) nextCleanBeat() float64 {
 // playRhythm begins the question on the next clean beat: the bar is
 // heard over four beats and played in over the four after, as an
 // echo in tempo. The reading steps have no bar to hear: the player
-// begins at the bar line.
+// begins at the bar line. In Finn feilen the bar is heard whole, and
+// then a cell may be tapped.
 func (g *rhythmPage) playRhythm() {
 	r := &g.rhythm
 	g.takeTempo() // one chosen since the bar before
@@ -222,12 +245,16 @@ func (g *rhythmPage) playRhythm() {
 	r.lifts = [2][]float64{}
 	r.at = r.nextCleanBeat()
 	r.cues = r.cues[:0]
-	if r.step >= drill.StepReadNamed && !r.listen {
+	read := r.step == drill.StepReadNamed || r.step == drill.StepRead
+	if read && !r.listen {
 		r.opens = r.at - 0.4*r.beat
 		return
 	}
 	r.cueBar()
 	r.opens = r.at + (drill.RhythmBeats-0.4)*r.beat
+	if r.step == drill.StepCorrect {
+		r.opens = r.at + drill.RhythmBeats*r.beat
+	}
 }
 
 // replayRhythm sounds the answered bar again from the next bar line,
@@ -242,10 +269,14 @@ func (g *rhythmPage) replayRhythm() {
 }
 
 // cueBar sets the bar's strokes to sound from r.at, each hand's in
-// its own sound.
+// its own sound: in Finn feilen the bar played, not the one written.
 func (r *rhythm) cueBar() {
 	for h := 0; h < r.hands(); h++ {
-		for _, o := range r.onsets[h] {
+		onsets := r.onsets[h]
+		if r.step == drill.StepCorrect {
+			onsets = drill.BarOnsets(r.played[h])
+		}
+		for _, o := range onsets {
 			at := r.at + o*r.beat
 			r.cues = append(r.cues, cue{at: at, hand: h})
 		}
@@ -353,6 +384,33 @@ func (g *rhythmPage) rhythmPads(tap control.Button) (pads [2]control.Button, key
 	return pads, [2]int32{drill.HandR: rl.KeyJ, drill.HandL: rl.KeyF}
 }
 
+// cellButtons are Finn feilen's buttons, in the room to strike in: one
+// under each cell of the right hand's bar, as wide as the cell is on
+// the strip, with its number as its key.
+func (g *rhythmPage) cellButtons() []control.Button {
+	strip, tap, _, _ := g.rhythmParts()
+	gap := float32(buttonGap)
+	if look.Touch {
+		gap = look.Pad
+	}
+	// the strip's beats, as drawRhythmStrip lays them out
+	in := float32(look.Pad)
+	bw := (strip.Width - 2*in) / (drill.RhythmBeats + 0.5)
+	h := min(tap.Rect.Height, 160)
+	var out []control.Button
+	b := 0
+	for i, c := range g.rhythm.bars[drill.HandR] {
+		beats := drill.Cells[c].Beats
+		x := strip.X + in + (float32(b)+0.25)*bw + gap/2
+		n := fmt.Sprint(i + 1)
+		out = append(out, control.Button{Label: n, Key: n,
+			Rect: rl.NewRectangle(x, tap.Rect.Y,
+				float32(beats)*bw-gap, h)})
+		b += beats
+	}
+	return out
+}
+
 // updateRhythm runs the rhythm screen for a frame.
 func (g *rhythmPage) updateRhythm() {
 	r := &g.rhythm
@@ -383,6 +441,17 @@ func (g *rhythmPage) updateRhythm() {
 			r.state = rhythmDone // heard: nothing is asked
 		}
 	case rhythmWaits:
+		if r.step == drill.StepCorrect {
+			for i, b := range g.cellButtons() {
+				key := rl.KeyOne + int32(i)
+				if control.Pressed(b) || keyHit(key) {
+					r.chosen = i
+					g.judgeRhythm()
+					break
+				}
+			}
+			break
+		}
 		many := false
 		for h := 0; h < r.hands(); h++ {
 			if control.PressedAt(pads[h]) || keyHit(keys[h]) {
@@ -494,14 +563,17 @@ func (g *rhythmPage) leaveRhythm() {
 }
 
 // askRhythmCard asks a rhythm card in gjentaking as its task asks:
-// heard and struck back (Høyr og slå), or read and struck (Les og
-// slå). The click goes on from the card before when that was a
-// rhythm card at the same tempo.
+// heard and struck back (Høyr og slå), read and struck (Les og slå),
+// or read while another is heard (Finn feilen). The click goes on
+// from the card before when that was a rhythm card at the same tempo.
 func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 	old := g.rhythm
 	step := drill.StepRead
-	if c.Task == drill.TaskEcho {
+	switch c.Task {
+	case drill.TaskEcho:
 		step = drill.StepHear
+	case drill.TaskCorrect:
+		step = drill.StepCorrect
 	}
 	r := rhythm{p: -1, stage: drill.RhythmStages[c.Stage], step: step,
 		cardID: id}
@@ -517,6 +589,9 @@ func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 	}
 	r.bars = c.Bars
 	r.setLines()
+	if r.step == drill.StepCorrect && r.changed < 0 {
+		r.step = drill.StepRead // nothing to swap: read it
+	}
 	g.rhythm = r
 	g.screen = screenRhythm
 	g.playRhythm()
