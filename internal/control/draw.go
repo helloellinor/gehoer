@@ -147,9 +147,12 @@ func Draw(w Writer, b Button, fill, ink rl.Color, active bool) {
 			keyInk = ink
 			keyInk.A = 190
 		}
-		if b.Key == "return" {
+		switch b.Key {
+		case "return":
 			drawReturnKey(r.X+11, r.Y+8, 13, keyInk)
-		} else {
+		case "mellomrom":
+			drawSpaceKey(r.X+11, r.Y+8, 13, keyInk)
+		default:
 			w.Hint(b.Key, r.X+10, r.Y+7, 14, keyInk)
 		}
 	}
@@ -173,6 +176,18 @@ func drawBack(w Writer, b Button, ink rl.Color) {
 	rl.DrawLineEx(up, tip, stroke, ink)
 	rl.DrawLineEx(tip, down, stroke, ink)
 	rl.DrawCircleV(tip, stroke/2, ink)
+}
+
+// drawSpaceKey draws the sign for the space bar, ␣: a line with its
+// two ends turned up, as wide as the Return sign and its height.
+// The word «mellomrom» was far wider than the other keys' signs.
+func drawSpaceKey(x, y, size float32, color rl.Color) {
+	const thick = 1.5
+	v := rl.NewVector2
+	right, foot, top := x+size, y+size*0.75, y+size*0.35
+	rl.DrawLineEx(v(x, top), v(x, foot), thick, color)
+	rl.DrawLineEx(v(x, foot), v(right, foot), thick, color)
+	rl.DrawLineEx(v(right, foot), v(right, top), thick, color)
 }
 
 // drawReturnKey draws the Return symbol of a Mac keyboard: an arrow that
