@@ -48,18 +48,6 @@ func (cmd LineCommand) Execute(renderer Renderer) {
 	renderer.DrawLine(cmd.Start, cmd.End, cmd.Thickness, cmd.Color)
 }
 
-// TextCommand represents a text drawing operation
-type TextCommand struct {
-	Text     string
-	Position Vector2
-	FontSize int32
-	Color    Color
-}
-
-func (cmd TextCommand) Execute(renderer Renderer) {
-	renderer.DrawText(cmd.Text, cmd.Position, cmd.FontSize, cmd.Color)
-}
-
 // GlyphCommand represents a glyph drawing operation
 type GlyphCommand struct {
 	Font     rl.Font
@@ -71,17 +59,6 @@ type GlyphCommand struct {
 
 func (cmd GlyphCommand) Execute(renderer Renderer) {
 	renderer.DrawGlyph(cmd.Font, cmd.Glyph, cmd.Position, cmd.FontSize, cmd.Color)
-}
-
-// RectangleLinesCommand represents a rectangle outline drawing operation
-type RectangleLinesCommand struct {
-	X, Y, Width, Height float32
-	LineThickness       float32
-	Color               Color
-}
-
-func (cmd RectangleLinesCommand) Execute(renderer Renderer) {
-	renderer.DrawRectangleLines(cmd.X, cmd.Y, cmd.Width, cmd.Height, cmd.LineThickness, cmd.Color)
 }
 
 // CommandBuffer accumulates drawing commands
@@ -114,14 +91,6 @@ func NewLineCommand(start, end Vector2, thickness float32, color Color) LineComm
 	return LineCommand{Start: start, End: end, Thickness: thickness, Color: color}
 }
 
-func NewTextCommand(text string, position Vector2, fontSize int32, color Color) TextCommand {
-	return TextCommand{Text: text, Position: position, FontSize: fontSize, Color: color}
-}
-
 func NewGlyphCommand(font rl.Font, glyph rune, position Vector2, fontSize float32, color Color) GlyphCommand {
 	return GlyphCommand{Font: font, Glyph: glyph, Position: position, FontSize: fontSize, Color: color}
-}
-
-func NewRectangleLinesCommand(x, y, width, height, lineThickness float32, color Color) RectangleLinesCommand {
-	return RectangleLinesCommand{X: x, Y: y, Width: width, Height: height, LineThickness: lineThickness, Color: color}
 }

@@ -99,10 +99,6 @@ func Baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
 		px, how = build(), "computed"
 	}
 	ms := time.Since(t0).Milliseconds()
-	if len(BakedLog) < 64 {
-		BakedLog = append(BakedLog,
-			fmt.Sprintf("%s: %s, %d ms", key, how, ms))
-	}
 	if how == "computed" {
 		if TinyWeb { // for measuring: the page sends the line back
 			println("computed:", key, ms, "ms")
@@ -211,9 +207,6 @@ func RunLater() {
 		}
 	}
 }
-
-// how long that took: for a test to read (gehoerStode, answerkey_js.go)
-var BakedLog []string
 
 // readBakedFile reads a baked file into its place in a clear picture.
 func readBakedFile(b bakedFile, w, h int) []color.RGBA {

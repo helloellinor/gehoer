@@ -14,7 +14,7 @@ func TestMakeBar(t *testing.T) {
 		beats := 0
 		for _, c := range bar {
 			beats += drill.Cells[c].Beats
-			if drill.Cells[c].Triple != st.Triple {
+			if drill.Cells[c].Triple != st.Meter.Compound() {
 				t.Fatalf("%s: cell %d of the other meter",
 					st.Title, c)
 			}
@@ -219,5 +219,76 @@ func TestTwoHands(t *testing.T) {
 	}
 	if judge([]float64{5, 5.67, 6.33}, []float64{5}) {
 		t.Error("a hand with a stroke too few judged right")
+	}
+}
+
+// A rhythm card's id is read back as it was, one hand or two, and
+// names its stage, task and cells by name.
+func TestRhythmCard(t *testing.T) {
+	for _, c := range []drill.RhythmCard{
+		{Stage: 0, Task: drill.TaskEcho, Bars: [2][]int{{drill.CellTa,
+			drill.CellTaka, drill.CellTaa}}},
+		{Stage: 9, Task: drill.TaskRead, Bars: [2][]int{
+			{drill.CellTaka, drill.CellTa, drill.CellTaa},
+			{drill.CellTa, drill.CellTa, drill.CellTa,
+				drill.CellTa}}},
+	} {
+		id := drill.RhythmCardID(c)
+		got, ok := drill.ParseRhythmCard(id)
+		r, l := drill.HandR, drill.HandL
+		if !ok || got.Stage != c.Stage || got.Task != c.Task ||
+			!drill.Usable(id) ||
+			!drill.SameBar(got.Bars[r], c.Bars[r]) ||
+			!drill.SameBar(got.Bars[l], c.Bars[l]) {
+			t.Fatalf("%q read as %v %v", id, got, ok)
+		}
+	}
+	id := drill.RhythmCardID(drill.RhythmCard{Stage: 0,
+		Task: drill.TaskEcho, Bars: [2][]int{{drill.CellTa,
+			drill.CellTaka, drill.CellTaa}}})
+	if want := "r/halves/echo/quarter.two-eighths.half"; id != want {
+		t.Fatalf("id %q, want %q", id, want)
+	}
+	for _, bad := range []string{"r/0/0.1.1", "r/halves/0.1",
+		"r/nowhere/echo/quarter", "r/halves/hum/quarter",
+		"r/halves/echo/quarter.crotchet", "r/halves/echo"} {
+		if _, ok := drill.ParseRhythmCard(bad); ok {
+			t.Errorf("%q was read as a rhythm card", bad)
+		}
+	}
+}
+
+// Stage and cell names are each one of a kind: they are the keys.
+func TestRhythmIDs(t *testing.T) {
+	seen := map[string]bool{}
+	for _, st := range drill.RhythmStages {
+		if st.ID == "" || seen[st.ID] {
+			t.Errorf("stage %q: no name, or one twice", st.ID)
+		}
+		seen[st.ID] = true
+	}
+	seen = map[string]bool{}
+	for _, c := range drill.Cells {
+		if c.ID == "" || seen[c.ID] {
+			t.Errorf("cell %q: no name, or one twice", c.ID)
+		}
+		seen[c.ID] = true
+	}
+}
+
+// A meter's beats: 4/4 has four, 6/8 two of a dotted quarter.
+func TestMeter(t *testing.T) {
+	for _, w := range []struct {
+		top, bottom, beats int
+		compound           bool
+	}{
+		{4, 4, 4, false}, {3, 4, 3, false}, {6, 8, 2, true},
+		{12, 8, 4, true}, {3, 8, 1, true},
+	} {
+		m := drill.Meter{Top: w.top, Bottom: w.bottom}
+		if m.Beats() != w.beats || m.Compound() != w.compound {
+			t.Errorf("%v: %d beats, compound %v", m, m.Beats(),
+				m.Compound())
+		}
 	}
 }

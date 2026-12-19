@@ -108,7 +108,6 @@ func DrawBand(panel rl.Rectangle, c look.Corners, h, f float32,
 	col := func(c rl.Color) []float32 {
 		return []float32{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255, float32(c.A) / 255}
 	}
-	look.FlushFans() // what was gathered so far lies under it
 	rl.BeginShaderMode(bandShader)
 	set := func(i int, v []float32, t rl.ShaderUniformDataType) { rl.SetShaderValue(bandShader, bandLocs[i], v, t) }
 	set(0, []float32{panel.Width, panel.Height}, rl.ShaderUniformVec2)
