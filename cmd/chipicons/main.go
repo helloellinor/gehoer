@@ -26,7 +26,9 @@ func main() {
 	home, _ := os.MkdirTemp("", "sukker") // never the player's progress
 	defer os.RemoveAll(home)
 	os.Setenv("HOME", home)
-	os.MkdirAll(os.Args[1], 0o755)
+	if err := os.MkdirAll(os.Args[1], 0o755); err != nil {
+		log.Fatal(err)
+	}
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(64, 64, "sukker")
 	defer rl.CloseWindow()

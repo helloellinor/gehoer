@@ -211,7 +211,8 @@ func tenar(l *Lager, adresse string) {
 			fr.Vanske = Analyser("", alleSvar, alleBonus, nil).Framlegg.Vanske
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(fr)
+		// a page gone away needs no more
+		_ = json.NewEncoder(w).Encode(fr)
 	})
 
 	// GET /elev.json?spelar=@<kontoid>: det ein lærar ser um éin elev
@@ -276,7 +277,8 @@ func tenar(l *Lager, adresse string) {
 			ut.Slag = append(ut.Slag, sl)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(ut)
+		// a page gone away needs no more
+		_ = json.NewEncoder(w).Encode(ut)
 	})
 
 	// POST /svar?spelar=<namn>&fil=svar.jsonl|bonus.jsonl&eining=<mac|telefon|nett>

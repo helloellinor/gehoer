@@ -25,7 +25,8 @@ func useBundleResources() {
 	}
 	resources := filepath.Join(filepath.Dir(exe), "..", "Resources")
 	if _, err := os.Stat(filepath.Join(resources, "assets")); err == nil {
-		os.Chdir(resources)
+		// on failure, as with no bundle: it runs from where it is
+		_ = os.Chdir(resources)
 	}
 }
 

@@ -80,7 +80,9 @@ func leaves(t string) int {
 		return n
 	case strings.HasPrefix(t, "["):
 		var k int
-		fmt.Sscanf(t, "[%d x", &k)
+		if _, err := fmt.Sscanf(t, "[%d x", &k); err != nil {
+			fail("an array type without its length: %s", t)
+		}
 		e := t[strings.Index(t, " x ")+3 : len(t)-1]
 		return k * leaves(e)
 	}

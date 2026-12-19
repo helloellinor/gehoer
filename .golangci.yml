@@ -1,0 +1,51 @@
+# Static checks for CI (.github/workflows/go.yml), run once per build:
+# the Mac's layout, the phone's (touch) and the browser's (tinyweb).
+#
+#   golangci-lint run ./...
+#   golangci-lint run --build-tags touch ./...
+
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      # what staticcheck checks when run on its own: no quick fixes
+      checks:
+        - all
+        - -QF*
+        - -ST1000
+        - -ST1003
+        - -ST1016
+        - -ST1020
+        - -ST1021
+        - -ST1022
+    # not enabled here: CI runs it apart, as a warning only, until the
+    # lines are folded (house rule: 80 columns)
+    lll:
+      line-length: 80
+      tab-width: 4
+  exclusions:
+    # Close, os.Remove, fmt.Print and the like may go unchecked
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+      # TODO: drop once the save-safety work on these files is merged
+      - path: ^internal/(files/saved|drill/progress|drill/cards)\.go$
+        linters:
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

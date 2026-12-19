@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/control"
-	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -41,33 +40,8 @@ func (g *Game) timeLeft(now float64) (float64, rl.Color) {
 	return left, c
 }
 
-// drawTimeBar shows the clock on the Mac, where there is no panel: as the
-// bottom edge of the window itself, as on the phone it is the panel's.
-func (g *Game) drawTimeBar(now float64) {
-	if g.mode != modeBlitz {
-		return
-	}
-	left, c := g.timeLeft(now)
-	const h = 12
-	rl.DrawRectangleRec(rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth, h), look.Shade(look.Background, 0.94))
-	if left > 0 {
-		rl.DrawRectangleRec(rl.NewRectangle(0, look.ScreenHeight-h, look.ScreenWidth*float32(left), h), c)
-	}
-}
-
-// drawTimeBand shows the clock as the bottom edge of the answer panel.
-func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners, now float64) {
-	if g.mode != modeBlitz {
-		return
-	}
-	left, col := g.timeLeft(now)
-	track := look.Shade(look.ButtonFill, 0.92)
-	if effects.DrawBand(panel, c, 12, float32(left), track, col) {
-		return
-	}
-	look.DrawBand(panel, c, 12, 1, track)
-	look.DrawBand(panel, c, 12, float32(left), col)
-}
+// drawTimeBar (exercise_mac.go) and drawTimeBand (exercise_touch.go)
+// draw the clock.
 
 // drawHearts draws the lives from (x, cy) to the right; the one just lost
 // swells and fades.
@@ -92,25 +66,6 @@ func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
 		}
 	}
 	return maxLives*(2*r+10) - 10
-}
-
-// heartsChipRect is the box for the lives in the phone's header, left of
-// the score.
-func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
-	const r = 15
-	w := float32(maxLives*(2*r+10)-10) + 2*18
-	if look.Portrait() {
-		// upright, beside the back button, away from the camera hole
-		back := header(false).back.Rect
-		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y, w, score.Height)
-	}
-	return rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
-}
-
-func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
-	r := g.heartsChipRect(score)
-	material.DrawPuffy(r, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
-	g.drawHearts(r.X+18, r.Y+r.Height/2, 15, now)
 }
 
 // gameOverButtons are the two ways on from the end of a run.

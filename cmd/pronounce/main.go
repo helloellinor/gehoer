@@ -15,8 +15,10 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log"
 	"net/http"
 	"os"
@@ -42,19 +44,31 @@ type row struct {
 
 var mu sync.Mutex // one writer of uttale.json at a time
 
-func chosen() map[string]string {
+// chosen is what uttale.json holds; none while it is missing. A broken
+// one is an error, so it is not written over.
+func chosen() (map[string]string, error) {
 	m := map[string]string{}
-	if data, err := os.ReadFile(chosenFile); err == nil {
-		json.Unmarshal(data, &m)
+	data, err := os.ReadFile(chosenFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return m, nil
 	}
-	return m
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, fmt.Errorf("%s: %w", chosenFile, err)
+	}
+	return m, nil
 }
 
 // rows are the lines that name intervals: their words, all of them
 // interval words, once the frame round a falling word is taken off.
-func rows() []row {
+func rows() ([]row, error) {
 	words := game.IntervalWords()
-	pick := chosen()
+	pick, err := chosen()
+	if err != nil {
+		return nil, err
+	}
 	var out []row
 	for _, l := range game.VoiceLines() {
 		slug, text, _ := strings.Cut(l, "\t")
@@ -76,7 +90,7 @@ func rows() []row {
 			out = append(out, row{slug, text})
 		}
 	}
-	return out
+	return out, nil
 }
 
 // say has the voice say text into out (packaging/stemme.py --prov).
@@ -98,10 +112,17 @@ func main() {
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(side)
+		_, _ = w.Write(side) // a page gone away needs no more
 	})
-	http.HandleFunc("/rader", func(w http.ResponseWriter, r *http.Request) {
-		json.NewEncoder(w).Encode(rows())
+	http.HandleFunc("/rader", func(w http.ResponseWriter,
+		r *http.Request) {
+		rs, err := rows()
+		if err != nil {
+			http.Error(w, err.Error(),
+				http.StatusInternalServerError)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(rs) // as for the page
 	})
 	// the recording the game has now
 	http.HandleFunc("/opptak/", func(w http.ResponseWriter, r *http.Request) {
@@ -137,11 +158,21 @@ func main() {
 			return
 		}
 		mu.Lock()
-		m := chosen()
+		defer mu.Unlock()
+		m, err := chosen()
+		if err != nil {
+			http.Error(w, err.Error(),
+				http.StatusInternalServerError)
+			return
+		}
 		m[slug] = text
 		data, _ := json.MarshalIndent(m, "", "  ")
-		os.WriteFile(chosenFile, append(data, '\n'), 0o644)
-		mu.Unlock()
+		err = os.WriteFile(chosenFile, append(data, '\n'), 0o644)
+		if err != nil {
+			http.Error(w, err.Error(),
+				http.StatusInternalServerError)
+			return
+		}
 		fmt.Fprintln(w, "ok")
 	})
 	log.Printf("pronounce: http://localhost:%d", *port)

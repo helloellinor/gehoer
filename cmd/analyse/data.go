@@ -96,9 +96,14 @@ func (l *Lager) Spelarliste(svar map[string][]Svar) []Spelar {
 			if k.Namn != "" {
 				sp.Kort = k.Namn // namnet spelaren valde på heimesida
 			}
-			json.Unmarshal([]byte(k.Filer[spelPrefiks+"framgang.json"]), &fg)
-		} else if data, err := os.ReadFile(filepath.Join(l.mappe, namn, "framgang.json")); err == nil {
-			json.Unmarshal(data, &fg)
+			// broken progress counts as none, as missing does
+			fil := k.Filer[spelPrefiks+"framgang.json"]
+			_ = json.Unmarshal([]byte(fil), &fg)
+		} else {
+			fil := filepath.Join(l.mappe, namn, "framgang.json")
+			if data, err := os.ReadFile(fil); err == nil {
+				_ = json.Unmarshal(data, &fg) // broken: none
+			}
 		}
 		sp.Streak, sp.Lengd = streakNo(fg, no), fg.StreakDays
 		sp.Stjerner, sp.XP, sp.Nivaa, sp.Spraak = fg.Stars, fg.XP, fg.BestLevel, fg.Lang

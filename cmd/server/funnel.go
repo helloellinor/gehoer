@@ -78,8 +78,11 @@ func (s *server) putFunnel(w http.ResponseWriter, r *http.Request) {
 		if !eventRE.MatchString(e.Event) {
 			continue
 		}
-		line, _ := json.Marshal(funnelLine{now, b.Session, b.Build,
+		line, err := json.Marshal(funnelLine{now, b.Session, b.Build,
 			b.Kind, e.Event, e.Value, e.Ms})
+		if err != nil {
+			continue // not with these fields; left out if ever
+		}
 		out.Write(line)
 		out.WriteByte('\n')
 	}

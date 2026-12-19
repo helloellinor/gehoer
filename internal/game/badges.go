@@ -16,7 +16,6 @@ func drawStarOf(cx, cy, r float32, n int) {
 	material.DrawSugarStar(cx, cy, r*1.12, n > 0)
 }
 
-// drawStarChip shows the number of stars on a chip in the header.
 // starChipRect is the star box fitted to what is in it, with the common gap
 // on each side and room for its corner curve; its right edge stays put.
 func (g *core) starChipRect(b control.Button) rl.Rectangle {
@@ -26,24 +25,6 @@ func (g *core) starChipRect(b control.Button) rl.Rectangle {
 	r.Width = w + 2*look.Pad + max(b.Corners[1], b.Corners[2])*(1-0.7071)
 	r.X = right - r.Width
 	return r
-}
-
-func (g *Game) drawStarChip(b control.Button) {
-	count := fmt.Sprint(g.progress.Stars)
-	const size, r = 30, 18
-	w := g.WidthIn(g.DigitFont, count, size) + 2*r + 12
-	b.Rect = g.starChipRect(b)
-	// the chip swells when a won star lands in it
-	f := swell(look.Seconds()-g.juice.starLandAt, 0.16)
-	control.Draw(g, control.Button{Rect: grow(b.Rect, f), Corners: b.Corners, OnPanel: true}, look.ButtonFill, look.Ink, false)
-	// centred in the part of the box inside its corner curves: a large
-	// corner on one side takes room there, so the content moves away from it
-	inL := max(b.Corners[0], b.Corners[3]) * (1 - 0.7071) // how far each curve reaches in at mid-height of the corner
-	inR := max(b.Corners[1], b.Corners[2]) * (1 - 0.7071)
-	x := b.Rect.X + inL + (b.Rect.Width-inL-inR-w)/2
-	cy := b.Rect.Y + b.Rect.Height/2
-	drawStarOf(x+r, cy, r, g.progress.Stars)
-	g.Digits(count, x+2*r+12, cy-size*look.TextScale()/2, size, look.Ink)
 }
 
 // listenBubble draws «Lytt» before a title whose text is drawn at y in
@@ -75,12 +56,6 @@ func (g *core) listenBubbleSize(f rl.Font, size float32) (ts, dot, w, h float32)
 	inkH := g.CapHeight(df, ts) + g.Descent(df, "Lytt", ts)
 	// a dot's air round the letters, then the dots, half a dot each side
 	return ts, dot, inkW + 3*dot, inkH + 3*dot
-}
-
-// listenBubbleWidth is the room the frame takes, with the gap after it.
-func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
-	_, _, w, _ := g.listenBubbleSize(f, size)
-	return w + g.CapHeight(f, size)*0.5
 }
 
 // drawDotFrame draws a rounded frame of round dots along r's edge, step

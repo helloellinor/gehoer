@@ -74,7 +74,9 @@ func watchForUpdates() {
 		go func() {
 			if err := replaceApp(newerURL.Load().(string)); err != nil {
 				// could not put it in place: the browser fetches it instead
-				exec.Command("open", newerURL.Load().(string)).Run()
+				// that failing too, nothing is left to try
+				url := newerURL.Load().(string)
+				_ = exec.Command("open", url).Run()
 			}
 			newerBusy.Store(false)
 		}()
@@ -132,7 +134,12 @@ func replaceApp(url string) error {
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(tmp)
+	keep := false // the old app is in tmp and could not be put back
+	defer func() {
+		if !keep {
+			os.RemoveAll(tmp)
+		}
+	}()
 	res, err := (&http.Client{Timeout: 5 * time.Minute}).Get(url)
 	if err != nil {
 		return err
@@ -150,7 +157,9 @@ func replaceApp(url string) error {
 		f.Close()
 		return err
 	}
-	f.Close()
+	if err := f.Close(); err != nil {
+		return err
+	}
 	if err := exec.Command("ditto", "-x", "-k", zip, tmp).Run(); err != nil {
 		return err
 	}
@@ -164,7 +173,11 @@ func replaceApp(url string) error {
 		return err
 	}
 	if err := os.Rename(found[0], app); err != nil {
-		os.Rename(old, app)
+		if back := os.Rename(old, app); back != nil {
+			keep = true
+			return fmt.Errorf("%w; the old app is left in %s: %v",
+				err, old, back)
+		}
 		return err
 	}
 	if err := exec.Command("open", "-n", app).Start(); err != nil {
