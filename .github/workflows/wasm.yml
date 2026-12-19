@@ -74,13 +74,22 @@ jobs:
           https://github.com/emscripten-core/emsdk.git ~/emsdk
         ~/emsdk/emsdk install "$V"
 
+    # emsdk's LLVM has no llvm-dis and llvm-as, which build-wasm.sh
+    # mends TinyGo's IR with (Homebrew's Emscripten has them): those of
+    # TinyGo 0.45.0's own LLVM, 22, last on the PATH
+    - name: Install llvm-dis and llvm-as
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y llvm-22
+        /usr/lib/llvm-22/bin/llvm-as --version | head -2
+
     - name: Activate Emscripten
       env:
         V: ${{ steps.pin.outputs.emscripten }}
       run: |
         ~/emsdk/emsdk activate "$V"
         . ~/emsdk/emsdk_env.sh
-        echo "PATH=$PATH" >> "$GITHUB_ENV"
+        echo "PATH=$PATH:/usr/lib/llvm-22/bin" >> "$GITHUB_ENV"
         echo "EMSDK=$EMSDK" >> "$GITHUB_ENV"
 
     - name: Cache TinyGo's own builds
@@ -96,12 +105,11 @@ jobs:
         emcc --version | head -1
 
     # irfix's golden cases (go test checks what irfix makes of them):
-    # each file is IR that Emscripten's own LLVM reads
+    # each file is IR that the llvm-as build-wasm.sh uses here reads
     - name: irfix's golden files are good IR
       run: |
-        L=$(em-config LLVM_ROOT)
         for f in cmd/irfix/testdata/*/*.ll; do
-          "$L/llvm-as" "$f" -o /dev/null
+          llvm-as "$f" -o /dev/null
         done
 
     - name: Stand-in for the baked pictures
