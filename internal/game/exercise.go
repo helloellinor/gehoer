@@ -225,7 +225,9 @@ func (g *Game) updateExercise() {
 			}
 		} else {
 			for i, k := range numberKeys {
-				if keyHit(k) {
+				// a number with no button left free: Basso
+				free := i < len(g.enabled) && g.enabled[i]
+				if free && keyHit(k) {
 					g.answer(i)
 				}
 			}
