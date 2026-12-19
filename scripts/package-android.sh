@@ -5,6 +5,12 @@ set -e
 cd "$(dirname "$0")/.."
 # the licensed fonts, or stop
 . scripts/fetch-fonts.sh
+# the baked metal (internal/look/baked.go), built into the app with
+# the rest of assets/: not in git, made by bake-assets.sh
+[ -n "$(ls assets/baked 2>/dev/null)" ] || {
+	echo "no baked pictures in assets/baked: run scripts/bake-assets.sh" >&2
+	exit 1
+}
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 NDK=$(ls -d "$SDK"/ndk/* | sort -V | tail -1)
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
