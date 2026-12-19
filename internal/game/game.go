@@ -89,7 +89,9 @@ type Game struct {
 
 	nextDue time.Time // when the card just answered comes back
 	replays int       // times the current question was played again
-	askedAt float64   // when the current question started
+	// Vekeprøve, while it is taken
+	weeklyTest weeklyTest
+	askedAt    float64 // when the current question started
 
 	unlockAt float64 // answers are refused until the tones have sounded
 
@@ -219,8 +221,10 @@ func (g *Game) Run() {
 	// sound due or playing: the web page draws every frame (loop_js.go)
 	look.Busy = func() bool {
 		now := look.Seconds()
+		// the rhythm screen's click goes on as long as it is open,
+		// handed out frame by frame (clickRhythm)
 		return len(g.schedule) > 0 || g.voice.until > now ||
-			g.listenAt > now
+			g.listenAt > now || g.screen == screenRhythm
 	}
 	ticking = func() bool { return g.deadline() > look.Seconds() }
 	loop(func() {

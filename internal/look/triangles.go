@@ -28,9 +28,3 @@ func DrawFan(fan []rl.Vector2, color rl.Color) {
 		rl.DrawTriangleFan(fan, color)
 	}
 }
-
-// BeginFans and EndFans gather the fans between them into one call in the
-// browser (triangles_js.go); here every call is cheap, so they do nothing.
-func BeginFans() {}
-func EndFans()   {}
-func FlushFans() {}

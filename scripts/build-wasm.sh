@@ -1,8 +1,7 @@
 #!/bin/sh
 # The browser build with TinyGo (Sak 206): Go and raylib in one
-# WebAssembly program, no bridge through JavaScript between them. The
-# other web build (bake-assets.sh) is left as it is till this one is
-# tried. Out: build/tinyweb-ut/ (index.html, .js, .wasm, .data).
+# WebAssembly program, no bridge through JavaScript between them.
+# Out: build/tinyweb-ut/ (index.html, .js, .wasm, .data).
 #
 # The way: TinyGo writes the game as LLVM bitcode; its data layout and
 # target are set to Emscripten's; irfix (cmd/irfix) mends its calls

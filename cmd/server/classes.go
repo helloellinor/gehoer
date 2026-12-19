@@ -28,6 +28,8 @@ import (
 //	POST   /gehoer-lagring/klasse/<id>/ut   {elev}: a pupil taken out
 //	POST   /gehoer-lagring/bli-med          {kode}: the session joins
 //	POST   /gehoer-lagring/forlat           {id}: the session leaves
+//	POST   /gehoer-lagring/klasse/<id>/bot  {elev}: a pupil's broken streak
+//	                                        repaired (repair.go)
 const (
 	maxClasses = 20  // a teacher's
 	maxPupils  = 200 // a class's
@@ -118,6 +120,8 @@ func (s *server) classRoutes(w http.ResponseWriter, r *http.Request,
 		s.dropClass(w, r, id)
 	case rest == "ut" && post:
 		s.putOut(w, r, id)
+	case rest == "bot" && post:
+		s.orderRepair(w, r, id)
 	default:
 		return false
 	}
@@ -349,15 +353,19 @@ func (s *server) putOut(w http.ResponseWriter, r *http.Request, id string) {
 
 // pupil is what the teacher sees of one pupil.
 type pupil struct {
-	Pupil   string         `json:"elev"` // the account, to take it out by
-	Name    string         `json:"namn,omitempty"`
-	Saved   string         `json:"lagra,omitempty"` // progress last kept
-	Days    int            `json:"dagar"`           // days in a row
-	LastDay string         `json:"sistDag,omitempty"`
-	Level   int            `json:"nivaa"`
-	Points  int            `json:"poeng"`
-	Stars   int            `json:"stjerner"`
-	Lessons map[string]int `json:"leksjonar,omitempty"` // records
+	Pupil   string `json:"elev"` // the account, to take it out by
+	Name    string `json:"namn,omitempty"`
+	Saved   string `json:"lagra,omitempty"` // progress last kept
+	Days    int    `json:"dagar"`           // days in a row
+	LastDay string `json:"sistDag,omitempty"`
+	// a streak that broke and may be repaired: its days; and whether the
+	// teacher has repaired it, the pupil's game not yet told
+	Broken   int            `json:"brotne,omitempty"`
+	Repaired bool           `json:"bot,omitempty"`
+	Level    int            `json:"nivaa"`
+	Points   int            `json:"poeng"`
+	Stars    int            `json:"stjerner"`
+	Lessons  map[string]int `json:"leksjonar,omitempty"` // records
 	// what the pupil gets right and mixes up, as Gehørsanalyse reckons
 	// it (its /elev.json); left out when it does not answer
 	Analyse json.RawMessage `json:"analyse,omitempty"`
@@ -389,11 +397,14 @@ func (s *server) pupilOf(accountID string) pupil {
 		BestLevel  int            `json:"bestLevel"`
 		StreakDays int            `json:"streakDays"`
 		StreakLast string         `json:"streakLast"`
+		brokenStreak
 	}
 	if json.Unmarshal([]byte(doc.Files[progressKey]), &g) == nil {
 		p.Days, p.LastDay = g.StreakDays, g.StreakLast
 		p.Level, p.Points, p.Stars = g.BestLevel, g.XP, g.Stars
 		p.Lessons = g.Scores
+		p.Broken = g.Days
+		p.Repaired = g.Days > 0 && s.repairOrder(accountID) == g.Last
 	}
 	p.Analyse = s.analysis(accountID)
 	return p

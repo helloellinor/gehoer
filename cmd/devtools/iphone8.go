@@ -442,6 +442,9 @@ func startChromium() (stop func()) {
 		"--user-data-dir="+profile,
 		"--no-first-run", "--no-default-browser-check",
 		"--autoplay-policy=no-user-gesture-required",
+		// the sound still runs, as on the phone, but not out loud:
+		// the user may be playing on this Mac (Sak 269)
+		"--mute-audio",
 		"about:blank")
 	if err := cmd.Start(); err != nil {
 		fail(err)

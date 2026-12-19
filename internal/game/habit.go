@@ -14,8 +14,12 @@ import (
 // Habit: what makes you come back every day and stay a little longer, each
 // part built on a finding:
 //
-//   - the daily streak, with up to two freezes (loss aversion; Duolingo's
-//     streak and freeze trials);
+//   - the daily streak (loss aversion; Duolingo's streak trials), which a
+//     break does not end for good: catching up on the day of coming back
+//     repairs it, and so can a teacher (a repairable streak keeps people
+//     going, a broken one makes them quit: Silverman & Barasch 2023). Up
+//     to 2026-12-18 freezes covered missed days instead; the user chose
+//     repair over freezes;
 //   - the daily goal, which starts with a head start (the endowed progress
 //     effect, Nunes & Drèze 2006) and pulls harder the closer it is (the
 //     goal gradient, Kivetz, Urminsky & Zheng 2006);
@@ -27,10 +31,24 @@ import (
 //   - the hunt for the record, the bar towards it, and his voice when it is
 //     close (goal gradient, and the pull of the near miss, Clark et al. 2009).
 
-const (
-	dailyGoal  = 20 // right answers a day (the head start: drill)
-	maxFreezes = 2
-)
+const dailyGoal = 20 // right answers a day (the head start: drill)
+
+// catchUpText is what is said when one comes back after missed days:
+// how many right answers today repair the streak (drill.RepairGoal).
+// Written out whole for each number of days, so each has its own
+// translation (localization.txt); TestCatchUpTexts keeps them true to
+// dailyGoal.
+func catchUpText(missed int) string {
+	switch missed {
+	case 1:
+		return "40 rette i dag bøter rekkja."
+	case 2:
+		return "60 rette i dag bøter rekkja."
+	case 3:
+		return "80 rette i dag bøter rekkja."
+	}
+	return ""
+}
 
 // countRight counts a right answer towards the day: the streak on the first
 // one, the goal on the twentieth.
@@ -52,10 +70,14 @@ func (g *Game) countRight(now float64) {
 	if !p.PlayedToday() {
 		p.StreakDays++
 		p.StreakLast = drill.Today()
-		if p.StreakDays%7 == 0 && p.Freezes < maxFreezes {
-			p.Freezes++
+		st := sayStyle{color: colFlame, size: 30, down: 80}
+		if goal := p.RepairGoal(dailyGoal); goal > 0 {
+			// the day after a break: how to mend it, not «Ny dag på
+			// rad», which the streak is not
+			g.speak(catchUpText(goal/dailyGoal-1), st)
+		} else {
+			g.speak("Ny dag", st)
 		}
-		g.speak("Ny dag", sayStyle{color: colFlame, size: 30, down: 80})
 		// today is played: the reminder moves to tomorrow, at the time
 		// of day this began
 		g.dayBegan = drill.Now()
@@ -68,7 +90,31 @@ func (g *Game) countRight(now float64) {
 			buzz(hapticHeavy)
 		})
 	}
+	g.repairStreak()
 	p.Save()
+}
+
+// repairStreak repairs the broken streak when today's catching up is
+// done, or when a teacher has ordered it, and says so with sparks.
+func (g *Game) repairStreak() {
+	p := g.progress
+	said := ""
+	switch {
+	case p.RepairOrdered():
+		said = "Læraren har bøtt rekkja di!"
+	case p.RepairGoal(dailyGoal) > 0 &&
+		p.GoalDone >= p.RepairGoal(dailyGoal):
+		said = "Rekkja er bøtt!"
+	default:
+		return
+	}
+	p.Repair()
+	g.speak(said, sayStyle{color: colFlame, size: 36, down: 80}, func() {
+		c := g.juice.flashC
+		flame := []rl.Color{colFlame, colFlameCore}
+		g.burst(c.X, c.Y, 30, flame, look.Seconds())
+		buzz(hapticHeavy)
+	})
 }
 
 // ---- the sweet spot: about 85 % right ----

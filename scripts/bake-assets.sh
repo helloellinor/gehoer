@@ -82,8 +82,8 @@ WAITS=$(PREVIEW_WAITS=1 build/preview-touch "$J" upright 2>&1 |
 [ "$WAITS" = 0 ] ||
 	echo "WARNING: $WAITS pictures are worked out in the game" >&2
 
-# The piano, fetched by the page (web/ljod.js, and the loading picture's
-# scale, web/loading.js), not built into the game: a recording for every
+# The piano for the loading picture's scale (web/loading.js), fetched
+# by the page, not built into the game: a recording for every
 # semitone, tuned here, so the browser never tunes one while it sounds
 # (that crackled in Firefox). Made once, kept in build/piano-stemd.
 S=build/piano-stemd
