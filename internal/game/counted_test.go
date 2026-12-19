@@ -26,6 +26,10 @@ func countedOffTheQuestion() string {
 	defer rl.CloseWindow()
 	FitScreen()
 	g := New()
+	// never heard: the user may be playing on this Mac (Sak 269)
+	if rl.SetMasterVolume(0); rl.GetMasterVolume() != 0 {
+		return "the sound would be heard"
+	}
 	g.progress.RollDay() // the day's head start given, so one is one
 	g.progress.StreakLast = drill.Today()
 
