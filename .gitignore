@@ -5,3 +5,6 @@ CLAUDE.md
 assets/fonts/hus/UnionGothic-Vid.ttf
 assets/fonts/hus/Ndot-57.otf
 assets/fonts/hus/UnionGothic-Logo.ttf
+# baked by scripts/bake-assets.sh: they follow the layout and the
+# fonts on the machine, so a committed set is always stale somewhere
+assets/baked/
