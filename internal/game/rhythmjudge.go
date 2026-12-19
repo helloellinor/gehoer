@@ -70,9 +70,9 @@ func (r *rhythm) held(h int) bool {
 }
 
 // wait is how many beats after the first stroke the bar is judged:
-// 0.9 after the last stroke, and 0.4 after the end of a last note
-// that is longer than a beat, or still held: so a last note held too
-// long is seen to be, and is wrong (Sak 228).
+// 0.9 after the last stroke, and a little past holdTolerance after
+// the end of a last note that must be held (heldBeats): so a last
+// note held too long is seen to be, and is wrong (Sak 228).
 func (r *rhythm) wait() float64 {
 	first, last := r.span()
 	w := last - first + 0.9
@@ -82,28 +82,36 @@ func (r *rhythm) wait() float64 {
 		if n == 0 || len(d) != n {
 			continue
 		}
-		down := len(r.taps[h]) == n && r.held(h)
-		if d[n-1] > 1 || down {
-			w = max(w, on[n-1]+d[n-1]+0.4-first)
+		if d[n-1] >= heldBeats {
+			w = max(w, on[n-1]+d[n-1]+holdTolerance+0.15-first)
 		}
 	}
 	return w
 }
 
-// holdTolerance is how far from its end a stroke may be let go, in
-// beats.
-const holdTolerance = 0.25
+// heldBeats is how long a note is, in beats, before its stroke must
+// be held: ta-a and longer. A clap is not held, and the test claps
+// (.context/rhythm-design.md); holding every quarter and eighth was
+// where the user got stuck (2026-12-18). Shorter notes are a tap.
+const heldBeats = 2
 
-// heldRight reports whether stroke i of hand h was held its length:
-// not let go after its end, and not before it: every note value has
-// its least hold, its length less holdTolerance (an eighth 0.25 of
-// a beat, a quarter 0.75). A stroke with no known release is not judged.
+// holdTolerance is how far from its end a held stroke may be let go,
+// in beats: loose, half a beat either way.
+const holdTolerance = 0.5
+
+// heldRight reports whether stroke i of hand h was held its length,
+// when it must be (heldBeats): let go within holdTolerance of its
+// end, so a half note from 1.5 beats to 2.5. A stroke with no known
+// release is not judged.
 func (r *rhythm) heldRight(h, i int) bool {
 	if i >= len(r.durs[h]) || i >= len(r.lifts[h]) || r.lifts[h][i] < 0 {
 		return true
 	}
-	held := (r.lifts[h][i] - r.taps[h][i]) / r.beat
 	d := r.durs[h][i]
+	if d < heldBeats {
+		return true // a tap
+	}
+	held := (r.lifts[h][i] - r.taps[h][i]) / r.beat
 	return held <= d+holdTolerance && held >= d-holdTolerance
 }
 

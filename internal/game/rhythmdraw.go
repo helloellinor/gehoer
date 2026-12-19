@@ -211,6 +211,11 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 	}
 	done := r.state == rhythmDone || r.replay
 	for h := 0; h < hands; h++ {
+		// Finn feilen has no strokes to set beside their targets
+		if done && r.step != drill.StepCorrect {
+			g.drawRhythmTargets(h, x, taps[h], dot,
+				s.X+s.Width-in)
+		}
 		g.drawRhythmTaps(h, x, taps[h], dot, s.X+s.Width, done)
 	}
 }
@@ -280,6 +285,28 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 	}
 }
 
+// drawRhythmTargets draws, faint under hand h's strokes once judged,
+// where each should have come: a ring at its time, and for a note
+// that must be held (heldBeats) a bar its length. A stroke beside its
+// ring was early or late; a bar ending short of the target's was let
+// go too soon. No words: they were feared to look odd (2026-12-18).
+// A bar to the bar's end stops at barline, the closing bar line.
+func (g *rhythmPage) drawRhythmTargets(h int, x func(float64) float32,
+	y, dot, barline float32) {
+	r := &g.rhythm
+	ink := rl.Fade(look.Faint, 0.6)
+	for i, o := range r.onsets[h] {
+		if i < len(r.durs[h]) && r.durs[h][i] >= heldBeats {
+			end := min(x(o+r.durs[h][i]), barline)
+			bar := rl.NewRectangle(x(o), y-dot*0.6, end-x(o),
+				dot*1.2)
+			rl.DrawRectangleRoundedLinesEx(bar, 1, 8, 1.5, ink)
+		}
+		at := rl.NewVector2(x(o), y)
+		rl.DrawRing(at, dot*1.15, dot*1.15+2, 0, 360, 32, ink)
+	}
+}
+
 // rhythmBall is a stroke's mark: a sugar ball in its colour (Sak 170).
 func (g *rhythmPage) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 	material.DrawSugarBall(cx, cy, radius, ink, true)
@@ -327,7 +354,9 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 		return
 	}
 	if answered {
-		t := look.Seconds()
+		// on the bar line: from now, a million seconds off it, the
+		// bar was found a third of a beat away (downbeat)
+		t := r.at
 		for h := 0; h < r.hands(); h++ {
 			for i, o := range r.onsets[h] {
 				if h == drill.HandR && i == 2 {
