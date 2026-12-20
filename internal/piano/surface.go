@@ -9,15 +9,26 @@ import (
 )
 
 // A Surface is the piano as the game shows it: how far down each key
-// is, and (in time) the picture of the piano. The game hands it a Frame
-// each frame, saying what the keys should show; the Surface moves the
-// keys towards it.
+// is, and the picture of the piano. The game hands it a Frame each
+// frame, saying what the keys should show; the Surface moves the keys
+// towards it and draws the picture again when it has changed.
+//
+// The picture is a render texture: a picture on the graphics card that
+// raylib can draw into, as into the screen, and then draw onto the
+// screen like any other. It is drawn before the frame (Render), and
+// laid over the screen while the frame is drawn (Draw).
 type Surface struct {
 	depth    [24]float32 // 0 up, 1 all the way down
 	struckAt [24]float64 // when the key was last struck
 	// drawn is a fingerprint of everything the picture shows: when
 	// a frame's is the same, the picture is not drawn again
 	drawn look.Fingerprint
+	// target is the picture. It holds only the rows of the view the
+	// piano stands in, top to top+rows, of the whole view w by h
+	// pixels (see Rows); 0 by 0 before the first Render
+	target    rl.RenderTexture2D
+	w, h      int32
+	top, rows int32
 }
 
 // A Frame is what the game wants the piano to show in one frame. The
@@ -55,18 +66,73 @@ func (s *Surface) Strike(pitch int) { s.struckAt[pitch] = look.Seconds() }
 // Depths is how far down each key is now.
 func (s *Surface) Depths() *[24]float32 { return &s.depth }
 
+// Target is the picture, and the size of the view it is part of: w by
+// h pixels, of which it holds the rows top to top+rows.
+func (s *Surface) Target() (t rl.RenderTexture2D, w, h, top, rows int32) {
+	return s.target, s.w, s.h, s.top, s.rows
+}
+
+// Size is the size of the piano's view in pixels: 0 by 0 before the
+// first Render.
+func (s *Surface) Size() (w, h int32) { return s.w, s.h }
+
 // Render moves each key a step towards where the frame wants it, and
-// tells whether the picture has changed since it was last drawn.
-func (s *Surface) Render(f *Frame) (changed bool) {
+// tells whether the picture must be drawn again: whether it has
+// changed, or its size has.
+func (s *Surface) Render(f *Frame) (draw bool) {
 	w, h := pixels(f.Rect)
 	if w <= 0 || h <= 0 {
 		return false
 	}
 	s.animate(f)
 	sig := s.fingerprint(f, w, h)
-	changed = sig != s.drawn
+	changed := sig != s.drawn
 	s.drawn = sig
-	return changed
+	top, rows := Rows(f.Rect, viewScale(), h)
+	same := s.w == w && s.h == h && s.top == top && s.rows == rows
+	if !changed && same {
+		return false
+	}
+	if !same {
+		s.resize(w, h, top, rows)
+	}
+	return true
+}
+
+// resize makes the picture anew for a view of w by h pixels, of
+// which it holds the rows top to top+rows. A render texture lives on
+// the graphics card until it is unloaded, so the old one is unloaded
+// first: a window being resized would otherwise leave a trail of
+// them.
+func (s *Surface) resize(w, h, top, rows int32) {
+	if s.target.ID != 0 {
+		rl.UnloadRenderTexture(s.target)
+	}
+	s.top, s.rows = top, rows
+	s.target = rl.LoadRenderTexture(w, rows)
+	// smooth when laid over the screen at a size a little off
+	rl.SetTextureFilter(s.target.Texture, rl.FilterBilinear)
+	// clamp, so the smoothing at the top edge does not wrap round and
+	// pick up the dark wood from the bottom as a thin line
+	rl.SetTextureWrap(s.target.Texture, rl.WrapClamp)
+	s.w, s.h = w, h
+}
+
+// Draw lays the picture over the view r on the canvas, where the
+// piano stands: an object of its own, above the buttons and running
+// over their edges. Nothing before the first Render.
+func (s *Surface) Draw(r rl.Rectangle) {
+	if s.w == 0 {
+		return
+	}
+	// render textures are upside down
+	src := rl.NewRectangle(0, 0, float32(s.w), -float32(s.rows))
+	// the picture holds only the rows the piano stands in
+	k := r.Height / float32(s.h)
+	dst := rl.NewRectangle(r.X, r.Y+float32(s.top)*k,
+		r.Width, float32(s.rows)*k)
+	rl.DrawTexturePro(s.target.Texture, src, dst, rl.Vector2{}, 0,
+		rl.White)
 }
 
 // pixels is how many pixels wide and high the view r is on the

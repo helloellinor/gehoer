@@ -43,17 +43,15 @@ func (g *Game) pianoRange() (lo, hi int) {
 	return lo, lo + piano.Whites(n)/7*12 + piano.TopC(n) - 1
 }
 
-// piano3D holds the drawing surface and how far down each key is.
+// piano3D holds the drawing surface and which keys are lit.
 type piano3D struct {
-	target rl.RenderTexture2D
 	// caseTex is the case alone, as large as target: its wood is
 	// worked out once and fetched from here (pianoFragNew, uMode);
 	// caseFor tells what it was drawn for
-	caseTex   rl.RenderTexture2D
-	caseFor   look.Fingerprint
-	w, h      int32 // the whole view, in pixels
-	top, rows int32 // the rows of it the surface holds (pianoRows)
-	// surface is the piano as it is shown: how far down each key is
+	caseTex rl.RenderTexture2D
+	caseFor look.Fingerprint
+	// surface is the piano as it is shown: its picture, and how far
+	// down each key is
 	surface piano.Surface
 	// a key played in the comparison: gold and down till then
 	litUntil [24]float64
@@ -135,37 +133,17 @@ func (g *Game) keyColoured(k piano.Key) bool {
 // renderPiano draws the model onto its surface, sized to the piano's place
 // on the screen in real pixels. It runs before the frame is drawn.
 func (g *Game) renderPiano() {
-	look.FollowTheme() // before the frame: the case's wood follows the theme
-	r := g.pianoRect()
-	scale, _ := look.ViewScale()
-	scale *= look.DrawScale() // sharp on a Retina screen: as many pixels as are shown
-	w, h := int32(r.Width*scale), int32(r.Height*scale)
-	if w <= 0 || h <= 0 {
-		return
-	}
+	// before the frame: the case's wood follows the theme
+	look.FollowTheme()
 	p := &g.piano
 	var f piano.Frame
-	g.pianoFrame(&f, r)
-	changed := p.surface.Render(&f)
-	depth := p.surface.Depths()
-	name, in, keyNames := f.Name, f.In, f.KeyNames
-	top, rows := piano.Rows(r, scale, h)
-	same := p.w == w && p.h == h && p.top == top && p.rows == rows
-	if !changed && same {
+	g.pianoFrame(&f, g.pianoRect())
+	if !p.surface.Render(&f) {
 		return
 	}
-	if !same {
-		if p.w > 0 {
-			rl.UnloadRenderTexture(p.target)
-		}
-		p.top, p.rows = top, rows
-		p.target = rl.LoadRenderTexture(w, rows)
-		rl.SetTextureFilter(p.target.Texture, rl.FilterBilinear)
-		// clamp, so the smoothing at the top edge does not wrap round and
-		// pick up the dark wood from the bottom as a thin line
-		rl.SetTextureWrap(p.target.Texture, rl.WrapClamp)
-		p.w, p.h = w, h
-	}
+	depth := p.surface.Depths()
+	name, in, keyNames := f.Name, f.In, f.KeyNames
+	target, w, h, top, rows := p.surface.Target()
 	look.Part("piano-names")
 	var nameTex rl.RenderTexture2D
 	if name != "" {
@@ -233,8 +211,8 @@ func (g *Game) renderPiano() {
 		near := math.Max(1, d-10)
 		up := near * math.Tan(float64(cam.Fovy)*math.Pi/360)
 		side := up * float64(w) / float64(h)
-		hi := up * (1 - 2*float64(p.top)/float64(h))
-		lo := up * (1 - 2*float64(p.top+p.rows)/float64(h))
+		hi := up * (1 - 2*float64(top)/float64(h))
+		lo := up * (1 - 2*float64(top+rows)/float64(h))
 		rl.MatrixMode(rl.Projection)
 		rl.LoadIdentity()
 		rl.Frustum(-side, side, lo, hi, near, d+10)
@@ -265,7 +243,7 @@ func (g *Game) renderPiano() {
 		// when the surface, the eye or the wood changes, never for a
 		// key that moves
 		want := look.Fingerprint(14695981039346656037)
-		want.Nums(int64(w), int64(h), int64(p.top), int64(p.rows),
+		want.Nums(int64(w), int64(h), int64(top), int64(rows),
 			int64(n))
 		eye := [...]float32{cam.Position.X, cam.Position.Y,
 			cam.Position.Z, cam.Target.X, cam.Target.Y,
@@ -278,7 +256,7 @@ func (g *Game) renderPiano() {
 			if p.caseTex.ID != 0 {
 				rl.UnloadRenderTexture(p.caseTex)
 			}
-			p.caseTex = rl.LoadRenderTexture(w, p.rows)
+			p.caseTex = rl.LoadRenderTexture(w, rows)
 			rl.SetTextureFilter(p.caseTex.Texture, rl.FilterPoint)
 			p.caseFor = want
 			piano.Mode = 1
@@ -287,10 +265,10 @@ func (g *Game) renderPiano() {
 			shut()
 		}
 		piano.Mode, piano.Bake = 2, p.caseTex.Texture
-		piano.Size = [2]float32{float32(w), float32(p.rows)}
+		piano.Size = [2]float32{float32(w), float32(rows)}
 	}
 	look.Part("piano-keys")
-	open(p.target)
+	open(target)
 	if !piano.DrawMesh(n, depth, &cols, look.Wood) {
 		piano.CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
 			piano.Block(x0, x1, y0, y1, z0, z1, look.Wood)
@@ -368,20 +346,7 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 
 // drawPiano puts the rendered model over the dock. It is an object of its
 // own, drawn above the buttons and running over their edges.
-func (g *Game) drawPiano() {
-	r := g.pianoRect()
-	p := &g.piano
-	if p.w == 0 {
-		return
-	}
-	// render textures are upside down
-	src := rl.NewRectangle(0, 0, float32(p.w), -float32(p.rows))
-	// the surface holds only the rows the piano stands in
-	k := r.Height / float32(p.h)
-	dst := rl.NewRectangle(r.X, r.Y+float32(p.top)*k,
-		r.Width, float32(p.rows)*k)
-	rl.DrawTexturePro(p.target.Texture, src, dst, rl.Vector2{}, 0, rl.White)
-}
+func (g *Game) drawPiano() { g.piano.surface.Draw(g.pianoRect()) }
 
 // pianoRect is where the 3D piano is drawn. On the Mac it stands under the
 // staff, like the keys under the music on a piano's desk, and wide; it is

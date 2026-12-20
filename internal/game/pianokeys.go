@@ -19,16 +19,20 @@ import (
 // the camera through it into the model; -1 when there is none.
 func (g *Game) keyAt(pt rl.Vector2) int {
 	r := g.pianoRect()
-	p := &g.piano
-	if p.w == 0 || !rl.CheckCollisionPointRec(pt, r) {
+	w, h := g.piano.surface.Size()
+	if w == 0 || !rl.CheckCollisionPointRec(pt, r) {
 		return -1
 	}
-	u := (pt.X - r.X) / r.Width * float32(p.w)
-	v := (pt.Y - r.Y) / r.Height * float32(p.h)
-	ray := rl.GetScreenToWorldRayEx(rl.NewVector2(u, v), piano.Camera(float32(p.w)/float32(p.h)), p.w, p.h)
+	u := (pt.X - r.X) / r.Width * float32(w)
+	v := (pt.Y - r.Y) / r.Height * float32(h)
+	aspect := float32(w) / float32(h)
+	ray := rl.GetScreenToWorldRayEx(rl.NewVector2(u, v),
+		piano.Camera(aspect), w, h)
 	best, bestDist := -1, float32(math.MaxFloat32)
-	for _, k := range piano.OctaveKeys[piano.Octaves(float32(p.w)/float32(p.h))] {
-		hit := rl.GetRayCollisionBox(ray, rl.NewBoundingBox(rl.NewVector3(k.X0, k.Y0, k.Z0), rl.NewVector3(k.X1, k.Y1, k.Z1)))
+	for _, k := range piano.OctaveKeys[piano.Octaves(aspect)] {
+		box := rl.NewBoundingBox(rl.NewVector3(k.X0, k.Y0, k.Z0),
+			rl.NewVector3(k.X1, k.Y1, k.Z1))
+		hit := rl.GetRayCollisionBox(ray, box)
 		if hit.Hit && hit.Distance < bestDist {
 			best, bestDist = k.Pitch, hit.Distance
 		}
