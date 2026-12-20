@@ -49,28 +49,41 @@ type piano3D struct {
 	// caseTex is the case alone, as large as target: its wood is
 	// worked out once and fetched from here (pianoFragNew, uMode);
 	// caseFor tells what it was drawn for
-	caseTex     rl.RenderTexture2D
-	caseFor     look.Fingerprint
-	w, h        int32       // the whole view, in pixels
-	top, rows   int32       // the rows of it the surface holds (pianoRows)
-	depth       [24]float32 // 0 up, 1 all the way down
-	struckAt    [24]float64 // when the key was last struck
-	litUntil    [24]float64 // a key played in the comparison: gold and down till then
-	litAt       [24]float64 // when it was struck
-	againAt     [24]float64 // struck again while down: up for a moment from then; 0 for not
-	shadeAt     [24]float64 // from then its gold tells the octave heard: lighter above, darker below
+	caseTex   rl.RenderTexture2D
+	caseFor   look.Fingerprint
+	w, h      int32 // the whole view, in pixels
+	top, rows int32 // the rows of it the surface holds (pianoRows)
+	// surface is the piano as it is shown: how far down each key is
+	surface piano.Surface
+	// a key played in the comparison: gold and down till then
+	litUntil [24]float64
+	litAt    [24]float64 // when it was struck
+	// struck again while down: up for a moment from then; 0 for not
+	againAt [24]float64
+	// from then its gold tells the octave heard: lighter above,
+	// darker below
+	shadeAt     [24]float64
 	shadeBefore [24]int
-	shade       [24]int            // +1 heard an octave (or more) above the keys, -1 below, 0 on them
-	openly      [24]bool           // lit by a tone that gives nothing away (a cadence): shown also while the answer is asked
-	openNext    bool               // the tone being lit now is such a one
-	lowNext     bool               // and lies below the key's own octave: it is lit dark, as a tone below
-	held        int                // the key the finger holds down, -1 for none
-	sounded     [24]bool           // keys sounded as the finger came down (soundNow), till a frame takes the tap
-	nameTex     rl.RenderTexture2D // the name pressed into a key, drawn once
-	nameFor     string
-	upright     map[string]rl.RenderTexture2D // the black keys' names, letter under letter
-	drawn       look.Fingerprint              // what the surface shows: not drawn again unchanged
-	slid        int                           // the key slideNow last sounded, else held
+	// +1 heard an octave (or more) above the keys, -1 below, 0 on them
+	shade [24]int
+	// lit by a tone that gives nothing away (a cadence): shown also
+	// while the answer is asked
+	openly   [24]bool
+	openNext bool // the tone being lit now is such a one
+	// and lies below the key's own octave: it is lit dark, as a tone
+	// below
+	lowNext bool
+	held    int // the key the finger holds down, -1 for none
+	// keys sounded as the finger came down (soundNow), till a frame
+	// takes the tap
+	sounded [24]bool
+	nameTex rl.RenderTexture2D // the name pressed into a key, drawn once
+	nameFor string
+	// the black keys' names, letter under letter
+	upright map[string]rl.RenderTexture2D
+	// what the surface shows: not drawn again unchanged
+	drawn look.Fingerprint
+	slid  int // the key slideNow last sounded, else held
 }
 
 // keyColor is the colour of a key's top: white or black, or gold (the hidden
@@ -133,22 +146,10 @@ func (g *Game) renderPiano() {
 		return
 	}
 	p := &g.piano
-	// each key moves towards down while held or just struck, else up
-	now := look.Seconds()
-	step := min(1, look.FrameSeconds()*28)
-	for i := range p.depth {
-		want := float32(0)
-		if i == p.held || now-p.struckAt[i] < 0.12 || g.lit(i, now) {
-			want = 1
-		}
-		if a := p.againAt[i]; a > 0 && now >= a && now < a+againLift && g.lit(i, now) {
-			want = 0 // up between the two strokes
-		}
-		p.depth[i] += (want - p.depth[i]) * step
-		if want == 0 && p.depth[i] < 0.001 {
-			p.depth[i] = 0 // at rest: no endless tiny changes to draw
-		}
-	}
+	var f piano.Frame
+	g.pianoFrame(&f)
+	p.surface.Render(&f)
+	depth := p.surface.Depths()
 	// drawn again only when something on it has changed: the 3D piano is the
 	// dearest thing on the screen, and mostly it stands still
 	name, in := g.keyName()
@@ -163,7 +164,7 @@ func (g *Game) renderPiano() {
 	if keyNames {
 		sig.Nums(1)
 	}
-	for i, d := range p.depth {
+	for i, d := range depth {
 		if d > 0 { // to a ten-thousandth, as the string had it
 			sig.Nums(int64(i), int64(math.Round(float64(d)*1e4)))
 		}
@@ -309,7 +310,7 @@ func (g *Game) renderPiano() {
 			p.caseFor = want
 			piano.Mode = 1
 			open(p.caseTex)
-			piano.DrawMesh(n, &p.depth, &cols, look.Wood)
+			piano.DrawMesh(n, depth, &cols, look.Wood)
 			shut()
 		}
 		piano.Mode, piano.Bake = 2, p.caseTex.Texture
@@ -317,10 +318,12 @@ func (g *Game) renderPiano() {
 	}
 	look.Part("piano-keys")
 	open(p.target)
-	if !piano.DrawMesh(n, &p.depth, &cols, look.Wood) {
-		piano.CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) { piano.Block(x0, x1, y0, y1, z0, z1, look.Wood) })
+	if !piano.DrawMesh(n, depth, &cols, look.Wood) {
+		piano.CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
+			piano.Block(x0, x1, y0, y1, z0, z1, look.Wood)
+		})
 		for _, k := range piano.OctaveKeys[n] {
-			piano.DrawKey(k, p.depth[k.Pitch], cols[k.Pitch])
+			piano.DrawKey(k, depth[k.Pitch], cols[k.Pitch])
 		}
 	}
 	look.Part("piano-labels")
@@ -342,14 +345,21 @@ func (g *Game) renderPiano() {
 				// the answer's own name, on every device: it stays when
 				// the letters to type have gone
 				if k.Black {
-					piano.PressStack(k, nameStack, 0, g.keyColor(k), g.piano.depth[k.Pitch])
+					piano.PressStack(k, nameStack, 0, g.keyColor(k),
+						depth[k.Pitch])
 				} else {
-					piano.PressName(k, nameTex, g.keyColor(k), in, g.piano.depth[k.Pitch])
+					piano.PressName(k, nameTex, g.keyColor(k), in,
+						depth[k.Pitch])
 				}
 			case len(stack[k.Pitch%12]) > 0:
-				piano.PressStack(k, stack[k.Pitch%12], g.typedOf(g.Tongue.PitchName(k.Pitch%12)), g.keyColor(k), g.piano.depth[k.Pitch])
+				pc := k.Pitch % 12
+				n := g.typedOf(g.Tongue.PitchName(pc))
+				piano.PressStack(k, stack[pc], n, g.keyColor(k),
+					depth[k.Pitch])
 			case label[k.Pitch%12].ID != 0:
-				piano.PressLabel(k, label[k.Pitch%12], typed[k.Pitch%12], g.keyColor(k), g.piano.depth[k.Pitch])
+				pc := k.Pitch % 12
+				piano.PressLabel(k, label[pc], typed[pc], g.keyColor(k),
+					depth[k.Pitch])
 			}
 		}
 		rl.DrawRenderBatchActive()
@@ -360,7 +370,19 @@ func (g *Game) renderPiano() {
 }
 
 // strike starts the press animation of a key.
-func (g *Game) strike(pitch int) { g.piano.struckAt[pitch] = look.Seconds() }
+func (g *Game) strike(pitch int) { g.piano.surface.Strike(pitch) }
+
+// pianoFrame fills in f: what the piano is to show this frame.
+func (g *Game) pianoFrame(f *piano.Frame) {
+	p := &g.piano
+	now := look.Seconds()
+	f.Held = p.held
+	for i := range f.Lit {
+		f.Lit[i] = g.lit(i, now)
+		a := p.againAt[i]
+		f.Lift[i] = f.Lit[i] && a > 0 && now >= a && now < a+againLift
+	}
+}
 
 // drawPiano puts the rendered model over the dock. It is an object of its
 // own, drawn above the buttons and running over their edges.
