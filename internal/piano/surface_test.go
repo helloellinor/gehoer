@@ -154,3 +154,26 @@ func TestNames(t *testing.T) {
 		}
 	}
 }
+
+func TestKeysShown(t *testing.T) {
+	size, scale := look.WindowSize, look.DrawScale
+	t.Cleanup(func() { look.WindowSize, look.DrawScale = size, scale })
+	look.WindowSize = func() (float32, float32) {
+		return look.ScreenWidth, look.ScreenHeight
+	}
+	look.DrawScale = func() float32 { return 1 }
+	cases := []struct {
+		what string
+		r    rl.Rectangle
+		n    int
+	}{
+		{"no pixels", rl.NewRectangle(0, 0, 0, 100), 0},
+		{"upright", rl.NewRectangle(0, 0, 300, 200), 12},
+		{"lying", rl.NewRectangle(0, 0, 900, 200), 24},
+	}
+	for _, c := range cases {
+		if got := len(KeysShown(c.r)); got != c.n {
+			t.Errorf("%s: %d keys, want %d", c.what, got, c.n)
+		}
+	}
+}

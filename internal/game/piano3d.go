@@ -155,14 +155,16 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 		a := p.againAt[i]
 		f.Lift[i] = f.Lit[i] && a > 0 && now >= a && now < a+againLift
 	}
-	// two octaves of keys: what one octave shows is the first of them
-	for _, k := range piano.OctaveKeys[2] {
+	// only the keys shown: the piano reads no other colour, and each
+	// is worked out every frame
+	shown := piano.KeysShown(r)
+	for _, k := range shown {
 		f.Colors[k.Pitch] = g.keyColor(k)
 	}
 	f.Name, f.In = g.keyName()
 	if f.Name != "" {
-		for i := range f.Right {
-			f.Right[i] = g.pianoRight(i)
+		for _, k := range shown {
+			f.Right[k.Pitch] = g.pianoRight(k.Pitch)
 		}
 	}
 	f.Typed = g.bonus.typed

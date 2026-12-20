@@ -150,6 +150,18 @@ func (s *Surface) Draw(r rl.Rectangle) {
 		rl.White)
 }
 
+// KeysShown is the keys the piano in the view r shows: one octave or
+// two, by the shape of r in real pixels, as Render draws it; none when
+// r has no pixels. Only these keys' colours are read from a Frame, so
+// the game need work out no others.
+func KeysShown(r rl.Rectangle) []Key {
+	w, h := pixels(r)
+	if w <= 0 || h <= 0 {
+		return nil
+	}
+	return OctaveKeys[Octaves(float32(w)/float32(h))]
+}
+
 // pixels is how many pixels wide and high the view r is on the
 // screen: sharp on a Retina screen, as many as are shown.
 func pixels(r rl.Rectangle) (w, h int32) {
