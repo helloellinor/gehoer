@@ -3,7 +3,8 @@
 // web pages' lists from it (apply.go).
 //
 // The game's texts are string literals in internal/game, internal/kit,
-// internal/drill (the lessons' titles) and internal/voice. A literal
+// internal/drill (the lessons' titles), internal/voice and
+// internal/praise (the words of praise, the ranks' names). A literal
 // counts as a text when it reads as words: it has a space, or a
 // Norwegian letter. Paths, keys, formats and shader code are left out.
 //
@@ -56,7 +57,8 @@ func words(s string) bool {
 	}
 	// a format with nothing but verbs and signs in it
 	bare := s
-	for _, v := range []string{"%s", "%d", "%v", "%x", "%q", "%.1f", "%.0f", "ms"} {
+	for _, v := range []string{"%s", "%d", "%v", "%x", "%q", "%.1f",
+		"%.0f", "ms"} {
 		bare = strings.ReplaceAll(bare, v, "")
 	}
 	if strings.IndexFunc(bare, unicode.IsLetter) < 0 {
@@ -100,7 +102,10 @@ func gameTexts() []text {
 	kit, _ := filepath.Glob("internal/kit/*.go")
 	drill, _ := filepath.Glob("internal/drill/*.go")
 	voice, _ := filepath.Glob("internal/voice/*.go")
+	// and the words of praise and the ranks' names
+	praise, _ := filepath.Glob("internal/praise/*.go")
 	files = append(append(append(files, kit...), drill...), voice...)
+	files = append(files, praise...)
 	// by file name, so a file moved between them keeps its place
 	sort.Slice(files, func(i, j int) bool {
 		return filepath.Base(files[i]) < filepath.Base(files[j])
@@ -114,7 +119,8 @@ func gameTexts() []text {
 		// internal/localization)
 		if strings.HasSuffix(base, "_test.go") ||
 			strings.Contains(base, "shader") ||
-			base == "layouttool.go" || base == "panel.go" || base == "dials.go" {
+			base == "layouttool.go" || base == "panel.go" ||
+			base == "dials.go" {
 			continue
 		}
 		a, err := parser.ParseFile(fset, f, nil, 0)
@@ -122,29 +128,27 @@ func gameTexts() []text {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
+		// a text found, at pos
+		add := func(pos token.Pos, s string) {
+			seen[s] = true
+			line := fset.Position(pos).Line
+			all = append(all, text{base, line, s})
+		}
 		ast.Inspect(a, func(n ast.Node) bool {
 			// not what is printed for a developer, nor an import
 			switch x := n.(type) {
 			case *ast.ImportSpec:
 				return false
 			case *ast.CallExpr:
-				if id, ok := x.Fun.(*ast.Ident); ok &&
-					(id.Name == "println" || id.Name == "print" || id.Name == "panic") {
+				if forDeveloper(x) {
 					return false
 				}
-				if sel, ok := x.Fun.(*ast.SelectorExpr); ok {
-					if p, ok := sel.X.(*ast.Ident); ok &&
-						(p.Name == "os" || p.Name == "log" || p.Name == "errors" ||
-							p.Name == "fmt" && sel.Sel.Name == "Errorf") {
-						return false
-					}
-				}
 			case *ast.BinaryExpr:
-				// "a text " + "written over two lines" is one text
+				// "a text " + "written over two lines" is one
+				// text
 				if s, ok := joined(x); ok {
 					if words(s) && !seen[s] {
-						seen[s] = true
-						all = append(all, text{base, fset.Position(x.Pos()).Line, s})
+						add(x.Pos(), s)
 					}
 					return false
 				}
@@ -156,13 +160,29 @@ func gameTexts() []text {
 				if err != nil || !words(s) || seen[s] {
 					return true
 				}
-				seen[s] = true
-				all = append(all, text{base, fset.Position(x.Pos()).Line, s})
+				add(x.Pos(), s)
 			}
 			return true
 		})
 	}
 	return all
+}
+
+// forDeveloper reports whether a call prints for a developer: println,
+// a panic, the os, log and errors packages, fmt.Errorf.
+func forDeveloper(x *ast.CallExpr) bool {
+	if id, ok := x.Fun.(*ast.Ident); ok {
+		return id.Name == "println" || id.Name == "print" ||
+			id.Name == "panic"
+	}
+	sel, ok := x.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	p, ok := sel.X.(*ast.Ident)
+	return ok && (p.Name == "os" || p.Name == "log" ||
+		p.Name == "errors" ||
+		p.Name == "fmt" && sel.Sel.Name == "Errorf")
 }
 
 // checking is set by -check: nothing is written, and save only notes

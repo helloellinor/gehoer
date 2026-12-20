@@ -342,11 +342,6 @@ en On
 
 ## luck.go
 
-= Sånn, ja!
-nn Slik, ja!
-nb Sånn, ja!
-en That's it!
-
 = Rått!
 nn Rått!
 nb Rått!
@@ -380,6 +375,14 @@ en Fetching …
 nn Ikkje sant?
 nb Ikke sant?
 en Right?
+
+
+## praise.go
+
+= Sånn, ja!
+nn Slik, ja!
+nb Sånn, ja!
+en That's it!
 
 
 ## programs.go
@@ -963,6 +966,11 @@ en %d days in a row. A round today too?
 
 ## reward.go
 
+= "rim "
+nn "rim "
+nb "rim "
+en "rim "
+
 = No fekk du ein %d-ar!
 nn No fekk du ein %d-ar!
 nb Nå fikk du en %d-er!
@@ -972,11 +980,6 @@ en Now you got a %d-ar!
 nn Du er elektrisk!
 nb Du er elektrisk!
 en You're electric!
-
-= "rim "
-nn "rim "
-nb "rim "
-en "rim "
 
 = Kombo broten
 nn Kombo broten

@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 )
 
@@ -32,7 +33,7 @@ func (g *Game) PreviewGameRight() {
 // silver, 4 gold.
 func (g *Game) PreviewCombo(c int) {
 	g.PreviewGame()
-	g.streak = comboSteps[c-2]
+	g.streak = praise.ComboSteps[c-2]
 }
 
 // PreviewGameWrong answers the question wrong, with the nearest other choice.
@@ -46,10 +47,13 @@ func (g *Game) PreviewGameWrong() {
 		}
 	}
 	g.answer(wrong)
-	g.flashWords("Høyr skilnaden", voice.Style{Color: look.Ink, Size: 32}, look.Seconds()-1) // as the flash stands, written out
+	// as the flash stands, written out
+	g.flashWords("Høyr skilnaden", voice.Style{Color: look.Ink, Size: 32},
+		look.Seconds()-1)
 	if g.compare != nil {
 		for _, t := range g.q.tones {
-			g.light(t.midi, look.Seconds()+5) // as the right one sounds in the comparison
+			// as the right one sounds in the comparison
+			g.light(t.midi, look.Seconds()+5)
 		}
 	}
 }
@@ -83,9 +87,11 @@ func (g *Game) PreviewRecord() {
 	g.progress.Scores["spel"], g.progress.XP = 1240, 1700
 	g.progress.StreakDays, g.progress.StreakLast = 6, drill.Today()
 	g.progress.GoalDay, g.progress.GoalDone = drill.Today(), 13
-	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4, drill.V3} {
+	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4,
+		drill.V3} {
 		// cards for gjentaking
-		g.cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: sh})
+		g.cards.Introduce(drill.Card{Kind: drill.KindInterval,
+			Shape: sh})
 	}
 }
 
@@ -114,7 +120,8 @@ func (g *Game) PreviewResult() {
 	g.startLesson(0, 1)
 	g.right, g.total = 9, 10
 	g.juice.score, g.juice.best = 820, 1100
-	g.results = []bool{true, true, true, false, true, true, true, true, true, true}
+	g.results = []bool{true, true, true, false, true, true, true, true,
+		true, true}
 	g.board.bestRun = 6
 	g.endRun(screenResult)
 	g.board.at -= 3

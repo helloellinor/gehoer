@@ -6,28 +6,22 @@ import (
 	"gehoer/internal/effects"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The score of a run: every right answer gives points, more when it comes
-// quickly, and all of it is multiplied by the combo, the number of right
-// answers in a row. A wrong answer breaks the combo. Each lesson, free
+// The score of a run, as it shows: the points (internal/praise) rise,
+// the combo grows, and a wrong answer breaks it. Each lesson, free
 // practice and repetition keep their own record.
 
 const (
-	basePoints = 10 // a right answer
 	// a record is cheered only when the one beaten was at least this
 	recordWorth = 200
-	// extra for an answer at once, less until speedSeconds: quick is
-	// worth five times slow
-	speedPoints  = 40
-	speedSeconds = 4.0 // after this, no speed points
-	starPoints   = 40  // the hidden tone named in time
-	slowPoints   = 10  // the hidden tone named, but late
-	advanceRight = 0.5 // seconds a right answer shows before the next question
+	// seconds a right answer shows before the next question
+	advanceRight = 0.5
 	advanceTone  = 1.2 // the same, after a wrong name of the hidden tone
 )
 
@@ -52,11 +46,15 @@ type popup struct {
 	at    float64
 	size  float32
 	color rl.Color
-	big   bool    // grows in with an overshoot, and rises less; in the title font
-	slot  bool    // in the flash spot: written from x, y is the top of its capitals
+	// grows in with an overshoot, and rises less; in the title font
+	big bool
+	// in the flash spot: written from x, y is the top of its capitals
+	slot  bool
 	hold  float64 // at least so long it stands: while he says it
 	level int     // how strong: 2 beats once, 3 dances, 4 in all colours
-	cut   float64 // when it was made to fade, with the notes it named (fadeFlashes); 0: not
+	// when it was made to fade, with the notes it named (fadeFlashes);
+	// 0: not
+	cut float64
 }
 
 type spark struct {
@@ -66,20 +64,24 @@ type spark struct {
 }
 
 type juice struct {
-	flashC      rl.Vector2 // the centre of the last flash, where its sparks fly from
-	score       int
-	shown       float32 // the score as drawn, rolling up to score
-	best        int     // the record when the run began
-	key         string  // where the record is kept
-	xpStart     int     // the total points when the run began
-	record      bool    // the record was beaten in this run
-	gainAt      float64 // when points were last added: the score chip swells
-	rightAt     float64 // when the last answer was right: its button swells
-	shakeAt     float64 // when the last wrong answer came: the screen shakes
-	joltAt      float64 // when a jackpot came: the picture jumps up
-	gainLevel   int     // the luck of the points being gained: their mood
-	chipLevel   int     // the mood of the last points, for the score chip
-	comboSeen   int     // the combo when last drawn: to see it grow or break
+	// the centre of the last flash, where its sparks fly from
+	flashC  rl.Vector2
+	score   int
+	shown   float32 // the score as drawn, rolling up to score
+	best    int     // the record when the run began
+	key     string  // where the record is kept
+	xpStart int     // the total points when the run began
+	record  bool    // the record was beaten in this run
+	// when points were last added: the score chip swells
+	gainAt  float64
+	rightAt float64 // when the last answer was right: its button swells
+	// when the last wrong answer came: the screen shakes
+	shakeAt   float64
+	joltAt    float64 // when a jackpot came: the picture jumps up
+	gainLevel int     // the luck of the points being gained: their mood
+	chipLevel int     // the mood of the last points, for the score chip
+	// the combo when last drawn: to see it grow or break
+	comboSeen   int
 	comboAt     float64 // when the combo last grew: its pill beats
 	comboLostAt float64 // when a wrong answer broke it: the note goes red
 	advanceAt   float64 // when to go on to the next question; 0 for never
@@ -88,28 +90,17 @@ type juice struct {
 	fliers      []flier      // stars on their way to the bank
 	popsAt      []laterSound // confetti still to come, its sound with it
 	starLandAt  float64      // when the last one lands: the chip swells
-	starWon     bool         // a star was won in this run: the gold frame round the piano is not needed
-	known       map[int]int  // by shape: right in a row in this run, so its name need not be said each time
-	electric    bool         // «Du er elektrisk!» has been said in this run
+	// a star was won in this run: the gold frame round the piano is not
+	// needed
+	starWon bool
+	// by shape: right in a row in this run, so its name need not be said
+	// each time
+	known    map[int]int
+	electric bool // «Du er elektrisk!» has been said in this run
 }
 
-// combo is the multiplier now: it grows slowly with the right answers in
-// a row, a step at each of comboSteps, and stops at ×5.
-func (g *Game) combo() int { return comboOf(g.streak) }
-
-// comboSteps are the runs at which the combo goes up a step.
-var comboSteps = []int{3, 6, 10, 15}
-
-// comboOf is the combo of a run of right answers in a row.
-func comboOf(streak int) int {
-	c := 1
-	for _, s := range comboSteps {
-		if streak >= s {
-			c++
-		}
-	}
-	return c
-}
+// combo is the multiplier now (praise.Combo).
+func (g *Game) combo() int { return praise.Combo(g.streak) }
 
 // scoreKey names the record of what is being played.
 func (g *Game) scoreKey() string {
@@ -127,7 +118,8 @@ func (g *Game) scoreKey() string {
 // startRun clears the score for a new lesson or session.
 func (g *Game) startRun() {
 	key := g.scoreKey()
-	g.juice = juice{key: key, best: g.progress.Scores[key], xpStart: g.progress.XP}
+	g.juice = juice{key: key, best: g.progress.Scores[key],
+		xpStart: g.progress.XP}
 	g.board = board{}
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
@@ -157,13 +149,15 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 func (g *Game) recordSparks() {
 	t := look.Seconds()
 	c := g.juice.flashC
-	g.burst(c.X, c.Y, 24, []rl.Color{look.Star, look.Shade(look.Star, 1.25)}, t)
+	g.burst(c.X, c.Y, 24,
+		[]rl.Color{look.Star, look.Shade(look.Star, 1.25)}, t)
 	buzz(hapticHeavy)
 }
 
 // gainQuiet adds points as gain does, but leaves it to the caller to say
 // what is to be said of them: «Ny rekord!» or «Rekordjakt», or "".
-func (g *Game) gainQuiet(points int, x, y float32, now float64) (line string, onStart func()) {
+func (g *Game) gainQuiet(points int, x, y float32,
+	now float64) (line string, onStart func()) {
 	j := &g.juice
 	j.score += points
 	j.gainAt = now
@@ -176,13 +170,15 @@ func (g *Game) gainQuiet(points int, x, y float32, now float64) (line string, on
 		color: moodInk(lv, 0, 0), level: lv})
 	if j.score > j.best && j.best > 0 && !j.record {
 		j.record = true
-		// said only in the game, and only over a record worth the name: in
-		// a lesson, or over a short first try, one answer would break it
+		// said only in the game, and only over a record worth the
+		// name: in a lesson, or over a short first try, one answer
+		// would break it
 		if g.mode == modeBlitz && j.best >= recordWorth {
 			line, onStart = "Ny rekord!", g.recordSparks
 		}
 	}
-	if !j.record && j.best > 0 && g.mode == modeBlitz && !g.blitz.chased && j.score*100 >= j.best*85 {
+	if !j.record && j.best > 0 && g.mode == modeBlitz && !g.blitz.chased &&
+		j.score*100 >= j.best*85 {
 		g.blitz.chased = true
 		line, onStart = "Rekordjakt", nil
 	}
@@ -241,7 +237,8 @@ func grow(r rl.Rectangle, f float32) rl.Rectangle {
 func (g *Game) shakeOffset(now float64) rl.Vector2 {
 	const length = 0.4
 	since := now - g.juice.shakeAt
-	if g.screen != screenExercise || g.juice.shakeAt == 0 || since > length {
+	if g.screen != screenExercise || g.juice.shakeAt == 0 ||
+		since > length {
 		return rl.Vector2{}
 	}
 	f := float32(1 - since/length)
@@ -301,7 +298,8 @@ func (g *Game) drawJuice(now float64) {
 			// written out letter by letter, then held a moment
 			life = 1.1 + float64(len(runes))/typeRate
 		}
-		life = max(life, p.hold+0.5) // it stands while he says it, and a moment after
+		// it stands while he says it, and a moment after
+		life = max(life, p.hold+0.5)
 		t := now - p.at
 		if t > life || p.cut > 0 && now-p.cut > flashCut {
 			continue
@@ -316,7 +314,8 @@ func (g *Game) drawJuice(now float64) {
 			rise = 0 // it stands still while it is written
 		}
 		c := p.color
-		// it fades out gently, eased at both ends, not in a straight line
+		// it fades out gently, eased at both ends, not in a straight
+		// line
 		alpha := 1.0
 		if f > 0.6 {
 			alpha = 1 - easeInOut((float64(f)-0.6)/0.4)
@@ -329,18 +328,21 @@ func (g *Game) drawJuice(now float64) {
 		if p.slot {
 			y = p.y - g.CapOffsetIn(g.TitleFont, size)
 		}
-		// a light edge, so the text stands out over the staff and the buttons
+		// a light edge, so the text stands out over the staff and the
+		// buttons
 		edge := look.Background
-		// drawn four times over itself, the edge would stay when the text is
-		// nearly gone: each a share, so the four together are as faint as it
+		// drawn four times over itself, the edge would stay when the
+		// text is nearly gone: each a share, so the four together are
+		// as faint as it
 		edge.A = uint8(255 * (1 - math.Pow(1-float64(c.A)/255, 0.25)))
 		font := g.DigitFont
 		if p.big {
 			font = g.TitleFont
 		}
 		if p.big {
-			// like a text generator: the letters come one after another; the
-			// line stands where the whole of it will, so nothing moves
+			// like a text generator: the letters come one after
+			// another; the line stands where the whole of it will,
+			// so nothing moves
 			n := min(len(runes), int(t*typeRate)+1)
 			shown := string(runes[:n])
 			x := p.x - g.WidthIn(font, p.text, size)/2
@@ -352,8 +354,10 @@ func (g *Game) drawJuice(now float64) {
 				continue
 			}
 			// a light edge, to stand out over the staff
-			for _, d := range [][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}} {
-				kit.DrawLetters(font, shown, x+d[0], y+d[1], size, edge)
+			for _, d := range [][2]float32{{-3, 0}, {3, 0}, {0, -3},
+				{0, 3}} {
+				kit.DrawLetters(font, shown, x+d[0], y+d[1],
+					size, edge)
 			}
 			kit.DrawLetters(font, shown, x, y, size, c)
 			continue

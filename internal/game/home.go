@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/praise"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -13,17 +14,25 @@ import (
 
 // The home screen: its header with the name, and the cards under it.
 
-// homeCards are the programs followed by free practice, repetition and statistics.
+// homeCards are the programs followed by free practice, repetition and
+// statistics.
 func (g *core) homeCards() []control.Button {
 	h, gap := float32(176), float32(22)
 	cols := 2
 	if look.Touch && look.Portrait() {
 		cols = 1
 	} else if look.Touch && g.topGroups()+4 > 6 {
-		cols = 3 // lying down: more than three rows would squeeze the text
+		// lying down: more than three rows would squeeze the text
+		cols = 3
 	}
-	w := (look.ScreenWidth - 2*look.Margin - 30*float32(cols-1)) / float32(cols)
-	top, left, colGap := g.homeTop(), float32(look.Margin), float32(30) // under the staff and its room
+	// the width of a card in cols columns
+	width := func(cols int) float32 {
+		return (look.ScreenWidth - 2*look.Margin -
+			30*float32(cols-1)) / float32(cols)
+	}
+	w := width(cols)
+	// under the staff and its room
+	top, left, colGap := g.homeTop(), float32(look.Margin), float32(30)
 	if !look.Touch && g.topGroups()+4 > 6 {
 		cols = 3 // three rows fit the window
 	}
@@ -31,31 +40,37 @@ func (g *core) homeCards() []control.Button {
 	if sub && !(look.Touch && look.Portrait()) {
 		cols = 3 // a group's own home: its cards in one row
 	}
-	w = (look.ScreenWidth - 2*look.Margin - 30*float32(cols-1)) / float32(cols)
+	w = width(cols)
 	labels := g.homeLabels()
 	cells := len(labels)
 	if !look.Touch {
-		// the rows fit between the staff's room and the margin at the foot
+		// the rows fit between the staff's room and the margin at the
+		// foot
 		rows := float32((cells + cols - 1) / cols)
-		h = min(h, (look.ScreenHeight-look.Margin-top-(rows-1)*gap)/rows)
+		room := look.ScreenHeight - look.Margin - top
+		h = min(h, (room-(rows-1)*gap)/rows)
 	}
 	var cards []control.Button
 	if look.Touch {
 		// all on one screen under the header, out to the edges
-		top, left, colGap, gap = g.homeTop(), margin2, look.Pad, look.Pad
+		top, left = g.homeTop(), margin2
+		colGap, gap = look.Pad, look.Pad
 		area := g.homeArea()
 		left = area.X
-		// the last row as far from the bottom edge as the cards are from the
-		// side, so the bottom corners can be concentric with the screen's
+		// the last row as far from the bottom edge as the cards are
+		// from the side, so the bottom corners can be concentric with
+		// the screen's
 		height := func(cols int) float32 {
 			rows := float32((cells + cols - 1) / cols)
-			return min(260, (look.ScreenHeight-top-area.X-(rows-1)*gap)/rows)
+			room := look.ScreenHeight - top - area.X
+			return min(260, (room-(rows-1)*gap)/rows)
 		}
 		w = (area.Width - colGap*float32(cols-1)) / float32(cols)
 		h = height(cols)
 	}
 	cell := func(i int) rl.Rectangle {
-		return rl.NewRectangle(left+float32(i%cols)*(w+colGap), top+float32(i/cols)*(h+gap), w, h)
+		return rl.NewRectangle(left+float32(i%cols)*(w+colGap),
+			top+float32(i/cols)*(h+gap), w, h)
 	}
 	for i, l := range labels {
 		cards = append(cards, control.Button{Rect: cell(i), Label: l})
@@ -128,21 +143,23 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 	// the staff's lowest line (studio rule: corner concentricity)
 	size := kit.GehorSize()
 	above := g.GehorAbove(size)
-	ink := g.GehorParts(0, 0, size, g.LogoFont, g.ClefFont).Ink // from (x, baseline)
+	// from (x, baseline)
+	ink := g.GehorParts(0, 0, size, g.LogoFont, g.ClefFont).Ink
 	L := g.logoX() + ink.X
 	base := h.panel.Y + L - ink.Y
 	if look.Touch {
-		// on a phone the staff has the same margin above its top line as
-		// under its bottom line, upright and lying down
+		// on a phone the staff has the same margin above its top line
+		// as under its bottom line, upright and lying down
 		sp := g.GehorSpace(size)
 		rise := -ink.Y - 4*sp
 		name := "heim.notelinjer.marg.liggjande"
 		if look.Portrait() {
 			name = "heim.notelinjer.marg.ståande"
 		}
-		// tight: the clef's rise and half a gap over the top line, as much
-		// under the bottom one
-		m := look.ReadDial(name, float32(math.Round(float64(rise+look.Pad/2))), 0, 160)
+		// tight: the clef's rise and half a gap over the top line, as
+		// much under the bottom one
+		tight := float32(math.Round(float64(rise + look.Pad/2)))
+		m := look.ReadDial(name, tight, 0, 160)
 		base = h.panel.Y + m + 4*sp
 		nameTop = base - above
 		h.panel.Height = base + m - h.panel.Y
@@ -154,7 +171,8 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 			nameTop += ned
 		}
 		if !look.Portrait() {
-			// lying down, the buttons rest on the staff's lowest line, as notes do
+			// lying down, the buttons rest on the staff's lowest
+			// line, as notes do
 			dy := base - (h.stars.Rect.Y + h.stars.Rect.Height)
 			h.stars.Rect.Y += dy
 			h.back.Rect.Y += dy
@@ -162,12 +180,12 @@ func (g *core) homeHeader() (h headerLayout, nameTop float32) {
 		return
 	}
 	if !look.Portrait() {
-		// on the Mac the room above is to the staff's top line, not the
-		// clef's top: the clef rises into that room, as it does over any
-		// staff, and the staff does not float low; a hair higher, half a
-		// space: above the window is its title bar, which makes the empty
-		// band over the staff look wider, and under it the cards' lips and
-		// shade make the gap look narrower
+		// on the Mac the room above is to the staff's top line, not
+		// the clef's top: the clef rises into that room, as it does
+		// over any staff, and the staff does not float low; a hair
+		// higher, half a space: above the window is its title bar,
+		// which makes the empty band over the staff look wider, and
+		// under it the cards' lips and shade make the gap look narrower
 		base = h.panel.Y + L + 3.5*g.GehorSpace(size)
 	}
 	nameTop = base - above
@@ -187,9 +205,11 @@ func (g *core) logoX() float32 {
 	if !look.Touch {
 		return look.Margin
 	}
-	a := menuAreaFrom(look.ScreenHeight / 2) // measured where no camera hole narrows it
+	// measured where no camera hole narrows it
+	a := menuAreaFrom(look.ScreenHeight / 2)
 	if look.Portrait() {
-		return max(a.X, look.Corner()-control.PanelRound) // as homeArea
+		// as homeArea
+		return max(a.X, look.Corner()-control.PanelRound)
 	}
 	return a.X
 }
@@ -206,7 +226,8 @@ func (g *core) homeTop() float32 {
 	h, nameTop := g.homeHeader()
 	top := h.panel.Y + h.panel.Height + look.Pad
 	if !look.Touch {
-		// no paper on the Mac: the room under the staff is the gap itself
+		// no paper on the Mac: the room under the staff is the gap
+		// itself
 		top = h.panel.Y + h.panel.Height
 	}
 	if look.Touch && !look.Portrait() {
@@ -214,7 +235,8 @@ func (g *core) homeTop() float32 {
 		top = max(top, info.Y+info.Height+look.Pad)
 	}
 	if look.Touch && look.Portrait() {
-		// below the clef's tail and the buttons, which hang off the paper
+		// below the clef's tail and the buttons, which hang off the
+		// paper
 		sp := g.GehorSpace(kit.GehorSize())
 		tail := nameTop + (kit.ClefAbove+kit.ClefBelow)*sp
 		_, gear := g.homeColumn()
@@ -228,9 +250,9 @@ func (g *core) homeTop() float32 {
 func (g *core) homeArea() rl.Rectangle {
 	a := menuAreaFrom(g.homeTop())
 	if look.Touch && look.Portrait() {
-		// as far in from the screen's edges as makes the bottom corners
-		// concentric with the screen's and as round as the cards' others:
-		// the screen's radius less the cards'
+		// as far in from the screen's edges as makes the bottom
+		// corners concentric with the screen's and as round as the
+		// cards' others: the screen's radius less the cards'
 		edge := max(a.X, look.Corner()-control.PanelRound)
 		a.Width -= 2 * (edge - a.X)
 		a.X = edge
@@ -243,8 +265,9 @@ func (g *core) drawHome() {
 		g.drawGroupHeader()
 	} else if look.Touch {
 		h, nameTop := g.homeHeader()
-		// one radius: the panel's lower corners as round as its upper ones,
-		// which follow the screen's, so the staff is cut alike at both ends
+		// one radius: the panel's lower corners as round as its upper
+		// ones, which follow the screen's, so the staff is cut alike at
+		// both ends
 		h.corners[2], h.corners[3] = h.corners[0], h.corners[1]
 		// no panel behind the name: it stands on the page itself
 		x, base := g.logoAt(h, nameTop)
@@ -253,16 +276,20 @@ func (g *core) drawHome() {
 			look.Background, false)
 		g.DrawGehor(x, base, kit.GehorSize(), look.InkFill)
 		g.drawBeta(x, base, kit.GehorSize())
-		// the stars and the streak in one chip, the gear by it, as upright
+		// the stars and the streak in one chip, the gear by it, as
+		// upright
 		info, _ := g.homeColumn()
 		g.drawInfoChip(info)
 	} else {
 		_, nameTop := g.homeHeader()
 		base := nameTop + g.GehorAbove(kit.GehorSize())
-		// the staff runs from the window's edge to just short of the status
+		// the staff runs from the window's edge to just short of the
+		// status
 		end := g.macHomeStatusLeft() - macGap
 		// and it ends as a piece does, with a final barline
-		g.DrawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight), look.Corners{}, look.Margin, base, kit.GehorSize(), look.Background, true)
+		g.DrawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight),
+			look.Corners{}, look.Margin, base, kit.GehorSize(),
+			look.Background, true)
 		g.DrawGehor(look.Margin, base, kit.GehorSize(), look.InkFill)
 		g.drawBeta(look.Margin, base, kit.GehorSize())
 		g.drawMacHomeStatus()
@@ -284,18 +311,23 @@ func (g *core) drawHome() {
 		off := kind == homeReview && s.reviewOff
 		switch {
 		case off:
-			// nothing to repeat now: flat and faint, it cannot be pressed
-			fill, ink, statusInk = look.OffFill, look.Faint, look.Muted
+			// nothing to repeat now: flat and faint, it cannot
+			// be pressed
+			fill, ink = look.OffFill, look.Faint
+			statusInk = look.Muted
 		case kind == homeReview:
-			// cards are due: blue, so it is what the eye finds after the game
+			// cards are due: blue, so it is what the eye finds
+			// after the game
 			fill, ink, statusInk = look.Blue, look.White, look.White
 			if control.Hovered(b) {
 				fill = look.Shade(look.Blue, 1.15)
 			}
 		}
 		if g.isGame(i) {
-			// the game: dark, with its three hearts, so it is what the eye finds first
-			fill, ink, statusInk = look.InkFill, look.OnInk, look.StarOnInk
+			// the game: dark, with its three hearts, so it is what
+			// the eye finds first
+			fill, ink, statusInk = look.InkFill, look.OnInk,
+				look.StarOnInk
 			if control.Hovered(b) {
 				fill = look.HoverOf(look.InkFill)
 			}
@@ -310,8 +342,9 @@ func (g *core) drawHome() {
 			down := control.Held(b)
 			material.DrawPuffy(b.Rect, cc, fill, down)
 			if down {
-				// pressed, it sinks: what stands on it, the bars along its
-				// edge too, is part of it and goes down with it
+				// pressed, it sinks: what stands on it, the
+				// bars along its edge too, is part of it and
+				// goes down with it
 				b.Rect.Y += material.Sink
 			}
 		}
@@ -322,21 +355,30 @@ func (g *core) drawHome() {
 		g.Title(b.Label, x, b.Rect.Y+in-g.CapOffset(tsOwn), tsOwn, ink)
 		if g.isGame(i) {
 			rowY := y + ts*look.TextScale() + 14
-			g.drawRankLine(g.progress.XP, x, rowY, 0, size, look.StarOnInk)
-			c := look.Corners{8.8, 8.8, 8.8, 8.8} // as DrawRectangleRounded(0.1) draws it
+			xp := g.progress.XP
+			g.drawRankLine(xp, x, rowY, 0, size, look.StarOnInk)
+			// as DrawRectangleRounded(0.1) draws it
+			c := look.Corners{8.8, 8.8, 8.8, 8.8}
 			if look.Touch {
-				c = look.ConcentricCorners(b.Rect, control.PanelRound)
+				const pr = control.PanelRound
+				c = look.ConcentricCorners(b.Rect, pr)
 			}
-			// the track a step toward the text's colour: lighter on the
-			// black card, darker on the pale grey one in the dark
-			look.DrawBand(b.Rect, c, 14, 1, look.Mix(look.InkFill, look.OnInk, 0.18))
-			look.DrawBand(b.Rect, c, 14, rankShare(g.progress.XP), look.Star)
-			// the hearts beside the title; the record big on the rank's row,
-			// right, for all to see and to beat
+			// the track a step toward the text's colour: lighter
+			// on the black card, darker on the pale grey one in
+			// the dark
+			track := look.Mix(look.InkFill, look.OnInk, 0.18)
+			look.DrawBand(b.Rect, c, 14, 1, track)
+			share := praise.RankShare(xp)
+			look.DrawBand(b.Rect, c, 14, share, look.Star)
+			// the hearts beside the title; the record big on the
+			// rank's row, right, for all to see and to beat
 			r := 12 * look.TextScale()
 			hx := x + g.WidthIn(g.TitleFont, b.Label, ts) + 18
+			hy := y + ts*look.TextScale()/2
 			for k := 0; k < maxLives; k++ {
-				material.DrawSugarHeart(hx+r+float32(k)*(2*r+8), y+ts*look.TextScale()/2, r, look.Wrong, true)
+				hk := hx + r + float32(k)*(2*r+8)
+				material.DrawSugarHeart(hk, hy, r, look.Wrong,
+					true)
 			}
 			if best := g.progress.Scores["spel"]; best > 0 {
 				right := b.Rect.X + b.Rect.Width - in
@@ -344,19 +386,23 @@ func (g *core) drawHome() {
 				nw := g.WidthIn(g.DigitFont, num, 34)
 				ny := rowY + (size-34)*look.TextScale()/2
 				g.Digits(num, right-nw, ny, 34, look.StarOnInk)
-				g.TextRight("rekord", right-nw-12, rowY, size, look.Mix(look.OnInk, look.InkFill, 0.25))
+				soft := look.Mix(look.OnInk, look.InkFill,
+					0.25)
+				g.TextRight("rekord", right-nw-12, rowY, size,
+					soft)
 			}
 		}
 		about, status := s.abouts[i], s.statuses[i]
 		if !s.showAbout[i] {
 			about = ""
 		}
-		// the description keeps clear of the status line: on a small card
-		// it steps down in size until it fits above it
+		// the description keeps clear of the status line: on a small
+		// card it steps down in size until it fits above it
 		aboutY := y + ts*look.TextScale() + cardGap
 		statusY := aboutY
 		if about != "" {
-			statusY += float32(subLines(about, size, b.Rect.Width-2*in))*size*1.3*look.TextScale() + cardGap
+			n := float32(subLines(about, size, b.Rect.Width-2*in))
+			statusY += n*size*1.3*look.TextScale() + cardGap
 		}
 		aboutInk := look.Muted
 		if kind == homeReview && !off {
@@ -365,15 +411,21 @@ func (g *core) drawHome() {
 		}
 		g.Wrapped(about, x, aboutY, size, b.Rect.Width-2*in, aboutInk)
 		if kind == homeCollection {
-			g.drawMedalRow(x, statusY, size, b.Rect.Width-2*in, b.Rect.Y+b.Rect.Height-g.cardBand(i)-in, statusInk) // shown, not told: the medals and their counts
+			// shown, not told: the medals and their counts
+			foot := b.Rect.Y + b.Rect.Height - g.cardBand(i) - in
+			g.drawMedalRow(x, statusY, size, b.Rect.Width-2*in,
+				foot, statusInk)
 		} else {
-			g.Wrapped(status, x, statusY, size, b.Rect.Width-2*in, statusInk) // one size for all the words under a title
+			// one size for all the words under a title
+			g.Wrapped(status, x, statusY, size, b.Rect.Width-2*in,
+				statusInk)
 		}
 		if kind == homeProgram || kind == homeLessons {
 			// the share of the lessons passed, as the bottom edge
 			cc := material.RoundCorners(b.Rect, 0.1)
 			if look.Touch {
-				cc = look.ConcentricCorners(b.Rect, control.PanelRound)
+				const pr = control.PanelRound
+				cc = look.ConcentricCorners(b.Rect, pr)
 			}
 			look.DrawBand(b.Rect, cc, 10, 1,
 				look.Shade(look.ButtonFill, 0.9))

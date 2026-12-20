@@ -6,6 +6,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 )
 
@@ -87,9 +88,11 @@ func TestEnglish(t *testing.T) {
 func TestPunctuation(t *testing.T) {
 	for _, l := range []*localization.Language{localization.Nynorsk,
 		localization.Bokmal, localization.English} {
-		for _, k := range voice.Texts(l, rankNames, blitzLadder) {
-			for _, w := range voice.SpokenOf(k, rankNames) {
-				for _, s := range []string{w, l.Tr(voice.ShownAs(w))} {
+		ranks := praise.RankNames
+		for _, k := range voice.Texts(l, ranks, blitzLadder) {
+			for _, w := range voice.SpokenOf(k, ranks) {
+				shown := l.Tr(voice.ShownAs(w))
+				for _, s := range []string{w, shown} {
 					if strings.Contains(s, "!.") ||
 						strings.Contains(s, "?.") ||
 						strings.Contains(s, "….") {
@@ -103,7 +106,7 @@ func TestPunctuation(t *testing.T) {
 	// (scoreboard.go)
 	for _, k := range []string{"Ein gong til?", "Vidare til korta?",
 		"Ferdig for no.", "Du treng 80 %.", "Kjapp deg!", "Kvint"} {
-		for _, s := range voice.SpokenOf(k, rankNames) {
+		for _, s := range voice.SpokenOf(k, praise.RankNames) {
 			bad := strings.Contains(s, "!.") ||
 				strings.Contains(s, "?.") ||
 				strings.HasSuffix(s, "..") ||

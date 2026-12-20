@@ -430,13 +430,6 @@ var catalog = []wholeText{
 	// ---- luck.go ----
 
 	{
-		key: "Sånn, ja!",
-		nn:  "Slik, ja!",
-		nb:  "Sånn, ja!",
-		en:  "That's it!",
-	},
-
-	{
 		key: "Rått!",
 		nn:  "Rått!",
 		nb:  "Rått!",
@@ -475,6 +468,15 @@ var catalog = []wholeText{
 		nn:  "Ikkje sant?",
 		nb:  "Ikke sant?",
 		en:  "Right?",
+	},
+
+	// ---- praise.go ----
+
+	{
+		key: "Sånn, ja!",
+		nn:  "Slik, ja!",
+		nb:  "Sånn, ja!",
+		en:  "That's it!",
 	},
 
 	// ---- programs.go ----
@@ -1284,6 +1286,13 @@ var catalog = []wholeText{
 	// ---- reward.go ----
 
 	{
+		key: "rim ",
+		nn:  "rim ",
+		nb:  "rim ",
+		en:  "rim ",
+	},
+
+	{
 		key: "No fekk du ein %d-ar!",
 		nn:  "No fekk du ein %d-ar!",
 		nb:  "Nå fikk du en %d-er!",
@@ -1295,13 +1304,6 @@ var catalog = []wholeText{
 		nn:  "Du er elektrisk!",
 		nb:  "Du er elektrisk!",
 		en:  "You're electric!",
-	},
-
-	{
-		key: "rim ",
-		nn:  "rim ",
-		nb:  "rim ",
-		en:  "rim ",
 	},
 
 	{

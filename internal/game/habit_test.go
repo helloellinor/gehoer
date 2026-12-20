@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/drill"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 	"strings"
 	"testing"
@@ -92,7 +93,8 @@ func TestStreakRepairNotYetPlayed(t *testing.T) {
 func TestCatchUpTexts(t *testing.T) {
 	for missed := 1; missed <= drill.CatchUpDays; missed++ {
 		goal := fmt.Sprint(dailyGoal * (missed + 1))
-		if s := voice.CatchUpText(missed); !strings.HasPrefix(s, goal+" ") {
+		s := voice.CatchUpText(missed)
+		if !strings.HasPrefix(s, goal+" ") {
 			t.Errorf("%d missed: %q should begin with %s",
 				missed, s, goal)
 		}
@@ -100,7 +102,8 @@ func TestCatchUpTexts(t *testing.T) {
 	// said as written: the voice adds no second full stop
 	for _, s := range []string{voice.CatchUpText(2), "Rekkja er bøtt!",
 		"Læraren har bøtt rekkja di!"} {
-		if w := voice.SpokenOf(s, rankNames); len(w) != 1 || w[0] != s {
+		w := voice.SpokenOf(s, praise.RankNames)
+		if len(w) != 1 || w[0] != s {
 			t.Errorf("%q is said as %q", s, w)
 		}
 	}

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/praise"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -106,9 +107,9 @@ func weeklyTestTaken() string {
 		return fmt.Sprintf("goal %d → %d, want +2", goal,
 			g.progress.GoalDone)
 	}
-	if g.juice.score != 2*basePoints {
+	if g.juice.score != 2*praise.BasePoints {
 		return fmt.Sprintf("%d points, want %d", g.juice.score,
-			2*basePoints)
+			2*praise.BasePoints)
 	}
 	if g.weeklyTestDue() {
 		return "due again the same day"

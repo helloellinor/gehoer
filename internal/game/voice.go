@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 )
 
@@ -18,7 +19,7 @@ func (g *Game) say(text string, onStart ...func()) {
 // speak queues a line in the language shown, said unless the voice is
 // off (voice.Speak).
 func (g *core) speak(text string, st voice.Style, onStart ...func()) {
-	g.voice.Speak(g.Tongue, g.progress.VoiceOff, rankNames, text, st,
+	g.voice.Speak(g.Tongue, g.progress.VoiceOff, praise.RankNames, text, st,
 		onStart...)
 }
 
@@ -40,5 +41,5 @@ func (g *Game) updateVoice(now float64) {
 
 // VoiceLines gives every line in both languages, for making the files.
 func VoiceLines() []string {
-	return voice.Lines(rankNames, blitzLadder)
+	return voice.Lines(praise.RankNames, blitzLadder)
 }
