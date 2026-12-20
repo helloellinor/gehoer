@@ -51,15 +51,25 @@ type Frame struct {
 	// of the same key
 	Lift   [24]bool
 	Colors [24]rl.Color // the colour of each key's top
-	// Name is the answer's name, pressed into its key; "" for none.
-	// In is how far it has come in, 0 to 1.
-	Name string
-	In   float32
+	// Name is the answer's name, pressed into the keys in Right;
+	// "" for none. In is how far it has come in, 0 to 1.
+	Name  string
+	In    float32
+	Right [24]bool
 	// Typed is what the player has typed so far of a key's name
 	Typed string
-	// KeyNames is set while every key bears its name, to be typed
+	// KeyNames is set while every key bears its name, to be typed.
+	// A key in colour bears its name too, unless NamesOff.
 	KeyNames bool
+	NamesOff bool
+	// Letters draws the letters of the names
+	Letters Lettering
 }
+
+// KeyBlack is the top of a black key: not quite the ink, so its
+// facets can catch the light. A key of another colour than KeyBlack
+// or look.KeyWhite is lit, and bears its name.
+var KeyBlack = rl.NewColor(34, 33, 36, 255)
 
 // strikeTime is how long a struck key stays down, in seconds.
 const strikeTime = 0.12
@@ -68,20 +78,19 @@ const strikeTime = 0.12
 // up again after strikeTime unless it is held or lit.
 func (s *Surface) Strike(pitch int) { s.struckAt[pitch] = look.Seconds() }
 
-// Depths is how far down each key is now.
-func (s *Surface) Depths() *[24]float32 { return &s.depth }
-
 // Size is the size of the piano's view in pixels: 0 by 0 before the
 // first Render.
 func (s *Surface) Size() (w, h int32) { return s.w, s.h }
 
-// Render moves each key a step towards where the frame wants it, and
-// tells whether the picture must be drawn again: whether it has
-// changed, or its size has.
-func (s *Surface) Render(f *Frame) (draw bool) {
+// Render moves each key a step towards where the frame f wants it and,
+// when anything it shows has changed, draws the piano into the
+// picture again, sized to the piano's place on the screen in real
+// pixels. It runs before the frame is drawn: raylib draws into one
+// picture at a time, and while the frame is drawn that is the screen.
+func (s *Surface) Render(f *Frame) {
 	w, h := pixels(f.Rect)
 	if w <= 0 || h <= 0 {
-		return false
+		return
 	}
 	s.animate(f)
 	sig := s.fingerprint(f, w, h)
@@ -90,12 +99,19 @@ func (s *Surface) Render(f *Frame) (draw bool) {
 	top, rows := Rows(f.Rect, viewScale(), h)
 	same := s.w == w && s.h == h && s.top == top && s.rows == rows
 	if !changed && same {
-		return false
+		return
 	}
 	if !same {
 		s.resize(w, h, top, rows)
 	}
-	return true
+	// the names' letters are drawn into pictures of their own, so
+	// before the piano's picture is open
+	names := s.names(f)
+	s.drawCase(f)
+	s.drawKeys(f)
+	s.pressNames(f, &names)
+	look.Part("piano-close")
+	s.end()
 }
 
 // resize makes the picture anew for a view of w by h pixels, of

@@ -4,20 +4,23 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
-	"strings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// pianoLow is the lowest key of the piano: middle c, or in the bass clef
-// the c two octaves down (one octave upright), so the keys lie where the
-// notes on the staff are and only one key is the right one.
+// pianoLow is the lowest key of the piano: middle c, or in the bass
+// clef the c two octaves down (one octave upright), so the keys lie
+// where the notes on the staff are and only one key is the right one.
 func (g *Game) pianoLow() int {
 	if !g.bass() {
 		if g.kind == drill.KindDegree {
-			// tonetrinn lying down: the octave of the key to the right,
-			// the cadence's bass in the octave below it, to the left
-			if r := g.pianoRect(); r.Height > 0 && piano.Octaves(r.Width/r.Height) == 2 {
+			// tonetrinn lying down: the octave of the key to the
+			// right, the cadence's bass in the octave below it, to
+			// the left
+			r := g.pianoRect()
+			lying := r.Height > 0 &&
+				piano.Octaves(r.Width/r.Height) == 2
+			if lying {
 				return 48
 			}
 		}
@@ -30,8 +33,8 @@ func (g *Game) pianoLow() int {
 	return 48
 }
 
-// pianoRange is the lowest and highest tone on the piano as it is shown now:
-// one octave from middle c upright, two lying down.
+// pianoRange is the lowest and highest tone on the piano as it is shown
+// now: one octave from middle c upright, two lying down.
 func (g *Game) pianoRange() (lo, hi int) {
 	r := g.pianoRect()
 	n := 1
@@ -76,8 +79,8 @@ type piano3D struct {
 	slid    int // the key slideNow last sounded, else held
 }
 
-// keyColor is the colour of a key's top: white or black, or gold (the hidden
-// tone) and red (a wrong key) when the bonus round is over.
+// keyColor is the colour of a key's top: white or black, or gold (the
+// hidden tone) and red (a wrong key) when the bonus round is over.
 func (g *Game) keyColor(k piano.Key) rl.Color {
 	if g.bonusShown() {
 		switch {
@@ -88,145 +91,52 @@ func (g *Game) keyColor(k piano.Key) rl.Color {
 		}
 	}
 	if g.lit(k.Pitch, look.Seconds()) {
-		// tonetrinn: right is green and wrong is red on the keys too, as
-		// on the buttons and the staff; the rest of the way home is gold
-		if g.kind == drill.KindDegree && g.answered && len(g.q.tones) > 1 {
+		// tonetrinn: right is green and wrong is red on the keys too,
+		// as on the buttons and the staff; the rest of the way home is
+		// gold
+		if g.kind == drill.KindDegree && g.answered &&
+			len(g.q.tones) > 1 {
 			if k.Pitch == g.keyOf(g.q.tones[1].midi) {
 				return look.Right
 			}
-			if g.chosen >= 0 && g.chosen != g.q.choice && k.Pitch == g.keyOf(g.degreeTones(g.chosen, g.q.root)[1].midi) {
-				return look.Wrong
+			if g.chosen >= 0 && g.chosen != g.q.choice {
+				chosen := g.degreeTones(g.chosen, g.q.root)[1]
+				if k.Pitch == g.keyOf(chosen.midi) {
+					return look.Wrong
+				}
 			}
 		}
 		pk := &g.piano
 		sh := pk.shade[k.Pitch]
 		if look.Seconds() < pk.shadeAt[k.Pitch] {
-			sh = pk.shadeBefore[k.Pitch] // the stroke before, till the key is struck again
+			// the stroke before, till the key is struck again
+			sh = pk.shadeBefore[k.Pitch]
 		}
 		switch sh {
 		case 1:
-			return look.StarLight // a tone above the keys: light, as high tones are
+			// a tone above the keys: light, as high tones are
+			return look.StarLight
 		case -1:
 			return look.StarDeep // below: dark
 		}
 		return look.Star // played in the comparison: gold, as the bonus
 	}
 	if k.Black {
-		return rl.NewColor(34, 33, 36, 255) // a key's black: not quite the ink, so its facets can catch the light
+		return piano.KeyBlack
 	}
 	return look.KeyWhite
 }
 
-// keyColoured reports whether key k is drawn in a colour of its own, not
-// its plain white or black: such a key bears its name.
-func (g *Game) keyColoured(k piano.Key) bool {
-	c := g.keyColor(k)
-	return c != look.KeyWhite && c != rl.NewColor(34, 33, 36, 255)
-}
-
-// renderPiano draws the model onto its surface, sized to the piano's place
-// on the screen in real pixels. It runs before the frame is drawn.
+// renderPiano draws the model onto its surface, sized to the piano's
+// place on the screen in real pixels. It runs before the frame is
+// drawn. The game says what the piano shows (pianoFrame); the piano
+// draws it.
 func (g *Game) renderPiano() {
 	// before the frame: the case's wood follows the theme
 	look.FollowTheme()
-	p := &g.piano
 	var f piano.Frame
 	g.pianoFrame(&f, g.pianoRect())
-	if !p.surface.Render(&f) {
-		return
-	}
-	depth := p.surface.Depths()
-	name, in, keyNames := f.Name, f.In, f.KeyNames
-	w, h := p.surface.Size()
-	look.Part("piano-names")
-	var nameTex rl.RenderTexture2D
-	if name != "" {
-		nameTex = g.nameTexture(name) // drawn before the piano's own surface is open
-	}
-	// on a black key the answer's name stands as every black key's does:
-	// capitals, one under the other
-	var nameStack []rl.RenderTexture2D
-	if name != "" {
-		for _, r := range strings.ToUpper(name) {
-			nameStack = append(nameStack, g.labelTexture(string(r), -1))
-		}
-	}
-	// every key's name, as the answer's is written, and the letters typed
-	// so far of the names that begin with them, filled
-	var label, typed [12]rl.RenderTexture2D
-	var stack [12][]rl.RenderTexture2D // a black key's letters, one by one
-	// a key in colour bears its name, on every device: gold as the ghost
-	// plays it, green, red. (A white or black key bears one only where it
-	// is to be typed, keyNames.)
-	litNames := false
-	if !g.progress.KeyNamesOff {
-		for _, k := range piano.OctaveKeys[piano.Octaves(float32(w)/float32(h))] {
-			if g.keyColoured(k) {
-				litNames = true
-				break
-			}
-		}
-	}
-	if keyNames || litNames {
-		for pc := range label {
-			if isBlack(pc) {
-				name := g.Tr(g.Tongue.PitchName(pc))
-				name = strings.ToUpper(name)
-				for _, r := range name {
-					stack[pc] = append(stack[pc], g.labelTexture(string(r), -1))
-				}
-				continue
-			}
-			name := g.Tongue.PitchName(pc)
-			label[pc] = g.labelTexture(name, -1)
-			if n := g.typedOf(name); n > 0 {
-				typed[pc] = g.labelTexture(name, n)
-			}
-		}
-	}
-	p.surface.DrawCase(&f)
-	p.surface.DrawKeys(&f)
-	n := piano.Octaves(float32(w) / float32(h))
-	look.Part("piano-labels")
-	if nameTex.ID != 0 || keyNames || litNames {
-		// the name of the hidden tone, pressed into its key once he says it;
-		// with a keyboard, in the bonus, every key's name, which is typed
-		rl.DrawRenderBatchActive()
-		rl.DisableDepthTest()
-		for _, k := range piano.OctaveKeys[n] {
-			named := nameTex.ID != 0 && g.pianoRight(k.Pitch)
-			// with a keyboard every key bears its name, to be typed; on the
-			// phone only a key in colour, as the ghost plays it: a key the
-			// finger taps, white as it is, bears none
-			if !named && !(litNames && g.keyColoured(k)) && !(keyNames && !look.Touch) {
-				continue
-			}
-			switch {
-			case named:
-				// the answer's own name, on every device: it stays when
-				// the letters to type have gone
-				if k.Black {
-					piano.PressStack(k, nameStack, 0, g.keyColor(k),
-						depth[k.Pitch])
-				} else {
-					piano.PressName(k, nameTex, g.keyColor(k), in,
-						depth[k.Pitch])
-				}
-			case len(stack[k.Pitch%12]) > 0:
-				pc := k.Pitch % 12
-				n := g.typedOf(g.Tongue.PitchName(pc))
-				piano.PressStack(k, stack[pc], n, g.keyColor(k),
-					depth[k.Pitch])
-			case label[k.Pitch%12].ID != 0:
-				pc := k.Pitch % 12
-				piano.PressLabel(k, label[pc], typed[pc], g.keyColor(k),
-					depth[k.Pitch])
-			}
-		}
-		rl.DrawRenderBatchActive()
-		rl.EnableDepthTest()
-	}
-	p.surface.End()
+	g.piano.surface.Render(&f)
 }
 
 // strike starts the press animation of a key.
@@ -249,36 +159,48 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 		f.Colors[k.Pitch] = g.keyColor(k)
 	}
 	f.Name, f.In = g.keyName()
+	if f.Name != "" {
+		for i := range f.Right {
+			f.Right[i] = g.pianoRight(i)
+		}
+	}
 	f.Typed = g.bonus.typed
 	f.KeyNames = g.keyNamesShown()
+	f.NamesOff = g.progress.KeyNamesOff
+	f.Letters = (*keyLetters)(g)
 }
 
-// drawPiano puts the rendered model over the dock. It is an object of its
-// own, drawn above the buttons and running over their edges.
+// drawPiano puts the rendered model over the dock. It is an object of
+// its own, drawn above the buttons and running over their edges.
 func (g *Game) drawPiano() { g.piano.surface.Draw(g.pianoRect()) }
 
-// pianoRect is where the 3D piano is drawn. On the Mac it stands under the
-// staff, like the keys under the music on a piano's desk, and wide; it is
-// there to be seen more than played.
+// pianoRect is where the 3D piano is drawn. On the Mac it stands under
+// the staff, like the keys under the music on a piano's desk, and wide;
+// it is there to be seen more than played.
 func (g *Game) pianoRect() rl.Rectangle {
 	if look.Touch {
 		return g.phone().pianoView
 	}
 	// wide, centred on the window, and between the staff above and the
-	// answers below with the same room on both sides: more than the answers
-	// stand apart, so the wood does not read as one more row of them
-	w := min(1000, (look.ScreenWidth-2*look.Margin)*look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1))
+	// answers below with the same room on both sides: more than the
+	// answers stand apart, so the wood does not read as one more row
+	// of them
+	breadth := look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1)
+	w := min(1000, (look.ScreenWidth-2*look.Margin)*breadth)
 	st := g.macStaff()
 	above := st.Y + st.Height
 	if g.bandCanvas.Height > 0 {
-		above = max(above, g.bandCanvas.Y+g.bandCanvas.Height) // the band over the hidden notes reaches lower
+		// the band over the hidden notes reaches lower
+		above = max(above, g.bandCanvas.Y+g.bandCanvas.Height)
 	}
 	room := look.ReadDial("mac.piano.luft", 24, 6, 60)
-	r := piano.Between((look.ScreenWidth-w)/2, w, above+room, g.macAnswersTop()-room)
+	r := piano.Between((look.ScreenWidth-w)/2, w, above+room,
+		g.macAnswersTop()-room)
 	return nudged("piano", r)
 }
 
-// RenderPiano draws the 3D piano for the next frame (for the layout preview).
+// RenderPiano draws the 3D piano for the next frame (for the layout
+// preview).
 func (g *Game) RenderPiano() {
 	if g.screen == screenExercise {
 		g.renderPiano()

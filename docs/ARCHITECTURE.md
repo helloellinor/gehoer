@@ -100,9 +100,10 @@ The screens:
 Notes, the piano, text:
 
     staff.go, staffblock.go   the staff and its notes
-    piano3d.go     the 3D piano in the exercise (its model and shader:
-                   internal/piano); pianokeys.go its keys: which is
-                   pressed, their names, which are lit
+    piano3d.go     the 3D piano in the exercise: what it shows each
+                   frame (a piano.Frame; internal/piano draws it);
+                   pianokeys.go its keys: which is pressed, their
+                   names, which are lit
     settings.go (toggleLang)   the language shown, Kit.Tongue (the
                    languages: internal/localization)
     voice.go       the game's side of the voice (internal/voice): what
@@ -163,7 +164,10 @@ uses them all. `dev` sits above `game`, for the tools in cmd/ only.
                            scrolling list, and the fingers, mouse and
                            keys that press them (control.BeginFrame
                            each frame)
-    internal/piano         the 3D piano's model and shader
+    internal/piano         the 3D piano's model and shader, and its
+                           Surface: the keys' animation and the
+                           picture drawn from a Frame (surface.go,
+                           render.go)
     internal/effects       the sparks of a right answer and the clock
                            band, drawn by shaders
     internal/splash        the app's loading picture, as the web page

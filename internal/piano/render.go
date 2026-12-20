@@ -73,13 +73,13 @@ func (s *Surface) colors(f *Frame) (cols [24]rl.Color) {
 	return cols
 }
 
-// DrawCase sets up the shader for the frame f and, with the plastic
+// drawCase sets up the shader for the frame f and, with the plastic
 // keys (Look 1), draws the case alone into a picture of its own when
 // it is needed anew. Its wood is worked out point by point, which is
 // dear: kept, it is worked out only when the view, the eye or the
 // wood changes, never for a key that moves. The keys' pass then
 // fetches the case from the kept picture (Mode 2).
-func (s *Surface) DrawCase(f *Frame) {
+func (s *Surface) drawCase(f *Frame) {
 	look.Part("piano-case")
 	cam := s.camera()
 	n := s.octaves()
@@ -118,12 +118,12 @@ func (s *Surface) DrawCase(f *Frame) {
 	Size = [2]float32{float32(s.w), float32(s.rows)}
 }
 
-// DrawKeys opens the picture and draws the piano into it: the case
+// drawKeys opens the picture and draws the piano into it: the case
 // (fetched from its kept picture with the plastic keys) and the keys,
 // each down as far as it is now. The graphics card tips and lights
 // them (shader.go); without it they are built here, block by block.
-// The picture stays open for the names; End shuts it.
-func (s *Surface) DrawKeys(f *Frame) {
+// The picture stays open for the names.
+func (s *Surface) drawKeys(f *Frame) {
 	look.Part("piano-keys")
 	n := s.octaves()
 	cols := s.colors(f)
@@ -138,8 +138,116 @@ func (s *Surface) DrawKeys(f *Frame) {
 	}
 }
 
-// End shuts the picture DrawKeys opened.
-func (s *Surface) End() {
-	look.Part("piano-close")
-	s.end()
+// Lettering draws the letters of the names pressed into the keys. The
+// game knows the names, the language and the font; the piano lays the
+// letters on the keys. Each picture is white on clear, drawn once and
+// kept by the Lettering. The Surface asks for them before it opens its
+// own picture: raylib draws into one picture at a time.
+type Lettering interface {
+	// Answer is the answer's name (Frame.Name) as it is written
+	// across a white key, and its capitals one by one, to stand
+	// one under the other on a black key.
+	Answer(name string) (across rl.RenderTexture2D,
+		capitals []rl.RenderTexture2D)
+	// Key is the name of the pitch class pc (0 c, 1 c sharp, ...),
+	// with what is typed of it so far.
+	Key(pc int) Letters
+}
+
+// Letters are the pictures of a key's name, as Lettering.Key draws
+// them: across, for a white key, or letter under letter, for a black.
+type Letters struct {
+	Across rl.RenderTexture2D // a white key's name
+	// Filled is the letters of it typed so far, in the same places;
+	// ID 0 for none
+	Filled   rl.RenderTexture2D
+	Capitals []rl.RenderTexture2D // a black key's name, in capitals
+	Typed    int                  // how many of Capitals are typed
+}
+
+// keyNames are the pictures of all the names one frame presses in.
+type keyNames struct {
+	// answer and capitals are the answer's name (Lettering.Answer);
+	// answer has ID 0 when there is none
+	answer   rl.RenderTexture2D
+	capitals []rl.RenderTexture2D
+	keys     [12]Letters // each pitch class's name, when it is shown
+	// lit is set when the keys in colour bear their names
+	lit bool
+}
+
+// coloured reports whether c is a colour of its own, not the plain
+// white or black of a key: such a key bears its name.
+func coloured(c rl.Color) bool {
+	return c != look.KeyWhite && c != KeyBlack
+}
+
+// names gets the pictures of the names f presses into the keys: the
+// answer's, and while any key bears its name, every pitch class's.
+func (s *Surface) names(f *Frame) keyNames {
+	look.Part("piano-names")
+	var ns keyNames
+	if f.Name != "" {
+		ns.answer, ns.capitals = f.Letters.Answer(f.Name)
+	}
+	// a key in colour bears its name, on every device: gold as the
+	// ghost plays it, green, red. (A white or black key bears one
+	// only where it is to be typed, KeyNames.)
+	if !f.NamesOff {
+		for _, k := range OctaveKeys[s.octaves()] {
+			if coloured(f.Colors[k.Pitch]) {
+				ns.lit = true
+				break
+			}
+		}
+	}
+	if f.KeyNames || ns.lit {
+		for pc := range ns.keys {
+			ns.keys[pc] = f.Letters.Key(pc)
+		}
+	}
+	return ns
+}
+
+// pressNames presses the names into the keys' tops, in the open
+// picture: the answer's into its key once it is said; with a
+// keyboard, while it is typed, every key's; and on every device the
+// name of a key in colour.
+func (s *Surface) pressNames(f *Frame, ns *keyNames) {
+	look.Part("piano-labels")
+	if ns.answer.ID == 0 && !f.KeyNames && !ns.lit {
+		return
+	}
+	// the letters lie on the keys' tops: drawn over them, never
+	// hidden by them
+	rl.DrawRenderBatchActive()
+	rl.DisableDepthTest()
+	for _, k := range OctaveKeys[s.octaves()] {
+		named := ns.answer.ID != 0 && f.Right[k.Pitch]
+		col := f.Colors[k.Pitch]
+		// with a keyboard every key bears its name, to be typed; on
+		// the phone only a key in colour, as the ghost plays it: a
+		// key the finger taps, white as it is, bears none
+		if !named && !(ns.lit && coloured(col)) &&
+			!(f.KeyNames && !look.Touch) {
+			continue
+		}
+		d, l := s.depth[k.Pitch], &ns.keys[k.Pitch%12]
+		switch {
+		case named:
+			// the answer's own name, on every device: it stays
+			// when the letters to type have gone
+			if k.Black {
+				PressStack(k, ns.capitals, 0, col, d)
+			} else {
+				PressName(k, ns.answer, col, f.In, d)
+			}
+		case len(l.Capitals) > 0:
+			PressStack(k, l.Capitals, l.Typed, col, d)
+		case l.Across.ID != 0:
+			PressLabel(k, l.Across, l.Filled, col, d)
+		}
+	}
+	rl.DrawRenderBatchActive()
+	rl.EnableDepthTest()
 }
