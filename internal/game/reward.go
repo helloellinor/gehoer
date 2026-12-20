@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 	"math/rand"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -52,7 +53,7 @@ func (g *Game) onRight(choice int, now float64) {
 	}
 	rhyme := ""
 	if g.kind == drill.KindInterval && g.Tongue != localization.English {
-		rhyme = rhymes[g.shapeOf(g.q.choice).Name]
+		rhyme = voice.Rhymes[g.shapeOf(g.q.choice).Name]
 	}
 	// one thing said before the name, with a comma, never two or three in
 	// a row: a new record, else what this answer tells of learning
@@ -64,11 +65,11 @@ func (g *Game) onRight(choice int, now float64) {
 	// (Deci, Koestner & Ryan 1999; docs/learning-loop-research.md,
 	// recommendation 2). To go back, move the Jackpot and Gull cases
 	// above Endeleg.
-	lead, style, onStart := "", sayStyle{color: look.Star, size: 40, down: -60, comma: true}, func() {}
+	lead, style, onStart := "", voice.Style{Color: look.Star, Size: 40, Down: -60, Comma: true}, func() {}
 	switch {
 	case record == "Ny rekord!":
 		// in Jackpot's mood: every colour, and the picture jumps
-		lead, style.size, style.down, style.level = record, 56, 0, 4
+		lead, style.Size, style.Down, style.Level = record, 56, 0, 4
 		onStart = func() {
 			g.juice.joltAt = look.Seconds()
 			recordStart()
@@ -76,7 +77,7 @@ func (g *Game) onRight(choice int, now float64) {
 	case g.struggledWith(shape):
 		// right at last on one usually got wrong (counted before
 		// this answer, which record() adds after)
-		lead, style.color, style.size, style.down = "Endeleg!",
+		lead, style.Color, style.Size, style.Down = "Endeleg!",
 			look.Right, 54, 0
 		onStart = func() {
 			c := g.juice.flashC
@@ -88,7 +89,7 @@ func (g *Game) onRight(choice int, now float64) {
 	case g.gradeUp(shape) >= 2:
 		// this answer lifts the shape's grade
 		lead = fmt.Sprintf("No fekk du ein %d-ar!", g.gradeUp(shape))
-		style.color, style.size, style.down = look.Right, 48, 0
+		style.Color, style.Size, style.Down = look.Right, 48, 0
 		onStart = func() {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
@@ -97,7 +98,7 @@ func (g *Game) onRight(choice int, now float64) {
 		}
 	case luck == "Jackpot!":
 		// ×10: the biggest, in every colour, and the picture jumps
-		lead, style.size, style.down, style.level = luck, 66, 0, 4
+		lead, style.Size, style.Down, style.Level = luck, 66, 0, 4
 		onStart = func() {
 			g.juice.joltAt = look.Seconds()
 			c, at := g.juice.flashC, look.Seconds()
@@ -121,7 +122,7 @@ func (g *Game) onRight(choice int, now float64) {
 	case electric(g.streak, thinking) && !j.electric:
 		// rare: a long run, answered in a flash; once a run
 		j.electric = true
-		lead, style.color, style.size, style.down = "Du er elektrisk!", look.Blue, 52, 0
+		lead, style.Color, style.Size, style.Down = "Du er elektrisk!", look.Blue, 52, 0
 		onStart = func() {
 			c := g.juice.flashC
 			g.burst(c.X, c.Y, 36, []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), look.Star}, look.Seconds())
@@ -129,8 +130,8 @@ func (g *Game) onRight(choice int, now float64) {
 		}
 	case luck == "Rått!":
 		// ×5: blue and gold, a big cloud of sparks, the letters dance
-		lead, style.color, style.size, style.down = luck, look.Blue, 60, 0
-		style.level = 3
+		lead, style.Color, style.Size, style.Down = luck, look.Blue, 60, 0
+		style.Level = 3
 		onStart = func() {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), look.Star,
@@ -140,7 +141,7 @@ func (g *Game) onRight(choice int, now float64) {
 		}
 	case luck == "Knallbra!":
 		// ×3: gold that beats once, sparks
-		lead, style.size, style.down, style.level = luck, 54, 0, 2
+		lead, style.Size, style.Down, style.Level = luck, 54, 0, 2
 		onStart = func() {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3), look.Right}
@@ -149,7 +150,7 @@ func (g *Game) onRight(choice int, now float64) {
 		}
 	case luck == "Flott!":
 		// ×2: a bigger gold word, a few sparks
-		lead, style.size, style.down, style.level = luck, 48, 0, 1
+		lead, style.Size, style.Down, style.Level = luck, 48, 0, 1
 		onStart = func() {
 			c := g.juice.flashC
 			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
@@ -159,10 +160,10 @@ func (g *Game) onRight(choice int, now float64) {
 		// ×1: a word rhyming with the name, when the name is said:
 		// «Fint, rein kvint.» always, the others while still new
 		lead = rhyme
-		style.color, style.size = look.Right, 40
+		style.Color, style.Size = look.Right, 40
 		if g.streak >= 2 && praise(g.streak) != "" {
 			// a milestone of the run keeps its sparks
-			style.size, style.down = 52, 0
+			style.Size, style.Down = 52, 0
 			green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 			onStart = func() {
 				c := g.juice.flashC
@@ -173,7 +174,7 @@ func (g *Game) onRight(choice int, now float64) {
 	case record == "Rekordjakt":
 		lead = record
 	case g.streak >= 2 && praise(g.streak) != "":
-		lead, style.color, style.size, style.down = praise(g.streak), look.Right, 52, 0
+		lead, style.Color, style.Size, style.Down = praise(g.streak), look.Right, 52, 0
 		onStart = func() {
 			c := g.juice.flashC
 			g.burst(c.X, c.Y, 16, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, look.Seconds())
@@ -198,23 +199,23 @@ func (g *Game) onRight(choice int, now float64) {
 	// and with the name the interval's two tones sound together
 	if g.circle() {
 		// the key named as its tonic chord sounds
-		g.nameCircle(max(now+g.voiceAhead(), now+0.15), look.Right)
+		g.nameCircle(max(now+g.voice.Ahead(), now+0.15), look.Right)
 		named = false
 	} else if g.kind == drill.KindDegree {
 		// no name said whole: the tone goes home to the tonic, each step
 		// named as it sounds
-		g.resolveDegree(g.q.tones[1], max(now+g.voiceAhead(), now+0.15), look.Right)
+		g.resolveDegree(g.q.tones[1], max(now+g.voice.Ahead(), now+0.15), look.Right)
 		named = false
 	}
 	if g.kind == drill.KindInterval {
-		at := max(now+g.voiceAhead(), now+0.15)
+		at := max(now+g.voice.Ahead(), now+0.15)
 		for _, t := range g.q.tones {
 			g.Player.Load(t.midi)
 			g.schedule = append(g.schedule, event{at: at, midi: t.midi})
 		}
 	}
 	if named {
-		g.speak(g.shapeOf(g.q.choice).Name, sayStyle{color: look.Right, size: 40, down: 60})
+		g.speak(g.shapeOf(g.q.choice).Name, voice.Style{Color: look.Right, Size: 40, Down: 60})
 	}
 	if g.mode == modeBlitz {
 		g.blitzRight(now)
@@ -238,21 +239,21 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	j.advanceAt = 0
 	// a dry knock at once, and he says it with it, short and hard, as the
 	// word flashes: whatever he was saying is cut off for it
-	g.hush()
+	g.voice.Hush()
 	g.Click.Play()
-	g.speak(word, sayStyle{color: look.Wrong, size: 56, down: -50})
+	g.speak(word, voice.Style{Color: look.Wrong, Size: 56, Down: -50})
 	// the last life's wrong answer is taught like any other: the end
 	// board waits for Neste (blitzNext)
 	if lost >= 2 && !g.lastLife() {
 		// he says so, and the words come as he does; not as the run
 		// ends, when the combo goes with it
-		g.speak("Kombo broten", sayStyle{color: look.Muted, size: 34})
+		g.speak("Kombo broten", voice.Style{Color: look.Muted, Size: 34})
 	}
 	if g.chosen >= 0 && g.lesson.Written() {
 		// nothing to hear: he names what it was, as the staff shows it
-		g.speak(g.shapeOf(g.q.choice).Name, sayStyle{color: look.Right, size: 40, down: 60})
+		g.speak(g.shapeOf(g.q.choice).Name, voice.Style{Color: look.Right, Size: 40, Down: 60})
 	} else if g.chosen >= 0 && !g.progress.CompareOff {
-		g.speak("Høyr skilnaden", sayStyle{color: look.Ink, size: 32, down: 60}) // and then the difference is played
+		g.speak("Høyr skilnaden", voice.Style{Color: look.Ink, Size: 32, Down: 60}) // and then the difference is played
 	}
 	buzz(hapticWrong)
 }
@@ -275,7 +276,7 @@ func (g *Game) onBonus(state int, now float64) {
 	// its name is written on its key, not on the staff, as he says it; or
 	// at once, while he does not say it
 	if sayToneName {
-		g.speak(g.bonus.names[0], sayStyle{color: nameColor, size: 44, onKey: true}, func() { g.bonus.namedAt = look.Seconds() })
+		g.speak(g.bonus.names[0], voice.Style{Color: nameColor, Size: 44, OnKey: true}, func() { g.bonus.namedAt = look.Seconds() })
 	} else {
 		g.bonus.namedAt = now
 	}
@@ -293,8 +294,8 @@ func (g *Game) onBonus(state int, now float64) {
 		buzz(hapticHeavy)
 		// he says so only when he has nothing else to say: after praise it
 		// would come long after the star
-		if !g.voiceBusy(now) {
-			g.speak("Stjerne!", sayStyle{color: look.Star, size: 36, down: -60})
+		if !g.voice.Busy(now) {
+			g.speak("Stjerne!", voice.Style{Color: look.Star, Size: 36, Down: -60})
 		}
 	case bonusSlow:
 		g.gain(slowPoints*g.combo(), x, y+40, now)

@@ -5,6 +5,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -83,10 +84,10 @@ func (g *Game) startCompare() {
 
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	g.cancelTimed()                  // the names of an earlier comparison would come out of step
+	g.voice.CancelTimed()            // the names of an earlier comparison would come out of step
 	g.piano.litUntil = [24]float64{} // no gold left from an earlier one
 	// the difference begins once he has said «Høyr skilnaden» (queued just before)
-	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voice.Ahead()+0.2)
 	// each shape is given its time to ring, and its name its time to be
 	// said: a chord's or a scale's name, said whole as it starts, is longer
 	// than the chord, and the next must not come over it
@@ -108,7 +109,7 @@ func (g *Game) startCompare() {
 	g.nameAsPlayed(rightName, right, t3, look.Right, true)
 	// and when it has rung out, as long as between the shapes: you heard
 	// it, didn't you
-	g.speak("Ikkje sant?", sayStyle{color: look.Ink, size: 36, down: 60, at: g.compareEnd})
+	g.speak("Ikkje sant?", voice.Style{Color: look.Ink, Size: 36, Down: 60, At: g.compareEnd})
 }
 
 // sayLength is how long the voice takes to say a shape's name whole, as
@@ -121,7 +122,7 @@ func (g *Game) sayLength(name string) float64 {
 	if g.progress.VoiceOff {
 		return 0
 	}
-	if c := g.voiceSound(g.Tr(name), 0); c != nil {
+	if c := g.voice.Sound(g.Tongue, g.Tr(name), 0); c != nil {
 		return c.Length
 	}
 	return 0
@@ -134,28 +135,29 @@ func (g *Game) sayLength(name string) float64 {
 // said whole as it starts.
 //
 // falling says it as a statement: the last word falling, recorded so
-// (fallWord).
+// (voice.FallWord).
 func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Color, falling bool) {
 	words := strings.Fields(g.Tr(name))
 	if g.kind != drill.KindInterval || g.style == drill.StyleTogether || len(words) > len(tones) {
-		g.speak(name, sayStyle{color: color, size: 40, down: 60, at: at})
+		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at})
 		return
 	}
-	g.speak(name, sayStyle{color: color, size: 40, down: 60, at: at, mute: true})
+	g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at, Mute: true})
 	// each word starts so its stressed vowel falls on the strike of its key:
 	// a word whose vowel comes late starts before its tone
 	played := g.inOrder(tones)
 	now := look.Seconds()
 	for j, w := range words {
 		if falling {
-			// recorded so: the last word falling (fallWord)
-			w = fallWord(w, j, len(words))
+			// recorded so: the last word falling
+			// (voice.FallWord)
+			w = voice.FallWord(w, j, len(words))
 		}
 		t := at + float64(j)*toneGap[g.kind]
-		if s := g.voiceSound(g.Tr(w), 0); s != nil {
+		if s := g.voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
 			t += g.Player.Onset(played[j].midi) - s.Onset
 		}
-		g.speak(w, sayStyle{at: max(t, now), noText: true})
+		g.speak(w, voice.Style{At: max(t, now), NoText: true})
 	}
 }
 
@@ -197,13 +199,3 @@ func (g *Game) toneDown(at, last float64) float64 {
 // ghostHold is how long the last tone of a shape is held down, out of the
 // comparison and «Lytt».
 const ghostHold = 0.8
-
-// fallWord is the key of word j of n as said in a statement: the words as
-// ever, the last one falling, settled, «rein oktàv!» («fall2 oktav»), in a
-// recording of its own at his usual pitch.
-func fallWord(w string, j, n int) string {
-	if j == n-1 {
-		return "fall2 " + w
-	}
-	return w
-}

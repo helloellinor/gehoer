@@ -34,8 +34,8 @@ func enter() bool {
 func (g *Game) skipOn() {
 	// what he had yet to say of this question («Høyr skilnaden», its name)
 	// is left unsaid: it goes with the notes, as its text does
-	g.cancelTimed()
-	g.hush()
+	g.voice.CancelTimed()
+	g.voice.Hush()
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
@@ -153,7 +153,7 @@ func (g *Game) updateExercise() {
 	// Not while he is still saying, or writing, what goes with it: the
 	// words, their text and the notes go together
 	if g.answered && g.juice.advanceAt > 0 && now >= g.juice.advanceAt && g.bonus.state != bonusPending &&
-		now >= g.flashesWritten() && !g.voiceBusy(now) && len(g.voice.timed) == 0 {
+		now >= g.flashesWritten() && !g.voice.Busy(now) && len(g.voice.Timed) == 0 {
 		g.skipOn()
 		return
 	}
@@ -254,20 +254,20 @@ func (g *Game) updateExercise() {
 		case g.answered && g.circle():
 			// the two cadences again, the key named after them
 			g.play()
-			g.cancelTimed()
+			g.voice.CancelTimed()
 			at := look.Seconds() + 0.15 + circleLen + chordGap
 			g.nameCircle(at, look.Right)
 		case g.answered && g.kind == drill.KindDegree:
 			// once answered, the tone goes home again, named
 			g.Player.Stop()
 			g.schedule = g.schedule[:0]
-			g.cancelTimed()
+			g.voice.CancelTimed()
 			g.wayNotes = nil
 			g.resolveDegree(g.q.tones[1], look.Seconds()+0.15, look.Right)
 		case g.answered && g.q.choice >= 0:
 			// once answered, it is named as it plays, a word to a tone
 			g.play()
-			g.cancelTimed()
+			g.voice.CancelTimed()
 			g.nameAsPlayed(g.shapeOf(g.q.choice).Name, g.q.tones, look.Seconds()+0.15, look.Right, false)
 		default:
 			g.play()

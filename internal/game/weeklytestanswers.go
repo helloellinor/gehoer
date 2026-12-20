@@ -84,7 +84,7 @@ func (g *Game) playWeeklyTestAnswer(i int) {
 		}
 		return 0
 	}
-	g.hush()
+	g.voice.Hush()
 	g.askOn(index(t.shapes[i]), -1)
 	g.answered, g.chosen = true, index(t.chosen[i])
 	if !t.right[i] {
@@ -153,7 +153,7 @@ func (g *Game) drawWeeklyTestAnswers() {
 func (g *Game) updateWeeklyTestAnswers() {
 	g.soundSchedule() // a row's tones, as they come
 	if g.backPressed() {
-		g.hush()
+		g.voice.Hush()
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 		g.compare = nil

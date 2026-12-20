@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
@@ -82,7 +83,7 @@ func (g *Game) answer(choice int) {
 		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
 		if g.kind == drill.KindChord {
 			// of a chord the root is asked, not a tone left out: so it says
-			g.flashWords("Grunntonen?", sayStyle{color: look.Star, size: 32, down: -60}, now)
+			g.flashWords("Grunntonen?", voice.Style{Color: look.Star, Size: 32, Down: -60}, now)
 		}
 	}
 	if g.silent() && choice == g.q.choice {

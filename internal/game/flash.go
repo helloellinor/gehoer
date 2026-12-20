@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -15,39 +16,39 @@ import (
 // as a flash and not a line that stays. It is called as the voice says
 // them (see speak). Long words are made smaller to fit; away from the
 // stave, they flash in the middle of what is shown.
-func (g *Game) flashWords(text string, st sayStyle, at float64) {
+func (g *Game) flashWords(text string, st voice.Style, at float64) {
 	// elsewhere: in the middle, a little below
 	var cx, cy float32 = look.ScreenWidth / 2, look.ScreenHeight * 0.62
 	switch g.screen {
 	case screenExercise:
 		// always the same spot by the staff, written from its left edge
 		x, y, w := g.flashSpot()
-		size := st.size
+		size := st.Size
 		for size > 16 && g.WidthIn(g.TitleFont, text, size) > w {
 			size--
 		}
-		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.color, big: true, slot: true},
+		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.Color, big: true, slot: true},
 			rl.NewVector2(x+g.WidthIn(g.TitleFont, text, size)/2, y+g.CapHeight(g.TitleFont, size)/2))
-		g.juice.pops[len(g.juice.pops)-1].level = st.level
+		g.juice.pops[len(g.juice.pops)-1].level = st.Level
 		return
 	case screenGameOver, screenReviewDone, screenResult:
 		// one spot, centred like the rest of the screen: in the middle of the
 		// room between the rank panel and the buttons; a new flash takes it
 		// from the one before
-		size := st.size
+		size := st.Size
 		for size > 16 && g.WidthIn(g.TitleFont, text, size) > look.ScreenWidth-2*look.Pad {
 			size--
 		}
 		w := g.WidthIn(g.TitleFont, text, size)
 		x := look.ScreenWidth/2 - w/2 + g.InkLeft(g.TitleFont, text, size)
 		y := g.board.mid - g.CapHeight(g.TitleFont, size)/2
-		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.color, big: true, slot: true},
+		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.Color, big: true, slot: true},
 			rl.NewVector2(look.ScreenWidth/2, g.board.mid))
 		return
 	}
-	g.juice.pops = append(g.juice.pops, popup{text: text, x: cx, y: cy + st.down, at: at, size: st.size, color: st.color, big: true})
-	g.juice.flashC = rl.NewVector2(cx, cy+st.down)
-	g.juice.pops[len(g.juice.pops)-1].level = st.level
+	g.juice.pops = append(g.juice.pops, popup{text: text, x: cx, y: cy + st.Down, at: at, size: st.Size, color: st.Color, big: true})
+	g.juice.flashC = rl.NewVector2(cx, cy+st.Down)
+	g.juice.pops[len(g.juice.pops)-1].level = st.Level
 }
 
 // holdFlash keeps the flash just written standing at least d seconds: as

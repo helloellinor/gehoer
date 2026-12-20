@@ -105,9 +105,8 @@ Notes, the piano, text:
                    pressed, their names, which are lit
     settings.go (toggleLang)   the language shown, Kit.Tongue (the
                    languages: internal/localization)
-    voice.go       the recorded voice and its words on screen
-    voicefiles.go  its recordings, in each language
-    voicelines.go  what it says, and the lines its files are made from
+    voice.go       the game's side of the voice (internal/voice): what
+                   it speaks with, and where its words flash
 
 (The fonts, text and the name: internal/kit.)
 
@@ -167,6 +166,11 @@ uses them all.
                            band, drawn by shaders
     internal/splash        the app's loading picture, as the web page
                            has it (web/loading.js)
+    internal/voice         the recorded voice: voice.go its queue and
+                           the timing of its words on screen,
+                           voicefiles.go its recordings in each
+                           language, voicelines.go what it says and
+                           the lines its files are made from
     internal/kit           what every screen draws and sounds with
                            (Kit, which the game's core embeds):
                            kit.go       the fonts, the engraver, the

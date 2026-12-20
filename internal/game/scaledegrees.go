@@ -5,6 +5,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -83,7 +84,7 @@ func (g *Game) choiceLabel(i int) string {
 		// a minor key: small, as on the circle
 		return g.noteNames(t[1])[0]
 	}
-	return capital(g.noteNames(t[1])[0])
+	return voice.Capital(g.noteNames(t[1])[0])
 }
 
 // queueQuestion schedules the question's tones from at: for a degree, the
@@ -223,7 +224,7 @@ func (g *Game) resolveDegree(d tone, at float64, color rl.Color) float64 {
 		when := at + float64(i)*resolveGap
 		g.Player.Load(t.midi)
 		g.schedule = append(g.schedule, event{at: when, midi: t.midi})
-		g.speak(g.noteNames(t)[0], sayStyle{color: color, size: 40, down: 60, at: when})
+		g.speak(g.noteNames(t)[0], voice.Style{Color: color, Size: 40, Down: 60, At: when})
 		g.wayNotes = append(g.wayNotes, wayNote{t: t, at: when})
 	}
 	return at + float64(len(g.wayHome(d))-1)*resolveGap
@@ -266,17 +267,17 @@ func (g *Game) compareDegree() {
 	g.wayNotes = nil
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	g.cancelTimed()
+	g.voice.CancelTimed()
 	g.piano.litUntil = [24]float64{}
 	if g.circle() {
 		g.compareCircle()
 		return
 	}
-	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voice.Ahead()+0.2)
 	yours := g.degreeTones(g.chosen, g.q.root)[1]
 	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
 	end := g.resolveDegree(g.q.tones[1], t2, look.Right) + ringTime
-	name := func(t tone) string { return capital(g.noteNames(t)[0]) }
+	name := func(t tone) string { return voice.Capital(g.noteNames(t)[0]) }
 	g.compare = []segment{{t1, "du svara: " + name(yours)}, {t2, "rett: " + name(g.q.tones[1])}}
 	g.compareEnd = end
 }

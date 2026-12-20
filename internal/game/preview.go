@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 )
 
 // The states cmd/preview draws the game in, set up without playing.
@@ -45,7 +46,7 @@ func (g *Game) PreviewGameWrong() {
 		}
 	}
 	g.answer(wrong)
-	g.flashWords("Høyr skilnaden", sayStyle{color: look.Ink, size: 32}, look.Seconds()-1) // as the flash stands, written out
+	g.flashWords("Høyr skilnaden", voice.Style{Color: look.Ink, Size: 32}, look.Seconds()-1) // as the flash stands, written out
 	if g.compare != nil {
 		for _, t := range g.q.tones {
 			g.light(t.midi, look.Seconds()+5) // as the right one sounds in the comparison

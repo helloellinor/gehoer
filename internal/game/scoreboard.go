@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -37,8 +38,8 @@ func (g *Game) endRun(s screen) {
 	g.board.rank, _, _ = rankOf(g.juice.xpStart)
 	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
 	// and quiet: nothing left of the last question is said or played over it
-	g.cancelTimed()
-	g.hush()
+	g.voice.CancelTimed()
+	g.voice.Hush()
 	g.compare = nil
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
@@ -141,7 +142,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 		// highest reached, when the bar comes to it, not each on the way
 		if top, _, _ := rankOf(g.progress.XP); since > 1.0 && b.rank >= 0 && r == top {
 			name := rankName(r) + "!"
-			g.speak(name, sayStyle{color: look.Star, size: 40}, func() {
+			g.speak(name, voice.Style{Color: look.Star, Size: 40}, func() {
 				c := g.juice.flashC
 				g.burst(c.X, c.Y, 30, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, look.Seconds())
 				buzz(hapticHeavy)
@@ -271,7 +272,7 @@ func (g *Game) updateReviewBoard() {
 	}
 	switch {
 	case escape() || control.Pressed(home):
-		g.hush()
+		g.voice.Hush()
 		g.screen = screenHome
 	case (enter() || keyHit(rl.KeySpace) || control.Pressed(again)) && g.cards.DueCount(drill.Now()) > 0:
 		g.startReview()
@@ -351,7 +352,7 @@ func (g *Game) updateLessonBoard() {
 	}
 	switch {
 	case escape() || control.Pressed(home):
-		g.hush()
+		g.voice.Hush()
 		g.screen = screenHome
 	case keyHit(rl.KeySpace) || control.Pressed(again):
 		g.startLesson(g.program, g.lessonNo)

@@ -278,27 +278,6 @@ var catalog = []wholeText{
 	// ---- habit.go ----
 
 	{
-		key: "40 rette i dag bøter rekkja.",
-		nn:  "40 rette i dag bøter rekkja.",
-		nb:  "40 riktige i dag bøter rekken.",
-		en:  "40 right today repairs your streak.",
-	},
-
-	{
-		key: "60 rette i dag bøter rekkja.",
-		nn:  "60 rette i dag bøter rekkja.",
-		nb:  "60 riktige i dag bøter rekken.",
-		en:  "60 right today repairs your streak.",
-	},
-
-	{
-		key: "80 rette i dag bøter rekkja.",
-		nn:  "80 rette i dag bøter rekkja.",
-		nb:  "80 riktige i dag bøter rekken.",
-		en:  "80 right today repairs your streak.",
-	},
-
-	{
 		key: "Ny dag",
 		nn:  "Ny dag",
 		nb:  "Ny dag",
@@ -464,55 +443,6 @@ var catalog = []wholeText{
 		en:  "Wicked!",
 	},
 
-	{
-		key: "rein kvart",
-		nn:  "rein kvart",
-		nb:  "ren kvart",
-		en:  "perfect fourth",
-	},
-
-	{
-		key: "Du er smart",
-		nn:  "Du er smart",
-		nb:  "Du er smart",
-		en:  "You're smart",
-	},
-
-	{
-		key: "vesle sekst",
-		nn:  "vesle sekst",
-		nb:  "liten sekst",
-		en:  "minor sixth",
-	},
-
-	{
-		key: "Dine evner veks",
-		nn:  "Dine evner veks",
-		nb:  "Evnene dine vokser",
-		en:  "Your skills are growing!",
-	},
-
-	{
-		key: "stor sekst",
-		nn:  "stor sekst",
-		nb:  "stor sekst",
-		en:  "major sixth",
-	},
-
-	{
-		key: "rein kvint",
-		nn:  "rein kvint",
-		nb:  "ren kvint",
-		en:  "perfect fifth",
-	},
-
-	{
-		key: "stor septim",
-		nn:  "stor septim",
-		nb:  "stor septim",
-		en:  "major seventh",
-	},
-
 	// ---- mac.go ----
 
 	{
@@ -545,13 +475,6 @@ var catalog = []wholeText{
 		nn:  "Ikkje sant?",
 		nb:  "Ikke sant?",
 		en:  "Right?",
-	},
-
-	{
-		key: "fall2 ",
-		nn:  "fall2 ",
-		nb:  "fall2 ",
-		en:  "fall2 ",
 	},
 
 	// ---- programs.go ----
@@ -2035,6 +1958,27 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "40 rette i dag bøter rekkja.",
+		nn:  "40 rette i dag bøter rekkja.",
+		nb:  "40 riktige i dag bøter rekken.",
+		en:  "40 right today repairs your streak.",
+	},
+
+	{
+		key: "60 rette i dag bøter rekkja.",
+		nn:  "60 rette i dag bøter rekkja.",
+		nb:  "60 riktige i dag bøter rekken.",
+		en:  "60 right today repairs your streak.",
+	},
+
+	{
+		key: "80 rette i dag bøter rekkja.",
+		nn:  "80 rette i dag bøter rekkja.",
+		nb:  "80 riktige i dag bøter rekken.",
+		en:  "80 right today repairs your streak.",
+	},
+
+	{
 		key: "No blir det spanande.",
 		nn:  "No blir det spanande.",
 		nb:  "Nå blir det spennende.",
@@ -2060,6 +2004,62 @@ var catalog = []wholeText{
 		nn:  "Dette klarar du.",
 		nb:  "Dette klarer du.",
 		en:  "You can do this.",
+	},
+
+	{
+		key: "rein kvart",
+		nn:  "rein kvart",
+		nb:  "ren kvart",
+		en:  "perfect fourth",
+	},
+
+	{
+		key: "Du er smart",
+		nn:  "Du er smart",
+		nb:  "Du er smart",
+		en:  "You're smart",
+	},
+
+	{
+		key: "vesle sekst",
+		nn:  "vesle sekst",
+		nb:  "liten sekst",
+		en:  "minor sixth",
+	},
+
+	{
+		key: "Dine evner veks",
+		nn:  "Dine evner veks",
+		nb:  "Evnene dine vokser",
+		en:  "Your skills are growing!",
+	},
+
+	{
+		key: "stor sekst",
+		nn:  "stor sekst",
+		nb:  "stor sekst",
+		en:  "major sixth",
+	},
+
+	{
+		key: "rein kvint",
+		nn:  "rein kvint",
+		nb:  "ren kvint",
+		en:  "perfect fifth",
+	},
+
+	{
+		key: "stor septim",
+		nn:  "stor septim",
+		nb:  "stor septim",
+		en:  "major seventh",
+	},
+
+	{
+		key: "fall2 ",
+		nn:  "fall2 ",
+		nb:  "fall2 ",
+		en:  "fall2 ",
 	},
 
 	{

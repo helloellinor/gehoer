@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/funnel"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -32,23 +33,6 @@ import (
 
 const dailyGoal = 20 // right answers a day (the head start: drill)
 
-// catchUpText is what is said when one comes back after missed days:
-// how many right answers today repair the streak (drill.RepairGoal).
-// Written out whole for each number of days, so each has its own
-// translation (localization.txt); TestCatchUpTexts keeps them true to
-// dailyGoal.
-func catchUpText(missed int) string {
-	switch missed {
-	case 1:
-		return "40 rette i dag bøter rekkja."
-	case 2:
-		return "60 rette i dag bøter rekkja."
-	case 3:
-		return "80 rette i dag bøter rekkja."
-	}
-	return ""
-}
-
 // countRight counts a right answer towards the day: the streak on the first
 // one, the goal on the twentieth.
 // counted makes an answer count, in every exercise alike: the funnel
@@ -69,11 +53,11 @@ func (g *Game) countRight(now float64) {
 	if !p.PlayedToday() {
 		p.StreakDays++
 		p.StreakLast = drill.Today()
-		st := sayStyle{color: colFlame, size: 30, down: 80}
+		st := voice.Style{Color: colFlame, Size: 30, Down: 80}
 		if goal := p.RepairGoal(dailyGoal); goal > 0 {
 			// the day after a break: how to mend it, not «Ny dag på
 			// rad», which the streak is not
-			g.speak(catchUpText(goal/dailyGoal-1), st)
+			g.speak(voice.CatchUpText(goal/dailyGoal-1), st)
 		} else {
 			g.speak("Ny dag", st)
 		}
@@ -83,7 +67,7 @@ func (g *Game) countRight(now float64) {
 		defer g.scheduleReminder()
 	}
 	if p.GoalDone == dailyGoal {
-		g.speak("Dagens mål!", sayStyle{color: look.Right, size: 30, down: 80}, func() {
+		g.speak("Dagens mål!", voice.Style{Color: look.Right, Size: 30, Down: 80}, func() {
 			c := g.juice.flashC
 			g.burst(c.X, c.Y, 24, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, look.Seconds())
 			buzz(hapticHeavy)
@@ -108,7 +92,7 @@ func (g *Game) repairStreak() {
 		return
 	}
 	p.Repair()
-	g.speak(said, sayStyle{color: colFlame, size: 36, down: 80}, func() {
+	g.speak(said, voice.Style{Color: colFlame, Size: 36, Down: 80}, func() {
 		c := g.juice.flashC
 		flame := []rl.Color{colFlame, colFlameCore}
 		g.burst(c.X, c.Y, 30, flame, look.Seconds())

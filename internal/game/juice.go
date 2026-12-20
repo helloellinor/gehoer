@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/effects"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -136,10 +137,10 @@ func (g *Game) startRun() {
 // gain adds points, shows them rising from (x, y), and keeps the record.
 func (g *Game) gain(points int, x, y float32, now float64) {
 	if line, onStart := g.gainQuiet(points, x, y, now); line != "" {
-		st := sayStyle{color: look.Star, size: 40, down: 70}
+		st := voice.Style{Color: look.Star, Size: 40, Down: 70}
 		if line == "Ny rekord!" {
 			// Jackpot's mood: every colour, and the picture jumps
-			st.size, st.level = 56, 4
+			st.Size, st.Level = 56, 4
 			was := onStart
 			onStart = func() {
 				g.juice.joltAt = look.Seconds()

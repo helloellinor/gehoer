@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/kit"
 	"gehoer/internal/localization"
+	"gehoer/internal/voice"
 	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -36,7 +37,7 @@ type core struct {
 	// escRect: the Mac's back button, under the title (escButton)
 	escRect rl.Rectangle
 
-	voice    voice        // the voice that reads out the big moments
+	voice    voice.Voice  // the voice that reads out the big moments
 	homeSnap homeSnapshot // cached home-card layout and text
 
 	// dayBegan: when today's first right answer was given, the time of

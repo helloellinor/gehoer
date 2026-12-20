@@ -259,7 +259,7 @@ func (g *core) updateSettings() {
 		case 1:
 			g.progress.VoiceOff = !g.progress.VoiceOff
 			if g.progress.VoiceOff {
-				g.hush()
+				g.voice.Hush()
 			}
 		case 2:
 			g.progress.BuzzOff = !g.progress.BuzzOff
