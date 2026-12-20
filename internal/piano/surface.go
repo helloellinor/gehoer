@@ -1,6 +1,12 @@
 package piano
 
-import "gehoer/internal/look"
+import (
+	"math"
+
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // A Surface is the piano as the game shows it: how far down each key
 // is, and (in time) the picture of the piano. The game hands it a Frame
@@ -9,6 +15,9 @@ import "gehoer/internal/look"
 type Surface struct {
 	depth    [24]float32 // 0 up, 1 all the way down
 	struckAt [24]float64 // when the key was last struck
+	// drawn is a fingerprint of everything the picture shows: when
+	// a frame's is the same, the picture is not drawn again
+	drawn look.Fingerprint
 }
 
 // A Frame is what the game wants the piano to show in one frame. The
@@ -16,11 +25,24 @@ type Surface struct {
 // Index i of each array is the key i semitones above the piano's
 // lowest c.
 type Frame struct {
+	// Rect is the piano's view on the canvas (see Between), in the
+	// canvas's units; the picture has as many pixels as the screen
+	// shows there
+	Rect rl.Rectangle
 	Held int      // the key a finger holds down, -1 for none
 	Lit  [24]bool // keys held down in colour, as their tones sound
 	// Lift is a lit key let up for a moment, between two strokes
 	// of the same key
-	Lift [24]bool
+	Lift   [24]bool
+	Colors [24]rl.Color // the colour of each key's top
+	// Name is the answer's name, pressed into its key; "" for none.
+	// In is how far it has come in, 0 to 1.
+	Name string
+	In   float32
+	// Typed is what the player has typed so far of a key's name
+	Typed string
+	// KeyNames is set while every key bears its name, to be typed
+	KeyNames bool
 }
 
 // strikeTime is how long a struck key stays down, in seconds.
@@ -33,9 +55,63 @@ func (s *Surface) Strike(pitch int) { s.struckAt[pitch] = look.Seconds() }
 // Depths is how far down each key is now.
 func (s *Surface) Depths() *[24]float32 { return &s.depth }
 
-// Render moves each key a step towards where the frame wants it.
-func (s *Surface) Render(f *Frame) {
+// Render moves each key a step towards where the frame wants it, and
+// tells whether the picture has changed since it was last drawn.
+func (s *Surface) Render(f *Frame) (changed bool) {
+	w, h := pixels(f.Rect)
+	if w <= 0 || h <= 0 {
+		return false
+	}
 	s.animate(f)
+	sig := s.fingerprint(f, w, h)
+	changed = sig != s.drawn
+	s.drawn = sig
+	return changed
+}
+
+// pixels is how many pixels wide and high the view r is on the
+// screen: sharp on a Retina screen, as many as are shown.
+func pixels(r rl.Rectangle) (w, h int32) {
+	scale := viewScale()
+	return int32(r.Width * scale), int32(r.Height * scale)
+}
+
+// viewScale is how many pixels of the screen one unit of the canvas
+// covers.
+func viewScale() float32 {
+	scale, _ := look.ViewScale()
+	return scale * look.DrawScale()
+}
+
+// fingerprint sums up all that the picture of f shows, in a picture
+// w by h pixels: its size, the keys' colours and how far down they
+// are, the names on them and the wood of the case. Equal fingerprints
+// make equal pictures, so an unchanged piano is not drawn again: the
+// 3D piano is the dearest thing on the screen, and mostly it stands
+// still. A hash and not a string: built every frame, a string was
+// garbage for the collector, whose pauses drop frames in the browser.
+func (s *Surface) fingerprint(f *Frame, w, h int32) look.Fingerprint {
+	sig := look.Fingerprint(14695981039346656037)
+	sig.Nums(int64(w), int64(h), int64(f.Held),
+		int64(math.Float32bits(f.In)))
+	sig.Text(f.Name)
+	sig.Text(f.Typed)
+	sig.Col(look.Wood)
+	if f.KeyNames {
+		sig.Nums(1)
+	}
+	for i, d := range s.depth {
+		if d > 0 { // to a ten-thousandth
+			sig.Nums(int64(i), int64(math.Round(float64(d)*1e4)))
+		}
+	}
+	for _, k := range OctaveKeys[Octaves(float32(w)/float32(h))] {
+		if c := f.Colors[k.Pitch]; c != (rl.Color{}) {
+			sig.Nums(int64(k.Pitch))
+			sig.Col(c)
+		}
+	}
+	return sig
 }
 
 // animate moves each key a step towards where f wants it: down while

@@ -81,9 +81,7 @@ type piano3D struct {
 	nameFor string
 	// the black keys' names, letter under letter
 	upright map[string]rl.RenderTexture2D
-	// what the surface shows: not drawn again unchanged
-	drawn look.Fingerprint
-	slid  int // the key slideNow last sounded, else held
+	slid    int // the key slideNow last sounded, else held
 }
 
 // keyColor is the colour of a key's top: white or black, or gold (the hidden
@@ -147,40 +145,15 @@ func (g *Game) renderPiano() {
 	}
 	p := &g.piano
 	var f piano.Frame
-	g.pianoFrame(&f)
-	p.surface.Render(&f)
+	g.pianoFrame(&f, r)
+	changed := p.surface.Render(&f)
 	depth := p.surface.Depths()
-	// drawn again only when something on it has changed: the 3D piano is the
-	// dearest thing on the screen, and mostly it stands still
-	name, in := g.keyName()
-	keyNames := g.keyNamesShown()
-	// a hash, not a string: built every frame, a string was garbage for
-	// the collector, whose pauses drop frames in the browser
-	sig := look.Fingerprint(14695981039346656037)
-	sig.Nums(int64(w), int64(h), int64(p.held), int64(math.Float32bits(in)))
-	sig.Text(name)
-	sig.Text(g.bonus.typed)
-	sig.Col(look.Wood)
-	if keyNames {
-		sig.Nums(1)
-	}
-	for i, d := range depth {
-		if d > 0 { // to a ten-thousandth, as the string had it
-			sig.Nums(int64(i), int64(math.Round(float64(d)*1e4)))
-		}
-	}
-	for _, k := range piano.OctaveKeys[piano.Octaves(float32(w)/float32(h))] {
-		if c := g.keyColor(k); c != (rl.Color{}) {
-			sig.Nums(int64(k.Pitch))
-			sig.Col(c)
-		}
-	}
+	name, in, keyNames := f.Name, f.In, f.KeyNames
 	top, rows := piano.Rows(r, scale, h)
 	same := p.w == w && p.h == h && p.top == top && p.rows == rows
-	if sig == p.drawn && same {
+	if !changed && same {
 		return
 	}
-	p.drawn = sig
 	if !same {
 		if p.w > 0 {
 			rl.UnloadRenderTexture(p.target)
@@ -372,16 +345,25 @@ func (g *Game) renderPiano() {
 // strike starts the press animation of a key.
 func (g *Game) strike(pitch int) { g.piano.surface.Strike(pitch) }
 
-// pianoFrame fills in f: what the piano is to show this frame.
-func (g *Game) pianoFrame(f *piano.Frame) {
+// pianoFrame fills in f: what the piano in the view r is to show this
+// frame.
+func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 	p := &g.piano
 	now := look.Seconds()
+	f.Rect = r
 	f.Held = p.held
 	for i := range f.Lit {
 		f.Lit[i] = g.lit(i, now)
 		a := p.againAt[i]
 		f.Lift[i] = f.Lit[i] && a > 0 && now >= a && now < a+againLift
 	}
+	// two octaves of keys: what one octave shows is the first of them
+	for _, k := range piano.OctaveKeys[2] {
+		f.Colors[k.Pitch] = g.keyColor(k)
+	}
+	f.Name, f.In = g.keyName()
+	f.Typed = g.bonus.typed
+	f.KeyNames = g.keyNamesShown()
 }
 
 // drawPiano puts the rendered model over the dock. It is an object of its
