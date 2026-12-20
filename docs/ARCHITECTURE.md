@@ -114,7 +114,7 @@ The look of the game's own parts (the material itself is
 internal/material; colours, sizes and the theme internal/look;
 buttons internal/control; sparks and the clock band internal/effects):
 
-    satin.go, metalface.go   the metal of the score chips
+    satin.go       the metal of the score chips
 
 Reward and habit:
 
@@ -138,8 +138,10 @@ thwock.go); when a button thwocks is the game's:
 
 Tools built into the game:
 
-    layouttool.go, panel.go, dials.go   the layout tool (scripts/layout-tool.sh)
-    icon.go, candyicons.go        pictures for the icon and the chips
+    layouttool.go  the layout tool (scripts/layout-tool.sh): the
+                   moves; its panel is in internal/dev
+    fordev.go      the few doors internal/dev draws the game's
+                   glyphs through
     freezewatch*.go   the freeze watch on the Mac
     (timing of each part of a frame, a measuring build: internal/look)
     preview.go     the states cmd/preview draws the game in
@@ -152,7 +154,7 @@ layouts.
 
 From the bottom up: `look` and `material` know nothing of the game;
 `control`, `piano`, `effects`, `kit` and `drill` build on them; `game`
-uses them all.
+uses them all. `dev` sits above `game`, for the tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -209,6 +211,12 @@ uses them all.
     internal/threads       starting work on a thread, where there are any
     internal/funnel        marks where a player has come (web build only)
     internal/units, settings   small shared values
+    internal/dev           the developer tools that draw with the
+                           game, above it: the layout tool's panel
+                           (panel.go), the app's icon (icon.go), the
+                           chips' icons (candyicons.go) and the sheet
+                           of metal looks (metalface.go); used by
+                           cmd/layouttool, cmd/icon, cmd/chipicons
 
 ## The browser build
 

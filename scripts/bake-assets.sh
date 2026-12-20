@@ -102,6 +102,6 @@ for m in $(seq 23 106); do
 		-ac 1 -codec:a libmp3lame -b:a 112k "$S/$m.mp3"
 done
 
-# the clef of the name, puffed, on a staff (internal/game/icon.go)
+# the clef of the name, puffed, on a staff (internal/dev/icon.go)
 go run ./cmd/icon build/icon-1024.png
 echo "Baked assets/baked, $S and build/icon-1024.png"
