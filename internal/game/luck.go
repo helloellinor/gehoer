@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/look"
+	"math/rand"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -38,6 +39,10 @@ func surprise(r float64) (times int, word string) {
 	}
 	return 1, ""
 }
+
+// luckDraw draws the r of surprise for a right answer; a test puts a
+// draw of its own in.
+var luckDraw = rand.Float64
 
 // luckLevels are the steps of luck, biggest first: the more points, the
 // stronger the word, and the more the flash does (level, see drawJuice)

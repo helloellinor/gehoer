@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/voice"
-	"math/rand"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -37,7 +36,7 @@ func (g *Game) onRight(choice int, now float64) {
 	// before a few are got right in the run, so it feels earned, not given
 	times, luck := 1, ""
 	if g.right >= surpriseFrom {
-		times, luck = surprise(rand.Float64())
+		times, luck = surprise(luckDraw())
 	}
 	points *= times
 	j.gainLevel = luckLevel(luck)
