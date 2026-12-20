@@ -117,3 +117,29 @@ func (s *Surface) DrawCase(f *Frame) {
 	Mode, Bake = 2, s.caseTex.Texture
 	Size = [2]float32{float32(s.w), float32(s.rows)}
 }
+
+// DrawKeys opens the picture and draws the piano into it: the case
+// (fetched from its kept picture with the plastic keys) and the keys,
+// each down as far as it is now. The graphics card tips and lights
+// them (shader.go); without it they are built here, block by block.
+// The picture stays open for the names; End shuts it.
+func (s *Surface) DrawKeys(f *Frame) {
+	look.Part("piano-keys")
+	n := s.octaves()
+	cols := s.colors(f)
+	s.begin(s.target, s.camera())
+	if !DrawMesh(n, &s.depth, &cols, look.Wood) {
+		CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
+			Block(x0, x1, y0, y1, z0, z1, look.Wood)
+		})
+		for _, k := range OctaveKeys[n] {
+			DrawKey(k, s.depth[k.Pitch], cols[k.Pitch])
+		}
+	}
+}
+
+// End shuts the picture DrawKeys opened.
+func (s *Surface) End() {
+	look.Part("piano-close")
+	s.end()
+}

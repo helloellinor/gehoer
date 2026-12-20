@@ -71,12 +71,6 @@ func (s *Surface) Strike(pitch int) { s.struckAt[pitch] = look.Seconds() }
 // Depths is how far down each key is now.
 func (s *Surface) Depths() *[24]float32 { return &s.depth }
 
-// Target is the picture, and the size of the view it is part of: w by
-// h pixels, of which it holds the rows top to top+rows.
-func (s *Surface) Target() (t rl.RenderTexture2D, w, h, top, rows int32) {
-	return s.target, s.w, s.h, s.top, s.rows
-}
-
 // Size is the size of the piano's view in pixels: 0 by 0 before the
 // first Render.
 func (s *Surface) Size() (w, h int32) { return s.w, s.h }

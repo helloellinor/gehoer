@@ -4,7 +4,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
-	"math"
 	"strings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -138,7 +137,7 @@ func (g *Game) renderPiano() {
 	}
 	depth := p.surface.Depths()
 	name, in, keyNames := f.Name, f.In, f.KeyNames
-	target, w, h, top, rows := p.surface.Target()
+	w, h := p.surface.Size()
 	look.Part("piano-names")
 	var nameTex rl.RenderTexture2D
 	if name != "" {
@@ -186,61 +185,8 @@ func (g *Game) renderPiano() {
 		}
 	}
 	p.surface.DrawCase(&f)
-	cam := piano.Camera(float32(w) / float32(h))
-	// The phone's depth buffer has 16 bits. Spread over raylib's default
-	// clip range (0.01 to 1000) that is far too coarse to tell neighbouring
-	// keys apart; with the clip planes close around the piano it is enough.
-	d := float64(rl.Vector3Distance(cam.Position, cam.Target))
-	// open starts drawing the piano onto the surface t, as the eye
-	// sees it; shut ends it
-	open := func(t rl.RenderTexture2D) {
-		rl.BeginTextureMode(t)
-		// see-through: the piano stands on its own
-		rl.ClearBackground(rl.Blank)
-		// close around the piano, for the coarse depth buffer
-		rl.SetClipPlanes(math.Max(1, d-10), d+10)
-		rl.BeginMode3D(cam)
-		// raylib's lens is for the shape of the surface, which holds
-		// only some rows of the view: the view's own lens, cut to
-		// those rows
-		near := math.Max(1, d-10)
-		up := near * math.Tan(float64(cam.Fovy)*math.Pi/360)
-		side := up * float64(w) / float64(h)
-		hi := up * (1 - 2*float64(top)/float64(h))
-		lo := up * (1 - 2*float64(top+rows)/float64(h))
-		rl.MatrixMode(rl.Projection)
-		rl.LoadIdentity()
-		rl.Frustum(-side, side, lo, hi, near, d+10)
-		rl.MatrixMode(rl.Modelview)
-		rl.DisableBackfaceCulling()
-		rl.DrawRenderBatchActive()
-		rl.EnableDepthTest()
-	}
-	shut := func() {
-		rl.DrawRenderBatchActive()
-		rl.EnableBackfaceCulling()
-		rl.EndMode3D()
-		rl.SetClipPlanes(0.01, 1000) // raylib's defaults again
-		rl.EndTextureMode()
-	}
-	// the case, in the piano's own material: dark wood, light in the dark
-	// theme; and the keys. The graphics card tips and lights them
-	// (pianoshader.go); without it they are built here.
+	p.surface.DrawKeys(&f)
 	n := piano.Octaves(float32(w) / float32(h))
-	var cols [24]rl.Color
-	for _, k := range piano.OctaveKeys[n] {
-		cols[k.Pitch] = f.Colors[k.Pitch]
-	}
-	look.Part("piano-keys")
-	open(target)
-	if !piano.DrawMesh(n, depth, &cols, look.Wood) {
-		piano.CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
-			piano.Block(x0, x1, y0, y1, z0, z1, look.Wood)
-		})
-		for _, k := range piano.OctaveKeys[n] {
-			piano.DrawKey(k, depth[k.Pitch], cols[k.Pitch])
-		}
-	}
 	look.Part("piano-labels")
 	if nameTex.ID != 0 || keyNames || litNames {
 		// the name of the hidden tone, pressed into its key once he says it;
@@ -280,8 +226,7 @@ func (g *Game) renderPiano() {
 		rl.DrawRenderBatchActive()
 		rl.EnableDepthTest()
 	}
-	look.Part("piano-close")
-	shut()
+	p.surface.End()
 }
 
 // strike starts the press animation of a key.
