@@ -1,4 +1,4 @@
-package game
+package rhythm
 
 import (
 	"math"
@@ -12,23 +12,23 @@ import (
 // tempo set is kept for its stage only, within the range, and setting
 // the stage's own again leaves no choice kept.
 func TestRhythmTempo(t *testing.T) {
-	g := new(Game).wire()
-	g.Progress = &drill.Progress{} // no path: nothing is written
+	p := newPage()
+	p.Progress = &drill.Progress{} // no path: nothing is written
 	st, other := drill.RhythmStages[0], drill.RhythmStages[1]
-	g.rhythm = rhythm{stage: st, tempoKey: st.Title, beat: 60 / st.Bpm,
+	p.round = round{stage: st, tempoKey: st.Title, beat: 60 / st.Bpm,
 		state: rhythmDone}
-	r := &g.rhythm
-	if bpm := g.rhythmBpm(*r); bpm != st.Bpm {
+	r := &p.round
+	if bpm := p.rhythmBpm(*r); bpm != st.Bpm {
 		t.Fatalf("at first %v a minute, want the stage's %v", bpm,
 			st.Bpm)
 	}
 
-	g.setTempo(st.Bpm - 8)
-	if bpm := g.rhythmBpm(*r); bpm != st.Bpm-8 {
+	p.setTempo(st.Bpm - 8)
+	if bpm := p.rhythmBpm(*r); bpm != st.Bpm-8 {
 		t.Errorf("set to %v, kept %v", st.Bpm-8, bpm)
 	}
-	o := rhythm{stage: other, tempoKey: other.Title}
-	if bpm := g.rhythmBpm(o); bpm != other.Bpm {
+	o := round{stage: other, tempoKey: other.Title}
+	if bpm := p.rhythmBpm(o); bpm != other.Bpm {
 		t.Errorf("another stage goes at %v, want its own %v", bpm,
 			other.Bpm)
 	}
@@ -40,19 +40,19 @@ func TestRhythmTempo(t *testing.T) {
 	}
 	r.origin, r.clicks = 10, 7
 	next := r.origin + float64(r.clicks)*r.beat
-	g.takeTempo()
+	p.takeTempo()
 	if r.beat != 60/(st.Bpm-8) || r.origin != next || r.clicks != 0 {
 		t.Errorf("taken: beat %v, origin %v (want %v), clicks %d",
 			r.beat, r.origin, next, r.clicks)
 	}
 
-	g.setTempo(1)
-	if bpm := g.rhythmBpm(*r); bpm != settings.RhythmBpmMin {
+	p.setTempo(1)
+	if bpm := p.rhythmBpm(*r); bpm != settings.RhythmBpmMin {
 		t.Errorf("set to 1, kept %v, want %v", bpm,
 			settings.RhythmBpmMin)
 	}
-	g.setTempo(st.Bpm)
-	if _, kept := g.Progress.RhythmBpm[st.Title]; kept {
+	p.setTempo(st.Bpm)
+	if _, kept := p.Progress.RhythmBpm[st.Title]; kept {
 		t.Errorf("the stage's own tempo kept as a choice")
 	}
 }
@@ -65,7 +65,7 @@ func TestTempoTolerance(t *testing.T) {
 	st := drill.RhythmStages[0] // 80 a minute
 	quarters := []float64{0, 1, 2, 3}
 	ms := func(bpm float64) float64 {
-		r := rhythm{stage: st, beat: 60 / bpm}
+		r := round{stage: st, beat: 60 / bpm}
 		tol := rhythmTolerance(quarters, r.tempoScale())
 		return tol * r.beat * 1000
 	}

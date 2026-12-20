@@ -81,7 +81,8 @@ lessons, the cards and what is saved: internal/drill):
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
     scaledegrees.go   the degrees of a key
-    rhythmround.go, rhythmjudge.go, rhythmdraw.go, rhythmnotes.go   rhythm
+    rhythm.go      rhythm: the bridges to internal/rhythm, and the
+                   menu page's frame it is drawn in (menuFrame)
 
 The screens:
 
@@ -158,8 +159,8 @@ layouts.
 From the bottom up: `look` and `material` know nothing of the game;
 `control`, `piano`, `effects`, `kit` and `drill` build on them;
 `commons` holds the state every screen shares, on top of `kit` and
-`drill`; `game` uses them all. `dev` sits above `game`, for the tools
-in cmd/ only.
+`drill`; `rhythm`, a screen of its own, builds on `commons`; `game`
+uses them all. `dev` sits above `game`, for the tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -184,6 +185,20 @@ in cmd/ only.
     internal/commons       the state every screen shares (State, which
                            the game's core embeds): the kit, programs,
                            progress, cards, the open Screen, the voice.
+                           It imports nothing of game.
+    internal/rhythm        the rhythm exercise (Page): a bar heard or
+                           read and struck back in time with a click.
+                           round.go     the round, its click, layout
+                                        and update (Start, AskCard,
+                                        Update)
+                           judge.go     strokes timed and judged,
+                                        the answer kept as a card
+                           draw.go      the screen drawn (Draw), and
+                                        Preview for cmd/preview
+                           notes.go     the bar written in the music
+                                        font (NoteFont)
+                           page.go      Page, and Frame: what the
+                                        game provides round it
                            It imports nothing of game.
     internal/kit           what every screen draws and sounds with
                            (Kit, which commons.State embeds):

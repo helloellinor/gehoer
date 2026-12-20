@@ -1,9 +1,10 @@
-package game
+package rhythm
 
 import (
+	"math"
+
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
-	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -23,40 +24,42 @@ const (
 
 const noteFontPath = "assets/fonts/Leland/Leland.otf"
 
-// noteFont is the music font with the glyphs rhythm needs, loaded
-// the first time a bar is written.
-func (g *core) noteFont() rl.Font {
-	if g.RhythmFont.Texture.ID != 0 {
-		return g.RhythmFont
+// NoteFont is the music font with the glyphs rhythm needs (kept in
+// the kit as RhythmFont), loaded the first time it is asked for: the
+// game asks under the loading picture, so the first bar written does
+// not wait for it.
+func (p *Page) NoteFont() rl.Font {
+	if p.RhythmFont.Texture.ID != 0 {
+		return p.RhythmFont
 	}
 	runes := []rune{glyphBlack, glyphHalf, glyphRest, glyphRest8,
 		glyphFlag}
 	for d := rune(0); d < 10; d++ {
 		runes = append(runes, glyphSig0+d)
 	}
-	g.RhythmFont = rl.LoadFontEx(noteFontPath, 256, runes,
+	p.RhythmFont = rl.LoadFontEx(noteFontPath, 256, runes,
 		int32(len(runes)))
-	rl.SetTextureFilter(g.RhythmFont.Texture, rl.FilterBilinear)
-	return g.RhythmFont
+	rl.SetTextureFilter(p.RhythmFont.Texture, rl.FilterBilinear)
+	return p.RhythmFont
 }
 
 // noteScale is what a glyph's pixels in the atlas are multiplied by
 // when a staff space is sp: a black notehead is one space tall.
-func (g *core) noteScale(sp float32) float32 {
-	return sp / rl.GetGlyphAtlasRec(g.noteFont(), glyphBlack).Height
+func (p *Page) noteScale(sp float32) float32 {
+	return sp / rl.GetGlyphAtlasRec(p.NoteFont(), glyphBlack).Height
 }
 
 // glyphSize is how wide and tall glyph cp's ink is at space sp.
-func (g *core) glyphSize(cp rune, sp float32) (w, h float32) {
-	rec := rl.GetGlyphAtlasRec(g.noteFont(), cp)
-	k := g.noteScale(sp)
+func (p *Page) glyphSize(cp rune, sp float32) (w, h float32) {
+	rec := rl.GetGlyphAtlasRec(p.NoteFont(), cp)
+	k := p.noteScale(sp)
 	return rec.Width * k, rec.Height * k
 }
 
 // drawGlyph draws glyph cp with the top left of its ink at x, y.
-func (g *core) drawGlyph(cp rune, x, y, sp float32, ink rl.Color) {
-	f := g.noteFont()
-	k := g.noteScale(sp)
+func (p *Page) drawGlyph(cp rune, x, y, sp float32, ink rl.Color) {
+	f := p.NoteFont()
+	k := p.noteScale(sp)
 	info := rl.GetGlyphInfo(f, cp)
 	at := rl.NewVector2(x-float32(info.OffsetX)*k,
 		y-float32(info.OffsetY)*k)
@@ -66,10 +69,10 @@ func (g *core) drawGlyph(cp rune, x, y, sp float32, ink rl.Color) {
 // drawRhythmNotes writes bar on strip s: the line, the time
 // signature, the notes of each cell where their strokes fall (x),
 // and the barlines. line is the line's height, sp a staff space.
-func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
+func (p *Page) drawRhythmNotes(s rl.Rectangle, bar []int,
 	x func(float64) float32, line, sp float32) {
-	r := &g.rhythm
-	if g.noteFont().Texture.ID == 0 {
+	r := &p.round
+	if p.NoteFont().Texture.ID == 0 {
 		return
 	}
 	in := float32(look.Pad)
@@ -80,10 +83,10 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 
 	// the time signature, the stage's: 4 over 4, 6 over 8
 	over, under := rune(r.stage.Meter.Top), rune(r.stage.Meter.Bottom)
-	_, dh := g.glyphSize(glyphSig0+over, sp)
-	g.drawGlyph(glyphSig0+over, left+0.6*sp, line-0.15*sp-dh, sp,
+	_, dh := p.glyphSize(glyphSig0+over, sp)
+	p.drawGlyph(glyphSig0+over, left+0.6*sp, line-0.15*sp-dh, sp,
 		look.Ink)
-	g.drawGlyph(glyphSig0+under, left+0.6*sp, line+0.15*sp, sp,
+	p.drawGlyph(glyphSig0+under, left+0.6*sp, line+0.15*sp, sp,
 		look.Ink)
 
 	// barlines: at the end, and inside after each written bar (in 6/8
@@ -102,15 +105,15 @@ func (g *rhythmPage) drawRhythmNotes(s rl.Rectangle, bar []int,
 
 	b := 0.0
 	for _, c := range bar {
-		g.drawCell(drill.Cells[c], b, x, line, sp)
+		p.drawCell(drill.Cells[c], b, x, line, sp)
 		b += float64(drill.Cells[c].Beats)
 	}
 }
 
 // drawCell writes one cell whose first beat is b.
-func (g *rhythmPage) drawCell(c drill.Cell, b float64, x func(float64) float32,
-	line, sp float32) {
-	headW, headH := g.glyphSize(glyphBlack, sp)
+func (p *Page) drawCell(c drill.Cell, b float64,
+	x func(float64) float32, line, sp float32) {
+	headW, headH := p.glyphSize(glyphBlack, sp)
 	stemW := max(1.5, 0.13*sp)
 	top := line - 3.5*sp // where the stems end
 	// stemX is the left edge of note i's stem: on the head's right
@@ -124,15 +127,15 @@ func (g *rhythmPage) drawCell(c drill.Cell, b float64, x func(float64) float32,
 			if n.Head == drill.HeadRest8 {
 				rest = glyphRest8
 			}
-			w, h := g.glyphSize(rest, sp)
-			g.drawGlyph(rest, nx-w/2, line-h/2, sp, look.Ink)
+			w, h := p.glyphSize(rest, sp)
+			p.drawGlyph(rest, nx-w/2, line-h/2, sp, look.Ink)
 			continue
 		}
 		head := rune(glyphBlack)
 		if n.Head == drill.HeadHalf {
 			head = glyphHalf
 		}
-		g.drawGlyph(head, nx-headW/2, line-headH/2, sp, look.Ink)
+		p.drawGlyph(head, nx-headW/2, line-headH/2, sp, look.Ink)
 		stem := rl.NewRectangle(stemX(i), top, stemW,
 			line-0.15*sp-top)
 		rl.DrawRectangleRec(stem, look.Ink)
@@ -141,7 +144,7 @@ func (g *rhythmPage) drawCell(c drill.Cell, b float64, x func(float64) float32,
 			rl.DrawCircleV(at, 0.2*sp, look.Ink)
 		}
 		if n.Flag {
-			g.drawGlyph(glyphFlag, stemX(i)+stemW*0.5, top, sp,
+			p.drawGlyph(glyphFlag, stemX(i)+stemW*0.5, top, sp,
 				look.Ink)
 		}
 		if n.Tie && i+1 < len(c.Notes) {

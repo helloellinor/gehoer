@@ -1,4 +1,4 @@
-package game
+package rhythm
 
 import (
 	"fmt"
@@ -15,27 +15,21 @@ import (
 
 // How the rhythm screen is drawn: the pads, the strip with the bar and
 // the player's strokes, and the preview for screenshots. Where things
-// lie on the screen (rhythmParts) is in rhythmround.go.
+// lie on the screen (rhythmParts) is in round.go.
 
-// drawRhythm draws the rhythm screen.
-func (g *rhythmPage) drawRhythm() {
-	r := &g.rhythm
+// Draw draws the rhythm screen.
+func (p *Page) Draw() {
+	r := &p.round
 	now := look.Seconds()
 	title := "Fri øving"
 	if r.cardID != "" {
 		title = "Gjentaking"
 	} else if r.p >= 0 {
-		title = g.Programs[r.p].Lessons[r.n].Title
+		title = p.Programs[r.p].Lessons[r.n].Title
 	}
-	if look.Touch {
-		g.drawMenuHeader(title, "", true)
-	} else {
-		ty := macTitleY(g.TitleFont, macMenuTitle)
-		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
-	}
-	strip, tap, again, next := g.rhythmParts()
-	g.drawRhythmStrip(strip, now)
+	p.Frame.DrawHeader(title)
+	strip, tap, again, next := p.rhythmParts()
+	p.drawRhythmStrip(strip, now)
 
 	// the pads: down a moment with each stroke; off while it sounds
 	live := r.state == rhythmWaits
@@ -45,82 +39,83 @@ func (g *rhythmPage) drawRhythm() {
 	}
 	// Finn feilen: a button under each cell; answered, the cell
 	// swapped is green, and the one tapped red when it was another
-	for i, b := range g.cellButtons() {
+	for i, b := range p.cellButtons() {
 		if r.step != drill.StepCorrect {
 			break
 		}
 		switch {
 		case r.state == rhythmDone && i == r.changed:
-			control.Draw(g, b, look.Right, look.OnInk, false)
+			control.Draw(p, b, look.Right, look.OnInk, false)
 		case r.state == rhythmDone && i == r.chosen:
-			control.Draw(g, b, look.Wrong, look.OnInk, false)
+			control.Draw(p, b, look.Wrong, look.OnInk, false)
 		default:
-			control.Draw(g, b, fill, ink, live)
+			control.Draw(p, b, fill, ink, live)
 		}
 	}
-	pads, _ := g.rhythmPads(tap)
+	pads, _ := p.rhythmPads(tap)
 	for h := 0; h < r.hands() && r.step != drill.StepCorrect; h++ {
-		p := pads[h]
-		p.Corners = material.RoundCorners(p.Rect, 0.25)
+		pad := pads[h]
+		pad.Corners = material.RoundCorners(pad.Rect, 0.25)
 		if live && (now-r.downAt[h] < 0.08 || r.held(h)) {
-			material.DrawPuffy(p.Rect, p.Corners, look.HoverFill, true)
-			p.Rect.Y += material.Sink
-			g.drawRhythmLabel(p, ink)
+			material.DrawPuffy(pad.Rect, pad.Corners,
+				look.HoverFill, true)
+			pad.Rect.Y += material.Sink
+			p.drawRhythmLabel(pad, ink)
 		} else {
-			control.Draw(g, p, fill, ink, false)
+			control.Draw(p, pad, fill, ink, false)
 		}
 	}
 	if r.state == rhythmPlays {
-		control.Draw(g, again, look.OffFill, look.Faint, false)
+		control.Draw(p, again, look.OffFill, look.Faint, false)
 	} else {
-		control.Draw(g, again, look.ButtonFill, look.Ink, true)
+		control.Draw(p, again, look.ButtonFill, look.Ink, true)
 	}
 	if r.state == rhythmDone {
 		if r.total > 0 && r.asked >= r.total {
 			next.Label = "Ferdig"
 		}
-		control.Draw(g, next, look.InkFill, look.OnInk, true)
+		control.Draw(p, next, look.InkFill, look.OnInk, true)
 	} else {
-		control.Draw(g, next, look.OffFill, look.Faint, false)
+		control.Draw(p, next, look.OffFill, look.Faint, false)
 	}
-	g.drawTempo()
+	p.drawTempo()
 }
 
 // drawTempo draws the tempo between the two buttons: slower, the
 // beats a minute, faster; a button that can go no further is off.
-func (g *rhythmPage) drawTempo() {
-	slower, faster, label := g.rhythmTempo()
-	bpm := g.rhythmBpm(g.rhythm)
-	g.drawTempoButton(slower, bpm > settings.RhythmBpmMin)
-	g.drawTempoButton(faster, bpm < settings.RhythmBpmMax)
+func (p *Page) drawTempo() {
+	slower, faster, label := p.rhythmTempo()
+	bpm := p.rhythmBpm(p.round)
+	p.drawTempoButton(slower, bpm > settings.RhythmBpmMin)
+	p.drawTempoButton(faster, bpm < settings.RhythmBpmMax)
 	const size = 24
-	text := fmt.Sprintf(g.Tr("Tempo %d"), int(math.Round(bpm)))
+	text := fmt.Sprintf(p.Tr("Tempo %d"), int(math.Round(bpm)))
 	y := label.Y + (label.Height-size*look.TextScale())/2
-	g.CentredIn(g.ButtonFont, text, label.X+label.Width/2, y, size,
+	p.CentredIn(p.ButtonFont, text, label.X+label.Width/2, y, size,
 		look.Ink)
 }
 
 // drawTempoButton draws slower or faster: off at the end of the range.
-func (g *rhythmPage) drawTempoButton(b control.Button, live bool) {
+func (p *Page) drawTempoButton(b control.Button, live bool) {
 	if live {
-		control.Draw(g, b, look.ButtonFill, look.Ink, true)
+		control.Draw(p, b, look.ButtonFill, look.Ink, true)
 		return
 	}
-	control.Draw(g, b, look.OffFill, look.Faint, false)
+	control.Draw(p, b, look.OffFill, look.Faint, false)
 }
 
 // drawRhythmLabel writes a button's label on its middle.
-func (g *rhythmPage) drawRhythmLabel(b control.Button, ink rl.Color) {
+func (p *Page) drawRhythmLabel(b control.Button, ink rl.Color) {
 	const size = 24
 	y := b.Rect.Y + (b.Rect.Height-size*look.TextScale())/2
-	g.CentredIn(g.ButtonFont, g.Tr(b.Label), b.Rect.X+b.Rect.Width/2,
+	p.CentredIn(p.ButtonFont, p.Tr(b.Label), b.Rect.X+b.Rect.Width/2,
 		y, size, ink)
 }
 
 // named reports whether the syllables are shown over the notes now:
 // in the two steps with syllables always, in the reading step and in
 // Finn feilen when the bar is answered.
-func (r *rhythm) named() bool {
+func (r *round) named() bool {
 	switch r.step {
 	case drill.StepName, drill.StepReadNamed:
 		return true
@@ -132,7 +127,7 @@ func (r *rhythm) named() bool {
 
 // rhythmRows is where the strip's rows lie: each hand's line of notes
 // and, under it, the row of the player's strokes; and a staff space.
-func (r *rhythm) rhythmRows(s rl.Rectangle, bw float32) (line,
+func (r *round) rhythmRows(s rl.Rectangle, bw float32) (line,
 	taps [2]float32, sp float32) {
 	if r.hands() == 1 {
 		sp = min(s.Height*0.075, bw*0.14)
@@ -154,11 +149,12 @@ func (r *rhythm) rhythmRows(s rl.Rectangle, bw float32) (line,
 // line; the cursor, where in the bar the click is; a mark for each
 // beat, lit as it sounds; the syllables when they are shown (named);
 // and under each line the player's strokes, green where in time.
-func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
-	r := &g.rhythm
+func (p *Page) drawRhythmStrip(s rl.Rectangle, now float64) {
+	r := &p.round
 	c := material.RoundCorners(s, 0.25)
 	if look.Touch {
-		c = look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
+		c = look.Corners{control.PanelRound, control.PanelRound,
+			control.PanelRound, control.PanelRound}
 	}
 	look.DrawShape(s, c, look.ButtonFill)
 	if r.total > 0 {
@@ -204,30 +200,30 @@ func (g *rhythmPage) drawRhythmStrip(s rl.Rectangle, now float64) {
 				taps[h]-markH/2, 3, markH)
 			rl.DrawRectangleRec(mark, ink)
 		}
-		g.drawRhythmNotes(s, r.bars[h], x, line[h], sp)
+		p.drawRhythmNotes(s, r.bars[h], x, line[h], sp)
 	}
 	if r.named() {
-		g.drawRhythmNames(x, s.Y+in/2)
+		p.drawRhythmNames(x, s.Y+in/2)
 	}
 	done := r.state == rhythmDone || r.replay
 	for h := 0; h < hands; h++ {
 		// Finn feilen has no strokes to set beside their targets
 		if done && r.step != drill.StepCorrect {
-			g.drawRhythmTargets(h, x, taps[h], dot,
+			p.drawRhythmTargets(h, x, taps[h], dot,
 				s.X+s.Width-in)
 		}
-		g.drawRhythmTaps(h, x, taps[h], dot, s.X+s.Width, done)
+		p.drawRhythmTaps(h, x, taps[h], dot, s.X+s.Width, done)
 	}
 }
 
 // drawRhythmNames writes what is said at height y, each piece over
 // the middle of its own note: one hand's syllables, or for two hands
 // who strikes (weave).
-func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
-	r := &g.rhythm
+func (p *Page) drawRhythmNames(x func(float64) float32, y float32) {
+	r := &p.round
 	if r.hands() == 2 {
 		for _, st := range drill.Weave(r.onsets) {
-			g.TextCentered(st.Who, x(st.At), y, 20, look.Muted)
+			p.TextCentered(st.Who, x(st.At), y, 20, look.Muted)
 		}
 		return
 	}
@@ -235,7 +231,7 @@ func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 	for _, c := range r.bars[drill.HandR] {
 		for i, say := range drill.Cells[c].Syllables() {
 			at := x(b + drill.Cells[c].Notes[i].At)
-			g.TextCentered(say, at, y, 20, look.Muted)
+			p.TextCentered(say, at, y, 20, look.Muted)
 		}
 		b += float64(drill.Cells[c].Beats)
 	}
@@ -245,9 +241,9 @@ func (g *rhythmPage) drawRhythmNames(x func(float64) float32, y float32) {
 // click; judged, green in time and red out.
 // A held stroke's bar is cut off at edge, the panel's right side
 // (Sak 229).
-func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
+func (p *Page) drawRhythmTaps(h int, x func(float64) float32,
 	y, dot, edge float32, judged bool) {
-	r := &g.rhythm
+	r := &p.round
 	if _, any := r.firstTap(); !any {
 		return
 	}
@@ -280,7 +276,7 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 						faint)
 				}
 			}
-			g.rhythmBall(x(beat), y, dot, ink)
+			p.rhythmBall(x(beat), y, dot, ink)
 		}
 	}
 }
@@ -291,9 +287,9 @@ func (g *rhythmPage) drawRhythmTaps(h int, x func(float64) float32,
 // ring was early or late; a bar ending short of the target's was let
 // go too soon. No words: they were feared to look odd (2026-12-18).
 // A bar to the bar's end stops at barline, the closing bar line.
-func (g *rhythmPage) drawRhythmTargets(h int, x func(float64) float32,
+func (p *Page) drawRhythmTargets(h int, x func(float64) float32,
 	y, dot, barline float32) {
-	r := &g.rhythm
+	r := &p.round
 	ink := rl.Fade(look.Faint, 0.6)
 	for i, o := range r.onsets[h] {
 		if i < len(r.durs[h]) && r.durs[h][i] >= heldBeats {
@@ -308,11 +304,11 @@ func (g *rhythmPage) drawRhythmTargets(h int, x func(float64) float32,
 }
 
 // rhythmBall is a stroke's mark: a sugar ball in its colour (Sak 170).
-func (g *rhythmPage) rhythmBall(cx, cy, radius float32, ink rl.Color) {
+func (p *Page) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 	material.DrawSugarBall(cx, cy, radius, ink, true)
 }
 
-// previewBars is a bar of each stage for PreviewRhythm.
+// previewBars is a bar of each stage for Preview.
 var previewBars = [][2][]int{
 	{{drill.CellTa, drill.CellTaka, drill.CellTaka, drill.CellTa}},
 	{{drill.CellTri, drill.CellTakada, drill.CellTaDa, drill.CellTri}},
@@ -328,19 +324,16 @@ var previewBars = [][2][]int{
 		{drill.CellTa, drill.CellTa, drill.CellTa, drill.CellTa}},
 	{{drill.CellTaka, drill.CellTa, drill.CellTaa},
 		{drill.CellTa, drill.CellTaka, drill.CellTa, drill.CellTaka}},
-	{{drill.CellHemi, drill.CellTri, drill.CellTri}, {drill.CellTri, drill.CellTri, drill.CellHemi}},
+	{{drill.CellHemi, drill.CellTri, drill.CellTri},
+		{drill.CellTri, drill.CellTri, drill.CellHemi}},
 }
 
-// PreviewRhythm opens a rhythm lesson of stage st at its step: asked,
-// or answered with one stroke out of time. The click stands still.
-func (g *Game) PreviewRhythm(st, step int, answered bool) {
-	for p, prog := range g.Programs {
-		if prog.Kind == drill.KindRhythm && prog.Stage == st {
-			g.startRhythm(p, step, false)
-		}
-	}
-	r := &g.rhythm
-	r.bars = previewBars[st]
+// Preview sets the round begun (Start) to a fixed bar of stage, for
+// screenshots: asked, or answered with one stroke out of time. The
+// click stands still.
+func (p *Page) Preview(stage int, answered bool) {
+	r := &p.round
+	r.bars = previewBars[stage]
 	r.setLines()
 	r.cues = nil
 	r.origin = look.Seconds() + 1e6
@@ -349,7 +342,7 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 	if r.step == drill.StepCorrect {
 		if answered && r.changed >= 0 { // the cell after it tapped
 			r.chosen = (r.changed + 1) % len(r.bars[drill.HandR])
-			g.judgeRhythm()
+			p.judgeRhythm()
 		}
 		return
 	}
@@ -372,6 +365,6 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 					t+(o+d)*r.beat)
 			}
 		}
-		g.judgeRhythm()
+		p.judgeRhythm()
 	}
 }

@@ -187,6 +187,16 @@ nn "Neste kort er klart "
 nb "Neste kort er klart "
 en "Next card is ready "
 
+= Fri øving
+nn Fri øving
+nb Fri øving
+en Free practice
+
+= Tempo %d
+nn Tempo %d
+nb Tempo %d
+en Tempo %d
+
 
 ## exercise_mac.go
 
@@ -246,11 +256,6 @@ en Streak repaired!
 
 
 ## home.go
-
-= Fri øving
-nn Fri øving
-nb Fri øving
-en Free practice
 
 = heim.notelinjer.marg.ståande
 nn heim.notelinjer.marg.ståande
@@ -1130,15 +1135,7 @@ nb Les og slå takter uten ende, med alt i.
 en Read and tap bars without end, with everything in.
 
 
-## rhythmdraw.go
-
-= Tempo %d
-nn Tempo %d
-nb Tempo %d
-en Tempo %d
-
-
-## rhythmround.go
+## round.go
 
 = Slå
 nn Slå
