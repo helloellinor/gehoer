@@ -6,6 +6,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -141,7 +142,7 @@ func (g *Game) endWeeklyTest() {
 	}
 	g.progress.RecordWeeklyTest(answers)
 	t.lit = -1
-	g.gainQuiet(basePoints*g.right, look.ScreenWidth/2, 300,
+	g.gainQuiet(praise.BasePoints*g.right, look.ScreenWidth/2, 300,
 		look.Seconds())
 	t.on, t.done = false, true
 	g.scheduleReminder()

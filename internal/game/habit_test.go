@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/drill"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 	"strings"
 	"testing"
@@ -100,7 +101,7 @@ func TestCatchUpTexts(t *testing.T) {
 	// said as written: the voice adds no second full stop
 	for _, s := range []string{voice.CatchUpText(2), "Rekkja er bøtt!",
 		"Læraren har bøtt rekkja di!"} {
-		if w := voice.SpokenOf(s, rankNames); len(w) != 1 || w[0] != s {
+		if w := voice.SpokenOf(s, praise.RankNames); len(w) != 1 || w[0] != s {
 			t.Errorf("%q is said as %q", s, w)
 		}
 	}

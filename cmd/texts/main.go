@@ -3,7 +3,8 @@
 // web pages' lists from it (apply.go).
 //
 // The game's texts are string literals in internal/game, internal/kit,
-// internal/drill (the lessons' titles) and internal/voice. A literal
+// internal/drill (the lessons' titles), internal/voice and
+// internal/praise (the words of praise, the ranks' names). A literal
 // counts as a text when it reads as words: it has a space, or a
 // Norwegian letter. Paths, keys, formats and shader code are left out.
 //
@@ -100,7 +101,10 @@ func gameTexts() []text {
 	kit, _ := filepath.Glob("internal/kit/*.go")
 	drill, _ := filepath.Glob("internal/drill/*.go")
 	voice, _ := filepath.Glob("internal/voice/*.go")
+	// and the words of praise and the ranks' names
+	praise, _ := filepath.Glob("internal/praise/*.go")
 	files = append(append(append(files, kit...), drill...), voice...)
+	files = append(files, praise...)
 	// by file name, so a file moved between them keeps its place
 	sort.Slice(files, func(i, j int) bool {
 		return filepath.Base(files[i]) < filepath.Base(files[j])

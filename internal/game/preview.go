@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 )
 
@@ -32,7 +33,7 @@ func (g *Game) PreviewGameRight() {
 // silver, 4 gold.
 func (g *Game) PreviewCombo(c int) {
 	g.PreviewGame()
-	g.streak = comboSteps[c-2]
+	g.streak = praise.ComboSteps[c-2]
 }
 
 // PreviewGameWrong answers the question wrong, with the nearest other choice.

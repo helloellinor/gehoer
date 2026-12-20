@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 	"math"
 
@@ -35,7 +36,7 @@ type boardStat struct{ n, name string }
 func (g *Game) endRun(s screen) {
 	g.board.at = look.Seconds()
 	control.TapsFrom = g.board.at + boardGuard
-	g.board.rank, _, _ = rankOf(g.juice.xpStart)
+	g.board.rank, _, _ = praise.RankOf(g.juice.xpStart)
 	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
 	// and quiet: nothing left of the last question is said or played over it
 	g.voice.CancelTimed()
@@ -137,11 +138,11 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	// the rank bar fills with the points of this run, after the score has counted
 	rt := min(1, max(0, (since-1.0)/1.4))
 	xp := j.xpStart + int(float64(g.progress.XP-j.xpStart)*(1-math.Pow(1-rt, 2)))
-	if r, _, _ := rankOf(xp); r > b.rank {
+	if r, _, _ := praise.RankOf(xp); r > b.rank {
 		// a new rank: its name, sparks and a buzz, as he says it; only the
 		// highest reached, when the bar comes to it, not each on the way
-		if top, _, _ := rankOf(g.progress.XP); since > 1.0 && b.rank >= 0 && r == top {
-			name := rankName(r) + "!"
+		if top, _, _ := praise.RankOf(g.progress.XP); since > 1.0 && b.rank >= 0 && r == top {
+			name := praise.RankName(r) + "!"
 			g.speak(name, voice.Style{Color: look.Star, Size: 40}, func() {
 				c := g.juice.flashC
 				g.burst(c.X, c.Y, 30, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, look.Seconds())
@@ -160,7 +161,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	balls(cx, y+11, now)
 	g.drawRankLine(xp, cx-barW/2, y+22+22, barW, 22, look.Ink)
 	look.DrawBand(panel, pc, 14, 1, look.Shade(look.ButtonFill, 0.92))
-	look.DrawBand(panel, pc, 14, rankShare(xp), look.Star)
+	look.DrawBand(panel, pc, 14, praise.RankShare(xp), look.Star)
 	b.mid = (panel.Y + panel.Height + buttonsTop) / 2 // where the flashes stand: never over the buttons
 
 	buttons()

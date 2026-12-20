@@ -6,28 +6,22 @@ import (
 	"gehoer/internal/effects"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The score of a run: every right answer gives points, more when it comes
-// quickly, and all of it is multiplied by the combo, the number of right
-// answers in a row. A wrong answer breaks the combo. Each lesson, free
+// The score of a run, as it shows: the points (internal/praise) rise,
+// the combo grows, and a wrong answer breaks it. Each lesson, free
 // practice and repetition keep their own record.
 
 const (
-	basePoints = 10 // a right answer
 	// a record is cheered only when the one beaten was at least this
 	recordWorth = 200
-	// extra for an answer at once, less until speedSeconds: quick is
-	// worth five times slow
-	speedPoints  = 40
-	speedSeconds = 4.0 // after this, no speed points
-	starPoints   = 40  // the hidden tone named in time
-	slowPoints   = 10  // the hidden tone named, but late
-	advanceRight = 0.5 // seconds a right answer shows before the next question
+	// seconds a right answer shows before the next question
+	advanceRight = 0.5
 	advanceTone  = 1.2 // the same, after a wrong name of the hidden tone
 )
 
@@ -93,23 +87,8 @@ type juice struct {
 	electric    bool         // «Du er elektrisk!» has been said in this run
 }
 
-// combo is the multiplier now: it grows slowly with the right answers in
-// a row, a step at each of comboSteps, and stops at ×5.
-func (g *Game) combo() int { return comboOf(g.streak) }
-
-// comboSteps are the runs at which the combo goes up a step.
-var comboSteps = []int{3, 6, 10, 15}
-
-// comboOf is the combo of a run of right answers in a row.
-func comboOf(streak int) int {
-	c := 1
-	for _, s := range comboSteps {
-		if streak >= s {
-			c++
-		}
-	}
-	return c
-}
+// combo is the multiplier now (praise.Combo).
+func (g *Game) combo() int { return praise.Combo(g.streak) }
 
 // scoreKey names the record of what is being played.
 func (g *Game) scoreKey() string {

@@ -4,53 +4,20 @@ import (
 	"fmt"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/praise"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// Every point ever won counts towards a rank, in every part of the program.
-// The ranks come quickly at first and slower later, so there is always one
-// in sight.
-
-var rankNames = []string{
-	"Nybyrjar", "Lærling", "Spelemann", "Musikant", "Kantor",
-	"Organist", "Kapellmeister", "Maestro", "Virtuos", "Meister",
-}
-
-// rankCost is the points from rank r to the next.
-func rankCost(r int) int { return 1000 + 500*r }
-
-// rankOf gives the rank of a total, the points into it, and what the next costs.
-func rankOf(xp int) (rank, into, cost int) {
-	for {
-		cost = rankCost(rank)
-		if xp < cost {
-			return rank, xp, cost
-		}
-		xp -= cost
-		rank++
-	}
-}
-
-func rankName(rank int) string {
-	if rank < len(rankNames) {
-		return rankNames[rank]
-	}
-	return fmt.Sprintf("%s %d", rankNames[len(rankNames)-1], rank-len(rankNames)+2)
-}
-
-// rankShare is how far the total xp has come towards the next rank.
-func rankShare(xp int) float32 {
-	_, into, cost := rankOf(xp)
-	return float32(into) / float32(cost)
-}
+// The rank and the progress of a run, as they show; the ranks' maths is
+// in internal/praise.
 
 // drawRankLine draws the rank's name, and on the right the points towards
 // the next; the bar is the bottom edge of the container it stands in.
 func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
-	rank, into, cost := rankOf(xp)
-	g.TextIn(g.ButtonFont, rankName(rank), x, y, size, ink)
+	rank, into, cost := praise.RankOf(xp)
+	g.TextIn(g.ButtonFont, praise.RankName(rank), x, y, size, ink)
 	if width <= 0 {
 		return // the name only
 	}

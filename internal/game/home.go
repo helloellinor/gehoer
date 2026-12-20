@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/praise"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -330,7 +331,7 @@ func (g *core) drawHome() {
 			// the track a step toward the text's colour: lighter on the
 			// black card, darker on the pale grey one in the dark
 			look.DrawBand(b.Rect, c, 14, 1, look.Mix(look.InkFill, look.OnInk, 0.18))
-			look.DrawBand(b.Rect, c, 14, rankShare(g.progress.XP), look.Star)
+			look.DrawBand(b.Rect, c, 14, praise.RankShare(g.progress.XP), look.Star)
 			// the hearts beside the title; the record big on the rank's row,
 			// right, for all to see and to beat
 			r := 12 * look.TextScale()
