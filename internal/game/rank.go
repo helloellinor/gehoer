@@ -22,7 +22,8 @@ func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
 		return // the name only
 	}
 	next := fmt.Sprintf("%d / %d", into, cost)
-	g.TextRight(next, x+width, y+(size-18)*look.TextScale()/2, 18, look.Muted)
+	g.TextRight(next, x+width, y+(size-18)*look.TextScale()/2, 18,
+		look.Muted)
 }
 
 // drawCollection draws the twelve intervals as dots: lit for those the game
@@ -103,8 +104,11 @@ func (g *Game) sessionSize() int {
 // other, the front one's top left corner at (x, y), each cw by ch; k scales
 // the step between them and their corners.
 func drawCardStack(x, y, cw, ch, k float32) {
-	look.DrawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), look.Corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Faint)
-	material.DrawPuffy(rl.NewRectangle(x, y, cw, ch), look.Corners{3 * k, 3 * k, 3 * k, 3 * k}, look.Blue, false)
+	corners := look.Corners{3 * k, 3 * k, 3 * k, 3 * k}
+	look.DrawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), corners,
+		look.Faint)
+	material.DrawPuffy(rl.NewRectangle(x, y, cw, ch), corners, look.Blue,
+		false)
 }
 
 // Free practice has no end to count down to: its chip tallies instead, a
@@ -114,7 +118,8 @@ func drawCardStack(x, y, cw, ch, k float32) {
 // of the given size.
 func (g *Game) tallyWidth(r, size float32) float32 {
 	right, wrong := fmt.Sprint(g.right), fmt.Sprint(g.total-g.right)
-	return 2*(2*r+10) + g.WidthIn(g.DigitFont, right, size) + 22 + g.WidthIn(g.DigitFont, wrong, size)
+	return 2*(2*r+10) + g.WidthIn(g.DigitFont, right, size) + 22 +
+		g.WidthIn(g.DigitFont, wrong, size)
 }
 
 // drawTally draws the tally from x, its middle at cy.

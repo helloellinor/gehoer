@@ -38,7 +38,8 @@ func (g *Game) endRun(s screen) {
 	control.TapsFrom = g.board.at + boardGuard
 	g.board.rank, _, _ = praise.RankOf(g.juice.xpStart)
 	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
-	// and quiet: nothing left of the last question is said or played over it
+	// and quiet: nothing left of the last question is said or played
+	// over it
 	g.voice.CancelTimed()
 	g.voice.Hush()
 	g.compare = nil
@@ -46,7 +47,8 @@ func (g *Game) endRun(s screen) {
 	g.schedule = g.schedule[:0]
 	g.screen = s
 	if g.juice.record {
-		g.burst(look.ScreenWidth/2, 300, 36, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, g.board.at+0.6)
+		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
+		g.burst(look.ScreenWidth/2, 300, 36, gold, g.board.at+0.6)
 	}
 }
 
@@ -55,7 +57,9 @@ func (g *Game) endRun(s screen) {
 // row of balls drawn by balls, then at the foot the rank and its points
 // over the rank's bar along the bottom edge; the box centred in the room
 // above the buttons. Once all has counted, the voice says lines.
-func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y float32, now float64), lines []string, buttonsTop float32, buttons func()) {
+func (g *Game) drawBoard(heading string, stats []boardStat,
+	balls func(cx, y float32, now float64), lines []string,
+	buttonsTop float32, buttons func()) {
 	now := look.Seconds()
 	b := &g.board
 	j := &g.juice
@@ -67,7 +71,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	if look.Touch && !look.Portrait() {
 		scoreSize = bigScoreSize * 1.1
 	}
-	near := !j.record && j.best > 0 && j.best-j.score > 0 && (j.best-j.score)*5 <= j.best
+	near := !j.record && j.best > 0 && j.best-j.score > 0 &&
+		(j.best-j.score)*5 <= j.best
 	const in = 28
 	barW := min(look.ScreenWidth-2*look.Margin, 640)
 	numSize, labelSize := float32(30), float32(17)
@@ -87,7 +92,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 		top = max(look.Pad+24*ts+16, top)
 	}
 	panel := rl.NewRectangle(cx-barW/2-in, top, barW+2*in, height)
-	pc := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
+	const pr = control.PanelRound
+	pc := look.Corners{pr, pr, pr, pr}
 	look.DrawShape(panel, pc, look.ButtonFill)
 	if heading != "" {
 		// what was played, over the box
@@ -108,10 +114,13 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 		color = look.Star
 	}
 	w := rl.MeasureTextEx(g.BigFont, shown, size, 0).X
-	rl.DrawTextEx(g.BigFont, shown, rl.NewVector2(cx-w/2, y+(scoreSize-size)/2), size, 0, color)
-	// the record, up and to the right of the score, its top on the score's:
-	// placed by the score's full width, so it stands still as it counts
-	ex := cx + rl.MeasureTextEx(g.BigFont, fmt.Sprint(j.score), scoreSize, 0).X/2 + 16
+	rl.DrawTextEx(g.BigFont, shown,
+		rl.NewVector2(cx-w/2, y+(scoreSize-size)/2), size, 0, color)
+	// the record, up and to the right of the score, its top on the
+	// score's: placed by the score's full width, so it stands still as
+	// it counts
+	full := rl.MeasureTextEx(g.BigFont, fmt.Sprint(j.score), scoreSize, 0)
+	ex := cx + full.X/2 + 16
 	switch {
 	case j.record && since > 0.6:
 		// in two lines, so it keeps inside the box
@@ -120,7 +129,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 		g.Title("rekord!", ex, y+4+24*ts, 20*sw, look.Star)
 	case near:
 		g.Text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Wrong)
-		g.Text(fmt.Sprintf("berre %d unna", j.best-j.score), ex, y+26*ts, 18, look.Wrong)
+		g.Text(fmt.Sprintf("berre %d unna", j.best-j.score), ex,
+			y+26*ts, 18, look.Wrong)
 	case !j.record && j.best > 0:
 		g.Text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Muted)
 	}
@@ -131,21 +141,29 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	for i, st := range stats {
 		sx := cx - barW/2 + col*(float32(i)+0.5)
 		g.CentredIn(g.TitleFont, st.n, sx, y, numSize, look.Ink)
-		g.TextCentered(st.name, sx, y+numSize*ts+4, labelSize, look.Muted)
+		g.TextCentered(st.name, sx, y+numSize*ts+4, labelSize,
+			look.Muted)
 	}
 	y += statsH + gap
 
-	// the rank bar fills with the points of this run, after the score has counted
+	// the rank bar fills with the points of this run, after the score
+	// has counted
 	rt := min(1, max(0, (since-1.0)/1.4))
-	xp := j.xpStart + int(float64(g.progress.XP-j.xpStart)*(1-math.Pow(1-rt, 2)))
+	gained := float64(g.progress.XP - j.xpStart)
+	xp := j.xpStart + int(gained*(1-math.Pow(1-rt, 2)))
 	if r, _, _ := praise.RankOf(xp); r > b.rank {
-		// a new rank: its name, sparks and a buzz, as he says it; only the
-		// highest reached, when the bar comes to it, not each on the way
-		if top, _, _ := praise.RankOf(g.progress.XP); since > 1.0 && b.rank >= 0 && r == top {
+		// a new rank: its name, sparks and a buzz, as he says it; only
+		// the highest reached, when the bar comes to it, not each on
+		// the way
+		top, _, _ := praise.RankOf(g.progress.XP)
+		if since > 1.0 && b.rank >= 0 && r == top {
 			name := praise.RankName(r) + "!"
-			g.speak(name, voice.Style{Color: look.Star, Size: 40}, func() {
+			st := voice.Style{Color: look.Star, Size: 40}
+			g.speak(name, st, func() {
 				c := g.juice.flashC
-				g.burst(c.X, c.Y, 30, []rl.Color{look.Star, look.Shade(look.Star, 1.3)}, look.Seconds())
+				gold := []rl.Color{look.Star,
+					look.Shade(look.Star, 1.3)}
+				g.burst(c.X, c.Y, 30, gold, look.Seconds())
 				buzz(hapticHeavy)
 			})
 		}
@@ -162,7 +180,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 	g.drawRankLine(xp, cx-barW/2, y+22+22, barW, 22, look.Ink)
 	look.DrawBand(panel, pc, 14, 1, look.Shade(look.ButtonFill, 0.92))
 	look.DrawBand(panel, pc, 14, praise.RankShare(xp), look.Star)
-	b.mid = (panel.Y + panel.Height + buttonsTop) / 2 // where the flashes stand: never over the buttons
+	// where the flashes stand: never over the buttons
+	b.mid = (panel.Y + panel.Height + buttonsTop) / 2
 
 	buttons()
 }
@@ -172,7 +191,8 @@ func (g *Game) drawBoard(heading string, stats []boardStat, balls func(cx, y flo
 func (g *Game) drawEndButtons(again, home control.Button, againOn bool) {
 	again.Size, home.Size = 30, 24
 	if look.Touch {
-		again.Corners = look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
+		const pr = control.PanelRound
+		again.Corners = look.Corners{pr, pr, pr, pr}
 		home.Corners = again.Corners
 	}
 	if againOn {
@@ -275,7 +295,8 @@ func (g *Game) updateReviewBoard() {
 	case escape() || control.Pressed(home):
 		g.voice.Hush()
 		g.screen = screenHome
-	case (enter() || keyHit(rl.KeySpace) || control.Pressed(again)) && g.cards.DueCount(drill.Now()) > 0:
+	case (enter() || keyHit(rl.KeySpace) || control.Pressed(again)) &&
+		g.cards.DueCount(drill.Now()) > 0:
 		g.startReview()
 	}
 }
@@ -286,8 +307,9 @@ func (g *Game) updateReviewBoard() {
 func (g *Game) lessonButtons() (again, next, home control.Button) {
 	big, small := gameOverButtons()
 	w := (small.Rect.Width - 16) / 2
-	left := rl.NewRectangle(small.Rect.X, small.Rect.Y, w, small.Rect.Height)
-	right := rl.NewRectangle(small.Rect.X+w+16, small.Rect.Y, w, small.Rect.Height)
+	s := small.Rect
+	left := rl.NewRectangle(s.X, s.Y, w, s.Height)
+	right := rl.NewRectangle(s.X+w+16, s.Y, w, s.Height)
 	again = control.Button{Label: "Ein gong til", Key: "mellomrom"}
 	next = control.Button{Label: "Neste leksjon", Key: "return"}
 	home = control.Button{Rect: right, Label: "Heim", Key: "esc"}
@@ -307,11 +329,14 @@ func (g *Game) lessonPassed() bool { return g.percent() >= drill.PassPercent }
 func (g *Game) drawLessonBoard() {
 	p := g.programs[g.program]
 	again, next, home := g.lessonButtons()
-	lines := []string{"Godt forsøk!", fmt.Sprintf("Du treng %d %%.", drill.PassPercent)}
+	lines := []string{"Godt forsøk!",
+		fmt.Sprintf("Du treng %d %%.", drill.PassPercent)}
 	if g.lessonPassed() {
 		lines = []string{"Leksjonen er greidd."}
 	}
-	g.drawBoard(fmt.Sprintf("%s %d: %s", p.Title, g.lessonNo+1, g.lesson.Title), []boardStat{
+	heading := fmt.Sprintf("%s %d: %s", p.Title, g.lessonNo+1,
+		g.lesson.Title)
+	g.drawBoard(heading, []boardStat{
 		{fmt.Sprintf("%d/%d", g.right, g.total), "rette"},
 		{fmt.Sprintf("%d %%", g.percent()), "prosent"},
 		{fmt.Sprint(g.board.bestRun), "lengste kombo"},
@@ -319,14 +344,16 @@ func (g *Game) drawLessonBoard() {
 		const r = 11
 		g.drawQuestionPips(cx-(float32(g.sessionSize())*3*r-r)/2, y, r)
 	}, lines, min(again.Rect.Y, next.Rect.Y), func() {
-		// the one to take large and dark, the other and home light under it
+		// the one to take large and dark, the other and home light
+		// under it
 		main, other := again, next
 		if next.Rect == gameOverRect() {
 			main, other = next, again
 		}
 		main.Size, other.Size, home.Size = 30, 24, 24
 		if look.Touch {
-			c := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
+			const pr = control.PanelRound
+			c := look.Corners{pr, pr, pr, pr}
 			main.Corners, other.Corners, home.Corners = c, c, c
 		}
 		control.Draw(g, main, look.InkFill, look.OnInk, true)

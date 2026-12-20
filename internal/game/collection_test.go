@@ -38,10 +38,12 @@ func TestMedalOf(t *testing.T) {
 		{"27 of 30: gold (90 %)", answers(30, 0, 1, 2), medalGold},
 		{"26 of 30: silver", answers(30, 0, 1, 2, 3), medalSilver},
 		{"the wrong ones long ago: gold",
-			answers(80, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10), medalGold},
+			answers(80, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
+			medalGold},
 	} {
 		if got := medalOf(c.m); got != c.want {
-			t.Errorf("%s: medal %d, want %d (right %d)", c.name, got, c.want, c.m.right)
+			t.Errorf("%s: medal %d, want %d (right %d)", c.name,
+				got, c.want, c.m.right)
 		}
 	}
 }
@@ -49,7 +51,8 @@ func TestMedalOf(t *testing.T) {
 func TestMasteryKeepsTheLastOnly(t *testing.T) {
 	m := answers(100)
 	if len(m.recent) != recentKept || m.right != 100 {
-		t.Fatalf("kept %d answers and %d right, want %d and 100", len(m.recent), m.right, recentKept)
+		t.Fatalf("kept %d answers and %d right, want %d and 100",
+			len(m.recent), m.right, recentKept)
 	}
 }
 
@@ -60,7 +63,8 @@ func TestQuickAfter(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		f = quickAfter(f, true)
 	}
-	if want := quickStep * quickStep * quickStep; f < want-1e-9 || f > want+1e-9 {
+	want := quickStep * quickStep * quickStep
+	if f < want-1e-9 || f > want+1e-9 {
 		t.Errorf("three right: %v, want %v", f, want)
 	}
 	for i := 0; i < 20; i++ {

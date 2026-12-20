@@ -88,9 +88,11 @@ func TestEnglish(t *testing.T) {
 func TestPunctuation(t *testing.T) {
 	for _, l := range []*localization.Language{localization.Nynorsk,
 		localization.Bokmal, localization.English} {
-		for _, k := range voice.Texts(l, praise.RankNames, blitzLadder) {
-			for _, w := range voice.SpokenOf(k, praise.RankNames) {
-				for _, s := range []string{w, l.Tr(voice.ShownAs(w))} {
+		ranks := praise.RankNames
+		for _, k := range voice.Texts(l, ranks, blitzLadder) {
+			for _, w := range voice.SpokenOf(k, ranks) {
+				shown := l.Tr(voice.ShownAs(w))
+				for _, s := range []string{w, shown} {
 					if strings.Contains(s, "!.") ||
 						strings.Contains(s, "?.") ||
 						strings.Contains(s, "….") {
