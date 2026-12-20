@@ -75,7 +75,7 @@ func (g *Game) answer(choice int) {
 		// off in the settings, only when asked for (Spel av att)
 		// read intervals sound alike: there is no difference to hear, the
 		// staff shows it (your notes in red by the right ones)
-		if !g.progress.CompareOff && !g.lesson.Written() {
+		if !g.Progress.CompareOff && !g.lesson.Written() {
 			g.startCompare()
 		}
 	} else if g.kind == drill.KindInterval && !g.shown() ||
@@ -124,7 +124,7 @@ func (g *Game) record() {
 	if g.mode != modeListen && !g.weeklyTest.on { // the test's at its end
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
-	g.cards.Log(drill.AnswerRecord{
+	g.Cards.Log(drill.AnswerRecord{
 		Time:    drill.Now(),
 		Kind:    int(g.kind),
 		Shape:   played,
@@ -150,7 +150,7 @@ func (g *Game) record() {
 					Bass: g.bass(), Circle: g.circle()})
 			}
 		}
-		g.cards.IntroduceAll(met)
+		g.Cards.IntroduceAll(met)
 	}
 	rating := fsrs.Good
 	switch {
@@ -165,16 +165,16 @@ func (g *Game) record() {
 	case g.weeklyTest.on && !correct:
 		// missed in the test: due again at once, even if graded
 		// today, and the upward card made if only another was known
-		g.cards.Introduce(answered)
-		g.cards.Review(answered.ID(), fsrs.Again)
+		g.Cards.Introduce(answered)
+		g.Cards.Review(answered.ID(), fsrs.Again)
 	case g.weeklyTest.on:
 		// a test asks cards not due: right, like practice, the
 		// day's first answer only
-		g.cards.ReviewOnce(answered.ID(), rating)
+		g.Cards.ReviewOnce(answered.ID(), rating)
 	case g.mode == modeReview:
-		g.nextDue = g.cards.Review(answered.ID(), rating)
+		g.nextDue = g.Cards.Review(answered.ID(), rating)
 	case practiceGrades && g.mode != modeListen:
-		g.cards.ReviewOnce(answered.ID(), rating)
+		g.Cards.ReviewOnce(answered.ID(), rating)
 	}
 }
 

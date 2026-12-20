@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/praise"
 
@@ -35,16 +36,16 @@ func weeklyTestTaken() string {
 	if rl.GetMasterVolume() != 0 {
 		return "the sound is not muted"
 	}
-	g.progress.RollDay()
-	g.progress.StreakLast = drill.Today()
+	g.Progress.RollDay()
+	g.Progress.StreakLast = drill.Today()
 
 	if g.weeklyTestDue() {
 		return "due with no intervals known"
 	}
 	for _, s := range []int{drill.R4, drill.R5, drill.R8} {
 		c := drill.Card{Kind: drill.KindInterval, Shape: s}
-		g.cards.Introduce(c)
-		g.cards.Review(c.ID(), fsrs.Easy) // known, and not due
+		g.Cards.Introduce(c)
+		g.Cards.Review(c.ID(), fsrs.Easy) // known, and not due
 	}
 	if !g.weeklyTestDue() || !g.reviewReady() {
 		return "not due with three intervals and none taken"
@@ -60,7 +61,7 @@ func weeklyTestTaken() string {
 		return fmt.Sprintf("no test in review: on %v, %d",
 			g.weeklyTest.on, g.reviewTotal)
 	}
-	goal := g.progress.GoalDone
+	goal := g.Progress.GoalDone
 	for i := 0; i < 3; i++ {
 		if g.lesson.Title != "Vekeprøve" || len(g.lesson.Choices) != 3 {
 			return fmt.Sprintf("question %d: %q, %d choices", i,
@@ -85,27 +86,27 @@ func weeklyTestTaken() string {
 		}
 		g.answer(c)
 		if i < 2 && (len(g.results) != 0 || g.juice.score != 0 ||
-			g.progress.GoalDone != goal) {
+			g.Progress.GoalDone != goal) {
 			return fmt.Sprintf("told in the test: %v, %d points, "+
 				"goal %d → %d", g.results, g.juice.score, goal,
-				g.progress.GoalDone)
+				g.Progress.GoalDone)
 		}
 	}
 
-	if g.screen != screenReviewDone || !g.weeklyTest.done {
+	if g.Screen != commons.ScreenReviewDone || !g.weeklyTest.done {
 		return "no board after the last question"
 	}
 	if g.right != 2 || g.total != 3 || len(g.results) != 3 {
 		return fmt.Sprintf("board: %d of %d, %v", g.right, g.total,
 			g.results)
 	}
-	if n := len(g.progress.WeeklyTests); n != 1 ||
-		g.progress.WeeklyTests[0].Right != 2 {
-		return fmt.Sprintf("kept: %v", g.progress.WeeklyTests)
+	if n := len(g.Progress.WeeklyTests); n != 1 ||
+		g.Progress.WeeklyTests[0].Right != 2 {
+		return fmt.Sprintf("kept: %v", g.Progress.WeeklyTests)
 	}
-	if g.progress.GoalDone != goal+2 {
+	if g.Progress.GoalDone != goal+2 {
 		return fmt.Sprintf("goal %d → %d, want +2", goal,
-			g.progress.GoalDone)
+			g.Progress.GoalDone)
 	}
 	if g.juice.score != 2*praise.BasePoints {
 		return fmt.Sprintf("%d points, want %d", g.juice.score,
@@ -119,16 +120,16 @@ func weeklyTestTaken() string {
 	missed := drill.Card{Kind: drill.KindInterval,
 		Shape: g.weeklyTest.shapes[2]}
 	soon := drill.Now().Add(time.Hour)
-	if c := g.cards.Cards[missed.ID()]; c.Due.After(soon) {
+	if c := g.Cards.Cards[missed.ID()]; c.Due.After(soon) {
 		return fmt.Sprintf("the missed card is due %v", c.Due)
 	}
-	if n := g.cards.DueCount(soon); n != 1 {
+	if n := g.Cards.DueCount(soon); n != 1 {
 		return fmt.Sprintf("%d cards due within the hour, want 1", n)
 	}
 
 	// the answers: kept with the score, and shown on a page of their
 	// own, the wrong one with what was answered
-	kept := g.progress.WeeklyTests[0].Answers
+	kept := g.Progress.WeeklyTests[0].Answers
 	if len(kept) != 3 || kept[2].Asked == kept[2].Chosen ||
 		kept[0].Asked != kept[0].Chosen {
 		return fmt.Sprintf("answers kept: %v", kept)
@@ -145,7 +146,7 @@ func weeklyTestTaken() string {
 	for i := range g.schedule {
 		g.schedule[i].at = 0
 	}
-	g.screen = screenWeeklyTestAnswers
+	g.Screen = commons.ScreenWeeklyTestAnswers
 	g.updateWeeklyTestAnswers()
 	if len(g.schedule) != 0 {
 		return "the answers page leaves its tones unplayed"

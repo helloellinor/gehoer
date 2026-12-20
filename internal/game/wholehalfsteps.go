@@ -3,6 +3,7 @@ package game
 import (
 	"math/rand"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
@@ -45,13 +46,13 @@ func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
 	g.kind = drill.KindInterval
 	g.step = stepQ{}
-	g.screen = screenStep
+	g.Screen = commons.ScreenStep
 	g.newStepQ()
 }
 
 // stepAt reports whether program p is the tone-ladder program.
 func (g *Game) stepAt(p int) bool {
-	return p >= 0 && g.programs[p].Step
+	return p >= 0 && g.Programs[p].Step
 }
 
 // newStepQ picks a neighbouring pair and plays it, nothing shown yet.
@@ -181,7 +182,7 @@ func (g *Game) updateStep() {
 	if g.backPressed() {
 		g.later = g.later[:0]
 		g.Player.Stop()
-		g.screen = screenProgram
+		g.Screen = commons.ScreenProgram
 		return
 	}
 	l := g.stepLayout()
@@ -318,7 +319,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 // PreviewStep opens the ladder, answered, for a screenshot (cmd/preview).
 // Lesson n: 0 in the G clef, 1 in the F clef.
 func (g *Game) PreviewStep(n int) {
-	for p, pr := range g.programs {
+	for p, pr := range g.Programs {
 		if pr.Step {
 			g.startStep(p, n)
 			g.answerStep(true)

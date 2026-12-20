@@ -36,7 +36,7 @@ func (g *core) homeCards() []control.Button {
 	if !look.Touch && g.topGroups()+4 > 6 {
 		cols = 3 // three rows fit the window
 	}
-	sub := g.homeGroup >= 0 || g.atPerformance
+	sub := g.HomeGroup >= 0 || g.AtPerformance
 	if sub && !(look.Touch && look.Portrait()) {
 		cols = 3 // a group's own home: its cards in one row
 	}
@@ -82,8 +82,8 @@ func (g *core) homeCards() []control.Button {
 // back, as a menu page has them.
 func (g *core) drawGroupHeader() {
 	title := "Yting" // the Yting home: Samling and Tal
-	if !g.atPerformance {
-		title = g.groups[g.homeGroup].Title
+	if !g.AtPerformance {
+		title = g.Groups[g.HomeGroup].Title
 	}
 	if look.Touch {
 		g.drawMenuHeader(title, "", true)
@@ -98,7 +98,7 @@ func (g *core) drawGroupHeader() {
 // but the pages of a group (Subs), which stand last.
 func (g *core) topGroups() int {
 	n := 0
-	for _, gr := range g.groups {
+	for _, gr := range g.Groups {
 		if gr.Under == 0 {
 			n++
 		}
@@ -110,14 +110,14 @@ func (g *core) topGroups() int {
 // game, gjentaking, the groups and Yting; on a group's own home
 // its programs, under their headings, and free practice.
 func (g *core) homeLabels() []string {
-	if g.atPerformance {
+	if g.AtPerformance {
 		return []string{"Samling", "Tal"}
 	}
-	if g.homeGroup >= 0 {
-		gr := g.groups[g.homeGroup]
+	if g.HomeGroup >= 0 {
+		gr := g.Groups[g.HomeGroup]
 		var labels []string
 		for _, s := range gr.Subs { // its pages, not its programs
-			labels = append(labels, g.groups[s].Title)
+			labels = append(labels, g.Groups[s].Title)
 		}
 		if len(gr.Subs) == 0 {
 			labels = append(labels, gr.Headings...)
@@ -128,7 +128,7 @@ func (g *core) homeLabels() []string {
 		return append(labels, "Fri øving")
 	}
 	labels := []string{"Spel", "Gjentaking"}
-	for _, gr := range g.groups[:g.topGroups()] {
+	for _, gr := range g.Groups[:g.topGroups()] {
 		labels = append(labels, gr.Title)
 	}
 	return append(labels, "Yting")
@@ -216,7 +216,7 @@ func (g *core) logoX() float32 {
 
 // homeTop is where the cards begin on the home screen.
 func (g *core) homeTop() float32 {
-	if g.homeGroup >= 0 || g.atPerformance {
+	if g.HomeGroup >= 0 || g.AtPerformance {
 		// a group's home: under its title, as a menu's content
 		if look.Touch {
 			return menuTop()
@@ -261,7 +261,7 @@ func (g *core) homeArea() rl.Rectangle {
 }
 
 func (g *core) drawHome() {
-	if g.homeGroup >= 0 || g.atPerformance {
+	if g.HomeGroup >= 0 || g.AtPerformance {
 		g.drawGroupHeader()
 	} else if look.Touch {
 		h, nameTop := g.homeHeader()
@@ -294,7 +294,7 @@ func (g *core) drawHome() {
 		g.drawBeta(look.Margin, base, kit.GehorSize())
 		g.drawMacHomeStatus()
 	}
-	if look.Touch && g.homeGroup < 0 && !g.atPerformance {
+	if look.Touch && g.HomeGroup < 0 && !g.AtPerformance {
 		g.drawGear()
 	}
 	g.drawNewer()
@@ -355,7 +355,7 @@ func (g *core) drawHome() {
 		g.Title(b.Label, x, b.Rect.Y+in-g.CapOffset(tsOwn), tsOwn, ink)
 		if g.isGame(i) {
 			rowY := y + ts*look.TextScale() + 14
-			xp := g.progress.XP
+			xp := g.Progress.XP
 			g.drawRankLine(xp, x, rowY, 0, size, look.StarOnInk)
 			// as DrawRectangleRounded(0.1) draws it
 			c := look.Corners{8.8, 8.8, 8.8, 8.8}
@@ -380,7 +380,7 @@ func (g *core) drawHome() {
 				material.DrawSugarHeart(hk, hy, r, look.Wrong,
 					true)
 			}
-			if best := g.progress.Scores["spel"]; best > 0 {
+			if best := g.Progress.Scores["spel"]; best > 0 {
 				right := b.Rect.X + b.Rect.Width - in
 				num := fmt.Sprint(best)
 				nw := g.WidthIn(g.DigitFont, num, 34)

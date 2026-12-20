@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -18,7 +19,7 @@ import (
 func (g *Game) macStaff() rl.Rectangle {
 	w := g.staffWidth()
 	y, _, _ := g.macMiddle()
-	if g.screen == screenKeySig || g.circle() {
+	if g.Screen == commons.ScreenKeySig || g.circle() {
 		// faste forteikn and the circle's lessons (Sak 226): the
 		// staff on the left, the circle beside it
 		return rl.NewRectangle(look.Margin, y, w, g.macBlock())
@@ -99,7 +100,7 @@ func (g *core) macHomeMid() float32 {
 // whose number ends at the margin.
 func (g *core) macHomeRow() (gear, streak, stars float32) {
 	const r = macGlyph
-	p := g.progress
+	p := g.Progress
 	part := func(n int) float32 {
 		return 2*r + 12 + g.WidthIn(g.DigitFont, fmt.Sprint(n),
 			macDigits)
@@ -120,7 +121,7 @@ func (g *core) macGearRect() rl.Rectangle {
 }
 
 func (g *core) drawMacHomeStatus() {
-	p := g.progress
+	p := g.Progress
 	p.RollDay()
 	const r = macGlyph
 	ts := look.TextScale()
@@ -131,7 +132,7 @@ func (g *core) drawMacHomeStatus() {
 	_, x, starsX := g.macHomeRow()
 
 	// the stars
-	stars := fmt.Sprint(g.progress.Stars)
+	stars := fmt.Sprint(g.Progress.Stars)
 	drawStarOf(starsX+r, cy, r, p.Stars)
 	num(stars, starsX+2*r+12, look.Ink)
 

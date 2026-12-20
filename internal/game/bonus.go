@@ -142,12 +142,12 @@ func (g *Game) sendBonus(now float64) {
 			if now <= b.until {
 				b.state = bonusWon
 				g.juice.starWon = true
-				g.progress.AddStar()
+				g.Progress.AddStar()
 			}
 		}
 	}
 	g.onBonus(b.state, look.Seconds())
-	g.cards.LogBonus(drill.BonusRecord{
+	g.Cards.LogBonus(drill.BonusRecord{
 		Time:   drill.Now(),
 		Shape:  g.lesson.Choices[g.q.choice],
 		Style:  int(g.style),

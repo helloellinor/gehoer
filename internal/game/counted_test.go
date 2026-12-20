@@ -35,36 +35,36 @@ func countedOffTheQuestion() string {
 	if rl.SetMasterVolume(0); rl.GetMasterVolume() != 0 {
 		return "the sound would be heard"
 	}
-	g.progress.RollDay() // the day's head start given, so one is one
-	g.progress.StreakLast = drill.Today()
+	g.Progress.RollDay() // the day's head start given, so one is one
+	g.Progress.StreakLast = drill.Today()
 
-	for p, pr := range g.programs {
+	for p, pr := range g.Programs {
 		if pr.Step {
 			g.startStep(p, 0)
 		}
 	}
-	before := g.progress.GoalDone
+	before := g.Progress.GoalDone
 	g.answerStep(g.stepIsHalf()) // the right answer
-	if g.progress.GoalDone != before+1 || g.step.right != 1 {
+	if g.Progress.GoalDone != before+1 || g.step.right != 1 {
 		return fmt.Sprintf("Tonestige: goal %d → %d, right %d",
-			before, g.progress.GoalDone, g.step.right)
+			before, g.Progress.GoalDone, g.step.right)
 	}
 
-	for p, pr := range g.programs {
+	for p, pr := range g.Programs {
 		if pr.KeySigs {
 			g.startKeySig(p, 0)
 		}
 	}
-	before = g.progress.GoalDone
+	before = g.Progress.GoalDone
 	g.answerKeySig(g.keySig.place, g.keySig.minor) // the right one
-	if g.progress.GoalDone != before+1 {
+	if g.Progress.GoalDone != before+1 {
 		return fmt.Sprintf("Faste forteikn: goal %d → %d", before,
-			g.progress.GoalDone)
+			g.Progress.GoalDone)
 	}
-	before = g.progress.GoalDone
+	before = g.Progress.GoalDone
 	g.newKeySigQ()
 	g.answerKeySig((g.keySig.place+1)%12, false) // a wrong one
-	if g.progress.GoalDone != before {
+	if g.Progress.GoalDone != before {
 		return "Faste forteikn: a wrong answer counted toward the goal"
 	}
 	return ""

@@ -1,0 +1,93 @@
+// Package commons is the state every screen of the game shares: the
+// kit of fonts and sounds, what is saved, and which screen is open.
+//
+// It sits under package game and imports nothing of it, so the screens
+// can later move out of game and still reach this state. Dependencies
+// point one way only: game imports commons, never the other way round.
+package commons
+
+import (
+	"time"
+
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/kit"
+	"gehoer/internal/voice"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// State is what every screen shares: the kit, what is saved, and where
+// the game stands. The game embeds it, so g.Progress and the rest are
+// reached on the game directly. It holds no exercise: no question, no
+// score, no schedule.
+type State struct {
+	// Kit is the fonts, the sounds and the drawing tools.
+	kit.Kit
+
+	// Programs are the learning programs, each a run of lessons.
+	Programs []drill.Program
+	// Groups are the home cards that hold programs.
+	Groups []drill.Group
+	// Progress is what the player has done, saved between runs.
+	Progress *drill.Progress
+	// Cards are the spaced-repetition cards (gjentaking).
+	Cards *drill.CardStore
+
+	// Screen is the screen open now.
+	Screen Screen
+	// List is the scrolling rows of a menu page.
+	List control.List
+	// Group is the group whose page is open.
+	Group int
+	// HomeGroup is the group whose own home shows its programs as
+	// cards, or -1 for the home screen itself.
+	HomeGroup int
+	// AtPerformance tells whether the Yting home is open, with
+	// Samling and Tal as cards.
+	AtPerformance bool
+	// EscRect is the Mac's back button, under the title.
+	EscRect rl.Rectangle
+
+	// Voice is the voice that reads out the big moments.
+	Voice voice.Voice
+
+	// DayBegan is when today's first right answer was given: the
+	// time of day the reminder rings at.
+	DayBegan time.Time
+}
+
+// Screen is where the game stands: the home screen, a lesson, a board.
+// Only one is open at a time; State.Screen holds which.
+type Screen int
+
+// The screens, one value each. A new screen is a new value here and a
+// line in the game's table of pages.
+const (
+	// ScreenHome is the home screen, and a group's home under it.
+	ScreenHome Screen = iota
+	// ScreenProgram is the list of a program's lessons.
+	ScreenProgram
+	// ScreenExercise is a lesson, gjentaking, free practice or a game.
+	ScreenExercise
+	// ScreenResult is the board at the end of a lesson.
+	ScreenResult
+	// ScreenReviewDone is the end of gjentaking.
+	ScreenReviewDone
+	// ScreenStats is the statistics.
+	ScreenStats
+	// ScreenCollection is the medals won.
+	ScreenCollection
+	// ScreenGameOver is the end of the game with lives.
+	ScreenGameOver
+	// ScreenSettings is the settings.
+	ScreenSettings
+	// ScreenRhythm is the rhythm exercise.
+	ScreenRhythm
+	// ScreenStep is the tone ladder.
+	ScreenStep
+	// ScreenKeySig is faste forteikn, the key signatures.
+	ScreenKeySig
+	// ScreenWeeklyTestAnswers is the answers of a Vekeprøve.
+	ScreenWeeklyTestAnswers
+)

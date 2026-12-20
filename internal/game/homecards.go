@@ -15,7 +15,7 @@ import (
 // due card status changes.
 func (g *core) homeLayout() *homeSnapshot {
 	now := drill.Now()
-	due := g.cards.DueCount(now)
+	due := g.Cards.DueCount(now)
 	bucket := now.Unix() / 5
 	if due > 0 {
 		bucket = 0
@@ -24,11 +24,11 @@ func (g *core) homeLayout() *homeSnapshot {
 	if !Arranging && s.valid &&
 		s.w == look.ScreenWidth && s.h == look.ScreenHeight &&
 		s.ts == look.TextScale() && s.portrait == look.Portrait() &&
-		s.homeGroup == g.homeGroup &&
-		s.atPerformance == g.atPerformance && s.tongue == g.Tongue &&
-		s.progVer == g.progress.Version() &&
-		s.cardVer == g.cards.Version() &&
-		s.cardLen == len(g.cards.Cards) && s.dueCount == due &&
+		s.homeGroup == g.HomeGroup &&
+		s.atPerformance == g.AtPerformance && s.tongue == g.Tongue &&
+		s.progVer == g.Progress.Version() &&
+		s.cardVer == g.Cards.Version() &&
+		s.cardLen == len(g.Cards.Cards) && s.dueCount == due &&
 		s.dueBucket == bucket {
 		return s
 	}
@@ -130,12 +130,12 @@ func (g *core) homeLayout() *homeSnapshot {
 		if kind, prog := g.homeKind(i); kind == homeProgram || kind == homeLessons {
 			progs := []int{prog}
 			if kind == homeProgram {
-				progs = g.groups[prog].Programs
+				progs = g.Groups[prog].Programs
 			}
 			passed, total := 0, 0
 			for _, q := range progs {
-				passed += g.progress.Passed(g.programs[q])
-				total += len(g.programs[q].Lessons)
+				passed += g.Progress.Passed(g.Programs[q])
+				total += len(g.Programs[q].Lessons)
 			}
 			if total > 0 {
 				passedRatio[i] = float32(passed) /
@@ -149,12 +149,12 @@ func (g *core) homeLayout() *homeSnapshot {
 		h:             look.ScreenHeight,
 		ts:            look.TextScale(),
 		portrait:      look.Portrait(),
-		homeGroup:     g.homeGroup,
-		atPerformance: g.atPerformance,
+		homeGroup:     g.HomeGroup,
+		atPerformance: g.AtPerformance,
 		tongue:        g.Tongue,
-		progVer:       g.progress.Version(),
-		cardVer:       g.cards.Version(),
-		cardLen:       len(g.cards.Cards),
+		progVer:       g.Progress.Version(),
+		cardVer:       g.Cards.Version(),
+		cardLen:       len(g.Cards.Cards),
 		dueCount:      due,
 		dueBucket:     bucket,
 		cards:         cards,
@@ -264,14 +264,14 @@ const (
 // homeKind is what home card i is, and for a group or a program which
 // one.
 func (g *core) homeKind(i int) (kind, program int) {
-	if g.atPerformance {
+	if g.AtPerformance {
 		if i == 0 {
 			return homeCollection, -1
 		}
 		return homeStats, -1
 	}
-	if g.homeGroup >= 0 {
-		gr := g.groups[g.homeGroup]
+	if g.HomeGroup >= 0 {
+		gr := g.Groups[g.HomeGroup]
 		if i < len(gr.Subs) {
 			return homeProgram, gr.Subs[i] // a page of its own
 		}
@@ -299,15 +299,15 @@ func (g *core) cardText(i int) (about, status string) {
 		return // the game card draws its own: rank, record and hearts
 	case homeReview:
 		about = "Det du har lært, att før du gløymer det."
-		total := g.cards.Count()
-		switch due := g.cards.DueCount(drill.Now()); {
+		total := g.Cards.Count()
+		switch due := g.Cards.DueCount(drill.Now()); {
 		case total == 0:
 			status = "Ingen kort enno. Ta ein leksjon først."
 		case g.weeklyTestDue():
 			// once a week the card calls for the test
 			about, status = "", "Vekeprøva er klar"
 		case due == 0:
-			soonest, _ := g.cards.Soonest()
+			soonest, _ := g.Cards.Soonest()
 			status = "Ingenting no. Neste kort " + drill.InWords(soonest) + "."
 		default:
 			// the count says enough: the card is the call
@@ -321,14 +321,14 @@ func (g *core) cardText(i int) (about, status string) {
 	case homePerformance:
 		about = "Medaljene dine og det du forvekslar oftast."
 	case homeLessons:
-		about = g.programs[p].About
+		about = g.Programs[p].About
 	case homeFree:
-		about = drill.FreeAbout[g.groups[g.homeGroup].Kind]
-		if g.groups[g.homeGroup].Circle {
+		about = drill.FreeAbout[g.Groups[g.HomeGroup].Kind]
+		if g.Groups[g.HomeGroup].Circle {
 			about = drill.CircleFreeAbout
 		}
 	default:
-		about = g.groups[p].About
+		about = g.Groups[p].About
 	}
 	return
 }

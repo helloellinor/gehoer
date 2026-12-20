@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/voice"
@@ -19,8 +20,8 @@ import (
 func (g *Game) flashWords(text string, st voice.Style, at float64) {
 	// elsewhere: in the middle, a little below
 	var cx, cy float32 = look.ScreenWidth / 2, look.ScreenHeight * 0.62
-	switch g.screen {
-	case screenExercise:
+	switch g.Screen {
+	case commons.ScreenExercise:
 		// always the same spot by the staff, written from its left edge
 		x, y, w := g.flashSpot()
 		size := st.Size
@@ -31,7 +32,7 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 			rl.NewVector2(x+g.WidthIn(g.TitleFont, text, size)/2, y+g.CapHeight(g.TitleFont, size)/2))
 		g.juice.pops[len(g.juice.pops)-1].level = st.Level
 		return
-	case screenGameOver, screenReviewDone, screenResult:
+	case commons.ScreenGameOver, commons.ScreenReviewDone, commons.ScreenResult:
 		// one spot, centred like the rest of the screen: in the middle of the
 		// room between the rank panel and the buttons; a new flash takes it
 		// from the one before
@@ -57,7 +58,7 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 // made much smaller than asked (flashWords shrinks it to fit).
 func (g *Game) flashFits(text string, size float32) bool {
 	w := look.ScreenWidth - 2*look.Pad
-	if g.screen == screenExercise {
+	if g.Screen == commons.ScreenExercise {
 		_, _, w = g.flashSpot()
 	}
 	return g.WidthIn(g.TitleFont, text, size*0.8) <= w

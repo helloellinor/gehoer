@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/voice"
@@ -180,21 +181,21 @@ func (g *Game) pace() float64 {
 
 // startBlitz begins a new run of the game.
 func (g *Game) startBlitz() {
-	g.voice.Hush()
+	g.Voice.Hush()
 	g.program, g.lessonNo = -1, 0
 	g.mode = modeBlitz
 	g.kind = drill.KindInterval
 	g.blitz = blitz{lives: maxLives} // every run from level 1
-	if g.progress.BestLevel == 0 {
+	if g.Progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
-		g.progress.BestLevel = 1
+		g.Progress.BestLevel = 1
 		g.blitz.fresh = blitzChoices(0)
 	}
 	g.setBlitzLevel()
 	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
 	g.results = nil
 	g.startRun()
-	g.screen = screenExercise
+	g.Screen = commons.ScreenExercise
 	g.newQuestion()
 }
 
@@ -215,7 +216,7 @@ func (g *Game) blitzRight(now float64) {
 	b := &g.blitz
 	b.rights++
 	b.levelRights++
-	warm := inHeadStart(b.level, g.progress.BestLevel)
+	warm := inHeadStart(b.level, g.Progress.BestLevel)
 	if !warm && (b.levelRights < leastPerLevel ||
 		(b.levelRights < rightPerLevel &&
 			!b.spacing.Learnt(g.lesson.Choices))) {
@@ -231,7 +232,7 @@ func (g *Game) blitzRight(now float64) {
 	if b.lives < maxLives {
 		b.lives++
 	}
-	if inHeadStart(b.level, g.progress.BestLevel) {
+	if inHeadStart(b.level, g.Progress.BestLevel) {
 		// still in the head start: the title swells, nothing is said
 		b.levelAt = now
 		buzz(hapticTick)
@@ -253,10 +254,10 @@ func (g *Game) blitzRight(now float64) {
 	// a few words for the new level, in Knallbra's mood
 	g.speak("Nivå-ord", voice.Style{Color: look.Star, Size: 32, Down: -70,
 		Level: 2})
-	if b.level+1 > g.progress.BestLevel {
+	if b.level+1 > g.Progress.BestLevel {
 		// further than ever: the new intervals join the collection
-		g.progress.BestLevel = b.level + 1
-		g.progress.Save()
+		g.Progress.BestLevel = b.level + 1
+		g.Progress.Save()
 		b.fresh = append(b.fresh, b.news...)
 		for i, s := range b.news {
 			text, y := "Nytt: "+drill.Shapes[drill.KindInterval][s].Name, cy-60+float32(i)*50
@@ -277,7 +278,8 @@ func (g *Game) playNew(sh drill.Shape) {
 			g.Player.Load(t.midi)
 			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[drill.KindInterval], midi: t.midi})
 		}
-		g.voice.Until = at + float64(len(tones)-1)*toneGap[drill.KindInterval] + ringTime
+		gap := toneGap[drill.KindInterval]
+		g.Voice.Until = at + float64(len(tones)-1)*gap + ringTime
 	})
 }
 
@@ -309,9 +311,9 @@ func (g *Game) timeOut(now float64) {
 	// on the last life too, before the end board:
 	// the right one once more, after «Kjapp deg!», named as it plays, a word
 	// to a tone
-	at := now + max(0.4, g.voice.Ahead()+0.1)
+	at := now + max(0.4, g.Voice.Ahead()+0.1)
 	g.queue(g.q.tones, at)
-	g.voice.CancelTimed()
+	g.Voice.CancelTimed()
 	g.nameAsPlayed(g.shapeOf(g.q.choice).Name, g.q.tones, at, look.Right, false)
 	// like a wrong answer, it waits for Neste
 }
@@ -324,7 +326,7 @@ func (g *Game) blitzNext() {
 	g.schedule = g.schedule[:0]
 	if b.lives <= 0 {
 		b.over = true
-		g.endRun(screenGameOver)
+		g.endRun(commons.ScreenGameOver)
 		return
 	}
 	if b.pending {

@@ -46,7 +46,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 // with its key, esc, in its corner, as the other buttons show theirs: not
 // everyone knows Escape goes back. drawExerciseHead places it.
 func (g *core) escButton() control.Button {
-	return control.Button{Rect: g.escRect, Label: "‹", Key: "esc"}
+	return control.Button{Rect: g.EscRect, Label: "‹", Key: "esc"}
 }
 
 // lessonTitle is the lesson's title, with its program and number in front.
@@ -54,7 +54,8 @@ func (g *Game) lessonTitle() string {
 	if g.program < 0 {
 		return g.lesson.Title
 	}
-	return fmt.Sprintf("%s %d: %s", g.programs[g.program].Title, g.lessonNo+1, g.lesson.Title)
+	return fmt.Sprintf("%s %d: %s", g.Programs[g.program].Title,
+		g.lessonNo+1, g.lesson.Title)
 }
 
 // styleLabel names the mode button.
@@ -278,12 +279,12 @@ func (g *Game) macStatus(now float64) []macItem {
 		// no bar under it for the way to the record, as on the phone
 	}})
 	// the stars
-	stars := fmt.Sprint(g.progress.Stars)
+	stars := fmt.Sprint(g.Progress.Stars)
 	starsW := 2*r + 12 + g.WidthIn(g.DigitFont, stars, macDigits)
 	items = append(items, macItem{starsW, func(x, cy float32) {
 		f := swell(now-g.juice.starLandAt, 0.16)
 		macStarPos = rl.NewVector2(x+r, cy)
-		drawStarOf(x+r, cy, r*f, g.progress.Stars)
+		drawStarOf(x+r, cy, r*f, g.Progress.Stars)
 		num(stars, x+2*r+12, cy, 1, look.Ink)
 	}})
 	return items

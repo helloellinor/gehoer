@@ -67,7 +67,7 @@ func (g *Game) onRight(choice int, now float64) {
 	buzz(hapticTick)
 	// the praise came at once (above); then the name of what you heard,
 	// and with the name the interval's two tones sound together
-	at := max(now+g.voice.Ahead(), now+0.15)
+	at := max(now+g.Voice.Ahead(), now+0.15)
 	if g.circle() {
 		// the key named as its tonic chord sounds
 		g.nameCircle(at, look.Right)
@@ -248,7 +248,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	j.advanceAt = 0
 	// a dry knock at once, and he says it with it, short and hard, as the
 	// word flashes: whatever he was saying is cut off for it
-	g.voice.Hush()
+	g.Voice.Hush()
 	g.Click.Play()
 	g.speak(word, voice.Style{Color: look.Wrong, Size: 56, Down: -50})
 	// the last life's wrong answer is taught like any other: the end
@@ -263,7 +263,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 		// nothing to hear: he names what it was, as the staff shows it
 		g.speak(g.shapeOf(g.q.choice).Name,
 			voice.Style{Color: look.Right, Size: 40, Down: 60})
-	} else if g.chosen >= 0 && !g.progress.CompareOff {
+	} else if g.chosen >= 0 && !g.Progress.CompareOff {
 		// and then the difference is played
 		g.speak("Høyr skilnaden",
 			voice.Style{Color: look.Ink, Size: 32, Down: 60})
@@ -312,7 +312,7 @@ func (g *Game) onBonus(state int, now float64) {
 		buzz(hapticHeavy)
 		// he says so only when he has nothing else to say: after
 		// praise it would come long after the star
-		if !g.voice.Busy(now) {
+		if !g.Voice.Busy(now) {
 			g.speak("Stjerne!", voice.Style{Color: look.Star,
 				Size: 36, Down: -60})
 		}

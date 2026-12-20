@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
@@ -91,7 +92,7 @@ func (r *rhythm) hands() int {
 // rhythmBpm is the tempo r goes at, beats a minute: the one the player
 // chose for its stage, or the stage's own.
 func (g *core) rhythmBpm(r rhythm) float64 {
-	if bpm, ok := g.progress.RhythmBpm[r.tempoKey]; ok {
+	if bpm, ok := g.Progress.RhythmBpm[r.tempoKey]; ok {
 		return bpm
 	}
 	return r.stage.Bpm
@@ -108,14 +109,14 @@ func (r *rhythm) tempoScale() float64 { return 60 / r.beat / r.stage.Bpm }
 func (g *rhythmPage) setTempo(bpm float64) {
 	r := &g.rhythm
 	bpm = min(max(bpm, settings.RhythmBpmMin), settings.RhythmBpmMax)
-	if g.progress.RhythmBpm == nil {
-		g.progress.RhythmBpm = map[string]float64{}
+	if g.Progress.RhythmBpm == nil {
+		g.Progress.RhythmBpm = map[string]float64{}
 	}
-	g.progress.RhythmBpm[r.tempoKey] = bpm
+	g.Progress.RhythmBpm[r.tempoKey] = bpm
 	if bpm == r.stage.Bpm {
-		delete(g.progress.RhythmBpm, r.tempoKey)
+		delete(g.Progress.RhythmBpm, r.tempoKey)
 	}
-	g.progress.Save()
+	g.Progress.Save()
 	if r.state != rhythmDone && !r.replay {
 		g.playRhythm()
 	}
@@ -136,7 +137,7 @@ func (g *rhythmPage) takeTempo() {
 
 // startRhythm begins lesson n of program p (p < 0: free practice).
 func (g *Game) startRhythm(p, n int, listen bool) {
-	g.voice.Hush()
+	g.Voice.Hush()
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.program, g.lessonNo = p, n
@@ -146,7 +147,7 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 	r := rhythm{p: p, n: n, stage: free, step: drill.StepRead,
 		listen: listen, tempoKey: "fri"}
 	if p >= 0 {
-		prog := g.programs[p]
+		prog := g.Programs[p]
 		r.stage, r.step = drill.RhythmStages[prog.Stage], n
 		r.total = prog.Lessons[n].Questions
 		r.tempoKey = r.stage.Title
@@ -157,7 +158,7 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 	r.beat = 60 / g.rhythmBpm(r)
 	r.origin = look.Seconds() + 0.4
 	g.rhythm = r
-	g.screen = screenRhythm
+	g.Screen = commons.ScreenRhythm
 	g.nextRhythm()
 }
 
@@ -545,7 +546,7 @@ func (g *rhythmPage) clickRhythm(now float64) {
 func (g *rhythmPage) endRhythm() {
 	r := &g.rhythm
 	if r.p >= 0 && !r.listen {
-		g.progress.Record(g.programs[r.p].ID, r.n,
+		g.Progress.Record(g.Programs[r.p].ID, r.n,
 			100*r.right/r.total)
 	}
 	g.leaveRhythm()
@@ -556,9 +557,9 @@ func (g *rhythmPage) endRhythm() {
 func (g *rhythmPage) leaveRhythm() {
 	g.Player.Stop()
 	g.rhythm.cues = nil
-	g.screen = screenProgram
+	g.Screen = commons.ScreenProgram
 	if g.rhythm.p < 0 {
-		g.screen = screenHome
+		g.Screen = commons.ScreenHome
 	}
 }
 
@@ -580,10 +581,10 @@ func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 	r.tempoKey = r.stage.Title
 	r.beat = 60 / g.rhythmBpm(r)
 	r.origin, r.clicks = look.Seconds()+0.4, 0
-	if g.screen == screenRhythm && old.beat == r.beat {
+	if g.Screen == commons.ScreenRhythm && old.beat == r.beat {
 		r.origin, r.clicks = old.origin, old.clicks
 	} else {
-		g.voice.Hush()
+		g.Voice.Hush()
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 	}
@@ -593,7 +594,7 @@ func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 		r.step = drill.StepRead // nothing to swap: read it
 	}
 	g.rhythm = r
-	g.screen = screenRhythm
+	g.Screen = commons.ScreenRhythm
 	g.playRhythm()
 }
 

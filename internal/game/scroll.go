@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/look"
 
@@ -35,16 +36,16 @@ func coverAboveList() {
 }
 
 func (g *Game) updateScroll() {
-	switch g.screen {
-	case screenProgram:
+	switch g.Screen {
+	case commons.ScreenProgram:
 		rows := g.lessonRowsAt(0)
 		h := control.RowsHeight(rows) + look.Pad
-		g.list.Update(fmt.Sprint("program", g.group), h, listArea())
-	case screenSettings:
+		g.List.Update(fmt.Sprint("program", g.Group), h, listArea())
+	case commons.ScreenSettings:
 		rows := g.settingRowsAt(0)
 		h := control.RowsHeight(rows) + 3*look.Pad + 18*look.TextScale()
-		g.list.Update("settings", h, listArea())
+		g.List.Update("settings", h, listArea())
 	default:
-		g.list.Reset() // back on the page, the list starts at the top
+		g.List.Reset() // back on the page, the list starts at the top
 	}
 }

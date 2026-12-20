@@ -5,6 +5,7 @@ package game
 // minute of play. Answers are marked where they are logged (answer).
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/funnel"
 	"gehoer/internal/look"
 )
@@ -12,13 +13,13 @@ import (
 // screenNames are the screens as the funnel sends them; the server
 // turns them into words (cmd/server/funnel.go, screenWords).
 var screenNames = [...]string{
-	screenHome: "home", screenProgram: "program",
-	screenExercise: "exercise", screenResult: "result",
-	screenReviewDone: "review_done", screenStats: "stats",
-	screenCollection: "collection", screenGameOver: "game_over",
-	screenSettings: "settings", screenRhythm: "rhythm",
-	screenStep: "step", screenKeySig: "key_sig",
-	screenWeeklyTestAnswers: "weekly_test_answers",
+	commons.ScreenHome: "home", commons.ScreenProgram: "program",
+	commons.ScreenExercise: "exercise", commons.ScreenResult: "result",
+	commons.ScreenReviewDone: "review_done", commons.ScreenStats: "stats",
+	commons.ScreenCollection: "collection", commons.ScreenGameOver: "game_over",
+	commons.ScreenSettings: "settings", commons.ScreenRhythm: "rhythm",
+	commons.ScreenStep: "step", commons.ScreenKeySig: "key_sig",
+	commons.ScreenWeeklyTestAnswers: "weekly_test_answers",
 }
 
 // fpsSpan is how long the frames are counted for each mark, seconds.
@@ -26,8 +27,8 @@ const fpsSpan = 30
 
 // funnelNow is what the funnel has been told so far.
 var funnelNow struct {
-	told       bool   // a screen has been marked
-	shown      screen // the screen last marked
+	told       bool           // a screen has been marked
+	shown      commons.Screen // the screen last marked
 	from, last float64
 	frames     int
 }
@@ -37,9 +38,9 @@ var funnelNow struct {
 // the count again, so a hidden page does not count as slow.
 func (g *Game) markFunnel() {
 	f := &funnelNow
-	if !f.told || g.screen != f.shown {
-		f.told, f.shown = true, g.screen
-		funnel.Mark("screen:"+screenNames[g.screen], 0)
+	if !f.told || g.Screen != f.shown {
+		f.told, f.shown = true, g.Screen
+		funnel.Mark("screen:"+screenNames[g.Screen], 0)
 	}
 	now := look.Seconds()
 	switch {

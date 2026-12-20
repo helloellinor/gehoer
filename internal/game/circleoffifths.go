@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
@@ -32,9 +33,9 @@ func (g *Game) circle() bool {
 	}
 	if g.program < 0 {
 		// free practice on the circle's own page
-		return g.mode == modeFree && g.groups[g.group].Circle
+		return g.mode == modeFree && g.Groups[g.Group].Circle
 	}
-	return g.programs[g.program].Circle
+	return g.Programs[g.program].Circle
 }
 
 // circleMinor reports whether degree d is a minor key: 2, 3 and 6.
@@ -129,7 +130,7 @@ func (g *Game) circlePlace(d int) (place int, minor bool) {
 // circleRect is the room the circle has: the answers' panel on a
 // phone; on the Mac the right half over the piano (mac.go, macBlock).
 func (g *Game) circleRect() rl.Rectangle {
-	if g.screen == screenKeySig {
+	if g.Screen == commons.ScreenKeySig {
 		return g.keySigLayout().circle // keysignatures.go
 	}
 	if look.Touch && look.Portrait() {
@@ -270,9 +271,9 @@ func (g *Game) drawCircleGlow() {
 // openGroup opens home group p: its own home, with a card for each
 // program and one for free practice, the same on every page.
 func (g *Game) openGroup(p int) {
-	g.group = p
-	g.program = g.groups[p].Programs[0]
-	g.homeGroup = p
+	g.Group = p
+	g.program = g.Groups[p].Programs[0]
+	g.HomeGroup = p
 }
 
 // backPressed reports whether the way back is asked: esc, the back
@@ -283,14 +284,14 @@ func (g *core) backPressed() bool {
 
 // PreviewGroup opens the page of home group i.
 func (g *Game) PreviewGroup(i int) {
-	g.screen, g.homeGroup, g.atPerformance = screenHome, -1, false
+	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
 	g.openGroup(i)
 }
 
 // PreviewCircle opens the last circle lesson (the key moving), asked;
 // answered, a wrong answer.
 func (g *Game) PreviewCircle(answered bool) {
-	for p, prog := range g.programs {
+	for p, prog := range g.Programs {
 		if prog.Circle {
 			g.startLesson(p, len(prog.Lessons)-1)
 		}
@@ -304,7 +305,7 @@ func (g *Game) PreviewCircle(answered bool) {
 // compareCircle is the difference after a wrong answer: the key you
 // named, its cadence, then the right one's, each named.
 func (g *Game) compareCircle() {
-	t1 := look.Seconds() + max(0.8, g.voice.Ahead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
 	yours, ym := g.circleKey(g.chosen)
 	right, rm := g.circleKey(g.q.choice)
 	g.queueCadence(yours, ym, t1)

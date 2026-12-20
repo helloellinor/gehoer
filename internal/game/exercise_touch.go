@@ -181,7 +181,7 @@ func (g *Game) drawGoldRim(r rl.Rectangle, c look.Corners, now float64) {
 
 // drawStarChip shows the number of stars on a chip in the header.
 func (g *Game) drawStarChip(b control.Button) {
-	count := fmt.Sprint(g.progress.Stars)
+	count := fmt.Sprint(g.Progress.Stars)
 	const size, r = 30, 18
 	w := g.WidthIn(g.DigitFont, count, size) + 2*r + 12
 	b.Rect = g.starChipRect(b)
@@ -197,7 +197,7 @@ func (g *Game) drawStarChip(b control.Button) {
 	inR := max(b.Corners[1], b.Corners[2]) * (1 - 0.7071)
 	x := b.Rect.X + inL + (b.Rect.Width-inL-inR-w)/2
 	cy := b.Rect.Y + b.Rect.Height/2
-	drawStarOf(x+r, cy, r, g.progress.Stars)
+	drawStarOf(x+r, cy, r, g.Progress.Stars)
 	g.Digits(count, x+2*r+12, cy-size*look.TextScale()/2, size,
 		look.Ink)
 }

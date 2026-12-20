@@ -1,25 +1,8 @@
 package game
 
-import "gehoer/internal/control"
-
-// screen is where the game stands: the home screen, a lesson, a board.
-type screen int
-
-const (
-	screenHome screen = iota
-	screenProgram
-	screenExercise
-	screenResult
-	screenReviewDone
-	screenStats
-	screenCollection
-	screenGameOver
-	screenSettings
-	screenRhythm // the rhythm exercise (rhythm.go)
-	screenStep   // the tone ladder (wholehalfsteps.go)
-	screenKeySig // faste forteikn (keysignatures.go)
-	// the answers of a Vekeprøve (weeklytestanswers.go)
-	screenWeeklyTestAnswers
+import (
+	"gehoer/internal/commons"
+	"gehoer/internal/control"
 )
 
 // page is what a screen is made of. A new screen is one line in pages.
@@ -32,41 +15,41 @@ type page struct {
 
 // pages are all the screens, by their number.
 var pages = [...]page{
-	screenHome: {
+	commons.ScreenHome: {
 		update: (*Game).updateHome, draw: (*Game).drawHome},
-	screenProgram: {
+	commons.ScreenProgram: {
 		update: (*Game).updateProgram, draw: (*Game).drawProgram,
 		big: true, noSub: true},
-	screenExercise: {
+	commons.ScreenExercise: {
 		update: (*Game).updateExercise, draw: (*Game).drawExercise,
 		noSub: true},
-	screenResult: {
+	commons.ScreenResult: {
 		update: (*Game).updateLessonBoard, draw: (*Game).drawResult},
-	screenReviewDone: {
+	commons.ScreenReviewDone: {
 		update: (*Game).updateReviewDone,
 		draw:   (*Game).drawReviewDone},
-	screenStats: {
+	commons.ScreenStats: {
 		update: (*Game).leaveOnBack, draw: (*Game).drawStats,
 		big: true, noSub: true},
-	screenCollection: {
+	commons.ScreenCollection: {
 		update: (*Game).leaveOnBack,
 		draw:   (*Game).drawCollectionPage,
 		big:    true, noSub: true},
-	screenGameOver: {
+	commons.ScreenGameOver: {
 		update: (*Game).updateGameOver, draw: (*Game).drawGameOver},
-	screenSettings: {
+	commons.ScreenSettings: {
 		update: (*Game).updateSettings, draw: (*Game).drawSettings,
 		big: true, noSub: true},
-	screenRhythm: {
+	commons.ScreenRhythm: {
 		update: (*Game).updateRhythm, draw: (*Game).drawRhythm,
 		big: true, noSub: true},
-	screenStep: {
+	commons.ScreenStep: {
 		update: (*Game).updateStep, draw: (*Game).drawStep,
 		big: true, noSub: true},
-	screenKeySig: {
+	commons.ScreenKeySig: {
 		update: (*Game).updateKeySig, draw: (*Game).drawKeySig,
 		big: true, noSub: true},
-	screenWeeklyTestAnswers: {
+	commons.ScreenWeeklyTestAnswers: {
 		update: (*Game).updateWeeklyTestAnswers,
 		draw:   (*Game).drawWeeklyTestAnswers,
 		big:    true, noSub: true},
@@ -74,21 +57,21 @@ var pages = [...]page{
 
 // updateHome is the home screen, and a group's home under it.
 func (g *Game) updateHome() {
-	if g.atPerformance {
+	if g.AtPerformance {
 		// the Yting home: back to the home screen
 		if g.backPressed() {
-			g.atPerformance = false
+			g.AtPerformance = false
 			return
 		}
-	} else if g.homeGroup >= 0 {
+	} else if g.HomeGroup >= 0 {
 		// a group's home: back to the home screen
 		if g.backPressed() {
 			// a page back to its group, a group to home
-			g.homeGroup = g.groups[g.homeGroup].Under - 1
+			g.HomeGroup = g.Groups[g.HomeGroup].Under - 1
 			return
 		}
 	} else if control.Clicked(g.gearButton()) {
-		g.screen = screenSettings
+		g.Screen = commons.ScreenSettings
 		return
 	}
 	if g.updateNewer() {
@@ -112,18 +95,18 @@ func (g *Game) openHomeCard(i int) {
 			g.startReview()
 		}
 	case homeStats:
-		g.stats = g.cards.Statistics()
-		g.screen = screenStats
+		g.stats = g.Cards.Statistics()
+		g.Screen = commons.ScreenStats
 	case homeCollection:
-		g.screen = screenCollection
+		g.Screen = commons.ScreenCollection
 	case homePerformance:
-		g.atPerformance = true
+		g.AtPerformance = true
 	case homeLessons:
 		// a program of the group: its lessons
-		g.group, g.program = g.homeGroup, p
-		g.screen = screenProgram
+		g.Group, g.program = g.HomeGroup, p
+		g.Screen = commons.ScreenProgram
 	case homeFree:
-		g.group = g.homeGroup
+		g.Group = g.HomeGroup
 		g.startLesson(-1, 0)
 	default:
 		g.openGroup(p)
@@ -133,17 +116,17 @@ func (g *Game) openHomeCard(i int) {
 // updateProgram is the list of a program's lessons.
 func (g *Game) updateProgram() {
 	if g.backPressed() {
-		g.screen = screenHome
+		g.Screen = commons.ScreenHome
 		return
 	}
 	rows := g.pageRows()
 	for i, b := range g.lessonRows() {
 		r := rows[i]
 		switch {
-		case r.p >= 0 && g.list.Chosen(listenButton(b)):
+		case r.p >= 0 && g.List.Chosen(listenButton(b)):
 			g.startListen(r.p, r.n)
 			return
-		case g.list.Chosen(b) && g.lessonOpen(r.p, r.n):
+		case g.List.Chosen(b) && g.lessonOpen(r.p, r.n):
 			g.startLesson(r.p, r.n) // p = -1: free practice
 			return
 		}
@@ -162,6 +145,6 @@ func (g *Game) updateReviewDone() {
 // leaveOnBack is a screen with nothing to press but the way home.
 func (g *core) leaveOnBack() {
 	if enter() || g.backPressed() {
-		g.screen = screenHome
+		g.Screen = commons.ScreenHome
 	}
 }

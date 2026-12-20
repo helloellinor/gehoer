@@ -1,48 +1,28 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
-	"gehoer/internal/kit"
 	"gehoer/internal/localization"
-	"gehoer/internal/voice"
-	"time"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // core is what every screen shares: the kit, what is saved, and where
 // the game stands. A method on core cannot reach the exercise: its
 // question, its score, its schedule. Home, the settings, the
-// collection and the voice live here. Game has one, so g.progress
+// collection and the voice live here. Game has one, so g.Progress
 // and the rest are reached as before.
+//
+// The shared state itself is commons.State, in a package of its own;
+// core adds what is still the game's own: the medals' record and the
+// home screen's cached layout.
 type core struct {
-	kit.Kit
+	commons.State
 
-	programs []drill.Program
-	groups   []drill.Group // the home cards with programs
-	progress *drill.Progress
-	cards    *drill.CardStore
 	// mastery: every answer to each shape, for the medals (collection.go)
 	mastery map[string]*mastery
 
-	screen screen
-	list   control.List // the scrolling rows of a menu page (scroll.go)
-	group  int          // the group whose page is open
-	// homeGroup: the group whose own home shows its programs as
-	// cards, or -1 for the home screen itself
-	homeGroup int
-	// atPerformance: the Yting home is open, with Samling and Tal as cards
-	atPerformance bool
-	// escRect: the Mac's back button, under the title (escButton)
-	escRect rl.Rectangle
-
-	voice    voice.Voice  // the voice that reads out the big moments
 	homeSnap homeSnapshot // cached home-card layout and text
-
-	// dayBegan: when today's first right answer was given, the time of
-	// day the reminder rings at (reminder.go)
-	dayBegan time.Time
 }
 
 type homeSnapshot struct {
@@ -93,15 +73,15 @@ func (g *Game) wire() *Game {
 // practice) is rhythm.
 func (g *core) rhythmAt(p int) bool {
 	if p < 0 {
-		return g.groups[g.group].Kind == drill.KindRhythm
+		return g.Groups[g.Group].Kind == drill.KindRhythm
 	}
-	return g.programs[p].Kind == drill.KindRhythm
+	return g.Programs[p].Kind == drill.KindRhythm
 }
 
 // silent reports whether the open program is read in silence: the notes
 // are shown and nothing sounds until the answer (intervallbestemmelse).
 func (g *Game) silent() bool {
-	return g.program >= 0 && g.programs[g.program].Silent
+	return g.program >= 0 && g.Programs[g.program].Silent
 }
 
 // shown reports whether the notes may be written before the answer: the

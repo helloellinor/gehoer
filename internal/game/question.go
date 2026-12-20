@@ -3,6 +3,7 @@ package game
 import (
 	"math/rand"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 )
@@ -39,10 +40,10 @@ func (g *Game) bass() bool {
 	if g.mode == modeBlitz {
 		return g.blitz.bass // drawn for each question
 	}
-	if g.screen == screenStep {
+	if g.Screen == commons.ScreenStep {
 		return g.step.bass // the ladder's lesson or draw
 	}
-	return g.program >= 0 && g.programs[g.program].Bass
+	return g.program >= 0 && g.Programs[g.program].Bass
 }
 
 // shift is how far the tones are moved down for the clef in use.
@@ -250,13 +251,14 @@ func (g *Game) askOn(choice, root int) {
 	g.replays = 0
 	g.bonus = bonus{}
 	g.juice.advanceAt = 0
-	g.voice.CancelTimed() // names still to come from the last comparison belong to it
+	// names still to come from the last comparison belong to it
+	g.Voice.CancelTimed()
 	g.blitz.timedOut = false
 	g.maybeGold()
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
 	g.askedAt = look.Seconds()
-	if ahead := g.voice.Ahead(); ahead > 0 {
+	if ahead := g.Voice.Ahead(); ahead > 0 {
 		g.askedAt += ahead + 0.3
 	}
 	g.unlockAt = g.askedAt + g.duration(tones) + answerPause

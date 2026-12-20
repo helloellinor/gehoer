@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"slices"
 	"testing"
 	"time"
@@ -62,7 +63,7 @@ func TestPlatformAsked(t *testing.T) {
 	}
 
 	g := new(Game).wire()
-	g.screen = screenSettings // a screen to go back from
+	g.Screen = commons.ScreenSettings // a screen to go back from
 	g.offerBack()
 	g.offerBack() // the same again: the platform is not told twice
 	if want := []bool{true}; !slices.Equal(f.wantBack, want) {

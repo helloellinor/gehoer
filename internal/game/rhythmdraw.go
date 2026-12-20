@@ -25,7 +25,7 @@ func (g *rhythmPage) drawRhythm() {
 	if r.cardID != "" {
 		title = "Gjentaking"
 	} else if r.p >= 0 {
-		title = g.programs[r.p].Lessons[r.n].Title
+		title = g.Programs[r.p].Lessons[r.n].Title
 	}
 	if look.Touch {
 		g.drawMenuHeader(title, "", true)
@@ -334,7 +334,7 @@ var previewBars = [][2][]int{
 // PreviewRhythm opens a rhythm lesson of stage st at its step: asked,
 // or answered with one stroke out of time. The click stands still.
 func (g *Game) PreviewRhythm(st, step int, answered bool) {
-	for p, prog := range g.programs {
+	for p, prog := range g.Programs {
 		if prog.Kind == drill.KindRhythm && prog.Stage == st {
 			g.startRhythm(p, step, false)
 		}

@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/kit"
@@ -112,14 +113,14 @@ func (g *Game) scoreKey() string {
 	case g.program < 0:
 		return "fri"
 	}
-	return drill.LessonKey(g.programs[g.program].ID, g.lessonNo)
+	return drill.LessonKey(g.Programs[g.program].ID, g.lessonNo)
 }
 
 // startRun clears the score for a new lesson or session.
 func (g *Game) startRun() {
 	key := g.scoreKey()
-	g.juice = juice{key: key, best: g.progress.Scores[key],
-		xpStart: g.progress.XP}
+	g.juice = juice{key: key, best: g.Progress.Scores[key],
+		xpStart: g.Progress.XP}
 	g.board = board{}
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
@@ -161,7 +162,7 @@ func (g *Game) gainQuiet(points int, x, y float32,
 	j := &g.juice
 	j.score += points
 	j.gainAt = now
-	g.progress.XP += points
+	g.Progress.XP += points
 	// the points rise in the mood of their luck (set by onRight)
 	lv := j.gainLevel
 	j.chipLevel = lv // and the score chip beats in it
@@ -182,8 +183,8 @@ func (g *Game) gainQuiet(points int, x, y float32,
 		g.blitz.chased = true
 		line, onStart = "Rekordjakt", nil
 	}
-	if !g.progress.RecordScore(j.key, j.score) {
-		g.progress.Save()
+	if !g.Progress.RecordScore(j.key, j.score) {
+		g.Progress.Save()
 	}
 	return
 }
@@ -237,7 +238,7 @@ func grow(r rl.Rectangle, f float32) rl.Rectangle {
 func (g *Game) shakeOffset(now float64) rl.Vector2 {
 	const length = 0.4
 	since := now - g.juice.shakeAt
-	if g.screen != screenExercise || g.juice.shakeAt == 0 ||
+	if g.Screen != commons.ScreenExercise || g.juice.shakeAt == 0 ||
 		since > length {
 		return rl.Vector2{}
 	}
@@ -250,7 +251,8 @@ func (g *Game) shakeOffset(now float64) rl.Vector2 {
 func (g *Game) joltOffset(now float64) rl.Vector2 {
 	const length = 0.45
 	since := now - g.juice.joltAt
-	if g.screen != screenExercise || g.juice.joltAt == 0 || since > length {
+	if g.Screen != commons.ScreenExercise || g.juice.joltAt == 0 ||
+		since > length {
 		return rl.Vector2{}
 	}
 	t := since / length

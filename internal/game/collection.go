@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/files"
 	"gehoer/internal/look"
@@ -213,7 +214,7 @@ func loadMastery(c *drill.CardStore) (out map[string]*mastery,
 // it once was.
 func (g *core) medal(k drill.Kind, shape int, bass bool) int {
 	key := medalKey(k, shape, bass)
-	level := g.progress.Medals[key]
+	level := g.Progress.Medals[key]
 	if m := g.mastery[key]; m != nil {
 		level = max(level, medalOf(*m))
 	}
@@ -241,11 +242,11 @@ func (g *Game) countMastery(k drill.Kind, shape int, bass, right bool) {
 	if after <= before {
 		return
 	}
-	if g.progress.Medals == nil {
-		g.progress.Medals = map[string]int{}
+	if g.Progress.Medals == nil {
+		g.Progress.Medals = map[string]int{}
 	}
-	g.progress.Medals[key] = after
-	g.progress.Save()
+	g.Progress.Medals[key] = after
+	g.Progress.Save()
 	name := drill.HeardOf(drill.Kind(k))[shape].Name
 	if bass {
 		// in the bass clef the medal is the clef's own, for all its
@@ -461,22 +462,24 @@ func (g *core) drawMedalRow(x, y, size, maxW, bottom float32, ink rl.Color) {
 
 // PreviewCollection opens the collection with some medals won.
 func (g *Game) PreviewCollection() {
-	g.progress.Medals = map[string]int{}
+	g.Progress.Medals = map[string]int{}
 	won := map[drill.Kind][]int{drill.KindInterval: {3, 3, 2, 3, 1, 0, 3, 2, 1, 0, 0, 3}, drill.KindChord: {3, 2, 1, 0, 1}, drill.KindScale: {2, 1}}
 	for k, levels := range won {
 		for s, l := range levels {
 			if l > 0 {
-				g.progress.Medals[medalKey(k, s, false)] = l
+				g.Progress.Medals[medalKey(k, s, false)] = l
 			}
 		}
 	}
 	for s := range drill.HeardOf(drill.KindInterval) {
-		g.progress.Medals[medalKey(drill.KindInterval, s, true)] = medalBronze // the bass clef's: bronze for all
+		// the bass clef's: bronze for all
+		g.Progress.Medals[medalKey(drill.KindInterval, s, true)] =
+			medalBronze
 	}
-	g.screen = screenCollection
+	g.Screen = commons.ScreenCollection
 }
 
 // PreviewHome goes back to the home screen.
 func (g *Game) PreviewHome() {
-	g.screen, g.homeGroup, g.atPerformance = screenHome, -1, false
+	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
 }

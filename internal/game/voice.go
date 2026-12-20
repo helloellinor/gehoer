@@ -19,7 +19,7 @@ func (g *Game) say(text string, onStart ...func()) {
 // speak queues a line in the language shown, said unless the voice is
 // off (voice.Speak).
 func (g *core) speak(text string, st voice.Style, onStart ...func()) {
-	g.voice.Speak(g.Tongue, g.progress.VoiceOff, praise.RankNames, text, st,
+	g.Voice.Speak(g.Tongue, g.Progress.VoiceOff, praise.RankNames, text, st,
 		onStart...)
 }
 
@@ -27,7 +27,7 @@ func (g *core) speak(text string, st voice.Style, onStart ...func()) {
 // parts if it does not fit (voice.FlashSaid).
 func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
 	fits := g.flashFits(text, st.Size)
-	g.voice.FlashSaid(text, st, now, length, fits,
+	g.Voice.FlashSaid(text, st, now, length, fits,
 		func(part string, share float64) {
 			g.flashWords(part, st, now)
 			g.holdFlash(share)
@@ -36,7 +36,7 @@ func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
 
 // updateVoice starts the next line when the last one is done.
 func (g *Game) updateVoice(now float64) {
-	g.voice.Update(now, g.flashSaid)
+	g.Voice.Update(now, g.flashSaid)
 }
 
 // VoiceLines gives every line in both languages, for making the files.

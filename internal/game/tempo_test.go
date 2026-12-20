@@ -13,7 +13,7 @@ import (
 // the stage's own again leaves no choice kept.
 func TestRhythmTempo(t *testing.T) {
 	g := new(Game).wire()
-	g.progress = &drill.Progress{} // no path: nothing is written
+	g.Progress = &drill.Progress{} // no path: nothing is written
 	st, other := drill.RhythmStages[0], drill.RhythmStages[1]
 	g.rhythm = rhythm{stage: st, tempoKey: st.Title, beat: 60 / st.Bpm,
 		state: rhythmDone}
@@ -52,7 +52,7 @@ func TestRhythmTempo(t *testing.T) {
 			settings.RhythmBpmMin)
 	}
 	g.setTempo(st.Bpm)
-	if _, kept := g.progress.RhythmBpm[st.Title]; kept {
+	if _, kept := g.Progress.RhythmBpm[st.Title]; kept {
 		t.Errorf("the stage's own tempo kept as a choice")
 	}
 }

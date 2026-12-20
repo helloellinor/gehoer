@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
 	"gehoer/internal/look"
@@ -20,7 +21,7 @@ import (
 // staffWidth is the length of the staff: room for the clef and the notes.
 func (g *Game) staffWidth() float32 {
 	const lead = 170
-	if g.screen == screenStep || g.screen == screenKeySig {
+	if g.Screen == commons.ScreenStep || g.Screen == commons.ScreenKeySig {
 		return honestWidth // the tone ladder's scale, C4..C5
 	}
 	width := float32(440)
