@@ -84,10 +84,11 @@ func (g *Game) startCompare() {
 
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	g.voice.CancelTimed()            // the names of an earlier comparison would come out of step
+	// the names of an earlier comparison would come out of step
+	g.Voice.CancelTimed()
 	g.piano.litUntil = [24]float64{} // no gold left from an earlier one
 	// the difference begins once he has said «Høyr skilnaden» (queued just before)
-	t1 := look.Seconds() + max(0.8, g.voice.Ahead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
 	// each shape is given its time to ring, and its name its time to be
 	// said: a chord's or a scale's name, said whole as it starts, is longer
 	// than the chord, and the next must not come over it
@@ -119,10 +120,10 @@ func (g *Game) sayLength(name string) float64 {
 	if g.kind == drill.KindInterval && g.style != drill.StyleTogether {
 		return 0
 	}
-	if g.progress.VoiceOff {
+	if g.Progress.VoiceOff {
 		return 0
 	}
-	if c := g.voice.Sound(g.Tongue, g.Tr(name), 0); c != nil {
+	if c := g.Voice.Sound(g.Tongue, g.Tr(name), 0); c != nil {
 		return c.Length
 	}
 	return 0
@@ -154,7 +155,7 @@ func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Colo
 			w = voice.FallWord(w, j, len(words))
 		}
 		t := at + float64(j)*toneGap[g.kind]
-		if s := g.voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
+		if s := g.Voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
 			t += g.Player.Onset(played[j].midi) - s.Onset
 		}
 		g.speak(w, voice.Style{At: max(t, now), NoText: true})

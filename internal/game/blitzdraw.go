@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -103,8 +104,8 @@ func (g *Game) updateGameOver() {
 	}
 	switch {
 	case escape() || control.Pressed(home):
-		g.voice.Hush()
-		g.screen = screenHome
+		g.Voice.Hush()
+		g.Screen = commons.ScreenHome
 	case enter() || keyHit(rl.KeySpace) || control.Pressed(again):
 		g.startBlitz()
 	}

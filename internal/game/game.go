@@ -5,6 +5,7 @@ package game
 import (
 	"time"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
@@ -53,11 +54,11 @@ type buttonsKey struct {
 }
 
 // Game is the whole application. It is put together from parts, each
-// embedded, so g.answered and g.progress are reached as before:
+// embedded, so g.answered and g.Progress are reached as before:
 //
 //   - core is what every screen shares, home and settings and the
-//     rest (core.go). It is kept apart from the exercise on purpose:
-//     a later step takes it out of Game.
+//     rest (core.go). Its state is commons.State, in a package of
+//     its own, so the screens can later move out of game too.
 //   - statsPage and rhythmPage are screens with a run of their own.
 //   - the parts after them are the exercise: a lesson, gjentaking,
 //     free practice, the game with lives, Vekeprøve.
@@ -230,10 +231,10 @@ func New(p Platform) *Game {
 	FitScreen() // with the platform's window
 
 	g := new(Game).wire()
-	g.progress = drill.LoadProgress()
+	g.Progress = drill.LoadProgress()
 	g.Tongue = drill.SystemLanguage() // until one is chosen in the game
-	if g.progress.Lang != "" {
-		g.Tongue = localization.LanguageNamed(g.progress.Lang)
+	if g.Progress.Lang != "" {
+		g.Tongue = localization.LanguageNamed(g.Progress.Lang)
 	}
 	g.Renderer = renderer.NewRaylibRenderer()
 	g.Buffer = renderer.NewCommandBuffer()
@@ -245,13 +246,13 @@ func New(p Platform) *Game {
 	TapNow = g.soundNow
 	SlideNow = g.slideNow
 	g.intro.WithSound(g.Player)  // the loading picture's scale sounds
-	buzzOff = g.progress.BuzzOff // the setting, from last time
+	buzzOff = g.Progress.BuzzOff // the setting, from last time
 	drill.BuildShapes(g.Loc)
-	g.cards = drill.LoadCards()
-	g.mastery, g.dayBegan = loadMastery(g.cards)
-	g.programs = drill.BuildPrograms()
-	g.groups = drill.BuildGroups(g.programs)
-	g.homeGroup = -1
+	g.Cards = drill.LoadCards()
+	g.mastery, g.DayBegan = loadMastery(g.Cards)
+	g.Programs = drill.BuildPrograms()
+	g.Groups = drill.BuildGroups(g.Programs)
+	g.HomeGroup = -1
 	g.intro.Loading(0.25)
 
 	font, err := musicfont.LoadMusicFont("external/smufl",
@@ -341,8 +342,8 @@ func (g *Game) Run() {
 		now := look.Seconds()
 		// the rhythm screen's click goes on as long as it is open,
 		// handed out frame by frame (clickRhythm)
-		return len(g.schedule) > 0 || g.voice.Until > now ||
-			g.listenAt > now || g.screen == screenRhythm
+		return len(g.schedule) > 0 || g.Voice.Until > now ||
+			g.listenAt > now || g.Screen == commons.ScreenRhythm
 	}
 	ticking = func() bool { return g.deadline() > look.Seconds() }
 	loop(func() {
@@ -355,7 +356,7 @@ func (g *Game) Run() {
 			g.intro.Frame()
 			return
 		}
-		if g.screen == screenExercise {
+		if g.Screen == commons.ScreenExercise {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
 			look.Part("piano")
@@ -379,7 +380,7 @@ func (g *Game) syncChoiceButtons() {
 		kind:     g.kind,
 		program:  g.program,
 		lessonNo: g.lessonNo,
-		group:    g.group,
+		group:    g.Group,
 		choices:  len(g.lesson.Choices),
 		circle:   g.circle(),
 		editing:  g.editing,
@@ -393,30 +394,30 @@ func (g *Game) syncChoiceButtons() {
 }
 
 func (g *Game) Update() {
-	g.progress.BeginBatch()
-	defer g.progress.EndBatch()
+	g.Progress.BeginBatch()
+	defer g.Progress.EndBatch()
 	thwocked = false  // a new frame: the next press may sound
 	defer keyThwock() // a key down sounds: thwock if taken, else Basso
 	readBack()
 	defer g.offerBack()
 	if platform.ReviewAsked != nil && platform.ReviewAsked() &&
-		!(g.screen == screenExercise && g.mode == modeReview) {
+		!(g.Screen == commons.ScreenExercise && g.mode == modeReview) {
 		// straight to gjentaking, from wherever the game stood; one going
 		// on already is left to go on
-		g.voice.Hush()
+		g.Voice.Hush()
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 		if g.reviewReady() {
 			g.startReview()
 		} else {
 			// nothing due after all: the home screen says when
-			g.screen = screenHome
+			g.Screen = commons.ScreenHome
 		}
 	}
 	g.Player.Update()
 	g.updateVoice(look.Seconds())
 	control.BeginFrame() // this frame's fingers, clicks and keys
 	g.updateScroll()
-	pages[g.screen].update(g) // the screen's own part (screens.go)
+	pages[g.Screen].update(g) // the screen's own part (screens.go)
 	g.markFunnel()            // where the player has come (funnel.go)
 }

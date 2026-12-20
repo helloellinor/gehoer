@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/engraver"
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
@@ -31,7 +32,7 @@ var (
 // that are read (Program.Signs).
 func (g *Game) signs() bool {
 	return g.circle() && g.program >= 0 &&
-		g.programs[g.program].Signs[g.lessonNo]
+		g.Programs[g.program].Signs[g.lessonNo]
 }
 
 // circleSigns is how many signs the keys at place have: sharps as a
@@ -74,17 +75,17 @@ func (g *Game) drawSigns(buf *renderer.CommandBuffer, x, staffY float32,
 
 // PreviewCircleList opens the circle's lesson list.
 func (g *Game) PreviewCircleList() {
-	for p, prog := range g.programs {
+	for p, prog := range g.Programs {
 		if prog.Circle {
 			g.program = p
 		}
 	}
-	for i, gr := range g.groups {
+	for i, gr := range g.Groups {
 		if gr.Circle {
-			g.group = i
+			g.Group = i
 		}
 	}
-	g.screen = screenProgram
+	g.Screen = commons.ScreenProgram
 }
 
 // PreviewCircleCompare opens a wrong answer on the circle while the
@@ -102,7 +103,7 @@ func (g *Game) PreviewCircleCompare(part int) {
 
 // PreviewCircleSigns opens the first circle lesson that is read.
 func (g *Game) PreviewCircleSigns() {
-	for p, prog := range g.programs {
+	for p, prog := range g.Programs {
 		for n := range prog.Lessons {
 			if prog.Circle && prog.Signs[n] {
 				g.startLesson(p, n)

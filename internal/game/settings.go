@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/kit"
@@ -24,8 +25,8 @@ func (g *core) toggleLang() {
 		}
 	}
 	kit.ForgetLines() // lines broken in the language before
-	g.progress.Lang = g.Tongue.Name
-	g.progress.Save()
+	g.Progress.Lang = g.Tongue.Name
+	g.Progress.Save()
 }
 
 // The buttons of the home header, and the settings page behind the gear.
@@ -37,8 +38,10 @@ func (g *core) toggleLang() {
 func (g *core) homeColumn() (info, gear rl.Rectangle) {
 	h, _ := g.homeHeader()
 	chipH := h.back.Rect.Height
-	stars := g.WidthIn(g.DigitFont, fmt.Sprint(g.progress.Stars), 30) + 2*18 + 12
-	streak := g.WidthIn(g.DigitFont, fmt.Sprint(max(g.progress.StreakDays, 10)), 30) + 52
+	stars := g.WidthIn(g.DigitFont, fmt.Sprint(g.Progress.Stars), 30) +
+		2*18 + 12
+	streak := g.WidthIn(g.DigitFont,
+		fmt.Sprint(max(g.Progress.StreakDays, 10)), 30) + 52
 	w := max(stars, streak) + 2*look.Pad
 	// up in the top right corner, as far from the top as from the side, its
 	// corner round with the screen's (but never up under the status bar)
@@ -101,7 +104,7 @@ func (g *core) drawGear() {
 // drawInfoChip draws the stars and the streak as one chip with two rows;
 // its bottom edge is the day's goal.
 func (g *core) drawInfoChip(r rl.Rectangle) {
-	p := g.progress
+	p := g.Progress
 	p.RollDay()
 	c := look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}
 	material.DrawPuffy(r, c, look.KeyFill, false)
@@ -144,7 +147,9 @@ func (g *core) drawInfoChip(r rl.Rectangle) {
 
 // settingRows are the rows of the settings page.
 // They follow the lesson list's pattern (lessonlist.go, rowControl).
-func (g *core) settingRows() []control.Button { return g.settingRowsAt(g.list.Off()) }
+func (g *core) settingRows() []control.Button {
+	return g.settingRowsAt(g.List.Off())
+}
 
 // settingRowsAt lays out the rows pushed up by off (with fingers they
 // scroll, as the lessons do: scroll.go).
@@ -177,15 +182,15 @@ func (g *core) settingValue(i int) string {
 	case 0:
 		return g.Tongue.Label
 	case 1:
-		return on(!g.progress.VoiceOff)
+		return on(!g.Progress.VoiceOff)
 	case 2:
-		return on(!g.progress.BuzzOff)
+		return on(!g.Progress.BuzzOff)
 	case 4:
-		return on(!g.progress.CompareOff)
+		return on(!g.Progress.CompareOff)
 	case 5:
-		return on(!g.progress.KeyNamesOff)
+		return on(!g.Progress.KeyNamesOff)
 	}
-	return on(!g.progress.RemindOff)
+	return on(!g.Progress.RemindOff)
 }
 
 func (g *core) drawSettings() {
@@ -201,7 +206,7 @@ func (g *core) drawSettings() {
 	}
 	rows := g.settingRows()
 	for i, b := range rows {
-		over := control.Hovered(b) && !g.list.Scrolling()
+		over := control.Hovered(b) && !g.List.Scrolling()
 		fill := look.ButtonFill
 		if over {
 			fill = look.HoverFill
@@ -246,51 +251,51 @@ var Version string
 
 func (g *core) updateSettings() {
 	if g.backPressed() {
-		g.screen = screenHome
+		g.Screen = commons.ScreenHome
 		return
 	}
 	for i, b := range g.settingRows() {
-		if !g.list.Chosen(b) {
+		if !g.List.Chosen(b) {
 			continue
 		}
 		switch i {
 		case 0:
 			g.toggleLang()
 		case 1:
-			g.progress.VoiceOff = !g.progress.VoiceOff
-			if g.progress.VoiceOff {
-				g.voice.Hush()
+			g.Progress.VoiceOff = !g.Progress.VoiceOff
+			if g.Progress.VoiceOff {
+				g.Voice.Hush()
 			}
 		case 2:
-			g.progress.BuzzOff = !g.progress.BuzzOff
-			buzzOff = g.progress.BuzzOff
+			g.Progress.BuzzOff = !g.Progress.BuzzOff
+			buzzOff = g.Progress.BuzzOff
 			buzz(hapticTick) // so you feel it come back
 		case 3:
-			g.progress.RemindOff = !g.progress.RemindOff
-			g.progress.Save()
+			g.Progress.RemindOff = !g.Progress.RemindOff
+			g.Progress.Save()
 			g.scheduleReminder()
 		case 4:
-			g.progress.CompareOff = !g.progress.CompareOff
+			g.Progress.CompareOff = !g.Progress.CompareOff
 		case 5:
-			g.progress.KeyNamesOff = !g.progress.KeyNamesOff
+			g.Progress.KeyNamesOff = !g.Progress.KeyNamesOff
 		}
-		g.progress.Save()
+		g.Progress.Save()
 	}
 }
 
 // PreviewSettings opens the settings page.
-func (g *Game) PreviewSettings() { g.screen = screenSettings }
+func (g *Game) PreviewSettings() { g.Screen = commons.ScreenSettings }
 
 // reviewReady reports whether any card is due, or Vekeprøve, so
 // repetition can start.
 func (g *core) reviewReady() bool {
-	return g.cards.DueCount(drill.Now()) > 0 || g.weeklyTestDue()
+	return g.Cards.DueCount(drill.Now()) > 0 || g.weeklyTestDue()
 }
 
 // PreviewReview opens a gjentaking session with two cards answered.
 func (g *Game) PreviewReview() {
 	// this week's Vekeprøve taken: the cards, not the test
-	g.progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
+	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	g.unlockAt = 0
 	g.answer(g.q.choice)
@@ -302,9 +307,9 @@ func (g *Game) PreviewReview() {
 // PreviewReviewDone plays the session to its end, mostly right, and shows
 // its score board once it has counted.
 func (g *Game) PreviewReviewDone() {
-	g.progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
+	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
-	for i := 0; g.screen == screenExercise; i++ {
+	for i := 0; g.Screen == commons.ScreenExercise; i++ {
 		g.unlockAt = 0
 		c := g.q.choice
 		if i == 3 {

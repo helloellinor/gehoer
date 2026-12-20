@@ -4,6 +4,7 @@ import (
 	"math/rand"
 	"sort"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
@@ -52,7 +53,7 @@ type weeklyTest struct {
 // a card in the treble clef that is told apart by ear.
 func (g *core) weeklyTestShapes() []int {
 	var out []int
-	for _, s := range g.cards.Known(drill.KindInterval, false, false) {
+	for _, s := range g.Cards.Known(drill.KindInterval, false, false) {
 		if s < drill.Heard {
 			out = append(out, s)
 		}
@@ -64,7 +65,7 @@ func (g *core) weeklyTestShapes() []int {
 // last, and at least two intervals known, so there is a choice.
 func (g *core) weeklyTestDue() bool {
 	return len(g.weeklyTestShapes()) >= 2 &&
-		g.progress.WeeklyTestDue(drill.Now(), weeklyTestDays)
+		g.Progress.WeeklyTestDue(drill.Now(), weeklyTestDays)
 }
 
 // startWeeklyTest begins the test in a gjentaking session.
@@ -77,7 +78,7 @@ func (g *Game) startWeeklyTest() {
 	g.reviewTotal = len(shapes)
 	// its own record, so a test does not set gjentaking's
 	g.juice.key = "weeklyTest"
-	g.juice.best = g.progress.Scores[g.juice.key]
+	g.juice.best = g.Progress.Scores[g.juice.key]
 	g.askWeeklyTest()
 }
 
@@ -86,7 +87,7 @@ func (g *Game) askWeeklyTest() {
 	t := &g.weeklyTest
 	g.kind, g.style = drill.KindInterval, drill.StyleUp
 	g.reviewBass, g.reviewCircle = false, false
-	g.screen = screenExercise
+	g.Screen = commons.ScreenExercise
 	choices := append([]int(nil), t.shapes...)
 	sort.Ints(choices)
 	g.lesson = drill.Lesson{Title: "Vekeprøve", Keys: true,
@@ -134,19 +135,19 @@ func (g *Game) endWeeklyTest() {
 			g.right++
 		}
 	}
-	t.last, t.hadLast = g.progress.LastWeeklyTest()
+	t.last, t.hadLast = g.Progress.LastWeeklyTest()
 	answers := make([]drill.WeeklyTestAnswer, len(t.chosen))
 	for i, c := range t.chosen {
 		answers[i] = drill.WeeklyTestAnswer{Asked: t.shapes[i],
 			Chosen: c}
 	}
-	g.progress.RecordWeeklyTest(answers)
+	g.Progress.RecordWeeklyTest(answers)
 	t.lit = -1
 	g.gainQuiet(praise.BasePoints*g.right, look.ScreenWidth/2, 300,
 		look.Seconds())
 	t.on, t.done = false, true
 	g.scheduleReminder()
-	g.endRun(screenReviewDone)
+	g.endRun(commons.ScreenReviewDone)
 	// after the board is up, as endRun hushes: «Dagens mål!» and a
 	// new medal may be said over it
 	for i, r := range t.right {

@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
@@ -84,7 +85,7 @@ func (g *Game) playWeeklyTestAnswer(i int) {
 		}
 		return 0
 	}
-	g.voice.Hush()
+	g.Voice.Hush()
 	g.askOn(index(t.shapes[i]), -1)
 	g.answered, g.chosen = true, index(t.chosen[i])
 	if !t.right[i] {
@@ -153,11 +154,11 @@ func (g *Game) drawWeeklyTestAnswers() {
 func (g *Game) updateWeeklyTestAnswers() {
 	g.soundSchedule() // a row's tones, as they come
 	if g.backPressed() {
-		g.voice.Hush()
+		g.Voice.Hush()
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 		g.compare = nil
-		g.screen = screenReviewDone // back to the board
+		g.Screen = commons.ScreenReviewDone // back to the board
 		return
 	}
 	for i, b := range g.weeklyTestAnswerRows() {
@@ -172,9 +173,9 @@ func (g *Game) updateWeeklyTestAnswers() {
 // of them missed, and shows its board (cmd/preview).
 func (g *Game) PreviewWeeklyTestBoard() {
 	for s := drill.V2; s <= drill.R8; s++ {
-		g.cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: s})
+		g.Cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: s})
 	}
-	g.progress.WeeklyTests = nil // due, whatever was taken before
+	g.Progress.WeeklyTests = nil // due, whatever was taken before
 	g.startReview()
 	for i := 0; g.weeklyTest.on; i++ {
 		g.unlockAt = 0
@@ -191,5 +192,5 @@ func (g *Game) PreviewWeeklyTestBoard() {
 func (g *Game) PreviewWeeklyTestAnswers() {
 	g.PreviewWeeklyTestBoard()
 	g.weeklyTest.lit = -1
-	g.screen = screenWeeklyTestAnswers
+	g.Screen = commons.ScreenWeeklyTestAnswers
 }

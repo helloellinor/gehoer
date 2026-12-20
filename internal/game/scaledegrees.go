@@ -267,13 +267,13 @@ func (g *Game) compareDegree() {
 	g.wayNotes = nil
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	g.voice.CancelTimed()
+	g.Voice.CancelTimed()
 	g.piano.litUntil = [24]float64{}
 	if g.circle() {
 		g.compareCircle()
 		return
 	}
-	t1 := look.Seconds() + max(0.8, g.voice.Ahead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
 	yours := g.degreeTones(g.chosen, g.q.root)[1]
 	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
 	end := g.resolveDegree(g.q.tones[1], t2, look.Right) + ringTime
@@ -297,7 +297,7 @@ func (g *Game) degreeKey(p int) int {
 // PreviewDegree opens the last degree lesson (the key moving), asked and
 // not yet answered; answered, a wrong answer.
 func (g *Game) PreviewDegree(answered bool) {
-	for p, prog := range g.programs {
+	for p, prog := range g.Programs {
 		if prog.Kind == drill.KindDegree {
 			g.startLesson(p, len(prog.Lessons)-1)
 		}

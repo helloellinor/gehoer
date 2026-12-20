@@ -111,6 +111,7 @@ const escH = escGap * look.MajorTenth // a third over the octave: 40.3
 // and its line, with its key, esc, in its corner: not everyone knows
 // Escape goes back. A press on it is taken as Escape (escButton).
 func (g *core) drawEscUnder(x, y float32) {
-	g.escRect = rl.NewRectangle(x, y, 90, escH)
-	control.Draw(g, control.Button{Rect: g.escRect, Label: "‹", Key: "esc"}, look.ButtonFill, look.Ink, true)
+	g.EscRect = rl.NewRectangle(x, y, 90, escH)
+	control.Draw(g, control.Button{Rect: g.EscRect, Label: "‹", Key: "esc"},
+		look.ButtonFill, look.Ink, true)
 }

@@ -30,8 +30,8 @@ func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
 // has brought so far, and beating for those that came in this run.
 func (g *core) drawCollection(cx, cy, r float32, fresh []int, now float64) {
 	have := map[int]bool{}
-	if g.progress.BestLevel > 0 {
-		for _, s := range blitzChoices(g.progress.BestLevel - 1) {
+	if g.Progress.BestLevel > 0 {
+		for _, s := range blitzChoices(g.Progress.BestLevel - 1) {
 			have[s] = true
 		}
 	}

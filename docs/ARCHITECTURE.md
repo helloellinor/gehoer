@@ -64,8 +64,10 @@ The frame, the screens, the state:
     lesson.go      a lesson or a review starts, goes on and ends
     exercise.go, pianoinput.go   input on the exercise screen and the piano
     playback.go    the question is played and its names are said
-    core.go        what every screen shares (with internal/kit)
-    screens.go     the screens and which is shown
+    core.go        what every screen shares (its state:
+                   internal/commons)
+    screens.go     the screens' table of pages (the screens
+                   themselves: internal/commons)
     loop*.go       the frame loop on each platform
     view.go        the canvas, scaling, the pointer, panels
     warm.go        what is made ready under the loading picture
@@ -154,8 +156,10 @@ layouts.
 ## The other packages
 
 From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano`, `effects`, `kit` and `drill` build on them; `game`
-uses them all. `dev` sits above `game`, for the tools in cmd/ only.
+`control`, `piano`, `effects`, `kit` and `drill` build on them;
+`commons` holds the state every screen shares, on top of `kit` and
+`drill`; `game` uses them all. `dev` sits above `game`, for the tools
+in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -177,8 +181,12 @@ uses them all. `dev` sits above `game`, for the tools in cmd/ only.
                            voicefiles.go its recordings in each
                            language, voicelines.go what it says and
                            the lines its files are made from
+    internal/commons       the state every screen shares (State, which
+                           the game's core embeds): the kit, programs,
+                           progress, cards, the open Screen, the voice.
+                           It imports nothing of game.
     internal/kit           what every screen draws and sounds with
-                           (Kit, which the game's core embeds):
+                           (Kit, which commons.State embeds):
                            kit.go       the fonts, the engraver, the
                                         player and its clips; Tr
                            fonts.go     loading the fonts, the name

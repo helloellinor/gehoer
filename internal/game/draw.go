@@ -15,12 +15,13 @@ var backButton = control.Button{Rect: rl.NewRectangle(look.Margin, 28, 130, 36),
 
 func (g *Game) Draw() {
 	look.FollowTheme()
-	g.escRect = rl.Rectangle{} // drawn again by the screen that has it
+	g.EscRect = rl.Rectangle{} // drawn again by the screen that has it
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
 	look.Shake = g.shakeOffset(look.Seconds())
 	look.Shake.Y += g.joltOffset(look.Seconds()).Y // a jackpot's jump
-	p := pages[g.screen]                           // the screen's own part (screens.go)
+	// the screen's own part (screens.go)
+	p := pages[g.Screen]
 	headerBig = look.Touch && p.big
 	// no page has a line under its title any more: the title alone
 	headerNoSub = look.Touch && p.noSub
@@ -164,7 +165,7 @@ func (g *Game) drawReviewDone() {
 	if look.Touch {
 		control.Draw(g, backButton, look.ButtonFill, look.Ink, true)
 	}
-	if g.cards.Count() == 0 {
+	if g.Cards.Count() == 0 {
 		g.TextCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)
 		g.TextCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", look.ScreenWidth/2, 350, 22, look.Muted)
 		return
@@ -176,7 +177,7 @@ func (g *Game) drawReviewDone() {
 			g.right, g.total)
 		g.TextCentered(done, look.ScreenWidth/2, 330, 26, look.Ink)
 	}
-	if soonest, ok := g.cards.Soonest(); ok {
+	if soonest, ok := g.Cards.Soonest(); ok {
 		g.TextCentered("Neste kort er klart "+drill.InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
 	}
 }

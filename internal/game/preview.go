@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
@@ -84,13 +85,13 @@ func (g *Game) PreviewGameOver() {
 
 // PreviewRecord gives the preview a record and some points, for the home card.
 func (g *Game) PreviewRecord() {
-	g.progress.Scores["spel"], g.progress.XP = 1240, 1700
-	g.progress.StreakDays, g.progress.StreakLast = 6, drill.Today()
-	g.progress.GoalDay, g.progress.GoalDone = drill.Today(), 13
+	g.Progress.Scores["spel"], g.Progress.XP = 1240, 1700
+	g.Progress.StreakDays, g.Progress.StreakLast = 6, drill.Today()
+	g.Progress.GoalDay, g.Progress.GoalDone = drill.Today(), 13
 	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4,
 		drill.V3} {
 		// cards for gjentaking
-		g.cards.Introduce(drill.Card{Kind: drill.KindInterval,
+		g.Cards.Introduce(drill.Card{Kind: drill.KindInterval,
 			Shape: sh})
 	}
 }
@@ -123,7 +124,7 @@ func (g *Game) PreviewResult() {
 	g.results = []bool{true, true, true, false, true, true, true, true,
 		true, true}
 	g.board.bestRun = 6
-	g.endRun(screenResult)
+	g.endRun(commons.ScreenResult)
 	g.board.at -= 3
 }
 
@@ -138,7 +139,7 @@ func (g *Game) PreviewListen() { g.startListen(0, 0) }
 // PreviewInversion opens the first lesson of chords in inversion, answered
 // right: the bonus asks for the root.
 func (g *Game) PreviewInversion() {
-	for p, pr := range g.programs {
+	for p, pr := range g.Programs {
 		if pr.Kind != drill.KindChord {
 			continue
 		}

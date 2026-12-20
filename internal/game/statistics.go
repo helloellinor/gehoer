@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -44,8 +45,8 @@ func (g *statsPage) drawStats() {
 	tiles := []struct{ value, label string }{
 		{fmt.Sprint(st.Answers), "svar"},
 		{fmt.Sprintf("%d%%", right), "rette"},
-		{fmt.Sprint(g.progress.StreakDays), "dagar på rad"},
-		{fmt.Sprint(g.progress.Stars), "stjerner"},
+		{fmt.Sprint(g.Progress.StreakDays), "dagar på rad"},
+		{fmt.Sprint(g.Progress.Stars), "stjerner"},
 	}
 	tileH := 64*ts + 2*look.Pad
 	tw := (area.Width - gap*float32(len(tiles)-1)) / float32(len(tiles))
@@ -233,8 +234,12 @@ func (g *Game) PreviewStats() {
 		if rand.Float64() < 0.25 {
 			c = (s + 1 + rand.Intn(2)) % 12
 		}
-		g.cards.Log(drill.AnswerRecord{Time: now.Add(-time.Duration(rand.Intn(14*24)) * time.Hour), Kind: int(drill.KindInterval), Shape: s, Chosen: c})
+		g.Cards.Log(drill.AnswerRecord{
+			Time: now.Add(
+				-time.Duration(rand.Intn(14*24)) * time.Hour),
+			Kind:  int(drill.KindInterval),
+			Shape: s, Chosen: c})
 	}
-	g.stats = g.cards.Statistics()
-	g.screen = screenStats
+	g.stats = g.Cards.Statistics()
+	g.Screen = commons.ScreenStats
 }

@@ -169,9 +169,9 @@ func (g *rhythmPage) cardRhythm() {
 		} else if r.retried {
 			rating = fsrs.Hard
 		}
-		g.cards.Review(r.cardID, rating)
+		g.Cards.Review(r.cardID, rating)
 	case r.p >= 0 && !r.listen:
-		c := drill.RhythmCard{Stage: g.programs[r.p].Stage,
+		c := drill.RhythmCard{Stage: g.Programs[r.p].Stage,
 			Task: drill.TaskRead, Bars: r.bars}
 		switch {
 		case r.step == drill.StepCorrect:
@@ -179,7 +179,7 @@ func (g *rhythmPage) cardRhythm() {
 		case r.step < drill.StepReadNamed: // heard first
 			c.Task = drill.TaskEcho
 		}
-		g.cards.IntroduceID(drill.RhythmCardID(c))
+		g.Cards.IntroduceID(drill.RhythmCardID(c))
 	}
 }
 

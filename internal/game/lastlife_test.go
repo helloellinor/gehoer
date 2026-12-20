@@ -3,6 +3,7 @@ package game
 import (
 	"os"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -47,7 +48,7 @@ func lastLifeTaught() string {
 		return "the last wrong answer goes on by itself"
 	}
 	g.skipOn() // Neste, early
-	if g.screen != screenGameOver {
+	if g.Screen != commons.ScreenGameOver {
 		return "Neste after the last wrong answer did not end the run"
 	}
 
@@ -57,7 +58,7 @@ func lastLifeTaught() string {
 	switch {
 	case len(g.schedule) == 0:
 		return "the last question left too long played nothing"
-	case g.screen != screenExercise:
+	case g.Screen != commons.ScreenExercise:
 		return "the last question left too long ended the run at once"
 	}
 	return ""

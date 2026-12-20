@@ -1,18 +1,19 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 )
 
 // PreviewProgram opens the lesson list of the first program.
 func (g *Game) PreviewProgram() {
-	g.program, g.group = 0, 0
-	g.screen = screenProgram
+	g.program, g.Group = 0, 0
+	g.Screen = commons.ScreenProgram
 	// one lesson passed and one not, so both marks show (not saved)
-	id := g.programs[0].ID
-	g.progress.Best[drill.LessonKey(id, 0)] = 90
-	g.progress.Best[drill.LessonKey(id, 1)] = 60
+	id := g.Programs[0].ID
+	g.Progress.Best[drill.LessonKey(id, 0)] = 90
+	g.Progress.Best[drill.LessonKey(id, 1)] = 60
 }
 
 // startLesson begins lesson number n of program p (p = -1 is free practice).
@@ -25,7 +26,7 @@ func (g *Game) startLesson(p, n int) {
 		g.startStep(p, n) // the tone ladder (wholehalfsteps.go)
 		return
 	}
-	if p >= 0 && g.programs[p].KeySigs {
+	if p >= 0 && g.Programs[p].KeySigs {
 		g.startKeySig(p, n) // faste forteikn (keysignatures.go)
 		return
 	}
@@ -41,11 +42,11 @@ func (g *Game) startLesson(p, n int) {
 	g.blitz = blitz{}
 	if p < 0 {
 		// free practice: of the open page's kind
-		g.kind = g.groups[g.group].Kind
-		g.lesson = drill.FreePractice(g.kind, g.groups[g.group].Circle)
+		g.kind = g.Groups[g.Group].Kind
+		g.lesson = drill.FreePractice(g.kind, g.Groups[g.Group].Circle)
 	} else {
-		g.lesson = g.programs[p].Lessons[n]
-		g.kind = g.programs[p].Kind
+		g.lesson = g.Programs[p].Lessons[n]
+		g.kind = g.Programs[p].Kind
 	}
 	g.style = g.lesson.Style
 	g.enabled = make([]bool, len(g.lesson.Choices))
@@ -56,7 +57,7 @@ func (g *Game) startLesson(p, n int) {
 	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
 	g.results = nil
 	g.startRun()
-	g.screen = screenExercise
+	g.Screen = commons.ScreenExercise
 	g.newQuestion()
 }
 
@@ -68,9 +69,9 @@ func (g *Game) startReview() {
 	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
 	g.results = nil
 	// one session is a handful of cards, so it has an end in sight
-	g.reviewTotal = min(g.cards.DueCount(drill.Now()), reviewSize)
+	g.reviewTotal = min(g.Cards.DueCount(drill.Now()), reviewSize)
 	g.startRun()
-	g.screen = screenExercise
+	g.Screen = commons.ScreenExercise
 	if g.weeklyTestDue() {
 		g.startWeeklyTest() // once a week, before the cards
 		return
@@ -81,7 +82,7 @@ func (g *Game) startReview() {
 // nextReview asks the card that has been due the longest. The choices are
 // all shapes of that kind met so far.
 func (g *Game) nextReview() {
-	id, ok := g.cards.NextDue(drill.Now())
+	id, ok := g.Cards.NextDue(drill.Now())
 	if len(g.results) >= g.reviewTotal {
 		ok = false // the session is done; the rest wait for the next
 	}
@@ -89,7 +90,7 @@ func (g *Game) nextReview() {
 		g.scheduleReminder() // done: the reminder for the next time
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
-		g.endRun(screenReviewDone)
+		g.endRun(commons.ScreenReviewDone)
 		return
 	}
 	if rc, isRhythm := drill.ParseRhythmCard(id); isRhythm {
@@ -100,9 +101,9 @@ func (g *Game) nextReview() {
 	shapeIndex := c.Shape
 	g.kind, g.style, g.reviewBass = c.Kind, c.Style, c.Bass
 	g.reviewCircle = c.Circle
-	g.screen = screenExercise // after a rhythm card too
+	g.Screen = commons.ScreenExercise // after a rhythm card too
 	g.lesson = drill.Lesson{Title: "Gjentaking", Keys: true, Style: c.Style,
-		Choices: g.cards.Known(c.Kind, c.Bass, c.Circle)}
+		Choices: g.Cards.Known(c.Kind, c.Bass, c.Circle)}
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	for i := range g.enabled {
 		g.enabled[i] = true
@@ -178,26 +179,29 @@ func (g *Game) next() {
 	}
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	g.progress.Record(g.programs[g.program].ID, g.lessonNo, g.percent())
-	g.scheduleReminder()   // the lesson may have brought new cards
-	g.endRun(screenResult) // «Leksjonen er greidd.» is said on the board, once it has counted
+	g.Progress.Record(g.Programs[g.program].ID, g.lessonNo, g.percent())
+	g.scheduleReminder() // the lesson may have brought new cards
+	// «Leksjonen er greidd.» is said on the board, once it has counted
+	g.endRun(commons.ScreenResult)
 }
 
 func (g *Game) leave() {
-	g.voice.Hush()
+	g.Voice.Hush()
 	g.scheduleReminder() // the cards may have moved
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	if g.program < 0 && (g.mode != modeFree || g.homeGroup >= 0) {
+	if g.program < 0 && (g.mode != modeFree || g.HomeGroup >= 0) {
 		// free practice from a group's home goes back to it
-		g.screen = screenHome
+		g.Screen = commons.ScreenHome
 	} else {
-		g.screen = screenProgram
+		g.Screen = commons.ScreenProgram
 	}
 }
 
 func (g *Game) hasNextLesson() bool {
-	return g.program >= 0 && g.lessonNo+1 < len(g.programs[g.program].Lessons) && g.lessonOpen(g.program, g.lessonNo+1)
+	return g.program >= 0 &&
+		g.lessonNo+1 < len(g.Programs[g.program].Lessons) &&
+		g.lessonOpen(g.program, g.lessonNo+1)
 }
 
 // lessonOpen reports whether lesson n of program p may be played: the
@@ -207,6 +211,6 @@ func (g *core) lessonOpen(p, n int) bool {
 	if n == 0 || p < 0 {
 		return true
 	}
-	best, tried := g.progress.BestScore(g.programs[p].ID, n-1)
+	best, tried := g.Progress.BestScore(g.Programs[p].ID, n-1)
 	return tried && best >= drill.PassPercent
 }

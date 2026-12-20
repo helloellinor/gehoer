@@ -251,7 +251,7 @@ func TestOnRight(t *testing.T) {
 // asked, three right so far and one of them in a row.
 func rightGame() *Game {
 	g := new(Game).wire()
-	g.progress = &drill.Progress{Best: map[string]int{},
+	g.Progress = &drill.Progress{Best: map[string]int{},
 		Scores: map[string]int{}, VoiceOff: true}
 	g.Tongue = localization.Nynorsk
 	g.program, g.mode = -1, modeFree
@@ -285,7 +285,7 @@ func checkSaid(t *testing.T, g *Game, got, want []saidLine) {
 func spokenLines(g *Game, now float64) []saidLine {
 	var out []saidLine
 	for range 6 {
-		g.voice.Update(now, func(text string, st voice.Style,
+		g.Voice.Update(now, func(text string, st voice.Style,
 			_, _ float64) {
 			out = append(out, saidLine{text, st})
 		})

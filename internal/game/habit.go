@@ -47,7 +47,7 @@ func (g *Game) counted(right bool) {
 }
 
 func (g *Game) countRight(now float64) {
-	p := g.progress
+	p := g.Progress
 	p.RollDay()
 	p.GoalDone++
 	if !p.PlayedToday() {
@@ -63,7 +63,7 @@ func (g *Game) countRight(now float64) {
 		}
 		// today is played: the reminder moves to tomorrow, at the time
 		// of day this began
-		g.dayBegan = drill.Now()
+		g.DayBegan = drill.Now()
 		defer g.scheduleReminder()
 	}
 	if p.GoalDone == dailyGoal {
@@ -80,7 +80,7 @@ func (g *Game) countRight(now float64) {
 // repairStreak repairs the broken streak when today's catching up is
 // done, or when a teacher has ordered it, and says so with sparks.
 func (g *Game) repairStreak() {
-	p := g.progress
+	p := g.Progress
 	said := ""
 	switch {
 	case p.RepairOrdered():

@@ -4,6 +4,7 @@ import (
 	"math/rand"
 	"strconv"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
@@ -37,7 +38,7 @@ type keySigQ struct {
 func (g *Game) startKeySig(p, n int) {
 	g.program, g.lessonNo = p, n
 	g.kind = drill.KindScale
-	g.screen = screenKeySig
+	g.Screen = commons.ScreenKeySig
 	g.keySig.toSign = rand.Intn(2) == 0 // the next turns the other way
 	g.newKeySigQ()
 }
@@ -230,7 +231,7 @@ func (g *Game) updateKeySig() {
 	if g.backPressed() {
 		g.later = g.later[:0]
 		g.Player.Stop()
-		g.screen = screenProgram
+		g.Screen = commons.ScreenProgram
 		return
 	}
 	l := g.keySigLayout()
@@ -326,7 +327,7 @@ func (g *Game) drawKeySig() {
 
 // PreviewKeySig opens lesson n, a question that way, answered or not.
 func (g *Game) PreviewKeySig(n int, toSign, answered bool) {
-	for p, pr := range g.programs {
+	for p, pr := range g.Programs {
 		if pr.KeySigs {
 			g.startKeySig(p, n)
 			g.keySig.toSign = toSign

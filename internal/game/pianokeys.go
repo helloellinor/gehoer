@@ -163,7 +163,7 @@ func (l *keyLetters) Key(pc int) piano.Letters {
 // the round is over they all go at once, and only the answer's key
 // keeps its name (keyName).
 func (g *Game) keyNamesShown() bool {
-	if g.progress.KeyNamesOff || len(g.q.tones) == 0 {
+	if g.Progress.KeyNamesOff || len(g.q.tones) == 0 {
 		return false
 	}
 	if g.kind == drill.KindDegree {

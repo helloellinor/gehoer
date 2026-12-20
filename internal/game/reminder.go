@@ -43,22 +43,22 @@ func (g *core) scheduleReminder() {
 	if platform.Remind == nil {
 		return
 	}
-	if g.cards.Count() == 0 || g.progress.RemindOff {
+	if g.Cards.Count() == 0 || g.Progress.RemindOff {
 		platform.Remind(time.Time{}, "", "")
 		return
 	}
 	now := drill.Now()
 	if !remindUsualTime {
-		soonest, _ := g.cards.Soonest()
+		soonest, _ := g.Cards.Soonest()
 		platform.Remind(later(soonest, now.Add(remindQuiet)), "Gehør",
 			g.Tr("Det er tid for gjentaking."))
 		return
 	}
-	began := g.dayBegan
+	began := g.DayBegan
 	if began.IsZero() || began.Format("2006-01-02") != drill.Today() {
 		began = now // not played today yet: the time it is opened
 	}
-	at := remindAt(now, began, g.progress.PlayedToday())
+	at := remindAt(now, began, g.Progress.PlayedToday())
 	platform.Remind(at, "Gehør", g.reminderText(at))
 }
 
@@ -93,14 +93,14 @@ func remindAt(now, began time.Time, playedToday bool) time.Time {
 // turn by the day: of the streak, of the cards due, or a plain call.
 func (g *core) reminderText(at time.Time) string {
 	texts := []string{g.Tr("Ein liten runde med øyret?")}
-	if g.cards.DueCount(at) > 0 {
+	if g.Cards.DueCount(at) > 0 {
 		texts = append(texts, g.Tr("Det er tid for gjentaking."))
 	}
 	// the streak is said only while it lives: kept the day before at
 	// (StreakDays is not set to 0 until the next answer finds it broken)
 	eve := at.AddDate(0, 0, -1).Format("2006-01-02")
-	alive := g.progress.StreakLast == eve
-	if n := g.progress.StreakDays; n >= 2 && alive {
+	alive := g.Progress.StreakLast == eve
+	if n := g.Progress.StreakDays; n >= 2 && alive {
 		texts = append(texts, fmt.Sprintf(
 			g.Tr("%d dagar på rad. Ein runde i dag òg?"), n))
 	}

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
@@ -166,7 +167,7 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 	}
 	f.Typed = g.bonus.typed
 	f.KeyNames = g.keyNamesShown()
-	f.NamesOff = g.progress.KeyNamesOff
+	f.NamesOff = g.Progress.KeyNamesOff
 	f.Letters = (*keyLetters)(g)
 }
 
@@ -202,7 +203,7 @@ func (g *Game) pianoRect() rl.Rectangle {
 // RenderPiano draws the 3D piano for the next frame (for the layout
 // preview).
 func (g *Game) RenderPiano() {
-	if g.screen == screenExercise {
+	if g.Screen == commons.ScreenExercise {
 		g.renderPiano()
 	}
 }

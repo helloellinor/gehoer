@@ -65,7 +65,9 @@ func listenButton(row control.Button) control.Button {
 	return control.Button{Rect: r, Label: "Lytt", Corners: c, Size: controlSize()}
 }
 
-func (g *Game) lessonRows() []control.Button { return g.lessonRowsAt(g.list.Off()) }
+func (g *Game) lessonRows() []control.Button {
+	return g.lessonRowsAt(g.List.Off())
+}
 
 // pageRow is a row of a lesson list: a lesson (program p, number n),
 // or free practice (p = -1).
@@ -75,7 +77,7 @@ type pageRow struct{ p, n int }
 // row here: it is a card on the group's home.
 func (g *Game) pageRows() []pageRow {
 	var rows []pageRow
-	for n := range g.programs[g.program].Lessons {
+	for n := range g.Programs[g.program].Lessons {
 		rows = append(rows, pageRow{p: g.program, n: n})
 	}
 	return rows
@@ -84,7 +86,7 @@ func (g *Game) pageRows() []pageRow {
 // pageTitle is the list's title: the program's heading in its group,
 // or the group's title.
 func (g *Game) pageTitle() string {
-	gr := g.groups[g.group]
+	gr := g.Groups[g.Group]
 	for j, p := range gr.Programs {
 		// a group of one program: the list bears the group's name
 		if p == g.program && len(gr.Programs) > 1 {
@@ -104,7 +106,7 @@ func (g *Game) lessonRowsAt(off float32) []control.Button {
 	add := func(x, y, w, h float32, r pageRow) {
 		label := "Fri øving"
 		if r.p >= 0 {
-			label = g.programs[r.p].Lessons[r.n].Title
+			label = g.Programs[r.p].Lessons[r.n].Title
 		}
 		rect := rl.NewRectangle(x, y, w, h)
 		out = append(out, control.Button{Rect: rect, Label: label})
@@ -170,11 +172,11 @@ func (g *Game) drawProgram() {
 			g.drawFreeRow(b, titleSize)
 			continue
 		}
-		p, i := g.programs[r.p], r.n
+		p, i := g.Programs[r.p], r.n
 		open := g.lessonOpen(r.p, i)
 		fill := look.ButtonFill
 		over := open && control.Hovered(b) && !control.Hovered(listenButton(b)) &&
-			!g.list.Scrolling()
+			!g.List.Scrolling()
 		if over {
 			fill = look.HoverFill
 		}
@@ -229,7 +231,7 @@ func (g *Game) drawProgram() {
 			questions = p.Lessons[i].Questions
 		}
 		g.questionCount(questions, cardsX, cy, 20)
-		if best, tried := g.progress.BestScore(p.ID, i); tried {
+		if best, tried := g.Progress.BestScore(p.ID, i); tried {
 			r := g.CapHeight(g.TextFont, 20) * 0.6
 			sx := cardsX - 20 - (2*r + 8 + g.WidthIn(g.DigitFont, "100%", 20))
 			c := look.Wrong
@@ -255,7 +257,7 @@ func (g *Game) drawProgram() {
 // line with the lessons' titles, on the row's middle; no number, no
 // score, nothing to listen to first.
 func (g *core) drawFreeRow(b control.Button, titleSize float32) {
-	over := control.Hovered(b) && !g.list.Scrolling()
+	over := control.Hovered(b) && !g.List.Scrolling()
 	fill := look.ButtonFill
 	if over {
 		fill = look.HoverFill
@@ -278,7 +280,7 @@ func (g *core) drawFreeRow(b control.Button, titleSize float32) {
 // draw false it only measures.
 func (g *core) lessonFacts(prog string, i int, x, cy, size float32, draw bool) float32 {
 	var questions int
-	for _, p := range g.programs {
+	for _, p := range g.Programs {
 		if p.ID == prog {
 			questions = p.Lessons[i].Questions
 		}
@@ -287,7 +289,7 @@ func (g *core) lessonFacts(prog string, i int, x, cy, size float32, draw bool) f
 	if draw {
 		g.questionCount(questions, x, cy, size)
 	}
-	best, tried := g.progress.BestScore(prog, i)
+	best, tried := g.Progress.BestScore(prog, i)
 	if !tried {
 		return w
 	}

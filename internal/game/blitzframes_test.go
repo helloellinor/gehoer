@@ -6,6 +6,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"os"
 	"runtime"
 	"runtime/pprof"
@@ -88,7 +89,7 @@ func blitzFrames(t logger) {
 		t0 := time.Now()
 		FitScreen()
 		var tb, tp time.Duration
-		if g.screen == screenExercise {
+		if g.Screen == commons.ScreenExercise {
 			a := time.Now()
 			g.buttons = g.choiceButtons()
 			tb = time.Since(a)
@@ -122,14 +123,14 @@ func blitzFrames(t logger) {
 		// answer right once the question is open, then go on
 		now := rl.GetTime()
 		open := g.unlockAt > 0 && now > g.unlockAt+0.3
-		if g.screen == screenExercise && !g.answered && open {
+		if g.Screen == commons.ScreenExercise && !g.answered && open {
 			g.answer(g.q.choice)
 			answered++
 		} else if g.answered && len(g.schedule) == 0 &&
-			g.voice.Until < now {
+			g.Voice.Until < now {
 			g.next()
 		}
 	}
-	t.Logf("answered %d, screen %d, asked %d", answered, g.screen,
+	t.Logf("answered %d, screen %d, asked %d", answered, g.Screen,
 		g.asked)
 }

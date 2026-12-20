@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
@@ -59,7 +60,8 @@ func (g *core) offerBack() {
 		return
 	}
 	// a group's own home goes back to the home screen
-	want := g.screen != screenHome || g.homeGroup >= 0 || g.atPerformance
+	want := g.Screen != commons.ScreenHome || g.HomeGroup >= 0 ||
+		g.AtPerformance
 	if want != wantsBack || frameBack {
 		wantsBack = want
 		platform.WantBack(want)

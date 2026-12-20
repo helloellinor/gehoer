@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
@@ -33,19 +34,19 @@ const boardGuard = 0.25
 type boardStat struct{ n, name string }
 
 // endRun ends the run and shows its score board on screen s.
-func (g *Game) endRun(s screen) {
+func (g *Game) endRun(s commons.Screen) {
 	g.board.at = look.Seconds()
 	control.TapsFrom = g.board.at + boardGuard
 	g.board.rank, _, _ = praise.RankOf(g.juice.xpStart)
 	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
 	// and quiet: nothing left of the last question is said or played
 	// over it
-	g.voice.CancelTimed()
-	g.voice.Hush()
+	g.Voice.CancelTimed()
+	g.Voice.Hush()
 	g.compare = nil
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
-	g.screen = s
+	g.Screen = s
 	if g.juice.record {
 		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 		g.burst(look.ScreenWidth/2, 300, 36, gold, g.board.at+0.6)
@@ -149,13 +150,13 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 	// the rank bar fills with the points of this run, after the score
 	// has counted
 	rt := min(1, max(0, (since-1.0)/1.4))
-	gained := float64(g.progress.XP - j.xpStart)
+	gained := float64(g.Progress.XP - j.xpStart)
 	xp := j.xpStart + int(gained*(1-math.Pow(1-rt, 2)))
 	if r, _, _ := praise.RankOf(xp); r > b.rank {
 		// a new rank: its name, sparks and a buzz, as he says it; only
 		// the highest reached, when the bar comes to it, not each on
 		// the way
-		top, _, _ := praise.RankOf(g.progress.XP)
+		top, _, _ := praise.RankOf(g.Progress.XP)
 		if since > 1.0 && b.rank >= 0 && r == top {
 			name := praise.RankName(r) + "!"
 			st := voice.Style{Color: look.Star, Size: 40}
@@ -212,7 +213,7 @@ func (g *Game) reviewBoard() bool { return g.total > 0 }
 // as balls.
 func (g *Game) drawReviewBoard() {
 	again, home := gameOverButtons()
-	due := g.cards.DueCount(drill.Now())
+	due := g.Cards.DueCount(drill.Now())
 	lines := []string{"Ferdig for no."}
 	if due > 0 {
 		lines = []string{"Ein gong til?"}
@@ -274,18 +275,18 @@ func (g *Game) updateReviewBoard() {
 	if t := &g.weeklyTest; t.done {
 		// Vekeprøve: its answers, all, or the one of a ball tapped
 		answers := again // with no cards due, the large one
-		if g.cards.DueCount(drill.Now()) > 0 {
+		if g.Cards.DueCount(drill.Now()) > 0 {
 			again, answers, home = g.lessonButtons()
 		}
 		if control.Pressed(answers) || answers == again && enter() {
 			t.lit = -1
-			g.screen = screenWeeklyTestAnswers
+			g.Screen = commons.ScreenWeeklyTestAnswers
 			return
 		}
 		for i, b := range g.weeklyTestPipButtons() {
 			if control.Pressed(b) {
 				t.lit = i
-				g.screen = screenWeeklyTestAnswers
+				g.Screen = commons.ScreenWeeklyTestAnswers
 				g.playWeeklyTestAnswer(i)
 				return
 			}
@@ -293,10 +294,10 @@ func (g *Game) updateReviewBoard() {
 	}
 	switch {
 	case escape() || control.Pressed(home):
-		g.voice.Hush()
-		g.screen = screenHome
+		g.Voice.Hush()
+		g.Screen = commons.ScreenHome
 	case (enter() || keyHit(rl.KeySpace) || control.Pressed(again)) &&
-		g.cards.DueCount(drill.Now()) > 0:
+		g.Cards.DueCount(drill.Now()) > 0:
 		g.startReview()
 	}
 }
@@ -327,7 +328,7 @@ func (g *Game) lessonPassed() bool { return g.percent() >= drill.PassPercent }
 // drawLessonBoard is a lesson's score board: the answers right, the share
 // right (green when passed), the longest combo; the answers as balls.
 func (g *Game) drawLessonBoard() {
-	p := g.programs[g.program]
+	p := g.Programs[g.program]
 	again, next, home := g.lessonButtons()
 	lines := []string{"Godt forsøk!",
 		fmt.Sprintf("Du treng %d %%.", drill.PassPercent)}
@@ -380,8 +381,8 @@ func (g *Game) updateLessonBoard() {
 	}
 	switch {
 	case escape() || control.Pressed(home):
-		g.voice.Hush()
-		g.screen = screenHome
+		g.Voice.Hush()
+		g.Screen = commons.ScreenHome
 	case keyHit(rl.KeySpace) || control.Pressed(again):
 		g.startLesson(g.program, g.lessonNo)
 	case g.hasNextLesson() && (enter() || control.Pressed(next)):
