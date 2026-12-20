@@ -50,7 +50,8 @@ cp external/smufl/metadata/glyphnames.json external/smufl/metadata/ranges.json e
 ICONSET="build/Gehoer.iconset"
 rm -rf "$ICONSET"
 mkdir -p "$ICONSET"
-go run ./cmd/icon build/icon-1024.png # the clef of the name, puffed, on a staff (internal/game/icon.go)
+# the clef of the name, puffed, on a staff (internal/dev/icon.go)
+go run ./cmd/icon build/icon-1024.png
 for size in 16 32 128 256 512; do
 	sips -z $size $size build/icon-1024.png --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
 	sips -z $((size * 2)) $((size * 2)) build/icon-1024.png --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null

@@ -1,5 +1,5 @@
 // ikon paints the app's icon from the game's own clef and puffy material
-// (game.RenderIcon), as a 1024 px PNG, in a hidden window.
+// (dev.RenderIcon), as a 1024 px PNG, in a hidden window.
 // Run from the project folder: go run ./cmd/icon build/icon-1024.png
 //
 // With -flat, it makes the web's home-screen icons from that PNG instead:
@@ -14,6 +14,7 @@ package main
 import (
 	"os"
 
+	"gehoer/internal/dev"
 	"gehoer/internal/game"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -22,7 +23,8 @@ import (
 func main() {
 	if len(os.Args) == 4 && os.Args[1] == "-flat" {
 		if err := flat(os.Args[2], os.Args[3]); err != nil {
-			os.Stderr.WriteString("ikon -flat: " + err.Error() + "\n")
+			os.Stderr.WriteString(
+				"ikon -flat: " + err.Error() + "\n")
 			os.Exit(1)
 		}
 		return
@@ -33,5 +35,5 @@ func main() {
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(64, 64, "ikon")
 	defer rl.CloseWindow()
-	game.New(game.Platform{}).RenderIcon(os.Args[1])
+	dev.RenderIcon(game.New(game.Platform{}), os.Args[1])
 }

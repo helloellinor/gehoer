@@ -1,10 +1,11 @@
 // layouttool is the layout tool: Gehør as the phone shows it, in a window
-// on the Mac, with a panel beside it for working together with Claude. Drag the
-// parts of a screen to where they ought to be; turn the wheel over the name
-// to make it larger or smaller; O turns the phone; R puts this way of
-// holding it back as it was. The panel shows Claude's proposals
-// (build/forslag.json), the dials, and a note; «Godta» writes the answer to
-// build/svar.json. See internal/game/layouttool.go and internal/game/panel.go.
+// on the Mac, with a panel beside it for working together with Claude.
+// Drag the parts of a screen to where they ought to be; turn the wheel
+// over the name to make it larger or smaller; O turns the phone; R puts
+// this way of holding it back as it was. The panel shows Claude's
+// proposals (build/forslag.json), the dials, and a note; «Godta» writes
+// the answer to build/svar.json. See internal/game/layouttool.go and
+// internal/dev/panel.go.
 // Start it with scripts/layout-tool.sh from the project folder.
 package main
 
@@ -17,6 +18,7 @@ import (
 	"runtime/pprof"
 	"time"
 
+	"gehoer/internal/dev"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -58,9 +60,11 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	// LAYOUT_PICTURE=<file.png>: draw a few frames in a hidden window, save, end
+	// LAYOUT_PICTURE=<file.png>: draw a few frames in a hidden window,
+	// save, end
 	shot := os.Getenv("LAYOUT_PICTURE")
-	// mac: the Mac app's game screen (built without -tags touch: scripts/layout-tool.sh mac)
+	// mac: the Mac app's game screen (built without -tags touch:
+	// scripts/layout-tool.sh mac)
 	mac := len(os.Args) > 1 && os.Args[1] == "mac"
 	flags := uint32(rl.FlagWindowHighdpi | rl.FlagMsaa4xHint)
 	// measuring (LAYOUT_MEASURE) is hidden too: nothing on the screen
@@ -76,10 +80,15 @@ func main() {
 	defer rl.CloseWindow()
 	rl.SetTargetFPS(60)
 	upright := true
-	scale := func() float32 { return float32(rl.GetRenderWidth()) / float32(rl.GetScreenWidth()) }
+	// window pixels per point: 2 on a Retina screen
+	scale := func() float32 {
+		px, pt := rl.GetRenderWidth(), rl.GetScreenWidth()
+		return float32(px) / float32(pt)
+	}
 	// the phone is the window less the panel, on the left
 	phone := func() (float32, float32) {
-		return float32(rl.GetRenderWidth()) - panelW*scale(), float32(rl.GetRenderHeight())
+		return float32(rl.GetRenderWidth()) - panelW*scale(),
+			float32(rl.GetRenderHeight())
 	}
 	p.WindowSize = phone
 	// the window is measured in pixels here
@@ -98,10 +107,17 @@ func main() {
 		}
 		k := short() / phoneW
 		if !upright {
-			// lying with its top to the left: the hole on the left edge, in the middle
-			return [4]float32{camera[1] * k, camera[0] * k, camera[3] * k, camera[2] * k}
+			// lying with its top to the left: the hole on the left
+			// edge, in the middle
+			return [4]float32{
+				camera[1] * k, camera[0] * k,
+				camera[3] * k, camera[2] * k,
+			}
 		}
-		return [4]float32{camera[0] * k, camera[1] * k, camera[2] * k, camera[3] * k}
+		return [4]float32{
+			camera[0] * k, camera[1] * k,
+			camera[2] * k, camera[3] * k,
+		}
 	}
 	game.Arranging = true
 	g := game.New(p)
@@ -132,10 +148,11 @@ func main() {
 	}
 	game.AfterDraw = func() {
 		w, _ := phone()
-		g.DrawPanel(w)
+		dev.DrawPanel(g, w)
 	}
-	// LAYOUT_MEASURE=<file.pprof>: the game screen for 300 frames, with what
-	// each frame allocates; the profile tells from where (go tool pprof)
+	// LAYOUT_MEASURE=<file.pprof>: the game screen for 300 frames, with
+	// what each frame allocates; the profile tells from where (go tool
+	// pprof)
 	measure := os.Getenv("LAYOUT_MEASURE")
 	if measure != "" {
 		g.PreviewGame()

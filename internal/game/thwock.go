@@ -37,7 +37,7 @@ func keyHit(k int32) bool {
 // it or a field is typed in, Basso if nothing did. The modifiers
 // (shift, ctrl, cmd) lie above the range and stay silent.
 func keyThwock() {
-	heard := keyHeard || Typing()
+	heard := keyHeard || Typing
 	keyHeard = false
 	if look.Touch {
 		return
