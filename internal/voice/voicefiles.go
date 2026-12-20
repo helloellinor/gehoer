@@ -1,4 +1,4 @@
-package game
+package voice
 
 import (
 	"fmt"
@@ -32,10 +32,10 @@ func voiceSlug(text string) string {
 	return strings.TrimSuffix(b.String(), "-")
 }
 
-// unpackVoice hands every recording of the language now chosen to the
+// Unpack hands every recording of the language now chosen to the
 // thread that unpacks them ahead (sound.UnpackAhead): English has its
 // own (en-), bokmål its own (bm-) and nynorsk's for the rest.
-func unpackVoice(l *localization.Language) {
+func Unpack(l *localization.Language) {
 	var paths []string
 	for _, n := range files.Names(strings.TrimSuffix(voiceDir, "/")) {
 		en := strings.HasPrefix(n, "en-")
@@ -70,14 +70,14 @@ func voicePath(l *localization.Language, key string, i int) string {
 	return ""
 }
 
-// voiceSound is the recording of way i of a line, or nil. Only the way
-// to be said is loaded, not every way there is.
-func (g *core) voiceSound(key string, i int) *sound.Clip {
-	p := voicePath(g.Tongue, key, i)
+// Sound is the recording of way i of a line in the language l, or nil.
+// Only the way to be said is loaded, not every way there is.
+func (v *Voice) Sound(l *localization.Language, key string,
+	i int) *sound.Clip {
+	p := voicePath(l, key, i)
 	if p == "" {
 		return nil
 	}
-	v := &g.voice
 	s, ok := v.sounds[p]
 	if !ok {
 		if v.sounds == nil {

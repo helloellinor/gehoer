@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/voice"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -74,7 +75,7 @@ func (g *Game) nameCircle(at float64, color rl.Color) {
 	t, minor := g.circleKey(g.q.choice)
 	g.queueChord(t, minor, at)
 	g.speak(g.choiceLabel(g.q.choice),
-		sayStyle{color: color, size: 40, down: 60, at: at})
+		voice.Style{Color: color, Size: 40, Down: 60, At: at})
 }
 
 // queueChord schedules the tonic chord of a key on tonic t, at.
@@ -303,7 +304,7 @@ func (g *Game) PreviewCircle(answered bool) {
 // compareCircle is the difference after a wrong answer: the key you
 // named, its cadence, then the right one's, each named.
 func (g *Game) compareCircle() {
-	t1 := look.Seconds() + max(0.8, g.voiceAhead()+0.2)
+	t1 := look.Seconds() + max(0.8, g.voice.Ahead()+0.2)
 	yours, ym := g.circleKey(g.chosen)
 	right, rm := g.circleKey(g.q.choice)
 	g.queueCadence(yours, ym, t1)

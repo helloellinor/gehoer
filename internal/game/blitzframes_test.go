@@ -126,7 +126,7 @@ func blitzFrames(t logger) {
 			g.answer(g.q.choice)
 			answered++
 		} else if g.answered && len(g.schedule) == 0 &&
-			g.voice.until < now {
+			g.voice.Until < now {
 			g.next()
 		}
 	}

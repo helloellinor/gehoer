@@ -104,17 +104,6 @@ func moodSize(level int) float32 {
 	return []float32{30, 36, 42, 50, 60}[min(level, 4)]
 }
 
-// rhymes are said before an interval's name, rhyming with it: «Fint,
-// rein kvint.» Only in nynorsk and bokmål.
-var rhymes = map[string]string{
-	"rein kvart":  "Du er smart",
-	"tritonus":    "Bonus",
-	"vesle sekst": "Dine evner veks",
-	"stor sekst":  "Perfekt",
-	"rein kvint":  "Fint",
-	"stor septim": "Sublim",
-}
-
 // electric reports whether a right answer earns «Du er elektrisk!»: the
 // eighth right in a row or later, given within 1.2 seconds of the tones.
 func electric(streak int, thinking float64) bool {

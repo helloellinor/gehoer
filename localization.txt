@@ -224,21 +224,6 @@ en Gehør
 
 ## habit.go
 
-= 40 rette i dag bøter rekkja.
-nn 40 rette i dag bøter rekkja.
-nb 40 riktige i dag bøter rekken.
-en 40 right today repairs your streak.
-
-= 60 rette i dag bøter rekkja.
-nn 60 rette i dag bøter rekkja.
-nb 60 riktige i dag bøter rekken.
-en 60 right today repairs your streak.
-
-= 80 rette i dag bøter rekkja.
-nn 80 rette i dag bøter rekkja.
-nb 80 riktige i dag bøter rekken.
-en 80 right today repairs your streak.
-
 = Ny dag
 nn Ny dag
 nb Ny dag
@@ -367,41 +352,6 @@ nn Rått!
 nb Rått!
 en Wicked!
 
-= rein kvart
-nn rein kvart
-nb ren kvart
-en perfect fourth
-
-= Du er smart
-nn Du er smart
-nb Du er smart
-en You're smart
-
-= vesle sekst
-nn vesle sekst
-nb liten sekst
-en minor sixth
-
-= Dine evner veks
-nn Dine evner veks
-nb Evnene dine vokser
-en Your skills are growing!
-
-= stor sekst
-nn stor sekst
-nb stor sekst
-en major sixth
-
-= rein kvint
-nn rein kvint
-nb ren kvint
-en perfect fifth
-
-= stor septim
-nn stor septim
-nb stor septim
-en major seventh
-
 
 ## mac.go
 
@@ -430,11 +380,6 @@ en Fetching …
 nn Ikkje sant?
 nb Ikke sant?
 en Right?
-
-= "fall2 "
-nn "fall2 "
-nb "fall2 "
-en "fall2 "
 
 
 ## programs.go
@@ -1512,6 +1457,21 @@ nn Dagens mål er nådd, litt til?
 nb Dagens mål er nådd, litt til?
 en Today's goal is reached, a little more?
 
+= 40 rette i dag bøter rekkja.
+nn 40 rette i dag bøter rekkja.
+nb 40 riktige i dag bøter rekken.
+en 40 right today repairs your streak.
+
+= 60 rette i dag bøter rekkja.
+nn 60 rette i dag bøter rekkja.
+nb 60 riktige i dag bøter rekken.
+en 60 right today repairs your streak.
+
+= 80 rette i dag bøter rekkja.
+nn 80 rette i dag bøter rekkja.
+nb 80 riktige i dag bøter rekken.
+en 80 right today repairs your streak.
+
 = No blir det spanande.
 nn No blir det spanande.
 nb Nå blir det spennende.
@@ -1531,6 +1491,46 @@ en Listen closely now.
 nn Dette klarar du.
 nb Dette klarer du.
 en You can do this.
+
+= rein kvart
+nn rein kvart
+nb ren kvart
+en perfect fourth
+
+= Du er smart
+nn Du er smart
+nb Du er smart
+en You're smart
+
+= vesle sekst
+nn vesle sekst
+nb liten sekst
+en minor sixth
+
+= Dine evner veks
+nn Dine evner veks
+nb Evnene dine vokser
+en Your skills are growing!
+
+= stor sekst
+nn stor sekst
+nb stor sekst
+en major sixth
+
+= rein kvint
+nn rein kvint
+nb ren kvint
+en perfect fifth
+
+= stor septim
+nn stor septim
+nb stor septim
+en major seventh
+
+= "fall2 "
+nn "fall2 "
+nb "fall2 "
+en "fall2 "
 
 = "Nivå "
 nn "Nivå "

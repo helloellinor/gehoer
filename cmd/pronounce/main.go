@@ -30,6 +30,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/localization"
+	"gehoer/internal/voice"
 )
 
 //go:embed page.html
@@ -64,7 +65,7 @@ func chosen() (map[string]string, error) {
 // rows are the lines that name intervals: their words, all of them
 // interval words, once the frame round a falling word is taken off.
 func rows() ([]row, error) {
-	words := game.IntervalWords()
+	words := voice.IntervalWords()
 	pick, err := chosen()
 	if err != nil {
 		return nil, err

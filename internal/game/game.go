@@ -17,6 +17,7 @@ import (
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
 	"gehoer/internal/threads"
+	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -223,8 +224,8 @@ func New(p Platform) *Game {
 		}
 	}
 	g.warm() // shaders and the like, so none is made in mid-game
-	unpackVoice(g.Tongue)
-	VoiceArrived = func() { unpackVoice(g.Tongue) }
+	voice.Unpack(g.Tongue)
+	VoiceArrived = func() { voice.Unpack(g.Tongue) }
 	g.intro.Loading(1)
 	g.scheduleReminder()
 	return g
@@ -255,7 +256,7 @@ func (g *Game) Run() {
 		now := look.Seconds()
 		// the rhythm screen's click goes on as long as it is open,
 		// handed out frame by frame (clickRhythm)
-		return len(g.schedule) > 0 || g.voice.until > now ||
+		return len(g.schedule) > 0 || g.voice.Until > now ||
 			g.listenAt > now || g.screen == screenRhythm
 	}
 	ticking = func() bool { return g.deadline() > look.Seconds() }
@@ -317,7 +318,7 @@ func (g *Game) Update() {
 		!(g.screen == screenExercise && g.mode == modeReview) {
 		// straight to gjentaking, from wherever the game stood; one going
 		// on already is left to go on
-		g.hush()
+		g.voice.Hush()
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 		if g.reviewReady() {

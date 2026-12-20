@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 	"math/rand"
 	"sort"
 
@@ -179,7 +180,7 @@ func (g *Game) pace() float64 {
 
 // startBlitz begins a new run of the game.
 func (g *Game) startBlitz() {
-	g.hush()
+	g.voice.Hush()
 	g.program, g.lessonNo = -1, 0
 	g.mode = modeBlitz
 	g.kind = drill.KindInterval
@@ -242,7 +243,7 @@ func (g *Game) blitzRight(now float64) {
 	// the staff: as he says it, the title swells, blue, with sparks
 	// «Nivå 3, no blir det spanande.»: the level and its words one sentence,
 	// the words in the comma's pause
-	g.speak("komma "+text, sayStyle{color: look.Blue, onTitle: true, comma: true}, func() {
+	g.speak("komma "+text, voice.Style{Color: look.Blue, OnTitle: true, Comma: true}, func() {
 		t := look.Seconds()
 		g.blitz.levelAt = t
 		c := g.blitz.titleMid
@@ -250,8 +251,8 @@ func (g *Game) blitzRight(now float64) {
 		buzz(hapticHeavy)
 	})
 	// a few words for the new level, in Knallbra's mood
-	g.speak("Nivå-ord", sayStyle{color: look.Star, size: 32, down: -70,
-		level: 2})
+	g.speak("Nivå-ord", voice.Style{Color: look.Star, Size: 32, Down: -70,
+		Level: 2})
 	if b.level+1 > g.progress.BestLevel {
 		// further than ever: the new intervals join the collection
 		g.progress.BestLevel = b.level + 1
@@ -259,7 +260,7 @@ func (g *Game) blitzRight(now float64) {
 		b.fresh = append(b.fresh, b.news...)
 		for i, s := range b.news {
 			text, y := "Nytt: "+drill.Shapes[drill.KindInterval][s].Name, cy-60+float32(i)*50
-			g.speak(text, sayStyle{color: look.Star, size: 30, down: y - cy})
+			g.speak(text, voice.Style{Color: look.Star, Size: 30, Down: y - cy})
 			g.playNew(drill.Shapes[drill.KindInterval][s])
 		}
 	}
@@ -269,14 +270,14 @@ func (g *Game) blitzRight(now float64) {
 // other, upwards: the player hears what the new name sounds like. The voice
 // waits while it rings, so the next line, and the next question, come after.
 func (g *Game) playNew(sh drill.Shape) {
-	g.speak(sh.Name, sayStyle{mute: true, noText: true}, func() {
+	g.speak(sh.Name, voice.Style{Mute: true, NoText: true}, func() {
 		tones, _ := tonesOf(sh, 28-g.shift())
 		at := look.Seconds() + 0.15
 		for i, t := range tones {
 			g.Player.Load(t.midi)
 			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[drill.KindInterval], midi: t.midi})
 		}
-		g.voice.until = at + float64(len(tones)-1)*toneGap[drill.KindInterval] + ringTime
+		g.voice.Until = at + float64(len(tones)-1)*toneGap[drill.KindInterval] + ringTime
 	})
 }
 
@@ -308,9 +309,9 @@ func (g *Game) timeOut(now float64) {
 	// on the last life too, before the end board:
 	// the right one once more, after «Kjapp deg!», named as it plays, a word
 	// to a tone
-	at := now + max(0.4, g.voiceAhead()+0.1)
+	at := now + max(0.4, g.voice.Ahead()+0.1)
 	g.queue(g.q.tones, at)
-	g.cancelTimed()
+	g.voice.CancelTimed()
 	g.nameAsPlayed(g.shapeOf(g.q.choice).Name, g.q.tones, at, look.Right, false)
 	// like a wrong answer, it waits for Neste
 }

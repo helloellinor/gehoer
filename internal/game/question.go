@@ -250,13 +250,13 @@ func (g *Game) askOn(choice, root int) {
 	g.replays = 0
 	g.bonus = bonus{}
 	g.juice.advanceAt = 0
-	g.cancelTimed() // names still to come from the last comparison belong to it
+	g.voice.CancelTimed() // names still to come from the last comparison belong to it
 	g.blitz.timedOut = false
 	g.maybeGold()
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
 	g.askedAt = look.Seconds()
-	if ahead := g.voiceAhead(); ahead > 0 {
+	if ahead := g.voice.Ahead(); ahead > 0 {
 		g.askedAt += ahead + 0.3
 	}
 	g.unlockAt = g.askedAt + g.duration(tones) + answerPause

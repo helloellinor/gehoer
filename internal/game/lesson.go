@@ -184,7 +184,7 @@ func (g *Game) next() {
 }
 
 func (g *Game) leave() {
-	g.hush()
+	g.voice.Hush()
 	g.scheduleReminder() // the cards may have moved
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]

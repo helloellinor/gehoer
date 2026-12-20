@@ -103,7 +103,7 @@ func (g *Game) updateGameOver() {
 	}
 	switch {
 	case escape() || control.Pressed(home):
-		g.hush()
+		g.voice.Hush()
 		g.screen = screenHome
 	case enter() || keyHit(rl.KeySpace) || control.Pressed(again):
 		g.startBlitz()

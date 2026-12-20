@@ -136,7 +136,7 @@ func (g *rhythmPage) takeTempo() {
 
 // startRhythm begins lesson n of program p (p < 0: free practice).
 func (g *Game) startRhythm(p, n int, listen bool) {
-	g.hush()
+	g.voice.Hush()
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.program, g.lessonNo = p, n
@@ -583,7 +583,7 @@ func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 	if g.screen == screenRhythm && old.beat == r.beat {
 		r.origin, r.clicks = old.origin, old.clicks
 	} else {
-		g.hush()
+		g.voice.Hush()
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]
 	}

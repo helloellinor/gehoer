@@ -6,6 +6,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
+	"gehoer/internal/voice"
 )
 
 // The count of signs on the circle of fifths reads as English does:
@@ -86,9 +87,9 @@ func TestEnglish(t *testing.T) {
 func TestPunctuation(t *testing.T) {
 	for _, l := range []*localization.Language{localization.Nynorsk,
 		localization.Bokmal, localization.English} {
-		for _, k := range voiceTexts(l) {
-			for _, w := range spokenOf(k) {
-				for _, s := range []string{w, l.Tr(shownAs(w))} {
+		for _, k := range voice.Texts(l, rankNames, blitzLadder) {
+			for _, w := range voice.SpokenOf(k, rankNames) {
+				for _, s := range []string{w, l.Tr(voice.ShownAs(w))} {
 					if strings.Contains(s, "!.") ||
 						strings.Contains(s, "?.") ||
 						strings.Contains(s, "….") {
@@ -98,10 +99,11 @@ func TestPunctuation(t *testing.T) {
 			}
 		}
 	}
-	// lines said that are not in voiceTexts, as the boards' (scoreboard.go)
+	// lines said that are not in voice.Texts, as the boards'
+	// (scoreboard.go)
 	for _, k := range []string{"Ein gong til?", "Vidare til korta?",
 		"Ferdig for no.", "Du treng 80 %.", "Kjapp deg!", "Kvint"} {
-		for _, s := range spokenOf(k) {
+		for _, s := range voice.SpokenOf(k, rankNames) {
 			bad := strings.Contains(s, "!.") ||
 				strings.Contains(s, "?.") ||
 				strings.HasSuffix(s, "..") ||

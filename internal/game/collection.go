@@ -9,6 +9,7 @@ import (
 	"gehoer/internal/files"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/voice"
 	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -257,13 +258,13 @@ func (g *Game) countMastery(k drill.Kind, shape int, bass, right bool) {
 	}
 	r := medalRules[after]
 	// in Rått's mood, dancing, in the medal's own colour
-	st := sayStyle{color: r.colour, size: 48, level: 3}
+	st := voice.Style{Color: r.colour, Size: 48, Level: 3}
 	g.speak("Ny medalje!", st, func() {
 		c := g.juice.flashC
 		g.burstWith(c.X, c.Y, 32, []rl.Color{r.colour, look.Shade(r.colour, 1.3), look.Star}, look.Seconds(), g.Twinkle)
 		buzz(hapticHeavy)
 	})
-	g.speak(r.name+": "+name, sayStyle{color: r.colour, size: 36, mute: true})
+	g.speak(r.name+": "+name, voice.Style{Color: r.colour, Size: 36, Mute: true})
 }
 
 // bassMedal is the bass clef's one medal: the lowest any interval has
