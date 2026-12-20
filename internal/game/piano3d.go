@@ -45,11 +45,6 @@ func (g *Game) pianoRange() (lo, hi int) {
 
 // piano3D holds the drawing surface and which keys are lit.
 type piano3D struct {
-	// caseTex is the case alone, as large as target: its wood is
-	// worked out once and fetched from here (pianoFragNew, uMode);
-	// caseFor tells what it was drawn for
-	caseTex rl.RenderTexture2D
-	caseFor look.Fingerprint
 	// surface is the piano as it is shown: its picture, and how far
 	// down each key is
 	surface piano.Surface
@@ -190,7 +185,7 @@ func (g *Game) renderPiano() {
 			}
 		}
 	}
-	look.Part("piano-case")
+	p.surface.DrawCase(&f)
 	cam := piano.Camera(float32(w) / float32(h))
 	// The phone's depth buffer has 16 bits. Spread over raylib's default
 	// clip range (0.01 to 1000) that is far too coarse to tell neighbouring
@@ -234,38 +229,7 @@ func (g *Game) renderPiano() {
 	n := piano.Octaves(float32(w) / float32(h))
 	var cols [24]rl.Color
 	for _, k := range piano.OctaveKeys[n] {
-		cols[k.Pitch] = g.keyColor(k)
-	}
-	piano.Eye = cam.Position
-	piano.Mode = 0
-	if piano.Look == 1 {
-		// the case alone, kept as a picture: its wood is worked out
-		// when the surface, the eye or the wood changes, never for a
-		// key that moves
-		want := look.Fingerprint(14695981039346656037)
-		want.Nums(int64(w), int64(h), int64(top), int64(rows),
-			int64(n))
-		eye := [...]float32{cam.Position.X, cam.Position.Y,
-			cam.Position.Z, cam.Target.X, cam.Target.Y,
-			cam.Target.Z, cam.Fovy}
-		for _, v := range eye {
-			want.Nums(int64(math.Float32bits(v)))
-		}
-		want.Col(look.Wood)
-		if p.caseFor != want {
-			if p.caseTex.ID != 0 {
-				rl.UnloadRenderTexture(p.caseTex)
-			}
-			p.caseTex = rl.LoadRenderTexture(w, rows)
-			rl.SetTextureFilter(p.caseTex.Texture, rl.FilterPoint)
-			p.caseFor = want
-			piano.Mode = 1
-			open(p.caseTex)
-			piano.DrawMesh(n, depth, &cols, look.Wood)
-			shut()
-		}
-		piano.Mode, piano.Bake = 2, p.caseTex.Texture
-		piano.Size = [2]float32{float32(w), float32(rows)}
+		cols[k.Pitch] = f.Colors[k.Pitch]
 	}
 	look.Part("piano-keys")
 	open(target)

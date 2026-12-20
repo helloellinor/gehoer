@@ -29,6 +29,11 @@ type Surface struct {
 	target    rl.RenderTexture2D
 	w, h      int32
 	top, rows int32
+	// caseTex is the case alone, as large as target: its wood is
+	// worked out once and fetched from here (pianoFragNew, uMode);
+	// caseFor is a fingerprint of what it was drawn for
+	caseTex rl.RenderTexture2D
+	caseFor look.Fingerprint
 }
 
 // A Frame is what the game wants the piano to show in one frame. The
