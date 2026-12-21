@@ -66,6 +66,6 @@ func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
 		rl.White)
 	ink := look.Ink
 	// no bar under it for the way to the record (dropped 2026-12-11)
-	g.scoreDigits(shown, x, g.digitsTop(cy, size*f), size*f, ink,
+	g.scoreDigits(shown, x, g.DigitsTop(cy, size*f), size*f, ink,
 		fill != look.KeyFill)
 }

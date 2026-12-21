@@ -116,7 +116,7 @@ func (p *Settings) value(i int) string {
 // under them; the title last, over what has scrolled up under it.
 func (p *Settings) Draw() {
 	defer p.Frame.DrawHeader("Innstillingar")
-	defer CoverAboveList(p.Frame)
+	defer coverAboveList(p.Frame)
 	rows := p.rows()
 	for i, b := range rows {
 		over := control.Hovered(b) && !p.List.Scrolling()
@@ -139,7 +139,7 @@ func (p *Settings) Draw() {
 		// where a lesson has «Lytt», the same size; the window's
 		// ground is the indicator: green when on, an empty well
 		// when off
-		win, wc := RowControl(b.Rect)
+		win, wc := rowControl(b.Rect)
 		v := p.value(i)
 		// as the back button: the light colour of a thing on a panel
 		fill = look.Mix(look.KeyFill, rl.Black, material.PressedDarken)
@@ -151,7 +151,7 @@ func (p *Settings) Draw() {
 			ink = look.Muted
 		}
 		material.DrawCutout(win, wc, fill)
-		size := ControlSize()
+		size := controlSize()
 		p.CentredIn(p.ButtonFont, v, win.X+win.Width/2,
 			win.Y+(win.Height-size*ts)/2, size, ink)
 	}
@@ -201,5 +201,5 @@ func (p *Settings) Update() (chosen int) {
 func (p *Settings) Scroll() {
 	rows := p.rowsAt(0)
 	h := control.RowsHeight(rows) + 3*look.Pad + 18*look.TextScale()
-	p.List.Update("settings", h, ListArea(p.Frame))
+	p.List.Update("settings", h, listArea(p.Frame))
 }

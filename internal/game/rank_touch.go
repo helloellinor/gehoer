@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -47,7 +48,7 @@ func (g *Game) drawProgressChip(hd headerLayout) {
 	// glyph and number, centred
 	w := cw + 5*ts + 12 + g.WidthIn(g.DigitFont, left, 30)
 	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
-	drawCardStack(gx, gy, cw, ch, ts)
+	menus.DrawCardStack(gx, gy, cw, ch, ts)
 	g.Digits(left, gx+cw+5*ts+12, r.Y+(r.Height-30*ts)/2, 30, look.Ink)
 	look.DrawBand(r, c, chipBand, float32(done)/float32(n),
 		look.Blue)

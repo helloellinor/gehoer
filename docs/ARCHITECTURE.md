@@ -89,8 +89,6 @@ The screens:
                        and streak, and the gear
     homecards.go       its cards: their layout and texts
     draw.go            the exercise screen
-    lessonlist.go      the lesson list (its rows' shape:
-                       internal/menus, rows.go)
     exercisebuttons.go   the answer and control buttons
     menuheader.go, badges.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
@@ -188,7 +186,8 @@ behind home, build on `commons`; `game` uses them all. `dev` sits above `game`, 
                            the lines its files are made from
     internal/commons       the state every screen shares (State, which
                            the game's core embeds): the kit, programs,
-                           progress, cards, the open Screen, the voice.
+                           progress, cards, the open Screen, the voice;
+                           which lessons are open (LessonOpen).
                            It imports nothing of game.
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
@@ -216,13 +215,16 @@ behind home, build on `commons`; `game` uses them all. `dev` sits above `game`, 
                                         the home card (DrawMedalRow)
                            settings.go  the settings (Settings), and
                                         the language turned
+                           lessonlist.go   a program's lessons
+                                        (LessonList), and the glyph
+                                        for questions (DrawCardStack)
                            rows.go      the shape of a menu row, the
                                         lists' and the Vekeprøve
-                                        answers' (RowH, RowCorners,
-                                        RowControl …)
-                           scroll.go    where a list is shown
-                                        (ListArea), and the paper
-                                        over what scrolled up
+                                        answers' (RowH, MacRowH,
+                                        RowCorners …)
+                           scroll.go    where a list is shown, and
+                                        the paper over what scrolled
+                                        up
                            It imports nothing of game.
     internal/kit           what every screen draws and sounds with
                            (Kit, which commons.State embeds):

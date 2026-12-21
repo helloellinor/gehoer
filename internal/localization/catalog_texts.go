@@ -144,20 +144,6 @@ var catalog = []wholeText{
 	// ---- draw.go ----
 
 	{
-		key: "Fri øving",
-		nn:  "Fri øving",
-		nb:  "Fri øving",
-		en:  "Free practice",
-	},
-
-	{
-		key: "Tempo %d",
-		nn:  "Tempo %d",
-		nb:  "Tempo %d",
-		en:  "Tempo %d",
-	},
-
-	{
 		key: "vesle ...",
 		nn:  "vesle ...",
 		nb:  "liten ...",
@@ -232,6 +218,20 @@ var catalog = []wholeText{
 		nn:  "Neste kort er klart ",
 		nb:  "Neste kort er klart ",
 		en:  "Next card is ready ",
+	},
+
+	{
+		key: "Fri øving",
+		nn:  "Fri øving",
+		nb:  "Fri øving",
+		en:  "Free practice",
+	},
+
+	{
+		key: "Tempo %d",
+		nn:  "Tempo %d",
+		nb:  "Tempo %d",
+		en:  "Tempo %d",
 	},
 
 	// ---- exercise_mac.go ----
