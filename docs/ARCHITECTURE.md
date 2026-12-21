@@ -85,23 +85,24 @@ lessons, the cards and what is saved: internal/drill):
 
 The screens:
 
-    home.go            the home screen
+    home.go            the home screen, its header's chip of stars
+                       and streak, and the gear
     homecards.go       its cards: their layout and texts
     draw.go            the exercise screen
-    lessonlist.go      the rows of the menus and the lesson list
+    lessonlist.go      the lesson list (its rows' shape:
+                       internal/menus, rows.go)
     exercisebuttons.go   the answer and control buttons
     menuheader.go, badges.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
-    settings.go   settings
     medals.go          the record medals are won by, counted as
                        answers are given (the page that shows them:
                        internal/menus)
     menupages.go       the pages behind home (internal/menus): the
                        frame they and rhythm are drawn in
-                       (menuFrame), and the bridges to them
+                       (menuFrame), and the bridges to them; where
+                       the scrolling lists stand (updateScroll);
+                       Version
     scoreboard.go           the board at the end of a run
-    scroll.go           where the scrolling lists stand (the list
-                        itself: internal/control)
 
 Notes, the piano, text:
 
@@ -110,8 +111,8 @@ Notes, the piano, text:
                    frame (a piano.Frame; internal/piano draws it);
                    pianokeys.go its keys: which is pressed, their
                    names, which are lit
-    settings.go (toggleLang)   the language shown, Kit.Tongue (the
-                   languages: internal/localization)
+    (the language shown, Kit.Tongue, is turned on the settings page:
+    internal/menus; the languages: internal/localization)
     voice.go       the game's side of the voice (internal/voice): what
                    it speaks with, and where its words flash
 
@@ -213,6 +214,15 @@ behind home, build on `commons`; `game` uses them all. `dev` sits above `game`, 
                                         (Collection), read through
                                         Medals; the medals' row of
                                         the home card (DrawMedalRow)
+                           settings.go  the settings (Settings), and
+                                        the language turned
+                           rows.go      the shape of a menu row, the
+                                        lists' and the Vekeprøve
+                                        answers' (RowH, RowCorners,
+                                        RowControl …)
+                           scroll.go    where a list is shown
+                                        (ListArea), and the paper
+                                        over what scrolled up
                            It imports nothing of game.
     internal/kit           what every screen draws and sounds with
                            (Kit, which commons.State embeds):

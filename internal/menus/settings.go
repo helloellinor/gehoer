@@ -1,0 +1,205 @@
+package menus
+
+import (
+	"gehoer/internal/commons"
+	"gehoer/internal/control"
+	"gehoer/internal/kit"
+	"gehoer/internal/localization"
+	"gehoer/internal/look"
+	"gehoer/internal/material"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// The settings page behind the gear: a row for each setting, its value
+// in a window at the row's right end. It follows the lesson list's
+// pattern (rows.go); with fingers the rows scroll, as the lessons do.
+
+// Settings is the settings page: the state every screen shares, the
+// frame the game draws round it, and the app's version.
+//
+// The game keeps one Settings and fills in its fields once, before
+// the first frame.
+type Settings struct {
+	// State is what every screen shares: the kit, the progress the
+	// settings are kept in, the voice, the list that scrolls. It is
+	// embedded, so p.Progress and p.Text reach it directly.
+	*commons.State
+
+	// Frame is what the game around the page provides.
+	Frame Frame
+
+	// Version is the app's version, shown under the rows; "" where it
+	// is not set, and then not shown.
+	Version string
+}
+
+// The rows of the settings page, in order: what Update reports chosen.
+const (
+	SettingLanguage = iota // the language shown
+	SettingVoice           // the voice that reads out the big moments
+	SettingBuzz            // the phone's buzz
+	SettingReminder        // the reminder to come back
+	SettingCompare         // the comparison after a wrong answer
+	SettingKeyNames        // the names on the keys (keyboard only)
+)
+
+// toggleLang goes on to the next language: nynorsk, bokmål, English.
+func (p *Settings) toggleLang() {
+	all := localization.Languages
+	for i, l := range all {
+		if l == p.Tongue {
+			p.Tongue = all[(i+1)%len(all)]
+			break
+		}
+	}
+	kit.ForgetLines() // lines broken in the language before
+	p.Progress.Lang = p.Tongue.Name
+	p.Progress.Save()
+}
+
+// rows are the rows of the settings page, where the list stands.
+func (p *Settings) rows() []control.Button {
+	return p.rowsAt(p.List.Off())
+}
+
+// rowsAt lays out the rows pushed up by off (with fingers they
+// scroll, as the lessons do: scroll.go).
+func (p *Settings) rowsAt(off float32) []control.Button {
+	var rows []control.Button
+	labels := []string{"Språk", "Stemme", "Risting", "Påminning",
+		"Høyr skilnaden"}
+	if !look.Touch {
+		// the names on the keys, to type: only with a keyboard
+		labels = append(labels, "Tangentnamn")
+	}
+	area := p.Frame.Area()
+	for i, label := range labels {
+		r := rl.NewRectangle(area.X, area.Y-off+float32(i)*MacRowStep,
+			area.Width, MacRowH)
+		if look.Touch {
+			// as high as a lesson's row, so the two pages read
+			// as one
+			y := area.Y - off + float32(i)*(RowH+look.Pad)
+			r = rl.NewRectangle(area.X, y, area.Width, RowH)
+		}
+		rows = append(rows, control.Button{Rect: r, Label: label,
+			Corners: RowCorners(r)})
+	}
+	return rows
+}
+
+// value is the value of setting i, as its row shows it.
+func (p *Settings) value(i int) string {
+	on := func(b bool) string {
+		if b {
+			return "På"
+		}
+		return "Av"
+	}
+	switch i {
+	case SettingLanguage:
+		return p.Tongue.Label
+	case SettingVoice:
+		return on(!p.Progress.VoiceOff)
+	case SettingBuzz:
+		return on(!p.Progress.BuzzOff)
+	case SettingCompare:
+		return on(!p.Progress.CompareOff)
+	case SettingKeyNames:
+		return on(!p.Progress.KeyNamesOff)
+	}
+	return on(!p.Progress.RemindOff)
+}
+
+// Draw draws the page: the rows, each with its value, and the version
+// under them; the title last, over what has scrolled up under it.
+func (p *Settings) Draw() {
+	defer p.Frame.DrawHeader("Innstillingar")
+	defer CoverAboveList(p.Frame)
+	rows := p.rows()
+	for i, b := range rows {
+		over := control.Hovered(b) && !p.List.Scrolling()
+		fill := look.ButtonFill
+		if over {
+			fill = look.HoverFill
+		}
+		down := over && control.Held(b)
+		material.DrawPuffy(b.Rect, b.Corners, fill, down)
+		if down {
+			b.Rect.Y += material.Sink
+		}
+		ts := look.TextScale()
+		// the label where a lesson's number stands, in the lesson's
+		// type, its capitals on the row's middle
+		f := p.TextFont
+		p.Text(b.Label, b.Rect.X+18, b.Rect.Y+b.Rect.Height/2-
+			p.CapOffsetIn(f, 20)-p.CapHeight(f, 20)/2, 20, look.Ink)
+		// the value in a window cut into the row at its right end,
+		// where a lesson has «Lytt», the same size; the window's
+		// ground is the indicator: green when on, an empty well
+		// when off
+		win, wc := RowControl(b.Rect)
+		v := p.value(i)
+		// as the back button: the light colour of a thing on a panel
+		fill = look.Mix(look.KeyFill, rl.Black, material.PressedDarken)
+		ink := look.Ink
+		switch v {
+		case "På":
+			fill, ink = look.Right, look.White
+		case "Av":
+			ink = look.Muted
+		}
+		material.DrawCutout(win, wc, fill)
+		size := ControlSize()
+		p.CentredIn(p.ButtonFont, v, win.X+win.Width/2,
+			win.Y+(win.Height-size*ts)/2, size, ink)
+	}
+	// the version, small and dim under the rows, where it is set
+	if p.Version != "" && len(rows) > 0 {
+		last := rows[len(rows)-1].Rect
+		p.TextCentered("Versjon "+p.Version, last.X+last.Width/2,
+			last.Y+last.Height+2*look.Pad, 18, look.Muted)
+	}
+}
+
+// Update turns the setting whose row is chosen, and saves it. It
+// reports which row was chosen, -1 for none, so the game can do its
+// part: the buzz felt, the reminder set anew.
+func (p *Settings) Update() (chosen int) {
+	chosen = -1
+	for i, b := range p.rows() {
+		if !p.List.Chosen(b) {
+			continue
+		}
+		switch i {
+		case SettingLanguage:
+			p.toggleLang()
+		case SettingVoice:
+			p.Progress.VoiceOff = !p.Progress.VoiceOff
+			if p.Progress.VoiceOff {
+				p.Voice.Hush()
+			}
+		case SettingBuzz:
+			p.Progress.BuzzOff = !p.Progress.BuzzOff
+		case SettingReminder:
+			p.Progress.RemindOff = !p.Progress.RemindOff
+			p.Progress.Save()
+		case SettingCompare:
+			p.Progress.CompareOff = !p.Progress.CompareOff
+		case SettingKeyNames:
+			p.Progress.KeyNamesOff = !p.Progress.KeyNamesOff
+		}
+		p.Progress.Save()
+		chosen = i
+	}
+	return chosen
+}
+
+// Scroll keeps the list of rows where the finger or the wheel has
+// moved it, once a frame while the page is open.
+func (p *Settings) Scroll() {
+	rows := p.rowsAt(0)
+	h := control.RowsHeight(rows) + 3*look.Pad + 18*look.TextScale()
+	p.List.Update("settings", h, ListArea(p.Frame))
+}

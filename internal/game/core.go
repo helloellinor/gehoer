@@ -60,6 +60,9 @@ func (g *Game) wire() *Game {
 	g.collectionPage.State = &g.State
 	g.collectionPage.Frame = menuFrame{&g.core}
 	g.collectionPage.Medals = medalRecord{&g.core}
+	g.settingsPage.State = &g.State
+	g.settingsPage.Frame = menuFrame{&g.core}
+	g.settingsPage.Version = Version
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
 	return g

@@ -322,19 +322,6 @@ nb Faste fortegn
 en Key signatures
 
 
-## lessonlist.go
-
-= Bokmål
-nn Bokmål
-nb Bokmål
-en Bokmål
-
-= På
-nn På
-nb På
-en On
-
-
 ## luck.go
 
 = Rått!
@@ -1154,6 +1141,19 @@ en Hear again
 nn Høgre
 nb Høyre
 en Right
+
+
+## rows.go
+
+= Bokmål
+nn Bokmål
+nb Bokmål
+en Bokmål
+
+= På
+nn På
+nb På
+en On
 
 
 ## scoreboard.go

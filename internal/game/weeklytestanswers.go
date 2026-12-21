@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -41,9 +42,10 @@ func (g *Game) weeklyTestAnswerRows() []control.Button {
 	// many columns as it takes to fit them, the columns sharing the
 	// width and the rows shared evenly among them (6 and 6, not 9
 	// and 3)
-	h, gap := float32(macRowH), float32(macRowStep-macRowH)
+	h, gap := float32(menus.MacRowH),
+		float32(menus.MacRowStep-menus.MacRowH)
 	if look.Touch {
-		h, gap = menuRowH, look.Pad
+		h, gap = menus.RowH, look.Pad
 	}
 	perCol := max(1, int((area.Height+gap)/(h+gap)))
 	cols := (n + perCol - 1) / perCol
@@ -129,7 +131,8 @@ func (g *Game) drawWeeklyTestAnswers() {
 			fill = look.HoverFill
 		}
 		down := over && control.Held(b)
-		material.DrawPuffy(b.Rect, rowCorners(b.Rect), fill, down)
+		material.DrawPuffy(b.Rect, menus.RowCorners(b.Rect), fill,
+			down)
 		if down {
 			b.Rect.Y += material.Sink // what stands on it goes down
 		}

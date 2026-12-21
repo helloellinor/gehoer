@@ -1,8 +1,12 @@
 package game
 
 import (
+	"fmt"
+
 	"gehoer/internal/commons"
+	"gehoer/internal/control"
 	"gehoer/internal/look"
+	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -64,3 +68,47 @@ func (g *Game) PreviewStats() {
 
 // drawCollectionPage draws the collection of medals.
 func (g *Game) drawCollectionPage() { g.collectionPage.Draw() }
+
+// drawSettings draws the settings.
+func (g *Game) drawSettings() { g.settingsPage.Draw() }
+
+// updateSettings goes home on the way back, and otherwise lets the
+// page turn the setting chosen; then does the game's part of it: the
+// buzz felt as it comes back, the reminder set anew.
+func (g *Game) updateSettings() {
+	if g.backPressed() {
+		g.Screen = commons.ScreenHome
+		return
+	}
+	switch g.settingsPage.Update() {
+	case menus.SettingBuzz:
+		buzzOff = g.Progress.BuzzOff
+		buzz(hapticTick) // so you feel it come back
+	case menus.SettingReminder:
+		g.scheduleReminder()
+	}
+}
+
+// Version is the app's version, set when it is built (package-android.sh,
+// package-mac.sh); "" where it is not, and then not shown. The settings
+// page shows it (wire hands it over).
+var Version string
+
+// PreviewSettings opens the settings page.
+func (g *Game) PreviewSettings() { g.Screen = commons.ScreenSettings }
+
+// updateScroll keeps the list of the open menu page where it was
+// scrolled to: a program's lessons, or the settings.
+func (g *Game) updateScroll() {
+	switch g.Screen {
+	case commons.ScreenProgram:
+		rows := g.lessonRowsAt(0)
+		h := control.RowsHeight(rows) + look.Pad
+		g.List.Update(fmt.Sprint("program", g.Group), h,
+			menus.ListArea(menuFrame{&g.core}))
+	case commons.ScreenSettings:
+		g.settingsPage.Scroll()
+	default:
+		g.List.Reset() // back on the page, the list starts at the top
+	}
+}

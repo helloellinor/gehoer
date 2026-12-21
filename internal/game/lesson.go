@@ -136,7 +136,8 @@ func (g *Game) showShape(choice, root int) {
 	g.chosen = choice
 	// its name flashes on the stave and is said as it plays, a word to a
 	// tone, as in the comparison after a wrong answer
-	g.nameAsPlayed(g.shapeOf(choice).Name, g.q.tones, g.askedAt, look.Right, false)
+	g.nameAsPlayed(g.shapeOf(choice).Name, g.q.tones, g.askedAt,
+		look.Right, false)
 	g.listenAt = look.Seconds() + g.duration(g.q.tones) + ringTime + 0.4
 }
 
@@ -213,4 +214,39 @@ func (g *core) lessonOpen(p, n int) bool {
 	}
 	best, tried := g.Progress.BestScore(g.Programs[p].ID, n-1)
 	return tried && best >= drill.PassPercent
+}
+
+// reviewReady reports whether any card is due, or Vekeprøve, so
+// repetition can start.
+func (g *core) reviewReady() bool {
+	return g.Cards.DueCount(drill.Now()) > 0 || g.weeklyTestDue()
+}
+
+// PreviewReview opens a gjentaking session with two cards answered.
+func (g *Game) PreviewReview() {
+	// this week's Vekeprøve taken: the cards, not the test
+	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
+	g.startReview()
+	g.unlockAt = 0
+	g.answer(g.q.choice)
+	g.next()
+	g.unlockAt = 0
+	g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+}
+
+// PreviewReviewDone plays the session to its end, mostly right, and shows
+// its score board once it has counted.
+func (g *Game) PreviewReviewDone() {
+	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
+	g.startReview()
+	for i := 0; g.Screen == commons.ScreenExercise; i++ {
+		g.unlockAt = 0
+		c := g.q.choice
+		if i == 3 {
+			c = (c + 1) % len(g.lesson.Choices)
+		}
+		g.answer(c)
+		g.next()
+	}
+	g.board.at -= 3
 }
