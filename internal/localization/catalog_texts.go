@@ -404,22 +404,6 @@ var catalog = []wholeText{
 		en:  "Key signatures",
 	},
 
-	// ---- lessonlist.go ----
-
-	{
-		key: "Bokmål",
-		nn:  "Bokmål",
-		nb:  "Bokmål",
-		en:  "Bokmål",
-	},
-
-	{
-		key: "På",
-		nn:  "På",
-		nb:  "På",
-		en:  "On",
-	},
-
 	// ---- luck.go ----
 
 	{
@@ -1541,6 +1525,22 @@ var catalog = []wholeText{
 		nn:  "Høgre",
 		nb:  "Høyre",
 		en:  "Right",
+	},
+
+	// ---- rows.go ----
+
+	{
+		key: "Bokmål",
+		nn:  "Bokmål",
+		nb:  "Bokmål",
+		en:  "Bokmål",
+	},
+
+	{
+		key: "På",
+		nn:  "På",
+		nb:  "På",
+		en:  "On",
 	},
 
 	// ---- scoreboard.go ----

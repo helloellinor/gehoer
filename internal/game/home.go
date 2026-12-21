@@ -442,3 +442,131 @@ func (g *core) drawHome() {
 func (g *Game) PreviewHome() {
 	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
 }
+
+// The buttons of the home header: the stars and the streak, and the
+// gear that opens the settings (internal/menus).
+// Upright, the stars and the streak are one chip with two rows in the top
+// right, and the gear stands under it (as arranged in Flytt, 2026-12-07);
+// lying down they stand in the row: streak, gear, stars.
+
+// homeColumn is the chip of stars and streak, and the gear under it, upright.
+func (g *core) homeColumn() (info, gear rl.Rectangle) {
+	h, _ := g.homeHeader()
+	chipH := h.back.Rect.Height
+	stars := g.WidthIn(g.DigitFont, fmt.Sprint(g.Progress.Stars), 30) +
+		2*18 + 12
+	streak := g.WidthIn(g.DigitFont,
+		fmt.Sprint(max(g.Progress.StreakDays, 10)), 30) + 52
+	w := max(stars, streak) + 2*look.Pad
+	// up in the top right corner, as far from the top as from the side, its
+	// corner round with the screen's (but never up under the status bar)
+	ih := chipH * 1.7
+	if !look.Portrait() {
+		// lying down the header is low: the two side by side, in one row
+		w, ih = stars+streak+3*look.Pad, chipH
+	}
+	top := h.back.Rect.Y
+	if !look.Portrait() {
+		// lying down, the chip rests on the staff's second line from the
+		// bottom: its lower edge, the green bar, flush with that line's
+		// lower edge, so no line shows under the green
+		_, nameTop := g.homeHeader()
+		base := nameTop + g.GehorAbove(kit.GehorSize())
+		line := base - g.GehorSpace(kit.GehorSize()) + g.StaffThick()/2
+		top = float32(math.Round(float64(line - ih)))
+	}
+	info = nudged("info",
+		rl.NewRectangle(look.ScreenWidth-look.Pad-w, top, w, ih))
+	gear = rl.NewRectangle(look.ScreenWidth-look.Pad-chipH,
+		info.Y+info.Height+look.Pad, chipH, chipH)
+	if !look.Portrait() {
+		// lying down there is no room under it: the gear stands beside it,
+		// in the header, at its middle
+		gear = rl.NewRectangle(info.X-look.Pad-chipH,
+			info.Y+(info.Height-chipH)/2, chipH, chipH)
+	}
+	gear = nudged("innstillingar", gear)
+	return
+}
+
+// gearButton opens the settings.
+func (g *core) gearButton() control.Button {
+	switch {
+	case !look.Touch:
+		// drawn with the row, in drawMacHomeStatus
+		return control.Button{Rect: g.macGearRect()}
+	default:
+		_, gear := g.homeColumn()
+		small := look.Corners{look.Small, look.Small, look.Small,
+			look.Small}
+		return control.Button{Rect: gear, Corners: small, OnPanel: true}
+	}
+}
+
+// drawGear draws the gear button: a puffed cog, like the sugar, in ink.
+func (g *core) drawGear() {
+	b := g.gearButton()
+	// a round button, the cog in it
+	k := min(b.Rect.Width, b.Rect.Height) / 2
+	b.Corners = look.Corners{k, k, k, k}
+	fill := look.KeyFill
+	if control.Hovered(b) {
+		fill = look.HoverFill
+	}
+	down := control.Held(b)
+	material.DrawPuffy(b.Rect, b.Corners, fill, down)
+	if down {
+		b.Rect.Y += material.Sink
+	}
+	r := min(b.Rect.Width, b.Rect.Height) * 0.3
+	cog := material.SugarKey{Filled: true, Gear: true,
+		Satin: material.HomeMetal}
+	material.DrawSugar(b.Rect.X+b.Rect.Width/2, b.Rect.Y+b.Rect.Height/2,
+		r, cog, rl.White)
+}
+
+// drawInfoChip draws the stars and the streak as one chip with two rows;
+// its bottom edge is the day's goal.
+func (g *core) drawInfoChip(r rl.Rectangle) {
+	p := g.Progress
+	p.RollDay()
+	c := look.Corners{look.Small, look.Fit(look.Pad), look.Small, look.Small}
+	material.DrawPuffy(r, c, look.KeyFill, false)
+	rowH := r.Height / 2
+	ts := look.TextScale()
+	// the stars
+	sr := float32(12) * ts
+	x, cy := r.X+look.Pad+sr, r.Y+rowH*0.55
+	oneRow := !look.Portrait()
+	if oneRow {
+		cy = r.Y + r.Height/2
+	}
+	// the same star as the lesson page's chip (drawStarChip)
+	drawStarOf(x, cy, sr, p.Stars)
+	stars := fmt.Sprint(p.Stars)
+	g.Digits(stars, x+sr+12, cy-30*ts/2, 30, look.Ink)
+	// the streak: under the stars, or lying down after them
+	fr := float32(12) * ts
+	cy = r.Y + rowH*1.35
+	if oneRow {
+		cy = r.Y + r.Height/2
+		x += sr + 12 + g.WidthIn(g.DigitFont, stars, 30) + look.Pad + fr
+	}
+	flame := material.SugarKey{Colour: colFlame,
+		Filled: p.PlayedToday(), Flame: true}
+	material.DrawSugar(x, cy, fr, flame, rl.White)
+	if p.PlayedToday() {
+		heart := material.SugarKey{Colour: colFlameCore, Filled: true,
+			Flame: true, Core: true}
+		material.DrawSugar(x, cy, fr, heart, rl.White)
+	}
+	ink := look.Ink
+	days := fmt.Sprint(p.StreakDays)
+	nx := x + fr + 12
+	g.Digits(days, nx, cy-30*ts/2, 30, ink)
+	// as thin as the staff it stands on; on a day of catching up it
+	// counts to the goal that repairs the streak
+	goal := max(dailyGoal, p.RepairGoal(dailyGoal))
+	done := float32(min(p.GoalDone, goal)) / float32(goal)
+	look.DrawBand(r, c, g.StaffThick(), done, look.Right)
+}
