@@ -98,18 +98,8 @@ func (g *Game) sessionSize() int {
 }
 
 // The phone shows a lesson's progress and free practice's tally on chips
-// in its header (rank_touch.go).
-
-// drawCardStack draws the glyph for questions: two cards, one behind the
-// other, the front one's top left corner at (x, y), each cw by ch; k scales
-// the step between them and their corners.
-func drawCardStack(x, y, cw, ch, k float32) {
-	corners := look.Corners{3 * k, 3 * k, 3 * k, 3 * k}
-	look.DrawShape(rl.NewRectangle(x+5*k, y-3*k, cw, ch), corners,
-		look.Faint)
-	material.DrawPuffy(rl.NewRectangle(x, y, cw, ch), corners, look.Blue,
-		false)
-}
+// in its header (rank_touch.go); a lesson's questions are counted with
+// the lesson list's glyph, a stack of cards (menus.DrawCardStack).
 
 // Free practice has no end to count down to: its chip tallies instead, a
 // green ball and the answers right, a red one and the answers wrong.

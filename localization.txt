@@ -122,16 +122,6 @@ en Bass clef
 
 ## draw.go
 
-= Fri øving
-nn Fri øving
-nb Fri øving
-en Free practice
-
-= Tempo %d
-nn Tempo %d
-nb Tempo %d
-en Tempo %d
-
 = vesle ...
 nn vesle ...
 nb liten ...
@@ -186,6 +176,16 @@ en %d of %d right this session.
 nn "Neste kort er klart "
 nb "Neste kort er klart "
 en "Next card is ready "
+
+= Fri øving
+nn Fri øving
+nb Fri øving
+en Free practice
+
+= Tempo %d
+nn Tempo %d
+nb Tempo %d
+en Tempo %d
 
 
 ## exercise_mac.go

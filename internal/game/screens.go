@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
+	"gehoer/internal/menus"
 )
 
 // page is what a screen is made of. A new screen is one line in pages.
@@ -118,15 +119,15 @@ func (g *Game) updateProgram() {
 		g.Screen = commons.ScreenHome
 		return
 	}
-	rows := g.pageRows()
-	for i, b := range g.lessonRows() {
-		r := rows[i]
+	rows := g.lessonListPage.Rows(g.program)
+	for i, b := range g.lessonListPage.Buttons(g.program) {
+		p, n := rows[i].Program, rows[i].Lesson
 		switch {
-		case r.p >= 0 && g.List.Chosen(listenButton(b)):
-			g.startListen(r.p, r.n)
+		case p >= 0 && g.List.Chosen(menus.ListenButton(b)):
+			g.startListen(p, n)
 			return
-		case g.List.Chosen(b) && g.lessonOpen(r.p, r.n):
-			g.startLesson(r.p, r.n) // p = -1: free practice
+		case g.List.Chosen(b) && g.LessonOpen(p, n):
+			g.startLesson(p, n) // p = -1: free practice
 			return
 		}
 	}

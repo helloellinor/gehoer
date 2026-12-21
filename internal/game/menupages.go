@@ -1,10 +1,7 @@
 package game
 
 import (
-	"fmt"
-
 	"gehoer/internal/commons"
-	"gehoer/internal/control"
 	"gehoer/internal/look"
 	"gehoer/internal/menus"
 
@@ -15,6 +12,11 @@ import (
 // their own (internal/menus): the frame they are drawn in, and thin
 // bridges from the table of screens (screens.go) to each page. Where a
 // page leads when pressed stays here in game.
+
+// macRowTop is where a menu page's content begins on the Mac: under
+// the title, its line and the back button. The lists scroll from
+// there.
+const macRowTop = 202
 
 // menuFrame is the frame of a menu page, as the menu pages
 // (menus.Frame) and the rhythm page (rhythm.Frame) ask for it: the
@@ -102,13 +104,13 @@ func (g *Game) PreviewSettings() { g.Screen = commons.ScreenSettings }
 func (g *Game) updateScroll() {
 	switch g.Screen {
 	case commons.ScreenProgram:
-		rows := g.lessonRowsAt(0)
-		h := control.RowsHeight(rows) + look.Pad
-		g.List.Update(fmt.Sprint("program", g.Group), h,
-			menus.ListArea(menuFrame{&g.core}))
+		g.lessonListPage.Scroll(g.program)
 	case commons.ScreenSettings:
 		g.settingsPage.Scroll()
 	default:
 		g.List.Reset() // back on the page, the list starts at the top
 	}
 }
+
+// drawProgram draws the list of the open program's lessons.
+func (g *Game) drawProgram() { g.lessonListPage.Draw(g.program) }

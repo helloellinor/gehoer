@@ -76,6 +76,8 @@ type Game struct {
 	collectionPage menus.Collection
 	// settingsPage is the settings (internal/menus)
 	settingsPage menus.Settings
+	// lessonListPage is a program's lessons (internal/menus)
+	lessonListPage menus.LessonList
 
 	// rhythmPage is the rhythm exercise (internal/rhythm)
 	rhythmPage rhythm.Page

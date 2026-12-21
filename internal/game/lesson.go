@@ -202,18 +202,7 @@ func (g *Game) leave() {
 func (g *Game) hasNextLesson() bool {
 	return g.program >= 0 &&
 		g.lessonNo+1 < len(g.Programs[g.program].Lessons) &&
-		g.lessonOpen(g.program, g.lessonNo+1)
-}
-
-// lessonOpen reports whether lesson n of program p may be played: the
-// first always, every later one once the one before it is passed, so the
-// hard lessons wait until the easier ones are learnt.
-func (g *core) lessonOpen(p, n int) bool {
-	if n == 0 || p < 0 {
-		return true
-	}
-	best, tried := g.Progress.BestScore(g.Programs[p].ID, n-1)
-	return tried && best >= drill.PassPercent
+		g.LessonOpen(g.program, g.lessonNo+1)
 }
 
 // reviewReady reports whether any card is due, or Vekeprøve, so

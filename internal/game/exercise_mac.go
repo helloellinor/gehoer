@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/menus"
 	"slices"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -26,19 +27,23 @@ func (g *Game) editButton() control.Button {
 // The exercise screen's parts as the Mac draws them; exercise_touch.go has
 // the same functions for the phone, and drawExercise calls them.
 
-// drawExerciseFrame: the back button is drawn with the title (escButton). While the
-// layout is arranged, the buttons follow what is dragged, and the flash
-// spot is shown with a word as large as the largest.
+// drawExerciseFrame: the back button is drawn with the title
+// (escButton). While the layout is arranged, the buttons follow what is
+// dragged, and the flash spot is shown with a word as large as the
+// largest.
 func (g *Game) drawExerciseFrame(now float64) {
 	if !Arranging {
 		return
 	}
 	g.buttons = g.choiceButtons()
 	x, y, _ := g.flashSpot()
-	if !slices.ContainsFunc(g.juice.pops, func(p popup) bool { return p.slot }) {
+	slot := func(p popup) bool { return p.slot }
+	if !slices.ContainsFunc(g.juice.pops, slot) {
 		faint := look.Muted
 		faint.A = 90
-		g.TextIn(g.TitleFont, "Strålande!", x-g.InkLeft(g.TitleFont, "Strålande!", 56), y-g.CapOffsetIn(g.TitleFont, 56), 56, faint)
+		f := g.TitleFont
+		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", 56),
+			y-g.CapOffsetIn(f, 56), 56, faint)
 	}
 }
 
@@ -58,20 +63,22 @@ func (g *Game) lessonTitle() string {
 		g.lessonNo+1, g.lesson.Title)
 }
 
-// styleLabel names the mode button.
-func (g *Game) styleLabel() string { return drill.StyleNames[g.style] } // a press goes on to the next
+// styleLabel names the mode button; a press goes on to the next.
+func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
 // drawExerciseHead draws the title up in the corner, where the back button
 // was, stepping down until it ends short of the status at the right; and
 // the status. The Mac has no feedback board, so the text's end is not used.
-func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
+func (g *Game) drawExerciseHead(title, subtitle string,
+	now float64) (textEnd float32) {
 	titleFont := g.TitleFont
 	left := float32(look.Margin)
 	room := look.ScreenWidth - look.Margin - left
 	if g.mode != modeListen {
 		room = g.macStatusLeft() - left - look.Pad
 	}
-	bubble := func(size float32) float32 { // «Lytt» before the title, listening
+	// «Lytt» before the title, listening
+	bubble := func(size float32) float32 {
 		if g.mode != modeListen {
 			return 0
 		}
@@ -87,12 +94,17 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 	}
 	escX := left // the back button keeps to the margin, under the bubble
 	left += bubble(size)
-	block := rl.NewRectangle(left, y, max(g.WidthIn(titleFont, title, size), g.TextWidth(subtitle, 20)), size*look.TextScale()+8+20*look.TextScale())
+	blockW := max(g.WidthIn(titleFont, title, size),
+		g.TextWidth(subtitle, 20))
+	block := rl.NewRectangle(left, y, blockW,
+		size*look.TextScale()+8+20*look.TextScale())
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.WidthIn(titleFont, title, size)
 		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*look.TextScale()/2)
-		g.TextIn(titleFont, title, left-(g.WidthIn(titleFont, title, ls)-tw)/2, y+(size-ls)*look.TextScale()/2, ls, ink)
+		g.TextIn(titleFont, title,
+			left-(g.WidthIn(titleFont, title, ls)-tw)/2,
+			y+(size-ls)*look.TextScale()/2, ls, ink)
 		g.Text(subtitle, left, y+size*look.TextScale()+8, 20, look.Muted)
 		// the back button escGap under the last ink: the title's
 		// capitals, or the line under it when there is one
@@ -206,7 +218,7 @@ func (g *Game) macStatus(now float64) []macItem {
 		w := cw + 5 + 12 + g.WidthIn(g.DigitFont, left, macDigits)
 		items = append(items, macItem{w, func(x, cy float32) {
 			gy := cy - ch/2
-			drawCardStack(x, gy, cw, ch, 1)
+			menus.DrawCardStack(x, gy, cw, ch, 1)
 			num(left, x+cw+5+12, cy, 1, look.Ink)
 			bar(x, w, cy, float32(done)/float32(n),
 				look.Blue)
@@ -274,7 +286,7 @@ func (g *Game) macStatus(now float64) []macItem {
 		material.DrawSugar(noteX, noteMid(cy, r, note.Flags), r*beat,
 			note, rl.White)
 		ink := look.Ink
-		g.scoreDigits(shown, numX, g.digitsTop(cy, macDigits*f),
+		g.scoreDigits(shown, numX, g.DigitsTop(cy, macDigits*f),
 			macDigits*f, ink, fill != look.KeyFill)
 		// no bar under it for the way to the record, as on the phone
 	}})

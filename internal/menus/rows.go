@@ -14,7 +14,7 @@ import (
 // lesson and the value on a setting, of the same size. On the Mac the rows
 // stand inside the margin, from the same height down; on a phone they fill
 // the room under the header. The game's list of a Vekeprøve's answers
-// has rows of the same shape, so these are exported.
+// has rows of the same shape, so their sizes and corners are exported.
 
 // MacRowH is the height of a menu row on the Mac.
 const MacRowH = 44
@@ -36,22 +36,22 @@ func RowCorners(r rl.Rectangle) look.Corners {
 	return material.RoundCorners(r, 0.3)
 }
 
-// ControlSize is the text size in a row's control.
-func ControlSize() float32 {
+// controlSize is the text size in a row's control.
+func controlSize() float32 {
 	if look.Touch {
 		return 22
 	}
 	return 18
 }
 
-// RowControl is the control at the right end of a menu row: the same gap
+// rowControl is the control at the right end of a menu row: the same gap
 // all round to the row's edge, as wide as the widest word it can hold.
-func RowControl(row rl.Rectangle) (rl.Rectangle, look.Corners) {
+func rowControl(row rl.Rectangle) (rl.Rectangle, look.Corners) {
 	w := float32(0)
 	for _, v := range []string{"Lytt", "Nynorsk", "Bokmål", "På", "Av"} {
-		w = max(w, kit.MeasureText(v, ControlSize()))
+		w = max(w, kit.MeasureText(v, controlSize()))
 	}
-	w += 2 * ControlSize()
+	w += 2 * controlSize()
 	in := min(14, row.Height*0.18)
 	r := rl.NewRectangle(row.X+row.Width-in-w, row.Y+in, w, row.Height-2*in)
 	c := RowCorners(row) // concentric with the row's

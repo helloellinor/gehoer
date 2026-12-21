@@ -91,3 +91,15 @@ const (
 	// ScreenWeeklyTestAnswers is the answers of a Vekeprøve.
 	ScreenWeeklyTestAnswers
 )
+
+// LessonOpen reports whether lesson n of program p may be played: the
+// first always, every later one once the one before it is passed, so
+// the hard lessons wait until the easier ones are learnt. Free
+// practice (p < 0) is always open.
+func (s *State) LessonOpen(p, n int) bool {
+	if n == 0 || p < 0 {
+		return true
+	}
+	best, tried := s.Progress.BestScore(s.Programs[p].ID, n-1)
+	return tried && best >= drill.PassPercent
+}

@@ -24,8 +24,11 @@ func ComboColour(c int, now float64) rl.Color { return comboColour(c, now) }
 
 // DrawCardStack draws the glyph for questions, two cards, with the front
 // one's top left corner at (x, y), each cw by ch; k scales the step
-// between them and their corners (drawCardStack, rank.go).
-func DrawCardStack(x, y, cw, ch, k float32) { drawCardStack(x, y, cw, ch, k) }
+// between them and their corners (menus.DrawCardStack, the lesson
+// list's).
+func DrawCardStack(x, y, cw, ch, k float32) {
+	menus.DrawCardStack(x, y, cw, ch, k)
+}
 
 // DrawMedal draws a won medal centred on (cx, cy) with radius r. metal
 // counts from the lowest: 0 bronze, 1 silver, 2 gold (menus.DrawMedal,
