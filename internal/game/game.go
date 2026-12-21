@@ -72,6 +72,8 @@ type Game struct {
 
 	// statsPage is the statistics (internal/menus)
 	statsPage menus.Stats
+	// collectionPage is the medals won (internal/menus)
+	collectionPage menus.Collection
 
 	// rhythmPage is the rhythm exercise (internal/rhythm)
 	rhythmPage rhythm.Page

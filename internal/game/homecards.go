@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/menus"
 )
 
 // The home cards: how they are laid out and kept, how large their
@@ -127,7 +128,8 @@ func (g *core) homeLayout() *homeSnapshot {
 	}
 	passedRatio := make([]float32, len(cards))
 	for i := range cards {
-		if kind, prog := g.homeKind(i); kind == homeProgram || kind == homeLessons {
+		kind, prog := g.homeKind(i)
+		if kind == homeProgram || kind == homeLessons {
 			progs := []int{prog}
 			if kind == homeProgram {
 				progs = g.Groups[prog].Programs
@@ -209,14 +211,17 @@ func (g *core) cardContentHText(i int, b control.Button,
 	}
 	h := titleSize * ts
 	if about != "" {
-		h += cardGap + float32(subLines(about, size, b.Rect.Width-2*28))*size*1.3*ts
+		h += cardGap + float32(subLines(about, size,
+			b.Rect.Width-2*28))*size*1.3*ts
 	}
 	if kind, _ := g.homeKind(i); kind == homeCollection {
-		return h + cardGap + medalRowScale*size*ts // the medals' row, larger than a line (drawMedalRow)
+		// the medals' row, larger than a line (menus.DrawMedalRow)
+		return h + cardGap + menus.MedalRowScale*size*ts
 	}
 	if status != "" {
 		// one line, or more where a narrow card breaks it
-		h += cardGap + size*ts + float32(subLines(status, size, b.Rect.Width-2*28)-1)*size*1.3*ts
+		h += cardGap + size*ts + float32(subLines(status, size,
+			b.Rect.Width-2*28)-1)*size*1.3*ts
 	}
 	return h
 }
@@ -332,3 +337,8 @@ func (g *core) cardText(i int) (about, status string) {
 	}
 	return
 }
+
+// collectionStatus stands for the home card's line, for its height only:
+// the line itself is drawn as the medals with their counts
+// (menus.DrawMedalRow).
+func (g *core) collectionStatus() string { return "0" }

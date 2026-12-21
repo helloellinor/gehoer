@@ -19,7 +19,7 @@ import (
 type core struct {
 	commons.State
 
-	// mastery: every answer to each shape, for the medals (collection.go)
+	// mastery: every answer to each shape, for the medals (medals.go)
 	mastery map[string]*mastery
 
 	homeSnap homeSnapshot // cached home-card layout and text
@@ -57,6 +57,9 @@ type homeSnapshot struct {
 func (g *Game) wire() *Game {
 	g.statsPage.State = &g.State
 	g.statsPage.Frame = menuFrame{&g.core}
+	g.collectionPage.State = &g.State
+	g.collectionPage.Frame = menuFrame{&g.core}
+	g.collectionPage.Medals = medalRecord{&g.core}
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
 	return g

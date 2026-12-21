@@ -1,6 +1,6 @@
 // Package menus is the pages behind the home screen: the statistics,
-// and in time the collection, the settings, the lesson lists and home
-// itself. Each page is drawn here; where a page leads when pressed
+// the collection of medals, and in time the settings, the lesson lists
+// and home itself. Each page is drawn here; where a page leads when pressed
 // (the navigation between screens) stays in package game.
 //
 // It builds on internal/commons, the state every screen shares, and
@@ -28,8 +28,8 @@ type Frame interface {
 }
 
 // chartArea is the room for a page of tiles and charts (the
-// statistics): the frame's room under the title, which on the Mac
-// reaches down to 20 from the window's foot.
+// statistics, the collection): the frame's room under the title,
+// which on the Mac reaches down to 20 from the window's foot.
 func chartArea(f Frame) rl.Rectangle {
 	a := f.Area()
 	if !look.Touch {

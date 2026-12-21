@@ -135,27 +135,27 @@ var catalog = []wholeText{
 	// ---- collection.go ----
 
 	{
-		key: "Sølv",
-		nn:  "Sølv",
-		nb:  "Sølv",
-		en:  "Silver",
-	},
-
-	{
 		key: "F-nøkkel",
 		nn:  "F-nøkkel",
 		nb:  "F-nøkkel",
 		en:  "Bass clef",
 	},
 
+	// ---- draw.go ----
+
 	{
-		key: "Ny medalje!",
-		nn:  "Nytt heidersteikn!",
-		nb:  "Ny medalje!",
-		en:  "New medal!",
+		key: "Fri øving",
+		nn:  "Fri øving",
+		nb:  "Fri øving",
+		en:  "Free practice",
 	},
 
-	// ---- draw.go ----
+	{
+		key: "Tempo %d",
+		nn:  "Tempo %d",
+		nb:  "Tempo %d",
+		en:  "Tempo %d",
+	},
 
 	{
 		key: "vesle ...",
@@ -232,20 +232,6 @@ var catalog = []wholeText{
 		nn:  "Neste kort er klart ",
 		nb:  "Neste kort er klart ",
 		en:  "Next card is ready ",
-	},
-
-	{
-		key: "Fri øving",
-		nn:  "Fri øving",
-		nb:  "Fri øving",
-		en:  "Free practice",
-	},
-
-	{
-		key: "Tempo %d",
-		nn:  "Tempo %d",
-		nb:  "Tempo %d",
-		en:  "Tempo %d",
 	},
 
 	// ---- exercise_mac.go ----
@@ -450,6 +436,22 @@ var catalog = []wholeText{
 		nn:  "mac.piano.høgd",
 		nb:  "mac.piano.høgd",
 		en:  "mac.piano.høgd",
+	},
+
+	// ---- medals.go ----
+
+	{
+		key: "Sølv",
+		nn:  "Sølv",
+		nb:  "Sølv",
+		en:  "Silver",
+	},
+
+	{
+		key: "Ny medalje!",
+		nn:  "Nytt heidersteikn!",
+		nb:  "Ny medalje!",
+		en:  "New medal!",
 	},
 
 	// ---- newversion.go ----

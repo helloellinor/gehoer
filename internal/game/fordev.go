@@ -1,6 +1,10 @@
 package game
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"gehoer/internal/menus"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // The developer tools (internal/dev) paint the game's own glyphs into
 // pictures: the chips' icons for Gehørsanalyse, and a sheet of the
@@ -24,8 +28,8 @@ func ComboColour(c int, now float64) rl.Color { return comboColour(c, now) }
 func DrawCardStack(x, y, cw, ch, k float32) { drawCardStack(x, y, cw, ch, k) }
 
 // DrawMedal draws a won medal centred on (cx, cy) with radius r. metal
-// counts from the lowest: 0 bronze, 1 silver, 2 gold (drawMedal,
-// collection.go).
+// counts from the lowest: 0 bronze, 1 silver, 2 gold (menus.DrawMedal,
+// the collection's).
 func DrawMedal(cx, cy, r float32, metal int) {
-	drawMedal(cx, cy, r, medalBronze+metal)
+	menus.DrawMedal(cx, cy, r, menus.MedalBronze+metal)
 }
