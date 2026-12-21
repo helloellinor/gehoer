@@ -1,4 +1,4 @@
-package game
+package rhythm
 
 import (
 	"math"
@@ -11,11 +11,10 @@ import (
 )
 
 // How the player's strokes are timed and judged against the bar, and
-// how the answer is kept as a card. The round itself is in
-// rhythmround.go.
+// how the answer is kept as a card. The round itself is in round.go.
 
 // firstTap is when the player first struck, with either hand.
-func (r *rhythm) firstTap() (at float64, any bool) {
+func (r *round) firstTap() (at float64, any bool) {
 	for h := 0; h < r.hands(); h++ {
 		if len(r.taps[h]) > 0 && (!any || r.taps[h][0] < at) {
 			at, any = r.taps[h][0], true
@@ -27,7 +26,7 @@ func (r *rhythm) firstTap() (at float64, any bool) {
 // downbeat is when the player's bar begins on the click: the bar line
 // whose first note lies nearest the first stroke. Strokes are drawn
 // and judged from it, as the cursor goes (Sak 231).
-func (r *rhythm) downbeat() float64 {
+func (r *round) downbeat() float64 {
 	t0, _ := r.firstTap()
 	o0, _ := r.span()
 	bar := drill.RhythmBeats * r.beat
@@ -36,7 +35,7 @@ func (r *rhythm) downbeat() float64 {
 
 // span is where the bar's strokes begin and end, in beats, over both
 // hands.
-func (r *rhythm) span() (first, last float64) {
+func (r *round) span() (first, last float64) {
 	first = drill.RhythmBeats
 	for h := 0; h < r.hands(); h++ {
 		if on := r.onsets[h]; len(on) > 0 {
@@ -49,7 +48,7 @@ func (r *rhythm) span() (first, last float64) {
 
 // letGo notes the moment hand h's open stroke is let go: the key
 // comes up, or the mouse button or finger does.
-func (r *rhythm) letGo(h int, key int32, now float64) {
+func (r *round) letGo(h int, key int32, now float64) {
 	n := len(r.lifts[h])
 	if n == 0 || r.lifts[h][n-1] >= 0 {
 		return
@@ -64,7 +63,7 @@ func (r *rhythm) letGo(h int, key int32, now float64) {
 }
 
 // held reports whether hand h's last stroke is still down.
-func (r *rhythm) held(h int) bool {
+func (r *round) held(h int) bool {
 	n := len(r.lifts[h])
 	return n > 0 && r.lifts[h][n-1] < 0
 }
@@ -73,7 +72,7 @@ func (r *rhythm) held(h int) bool {
 // 0.9 after the last stroke, and a little past holdTolerance after
 // the end of a last note that must be held (heldBeats): so a last
 // note held too long is seen to be, and is wrong (Sak 228).
-func (r *rhythm) wait() float64 {
+func (r *round) wait() float64 {
 	first, last := r.span()
 	w := last - first + 0.9
 	for h := 0; h < r.hands(); h++ {
@@ -103,7 +102,7 @@ const holdTolerance = 0.5
 // when it must be (heldBeats): let go within holdTolerance of its
 // end, so a half note from 1.5 beats to 2.5. A stroke with no known
 // release is not judged.
-func (r *rhythm) heldRight(h, i int) bool {
+func (r *round) heldRight(h, i int) bool {
 	if i >= len(r.durs[h]) || i >= len(r.lifts[h]) || r.lifts[h][i] < 0 {
 		return true
 	}
@@ -132,8 +131,8 @@ func rhythmTolerance(onsets []float64, scale float64) float64 {
 }
 
 // judgeRhythm compares the strokes with the bar, both on the click.
-func (g *rhythmPage) judgeRhythm() {
-	r := &g.rhythm
+func (p *Page) judgeRhythm() {
+	r := &p.round
 	r.state = rhythmDone
 	// a stroke still held is let go now
 	for h := range r.lifts {
@@ -143,24 +142,24 @@ func (g *rhythmPage) judgeRhythm() {
 			}
 		}
 	}
-	r.good = g.rhythmRight()
+	r.good = p.rhythmRight()
 	if r.step == drill.StepCorrect {
 		r.good = r.chosen == r.changed
 	}
-	g.cardRhythm()
+	p.cardRhythm()
 	r.asked++
 	if r.good {
 		r.right++
-		g.Pop.Play()
+		p.Pop.Play()
 	} else {
-		g.Click.Play()
+		p.Click.Play()
 	}
 }
 
 // cardRhythm keeps the bar as a card: in a lesson it is met, in
 // gjentaking it is graded. Free practice and listening keep none.
-func (g *rhythmPage) cardRhythm() {
-	r := &g.rhythm
+func (p *Page) cardRhythm() {
+	r := &p.round
 	switch {
 	case r.cardID != "":
 		rating := fsrs.Good
@@ -169,9 +168,9 @@ func (g *rhythmPage) cardRhythm() {
 		} else if r.retried {
 			rating = fsrs.Hard
 		}
-		g.Cards.Review(r.cardID, rating)
+		p.Cards.Review(r.cardID, rating)
 	case r.p >= 0 && !r.listen:
-		c := drill.RhythmCard{Stage: g.Programs[r.p].Stage,
+		c := drill.RhythmCard{Stage: p.Programs[r.p].Stage,
 			Task: drill.TaskRead, Bars: r.bars}
 		switch {
 		case r.step == drill.StepCorrect:
@@ -179,15 +178,15 @@ func (g *rhythmPage) cardRhythm() {
 		case r.step < drill.StepReadNamed: // heard first
 			c.Task = drill.TaskEcho
 		}
-		g.Cards.IntroduceID(drill.RhythmCardID(c))
+		p.Cards.IntroduceID(drill.RhythmCardID(c))
 	}
 }
 
 // rhythmRight marks which strokes came at their time (hit) and
 // reports whether the whole bar was right: each hand as many strokes
 // as its line has, each in time.
-func (g *rhythmPage) rhythmRight() bool {
-	r := &g.rhythm
+func (p *Page) rhythmRight() bool {
+	r := &p.round
 	d := r.downbeat() // on the click: late is late
 	good := true
 	for h := 0; h < r.hands(); h++ {

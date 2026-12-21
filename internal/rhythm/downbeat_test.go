@@ -1,4 +1,4 @@
-package game
+package rhythm
 
 import (
 	"math"
@@ -27,16 +27,16 @@ func TestBarBeginsOnDownbeat(t *testing.T) {
 	defer func() { look.Seconds = old }()
 	look.Seconds = func() float64 { return now }
 
-	g := new(Game).wire()
-	g.rhythm = rhythm{beat: 0.75}
-	r := &g.rhythm
+	p := newPage()
+	p.round = round{beat: 0.75}
+	r := &p.round
 	// heavy reports whether the click at moment at was heavy, as
 	// the frames went on till a little after it
 	heavy := func(at float64) bool {
 		found, was := false, false
 		for ; now < at+0.2; now += 1.0 / 60 {
 			from := r.clicks
-			g.clickRhythm(now)
+			p.clickRhythm(now)
 			for n := from; n < r.clicks; n++ {
 				when := r.origin + float64(n)*r.beat
 				if math.Abs(when-at) < 1e-9 {
@@ -51,7 +51,7 @@ func TestBarBeginsOnDownbeat(t *testing.T) {
 	}
 	for _, wait := range []float64{1.3, 2.05, 7.9} {
 		now += wait // to a moment off the beat, in the middle of a bar
-		g.clickRhythm(now)
+		p.clickRhythm(now)
 		if at := r.nextCleanBeat(); !heavy(at) {
 			t.Errorf("bar begun at %.2f s: light first click", at)
 		}

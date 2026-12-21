@@ -1,10 +1,16 @@
-package game
+package rhythm
 
 import (
-	"gehoer/internal/drill"
 	"slices"
 	"testing"
+
+	"gehoer/internal/commons"
+	"gehoer/internal/drill"
 )
+
+// newPage is a rhythm page on an empty shared state, with no frame
+// and no sounds: enough to run and judge a round in a test.
+func newPage() *Page { return &Page{State: &commons.State{}} }
 
 // A bar is always four beats, never begins with silence, and its
 // strokes are those of its cells.
@@ -28,7 +34,8 @@ func TestMakeBar(t *testing.T) {
 		}
 	}
 	// a tie's second note and a rest are not struck
-	got := drill.BarOnsets([]int{drill.CellTieTaka, drill.CellPause, drill.CellTa})
+	got := drill.BarOnsets([]int{drill.CellTieTaka, drill.CellPause,
+		drill.CellTa})
 	want := []float64{0, 0.5, 1.5, 3}
 	if len(got) != len(want) {
 		t.Fatalf("onsets %v, want %v", got, want)
@@ -45,15 +52,15 @@ func TestMakeBar(t *testing.T) {
 // begun late (Sak 231).
 func TestJudgeRhythm(t *testing.T) {
 	judge := func(taps ...float64) bool {
-		g := new(Game).wire()
-		g.rhythm = rhythm{beat: 0.75, at: 10,
+		p := newPage()
+		p.round = round{beat: 0.75, at: 10,
 			onsets: [2][]float64{{0, 1, 1.5, 2}}}
 		for _, b := range taps {
-			g.rhythm.taps[drill.HandR] = append(g.rhythm.taps[drill.HandR],
+			p.round.taps[drill.HandR] = append(p.round.taps[drill.HandR],
 				10+b*0.75)
 		}
-		g.rhythm.state = rhythmDone
-		return g.rhythmRight()
+		p.round.state = rhythmDone
+		return p.rhythmRight()
 	}
 	if !judge(0, 1.1, 1.45, 2.1) {
 		t.Error("strokes in time judged wrong")
@@ -73,14 +80,14 @@ func TestJudgeRhythm(t *testing.T) {
 // its length out is wrong.
 func TestJudgeSixteenths(t *testing.T) {
 	judge := func(taps ...float64) bool {
-		g := new(Game).wire()
-		g.rhythm = rhythm{beat: 0.9, at: 10,
+		p := newPage()
+		p.round = round{beat: 0.9, at: 10,
 			onsets: [2][]float64{{0, 0.25, 0.5, 0.75, 1}}}
 		for _, b := range taps {
-			g.rhythm.taps[drill.HandR] = append(g.rhythm.taps[drill.HandR],
+			p.round.taps[drill.HandR] = append(p.round.taps[drill.HandR],
 				10+b*0.9)
 		}
-		return g.rhythmRight()
+		return p.rhythmRight()
 	}
 	if !judge(0, 0.34, 0.59, 0.84, 1.09) {
 		t.Error("strokes a little late judged wrong")
@@ -94,8 +101,8 @@ func TestJudgeSixteenths(t *testing.T) {
 // then wrong: it cannot be held without end (Sak 228). A last quarter
 // is a tap, and not waited for.
 func TestHeldLastNote(t *testing.T) {
-	g := new(Game).wire()
-	r := &g.rhythm
+	p := newPage()
+	r := &p.round
 	r.beat, r.at = 1, 10
 	r.bars[drill.HandR] = []int{drill.CellTa, drill.CellTa,
 		drill.CellTaa}
@@ -110,11 +117,11 @@ func TestHeldLastNote(t *testing.T) {
 	if w <= end {
 		t.Fatalf("judged after %v beats, want past %v", w, end)
 	}
-	if !g.rhythmRight() {
+	if !p.rhythmRight() {
 		t.Error("a bar held its lengths judged wrong")
 	}
 	r.lifts[drill.HandR][2] = 10 + w // still down as it is judged
-	if g.rhythmRight() {
+	if p.rhythmRight() {
 		t.Error("a last half note held too long judged right")
 	}
 	r.bars[drill.HandR] = []int{drill.CellTa, drill.CellTa,
@@ -129,8 +136,8 @@ func TestHeldLastNote(t *testing.T) {
 // or an eighth is a tap, however long it is held (heldBeats).
 func TestHoldRhythm(t *testing.T) {
 	judge := func(bar []int, lift float64) bool {
-		g := new(Game).wire()
-		r := &g.rhythm
+		p := newPage()
+		r := &p.round
 		r.beat, r.at = 1, 10
 		r.bars[drill.HandR] = bar
 		r.setLines()
@@ -143,7 +150,7 @@ func TestHoldRhythm(t *testing.T) {
 			r.lifts[drill.HandR] = append(r.lifts[drill.HandR],
 				10+o+l)
 		}
-		return g.rhythmRight()
+		return p.rhythmRight()
 	}
 	half := []int{drill.CellTaa, drill.CellTa, drill.CellTa}
 	if !judge(half, 1.9) || !judge(half, 1.6) {
@@ -161,15 +168,15 @@ func TestHoldRhythm(t *testing.T) {
 // The click goes on whatever the question's state is: one a beat for
 // half a minute, through a judged bar too.
 func TestClickGoesOn(t *testing.T) {
-	g := new(Game).wire()
-	g.rhythm = rhythm{beat: 0.75}
+	p := newPage()
+	p.round = round{beat: 0.75}
 	for f := 0; f < 30*60; f++ {
 		if f == 600 {
-			g.rhythm.state = rhythmDone
+			p.round.state = rhythmDone
 		}
-		g.clickRhythm(float64(f) / 60)
+		p.clickRhythm(float64(f) / 60)
 	}
-	if n := g.rhythm.clicks; n < 40 || n > 41 {
+	if n := p.round.clicks; n < 40 || n > 41 {
 		t.Errorf("%d clicks in 30 s at 80 a minute, want 40", n)
 	}
 }
@@ -194,7 +201,8 @@ func TestMakeBars(t *testing.T) {
 						st.Title, h, bar, beats)
 				}
 			}
-			differ = differ || !drill.SameBar(bars[drill.HandR], bars[drill.HandL])
+			r, l := bars[drill.HandR], bars[drill.HandL]
+			differ = differ || !drill.SameBar(r, l)
 		}
 		if st.Hands > drill.HandsSame && !differ {
 			t.Errorf("%s: the hands never differ", st.Title)
@@ -215,11 +223,11 @@ func TestTwoHands(t *testing.T) {
 		t.Errorf("two against three woven as %s, want SHVH", who)
 	}
 	judge := func(r, l []float64) bool {
-		g := new(Game).wire()
-		g.rhythm = rhythm{beat: 1, at: 5, onsets: on,
+		p := newPage()
+		p.round = round{beat: 1, at: 5, onsets: on,
 			stage: drill.Rstage{Hands: drill.HandsCross}}
-		g.rhythm.taps = [2][]float64{r, l}
-		return g.rhythmRight()
+		p.round.taps = [2][]float64{r, l}
+		return p.rhythmRight()
 	}
 	if !judge([]float64{5.02, 5.7, 6.3}, []float64{5, 6.05}) {
 		t.Error("two hands in time judged wrong")

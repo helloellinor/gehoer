@@ -14,6 +14,7 @@ import (
 	"gehoer/internal/material"
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
+	"gehoer/internal/rhythm"
 	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
@@ -59,13 +60,19 @@ type buttonsKey struct {
 //   - core is what every screen shares, home and settings and the
 //     rest (core.go). Its state is commons.State, in a package of
 //     its own, so the screens can later move out of game too.
-//   - statsPage and rhythmPage are screens with a run of their own.
-//   - the parts after them are the exercise: a lesson, gjentaking,
+//   - statsPage is a screen with a run of its own.
+//   - the parts after it are the exercise: a lesson, gjentaking,
 //     free practice, the game with lives, Vekeprøve.
+//
+// The rhythm exercise is a package of its own, internal/rhythm; the
+// game keeps its page as a named field, rhythmPage, and bridges to it
+// (rhythm.go).
 type Game struct {
-	core       // what every screen shares (core.go)
-	statsPage  // the statistics screen
-	rhythmPage // the rhythm exercise
+	core      // what every screen shares (core.go)
+	statsPage // the statistics screen
+
+	// rhythmPage is the rhythm exercise (internal/rhythm)
+	rhythmPage rhythm.Page
 
 	// the loading picture, until it has faded from over the game
 	intro *splash.Screen
@@ -147,8 +154,9 @@ type timeline struct {
 }
 
 // tally is the count of the run: how many asked and right, the streak,
-// and the board at the end. answer.go and the rhythm round
-// (rhythmround.go) count; rank.go and scoreboard.go show it.
+// and the board at the end. answer.go and, in gjentaking, the rhythm
+// card's bridge (rhythm.go, updateRhythm) count; rank.go and
+// scoreboard.go show it. The rhythm round keeps its own count.
 type tally struct {
 	asked, right, total, streak int
 	// results: right or not, per question asked in this lesson
@@ -270,7 +278,10 @@ func New(p Platform) *Game {
 
 	g.Click = sound.MakeClick()
 	thwockClip = sound.MakeThwock()
-	downbeatClip = sound.MakeDownbeat()
+	// the rhythm's click: the thwock on every beat, a heavier one on
+	// each bar's first
+	g.rhythmPage.Beat = thwockClip
+	g.rhythmPage.Downbeat = sound.MakeDownbeat()
 	g.Pop = sound.MakePop()
 	g.Twinkle = sound.MakeTwinkle()
 	// the rhythm's two hands too: made at the first clap, each held

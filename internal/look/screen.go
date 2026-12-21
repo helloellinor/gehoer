@@ -106,6 +106,10 @@ const Edge = 0
 // outer radius less Pad (the game's panelRound - Pad = Small).
 const Pad, Small = 24, 12
 
+// ButtonH is how tall a button is on the Mac, and ButtonGap the air
+// between two that stand side by side.
+const ButtonH, ButtonGap = 56, 14
+
 // ScreenCorner is the radius of the screen's rounded corners in window
 // pixels; game.New sets it from the platform's (game.Platform).
 var ScreenCorner = func() float32 { return 0 }

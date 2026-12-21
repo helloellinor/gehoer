@@ -234,6 +234,20 @@ var catalog = []wholeText{
 		en:  "Next card is ready ",
 	},
 
+	{
+		key: "Fri øving",
+		nn:  "Fri øving",
+		nb:  "Fri øving",
+		en:  "Free practice",
+	},
+
+	{
+		key: "Tempo %d",
+		nn:  "Tempo %d",
+		nb:  "Tempo %d",
+		en:  "Tempo %d",
+	},
+
 	// ---- exercise_mac.go ----
 
 	{
@@ -306,13 +320,6 @@ var catalog = []wholeText{
 	},
 
 	// ---- home.go ----
-
-	{
-		key: "Fri øving",
-		nn:  "Fri øving",
-		nb:  "Fri øving",
-		en:  "Free practice",
-	},
 
 	{
 		key: "heim.notelinjer.marg.ståande",
@@ -1511,16 +1518,7 @@ var catalog = []wholeText{
 		en:  "Read and tap bars without end, with everything in.",
 	},
 
-	// ---- rhythmdraw.go ----
-
-	{
-		key: "Tempo %d",
-		nn:  "Tempo %d",
-		nb:  "Tempo %d",
-		en:  "Tempo %d",
-	},
-
-	// ---- rhythmround.go ----
+	// ---- round.go ----
 
 	{
 		key: "Slå",

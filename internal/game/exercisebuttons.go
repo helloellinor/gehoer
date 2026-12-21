@@ -9,7 +9,9 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-const buttonH, buttonGap = 56, 14
+// buttonH and buttonGap are look's, by their old names here: the
+// rhythm screen (internal/rhythm) lays its buttons out by them too.
+const buttonH, buttonGap = look.ButtonH, look.ButtonGap
 
 // macColumns is how many answers stand in a row on the Mac: four, or,
 // when there are more than eight, six or five, if their names still fit
@@ -36,7 +38,8 @@ var (
 func (g *Game) macColumnsNow() int {
 	n := len(g.lesson.Choices)
 	for _, cols := range []int{6, 5} {
-		w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*buttonGap) / float32(cols)
+		w := (look.ScreenWidth - 2*look.Margin -
+			float32(cols-1)*buttonGap) / float32(cols)
 		fits := true
 		for i := 0; i < n && fits; i++ {
 			fits = g.WidthIn(g.ButtonFont, g.Tr(g.shapeOf(i).Name), 24) <= w-20
@@ -54,7 +57,8 @@ func (g *Game) choiceButtons() []control.Button {
 	h, gap := float32(buttonH), float32(buttonGap)
 	n := len(g.lesson.Choices)
 	cols := g.macColumns()
-	w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*gap) / float32(cols)
+	w := (look.ScreenWidth - 2*look.Margin - float32(cols-1)*gap) /
+		float32(cols)
 	var out []control.Button
 	var phone []rl.Rectangle
 	var top float32
@@ -69,14 +73,18 @@ func (g *Game) choiceButtons() []control.Button {
 		if row == (n-1)/cols {
 			inRow = n - row*cols
 		}
-		left := (look.ScreenWidth - (float32(inRow)*w + float32(inRow-1)*gap)) / 2
+		left := (look.ScreenWidth -
+			(float32(inRow)*w + float32(inRow-1)*gap)) / 2
 		b := control.Button{
-			Rect:  rl.NewRectangle(left+float32(i%cols)*(w+gap), top+float32(row)*(h+gap), w, h),
+			Rect: rl.NewRectangle(left+float32(i%cols)*(w+gap),
+				top+float32(row)*(h+gap), w, h),
 			Label: g.choiceLabel(i),
 			Key:   g.shapeOf(i).Key,
 		}
 		if look.Touch {
-			b.Rect, b.OnPanel, b.Corners = phone[i], true, look.Corners{look.Small, look.Small, look.Small, look.Small}
+			b.Rect, b.OnPanel = phone[i], true
+			b.Corners = look.Corners{look.Small, look.Small,
+				look.Small, look.Small}
 		}
 		if g.kind == drill.KindDegree {
 			b.Key = fmt.Sprint(g.lesson.Choices[i] + 1) // the degree's number
@@ -94,7 +102,8 @@ func (g *Game) choiceButtons() []control.Button {
 		if b.Rect.Height < 40 {
 			common = min(common, 18)
 		}
-		for common > 12 && g.WidthIn(g.ButtonFont, b.Label, common) > b.Rect.Width-20 {
+		for common > 12 && g.WidthIn(g.ButtonFont, b.Label, common) >
+			b.Rect.Width-20 {
 			common--
 		}
 	}
@@ -125,15 +134,18 @@ func (g *Game) controlButtons() (replay, next, mode control.Button) {
 	const h, gap = buttonH, buttonGap
 	col := (look.ScreenWidth - 2*look.Margin - 3*gap) / 4
 	at := func(from, span int) rl.Rectangle {
-		return rl.NewRectangle(look.Margin+float32(from)*(col+gap), macControlsY, float32(span)*col+float32(span-1)*gap, h)
+		return rl.NewRectangle(look.Margin+float32(from)*(col+gap),
+			macControlsY, float32(span)*col+float32(span-1)*gap, h)
 	}
-	replay = control.Button{Rect: at(0, 1), Label: "Spel om att", Key: "mellomrom"}
+	replay = control.Button{Rect: at(0, 1), Label: "Spel om att",
+		Key: "mellomrom"}
 	next = control.Button{Rect: at(1, 2), Label: "Neste", Key: "return"}
 	mode = control.Button{Rect: at(3, 1), Key: "M"}
 	if g.mode != modeFree {
 		replay.Rect, next.Rect = at(0, 2), at(2, 2)
 	}
 	d := moved("knappar", look.Union(replay.Rect, next.Rect, mode.Rect))
-	replay.Rect, next.Rect, mode.Rect = shift(replay.Rect, d), shift(next.Rect, d), shift(mode.Rect, d)
+	replay.Rect, next.Rect = shift(replay.Rect, d), shift(next.Rect, d)
+	mode.Rect = shift(mode.Rect, d)
 	return
 }

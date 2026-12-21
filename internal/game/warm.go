@@ -19,5 +19,5 @@ func (g *Game) warm() {
 	if material.GpuMetal {
 		material.LoadMetalShader() // the metal's light
 	}
-	g.noteFont() // the rhythm's notes
+	g.rhythmPage.NoteFont() // the rhythm's notes
 }

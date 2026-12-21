@@ -8,8 +8,8 @@ import (
 
 // Rytme: rhythms learned by ear and eye together, then read alone.
 // This file is what is taught: the cells, the stages and their steps.
-// How a question runs is in internal/game/rhythmround.go, how it is
-// judged in rhythmjudge.go, and how it is drawn in rhythmdraw.go.
+// How a question runs is in internal/rhythm/round.go, how it is
+// judged in judge.go, and how it is drawn in draw.go.
 //
 // What it rests on (Sak 139):
 //   - Sound before symbol: a pattern is heard and played before it

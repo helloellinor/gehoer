@@ -56,16 +56,13 @@ type statsPage struct {
 	stats drill.Statistics // read from the answer log when it opens
 }
 
-// rhythmPage is the rhythm exercise (rhythm.go): core, and its own run.
-type rhythmPage struct {
-	*core
-	rhythm rhythm
-}
-
 // wire gives the pages the core they share. Every Game needs it once.
+// The rhythm page (internal/rhythm) gets the shared state, and the
+// game's frame round it (rhythm.go).
 func (g *Game) wire() *Game {
 	g.statsPage.core = &g.core
-	g.rhythmPage.core = &g.core
+	g.rhythmPage.State = &g.State
+	g.rhythmPage.Frame = menuFrame{&g.core}
 	return g
 }
 
