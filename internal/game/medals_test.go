@@ -1,6 +1,10 @@
 package game
 
-import "testing"
+import (
+	"testing"
+
+	"gehoer/internal/menus"
+)
 
 // answers makes a mastery from a run of answers, oldest first: n of them,
 // right unless their place is in wrong.
@@ -22,24 +26,24 @@ func TestMedalOf(t *testing.T) {
 		m    mastery
 		want int
 	}{
-		{"none yet", answers(0), medalNone},
-		{"nine right: too few to tell", answers(9), medalNone},
-		{"ten right: bronze", answers(10), medalBronze},
+		{"none yet", answers(0), menus.MedalNone},
+		{"nine right: too few to tell", answers(9), menus.MedalNone},
+		{"ten right: bronze", answers(10), menus.MedalBronze},
 		{"six of ten: over the hump, bronze",
-			answers(10, 0, 1, 2, 3), medalBronze},
+			answers(10, 0, 1, 2, 3), menus.MedalBronze},
 		{"five of ten: not over the hump",
-			answers(10, 0, 1, 2, 3, 4), medalNone},
-		{"twenty right: silver", answers(20), medalSilver},
+			answers(10, 0, 1, 2, 3, 4), menus.MedalNone},
+		{"twenty right: silver", answers(20), menus.MedalSilver},
 		{"sixteen of twenty: silver (80 %)",
-			answers(20, 0, 1, 2, 3), medalSilver},
+			answers(20, 0, 1, 2, 3), menus.MedalSilver},
 		{"fifteen of twenty: bronze",
-			answers(20, 0, 1, 2, 3, 4), medalBronze},
-		{"thirty right: gold", answers(30), medalGold},
-		{"27 of 30: gold (90 %)", answers(30, 0, 1, 2), medalGold},
-		{"26 of 30: silver", answers(30, 0, 1, 2, 3), medalSilver},
+			answers(20, 0, 1, 2, 3, 4), menus.MedalBronze},
+		{"thirty right: gold", answers(30), menus.MedalGold},
+		{"27 of 30: gold (90 %)", answers(30, 0, 1, 2), menus.MedalGold},
+		{"26 of 30: silver", answers(30, 0, 1, 2, 3), menus.MedalSilver},
 		{"the wrong ones long ago: gold",
 			answers(80, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10),
-			medalGold},
+			menus.MedalGold},
 	} {
 		if got := medalOf(c.m); got != c.want {
 			t.Errorf("%s: medal %d, want %d (right %d)", c.name,

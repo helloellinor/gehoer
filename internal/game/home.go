@@ -2,10 +2,12 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/menus"
 	"gehoer/internal/praise"
 	"math"
 
@@ -413,8 +415,9 @@ func (g *core) drawHome() {
 		if kind == homeCollection {
 			// shown, not told: the medals and their counts
 			foot := b.Rect.Y + b.Rect.Height - g.cardBand(i) - in
-			g.drawMedalRow(x, statusY, size, b.Rect.Width-2*in,
-				foot, statusInk)
+			menus.DrawMedalRow(&g.State, medalRecord{g}, x,
+				statusY, size, b.Rect.Width-2*in, foot,
+				statusInk)
 		} else {
 			// one size for all the words under a title
 			g.Wrapped(status, x, statusY, size, b.Rect.Width-2*in,
@@ -433,4 +436,9 @@ func (g *core) drawHome() {
 				look.Right)
 		}
 	}
+}
+
+// PreviewHome goes back to the home screen.
+func (g *Game) PreviewHome() {
+	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
 }

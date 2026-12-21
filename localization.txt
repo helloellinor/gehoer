@@ -114,23 +114,23 @@ en "correct: "
 
 ## collection.go
 
-= Sølv
-nn Sølv
-nb Sølv
-en Silver
-
 = F-nøkkel
 nn F-nøkkel
 nb F-nøkkel
 en Bass clef
 
-= Ny medalje!
-nn Nytt heidersteikn!
-nb Ny medalje!
-en New medal!
-
 
 ## draw.go
+
+= Fri øving
+nn Fri øving
+nb Fri øving
+en Free practice
+
+= Tempo %d
+nn Tempo %d
+nb Tempo %d
+en Tempo %d
 
 = vesle ...
 nn vesle ...
@@ -186,16 +186,6 @@ en %d of %d right this session.
 nn "Neste kort er klart "
 nb "Neste kort er klart "
 en "Next card is ready "
-
-= Fri øving
-nn Fri øving
-nb Fri øving
-en Free practice
-
-= Tempo %d
-nn Tempo %d
-nb Tempo %d
-en Tempo %d
 
 
 ## exercise_mac.go
@@ -359,6 +349,19 @@ en Wicked!
 nn mac.piano.høgd
 nb mac.piano.høgd
 en mac.piano.høgd
+
+
+## medals.go
+
+= Sølv
+nn Sølv
+nb Sølv
+en Silver
+
+= Ny medalje!
+nn Nytt heidersteikn!
+nb Ny medalje!
+en New medal!
 
 
 ## newversion.go

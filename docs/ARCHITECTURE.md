@@ -93,7 +93,9 @@ The screens:
     menuheader.go, badges.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
     settings.go   settings
-    collection.go         the collection of medals
+    medals.go          the record medals are won by, counted as
+                       answers are given (the page that shows them:
+                       internal/menus)
     menupages.go       the pages behind home (internal/menus): the
                        frame they and rhythm are drawn in
                        (menuFrame), and the bridges to them
@@ -207,6 +209,10 @@ behind home, build on `commons`; `game` uses them all. `dev` sits above `game`, 
                                         round a page
                            statistics.go   the statistics (Stats):
                                         right, wrong, mixed up
+                           collection.go   the medals won
+                                        (Collection), read through
+                                        Medals; the medals' row of
+                                        the home card (DrawMedalRow)
                            It imports nothing of game.
     internal/kit           what every screen draws and sounds with
                            (Kit, which commons.State embeds):

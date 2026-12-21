@@ -61,3 +61,6 @@ func (g *Game) PreviewStats() {
 	g.statsPage.Preview()
 	g.Screen = commons.ScreenStats
 }
+
+// drawCollectionPage draws the collection of medals.
+func (g *Game) drawCollectionPage() { g.collectionPage.Draw() }
