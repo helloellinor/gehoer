@@ -2,15 +2,12 @@ package game
 
 import (
 	"gehoer/internal/drill"
-	"gehoer/internal/look"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The game's side of the rhythm exercise, which is a package of its
 // own (internal/rhythm): thin bridges that hand it what is the game's
-// (the schedule of tones, the lesson open, the tally), and the frame
-// it is drawn in.
+// (the schedule of tones, the lesson open, the tally). The frame it
+// is drawn in, menuFrame, is the menu pages' too (menupages.go).
 
 // startRhythm begins lesson n of program p (p < 0: free practice).
 func (g *Game) startRhythm(p, n int, listen bool) {
@@ -55,37 +52,3 @@ func (g *Game) PreviewRhythm(st, step int, answered bool) {
 	}
 	g.rhythmPage.Preview(st, answered)
 }
-
-// menuFrame is the frame of a menu page, as the rhythm page asks for
-// it (rhythm.Frame): the room under the title, the title and the way
-// back, and the keys.
-type menuFrame struct{ *core }
-
-// Area is the room under the title: on a phone the menu's, on the Mac
-// from the first row's top to the margin.
-func (f menuFrame) Area() rl.Rectangle {
-	if look.Touch {
-		return menuArea()
-	}
-	return rl.NewRectangle(look.Margin, macRowTop,
-		look.ScreenWidth-2*look.Margin,
-		look.ScreenHeight-macRowTop-look.Margin)
-}
-
-// DrawHeader draws the title: on a phone in the menu's header, with
-// its back button; on the Mac in the top left, the esc button under.
-func (f menuFrame) DrawHeader(title string) {
-	if look.Touch {
-		f.drawMenuHeader(title, "", true)
-		return
-	}
-	ty := macTitleY(f.TitleFont, macMenuTitle)
-	f.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
-	f.drawEscUnder(look.Margin, macMenuEscY(f.TitleFont))
-}
-
-// BackPressed reports whether the way back is asked.
-func (f menuFrame) BackPressed() bool { return f.backPressed() }
-
-// KeyHit reports whether key k went down this frame (keyHit).
-func (f menuFrame) KeyHit(k int32) bool { return keyHit(k) }

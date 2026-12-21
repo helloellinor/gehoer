@@ -81,8 +81,7 @@ lessons, the cards and what is saved: internal/drill):
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
     scaledegrees.go   the degrees of a key
-    rhythm.go      rhythm: the bridges to internal/rhythm, and the
-                   menu page's frame it is drawn in (menuFrame)
+    rhythm.go      rhythm: the bridges to internal/rhythm
 
 The screens:
 
@@ -95,7 +94,9 @@ The screens:
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
     settings.go   settings
     collection.go         the collection of medals
-    statistics.go      statistics: right, wrong, mixed up
+    menupages.go       the pages behind home (internal/menus): the
+                       frame they and rhythm are drawn in
+                       (menuFrame), and the bridges to them
     scoreboard.go           the board at the end of a run
     scroll.go           where the scrolling lists stand (the list
                         itself: internal/control)
@@ -159,8 +160,8 @@ layouts.
 From the bottom up: `look` and `material` know nothing of the game;
 `control`, `piano`, `effects`, `kit` and `drill` build on them;
 `commons` holds the state every screen shares, on top of `kit` and
-`drill`; `rhythm`, a screen of its own, builds on `commons`; `game`
-uses them all. `dev` sits above `game`, for the tools in cmd/ only.
+`drill`; `rhythm`, a screen of its own, and `menus`, the pages
+behind home, build on `commons`; `game` uses them all. `dev` sits above `game`, for the tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -199,6 +200,13 @@ uses them all. `dev` sits above `game`, for the tools in cmd/ only.
                                         font (NoteFont)
                            page.go      Page, and Frame: what the
                                         game provides round it
+                           It imports nothing of game.
+    internal/menus         the pages behind home, drawn; where they
+                           lead stays in game (screens.go):
+                           frame.go     Frame: what the game provides
+                                        round a page
+                           statistics.go   the statistics (Stats):
+                                        right, wrong, mixed up
                            It imports nothing of game.
     internal/kit           what every screen draws and sounds with
                            (Kit, which commons.State embeds):
