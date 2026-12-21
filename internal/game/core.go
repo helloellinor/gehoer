@@ -50,17 +50,13 @@ type homeSnapshot struct {
 	reviewOff   bool
 }
 
-// statsPage is the statistics screen: core, and its own numbers.
-type statsPage struct {
-	*core
-	stats drill.Statistics // read from the answer log when it opens
-}
-
-// wire gives the pages the core they share. Every Game needs it once.
-// The rhythm page (internal/rhythm) gets the shared state, and the
-// game's frame round it (rhythm.go).
+// wire gives the pages the state they share. Every Game needs it once.
+// The rhythm page (internal/rhythm) and the menu pages
+// (internal/menus) get the shared state, and the game's frame round
+// them (menupages.go).
 func (g *Game) wire() *Game {
-	g.statsPage.core = &g.core
+	g.statsPage.State = &g.State
+	g.statsPage.Frame = menuFrame{&g.core}
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
 	return g

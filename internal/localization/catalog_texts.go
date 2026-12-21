@@ -1674,17 +1674,17 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "i dag",
-		nn:  "i dag",
-		nb:  "i dag",
-		en:  "today",
-	},
-
-	{
 		key: "Svar dei siste 6 månadene",
 		nn:  "Svar dei siste 6 månadene",
 		nb:  "Svar de siste 6 månedene",
 		en:  "Answers, the last 6 months",
+	},
+
+	{
+		key: "i dag",
+		nn:  "i dag",
+		nb:  "i dag",
+		en:  "today",
 	},
 
 	{

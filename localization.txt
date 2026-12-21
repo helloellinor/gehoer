@@ -1251,15 +1251,15 @@ nn Svar dei siste 14 dagane
 nb Svar de siste 14 dagene
 en Answers, the last 14 days
 
-= i dag
-nn i dag
-nb i dag
-en today
-
 = Svar dei siste 6 månadene
 nn Svar dei siste 6 månadene
 nb Svar de siste 6 månedene
 en Answers, the last 6 months
+
+= i dag
+nn i dag
+nb i dag
+en today
 
 = Rette per intervall
 nn Rette per intervall

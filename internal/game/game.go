@@ -12,6 +12,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/menus"
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
 	"gehoer/internal/rhythm"
@@ -60,16 +61,17 @@ type buttonsKey struct {
 //   - core is what every screen shares, home and settings and the
 //     rest (core.go). Its state is commons.State, in a package of
 //     its own, so the screens can later move out of game too.
-//   - statsPage is a screen with a run of its own.
-//   - the parts after it are the exercise: a lesson, gjentaking,
-//     free practice, the game with lives, Vekeprøve.
+//   - the parts after the pages are the exercise: a lesson,
+//     gjentaking, free practice, the game with lives, Vekeprøve.
 //
-// The rhythm exercise is a package of its own, internal/rhythm; the
-// game keeps its page as a named field, rhythmPage, and bridges to it
-// (rhythm.go).
+// The rhythm exercise is a package of its own, internal/rhythm, and
+// so are the pages behind home, internal/menus; the game keeps each
+// page as a named field and bridges to it (rhythm.go, menupages.go).
 type Game struct {
-	core      // what every screen shares (core.go)
-	statsPage // the statistics screen
+	core // what every screen shares (core.go)
+
+	// statsPage is the statistics (internal/menus)
+	statsPage menus.Stats
 
 	// rhythmPage is the rhythm exercise (internal/rhythm)
 	rhythmPage rhythm.Page
