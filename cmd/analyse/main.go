@@ -45,7 +45,7 @@ func main() {
 			"(på heim: ~/framfor-besok.jsonl)")
 	til := flag.String("til", heim(), "tenaren `hent` sender til")
 	flag.Parse()
-	l := &Lager{mappe: *mappe, lagring: *lagring, besokSti: *besok}
+	l := &store{folder: *mappe, server: *lagring, visits: *besok}
 
 	switch flag.Arg(0) {
 	case "hent":
@@ -92,7 +92,7 @@ func datamappe() string {
 // og sender dei til tenaren på heim.
 func hent(til, spelar string) {
 	conf, _ := os.UserConfigDir()
-	for _, fil := range []string{"svar.jsonl", "bonus.jsonl", "framgang.json"} {
+	for _, fil := range []string{answersFile, tonesFile, progressFile} {
 		sti := filepath.Join(conf, "gehoer", fil)
 		if data, err := os.ReadFile(sti); err == nil {
 			send(til, spelar, fil, "mac", data)
@@ -126,7 +126,7 @@ func send(til, spelar, fil, eining string, data []byte) {
 		strings.TrimSpace(string(tekst))+" nye")
 }
 
-func tenar(l *Lager, adresse string) {
+func tenar(l *store, adresse string) {
 	side := template.Must(template.New("side").Funcs(template.FuncMap{
 		"varme": func(n, maks int) string {
 			if n == 0 || maks == 0 {
@@ -153,10 +153,10 @@ func tenar(l *Lager, adresse string) {
 			return d.Alle * 100 / maks
 		},
 		"kort": func(namn string) string {
-			if k, ok := l.lesDok(namn); ok && k.Namn != "" {
-				return k.Namn // namnet spelaren valde på heimesida
+			if d, ok := l.document(namn); ok && d.Name != "" {
+				return d.Name // the player chose it
 			}
-			return kortNamn(namn)
+			return shortName(namn)
 		},
 		"ikon": func(namn string) template.HTML {
 			n := template.HTMLEscapeString(namn)
@@ -177,12 +177,12 @@ func tenar(l *Lager, adresse string) {
 			}
 			return t.Local().Format("2.1. 15:04")
 		},
-		"gjhogd": func(d BesokDag, alle []BesokDag) int {
+		"gjhogd": func(d visitDay, alle []visitDay) int {
 			maks := 1
 			for _, x := range alle {
-				maks = max(maks, x.Gjester)
+				maks = max(maks, x.Guests)
 			}
-			return d.Gjester * 100 / maks
+			return d.Guests * 100 / maks
 		},
 		"sek": func(ms int) string {
 			return fmt.Sprintf("%.1f", float64(ms)/1000)
@@ -207,23 +207,23 @@ func tenar(l *Lager, adresse string) {
 
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		spelar := r.URL.Query().Get("spelar")
-		svar, bonus := l.Les(spelar)
-		a := Analyser(spelar, svar, bonus, l.alle())
+		svar, bonus := l.read(spelar)
+		a := Analyser(spelar, svar, bonus, l.allPlayers())
 		alleSvar := svar
 		if spelar != "" {
-			alleSvar, _ = l.Les("")
+			alleSvar, _ = l.read("")
 		}
-		a.Folk = l.Spelarliste(alleSvar)
-		for _, sp := range a.Folk {
-			if sp.Streak > 0 {
+		a.Folk = l.listPlayers(alleSvar)
+		for _, p := range a.Folk {
+			if p.Streak > 0 {
 				a.IStreak++
 			}
-			if sp.Svar.Alle > 0 {
-				a.KjemAtt.legg(sp.Dagar >= 2)
+			if p.Answers.Alle > 0 {
+				a.KjemAtt.legg(p.Days >= 2)
 			}
 		}
 		if spelar == "" {
-			a.Besok = l.besok()
+			a.Besok = l.readVisits()
 			a.DropOff = l.readDropOff()
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -235,11 +235,11 @@ func tenar(l *Lager, adresse string) {
 	mux.HandleFunc("GET /framlegg.json", func(w http.ResponseWriter,
 		r *http.Request) {
 		spelar := r.URL.Query().Get("spelar")
-		svar, bonus := l.Les(spelar)
+		svar, bonus := l.read(spelar)
 		fr := Analyser(spelar, svar, bonus, nil).Framlegg
 		if spelar != "" {
 			// vanskeordninga skal alltid koma frå alle spelarane
-			alleSvar, alleBonus := l.Les("")
+			alleSvar, alleBonus := l.read("")
 			fr.Vanske = Analyser("", alleSvar, alleBonus, nil).Framlegg.Vanske
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -258,7 +258,7 @@ func tenar(l *Lager, adresse string) {
 			http.Error(w, "kven?", http.StatusBadRequest)
 			return
 		}
-		svar, bonus := l.Les(spelar)
+		svar, bonus := l.read(spelar)
 		a := Analyser(spelar, svar, bonus, nil)
 		type form struct {
 			Namn    string `json:"namn"`
@@ -328,7 +328,7 @@ func tenar(l *Lager, adresse string) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		n, err := l.LeggTil(q.Get("spelar"), fil, data, q.Get("eining"))
+		n, err := l.add(q.Get("spelar"), fil, data, q.Get("eining"))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return

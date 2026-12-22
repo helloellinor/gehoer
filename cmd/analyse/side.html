@@ -1,3 +1,8 @@
+{{/* The page of Gehørsanalyse, filled in by main.go.
+
+  A line that would be too long is broken by an empty comment with a
+  minus at its end: the minus eats the line break and the spaces after
+  it, so the page is as if the line went on. */ -}}
 <!doctype html>
 <html lang="nn">
 <head>
@@ -65,7 +70,8 @@ tr + tr td { border-top: 1px solid var(--strek); }
     {{if .Spelar}}<a href="/?spelar={{.Spelar}}" class="her">{{kort .Spelar}}</a>{{end}}
   </nav>
   <div class="chips">
-    {{with .Besok}}<span class="chip" title="gjester i dag">{{ikon "bla-tom"}}<span class="n">{{.IDag}}</span></span>{{end}}
+    {{with .Besok}}<span class="chip" title="gjester i dag">{{/**/ -}}
+      {{ikon "bla-tom"}}<span class="n">{{.Today}}</span></span>{{end}}
     {{if not .Spelar}}<span class="chip" title="spelarar">{{ikon "bla"}}<span class="n">{{len .Folk}}</span></span>
     <span class="chip" title="i streak">{{ikon "flamme"}}<span class="n">{{.IStreak}}</span></span>{{end}}
     <span class="chip" title="svar">{{ikon "kort"}}<span class="n">{{.Tal}}</span></span>
@@ -75,17 +81,25 @@ tr + tr td { border-top: 1px solid var(--strek); }
   </div>
 </header>
 
-{{with .Besok}}{{if .Dagar}}
+{{with .Besok}}{{if .Days}}
 <div class="rutenett">
 <section>
   <h2>Gjester</h2>
-  <div class="dagar">{{range .Dagar}}<div title="{{.Dato}} · {{.Gjester}} gjester · {{.Opningar}} opningar" style="height:{{gjhogd . $.Besok.Dagar}}%;--p:100%"></div>{{end}}</div>
-  <table style="margin-top:12px"><tr><td>i dag</td><td class="tal">{{.IDag}}</td></tr><tr><td>i går</td><td class="tal">{{.IGaar}}</td></tr><tr><td>opningar</td><td class="tal">{{.Opningar}}</td></tr></table>
+  <div class="dagar">{{range .Days}}<div title="{{.Date}} · {{/**/ -}}
+    {{.Guests}} gjester · {{.Opened}} opningar" {{/**/ -}}
+    style="height:{{gjhogd . $.Besok.Days}}%;--p:100%"></div>{{/**/ -}}
+    {{end}}</div>
+  <table style="margin-top:12px">{{/**/ -}}
+    <tr><td>i dag</td><td class="tal">{{.Today}}</td></tr>{{/**/ -}}
+    <tr><td>i går</td><td class="tal">{{.Yesterday}}</td></tr>{{/**/ -}}
+    <tr><td>opningar</td><td class="tal">{{.Opened}}</td></tr></table>
 </section>
 <section>
   <h2>Eining</h2>
-  <table>{{range .Einingar}}<tr><td>{{.Namn}}</td><td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>
-  {{if .Fra}}<h3>Frå</h3><table>{{range .Fra}}<tr><td>{{.Namn}}</td><td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>{{end}}
+  <table>{{range .Devices}}<tr><td>{{.Namn}}</td>{{/**/ -}}
+    <td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>
+  {{if .From}}<h3>Frå</h3><table>{{range .From}}<tr><td>{{.Namn}}</td>{{/**/ -}}
+    <td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>{{end}}
 </section>
 </div>
 {{end}}{{end}}
@@ -118,11 +132,18 @@ tr + tr td { border-top: 1px solid var(--strek); }
   <div class="rull"><table>
     <tr><th></th><th class="tal">{{ikon "flamme"}}</th><th class="tal">{{ikon "stjerne"}}</th><th class="tal">xp</th><th class="tal">nivå</th><th class="tal">{{ikon "kort"}}</th><th class="tal">{{ikon "rett"}}</th><th class="tal">dagar</th><th>sist</th><th>konto</th></tr>
     {{range .Folk}}<tr>
-      <td><a href="/?spelar={{.Namn}}" style="color:inherit">{{.Kort}}</a></td>
-      <td class="tal" {{if not .Streak}}style="color:var(--dim)"{{end}}>{{if .Streak}}{{ikon "flamme"}} {{.Streak}}{{else}}{{ikon "flamme-tom"}} {{.Lengd}}{{end}}</td>
-      <td class="tal">{{.Stjerner}}</td><td class="tal">{{.XP}}</td><td class="tal">{{.Nivaa}}</td>
-      <td class="tal">{{.Svar.Alle}}</td><td class="tal">{{if .Svar.Alle}}{{.Svar.Prosent}}%{{end}}</td><td class="tal">{{.Dagar}}</td>
-      <td class="dim">{{tid .Sist}}</td><td class="dim">{{if .Gjest}}gjest{{else}}{{tid .Laga}}{{end}}</td>
+      <td><a href="/?spelar={{.Name}}" style="color:inherit">{{/**/ -}}
+        {{.ShortName}}</a></td>
+      <td class="tal" {{if not .Streak}}style="color:var(--dim)"{{end}}>{{/**/ -}}
+        {{if .Streak}}{{ikon "flamme"}} {{.Streak}}{{/**/ -}}
+        {{else}}{{ikon "flamme-tom"}} {{.StreakDays}}{{end}}</td>
+      <td class="tal">{{.Stars}}</td><td class="tal">{{.XP}}</td>{{/**/ -}}
+        <td class="tal">{{.Level}}</td>
+      <td class="tal">{{.Answers.Alle}}</td><td class="tal">{{/**/ -}}
+        {{if .Answers.Alle}}{{.Answers.Prosent}}%{{end}}</td>{{/**/ -}}
+        <td class="tal">{{.Days}}</td>
+      <td class="dim">{{tid .LastPlayed}}</td><td class="dim">{{/**/ -}}
+        {{if .Guest}}gjest{{else}}{{tid .Made}}{{end}}</td>
     </tr>{{end}}
   </table></div>
   {{if .KjemAtt.Alle}}<h3>Kjem att</h3><div style="display:flex;gap:12px;align-items:center"><div class="stong" style="flex:1"><i style="width:{{.KjemAtt.Prosent}}%"></i></div><span class="n">{{.KjemAtt.Rett}}/{{.KjemAtt.Alle}}</span></div>{{end}}

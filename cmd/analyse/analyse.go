@@ -130,10 +130,10 @@ type Analyse struct {
 	Tonedel     Del
 	Framlegg    Framlegg
 
-	Folk    []Spelar       // alle spelarane, med streak
-	IStreak int            // spelarar med ein levande streak
-	KjemAtt Del            // spelarar som har øvd minst to dagar
-	Besok   *Besoksoversyn // berre på sida for alle
+	Folk    []player      // alle spelarane, med streak
+	IStreak int           // spelarar med ein levande streak
+	KjemAtt Del           // spelarar som har øvd minst to dagar
+	Besok   *visitSummary // berre på sida for alle
 	// how far the web game's sessions came (dropoff.go); only for all
 	DropOff *dropOff
 }
@@ -185,8 +185,8 @@ func register(rot int) string {
 }
 
 // Analyser reknar ut alt frå loggane. Spelar er "" for alle.
-func Analyser(spelar string, svar map[string][]Svar,
-	bonus map[string][]Bonus, spelarar []string) *Analyse {
+func Analyser(spelar string, svar map[string][]answer,
+	bonus map[string][]toneRound, spelarar []string) *Analyse {
 	a := &Analyse{Spelar: spelar, Spelarar: spelarar}
 	slag := map[int]*Slag{}
 	reg := map[string]*Del{}
@@ -396,7 +396,7 @@ func rader(m map[string]*Del, orden []string) []Rad {
 }
 
 func lagFramlegg(spelar string, a *Analyse, feil map[[2]int]int,
-	svar map[string][]Svar) Framlegg {
+	svar map[string][]answer) Framlegg {
 	fr := Framlegg{Spelar: spelar, Kontrast: []Par{},
 		Vanske: []Vanske{}, Tonar: []string{}}
 

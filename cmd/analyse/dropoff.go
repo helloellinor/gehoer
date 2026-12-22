@@ -108,8 +108,8 @@ func localDate(t time.Time) string {
 
 // readDropOff counts the sessions of the last days. It gives nil when
 // there is no server folder to read, or nothing in it.
-func (l *Lager) readDropOff() *dropOff {
-	if l.lagring == "" {
+func (s *store) readDropOff() *dropOff {
+	if s.server == "" {
 		return nil
 	}
 	sessions := map[string]*session{}
@@ -117,25 +117,26 @@ func (l *Lager) readDropOff() *dropOff {
 	for i := dropOffDays - 1; i >= 0; i-- {
 		// the server names its files by the date in UTC
 		name := now.AddDate(0, 0, -i).UTC().Format("2006-01-02")
-		path := filepath.Join(l.lagring, "funnel", name+".jsonl")
-		for _, e := range lesLiner[event](path) {
-			s := sessions[e.Session]
-			if s == nil {
-				s = &session{date: localDate(e.Time)}
-				sessions[e.Session] = s
+		path := filepath.Join(s.server, "funnel", name+".jsonl")
+		for _, e := range readLines[event](path) {
+			one := sessions[e.Session]
+			if one == nil {
+				one = &session{date: localDate(e.Time)}
+				sessions[e.Session] = one
 			}
 			what, screen, _ := strings.Cut(e.Name, ":")
 			switch what {
 			case "load_done":
-				s.loadMillis = max(1, e.Value)
+				one.loadMillis = max(1, e.Value)
 			case "sound":
-				s.sound = true
+				one.sound = true
 			case "answer":
-				s.answers++
+				one.answers++
 			case "screen":
-				s.screen = screen
+				one.screen = screen
 			case "fps":
-				s.frameRates = append(s.frameRates, e.Value)
+				one.frameRates = append(one.frameRates,
+					e.Value)
 			}
 		}
 	}
