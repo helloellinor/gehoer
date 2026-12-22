@@ -43,6 +43,7 @@ func TestPartsKeepTheOldLog(t *testing.T) {
 func TestAddingWritesOnePart(t *testing.T) {
 	s := &mapStore{m: map[string]string{}}
 	p := parts{store: s}
+	p.keepReserve() // once, before the first
 	line := strings.Repeat("x", 199) + "\n"
 	for i := 0; i < 5000; i++ {
 		before := s.written
@@ -66,7 +67,8 @@ func TestWriteReplacesParts(t *testing.T) {
 	p := parts{store: s}
 	p.add("svar", "a\n")
 	p.write("svar", "b\n")
-	if v, _ := p.read("svar"); v != "b\n" || len(s.m) != 1 {
+	// the file and the reserve
+	if v, _ := p.read("svar"); v != "b\n" || len(s.m) != 2 {
 		t.Fatalf("read %q, %d entries", v, len(s.m))
 	}
 	if _, ok := p.read("ingen"); ok {
@@ -85,6 +87,103 @@ func TestPartsFollowAStorageChangedOutside(t *testing.T) {
 	p.add("svar", "c\n")
 	if v, _ := p.read("svar"); v != "frå tenaren\nc\n" {
 		t.Fatalf("read %q", v)
+	}
+}
+
+// smallStore is a browser's storage with room for so many characters,
+// names and all.
+type smallStore struct {
+	mapStore
+	room int
+}
+
+func (s *smallStore) set(k, v string) bool {
+	n := len(k) + len(v)
+	for name, value := range s.m {
+		if name != k {
+			n += len(name) + len(value)
+		}
+	}
+	return n <= s.room && s.mapStore.set(k, v)
+}
+
+// fillLog adds lines to a log until one is refused, and gives how many
+// went in.
+func fillLog(p *parts) (lines int) {
+	for p.add("svar", strings.Repeat("x", 159)+"\n") {
+		lines++
+	}
+	return lines
+}
+
+// When a log has filled the browser, the small files still grow: they
+// have the reserve, and the log does not get it.
+func TestSmallFilesSaveInAFullBrowser(t *testing.T) {
+	s := &smallStore{mapStore{m: map[string]string{}}, 1 << 20}
+	p := parts{store: s}
+	p.write("framgang", `{"stars":9}`)
+	lines := fillLog(&p)
+	for n := 1000; n <= reserveSize/2; n += 1000 {
+		if !p.write("kort", strings.Repeat("k", n)) {
+			t.Fatalf("no room for a file of %d", n)
+		}
+		if fillLog(&p) > 0 {
+			t.Fatal("the log took of the reserve")
+		}
+	}
+	if !p.write("framgang", `{"stars":10}`) {
+		t.Fatal("no room for one star more")
+	}
+	if v, _ := p.read("svar"); len(v) != 160*lines {
+		t.Fatalf("the log is %d, want %d", len(v), 160*lines)
+	}
+	if held := len(s.m[reserveKey]); held == 0 {
+		t.Fatal("nothing left of the reserve")
+	}
+}
+
+// A browser that was full before there was a reserve has room for none.
+// A small file is then stored without its spaces, and what that frees is
+// kept for the small files.
+func TestFullBeforeTheReserve(t *testing.T) {
+	s := &smallStore{mapStore{m: map[string]string{}}, 1 << 20}
+	spaced := "{\n" + strings.Repeat(" ", 4000) + "\"stars\": 9\n}"
+	s.m["framgang"] = spaced
+	s.m["svar"] = strings.Repeat("x", s.room-len(spaced)-
+		len("framgang")-len("svar"))
+	p := parts{store: s}
+	if p.add("svar", "y\n") {
+		t.Fatal("the browser is not full")
+	}
+	spaced = strings.Replace(spaced, "9", "10", 1)
+	if !p.write("framgang", spaced) {
+		t.Fatal("no room for one star more")
+	}
+	if v, _ := p.read("framgang"); v != `{"stars":10}` {
+		t.Fatalf("framgang reads %q", v)
+	}
+	if held := len(s.m[reserveKey]); held < 1000 {
+		t.Fatalf("a reserve of only %d", held)
+	}
+}
+
+// The reserve is written once, not with every answer.
+func TestReserveIsTakenOnce(t *testing.T) {
+	s := &mapStore{m: map[string]string{}}
+	p := parts{store: s}
+	p.add("svar", "a\n")
+	before := s.written
+	p.add("svar", "b\n")
+	p.write("kort", "{}")
+	if n := s.written - before; n > 100 {
+		t.Fatalf("wrote %d characters for two small saves", n)
+	}
+	// nor by the next visit
+	p = parts{store: s}
+	before = s.written
+	p.write("kort", "{}")
+	if n := s.written - before; n > 100 {
+		t.Fatalf("the next visit wrote %d characters", n)
 	}
 }
 

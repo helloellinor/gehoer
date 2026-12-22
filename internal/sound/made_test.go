@@ -136,6 +136,45 @@ func TestSynthesisedTone(t *testing.T) {
 	}
 }
 
+// No synthesised tone crackles. A sample too large for 16 bits wraps round
+// to the other side, a jump of nearly the whole range, 65 536. The tone's
+// own swings are far smaller from one sample to the next: at most 18 500,
+// in the highest tone the game plays. And all the tones are equally
+// strong as they are played, with the gain a source gets by its peak.
+func TestSynthesisedTonesDoNotCrackle(t *testing.T) {
+	const limit = 20000
+	weakest, strongest := math.Inf(1), 0.0
+	for midi := 36; midi <= 96; midi++ { // all the game plays
+		s := samplesOf(tone(midi))
+		peak, jumps, power := 0, 0, 0.0
+		for i, v := range s {
+			peak = max(peak, abs(v))
+			power += float64(v) * float64(v)
+			if i > 0 && abs(v-s[i-1]) > limit {
+				jumps++
+			}
+		}
+		if jumps > 0 {
+			t.Errorf("tone %d: %d jumps of more than %d",
+				midi, jumps, limit)
+		}
+		// half of full scale at least: a faint tone would be coarse
+		if peak < 16384 || peak >= 32767 {
+			t.Errorf("tone %d: peak %d, want 16384 to 32766",
+				midi, peak)
+		}
+		played := math.Sqrt(power/float64(len(s))) *
+			float64(gain(float32(peak)/32768))
+		weakest = min(weakest, played)
+		strongest = max(strongest, played)
+	}
+	// 3 % is a quarter of a decibel, less than the ear can tell
+	if strongest > 1.03*weakest {
+		t.Errorf("the strongest tone is %.3f times the weakest",
+			strongest/weakest)
+	}
+}
+
 // wav puts the header of a WAV file before the samples. The places and
 // the values are the file format's, not ours: a player that finds another
 // number there plays noise, or nothing.
