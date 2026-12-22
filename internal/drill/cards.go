@@ -78,6 +78,14 @@ func ParseCard(id string) (c Card, ok bool) {
 }
 
 // AnswerRecord is one line in the answer log.
+//
+// Root is the root the question was spelled on, before a chord is
+// inverted. Until December 2026 an inverted chord's line had its lowest
+// tone there instead. No line says which it is: a reader that needs the
+// root of any chord finds it by Shape and Midi, which were always right
+// (but the augmented and the diminished seventh chord sound alike on
+// each of their tones). Intervals, scales and degrees are not inverted,
+// and their Root was always the root. So in the bonus log.
 type AnswerRecord struct {
 	Time    time.Time `json:"time"`
 	Kind    int       `json:"kind"`

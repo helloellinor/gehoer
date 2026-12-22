@@ -74,7 +74,8 @@ under "answered" from when the answer is given.
   note     a tone of the question on the staff; place 0 is the bottom line;
            name is the game's, tone the pitch (black keys as sharps)
            and its MIDI number: C4/60 is middle C
-  button   an answer button, and the key that presses it
+  button   an answer button, and the key that presses it; first-frame:
+           what it says for one frame, where that is something else
   unlock   from when an answer is taken; early: one given just before
   sound    a tone to be played; shown: its key is seen going down;
            low: it lies under the octave of the key asked in
@@ -192,6 +193,7 @@ func (tr *tracer) lessons() {
 		{"Chord, inverted", "akkordar", 14, first},
 		{"Scale, upward", "skalaer", 3, first},
 		{"Scale, downward", "skalaer", 9, first},
+		{"Degree, the first question", "tonetrinn", 6, first},
 		{"Degree 4, home downward", "tonetrinn", 6, 3},
 		{"Degree 5, home upward", "tonetrinn", 6, 4},
 		{"Circle, heard, a minor key", "kvintsirkel", 8, 1},
@@ -365,6 +367,12 @@ func (tr *tracer) seed() {
 // asked writes down the question now on the screen.
 func (tr *tracer) asked() string {
 	g := tr.g
+	// the frame the question comes in is drawn before the buttons are
+	// laid out again
+	var first []string
+	for _, c := range g.buttons {
+		first = append(first, c.Label)
+	}
 	g.syncChoiceButtons() // as each frame does (Run)
 	tr.zero = tr.now
 	var b strings.Builder
@@ -384,8 +392,12 @@ func (tr *tracer) asked() string {
 			g.noteNames(t)[0], toneName(t.midi), g.pos(t.diatonic),
 			accidental)
 	}
-	for _, c := range g.buttons {
-		fmt.Fprintf(&b, "button label=%q key=%q\n", c.Label, c.Key)
+	for i, c := range g.buttons {
+		fmt.Fprintf(&b, "button label=%q key=%q", c.Label, c.Key)
+		if first[i] != c.Label {
+			fmt.Fprintf(&b, " first-frame=%q", first[i])
+		}
+		b.WriteString("\n")
 	}
 	// an answer just before the time must be refused
 	early := "none, open at once"
@@ -407,7 +419,12 @@ func (tr *tracer) asked() string {
 // the choice to answer with: the right one, or the one after it.
 func (tr *tracer) think(right bool) (choice int) {
 	g := tr.g
-	tr.now = g.heardAt + 2.5
+	// by the tones themselves, not by when the game says they are heard
+	last := tr.now
+	for _, e := range g.schedule {
+		last = max(last, e.at)
+	}
+	tr.now = last + 2.5
 	g.soundSchedule() // the question's tones are played, muted
 	if right {
 		return g.q.choice
