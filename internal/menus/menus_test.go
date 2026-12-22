@@ -210,6 +210,33 @@ func TestToggleLangGoesRound(t *testing.T) {
 	}
 }
 
+// roomFrame is a page with room for its content, which the camera hole
+// may narrow. The other calls of a HomeFrame are not made here.
+type roomFrame struct {
+	HomeFrame
+	room rl.Rectangle
+}
+
+func (f *roomFrame) Area() rl.Rectangle { return f.room }
+
+// The home cards are laid out anew when the room for them changes, also
+// where the screen is as large as before: a phone turned upside down has
+// its camera hole at the other end.
+func TestHomeFollowsCameraHole(t *testing.T) {
+	f := &roomFrame{room: rl.NewRectangle(24, 200, 752, 1500)}
+	p := homeOf(-1)
+	p.Frame = f
+	p.Progress, p.Cards = &drill.Progress{}, &drill.CardStore{}
+	was := p.layoutKey()
+	if p.layoutKey() != was {
+		t.Error("laid out anew with nothing changed")
+	}
+	f.room.Y = 141 // the hole is no longer at the top
+	if p.layoutKey() == was {
+		t.Error("the room moved, and the cards were kept")
+	}
+}
+
 // newerFrame counts how often it is asked for a newer version. The other
 // calls of a HomeFrame are not made here.
 type newerFrame struct {

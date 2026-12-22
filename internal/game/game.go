@@ -44,6 +44,7 @@ const (
 
 type buttonsKey struct {
 	w, h, ts float32
+	hole     rl.Rectangle // the camera's; it moves when the phone turns
 	mode     mode
 	kind     drill.Kind
 	program  int
@@ -122,7 +123,7 @@ type answerPad struct {
 	// for; they are laid out again when it changes
 	buttonsCacheKey buttonsKey
 	// columns: how many answers stand in a row on the Mac, and the
-	// lesson that was worked out for (macColumns)
+	// lesson and the width that was worked out for (macColumns)
 	columns    int
 	columnsFor string
 	// editing: free practice on a phone: a tap on an answer switches
@@ -401,10 +402,12 @@ func (g *Game) Run() {
 }
 
 func (g *Game) syncChoiceButtons() {
+	hole, _ := cutout()
 	k := buttonsKey{
 		w:        look.ScreenWidth,
 		h:        look.ScreenHeight,
 		ts:       look.TextScale(),
+		hole:     hole,
 		mode:     g.mode,
 		kind:     g.kind,
 		program:  g.program,
