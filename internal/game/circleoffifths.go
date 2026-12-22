@@ -8,7 +8,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/voice"
-	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -115,57 +114,28 @@ func (g *Game) circlePlace(d int) (place int, minor bool) {
 	return gamut.Neighbour(g.circleHome(), d)
 }
 
-// circleRect is the room the circle has: the answers' panel on a
-// phone; on the Mac the right half over the piano (maclayout.go).
-func (g *Game) circleRect() rl.Rectangle {
-	if g.Screen == commons.ScreenKeySig {
-		return g.keySigLayout().circle // keysignatures.go
-	}
-	if look.Touch && look.Portrait() {
-		return g.phoneLayoutNow().answers
-	}
+// circleNow is where the circle of a circle lesson stands: on the
+// answers' panel on a phone, on the Mac in the right half over the piano.
+func (g *Game) circleNow() *circleLayout {
 	if look.Touch {
-		// lying down height is scarce: all of the panel but a rim
-		p := g.phoneLayoutNow().panel
-		const rim = look.Pad / 2
-		return rl.NewRectangle(p.X+rim, p.Y+rim,
-			p.Width-2*rim, p.Height-2*rim)
+		return &g.phoneLayoutNow().circle
 	}
-	// the right half; the staff has the left (Sak 226)
-	st := g.macStaff()
-	half := float32(look.ScreenWidth) / 2
-	return rl.NewRectangle(half, st.Y, half-look.Margin, st.Height)
-}
-
-// The circle's discs, of its width: the inner a tritone under the
-// outer, the interval that halves the octave the circle goes round.
-const (
-	outerSpot = 0.17
-	innerSpot = outerSpot / look.Tritone // 0.1202
-)
-
-// circleSpot is the round button of a place on the circle.
-func (g *Game) circleSpot(place int, minor bool) rl.Rectangle {
-	a := g.circleRect()
-	d := min(a.Width, a.Height)
-	// the outer buttons a sixth of the circle wide, the inner ones
-	// smaller, as their ring is shorter
-	size, r := outerSpot*d, d/2-outerSpot*d/2
-	if minor {
-		r -= (outerSpot*d+innerSpot*d)/2 + 0.012*d
-		size = innerSpot * d
-	}
-	v := float64(place)/12*2*math.Pi - math.Pi/2 // 0 at the top
-	cx := a.X + a.Width/2 + r*float32(math.Cos(v))
-	cy := a.Y + a.Height/2 + r*float32(math.Sin(v))
-	return rl.NewRectangle(cx-size/2, cy-size/2, size, size)
+	return &g.macLayoutNow().circle
 }
 
 // placeCircle moves the answers to their places on the circle and
 // makes them round.
 func (g *Game) placeCircle(out []control.Button) {
+	if len(out) == 0 {
+		return // nothing to place, as in the tests of the rules
+	}
+	circle := g.circleNow()
 	for i := range out {
-		r := g.circleSpot(g.circlePlace(g.lesson.Choices[i]))
+		place, minor := g.circlePlace(g.lesson.Choices[i])
+		r := circle.spots[0][place]
+		if minor {
+			r = circle.spots[1][place]
+		}
 		out[i].Rect = r
 		out[i].Corners = material.RoundCorners(r, 1)
 		out[i].Key = "" // no room for the key's number on a disc
@@ -179,22 +149,22 @@ func (g *Game) placeCircle(out []control.Button) {
 func (g *Game) drawCircleBoard() {
 	g.drawCircleGlow()
 	major, minor := g.Tongue.CircleNames()
-	taken := map[[2]int]bool{}
+	var taken [2][12]bool // the places that are answers
 	for _, d := range g.lesson.Choices {
 		p, m := g.circlePlace(d)
-		k := [2]int{p, 0}
 		if m {
-			k[1] = 1
+			taken[1][p] = true
+		} else {
+			taken[0][p] = true
 		}
-		taken[k] = true
 	}
-	home := g.circleHome()
+	circle, home := g.circleNow(), g.circleHome()
 	for i := 0; i < 24; i++ {
 		p, ring := i%12, i/12
-		r := g.circleSpot(p, ring == 1)
+		r := circle.spots[ring][p]
 		round := material.RoundCorners(r, 1)
 		isHome := p == home && ring == 0
-		if taken[[2]int{p, ring}] {
+		if taken[ring][p] {
 			if isHome {
 				rim := grow(r, 1.12)
 				look.DrawShape(rim, material.RoundCorners(rim, 1), look.Star)

@@ -46,7 +46,6 @@ var drawMay = map[string]string{
 	"homePage.snap": "the home cards' layout, kept while it is right",
 	"Cards":         "how many cards are due, counted once and kept",
 	// to be moved by a later part of the restructuring
-	"EscRect":      "PR 20, layout",
 	"juice.sparks": "PR 19, the rewards' looks",
 	"juice.pops":   "PR 19",
 	"juice.fliers": "PR 19",

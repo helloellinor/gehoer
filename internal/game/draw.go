@@ -15,7 +15,6 @@ var backButton = control.Button{Rect: rl.NewRectangle(look.Margin, 28, 130, 36),
 
 func (g *Game) Draw() {
 	look.FollowTheme()
-	g.EscRect = rl.Rectangle{} // drawn again by the screen that has it
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
 	look.Shake = g.shakeOffset(look.Seconds())
@@ -52,7 +51,7 @@ func (g *Game) drawExercise() {
 
 	// the title alone: no line under it (the buttons, the chips and the
 	// sound say what there is to do)
-	g.drawExerciseHead(g.exerciseTitle(), now)
+	g.drawExerciseHead(now)
 
 	g.drawStaff()
 	if g.circle() {
@@ -189,14 +188,6 @@ func (g *Game) drawReviewDone() {
 		g.TextCentered("Neste kort er klart "+drill.InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
 	}
 }
-
-// The gold frame of the bonus round: its gap round the piano, its line, and
-// the room the two take beside it (the phone's layout keeps it over the piano).
-const (
-	bonusFrameGap   = look.Pad / 2
-	bonusFrameThick = 6
-	bonusFrameRoom  = bonusFrameGap + bonusFrameThick
-)
 
 // drawBonusFrame lights the piano in gold during the bonus round: that is
 // where the hidden tone is played.

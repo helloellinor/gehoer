@@ -26,9 +26,7 @@ import (
 func (g *Game) weeklyTestAnswerRows() []control.Button {
 	area := menuArea()
 	if !look.Touch {
-		area = rl.NewRectangle(look.Margin, macRowTop,
-			look.ScreenWidth-2*look.Margin,
-			look.ScreenHeight-20-macRowTop)
+		area = macRoom(canvasNow(), 20)
 	}
 	n := len(g.weeklyTest.chosen)
 	if n == 0 {
@@ -38,24 +36,15 @@ func (g *Game) weeklyTestAnswerRows() []control.Button {
 	top := 64 * look.TextScale()
 	area.Y += top
 	area.Height -= top
-	// the rows of the lesson list, as high and as far apart; in as
-	// many columns as it takes to fit them, the columns sharing the
-	// width and the rows shared evenly among them (6 and 6, not 9
-	// and 3)
+	// the rows of the lesson list, as high and as far apart
 	h, gap := float32(menus.MacRowH),
 		float32(menus.MacRowStep-menus.MacRowH)
 	if look.Touch {
 		h, gap = menus.RowH, look.Pad
 	}
-	perCol := max(1, int((area.Height+gap)/(h+gap)))
-	cols := (n + perCol - 1) / perCol
-	perCol = (n + cols - 1) / cols
-	w := (area.Width - float32(cols-1)*gap) / float32(cols)
 	rows := make([]control.Button, n)
-	for i := range rows {
-		c, k := float32(i/perCol), float32(i%perCol)
-		rows[i] = control.Button{Rect: rl.NewRectangle(
-			area.X+c*(w+gap), area.Y+k*(h+gap), w, h)}
+	for i, r := range layAnswerRows(area, n, h, gap) {
+		rows[i].Rect = r
 	}
 	return rows
 }
@@ -98,14 +87,7 @@ func (g *Game) playWeeklyTestAnswer(i int) {
 func (g *Game) drawWeeklyTestAnswers() {
 	t := g.weeklyTest
 	// the house style: a short title, and the rest drawn
-	if look.Touch {
-		g.drawMenuHeader("Vekeprøve")
-	} else {
-		g.Title("Vekeprøve", look.Margin,
-			macTitleY(g.TitleFont, macMenuTitle), macMenuTitle,
-			look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
-	}
+	g.drawPageHeader("Vekeprøve")
 	rows := g.weeklyTestAnswerRows()
 	if len(rows) == 0 {
 		return

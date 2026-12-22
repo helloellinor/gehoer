@@ -1,7 +1,6 @@
 package game
 
 import (
-	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/look"
 
@@ -40,18 +39,6 @@ var (
 	homeHeader     = headerStyle{}
 )
 
-// headerOf is the header the screen s has.
-func headerOf(s commons.Screen) headerStyle {
-	switch s {
-	case commons.ScreenHome, commons.ScreenResult,
-		commons.ScreenReviewDone, commons.ScreenGameOver:
-		return homeHeader
-	case commons.ScreenExercise:
-		return exerciseHeader
-	}
-	return menuPageHeader
-}
-
 // titleSize is the size of the header's title.
 func (s headerStyle) titleSize() float32 {
 	if s.big {
@@ -69,7 +56,7 @@ const sideMargin = 24
 const titleSize, subtitleSize, titleGap = 32, 20, 8
 
 // menuTitleSize is a menu page's title: it takes the room under it too.
-const menuTitleSize = labelSize * look.MinorSixth // a minor sixth: 44.4
+const menuTitleSize = 28 * look.MinorSixth // over a label, 28: 44.4
 
 // headerH is the height of the header panel lying down: a tritone over a
 // control, 141.4.
@@ -169,6 +156,17 @@ func layMenuHeader(c canvas, s headerStyle) headerLayout {
 	h.titleY = b.Y + (b.Height-h.titleSize*c.TextScale)/2
 	h.panel.Height = b.Y + b.Height + look.Pad
 	return h
+}
+
+// fitStars is the star box b fitted to a number numberW wide, with the common
+// gap on each side and room for its corner curve; its right edge stays put.
+func fitStars(b control.Button, numberW float32) rl.Rectangle {
+	w := numberW + 2*18 + 12
+	right := b.Rect.X + b.Rect.Width
+	r := b.Rect
+	r.Width = w + 2*look.Pad + max(b.Corners[1], b.Corners[2])*(1-0.7071)
+	r.X = right - r.Width
+	return r
 }
 
 // menuRoom is the space for the menu tiles, from top down. It keeps out of

@@ -87,6 +87,7 @@ type Game struct {
 	// the loading picture, until it has faded from over the game
 	intro *splash.Screen
 
+	layouts         // where the parts of the exercises stand
 	exerciseSetup   // what runs: mode, program, lesson, kind
 	answerPad       // the answer buttons and the keys typed into them
 	currentQuestion // the question asked now, and its answer
@@ -121,12 +122,6 @@ type answerPad struct {
 	// buttonsCacheKey: the size and setup the buttons were laid out
 	// for; they are laid out again when it changes
 	buttonsCacheKey buttonsKey
-	// phone and mac are the two layouts, each kept while it is right
-	// (phoneLayoutNow, macLayoutNow); a build uses one of them
-	phone phoneKept
-	mac   macKept
-	// widest is the widest answer's name on the Mac (widestAnswer)
-	widest widestKept
 	// editing: free practice on a phone: a tap on an answer switches
 	// it on or off (editButton)
 	editing bool

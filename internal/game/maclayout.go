@@ -10,6 +10,35 @@ import (
 // Where the parts of the Mac's exercise screen stand. Pure, as
 // phonelayout.go is: macLayoutNow (mac.go) hands in what it needs to know.
 
+// The Mac's titles stand up in the top left corner, their capitals as far
+// down from the top as the margin is in from the left.
+const (
+	// macExerciseTitle is the size of the exercise's: larger since the
+	// back button came closer (Sak 98).
+	macExerciseTitle = 46
+	// macMenuTitle is a page's: a major third over it, 57.96.
+	macMenuTitle = macExerciseTitle * look.MajorThird
+)
+
+// macRowTop is where a menu page's content begins on the Mac: under
+// the title, its line and the back button. The lists scroll from
+// there.
+const macRowTop = 202
+
+// macRoom is the room of a page's content on the Mac: under the title, down
+// to foot over the window's lower edge.
+func macRoom(c canvas, foot float32) rl.Rectangle {
+	return rl.NewRectangle(look.Margin, macRowTop, c.W-2*look.Margin,
+		c.H-foot-macRowTop)
+}
+
+// macTitleY is where to draw a title of the given size in font f so its
+// capitals begin at the margin.
+func macTitleY(f rl.Font, size, textScale float32) float32 {
+	over := float32(rl.GetGlyphInfo(f, 'H').OffsetY)
+	return look.Margin - over*size*textScale/float32(f.BaseSize)
+}
+
 // macIn is all that the Mac's exercise screen is laid out from. Every field
 // can be compared, as phoneIn's can.
 type macIn struct {
@@ -46,12 +75,13 @@ type macLayout struct {
 	pianoH, answersTop float32
 	cols               int            // how many answers stand in a row
 	choices            []rl.Rectangle // each answer, on its row
+	circle             circleLayout   // in the circle's lessons
 	replay, next, mode rl.Rectangle
 }
 
 // macControlsY is the top of the row of control buttons on the Mac, at the
 // foot of the window, above the clock along its bottom edge.
-const macControlsY = ScreenHeightMac - 12 - 22 - buttonH
+const macControlsY = ScreenHeightMac - 12 - 22 - look.ButtonH
 
 // ScreenHeightMac is the height of the Mac's canvas.
 const ScreenHeightMac = 800
@@ -60,6 +90,11 @@ const ScreenHeightMac = 800
 func layMac(in macIn) macLayout {
 	l := macLayout{cols: in.columns()}
 	l.middle(in)
+	if in.Circle {
+		// the right half; the staff has the left (Sak 226)
+		l.circle = layCircle(rl.NewRectangle(in.W/2, l.staff.Y,
+			in.W/2-look.Margin, l.staff.Height))
+	}
 	l.rows(in)
 	l.controls(in)
 	l.piano(in)
@@ -83,7 +118,7 @@ func (in macIn) columns() int {
 
 // columnW is how wide each of cols columns is.
 func (in macIn) columnW(cols int) float32 {
-	return (in.W - 2*look.Margin - float32(cols-1)*buttonGap) /
+	return (in.W - 2*look.Margin - float32(cols-1)*look.ButtonGap) /
 		float32(cols)
 }
 
@@ -98,7 +133,7 @@ func (l *macLayout) middle(in macIn) {
 	// under the title and its line
 	top := in.Title + macExerciseTitle*in.TextScale + 8 +
 		20*in.TextScale + 8
-	bottom := float32(macControlsY - buttonGap)
+	bottom := float32(macControlsY - look.ButtonGap)
 	staffH := block
 	if in.Circle {
 		// the circle is staff and answers in one: no rows under the
@@ -109,7 +144,7 @@ func (l *macLayout) middle(in macIn) {
 		staffH = l.answersTop - 2*in.PianoRoom - l.pianoH - top
 	} else {
 		rows := float32((in.Choices + l.cols - 1) / l.cols)
-		answersH := rows*buttonH + (rows-1)*buttonGap
+		answersH := rows*look.ButtonH + (rows-1)*look.ButtonGap
 		// what the piano may have
 		rest := bottom - top - block - 2*in.PianoRoom - answersH
 		l.pianoH = min(in.PianoH, max(60, rest))
@@ -123,13 +158,13 @@ func (l *macLayout) middle(in macIn) {
 		l.staff = rl.NewRectangle(look.Margin, top, in.StaffW, staffH)
 		return
 	}
-	l.staff = shift(rl.NewRectangle((in.W-in.StaffW)/2, top, in.StaffW,
-		staffH), in.StaffMoved)
+	l.staff = rl.NewRectangle((in.W-in.StaffW)/2+in.StaffMoved.X,
+		top+in.StaffMoved.Y, in.StaffW, staffH)
 }
 
 // rows places the answers, a last row with fewer in the middle.
 func (l *macLayout) rows(in macIn) {
-	const h, gap = float32(buttonH), float32(buttonGap)
+	const h, gap = float32(look.ButtonH), float32(look.ButtonGap)
 	n, w := in.Choices, in.columnW(l.cols)
 	l.choices = make([]rl.Rectangle, n)
 	for i := range l.choices {
@@ -149,7 +184,7 @@ func (l *macLayout) rows(in macIn) {
 // «Neste», the one most pressed, spans the two middle ones; with no
 // direction to choose, the two buttons share the row half and half.
 func (l *macLayout) controls(in macIn) {
-	const h, gap = buttonH, buttonGap
+	const h, gap = look.ButtonH, look.ButtonGap
 	col := (in.W - 2*look.Margin - 3*gap) / 4
 	at := func(from, span int) rl.Rectangle {
 		return rl.NewRectangle(look.Margin+float32(from)*(col+gap),

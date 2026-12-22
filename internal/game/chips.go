@@ -9,15 +9,10 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// starChipRect is the star box fitted to what is in it, with the common gap
-// on each side and room for its corner curve; its right edge stays put.
+// starChipRect is the star box fitted to how many stars there are now.
 func (g *core) starChipRect(b control.Button) rl.Rectangle {
-	w := g.WidthIn(g.DigitFont, fmt.Sprint(g.Progress.Stars), 30) + 2*18 + 12
-	right := b.Rect.X + b.Rect.Width
-	r := b.Rect
-	r.Width = w + 2*look.Pad + max(b.Corners[1], b.Corners[2])*(1-0.7071)
-	r.X = right - r.Width
-	return r
+	return fitStars(b, g.WidthIn(g.DigitFont,
+		fmt.Sprint(g.Progress.Stars), 30))
 }
 
 // listenBubble draws «Lytt» before a title whose text is drawn at y in

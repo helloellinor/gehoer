@@ -115,54 +115,12 @@ func (g *Game) answerStep(half bool) {
 	g.playStepPair() // hear it again as the ladder shows the truth
 }
 
-// stepLayout places the controls: the two answers in a panel and the
-// two controls in a dock, with the band the ladder stands in. On a
-// phone they sit on panels; on the Mac they lie on the paper.
-type stepLayout struct {
-	half, whole, replay, next control.Button
-	ansPanel                  rl.Rectangle
-	dockH                     float32
-	top, bottom               float32
-	panels                    bool
-}
-
-func (g *Game) stepLayout() stepLayout {
-	W, H := look.ScreenWidth, look.ScreenHeight
-	var l stepLayout
+// ladderNow is where the parts of the page stand now. It is lent.
+func (g *Game) ladderNow() *stepLayout {
 	if look.Touch {
-		l.panels = true
-		hd := layHeader(canvasNow(), menuPageHeader, false)
-		l.top = hd.bottom() + look.Pad
-		l.dockH = control.ControlH + 2*look.Pad
-		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
-			W-2*look.Pad, control.ControlH)
-		ctl := control.Row(dockInner, 2)
-		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
-		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
-		aph := float32(control.OptionH + 2*look.Pad)
-		l.ansPanel = rl.NewRectangle(sideMargin, H-l.dockH-look.Pad-aph,
-			W-2*sideMargin, aph)
-		ansInner := rl.NewRectangle(l.ansPanel.X+look.Pad, l.ansPanel.Y+look.Pad,
-			l.ansPanel.Width-2*look.Pad, control.OptionH)
-		ans := control.Row(ansInner, 2)
-		l.half = control.Button{Rect: ans[0], Label: "Halvt steg"}
-		l.whole = control.Button{Rect: ans[1], Label: "Heilt steg"}
-		l.bottom = l.ansPanel.Y - look.Pad
-		return l
+		return g.ladder.from(canvasNow(), layStepPhone)
 	}
-	col := (W - 3*look.Margin) / 2
-	ay := H - 2*buttonH - buttonGap - 40
-	cy := ay + buttonH + buttonGap
-	l.half = control.Button{Rect: rl.NewRectangle(look.Margin, ay, col, buttonH),
-		Label: "Halvt steg", Key: "1"}
-	l.whole = control.Button{Rect: rl.NewRectangle(2*look.Margin+col, ay, col, buttonH),
-		Label: "Heilt steg", Key: "2"}
-	l.replay = control.Button{Rect: rl.NewRectangle(look.Margin, cy, col, buttonH),
-		Label: "Spel om att", Key: "mellomrom"}
-	l.next = control.Button{Rect: rl.NewRectangle(2*look.Margin+col, cy, col, buttonH),
-		Label: "Neste", Key: "return"}
-	l.top, l.bottom = 200, ay-look.Pad
-	return l
+	return g.ladder.from(canvasNow(), layStepMac)
 }
 
 // updateStep takes a tap: back, an answer, replay, or the next.
@@ -174,8 +132,8 @@ func (g *Game) updateStep() {
 		g.Screen = commons.ScreenProgram
 		return
 	}
-	l := g.stepLayout()
-	// each button's key, as its label shows it (stepLayout)
+	l := g.ladderNow()
+	// each button's key, as its label shows it (layStepMac)
 	if keyHit(rl.KeySpace) || control.Pressed(l.replay) {
 		g.playStepPair()
 	}
@@ -194,15 +152,8 @@ func (g *Game) updateStep() {
 
 // drawStep draws the question, or the revealed ladder.
 func (g *Game) drawStep() {
-	title := "Tonestige"
-	if look.Touch {
-		g.drawMenuHeader(title)
-	} else {
-		ty := macTitleY(g.TitleFont, macMenuTitle)
-		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
-	}
-	l := g.stepLayout()
+	g.drawPageHeader("Tonestige")
+	l := g.ladderNow()
 	if l.panels {
 		control.Dock(l.dockH)
 		control.Panel(l.ansPanel)
