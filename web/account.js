@@ -59,7 +59,10 @@ async function post(path, body) {
   const res = await fetch(SERVER + path, { method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {}) });
-  if (!res.ok) throw new Error(path + ": " + res.status);
+  if (!res.ok) { // the page tells an unknown account (404) from the rest
+    throw Object.assign(new Error(path + ": " + res.status),
+      { status: res.status });
+  }
   return res.json();
 }
 const challenge = async () => fromB64((await post("utfordring")).utfordring);

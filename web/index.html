@@ -379,7 +379,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
             <span class="code-row"><input id="code-field" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx"><button type="button" class="link" id="code-ok">Hent</button></span>
             <label for="code-field" class="faint">Eller skriv koden</label>
           </p>
-          <p id="fetch-failed" hidden>Fann ingen framgang.</p>
+          <p id="no-account" hidden>Fann ingen konto.</p>
+          <p id="signin-failed" hidden>Det gjekk ikkje. Prøv ein gong til.</p>
         </div>
       </li>
       <!-- the two ways in, each on its own row (Sak 122) -->
@@ -584,10 +585,14 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       "Eller skriv koden",
       "Eller skriv koden",
       "Or type the code"],
-    ["Fann ingen framgang.",
-      "Fann ingen framgang.",
-      "Fant ingen fremgang.",
-      "No progress found."],
+    ["Fann ingen konto.",
+      "Fann ingen konto.",
+      "Fant ingen konto.",
+      "No account found."],
+    ["Det gjekk ikkje. Prøv ein gong til.",
+      "Det gjekk ikkje. Prøv ein gong til.",
+      "Det gikk ikke. Prøv en gang til.",
+      "That did not work. Try once more."],
     ["Passkey", "Passkey", "Passkey", "Passkey"],
     ["Legg til passkey", "Legg til passkey", "Legg til passkey", "Add passkey"],
     ["Kode", "Kode", "Kode", "Code"],
@@ -929,12 +934,14 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   let info = L.lastAccountInfo(); // what the server last said about the account
   let codeOpen = false; // the code shown (Sak 121)
   function render() {
-    hide("unread", "game-elsewhere", "keep", "keep-about", "kept","account-status", "code-shown", "account-actions", "add-passkey", "show-code", "fetch", "fetch-about", "code-signin", "fetch-failed", "passkey-row", "code-row");
+    hide("unread", "game-elsewhere", "keep", "keep-about", "kept", "account-status", "code-shown", "account-actions", "add-passkey", "show-code", "fetch", "fetch-about", "code-signin", "no-account", "signin-failed","passkey-row", "code-row");
     if (L.hasAccount()) { // innlogga: økta ligg i nettlesaren
       show("account-status", "account-actions", "code-row");
       // signed in, but what the server holds is not here yet: it is tried
       // again by itself, and nothing is uploaded meanwhile
-      show(L.gameElsewhere() ? "game-elsewhere" : L.unread() ? "unread" : "kept");
+      if (L.gameElsewhere()) show("game-elsewhere");
+      else if (L.unread()) show("unread");
+      else if (L.hasProgress()) show("kept"); // else there is none to keep
       // passkey only where the browser has them (Sak 122)
       if (L.canPasskey() || info?.passkeyar > 0) show("passkey-row");
       const n = info?.passkeyar ?? 0;
@@ -997,9 +1004,19 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     render();
   });
   // the game has not read the progress yet: the panel only shows the account
-  const done = (ok) => { if (ok || L.unread()) refresh(); else show("fetch-failed"); };
-  $("fetch").addEventListener("click", async () => done(await L.signIn().catch(() => false)));
-  $("code-ok").addEventListener("click", async () => done(await L.signInWithCode($("code-field").value).catch(() => false)));
+  // signed in is signed in, whether the account had any progress or not
+  async function enter(how) {
+    hide("no-account", "signin-failed");
+    try { await how(); }
+    catch (e) {
+      if (e?.name === "NotAllowedError") return; // the player said no
+      return show(e?.status === 404 ? "no-account" : "signin-failed");
+    }
+    if (!L.unread()) L.send(); // an empty account has the browser's at once
+    refresh();
+  }
+  $("fetch").addEventListener("click", () => enter(L.signIn));
+  $("code-ok").addEventListener("click", () => enter(() => L.signInWithCode($("code-field").value)));
   $("code-field").addEventListener("keydown", (e) => { if (e.key === "Enter") $("code-ok").click(); });
 
   // The class (Sak 218): a pupil types the teacher's code once; the

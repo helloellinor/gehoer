@@ -1766,10 +1766,15 @@ nn Eller skriv koden
 nb Eller skriv koden
 en Or type the code
 
-= Fann ingen framgang.
-nn Fann ingen framgang.
-nb Fant ingen fremgang.
-en No progress found.
+= Fann ingen konto.
+nn Fann ingen konto.
+nb Fant ingen konto.
+en No account found.
+
+= Det gjekk ikkje. Prøv ein gong til.
+nn Det gjekk ikkje. Prøv ein gong til.
+nb Det gikk ikke. Prøv en gang til.
+en That did not work. Try once more.
 
 = Passkey
 nn Passkey
@@ -2198,3 +2203,11 @@ en the pupil
 nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
+
+
+## unused (web/index.html)
+
+= Fann ingen framgang.
+nn Fann ingen framgang.
+nb Fant ingen fremgang.
+en No progress found.
