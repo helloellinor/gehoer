@@ -1,12 +1,27 @@
-// preview draws Gehør as a phone shows it, in a hidden window, and saves the
-// home screen and the bonus question as PNG files. Build with -tags touch.
-// Run from the project folder: go run -tags touch ./cmd/preview <out-folder> [upright]
-// The Mac app: go run ./cmd/preview <out-folder> mac
+// preview draws the game's screens in a hidden window and saves each as
+// a PNG file: the shots in shots.go, in one of three layouts. Run it from
+// the project folder:
+//
+//	go run -tags touch ./cmd/preview <folder> lying     a phone
+//	go run -tags touch ./cmd/preview <folder> upright   a phone
+//	go run ./cmd/preview <folder> mac                   the Mac app
+//
+// With no layout named it is lying. The phone's layouts need -tags touch,
+// for the game is built for fingers or for a mouse, and the Mac's must be
+// without it. The display must be awake. The player's own progress is
+// never read or written.
 //
 // Two runs of the same code on the same machine give the same pictures,
-// byte for byte; cmd/previewcompare compares two folders of them. What
-// would differ is held still here: the clock, the date, the draw of the
-// questions, and the pictures worked out on threads.
+// byte for byte; scripts/preview-diff.sh compares two versions of the
+// code by them. What would differ is held still here: the clock, the
+// date, the pointer, the draw of the questions, and the pictures worked
+// out on threads.
+//
+// For looking closer, set in the environment:
+//
+//	PREVIEW_DARK=1    the dark theme
+//	PREVIEW_PIANO=1   the proposed look of the piano
+//	PREVIEW_WAITS=1   also list the pictures the build did not bake
 //
 // The go:debug line under this comment is a directive to the go command,
 // for this program only: math/rand starts from the same seed on every
@@ -16,6 +31,8 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"time"
@@ -29,207 +46,159 @@ import (
 )
 
 func main() {
-	out := os.Args[1]
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "preview:", err)
+		os.Exit(1)
+	}
+}
+
+// run takes every shot. It is apart from main because os.Exit there would
+// skip what is deferred here.
+func run(args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: preview <folder> [lying|upright|mac]")
+	}
+	out, name := args[0], "lying"
+	if len(args) > 1 {
+		name = args[1]
+	}
+	l, ok := layouts[name]
+	switch {
+	case !ok:
+		return fmt.Errorf("no layout called %q", name)
+	case (name == "mac") == look.Touch:
+		return fmt.Errorf("%s: the Mac's layout is built without "+
+			"-tags touch, the phone's with it", name)
+	case look.DisplayAsleep():
+		return look.ErrDisplayAsleep
+	}
+	if err := os.MkdirAll(out, 0o755); err != nil {
+		return err
+	}
 	// progress and cards go to a folder of their own, never the player's
-	home, _ := os.MkdirTemp("", "forsyn")
+	home, err := os.MkdirTemp("", "forsyn")
+	if err != nil {
+		return err
+	}
 	defer os.RemoveAll(home)
 	os.Setenv("HOME", home)
+
 	rl.SetConfigFlags(rl.FlagWindowHidden)
-	w, h := int32(2392/2), int32(1080/2)
-	upright := len(os.Args) > 2 && os.Args[2] == "upright"
-	// mac: the Mac app's window (build without -tags touch), as it opens
-	mac := len(os.Args) > 2 && os.Args[2] == "mac"
-	if upright {
-		w, h = h, w
-	}
-	if mac {
-		w, h = 1200, 800
-	}
-	rl.InitWindow(w, h, "forsyn")
+	rl.InitWindow(l.width, l.height, "forsyn")
 	defer rl.CloseWindow()
-	prefix := "liggjande-"
-	var p game.Platform
-	if !mac {
-		// the window is drawn at twice its size on a Retina screen
-		p.WindowSize = func() (float32, float32) {
-			return float32(rl.GetRenderWidth()),
-				float32(rl.GetRenderHeight())
-		}
-		// the window is measured in pixels here
-		p.DrawScale = func() float32 { return 1 }
-		// the phone's screen corners: a radius of 100 pixels
-		p.ScreenCorner = func() float32 { return 100 }
-		// the camera hole of the phone, upright: at the top, left of
-		// the middle
-		p.Cutout = func() [4]float32 {
-			if upright {
-				return [4]float32{519, 47, 562, 90}
-			}
-			return [4]float32{47, 519, 90, 562} // lying with the top to the left
-		}
-	} else {
-		prefix = "mac-"
-	}
+	c := holdStill()
 	if os.Getenv("PREVIEW_PIANO") != "" {
 		piano.Look = 1 // the proposal: plastic keys, grained wood
 	}
-	if os.Getenv("PREVIEW_DARK") != "" {
-		p.DarkMode = func() bool { return true } // the dark theme
+	var p game.Platform // the Mac needs nothing told
+	if look.Touch {
+		p = l.phone()
 	}
-	// a clock of its own that moves one frame per frame drawn, so the
-	// same screen gives the same picture on every run
-	clock := 10.0
-	look.Seconds = func() float64 { return clock }
-	look.FrameSeconds = func() float32 { return 1.0 / 60 }
-	// and a date of its own, for the days of the statistics
+	if os.Getenv("PREVIEW_DARK") != "" {
+		p.DarkMode = func() bool { return true }
+	}
+	g := game.New(p)
+	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
+
+	for _, s := range shots {
+		s.set(g)
+		file := filepath.Join(out, l.prefix+s.name+".png")
+		if err := c.shoot(g, file); err != nil {
+			return err
+		}
+	}
+	// the pictures worked out on the way, which the build did not bake:
+	// each is a wait the first time it is shown
+	if os.Getenv("PREVIEW_WAITS") != "" {
+		for _, picture := range look.WorkedOut() {
+			println("computed:", picture)
+		}
+	}
+	return nil
+}
+
+// layout is a screen the game is drawn for.
+type layout struct {
+	prefix        string // before the name of each picture
+	width, height int32  // the window, in points
+	// a phone's camera hole, in pixels: left, top, right, bottom
+	cutout [4]float32
+}
+
+var layouts = map[string]layout{
+	"mac": {prefix: "mac-", width: 1200, height: 800},
+	// the top of the phone to the left
+	"lying": {"liggjande-", 2392 / 2, 1080 / 2,
+		[4]float32{47, 519, 90, 562}},
+	// the hole at the top, left of the middle
+	"upright": {"ståande-", 1080 / 2, 2392 / 2,
+		[4]float32{519, 47, 562, 90}},
+}
+
+// phone is what the game is told of the phone it is drawn for.
+func (l layout) phone() game.Platform {
+	var p game.Platform
+	// the window is drawn at twice its size on a Retina screen, and
+	// measured in pixels here
+	p.WindowSize = func() (float32, float32) {
+		return float32(rl.GetRenderWidth()),
+			float32(rl.GetRenderHeight())
+	}
+	p.DrawScale = func() float32 { return 1 }
+	// the screen's corners: a radius of 100 pixels
+	p.ScreenCorner = func() float32 { return 100 }
+	p.Cutout = func() [4]float32 { return l.cutout }
+	return p
+}
+
+// camera takes the pictures, and keeps the time they are taken at.
+type camera struct {
+	now float64 // seconds, as the game's clock shows them
+}
+
+// frame is how long each frame lasts on the camera's clock, in seconds.
+const frame = 1.0 / 60
+
+// holdStill takes over all that would make two runs differ, and gives the
+// camera whose clock the game then follows. (The seed of the questions is
+// set at the top of this file.)
+func holdStill() *camera {
+	c := &camera{now: 10}
+	look.Seconds = func() float64 { return c.now }
+	look.FrameSeconds = func() float32 { return frame }
+	// a date, for the days of the statistics
 	day := time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local)
 	drill.Now = func() time.Time { return day }
+	// the pointer outside the window, so it lights no button
+	look.Pointer = func() rl.Vector2 { return rl.NewVector2(-1, -1) }
 	// a picture not baked is worked out before it is drawn, so no
 	// screen is taken with a button's shade still missing
 	look.WaitForPictures = true
-	g := game.New(p)
-	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
-	if upright {
-		prefix = "ståande-"
-	}
-	shoot := func(name string) {
-		var img *rl.Image
-		for i := range 3 {
-			if i == 2 {
-				// taken when the last frame is drawn, before
-				// it is shown: showing it swaps the window's
-				// buffers, and what is read after that is an
-				// older frame, whichever the system hands back
-				game.AfterDraw = func() {
-					img = rl.LoadImageFromScreen()
-				}
+	return c
+}
+
+// shoot draws the game for three frames and saves the third.
+func (c *camera) shoot(g *game.Game, file string) error {
+	var img *rl.Image
+	for i := range 3 {
+		if i == 2 {
+			// taken when the frame is drawn, before it is shown:
+			// showing it swaps the window's buffers, and what is
+			// read after that is an older frame, whichever the
+			// system hands back
+			game.AfterDraw = func() {
+				img = rl.LoadImageFromScreen()
 			}
-			game.FitScreen()
-			g.RenderPiano()
-			g.Draw()
-			clock += 1.0 / 60
 		}
-		game.AfterDraw = nil
-		rl.ExportImage(*img, filepath.Join(out, prefix+name))
-		rl.UnloadImage(img)
+		game.FitScreen()
+		g.RenderPiano()
+		g.Draw()
+		c.now += frame
 	}
-	g.PreviewRecord()
-	shoot("heim.png")
-	g.PreviewSettings()
-	shoot("innstillingar.png")
-	g.PreviewStats()
-	shoot("statistikk.png")
-	g.PreviewCollection()
-	shoot("samling.png")
-	g.PreviewHome()
-	shoot("heim-samling.png")
-	g.PreviewProgram()
-	shoot("leksjonar.png")
-	g.PreviewLesson()
-	shoot("leksjon.png")
-	g.PreviewReview()
-	shoot("gjentaking.png")
-	g.PreviewReviewDone()
-	shoot("gjentaking-slutt.png")
-	g.PreviewWeeklyTestBoard()
-	shoot("vekeprove-slutt.png")
-	g.PreviewWeeklyTestAnswers()
-	shoot("vekeprove-svar.png")
-	g.PreviewBonus()
-	shoot("bonus.png")
-	g.PreviewWrongKey()
-	shoot("feil.png")
-	g.PreviewGame()
-	shoot("spel.png")
-	g.PreviewGameWrong()
-	shoot("spel-feil.png")
-	g.PreviewGameLastWrong()
-	shoot("spel-siste-feil.png")
-	g.PreviewFallingWrong()
-	shoot("fallande-feil.png")
-	g.PreviewGame()
-	g.PreviewGameRight()
-	shoot("spel-rett.png")
-	g.PreviewGameOver()
-	shoot("spel-slutt.png")
-	g.PreviewGameOverShort()
-	shoot("spel-slutt-nær.png")
-	g.PreviewResult()
-	shoot("resultat.png")
-	g.PreviewFreeEdit()
-	shoot("fri-vel.png")
-	g.PreviewInversion()
-	shoot("omvending.png")
-	g.PreviewListen()
-	shoot("lytt.png")
-	g.PreviewDegree(false)
-	shoot("tonetrinn.png")
-	g.PreviewDegree(true)
-	shoot("tonetrinn-feil.png")
-	g.PreviewDegreeWay()
-	shoot("tonetrinn-veg.png")
-	g.PreviewStep(0)
-	shoot("tonestige.png")
-	g.PreviewStep(1)
-	shoot("tonestige-f.png")
-	g.PreviewKeySig(3, false, false)
-	shoot("forteikn-namn.png")
-	g.PreviewKeySig(3, true, false)
-	shoot("forteikn-teikn.png")
-	g.PreviewKeySig(3, false, true)
-	shoot("forteikn-svar.png")
-	g.PreviewGroup(0)
-	shoot("side-intervall.png")
-	g.PreviewGroup(3)
-	shoot("side-toneartar.png")
-	g.PreviewGroup(1)
-	shoot("side-akkordar.png")
-	g.PreviewCircle(false)
-	shoot("kvintsirkel.png")
-	g.PreviewCircle(true)
-	shoot("kvintsirkel-feil.png")
-	for c, name := range []string{"bronze", "silver", "gold"} {
-		g.PreviewCombo(c + 2)
-		shoot("kombo-" + name + ".png")
+	game.AfterDraw = nil
+	defer rl.UnloadImage(img)
+	if !rl.ExportImage(*img, file) {
+		return fmt.Errorf("could not save %s", file)
 	}
-	g.PreviewCircleCompare(0)
-	shoot("kvintsirkel-skilnad-ditt.png")
-	g.PreviewCircleCompare(1)
-	shoot("kvintsirkel-skilnad-rett.png")
-	g.PreviewCircleSigns()
-	shoot("kvintsirkel-les.png")
-	g.PreviewCircleList()
-	shoot("kvintsirkel-leksjonar.png")
-	g.PreviewGroup(5)
-	shoot("side-rytme.png")
-	g.PreviewGroup(6)
-	shoot("side-rytme-ei-hand.png")
-	g.PreviewGroup(7)
-	shoot("side-rytme-to-hender.png")
-	// each stage's notes, answered; and the four steps of the first
-	for st, name := range []string{"ta", "tredelt", "sekstendelar",
-		"lange", "pausar", "bogar"} {
-		g.PreviewRhythm(st, 2, true)
-		shoot("rytme-notar-" + name + ".png")
-	}
-	for step, name := range []string{"hoyr", "stavingar",
-		"les-stavingar", "les"} {
-		g.PreviewRhythm(0, step, false)
-		shoot("rytme-steg-" + name + ".png")
-	}
-	// two hands: each stage with who strikes, answered
-	for i, name := range []string{"saman", "annankvar", "puls",
-		"to-rytmar", "to-mot-tre"} {
-		g.PreviewRhythm(6+i, 1, true)
-		shoot("rytme-hender-" + name + ".png")
-	}
-	g.PreviewRhythm(0, 0, true)
-	shoot("rytme-steg-hoyr-svara.png")
-	// PREVIEW_WAITS=1: the pictures worked out on the way, which the
-	// build did not bake: each is a wait the first time it is shown
-	if os.Getenv("PREVIEW_WAITS") != "" {
-		for _, l := range look.WorkedOut() {
-			println("computed:", l)
-		}
-	}
+	return nil
 }

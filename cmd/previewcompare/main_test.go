@@ -35,10 +35,11 @@ func writePicture(t *testing.T, folder, name string, w, h int,
 
 func TestCompareFolders(t *testing.T) {
 	before, after := t.TempDir(), t.TempDir()
+	beside := filepath.Join(t.TempDir(), "beside")
 	writePicture(t, before, "a.png", 8, 8)
 	writePicture(t, after, "a.png", 8, 8)
 	var out strings.Builder
-	same, err := compareFolders(&out, before, after)
+	same, err := compareFolders(&out, before, after, beside)
 	if err != nil || !same {
 		t.Fatalf("same = %v, err = %v:\n%s", same, err, &out)
 	}
@@ -51,7 +52,7 @@ func TestCompareFolders(t *testing.T) {
 	writePicture(t, before, "gone.png", 8, 8)
 	writePicture(t, after, "new.png", 8, 8)
 	out.Reset()
-	same, err = compareFolders(&out, before, after)
+	same, err = compareFolders(&out, before, after, beside)
 	if err != nil || same {
 		t.Fatalf("same = %v, err = %v", same, err)
 	}
@@ -67,6 +68,11 @@ func TestCompareFolders(t *testing.T) {
 	if out.String() != want {
 		t.Errorf("got:\n%swant:\n%s", &out, want)
 	}
+	// only what differs, and is in both folders, is laid side by side
+	saved, err := pictureNames(beside)
+	if err != nil || strings.Join(saved, " ") != "b.png c.png" {
+		t.Errorf("side by side: %v, err = %v", saved, err)
+	}
 }
 
 // Nothing to compare, or a picture that cannot be read, must never pass
@@ -74,7 +80,7 @@ func TestCompareFolders(t *testing.T) {
 func TestCompareFoldersRefuses(t *testing.T) {
 	var out strings.Builder
 	if _, err := compareFolders(&out, t.TempDir(),
-		t.TempDir()); err == nil {
+		t.TempDir(), ""); err == nil {
 		t.Error("two empty folders passed")
 	}
 	before, after := t.TempDir(), t.TempDir()
@@ -84,7 +90,7 @@ func TestCompareFoldersRefuses(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := compareFolders(&out, before, after); err == nil {
+	if _, err := compareFolders(&out, before, after, ""); err == nil {
 		t.Error("two empty files passed")
 	}
 }

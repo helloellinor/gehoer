@@ -2,11 +2,9 @@
 // localization.txt (file.go), and writes the game's catalog and the
 // web pages' lists from it (apply.go).
 //
-// The game's texts are string literals in internal/game, internal/kit,
-// internal/drill (the lessons' titles), internal/voice,
-// internal/praise (the words of praise, the ranks' names),
-// internal/rhythm (the rhythm screen) and internal/menus (the pages
-// behind home). A literal
+// The game's texts are string literals in the packages under internal/,
+// every one of them, so a new package needs no line here; what is left
+// out is named in codeFiles. A literal
 // counts as a text when it reads as words: it has a space, or a
 // Norwegian letter. Paths, keys, formats and shader code are left out.
 //
@@ -22,6 +20,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -94,41 +93,64 @@ func joined(e ast.Expr) (string, bool) {
 	return "", false
 }
 
+// codeFiles lists the Go files under root that may hold texts, by file
+// name, so a file moved from one package to another keeps its place in
+// the catalog. It takes every package it finds: a list of packages kept
+// by hand would lose a new one's texts without a word.
+func codeFiles(root string) ([]string, error) {
+	var files []string
+	// WalkDir calls the function for every file and folder under root
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry,
+		err error) error {
+		if err != nil {
+			return err
+		}
+		base := filepath.Base(path)
+		if d.IsDir() {
+			// the word lists and the catalog itself
+			if base == "localization" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		switch {
+		case filepath.Ext(base) != ".go",
+			strings.HasSuffix(base, "_test.go"),
+			// shader sources
+			strings.Contains(base, "shader"),
+			// the layout tool, which only a developer sees
+			base == "layouttool.go", base == "panel.go",
+			base == "dials.go",
+			// the head of a sound file: "WAVEfmt "
+			base == "tones.go":
+			return nil
+		}
+		files = append(files, path)
+		return nil
+	})
+	sort.Slice(files, func(i, j int) bool {
+		a, b := filepath.Base(files[i]), filepath.Base(files[j])
+		if a != b {
+			return a < b
+		}
+		return files[i] < files[j]
+	})
+	return files, err
+}
+
 // gameTexts reads every text out of the game's code, in the order of
 // its files and lines.
 func gameTexts() []text {
 	fset := token.NewFileSet()
-	// the screens, what they draw with (the name on the home screen),
-	// what is practised (the lessons' titles), and what the voice says
-	files, _ := filepath.Glob("internal/game/*.go")
-	kit, _ := filepath.Glob("internal/kit/*.go")
-	drill, _ := filepath.Glob("internal/drill/*.go")
-	voice, _ := filepath.Glob("internal/voice/*.go")
-	// and the words of praise and the ranks' names
-	praise, _ := filepath.Glob("internal/praise/*.go")
-	// the rhythm screen, a package of its own
-	rhythm, _ := filepath.Glob("internal/rhythm/*.go")
-	// the pages behind home, a package of their own
-	menus, _ := filepath.Glob("internal/menus/*.go")
-	files = append(append(append(files, kit...), drill...), voice...)
-	files = append(append(append(files, praise...), rhythm...), menus...)
-	// by file name, so a file moved between them keeps its place
-	sort.Slice(files, func(i, j int) bool {
-		return filepath.Base(files[i]) < filepath.Base(files[j])
-	})
+	files, err := codeFiles("internal")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	var all []text
 	seen := map[string]bool{}
 	for _, f := range files {
 		base := filepath.Base(f)
-		// tests, and shader sources and the layout tool, which only a
-		// developer sees (the word lists and the catalog lie in
-		// internal/localization)
-		if strings.HasSuffix(base, "_test.go") ||
-			strings.Contains(base, "shader") ||
-			base == "layouttool.go" || base == "panel.go" ||
-			base == "dials.go" {
-			continue
-		}
 		a, err := parser.ParseFile(fset, f, nil, 0)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
