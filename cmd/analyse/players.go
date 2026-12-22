@@ -1,0 +1,126 @@
+package main
+
+// The list of players: who they are, what the game says they have won,
+// and how much they have played.
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+)
+
+// progress is what the list needs of framgang.json, which the game
+// writes (drill.Progress).
+type progress struct {
+	Stars      int    `json:"stars"`
+	XP         int    `json:"xp"`
+	BestLevel  int    `json:"bestLevel"`
+	StreakDays int    `json:"streakDays"`
+	StreakLast string `json:"streakLast"` // the last day, YYYY-MM-DD
+	// Freezes let a streak live over missed days until 2026-12-18. The
+	// game has none now, but an old file may still say some.
+	Freezes int `json:"freezes"`
+}
+
+// player is one line in the list.
+type player struct {
+	Name      string // as in the addresses: ola, @<id> or ~<id>
+	ShortName string // as shown
+	Guest     bool
+	Made      time.Time // when the account was; zero for the others
+
+	// from the progress, as the game last wrote it
+	Streak     int // the one that lives today, 0 when it is broken
+	StreakDays int // the last one, broken or not
+	Stars      int
+	XP         int
+	Level      int
+
+	// counted from the answers in the log. Exercises that are not
+	// logged (key signatures, whole and half steps) are not in it.
+	Answers    share
+	Days       int // with at least one answer
+	LastPlayed time.Time
+}
+
+// listPlayers is every player, the one who played last first. answers
+// are those of all of them.
+func (s *store) listPlayers(answers map[string][]answer) []player {
+	now := time.Now()
+	var out []player
+	for _, name := range s.allPlayers() {
+		p := player{Name: name, ShortName: shortName(name)}
+		var won progress
+		if d, ok := s.document(name); ok {
+			id, account := strings.CutPrefix(name, accountMark)
+			if account {
+				p.Made = s.accountMade(id)
+			} else {
+				p.Guest = true
+			}
+			if d.Name != "" {
+				p.ShortName = d.Name
+			}
+			// broken progress counts as none, as missing does
+			_ = json.Unmarshal(d.file(progressFile), &won)
+		} else {
+			path := filepath.Join(s.folder, name, progressFile)
+			if data, err := os.ReadFile(path); err == nil {
+				_ = json.Unmarshal(data, &won) // broken: none
+			}
+		}
+		p.Streak, p.StreakDays = liveStreak(won, now), won.StreakDays
+		p.Stars, p.XP, p.Level = won.Stars, won.XP, won.BestLevel
+		days := map[string]bool{}
+		for _, a := range answers[name] {
+			p.Answers.add(a.right())
+			days[a.date()] = true
+			if a.Time.After(p.LastPlayed) {
+				p.LastPlayed = a.Time
+			}
+		}
+		p.Days = len(days)
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].LastPlayed.After(out[j].LastPlayed)
+	})
+	return out
+}
+
+// liveStreak is the streak's days if it still lives, else 0. The game
+// breaks a streak only when the player opens it again, so the file of
+// one who has gone away says it goes on.
+//
+// It lives when its last day was today or yesterday, by the clock here,
+// or longer ago with freezes. That is a guess at what the game will
+// say: the game goes by the player's clock (drill.NoDayMissed), which is
+// not known here.
+func liveStreak(p progress, now time.Time) int {
+	if p.StreakDays == 0 || p.StreakLast == "" {
+		return 0
+	}
+	last, err := time.ParseInLocation("2006-01-02", p.StreakLast,
+		now.Location())
+	if err != nil {
+		return 0
+	}
+	days := int(now.Sub(last).Hours() / 24)
+	if days <= 1+p.Freezes {
+		return p.StreakDays
+	}
+	return 0
+}
+
+// shortName is the start of an account's or a guest's long id. A local
+// player's name is short already.
+func shortName(name string) string {
+	_, marked := documentFolders[name[:min(1, len(name))]]
+	if marked && len(name) > 7 {
+		return name[:7]
+	}
+	return name
+}

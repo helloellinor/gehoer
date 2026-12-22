@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gehørsanalyse</title>
+<style>
+@font-face { font-family: Ubuntu; src: url(/hus/Ubuntu-R.ttf); }
+@font-face { font-family: Ubuntu; font-weight: 500; src: url(/hus/Ubuntu-M.ttf); }
+@font-face { font-family: Union; src: url(/hus/UnionGothic-Vid.ttf); }
+@font-face { font-family: Ndot; src: url(/hus/Ndot-57.otf); }
+:root {
+  --papir: #f6f1e7; --kort: #fffdf8; --blekk: #2b2620; --dim: #8a8073; --strek: #e4dccd;
+  --rett: #5aa43c; --feil: #d93038; --sein: #f6b221; --bla: #284db2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --papir: #1d1a17; --kort: #26221e; --blekk: #efe8dc; --dim: #9b9184; --strek: #3a342e;
+          --rett: #5aa43c; --feil: #d93038; --sein: #f6b221; --bla: #4a6fd4; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papir); color: var(--blekk); font: 16px/1.45 Ubuntu, system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 20px; }
+h1 { font: 44px/1.1 Union, Ubuntu, sans-serif; margin: 0; }
+h2 { font: 500 17px/1.4 Ubuntu, sans-serif; color: var(--dim); margin: 0 0 12px; }
+h3 { font: 500 15px/1.4 Ubuntu, sans-serif; color: var(--dim); margin: 16px 0 8px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+nav a { padding: 4px 12px; border-radius: 999px; color: var(--blekk); text-decoration: none; background: var(--kort);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.08); }
+nav a.her { background: var(--bla); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.ikon { width: 20px; height: 20px; vertical-align: -4px; }
+th .ikon { width: 16px; height: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px; background: var(--kort);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.08); }
+.n { font-family: Ndot, monospace; font-size: 20px; letter-spacing: .04em; }
+.dim { color: var(--dim); }
+.rutenett { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+section { background: var(--kort); border-radius: 18px; padding: 16px 18px 18px; margin-bottom: 16px;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(0,0,0,.06); min-width: 0; }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: 4px 6px; text-align: left; white-space: nowrap; }
+th { font-weight: 500; color: var(--dim); font-size: 13px; }
+td.tal, th.tal { text-align: right; font-family: Ndot, monospace; }
+tr + tr td { border-top: 1px solid var(--strek); }
+.stong { position: relative; height: 10px; border-radius: 5px; background: color-mix(in oklab, var(--feil) 25%, transparent); min-width: 80px; }
+.stong i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--rett); }
+.rull { overflow-x: auto; }
+.matrise td, .matrise th { text-align: center; padding: 0; width: 30px; height: 28px; font-size: 12px; }
+.matrise td { font-family: Ndot, monospace; border: 1px solid var(--strek); }
+.matrise th.rad { text-align: right; padding-right: 6px; }
+.dagar { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+.dagar div { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; position: relative;
+             background: linear-gradient(to top, var(--rett) var(--p), color-mix(in oklab, var(--feil) 45%, transparent) var(--p)); }
+.par { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.par + .par { border-top: 1px solid var(--strek); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Gehørsanalyse</h1>
+  <nav>
+    <a href="/" class="her">Alle</a>
+    
+  </nav>
+  <div class="chips">
+    
+    <span class="chip" title="spelarar"><img class="ikon" alt="" src="/hus/sukker/bla.png"><span class="n">0</span></span>
+    <span class="chip" title="i streak"><img class="ikon" alt="" src="/hus/sukker/flamme.png"><span class="n">0</span></span>
+    <span class="chip" title="svar"><img class="ikon" alt="" src="/hus/sukker/kort.png"><span class="n">0</span></span>
+    
+    
+    <span class="chip dim"></span>
+  </div>
+</header>
+
+
+
+
+
+
+
+<div class="rutenett">
+<section>
+  <h2>Øv mot kvarandre</h2>
+  <span class="dim">–</span>
+  
+  
+</section>
+<section>
+  <h2>Vanskelegast for alle</h2>
+  <table>
+  
+  </table>
+</section>
+</div>
+
+
+
+<div class="rutenett">
+
+
+
+
+
+</div>
+
+
+
+
+</main>
+</body>
+</html>

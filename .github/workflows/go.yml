@@ -257,7 +257,6 @@ jobs:
         ^internal/drill/cards\.go:
         ^internal/drill/progress\.go:
         ^internal/localization/catalog_texts\.go:
-        ^cmd/analyse/data\.go:
         ^cmd/gehoer/main_android\.go:
         ^cmd/gehoer/main_desktop\.go:
         ^cmd/gehoer/main_tinyweb\.go:

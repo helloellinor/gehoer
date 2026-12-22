@@ -1,0 +1,15 @@
+mac      svar.jsonl     3 nye
+telefon  svar.jsonl     2 nye
+telefon  bonus.jsonl    ikkje å nå
+mac      framgang.json  1 nye
+telefon  framgang.json  ikkje å nå
+exit 0
+ola/framgang.json:
+{"stars":12,"xp":680,"bestLevel":4,"streakDays":4,"streakLast":"2025-11-04","lang":"nn"}
+ola/svar.jsonl:
+{"time":"2025-11-01T07:37:00+01:00","kind":0,"shape":0,"chosen":0,"style":0,"root":14,"millis":0,"replays":0,"source":"leksjon","device":"mac","midi":[60,64]}
+{"time":"2025-11-01T08:15:00+01:00","kind":0,"shape":1,"chosen":1,"style":1,"root":19,"millis":733,"replays":1,"source":"spel","device":"mac","midi":[60,64]}
+{"time":"2025-11-01T08:54:00+01:00","kind":0,"shape":1,"chosen":1,"style":2,"root":24,"millis":1466,"replays":2,"source":"fri","device":"mac","midi":[60,64]}
+{"time":"2025-11-01T09:34:00+01:00","kind":0,"shape":2,"chosen":2,"style":3,"root":29,"millis":2199,"replays":3,"source":"repetisjon","device":"mac","midi":[60,64]}
+{"time":"2025-11-01T10:15:00+01:00","kind":0,"shape":2,"chosen":2,"style":0,"root":34,"millis":2932,"replays":0,"source":"anna","device":"mac","midi":[60,64]}
+

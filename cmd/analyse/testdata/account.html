@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gehørsanalyse</title>
+<style>
+@font-face { font-family: Ubuntu; src: url(/hus/Ubuntu-R.ttf); }
+@font-face { font-family: Ubuntu; font-weight: 500; src: url(/hus/Ubuntu-M.ttf); }
+@font-face { font-family: Union; src: url(/hus/UnionGothic-Vid.ttf); }
+@font-face { font-family: Ndot; src: url(/hus/Ndot-57.otf); }
+:root {
+  --papir: #f6f1e7; --kort: #fffdf8; --blekk: #2b2620; --dim: #8a8073; --strek: #e4dccd;
+  --rett: #5aa43c; --feil: #d93038; --sein: #f6b221; --bla: #284db2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --papir: #1d1a17; --kort: #26221e; --blekk: #efe8dc; --dim: #9b9184; --strek: #3a342e;
+          --rett: #5aa43c; --feil: #d93038; --sein: #f6b221; --bla: #4a6fd4; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papir); color: var(--blekk); font: 16px/1.45 Ubuntu, system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 20px; }
+h1 { font: 44px/1.1 Union, Ubuntu, sans-serif; margin: 0; }
+h2 { font: 500 17px/1.4 Ubuntu, sans-serif; color: var(--dim); margin: 0 0 12px; }
+h3 { font: 500 15px/1.4 Ubuntu, sans-serif; color: var(--dim); margin: 16px 0 8px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+nav a { padding: 4px 12px; border-radius: 999px; color: var(--blekk); text-decoration: none; background: var(--kort);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.08); }
+nav a.her { background: var(--bla); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.ikon { width: 20px; height: 20px; vertical-align: -4px; }
+th .ikon { width: 16px; height: 16px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px; background: var(--kort);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 -2px 0 rgba(0,0,0,.08); }
+.n { font-family: Ndot, monospace; font-size: 20px; letter-spacing: .04em; }
+.dim { color: var(--dim); }
+.rutenett { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+section { background: var(--kort); border-radius: 18px; padding: 16px 18px 18px; margin-bottom: 16px;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.7), inset 0 -3px 0 rgba(0,0,0,.06); min-width: 0; }
+table { border-collapse: collapse; width: 100%; }
+td, th { padding: 4px 6px; text-align: left; white-space: nowrap; }
+th { font-weight: 500; color: var(--dim); font-size: 13px; }
+td.tal, th.tal { text-align: right; font-family: Ndot, monospace; }
+tr + tr td { border-top: 1px solid var(--strek); }
+.stong { position: relative; height: 10px; border-radius: 5px; background: color-mix(in oklab, var(--feil) 25%, transparent); min-width: 80px; }
+.stong i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--rett); }
+.rull { overflow-x: auto; }
+.matrise td, .matrise th { text-align: center; padding: 0; width: 30px; height: 28px; font-size: 12px; }
+.matrise td { font-family: Ndot, monospace; border: 1px solid var(--strek); }
+.matrise th.rad { text-align: right; padding-right: 6px; }
+.dagar { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
+.dagar div { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; position: relative;
+             background: linear-gradient(to top, var(--rett) var(--p), color-mix(in oklab, var(--feil) 45%, transparent) var(--p)); }
+.par { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.par + .par { border-top: 1px solid var(--strek); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Gehørsanalyse</h1>
+  <nav>
+    <a href="/" >Alle</a>
+    <a href="/?spelar=%401a2b3c4d5e" class="her">Åse &lt;3</a>
+  </nav>
+  <div class="chips">
+    
+    
+    <span class="chip" title="svar"><img class="ikon" alt="" src="/hus/sukker/kort.png"><span class="n">379</span></span>
+    <span class="chip" title="rette intervall"><img class="ikon" alt="" src="/hus/sukker/rett.png"><span class="n">14%</span></span>
+    <span class="chip" title="rette tonenamn"><img class="ikon" alt="" src="/hus/sukker/stjerne.png"><span class="n">54%</span></span>
+    <span class="chip dim">3.11.–19.11.2025</span>
+  </div>
+</header>
+
+
+
+
+
+
+
+<div class="rutenett">
+<section>
+  <h2>Øv mot kvarandre</h2>
+  <div class="par"><span>vesle sekst – stor sekst</span><span class="n">63</span></div>
+  <div class="par"><span>rein kvart – rein kvint</span><span class="n">42</span></div>
+  <div class="par"><span>stor septim – oktav</span><span class="n">27</span></div>
+  <div class="par"><span>tritonus – rein kvint</span><span class="n">15</span></div>
+  <div class="par"><span>vesle sekund – stor sekund</span><span class="n">15</span></div>
+  
+  <h3>Svakaste måte</h3><div>samklang</div>
+  <h3>Tonenamn</h3><div>fiss, ass</div>
+</section>
+<section>
+  <h2>Vanskelegast for @1a2b3c4d5e</h2>
+  <table>
+  <tr><td>stor sekst</td><td class="tal">97%</td><td class="tal dim">1</td></tr><tr><td>stor septim</td><td class="tal">96%</td><td class="tal dim">1</td></tr><tr><td>rein kvart</td><td class="tal">96%</td><td class="tal dim">1</td></tr><tr><td>rein kvint</td><td class="tal">95%</td><td class="tal dim">1</td></tr><tr><td>vesle sekund</td><td class="tal">92%</td><td class="tal dim">1</td></tr><tr><td>vesle ters</td><td class="tal">90%</td><td class="tal dim">1</td></tr><tr><td>vesle sekst</td><td class="tal">89%</td><td class="tal dim">1</td></tr><tr><td>tritonus</td><td class="tal">79%</td><td class="tal dim">1</td></tr><tr><td>vesle septim</td><td class="tal">60%</td><td class="tal dim">1</td></tr><tr><td>stor sekund</td><td class="tal">43%</td><td class="tal dim">1</td></tr><tr><td>stor ters</td><td class="tal">20%</td><td class="tal dim">1</td></tr><tr><td>oktav</td><td class="tal">0%</td><td class="tal dim">1</td></tr>
+  </table>
+</section>
+</div>
+
+
+<section>
+  <h2>Intervall</h2>
+  <div class="rull"><table>
+    <tr><th></th><th></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/rett.png"></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/kort.png"></th><th class="tal">oppover</th><th class="tal">nedover</th><th class="tal">samklang</th><th class="tal">s</th></tr>
+    
+    <tr>
+      <td>vesle sekund</td>
+      <td style="width:30%"><div class="stong"><i style="width:8%"></i></div></td>
+      <td class="tal">8%</td>
+      <td class="tal dim">13</td>
+      <td class="tal">25%</td><td class="tal">0%</td><td class="tal">0%</td>
+      <td class="tal dim">4.1</td>
+    </tr>
+    <tr>
+      <td>stor sekund</td>
+      <td style="width:30%"><div class="stong"><i style="width:57%"></i></div></td>
+      <td class="tal">57%</td>
+      <td class="tal dim">7</td>
+      <td class="tal">50%</td><td class="tal">50%</td><td class="tal">50%</td>
+      <td class="tal dim">2.9</td>
+    </tr>
+    <tr>
+      <td>vesle ters</td>
+      <td style="width:30%"><div class="stong"><i style="width:10%"></i></div></td>
+      <td class="tal">10%</td>
+      <td class="tal dim">10</td>
+      <td class="tal">0%</td><td class="tal">25%</td><td class="tal">0%</td>
+      <td class="tal dim">11.5</td>
+    </tr>
+    <tr>
+      <td>stor ters</td>
+      <td style="width:30%"><div class="stong"><i style="width:80%"></i></div></td>
+      <td class="tal">80%</td>
+      <td class="tal dim">5</td>
+      <td class="tal">100%</td><td class="tal">50%</td><td class="tal">100%</td>
+      <td class="tal dim">5.9</td>
+    </tr>
+    <tr>
+      <td>rein kvart</td>
+      <td style="width:30%"><div class="stong"><i style="width:4%"></i></div></td>
+      <td class="tal">4%</td>
+      <td class="tal dim">25</td>
+      <td class="tal">0%</td><td class="tal">0%</td><td class="tal">14%</td>
+      <td class="tal dim">31.0</td>
+    </tr>
+    <tr>
+      <td>tritonus</td>
+      <td style="width:30%"><div class="stong"><i style="width:21%"></i></div></td>
+      <td class="tal">21%</td>
+      <td class="tal dim">19</td>
+      <td class="tal">20%</td><td class="tal">25%</td><td class="tal">20%</td>
+      <td class="tal dim">55.2</td>
+    </tr>
+    <tr>
+      <td>rein kvint</td>
+      <td style="width:30%"><div class="stong"><i style="width:5%"></i></div></td>
+      <td class="tal">5%</td>
+      <td class="tal dim">19</td>
+      <td class="tal">0%</td><td class="tal">0%</td><td class="tal">0%</td>
+      <td class="tal dim">46.4</td>
+    </tr>
+    <tr>
+      <td>vesle sekst</td>
+      <td style="width:30%"><div class="stong"><i style="width:11%"></i></div></td>
+      <td class="tal">11%</td>
+      <td class="tal dim">37</td>
+      <td class="tal">11%</td><td class="tal">11%</td><td class="tal">10%</td>
+      <td class="tal dim">32.3</td>
+    </tr>
+    <tr>
+      <td>stor sekst</td>
+      <td style="width:30%"><div class="stong"><i style="width:3%"></i></div></td>
+      <td class="tal">3%</td>
+      <td class="tal dim">31</td>
+      <td class="tal">11%</td><td class="tal">0%</td><td class="tal">0%</td>
+      <td class="tal dim">51.3</td>
+    </tr>
+    <tr>
+      <td>vesle septim</td>
+      <td style="width:30%"><div class="stong"><i style="width:40%"></i></div></td>
+      <td class="tal">40%</td>
+      <td class="tal dim">10</td>
+      <td class="tal">50%</td><td class="tal">50%</td><td class="tal">33%</td>
+      <td class="tal dim">16.9</td>
+    </tr>
+    <tr>
+      <td>stor septim</td>
+      <td style="width:30%"><div class="stong"><i style="width:4%"></i></div></td>
+      <td class="tal">4%</td>
+      <td class="tal dim">28</td>
+      <td class="tal">0%</td><td class="tal">13%</td><td class="tal">0%</td>
+      <td class="tal dim">13.4</td>
+    </tr>
+    <tr>
+      <td>oktav</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">4</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">20.5</td>
+    </tr>
+    <tr>
+      <td>nr. 12</td>
+      <td style="width:30%"><div class="stong"><i style="width:0%"></i></div></td>
+      <td class="tal">0%</td>
+      <td class="tal dim">1</td>
+      <td class="tal">0%</td><td class="tal"><span class="dim">·</span></td><td class="tal"><span class="dim">·</span></td>
+      <td class="tal dim">18.5</td>
+    </tr>
+  </table></div>
+
+  
+  <h3>Høyrd → svara</h3>
+  <div class="rull"><table class="matrise">
+    <tr><th></th><th>v2</th><th>s2</th><th>v3</th><th>s3</th><th>r4</th><th>tt</th><th>r5</th><th>v6</th><th>s6</th><th>v7</th><th>s7</th><th>r8</th></tr>
+    <tr><th class="rad">v2</th>
+      <td style="background:transparent"></td><td style="background:ZgotmplZ">12</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">s2</th>
+      <td style="background:ZgotmplZ">3</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">v3</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">9</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">s3</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">r4</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">24</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">tt</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">15</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">r5</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">18</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">v6</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">33</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">s6</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">30</td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr><tr><th class="rad">v7</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">6</td><td style="background:transparent"></td></tr><tr><th class="rad">s7</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:ZgotmplZ">27</td></tr><tr><th class="rad">r8</th>
+      <td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td><td style="background:transparent"></td></tr>
+  </table></div>
+  
+</section>
+
+<section>
+  <h2>Akkordar</h2>
+  <div class="rull"><table>
+    <tr><th></th><th></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/rett.png"></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/kort.png"></th><th class="tal">oppover</th><th class="tal">nedover</th><th class="tal">samklang</th><th class="tal">s</th></tr>
+    
+    <tr>
+      <td>dur</td>
+      <td style="width:30%"><div class="stong"><i style="width:14%"></i></div></td>
+      <td class="tal">14%</td>
+      <td class="tal dim">14</td>
+      <td class="tal">25%</td><td class="tal">0%</td><td class="tal">0%</td>
+      <td class="tal dim">52.5</td>
+    </tr>
+    <tr>
+      <td>moll</td>
+      <td style="width:30%"><div class="stong"><i style="width:36%"></i></div></td>
+      <td class="tal">36%</td>
+      <td class="tal dim">14</td>
+      <td class="tal">25%</td><td class="tal">50%</td><td class="tal">33%</td>
+      <td class="tal dim">26.1</td>
+    </tr>
+    <tr>
+      <td>forminska</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">2</td>
+      <td class="tal"><span class="dim">·</span></td><td class="tal"><span class="dim">·</span></td><td class="tal">100%</td>
+      <td class="tal dim">27.6</td>
+    </tr>
+    <tr>
+      <td>forstørra</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">5</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">29.8</td>
+    </tr>
+    <tr>
+      <td>sus4</td>
+      <td style="width:30%"><div class="stong"><i style="width:25%"></i></div></td>
+      <td class="tal">25%</td>
+      <td class="tal dim">8</td>
+      <td class="tal">0%</td><td class="tal">33%</td><td class="tal">33%</td>
+      <td class="tal dim">2.9</td>
+    </tr>
+    <tr>
+      <td>sus2</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">5</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">34.9</td>
+    </tr>
+    <tr>
+      <td>dominantseptim</td>
+      <td style="width:30%"><div class="stong"><i style="width:40%"></i></div></td>
+      <td class="tal">40%</td>
+      <td class="tal dim">5</td>
+      <td class="tal">50%</td><td class="tal">50%</td><td class="tal"><span class="dim">·</span></td>
+      <td class="tal dim">5.1</td>
+    </tr>
+    <tr>
+      <td>maj7</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">5</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">40.1</td>
+    </tr>
+    <tr>
+      <td>moll7</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">2</td>
+      <td class="tal">100%</td><td class="tal"><span class="dim">·</span></td><td class="tal"><span class="dim">·</span></td>
+      <td class="tal dim">43.0</td>
+    </tr>
+    <tr>
+      <td>halvforminska</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">5</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">45.2</td>
+    </tr>
+    <tr>
+      <td>forminska septim</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">2</td>
+      <td class="tal"><span class="dim">·</span></td><td class="tal"><span class="dim">·</span></td><td class="tal">100%</td>
+      <td class="tal dim">48.1</td>
+    </tr>
+  </table></div>
+
+  
+  <h3>Høyrd → svara</h3>
+  <div class="par"><span>dur → sus2</span><span class="n">12</span></div><div class="par"><span>moll → forminska</span><span class="n">9</span></div><div class="par"><span>sus4 → sus2</span><span class="n">6</span></div><div class="par"><span>dominantseptim → maj7</span><span class="n">3</span></div>
+  
+</section>
+
+<section>
+  <h2>Skalaer</h2>
+  <div class="rull"><table>
+    <tr><th></th><th></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/rett.png"></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/kort.png"></th><th class="tal">oppover</th><th class="tal">nedover</th><th class="tal">samklang</th><th class="tal">s</th></tr>
+    
+    <tr>
+      <td>dur</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">3</td>
+      <td class="tal">100%</td><td class="tal"><span class="dim">·</span></td><td class="tal">100%</td>
+      <td class="tal dim">6.6</td>
+    </tr>
+    <tr>
+      <td>naturleg moll</td>
+      <td style="width:30%"><div class="stong"><i style="width:67%"></i></div></td>
+      <td class="tal">67%</td>
+      <td class="tal dim">9</td>
+      <td class="tal">50%</td><td class="tal">100%</td><td class="tal">67%</td>
+      <td class="tal dim">11.0</td>
+    </tr>
+    <tr>
+      <td>harmonisk moll</td>
+      <td style="width:30%"><div class="stong"><i style="width:25%"></i></div></td>
+      <td class="tal">25%</td>
+      <td class="tal dim">12</td>
+      <td class="tal">33%</td><td class="tal">25%</td><td class="tal">0%</td>
+      <td class="tal dim">54.2</td>
+    </tr>
+    <tr>
+      <td>melodisk moll</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">6</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">16.8</td>
+    </tr>
+    <tr>
+      <td>dorisk</td>
+      <td style="width:30%"><div class="stong"><i style="width:17%"></i></div></td>
+      <td class="tal">17%</td>
+      <td class="tal dim">18</td>
+      <td class="tal">20%</td><td class="tal">25%</td><td class="tal">20%</td>
+      <td class="tal dim">45.4</td>
+    </tr>
+    <tr>
+      <td>frygisk</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">6</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">23.4</td>
+    </tr>
+    <tr>
+      <td>lydisk</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">3</td>
+      <td class="tal"><span class="dim">·</span></td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">26.4</td>
+    </tr>
+    <tr>
+      <td>miksolydisk</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">6</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">30.0</td>
+    </tr>
+    <tr>
+      <td>lokrisk</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">3</td>
+      <td class="tal">100%</td><td class="tal"><span class="dim">·</span></td><td class="tal">100%</td>
+      <td class="tal dim">33.0</td>
+    </tr>
+    <tr>
+      <td>durpentaton</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">6</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">36.6</td>
+    </tr>
+    <tr>
+      <td>mollpentaton</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">3</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal"><span class="dim">·</span></td>
+      <td class="tal dim">39.6</td>
+    </tr>
+  </table></div>
+
+  
+  <h3>Høyrd → svara</h3>
+  <div class="par"><span>dorisk → frygisk</span><span class="n">15</span></div><div class="par"><span>harmonisk moll → melodisk moll</span><span class="n">9</span></div><div class="par"><span>naturleg moll → mollpentaton</span><span class="n">3</span></div>
+  
+</section>
+
+<section>
+  <h2>Tonetrinn</h2>
+  <div class="rull"><table>
+    <tr><th></th><th></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/rett.png"></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/kort.png"></th><th class="tal">oppover</th><th class="tal">nedover</th><th class="tal">samklang</th><th class="tal">s</th></tr>
+    
+    <tr>
+      <td>trinn 1</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">4</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim"></td>
+    </tr>
+    <tr>
+      <td>trinn 2</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">1</td>
+      <td class="tal"><span class="dim">·</span></td><td class="tal">100%</td><td class="tal"><span class="dim">·</span></td>
+      <td class="tal dim"></td>
+    </tr>
+    <tr>
+      <td>trinn 3</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">4</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">0.9</td>
+    </tr>
+    <tr>
+      <td>trinn 4</td>
+      <td style="width:30%"><div class="stong"><i style="width:25%"></i></div></td>
+      <td class="tal">25%</td>
+      <td class="tal dim">4</td>
+      <td class="tal">0%</td><td class="tal"><span class="dim">·</span></td><td class="tal">50%</td>
+      <td class="tal dim">14.9</td>
+    </tr>
+    <tr>
+      <td>trinn 5</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">4</td>
+      <td class="tal">100%</td><td class="tal">100%</td><td class="tal">100%</td>
+      <td class="tal dim">4.6</td>
+    </tr>
+    <tr>
+      <td>trinn 6</td>
+      <td style="width:30%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td>
+      <td class="tal dim">1</td>
+      <td class="tal"><span class="dim">·</span></td><td class="tal"><span class="dim">·</span></td><td class="tal"><span class="dim">·</span></td>
+      <td class="tal dim">6.1</td>
+    </tr>
+    <tr>
+      <td>trinn 7</td>
+      <td style="width:30%"><div class="stong"><i style="width:40%"></i></div></td>
+      <td class="tal">40%</td>
+      <td class="tal dim">10</td>
+      <td class="tal">33%</td><td class="tal">33%</td><td class="tal">50%</td>
+      <td class="tal dim">10.5</td>
+    </tr>
+  </table></div>
+
+  
+  <h3>Høyrd → svara</h3>
+  <div class="par"><span>trinn 7 → trinn 1</span><span class="n">6</span></div><div class="par"><span>trinn 4 → trinn 5</span><span class="n">3</span></div>
+  
+</section>
+
+
+<div class="rutenett">
+
+<section><h2>Register</h2><table><tr><td>djupt</td><td style="width:50%"><div class="stong"><i style="width:14%"></i></div></td><td class="tal">14%</td><td class="tal dim">70</td></tr><tr><td>lågt</td><td style="width:50%"><div class="stong"><i style="width:14%"></i></div></td><td class="tal">14%</td><td class="tal dim">36</td></tr><tr><td>midt</td><td style="width:50%"><div class="stong"><i style="width:15%"></i></div></td><td class="tal">15%</td><td class="tal dim">68</td></tr><tr><td>høgt</td><td style="width:50%"><div class="stong"><i style="width:14%"></i></div></td><td class="tal">14%</td><td class="tal dim">35</td></tr></table></section>
+<section><h2>Gjenspelingar</h2><table><tr><td>0</td><td style="width:50%"><div class="stong"><i style="width:34%"></i></div></td><td class="tal">34%</td><td class="tal dim">96</td></tr><tr><td>1</td><td style="width:50%"><div class="stong"><i style="width:36%"></i></div></td><td class="tal">36%</td><td class="tal dim">94</td></tr><tr><td>2&#43;</td><td style="width:50%"><div class="stong"><i style="width:35%"></i></div></td><td class="tal">35%</td><td class="tal dim">189</td></tr></table></section>
+<section><h2>Kvar</h2><table><tr><td>leksjon</td><td style="width:50%"><div class="stong"><i style="width:35%"></i></div></td><td class="tal">35%</td><td class="tal dim">63</td></tr><tr><td>spel</td><td style="width:50%"><div class="stong"><i style="width:37%"></i></div></td><td class="tal">37%</td><td class="tal dim">63</td></tr><tr><td>fri</td><td style="width:50%"><div class="stong"><i style="width:34%"></i></div></td><td class="tal">34%</td><td class="tal dim">64</td></tr><tr><td>repetisjon</td><td style="width:50%"><div class="stong"><i style="width:37%"></i></div></td><td class="tal">37%</td><td class="tal dim">63</td></tr><tr><td>anna</td><td style="width:50%"><div class="stong"><i style="width:35%"></i></div></td><td class="tal">35%</td><td class="tal dim">63</td></tr></table></section>
+<section><h2>Eining</h2><table><tr><td>mac</td><td style="width:50%"><div class="stong"><i style="width:35%"></i></div></td><td class="tal">35%</td><td class="tal dim">99</td></tr><tr><td>telefon</td><td style="width:50%"><div class="stong"><i style="width:27%"></i></div></td><td class="tal">27%</td><td class="tal dim">99</td></tr><tr><td>nett</td><td style="width:50%"><div class="stong"><i style="width:37%"></i></div></td><td class="tal">37%</td><td class="tal dim">91</td></tr></table></section>
+</div>
+
+
+<section>
+  <h2>Dagar</h2>
+  <div class="dagar"><div title="2025-11-03 · 16/16" style="height:64%;--p:100%"></div><div title="2025-11-04 · 14/25" style="height:100%;--p:56%"></div><div title="2025-11-05 · 0/23" style="height:92%;--p:0%"></div><div title="2025-11-06 · 0/23" style="height:92%;--p:0%"></div><div title="2025-11-07 · 0/24" style="height:96%;--p:0%"></div><div title="2025-11-08 · 0/22" style="height:88%;--p:0%"></div><div title="2025-11-09 · 0/25" style="height:100%;--p:0%"></div><div title="2025-11-10 · 0/23" style="height:92%;--p:0%"></div><div title="2025-11-11 · 0/24" style="height:96%;--p:0%"></div><div title="2025-11-12 · 21/23" style="height:92%;--p:91%"></div><div title="2025-11-13 · 16/23" style="height:92%;--p:70%"></div><div title="2025-11-14 · 1/24" style="height:96%;--p:4%"></div><div title="2025-11-15 · 23/23" style="height:92%;--p:100%"></div><div title="2025-11-16 · 24/24" style="height:96%;--p:100%"></div><div title="2025-11-17 · 0/23" style="height:92%;--p:0%"></div><div title="2025-11-18 · 19/23" style="height:92%;--p:83%"></div><div title="2025-11-19 · 0/11" style="height:44%;--p:0%"></div></div>
+</section>
+
+
+
+<section>
+  <h2>Tonenamn</h2>
+  <div class="rull"><table>
+    <tr><th></th><th></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/rett.png"></th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/stjerne.png"></th><th class="tal">sein</th><th class="tal"><img class="ikon" alt="" src="/hus/sukker/feil.png"></th><th class="tal">hoppa</th><th>oftast skrive</th></tr>
+    <tr><td>b</td><td style="width:25%"><div class="stong"><i style="width:0%"></i></div></td>
+      <td class="tal">0%</td><td class="tal">0</td><td class="tal">0</td><td class="tal">1</td><td class="tal">0</td><td>h</td></tr><tr><td>h</td><td style="width:25%"><div class="stong"><i style="width:0%"></i></div></td>
+      <td class="tal">0%</td><td class="tal">0</td><td class="tal">0</td><td class="tal">2</td><td class="tal">0</td><td></td></tr><tr><td>fiss</td><td style="width:25%"><div class="stong"><i style="width:42%"></i></div></td>
+      <td class="tal">42%</td><td class="tal">0</td><td class="tal">3</td><td class="tal">4</td><td class="tal">0</td><td>ess</td></tr><tr><td>ass</td><td style="width:25%"><div class="stong"><i style="width:60%"></i></div></td>
+      <td class="tal">60%</td><td class="tal">6</td><td class="tal">0</td><td class="tal">3</td><td class="tal">1</td><td>a</td></tr><tr><td>c</td><td style="width:25%"><div class="stong"><i style="width:100%"></i></div></td>
+      <td class="tal">100%</td><td class="tal">5</td><td class="tal">0</td><td class="tal">0</td><td class="tal">0</td><td></td></tr>
+  </table></div>
+</section>
+
+</main>
+</body>
+</html>
