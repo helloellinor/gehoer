@@ -6,6 +6,7 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,6 +31,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class GehoerActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle saved) {
+        // before the game starts, which is in super.onCreate
+        readTheme(getResources().getConfiguration());
         super.onCreate(saved);
         immersive();
         askForNewer();
@@ -38,6 +41,28 @@ public class GehoerActivity extends NativeActivity {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+    }
+
+    /*
+     * The theme. The activity keeps running when the phone turns dark or
+     * light (uiMode in the manifest's configChanges), and is told here.
+     */
+    private volatile boolean dark;
+
+    @Override
+    public void onConfigurationChanged(Configuration now) {
+        super.onConfigurationChanged(now);
+        readTheme(now);
+    }
+
+    private void readTheme(Configuration c) {
+        int night = c.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        dark = night == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Whether the phone is dark. Called from the native side, each frame. */
+    public boolean isDark() {
+        return dark;
     }
 
     /*

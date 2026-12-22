@@ -20,15 +20,6 @@ static void windowSize(int *w, int *h) {
 #include <stdlib.h>
 #include <android/configuration.h>
 
-// nightMode tells whether the phone is set to its dark theme. The glue keeps
-// app->config up to date when the setting changes (uiMode in the manifest's
-// configChanges, so the activity is not started over).
-static int nightMode(void) {
-	struct android_app *app = GetAndroidApp();
-	if (app == NULL || app->config == NULL) return 0;
-	return AConfiguration_getUiModeNight(app->config) == ACONFIGURATION_UI_MODE_NIGHT_YES;
-}
-
 // bokmalPhone tells whether the phone's language is Norwegian bokmål: nb,
 // or plain no, as older phones give it; nynorsk (nn) and all else are not.
 static int bokmalPhone(void) {
@@ -158,6 +149,15 @@ static int callBool(jmethodID *slot, const char *name) {
 	if (env == NULL || !method(env, act, slot, name, "()Z")) return 0;
 	jboolean b = (*env)->CallBooleanMethod(env, act, *slot);
 	return failed(env) ? 0 : b;
+}
+
+// isDark tells whether the phone is set to its dark theme now
+// (GehoerActivity.isDark). app->config does not know: when the setting
+// changes, the glue reads it again from the asset manager the activity
+// began with, and Android has made a new one, so the old theme stays.
+static int isDark(void) {
+	static jmethodID m;
+	return callBool(&m, "isDark");
 }
 
 // haptic asks the activity for a short buzz of the given kind.
@@ -321,7 +321,7 @@ func prepare() (width, height int32, p game.Platform) {
 	}
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
-	p.DarkMode = func() bool { return C.nightMode() != 0 }
+	p.DarkMode = func() bool { return C.isDark() != 0 }
 	p.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
 	p.UTCOffset = utcOffset
 	// windowSize is in the phone's pixels
