@@ -72,8 +72,10 @@ type logs struct {
 func (l *logs) add(player string, answers, tones []byte) {
 	a, badAnswers := parseLog[answer](answers)
 	t, badTones := parseLog[toneRound](tones)
+	_, onServer := documentFolders[player[:1]]
 	for i := range a {
 		a[i].Midi = nil // nothing here asks for it
+		a[i].inBrowser = onServer
 	}
 	c := playerClock{zone: clockOf(a), right: lastRight(a)}
 	setClock(a, c.zone)

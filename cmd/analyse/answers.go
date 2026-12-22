@@ -58,6 +58,10 @@ type answer struct {
 	// touch screen and mac everywhere else, also in a browser.
 	Device string `json:"device,omitempty"`
 	Midi   []int  `json:"midi,omitempty"`
+
+	// inBrowser is not in the log, but known from where the log lies
+	// (devices.go).
+	inBrowser bool
 }
 
 func (a answer) right() bool { return a.Shape == a.Chosen }

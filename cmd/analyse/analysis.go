@@ -114,7 +114,7 @@ func analyse(player string, l logs) *analysis {
 		Registers: t.registers.rows("djupt", "lågt", "midt", "høgt"),
 		Replays:   t.replays.rows("0", "1", "2+"),
 		Sources:   t.sources.rows(append(sources, other)...),
-		Devices:   t.devices.rows(append(devices, other)...),
+		Devices:   t.devices.rows(devices...),
 	}
 	for _, lines := range l.unread {
 		out.Unread += lines
@@ -128,19 +128,20 @@ func analyse(player string, l logs) *analysis {
 	return out
 }
 
-// The names that the game writes. Any other is counted as «anna», so
-// that no one can fill the page with rows of their own making.
-var (
-	sources = []string{"leksjon", "spel", "fri", "repetisjon",
-		"weeklyTest"}
-	devices = []string{"mac", "telefon", "nett"}
-)
+// sources are what the page calls the places in the game, in the order
+// they are shown. Any name the game does not write is counted as «anna»,
+// so that no one can fill the page with rows of their own making.
+var sources = []string{"leksjon", "spel", "fri", "repetisjon",
+	"vekeprøve"}
 
 const other = "anna"
 
-// among is the name if it is one of those given, or else other.
-func among(names []string, name string) string {
-	if slices.Contains(names, name) {
+// sourceName is one of them, by the name in the log.
+func sourceName(name string) string {
+	if name == "weeklyTest" {
+		return "vekeprøve"
+	}
+	if slices.Contains(sources, name) {
 		return name
 	}
 	return other
@@ -184,10 +185,10 @@ func (t *tally) add(a answer) {
 	}
 	t.replays.add(replayed(a.Replays), right)
 	if a.Source != "" {
-		t.sources.add(among(sources, a.Source), right)
+		t.sources.add(sourceName(a.Source), right)
 	}
-	if a.Device != "" {
-		t.devices.add(among(devices, a.Device), right)
+	if name := deviceName(a); name != "" {
+		t.devices.add(name, right)
 	}
 	t.days.add(a.date(), right)
 	if inUTC(a.Time) {
