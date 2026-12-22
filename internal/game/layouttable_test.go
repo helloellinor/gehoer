@@ -265,6 +265,11 @@ func makeTable() (made, fault string) {
 	if fault != "" {
 		return "", fault
 	}
+	// Three of the fonts are licensed and not in the repository, so CI
+	// has only those the game falls back on. The table is made with
+	// them everywhere, or it would say one thing here and another there.
+	g.TitleFont, g.DigitFont = g.TextFont, g.TextFont
+	g.LogoFont = g.ButtonFont
 	seconds, frame, today := look.Seconds, look.FrameSeconds, drill.Now
 	defer func() {
 		look.Seconds, look.FrameSeconds = seconds, frame
