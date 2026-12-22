@@ -49,30 +49,35 @@ func prepare() (p game.Platform) {
 	return p
 }
 
-// tapNow sounds a key the moment the finger comes down, called by the
-// page between two frames (glue.c, gehoer_tap).
+// The functions below marked //export are the ones the page calls, from
+// C (web/wasm/glue.c). Go's own cgo asks that such a function is called
+// the same in Go as in C; TinyGo does not mind. They keep C's names here
+// too, underscores and all, so that go vet can read this file.
+
+// gehoer_tap_now sounds a key the moment the finger comes down, called
+// by the page between two frames (glue.c, gehoer_tap).
 //
 //export gehoer_tap_now
-func tapNow(x, y float32) {
+func gehoer_tap_now(x, y float32) {
 	if fingerBuild && game.TapNow != nil {
 		game.TapNow(rl.NewVector2(x, y))
 	}
 }
 
-// slideNow sounds the key a sliding finger has just come onto.
+// gehoer_slide_now sounds the key a sliding finger has just come onto.
 //
 //export gehoer_slide_now
-func slideNow(x, y float32) {
+func gehoer_slide_now(x, y float32) {
 	if fingerBuild && game.SlideNow != nil {
 		game.SlideNow(rl.NewVector2(x, y))
 	}
 }
 
-// voiceArrived: the voice's recordings have come, after the game began
-// (web/wasm/platform.js, voice).
+// gehoer_voice_arrived: the voice's recordings have come, after the game
+// began (web/wasm/platform.js, voice).
 //
 //export gehoer_voice_arrived
-func voiceArrived() {
+func gehoer_voice_arrived() {
 	if game.VoiceArrived != nil {
 		game.VoiceArrived()
 	}
@@ -82,10 +87,10 @@ func main() {}
 
 var g *game.Game
 
-// gehoerStart opens the window and makes the game, once.
+// gehoer_start opens the window and makes the game, once.
 //
 //export gehoer_start
-func gehoerStart() {
+func gehoer_start() {
 	// the window's size in points, drawn at the screen's pixels, as
 	// on a Retina Mac; raylib follows the browser window as it changes
 	flags := uint32(rl.FlagWindowHighdpi | rl.FlagWindowResizable)

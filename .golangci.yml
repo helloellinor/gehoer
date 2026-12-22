@@ -1,8 +1,11 @@
 # Static checks for CI (.github/workflows/go.yml), run once per build:
-# the Mac's layout, the phone's (touch) and the browser's (tinyweb).
+# the Mac's layout, the phone's (touch) and the browser's (tinyweb),
+# which has both layouts.
 #
 #   golangci-lint run ./...
 #   golangci-lint run --build-tags touch ./...
+#   golangci-lint run --build-tags tinyweb ./...
+#   golangci-lint run --build-tags tinyweb,touch ./...
 
 version: "2"
 
@@ -37,6 +40,17 @@ linters:
       - path: _test\.go
         linters:
           - errcheck
+      # C calls these (//export, in a file without cgo), which unused
+      # cannot see
+      - path: internal/game/loop_tinyweb\.go
+        linters:
+          - unused
+      # set for every build, but only loop.go reads it, and the browser
+      # has loop_tinyweb.go in its place
+      - path: internal/game/game\.go
+        text: var ticking is unused
+        linters:
+          - unused
 
 formatters:
   enable:

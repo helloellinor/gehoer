@@ -37,10 +37,10 @@ func For(n int, body func(k, lo, hi int)) {
 	job = nil
 }
 
-// kernelRun is called by a worker, or by For's own thread, for one
-// piece.
+// gehoer_kernel_run is called by a worker, or by For's own thread, for
+// one piece. It has C's name in Go too, as cgo asks of what it exports.
 //
 //export gehoer_kernel_run
-func kernelRun(k, lo, hi int32) {
+func gehoer_kernel_run(k, lo, hi int32) {
 	job(int(k), int(lo), int(hi))
 }
