@@ -23,11 +23,13 @@ jobs:
       with:
         go-version-file: go.mod
 
+    # and the last two to open a window without a screen
     - name: What raylib needs to build on Linux
       run: |
         sudo apt-get update
         sudo apt-get install -y libgl1-mesa-dev libxi-dev libxcursor-dev \
-          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev
+          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
+          xvfb libgl1-mesa-dri
 
     - name: Build
       run: go build ./...
@@ -54,6 +56,35 @@ jobs:
 
     - name: Test, the phone's layout
       run: go test -tags touch ./...
+
+    # The tests in internal/game that need a window, the golden trace
+    # among them, in both layouts. The runner has no screen: Xvfb is one
+    # that is only kept in memory, and Mesa draws on it without a
+    # graphics card. There is no sound card either, and raylib gives up
+    # without one, so ALSA is told that its device is "null", which
+    # throws away what it is given.
+    #
+    # CI is emptied, since the tests skip what needs a window where it is
+    # set. Nothing may be skipped here: a step that skips would be green
+    # with a broken screen too.
+    - name: Test with a window, both layouts
+      shell: bash # with pipefail, so a failed test is not lost in tee
+      env:
+        CI: ""
+        LIBGL_ALWAYS_SOFTWARE: 1
+      run: |
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
+        for tags in "" touch; do
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            go test -count=1 -v -tags "$tags" ./internal/game |
+            tee "$RUNNER_TEMP/window"
+          if grep -e '--- SKIP' "$RUNNER_TEMP/window"; then
+            echo "::error::A test was skipped where none may be"
+            exit 1
+          fi
+          grep -q -e '--- PASS: TestTrace ' "$RUNNER_TEMP/window"
+        done
 
     # a text written or rewritten in the code must be in the catalog,
     # or bokmål and English show the old one
