@@ -19,6 +19,9 @@ const SESSION = "gehoer-okt"; // the session with the server
 const CODE = "gehoer-kode"; // the code, for an account made with one
 // this browser has had an account; stays after signing out
 const KNOWN = "gehoer-kjend-konto";
+// set from signing in until what the server holds has been read: while it
+// is there nothing is uploaded, for an upload takes the place of it all
+const UNREAD = "gehoer-ulesen";
 const PROGRESS = SAVED_PREFIX + "gehoer/framgang.json";
 // a teacher's repair of the streak, for the game (drill.RepairOrdered)
 const REPAIR = SAVED_PREFIX + "gehoer/bot.txt";
@@ -38,7 +41,8 @@ const fromB64 = (s) => Uint8Array.from(
 
 export const hasProgress = () => read(PROGRESS) !== null;
 export const hasAccount = () => read(SESSION) !== null;
-export const knownAccount = () => read(KNOWN) !== null;
+export const unread = () => hasAccount() && read(UNREAD) !== null;
+export const knownAccount =() => read(KNOWN) !== null;
 export const accountCode = () => read(CODE);
 export const savedAt = () => read(SAVED_AT);
 export const failing = () => read(FAILING) !== null;
@@ -55,7 +59,10 @@ async function post(path, body) {
   const res = await fetch(SERVER + path, { method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {}) });
-  if (!res.ok) throw new Error(path + ": " + res.status);
+  if (!res.ok) { // the page tells an unknown account (404) from the rest
+    throw Object.assign(new Error(path + ": " + res.status),
+      { status: res.status });
+  }
   return res.json();
 }
 const challenge = async () => fromB64((await post("utfordring")).utfordring);
@@ -133,6 +140,8 @@ async function sendAsGuest() {
 
 // send keeps the progress on the server when it has changed since last
 export async function send() {
+  if (unread()) await readProgress();
+  if (unread()) return; // not read yet: the next time
   const session = read(SESSION);
   if (!session) return sendAsGuest();
   // (with only a name there is still that to keep: a pupil new in a
@@ -193,6 +202,7 @@ export async function makePasskey() {
     konto: b64(account), id: cred.id, key: b64(r.getPublicKey()),
     alg: r.getPublicKeyAlgorithm(), clientDataJSON: b64(r.clientDataJSON),
   });
+  forget(UNREAD); // a new account: the server holds nothing for it
   write(SESSION, okt);
   write(KNOWN, "1");
   lastSent = "";
@@ -204,6 +214,7 @@ export async function makePasskey() {
 // and gives the code
 export async function makeCode() {
   const { kode, okt } = await post("ny-kode");
+  forget(UNREAD); // as in makePasskey
   write(SESSION, okt);
   write(KNOWN, "1");
   write(CODE, kode);
@@ -212,26 +223,109 @@ export async function makeCode() {
   return kode;
 }
 
-// fetchProgress puts the progress kept under the session in place of
-// what this browser has; true when there was any
-async function fetchProgress(session) {
-  const res = await fetch(SERVER + "framgang",
-    { headers: { Authorization: "Bearer " + session }, cache: "no-store" });
+// A game that is open has its progress in memory, and saves it over
+// whatever is put in localStorage meanwhile. So a tab with the game says
+// so, with a lock every tab of the site can see, and the server's
+// progress is put in place only when no tab has it.
+const GAME = "gehoer-spel";
+let playing = false;    // the game is open in this tab
+let elsewhere = false;  // the last read stopped at one open in another
+export const gameElsewhere = () => unread() && elsewhere;
+function gameOpened() {
+  playing = true;
+  // kept as long as the page is
+  navigator.locks?.request(GAME, { mode: "shared" },
+    () => new Promise(() => {})).catch(() => {});
+}
+addEventListener(GAME, gameOpened); // the page opens the game
+if (globalThis.gehoerSpelar) gameOpened(); // it did before this was read
+
+// whenNoGame does act unless a game is open somewhere, and gives what
+// act gives, or else false
+async function whenNoGame(act) {
+  if (playing) return false;
+  if (!navigator.locks) return act();
+  return navigator.locks.request(GAME, { ifAvailable: true }, (lock) => {
+    elsewhere = !lock;
+    return !!lock && !playing && act();
+  });
+}
+
+// putInPlace puts the server's files in place of the browser's; false
+// when they did not all fit, and then the browser's are put back
+function putInPlace(files) {
+  const before = savedKeys().map((k) => [k, read(k)]);
+  forget(...savedKeys());
+  for (const [name, content] of files) write(name, content);
+  if (files.every(([name, content]) => read(name) === content)) return true;
+  forget(...savedKeys());
+  for (const [name, content] of before) write(name, content);
+  return false;
+}
+
+// readOnce reads what the server holds for the session, and puts it in
+// place of what this browser has. true when there was any. Only when it
+// is in place, or the server says that it holds nothing, is UNREAD gone.
+async function readOnce() {
+  const session = read(SESSION);
+  elsewhere = false;
+  // a server that never answers is given up; a slow net has time
+  const ask = { headers: { Authorization: "Bearer " + session },
+    cache: "no-store", signal: AbortSignal.timeout?.(120000) };
+  const same = () => read(SESSION) === session;
+  const get = async (path) => {
+    const res = await fetch(SERVER + path, ask);
+    if (res.status === 401 && same()) forget(SESSION, UNREAD);
+    return res;
+  };
+  try {
+    // with a game open nothing can be put in place, so the progress is
+    // not fetched, only asked for
+    const res = await whenNoGame(() => true) && await get("framgang");
+    let filer = {};
+    if (res.ok) ({ filer } = await res.json());
+    else if (res && res.status !== 404) return false;
+    else {
+      // a 404 may come from something in front of the server too: that
+      // nothing is kept, the account itself must say
+      const info = await (await get("konto")).json();
+      if (!info.konto || info.lagra) return false;
+    }
+    if (!filer || typeof filer !== "object" || !same()) return false;
+    const files = Object.entries(filer).filter(([name, content]) =>
+      name.startsWith(SAVED_PREFIX) && typeof content === "string");
+    if (files.length && !await whenNoGame(() =>
+      same() && putInPlace(files))) return false;
+    if (!same()) return false;
+    forget(UNREAD);
+    lastSent = files.length ? JSON.stringify(savedFiles()) : "";
+    return files.length > 0;
+  } catch { return false; } // no net, or half an answer
+}
+
+// readProgress is readOnce, once at a time, and tells the page
+let reading = null;
+export function readProgress() {
+  if (!unread()) return Promise.resolve(false);
+  const mine = reading ??= readOnce().finally(() => {
+    if (reading === mine) reading = null;
+    dispatchEvent(new Event("gehoer-lagra"));
+  });
+  return mine;
+}
+// not read the last time the page was open: at once, before the game
+if (!playing) readProgress();
+
+// enter is signing in: the session is kept, and what the server holds
+// for the account is read. true when there was any; when it can't be
+// read now, send tries again.
+function enter(session) {
+  write(UNREAD, "1"); // before the session: another tab may be sending
+  if (read(UNREAD) === null) throw new Error("localStorage");
   write(SESSION, session);
   write(KNOWN, "1");
-  if (!res.ok) return false;
-  const { filer } = await res.json();
-  if (!filer || typeof filer !== "object") return false;
-  for (const k of savedKeys()) {
-    try { localStorage.removeItem(k); } catch {}
-  }
-  for (const [name, content] of Object.entries(filer)) {
-    if (name.startsWith(SAVED_PREFIX) && typeof content === "string") {
-      write(name, content);
-    }
-  }
-  lastSent = JSON.stringify(savedFiles());
-  return true;
+  reading = null; // one for an earlier session
+  return readProgress();
 }
 
 // signIn signs in with a passkey the keychain offers, and has the
@@ -246,14 +340,14 @@ export async function signIn() {
     clientDataJSON: b64(r.clientDataJSON),
     authenticatorData: b64(r.authenticatorData), signature: b64(r.signature),
   });
-  return fetchProgress(okt);
+  return enter(okt);
 }
 
 // signInWithCode signs in with a code, and has the progress back
 export async function signInWithCode(code) {
   const { okt } = await post("kode", { kode: code.trim() });
   write(CODE, code.trim().toLowerCase());
-  return fetchProgress(okt);
+  return enter(okt);
 }
 
 // with the session: a POST, its answer when it has one
@@ -322,7 +416,7 @@ async function ended() {
 // runs out by itself, so it is then kept here, and the page says so
 export async function signOut() {
   if (!await ended() && !await ended()) return false;
-  forget(SESSION, CODE, SAVED_AT, FAILING, ACCOUNT);
+  forget(SESSION, UNREAD, CODE, SAVED_AT, FAILING, ACCOUNT);
   write(KNOWN, "1"); // the next time: sign in, not a new account
   lastSent = "";
   return true;

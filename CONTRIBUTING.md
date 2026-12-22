@@ -33,6 +33,11 @@ To see a screen without opening a window:
     go run -tags touch ./cmd/preview build/preview
     go run ./cmd/preview build/preview mac
 
+To see what your change does to every screen (the display must be
+awake):
+
+    scripts/preview-diff.sh origin/main
+
 ## Before you open a pull request
 
     gofmt -l .

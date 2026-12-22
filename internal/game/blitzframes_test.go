@@ -7,6 +7,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/commons"
+	"gehoer/internal/look"
 	"os"
 	"runtime"
 	"runtime/pprof"
@@ -32,6 +33,10 @@ func TestMain(m *testing.M) {
 	missing := missingSubmodule("../..")
 	if missing != "" {
 		missing += " is missing; run git submodule update --init"
+	}
+	if os.Getenv("CI") == "" && look.DisplayAsleep() {
+		fmt.Println("FAIL:", look.ErrDisplayAsleep)
+		os.Exit(1)
 	}
 	if os.Getenv("BLITZ_FRAMES") != "" {
 		if missing != "" {
@@ -62,6 +67,7 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL weeklyTestTaken:", e)
 			os.Exit(1)
 		}
+		traceMade, traceFault = makeTrace() // for TestTrace
 	}
 	os.Exit(m.Run())
 }
