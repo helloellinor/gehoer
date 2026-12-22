@@ -177,18 +177,18 @@ emcc -S -emit-llvm -O0 -I"$RL" "$B/sanning.c" -o "$B/sanning.ll"
 "$B/irfix" "$B/gehoer.ll" "$B/sanning.ll" "$B/gehoer-fiksa.ll"
 "$LLVM/llvm-as" "$B/gehoer-fiksa.ll" -o "$B/gehoer-fiksa.bc"
 
-# The baked pictures: bake-assets.sh empties assets/baked and fills it
-# again over some minutes, and another session may be at that right
-# now. A copy is kept here, taken only when the folder is whole (the
-# check file bake-assets.sh writes last is not known here: a hundred
-# pictures or more is taken as whole), and the build uses the copy.
+# The baked pictures of this folder, always copied anew and whole
+# (baked.sh): the build uses the copy, so a bake that begins now does
+# not reach it. An empty $BAKED made by hand, where nothing is baked,
+# builds without them, as CI does (.github/workflows/wasm.yml).
+. scripts/baked.sh
 BAKED="$B/bakt"
-if [ "$(ls assets/baked 2>/dev/null | wc -l)" -ge 100 ] &&
-	! pgrep -f 'bake-assets.sh|package-web.sh' >/dev/null; then
-	rm -rf "$BAKED"
-	cp -R assets/baked "$BAKED"
+if [ -d "$BAKED" ] && [ -z "$(ls "$BAKED")" ] && [ ! -f "$BAKING" ] &&
+	[ -z "$(ls assets/baked 2>/dev/null)" ]; then
+	echo "Building without the baked pictures: $BAKED is empty." >&2
+else
+	baked_copy "$BAKED" || exit 1
 fi
-[ -d "$BAKED" ] || { echo "no whole copy of assets/baked yet" >&2; exit 1; }
 
 # bound together, the files laid in Emscripten's memory
 emcc $OPT $THREADS $BIND -I"$RL" "$B/gehoer-fiksa.bc" \

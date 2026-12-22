@@ -39,11 +39,8 @@ cp -R assets/stemme "$R/assets/"
 # the baked metal (internal/look/baked.go): without them the Mac worked
 # each out in mid-game, and the game froze as a combo came near
 # (Sak 200)
-[ -n "$(ls assets/baked 2>/dev/null)" ] || {
-	echo "No baked pictures. Run: \"$(pwd -P)/scripts/bake-assets.sh\"" >&2
-	exit 1
-}
-cp -R assets/baked "$R/assets/"
+. scripts/baked.sh
+baked_copy "$R/assets/baked" || exit 1
 cp external/smufl/metadata/glyphnames.json external/smufl/metadata/ranges.json external/smufl/metadata/classes.json "$R/external/smufl/metadata/"
 
 # Icon: one 1024 px drawing, scaled to every size macOS asks for.
