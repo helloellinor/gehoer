@@ -48,7 +48,9 @@ func SetTheme(d bool) {
 		Ink = rl.NewColor(3, 3, 3, 255)
 		OnInk = rl.White
 		InkFill = Ink
-		Muted = rl.NewColor(120, 118, 112, 255)
+		// dark enough for small text on a card, whose face is drawn
+		// darker than ButtonFill (TestMutedText)
+		Muted = rl.NewColor(54, 53, 50, 255)
 		Faint = rl.NewColor(190, 187, 180, 255)
 		ButtonFill = rl.NewColor(235, 231, 222, 255)
 		HoverFill = rl.NewColor(222, 216, 203, 255)

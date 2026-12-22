@@ -211,6 +211,28 @@ func TestTheme(t *testing.T) {
 	}
 }
 
+// On paper the small text under a card's title is read as easily as the
+// rest, 7 to 1, on every fill it stands on. A card is a sticker, and its
+// face is drawn darker than its fill: ButtonFill, 235, comes out as 215 on
+// the screen (measured in the pictures of cmd/preview, 2026-12-22).
+//
+// The dark theme is not held to it yet: there the same text is 5 to 1.
+func TestMutedText(t *testing.T) {
+	const face = 215.0 / 235
+	SetTheme(false)
+	for name, ground := range map[string]rl.Color{
+		"the paper":           Background,
+		"a card":              Shade(ButtonFill, face),
+		"a card pointed at":   Shade(HoverFill, face),
+		"a card switched off": Shade(OffFill, face),
+	} {
+		if c := contrast(Muted, ground); c < 7 {
+			t.Errorf("muted text on %s is %.1f to 1, want 7",
+				name, c)
+		}
+	}
+}
+
 // contrast is how much lighter one colour is than the other, from 1 (the
 // same) to 21 (black and white), as WCAG reckons it.
 func contrast(a, b rl.Color) float64 {

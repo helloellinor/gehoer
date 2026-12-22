@@ -35,8 +35,9 @@ type Progress struct {
 	CompareOff  bool   `json:"compareOff,omitempty"` // settings: a wrong answer does not play the difference by itself
 	Lang        string `json:"lang,omitempty"`
 	// the scale the records were set in (see scoreScale)
-	ScoreScale int            `json:"scoreScale,omitempty"`
-	Medals     map[string]int `json:"medals,omitempty"` // the collection: the medal won by each shape, by medalKey
+	ScoreScale int `json:"scoreScale,omitempty"`
+	// the collection: the medal won by each shape, by MedalKey
+	Medals map[string]int `json:"medals,omitempty"`
 	// the rhythm tempo the player chose, beats a minute, by stage
 	// title ("fri" for free practice); a stage not here goes at its
 	// own tempo (RhythmStage.Bpm)

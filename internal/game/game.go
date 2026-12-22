@@ -231,6 +231,7 @@ type rewards struct {
 func New(p Platform) *Game {
 	rl.SetExitKey(0) // Esc goes back instead of quitting
 	applyPlatform(p)
+	colourMedals()
 	g := new(Game).wire()
 	g.load()
 	g.makeSounds()
@@ -265,9 +266,7 @@ func (g *Game) load() {
 	buzzOff = g.Progress.BuzzOff // the setting, from last time
 	drill.BuildShapes()
 	g.Cards = drill.LoadCards()
-	var lastRight []time.Time
-	g.mastery, g.DayBegan, lastRight = loadMastery(g.Cards)
-	g.Progress.RightAt(lastRight...)
+	g.readAnswers()
 	g.Programs = drill.BuildPrograms()
 	g.Groups = drill.BuildGroups(g.Programs)
 	g.HomeGroup = -1

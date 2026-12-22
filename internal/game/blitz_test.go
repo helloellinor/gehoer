@@ -90,3 +90,26 @@ func TestInHeadStart(t *testing.T) {
 		}
 	}
 }
+
+func TestQuickAfter(t *testing.T) {
+	f := 1.0
+	for i := 0; i < 3; i++ {
+		f = quickAfter(f, true)
+	}
+	want := quickStep * quickStep * quickStep
+	if f < want-1e-9 || f > want+1e-9 {
+		t.Errorf("three right: %v, want %v", f, want)
+	}
+	for i := 0; i < 20; i++ {
+		f = quickAfter(f, true)
+	}
+	if f != quickFloor {
+		t.Errorf("many right: %v, want the floor %v", f, quickFloor)
+	}
+	if quickAfter(f, false) != 1 {
+		t.Error("a wrong answer should give the whole time back")
+	}
+	if quickAfter(0, true) != quickStep {
+		t.Error("the first right answer, from nothing kept: one step")
+	}
+}
