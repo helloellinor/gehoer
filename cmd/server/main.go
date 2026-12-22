@@ -31,6 +31,9 @@
 //	                                  them on its page, «Fråfall»)
 //	GET  /gehoer-lagring/             "ok", for Tilstand
 //
+// The studio's reader signs in through utfordring, registrer, logg-inn,
+// kode, konto and logg-ut: contract_test.go pins them. Read it first.
+//
 // Run: lagring -port 8735 -dir ~/gehoer-lagring/data
 package main
 

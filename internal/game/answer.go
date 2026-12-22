@@ -44,7 +44,7 @@ func (g *Game) answer(choice int) {
 	if g.mode == modeBlitz {
 		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
-		thought := max(0, now-g.askedAt-g.duration(g.q.tones))
+		thought := max(0, now-g.heardAt)
 		g.blitz.spacing.After(g.lesson.Choices[g.q.choice],
 			choice == g.q.choice, thought, g.total)
 
@@ -106,7 +106,7 @@ func (g *Game) missed() bool {
 // listening again or thinking for long is Hard.
 func (g *Game) record() {
 	correct := g.chosen == g.q.choice
-	thinking := look.Seconds() - g.askedAt - g.duration(g.q.tones)
+	thinking := look.Seconds() - g.heardAt
 	if thinking < 0 {
 		thinking = 0
 	}

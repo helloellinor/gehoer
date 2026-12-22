@@ -34,14 +34,16 @@ const bassShift = 12
 
 // bass reports whether the exercise is written in the bass clef.
 func (g *Game) bass() bool {
+	// the ladder first: it has no mode of its own, so g.mode is still
+	// that of whatever was played before it
+	if g.Screen == commons.ScreenStep {
+		return g.step.bass // the ladder's lesson or draw
+	}
 	if g.mode == modeReview {
 		return g.reviewBass // the clef of the card asked
 	}
 	if g.mode == modeBlitz {
 		return g.blitz.bass // drawn for each question
-	}
-	if g.Screen == commons.ScreenStep {
-		return g.step.bass // the ladder's lesson or draw
 	}
 	return g.program >= 0 && g.Programs[g.program].Bass
 }
@@ -261,14 +263,17 @@ func (g *Game) askOn(choice, root int) {
 	if ahead := g.Voice.Ahead(); ahead > 0 {
 		g.askedAt += ahead + 0.3
 	}
-	g.unlockAt = g.askedAt + g.duration(tones) + answerPause
+	// kept, not worked out once answered: duration is then the length of
+	// the fasit, also for a question that was read in silence
+	g.heardAt = g.askedAt + g.duration(tones)
+	g.unlockAt = g.heardAt + answerPause
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.compare = nil
 	if g.silent() {
 		// nothing sounds: the notes are read, answered at once, and
 		// the shape plays only as the fasit, once answered
-		g.unlockAt = g.askedAt
+		g.heardAt, g.unlockAt = g.askedAt, g.askedAt
 	} else {
 		g.queueQuestion(g.askedAt)
 	}
