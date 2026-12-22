@@ -5,12 +5,8 @@ package main
 
 import "sort"
 
-// toneStats is how the rounds with one tone went.
-//
-// The name is the one the game used, in the language it was set to. So
-// a tone can have two rows (fiss, f#), and b is both the English B and
-// the Norwegian b, a half step lower. toneRound.Midi could tell them
-// apart, but is not looked at.
+// toneStats is how the rounds with one tone went. All names in it are the
+// usual Norwegian ones (tonenames.go).
 type toneStats struct {
 	Name        string
 	Stars       int    // right, and in time
@@ -71,7 +67,7 @@ func countTones(rounds map[string][]toneRound) ([]*toneStats, share) {
 	tones := map[string]*toneStats{}
 	var total share
 	for _, list := range rounds {
-		for _, r := range list {
+		for _, r := range inNorwegian(list) {
 			t := tones[r.Tone]
 			if t == nil {
 				t = &toneStats{Name: r.Tone,
