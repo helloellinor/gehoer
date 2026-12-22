@@ -12,10 +12,14 @@ BAKE="\"$(pwd -P)/scripts/bake-assets.sh\""
 
 # baking gives the pid of the bake at work in this folder, or fails. The
 # pid must still be a bake's: a pid is used again when its owner is gone.
+# Where ps may not run (in a sandbox), a pid alive is taken for a bake.
 baking() {
 	P=$(cat "$BAKING" 2>/dev/null) && [ -n "$P" ] &&
-		ps -ww -o command= -p "$P" 2>/dev/null |
-		grep -q 'bake-assets\.sh' && echo "$P"
+		kill -0 "$P" 2>/dev/null || return 1
+	case "$(ps -ww -o command= -p "$P" 2>/dev/null)" in
+	*bake-assets.sh* | '') echo "$P" ;;
+	*) return 1 ;;
+	esac
 }
 
 # bake_begins marks this folder as being baked, or stops when it is
