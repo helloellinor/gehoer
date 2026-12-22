@@ -99,6 +99,7 @@ func run(args []string) error {
 	if os.Getenv("PREVIEW_DARK") != "" {
 		p.DarkMode = func() bool { return true }
 	}
+	p.AfterDraw = c.afterDraw
 	g := game.New(p)
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 
@@ -182,7 +183,20 @@ func (l *layout) phone() game.Platform {
 
 // camera takes the pictures, and keeps the time they are taken at.
 type camera struct {
-	now float64 // seconds, as the game's clock shows them
+	now  float64 // seconds, as the game's clock shows them
+	open bool    // whether the next frame drawn is to be taken
+	// taken is the last picture taken
+	taken *rl.Image
+}
+
+// afterDraw takes the picture when the frame is drawn, before it is
+// shown (game.Platform's AfterDraw): showing it swaps the window's
+// buffers, and what is read after that is an older frame, whichever the
+// system hands back.
+func (c *camera) afterDraw() {
+	if c.open {
+		c.taken, c.open = rl.LoadImageFromScreen(), false
+	}
 }
 
 // frame is how long each frame lasts on the camera's clock, in seconds.
@@ -208,26 +222,16 @@ func holdStill() *camera {
 
 // shoot draws the game for three frames and saves the third.
 func (c *camera) shoot(g *game.Game, file string) error {
-	var img *rl.Image
 	for i := range 3 {
-		if i == 2 {
-			// taken when the frame is drawn, before it is shown:
-			// showing it swaps the window's buffers, and what is
-			// read after that is an older frame, whichever the
-			// system hands back
-			game.AfterDraw = func() {
-				img = rl.LoadImageFromScreen()
-			}
-		}
+		c.open = i == 2
 		game.FitScreen()
 		g.RenderPiano()
 		g.Tick()
 		g.Draw()
 		c.now += frame
 	}
-	game.AfterDraw = nil
-	defer rl.UnloadImage(img)
-	if !rl.ExportImage(*img, file) {
+	defer rl.UnloadImage(c.taken)
+	if !rl.ExportImage(*c.taken, file) {
 		return fmt.Errorf("could not save %s", file)
 	}
 	return nil

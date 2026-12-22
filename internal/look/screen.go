@@ -18,11 +18,50 @@ var ScreenWidth float32 = 1200
 // ScreenHeight is 800, and taller when a phone is held upright.
 var ScreenHeight float32 = 800
 
+// Display is how the platform shows the game: its theme, and the size and
+// shape of its window. It is part of game.Platform, which game.New hands
+// on to SetDisplay. A nil field is raylib's own way, or none, as said by
+// the function of the same name below; the rest of the game asks that
+// function and never needs to know who answered.
+type Display struct {
+	// DarkMode reports whether the system asks for the dark theme; nil
+	// is always light. Read once a frame (FollowTheme).
+	DarkMode func() bool
+	// DrawScale is how many real pixels each pixel of WindowSize is;
+	// nil is raylib's render size over its screen size, as on a Retina
+	// Mac. Where WindowSize is in pixels already, it is 1.
+	DrawScale func() float32
+	// PointScale is how many pixels a pointer point is; nil is 1. Only
+	// the layout tool gives it: its window is drawn at full resolution,
+	// and on a Retina Mac the mouse still moves in points, half as many.
+	PointScale func() float32
+	// WindowSize is the size of the window in pixels; nil is raylib's
+	// screen size. Android gives it, since raylib there does not
+	// follow the phone when it turns.
+	WindowSize func() (float32, float32)
+	// ScreenCorner is the radius of the screen's rounded corners in
+	// window pixels; nil is square corners.
+	ScreenCorner func() float32
+}
+
+// display is the Display now in use.
+var display Display
+
+// SetDisplay puts d in place, whole, and returns the one before, so a
+// test can put that back. A field d leaves nil goes back to raylib's own
+// way, whatever stood there before.
+func SetDisplay(d Display) (old Display) {
+	old, display = display, d
+	return old
+}
+
 // DrawScale is how many real pixels each pixel of WindowSize is. On a
 // Retina Mac the window is measured in points and drawn at twice that;
 // where WindowSize is already in pixels (the phone, the tools) it is 1.
-// game.New sets it from the platform's (game.Platform).
-var DrawScale = func() float32 {
+func DrawScale() float32 {
+	if display.DrawScale != nil {
+		return display.DrawScale()
+	}
 	if sw := rl.GetScreenWidth(); sw > 0 {
 		return float32(rl.GetRenderWidth()) / float32(sw)
 	}
@@ -31,12 +70,18 @@ var DrawScale = func() float32 {
 
 // PointScale is how many pixels a pointer point is: 2 on a Retina Mac
 // window drawn at full resolution (the layout tool), else 1.
-var PointScale = func() float32 { return 1 }
+func PointScale() float32 {
+	if display.PointScale != nil {
+		return display.PointScale()
+	}
+	return 1
+}
 
-// WindowSize is the size of the window in pixels. game.New sets it from
-// the platform's (game.Platform): Android gives one, since raylib there
-// does not follow the phone when it turns.
-var WindowSize = func() (float32, float32) {
+// WindowSize is the size of the window in pixels.
+func WindowSize() (width, height float32) {
+	if display.WindowSize != nil {
+		return display.WindowSize()
+	}
 	return float32(rl.GetScreenWidth()), float32(rl.GetScreenHeight())
 }
 
@@ -63,15 +108,10 @@ func ViewCamera() rl.Camera2D {
 	return rl.Camera2D{Offset: offset, Zoom: scale}
 }
 
-// OwnProjection has the game set the projection from WindowSize every
-// frame, as on a phone: in a browser raylib does not always follow the
-// canvas when the window changes size. The web build sets it.
-var OwnProjection = false
-
 // BeginView draws on the canvas. On a phone the projection is set from
 // the real window size, which raylib does not update when the phone turns.
 func BeginView() {
-	if Touch || OwnProjection {
+	if Touch {
 		w, h := WindowSize()
 		rl.Viewport(0, 0, int32(w), int32(h))
 		rl.MatrixMode(rl.Projection)
@@ -84,6 +124,10 @@ func BeginView() {
 
 // Pointer is where the mouse or finger is in the window. cmd/preview
 // holds it still, so no button lights up in a picture by chance.
+//
+// It is a variable for the tools and tests, as Seconds is, and no field
+// of Display: no platform has a pointer of its own to give here. What a
+// phone knows of its fingers goes by game.Platform's Taps and Finger.
 var Pointer = func() rl.Vector2 { return rl.GetMousePosition() }
 
 // MousePos is the pointer (or finger) position on the canvas.
@@ -115,8 +159,13 @@ const Pad, Small = 24, 12
 const ButtonH, ButtonGap = 56, 14
 
 // ScreenCorner is the radius of the screen's rounded corners in window
-// pixels; game.New sets it from the platform's (game.Platform).
-var ScreenCorner = func() float32 { return 0 }
+// pixels; 0 where they are square.
+func ScreenCorner() float32 {
+	if display.ScreenCorner != nil {
+		return display.ScreenCorner()
+	}
+	return 0
+}
 
 // Corner is the screen corner radius on the canvas.
 func Corner() float32 {

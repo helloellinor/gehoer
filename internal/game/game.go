@@ -220,56 +220,50 @@ type rewards struct {
 	juice juice // score, combo and the motion around them
 }
 
-// Intro, set before New, shows the loading picture while the game loads.
-var Intro bool
-
-// New makes the game on the platform p (platform.go).
+// New makes the game on the platform p (platform.go). The window is open
+// already: textures, shaders and fonts need its drawing context.
+//
+// The platform comes first, since the window's size, the language and
+// every date are asked of it. Then what is read from files, with the sound
+// device; then the sounds, which need that device; then the pictures. The
+// voice and the reminder come last: they are in the language load chose,
+// and the reminder is counted from the cards it read.
+//
+// Where the platform shows the loading picture, each step also moves it
+// on (g.intro; its methods do nothing where there is none).
 func New(p Platform) *Game {
 	rl.SetExitKey(0) // Esc goes back instead of quitting
-
-	// the platform's hooks, and those the packages under the game
-	// read; a nil hook leaves theirs as it is, their own way
-	platform = p
-	if p.DarkMode != nil {
-		look.DarkMode = p.DarkMode
-	}
-	if p.DrawScale != nil {
-		look.DrawScale = p.DrawScale
-	}
-	if p.WindowSize != nil {
-		look.WindowSize = p.WindowSize
-	}
-	if p.ScreenCorner != nil {
-		look.ScreenCorner = p.ScreenCorner
-	}
-	if p.SystemBokmal != nil {
-		drill.SystemBokmal = p.SystemBokmal
-	}
-	if p.SystemEnglish != nil {
-		drill.SystemEnglish = p.SystemEnglish
-	}
-	if p.UTCOffset != nil {
-		drill.UTCOffset = p.UTCOffset
-	}
-	if p.Taps != nil {
-		control.Taps = p.Taps
-	}
-	FitScreen() // with the platform's window
-
+	applyPlatform(p)
 	g := new(Game).wire()
+	g.load()
+	g.makeSounds()
+	g.warmPictures()
+	voice.Unpack(g.Tongue)
+	g.intro.Loading(1)
+	g.scheduleReminder()
+	return g
+}
+
+// load reads what the game knows from files: the player's progress and
+// cards, the programs, and the fonts. The progress comes first, because it
+// holds the language chosen and whether the phone may buzz, and the cards
+// before the mastery, which is counted from them. The loading picture and
+// its player come as early as they can, right after the language: all
+// after them is a wait it covers.
+func (g *Game) load() {
 	g.Progress = drill.LoadProgress()
-	g.Tongue = drill.SystemLanguage() // until one is chosen in the game
+	// the system's language, until one is chosen in the game
+	g.Tongue = localization.SystemLanguage(platform.SystemBokmal,
+		platform.SystemEnglish)
 	if g.Progress.Lang != "" {
 		g.Tongue = localization.LanguageNamed(g.Progress.Lang)
 	}
 	g.Renderer = renderer.NewRaylibRenderer()
 	g.Buffer = renderer.NewCommandBuffer()
-	if Intro {
+	if platform.Intro {
 		g.intro = splash.New(FitScreen)
 	}
 	g.Player = sound.NewPlayer()
-	TapNow = g.soundNow
-	SlideNow = g.slideNow
 	g.intro.WithSound(g.Player)  // the loading picture's scale sounds
 	buzzOff = g.Progress.BuzzOff // the setting, from last time
 	drill.BuildShapes()
@@ -294,21 +288,34 @@ func New(p Platform) *Game {
 	g.LoadFonts(bigScoreSize)
 	g.intro.FontsLoaded(g.LogoBig, g.ButtonFont)
 	g.intro.Loading(0.75)
+}
 
+// makeSounds makes the short sounds the game computes itself: they lie in
+// no file. All are made here, while a wait is expected; made at their
+// first use, each held up the game at that moment. It comes after load,
+// whose NewPlayer opens the sound device.
+func (g *Game) makeSounds() {
 	g.Click = sound.MakeClick()
 	thwockClip = sound.MakeThwock()
+	control.Click = thwock // every button pressed sounds it (thwock.go)
 	// the rhythm's click: the thwock on every beat, a heavier one on
 	// each bar's first
 	g.rhythmPage.Beat = thwockClip
 	g.rhythmPage.Downbeat = sound.MakeDownbeat()
 	g.Pop = sound.MakePop()
 	g.Twinkle = sound.MakeTwinkle()
-	// the rhythm's two hands too: made at the first clap, each held
-	// up the game at that moment
+	// the rhythm's two hands too
 	sound.Clap()
 	sound.Clave()
-	// the hearts of the game, full and lost, in both themes: painted the
-	// first time they are shown, each held up the game at that moment
+}
+
+// warmPictures paints the pictures and makes the shaders a question will
+// need. Made the first time they are shown, each held up the game at that
+// moment. It needs only the window, and could come before the sounds as
+// well; it stands last, where it ends the wait: when it is done, nothing
+// a question shows is left to make.
+func (g *Game) warmPictures() {
+	// the hearts of the game, full and lost, in both themes
 	sugars := []material.SugarKey{
 		{Colour: look.Wrong, Filled: true, Heart: true}}
 	for _, night := range []bool{false, true} {
@@ -339,37 +346,35 @@ func New(p Platform) *Game {
 		}
 	}
 	g.warm() // shaders and the like, so none is made in mid-game
-	voice.Unpack(g.Tongue)
-	VoiceArrived = func() { voice.Unpack(g.Tongue) }
-	g.intro.Loading(1)
-	g.scheduleReminder()
-	return g
 }
 
 func (g *Game) Close() {
 	g.Player.Close()
 }
 
-// ticking tells whether a clock runs on the question, Spel's (Run sets
-// it). The Mac's window does not rest then (loop.go): resting, it looks
-// only every lookEvery, and the time ran out up to that much late
+// sounding tells whether sound is playing or due.
+func (g *Game) sounding() bool {
+	now := look.Seconds()
+	// the rhythm screen's click goes on as long as it is open, handed
+	// out frame by frame (clickRhythm)
+	return len(g.schedule) > 0 || g.Voice.Until > now ||
+		g.listenAt > now || g.Screen == commons.ScreenRhythm
+}
+
+// ticking tells whether a clock runs on the question, Spel's.
+func (g *Game) ticking() bool { return g.deadline() > look.Seconds() }
+
+// needsFrames tells whether the Mac's window must draw every frame though
+// nothing is pressed (loop.go). Resting, it looks only every lookEvery:
+// sound would come late, and Spel's time ran out up to that much late
 // (Sak 260).
-var ticking = func() bool { return false }
+func (g *Game) needsFrames() bool { return g.sounding() || g.ticking() }
 
 func (g *Game) Run() {
 	if g.intro != nil {
 		g.intro.MarkLoaded()
 	}
-	// sound due or playing: the loop draws every frame (loop.go)
-	look.Busy = func() bool {
-		now := look.Seconds()
-		// the rhythm screen's click goes on as long as it is open,
-		// handed out frame by frame (clickRhythm)
-		return len(g.schedule) > 0 || g.Voice.Until > now ||
-			g.listenAt > now || g.Screen == commons.ScreenRhythm
-	}
-	ticking = func() bool { return g.deadline() > look.Seconds() }
-	loop(func() {
+	loop(g.needsFrames, func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
 		look.Part("stickers")
@@ -388,6 +393,7 @@ func (g *Game) Run() {
 		}
 		look.Part("update")
 		g.Update()
+		look.SetBusy(g.sounding()) // for this frame's drawing
 		look.Part("draw")
 		g.Draw()
 		look.PartsDone()
@@ -439,7 +445,7 @@ func (g *Game) Update() {
 	}
 	g.Player.Update()
 	g.updateVoice(look.Seconds())
-	control.BeginFrame() // this frame's fingers, clicks and keys
+	control.BeginFrame(platform.Taps) // this frame's fingers and clicks
 	g.updateScroll()
 	pages[g.Screen].update(g) // the screen's own part (screens.go)
 	g.markFunnel()            // where the player has come (funnel.go)

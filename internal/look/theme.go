@@ -10,12 +10,14 @@ import (
 )
 
 // The theme: light (paper and black ink) or dark (a dark room and pale
-// ink). It follows the system's choice on every platform: game.New sets
-// DarkMode from the platform's (game.Platform), and it is read once a
-// frame.
+// ink). It follows the system's choice on every platform, which the
+// platform tells through its Display; it is read once a frame.
 
-// DarkMode reports whether the system asks for the dark theme.
-var DarkMode = func() bool { return false }
+// DarkMode reports whether the system asks for the dark theme; false
+// where the platform does not say.
+func DarkMode() bool {
+	return display.DarkMode != nil && display.DarkMode()
+}
 
 // Dark is the theme now: true while it is the dark one.
 var Dark bool

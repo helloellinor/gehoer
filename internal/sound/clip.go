@@ -21,7 +21,9 @@ type Clip struct {
 // Heard is told of every clip as it is handed over to be played, and in
 // how many seconds it is to start. For the golden trace
 // (internal/game/trace_test.go), which writes down all that is heard;
-// nil in the game itself.
+// nil in the game itself, on every platform. That is why it is a variable
+// here and no field of game.Platform: it is a test's ear, and nothing a
+// phone or a computer gives.
 var Heard func(c *Clip, delay float64)
 
 // Has tells whether there is a recording at path.

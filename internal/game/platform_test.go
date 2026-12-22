@@ -2,6 +2,8 @@ package game
 
 import (
 	"gehoer/internal/commons"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
 	"slices"
 	"testing"
 	"time"
@@ -70,6 +72,52 @@ func TestPlatformAsked(t *testing.T) {
 		t.Errorf("WantBack told %v, want %v", f.wantBack, want)
 	}
 }
+
+// What the packages under the game ask for reaches them, every field of
+// it, and is gone again when the next platform does not give it.
+func TestApplyPlatform(t *testing.T) {
+	was := platform
+	offset, back := drill.UTCOffset, backButton
+	w, h := look.ScreenWidth, look.ScreenHeight
+	old := look.SetDisplay(look.Display{})
+	defer func() {
+		platform, drill.UTCOffset, backButton = was, offset, back
+		look.ScreenWidth, look.ScreenHeight = w, h
+		look.SetDisplay(old)
+	}()
+
+	applyPlatform(Platform{
+		Display: look.Display{
+			DarkMode:     func() bool { return true },
+			DrawScale:    func() float32 { return 3 },
+			PointScale:   func() float32 { return 2 },
+			WindowSize:   wide,
+			ScreenCorner: func() float32 { return 40 },
+		},
+		UTCOffset: func(time.Time) int { return 3600 },
+	})
+	if !look.DarkMode() || look.DrawScale() != 3 ||
+		look.PointScale() != 2 || look.ScreenCorner() != 40 {
+		t.Error("look does not have the platform's display")
+	}
+	// the canvas is shaped to the window at once: 800 high, 2 to 1
+	if look.ScreenWidth != 1600 || look.ScreenHeight != 800 {
+		t.Errorf("the canvas is %v by %v, want 1600 by 800",
+			look.ScreenWidth, look.ScreenHeight)
+	}
+	if drill.UTCOffset == nil || drill.UTCOffset(time.Time{}) != 3600 {
+		t.Error("drill does not have the platform's clock")
+	}
+
+	applyPlatform(Platform{})
+	if look.DarkMode() || look.PointScale() != 1 ||
+		look.ScreenCorner() != 0 || drill.UTCOffset != nil {
+		t.Error("a platform that gives nothing has the last one's")
+	}
+}
+
+// wide is a window twice as wide as it is high.
+func wide() (float32, float32) { return 2000, 1000 }
 
 // A platform with no hooks at all, as the tools give: nothing is asked
 // of it and nothing breaks.

@@ -2,6 +2,28 @@ package localization
 
 import "testing"
 
+// The game starts in the system's language where the platform can tell
+// it, and else in nynorsk. Not every platform answers both questions.
+func TestSystemLanguage(t *testing.T) {
+	yes, no := func() bool { return true }, func() bool { return false }
+	for _, c := range []struct {
+		bokmal, english func() bool
+		want            *Language
+	}{
+		{nil, nil, Nynorsk}, // the Mac
+		{yes, nil, Bokmal},  // Android, which asks for one only
+		{no, nil, Nynorsk},
+		{yes, no, Bokmal}, // the browser
+		{no, yes, English},
+		{no, no, Nynorsk},
+	} {
+		got := SystemLanguage(c.bokmal, c.english)
+		if got != c.want {
+			t.Errorf("%s, want %s", got.Name, c.want.Name)
+		}
+	}
+}
+
 // The names of the intervals, one for each number of semitones: they
 // are keys in the catalog and stand on the answer buttons, so each is
 // written out here.

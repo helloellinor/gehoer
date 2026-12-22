@@ -13,21 +13,25 @@ import (
 func TestTapChoosesRow(t *testing.T) {
 	look.Seconds = func() float64 { return 10 }
 	// the window as big as the canvas: a tap's pixel is its point
-	look.WindowSize = func() (float32, float32) {
+	size := func() (float32, float32) {
 		return look.ScreenWidth, look.ScreenHeight
 	}
+	old := look.SetDisplay(look.Display{WindowSize: size})
 	clicks := 0
 	Click = func() { clicks++ }
-	defer func() { Taps, Click = nil, func() {} }()
+	defer func() {
+		look.SetDisplay(old)
+		fingers, Click = false, func() {}
+	}()
 
 	area := rl.NewRectangle(0, 0, 400, 400)
 	row := Button{Rect: rl.NewRectangle(0, 100, 400, 80)}
 	other := Button{Rect: rl.NewRectangle(0, 200, 400, 80)}
 	at := rl.NewVector2(200, 140)
-	Taps = func() []rl.Vector2 { return []rl.Vector2{at} }
+	taps := func() []rl.Vector2 { return []rl.Vector2{at} }
 
 	var l List
-	BeginFrame()
+	BeginFrame(taps)
 	l.Update("page", 1000, area)
 	if !l.Chosen(row) {
 		t.Fatal("the row under the finger was not chosen")

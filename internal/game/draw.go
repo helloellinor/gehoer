@@ -31,8 +31,8 @@ func (g *Game) Draw() {
 		g.intro = nil
 	}
 	rl.EndMode2D()
-	if AfterDraw != nil {
-		AfterDraw() // the layout tool's panel, beside the phone
+	if platform.AfterDraw != nil {
+		platform.AfterDraw() // the tools' (platform.go)
 	}
 	if beforeShow != nil {
 		beforeShow() // the Mac, resting: is it still? (loop.go)

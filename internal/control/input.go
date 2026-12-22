@@ -12,12 +12,8 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// Taps gives every finger that came down since the last frame, in window
-// pixels, so no tap is lost however quick. game.New sets it from the
-// platform's (game.Platform); nil is a mouse.
-var Taps func() []rl.Vector2
-
-// Click, set by the game, sounds a button going down.
+// Click sounds a button going down. The game gives it its sound when it
+// makes its sounds (game.New); until then a button is silent.
 var Click = func() {}
 
 // OnPiano is true while the finger is on a key of the piano, which lies
@@ -26,7 +22,10 @@ var Click = func() {}
 var OnPiano bool
 
 // OnPianoAt reports whether a point is on a key of the piano and not on
-// a control button; set while the exercise is shown.
+// a control button. The exercise sets it every frame it is shown, and
+// BeginFrame takes it away again, so nil means no piano on the screen. It
+// is a variable because the piano belongs to the exercise, which lies
+// above this package and is unknown to it.
 var OnPianoAt func(rl.Vector2) bool
 
 // TapsFrom is when taps are taken again: those before it are dropped,
@@ -35,6 +34,9 @@ var OnPianoAt func(rl.Vector2) bool
 var TapsFrom float64
 
 var (
+	// fingers tells whether the platform hands over the fingers itself
+	// (BeginFrame's taps); if not, the pointer is read from raylib.
+	fingers bool
 	// frameTaps are this frame's taps on the canvas.
 	frameTaps []rl.Vector2
 	// lastTap is where the last finger came down that the game took,
@@ -52,26 +54,31 @@ var (
 
 // BeginFrame takes in this frame's fingers and clicks. The piano is
 // forgotten until the exercise says where it lies again.
-func BeginFrame() {
-	readTaps()
+//
+// taps gives every finger that came down since the last frame, in window
+// pixels, so no tap is lost however quick (game.Platform's Taps). Nil is
+// a platform that gives none: the mouse is read from raylib.
+func BeginFrame(taps func() []rl.Vector2) {
+	readTaps(taps)
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		clickFrom = look.MousePos()
 	}
 	OnPianoAt = nil
 }
 
-func readTaps() {
+func readTaps(taps func() []rl.Vector2) {
 	frameTaps = frameTaps[:0]
-	if Taps == nil {
+	fingers = taps != nil
+	if !fingers {
 		return
 	}
 	scale, o := look.ViewScale()
 	now := look.Seconds()
-	taps := Taps()
+	came := taps() // asked for even when dropped, so they are used up
 	if now < TapsFrom {
 		return
 	}
-	for _, p := range taps {
+	for _, p := range came {
 		q := rl.NewVector2((p.X-o.X)/scale, (p.Y-o.Y)/scale)
 		frameTaps = append(frameTaps, q)
 	}
@@ -86,7 +93,7 @@ func readTaps() {
 // button comes up again after it.
 func Hovered(b Button) bool {
 	left := rl.MouseButtonLeft
-	if Taps != nil {
+	if fingers {
 		// pressed only where a tap the game took came down, while that
 		// finger is down or a moment after
 		at := rl.CheckCollisionPointRec(lastTap, b.Rect)
@@ -116,7 +123,7 @@ func Held(b Button) bool {
 	if !Hovered(b) {
 		return false
 	}
-	return look.Touch || Taps != nil || KeyHeld(b.Key) ||
+	return look.Touch || fingers || KeyHeld(b.Key) ||
 		rl.IsMouseButtonDown(rl.MouseButtonLeft)
 }
 
@@ -171,7 +178,7 @@ func Pressed(b Button) bool {
 
 // PressedAt reports whether b is pressed this frame, without a sound.
 func PressedAt(b Button) bool {
-	if Taps != nil {
+	if fingers {
 		for _, p := range frameTaps {
 			if rl.CheckCollisionPointRec(p, b.Rect) &&
 				(OnPianoAt == nil || !OnPianoAt(p)) {
@@ -192,7 +199,7 @@ func PressedAt(b Button) bool {
 // over the thing it went down on, so the thing is seen pressed first
 // (Sak 177). With a finger it is a press as any other.
 func Clicked(b Button) bool {
-	if look.Touch || Taps != nil {
+	if look.Touch || fingers {
 		return Pressed(b)
 	}
 	if PressedAt(b) {

@@ -156,12 +156,13 @@ func TestNames(t *testing.T) {
 }
 
 func TestKeysShown(t *testing.T) {
-	size, scale := look.WindowSize, look.DrawScale
-	t.Cleanup(func() { look.WindowSize, look.DrawScale = size, scale })
-	look.WindowSize = func() (float32, float32) {
-		return look.ScreenWidth, look.ScreenHeight
-	}
-	look.DrawScale = func() float32 { return 1 }
+	old := look.SetDisplay(look.Display{
+		WindowSize: func() (float32, float32) {
+			return look.ScreenWidth, look.ScreenHeight
+		},
+		DrawScale: func() float32 { return 1 },
+	})
+	t.Cleanup(func() { look.SetDisplay(old) })
 	cases := []struct {
 		what string
 		r    rl.Rectangle
