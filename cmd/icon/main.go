@@ -12,10 +12,12 @@
 package main
 
 import (
+	"log"
 	"os"
 
 	"gehoer/internal/dev"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -28,6 +30,9 @@ func main() {
 			os.Exit(1)
 		}
 		return
+	}
+	if look.DisplayAsleep() {
+		log.Fatal(look.ErrDisplayAsleep)
 	}
 	home, _ := os.MkdirTemp("", "ikon") // never the player's progress
 	defer os.RemoveAll(home)

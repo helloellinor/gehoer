@@ -37,6 +37,10 @@ const (
 var camera = [4]float32{519, 47, 562, 90}
 
 func main() {
+	if look.DisplayAsleep() {
+		fmt.Fprintln(os.Stderr, look.ErrDisplayAsleep)
+		os.Exit(1)
+	}
 	// progress and cards go to a folder of their own, never the player's
 	home, _ := os.MkdirTemp("", "flytt")
 	defer os.RemoveAll(home)

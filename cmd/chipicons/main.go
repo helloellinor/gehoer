@@ -11,6 +11,7 @@ import (
 
 	"gehoer/internal/dev"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 	"gehoer/internal/material"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -19,6 +20,9 @@ import (
 func main() {
 	if len(os.Args) < 2 {
 		log.Fatal("usage: chipicons <folder> [px]")
+	}
+	if look.DisplayAsleep() {
+		log.Fatal(look.ErrDisplayAsleep)
 	}
 	px := 96
 	if len(os.Args) > 2 {
