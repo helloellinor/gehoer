@@ -18,26 +18,6 @@ static void windowSize(int *w, int *h) {
 
 #include <jni.h>
 #include <stdlib.h>
-#include <android/configuration.h>
-
-// nightMode tells whether the phone is set to its dark theme. The glue keeps
-// app->config up to date when the setting changes (uiMode in the manifest's
-// configChanges, so the activity is not started over).
-static int nightMode(void) {
-	struct android_app *app = GetAndroidApp();
-	if (app == NULL || app->config == NULL) return 0;
-	return AConfiguration_getUiModeNight(app->config) == ACONFIGURATION_UI_MODE_NIGHT_YES;
-}
-
-// bokmalPhone tells whether the phone's language is Norwegian bokmål: nb,
-// or plain no, as older phones give it; nynorsk (nn) and all else are not.
-static int bokmalPhone(void) {
-	struct android_app *app = GetAndroidApp();
-	if (app == NULL || app->config == NULL) return 0;
-	char l[2];
-	AConfiguration_getLanguage(app->config, l);
-	return (l[0] == 'n' && l[1] == 'b') || (l[0] == 'n' && l[1] == 'o');
-}
 
 // insets reads from the phone, in pixels: the radius of the screen's rounded
 // corners, and how far up from the bottom edge a swipe goes home (the
@@ -160,6 +140,22 @@ static int callBool(jmethodID *slot, const char *name) {
 	return failed(env) ? 0 : b;
 }
 
+// isDark tells whether the phone is set to its dark theme now
+// (GehoerActivity.isDark). app->config does not know: when the setting
+// changes, the glue reads it again from the asset manager the activity
+// began with, and Android has made a new one, so the old theme stays.
+static int isDark(void) {
+	static jmethodID m;
+	return callBool(&m, "isDark");
+}
+
+// language is the phone's: 0 nynorsk, 1 bokmål, 2 English
+// (GehoerActivity.language).
+static int language(void) {
+	static jmethodID m;
+	return callInt(&m, "language");
+}
+
 // haptic asks the activity for a short buzz of the given kind.
 static void haptic(int kind) {
 	static jmethodID m;
@@ -242,7 +238,20 @@ static float tapX[MAX_TAPS], tapY[MAX_TAPS];
 static int tapN = 0;
 static int32_t (*raylibInput)(struct android_app *, AInputEvent *) = NULL;
 
+// callbackBack tells whether e is a back that Android gives to the
+// activity's callback besides (GehoerActivity.wantBack), as it does with
+// the key since Android 13. The callback counts it when the key comes up.
+// Taken here too, as the key went down, one press was two backs: the game
+// went home and let the callback go, and then the key came up, with none
+// to take it, and left the app.
+static int callbackBack(struct android_app *app, AInputEvent *e) {
+	return app->activity->sdkVersion >= 33 &&
+		AInputEvent_getType(e) == AINPUT_EVENT_TYPE_KEY &&
+		AKeyEvent_getKeyCode(e) == AKEYCODE_BACK;
+}
+
 static int32_t onInput(struct android_app *app, AInputEvent *e) {
+	if (callbackBack(app, e)) return 1; // seen to
 	if (AInputEvent_getType(e) == AINPUT_EVENT_TYPE_MOTION) {
 		int32_t a = AMotionEvent_getAction(e);
 		int32_t kind = a & AMOTION_EVENT_ACTION_MASK;
@@ -299,6 +308,7 @@ func init() {
 func prepare() (width, height int32, p game.Platform) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
+	english := mayBeEnglish(home) // before the files are written there
 	fs.WalkDir(builtIn, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
@@ -321,8 +331,9 @@ func prepare() (width, height int32, p game.Platform) {
 	}
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
-	p.DarkMode = func() bool { return C.nightMode() != 0 }
-	p.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
+	p.DarkMode = func() bool { return C.isDark() != 0 }
+	p.SystemBokmal = func() bool { return C.language() == 1 }
+	p.SystemEnglish = func() bool { return english && C.language() == 2 }
 	p.UTCOffset = utcOffset
 	// windowSize is in the phone's pixels
 	p.DrawScale = func() float32 { return 1 }
