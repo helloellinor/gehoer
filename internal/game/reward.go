@@ -172,7 +172,12 @@ var (
 	greens    = []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 )
 
-// leadLooks is the look of each lead. All but the rhyme, «Gull!» and
+// gradeWords name the grade the shape was lifted to.
+func gradeWords(m praise.Moment) string {
+	return fmt.Sprintf("No fekk du ein %d-ar!", m.GradeUp)
+}
+
+// leadLooks is the look of each lead.All but the rhyme, «Gull!» and
 // «Rekordjakt» stand in the middle of the flash spot; the larger the
 // rarer.
 var leadLooks = [...]leadLook{
@@ -235,10 +240,6 @@ func leadStyle(colour rl.Color, size float32, level int) voice.Style {
 // words is a text that is always the same.
 func words(text string) func(praise.Moment) string {
 	return func(praise.Moment) string { return text }
-}
-
-func gradeWords(m praise.Moment) string {
-	return fmt.Sprintf("No fekk du ein %d-ar!", m.GradeUp)
 }
 
 func luckWord(m praise.Moment) string  { return m.Luck.Word() }
