@@ -19,9 +19,10 @@ func (tb *table) header() {
 	tb.g.Draw()
 	tb.rect("esc", tb.g.escButton().Rect)
 	tb.rect("menu's room", menuFrame{&tb.g.core}.Area())
-	tb.nums("menu's title and esc", layout.MacTitleY(tb.g.TitleFont,
-		layout.MacMenuTitle, look.TextScale()),
-		layout.EscUnder(tb.g.CapHeight(tb.g.TitleFont, layout.MacMenuTitle)).Y)
+	f, size := tb.g.TitleFont, float32(layout.MacMenuTitle)
+	tb.nums("menu's title and esc",
+		layout.MacTitleY(f, size, look.TextScale()),
+		layout.EscUnder(tb.g.CapHeight(f, size)).Y)
 }
 
 // exerciseOwn writes down what stands between the title and the control

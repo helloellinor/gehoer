@@ -15,7 +15,7 @@ import (
 
 // The parts of the Mac's game screen, each movable in the layout tool
 // (go run ./cmd/layouttool mac): where they stand is worked out in
-// maclayout.go, once, and drawn and clicked from the same place.
+// layout.LayMac, once, and drawn and clicked from the same place.
 
 // widestKept is the width of the widest answer's name, and what it was
 // measured for.
@@ -80,8 +80,9 @@ func (g *Game) widestAnswer() float32 {
 // macStaff is the room of the staff with its notes, high and low, on the
 // Mac.
 func (g *Game) macStaff() rl.Rectangle {
-	l := g.macLayoutNow()
-	if !g.mac.In.Beside {
+	in := g.macInNow()
+	l := g.mac.From(in, layout.LayMac)
+	if !in.Beside {
 		movable("notelinjer", l.Staff)
 	}
 	return l.Staff

@@ -19,11 +19,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// Where the parts of the phone's exercise screen stand. The functions here
-// are pure: numbers in, rectangles out. All they need to know is handed to
-// them (canvas, PhoneIn), so the same numbers always give the same places,
-// and the places need working out again only when a number is another
-// (phoneLayoutNow, view.go).
+// Where the parts of the phone's exercise screen stand.
 
 // Canvas is what there is to draw on, and what the phone's glass takes of
 // it.

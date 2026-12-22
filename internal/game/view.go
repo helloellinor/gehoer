@@ -26,7 +26,8 @@ func FitScreen() {
 	if look.Touch {
 		// in the top left corner, its outer corner alongside the
 		// screen's
-		backButton = layout.LayHeader(canvasNow(), layout.HomeHeader, false).Back
+		h := layout.LayHeader(canvasNow(), layout.HomeHeader, false)
+		backButton = h.Back
 		backButton.OnPanel = false
 	} else {
 		// the Mac has none: Escape goes back, and the corner is the
@@ -65,20 +66,17 @@ func cameraHole(scale float32, offset rl.Vector2) rl.Rectangle {
 		(c[3]-c[1])/scale+2*look.Pad)
 }
 
-// layouts are the places of the parts of the screens that ask a question.
-// A build uses phone or mac.
+// layouts are the places of the parts of the screens that ask a question,
+// each reached through the function with its name: phoneLayoutNow,
+// macLayoutNow, ladderNow, signatureNow. A build uses phone or mac.
 type layouts struct {
-	phone     layout.Kept[layout.PhoneIn, layout.Phone]         // phoneLayoutNow
-	mac       layout.Kept[layout.MacIn, layout.Mac]             // macLayoutNow
-	ladder    layout.Kept[layout.Canvas, layout.Ladder]         // ladderNow
-	signature layout.Kept[layout.SignatureIn, layout.Signature] // signatureNow
+	phone     layout.Kept[layout.PhoneIn, layout.Phone]
+	mac       layout.Kept[layout.MacIn, layout.Mac]
+	ladder    layout.Kept[layout.Canvas, layout.Ladder]
+	signature layout.Kept[layout.SignatureIn, layout.Signature]
 	// widest is the widest answer's name on the Mac (widestAnswer)
-	widest widestKept
-	// head is the exercise's title on the Mac (settleHead)
-	head struct {
-		title      string
-		x, y, size float32
-	}
+	widest       widestKept
+	exerciseHead // the exercise's title (settleHead)
 }
 
 // phoneInNow is what the layout depends on, as it is now.

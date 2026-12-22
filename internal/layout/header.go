@@ -8,8 +8,7 @@ import (
 )
 
 // Where the panel along the top of the phone's screens stands, with what is
-// on it, and the room under it. Pure, as phonelayout.go is.
-
+// on it, and the room under it.
 // Header is the panel along the top edge.
 type Header struct {
 	Panel          rl.Rectangle

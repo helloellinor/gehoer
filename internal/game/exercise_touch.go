@@ -4,6 +4,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
@@ -17,8 +18,16 @@ import (
 // The exercise screen's parts as the phone draws them; exercise_mac.go has
 // the same functions for the Mac, and drawExercise calls them.
 
-// settleHead: the phone's header is worked out where it is drawn.
-func (g *Game) settleHead() {}
+// exerciseHead is the exercise's title; the header has its place
+// (titlePlace).
+type exerciseHead struct{ headTitle string }
+
+// settleHead sets the title for the frame now to be drawn.
+func (g *Game) settleHead() {
+	if g.Screen == commons.ScreenExercise {
+		g.headTitle = g.exerciseTitle()
+	}
+}
 
 // drawExerciseFrame draws the panels and the back button. The feedback text
 // lies on the answer panel, so the panels come first.
@@ -87,7 +96,8 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 	for size > 16 && g.WidthIn(titleFont, title, size) > room-pw-look.Pad {
 		size--
 	}
-	return titlePlace{x: x, mid: hd.TitleY + layout.TitleSize*look.TextScale()/2,
+	return titlePlace{x: x,
+		mid:  hd.TitleY + layout.TitleSize*look.TextScale()/2,
 		size: size, bubbleX: bubbleX, pipsX: x + room - pw, pipR: pr}
 }
 
@@ -102,7 +112,7 @@ func (g *Game) titleMid() rl.Vector2 {
 // drawExerciseHead draws the title beside the back button, and the chips
 // at the right.
 func (g *Game) drawExerciseHead(now float64) {
-	titleFont, title := g.TitleFont, g.exerciseTitle()
+	titleFont, title := g.TitleFont, g.headTitle
 	hd := headerNow(g.mode == modeFree)
 	p := g.titlePlace(title, hd)
 	if g.mode == modeListen {
@@ -116,7 +126,8 @@ func (g *Game) drawExerciseHead(now float64) {
 		p.x-(g.WidthIn(titleFont, title, ls)-tw)/2,
 		p.mid-ls*look.TextScale()/2, ls, ink)
 	if g.mode == modeBlitz {
-		cy := hd.TitleY + g.CapOffsetIn(titleFont, layout.TitleSize) + p.pipR
+		cy := hd.TitleY + p.pipR +
+			g.CapOffsetIn(titleFont, layout.TitleSize)
 		g.drawLevelPips(p.pipsX, cy, p.pipR)
 	}
 
@@ -240,7 +251,8 @@ func (g *Game) editButton() control.Button {
 		// upright the row of chips is full up to the camera hole: at the
 		// right end of the title's rows, under the stars
 		ts := look.TextScale()
-		mid := hd.TitleY + (layout.TitleSize*ts+layout.TitleGap+layout.SubtitleSize*ts)/2
+		mid := hd.TitleY + ((layout.TitleSize+layout.SubtitleSize)*ts+
+			layout.TitleGap)/2
 		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
 	}
 	const s = look.Small

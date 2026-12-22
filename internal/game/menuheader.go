@@ -14,8 +14,9 @@ import (
 // the top left, the esc button under.
 func (g *core) drawPageHeader(title string) {
 	if !look.Touch {
-		g.Title(title, look.Margin, layout.MacTitleY(g.TitleFont,
-			layout.MacMenuTitle, look.TextScale()), layout.MacMenuTitle, look.Ink)
+		const size = layout.MacMenuTitle
+		y := layout.MacTitleY(g.TitleFont, size, look.TextScale())
+		g.Title(title, look.Margin, y, size, look.Ink)
 		g.drawEsc()
 		return
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 // Where the parts of the Mac's exercise screen stand. Pure, as
-// phonelayout.go is: macLayoutNow (mac.go) hands in what it needs to know.
+// phone.go is: macLayoutNow (game's mac.go) hands in what it needs to know.
 
 // The Mac's titles stand up in the top left corner, their capitals as far
 // down from the top as the margin is in from the left.
