@@ -109,9 +109,10 @@ if [ -n "$TINYWEB_TOUCH" ]; then
 	OUT="$OUT-touch"
 fi
 mkdir -p "$B/$RLD" "$OUT"
-# raylib 5.5's source, fetched when it is not here, with the two lines
-# the game needs otherwise (the canvas in the screen's pixels; the
-# sound's device handed to the page): cmd/fetchraylib tells of them
+# raylib 5.5's source, fetched when it is not here, with the three
+# places the game needs otherwise (the canvas in the screen's pixels;
+# the sound's device handed to the page; what the sound asks of the
+# browser): cmd/fetchraylib tells of them
 go run ./cmd/fetchraylib
 
 # raylib for the web, once (its objects are kept)

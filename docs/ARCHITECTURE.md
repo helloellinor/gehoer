@@ -341,7 +341,8 @@ tools in cmd/ only.
     cmd/irfix              mends how Go passes structs to C in the bitcode
                            (truth.go clang's side, sig.go TinyGo's,
                            call.go the calls, parse.go reading the IR)
-    cmd/fetchraylib         raylib's source, with two lines changed
+    cmd/fetchraylib         raylib's source, with three places
+                           changed
     web/wasm/glue.c   the start, one frame, the Go heap, the page's
                             state kept for Go, the thread that unpacks
                             recordings
