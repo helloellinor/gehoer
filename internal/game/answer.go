@@ -130,7 +130,7 @@ func (g *Game) record() {
 		Shape:   played,
 		Chosen:  g.lesson.Choices[g.chosen],
 		Style:   int(g.style),
-		Root:    g.q.tones[0].diatonic,
+		Root:    g.q.root,
 		Millis:  int(thinking * 1000),
 		Replays: g.replays,
 		Source:  source,

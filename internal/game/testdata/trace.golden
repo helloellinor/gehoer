@@ -405,7 +405,7 @@ bonus names=["g"] until=4.000
 sound none
 say at=0.000 text="Forstørra."
 next at=0.500
-record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":3,"style":2,"root":34,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":3,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
        asked="forstørra" answered="forstørra"
 
 answered wrong: "dur"
@@ -429,7 +429,7 @@ say at=7.320 text="Dur."
 say at=9.840 text="Forstørra."
 say at=12.410 text="Ikkje sant?"
 next at=when asked for
-record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":0,"style":2,"root":34,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":0,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
        asked="forstørra" answered="dur"
 
 ==== Scale, upward ====

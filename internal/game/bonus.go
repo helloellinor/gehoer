@@ -151,7 +151,7 @@ func (g *Game) sendBonus(now float64) {
 		Time:   drill.Now(),
 		Shape:  g.lesson.Choices[g.q.choice],
 		Style:  int(g.style),
-		Root:   g.q.tones[0].diatonic,
+		Root:   g.q.root,
 		Tone:   b.names[0],
 		Typed:  b.typed,
 		Result: bonusResults[b.state],
