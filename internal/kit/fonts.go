@@ -309,19 +309,18 @@ func (g *Kit) DrawGehor(x, base, size float32, color rl.Color) {
 		g.Title("Gehør", x, base-size*look.TextScale()*0.8, size, color)
 		return
 	}
-	if t, l, ok := g.puffyLogo(size, color); ok {
+	if t, at, ok := g.puffyLogo(size, color); ok {
 		// the name drawn once, puffed up like the sugar (see puffyLogo)
-		rl.DrawTexturePro(t,
-			rl.NewRectangle(0, 0,
-				float32(t.Width), float32(t.Height)),
-			rl.NewRectangle(x+l.X, base+l.Y, l.Width, l.Height),
-			rl.Vector2{}, 0, rl.White)
+		to := rl.NewRectangle(x+at.X, base+at.Y, at.Width, at.Height)
+		rl.DrawTexturePro(t, whole(t), to, rl.Vector2{}, 0, rl.White)
 		return
 	}
+	// not puffed: the clef and the letters straight from their fonts,
+	// the clef five times, each a little to the side, so it is bolder
 	p := g.GehorParts(x, base, size, g.LogoFont, g.ClefFont)
 	for _, d := range []float32{-p.bold, -p.bold / 2, 0, p.bold / 2, p.bold} {
-		rl.DrawTextCodepoint(g.ClefFont, 0xE050,
-			rl.NewVector2(p.clef.X+d, p.clef.Y), p.clefSize, color)
+		at := rl.NewVector2(p.clef.X+d, p.clef.Y)
+		rl.DrawTextCodepoint(g.ClefFont, 0xE050, at, p.clefSize, color)
 	}
 	rl.DrawTextEx(g.LogoFont, "ehør", p.text, p.textSize, 0, color)
 }
@@ -395,9 +394,10 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		W, H := int((box.Width+2*m)*k), int((box.Height+2*m)*k)
 		img := rl.GenImageColor(W, H, rl.Blank)
 		for _, r := range parts {
-			rl.ImageDrawRectangleRec(img, rl.NewRectangle(
-				(r.X-box.X+m)*k, (r.Y-box.Y+m)*k,
-				r.Width*k, r.Height*k), rl.White)
+			// from the canvas to the picture's own pixels
+			at := rl.NewRectangle((r.X-box.X+m)*k,
+				(r.Y-box.Y+m)*k, r.Width*k, r.Height*k)
+			rl.ImageDrawRectangleRec(img, at, rl.White)
 		}
 		cover := make([]float64, W*H)
 		cols := rl.LoadImageColors(img)
@@ -418,12 +418,12 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 				delete(puffedCache, k)
 			}
 		}
-		p = puffed{tex: tex, at: rl.NewRectangle(box.X-m, box.Y-m,
-			float32(W)/k, float32(H)/k)}
+		// the picture begins m outside the ink's corner, and is
+		// drawn k times smaller than it is painted
+		at := rl.NewRectangle(box.X-m, box.Y-m,
+			float32(W)/k, float32(H)/k)
+		p = puffed{tex: tex, at: at}
 		puffedCache[key] = p
 	}
-	rl.DrawTexturePro(p.tex,
-		rl.NewRectangle(0, 0,
-			float32(p.tex.Width), float32(p.tex.Height)),
-		p.at, rl.Vector2{}, 0, rl.White)
+	rl.DrawTexturePro(p.tex, whole(p.tex), p.at, rl.Vector2{}, 0, rl.White)
 }

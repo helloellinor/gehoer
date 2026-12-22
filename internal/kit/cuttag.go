@@ -73,14 +73,12 @@ func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 		img := material.Metal(cov(bubble), mv)
 		tex := look.PixelTexture(W, H, material.PixelsOf(img))
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
-		p = puffed{tex: tex, at: rl.NewRectangle(-m, -m,
-			float32(W)/k, float32(H)/k)}
+		// the picture begins m outside the bubble's corner, and is
+		// drawn k times smaller than it is painted
+		at := rl.NewRectangle(-m, -m, float32(W)/k, float32(H)/k)
+		p = puffed{tex: tex, at: at}
 		puffedCache[key] = p
 	}
-	rl.DrawTexturePro(p.tex,
-		rl.NewRectangle(0, 0,
-			float32(p.tex.Width), float32(p.tex.Height)),
-		rl.NewRectangle(r.X+p.at.X, r.Y+p.at.Y,
-			p.at.Width, p.at.Height),
-		rl.Vector2{}, 0, rl.White)
+	to := rl.NewRectangle(r.X+p.at.X, r.Y+p.at.Y, p.at.Width, p.at.Height)
+	rl.DrawTexturePro(p.tex, whole(p.tex), to, rl.Vector2{}, 0, rl.White)
 }
