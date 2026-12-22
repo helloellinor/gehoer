@@ -189,8 +189,13 @@ static int takeBacks(void) {
 	return callInt(&m, "takeBacks");
 }
 
+// backWanted is whether the game has a screen to go back from, as
+// wantBack was last told.
+static int backWanted = 0;
+
 // wantBack tells the activity whether the game has a screen to go back from.
 static void wantBack(int want) {
+	backWanted = want;
 	static jmethodID m;
 	jobject act;
 	JNIEnv *env = java(&act);
@@ -238,6 +243,12 @@ static float tapX[MAX_TAPS], tapY[MAX_TAPS];
 static int tapN = 0;
 static int32_t (*raylibInput)(struct android_app *, AInputEvent *) = NULL;
 
+// isBack tells whether e is the back key, going down or coming up.
+static int isBack(AInputEvent *e) {
+	return AInputEvent_getType(e) == AINPUT_EVENT_TYPE_KEY &&
+		AKeyEvent_getKeyCode(e) == AKEYCODE_BACK;
+}
+
 // callbackBack tells whether e is a back that Android gives to the
 // activity's callback besides (GehoerActivity.wantBack), as it does with
 // the key since Android 13. The callback counts it when the key comes up.
@@ -245,13 +256,28 @@ static int32_t (*raylibInput)(struct android_app *, AInputEvent *) = NULL;
 // went home and let the callback go, and then the key came up, with none
 // to take it, and left the app.
 static int callbackBack(struct android_app *app, AInputEvent *e) {
-	return app->activity->sdkVersion >= 33 &&
-		AInputEvent_getType(e) == AINPUT_EVENT_TYPE_KEY &&
-		AKeyEvent_getKeyCode(e) == AKEYCODE_BACK;
+	return app->activity->sdkVersion >= 33 && isBack(e);
+}
+
+// leavingBack tells whether e is a back on the home screen, before Android
+// 13. There every back is a key, the gesture's too, and there is no
+// callback. raylib says of every key that it is seen to, and then Android
+// does nothing: a back on home did not leave the app. One that is not
+// seen to goes on to the activity, which leaves.
+//
+// The key going down settles it, and the key coming up follows: by then a
+// back from a page has brought the game home, and must not leave as well.
+static int leavingBack(struct android_app *app, AInputEvent *e) {
+	static int leaving = 0;
+	if (app->activity->sdkVersion >= 33 || !isBack(e)) return 0;
+	if (AKeyEvent_getAction(e) == AKEY_EVENT_ACTION_DOWN &&
+		AKeyEvent_getRepeatCount(e) == 0) leaving = !backWanted;
+	return leaving;
 }
 
 static int32_t onInput(struct android_app *app, AInputEvent *e) {
 	if (callbackBack(app, e)) return 1; // seen to
+	if (leavingBack(app, e)) return 0;  // Android's own
 	if (AInputEvent_getType(e) == AINPUT_EVENT_TYPE_MOTION) {
 		int32_t a = AMotionEvent_getAction(e);
 		int32_t kind = a & AMOTION_EVENT_ACTION_MASK;
