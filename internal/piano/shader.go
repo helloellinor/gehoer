@@ -150,11 +150,11 @@ varying vec3 vP;
 varying vec4 vC;
 varying float vKey;
 
-// rom is the light from the direction d of the studio the game's metal
+// room is the light from the direction d of the studio the game's metal
 // mirrors (room in internal/material/metal.go): x to the right, y down,
 // z towards the eye; a bright sky, a dark floor, a long light box up to
 // the left.
-vec3 rom(vec3 d, float ru) {
+vec3 room(vec3 d, float ru) {
 	d.y = d.y * 0.9703 - d.z * 0.2419;
 	float grad = degrees(asin(clamp(-d.y, -1.0, 1.0)));
 	float hm = (0.42 + 0.7 * smoothstep(0.0, 70.0, grad))
@@ -255,9 +255,9 @@ vec3 softLight(float t, vec3 a, vec3 b) {
 	return (1.0 - t) * a + t * ((1.0 - a) * b * a + a * scr);
 }
 
-// ved is the wood's colour at p in the log: walnut, or with pale,
+// wood is the wood's colour at p in the log: walnut, or with pale,
 // maple. The numbers are its presets'.
-vec3 ved(vec3 p, bool pale) {
+vec3 wood(vec3 p, bool pale) {
 	float centerSize = 1.07, bigScale = 0.42, stretch = 0.34;
 	float smallStrength = 0.016, smallScale = 10.3;
 	float fineStrength = 0.028, fineScale = 12.7;
@@ -323,7 +323,7 @@ void main() {
 		// a plank sawn off the side of a log that lies along the
 		// keys: walnut, or maple when the case is pale
 		bool pale = body.r + body.g + body.b > 1.35;
-		body = ved(vec3(vP.z * 0.26, vP.y * 0.26 + 0.6, vP.x * 0.26),
+		body = wood(vec3(vP.z * 0.26, vP.y * 0.26 + 0.6, vP.x * 0.26),
 			pale);
 		vec3 sh = normalize(L + normalize(vec3(0.0, 0.6, 0.8)));
 		float lum = (body.r + body.g + body.b) / 3.0;
@@ -353,13 +353,14 @@ void main() {
 	vec3 n = vec3(dot(N, ex), -dot(N, ey), nv);
 	vec3 R = 2.0 * n.z * n - vec3(0.0, 0.0, 1.0);
 	float Fe = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-	vec3 room = rom(R, rough);
-	room = mix(room, vec3(dot(room, vec3(0.333))), 0.7) * 1.15;
+	vec3 mirrored = room(R, rough);
+	mirrored = mix(mirrored, vec3(dot(mirrored, vec3(0.333))), 0.7)
+		* 1.15;
 	// a strip of light behind and above to the left, as a product is
 	// photographed: it runs along the rounded left edge of every key
 	vec3 rim = normalize(vec3(-0.34, -0.32, -0.885));
-	room += 5.0 * exp(-(1.0 - dot(R, rim)) / 0.02);
-	col = col * (1.0 - Fe) + room * Fe + glint;
+	mirrored += 5.0 * exp(-(1.0 - dot(R, rim)) / 0.02);
+	col = col * (1.0 - Fe) + mirrored * Fe + glint;
 	gl_FragColor = vec4(min(col, vec3(1.0)), vC.a);
 }
 `
