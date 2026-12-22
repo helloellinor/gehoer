@@ -1,6 +1,10 @@
 package main
 
-import "gehoer/internal/game"
+import (
+	"gehoer/internal/game"
+	"gehoer/internal/kit"
+	"gehoer/internal/localization"
+)
 
 // shot is one picture: the file it is saved as, after the layout's own
 // prefix, and what brings the game to the state it shows. The states
@@ -102,6 +106,27 @@ var shots = []shot{
 	{"rytme-hender-to-rytmar", rhythm(9, 1, true)},
 	{"rytme-hender-to-mot-tre", rhythm(10, 1, true)},
 	{"rytme-steg-hoyr-svara", rhythm(0, 0, true)},
+}
+
+// lowShots are taken last, on each of the lowScreens: home, where the
+// words under the cards' titles must be whole or not there. First for a
+// player with a rank, a record and cards; then for a new one, whose
+// review card has the longest line, and in English.
+var lowShots = []shot{
+	{"heim", func(g *game.Game) {
+		g.PreviewHome()
+		g.PreviewRecord()
+		g.Tongue = localization.Nynorsk
+		kit.ForgetLines() // broken in the language before
+	}},
+	{"heim-ny", func(g *game.Game) {
+		g.PreviewHome()
+		clear(g.Cards.Cards)
+		clear(g.Progress.Scores)
+		g.Progress.XP = 0
+		g.Tongue = localization.English
+		kit.ForgetLines()
+	}},
 }
 
 // The functions below give a shot whose Preview method takes more than

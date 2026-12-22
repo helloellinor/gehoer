@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/sound"
 )
@@ -20,7 +21,8 @@ func TestComboBrokenNeedsACombo(t *testing.T) {
 	drill.BuildShapes()
 	ends := map[string]func(g *Game){
 		"a wrong answer": func(g *Game) {
-			g.q.tones = []tone{{diatonic: 28, midi: 60}}
+			g.q.tones = []gamut.Tone{
+				{Diatonic: gamut.MiddleC, Midi: 60}}
 			g.answer(1)
 		},
 		// no tones, so none is loaded: there is no sound device here

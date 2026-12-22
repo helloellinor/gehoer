@@ -97,12 +97,12 @@ func (g *Game) keyColor(k piano.Key) rl.Color {
 		// gold
 		if g.kind == drill.KindDegree && g.answered &&
 			len(g.q.tones) > 1 {
-			if k.Pitch == g.keyOf(g.q.tones[1].midi) {
+			if k.Pitch == g.keyOf(g.q.tones[1].Midi) {
 				return look.Right
 			}
 			if g.chosen >= 0 && g.chosen != g.q.choice {
 				chosen := g.degreeTones(g.chosen, g.q.root)[1]
-				if k.Pitch == g.keyOf(chosen.midi) {
+				if k.Pitch == g.keyOf(chosen.Midi) {
 					return look.Wrong
 				}
 			}

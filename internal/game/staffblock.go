@@ -98,13 +98,13 @@ func (g *Game) engraveNotes(head string, notes []staffNote, y float32) {
 		for _, n := range notes {
 			if !n.hidden {
 				e.Ledgers(buf, head, n.x, y,
-					g.pos(n.t.diatonic), through, n.color)
+					g.pos(n.t.Diatonic), through, n.color)
 			}
 		}
 	}
 	for _, n := range notes {
 		if !n.hidden {
-			e.Head(buf, head, n.x, y, g.pos(n.t.diatonic),
+			e.Head(buf, head, n.x, y, g.pos(n.t.Diatonic),
 				n.accidental(), n.shift, n.color)
 		}
 	}

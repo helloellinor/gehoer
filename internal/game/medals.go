@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/files"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
@@ -187,7 +188,8 @@ func loadMastery(c *drill.CardStore) (out map[string]*mastery,
 			// the log's lines are in order
 			lastRight = drill.LastByClock(lastRight, r.Time)
 		}
-		if r.Root < 28 && r.Source != "repetisjon" && r.Style >= 0 &&
+		bass := r.Root < gamut.MiddleC
+		if bass && r.Source != "repetisjon" && r.Style >= 0 &&
 			r.Style < int(drill.StyleCount) {
 			inBass := drill.Card{Kind: drill.Kind(r.Kind),
 				Shape: r.Shape, Style: drill.Style(r.Style),
@@ -198,7 +200,7 @@ func loadMastery(c *drill.CardStore) (out map[string]*mastery,
 				added = true
 			}
 		}
-		key := medalKey(drill.Kind(r.Kind), r.Shape, r.Root < 28)
+		key := medalKey(drill.Kind(r.Kind), r.Shape, bass)
 		if out[key] == nil {
 			out[key] = &mastery{}
 		}

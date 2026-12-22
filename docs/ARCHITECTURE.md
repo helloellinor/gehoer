@@ -60,7 +60,8 @@ Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
 The frame, the screens, the state:
 
     game.go        the Game type, New, Run, Update
-    question.go    the tones of a question and how it is asked
+    question.go    how a question is asked, and in which clef (its
+                   tones are spelled by internal/gamut)
     answer.go      an answer is judged and recorded
     bonus.go       the bonus question with a hidden tone
     lesson.go      a lesson or a review starts, goes on and ends
@@ -163,6 +164,7 @@ layouts.
 
 From the bottom up: `look` and `material` know nothing of the game;
 `control`, `piano`, `effects`, `kit` and `drill` build on them;
+`gamut`, which spells the tones, builds on `drill` alone;
 `commons` holds the state every screen shares, on top of `kit` and
 `drill`; `rhythm`, a screen of its own, and `menus`, home and the
 pages behind it, build on `commons`; `game` uses them all and holds
@@ -267,6 +269,20 @@ tools in cmd/ only.
                                         which interval comes next
                            drill.Now is the date all of it reads;
                            cmd/preview stops it
+    internal/gamut         tones spelled: which note on the staff a tone
+                           is written as, and which key it is. Its doc
+                           comment teaches how the notes are counted
+                           (go doc ./internal/gamut):
+                           gamut.go     the two counts (Tone,
+                                        NaturalMidi, MiddleC), the
+                                        place on the staff (StaffPos,
+                                        BassShift)
+                           spell.go     shapes spelled up or down,
+                                        inversions, the way home to
+                                        the tonic
+                           circle.go    the circle of fifths: places,
+                                        neighbours, key signatures
+                           Only sums: it imports drill alone.
     internal/sound         the piano, the voice's clips, tones, and the
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
@@ -373,7 +389,9 @@ named and with the code as it stands here, in all three layouts, light
 and dark, and compares them (`cmd/previewcompare`). When nothing has
 changed it says so and exits 0. When something has, it exits 1, says
 of each screen how many pixels differ and where, and lays before and
-after side by side in `build/preview-diff/side-by-side`.
+after side by side in `build/preview-diff/side-by-side`. With the upright
+phone come a few pictures of home on low screens (`lowScreens`), as in a
+browser that keeps its bars: there the cards have the least room.
 
 - The display must be awake: raylib opens no window without one, not
   even a hidden one. cmd/preview and the tests of internal/game that

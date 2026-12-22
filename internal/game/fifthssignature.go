@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/engraver"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
@@ -21,27 +22,11 @@ import (
 // circle is seen as a sign more or less. In a lesson that is read
 // (Program.Signs) the new key's signature is the question.
 
-// Where the sharps and the flats of a signature stand in the G clef,
-// in their order: staff positions from the bottom line.
-var (
-	sharpPos = [...]int{8, 5, 9, 6, 3, 7, 4}
-	flatPos  = [...]int{4, 7, 3, 6, 2, 5, 1}
-)
-
 // signs reports whether the lesson running is one of the circle's
 // that are read (Program.Signs).
 func (g *Game) signs() bool {
 	return g.circle() && g.program >= 0 &&
 		g.Programs[g.program].Signs[g.lessonNo]
-}
-
-// circleSigns is how many signs the keys at place have: sharps as a
-// number over nought, flats under it. C, at the top, has none.
-func circleSigns(place int) int {
-	if place > 6 {
-		return place - 12
-	}
-	return place
 }
 
 // drawSignature writes the signature of the circle's key now, from x.
@@ -51,16 +36,16 @@ func (g *Game) drawSignature(buf *renderer.CommandBuffer,
 	if g.answered || g.signs() {
 		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
 	}
-	g.drawSigns(buf, x, staffY, circleSigns(place), g.bass(), ink)
+	g.drawSigns(buf, x, staffY, gamut.Signs(place), g.bass(), ink)
 }
 
 // drawSigns writes a signature of n signs from x: sharps over
 // nought, flats under; bass is the F clef.
 func (g *Game) drawSigns(buf *renderer.CommandBuffer, x, staffY float32,
 	n int, bass bool, ink renderer.Color) {
-	name, at := "accidentalSharp", sharpPos
+	name, at := "accidentalSharp", gamut.SharpPos
 	if n < 0 {
-		n, name, at = -n, "accidentalFlat", flatPos
+		n, name, at = -n, "accidentalFlat", gamut.FlatPos
 	}
 	step := g.Engraver.GlyphWidth(name) + units.StaffSpacesToPixels(0.2)
 	for i := 0; i < n; i++ {

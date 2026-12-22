@@ -53,7 +53,7 @@ func (g *Game) PreviewGameWrong() {
 	if g.compare != nil {
 		for _, t := range g.q.tones {
 			// as the right one sounds in the comparison
-			g.light(t.midi, look.Seconds()+5)
+			g.light(t.Midi, look.Seconds()+5)
 		}
 	}
 }

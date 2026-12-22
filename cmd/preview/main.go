@@ -6,6 +6,8 @@
 //	go run -tags touch ./cmd/preview <folder> upright   a phone
 //	go run ./cmd/preview <folder> mac                   the Mac app
 //
+// Upright, home is drawn on a few low screens too (lowScreens).
+//
 // With no layout named it is lying. The phone's layouts need -tags touch,
 // for the game is built for fingers or for a mouse, and the Mac's must be
 // without it. The display must be awake. The player's own progress is
@@ -100,11 +102,26 @@ func run(args []string) error {
 	g := game.New(p)
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 
-	for _, s := range shots {
-		s.set(g)
-		file := filepath.Join(out, l.prefix+s.name+".png")
-		if err := c.shoot(g, file); err != nil {
-			return err
+	take := func(shots []shot) error {
+		for _, s := range shots {
+			s.set(g)
+			file := filepath.Join(out, l.prefix+s.name+".png")
+			if err := c.shoot(g, file); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := take(shots); err != nil {
+		return err
+	}
+	if name == "upright" {
+		// the same window and game, made as low as a small phone's
+		for _, l = range lowScreens {
+			rl.SetWindowSize(int(l.width), int(l.height))
+			if err := take(lowShots); err != nil {
+				return err
+			}
 		}
 	}
 	// the pictures worked out on the way, which the build did not bake:
@@ -123,20 +140,33 @@ type layout struct {
 	width, height int32  // the window, in points
 	// a phone's camera hole, in pixels: left, top, right, bottom
 	cutout [4]float32
+	// the radius of the screen's corners, in pixels
+	corner float32
 }
 
 var layouts = map[string]layout{
 	"mac": {prefix: "mac-", width: 1200, height: 800},
 	// the top of the phone to the left
 	"lying": {"liggjande-", 2392 / 2, 1080 / 2,
-		[4]float32{47, 519, 90, 562}},
+		[4]float32{47, 519, 90, 562}, 100},
 	// the hole at the top, left of the middle
 	"upright": {"ståande-", 1080 / 2, 2392 / 2,
-		[4]float32{519, 47, 562, 90}},
+		[4]float32{519, 47, 562, 90}, 100},
 }
 
-// phone is what the game is told of the phone it is drawn for.
-func (l layout) phone() game.Platform {
+// lowScreens are the browser on a small phone, 375 points wide with
+// square corners and no hole, where home has the least room: the whole
+// screen; with the red line that the browser is full, 29 high, over its
+// foot; and with the browser's own bars.
+var lowScreens = []layout{
+	{prefix: "låg-667-", width: 375, height: 667},
+	{prefix: "låg-638-", width: 375, height: 638},
+	{prefix: "låg-559-", width: 375, height: 559},
+}
+
+// phone is what the game is told of the phone it is drawn for. It reads
+// l each time it is asked, so the phone may become another on the way.
+func (l *layout) phone() game.Platform {
 	var p game.Platform
 	// the window is drawn at twice its size on a Retina screen, and
 	// measured in pixels here
@@ -145,8 +175,7 @@ func (l layout) phone() game.Platform {
 			float32(rl.GetRenderHeight())
 	}
 	p.DrawScale = func() float32 { return 1 }
-	// the screen's corners: a radius of 100 pixels
-	p.ScreenCorner = func() float32 { return 100 }
+	p.ScreenCorner = func() float32 { return l.corner }
 	p.Cutout = func() [4]float32 { return l.cutout }
 	return p
 }

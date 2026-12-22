@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/units"
@@ -45,7 +46,7 @@ func (g *Game) startKeySig(p, n int) {
 
 // keySigIn reports whether place p is among the lesson's keys.
 func (g *Game) keySigIn(p int) bool {
-	n := circleSigns(p)
+	n := gamut.Signs(p)
 	return max(n, -n) <= keySigMax[g.lessonNo]
 }
 
@@ -203,7 +204,7 @@ func (g *Game) keySigSpots() []control.Button {
 			name := major[p]
 			switch {
 			case g.keySig.toSign:
-				name = signsLabel(circleSigns(p))
+				name = signsLabel(gamut.Signs(p))
 			case ring == 1:
 				name = minor[p]
 			}
@@ -291,7 +292,7 @@ func (g *Game) drawKeySig() {
 		after := units.StaffSpacesToPixels(0.6) +
 			g.Engraver.GlyphWidth("gClef")
 		g.drawSigns(g.Buffer, sb.clefX+after, sb.y,
-			circleSigns(q.place), false, look.StaffInk)
+			gamut.Signs(q.place), false, look.StaffInk)
 	}
 	g.Buffer.Execute(g.Renderer)
 	sb.done()
