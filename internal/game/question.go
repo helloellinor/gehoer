@@ -34,14 +34,16 @@ const bassShift = 12
 
 // bass reports whether the exercise is written in the bass clef.
 func (g *Game) bass() bool {
+	// the ladder first: it has no mode of its own, so g.mode is still
+	// that of whatever was played before it
+	if g.Screen == commons.ScreenStep {
+		return g.step.bass // the ladder's lesson or draw
+	}
 	if g.mode == modeReview {
 		return g.reviewBass // the clef of the card asked
 	}
 	if g.mode == modeBlitz {
 		return g.blitz.bass // drawn for each question
-	}
-	if g.Screen == commons.ScreenStep {
-		return g.step.bass // the ladder's lesson or draw
 	}
 	return g.program >= 0 && g.Programs[g.program].Bass
 }
