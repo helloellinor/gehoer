@@ -1,0 +1,1077 @@
+What the player meets in each kind of question.
+Written by trace_test.go, which tells how and when to write it again.
+
+Times are in seconds: under "asked" from when the question is asked,
+under "answered" from when the answer is given.
+
+  note     a tone of the question on the staff; place 0 is the bottom line;
+           name is the game's, tone the pitch (black keys as sharps)
+           and its MIDI number: C4/60 is middle C
+  button   an answer button, and the key that presses it
+  unlock   from when an answer is taken; early: one given just before
+  sound    a tone to be played; shown: its key is seen going down;
+           low: it lies under the octave of the key asked in
+  compare  a part of the replay after a wrong answer, and its text
+  say      words flashed, and spoken where there is a recording
+  bonus    the tone to name after a right answer, and until when
+  next     when the next question may come by itself, once all is said
+  record   the line saved in the log of answers
+
+==== Interval, upward ====
+asked clef=G style=up inversion=0 answer="tritonus"
+note name=e tone=E4/64 place=0 accidental=none
+note name=aiss tone=A#4/70 place=3 accidental=sharp
+button label="vesle sekund" key="V 2"
+button label="stor sekund" key="2"
+button label="vesle ters" key="V 3"
+button label="stor ters" key="3"
+button label="rein kvart" key="4"
+button label="tritonus" key="T"
+button label="rein kvint" key="5"
+button label="vesle sekst" key="V 6"
+button label="stor sekst" key="6"
+button label="vesle septim" key="V 7"
+button label="stor septim" key="7"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=E4/64 shown=false low=false
+sound at=0.700 tone=A#4/70 shown=false low=false
+
+answered right: "tritonus"
+bonus names=["aiss"] until=4.000
+sound at=1.282 tone=E4/64 shown=false low=false
+sound at=1.282 tone=A#4/70 shown=false low=false
+say at=0.000 text="Bonus,"
+say at=0.990 text="Tritonus."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":5,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
+       asked="tritonus" answered="tritonus"
+
+answered wrong: "rein kvint"
+sound at=4.749 tone=E4/64 shown=false low=false
+sound at=5.299 tone=A#4/70 shown=false low=false
+sound at=6.299 tone=E4/64 shown=false low=false
+sound at=6.849 tone=B4/71 shown=false low=false
+sound at=7.849 tone=E4/64 shown=false low=false
+sound at=8.399 tone=A#4/70 shown=false low=false
+compare at=4.749 text="rett: tritonus"
+compare at=6.299 text="du svara: rein kvint"
+compare at=7.849 text="rett: tritonus"
+compare at=9.399 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Tritonus."
+say at=6.300 text="Rein kvint."
+say at=7.850 text="Tritonus."
+say at=9.400 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":6,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
+       asked="tritonus" answered="rein kvint"
+
+==== Interval, downward ====
+asked clef=G style=down inversion=0 answer="tritonus"
+note name=e tone=E4/64 place=0 accidental=none
+note name=aiss tone=A#4/70 place=3 accidental=sharp
+button label="vesle sekund" key="V 2"
+button label="stor sekund" key="2"
+button label="vesle ters" key="V 3"
+button label="stor ters" key="3"
+button label="rein kvart" key="4"
+button label="tritonus" key="T"
+button label="rein kvint" key="5"
+button label="vesle sekst" key="V 6"
+button label="stor sekst" key="6"
+button label="vesle septim" key="V 7"
+button label="stor septim" key="7"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=A#4/70 shown=false low=false
+sound at=0.700 tone=E4/64 shown=false low=false
+
+answered right: "tritonus"
+bonus names=["e"] until=4.000
+sound at=1.282 tone=E4/64 shown=false low=false
+sound at=1.282 tone=A#4/70 shown=false low=false
+say at=0.000 text="Bonus,"
+say at=0.990 text="Tritonus."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":5,"style":1,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
+       asked="tritonus" answered="tritonus"
+
+answered wrong: "rein kvint"
+sound at=4.749 tone=A#4/70 shown=false low=false
+sound at=5.299 tone=E4/64 shown=false low=false
+sound at=6.299 tone=A#4/70 shown=false low=false
+sound at=6.849 tone=D#4/63 shown=false low=false
+sound at=7.849 tone=A#4/70 shown=false low=false
+sound at=8.399 tone=E4/64 shown=false low=false
+compare at=4.749 text="rett: tritonus"
+compare at=6.299 text="du svara: rein kvint"
+compare at=7.849 text="rett: tritonus"
+compare at=9.399 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Tritonus."
+say at=6.300 text="Rein kvint."
+say at=7.850 text="Tritonus."
+say at=9.400 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":6,"style":1,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
+       asked="tritonus" answered="rein kvint"
+
+==== Interval, together ====
+asked clef=G style=together inversion=0 answer="rein kvart"
+note name=d tone=D4/62 place=-1 accidental=none
+note name=g tone=G4/67 place=2 accidental=none
+button label="vesle sekund" key="V 2"
+button label="stor sekund" key="2"
+button label="vesle ters" key="V 3"
+button label="stor ters" key="3"
+button label="rein kvart" key="4"
+button label="tritonus" key="T"
+button label="rein kvint" key="5"
+button label="vesle sekst" key="V 6"
+button label="stor sekst" key="6"
+button label="vesle septim" key="V 7"
+button label="stor septim" key="7"
+button label="rein oktav" key="8"
+unlock at=0.100 early="refused"
+sound at=0.150 tone=D4/62 shown=false low=false
+sound at=0.150 tone=G4/67 shown=false low=false
+
+answered right: "rein kvart"
+bonus names=["g"] until=4.000
+sound at=1.282 tone=D4/62 shown=false low=false
+sound at=1.282 tone=G4/67 shown=false low=false
+say at=0.000 text="Du er smart,"
+say at=0.990 text="Rein kvart."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":4,"chosen":4,"style":2,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
+       asked="rein kvart" answered="rein kvart"
+
+answered wrong: "tritonus"
+sound at=4.749 tone=D4/62 shown=false low=false
+sound at=4.749 tone=G4/67 shown=false low=false
+sound at=7.473 tone=D4/62 shown=false low=false
+sound at=7.473 tone=G#4/68 shown=false low=false
+sound at=10.120 tone=D4/62 shown=false low=false
+sound at=10.120 tone=G4/67 shown=false low=false
+compare at=4.749 text="rett: rein kvart"
+compare at=7.473 text="du svara: tritonus"
+compare at=10.120 text="rett: rein kvart"
+compare at=12.845 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Rein kvart."
+say at=7.480 text="Tritonus."
+say at=10.120 text="Rein kvart."
+say at=12.850 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":4,"chosen":5,"style":2,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
+       asked="rein kvart" answered="tritonus"
+
+==== Interval, the notes shown ====
+asked clef=G style=up inversion=0 answer="vesle ters"
+note name=a tone=A4/69 place=3 accidental=none
+note name=c tone=C5/72 place=5 accidental=none
+button label="stor sekund" key="2"
+button label="vesle ters" key="V 3"
+button label="forstørra sekund" key=""
+button label="forminska ters" key=""
+unlock at=0.650 early="refused"
+sound at=0.150 tone=A4/69 shown=false low=false
+sound at=0.700 tone=C5/72 shown=false low=false
+
+answered right: "vesle ters"
+sound at=0.150 tone=A4/69 shown=false low=false
+sound at=0.150 tone=C5/72 shown=false low=false
+say at=0.000 text="Vesle ters."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":2,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,72]}
+       asked="vesle ters" answered="vesle ters"
+
+answered wrong: "forstørra sekund"
+sound none
+say at=0.000 text="Feil!"
+say at=1.910 text="Vesle ters."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":12,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,72]}
+       asked="vesle ters" answered="forstørra sekund"
+
+==== Interval, F clef ====
+asked clef=F style=up inversion=0 answer="rein oktav"
+note name=c tone=C3/48 place=3 accidental=none
+note name=c tone=C4/60 place=10 accidental=none
+button label="vesle sekund" key="V 2"
+button label="stor sekund" key="2"
+button label="vesle ters" key="V 3"
+button label="stor ters" key="3"
+button label="rein kvart" key="4"
+button label="tritonus" key="T"
+button label="rein kvint" key="5"
+button label="vesle sekst" key="V 6"
+button label="stor sekst" key="6"
+button label="vesle septim" key="V 7"
+button label="stor septim" key="7"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=C3/48 shown=false low=false
+sound at=0.700 tone=C4/60 shown=false low=false
+
+answered right: "rein oktav"
+bonus names=["c"] until=4.000
+sound at=0.150 tone=C3/48 shown=false low=false
+sound at=0.150 tone=C4/60 shown=false low=false
+say at=0.000 text="Rein oktav."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":11,"style":0,"root":21,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[48,60]}
+       asked="rein oktav" answered="rein oktav"
+
+answered wrong: "vesle sekund"
+sound at=4.749 tone=C3/48 shown=false low=false
+sound at=5.299 tone=C4/60 shown=false low=false
+sound at=6.299 tone=C3/48 shown=false low=false
+sound at=6.849 tone=C#3/49 shown=false low=false
+sound at=7.849 tone=C3/48 shown=false low=false
+sound at=8.399 tone=C4/60 shown=false low=false
+compare at=4.749 text="rett: rein oktav"
+compare at=6.299 text="du svara: vesle sekund"
+compare at=7.849 text="rett: rein oktav"
+compare at=9.399 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Rein oktav."
+say at=6.300 text="Vesle sekund."
+say at=7.850 text="Rein oktav."
+say at=9.400 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":0,"style":0,"root":21,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[48,60]}
+       asked="rein oktav" answered="vesle sekund"
+
+==== Interval, silent reading ====
+asked clef=G style=up inversion=0 answer="stor septim"
+note name=a tone=A4/69 place=3 accidental=none
+note name=giss tone=G#5/80 place=9 accidental=sharp
+button label="vesle sekund" key="V 2"
+button label="stor sekund" key="2"
+button label="vesle ters" key="V 3"
+button label="stor ters" key="3"
+button label="rein kvart" key="4"
+button label="tritonus" key="T"
+button label="rein kvint" key="5"
+button label="vesle sekst" key="V 6"
+button label="stor sekst" key="6"
+button label="vesle septim" key="V 7"
+button label="stor septim" key="7"
+button label="rein oktav" key="8"
+unlock at=0.000 early="none, open at once"
+sound none
+
+answered right: "stor septim"
+sound at=0.150 tone=A4/69 shown=false low=false
+sound at=0.700 tone=G#5/80 shown=false low=false
+say at=0.000 text="Sublim,"
+say at=0.750 text="Stor septim."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":10,"chosen":10,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,80]}
+       asked="stor septim" answered="stor septim"
+
+answered wrong: "rein oktav"
+sound at=4.749 tone=A4/69 shown=false low=false
+sound at=5.299 tone=G#5/80 shown=false low=false
+sound at=6.299 tone=A4/69 shown=false low=false
+sound at=6.849 tone=A5/81 shown=false low=false
+sound at=7.849 tone=A4/69 shown=false low=false
+sound at=8.399 tone=G#5/80 shown=false low=false
+compare at=4.749 text="rett: stor septim"
+compare at=6.299 text="du svara: rein oktav"
+compare at=7.849 text="rett: stor septim"
+compare at=9.399 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Stor septim."
+say at=6.300 text="Rein oktav."
+say at=7.850 text="Stor septim."
+say at=9.400 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":10,"chosen":11,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,80]}
+       asked="stor septim" answered="rein oktav"
+
+==== Chord, broken ====
+asked clef=G style=up inversion=0 answer="moll"
+note name=d tone=D4/62 place=-1 accidental=none
+note name=f tone=F4/65 place=1 accidental=none
+note name=a tone=A4/69 place=3 accidental=none
+button label="dur" key="1"
+button label="moll" key="2"
+unlock at=0.820 early="refused"
+sound at=0.150 tone=D4/62 shown=false low=false
+sound at=0.510 tone=F4/65 shown=false low=false
+sound at=0.870 tone=A4/69 shown=false low=false
+
+answered right: "moll"
+sound none
+say at=0.000 text="Moll."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":1,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,65,69]}
+       asked="moll" answered="moll"
+
+answered wrong: "dur"
+sound at=4.749 tone=D4/62 shown=false low=false
+sound at=5.109 tone=F4/65 shown=false low=false
+sound at=5.469 tone=A4/69 shown=false low=false
+sound at=7.264 tone=D4/62 shown=false low=false
+sound at=7.624 tone=F#4/66 shown=false low=false
+sound at=7.984 tone=A4/69 shown=false low=false
+sound at=9.780 tone=D4/62 shown=false low=false
+sound at=10.140 tone=F4/65 shown=false low=false
+sound at=10.500 tone=A4/69 shown=false low=false
+compare at=4.749 text="rett: moll"
+compare at=7.264 text="du svara: dur"
+compare at=9.780 text="rett: moll"
+compare at=12.296 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Moll."
+say at=7.270 text="Dur."
+say at=9.790 text="Moll."
+say at=12.300 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":0,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,65,69]}
+       asked="moll" answered="dur"
+
+==== Chord, together ====
+asked clef=G style=together inversion=0 answer="moll"
+note name=g tone=G4/67 place=2 accidental=none
+note name=b tone=A#4/70 place=4 accidental=flat
+note name=d tone=D5/74 place=6 accidental=none
+button label="dur" key="1"
+button label="moll" key="2"
+button label="forminska" key="3"
+button label="forstørra" key="4"
+unlock at=0.100 early="refused"
+sound at=0.150 tone=G4/67 shown=false low=false
+sound at=0.150 tone=A#4/70 shown=false low=false
+sound at=0.150 tone=D5/74 shown=false low=false
+
+answered right: "moll"
+sound none
+say at=0.000 text="Moll."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":1,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,74]}
+       asked="moll" answered="moll"
+
+answered wrong: "forminska"
+sound at=4.749 tone=G4/67 shown=false low=false
+sound at=4.749 tone=A#4/70 shown=false low=false
+sound at=4.749 tone=D5/74 shown=false low=false
+sound at=7.264 tone=G4/67 shown=false low=false
+sound at=7.264 tone=A#4/70 shown=false low=false
+sound at=7.264 tone=C#5/73 shown=false low=false
+sound at=10.042 tone=G4/67 shown=false low=false
+sound at=10.042 tone=A#4/70 shown=false low=false
+sound at=10.042 tone=D5/74 shown=false low=false
+compare at=4.749 text="rett: moll"
+compare at=7.264 text="du svara: forminska"
+compare at=10.042 text="rett: moll"
+compare at=12.558 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Moll."
+say at=7.270 text="Forminska."
+say at=10.050 text="Moll."
+say at=12.560 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":2,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,74]}
+       asked="moll" answered="forminska"
+
+==== Chord, inverted ====
+asked clef=G style=together inversion=1 answer="forstørra"
+note name=h tone=B4/71 place=4 accidental=none
+note name=diss tone=D#5/75 place=6 accidental=sharp
+note name=g tone=G5/79 place=9 accidental=none
+button label="dur" key="1"
+button label="moll" key="2"
+button label="forminska" key="3"
+button label="forstørra" key="4"
+unlock at=0.100 early="refused"
+sound at=0.150 tone=B4/71 shown=false low=false
+sound at=0.150 tone=D#5/75 shown=false low=false
+sound at=0.150 tone=G5/79 shown=false low=false
+
+answered right: "forstørra"
+bonus names=["g"] until=4.000
+sound none
+say at=0.000 text="Forstørra."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":3,"style":2,"root":34,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
+       asked="forstørra" answered="forstørra"
+
+answered wrong: "dur"
+sound at=4.749 tone=B4/71 shown=false low=false
+sound at=4.749 tone=D#5/75 shown=false low=false
+sound at=4.749 tone=G5/79 shown=false low=false
+sound at=7.317 tone=B4/71 shown=false low=false
+sound at=7.317 tone=D5/74 shown=false low=false
+sound at=7.317 tone=G5/79 shown=false low=false
+sound at=9.833 tone=B4/71 shown=false low=false
+sound at=9.833 tone=D#5/75 shown=false low=false
+sound at=9.833 tone=G5/79 shown=false low=false
+compare at=4.749 text="rett: forstørra"
+compare at=7.317 text="du svara: dur"
+compare at=9.833 text="rett: forstørra"
+compare at=12.401 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Forstørra."
+say at=7.320 text="Dur."
+say at=9.840 text="Forstørra."
+say at=12.410 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":0,"style":2,"root":34,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
+       asked="forstørra" answered="dur"
+
+==== Scale, upward ====
+asked clef=G style=up inversion=0 answer="melodisk moll"
+note name=c tone=C4/60 place=-2 accidental=none
+note name=d tone=D4/62 place=-1 accidental=none
+note name=ess tone=D#4/63 place=0 accidental=flat
+note name=f tone=F4/65 place=1 accidental=none
+note name=g tone=G4/67 place=2 accidental=none
+note name=a tone=A4/69 place=3 accidental=none
+note name=h tone=B4/71 place=4 accidental=none
+note name=c tone=C5/72 place=5 accidental=none
+button label="dur" key="1"
+button label="naturleg moll" key="2"
+button label="harmonisk moll" key="3"
+button label="melodisk moll" key="4"
+unlock at=2.200 early="refused"
+sound at=0.150 tone=C4/60 shown=false low=false
+sound at=0.450 tone=D4/62 shown=false low=false
+sound at=0.750 tone=D#4/63 shown=false low=false
+sound at=1.050 tone=F4/65 shown=false low=false
+sound at=1.350 tone=G4/67 shown=false low=false
+sound at=1.650 tone=A4/69 shown=false low=false
+sound at=1.950 tone=B4/71 shown=false low=false
+sound at=2.250 tone=C5/72 shown=false low=false
+
+answered right: "melodisk moll"
+sound none
+say at=0.000 text="Melodisk moll."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":3,"chosen":3,"style":0,"root":28,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[60,62,63,65,67,69,71,72]}
+       asked="melodisk moll" answered="melodisk moll"
+
+answered wrong: "dur"
+sound at=4.749 tone=C4/60 shown=false low=false
+sound at=5.049 tone=D4/62 shown=false low=false
+sound at=5.349 tone=D#4/63 shown=false low=false
+sound at=5.649 tone=F4/65 shown=false low=false
+sound at=5.949 tone=G4/67 shown=false low=false
+sound at=6.249 tone=A4/69 shown=false low=false
+sound at=6.549 tone=B4/71 shown=false low=false
+sound at=6.849 tone=C5/72 shown=false low=false
+sound at=7.849 tone=C4/60 shown=false low=false
+sound at=8.149 tone=D4/62 shown=false low=false
+sound at=8.449 tone=E4/64 shown=false low=false
+sound at=8.749 tone=F4/65 shown=false low=false
+sound at=9.049 tone=G4/67 shown=false low=false
+sound at=9.349 tone=A4/69 shown=false low=false
+sound at=9.649 tone=B4/71 shown=false low=false
+sound at=9.949 tone=C5/72 shown=false low=false
+sound at=10.949 tone=C4/60 shown=false low=false
+sound at=11.249 tone=D4/62 shown=false low=false
+sound at=11.549 tone=D#4/63 shown=false low=false
+sound at=11.849 tone=F4/65 shown=false low=false
+sound at=12.149 tone=G4/67 shown=false low=false
+sound at=12.449 tone=A4/69 shown=false low=false
+sound at=12.749 tone=B4/71 shown=false low=false
+sound at=13.049 tone=C5/72 shown=false low=false
+compare at=4.749 text="rett: melodisk moll"
+compare at=7.849 text="du svara: dur"
+compare at=10.949 text="rett: melodisk moll"
+compare at=14.049 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Melodisk moll."
+say at=7.850 text="Dur."
+say at=10.950 text="Melodisk moll."
+say at=14.050 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":3,"chosen":0,"style":0,"root":28,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[60,62,63,65,67,69,71,72]}
+       asked="melodisk moll" answered="dur"
+
+==== Scale, downward ====
+asked clef=G style=down inversion=0 answer="mollpentaton"
+note name=g tone=G4/67 place=2 accidental=none
+note name=b tone=A#4/70 place=4 accidental=flat
+note name=c tone=C5/72 place=5 accidental=none
+note name=d tone=D5/74 place=6 accidental=none
+note name=f tone=F5/77 place=8 accidental=none
+note name=g tone=G5/79 place=9 accidental=none
+button label="dur" key="1"
+button label="naturleg moll" key="2"
+button label="harmonisk moll" key="3"
+button label="melodisk moll" key="4"
+button label="dorisk" key="5"
+button label="frygisk" key="6"
+button label="lydisk" key="7"
+button label="miksolydisk" key="8"
+button label="lokrisk" key="9"
+button label="durpentaton" key="0"
+button label="mollpentaton" key=""
+unlock at=1.600 early="refused"
+sound at=0.150 tone=G5/79 shown=false low=false
+sound at=0.450 tone=F5/77 shown=false low=false
+sound at=0.750 tone=D5/74 shown=false low=false
+sound at=1.050 tone=C5/72 shown=false low=false
+sound at=1.350 tone=A#4/70 shown=false low=false
+sound at=1.650 tone=G4/67 shown=false low=false
+
+answered right: "mollpentaton"
+sound none
+say at=0.000 text="Mollpentaton."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":10,"chosen":10,"style":1,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,72,74,77,79]}
+       asked="mollpentaton" answered="mollpentaton"
+
+answered wrong: "dur"
+sound at=4.749 tone=G5/79 shown=false low=false
+sound at=5.049 tone=F5/77 shown=false low=false
+sound at=5.349 tone=D5/74 shown=false low=false
+sound at=5.649 tone=C5/72 shown=false low=false
+sound at=5.949 tone=A#4/70 shown=false low=false
+sound at=6.249 tone=G4/67 shown=false low=false
+sound at=7.369 tone=G5/79 shown=false low=false
+sound at=7.669 tone=F#5/78 shown=false low=false
+sound at=7.969 tone=E5/76 shown=false low=false
+sound at=8.269 tone=D5/74 shown=false low=false
+sound at=8.569 tone=C5/72 shown=false low=false
+sound at=8.869 tone=B4/71 shown=false low=false
+sound at=9.169 tone=A4/69 shown=false low=false
+sound at=9.469 tone=G4/67 shown=false low=false
+sound at=10.469 tone=G5/79 shown=false low=false
+sound at=10.769 tone=F5/77 shown=false low=false
+sound at=11.069 tone=D5/74 shown=false low=false
+sound at=11.369 tone=C5/72 shown=false low=false
+sound at=11.669 tone=A#4/70 shown=false low=false
+sound at=11.969 tone=G4/67 shown=false low=false
+compare at=4.749 text="rett: mollpentaton"
+compare at=7.369 text="du svara: dur"
+compare at=10.469 text="rett: mollpentaton"
+compare at=13.089 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Mollpentaton."
+say at=7.370 text="Dur."
+say at=10.470 text="Mollpentaton."
+say at=13.090 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":10,"chosen":0,"style":1,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,72,74,77,79]}
+       asked="mollpentaton" answered="dur"
+
+==== Degree 4, home downward ====
+asked clef=G style=up inversion=0 answer="G"
+note name=d tone=D4/62 place=-1 accidental=none
+note name=g tone=G4/67 place=2 accidental=none
+button label="D" key="1"
+button label="E" key="2"
+button label="Fiss" key="3"
+button label="G" key="4"
+button label="A" key="5"
+button label="H" key="6"
+button label="Ciss" key="7"
+unlock at=3.500 early="refused"
+sound at=0.150 tone=D3/50 shown=true low=true
+sound at=0.150 tone=D4/62 shown=true low=false
+sound at=0.150 tone=F#4/66 shown=true low=false
+sound at=0.150 tone=A4/69 shown=true low=false
+sound at=0.900 tone=G3/55 shown=true low=true
+sound at=0.900 tone=D4/62 shown=true low=false
+sound at=0.900 tone=G4/67 shown=true low=false
+sound at=0.900 tone=B4/71 shown=true low=false
+sound at=1.650 tone=A3/57 shown=true low=true
+sound at=1.650 tone=C#4/61 shown=true low=true
+sound at=1.650 tone=E4/64 shown=true low=false
+sound at=1.650 tone=A4/69 shown=true low=false
+sound at=2.400 tone=D3/50 shown=true low=true
+sound at=2.400 tone=D4/62 shown=true low=false
+sound at=2.400 tone=F#4/66 shown=true low=false
+sound at=2.400 tone=A4/69 shown=true low=false
+sound at=3.550 tone=G4/67 shown=false low=false
+
+answered right: "G"
+sound at=0.150 tone=G4/67 shown=false low=false
+sound at=0.650 tone=F#4/66 shown=false low=false
+sound at=1.150 tone=E4/64 shown=false low=false
+sound at=1.650 tone=D4/62 shown=false low=false
+say at=0.150 text="G."
+say at=0.650 text="Fiss."
+say at=1.150 text="E."
+say at=1.650 text="D."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":3,"chosen":3,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
+       asked="degree 4" answered="degree 4"
+
+answered wrong: "A"
+sound at=4.749 tone=A4/69 shown=false low=false
+sound at=5.249 tone=B4/71 shown=false low=false
+sound at=5.749 tone=C#5/73 shown=false low=false
+sound at=6.249 tone=D5/74 shown=false low=false
+sound at=7.249 tone=G4/67 shown=false low=false
+sound at=7.749 tone=F#4/66 shown=false low=false
+sound at=8.249 tone=E4/64 shown=false low=false
+sound at=8.749 tone=D4/62 shown=false low=false
+compare at=4.749 text="du svara: A"
+compare at=7.249 text="rett: G"
+compare at=9.749 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="A."
+say at=5.250 text="H."
+say at=5.750 text="Ciss."
+say at=6.250 text="D."
+say at=7.250 text="G."
+say at=7.750 text="Fiss."
+say at=8.250 text="E."
+say at=8.750 text="D."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":3,"chosen":4,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
+       asked="degree 4" answered="degree 5"
+
+==== Degree 5, home upward ====
+asked clef=G style=up inversion=0 answer="H"
+note name=e tone=E4/64 place=0 accidental=none
+note name=h tone=B4/71 place=4 accidental=none
+button label="E" key="1"
+button label="Fiss" key="2"
+button label="Giss" key="3"
+button label="A" key="4"
+button label="H" key="5"
+button label="Ciss" key="6"
+button label="Diss" key="7"
+unlock at=3.500 early="refused"
+sound at=0.150 tone=E3/52 shown=true low=true
+sound at=0.150 tone=E4/64 shown=true low=false
+sound at=0.150 tone=G#4/68 shown=true low=false
+sound at=0.150 tone=B4/71 shown=true low=false
+sound at=0.900 tone=A3/57 shown=true low=true
+sound at=0.900 tone=E4/64 shown=true low=false
+sound at=0.900 tone=A4/69 shown=true low=false
+sound at=0.900 tone=C#4/61 shown=true low=true
+sound at=1.650 tone=B3/59 shown=true low=true
+sound at=1.650 tone=D#4/63 shown=true low=true
+sound at=1.650 tone=F#4/66 shown=true low=false
+sound at=1.650 tone=B4/71 shown=true low=false
+sound at=2.400 tone=E3/52 shown=true low=true
+sound at=2.400 tone=E4/64 shown=true low=false
+sound at=2.400 tone=G#4/68 shown=true low=false
+sound at=2.400 tone=B4/71 shown=true low=false
+sound at=3.550 tone=B4/71 shown=false low=false
+
+answered right: "H"
+sound at=0.150 tone=B4/71 shown=false low=false
+sound at=0.650 tone=C#5/73 shown=false low=false
+sound at=1.150 tone=D#5/75 shown=false low=false
+sound at=1.650 tone=E5/76 shown=false low=false
+say at=0.150 text="H."
+say at=0.650 text="Ciss."
+say at=1.150 text="Diss."
+say at=1.650 text="E."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":4,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,71]}
+       asked="degree 5" answered="degree 5"
+
+answered wrong: "Ciss"
+sound at=4.749 tone=C#4/61 shown=false low=false
+sound at=5.249 tone=D#4/63 shown=false low=false
+sound at=5.749 tone=E4/64 shown=false low=false
+sound at=6.749 tone=B4/71 shown=false low=false
+sound at=7.249 tone=C#5/73 shown=false low=false
+sound at=7.749 tone=D#5/75 shown=false low=false
+sound at=8.249 tone=E5/76 shown=false low=false
+compare at=4.749 text="du svara: Ciss"
+compare at=6.749 text="rett: H"
+compare at=9.249 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Ciss."
+say at=5.250 text="Diss."
+say at=5.750 text="E."
+say at=6.750 text="H."
+say at=7.250 text="Ciss."
+say at=7.750 text="Diss."
+say at=8.250 text="E."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":5,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,71]}
+       asked="degree 5" answered="degree 6"
+
+==== Circle, heard, a minor key ====
+asked clef=G style=up inversion=0 answer="g"
+note name=f tone=F4/65 place=1 accidental=none
+note name=g tone=G4/67 place=2 accidental=none
+button label="F" key=""
+button label="g" key=""
+button label="a" key=""
+button label="B" key=""
+button label="C" key=""
+button label="d" key=""
+unlock at=6.350 early="refused"
+sound at=0.150 tone=F3/53 shown=true low=true
+sound at=0.150 tone=F4/65 shown=true low=false
+sound at=0.150 tone=A4/69 shown=true low=false
+sound at=0.150 tone=C4/60 shown=true low=true
+sound at=0.900 tone=A#3/58 shown=true low=true
+sound at=0.900 tone=F4/65 shown=true low=false
+sound at=0.900 tone=A#4/70 shown=true low=false
+sound at=0.900 tone=D4/62 shown=true low=true
+sound at=1.650 tone=C4/60 shown=true low=true
+sound at=1.650 tone=E4/64 shown=true low=true
+sound at=1.650 tone=G4/67 shown=true low=false
+sound at=2.400 tone=F3/53 shown=true low=true
+sound at=2.400 tone=F4/65 shown=true low=false
+sound at=2.400 tone=A4/69 shown=true low=false
+sound at=2.400 tone=C4/60 shown=true low=true
+sound at=4.150 tone=G3/55 shown=false low=true
+sound at=4.150 tone=G4/67 shown=false low=false
+sound at=4.150 tone=A#4/70 shown=false low=false
+sound at=4.150 tone=D4/62 shown=false low=true
+sound at=4.900 tone=C4/60 shown=false low=true
+sound at=4.900 tone=G4/67 shown=false low=false
+sound at=4.900 tone=D#4/63 shown=false low=true
+sound at=5.650 tone=D4/62 shown=false low=true
+sound at=5.650 tone=F#4/66 shown=false low=true
+sound at=5.650 tone=A4/69 shown=false low=false
+sound at=6.400 tone=G3/55 shown=false low=true
+sound at=6.400 tone=G4/67 shown=false low=false
+sound at=6.400 tone=A#4/70 shown=false low=false
+sound at=6.400 tone=D4/62 shown=false low=true
+
+answered right: "g"
+sound at=0.150 tone=G3/55 shown=true low=true
+sound at=0.150 tone=G4/67 shown=true low=false
+sound at=0.150 tone=A#4/70 shown=true low=false
+sound at=0.150 tone=D4/62 shown=true low=true
+say at=0.150 text="G."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":1,"chosen":1,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,67]}
+       asked="degree 2" answered="degree 2"
+
+answered wrong: "a"
+sound at=4.749 tone=A3/57 shown=true low=true
+sound at=4.749 tone=A4/69 shown=true low=false
+sound at=4.749 tone=C4/60 shown=true low=true
+sound at=4.749 tone=E4/64 shown=true low=true
+sound at=5.499 tone=D4/62 shown=true low=true
+sound at=5.499 tone=A4/69 shown=true low=false
+sound at=5.499 tone=F4/65 shown=true low=true
+sound at=6.249 tone=E4/64 shown=true low=true
+sound at=6.249 tone=G#4/68 shown=true low=true
+sound at=6.249 tone=B4/71 shown=true low=false
+sound at=6.999 tone=A3/57 shown=true low=true
+sound at=6.999 tone=A4/69 shown=true low=false
+sound at=6.999 tone=C4/60 shown=true low=true
+sound at=6.999 tone=E4/64 shown=true low=true
+sound at=9.149 tone=G3/55 shown=true low=true
+sound at=9.149 tone=G4/67 shown=true low=false
+sound at=9.149 tone=A#4/70 shown=true low=false
+sound at=9.149 tone=D4/62 shown=true low=true
+sound at=9.899 tone=C4/60 shown=true low=true
+sound at=9.899 tone=G4/67 shown=true low=false
+sound at=9.899 tone=D#4/63 shown=true low=true
+sound at=10.649 tone=D4/62 shown=true low=true
+sound at=10.649 tone=F#4/66 shown=true low=true
+sound at=10.649 tone=A4/69 shown=true low=false
+sound at=11.399 tone=G3/55 shown=true low=true
+sound at=11.399 tone=G4/67 shown=true low=false
+sound at=11.399 tone=A#4/70 shown=true low=false
+sound at=11.399 tone=D4/62 shown=true low=true
+compare at=4.749 text="du svara: a"
+compare at=9.149 text="rett: g"
+compare at=12.549 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":1,"chosen":2,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,67]}
+       asked="degree 2" answered="degree 3"
+
+==== Circle, read, a major key ====
+asked clef=G style=up inversion=0 answer="E"
+note name=a tone=A4/69 place=3 accidental=none
+note name=e tone=E4/64 place=0 accidental=none
+button label="A" key=""
+button label="h" key=""
+button label="ciss" key=""
+button label="D" key=""
+button label="E" key=""
+button label="fiss" key=""
+unlock at=0.100 early="refused"
+sound none
+
+answered right: "E"
+sound at=0.150 tone=E3/52 shown=true low=true
+sound at=0.150 tone=E4/64 shown=true low=false
+sound at=0.150 tone=G#4/68 shown=true low=false
+sound at=0.150 tone=B4/71 shown=true low=false
+say at=0.150 text="E."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":4,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,64]}
+       asked="degree 5" answered="degree 5"
+
+answered wrong: "fiss"
+sound at=4.749 tone=F#3/54 shown=true low=true
+sound at=4.749 tone=F#4/66 shown=true low=false
+sound at=4.749 tone=A4/69 shown=true low=false
+sound at=4.749 tone=C#4/61 shown=true low=true
+sound at=5.499 tone=B3/59 shown=true low=true
+sound at=5.499 tone=F#4/66 shown=true low=false
+sound at=5.499 tone=B4/71 shown=true low=false
+sound at=5.499 tone=D4/62 shown=true low=true
+sound at=6.249 tone=C#4/61 shown=true low=true
+sound at=6.249 tone=F4/65 shown=true low=true
+sound at=6.249 tone=G#4/68 shown=true low=false
+sound at=6.999 tone=F#3/54 shown=true low=true
+sound at=6.999 tone=F#4/66 shown=true low=false
+sound at=6.999 tone=A4/69 shown=true low=false
+sound at=6.999 tone=C#4/61 shown=true low=true
+sound at=9.149 tone=E3/52 shown=true low=true
+sound at=9.149 tone=E4/64 shown=true low=false
+sound at=9.149 tone=G#4/68 shown=true low=false
+sound at=9.149 tone=B4/71 shown=true low=false
+sound at=9.899 tone=A3/57 shown=true low=true
+sound at=9.899 tone=E4/64 shown=true low=false
+sound at=9.899 tone=A4/69 shown=true low=false
+sound at=9.899 tone=C#4/61 shown=true low=true
+sound at=10.649 tone=B3/59 shown=true low=true
+sound at=10.649 tone=D#4/63 shown=true low=true
+sound at=10.649 tone=F#4/66 shown=true low=false
+sound at=10.649 tone=B4/71 shown=true low=false
+sound at=11.399 tone=E3/52 shown=true low=true
+sound at=11.399 tone=E4/64 shown=true low=false
+sound at=11.399 tone=G#4/68 shown=true low=false
+sound at=11.399 tone=B4/71 shown=true low=false
+compare at=4.749 text="du svara: fiss"
+compare at=9.149 text="rett: E"
+compare at=12.549 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":5,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,64]}
+       asked="degree 5" answered="degree 6"
+
+==== Review card, F clef ====
+asked clef=F style=up inversion=0 answer="rein kvint"
+note name=f tone=F2/41 place=-1 accidental=none
+note name=c tone=C3/48 place=3 accidental=none
+button label="stor ters" key="3"
+button label="rein kvart" key="4"
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=F2/41 shown=false low=false
+sound at=0.700 tone=C3/48 shown=false low=false
+
+answered right: "rein kvint"
+bonus names=["c"] until=4.000
+sound at=0.994 tone=F2/41 shown=false low=false
+sound at=0.994 tone=C3/48 shown=false low=false
+say at=0.000 text="Fint,"
+say at=0.700 text="Rein kvint."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":17,"millis":2500,"replays":0,"source":"repetisjon","device":"(this build's)","midi":[41,48]}
+       asked="rein kvint" answered="rein kvint"
+
+answered wrong: "rein oktav"
+sound at=4.749 tone=F2/41 shown=false low=false
+sound at=5.299 tone=C3/48 shown=false low=false
+sound at=6.299 tone=F2/41 shown=false low=false
+sound at=6.849 tone=F3/53 shown=false low=false
+sound at=7.849 tone=F2/41 shown=false low=false
+sound at=8.399 tone=C3/48 shown=false low=false
+compare at=4.749 text="rett: rein kvint"
+compare at=6.299 text="du svara: rein oktav"
+compare at=7.849 text="rett: rein kvint"
+compare at=9.399 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Rein kvint."
+say at=6.300 text="Rein oktav."
+say at=7.850 text="Rein kvint."
+say at=9.400 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":11,"style":0,"root":17,"millis":2500,"replays":0,"source":"repetisjon","device":"(this build's)","midi":[41,48]}
+       asked="rein kvint" answered="rein oktav"
+
+==== Spel, level 1 ====
+asked clef=G style=up inversion=0 answer="rein oktav"
+note name=a tone=A4/69 place=3 accidental=none
+note name=a tone=A5/81 place=10 accidental=none
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=A4/69 shown=false low=false
+sound at=0.700 tone=A5/81 shown=false low=false
+
+answered right: "rein oktav"
+bonus names=["a"] until=4.000
+sound at=0.150 tone=A4/69 shown=false low=false
+sound at=0.150 tone=A5/81 shown=false low=false
+say at=0.000 text="Rein oktav."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":11,"style":0,"root":33,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[69,81]}
+       asked="rein oktav" answered="rein oktav"
+
+answered wrong: "rein kvint"
+sound at=4.749 tone=A4/69 shown=false low=false
+sound at=5.299 tone=A5/81 shown=false low=false
+sound at=6.299 tone=A4/69 shown=false low=false
+sound at=6.849 tone=E5/76 shown=false low=false
+sound at=7.849 tone=A4/69 shown=false low=false
+sound at=8.399 tone=A5/81 shown=false low=false
+compare at=4.749 text="rett: rein oktav"
+compare at=6.299 text="du svara: rein kvint"
+compare at=7.849 text="rett: rein oktav"
+compare at=9.399 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Rein oktav."
+say at=6.300 text="Rein kvint."
+say at=7.850 text="Rein oktav."
+say at=9.400 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":6,"style":0,"root":33,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[69,81]}
+       asked="rein oktav" answered="rein kvint"
+
+==== Spel, level 6, downward ====
+asked clef=F style=down inversion=0 answer="vesle ters"
+note name=f tone=F3/53 place=6 accidental=none
+note name=ass tone=G#3/56 place=8 accidental=flat
+button label="vesle sekund" key="V 2"
+button label="stor sekund" key="2"
+button label="vesle ters" key="V 3"
+button label="stor ters" key="3"
+button label="rein kvart" key="4"
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=G#3/56 shown=false low=false
+sound at=0.700 tone=F3/53 shown=false low=false
+
+answered right: "vesle ters"
+bonus names=["f"] until=2.800
+sound at=0.150 tone=F3/53 shown=false low=false
+sound at=0.150 tone=G#3/56 shown=false low=false
+say at=0.000 text="Vesle ters."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":2,"style":1,"root":24,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[53,56]}
+       asked="vesle ters" answered="vesle ters"
+
+answered wrong: "stor ters"
+sound at=4.749 tone=G#3/56 shown=false low=false
+sound at=5.299 tone=F3/53 shown=false low=false
+sound at=6.299 tone=G#3/56 shown=false low=false
+sound at=6.849 tone=E3/52 shown=false low=false
+sound at=7.849 tone=G#3/56 shown=false low=false
+sound at=8.399 tone=F3/53 shown=false low=false
+compare at=4.749 text="rett: vesle ters"
+compare at=6.299 text="du svara: stor ters"
+compare at=7.849 text="rett: vesle ters"
+compare at=9.399 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="Vesle ters."
+say at=6.300 text="Stor ters."
+say at=7.850 text="Vesle ters."
+say at=9.400 text="Ikkje sant?"
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":3,"style":1,"root":24,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[53,56]}
+       asked="vesle ters" answered="stor ters"
+
+==== Spel, up to level 2 ====
+asked clef=G style=up inversion=0 answer="rein kvint"
+note name=c tone=C4/60 place=-2 accidental=none
+note name=g tone=G4/67 place=2 accidental=none
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=C4/60 shown=false low=false
+sound at=0.700 tone=G4/67 shown=false low=false
+
+answered right: "rein kvint"
+bonus names=["g"] until=3.760
+sound at=0.994 tone=C4/60 shown=false low=false
+sound at=0.994 tone=G4/67 shown=false low=false
+sound at=13.400 tone=C4/60 shown=false low=false
+sound at=13.950 tone=E4/64 shown=false low=false
+say at=0.000 text="Fint,"
+say at=0.700 text="Rein kvint."
+say at=4.050 text="Dette klarar du."
+say at=6.690 text="Nytt intervall. Stor ters. Lytt godt."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":28,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[60,67]}
+       asked="rein kvint" answered="rein kvint"
+
+==== Spel, out of time ====
+asked clef=G style=up inversion=0 answer="rein oktav"
+note name=c tone=C4/60 place=-2 accidental=none
+note name=c tone=C5/72 place=5 accidental=none
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=C4/60 shown=false low=false
+sound at=0.700 tone=C5/72 shown=false low=false
+deadline at=7.650
+
+answered nothing in time
+sound at=2.035 tone=C4/60 shown=false low=false
+sound at=2.585 tone=C5/72 shown=false low=false
+say at=0.000 text="Kjapp deg!"
+say at=2.040 text="Rein oktav."
+next at=when asked for
+record none
+
+==== Vekeprøve, question 1 of 3 ====
+asked clef=G style=up inversion=0 answer="stor ters"
+note name=g tone=G4/67 place=2 accidental=none
+note name=h tone=B4/71 place=4 accidental=none
+button label="stor ters" key="3"
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=G4/67 shown=false low=false
+sound at=0.700 tone=B4/71 shown=false low=false
+
+answered right: "stor ters"
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":3,"chosen":3,"style":0,"root":32,"millis":2500,"replays":0,"source":"weeklyTest","device":"(this build's)","midi":[67,71]}
+       asked="stor ters" answered="stor ters"
+
+==== Vekeprøve, question 2 of 3 ====
+asked clef=G style=up inversion=0 answer="rein kvint"
+note name=f tone=F4/65 place=1 accidental=none
+note name=c tone=C5/72 place=5 accidental=none
+button label="stor ters" key="3"
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=F4/65 shown=false low=false
+sound at=0.700 tone=C5/72 shown=false low=false
+
+answered wrong: "rein oktav"
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":11,"style":0,"root":31,"millis":2500,"replays":0,"source":"weeklyTest","device":"(this build's)","midi":[65,72]}
+       asked="rein kvint" answered="rein oktav"
+
+==== Vekeprøve, question 3 of 3 ====
+asked clef=G style=up inversion=0 answer="rein oktav"
+note name=f tone=F4/65 place=1 accidental=none
+note name=f tone=F5/77 place=8 accidental=none
+button label="stor ters" key="3"
+button label="rein kvint" key="5"
+button label="rein oktav" key="8"
+unlock at=0.650 early="refused"
+sound at=0.150 tone=F4/65 shown=false low=false
+sound at=0.700 tone=F5/77 shown=false low=false
+
+answered right: "rein oktav"
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":11,"style":0,"root":31,"millis":2500,"replays":0,"source":"weeklyTest","device":"(this build's)","midi":[65,77]}
+       asked="rein oktav" answered="rein oktav"
+result right=2 total=3
