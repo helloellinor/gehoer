@@ -182,7 +182,7 @@ func (g *Game) drawPiano() { g.piano.surface.Draw(g.pianoRect()) }
 // it is there to be seen more than played.
 func (g *Game) pianoRect() rl.Rectangle {
 	if look.Touch {
-		return g.phone().pianoView
+		return g.phoneLayoutNow().pianoView
 	}
 	// wide, centred on the window, and between the staff above and the
 	// answers below with the same room on both sides: more than the

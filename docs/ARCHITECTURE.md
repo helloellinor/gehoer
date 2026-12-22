@@ -89,7 +89,7 @@ The screens:
 
     draw.go            the exercise screen
     exercisebuttons.go   the answer and control buttons
-    menuheader.go, badges.go   the header and its chips
+    menuheader.go, chips.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
                        (the home screen's Mac row: internal/menus)
     medals.go          the record medals are won by, counted as

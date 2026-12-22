@@ -68,10 +68,10 @@ type tone struct {
 }
 
 type question struct {
-	choice int    // position in lesson.Choices
-	tones  []tone // lowest first, ascending: the root first unless inverted
-	root   int    // the root's diatonic step
-	inv    int    // a chord's inversion: how many of its lowest tones went up an octave
+	choice    int    // position in lesson.Choices
+	tones     []tone // lowest first, ascending: the root first unless inverted
+	root      int    // the root's diatonic step
+	inversion int    // a chord's inversion: how many of its lowest tones went up an octave
 }
 
 func (g *Game) shapeOf(choice int) drill.Shape {
@@ -171,13 +171,13 @@ func (g *Game) shapeTones(c int) []tone {
 	if g.kind == drill.KindDegree {
 		return g.degreeTones(c, g.q.root)
 	}
-	if g.style == drill.StyleDown && g.q.inv == 0 && len(g.q.tones) > 0 {
+	if g.style == drill.StyleDown && g.q.inversion == 0 && len(g.q.tones) > 0 {
 		// falling: from the same first tone, the top (Sak 178)
 		return tonesFromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
 	}
 	t, _ := tonesOf(g.shapeOf(c), g.q.root)
-	if g.q.inv > 0 {
-		t = invert(t, g.q.inv)
+	if g.q.inversion > 0 {
+		t = invert(t, g.q.inversion)
 		// on the same octave as the question's own
 		if d := g.q.tones[0].midi - t[0].midi; d >= 12 || d <= -12 {
 			for i := range t {
@@ -246,9 +246,9 @@ func (g *Game) askOn(choice, root int) {
 		}
 	}
 
-	g.q = question{choice: choice, tones: played, root: tones[0].diatonic, inv: inv}
+	g.q = question{choice: choice, tones: played, root: tones[0].diatonic, inversion: inv}
 	g.answered = false
-	g.minorKey = false
+	g.minorPending = false
 	g.asked++
 	g.replays = 0
 	g.bonus = bonus{}

@@ -258,7 +258,7 @@ func (g *Game) countMastery(k drill.Kind, shape int, bass, right bool) {
 	// in Rått's mood, dancing, in the medal's own colour
 	st := voice.Style{Color: r.colour, Size: 48, Level: 3}
 	g.speak("Ny medalje!", st, func() {
-		c := g.juice.flashC
+		c := g.juice.flashCentre
 		colours := []rl.Color{r.colour, look.Shade(r.colour, 1.3),
 			look.Star}
 		g.burstWith(c.X, c.Y, 32, colours, look.Seconds(), g.Twinkle)

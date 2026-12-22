@@ -37,7 +37,7 @@ var resting atomic.Bool
 // differs from the one the rest began with (screenPrint) the window is
 // awake again for a second. The game's timers run on those looks too.
 func loop(frame func()) {
-	if !canRest {
+	if !canIdle {
 		for !rl.WindowShouldClose() {
 			frame()
 		}

@@ -63,7 +63,7 @@ func (f menuFrame) AreaFrom(top float32) rl.Rectangle {
 
 // TopBar is the header panel with no direction button (header).
 func (f menuFrame) TopBar() menus.Bar {
-	h := header(false)
+	h := headerLayoutFor(false)
 	return menus.Bar{Panel: h.panel, Corners: h.corners,
 		Back: h.back.Rect, Stars: h.stars.Rect}
 }

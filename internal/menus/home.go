@@ -111,7 +111,7 @@ func (p *Home) Buttons() []control.Button {
 	var cards []control.Button
 	if look.Touch {
 		// all on one screen under the header, out to the edges
-		top, left = p.top(), margin2
+		top, left = p.top(), sideMargin
 		colGap, gap = look.Pad, look.Pad
 		area := p.area()
 		left = area.X
@@ -136,8 +136,8 @@ func (p *Home) Buttons() []control.Button {
 	return cards
 }
 
-// margin2 is a second margin, as wide as look.Pad (game's margin2).
-const margin2 = 24
+// sideMargin is a second margin, as wide as look.Pad (game's sideMargin).
+const sideMargin = 24
 
 // drawGroupHeader is a group's home's header: its title and the way
 // back, as a menu page has them.

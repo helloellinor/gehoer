@@ -27,7 +27,7 @@ func FitScreen() {
 	}
 	if look.Touch {
 		// in the top left corner, its outer corner alongside the screen's
-		backButton = header(false).back
+		backButton = headerLayoutFor(false).back
 		backButton.OnPanel = false
 	} else {
 		backButton = control.Button{} // the Mac has none: Escape goes back, and the corner is the title's
@@ -98,13 +98,13 @@ type headerLayout struct {
 	titleX, titleY float32
 }
 
-// margin2 is a second margin, as wide as look.Pad.
-const margin2 = 24
+// sideMargin is the phone's margin at the sides, as wide as look.Pad.
+const sideMargin = 24
 
 // The header's title, and the room kept under it for one more line: how
 // tall that line is, and the gap over it. No page has such a line now,
 // but the title and what is under it are placed as if it were there.
-const titleSize, subSize, titleGap = 32, 20, 8
+const titleSize, subtitleSize, titleGap = 32, 20, 8
 
 // menuTitleSize is a menu page's title: it takes the room under it too.
 const menuTitleSize = labelSize * look.MinorSixth // a minor sixth: 44.4
@@ -119,8 +119,8 @@ func headTitleSize() float32 {
 
 // How the page drawn last has its header (pages, screens.go).
 var (
-	headerNoSub bool // no room is kept for a line under the title
-	headerBig   bool // a menu page: the title is larger
+	headerNoSubtitle bool // no room is kept for a line under the title
+	headerBig        bool // a menu page: the title is larger
 )
 
 // headerH is the height of the header panel lying down.
@@ -140,8 +140,9 @@ func cutout() (rl.Rectangle, bool) {
 	return rl.NewRectangle((c[0]-offset.X)/scale-look.Pad, (c[1]-offset.Y)/scale-look.Pad, (c[2]-c[0])/scale+2*look.Pad, (c[3]-c[1])/scale+2*look.Pad), true
 }
 
-// clear narrows r so it keeps out of the camera hole, from the side the hole is on.
-func clear(r rl.Rectangle) rl.Rectangle {
+// avoidCutout narrows r so it keeps out of the camera hole, from the
+// side the hole is on.
+func avoidCutout(r rl.Rectangle) rl.Rectangle {
 	c, ok := cutout()
 	if !ok || !rl.CheckCollisionRecs(r, c) {
 		return r
@@ -159,11 +160,11 @@ func clear(r rl.Rectangle) rl.Rectangle {
 	return r
 }
 
-// header lays out the top panel. Upright, the camera hole sits in the top
-// edge between the two corner buttons, and the title has a row below them.
-// header lays out the top panel; withMode leaves room for the direction
-// button in the top right corner, else the stars take that corner.
-func header(withMode bool) headerLayout {
+// headerLayoutFor lays out the top panel; withMode leaves room for the
+// direction button in the top right corner, else the stars take that
+// corner. Upright, the camera hole sits in the top edge between the two
+// corner buttons, and the title has a row below them.
+func headerLayoutFor(withMode bool) headerLayout {
 	var h headerLayout
 	W := look.ScreenWidth
 	inner := look.Fit(look.Pad)
@@ -182,10 +183,10 @@ func header(withMode bool) headerLayout {
 		// under the buttons: the title and the room under it. The
 		// gap under the buttons is pad, and so is the one under that
 		ts := look.TextScale()
-		h.titleX, h.titleY = margin2+28, rowH
+		h.titleX, h.titleY = sideMargin+28, rowH
 		h.panel = rl.NewRectangle(0, 0, W,
-			rowH+headTitleSize()*ts+titleGap+subSize*ts+look.Pad)
-		if headerNoSub {
+			rowH+headTitleSize()*ts+titleGap+subtitleSize*ts+look.Pad)
+		if headerNoSubtitle {
 			h.panel.Height = rowH + headTitleSize()*ts + look.Pad
 		}
 	} else {
@@ -196,8 +197,9 @@ func header(withMode bool) headerLayout {
 		h.titleX = h.back.Rect.X + h.back.Rect.Width + look.Pad
 		// the title and the room under it, one block, centred in the
 		// bar
-		h.titleY = (rowH - (titleSize+subSize)*look.TextScale() - titleGap) / 2
-		if headerNoSub {
+		h.titleY = (rowH - (titleSize+subtitleSize)*look.TextScale() -
+			titleGap) / 2
+		if headerNoSubtitle {
 			h.titleY = (rowH - headTitleSize()*look.TextScale()) / 2
 		}
 	}
@@ -205,11 +207,13 @@ func header(withMode bool) headerLayout {
 	return h
 }
 
-func (g *Game) phone() phoneLayout {
+// phoneLayoutNow works out where everything stands for the lesson and
+// the screen as they are now. It is worked out anew at each call.
+func (g *Game) phoneLayoutNow() phoneLayout {
 	var l phoneLayout
 	W, H := look.ScreenWidth, look.ScreenHeight
 	n := max(1, len(g.lesson.Choices))
-	l.head = header(g.mode == modeFree)
+	l.head = headerLayoutFor(g.mode == modeFree)
 	headerBottom := l.head.panel.Y + l.head.panel.Height + look.Pad
 	outer, inner := look.Corner(), look.Fit(look.Pad)
 	l.dockCorners = look.Corners{control.PanelRound, control.PanelRound, outer, outer}
@@ -231,14 +235,14 @@ func (g *Game) phone() phoneLayout {
 		// under the panel, a little room below it.
 		top, bottom := headerBottom, l.dock.Y-look.Pad
 		l.pianoTop = bottom
-		half := (W - 2*margin2 - look.Pad) / 2
+		half := (W - 2*sideMargin - look.Pad) / 2
 		l.answerCols = 4
 		// the right column: the feedback in a container of its own, the
 		// answers under it; the staff keeps the whole left column
 		// the staff column is only as wide as the staff at full height; the
 		// right column gets the rest
 		left := min(half, (g.staffWidth()+40)*min(2.2, (bottom-top)/(staffBlockBottom-staffBlockTop)))
-		right := W - 2*margin2 - look.Pad - left
+		right := W - 2*sideMargin - look.Pad - left
 		// the feedback is lines on the stave, at the top of its column; the
 		// answers have the whole panel
 		// the staff's column keeps a little room each side of its lines
@@ -246,10 +250,11 @@ func (g *Game) phone() phoneLayout {
 		// side, so it stands as far from the lines' end as it does from
 		// the header
 		reach := 17 * min(2.2, (bottom-top)/(staffBlockBottom-staffBlockTop))
-		l.panel = clear(rl.NewRectangle(W-margin2-right-reach, top, right+reach, bottom-top))
+		l.panel = avoidCutout(rl.NewRectangle(W-sideMargin-right-reach, top, right+reach, bottom-top))
 		// lying down, height is scarce: the staff keeps all of its column,
 		// and the feedback lines lie over the top of it, on the stave
-		staffCol := clear(rl.NewRectangle(margin2, top, left, bottom-top))
+		staffCol := avoidCutout(rl.NewRectangle(sideMargin, top, left,
+			bottom-top))
 		g.placeStaff(&l, staffCol)
 		l.feed = rl.NewRectangle(staffCol.X, staffCol.Y-look.Pad/2, staffCol.Width, feedH())
 		// many answers lie in two wide rows, so each stays tall enough to tap
@@ -304,13 +309,13 @@ func (g *Game) phone() phoneLayout {
 			// the circle is the panel: as tall as it is wide, when
 			// the staff still has room for its one note above it
 			room := l.dock.Y - look.Pad - headerBottom - look.Pad
-			ph = min(W-2*margin2, room-300)
+			ph = min(W-2*sideMargin, room-300)
 		}
-		l.panel = rl.NewRectangle(margin2, l.dock.Y-look.Pad-ph, W-2*margin2, ph)
+		l.panel = rl.NewRectangle(sideMargin, l.dock.Y-look.Pad-ph, W-2*sideMargin, ph)
 		// the staff has all the room above the answers; there are no written
 		// lines (only listening names what it plays, over the top of it)
-		g.placeStaff(&l, rl.NewRectangle(margin2, headerBottom, W-2*margin2, l.panel.Y-look.Pad-headerBottom))
-		l.feed = rl.NewRectangle(margin2, headerBottom-look.Pad/2, W-2*margin2, feedH())
+		g.placeStaff(&l, rl.NewRectangle(sideMargin, headerBottom, W-2*sideMargin, l.panel.Y-look.Pad-headerBottom))
+		l.feed = rl.NewRectangle(sideMargin, headerBottom-look.Pad/2, W-2*sideMargin, feedH())
 	}
 	// the feedback over the staff; the answers have the whole panel
 	l.feedbackX, l.feedbackY = l.feed.X+l.feed.Width/2, l.feed.Y+look.Pad
@@ -393,7 +398,7 @@ const feedSize, lineSize, lineGap = 26, 20, 8
 
 // phoneChoices lays the answer buttons out on the answer panel, filling it.
 func (g *Game) phoneChoices(n int) []rl.Rectangle {
-	l := g.phone()
+	l := g.phoneLayoutNow()
 	cols := l.answerCols
 	rows := (n + cols - 1) / cols
 	const gap = look.Pad

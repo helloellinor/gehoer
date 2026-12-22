@@ -167,7 +167,7 @@ func (g *Game) next() {
 		g.blitzNext()
 		return
 	}
-	if g.weeklyTest.on {
+	if g.weeklyTest.running {
 		return // no question of the test is passed over
 	}
 	if g.mode == modeReview {

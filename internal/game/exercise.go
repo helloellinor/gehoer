@@ -12,16 +12,16 @@ import (
 // digitKeys maps a digit key to the interval it names: the index of the
 // minor (vesle) and of the major (store) or perfect interval.
 var digitKeys = []struct {
-	key             int32
-	minorKey, store int
+	key          int32
+	minor, major int
 }{
-	{rl.KeyTwo, drill.V2, drill.S2},
-	{rl.KeyThree, drill.V3, drill.S3},
-	{rl.KeyFour, drill.R4, drill.R4},
-	{rl.KeyFive, drill.R5, drill.R5},
-	{rl.KeySix, drill.V6, drill.S6},
-	{rl.KeySeven, drill.V7, drill.S7},
-	{rl.KeyEight, drill.R8, drill.R8},
+	{rl.KeyTwo, drill.Min2, drill.Maj2},
+	{rl.KeyThree, drill.Min3, drill.Maj3},
+	{rl.KeyFour, drill.Perf4, drill.Perf4},
+	{rl.KeyFive, drill.Perf5, drill.Perf5},
+	{rl.KeySix, drill.Min6, drill.Maj6},
+	{rl.KeySeven, drill.Min7, drill.Maj7},
+	{rl.KeyEight, drill.Octave, drill.Octave},
 }
 
 var numberKeys = []int32{
@@ -258,22 +258,22 @@ func (g *Game) answerKeys() {
 // V then 6 is vesle sekst, S goes back to stor, T is tritonus.
 func (g *Game) answerIntervalKey() {
 	if keyHit(rl.KeyV) {
-		g.minorKey = !g.minorKey
+		g.minorPending = !g.minorPending
 	}
 	if keyHit(rl.KeyS) {
-		g.minorKey = false
+		g.minorPending = false
 	}
 	if keyHit(rl.KeyT) {
-		g.answerShape(drill.TT)
+		g.answerShape(drill.Tritone)
 	}
 	for _, d := range digitKeys {
 		if keyHit(d.key) {
-			if g.minorKey {
-				g.answerShape(d.minorKey)
+			if g.minorPending {
+				g.answerShape(d.minor)
 			} else {
-				g.answerShape(d.store)
+				g.answerShape(d.major)
 			}
-			g.minorKey = false
+			g.minorPending = false
 		}
 	}
 }

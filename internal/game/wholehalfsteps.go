@@ -28,9 +28,9 @@ import (
 // stepSemis are the semitones of the major scale above do.
 var stepSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
 
-// stepQ is the question on the ladder, as keySigQ is for Faste
-// forteikn: all of it in one place, off the Game.
-type stepQ struct {
+// stepQuestion is the question on the ladder, as keySigQuestion is for
+// Faste forteikn: all of it in one place, off the Game.
+type stepQuestion struct {
 	d         int  // diatonic of the lower note
 	bass      bool // this question is in the F clef
 	down      bool // the pair sounds high, then low
@@ -45,9 +45,9 @@ type stepQ struct {
 func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
 	g.kind = drill.KindInterval
-	g.step = stepQ{}
+	g.step = stepQuestion{}
 	g.Screen = commons.ScreenStep
-	g.newStepQ()
+	g.newStepQuestion()
 }
 
 // stepAt reports whether program p is the tone-ladder program.
@@ -55,12 +55,12 @@ func (g *Game) stepAt(p int) bool {
 	return p >= 0 && g.Programs[p].Step
 }
 
-// newStepQ picks a neighbouring pair and plays it, nothing shown yet.
+// newStepQuestion picks a neighbouring pair and plays it, nothing shown yet.
 // The pair lies anywhere on the staff and two ledger lines past it:
 // in the G clef A3..C6, in the F clef C2..E4. It goes up or down.
 // Half and whole steps come equally often: the kind is drawn first,
 // then a pair of that kind (E–F and B–C are the half steps).
-func (g *Game) newStepQ() {
+func (g *Game) newStepQuestion() {
 	g.step.bass = g.lessonNo == 1 || g.lessonNo == 2 && rand.Intn(2) == 0
 	lo, hi := 26, 42 // A3..C6, diatonic
 	if g.step.bass {
@@ -142,7 +142,7 @@ func (g *Game) stepLayout() stepLayout {
 	var l stepLayout
 	if look.Touch {
 		l.panels = true
-		hd := header(false)
+		hd := headerLayoutFor(false)
 		l.top = hd.panel.Y + hd.panel.Height + look.Pad
 		l.dockH = control.ControlH + 2*look.Pad
 		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
@@ -151,8 +151,8 @@ func (g *Game) stepLayout() stepLayout {
 		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
 		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
 		aph := float32(control.OptionH + 2*look.Pad)
-		l.ansPanel = rl.NewRectangle(margin2, H-l.dockH-look.Pad-aph,
-			W-2*margin2, aph)
+		l.ansPanel = rl.NewRectangle(sideMargin, H-l.dockH-look.Pad-aph,
+			W-2*sideMargin, aph)
 		ansInner := rl.NewRectangle(l.ansPanel.X+look.Pad, l.ansPanel.Y+look.Pad,
 			l.ansPanel.Width-2*look.Pad, control.OptionH)
 		ans := control.Row(ansInner, 2)
@@ -199,7 +199,7 @@ func (g *Game) updateStep() {
 		return
 	}
 	if enter() || control.Pressed(l.next) {
-		g.newStepQ()
+		g.newStepQuestion()
 	}
 }
 

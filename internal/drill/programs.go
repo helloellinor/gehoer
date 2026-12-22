@@ -34,70 +34,72 @@ type Shape struct {
 	Semis []int
 }
 
-// Indices into shapes[kindInterval].
+// Indices into Shapes[KindInterval]: minor, major and perfect. The
+// numbers are saved in the cards and the logs, so the order stays.
 const (
-	V2 = iota
-	S2
-	V3
-	S3
-	R4
-	TT
-	R5
-	V6
-	S6
-	V7
-	S7
-	R8
+	Min2 = iota
+	Maj2
+	Min3
+	Maj3
+	Perf4
+	Tritone
+	Perf5
+	Min6
+	Maj6
+	Min7
+	Maj7
+	Octave
 )
 
-// Indices into shapes[kindInterval] after the twelve: the augmented and
+// Indices into Shapes[KindInterval] after the twelve: the augmented and
 // diminished intervals. Each sounds as one of the twelve and is told from
 // it only as written, so they are asked in reading lessons alone, with
-// the notes shown (Lesson.written), and never by ear: not in the game,
+// the notes shown (Lesson.Written), and never by ear: not in the game,
 // free practice, gjentaking or the collection (Heard).
 const (
-	fs2 = R8 + 1 + iota // forstørra sekund
-	fm3
-	fs3
-	fm4
-	fs4
-	fm5
-	fs5
-	fm6
-	fs6
-	fm7
-	fm8
-	Heard = fs2 // the intervals told apart by ear: those before
-)
-
-// Indices into shapes[kindChord].
-const (
-	major = iota
-	minor
-	dim
-	aug
-	sus4
-	sus2
-	dom7
-	maj7
-	minor7
-	halfDim
+	aug2 = Octave + 1 + iota // forstørra sekund
+	dim3
+	aug3
+	dim4
+	aug4
+	dim5
+	aug5
+	dim6
+	aug6
 	dim7
+	dim8
+	Heard = aug2 // the intervals told apart by ear: those before
 )
 
-// Indices into shapes[kindScale].
+// Indices into Shapes[KindChord]. The chord's name stands first, since
+// dim7 alone is an interval too. Saved as the intervals' are.
 const (
-	skMajor = iota
-	skMinor
-	skHarmonic
-	skMelodic
-	skDorian
-	skPhrygian
-	skLydian
-	skMixolydian
-	skLocrian
-	skMajorPenta
-	skMinorPenta
+	chordMajor = iota
+	chordMinor
+	chordDim
+	chordAug
+	chordSus4
+	chordSus2
+	chordDom7
+	chordMaj7
+	chordMin7
+	chordHalfDim
+	chordDim7
+)
+
+// Indices into Shapes[KindScale], saved as the intervals' are.
+const (
+	scaleMajor = iota
+	scaleMinor
+	scaleHarmonic
+	scaleMelodic
+	scaleDorian
+	scalePhrygian
+	scaleLydian
+	scaleMixolydian
+	scaleLocrian
+	scaleMajorPenta
+	scaleMinorPenta
 )
 
 var Shapes [4][]Shape
@@ -198,7 +200,7 @@ func degreeShapes() []Shape {
 // Lesson is one step in a program: a set of shapes to tell apart.
 type Lesson struct {
 	Title     string
-	Choices   []int // indices into shapes[kind]
+	Choices   []int // indices into Shapes[kind]
 	Style     Style
 	Questions int  // 0 = endless (free practice)
 	Inverted  bool // chords: played in an inversion, the root not lowest
@@ -240,7 +242,7 @@ type Program struct {
 	// Circle: a degree program whose second cadence is in a
 	// neighbour key on the circle of fifths (circleoffifths.go)
 	Circle bool
-	Stage  int // rhythm: index into rhythmStages (rhythm.go)
+	Stage  int // rhythm: index into RhythmStages (rhythm.go)
 	// Signs: the circle's lessons that are read, not heard, by number
 	Signs map[int]bool
 	// Silent: the notes are shown and read, nothing sounds until the
@@ -355,29 +357,30 @@ func BuildPrograms() []Program {
 				"oppover, nedover og i samklang.",
 			Kind: KindInterval,
 			Lessons: []Lesson{
-				{"Rein kvint og rein oktav", []int{R5, R8},
+				{"Rein kvint og rein oktav", []int{Perf5, Octave},
 					StyleUp, 10, false, false},
-				{"Stor ters og rein kvint", []int{S3, R5},
+				{"Stor ters og rein kvint", []int{Maj3, Perf5},
 					StyleUp, 10, false, false},
-				{"Rein kvart og rein kvint", []int{R4, R5},
+				{"Rein kvart og rein kvint", []int{Perf4, Perf5},
 					StyleUp, 10, false, false},
-				{"Kvart, kvint og oktav", []int{R4, R5, R8},
+				{"Kvart, kvint og oktav", []int{Perf4, Perf5, Octave},
 					StyleUp, 12, false, false},
-				{"Ters, kvart, kvint og oktav", []int{S3, R4, R5, R8},
+				{"Ters, kvart, kvint og oktav",
+					[]int{Maj3, Perf4, Perf5, Octave},
 					StyleUp, 12, false, false},
-				{"Vesle og store ters", []int{V3, S3},
+				{"Vesle og store ters", []int{Min3, Maj3},
 					StyleUp, 10, false, false},
-				{"Vesle og store sekund", []int{V2, S2},
+				{"Vesle og store sekund", []int{Min2, Maj2},
 					StyleUp, 10, false, false},
-				{"Sekundar og tersar", []int{V2, S2, V3, S3},
+				{"Sekundar og tersar", []int{Min2, Maj2, Min3, Maj3},
 					StyleUp, 12, false, false},
-				{"Tritonus mellom kvart og kvint", []int{R4, TT, R5},
+				{"Tritonus mellom kvart og kvint", []int{Perf4, Tritone, Perf5},
 					StyleUp, 12, false, false},
-				{"Vesle og store sekst", []int{V6, S6},
+				{"Vesle og store sekst", []int{Min6, Maj6},
 					StyleUp, 10, false, false},
-				{"Vesle og store septim", []int{V7, S7},
+				{"Vesle og store septim", []int{Min7, Maj7},
 					StyleUp, 10, false, false},
-				{"Sekstar og septimar", []int{V6, S6, V7, S7},
+				{"Sekstar og septimar", []int{Min6, Maj6, Min7, Maj7},
 					StyleUp, 12, false, false},
 				{"Alle intervall oppover", all(12),
 					StyleUp, 20, false, false},
@@ -386,15 +389,15 @@ func BuildPrograms() []Program {
 				{"Alle intervall i samklang", all(12),
 					StyleTogether, 20, false, false},
 				// reading: the notes shown, the interval named as written
-				{"Les: sekundar og tersar", []int{S2, V3, fs2, fm3},
+				{"Les: sekundar og tersar", []int{Maj2, Min3, aug2, dim3},
 					StyleUp, 12, false, false},
-				{"Les: tersar og kvartar", []int{S3, R4, fs3, fm4},
+				{"Les: tersar og kvartar", []int{Maj3, Perf4, aug3, dim4},
 					StyleUp, 12, false, false},
-				{"Les: kvartar og kvintar", []int{R5, fs4, fm5, fm6},
+				{"Les: kvartar og kvintar", []int{Perf5, aug4, dim5, dim6},
 					StyleUp, 12, false, false},
-				{"Les: sekstar og septimar", []int{V6, S6, fs5, fm7},
+				{"Les: sekstar og septimar", []int{Min6, Maj6, aug5, dim7},
 					StyleUp, 12, false, false},
-				{"Les: septimar og oktav", []int{V7, S7, fs6, fm8},
+				{"Les: septimar og oktav", []int{Min7, Maj7, aug6, dim8},
 					StyleUp, 12, false, false},
 				{"Les: alle forstørra og forminska", all(Heard + 11)[Heard:],
 					StyleUp, 20, false, false},
@@ -408,15 +411,16 @@ func BuildPrograms() []Program {
 			Kind: KindInterval,
 			Bass: true,
 			Lessons: []Lesson{
-				{"Rein kvint og rein oktav", []int{R5, R8},
+				{"Rein kvint og rein oktav", []int{Perf5, Octave},
 					StyleUp, 10, false, false},
-				{"Ters, kvart, kvint og oktav", []int{S3, R4, R5, R8},
+				{"Ters, kvart, kvint og oktav",
+					[]int{Maj3, Perf4, Perf5, Octave},
 					StyleUp, 12, false, false},
-				{"Sekundar og tersar", []int{V2, S2, V3, S3},
+				{"Sekundar og tersar", []int{Min2, Maj2, Min3, Maj3},
 					StyleUp, 12, false, false},
-				{"Tritonus mellom kvart og kvint", []int{R4, TT, R5},
+				{"Tritonus mellom kvart og kvint", []int{Perf4, Tritone, Perf5},
 					StyleUp, 12, false, false},
-				{"Sekstar og septimar", []int{V6, S6, V7, S7},
+				{"Sekstar og septimar", []int{Min6, Maj6, Min7, Maj7},
 					StyleUp, 12, false, false},
 				{"Alle intervall oppover", all(12),
 					StyleUp, 20, false, false},
@@ -450,11 +454,11 @@ func BuildPrograms() []Program {
 			Kind:   KindInterval,
 			Silent: true,
 			Lessons: []Lesson{
-				{"Sekundar og tersar", []int{V2, S2, V3, S3},
+				{"Sekundar og tersar", []int{Min2, Maj2, Min3, Maj3},
 					StyleUp, 12, false, false},
-				{"Kvartar og kvintar", []int{R4, TT, R5},
+				{"Kvartar og kvintar", []int{Perf4, Tritone, Perf5},
 					StyleUp, 12, false, false},
-				{"Sekstar og septimar", []int{V6, S6, V7, S7},
+				{"Sekstar og septimar", []int{Min6, Maj6, Min7, Maj7},
 					StyleUp, 12, false, false},
 				{"Alle intervall", all(12),
 					StyleUp, 20, false, false},
@@ -467,43 +471,52 @@ func BuildPrograms() []Program {
 				"Brotne akkordar før samklang.",
 			Kind: KindChord,
 			Lessons: []Lesson{
-				{"Dur og moll, broten akkord", []int{major, minor},
+				{"Dur og moll, broten akkord", []int{chordMajor, chordMinor},
 					StyleUp, 10, false, false},
-				{"Dur og moll, samklang", []int{major, minor},
+				{"Dur og moll, samklang", []int{chordMajor, chordMinor},
 					StyleTogether, 10, false, false},
-				{"Dur, moll og forminska", []int{major, minor, dim},
+				{"Dur, moll og forminska",
+					[]int{chordMajor, chordMinor, chordDim},
 					StyleTogether, 12, false, false},
-				{"Dur, moll og forstørra", []int{major, minor, aug},
+				{"Dur, moll og forstørra",
+					[]int{chordMajor, chordMinor, chordAug},
 					StyleTogether, 12, false, false},
-				{"Dei fire treklangane", []int{major, minor, dim, aug},
+				{"Dei fire treklangane",
+					[]int{chordMajor, chordMinor, chordDim,
+						chordAug},
 					StyleTogether, 12, false, false},
-				{"Sus4 og sus2 mot dur", []int{major, sus4, sus2},
+				{"Sus4 og sus2 mot dur",
+					[]int{chordMajor, chordSus4, chordSus2},
 					StyleTogether, 12, false, false},
 				{"Treklangar og sus-akkordar",
-					[]int{major, minor, dim, aug,
-						sus4, sus2},
+					[]int{chordMajor, chordMinor, chordDim, chordAug,
+						chordSus4, chordSus2},
 					StyleTogether, 15, false, false},
-				{"Dur og dominantseptim", []int{major, dom7},
+				{"Dur og dominantseptim", []int{chordMajor, chordDom7},
 					StyleTogether, 10, false, false},
-				{"Dominantseptim og maj7", []int{dom7, maj7},
+				{"Dominantseptim og maj7", []int{chordDom7, chordMaj7},
 					StyleTogether, 10, false, false},
-				{"Moll7, dominantseptim og maj7", []int{minor7, dom7, maj7},
+				{"Moll7, dominantseptim og maj7",
+					[]int{chordMin7, chordDom7, chordMaj7},
 					StyleTogether, 12, false, false},
-				{"Halvforminska og forminska septim", []int{halfDim, dim7},
+				{"Halvforminska og forminska septim",
+					[]int{chordHalfDim, chordDim7},
 					StyleTogether, 10, false, false},
 				{"Dei fem firklangane",
-					[]int{dom7, maj7, minor7, halfDim, dim7},
+					[]int{chordDom7, chordMaj7, chordMin7,
+						chordHalfDim, chordDim7},
 					StyleTogether, 15, false, false},
 				{"Alle akkordar", all(11), StyleTogether, 20, false, false},
 				// inversions: the lowest tone is no longer the root, which is
 				// then the bonus to name
-				{"Dur og moll i omvending", []int{major, minor},
+				{"Dur og moll i omvending", []int{chordMajor, chordMinor},
 					StyleTogether, 12, true, false},
 				{"Dei fire treklangane i omvending",
-					[]int{major, minor, dim, aug},
+					[]int{chordMajor, chordMinor, chordDim, chordAug},
 					StyleTogether, 15, true, false},
 				{"Firklangar i omvending",
-					[]int{dom7, maj7, minor7, halfDim, dim7},
+					[]int{chordDom7, chordMaj7, chordMin7,
+						chordHalfDim, chordDim7},
 					StyleTogether, 15, true, false},
 			},
 		},
@@ -514,29 +527,31 @@ func BuildPrograms() []Program {
 				"pentatone skalaer og kyrkjetoneartane.",
 			Kind: KindScale,
 			Lessons: []Lesson{
-				{"Dur og naturleg moll", []int{skMajor, skMinor},
+				{"Dur og naturleg moll", []int{scaleMajor, scaleMinor},
 					StyleUp, 10, false, false},
-				{"Naturleg og harmonisk moll", []int{skMinor, skHarmonic},
+				{"Naturleg og harmonisk moll", []int{scaleMinor, scaleHarmonic},
 					StyleUp, 10, false, false},
-				{"Dei tre mollskalaene", []int{skMinor, skHarmonic, skMelodic},
+				{"Dei tre mollskalaene",
+					[]int{scaleMinor, scaleHarmonic,
+						scaleMelodic},
 					StyleUp, 12, false, false},
 				{"Dur og dei tre mollskalaene",
-					[]int{skMajor,
-						skMinor, skHarmonic, skMelodic},
+					[]int{scaleMajor,
+						scaleMinor, scaleHarmonic, scaleMelodic},
 					StyleUp, 12, false, false},
 				{"Durpentaton og mollpentaton",
-					[]int{skMajorPenta, skMinorPenta},
+					[]int{scaleMajorPenta, scaleMinorPenta},
 					StyleUp, 10, false, false},
 				{"Dur, lydisk og miksolydisk",
-					[]int{skMajor, skLydian, skMixolydian},
+					[]int{scaleMajor, scaleLydian, scaleMixolydian},
 					StyleUp, 12, false, false},
 				{"Naturleg moll, dorisk og frygisk",
-					[]int{skMinor, skDorian, skPhrygian},
+					[]int{scaleMinor, scaleDorian, scalePhrygian},
 					StyleUp, 12, false, false},
 				{"Dei sju kyrkjetoneartane",
-					[]int{skMajor, skDorian, skPhrygian,
-						skLydian, skMixolydian,
-						skMinor, skLocrian},
+					[]int{scaleMajor, scaleDorian, scalePhrygian,
+						scaleLydian, scaleMixolydian,
+						scaleMinor, scaleLocrian},
 					StyleUp, 15, false, false},
 				{"Alle skalaer oppover", all(11), StyleUp, 20, false, false},
 				{"Alle skalaer nedover", all(11), StyleDown, 20, false, false},
@@ -566,16 +581,16 @@ func BuildPrograms() []Program {
 				"han går i dur eller moll.",
 			Kind: KindScale,
 			Lessons: []Lesson{
-				{"Dur og naturleg moll", []int{skMajor, skMinor},
+				{"Dur og naturleg moll", []int{scaleMajor, scaleMinor},
 					StyleUp, 10, false, false},
 				{"Dur og harmonisk moll",
-					[]int{skMajor, skHarmonic},
+					[]int{scaleMajor, scaleHarmonic},
 					StyleUp, 10, false, false},
 				{"Dur og melodisk moll",
-					[]int{skMajor, skMelodic},
+					[]int{scaleMajor, scaleMelodic},
 					StyleUp, 10, false, false},
-				{"Dur og dei tre mollskalaene", []int{skMajor,
-					skMinor, skHarmonic, skMelodic},
+				{"Dur og dei tre mollskalaene", []int{scaleMajor,
+					scaleMinor, scaleHarmonic, scaleMelodic},
 					StyleUp, 12, false, false},
 			},
 		},
@@ -586,9 +601,9 @@ func BuildPrograms() []Program {
 				"dur eller moll, slik prøva spør.",
 			Kind: KindChord,
 			Lessons: []Lesson{
-				{"Dur og moll i samklang", []int{major, minor},
+				{"Dur og moll i samklang", []int{chordMajor, chordMinor},
 					StyleTogether, 10, false, false},
-				{"Dur og moll, brotne", []int{major, minor},
+				{"Dur og moll, brotne", []int{chordMajor, chordMinor},
 					StyleUp, 10, false, false},
 			},
 		},

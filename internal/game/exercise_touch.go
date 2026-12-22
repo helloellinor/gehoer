@@ -22,7 +22,7 @@ import (
 func (g *core) escButton() control.Button { return control.Button{} }
 
 func (g *Game) drawExerciseFrame(now float64) {
-	l := g.phone()
+	l := g.phoneLayoutNow()
 	round := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
 	look.DrawShape(l.dock, l.dockCorners, material.HeadColour())
 	look.DrawShape(l.panel, round, look.ButtonFill)
@@ -44,7 +44,7 @@ func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 // at the right.
 func (g *Game) drawExerciseHead(title string, now float64) {
 	titleFont := g.TitleFont
-	hd := header(g.mode == modeFree)
+	hd := headerLayoutFor(g.mode == modeFree)
 	x := hd.titleX
 	// the title steps down until it fits: upright, the width of the
 	// screen; lying down, the room left of the feedback board and chips
@@ -111,13 +111,14 @@ func (g *Game) drawExerciseHead(title string, now float64) {
 
 // feedbackSpot is where the feedback goes: over the staff.
 func (g *Game) feedbackSpot() (x, y float32) {
-	l := g.phone()
+	l := g.phoneLayoutNow()
 	return l.feedbackX, l.feedbackY
 }
 
 // drawTimer shows the time left as a band round the answer panel.
 func (g *Game) drawTimer(now float64) {
-	g.drawTimeBand(g.phone().panel, look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}, now)
+	const r = control.PanelRound
+	g.drawTimeBand(g.phoneLayoutNow().panel, look.Corners{r, r, r, r}, now)
 }
 
 // drawTimeBand shows the clock as the bottom edge of the answer panel.
@@ -165,7 +166,7 @@ func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 	w := float32(maxLives*(2*r+10)-10) + 2*18
 	if look.Portrait() {
 		// upright, beside the back button, away from the camera hole
-		back := header(false).back.Rect
+		back := headerLayoutFor(false).back.Rect
 		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y,
 			w, score.Height)
 	}
@@ -204,14 +205,14 @@ func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
 		return control.Button{}
 	}
-	hd := header(true)
+	hd := headerLayoutFor(true)
 	t := g.tallyChipRect(hd)
 	r := rl.NewRectangle(t.X-look.Pad-t.Height, t.Y, t.Height, t.Height)
 	if look.Portrait() {
 		// upright the row of chips is full up to the camera hole: at the
 		// right end of the title's rows, under the stars
 		ts := look.TextScale()
-		mid := hd.titleY + (titleSize*ts+titleGap+subSize*ts)/2
+		mid := hd.titleY + (titleSize*ts+titleGap+subtitleSize*ts)/2
 		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
 	}
 	const s = look.Small

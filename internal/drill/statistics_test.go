@@ -62,7 +62,7 @@ func TestStatisticsCounts(t *testing.T) {
 	now := local(2026, 12, 18, 9, 0)
 	newYear := local(2027, 1, 2, 9, 0)
 	right := func(at time.Time) string {
-		return answer(t, at, KindInterval, R5, R5, StyleUp, 28)
+		return answer(t, at, KindInterval, Perf5, Perf5, StyleUp, 28)
 	}
 	in := func(k Kind, shape, chosen int) string {
 		return answer(t, now, k, shape, chosen, StyleUp, 28)
@@ -134,9 +134,9 @@ func TestStatisticsCounts(t *testing.T) {
 			since:  local(2026, 12, 31, 22, 0)},
 		{name: "only the twelve intervals in the charts", now: now,
 			lines: []string{
-				in(KindChord, major, minor),
-				in(KindInterval, fs2, fs2),
-				in(KindInterval, S3, V3),
+				in(KindChord, chordMajor, chordMinor),
+				in(KindInterval, aug2, aug2),
+				in(KindInterval, Maj3, Min3),
 			}, answers: 3, wrong: 2, charted: 1,
 			days:   map[int]int{13: 3},
 			months: map[int]int{5: 3},
@@ -193,16 +193,16 @@ func TestStatisticsConfusions(t *testing.T) {
 	}
 	st := logged(t, []string{
 		// stor sekst taken for stor ters three times, from C, D, C
-		a(KindInterval, S6, S3, StyleUp, 28),
-		a(KindInterval, S6, S3, StyleDown, 29),
-		a(KindInterval, S6, S3, StyleUp, 35),
-		a(KindInterval, S6, S6, StyleUp, 28),
+		a(KindInterval, Maj6, Maj3, StyleUp, 28),
+		a(KindInterval, Maj6, Maj3, StyleDown, 29),
+		a(KindInterval, Maj6, Maj3, StyleUp, 35),
+		a(KindInterval, Maj6, Maj6, StyleUp, 28),
 		// a chord mix-up as common as the interval ones: those go
 		// first, by kind, then by the shape asked
-		a(KindChord, major, minor, StyleTogether, 30),
-		a(KindInterval, S2, V2, StyleUp, 28),
-		a(KindInterval, V2, S2, StyleTogether, 31),
-		a(KindInterval, R5, R5, StyleUp, 28),
+		a(KindChord, chordMajor, chordMinor, StyleTogether, 30),
+		a(KindInterval, Maj2, Min2, StyleUp, 28),
+		a(KindInterval, Min2, Maj2, StyleTogether, 31),
+		a(KindInterval, Perf5, Perf5, StyleUp, 28),
 	}).Statistics()
 
 	if st.Answers != 8 || st.Wrong != 6 {
@@ -220,10 +220,10 @@ func TestStatisticsConfusions(t *testing.T) {
 			cf.Count, cf.AskedTotal})
 	}
 	want := []mix{
-		{KindInterval, S6, S3, 3, 4},
-		{KindInterval, V2, S2, 1, 1},
-		{KindInterval, S2, V2, 1, 1},
-		{KindChord, major, minor, 1, 1},
+		{KindInterval, Maj6, Maj3, 3, 4},
+		{KindInterval, Min2, Maj2, 1, 1},
+		{KindInterval, Maj2, Min2, 1, 1},
+		{KindChord, chordMajor, chordMinor, 1, 1},
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Confusions =\n%v\nwant\n%v", got, want)
@@ -236,15 +236,15 @@ func TestStatisticsConfusions(t *testing.T) {
 	if top.ByRoot != [7]int{2, 1, 0, 0, 0, 0, 0} {
 		t.Errorf("ByRoot = %v, want [2 1 0 0 0 0 0]", top.ByRoot)
 	}
-	if st.Asked[S6] != 4 || st.Got[S6] != 1 ||
-		st.Mixed[S6][S3] != 3 {
+	if st.Asked[Maj6] != 4 || st.Got[Maj6] != 1 ||
+		st.Mixed[Maj6][Maj3] != 3 {
 		t.Errorf("stor sekst: asked %d, got %d, as ters %d; "+
-			"want 4, 1, 3", st.Asked[S6], st.Got[S6],
-			st.Mixed[S6][S3])
+			"want 4, 1, 3", st.Asked[Maj6], st.Got[Maj6],
+			st.Mixed[Maj6][Maj3])
 	}
-	if st.Asked[R5] != 1 || st.Got[R5] != 1 {
+	if st.Asked[Perf5] != 1 || st.Got[Perf5] != 1 {
 		t.Errorf("kvint: asked %d, got %d; want 1, 1",
-			st.Asked[R5], st.Got[R5])
+			st.Asked[Perf5], st.Got[Perf5])
 	}
 }
 
@@ -255,11 +255,11 @@ func TestStatisticsBonus(t *testing.T) {
 	c := logged(t, nil)
 	var lines []string
 	for _, r := range []BonusRecord{
-		{Shape: R5, Tone: "G", Typed: "G", Result: "stjerne"},
-		{Shape: R5, Tone: "G", Typed: "G", Result: "sein"},
-		{Shape: S3, Tone: "E", Typed: "Es", Result: "feil"},
-		{Shape: S3, Tone: "E", Typed: "Es", Result: "feil"},
-		{Shape: S3, Tone: "E", Result: "hoppa"},
+		{Shape: Perf5, Tone: "G", Typed: "G", Result: "stjerne"},
+		{Shape: Perf5, Tone: "G", Typed: "G", Result: "sein"},
+		{Shape: Maj3, Tone: "E", Typed: "Es", Result: "feil"},
+		{Shape: Maj3, Tone: "E", Typed: "Es", Result: "feil"},
+		{Shape: Maj3, Tone: "E", Result: "hoppa"},
 		{Shape: 99, Tone: "X", Result: "feil"}, // no such interval
 	} {
 		b, err := json.Marshal(r)
@@ -285,7 +285,7 @@ func TestStatisticsBonus(t *testing.T) {
 		tones[1].Right != 2 || tones[1].Total != 2 {
 		t.Fatalf("ByTone = %+v", tones)
 	}
-	third := Shapes[KindInterval][S3].Name
+	third := Shapes[KindInterval][Maj3].Name
 	if len(b.ByInterval) != 2 || b.ByInterval[0].Name != third {
 		t.Fatalf("ByInterval = %+v", b.ByInterval)
 	}
