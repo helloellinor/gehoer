@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
@@ -116,11 +117,11 @@ func (g *Game) answerStep(half bool) {
 }
 
 // ladderNow is where the parts of the page stand now. It is lent.
-func (g *Game) ladderNow() *stepLayout {
+func (g *Game) ladderNow() *layout.Ladder {
 	if look.Touch {
-		return g.ladder.from(canvasNow(), layStepPhone)
+		return g.ladder.From(canvasNow(), layout.LayLadderPhone)
 	}
-	return g.ladder.from(canvasNow(), layStepMac)
+	return g.ladder.From(canvasNow(), layout.LayLadderMac)
 }
 
 // updateStep takes a tap: back, an answer, replay, or the next.
@@ -133,19 +134,19 @@ func (g *Game) updateStep() {
 		return
 	}
 	l := g.ladderNow()
-	// each button's key, as its label shows it (layStepMac)
-	if keyHit(rl.KeySpace) || control.Pressed(l.replay) {
+	// each button's key, as its label shows it (LayLadderMac)
+	if keyHit(rl.KeySpace) || control.Pressed(l.Replay) {
 		g.playStepPair()
 	}
 	if !g.step.shown {
-		if keyHit(numberKeys[0]) || control.Pressed(l.half) {
+		if keyHit(numberKeys[0]) || control.Pressed(l.Half) {
 			g.answerStep(true)
-		} else if keyHit(numberKeys[1]) || control.Pressed(l.whole) {
+		} else if keyHit(numberKeys[1]) || control.Pressed(l.Whole) {
 			g.answerStep(false)
 		}
 		return
 	}
-	if enter() || control.Pressed(l.next) {
+	if enter() || control.Pressed(l.Next) {
 		g.newStepQuestion()
 	}
 }
@@ -154,21 +155,21 @@ func (g *Game) updateStep() {
 func (g *Game) drawStep() {
 	g.drawPageHeader("Tonestige")
 	l := g.ladderNow()
-	if l.panels {
-		control.Dock(l.dockH)
-		control.Panel(l.ansPanel)
+	if l.Panels {
+		control.Dock(l.DockH)
+		control.Panel(l.Answers)
 	}
-	g.drawHonestStaff(l.top, l.bottom)
+	g.drawHonestStaff(l.Top, l.Bottom)
 	if g.step.shown {
-		control.Pressable(g, l.half, g.stepAnswerMood(true))
-		control.Pressable(g, l.whole, g.stepAnswerMood(false))
-		control.Pressable(g, l.next, control.Primary)
+		control.Pressable(g, l.Half, g.stepAnswerMood(true))
+		control.Pressable(g, l.Whole, g.stepAnswerMood(false))
+		control.Pressable(g, l.Next, control.Primary)
 	} else {
-		control.Pressable(g, l.half, control.Neutral)
-		control.Pressable(g, l.whole, control.Neutral)
-		control.Pressable(g, l.next, control.Disabled)
+		control.Pressable(g, l.Half, control.Neutral)
+		control.Pressable(g, l.Whole, control.Neutral)
+		control.Pressable(g, l.Next, control.Disabled)
 	}
-	control.Pressable(g, l.replay, control.Neutral)
+	control.Pressable(g, l.Replay, control.Neutral)
 }
 
 // stepAnswerMood is the mood of an answer button after the reveal:
@@ -197,7 +198,7 @@ const (
 func (g *Game) drawHonestStaff(top, bottom float32) {
 	const head = "noteheadWhole"
 	width := g.staffWidth()
-	staff := layStaff(rl.NewRectangle(0, top, look.ScreenWidth,
+	staff := layout.LayStaff(rl.NewRectangle(0, top, look.ScreenWidth,
 		bottom-top), width)
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one

@@ -4,6 +4,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
@@ -18,21 +19,21 @@ import (
 // progressChipRect is the pill for how much is left of a lesson or a
 // gjentaking session, in the row of chips: left of the score, or upright
 // left of the camera hole, where there is room.
-func (g *Game) progressChipRect(hd headerLayout) rl.Rectangle {
-	score := g.scoreChipRect(g.starChipRect(hd.stars))
+func (g *Game) progressChipRect(hd layout.Header) rl.Rectangle {
+	score := g.scoreChipRect(g.starChipRect(hd.Stars))
 	w := g.WidthIn(g.DigitFont, "20", 30) + 2*18 + 40
 	r := rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
 	if look.Portrait() {
 		// upright: on the left, beside the back button, the common gap
 		// between
-		r.X = hd.back.Rect.X + hd.back.Rect.Width + look.Pad
+		r.X = hd.Back.Rect.X + hd.Back.Rect.Width + look.Pad
 	}
 	return r
 }
 
 // drawProgressChip draws that pill: a little stack of cards, the number of
 // questions left, and as its bottom edge how far the session has come.
-func (g *Game) drawProgressChip(hd headerLayout) {
+func (g *Game) drawProgressChip(hd layout.Header) {
 	n := g.sessionSize()
 	if n == 0 {
 		return
@@ -60,7 +61,7 @@ const chipBand = 7
 
 // tallyChipRect is where the tally's chip stands: where a lesson's
 // progress chip does.
-func (g *Game) tallyChipRect(hd headerLayout) rl.Rectangle {
+func (g *Game) tallyChipRect(hd layout.Header) rl.Rectangle {
 	r := g.progressChipRect(hd)
 	w := g.tallyWidth(10*look.TextScale(), 30) + 2*18
 	if !look.Portrait() {
@@ -70,7 +71,7 @@ func (g *Game) tallyChipRect(hd headerLayout) rl.Rectangle {
 	return r
 }
 
-func (g *Game) drawTallyChip(hd headerLayout) {
+func (g *Game) drawTallyChip(hd layout.Header) {
 	r := g.tallyChipRect(hd)
 	const s = look.Small
 	material.DrawPuffy(r, look.Corners{s, s, s, s}, look.KeyFill, false)

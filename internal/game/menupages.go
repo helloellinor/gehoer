@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/kit"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/menus"
 
@@ -25,7 +26,7 @@ func (f menuFrame) Area() rl.Rectangle {
 	if look.Touch {
 		return menuArea()
 	}
-	return macRoom(canvasNow(), look.Margin)
+	return layout.MacRoom(canvasNow(), look.Margin)
 }
 
 // DrawHeader draws the title and the way back (drawPageHeader).
@@ -42,14 +43,14 @@ func (f menuFrame) KeyHit(k int32) bool { return keyHit(k) }
 
 // AreaFrom is a menu's room from top down (menuRoom).
 func (f menuFrame) AreaFrom(top float32) rl.Rectangle {
-	return canvasNow().menuRoom(top)
+	return canvasNow().MenuRoom(top)
 }
 
 // TopBar is the header panel with no direction button (header).
 func (f menuFrame) TopBar() menus.Bar {
-	h := layHeader(canvasNow(), homeHeader, false)
-	return menus.Bar{Panel: h.panel, Corners: h.corners,
-		Back: h.back.Rect, Stars: h.stars.Rect}
+	h := layout.LayHeader(canvasNow(), layout.HomeHeader, false)
+	return menus.Bar{Panel: h.Panel, Corners: h.Corners,
+		Back: h.Back.Rect, Stars: h.Stars.Rect}
 }
 
 // Arranging reports whether the layout tool is open.

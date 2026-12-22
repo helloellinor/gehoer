@@ -440,7 +440,7 @@ var catalog = []wholeText{
 		en:  "Fetching …",
 	},
 
-	// ---- pagelayout.go ----
+	// ---- pages.go ----
 
 	{
 		key: "Halvt steg",
