@@ -5,7 +5,7 @@ package files
 // In the browser built with TinyGo (tinyweb) the saved state lives in
 // localStorage: one entry per file, by the keys the older web build
 // used, so a player's progress is found again. The
-// three calls are C, done in JavaScript by Emscripten
+// calls are C, done in JavaScript by Emscripten
 // (web/wasm/glue.c).
 
 /*
@@ -14,14 +14,16 @@ void gehoer_storage_get(const char *key, char *buf, int n);
 int gehoer_storage_set(const char *key, const char *val, int n);
 void gehoer_storage_remove(const char *key);
 void gehoer_storage_failed(int whole);
+int gehoer_storage_has(const char *key);
+int gehoer_packed_logs(void);
 */
 import "C"
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"io/fs"
+	"strconv"
 	"unsafe"
 )
 
@@ -35,6 +37,10 @@ func cstr(s string) *C.char {
 
 // localStorage is the browser's storage, one entry at a time.
 type localStorage struct{}
+
+func (localStorage) has(key string) bool {
+	return C.gehoer_storage_has(cstr(key)) != 0
+}
 
 func (localStorage) get(key string) (string, bool) {
 	k := cstr(key)
@@ -57,8 +63,11 @@ func (localStorage) remove(key string) {
 	C.gehoer_storage_remove(cstr(key))
 }
 
-// saved is every saved file, in parts (parts.go).
-var saved = parts{store: localStorage{}}
+// saved is every saved file, in parts (parts.go). It packs the logs when
+// the page has heard from the server that they may be (packparts.go).
+var saved = parts{store: localStorage{}, packs: func() bool {
+	return strconv.Itoa(int(C.gehoer_packed_logs())) == PackedVersion
+}}
 
 // errNotStored is a write the browser refused: its storage is full or
 // turned off. The entry keeps what it held before, and the page tells the
@@ -74,13 +83,13 @@ func ReadSaved(path string) ([]byte, error) {
 	return []byte(v), nil
 }
 
-// Opened opens a saved file for reading.
+// Opened opens a log for reading, a piece at a time, unpacked.
 func Opened(path string) (io.ReadCloser, error) {
-	data, err := ReadSaved(path)
-	if err != nil {
-		return nil, err
+	r, ok := saved.open(path)
+	if !ok {
+		return nil, fs.ErrNotExist
 	}
-	return io.NopCloser(bytes.NewReader(data)), nil
+	return r, nil
 }
 
 // WriteSaved saves a whole file. No temporary file and rename here:

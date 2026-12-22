@@ -21,6 +21,7 @@ const partSize = 64 << 10
 // keyStore is the browser's storage, one entry at a time. set reports
 // whether the entry was stored; when not, the entry is as it was.
 type keyStore interface {
+	has(key string) bool
 	get(key string) (string, bool)
 	set(key, value string) bool
 	remove(key string)
@@ -32,6 +33,11 @@ type parts struct {
 	last  map[string]int // the number of each file's last part
 	// reserved is whether the reserve has been taken (keepReserve)
 	reserved bool
+	// packs is whether full parts are to be packed, asked before each
+	// line (packparts.go); plain is, for each log, the part to look at
+	// next, all before it being packed
+	packs func() bool
+	plain map[string]int
 }
 
 func partKey(key string, n int) string {
@@ -46,16 +52,11 @@ func (p *parts) lastPart(key string) int {
 	n, known := p.last[key]
 	// the account page may have put other files in place meanwhile
 	if known && n > 0 {
-		if _, ok := p.store.get(partKey(key, n)); !ok {
-			known = false
-		}
+		known = p.store.has(partKey(key, n))
 	}
 	if !known {
 		n = 0
-		for {
-			if _, ok := p.store.get(partKey(key, n+1)); !ok {
-				break
-			}
+		for p.store.has(partKey(key, n+1)) {
 			n++
 		}
 		p.last[key] = n
@@ -164,6 +165,7 @@ func (p *parts) writeSmall(key, value string) bool {
 // add puts value at the end of the file, writing one part only, and
 // reports whether it was stored.
 func (p *parts) add(key, value string) bool {
+	p.packNext(key)
 	p.keepReserve() // before the log can take the last of the room
 	n := p.lastPart(key)
 	old := ""
@@ -173,8 +175,13 @@ func (p *parts) add(key, value string) bool {
 	if n == 0 || len(old)+len(value) > partSize {
 		n, old = n+1, ""
 	}
-	if !p.store.set(partKey(key, n), old+value) {
-		return false
+	for !p.store.set(partKey(key, n), old+value) {
+		// full: the reserve took what the last piece left. The first
+		// three or four pieces in a browser that had none go to that
+		if !p.packNext(key) {
+			return false
+		}
+		p.keepReserve()
 	}
 	p.last[key] = n
 	return true

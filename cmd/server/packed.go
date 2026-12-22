@@ -35,7 +35,7 @@ func (s *server) packedLogs(w http.ResponseWriter) {
 // and the answer is 0.
 //
 // One that is down now says nothing of what it reads: that is an error,
-// and the browser goes on as it was.
+// and no browser that asks meanwhile packs on that visit.
 func (s *server) packedVersion() (string, error) {
 	const none = "0"
 	if s.analyse == "" {

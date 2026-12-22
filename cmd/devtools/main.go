@@ -4,6 +4,9 @@
 //	go run ./cmd/devtools -iphone8      does the page open, and how
 //	                                    fast, on an iPhone 8
 //	                                    (iphone8.go, browser.go)
+//	go run ./cmd/devtools -iphone8 -answers 30000
+//	                                    the same for a player who has
+//	                                    answered much (answers.go)
 //
 // A browser it did not start is asked only when -attach says where its
 // debugging socket is. Chrome on the phone's, brought here by
@@ -43,6 +46,11 @@ func main() {
 		"write the page as a PNG to this file")
 	phone := flag.Bool("iphone8", false, "open the page as an iPhone 8 "+
 		"would, and time it (iphone8.go)")
+	var player madeUp
+	flag.IntVar(&player.answers, "answers", 0, "with -iphone8 on a "+
+		"local page: a player who has given so `many` answers")
+	flag.BoolVar(&player.packed, "packed", false,
+		"with -answers: the answers lie packed")
 	attach := flag.String("attach", "", "ask the browser already "+
 		"running with its debugging socket at this `address`")
 	flag.Parse()
@@ -59,7 +67,7 @@ func main() {
 		if flag.NArg() > 0 {
 			target = flag.Arg(0)
 		}
-		iphone8(target)
+		iphone8(target, player)
 		return
 	}
 	ws, err := dial(pageURL())
