@@ -6,9 +6,11 @@ import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.LocaleList;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.WindowInsets;
@@ -30,6 +32,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class GehoerActivity extends NativeActivity {
     @Override
     protected void onCreate(Bundle saved) {
+        // before the game starts, which is in super.onCreate
+        readTheme(getResources().getConfiguration());
         super.onCreate(saved);
         immersive();
         askForNewer();
@@ -38,6 +42,50 @@ public class GehoerActivity extends NativeActivity {
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
         }
+    }
+
+    /*
+     * The theme. The activity keeps running when the phone turns dark or
+     * light (uiMode in the manifest's configChanges), and is told here.
+     */
+    private volatile boolean dark;
+
+    @Override
+    public void onConfigurationChanged(Configuration now) {
+        super.onConfigurationChanged(now);
+        readTheme(now);
+    }
+
+    private void readTheme(Configuration c) {
+        int night = c.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        dark = night == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Whether the phone is dark. Called from the native side, each frame. */
+    public boolean isDark() {
+        return dark;
+    }
+
+    /**
+     * The language the game starts in: 0 nynorsk, 1 bokmål (nb, or plain
+     * no), 2 English. It is the first of the phone's languages the game
+     * has, and nynorsk when it has none of them, as in the browser
+     * (web/wasm/platform.js). Called from the native side.
+     *
+     * The list is LocaleList's, in the person's own order. The one in the
+     * Configuration will not do: Android moves a language it has texts in
+     * itself to the front, so nynorsk before English turns to English.
+     */
+    public int language() {
+        LocaleList all = LocaleList.getDefault();
+        for (int i = 0; i < all.size(); i++) {
+            switch (all.get(i).getLanguage()) {
+                case "nn": return 0;
+                case "nb": case "no": return 1;
+                case "en": return 2;
+            }
+        }
+        return 0;
     }
 
     /*
@@ -169,11 +217,12 @@ public class GehoerActivity extends NativeActivity {
     }
 
     /*
-     * The back gesture. Since Android 13 a back goes to the callbacks the
-     * app has registered, and no longer reaches the game as a key. While the
-     * game has a screen to go back from, one is registered, and counts the
-     * backs for the game to take each frame; on the home screen there is
-     * none, and the gesture leaves the app, as it should.
+     * Back, by the gesture, the bar's button or a key. Since Android 13 it
+     * goes to the callbacks the app has registered. While the game has a
+     * screen to go back from, one is registered, and counts the backs for
+     * the game to take each frame; on the home screen there is none, and
+     * back leaves the app, as it should. A key reaches the game as well,
+     * which lets it lie (callbackBack in cmd/gehoer/main_android.go).
      */
     private final AtomicInteger backs = new AtomicInteger();
     private OnBackInvokedCallback back;
