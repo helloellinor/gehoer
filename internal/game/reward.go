@@ -15,11 +15,36 @@ import (
 // words, sparks and a buzz. What a right answer is worth, and which word
 // leads its praise, is decided in internal/praise; here it is shown.
 
-// onRight scores a right answer given with the button of the given choice.
+// onRight is all that a right answer sets off, given with the button of
+// the given choice: the points rise and the button sparks at once, he
+// praises it, and the tones sound with the name of what was heard.
 func (g *Game) onRight(choice int, now float64) {
 	j := &g.juice
 	x, y := g.buttonCentre(choice)
-	top := y
+	m := g.scoreRight(choice, now)
+	j.rightAt = now
+	g.burst(x, y, 12, []rl.Color{look.Right, look.Shade(look.Right, 1.35)},
+		now)
+	// one thing said before the name, with a comma (praise.LeadOrder)
+	lead := praise.PickLead(m)
+	if lead == praise.LeadElectric {
+		j.electric = true // once a run
+	}
+	named := g.sayRight(lead, m, rl.NewVector2(x, y))
+	buzz(hapticTick)
+	g.soundRight(named, now)
+	if g.mode == modeBlitz {
+		g.blitzRight(now)
+	}
+	if g.kind != drill.KindInterval {
+		j.advanceAt = now + advanceRight*g.pace()
+	}
+}
+
+// scoreRight gives the points, which rise from the button of the choice,
+// and tells what is known of the answer, to praise it by.
+func (g *Game) scoreRight(choice int, now float64) praise.Moment {
+	x, top := g.buttonCentre(choice)
 	if choice >= 0 && choice < len(g.buttons) {
 		top = g.buttons[choice].Rect.Y
 	}
@@ -30,41 +55,51 @@ func (g *Game) onRight(choice int, now float64) {
 		Streak:   g.streak,
 		Right:    g.right,
 	}, luckDraw)
-	j.gainLevel = int(luck) // the points rise in its mood
-	record, recordStart := g.gainQuiet(points, x, top-8, now)
-	j.gainLevel = 0 // other points (a bonus, a star) are plain
-	j.rightAt = now
-	g.burst(x, y, 12, []rl.Color{look.Right, look.Shade(look.Right, 1.35)},
-		now)
-	// the rhyme of the interval heard, said before its name (nynorsk and
-	// bokmål only: in English it does not rhyme)
-	shape := g.lesson.Choices[g.q.choice]
-	if j.known == nil {
-		j.known = map[int]int{}
+	g.juice.gainLevel = int(luck) // the points rise in its mood
+	record, _ := g.gainQuiet(points, x, top-8, now)
+	g.juice.gainLevel = 0 // other points (a bonus, a star) are plain
+	return g.rightMoment(thinking, luck, record)
+}
+
+// sayRight says the lead, which flashes with its sparks (leadLooks).
+// button is the middle of the button answered. It reports whether the
+// name of what was heard is to be said after it.
+func (g *Game) sayRight(lead praise.Lead, m praise.Moment,
+	button rl.Vector2) (named bool) {
+	shown := leadLooks[lead]
+	if lead == praise.LeadRhyme && praise.Cheer(m.Streak) != "" {
+		// a milestone of the run keeps its look and its sparks
+		shown = leadLooks[praise.LeadMilestone]
 	}
-	rhyme := ""
-	if g.kind == drill.KindInterval && g.Tongue != localization.English {
-		rhyme = voice.Rhymes[g.shapeOf(g.q.choice).Name]
+	onStart := func() {
+		if shown.sparks != nil {
+			shown.sparks(g, button)
+		}
 	}
-	// one thing said before the name, with a comma (praise.LeadOrder)
-	m := g.rightMoment(shape, thinking, luck, record, rhyme)
-	lead := praise.PickLead(m)
-	text, style, onStart := g.leadEffect(lead, m, rhyme, x, y, recordStart)
+	switch lead {
+	case praise.LeadNone:
+	case praise.LeadRhyme:
+		// «Ny pers, stor ters.»: said as one sentence with the name
+		g.speak("rim "+g.shapeOf(g.q.choice).Name, shown.style, onStart)
+	default: // «Bra, rein kvint.»
+		g.speak("komma "+shown.text(m), shown.style, onStart)
+	}
 	// a shape is named the first two times it is got right in a row; from
 	// the third on, not, which saves time once it is known. Named again
 	// after a miss, and whenever praise leads in, whose comma waits for the
 	// name ("Fint, rein kvint." so always)
-	j.known[shape]++
-	named := lead != praise.LeadNone || j.known[shape] <= 2
-	switch {
-	case lead == praise.LeadRhyme:
-		// «Ny pers, stor ters.»: said as one sentence with the name
-		g.speak("rim "+g.shapeOf(g.q.choice).Name, style, onStart)
-	case lead != praise.LeadNone:
-		g.speak("komma "+text, style, onStart) // «Bra, rein kvint.»
+	j, shape := &g.juice, g.lesson.Choices[g.q.choice]
+	if j.known == nil {
+		j.known = map[int]int{}
 	}
-	buzz(hapticTick)
-	// the praise came at once (above); then the name of what you heard,
+	j.known[shape]++
+	return lead != praise.LeadNone || j.known[shape] <= 2
+}
+
+// soundRight sounds what was heard once more when the praise is said, and
+// says its name with it, if it is to be named.
+func (g *Game) soundRight(named bool, now float64) {
+	// the praise came at once (sayRight); then the name of what you heard,
 	// and with the name the interval's two tones sound together
 	at := max(now+g.Voice.Ahead(), now+0.15)
 	if g.circle() {
@@ -88,19 +123,19 @@ func (g *Game) onRight(choice int, now float64) {
 		g.speak(g.shapeOf(g.q.choice).Name,
 			voice.Style{Color: look.Right, Size: 40, Down: 60})
 	}
-	if g.mode == modeBlitz {
-		g.blitzRight(now)
-	}
-	if g.kind != drill.KindInterval {
-		j.advanceAt = now + advanceRight*g.pace()
-	}
 }
 
 // rightMoment is what the game knows of a right answer when its lead is
-// picked: record is what gainQuiet had to say of its points, rhyme the
-// word rhyming with the shape's name, or "".
-func (g *Game) rightMoment(shape int, thinking float64, luck praise.Luck,
-	record, rhyme string) praise.Moment {
+// picked: record is what gainQuiet had to say of its points.
+func (g *Game) rightMoment(thinking float64, luck praise.Luck,
+	record string) praise.Moment {
+	shape := g.lesson.Choices[g.q.choice]
+	// the rhyme of the interval heard, said before its name (nynorsk and
+	// bokmål only: in English it does not rhyme)
+	rhyme := ""
+	if g.kind == drill.KindInterval && g.Tongue != localization.English {
+		rhyme = voice.Rhymes[g.shapeOf(g.q.choice).Name]
+	}
 	return praise.Moment{
 		Record: record == "Ny rekord!",
 		Chase:  record == "Rekordjakt",
@@ -117,116 +152,128 @@ func (g *Game) rightMoment(shape int, thinking float64, luck praise.Luck,
 	}
 }
 
-// leadEffect is how a lead is shown as it is said: its text, the style
-// it flashes in, and the sparks and buzz that come with it. (x, y) is
-// the middle of the button answered; recordStart, the sparks of a new
-// record (gainQuiet).
-func (g *Game) leadEffect(lead praise.Lead, m praise.Moment, rhyme string,
-	x, y float32, recordStart func()) (text string, style voice.Style,
-	onStart func()) {
-	style = voice.Style{Color: look.Star, Size: 40, Down: -60,
+// leadLook is how a lead is shown as it is said.
+type leadLook struct {
+	// text is what is said. The rhyme has none: it is said as one with
+	// the name (sayRight)
+	text  func(m praise.Moment) string
+	style voice.Style // how it flashes
+	// sparks are thrown as it flashes, with the buzz that goes with
+	// them; nil for none. button is the middle of the button answered
+	sparks func(g *Game, button rl.Vector2)
+}
+
+// The sparks' colours. A spark's is drawn by its place in the list, so
+// the order is a part of the golden trace.
+var (
+	starLight = look.Shade(look.Star, 1.3)
+	starDark  = look.Shade(look.Star, 0.8)
+	blueLight = look.Shade(look.Blue, 1.4)
+	greens    = []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
+)
+
+// leadLooks is the look of each lead. All but the rhyme, «Gull!» and
+// «Rekordjakt» stand in the middle of the flash spot; the larger the
+// rarer.
+var leadLooks = [...]leadLook{
+	praise.LeadNone: {},
+	// in Jackpot's mood: every colour, and the picture jumps
+	praise.LeadRecord: {words("Ny rekord!"),
+		leadStyle(look.Star, 56, 4),
+		func(g *Game, _ rl.Vector2) {
+			g.juice.joltAt = look.Seconds()
+			g.recordSparks()
+		}},
+	// right at last on one usually got wrong
+	praise.LeadAtLast: {words("Endeleg!"),
+		leadStyle(look.Right, 54, 0),
+		flashSparks(28, append(greens[:2:2], look.Star)...)},
+	// this answer lifts the shape's grade
+	praise.LeadGradeUp: {gradeWords,
+		leadStyle(look.Right, 48, 0), flashSparks(20, greens...)},
+	// ×10: the biggest, in every colour, and the picture jumps
+	praise.LeadJackpot: {luckWord,
+		leadStyle(look.Star, 66, 4), jackpotSparks},
+	// the combo has just reached gold: the box turns to gold now
+	praise.LeadGold: {words("Gull!"),
+		plainStyle(look.Star), goldSparks},
+	// rare: a long run, answered in a flash; once a run
+	praise.LeadElectric: {words("Du er elektrisk!"),
+		leadStyle(look.Blue, 52, 0),
+		flashSparks(36, look.Blue, blueLight, look.Star)},
+	// ×5: blue and gold, a big cloud of sparks, the letters dance
+	praise.LeadFive: {luckWord,
+		leadStyle(look.Blue, 60, 3),
+		flashSparks(44, look.Blue, blueLight, look.Star, starLight)},
+	// ×3: gold that beats once, sparks
+	praise.LeadTriple: {luckWord,
+		leadStyle(look.Star, 54, 2),
+		flashSparks(28, look.Star, starLight, look.Right)},
+	// ×2: a bigger gold word, a few sparks, no buzz
+	praise.LeadDouble: {luckWord,
+		leadStyle(look.Star, 48, 1), doubleSparks},
+	// ×1: a word rhyming with the name, when the name is said
+	praise.LeadRhyme: {style: plainStyle(look.Right)},
+	praise.LeadChase: {text: words("Rekordjakt"),
+		style: plainStyle(look.Star)},
+	praise.LeadMilestone: {cheerWord,
+		leadStyle(look.Right, 52, 0), flashSparks(16, greens...)},
+}
+
+// plainStyle is a lead's own size, over the middle of the flash spot.
+func plainStyle(colour rl.Color) voice.Style {
+	return voice.Style{Color: colour, Size: 40, Down: -60, Comma: true}
+}
+
+// leadStyle is a larger one, in the middle; level is its mood, from 0,
+// still, to 4, in every colour (popup.level).
+func leadStyle(colour rl.Color, size float32, level int) voice.Style {
+	return voice.Style{Color: colour, Size: size, Level: level,
 		Comma: true}
-	onStart = func() {}
-	// sparks from the flash, then a heavy buzz
-	sparks := func(n int, cs ...rl.Color) func() {
-		return func() {
-			c := g.juice.flashCentre
-			g.burst(c.X, c.Y, n, cs, look.Seconds())
-			buzz(hapticHeavy)
-		}
+}
+
+// words is a text that is always the same.
+func words(text string) func(praise.Moment) string {
+	return func(praise.Moment) string { return text }
+}
+
+func gradeWords(m praise.Moment) string {
+	return fmt.Sprintf("No fekk du ein %d-ar!", m.GradeUp)
+}
+
+func luckWord(m praise.Moment) string  { return m.Luck.Word() }
+func cheerWord(m praise.Moment) string { return praise.Cheer(m.Streak) }
+
+// flashSparks are n sparks from the flash, then a heavy buzz.
+func flashSparks(n int, colours ...rl.Color) func(*Game, rl.Vector2) {
+	return func(g *Game, _ rl.Vector2) {
+		c := g.juice.flashCentre
+		g.burst(c.X, c.Y, n, colours, look.Seconds())
+		buzz(hapticHeavy)
 	}
-	green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
-	switch lead {
-	case praise.LeadRecord:
-		// in Jackpot's mood: every colour, and the picture jumps
-		text = "Ny rekord!"
-		style.Size, style.Down, style.Level = 56, 0, 4
-		onStart = func() {
-			g.juice.joltAt = look.Seconds()
-			recordStart()
-		}
-	case praise.LeadAtLast:
-		// right at last on one usually got wrong
-		text = "Endeleg!"
-		style.Color, style.Size, style.Down = look.Right, 54, 0
-		onStart = sparks(28, look.Right, look.Shade(look.Right, 1.35),
-			look.Star)
-	case praise.LeadGradeUp:
-		// this answer lifts the shape's grade
-		text = fmt.Sprintf("No fekk du ein %d-ar!", m.GradeUp)
-		style.Color, style.Size, style.Down = look.Right, 48, 0
-		onStart = sparks(20, green...)
-	case praise.LeadJackpot:
-		// ×10: the biggest, in every colour, and the picture jumps
-		text = m.Luck.Word()
-		style.Size, style.Down, style.Level = 66, 0, 4
-		onStart = func() {
-			g.juice.joltAt = look.Seconds()
-			c, at := g.juice.flashCentre, look.Seconds()
-			all := []rl.Color{look.Star, look.Shade(look.Star, 1.3),
-				look.Right, look.Blue, look.Wrong}
-			gold := []rl.Color{look.Star,
-				look.Shade(look.Star, 0.8)}
-			g.burstWith(c.X, c.Y, 60, all, at, g.Twinkle)
-			g.burst(c.X, c.Y, 40, gold, at+0.25)
-			buzz(hapticHeavy)
-		}
-	case praise.LeadGold:
-		// the combo has just reached gold: the box turns to gold now
-		text = "Gull!"
-		onStart = func() {
-			gold := []rl.Color{look.Star,
-				look.Shade(look.Star, 1.3),
-				look.Shade(look.Star, 0.8)}
-			g.burst(x, y, 24, gold, look.Seconds())
-			buzz(hapticHeavy)
-		}
-	case praise.LeadElectric:
-		// rare: a long run, answered in a flash; once a run
-		g.juice.electric = true
-		text = "Du er elektrisk!"
-		style.Color, style.Size, style.Down = look.Blue, 52, 0
-		onStart = sparks(36, look.Blue, look.Shade(look.Blue, 1.4),
-			look.Star)
-	case praise.LeadFive:
-		// ×5: blue and gold, a big cloud of sparks, the letters dance
-		text = m.Luck.Word()
-		style.Color, style.Size, style.Down = look.Blue, 60, 0
-		style.Level = 3
-		onStart = sparks(44, look.Blue, look.Shade(look.Blue, 1.4),
-			look.Star, look.Shade(look.Star, 1.3))
-	case praise.LeadTriple:
-		// ×3: gold that beats once, sparks
-		text = m.Luck.Word()
-		style.Size, style.Down, style.Level = 54, 0, 2
-		onStart = sparks(28, look.Star, look.Shade(look.Star, 1.3),
-			look.Right)
-	case praise.LeadDouble:
-		// ×2: a bigger gold word, a few sparks, no buzz
-		text = m.Luck.Word()
-		style.Size, style.Down, style.Level = 48, 0, 1
-		onStart = func() {
-			c := g.juice.flashCentre
-			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
-			g.burst(c.X, c.Y, 10, cs, look.Seconds())
-		}
-	case praise.LeadRhyme:
-		// ×1: a word rhyming with the name, when the name is said
-		text = rhyme
-		style.Color, style.Size = look.Right, 40
-		if praise.Cheer(m.Streak) != "" {
-			// a milestone of the run keeps its sparks
-			style.Size, style.Down = 52, 0
-			onStart = sparks(16, green...)
-		}
-	case praise.LeadChase:
-		text = "Rekordjakt"
-	case praise.LeadMilestone:
-		text = praise.Cheer(m.Streak)
-		style.Color, style.Size, style.Down = look.Right, 52, 0
-		onStart = sparks(16, green...)
-	}
-	return text, style, onStart
+}
+
+// doubleSparks are so few that they do not buzz.
+func doubleSparks(g *Game, _ rl.Vector2) {
+	c := g.juice.flashCentre
+	g.burst(c.X, c.Y, 10, []rl.Color{look.Star, starLight}, look.Seconds())
+}
+
+// goldSparks fly from the button answered.
+func goldSparks(g *Game, button rl.Vector2) {
+	g.burst(button.X, button.Y, 24,
+		[]rl.Color{look.Star, starLight, starDark}, look.Seconds())
+	buzz(hapticHeavy)
+}
+
+// jackpotSparks are in every colour, and a moment later in gold.
+func jackpotSparks(g *Game, _ rl.Vector2) {
+	c, at := g.juice.flashCentre, look.Seconds()
+	g.juice.joltAt = at
+	g.burstWith(c.X, c.Y, 60, []rl.Color{look.Star, starLight,
+		look.Right, look.Blue, look.Wrong}, at, g.Twinkle)
+	g.burst(c.X, c.Y, 40, []rl.Color{look.Star, starDark}, at+0.25)
+	buzz(hapticHeavy)
 }
 
 // lastLife reports whether a wrong answer now ends the game: the run has
