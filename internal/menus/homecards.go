@@ -11,171 +11,90 @@ import (
 // The home cards: how they are laid out and kept, how large their
 // titles are set, and what each one says.
 
-// homeSnapshot is the home cards' layout and texts, kept between
-// frames, and what they were worked out from.
-type homeSnapshot struct {
-	valid         bool
-	w, h, ts      float32
+// homeKey is all that the home cards' layout and texts depend on. While
+// it stays the same, so do they. Every field can be compared, so two keys
+// can be, with ==.
+type homeKey struct {
+	w, h, ts      float32 // the screen, and the text's scale
 	portrait      bool
 	homeGroup     int
 	atPerformance bool
 	tongue        *localization.Language
-	progVer       int
-	cardVer       int
+	progVer       int // counts up when the progress is saved
+	cardVer       int // and when a review card changes
 	cardLen       int
-	dueCount      int
-	dueBucket     int64
-
-	cards       []control.Button
-	titleSize   float32
-	textSize    float32
-	sharedInset float32
-	showAbout   []bool
-	titleOwn    []float32
-	abouts      []string
-	statuses    []string
-	passedRatio []float32
-	reviewOff   bool
+	dueCount      int // the cards due now
+	// dueBucket changes every five seconds while no card is due, as
+	// the review card then says how long it is to the next.
+	dueBucket int64
 }
 
-// layout returns the cached home-card geometry, font sizes, and card
-// texts, rebuilding only when screen size, navigation state, language,
-// progress, or due card status changes.
+// homeSnapshot is the home cards' layout and texts, kept between
+// frames, and the key they were worked out for. The slices have one
+// entry for each card.
+type homeSnapshot struct {
+	valid bool // false until the first time
+	key   homeKey
+
+	cards       []control.Button
+	titleSize   float32 // the titles' size, the same on all cards
+	textSize    float32 // the size of all words under the titles
+	sharedInset float32 // from a card's edge to what stands on it
+	// showAbout is whether the card has room for its description.
+	showAbout []bool
+	// titleOwn is titleSize, or less where the card's title is too
+	// wide.
+	titleOwn    []float32
+	abouts      []string  // the descriptions
+	statuses    []string  // the status lines
+	passedRatio []float32 // the share of the lessons passed
+	reviewOff   bool      // nothing to review now
+}
+
+// layout is the home cards' layout and texts. They are worked out anew
+// only when something they depend on has changed (homeKey), or while the
+// layout tool is open, which moves things without the key knowing.
+//
+// The order counts: the sizes are found from the texts, the margin from
+// the sizes, and the width of a title from the margin.
 func (p *Home) layout() *homeSnapshot {
+	key := p.layoutKey()
+	s := &p.snap
+	if s.valid && s.key == key && !p.Frame.Arranging() {
+		return s
+	}
+	cards := p.Buttons()
+	n := len(cards)
+	*s = homeSnapshot{
+		valid:       true,
+		key:         key,
+		cards:       cards,
+		showAbout:   make([]bool, n),
+		titleOwn:    make([]float32, n),
+		abouts:      make([]string, n),
+		statuses:    make([]string, n),
+		passedRatio: make([]float32, n),
+		reviewOff:   key.dueCount == 0 && !p.Frame.WeeklyTestDue(),
+	}
+	for i := range cards {
+		s.abouts[i], s.statuses[i] = p.cardText(i)
+		s.passedRatio[i] = p.passedOn(i)
+	}
+	withAbout := p.fitText(s)
+	p.fitInset(s, withAbout)
+	p.fitTitles(s)
+	return s
+}
+
+// layoutKey is what the layout depends on, as it is now.
+func (p *Home) layoutKey() homeKey {
 	now := drill.Now()
 	due := p.Cards.DueCount(now)
 	bucket := now.Unix() / 5
 	if due > 0 {
 		bucket = 0
 	}
-	s := &p.snap
-	if !p.Frame.Arranging() && s.valid &&
-		s.w == look.ScreenWidth && s.h == look.ScreenHeight &&
-		s.ts == look.TextScale() && s.portrait == look.Portrait() &&
-		s.homeGroup == p.HomeGroup &&
-		s.atPerformance == p.AtPerformance && s.tongue == p.Tongue &&
-		s.progVer == p.Progress.Version() &&
-		s.cardVer == p.Cards.Version() &&
-		s.cardLen == len(p.Cards.Cards) && s.dueCount == due &&
-		s.dueBucket == bucket {
-		return s
-	}
-	cards := p.Buttons()
-	abouts := make([]string, len(cards))
-	statuses := make([]string, len(cards))
-	for i := range cards {
-		abouts[i], statuses[i] = p.cardText(i)
-	}
-	fullTs := p.cardTitleSize(cards)
-	ts, size, withAbout := fullTs, float32(21), false
-	cardH := func(i int, b control.Button, ts, size float32,
-		withAb bool) float32 {
-		return p.cardContentHText(i, b, ts, size, abouts[i],
-			statuses[i], withAb)
-	}
-	// the room below the title on card i, at the title size ts
-	room := func(i int, b control.Button) float32 {
-		return b.Rect.Height - p.cardBand(i) + p.CapOffset(ts)
-	}
-	fits := func(size float32, about bool) bool {
-		for i, b := range cards {
-			if cardH(i, b, ts, size, about) > room(i, b)-2*28 {
-				return false
-			}
-		}
-		return true
-	}
-	// the descriptions stay, on a small phone too: first the description
-	// steps down, then the titles with it, as far as 0.6 of their size;
-	// only cards too low even then (a phone's browser with its bars)
-	// show the titles and the status alone
-	for ; ts >= fullTs*0.6; ts-- {
-		for size = 21; size > 12 && !fits(size, true); size-- {
-		}
-		withAbout = true
-		for i, b := range cards {
-			with := cardH(i, b, ts, size, true)
-			if statuses[i] != "" ||
-				with == cardH(i, b, ts, size, false) {
-				// no description (the game), or a status
-				// line, which comes first: such a card decides
-				// for itself (aboutFits)
-				continue
-			}
-			if room(i, b)-with < 2*cardMinMargin {
-				withAbout = false
-			}
-		}
-		if withAbout {
-			break
-		}
-	}
-	if !withAbout {
-		ts, size = fullTs, 15
-	}
-	// same inner margin on every side of the card, concentric with its
-	// corner; on a card too low for it the margin gives way, so the
-	// content keeps cardMinMargin clear of the bottom. A card with a
-	// status line too keeps its description only where both fit.
-	inset := func(i int, b control.Button) (in float32, ab bool) {
-		full := cardH(i, b, ts, size, true)
-		ab = withAbout && room(i, b)-full >= 2*cardMinMargin
-		if statuses[i] == "" {
-			ab = withAbout
-		}
-		left := room(i, b) - cardH(i, b, ts, size, ab)
-		return max(cardMinMargin, min(28, left-cardMinMargin)), ab
-	}
-	// one margin for all cards: the smallest any card needs
-	shared := float32(28)
-	showAbout := make([]bool, len(cards))
-	for i, b := range cards {
-		in, ab := inset(i, b)
-		shared = min(shared, in)
-		showAbout[i] = ab
-	}
-	// a half card's title steps down in size only where it must; the
-	// two halves of one place take the smaller size, so they match
-	fitTitle := func(c control.Button) float32 {
-		s := ts
-		for s > 12 && p.WidthIn(p.TitleFont, c.Label, s) >
-			c.Rect.Width-2*shared {
-			s--
-		}
-		return s
-	}
-	titleOwn := make([]float32, len(cards))
-	for i, b := range cards {
-		tsOwn := fitTitle(b)
-		for j, c := range cards {
-			if j != i && c.Rect.Y == b.Rect.Y &&
-				c.Rect.Width == b.Rect.Width {
-				tsOwn = min(tsOwn, fitTitle(c))
-			}
-		}
-		titleOwn[i] = tsOwn
-	}
-	passedRatio := make([]float32, len(cards))
-	for i := range cards {
-		kind, prog := p.Kind(i)
-		if kind == HomeProgram || kind == HomeLessons {
-			progs := []int{prog}
-			if kind == HomeProgram {
-				progs = p.Groups[prog].Programs
-			}
-			passed, total := 0, 0
-			for _, q := range progs {
-				passed += p.Progress.Passed(p.Programs[q])
-				total += len(p.Programs[q].Lessons)
-			}
-			if total > 0 {
-				passedRatio[i] = float32(passed) /
-					float32(total)
-			}
-		}
-	}
-	*s = homeSnapshot{
-		valid:         true,
+	return homeKey{
 		w:             look.ScreenWidth,
 		h:             look.ScreenHeight,
 		ts:            look.TextScale(),
@@ -188,18 +107,142 @@ func (p *Home) layout() *homeSnapshot {
 		cardLen:       len(p.Cards.Cards),
 		dueCount:      due,
 		dueBucket:     bucket,
-		cards:         cards,
-		titleSize:     ts,
-		textSize:      size,
-		sharedInset:   shared,
-		showAbout:     showAbout,
-		titleOwn:      titleOwn,
-		abouts:        abouts,
-		statuses:      statuses,
-		passedRatio:   passedRatio,
-		reviewOff:     due == 0 && !p.Frame.WeeklyTestDue(),
 	}
-	return s
+}
+
+// contentHeight is the height of what stands on card i at the sizes
+// kept in s, with the description or without.
+func (p *Home) contentHeight(s *homeSnapshot, i int,
+	withAbout bool) float32 {
+	return p.cardContentHText(i, s.cards[i], s.titleSize, s.textSize,
+		s.abouts[i], s.statuses[i], withAbout)
+}
+
+// contentRoom is the height card i has for that: down to the bar along
+// its foot, and the air over the title's capitals besides, since the
+// margin is measured to their ink (CapOffset).
+func (p *Home) contentRoom(s *homeSnapshot, i int) float32 {
+	return s.cards[i].Rect.Height - p.cardBand(i) +
+		p.CapOffset(s.titleSize)
+}
+
+// fitText finds the size of the titles and of the words under them, and
+// reports whether the cards are high enough for descriptions.
+//
+// The descriptions stay, on a small phone too: first the description
+// steps down, then the titles with it, as far as 0.6 of their size; only
+// cards too low even then (a phone's browser with its bars) show the
+// titles and the status alone.
+func (p *Home) fitText(s *homeSnapshot) (withAbout bool) {
+	full := p.cardTitleSize(s.cards)
+	for s.titleSize = full; s.titleSize >= full*0.6; s.titleSize-- {
+		s.textSize = 21
+		for s.textSize > 12 && !p.allFit(s) {
+			s.textSize--
+		}
+		if p.aboutsFit(s) {
+			return true
+		}
+	}
+	s.titleSize, s.textSize = full, 15
+	return false
+}
+
+// allFit reports whether every card has room for all its words with the
+// full margin, 28, over and under them.
+func (p *Home) allFit(s *homeSnapshot) bool {
+	for i := range s.cards {
+		if p.contentHeight(s, i, true) > p.contentRoom(s, i)-2*28 {
+			return false
+		}
+	}
+	return true
+}
+
+// aboutsFit reports whether the descriptions have room with the least
+// margin. A card with no description (the game) has no say, nor has one
+// with a status line, which comes first: it decides for itself
+// (fitInset).
+func (p *Home) aboutsFit(s *homeSnapshot) bool {
+	for i := range s.cards {
+		with := p.contentHeight(s, i, true)
+		if s.statuses[i] != "" || with == p.contentHeight(s, i, false) {
+			continue
+		}
+		if p.contentRoom(s, i)-with < 2*cardMinMargin {
+			return false
+		}
+	}
+	return true
+}
+
+// fitInset finds the margin inside the cards, one for all: the smallest
+// any card needs. It also settles which cards show their description.
+//
+// The margin is the same on every side of the card, concentric with its
+// corner; on a card too low for it the margin gives way, so the content
+// keeps cardMinMargin clear of the bottom. A card with a status line too
+// keeps its description only where both fit.
+func (p *Home) fitInset(s *homeSnapshot, withAbout bool) {
+	s.sharedInset = 28
+	for i := range s.cards {
+		room := p.contentRoom(s, i)
+		show := withAbout
+		if s.statuses[i] != "" &&
+			room-p.contentHeight(s, i, true) < 2*cardMinMargin {
+			show = false
+		}
+		s.showAbout[i] = show
+		left := room - p.contentHeight(s, i, show)
+		s.sharedInset = min(s.sharedInset,
+			max(cardMinMargin, left-cardMinMargin))
+	}
+}
+
+// fitTitles finds each title's own size. A half card's title steps down
+// only where it must; the two halves of one place take the smaller size,
+// so they match.
+func (p *Home) fitTitles(s *homeSnapshot) {
+	fit := func(c control.Button) float32 {
+		size := s.titleSize
+		for size > 12 && p.WidthIn(p.TitleFont, c.Label, size) >
+			c.Rect.Width-2*s.sharedInset {
+			size--
+		}
+		return size
+	}
+	for i, b := range s.cards {
+		own := fit(b)
+		for _, c := range s.cards {
+			if c.Rect.Y == b.Rect.Y &&
+				c.Rect.Width == b.Rect.Width {
+				own = min(own, fit(c))
+			}
+		}
+		s.titleOwn[i] = own
+	}
+}
+
+// passedOn is the share of the lessons passed on home card i: of a
+// group's all programs, or of one program. It is 0 for other cards.
+func (p *Home) passedOn(i int) float32 {
+	kind, at := p.Kind(i)
+	var programs []int
+	switch kind {
+	case HomeProgram:
+		programs = p.Groups[at].Programs
+	case HomeLessons:
+		programs = []int{at}
+	}
+	passed, total := 0, 0
+	for _, q := range programs {
+		passed += p.Progress.Passed(p.Programs[q])
+		total += len(p.Programs[q].Lessons)
+	}
+	if total == 0 {
+		return 0
+	}
+	return float32(passed) / float32(total)
 }
 
 // cardGap is the room between the title, the description and the status.
