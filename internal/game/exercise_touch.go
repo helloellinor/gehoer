@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -33,10 +34,10 @@ func (g *Game) settleHead() {
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phoneLayoutNow()
 	round := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
-	look.DrawShape(l.dock, l.dockCorners, material.HeadColour())
-	look.DrawShape(l.panel, round, look.ButtonFill)
+	look.DrawShape(l.Dock, l.DockCorners, material.HeadColour())
+	look.DrawShape(l.Panel, round, look.ButtonFill)
 
-	look.DrawShape(l.head.panel, l.head.corners, material.HeadColour())
+	look.DrawShape(l.Head.Panel, l.Head.Corners, material.HeadColour())
 	back := backButton
 	back.OnPanel = true
 	control.Draw(g, back, look.ButtonFill, look.Ink, true)
@@ -59,9 +60,9 @@ type titlePlace struct {
 }
 
 // titlePlace lays the title out in the header hd.
-func (g *Game) titlePlace(title string, hd headerLayout) titlePlace {
+func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 	titleFont := g.TitleFont
-	x := hd.titleX
+	x := hd.TitleX
 	// the title steps down until it fits: upright, the width of the
 	// screen; lying down, the room left of the feedback board and chips
 	room := look.ScreenWidth - look.Pad - x
@@ -70,15 +71,15 @@ func (g *Game) titlePlace(title string, hd headerLayout) titlePlace {
 	if look.Portrait() {
 		// ink in line with the back button's edge, in every mode;
 		// «Lytt»'s bubble starts at the edge itself
-		x = hd.back.Rect.X
+		x = hd.Back.Rect.X
 		if g.mode != modeListen {
-			x -= g.InkLeft(titleFont, title, titleSize)
+			x -= g.InkLeft(titleFont, title, layout.TitleSize)
 		}
 		room = look.ScreenWidth - look.Pad - x
 	}
 	var pr, pw float32
 	if g.mode == modeBlitz {
-		pr = g.CapHeight(titleFont, titleSize) / 2
+		pr = g.CapHeight(titleFont, layout.TitleSize) / 2
 		pw = rightPerLevel*3*pr - pr
 	}
 	if !look.Portrait() {
@@ -87,15 +88,16 @@ func (g *Game) titlePlace(title string, hd headerLayout) titlePlace {
 	}
 	bubbleX := x
 	if g.mode == modeListen {
-		bw := g.listenBubbleWidth(titleFont, titleSize)
+		bw := g.listenBubbleWidth(titleFont, layout.TitleSize)
 		x += bw
 		room -= bw
 	}
-	size := float32(titleSize)
+	size := float32(layout.TitleSize)
 	for size > 16 && g.WidthIn(titleFont, title, size) > room-pw-look.Pad {
 		size--
 	}
-	return titlePlace{x: x, mid: hd.titleY + titleSize*look.TextScale()/2,
+	return titlePlace{x: x,
+		mid:  hd.TitleY + layout.TitleSize*look.TextScale()/2,
 		size: size, bubbleX: bubbleX, pipsX: x + room - pw, pipR: pr}
 }
 
@@ -115,7 +117,7 @@ func (g *Game) drawExerciseHead(now float64) {
 	p := g.titlePlace(title, hd)
 	if g.mode == modeListen {
 		// «Lytt» as a bubble before the title
-		g.listenBubble(p.bubbleX, hd.titleY, titleFont, titleSize)
+		g.listenBubble(p.bubbleX, hd.TitleY, titleFont, layout.TitleSize)
 	}
 	// a new level swells from the middle of its line, blue for a moment
 	ls, ink := g.levelTitle(p.size, look.Ink)
@@ -124,13 +126,14 @@ func (g *Game) drawExerciseHead(now float64) {
 		p.x-(g.WidthIn(titleFont, title, ls)-tw)/2,
 		p.mid-ls*look.TextScale()/2, ls, ink)
 	if g.mode == modeBlitz {
-		cy := hd.titleY + g.CapOffsetIn(titleFont, titleSize) + p.pipR
+		cy := hd.TitleY + p.pipR +
+			g.CapOffsetIn(titleFont, layout.TitleSize)
 		g.drawLevelPips(p.pipsX, cy, p.pipR)
 	}
 
 	if g.mode != modeListen {
-		star := g.starChipRect(hd.stars)
-		g.drawStarChip(hd.stars)
+		star := g.starChipRect(hd.Stars)
+		g.drawStarChip(hd.Stars)
 		g.drawScoreChip(star, now)
 		if g.mode == modeBlitz {
 			g.drawHeartsChip(g.scoreChipRect(star), now)
@@ -148,13 +151,13 @@ func (g *Game) drawExerciseHead(now float64) {
 // feedbackSpot is where the feedback goes: over the staff.
 func (g *Game) feedbackSpot() (x, y float32) {
 	l := g.phoneLayoutNow()
-	return l.feedbackX, l.feedbackY
+	return l.FeedbackX, l.FeedbackY
 }
 
 // drawTimer shows the time left as a band round the answer panel.
 func (g *Game) drawTimer(now float64) {
 	const r = control.PanelRound
-	g.drawTimeBand(g.phoneLayoutNow().panel, look.Corners{r, r, r, r}, now)
+	g.drawTimeBand(g.phoneLayoutNow().Panel, look.Corners{r, r, r, r}, now)
 }
 
 // drawTimeBand shows the clock as the bottom edge of the answer panel.
@@ -202,7 +205,7 @@ func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 	w := float32(maxLives*(2*r+10)-10) + 2*18
 	if look.Portrait() {
 		// upright, beside the back button, away from the camera hole
-		back := headerNow(false).back.Rect
+		back := headerNow(false).Back.Rect
 		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y,
 			w, score.Height)
 	}
@@ -219,8 +222,8 @@ func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
 // chipsLeft is the left edge of the chips at the right of the header: the
 // stars and the score, then the hearts in the game or the progress in a
 // session.
-func (g *Game) chipsLeft(hd headerLayout) float32 {
-	score := g.scoreChipRect(g.starChipRect(hd.stars))
+func (g *Game) chipsLeft(hd layout.Header) float32 {
+	score := g.scoreChipRect(g.starChipRect(hd.Stars))
 	switch {
 	case g.mode == modeBlitz:
 		return g.heartsChipRect(score).X
@@ -248,7 +251,8 @@ func (g *Game) editButton() control.Button {
 		// upright the row of chips is full up to the camera hole: at the
 		// right end of the title's rows, under the stars
 		ts := look.TextScale()
-		mid := hd.titleY + (titleSize*ts+titleGap+subtitleSize*ts)/2
+		mid := hd.TitleY + ((layout.TitleSize+layout.SubtitleSize)*ts+
+			layout.TitleGap)/2
 		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
 	}
 	const s = look.Small

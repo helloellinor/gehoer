@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/units"
@@ -131,26 +132,26 @@ func (g *Game) pumpLater() {
 }
 
 // signatureNow is where the parts of the page stand now. It is lent.
-func (g *Game) signatureNow() *signatureLayout {
-	in := signatureIn{canvas: canvasNow(), StaffW: g.staffWidth()}
+func (g *Game) signatureNow() *layout.Signature {
+	in := layout.SignatureIn{Canvas: canvasNow(), StaffW: g.staffWidth()}
 	if look.Touch {
-		return g.signature.from(in, laySignaturePhone)
+		return g.signature.From(in, layout.LaySignaturePhone)
 	}
 	in.Staff = g.macStaff()
-	return g.signature.from(in, laySignatureMac)
+	return g.signature.From(in, layout.LaySignatureMac)
 }
 
 // keySigSpots are the answers: both rings when the key is asked, the
 // outer ring alone, named by its signs, when the signs are.
 func (g *Game) keySigSpots() []control.Button {
 	major, minor := g.Tongue.CircleNames()
-	circle := &g.signatureNow().circle
+	circle := &g.signatureNow().Circle
 	out := make([]control.Button, 0, 24)
 	for ring := range 2 {
 		if ring == 1 && g.keySig.toSign {
 			break
 		}
-		for p, r := range circle.spots[ring] {
+		for p, r := range circle.Spots[ring] {
 			name := major[p]
 			switch {
 			case g.keySig.toSign:
@@ -196,10 +197,10 @@ func (g *Game) updateKeySig() {
 		}
 		return
 	}
-	if keyHit(rl.KeySpace) || control.Pressed(l.replay) {
+	if keyHit(rl.KeySpace) || control.Pressed(l.Replay) {
 		g.playKeySigScale()
 	}
-	if enter() || control.Pressed(l.next) {
+	if enter() || control.Pressed(l.Next) {
 		g.newKeySigQuestion()
 	}
 }
@@ -225,12 +226,12 @@ func (g *Game) keySigMood(i int) control.Mood {
 func (g *Game) drawKeySig() {
 	g.drawPageHeader("Faste forteikn")
 	l := g.signatureNow()
-	if l.panels {
-		control.Dock(l.dockH)
+	if l.Panels {
+		control.Dock(l.DockH)
 	}
 	q := g.keySig
 	// the staff: the signs, unless they are what is asked
-	sb := g.drawStaffBlock(g.staffWidth(), "gClef", l.staff, nil)
+	sb := g.drawStaffBlock(g.staffWidth(), "gClef", l.Staff, nil)
 	if !q.toSign || q.shown {
 		after := units.StaffSpacesToPixels(0.6) +
 			g.Engraver.GlyphWidth("gClef")
@@ -248,7 +249,7 @@ func (g *Game) drawKeySig() {
 		prompt = g.keySigName()
 	}
 	// in the ring's middle, never wider than the room inside it
-	x, y, room := l.circle.middle()
+	x, y, room := l.Circle.Middle()
 	f, size := g.ButtonFont, float32(44)
 	for size > 14 && g.WidthIn(f, prompt, size) > room {
 		size--
@@ -258,11 +259,11 @@ func (g *Game) drawKeySig() {
 		control.Pressable(g, b, g.keySigMood(i))
 	}
 	if q.shown {
-		control.Pressable(g, l.next, control.Primary)
-		control.Pressable(g, l.replay, control.Neutral)
+		control.Pressable(g, l.Next, control.Primary)
+		control.Pressable(g, l.Replay, control.Neutral)
 	} else {
-		control.Pressable(g, l.next, control.Disabled)
-		control.Pressable(g, l.replay, control.Disabled)
+		control.Pressable(g, l.Next, control.Disabled)
+		control.Pressable(g, l.Replay, control.Disabled)
 	}
 }
 

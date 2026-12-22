@@ -2,8 +2,11 @@
 // asks a browser already running about the page.
 //
 //	go run ./cmd/devtools -iphone8      does the page open, and how
-//	                                    fast, on an iPhone 8
-//	                                    (iphone8.go, browser.go)
+//	                                    fast are its screens, on an
+//	                                    iPhone 8 (iphone8.go)
+//	go run ./cmd/devtools -iphone8 -against <folder> <folder>
+//	                                    is one build slower than
+//	                                    another (against.go)
 //	go run ./cmd/devtools -iphone8 -answers 30000
 //	                                    the same for a player who has
 //	                                    answered much (answers.go)
@@ -47,8 +50,10 @@ func main() {
 	phone := flag.Bool("iphone8", false, "open the page as an iPhone 8 "+
 		"would, and time it (iphone8.go)")
 	var player madeUp
-	flag.IntVar(&player.answers, "answers", 0, "with -iphone8 on a "+
+	flag.IntVar(&player.answers, "answers", 1000, "with -iphone8 on a "+
 		"local page: a player who has given so `many` answers")
+	base := flag.String("against", "", "with -iphone8: is the build "+
+		"slower than the one in this `folder` (against.go)")
 	flag.BoolVar(&player.packed, "packed", false,
 		"with -answers: the answers lie packed")
 	attach := flag.String("attach", "", "ask the browser already "+
@@ -66,6 +71,9 @@ func main() {
 		target := "build/tinyweb-side"
 		if flag.NArg() > 0 {
 			target = flag.Arg(0)
+		}
+		if *base != "" {
+			os.Exit(against(*base, target, player))
 		}
 		iphone8(target, player)
 		return
@@ -100,12 +108,16 @@ func main() {
 	fmt.Println(string(out))
 }
 
+// failCode is the program's exit code when it fails. A comparison sets
+// its own: there 1 means that it was made, and something is slower.
+var failCode = 1
+
 // fail says what went wrong and ends the program, our browser with it:
 // os.Exit runs no deferred calls.
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, "devtools:", err)
 	closeBrowser()
-	os.Exit(1)
+	os.Exit(failCode)
 }
 
 // pageURL finds the Gehør tab among Chrome's pages.
@@ -130,6 +142,10 @@ func pageURL() string {
 	return ""
 }
 
+// answerLimit is how long the browser may take to answer a command: a
+// page that loads anew never does, and then we give up, not hang.
+const answerLimit = 20 * time.Second
+
 type socket struct {
 	c  net.Conn
 	r  *bufio.Reader
@@ -143,8 +159,7 @@ func dial(url string) (*socket, error) {
 	if err != nil {
 		return nil, err
 	}
-	// a page that loads anew never answers: give up, do not hang
-	if err := c.SetDeadline(time.Now().Add(20 * time.Second)); err != nil {
+	if err := c.SetDeadline(time.Now().Add(answerLimit)); err != nil {
 		return nil, err
 	}
 	key := make([]byte, 16)
@@ -166,6 +181,8 @@ func dial(url string) (*socket, error) {
 
 // call sends one command and waits for its answer, past any events.
 func (s *socket) call(method string, params, result any) {
+	// fails only on a closed socket, and then the write does too
+	_ = s.c.SetDeadline(time.Now().Add(answerLimit))
 	s.id++
 	msg, _ := json.Marshal(map[string]any{
 		"id": s.id, "method": method, "params": params,
