@@ -3,8 +3,6 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // core is what every screen shares: the kit, what is saved, and where
@@ -20,27 +18,20 @@ type core struct {
 
 	// mastery: every answer to each shape, for the medals (medals.go)
 	mastery map[string]*mastery
-
-	// esc is the Mac's small back button, under the title; empty where
-	// there is none (settleHead)
-	esc rl.Rectangle
 }
 
 // wire gives the pages the state they share. Every Game needs it once.
 // The rhythm page (internal/rhythm) and the menu pages
-// (internal/menus) get the shared state, and the game's frame round
-// them (menupages.go).
+// (internal/menus) get the shared state, and two of them what they ask
+// of the game round them (menuFrame, menupages.go).
 func (g *Game) wire() *Game {
+	g.Cutout = cutout
 	g.statsPage.State = &g.State
-	g.statsPage.Frame = menuFrame{&g.core}
 	g.collectionPage.State = &g.State
-	g.collectionPage.Frame = menuFrame{&g.core}
 	g.collectionPage.Medals = medalRecord{&g.core}
 	g.settingsPage.State = &g.State
-	g.settingsPage.Frame = menuFrame{&g.core}
 	g.settingsPage.Version = Version
 	g.lessonListPage.State = &g.State
-	g.lessonListPage.Frame = menuFrame{&g.core}
 	g.homePage.State = &g.State
 	g.homePage.Frame = menuFrame{&g.core}
 	g.homePage.Medals = medalRecord{&g.core}

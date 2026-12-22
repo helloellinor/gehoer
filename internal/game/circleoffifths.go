@@ -235,7 +235,7 @@ func (g *Game) openGroup(p int) {
 // backPressed reports whether the way back is asked: esc, the back
 // button or the esc button under a title.
 func (g *core) backPressed() bool {
-	return escape() || control.Clicked(backButton) || control.Clicked(g.escButton())
+	return escape() || control.Clicked(g.BackButton()) || control.Clicked(g.EscButton())
 }
 
 // PreviewGroup opens the page of home group i.

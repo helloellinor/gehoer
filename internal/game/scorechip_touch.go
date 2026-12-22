@@ -31,7 +31,7 @@ func (g *Game) scoreChip(stars rl.Rectangle) (rl.Rectangle, float32) {
 	}
 	right := stars.X - look.Pad
 	room := right
-	c := canvasNow().Hole
+	c := g.Canvas().Hole
 	if c.Width > 0 && c.Y < stars.Y+stars.Height && c.X+c.Width < right {
 		room = right - (c.X + c.Width) // keep out of the camera hole
 	}

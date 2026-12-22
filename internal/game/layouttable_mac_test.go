@@ -17,8 +17,8 @@ const homePart, exercisePart = "", "piano"
 // title, and the room of a menu page.
 func (tb *table) header() {
 	tb.g.Draw()
-	tb.rect("esc", tb.g.escButton().Rect)
-	tb.rect("menu's room", menuFrame{&tb.g.core}.Area())
+	tb.rect("esc", tb.g.EscButton().Rect)
+	tb.rect("menu's room", tb.g.PageRoom())
 	f, size := tb.g.TitleFont, float32(layout.MacMenuTitle)
 	tb.nums("menu's title and esc",
 		layout.MacTitleY(f, size, look.TextScale()),

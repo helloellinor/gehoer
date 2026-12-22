@@ -46,9 +46,6 @@ type Collection struct {
 	// It is embedded, so p.Text and p.TextWidth reach it directly.
 	*commons.State
 
-	// Frame is what the game around the page provides.
-	Frame Frame
-
 	// Medals is the record of medals, the game's.
 	Medals Medals
 }
@@ -60,8 +57,8 @@ func hasBass(k drill.Kind) bool { return k == drill.KindInterval }
 // Draw draws the page: a column for each kind, a row for each shape,
 // its medal as a sugar ball (a ring while there is none) and its name.
 func (p *Collection) Draw() {
-	p.Frame.DrawHeader("Samling")
-	area := chartArea(p.Frame)
+	p.DrawPageHeader("Samling")
+	area := chartArea(p.State)
 	ts := look.TextScale()
 	gap := float32(look.Pad)
 	titles := [...]string{"Intervall", "Akkordar", "Skalaer"}
