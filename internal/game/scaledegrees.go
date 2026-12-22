@@ -59,7 +59,8 @@ func (g *Game) degreeTones(c, root int) []tone {
 func (g *Game) askDegree(c int) []tone {
 	g.wayNotes = nil
 	tones := g.degreeTones(c, g.degreeTonic())
-	g.q.root = tones[0].diatonic
+	// the tones too: with none, the names are c major's (choiceLabel)
+	g.q.root, g.q.tones = tones[0].diatonic, tones
 	for i := range g.buttons {
 		g.buttons[i].Label = g.choiceLabel(i)
 	}

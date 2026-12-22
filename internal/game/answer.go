@@ -93,6 +93,24 @@ func (g *Game) answer(choice int) {
 		g.schedule = g.schedule[:0]
 		g.queue(g.q.tones, now+0.15)
 	}
+	if choice == g.q.choice {
+		g.advanceWithoutBonus(now)
+	}
+}
+
+// advanceWithoutBonus lets a right answer to an interval go on by itself
+// when no bonus round follows, as the other kinds do: its notes were
+// shown, so no tone is left to name. onRight leaves the intervals to the
+// bonus round (onBonus). The tones that follow the answer sound first.
+func (g *Game) advanceWithoutBonus(now float64) {
+	if g.kind != drill.KindInterval || g.bonus.state == bonusPending {
+		return
+	}
+	last := now
+	for _, e := range g.schedule {
+		last = max(last, e.at)
+	}
+	g.juice.advanceAt = last + advanceRight*g.pace()
 }
 
 // missed reports whether a wrong answer was given to this question, so the
@@ -130,7 +148,7 @@ func (g *Game) record() {
 		Shape:   played,
 		Chosen:  g.lesson.Choices[g.chosen],
 		Style:   int(g.style),
-		Root:    g.q.tones[0].diatonic,
+		Root:    g.q.root,
 		Millis:  int(thinking * 1000),
 		Replays: g.replays,
 		Source:  source,
