@@ -60,8 +60,8 @@ jobs:
     - name: Texts in step with the code
       run: go run ./cmd/texts -check
 
-  # the game's library for Android (arm64), with the flags of
-  # scripts/package-android.sh. Compiled and linked only: no APK, no
+  # the game's library for Android (arm64) and the app's Java, with the
+  # flags of scripts/package-android.sh. Compiled only: no APK, no
   # signing, nothing kept.
   android:
     runs-on: ubuntu-latest
@@ -102,6 +102,23 @@ jobs:
         LD="$LD -extldflags=-Wl,-soname,libgehoer.so"
         go build -buildmode=c-shared -ldflags="$LD" \
           -o "$RUNNER_TEMP/libgehoer.so" ./cmd/gehoer
+
+    # The activity and the reminder, against the Android the runner has
+    # (named, as the NDK above), as package-android.sh compiles them. The
+    # classes are thrown away.
+    - name: Compile the Java for Android
+      env:
+        PLATFORM: android-37.2
+      run: |
+        JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar"
+        if [ ! -f "$JAR" ]; then
+          echo "No $PLATFORM here. The runner has:"
+          ls "$ANDROID_HOME/platforms"
+          exit 1
+        fi
+        mkdir "$RUNNER_TEMP/classes"
+        javac -source 11 -target 11 -nowarn -cp "$JAR" \
+          -d "$RUNNER_TEMP/classes" android/java/no/gehoer/*.java
 
   # static checks (.golangci.yml), once for each build CI vets above
   lint:
@@ -153,12 +170,19 @@ jobs:
         golangci-lint run --build-tags tinyweb,touch ./...
         golangci-lint run --build-tags tinyweb,workers ./internal/threads
 
-    # house rule: lines of at most 80 columns. A warning only until the
-    # code is folded; then this step blocks too.
+    # House rule: lines of at most 80 columns, a tab counted as four. A
+    # warning only until the code is folded; then this step blocks too.
+    # The linter's own check (lll) reads one build at a time and never
+    # Android's or the Mac's here, so every Go file is read as text, by
+    # the same rule: lines that begin with //go: may be long.
     - name: Lines over 80 columns (warning only)
+      env:
+        LC_ALL: C.UTF-8 # å is one column, not two bytes
       run: |
-        golangci-lint run --enable-only lll --issues-exit-code 0 \
-          --output.text.print-issued-lines=false ./... > "$RUNNER_TEMP/lll"
-        cat "$RUNNER_TEMP/lll"
-        n=$(grep -c '(lll)$' "$RUNNER_TEMP/lll" || true)
+        git ls-files '*.go' | while read -r f; do
+          sed 's/\t/    /g' "$f" | grep -nE '^.{81,}' |
+            grep -vE '^[0-9]+://go:' | cut -d: -f1 | sed "s|^|$f:|" || true
+        done > "$RUNNER_TEMP/long"
+        cat "$RUNNER_TEMP/long"
+        n=$(wc -l < "$RUNNER_TEMP/long")
         echo "::warning title=Lines over 80 columns::$n (house rule: 80)"
