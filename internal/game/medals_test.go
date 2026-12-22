@@ -36,7 +36,7 @@ func TestNewMedalIsSaid(t *testing.T) {
 
 	g := rightGame()
 	checkSaid(t, g, ten(g, drill.Maj3, false), won("stor ters"))
-	if n := len(g.juice.sparks); n != 32 {
+	if n := len(g.stage.Sparks); n != 32 {
 		t.Errorf("%d sparks, want 32", n)
 	}
 

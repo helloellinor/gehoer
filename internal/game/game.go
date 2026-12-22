@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/engraver"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
@@ -210,11 +211,13 @@ type modeRuns struct {
 }
 
 // rewards is what answers earn beyond the count: the bonus round
-// (bonus.go), and the score, combo and the motion around them
-// (juice.go).
+// (bonus.go), the score and the combo (juice.go), and what flies and
+// flashes for them.
 type rewards struct {
 	bonus bonus
-	juice juice // score, combo and the motion around them
+	juice juice // the run's score and combo
+	// the flashes, the sparks, the flying stars and their sounds
+	stage effects.Stage
 }
 
 // New makes the game on the platform p (platform.go). The window is open

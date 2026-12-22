@@ -23,7 +23,7 @@ The two documents agree; where they touch, this one says so.
 Per answer: the tones, the answer, a word and sparks, the name said and
 the tones again. A wrong answer plays the difference («Høyr
 skilnaden»). Points are (10 + speed) × combo; now and then luck
-multiplies them (`internal/game/luck.go`).
+multiplies them (`internal/praise/luck.go`).
 
 Per session: a lesson (fixed length, passed at 80 %), gjentaking (at
 most 15 cards that FSRS says are due), or Spel: three lives, a clock

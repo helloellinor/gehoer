@@ -352,7 +352,7 @@ func (tr *tracer) fresh() {
 	g := tr.g
 	g.Voice.Hush()
 	g.Player.Stop()
-	g.schedule, g.juice.popsAt = g.schedule[:0], nil
+	g.schedule, g.stage.Due = g.schedule[:0], nil
 	tr.heard.Reset()
 	tr.now = 100
 	tr.zero = tr.now
@@ -521,7 +521,7 @@ func (tr *tracer) sounds() string {
 func (tr *tracer) said() string {
 	g := tr.g
 	for i := 0; i < 6000 && (g.Voice.Busy(tr.now) ||
-		len(g.Voice.Timed) > 0 || len(g.juice.popsAt) > 0); i++ {
+		len(g.Voice.Timed) > 0 || len(g.stage.Due) > 0); i++ {
 		tr.listen()
 		tr.now += traceStep
 	}
@@ -540,7 +540,7 @@ func (tr *tracer) listen() {
 		fmt.Fprintf(&tr.heard, "say at=%s text=%q\n", tr.at(now),
 			text)
 	})
-	tr.g.juice.playPops(tr.now)
+	tr.g.stage.PlayDue(tr.now)
 }
 
 // hear writes down a clip as the game plays it (sound.Heard): the voice

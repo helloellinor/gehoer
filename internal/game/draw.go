@@ -2,8 +2,10 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 	"math"
@@ -17,12 +19,14 @@ func (g *Game) Draw() {
 	look.FollowTheme()
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
-	look.Shake = g.shakeOffset(look.Seconds())
-	look.Shake.Y += g.joltOffset(look.Seconds()).Y // a jackpot's jump
+	look.Shake = rl.Vector2{}
+	if g.Screen == commons.ScreenExercise {
+		look.Shake = g.stage.Offset(look.Seconds())
+	}
 	// the screen's own part (screens.go)
 	look.BeginView()
 	pages[g.Screen].draw(g)
-	g.drawJuice(look.Seconds()) // over the piano too
+	g.stage.Draw(&g.Kit, look.Seconds()) // over the piano too
 	if Arranging {
 		g.drawArrange()
 	}
@@ -76,7 +80,8 @@ func (g *Game) drawExercise() {
 		case g.answered && i == g.q.choice:
 			fill, ink = look.Right, look.White
 			if g.chosen == i && g.mode != modeListen {
-				b.Rect = grow(b.Rect, swell(now-g.juice.rightAt, 0.12))
+				f := effects.Swell(now-g.juice.rightAt, 0.12)
+				b.Rect = effects.Grow(b.Rect, f)
 			}
 		case g.answered && i == g.chosen:
 			fill, ink = look.Wrong, look.White

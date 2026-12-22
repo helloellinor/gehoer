@@ -131,19 +131,16 @@ Notes, the piano, text:
 
 The look of the game's own parts (the material itself is
 internal/material; colours, sizes and the theme internal/look;
-buttons internal/control; sparks and the clock band internal/effects):
+buttons internal/control; the clock band, and all that flashes and
+flies over the screen, internal/effects).
 
-    satin.go       the metal of the score chips
+Reward and habit (the rules of the score, the combo and the luck:
+internal/praise; how it all looks: internal/effects):
 
-Reward and habit:
-
-    juice.go       the score of a run, its points, and drawing the
-                   flashes and sparks over everything
+    juice.go       the score of a run, and where its points rise from
     reward.go      what a right answer, a wrong one and the hidden
                    tone bring
-    flash.go       the words flashed by the staff, letter by letter
-    luck.go        praise, the luck that multiplies the points, moods
-    burst.go       confetti, and the stars flying to the bank
+    flash.go       where the flashes stand on each screen
     scorechip.go   the score chip and the combo's note and metal
     rank.go        the rank from all points
     habit.go        the streak and the daily goal, as shown and said
@@ -173,7 +170,8 @@ layouts.
 ## The other packages
 
 From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano`, `effects`, `kit` and `drill` build on them;
+`control`, `piano`, `kit` and `drill` build on them; `effects` builds
+on `kit` and `praise`;
 `gamut`, which spells the tones, builds on `drill` alone;
 `commons` holds the state every screen shares, on top of `kit` and
 `drill`; `rhythm`, a screen of its own, and `menus`, home and the
@@ -192,8 +190,18 @@ tools in cmd/ only.
                            Surface: the keys' animation and the
                            picture drawn from a Frame (surface.go,
                            render.go)
-    internal/effects       the sparks of a right answer and the clock
-                           band, drawn by shaders
+    internal/effects       what flashes and flies over the screen
+                           (Stage): it is given every place, and
+                           knows nothing of what stands there.
+                           stage.go     sparks, flying stars, the
+                                        sounds due, shake and jump
+                           popup.go     flashes, letter by letter,
+                                        and rising points
+                           leads.go     the look of each lead
+                           moods.go     the moods of the luck
+                           struckdigits.go   digits in metal
+                           sparks.go, timeband.go   the sparks and
+                                        the clock band, by shaders
     internal/splash        the app's loading picture, as the web page
                            has it (web/loading.js)
     internal/voice         the recorded voice: voice.go its queue and

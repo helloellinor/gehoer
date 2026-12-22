@@ -43,7 +43,8 @@ func popOnItsFrame(g *Game, wait float64, tick func()) string {
 		}
 	}
 	at := look.Seconds() + wait
-	g.burstWith(100, 100, 5, []rl.Color{look.Star}, at, clip)
+	g.stage.Burst(rl.NewVector2(100, 100), 5, []rl.Color{look.Star}, at,
+		clip)
 	for frame := range 12 {
 		tick()
 		FitScreen()
