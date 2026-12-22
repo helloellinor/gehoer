@@ -23,7 +23,8 @@ type pageData struct {
 	// the rest is only on the page for all
 
 	Players    []player
-	WithStreak int // players whose streak lives
+	WithStreak int // players whose streak goes on, for sure
+	AnyUnsure  bool
 	// CameBack is how many have played on two days or more, of those
 	// who have played at all. One who began today has not had the time
 	// to come back, and counts as one who did not.
@@ -34,9 +35,13 @@ type pageData struct {
 	DropOff *dropOff
 }
 
-func (s site) page() http.HandlerFunc {
-	page := template.Must(template.New("page").
+func (s site) template() *template.Template {
+	return template.Must(template.New("page").
 		Funcs(s.pageFuncs()).Parse(pageSource))
+}
+
+func (s site) page() http.HandlerFunc {
+	page := s.template()
 	return func(w http.ResponseWriter, r *http.Request) {
 		player := r.URL.Query().Get("spelar")
 		if player != "" && !s.store.known(player) {
@@ -59,9 +64,10 @@ func (s site) pageData(player string) pageData {
 	}
 	out.Players = s.store.listPlayers(l)
 	for _, p := range out.Players {
-		if p.Streak > 0 {
+		if p.InStreak {
 			out.WithStreak++
 		}
+		out.AnyUnsure = out.AnyUnsure || p.Unsure
 		if p.Answers.All > 0 {
 			out.CameBack.add(p.Days >= 2)
 		}

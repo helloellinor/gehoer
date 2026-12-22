@@ -233,10 +233,15 @@ const HeadStart = 3
 // the days of two devices, and leaves it to the game to judge whether
 // the streak still goes on, since only the game knows the player's clock
 // (cmd/server/mergestreak.go). The goal then goes on.
-func (p *Progress) RollDay() {
-	now := Today()
-	begun := p.GoalDay == now
-	if begun && !p.lapsed(now) {
+func (p *Progress) RollDay() { p.RollDayAt(Now()) }
+
+// RollDayAt is RollDay by a clock that is not the game's own.
+// Gehørsanalyse asks so whether a streak still goes on where the player
+// is (cmd/analyse/clocks.go).
+func (p *Progress) RollDayAt(now time.Time) {
+	today := now.Format(time.DateOnly)
+	begun := p.GoalDay == today
+	if begun && !p.lapsed(today) {
 		return
 	}
 	if p.moveDays(now) {
@@ -244,10 +249,10 @@ func (p *Progress) RollDay() {
 		return
 	}
 	if !begun {
-		p.GoalDay, p.GoalDone = now, HeadStart
+		p.GoalDay, p.GoalDone = today, HeadStart
 	}
 	last := p.StreakLast
-	if last == "" || last == now || last == dayBefore(now) {
+	if last == "" || last == today || last == dayBefore(today) {
 		p.Save()
 		return
 	}
@@ -281,9 +286,8 @@ func (p *Progress) RightAt(times ...time.Time) {
 // streak's last day may be later than the last answer's. It is taken to
 // be of the same clock, and that to be UTC (the zero time's) when there
 // is no answer in the log.
-func (p *Progress) noDayMissed() bool {
+func (p *Progress) noDayMissed(now time.Time) bool {
 	var last time.Time
-	now := Now()
 	for _, t := range p.lastRight {
 		if NoDayMissed(t.Format(time.DateOnly), t, now) {
 			return true
@@ -296,7 +300,8 @@ func (p *Progress) noDayMissed() bool {
 // moveDays sets the days kept by another clock right by today's. It
 // reports whether today has begun already, by that other clock: its
 // goal then goes on.
-func (p *Progress) moveDays(today string) bool {
+func (p *Progress) moveDays(now time.Time) bool {
+	today := now.Format(time.DateOnly)
 	yesterday, tomorrow := dayBefore(today), dayAfter(today, 1)
 
 	// a streak that breaks was last kept two days before, or more; one
@@ -321,7 +326,7 @@ func (p *Progress) moveDays(today string) bool {
 		return true
 	}
 
-	if p.StreakDays > 0 && p.StreakLast < yesterday && p.noDayMissed() {
+	if p.StreakDays > 0 && p.StreakLast < yesterday && p.noDayMissed(now) {
 		p.StreakLast = yesterday
 	}
 	return false

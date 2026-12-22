@@ -62,8 +62,8 @@ type answer struct {
 
 func (a answer) right() bool { return a.Shape == a.Chosen }
 
-// date is the day of the answer on the clock it was written by, which
-// is the player's own (UTC in the browser until 2026-12-22).
+// date is the day of the answer on the player's own clock, or in UTC when
+// that is not known (setClock).
 func (a answer) date() string { return a.Time.Format("2006-01-02") }
 
 // key tells answers apart, so that a log sent twice is counted once. No

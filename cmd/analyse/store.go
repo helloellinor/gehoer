@@ -63,6 +63,7 @@ type logs struct {
 	answers map[string][]answer
 	tones   map[string][]toneRound
 	unread  map[string]int // lines that can't be counted (parseLog)
+	clocks  map[string]playerClock
 	// gotAccount are the guests whose every line an account has. They
 	// are in none of the others (countOnce).
 	gotAccount map[string]bool
@@ -74,6 +75,9 @@ func (l *logs) add(player string, answers, tones []byte) {
 	for i := range a {
 		a[i].Midi = nil // nothing here asks for it
 	}
+	c := playerClock{zone: clockOf(a), right: lastRight(a)}
+	setClock(a, c.zone)
+	l.clocks[player] = c
 	l.answers[player], l.tones[player] = a, t
 	l.unread[player] = badAnswers + badTones
 }
@@ -91,6 +95,7 @@ func (s *store) read(player string) logs {
 		answers:    map[string][]answer{},
 		tones:      map[string][]toneRound{},
 		unread:     map[string]int{},
+		clocks:     map[string]playerClock{},
 		gotAccount: map[string]bool{},
 	}
 	for _, name := range s.localPlayers() {

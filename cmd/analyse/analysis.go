@@ -26,6 +26,7 @@ type analysis struct {
 	Sources     []row        // where in the game
 	Devices     []row
 	Days        []dayShare // those with an answer, the oldest first
+	InUTC       int        // answers whose day is that of UTC
 	Tones       []*toneStats
 	ToneShare   share // tone names given right, late ones too
 	Suggestions suggestions
@@ -42,7 +43,7 @@ func (a *analysis) Period() string {
 
 // dayShare is one day's answers.
 type dayShare struct {
-	Date  string // by the player's clock
+	Date  string // by the player's clock, where it is known
 	Share share
 }
 
@@ -101,6 +102,7 @@ func analyse(player string, l logs) *analysis {
 	out := &analysis{
 		Player:    player,
 		Answers:   t.answers,
+		InUTC:     t.inUTC,
 		First:     t.first,
 		Last:      t.last,
 		Kinds:     t.kindList(),
@@ -142,6 +144,7 @@ func among(names []string, name string) string {
 // tally is the counting while it goes on, answer by answer.
 type tally struct {
 	answers     int
+	inUTC       int
 	first, last time.Time
 	kinds       [kindDegree + 1]*kindStats
 
@@ -182,6 +185,9 @@ func (t *tally) add(a answer) {
 		t.devices.add(among(devices, a.Device), right)
 	}
 	t.days.add(a.date(), right)
+	if inUTC(a.Time) {
+		t.inUTC++
+	}
 }
 
 // replayed is the times an answer's tones were played again, in three

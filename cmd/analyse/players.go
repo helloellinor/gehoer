@@ -21,9 +21,6 @@ type progress struct {
 	BestLevel  int    `json:"bestLevel"`
 	StreakDays int    `json:"streakDays"`
 	StreakLast string `json:"streakLast"` // the last day, YYYY-MM-DD
-	// Freezes let a streak live over missed days until 2026-12-18. The
-	// game has none now, but an old file may still say some.
-	Freezes int `json:"freezes"`
 }
 
 // readProgress reads it. One that is missing or broken, or has a number
@@ -33,8 +30,7 @@ func readProgress(data []byte) progress {
 	if json.Unmarshal(data, &p) != nil {
 		return progress{}
 	}
-	for _, n := range []int{p.Stars, p.XP, p.BestLevel, p.StreakDays,
-		p.Freezes} {
+	for _, n := range []int{p.Stars, p.XP, p.BestLevel, p.StreakDays} {
 		if n < 0 || n > 1e9 {
 			return progress{}
 		}
@@ -50,8 +46,9 @@ type player struct {
 	Made      time.Time // when the account was; zero for the others
 
 	// from the progress, as the game last wrote it
-	Streak     int // the one that lives today, 0 when it is broken
-	StreakDays int // the last one, broken or not
+	StreakDays int  // of the last streak, broken or not
+	InStreak   bool // it goes on, by the player's own clock
+	Unsure     bool // it may, but that clock is not known
 	Stars      int
 	XP         int
 	Level      int
@@ -72,7 +69,7 @@ func (s *store) listPlayers(l logs) []player {
 		if l.gotAccount[name] {
 			continue // is there already, as the account
 		}
-		p := s.player(name, now)
+		p := s.player(name, l.clocks[name], now)
 		p.count(l.answers[name])
 		out = append(out, p)
 	}
@@ -83,8 +80,9 @@ func (s *store) listPlayers(l logs) []player {
 	return out
 }
 
-// player is who the player is, and what the game says they have won.
-func (s *store) player(name string, now time.Time) player {
+// player is who the player is, and what the game says they have won. c is
+// their clock.
+func (s *store) player(name string, c playerClock, now time.Time) player {
 	d, onServer := s.document(name)
 	p := player{Name: name, ShortName: shownName(name, d)}
 	saved := d.file(progressFile)
@@ -98,7 +96,9 @@ func (s *store) player(name string, now time.Time) player {
 	}
 
 	won := readProgress(saved)
-	p.Streak, p.StreakDays = liveStreak(won, now), won.StreakDays
+	streak := streakAt(won, c, now)
+	p.InStreak, p.Unsure = streak == streakAlive, streak == streakUnsure
+	p.StreakDays = won.StreakDays
 	p.Stars, p.XP, p.Level = won.Stars, won.XP, won.BestLevel
 	return p
 }
@@ -114,30 +114,6 @@ func (p *player) count(answers []answer) {
 		}
 	}
 	p.Days = len(days)
-}
-
-// liveStreak is the streak's days if it still lives, else 0. The game
-// breaks a streak only when the player opens it again, so the file of
-// one who has gone away says it goes on.
-//
-// It lives when its last day was today or yesterday, by the clock here,
-// or longer ago with freezes. That is a guess at what the game will
-// say: the game goes by the player's clock (drill.NoDayMissed), which is
-// not known here.
-func liveStreak(p progress, now time.Time) int {
-	if p.StreakDays == 0 || p.StreakLast == "" {
-		return 0
-	}
-	last, err := time.ParseInLocation("2006-01-02", p.StreakLast,
-		now.Location())
-	if err != nil {
-		return 0
-	}
-	days := int(now.Sub(last).Hours() / 24)
-	if days <= 1+p.Freezes {
-		return p.StreakDays
-	}
-	return 0
 }
 
 // shownName is what the page calls a player: the name they have chosen,
