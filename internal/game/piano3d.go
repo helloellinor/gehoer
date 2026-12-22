@@ -70,14 +70,14 @@ type piano3D struct {
 	// below
 	lowNext bool
 	held    int // the key the finger holds down, -1 for none
-	// keys sounded as the finger came down (soundNow), till a frame
+	// keys sounded as the finger came down (TapNow), till a frame
 	// takes the tap
 	sounded [24]bool
 	nameTex rl.RenderTexture2D // the name pressed into a key, drawn once
 	nameFor string
 	// the black keys' names, letter under letter
 	upright map[string]rl.RenderTexture2D
-	slid    int // the key slideNow last sounded, else held
+	slid    int // the key SlideNow last sounded, else held
 }
 
 // keyColor is the colour of a key's top: white or black, or gold (the

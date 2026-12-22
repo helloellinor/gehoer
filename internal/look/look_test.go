@@ -113,14 +113,15 @@ func TestReadDial(t *testing.T) {
 // in window pixels.
 func onScreen(t *testing.T, w, h, winW, winH, corner float32) {
 	oldW, oldH := ScreenWidth, ScreenHeight
-	oldSize, oldCorner := WindowSize, ScreenCorner
+	old := SetDisplay(Display{
+		WindowSize:   func() (float32, float32) { return winW, winH },
+		ScreenCorner: func() float32 { return corner },
+	})
 	t.Cleanup(func() {
 		ScreenWidth, ScreenHeight = oldW, oldH
-		WindowSize, ScreenCorner = oldSize, oldCorner
+		SetDisplay(old)
 	})
 	ScreenWidth, ScreenHeight = w, h
-	WindowSize = func() (float32, float32) { return winW, winH }
-	ScreenCorner = func() float32 { return corner }
 }
 
 // The whole canvas is always seen: as large as the window lets it be, and
@@ -189,10 +190,10 @@ func TestScreenCorners(t *testing.T) {
 // the text can be read on the paper. 7 to 1 is the strictest contrast in
 // the web's rules for readable text (WCAG, level AAA).
 func TestTheme(t *testing.T) {
-	old := DarkMode
-	defer func() { DarkMode = old; SetTheme(false) }()
+	old := SetDisplay(Display{})
+	defer func() { SetDisplay(old); SetTheme(false) }()
 	for _, dark := range []bool{true, false} {
-		DarkMode = func() bool { return dark }
+		SetDisplay(Display{DarkMode: func() bool { return dark }})
 		FollowTheme()
 		if Dark != dark {
 			t.Errorf("the system's dark is %v, the game's %v",

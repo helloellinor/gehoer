@@ -116,7 +116,7 @@ var warmWait int
 // sound if one comes soon.
 func (g *Game) warmCombo(base rl.Rectangle, round look.Corners) {
 	warmWait++
-	if look.Busy != nil && look.Busy() && warmWait < 30 {
+	if look.Busy() && warmWait < 30 {
 		return
 	}
 	for c := g.comboTier() + 1; c <= 5; c++ {

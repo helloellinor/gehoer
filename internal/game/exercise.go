@@ -164,7 +164,7 @@ func (g *Game) updatePiano(now float64) {
 		g.pianoTap(held, now)
 	}
 	g.piano.held = held
-	g.piano.slid = held // slideNow sounds only a key after this
+	g.piano.slid = held // SlideNow sounds only a key after this
 	g.piano.sounded = [24]bool{}
 }
 

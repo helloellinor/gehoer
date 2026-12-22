@@ -104,7 +104,7 @@ func StorePuffs() {
 	// not while a sound plays: the work then starved the browser's sound
 	// thread, which crackled (Sak 100); the stickers wait, drawn by the
 	// shader meanwhile
-	if look.Busy != nil && look.Busy() {
+	if look.Busy() {
 		return
 	}
 	n := 0

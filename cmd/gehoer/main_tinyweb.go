@@ -65,8 +65,8 @@ func prepare() (p game.Platform) {
 //
 //export gehoer_tap_now
 func gehoer_tap_now(x, y float32) {
-	if fingerBuild && game.TapNow != nil {
-		game.TapNow(rl.NewVector2(x, y))
+	if fingerBuild && g != nil { // nil until the game is made
+		g.TapNow(rl.NewVector2(x, y))
 	}
 }
 
@@ -74,8 +74,8 @@ func gehoer_tap_now(x, y float32) {
 //
 //export gehoer_slide_now
 func gehoer_slide_now(x, y float32) {
-	if fingerBuild && game.SlideNow != nil {
-		game.SlideNow(rl.NewVector2(x, y))
+	if fingerBuild && g != nil {
+		g.SlideNow(rl.NewVector2(x, y))
 	}
 }
 
@@ -84,13 +84,14 @@ func gehoer_slide_now(x, y float32) {
 //
 //export gehoer_voice_arrived
 func gehoer_voice_arrived() {
-	if game.VoiceArrived != nil {
-		game.VoiceArrived()
+	if g != nil { // else New unpacks what has come
+		g.VoiceArrived()
 	}
 }
 
 func main() {}
 
+// g is the game, from gehoer_start on; nil before.
 var g *game.Game
 
 // gehoer_start opens the window and makes the game, once.

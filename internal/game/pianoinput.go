@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -45,23 +46,15 @@ func (g *Game) pianoRight(p int) bool {
 	return (g.pianoLow()+p)%12 == g.hiddenTone().Midi%12
 }
 
-// TapNow, set by the game, sounds the piano key under a finger the moment
-// it comes down, in window pixels. The browser hands the finger over
-// between frames (cmd/gehoer/main_web_touch.go); the next frame may be a sixtieth of
-// a second away. That frame then takes the tap without sounding it again.
-var TapNow func(rl.Vector2)
-
 // VoiceArrived is called when recordings of the voice have come after
 // the game began (the browser fetches them then, web/wasm/platform.js):
 // those of the language now chosen are unpacked ahead.
-var VoiceArrived func()
+func (g *Game) VoiceArrived() { voice.Unpack(g.Tongue) }
 
-// SlideNow, set by the game, sounds the key a sliding finger has just
-// come onto, the moment the browser says so, as TapNow does for a tap.
-var SlideNow func(rl.Vector2)
-
-// slideNow sounds the key under w if the finger was not on it already.
-func (g *Game) slideNow(w rl.Vector2) {
+// SlideNow sounds the key a sliding finger has just come onto, at w in
+// window pixels, the moment the browser says so, as TapNow does for a
+// tap. It is silent if the finger was on that key already.
+func (g *Game) SlideNow(w rl.Vector2) {
 	if control.OnPianoAt == nil {
 		return
 	}
@@ -81,7 +74,12 @@ func (g *Game) slideNow(w rl.Vector2) {
 	}
 }
 
-func (g *Game) soundNow(w rl.Vector2) {
+// TapNow sounds the piano key under a finger the moment it comes down, at
+// w in window pixels. The browser hands the finger over between frames
+// (gehoer_tap_now, cmd/gehoer/main_tinyweb.go), when the next frame may
+// be a sixtieth of a second away. That frame then takes the tap without
+// sounding it again.
+func (g *Game) TapNow(w rl.Vector2) {
 	if control.OnPianoAt == nil {
 		return // the last frame showed no piano
 	}
