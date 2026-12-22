@@ -100,6 +100,13 @@ jobs:
           "$L/llvm-as" "$f" -o /dev/null
         done
 
+    # every number equally often, as Go draws them
+    - name: The random numbers are even
+      run: |
+        emcc -sEXIT_RUNTIME web/wasm/random_test.c \
+          -o "$RUNNER_TEMP/random_test.js"
+        node "$RUNNER_TEMP/random_test.js"
+
     - name: Stand-in for the baked pictures
       run: mkdir -p build/tinyweb/bakt
 
