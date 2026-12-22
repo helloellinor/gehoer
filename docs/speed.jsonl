@@ -3,3 +3,6 @@
 {"date":"2026-12-18 15:07","commit":"78a585e","page":"local","machine":"Apple M3","load_average":19.1,"first_frame_ms":731,"frame_mean_ms":0.7,"frame_worst_ms":137.7,"frames_a_second":60,"slow_frames":1,"errors":0}
 {"date":"2026-12-18 15:27","commit":"af51337","page":"local","machine":"Apple M3","load_average":10.5,"first_frame_ms":686,"frame_mean_ms":0.7,"frame_worst_ms":142.1,"frames_a_second":60,"slow_frames":1,"errors":0}
 {"date":"2026-12-18 15:36","commit":"147703d","page":"local","machine":"Apple M3","load_average":9.7,"first_frame_ms":646,"frame_mean_ms":1.2,"frame_worst_ms":124.5,"frames_a_second":30,"slow_frames":1,"errors":0}
+{"date":"2026-12-22 06:22","commit":"b9f7195","page":"local","machine":"Apple M3","load_average":19.9,"first_frame_ms":941,"frame_mean_ms":0.7,"frame_worst_ms":232.9,"frames_a_second":60,"slow_frames":1,"errors":0,"answers":30000,"packed":true}
+{"date":"2026-12-22 06:23","commit":"b9f7195","page":"local","machine":"Apple M3","load_average":22.9,"first_frame_ms":1412,"frame_mean_ms":0.7,"frame_worst_ms":199,"frames_a_second":60,"slow_frames":1,"errors":0,"answers":170000,"packed":true}
+{"date":"2026-12-22 06:24","commit":"b9f7195","page":"local","machine":"Apple M3","load_average":17.2,"first_frame_ms":755,"frame_mean_ms":0.7,"frame_worst_ms":200.5,"frames_a_second":60,"slow_frames":1,"errors":0,"answers":30000}
