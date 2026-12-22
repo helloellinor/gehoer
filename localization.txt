@@ -1726,6 +1726,16 @@ nn Framgangen din er teken vare på
 nb Fremgangen din er tatt vare på
 en Your progress is kept
 
+= Framgangen din er ikkje henta enno.
+nn Framgangen din er ikkje henta enno.
+nb Fremgangen din er ikke hentet ennå.
+en Your progress has not been fetched yet.
+
+= Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.
+nn Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.
+nb Spillet er åpent i en annen fane. Lukk den, så kommer fremgangen din.
+en The game is open in another tab. Close it, and your progress comes.
+
 = Logg ut
 nn Logg ut
 nb Logg ut
