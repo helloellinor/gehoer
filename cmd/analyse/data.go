@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -12,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"gehoer/internal/files"
 )
 
 // Svar er éi line i svar.jsonl frå Gehør: eitt spursmål og svaret på det.
@@ -123,21 +124,11 @@ func (l *Lager) Spelarliste(svar map[string][]Svar) []Spelar {
 }
 
 func lesLiner[T any](sti string) []T {
-	f, err := os.Open(sti)
+	data, err := os.ReadFile(sti)
 	if err != nil {
 		return nil
 	}
-	defer f.Close()
-	var ut []T
-	sk := bufio.NewScanner(f)
-	sk.Buffer(make([]byte, 1<<20), 1<<20)
-	for sk.Scan() {
-		var v T
-		if json.Unmarshal(sk.Bytes(), &v) == nil {
-			ut = append(ut, v)
-		}
-	}
-	return ut
+	return tolk[T](data)
 }
 
 // Les hentar loggane til éin spelar, eller til alle når spelar er tom.
@@ -233,9 +224,11 @@ func (l *Lager) LeggTil(spelar, fil string, data []byte, eining string) (int, er
 	return n, err
 }
 
+// tolk reads a log's lines, packed or not (internal/files/packed.go). A
+// line that can't be read is left out.
 func tolk[T any](data []byte) []T {
 	var ut []T
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range files.ReadableLines(string(data)) {
 		var v T
 		if json.Unmarshal([]byte(line), &v) == nil {
 			ut = append(ut, v)

@@ -33,6 +33,8 @@
 //	                                  (funnel.go; Gehørsanalyse counts
 //	                                  them on its page, «Fråfall»)
 //	GET  /gehoer-lagring/             "ok", for Tilstand
+//	GET  /gehoer-lagring/?pakka       the version of packed logs read here,
+//	                                  or 0 (packed.go)
 //
 // The studio's reader signs in through utfordring, registrer, logg-inn,
 // kode, konto and logg-ut: contract_test.go pins them. Read it first.
@@ -146,6 +148,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Funnel may hand the path on with its mount point or without it
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, pathRoot), "/")
 	switch {
+	case path == "" && r.Method == http.MethodGet &&
+		r.URL.Query().Has("pakka"):
+		s.packedLogs(w)
 	case path == "" && r.Method == http.MethodGet:
 		_, _ = io.WriteString(w, "ok\n") // a health check gone away
 	case path == "utfordring" && r.Method == http.MethodPost:
