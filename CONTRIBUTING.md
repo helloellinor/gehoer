@@ -50,19 +50,25 @@ CI runs the build, part of the tests and `cmd/texts -check`. Open
 the pull request against `main`.
 
 If your change touches the game or the web page, check that the page
-still opens, and whether it got faster or slower. After
-`scripts/package-web.sh`:
+still opens, and whether it got slower:
+
+    scripts/speed-diff.sh origin/main
+
+It opens both builds in headless Chrome with the screen of the phone
+Gehør is made for, an iPhone 8, walks through the screens, and exits 1
+when one is slower by more than the noise. Put its numbers in the pull
+request. How it works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+«Proving that a change made nothing slower».
+
+After `scripts/package-web.sh`, the whole page is timed with
 
     go run ./cmd/devtools -iphone8
 
-It opens the page five times in headless Chrome with the screen of
-the phone Gehør is made for, an iPhone 8, presses «Spel i nettlesaren»,
-and times the first frame and the frames after it, keeping the fastest
-of each. It adds a line to `docs/speed.jsonl` and says how it stands
-against the last one; put that line in your commit, and the numbers in
-the pull request. The times are your machine's (an iPhone 8 is about
-four times slower than an M-series Mac), so compare lines made on the
-same machine, and run it while the machine is otherwise quiet.
+It adds a line to `docs/speed.jsonl` and says how it stands against the
+last one. Commit that line when it is for the record, and take it out
+again (`git checkout docs/speed.jsonl`) when it was a test. The times
+are your machine's (an iPhone 8 is about four times slower than an
+M-series Mac), so compare lines made on the same machine.
 
 ## Language
 
