@@ -23,7 +23,7 @@ func (g *Game) Draw() {
 	// the screen's own part (screens.go)
 	p := pages[g.Screen]
 	headerBig = look.Touch && p.big
-	headerNoSub = look.Touch && p.noSub
+	headerNoSubtitle = look.Touch && p.noSubtitle
 	look.BeginView()
 	p.draw(g)
 	g.drawJuice(look.Seconds()) // over the piano too

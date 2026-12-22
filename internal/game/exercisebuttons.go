@@ -125,7 +125,7 @@ func (g *Game) choiceButtons() []control.Button {
 
 func (g *Game) controlButtons() (replay, next, mode control.Button) {
 	if look.Touch {
-		l := g.phone()
+		l := g.phoneLayoutNow()
 		return l.replay, l.next, l.mode
 	}
 	// on the columns of the answers above: «Neste», the one most pressed,

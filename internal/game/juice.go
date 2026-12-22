@@ -201,7 +201,7 @@ func (g *Game) buttonCentre(choice int) (float32, float32) {
 // staffCentre is the middle of the staff, where the combo is shown.
 func (g *Game) staffCentre() (float32, float32) {
 	if look.Touch {
-		s := g.phone().staff
+		s := g.phoneLayoutNow().staff
 		return s.X + s.Width/2, s.Y + s.Height/2
 	}
 	st := g.macStaff()
@@ -211,7 +211,7 @@ func (g *Game) staffCentre() (float32, float32) {
 // starCentre is where the stars are counted.
 func (g *Game) starCentre() (float32, float32) {
 	if look.Touch {
-		r := g.starChipRect(header(g.mode == modeFree).stars)
+		r := g.starChipRect(headerLayoutFor(g.mode == modeFree).stars)
 		return r.X + r.Width/2, r.Y + r.Height/2
 	}
 	return macStarPos.X, macStarPos.Y

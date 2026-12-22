@@ -143,7 +143,7 @@ func (g *Game) keySigLayout() keySigLayout {
 	var l keySigLayout
 	if look.Touch {
 		l.panels = true
-		hd := header(false)
+		hd := headerLayoutFor(false)
 		top := hd.panel.Y + hd.panel.Height + look.Pad
 		l.dockH = control.ControlH + 2*look.Pad
 		ctl := control.Row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
@@ -153,7 +153,7 @@ func (g *Game) keySigLayout() keySigLayout {
 		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
 		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
 		ct := l.staff.Y + l.staff.Height + look.Pad
-		l.circle = rl.NewRectangle(margin2, ct, W-2*margin2,
+		l.circle = rl.NewRectangle(sideMargin, ct, W-2*sideMargin,
 			H-l.dockH-look.Pad-ct)
 		if !look.Portrait() {
 			// lying down: the staff on the left, the circle on the
@@ -163,10 +163,10 @@ func (g *Game) keySigLayout() keySigLayout {
 			// a height that keeps it inside the left half
 			block := float32(staffBlockBottom - staffBlockTop)
 			h := min(bottom-top,
-				(W/2-2*margin2)*block/(g.staffWidth()+40))
+				(W/2-2*sideMargin)*block/(g.staffWidth()+40))
 			l.staff = rl.NewRectangle(0, top+(bottom-top-h)/2,
 				W/2, h)
-			l.circle = rl.NewRectangle(W/2, top, W/2-margin2,
+			l.circle = rl.NewRectangle(W/2, top, W/2-sideMargin,
 				bottom-top)
 		}
 		l.promptY = l.circle.Y + l.circle.Height/2

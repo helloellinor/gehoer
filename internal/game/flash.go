@@ -94,9 +94,9 @@ func (g *Game) flashSpot() (x, y, w float32) {
 		r := nudged("blinkord", rl.NewRectangle(st.X, st.Y, st.Width, g.CapHeight(g.TitleFont, 56)))
 		return r.X, r.Y, r.Width
 	}
-	s := g.phone().staff
+	s := g.phoneLayoutNow().staff
 	zoom := s.Height / (staffBlockBottom - staffBlockTop)
-	w = (g.staffWidth() + g.phone().staffSnap) * zoom
+	w = (g.staffWidth() + g.phoneLayoutNow().staffSnap) * zoom
 	return s.X + s.Width/2 - w/2, s.Y, w
 }
 

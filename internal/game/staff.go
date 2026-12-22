@@ -47,7 +47,7 @@ func (g *Game) drawStaff() {
 	width := g.staffWidth()
 	var area rl.Rectangle
 	if look.Touch {
-		l := g.phone()
+		l := g.phoneLayoutNow()
 		width += l.staffSnap // its end on a key's line (snapStaffEnd)
 		area = l.staff
 	}
@@ -114,7 +114,7 @@ func (g *Game) drawStaff() {
 	if look.Touch && !look.Portrait() {
 		// lying down, the band reaches as far up and down as the answer
 		// panel beside it: the same gap to the header and to the dock
-		l := g.phone()
+		l := g.phoneLayoutNow()
 		zoom := l.staff.Height / (staffBlockBottom - staffBlockTop)
 		mid := float32(staffBlockTop+staffBlockBottom) / 2
 		fromCanvas := func(y float32) float32 { return mid + (y-(l.staff.Y+l.staff.Height/2))/zoom }

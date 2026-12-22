@@ -142,7 +142,7 @@ func (g *Game) stepLayout() stepLayout {
 	var l stepLayout
 	if look.Touch {
 		l.panels = true
-		hd := header(false)
+		hd := headerLayoutFor(false)
 		l.top = hd.panel.Y + hd.panel.Height + look.Pad
 		l.dockH = control.ControlH + 2*look.Pad
 		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
@@ -151,8 +151,8 @@ func (g *Game) stepLayout() stepLayout {
 		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
 		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
 		aph := float32(control.OptionH + 2*look.Pad)
-		l.ansPanel = rl.NewRectangle(margin2, H-l.dockH-look.Pad-aph,
-			W-2*margin2, aph)
+		l.ansPanel = rl.NewRectangle(sideMargin, H-l.dockH-look.Pad-aph,
+			W-2*sideMargin, aph)
 		ansInner := rl.NewRectangle(l.ansPanel.X+look.Pad, l.ansPanel.Y+look.Pad,
 			l.ansPanel.Width-2*look.Pad, control.OptionH)
 		ans := control.Row(ansInner, 2)

@@ -134,11 +134,11 @@ func (g *Game) circleRect() rl.Rectangle {
 		return g.keySigLayout().circle // keysignatures.go
 	}
 	if look.Touch && look.Portrait() {
-		return g.phone().answers
+		return g.phoneLayoutNow().answers
 	}
 	if look.Touch {
 		// lying down height is scarce: all of the panel but a rim
-		p := g.phone().panel
+		p := g.phoneLayoutNow().panel
 		const rim = look.Pad / 2
 		return rl.NewRectangle(p.X+rim, p.Y+rim,
 			p.Width-2*rim, p.Height-2*rim)
