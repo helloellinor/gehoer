@@ -56,14 +56,14 @@ func (f menuFrame) KeyHit(k int32) bool { return keyHit(k) }
 // The rest of menuFrame is what the home screen asks for
 // (menus.HomeFrame).
 
-// AreaFrom is a menu's room from top down (menuAreaFrom).
+// AreaFrom is a menu's room from top down (menuRoom).
 func (f menuFrame) AreaFrom(top float32) rl.Rectangle {
-	return menuAreaFrom(top)
+	return canvasNow().menuRoom(top)
 }
 
 // TopBar is the header panel with no direction button (header).
 func (f menuFrame) TopBar() menus.Bar {
-	h := headerLayoutFor(false)
+	h := layHeader(canvasNow(), homeHeader, false)
 	return menus.Bar{Panel: h.panel, Corners: h.corners,
 		Back: h.back.Rect, Stars: h.stars.Rect}
 }

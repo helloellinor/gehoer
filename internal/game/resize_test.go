@@ -73,7 +73,7 @@ func layoutFollowsWindow() string {
 			for _, now = range shapes {
 				FitScreen()
 				g.syncChoiceButtons() // as Run does each frame
-				seen[g.macColumns()] = true
+				seen[g.macLayoutNow().cols] = true
 				if e := keptIsRight(g); e != "" {
 					return lesson.Title + ", " +
 						now.name + ": " + e
@@ -90,9 +90,9 @@ func layoutFollowsWindow() string {
 // keptIsRight compares the answers as they are kept with the same worked
 // out with nothing kept, and says how they differ, or "".
 func keptIsRight(g *Game) string {
-	kept, cols := places(g.buttons), g.macColumns()
-	g.columnsFor = ""
-	if want := g.macColumns(); cols != want {
+	kept, cols := places(g.buttons), g.macLayoutNow().cols
+	g.phone, g.mac, g.widest = phoneKept{}, macKept{}, widestKept{}
+	if want := g.macLayoutNow().cols; cols != want {
 		return fmt.Sprintf("%d columns, want %d", cols, want)
 	}
 	if want := places(g.choiceButtons()); !slices.Equal(kept, want) {

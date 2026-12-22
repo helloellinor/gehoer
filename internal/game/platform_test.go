@@ -130,7 +130,7 @@ func TestPlatformNone(t *testing.T) {
 	if readBack(); frameBack {
 		t.Error("a back came from a platform with none")
 	}
-	if _, ok := cutout(); ok {
+	if canvasNow().Hole.Width > 0 {
 		t.Error("a camera hole on a platform with none")
 	}
 	g := new(Game).wire()

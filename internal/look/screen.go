@@ -194,15 +194,20 @@ func ScreenCorners(r rl.Rectangle) Corners {
 // ScreenCornersOr is ScreenCorners with base as the radius away from the
 // screen corners.
 func ScreenCornersOr(r rl.Rectangle, base float32) Corners {
-	R := Corner()
+	return CornersIn(r, base, Corner(), ScreenWidth, ScreenHeight)
+}
+
+// CornersIn is ScreenCornersOr on a canvas W wide and H high whose own
+// corners have the radius R.
+func CornersIn(r rl.Rectangle, base, R, W, H float32) Corners {
 	near := func(dx, dy float32) float32 {
 		if dx < R && dy < R {
 			return max(base, R-max(dx, dy))
 		}
 		return base
 	}
-	right := ScreenWidth - (r.X + r.Width)
-	bottom := ScreenHeight - (r.Y + r.Height)
+	right := W - (r.X + r.Width)
+	bottom := H - (r.Y + r.Height)
 	return Corners{near(r.X, r.Y), near(right, r.Y), near(right, bottom),
 		near(r.X, bottom)}
 }

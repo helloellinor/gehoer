@@ -17,10 +17,6 @@ import (
 // Update does it last, when the screen to be drawn is known; only a tool
 // that draws without Update calls it itself, before Draw.
 func (g *Game) Tick() {
-	// how the page's header is, which the places on it hang on
-	p := pages[g.Screen]
-	headerBig = look.Touch && p.big
-	headerNoSubtitle = look.Touch && p.noSubtitle
 	switch g.Screen {
 	case commons.ScreenExercise:
 		g.tickExercise()
@@ -30,6 +26,20 @@ func (g *Game) Tick() {
 		if g.reviewBoard() {
 			g.tickBoard()
 		}
+	}
+	if !look.Touch {
+		g.settleStaff()
+	}
+}
+
+// settleStaff lays out the Mac's screens with a staff after everything has
+// moved, so drawing finds it done: the piano keeps under the band, which
+// has just slid.
+func (g *Game) settleStaff() {
+	switch g.Screen {
+	case commons.ScreenExercise, commons.ScreenStep,
+		commons.ScreenKeySig:
+		g.macLayoutNow()
 	}
 }
 

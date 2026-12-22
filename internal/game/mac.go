@@ -2,7 +2,10 @@ package game
 
 import (
 	"fmt"
+	"slices"
+
 	"gehoer/internal/commons"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/menus"
 
@@ -10,81 +13,85 @@ import (
 )
 
 // The parts of the Mac's game screen, each movable in the layout tool
-// (go run ./cmd/layouttool mac): where they stand is worked out here, once,
-// and drawn and clicked from the same place.
+// (go run ./cmd/layouttool mac): where they stand is worked out in
+// maclayout.go, once, and drawn and clicked from the same place.
+
+// macKept is the Mac's layout, and what it was worked out from.
+type macKept struct {
+	in     macIn
+	layout macLayout
+}
+
+// widestKept is the width of the widest answer's name, and what it was
+// measured for.
+type widestKept struct {
+	kind    drill.Kind
+	tongue  string
+	choices []int
+	w       float32
+}
+
+// macInNow is what the layout depends on, as it is now.
+func (g *Game) macInNow() macIn {
+	in := macIn{
+		canvas:       canvasNow(),
+		Choices:      len(g.lesson.Choices),
+		Free:         g.mode == modeFree,
+		Circle:       g.circle(),
+		Widest:       g.widestAnswer(),
+		StaffW:       g.staffWidth(),
+		Title:        macTitleY(g.TitleFont, macExerciseTitle),
+		PianoRoom:    look.ReadDial("mac.piano.luft", 24, 6, 60),
+		PianoH:       look.ReadDial("mac.piano.høgd", 190, 60, 300),
+		PianoBreadth: look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1),
+		StaffMoved:   nudge("notelinjer"),
+	}
+	in.Beside = in.Circle || g.Screen == commons.ScreenKeySig
+	if g.bandCanvas.Height > 0 {
+		in.BandBottom = g.bandCanvas.Y + g.bandCanvas.Height
+	}
+	return in
+}
+
+// macLayoutNow is where everything stands for the lesson and the window as
+// they are now: phoneLayoutNow's twin. It is lent: look, and change
+// nothing in it.
+func (g *Game) macLayoutNow() *macLayout {
+	if in := g.macInNow(); in != g.mac.in {
+		g.mac.in, g.mac.layout = in, layMac(in)
+	}
+	return &g.mac.layout
+}
+
+// widestAnswer is how wide the widest answer's name is at full size, or 0
+// when there are so few that nobody asks. It is measured once for a lesson
+// and a language.
+func (g *Game) widestAnswer() float32 {
+	if len(g.lesson.Choices) <= 8 {
+		return 0
+	}
+	k := &g.widest
+	if k.kind == g.kind && k.tongue == g.Tongue.Name &&
+		slices.Equal(k.choices, g.lesson.Choices) {
+		return k.w
+	}
+	k.kind, k.tongue, k.w = g.kind, g.Tongue.Name, 0
+	k.choices = append(k.choices[:0], g.lesson.Choices...)
+	for i := range g.lesson.Choices {
+		k.w = max(k.w, g.WidthIn(g.ButtonFont,
+			g.Tr(g.shapeOf(i).Name), 24))
+	}
+	return k.w
+}
 
 // macStaff is the room of the staff with its notes, high and low, on the
-// Mac: centred, from staffBlockTop to staffBlockBottom.
+// Mac.
 func (g *Game) macStaff() rl.Rectangle {
-	w := g.staffWidth()
-	y, _, _ := g.macMiddle()
-	if g.Screen == commons.ScreenKeySig || g.circle() {
-		// faste forteikn and the circle's lessons (Sak 226): the
-		// staff on the left, the circle beside it
-		return rl.NewRectangle(look.Margin, y, w, g.macBlock())
+	l := g.macLayoutNow()
+	if !g.mac.in.Beside {
+		movable("notelinjer", l.staff)
 	}
-	return nudged("notelinjer", rl.NewRectangle((look.ScreenWidth-w)/2,
-		y, w, g.macBlock()))
-}
-
-// macBlock is the height of the staff's room; in a circle lesson the
-// circle stands beside the staff, and both have all the height over
-// the piano (the staff in its middle, drawStaffBlock).
-func (g *Game) macBlock() float32 {
-	if !g.circle() {
-		return staffBlockBottom - staffBlockTop
-	}
-	top, pianoH, answersTop := g.macMiddle()
-	room := look.ReadDial("mac.piano.luft", 24, 6, 60)
-	return answersTop - 2*room - pianoH - top
-}
-
-// macMiddle lays out what stands between the title and the control
-// buttons: the staff, the piano and the answers, one under the other with
-// the same room between, the whole kept together in the middle of the
-// room there is. The flashes are written in the staff's own room above
-// its lines, as on the phone lying down, so it may stand right under the
-// title. When the answers take so many rows that it does not all fit,
-// the piano gives way. It gives the staff's top, the piano's height, and
-// where the answers begin.
-func (g *Game) macMiddle() (staffTop, pianoH, answersTop float32) {
-	ts := look.TextScale()
-	// under the title and its line
-	top := macTitleY(g.TitleFont, macExerciseTitle) + macExerciseTitle*ts +
-		8 + 20*ts + 8
-	bottom := float32(macControlsY - buttonGap)
-	cols := g.macColumns()
-	rows := float32((len(g.lesson.Choices) + cols - 1) / cols)
-	answersH := rows*buttonH + (rows-1)*buttonGap
-	block := float32(staffBlockBottom - staffBlockTop)
-	room := look.ReadDial("mac.piano.luft", 24, 6, 60)
-	full := look.ReadDial("mac.piano.høgd", 190, 60, 300)
-	if g.circle() {
-		// the circle is staff and answers in one: no rows under the
-		// piano, which stands on the control buttons' gap
-		return top, 150, bottom + room
-	}
-	rest := bottom - top - block - 2*room - answersH // what the piano may have
-	pianoH = min(full, max(60, rest))
-	// what is over, shared above and below
-	staffTop = top + max(0, (rest-pianoH)/2)
-	answersTop = staffTop + block + room + pianoH + room
-	return
-}
-
-// macControlsY is the top of the row of control buttons on the Mac, at the
-// foot of the window, above the clock along its bottom edge.
-const macControlsY = ScreenHeightMac - 12 - 22 - buttonH
-
-// ScreenHeightMac is the height of the Mac's canvas.
-const ScreenHeightMac = 800
-
-// macAnswersTop is where the answers begin: under the piano at its full
-// height when there is room, and higher, with the piano lower, when three
-// rows of answers have to fit above the control buttons.
-func (g *Game) macAnswersTop() float32 {
-	_, _, a := g.macMiddle()
-	return a
+	return l.staff
 }
 
 // The status row stands in the title's line, its right end at the

@@ -94,7 +94,7 @@ func (g *Game) titlePlace(title string, hd headerLayout) titlePlace {
 // from.
 func (g *Game) titleMid() rl.Vector2 {
 	title := g.exerciseTitle()
-	p := g.titlePlace(title, headerLayoutFor(g.mode == modeFree))
+	p := g.titlePlace(title, headerNow(g.mode == modeFree))
 	return rl.NewVector2(p.x+g.WidthIn(g.TitleFont, title, p.size)/2, p.mid)
 }
 
@@ -102,7 +102,7 @@ func (g *Game) titleMid() rl.Vector2 {
 // at the right.
 func (g *Game) drawExerciseHead(title string, now float64) {
 	titleFont := g.TitleFont
-	hd := headerLayoutFor(g.mode == modeFree)
+	hd := headerNow(g.mode == modeFree)
 	p := g.titlePlace(title, hd)
 	if g.mode == modeListen {
 		// «Lytt» as a bubble before the title
@@ -193,7 +193,7 @@ func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 	w := float32(maxLives*(2*r+10)-10) + 2*18
 	if look.Portrait() {
 		// upright, beside the back button, away from the camera hole
-		back := headerLayoutFor(false).back.Rect
+		back := headerNow(false).back.Rect
 		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y,
 			w, score.Height)
 	}
@@ -232,7 +232,7 @@ func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
 		return control.Button{}
 	}
-	hd := headerLayoutFor(true)
+	hd := headerNow(true)
 	t := g.tallyChipRect(hd)
 	r := rl.NewRectangle(t.X-look.Pad-t.Height, t.Y, t.Height, t.Height)
 	if look.Portrait() {

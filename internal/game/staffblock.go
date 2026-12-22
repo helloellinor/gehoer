@@ -26,7 +26,7 @@ type staffBlock struct {
 const staffBlockMid = float32(staffBlockTop+staffBlockBottom) / 2
 
 // staffBlockAt is where a staff width long stands: on the Mac in the
-// staff's room (macStaff), on a phone zoomed to fill area (placeStaff).
+// staff's room (macStaff), on a phone zoomed to fill area (layStaff).
 func (g *Game) staffBlockAt(width float32, area rl.Rectangle) staffBlock {
 	sb := staffBlock{y: 300, zoom: 1}
 	if look.Touch {
@@ -60,7 +60,7 @@ func (sb staffBlock) toCanvas(r rl.Rectangle) rl.Rectangle {
 
 // drawStaffBlock clears the buffer and draws a staff width long, with
 // a barline at both ends and the clef. On a phone the staff block
-// (staffBlockTop..Bottom) is zoomed to fill area (see placeStaff).
+// (staffBlockTop..Bottom) is zoomed to fill area (see layStaff).
 // line gives each staff line its colour (0 = bottom); nil is all ink.
 func (g *Game) drawStaffBlock(width float32, clef string,
 	area rl.Rectangle, line func(int) renderer.Color) staffBlock {

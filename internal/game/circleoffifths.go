@@ -116,7 +116,7 @@ func (g *Game) circlePlace(d int) (place int, minor bool) {
 }
 
 // circleRect is the room the circle has: the answers' panel on a
-// phone; on the Mac the right half over the piano (mac.go, macBlock).
+// phone; on the Mac the right half over the piano (maclayout.go).
 func (g *Game) circleRect() rl.Rectangle {
 	if g.Screen == commons.ScreenKeySig {
 		return g.keySigLayout().circle // keysignatures.go

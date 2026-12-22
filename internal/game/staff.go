@@ -27,7 +27,8 @@ func (g *Game) staffWidth() float32 {
 	width := float32(440)
 	if g.style != drill.StyleTogether {
 		spacing := [...]float32{130, 92, 64, 130}[g.kind]
-		width = max(width, lead+float32(len(g.order()))*spacing+g.compareRoom())
+		notes := float32(len(g.q.tones))
+		width = max(width, lead+notes*spacing+g.compareRoom())
 	}
 	return width
 }

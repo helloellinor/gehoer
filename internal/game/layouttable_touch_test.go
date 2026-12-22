@@ -13,11 +13,13 @@ const homePart, exercisePart = "logo", ""
 // header writes down the panel along the top, as the exercise and as the
 // menu pages have it, and the room under it.
 func (tb *table) header() {
-	tb.head("header", headerLayoutFor(false))
-	tb.head("header with the direction", headerLayoutFor(true))
-	tb.head("menu's header", menuHeader())
+	c, style := canvasNow(), headerOf(tb.g.Screen)
+	h := layHeader(c, style, false)
+	tb.head("header", h)
+	tb.head("header with the direction", layHeader(c, style, true))
+	tb.head("menu's header", layMenuHeader(c, style))
 	tb.rect("menu's room", menuArea())
-	tb.nums("title's size", headTitleSize())
+	tb.nums("title's size", h.titleSize)
 	tb.rect("back", backButton.Rect)
 }
 
@@ -56,7 +58,7 @@ func (tb *table) exerciseOwn() {
 		tb.nums(b.name+"'s corners", b.c[:]...)
 	}
 
-	hd := headerLayoutFor(g.mode == modeFree)
+	hd := headerNow(g.mode == modeFree)
 	star := g.starChipRect(hd.stars)
 	score, size := g.scoreChip(star)
 	tb.rect("stars' chip", star)

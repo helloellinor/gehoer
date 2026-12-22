@@ -184,22 +184,7 @@ func (g *Game) pianoRect() rl.Rectangle {
 	if look.Touch {
 		return g.phoneLayoutNow().pianoView
 	}
-	// wide, centred on the window, and between the staff above and the
-	// answers below with the same room on both sides: more than the
-	// answers stand apart, so the wood does not read as one more row
-	// of them
-	breadth := look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1)
-	w := min(1000, (look.ScreenWidth-2*look.Margin)*breadth)
-	st := g.macStaff()
-	above := st.Y + st.Height
-	if g.bandCanvas.Height > 0 {
-		// the band over the hidden notes reaches lower
-		above = max(above, g.bandCanvas.Y+g.bandCanvas.Height)
-	}
-	room := look.ReadDial("mac.piano.luft", 24, 6, 60)
-	r := piano.Between((look.ScreenWidth-w)/2, w, above+room,
-		g.macAnswersTop()-room)
-	return nudged("piano", r)
+	return nudged("piano", g.macLayoutNow().pianoView)
 }
 
 // RenderPiano draws the 3D piano for the next frame (for the layout

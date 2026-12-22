@@ -144,8 +144,8 @@ func (g *Game) keySigLayout() keySigLayout {
 	var l keySigLayout
 	if look.Touch {
 		l.panels = true
-		hd := headerLayoutFor(false)
-		top := hd.panel.Y + hd.panel.Height + look.Pad
+		hd := layHeader(canvasNow(), menuPageHeader, false)
+		top := hd.bottom() + look.Pad
 		l.dockH = control.ControlH + 2*look.Pad
 		ctl := control.Row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
 			W-2*look.Pad, control.ControlH), 2)

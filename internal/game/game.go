@@ -43,8 +43,7 @@ const (
 )
 
 type buttonsKey struct {
-	w, h, ts float32
-	hole     rl.Rectangle // the camera's; it moves when the phone turns
+	canvas   // with the camera hole, which moves when the phone turns
 	mode     mode
 	kind     drill.Kind
 	program  int
@@ -122,10 +121,12 @@ type answerPad struct {
 	// buttonsCacheKey: the size and setup the buttons were laid out
 	// for; they are laid out again when it changes
 	buttonsCacheKey buttonsKey
-	// columns: how many answers stand in a row on the Mac, and the
-	// lesson and the width that was worked out for (macColumns)
-	columns    int
-	columnsFor string
+	// phone and mac are the two layouts, each kept while it is right
+	// (phoneLayoutNow, macLayoutNow); a build uses one of them
+	phone phoneKept
+	mac   macKept
+	// widest is the widest answer's name on the Mac (widestAnswer)
+	widest widestKept
 	// editing: free practice on a phone: a tap on an answer switches
 	// it on or off (editButton)
 	editing bool
@@ -402,12 +403,8 @@ func (g *Game) Run() {
 }
 
 func (g *Game) syncChoiceButtons() {
-	hole, _ := cutout()
 	k := buttonsKey{
-		w:        look.ScreenWidth,
-		h:        look.ScreenHeight,
-		ts:       look.TextScale(),
-		hole:     hole,
+		canvas:   canvasNow(),
 		mode:     g.mode,
 		kind:     g.kind,
 		program:  g.program,

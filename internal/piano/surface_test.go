@@ -159,20 +159,11 @@ func TestNames(t *testing.T) {
 // is a whole number of pixels: in another window it is worked out anew,
 // though the place asked for is the same.
 func TestBetweenFollowsWindow(t *testing.T) {
-	size := float32(1)
-	old := look.SetDisplay(look.Display{
-		WindowSize: func() (float32, float32) {
-			return size * look.ScreenWidth, size * look.ScreenHeight
-		},
-	})
-	t.Cleanup(func() { look.SetDisplay(old) })
 	for _, w := range []float32{700, 1100} {
-		size = 1
-		Between(24, w, 500, 700)
-		size = 0.31
-		kept := Between(24, w, 500, 700)
+		Between(24, w, 500, 700, 1)
+		kept := Between(24, w, 500, 700, 0.31)
 		clear(places)
-		if want := Between(24, w, 500, 700); kept != want {
+		if want := Between(24, w, 500, 700, 0.31); kept != want {
 			t.Errorf("%v wide: at %v, want %v", w, kept, want)
 		}
 	}
