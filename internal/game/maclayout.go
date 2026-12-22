@@ -39,14 +39,6 @@ func macTitleY(f rl.Font, size, textScale float32) float32 {
 	return look.Margin - over*size*textScale/float32(f.BaseSize)
 }
 
-// escUnder is the Mac's small back button, a little under a title whose
-// capitals are capH high, its left edge at the margin.
-func escUnder(capH float32) rl.Rectangle {
-	// the air over it, and a third over the octave of that: 40.3
-	const gap, h = 16, 16 * look.MajorTenth
-	return rl.NewRectangle(look.Margin, look.Margin+capH+gap, 90, h)
-}
-
 // macIn is all that the Mac's exercise screen is laid out from. Every field
 // can be compared, as phoneIn's can.
 type macIn struct {

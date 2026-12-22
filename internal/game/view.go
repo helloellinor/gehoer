@@ -72,12 +72,8 @@ type layouts struct {
 	ladder    kept[canvas, stepLayout]           // ladderNow
 	signature kept[signatureIn, signatureLayout] // signatureNow
 	// widest is the widest answer's name on the Mac (widestAnswer)
-	widest widestKept
-	// head is the exercise's title on the Mac (settleHead)
-	head struct {
-		title      string
-		x, y, size float32
-	}
+	widest       widestKept
+	exerciseHead // the exercise's title (settleHead)
 }
 
 // phoneInNow is what the layout depends on, as it is now.

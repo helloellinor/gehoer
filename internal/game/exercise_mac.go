@@ -63,6 +63,21 @@ func (g *Game) drawExerciseFrame(now float64) {
 	}
 }
 
+// exerciseHead is the exercise's title, and where and how large it is
+// written.
+type exerciseHead struct {
+	headTitle              string
+	headX, headY, headSize float32
+}
+
+// escUnder is the Mac's small back button, a little under a title whose
+// capitals are capH high, its left edge at the margin.
+func escUnder(capH float32) rl.Rectangle {
+	// the air over it, and a third over the octave of that: 40.3
+	const gap, h = 16, 16 * look.MajorTenth
+	return rl.NewRectangle(look.Margin, look.Margin+capH+gap, 90, h)
+}
+
 // settleHead places the title of the exercise and, on every screen that has
 // one, the small back button under the title, for the frame now to be drawn
 // and the presses of the next.
@@ -70,10 +85,10 @@ func (g *Game) settleHead() {
 	g.esc = rl.Rectangle{}
 	switch {
 	case g.Screen == commons.ScreenExercise:
-		h := &g.head
-		h.title = g.exerciseTitle()
-		h.x, h.y, h.size = g.titlePlace(h.title)
-		g.esc = escUnder(g.CapHeight(g.TitleFont, h.size))
+		h := &g.exerciseHead
+		h.headTitle = g.exerciseTitle()
+		h.headX, h.headY, h.headSize = g.titlePlace(h.headTitle)
+		g.esc = escUnder(g.CapHeight(g.TitleFont, h.headSize))
 	case headerOf(g.Screen) == menuPageHeader,
 		// a group's own home is a page as the others
 		g.Screen == commons.ScreenHome &&
@@ -130,7 +145,7 @@ func (g *Game) titleMid() rl.Vector2 {
 // was, and the status at the right.
 func (g *Game) drawExerciseHead(now float64) {
 	titleFont := g.TitleFont
-	title, left, y, size := g.head.title, g.head.x, g.head.y, g.head.size
+	title, left, y, size := g.headTitle, g.headX, g.headY, g.headSize
 	if g.mode == modeListen {
 		g.listenBubble(look.Margin, y, titleFont, size)
 	}

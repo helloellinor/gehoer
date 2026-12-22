@@ -79,8 +79,9 @@ func (g *Game) widestAnswer() float32 {
 // macStaff is the room of the staff with its notes, high and low, on the
 // Mac.
 func (g *Game) macStaff() rl.Rectangle {
-	l := g.macLayoutNow()
-	if !g.mac.in.Beside {
+	in := g.macInNow()
+	l := g.mac.from(in, layMac)
+	if !in.Beside {
 		movable("notelinjer", l.staff)
 	}
 	return l.staff
