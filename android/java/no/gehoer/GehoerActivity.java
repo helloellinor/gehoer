@@ -10,6 +10,7 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.LocaleList;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.view.WindowInsets;
@@ -63,6 +64,28 @@ public class GehoerActivity extends NativeActivity {
     /** Whether the phone is dark. Called from the native side, each frame. */
     public boolean isDark() {
         return dark;
+    }
+
+    /**
+     * The language the game starts in: 0 nynorsk, 1 bokmål (nb, or plain
+     * no), 2 English. It is the first of the phone's languages the game
+     * has, and nynorsk when it has none of them, as in the browser
+     * (web/wasm/platform.js). Called from the native side.
+     *
+     * The list is LocaleList's, in the person's own order. The one in the
+     * Configuration will not do: Android moves a language it has texts in
+     * itself to the front, so nynorsk before English turns to English.
+     */
+    public int language() {
+        LocaleList all = LocaleList.getDefault();
+        for (int i = 0; i < all.size(); i++) {
+            switch (all.get(i).getLanguage()) {
+                case "nn": return 0;
+                case "nb": case "no": return 1;
+                case "en": return 2;
+            }
+        }
+        return 0;
     }
 
     /*

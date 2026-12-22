@@ -18,17 +18,6 @@ static void windowSize(int *w, int *h) {
 
 #include <jni.h>
 #include <stdlib.h>
-#include <android/configuration.h>
-
-// bokmalPhone tells whether the phone's language is Norwegian bokmål: nb,
-// or plain no, as older phones give it; nynorsk (nn) and all else are not.
-static int bokmalPhone(void) {
-	struct android_app *app = GetAndroidApp();
-	if (app == NULL || app->config == NULL) return 0;
-	char l[2];
-	AConfiguration_getLanguage(app->config, l);
-	return (l[0] == 'n' && l[1] == 'b') || (l[0] == 'n' && l[1] == 'o');
-}
 
 // insets reads from the phone, in pixels: the radius of the screen's rounded
 // corners, and how far up from the bottom edge a swipe goes home (the
@@ -158,6 +147,13 @@ static int callBool(jmethodID *slot, const char *name) {
 static int isDark(void) {
 	static jmethodID m;
 	return callBool(&m, "isDark");
+}
+
+// language is the phone's: 0 nynorsk, 1 bokmål, 2 English
+// (GehoerActivity.language).
+static int language(void) {
+	static jmethodID m;
+	return callInt(&m, "language");
 }
 
 // haptic asks the activity for a short buzz of the given kind.
@@ -312,6 +308,7 @@ func init() {
 func prepare() (width, height int32, p game.Platform) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
+	english := mayBeEnglish(home) // before the files are written there
 	fs.WalkDir(builtIn, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
@@ -335,7 +332,8 @@ func prepare() (width, height int32, p game.Platform) {
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.isDark() != 0 }
-	p.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
+	p.SystemBokmal = func() bool { return C.language() == 1 }
+	p.SystemEnglish = func() bool { return english && C.language() == 2 }
 	p.UTCOffset = utcOffset
 	// windowSize is in the phone's pixels
 	p.DrawScale = func() float32 { return 1 }

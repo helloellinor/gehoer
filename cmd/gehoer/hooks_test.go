@@ -76,12 +76,9 @@ var targets = []struct {
 		"NewerBusy":    "nothing is published for it",
 	})},
 	{"Android", "android", nil, everywhere.and(reasons{
-		// SystemBokmal is set there and this is not, for no reason
-		// found: a phone set to English starts in nynorsk
-		"SystemEnglish": "never asked",
-		"Finger":        "raylib's pointer does not lag there",
-		"Basso":         "a sound of the Mac's own",
-		"NewerBusy":     "the phone's browser fetches and shows it",
+		"Finger":    "raylib's pointer does not lag there",
+		"Basso":     "a sound of the Mac's own",
+		"NewerBusy": "the phone's browser fetches and shows it",
 	})},
 	{"browser with a mouse", "wasip1", []string{"tinyweb"},
 		page.and(mouse)},
