@@ -87,8 +87,8 @@ func (g *Game) PreviewRecord() {
 	g.Progress.Scores["spel"], g.Progress.XP = 1240, 1700
 	g.Progress.StreakDays, g.Progress.StreakLast = 6, drill.Today()
 	g.Progress.GoalDay, g.Progress.GoalDone = drill.Today(), 13
-	for _, sh := range []int{drill.R5, drill.R8, drill.S3, drill.R4,
-		drill.V3} {
+	for _, sh := range []int{drill.Perf5, drill.Octave, drill.Maj3, drill.Perf4,
+		drill.Min3} {
 		// cards for gjentaking
 		g.Cards.Introduce(drill.Card{Kind: drill.KindInterval,
 			Shape: sh})

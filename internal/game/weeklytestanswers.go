@@ -175,7 +175,7 @@ func (g *Game) updateWeeklyTestAnswers() {
 // PreviewWeeklyTestBoard takes a Vekeprøve on every interval, three
 // of them missed, and shows its board (cmd/preview).
 func (g *Game) PreviewWeeklyTestBoard() {
-	for s := drill.V2; s <= drill.R8; s++ {
+	for s := drill.Min2; s <= drill.Octave; s++ {
 		g.Cards.Introduce(drill.Card{Kind: drill.KindInterval, Shape: s})
 	}
 	g.Progress.WeeklyTests = nil // due, whatever was taken before

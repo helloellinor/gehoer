@@ -20,7 +20,7 @@ import (
 // FSRS decides when each Card is due.
 type Card struct {
 	Kind  Kind
-	Shape int // its place in shapes[kind]
+	Shape int // its place in Shapes[Kind]
 	Style Style
 	Bass  bool // in the bass clef
 	// Circle: a degree asked as a neighbour key (circleoffifths.go)

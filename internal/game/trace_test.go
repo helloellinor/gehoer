@@ -242,8 +242,8 @@ func (tr *tracer) reviews() {
 			return drill.Card{Kind: drill.KindInterval,
 				Shape: shape, Bass: true}
 		}
-		tr.know(card(drill.S3), card(drill.R4), card(drill.R8))
-		g.Cards.Introduce(card(drill.R5)) // the one due
+		tr.know(card(drill.Maj3), card(drill.Perf4), card(drill.Octave))
+		g.Cards.Introduce(card(drill.Perf5)) // the one due
 		g.startReview()
 	})
 }
@@ -294,7 +294,7 @@ func (tr *tracer) game() {
 func (tr *tracer) weeklyTest() {
 	tr.name = "Vekeprøve"
 	tr.fresh()
-	for _, s := range []int{drill.S3, drill.R5, drill.R8} {
+	for _, s := range []int{drill.Maj3, drill.Perf5, drill.Octave} {
 		tr.know(drill.Card{Kind: drill.KindInterval, Shape: s})
 	}
 	tr.seed()

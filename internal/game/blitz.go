@@ -45,7 +45,7 @@ func inHeadStart(level, best int) bool {
 // so all twelve are in from level 11. Downwards and together come long
 // before that (blitzStyle).
 var blitzLadder = [][]int{
-	{drill.R5, drill.R8}, {drill.S3}, {drill.R4}, {drill.V3}, {drill.S2}, {drill.V2}, {drill.TT}, {drill.S6}, {drill.V6}, {drill.S7}, {drill.V7},
+	{drill.Perf5, drill.Octave}, {drill.Maj3}, {drill.Perf4}, {drill.Min3}, {drill.Maj2}, {drill.Min2}, {drill.Tritone}, {drill.Maj6}, {drill.Min6}, {drill.Maj7}, {drill.Min7},
 }
 
 type blitz struct {

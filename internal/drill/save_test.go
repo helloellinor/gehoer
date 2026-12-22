@@ -82,7 +82,7 @@ func TestCardsRoundTrip(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	BuildShapes()
 	c := LoadCards()
-	id := Card{Kind: KindInterval, Shape: R5}.ID()
+	id := Card{Kind: KindInterval, Shape: Perf5}.ID()
 	c.IntroduceID(id)
 	if _, ok := LoadCards().Cards[id]; !ok {
 		t.Fatalf("card %s lost on reload", id)

@@ -113,7 +113,7 @@ func (g *Game) rightMoment(shape int, thinking float64, luck praise.Luck,
 		ElectricSaid: g.juice.electric,
 		// «Fint, rein kvint.» always, the others while still new
 		Rhyme: rhyme != "" &&
-			(shape == drill.R5 || g.juice.known[shape] < 2),
+			(shape == drill.Perf5 || g.juice.known[shape] < 2),
 	}
 }
 

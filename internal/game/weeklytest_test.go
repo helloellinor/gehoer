@@ -42,7 +42,7 @@ func weeklyTestTaken() string {
 	if g.weeklyTestDue() {
 		return "due with no intervals known"
 	}
-	for _, s := range []int{drill.R4, drill.R5, drill.R8} {
+	for _, s := range []int{drill.Perf4, drill.Perf5, drill.Octave} {
 		c := drill.Card{Kind: drill.KindInterval, Shape: s}
 		g.Cards.Introduce(c)
 		g.Cards.Review(c.ID(), fsrs.Easy) // known, and not due
