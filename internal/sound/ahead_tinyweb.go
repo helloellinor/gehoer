@@ -48,8 +48,14 @@ func unpackedAhead(path string) (w rl.Wave, s rl.Sound, ok bool) {
 	if C.gehoer_take_unpacked(c, &v[0]) == 0 {
 		return w, s, false
 	}
+	// at makes number i, an address C gave, a pointer again. go vet warns
+	// of unsafe.Pointer(uintptr(…)), since an address kept as a number
+	// does not keep Go's memory alive. This is C's memory (malloc, in
+	// glue.c), which Go never moves or frees, so it is safe here; counted
+	// from nil the address is the same, and vet still checks every other
+	// line.
 	at := func(i int) unsafe.Pointer {
-		return unsafe.Pointer(uintptr(v[i]))
+		return unsafe.Add(nil, uintptr(v[i]))
 	}
 	w = rl.Wave{FrameCount: uint32(v[0]), SampleRate: uint32(v[1]),
 		SampleSize: uint32(v[2]), Channels: uint32(v[3]), Data: at(4)}

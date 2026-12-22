@@ -32,24 +32,76 @@ jobs:
     - name: Build
       run: go build ./...
 
-    # the Mac's layout, the phone's, and the browser's (TinyGo reads
-    # the browser build as wasip1; plain Go vets what it can of it)
-    - name: Vet
+    - name: Vet, the Mac's layout and the phone's
       run: |
         go vet ./...
         go vet -tags touch ./...
-        GOOS=wasip1 GOARCH=wasm go vet -tags tinyweb ./cmd/gehoer
-        GOOS=wasip1 GOARCH=wasm go vet -tags tinyweb,touch ./cmd/gehoer
+
+    # The browser's code, read as if it were for this machine: for
+    # wasip1, as TinyGo builds it, plain Go has no cgo and leaves out
+    # every file that calls C, and all that needs them. The threads'
+    # file is built only with workers (scripts/build-wasm.sh).
+    - name: Vet, the browser's
+      run: |
+        go vet -tags tinyweb ./...
+        go vet -tags tinyweb,touch ./...
+        go vet -tags tinyweb,workers ./internal/threads
 
     # every test; those that need a window skip themselves where CI is
     # set, as GitHub sets it
-    - name: Test
+    - name: Test, the Mac's layout
       run: go test ./...
+
+    - name: Test, the phone's layout
+      run: go test -tags touch ./...
 
     # a text written or rewritten in the code must be in the catalog,
     # or bokmål and English show the old one
     - name: Texts in step with the code
       run: go run ./cmd/texts -check
+
+  # the game's library for Android (arm64), with the flags of
+  # scripts/package-android.sh. Compiled and linked only: no APK, no
+  # signing, nothing kept.
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    # The NDK is the runner's own, which has several: this one is named,
+    # so that a new runner does not change it unseen. When the runner
+    # drops it, the step stops and says which there are.
+    - name: Compile for Android
+      env:
+        NDK_VERSION: 27.3.13750724
+      run: |
+        NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+        if [ ! -d "$NDK" ]; then
+          echo "No NDK $NDK_VERSION here. The runner has:"
+          ls "$ANDROID_HOME/ndk"
+          exit 1
+        fi
+        go mod download github.com/gen2brain/raylib-go/raylib
+        RAYLIB=$(go list -m -f '{{.Dir}}' \
+          github.com/gen2brain/raylib-go/raylib)
+        GLUE="$RAYLIB/external/android/native_app_glue"
+        PERIOD=MA_DEFAULT_PERIOD_SIZE_IN_MILLISECONDS_LOW_LATENCY=20
+        BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+        export CGO_CFLAGS="-I$GLUE -D$PERIOD"
+        export CGO_ENABLED=1 GOOS=android GOARCH=arm64
+        export CC="$BIN/aarch64-linux-android30-clang"
+        LD="-s -w -X gehoer/internal/game.Version=ci"
+        LD="$LD -extldflags=-Wl,-soname,libgehoer.so"
+        go build -buildmode=c-shared -ldflags="$LD" \
+          -o "$RUNNER_TEMP/libgehoer.so" ./cmd/gehoer
 
   # static checks (.golangci.yml), once for each build CI vets above
   lint:
@@ -94,14 +146,12 @@ jobs:
     - name: Lint, the phone's layout
       run: golangci-lint run --build-tags touch ./...
 
-    # plain Go drops the files that use cgo here, so what only they use
-    # looks unused: unused is left out for the browser
+    # read as for this machine, with cgo, as it is vetted above
     - name: Lint, the browser's
       run: |
-        GOOS=wasip1 GOARCH=wasm golangci-lint run --build-tags tinyweb \
-          --disable unused ./cmd/gehoer
-        GOOS=wasip1 GOARCH=wasm golangci-lint run \
-          --build-tags tinyweb,touch --disable unused ./cmd/gehoer
+        golangci-lint run --build-tags tinyweb ./...
+        golangci-lint run --build-tags tinyweb,touch ./...
+        golangci-lint run --build-tags tinyweb,workers ./internal/threads
 
     # house rule: lines of at most 80 columns. A warning only until the
     # code is folded; then this step blocks too.
