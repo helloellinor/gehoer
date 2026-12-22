@@ -144,6 +144,41 @@ TEXTS=$(go run ./cmd/texts -check 2>&1) || {
 		"mended, try: $T -check"
 }
 
+# apk_age tells, in one line, when the Android app was built from another
+# commit than the one recorded. That is often on purpose, so nothing here
+# stops. The commit is the one Go writes into every program it builds
+# (go version -m); an app without it is told of by its file's date.
+apk_age() {
+	L=lib/arm64-v8a/libgehoer.so
+	F=$(mktemp) || return 0
+	unzip -p build/Gehoer.apk $L > "$F" 2>/dev/null || true
+	I=$(go version -m "$F" 2>/dev/null || true)
+	rm -f "$F"
+	vcs() { printf '%s\n' "$I" | sed -n "s/.*vcs\.$1=//p"; }
+	A=$(vcs revision)
+	if [ -z "$A" ]; then
+		# its day in the package: 20261212.152335
+		Q='s/.* \(20..\)\(..\)\(..\)\.[0-9].*/\1-\2-\3/p'
+		W=$(unzip -Z -lT build/Gehoer.apk $L 2>/dev/null |
+			sed -n "$Q")
+		[ -z "$W" ] || W=" Its program was built on $W."
+		echo "Note: the Android app does not say which commit it was" \
+			"built from.$W It goes out as it is."
+		return
+	fi
+	E=
+	[ "$(vcs modified)" != true ] || E=" and changes never committed"
+	[ "$A$E" != "$COMMIT" ] || return 0
+	S=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$(vcs time)" +%s 2>/dev/null ||
+		echo 0)
+	W=$(date -r "$S" +%Y-%m-%d)
+	HOW="is not from this commit"
+	[ "$S" -ge "$(git log -1 --format=%ct "$COMMIT")" ] ||
+		HOW="is older than this commit"
+	echo "Note: the Android app $HOW. It was built from" \
+		"$(echo "$A" | cut -c1-7) ($W)$E, and goes out as it is."
+}
+
 # -n: what it would do, and nothing done
 if [ -n "$DRY" ]; then
 	echo "Domain: $D"
@@ -153,6 +188,7 @@ if [ -n "$DRY" ]; then
 	echo "Texts up to date with localization.txt: yes"
 	if apk_asks_site; then
 		echo "build/Gehoer.apk asks https://$D/: yes"
+		apk_age || true
 	else
 		echo "build/Gehoer.apk asks https://$D/: no (would stop)"
 		echo "$APK_STOP"
@@ -167,6 +203,7 @@ if [ -n "$DRY" ]; then
 	exit 0
 fi
 apk_asks_site || stop 1 "$APK_STOP"
+apk_age || true
 
 # one publish at a time: two at once removed build/side under the other's
 # rsync (Sak 33). The lock holds the pid; a lock left by a dead run is taken.

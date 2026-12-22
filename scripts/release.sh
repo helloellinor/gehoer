@@ -10,6 +10,11 @@
 #
 # The version that is replaced is kept in gehoer-forre/ on the server.
 # prøv/ lies inside gehoer/ and is never touched here.
+#
+# Each release is marked in git with a tag of its own, slept-1.0.<the Mac
+# app's version>: that number is new for every test version, while the
+# Android app's may stay the same from one release to the next. A tag is
+# never moved. (Tags up to 1.0.1023623 have the Android app's number.)
 set -e
 cd "$(dirname "$0")/.."
 # every stop is one line with the command to run next, in full, so it
@@ -43,6 +48,35 @@ done
 		"echo GEHOER_DOMAIN=DOMAIN >> \"$ROOT/.env\""
 SITE="https://$GEHOER_DOMAIN/ellinorlinnea/gehoer/"
 
+# the test version's numbers and commit, off the site, and the tag it
+# gets: looked at before anything is changed, so a release that cannot be
+# marked never begins
+short() { echo "$1" | cut -c1-7; }
+if [ -z "$UNDO" ]; then
+	TEST="${SITE}pr%C3%B8v/"
+	M=$(curl -fs "${TEST}versjon-mac.txt" | head -1)
+	H=$(curl -fs "${TEST}utgaave.txt" || true)
+	{ echo "$M" | grep -Eqx '[0-9]+' &&
+		echo "$H" | grep -Eqx '[0-9a-f]{40}'; } ||
+		stop 1 "Could not read the test version off the site, so" \
+			"nothing is released. Try again with: \"$ME\" -n"
+	TAG="slept-1.0.$M"
+	HAS=$(git rev-parse -q --verify "refs/tags/$TAG^{commit}" || true)
+	[ -z "$HAS" ] || [ "$HAS" = "$H" ] ||
+		stop 1 "Tag $TAG is on $(short "$HAS"), but the test version" \
+			"is $(short "$H"), so nothing is released. To make a" \
+			"new test version, run:" \
+			"\"$ROOT/scripts/publish-test.sh\""
+	MARK="tag $H $TAG"
+	[ -z "$HAS" ] || MARK="leave the tag $TAG, already on $H"
+	if ! git cat-file -e "$H^{commit}" 2>/dev/null; then
+		MARK="set no tag"
+		echo "Note: commit $(short "$H") is not in this clone, so" \
+			"the release gets no tag. To fetch it first, run:" \
+			"git -C \"$ROOT\" fetch --all"
+	fi
+fi
+
 # -n: what it would do, and nothing done. It only reads the version
 # numbers off the site
 if [ -n "$DRY" ]; then
@@ -53,12 +87,12 @@ if [ -n "$DRY" ]; then
 		echo "Would put back www/gehoer-forre/ on heim:"
 		echo "  $R gehoer-forre/ gehoer/"
 	else
-		P=$(curl -s "${SITE}pr%C3%B8v/versjon.txt" | head -1)
-		echo "Would let out the test version 1.0.$P on heim:"
+		P=$(curl -s "${TEST}versjon.txt" | head -1)
+		echo "Would let out the test version on heim" \
+			"(Mac 1.0.$M, Android 1.0.$P):"
 		echo "  $R gehoer/ gehoer-forre/"
 		echo "  $R --exclude=\"/[0-9]*/\" gehoer/prøv/ gehoer/"
-		H=$(curl -s "${SITE}pr%C3%B8v/utgaave.txt")
-		echo "and tag $H slept-1.0.$P"
+		echo "and $MARK"
 	fi
 	echo "${SITE}spel/"
 	exit 0
@@ -72,16 +106,22 @@ if [ -n "$UNDO" ]; then
 	exit 0
 fi
 
+# heim looks once more that the test version is the one looked at above
+# (another may have been published just now), before it changes anything
 ssh heim 'set -e; cd www
 	test -f gehoer/prøv/versjon.txt
+	[ "$(cat gehoer/prøv/utgaave.txt)" = '"$H"' ] || exit 9
+	[ "$(head -1 gehoer/prøv/versjon-mac.txt)" = '"$M"' ] || exit 9
 	rsync -a --delete --exclude=/prøv/ gehoer/ gehoer-forre/
 	rsync -a --delete --exclude=/prøv/ --exclude="/[0-9]*/" \
-		gehoer/prøv/ gehoer/'
+		gehoer/prøv/ gehoer/' || {
+	RC=$?
+	[ $RC != 9 ] || stop 1 "The test version was changed just now, so" \
+		"nothing is released. To see it, run: \"$ME\" -n"
+	exit $RC
+}
 # mark the code that is now out, so git tells what people have
-H=$(curl -s "${SITE}utgaave.txt")
+[ "$MARK" != "tag $H $TAG" ] || git tag "$TAG" "$H"
 N=$(curl -s "${SITE}versjon.txt" | head -1)
-if git cat-file -e "$H^{commit}" 2>/dev/null; then
-	git tag -f "slept-1.0.$N" "$H" >/dev/null
-fi
-echo "Released: 1.0.$N"
+echo "Released: Mac 1.0.$M, Android 1.0.$N"
 echo "${SITE}spel/"
