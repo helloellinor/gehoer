@@ -172,8 +172,8 @@ func fastest(all []run) run {
 // load opens the page once, in a Chromium of its own, and says what it
 // saw; the page is drawn to build/iphone8.png.
 func load(target string) run {
-	stop := startChromium()
-	defer stop()
+	startBrowser()
+	defer closeBrowser()
 	ws, err := dial(firstPage())
 	if err != nil {
 		fail(err)
@@ -426,57 +426,6 @@ func serve(dir string) string {
 	// as no first frame
 	go func() { _ = http.Serve(l, serve) }()
 	return "http://" + l.Addr().String() + "/"
-}
-
-// startChromium starts Chromium, or Chrome, headless with its debugging
-// socket at addr, in a profile of its own that is thrown away after.
-func startChromium() (stop func()) {
-	bin := ""
-	for _, b := range []string{
-		"/Applications/Chromium.app/Contents/MacOS/Chromium",
-		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-	} {
-		if _, err := os.Stat(b); err == nil {
-			bin = b
-			break
-		}
-	}
-	if bin == "" {
-		fail(fmt.Errorf("found neither Chromium nor Chrome"))
-	}
-	profile, err := os.MkdirTemp("", "gehoer-iphone8-")
-	if err != nil {
-		fail(err)
-	}
-	// not 9222, which may be the phone's; Chromium listens on IPv4 only
-	addr = "127.0.0.1:9333"
-	cmd := exec.Command(bin, "--headless=new",
-		"--remote-debugging-port=9333",
-		"--user-data-dir="+profile,
-		"--no-first-run", "--no-default-browser-check",
-		"--autoplay-policy=no-user-gesture-required",
-		// the sound still runs, as on the phone, but not out loud:
-		// the user may be playing on this Mac (Sak 269)
-		"--mute-audio",
-		"about:blank")
-	if err := cmd.Start(); err != nil {
-		fail(err)
-	}
-	version := "http://" + addr + "/json/version"
-	for i := 0; i < 100; i++ {
-		if res, err := http.Get(version); err == nil {
-			res.Body.Close()
-			break
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	return func() {
-		// a Chromium already gone is as good as stopped, and Wait
-		// reports the kill itself
-		_ = cmd.Process.Kill()
-		_ = cmd.Wait()
-		os.RemoveAll(profile)
-	}
 }
 
 // firstPage is the WebSocket address of Chromium's one page.
