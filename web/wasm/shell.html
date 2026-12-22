@@ -30,6 +30,18 @@
 <div id="safe-area"></div>
 <script>
   var Module = { canvas: document.getElementById("canvas") };
+  // An opaque canvas, as in the players' page (web/index.html, which says
+  // why). Without it every soft edge is mixed with the page behind, and
+  // small text looks washed out here and nowhere else.
+  (() => {
+    const proto = HTMLCanvasElement.prototype;
+    const getContext = proto.getContext;
+    proto.getContext = function (type, attrs) {
+      if (/webgl/.test(type))
+        attrs = Object.assign({}, attrs, { alpha: false });
+      return getContext.call(this, type, attrs);
+    };
+  })();
   // Full screen on a phone, as on the way in (web/index.html).
   // raylib must not hear of it: on its
   // own it would set the canvas to the screen's size in the page's

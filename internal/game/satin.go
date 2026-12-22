@@ -6,18 +6,9 @@ import (
 
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
-
-// the medals' text colours follow their chips
-func init() {
-	for i, name := range material.FaceMetals {
-		medalRules[menus.MedalBronze+i].colour =
-			material.ChipColour(name)
-	}
-}
 
 // embossFonts are the dot font's digits struck into each metal.
 var embossFonts = map[material.FaceKind]rl.Font{}

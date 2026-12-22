@@ -312,7 +312,7 @@ func (tb *table) newPlayer() {
 	os.Setenv("HOME", home)
 	g := tb.g
 	g.Progress, g.Cards = drill.LoadProgress(), drill.LoadCards()
-	g.mastery, g.DayBegan, _ = loadMastery(g.Cards)
+	g.readAnswers()
 }
 
 // menus are home, the groups' homes, and the pages behind them.

@@ -18,8 +18,9 @@ import (
 type core struct {
 	commons.State
 
-	// mastery: every answer to each shape, for the medals (medals.go)
-	mastery map[string]*mastery
+	// mastery: every answer to each shape, for the medals (medals.go),
+	// by drill.MedalKey
+	mastery map[string]*drill.Mastery
 
 	// esc is the Mac's small back button, under the title; empty where
 	// there is none (settleHead)

@@ -128,7 +128,9 @@ func (m medals) BassMedal() int                  { return m.bass }
 // a player who has it all must not read 40 of 41.
 func TestMedalCount(t *testing.T) {
 	drill.BuildShapes()
-	_, all := medalCount(medals{}, MedalGold)
+	const none, bronze = drill.MedalNone, drill.MedalBronze
+	const silver, gold = drill.MedalSilver, drill.MedalGold
+	_, all := medalCount(medals{}, gold)
 	if all < 2 {
 		t.Fatalf("only %d medals to be won", all)
 	}
@@ -138,15 +140,13 @@ func TestMedalCount(t *testing.T) {
 		level int
 		want  int
 	}{
-		{"nothing won", medals{}, MedalBronze, 0},
-		{"all gold, counted as gold",
-			medals{MedalGold, MedalGold}, MedalGold, all},
+		{"nothing won", medals{}, bronze, 0},
+		{"all gold, counted as gold", medals{gold, gold}, gold, all},
 		{"all gold, counted as bronze",
-			medals{MedalGold, MedalGold}, MedalBronze, all},
+			medals{gold, gold}, bronze, all},
 		{"all silver, counted as gold",
-			medals{MedalSilver, MedalSilver}, MedalGold, 0},
-		{"only the bass clef won",
-			medals{MedalNone, MedalBronze}, MedalBronze, 1},
+			medals{silver, silver}, gold, 0},
+		{"only the bass clef won", medals{none, bronze}, bronze, 1},
 	} {
 		have, of := medalCount(c.won, c.level)
 		if have != c.want || of != all {
