@@ -1731,6 +1731,11 @@ nn Logg ut
 nb Logg ut
 en Sign out
 
+= Du er framleis innlogga. Prøv ein gong til.
+nn Du er framleis innlogga. Prøv ein gong til.
+nb Du er fortsatt innlogget. Prøv en gang til.
+en You are still signed in. Try once more.
+
 = Hent framgangen din
 nn Hent framgangen din
 nb Hent fremgangen din
@@ -2028,6 +2033,11 @@ en New class
 nn Logg ut
 nb Logg ut
 en Sign out
+
+= Du er framleis innlogga. Prøv ein gong til.
+nn Du er framleis innlogga. Prøv ein gong til.
+nb Du er fortsatt innlogget. Prøv en gang til.
+en You are still signed in. Try once more.
 
 = Alle klassane
 nn Alle klassane
