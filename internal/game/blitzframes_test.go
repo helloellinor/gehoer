@@ -47,11 +47,13 @@ func TestMain(m *testing.M) {
 		blitzFrames(logger{})
 		return
 	}
-	// the checks that need a window, on the main thread; not in CI,
-	// which has no screen
+	// the checks that need a window, on the main thread; not where CI
+	// is set, which has no screen. A step of its own there empties CI
+	// and runs them on a virtual one (.github/workflows/go.yml).
 	switch {
 	case os.Getenv("CI") != "":
-		windowSkip = "CI has no screen"
+		windowSkip = "CI is set; there the step «Test with a " +
+			"window» runs this on a virtual screen"
 	case missing != "":
 		windowSkip = missing
 	default:

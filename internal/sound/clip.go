@@ -14,8 +14,15 @@ import (
 type Clip struct {
 	Length float64 // in seconds
 	Onset  float64 // when it strikes, in seconds after it starts (Onset)
+	Path   string  // the recording's file; "" for one the game made
 	snd    rl.Sound
 }
+
+// Heard is told of every clip as it is handed over to be played, and in
+// how many seconds it is to start. For the golden trace
+// (internal/game/trace_test.go), which writes down all that is heard;
+// nil in the game itself.
+var Heard func(c *Clip, delay float64)
 
 // Has tells whether there is a recording at path.
 func Has(path string) bool { return files.Exists(path) }
@@ -25,6 +32,12 @@ func LoadClip(path string) *Clip {
 	if !Has(path) {
 		return nil
 	}
+	c := loadClip(path)
+	c.Path = path
+	return c
+}
+
+func loadClip(path string) *Clip {
 	// unpacked ahead, on a thread of its own, where there is one
 	if w, _, ok := unpackedAhead(path); ok {
 		return clipOf(w)
@@ -59,11 +72,16 @@ func clipOf(w rl.Wave) *Clip {
 	return c
 }
 
-func (c *Clip) Play() { rl.PlaySound(c.snd) }
+func (c *Clip) Play() { c.PlayIn(0) }
 
 // PlayIn starts the clip after delay seconds; with Ahead 0 that is now.
-func (c *Clip) PlayIn(delay float64) { c.Play() }
-func (c *Clip) Stop()                { rl.StopSound(c.snd) }
+func (c *Clip) PlayIn(delay float64) {
+	if Heard != nil {
+		Heard(c, delay)
+	}
+	rl.PlaySound(c.snd)
+}
+func (c *Clip) Stop() { rl.StopSound(c.snd) }
 
 // measure is a wave's length and onset in seconds, and its loudest sample.
 func measure(w rl.Wave) (length, onset float64, peak float32) {

@@ -260,10 +260,8 @@ func (g *Game) joltOffset(now float64) rl.Vector2 {
 	return rl.NewVector2(0, -float32(lift))
 }
 
-// drawJuice draws the sparks and the rising texts over everything else.
-func (g *Game) drawJuice(now float64) {
-	j := &g.juice
-	defer g.drawFliers(now) // over everything
+// playPops plays the confetti's sounds whose moment has come.
+func (j *juice) playPops(now float64) {
 	waiting := j.popsAt[:0]
 	for _, l := range j.popsAt {
 		if l.at <= now {
@@ -273,6 +271,13 @@ func (g *Game) drawJuice(now float64) {
 		}
 	}
 	j.popsAt = waiting
+}
+
+// drawJuice draws the sparks and the rising texts over everything else.
+func (g *Game) drawJuice(now float64) {
+	j := &g.juice
+	defer g.drawFliers(now) // over everything
+	j.playPops(now)
 	const sparkLife, gravity = 0.75, 1400
 	live := j.sparks[:0]
 	for _, s := range j.sparks {
