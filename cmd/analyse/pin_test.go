@@ -36,7 +36,7 @@ func TestPin(t *testing.T) {
 			"-lagring", folder.store, "-besok", folder.visits)
 		for file, path := range map[string]string{
 			"all.html":     "/",
-			"player.html":  "/?spelar=ellinorlinnea",
+			"player.html":  "/?spelar=kari-nordmann",
 			"account.html": "/?spelar=" + accountName,
 			"guest.html":   "/?spelar=" + guestName,
 			"nobody.html":  "/?spelar=ingen",

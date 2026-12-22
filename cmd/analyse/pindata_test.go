@@ -75,7 +75,7 @@ func makeFolder(t *testing.T) folder {
 		writeFile(t, filepath.Join(f.store, folder, file), content)
 	}
 
-	const mac = "ellinorlinnea"
+	const mac = "kari-nordmann"
 	player(mac, "svar.jsonl", lines(answers(1)))
 	player(mac, "bonus.jsonl", lines(tones(1)))
 	player(mac, "framgang.json", progress(12, dateAgo(1)))
@@ -181,7 +181,7 @@ func answers(n int) []string {
 			`"root":%d,"millis":%d,"replays":%d,`+
 			`"source":%q,"device":%q,"midi":[60,64]}`,
 			at.Format(time.RFC3339Nano), kind, shape,
-			chosen, i%4, 14+(i*5)%30, (i*733)%65000,
+			chosen, i%3, 14+(i*5)%30, (i*733)%65000,
 			(i*n)%4, source, device))
 	}
 	for kind, shapes := range []int{12, 11, 11, 7} {
