@@ -104,7 +104,7 @@ func (g *Game) drawExerciseHead(title string, now float64) {
 	// the block the layout tool moves: the title, and the room of a line
 	// under it
 	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
-		size*look.TextScale()+titleGap+subSize*look.TextScale())
+		size*look.TextScale()+titleGap+subtitleSize*look.TextScale())
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.WidthIn(titleFont, title, size)

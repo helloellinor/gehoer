@@ -70,7 +70,7 @@ func TestOnRight(t *testing.T) {
 
 	// the stor ters asked: usually got wrong, or a right answer lifts
 	// its grade from a 4 to a 5
-	thirdKey := medalKey(drill.KindInterval, drill.S3, false)
+	thirdKey := medalKey(drill.KindInterval, drill.Maj3, false)
 	struggles := func(g *Game) {
 		g.mastery[thirdKey] = &mastery{
 			recent: []bool{false, false, false, true}}
@@ -172,7 +172,7 @@ func TestOnRight(t *testing.T) {
 		{name: "rein kvint rhymes when known", draw: 0.5, points: 50,
 			set: func(g *Game) {
 				g.q.choice = 1
-				g.juice.known = map[int]int{drill.R5: 5}
+				g.juice.known = map[int]int{drill.Perf5: 5}
 			}, said: []saidLine{kvintRhyme, kvint}},
 		{name: "rhyme over a milestone", draw: 0.5, points: 50,
 			set: func(g *Game) {
@@ -187,7 +187,7 @@ func TestOnRight(t *testing.T) {
 		{name: "known: no rhyme, no name", draw: 0.5, points: 50,
 			set: func(g *Game) {
 				g.q.choice = 2
-				g.juice.known = map[int]int{drill.TT: 2}
+				g.juice.known = map[int]int{drill.Tritone: 2}
 			}},
 		{name: "no rhyme in English", draw: 0.5, points: 50,
 			set: func(g *Game) {
@@ -253,7 +253,8 @@ func rightGame() *Game {
 	g.Tongue = localization.Nynorsk
 	g.program, g.mode = -1, modeFree
 	g.kind = drill.KindInterval
-	g.lesson = drill.Lesson{Choices: []int{drill.S3, drill.R5, drill.TT}}
+	g.lesson = drill.Lesson{Choices: []int{drill.Maj3, drill.Perf5,
+		drill.Tritone}}
 	g.mastery = map[string]*mastery{}
 	g.right, g.streak = 3, 1
 	return g

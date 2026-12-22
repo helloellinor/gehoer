@@ -14,9 +14,9 @@ func TestCardsAndStatistics(t *testing.T) {
 	drill.BuildShapes()
 
 	c := drill.LoadCards()
-	fifthUp := drill.Card{Kind: drill.KindInterval, Shape: drill.R5}
-	octaveUp := drill.Card{Kind: drill.KindInterval, Shape: drill.R8}
-	bassFifth := drill.Card{Kind: drill.KindInterval, Shape: drill.R5, Bass: true}
+	fifthUp := drill.Card{Kind: drill.KindInterval, Shape: drill.Perf5}
+	octaveUp := drill.Card{Kind: drill.KindInterval, Shape: drill.Octave}
+	bassFifth := drill.Card{Kind: drill.KindInterval, Shape: drill.Perf5, Bass: true}
 	c.Introduce(fifthUp)
 	c.Introduce(octaveUp)
 	c.Introduce(fifthUp) // twice is still one card
@@ -26,7 +26,7 @@ func TestCardsAndStatistics(t *testing.T) {
 	if n := c.DueCount(time.Now()); n != 2 {
 		t.Fatalf("new cards should be due at once, got %d due", n)
 	}
-	if got := c.Known(drill.KindInterval, false, false); len(got) != 2 || got[0] != drill.R5 || got[1] != drill.R8 {
+	if got := c.Known(drill.KindInterval, false, false); len(got) != 2 || got[0] != drill.Perf5 || got[1] != drill.Octave {
 		t.Fatalf("known = %v", got)
 	}
 	// the bass clef has cards of its own, and choices of its own
@@ -34,7 +34,7 @@ func TestCardsAndStatistics(t *testing.T) {
 	if len(c.Cards) != 3 || c.DueCount(time.Now()) != 3 {
 		t.Fatalf("a fifth in the bass clef should be a card of its own: %d cards", len(c.Cards))
 	}
-	if got := c.Known(drill.KindInterval, true, false); len(got) != 1 || got[0] != drill.R5 {
+	if got := c.Known(drill.KindInterval, true, false); len(got) != 1 || got[0] != drill.Perf5 {
 		t.Fatalf("known in the bass clef = %v", got)
 	}
 	c.Review(bassFifth.ID(), fsrs.Good)
@@ -65,15 +65,15 @@ func TestCardsAndStatistics(t *testing.T) {
 	}
 
 	// three fifths, two of them heard as octaves, from G and from A
-	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.R5, Chosen: drill.R8, Style: int(drill.StyleUp), Root: 32})
-	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.R5, Chosen: drill.R8, Style: int(drill.StyleTogether), Root: 33})
-	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.R5, Chosen: drill.R5, Style: int(drill.StyleUp), Root: 28})
+	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.Perf5, Chosen: drill.Octave, Style: int(drill.StyleUp), Root: 32})
+	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.Perf5, Chosen: drill.Octave, Style: int(drill.StyleTogether), Root: 33})
+	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.Perf5, Chosen: drill.Perf5, Style: int(drill.StyleUp), Root: 28})
 	st := c.Statistics()
 	if st.Answers != 3 || st.Wrong != 2 || len(st.Confusions) != 1 {
 		t.Fatalf("statistics = %+v", st)
 	}
 	cf := st.Confusions[0]
-	if cf.Asked != drill.R5 || cf.Chosen != drill.R8 || cf.Count != 2 || cf.AskedTotal != 3 ||
+	if cf.Asked != drill.Perf5 || cf.Chosen != drill.Octave || cf.Count != 2 || cf.AskedTotal != 3 ||
 		cf.ByStyle[drill.StyleUp] != 1 || cf.ByStyle[drill.StyleTogether] != 1 || cf.ByRoot[4] != 1 || cf.ByRoot[5] != 1 {
 		t.Fatalf("confusion = %+v", cf)
 	}
@@ -83,11 +83,11 @@ func TestBonusStatistics(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	drill.BuildShapes()
 	c := drill.LoadCards()
-	c.LogBonus(drill.BonusRecord{Shape: drill.R4, Tone: "b", Typed: "h", Result: "feil"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.R4, Tone: "b", Typed: "h", Result: "feil"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.R4, Tone: "b", Typed: "b", Result: "sein"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.R5, Tone: "g", Typed: "g", Result: "stjerne"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.R5, Tone: "fiss", Typed: "", Result: "hoppa"})
+	c.LogBonus(drill.BonusRecord{Shape: drill.Perf4, Tone: "b", Typed: "h", Result: "feil"})
+	c.LogBonus(drill.BonusRecord{Shape: drill.Perf4, Tone: "b", Typed: "h", Result: "feil"})
+	c.LogBonus(drill.BonusRecord{Shape: drill.Perf4, Tone: "b", Typed: "b", Result: "sein"})
+	c.LogBonus(drill.BonusRecord{Shape: drill.Perf5, Tone: "g", Typed: "g", Result: "stjerne"})
+	c.LogBonus(drill.BonusRecord{Shape: drill.Perf5, Tone: "fiss", Typed: "", Result: "hoppa"})
 
 	st := c.BonusStatistics()
 	if st.Rounds != 5 || st.Stars != 1 || st.Slow != 1 || st.Wrong != 2 || st.Skipped != 1 {

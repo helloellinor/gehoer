@@ -54,7 +54,7 @@ func (g *Game) countRight(now float64) {
 	if !p.PlayedToday() {
 		p.StreakDays++
 		p.StreakLast = drill.Today()
-		st := voice.Style{Color: colFlame, Size: 30, Down: 80}
+		st := voice.Style{Color: flameColour, Size: 30, Down: 80}
 		if goal := p.RepairGoal(dailyGoal); goal > 0 {
 			// the day after a break: how to mend it, not «Ny dag på
 			// rad», which the streak is not
@@ -70,7 +70,7 @@ func (g *Game) countRight(now float64) {
 	if p.GoalDone == dailyGoal {
 		style := voice.Style{Color: look.Right, Size: 30, Down: 80}
 		g.speak("Dagens mål!", style, func() {
-			c := g.juice.flashC
+			c := g.juice.flashCentre
 			green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 			g.burst(c.X, c.Y, 24, green, look.Seconds())
 			buzz(hapticHeavy)
@@ -95,9 +95,9 @@ func (g *Game) repairStreak() {
 		return
 	}
 	p.Repair()
-	g.speak(said, voice.Style{Color: colFlame, Size: 36, Down: 80}, func() {
-		c := g.juice.flashC
-		flame := []rl.Color{colFlame, colFlameCore}
+	g.speak(said, voice.Style{Color: flameColour, Size: 36, Down: 80}, func() {
+		c := g.juice.flashCentre
+		flame := []rl.Color{flameColour, flameCoreColour}
 		g.burst(c.X, c.Y, 30, flame, look.Seconds())
 		buzz(hapticHeavy)
 	})
@@ -111,8 +111,8 @@ const window = 16
 // the clock runs faster, below 78 % it gives more time.
 func (g *Game) tune(right bool, asked, chosen int) {
 	b := &g.blitz
-	if b.diff == 0 {
-		b.diff = 1
+	if b.difficulty == 0 {
+		b.difficulty = 1
 	}
 	if b.quick == nil {
 		b.quick = map[int]float64{}
@@ -143,9 +143,9 @@ func (g *Game) tune(right bool, asked, chosen int) {
 	acc := float64(n) / float64(len(b.recent))
 	switch {
 	case acc > 0.9:
-		b.diff = min(1.6, b.diff+0.06)
+		b.difficulty = min(1.6, b.difficulty+0.06)
 	case acc < 0.78:
-		b.diff = max(0.6, b.diff-0.08)
+		b.difficulty = max(0.6, b.difficulty-0.08)
 	}
 }
 
@@ -193,6 +193,6 @@ func (g *Game) pickWeighted(pool []int) int {
 // ---- the streak on the home screen ----
 
 var (
-	colFlame     = menus.FlameColour // red, yellow at its heart
-	colFlameCore = menus.FlameCoreColour
+	flameColour     = menus.FlameColour // red, yellow at its heart
+	flameCoreColour = menus.FlameCoreColour
 )

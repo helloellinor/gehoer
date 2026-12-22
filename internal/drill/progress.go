@@ -40,7 +40,7 @@ type Progress struct {
 	Medals     map[string]int `json:"medals,omitempty"` // the collection: the medal won by each shape, by medalKey
 	// the rhythm tempo the player chose, beats a minute, by stage
 	// title ("fri" for free practice); a stage not here goes at its
-	// own tempo (Rstage.Bpm)
+	// own tempo (RhythmStage.Bpm)
 	RhythmBpm map[string]float64 `json:"rhythmBpm,omitempty"`
 	// every Vekeprøve taken, oldest first
 	WeeklyTests []WeeklyTest `json:"weeklyTests,omitempty"`

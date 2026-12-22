@@ -62,7 +62,7 @@ func countedOffTheQuestion() string {
 			g.Progress.GoalDone)
 	}
 	before = g.Progress.GoalDone
-	g.newKeySigQ()
+	g.newKeySigQuestion()
 	g.answerKeySig((g.keySig.place+1)%12, false) // a wrong one
 	if g.Progress.GoalDone != before {
 		return "Faste forteikn: a wrong answer counted toward the goal"

@@ -22,7 +22,7 @@ type board struct {
 	at      float64 // when the run ended
 	rank    int     // the rank shown, as the bar fills
 	invited bool    // the voice has said its closing lines
-	mid     float32 // the middle of the room where the flashes stand
+	flashY  float32 // the middle of the room where the flashes stand
 	bestRun int     // the longest combo in the run
 }
 
@@ -161,7 +161,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 			name := praise.RankName(r) + "!"
 			st := voice.Style{Color: look.Star, Size: 40}
 			g.speak(name, st, func() {
-				c := g.juice.flashC
+				c := g.juice.flashCentre
 				gold := []rl.Color{look.Star,
 					look.Shade(look.Star, 1.3)}
 				g.burst(c.X, c.Y, 30, gold, look.Seconds())
@@ -182,7 +182,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 	look.DrawBand(panel, pc, 14, 1, look.Shade(look.ButtonFill, 0.92))
 	look.DrawBand(panel, pc, 14, praise.RankShare(xp), look.Star)
 	// where the flashes stand: never over the buttons
-	b.mid = (panel.Y + panel.Height + buttonsTop) / 2
+	b.flashY = (panel.Y + panel.Height + buttonsTop) / 2
 
 	buttons()
 }

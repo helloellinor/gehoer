@@ -32,7 +32,7 @@ func (g *Game) answer(choice int) {
 	if look.Seconds() < g.unlockAt {
 		return // no answering before the tones have sounded
 	}
-	if g.weeklyTest.on {
+	if g.weeklyTest.running {
 		g.answerWeeklyTest(choice) // told only at the end
 		return
 	}
@@ -79,7 +79,7 @@ func (g *Game) answer(choice int) {
 			g.startCompare()
 		}
 	} else if g.kind == drill.KindInterval && !g.shown() ||
-		g.kind == drill.KindChord && g.q.inv > 0 {
+		g.kind == drill.KindChord && g.q.inversion > 0 {
 		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
 		if g.kind == drill.KindChord {
 			// of a chord the root is asked, not a tone left out: so it says
@@ -129,7 +129,7 @@ func (g *Game) record() {
 		thinking = 0
 	}
 	source := "leksjon"
-	if g.weeklyTest.on {
+	if g.weeklyTest.running {
 		source = "weeklyTest"
 	} else if g.mode == modeReview {
 		source = "repetisjon"
@@ -139,7 +139,7 @@ func (g *Game) record() {
 		source = "fri"
 	}
 	played := g.lesson.Choices[g.q.choice]
-	if g.mode != modeListen && !g.weeklyTest.on { // the test's at its end
+	if g.mode != modeListen && !g.weeklyTest.running { // the test's at its end
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
 	g.Cards.Log(drill.AnswerRecord{
@@ -180,12 +180,12 @@ func (g *Game) record() {
 	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
 		Bass: g.bass(), Circle: g.circle()}
 	switch {
-	case g.weeklyTest.on && !correct:
+	case g.weeklyTest.running && !correct:
 		// missed in the test: due again at once, even if graded
 		// today, and the upward card made if only another was known
 		g.Cards.Introduce(answered)
 		g.Cards.Review(answered.ID(), fsrs.Again)
-	case g.weeklyTest.on:
+	case g.weeklyTest.running:
 		// a test asks cards not due: right, like practice, the
 		// day's first answer only
 		g.Cards.ReviewOnce(answered.ID(), rating)

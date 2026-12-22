@@ -113,7 +113,7 @@ func (g *Game) rightMoment(shape int, thinking float64, luck praise.Luck,
 		ElectricSaid: g.juice.electric,
 		// «Fint, rein kvint.» always, the others while still new
 		Rhyme: rhyme != "" &&
-			(shape == drill.R5 || g.juice.known[shape] < 2),
+			(shape == drill.Perf5 || g.juice.known[shape] < 2),
 	}
 }
 
@@ -130,7 +130,7 @@ func (g *Game) leadEffect(lead praise.Lead, m praise.Moment, rhyme string,
 	// sparks from the flash, then a heavy buzz
 	sparks := func(n int, cs ...rl.Color) func() {
 		return func() {
-			c := g.juice.flashC
+			c := g.juice.flashCentre
 			g.burst(c.X, c.Y, n, cs, look.Seconds())
 			buzz(hapticHeavy)
 		}
@@ -162,7 +162,7 @@ func (g *Game) leadEffect(lead praise.Lead, m praise.Moment, rhyme string,
 		style.Size, style.Down, style.Level = 66, 0, 4
 		onStart = func() {
 			g.juice.joltAt = look.Seconds()
-			c, at := g.juice.flashC, look.Seconds()
+			c, at := g.juice.flashCentre, look.Seconds()
 			all := []rl.Color{look.Star, look.Shade(look.Star, 1.3),
 				look.Right, look.Blue, look.Wrong}
 			gold := []rl.Color{look.Star,
@@ -206,7 +206,7 @@ func (g *Game) leadEffect(lead praise.Lead, m praise.Moment, rhyme string,
 		text = m.Luck.Word()
 		style.Size, style.Down, style.Level = 48, 0, 1
 		onStart = func() {
-			c := g.juice.flashC
+			c := g.juice.flashCentre
 			cs := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 			g.burst(c.X, c.Y, 10, cs, look.Seconds())
 		}

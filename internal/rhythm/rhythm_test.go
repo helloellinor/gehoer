@@ -225,7 +225,7 @@ func TestTwoHands(t *testing.T) {
 	judge := func(r, l []float64) bool {
 		p := newPage()
 		p.round = round{beat: 1, at: 5, onsets: on,
-			stage: drill.Rstage{Hands: drill.HandsCross}}
+			stage: drill.RhythmStage{Hands: drill.HandsCross}}
 		p.round.taps = [2][]float64{r, l}
 		return p.rhythmRight()
 	}

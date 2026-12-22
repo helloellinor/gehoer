@@ -31,7 +31,7 @@ func (g *core) drawMenuHeader(title string) {
 // lists, the statistics, the settings. They show no stars, so upright the
 // title stands in the row, beside the back button, and the bar is lower.
 func menuHeader() headerLayout {
-	h := header(false)
+	h := headerLayoutFor(false)
 	h.stars = control.Button{}
 	if !look.Portrait() {
 		return h
@@ -50,8 +50,8 @@ func menuHeader() headerLayout {
 func menuArea() rl.Rectangle { return menuAreaFrom(menuTop()) }
 
 func menuAreaFrom(top float32) rl.Rectangle {
-	full := rl.NewRectangle(margin2, top, look.ScreenWidth-2*margin2, look.ScreenHeight-top-margin2)
-	a := clear(full)
+	full := rl.NewRectangle(sideMargin, top, look.ScreenWidth-2*sideMargin, look.ScreenHeight-top-sideMargin)
+	a := avoidCutout(full)
 	in := max(a.X-full.X, (full.X+full.Width)-(a.X+a.Width))
 	return rl.NewRectangle(full.X+in, top, full.Width-2*in, full.Height)
 }

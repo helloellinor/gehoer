@@ -34,11 +34,11 @@ const weeklyTestDays = 7
 
 // weeklyTest is a Vekeprøve while it is taken.
 type weeklyTest struct {
-	on     bool
-	shapes []int  // the intervals asked, in the order asked
-	at     int    // the question now asked, in shapes
-	right  []bool // per question answered, told at the end only
-	chosen []int  // per question answered: the interval chosen
+	running bool
+	shapes  []int  // the intervals asked, in the order asked
+	at      int    // the question now asked, in shapes
+	right   []bool // per question answered, told at the end only
+	chosen  []int  // per question answered: the interval chosen
 	// after it, for the board: it is over, and last week's score
 	done    bool
 	last    drill.WeeklyTest
@@ -74,7 +74,7 @@ func (g *Game) startWeeklyTest() {
 	rand.Shuffle(len(shapes), func(i, j int) {
 		shapes[i], shapes[j] = shapes[j], shapes[i]
 	})
-	g.weeklyTest = weeklyTest{on: true, shapes: shapes}
+	g.weeklyTest = weeklyTest{running: true, shapes: shapes}
 	g.reviewTotal = len(shapes)
 	// its own record, so a test does not set gjentaking's
 	g.juice.key = "weeklyTest"
@@ -145,7 +145,7 @@ func (g *Game) endWeeklyTest() {
 	t.lit = -1
 	g.gainQuiet(praise.BasePoints*g.right, look.ScreenWidth/2, 300,
 		look.Seconds())
-	t.on, t.done = false, true
+	t.running, t.done = false, true
 	g.scheduleReminder()
 	g.endRun(commons.ScreenReviewDone)
 	// after the board is up, as endRun hushes: «Dagens mål!» and a
@@ -158,14 +158,14 @@ func (g *Game) endWeeklyTest() {
 
 // weeklyTestReplay reports whether the question may sound again.
 func (g *Game) weeklyTestReplay() bool {
-	return !g.weeklyTest.on || g.replays < weeklyTestPlays-1
+	return !g.weeklyTest.running || g.replays < weeklyTestPlays-1
 }
 
 // sessionAnswered is how many questions of the lesson or session are
 // answered; in Vekeprøve that is counted apart, as its answers are told
 // only at the end.
 func (g *Game) sessionAnswered() int {
-	if g.weeklyTest.on {
+	if g.weeklyTest.running {
 		return g.weeklyTest.at
 	}
 	return len(g.results)

@@ -23,7 +23,7 @@ func (g *Game) Draw() {
 	// the screen's own part (screens.go)
 	p := pages[g.Screen]
 	headerBig = look.Touch && p.big
-	headerNoSub = look.Touch && p.noSub
+	headerNoSubtitle = look.Touch && p.noSubtitle
 	look.BeginView()
 	p.draw(g)
 	g.drawJuice(look.Seconds()) // over the piano too
@@ -72,7 +72,7 @@ func (g *Game) drawExercise() {
 	// in flashes (showShape). Only V on the Mac shows that a minor interval
 	// is coming.
 	fx, feedbackY := g.feedbackSpot()
-	if g.minorKey {
+	if g.minorPending {
 		g.TextHalo("vesle ...", fx, feedbackY, 26, look.Muted)
 	}
 

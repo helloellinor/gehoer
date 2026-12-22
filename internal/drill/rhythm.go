@@ -38,7 +38,7 @@ type Cell struct {
 	name   string
 	Beats  int
 	Triple bool // of triple meter: the beat is a dotted quarter
-	Notes  []rnote
+	Notes  []rhythmNote
 	Beams  [][2]int // notes joined by a beam: first and last
 	Beams2 [][2]int // by a second beam (sixteenths)
 	says   []string // each note's syllable, where name does not split so
@@ -53,8 +53,8 @@ func (c Cell) Syllables() []string {
 	return strings.Split(c.name, "-")
 }
 
-// rnote is a note of a cell as it is written.
-type rnote struct {
+// rhythmNote is a note of a cell as it is written.
+type rhythmNote struct {
 	At   float64 // in beats from the cell's start
 	Head int
 	Dot  bool
@@ -90,62 +90,62 @@ const (
 
 var Cells = [...]Cell{
 	CellTa: {ID: "quarter",
-		name: "ta", Beats: 1, Notes: []rnote{{}}},
+		name: "ta", Beats: 1, Notes: []rhythmNote{{}}},
 	CellTaka: {ID: "two-eighths",
-		name: "ta-ka", Beats: 1, Notes: []rnote{{}, {At: 0.5}},
+		name: "ta-ka", Beats: 1, Notes: []rhythmNote{{}, {At: 0.5}},
 		Beams: [][2]int{{0, 1}}},
 	CellTiki: {ID: "four-sixteenths",
 		name: "ti-ki-ti-ki", Beats: 1,
-		Notes: []rnote{{}, {At: 0.25}, {At: 0.5}, {At: 0.75}},
+		Notes: []rhythmNote{{}, {At: 0.25}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 3}}, Beams2: [][2]int{{0, 3}}},
 	CellTaTiki: {ID: "eighth-two-sixteenths",
 		name: "ta-ti-ki", Beats: 1,
-		Notes: []rnote{{}, {At: 0.5}, {At: 0.75}},
+		Notes: []rhythmNote{{}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{1, 2}}},
 	CellTikiTa: {ID: "two-sixteenths-eighth",
 		name: "ti-ki-ta", Beats: 1,
-		Notes: []rnote{{}, {At: 0.25}, {At: 0.5}},
+		Notes: []rhythmNote{{}, {At: 0.25}, {At: 0.5}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{0, 1}}},
 	CellTaa: {ID: "half",
 		name: "ta-a", Beats: 2,
-		Notes: []rnote{{Head: HeadHalf}}, says: []string{"ta-a"}},
+		Notes: []rhythmNote{{Head: HeadHalf}}, says: []string{"ta-a"}},
 	CellTaaKa: {ID: "dotted-quarter-eighth",
 		name: "ta-a-ka", Beats: 2,
-		Notes: []rnote{{Dot: true}, {At: 1.5, Flag: true}},
+		Notes: []rhythmNote{{Dot: true}, {At: 1.5, Flag: true}},
 		says:  []string{"ta-a", "ka"}},
 	CellPause: {ID: "quarter-rest",
 		name: "", Beats: 1,
-		Notes: []rnote{{Head: HeadRest}}},
+		Notes: []rhythmNote{{Head: HeadRest}}},
 	// the same sounds as ta-ka ta-ka with the third not struck, and
 	// as ta-a-ka: a tie is another way to write a long tone
 	CellTieTaka: {ID: "tied-eighths",
 		name: "ta-ka-a-ka", Beats: 2,
-		Notes: []rnote{{}, {At: 0.5, Tie: true}, {At: 1}, {At: 1.5}},
+		Notes: []rhythmNote{{}, {At: 0.5, Tie: true}, {At: 1}, {At: 1.5}},
 		Beams: [][2]int{{0, 1}, {2, 3}}},
 	CellTieTaa: {ID: "tied-quarter",
 		name: "ta-a-ka", Beats: 2,
-		Notes: []rnote{{Tie: true}, {At: 1}, {At: 1.5}},
+		Notes: []rhythmNote{{Tie: true}, {At: 1}, {At: 1.5}},
 		Beams: [][2]int{{1, 2}}},
 	CellTri: {ID: "dotted-quarter",
 		name: "ta", Beats: 1, Triple: true,
-		Notes: []rnote{{Dot: true}}},
+		Notes: []rhythmNote{{Dot: true}}},
 	CellTakada: {ID: "three-eighths",
 		name: "ta-ka-da", Beats: 1, Triple: true,
-		Notes: []rnote{{}, {At: 1.0 / 3}, {At: 2.0 / 3}},
+		Notes: []rhythmNote{{}, {At: 1.0 / 3}, {At: 2.0 / 3}},
 		Beams: [][2]int{{0, 2}}},
 	CellTaDa: {ID: "quarter-eighth",
 		name: "ta-da", Beats: 1, Triple: true,
-		Notes: []rnote{{}, {At: 2.0 / 3, Flag: true}}},
+		Notes: []rhythmNote{{}, {At: 2.0 / 3, Flag: true}}},
 	// the second half of the beat alone: the other hand has the first
 	CellKa: {ID: "eighth-rest-eighth",
 		name: "ka", Beats: 1,
-		Notes: []rnote{{Head: HeadRest8}, {At: 0.5, Flag: true}},
+		Notes: []rhythmNote{{Head: HeadRest8}, {At: 0.5, Flag: true}},
 		says:  []string{"", "ka"}},
 	// three even strokes over two beats of triple meter: with two
 	// beats in the other hand, two against three
 	CellHemi: {ID: "three-over-two",
 		name: "ta-ta-ta", Beats: 2, Triple: true,
-		Notes: []rnote{{}, {At: 2.0 / 3}, {At: 4.0 / 3}}},
+		Notes: []rhythmNote{{}, {At: 2.0 / 3}, {At: 4.0 / 3}}},
 }
 
 // How the two hands of a stage go together.
@@ -164,16 +164,16 @@ const (
 	HandL
 )
 
-// Rstage is one kind of rhythm content: a card on Rytme's home. ID
+// RhythmStage is one kind of rhythm content: a card on Rytme's home. ID
 // names it for good, in the cards and the progress («halves»): the
 // stages may be put in another order, and their titles change.
-type Rstage struct {
+type RhythmStage struct {
 	ID           string
 	Title, about string
 	Cells        []int
 	Bpm          float64
 	Meter        Meter
-	Hands        int // handsOne, or how two hands go together
+	Hands        int // HandsOne, or how two hands go together
 }
 
 // Meter is a time signature as written: Top over Bottom.
@@ -192,7 +192,7 @@ func (m Meter) Beats() int {
 }
 
 // RhythmStages in the order they are learned.
-var RhythmStages = []Rstage{
+var RhythmStages = []RhythmStage{
 	{"halves", "Ta og ta-ka", "Slaget og dei to halvdelane av det.",
 		[]int{CellTa, CellTaka}, 80, Meter{4, 4}, HandsOne},
 	{"triple", "Tredelt takt", "Slaget delt i tre: ta-ka-da.",
@@ -313,7 +313,7 @@ func ParseRhythmCard(id string) (c RhythmCard, ok bool) {
 		return
 	}
 	c.Stage = slices.IndexFunc(RhythmStages,
-		func(s Rstage) bool { return s.ID == parts[0] })
+		func(s RhythmStage) bool { return s.ID == parts[0] })
 	if c.Stage < 0 || !slices.Contains(rhythmTasks, parts[1]) {
 		return
 	}
@@ -417,7 +417,7 @@ func MakeBar(from []int) []int {
 
 // MakeBars makes a bar for each hand of stage st, as its hands go
 // together; a one-hand stage has the right hand's only.
-func MakeBars(st Rstage) (bars [2][]int) {
+func MakeBars(st RhythmStage) (bars [2][]int) {
 	one := MakeBar(st.Cells)
 	plain := []int{st.Cells[0], st.Cells[0], st.Cells[0], st.Cells[0]}
 	switch st.Hands {
@@ -500,11 +500,11 @@ func BarOnsets(bar []int) []float64 {
 	return out
 }
 
-// BarDurs is how long each stroke of barOnsets lasts, in beats: to the
-// next note or rest of its cell, or to the cell's end. A tie holds the
-// stroke through the note it is tied to. A quarter before a rest is
+// BarDurations is how long each stroke of BarOnsets lasts, in beats: to
+// the next note or rest of its cell, or to the cell's end. A tie holds
+// the stroke through the note it is tied to. A quarter before a rest is
 // one beat; a half note is two.
-func BarDurs(bar []int) []float64 {
+func BarDurations(bar []int) []float64 {
 	var out []float64
 	for _, c := range bar {
 		cl := Cells[c]

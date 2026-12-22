@@ -23,9 +23,9 @@ func TestIntroduceAllAndDueSummary(t *testing.T) {
 	BuildShapes()
 	c := LoadCards()
 	batch := []Card{
-		{Kind: KindInterval, Shape: R5},
-		{Kind: KindInterval, Shape: R8},
-		{Kind: KindInterval, Shape: R5}, // the same twice in one batch
+		{Kind: KindInterval, Shape: Perf5},
+		{Kind: KindInterval, Shape: Octave},
+		{Kind: KindInterval, Shape: Perf5}, // the same twice in one batch
 	}
 	c.IntroduceAll(batch)
 	if len(c.Cards) != 2 || c.version != 1 {
@@ -90,7 +90,7 @@ func TestReviewOnceADay(t *testing.T) {
 	Now = func() time.Time { return day }
 	defer func() { Now = time.Now }()
 	c := LoadCards()
-	id := Card{Kind: KindInterval, Shape: R5}.ID()
+	id := Card{Kind: KindInterval, Shape: Perf5}.ID()
 	c.IntroduceID(id)
 	if !c.ReviewOnce(id, fsrs.Good) {
 		t.Fatal("the first answer of the day did not grade")

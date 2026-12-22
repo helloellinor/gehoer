@@ -22,10 +22,10 @@ func deck(due map[string]time.Time) *CardStore {
 func TestNextDue(t *testing.T) {
 	BuildShapes()
 	now := time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC)
-	r5 := Card{Kind: KindInterval, Shape: R5}.ID()
-	r8 := Card{Kind: KindInterval, Shape: R8}.ID()
-	s3 := Card{Kind: KindInterval, Shape: S3}.ID()
-	bass := Card{Kind: KindInterval, Shape: R5, Bass: true}.ID()
+	r5 := Card{Kind: KindInterval, Shape: Perf5}.ID()
+	r8 := Card{Kind: KindInterval, Shape: Octave}.ID()
+	s3 := Card{Kind: KindInterval, Shape: Maj3}.ID()
+	bass := Card{Kind: KindInterval, Shape: Perf5, Bass: true}.ID()
 	rhythm := RhythmCardID(RhythmCard{Task: rhythmTasks[0],
 		Bars: [2][]int{{0}}})
 	tests := []struct {
@@ -96,12 +96,12 @@ func TestKnown(t *testing.T) {
 	rhythm := RhythmCardID(RhythmCard{Task: rhythmTasks[0],
 		Bars: [2][]int{{0}}})
 	mixed := []string{
-		id(KindInterval, R8, StyleUp, false, false),
-		id(KindInterval, R5, StyleUp, false, false),
-		id(KindInterval, R5, StyleDown, false, false),
-		id(KindInterval, R5, StyleTogether, false, false),
-		id(KindInterval, V2, StyleUp, true, false),
-		id(KindChord, minor, StyleTogether, false, false),
+		id(KindInterval, Octave, StyleUp, false, false),
+		id(KindInterval, Perf5, StyleUp, false, false),
+		id(KindInterval, Perf5, StyleDown, false, false),
+		id(KindInterval, Perf5, StyleTogether, false, false),
+		id(KindInterval, Min2, StyleUp, true, false),
+		id(KindChord, chordMinor, StyleTogether, false, false),
 		id(KindDegree, 4, StyleUp, false, false),
 		id(KindDegree, 3, StyleUp, false, true),
 		id(KindDegree, 5, StyleUp, true, true),
@@ -119,10 +119,10 @@ func TestKnown(t *testing.T) {
 	}{
 		{"empty deck", nil, KindInterval, false, false, nil},
 		{"treble intervals, each once, sorted", mixed,
-			KindInterval, false, false, []int{R5, R8}},
+			KindInterval, false, false, []int{Perf5, Octave}},
 		{"bass intervals", mixed, KindInterval, true, false,
-			[]int{V2}},
-		{"chords", mixed, KindChord, false, false, []int{minor}},
+			[]int{Min2}},
+		{"chords", mixed, KindChord, false, false, []int{chordMinor}},
 		{"a chord in the bass: none", mixed, KindChord, true,
 			false, nil},
 		{"degrees", mixed, KindDegree, false, false, []int{4}},

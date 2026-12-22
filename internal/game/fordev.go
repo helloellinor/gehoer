@@ -15,7 +15,9 @@ import (
 
 // FlameColours returns the colours of the streak's flame: the flame
 // itself, red, and the yellow core drawn over it.
-func FlameColours() (flame, core rl.Color) { return colFlame, colFlameCore }
+func FlameColours() (flame, core rl.Color) {
+	return flameColour, flameCoreColour
+}
 
 // ComboColour is the colour of the score's note at combo tier c, 1 to 5
 // (comboColour, scorechip.go).

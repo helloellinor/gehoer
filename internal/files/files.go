@@ -1,4 +1,4 @@
-// Package fil reads the program's own files: from disk, or from the files
+// Package files reads the program's own files: from disk, or from the files
 // built into the program when it runs in a web browser.
 package files
 
