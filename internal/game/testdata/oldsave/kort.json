@@ -1,0 +1,15 @@
+{
+  "cards": {
+    "0/0/0": {
+      "Due": "2026-12-20T18:00:00+01:00",
+      "Stability": 0,
+      "Difficulty": 0,
+      "ScheduledDays": 0,
+      "Reps": 0,
+      "Lapses": 0,
+      "State": 0,
+      "LastReview": "0001-01-01T00:00:00Z",
+      "RemainingSteps": 0
+    }
+  }
+}

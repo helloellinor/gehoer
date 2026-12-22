@@ -16,20 +16,11 @@ import (
 // so what is missing shows too. The medals are won as answers are given,
 // which is the game's to count; the page reads them through Medals.
 
-// The levels of a medal, as drill.Progress.Medals keeps them: none
-// yet, then bronze, silver and gold, each over the one before.
-const (
-	MedalNone = iota
-	MedalBronze
-	MedalSilver
-	MedalGold
-)
-
 // Medals is the record of medals won, as the game keeps it. The pages
 // only read it.
 type Medals interface {
-	// Medal is the medal a shape has won (a level, MedalNone and
-	// up), in the bass clef or the treble.
+	// Medal is the medal a shape has won (a level: drill.MedalNone
+	// and up), in the bass clef or the treble.
 	Medal(k drill.Kind, shape int, bass bool) int
 	// BassMedal is the bass clef's one medal, won by all its
 	// intervals: the lowest any of them has in it.
@@ -124,7 +115,7 @@ func (p *Collection) Draw() {
 			x := box.X + box.Width - gap - w - 2*r - gap*0.8
 			p.medalBall(x+r, cy, r, p.Medals.BassMedal())
 			ink := look.Ink
-			if p.Medals.BassMedal() == MedalNone {
+			if p.Medals.BassMedal() == drill.MedalNone {
 				ink = look.Muted
 			}
 			p.Text(label, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
@@ -134,7 +125,7 @@ func (p *Collection) Draw() {
 			cy := box.Y + headH + float32(s%perCol)*rowH + rowH/2
 			level := p.Medals.Medal(drill.Kind(k), s, false)
 			ink := look.Ink
-			if level == MedalNone {
+			if level == drill.MedalNone {
 				ink = look.Muted
 			}
 			p.medalBall(x+r, cy, r, level)
@@ -146,21 +137,21 @@ func (p *Collection) Draw() {
 
 // medalBall draws a medal as a sugar ball, a ring while there is none.
 func (p *Collection) medalBall(cx, cy, r float32, level int) {
-	if level == MedalNone {
+	if level == drill.MedalNone {
 		material.DrawSugarBall(cx, cy, r, look.Faint, false)
 		return
 	}
 	DrawMedal(cx, cy, r, level)
 }
 
-// DrawMedal draws a won medal (MedalBronze and up) centred on (cx, cy)
-// with radius r: a sugar ball, a cushion as all the game's things are,
-// in the colour of its metal, as the score box at those steps of the
-// combo.
+// DrawMedal draws a won medal (drill.MedalBronze and up) centred on
+// (cx, cy) with radius r: a sugar ball, a cushion as all the game's
+// things are, in the colour of its metal, as the score box at those
+// steps of the combo.
 func DrawMedal(cx, cy, r float32, level int) {
 	// a half ball of satin metal (the game's satin.go)
 	key := material.SugarKey{Filled: true,
-		Satin: material.FaceMetals[level-MedalBronze]}
+		Satin: material.FaceMetals[level-drill.MedalBronze]}
 	material.DrawSugar(cx, cy, r, key, rl.White)
 }
 
@@ -197,9 +188,9 @@ func DrawMedalRow(s *commons.State, m Medals, x, y, size, maxW,
 	size *= MedalRowScale // a row to see, larger than the words
 	h := size * ts
 	r := h * 0.45
-	gold, _ := medalCount(m, MedalGold)
-	silver, _ := medalCount(m, MedalSilver)
-	bronze, _ := medalCount(m, MedalBronze)
+	gold, _ := medalCount(m, drill.MedalGold)
+	silver, _ := medalCount(m, drill.MedalSilver)
+	bronze, _ := medalCount(m, drill.MedalBronze)
 	counts := []int{gold, silver - gold, bronze - silver}
 	var w float32
 	for _, n := range counts {
@@ -215,7 +206,7 @@ func DrawMedalRow(s *commons.State, m Medals, x, y, size, maxW,
 			y = bottom - (2*rr + 3 + ns*ts)
 		}
 		for i, n := range counts {
-			level := MedalGold - i
+			level := drill.MedalGold - i
 			cx := x + rr + (maxW-2*rr)*float32(i)/2
 			if n > 0 {
 				DrawMedal(cx, y+rr, rr, level)
@@ -231,7 +222,7 @@ func DrawMedalRow(s *commons.State, m Medals, x, y, size, maxW,
 	}
 	between := 2.5 * r
 	for i, n := range counts {
-		level := MedalGold - i
+		level := drill.MedalGold - i
 		cy := y + h/2
 		if n > 0 {
 			DrawMedal(x+r, cy, r, level)

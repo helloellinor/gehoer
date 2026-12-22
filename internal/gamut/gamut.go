@@ -59,7 +59,7 @@ import "gehoer/internal/drill"
 
 // MiddleC is the C between the two staves, counted in letters. The count
 // begins four octaves under it, so no note on the staff is below nought.
-const MiddleC = 28
+const MiddleC = drill.MiddleC
 
 // BassShift is how many letters lower the bass clef lies: its bottom line
 // is G2, twelve under the treble clef's E4.

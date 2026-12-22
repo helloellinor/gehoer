@@ -60,7 +60,8 @@ func TestStreakFromAnOldLog(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, began, lastRight := loadMastery(c)
+	answers := c.Answers()
+	began, lastRight := drill.DayBegan(answers), drill.LastRight(answers)
 
 	if !began.IsZero() {
 		t.Errorf("today began at %v, before anything was played", began)

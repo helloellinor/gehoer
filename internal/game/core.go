@@ -16,8 +16,9 @@ import (
 type core struct {
 	commons.State
 
-	// mastery: every answer to each shape, for the medals (medals.go)
-	mastery map[string]*mastery
+	// mastery: every answer to each shape, for the medals (medals.go),
+	// by drill.MedalKey
+	mastery map[string]*drill.Mastery
 }
 
 // wire gives the pages the state they share. Every Game needs it once.
