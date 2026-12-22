@@ -60,8 +60,9 @@ jobs:
     # The tests in internal/game that need a window, the golden trace
     # among them, in both layouts. The runner has no screen: Xvfb is one
     # that is only kept in memory, and Mesa draws on it without a
-    # graphics card. There is no sound device either; raylib's sound then
-    # plays into nothing.
+    # graphics card. There is no sound card either, and raylib gives up
+    # without one, so ALSA is told that its device is "null", which
+    # throws away what it is given.
     #
     # CI is emptied, since the tests skip what needs a window where it is
     # set. Nothing may be skipped here: a step that skips would be green
@@ -72,6 +73,8 @@ jobs:
         CI: ""
         LIBGL_ALWAYS_SOFTWARE: 1
       run: |
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
         for tags in "" touch; do
           xvfb-run -a -s "-screen 0 1280x1024x24" \
             go test -count=1 -v -tags "$tags" ./internal/game |
