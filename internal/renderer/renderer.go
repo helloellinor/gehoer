@@ -14,15 +14,6 @@ type Color struct {
 	R, G, B, A uint8
 }
 
-// Predefined colors
-var (
-	Black     = Color{0, 0, 0, 255}
-	White     = Color{255, 255, 255, 255}
-	Red       = Color{255, 0, 0, 255}
-	DarkGray  = Color{80, 80, 80, 255}
-	LightGray = Color{220, 220, 220, 255}
-)
-
 // DrawCommand represents a drawing operation
 type DrawCommand interface {
 	Execute(renderer Renderer)
@@ -31,9 +22,7 @@ type DrawCommand interface {
 // Renderer defines the interface for rendering operations
 type Renderer interface {
 	DrawLine(start, end Vector2, thickness float32, color Color)
-	DrawText(text string, position Vector2, fontSize int32, color Color)
 	DrawGlyph(font rl.Font, glyph rune, position Vector2, fontSize float32, color Color)
-	DrawRectangleLines(x, y, width, height, lineThickness float32, color Color)
 }
 
 // LineCommand represents a line drawing operation

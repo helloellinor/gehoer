@@ -35,9 +35,8 @@ type Answer struct {
 	// in a lesson: there a right answer thought over is worth more,
 	// not a quick one
 	Lesson bool
-	Streak int  // right in a row, this one counted
-	Right  int  // right in the run, this one counted
-	Golden bool // a golden question: double
+	Streak int // right in a row, this one counted
+	Right  int // right in the run, this one counted
 }
 
 // ScoreRight is the points of a right answer and the luck that
@@ -50,9 +49,6 @@ func ScoreRight(a Answer, draw func() float64) (points int, luck Luck) {
 		speed = int(speedPoints * min(1, a.Thinking/speedSeconds))
 	}
 	points = (BasePoints + speed) * Combo(a.Streak)
-	if a.Golden {
-		points *= 2 // gold: double
-	}
 	// now and then, out of the blue, a right answer is worth more; not
 	// before a few are got right in the run, so it feels earned, not
 	// given

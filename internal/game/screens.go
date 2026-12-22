@@ -11,7 +11,7 @@ type page struct {
 	update func(*Game) // takes what is pressed, once a frame
 	draw   func(*Game)
 	big    bool // on the phone: the header is big
-	noSub  bool // on the phone: no line under the title
+	noSub  bool // on the phone: no room for a line under the title
 }
 
 // pages are all the screens, by their number.

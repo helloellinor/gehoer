@@ -9,19 +9,14 @@ import (
 )
 
 // drawMenuHeader draws the top panel of a menu on a phone: the back button
-// (when there is somewhere to go back to), the title with a line under it,
-// and the stars in the top right corner.
-func (g *core) drawMenuHeader(title, sub string, back bool) {
-	headerSub = sub
+// and the title.
+func (g *core) drawMenuHeader(title string) {
 	h := menuHeader()
 	look.DrawShape(h.panel, h.corners, material.HeadColour())
-	x := menuArea().X + float32(28)
-	if back {
-		b := backButton
-		b.OnPanel = true
-		control.Draw(g, b, look.ButtonFill, look.Ink, true)
-		x = h.titleX
-	}
+	b := backButton
+	b.OnPanel = true
+	control.Draw(g, b, look.ButtonFill, look.Ink, true)
+	x := h.titleX
 	right := look.ScreenWidth - look.Pad
 	// smaller until it fits beside the back button, never cut off; kept on
 	// the same middle
@@ -30,17 +25,11 @@ func (g *core) drawMenuHeader(title, sub string, back bool) {
 		ts--
 	}
 	g.Title(title, x, h.titleY+(headTitleSize()-ts)*look.TextScale()/2, ts, look.Ink)
-	subX, subY := x, h.titleY+headTitleSize()*look.TextScale()+titleGap
-	if look.Portrait() {
-		subX, subY = h.subX, h.subY
-	}
-	g.Wrapped(sub, subX, subY, subSize, right-subX, look.Muted)
 }
 
 // menuHeader is the header of the pages behind the home screen: the lesson
 // lists, the statistics, the settings. They show no stars, so upright the
-// title stands in the row, beside the back button, and the bar is lower;
-// the line under the title runs under both.
+// title stands in the row, beside the back button, and the bar is lower.
 func menuHeader() headerLayout {
 	h := header(false)
 	h.stars = control.Button{}
@@ -51,12 +40,7 @@ func menuHeader() headerLayout {
 	ts := look.TextScale()
 	h.titleX = b.X + b.Width + look.Pad
 	h.titleY = b.Y + (b.Height-headTitleSize()*ts)/2
-	h.subX, h.subY = margin2+28, b.Y+b.Height+titleGap
 	h.panel.Height = b.Y + b.Height + look.Pad
-	if headerSub != "" {
-		lines := float32(max(1, subLines(headerSub, subSize, look.ScreenWidth-look.Pad-h.subX)))
-		h.panel.Height = h.subY + ((lines-1)*1.3+1)*subSize*ts + look.Pad
-	}
 	return h
 }
 

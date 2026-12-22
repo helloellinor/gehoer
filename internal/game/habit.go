@@ -27,8 +27,6 @@ import (
 //   - in the game, the clock that keeps you right about 85 % of the time,
 //     where learning is fastest (Wilson et al. 2019), and more questions on
 //     what you mix up;
-//   - gold questions that come when you do not expect them (rewards that
-//     cannot be predicted keep the reward system awake);
 //   - the hunt for the record, the bar towards it, and his voice when it is
 //     close (goal gradient, and the pull of the near miss, Clark et al. 2009).
 
@@ -188,17 +186,6 @@ func (g *Game) pickWeighted(pool []int) int {
 		x -= w
 	}
 	return pool[len(pool)-1]
-}
-
-// ---- gold questions ----
-
-// maybeGold makes a question gold now and then, never two in a row.
-func (g *Game) maybeGold() {
-	b := &g.blitz
-	// taken out 2026-12-11: gold out of the blue was mistaken for the
-	// combo's gold. «Gull!» is now said when the combo reaches gold
-	// (onRight), and no question is gold by chance.
-	b.golden, b.lastGold = false, false
 }
 
 // ---- the streak on the home screen ----

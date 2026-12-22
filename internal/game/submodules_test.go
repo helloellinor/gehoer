@@ -11,8 +11,6 @@ import (
 // Leland font. Without them New panics.
 var submoduleFiles = []string{
 	"external/smufl/metadata/glyphnames.json",
-	"external/smufl/metadata/ranges.json",
-	"external/smufl/metadata/classes.json",
 	"assets/fonts/Leland/leland_metadata.json",
 	"assets/fonts/Leland/Leland.otf",
 }

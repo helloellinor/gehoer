@@ -3,7 +3,6 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
-	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 	"gehoer/internal/units"
@@ -81,8 +80,6 @@ type phoneLayout struct {
 	feedbackX, feedbackY float32
 	panel, answers       rl.Rectangle
 	feed                 rl.Rectangle // the feedback container
-	feedOwn              bool         // the feedback floats in a board of its own
-	feedPanel            bool         // upright: the feedback on a panel of its own, above the answers
 	answerCols           int
 	dock                 rl.Rectangle
 	dockCorners          look.Corners
@@ -99,17 +96,17 @@ type headerLayout struct {
 	corners        look.Corners
 	back, stars    control.Button
 	titleX, titleY float32
-	subX, subY     float32 // the line under the title, where it stands apart (menuHeader)
 }
 
 // margin2 is a second margin, as wide as look.Pad.
 const margin2 = 24
 
-// the header text: title, the line under it, and the space between
+// The header's title, and the room kept under it for one more line: how
+// tall that line is, and the gap over it. No page has such a line now,
+// but the title and what is under it are placed as if it were there.
 const titleSize, subSize, titleGap = 32, 20, 8
 
-// menuTitleSize is a menu page's title when no line stands under it: it
-// takes the room the line would have had.
+// menuTitleSize is a menu page's title: it takes the room under it too.
 const menuTitleSize = labelSize * look.MinorSixth // a minor sixth: 44.4
 
 // headTitleSize is the size of the header's title this frame.
@@ -120,21 +117,11 @@ func headTitleSize() float32 {
 	return titleSize
 }
 
-// headerSub is the line under the header title as last drawn; with it
-// the header fits its lines (kit.MeasureText measures them).
+// How the page drawn last has its header (pages, screens.go).
 var (
-	headerSub   string
-	headerNoSub bool // the header has the title alone, no line under it
-	headerBig   bool // a menu page with the title alone: the title is larger
+	headerNoSub bool // no room is kept for a line under the title
+	headerBig   bool // a menu page: the title is larger
 )
-
-// subLines is how many lines g.Wrapped breaks s into at the given width.
-func subLines(s string, size, width float32) int {
-	if kit.MeasureText == nil {
-		return 1
-	}
-	return max(1, len(kit.WrapLines(s, size, width)))
-}
 
 // headerH is the height of the header panel lying down.
 const headerH = control.ControlH * look.Tritone // a tritone over a control: 141.4
@@ -192,12 +179,12 @@ func header(withMode bool) headerLayout {
 		h.stars = control.Button{Rect: rl.NewRectangle(W-look.Pad-160, look.Pad, 160, rowH-2*look.Pad), Corners: look.Corners{look.Small, inner, look.Small, look.Small}, OnPanel: true}
 	}
 	if look.Portrait() {
-		// under the buttons: the title and up to two lines under it, then the common gap
-		// the gap under the buttons is pad; the same gap under the last line
+		// under the buttons: the title and the room under it. The
+		// gap under the buttons is pad, and so is the one under that
 		ts := look.TextScale()
 		h.titleX, h.titleY = margin2+28, rowH
-		lines := max(1, subLines(headerSub, subSize, W-h.titleX-look.Pad))
-		h.panel = rl.NewRectangle(0, 0, W, rowH+headTitleSize()*ts+titleGap+(float32(lines-1)*1.3+1)*subSize*ts+look.Pad)
+		h.panel = rl.NewRectangle(0, 0, W,
+			rowH+headTitleSize()*ts+titleGap+subSize*ts+look.Pad)
 		if headerNoSub {
 			h.panel.Height = rowH + headTitleSize()*ts + look.Pad
 		}
@@ -207,7 +194,8 @@ func header(withMode bool) headerLayout {
 		}
 		h.panel = rl.NewRectangle(0, 0, W, rowH)
 		h.titleX = h.back.Rect.X + h.back.Rect.Width + look.Pad
-		// the title and the line under it, as one block, centred in the bar
+		// the title and the room under it, one block, centred in the
+		// bar
 		h.titleY = (rowH - (titleSize+subSize)*look.TextScale() - titleGap) / 2
 		if headerNoSub {
 			h.titleY = (rowH - headTitleSize()*look.TextScale()) / 2
@@ -264,7 +252,6 @@ func (g *Game) phone() phoneLayout {
 		staffCol := clear(rl.NewRectangle(margin2, top, left, bottom-top))
 		g.placeStaff(&l, staffCol)
 		l.feed = rl.NewRectangle(staffCol.X, staffCol.Y-look.Pad/2, staffCol.Width, feedH())
-		l.feedPanel = true
 		// many answers lie in two wide rows, so each stays tall enough to tap
 		if n > 8 {
 			l.answerCols = (n + 1) / 2
@@ -324,15 +311,11 @@ func (g *Game) phone() phoneLayout {
 		// lines (only listening names what it plays, over the top of it)
 		g.placeStaff(&l, rl.NewRectangle(margin2, headerBottom, W-2*margin2, l.panel.Y-look.Pad-headerBottom))
 		l.feed = rl.NewRectangle(margin2, headerBottom-look.Pad/2, W-2*margin2, feedH())
-		l.feedPanel = true
 	}
-	// the feedback at the top of the answer panel, the answers under it
+	// the feedback over the staff; the answers have the whole panel
 	l.feedbackX, l.feedbackY = l.feed.X+l.feed.Width/2, l.feed.Y+look.Pad
-	if l.feedOwn || l.feedPanel {
-		l.answers = rl.NewRectangle(l.panel.X+look.Pad, l.panel.Y+look.Pad, l.panel.Width-2*look.Pad, l.panel.Height-2*look.Pad)
-	} else {
-		l.answers = rl.NewRectangle(l.panel.X+look.Pad, l.feed.Y+l.feed.Height, l.panel.Width-2*look.Pad, l.panel.Y+l.panel.Height-look.Pad-(l.feed.Y+l.feed.Height))
-	}
+	l.answers = rl.NewRectangle(l.panel.X+look.Pad, l.panel.Y+look.Pad,
+		l.panel.Width-2*look.Pad, l.panel.Height-2*look.Pad)
 	if look.Portrait() {
 		return l // the piano is placed with the dock
 	}

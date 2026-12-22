@@ -39,7 +39,7 @@ func (f menuFrame) Area() rl.Rectangle {
 // its back button; on the Mac in the top left, the esc button under.
 func (f menuFrame) DrawHeader(title string) {
 	if look.Touch {
-		f.drawMenuHeader(title, "", true)
+		f.drawMenuHeader(title)
 		return
 	}
 	ty := macTitleY(f.TitleFont, macMenuTitle)

@@ -29,7 +29,6 @@ func (g *Game) onRight(choice int, now float64) {
 		Lesson:   g.mode == modeLesson,
 		Streak:   g.streak,
 		Right:    g.right,
-		Golden:   g.blitz.golden,
 	}, luckDraw)
 	j.gainLevel = int(luck) // the points rise in its mood
 	record, recordStart := g.gainQuiet(points, x, top-8, now)
