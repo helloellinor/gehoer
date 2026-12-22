@@ -138,6 +138,7 @@ type currentQuestion struct {
 	chosen   int
 
 	askedAt  float64 // when the current question started
+	heardAt  float64 // when its last tone started: the thinking begins
 	unlockAt float64 // answers are refused until the tones have sounded
 	replays  int     // times the current question was played again
 
