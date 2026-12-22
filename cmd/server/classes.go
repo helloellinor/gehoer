@@ -326,8 +326,12 @@ func (s *server) dropClass(w http.ResponseWriter, r *http.Request,
 	if !ok {
 		return
 	}
-	os.Remove(s.classCodeFile(c.Code))
-	os.Remove(s.classFile(id))
+	// the code first: if the class then stays, the teacher still sees it
+	// and can delete it again
+	if !s.deleted(w, "a class's code", s.classCodeFile(c.Code)) ||
+		!s.deleted(w, "a class", s.classFile(id)) {
+		return
+	}
 	w.WriteHeader(http.StatusNoContent)
 }
 

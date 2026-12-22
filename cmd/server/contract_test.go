@@ -30,8 +30,10 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/x509"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -437,8 +439,10 @@ func TestContractSession(t *testing.T) {
 	}
 }
 
-// POST logg-ut: the session sent ends, and no other. It never refuses:
-// a session already gone is as good as one ended now.
+// POST logg-ut: the session sent ends, and no other. 204 promises that it
+// is over: ended now, gone before, or never one. When the server could
+// not end it the answer is 500, and the session is still good; the
+// reader then tries once more, and tells the person.
 func TestContractSignOut(t *testing.T) {
 	x := newTester(t)
 	const path = "/gehoer-lagring/logg-ut"
@@ -462,6 +466,35 @@ func TestContractSignOut(t *testing.T) {
 	}
 	x.wantStatus("konto after logg-ut", konto(here), 401)
 	x.wantStatus("konto on the other device", konto(there), 200)
+
+	// the delete fails, for real: nothing in the folder can be deleted
+	out := logged(t)
+	unlock := x.lockFolder("okter")
+	x.wantStatus("logg-ut that fails", x.do("POST", path, there, nil), 500)
+	x.wantStatus("konto after it failed", konto(there), 200)
+	x.wantStatus("logg-ut, gone before", x.do("POST", path, here, nil), 204)
+	x.wantStatus("logg-ut, none sent", x.do("POST", path, "", nil), 204)
+	h := sha256.Sum256([]byte(there))
+	if s := out.String(); s == "" || strings.Contains(s, there) ||
+		strings.Contains(s, hex.EncodeToString(h[:])) {
+		t.Errorf("want the cause logged, and no session: %q", s)
+	}
+	unlock()
+	x.wantStatus("logg-ut again", x.do("POST", path, there, nil), 204)
+	x.wantStatus("konto then", konto(there), 401)
+}
+
+// Only a session sent the right way is ended: as "Bearer " and the okt.
+func TestContractSignOutBearer(t *testing.T) {
+	x := newTester(t)
+	session := x.codeAccount()
+	r := httptest.NewRequest("POST", "/gehoer-lagring/logg-ut", nil)
+	r.Header.Set("Authorization", session)
+	w := httptest.NewRecorder()
+	x.s.ServeHTTP(w, r)
+	x.wantStatus("logg-ut without Bearer", w, 204)
+	x.wantStatus("konto after it",
+		x.do("GET", "/gehoer-lagring/konto", session, nil), 200)
 }
 
 // Each route answers one method. Any other gets 404, the same as a path

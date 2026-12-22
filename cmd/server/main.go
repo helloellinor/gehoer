@@ -118,6 +118,9 @@ type server struct {
 	// analyse is where Gehørsanalyse answers, for a class's teacher
 	// (klasse.go); "": not asked
 	analyse string
+	// remove deletes a file: os.Remove, but for a test of what is
+	// answered when it fails
+	remove func(path string) error
 }
 
 func newServer(dir, domain string) (*server, error) {
@@ -129,7 +132,8 @@ func newServer(dir, domain string) (*server, error) {
 	}
 	return &server{rpID: domain, origin: "https://" + domain, dir: dir,
 		hits:       map[string][]time.Time{},
-		challenges: map[string]time.Time{}}, nil
+		challenges: map[string]time.Time{},
+		remove:     os.Remove}, nil
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
