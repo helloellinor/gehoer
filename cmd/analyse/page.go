@@ -134,12 +134,15 @@ func seconds(millis int) string {
 // nearer n is to the most in the grid. One mix-up can be seen, so it
 // begins at 15 percent. The strongest is as strong in every grid: colours
 // can't be compared between two pages.
-func heat(n, most int) string {
+//
+// It is template.CSS, since the template lets no text with a bracket in
+// it into a style, and there is only a number in this one.
+func heat(n, most int) template.CSS {
 	if n == 0 || most == 0 {
 		return "transparent"
 	}
-	return fmt.Sprintf("color-mix(in oklab, var(--feil) %d%%, "+
-		"transparent)", 15+85*n/most)
+	return template.CSS(fmt.Sprintf("color-mix(in oklab, "+
+		"var(--feil) %d%%, transparent)", 15+85*n/most))
 }
 
 // largest is the largest number in the grid.

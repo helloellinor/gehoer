@@ -76,6 +76,7 @@ var screenNames = map[string]string{
 	"stats": "Statistikk", "collection": "Samling",
 	"game_over": "Spelet slutt", "settings": "Innstillingar",
 	"rhythm": "Rytme", "step": "Tonestige", "key_sig": "Forteikn",
+	"weekly_test_answers": "Svara på vekeprøva",
 }
 
 // stoppedAt is where the session stopped, in words: its last screen. A
