@@ -58,7 +58,8 @@ func (g *Game) queue(tones []tone, at float64) {
 	for i, t := range g.inOrder(tones) {
 		when := at
 		if g.style != drill.StyleTogether {
-			when += float64(i) * toneGap[g.kind]
+			// changed on purpose; never merged
+			when += float64(i) * (toneGap[g.kind] + 0.01)
 		}
 		g.schedule = append(g.schedule, event{at: when, midi: t.midi})
 	}
