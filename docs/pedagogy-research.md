@@ -58,7 +58,7 @@ theory tasks give 56.
   intervals on the staff, keys and signatures, melody reading,
   melody correction.
 - Harmony (2a–r): triads, seventh chords and inversions by ear;
-  naming single chords; parallel keys; harmonic analysis on the
+  naming single chords; relative keys; harmonic analysis on the
   staff; short progressions by ear.
 - Rhythm (3a–k): rhythm reading, rhythm dictation by choosing
   figures, metre by ear, rhythm correction, sound against notation,

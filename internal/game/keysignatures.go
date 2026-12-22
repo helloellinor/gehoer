@@ -15,11 +15,11 @@ import (
 )
 
 // Faste forteikn (Sak 183): the signature of every key, and the
-// parallel minor that shares it. By turns the question goes both
-// ways: the signs are shown and the key is named on the circle, or
-// the key is named and its place, the number of signs, is chosen.
-// The answer lights the major key and its parallel minor together,
-// one place on the circle, and the scale sounds.
+// relative minor that shares it (Norwegian: «parallell»). By turns the
+// question goes both ways: the signs are shown and the key is named on
+// the circle, or the key is named and its place, the number of signs,
+// is chosen. The answer lights the major key and its relative minor
+// together, one place on the circle, and the scale sounds.
 
 // keySigMax is the most signs the keys of lesson n have.
 var keySigMax = [...]int{1, 3, 5, 6}
@@ -79,7 +79,7 @@ func (g *Game) keySigName() string {
 func (g *Game) answerKeySig(place int, minor bool) {
 	q := &g.keySig
 	q.shown, q.chosen, q.chMin = true, place, minor
-	// right is the place: the key and its parallel share it (keySigMood)
+	// right is the place: the key and its relative share it (keySigMood)
 	g.counted(place == q.place)
 	g.playKeySigScale()
 }
@@ -91,7 +91,7 @@ func (g *Game) playKeySigScale() {
 	tonic := 60 + g.keySig.place*7%12 // seven half steps a place
 	steps := []int{0, 2, 4, 5, 7, 9, 11, 12}
 	if g.keySig.minor {
-		tonic -= 3 // the parallel minor: a minor third under
+		tonic -= 3 // the relative minor: a minor third under
 		steps = []int{0, 2, 3, 5, 7, 8, 10, 12}
 	}
 	if tonic > 66 {
@@ -262,7 +262,7 @@ func (g *Game) keySigMood(i int) control.Mood {
 		return control.Disabled
 	case !q.shown:
 		return control.Neutral
-	case p == q.place: // the key and its parallel, lit together
+	case p == q.place: // the key and its relative, lit together
 		return control.Right
 	case p == q.chosen && (i >= 12) == q.chMin:
 		return control.Wrong
