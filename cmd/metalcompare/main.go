@@ -5,6 +5,7 @@ package main
 
 import (
 	"fmt"
+	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"log"
 	"os"
@@ -15,6 +16,9 @@ import (
 func main() {
 	if len(os.Args) < 2 {
 		log.Fatal("usage: metalcompare <file.png>")
+	}
+	if look.DisplayAsleep() {
+		log.Fatal(look.ErrDisplayAsleep)
 	}
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(64, 64, "metallprov")
