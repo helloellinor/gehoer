@@ -1,0 +1,40 @@
+package game
+
+import (
+	"testing"
+
+	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/localization"
+	"gehoer/internal/voice"
+)
+
+// The first question of tonetrinn names its buttons in its own key at
+// once, also when no question was asked before it: the frame it comes in
+// is drawn before the buttons are laid out again.
+func TestFirstDegreeNamesItsKey(t *testing.T) {
+	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	moved := false
+	for range 100 { // the key is drawn: more than c among so many
+		g := rightGame()
+		g.kind, g.mode = drill.KindDegree, modeLesson
+		g.program, g.Programs = 0, []drill.Program{
+			{Kind: drill.KindDegree}}
+		g.lesson = drill.Lesson{Keys: true,
+			Choices: []int{0, 1, 2, 3, 4, 5, 6}}
+		g.buttons = make([]control.Button, 7)
+		g.q = question{} // the game just opened
+
+		tonic := g.askDegree(0)[0]
+
+		moved = moved || tonic.diatonic != 28
+		want := voice.Capital(g.noteNames(tonic)[0])
+		if got := g.buttons[0].Label; got != want {
+			t.Fatalf("the tonic's button says %s, want %s", got,
+				want)
+		}
+	}
+	if !moved {
+		t.Error("the key never moved from c")
+	}
+}

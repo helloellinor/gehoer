@@ -575,13 +575,13 @@ record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":10,"chosen":0,"style":1,"
 asked clef=G style=up inversion=0 answer="E"
 note name=f tone=F4/65 place=1 accidental=none
 note name=e tone=E4/64 place=0 accidental=none
-button label="F" key="1" first-frame="C"
-button label="G" key="2" first-frame="D"
-button label="A" key="3" first-frame="E"
-button label="B" key="4" first-frame="F"
-button label="C" key="5" first-frame="G"
-button label="D" key="6" first-frame="A"
-button label="E" key="7" first-frame="H"
+button label="F" key="1"
+button label="G" key="2"
+button label="A" key="3"
+button label="B" key="4"
+button label="C" key="5"
+button label="D" key="6"
+button label="E" key="7"
 unlock at=3.650 early="refused"
 sound at=0.150 tone=F3/53 shown=true low=true
 sound at=0.150 tone=F4/65 shown=true low=false
