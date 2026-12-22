@@ -7,7 +7,8 @@ under "answered" from when the answer is given.
   note     a tone of the question on the staff; place 0 is the bottom line;
            name is the game's, tone the pitch (black keys as sharps)
            and its MIDI number: C4/60 is middle C
-  button   an answer button, and the key that presses it
+  button   an answer button, and the key that presses it; first-frame:
+           what it says for one frame, where that is something else
   unlock   from when an answer is taken; early: one given just before
   sound    a tone to be played; shown: its key is seen going down;
            low: it lies under the octave of the key asked in
@@ -33,7 +34,7 @@ button label="stor sekst" key="6"
 button label="vesle septim" key="V 7"
 button label="stor septim" key="7"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=E4/64 shown=false low=false
 sound at=0.700 tone=A#4/70 shown=false low=false
 
@@ -84,7 +85,7 @@ button label="stor sekst" key="6"
 button label="vesle septim" key="V 7"
 button label="stor septim" key="7"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=A#4/70 shown=false low=false
 sound at=0.700 tone=E4/64 shown=false low=false
 
@@ -135,7 +136,7 @@ button label="stor sekst" key="6"
 button label="vesle septim" key="V 7"
 button label="stor septim" key="7"
 button label="rein oktav" key="8"
-unlock at=0.100 early="refused"
+unlock at=0.250 early="refused"
 sound at=0.150 tone=D4/62 shown=false low=false
 sound at=0.150 tone=G4/67 shown=false low=false
 
@@ -178,7 +179,7 @@ button label="stor sekund" key="2"
 button label="vesle ters" key="V 3"
 button label="forstørra sekund" key=""
 button label="forminska ters" key=""
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.700 tone=C5/72 shown=false low=false
 
@@ -186,7 +187,7 @@ answered right: "vesle ters"
 sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.150 tone=C5/72 shown=false low=false
 say at=0.000 text="Vesle ters."
-next at=when asked for
+next at=0.650
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":2,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,72]}
        asked="vesle ters" answered="vesle ters"
 
@@ -214,7 +215,7 @@ button label="stor sekst" key="6"
 button label="vesle septim" key="V 7"
 button label="stor septim" key="7"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=C3/48 shown=false low=false
 sound at=0.700 tone=C4/60 shown=false low=false
 
@@ -272,7 +273,7 @@ sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.700 tone=G#5/80 shown=false low=false
 say at=0.000 text="Sublim,"
 say at=0.750 text="Stor septim."
-next at=when asked for
+next at=1.200
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":10,"chosen":10,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,80]}
        asked="stor septim" answered="stor septim"
 
@@ -304,7 +305,7 @@ note name=f tone=F4/65 place=1 accidental=none
 note name=a tone=A4/69 place=3 accidental=none
 button label="dur" key="1"
 button label="moll" key="2"
-unlock at=0.820 early="refused"
+unlock at=0.970 early="refused"
 sound at=0.150 tone=D4/62 shown=false low=false
 sound at=0.510 tone=F4/65 shown=false low=false
 sound at=0.870 tone=A4/69 shown=false low=false
@@ -349,7 +350,7 @@ button label="dur" key="1"
 button label="moll" key="2"
 button label="forminska" key="3"
 button label="forstørra" key="4"
-unlock at=0.100 early="refused"
+unlock at=0.250 early="refused"
 sound at=0.150 tone=G4/67 shown=false low=false
 sound at=0.150 tone=A#4/70 shown=false low=false
 sound at=0.150 tone=D5/74 shown=false low=false
@@ -394,7 +395,7 @@ button label="dur" key="1"
 button label="moll" key="2"
 button label="forminska" key="3"
 button label="forstørra" key="4"
-unlock at=0.100 early="refused"
+unlock at=0.250 early="refused"
 sound at=0.150 tone=B4/71 shown=false low=false
 sound at=0.150 tone=D#5/75 shown=false low=false
 sound at=0.150 tone=G5/79 shown=false low=false
@@ -404,7 +405,7 @@ bonus names=["g"] until=4.000
 sound none
 say at=0.000 text="Forstørra."
 next at=0.500
-record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":3,"style":2,"root":34,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":3,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
        asked="forstørra" answered="forstørra"
 
 answered wrong: "dur"
@@ -428,7 +429,7 @@ say at=7.320 text="Dur."
 say at=9.840 text="Forstørra."
 say at=12.410 text="Ikkje sant?"
 next at=when asked for
-record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":0,"style":2,"root":34,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
+record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":0,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
        asked="forstørra" answered="dur"
 
 ==== Scale, upward ====
@@ -445,7 +446,7 @@ button label="dur" key="1"
 button label="naturleg moll" key="2"
 button label="harmonisk moll" key="3"
 button label="melodisk moll" key="4"
-unlock at=2.200 early="refused"
+unlock at=2.350 early="refused"
 sound at=0.150 tone=C4/60 shown=false low=false
 sound at=0.450 tone=D4/62 shown=false low=false
 sound at=0.750 tone=D#4/63 shown=false low=false
@@ -520,7 +521,7 @@ button label="miksolydisk" key="8"
 button label="lokrisk" key="9"
 button label="durpentaton" key="0"
 button label="mollpentaton" key=""
-unlock at=1.600 early="refused"
+unlock at=1.750 early="refused"
 sound at=0.150 tone=G5/79 shown=false low=false
 sound at=0.450 tone=F5/77 shown=false low=false
 sound at=0.750 tone=D5/74 shown=false low=false
@@ -570,6 +571,60 @@ next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":10,"chosen":0,"style":1,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,72,74,77,79]}
        asked="mollpentaton" answered="dur"
 
+==== Degree, the first question ====
+asked clef=G style=up inversion=0 answer="E"
+note name=f tone=F4/65 place=1 accidental=none
+note name=e tone=E4/64 place=0 accidental=none
+button label="F" key="1"
+button label="G" key="2"
+button label="A" key="3"
+button label="B" key="4"
+button label="C" key="5"
+button label="D" key="6"
+button label="E" key="7"
+unlock at=3.650 early="refused"
+sound at=0.150 tone=F3/53 shown=true low=true
+sound at=0.150 tone=F4/65 shown=true low=false
+sound at=0.150 tone=A4/69 shown=true low=false
+sound at=0.150 tone=C4/60 shown=true low=true
+sound at=0.900 tone=A#3/58 shown=true low=true
+sound at=0.900 tone=F4/65 shown=true low=false
+sound at=0.900 tone=A#4/70 shown=true low=false
+sound at=0.900 tone=D4/62 shown=true low=true
+sound at=1.650 tone=C4/60 shown=true low=true
+sound at=1.650 tone=E4/64 shown=true low=true
+sound at=1.650 tone=G4/67 shown=true low=false
+sound at=2.400 tone=F3/53 shown=true low=true
+sound at=2.400 tone=F4/65 shown=true low=false
+sound at=2.400 tone=A4/69 shown=true low=false
+sound at=2.400 tone=C4/60 shown=true low=true
+sound at=3.550 tone=E4/64 shown=false low=false
+
+answered right: "E"
+sound at=0.150 tone=E4/64 shown=false low=false
+sound at=0.650 tone=F4/65 shown=false low=false
+say at=0.150 text="E."
+say at=0.650 text="F."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":6,"chosen":6,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,64]}
+       asked="degree 7" answered="degree 7"
+
+answered wrong: "F"
+sound at=4.749 tone=F4/65 shown=false low=false
+sound at=5.749 tone=E4/64 shown=false low=false
+sound at=6.249 tone=F4/65 shown=false low=false
+compare at=4.749 text="du svara: F"
+compare at=5.749 text="rett: E"
+compare at=7.249 text=(over)
+say at=0.000 text="Feil!"
+say at=1.910 text="Høyr skilnaden."
+say at=4.750 text="F."
+say at=5.750 text="E."
+say at=6.250 text="F."
+next at=when asked for
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":6,"chosen":0,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,64]}
+       asked="degree 7" answered="degree 1"
+
 ==== Degree 4, home downward ====
 asked clef=G style=up inversion=0 answer="G"
 note name=d tone=D4/62 place=-1 accidental=none
@@ -581,7 +636,7 @@ button label="G" key="4"
 button label="A" key="5"
 button label="H" key="6"
 button label="Ciss" key="7"
-unlock at=3.500 early="refused"
+unlock at=3.650 early="refused"
 sound at=0.150 tone=D3/50 shown=true low=true
 sound at=0.150 tone=D4/62 shown=true low=false
 sound at=0.150 tone=F#4/66 shown=true low=false
@@ -650,7 +705,7 @@ button label="A" key="4"
 button label="H" key="5"
 button label="Ciss" key="6"
 button label="Diss" key="7"
-unlock at=3.500 early="refused"
+unlock at=3.650 early="refused"
 sound at=0.150 tone=E3/52 shown=true low=true
 sound at=0.150 tone=E4/64 shown=true low=false
 sound at=0.150 tone=G#4/68 shown=true low=false
@@ -716,7 +771,7 @@ button label="a" key=""
 button label="B" key=""
 button label="C" key=""
 button label="d" key=""
-unlock at=6.350 early="refused"
+unlock at=6.500 early="refused"
 sound at=0.150 tone=F3/53 shown=true low=true
 sound at=0.150 tone=F4/65 shown=true low=false
 sound at=0.150 tone=A4/69 shown=true low=false
@@ -867,7 +922,7 @@ button label="stor ters" key="3"
 button label="rein kvart" key="4"
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=F2/41 shown=false low=false
 sound at=0.700 tone=C3/48 shown=false low=false
 
@@ -908,7 +963,7 @@ note name=a tone=A4/69 place=3 accidental=none
 note name=a tone=A5/81 place=10 accidental=none
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.700 tone=A5/81 shown=false low=false
 
@@ -953,7 +1008,7 @@ button label="stor ters" key="3"
 button label="rein kvart" key="4"
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=G#3/56 shown=false low=false
 sound at=0.700 tone=F3/53 shown=false low=false
 
@@ -993,7 +1048,7 @@ note name=c tone=C4/60 place=-2 accidental=none
 note name=g tone=G4/67 place=2 accidental=none
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=C4/60 shown=false low=false
 sound at=0.700 tone=G4/67 shown=false low=false
 
@@ -1017,10 +1072,10 @@ note name=c tone=C4/60 place=-2 accidental=none
 note name=c tone=C5/72 place=5 accidental=none
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=C4/60 shown=false low=false
 sound at=0.700 tone=C5/72 shown=false low=false
-deadline at=7.650
+deadline at=7.800
 
 answered nothing in time
 sound at=2.035 tone=C4/60 shown=false low=false
@@ -1037,7 +1092,7 @@ note name=h tone=B4/71 place=4 accidental=none
 button label="stor ters" key="3"
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=G4/67 shown=false low=false
 sound at=0.700 tone=B4/71 shown=false low=false
 
@@ -1052,7 +1107,7 @@ note name=c tone=C5/72 place=5 accidental=none
 button label="stor ters" key="3"
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=F4/65 shown=false low=false
 sound at=0.700 tone=C5/72 shown=false low=false
 
@@ -1067,7 +1122,7 @@ note name=f tone=F5/77 place=8 accidental=none
 button label="stor ters" key="3"
 button label="rein kvint" key="5"
 button label="rein oktav" key="8"
-unlock at=0.650 early="refused"
+unlock at=0.800 early="refused"
 sound at=0.150 tone=F4/65 shown=false low=false
 sound at=0.700 tone=F5/77 shown=false low=false
 

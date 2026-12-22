@@ -1,0 +1,73 @@
+package game
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+)
+
+// Both logs keep the root of an inverted chord, where its lowest tone is
+// another; the tones are logged as they sounded.
+func TestInvertedChordLogsItsRoot(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	drill.BuildShapes()
+	const root = 28 // middle C
+	major := drill.Shapes[drill.KindChord][0]
+	upright, _ := tonesOf(major, root)
+	for inv, midi := range [][]int{
+		{60, 64, 67}, {64, 67, 72}, {67, 72, 76},
+	} {
+		g := rightGame()
+		g.Cards = drill.LoadCards()
+		g.kind = drill.KindChord
+		g.lesson = drill.Lesson{Choices: []int{0}, Inverted: true}
+		g.enabled = []bool{true}
+		g.q = question{root: root, inv: inv, tones: upright}
+		if inv > 0 {
+			g.q.tones = invert(upright, inv)
+		}
+		os.Remove(g.Cards.LogPath)
+		g.answered, g.chosen = true, 0 // as answer does
+		g.record()
+
+		data, err := os.ReadFile(g.Cards.LogPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got drill.AnswerRecord
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Root != root || !slices.Equal(got.Midi, midi) {
+			t.Errorf("inversion %d: root %d, tones %v, "+
+				"want %d, %v", inv, got.Root, got.Midi, root,
+				midi)
+		}
+		if inv == 0 || look.Touch {
+			// no bonus round to log; and the phone's star is
+			// placed by the fonts, which need a window
+			continue
+		}
+		bonusLog := filepath.Join(filepath.Dir(g.Cards.LogPath),
+			"bonus.jsonl")
+		os.Remove(bonusLog)
+		g.bonus = bonus{state: bonusPending, names: []string{"c"}}
+		g.sendBonus(0)
+		if data, err = os.ReadFile(bonusLog); err != nil {
+			t.Fatal(err)
+		}
+		var named drill.BonusRecord
+		if err := json.Unmarshal(data, &named); err != nil {
+			t.Fatal(err)
+		}
+		if named.Root != root {
+			t.Errorf("inversion %d: root %d in the bonus log, "+
+				"want %d", inv, named.Root, root)
+		}
+	}
+}
