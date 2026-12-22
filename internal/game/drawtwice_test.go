@@ -197,7 +197,11 @@ func drawingOnlyDraws() string {
 		}
 	}
 	if len(changed) == 0 {
-		return rankCheeredOnce(g, phone, func() { now += step })
+		tick := func() { now += step }
+		if e := popsOnTheirFrame(g, tick); e != "" {
+			return e
+		}
+		return rankCheeredOnce(g, phone, tick)
 	}
 	var out strings.Builder
 	out.WriteString("Draw changed the game (what: in which scenes)")
