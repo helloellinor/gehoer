@@ -62,31 +62,44 @@ func (s *store) known(player string) bool {
 type logs struct {
 	answers map[string][]answer
 	tones   map[string][]toneRound
-	unread  int // lines that could not be counted (parseLog)
+	unread  map[string]int // lines that can't be counted (parseLog)
+	clocks  map[string]playerClock
+	// gotAccount are the guests whose every line an account has. They
+	// are in none of the others (countOnce).
+	gotAccount map[string]bool
 }
 
 func (l *logs) add(player string, answers, tones []byte) {
 	a, badAnswers := parseLog[answer](answers)
 	t, badTones := parseLog[toneRound](tones)
+	_, onServer := documentFolders[player[:1]]
 	for i := range a {
 		a[i].Midi = nil // nothing here asks for it
+		a[i].inBrowser = onServer
 	}
+	c := playerClock{zone: clockOf(a), right: lastRight(a)}
+	setClock(a, c.zone)
+	l.clocks[player] = c
 	l.answers[player], l.tones[player] = a, t
-	l.unread += badAnswers + badTones
+	l.unread[player] = badAnswers + badTones
 }
 
 // read gives the logs of one player, or of all when player is "". A
 // player who is not there is not in the maps.
 //
-// One person may be several players: the same one with the Mac's game,
-// with an account, and as a guest before signing in. Their guest's
-// document stays when they get an account, and has the same answers up
-// to then, so for all players together those count twice.
+// For all players together a guest who got an account is counted once
+// (guests.go). One person may still be several players: one who has the
+// Mac's game and an account, say. They have no lines in common.
 func (s *store) read(player string) logs {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := logs{answers: map[string][]answer{},
-		tones: map[string][]toneRound{}}
+	out := logs{
+		answers:    map[string][]answer{},
+		tones:      map[string][]toneRound{},
+		unread:     map[string]int{},
+		clocks:     map[string]playerClock{},
+		gotAccount: map[string]bool{},
+	}
 	for _, name := range s.localPlayers() {
 		if player != "" && name != player {
 			continue
@@ -103,6 +116,9 @@ func (s *store) read(player string) logs {
 		if d, ok := s.document(name); ok {
 			out.add(name, d.file(answersFile), d.file(tonesFile))
 		}
+	}
+	if player == "" {
+		out.countOnce()
 	}
 	return out
 }

@@ -106,10 +106,11 @@ tr + tr td { border-top: 1px solid var(--strek); }
     <tr><td>opningar</td><td class="tal">{{.Opened}}</td></tr></table>
 </section>
 <section>
-  <h2>Eining</h2>
+  <h2>Gjestedagar per eining</h2>
   <table>{{range .Devices}}<tr><td>{{.Name}}</td>{{/**/ -}}
     <td class="tal">{{.Share.All}}</td></tr>{{end}}</table>
-  {{if .From}}<h3>Frå</h3><table>{{range .From}}<tr><td>{{.Name}}</td>{{/**/ -}}
+  {{if .From}}<h3>Opningar frå</h3><table>{{range .From}}{{/**/ -}}
+    <tr><td>{{.Name}}</td>{{/**/ -}}
     <td class="tal">{{.Share.All}}</td></tr>{{end}}</table>{{end}}
 </section>
 </div>
@@ -149,9 +150,11 @@ tr + tr td { border-top: 1px solid var(--strek); }
     {{range .Players}}<tr>
       <td><a href="/?spelar={{.Name}}" style="color:inherit">{{/**/ -}}
         {{.ShortName}}</a></td>
-      <td class="tal" {{if not .Streak}}style="color:var(--dim)"{{end}}>{{/**/ -}}
-        {{if .Streak}}{{icon "flamme"}} {{.Streak}}{{/**/ -}}
-        {{else}}{{icon "flamme-tom"}} {{.StreakDays}}{{end}}</td>
+      <td class="tal" {{if not .InStreak}}{{/**/ -}}
+        style="color:var(--dim)"{{end}}>{{/**/ -}}
+        {{if .InStreak}}{{icon "flamme"}}{{/**/ -}}
+        {{else}}{{icon "flamme-tom"}}{{end}} {{.StreakDays}}{{/**/ -}}
+        {{if .Unsure}}?{{end}}</td>
       <td class="tal">{{.Stars}}</td><td class="tal">{{.XP}}</td>{{/**/ -}}
         <td class="tal">{{.Level}}</td>
       <td class="tal">{{.Answers.All}}</td><td class="tal">{{/**/ -}}
@@ -161,7 +164,9 @@ tr + tr td { border-top: 1px solid var(--strek); }
         {{if .Guest}}gjest{{else}}{{clock .Made}}{{end}}</td>
     </tr>{{end}}
   </table></div>
-  {{if .CameBack.All}}<h3>Kjem att</h3>{{/**/ -}}
+  {{if .AnyUnsure}}<p class="dim">? – klokka hos spelaren er {{/**/ -}}
+    ukjend, så streaken kan vera broten.</p>
+  {{end}}{{if .CameBack.All}}<h3>Kjem att</h3>{{/**/ -}}
     <div style="display:flex;gap:12px;align-items:center">{{/**/ -}}
     <div class="stong" style="flex:1">{{/**/ -}}
     <i style="width:{{.CameBack.Percent}}%"></i></div>{{/**/ -}}
@@ -215,9 +220,10 @@ tr + tr td { border-top: 1px solid var(--strek); }
   {{if .Matrix}}{{$most := largest .Matrix}}{{$header := .Header}}
   <h3>Høyrd → svara</h3>
   <div class="rull"><table class="matrise">
-    <tr><th></th>{{range .Header}}<th>{{.}}</th>{{end}}</tr>
-    {{range $i, $line := .Matrix}}<tr>{{/**/ -}}
-      <th class="rad">{{index $header $i}}</th>
+    <tr><th></th>{{range .Header}}{{/**/ -}}
+      <th title="{{.Name}}">{{.Short}}</th>{{end}}</tr>
+    {{range $i, $line := .Matrix}}<tr>{{with index $header $i}}{{/**/ -}}
+      <th class="rad" title="{{.Name}}">{{.Short}}</th>{{end}}
       {{range $line}}<td style="background:{{heat . $most}}">{{/**/ -}}
         {{if .}}{{.}}{{end}}</td>{{end}}</tr>{{end}}
   </table></div>
@@ -253,6 +259,8 @@ tr + tr td { border-top: 1px solid var(--strek); }
     {{.Share.Right}}/{{.Share.All}}" {{/**/ -}}
     style="height:{{dayHeight .Share $.Days}}%;{{/**/ -}}
     --p:{{.Share.Percent}}%"></div>{{end}}</div>
+  {{if .InUTC}}<p class="dim">Klokka hos spelaren er ukjend for {{/**/ -}}
+    {{.InUTC}} svar, så dagen er etter UTC.</p>{{end}}
 </section>
 {{end}}
 

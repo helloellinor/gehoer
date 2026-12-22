@@ -9,9 +9,12 @@ package main
 // game chooses what to ask, and asks more for what goes wrong.
 
 import (
+	"cmp"
+	"maps"
 	"slices"
-	"sort"
 	"time"
+
+	"gehoer/internal/drill"
 )
 
 // analysis is all that is counted from the logs.
@@ -25,6 +28,7 @@ type analysis struct {
 	Sources     []row        // where in the game
 	Devices     []row
 	Days        []dayShare // those with an answer, the oldest first
+	InUTC       int        // answers whose day is that of UTC
 	Tones       []*toneStats
 	ToneShare   share // tone names given right, late ones too
 	Suggestions suggestions
@@ -41,7 +45,7 @@ func (a *analysis) Period() string {
 
 // dayShare is one day's answers.
 type dayShare struct {
-	Date  string // by the player's clock
+	Date  string // by the player's clock, where it is known
 	Share share
 }
 
@@ -50,15 +54,18 @@ type kindStats struct {
 	Name   string
 	Share  share
 	Shapes []*shapeStats // by the shape's number, unasked ones too
-	// Matrix is the grid of mix-ups, [heard][answered], for the twelve
-	// intervals told apart by ear. nil when none of them was mixed up,
-	// and for the other kinds, which have MixUps shown instead.
+	// Matrix is the grid of mix-ups, [heard][answered], for the
+	// intervals. nil when none of them was mixed up, and for the other
+	// kinds, which have MixUps shown instead.
 	Matrix [][]int
-	Header []string // of the grid, both ways
-	MixUps []mixUp  // the most common, at most mixUpsKept
+	Header []gridName // of the grid, both ways
+	MixUps []mixUp    // the most common, at most mixUpsKept
 
 	wrong map[confusion]int // every wrong answer
 }
+
+// gridName is an interval at the edge of the grid: v6, vesle sekst.
+type gridName struct{ Short, Name string }
 
 // shapeStats is what is known of one shape (vesle sekst, say).
 type shapeStats struct {
@@ -100,14 +107,17 @@ func analyse(player string, l logs) *analysis {
 	out := &analysis{
 		Player:    player,
 		Answers:   t.answers,
+		InUTC:     t.inUTC,
 		First:     t.first,
 		Last:      t.last,
 		Kinds:     t.kindList(),
 		Registers: t.registers.rows("djupt", "lågt", "midt", "høgt"),
 		Replays:   t.replays.rows("0", "1", "2+"),
 		Sources:   t.sources.rows(append(sources, other)...),
-		Devices:   t.devices.rows(append(devices, other)...),
-		Unread:    l.unread,
+		Devices:   t.devices.rows(devices...),
+	}
+	for _, lines := range l.unread {
+		out.Unread += lines
 	}
 	for _, d := range t.days.rows() { // the alphabet is the calendar
 		out.Days = append(out.Days, dayShare{d.Name, d.Share})
@@ -118,19 +128,20 @@ func analyse(player string, l logs) *analysis {
 	return out
 }
 
-// The names that the game writes. Any other is counted as «anna», so
-// that no one can fill the page with rows of their own making.
-var (
-	sources = []string{"leksjon", "spel", "fri", "repetisjon",
-		"weeklyTest"}
-	devices = []string{"mac", "telefon", "nett"}
-)
+// sources are what the page calls the places in the game, in the order
+// they are shown. Any name the game does not write is counted as «anna»,
+// so that no one can fill the page with rows of their own making.
+var sources = []string{"leksjon", "spel", "fri", "repetisjon",
+	"vekeprøve"}
 
 const other = "anna"
 
-// among is the name if it is one of those given, or else other.
-func among(names []string, name string) string {
-	if slices.Contains(names, name) {
+// sourceName is one of them, by the name in the log.
+func sourceName(name string) string {
+	if name == "weeklyTest" {
+		return "vekeprøve"
+	}
+	if slices.Contains(sources, name) {
 		return name
 	}
 	return other
@@ -139,6 +150,7 @@ func among(names []string, name string) string {
 // tally is the counting while it goes on, answer by answer.
 type tally struct {
 	answers     int
+	inUTC       int
 	first, last time.Time
 	kinds       [kindDegree + 1]*kindStats
 
@@ -173,12 +185,15 @@ func (t *tally) add(a answer) {
 	}
 	t.replays.add(replayed(a.Replays), right)
 	if a.Source != "" {
-		t.sources.add(among(sources, a.Source), right)
+		t.sources.add(sourceName(a.Source), right)
 	}
-	if a.Device != "" {
-		t.devices.add(among(devices, a.Device), right)
+	if name := deviceName(a); name != "" {
+		t.devices.add(name, right)
 	}
 	t.days.add(a.date(), right)
+	if inUTC(a.Time) {
+		t.inUTC++
+	}
 }
 
 // replayed is the times an answer's tones were played again, in three
@@ -227,8 +242,7 @@ func (t *tally) kindList() []*kindStats {
 		}
 		k.MixUps = commonMixUps(kind, k.wrong)
 		if kind == kindInterval {
-			k.Matrix = grid(k.wrong)
-			k.Header = intervalShort
+			k.Matrix, k.Header = grid(k.wrong)
 		}
 		out = append(out, k)
 	}
@@ -237,42 +251,57 @@ func (t *tally) kindList() []*kindStats {
 
 // commonMixUps names the wrong answers that were given most. They are
 // counts alone: a shape asked for often has more of them than one asked
-// for once, also when it is heard better.
+// for once, also when it is heard better. Those given equally often come
+// in the game's own order of the shapes, so the same ones are always
+// kept.
 func commonMixUps(kind int, wrong map[confusion]int) []mixUp {
+	pairs := slices.SortedFunc(maps.Keys(wrong),
+		func(a, b confusion) int {
+			return cmp.Or(cmp.Compare(wrong[b], wrong[a]),
+				cmp.Compare(a.heard, b.heard),
+				cmp.Compare(a.answered, b.answered))
+		})
 	var out []mixUp
-	for c, n := range wrong {
+	for _, c := range pairs[:min(len(pairs), mixUpsKept)] {
 		out = append(out, mixUp{
 			Heard:    shapeName(kind, c.heard),
 			Answered: shapeName(kind, c.answered),
-			Times:    n,
+			Times:    wrong[c],
 		})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Times != out[j].Times {
-			return out[i].Times > out[j].Times
-		}
-		return out[i].Heard < out[j].Heard
-	})
-	return out[:min(len(out), mixUpsKept)]
+	return out
 }
 
 // grid lays the wrong answers out with what was heard down the side and
-// what was answered along the top. It is nil when there is nothing to
-// lay out.
-func grid(wrong map[confusion]int) [][]int {
-	size := len(intervalNames)
-	var out [][]int
-	for c, n := range wrong {
-		if c.heard >= size || c.answered >= size {
-			continue
-		}
-		if out == nil {
-			out = make([][]int, size)
-			for i := range out {
-				out[i] = make([]int, size)
-			}
-		}
-		out[c.heard][c.answered] = n
+// what was answered along the top, and gives the intervals in it. The
+// twelve told apart by ear are always there. The others, augmented and
+// diminished, are only there when they are mixed up, for with all of them
+// the grid would be mostly empty. It is nil when there is nothing to lay
+// out.
+func grid(wrong map[confusion]int) ([][]int, []gridName) {
+	if len(wrong) == 0 {
+		return nil, nil
 	}
-	return out
+	mixedUp := map[int]bool{}
+	for c := range wrong {
+		mixedUp[c.heard], mixedUp[c.answered] = true, true
+	}
+	var shapes []int
+	var names []gridName
+	for shape, name := range intervalNames {
+		if shape < drill.Heard || mixedUp[shape] {
+			shapes = append(shapes, shape)
+			names = append(names,
+				gridName{intervalShort[shape], name})
+		}
+	}
+	var out [][]int
+	for _, heard := range shapes {
+		var line []int
+		for _, answered := range shapes {
+			line = append(line, wrong[confusion{heard, answered}])
+		}
+		out = append(out, line)
+	}
+	return out, names
 }

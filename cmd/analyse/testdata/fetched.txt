@@ -11,5 +11,5 @@ ola/svar.jsonl:
 {"time":"2025-11-01T08:15:00+01:00","kind":0,"shape":1,"chosen":1,"style":1,"root":19,"millis":733,"replays":1,"source":"spel","device":"mac","midi":[60,64]}
 {"time":"2025-11-01T08:54:00+01:00","kind":0,"shape":1,"chosen":1,"style":2,"root":24,"millis":1466,"replays":2,"source":"fri","device":"mac","midi":[60,64]}
 {"time":"2025-11-01T09:34:00+01:00","kind":0,"shape":2,"chosen":2,"style":0,"root":29,"millis":2199,"replays":3,"source":"repetisjon","device":"mac","midi":[60,64]}
-{"time":"2025-11-01T10:15:00+01:00","kind":0,"shape":2,"chosen":2,"style":1,"root":34,"millis":2932,"replays":0,"source":"anna","device":"mac","midi":[60,64]}
+{"time":"2025-11-01T10:15:00+01:00","kind":0,"shape":2,"chosen":2,"style":1,"root":34,"millis":2932,"replays":0,"source":"weeklyTest","device":"mac","midi":[60,64]}
 

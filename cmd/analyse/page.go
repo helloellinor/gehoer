@@ -23,7 +23,8 @@ type pageData struct {
 	// the rest is only on the page for all
 
 	Players    []player
-	WithStreak int // players whose streak lives
+	WithStreak int // players whose streak goes on, for sure
+	AnyUnsure  bool
 	// CameBack is how many have played on two days or more, of those
 	// who have played at all. One who began today has not had the time
 	// to come back, and counts as one who did not.
@@ -34,9 +35,13 @@ type pageData struct {
 	DropOff *dropOff
 }
 
-func (s site) page() http.HandlerFunc {
-	page := template.Must(template.New("page").
+func (s site) template() *template.Template {
+	return template.Must(template.New("page").
 		Funcs(s.pageFuncs()).Parse(pageSource))
+}
+
+func (s site) page() http.HandlerFunc {
+	page := s.template()
 	return func(w http.ResponseWriter, r *http.Request) {
 		player := r.URL.Query().Get("spelar")
 		if player != "" && !s.store.known(player) {
@@ -57,11 +62,12 @@ func (s site) pageData(player string) pageData {
 	if player != "" {
 		return out
 	}
-	out.Players = s.store.listPlayers(l.answers)
+	out.Players = s.store.listPlayers(l)
 	for _, p := range out.Players {
-		if p.Streak > 0 {
+		if p.InStreak {
 			out.WithStreak++
 		}
+		out.AnyUnsure = out.AnyUnsure || p.Unsure
 		if p.Answers.All > 0 {
 			out.CameBack.add(p.Days >= 2)
 		}
@@ -128,12 +134,15 @@ func seconds(millis int) string {
 // nearer n is to the most in the grid. One mix-up can be seen, so it
 // begins at 15 percent. The strongest is as strong in every grid: colours
 // can't be compared between two pages.
-func heat(n, most int) string {
+//
+// It is template.CSS, since the template lets no text with a bracket in
+// it into a style, and there is only a number in this one.
+func heat(n, most int) template.CSS {
 	if n == 0 || most == 0 {
 		return "transparent"
 	}
-	return fmt.Sprintf("color-mix(in oklab, var(--feil) %d%%, "+
-		"transparent)", 15+85*n/most)
+	return template.CSS(fmt.Sprintf("color-mix(in oklab, "+
+		"var(--feil) %d%%, transparent)", 15+85*n/most))
 }
 
 // largest is the largest number in the grid.

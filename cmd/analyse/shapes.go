@@ -21,19 +21,26 @@ var kindNames = []string{"Intervall", "Akkordar", "Skalaer", "Tonetrinn"}
 // down, or together.
 var styleNames = [...]string{"oppover", "nedover", "samklang"}
 
-// intervalNames are the twelve intervals that are told apart by ear. The
-// game has eleven more, the augmented and diminished ones, which are
-// asked for with the notes shown. They are not named here, and are left
-// out where only the twelve make sense: the grid and the difficulty.
+// intervalNames are first the twelve intervals that are told apart by
+// ear (drill.Heard), and then the augmented and diminished ones. Each of
+// those sounds as one of the twelve, so they are asked for with the notes
+// shown: what they tell of is reading, and not hearing.
 var intervalNames = []string{
 	"vesle sekund", "stor sekund", "vesle ters", "stor ters",
 	"rein kvart", "tritonus", "rein kvint", "vesle sekst",
 	"stor sekst", "vesle septim", "stor septim", "oktav",
+
+	"forstørra sekund", "forminska ters", "forstørra ters",
+	"forminska kvart", "forstørra kvart", "forminska kvint",
+	"forstørra kvint", "forminska sekst", "forstørra sekst",
+	"forminska septim", "forminska oktav",
 }
 
-// intervalShort are the same twelve, as short as the grid needs.
+// intervalShort are the same, as short as the grid needs: + is
+// augmented and − diminished.
 var intervalShort = []string{"v2", "s2", "v3", "s3", "r4", "tt",
-	"r5", "v6", "s6", "v7", "s7", "r8"}
+	"r5", "v6", "s6", "v7", "s7", "r8",
+	"2+", "3−", "3+", "4−", "4+", "5−", "5+", "6−", "6+", "7−", "8−"}
 
 var chordNames = []string{"dur", "moll", "forminska", "forstørra",
 	"sus4", "sus2", "dominantseptim", "maj7", "moll7",

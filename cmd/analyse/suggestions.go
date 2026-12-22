@@ -4,7 +4,10 @@ package main
 // borders set by hand, and no test of anyone's ear: they point at where
 // to begin.
 
-import "sort"
+import (
+	"math"
+	"sort"
+)
 
 // The borders. Below them there is too little to say anything of.
 const (
@@ -119,7 +122,7 @@ func hardest(answers map[string][]answer) []difficulty {
 		out = append(out, difficulty{
 			Shape:   shape,
 			Name:    shapeName(kindInterval, shape),
-			Wrong:   float64(int(average*10)) / 10,
+			Wrong:   math.Round(average*10) / 10,
 			Players: s.players,
 		})
 	}
@@ -132,12 +135,11 @@ func hardest(answers map[string][]answer) []difficulty {
 	return out
 }
 
-// byInterval counts one player's answers for each of the intervals told
-// apart by ear.
+// byInterval counts one player's answers for each of the intervals.
 func byInterval(list []answer) map[int]*share {
 	out := map[int]*share{}
 	for _, a := range list {
-		if a.Kind != kindInterval || a.Shape >= len(intervalNames) {
+		if a.Kind != kindInterval {
 			continue
 		}
 		if out[a.Shape] == nil {

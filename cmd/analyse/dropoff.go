@@ -16,6 +16,8 @@ package main
 
 import (
 	"fmt"
+	"maps"
+	"math"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -57,10 +59,14 @@ type dropOffDay struct {
 	Sound    int
 	Answered int // gave at least one answer, right or wrong
 	// LoadTime and FrameRate are the median session's, «–» when no
-	// session told of it. A load that was given up tells of none, so
-	// the slowest are not in the median.
+	// session told of it. How long a load would have taken that was
+	// given up nobody knows, but it counts as slower than all that were
+	// done. When most were given up, the median is one of them, and
+	// LoadTime is neverLoaded.
 	LoadTime, FrameRate string
 }
+
+const neverLoaded = "ikkje ferdig"
 
 // dropOff is the section: day by day, and where the sessions stopped.
 type dropOff struct {
@@ -76,6 +82,14 @@ var screenNames = map[string]string{
 	"stats": "Statistikk", "collection": "Samling",
 	"game_over": "Spelet slutt", "settings": "Innstillingar",
 	"rhythm": "Rytme", "step": "Tonestige", "key_sig": "Forteikn",
+	"weekly_test_answers": "Svara på vekeprøva",
+}
+
+// gaveUp reports whether the session ended before the game was loaded.
+// One that came further without saying that the load was done, since the
+// message was lost, did not.
+func (s *session) gaveUp() bool {
+	return s.loadMillis == 0 && s.screen == "" && s.answers == 0
 }
 
 // stoppedAt is where the session stopped, in words: its last screen. A
@@ -103,7 +117,13 @@ func (s *store) readDropOff() *dropOff {
 	if s.server == "" {
 		return nil
 	}
-	sessions := gather(s.readEvents(time.Now()))
+	now := time.Now()
+	sessions := gather(s.readEvents(now))
+	// the files hold some of the day before too
+	first := localDate(now.AddDate(0, 0, 1-dropOffDays))
+	maps.DeleteFunc(sessions, func(_ string, one *session) bool {
+		return one.date < first
+	})
 	if len(sessions) == 0 {
 		return nil
 	}
@@ -122,13 +142,13 @@ func (s *store) readDropOff() *dropOff {
 }
 
 // readEvents reads the last days' files, the oldest first. The server
-// names them by the date in UTC, and the table goes by the date here. So
-// where the two differ, the table may show one day more than dropOffDays,
-// and the oldest day may lack some of its sessions.
+// names them by its own date, which need not be the one here: just after
+// midnight in Norway it is still the day before in UTC. So one more is
+// read at each end.
 func (s *store) readEvents(now time.Time) []event {
 	var out []event
-	for ago := dropOffDays - 1; ago >= 0; ago-- {
-		name := now.AddDate(0, 0, -ago).UTC().Format("2006-01-02")
+	for ago := dropOffDays; ago >= -1; ago-- {
+		name := localDate(now.AddDate(0, 0, -ago))
 		path := filepath.Join(s.server, "funnel", name+".jsonl")
 		out = append(out, readLines[event](path)...)
 	}
@@ -175,6 +195,8 @@ func countDay(date string, sessions []*session) dropOffDay {
 		if s.loadMillis > 0 {
 			day.Loaded++
 			loads = append(loads, s.loadMillis)
+		} else if s.gaveUp() {
+			loads = append(loads, math.MaxInt)
 		}
 		if s.sound {
 			day.Sound++
@@ -186,9 +208,11 @@ func countDay(date string, sessions []*session) dropOffDay {
 			frameRates = append(frameRates, median(s.frameRates))
 		}
 	}
-	if len(loads) > 0 {
-		seconds := float64(median(loads)) / 1000
-		day.LoadTime = fmt.Sprintf("%.1f s", seconds)
+	switch load := median(loads); {
+	case load == math.MaxInt:
+		day.LoadTime = neverLoaded
+	case load > 0:
+		day.LoadTime = fmt.Sprintf("%.1f s", float64(load)/1000)
 	}
 	if len(frameRates) > 0 {
 		day.FrameRate = fmt.Sprint(median(frameRates))
