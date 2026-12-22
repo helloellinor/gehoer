@@ -24,7 +24,7 @@ func (g *Game) scoreChipRect(stars rl.Rectangle) rl.Rectangle {
 // stays between the camera hole and the stars; a score too wide for that
 // room is set smaller.
 func (g *Game) scoreChip(stars rl.Rectangle) (rl.Rectangle, float32) {
-	shown := fmt.Sprint(max(g.juice.score, 0))
+	shown := fmt.Sprint(max(g.juice.Score, 0))
 	width := func(size float32) float32 {
 		digits := g.WidthIn(g.DigitFont, shown, size)
 		return scoreGlyph() + 12 + digits + 2*18

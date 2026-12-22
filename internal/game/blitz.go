@@ -67,7 +67,6 @@ type blitz struct {
 	quick      map[int]float64 // by interval: its own share of the clock, smaller each time it is got right (quickAfter)
 	recent     []bool          // the last answers, right or not
 	mixed      map[int]int     // how often each interval was part of a mix-up
-	chased     bool            // the voice has said the record is close
 	bass       bool            // stands in the bass clef (blitzBass)
 
 	// by interval: its last answer in this run, for ARTS (drill)
