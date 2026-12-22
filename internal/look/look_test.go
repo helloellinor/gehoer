@@ -44,11 +44,9 @@ func TestShade(t *testing.T) {
 
 // The measures are named after intervals, and add up as intervals do: a
 // fourth and a fifth make an octave, and an octave is twice as much.
-// Adding intervals is multiplying their ratios.
-//
-// The two ninths are written with a slip in a late digit, too small to be
-// seen (MinorNinth is 0.00004 off), so the test allows for 0.0001. The
-// smallest interval, a semitone, is 600 times as much.
+// Adding intervals is multiplying their ratios. They are written with 16
+// decimals, and only the rounding of the last ones is allowed for, so a
+// slip in any digit but those is found.
 func TestRatiosAddUpAsIntervals(t *testing.T) {
 	for _, c := range []struct {
 		what      string
@@ -67,7 +65,7 @@ func TestRatiosAddUpAsIntervals(t *testing.T) {
 		// the golden ratio: its square is itself and one more
 		{"golden squared", Golden * Golden, Golden + 1},
 	} {
-		if math.Abs(c.got-c.want) > 0.0001 {
+		if math.Abs(c.got-c.want) > 1e-14 {
 			t.Errorf("%s: %v, want %v", c.what, c.got, c.want)
 		}
 	}
