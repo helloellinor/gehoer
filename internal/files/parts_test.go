@@ -16,6 +16,10 @@ func (s *mapStore) get(k string) (string, bool) {
 	v, ok := s.m[k]
 	return v, ok
 }
+func (s *mapStore) has(k string) bool {
+	_, ok := s.m[k]
+	return ok
+}
 func (s *mapStore) set(k, v string) bool {
 	s.m[k] = v
 	s.written += len(v)

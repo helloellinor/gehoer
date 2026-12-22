@@ -95,6 +95,22 @@ function savedFiles() {
   return files;
 }
 
+// May the game pack its logs (internal/files/packparts.go)? Only when all
+// who read them on the server can: it answers with the version it reads
+// (cmd/server/packed.go), and the game packs when that is its own. Asked
+// on each visit and kept nowhere. None, or no net: no. An older server
+// says "ok" at this address, which is no version, and no error either.
+async function askPackedLogs() {
+  if (!onOwnSite()) return;
+  try {
+    const res = await fetch(SERVER + "?pakka", { cache: "no-store" });
+    const version = res.ok ? (await res.text()).trim() : "";
+    // something else may answer here, with a page
+    if (/^\d{1,4}$/.test(version)) globalThis.gehoerPackedLogs = +version;
+  } catch {}
+}
+askPackedLogs();
+
 let lastSent = ""; // what was last sent, so the same is not sent again
 
 // The name the player chose on the front page (index.html), sent with the

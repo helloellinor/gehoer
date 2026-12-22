@@ -174,6 +174,10 @@ int main(void) {
 }
 
 // localStorage, a string per key
+EM_JS(int, gehoer_storage_has, (const char *key), {
+	return localStorage.getItem(UTF8ToString(key)) === null ? 0 : 1;
+});
+
 EM_JS(int, gehoer_storage_len, (const char *key), {
 	var v = localStorage.getItem(UTF8ToString(key));
 	return v === null ? -1 : lengthBytesUTF8(v);
@@ -201,6 +205,12 @@ EM_JS(void, gehoer_storage_remove, (const char *key), {
 // the stars, the cards or the streak; else a line of a log
 EM_JS(void, gehoer_storage_failed, (int whole), {
 	globalThis.gehoerNotSaved?.(!!whole);
+});
+
+// the version of packed logs that the server reads, as the page has it from
+// there on this visit (web/account.js); 0, pack nothing, when it has not
+EM_JS(int, gehoer_packed_logs, (void), {
+	return globalThis.gehoerPackedLogs ?? 0;
 });
 
 // The program's files, for Go (internal/files/cfs_tinyweb.go): built here, with

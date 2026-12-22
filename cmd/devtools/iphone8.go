@@ -67,6 +67,9 @@ type run struct {
 	PerSecond   float64 `json:"frames_a_second"`
 	SlowFrames  int     `json:"slow_frames"`
 	Errors      int     `json:"errors"`
+	// the player's log, when one was made up (answers.go)
+	Answers int  `json:"answers,omitempty"`
+	Packed  bool `json:"packed,omitempty"`
 }
 
 // written into the page before its own scripts: the moment the game
@@ -93,19 +96,22 @@ var (
 	firstLine = regexp.MustCompile(`devtools: first frame ([0-9]+)`)
 )
 
-func iphone8(target string) {
+func iphone8(target string, player madeUp) {
 	page := target
 	if !strings.HasPrefix(target, "http") {
 		page = "local"
-		target = serve(target)
+		target = serve(target, player)
+	} else if player.answers > 0 {
+		fail(fmt.Errorf("-answers is for a page on this machine"))
 	}
 	// one load says little: the fastest of five, each in a new profile
 	var all []run
 	for i := 0; i < loads; i++ {
 		fmt.Fprintf(os.Stderr, "load %d of %d …\n", i+1, loads)
-		all = append(all, load(target))
+		all = append(all, load(target, player))
 	}
 	r := fastest(all)
+	r.Answers, r.Packed = player.answers, player.packed
 	r.Date = time.Now().Format("2006-01-02 15:04")
 	r.Page = page
 	r.Machine = machine()
@@ -115,7 +121,7 @@ func iphone8(target string) {
 		r.Commit = commit()
 	}
 
-	before, hadBefore := lastRun(page, r.Machine)
+	before, hadBefore := lastRun(r)
 	line, _ := json.Marshal(r)
 	f, err := os.OpenFile(speedFile, os.O_APPEND|os.O_CREATE|os.O_WRONLY,
 		0o644)
@@ -171,7 +177,7 @@ func fastest(all []run) run {
 
 // load opens the page once, in a Chromium of its own, and says what it
 // saw; the page is drawn to build/iphone8.png.
-func load(target string) run {
+func load(target string, player madeUp) run {
 	startBrowser()
 	defer closeBrowser()
 	ws, err := dial(firstPage())
@@ -194,6 +200,10 @@ func load(target string) run {
 		"urls": []string{"*gehoer-lagring*", "*/report*"},
 	}, &none)
 	ws.call("Runtime.enable", map[string]any{}, &none)
+	if player.answers > 0 {
+		// before Page.enable: its load is not the page's
+		player.putInPlace(ws, strings.TrimSuffix(target, "/"))
+	}
 	ws.call("Page.enable", map[string]any{}, &none)
 	ws.call("Page.addScriptToEvaluateOnNewDocument", map[string]any{
 		"source": firstFrameHook,
@@ -358,9 +368,10 @@ func change(was, now float64, had bool) string {
 	return "   as before"
 }
 
-// lastRun is the last line in docs/speed.jsonl for the same page, made
-// on the same kind of machine: the times are the machine's.
-func lastRun(page, mach string) (run, bool) {
+// lastRun is the last line in docs/speed.jsonl for the same page and
+// player as now, made on the same kind of machine: the times are the
+// machine's.
+func lastRun(now run) (run, bool) {
 	f, err := os.Open(speedFile)
 	if err != nil {
 		return run{}, false
@@ -371,8 +382,10 @@ func lastRun(page, mach string) (run, bool) {
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		var r run
-		if json.Unmarshal(sc.Bytes(), &r) == nil && r.Page == page &&
-			r.Machine == mach && r.FirstFrame > 0 {
+		if json.Unmarshal(sc.Bytes(), &r) == nil &&
+			r.Page == now.Page && r.Machine == now.Machine &&
+			r.Answers == now.Answers && r.Packed == now.Packed &&
+			r.FirstFrame > 0 {
 			last, found = r, true
 		}
 	}
@@ -406,7 +419,7 @@ func machine() string {
 // serve lays the folder out on a port of this machine, with the two
 // headers without which the page may not share memory between threads
 // (README), and gives its address.
-func serve(dir string) string {
+func serve(dir string, player madeUp) string {
 	if _, err := os.Stat(filepath.Join(dir, "index.html")); err != nil {
 		fail(fmt.Errorf("no page in %s: build it with "+
 			"scripts/package-web.sh, or give an address", dir))
@@ -420,6 +433,10 @@ func serve(dir string) string {
 		q *http.Request) {
 		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
 		w.Header().Set("Cross-Origin-Embedder-Policy", "require-corp")
+		if q.URL.Path == answersPage {
+			player.serve(w, q)
+			return
+		}
 		files.ServeHTTP(w, q)
 	})
 	// it serves until the program ends; a page it fails to serve shows
