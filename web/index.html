@@ -44,14 +44,18 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     width: 100% !important;
     height: calc(100% - env(safe-area-inset-bottom, 0px)) !important;
   }
-  /* a save failed (gehoerNotSaved): over the game, along the top, where
-     no control is; a tap takes it away */
+  /* a save failed (gehoerNotSaved): over the game, along the top; a tap
+     takes it away */
   #not-saved {
     position: fixed; z-index: 5; left: 0; right: 0; margin: 0 auto;
     width: fit-content; top: calc(4px + env(safe-area-inset-top, 0px));
     max-width: calc(100vw - 8px); box-sizing: border-box;
     padding: 5px 8px; border: 0; border-radius: 8px;
     background: #a32020; color: #fff; font: 600 15px/1.25 Ubuntu, sans-serif;
+  }
+  @media (pointer: coarse) and (orientation: portrait) {
+    /* a phone has its buttons along the top: under them, over the staff */
+    #not-saved { top: calc(106px + env(safe-area-inset-top, 0px)); }
   }
   #not-saved[hidden] { display: none; }
   #safe-area {
