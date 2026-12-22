@@ -17,7 +17,8 @@ const (
 
 // glowLayer is layer i of a glow under r: where it lies, its corners, and
 // how opaque it is.
-func glowLayer(r rl.Rectangle, c look.Corners, strength float32, i int) (rl.Rectangle, look.Corners, uint8) {
+func glowLayer(r rl.Rectangle, c look.Corners, strength float32,
+	i int) (rl.Rectangle, look.Corners, uint8) {
 	s := glowSpread * (1 - float32(i)/glowLayers)
 	for k := range c {
 		c[k] += s / 2
@@ -27,7 +28,8 @@ func glowLayer(r rl.Rectangle, c look.Corners, strength float32, i int) (rl.Rect
 }
 
 // drawGlowLayers draws the glow as it is reckoned: layer upon layer.
-func drawGlowLayers(r rl.Rectangle, c look.Corners, glow rl.Color, strength float32) {
+func drawGlowLayers(r rl.Rectangle, c look.Corners, glow rl.Color,
+	strength float32) {
 	for i := range glowLayers {
 		lr, lc, a := glowLayer(r, c, strength, i)
 		g := glow

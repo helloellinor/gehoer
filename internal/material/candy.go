@@ -62,7 +62,9 @@ var SugarCache = map[SugarKey]rl.Texture2D{}
 
 type rgba struct{ r, g, b, a float64 } // premultiplied
 
-func solid(c [3]float64, a float64) rgba { return rgba{c[0] * a, c[1] * a, c[2] * a, a} }
+func solid(c [3]float64, a float64) rgba {
+	return rgba{c[0] * a, c[1] * a, c[2] * a, a}
+}
 
 func Light(c rl.Color, k float64) [3]float64 {
 	f := func(v uint8) float64 { x := float64(v) / 255; return x + (1-x)*k }
@@ -160,7 +162,8 @@ func InShape(key SugarKey, x, y, s, f float64) bool {
 		a := math.Atan2(y-cy, x-cx)
 		hole, teeth, broad := 0.3, 8.0, 0.15
 		if key.Hub {
-			// round the camera: more teeth, and broader, so it reads as a cog and not a sun
+			// round the camera: more teeth, and broader, so it
+			// reads as a cog and not a sun
 			hole, teeth, broad = GearHub, 10, 0.5
 		}
 		t := math.Max(0, math.Min(1, (math.Cos(teeth*a)+broad)*1.6))
@@ -176,8 +179,9 @@ func InShape(key SugarKey, x, y, s, f float64) bool {
 // a round foot, the main tongue leaning up to the right, a smaller tongue
 // on the left.
 var flamePoints = [][2]float64{
-	{0, 0.95}, {0.5, 0.84}, {0.78, 0.5}, {0.82, 0.08}, {0.66, -0.3}, {0.44, -0.6}, {0.34, -1.0},
-	{0.12, -0.62}, {-0.04, -0.34}, {-0.2, -0.46}, {-0.36, -0.76}, {-0.52, -0.42}, {-0.76, -0.08},
+	{0, 0.95}, {0.5, 0.84}, {0.78, 0.5}, {0.82, 0.08}, {0.66, -0.3},
+	{0.44, -0.6}, {0.34, -1.0}, {0.12, -0.62}, {-0.04, -0.34},
+	{-0.2, -0.46}, {-0.36, -0.76}, {-0.52, -0.42}, {-0.76, -0.08},
 	{-0.82, 0.3}, {-0.66, 0.68}, {-0.36, 0.9},
 }
 
@@ -187,8 +191,11 @@ func smooth(p [][2]float64, n int) [][2]float64 {
 		q := make([][2]float64, 0, 2*len(p))
 		for i := range p {
 			a, b := p[i], p[(i+1)%len(p)]
-			q = append(q, [2]float64{0.75*a[0] + 0.25*b[0], 0.75*a[1] + 0.25*b[1]},
-				[2]float64{0.25*a[0] + 0.75*b[0], 0.25*a[1] + 0.75*b[1]})
+			q = append(q,
+				[2]float64{0.75*a[0] + 0.25*b[0],
+					0.75*a[1] + 0.25*b[1]},
+				[2]float64{0.25*a[0] + 0.75*b[0],
+					0.25*a[1] + 0.75*b[1]})
 		}
 		p = q
 	}
@@ -281,8 +288,10 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 func sugarPixels(key SugarKey) []color.RGBA {
 	const n, s = sugarN, float64(sugarPx)
 	r := s / 2 * 0.86
-	body := make([]bool, n*n)            // what is puffed up: the whole shape, or the rim
-	glass := make([]bool, n*n)           // the pale glass inside an empty one
+	// what is puffed up: the whole shape, or the rim
+	body := make([]bool, n*n)
+	// the pale glass inside an empty one
+	glass := make([]bool, n*n)
 	threads.For(n, func(_, lo, hi int) { // a kernel: rows of its own
 		for y := lo; y < hi; y++ {
 			py := (float64(y) + 0.5) / sugarSS
@@ -292,9 +301,11 @@ func sugarPixels(key SugarKey) []color.RGBA {
 			}
 		}
 	})
-	rim := r * 0.2 * sugarSS // the width of an empty one's rim, the same all round
+	// the width of an empty one's rim, the same all round
+	rim := r * 0.2 * sugarSS
 	if !key.Filled {
-		// the rim is all that lies within its width of the edge; the rest is glass
+		// the rim is all that lies within its width of the edge; the
+		// rest is glass
 		for i, d := range insideDistance(body, n) {
 			if body[i] && d >= rim {
 				body[i], glass[i] = false, true
@@ -357,7 +368,8 @@ func sugarPixels(key SugarKey) []color.RGBA {
 		return Ramp(shades, stops, diffuse), spec
 	}
 
-	pixels := look.BlankPixels(sugarPx, sugarPx, rl.NewColor(key.Colour.R, key.Colour.G, key.Colour.B, 0))
+	pixels := look.BlankPixels(sugarPx, sugarPx,
+		rl.NewColor(key.Colour.R, key.Colour.G, key.Colour.B, 0))
 	threads.For(sugarPx, func(_, lo, hi int) { // a kernel: rows
 		for py := lo; py < hi; py++ {
 			for px := 0; px < sugarPx; px++ {
@@ -369,10 +381,17 @@ func sugarPixels(key SugarKey) []color.RGBA {
 						switch {
 						case glass[i]:
 							c := solid(Light(key.Colour, 0.82), 0.5)
+							// in the dark,
+							// dark glass
 							if key.Night {
-								c = solid(Dark(key.Colour, 0.7), 0.4) // in the dark, dark glass
+								c = solid(Dark(key.Colour, 0.7), 0.4)
 							}
-							sum = rgba{sum.r + c.r, sum.g + c.g, sum.b + c.b, sum.a + c.a}
+							sum = rgba{
+								sum.r + c.r,
+								sum.g + c.g,
+								sum.b + c.b,
+								sum.a + c.a,
+							}
 						case body[i]:
 							gx := (at(x+1, y) - at(x-1, y)) / 2
 							gy := (at(x, y+1) - at(x, y-1)) / 2
@@ -385,7 +404,12 @@ func sugarPixels(key SugarKey) []color.RGBA {
 							for k := range col {
 								col[k] += (1 - col[k]) * (spec*0.85 + back)
 							}
-							sum = rgba{sum.r + col[0], sum.g + col[1], sum.b + col[2], sum.a + 1}
+							sum = rgba{
+								sum.r + col[0],
+								sum.g + col[1],
+								sum.b + col[2],
+								sum.a + 1,
+							}
 						}
 					}
 				}
@@ -393,8 +417,12 @@ func sugarPixels(key SugarKey) []color.RGBA {
 				if a <= 0 {
 					continue
 				}
-				to := func(v float64) uint8 { return uint8(math.Min(255, v/(sugarSS*sugarSS)/a*255+0.5)) }
-				pixels[py*sugarPx+px] = rl.NewColor(to(sum.r), to(sum.g), to(sum.b), uint8(a*255+0.5))
+				to := func(v float64) uint8 {
+					return uint8(math.Min(255,
+						v/(sugarSS*sugarSS)/a*255+0.5))
+				}
+				pixels[py*sugarPx+px] = rl.NewColor(to(sum.r),
+					to(sum.g), to(sum.b), uint8(a*255+0.5))
 			}
 		}
 	})
@@ -488,11 +516,14 @@ func DrawSugar(cx, cy, r float32, key SugarKey, tint rl.Color) {
 	if t.ID == 0 {
 		return // worked out on a thread: drawn when it is done
 	}
-	rl.DrawTexturePro(t, rl.NewRectangle(0, 0, sugarPx, sugarPx), rl.NewRectangle(cx-size/2, cy-size/2, size, size), rl.Vector2{}, 0, tint)
+	rl.DrawTexturePro(t, rl.NewRectangle(0, 0, sugarPx, sugarPx),
+		rl.NewRectangle(cx-size/2, cy-size/2, size, size),
+		rl.Vector2{}, 0, tint)
 }
 
 func DrawSugarHeart(cx, cy, r float32, c rl.Color, filled bool) {
-	DrawSugar(cx, cy, r, SugarKey{Colour: c, Filled: filled, Heart: true}, rl.White)
+	DrawSugar(cx, cy, r,
+		SugarKey{Colour: c, Filled: filled, Heart: true}, rl.White)
 }
 
 func DrawSugarBall(cx, cy, r float32, c rl.Color, filled bool) {
@@ -500,7 +531,9 @@ func DrawSugarBall(cx, cy, r float32, c rl.Color, filled bool) {
 }
 
 func DrawSugarStar(cx, cy, r float32, filled bool) {
-	DrawSugar(cx, cy, r, SugarKey{Colour: look.Star, Filled: filled, Star: true}, rl.White)
+	DrawSugar(cx, cy, r,
+		SugarKey{Colour: look.Star, Filled: filled, Star: true},
+		rl.White)
 }
 
 // DrawSugarBar draws a stick of candy in r: a ball cut in half for its two
@@ -519,9 +552,15 @@ func DrawSugarBar(r rl.Rectangle, c rl.Color) {
 		x := r.X - p
 		r.Height = max(r.Height, r.Width)
 		top, bottom := r.Y-p, r.Y+r.Height+p
-		rl.DrawTexturePro(t, rl.NewRectangle(0, 0, n, half), rl.NewRectangle(x, top, s, s/2), rl.Vector2{}, 0, rl.White)
-		rl.DrawTexturePro(t, rl.NewRectangle(0, half-0.5, n, 1), rl.NewRectangle(x, top+s/2, s, bottom-top-s), rl.Vector2{}, 0, rl.White)
-		rl.DrawTexturePro(t, rl.NewRectangle(0, half, n, half), rl.NewRectangle(x, bottom-s/2, s, s/2), rl.Vector2{}, 0, rl.White)
+		rl.DrawTexturePro(t, rl.NewRectangle(0, 0, n, half),
+			rl.NewRectangle(x, top, s, s/2),
+			rl.Vector2{}, 0, rl.White)
+		rl.DrawTexturePro(t, rl.NewRectangle(0, half-0.5, n, 1),
+			rl.NewRectangle(x, top+s/2, s, bottom-top-s),
+			rl.Vector2{}, 0, rl.White)
+		rl.DrawTexturePro(t, rl.NewRectangle(0, half, n, half),
+			rl.NewRectangle(x, bottom-s/2, s, s/2),
+			rl.Vector2{}, 0, rl.White)
 		return
 	}
 	s := r.Height / 0.86
@@ -529,7 +568,13 @@ func DrawSugarBar(r rl.Rectangle, c rl.Color) {
 	y := r.Y - p
 	r.Width = max(r.Width, r.Height)
 	left, right := r.X-p, r.X+r.Width+p
-	rl.DrawTexturePro(t, rl.NewRectangle(0, 0, half, n), rl.NewRectangle(left, y, s/2, s), rl.Vector2{}, 0, rl.White)
-	rl.DrawTexturePro(t, rl.NewRectangle(half-0.5, 0, 1, n), rl.NewRectangle(left+s/2, y, right-left-s, s), rl.Vector2{}, 0, rl.White)
-	rl.DrawTexturePro(t, rl.NewRectangle(half, 0, half, n), rl.NewRectangle(right-s/2, y, s/2, s), rl.Vector2{}, 0, rl.White)
+	rl.DrawTexturePro(t, rl.NewRectangle(0, 0, half, n),
+		rl.NewRectangle(left, y, s/2, s),
+		rl.Vector2{}, 0, rl.White)
+	rl.DrawTexturePro(t, rl.NewRectangle(half-0.5, 0, 1, n),
+		rl.NewRectangle(left+s/2, y, right-left-s, s),
+		rl.Vector2{}, 0, rl.White)
+	rl.DrawTexturePro(t, rl.NewRectangle(half, 0, half, n),
+		rl.NewRectangle(right-s/2, y, s/2, s),
+		rl.Vector2{}, 0, rl.White)
 }
