@@ -106,10 +106,10 @@ tr + tr td { border-top: 1px solid var(--strek); }
     <tr><td>opningar</td><td class="tal">{{.Opened}}</td></tr></table>
 </section>
 <section>
-  <h2>Eining</h2>
+  <h2>Gjestedagar per eining</h2>
   <table>{{range .Devices}}<tr><td>{{.Name}}</td>{{/**/ -}}
     <td class="tal">{{.Share.All}}</td></tr>{{end}}</table>
-  {{if .From}}<h3>Frå</h3><table>{{range .From}}<tr><td>{{.Name}}</td>{{/**/ -}}
+  {{if .From}}<h3>Opningar frå</h3><table>{{range .From}}<tr><td>{{.Name}}</td>{{/**/ -}}
     <td class="tal">{{.Share.All}}</td></tr>{{end}}</table>{{end}}
 </section>
 </div>
