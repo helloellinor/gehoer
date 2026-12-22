@@ -132,12 +132,11 @@ func hardest(answers map[string][]answer) []difficulty {
 	return out
 }
 
-// byInterval counts one player's answers for each of the intervals told
-// apart by ear.
+// byInterval counts one player's answers for each of the intervals.
 func byInterval(list []answer) map[int]*share {
 	out := map[int]*share{}
 	for _, a := range list {
-		if a.Kind != kindInterval || a.Shape >= len(intervalNames) {
+		if a.Kind != kindInterval {
 			continue
 		}
 		if out[a.Shape] == nil {

@@ -219,9 +219,10 @@ tr + tr td { border-top: 1px solid var(--strek); }
   {{if .Matrix}}{{$most := largest .Matrix}}{{$header := .Header}}
   <h3>Høyrd → svara</h3>
   <div class="rull"><table class="matrise">
-    <tr><th></th>{{range .Header}}<th>{{.}}</th>{{end}}</tr>
-    {{range $i, $line := .Matrix}}<tr>{{/**/ -}}
-      <th class="rad">{{index $header $i}}</th>
+    <tr><th></th>{{range .Header}}{{/**/ -}}
+      <th title="{{.Name}}">{{.Short}}</th>{{end}}</tr>
+    {{range $i, $line := .Matrix}}<tr>{{with index $header $i}}{{/**/ -}}
+      <th class="rad" title="{{.Name}}">{{.Short}}</th>{{end}}
       {{range $line}}<td style="background:{{heat . $most}}">{{/**/ -}}
         {{if .}}{{.}}{{end}}</td>{{end}}</tr>{{end}}
   </table></div>

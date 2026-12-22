@@ -13,6 +13,8 @@ import (
 	"maps"
 	"slices"
 	"time"
+
+	"gehoer/internal/drill"
 )
 
 // analysis is all that is counted from the logs.
@@ -52,15 +54,18 @@ type kindStats struct {
 	Name   string
 	Share  share
 	Shapes []*shapeStats // by the shape's number, unasked ones too
-	// Matrix is the grid of mix-ups, [heard][answered], for the twelve
-	// intervals told apart by ear. nil when none of them was mixed up,
-	// and for the other kinds, which have MixUps shown instead.
+	// Matrix is the grid of mix-ups, [heard][answered], for the
+	// intervals. nil when none of them was mixed up, and for the other
+	// kinds, which have MixUps shown instead.
 	Matrix [][]int
-	Header []string // of the grid, both ways
-	MixUps []mixUp  // the most common, at most mixUpsKept
+	Header []gridName // of the grid, both ways
+	MixUps []mixUp    // the most common, at most mixUpsKept
 
 	wrong map[confusion]int // every wrong answer
 }
+
+// gridName is an interval at the edge of the grid: v6, vesle sekst.
+type gridName struct{ Short, Name string }
 
 // shapeStats is what is known of one shape (vesle sekst, say).
 type shapeStats struct {
@@ -236,8 +241,7 @@ func (t *tally) kindList() []*kindStats {
 		}
 		k.MixUps = commonMixUps(kind, k.wrong)
 		if kind == kindInterval {
-			k.Matrix = grid(k.wrong)
-			k.Header = intervalShort
+			k.Matrix, k.Header = grid(k.wrong)
 		}
 		out = append(out, k)
 	}
@@ -268,22 +272,35 @@ func commonMixUps(kind int, wrong map[confusion]int) []mixUp {
 }
 
 // grid lays the wrong answers out with what was heard down the side and
-// what was answered along the top. It is nil when there is nothing to
-// lay out.
-func grid(wrong map[confusion]int) [][]int {
-	size := len(intervalNames)
-	var out [][]int
-	for c, n := range wrong {
-		if c.heard >= size || c.answered >= size {
-			continue
-		}
-		if out == nil {
-			out = make([][]int, size)
-			for i := range out {
-				out[i] = make([]int, size)
-			}
-		}
-		out[c.heard][c.answered] = n
+// what was answered along the top, and gives the intervals in it. The
+// twelve told apart by ear are always there. The others, augmented and
+// diminished, are only there when they are mixed up, for with all of them
+// the grid would be mostly empty. It is nil when there is nothing to lay
+// out.
+func grid(wrong map[confusion]int) ([][]int, []gridName) {
+	if len(wrong) == 0 {
+		return nil, nil
 	}
-	return out
+	mixedUp := map[int]bool{}
+	for c := range wrong {
+		mixedUp[c.heard], mixedUp[c.answered] = true, true
+	}
+	var shapes []int
+	var names []gridName
+	for shape, name := range intervalNames {
+		if shape < drill.Heard || mixedUp[shape] {
+			shapes = append(shapes, shape)
+			names = append(names,
+				gridName{intervalShort[shape], name})
+		}
+	}
+	var out [][]int
+	for _, heard := range shapes {
+		var line []int
+		for _, answered := range shapes {
+			line = append(line, wrong[confusion{heard, answered}])
+		}
+		out = append(out, line)
+	}
+	return out, names
 }
