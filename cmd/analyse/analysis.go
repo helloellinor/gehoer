@@ -108,7 +108,9 @@ func analyse(player string, l logs) *analysis {
 		Replays:   t.replays.rows("0", "1", "2+"),
 		Sources:   t.sources.rows(append(sources, other)...),
 		Devices:   t.devices.rows(append(devices, other)...),
-		Unread:    l.unread,
+	}
+	for _, lines := range l.unread {
+		out.Unread += lines
 	}
 	for _, d := range t.days.rows() { // the alphabet is the calendar
 		out.Days = append(out.Days, dayShare{d.Name, d.Share})

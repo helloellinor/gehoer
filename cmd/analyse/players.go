@@ -64,13 +64,16 @@ type player struct {
 }
 
 // listPlayers is every player, the one who played last first, and those
-// who never did by name. answers are those of all of them.
-func (s *store) listPlayers(answers map[string][]answer) []player {
+// who never did by name. l is the logs of all of them.
+func (s *store) listPlayers(l logs) []player {
 	now := time.Now()
 	var out []player
 	for _, name := range s.allPlayers() {
+		if l.gotAccount[name] {
+			continue // is there already, as the account
+		}
 		p := s.player(name, now)
-		p.count(answers[name])
+		p.count(l.answers[name])
 		out = append(out, p)
 	}
 	slices.SortFunc(out, func(a, b player) int {

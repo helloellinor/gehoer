@@ -83,7 +83,7 @@ func TestReadsPackedLogs(t *testing.T) {
 	if k := len(got.answers[guest]); k < n/2 || k == n {
 		t.Errorf("one piece damaged: %d answers of %d", k, n)
 	}
-	if got.unread != 2 {
-		t.Errorf("a damaged piece in each log: %d unread", got.unread)
+	if n := got.unread[guest]; n != 2 {
+		t.Errorf("a damaged piece in each log: %d unread", n)
 	}
 }

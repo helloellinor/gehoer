@@ -57,7 +57,7 @@ func (s site) pageData(player string) pageData {
 	if player != "" {
 		return out
 	}
-	out.Players = s.store.listPlayers(l.answers)
+	out.Players = s.store.listPlayers(l)
 	for _, p := range out.Players {
 		if p.Streak > 0 {
 			out.WithStreak++
