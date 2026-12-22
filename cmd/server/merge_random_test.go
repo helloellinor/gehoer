@@ -30,6 +30,8 @@ type player struct {
 	answers  []string
 	bonus    []string
 	settings map[string]any
+	old      bool      // goes by UTC, wherever the player is
+	last     time.Time // last played, on the player's clock
 }
 
 func newPlayer(r *rand.Rand) *player {
@@ -68,16 +70,22 @@ func (p *player) copy() *player {
 	return &c
 }
 
-// play plays some answers from at on, the first of them right. repair
-// lets a broken streak be made good by playing much (CatchUpDays).
+// play plays some answers from at on, the first of them right, where the
+// clock is at's. repair lets a broken streak be made good by playing
+// much (CatchUpDays).
 func (p *player) play(at time.Time, repair bool) {
-	was := drill.Now
-	defer func() { drill.Now = was }()
+	now, offset := drill.Now, drill.UTCOffset
+	defer func() { drill.Now, drill.UTCOffset = now, offset }()
+	place := at.Location()
+	if p.old {
+		at = at.UTC()
+	}
 	scheduler := fsrs.NewFSRS(fsrs.DefaultParam())
 	g := &p.progress
 	for i := range 1 + p.r.IntN(6) {
 		at = at.Add(time.Duration(1 + p.r.IntN(9e10)))
-		drill.Now = func() time.Time { return at }
+		p.last = at.In(place)
+		setClock(at, at.Location())
 		g.RollDay()
 		shape, chosen := p.r.IntN(12), p.r.IntN(12)
 		if i == 0 || p.r.IntN(3) > 0 {
@@ -93,6 +101,7 @@ func (p *player) play(at time.Time, repair bool) {
 		if chosen != shape {
 			continue
 		}
+		g.RightAt(at)
 		g.XP += pointsPerRight + p.r.IntN(200)
 		g.GoalDone++
 		if !g.PlayedToday() {
@@ -149,29 +158,85 @@ func (p *player) document(t *testing.T) []byte {
 	})
 }
 
+// life is when and where a made-up player plays.
+type life struct {
+	r       *rand.Rand
+	at      time.Time // on the clock of the place
+	places  []*time.Location
+	travels bool
+}
+
+// newLife begins in one of several zones, some days before the clocks
+// are moved, in spring or autumn, or in December.
+func newLife(t *testing.T, r *rand.Rand, travels bool) *life {
+	t.Helper()
+	l := &life{r: r, travels: travels}
+	for _, name := range []string{oslo, newYork, auckland, kolkata} {
+		l.places = append(l.places, zone(t, name))
+	}
+	starts := []time.Time{morning,
+		time.Date(2026, 3, 24, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC)}
+	y, m, d := starts[r.IntN(len(starts))].Date()
+	hour, minute := l.clock()
+	l.at = time.Date(y, m, d, hour, minute, 0, 0,
+		l.places[r.IntN(len(l.places))])
+	return l
+}
+
+// clock is a time of day: just past midnight, morning or evening.
+func (l *life) clock() (hour, minute int) {
+	c := [][2]int{{0, 10}, {0, 50}, {8, 0}, {20, 0}}[l.r.IntN(4)]
+	return c[0], c[1]
+}
+
+// next is most often the next date, now and then the one after, and now
+// and then in another place.
+func (l *life) next() {
+	place := l.at.Location()
+	if l.travels && l.r.IntN(4) == 0 {
+		place = l.places[l.r.IntN(len(l.places))]
+	}
+	y, m, d := l.at.Date()
+	hour, minute := l.clock()
+	at := time.Date(y, m, d+1+l.r.IntN(5)/3, hour, minute, 0, 0, place)
+	for !at.After(l.at.Add(3 * time.Hour)) { // all three have played
+		at = at.AddDate(0, 0, 1)
+	}
+	l.at = at
+}
+
+// atHome is whether the player of this seed stays in one place, with
+// new games alone. The others travel, and some of their games are old.
+func atHome(seed uint64) bool { return seed%3 == 0 }
+
 // apart makes a player's three devices, played on apart for some days,
 // each with one setting changed, and what they last knew in common.
 func apart(t *testing.T, seed uint64,
 	repair bool) ([]*player, *lastSync) {
 	r := rand.New(rand.NewPCG(seed, 1))
 	first := newPlayer(r)
-	day := morning
-	// most often the next day, now and then the one after
-	next := func() { day = day.AddDate(0, 0, 1+r.IntN(5)/3) }
+	life := newLife(t, r, !atHome(seed))
+	first.last = life.at
+	first.old = !atHome(seed) && r.IntN(2) == 0
 	for range r.IntN(8) {
-		first.play(day, repair)
-		next()
+		first.play(life.at, repair)
+		life.next()
 	}
 	known := &lastSync{name: "Ola", progress: first.progressFile(t)}
 	devices := []*player{first.copy(), first.copy(), first.copy()}
+	for _, p := range devices {
+		// an old game may be made new, and never the other way
+		p.old = first.old && r.IntN(2) == 0
+	}
 	for range r.IntN(10) {
 		for i, p := range devices {
 			if r.IntN(2) == 0 {
-				hour := time.Duration(i) * time.Hour
-				p.play(day.Add(hour), repair)
+				after := time.Duration(i) * 20 * time.Minute
+				p.play(life.at.Add(after), repair)
 			}
 		}
-		next()
+		life.next()
 	}
 	devices[0].settings["voiceOff"] = true
 	devices[1].settings["lang"] = "en"
@@ -179,8 +244,10 @@ func apart(t *testing.T, seed uint64,
 	return devices, known
 }
 
-// seeds is how many players are made. 300 passed when this was written;
-// fewer are enough to tell when a rule is broken, and quicker.
+// seeds is how many players are made. 1500 passed when the clocks and
+// journeys were added; fewer are enough to tell when a rule is broken,
+// and quicker. One that is rare may need the 1500: try it by hand when
+// the rules for the streak are changed.
 const seeds = 50
 
 // Two devices: either order gives the same, merging again changes
@@ -206,6 +273,7 @@ func checkTwo(t *testing.T, seed uint64, a, b *player,
 	sameLines(t, seed, files[answersKey], a.answers, b.answers)
 	sameLines(t, seed, files[bonusKey], a.bonus, b.bonus)
 
+	checkStreak(t, seed, got, a, b)
 	m := gameProgress(t, files)
 	for _, p := range []*player{a, b} {
 		g := &p.progress
@@ -280,7 +348,11 @@ func gameProgress(t *testing.T, files map[string]string) *drill.Progress {
 func TestThreeDevices(t *testing.T) {
 	for seed := range uint64(seeds) {
 		devices, known := apart(t, seed, false)
-		sameInAnyOrder(t, seed, devices, known)
+		got := sameInAnyOrder(t, seed, devices, known)
+		checkStreak(t, seed, got, devices...)
+		if atHome(seed) {
+			checkExact(t, seed, got)
+		}
 	}
 }
 

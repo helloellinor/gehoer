@@ -53,9 +53,9 @@ type Progress struct {
 	// asked every frame, and dates are not read anew each time
 	missedFrom, missedTo string
 	missed               int
-	// when the last right answer was given, with the offset of the
-	// clock it was given by (RightAt)
-	lastRight time.Time
+	// when the last right answers were given, each with the offset of
+	// the clock it was given by (RightAt)
+	lastRight []time.Time
 }
 
 // SystemBokmal tells whether the phone, computer or browser is set to
@@ -228,16 +228,24 @@ const HeadStart = 3
 // player left, or of UTC, which the browser and Android went by until
 // 2026-12-22. They are first set right by today's clock (moveDays), so
 // that no streak breaks for that.
+//
+// A streak may lapse on a day that has begun already: the server joins
+// the days of two devices, and leaves it to the game to judge whether
+// the streak still goes on, since only the game knows the player's clock
+// (cmd/server/mergestreak.go). The goal then goes on.
 func (p *Progress) RollDay() {
 	now := Today()
-	if p.GoalDay == now {
+	begun := p.GoalDay == now
+	if begun && !p.lapsed(now) {
 		return
 	}
 	if p.moveDays(now) {
 		p.Save()
 		return
 	}
-	p.GoalDay, p.GoalDone = now, HeadStart
+	if !begun {
+		p.GoalDay, p.GoalDone = now, HeadStart
+	}
 	last := p.StreakLast
 	if last == "" || last == now || last == dayBefore(now) {
 		p.Save()
@@ -250,10 +258,40 @@ func (p *Progress) RollDay() {
 	p.Save()
 }
 
-// RightAt tells the progress when a right answer was given: each one as
-// it comes, and the last one in the log when the game starts. It is
-// not saved, since the log has it.
-func (p *Progress) RightAt(t time.Time) { p.lastRight = t }
+// lapsed reports whether a streak is counted as going on, though it was
+// last kept before yesterday.
+func (p *Progress) lapsed(today string) bool {
+	return p.StreakDays > 0 && p.StreakLast < today &&
+		p.StreakLast < dayBefore(today)
+}
+
+// RightAt tells the progress when right answers were given: each one as
+// it comes, and the last ones in the log when the game starts. They are
+// not saved, since the log has them.
+func (p *Progress) RightAt(times ...time.Time) {
+	for _, t := range times {
+		p.lastRight = LastByClock(p.lastRight, t)
+	}
+}
+
+// noDayMissed reports whether the streak goes on though its last day is
+// before yesterday, by any of the last answers.
+//
+// Key signatures and whole and half steps are not logged, so the
+// streak's last day may be later than the last answer's. It is taken to
+// be of the same clock, and that to be UTC (the zero time's) when there
+// is no answer in the log.
+func (p *Progress) noDayMissed() bool {
+	var last time.Time
+	now := Now()
+	for _, t := range p.lastRight {
+		if NoDayMissed(t.Format(time.DateOnly), t, now) {
+			return true
+		}
+		last = t
+	}
+	return NoDayMissed(p.StreakLast, last, now)
+}
 
 // moveDays sets the days kept by another clock right by today's. It
 // reports whether today has begun already, by that other clock: its
@@ -287,25 +325,6 @@ func (p *Progress) moveDays(today string) bool {
 		p.StreakLast = yesterday
 	}
 	return false
-}
-
-// noDayMissed reports whether the streak goes on though its last day is
-// before yesterday. Two things say so:
-//
-//   - the last right answer was given yesterday, whatever date it got:
-//     half past midnight on Tuesday in Norway was Monday in UTC;
-//   - on the clock of that answer no day has gone by. Flying from New
-//     York on Monday evening, the player lands in Auckland on
-//     Wednesday, and had no Tuesday to play on.
-//
-// With no answer in the log the clock is taken to be UTC (the zero time
-// is): key signatures and whole and half steps are not logged.
-func (p *Progress) noDayMissed() bool {
-	if DayOf(p.lastRight) >= dayBefore(Today()) {
-		return true
-	}
-	there := Now().In(p.lastRight.Location()).Format(time.DateOnly)
-	return p.StreakLast >= dayBefore(there)
 }
 
 // PlayedToday reports whether the streak has been kept today.

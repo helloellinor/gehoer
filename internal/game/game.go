@@ -270,9 +270,9 @@ func New(p Platform) *Game {
 	buzzOff = g.Progress.BuzzOff // the setting, from last time
 	drill.BuildShapes()
 	g.Cards = drill.LoadCards()
-	var lastRight time.Time
+	var lastRight []time.Time
 	g.mastery, g.DayBegan, lastRight = loadMastery(g.Cards)
-	g.Progress.RightAt(lastRight)
+	g.Progress.RightAt(lastRight...)
 	g.Programs = drill.BuildPrograms()
 	g.Groups = drill.BuildGroups(g.Programs)
 	g.HomeGroup = -1

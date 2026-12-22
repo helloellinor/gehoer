@@ -156,10 +156,9 @@ func medalKey(k drill.Kind, shape int, bass bool) string {
 // own (its roots lie under middle c), so they come up in gjentaking too.
 // began is when today's first answer was given, zero when none was: the
 // reminder rings at that time of day (reminder.go). lastRight is when the
-// last right answer was given, for the streak (drill.Progress.RightAt),
-// zero when there is none.
+// last right answers were given, for the streak (drill.Progress.RightAt).
 func loadMastery(c *drill.CardStore) (out map[string]*mastery,
-	began, lastRight time.Time) {
+	began time.Time, lastRight []time.Time) {
 	out = map[string]*mastery{}
 	today := drill.DayOf(drill.Now())
 	added := false
@@ -185,7 +184,8 @@ func loadMastery(c *drill.CardStore) (out map[string]*mastery,
 			began = drill.Local(r.Time)
 		}
 		if r.Shape == r.Chosen {
-			lastRight = r.Time // the log's lines are in order
+			// the log's lines are in order
+			lastRight = drill.LastByClock(lastRight, r.Time)
 		}
 		if r.Root < 28 && r.Source != "repetisjon" && r.Style >= 0 &&
 			r.Style < int(drill.StyleCount) {
