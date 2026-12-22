@@ -522,8 +522,8 @@ func DrawSugar(cx, cy, r float32, key SugarKey, tint rl.Color) {
 }
 
 func DrawSugarHeart(cx, cy, r float32, c rl.Color, filled bool) {
-	DrawSugar(cx, cy, r,
-		SugarKey{Colour: c, Filled: filled, Heart: true}, rl.White)
+	key := SugarKey{Colour: c, Filled: filled, Heart: true}
+	DrawSugar(cx, cy, r, key, rl.White)
 }
 
 func DrawSugarBall(cx, cy, r float32, c rl.Color, filled bool) {
@@ -531,9 +531,8 @@ func DrawSugarBall(cx, cy, r float32, c rl.Color, filled bool) {
 }
 
 func DrawSugarStar(cx, cy, r float32, filled bool) {
-	DrawSugar(cx, cy, r,
-		SugarKey{Colour: look.Star, Filled: filled, Star: true},
-		rl.White)
+	key := SugarKey{Colour: look.Star, Filled: filled, Star: true}
+	DrawSugar(cx, cy, r, key, rl.White)
 }
 
 // DrawSugarBar draws a stick of candy in r: a ball cut in half for its two

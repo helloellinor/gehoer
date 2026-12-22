@@ -412,9 +412,11 @@ func lagFramlegg(spelar string, a *Analyse, feil map[[2]int]int,
 	}
 	for p, n := range samla {
 		if n >= 2 {
-			fr.Kontrast = append(fr.Kontrast, Par{p[0], p[1],
-				formNamn(0, p[0]) + " – " + formNamn(0, p[1]),
-				n})
+			namn := formNamn(0, p[0]) + " – " + formNamn(0, p[1])
+			fr.Kontrast = append(fr.Kontrast, Par{
+				Spurt: p[0], Svara: p[1],
+				Namn: namn, Gonger: n,
+			})
 		}
 	}
 	sort.Slice(fr.Kontrast, func(i, j int) bool {

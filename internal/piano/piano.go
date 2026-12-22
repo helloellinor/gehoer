@@ -165,62 +165,111 @@ func CaseCorners(n int) []rl.Vector3 {
 	return pts
 }
 
+// trialHeight is the height in pixels of the surface the camera is tried
+// out on. Only the surface's shape matters, not its size.
+const trialHeight = 1000
+
+// onScreen is the smallest box round the piano of n octaves, case and
+// all, as cam shows it on a surface w pixels wide and trialHeight high:
+// left, top, right and bottom.
+func onScreen(cam rl.Camera3D, n int, w int32) (x0, y0, x1, y1 float32) {
+	// from a box turned inside out, which the first corner sets right
+	x0, y0 = math.MaxFloat32, math.MaxFloat32
+	x1, y1 = -math.MaxFloat32, -math.MaxFloat32
+	for _, corner := range CaseCorners(n) {
+		p := rl.GetWorldToScreenEx(corner, cam, w, trialHeight)
+		x0, y0 = min(x0, p.X), min(y0, p.Y)
+		x1, y1 = max(x1, p.X), max(y1, p.Y)
+	}
+	return x0, y0, x1, y1
+}
+
+// A viewpoint is what stays the same while the camera is moved about to
+// find its place (findCamera): how it is turned, its lens, and what it is
+// to show.
+type viewpoint struct {
+	octaves int
+	width   int32 // the trial surface's, in pixels
+	// how much the lens takes in from top to bottom, in degrees
+	fovy float32
+	// from what the camera looks at towards the eye
+	back rl.Vector3
+	// up on the screen, in the world
+	up rl.Vector3
+}
+
+// camera looks at target from distance away.
+func (v *viewpoint) camera(target rl.Vector3, distance float32) rl.Camera3D {
+	eye := rl.Vector3Add(target, rl.Vector3Scale(v.back, distance))
+	return rl.Camera3D{
+		Position:   eye,
+		Target:     target,
+		Up:         rl.NewVector3(0, 1, 0),
+		Fovy:       v.fovy,
+		Projection: rl.CameraPerspective,
+	}
+}
+
+// fits tells whether cam shows the whole piano, with a pixel to spare.
+func (v *viewpoint) fits(cam rl.Camera3D) bool {
+	x0, y0, x1, y1 := onScreen(cam, v.octaves, v.width)
+	return x0 >= 1 && y0 >= 1 &&
+		x1 <= float32(v.width)-1 && y1 <= trialHeight-1
+}
+
+// nearest is the shortest distance from target at which the whole piano
+// fits. It is searched for by halving: the piano fits from far and not
+// from near, and the point midway takes the place of one of them, till
+// they meet.
+func (v *viewpoint) nearest(target rl.Vector3) float32 {
+	near, far := float32(1), float32(2000)
+	for range 40 {
+		midway := (near + far) / 2
+		if v.fits(v.camera(target, midway)) {
+			far = midway
+		} else {
+			near = midway
+		}
+	}
+	return far
+}
+
+// centred is target moved up or down the screen, so that the piano seen
+// from distance lies as far from the top as from the bottom.
+func (v *viewpoint) centred(target rl.Vector3, distance float32) rl.Vector3 {
+	_, top, _, bottom := onScreen(v.camera(target, distance),
+		v.octaves, v.width)
+	// how much of the world a pixel covers, that far off
+	halfLens := float64(v.fovy) / 2 * math.Pi / 180
+	perPixel := 2 * distance * float32(math.Tan(halfLens)) / trialHeight
+	move := (trialHeight/2 - (top+bottom)/2) * perPixel
+	return rl.Vector3Add(target, rl.Vector3Scale(v.up, move))
+}
+
 // findCamera sets the camera elevation degrees above the keys, with a
 // lens of fovy degrees, and moves it in until the piano just fits.
 func findCamera(aspect float32, elevation float64, fovy float32) rl.Camera3D {
 	n := Octaves(aspect)
-	const H = 1000
-	W := int32(H * aspect)
-	el := elevation * math.Pi / 180
-	// from the target to the eye
-	back := rl.NewVector3(0, float32(math.Sin(el)), float32(math.Cos(el)))
-	// up on the screen, in the world
-	up := rl.NewVector3(0, float32(math.Cos(el)), -float32(math.Sin(el)))
+	angle := elevation * math.Pi / 180
+	sin, cos := float32(math.Sin(angle)), float32(math.Cos(angle))
+	v := viewpoint{
+		octaves: n,
+		width:   int32(trialHeight * aspect),
+		fovy:    fovy,
+		back:    rl.NewVector3(0, sin, cos),
+		up:      rl.NewVector3(0, cos, -sin),
+	}
+	// from the middle of the piano. How near it can stand and where the
+	// piano's middle is on the screen each change the other a little, so
+	// both are found over again a few times
 	target := rl.NewVector3(CaseWide(n)/2, KeyH/2, -KeyLen/2-0.2)
-	at := func(t rl.Vector3, d float32) rl.Camera3D {
-		return rl.Camera3D{
-			Position:   rl.Vector3Add(t, rl.Vector3Scale(back, d)),
-			Target:     t,
-			Up:         rl.NewVector3(0, 1, 0),
-			Fovy:       fovy,
-			Projection: rl.CameraPerspective,
-		}
-	}
-	// where the piano lands: its box on the surface
-	box := func(cam rl.Camera3D) (x0, y0, x1, y1 float32) {
-		x0, y0, x1, y1 = math.MaxFloat32, math.MaxFloat32,
-			-math.MaxFloat32, -math.MaxFloat32
-		for _, v := range CaseCorners(n) {
-			p := rl.GetWorldToScreenEx(v, cam, W, H)
-			x0, y0, x1, y1 = min(x0, p.X), min(y0, p.Y),
-				max(x1, p.X), max(y1, p.Y)
-		}
-		return
-	}
-	fits := func(cam rl.Camera3D) bool {
-		x0, y0, x1, y1 := box(cam)
-		return x0 >= 1 && y0 >= 1 && x1 <= float32(W)-1 && y1 <= H-1
-	}
-	d := float32(1)
+	distance := float32(1)
 	for range 4 {
-		// as near as it fits
-		lo, hi := float32(1), float32(2000)
-		for range 40 {
-			mid := (lo + hi) / 2
-			if fits(at(target, mid)) {
-				hi = mid
-			} else {
-				lo = mid
-			}
-		}
-		d = hi
-		// then the piano is centred on the surface, up and down
-		_, y0, _, y1 := box(at(target, d))
-		perPixel := 2 * d * float32(math.Tan(float64(fovy)/2*math.Pi/180)) / H
-		target = rl.Vector3Add(target,
-			rl.Vector3Scale(up, (H/2-(y0+y1)/2)*perPixel))
+		distance = v.nearest(target)
+		target = v.centred(target, distance)
 	}
-	return at(target, d*1.01)
+	// a hundredth further off than where it just fits
+	return v.camera(target, distance*1.01)
 }
 
 // BevelBox draws a block whose top edges are bevelled: its sides rise from
@@ -380,8 +429,50 @@ func PressName(k Key, tex rl.RenderTexture2D, top rl.Color, in, depth float32) {
 	cz, w, h := NameAt(k, tex)
 	h *= 0.7 + 0.3*in // it settles in as it comes
 	w *= 0.7 + 0.3*in
-	PressAt(k, tex, cz, w, h, look.Shade(top, 1.22),
-		look.Shade(top, 0.55), look.Shade(top, 0.8), in, depth)
+	c := onLightKey(top)
+	PressAt(k, tex, cz, w, h, c.light, c.dark, c.ink, in, depth)
+}
+
+// nameColors are the colours a name is pressed into a key's top with.
+type nameColors struct {
+	light rl.Color // the lip along the letters' near edges
+	dark  rl.Color // the lip along their far edges
+	ink   rl.Color // the letters, a shade off the key's colour
+	typed rl.Color // the letters typed, in the strongest contrast
+}
+
+// onLightKey are the colours on a key whose top is light: the letters
+// darker than it, and nearly black when typed.
+func onLightKey(top rl.Color) nameColors {
+	return nameColors{
+		light: look.Shade(top, 1.22),
+		dark:  look.Shade(top, 0.55),
+		ink:   look.Shade(top, 0.8),
+		typed: rl.NewColor(30, 30, 30, 255),
+	}
+}
+
+// onDarkKey are the colours on a key whose top is dark: the letters
+// lighter than it, and nearly white when typed.
+func onDarkKey(top rl.Color) nameColors {
+	return nameColors{
+		light: look.Mix(top, rl.White, 0.14),
+		dark:  look.Shade(top, 0.4),
+		ink:   look.Mix(top, rl.White, 0.42),
+		typed: rl.NewColor(245, 243, 238, 255),
+	}
+}
+
+// onKey are the colours on a key by how light its top looks to the eye,
+// which sees green as the lightest and blue as the darkest: 0 for black,
+// 255 for white.
+func onKey(top rl.Color) nameColors {
+	lightness := 0.2126*float32(top.R) + 0.7152*float32(top.G) +
+		0.0722*float32(top.B)
+	if lightness < 140 {
+		return onDarkKey(top)
+	}
+	return onLightKey(top)
 }
 
 // PressLabel presses a key's name into its top just as PressName does the
@@ -391,19 +482,10 @@ func PressName(k Key, tex rl.RenderTexture2D, top rl.Color, in, depth float32) {
 func PressLabel(k Key, tex, filled rl.RenderTexture2D, top rl.Color,
 	depth float32) {
 	cz, w, h := NameAt(k, tex)
-	light, dark, ink, full := look.Shade(top, 1.22),
-		look.Shade(top, 0.55), look.Shade(top, 0.8),
-		rl.NewColor(30, 30, 30, 255)
-	lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) +
-		0.0722*float32(top.B)
-	if lum < 140 {
-		light, dark, ink, full = look.Mix(top, rl.White, 0.14),
-			look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42),
-			rl.NewColor(245, 243, 238, 255)
-	}
-	PressAt(k, tex, cz, w, h, light, dark, ink, 1, depth)
+	c := onKey(top)
+	PressAt(k, tex, cz, w, h, c.light, c.dark, c.ink, 1, depth)
 	if filled.ID != 0 {
-		PressAt(k, filled, cz, w, h, light, dark, full, 1, depth)
+		PressAt(k, filled, cz, w, h, c.light, c.dark, c.typed, 1, depth)
 	}
 }
 
@@ -417,16 +499,7 @@ func PressStack(k Key, letters []rl.RenderTexture2D, typed int,
 		return
 	}
 	room := (k.X1 - k.X0) * 0.85
-	light, dark, ink, full := look.Mix(top, rl.White, 0.14),
-		look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42),
-		rl.NewColor(245, 243, 238, 255)
-	lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) +
-		0.0722*float32(top.B)
-	if lum >= 140 {
-		light, dark, ink, full = look.Shade(top, 1.22),
-			look.Shade(top, 0.55), look.Shade(top, 0.8),
-			rl.NewColor(30, 30, 30, 255)
-	}
+	c := onKey(top)
 	// one height for every letter: the widest one's fitted to the key
 	aspect := float32(0)
 	for _, t := range letters {
@@ -438,11 +511,11 @@ func PressStack(k Key, letters []rl.RenderTexture2D, typed int,
 	for j := len(letters) - 1; j >= 0; j-- {
 		t := letters[j]
 		w := h * float32(t.Texture.Width) / float32(t.Texture.Height)
-		c := ink
+		ink := c.ink
 		if j < typed {
-			c = full
+			ink = c.typed
 		}
-		PressAt(k, t, z, w, h, light, dark, c, 1, depth)
+		PressAt(k, t, z, w, h, c.light, c.dark, ink, 1, depth)
 		z -= line
 	}
 }
@@ -617,15 +690,10 @@ func DrawnFit(r rl.Rectangle) rl.Rectangle {
 	if r.Width <= 0 || r.Height <= 0 {
 		return r
 	}
-	const H = 1000
+	const H = trialHeight
 	W := int32(H * r.Width / r.Height)
-	cam := Camera(float32(W) / H)
-	x0, y0 := float32(math.Inf(1)), float32(math.Inf(1))
-	x1, y1 := float32(math.Inf(-1)), float32(math.Inf(-1))
-	for _, v := range CaseCorners(Octaves(float32(W) / H)) {
-		p := rl.GetWorldToScreenEx(v, cam, W, H)
-		x0, y0, x1, y1 = min(x0, p.X), min(y0, p.Y), max(x1, p.X), max(y1, p.Y)
-	}
+	aspect := float32(W) / H
+	x0, y0, x1, y1 := onScreen(Camera(aspect), Octaves(aspect), W)
 	// what falls outside the view is cut off, and so not drawn
 	x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, float32(W)), min(y1, H)
 	k := r.Height / H

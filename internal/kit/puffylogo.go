@@ -14,9 +14,18 @@ import (
 // light from the top left. In black it becomes glossy, like liquorice:
 // every stroke gets its own shine along its lit side.
 
+// puffed is a picture painted once and kept, and where it is drawn.
 type puffed struct {
 	tex rl.Texture2D
-	at  rl.Rectangle // where the image lies, from the name's (x, baseline)
+	// where the picture lies on the canvas: for the name, reckoned from
+	// its (x, baseline); for a tag, from its corner (DrawCutTag); for
+	// plain shapes, the place itself (drawPuffed)
+	at rl.Rectangle
+}
+
+// whole is all of the picture t, as the part of it to draw.
+func whole(t rl.Texture2D) rl.Rectangle {
+	return rl.NewRectangle(0, 0, float32(t.Width), float32(t.Height))
 }
 
 // logoK is how many image pixels the name is painted with per canvas unit:
@@ -74,17 +83,17 @@ func (g *Kit) puffyLogo(size float32,
 	}
 	// in satin metal (satin.go); color only names the theme now
 	clef := material.MetalPixels(coverOf(func(img *rl.Image) {
+		// painted five times, each a little to the side: bolder
 		for _, d := range []float32{-parts.bold, -parts.bold / 2, 0,
 			parts.bold / 2, parts.bold} {
-			PaintGlyphs(img, g.ClefBig, []rune{0xE050},
-				rl.NewVector2(parts.clef.X+d+dx,
-					parts.clef.Y+dy), parts.clefSize)
+			at := rl.NewVector2(parts.clef.X+d+dx, parts.clef.Y+dy)
+			PaintGlyphs(img, g.ClefBig, []rune{0xE050}, at,
+				parts.clefSize)
 		}
 	}), W, H, space*0.35, smooth, material.HomeMetal)
 	px := material.MetalPixels(coverOf(func(img *rl.Image) {
-		PaintGlyphs(img, g.LogoBig, []rune("ehør"),
-			rl.NewVector2(parts.text.X+dx, parts.text.Y+dy),
-			parts.textSize)
+		at := rl.NewVector2(parts.text.X+dx, parts.text.Y+dy)
+		PaintGlyphs(img, g.LogoBig, []rune("ehør"), at, parts.textSize)
 	}), W, H, space*0.6, smooth, material.HomeMetal)
 	for i, c := range px {
 		// the letters over the clef, by their coverage
