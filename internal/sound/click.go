@@ -92,12 +92,14 @@ func popSamples() []float64 {
 	prev := 0.0
 	for i := range out {
 		t := float64(i) / clickRate
-		// the pop: up from 350 Hz past 1400 in 30 ms, too fast to be a note
+		// the pop: from 350 Hz up towards 1450, at 1165 after 30 ms,
+		// too fast to be a note
 		f := 350 + 1100*(1-math.Exp(-t*45))
 		phase += 2 * math.Pi * f / clickRate
 		attack := math.Min(1, t/0.0015)
 		pop := math.Sin(phase) * attack * math.Exp(-t*32)
-		// the rustle: from 4 kHz up, starting a breath after the pop
+		// the rustle: noise from about 1.1 kHz up, softened at the
+		// top, starting a breath after the pop
 		w := rand.Float64()*2 - 1
 		hp = 0.86 * (hp + w - prev)
 		prev = w
@@ -149,7 +151,9 @@ func twinkleSamples() []float64 {
 			v := 0.0
 			for k, r := range ratios {
 				// the higher partials die sooner
-				v += math.Sin(2*math.Pi*st.f*r*t) * math.Exp(-t*(14+18*float64(k))) / float64(k+1)
+				v += math.Sin(2*math.Pi*st.f*r*t) *
+					math.Exp(-t*(14+18*float64(k))) /
+					float64(k+1)
 			}
 			out[i] += 0.5 * st.gain * attack * v
 		}

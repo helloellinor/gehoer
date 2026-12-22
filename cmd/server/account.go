@@ -97,7 +97,8 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 	}
 	cd, err1 := base64.RawURLEncoding.DecodeString(in.ClientDataJSON)
 	key, err2 := base64.RawURLEncoding.DecodeString(in.Key)
-	if err1 != nil || err2 != nil || s.clientData(cd, "webauthn.create") != nil {
+	if err1 != nil || err2 != nil ||
+		s.clientData(cd, "webauthn.create") != nil {
 		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}

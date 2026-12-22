@@ -36,7 +36,7 @@ var medalRules = [...]struct {
 	colour rl.Color
 }{
 	// the colours: set by satin.go from what each chip averages to
-	menus.MedalBronze: {10, 6, "Bronse", material.Hex(0xa0612e)}, // > 50 %
+	menus.MedalBronze: {10, 6, "Bronse", material.Hex(0xa0612e)}, // 60 %
 	menus.MedalSilver: {20, 16, "Sølv", material.Hex(0x9a9a9c)},  // 80 %
 	menus.MedalGold:   {30, 27, "Gull", material.Hex(0xb38728)},  // 90 %
 }

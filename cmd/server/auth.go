@@ -89,7 +89,8 @@ func (s *server) accountFile(id string) string {
 
 func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		Account        string `json:"konto"` // the user handle the browser was given, base64url
+		// the user handle the browser was given, base64url
+		Account        string `json:"konto"`
 		ID             string `json:"id"`
 		Key            string `json:"key"`
 		Alg            int    `json:"alg"`
@@ -104,7 +105,8 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	}
 	cd, err1 := base64.RawURLEncoding.DecodeString(in.ClientDataJSON)
 	key, err2 := base64.RawURLEncoding.DecodeString(in.Key)
-	if err1 != nil || err2 != nil || s.clientData(cd, "webauthn.create") != nil {
+	if err1 != nil || err2 != nil ||
+		s.clientData(cd, "webauthn.create") != nil {
 		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
@@ -121,7 +123,10 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	if failedRead(w, "whether an account exists", err) {
 		return // it may exist: it must not be written over
 	}
-	acc := account{Credentials: []credential{{in.ID, in.Key, in.Alg}}, Made: time.Now()}
+	acc := account{
+		Credentials: []credential{{in.ID, in.Key, in.Alg}},
+		Made:        time.Now(),
+	}
 	if writeFile(file, acc) != nil {
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
@@ -131,8 +136,9 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		ID                string `json:"id"`
-		Account           string `json:"konto"` // the user handle in the assertion
+		ID string `json:"id"`
+		// the user handle in the assertion
+		Account           string `json:"konto"`
 		ClientDataJSON    string `json:"clientDataJSON"`
 		AuthenticatorData string `json:"authenticatorData"`
 		Signature         string `json:"signature"`
@@ -220,12 +226,14 @@ func verifyAssertion(rpID string, c credential, authData, clientData,
 	return errors.New("underskrifta stemmer ikkje")
 }
 
-// The sign counter (authData[33:37]) is not kept: synced passkeys leave it at 0.
+// The sign counter (authData[33:37]) is not kept: synced passkeys leave
+// it at 0.
 
 // --- codes, for devices without passkeys: sixteen letters and digits in
 // four groups, easy to write down; kept as their hash, naming the account ---
 
-const codeAlphabet = "abcdefghjkmnpqrstuvwxyz23456789" // no 0 o 1 l i: not misread
+// no 0 o 1 l i: not misread
+const codeAlphabet = "abcdefghjkmnpqrstuvwxyz23456789"
 
 func newCodeText() string {
 	b := make([]byte, 16)
@@ -274,8 +282,8 @@ func (s *server) signInCode(w http.ResponseWriter, r *http.Request) {
 	if !readJSON(w, r, &in) {
 		return
 	}
-	if !s.allow(r) {
-		http.Error(w, "too many", http.StatusTooManyRequests) // guessing is slow
+	if !s.allow(r) { // guessing is slow
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
 	accountID, err := os.ReadFile(s.codeFile(in.Code))
@@ -303,7 +311,8 @@ func (s *server) startSession(w http.ResponseWriter, accountID string) {
 func (s *server) newSession(accountID string) string {
 	token := randomID(32)
 	h := sha256.Sum256([]byte(token))
-	if os.WriteFile(filepath.Join(s.dir, "okter", hex.EncodeToString(h[:])), []byte(accountID), 0o600) != nil {
+	file := filepath.Join(s.dir, "okter", hex.EncodeToString(h[:]))
+	if os.WriteFile(file, []byte(accountID), 0o600) != nil {
 		return ""
 	}
 	return token

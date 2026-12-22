@@ -17,7 +17,6 @@ import (
 // The staff of the exercise screen: its notes, the band over the hidden
 // ones, and the glow of the notes as they sound.
 
-// drawStaff writes the first tone, and all the others once the answer is given.
 // staffWidth is the length of the staff: room for the clef and the notes.
 func (g *Game) staffWidth() float32 {
 	const lead = 170
@@ -32,6 +31,8 @@ func (g *Game) staffWidth() float32 {
 	return width
 }
 
+// drawStaff writes the first tone, and all the others once the answer is
+// given.
 func (g *Game) drawStaff() {
 	e := g.Engraver
 	buf := g.Buffer

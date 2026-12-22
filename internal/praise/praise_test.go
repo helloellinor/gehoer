@@ -1,6 +1,9 @@
 package praise
 
-import "testing"
+import (
+	"math"
+	"testing"
+)
 
 func TestSurprise(t *testing.T) {
 	for _, c := range []struct {
@@ -39,6 +42,19 @@ func TestSurprise(t *testing.T) {
 }
 
 const allLuck = jackpotChance + fiveChance + tripleChance + doubleChance
+
+// Luck strikes one right answer in twenty, as the comment over the
+// chances says. It is chosen, not measured: whoever changes a chance
+// should change the comment, and this, on purpose.
+func TestLuckIsOneInTwenty(t *testing.T) {
+	sum := 0.0
+	for _, l := range levels {
+		sum += l.chance
+	}
+	if math.Abs(sum-0.05) > 1e-12 {
+		t.Errorf("the chances add up to %v, want 0.05", sum)
+	}
+}
 
 func TestCombo(t *testing.T) {
 	// ×2 after 3 in a row, ×3 after 6, ×4 after 10, ×5 after 15

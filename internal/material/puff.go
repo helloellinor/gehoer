@@ -99,9 +99,9 @@ func puffLayers(r rl.Rectangle) [3]rl.Rectangle {
 	}
 }
 
-// MetalColours is a polished MetalColours as a gradient top to bottom: bands of light
-// and shade in its own warm tones, as gold, silver and bronze mirror the
-// room; the last is its darkest, for a glyph on it.
+// MetalColours is a polished MetalColours as a gradient top to bottom:
+// bands of light and shade in its own warm tones, as gold, silver and
+// bronze mirror the room; the last is its darkest, for a glyph on it.
 type MetalColours []rl.Color
 
 var (

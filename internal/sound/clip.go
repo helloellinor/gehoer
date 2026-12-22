@@ -76,7 +76,8 @@ func measure(w rl.Wave) (length, onset float64, peak float32) {
 		peak = max(peak, v, -v)
 	}
 	rate := float64(w.SampleRate)
-	return float64(w.FrameCount) / rate, Onset(samples, int(w.Channels), rate), peak
+	return float64(w.FrameCount) / rate,
+		Onset(samples, int(w.Channels), rate), peak
 }
 
 // waveOf makes a Wave of 16 bit mono samples, by way of a WAV file in

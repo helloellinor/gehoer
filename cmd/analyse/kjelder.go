@@ -17,12 +17,14 @@ const kontoMerke = "@"
 
 // lagra er fila lagringa held for ein konto: alle filene spelet har lagra.
 type lagra struct {
-	Lagra time.Time         `json:"lagra"`
-	Namn  string            `json:"namn"` // det spelaren valde på heimesida, eller tomt
+	Lagra time.Time `json:"lagra"`
+	// det spelaren valde på heimesida, eller tomt
+	Namn  string            `json:"namn"`
 	Filer map[string]string `json:"filer"`
 }
 
-// framgang er det analysen treng frå framgang.json i Gehør (progress i game/progress.go).
+// framgang er det analysen treng frå framgang.json i Gehør (progress i
+// game/progress.go).
 type framgang struct {
 	Stars      int    `json:"stars"`
 	XP         int    `json:"xp"`
@@ -207,6 +209,8 @@ func (l *Lager) besok() *Besoksoversyn {
 	for v, n := range fra {
 		o.Fra = append(o.Fra, Rad{v, Del{Alle: n}})
 	}
-	sort.Slice(o.Fra, func(i, j int) bool { return o.Fra[i].Del.Alle > o.Fra[j].Del.Alle })
+	sort.Slice(o.Fra, func(i, j int) bool {
+		return o.Fra[i].Del.Alle > o.Fra[j].Del.Alle
+	})
 	return o
 }

@@ -14,9 +14,12 @@
 //	POST /gehoer-lagring/ny-kode      an account with a code, for devices
 //	                                  without passkeys: the code, a session
 //	POST /gehoer-lagring/kode         the code: a session
-//	GET  /gehoer-lagring/konto        the session's account: its passkeys, whether
-//	                                  it has a code, when progress was last kept
-//	POST /gehoer-lagring/passkey      one more passkey for the session's account
+//	GET  /gehoer-lagring/konto        the session's account: its
+//	                                  passkeys, whether it has a
+//	                                  code, when progress was last
+//	                                  kept
+//	POST /gehoer-lagring/passkey      one more passkey for the
+//	                                  session's account
 //	POST /gehoer-lagring/byt-kode     a new code for the session's account, in
 //	                                  place of any old one: the code
 //	POST /gehoer-lagring/logg-ut      the session ends
@@ -29,9 +32,9 @@
 //	POST /gehoer-lagring/funnel       a session's events, anonymous
 //	                                  (funnel.go; Gehørsanalyse counts
 //	                                  them on its page, «Fråfall»)
-//	GET  /gehoer-lagring/pakka        the version of packed logs read here,
-//	                                  or 0 (packed.go)
 //	GET  /gehoer-lagring/             "ok", for Tilstand
+//	GET  /gehoer-lagring/?pakka       the version of packed logs read here,
+//	                                  or 0 (packed.go)
 //
 // The studio's reader signs in through utfordring, registrer, logg-inn,
 // kode, konto and logg-ut: contract_test.go pins them. Read it first.
@@ -62,7 +65,8 @@ var idRE = regexp.MustCompile(`^[A-Za-z0-9_-]{16,200}$`)
 
 func main() {
 	port := flag.String("port", "8735", "port on 127.0.0.1")
-	dir := flag.String("dir", "data", "where the accounts and progress are kept")
+	dir := flag.String("dir", "data",
+		"where the accounts and progress are kept")
 	analyse := flag.String("analyse", "",
 		"where Gehørsanalyse answers, for a class's teacher")
 	domain := flag.String("domain", os.Getenv("GEHOER_DOMAIN"),
@@ -111,14 +115,15 @@ func main() {
 type server struct {
 	// rpID is the site the passkeys belong to, origin the page that
 	// may use them: the domain the page is served from (-domain)
-	rpID       string
-	origin     string
-	dir        string
-	mu         sync.Mutex
-	hits       map[string][]time.Time // writes by address, the last minute
-	challenges map[string]time.Time   // challenges handed out, by when they lapse
+	rpID   string
+	origin string
+	dir    string
+	mu     sync.Mutex
+	hits   map[string][]time.Time // writes by address, the last minute
+	// challenges handed out, by when they lapse
+	challenges map[string]time.Time
 	// analyse is where Gehørsanalyse answers, for a class's teacher
-	// (klasse.go); "": not asked
+	// (classes.go); "": not asked
 	analyse string
 	// remove deletes a file: os.Remove, but for a test of what is
 	// answered when it fails
@@ -143,6 +148,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Funnel may hand the path on with its mount point or without it
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, pathRoot), "/")
 	switch {
+	case path == "" && r.Method == http.MethodGet &&
+		r.URL.Query().Has("pakka"):
+		s.packedLogs(w)
 	case path == "" && r.Method == http.MethodGet:
 		_, _ = io.WriteString(w, "ok\n") // a health check gone away
 	case path == "utfordring" && r.Method == http.MethodPost:
@@ -171,8 +179,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.putGuest(w, r, strings.TrimPrefix(path, "gjest/"))
 	case path == "funnel" && r.Method == http.MethodPost:
 		s.putFunnel(w, r)
-	case path == "pakka" && r.Method == http.MethodGet:
-		s.packedLogs(w)
 	case s.classRoutes(w, r, path):
 	default:
 		http.Error(w, "unknown", http.StatusNotFound)

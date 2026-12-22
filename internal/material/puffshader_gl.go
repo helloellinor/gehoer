@@ -47,14 +47,21 @@ func drawPuffQuad(d puffDraw) bool {
 	b := d.box(px)
 	rl.BeginShaderMode(puffShader) // what came before is drawn first
 	sizes := [...]int{2, 4, 1, 4, 4, 4, 4}
-	types := [...]rl.ShaderUniformDataType{rl.ShaderUniformVec2, rl.ShaderUniformVec4, rl.ShaderUniformFloat,
-		rl.ShaderUniformVec4, rl.ShaderUniformVec4, rl.ShaderUniformVec4, rl.ShaderUniformVec4}
+	types := [...]rl.ShaderUniformDataType{
+		rl.ShaderUniformVec2, rl.ShaderUniformVec4,
+		rl.ShaderUniformFloat, rl.ShaderUniformVec4,
+		rl.ShaderUniformVec4, rl.ShaderUniformVec4,
+		rl.ShaderUniformVec4,
+	}
 	at := 0
 	for i, n := range sizes {
 		rl.SetShaderValue(puffShader, puffLocs[i], v[at:at+n], types[i])
 		at += n
 	}
-	puffVertices(d.r, b, func(u, v, x, y float32) { rl.TexCoord2f(u, v); rl.Vertex2f(x, y) })
+	puffVertices(d.r, b, func(u, v, x, y float32) {
+		rl.TexCoord2f(u, v)
+		rl.Vertex2f(x, y)
+	})
 	rl.EndShaderMode() // drawn now, while the uniforms are this sticker's
 	return true
 }
