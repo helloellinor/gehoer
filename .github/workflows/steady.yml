@@ -1,0 +1,78 @@
+# Throwaway: is the step with a window steady, and does it fail when it
+# should? Never merged.
+name: Steady
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+env:
+  LIBGL_ALWAYS_SOFTWARE: 1
+
+jobs:
+  window:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        how: [ steady-1, steady-2, steady-3, steady-4, steady-5,
+          no-screen, skipped ]
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+    - name: Packages
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgl1-mesa-dev libxi-dev libxcursor-dev \
+          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
+          xvfb libgl1-mesa-dri
+        echo 'pcm.!default { type null }' > "$RUNNER_TEMP/asound.conf"
+        echo "ALSA_CONFIG_PATH=$RUNNER_TEMP/asound.conf" >> "$GITHUB_ENV"
+
+    - name: Ten times each layout
+      if: startsWith(matrix.how, 'steady')
+      shell: bash
+      env:
+        CI: ""
+      run: |
+        go test -c -o plain.test ./internal/game
+        go test -c -tags touch -o touch.test ./internal/game
+        cd internal/game
+        for i in 1 2 3 4 5 6 7 8 9 10; do
+          for t in plain touch; do
+            s=$(date +%s%N)
+            xvfb-run -a -s "-screen 0 1280x1024x24" \
+              ../../$t.test -test.v > log 2>&1 || {
+                tail -80 log; echo "RUN $i $t FAILED"; exit 1; }
+            ! grep -e '--- SKIP' log
+            grep -q -e '--- PASS: TestTrace ' log
+            echo "RUN $i $t ok $(( ($(date +%s%N) - s) / 1000000 )) ms"
+          done
+        done
+
+    - name: Without a screen
+      if: matrix.how == 'no-screen'
+      shell: bash
+      env:
+        CI: ""
+      run: go test -count=1 ./internal/game 2>&1 | tail -40
+
+    - name: With CI set, so that the tests skip
+      if: matrix.how == 'skipped'
+      shell: bash
+      run: |
+        xvfb-run -a -s "-screen 0 1280x1024x24" \
+          go test -count=1 -v ./internal/game | tee "$RUNNER_TEMP/window"
+        if grep -e '--- SKIP' "$RUNNER_TEMP/window"; then
+          echo "::error::A test was skipped where none may be"
+          exit 1
+        fi
+        grep -q -e '--- PASS: TestTrace ' "$RUNNER_TEMP/window"
