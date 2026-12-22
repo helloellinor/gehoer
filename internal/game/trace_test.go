@@ -34,8 +34,11 @@ package game
 // the reason before the file is written again.
 //
 // The trace needs a window and the sound device, so it is made in
-// TestMain, and TestTrace skips where that has no screen, as in CI. The
-// window is hidden and the sound muted.
+// TestMain. The window is hidden and the sound muted. CI has no screen,
+// so TestTrace skips in the plain run of all tests there; a step of its
+// own then runs this package on a virtual screen, with and without the
+// touch tag, and fails if TestTrace did not pass
+// (.github/workflows/go.yml). It uses the same golden file.
 
 import (
 	"bytes"
@@ -53,6 +56,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/sound"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -80,7 +84,11 @@ under "answered" from when the answer is given.
   sound    a tone to be played; shown: its key is seen going down;
            low: it lies under the octave of the key asked in
   compare  a part of the replay after a wrong answer, and its text
-  say      words flashed, and spoken where there is a recording
+  say      words flashed, as they are spoken
+  voice    a recording of the voice, by its file's name, whether or not
+           its words are flashed; at is when it begins
+  clip     a sound that is no tone and no voice: the knock of a wrong
+           answer, the pop of the confetti
   bonus    the tone to name after a right answer, and until when
   next     when the next question may come by itself, once all is said
   record   the line saved in the log of answers
@@ -127,6 +135,9 @@ type tracer struct {
 	runs int     // how many folders are made
 	now  float64 // the clock, in seconds
 	zero float64 // the moment the times are written from
+	// what the voice shows and what is heard besides the tones, since
+	// it was last written down (takeHeard)
+	heard strings.Builder
 }
 
 // makeTrace plays every question of the trace. It needs a window, so
@@ -162,6 +173,8 @@ func makeTrace() (trace, fault string) {
 	noon := time.Date(2026, time.January, 5, 12, 0, 0, 0, time.UTC)
 	drill.Now = func() time.Time { return noon }
 	luckDraw = func() float64 { return 0.5 } // no luck
+	sound.Heard = tr.hear
+	defer func() { sound.Heard = nil }()
 
 	tr.out.WriteString(traceHead)
 	tr.lessons()
@@ -271,8 +284,7 @@ func (tr *tracer) game() {
 	atLevel(0, 0)(tr.g)
 	tr.out.WriteString(tr.asked())
 	fmt.Fprintf(&tr.out, "deadline at=%s\n", tr.at(tr.g.deadline()))
-	tr.now = tr.g.deadline() + 0.1
-	tr.g.soundSchedule()
+	tr.wait(tr.g.deadline() + 0.1)
 	tr.answered("nothing in time", func(g *Game) {
 		g.timeMovesOn(tr.now)
 	})
@@ -340,7 +352,8 @@ func (tr *tracer) fresh() {
 	g := tr.g
 	g.Voice.Hush()
 	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.schedule, g.juice.popsAt = g.schedule[:0], nil
+	tr.heard.Reset()
 	tr.now = 100
 	tr.zero = tr.now
 	g.Tongue = localization.Nynorsk
@@ -424,12 +437,23 @@ func (tr *tracer) think(right bool) (choice int) {
 	for _, e := range g.schedule {
 		last = max(last, e.at)
 	}
-	tr.now = last + 2.5
-	g.soundSchedule() // the question's tones are played, muted
+	tr.wait(last + 2.5)
 	if right {
 		return g.q.choice
 	}
 	return (g.q.choice + 1) % len(g.lesson.Choices)
+}
+
+// wait lets the clock run from the question until the time given, and
+// writes down what is heard besides its tones. The tones are played,
+// muted.
+func (tr *tracer) wait(until float64) {
+	for ; tr.now < until; tr.now += traceStep {
+		tr.listen()
+	}
+	tr.now = until
+	tr.g.soundSchedule()
+	tr.out.WriteString(tr.takeHeard())
 }
 
 // answer answers the question right or wrong, and writes down what
@@ -492,22 +516,61 @@ func (tr *tracer) sounds() string {
 	return b.String()
 }
 
-// said lets the clock run till the voice has said all it has to say, and
-// writes it down.
+// said lets the clock run till the voice has said all it has to say and
+// the confetti has popped, and gives what was shown and heard.
 func (tr *tracer) said() string {
-	const step = 0.01
 	g := tr.g
-	var b strings.Builder
 	for i := 0; i < 6000 && (g.Voice.Busy(tr.now) ||
-		len(g.Voice.Timed) > 0); i++ {
-		g.Voice.Update(tr.now, func(text string, _ voice.Style,
-			now, _ float64) {
-			fmt.Fprintf(&b, "say at=%s text=%q\n", tr.at(now),
-				text)
-		})
-		tr.now += step
+		len(g.Voice.Timed) > 0 || len(g.juice.popsAt) > 0); i++ {
+		tr.listen()
+		tr.now += traceStep
 	}
-	return b.String()
+	return tr.takeHeard()
+}
+
+// traceStep is how far the clock goes at a time, as from one frame to
+// the next.
+const traceStep = 0.01
+
+// listen does what a frame does for the voice and the confetti's sounds.
+// The words shown are written down here, and what is heard by hear.
+func (tr *tracer) listen() {
+	tr.g.Voice.Update(tr.now, func(text string, _ voice.Style,
+		now, _ float64) {
+		fmt.Fprintf(&tr.heard, "say at=%s text=%q\n", tr.at(now),
+			text)
+	})
+	tr.g.juice.playPops(tr.now)
+}
+
+// hear writes down a clip as the game plays it (sound.Heard): the voice
+// by its recording, so words spoken and not shown are here too.
+func (tr *tracer) hear(c *sound.Clip, delay float64) {
+	at := tr.at(tr.now + delay)
+	if c.Path != "" {
+		name := strings.TrimSuffix(filepath.Base(c.Path), ".mp3")
+		fmt.Fprintf(&tr.heard, "voice at=%s file=%s\n", at, name)
+		return
+	}
+	g, name := tr.g, "UNKNOWN"
+	switch c {
+	case g.Click:
+		name = "knock"
+	case g.Pop:
+		name = "pop"
+	case g.Twinkle:
+		name = "twinkle"
+	case thwockClip:
+		name = "thwock"
+	}
+	fmt.Fprintf(&tr.heard, "clip at=%s name=%s\n", at, name)
+}
+
+// takeHeard gives what is written of the words shown and what was heard,
+// and begins anew.
+func (tr *tracer) takeHeard() string {
+	defer tr.heard.Reset()
+	return tr.heard.String()
 }
 
 // record is the last line of the log of answers, as it was saved, with
