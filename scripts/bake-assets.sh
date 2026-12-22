@@ -11,21 +11,22 @@ cd "$(dirname "$0")/.."
 . scripts/fetch-fonts.sh
 # one bake at a time in this folder, and a mark for those who build
 . scripts/baked.sh
-# the pictures are drawn in windows, and none opens while every display
-# is asleep (or there is none)
-display_awake() {
-	system_profiler SPDisplaysDataType 2>/dev/null | awk '
-		/Online: Yes/ { on++ }
-		/Display Asleep: Yes/ { asleep++ }
-		END { exit on > asleep ? 0 : 1 }' && return
-	echo "The display is asleep, and the pictures are drawn on it." \
-		"Run: caffeinate -u -t 5 && $BAKE" >&2
-	return 1
-}
-display_awake || exit 1
-bake_begins || exit 1
-# and it stays awake till this is done
+# an awake display stays awake till this is done
 caffeinate -d -w $$ &
+
+# The icon first: the clef of the name, puffed, on a staff
+# (internal/dev/icon.go). It is drawn in a window, as the pictures are,
+# and none opens while the display is asleep. The tool says so itself
+# (look.DisplayAsleep), here before any picture is touched.
+mkdir -p build
+ICON=build/icon-$$.png
+go run ./cmd/icon "$ICON" >/dev/null || {
+	echo "To wake the display and bake, run:" \
+		"caffeinate -u -t 5 && $BAKE" >&2
+	exit 1
+}
+mv "$ICON" build/icon-1024.png
+bake_begins || exit 1
 
 # The game's metal, worked out here and built into the program as
 # pictures (internal/look/baked.go): in a browser on a phone each took
@@ -84,8 +85,9 @@ awk -v j="$J" '{
 awk -v j="$J" '{ print j "/" NR "/baked"; print j "/" NR "/out" }' \
 	"$J/jobs" | xargs mkdir -p
 xargs -P "$(sysctl -n hw.ncpu)" -L 1 env < "$J/jobs-in-folders" \
-	>/dev/null 2>&1 || {
-	display_awake || exit 1
+	>/dev/null 2>"$J/errors" || {
+	# what the tools said, each thing once
+	sort -u "$J/errors" | tail -n 5 >&2
 	echo "The pictures could not all be drawn. Run it again: $BAKE" >&2
 	exit 1
 }
@@ -125,6 +127,4 @@ for m in $(seq 23 106); do
 		-ac 1 -codec:a libmp3lame -b:a 112k "$S/$m.mp3"
 done
 
-# the clef of the name, puffed, on a staff (internal/dev/icon.go)
-go run ./cmd/icon build/icon-1024.png
 echo "Baked assets/baked, $S and build/icon-1024.png"
