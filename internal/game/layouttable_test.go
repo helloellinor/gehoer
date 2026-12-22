@@ -286,6 +286,7 @@ func makeTable() (made, fault string) {
 		fmt.Fprintf(&tb.out, "\n==== %s ====\n", now.name)
 		tb.last = map[string]string{}
 		FitScreen()
+		tb.newPlayer()
 		tb.nums("canvas", look.ScreenWidth, look.ScreenHeight)
 		tb.menus()
 		tb.choices()
@@ -294,6 +295,20 @@ func makeTable() (made, fault string) {
 		tb.boards()
 	}
 	return tb.out.String(), ""
+}
+
+// newPlayer gives the game to someone who has never played, so no window's
+// part of the table hangs on what was played in the one before.
+func (tb *table) newPlayer() {
+	// a folder in the game's own, and so removed with it
+	home, err := os.MkdirTemp(os.Getenv("HOME"), "player")
+	if err != nil {
+		panic(err)
+	}
+	os.Setenv("HOME", home)
+	g := tb.g
+	g.Progress, g.Cards = drill.LoadProgress(), drill.LoadCards()
+	g.mastery, g.DayBegan, _ = loadMastery(g.Cards)
 }
 
 // menus are home, the groups' homes, and the pages behind them.
@@ -393,7 +408,10 @@ func (tb *table) modes() {
 		{"answered wrong", (*Game).PreviewFallingWrong},
 		{"the game", (*Game).PreviewGame},
 		{"the game, answered wrong", (*Game).PreviewGameWrong},
-		{"review", (*Game).PreviewReview},
+		{"review", func(g *Game) {
+			g.PreviewRecord() // cards that are due
+			g.PreviewReview()
+		}},
 		{"circle", func(g *Game) { g.PreviewCircle(false) }},
 		{"circle, answered wrong",
 			func(g *Game) { g.PreviewCircle(true) }},
@@ -406,6 +424,9 @@ func (tb *table) modes() {
 // exercise writes down the parts of the exercise screen.
 func (tb *table) exercise() {
 	g := tb.g
+	if g.Screen != commons.ScreenExercise {
+		panic("the scene is not on the exercise screen")
+	}
 	width, area := g.staffRoom()
 	tb.nums("staff's length", width)
 	sb := g.staffBlockAt(width, area)

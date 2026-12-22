@@ -466,25 +466,23 @@ title  53.88 44.53 46.00
 -- the game, answered wrong --
 band  645.76 154.27 84.08 220.00
 -- review --
-staff's length  505.36
-staff's block  347.32 156.00 505.36 208.00
-bottom line, clef  270.53 359.32
-band  627.32 120.53 137.20 220.00
+bottom line, clef  270.53 392.00
+band  642.48 120.53 87.36 220.00
 piano  135.80 363.51 928.41 183.72
 answer 1  53.88 570.00 262.56 56.00
 answer 2  330.44 570.00 262.56 56.00
 answer 3  607.00 570.00 262.56 56.00
 answer 4  883.56 570.00 262.56 56.00
-answer 5  468.72 640.00 262.56 56.00
-flash  347.32 126.53 505.36
+answer 5  330.44 640.00 262.56 56.00
+answer 6  607.00 640.00 262.56 56.00
+flash  380.00 126.53 440.00
 feedback  600.00 121.25
 staff's middle  600.00 230.53
 title's middle  153.25 67.53
-staff's room  347.32 126.53 505.36 208.00
+staff's room  380.00 126.53 440.00 208.00
 staff, piano's height, answers  126.53 187.47 570.00
 status, from, to, middle  825.87 1146.12 68.25
 -- circle --
-staff's length  440.00
 staff's block  53.88 156.00 440.00 208.00
 bottom line, clef  364.27 65.88
 band  333.88 214.27 69.84 220.00
@@ -1022,25 +1020,23 @@ status, from, to, middle  609.72 1226.12 68.25
 -- the game, answered wrong --
 band  685.76 154.27 84.08 220.00
 -- review --
-staff's length  479.84
-staff's block  400.08 156.00 479.84 208.00
-bottom line, clef  270.53 412.08
-band  680.08 120.53 111.68 220.00
+bottom line, clef  270.53 432.00
+band  682.48 120.53 87.36 220.00
 piano  141.80 363.51 996.41 183.72
-answer 1  53.88 570.00 183.71 56.00
-answer 2  251.59 570.00 183.71 56.00
-answer 3  449.29 570.00 183.71 56.00
-answer 4  647.00 570.00 183.71 56.00
-flash  400.08 126.53 479.84
+answer 1  53.88 570.00 282.56 56.00
+answer 2  350.44 570.00 282.56 56.00
+answer 3  647.00 570.00 282.56 56.00
+answer 4  943.56 570.00 282.56 56.00
+answer 5  350.44 640.00 282.56 56.00
+answer 6  647.00 640.00 282.56 56.00
+flash  420.00 126.53 440.00
 feedback  640.00 121.25
 staff's middle  640.00 230.53
 title's middle  153.25 67.53
-staff's room  400.08 126.53 479.84 208.00
+staff's room  420.00 126.53 440.00 208.00
 staff, piano's height, answers  126.53 187.47 570.00
-columns  6.00
-status, from, to, middle  891.03 1226.12 68.25
+status, from, to, middle  905.87 1226.12 68.25
 -- circle --
-staff's length  440.00
 staff's block  53.88 156.00 440.00 208.00
 bottom line, clef  364.27 65.88
 band  333.88 214.27 69.84 220.00
@@ -1058,7 +1054,7 @@ title's middle  416.49 67.53
 circle  640.00 126.53 586.12 395.47
 staff's room  53.88 126.53 440.00 395.47
 staff, piano's height, answers  126.53 150.00 720.00
-columns  4.00
+status, from, to, middle  891.03 1226.12 68.25
 -- circle, answered wrong --
 -- circle, read --
 answer 1  899.45 126.53 67.23 67.23
@@ -1587,10 +1583,26 @@ title  53.88 44.53 46.00
 -- the game, answered wrong --
 band  645.76 154.27 84.08 220.00
 -- review --
-staff's length  479.84
-staff's block  53.88 156.00 479.84 208.00
+bottom line, clef  270.53 392.00
+band  642.48 120.53 87.36 220.00
+piano  135.80 363.51 928.41 183.72
+answer 1  53.88 570.00 262.56 56.00
+answer 2  330.44 570.00 262.56 56.00
+answer 3  607.00 570.00 262.56 56.00
+answer 4  883.56 570.00 262.56 56.00
+answer 5  330.44 640.00 262.56 56.00
+answer 6  607.00 640.00 262.56 56.00
+flash  380.00 126.53 440.00
+feedback  600.00 121.25
+staff's middle  600.00 230.53
+title's middle  153.25 67.53
+staff's room  380.00 126.53 440.00 208.00
+staff, piano's height, answers  126.53 187.47 570.00
+status, from, to, middle  825.87 1146.12 68.25
+-- circle --
+staff's block  53.88 156.00 440.00 208.00
 bottom line, clef  364.27 65.88
-band  333.88 214.27 111.68 220.00
+band  333.88 214.27 69.84 220.00
 piano  135.80 545.15 928.41 151.86
 answer 1  757.39 148.52 67.23 67.23
 answer 2  760.97 249.50 47.54 47.54
@@ -1598,23 +1610,14 @@ answer 3  849.29 198.51 47.54 47.54
 answer 4  697.32 208.59 67.23 67.23
 answer 5  839.45 126.53 67.23 67.23
 answer 6  798.30 212.17 47.54 47.54
-flash  53.88 126.53 479.84
-feedback  293.80 121.25
-staff's middle  293.80 324.27
-title's middle  153.25 67.53
-circle  600.00 126.53 546.12 395.47
-staff's room  53.88 126.53 479.84 395.47
-staff, piano's height, answers  126.53 150.00 720.00
-status, from, to, middle  811.03 1146.12 68.25
--- circle --
-staff's length  440.00
-staff's block  53.88 156.00 440.00 208.00
-band  333.88 214.27 69.84 220.00
 flash  53.88 126.53 440.00
 feedback  273.88 121.25
 staff's middle  273.88 324.27
 title's middle  416.49 67.53
+circle  600.00 126.53 546.12 395.47
 staff's room  53.88 126.53 440.00 395.47
+staff, piano's height, answers  126.53 150.00 720.00
+status, from, to, middle  811.03 1146.12 68.25
 -- circle, answered wrong --
 -- circle, read --
 answer 1  839.45 126.53 67.23 67.23
@@ -2110,9 +2113,26 @@ status, from, to, middle  1729.72 2346.12 68.25
 -- the game, answered wrong --
 band  1245.76 154.27 84.08 220.00
 -- review --
+bottom line, clef  270.53 992.00
+band  1242.48 120.53 87.36 220.00
+piano  700.00 363.51 1000.00 183.72
+answer 1  53.88 570.00 562.56 56.00
+answer 2  630.44 570.00 562.56 56.00
+answer 3  1207.00 570.00 562.56 56.00
+answer 4  1783.56 570.00 562.56 56.00
+answer 5  630.44 640.00 562.56 56.00
+answer 6  1207.00 640.00 562.56 56.00
+flash  980.00 126.53 440.00
+feedback  1200.00 121.25
+staff's middle  1200.00 230.53
+title's middle  153.25 67.53
+staff's room  980.00 126.53 440.00 208.00
+staff, piano's height, answers  126.53 187.47 570.00
+status, from, to, middle  2025.87 2346.12 68.25
+-- circle --
 staff's block  53.88 156.00 440.00 208.00
 bottom line, clef  364.27 65.88
-band  319.64 214.27 84.08 220.00
+band  333.88 214.27 69.84 220.00
 piano  700.00 545.15 1000.00 151.86
 answer 1  1657.39 148.52 67.23 67.23
 answer 2  1660.97 249.50 47.54 47.54
@@ -2123,14 +2143,11 @@ answer 6  1698.30 212.17 47.54 47.54
 flash  53.88 126.53 440.00
 feedback  273.88 121.25
 staff's middle  273.88 324.27
-title's middle  153.25 67.53
+title's middle  416.49 67.53
 circle  1200.00 126.53 1146.12 395.47
 staff's room  53.88 126.53 440.00 395.47
 staff, piano's height, answers  126.53 150.00 720.00
 status, from, to, middle  2011.03 2346.12 68.25
--- circle --
-band  333.88 214.27 69.84 220.00
-title's middle  416.49 67.53
 -- circle, answered wrong --
 -- circle, read --
 answer 1  1739.45 126.53 67.23 67.23
