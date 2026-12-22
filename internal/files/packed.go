@@ -151,10 +151,17 @@ func givePiece(one string, room *int,
 	if !IsPacked(one) {
 		return yield(one, nil)
 	}
+	if *room <= 0 {
+		return yield(one, errPackedTooMuch) // not even tried
+	}
 	lines, err := unpack(one)
 	cost := len(lines) + lineCost*strings.Count(lines, "\n")
 	if err == nil && cost > *room {
+		*room = 0
 		err = errPackedTooMuch
+	}
+	if errors.Is(err, errPackedDamaged) {
+		*room -= partSize // it may have cost as much to find out
 	}
 	if err != nil {
 		return yield(one, err)
@@ -172,9 +179,11 @@ func givePiece(one string, room *int,
 // unpacked is left out, and the program's own log says so.
 func ReadableLines(content string) iter.Seq[string] {
 	return func(yield func(string) bool) {
+		var damaged Damaged
+		defer damaged.Log()
 		for line, err := range LogLines(content) {
 			if err != nil {
-				LogDamaged(line, err)
+				damaged.Add(line, err)
 			} else if !yield(line) {
 				return
 			}
@@ -182,10 +191,30 @@ func ReadableLines(content string) iter.Seq[string] {
 	}
 }
 
-// LogDamaged says in the program's own log that a piece could not be
-// unpacked, and nothing of what it holds.
-func LogDamaged(piece string, err error) {
-	log.Printf("%v (%d characters): set aside", err, len(piece))
+// Damaged counts the pieces of one log that could not be unpacked. They
+// are told of together: a file made with ill will can have a hundred
+// thousand, and would fill the program's own log.
+type Damaged struct {
+	pieces, characters int
+	first              error
+}
+
+// Add counts a piece that LogLines gave with a reason.
+func (d *Damaged) Add(piece string, err error) {
+	if d.pieces == 0 {
+		d.first = err
+	}
+	d.pieces++
+	d.characters += len(piece)
+}
+
+// Log says in the program's own log how many they were and why the first
+// could not be unpacked, and nothing of what they hold.
+func (d *Damaged) Log() {
+	if d.pieces > 0 {
+		log.Printf("%v (pieces set aside: %d, of %d characters)",
+			d.first, d.pieces, d.characters)
+	}
 }
 
 // cutJoined parts what has come to stand on one line because an end is
@@ -201,20 +230,27 @@ func cutJoined(line string) (one, rest string) {
 	}
 	if at > 0 {
 		// a player may have typed the name: then it is whole JSON
-		if json.Valid([]byte(line)) {
+		if len(line) <= longestJSON && json.Valid([]byte(line)) {
 			return line, ""
 		}
 		return line[:at], line[at:]
 	}
-	// neither of these is ever in a whole piece
+	// neither of these is ever in a whole piece. The second is looked
+	// for only before the first: a line may have a hundred thousand of
+	// the one and none of the other
 	end := len(line)
-	for _, next := range []string{"{", packedName} {
-		if i := strings.Index(line[1:], next); i >= 0 {
-			end = min(end, i+1)
+	for _, next := range []string{packedName, "{"} {
+		if i := strings.Index(line[1:end], next); i >= 0 {
+			end = i + 1
 		}
 	}
 	return line[:end], line[end:]
 }
+
+// longestJSON is the longest line that cutJoined tries to read as JSON.
+// The game's are some 200 characters. Without an end to it, a long line
+// made with ill will is read from each of its many cuts.
+const longestJSON = 4 << 10
 
 // PackLines is a log of these lines, packed: in pieces of at most
 // partSize, but for the last lines, which are left as they are for more

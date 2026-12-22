@@ -49,6 +49,7 @@ var (
 	errBothDamaged = errors.New("a file is damaged on both devices")
 	errTooLarge    = errors.New("the merged progress is too large")
 	errNewerFormat = errors.New("a document of a newer format")
+	errTooLong     = errors.New("a log has too many lines to merge")
 )
 
 // documentVersion is the only versjon there has been.
@@ -169,6 +170,9 @@ func addMissing[V any](to, from map[string]V) {
 // mergeFiles merges the files of the server, a, and of the device, b.
 func mergeFiles(a, b map[string]string,
 	known *lastSync) (map[string]string, error) {
+	if anyTooLong(a) || anyTooLong(b) {
+		return nil, errTooLong
+	}
 	fa, fb := readFiles(a), readFiles(b)
 	for name := range fa.damaged {
 		if fb.damaged[name] {
