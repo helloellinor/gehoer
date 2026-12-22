@@ -35,8 +35,12 @@ func main() {
 	adresse := flag.String("adresse", "127.0.0.1:8440", "kvar tenaren lyttar")
 	mappe := flag.String("data", datamappe(), "mappa med loggane")
 	spelar := flag.String("spelar", standardSpelar, "spelaren `hent` skriv til")
-	lagring := flag.String("lagring", "", "datamappa til Gehør-lagringa (på heim: ~/gehoer-lagring/data)")
-	besok := flag.String("besok", "", "besøksloggen frå framfor (på heim: ~/framfor-besok.jsonl)")
+	lagring := flag.String("lagring", "",
+		"datamappa til Gehør-lagringa "+
+			"(på heim: ~/gehoer-lagring/data)")
+	besok := flag.String("besok", "",
+		"besøksloggen frå framfor "+
+			"(på heim: ~/framfor-besok.jsonl)")
 	til := flag.String("til", heim(), "tenaren `hent` sender til")
 	flag.Parse()
 	l := &Lager{mappe: *mappe, lagring: *lagring, besokSti: *besok}
@@ -87,11 +91,15 @@ func datamappe() string {
 func hent(til, spelar string) {
 	conf, _ := os.UserConfigDir()
 	for _, fil := range []string{"svar.jsonl", "bonus.jsonl", "framgang.json"} {
-		if data, err := os.ReadFile(filepath.Join(conf, "gehoer", fil)); err == nil {
+		sti := filepath.Join(conf, "gehoer", fil)
+		if data, err := os.ReadFile(sti); err == nil {
 			send(til, spelar, fil, "mac", data)
 		}
-		data, err := exec.Command(adb(), "exec-out", "run-as", "no.gehoer", "cat", "files/gehoer/"+fil).Output()
-		if err != nil || len(data) == 0 || strings.Contains(string(data), "run-as:") {
+		data, err := exec.Command(adb(), "exec-out",
+			"run-as", "no.gehoer",
+			"cat", "files/gehoer/"+fil).Output()
+		if err != nil || len(data) == 0 ||
+			strings.Contains(string(data), "run-as:") {
 			fmt.Printf("telefon  %-14s ikkje å nå\n", fil)
 			continue
 		}
@@ -100,7 +108,11 @@ func hent(til, spelar string) {
 }
 
 func send(til, spelar, fil, eining string, data []byte) {
-	u := til + "/svar?" + url.Values{"spelar": {spelar}, "fil": {fil}, "eining": {eining}}.Encode()
+	u := til + "/svar?" + url.Values{
+		"spelar": {spelar},
+		"fil":    {fil},
+		"eining": {eining},
+	}.Encode()
 	svar, err := http.Post(u, "application/x-ndjson", bytes.NewReader(data))
 	if err != nil {
 		fmt.Printf("%-8s %-14s feil: %v\n", eining, fil, err)
@@ -108,7 +120,8 @@ func send(til, spelar, fil, eining string, data []byte) {
 	}
 	defer svar.Body.Close()
 	tekst, _ := io.ReadAll(svar.Body)
-	fmt.Printf("%-8s %-14s %s\n", eining, fil, strings.TrimSpace(string(tekst))+" nye")
+	fmt.Printf("%-8s %-14s %s\n", eining, fil,
+		strings.TrimSpace(string(tekst))+" nye")
 }
 
 func tenar(l *Lager, adresse string) {
@@ -117,7 +130,9 @@ func tenar(l *Lager, adresse string) {
 			if n == 0 || maks == 0 {
 				return "transparent"
 			}
-			return fmt.Sprintf("color-mix(in oklab, var(--feil) %d%%, transparent)", 15+85*n/maks)
+			return fmt.Sprintf("color-mix(in oklab, "+
+				"var(--feil) %d%%, transparent)",
+				15+85*n/maks)
 		},
 		"maks": func(m [][]int) int {
 			best := 0
@@ -144,8 +159,13 @@ func tenar(l *Lager, adresse string) {
 		"ikon": func(namn string) template.HTML {
 			n := template.HTMLEscapeString(namn)
 			img := `<img class="ikon" alt="" src="/hus/sukker/` + n + `.png">`
-			if strings.HasSuffix(namn, "-tom") { // tomt glas er mørkt um natta, som i spelet
-				return template.HTML(`<picture><source srcset="/hus/sukker/` + n + `-natt.png" media="(prefers-color-scheme: dark)">` + img + `</picture>`)
+			// tomt glas er mørkt um natta, som i spelet
+			if strings.HasSuffix(namn, "-tom") {
+				const natt = `-natt.png" media="` +
+					`(prefers-color-scheme: dark)">`
+				return template.HTML(`<picture>` +
+					`<source srcset="/hus/sukker/` + n +
+					natt + img + `</picture>`)
 			}
 			return template.HTML(img)
 		},
@@ -162,7 +182,9 @@ func tenar(l *Lager, adresse string) {
 			}
 			return d.Gjester * 100 / maks
 		},
-		"sek": func(ms int) string { return fmt.Sprintf("%.1f", float64(ms)/1000) },
+		"sek": func(ms int) string {
+			return fmt.Sprintf("%.1f", float64(ms)/1000)
+		},
 		"dato": func(a *Analyse) string {
 			if a.Fyrst.IsZero() {
 				return ""
@@ -201,7 +223,8 @@ func tenar(l *Lager, adresse string) {
 		}
 	})
 
-	mux.HandleFunc("GET /framlegg.json", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /framlegg.json", func(w http.ResponseWriter,
+		r *http.Request) {
 		spelar := r.URL.Query().Get("spelar")
 		svar, bonus := l.Les(spelar)
 		fr := Analyser(spelar, svar, bonus, nil).Framlegg
@@ -219,7 +242,8 @@ func tenar(l *Lager, adresse string) {
 	// (lærarsida til Gehør; lagringa spør for læraren,
 	// cmd/server/classes.go): kor mykje eleven har svara og når, kvar slag
 	// med formene sine, og dei fem vanlegaste forvekslingane i kvar.
-	mux.HandleFunc("GET /elev.json", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /elev.json", func(w http.ResponseWriter,
+		r *http.Request) {
 		spelar := r.URL.Query().Get("spelar")
 		if spelar == "" { // aldri alle på éin gong her
 			http.Error(w, "kven?", http.StatusBadRequest)
@@ -281,7 +305,8 @@ func tenar(l *Lager, adresse string) {
 		_ = json.NewEncoder(w).Encode(ut)
 	})
 
-	// POST /svar?spelar=<namn>&fil=svar.jsonl|bonus.jsonl&eining=<mac|telefon|nett>
+	// POST /svar?spelar=<namn>&fil=svar.jsonl|bonus.jsonl
+	//	&eining=<mac|telefon|nett>
 	// med JSON-liner i kroppen. Liner som alt er komne, vert hoppa over.
 	mux.HandleFunc("POST /svar", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
