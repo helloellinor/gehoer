@@ -1,5 +1,3 @@
-//go:build !js
-
 package look
 
 import rl "github.com/gen2brain/raylib-go/raylib"

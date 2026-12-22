@@ -359,7 +359,7 @@ func (g *Game) Run() {
 	if g.intro != nil {
 		g.intro.MarkLoaded()
 	}
-	// sound due or playing: the web page draws every frame (loop_js.go)
+	// sound due or playing: the loop draws every frame (loop.go)
 	look.Busy = func() bool {
 		now := look.Seconds()
 		// the rhythm screen's click goes on as long as it is open,

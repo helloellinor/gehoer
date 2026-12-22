@@ -1,4 +1,4 @@
-//go:build !tinyweb && !js
+//go:build !tinyweb
 
 package sound
 

@@ -1,4 +1,4 @@
-//go:build !js && !tinyweb
+//go:build !tinyweb
 
 package files
 

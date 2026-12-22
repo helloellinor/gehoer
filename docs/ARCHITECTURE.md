@@ -154,8 +154,9 @@ Tools built into the game:
     (timing of each part of a frame, a measuring build: internal/look)
     preview.go     the states cmd/preview draws the game in
 
-A file ending in `_tinyweb.go` is for the browser build with TinyGo,
-`_gl.go` for every other; `_mac.go` and `_touch.go` are the two
+A file ending in `_tinyweb.go` is for the browser build with TinyGo
+(the build tag `tinyweb`; Go's own `js` is not in use), `_gl.go` for
+every other; `_mac.go` and `_touch.go` are the two
 layouts.
 
 ## The other packages
