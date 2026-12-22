@@ -1,8 +1,10 @@
 # A map of the code
 
 Gehør is one Go program. The largest part is the package
-`internal/game` (the screens and the frame); the rest are packages it
-leans on, the program's entry points for each platform, and the web
+`internal/game` (the exercise screens, the frame, and the navigation
+between screens); the home screen and the pages behind it are
+`internal/menus`, the rhythm exercise `internal/rhythm`; the rest are
+packages they lean on, the program's entry points for each platform, and the web
 page round the browser build.
 
 Folders, files, names in the code and comments are in English (the
@@ -85,21 +87,21 @@ lessons, the cards and what is saved: internal/drill):
 
 The screens:
 
-    home.go            the home screen, its header's chip of stars
-                       and streak, and the gear
-    homecards.go       its cards: their layout and texts
     draw.go            the exercise screen
     exercisebuttons.go   the answer and control buttons
     menuheader.go, badges.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
+                       (the home screen's Mac row: internal/menus)
     medals.go          the record medals are won by, counted as
                        answers are given (the page that shows them:
                        internal/menus)
-    menupages.go       the pages behind home (internal/menus): the
-                       frame they and rhythm are drawn in
-                       (menuFrame), and the bridges to them; where
-                       the scrolling lists stand (updateScroll);
-                       Version
+    menupages.go       home and the pages behind it
+                       (internal/menus): the frame they and rhythm
+                       are drawn in (menuFrame, which is also
+                       menus.HomeFrame), and the bridges to them;
+                       where the scrolling lists stand
+                       (updateScroll); the newer version fetched
+                       (updateNewer); Version
     scoreboard.go           the board at the end of a run
 
 Notes, the piano, text:
@@ -161,8 +163,10 @@ layouts.
 From the bottom up: `look` and `material` know nothing of the game;
 `control`, `piano`, `effects`, `kit` and `drill` build on them;
 `commons` holds the state every screen shares, on top of `kit` and
-`drill`; `rhythm`, a screen of its own, and `menus`, the pages
-behind home, build on `commons`; `game` uses them all. `dev` sits above `game`, for the tools in cmd/ only.
+`drill`; `rhythm`, a screen of its own, and `menus`, home and the
+pages behind it, build on `commons`; `game` uses them all and holds
+the navigation between screens. `dev` sits above `game`, for the
+tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
@@ -203,10 +207,23 @@ behind home, build on `commons`; `game` uses them all. `dev` sits above `game`, 
                            page.go      Page, and Frame: what the
                                         game provides round it
                            It imports nothing of game.
-    internal/menus         the pages behind home, drawn; where they
-                           lead stays in game (screens.go):
+    internal/menus         the home screen and the pages behind it,
+                           drawn; where they lead stays in game
+                           (screens.go):
                            frame.go     Frame: what the game provides
                                         round a page
+                           home.go      the home screen (Home): the
+                                        name on its staff, the chip
+                                        of stars and streak, the
+                                        gear; HomeFrame, what it
+                                        needs of the game besides
+                           homecards.go   its cards (Buttons, Kind):
+                                        their layout and texts
+                           machome.go   the Mac's row of gear, streak
+                                        and stars (MacGlyph, MacGap)
+                           newversion.go   the button for a newer
+                                        version (NewerPressed)
+                           beta.go      the «alfa» tag by the name
                            statistics.go   the statistics (Stats):
                                         right, wrong, mixed up
                            collection.go   the medals won

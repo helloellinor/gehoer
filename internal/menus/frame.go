@@ -1,7 +1,7 @@
-// Package menus is the pages behind the home screen: the statistics,
-// the collection of medals, and in time the settings, the lesson lists
-// and home itself. Each page is drawn here; where a page leads when pressed
-// (the navigation between screens) stays in package game.
+// Package menus is the home screen and the pages behind it: the
+// statistics, the collection of medals, the settings and the lesson
+// lists. Each page is drawn here; where a page leads when pressed (the
+// navigation between screens) stays in package game.
 //
 // It builds on internal/commons, the state every screen shares, and
 // imports nothing of package game. What a page needs of the game round

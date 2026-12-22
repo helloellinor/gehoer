@@ -71,14 +71,14 @@ func (g *Game) updateHome() {
 			g.HomeGroup = g.Groups[g.HomeGroup].Under - 1
 			return
 		}
-	} else if control.Clicked(g.gearButton()) {
+	} else if control.Clicked(g.homePage.GearButton()) {
 		g.Screen = commons.ScreenSettings
 		return
 	}
 	if g.updateNewer() {
 		return
 	}
-	for i, b := range g.homeCards() {
+	for i, b := range g.homePage.Buttons() {
 		if control.Clicked(b) {
 			g.openHomeCard(i)
 			return
@@ -88,24 +88,24 @@ func (g *Game) updateHome() {
 
 // openHomeCard goes where the home card with the given number leads.
 func (g *Game) openHomeCard(i int) {
-	switch kind, p := g.homeKind(i); kind {
-	case homeGame:
+	switch kind, p := g.homePage.Kind(i); kind {
+	case menus.HomeGame:
 		g.startBlitz()
-	case homeReview:
+	case menus.HomeReview:
 		if g.reviewReady() { // nothing due: the card is off
 			g.startReview()
 		}
-	case homeStats:
+	case menus.HomeStats:
 		g.openStats()
-	case homeCollection:
+	case menus.HomeCollection:
 		g.Screen = commons.ScreenCollection
-	case homePerformance:
+	case menus.HomePerformance:
 		g.AtPerformance = true
-	case homeLessons:
+	case menus.HomeLessons:
 		// a program of the group: its lessons
 		g.Group, g.program = g.HomeGroup, p
 		g.Screen = commons.ScreenProgram
-	case homeFree:
+	case menus.HomeFree:
 		g.Group = g.HomeGroup
 		g.startLesson(-1, 0)
 	default:
