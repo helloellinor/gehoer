@@ -93,14 +93,25 @@ func main() {
 		prefix = "ståande-"
 	}
 	shoot := func(name string) {
-		for i := 0; i < 3; i++ {
+		var img *rl.Image
+		for i := range 3 {
+			if i == 2 {
+				// taken when the last frame is drawn, before
+				// it is shown: showing it swaps the window's
+				// buffers, and what is read after that is an
+				// older frame, whichever the system hands back
+				game.AfterDraw = func() {
+					img = rl.LoadImageFromScreen()
+				}
+			}
 			game.FitScreen()
 			g.RenderPiano()
 			g.Draw()
 			clock += 1.0 / 60
 		}
-		img := rl.LoadImageFromScreen()
+		game.AfterDraw = nil
 		rl.ExportImage(*img, filepath.Join(out, prefix+name))
+		rl.UnloadImage(img)
 	}
 	g.PreviewRecord()
 	shoot("heim.png")
