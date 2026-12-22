@@ -182,9 +182,9 @@ func (g *Game) drawPiano() { g.piano.surface.Draw(g.pianoRect()) }
 // it is there to be seen more than played.
 func (g *Game) pianoRect() rl.Rectangle {
 	if look.Touch {
-		return g.phoneLayoutNow().pianoView
+		return g.phoneLayoutNow().PianoView
 	}
-	return nudged("piano", g.macLayoutNow().pianoView)
+	return nudged("piano", g.macLayoutNow().PianoView)
 }
 
 // RenderPiano draws the 3D piano for the next frame (for the layout

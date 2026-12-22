@@ -3,6 +3,7 @@ package game
 import (
 	"fmt"
 	"gehoer/internal/control"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"math"
 
@@ -11,7 +12,7 @@ import (
 
 // starChipRect is the star box fitted to how many stars there are now.
 func (g *core) starChipRect(b control.Button) rl.Rectangle {
-	return fitStars(b, g.WidthIn(g.DigitFont,
+	return layout.FitStars(b, g.WidthIn(g.DigitFont,
 		fmt.Sprint(g.Progress.Stars), 30))
 }
 

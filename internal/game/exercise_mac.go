@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
@@ -71,14 +72,6 @@ type exerciseHead struct {
 	headX, headY, headSize float32
 }
 
-// escUnder is the Mac's small back button, a little under a title whose
-// capitals are capH high, its left edge at the margin.
-func escUnder(capH float32) rl.Rectangle {
-	// the air over it, and a third over the octave of that: 40.3
-	const gap, h = 16, 16 * look.MajorTenth
-	return rl.NewRectangle(look.Margin, look.Margin+capH+gap, 90, h)
-}
-
 // settleHead places the title of the exercise and, on every screen that has
 // one, the small back button under the title, for the frame now to be drawn
 // and the presses of the next.
@@ -89,12 +82,13 @@ func (g *Game) settleHead() {
 		h := &g.exerciseHead
 		h.headTitle = g.exerciseTitle()
 		h.headX, h.headY, h.headSize = g.titlePlace(h.headTitle)
-		g.esc = escUnder(g.CapHeight(g.TitleFont, h.headSize))
-	case headerOf(g.Screen) == menuPageHeader,
+		g.esc = layout.EscUnder(g.CapHeight(g.TitleFont, h.headSize))
+	case headerOf(g.Screen) == layout.MenuPageHeader,
 		// a group's own home is a page as the others
 		g.Screen == commons.ScreenHome &&
 			(g.HomeGroup >= 0 || g.AtPerformance):
-		g.esc = escUnder(g.CapHeight(g.TitleFont, macMenuTitle))
+		g.esc = layout.EscUnder(g.CapHeight(g.TitleFont,
+			layout.MacMenuTitle))
 	}
 }
 
@@ -126,11 +120,12 @@ func (g *Game) titlePlace(title string) (x, y, size float32) {
 		}
 		return g.listenBubbleWidth(f, size)
 	}
-	size = macExerciseTitle
+	size = layout.MacExerciseTitle
 	for size > 20 && bubble(size)+g.WidthIn(f, title, size) > room {
 		size--
 	}
-	return x + bubble(size), macTitleY(f, size, look.TextScale()), size
+	y = layout.MacTitleY(f, size, look.TextScale())
+	return x + bubble(size), y, size
 }
 
 // titleMid is the middle of the title, where a new level's sparks fly
@@ -153,7 +148,7 @@ func (g *Game) drawExerciseHead(now float64) {
 	// the block the layout tool moves: the title, and the room of a line
 	// under it
 	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
-		size*look.TextScale()+titleGap+subtitleSize*look.TextScale())
+		(size+layout.SubtitleSize)*look.TextScale()+layout.TitleGap)
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.WidthIn(titleFont, title, size)

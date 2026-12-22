@@ -6,6 +6,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/menus"
 
@@ -14,7 +15,7 @@ import (
 
 // The parts of the Mac's game screen, each movable in the layout tool
 // (go run ./cmd/layouttool mac): where they stand is worked out in
-// maclayout.go, once, and drawn and clicked from the same place.
+// layout.LayMac, once, and drawn and clicked from the same place.
 
 // widestKept is the width of the widest answer's name, and what it was
 // measured for.
@@ -26,15 +27,15 @@ type widestKept struct {
 }
 
 // macInNow is what the layout depends on, as it is now.
-func (g *Game) macInNow() macIn {
-	in := macIn{
-		canvas:  canvasNow(),
+func (g *Game) macInNow() layout.MacIn {
+	in := layout.MacIn{
+		Canvas:  canvasNow(),
 		Choices: len(g.lesson.Choices),
 		Free:    g.mode == modeFree,
 		Circle:  g.circle(),
 		Widest:  g.widestAnswer(),
 		StaffW:  g.staffWidth(),
-		Title: macTitleY(g.TitleFont, macExerciseTitle,
+		Title: layout.MacTitleY(g.TitleFont, layout.MacExerciseTitle,
 			look.TextScale()),
 		PianoRoom:    look.ReadDial("mac.piano.luft", 24, 6, 60),
 		PianoH:       look.ReadDial("mac.piano.høgd", 190, 60, 300),
@@ -51,8 +52,8 @@ func (g *Game) macInNow() macIn {
 // macLayoutNow is where everything stands for the lesson and the window as
 // they are now: phoneLayoutNow's twin. It is lent: look, and change
 // nothing in it.
-func (g *Game) macLayoutNow() *macLayout {
-	return g.mac.from(g.macInNow(), layMac)
+func (g *Game) macLayoutNow() *layout.Mac {
+	return g.mac.From(g.macInNow(), layout.LayMac)
 }
 
 // widestAnswer is how wide the widest answer's name is at full size, or 0
@@ -80,11 +81,11 @@ func (g *Game) widestAnswer() float32 {
 // Mac.
 func (g *Game) macStaff() rl.Rectangle {
 	in := g.macInNow()
-	l := g.mac.from(in, layMac)
+	l := g.mac.From(in, layout.LayMac)
 	if !in.Beside {
-		movable("notelinjer", l.staff)
+		movable("notelinjer", l.Staff)
 	}
-	return l.staff
+	return l.Staff
 }
 
 // The status row stands in the title's line, its right end at the
@@ -99,7 +100,7 @@ func macStatusRight() float32 {
 }
 
 func (g *core) macStatusMid() float32 {
-	return look.Margin + g.CapHeight(g.TitleFont, macExerciseTitle)/2 +
+	return look.Margin + g.CapHeight(g.TitleFont, layout.MacExerciseTitle)/2 +
 		nudges["mac/status"].Y
 }
 

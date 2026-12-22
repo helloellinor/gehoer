@@ -27,6 +27,9 @@ import (
 // how long the browser may take to open its port: a busy Mac is slow
 const portLimit = 30 * time.Second
 
+// how long it may take to end by itself before it is killed
+const closeLimit = 5 * time.Second
+
 // own is the browser running now, if any. The lock is held while one is
 // started or ended, so an interrupt never comes in the middle.
 var own struct {
@@ -92,7 +95,19 @@ func launch(bin string) error {
 		// the sound still runs, as on the phone, but not out loud:
 		// the user may be playing on this Mac (Sak 269)
 		"--mute-audio",
+		// the page as one the player looks at, never as one hidden:
+		// macOS puts what is hidden on its slow cores
+		"--disable-renderer-backgrounding",
+		"--disable-backgrounding-occluded-windows",
+		"--disable-background-timer-throttling",
+		// no copy of the whole app in the system's temporary folder,
+		// and nothing fetched but the page
+		"--disable-features=MacAppCodeSignClone",
+		"--disable-component-update",
+		"--disable-background-networking",
 		"about:blank")
+	// what it does lay in a temporary folder goes with the profile
+	cmd.Env = append(os.Environ(), "TMPDIR="+profile)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
 		os.RemoveAll(profile)
@@ -130,10 +145,37 @@ func endOwn() {
 	if own.cmd == nil {
 		return
 	}
-	// a minus before the number means the whole process group. One
-	// already gone is as good as ended, and Wait tells of the kill.
-	_ = syscall.Kill(-own.cmd.Process.Pid, syscall.SIGKILL)
-	_ = own.cmd.Wait()
+	// asked to end, so that Chrome can tidy up; killed only if it is slow
+	socket, _ := os.Readlink(filepath.Join(own.profile, "SingletonSocket"))
+	pid := own.cmd.Process.Pid
+	_ = own.cmd.Process.Signal(syscall.SIGTERM)
+	ended := make(chan struct{})
+	go func() {
+		_ = own.cmd.Wait() // tells only how it was ended
+		close(ended)
+	}()
+	limit := time.Now().Add(closeLimit)
+	select {
+	case <-ended:
+	case <-time.After(closeLimit):
+	}
+	// a minus before the number means the whole process group; signal 0
+	// only asks whether any of it is left
+	for syscall.Kill(-pid, 0) == nil && time.Now().Before(limit) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	_ = syscall.Kill(-pid, syscall.SIGKILL)
+	<-ended
+	// The socket lies outside the profile, in a folder of its own in the
+	// system's temporary folder, and Chrome leaves it there. The link in
+	// our profile says which one is ours. Only its two files are removed,
+	// and the folder only when that empties it.
+	if socket != "" {
+		dir := filepath.Dir(socket)
+		_ = os.Remove(socket)
+		_ = os.Remove(filepath.Join(dir, "SingletonCookie"))
+		_ = os.Remove(dir)
+	}
 	// a helper may be writing its last file still
 	for i := 0; i < 20 && os.RemoveAll(own.profile) != nil; i++ {
 		time.Sleep(50 * time.Millisecond)

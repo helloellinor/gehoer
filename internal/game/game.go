@@ -10,6 +10,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/engraver"
+	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -29,7 +30,7 @@ import (
 const
 // the score on the result screen: a major seventh over the
 // menu title, 109.4
-bigScoreSize = macMenuTitle * look.MajorSeventh
+bigScoreSize = layout.MacMenuTitle * look.MajorSeventh
 
 // mode is the kind of exercise that runs; only one at a time.
 type mode int
@@ -44,16 +45,16 @@ const (
 )
 
 type buttonsKey struct {
-	canvas   // with the camera hole, which moves when the phone turns
-	mode     mode
-	kind     drill.Kind
-	program  int
-	lessonNo int
-	group    int
-	choices  int
-	circle   bool
-	editing  bool
-	tongue   *localization.Language
+	layout.Canvas // with the camera hole, which moves when the phone turns
+	mode          mode
+	kind          drill.Kind
+	program       int
+	lessonNo      int
+	group         int
+	choices       int
+	circle        bool
+	editing       bool
+	tongue        *localization.Language
 }
 
 // Game is the whole application. It is put together from parts, each
@@ -401,7 +402,7 @@ func (g *Game) Run() {
 
 func (g *Game) syncChoiceButtons() {
 	k := buttonsKey{
-		canvas:   canvasNow(),
+		Canvas:   canvasNow(),
 		mode:     g.mode,
 		kind:     g.kind,
 		program:  g.program,
