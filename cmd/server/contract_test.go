@@ -1,0 +1,480 @@
+package main
+
+// A contract test pins what a program promises to someone outside it. An
+// ordinary test asks whether the code does its work, and is rewritten
+// along with the code. This one asks whether the outside still looks the
+// same: the paths, the methods, the statuses and the JSON keys. It fails
+// when a promise is changed, however well the new code works.
+//
+// Those who depend on these routes:
+//
+//   - the studio's reader, at /bibliotek on the same domain. It signs
+//     people in with their Gehør passkey, and asks GET konto over
+//     127.0.0.1 whether a session is good. It lives in another
+//     repository (målvevet, cmd/tenar), so nothing here fails to build
+//     when its login breaks.
+//   - Gehør's own page, web/account.js.
+//
+// To change a route, a key or a status here, first agree it with the
+// reader's side. Then change the server, this test and the reader
+// together. If this test is red and nobody has agreed anything, it is
+// the server that should be put back.
+//
+// The names are written out as plain strings on purpose. Taken from the
+// server's own constants or structs, they would follow a rename, and the
+// test would stay green while the reader broke.
+//
+// The text of an error is not promised, only its status.
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+)
+
+// shape is the keys an answer has, each with its JSON type: "string",
+// "number" or "bool".
+type shape map[string]string
+
+func jsonType(v any) string {
+	switch v.(type) {
+	case string:
+		return "string"
+	case float64:
+		return "number"
+	case bool:
+		return "bool"
+	}
+	return "something else"
+}
+
+// wantAnswer checks that w is a 200 with exactly the keys of want, and
+// gives the answer back.
+//
+// An extra key fails too. The reader would not mind one, but these
+// answers are about a person's account and go out on the open net:
+// whatever is added should be added knowingly, by a line in this file.
+func (x tester) wantAnswer(what string, w *httptest.ResponseRecorder,
+	want shape) map[string]any {
+	x.t.Helper()
+	if w.Code != 200 {
+		x.t.Fatalf("%s: status %d, want 200: %s", what, w.Code, w.Body)
+	}
+	if ct := w.Header().Get("Content-Type"); ct != "application/json" {
+		x.t.Errorf("%s: Content-Type %q", what, ct)
+	}
+	if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+		x.t.Errorf("%s: Cache-Control %q, want no-store", what, cc)
+	}
+	// the session goes in the answer's body, never in a cookie
+	if c := w.Header().Get("Set-Cookie"); c != "" {
+		x.t.Errorf("%s: sets a cookie", what)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+		x.t.Fatalf("%s: not a JSON object: %v", what, err)
+	}
+	for key, typ := range want {
+		v, ok := got[key]
+		if !ok {
+			x.t.Errorf("%s: the key %q is gone", what, key)
+		} else if jsonType(v) != typ {
+			x.t.Errorf("%s: %q is %s, want %s", what, key,
+				jsonType(v), typ)
+		}
+	}
+	for key := range got {
+		if _, ok := want[key]; !ok {
+			x.t.Errorf("%s: a key not agreed on: %q", what, key)
+		}
+	}
+	return got
+}
+
+// wantSession is wantAnswer for the three routes that sign in: the
+// answer is a session and nothing else, and the session works.
+func (x tester) wantSession(what string,
+	w *httptest.ResponseRecorder) string {
+	x.t.Helper()
+	got := x.wantAnswer(what, w, shape{"okt": "string"})
+	session, _ := got["okt"].(string)
+	if session == "" {
+		x.t.Fatalf("%s: no session", what)
+	}
+	x.wantStatus(what+", then konto",
+		x.do("GET", "/gehoer-lagring/konto", session, nil), 200)
+	return session
+}
+
+func (x tester) wantStatus(what string, w *httptest.ResponseRecorder,
+	want int) {
+	x.t.Helper()
+	if w.Code != want {
+		x.t.Errorf("%s: status %d, want %d: %s", what, w.Code, want,
+			w.Body)
+	}
+}
+
+// wantTurnedAway is for a konto or id left out of registrer or logg-inn.
+// The server gives no session, but today it says so with a 200 and an
+// empty body, where every other bad request gets 400. That looks like a
+// slip and no promise, so 400 is let through as well: mending it should
+// not need this file. A caller must look for okt, not only for a 200.
+func (x tester) wantTurnedAway(what string,
+	w *httptest.ResponseRecorder) {
+	x.t.Helper()
+	if w.Code == 200 && w.Body.Len() == 0 || w.Code == 400 {
+		return
+	}
+	x.t.Errorf("%s: status %d, want 400, or 200 with no body: %s", what,
+		w.Code, w.Body)
+}
+
+// testPasskey is a passkey as a browser would hold it, made for the test.
+type testPasskey struct {
+	key         *ecdsa.PrivateKey
+	account, id string
+}
+
+func newTestPasskey(t *testing.T) testPasskey {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	account, id := make([]byte, 32), make([]byte, 32)
+	rand.Read(account)
+	rand.Read(id)
+	return testPasskey{key, b64(account), b64(id)}
+}
+
+// registration is what a browser sends to registrer.
+func (p testPasskey) registration(t *testing.T,
+	challenge string) map[string]any {
+	t.Helper()
+	spki, err := x509.MarshalPKIXPublicKey(&p.key.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cd := clientData("webauthn.create", challenge, "https://"+testDomain)
+	return map[string]any{
+		"konto":          p.account,
+		"id":             p.id,
+		"key":            b64(spki),
+		"alg":            -7,
+		"clientDataJSON": b64(cd),
+	}
+}
+
+// assertion is what a browser sends to logg-inn.
+func (p testPasskey) assertion(challenge string) map[string]any {
+	ad := authData(testDomain)
+	cd := clientData("webauthn.get", challenge, "https://"+testDomain)
+	return map[string]any{
+		"konto":             p.account,
+		"id":                p.id,
+		"clientDataJSON":    b64(cd),
+		"authenticatorData": b64(ad),
+		"signature":         b64(sign(p.key, ad, cd)),
+	}
+}
+
+// registered gives a passkey the server knows. It looks at the status
+// only, so that a changed answer fails in registrer's own test.
+func (x tester) registered() testPasskey {
+	x.t.Helper()
+	p := newTestPasskey(x.t)
+	w := x.do("POST", "/gehoer-lagring/registrer", "",
+		p.registration(x.t, x.challenge()))
+	if w.Code != 200 {
+		x.t.Fatalf("registrer: %d %s", w.Code, w.Body)
+	}
+	return p
+}
+
+// signIn signs in with p and gives the session.
+func (x tester) signIn(p testPasskey) string {
+	x.t.Helper()
+	return x.wantSession("logg-inn", x.do("POST",
+		"/gehoer-lagring/logg-inn", "", p.assertion(x.challenge())))
+}
+
+// POST utfordring: no body, no session; a challenge to sign.
+func TestContractChallenge(t *testing.T) {
+	x := newTester(t)
+	seen := map[string]bool{}
+	for range 2 {
+		got := x.wantAnswer("utfordring",
+			x.do("POST", "/gehoer-lagring/utfordring", "", nil),
+			shape{"utfordring": "string"})
+		c, _ := got["utfordring"].(string)
+		// the browser wants bytes: base64url without padding
+		raw, err := base64.RawURLEncoding.DecodeString(c)
+		if err != nil || len(raw) < 16 {
+			t.Errorf("utfordring %q: %d bytes, %v", c,
+				len(raw), err)
+		}
+		if seen[c] {
+			t.Error("the same challenge twice")
+		}
+		seen[c] = true
+	}
+}
+
+// POST registrer: a new passkey; the account is made, and a session.
+func TestContractRegister(t *testing.T) {
+	x := newTester(t)
+	const path = "/gehoer-lagring/registrer"
+	p := newTestPasskey(t)
+	challenge := x.challenge()
+	x.wantSession("registrer",
+		x.do("POST", path, "", p.registration(t, challenge)))
+
+	x.wantStatus("an account that exists",
+		x.do("POST", path, "", p.registration(t, x.challenge())), 409)
+	x.wantStatus("a challenge used before", x.do("POST", path, "",
+		newTestPasskey(t).registration(t, challenge)), 400)
+	x.wantStatus("not JSON", x.do("POST", path, "", "ikkje json"), 400)
+
+	without := func(field string) *httptest.ResponseRecorder {
+		in := newTestPasskey(t).registration(t, x.challenge())
+		delete(in, field)
+		return x.do("POST", path, "", in)
+	}
+	x.wantTurnedAway("without konto", without("konto"))
+	x.wantTurnedAway("without id", without("id"))
+	x.wantStatus("without key", without("key"), 400)
+	x.wantStatus("without clientDataJSON",
+		without("clientDataJSON"), 400)
+	// alg is kept but not needed: the key itself says what kind it is
+	x.wantSession("without alg", without("alg"))
+}
+
+// POST logg-inn: a challenge signed with a known passkey; a session.
+func TestContractSignIn(t *testing.T) {
+	x := newTester(t)
+	const path = "/gehoer-lagring/logg-inn"
+	p := x.registered()
+	challenge := x.challenge()
+	x.wantSession("logg-inn",
+		x.do("POST", path, "", p.assertion(challenge)))
+
+	x.wantStatus("a challenge used before",
+		x.do("POST", path, "", p.assertion(challenge)), 401)
+	x.wantStatus("an account not known", x.do("POST", path, "",
+		newTestPasskey(t).assertion(x.challenge())), 404)
+	forged := p
+	forged.key = newTestPasskey(t).key
+	x.wantStatus("signed with another key",
+		x.do("POST", path, "", forged.assertion(x.challenge())), 401)
+	other := p
+	other.id = newTestPasskey(t).id
+	x.wantStatus("a passkey the account does not have",
+		x.do("POST", path, "", other.assertion(x.challenge())), 400)
+	x.wantStatus("not JSON", x.do("POST", path, "", "ikkje json"), 400)
+
+	without := func(field string) *httptest.ResponseRecorder {
+		in := p.assertion(x.challenge())
+		delete(in, field)
+		return x.do("POST", path, "", in)
+	}
+	x.wantTurnedAway("without konto", without("konto"))
+	x.wantStatus("without id", without("id"), 400)
+	for _, field := range []string{"clientDataJSON",
+		"authenticatorData", "signature"} {
+		x.wantStatus("without "+field, without(field), 401)
+	}
+}
+
+// POST kode: the code of an account made without a passkey; a session.
+func TestContractCode(t *testing.T) {
+	x := newTester(t)
+	const path = "/gehoer-lagring/kode"
+	var made map[string]string
+	w := x.do("POST", "/gehoer-lagring/ny-kode", "", nil)
+	if err := json.Unmarshal(w.Body.Bytes(), &made); err != nil {
+		t.Fatal(err)
+	}
+	code := made["kode"]
+	x.wantSession("kode",
+		x.do("POST", path, "", map[string]string{"kode": code}))
+	// as a person may type it
+	typed := strings.ToUpper(strings.ReplaceAll(code, "-", " "))
+	x.wantSession("kode in capitals, with spaces",
+		x.do("POST", path, "", map[string]string{"kode": typed}))
+
+	wrong := map[string]string{"kode": "aaaa-bbbb-cccc-dddd"}
+	x.wantStatus("a wrong code", x.do("POST", path, "", wrong), 404)
+	x.wantStatus("without kode",
+		x.do("POST", path, "", map[string]string{}), 404)
+	x.wantStatus("not JSON", x.do("POST", path, "", "ikkje json"), 400)
+
+	// guessing is slow: thirty tries a minute from one address, and then
+	// even the right code has to wait
+	for range 30 {
+		x.do("POST", path, "", wrong)
+	}
+	x.wantStatus("too many tries", x.do("POST", path, "",
+		map[string]string{"kode": code}), 429)
+}
+
+// GET konto: what the session's account has.
+func TestContractAccount(t *testing.T) {
+	x := newTester(t)
+	const path = "/gehoer-lagring/konto"
+	p := x.registered()
+	session := x.signIn(p)
+
+	fields := shape{"konto": "string", "passkeyar": "number",
+		"kode": "bool"}
+	got := x.wantAnswer("konto", x.do("GET", path, session, nil), fields)
+	if got["konto"] != p.account {
+		t.Errorf("konto is %v, want the account registered, %s",
+			got["konto"], p.account)
+	}
+	if got["passkeyar"] != 1.0 || got["kode"] != false {
+		t.Errorf("an account of one passkey and no code: %v", got)
+	}
+
+	// lagra is there only once progress is kept, so a reader must do
+	// without it
+	x.do("PUT", "/gehoer-lagring/framgang", session, `{"filer":{}}`)
+	fields["lagra"] = "string"
+	got = x.wantAnswer("konto with progress",
+		x.do("GET", path, session, nil), fields)
+	lagra, _ := got["lagra"].(string)
+	if _, err := time.Parse("2006-01-02T15:04:05Z", lagra); err != nil {
+		t.Errorf("lagra: %v", err)
+	}
+}
+
+// How a session is sent: in the header Authorization, as "Bearer " and
+// the okt from signing in. The reader's server asks konto over 127.0.0.1,
+// past the public address, so every case is tried both from outside and
+// through a real connection on 127.0.0.1. Being near gives no right.
+func TestContractSession(t *testing.T) {
+	x := newTester(t)
+	const path = "/gehoer-lagring/konto"
+	near := httptest.NewServer(x.s) // a port of its own on 127.0.0.1
+	defer near.Close()
+	if !strings.HasPrefix(near.URL, "http://127.0.0.1:") {
+		t.Fatalf("the test's server is at %s", near.URL)
+	}
+
+	// each gives konto's status for an Authorization header; "": none
+	outside := func(authorization string) int {
+		r := httptest.NewRequest("GET", path, nil)
+		if authorization != "" {
+			r.Header.Set("Authorization", authorization)
+		}
+		w := httptest.NewRecorder()
+		x.s.ServeHTTP(w, r)
+		return w.Code
+	}
+	loopback := func(authorization string) int {
+		r, err := http.NewRequest("GET", near.URL+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if authorization != "" {
+			r.Header.Set("Authorization", authorization)
+		}
+		res, err := near.Client().Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		_, _ = io.Copy(io.Discard, res.Body)
+		return res.StatusCode
+	}
+	unknown := b64(make([]byte, 32))
+	for from, ask := range map[string]func(string) int{
+		"from outside":   outside,
+		"from 127.0.0.1": loopback,
+	} {
+		check := func(what, authorization string, want int) {
+			t.Helper()
+			if got := ask(authorization); got != want {
+				t.Errorf("%s, %s: status %d, want %d",
+					what, from, got, want)
+			}
+		}
+		session := x.codeAccount()
+		check("a good session", "Bearer "+session, 200)
+		check("no session", "", 401)
+		check("an empty session", "Bearer ", 401)
+		check("an unknown session", "Bearer "+unknown, 401)
+		check("a session without Bearer", session, 401)
+
+		// the reader may ask at every page: konto, unlike kode, has
+		// no limit a minute
+		for range 40 {
+			check("asked often", "Bearer "+session, 200)
+		}
+
+		x.do("POST", "/gehoer-lagring/logg-ut", session, nil)
+		check("a session logged out", "Bearer "+session, 401)
+	}
+}
+
+// POST logg-ut: the session sent ends, and no other. It never refuses:
+// a session already gone is as good as one ended now.
+func TestContractSignOut(t *testing.T) {
+	x := newTester(t)
+	const path = "/gehoer-lagring/logg-ut"
+	p := x.registered()
+	here, there := x.signIn(p), x.signIn(p)
+	konto := func(session string) *httptest.ResponseRecorder {
+		return x.do("GET", "/gehoer-lagring/konto", session, nil)
+	}
+
+	for _, c := range []struct{ what, session string }{
+		{"no session", ""},
+		{"an unknown session", b64(make([]byte, 32))},
+		{"a good session", here},
+		{"the same session again", here},
+	} {
+		w := x.do("POST", path, c.session, nil)
+		x.wantStatus("logg-ut, "+c.what, w, 204)
+		if w.Body.Len() != 0 {
+			t.Errorf("logg-ut, %s: a body: %s", c.what, w.Body)
+		}
+	}
+	x.wantStatus("konto after logg-ut", konto(here), 401)
+	x.wantStatus("konto on the other device", konto(there), 200)
+}
+
+// Each route answers one method. Any other gets 404, the same as a path
+// that does not exist (and not 405), and does nothing.
+func TestContractMethods(t *testing.T) {
+	x := newTester(t)
+	session := x.codeAccount()
+	for path, method := range map[string]string{
+		"/gehoer-lagring/utfordring": "POST",
+		"/gehoer-lagring/registrer":  "POST",
+		"/gehoer-lagring/logg-inn":   "POST",
+		"/gehoer-lagring/kode":       "POST",
+		"/gehoer-lagring/konto":      "GET",
+		"/gehoer-lagring/logg-ut":    "POST",
+	} {
+		for _, other := range []string{"GET", "HEAD", "POST", "PUT",
+			"PATCH", "DELETE", "OPTIONS"} {
+			if other == method {
+				continue
+			}
+			x.wantStatus(other+" "+path,
+				x.do(other, path, session, nil), 404)
+		}
+	}
+	x.wantStatus("the session after all that",
+		x.do("GET", "/gehoer-lagring/konto", session, nil), 200)
+}
