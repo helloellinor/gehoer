@@ -5,7 +5,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
-	"encoding/json"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -21,43 +21,65 @@ func (s *server) sessionFile(r *http.Request) string {
 	return filepath.Join(s.dir, "okter", hex.EncodeToString(h[:]))
 }
 
-// codesOf is the files naming the account's codes.
-func (s *server) codesOf(accountID string) []string {
-	var out []string
-	files, _ := filepath.Glob(filepath.Join(s.dir, "kodar", "*"))
+// codesOf is the files naming the account's codes. A code that can't be
+// read may be anyone's: unread is why, for the last such one. err is
+// when the codes can't be listed at all.
+func (s *server) codesOf(accountID string) (out []string,
+	unread, err error) {
+	dir := filepath.Join(s.dir, "kodar")
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, nil, err
+	}
 	for _, f := range files {
-		if b, err := os.ReadFile(f); err == nil && string(b) == accountID {
-			out = append(out, f)
+		if f.IsDir() {
+			continue // no code
+		}
+		path := filepath.Join(dir, f.Name())
+		b, err := os.ReadFile(path)
+		if isFault(err) {
+			unread = err
+		} else if err == nil && string(b) == accountID {
+			out = append(out, path)
 		}
 	}
-	return out
+	return out, unread, nil
 }
 
 func (s *server) accountInfo(w http.ResponseWriter, r *http.Request) {
-	accountID := s.accountOf(r)
+	accountID := s.signedIn(w, r)
 	if accountID == "" {
-		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	var acc account
-	if data, err := os.ReadFile(s.accountFile(accountID)); err == nil {
-		if json.Unmarshal(data, &acc) != nil {
-			http.Error(w, "could not read account",
-				http.StatusInternalServerError)
-			return
-		}
+	err := readFile(s.accountFile(accountID), &acc)
+	if failedRead(w, "an account", err) {
+		return
 	}
-	info := map[string]any{"konto": accountID, "passkeyar": len(acc.Credentials), "kode": len(s.codesOf(accountID)) > 0}
-	if st, err := os.Stat(s.progressFile(accountID)); err == nil {
+	codes, unread, err := s.codesOf(accountID)
+	if failedRead(w, "the codes", err) {
+		return
+	}
+	if unread != nil {
+		// most likely another's: one bad file must not shut every
+		// account out
+		log.Printf("a code left out of konto: %v", cause(unread))
+	}
+	info := map[string]any{"konto": accountID,
+		"passkeyar": len(acc.Credentials), "kode": len(codes) > 0}
+	st, err := os.Stat(s.progressFile(accountID))
+	if failedRead(w, "when progress was kept", err) {
+		return
+	}
+	if err == nil {
 		info["lagra"] = st.ModTime().UTC().Format(time.RFC3339)
 	}
 	writeJSON(w, info)
 }
 
 func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
-	accountID := s.accountOf(r)
+	accountID := s.signedIn(w, r)
 	if accountID == "" {
-		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	var in struct {
@@ -86,8 +108,11 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var acc account
-	data, err := os.ReadFile(s.accountFile(accountID))
-	if err != nil || json.Unmarshal(data, &acc) != nil {
+	err := readFile(s.accountFile(accountID), &acc)
+	if failedRead(w, "an account", err) {
+		return
+	}
+	if err != nil {
 		http.Error(w, "unknown account", http.StatusNotFound)
 		return
 	}
@@ -100,16 +125,22 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) replaceCode(w http.ResponseWriter, r *http.Request) {
-	accountID := s.accountOf(r)
+	accountID := s.signedIn(w, r)
 	if accountID == "" {
-		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	if !s.allow(r) {
 		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
-	old := s.codesOf(accountID)
+	// a new code says that the old ones are gone. With a code that can't
+	// be read that is not known, whoever it belongs to, so none is made
+	// and the old ones stay
+	old, unread, err := s.codesOf(accountID)
+	if failedRead(w, "the codes", err) ||
+		failedRead(w, "a code", unread) {
+		return
+	}
 	code := newCodeText()
 	if os.WriteFile(s.codeFile(code), []byte(accountID), 0o600) != nil {
 		http.Error(w, "could not save", http.StatusInternalServerError)
@@ -127,7 +158,7 @@ func (s *server) replaceCode(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) signOut(w http.ResponseWriter, r *http.Request) {
-	// not accountOf: a session it can't read just now may be good later
+	// not signedIn: a session it can't read just now may be good later
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if ok && token != "" &&
 		!s.deleted(w, "a session", s.sessionFile(r)) {
