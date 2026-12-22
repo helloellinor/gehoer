@@ -32,8 +32,6 @@ import (
 
 const dailyGoal = 20 // right answers a day (the head start: drill)
 
-// countRight counts a right answer towards the day: the streak on the first
-// one, the goal on the twentieth.
 // counted makes an answer count, in every exercise alike: the funnel
 // hears of it, and a right one goes to the daily goal and the streak.
 func (g *Game) counted(right bool) {
@@ -45,6 +43,9 @@ func (g *Game) counted(right bool) {
 	funnel.Mark("answer", r) // where players stop (funnel.go)
 }
 
+// countRight counts a right answer towards the day: the streak on the first
+// one, and the goal on the seventeenth, for the count of twenty begins at
+// three (drill.HeadStart).
 func (g *Game) countRight(now float64) {
 	p := g.Progress
 	p.RollDay()

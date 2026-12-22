@@ -52,8 +52,6 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 	g.juice.pops[len(g.juice.pops)-1].level = st.Level
 }
 
-// holdFlash keeps the flash just written standing at least d seconds: as
-// long as the voice takes to say it, so it can be read along to the end.
 // flashFits reports whether text stands in the flash spot without being
 // made much smaller than asked (flashWords shrinks it to fit).
 func (g *Game) flashFits(text string, size float32) bool {
@@ -64,6 +62,8 @@ func (g *Game) flashFits(text string, size float32) bool {
 	return g.WidthIn(g.TitleFont, text, size*0.8) <= w
 }
 
+// holdFlash keeps the flash just written standing at least d seconds: as
+// long as the voice takes to say it, so it can be read along to the end.
 func (g *Game) holdFlash(d float64) {
 	if n := len(g.juice.pops); n > 0 && g.juice.pops[n-1].big {
 		g.juice.pops[n-1].hold = d

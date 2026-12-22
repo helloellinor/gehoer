@@ -20,12 +20,14 @@ import (
 )
 
 const (
-	KeyLen    = 5.0                  // white key, front to back
-	KeyH      = 0.7                  // white key, height of its top
-	BlackLen  = KeyLen / look.Golden // black key, from the back: φ, 3.09
-	BlackTop  = 1.05                 // black key, height of its top
-	KeyGap    = 0.012                // half the gap between white keys: they almost touch
-	PressTilt = 0.32                 // how far the front of a pressed key goes down
+	KeyLen   = 5.0                  // white key, front to back
+	KeyH     = 0.7                  // white key, height of its top
+	BlackLen = KeyLen / look.Golden // black key, from the back: φ, 3.09
+	BlackTop = 1.05                 // black key, height of its top
+	// half the gap between white keys: they almost touch
+	KeyGap = 0.012
+	// how far the front of a pressed key goes down
+	PressTilt = 0.32
 )
 
 // Key is a key of the model: its box when up, and its pitch.
@@ -68,7 +70,13 @@ func KeysFor(octaves int) []Key {
 			if o == octaves && p > 0 {
 				break // the c above the octave alone
 			}
-			k := Key{Pitch: 12*o + p, X0: x + float32(i) + KeyGap, X1: x + float32(i+1) - KeyGap, Y0: 0, Y1: KeyH, Z0: -KeyLen, Z1: 0}
+			k := Key{
+				Pitch: 12*o + p,
+				X0:    x + float32(i) + KeyGap,
+				X1:    x + float32(i+1) - KeyGap,
+				Y0:    0, Y1: KeyH,
+				Z0: -KeyLen, Z1: 0,
+			}
 			k.BX0, k.BX1 = k.X0, k.X1
 			if o == octaves {
 				// the c on top, as a keyboard ends: whole, no black key
@@ -78,7 +86,9 @@ func KeysFor(octaves int) []Key {
 			}
 			for _, b := range blackKeys {
 				c := x + b.at
-				if c > k.X0 && c < k.X1+KeyGap*2 && c < (k.X0+k.X1)/2+0.6 && c > (k.X0+k.X1)/2 {
+				if c > k.X0 && c < k.X1+KeyGap*2 &&
+					c < (k.X0+k.X1)/2+0.6 &&
+					c > (k.X0+k.X1)/2 {
 					k.BX1 = c - BlackHalf - KeyGap // a black key on the right
 				}
 				if c < k.X1 && c > k.X0-KeyGap*2 && c < (k.X0+k.X1)/2 {
@@ -91,7 +101,13 @@ func KeysFor(octaves int) []Key {
 	for o := 0; o < octaves; o++ {
 		x := float32(7 * o)
 		for _, b := range blackKeys {
-			keys = append(keys, Key{Pitch: 12*o + b.pitch, Black: true, X0: x + b.at - BlackHalf, X1: x + b.at + BlackHalf, Y0: 0.35, Y1: BlackTop, Z0: -KeyLen, Z1: -KeyLen + BlackLen})
+			keys = append(keys, Key{
+				Pitch: 12*o + b.pitch, Black: true,
+				X0: x + b.at - BlackHalf,
+				X1: x + b.at + BlackHalf,
+				Y0: 0.35, Y1: BlackTop,
+				Z0: -KeyLen, Z1: -KeyLen + BlackLen,
+			})
 		}
 	}
 	return keys
@@ -114,7 +130,9 @@ func Octaves(aspect float32) int {
 // inside a surface of the given shape, so nothing of it is cut off.
 func Camera(aspect float32) rl.Camera3D {
 	// asked several times a frame, for a shape or two of piano: kept
-	key := [3]float32{aspect, look.ReadDial("klaver.vinkel", 20, 4, 60), look.ReadDial("klaver.linse", 10, 2, 60)}
+	key := [3]float32{aspect,
+		look.ReadDial("klaver.vinkel", 20, 4, 60),
+		look.ReadDial("klaver.linse", 10, 2, 60)}
 	if cam, ok := cameras[key]; ok {
 		return cam
 	}
@@ -154,18 +172,28 @@ func findCamera(aspect float32, elevation float64, fovy float32) rl.Camera3D {
 	const H = 1000
 	W := int32(H * aspect)
 	el := elevation * math.Pi / 180
-	back := rl.NewVector3(0, float32(math.Sin(el)), float32(math.Cos(el))) // from the target to the eye
-	up := rl.NewVector3(0, float32(math.Cos(el)), -float32(math.Sin(el)))  // up on the screen, in the world
+	// from the target to the eye
+	back := rl.NewVector3(0, float32(math.Sin(el)), float32(math.Cos(el)))
+	// up on the screen, in the world
+	up := rl.NewVector3(0, float32(math.Cos(el)), -float32(math.Sin(el)))
 	target := rl.NewVector3(CaseWide(n)/2, KeyH/2, -KeyLen/2-0.2)
 	at := func(t rl.Vector3, d float32) rl.Camera3D {
-		return rl.Camera3D{Position: rl.Vector3Add(t, rl.Vector3Scale(back, d)), Target: t, Up: rl.NewVector3(0, 1, 0), Fovy: fovy, Projection: rl.CameraPerspective}
+		return rl.Camera3D{
+			Position:   rl.Vector3Add(t, rl.Vector3Scale(back, d)),
+			Target:     t,
+			Up:         rl.NewVector3(0, 1, 0),
+			Fovy:       fovy,
+			Projection: rl.CameraPerspective,
+		}
 	}
 	// where the piano lands: its box on the surface
 	box := func(cam rl.Camera3D) (x0, y0, x1, y1 float32) {
-		x0, y0, x1, y1 = math.MaxFloat32, math.MaxFloat32, -math.MaxFloat32, -math.MaxFloat32
+		x0, y0, x1, y1 = math.MaxFloat32, math.MaxFloat32,
+			-math.MaxFloat32, -math.MaxFloat32
 		for _, v := range CaseCorners(n) {
 			p := rl.GetWorldToScreenEx(v, cam, W, H)
-			x0, y0, x1, y1 = min(x0, p.X), min(y0, p.Y), max(x1, p.X), max(y1, p.Y)
+			x0, y0, x1, y1 = min(x0, p.X), min(y0, p.Y),
+				max(x1, p.X), max(y1, p.Y)
 		}
 		return
 	}
@@ -189,7 +217,8 @@ func findCamera(aspect float32, elevation float64, fovy float32) rl.Camera3D {
 		// then the piano is centred on the surface, up and down
 		_, y0, _, y1 := box(at(target, d))
 		perPixel := 2 * d * float32(math.Tan(float64(fovy)/2*math.Pi/180)) / H
-		target = rl.Vector3Add(target, rl.Vector3Scale(up, (H/2-(y0+y1)/2)*perPixel))
+		target = rl.Vector3Add(target,
+			rl.Vector3Scale(up, (H/2-(y0+y1)/2)*perPixel))
 	}
 	return at(target, d*1.01)
 }
@@ -199,32 +228,46 @@ func findCamera(aspect float32, elevation float64, fovy float32) rl.Camera3D {
 // by taper; then a bevel on each side (left, right, near, far; zero for a
 // sharp edge) leads in to the top face. A key that is down by depth tips
 // about its far end (hinge: z0..z1 of the whole key); the near end sinks most.
-func BevelBox(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, hinge [2]float32, depth float32, top rl.Color) {
+func BevelBox(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32,
+	taper float32, hinge [2]float32, depth float32, top rl.Color) {
 	tris := make([]rl.Vector3, 0, 60)
 	cols := make([]rl.Color, 0, 20)
-	BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, depth, func(a, b, c, d rl.Vector3, n rl.Vector3) {
-		col := Lit(top, n) // each face is lit by how it turns to the light
-		tris = append(tris, a, b, c, a, c, d)
-		cols = append(cols, col, col)
-	})
+	BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, depth,
+		func(a, b, c, d rl.Vector3, n rl.Vector3) {
+			// each face is lit by how it turns to the light
+			col := Lit(top, n)
+			tris = append(tris, a, b, c, a, c, d)
+			cols = append(cols, col, col)
+		})
 	look.DrawTriangles3D(tris, cols)
 }
 
 // BevelQuads gives the faces of a BevelBox, each four corners and its
 // outward normal.
-func BevelQuads(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, hinge [2]float32, depth float32, quad func(a, b, c, d, n rl.Vector3)) {
-	drop := func(z float32) float32 { return -depth * PressTilt * (z - hinge[0]) / (hinge[1] - hinge[0]) }
-	v := func(x, y, z float32) rl.Vector3 { return rl.NewVector3(x, y+drop(z), z) }
+func BevelQuads(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32,
+	taper float32, hinge [2]float32, depth float32,
+	quad func(a, b, c, d, n rl.Vector3)) {
+	drop := func(z float32) float32 {
+		return -depth * PressTilt * (z - hinge[0]) /
+			(hinge[1] - hinge[0])
+	}
+	v := func(x, y, z float32) rl.Vector3 {
+		return rl.NewVector3(x, y+drop(z), z)
+	}
 	h := max(bevel[0], bevel[1], bevel[2], bevel[3])
 	// three rings of corners, far left, far right, near right, near left
 	ring := func(y, l, r, n, f float32) [4]rl.Vector3 {
-		return [4]rl.Vector3{v(x0+l, y, z0+f), v(x1-r, y, z0+f), v(x1-r, y, z1-n), v(x0+l, y, z1-n)}
+		return [4]rl.Vector3{v(x0+l, y, z0+f), v(x1-r, y, z0+f),
+			v(x1-r, y, z1-n), v(x0+l, y, z1-n)}
 	}
 	b := ring(y0, 0, 0, 0, 0)
 	m := ring(y1-h, taper, taper, 0, 0)
 	t := ring(y1, taper+bevel[0], taper+bevel[1], bevel[2], bevel[3])
-	centre := rl.NewVector3((b[0].X+t[2].X)/2, (b[0].Y+t[2].Y)/2, (b[0].Z+t[2].Z)/2)
-	q := func(a, b, c, d rl.Vector3) { quad(a, b, c, d, FaceNormal(a, b, d, centre)) }
+	centre := rl.NewVector3((b[0].X+t[2].X)/2,
+		(b[0].Y+t[2].Y)/2, (b[0].Z+t[2].Z)/2)
+	q := func(a, b, c, d rl.Vector3) {
+		quad(a, b, c, d, FaceNormal(a, b, d, centre))
+	}
 	q(b[0], b[1], b[2], b[3]) // bottom
 	q(b[1], b[0], m[0], m[1]) // far side
 	q(b[3], b[2], m[2], m[3]) // near side, the key's front
@@ -242,16 +285,21 @@ func BevelQuads(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32,
 // has a cap, a little thicker than the rest and bevelled at the front, that
 // sticks out over its front face as on a real piano; behind the black keys
 // it is narrower. A black key narrows to a bevelled top.
-func KeyBoxes(k Key, box func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, under bool)) {
+func KeyBoxes(k Key, box func(x0, x1, y0, y1, z0, z1 float32,
+	bevel [4]float32, taper float32, under bool)) {
 	if k.Black {
-		box(k.X0, k.X1, k.Y0, k.Y1, k.Z0, k.Z1, [4]float32{0.05, 0.05, 0.08, 0}, 0.05, false)
+		box(k.X0, k.X1, k.Y0, k.Y1, k.Z0, k.Z1,
+			[4]float32{0.05, 0.05, 0.08, 0}, 0.05, false)
 		return
 	}
 	const capH, lip, edge = 0.14, 0.05, 0.035
 	split := k.Z0 + BlackLen // where the black keys end
-	box(k.BX0, k.BX1, k.Y0, k.Y1, k.Z0, split, [4]float32{edge, edge, 0, 0}, 0, false)
-	box(k.X0, k.X1, k.Y1-capH, k.Y1, split, k.Z1, [4]float32{edge, edge, edge, 0}, 0, false)
-	box(k.X0+0.01, k.X1-0.01, k.Y0, k.Y1-capH, split, k.Z1-lip, [4]float32{}, 0, true)
+	box(k.BX0, k.BX1, k.Y0, k.Y1, k.Z0, split,
+		[4]float32{edge, edge, 0, 0}, 0, false)
+	box(k.X0, k.X1, k.Y1-capH, k.Y1, split, k.Z1,
+		[4]float32{edge, edge, edge, 0}, 0, false)
+	box(k.X0+0.01, k.X1-0.01, k.Y0, k.Y1-capH, split, k.Z1-lip,
+		[4]float32{}, 0, true)
 }
 
 // UnderShade is how much darker the front under a white key's cap is.
@@ -259,12 +307,14 @@ const UnderShade = 0.97
 
 // DrawKey draws a key, down by depth, its top in the colour top.
 func DrawKey(k Key, depth float32, top rl.Color) {
-	KeyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, under bool) {
+	KeyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32,
+		bevel [4]float32, taper float32, under bool) {
 		c := top
 		if under {
 			c = look.Shade(top, UnderShade)
 		}
-		BevelBox(x0, x1, y0, y1, z0, z1, bevel, taper, [2]float32{k.Z0, k.Z1}, depth, c)
+		BevelBox(x0, x1, y0, y1, z0, z1, bevel, taper,
+			[2]float32{k.Z0, k.Z1}, depth, c)
 	})
 }
 
@@ -280,7 +330,8 @@ func CaseBoxes(n int, box func(x0, x1, y0, y1, z0, z1 float32)) {
 
 // Block draws a part of the piano that does not move.
 func Block(x0, x1, y0, y1, z0, z1 float32, col rl.Color) {
-	BevelBox(x0, x1, y0, y1, z0, z1, [4]float32{}, 0, [2]float32{z0, z1}, 0, col)
+	BevelBox(x0, x1, y0, y1, z0, z1, [4]float32{}, 0,
+		[2]float32{z0, z1}, 0, col)
 }
 
 // GEHOER_WHOLE_PIANO=1: the whole view on the surface, to compare
@@ -329,18 +380,26 @@ func PressName(k Key, tex rl.RenderTexture2D, top rl.Color, in, depth float32) {
 	cz, w, h := NameAt(k, tex)
 	h *= 0.7 + 0.3*in // it settles in as it comes
 	w *= 0.7 + 0.3*in
-	PressAt(k, tex, cz, w, h, look.Shade(top, 1.22), look.Shade(top, 0.55), look.Shade(top, 0.8), in, depth)
+	PressAt(k, tex, cz, w, h, look.Shade(top, 1.22),
+		look.Shade(top, 0.55), look.Shade(top, 0.8), in, depth)
 }
 
 // PressLabel presses a key's name into its top just as PressName does the
 // answer's, in the same place and the same perspective, as cut in: a shade
 // off the key's colour (darker on a light key, lighter on a dark one); the
 // letters typed, in filled, over them in the key's strongest contrast.
-func PressLabel(k Key, tex, filled rl.RenderTexture2D, top rl.Color, depth float32) {
+func PressLabel(k Key, tex, filled rl.RenderTexture2D, top rl.Color,
+	depth float32) {
 	cz, w, h := NameAt(k, tex)
-	light, dark, ink, full := look.Shade(top, 1.22), look.Shade(top, 0.55), look.Shade(top, 0.8), rl.NewColor(30, 30, 30, 255)
-	if lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) + 0.0722*float32(top.B); lum < 140 {
-		light, dark, ink, full = look.Mix(top, rl.White, 0.14), look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42), rl.NewColor(245, 243, 238, 255)
+	light, dark, ink, full := look.Shade(top, 1.22),
+		look.Shade(top, 0.55), look.Shade(top, 0.8),
+		rl.NewColor(30, 30, 30, 255)
+	lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) +
+		0.0722*float32(top.B)
+	if lum < 140 {
+		light, dark, ink, full = look.Mix(top, rl.White, 0.14),
+			look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42),
+			rl.NewColor(245, 243, 238, 255)
 	}
 	PressAt(k, tex, cz, w, h, light, dark, ink, 1, depth)
 	if filled.ID != 0 {
@@ -352,14 +411,21 @@ func PressLabel(k Key, tex, filled rl.RenderTexture2D, top rl.Color, depth float
 // letter under the other along the key, each laid flat in the same
 // perspective as a white key's letter, the last at the key's near end
 // (bottom-justified); the first typed of them filled.
-func PressStack(k Key, letters []rl.RenderTexture2D, typed int, top rl.Color, depth float32) {
+func PressStack(k Key, letters []rl.RenderTexture2D, typed int,
+	top rl.Color, depth float32) {
 	if len(letters) == 0 {
 		return
 	}
 	room := (k.X1 - k.X0) * 0.85
-	light, dark, ink, full := look.Mix(top, rl.White, 0.14), look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42), rl.NewColor(245, 243, 238, 255)
-	if lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) + 0.0722*float32(top.B); lum >= 140 {
-		light, dark, ink, full = look.Shade(top, 1.22), look.Shade(top, 0.55), look.Shade(top, 0.8), rl.NewColor(30, 30, 30, 255)
+	light, dark, ink, full := look.Mix(top, rl.White, 0.14),
+		look.Shade(top, 0.4), look.Mix(top, rl.White, 0.42),
+		rl.NewColor(245, 243, 238, 255)
+	lum := 0.2126*float32(top.R) + 0.7152*float32(top.G) +
+		0.0722*float32(top.B)
+	if lum >= 140 {
+		light, dark, ink, full = look.Shade(top, 1.22),
+			look.Shade(top, 0.55), look.Shade(top, 0.8),
+			rl.NewColor(30, 30, 30, 255)
 	}
 	// one height for every letter: the widest one's fitted to the key
 	aspect := float32(0)
@@ -384,10 +450,13 @@ func PressStack(k Key, letters []rl.RenderTexture2D, typed int, top rl.Color, de
 // PressAt lays tex on the top of key k, w across and h front to back,
 // centred at cz: a light lip along its near edges, a dark one along its
 // far edges, and the letters themselves in ink.
-func PressAt(k Key, tex rl.RenderTexture2D, cz, w, h float32, light, dark, ink rl.Color, in, depth float32) {
+func PressAt(k Key, tex rl.RenderTexture2D, cz, w, h float32,
+	light, dark, ink rl.Color, in, depth float32) {
 	// a key that is down tips about its far end, as in BevelBox: the
 	// letters lie on its top and go down with it
-	drop := func(z float32) float32 { return -depth * PressTilt * (z - k.Z0) / (k.Z1 - k.Z0) }
+	drop := func(z float32) float32 {
+		return -depth * PressTilt * (z - k.Z0) / (k.Z1 - k.Z0)
+	}
 	y := float32(KeyH)
 	if k.Black {
 		y = BlackTop
@@ -452,7 +521,9 @@ func FrontY(r rl.Rectangle) float32 {
 		return r.Y + r.Height
 	}
 	cam := Camera(float32(w) / float32(h))
-	p := rl.GetWorldToScreenEx(rl.NewVector3(-0.2, -PressTilt-0.3, 0.2), cam, w, h) // the case's near bottom corner: its lowest point
+	// the case's near bottom corner: its lowest point
+	p := rl.GetWorldToScreenEx(rl.NewVector3(-0.2, -PressTilt-0.3, 0.2),
+		cam, w, h)
 	return r.Y + p.Y/scale
 }
 
@@ -495,12 +566,14 @@ func ViewFit(x, w, top, bottom float32) rl.Rectangle {
 // on the sugar and the buttons; the eye looks from the front and above.
 var (
 	KeyLight = rl.Vector3Normalize(rl.NewVector3(-0.35, 0.85, 0.4))
-	KeyHalf  = rl.Vector3Normalize(rl.Vector3Add(KeyLight, rl.Vector3Normalize(rl.NewVector3(0, 0.6, 0.8))))
+	KeyHalf  = rl.Vector3Normalize(rl.Vector3Add(KeyLight,
+		rl.Vector3Normalize(rl.NewVector3(0, 0.6, 0.8))))
 )
 
 // FaceNormal is the outward normal of the face a, b, d of a box round centre.
 func FaceNormal(a, b, d, centre rl.Vector3) rl.Vector3 {
-	n := rl.Vector3Normalize(rl.Vector3CrossProduct(rl.Vector3Subtract(b, a), rl.Vector3Subtract(d, a)))
+	n := rl.Vector3Normalize(rl.Vector3CrossProduct(
+		rl.Vector3Subtract(b, a), rl.Vector3Subtract(d, a)))
 	mid := rl.Vector3Scale(rl.Vector3Add(b, d), 0.5)
 	if rl.Vector3DotProduct(n, rl.Vector3Subtract(mid, centre)) < 0 {
 		n = rl.Vector3Negate(n)
@@ -515,7 +588,8 @@ func Lit(c rl.Color, n rl.Vector3) rl.Color {
 	d := max(0, rl.Vector3DotProduct(n, KeyLight))
 	f := 0.68 + 0.4*d
 	lum := (float32(c.R) + float32(c.G) + float32(c.B)) / (3 * 255)
-	spec := float32(math.Pow(float64(max(0, rl.Vector3DotProduct(n, KeyHalf))), 6)) * 95 * (1 - lum)
+	spec := float32(math.Pow(float64(max(0,
+		rl.Vector3DotProduct(n, KeyHalf))), 6)) * 95 * (1 - lum)
 	ch := func(v uint8) uint8 { return uint8(min(255, float32(v)*f+spec)) }
 	return rl.NewColor(ch(c.R), ch(c.G), ch(c.B), c.A)
 }
@@ -546,7 +620,8 @@ func DrawnFit(r rl.Rectangle) rl.Rectangle {
 	const H = 1000
 	W := int32(H * r.Width / r.Height)
 	cam := Camera(float32(W) / H)
-	x0, y0, x1, y1 := float32(math.Inf(1)), float32(math.Inf(1)), float32(math.Inf(-1)), float32(math.Inf(-1))
+	x0, y0 := float32(math.Inf(1)), float32(math.Inf(1))
+	x1, y1 := float32(math.Inf(-1)), float32(math.Inf(-1))
 	for _, v := range CaseCorners(Octaves(float32(W) / H)) {
 		p := rl.GetWorldToScreenEx(v, cam, W, H)
 		x0, y0, x1, y1 = min(x0, p.X), min(y0, p.Y), max(x1, p.X), max(y1, p.Y)

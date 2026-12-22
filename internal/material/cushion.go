@@ -34,10 +34,12 @@ type Profile int
 
 const (
 	Sphere Profile = iota // a quarter circle: round as a ball (the candy)
-	Arc                   // a sine arc: a softer, flatter edge (the puffed name in Gehør)
+	// Arc: a sine arc: a softer, flatter edge (the puffed name in Gehør)
+	Arc
 	// Balloon: the shape blown up like a balloon (Poisson's equation, then
 	// its square root): no ridge along the middle, however narrow and
-	// angular the shape; a disc becomes an exact hemisphere. Depth does not apply; Height does.
+	// angular the shape; a disc becomes an exact hemisphere. Depth does
+	// not apply; Height does.
 	Balloon
 	// Chamfer: a straight slope from the edge up to a flat top, like a
 	// coin or a cast block. Height is the slope (1 = 45°).
@@ -54,14 +56,16 @@ type Params struct {
 	// DepthPx is the depth in pixels of the finished picture, when it is to
 	// be the same for many shapes (as in Gehør, where it follows the size).
 	DepthPx float64
-	// Height multiplies the height: over 1, steeper edges, stronger light and shade.
+	// Height multiplies the height: over 1, steeper edges, stronger light
+	// and shade.
 	Height  float64
 	Profile Profile
 	// Smoothing is the radius of a soft blur of the height, in pixels of the
 	// finished picture, so the light runs evenly along thin strokes (letters).
 	Smoothing float64
 
-	// LightDir is the direction towards the light: x right, y down, z towards us.
+	// LightDir is the direction towards the light: x right, y down, z
+	// towards us.
 	LightDir [3]float64
 	// Darken and Lighten: how much darker the shaded side and how much lighter
 	// the lit side is than the colour itself (0–1).
@@ -72,7 +76,8 @@ type Params struct {
 
 	// Hollow: only a puffed rim round glass, as the empty ones in Gehør.
 	Hollow bool
-	// Edge is the width of a hollow one's rim, as a share of the thickest half-width.
+	// Edge is the width of a hollow one's rim, as a share of the thickest
+	// half-width.
 	Edge float64
 	// Night: the glass of a hollow one is dark, for the dark theme.
 	Night bool
@@ -153,18 +158,22 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 			i := y*W + x
 			alpha[i] = float64(a) / 0xffff
 			if a > 0 && withColor { // not premultiplied
-				rgb[i] = [3]float64{float64(r) / float64(a), float64(g) / float64(a), float64(bl) / float64(a)}
+				rgb[i] = [3]float64{float64(r) / float64(a),
+					float64(g) / float64(a),
+					float64(bl) / float64(a)}
 			}
 		}
 	}
 	if v.Color != nil && withColor {
 		r, g, bl, a := v.Color.RGBA()
-		f := [3]float64{float64(r) / float64(a), float64(g) / float64(a), float64(bl) / float64(a)}
+		f := [3]float64{float64(r) / float64(a),
+			float64(g) / float64(a), float64(bl) / float64(a)}
 		for i := range rgb {
 			rgb[i] = f
 		}
 	}
-	coverageAt := func(fx, fy float64) float64 { // the coverage at (fx, fy), in pixels
+	// the coverage at (fx, fy), in pixels
+	coverageAt := func(fx, fy float64) float64 {
 		fx, fy = fx-0.5, fy-0.5
 		x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
 		tx, ty := fx-float64(x0), fy-float64(y0)
@@ -174,7 +183,8 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 			}
 			return alpha[y*W+x]
 		}
-		return (p(x0, y0)*(1-tx)+p(x0+1, y0)*tx)*(1-ty) + (p(x0, y0+1)*(1-tx)+p(x0+1, y0+1)*tx)*ty
+		return (p(x0, y0)*(1-tx)+p(x0+1, y0)*tx)*(1-ty) +
+			(p(x0, y0+1)*(1-tx)+p(x0+1, y0+1)*tx)*ty
 	}
 	body := make([]bool, w*h)
 	s := float64(S)
@@ -275,7 +285,8 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 			if v.Color == nil && alpha[py*W+px] == 0 {
 				c = neighbourColor(rgb, alpha, W, H, px, py)
 			}
-			shades := [][3]float64{darken(c, v.Darken), darken(c, 0.12), c, lighten(c, v.Lighten)}
+			shades := [][3]float64{darken(c, v.Darken),
+				darken(c, 0.12), c, lighten(c, v.Lighten)}
 			var sr, sg, sb, sa float64
 			for sy := 0; sy < S; sy++ {
 				for sx := 0; sx < S; sx++ {
@@ -293,8 +304,12 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 						gy := (at(x, y+1) - at(x, y-1)) / 2
 						nx, ny, nz := norm(-gx, -gy, 1)
 						diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
-						gloss := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), v.Sharpness)
-						col := Ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
+						gloss := math.Pow(math.Max(0,
+							nx*hx+ny*hy+nz*hz),
+							v.Sharpness)
+						col := Ramp(shades, []float64{
+							0, 0.35, 0.75, 1,
+						}, diffuse)
 						bounce := math.Max(0, ny) * (1 - nz) * v.BounceLight
 						for k := range col {
 							col[k] += (1 - col[k]) * (gloss*v.Gloss + bounce)
@@ -306,8 +321,11 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 			if sa <= 0 {
 				continue
 			}
-			toByte := func(v float64) uint8 { return uint8(math.Min(255, v/sa*255+0.5)) }
-			out.SetNRGBA(px, py, color.NRGBA{toByte(sr), toByte(sg), toByte(sb), uint8(sa/n*255 + 0.5)})
+			toByte := func(v float64) uint8 {
+				return uint8(math.Min(255, v/sa*255+0.5))
+			}
+			out.SetNRGBA(px, py, color.NRGBA{toByte(sr),
+				toByte(sg), toByte(sb), uint8(sa/n*255 + 0.5)})
 		}
 	}
 	return out
@@ -325,7 +343,10 @@ func balloon(mask []bool, w, h int) []float64 {
 		for y := 0; y < ch; y++ {
 			for x := 0; x < cw; x++ {
 				n := 0
-				for _, i := range [4]int{2*y*w + 2*x, 2*y*w + 2*x + 1, (2*y+1)*w + 2*x, (2*y+1)*w + 2*x + 1} {
+				for _, i := range [4]int{
+					2*y*w + 2*x, 2*y*w + 2*x + 1,
+					(2*y+1)*w + 2*x, (2*y+1)*w + 2*x + 1,
+				} {
 					if mask[i] {
 						n++
 					}
@@ -337,7 +358,9 @@ func balloon(mask []bool, w, h int) []float64 {
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
 				if mask[y*w+x] {
-					u[y*w+x] = 4 * cu[min(ch-1, y/2)*cw+min(cw-1, x/2)] // u grows with the length squared
+					// u grows with the length squared
+					u[y*w+x] = 4 * cu[min(ch-1, y/2)*cw+
+						min(cw-1, x/2)]
 				}
 			}
 		}
@@ -356,7 +379,8 @@ func balloon(mask []bool, w, h int) []float64 {
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
 				if mask[y*w+x] {
-					u[y*w+x] = (at(x-1, y) + at(x+1, y) + at(x, y-1) + at(x, y+1) + 1) / 4
+					u[y*w+x] = (at(x-1, y) + at(x+1, y) +
+						at(x, y-1) + at(x, y+1) + 1) / 4
 				}
 			}
 		}
@@ -366,12 +390,14 @@ func balloon(mask []bool, w, h int) []float64 {
 
 // neighbourColor is the colour of the nearest covered pixel, for the edge
 // that grows out into a pixel which was empty in src.
-func neighbourColor(rgb [][3]float64, alpha []float64, W, H, x, y int) [3]float64 {
+func neighbourColor(rgb [][3]float64, alpha []float64,
+	W, H, x, y int) [3]float64 {
 	for r := 1; r <= 3; r++ {
 		for dy := -r; dy <= r; dy++ {
 			for dx := -r; dx <= r; dx++ {
 				xx, yy := x+dx, y+dy
-				if xx >= 0 && yy >= 0 && xx < W && yy < H && alpha[yy*W+xx] > 0 {
+				if xx >= 0 && yy >= 0 && xx < W && yy < H &&
+					alpha[yy*W+xx] > 0 {
 					return rgb[yy*W+xx]
 				}
 			}
@@ -400,7 +426,8 @@ func Ramp(cols [][3]float64, stop []float64, t float64) [3]float64 {
 		if t <= stop[i] {
 			u := (t - stop[i-1]) / (stop[i] - stop[i-1])
 			a, b := cols[i-1], cols[i]
-			return [3]float64{a[0] + (b[0]-a[0])*u, a[1] + (b[1]-a[1])*u, a[2] + (b[2]-a[2])*u}
+			return [3]float64{a[0] + (b[0]-a[0])*u,
+				a[1] + (b[1]-a[1])*u, a[2] + (b[2]-a[2])*u}
 		}
 	}
 	return cols[len(cols)-1]
@@ -502,7 +529,8 @@ func edt1(f, d []float64, v []int, z []float64) {
 		var s float64
 		for {
 			p := v[k]
-			s = ((f[q] + float64(q*q)) - (f[p] + float64(p*p))) / float64(2*q-2*p)
+			s = ((f[q] + float64(q*q)) - (f[p] + float64(p*p))) /
+				float64(2*q-2*p)
 			if s <= z[k] && k > 0 {
 				k--
 				continue

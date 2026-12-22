@@ -10,10 +10,10 @@ import (
 
 // The states cmd/preview draws the game in, set up without playing.
 
-// PreviewGame opens the game halfway into a run, with the clock half gone.
 // PreviewStreak sets the run of right answers in a row: the combo.
 func (g *Game) PreviewStreak(n int) { g.streak = n }
 
+// PreviewGame opens the game halfway into a run, with the clock half gone.
 func (g *Game) PreviewGame() {
 	g.startBlitz()
 	g.blitz.level, g.blitz.rights, g.blitz.lives = 2, 14, 2

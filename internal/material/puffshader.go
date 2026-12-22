@@ -100,7 +100,8 @@ out vec4 finalColor;
 )
 
 // puffUniforms are the shader's uniforms, in the order puffValues gives them.
-var puffUniforms = [...]string{"uSize", "uRadii", "uPx", "uFace", "uLight", "uDark", "uGlow"}
+var puffUniforms = [...]string{"uSize", "uRadii", "uPx", "uFace",
+	"uLight", "uDark", "uGlow"}
 
 // puffDraw is one sticker for the shader: where it lies, its corners, its
 // colours (face, light lip, dark lip), and its glow (strength 0: none).
@@ -117,7 +118,8 @@ type puffDraw struct {
 func (d puffDraw) box(px float32) rl.Rectangle {
 	m := max(1, px)
 	if d.strength > 0 {
-		return rl.NewRectangle(-glowSpread/2-m, -m, d.r.Width+glowSpread+2*m, d.r.Height+glowSpread+2*m)
+		return rl.NewRectangle(-glowSpread/2-m, -m,
+			d.r.Width+glowSpread+2*m, d.r.Height+glowSpread+2*m)
 	}
 	return rl.NewRectangle(-m, -m, d.r.Width+2*m, d.r.Height+2*m)
 }
@@ -126,7 +128,8 @@ func (d puffDraw) box(px float32) rl.Rectangle {
 // four of 4.
 func (d puffDraw) values(px float32) [23]float32 {
 	f := func(c rl.Color) [4]float32 {
-		return [4]float32{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255, float32(c.A) / 255}
+		return [4]float32{float32(c.R) / 255, float32(c.G) / 255,
+			float32(c.B) / 255, float32(c.A) / 255}
 	}
 	face, light, dark, glow := f(d.col[0]), f(d.col[1]), f(d.col[2]), f(d.glow)
 	glow[3] = d.strength

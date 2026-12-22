@@ -4,12 +4,13 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// Vector2 represents a 2D point to avoid dependency on Raylib in interfaces
+// Vector2 is a point on the canvas. It has the same fields as raylib's,
+// but is a type of its own: the raylib renderer turns one into the other.
 type Vector2 struct {
 	X, Y float32
 }
 
-// Color represents a color to avoid dependency on Raylib in interfaces
+// Color is a colour, each part from 0 to 255; A is how solid it is.
 type Color struct {
 	R, G, B, A uint8
 }

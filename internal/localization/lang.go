@@ -65,7 +65,8 @@ var toBokmal = map[string]string{
 	"spel om att":                  "spill igjen",
 	"hald fram":                    "fortsett",
 	"høyr skilnaden":               "hør forskjellen",
-	"høgreklikk for å ta bort eller leggja til": "høyreklikk for å ta bort eller legge til",
+	"høgreklikk for å ta bort eller leggja til": "høyreklikk for " +
+		"å ta bort eller legge til",
 	"ein gong til":        "en gang til",
 	"rett!":               "riktig!",
 	"rett:":               "riktig:",
@@ -116,40 +117,45 @@ var toBokmal = map[string]string{
 	"yting":               "ytelse",
 	"påminning":           "påminnelse",
 	"tangentnamn":         "tangentnavn",
-	"det du har lært, att før du gløymer det.": "det du har lært, igjen før du glemmer det.",
-	"det er tid for gjentaking.":               "det er tid for gjentagelse.",
-	"rekkja":                                   "rekken",
-	"stoppar":                                  "stopper",
-	"framfor":                                  "foran",
-	"spelemann":                                "spillemann",
-	"meister":                                  "mester",
-	"brotne akkordar":                          "brutte akkorder",
-	"pentatone skalaer":                        "pentatone skalaer",
-	"sjå resultatet":                           "se resultatet",
-	"du spela":                                 "du spilte",
-	"du svara:":                                "du svarte:",
-	"same grunntone":                           "samme grunntone",
-	"heim":                                     "hjem",
-	"attende":                                  "tilbake",
+	"det du har lært, att før du gløymer det.": "det du har lært, " +
+		"igjen før du glemmer det.",
+	"det er tid for gjentaking.": "det er tid for gjentagelse.",
+	"rekkja":                     "rekken",
+	"stoppar":                    "stopper",
+	"framfor":                    "foran",
+	"spelemann":                  "spillemann",
+	"meister":                    "mester",
+	"brotne akkordar":            "brutte akkorder",
+	"pentatone skalaer":          "pentatone skalaer",
+	"sjå resultatet":             "se resultatet",
+	"du spela":                   "du spilte",
+	"du svara:":                  "du svarte:",
+	"same grunntone":             "samme grunntone",
+	"heim":                       "hjem",
+	"attende":                    "tilbake",
 	// single words
 	"eit": "et", "ein": "en", "dei": "de", "kvar": "hver", "kva": "hva",
 	"no": "nå", "enno": "ennå", "frå": "fra", "utan": "uten", "sidan": "siden",
 	"ikkje": "ikke", "att": "igjen", "kjem": "kommer", "treng": "trenger",
 	"spelar": "spiller", "spelemåte": "spillemåte", "sjølv": "selv",
 	"høyrt": "hørt", "høyra": "høre", "høyrer": "hører", "gløymt": "glemt",
-	"forvekslar": "forveksler", "oftast": "oftest", "forvekslingar": "forvekslinger",
-	"greidd": "bestått", "greidde": "bestått", "rette": "riktige",
+	"forvekslar": "forveksler", "oftast": "oftest",
+	"forvekslingar": "forvekslinger", "greidd": "bestått",
+	"greidde": "bestått", "rette": "riktige",
 	"leksjonar": "leksjoner", "leksjonane": "leksjonene",
-	"rundar": "runder", "bonusrundar": "bonusrunder", "dagar": "dager", "timar": "timer",
+	"rundar": "runder", "bonusrundar": "bonusrunder",
+	"dagar": "dager", "timar": "timer",
 	"namn": "navn", "namnet": "navnet", "tonenamn": "tonenavn",
 	"akkordar": "akkorder", "sus-akkordar": "sus-akkorder",
 	"treklangar": "treklanger", "firklangar": "firklanger",
 	"treklangane": "treklangene", "firklangane": "firklangene",
 	"kyrkjetoneartane": "kirketoneartene", "kyrkjetoneartar": "kirketonearter",
-	"sekstar": "sekster", "septimar": "septimer", "sekundar": "sekunder", "tersar": "terser",
+	"sekstar": "sekster", "septimar": "septimer",
+	"sekundar": "sekunder", "tersar": "terser",
 	"intervalla": "intervallene", "øvinga": "øvingen",
-	"naturleg": "naturlig", "forminska": "forminsket", "halvforminska": "halvforminsket",
-	"forstørra": "forstørret", "tal": "tall", "rein": "ren", "vesle": "liten", "store": "stor",
+	"naturleg": "naturlig", "forminska": "forminsket",
+	"halvforminska": "halvforminsket", "forstørra": "forstørret",
+	"tal": "tall", "rein": "ren", "vesle": "liten", "store": "stor",
 	"øvste": "øverste", "skreiv": "skrev", "sein": "sen",
 	"høgreklikk": "høyreklikk", "klikk": "klikk",
 }
@@ -198,13 +204,16 @@ func (l *Language) turn(s string) string {
 					continue
 				}
 				// lower-casing keeps byte lengths for these letters
-				if next, _ := utf8.DecodeRuneInString(s[i+len(k):]); i+len(k) < len(s) && isLetter(next) {
-					if last, _ := utf8.DecodeLastRuneInString(k); isLetter(last) {
+				next, _ := utf8.DecodeRuneInString(s[i+len(k):])
+				if i+len(k) < len(s) && isLetter(next) {
+					end, _ := utf8.DecodeLastRuneInString(k)
+					if isLetter(end) {
 						continue
 					}
 				}
 				v := l.words[k]
-				if first, _ := utf8.DecodeRuneInString(s[i:]); unicode.IsUpper(first) {
+				first, _ := utf8.DecodeRuneInString(s[i:])
+				if unicode.IsUpper(first) {
 					f, n := utf8.DecodeRuneInString(v)
 					v = string(unicode.ToUpper(f)) + v[n:]
 				}

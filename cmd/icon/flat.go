@@ -30,7 +30,8 @@ func flat(src, dir string) error {
 		return err
 	}
 	if b := im.Bounds(); b.Dx() != full || b.Dy() != full {
-		return fmt.Errorf("%s is %dx%d, want %dx%d", src, b.Dx(), b.Dy(), full, full)
+		return fmt.Errorf("%s is %dx%d, want %dx%d",
+			src, b.Dx(), b.Dy(), full, full)
 	}
 	m := (full - art) / 2
 	paper := color.NRGBAModel.Convert(im.At(m+412, m+60)).(color.NRGBA)
@@ -39,12 +40,17 @@ func flat(src, dir string) error {
 		for x := 0; x < art; x++ {
 			c := color.NRGBAModel.Convert(im.At(m+x, m+y)).(color.NRGBA)
 			a := uint32(c.A)
-			blend := func(v, p uint8) uint8 { return uint8((uint32(v)*a + uint32(p)*(255-a) + 127) / 255) }
-			sq.SetNRGBA(x, y, color.NRGBA{blend(c.R, paper.R), blend(c.G, paper.G), blend(c.B, paper.B), 255})
+			blend := func(v, p uint8) uint8 {
+				return uint8((uint32(v)*a +
+					uint32(p)*(255-a) + 127) / 255)
+			}
+			sq.SetNRGBA(x, y, color.NRGBA{blend(c.R, paper.R),
+				blend(c.G, paper.G), blend(c.B, paper.B), 255})
 		}
 	}
 	for _, size := range []int{180, 192, 512} {
-		if err := writePNG(filepath.Join(dir, fmt.Sprintf("ikon-%d.png", size)), shrink(sq, size)); err != nil {
+		to := filepath.Join(dir, fmt.Sprintf("ikon-%d.png", size))
+		if err := writePNG(to, shrink(sq, size)); err != nil {
 			return err
 		}
 	}
@@ -75,7 +81,8 @@ func shrink(src *image.NRGBA, size int) *image.NRGBA {
 					w += k
 				}
 			}
-			dst.SetNRGBA(dx, dy, color.NRGBA{uint8(r/w + .5), uint8(g/w + .5), uint8(b/w + .5), 255})
+			dst.SetNRGBA(dx, dy, color.NRGBA{uint8(r/w + .5),
+				uint8(g/w + .5), uint8(b/w + .5), 255})
 		}
 	}
 	return dst

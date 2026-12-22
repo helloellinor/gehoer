@@ -88,7 +88,7 @@ var Eye rl.Vector3
 
 // How the case is drawn, set before the piano is (pianoFragNew's
 // uMode): 0 worked out, 1 the case alone, to be kept, 2 fetched from
-// the kept picture pianoBake, which is pianoSize pixels.
+// the kept picture Bake, which is Size pixels.
 var (
 	Mode float32
 	Bake rl.Texture2D
@@ -151,8 +151,9 @@ varying vec4 vC;
 varying float vKey;
 
 // rom is the light from the direction d of the studio the game's metal
-// mirrors (rom in internal/material/metall.go): x to the right, y down, z towards
-// the eye; a bright sky, a dark floor, a long light box up to the left.
+// mirrors (room in internal/material/metal.go): x to the right, y down,
+// z towards the eye; a bright sky, a dark floor, a long light box up to
+// the left.
 vec3 rom(vec3 d, float ru) {
 	d.y = d.y * 0.9703 - d.z * 0.2419;
 	float grad = degrees(asin(clamp(-d.y, -1.0, 1.0)));
@@ -403,17 +404,24 @@ type pianoModel struct {
 
 func buildPianoModel(n int) pianoModel {
 	var m pianoModel
-	add := func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, hinge [2]float32, pitch, under float32) {
-		BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, 0, func(a, b, c, d, nv rl.Vector3) {
-			// each face keeps its own normal: the keys are faceted
-			// (rounded edges were tried and dropped, 2026-12-11)
-			for _, v := range [6]rl.Vector3{a, b, c, a, c, d} {
-				m.pos = append(m.pos, v.X, v.Y, v.Z)
-				m.normal = append(m.normal, nv.X, nv.Y, nv.Z)
-				m.tex = append(m.tex, pitch, under)
-				m.tex2 = append(m.tex2, hinge[0], hinge[1])
-			}
-		})
+	add := func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32,
+		taper float32, hinge [2]float32, pitch, under float32) {
+		BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, 0,
+			func(a, b, c, d, nv rl.Vector3) {
+				// each face keeps its own normal: the keys are
+				// faceted (rounded edges were tried and
+				// dropped, 2026-12-11)
+				for _, v := range [6]rl.Vector3{
+					a, b, c, a, c, d,
+				} {
+					m.pos = append(m.pos, v.X, v.Y, v.Z)
+					m.normal = append(m.normal,
+						nv.X, nv.Y, nv.Z)
+					m.tex = append(m.tex, pitch, under)
+					m.tex2 = append(m.tex2,
+						hinge[0], hinge[1])
+				}
+			})
 	}
 	CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
 		add(x0, x1, y0, y1, z0, z1, [4]float32{}, 0, [2]float32{z0, z1}, -1, 0)
@@ -431,12 +439,14 @@ func buildPianoModel(n int) pianoModel {
 			[2]float32{s[4], s[5]}, -1, 1)
 	}
 	for _, k := range OctaveKeys[n] {
-		KeyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32, taper float32, under bool) {
+		KeyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32,
+			bevel [4]float32, taper float32, under bool) {
 			u := float32(0)
 			if under {
 				u = 1
 			}
-			add(x0, x1, y0, y1, z0, z1, bevel, taper, [2]float32{k.Z0, k.Z1}, float32(k.Pitch), u)
+			add(x0, x1, y0, y1, z0, z1, bevel, taper,
+				[2]float32{k.Z0, k.Z1}, float32(k.Pitch), u)
 		})
 	}
 	return m
@@ -448,11 +458,13 @@ var pianoUniforms = [...]string{"uDepth", "uKeyCol", "uWood"}
 
 const pianoValueCount = 24 + 24*4 + 4
 
-func pianoValues(depth *[24]float32, cols *[24]rl.Color, wood rl.Color) [pianoValueCount]float32 {
+func pianoValues(depth *[24]float32, cols *[24]rl.Color,
+	wood rl.Color) [pianoValueCount]float32 {
 	var v [pianoValueCount]float32
 	copy(v[:24], depth[:])
 	put := func(at int, c rl.Color) {
-		v[at], v[at+1], v[at+2], v[at+3] = float32(c.R)/255, float32(c.G)/255, float32(c.B)/255, float32(c.A)/255
+		v[at], v[at+1], v[at+2], v[at+3] = float32(c.R)/255,
+			float32(c.G)/255, float32(c.B)/255, float32(c.A)/255
 	}
 	for i, c := range cols {
 		put(24+4*i, c)

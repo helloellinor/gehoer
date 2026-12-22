@@ -55,7 +55,6 @@ func (g *core) drawCollection(cx, cy, r float32, fresh []int, now float64) {
 	}
 }
 
-// drawLevelPips shows the right answers of this level as dots from (x, cy).
 // drawQuestionPips shows a lesson's questions as balls from (x, cy): green
 // for a right answer, red for a wrong one, a blue ring for the one being
 // asked and grey rings for those still to come. It returns the width.
@@ -77,6 +76,8 @@ func (g *Game) drawQuestionPips(x, cy, r float32) float32 {
 	return float32(n)*3*r - r
 }
 
+// drawLevelPips shows the right answers of this level as dots from
+// (x, cy). It returns the width.
 func (g *Game) drawLevelPips(x, cy, r float32) float32 {
 	done := g.blitz.levelRights
 	for i := 0; i < rightPerLevel; i++ {

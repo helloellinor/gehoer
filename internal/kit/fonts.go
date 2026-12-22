@@ -45,7 +45,8 @@ func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 // the size the large score is drawn at, so its atlas is as large.
 func (g *Kit) LoadFonts(bigScore float32) {
 	def := rl.GetFontDefault()
-	g.TextFont = loadFont(settings.TextFontPath, 128, latin, def) // large atlas: letters come out even when drawn small
+	// large atlas: letters come out even when drawn small
+	g.TextFont = loadFont(settings.TextFontPath, 128, latin, def)
 	g.ButtonFont = loadFont(settings.ButtonFontPath, 128, latin, g.TextFont)
 	g.TitleFont = loadFont(settings.TitleFontPath, 128, latin, g.TextFont)
 	g.DigitFont = loadFont(settings.DigitFontPath, 128, latin, g.TextFont)
@@ -68,12 +69,14 @@ func (g *Kit) LoadFonts(bigScore float32) {
 		g.DigitFont)
 	// the clef is drawn large: no smaller copies, which would let the white
 	// corner raylib keeps in every atlas bleed into it
-	if files.Exists("assets/fonts/Leland/Leland.otf") {
-		g.ClefFont = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 256, []rune{0xE050}, 1)
+	const leland = "assets/fonts/Leland/Leland.otf"
+	if files.Exists(leland) {
+		g.ClefFont = rl.LoadFontEx(leland, 256, []rune{0xE050}, 1)
 		rl.SetTextureFilter(g.ClefFont.Texture, rl.FilterBilinear)
-		// a large copy for painting the puffy name, so it is never enlarged; 1024, since at some sizes
-		// (300, 360, 1200) the rasterizer cuts the bottom of the clef's tail
-		g.ClefBig = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 1024, []rune{0xE050}, 1)
+		// a large copy for painting the puffy name, so it is never
+		// enlarged; 1024, since at some sizes (300, 360, 1200) the
+		// rasterizer cuts the bottom of the clef's tail
+		g.ClefBig = rl.LoadFontEx(leland, 1024, []rune{0xE050}, 1)
 		rl.SetTextureWrap(g.ClefFont.Texture, rl.WrapClamp)
 	}
 	MeasureText = g.TextWidth
@@ -81,7 +84,8 @@ func (g *Kit) LoadFonts(bigScore float32) {
 
 // TextIn draws s in the given font, scaled like all text.
 func (g *Kit) TextIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
-	rl.DrawTextEx(f, g.Tr(s), rl.NewVector2(x, y), size*look.TextScale(), 0, color)
+	rl.DrawTextEx(f, g.Tr(s), rl.NewVector2(x, y),
+		size*look.TextScale(), 0, color)
 }
 
 // DrawLetters draws s as it is, never put into another language: for
@@ -119,7 +123,8 @@ func Measure(f rl.Font, s string, size float32) float32 {
 	return w * (size / float32(f.BaseSize))
 }
 
-func (g *Kit) CentredIn(f rl.Font, s string, cx, y, size float32, color rl.Color) {
+func (g *Kit) CentredIn(f rl.Font, s string, cx, y, size float32,
+	color rl.Color) {
 	g.TextIn(f, s, cx-g.WidthIn(f, s, size)/2, y, size, color)
 }
 
@@ -133,11 +138,13 @@ func (g *Kit) Digits(s string, x, y, size float32, color rl.Color) {
 	g.TextIn(g.DigitFont, s, x, y, size, color)
 }
 
-// GehorSize is the size of the name on the home screen: larger than other titles.
+// GehorSize is the size of the name on the home screen: larger than other
+// titles.
 func GehorSize() float32 {
 	switch {
 	case look.Touch && look.Portrait():
-		return look.ReadDial("heim.logo.ståande", 98, 30, 140) // upright: large (as arranged in Flytt)
+		// upright: large (as arranged in Flytt)
+		return look.ReadDial("heim.logo.ståande", 98, 30, 140)
 	case look.Touch:
 		return look.ReadDial("heim.logo.liggjande", 62, 20, 90)
 	}
@@ -167,18 +174,13 @@ func (g *Kit) GehorAbove(size float32) float32 {
 	return (1 + ClefAbove) * g.GehorSpace(size)
 }
 
-// DrawGehor writes the name with a G clef for its G, on the baseline base.
-// The clef is sized and placed by its own staff: the E line lies on the
-// baseline and the H line on the top of the «e», so its curl is exactly
-// the height of the small letters beside it; its tail hangs below. Between
-// the clef's ink and the «e»'s is the same distance as between the ink of
-// any two letters.
 // DrawGehorStaff draws the staff the name's clef sits on, across within,
 // following its round corners c:
 // five lines a clef's space apart, the E line on the letters' baseline.
 // Round the letters «ehør» the lines are rubbed out, so they stand free on
 // paper, the colour behind them; only the clef sits on the staff.
-func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners, x, base, size float32, paper rl.Color, final bool) {
+func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners,
+	x, base, size float32, paper rl.Color, final bool) {
 	if g.ClefFont.Texture.ID == 0 || g.LogoFont.Texture.ID == 0 {
 		return
 	}
@@ -290,10 +292,18 @@ func (g *Kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 }
 
 // StaffThick is how thick the lines of the name's staff are drawn:
-// a clef's space × 0.16, as the web page's loading picture has it. What stands on that staff,
-// like the bar of the day's goal, is drawn as thin.
-func (g *Kit) StaffThick() float32 { return max(1, g.GehorSpace(GehorSize())*0.16) }
+// a clef's space × 0.16, as the web page's loading picture has it. What
+// stands on that staff, like the bar of the day's goal, is drawn as thin.
+func (g *Kit) StaffThick() float32 {
+	return max(1, g.GehorSpace(GehorSize())*0.16)
+}
 
+// DrawGehor writes the name with a G clef for its G, on the baseline base.
+// The clef is sized and placed by its own staff: the E line lies on the
+// baseline and the H line on the top of the «e», so its curl is exactly
+// the height of the small letters beside it; its tail hangs below. Between
+// the clef's ink and the «e»'s is the same distance as between the ink of
+// any two letters.
 func (g *Kit) DrawGehor(x, base, size float32, color rl.Color) {
 	if g.ClefFont.Texture.ID == 0 || g.LogoFont.Texture.ID == 0 {
 		g.Title("Gehør", x, base-size*look.TextScale()*0.8, size, color)
@@ -301,13 +311,17 @@ func (g *Kit) DrawGehor(x, base, size float32, color rl.Color) {
 	}
 	if t, l, ok := g.puffyLogo(size, color); ok {
 		// the name drawn once, puffed up like the sugar (see puffyLogo)
-		rl.DrawTexturePro(t, rl.NewRectangle(0, 0, float32(t.Width), float32(t.Height)),
-			rl.NewRectangle(x+l.X, base+l.Y, l.Width, l.Height), rl.Vector2{}, 0, rl.White)
+		rl.DrawTexturePro(t,
+			rl.NewRectangle(0, 0,
+				float32(t.Width), float32(t.Height)),
+			rl.NewRectangle(x+l.X, base+l.Y, l.Width, l.Height),
+			rl.Vector2{}, 0, rl.White)
 		return
 	}
 	p := g.GehorParts(x, base, size, g.LogoFont, g.ClefFont)
 	for _, d := range []float32{-p.bold, -p.bold / 2, 0, p.bold / 2, p.bold} {
-		rl.DrawTextCodepoint(g.ClefFont, 0xE050, rl.NewVector2(p.clef.X+d, p.clef.Y), p.clefSize, color)
+		rl.DrawTextCodepoint(g.ClefFont, 0xE050,
+			rl.NewVector2(p.clef.X+d, p.clef.Y), p.clefSize, color)
 	}
 	rl.DrawTextEx(g.LogoFont, "ehør", p.text, p.textSize, 0, color)
 }
@@ -317,7 +331,8 @@ func (g *Kit) DrawGehor(x, base, size float32, color rl.Color) {
 // all the ink. It is measured from the fonts given, so the same layout can
 // be drawn on the screen or painted into an image.
 type GehorParts struct {
-	clef           rl.Vector2 // where the clef is drawn from (as DrawTextCodepoint)
+	// where the clef is drawn from (as DrawTextCodepoint)
+	clef           rl.Vector2
 	clefSize, bold float32
 	text           rl.Vector2 // where «ehør» is drawn from
 	textSize       float32
@@ -342,9 +357,12 @@ func (g *Kit) GehorParts(x, base, size float32, f, cf rl.Font) GehorParts {
 	bold := space * 0.07
 	cx := x + bold - float32(clef.OffsetX)*cs // the clef's ink begins at x
 	inkRight := cx + bold + (float32(clef.OffsetX)+clefRec.Width)*cs
-	// ink to ink between two letters: what «e» leaves on its right and «h» on its left
-	gap := (float32(e.AdvanceX) - float32(e.OffsetX) - eRec.Width + float32(hh.OffsetX)) * scale
-	text := rl.NewVector2(inkRight+gap-float32(e.OffsetX)*scale, base-baseFromTop)
+	// ink to ink between two letters: what «e» leaves on its right and
+	// «h» on its left
+	gap := (float32(e.AdvanceX) - float32(e.OffsetX) - eRec.Width +
+		float32(hh.OffsetX)) * scale
+	text := rl.NewVector2(inkRight+gap-float32(e.OffsetX)*scale,
+		base-baseFromTop)
 	ts := size * look.TextScale()
 	right := text.X + rl.MeasureTextEx(f, "ehør", ts, 0).X
 	top, bottom := gLine-ClefAbove*space, gLine+ClefBelow*space
@@ -377,7 +395,9 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		W, H := int((box.Width+2*m)*k), int((box.Height+2*m)*k)
 		img := rl.GenImageColor(W, H, rl.Blank)
 		for _, r := range parts {
-			rl.ImageDrawRectangleRec(img, rl.NewRectangle((r.X-box.X+m)*k, (r.Y-box.Y+m)*k, r.Width*k, r.Height*k), rl.White)
+			rl.ImageDrawRectangleRec(img, rl.NewRectangle(
+				(r.X-box.X+m)*k, (r.Y-box.Y+m)*k,
+				r.Width*k, r.Height*k), rl.White)
 		}
 		cover := make([]float64, W*H)
 		cols := rl.LoadImageColors(img)
@@ -398,8 +418,12 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 				delete(puffedCache, k)
 			}
 		}
-		p = puffed{tex: tex, at: rl.NewRectangle(box.X-m, box.Y-m, float32(W)/k, float32(H)/k)}
+		p = puffed{tex: tex, at: rl.NewRectangle(box.X-m, box.Y-m,
+			float32(W)/k, float32(H)/k)}
 		puffedCache[key] = p
 	}
-	rl.DrawTexturePro(p.tex, rl.NewRectangle(0, 0, float32(p.tex.Width), float32(p.tex.Height)), p.at, rl.Vector2{}, 0, rl.White)
+	rl.DrawTexturePro(p.tex,
+		rl.NewRectangle(0, 0,
+			float32(p.tex.Width), float32(p.tex.Height)),
+		p.at, rl.Vector2{}, 0, rl.White)
 }

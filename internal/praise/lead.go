@@ -23,13 +23,13 @@ const (
 
 // LeadOrder is which lead wins when more than one holds, first first: a
 // new record, else what this answer tells of learning (Endeleg!, a
-// better grade), else luck, gold, the rhyme, the chase of the record,
-// else the praise of a run. Until 2026-12-18 luck and gold came before
-// the learning words and often took their place: feedback that says
-// something about competence keeps the wish to learn, and random points
-// do not (Deci, Koestner & Ryan 1999; docs/learning-loop-research.md,
-// recommendation 2). To go back, move LeadJackpot and LeadGold above
-// LeadAtLast.
+// better grade), else the jackpot, gold, the electric streak, the lesser
+// luck, the rhyme, the chase of the record, else the praise of a run.
+// Until 2026-12-18 luck and gold came before the learning words and often
+// took their place: feedback that says something about competence keeps
+// the wish to learn, and random points do not (Deci, Koestner & Ryan
+// 1999; docs/learning-loop-research.md, recommendation 2). To go back,
+// move LeadJackpot and LeadGold above LeadAtLast.
 var LeadOrder = []Lead{
 	LeadRecord,
 	LeadAtLast,

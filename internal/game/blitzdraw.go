@@ -112,7 +112,7 @@ func (g *Game) updateGameOver() {
 }
 
 // levelTitle is how the level's title is drawn now: its size, larger for a
-// moment as a new level is said, and its colour, blue then back to ink.
+// moment as a new level is said, and its colour, gold then back to ink.
 func (g *Game) levelTitle(size float32, ink rl.Color) (float32, rl.Color) {
 	if g.mode != modeBlitz || g.blitz.levelAt == 0 {
 		return size, ink

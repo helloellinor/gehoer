@@ -1,6 +1,6 @@
 // metalcompare lays the metal worked out point by point beside the
-// metal lit by the graphics card (game.RenderMetalCompare), and tells
-// how far apart they are. Run: go run ./cmd/metalcompare <fil.png>
+// metal lit by the graphics card (material.RenderMetalCompare), and tells
+// how far apart they are. Run: go run ./cmd/metalcompare <file.png>
 package main
 
 import (

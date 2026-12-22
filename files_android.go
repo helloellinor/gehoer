@@ -9,7 +9,8 @@ package gehoer
 
 import "embed"
 
-// Files are the game's files, by their paths in the repository.
+// Files are the game's files, by their paths in the repository. Of
+// SMuFL's metadata the game reads only the glyphs' names.
 //
-//go:embed assets external/smufl/metadata
+//go:embed assets external/smufl/metadata/glyphnames.json
 var Files embed.FS

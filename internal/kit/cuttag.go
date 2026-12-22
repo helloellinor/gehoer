@@ -11,15 +11,17 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// DrawCutTag draws a bubble in r with word cut out of it, in size, and
-// puffs the whole as the name is (PuffPixels, the loading picture's
-// measures: a cushion 0.35 of a staff space deep, smoothed over 0.05 of
-// one; sp is the staff space). The picture is painted once, four times as
+// DrawCutTag draws a bubble of satin metal in r with word, in size, struck
+// down into it (material.Metal). Its edge is rounded off over 0.35 of a
+// staff space and smoothed over 0.05 of one, as the name's clef is
+// (puffyLogo), and the word lies 0.25 deep; sp is the staff space. The
+// picture is painted once, four times as
 // large as it is drawn, and kept.
 func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	const k = 4
 	ts := look.TextScale()
-	key := fmt.Sprint("merke:", word, r.Width, r.Height, size, ts, look.InkFill, look.Dark)
+	key := fmt.Sprint("merke:", word, r.Width, r.Height, size, ts,
+		look.InkFill, look.Dark)
 	p, ok := puffedCache[key]
 	if !ok {
 		m := sp * 0.3 // room round the bubble for its edge
@@ -53,7 +55,8 @@ func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 		px := size * ts * k
 		tw := rl.MeasureTextEx(g.ButtonFont, word, px, 0).X
 		letters := paint(func(img *rl.Image) {
-			at := rl.NewVector2((m+r.Width/2)*k-tw/2, (m+(r.Height-size*ts)/2)*k)
+			at := rl.NewVector2((m+r.Width/2)*k-tw/2,
+				(m+(r.Height-size*ts)/2)*k)
 			PaintGlyphs(img, g.ButtonFont, []rune(word), at, px)
 		})
 		space := float64(sp * k)
@@ -70,9 +73,14 @@ func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 		img := material.Metal(cov(bubble), mv)
 		tex := look.PixelTexture(W, H, material.PixelsOf(img))
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
-		p = puffed{tex: tex, at: rl.NewRectangle(-m, -m, float32(W)/k, float32(H)/k)}
+		p = puffed{tex: tex, at: rl.NewRectangle(-m, -m,
+			float32(W)/k, float32(H)/k)}
 		puffedCache[key] = p
 	}
-	rl.DrawTexturePro(p.tex, rl.NewRectangle(0, 0, float32(p.tex.Width), float32(p.tex.Height)),
-		rl.NewRectangle(r.X+p.at.X, r.Y+p.at.Y, p.at.Width, p.at.Height), rl.Vector2{}, 0, rl.White)
+	rl.DrawTexturePro(p.tex,
+		rl.NewRectangle(0, 0,
+			float32(p.tex.Width), float32(p.tex.Height)),
+		rl.NewRectangle(r.X+p.at.X, r.Y+p.at.Y,
+			p.at.Width, p.at.Height),
+		rl.Vector2{}, 0, rl.White)
 }

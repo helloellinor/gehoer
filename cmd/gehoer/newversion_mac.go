@@ -58,7 +58,8 @@ var (
 // watchForUpdates asks the sites once, off the drawing, and hands the game
 // what it needs to show and fetch the newer version, in p.
 func watchForUpdates(p *game.Platform) {
-	own, err := strconv.ParseInt(strings.TrimPrefix(game.Version, "1.0."), 10, 64)
+	own, err := strconv.ParseInt(
+		strings.TrimPrefix(game.Version, "1.0."), 10, 64)
 	if err != nil || appBundle() == "" {
 		return // not a built app (go run): nothing to replace
 	}
@@ -119,7 +120,8 @@ func appBundle() string {
 		return ""
 	}
 	exe, _ = filepath.EvalSymlinks(exe)
-	app := filepath.Dir(filepath.Dir(filepath.Dir(exe))) // …/X.app/Contents/MacOS/gehoer
+	// …/X.app/Contents/MacOS/gehoer
+	app := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
 	if !strings.HasSuffix(app, ".app") {
 		return ""
 	}

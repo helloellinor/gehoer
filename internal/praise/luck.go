@@ -33,7 +33,7 @@ var levels = []struct {
 // multipliers help anyone learn (docs/learning-loop-research.md,
 // recommendation 2). To go back, put the old numbers back.
 const (
-	surpriseFrom  = 3     // right answers in a run before luck may strike
+	surpriseFrom  = 3     // luck may strike from the third right in a run
 	jackpotChance = 0.005 // one right answer in two hundred
 	fiveChance    = 0.01  // one in a hundred
 	tripleChance  = 0.015 // one in about seventy
@@ -41,8 +41,8 @@ const (
 )
 
 // surprise is the luck of a right answer, r drawn from 0 to 1: mostly
-// nothing, now and then three times the points, very seldom ten. Not
-// knowing when is what keeps one playing.
+// nothing, now and then more points, twice as many most often and ten
+// times as many most seldom. Not knowing when is what keeps one playing.
 func surprise(r float64) Luck {
 	for _, l := range levels {
 		if r < l.chance {

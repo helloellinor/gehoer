@@ -15,7 +15,7 @@ import (
 // Kvintsirkel: the neighbour keys on the circle of fifths, heard. A
 // cadence sets the home key, then a cadence in a neighbour key sounds;
 // the answer is that key. The neighbours of C are the keys of its own
-// degrees: F and G one step round the circle, a (the parallel minor)
+// degrees: F and G one step round the circle, a (the relative minor)
 // beside C, d and e beside F and G. So the shapes are the degrees
 // (scaledegrees.go): the new key's tonic is the degree's tone, major on
 // 1, 4 and 5, minor on 2, 3 and 6.
@@ -98,7 +98,7 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 
 // The circle itself is the answer board: twelve places round, a
 // fifth up for each step with the clock, C at the top. The major
-// keys stand in the outer ring, each one's parallel minor inside it.
+// keys stand in the outer ring, each one's relative minor inside it.
 
 // circleHome is the home key's place on the circle: 0 is C.
 func (g *Game) circleHome() int {
