@@ -373,7 +373,9 @@ named and with the code as it stands here, in all three layouts, light
 and dark, and compares them (`cmd/previewcompare`). When nothing has
 changed it says so and exits 0. When something has, it exits 1, says
 of each screen how many pixels differ and where, and lays before and
-after side by side in `build/preview-diff/side-by-side`.
+after side by side in `build/preview-diff/side-by-side`. With the upright
+phone come a few pictures of home on low screens (`lowScreens`), as in a
+browser that keeps its bars: there the cards have the least room.
 
 - The display must be awake: raylib opens no window without one, not
   even a hidden one. cmd/preview and the tests of internal/game that
