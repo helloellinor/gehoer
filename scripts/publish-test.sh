@@ -98,8 +98,17 @@ as_committed || {
 # and committed with it: here they are only checked, never written
 TEXTS=$(go run ./cmd/texts -check 2>&1) || {
 	printf '%s\n' "$TEXTS" >&2
-	echo "The texts are not up to date: run «go run ./cmd/texts" \
-		"-apply», commit what it changes, then run this again." >&2
+	case "$TEXTS" in
+	*"out of step"*)
+		echo "The texts are not up to date: run «go run ./cmd/texts" \
+			"-apply», commit what it changes, then run this" \
+			"again." >&2
+		;;
+	*)
+		echo "Could not check the texts: mend what is told above," \
+			"then run this again." >&2
+		;;
+	esac
 	exit 1
 }
 
