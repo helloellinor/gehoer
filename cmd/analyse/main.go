@@ -324,8 +324,7 @@ func serve(s *store, address string) {
 				if i == 5 {
 					break
 				}
-				kind.MixUps = append(kind.MixUps, pupilMixUp{
-					m.Heard, m.Answered, m.Times})
+				kind.MixUps = append(kind.MixUps, pupilMixUp(m))
 			}
 			out.Kinds = append(out.Kinds, kind)
 		}
