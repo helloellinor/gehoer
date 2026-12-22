@@ -290,6 +290,9 @@ import (
 // the game's files, built into the program (files_android.go at the top)
 var builtIn = gehoer.Files
 
+// a type error on purpose; never merged
+var brokenOnPurpose int = "android"
+
 func init() {
 	rl.SetCallbackFunc(main)
 }

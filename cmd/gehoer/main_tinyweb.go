@@ -85,6 +85,9 @@ func gehoer_voice_arrived() {
 
 func main() {}
 
+// a type error on purpose; never merged
+var brokenOnPurpose int = "browser"
+
 var g *game.Game
 
 // gehoer_start opens the window and makes the game, once.
