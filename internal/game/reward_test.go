@@ -78,13 +78,13 @@ func TestOnRight(t *testing.T) {
 
 	// the stor ters asked: usually got wrong, or a right answer lifts
 	// its grade from a 4 to a 5
-	thirdKey := medalKey(drill.KindInterval, drill.Maj3, false)
+	thirdKey := drill.MedalKey(drill.KindInterval, drill.Maj3, false)
 	struggles := func(g *Game) {
-		g.mastery[thirdKey] = &mastery{
-			recent: []bool{false, false, false, true}}
+		g.mastery[thirdKey] = &drill.Mastery{
+			Recent: []bool{false, false, false, true}}
 	}
 	gradesUp := func(g *Game) {
-		g.mastery[thirdKey] = &mastery{recent: []bool{false,
+		g.mastery[thirdKey] = &drill.Mastery{Recent: []bool{false,
 			true, true, true, true, true, true, true, false, false}}
 	}
 	blitzBest := func(best, score int) func(g *Game) {
@@ -480,7 +480,7 @@ func rightGame() *Game {
 	g.kind = drill.KindInterval
 	g.lesson = drill.Lesson{Choices: []int{drill.Maj3, drill.Perf5,
 		drill.Tritone}}
-	g.mastery = map[string]*mastery{}
+	g.mastery = map[string]*drill.Mastery{}
 	g.right, g.streak = 3, 1
 	return g
 }

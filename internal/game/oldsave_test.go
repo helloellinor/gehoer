@@ -46,7 +46,7 @@ func TestMedalsFromAnOldSave(t *testing.T) {
 	g := rightGame()
 	g.Progress, g.Cards = drill.LoadProgress(), drill.LoadCards()
 
-	g.mastery, g.DayBegan, _ = loadMastery(g.Cards)
+	g.readAnswers()
 
 	checkOldMedals(t, g)
 	if got := g.DayBegan.Format("15:04:05"); got != "10:27:30" {

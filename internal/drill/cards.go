@@ -100,7 +100,18 @@ type AnswerRecord struct {
 	Midi    []int     `json:"midi"`    // the tones played, lowest first
 }
 
-// BonusRecord is one line in the bonus log: a round of naming the hidden tone.
+// MiddleC is the diatonic step of the C between the two staves
+// (internal/gamut tells how the steps are counted).
+const MiddleC = 28
+
+// Bass reports whether the question was asked in the bass clef: its
+// roots lie under middle C, and the treble clef's do not.
+func (r AnswerRecord) Bass() bool { return r.Root < MiddleC }
+
+// Right reports whether the shape played was the one answered.
+func (r AnswerRecord) Right() bool { return r.Shape == r.Chosen }
+
+// BonusRecord is one line in the bonus log:a round of naming the hidden tone.
 type BonusRecord struct {
 	Time   time.Time `json:"time"`
 	Shape  int       `json:"shape"` // the interval
@@ -323,6 +334,46 @@ func (c *CardStore) Known(k Kind, bass, circle bool) []int {
 }
 
 func (c *CardStore) Log(r AnswerRecord) { appendLine(c.LogPath, r) }
+
+// Answers reads the answer log: every answer ever given, oldest first.
+// Lines that do not parse are left out, and those of a shape the game
+// does not have.
+func (c *CardStore) Answers() []AnswerRecord {
+	f, err := files.Opened(c.LogPath)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	var all []AnswerRecord
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		var r AnswerRecord
+		if json.Unmarshal(sc.Bytes(), &r) != nil || r.Kind < 0 ||
+			r.Kind >= len(Shapes) || r.Shape < 0 ||
+			r.Shape >= len(Shapes[r.Kind]) {
+			continue
+		}
+		all = append(all, r)
+	}
+	return all
+}
+
+// IntroduceBass gives a card to each shape answered in the bass clef
+// before the bass clef had cards of its own, so they come up in
+// gjentaking too. Answers given in gjentaking itself are passed over:
+// what is asked there has its card.
+func (c *CardStore) IntroduceBass(answers []AnswerRecord) {
+	var met []Card
+	for _, r := range answers {
+		if !r.Bass() || r.Source == "repetisjon" || r.Style < 0 ||
+			r.Style >= int(StyleCount) {
+			continue
+		}
+		met = append(met, Card{Kind: Kind(r.Kind), Shape: r.Shape,
+			Style: Style(r.Style), Bass: true})
+	}
+	c.IntroduceAll(met)
+}
 
 func (c *CardStore) LogBonus(r BonusRecord) { appendLine(c.bonusPath, r) }
 
