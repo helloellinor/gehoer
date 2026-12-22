@@ -154,7 +154,8 @@ func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Colo
 			// (voice.FallWord)
 			w = voice.FallWord(w, j, len(words))
 		}
-		t := at + float64(j)*toneGap[g.kind]
+		// changed on purpose, to see the trace fail; never merged
+		t := at + float64(j)*(toneGap[g.kind]+0.01)
 		if s := g.Voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
 			t += g.Player.Onset(played[j].midi) - s.Onset
 		}
