@@ -87,19 +87,19 @@ const (
 	chordDim7
 )
 
-// Indices into shapes[kindScale].
+// Indices into Shapes[KindScale], saved as the intervals' are.
 const (
-	skMajor = iota
-	skMinor
-	skHarmonic
-	skMelodic
-	skDorian
-	skPhrygian
-	skLydian
-	skMixolydian
-	skLocrian
-	skMajorPenta
-	skMinorPenta
+	scaleMajor = iota
+	scaleMinor
+	scaleHarmonic
+	scaleMelodic
+	scaleDorian
+	scalePhrygian
+	scaleLydian
+	scaleMixolydian
+	scaleLocrian
+	scaleMajorPenta
+	scaleMinorPenta
 )
 
 var Shapes [4][]Shape
@@ -527,29 +527,31 @@ func BuildPrograms() []Program {
 				"pentatone skalaer og kyrkjetoneartane.",
 			Kind: KindScale,
 			Lessons: []Lesson{
-				{"Dur og naturleg moll", []int{skMajor, skMinor},
+				{"Dur og naturleg moll", []int{scaleMajor, scaleMinor},
 					StyleUp, 10, false, false},
-				{"Naturleg og harmonisk moll", []int{skMinor, skHarmonic},
+				{"Naturleg og harmonisk moll", []int{scaleMinor, scaleHarmonic},
 					StyleUp, 10, false, false},
-				{"Dei tre mollskalaene", []int{skMinor, skHarmonic, skMelodic},
+				{"Dei tre mollskalaene",
+					[]int{scaleMinor, scaleHarmonic,
+						scaleMelodic},
 					StyleUp, 12, false, false},
 				{"Dur og dei tre mollskalaene",
-					[]int{skMajor,
-						skMinor, skHarmonic, skMelodic},
+					[]int{scaleMajor,
+						scaleMinor, scaleHarmonic, scaleMelodic},
 					StyleUp, 12, false, false},
 				{"Durpentaton og mollpentaton",
-					[]int{skMajorPenta, skMinorPenta},
+					[]int{scaleMajorPenta, scaleMinorPenta},
 					StyleUp, 10, false, false},
 				{"Dur, lydisk og miksolydisk",
-					[]int{skMajor, skLydian, skMixolydian},
+					[]int{scaleMajor, scaleLydian, scaleMixolydian},
 					StyleUp, 12, false, false},
 				{"Naturleg moll, dorisk og frygisk",
-					[]int{skMinor, skDorian, skPhrygian},
+					[]int{scaleMinor, scaleDorian, scalePhrygian},
 					StyleUp, 12, false, false},
 				{"Dei sju kyrkjetoneartane",
-					[]int{skMajor, skDorian, skPhrygian,
-						skLydian, skMixolydian,
-						skMinor, skLocrian},
+					[]int{scaleMajor, scaleDorian, scalePhrygian,
+						scaleLydian, scaleMixolydian,
+						scaleMinor, scaleLocrian},
 					StyleUp, 15, false, false},
 				{"Alle skalaer oppover", all(11), StyleUp, 20, false, false},
 				{"Alle skalaer nedover", all(11), StyleDown, 20, false, false},
@@ -579,16 +581,16 @@ func BuildPrograms() []Program {
 				"han går i dur eller moll.",
 			Kind: KindScale,
 			Lessons: []Lesson{
-				{"Dur og naturleg moll", []int{skMajor, skMinor},
+				{"Dur og naturleg moll", []int{scaleMajor, scaleMinor},
 					StyleUp, 10, false, false},
 				{"Dur og harmonisk moll",
-					[]int{skMajor, skHarmonic},
+					[]int{scaleMajor, scaleHarmonic},
 					StyleUp, 10, false, false},
 				{"Dur og melodisk moll",
-					[]int{skMajor, skMelodic},
+					[]int{scaleMajor, scaleMelodic},
 					StyleUp, 10, false, false},
-				{"Dur og dei tre mollskalaene", []int{skMajor,
-					skMinor, skHarmonic, skMelodic},
+				{"Dur og dei tre mollskalaene", []int{scaleMajor,
+					scaleMinor, scaleHarmonic, scaleMelodic},
 					StyleUp, 12, false, false},
 			},
 		},
