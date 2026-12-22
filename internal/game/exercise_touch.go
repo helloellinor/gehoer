@@ -9,7 +9,6 @@ import (
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -26,7 +25,6 @@ func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phone()
 	round := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
 	look.DrawShape(l.dock, l.dockCorners, material.HeadColour())
-	g.drawGoldRim(l.panel, round, now) // a gold question
 	look.DrawShape(l.panel, round, look.ButtonFill)
 
 	look.DrawShape(l.head.panel, l.head.corners, material.HeadColour())
@@ -42,10 +40,9 @@ func (g *Game) lessonTitle() string { return g.lesson.Title }
 // styleLabel names the mode button.
 func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
-// drawExerciseHead draws, beside the back button, the title, and under it
-// the question and how it goes; the chips at the right. It gives where the
-// header's text ends, for the feedback board beside it.
-func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd float32) {
+// drawExerciseHead draws the title beside the back button, and the chips
+// at the right.
+func (g *Game) drawExerciseHead(title string, now float64) {
 	titleFont := g.TitleFont
 	hd := header(g.mode == modeFree)
 	x := hd.titleX
@@ -95,16 +92,6 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 		g.drawLevelPips(x+room-pw, cy, pr)
 	}
 
-	switch {
-	case g.mode == modeBlitz:
-		subtitle = "" // the level is the title
-	case g.mode == modeListen:
-	case g.mode == modeReview:
-		// the cards of the session are balls, not words
-	}
-	g.Text(subtitle, x, hd.titleY+titleSize*look.TextScale()+titleGap, subSize, look.Muted)
-	headerSub = subtitle
-
 	if g.mode != modeListen {
 		star := g.starChipRect(hd.stars)
 		g.drawStarChip(hd.stars)
@@ -120,26 +107,12 @@ func (g *Game) drawExerciseHead(title, subtitle string, now float64) (textEnd fl
 			g.drawEditButton()
 		}
 	}
-	return hd.titleX + max(g.WidthIn(titleFont, title, size), g.TextWidth(subtitle, subSize))
 }
 
-// feedbackSpot is where the feedback goes. Where the layout gives it a board
-// of its own, the board floats in the header from the end of its text to
-// the chips, and is drawn here.
-func (g *Game) feedbackSpot(textEnd float32) (x, y float32) {
+// feedbackSpot is where the feedback goes: over the staff.
+func (g *Game) feedbackSpot() (x, y float32) {
 	l := g.phone()
-	if !l.feedOwn || !(g.answered || g.mode == modeListen || g.minorKey) {
-		return l.feedbackX, l.feedbackY
-	}
-	hd := header(g.mode == modeFree)
-	right := g.starChipRect(hd.stars).X - look.Pad
-	if g.mode != modeListen {
-		right = g.chipsLeft(hd) - look.Pad
-	}
-	w := max(520, right-(textEnd+look.Pad))
-	board := rl.NewRectangle(right-w, hd.back.Rect.Y, w, hd.back.Rect.Height)
-	material.DrawPuffy(board, look.Corners{look.Small, look.Small, look.Small, look.Small}, look.KeyFill, false)
-	return board.X + board.Width/2, board.Y + (board.Height-(feedSize+lineSize)*look.TextScale()-lineGap)/2
+	return l.feedbackX, l.feedbackY
 }
 
 // drawTimer shows the time left as a band round the answer panel.
@@ -160,23 +133,6 @@ func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners,
 	}
 	look.DrawBand(panel, c, 12, 1, track)
 	look.DrawBand(panel, c, 12, float32(left), col)
-}
-
-// drawGoldRim lays a gold edge around the answers of a gold question.
-func (g *Game) drawGoldRim(r rl.Rectangle, c look.Corners, now float64) {
-	if !g.blitz.golden {
-		return
-	}
-	const w = 6
-	pulse := uint8(200 + 55*(0.5+0.5*math.Sin(now*5)))
-	gold := look.Star
-	gold.A = pulse
-	cc := c
-	for i := range cc {
-		cc[i] += w
-	}
-	rim := rl.NewRectangle(r.X-w, r.Y-w, r.Width+2*w, r.Height+2*w)
-	look.DrawShape(rim, cc, gold)
 }
 
 // drawStarChip shows the number of stars on a chip in the header.

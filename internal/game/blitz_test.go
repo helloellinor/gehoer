@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/localization"
 )
 
 // The ladder starts with two intervals and ends with all twelve.
@@ -26,7 +25,7 @@ func TestBlitzLadder(t *testing.T) {
 // Every interval of the game stays within two ledger lines under and
 // over the staff, in both clefs, and reaches both ends (Sak 176).
 func TestBlitzRoots(t *testing.T) {
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	for i, sh := range drill.Shapes[drill.KindInterval] {
 		for _, shift := range []int{0, bassShift} {
 			first, span := blitzRoots(sh, shift)

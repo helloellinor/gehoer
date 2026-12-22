@@ -81,7 +81,7 @@ func (m medals) BassMedal() int                  { return m.bass }
 // bass clef as one shape more. When everything is won, the count is full:
 // a player who has it all must not read 40 of 41.
 func TestMedalCount(t *testing.T) {
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	_, all := medalCount(medals{}, MedalGold)
 	if all < 2 {
 		t.Fatalf("only %d medals to be won", all)

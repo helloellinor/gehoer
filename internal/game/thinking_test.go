@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/sound"
 
@@ -19,7 +18,7 @@ import (
 func TestThinkingTimeOfReadQuestions(t *testing.T) {
 	seconds := look.Seconds
 	defer func() { look.Seconds = seconds }()
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	read := 0
 	for p, prog := range drill.BuildPrograms() {
 		for n, lesson := range prog.Lessons {

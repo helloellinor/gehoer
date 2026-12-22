@@ -55,7 +55,7 @@ func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
 	round := look.Corners{look.Small, look.Small, look.Small, look.Small}
 	note, beat := g.scoreNote(now)
 	// the box stands still; only the note beats, at ×1
-	fill := g.drawComboBox(r, r, round, &note, now, true)
+	fill := g.drawComboBox(r, r, round, &note, true)
 	if _, metal := g.comboFace(); metal {
 		beat = 1 // struck in metal: it is part of it, still
 	}

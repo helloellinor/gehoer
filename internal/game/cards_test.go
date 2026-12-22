@@ -5,14 +5,13 @@ import (
 	"time"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/localization"
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
 func TestCardsAndStatistics(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 
 	c := drill.LoadCards()
 	fifthUp := drill.Card{Kind: drill.KindInterval, Shape: drill.R5}
@@ -82,7 +81,7 @@ func TestCardsAndStatistics(t *testing.T) {
 
 func TestBonusStatistics(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	c := drill.LoadCards()
 	c.LogBonus(drill.BonusRecord{Shape: drill.R4, Tone: "b", Typed: "h", Result: "feil"})
 	c.LogBonus(drill.BonusRecord{Shape: drill.R4, Tone: "b", Typed: "h", Result: "feil"})
@@ -108,7 +107,7 @@ func TestBonusStatistics(t *testing.T) {
 
 // Every id a card writes is read back as it was; anything else is refused.
 func TestParseCard(t *testing.T) {
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	for k := range drill.Shapes {
 		for i := range drill.Shapes[k] {
 			for st := drill.Style(0); st < drill.StyleCount; st++ {

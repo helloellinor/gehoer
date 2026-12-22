@@ -5,8 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"gehoer/internal/localization"
-
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
@@ -22,7 +20,7 @@ func TestMain(m *testing.M) {
 // when a card is new; the count of due cards follows every review.
 func TestIntroduceAllAndDueSummary(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	c := LoadCards()
 	batch := []Card{
 		{Kind: KindInterval, Shape: R5},
@@ -87,7 +85,7 @@ func TestInWordsFromNow(t *testing.T) {
 // rest of that day leave it be; a card the store lacks is not made.
 func TestReviewOnceADay(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	day := time.Date(2026, 12, 18, 9, 0, 0, 0, time.Local)
 	Now = func() time.Time { return day }
 	defer func() { Now = time.Now }()

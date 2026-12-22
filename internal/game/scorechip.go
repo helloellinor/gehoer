@@ -42,7 +42,8 @@ func (g *Game) scoreNote(now float64) (key material.SugarKey, f float32) {
 		j.comboLostAt = now
 	}
 	j.comboSeen = c
-	key = material.SugarKey{Colour: comboColour(c, now), Filled: true, Note: true}
+	key = material.SugarKey{Colour: comboColour(c), Filled: true,
+		Note: true}
 	key.Flags = min(c-1, 4)
 	key.Metal = c > 1 // bronze, silver, gold, diamond: polished
 	if gone := now - j.comboLostAt; j.comboLostAt > 0 && gone < 0.5 {
@@ -51,26 +52,19 @@ func (g *Game) scoreNote(now float64) (key material.SugarKey, f float32) {
 	return key, swell(now-j.comboAt, 0.35)
 }
 
-// comboTier is the step the score box shows: the combo, 1 to 5 (a
-// rainbow above diamond was tried and dropped, 2026-12-11).
+// comboTier is the step the score box shows: the combo, 1 to 5.
 func (g *Game) comboTier() int { return g.combo() }
 
 // comboColour is the colour of the score's note at tier c: ink, then
-// bronze, silver and gold, diamond's ice at ×5, and the rainbow, its hue
-// running round.
-func comboColour(c int, now float64) rl.Color {
+// bronze, silver and gold, and diamond's ice at ×5.
+func comboColour(c int) rl.Color {
 	if c == 1 {
 		return look.Ink
 	}
 	if m := comboMetal(c); m != nil {
 		return m[2] // the metal's middle tone
 	}
-	if c == 5 {
-		return rl.NewColor(190, 225, 245, 255) // ice
-	}
-	// the last: the rainbow, its hue running round
-	hue := float32(math.Mod(now*90, 360))
-	return rl.ColorFromHSV(hue, 0.6, 0.95)
+	return rl.NewColor(190, 225, 245, 255) // ice
 }
 
 // drawComboBox draws the score's box at base, grown to box: it takes the
@@ -79,7 +73,7 @@ func comboColour(c int, now float64) rl.Color {
 // or none when plain is false (the Mac's row has no boxes). It returns
 // the box's colour, colKey for plain or none.
 func (g *Game) drawComboBox(base, box rl.Rectangle, round look.Corners,
-	note *material.SugarKey, now float64, plain bool) rl.Color {
+	note *material.SugarKey, plain bool) rl.Color {
 	c := g.comboTier()
 	g.warmCombo(base, round)
 	if c <= 1 {
@@ -88,7 +82,7 @@ func (g *Game) drawComboBox(base, box rl.Rectangle, round look.Corners,
 		}
 		return look.KeyFill
 	}
-	fill := comboColour(c, now)
+	fill := comboColour(c)
 	if note.Colour != look.Wrong {
 		// the note in the box's own metal, a deeper band of it, so it
 		// looks of a piece with the box and still stands out
@@ -163,7 +157,7 @@ func (g *core) warmStep(c int, base rl.Rectangle, round look.Corners) bool {
 }
 
 // comboMetal is the metal of combo c: bronze, silver, gold; nil for none
-// (×1) and for the rainbow (×5).
+// (×1) and for diamond (×5).
 func comboMetal(c int) material.MetalColours {
 	switch c {
 	case 2:

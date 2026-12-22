@@ -1,4 +1,4 @@
-//go:build (js || tinyweb) && touch
+//go:build tinyweb && touch
 
 package main
 

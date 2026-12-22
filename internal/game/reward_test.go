@@ -66,7 +66,7 @@ func TestOnRight(t *testing.T) {
 	defer func() { luckDraw = draw }()
 	const now = 10.0
 	look.Seconds = func() float64 { return now }
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 
 	// the stor ters asked: usually got wrong, or a right answer lifts
 	// its grade from a 4 to a 5
@@ -122,9 +122,6 @@ func TestOnRight(t *testing.T) {
 			said: []saidLine{terts}},
 		{name: "combo", draw: 0.5, points: 150,
 			set:  func(g *Game) { g.streak = 6 },
-			said: []saidLine{terts}},
-		{name: "golden", draw: 0.5, points: 100,
-			set:  func(g *Game) { g.blitz.golden = true },
 			said: []saidLine{terts}},
 		{name: "too early for luck", draw: 0.001, points: 50,
 			set:  func(g *Game) { g.right = 2 },

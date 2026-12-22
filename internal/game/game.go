@@ -257,7 +257,6 @@ func New(p Platform) *Game {
 	}
 	g.Renderer = renderer.NewRaylibRenderer()
 	g.Buffer = renderer.NewCommandBuffer()
-	g.Loc = localization.NewNynorskLocalization("C", "dur")
 	if Intro {
 		g.intro = splash.New(FitScreen)
 	}
@@ -266,7 +265,7 @@ func New(p Platform) *Game {
 	SlideNow = g.slideNow
 	g.intro.WithSound(g.Player)  // the loading picture's scale sounds
 	buzzOff = g.Progress.BuzzOff // the setting, from last time
-	drill.BuildShapes(g.Loc)
+	drill.BuildShapes()
 	g.Cards = drill.LoadCards()
 	g.mastery, g.DayBegan = loadMastery(g.Cards)
 	g.Programs = drill.BuildPrograms()
@@ -342,10 +341,6 @@ func (g *Game) Close() {
 	g.Player.Close()
 }
 
-// testHook lets a build give a test what it needs
-// (internal/game/answerkey_js.go)
-var testHook func(g *Game)
-
 // ticking tells whether a clock runs on the question, Spel's (Run sets
 // it). The Mac's window does not rest then (loop.go): resting, it looks
 // only every lookEvery, and the time ran out up to that much late
@@ -353,13 +348,10 @@ var testHook func(g *Game)
 var ticking = func() bool { return false }
 
 func (g *Game) Run() {
-	if testHook != nil {
-		testHook(g)
-	}
 	if g.intro != nil {
 		g.intro.MarkLoaded()
 	}
-	// sound due or playing: the web page draws every frame (loop_js.go)
+	// sound due or playing: the loop draws every frame (loop.go)
 	look.Busy = func() bool {
 		now := look.Seconds()
 		// the rhythm screen's click goes on as long as it is open,

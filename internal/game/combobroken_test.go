@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/sound"
 )
@@ -18,7 +17,7 @@ func TestComboBrokenNeedsACombo(t *testing.T) {
 	seconds := look.Seconds
 	defer func() { look.Seconds = seconds }()
 	look.Seconds = func() float64 { return now }
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	ends := map[string]func(g *Game){
 		"a wrong answer": func(g *Game) {
 			g.q.tones = []tone{{diatonic: 28, midi: 60}}

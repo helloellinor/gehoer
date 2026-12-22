@@ -23,7 +23,6 @@ func (g *Game) Draw() {
 	// the screen's own part (screens.go)
 	p := pages[g.Screen]
 	headerBig = look.Touch && p.big
-	// no page has a line under its title any more: the title alone
 	headerNoSub = look.Touch && p.noSub
 	look.BeginView()
 	p.draw(g)
@@ -56,11 +55,12 @@ func (g *Game) drawExercise() {
 
 	// the title alone: no line under it (the buttons, the chips and the
 	// sound say what there is to do)
-	title, subtitle := g.lessonTitle(), ""
+	title := g.lessonTitle()
 	if g.mode == modeBlitz {
-		title = fmt.Sprintf("Nivå %d", g.blitz.level+1) // the game's title is its level
+		// the game's title is its level
+		title = fmt.Sprintf("Nivå %d", g.blitz.level+1)
 	}
-	textEnd := g.drawExerciseHead(title, subtitle, now)
+	g.drawExerciseHead(title, now)
 
 	g.drawStaff()
 	if g.circle() {
@@ -71,7 +71,7 @@ func (g *Game) drawExercise() {
 	// say it (as decided, 2026-12-07); listening, too, names what it plays
 	// in flashes (showShape). Only V on the Mac shows that a minor interval
 	// is coming.
-	fx, feedbackY := g.feedbackSpot(textEnd)
+	fx, feedbackY := g.feedbackSpot()
 	if g.minorKey {
 		g.TextHalo("vesle ...", fx, feedbackY, 26, look.Muted)
 	}

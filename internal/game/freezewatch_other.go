@@ -1,4 +1,4 @@
-//go:build js || android || tinyweb
+//go:build android || tinyweb
 
 package game
 

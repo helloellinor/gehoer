@@ -498,8 +498,7 @@ func (p *Home) Draw() {
 	}
 }
 
-// lineCount is how many lines Wrapped breaks s into at the given width
-// (game's subLines).
+// lineCount is how many lines Wrapped breaks s into at the given width.
 func lineCount(s string, size, width float32) int {
 	if kit.MeasureText == nil {
 		return 1

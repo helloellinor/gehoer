@@ -76,9 +76,8 @@ func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
 // drawExerciseHead draws the title up in the corner, where the back button
 // was, stepping down until it ends short of the status at the right; and
-// the status. The Mac has no feedback board, so the text's end is not used.
-func (g *Game) drawExerciseHead(title, subtitle string,
-	now float64) (textEnd float32) {
+// the status.
+func (g *Game) drawExerciseHead(title string, now float64) {
 	titleFont := g.TitleFont
 	left := float32(look.Margin)
 	room := look.ScreenWidth - look.Margin - left
@@ -102,10 +101,10 @@ func (g *Game) drawExerciseHead(title, subtitle string,
 	}
 	escX := left // the back button keeps to the margin, under the bubble
 	left += bubble(size)
-	blockW := max(g.WidthIn(titleFont, title, size),
-		g.TextWidth(subtitle, 20))
-	block := rl.NewRectangle(left, y, blockW,
-		size*look.TextScale()+8+20*look.TextScale())
+	// the block the layout tool moves: the title, and the room of a line
+	// under it
+	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
+		size*look.TextScale()+titleGap+subSize*look.TextScale())
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.WidthIn(titleFont, title, size)
@@ -113,26 +112,18 @@ func (g *Game) drawExerciseHead(title, subtitle string,
 		g.TextIn(titleFont, title,
 			left-(g.WidthIn(titleFont, title, ls)-tw)/2,
 			y+(size-ls)*look.TextScale()/2, ls, ink)
-		g.Text(subtitle, left, y+size*look.TextScale()+8, 20, look.Muted)
-		// the back button escGap under the last ink: the title's
-		// capitals, or the line under it when there is one
+		// the back button escGap under the title's capitals
 		under := look.Margin + g.CapHeight(titleFont, size)
-		if subtitle != "" {
-			sy := y + size*look.TextScale() + 8
-			under = sy + g.CapOffsetIn(g.TextFont, 20) +
-				g.CapHeight(g.TextFont, 20)
-		}
 		g.drawEscUnder(escX, under+escGap)
 	})
 	if g.mode != modeListen {
 		g.drawMacStatus(now)
 	}
-	return 0
 }
 
 // feedbackSpot is over the staff, where the flashes are: the piano is
 // under it.
-func (g *Game) feedbackSpot(float32) (x, y float32) {
+func (g *Game) feedbackSpot() (x, y float32) {
 	_, fy, _ := g.flashSpot()
 	x, _ = g.staffCentre()
 	return x, fy - g.CapOffset(26)
@@ -286,8 +277,7 @@ func (g *Game) macStatus(now float64) []macItem {
 		const k = 0.25 * buttonH / 2
 		round := look.Corners{k, k, k, k}
 		// the box stands still; only the number and the note beat
-		fill := g.drawComboBox(base, base, round, &note, now,
-			false)
+		fill := g.drawComboBox(base, base, round, &note, false)
 		// set by their ink, as on the phone (scoreLayout)
 		noteX, numX := g.scoreLayout(base, r, shown, macDigits*f,
 			note.Flags)

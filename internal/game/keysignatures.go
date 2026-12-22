@@ -274,7 +274,7 @@ func (g *Game) keySigMood(i int) control.Mood {
 func (g *Game) drawKeySig() {
 	title := "Faste forteikn"
 	if look.Touch {
-		g.drawMenuHeader(title, "", true)
+		g.drawMenuHeader(title)
 	} else {
 		ty := macTitleY(g.TitleFont, macMenuTitle)
 		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)

@@ -28,7 +28,7 @@ func (r *recorder) DrawGlyph(_ rl.Font, g rune, _ Vector2, _ float32,
 }
 
 func line(thick float32) LineCommand {
-	return NewLineCommand(Vector2{}, Vector2{X: 1}, thick, Black)
+	return NewLineCommand(Vector2{}, Vector2{X: 1}, thick, Color{A: 255})
 }
 
 // What is put in the buffer first is drawn first. The order matters:
@@ -36,7 +36,8 @@ func line(thick float32) LineCommand {
 func TestBufferDrawsInOrder(t *testing.T) {
 	b := NewCommandBuffer()
 	b.AddCommand(line(1))
-	b.AddCommand(NewGlyphCommand(rl.Font{}, 'x', Vector2{}, 10, Black))
+	b.AddCommand(NewGlyphCommand(rl.Font{}, 'x', Vector2{}, 10,
+		Color{A: 255}))
 	b.AddCommand(line(2))
 	var r recorder
 	b.Execute(&r)

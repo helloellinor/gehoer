@@ -207,7 +207,7 @@ func (g *Game) updateStep() {
 func (g *Game) drawStep() {
 	title := "Tonestige"
 	if look.Touch {
-		g.drawMenuHeader(title, "", true)
+		g.drawMenuHeader(title)
 	} else {
 		ty := macTitleY(g.TitleFont, macMenuTitle)
 		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)

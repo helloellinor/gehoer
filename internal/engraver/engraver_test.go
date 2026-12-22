@@ -16,6 +16,8 @@ import (
 // downwards on the screen: a higher note has a smaller y.
 const bottom = 100
 
+var black = renderer.Color{A: 255}
+
 // drawnLine is a line as the engraver asked for it.
 type drawnLine struct {
 	from, to renderer.Vector2
@@ -78,12 +80,14 @@ func drawn(draw func(e *Engraver, b *renderer.CommandBuffer)) recorder {
 	return r
 }
 
-// note is a note at staff position pos, its left edge at x = 50.
+// note is a note at staff position pos, its left edge at x = 50, drawn as
+// the game draws one: its ledger lines first, and its head on them.
 func note(head string, pos int, accidental string,
 	shift float32) recorder {
 	return drawn(func(e *Engraver, b *renderer.CommandBuffer) {
-		e.Note(b, head, 50, bottom, pos, accidental, shift,
-			renderer.Black)
+		e.Ledgers(b, head, 50, bottom, pos, false, black)
+		e.Ledgers(b, head, 50, bottom, pos, true, black)
+		e.Head(b, head, 50, bottom, pos, accidental, shift, black)
 	})
 }
 
@@ -172,7 +176,7 @@ func TestLedgersInTwoRounds(t *testing.T) {
 	round := func(through bool) []drawnLine {
 		return drawn(func(e *Engraver, b *renderer.CommandBuffer) {
 			e.Ledgers(b, "noteheadBlack", 50, bottom, -4,
-				through, renderer.Black)
+				through, black)
 		}).lines
 	}
 	if l := round(false); len(l) != 1 || !lineAt(l, 120) {
@@ -256,7 +260,7 @@ func TestClefLines(t *testing.T) {
 	for name, want := range map[string]float32{
 		"gClef": 80, "cClef": 60, "fClef": 40} {
 		r := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
-			e.Clef(b, name, 0, bottom, renderer.Black)
+			e.Clef(b, name, 0, bottom, black)
 		})
 		if len(r.glyphs) != 1 ||
 			!near(r.glyphs[0].baseline, want) {
@@ -272,25 +276,20 @@ func TestStaffLines(t *testing.T) {
 	numbered := func(line int) renderer.Color {
 		return renderer.Color{R: uint8(line), A: 255}
 	}
-	plain := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
-		e.Staff(b, 10, bottom, 300, renderer.Black)
-	}).lines
-	coloured := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+	lines := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
 		e.StaffLines(b, 10, bottom, 300, numbered)
 	}).lines
-	if len(plain) != 5 || len(coloured) != 5 {
-		t.Fatalf("%d and %d lines, want 5", len(plain), len(coloured))
+	if len(lines) != 5 {
+		t.Fatalf("%d lines, want 5", len(lines))
 	}
 	for i, y := range []float32{100, 80, 60, 40, 20} {
 		from := renderer.Vector2{X: 10, Y: y}
 		to := renderer.Vector2{X: 310, Y: y}
-		for _, l := range []drawnLine{plain[i], coloured[i]} {
-			if l.from != from || l.to != to {
-				t.Errorf("line %d: %v to %v, want %v to %v",
-					i, l.from, l.to, from, to)
-			}
+		if l := lines[i]; l.from != from || l.to != to {
+			t.Errorf("line %d: %v to %v, want %v to %v",
+				i, l.from, l.to, from, to)
 		}
-		if got := int(coloured[i].colour.R); got != i {
+		if got := int(lines[i].colour.R); got != i {
 			t.Errorf("the line at y = %v has colour %d, want %d",
 				y, got, i)
 		}
@@ -301,7 +300,7 @@ func TestStaffLines(t *testing.T) {
 // thickness of both.
 func TestBarlineCoversTheStaff(t *testing.T) {
 	l := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
-		e.Barline(b, 200, bottom, renderer.Black)
+		e.Barline(b, 200, bottom, black)
 	}).lines
 	if len(l) != 1 {
 		t.Fatalf("%d lines, want 1", len(l))
@@ -317,8 +316,10 @@ func TestBarlineCoversTheStaff(t *testing.T) {
 func TestUnknownGlyphDrawsNothing(t *testing.T) {
 	const none = "noSuchGlyph"
 	r := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
-		e.Glyph(b, none, 0, bottom, renderer.Black)
-		e.Note(b, none, 0, bottom, -4, "sharp", 0, renderer.Black)
+		e.Glyph(b, none, 0, bottom, black)
+		e.Ledgers(b, none, 0, bottom, -4, false, black)
+		e.Ledgers(b, none, 0, bottom, -4, true, black)
+		e.Head(b, none, 0, bottom, -4, "sharp", 0, black)
 		if w := e.GlyphWidth(none); w != 0 {
 			t.Errorf("an unknown glyph is %v wide, want 0", w)
 		}
