@@ -345,6 +345,8 @@ tools in cmd/ only.
     web/wasm/glue.c   the start, one frame, the Go heap, the page's
                             state kept for Go, the thread that unpacks
                             recordings
+    web/wasm/random.h       the random bits Go's math/rand is made of
+                            (random_test.c tries them, in CI)
     web/wasm/platform.js     what the page tells the game (dark mode,
                             fingers, back, language)
     web/wasm/start.js    fetches the game with the loading picture
