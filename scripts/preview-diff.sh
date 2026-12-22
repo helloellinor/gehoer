@@ -41,6 +41,7 @@ CHILD=
 cleanup() {
 	trap - EXIT
 	trap '' INT TERM HUP # let the cleaning up finish
+	cd "$ROOT"           # out of the worktree about to go
 	if [ -n "$CHILD" ]; then
 		kill "$CHILD" 2>/dev/null || true
 		wait "$CHILD" 2>/dev/null || true
