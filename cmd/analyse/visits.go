@@ -32,10 +32,10 @@ type visitDay struct {
 type visitSummary struct {
 	Today, Yesterday int // visitors
 	Days             []visitDay
-	// Devices has Del.Alle visitors, each once for every day they came:
+	// Devices has Share.All visitors, each once for every day they came:
 	// one who comes on ten days counts as ten.
-	Devices []Rad
-	From    []Rad // Del.Alle is the times the page was opened from there
+	Devices []row
+	From    []row // Share.All is the times it was opened from there
 	Opened  int
 }
 
@@ -89,14 +89,14 @@ func (s *store) readVisits() *visitSummary {
 	for _, name := range []string{"mobil", "nettbrett", "datamaskin"} {
 		if n := len(devices[name]); n > 0 {
 			out.Devices = append(out.Devices,
-				Rad{name, Del{Alle: n}})
+				row{name, share{All: n}})
 		}
 	}
 	for host, n := range from {
-		out.From = append(out.From, Rad{host, Del{Alle: n}})
+		out.From = append(out.From, row{host, share{All: n}})
 	}
 	sort.Slice(out.From, func(i, j int) bool {
-		return out.From[i].Del.Alle > out.From[j].Del.Alle
+		return out.From[i].Share.All > out.From[j].Share.All
 	})
 	return out
 }

@@ -41,7 +41,7 @@ type player struct {
 
 	// counted from the answers in the log. Exercises that are not
 	// logged (key signatures, whole and half steps) are not in it.
-	Answers    Del
+	Answers    share
 	Days       int // with at least one answer
 	LastPlayed time.Time
 }
@@ -76,7 +76,7 @@ func (s *store) listPlayers(answers map[string][]answer) []player {
 		p.Stars, p.XP, p.Level = won.Stars, won.XP, won.BestLevel
 		days := map[string]bool{}
 		for _, a := range answers[name] {
-			p.Answers.legg(a.right())
+			p.Answers.add(a.right())
 			days[a.date()] = true
 			if a.Time.After(p.LastPlayed) {
 				p.LastPlayed = a.Time

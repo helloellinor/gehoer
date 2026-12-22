@@ -65,7 +65,7 @@ type dropOffDay struct {
 // dropOff is the section: day by day, and where the sessions stopped.
 type dropOff struct {
 	Days  []dropOffDay
-	Stops []Rad // Del.Alle is the sessions that stopped there
+	Stops []row // Share.All is the sessions that stopped there
 }
 
 // screenNames are the screens as the section calls them, by the names
@@ -190,11 +190,10 @@ func (s *store) readDropOff() *dropOff {
 		return out.Days[i].Date > out.Days[j].Date // the newest first
 	})
 	for name, n := range stops {
-		out.Stops = append(out.Stops,
-			Rad{Namn: name, Del: Del{Alle: n}})
+		out.Stops = append(out.Stops, row{name, share{All: n}})
 	}
 	sort.Slice(out.Stops, func(i, j int) bool {
-		return out.Stops[i].Del.Alle > out.Stops[j].Del.Alle
+		return out.Stops[i].Share.All > out.Stops[j].Share.All
 	})
 	return out
 }

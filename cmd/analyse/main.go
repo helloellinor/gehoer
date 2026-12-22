@@ -1,8 +1,9 @@
-// Gehørsanalyse samlar svarloggane frå Gehør og syner kva spelarane
-// får til og kva dei blandar, for kvar spelar og for alle saman.
+// Gehørsanalyse gathers the answers logged by Gehør and shows what the
+// players get right and what they mix up, for each player and for all of
+// them together.
 //
-//	analyse            tenaren på http://localhost:8440 (A = 440 Hz)
-//	analyse hent       hentar loggane frå Mac-en og telefonen inn i data/
+//	analyse        the page on http://localhost:8440 (A = 440 Hz)
+//	analyse hent   sends the logs of this Mac and the phone to it
 package main
 
 import (
@@ -25,39 +26,43 @@ import (
 	"gehoer/internal/files"
 )
 
-//go:embed side.html
-var sideKjelde string
+//go:embed page.html
+var pageSource string
 
+// The fonts and the pictures. The folder has the name of its route.
+//
 //go:embed hus
-var hus embed.FS
+var assets embed.FS
 
-const standardSpelar = "ellinorlinnea"
+const defaultPlayer = "ellinorlinnea"
 
 func main() {
-	adresse := flag.String("adresse", "127.0.0.1:8440", "kvar tenaren lyttar")
-	mappe := flag.String("data", datamappe(), "mappa med loggane")
-	spelar := flag.String("spelar", standardSpelar, "spelaren `hent` skriv til")
-	lagring := flag.String("lagring", "",
+	address := flag.String("adresse", "127.0.0.1:8440",
+		"kvar tenaren lyttar")
+	folder := flag.String("data", dataFolder(), "mappa med loggane")
+	player := flag.String("spelar", defaultPlayer,
+		"spelaren `hent` skriv til")
+	server := flag.String("lagring", "",
 		"datamappa til Gehør-lagringa "+
 			"(på heim: ~/gehoer-lagring/data)")
-	besok := flag.String("besok", "",
+	visits := flag.String("besok", "",
 		"besøksloggen frå framfor "+
 			"(på heim: ~/framfor-besok.jsonl)")
-	til := flag.String("til", heim(), "tenaren `hent` sender til")
+	to := flag.String("til", heim(), "tenaren `hent` sender til")
 	flag.Parse()
-	l := &store{folder: *mappe, server: *lagring, visits: *besok}
+	s := &store{folder: *folder, server: *server, visits: *visits}
 
 	switch flag.Arg(0) {
 	case "hent":
-		if *til == "" {
+		if *to == "" {
 			fmt.Fprintln(os.Stderr, "analyse: ingen tenar å "+
 				"senda til. Gje -til http://<domene>:8440 "+
 				"eller GEHOER_DOMAIN")
 			os.Exit(2)
 		}
-		hent(*til, *spelar)
+		fetch(*to, *player)
 	case "", "tenar":
-		tenar(l, *adresse)
+		serve(s, *address)
 	default:
 		fmt.Fprintln(os.Stderr, "bruk: analyse [hent|tenar]")
 		os.Exit(2)
@@ -81,122 +86,129 @@ func heim() string {
 	return "http://" + d + ":8440"
 }
 
-func datamappe() string {
+// dataFolder is where the logs lie when -data is not given: data, beside
+// the program.
+func dataFolder() string {
 	if exe, err := os.Executable(); err == nil {
 		return filepath.Join(filepath.Dir(exe), "data")
 	}
 	return "data"
 }
 
-// hent les loggane til Gehør på denne Mac-en og på telefonen (over adb)
-// og sender dei til tenaren på heim.
-func hent(til, spelar string) {
-	conf, _ := os.UserConfigDir()
-	for _, fil := range []string{answersFile, tonesFile, progressFile} {
-		sti := filepath.Join(conf, "gehoer", fil)
-		if data, err := os.ReadFile(sti); err == nil {
-			send(til, spelar, fil, "mac", data)
+// fetch reads Gehør's logs on this Mac and on the phone (over adb), and
+// sends them to the page on heim.
+func fetch(to, player string) {
+	config, _ := os.UserConfigDir()
+	for _, file := range []string{answersFile, tonesFile, progressFile} {
+		path := filepath.Join(config, "gehoer", file)
+		if data, err := os.ReadFile(path); err == nil {
+			send(to, player, file, "mac", data)
 		}
 		data, err := exec.Command(adb(), "exec-out",
 			"run-as", "no.gehoer",
-			"cat", "files/gehoer/"+fil).Output()
+			"cat", "files/gehoer/"+file).Output()
 		if err != nil || len(data) == 0 ||
 			strings.Contains(string(data), "run-as:") {
-			fmt.Printf("telefon  %-14s ikkje å nå\n", fil)
+			fmt.Printf("telefon  %-14s ikkje å nå\n", file)
 			continue
 		}
-		send(til, spelar, fil, "telefon", data)
+		send(to, player, file, "telefon", data)
 	}
 }
 
-func send(til, spelar, fil, eining string, data []byte) {
-	u := til + "/svar?" + url.Values{
-		"spelar": {spelar},
-		"fil":    {fil},
-		"eining": {eining},
+// send posts one log, and prints how many lines were new.
+func send(to, player, file, device string, data []byte) {
+	address := to + "/svar?" + url.Values{
+		"spelar": {player},
+		"fil":    {file},
+		"eining": {device},
 	}.Encode()
-	svar, err := http.Post(u, "application/x-ndjson", bytes.NewReader(data))
+	reply, err := http.Post(address, "application/x-ndjson",
+		bytes.NewReader(data))
 	if err != nil {
-		fmt.Printf("%-8s %-14s feil: %v\n", eining, fil, err)
+		fmt.Printf("%-8s %-14s feil: %v\n", device, file, err)
 		return
 	}
-	defer svar.Body.Close()
-	tekst, _ := io.ReadAll(svar.Body)
-	fmt.Printf("%-8s %-14s %s\n", eining, fil,
-		strings.TrimSpace(string(tekst))+" nye")
+	defer reply.Body.Close()
+	text, _ := io.ReadAll(reply.Body)
+	fmt.Printf("%-8s %-14s %s\n", device, file,
+		strings.TrimSpace(string(text))+" nye")
 }
 
-func tenar(l *store, adresse string) {
-	side := template.Must(template.New("side").Funcs(template.FuncMap{
-		"varme": func(n, maks int) string {
-			if n == 0 || maks == 0 {
+// serve answers at the address until the program is stopped.
+func serve(s *store, address string) {
+	page := template.Must(template.New("page").Funcs(template.FuncMap{
+		"heat": func(n, most int) string {
+			if n == 0 || most == 0 {
 				return "transparent"
 			}
 			return fmt.Sprintf("color-mix(in oklab, "+
 				"var(--feil) %d%%, transparent)",
-				15+85*n/maks)
+				15+85*n/most)
 		},
-		"maks": func(m [][]int) int {
-			best := 0
-			for _, r := range m {
-				for _, v := range r {
-					best = max(best, v)
+		"largest": func(matrix [][]int) int {
+			most := 0
+			for _, line := range matrix {
+				for _, n := range line {
+					most = max(most, n)
 				}
 			}
-			return best
+			return most
 		},
-		"hogd": func(d Del, alle []Dag) int {
-			maks := 1
-			for _, x := range alle {
-				maks = max(maks, x.Del.Alle)
+		"dayHeight": func(s share, days []dayShare) int {
+			most := 1
+			for _, d := range days {
+				most = max(most, d.Share.All)
 			}
-			return d.Alle * 100 / maks
+			return s.All * 100 / most
 		},
-		"kort": func(namn string) string {
-			if d, ok := l.document(namn); ok && d.Name != "" {
+		"visitHeight": func(d visitDay, days []visitDay) int {
+			most := 1
+			for _, x := range days {
+				most = max(most, x.Guests)
+			}
+			return d.Guests * 100 / most
+		},
+		"short": func(name string) string {
+			if d, ok := s.document(name); ok && d.Name != "" {
 				return d.Name // the player chose it
 			}
-			return shortName(namn)
+			return shortName(name)
 		},
-		"ikon": func(namn string) template.HTML {
-			n := template.HTMLEscapeString(namn)
-			img := `<img class="ikon" alt="" src="/hus/sukker/` + n + `.png">`
-			// tomt glas er mørkt um natta, som i spelet
-			if strings.HasSuffix(namn, "-tom") {
-				const natt = `-natt.png" media="` +
+		"icon": func(name string) template.HTML {
+			n := template.HTMLEscapeString(name)
+			img := `<img class="ikon" alt="" ` +
+				`src="/hus/sukker/` + n + `.png">`
+			// empty glass is dark at night, as in the game
+			if strings.HasSuffix(name, "-tom") {
+				const night = `-natt.png" media="` +
 					`(prefers-color-scheme: dark)">`
 				return template.HTML(`<picture>` +
 					`<source srcset="/hus/sukker/` + n +
-					natt + img + `</picture>`)
+					night + img + `</picture>`)
 			}
 			return template.HTML(img)
 		},
-		"tid": func(t time.Time) string {
+		"clock": func(t time.Time) string {
 			if t.IsZero() {
 				return ""
 			}
 			return t.Local().Format("2.1. 15:04")
 		},
-		"gjhogd": func(d visitDay, alle []visitDay) int {
-			maks := 1
-			for _, x := range alle {
-				maks = max(maks, x.Guests)
-			}
-			return d.Guests * 100 / maks
+		"seconds": func(millis int) string {
+			return fmt.Sprintf("%.1f", float64(millis)/1000)
 		},
-		"sek": func(ms int) string {
-			return fmt.Sprintf("%.1f", float64(ms)/1000)
-		},
-		"dato": func(a *Analyse) string {
-			if a.Fyrst.IsZero() {
+		"period": func(a *analysis) string {
+			if a.First.IsZero() {
 				return ""
 			}
-			return a.Fyrst.Format("2.1.") + "–" + a.Sist.Format("2.1.2006")
+			return a.First.Format("2.1.") + "–" +
+				a.Last.Format("2.1.2006")
 		},
-	}).Parse(sideKjelde))
+	}).Parse(pageSource))
 
 	mux := http.NewServeMux()
-	mux.Handle("GET /hus/", http.FileServerFS(hus))
+	mux.Handle("GET /hus/", http.FileServerFS(assets))
 
 	// GET /pakka: the version of packed logs read here. The server asks
 	// before it lets any browser pack (cmd/server/packed.go).
@@ -205,130 +217,139 @@ func tenar(l *store, adresse string) {
 			fmt.Fprintln(w, files.PackedVersion)
 		})
 
-	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		spelar := r.URL.Query().Get("spelar")
-		svar, bonus := l.read(spelar)
-		a := Analyser(spelar, svar, bonus, l.allPlayers())
-		alleSvar := svar
-		if spelar != "" {
-			alleSvar, _ = l.read("")
+	// GET /?spelar=<name>: the page, for all without spelar.
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter,
+		r *http.Request) {
+		player := r.URL.Query().Get("spelar")
+		answers, rounds := s.read(player)
+		a := analyse(player, answers, rounds)
+		everyone := answers
+		if player != "" {
+			everyone, _ = s.read("")
 		}
-		a.Folk = l.listPlayers(alleSvar)
-		for _, p := range a.Folk {
+		a.Players = s.listPlayers(everyone)
+		for _, p := range a.Players {
 			if p.Streak > 0 {
-				a.IStreak++
+				a.WithStreak++
 			}
-			if p.Answers.Alle > 0 {
-				a.KjemAtt.legg(p.Days >= 2)
+			if p.Answers.All > 0 {
+				a.CameBack.add(p.Days >= 2)
 			}
 		}
-		if spelar == "" {
-			a.Besok = l.readVisits()
-			a.DropOff = l.readDropOff()
+		if player == "" {
+			a.Visits = s.readVisits()
+			a.DropOff = s.readDropOff()
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := side.Execute(w, a); err != nil {
+		if err := page.Execute(w, a); err != nil {
 			log.Print(err)
 		}
 	})
 
+	// GET /framlegg.json?spelar=<name>: the suggestions alone.
 	mux.HandleFunc("GET /framlegg.json", func(w http.ResponseWriter,
 		r *http.Request) {
-		spelar := r.URL.Query().Get("spelar")
-		svar, bonus := l.read(spelar)
-		fr := Analyser(spelar, svar, bonus, nil).Framlegg
-		if spelar != "" {
-			// vanskeordninga skal alltid koma frå alle spelarane
-			alleSvar, alleBonus := l.read("")
-			fr.Vanske = Analyser("", alleSvar, alleBonus, nil).Framlegg.Vanske
+		player := r.URL.Query().Get("spelar")
+		answers, rounds := s.read(player)
+		out := analyse(player, answers, rounds).Suggestions
+		if player != "" {
+			// how hard the shapes are always comes from everyone
+			answers, rounds = s.read("")
+			all := analyse("", answers, rounds)
+			out.Hardest = all.Suggestions.Hardest
 		}
 		w.Header().Set("Content-Type", "application/json")
 		// a page gone away needs no more
-		_ = json.NewEncoder(w).Encode(fr)
+		_ = json.NewEncoder(w).Encode(out)
 	})
 
-	// GET /elev.json?spelar=@<kontoid>: det ein lærar ser um éin elev
-	// (lærarsida til Gehør; lagringa spør for læraren,
-	// cmd/server/classes.go): kor mykje eleven har svara og når, kvar slag
-	// med formene sine, og dei fem vanlegaste forvekslingane i kvar.
+	// GET /elev.json?spelar=@<account id>: what a teacher sees of one
+	// pupil. The server asks for the teacher (cmd/server/classes.go):
+	// how much the pupil has answered and when, each kind with its
+	// shapes, and the five most common mix-ups of each.
 	mux.HandleFunc("GET /elev.json", func(w http.ResponseWriter,
 		r *http.Request) {
-		spelar := r.URL.Query().Get("spelar")
-		if spelar == "" { // aldri alle på éin gong her
+		player := r.URL.Query().Get("spelar")
+		if player == "" { // never all at once here
 			http.Error(w, "kven?", http.StatusBadRequest)
 			return
 		}
-		svar, bonus := l.read(spelar)
-		a := Analyser(spelar, svar, bonus, nil)
-		type form struct {
-			Namn    string `json:"namn"`
-			Rett    int    `json:"rett"`
-			Alle    int    `json:"alle"`
-			Prosent int    `json:"prosent"`
+		answers, rounds := s.read(player)
+		a := analyse(player, answers, rounds)
+		type pupilShape struct {
+			Name    string `json:"namn"`
+			Right   int    `json:"rett"`
+			All     int    `json:"alle"`
+			Percent int    `json:"prosent"`
 		}
-		type blanding struct {
-			Av     string `json:"av"`
-			Med    string `json:"med"`
-			Gonger int    `json:"gonger"`
+		type pupilMixUp struct {
+			Heard    string `json:"av"`
+			Answered string `json:"med"`
+			Times    int    `json:"gonger"`
 		}
-		type slag struct {
-			Namn    string     `json:"namn"`
-			Rett    int        `json:"rett"`
-			Alle    int        `json:"alle"`
-			Former  []form     `json:"former"`
-			Blandar []blanding `json:"blandar"`
+		type pupilKind struct {
+			Name   string       `json:"namn"`
+			Right  int          `json:"rett"`
+			All    int          `json:"alle"`
+			Shapes []pupilShape `json:"former"`
+			MixUps []pupilMixUp `json:"blandar"`
 		}
-		ut := struct {
-			Tal   int    `json:"tal"`
-			Fyrst string `json:"fyrst,omitempty"`
-			Sist  string `json:"sist,omitempty"`
-			Slag  []slag `json:"slag"`
-		}{Tal: a.Tal, Slag: []slag{}}
-		if a.Tal > 0 {
-			ut.Fyrst = a.Fyrst.UTC().Format(time.RFC3339)
-			ut.Sist = a.Sist.UTC().Format(time.RFC3339)
+		out := struct {
+			Answers int         `json:"tal"`
+			First   string      `json:"fyrst,omitempty"`
+			Last    string      `json:"sist,omitempty"`
+			Kinds   []pupilKind `json:"slag"`
+		}{Answers: a.Answers, Kinds: []pupilKind{}}
+		if a.Answers > 0 {
+			out.First = a.First.UTC().Format(time.RFC3339)
+			out.Last = a.Last.UTC().Format(time.RFC3339)
 		}
-		for _, s := range a.Slag {
-			if s.Alt.Alle == 0 {
+		for _, k := range a.Kinds {
+			if k.Share.All == 0 {
 				continue
 			}
-			sl := slag{Namn: s.Namn, Rett: s.Alt.Rett, Alle: s.Alt.Alle,
-				Former: []form{}, Blandar: []blanding{}}
-			for _, f := range s.Former {
-				if f.Alt.Alle > 0 {
-					sl.Former = append(sl.Former, form{f.Namn,
-						f.Alt.Rett, f.Alt.Alle, f.Alt.Prosent()})
+			kind := pupilKind{Name: k.Name, Right: k.Share.Right,
+				All: k.Share.All, Shapes: []pupilShape{},
+				MixUps: []pupilMixUp{}}
+			for _, sh := range k.Shapes {
+				if sh.Share.All > 0 {
+					kind.Shapes = append(kind.Shapes,
+						pupilShape{sh.Name,
+							sh.Share.Right,
+							sh.Share.All,
+							sh.Share.Percent()})
 				}
 			}
-			for i, fv := range s.Fv {
+			for i, m := range k.MixUps {
 				if i == 5 {
 					break
 				}
-				sl.Blandar = append(sl.Blandar,
-					blanding{fv.Av, fv.Med, fv.Gonger})
+				kind.MixUps = append(kind.MixUps, pupilMixUp{
+					m.Heard, m.Answered, m.Times})
 			}
-			ut.Slag = append(ut.Slag, sl)
+			out.Kinds = append(out.Kinds, kind)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		// a page gone away needs no more
-		_ = json.NewEncoder(w).Encode(ut)
+		_ = json.NewEncoder(w).Encode(out)
 	})
 
-	// POST /svar?spelar=<namn>&fil=svar.jsonl|bonus.jsonl
-	//	&eining=<mac|telefon|nett>
-	// med JSON-liner i kroppen. Liner som alt er komne, vert hoppa over.
-	mux.HandleFunc("POST /svar", func(w http.ResponseWriter, r *http.Request) {
+	// POST /svar?spelar=<name>&fil=<svar.jsonl, bonus.jsonl or
+	// framgang.json>&eining=<mac or telefon>, with the file as the body.
+	// Lines that have come before are passed over.
+	mux.HandleFunc("POST /svar", func(w http.ResponseWriter,
+		r *http.Request) {
 		q := r.URL.Query()
-		fil := q.Get("fil")
-		if fil == "" {
-			fil = "svar.jsonl"
+		file := q.Get("fil")
+		if file == "" {
+			file = answersFile
 		}
 		data, err := io.ReadAll(io.LimitReader(r.Body, 8<<20))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		n, err := l.add(q.Get("spelar"), fil, data, q.Get("eining"))
+		n, err := s.add(q.Get("spelar"), file, data, q.Get("eining"))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
@@ -336,15 +357,16 @@ func tenar(l *store, adresse string) {
 		fmt.Fprintf(w, "%d\n", n)
 	})
 
-	log.Printf("Gehørsanalyse på http://%s", adresse)
-	log.Fatal(http.ListenAndServe(adresse, mux))
+	log.Printf("Gehørsanalyse på http://%s", address)
+	log.Fatal(http.ListenAndServe(address, mux))
 }
 
-// adb finn adb sjølv om han ikkje står i PATH.
+// adb is the path of adb, also when it is not in PATH.
 func adb() string {
-	if sti, err := exec.LookPath("adb"); err == nil {
-		return sti
+	if path, err := exec.LookPath("adb"); err == nil {
+		return path
 	}
-	heim, _ := os.UserHomeDir()
-	return filepath.Join(heim, "Library/Android/sdk/platform-tools/adb")
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home,
+		"Library/Android/sdk/platform-tools/adb")
 }
