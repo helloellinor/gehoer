@@ -2,9 +2,7 @@ package game
 
 import (
 	"gehoer/internal/commons"
-	"gehoer/internal/control"
 	"gehoer/internal/drill"
-	"gehoer/internal/localization"
 )
 
 // core is what every screen shares: the kit, what is saved, and where
@@ -14,40 +12,12 @@ import (
 // and the rest are reached as before.
 //
 // The shared state itself is commons.State, in a package of its own;
-// core adds what is still the game's own: the medals' record and the
-// home screen's cached layout.
+// core adds what is still the game's own: the medals' record.
 type core struct {
 	commons.State
 
 	// mastery: every answer to each shape, for the medals (medals.go)
 	mastery map[string]*mastery
-
-	homeSnap homeSnapshot // cached home-card layout and text
-}
-
-type homeSnapshot struct {
-	valid         bool
-	w, h, ts      float32
-	portrait      bool
-	homeGroup     int
-	atPerformance bool
-	tongue        *localization.Language
-	progVer       int
-	cardVer       int
-	cardLen       int
-	dueCount      int
-	dueBucket     int64
-
-	cards       []control.Button
-	titleSize   float32
-	textSize    float32
-	sharedInset float32
-	showAbout   []bool
-	titleOwn    []float32
-	abouts      []string
-	statuses    []string
-	passedRatio []float32
-	reviewOff   bool
 }
 
 // wire gives the pages the state they share. Every Game needs it once.
@@ -65,6 +35,11 @@ func (g *Game) wire() *Game {
 	g.settingsPage.Version = Version
 	g.lessonListPage.State = &g.State
 	g.lessonListPage.Frame = menuFrame{&g.core}
+	g.homePage.State = &g.State
+	g.homePage.Frame = menuFrame{&g.core}
+	g.homePage.Medals = medalRecord{&g.core}
+	g.homePage.DailyGoal = dailyGoal
+	g.homePage.Lives = maxLives
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
 	return g

@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/commons"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/menus"
 
@@ -51,6 +52,81 @@ func (f menuFrame) BackPressed() bool { return f.backPressed() }
 
 // KeyHit reports whether key k went down this frame (keyHit).
 func (f menuFrame) KeyHit(k int32) bool { return keyHit(k) }
+
+// The rest of menuFrame is what the home screen asks for
+// (menus.HomeFrame).
+
+// AreaFrom is a menu's room from top down (menuAreaFrom).
+func (f menuFrame) AreaFrom(top float32) rl.Rectangle {
+	return menuAreaFrom(top)
+}
+
+// TopBar is the header panel with no direction button (header).
+func (f menuFrame) TopBar() menus.Bar {
+	h := header(false)
+	return menus.Bar{Panel: h.panel, Corners: h.corners,
+		Back: h.back.Rect, Stars: h.stars.Rect}
+}
+
+// Arranging reports whether the layout tool is open.
+func (f menuFrame) Arranging() bool { return Arranging }
+
+// Nudged moves a part by what was dragged in the layout tool (nudged).
+func (f menuFrame) Nudged(name string, r rl.Rectangle) rl.Rectangle {
+	return nudged(name, r)
+}
+
+// NudgedLogo moves the name by what was dragged in the layout tool,
+// and makes its ink known to the tool.
+func (f menuFrame) NudgedLogo(x, base float32) (float32, float32) {
+	if Arranging {
+		d := nudges[orientation()+"/logo"]
+		x, base = x+d.X, base+d.Y
+		seen["logo"] = f.GehorParts(
+			x, base, kit.GehorSize(), f.LogoFont, f.ClefFont).Ink
+	}
+	return x, base
+}
+
+// DrawRankLine draws the rank's name and the points to the next
+// (drawRankLine).
+func (f menuFrame) DrawRankLine(xp int, x, y, width, size float32,
+	ink rl.Color) {
+	f.drawRankLine(xp, x, y, width, size, ink)
+}
+
+// WeeklyTestDue reports whether this week's test is due.
+func (f menuFrame) WeeklyTestDue() bool { return f.weeklyTestDue() }
+
+// NewerVersion reports whether the platform knows of a newer version.
+func (f menuFrame) NewerVersion() bool {
+	return platform.NewerVersion != nil && platform.NewerVersion()
+}
+
+// NewerBusy reports whether the newer version is being fetched.
+func (f menuFrame) NewerBusy() bool {
+	return platform.NewerBusy != nil && platform.NewerBusy()
+}
+
+// drawHome draws the home screen.
+func (g *Game) drawHome() { g.homePage.Draw() }
+
+// PreviewHome goes back to the home screen.
+func (g *Game) PreviewHome() {
+	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
+}
+
+// updateNewer fetches the newer version when its button is pressed, and
+// tells whether it was.
+func (g *Game) updateNewer() bool {
+	if !g.homePage.NewerPressed() {
+		return false
+	}
+	if platform.FetchNewer != nil {
+		platform.FetchNewer()
+	}
+	return true
+}
 
 // openStats reads the numbers from the answer log and opens the
 // statistics.

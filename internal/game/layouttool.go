@@ -3,7 +3,6 @@ package game
 import (
 	"encoding/json"
 	"fmt"
-	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"maps"
 	"os"
@@ -100,20 +99,6 @@ func Nudges() map[string]rl.Vector2 { return maps.Clone(nudges) }
 func SetNudge(key string, d rl.Vector2) { nudges[key] = d }
 
 // translated (exercise_mac.go) draws a part moved by its d.
-
-// logoAt is where the name stands on the home screen: its left edge and
-// baseline. In the layout tool its ink is what is dragged.
-func (g *core) logoAt(h headerLayout, nameTop float32) (x, base float32) {
-	// in line with the cards
-	x, base = g.homeArea().X, nameTop+g.GehorAbove(kit.GehorSize())
-	if Arranging {
-		d := nudges[orientation()+"/logo"]
-		x, base = x+d.X, base+d.Y
-		seen["logo"] = g.GehorParts(
-			x, base, kit.GehorSize(), g.LogoFont, g.ClefFont).Ink
-	}
-	return
-}
 
 // Arrange reads the mouse and keys in the layout tool: drag a part, turn
 // the wheel over the name, O to turn the phone, R to put this way back.

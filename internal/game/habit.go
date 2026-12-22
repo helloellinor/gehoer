@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/funnel"
 	"gehoer/internal/look"
+	"gehoer/internal/menus"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -67,9 +68,11 @@ func (g *Game) countRight(now float64) {
 		defer g.scheduleReminder()
 	}
 	if p.GoalDone == dailyGoal {
-		g.speak("Dagens mål!", voice.Style{Color: look.Right, Size: 30, Down: 80}, func() {
+		style := voice.Style{Color: look.Right, Size: 30, Down: 80}
+		g.speak("Dagens mål!", style, func() {
 			c := g.juice.flashC
-			g.burst(c.X, c.Y, 24, []rl.Color{look.Right, look.Shade(look.Right, 1.35)}, look.Seconds())
+			green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
+			g.burst(c.X, c.Y, 24, green, look.Seconds())
 			buzz(hapticHeavy)
 		})
 	}
@@ -201,6 +204,6 @@ func (g *Game) maybeGold() {
 // ---- the streak on the home screen ----
 
 var (
-	colFlame     = look.Wrong // red, with the yellow at its heart
-	colFlameCore = look.Star
+	colFlame     = menus.FlameColour // red, yellow at its heart
+	colFlameCore = menus.FlameCoreColour
 )

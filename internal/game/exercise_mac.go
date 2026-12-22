@@ -14,6 +14,14 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// The Mac's status sizes, shared with the home screen's row
+// (internal/menus): every glyph, every number and every gap the same.
+const (
+	macGlyph  = menus.MacGlyph  // the radius of every glyph
+	macDigits = menus.MacDigits // every number: a minor ninth, 29.7
+	macGap    = menus.MacGap    // the gap: a whole tone more, 33.3
+)
+
 // editButton is the pencil at the start of the status row in free
 // practice: lit, a click on an answer switches it on or off, as a right
 // click does. Where it was last drawn (drawMacStatus).

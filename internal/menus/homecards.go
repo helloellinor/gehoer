@@ -1,54 +1,81 @@
-package game
+package menus
 
 import (
 	"fmt"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
-	"gehoer/internal/menus"
 )
 
 // The home cards: how they are laid out and kept, how large their
 // titles are set, and what each one says.
 
-// homeLayout returns the cached home-card geometry, font sizes, and card texts,
-// rebuilding only when screen size, navigation state, language, progress, or
-// due card status changes.
-func (g *core) homeLayout() *homeSnapshot {
+// homeSnapshot is the home cards' layout and texts, kept between
+// frames, and what they were worked out from.
+type homeSnapshot struct {
+	valid         bool
+	w, h, ts      float32
+	portrait      bool
+	homeGroup     int
+	atPerformance bool
+	tongue        *localization.Language
+	progVer       int
+	cardVer       int
+	cardLen       int
+	dueCount      int
+	dueBucket     int64
+
+	cards       []control.Button
+	titleSize   float32
+	textSize    float32
+	sharedInset float32
+	showAbout   []bool
+	titleOwn    []float32
+	abouts      []string
+	statuses    []string
+	passedRatio []float32
+	reviewOff   bool
+}
+
+// layout returns the cached home-card geometry, font sizes, and card
+// texts, rebuilding only when screen size, navigation state, language,
+// progress, or due card status changes.
+func (p *Home) layout() *homeSnapshot {
 	now := drill.Now()
-	due := g.Cards.DueCount(now)
+	due := p.Cards.DueCount(now)
 	bucket := now.Unix() / 5
 	if due > 0 {
 		bucket = 0
 	}
-	s := &g.homeSnap
-	if !Arranging && s.valid &&
+	s := &p.snap
+	if !p.Frame.Arranging() && s.valid &&
 		s.w == look.ScreenWidth && s.h == look.ScreenHeight &&
 		s.ts == look.TextScale() && s.portrait == look.Portrait() &&
-		s.homeGroup == g.HomeGroup &&
-		s.atPerformance == g.AtPerformance && s.tongue == g.Tongue &&
-		s.progVer == g.Progress.Version() &&
-		s.cardVer == g.Cards.Version() &&
-		s.cardLen == len(g.Cards.Cards) && s.dueCount == due &&
+		s.homeGroup == p.HomeGroup &&
+		s.atPerformance == p.AtPerformance && s.tongue == p.Tongue &&
+		s.progVer == p.Progress.Version() &&
+		s.cardVer == p.Cards.Version() &&
+		s.cardLen == len(p.Cards.Cards) && s.dueCount == due &&
 		s.dueBucket == bucket {
 		return s
 	}
-	cards := g.homeCards()
+	cards := p.Buttons()
 	abouts := make([]string, len(cards))
 	statuses := make([]string, len(cards))
 	for i := range cards {
-		abouts[i], statuses[i] = g.cardText(i)
+		abouts[i], statuses[i] = p.cardText(i)
 	}
-	fullTs := g.cardTitleSize(cards)
+	fullTs := p.cardTitleSize(cards)
 	ts, size, withAbout := fullTs, float32(21), false
 	cardH := func(i int, b control.Button, ts, size float32,
 		withAb bool) float32 {
-		return g.cardContentHText(i, b, ts, size, abouts[i],
+		return p.cardContentHText(i, b, ts, size, abouts[i],
 			statuses[i], withAb)
 	}
 	// the room below the title on card i, at the title size ts
 	room := func(i int, b control.Button) float32 {
-		return b.Rect.Height - g.cardBand(i) + g.CapOffset(ts)
+		return b.Rect.Height - p.cardBand(i) + p.CapOffset(ts)
 	}
 	fits := func(size float32, about bool) bool {
 		for i, b := range cards {
@@ -68,9 +95,11 @@ func (g *core) homeLayout() *homeSnapshot {
 		withAbout = true
 		for i, b := range cards {
 			with := cardH(i, b, ts, size, true)
-			if statuses[i] != "" || with == cardH(i, b, ts, size, false) {
-				// no description (the game), or a status line, which comes
-				// first: such a card decides for itself (aboutFits)
+			if statuses[i] != "" ||
+				with == cardH(i, b, ts, size, false) {
+				// no description (the game), or a status
+				// line, which comes first: such a card decides
+				// for itself (aboutFits)
 				continue
 			}
 			if room(i, b)-with < 2*cardMinMargin {
@@ -109,7 +138,7 @@ func (g *core) homeLayout() *homeSnapshot {
 	// two halves of one place take the smaller size, so they match
 	fitTitle := func(c control.Button) float32 {
 		s := ts
-		for s > 12 && g.WidthIn(g.TitleFont, c.Label, s) >
+		for s > 12 && p.WidthIn(p.TitleFont, c.Label, s) >
 			c.Rect.Width-2*shared {
 			s--
 		}
@@ -128,16 +157,16 @@ func (g *core) homeLayout() *homeSnapshot {
 	}
 	passedRatio := make([]float32, len(cards))
 	for i := range cards {
-		kind, prog := g.homeKind(i)
-		if kind == homeProgram || kind == homeLessons {
+		kind, prog := p.Kind(i)
+		if kind == HomeProgram || kind == HomeLessons {
 			progs := []int{prog}
-			if kind == homeProgram {
-				progs = g.Groups[prog].Programs
+			if kind == HomeProgram {
+				progs = p.Groups[prog].Programs
 			}
 			passed, total := 0, 0
 			for _, q := range progs {
-				passed += g.Progress.Passed(g.Programs[q])
-				total += len(g.Programs[q].Lessons)
+				passed += p.Progress.Passed(p.Programs[q])
+				total += len(p.Programs[q].Lessons)
 			}
 			if total > 0 {
 				passedRatio[i] = float32(passed) /
@@ -151,12 +180,12 @@ func (g *core) homeLayout() *homeSnapshot {
 		h:             look.ScreenHeight,
 		ts:            look.TextScale(),
 		portrait:      look.Portrait(),
-		homeGroup:     g.HomeGroup,
-		atPerformance: g.AtPerformance,
-		tongue:        g.Tongue,
-		progVer:       g.Progress.Version(),
-		cardVer:       g.Cards.Version(),
-		cardLen:       len(g.Cards.Cards),
+		homeGroup:     p.HomeGroup,
+		atPerformance: p.AtPerformance,
+		tongue:        p.Tongue,
+		progVer:       p.Progress.Version(),
+		cardVer:       p.Cards.Version(),
+		cardLen:       len(p.Cards.Cards),
 		dueCount:      due,
 		dueBucket:     bucket,
 		cards:         cards,
@@ -168,7 +197,7 @@ func (g *core) homeLayout() *homeSnapshot {
 		abouts:        abouts,
 		statuses:      statuses,
 		passedRatio:   passedRatio,
-		reviewOff:     due == 0 && !g.weeklyTestDue(),
+		reviewOff:     due == 0 && !p.Frame.WeeklyTestDue(),
 	}
 	return s
 }
@@ -177,50 +206,51 @@ func (g *core) homeLayout() *homeSnapshot {
 const cardGap = cardMinMargin * look.MinorThird // a minor third: 14.3
 
 // cardBand is the height of a home card's bar along its bottom edge, if any.
-func (g *core) cardBand(i int) float32 {
-	switch kind, _ := g.homeKind(i); kind {
-	case homeGame:
+func (p *Home) cardBand(i int) float32 {
+	switch kind, _ := p.Kind(i); kind {
+	case HomeGame:
 		return 14
-	case homeProgram, homeLessons:
+	case HomeProgram, HomeLessons:
 		return 10
 	}
 	return 0
 }
 
 // isGame reports whether home card i is the game's.
-func (g *core) isGame(i int) bool {
-	k, _ := g.homeKind(i)
-	return k == homeGame
+func (p *Home) isGame(i int) bool {
+	k, _ := p.Kind(i)
+	return k == HomeGame
 }
 
 // cardMinMargin is the least room a home card's content keeps from its edges.
 const cardMinMargin = 12
 
-// cardContentH is the height of what stands on home card i.
+// cardContentHText is the height of what stands on home card i.
 // withAbout counts the description in.
 // about and status are the card's texts (cardText), read once.
-func (g *core) cardContentHText(i int, b control.Button,
+func (p *Home) cardContentHText(i int, b control.Button,
 	titleSize, size float32, about, status string,
 	withAbout bool) float32 {
 	ts := look.TextScale()
-	if g.isGame(i) {
-		return titleSize*ts + 14 + size*ts // the game: title and the rank's row
+	if p.isGame(i) {
+		// the game: title and the rank's row
+		return titleSize*ts + 14 + size*ts
 	}
 	if !withAbout {
 		about = ""
 	}
 	h := titleSize * ts
 	if about != "" {
-		h += cardGap + float32(subLines(about, size,
+		h += cardGap + float32(lineCount(about, size,
 			b.Rect.Width-2*28))*size*1.3*ts
 	}
-	if kind, _ := g.homeKind(i); kind == homeCollection {
-		// the medals' row, larger than a line (menus.DrawMedalRow)
-		return h + cardGap + menus.MedalRowScale*size*ts
+	if kind, _ := p.Kind(i); kind == HomeCollection {
+		// the medals' row, larger than a line (DrawMedalRow)
+		return h + cardGap + MedalRowScale*size*ts
 	}
 	if status != "" {
 		// one line, or more where a narrow card breaks it
-		h += cardGap + size*ts + float32(subLines(status, size,
+		h += cardGap + size*ts + float32(lineCount(status, size,
 			b.Rect.Width-2*28)-1)*size*1.3*ts
 	}
 	return h
@@ -229,18 +259,19 @@ func (g *core) cardContentHText(i int, b control.Button,
 // cardTitleSize is one size for the titles of all home cards: 30, or as
 // much smaller as the widest title needs on narrow cards (two columns on a
 // short phone screen). The game's title has its three hearts beside it.
-func (g *core) cardTitleSize(cards []control.Button) float32 {
+func (p *Home) cardTitleSize(cards []control.Button) float32 {
 	size := float32(30)
 	for ; size > 18; size-- {
 		fits := true
 		for i, b := range cards {
-			w := g.WidthIn(g.TitleFont, b.Label, size)
-			if g.isGame(i) {
+			w := p.WidthIn(p.TitleFont, b.Label, size)
+			if p.isGame(i) {
 				r := 12 * look.TextScale()
-				w += 18 + float32(maxLives)*(2*r+8)
+				w += 18 + float32(p.Lives)*(2*r+8)
 			}
 			if b.Rect.Width < cards[0].Rect.Width*0.75 {
-				continue // a half card fits its own title (drawHome)
+				// a half card fits its own title (Draw)
+				continue
 			}
 			if w > b.Rect.Width-2*28 {
 				fits = false
@@ -253,92 +284,95 @@ func (g *core) cardTitleSize(cards []control.Button) float32 {
 	return size
 }
 
-// The home cards, in order: the game, gjentaking (what is learnt stays
-// learnt: it comes second), the programs, free practice, statistics.
+// The home cards' kinds, in order: the game, gjentaking (what is
+// learnt stays learnt: it comes second), the programs, free practice,
+// statistics.
 const (
-	homeGame = iota
-	homeReview
-	homeProgram // a group on the home screen
-	homeStats
-	homeCollection
-	homeLessons     // a program on its group's home
-	homeFree        // free practice on a group's home
-	homePerformance // on the home screen: opens Samling and Tal
+	HomeGame = iota
+	HomeReview
+	HomeProgram // a group on the home screen
+	HomeStats
+	HomeCollection
+	HomeLessons     // a program on its group's home
+	HomeFree        // free practice on a group's home
+	HomePerformance // on the home screen: opens Samling and Tal
 )
 
-// homeKind is what home card i is, and for a group or a program which
+// Kind is what home card i is, and for a group or a program which
 // one.
-func (g *core) homeKind(i int) (kind, program int) {
-	if g.AtPerformance {
+func (p *Home) Kind(i int) (kind, program int) {
+	if p.AtPerformance {
 		if i == 0 {
-			return homeCollection, -1
+			return HomeCollection, -1
 		}
-		return homeStats, -1
+		return HomeStats, -1
 	}
-	if g.HomeGroup >= 0 {
-		gr := g.Groups[g.HomeGroup]
+	if p.HomeGroup >= 0 {
+		gr := p.Groups[p.HomeGroup]
 		if i < len(gr.Subs) {
-			return homeProgram, gr.Subs[i] // a page of its own
+			return HomeProgram, gr.Subs[i] // a page of its own
 		}
 		if len(gr.Subs) == 0 && i < len(gr.Programs) {
-			return homeLessons, gr.Programs[i]
+			return HomeLessons, gr.Programs[i]
 		}
-		return homeFree, -1
+		return HomeFree, -1
 	}
-	switch n := g.topGroups(); {
+	switch n := p.topGroups(); {
 	case i == 0:
-		return homeGame, -1
+		return HomeGame, -1
 	case i == 1:
-		return homeReview, -1
+		return HomeReview, -1
 	case i-2 < n:
-		return homeProgram, i - 2 // a group
+		return HomeProgram, i - 2 // a group
 	}
-	return homePerformance, -1
+	return HomePerformance, -1
 }
 
 // cardText is the description and the status line of home card i.
-func (g *core) cardText(i int) (about, status string) {
-	kind, p := g.homeKind(i)
+func (p *Home) cardText(i int) (about, status string) {
+	kind, prog := p.Kind(i)
 	switch kind {
-	case homeGame:
+	case HomeGame:
 		return // the game card draws its own: rank, record and hearts
-	case homeReview:
+	case HomeReview:
 		about = "Det du har lært, att før du gløymer det."
-		total := g.Cards.Count()
-		switch due := g.Cards.DueCount(drill.Now()); {
+		total := p.Cards.Count()
+		switch due := p.Cards.DueCount(drill.Now()); {
 		case total == 0:
 			status = "Ingen kort enno. Ta ein leksjon først."
-		case g.weeklyTestDue():
+		case p.Frame.WeeklyTestDue():
 			// once a week the card calls for the test
 			about, status = "", "Vekeprøva er klar"
 		case due == 0:
-			soonest, _ := g.Cards.Soonest()
-			status = "Ingenting no. Neste kort " + drill.InWords(soonest) + "."
+			soonest, _ := p.Cards.Soonest()
+			status = "Ingenting no. Neste kort " +
+				drill.InWords(soonest) + "."
 		default:
 			// the count says enough: the card is the call
-			about, status = "", fmt.Sprintf("%d kort er klare no", due)
+			about = ""
+			status = fmt.Sprintf("%d kort er klare no", due)
 		}
-	case homeCollection:
+	case HomeCollection:
 		about = "Medaljene dine."
-		status = g.collectionStatus()
-	case homeStats:
+		status = collectionStatus()
+	case HomeStats:
 		about = "Det du forvekslar oftast."
-	case homePerformance:
+	case HomePerformance:
 		about = "Medaljene dine og det du forvekslar oftast."
-	case homeLessons:
-		about = g.Programs[p].About
-	case homeFree:
-		about = drill.FreeAbout[g.Groups[g.HomeGroup].Kind]
-		if g.Groups[g.HomeGroup].Circle {
+	case HomeLessons:
+		about = p.Programs[prog].About
+	case HomeFree:
+		about = drill.FreeAbout[p.Groups[p.HomeGroup].Kind]
+		if p.Groups[p.HomeGroup].Circle {
 			about = drill.CircleFreeAbout
 		}
 	default:
-		about = g.Groups[p].About
+		about = p.Groups[prog].About
 	}
 	return
 }
 
 // collectionStatus stands for the home card's line, for its height only:
 // the line itself is drawn as the medals with their counts
-// (menus.DrawMedalRow).
-func (g *core) collectionStatus() string { return "0" }
+// (DrawMedalRow).
+func collectionStatus() string { return "0" }
