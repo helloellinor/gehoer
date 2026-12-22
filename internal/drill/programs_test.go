@@ -4,14 +4,12 @@ import (
 	"fmt"
 	"slices"
 	"testing"
-
-	"gehoer/internal/localization"
 )
 
 // The ids are the keys of the progress file: one gone or renamed
 // loses every player's progress in that program.
 func TestBuildProgramsKeepsIDs(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	var ids []string
 	for _, p := range BuildPrograms() {
 		ids = append(ids, p.ID)
@@ -193,7 +191,7 @@ var lessonRules = []struct {
 
 // Every program and every lesson is one the game can play.
 func TestBuildProgramsRules(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	programs := BuildPrograms()
 	for _, r := range programRules {
 		t.Run(r.name, func(t *testing.T) {
@@ -222,7 +220,7 @@ func TestBuildProgramsRules(t *testing.T) {
 // The programs are new each time they are built, their ids differ,
 // and each stands on a home card.
 func TestBuildProgramsWhole(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	programs := BuildPrograms()
 	seen := map[string]bool{}
 	for _, p := range programs {

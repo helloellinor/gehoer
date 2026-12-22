@@ -257,7 +257,6 @@ func New(p Platform) *Game {
 	}
 	g.Renderer = renderer.NewRaylibRenderer()
 	g.Buffer = renderer.NewCommandBuffer()
-	g.Loc = localization.NewNynorskLocalization("C", "dur")
 	if Intro {
 		g.intro = splash.New(FitScreen)
 	}
@@ -266,7 +265,7 @@ func New(p Platform) *Game {
 	SlideNow = g.slideNow
 	g.intro.WithSound(g.Player)  // the loading picture's scale sounds
 	buzzOff = g.Progress.BuzzOff // the setting, from last time
-	drill.BuildShapes(g.Loc)
+	drill.BuildShapes()
 	g.Cards = drill.LoadCards()
 	g.mastery, g.DayBegan = loadMastery(g.Cards)
 	g.Programs = drill.BuildPrograms()

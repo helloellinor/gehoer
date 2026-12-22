@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"gehoer/internal/files"
-	"gehoer/internal/localization"
 )
 
 // The cards' file holds the cards alone, as it did before the store
@@ -81,7 +80,7 @@ func TestExistingBackupIsKept(t *testing.T) {
 // A cards file that parses round-trips, and no .bak is made for it.
 func TestCardsRoundTrip(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	c := LoadCards()
 	id := Card{Kind: KindInterval, Shape: R5}.ID()
 	c.IntroduceID(id)

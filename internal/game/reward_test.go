@@ -66,7 +66,7 @@ func TestOnRight(t *testing.T) {
 	defer func() { luckDraw = draw }()
 	const now = 10.0
 	look.Seconds = func() float64 { return now }
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 
 	// the stor ters asked: usually got wrong, or a right answer lifts
 	// its grade from a 4 to a 5
