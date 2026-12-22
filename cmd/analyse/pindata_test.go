@@ -15,7 +15,8 @@ import (
 )
 
 // The made-up players of TestPin: two who sent their logs from a Mac, an
-// account, two guests and a file that can't be read.
+// account, some guests, one of whom got an account later, and a file that
+// can't be read.
 //
 // Some counts in a list are the same, on purpose: they must come in the
 // same order each time.
@@ -97,6 +98,29 @@ func makeFolder(t *testing.T) folder {
 		"svar.jsonl": answers(1)[0]}))
 	stored("gjester", "broken.json", "{")
 
+	// one who played as a guest, in English, and then got an account:
+	// the guest's document stays as it was that day
+	played, named := answers(4), englishTones()
+	stored("framgang", "wasguest.json", document(t, "Nora", game{
+		"svar.jsonl":    lines(played),
+		"bonus.jsonl":   lines(named),
+		"framgang.json": progress(8, dateAgo(1)),
+	}))
+	stored("gjester", "nora.json", document(t, "", game{
+		"svar.jsonl":    lines(played[:200]),
+		"bonus.jsonl":   lines(named[:9]),
+		"framgang.json": progress(6, dateAgo(1)),
+	}))
+	// one who played over midnight, first in a game that wrote UTC. The
+	// streak has freezes, which the game has no more
+	stored("gjester", "nightowl.json", document(t, "Uggla", game{
+		"svar.jsonl": lines([]string{
+			answerAt("2025-12-01T23:30:00Z"),
+			answerAt("2025-12-02T10:00:00+01:00")}),
+		"framgang.json": strings.Replace(progress(9, dateAgo(3)),
+			"{", `{"freezes":2,`, 1),
+	}))
+
 	for date, events := range sessions() {
 		stored("funnel", date+".jsonl", lines(events))
 	}
@@ -175,7 +199,7 @@ func answers(n int) []string {
 		i := len(list)
 		at = at.Add(time.Duration(37+n*i%50) * time.Minute)
 		source := pick(i, "leksjon", "spel", "fri",
-			"repetisjon", "anna", "")
+			"repetisjon", "weeklyTest", "anna", "")
 		device := pick(i/9, "mac", "telefon", "nett", "")
 		list = append(list, fmt.Sprintf(`{"time":%q,`+
 			`"kind":%d,"shape":%d,"chosen":%d,"style":%d,`+
@@ -200,14 +224,51 @@ func answers(n int) []string {
 	add(0, 3, -1)  // given up: no answer chosen
 	add(4, 0, 0)   // a kind of a game newer than this program
 	add(-1, 0, 0)  // and one that never was
-	add(0, 12, 13) // an augmented interval, which has no name here
+	// the augmented and diminished intervals, asked for in writing
+	add(0, 12, 13)
+	for range n + 2 {
+		add(0, 16, 17) // the tritone, spelt the other way
+		add(0, 12, 2)
+		add(0, 22, 22)
+	}
 	return append(list, "", `{"time":"2025-11-0`,
 		`{"shape":"three"}`)
 }
 
 func pick(i int, from ...string) string { return from[i%len(from)] }
 
-// tones is a player's bonus.jsonl: naming the hidden tone.
+// answerAt is one answer, given at a time written as RFC 3339.
+func answerAt(at string) string {
+	return fmt.Sprintf(`{"time":%q,"kind":0,"shape":3,"chosen":3,`+
+		`"root":28,"millis":1200,"source":"spel",`+
+		`"device":"telefon"}`, at)
+}
+
+// englishTones is a bonus.jsonl from a game set to English, where b is
+// the Norwegian h, and bb the Norwegian b.
+func englishTones() []string {
+	var list []string
+	at := time.Date(2025, 11, 4, 20, 0, 0, 0, today.Location())
+	add := func(times, midi int, tone, typed, result string) {
+		for range times {
+			at = at.Add(31 * time.Minute)
+			list = append(list, fmt.Sprintf(`{"time":%q,`+
+				`"shape":4,"tone":%q,"typed":%q,`+
+				`"result":%q,"midi":%d}`,
+				at.Format(time.RFC3339Nano), tone,
+				typed, result, midi))
+		}
+	}
+	add(3, 71, "b", "b", "stjerne")
+	add(2, 59, "b", "c", "feil")
+	add(3, 70, "bb", "bb", "sein")
+	add(4, 66, "f#", "f#", "stjerne")
+	add(3, 60, "c", "b", "feil")
+	return list
+}
+
+// tones is a player's bonus.jsonl: naming the hidden tone. The lines are
+// old ones, which do not have the tone's number.
 func tones(n int) []string {
 	var list []string
 	at := time.Date(2025, 11, n, 20, 0, 0, 0, today.Location())
@@ -240,11 +301,12 @@ func tones(n int) []string {
 func sessions() map[string][]string {
 	days := map[string][]string{}
 	id := 0
-	visit := func(ago int, events ...string) {
+	visitAt := func(ago, hour int, events ...string) {
 		id++
+		y, m, d := today.AddDate(0, 0, -ago).Date()
+		from := time.Date(y, m, d, hour, 10, 0, 0, today.Location())
 		for i, e := range events {
-			at := today.AddDate(0, 0, -ago).
-				Add(time.Duration(i) * time.Second).UTC()
+			at := from.Add(time.Duration(i) * time.Second).UTC()
 			name, value, found := strings.Cut(e, "=")
 			if !found {
 				value = "0"
@@ -252,9 +314,12 @@ func sessions() map[string][]string {
 			line := fmt.Sprintf(`{"t":%q,"s":"s%d",`+
 				`"k":"finger","e":%q,"v":%s}`,
 				at.Format(time.RFC3339), id, name, value)
-			date := dateAgo(ago)
+			date := at.Format(time.DateOnly)
 			days[date] = append(days[date], line)
 		}
+	}
+	visit := func(ago int, events ...string) {
+		visitAt(ago, 12, events...)
 	}
 	visit(1, "load_start")
 	for range 2 {
@@ -278,6 +343,16 @@ func sessions() map[string][]string {
 	for range 6 { // as many
 		visit(12, "load_done=5000", "screen:settings")
 	}
+	// most give up: how long the load takes is then not known
+	visit(3, "load_start", "load_done=3000", "screen:home",
+		"screen:weekly_test_answers")
+	for range 3 {
+		visit(3, "load_start")
+	}
+	// the first of the days shown, just after midnight: in UTC, and so
+	// by the file's name, it is the day before
+	visitAt(13, 0, "load_done=1700", "screen:rhythm")
+	visit(14, "load_done=1", "screen:stats")
 	for range 7 {
 		visit(20, "load_done=1", "screen:stats")
 	}
