@@ -1,0 +1,142 @@
+package main
+
+// A browser of our own: started here, spoken to by nobody else, and
+// closed here. Several checks may run on one Mac at the same time, so
+// nothing is taken for ours that we did not start:
+//
+//   - the profile is a new, empty folder each time;
+//   - the port is one the system finds free. The browser is asked for
+//     port 0 and writes the one it was given in a file in that folder,
+//     so the port can only be our own browser's. A set port (it was
+//     9333) may be another's, and then we steer theirs;
+//   - the browser and the helpers it starts are a process group of
+//     their own, so all of them, and no others, can be ended at once.
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"os/signal"
+	"path/filepath"
+	"strings"
+	"sync"
+	"syscall"
+	"time"
+)
+
+// how long the browser may take to open its port: a busy Mac is slow
+const portLimit = 30 * time.Second
+
+// own is the browser running now, if any. The lock is held while one is
+// started or ended, so an interrupt never comes in the middle.
+var own struct {
+	sync.Mutex
+	cmd     *exec.Cmd
+	profile string
+}
+
+// closeWhenInterrupted closes our browser when this program is stopped
+// from outside: by Ctrl-C, by kill, or by its terminal closing. (kill -9
+// gives a program no last word: then the browser is left running.)
+func closeWhenInterrupted() {
+	stopped := make(chan os.Signal, 1)
+	signal.Notify(stopped, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
+	go func() {
+		<-stopped
+		own.Lock() // never let go: no new one is started from here on
+		endOwn()
+		os.Exit(130) // what a shell gives for Ctrl-C
+	}()
+}
+
+// startBrowser starts Chromium, or Chrome, headless and silent, and sets
+// addr to its debugging socket. closeBrowser ends it.
+func startBrowser() {
+	bin := ""
+	for _, b := range []string{
+		"/Applications/Chromium.app/Contents/MacOS/Chromium",
+		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+	} {
+		if _, err := os.Stat(b); err == nil {
+			bin = b
+			break
+		}
+	}
+	if bin == "" {
+		fail(fmt.Errorf("found neither Chromium nor Chrome"))
+	}
+	if err := launch(bin); err != nil {
+		fail(err)
+	}
+	port, err := ownPort()
+	if err != nil {
+		fail(err)
+	}
+	addr = "127.0.0.1:" + port // Chromium listens on IPv4 only
+}
+
+// launch starts the browser at bin with a new profile, and notes it as
+// our own.
+func launch(bin string) error {
+	own.Lock()
+	defer own.Unlock()
+	profile, err := os.MkdirTemp("", "gehoer-devtools-")
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(bin, "--headless=new",
+		"--remote-debugging-port=0",
+		"--user-data-dir="+profile,
+		"--no-first-run", "--no-default-browser-check",
+		"--autoplay-policy=no-user-gesture-required",
+		// the sound still runs, as on the phone, but not out loud:
+		// the user may be playing on this Mac (Sak 269)
+		"--mute-audio",
+		"about:blank")
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := cmd.Start(); err != nil {
+		os.RemoveAll(profile)
+		return err
+	}
+	own.cmd, own.profile = cmd, profile
+	return nil
+}
+
+// ownPort waits for our browser to write which port it was given: the
+// first line of DevToolsActivePort in its profile.
+func ownPort() (string, error) {
+	file := filepath.Join(own.profile, "DevToolsActivePort")
+	for end := time.Now().Add(portLimit); time.Now().Before(end); {
+		b, err := os.ReadFile(file)
+		port, _, whole := strings.Cut(string(b), "\n")
+		if err == nil && whole {
+			return port, nil
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	return "", fmt.Errorf("the browser opened no port in %v", portLimit)
+}
+
+// closeBrowser ends the browser we started, if one is running.
+func closeBrowser() {
+	own.Lock()
+	defer own.Unlock()
+	endOwn()
+}
+
+// endOwn ends our browser with all its helpers and throws its profile
+// away. The caller holds the lock.
+func endOwn() {
+	if own.cmd == nil {
+		return
+	}
+	// a minus before the number means the whole process group. One
+	// already gone is as good as ended, and Wait tells of the kill.
+	_ = syscall.Kill(-own.cmd.Process.Pid, syscall.SIGKILL)
+	_ = own.cmd.Wait()
+	// a helper may be writing its last file still
+	for i := 0; i < 20 && os.RemoveAll(own.profile) != nil; i++ {
+		time.Sleep(50 * time.Millisecond)
+	}
+	own.cmd, own.profile = nil, ""
+}

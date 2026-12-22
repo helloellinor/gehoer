@@ -1,14 +1,19 @@
-// Devtools asks Chrome on the phone about the Gehør page, over its
-// debugging socket:
-// `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
-// With -iphone8 it starts a Chromium of its own on this machine instead.
+// Devtools opens the Gehør page in a browser of its own and times it, or
+// asks a browser already running about the page.
 //
-//	go run ./cmd/devtools 'document.fullscreenElement'
-//	                                        evaluates in the page
-//	go run ./cmd/devtools -image fil.png    the page as Chrome draws it
-//	go run ./cmd/devtools -iphone8          does the page open, and how
-//	                                        fast, on an iPhone 8
-//	                                        (iphone8.go)
+//	go run ./cmd/devtools -iphone8      does the page open, and how
+//	                                    fast, on an iPhone 8
+//	                                    (iphone8.go, browser.go)
+//
+// A browser it did not start is asked only when -attach says where its
+// debugging socket is. Chrome on the phone's, brought here by
+// `adb forward tcp:9222 localabstract:chrome_devtools_remote`:
+//
+//	A=localhost:9222
+//	go run ./cmd/devtools -attach $A 'document.fullscreenElement'
+//	                                    evaluates in the page
+//	go run ./cmd/devtools -attach $A -image file.png
+//	                                    the page as Chrome draws it
 //
 // Only the standard library: the WebSocket is spoken by hand.
 package main
@@ -29,17 +34,27 @@ import (
 	"time"
 )
 
-// Chrome's debugging socket: the phone's, through adb, unless -iphone8
-// starts a Chromium of its own
-var addr = "localhost:9222"
+// addr is the browser's debugging socket: our own browser's (browser.go),
+// or the one -attach names
+var addr string
 
 func main() {
 	picture := flag.String("image", "",
 		"write the page as a PNG to this file")
 	phone := flag.Bool("iphone8", false, "open the page as an iPhone 8 "+
 		"would, and time it (iphone8.go)")
+	attach := flag.String("attach", "", "ask the browser already "+
+		"running with its debugging socket at this `address`")
 	flag.Parse()
+	if *phone == (*attach != "") {
+		fmt.Fprintln(os.Stderr,
+			"devtools: give either -iphone8 or -attach")
+		flag.Usage()
+		os.Exit(2)
+	}
+	addr = *attach
 	if *phone {
+		closeWhenInterrupted()
 		target := "build/tinyweb-side"
 		if flag.NArg() > 0 {
 			target = flag.Arg(0)
@@ -77,8 +92,11 @@ func main() {
 	fmt.Println(string(out))
 }
 
+// fail says what went wrong and ends the program, our browser with it:
+// os.Exit runs no deferred calls.
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, "devtools:", err)
+	closeBrowser()
 	os.Exit(1)
 }
 
