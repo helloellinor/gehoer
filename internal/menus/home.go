@@ -395,6 +395,9 @@ func (p *Home) drawCard(s *homeSnapshot, i int) {
 	p.Title(b.Label, r.X+in, r.Y+in-p.CapOffset(own), own, colours.ink)
 	if kind == HomeGame {
 		p.drawGameParts(s, b.Label, r)
+		if s.showStatus[i] {
+			p.drawRankRow(s, r)
+		}
 	}
 	p.drawCardWords(s, i, r, colours)
 	if kind == HomeProgram || kind == HomeLessons {
@@ -462,18 +465,13 @@ func drawCardFace(b control.Button, fill rl.Color, off bool) rl.Rectangle {
 	return r
 }
 
-// drawGameParts is what only the game's card has: the hearts beside the
-// title, the rank and the record on the row under it, and the points
-// towards the next rank along the foot. label is the card's title, which
-// the hearts stand after.
+// drawGameParts is what the game's card always has besides its title: the
+// hearts beside it, and the points towards the next rank along the foot.
+// label is the title, which the hearts stand after.
 func (p *Home) drawGameParts(s *homeSnapshot, label string,
 	r rl.Rectangle) {
-	ts, size, in := s.titleSize, s.textSize, s.sharedInset
+	ts, in := s.titleSize, s.sharedInset
 	x, y := r.X+in, r.Y+in-p.CapOffset(ts)
-	rowY := y + ts*look.TextScale() + 14
-	xp := p.Progress.XP
-	p.Frame.DrawRankLine(xp, x, rowY, 0, size, look.StarOnInk)
-
 	c := cardCorners(r)
 	if !look.Touch {
 		// as DrawRectangleRounded(0.1) draws it
@@ -483,7 +481,8 @@ func (p *Home) drawGameParts(s *homeSnapshot, label string,
 	// card, darker on the pale grey one in the dark
 	track := look.Mix(look.InkFill, look.OnInk, 0.18)
 	look.DrawBand(r, c, 14, 1, track)
-	look.DrawBand(r, c, 14, praise.RankShare(xp), look.Star)
+	share := praise.RankShare(p.Progress.XP)
+	look.DrawBand(r, c, 14, share, look.Star)
 
 	heart := 12 * look.TextScale() // its radius
 	hx := x + p.WidthIn(p.TitleFont, label, ts) + 18
@@ -492,7 +491,15 @@ func (p *Home) drawGameParts(s *homeSnapshot, label string,
 		material.DrawSugarHeart(hx+heart+float32(k)*(2*heart+8), hy,
 			heart, look.Wrong, true)
 	}
-	// the record big, at the right, for all to see and to beat
+}
+
+// drawRankRow is the row under the game's title: the rank, and at the
+// right the record, big, for all to see and to beat.
+func (p *Home) drawRankRow(s *homeSnapshot, r rl.Rectangle) {
+	size, in := s.textSize, s.sharedInset
+	rowY := r.Y + p.underTitle(s) + rankGap
+	p.Frame.DrawRankLine(p.Progress.XP, r.X+in, rowY, 0, size,
+		look.StarOnInk)
 	if best := p.Progress.Scores["spel"]; best > 0 {
 		right := r.X + r.Width - in
 		num := fmt.Sprint(best)
@@ -505,17 +512,12 @@ func (p *Home) drawGameParts(s *homeSnapshot, label string,
 }
 
 // drawCardWords is what stands under home card i's title: the
-// description, where there is room for it, and then the status line, or
+// description and the status line, each where there is room for it, or
 // for the collection its medals. All in one size.
 func (p *Home) drawCardWords(s *homeSnapshot, i int, r rl.Rectangle,
 	colours cardColours) {
 	size, in := s.textSize, s.sharedInset
 	x, width := r.X+in, r.Width-2*in
-	// under the title at the size all cards share, though this card's
-	// own may be smaller, so the words of a row stand level
-	y := r.Y + in - p.CapOffset(s.titleSize) +
-		s.titleSize*look.TextScale() + cardGap
-
 	kind, _ := p.Kind(i)
 	if about := s.abouts[i]; about != "" && s.showAbout[i] {
 		ink := look.Muted
@@ -523,10 +525,13 @@ func (p *Home) drawCardWords(s *homeSnapshot, i int, r rl.Rectangle,
 			ink = look.White // on the blue
 			ink.A = 200
 		}
-		p.Wrapped(about, x, y, size, width, ink)
-		lines := float32(lineCount(about, size, width))
-		y += lines*size*1.3*look.TextScale() + cardGap
+		p.Wrapped(about, x, r.Y+p.underTitle(s)+cardGap, size, width,
+			ink)
 	}
+	if !s.showStatus[i] {
+		return
+	}
+	y := r.Y + p.statusTop(s, i)
 	if kind == HomeCollection {
 		// shown, not told: the medals and their counts
 		foot := r.Y + r.Height - p.cardBand(i) - in

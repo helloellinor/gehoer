@@ -5,9 +5,12 @@ import (
 	"testing"
 
 	"gehoer/internal/commons"
+	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // homeOf is the home screen with the game's own programs and groups, at
@@ -66,6 +69,49 @@ func TestGroupCardsLeadWhereTheySay(t *testing.T) {
 			if title != label {
 				t.Errorf("%s: %q leads to %q",
 					group.Title, label, title)
+			}
+		}
+	}
+}
+
+// lowCards is a snapshot of the first two home cards, h high: the game,
+// and the review with a status line.
+func lowCards(h float32) *homeSnapshot {
+	card := control.Button{Rect: rl.NewRectangle(0, 0, 700, h)}
+	return &homeSnapshot{
+		cards:       []control.Button{card, card},
+		titleSize:   30,
+		textSize:    15,
+		sharedInset: cardMinMargin,
+		showAbout:   make([]bool, 2),
+		showStatus:  make([]bool, 2),
+		abouts:      make([]string, 2),
+		statuses:    []string{"", "5 kort er klare no"},
+	}
+}
+
+// The small text under a card's title is shown whole or not at all: on
+// cards from very low to high, wherever the line is shown, it ends above
+// the card's foot and the bar along it. On a high card it is shown.
+func TestStatusShownWholeOrNotAtAll(t *testing.T) {
+	p := homeOf(-1)
+	p.Tongue = localization.Nynorsk
+	// no window, so no fonts: one with a single letter, ten high, its
+	// ink beginning two down
+	p.TitleFont = rl.Font{BaseSize: 10, CharsCount: 1,
+		Recs: &rl.Rectangle{}, Chars: &rl.GlyphInfo{OffsetY: 2}}
+	for h := float32(30); h <= 200; h++ {
+		s := lowCards(h)
+		p.fitStatuses(s)
+		end := p.underTitle(s) + rankGap + s.textSize*look.TextScale()
+		for i, shown := range s.showStatus {
+			foot := h - p.cardBand(i)
+			if shown && end > foot {
+				t.Errorf("card %d: a line to %v, foot at %v",
+					i, end, foot)
+			}
+			if h == 200 && !shown {
+				t.Errorf("card %d, %v high: no line", i, h)
 			}
 		}
 	}
