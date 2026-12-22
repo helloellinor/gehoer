@@ -49,7 +49,7 @@ func scoreGlyph() float32 { return 26 * look.TextScale() }
 // drawScoreChip shows the score, and in its note the combo.
 func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
 	r, size := g.scoreChip(stars)
-	shown := fmt.Sprint(g.rollScore())
+	shown := fmt.Sprint(g.shownScore())
 	// the number never grows nor changes colour (taken out 2026-12-11)
 	const f = float32(1)
 	round := look.Corners{look.Small, look.Small, look.Small, look.Small}

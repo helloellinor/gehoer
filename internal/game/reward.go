@@ -278,7 +278,6 @@ const sayToneName = false
 // onBonus scores the hidden tone's name and goes on after a moment.
 func (g *Game) onBonus(state int, now float64) {
 	j := &g.juice
-	x, y := g.starCentre()
 	// the name of the hidden tone flashes and is said: green when you had
 	// it, red when you did not
 	nameColor := look.Right
@@ -296,6 +295,7 @@ func (g *Game) onBonus(state int, now float64) {
 	}
 	switch state {
 	case bonusWon:
+		x, y := g.starCentre()
 		g.gain(praise.StarPoints*g.combo(), x, y+40, now)
 		// the star flies from the note up to the stars, the bank
 		from := rl.NewVector2(g.bandCanvas.X+g.bandCanvas.Width/2,
@@ -316,6 +316,7 @@ func (g *Game) onBonus(state int, now float64) {
 				Size: 36, Down: -60})
 		}
 	case bonusSlow:
+		x, y := g.starCentre()
 		g.gain(praise.SlowPoints*g.combo(), x, y+40, now)
 	}
 	j.advanceAt = now + advanceRight*g.pace()

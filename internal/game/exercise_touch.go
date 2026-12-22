@@ -40,11 +40,18 @@ func (g *Game) lessonTitle() string { return g.lesson.Title }
 // styleLabel names the mode button.
 func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
-// drawExerciseHead draws the title beside the back button, and the chips
-// at the right.
-func (g *Game) drawExerciseHead(title string, now float64) {
+// titlePlace is where the title is written: from x, its middle level at
+// mid, at size. In listening «Lytt» stands before it, from bubbleX; in
+// the game the level's balls stand after it, from pipsX, of radius pipR.
+type titlePlace struct {
+	x, mid, size float32
+	bubbleX      float32
+	pipsX, pipR  float32
+}
+
+// titlePlace lays the title out in the header hd.
+func (g *Game) titlePlace(title string, hd headerLayout) titlePlace {
 	titleFont := g.TitleFont
-	hd := headerLayoutFor(g.mode == modeFree)
 	x := hd.titleX
 	// the title steps down until it fits: upright, the width of the
 	// screen; lying down, the room left of the feedback board and chips
@@ -69,9 +76,9 @@ func (g *Game) drawExerciseHead(title string, now float64) {
 		// left of the feedback board, which stands left of the chips
 		room = g.chipsLeft(hd) - x - 2*look.Pad
 	}
+	bubbleX := x
 	if g.mode == modeListen {
-		// «Lytt» as a bubble before the title
-		bw := g.listenBubble(x, hd.titleY+titleSize*look.TextScale()/2-titleSize*look.TextScale()/2, titleFont, titleSize)
+		bw := g.listenBubbleWidth(titleFont, titleSize)
 		x += bw
 		room -= bw
 	}
@@ -79,17 +86,37 @@ func (g *Game) drawExerciseHead(title string, now float64) {
 	for size > 16 && g.WidthIn(titleFont, title, size) > room-pw-look.Pad {
 		size--
 	}
-	{
-		// a new level swells from the middle of its line, blue for a moment
-		ls, ink := g.levelTitle(size, look.Ink)
-		tw := g.WidthIn(titleFont, title, size)
-		cy := hd.titleY + titleSize*look.TextScale()/2
-		g.blitz.titleMid = rl.NewVector2(x+tw/2, cy)
-		g.TextIn(titleFont, title, x-(g.WidthIn(titleFont, title, ls)-tw)/2, cy-ls*look.TextScale()/2, ls, ink)
+	return titlePlace{x: x, mid: hd.titleY + titleSize*look.TextScale()/2,
+		size: size, bubbleX: bubbleX, pipsX: x + room - pw, pipR: pr}
+}
+
+// titleMid is the middle of the title, where a new level's sparks fly
+// from.
+func (g *Game) titleMid() rl.Vector2 {
+	title := g.exerciseTitle()
+	p := g.titlePlace(title, headerLayoutFor(g.mode == modeFree))
+	return rl.NewVector2(p.x+g.WidthIn(g.TitleFont, title, p.size)/2, p.mid)
+}
+
+// drawExerciseHead draws the title beside the back button, and the chips
+// at the right.
+func (g *Game) drawExerciseHead(title string, now float64) {
+	titleFont := g.TitleFont
+	hd := headerLayoutFor(g.mode == modeFree)
+	p := g.titlePlace(title, hd)
+	if g.mode == modeListen {
+		// «Lytt» as a bubble before the title
+		g.listenBubble(p.bubbleX, hd.titleY, titleFont, titleSize)
 	}
+	// a new level swells from the middle of its line, blue for a moment
+	ls, ink := g.levelTitle(p.size, look.Ink)
+	tw := g.WidthIn(titleFont, title, p.size)
+	g.TextIn(titleFont, title,
+		p.x-(g.WidthIn(titleFont, title, ls)-tw)/2,
+		p.mid-ls*look.TextScale()/2, ls, ink)
 	if g.mode == modeBlitz {
-		cy := hd.titleY + g.CapOffsetIn(titleFont, titleSize) + pr
-		g.drawLevelPips(x+room-pw, cy, pr)
+		cy := hd.titleY + g.CapOffsetIn(titleFont, titleSize) + p.pipR
+		g.drawLevelPips(p.pipsX, cy, p.pipR)
 	}
 
 	if g.mode != modeListen {

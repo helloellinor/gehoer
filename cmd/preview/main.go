@@ -192,6 +192,7 @@ func (c *camera) shoot(g *game.Game, file string) error {
 		}
 		game.FitScreen()
 		g.RenderPiano()
+		g.Tick()
 		g.Draw()
 		c.now += frame
 	}

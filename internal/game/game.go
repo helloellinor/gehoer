@@ -121,6 +121,10 @@ type answerPad struct {
 	// buttonsCacheKey: the size and setup the buttons were laid out
 	// for; they are laid out again when it changes
 	buttonsCacheKey buttonsKey
+	// columns: how many answers stand in a row on the Mac, and the
+	// lesson that was worked out for (macColumns)
+	columns    int
+	columnsFor string
 	// editing: free practice on a phone: a tap on an answer switches
 	// it on or off (editButton)
 	editing bool
@@ -439,4 +443,5 @@ func (g *Game) Update() {
 	g.updateScroll()
 	pages[g.Screen].update(g) // the screen's own part (screens.go)
 	g.markFunnel()            // where the player has come (funnel.go)
+	g.Tick()                  // what moves by itself (tick.go)
 }

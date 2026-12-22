@@ -221,6 +221,7 @@ func main() {
 		rl.LoadIdentity()
 		rl.Ortho(0, float64(w), float64(h), 0, 0, 1)
 		rl.MatrixMode(rl.Modelview)
+		g.Tick()
 		g.Draw()
 	}
 }

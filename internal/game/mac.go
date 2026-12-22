@@ -1,8 +1,10 @@
 package game
 
 import (
+	"fmt"
 	"gehoer/internal/commons"
 	"gehoer/internal/look"
+	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -85,6 +87,31 @@ func (g *Game) macAnswersTop() float32 {
 	return a
 }
 
-// macStarPos is where the star of the status was last drawn: where won
-// stars fly. The status row itself is in exercise_mac.go.
-var macStarPos rl.Vector2
+// The status row stands in the title's line, its right end at the
+// margin. What is in it is in exercise_mac.go; here is where the row and
+// the star at its end stand, as won stars fly there (starCentre, which
+// the phone's build has too).
+
+// macStatusRight is the row's right end, and macStatusMid its middle
+// level, that of the title's capitals; both moved as in the layout tool.
+func macStatusRight() float32 {
+	return look.ScreenWidth - look.Margin + nudges["mac/status"].X
+}
+
+func (g *core) macStatusMid() float32 {
+	return look.Margin + g.CapHeight(g.TitleFont, macExerciseTitle)/2 +
+		nudges["mac/status"].Y
+}
+
+// macStarsWidth is how wide the row's star and its number are.
+func (g *core) macStarsWidth() float32 {
+	n := fmt.Sprint(g.Progress.Stars)
+	return 2*menus.MacGlyph + 12 +
+		g.WidthIn(g.DigitFont, n, menus.MacDigits)
+}
+
+// macStarCentre is the middle of the row's star.
+func (g *core) macStarCentre() (x, y float32) {
+	return macStatusRight() - g.macStarsWidth() + menus.MacGlyph,
+		g.macStatusMid()
+}

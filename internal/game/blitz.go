@@ -49,11 +49,10 @@ var blitzLadder = [][]int{
 }
 
 type blitz struct {
-	levelAt  float64    // when the new level was said: the title flashes
-	titleMid rl.Vector2 // the middle of the level's title, as last drawn
-	lives    int
-	level    int // from 0
-	rights   int // right answers in this run
+	levelAt float64 // when the new level was said: the title flashes
+	lives   int
+	level   int // from 0
+	rights  int // right answers in this run
 	// right answers on this level; the level pips show them
 	levelRights int
 	pending     bool
@@ -247,7 +246,7 @@ func (g *Game) blitzRight(now float64) {
 	g.speak("komma "+text, voice.Style{Color: look.Blue, OnTitle: true, Comma: true}, func() {
 		t := look.Seconds()
 		g.blitz.levelAt = t
-		c := g.blitz.titleMid
+		c := g.titleMid()
 		g.burst(c.X, c.Y, 24, []rl.Color{look.Blue, look.Star, look.Right, look.Wrong}, t)
 		buzz(hapticHeavy)
 	})

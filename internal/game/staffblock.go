@@ -14,10 +14,48 @@ import (
 
 // staffBlock is where drawStaffBlock put the staff.
 type staffBlock struct {
-	x, y     float32 // the staff's left end and its bottom line
-	clefX    float32 // the clef's left edge
-	toCanvas func(rl.Rectangle) rl.Rectangle
-	done     func() // restore the camera; defer it
+	x, y  float32 // the staff's left end and its bottom line
+	clefX float32 // the clef's left edge
+	// on a phone: the middle of the block on the canvas, and how much
+	// larger it is drawn there
+	cx, cy, zoom float32
+	done         func() // restore the camera; defer it
+}
+
+// staffBlockMid is the middle of the staff block, in its own measures.
+const staffBlockMid = float32(staffBlockTop+staffBlockBottom) / 2
+
+// staffBlockAt is where a staff width long stands: on the Mac in the
+// staff's room (macStaff), on a phone zoomed to fill area (placeStaff).
+func (g *Game) staffBlockAt(width float32, area rl.Rectangle) staffBlock {
+	sb := staffBlock{y: 300, zoom: 1}
+	if look.Touch {
+		// On a phone the staff is drawn larger, as large as fits
+		// between the header and the feedback text.
+		sb.x = (look.ScreenWidth - width) / 2
+		sb.zoom = area.Height / (staffBlockBottom - staffBlockTop)
+		sb.cx = area.X + area.Width/2
+		sb.cy = area.Y + area.Height/2
+	} else {
+		st := g.macStaff()
+		sb.x, sb.y = st.X, sb.y+st.Y-staffBlockTop
+		// a room higher than the block (the circle's lessons): the
+		// staff stands in its middle
+		block := float32(staffBlockBottom - staffBlockTop)
+		sb.y += max(0, (st.Height-block)/2)
+	}
+	sb.clefX = sb.x + units.StaffSpacesToPixels(0.6)
+	return sb
+}
+
+// toCanvas is where r, in the block's own measures, lies on the canvas.
+func (sb staffBlock) toCanvas(r rl.Rectangle) rl.Rectangle {
+	if !look.Touch {
+		return r
+	}
+	return rl.NewRectangle(sb.cx+(r.X-look.ScreenWidth/2)*sb.zoom,
+		sb.cy+(r.Y-staffBlockMid)*sb.zoom, r.Width*sb.zoom,
+		r.Height*sb.zoom)
 }
 
 // drawStaffBlock clears the buffer and draws a staff width long, with
@@ -28,39 +66,18 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 	area rl.Rectangle, line func(int) renderer.Color) staffBlock {
 	e, buf := g.Engraver, g.Buffer
 	buf.Clear()
-	sb := staffBlock{y: 300, done: func() {}}
-	sb.toCanvas = func(r rl.Rectangle) rl.Rectangle { return r }
-	sb.x = (look.ScreenWidth - width) / 2
-	if !look.Touch {
-		st := g.macStaff()
-		sb.x, sb.y = st.X, sb.y+st.Y-staffBlockTop
-		// a room higher than the block (the circle's lessons): the
-		// staff stands in its middle
-		block := float32(staffBlockBottom - staffBlockTop)
-		sb.y += max(0, (st.Height-block)/2)
-	}
+	sb := g.staffBlockAt(width, area)
+	sb.done = func() {}
 	if look.Touch {
-		// On a phone the staff is drawn larger, as large as fits
-		// between the header and the feedback text.
-		zoom := area.Height / (staffBlockBottom - staffBlockTop)
 		scale, offset := look.ViewScale()
-		cx := area.X + area.Width/2
-		cy := area.Y + area.Height/2
-		mid := float32(staffBlockTop+staffBlockBottom) / 2
+		mid := rl.NewVector2(look.ScreenWidth/2, staffBlockMid)
+		at := rl.NewVector2(offset.X+sb.cx*scale, offset.Y+sb.cy*scale)
 		rl.EndMode2D()
-		at := rl.NewVector2(offset.X+cx*scale, offset.Y+cy*scale)
-		rl.BeginMode2D(rl.Camera2D{
-			Offset: at,
-			Target: rl.NewVector2(look.ScreenWidth/2, mid),
-			Zoom:   scale * zoom,
-		})
+		rl.BeginMode2D(rl.Camera2D{Offset: at, Target: mid,
+			Zoom: scale * sb.zoom})
 		sb.done = func() {
 			rl.EndMode2D()
 			rl.BeginMode2D(look.ViewCamera())
-		}
-		sb.toCanvas = func(r rl.Rectangle) rl.Rectangle {
-			return rl.NewRectangle(cx+(r.X-look.ScreenWidth/2)*zoom,
-				cy+(r.Y-mid)*zoom, r.Width*zoom, r.Height*zoom)
 		}
 	}
 	if line == nil {
@@ -69,7 +86,6 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 	e.StaffLines(buf, sb.x, sb.y, width, line)
 	e.Barline(buf, sb.x, sb.y, look.StaffInk)
 	e.Barline(buf, sb.x+width, sb.y, look.StaffInk)
-	sb.clefX = sb.x + units.StaffSpacesToPixels(0.6)
 	e.Clef(buf, clef, sb.clefX, sb.y, look.StaffInk)
 	return sb
 }

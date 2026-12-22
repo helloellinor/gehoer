@@ -60,17 +60,17 @@ func (g *Game) weeklyTestAnswerRows() []control.Button {
 	return rows
 }
 
-// weeklyTestPipButtons are the balls of the board, as buttons: where
-// the board drew them last (pipsAt), a little larger than drawn, so a
-// finger finds them.
+// weeklyTestPipButtons are the balls of the board, as buttons: a little
+// larger than the board draws them, so a finger finds them.
 func (g *Game) weeklyTestPipButtons() []control.Button {
-	const r = 11 // as drawReviewBoard draws them
-	at := g.weeklyTest.pipsAt
+	const r = sessionPipR
+	x := g.sessionPipsX(look.ScreenWidth / 2)
+	y := g.boardLayoutNow().ballsY + r
 	out := make([]control.Button, len(g.weeklyTest.chosen))
 	for i := range out {
-		cx := at.X + r + float32(i)*3*r
+		cx := x + r + float32(i)*3*r
 		out[i] = control.Button{Rect: rl.NewRectangle(cx-1.5*r,
-			at.Y-2*r, 3*r, 4*r)}
+			y-2*r, 3*r, 4*r)}
 	}
 	return out
 }
