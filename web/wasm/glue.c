@@ -6,9 +6,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <dirent.h>
 #include <emscripten.h>
 #include <emscripten/heap.h>
+#include <emscripten/stack.h>
 #include "raylib.h"
 
 // The Go heap, a piece of its own (web/wasm/heap.sed moves TinyGo's
@@ -147,6 +149,20 @@ static void frame(void) {
 	}
 }
 
+// wipe_stack clears the stack below the caller, all that calls now done
+// left there. TinyGo's collector reads the drawing thread's stack as it
+// lies, and holds whatever looks like a pointer. A frame's functions do
+// not write to every byte of theirs, so a pointer from the loading could
+// lie on in such a gap, frame after frame: a table of 512 KB was kept
+// for good that way, and read through at every collection, 20 ms each
+// on a fast Mac. Which build is hit is chance: it follows from how large
+// the functions' frames are.
+static void wipe_stack(void) {
+	// not the lowest bytes: a debug build keeps its marks there
+	char *low = &__stack_low + 64;
+	memset(low, 0, (char *)emscripten_stack_get_current() - low);
+}
+
 int main(void) {
 	// where things lie, for finding faults in the memory
 	char *go = gehoer_go_heap_base;
@@ -167,6 +183,7 @@ int main(void) {
 #endif
 	gehoer_workers_start(); // before Go: they are ready when it starts
 	gehoer_start();
+	wipe_stack(); // what the loading left
 	gehoer_running();
 	// the browser calls a frame when the screen is ready for one
 	emscripten_set_main_loop(frame, 0, 0);
