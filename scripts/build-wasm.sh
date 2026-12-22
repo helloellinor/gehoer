@@ -192,6 +192,9 @@ else
 	baked_copy "$BAKED" || exit 1
 fi
 
+# the names of the music font's signs, all the game reads of SMuFL
+GLYPHS=external/smufl/metadata/glyphnames.json
+
 # bound together, the files laid in Emscripten's memory
 emcc $OPT $THREADS $BIND -I"$RL" "$B/gehoer-fiksa.bc" \
 	web/wasm/glue.c "$B/$RLD"/*.o \
@@ -205,7 +208,7 @@ emcc $OPT $THREADS $BIND -I"$RL" "$B/gehoer-fiksa.bc" \
 	--preload-file assets/piano@assets/piano \
 	--preload-file "$BAKED"@assets/baked \
 	--preload-file assets/lyd.wav@assets/lyd.wav \
-	--preload-file external/smufl/metadata@external/smufl/metadata \
+	--preload-file "$GLYPHS@$GLYPHS" \
 	-o "$OUT/index.html"
 # the voice is fetched after the game has started (web/wasm/platform.js,
 # Sak 257), from stemme/ beside the page, by the list in it
