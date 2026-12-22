@@ -221,9 +221,9 @@ func answers(n int) []string {
 			}
 		}
 	}
-	add(0, 3, -1)  // given up: no answer chosen
-	add(4, 0, 0)   // a kind of a game newer than this program
-	add(-1, 0, 0)  // and one that never was
+	add(0, 3, -1) // given up: no answer chosen
+	add(4, 0, 0)  // a kind of a game newer than this program
+	add(-1, 0, 0) // and one that never was
 	// the augmented and diminished intervals, asked for in writing
 	add(0, 12, 13)
 	for range n + 2 {
