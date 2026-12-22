@@ -187,7 +187,7 @@ answered right: "vesle ters"
 sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.150 tone=C5/72 shown=false low=false
 say at=0.000 text="Vesle ters."
-next at=when asked for
+next at=0.650
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":2,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,72]}
        asked="vesle ters" answered="vesle ters"
 
@@ -273,7 +273,7 @@ sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.700 tone=G#5/80 shown=false low=false
 say at=0.000 text="Sublim,"
 say at=0.750 text="Stor septim."
-next at=when asked for
+next at=1.200
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":10,"chosen":10,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,80]}
        asked="stor septim" answered="stor septim"
 
