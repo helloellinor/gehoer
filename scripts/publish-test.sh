@@ -5,6 +5,9 @@
 #
 #   scripts/publish-test.sh      build and publish the test version
 #   scripts/publish-test.sh -n   tell what it would do, and do nothing
+#
+# What it builds is the commit it records (utgaave.txt): it stops when
+# the files here are not as committed, and changes none of them itself.
 set -e
 cd "$(dirname "$0")/.."
 
@@ -50,17 +53,71 @@ apk_asks_site() {
 		grep -qaF "https://$D/"
 }
 
+# the commit recorded as shipped, and the tree of files it holds
+COMMIT=$(git rev-parse HEAD)
+TREE=$(git rev-parse "$COMMIT^{tree}")
+
+# disk_tree gives the tree the files here make, new ones with them,
+# reckoned from what every file holds: in an index of its own, so a file
+# git was told to take as unchanged is read too
+disk_tree() {
+	I=$(mktemp -d) || return 1
+	GIT_INDEX_FILE="$I/index" git read-tree "$COMMIT" &&
+		GIT_INDEX_FILE="$I/index" git add -A &&
+		GIT_INDEX_FILE="$I/index" git write-tree
+	R=$?
+	rm -rf "$I"
+	return $R
+}
+
+# as_committed tells whether the files here are the commit's, and names
+# those that are not. A new file counts: Go builds every .go file in a
+# folder, and the packages take whole folders of assets. git status sees
+# into the submodules, disk_tree past its marks. What .gitignore names
+# (the licensed fonts, assets/baked, .env) is not looked at.
+as_committed() {
+	DISK=
+	CHANGED=$(GIT_OPTIONAL_LOCKS=0 git -c core.quotePath=false status \
+		--porcelain --untracked-files=all --ignore-submodules=none) ||
+		return 1
+	if [ -z "$CHANGED" ]; then
+		DISK=$(disk_tree) || return 1
+		[ "$DISK" != "$TREE" ] || return 0
+		CHANGED=$(git -c core.quotePath=false diff-tree -r \
+			--name-status "$TREE" "$DISK")
+	fi
+	printf '%s\n' "$CHANGED" >&2
+	return 1
+}
+as_committed || {
+	echo "These files are not as committed: commit them or put them" \
+		"back, then run this again." >&2
+	exit 1
+}
+# the game's catalog and the pages' lists are made from localization.txt
+# and committed with it: here they are only checked, never written
+TEXTS=$(go run ./cmd/texts -check 2>&1) || {
+	printf '%s\n' "$TEXTS" >&2
+	echo "The texts are not up to date: run «go run ./cmd/texts" \
+		"-apply», commit what it changes, then run this again." >&2
+	exit 1
+}
+
 # -n: what it would do, and nothing done
 if [ -n "$DRY" ]; then
 	echo "Domain: $D"
+	echo "Commit to record: $COMMIT"
+	echo "  its tree:        $TREE"
+	echo "  the files here:  $DISK (the same: yes)"
+	echo "Texts up to date with localization.txt: yes"
 	if apk_asks_site; then
 		echo "build/Gehoer.apk asks https://$D/: yes"
 	else
 		echo "build/Gehoer.apk asks https://$D/: no (would stop)"
 	fi
-	echo "Would build: go run ./cmd/texts -apply, bake-assets.sh," \
-		"package-web.sh, package-mac.sh (GEHOER_DOMAIN=$D)"
-	echo "Would lay out build/side/ and run:"
+	echo "Would build: bake-assets.sh, package-web.sh, package-mac.sh" \
+		"(GEHOER_DOMAIN=$D)"
+	echo "Would lay out build/side/, check the files again, and run:"
 	echo "  ssh heim \"mkdir -p 'www/gehoer/$PLACE'\""
 	echo "  rsync -a --delete --exclude='/[0-9]*/' build/side/" \
 		"\"heim:www/gehoer/$PLACE/\""
@@ -89,9 +146,6 @@ fi
 echo $$ > "$LOCK/pid"
 trap 'rm -rf "$LOCK"' EXIT
 trap 'exit 1' INT TERM
-
-# the texts, as localization.txt has them now, into the game and the pages
-go run ./cmd/texts -apply
 
 scripts/bake-assets.sh
 # the game friends play in a browser is the one built with TinyGo and
@@ -151,8 +205,15 @@ cat > "$OUT/index.html" <<HTML
 </head><body></body></html>
 HTML
 
-# which code this is, for release.sh to mark when it is let out
-git rev-parse HEAD > "$OUT/utgaave.txt"
+# which code this is, for release.sh to mark when it is let out. The build
+# takes minutes: a file changed meanwhile, or another commit checked out,
+# stops it here, before anything is sent
+as_committed && [ "$(git rev-parse HEAD)" = "$COMMIT" ] || {
+	echo "The files or the commit changed during the build: nothing is" \
+		"published; run this again and leave them be meanwhile." >&2
+	exit 1
+}
+echo "$COMMIT" > "$OUT/utgaave.txt"
 
 # to the test place ($PLACE, above). The game friends have
 # (…/gehoer/spel/, and …/gehoer/ that sends on to it) is changed by
