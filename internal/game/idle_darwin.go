@@ -9,8 +9,8 @@ void glfwPostEmptyEvent(void);
 */
 import "C"
 
-// canRest: the Mac's window may rest when nothing happens (loop.go).
-const canRest = true
+// canIdle: the Mac's window may rest when nothing happens (loop.go).
+const canIdle = true
 
 // wake ends raylib's wait for an event (rl.EnableEventWaiting); GLFW
 // lets any thread call it.
