@@ -9,6 +9,23 @@ cd "$(dirname "$0")/.."
 
 # the licensed fonts, or stop
 . scripts/fetch-fonts.sh
+# one bake at a time in this folder, and a mark for those who build
+. scripts/baked.sh
+# the pictures are drawn in windows, and none opens while every display
+# is asleep (or there is none)
+display_awake() {
+	system_profiler SPDisplaysDataType 2>/dev/null | awk '
+		/Online: Yes/ { on++ }
+		/Display Asleep: Yes/ { asleep++ }
+		END { exit on > asleep ? 0 : 1 }' && return
+	echo "The display is asleep, and the pictures are drawn on it." \
+		"Run: caffeinate -u -t 5 && $BAKE" >&2
+	return 1
+}
+display_awake || exit 1
+bake_begins || exit 1
+# and it stays awake till this is done
+caffeinate -d -w $$ &
 
 # The game's metal, worked out here and built into the program as
 # pictures (internal/look/baked.go): in a browser on a phone each took
@@ -27,9 +44,10 @@ go build -o build/layouttool ./cmd/layouttool
 go build -tags touch -o build/preview-touch ./cmd/preview
 go build -o build/preview ./cmd/preview
 bak() { # bak <screen> <run of right answers> [pressed]
-	s="LAYOUT_SCREEN=$1 LAYOUT_STREAK=$2 GEHOER_ALL_PRESSED=$3"
-	echo "$s LAYOUT_PICTURE=@/bak.png build/layouttool-touch" >> "$J/jobs"
-	echo "$s LAYOUT_PICTURE=@/bak.png build/layouttool mac" >> "$J/jobs"
+	# not s, which the loop below holds its screen in
+	v="LAYOUT_SCREEN=$1 LAYOUT_STREAK=$2 GEHOER_ALL_PRESSED=$3"
+	echo "$v LAYOUT_PICTURE=@/bak.png build/layouttool-touch" >> "$J/jobs"
+	echo "$v LAYOUT_PICTURE=@/bak.png build/layouttool mac" >> "$J/jobs"
 }
 for n in 3 6 10 15; do
 	bak spel $n
@@ -66,7 +84,11 @@ awk -v j="$J" '{
 awk -v j="$J" '{ print j "/" NR "/baked"; print j "/" NR "/out" }' \
 	"$J/jobs" | xargs mkdir -p
 xargs -P "$(sysctl -n hw.ncpu)" -L 1 env < "$J/jobs-in-folders" \
-	>/dev/null 2>&1
+	>/dev/null 2>&1 || {
+	display_awake || exit 1
+	echo "The pictures could not all be drawn. Run it again: $BAKE" >&2
+	exit 1
+}
 rm -rf assets/baked
 mkdir -p assets/baked
 # in the order they would have run one after another: where two runs
@@ -81,6 +103,7 @@ WAITS=$(PREVIEW_WAITS=1 build/preview-touch "$J" upright 2>&1 |
 	grep -c "computed:" || true)
 [ "$WAITS" = 0 ] ||
 	echo "WARNING: $WAITS pictures are worked out in the game" >&2
+bake_done
 
 # The piano for the loading picture's scale (web/loading.js), fetched
 # by the page, not built into the game: a recording for every
