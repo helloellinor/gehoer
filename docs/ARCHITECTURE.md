@@ -164,7 +164,8 @@ Tools built into the game:
     fordev.go      the few doors internal/dev draws the game's
                    glyphs through
     freezewatch*.go   the freeze watch on the Mac
-    (timing of each part of a frame, a measuring build: internal/look)
+    (timing of each part of a frame, a measuring build:
+    internal/stopwatch)
     preview.go     the states cmd/preview draws the game in
 
 A file ending in `_tinyweb.go` is for the browser build with TinyGo
@@ -201,6 +202,9 @@ tools in cmd/ only.
                            The name must tell all the picture hangs
                            on; material.MarkMetal puts the metal's
                            measures in it.
+    internal/stopwatch     times each part of a frame (Part,
+                           PartsDone), in a build with the tag
+                           `measure` only; empty in every other
     internal/control       buttons, their moods, panels and docks, the
                            scrolling list, and the fingers, mouse and
                            keys that press them (control.BeginFrame

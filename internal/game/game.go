@@ -21,6 +21,7 @@ import (
 	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
+	"gehoer/internal/stopwatch"
 	"gehoer/internal/threads"
 	"gehoer/internal/voice"
 
@@ -375,7 +376,7 @@ func (g *Game) Run() {
 	loop(g.needsFrames, func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
-		look.Part("stickers")
+		stopwatch.Part("stickers")
 		material.StorePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.Closed(look.Seconds()) {
 			// the loading picture still covers the game
@@ -385,16 +386,16 @@ func (g *Game) Run() {
 		if g.Screen == commons.ScreenExercise {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
-			look.Part("piano")
+			stopwatch.Part("piano")
 			g.syncChoiceButtons()
 			g.renderPiano()
 		}
-		look.Part("update")
+		stopwatch.Part("update")
 		g.Update()
 		look.SetBusy(g.sounding()) // for this frame's drawing
-		look.Part("draw")
+		stopwatch.Part("draw")
 		g.Draw()
-		look.PartsDone()
+		stopwatch.PartsDone()
 	})
 }
 

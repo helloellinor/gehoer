@@ -97,8 +97,7 @@ if [ -n "$TINYWEB_THREADS" ]; then
 	THREADS="$THREADS -sPTHREAD_POOL_SIZE=7"
 fi
 # TINYWEB_MEASURE=1: the parts of every slow frame are timed and named
-# (internal/look/measure_on.go), and all is sent back to the server
-# (report.js)
+# (internal/stopwatch), and all is sent back to the server (report.js)
 if [ -n "$TINYWEB_MEASURE" ]; then
 	TAGS="$TAGS measure"
 	TINYWEB_FLAGS="$TINYWEB_FLAGS --pre-js web/wasm/report.js"
