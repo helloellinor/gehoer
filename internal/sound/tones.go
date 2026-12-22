@@ -69,9 +69,19 @@ func abs(n int) int {
 }
 
 // tone builds a decaying tone from a few harmonics, 16 bit mono.
+//
+// The whole tone is divided by what the harmonics come to together. So
+// it stays within full scale even if all were at their peak at once: a
+// sample past it would wrap round to the other side, a crackle. Every
+// tone is divided by the same, so all are equally strong. How loud it is
+// played is decided by gain, as for a recording.
 func tone(midi int) []byte {
 	freq := 440 * math.Pow(2, float64(midi-69)/12)
 	harmonics := []float64{1, 0.45, 0.25, 0.12, 0.06, 0.03}
+	total := 0.0
+	for _, amp := range harmonics {
+		total += amp
+	}
 	n := int(sampleRate * seconds)
 	data := make([]byte, n*2)
 	for i := 0; i < n; i++ {
@@ -84,7 +94,7 @@ func tone(midi int) []byte {
 		}
 		attack := math.Min(1, t/0.008)
 		release := math.Min(1, (seconds-t)/0.08)
-		v *= attack * release
+		v *= attack * release / total
 		binary.LittleEndian.PutUint16(data[i*2:], uint16(int16(v*32767)))
 	}
 	return data
