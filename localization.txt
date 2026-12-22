@@ -50,16 +50,6 @@ nn Ein gong til
 nb En gang til
 en Once more
 
-= Ein gong til?
-nn Ein gong til?
-nb En gang til?
-en One more time?
-
-= Godt forsøk!
-nn Godt forsøk!
-nb Godt forsøk!
-en Good try!
-
 = nivå
 nn nivå
 nb nivå
@@ -1158,6 +1148,36 @@ en On
 
 ## scoreboard.go
 
+= Leksjonen er greidd.
+nn Leksjonen er greidd.
+nb Leksjonen er bestått.
+en Lesson passed.
+
+= Godt forsøk!
+nn Godt forsøk!
+nb Godt forsøk!
+en Good try!
+
+= Du treng %d %%.
+nn Du treng %d %%.
+nb Du trenger %d %%.
+en You need %d %%.
+
+= Ferdig for no.
+nn Ferdig for no.
+nb Ferdig for nå.
+en Done for now.
+
+= Vidare til korta?
+nn Vidare til korta?
+nb Videre til kortene?
+en On to the cards?
+
+= Ein gong til?
+nn Ein gong til?
+nb En gang til?
+en One more time?
+
 = rekord %d
 nn rekord %d
 nb rekord %d
@@ -1167,11 +1187,6 @@ en record %d
 nn berre %d unna
 nb bare %d unna
 en only %d away
-
-= Ferdig for no.
-nn Ferdig for no.
-nb Ferdig for nå.
-en Done for now.
 
 = kort att
 nn kort att
@@ -1188,11 +1203,6 @@ nn førre veke
 nb forrige uke
 en last week
 
-= Vidare til korta?
-nn Vidare til korta?
-nb Videre til kortene?
-en On to the cards?
-
 = Sjå svara
 nn Sjå svara
 nb Se svarene
@@ -1207,16 +1217,6 @@ en On to the cards
 nn Neste leksjon
 nb Neste leksjon
 en Next lesson
-
-= Du treng %d %%.
-nn Du treng %d %%.
-nb Du trenger %d %%.
-en You need %d %%.
-
-= Leksjonen er greidd.
-nn Leksjonen er greidd.
-nb Leksjonen er bestått.
-en Lesson passed.
 
 
 ## settings.go

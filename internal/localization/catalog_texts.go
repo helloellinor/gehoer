@@ -52,20 +52,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Ein gong til?",
-		nn:  "Ein gong til?",
-		nb:  "En gang til?",
-		en:  "One more time?",
-	},
-
-	{
-		key: "Godt forsøk!",
-		nn:  "Godt forsøk!",
-		nb:  "Godt forsøk!",
-		en:  "Good try!",
-	},
-
-	{
 		key: "nivå",
 		nn:  "nivå",
 		nb:  "nivå",
@@ -1546,6 +1532,48 @@ var catalog = []wholeText{
 	// ---- scoreboard.go ----
 
 	{
+		key: "Leksjonen er greidd.",
+		nn:  "Leksjonen er greidd.",
+		nb:  "Leksjonen er bestått.",
+		en:  "Lesson passed.",
+	},
+
+	{
+		key: "Godt forsøk!",
+		nn:  "Godt forsøk!",
+		nb:  "Godt forsøk!",
+		en:  "Good try!",
+	},
+
+	{
+		key: "Du treng %d %%.",
+		nn:  "Du treng %d %%.",
+		nb:  "Du trenger %d %%.",
+		en:  "You need %d %%.",
+	},
+
+	{
+		key: "Ferdig for no.",
+		nn:  "Ferdig for no.",
+		nb:  "Ferdig for nå.",
+		en:  "Done for now.",
+	},
+
+	{
+		key: "Vidare til korta?",
+		nn:  "Vidare til korta?",
+		nb:  "Videre til kortene?",
+		en:  "On to the cards?",
+	},
+
+	{
+		key: "Ein gong til?",
+		nn:  "Ein gong til?",
+		nb:  "En gang til?",
+		en:  "One more time?",
+	},
+
+	{
 		key: "rekord %d",
 		nn:  "rekord %d",
 		nb:  "rekord %d",
@@ -1557,13 +1585,6 @@ var catalog = []wholeText{
 		nn:  "berre %d unna",
 		nb:  "bare %d unna",
 		en:  "only %d away",
-	},
-
-	{
-		key: "Ferdig for no.",
-		nn:  "Ferdig for no.",
-		nb:  "Ferdig for nå.",
-		en:  "Done for now.",
 	},
 
 	{
@@ -1588,13 +1609,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Vidare til korta?",
-		nn:  "Vidare til korta?",
-		nb:  "Videre til kortene?",
-		en:  "On to the cards?",
-	},
-
-	{
 		key: "Sjå svara",
 		nn:  "Sjå svara",
 		nb:  "Se svarene",
@@ -1613,20 +1627,6 @@ var catalog = []wholeText{
 		nn:  "Neste leksjon",
 		nb:  "Neste leksjon",
 		en:  "Next lesson",
-	},
-
-	{
-		key: "Du treng %d %%.",
-		nn:  "Du treng %d %%.",
-		nb:  "Du trenger %d %%.",
-		en:  "You need %d %%.",
-	},
-
-	{
-		key: "Leksjonen er greidd.",
-		nn:  "Leksjonen er greidd.",
-		nb:  "Leksjonen er bestått.",
-		en:  "Lesson passed.",
 	},
 
 	// ---- settings.go ----
