@@ -42,20 +42,17 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     position: fixed; top: 0; left: 0; display: block; outline: none; touch-action: none;
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
     width: 100% !important;
-    height: calc(100% - env(safe-area-inset-bottom, 0px)) !important;
+    height: calc(100% - max(var(--strip, 0px),
+      env(safe-area-inset-bottom, 0px))) !important;
   }
-  /* a save failed (gehoerNotSaved): over the game, along the top; a tap
-     takes it away */
+  /* a save failed (gehoerNotSaved): a strip along the bottom, and the
+     canvas is as much shorter (--strip), so that no page of the game has
+     anything under it; a tap takes it away */
   #not-saved {
-    position: fixed; z-index: 5; left: 0; right: 0; margin: 0 auto;
-    width: fit-content; top: calc(4px + env(safe-area-inset-top, 0px));
-    max-width: calc(100vw - 8px); box-sizing: border-box;
-    padding: 5px 8px; border: 0; border-radius: 8px;
+    position: fixed; left: 0; bottom: 0; width: 100%; margin: 0;
+    box-sizing: border-box; border: 0; border-radius: 0;
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom, 0px));
     background: #a32020; color: #fff; font: 600 15px/1.25 Ubuntu, sans-serif;
-  }
-  @media (pointer: coarse) and (orientation: portrait) {
-    /* a phone has its buttons along the top: under them, over the staff */
-    #not-saved { top: calc(106px + env(safe-area-inset-top, 0px)); }
   }
   #not-saved[hidden] { display: none; }
   #safe-area {
@@ -808,9 +805,24 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       ? t("Nettlesaren lagrar ikkje framgangen din.")
       : t("Nettlesaren er full. Nye svar blir ikkje lagra.");
     line.hidden = false;
+    setTimeout(makeRoom); // the game is still in its save
   };
-  document.getElementById("not-saved").addEventListener("click",
-    (e) => { e.currentTarget.hidden = true; });
+  // the canvas gives the line its room, or takes it back; the game asks
+  // for the canvas's size when the window says it has changed
+  let strip = 0;
+  const makeRoom = () => {
+    const h = document.getElementById("not-saved").offsetHeight;
+    if (h === strip) return;
+    strip = h;
+    document.documentElement.style.setProperty("--strip", h + "px");
+    dispatchEvent(new Event("resize"));
+  };
+  // turned, the line may need more or fewer rows
+  addEventListener("resize", makeRoom);
+  document.getElementById("not-saved").addEventListener("click", (e) => {
+    e.currentTarget.hidden = true;
+    makeRoom();
+  });
   globalThis.gehoerVisSpel = () => {
     iSpel = true;
     const lasting = document.getElementById("loading");
