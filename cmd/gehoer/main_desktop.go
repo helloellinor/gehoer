@@ -15,6 +15,7 @@ import (
 func prepare() (width, height int32, p game.Platform) {
 	useBundleResources()
 	p.DarkMode = followSystemTheme()
+	p.UTCOffset = utcOffset
 	watchForUpdates(&p)
 	p.Basso = func() { // the Mac's «no», for a key nothing takes
 		const basso = "/System/Library/Sounds/Basso.aiff"

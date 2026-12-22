@@ -12,7 +12,8 @@ func TestRepairGoalFollowsTheDay(t *testing.T) {
 	Now = func() time.Time { return day }
 	defer func() { Now = time.Now }()
 	p := &Progress{StreakDays: 9, StreakLast: "2026-12-16"}
-	p.RollDay() // one day missed
+	p.RightAt(day.AddDate(0, 0, -2)) // by the same clock
+	p.RollDay()                      // one day missed
 	if got := p.RepairGoal(20); got != 40 {
 		t.Fatalf("one missed day: %d, want 40", got)
 	}

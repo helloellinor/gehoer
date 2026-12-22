@@ -155,12 +155,13 @@ func medalKey(k drill.Kind, shape int, bass bool) string {
 // shape answered in the bass clef before the bass clef had cards of its
 // own (its roots lie under middle c), so they come up in gjentaking too.
 // began is when today's first answer was given, zero when none was: the
-// reminder rings at that time of day (reminder.go).
+// reminder rings at that time of day (reminder.go). lastRight is when the
+// last right answer was given, for the streak (drill.Progress.RightAt),
+// zero when there is none.
 func loadMastery(c *drill.CardStore) (out map[string]*mastery,
-	began time.Time) {
+	began, lastRight time.Time) {
 	out = map[string]*mastery{}
-	now := drill.Now()
-	year, day := now.Year(), now.YearDay()
+	today := drill.DayOf(drill.Now())
 	added := false
 	defer func() {
 		if added {
@@ -169,7 +170,7 @@ func loadMastery(c *drill.CardStore) (out map[string]*mastery,
 	}()
 	f, err := files.Opened(c.LogPath)
 	if err != nil {
-		return out, began
+		return out, began, lastRight
 	}
 	defer f.Close()
 	sc := bufio.NewScanner(f)
@@ -180,11 +181,11 @@ func loadMastery(c *drill.CardStore) (out map[string]*mastery,
 			r.Shape >= len(drill.Shapes[r.Kind]) {
 			continue
 		}
-		if began.IsZero() {
-			if t := r.Time.In(now.Location()); t.Year() == year &&
-				t.YearDay() == day {
-				began = t
-			}
+		if began.IsZero() && drill.DayOf(r.Time) == today {
+			began = drill.Local(r.Time)
+		}
+		if r.Shape == r.Chosen {
+			lastRight = r.Time // the log's lines are in order
 		}
 		if r.Root < 28 && r.Source != "repetisjon" && r.Style >= 0 &&
 			r.Style < int(drill.StyleCount) {
@@ -203,7 +204,7 @@ func loadMastery(c *drill.CardStore) (out map[string]*mastery,
 		}
 		out[key].add(r.Shape == r.Chosen)
 	}
-	return out, began
+	return out, began, lastRight
 }
 
 // medal is the medal shape has, kept in the progress: never lower than

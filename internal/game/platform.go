@@ -39,6 +39,13 @@ type Platform struct {
 	SystemBokmal  func() bool
 	SystemEnglish func() bool
 
+	// UTCOffset tells how many seconds the player's clock is ahead of
+	// UTC at t. It is asked for every date, and never kept: a page can
+	// stay open past midnight, into summer time and through a journey.
+	// Nil is Go's time.Local, which is UTC in the browser and on
+	// Android (drill/day.go).
+	UTCOffset func(t time.Time) int
+
 	// Taps gives every finger that came down since the last frame, in
 	// window pixels, so no tap is lost however quick. Nil: no fingers,
 	// the mouse is read from raylib.

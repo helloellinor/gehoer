@@ -235,8 +235,8 @@ func (c *CardStore) ReviewOnce(id string, rating fsrs.Rating) bool {
 	if !ok {
 		return false
 	}
-	last := card.LastReview.In(Now().Location())
-	if !card.LastReview.IsZero() && last.Format("2006-01-02") == Today() {
+	last := card.LastReview
+	if !last.IsZero() && DayOf(last) == DayOf(Now()) {
 		return false
 	}
 	c.Review(id, rating)
@@ -529,8 +529,8 @@ func (c *CardStore) Statistics() Statistics {
 
 // daysAgo counts the days from t's day to today, by the calendar.
 func daysAgo(t time.Time) int {
-	y1, m1, d1 := t.Local().Date()
-	y2, m2, d2 := Now().Date()
+	y1, m1, d1 := Local(t).Date()
+	y2, m2, d2 := Local(Now()).Date()
 	a := time.Date(y1, m1, d1, 0, 0, 0, 0, time.UTC)
 	b := time.Date(y2, m2, d2, 0, 0, 0, 0, time.UTC)
 	return int(b.Sub(a).Hours() / 24)
@@ -538,8 +538,8 @@ func daysAgo(t time.Time) int {
 
 // monthsAgo counts the months from t's month to this one, by the calendar.
 func monthsAgo(t time.Time) int {
-	y1, m1, _ := t.Local().Date()
-	y2, m2, _ := Now().Date()
+	y1, m1, _ := Local(t).Date()
+	y2, m2, _ := Local(Now()).Date()
 	return (y2-y1)*12 + int(m2-m1)
 }
 

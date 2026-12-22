@@ -244,6 +244,9 @@ func New(p Platform) *Game {
 	if p.SystemEnglish != nil {
 		drill.SystemEnglish = p.SystemEnglish
 	}
+	if p.UTCOffset != nil {
+		drill.UTCOffset = p.UTCOffset
+	}
 	if p.Taps != nil {
 		control.Taps = p.Taps
 	}
@@ -267,7 +270,9 @@ func New(p Platform) *Game {
 	buzzOff = g.Progress.BuzzOff // the setting, from last time
 	drill.BuildShapes()
 	g.Cards = drill.LoadCards()
-	g.mastery, g.DayBegan = loadMastery(g.Cards)
+	var lastRight time.Time
+	g.mastery, g.DayBegan, lastRight = loadMastery(g.Cards)
+	g.Progress.RightAt(lastRight)
 	g.Programs = drill.BuildPrograms()
 	g.Groups = drill.BuildGroups(g.Programs)
 	g.HomeGroup = -1

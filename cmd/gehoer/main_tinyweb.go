@@ -13,10 +13,13 @@ int gehoer_dark(void);
 int gehoer_lang(void);
 int gehoer_take_backs(void);
 void gehoer_want_back(int want);
+int gehoer_utc_offset(double ms);
 */
 import "C"
 
 import (
+	"time"
+
 	"gehoer/internal/game"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -29,6 +32,9 @@ func prepare() (p game.Platform) {
 	p.DarkMode = func() bool { return C.gehoer_dark() != 0 }
 	p.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
 	p.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
+	p.UTCOffset = func(t time.Time) int {
+		return int(C.gehoer_utc_offset(C.double(t.UnixMilli())))
+	}
 	// WindowSize is in the canvas's own pixels, so one each
 	p.DrawScale = func() float32 { return 1 }
 	// the back gesture and button: a step of the history
