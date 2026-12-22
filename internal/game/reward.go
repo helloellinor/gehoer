@@ -253,7 +253,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	g.speak(word, voice.Style{Color: look.Wrong, Size: 56, Down: -50})
 	// the last life's wrong answer is taught like any other: the end
 	// board waits for Neste (blitzNext)
-	if lost >= 2 && !g.lastLife() {
+	if praise.Combo(lost) > 1 && !g.lastLife() {
 		// he says so, and the words come as he does; not as the run
 		// ends, when the combo goes with it
 		g.speak("Kombo broten",
