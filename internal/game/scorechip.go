@@ -16,10 +16,10 @@ func (g *Game) rollScore() {
 	j := &g.juice
 	// the more luck, the quicker it rolls
 	speed := 9 + 4*float32(j.chipLevel)
-	gap := float32(j.score) - j.shown
+	gap := float32(j.Score) - j.shown
 	j.shown += gap * glide(speed)
-	if math.Abs(float64(float32(j.score)-j.shown)) < 0.5 {
-		j.shown = float32(j.score)
+	if math.Abs(float64(float32(j.Score)-j.shown)) < 0.5 {
+		j.shown = float32(j.Score)
 	}
 }
 
