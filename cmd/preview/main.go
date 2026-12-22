@@ -6,6 +6,8 @@
 //	go run -tags touch ./cmd/preview <folder> upright   a phone
 //	go run ./cmd/preview <folder> mac                   the Mac app
 //
+// Upright, home is drawn on a few low screens too (lowScreens).
+//
 // With no layout named it is lying. The phone's layouts need -tags touch,
 // for the game is built for fingers or for a mouse, and the Mac's must be
 // without it. The display must be awake. The player's own progress is

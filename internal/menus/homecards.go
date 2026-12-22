@@ -42,6 +42,9 @@ type homeSnapshot struct {
 	sharedInset float32 // from a card's edge to what stands on it
 	// showAbout is whether the card has room for its description.
 	showAbout []bool
+	// showStatus is whether it has room for the line under that, or on
+	// the game's card for the rank and the record.
+	showStatus []bool
 	// titleOwn is titleSize, or less where the card's title is too
 	// wide.
 	titleOwn    []float32
@@ -70,6 +73,7 @@ func (p *Home) layout() *homeSnapshot {
 		key:         key,
 		cards:       cards,
 		showAbout:   make([]bool, n),
+		showStatus:  make([]bool, n),
 		titleOwn:    make([]float32, n),
 		abouts:      make([]string, n),
 		statuses:    make([]string, n),
@@ -82,6 +86,7 @@ func (p *Home) layout() *homeSnapshot {
 	}
 	withAbout := p.fitText(s)
 	p.fitInset(s, withAbout)
+	p.fitStatuses(s)
 	p.fitTitles(s)
 	return s
 }
@@ -199,6 +204,61 @@ func (p *Home) fitInset(s *homeSnapshot, withAbout bool) {
 	}
 }
 
+// cardFoot is the least room between a card's last line and its foot, or
+// the bar along it. The first letter stands in the round corner, and
+// closer than this the corner's curve would cut it.
+const cardFoot = 4
+
+// fitStatuses settles which cards show their status line, and whether
+// the game's shows the rank. On a card too low for the line, even with
+// the least margin, the title stands alone: a text is shown whole or not
+// at all, and is never set smaller or tighter to make room.
+//
+// That happens where a browser on a small phone keeps its bars: from
+// some 640 points high and down, on a screen 375 wide.
+func (p *Home) fitStatuses(s *homeSnapshot) {
+	for i, b := range s.cards {
+		foot := b.Rect.Height - p.cardBand(i) - cardFoot
+		line := s.textSize * look.TextScale()
+		width := b.Rect.Width - 2*s.sharedInset
+		var bottom float32
+		switch kind, _ := p.Kind(i); {
+		case kind == HomeGame:
+			bottom = p.underTitle(s) + rankGap + line
+		case kind == HomeCollection || s.statuses[i] == "":
+			// the medals find their own place (DrawMedalRow)
+			s.showStatus[i] = true
+			continue
+		default:
+			more := lineCount(p.Tr(s.statuses[i]), s.textSize,
+				width) - 1
+			bottom = p.statusTop(s, i) + line +
+				float32(more)*line*1.3
+		}
+		s.showStatus[i] = bottom <= foot
+	}
+}
+
+// underTitle is how far down a card the titles' line ends. It is the
+// same on every card, whatever size the card's own title has, so the
+// words of a row stand level.
+func (p *Home) underTitle(s *homeSnapshot) float32 {
+	return s.sharedInset - p.CapOffset(s.titleSize) +
+		s.titleSize*look.TextScale()
+}
+
+// statusTop is how far down card i its status line begins: under the
+// title, and under the description where that is shown.
+func (p *Home) statusTop(s *homeSnapshot, i int) float32 {
+	y := p.underTitle(s) + cardGap
+	if about := s.abouts[i]; about != "" && s.showAbout[i] {
+		n := lineCount(about, s.textSize,
+			s.cards[i].Rect.Width-2*s.sharedInset)
+		y += float32(n)*s.textSize*1.3*look.TextScale() + cardGap
+	}
+	return y
+}
+
 // fitTitles finds each title's own size. A half card's title steps down
 // only where it must; the two halves of one place take the smaller size,
 // so they match.
@@ -248,6 +308,9 @@ func (p *Home) passedOn(i int) float32 {
 // cardGap is the room between the title, the description and the status.
 const cardGap = cardMinMargin * look.MinorThird // a minor third: 14.3
 
+// rankGap is the room between the game's title and the rank under it.
+const rankGap = 14
+
 // cardBand is the height of a home card's bar along its bottom edge, if any.
 func (p *Home) cardBand(i int) float32 {
 	switch kind, _ := p.Kind(i); kind {
@@ -277,7 +340,7 @@ func (p *Home) cardContentHText(i int, b control.Button,
 	ts := look.TextScale()
 	if p.isGame(i) {
 		// the game: title and the rank's row
-		return titleSize*ts + 14 + size*ts
+		return titleSize*ts + rankGap + size*ts
 	}
 	if !withAbout {
 		about = ""
