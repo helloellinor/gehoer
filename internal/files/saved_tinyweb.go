@@ -13,6 +13,7 @@ int gehoer_storage_len(const char *key);
 void gehoer_storage_get(const char *key, char *buf, int n);
 int gehoer_storage_set(const char *key, const char *val, int n);
 void gehoer_storage_remove(const char *key);
+void gehoer_storage_failed(int whole);
 */
 import "C"
 
@@ -60,7 +61,8 @@ func (localStorage) remove(key string) {
 var saved = parts{store: localStorage{}}
 
 // errNotStored is a write the browser refused: its storage is full or
-// turned off. The entry keeps what it held before.
+// turned off. The entry keeps what it held before, and the page tells the
+// player (gehoerNotSaved in web/index.html).
 var errNotStored = errors.New("files: the browser did not store it")
 
 // ReadSaved reads a saved file.
@@ -85,6 +87,7 @@ func Opened(path string) (io.ReadCloser, error) {
 // localStorage.setItem replaces an entry whole or not at all already.
 func WriteSaved(path string, data []byte) error {
 	if !saved.write(path, string(data)) {
+		C.gehoer_storage_failed(1)
 		return errNotStored
 	}
 	return nil
@@ -94,6 +97,7 @@ func WriteSaved(path string, data []byte) error {
 // part only, never the whole file.
 func AppendSaved(path string, data []byte) error {
 	if len(data) > 0 && !saved.add(path, string(data)) {
+		C.gehoer_storage_failed(0)
 		return errNotStored
 	}
 	return nil

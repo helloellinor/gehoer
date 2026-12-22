@@ -1886,6 +1886,16 @@ nn Namnet ditt
 nb Navnet ditt
 en Your name
 
+= Nettlesaren lagrar ikkje framgangen din.
+nn Nettlesaren lagrar ikkje framgangen din.
+nb Nettleseren lagrer ikke framgangen din.
+en The browser is not saving your progress.
+
+= Nettlesaren er full. Nye svar blir ikkje lagra.
+nn Nettlesaren er full. Nye svar blir ikkje lagra.
+nb Nettleseren er full. Nye svar blir ikke lagret.
+en The browser is full. New answers are not saved.
+
 = Byrja
 nn Byrja
 nb Start

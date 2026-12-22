@@ -1,6 +1,11 @@
 package files
 
-import "strconv"
+import (
+	"bytes"
+	"encoding/json"
+	"strconv"
+	"strings"
+)
 
 // In a browser a saved file is one entry in localStorage, and adding a
 // line means writing the whole entry again: the answer log, a line per
@@ -25,6 +30,8 @@ type keyStore interface {
 type parts struct {
 	store keyStore
 	last  map[string]int // the number of each file's last part
+	// reserved is whether the reserve has been taken (keepReserve)
+	reserved bool
 }
 
 func partKey(key string, n int) string {
@@ -70,6 +77,43 @@ func (p *parts) read(key string) (string, bool) {
 	return v, true
 }
 
+// The browser gives a site only so much room (Chrome 5 million
+// characters, some 30 000 answers), and the logs fill it. The files
+// written whole, the stars, the cards and the streak, are small and
+// matter most, but they need a few characters more now and then too: in
+// a full browser they were lost with the answers. So some room is taken
+// in time, by an entry of nothing, and only these files may have it.
+//
+//	free    a log grows             a small file grows
+//	yes     into the free room      into the free room
+//	no      it is refused           into the reserve
+const (
+	reserveKey  = "gehoer-reserve"
+	reserveSize = 128 << 10 // some 400 cards
+)
+
+// keepReserve takes the reserve, or as much of it as there is room for.
+// It is asked before every line of a log, so it looks in the storage
+// only once, and again when some of the reserve is used.
+func (p *parts) keepReserve() {
+	if p.reserved {
+		return
+	}
+	p.reserved = true
+	held, _ := p.store.get(reserveKey)
+	n := len(held)
+	for step := reserveSize; step > 0; step /= 2 {
+		if n+step <= reserveSize && p.reserve(n+step) {
+			n += step
+		}
+	}
+}
+
+// reserve makes the reserve n characters.
+func (p *parts) reserve(n int) bool {
+	return p.store.set(reserveKey, strings.Repeat(" ", n))
+}
+
 // write puts the whole file in place, as one entry, and reports whether
 // it was stored. A file with no parts (every file written whole) keeps
 // its old entry when not.
@@ -78,12 +122,49 @@ func (p *parts) write(key, value string) bool {
 		p.store.remove(partKey(key, i))
 	}
 	p.last[key] = 0
+	stored := p.writeSmall(key, value)
+	p.keepReserve()
+	return stored
+}
+
+// writeSmall stores the file, and when there is no room for it, makes
+// some: first by leaving out the spaces that make it easy to read, then
+// by the reserve, of which it takes just what it needs. What is left is
+// still held, so no log can come between.
+func (p *parts) writeSmall(key, value string) bool {
+	if p.store.set(key, value) {
+		return true
+	}
+	held, _ := p.store.get(reserveKey)
+	var b bytes.Buffer
+	if json.Compact(&b, []byte(value)) == nil {
+		value = b.String()
+		if p.store.set(key, value) {
+			// the spaces have left some room: a first reserve
+			p.reserved = held != ""
+			return true
+		}
+	}
+	old, there := p.store.get(key)
+	need := len(value) - len(old)
+	if !there {
+		need += len(key)
+	}
+	if need < len(held) && p.reserve(len(held)-need) &&
+		p.store.set(key, value) {
+		return true
+	}
+	// all of it is the last there is to try; keepReserve takes back what
+	// is not used
+	p.store.remove(reserveKey)
+	p.reserved = false
 	return p.store.set(key, value)
 }
 
 // add puts value at the end of the file, writing one part only, and
 // reports whether it was stored.
 func (p *parts) add(key, value string) bool {
+	p.keepReserve() // before the log can take the last of the room
 	n := p.lastPart(key)
 	old := ""
 	if n > 0 {
