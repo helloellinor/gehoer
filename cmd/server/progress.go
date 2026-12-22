@@ -39,7 +39,8 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	file := s.progressFile(accountID)
 	// written beside it, then put in its place: never half a file
-	if os.WriteFile(file+".ny", body, 0o600) != nil || os.Rename(file+".ny", file) != nil {
+	if os.WriteFile(file+".ny", body, 0o600) != nil ||
+		os.Rename(file+".ny", file) != nil {
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
@@ -90,7 +91,8 @@ func (s *server) putGuest(w http.ResponseWriter, r *http.Request, id string) {
 			return
 		}
 	}
-	if os.WriteFile(file+".ny", body, 0o600) != nil || os.Rename(file+".ny", file) != nil {
+	if os.WriteFile(file+".ny", body, 0o600) != nil ||
+		os.Rename(file+".ny", file) != nil {
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
