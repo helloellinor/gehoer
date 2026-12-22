@@ -322,6 +322,7 @@ func prepare() (width, height int32, p game.Platform) {
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.nightMode() != 0 }
 	p.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }
+	p.UTCOffset = utcOffset
 	// windowSize is in the phone's pixels
 	p.DrawScale = func() float32 { return 1 }
 	p.Haptic = func(kind int) { C.haptic(C.int(kind)) }

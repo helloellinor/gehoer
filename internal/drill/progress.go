@@ -53,6 +53,9 @@ type Progress struct {
 	// asked every frame, and dates are not read anew each time
 	missedFrom, missedTo string
 	missed               int
+	// when the last right answer was given, with the offset of the
+	// clock it was given by (RightAt)
+	lastRight time.Time
 }
 
 // SystemBokmal tells whether the phone, computer or browser is set to
@@ -212,32 +215,6 @@ func (p *Progress) writeNow() {
 // coming back (the endowed progress effect, Nunes & Drèze 2006).
 const HeadStart = 3
 
-// Now is the date and time the cards, the logs and the days are kept
-// by. cmd/preview stops it, so the statistics come out the same.
-var Now = time.Now
-
-// Today is the date as the progress writes it.
-func Today() string { return Now().Format("2006-01-02") }
-
-func dayBefore(d string) string {
-	t, err := time.Parse("2006-01-02", d)
-	if err != nil {
-		return ""
-	}
-	return t.AddDate(0, 0, -1).Format("2006-01-02")
-}
-
-// daysBetween counts the days from a to b, both written as the
-// progress writes days; 0 when either cannot be read.
-func daysBetween(a, b string) int {
-	ta, errA := time.Parse("2006-01-02", a)
-	tb, errB := time.Parse("2006-01-02", b)
-	if errA != nil || errB != nil {
-		return 0
-	}
-	return int(tb.Sub(ta).Hours()/24 + 0.5)
-}
-
 // RollDay starts a new day: the goal with its head start; and when a day
 // or more was missed, the streak breaks, and is kept as broken
 // (BrokenDays, BrokenLast) so it can still be repaired.
@@ -246,9 +223,18 @@ func daysBetween(a, b string) int {
 // streak over missed days unseen. The user chose a repair instead: a
 // break is made good by catching up (RepairGoal) or by the teacher
 // (RepairOrdered), never covered over in advance.
+//
+// The dates kept may be of another clock than today's: of the place the
+// player left, or of UTC, which the browser and Android went by until
+// 2026-12-22. They are first set right by today's clock (moveDays), so
+// that no streak breaks for that.
 func (p *Progress) RollDay() {
 	now := Today()
 	if p.GoalDay == now {
+		return
+	}
+	if p.moveDays(now) {
+		p.Save()
 		return
 	}
 	p.GoalDay, p.GoalDone = now, HeadStart
@@ -262,6 +248,64 @@ func (p *Progress) RollDay() {
 	}
 	p.StreakDays = 0
 	p.Save()
+}
+
+// RightAt tells the progress when a right answer was given: each one as
+// it comes, and the last one in the log when the game starts. It is
+// not saved, since the log has it.
+func (p *Progress) RightAt(t time.Time) { p.lastRight = t }
+
+// moveDays sets the days kept by another clock right by today's. It
+// reports whether today has begun already, by that other clock: its
+// goal then goes on.
+func (p *Progress) moveDays(today string) bool {
+	yesterday, tomorrow := dayBefore(today), dayAfter(today, 1)
+
+	// a streak that breaks was last kept two days before, or more; one
+	// kept yesterday or later was broken by a device on another clock
+	if p.BrokenDays > 0 && p.BrokenLast >= yesterday &&
+		p.BrokenLast <= tomorrow {
+		p.StreakDays = p.BrokenDays
+		if p.StreakLast > p.BrokenLast { // and has gone on since
+			p.StreakDays += daysBetween(p.BrokenLast, p.StreakLast)
+		} else {
+			p.StreakLast = p.BrokenLast
+		}
+		p.BrokenDays, p.BrokenLast = 0, ""
+	}
+
+	// played tomorrow: the other clock was ahead, and it was today
+	if p.StreakLast == tomorrow {
+		p.StreakLast = today
+	}
+	if p.GoalDay == tomorrow {
+		p.GoalDay = today
+		return true
+	}
+
+	if p.StreakDays > 0 && p.StreakLast < yesterday && p.noDayMissed() {
+		p.StreakLast = yesterday
+	}
+	return false
+}
+
+// noDayMissed reports whether the streak goes on though its last day is
+// before yesterday. Two things say so:
+//
+//   - the last right answer was given yesterday, whatever date it got:
+//     half past midnight on Tuesday in Norway was Monday in UTC;
+//   - on the clock of that answer no day has gone by. Flying from New
+//     York on Monday evening, the player lands in Auckland on
+//     Wednesday, and had no Tuesday to play on.
+//
+// With no answer in the log the clock is taken to be UTC (the zero time
+// is): key signatures and whole and half steps are not logged.
+func (p *Progress) noDayMissed() bool {
+	if DayOf(p.lastRight) >= dayBefore(Today()) {
+		return true
+	}
+	there := Now().In(p.lastRight.Location()).Format(time.DateOnly)
+	return p.StreakLast >= dayBefore(there)
 }
 
 // PlayedToday reports whether the streak has been kept today.

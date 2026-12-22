@@ -55,7 +55,7 @@ func (g *core) scheduleReminder() {
 		return
 	}
 	began := g.DayBegan
-	if began.IsZero() || began.Format("2006-01-02") != drill.Today() {
+	if began.IsZero() || drill.DayOf(began) != drill.DayOf(now) {
 		began = now // not played today yet: the time it is opened
 	}
 	at := remindAt(now, began, g.Progress.PlayedToday())
@@ -82,9 +82,9 @@ func remindAt(now, began time.Time, playedToday bool) time.Time {
 		h, m = remindLatest, 0
 	}
 	y, mo, d := now.Date()
-	at := time.Date(y, mo, d, h, m, 0, 0, now.Location())
+	at := drill.At(y, mo, d, h, m)
 	if playedToday || at.Before(now.Add(remindQuiet)) {
-		at = at.AddDate(0, 0, 1)
+		at = drill.At(y, mo, d+1, h, m)
 	}
 	return at
 }

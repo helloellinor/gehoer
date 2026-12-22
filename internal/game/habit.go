@@ -49,6 +49,7 @@ func (g *Game) counted(right bool) {
 func (g *Game) countRight(now float64) {
 	p := g.Progress
 	p.RollDay()
+	p.RightAt(drill.Now())
 	p.GoalDone++
 	if !p.PlayedToday() {
 		p.StreakDays++

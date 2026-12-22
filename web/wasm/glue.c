@@ -173,6 +173,14 @@ int main(void) {
 	return 0;
 }
 
+// how many seconds the player's clock is ahead of UTC at the moment ms
+// (milliseconds since 1970): the browser knows the zone, Go does not.
+// Asked anew each time, since it changes with summer time and journeys
+// while the page stays open. JavaScript gives minutes behind UTC.
+EM_JS(int, gehoer_utc_offset, (double ms), {
+	return -60 * new Date(ms).getTimezoneOffset();
+});
+
 // localStorage, a string per key
 EM_JS(int, gehoer_storage_has, (const char *key), {
 	return localStorage.getItem(UTF8ToString(key)) === null ? 0 : 1;
