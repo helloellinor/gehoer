@@ -142,8 +142,8 @@ type buttonKey struct {
 
 type buttonPicture struct {
 	t      rl.Texture2D
-	hj     float32 // a corner's side in the picture, in pixels
-	bw, bh float32 // the picture's size
+	corner float32 // a corner's side in the picture, in pixels
+	w, h   float32 // the picture's size
 }
 
 var buttonCache = map[buttonKey]buttonPicture{}
@@ -175,32 +175,32 @@ func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
 		key.c[i] = half2(c[i])
 		big = max(big, c[i])
 	}
-	hj := float32(math.Ceil(float64(max(big, edge)))) + 2 // in units
-	if r.Width < 2*hj+2 {
+	corner := float32(math.Ceil(float64(max(big, edge)))) + 2 // in units
+	if r.Width < 2*corner+2 {
 		key.w = steps(r.Width)
 	}
-	if r.Height < 2*hj+2 {
+	if r.Height < 2*corner+2 {
 		key.h = steps(r.Height)
 	}
 	b, ok := buttonCache[key]
 	if !ok {
-		b = buttonShade(key, hj)
+		b = buttonShade(key, corner)
 		if b.t.ID == 0 {
 			return // worked out on a thread: drawn when it is done
 		}
 		buttonCache[key] = b
 	}
 	// the three columns and rows: a corner, what is drawn out, a corner
-	xs := [4]float32{0, b.hj, b.bw - b.hj, b.bw}
-	dx := [4]float32{0, hj, r.Width - hj, r.Width}
+	xs := [4]float32{0, b.corner, b.w - b.corner, b.w}
+	dx := [4]float32{0, corner, r.Width - corner, r.Width}
 	if key.w > 0 { // too narrow to draw out: the picture is its size
-		xs, dx = [4]float32{0, b.bw, b.bw, b.bw},
+		xs, dx = [4]float32{0, b.w, b.w, b.w},
 			[4]float32{0, r.Width, r.Width, r.Width}
 	}
-	ys := [4]float32{0, b.hj, b.bh - b.hj, b.bh}
-	dy := [4]float32{0, hj, r.Height - hj, r.Height}
+	ys := [4]float32{0, b.corner, b.h - b.corner, b.h}
+	dy := [4]float32{0, corner, r.Height - corner, r.Height}
 	if key.h > 0 {
-		ys, dy = [4]float32{0, b.bh, b.bh, b.bh},
+		ys, dy = [4]float32{0, b.h, b.h, b.h},
 			[4]float32{0, r.Height, r.Height, r.Height}
 	}
 	for j := range 3 {
@@ -221,8 +221,8 @@ func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
 // buttonShade works the light and shade of a button out: pute raises a
 // grey one, and each point is kept as white or black, as strong as it is
 // lighter or darker than the grey.
-func buttonShade(key buttonKey, hj float32) buttonPicture {
-	side := int(hj*buttonPx)*2 + 2 // two corners and a strip to draw out
+func buttonShade(key buttonKey, corner float32) buttonPicture {
+	side := int(corner*buttonPx)*2 + 2 // two corners and a strip to draw out
 	w, h := side, side
 	if key.w > 0 {
 		w = key.w * buttonPx / 2
@@ -241,8 +241,8 @@ func buttonShade(key buttonKey, hj float32) buttonPicture {
 	t := look.PixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	rl.SetTextureWrap(t, rl.WrapClamp)
-	return buttonPicture{t: t, hj: float32(int(hj * buttonPx)),
-		bw: float32(w), bh: float32(h)}
+	return buttonPicture{t: t, corner: float32(int(corner * buttonPx)),
+		w: float32(w), h: float32(h)}
 }
 
 func buttonShadePixels(key buttonKey, w, h int) []color.RGBA {
