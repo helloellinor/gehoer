@@ -4,6 +4,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
@@ -62,11 +63,23 @@ func (g *Game) drawExerciseFrame(now float64) {
 	}
 }
 
-// escButton is the small back button under the title, at its left edge,
-// with its key, esc, in its corner, as the other buttons show theirs: not
-// everyone knows Escape goes back. drawExerciseHead places it.
-func (g *core) escButton() control.Button {
-	return control.Button{Rect: g.EscRect, Label: "‹", Key: "esc"}
+// settleHead places the title of the exercise and, on every screen that has
+// one, the small back button under the title, for the frame now to be drawn
+// and the presses of the next.
+func (g *Game) settleHead() {
+	g.esc = rl.Rectangle{}
+	switch {
+	case g.Screen == commons.ScreenExercise:
+		h := &g.head
+		h.title = g.exerciseTitle()
+		h.x, h.y, h.size = g.titlePlace(h.title)
+		g.esc = escUnder(g.CapHeight(g.TitleFont, h.size))
+	case headerOf(g.Screen) == menuPageHeader,
+		// a group's own home is a page as the others
+		g.Screen == commons.ScreenHome &&
+			(g.HomeGroup >= 0 || g.AtPerformance):
+		g.esc = escUnder(g.CapHeight(g.TitleFont, macMenuTitle))
+	}
 }
 
 // lessonTitle is the lesson's title, with its program and number in front.
@@ -101,7 +114,7 @@ func (g *Game) titlePlace(title string) (x, y, size float32) {
 	for size > 20 && bubble(size)+g.WidthIn(f, title, size) > room {
 		size--
 	}
-	return x + bubble(size), macTitleY(f, size), size
+	return x + bubble(size), macTitleY(f, size, look.TextScale()), size
 }
 
 // titleMid is the middle of the title, where a new level's sparks fly
@@ -115,13 +128,11 @@ func (g *Game) titleMid() rl.Vector2 {
 
 // drawExerciseHead draws the title up in the corner, where the back button
 // was, and the status at the right.
-func (g *Game) drawExerciseHead(title string, now float64) {
+func (g *Game) drawExerciseHead(now float64) {
 	titleFont := g.TitleFont
-	left, y, size := g.titlePlace(title)
-	// the back button keeps to the margin, under the bubble
-	const escX = look.Margin
+	title, left, y, size := g.head.title, g.head.x, g.head.y, g.head.size
 	if g.mode == modeListen {
-		g.listenBubble(escX, y, titleFont, size)
+		g.listenBubble(look.Margin, y, titleFont, size)
 	}
 	// the block the layout tool moves: the title, and the room of a line
 	// under it
@@ -133,9 +144,8 @@ func (g *Game) drawExerciseHead(title string, now float64) {
 		g.TextIn(titleFont, title,
 			left-(g.WidthIn(titleFont, title, ls)-tw)/2,
 			y+(size-ls)*look.TextScale()/2, ls, ink)
-		// the back button escGap under the title's capitals
-		under := look.Margin + g.CapHeight(titleFont, size)
-		g.drawEscUnder(escX, under+escGap)
+		// the back button keeps to the margin, under the bubble
+		g.drawEsc()
 	})
 	if g.mode != modeListen {
 		g.drawMacStatus(now)
@@ -280,7 +290,7 @@ func (g *Game) macStatus(now float64) []macItem {
 			base = rl.NewRectangle(mid-w/2, cy-h/2, w, h)
 		}
 		// the corners of the Mac's buttons, not softer (Sak 161)
-		const k = 0.25 * buttonH / 2
+		const k = 0.25 * look.ButtonH / 2
 		round := look.Corners{k, k, k, k}
 		// the box stands still; only the number and the note beat
 		fill := g.drawComboBox(base, base, round, &note, false)

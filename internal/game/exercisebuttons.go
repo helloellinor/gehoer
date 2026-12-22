@@ -9,10 +9,6 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// buttonH and buttonGap are look's, by their old names here: the
-// rhythm screen (internal/rhythm) lays its buttons out by them too.
-const buttonH, buttonGap = look.ButtonH, look.ButtonGap
-
 // choiceButtons makes one button per choice of the lesson, where the layout
 // has a place for it.
 func (g *Game) choiceButtons() []control.Button {

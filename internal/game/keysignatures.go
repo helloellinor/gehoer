@@ -130,77 +130,27 @@ func (g *Game) pumpLater() {
 	g.later = keep
 }
 
-// keySigLayout places the staff, the circle and the two controls.
-type keySigLayout struct {
-	staff, circle rl.Rectangle
-	promptY       float32
-	replay, next  control.Button
-	dockH         float32
-	panels        bool
-}
-
-func (g *Game) keySigLayout() keySigLayout {
-	W, H := look.ScreenWidth, look.ScreenHeight
-	var l keySigLayout
+// signatureNow is where the parts of the page stand now. It is lent.
+func (g *Game) signatureNow() *signatureLayout {
+	in := signatureIn{canvas: canvasNow(), StaffW: g.staffWidth()}
 	if look.Touch {
-		l.panels = true
-		hd := layHeader(canvasNow(), menuPageHeader, false)
-		top := hd.bottom() + look.Pad
-		l.dockH = control.ControlH + 2*look.Pad
-		ctl := control.Row(rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
-			W-2*look.Pad, control.ControlH), 2)
-
-		l.replay = control.Button{Rect: ctl[0], Label: "Spel om att"}
-		l.next = control.Button{Rect: ctl[1], Label: "Neste"}
-		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
-		ct := l.staff.Y + l.staff.Height + look.Pad
-		l.circle = rl.NewRectangle(sideMargin, ct, W-2*sideMargin,
-			H-l.dockH-look.Pad-ct)
-		if !look.Portrait() {
-			// lying down: the staff on the left, the circle on the
-			// right, all the height between header and dock
-			bottom := H - l.dockH - look.Pad
-			// the staff is zoomed to its height (drawStaffBlock):
-			// a height that keeps it inside the left half
-			block := float32(staffBlockBottom - staffBlockTop)
-			h := min(bottom-top,
-				(W/2-2*sideMargin)*block/(g.staffWidth()+40))
-			l.staff = rl.NewRectangle(0, top+(bottom-top-h)/2,
-				W/2, h)
-			l.circle = rl.NewRectangle(W/2, top, W/2-sideMargin,
-				bottom-top)
-		}
-		l.promptY = l.circle.Y + l.circle.Height/2
-		return l
+		return g.signature.from(in, laySignaturePhone)
 	}
-	col := (W - 3*look.Margin) / 2
-	y := H - buttonH - 40
-	l.replay = control.Button{Rect: rl.NewRectangle(look.Margin, y, col, buttonH),
-		Label: "Spel om att", Key: "mellomrom"}
-	l.next = control.Button{Rect: rl.NewRectangle(2*look.Margin+col, y, col, buttonH),
-		Label: "Neste", Key: "return"}
-	// under the staff's block where it stands now (macStaff), so the
-	// two never meet, whatever the window's size
-	// the staff on the left (macStaff), the circle all the height
-	// beside it, from the staff's top to the controls
-	st := g.macStaff()
-	cx := st.X + st.Width + look.Margin
-	l.circle = rl.NewRectangle(cx, st.Y, W-look.Margin-cx, y-look.Pad-st.Y)
-	l.promptY = l.circle.Y + l.circle.Height/2
-	return l
+	in.Staff = g.macStaff()
+	return g.signature.from(in, laySignatureMac)
 }
 
 // keySigSpots are the answers: both rings when the key is asked, the
 // outer ring alone, named by its signs, when the signs are.
 func (g *Game) keySigSpots() []control.Button {
 	major, minor := g.Tongue.CircleNames()
-	var out []control.Button
+	circle := &g.signatureNow().circle
+	out := make([]control.Button, 0, 24)
 	for ring := range 2 {
 		if ring == 1 && g.keySig.toSign {
 			break
 		}
-		for p := range 12 {
-			r := g.circleSpot(p, ring == 1)
+		for p, r := range circle.spots[ring] {
 			name := major[p]
 			switch {
 			case g.keySig.toSign:
@@ -235,7 +185,7 @@ func (g *Game) updateKeySig() {
 		g.Screen = commons.ScreenProgram
 		return
 	}
-	l := g.keySigLayout()
+	l := g.signatureNow()
 	q := &g.keySig
 	if !q.shown {
 		for i, b := range g.keySigSpots() {
@@ -273,15 +223,8 @@ func (g *Game) keySigMood(i int) control.Mood {
 
 // drawKeySig draws the staff, the prompt and the circle.
 func (g *Game) drawKeySig() {
-	title := "Faste forteikn"
-	if look.Touch {
-		g.drawMenuHeader(title)
-	} else {
-		ty := macTitleY(g.TitleFont, macMenuTitle)
-		g.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
-		g.drawEscUnder(look.Margin, macMenuEscY(g.TitleFont))
-	}
-	l := g.keySigLayout()
+	g.drawPageHeader("Faste forteikn")
+	l := g.signatureNow()
 	if l.panels {
 		control.Dock(l.dockH)
 	}
@@ -305,15 +248,12 @@ func (g *Game) drawKeySig() {
 		prompt = g.keySigName()
 	}
 	// in the ring's middle, never wider than the room inside it
-	c := l.circle
-	d := min(c.Width, c.Height)
-	room := d - 2*outerSpot*d - 2*innerSpot*d - 0.04*d
+	x, y, room := l.circle.middle()
 	f, size := g.ButtonFont, float32(44)
 	for size > 14 && g.WidthIn(f, prompt, size) > room {
 		size--
 	}
-	g.CentredIn(f, prompt, c.X+c.Width/2,
-		l.promptY-size*look.TextScale()/2, size, look.Ink)
+	g.CentredIn(f, prompt, x, y-size*look.TextScale()/2, size, look.Ink)
 	for i, b := range g.keySigSpots() {
 		control.Pressable(g, b, g.keySigMood(i))
 	}

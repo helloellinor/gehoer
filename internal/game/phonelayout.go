@@ -72,6 +72,7 @@ type phoneLayout struct {
 	feedbackX, feedbackY float32
 	panel, answers       rl.Rectangle
 	choices              []rl.Rectangle // each answer, on the panel
+	circle               circleLayout   // in the circle's lessons
 	feed                 rl.Rectangle   // the feedback container
 	answerCols           int
 	dock                 rl.Rectangle
@@ -102,6 +103,18 @@ func layPhone(in phoneIn) phoneLayout {
 	l.answers = rl.NewRectangle(l.panel.X+look.Pad, l.panel.Y+look.Pad,
 		l.panel.Width-2*look.Pad, l.panel.Height-2*look.Pad)
 	l.choices = layChoices(l.answers, in.Choices, l.answerCols)
+	if in.Circle {
+		room := l.answers
+		if !in.upright() {
+			// lying down height is scarce: all of the panel but a
+			// rim
+			p := l.panel
+			const rim = look.Pad / 2
+			room = rl.NewRectangle(p.X+rim, p.Y+rim,
+				p.Width-2*rim, p.Height-2*rim)
+		}
+		l.circle = layCircle(room)
+	}
 	return l
 }
 
@@ -287,6 +300,17 @@ func (l *phoneLayout) snapStaffEnd(width float32) {
 // The staff with its notes, high and low, takes up about y 150 to 370 of
 // the canvas.
 const staffBlockTop, staffBlockBottom = 156, 364
+
+// staffBlockMid is the middle of the staff block, in its own measures.
+const staffBlockMid = float32(staffBlockTop+staffBlockBottom) / 2
+
+// The gold frame of the bonus round: its gap round the piano, its line, and
+// the room the two take beside it, which is kept free over the piano.
+const (
+	bonusFrameGap   = look.Pad / 2
+	bonusFrameThick = 6
+	bonusFrameRoom  = bonusFrameGap + bonusFrameThick
+)
 
 // layStaff centres a staff of the given length in area, as large as it
 // fits there.

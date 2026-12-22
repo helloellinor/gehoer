@@ -16,12 +16,6 @@ import (
 // (go run ./cmd/layouttool mac): where they stand is worked out in
 // maclayout.go, once, and drawn and clicked from the same place.
 
-// macKept is the Mac's layout, and what it was worked out from.
-type macKept struct {
-	in     macIn
-	layout macLayout
-}
-
 // widestKept is the width of the widest answer's name, and what it was
 // measured for.
 type widestKept struct {
@@ -34,13 +28,14 @@ type widestKept struct {
 // macInNow is what the layout depends on, as it is now.
 func (g *Game) macInNow() macIn {
 	in := macIn{
-		canvas:       canvasNow(),
-		Choices:      len(g.lesson.Choices),
-		Free:         g.mode == modeFree,
-		Circle:       g.circle(),
-		Widest:       g.widestAnswer(),
-		StaffW:       g.staffWidth(),
-		Title:        macTitleY(g.TitleFont, macExerciseTitle),
+		canvas:  canvasNow(),
+		Choices: len(g.lesson.Choices),
+		Free:    g.mode == modeFree,
+		Circle:  g.circle(),
+		Widest:  g.widestAnswer(),
+		StaffW:  g.staffWidth(),
+		Title: macTitleY(g.TitleFont, macExerciseTitle,
+			look.TextScale()),
 		PianoRoom:    look.ReadDial("mac.piano.luft", 24, 6, 60),
 		PianoH:       look.ReadDial("mac.piano.høgd", 190, 60, 300),
 		PianoBreadth: look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1),
@@ -57,10 +52,7 @@ func (g *Game) macInNow() macIn {
 // they are now: phoneLayoutNow's twin. It is lent: look, and change
 // nothing in it.
 func (g *Game) macLayoutNow() *macLayout {
-	if in := g.macInNow(); in != g.mac.in {
-		g.mac.in, g.mac.layout = in, layMac(in)
-	}
-	return &g.mac.layout
+	return g.mac.from(g.macInNow(), layMac)
 }
 
 // widestAnswer is how wide the widest answer's name is at full size, or 0

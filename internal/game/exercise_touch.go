@@ -16,11 +16,11 @@ import (
 // The exercise screen's parts as the phone draws them; exercise_mac.go has
 // the same functions for the Mac, and drawExercise calls them.
 
+// settleHead: the phone's header is worked out where it is drawn.
+func (g *Game) settleHead() {}
+
 // drawExerciseFrame draws the panels and the back button. The feedback text
 // lies on the answer panel, so the panels come first.
-// escButton: the phone has its back button in the header.
-func (g *core) escButton() control.Button { return control.Button{} }
-
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phoneLayoutNow()
 	round := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
@@ -100,8 +100,8 @@ func (g *Game) titleMid() rl.Vector2 {
 
 // drawExerciseHead draws the title beside the back button, and the chips
 // at the right.
-func (g *Game) drawExerciseHead(title string, now float64) {
-	titleFont := g.TitleFont
+func (g *Game) drawExerciseHead(now float64) {
+	titleFont, title := g.TitleFont, g.exerciseTitle()
 	hd := headerNow(g.mode == modeFree)
 	p := g.titlePlace(title, hd)
 	if g.mode == modeListen {

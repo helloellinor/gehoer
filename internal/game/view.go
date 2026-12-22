@@ -64,10 +64,20 @@ func cameraHole(scale float32, offset rl.Vector2) rl.Rectangle {
 		(c[3]-c[1])/scale+2*look.Pad)
 }
 
-// phoneKept is the phone's layout, and what it was worked out from.
-type phoneKept struct {
-	in     phoneIn
-	layout phoneLayout
+// layouts are the places of the parts of the screens that ask a question.
+// A build uses phone or mac.
+type layouts struct {
+	phone     kept[phoneIn, phoneLayout]         // phoneLayoutNow
+	mac       kept[macIn, macLayout]             // macLayoutNow
+	ladder    kept[canvas, stepLayout]           // ladderNow
+	signature kept[signatureIn, signatureLayout] // signatureNow
+	// widest is the widest answer's name on the Mac (widestAnswer)
+	widest widestKept
+	// head is the exercise's title on the Mac (settleHead)
+	head struct {
+		title      string
+		x, y, size float32
+	}
 }
 
 // phoneInNow is what the layout depends on, as it is now.
@@ -87,16 +97,25 @@ func (g *Game) phoneInNow() phoneIn {
 // when something it depends on is another than last time. It is lent: look,
 // and change nothing in it.
 func (g *Game) phoneLayoutNow() *phoneLayout {
-	if in := g.phoneInNow(); in != g.phone.in {
-		g.phone.in, g.phone.layout = in, layPhone(in)
-	}
-	return &g.phone.layout
+	return g.phone.from(g.phoneInNow(), layPhone)
 }
 
 // pianoRoomLying is how much lower the piano stands lying down: room
 // between its rail and the band over the hidden notes, which turns gold.
 func pianoRoomLying() float32 {
 	return look.ReadDial("telefon.liggjande.pianoluft", 16, 0, 60)
+}
+
+// headerOf is the header the screen s has.
+func headerOf(s commons.Screen) headerStyle {
+	switch s {
+	case commons.ScreenHome, commons.ScreenResult,
+		commons.ScreenReviewDone, commons.ScreenGameOver:
+		return homeHeader
+	case commons.ScreenExercise:
+		return exerciseHeader
+	}
+	return menuPageHeader
 }
 
 // headerNow is the header of the phone's exercise screen; withMode leaves

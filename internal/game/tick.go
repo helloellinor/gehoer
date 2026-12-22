@@ -30,6 +30,7 @@ func (g *Game) Tick() {
 	if !look.Touch {
 		g.settleStaff()
 	}
+	g.settleHead()
 }
 
 // settleStaff lays out the Mac's screens with a staff after everything has

@@ -456,7 +456,7 @@ func (tb *table) exercise() {
 	tb.nums("title's middle", at.X, at.Y)
 	tb.rect("pencil", g.editButton().Rect)
 	if g.circle() {
-		tb.rect("circle", g.circleRect())
+		tb.rect("circle", g.circleNow().room)
 	}
 	tb.exerciseOwn()
 }
@@ -465,7 +465,7 @@ func (tb *table) exercise() {
 func (tb *table) ownScreens() {
 	tb.screen("tone ladder", func(g *Game) { g.PreviewStep(0) },
 		func(tb *table) {
-			l := tb.g.stepLayout()
+			l := tb.g.ladderNow()
 			tb.rect("half", l.half.Rect)
 			tb.rect("whole", l.whole.Rect)
 			tb.rect("replay", l.replay.Rect)
@@ -477,10 +477,11 @@ func (tb *table) ownScreens() {
 	tb.screen("signature",
 		func(g *Game) { g.PreviewKeySig(3, true, false) },
 		func(tb *table) {
-			l := tb.g.keySigLayout()
+			l := tb.g.signatureNow()
 			tb.rect("staff", l.staff)
-			tb.rect("circle", l.circle)
-			tb.nums("prompt", l.promptY)
+			tb.rect("circle", l.circle.room)
+			_, y, _ := l.circle.middle()
+			tb.nums("prompt", y)
 			tb.rect("replay", l.replay.Rect)
 			tb.rect("next", l.next.Rect)
 			tb.nums("dock's height", l.dockH)
