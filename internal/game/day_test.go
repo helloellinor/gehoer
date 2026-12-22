@@ -62,12 +62,13 @@ func TestStreakFromAnOldLog(t *testing.T) {
 	if !began.IsZero() {
 		t.Errorf("today began at %v, before anything was played", began)
 	}
-	if got := drill.DayOf(lastRight); got != "2026-12-22" {
-		t.Errorf("last right on %s, want Tuesday the 22nd", got)
+	if len(lastRight) != 1 ||
+		drill.DayOf(lastRight[0]) != "2026-12-22" {
+		t.Errorf("last right %v, want Tuesday the 22nd", lastRight)
 	}
 	p := &drill.Progress{StreakDays: 2, StreakLast: "2026-12-21",
 		GoalDay: "2026-12-21"}
-	p.RightAt(lastRight)
+	p.RightAt(lastRight...)
 	p.RollDay()
 	if p.StreakDays != 2 || p.BrokenDays != 0 {
 		t.Errorf("%d days, broken %d; want 2 and none", p.StreakDays,
