@@ -42,7 +42,7 @@ func (g *Game) pianoTap(p int, now float64) {
 // its name, so any key of that name is right, in whatever octave: the
 // one it sounded in may not be on the keys, and the name is the same.
 func (g *Game) pianoRight(p int) bool {
-	return (g.pianoLow()+p)%12 == g.hiddenTone().midi%12
+	return (g.pianoLow()+p)%12 == g.hiddenTone().Midi%12
 }
 
 // TapNow, set by the game, sounds the piano key under a finger the moment

@@ -5,6 +5,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 )
 
@@ -13,24 +14,6 @@ var toneGap = [...]float64{0.55, 0.36, 0.3, 0.55}
 
 // number of different natural roots a question may start on (from middle C), per kind
 var rootSpan = [...]int{7, 6, 5, 1}
-
-// semitones of the natural notes C D E F G A B above C
-var naturals = [...]int{0, 2, 4, 5, 7, 9, 11}
-
-// naturalMidi gives the MIDI number of a natural note counted in
-// diatonic steps, where 28 is middle C.
-func naturalMidi(diatonic int) int {
-	return 12*(diatonic/7+1) + naturals[diatonic%7]
-}
-
-// staffPos converts a diatonic step number to a treble clef staff position.
-func staffPos(diatonic int) int {
-	return diatonic - 30 // E4, the bottom line
-}
-
-// bassShift is how many diatonic steps lower the bass clef lies: its bottom
-// line is G2, twelve steps under the treble clef's E4.
-const bassShift = 12
 
 // bass reports whether the exercise is written in the bass clef.
 func (g *Game) bass() bool {
@@ -51,27 +34,23 @@ func (g *Game) bass() bool {
 // shift is how far the tones are moved down for the clef in use.
 func (g *Game) shift() int {
 	if g.bass() {
-		return bassShift
+		return gamut.BassShift
 	}
 	return 0
 }
 
 // pos is a tone's place on the staff in the clef in use.
-func (g *Game) pos(diatonic int) int { return staffPos(diatonic + g.shift()) }
-
-var accidentalNames = map[int]string{-2: "doubleflat", -1: "flat", 1: "sharp", 2: "doublesharp"}
-
-type tone struct {
-	diatonic   int
-	midi       int
-	accidental string
+func (g *Game) pos(diatonic int) int {
+	return gamut.StaffPos(diatonic + g.shift())
 }
 
 type question struct {
-	choice    int    // position in lesson.Choices
-	tones     []tone // lowest first, ascending: the root first unless inverted
-	root      int    // the root's diatonic step
-	inversion int    // a chord's inversion: how many of its lowest tones went up an octave
+	choice int // position in lesson.Choices
+	// lowest first, ascending: the root first unless inverted
+	tones []gamut.Tone
+	root  int // the root's diatonic step
+	// a chord's inversion: how many of its lowest tones went up an octave
+	inversion int
 }
 
 func (g *Game) shapeOf(choice int) drill.Shape {
@@ -109,80 +88,24 @@ func (g *Game) newQuestion() {
 	g.ask(pool[rand.Intn(len(pool))])
 }
 
-// tonesOf spells a shape on a root. simple is false if it needs double accidentals.
-func tonesOf(sh drill.Shape, root int) (tones []tone, simple bool) {
-	rootMidi := naturalMidi(root)
-	tones = []tone{{diatonic: root, midi: rootMidi}}
-	simple = true
-	for i := range sh.Steps {
-		d := root + sh.Steps[i]
-		m := rootMidi + sh.Semis[i]
-		diff := m - naturalMidi(d)
-		if diff < -1 || diff > 1 {
-			simple = false
-		}
-		tones = append(tones, tone{diatonic: d, midi: m, accidental: accidentalNames[diff]})
-	}
-	return
-}
-
-// tonesFromTop spells a shape down from its top tone, lowest first, as
-// tonesOf does up from its root.
-func tonesFromTop(sh drill.Shape, top tone) []tone {
-	n := len(sh.Steps)
-	if n == 0 {
-		return []tone{top}
-	}
-	ds, ms := sh.Steps[n-1], sh.Semis[n-1]
-	rootD, rootM := top.diatonic-ds, top.midi-ms
-	tones := []tone{{diatonic: rootD, midi: rootM,
-		accidental: accidentalNames[rootM-naturalMidi(rootD)]}}
-	for i := range sh.Steps {
-		d, m := rootD+sh.Steps[i], rootM+sh.Semis[i]
-		tones = append(tones, tone{diatonic: d, midi: m,
-			accidental: accidentalNames[m-naturalMidi(d)]})
-	}
-	tones[n] = top // the very tone heard
-	return tones
-}
-
-// invert raises the lowest k tones of a chord an octave: its k-th
-// inversion, still lowest first. Should it then reach too high, the whole
-// comes down an octave.
-func invert(tones []tone, k int) []tone {
-	out := append([]tone{}, tones[k:]...)
-	for _, t := range tones[:k] {
-		t.diatonic += 7
-		t.midi += 12
-		out = append(out, t)
-	}
-	if out[len(out)-1].midi > 84 {
-		for i := range out {
-			out[i].diatonic -= 7
-			out[i].midi -= 12
-		}
-	}
-	return out
-}
-
 // shapeTones are the tones of the lesson's choice c on this question's root
 // and in its inversion: what the answer given would have sounded like.
-func (g *Game) shapeTones(c int) []tone {
+func (g *Game) shapeTones(c int) []gamut.Tone {
 	if g.kind == drill.KindDegree {
 		return g.degreeTones(c, g.q.root)
 	}
 	if g.style == drill.StyleDown && g.q.inversion == 0 && len(g.q.tones) > 0 {
 		// falling: from the same first tone, the top (Sak 178)
-		return tonesFromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
+		return gamut.FromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
 	}
-	t, _ := tonesOf(g.shapeOf(c), g.q.root)
+	t, _ := gamut.Spell(g.shapeOf(c), g.q.root)
 	if g.q.inversion > 0 {
-		t = invert(t, g.q.inversion)
+		t = gamut.Invert(t, g.q.inversion)
 		// on the same octave as the question's own
-		if d := g.q.tones[0].midi - t[0].midi; d >= 12 || d <= -12 {
+		if d := g.q.tones[0].Midi - t[0].Midi; d >= 12 || d <= -12 {
 			for i := range t {
-				t[i].midi += d / 12 * 12
-				t[i].diatonic += d / 12 * 7
+				t[i].Midi += d / 12 * 12
+				t[i].Diatonic += d / 12 * 7
 			}
 		}
 	}
@@ -199,18 +122,20 @@ func (g *Game) askOn(choice, root int) {
 	sh := g.shapeOf(choice)
 	inverted := g.kind == drill.KindChord && g.lesson.Inverted
 	// first, second (or with a seventh third) inversion, never root position
-	inversion := func(tones []tone) int { return 1 + rand.Intn(len(tones)-1) }
-	var tones, played []tone
+	inversion := func(tones []gamut.Tone) int {
+		return 1 + rand.Intn(len(tones)-1)
+	}
+	var tones, played []gamut.Tone
 	inv := 0
 	if g.kind == drill.KindDegree {
 		tones = g.askDegree(choice)
 		played = tones
 	} else if root >= 0 {
-		tones, _ = tonesOf(sh, root)
+		tones, _ = gamut.Spell(sh, root)
 		played = tones
 		if inverted {
 			inv = inversion(tones)
-			played = invert(tones, inv)
+			played = gamut.Invert(tones, inv)
 		}
 	} else {
 		// Try roots until the spelling needs no double accidentals. Upright
@@ -219,7 +144,7 @@ func (g *Game) askOn(choice, root int) {
 		// above and darker below (piano3d.go), and the answer does not ask
 		// for the octave. Holding every shape on the keys made the root C
 		// for every wide interval upright (Sak 30, 2026-12-10).
-		first, span := 28-g.shift(), rootSpan[g.kind]
+		first, span := gamut.MiddleC-g.shift(), rootSpan[g.kind]
 		if look.Touch && look.Portrait() {
 			lo, _ := g.pianoRange()
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
@@ -230,23 +155,24 @@ func (g *Game) askOn(choice, root int) {
 			first, span = blitzRoots(sh, g.shift())
 		}
 		for try := 0; try < 80 && tones == nil; try++ {
-			t, simple := tonesOf(sh, first+rand.Intn(span))
+			t, simple := gamut.Spell(sh, first+rand.Intn(span))
 			if !simple {
 				continue
 			}
 			tones, played = t, t
 			if inverted {
 				inv = inversion(t)
-				played = invert(t, inv)
+				played = gamut.Invert(t, inv)
 			}
 		}
 		if tones == nil { // no simple spelling at all: the first root
-			tones, _ = tonesOf(sh, first)
+			tones, _ = gamut.Spell(sh, first)
 			played = tones
 		}
 	}
 
-	g.q = question{choice: choice, tones: played, root: tones[0].diatonic, inversion: inv}
+	g.q = question{choice: choice, tones: played, root: tones[0].Diatonic,
+		inversion: inv}
 	g.answered = false
 	g.minorPending = false
 	g.asked++
@@ -291,16 +217,16 @@ func (g *Game) heardBySchedule() {
 }
 
 // inOrder returns tones in the order they are played and written.
-func (g *Game) inOrder(tones []tone) []tone {
+func (g *Game) inOrder(tones []gamut.Tone) []gamut.Tone {
 	if g.style != drill.StyleDown {
 		return tones
 	}
 	n := len(tones)
-	out := make([]tone, n)
+	out := make([]gamut.Tone, n)
 	for i, t := range tones {
 		out[n-1-i] = t
 	}
 	return out
 }
 
-func (g *Game) order() []tone { return g.inOrder(g.q.tones) }
+func (g *Game) order() []gamut.Tone { return g.inOrder(g.q.tones) }

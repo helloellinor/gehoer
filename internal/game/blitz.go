@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/voice"
 	"math/rand"
@@ -111,7 +112,7 @@ func blitzStyle(level, asked int) drill.Style {
 
 // From level 2 the tones of the game lie anywhere on the staff and up
 // to two ledger lines under and over it: in the treble clef from A3 to
-// C6, counted as staffPos counts (the bass clef lies bassShift lower).
+// C6, counted in letters (the bass clef lies gamut.BassShift lower).
 const (
 	blitzWideFrom = 1
 	ledgerLow     = 26 // A3: two ledger lines under the treble staff
@@ -272,13 +273,14 @@ func (g *Game) blitzRight(now float64) {
 // waits while it rings, so the next line, and the next question, come after.
 func (g *Game) playNew(sh drill.Shape) {
 	g.speak(sh.Name, voice.Style{Mute: true, NoText: true}, func() {
-		tones, _ := tonesOf(sh, 28-g.shift())
+		tones, _ := gamut.Spell(sh, gamut.MiddleC-g.shift())
 		at := look.Seconds() + 0.15
-		for i, t := range tones {
-			g.Player.Load(t.midi)
-			g.schedule = append(g.schedule, event{at: at + float64(i)*toneGap[drill.KindInterval], midi: t.midi})
-		}
 		gap := toneGap[drill.KindInterval]
+		for i, t := range tones {
+			g.Player.Load(t.Midi)
+			g.schedule = append(g.schedule,
+				event{at: at + float64(i)*gap, midi: t.Midi})
+		}
 		g.Voice.Until = at + float64(len(tones)-1)*gap + ringTime
 	})
 }

@@ -397,12 +397,12 @@ func (tr *tracer) asked() string {
 	fmt.Fprintf(&b, "asked clef=%s style=%s inversion=%d answer=%q\n",
 		clef, style, g.q.inversion, g.buttons[g.q.choice].Label)
 	for _, t := range g.q.tones {
-		accidental := t.accidental
+		accidental := t.Accidental
 		if accidental == "" {
 			accidental = "none"
 		}
 		fmt.Fprintf(&b, "note name=%s tone=%s place=%d accidental=%s\n",
-			g.noteNames(t)[0], toneName(t.midi), g.pos(t.diatonic),
+			g.noteNames(t)[0], toneName(t.Midi), g.pos(t.Diatonic),
 			accidental)
 	}
 	for i, c := range g.buttons {

@@ -175,7 +175,7 @@ func (g *Game) updateListen(now float64) {
 	replay, next, _ := g.controlButtons()
 	for i, b := range g.buttons {
 		if control.Pressed(b) {
-			g.showShape(i, g.q.tones[0].diatonic)
+			g.showShape(i, g.q.tones[0].Diatonic)
 		}
 	}
 	if keyHit(rl.KeySpace) || control.Pressed(replay) {
