@@ -1,0 +1,366 @@
+package game
+
+// Drawing only draws.
+//
+// A frame is Update, which changes the game, then Draw, which shows it.
+// Drawn twice, the same frame must leave the game as it was: else how
+// often the screen is drawn decides how fast a number rolls, or how
+// many times the voice speaks.
+//
+// The check takes a print of the game before Draw and one after, and
+// compares them. A print is a table with a line for each field of Game,
+// down to printDepth structs, and beside it one number made from all
+// that lies in and under the field. Two prints are alike when every
+// number is; where one is not, the line tells which field was changed.
+//
+// It is reflection that reads the fields: a test can afford it, the
+// game itself cannot (TinyGo).
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"reflect"
+	"slices"
+	"sort"
+	"strings"
+	"time"
+
+	"gehoer/internal/commons"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+	"gehoer/internal/praise"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// drawMay is what Draw may still change, each with the reason.
+var drawMay = map[string]string{
+	// the drawing's own tools and stores: nothing else reads them
+	"Buffer":        "the staff's drawing commands, emptied and filled",
+	"piano.nameTex": "a name drawn once and kept",
+	"piano.nameFor": "whose name that is",
+	"piano.upright": "names drawn once and kept",
+	"logoCache":     "the name's picture, drawn once and kept",
+	"logoHalo":      "the glow behind it, the same",
+	"homePage.snap": "the home cards' layout, kept while it is right",
+	"Cards":         "how many cards are due, counted once and kept",
+	// to be moved by a later part of the restructuring
+	"EscRect":      "PR 20, layout",
+	"juice.sparks": "PR 19, the rewards' looks",
+	"juice.pops":   "PR 19",
+	"juice.fliers": "PR 19",
+	"juice.popsAt": "PR 19",
+}
+
+// scene is a stretch of the game to be watched: how it is set up, and
+// for how many seconds it is played.
+type scene struct {
+	name  string
+	set   func(g *Game)
+	plays float64
+}
+
+// scenes are all the screens, and the moments when something moves.
+var scenes = []scene{
+	{"home", (*Game).PreviewRecord, 0.2},
+	{"settings", (*Game).PreviewSettings, 0.2},
+	{"statistics", (*Game).PreviewStats, 0.2},
+	{"collection", (*Game).PreviewCollection, 0.2},
+	{"lessons", (*Game).PreviewProgram, 0.2},
+	{"a group's home", func(g *Game) { g.PreviewGroup(0) }, 0.2},
+
+	{"lesson, right", (*Game).PreviewLesson, 3},
+	{"interval, wrong", (*Game).PreviewFallingWrong, 3},
+	{"bonus", (*Game).PreviewBonus, 1},
+	{"bonus, wrong key", (*Game).PreviewWrongKey, 2},
+	{"inversion", (*Game).PreviewInversion, 1},
+	{"free practice", (*Game).PreviewFreeEdit, 0.5},
+	{"listening", (*Game).PreviewListen, 2},
+	{"degree", func(g *Game) { g.PreviewDegree(true) }, 2},
+	{"circle", func(g *Game) { g.PreviewCircle(false) }, 0.5},
+	{"circle, wrong", func(g *Game) { g.PreviewCircle(true) }, 2},
+	{"circle, read", (*Game).PreviewCircleSigns, 0.5},
+	{"tone ladder", func(g *Game) { g.PreviewStep(0) }, 0.5},
+	{"signature", func(g *Game) { g.PreviewKeySig(3, true, false) }, 0.5},
+	{"signature, answered",
+		func(g *Game) { g.PreviewKeySig(3, false, true) }, 0.5},
+	{"rhythm", func(g *Game) { g.PreviewRhythm(0, 0, false) }, 1},
+	{"rhythm, answered",
+		func(g *Game) { g.PreviewRhythm(0, 2, true) }, 0.5},
+	{"two hands", func(g *Game) { g.PreviewRhythm(6, 1, true) }, 0.5},
+
+	{"review", (*Game).PreviewReview, 0.5},
+	{"review's end", (*Game).PreviewReviewDone, 4},
+	{"weekly test's end", (*Game).PreviewWeeklyTestBoard, 4},
+	{"weekly test's answers", (*Game).PreviewWeeklyTestAnswers, 0.5},
+
+	{"the game", (*Game).PreviewGame, 1},
+	{"the game, right", func(g *Game) {
+		g.PreviewGame()
+		g.PreviewGameRight()
+	}, 3},
+	{"the game, wrong", func(g *Game) {
+		g.PreviewCombo(3) // a combo to break
+		g.PreviewGameWrong()
+	}, 2},
+	{"the game, a new level", func(g *Game) {
+		g.PreviewGame()
+		g.blitz.levelRights = rightPerLevel - 1
+		g.PreviewGameRight()
+	}, 4},
+	{"the game, the best combo",
+		func(g *Game) { g.PreviewCombo(5) }, 0.5},
+	{"the game's end", (*Game).PreviewGameOver, 4},
+	{"the game's end, a new rank", newRank, 5},
+	{"a lesson's end", (*Game).PreviewResult, 4},
+}
+
+// newRank ends a run of the game that took the player up a rank.
+func newRank(g *Game) {
+	g.PreviewGame()
+	g.juice.xpStart, g.Progress.XP = 0, 5000
+	g.juice.record = false // its own sparks would mix with the rank's
+	g.blitz.lives = 0
+	g.blitzNext()
+}
+
+// drawingOnlyDraws plays every scene and lists what Draw changed. It
+// needs a window, so TestMain runs it; it returns what went wrong, or
+// "".
+func drawingOnlyDraws() string {
+	home, _ := os.MkdirTemp("", "drawtwice")
+	defer os.RemoveAll(home)
+	oldHome := os.Getenv("HOME")
+	wd, _ := os.Getwd()
+	os.Setenv("HOME", home) // a progress of its own
+	defer os.Setenv("HOME", oldHome)
+	os.Chdir("../..") // the assets lie at the project's root
+	defer os.Chdir(wd)
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(1200, 800, "drawtwice")
+	defer rl.CloseWindow()
+	FitScreen()
+	phone := new(fakePlatform)
+	g := New(phone.Platform())
+	// never heard: the user may be playing on this Mac (Sak 269)
+	if rl.SetMasterVolume(0); rl.GetMasterVolume() != 0 {
+		return "the sound would be heard"
+	}
+
+	// a clock that moves only between the frames
+	const step = 0.05
+	now := 10.0
+	seconds, frame := look.Seconds, look.FrameSeconds
+	pointer, today := look.Pointer, drill.Now
+	defer func() {
+		look.Seconds, look.FrameSeconds = seconds, frame
+		look.Pointer, drill.Now = pointer, today
+		wantsBack = false // as before a game was played
+	}()
+	look.Seconds = func() float64 { return now }
+	look.FrameSeconds = func() float32 { return step }
+	look.Pointer = func() rl.Vector2 { return rl.NewVector2(-1, -1) }
+	noon := time.Date(2026, time.January, 5, 12, 0, 0, 0, time.UTC)
+	drill.Now = func() time.Time { return noon }
+
+	changed := map[string][]string{} // the scenes, by what was changed
+	note := func(what, scene string) {
+		in := changed[what]
+		if drawMay[what] == "" && !slices.Contains(in, scene) {
+			changed[what] = append(in, scene)
+		}
+	}
+	fields := printOf(g)
+	for what := range drawMay {
+		if _, ok := fields[what]; !ok {
+			return "drawMay names " + what + ", which Game has not"
+		}
+	}
+	for _, s := range scenes {
+		s.set(g)
+		for end := now + s.plays; now < end; now += step {
+			FitScreen()
+			if g.Screen == commons.ScreenExercise {
+				g.syncChoiceButtons()
+				g.renderPiano()
+			}
+			g.Update()
+			before, buzzes := printOf(g), len(phone.haptics)
+			g.Draw()
+			for _, what := range before.changed(printOf(g)) {
+				note(what, s.name)
+			}
+			if len(phone.haptics) != buzzes {
+				note("a buzz", s.name)
+			}
+		}
+	}
+	if len(changed) == 0 {
+		return rankCheeredOnce(g, phone, func() { now += step })
+	}
+	var out strings.Builder
+	out.WriteString("Draw changed the game (what: in which scenes)")
+	var whats []string
+	for what := range changed {
+		whats = append(whats, what)
+	}
+	sort.Strings(whats)
+	for _, what := range whats {
+		fmt.Fprintf(&out, "\n  %s: %s", what,
+			strings.Join(changed[what], "; "))
+	}
+	return out.String()
+}
+
+// rankCheeredOnce ends a run with a new rank and draws every frame of the
+// board three times: still the voice names the rank once, with one buzz
+// and one spray of sparks. tick moves the clock a frame.
+func rankCheeredOnce(g *Game, phone *fakePlatform, tick func()) string {
+	newRank(g)
+	was := len(phone.haptics)
+	named, sparks, stands := 0, 0, false
+	rank, _, _ := praise.RankOf(g.Progress.XP)
+	// the voice has several ways to say it, all with the name in them
+	name := strings.ToLower(g.Tr(praise.RankName(rank)))
+	isName := func(p popup) bool {
+		return strings.Contains(strings.ToLower(p.text), name)
+	}
+	for range 120 { // six seconds
+		FitScreen()
+		g.Update()
+		for range 3 {
+			g.Draw()
+		}
+		sparks = max(sparks, len(g.juice.sparks))
+		// its flash: new when it did not stand a frame ago
+		stood := stands
+		stands = slices.ContainsFunc(g.juice.pops, isName)
+		if stands && !stood {
+			named++
+		}
+		tick()
+	}
+	buzzes := len(phone.haptics) - was
+	if named != 1 || buzzes != 1 || sparks != 30 {
+		return fmt.Sprintf("a new rank, %q: named %d times, "+
+			"%d buzzes, %d sparks; want 1, 1 and 30",
+			name, named, buzzes, sparks)
+	}
+	return ""
+}
+
+// gamePrint is a table of the game's fields, each with a number made
+// from what is in it.
+type gamePrint map[string]uint64
+
+// changed are the fields two prints do not agree on.
+func (p gamePrint) changed(q gamePrint) []string {
+	var out []string
+	for what, n := range p {
+		if q[what] != n {
+			out = append(out, what)
+		}
+	}
+	return out
+}
+
+// printDepth is how many structs down a print has a line for each field.
+const printDepth = 2
+
+// printOf takes the print of the game now.
+func printOf(g *Game) gamePrint {
+	v := reflect.ValueOf(g)
+	r := printer{print: gamePrint{}, seen: map[uintptr]bool{
+		// the pages point back at the game: not round again
+		v.Pointer(): true}}
+	r.fields("", v.Elem(), printDepth)
+	return r.print
+}
+
+// printer goes through the game's fields.
+type printer struct {
+	print gamePrint
+	seen  map[uintptr]bool // the pointers it has followed
+}
+
+// fields gives each field of the struct v a line, its name after prefix;
+// a struct in it has its own fields down to depth. An embedded struct is
+// no name of its own, as in g.answered.
+func (r *printer) fields(prefix string, v reflect.Value, depth int) {
+	for i := range v.NumField() {
+		t, f := v.Type().Field(i), v.Field(i)
+		ours := f.Kind() == reflect.Struct &&
+			strings.HasPrefix(t.Type.PkgPath(), "gehoer/")
+		switch {
+		case ours && t.Anonymous:
+			r.fields(prefix, f, depth)
+		case ours && depth > 1:
+			r.fields(prefix+t.Name+".", f, depth-1)
+		default:
+			r.print[prefix+t.Name] = r.sum(f)
+		}
+	}
+}
+
+// sum makes one number of all that lies in and under v (FNV-1a, a hash
+// that takes in one number after the other).
+func (r *printer) sum(v reflect.Value) uint64 {
+	const start, prime = 14695981039346656037, 1099511628211
+	h := uint64(start)
+	add := func(n uint64) { h = (h ^ n) * prime }
+	switch v.Kind() {
+	case reflect.Bool:
+		if v.Bool() {
+			add(1)
+		}
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32,
+		reflect.Int64:
+		add(uint64(v.Int()))
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32,
+		reflect.Uint64, reflect.Uintptr:
+		add(v.Uint())
+	case reflect.Float32, reflect.Float64:
+		add(math.Float64bits(v.Float()))
+	case reflect.String:
+		for _, b := range []byte(v.String()) {
+			add(uint64(b))
+		}
+	case reflect.Struct:
+		for i := range v.NumField() {
+			add(r.sum(v.Field(i)))
+		}
+	case reflect.Slice, reflect.Array:
+		add(uint64(v.Len()))
+		for i := range v.Len() {
+			add(r.sum(v.Index(i)))
+		}
+	case reflect.Map:
+		// a map has no order: the pairs are added together
+		add(uint64(v.Len()))
+		all := uint64(0)
+		for it := v.MapRange(); it.Next(); {
+			all += r.sum(it.Key())*prime ^ r.sum(it.Value())
+		}
+		add(all)
+	case reflect.Interface:
+		if !v.IsNil() {
+			add(r.sum(v.Elem()))
+		}
+	case reflect.Func, reflect.Chan, reflect.UnsafePointer:
+		add(uint64(v.Pointer()))
+	case reflect.Pointer:
+		add(uint64(v.Pointer()))
+		// only into our own memory: not raylib's, which is C's, nor the
+		// sound's, which its own thread changes
+		pkg := v.Type().Elem().PkgPath()
+		if v.IsNil() || r.seen[v.Pointer()] ||
+			!strings.HasPrefix(pkg, "gehoer/") ||
+			pkg == "gehoer/internal/sound" {
+			break
+		}
+		r.seen[v.Pointer()] = true
+		add(r.sum(v.Elem()))
+	}
+	return h
+}

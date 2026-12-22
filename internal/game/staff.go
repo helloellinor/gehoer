@@ -37,92 +37,29 @@ func (g *Game) staffWidth() float32 {
 func (g *Game) drawStaff() {
 	e := g.Engraver
 	buf := g.Buffer
-	together := g.style == drill.StyleTogether
-	spacing := [...]float32{130, 92, 64, 130}[g.kind]
-
-	const lead = 170 // from the start of the staff to the first notehead
 	clef := "gClef"
 	if g.bass() {
 		clef = "fClef"
 	}
-	width := g.staffWidth()
-	var area rl.Rectangle
-	if look.Touch {
-		l := g.phoneLayoutNow()
-		width += l.staffSnap // its end on a key's line (snapStaffEnd)
-		area = l.staff
-	}
+	width, area := g.staffRoom()
 	sb := g.drawStaffBlock(width, clef, area, nil)
 	defer sb.done()
-	staffX, staffY, clefX, toCanvas := sb.x, sb.y, sb.clefX, sb.toCanvas
+	staffY, clefX := sb.y, sb.clefX
 	if g.circle() {
 		// the key's signature after the clef (fifthssignature.go)
 		after := units.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
 		g.drawSignature(buf, clefX+after, staffY, look.StaffInk)
-		if g.signs() && !g.answered {
-			buf.Execute(g.Renderer) // the signature alone is asked
+		if g.signsAsked() {
+			buf.Execute(g.Renderer)
 			return
 		}
 	}
 
-	const head = "noteheadWhole"
-	headWidth := e.GlyphWidth(head)
-	firstX := staffX + lead
-	if together {
-		firstX = staffX + 250
-	}
-	notes := g.staffNotes(firstX, spacing, headWidth)
-	g.engraveNotes(head, notes, staffY)
-	// The tones not yet shown are marked by a band that covers every height
-	// a note can land on, so its placement gives nothing away. It is drawn
-	// first, so the staff lines and the first note lie on top of it.
-	// It fits round the notes it covers, with their sharps and flats: the
-	// same room on both sides, centred on them, never cutting one off. It
-	// grows and shrinks smoothly when what it covers changes.
-	pad := units.StaffSpacesToPixels(0.6)
-	ext := units.StaffSpacesToPixels(0.4) // ledger lines reach out past the head
-	lo, hi := float32(math.Inf(1)), float32(math.Inf(-1))
-	cover := func(l, r float32) { lo, hi = min(lo, l), max(hi, r) }
-	// Before the answer it has one size whatever it hides: the smallest,
-	// round the heads alone, as if no hidden note had a sign before it nor
-	// a chord a second in it, so the band's width gives nothing away. Once
-	// answered it grows to fit what it covers.
-	for _, n := range notes {
-		if n.first && !together {
-			continue // the first tone is not hidden
-		}
-		if !g.revealed() && !g.shown() {
-			x := n.x
-			if together {
-				x = firstX // the heads' own column, not one moved aside for a second
-			}
-			cover(x-ext, x+headWidth+ext)
-			continue
-		}
-		cover(n.x-ext, n.x+headWidth+ext)
-		sign := gamut.Tone{Accidental: n.accidental()}
-		if w := g.accidentalWidth(sign); w > 0 {
-			cover(n.x-w-n.shift, n.x)
-		}
-	}
-	g.bandL += (lo - pad - g.bandL) * min(1, look.FrameSeconds()*12)
-	g.bandR += (hi + pad - g.bandR) * min(1, look.FrameSeconds()*12)
-	if g.bandL == 0 && g.bandR == 0 || math.Abs(float64(g.bandL-(lo-pad))) > 400 {
-		g.bandL, g.bandR = lo-pad, hi+pad // the first frame: no sliding in from nothing
-	}
-	band := staffBand(g.bandL, g.bandR, staffY)
-	left, right, top, bottom := band.X, band.X+band.Width,
-		band.Y, band.Y+band.Height
-	if look.Touch && !look.Portrait() {
-		// lying down, the band reaches as far up and down as the answer
-		// panel beside it: the same gap to the header and to the dock
-		l := g.phoneLayoutNow()
-		zoom := l.staff.Height / (staffBlockBottom - staffBlockTop)
-		mid := float32(staffBlockTop+staffBlockBottom) / 2
-		fromCanvas := func(y float32) float32 { return mid + (y-(l.staff.Y+l.staff.Height/2))/zoom }
-		top, bottom = fromCanvas(l.panel.Y), fromCanvas(l.panel.Y+l.panel.Height)
-	}
-	band = rl.NewRectangle(left, top, right-left, bottom-top)
+	notes, _, headWidth := g.notesFrom(sb.x)
+	g.engraveNotes(wholeNote, notes, staffY)
+	// the band over the hidden tones (staffband.go) is drawn first, so
+	// the staff lines and the first note lie on top of it
+	band := g.bandRect(staffY)
 	{
 		// the band stays once the notes are shown: they lie on it
 		fill := look.Unknown
@@ -133,7 +70,6 @@ func (g *Game) drawStaff() {
 		}
 		drawStaffBand(band, fill)
 	}
-	g.bandCanvas = toCanvas(band)
 	// while the difference is played, each note glows in its colour as it sounds
 	g.glowNotes(notes, staffY, headWidth)
 	// A right name stays where it was typed, as the label of the note. It is
@@ -295,11 +231,18 @@ func (g *Game) besideRoom(col []staffNote, headWidth float32) float32 {
 	return headWidth + g.accidentalWidth(t) + units.StaffSpacesToPixels(0.6)
 }
 
+// accidentalGlyphs are the accidentals' names in the music font. Made
+// once: it is looked in many times a frame.
+var accidentalGlyphs = map[string]string{
+	"sharp": "accidentalSharp", "flat": "accidentalFlat",
+	"natural":     "accidentalNatural",
+	"doublesharp": "accidentalDoubleSharp",
+	"doubleflat":  "accidentalDoubleFlat",
+}
+
 // accidentalWidth is how much room a tone's accidental takes before its head.
 func (g *core) accidentalWidth(t gamut.Tone) float32 {
-	names := map[string]string{"sharp": "accidentalSharp", "flat": "accidentalFlat", "natural": "accidentalNatural",
-		"doublesharp": "accidentalDoubleSharp", "doubleflat": "accidentalDoubleFlat"}
-	if n, ok := names[t.Accidental]; ok {
+	if n, ok := accidentalGlyphs[t.Accidental]; ok {
 		return g.Engraver.GlyphWidth(n) + units.StaffSpacesToPixels(0.3)
 	}
 	return 0

@@ -117,7 +117,7 @@ func headTitleSize() float32 {
 	return titleSize
 }
 
-// How the page drawn last has its header (pages, screens.go).
+// How the page shown has its header (pages, screens.go); Tick sets them.
 var (
 	headerNoSubtitle bool // no room is kept for a line under the title
 	headerBig        bool // a menu page: the title is larger

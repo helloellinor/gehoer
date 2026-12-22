@@ -42,9 +42,10 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		}
 		w := g.WidthIn(g.TitleFont, text, size)
 		x := look.ScreenWidth/2 - w/2 + g.InkLeft(g.TitleFont, text, size)
-		y := g.board.flashY - g.CapHeight(g.TitleFont, size)/2
+		mid := g.boardLayoutNow().flashY
+		y := mid - g.CapHeight(g.TitleFont, size)/2
 		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.Color, big: true, slot: true},
-			rl.NewVector2(look.ScreenWidth/2, g.board.flashY))
+			rl.NewVector2(look.ScreenWidth/2, mid))
 		return
 	}
 	g.juice.pops = append(g.juice.pops, popup{text: text, x: cx, y: cy + st.Down, at: at, size: st.Size, color: st.Color, big: true})

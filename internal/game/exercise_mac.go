@@ -24,26 +24,33 @@ const (
 
 // editButton is the pencil at the start of the status row in free
 // practice: lit, a click on an answer switches it on or off, as a right
-// click does. Where it was last drawn (drawMacStatus).
+// click does.
 func (g *Game) editButton() control.Button {
 	if g.mode != modeFree {
 		return control.Button{}
 	}
-	return control.Button{Rect: macEditRect}
+	// the pencil is the row's first
+	return control.Button{Rect: pencilRect(g.macStatusLeft(),
+		g.macStatusMid())}
+}
+
+// pencilRect is what a click on the pencil may hit, when the pencil
+// begins at x with its middle at cy: a little more than is drawn.
+func pencilRect(x, cy float32) rl.Rectangle {
+	const side = 2*macGlyph + 16
+	return rl.NewRectangle(x-8, cy-side/2, side, side)
 }
 
 // The exercise screen's parts as the Mac draws them; exercise_touch.go has
 // the same functions for the phone, and drawExercise calls them.
 
 // drawExerciseFrame: the back button is drawn with the title
-// (escButton). While the layout is arranged, the buttons follow what is
-// dragged, and the flash spot is shown with a word as large as the
-// largest.
+// (escButton). While the layout is arranged, the flash spot is shown
+// with a word as large as the largest.
 func (g *Game) drawExerciseFrame(now float64) {
 	if !Arranging {
 		return
 	}
-	g.buttons = g.choiceButtons()
 	x, y, _ := g.flashSpot()
 	slot := func(p popup) bool { return p.slot }
 	if !slices.ContainsFunc(g.juice.pops, slot) {
@@ -74,33 +81,48 @@ func (g *Game) lessonTitle() string {
 // styleLabel names the mode button; a press goes on to the next.
 func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
-// drawExerciseHead draws the title up in the corner, where the back button
-// was, stepping down until it ends short of the status at the right; and
-// the status.
-func (g *Game) drawExerciseHead(title string, now float64) {
-	titleFont := g.TitleFont
-	left := float32(look.Margin)
-	room := look.ScreenWidth - look.Margin - left
+// titlePlace is where the title is written, and how large: up in the
+// corner, stepping down until it ends short of the status at the right.
+func (g *Game) titlePlace(title string) (x, y, size float32) {
+	f := g.TitleFont
+	x = look.Margin
+	room := look.ScreenWidth - look.Margin - x
 	if g.mode != modeListen {
-		room = g.macStatusLeft() - left - look.Pad
+		room = g.macStatusLeft() - x - look.Pad
 	}
 	// «Lytt» before the title, listening
 	bubble := func(size float32) float32 {
 		if g.mode != modeListen {
 			return 0
 		}
-		return g.listenBubbleWidth(titleFont, size)
+		return g.listenBubbleWidth(f, size)
 	}
-	size := float32(macExerciseTitle)
-	for size > 20 && bubble(size)+g.WidthIn(titleFont, title, size) > room {
+	size = macExerciseTitle
+	for size > 20 && bubble(size)+g.WidthIn(f, title, size) > room {
 		size--
 	}
-	y := macTitleY(titleFont, size)
+	return x + bubble(size), macTitleY(f, size), size
+}
+
+// titleMid is the middle of the title, where a new level's sparks fly
+// from.
+func (g *Game) titleMid() rl.Vector2 {
+	title := g.exerciseTitle()
+	x, y, size := g.titlePlace(title)
+	return rl.NewVector2(x+g.WidthIn(g.TitleFont, title, size)/2,
+		y+size*look.TextScale()/2)
+}
+
+// drawExerciseHead draws the title up in the corner, where the back button
+// was, and the status at the right.
+func (g *Game) drawExerciseHead(title string, now float64) {
+	titleFont := g.TitleFont
+	left, y, size := g.titlePlace(title)
+	// the back button keeps to the margin, under the bubble
+	const escX = look.Margin
 	if g.mode == modeListen {
-		g.listenBubble(left, y, titleFont, size)
+		g.listenBubble(escX, y, titleFont, size)
 	}
-	escX := left // the back button keeps to the margin, under the bubble
-	left += bubble(size)
 	// the block the layout tool moves: the title, and the room of a line
 	// under it
 	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
@@ -108,7 +130,6 @@ func (g *Game) drawExerciseHead(title string, now float64) {
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.WidthIn(titleFont, title, size)
-		g.blitz.titleMid = rl.NewVector2(left+tw/2, y+size*look.TextScale()/2)
 		g.TextIn(titleFont, title,
 			left-(g.WidthIn(titleFont, title, ls)-tw)/2,
 			y+(size-ls)*look.TextScale()/2, ls, ink)
@@ -149,13 +170,6 @@ func (g *Game) drawTimeBar(now float64) {
 	}
 }
 
-// listenBubbleWidth is the room the «Lytt» frame (listenBubble) takes,
-// with the gap after it.
-func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
-	_, _, w, _ := g.listenBubbleSize(f, size)
-	return w + g.CapHeight(f, size)*0.5
-}
-
 // translated draws what draw draws moved by d (the layout tool's moves).
 func translated(d rl.Vector2, draw func()) {
 	if d.X == 0 && d.Y == 0 {
@@ -171,10 +185,6 @@ func translated(d rl.Vector2, draw func()) {
 }
 
 // The Mac's status row on the exercise screen; its sizes are in mac.go.
-
-// macEditRect is where the pencil of free practice was last drawn
-// (editButton).
-var macEditRect rl.Rectangle
 
 type macItem struct {
 	w    float32
@@ -226,12 +236,9 @@ func (g *Game) macStatus(now float64) []macItem {
 		// the pencil, a glyph to press as the gear on the home
 		// screen: blue under the pointer and while editing
 		items = append(items, macItem{2 * r, func(x, cy float32) {
-			side := float32(2*r + 16)
-			macEditRect = rl.NewRectangle(x-8, cy-side/2,
-				side, side)
 			ink := look.Ink
 			over := rl.CheckCollisionPointRec(look.MousePos(),
-				macEditRect)
+				pencilRect(x, cy))
 			if g.editing || over {
 				ink = look.Blue
 			}
@@ -251,8 +258,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	const padX, padY = 12, 3 // no higher than the row
 	items = append(items, macItem{sw + 2*padX, func(x, cy float32) {
 		x += padX
-		// once a frame: it rolls up as it is drawn
-		shown := fmt.Sprint(g.rollScore())
+		shown := fmt.Sprint(g.shownScore())
 		// the number never grows nor changes colour, as on the phone
 		const f = float32(1)
 		note, beat := g.scoreNote(now)
@@ -290,11 +296,9 @@ func (g *Game) macStatus(now float64) []macItem {
 	}})
 	// the stars
 	stars := fmt.Sprint(g.Progress.Stars)
-	starsW := 2*r + 12 + g.WidthIn(g.DigitFont, stars, macDigits)
-	items = append(items, macItem{starsW, func(x, cy float32) {
+	items = append(items, macItem{g.macStarsWidth(), func(x, cy float32) {
 		f := swell(now-g.juice.starLandAt, 0.16)
-		macStarPos = rl.NewVector2(x+r, cy)
-		drawStarOf(x+r, cy, r*f, g.Progress.Stars)
+		material.DrawStarOf(x+r, cy, r*f, g.Progress.Stars)
 		num(stars, x+2*r+12, cy, 1, look.Ink)
 	}})
 	return items
@@ -309,18 +313,17 @@ func (g *Game) macStatusLeft() float32 {
 		w += it.w
 	}
 	w += macGap * float32(len(items)-1)
-	return look.ScreenWidth - look.Margin - w + nudges["mac/status"].X
+	return macStatusRight() - w
 }
 
 // drawMacStatus draws the status row, its middle level with the middle of
 // the title's capitals.
 func (g *Game) drawMacStatus(now float64) {
-	cy := look.Margin + g.CapHeight(g.TitleFont, macExerciseTitle)/2
-	x := g.macStatusLeft()
-	nx := nudges["mac/status"].X
-	d := moved("status", rl.NewRectangle(x-nx, cy-24,
-		look.ScreenWidth-look.Margin-x+nx, 48))
-	cy += d.Y
+	x, cy := g.macStatusLeft(), g.macStatusMid()
+	// known to the layout tool as it lies before the move
+	n := nudges["mac/status"]
+	moved("status", rl.NewRectangle(x-n.X, cy-n.Y-24,
+		macStatusRight()-x, 48))
 	for _, it := range g.macStatus(now) {
 		it.draw(x, cy)
 		x += it.w + macGap

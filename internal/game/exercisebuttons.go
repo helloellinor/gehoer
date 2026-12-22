@@ -23,17 +23,13 @@ func (g *Game) macColumns() int {
 		return 4
 	}
 	key := fmt.Sprint(g.kind, g.lesson.Choices, g.Tongue.Name)
-	if key == colsKey {
-		return colsWas // asked many times a frame: worked out once a lesson
+	if key != g.columnsFor {
+		// asked many times a frame: worked out once a lesson, when the
+		// answers are laid out, so never in the midst of drawing
+		g.columnsFor, g.columns = key, g.macColumnsNow()
 	}
-	colsKey, colsWas = key, g.macColumnsNow()
-	return colsWas
+	return g.columns
 }
-
-var (
-	colsKey string
-	colsWas int
-)
 
 func (g *Game) macColumnsNow() int {
 	n := len(g.lesson.Choices)

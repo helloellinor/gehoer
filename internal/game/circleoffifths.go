@@ -177,9 +177,6 @@ func (g *Game) placeCircle(out []control.Button) {
 // the way home is on the keys (Sak 152): there the sound began. When
 // home is an answer too, it has a ring of gold.
 func (g *Game) drawCircleBoard() {
-	// the answers on their places as the screen is now: when they
-	// were laid out, its measures were not yet final
-	g.placeCircle(g.buttons)
 	g.drawCircleGlow()
 	major, minor := g.Tongue.CircleNames()
 	taken := map[[2]int]bool{}
@@ -281,7 +278,7 @@ func (g *Game) PreviewGroup(i int) {
 func (g *Game) PreviewCircle(answered bool) {
 	// the staff's band in its place at once, not on its way from where
 	// the screen drawn before left it: from this far off it does not
-	// slide (drawStaff)
+	// slide (slideBand)
 	g.bandL, g.bandR = -1e4, -1e4
 	for p, prog := range g.Programs {
 		if prog.Circle {

@@ -11,17 +11,32 @@ import (
 // The score chip: the score, rolling up, and the note beside it whose
 // flags and metal show the combo.
 
-// rollScore moves the drawn score towards the real one.
-func (g *Game) rollScore() int {
+// rollScore moves the score as shown towards the real one, by a frame.
+func (g *Game) rollScore() {
 	j := &g.juice
 	// the more luck, the quicker it rolls
 	speed := 9 + 4*float32(j.chipLevel)
 	gap := float32(j.score) - j.shown
-	j.shown += gap * min(1, look.FrameSeconds()*speed)
+	j.shown += gap * glide(speed)
 	if math.Abs(float64(float32(j.score)-j.shown)) < 0.5 {
 		j.shown = float32(j.score)
 	}
-	return int(j.shown + 0.5)
+}
+
+// shownScore is the score as the chip shows it now, on its way up.
+func (g *Game) shownScore() int { return int(g.juice.shown + 0.5) }
+
+// tickCombo notes when the combo grew or broke since the last frame.
+func (g *Game) tickCombo(now float64) {
+	j := &g.juice
+	c := g.comboTier()
+	switch {
+	case c > j.comboSeen:
+		j.comboAt = now
+	case c < j.comboSeen:
+		j.comboLostAt = now
+	}
+	j.comboSeen = c
 }
 
 // The phone's score chip itself is in scorechip_touch.go; the Mac sets
@@ -35,13 +50,6 @@ func (g *Game) rollScore() int {
 func (g *Game) scoreNote(now float64) (key material.SugarKey, f float32) {
 	j := &g.juice
 	c := g.comboTier()
-	switch {
-	case c > j.comboSeen:
-		j.comboAt = now
-	case c < j.comboSeen:
-		j.comboLostAt = now
-	}
-	j.comboSeen = c
 	key = material.SugarKey{Colour: comboColour(c), Filled: true,
 		Note: true}
 	key.Flags = min(c-1, 4)

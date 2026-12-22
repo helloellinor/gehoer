@@ -21,11 +21,8 @@ func (g *Game) Draw() {
 	look.Shake = g.shakeOffset(look.Seconds())
 	look.Shake.Y += g.joltOffset(look.Seconds()).Y // a jackpot's jump
 	// the screen's own part (screens.go)
-	p := pages[g.Screen]
-	headerBig = look.Touch && p.big
-	headerNoSubtitle = look.Touch && p.noSubtitle
 	look.BeginView()
-	p.draw(g)
+	pages[g.Screen].draw(g)
 	g.drawJuice(look.Seconds()) // over the piano too
 	if Arranging {
 		g.drawArrange()
@@ -55,12 +52,7 @@ func (g *Game) drawExercise() {
 
 	// the title alone: no line under it (the buttons, the chips and the
 	// sound say what there is to do)
-	title := g.lessonTitle()
-	if g.mode == modeBlitz {
-		// the game's title is its level
-		title = fmt.Sprintf("Nivå %d", g.blitz.level+1)
-	}
-	g.drawExerciseHead(title, now)
+	g.drawExerciseHead(g.exerciseTitle(), now)
 
 	g.drawStaff()
 	if g.circle() {
@@ -140,6 +132,22 @@ func (g *Game) drawExercise() {
 		mode.Label = g.styleLabel()
 		control.Draw(g, mode, look.ButtonFill, look.Ink, true)
 	}
+}
+
+// exerciseTitle is the title over the exercise: the lesson's, or in the
+// game its level.
+func (g *Game) exerciseTitle() string {
+	if g.mode == modeBlitz {
+		return fmt.Sprintf("Nivå %d", g.blitz.level+1)
+	}
+	return g.lessonTitle()
+}
+
+// listenBubbleWidth is the room the «Lytt» frame before the title
+// (listenBubble) takes, with the gap after it.
+func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
+	_, _, w, _ := g.listenBubbleSize(f, size)
+	return w + g.CapHeight(f, size)*0.5
 }
 
 func (g *Game) drawResult() { g.drawLessonBoard() }

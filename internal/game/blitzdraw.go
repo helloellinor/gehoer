@@ -87,13 +87,9 @@ func gameOverButtons() (again, home control.Button) {
 func (g *Game) drawGameOver() {
 	b := &g.blitz
 	again, home := gameOverButtons()
-	lines := []string{"Ein gong til?"}
-	if !g.juice.record {
-		lines = []string{"Godt forsøk!", "Ein gong til?"}
-	}
 	g.drawBoard("", []boardStat{{fmt.Sprint(b.level + 1), "nivå"}, {fmt.Sprint(b.rights), "rette"}, {fmt.Sprint(g.board.bestRun), "lengste kombo"}},
 		func(cx, y float32, now float64) { g.drawCollection(cx, y, 11, b.fresh, now) },
-		lines, again.Rect.Y, func() { g.drawEndButtons(again, home, true) })
+		func() { g.drawEndButtons(again, home, true) })
 }
 
 // updateGameOver starts a new run on the first key or tap.

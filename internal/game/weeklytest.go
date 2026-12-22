@@ -8,8 +8,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Vekeprøve: once a week the first gjentaking begins with a test, like an
@@ -44,9 +42,8 @@ type weeklyTest struct {
 	last    drill.WeeklyTest
 	hadLast bool
 	// the answers page: the row lit by a ball tapped on the board (-1
-	// none), and where the board drew its balls
-	lit    int
-	pipsAt rl.Vector2
+	// none)
+	lit int
 }
 
 // weeklyTestShapes are the intervals the test asks: every interval with

@@ -81,7 +81,7 @@ type juice struct {
 	joltAt    float64 // when a jackpot came: the picture jumps up
 	gainLevel int     // the luck of the points being gained: their mood
 	chipLevel int     // the mood of the last points, for the score chip
-	// the combo when last drawn: to see it grow or break
+	// the combo a frame ago (tickCombo): to see it grow or break
 	comboSeen   int
 	comboAt     float64 // when the combo last grew: its pill beats
 	comboLostAt float64 // when a wrong answer broke it: the note goes red
@@ -214,7 +214,7 @@ func (g *Game) starCentre() (float32, float32) {
 		r := g.starChipRect(headerLayoutFor(g.mode == modeFree).stars)
 		return r.X + r.Width/2, r.Y + r.Height/2
 	}
-	return macStarPos.X, macStarPos.Y
+	return g.macStarCentre()
 }
 
 // swell is how much larger something is drawn a moment after it happened:
