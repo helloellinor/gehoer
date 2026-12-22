@@ -27,7 +27,8 @@ var DigitFontPath = fontDir + "Ndot-57.otf"
 
 // The rhythm tempo the player may set on the rhythm screen, beats a
 // minute: from RhythmBpmMin to RhythmBpmMax, RhythmBpmStep a press.
-// Each stage starts at its own tempo (drill.Rstage.Bpm), 56 to 80.
+// Each stage starts at its own tempo (drill.RhythmStage.Bpm), 56 to
+// 80.
 const (
 	RhythmBpmMin  = 40
 	RhythmBpmMax  = 120

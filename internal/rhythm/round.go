@@ -38,7 +38,7 @@ type cue struct {
 // round is the rhythm exercise as it runs.
 type round struct {
 	p, n         int // program and lesson; p < 0: free practice
-	stage        drill.Rstage
+	stage        drill.RhythmStage
 	step         int
 	beat         float64 // seconds a beat lasts
 	total        int     // questions; 0: endless
@@ -140,7 +140,7 @@ func (p *Page) Start(program, lesson int, listen bool) {
 	p.Voice.Hush()
 	p.Player.Stop()
 	// free practice: every duple cell, read
-	free := drill.Rstage{Bpm: 80, Cells: []int{drill.CellTa,
+	free := drill.RhythmStage{Bpm: 80, Cells: []int{drill.CellTa,
 		drill.CellTaka, drill.CellTiki, drill.CellTaa,
 		drill.CellTaaKa, drill.CellPause, drill.CellTieTaka}}
 	r := round{p: program, n: lesson, stage: free,
@@ -181,7 +181,7 @@ func (p *Page) nextRhythm() {
 func (r *round) setLines() {
 	for h := range r.bars {
 		r.onsets[h] = drill.BarOnsets(r.bars[h])
-		r.durs[h] = drill.BarDurs(r.bars[h])
+		r.durs[h] = drill.BarDurations(r.bars[h])
 	}
 	r.played, r.changed = r.bars, -1
 	if r.step != drill.StepCorrect {

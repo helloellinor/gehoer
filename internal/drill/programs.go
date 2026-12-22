@@ -242,7 +242,7 @@ type Program struct {
 	// Circle: a degree program whose second cadence is in a
 	// neighbour key on the circle of fifths (circleoffifths.go)
 	Circle bool
-	Stage  int // rhythm: index into rhythmStages (rhythm.go)
+	Stage  int // rhythm: index into RhythmStages (rhythm.go)
 	// Signs: the circle's lessons that are read, not heard, by number
 	Signs map[int]bool
 	// Silent: the notes are shown and read, nothing sounds until the
