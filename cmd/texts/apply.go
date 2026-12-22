@@ -84,9 +84,14 @@ func apply() error {
 	}
 
 	// what the file has that the code no longer does, kept at its end
+	// till -prune takes it out
 	unused := 0
 	for _, e := range file {
 		if !used[place{group(e.section), e.key}] {
+			leftover = append(leftover, e.key)
+			if pruning {
+				continue
+			}
 			if !strings.HasPrefix(e.section, "unused (") {
 				e.section = "unused (" + e.section + ")"
 			}

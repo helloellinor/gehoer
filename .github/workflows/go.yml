@@ -151,6 +151,38 @@ jobs:
         javac -source 11 -target 11 -nowarn -cp "$JAR" \
           -d "$RUNNER_TEMP/classes" android/java/no/gehoer/*.java
 
+  # The Mac's own files (_darwin.go, newversion_mac.go), which no job on
+  # Linux reads: built and vetted, no tests.
+  #
+  # This job is free because the repository is public: GitHub's standard
+  # runners, the Mac's too, cost nothing there. In a private one a
+  # Mac's minute costs about ten times a Linux one's, so the job is
+  # skipped if the repository becomes private. To run it all the same,
+  # take the if line away. Labels that end in -large or -xlarge always
+  # cost.
+  #
+  # The version is named, so a new macOS does not come unseen. GitHub
+  # drops each after some years; then name a newer one here.
+  mac:
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    - name: Build on the Mac
+      run: go build ./...
+
+    - name: Vet on the Mac
+      run: go vet ./...
+
   # static checks (.golangci.yml), once for each build CI vets above
   lint:
     runs-on: ubuntu-latest

@@ -11,8 +11,12 @@
 // Run from the project folder, after rewriting a text or adding one
 // to the code: go run ./cmd/texts -apply
 //
+// A text the code no longer has is kept at the end of the file, so what
+// was written of it can be moved to the text that took its place. Then:
+// go run ./cmd/texts -prune, which takes such texts out.
+//
 // go run ./cmd/texts -check writes nothing, and fails when -apply
-// would change a file (the tests in CI run it).
+// would change a file or -prune would take a text out (CI runs it).
 package main
 
 import (
@@ -233,11 +237,40 @@ func save(path string, data []byte) error {
 	return nil
 }
 
+// pruning is set by -prune: the texts the code no longer has are taken
+// out of localization.txt instead of kept at its end. leftover is their
+// keys, whether they are taken out or not.
+var (
+	pruning  bool
+	leftover []string
+)
+
 func main() {
-	checking = len(os.Args) > 1 && os.Args[1] == "-check"
+	if len(os.Args) > 1 {
+		checking = os.Args[1] == "-check"
+		pruning = os.Args[1] == "-prune"
+	}
 	if err := apply(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+	if pruning {
+		for _, s := range leftover {
+			fmt.Fprintln(os.Stderr, "  removed:", s)
+		}
+	}
+	// scripts/publish-test.sh knows the two faults by «out of step» and
+	// «left over», and tells of the first one first: -prune before
+	// -apply would lose the bokmål and English of a text only reworded
+	if checking && len(leftover) > 0 {
+		fmt.Fprintln(os.Stderr, "texts left over, not in the code;")
+		fmt.Fprintln(os.Stderr, "run: go run ./cmd/texts -prune")
+		for _, s := range leftover {
+			fmt.Fprintln(os.Stderr, "  not used:", s)
+		}
+		if len(stale) == 0 {
+			os.Exit(1)
+		}
 	}
 	if len(stale) > 0 {
 		fmt.Fprintln(os.Stderr, "texts out of step with the code;")
