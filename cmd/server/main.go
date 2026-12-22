@@ -29,6 +29,8 @@
 //	POST /gehoer-lagring/funnel       a session's events, anonymous
 //	                                  (funnel.go; Gehørsanalyse counts
 //	                                  them on its page, «Fråfall»)
+//	GET  /gehoer-lagring/pakka        the version of packed logs read here,
+//	                                  or 0 (packed.go)
 //	GET  /gehoer-lagring/             "ok", for Tilstand
 //
 // The studio's reader signs in through utfordring, registrer, logg-inn,
@@ -169,6 +171,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.putGuest(w, r, strings.TrimPrefix(path, "gjest/"))
 	case path == "funnel" && r.Method == http.MethodPost:
 		s.putFunnel(w, r)
+	case path == "pakka" && r.Method == http.MethodGet:
+		s.packedLogs(w)
 	case s.classRoutes(w, r, path):
 	default:
 		http.Error(w, "unknown", http.StatusNotFound)

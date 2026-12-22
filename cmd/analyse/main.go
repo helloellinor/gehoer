@@ -21,6 +21,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"gehoer/internal/files"
 )
 
 //go:embed side.html
@@ -173,6 +175,13 @@ func tenar(l *Lager, adresse string) {
 
 	mux := http.NewServeMux()
 	mux.Handle("GET /hus/", http.FileServerFS(hus))
+
+	// GET /pakka: the version of packed logs read here. The server asks
+	// before it lets any browser pack (cmd/server/packed.go).
+	mux.HandleFunc("GET /pakka",
+		func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprintln(w, files.PackedVersion)
+		})
 
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		spelar := r.URL.Query().Get("spelar")

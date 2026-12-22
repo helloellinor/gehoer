@@ -37,9 +37,11 @@ import (
 // Everyone who reads a log goes through LogLines, which gives the lines
 // back letter for letter, packed or not.
 
+// PackedVersion is the version of packed logs written and read here.
+const PackedVersion = "1"
+
 const (
-	packedName    = "gehoer-packed/"
-	packedVersion = "1"
+	packedName = "gehoer-packed/"
 	// maxUnpacked is the most that is unpacked of one log, so that a
 	// small file made with ill will can't fill the memory. A line costs
 	// its length and lineCost: some 290 000 answers.
@@ -86,7 +88,7 @@ func pack(lines string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	packed := strings.Join([]string{packedName + packedVersion,
+	packed := strings.Join([]string{packedName + PackedVersion,
 		strconv.Itoa(len(lines)), checksum([]byte(lines)),
 		base64.RawStdEncoding.EncodeToString(b.Bytes())}, " ")
 	return packed, len(packed) < len(lines)
@@ -95,7 +97,7 @@ func pack(lines string) (string, bool) {
 // unpack is the lines of a packed piece, just as they were, or an error.
 func unpack(line string) (string, error) {
 	version, rest, _ := strings.Cut(line[len(packedName):], " ")
-	if version != packedVersion {
+	if version != PackedVersion {
 		if n, err := strconv.Atoi(version); err != nil || n < 1 {
 			return "", errPackedDamaged
 		}
