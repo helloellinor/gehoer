@@ -82,9 +82,13 @@ func BeginView() {
 	rl.BeginMode2D(ViewCamera())
 }
 
+// Pointer is where the mouse or finger is in the window. cmd/preview
+// holds it still, so no button lights up in a picture by chance.
+var Pointer = func() rl.Vector2 { return rl.GetMousePosition() }
+
 // MousePos is the pointer (or finger) position on the canvas.
 func MousePos() rl.Vector2 {
-	p := rl.GetMousePosition()
+	p := Pointer()
 	p = rl.NewVector2(p.X*PointScale(), p.Y*PointScale())
 	scale, offset := ViewScale()
 	return rl.NewVector2((p.X-offset.X)/scale, (p.Y-offset.Y)/scale)

@@ -2,7 +2,12 @@
 // screen by screen. A change that is only a move of code must give the
 // same pictures as before it, to the pixel.
 //
-//	go run ./cmd/previewcompare <before> <after>
+//	go run ./cmd/previewcompare <before> <after> [side-by-side]
+//
+// Given a third folder, it saves there a picture of each screen that
+// differs: before to the left, after to the right, with a red frame round
+// what is not the same. scripts/preview-diff.sh makes the two folders and
+// runs this.
 //
 // Each screen gets a line: identical, or how many pixels differ and the
 // area they lie within. The exit code is 0 when all are identical, 1
@@ -16,6 +21,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"io"
 	"os"
@@ -25,12 +31,16 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 3 {
+	if len(os.Args) != 3 && len(os.Args) != 4 {
 		fmt.Fprintln(os.Stderr,
-			"usage: previewcompare <before> <after>")
+			"usage: previewcompare <before> <after> [side-by-side]")
 		os.Exit(2)
 	}
-	same, err := compareFolders(os.Stdout, os.Args[1], os.Args[2])
+	beside := ""
+	if len(os.Args) == 4 {
+		beside = os.Args[3]
+	}
+	same, err := compareFolders(os.Stdout, os.Args[1], os.Args[2], beside)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "previewcompare:", err)
 		os.Exit(2)
@@ -42,8 +52,11 @@ func main() {
 
 // compareFolders writes a line to w for every picture in either folder,
 // then a sum, and tells whether all of them were identical. Taking an
-// io.Writer rather than printing lets the test read the report.
-func compareFolders(w io.Writer, before, after string) (bool, error) {
+// io.Writer rather than printing lets the test read the report. The
+// screens that differ are saved side by side in the folder beside, unless
+// it is "".
+func compareFolders(w io.Writer, before, after, beside string) (bool,
+	error) {
 	old, err := pictureNames(before)
 	if err != nil {
 		return false, err
@@ -69,7 +82,8 @@ func compareFolders(w io.Writer, before, after string) (bool, error) {
 			verdict = "only in " + after
 		default:
 			d, err := compareFiles(filepath.Join(before, name),
-				filepath.Join(after, name))
+				filepath.Join(after, name),
+				beside, name)
 			if err != nil {
 				return false, err
 			}
@@ -122,8 +136,10 @@ func (d difference) String() string {
 }
 
 // compareFiles compares two picture files. Files with the same bytes
-// hold the same picture, so only the others are unpacked.
-func compareFiles(before, after string) (difference, error) {
+// hold the same picture, so only the others are unpacked. When the
+// pictures differ they are saved as beside/name, unless beside is "".
+func compareFiles(before, after, beside, name string) (difference,
+	error) {
 	a, err := os.ReadFile(before)
 	if err != nil {
 		return difference{}, err
@@ -143,7 +159,12 @@ func compareFiles(before, after string) (difference, error) {
 	if err != nil {
 		return difference{}, fmt.Errorf("%s: %w", after, err)
 	}
-	return comparePictures(old, now), nil
+	d := comparePictures(old, now)
+	if beside != "" && d != (difference{}) {
+		err = savePicture(filepath.Join(beside, name),
+			sideBySide(old, now, d.area))
+	}
+	return d, err
 }
 
 // comparePictures counts the pixels that differ, however little, and
@@ -174,4 +195,53 @@ func comparePictures(old, now image.Image) difference {
 // alike.
 func pixel(m image.Image, x, y int) color.NRGBA {
 	return color.NRGBAModel.Convert(m.At(x, y)).(color.NRGBA)
+}
+
+// sideBySide lays two pictures beside each other, with a red frame round
+// area in both.
+func sideBySide(old, now image.Image, area image.Rectangle) image.Image {
+	const gap = 40
+	a, b := old.Bounds().Size(), now.Bounds().Size()
+	m := image.NewNRGBA(image.Rect(0, 0, a.X+gap+b.X, max(a.Y, b.Y)))
+	grey := image.NewUniform(color.Gray{Y: 128})
+	draw.Draw(m, m.Bounds(), grey, image.Point{}, draw.Src)
+	for _, side := range []struct {
+		picture image.Image
+		at      image.Point // its top left corner
+	}{{old, image.Point{}}, {now, image.Pt(a.X+gap, 0)}} {
+		r := side.picture.Bounds()
+		draw.Draw(m, r.Sub(r.Min).Add(side.at), side.picture, r.Min,
+			draw.Over)
+		if !area.Empty() {
+			drawFrame(m, area.Add(side.at))
+		}
+	}
+	return m
+}
+
+// drawFrame draws a red frame just outside r.
+func drawFrame(m draw.Image, r image.Rectangle) {
+	const thick = 4
+	red := image.NewUniform(color.NRGBA{R: 255, A: 255})
+	o := r.Inset(-thick) // a negative inset makes it larger
+	for _, bar := range []image.Rectangle{
+		image.Rect(o.Min.X, o.Min.Y, o.Max.X, r.Min.Y), // above
+		image.Rect(o.Min.X, r.Max.Y, o.Max.X, o.Max.Y), // below
+		image.Rect(o.Min.X, r.Min.Y, r.Min.X, r.Max.Y), // left
+		image.Rect(r.Max.X, r.Min.Y, o.Max.X, r.Max.Y), // right
+	} {
+		draw.Draw(m, bar, red, image.Point{}, draw.Src)
+	}
+}
+
+// savePicture writes m as a PNG file, making its folder if need be.
+func savePicture(file string, m image.Image) error {
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
+		return err
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, m); err != nil {
+		return err
+	}
+	return os.WriteFile(file, buf.Bytes(), 0o644)
 }

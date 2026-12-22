@@ -326,7 +326,8 @@ The routes are listed at the top of `main.go` and `classes.go`.
                   brought in as it was, its names still Norwegian
     layouttool    the layout tool's window
     preview       draws every screen to a picture, with no window shown
-    previewcompare   compares two folders of those pictures (below)
+    previewcompare   compares two folders of those pictures;
+                  scripts/preview-diff.sh runs both (below)
     icon          the app's icon
     chipicons     the chips' glyphs and comparison sheets
     metalcompare  metal by the CPU beside metal by the graphics card
@@ -338,33 +339,32 @@ The routes are listed at the top of `main.go` and `classes.go`.
 
 ## Proving that a refactor changed nothing on screen
 
-`cmd/preview` gives the same pictures, byte for byte, each time it is
-run on the same code. So draw the screens before the change and after
-it, and compare. Before:
+    scripts/preview-diff.sh origin/main
 
-    mkdir -p build/before build/after
-    go run ./cmd/preview build/before mac
-    go run -tags touch ./cmd/preview build/before
-    go run -tags touch ./cmd/preview build/before upright
+draws every screen `cmd/preview` has with the code of the commit
+named and with the code as it stands here, in all three layouts, light
+and dark, and compares them (`cmd/previewcompare`). When nothing has
+changed it says so and exits 0. When something has, it exits 1, says
+of each screen how many pixels differ and where, and lays before and
+after side by side in `build/preview-diff/side-by-side`.
 
-After the change, the same three into `build/after`, and then
-
-    go run ./cmd/previewcompare build/before build/after
-
-It says of each screen that it is identical, or how many pixels differ
-and where, and fails if any does. The three layouts have names of
-their own, so one folder holds them all.
-
-- Take both sets on the same Mac and display, with the same fonts and
-  the same `assets/baked`.
+- The display must be awake: raylib opens no window without one, not
+  even a hidden one. cmd/preview and the tests of internal/game that
+  open a window say so and stop.
+- The commit must be f2958ca or later; before that, two runs of the
+  same code gave different pictures.
+- Both sides are drawn with the fonts and the `assets/baked` that lie
+  here. With none baked the pictures are worked out, which gives
+  slightly different ones, but the same on both sides.
 - The questions come from one row of random numbers. A change that
   draws one more or one less changes every question after it.
-- It proves only the screens and states cmd/preview draws. Sound,
-  input and what moves are not in it.
+- It proves only the screens and states in `cmd/preview/shots.go`.
+  Sound, input and what moves are not in it.
 
 A new screen must take its time from `look.Seconds` and `drill.Now`,
-and its worked-out pictures from `look.BakedLater`: cmd/preview holds
-those still (`look.WaitForPictures`), and nothing else.
+the pointer from `look.Pointer` (as `look.MousePos` does), and its
+worked-out pictures from `look.BakedLater`: those are what cmd/preview
+holds still.
 
 ## The texts the player sees
 
