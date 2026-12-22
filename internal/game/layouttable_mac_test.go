@@ -2,6 +2,8 @@
 
 package game
 
+import "gehoer/internal/look"
+
 // homePart and exercisePart are parts of those screens the layout tool can
 // move: none on the Mac's home.
 const homePart, exercisePart = "", "piano"
@@ -15,7 +17,8 @@ func (tb *table) header() {
 	tb.rect("esc", tb.g.escButton().Rect)
 	tb.rect("menu's room", menuFrame{&tb.g.core}.Area())
 	tb.nums("menu's title and esc", macTitleY(tb.g.TitleFont,
-		macMenuTitle), macMenuEscY(tb.g.TitleFont))
+		macMenuTitle, look.TextScale()),
+		escUnder(tb.g.CapHeight(tb.g.TitleFont, macMenuTitle)).Y)
 }
 
 // exerciseOwn writes down what stands between the title and the control

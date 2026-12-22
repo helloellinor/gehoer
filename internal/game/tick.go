@@ -31,6 +31,7 @@ func (g *Game) Tick() {
 	if !look.Touch {
 		g.settleStaff()
 	}
+	g.settleHead()
 	// last, so what this frame has set off is there
 	g.juice.tick(look.Seconds())
 }

@@ -3,6 +3,8 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // core is what every screen shares: the kit, what is saved, and where
@@ -19,6 +21,10 @@ type core struct {
 	// mastery: every answer to each shape, for the medals (medals.go),
 	// by drill.MedalKey
 	mastery map[string]*drill.Mastery
+
+	// esc is the Mac's small back button, under the title; empty where
+	// there is none (settleHead)
+	esc rl.Rectangle
 }
 
 // wire gives the pages the state they share. Every Game needs it once.

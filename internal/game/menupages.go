@@ -14,11 +14,6 @@ import (
 // bridges from the table of screens (screens.go) to each page. Where a
 // page leads when pressed stays here in game.
 
-// macRowTop is where a menu page's content begins on the Mac: under
-// the title, its line and the back button. The lists scroll from
-// there.
-const macRowTop = 202
-
 // menuFrame is the frame of a menu page, as the menu pages
 // (menus.Frame) and the rhythm page (rhythm.Frame) ask for it: the
 // room under the title, the title and the way back, and the keys.
@@ -30,22 +25,11 @@ func (f menuFrame) Area() rl.Rectangle {
 	if look.Touch {
 		return menuArea()
 	}
-	return rl.NewRectangle(look.Margin, macRowTop,
-		look.ScreenWidth-2*look.Margin,
-		look.ScreenHeight-macRowTop-look.Margin)
+	return macRoom(canvasNow(), look.Margin)
 }
 
-// DrawHeader draws the title: on a phone in the menu's header, with
-// its back button; on the Mac in the top left, the esc button under.
-func (f menuFrame) DrawHeader(title string) {
-	if look.Touch {
-		f.drawMenuHeader(title)
-		return
-	}
-	ty := macTitleY(f.TitleFont, macMenuTitle)
-	f.Title(title, look.Margin, ty, macMenuTitle, look.Ink)
-	f.drawEscUnder(look.Margin, macMenuEscY(f.TitleFont))
-}
+// DrawHeader draws the title and the way back (drawPageHeader).
+func (f menuFrame) DrawHeader(title string) { f.drawPageHeader(title) }
 
 // BackPressed reports whether the way back is asked.
 func (f menuFrame) BackPressed() bool { return f.backPressed() }

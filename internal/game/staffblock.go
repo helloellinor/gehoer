@@ -22,9 +22,6 @@ type staffBlock struct {
 	done         func() // restore the camera; defer it
 }
 
-// staffBlockMid is the middle of the staff block, in its own measures.
-const staffBlockMid = float32(staffBlockTop+staffBlockBottom) / 2
-
 // staffBlockAt is where a staff width long stands: on the Mac in the
 // staff's room (macStaff), on a phone zoomed to fill area (layStaff).
 func (g *Game) staffBlockAt(width float32, area rl.Rectangle) staffBlock {

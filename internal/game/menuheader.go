@@ -8,9 +8,16 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// drawMenuHeader draws the top panel of a menu on a phone: the back button
-// and the title.
-func (g *core) drawMenuHeader(title string) {
+// drawPageHeader draws the title of a page behind home, and the way back:
+// on a phone in a panel along the top, with the back button; on the Mac in
+// the top left, the esc button under.
+func (g *core) drawPageHeader(title string) {
+	if !look.Touch {
+		g.Title(title, look.Margin, macTitleY(g.TitleFont,
+			macMenuTitle, look.TextScale()), macMenuTitle, look.Ink)
+		g.drawEsc()
+		return
+	}
 	h := layMenuHeader(canvasNow(), headerOf(g.Screen))
 	look.DrawShape(h.panel, h.corners, material.HeadColour())
 	b := backButton
@@ -36,40 +43,16 @@ func menuArea() rl.Rectangle {
 	return c.menuRoom(h.bottom() + look.Pad)
 }
 
-// The Mac has no back button (Escape goes back): a page's title stands up
-// in the top left corner, its capitals as far down from the top as the
-// margin is in from the left.
-// Larger since the back button came closer (Sak 98).
-const macExerciseTitle = 46
-
-// macMenuTitle is a major third over the exercise title: 57.96
-const macMenuTitle = macExerciseTitle * look.MajorThird
-
-// macTitleY is where to draw a title of the given size so its capitals
-// begin at the margin.
-func macTitleY(f rl.Font, size float32) float32 {
-	return look.Margin - float32(rl.GetGlyphInfo(f, 'H').OffsetY)*size*look.TextScale()/float32(f.BaseSize)
+// escButton is the Mac's small back button under a title, where Tick put it
+// (settleHead), with its key, esc, in its corner, as the other buttons show
+// theirs: not everyone knows Escape goes back. A press on it is taken as
+// Escape (backPressed). A screen without one has it empty, and so has the
+// phone, whose back button is in the header.
+func (g *core) escButton() control.Button {
+	return control.Button{Rect: g.esc, Label: "‹", Key: "esc"}
 }
 
-// macMenuEscY is where a Mac menu page's back button stands: escGap
-// under the title's capitals, the same on every page.
-func macMenuEscY(f rl.Font) float32 {
-	capH := rl.GetGlyphAtlasRec(f, 'H').Height * macMenuTitle *
-		look.TextScale() / float32(f.BaseSize)
-	return look.Margin + capH + escGap
-}
-
-// escGap is the air between the ink above the back button and its top.
-const escGap = 16
-
-// escH is the height of the Mac's small back button.
-const escH = escGap * look.MajorTenth // a third over the octave: 40.3
-
-// drawEscUnder draws the Mac's small back button at x, y, under a title
-// and its line, with its key, esc, in its corner: not everyone knows
-// Escape goes back. A press on it is taken as Escape (escButton).
-func (g *core) drawEscUnder(x, y float32) {
-	g.EscRect = rl.NewRectangle(x, y, 90, escH)
-	control.Draw(g, control.Button{Rect: g.EscRect, Label: "‹", Key: "esc"},
-		look.ButtonFill, look.Ink, true)
+// drawEsc draws the Mac's small back button.
+func (g *core) drawEsc() {
+	control.Draw(g, g.escButton(), look.ButtonFill, look.Ink, true)
 }

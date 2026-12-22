@@ -91,7 +91,7 @@ func layoutFollowsWindow() string {
 // out with nothing kept, and says how they differ, or "".
 func keptIsRight(g *Game) string {
 	kept, cols := places(g.buttons), g.macLayoutNow().cols
-	g.phone, g.mac, g.widest = phoneKept{}, macKept{}, widestKept{}
+	g.layouts = layouts{}
 	if want := g.macLayoutNow().cols; cols != want {
 		return fmt.Sprintf("%d columns, want %d", cols, want)
 	}

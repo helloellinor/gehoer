@@ -13,8 +13,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/kit"
 	"gehoer/internal/voice"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // State is what every screen shares: the kit, what is saved, and where
@@ -46,8 +44,6 @@ type State struct {
 	// AtPerformance tells whether the Yting home is open, with
 	// Samling and Tal as cards.
 	AtPerformance bool
-	// EscRect is the Mac's back button, under the title.
-	EscRect rl.Rectangle
 
 	// Voice is the voice that reads out the big moments.
 	Voice voice.Voice

@@ -45,8 +45,6 @@ var drawMay = map[string]string{
 	"logoHalo":      "the glow behind it, the same",
 	"homePage.snap": "the home cards' layout, kept while it is right",
 	"Cards":         "how many cards are due, counted once and kept",
-	// to be moved by a later part of the restructuring
-	"EscRect": "PR 20, layout",
 }
 
 // scene is a stretch of the game to be watched: how it is set up, and

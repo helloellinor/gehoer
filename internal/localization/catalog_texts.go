@@ -440,6 +440,22 @@ var catalog = []wholeText{
 		en:  "Fetching …",
 	},
 
+	// ---- pagelayout.go ----
+
+	{
+		key: "Halvt steg",
+		nn:  "Halvt steg",
+		nb:  "Halvt steg",
+		en:  "Half step",
+	},
+
+	{
+		key: "Heilt steg",
+		nn:  "Heilt steg",
+		nb:  "Helt steg",
+		en:  "Whole step",
+	},
+
 	// ---- playback.go ----
 
 	{
@@ -2251,21 +2267,5 @@ var catalog = []wholeText{
 		nn:  "ærs",
 		nb:  "ærs",
 		en:  "ærs",
-	},
-
-	// ---- wholehalfsteps.go ----
-
-	{
-		key: "Halvt steg",
-		nn:  "Halvt steg",
-		nb:  "Halvt steg",
-		en:  "Half step",
-	},
-
-	{
-		key: "Heilt steg",
-		nn:  "Heilt steg",
-		nb:  "Helt steg",
-		en:  "Whole step",
 	},
 }
