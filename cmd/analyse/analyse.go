@@ -134,8 +134,8 @@ type Analyse struct {
 	IStreak int            // spelarar med ein levande streak
 	KjemAtt Del            // spelarar som har øvd minst to dagar
 	Besok   *Besoksoversyn // berre på sida for alle
-	// kor langt øktene i nettutgåva kom (fraafall.go); berre for alle
-	Fraafall *Fraafall
+	// how far the web game's sessions came (dropoff.go); only for all
+	DropOff *dropOff
 }
 
 // Framlegg er det pedagogikken kan byggja på: kva ein bør øva mot kvarandre,

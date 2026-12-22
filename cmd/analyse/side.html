@@ -90,7 +90,7 @@ tr + tr td { border-top: 1px solid var(--strek); }
 </div>
 {{end}}{{end}}
 
-{{with .Fraafall}}
+{{with .DropOff}}
 <div class="rutenett">
 <section>
   <h2>Fråfall</h2>
@@ -98,15 +98,15 @@ tr + tr td { border-top: 1px solid var(--strek); }
     <tr><th></th><th class="tal">opna</th><th class="tal">lasta</th>
       <th class="tal">lyd</th><th class="tal">svara</th>
       <th class="tal">lastetid</th><th class="tal">bilete/s</th></tr>
-    {{range .Dagar}}<tr><td>{{.Dato}}</td><td class="tal">{{.Opna}}</td>
-      <td class="tal">{{.Lasta}}</td><td class="tal">{{.Lyd}}</td>
-      <td class="tal">{{.Svara}}</td><td class="tal">{{.Lastetid}}</td>
-      <td class="tal">{{.BileteISekund}}</td></tr>{{end}}
+    {{range .Days}}<tr><td>{{.Date}}</td><td class="tal">{{.Opened}}</td>
+      <td class="tal">{{.Loaded}}</td><td class="tal">{{.Sound}}</td>
+      <td class="tal">{{.Answered}}</td><td class="tal">{{.LoadTime}}</td>
+      <td class="tal">{{.FrameRate}}</td></tr>{{end}}
   </table>
 </section>
 <section>
   <h2>Siste skjerm</h2>
-  <table>{{range .Stopp}}<tr><td>{{.Namn}}</td>
+  <table>{{range .Stops}}<tr><td>{{.Namn}}</td>
     <td class="tal">{{.Del.Alle}}</td></tr>{{end}}</table>
 </section>
 </div>

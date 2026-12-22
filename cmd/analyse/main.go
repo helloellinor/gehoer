@@ -224,7 +224,7 @@ func tenar(l *Lager, adresse string) {
 		}
 		if spelar == "" {
 			a.Besok = l.besok()
-			a.Fraafall = l.fraafall()
+			a.DropOff = l.readDropOff()
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := side.Execute(w, a); err != nil {
