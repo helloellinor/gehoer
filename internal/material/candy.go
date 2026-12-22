@@ -535,6 +535,14 @@ func DrawSugarStar(cx, cy, r float32, filled bool) {
 	DrawSugar(cx, cy, r, key, rl.White)
 }
 
+// DrawStarOf draws the star that stands by a count of n stars, on home
+// and in an exercise: empty while there are none, as a ball is a ring
+// until it is won. A star's points reach out from a small body, so it is
+// drawn a little larger than r to look as large as the glyphs beside it.
+func DrawStarOf(cx, cy, r float32, n int) {
+	DrawSugarStar(cx, cy, r*1.12, n > 0)
+}
+
 // DrawSugarBar draws a stick of candy in r: a ball cut in half for its two
 // ends, its middle drawn out between them, so it is lit like the balls.
 // Upright when r is taller than wide.

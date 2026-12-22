@@ -324,7 +324,7 @@ The routes are listed at the top of `main.go` and `classes.go`.
     server        accounts, progress and classes
     analyse       Gehørsanalyse: what each player gets right and
                   mixes up, for the teacher's page (server -analyse);
-                  brought in as it was, its names still Norwegian
+                  main.go has the way through its files
     layouttool    the layout tool's window
     preview       draws every screen to a picture, with no window shown
     previewcompare   compares two folders of those pictures;

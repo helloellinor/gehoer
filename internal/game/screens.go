@@ -57,7 +57,13 @@ var pages = [...]page{
 }
 
 // updateHome is the home screen, and a group's home under it.
+//
+// Every frame it lets a new day begin, before anything else: home shows
+// the streak and the day's goal, and may stand open over midnight, or be
+// the first thing seen in the morning. On all other frames of the day
+// RollDay finds the day begun and does nothing.
 func (g *Game) updateHome() {
+	g.Progress.RollDay()
 	if g.AtPerformance {
 		// the Yting home: back to the home screen
 		if g.backPressed() {

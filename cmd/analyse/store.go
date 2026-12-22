@@ -16,6 +16,7 @@ import (
 	"regexp"
 	"sort"
 	"sync"
+	"time"
 )
 
 // store is all the folders the program reads.
@@ -101,49 +102,46 @@ func (s *store) add(player, file string, data []byte,
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return 0, err
 	}
-	seen := map[string]bool{}
-	var added bytes.Buffer
-	n := 0
 	switch file {
 	case answersFile:
-		for _, a := range readLines[answer](path) {
-			seen[a.key()] = true
-		}
-		for _, a := range parseLines[answer](data) {
-			if seen[a.key()] || a.Time.IsZero() {
-				continue
-			}
-			if a.Device == "" {
-				a.Device = device
-			}
-			seen[a.key()] = true
-			line, _ := json.Marshal(a)
-			added.Write(append(line, '\n'))
-			n++
-		}
+		return addLines[answer](path, data, device)
 	case tonesFile:
-		for _, r := range readLines[toneRound](path) {
-			seen[r.key()] = true
-		}
-		for _, r := range parseLines[toneRound](data) {
-			if seen[r.key()] || r.Time.IsZero() {
-				continue
-			}
-			if r.Device == "" {
-				r.Device = device
-			}
-			seen[r.key()] = true
-			line, _ := json.Marshal(r)
-			added.Write(append(line, '\n'))
-			n++
-		}
+		return addLines[toneRound](path, data, device)
 	case progressFile:
 		if !json.Valid(data) {
 			return 0, fmt.Errorf("ugyldig framgang")
 		}
 		return 1, os.WriteFile(path, data, 0o644)
-	default:
-		return 0, fmt.Errorf("ukjend fil %q", file)
+	}
+	return 0, fmt.Errorf("ukjend fil %q", file)
+}
+
+// logLine is what addLines must know of a line, in either log.
+type logLine interface {
+	key() string            // tells it from all others
+	written() time.Time     // zero in a line that is no true one
+	from(device string) any // itself, with the device if it had none
+}
+
+// addLines writes those of the lines in data that the log at path does
+// not have, at its end, and tells how many they were. They are written
+// plain, also when they came packed.
+func addLines[T logLine](path string, data []byte,
+	device string) (int, error) {
+	seen := map[string]bool{}
+	for _, line := range readLines[T](path) {
+		seen[line.key()] = true
+	}
+	var added bytes.Buffer
+	n := 0
+	for _, line := range parseLines[T](data) {
+		if seen[line.key()] || line.written().IsZero() {
+			continue
+		}
+		seen[line.key()] = true
+		text, _ := json.Marshal(line.from(device))
+		added.Write(append(text, '\n'))
+		n++
 	}
 	if n == 0 {
 		return 0, nil

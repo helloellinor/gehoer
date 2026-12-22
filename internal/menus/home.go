@@ -320,182 +320,221 @@ func (p *Home) area() rl.Rectangle {
 	return a
 }
 
-// Draw draws the home screen.
+// Draw draws the home screen: its header, then its cards. It changes
+// nothing that is saved: the day is turned in update (game's updateHome).
 func (p *Home) Draw() {
-	if p.HomeGroup >= 0 || p.AtPerformance {
+	switch {
+	case p.HomeGroup >= 0 || p.AtPerformance:
 		p.drawGroupHeader()
-	} else if look.Touch {
-		h, nameTop := p.header()
-		// one radius: the panel's lower corners as round as its upper
-		// ones, which follow the screen's, so the staff is cut alike at
-		// both ends
-		h.Corners[2], h.Corners[3] = h.Corners[0], h.Corners[1]
-		// no panel behind the name: it stands on the page itself
-		x, base := p.logoAt(nameTop)
-		// the staff the clef sits on runs across the whole top bar
-		p.DrawGehorStaff(h.Panel, h.Corners, x, base, kit.GehorSize(),
-			look.Background, false)
-		p.DrawGehor(x, base, kit.GehorSize(), look.InkFill)
-		p.drawBeta(x, base, kit.GehorSize())
-		// the stars and the streak in one chip, the gear by it, as
-		// upright
-		info, _ := p.column()
-		p.drawInfoChip(info)
-	} else {
-		_, nameTop := p.header()
-		base := nameTop + p.GehorAbove(kit.GehorSize())
-		// the staff runs from the window's edge to just short of the
-		// status
-		end := p.macHomeStatusLeft() - MacGap
-		// and it ends as a piece does, with a final barline
-		p.DrawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight),
-			look.Corners{}, look.Margin, base, kit.GehorSize(),
-			look.Background, true)
-		p.DrawGehor(look.Margin, base, kit.GehorSize(), look.InkFill)
-		p.drawBeta(look.Margin, base, kit.GehorSize())
-		p.drawMacHomeStatus()
-	}
-	if look.Touch && p.HomeGroup < 0 && !p.AtPerformance {
-		p.drawGear()
+	case look.Touch:
+		p.drawTouchHeader()
+	default:
+		p.drawMacHeader()
 	}
 	p.drawNewer()
 
 	s := p.layout()
-	cards, ts, size := s.cards, s.titleSize, s.textSize
-	shared := s.sharedInset
-	for i, b := range cards {
-		fill, ink, statusInk := look.ButtonFill, look.Ink, look.Ink
-		if control.Hovered(b) {
-			fill = look.HoverFill
-		}
-		kind, _ := p.Kind(i)
-		off := kind == HomeReview && s.reviewOff
-		switch {
-		case off:
-			// nothing to repeat now: flat and faint, it cannot
-			// be pressed
-			fill, ink = look.OffFill, look.Faint
-			statusInk = look.Muted
-		case kind == HomeReview:
-			// cards are due: blue, so it is what the eye finds
-			// after the game
-			fill, ink, statusInk = look.Blue, look.White, look.White
-			if control.Hovered(b) {
-				fill = look.Shade(look.Blue, 1.15)
-			}
-		}
-		if p.isGame(i) {
-			// the game: dark, with its three hearts, so it is what
-			// the eye finds first
-			fill, ink, statusInk = look.InkFill, look.OnInk,
-				look.StarOnInk
-			if control.Hovered(b) {
-				fill = look.HoverOf(look.InkFill)
-			}
-		}
-		cc := material.RoundCorners(b.Rect, 0.1)
-		if look.Touch {
-			cc = look.ConcentricCorners(b.Rect, control.PanelRound)
-		}
-		if off {
-			look.DrawShape(b.Rect, cc, fill)
-		} else {
-			down := control.Held(b)
-			material.DrawPuffy(b.Rect, cc, fill, down)
-			if down {
-				// pressed, it sinks: what stands on it, the
-				// bars along its edge too, is part of it and
-				// goes down with it
-				b.Rect.Y += material.Sink
-			}
-		}
-		in := shared // every title in line (Sak 220)
-		x := b.Rect.X + in
-		y := b.Rect.Y + in - p.CapOffset(ts)
-		tsOwn := s.titleOwn[i]
-		p.Title(b.Label, x, b.Rect.Y+in-p.CapOffset(tsOwn), tsOwn, ink)
-		if p.isGame(i) {
-			rowY := y + ts*look.TextScale() + 14
-			xp := p.Progress.XP
-			p.Frame.DrawRankLine(xp, x, rowY, 0, size,
-				look.StarOnInk)
-			// as DrawRectangleRounded(0.1) draws it
-			c := look.Corners{8.8, 8.8, 8.8, 8.8}
-			if look.Touch {
-				const pr = control.PanelRound
-				c = look.ConcentricCorners(b.Rect, pr)
-			}
-			// the track a step toward the text's colour: lighter
-			// on the black card, darker on the pale grey one in
-			// the dark
-			track := look.Mix(look.InkFill, look.OnInk, 0.18)
-			look.DrawBand(b.Rect, c, 14, 1, track)
-			share := praise.RankShare(xp)
-			look.DrawBand(b.Rect, c, 14, share, look.Star)
-			// the hearts beside the title; the record big on the
-			// rank's row, right, for all to see and to beat
-			r := 12 * look.TextScale()
-			hx := x + p.WidthIn(p.TitleFont, b.Label, ts) + 18
-			hy := y + ts*look.TextScale()/2
-			for k := 0; k < p.Lives; k++ {
-				hk := hx + r + float32(k)*(2*r+8)
-				material.DrawSugarHeart(hk, hy, r, look.Wrong,
-					true)
-			}
-			if best := p.Progress.Scores["spel"]; best > 0 {
-				right := b.Rect.X + b.Rect.Width - in
-				num := fmt.Sprint(best)
-				nw := p.WidthIn(p.DigitFont, num, 34)
-				ny := rowY + (size-34)*look.TextScale()/2
-				p.Digits(num, right-nw, ny, 34, look.StarOnInk)
-				soft := look.Mix(look.OnInk, look.InkFill,
-					0.25)
-				p.TextRight("rekord", right-nw-12, rowY, size,
-					soft)
-			}
-		}
-		about, status := s.abouts[i], s.statuses[i]
-		if !s.showAbout[i] {
-			about = ""
-		}
-		// the description keeps clear of the status line: on a small
-		// card it steps down in size until it fits above it
-		aboutY := y + ts*look.TextScale() + cardGap
-		statusY := aboutY
-		if about != "" {
-			n := float32(lineCount(about, size, b.Rect.Width-2*in))
-			statusY += n*size*1.3*look.TextScale() + cardGap
-		}
-		aboutInk := look.Muted
-		if kind == HomeReview && !off {
-			aboutInk = look.White
-			aboutInk.A = 200
-		}
-		p.Wrapped(about, x, aboutY, size, b.Rect.Width-2*in, aboutInk)
-		if kind == HomeCollection {
-			// shown, not told: the medals and their counts
-			foot := b.Rect.Y + b.Rect.Height - p.cardBand(i) - in
-			DrawMedalRow(p.State, p.Medals, x,
-				statusY, size, b.Rect.Width-2*in, foot,
-				statusInk)
-		} else {
-			// one size for all the words under a title
-			p.Wrapped(status, x, statusY, size, b.Rect.Width-2*in,
-				statusInk)
-		}
-		if kind == HomeProgram || kind == HomeLessons {
-			// the share of the lessons passed, as the bottom edge
-			cc := material.RoundCorners(b.Rect, 0.1)
-			if look.Touch {
-				const pr = control.PanelRound
-				cc = look.ConcentricCorners(b.Rect, pr)
-			}
-			look.DrawBand(b.Rect, cc, 10, 1,
-				look.Shade(look.ButtonFill, 0.9))
-			look.DrawBand(b.Rect, cc, 10, s.passedRatio[i],
-				look.Right)
-		}
+	for i := range s.cards {
+		p.drawCard(s, i)
 	}
+}
+
+// drawTouchHeader is the header on a phone: the name on its staff, the
+// chip of stars and streak, and the gear.
+func (p *Home) drawTouchHeader() {
+	h, nameTop := p.header()
+	// one radius: the panel's lower corners as round as its upper
+	// ones, which follow the screen's, so the staff is cut alike at
+	// both ends
+	h.Corners[2], h.Corners[3] = h.Corners[0], h.Corners[1]
+	// no panel behind the name: it stands on the page itself
+	x, base := p.logoAt(nameTop)
+	// the staff the clef sits on runs across the whole top bar
+	p.DrawGehorStaff(h.Panel, h.Corners, x, base, kit.GehorSize(),
+		look.Background, false)
+	p.DrawGehor(x, base, kit.GehorSize(), look.InkFill)
+	p.drawBeta(x, base, kit.GehorSize())
+	// the stars and the streak in one chip, the gear by it, as
+	// upright
+	info, _ := p.column()
+	p.drawInfoChip(info)
+	p.drawGear()
+}
+
+// drawMacHeader is the header on the Mac: the name on its staff, and
+// the row of gear, streak and stars at its right end (machome.go).
+func (p *Home) drawMacHeader() {
+	_, nameTop := p.header()
+	base := nameTop + p.GehorAbove(kit.GehorSize())
+	// the staff runs from the window's edge to just short of the
+	// status
+	end := p.macHomeStatusLeft() - MacGap
+	// and it ends as a piece does, with a final barline
+	p.DrawGehorStaff(rl.NewRectangle(0, 0, end, look.ScreenHeight),
+		look.Corners{}, look.Margin, base, kit.GehorSize(),
+		look.Background, true)
+	p.DrawGehor(look.Margin, base, kit.GehorSize(), look.InkFill)
+	p.drawBeta(look.Margin, base, kit.GehorSize())
+	p.drawMacHomeStatus()
+}
+
+// drawCard draws home card i from the top down: its face, the title,
+// what is the game's own, the words, and the bar along its foot.
+//
+// Every part is given the card's rectangle and its margin, and finds
+// its own place from them. The rectangle is the one the face gives
+// back, since a pressed card has sunk.
+func (p *Home) drawCard(s *homeSnapshot, i int) {
+	b := s.cards[i]
+	kind, _ := p.Kind(i)
+	off := kind == HomeReview && s.reviewOff
+	colours := cardColoursOf(kind, off, control.Hovered(b))
+	r := drawCardFace(b, colours.fill, off)
+	in := s.sharedInset // every title in line (Sak 220)
+	own := s.titleOwn[i]
+	p.Title(b.Label, r.X+in, r.Y+in-p.CapOffset(own), own, colours.ink)
+	if kind == HomeGame {
+		p.drawGameParts(s, b.Label, r)
+	}
+	p.drawCardWords(s, i, r, colours)
+	if kind == HomeProgram || kind == HomeLessons {
+		// the share of the lessons passed, as the bottom edge
+		cc := cardCorners(r)
+		look.DrawBand(r, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
+		look.DrawBand(r, cc, 10, s.passedRatio[i], look.Right)
+	}
+}
+
+// cardColours are what a home card is drawn in: its face, its title, and
+// its status line. The description has its own (drawCardWords).
+type cardColours struct{ fill, ink, status rl.Color }
+
+// cardColoursOf is the colours of a card of the given kind. Two stand
+// out from the others: the game, and the review when cards are due. off
+// is the review with none due; hovered, that the pointer is on the card.
+func cardColoursOf(kind int, off, hovered bool) cardColours {
+	c := cardColours{look.ButtonFill, look.Ink, look.Ink}
+	hover := look.HoverFill
+	switch {
+	case off:
+		// nothing to repeat now: flat and faint, it cannot be pressed
+		return cardColours{look.OffFill, look.Faint, look.Muted}
+	case kind == HomeReview:
+		// cards are due: blue, so it is what the eye finds after the
+		// game
+		c = cardColours{look.Blue, look.White, look.White}
+		hover = look.Shade(look.Blue, 1.15)
+	case kind == HomeGame:
+		// the game: dark, with its three hearts, so it is what the eye
+		// finds first
+		c = cardColours{look.InkFill, look.OnInk, look.StarOnInk}
+		hover = look.HoverOf(look.InkFill)
+	}
+	if hovered {
+		c.fill = hover
+	}
+	return c
+}
+
+// cardCorners are the corners of a home card at r: on a phone they
+// follow the screen's own, where the card lies near one.
+func cardCorners(r rl.Rectangle) look.Corners {
+	if look.Touch {
+		return look.ConcentricCorners(r, control.PanelRound)
+	}
+	return material.RoundCorners(r, 0.1)
+}
+
+// drawCardFace draws the empty card and gives where it lies now:
+// pressed, it sinks, and what stands on it, the bars along its edge too,
+// is part of it and goes down with it. A card that is off lies flat.
+func drawCardFace(b control.Button, fill rl.Color, off bool) rl.Rectangle {
+	r := b.Rect
+	if off {
+		look.DrawShape(r, cardCorners(r), fill)
+		return r
+	}
+	down := control.Held(b)
+	material.DrawPuffy(r, cardCorners(r), fill, down)
+	if down {
+		r.Y += material.Sink
+	}
+	return r
+}
+
+// drawGameParts is what only the game's card has: the hearts beside the
+// title, the rank and the record on the row under it, and the points
+// towards the next rank along the foot. label is the card's title, which
+// the hearts stand after.
+func (p *Home) drawGameParts(s *homeSnapshot, label string,
+	r rl.Rectangle) {
+	ts, size, in := s.titleSize, s.textSize, s.sharedInset
+	x, y := r.X+in, r.Y+in-p.CapOffset(ts)
+	rowY := y + ts*look.TextScale() + 14
+	xp := p.Progress.XP
+	p.Frame.DrawRankLine(xp, x, rowY, 0, size, look.StarOnInk)
+
+	c := cardCorners(r)
+	if !look.Touch {
+		// as DrawRectangleRounded(0.1) draws it
+		c = look.Corners{8.8, 8.8, 8.8, 8.8}
+	}
+	// the track a step toward the text's colour: lighter on the black
+	// card, darker on the pale grey one in the dark
+	track := look.Mix(look.InkFill, look.OnInk, 0.18)
+	look.DrawBand(r, c, 14, 1, track)
+	look.DrawBand(r, c, 14, praise.RankShare(xp), look.Star)
+
+	heart := 12 * look.TextScale() // its radius
+	hx := x + p.WidthIn(p.TitleFont, label, ts) + 18
+	hy := y + ts*look.TextScale()/2
+	for k := range p.Lives {
+		material.DrawSugarHeart(hx+heart+float32(k)*(2*heart+8), hy,
+			heart, look.Wrong, true)
+	}
+	// the record big, at the right, for all to see and to beat
+	if best := p.Progress.Scores["spel"]; best > 0 {
+		right := r.X + r.Width - in
+		num := fmt.Sprint(best)
+		nw := p.WidthIn(p.DigitFont, num, 34)
+		ny := rowY + (size-34)*look.TextScale()/2
+		p.Digits(num, right-nw, ny, 34, look.StarOnInk)
+		soft := look.Mix(look.OnInk, look.InkFill, 0.25)
+		p.TextRight("rekord", right-nw-12, rowY, size, soft)
+	}
+}
+
+// drawCardWords is what stands under home card i's title: the
+// description, where there is room for it, and then the status line, or
+// for the collection its medals. All in one size.
+func (p *Home) drawCardWords(s *homeSnapshot, i int, r rl.Rectangle,
+	colours cardColours) {
+	size, in := s.textSize, s.sharedInset
+	x, width := r.X+in, r.Width-2*in
+	// under the title at the size all cards share, though this card's
+	// own may be smaller, so the words of a row stand level
+	y := r.Y + in - p.CapOffset(s.titleSize) +
+		s.titleSize*look.TextScale() + cardGap
+
+	kind, _ := p.Kind(i)
+	if about := s.abouts[i]; about != "" && s.showAbout[i] {
+		ink := look.Muted
+		if kind == HomeReview && !s.reviewOff {
+			ink = look.White // on the blue
+			ink.A = 200
+		}
+		p.Wrapped(about, x, y, size, width, ink)
+		lines := float32(lineCount(about, size, width))
+		y += lines*size*1.3*look.TextScale() + cardGap
+	}
+	if kind == HomeCollection {
+		// shown, not told: the medals and their counts
+		foot := r.Y + r.Height - p.cardBand(i) - in
+		DrawMedalRow(p.State, p.Medals, x, y, size, width, foot,
+			colours.status)
+		return
+	}
+	p.Wrapped(s.statuses[i], x, y, size, width, colours.status)
 }
 
 // lineCount is how many lines Wrapped breaks s into at the given width.
@@ -595,17 +634,10 @@ var (
 	FlameCoreColour = look.Star
 )
 
-// DrawStarOf draws the star by a count of n stars: empty while there
-// are none, as a ball is a ring until it is won.
-func DrawStarOf(cx, cy, r float32, n int) {
-	material.DrawSugarStar(cx, cy, r*1.12, n > 0)
-}
-
 // drawInfoChip draws the stars and the streak as one chip with two rows;
 // its bottom edge is the day's goal.
 func (p *Home) drawInfoChip(r rl.Rectangle) {
 	prog := p.Progress
-	prog.RollDay()
 	c := look.Corners{look.Small, look.Fit(look.Pad), look.Small,
 		look.Small}
 	material.DrawPuffy(r, c, look.KeyFill, false)
@@ -619,7 +651,7 @@ func (p *Home) drawInfoChip(r rl.Rectangle) {
 		cy = r.Y + r.Height/2
 	}
 	// the same star as the lesson page's chip (game's drawStarChip)
-	DrawStarOf(x, cy, sr, prog.Stars)
+	material.DrawStarOf(x, cy, sr, prog.Stars)
 	stars := fmt.Sprint(prog.Stars)
 	p.Digits(stars, x+sr+12, cy-30*ts/2, 30, look.Ink)
 	// the streak: under the stars, or lying down after them
