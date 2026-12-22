@@ -8,7 +8,7 @@ import (
 // Packing the logs in the browser (packed.go), where they lie (parts.go).
 //
 // THE SWITCH. The game packs only when the page says so, and the page only
-// says what the server answered on this visit (GET pakka, web/account.js
+// says what the server answered on this visit (?pakka, web/account.js
 // and cmd/server/packed.go): the version of packed logs that it and
 // Gehørsanalyse read. No answer, no server or another version: nothing is
 // packed. What is packed already is read all the same.

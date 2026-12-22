@@ -28,13 +28,16 @@ func TestPageAsksPackedLogs(t *testing.T) {
 	}{
 		{"the server reads them", 200, "1\n", &one},
 		{"it says no", 200, "0\n", &zero},
-		{"a server from before this", 404, "unknown\n", nil},
-		{"Gehørsanalyse is down", 503, "no answer\n", nil},
+		{"a server from before this", 200, "ok\n", nil},
+		{"no such server", 404, "1\n", nil},
 		{"some other page answers", 200, "<html>1</html>", nil},
 	} {
 		mux := http.NewServeMux()
-		mux.HandleFunc("/gehoer-lagring/pakka", func(
-			w http.ResponseWriter, _ *http.Request) {
+		mux.HandleFunc("/gehoer-lagring/{$}", func(
+			w http.ResponseWriter, r *http.Request) {
+			if !r.URL.Query().Has("pakka") {
+				t.Errorf("%s: asked %s", c.name, r.URL)
+			}
 			w.WriteHeader(c.status)
 			_, _ = io.WriteString(w, c.body)
 		})
