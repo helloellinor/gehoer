@@ -77,6 +77,11 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL layoutFollowsWindow:", e)
 			os.Exit(1)
 		}
+		if e := layoutToolMovesParts(); e != "" {
+			fmt.Println("FAIL layoutToolMovesParts:", e)
+			os.Exit(1)
+		}
+		tableMade, tableFault = makeTable() // for TestLayoutTable
 		traceMade, traceFault = makeTrace() // for TestTrace
 	}
 	os.Exit(m.Run())
