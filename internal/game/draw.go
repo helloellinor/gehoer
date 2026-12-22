@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 	"math"
@@ -201,8 +202,8 @@ func (g *Game) drawBonusFrame(now float64) {
 	// the gap as small as the screen's edge needs, where the piano comes
 	// near it (lying down it reaches almost to the bottom): the frame, its
 	// line drawn outside it, is never cut off
-	const thick = bonusFrameThick
-	gap := float32(bonusFrameGap)
+	const thick = layout.BonusFrameThick
+	gap := float32(layout.BonusFrameGap)
 	if room := look.ScreenHeight - (p.Y + p.Height) - thick - 1; room < gap {
 		gap = max(3, room)
 	}

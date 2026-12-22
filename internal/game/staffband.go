@@ -5,6 +5,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/units"
 
@@ -24,8 +25,8 @@ func (g *Game) staffRoom() (width float32, area rl.Rectangle) {
 	width = g.staffWidth()
 	if look.Touch {
 		l := g.phoneLayoutNow()
-		width += l.staffSnap // its end on a key's line (snapStaffEnd)
-		area = l.staff
+		width += l.StaffSnap // its end on a key's line (snapStaffEnd)
+		area = l.Staff
 	}
 	return width, area
 }
@@ -116,10 +117,12 @@ func (g *Game) bandRect(staffY float32) rl.Rectangle {
 		// lying down, the band reaches as far up and down as the answer
 		// panel beside it: the same gap to the header and to the dock
 		l := g.phoneLayoutNow()
-		zoom := l.staff.Height / (staffBlockBottom - staffBlockTop)
-		mid := l.staff.Y + l.staff.Height/2
-		top := staffBlockMid + (l.panel.Y-mid)/zoom
-		bottom := staffBlockMid + (l.panel.Y+l.panel.Height-mid)/zoom
+		zoom := l.Staff.Height /
+			(layout.StaffBlockBottom - layout.StaffBlockTop)
+		mid := l.Staff.Y + l.Staff.Height/2
+		top := layout.StaffBlockMid + (l.Panel.Y-mid)/zoom
+		bottom := layout.StaffBlockMid +
+			(l.Panel.Y+l.Panel.Height-mid)/zoom
 		band.Y, band.Height = top, bottom-top
 	}
 	return band

@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
@@ -26,7 +27,7 @@ import (
 func (g *Game) weeklyTestAnswerRows() []control.Button {
 	area := menuArea()
 	if !look.Touch {
-		area = macRoom(canvasNow(), 20)
+		area = layout.MacRoom(canvasNow(), 20)
 	}
 	n := len(g.weeklyTest.chosen)
 	if n == 0 {
@@ -43,7 +44,7 @@ func (g *Game) weeklyTestAnswerRows() []control.Button {
 		h, gap = menus.RowH, look.Pad
 	}
 	rows := make([]control.Button, n)
-	for i, r := range layAnswerRows(area, n, h, gap) {
+	for i, r := range layout.LayRows(area, n, h, gap) {
 		rows[i].Rect = r
 	}
 	return rows

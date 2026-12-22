@@ -14,9 +14,9 @@ import (
 func (g *Game) choiceButtons() []control.Button {
 	var places []rl.Rectangle
 	if look.Touch {
-		places = g.phoneLayoutNow().choices
+		places = g.phoneLayoutNow().Choices
 	} else {
-		places = g.macLayoutNow().choices
+		places = g.macLayoutNow().Choices
 	}
 	out := make([]control.Button, 0, len(places))
 	for i, r := range places {
@@ -70,14 +70,14 @@ func (g *Game) choiceButtons() []control.Button {
 func (g *Game) controlButtons() (replay, next, mode control.Button) {
 	if look.Touch {
 		l := g.phoneLayoutNow()
-		return l.replay, l.next, l.mode
+		return l.Replay, l.Next, l.Mode
 	}
 	l := g.macLayoutNow()
-	d := moved("knappar", look.Union(l.replay, l.next, l.mode))
-	replay = control.Button{Rect: shift(l.replay, d),
+	d := moved("knappar", look.Union(l.Replay, l.Next, l.Mode))
+	replay = control.Button{Rect: shift(l.Replay, d),
 		Label: "Spel om att", Key: "mellomrom"}
-	next = control.Button{Rect: shift(l.next, d), Label: "Neste",
+	next = control.Button{Rect: shift(l.Next, d), Label: "Neste",
 		Key: "return"}
-	mode = control.Button{Rect: shift(l.mode, d), Key: "M"}
+	mode = control.Button{Rect: shift(l.Mode, d), Key: "M"}
 	return
 }

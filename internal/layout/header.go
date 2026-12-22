@@ -1,4 +1,4 @@
-package game
+package layout
 
 import (
 	"gehoer/internal/control"
@@ -8,22 +8,21 @@ import (
 )
 
 // Where the panel along the top of the phone's screens stands, with what is
-// on it, and the room under it. Pure, as phonelayout.go is.
-
-// headerLayout is the panel along the top edge.
-type headerLayout struct {
-	panel          rl.Rectangle
-	corners        look.Corners
-	back, stars    control.Button
-	titleX, titleY float32
-	titleSize      float32
+// on it, and the room under it.
+// Header is the panel along the top edge.
+type Header struct {
+	Panel          rl.Rectangle
+	Corners        look.Corners
+	Back, Stars    control.Button
+	TitleX, TitleY float32
+	TitleSize      float32
 }
 
 // bottom is the panel's lower edge.
-func (h *headerLayout) bottom() float32 { return h.panel.Y + h.panel.Height }
+func (h *Header) Bottom() float32 { return h.Panel.Y + h.Panel.Height }
 
-// headerStyle is how a page has its header.
-type headerStyle struct {
+// HeaderStyle is how a page has its header.
+type HeaderStyle struct {
 	// big is a menu page: the title is larger, and takes the room under
 	// it too.
 	big bool
@@ -34,17 +33,17 @@ type headerStyle struct {
 // The headers there are: the exercise's, the menu pages', and that of home
 // and the boards.
 var (
-	exerciseHeader = headerStyle{noSubtitle: true}
-	menuPageHeader = headerStyle{big: true, noSubtitle: true}
-	homeHeader     = headerStyle{}
+	ExerciseHeader = HeaderStyle{noSubtitle: true}
+	MenuPageHeader = HeaderStyle{big: true, noSubtitle: true}
+	HomeHeader     = HeaderStyle{}
 )
 
-// titleSize is the size of the header's title.
-func (s headerStyle) titleSize() float32 {
+// TitleSize is the size of the header's title.
+func (s HeaderStyle) titleSize() float32 {
 	if s.big {
 		return menuTitleSize
 	}
-	return titleSize
+	return TitleSize
 }
 
 // sideMargin is the phone's margin at the sides, as wide as look.Pad.
@@ -53,7 +52,7 @@ const sideMargin = 24
 // The header's title, and the room kept under it for one more line: how
 // tall that line is, and the gap over it. No page has such a line now,
 // but the title and what is under it are placed as if it were there.
-const titleSize, subtitleSize, titleGap = 32, 20, 8
+const TitleSize, SubtitleSize, TitleGap = 32, 20, 8
 
 // menuTitleSize is a menu page's title: it takes the room under it too.
 const menuTitleSize = 28 * look.MinorSixth // over a label, 28: 44.4
@@ -64,7 +63,7 @@ const headerH = control.ControlH * look.Tritone
 
 // avoidHole narrows r so it keeps out of the camera hole, from the side the
 // hole is on.
-func (c canvas) avoidHole(r rl.Rectangle) rl.Rectangle {
+func (c Canvas) avoidHole(r rl.Rectangle) rl.Rectangle {
 	hole := c.Hole
 	if hole.Width <= 0 || !rl.CheckCollisionRecs(r, hole) {
 		return r
@@ -85,12 +84,12 @@ func (c canvas) avoidHole(r rl.Rectangle) rl.Rectangle {
 	return r
 }
 
-// layHeader lays out the top panel in style s; withMode leaves room for the
+// LayHeader lays out the top panel in style s; withMode leaves room for the
 // direction button in the top right corner, else the stars take that
 // corner. Upright, the camera hole sits in the top edge between the two
 // corner buttons, and the title has a row below them.
-func layHeader(c canvas, s headerStyle, withMode bool) headerLayout {
-	h := headerLayout{titleSize: s.titleSize()}
+func LayHeader(c Canvas, s HeaderStyle, withMode bool) Header {
+	h := Header{TitleSize: s.titleSize()}
 	const small = look.Small
 	inner := c.fit(look.Pad)
 	rowH := float32(headerH)
@@ -99,68 +98,68 @@ func layHeader(c canvas, s headerStyle, withMode bool) headerLayout {
 		// bottom
 		rowH = max(rowH, c.Hole.Y+c.Hole.Height+look.Pad)
 	}
-	h.back = control.Button{
+	h.Back = control.Button{
 		Rect: rl.NewRectangle(look.Pad, look.Pad, 110,
 			rowH-2*look.Pad),
 		Label:   "‹",
 		Corners: look.Corners{inner, small, small, small},
 		OnPanel: true}
 	// the stars: in the corner, or left of the direction button
-	h.stars = control.Button{
+	h.Stars = control.Button{
 		Rect: rl.NewRectangle(c.W-look.Pad-160, look.Pad, 160,
 			rowH-2*look.Pad),
 		Corners: look.Corners{small, inner, small, small},
 		OnPanel: true}
-	h.panel = rl.NewRectangle(0, 0, c.W, rowH)
+	h.Panel = rl.NewRectangle(0, 0, c.W, rowH)
 	if c.upright() {
 		// under the buttons: the title and the room under it. The
 		// gap under the buttons is pad, and so is the one under that
-		h.titleX, h.titleY = sideMargin+28, rowH
-		h.panel.Height = rowH + h.titleSize*c.TextScale + titleGap +
-			subtitleSize*c.TextScale + look.Pad
+		h.TitleX, h.TitleY = sideMargin+28, rowH
+		h.Panel.Height = rowH + h.TitleSize*c.TextScale + TitleGap +
+			SubtitleSize*c.TextScale + look.Pad
 		if s.noSubtitle {
-			h.panel.Height = rowH + h.titleSize*c.TextScale +
+			h.Panel.Height = rowH + h.TitleSize*c.TextScale +
 				look.Pad
 		}
 	} else {
 		if withMode {
-			h.stars.Rect.X = c.W - look.Pad - 200 - look.Pad - 150
-			h.stars.Rect.Width = 150
-			h.stars.Corners[1] = small
+			h.Stars.Rect.X = c.W - look.Pad - 200 - look.Pad - 150
+			h.Stars.Rect.Width = 150
+			h.Stars.Corners[1] = small
 		}
-		h.titleX = h.back.Rect.X + h.back.Rect.Width + look.Pad
+		h.TitleX = h.Back.Rect.X + h.Back.Rect.Width + look.Pad
 		// the title and the room under it, one block, centred in the
 		// bar
-		h.titleY = (rowH - (titleSize+subtitleSize)*c.TextScale -
-			titleGap) / 2
+		h.TitleY = (rowH - (TitleSize+SubtitleSize)*c.TextScale -
+			TitleGap) / 2
 		if s.noSubtitle {
-			h.titleY = (rowH - h.titleSize*c.TextScale) / 2
+			h.TitleY = (rowH - h.TitleSize*c.TextScale) / 2
 		}
 	}
-	h.corners = look.Corners{c.Corner, c.Corner, control.PanelRound,
+	h.Corners = look.Corners{c.Corner, c.Corner, control.PanelRound,
 		control.PanelRound}
 	return h
 }
 
-// layMenuHeader is the header of the pages behind the home screen: the
+// LayMenuHeader is the header of the pages behind the home screen: the
 // lesson lists, the statistics, the settings. They show no stars, so upright
 // the title stands in the row, beside the back button, and the bar is lower.
-func layMenuHeader(c canvas, s headerStyle) headerLayout {
-	h := layHeader(c, s, false)
-	h.stars = control.Button{}
+func LayMenuHeader(c Canvas, s HeaderStyle) Header {
+	h := LayHeader(c, s, false)
+	h.Stars = control.Button{}
 	if !c.upright() {
 		return h
 	}
-	b := h.back.Rect
-	h.titleX = b.X + b.Width + look.Pad
-	h.titleY = b.Y + (b.Height-h.titleSize*c.TextScale)/2
-	h.panel.Height = b.Y + b.Height + look.Pad
+	b := h.Back.Rect
+	h.TitleX = b.X + b.Width + look.Pad
+	h.TitleY = b.Y + (b.Height-h.TitleSize*c.TextScale)/2
+	h.Panel.Height = b.Y + b.Height + look.Pad
 	return h
 }
 
-// fitStars is the star box b fitted to a number numberW wide, with the common
+// FitStars is the star box b fitted to a number numberW wide, with the common
 // gap on each side and room for its corner curve; its right edge stays put.
-func fitStars(b control.Button, numberW float32) rl.Rectangle {
+func FitStars(b control.Button, numberW float32) rl.Rectangle {
 	w := numberW + 2*18 + 12
 	right := b.Rect.X + b.Rect.Width
 	r := b.Rect
@@ -172,7 +171,7 @@ func fitStars(b control.Button, numberW float32) rl.Rectangle {
 // menuRoom is the space for the menu tiles, from top down. It keeps out of
 // the camera hole, and leaves the same margin on the other side, so the grid
 // stays centred on the screen.
-func (c canvas) menuRoom(top float32) rl.Rectangle {
+func (c Canvas) MenuRoom(top float32) rl.Rectangle {
 	full := rl.NewRectangle(sideMargin, top, c.W-2*sideMargin,
 		c.H-top-sideMargin)
 	a := c.avoidHole(full)

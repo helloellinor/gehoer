@@ -1,4 +1,4 @@
-package game
+package layout
 
 import (
 	"math"
@@ -10,14 +10,13 @@ import (
 )
 
 // Where the parts of the exercises with a screen of their own stand, and
-// the circle of fifths, which stands on several. Pure, as phonelayout.go is.
-
-// circleLayout is the circle of fifths: its room, and its round buttons.
-type circleLayout struct {
-	room rl.Rectangle
+// the circle of fifths, which stands on several.
+// Circle is the circle of fifths: its room, and its round buttons.
+type Circle struct {
+	Room rl.Rectangle
 	// spots are the places round the circle from the top, C, clockwise:
 	// the outer ring, then the inner.
-	spots [2][12]rl.Rectangle
+	Spots [2][12]rl.Rectangle
 }
 
 // The circle's discs, of its width: the inner a tritone under the
@@ -28,10 +27,10 @@ const (
 )
 
 // layCircle lays the circle out as large as it fits in room.
-func layCircle(room rl.Rectangle) circleLayout {
-	c := circleLayout{room: room}
+func layCircle(room rl.Rectangle) Circle {
+	c := Circle{Room: room}
 	d := min(room.Width, room.Height)
-	for ring := range c.spots {
+	for ring := range c.Spots {
 		// the outer buttons a sixth of the circle wide, the inner ones
 		// smaller, as their ring is shorter
 		size, r := outerSpot*d, d/2-outerSpot*d/2
@@ -39,12 +38,12 @@ func layCircle(room rl.Rectangle) circleLayout {
 			r -= (outerSpot*d+innerSpot*d)/2 + 0.012*d
 			size = innerSpot * d
 		}
-		for place := range c.spots[ring] {
+		for place := range c.Spots[ring] {
 			// 0 at the top
 			v := float64(place)/12*2*math.Pi - math.Pi/2
 			cx := room.X + room.Width/2 + r*float32(math.Cos(v))
 			cy := room.Y + room.Height/2 + r*float32(math.Sin(v))
-			c.spots[ring][place] = rl.NewRectangle(cx-size/2,
+			c.Spots[ring][place] = rl.NewRectangle(cx-size/2,
 				cy-size/2, size, size)
 		}
 	}
@@ -53,115 +52,115 @@ func layCircle(room rl.Rectangle) circleLayout {
 
 // middle is the middle of the circle, and how wide the room inside its
 // rings is.
-func (c *circleLayout) middle() (x, y, width float32) {
-	r := c.room
+func (c *Circle) Middle() (x, y, width float32) {
+	r := c.Room
 	d := min(r.Width, r.Height)
 	return r.X + r.Width/2, r.Y + r.Height/2,
 		d - 2*outerSpot*d - 2*innerSpot*d - 0.04*d
 }
 
-// signatureIn is what the page of key signatures is laid out from.
-type signatureIn struct {
-	canvas
+// SignatureIn is what the page of key signatures is laid out from.
+type SignatureIn struct {
+	Canvas
 	StaffW float32 // how long the staff is
 	// Staff is the staff's room on the Mac, which the exercise's layout
-	// gives (macLayout); the phone's page places its own.
+	// gives (Mac); the phone's page places its own.
 	Staff rl.Rectangle
 }
 
-// signatureLayout places the staff, the circle and the two controls.
-type signatureLayout struct {
-	staff        rl.Rectangle
-	circle       circleLayout
-	replay, next control.Button
-	dockH        float32
-	panels       bool // the controls stand in a dock
+// Signature places the staff, the circle and the two controls.
+type Signature struct {
+	Staff        rl.Rectangle
+	Circle       Circle
+	Replay, Next control.Button
+	DockH        float32
+	Panels       bool // the controls stand in a dock
 }
 
-// laySignaturePhone lays the page out on a phone: upright, the staff over
+// LaySignaturePhone lays the page out on a phone: upright, the staff over
 // the circle.
-func laySignaturePhone(in signatureIn) signatureLayout {
+func LaySignaturePhone(in SignatureIn) Signature {
 	W, H := in.W, in.H
-	l := signatureLayout{panels: true}
-	hd := layHeader(in.canvas, menuPageHeader, false)
-	top := hd.bottom() + look.Pad
-	l.dockH, l.replay, l.next = layDock(in.canvas)
-	bottom := H - l.dockH - look.Pad
+	l := Signature{Panels: true}
+	hd := LayHeader(in.Canvas, MenuPageHeader, false)
+	top := hd.Bottom() + look.Pad
+	l.DockH, l.Replay, l.Next = layDock(in.Canvas)
+	bottom := H - l.DockH - look.Pad
 	if in.upright() {
-		l.staff = rl.NewRectangle(0, top, W, 0.18*H)
-		ct := l.staff.Y + l.staff.Height + look.Pad
-		l.circle = layCircle(rl.NewRectangle(sideMargin, ct,
+		l.Staff = rl.NewRectangle(0, top, W, 0.18*H)
+		ct := l.Staff.Y + l.Staff.Height + look.Pad
+		l.Circle = layCircle(rl.NewRectangle(sideMargin, ct,
 			W-2*sideMargin, bottom-ct))
 		return l
 	}
 	// lying down: the staff on the left, the circle on the right, all the
 	// height between header and dock. The staff is zoomed to its height
 	// (drawStaffBlock): a height that keeps it inside the left half
-	block := float32(staffBlockBottom - staffBlockTop)
+	block := float32(StaffBlockBottom - StaffBlockTop)
 	h := min(bottom-top, (W/2-2*sideMargin)*block/(in.StaffW+40))
-	l.staff = rl.NewRectangle(0, top+(bottom-top-h)/2, W/2, h)
-	l.circle = layCircle(rl.NewRectangle(W/2, top, W/2-sideMargin,
+	l.Staff = rl.NewRectangle(0, top+(bottom-top-h)/2, W/2, h)
+	l.Circle = layCircle(rl.NewRectangle(W/2, top, W/2-sideMargin,
 		bottom-top))
 	return l
 }
 
-// laySignatureMac lays the page out on the Mac: the staff on the left, the
+// LaySignatureMac lays the page out on the Mac: the staff on the left, the
 // circle all the height beside it, from the staff's top to the controls, so
 // the two never meet, whatever the window's size.
-func laySignatureMac(in signatureIn) signatureLayout {
-	var l signatureLayout
+func LaySignatureMac(in SignatureIn) Signature {
+	var l Signature
 	y := in.H - look.ButtonH - 40
-	l.replay, l.next = layMacControls(in.W, y)
+	l.Replay, l.Next = layMacControls(in.W, y)
 	x := in.Staff.X + in.Staff.Width + look.Margin
-	l.circle = layCircle(rl.NewRectangle(x, in.Staff.Y,
+	l.Circle = layCircle(rl.NewRectangle(x, in.Staff.Y,
 		in.W-look.Margin-x, y-look.Pad-in.Staff.Y))
 	return l
 }
 
-// stepLayout places the controls of the tone ladder: the two answers in a
+// Ladder places the controls of the tone ladder: the two answers in a
 // panel and the two controls in a dock, with the band the ladder stands in.
 // On a phone they sit on panels; on the Mac they lie on the paper.
-type stepLayout struct {
-	half, whole, replay, next control.Button
-	ansPanel                  rl.Rectangle
-	dockH                     float32
-	top, bottom               float32
-	panels                    bool
+type Ladder struct {
+	Half, Whole, Replay, Next control.Button
+	Answers                   rl.Rectangle
+	DockH                     float32
+	Top, Bottom               float32
+	Panels                    bool
 }
 
-// layStepPhone lays the tone ladder out on a phone.
-func layStepPhone(c canvas) stepLayout {
-	l := stepLayout{panels: true}
-	hd := layHeader(c, menuPageHeader, false)
-	l.top = hd.bottom() + look.Pad
-	l.dockH, l.replay, l.next = layDock(c)
+// LayLadderPhone lays the tone ladder out on a phone.
+func LayLadderPhone(c Canvas) Ladder {
+	l := Ladder{Panels: true}
+	hd := LayHeader(c, MenuPageHeader, false)
+	l.Top = hd.Bottom() + look.Pad
+	l.DockH, l.Replay, l.Next = layDock(c)
 	h := float32(control.OptionH + 2*look.Pad)
-	l.ansPanel = rl.NewRectangle(sideMargin, c.H-l.dockH-look.Pad-h,
+	l.Answers = rl.NewRectangle(sideMargin, c.H-l.DockH-look.Pad-h,
 		c.W-2*sideMargin, h)
-	ans := control.Row(rl.NewRectangle(l.ansPanel.X+look.Pad,
-		l.ansPanel.Y+look.Pad, l.ansPanel.Width-2*look.Pad,
+	ans := control.Row(rl.NewRectangle(l.Answers.X+look.Pad,
+		l.Answers.Y+look.Pad, l.Answers.Width-2*look.Pad,
 		control.OptionH), 2)
-	l.half = control.Button{Rect: ans[0], Label: "Halvt steg"}
-	l.whole = control.Button{Rect: ans[1], Label: "Heilt steg"}
-	l.bottom = l.ansPanel.Y - look.Pad
+	l.Half = control.Button{Rect: ans[0], Label: "Halvt steg"}
+	l.Whole = control.Button{Rect: ans[1], Label: "Heilt steg"}
+	l.Bottom = l.Answers.Y - look.Pad
 	return l
 }
 
-// layStepMac lays the tone ladder out on the Mac: the answers in a row, and
+// LayLadderMac lays the tone ladder out on the Mac: the answers in a row, and
 // the controls in one under it.
-func layStepMac(c canvas) stepLayout {
+func LayLadderMac(c Canvas) Ladder {
 	y := c.H - 2*look.ButtonH - look.ButtonGap - 40
-	l := stepLayout{top: 200, bottom: y - look.Pad}
+	l := Ladder{Top: 200, Bottom: y - look.Pad}
 	left, right := macHalves(c.W, y)
-	l.half = control.Button{Rect: left, Label: "Halvt steg", Key: "1"}
-	l.whole = control.Button{Rect: right, Label: "Heilt steg", Key: "2"}
-	l.replay, l.next = layMacControls(c.W, y+look.ButtonH+look.ButtonGap)
+	l.Half = control.Button{Rect: left, Label: "Halvt steg", Key: "1"}
+	l.Whole = control.Button{Rect: right, Label: "Heilt steg", Key: "2"}
+	l.Replay, l.Next = layMacControls(c.W, y+look.ButtonH+look.ButtonGap)
 	return l
 }
 
 // layDock places the two controls in the dock of a phone's page, and gives
 // the dock's height.
-func layDock(c canvas) (height float32, replay, next control.Button) {
+func layDock(c Canvas) (height float32, replay, next control.Button) {
 	height = control.ControlH + 2*look.Pad
 	row := control.Row(rl.NewRectangle(look.Pad, c.H-height+look.Pad,
 		c.W-2*look.Pad, control.ControlH), 2)
@@ -184,10 +183,10 @@ func macHalves(width, y float32) (left, right rl.Rectangle) {
 		rl.NewRectangle(2*look.Margin+w, y, w, look.ButtonH)
 }
 
-// layAnswerRows are n rows of height h, gap apart, down area: in as many
+// LayRows are n rows of height h, gap apart, down area: in as many
 // columns as it takes to fit them, the columns sharing the width and the
 // rows shared evenly among them (6 and 6, not 9 and 3).
-func layAnswerRows(area rl.Rectangle, n int, h, gap float32) []rl.Rectangle {
+func LayRows(area rl.Rectangle, n int, h, gap float32) []rl.Rectangle {
 	perCol := max(1, int((area.Height+gap)/(h+gap)))
 	cols := (n + perCol - 1) / perCol
 	perCol = (n + cols - 1) / cols

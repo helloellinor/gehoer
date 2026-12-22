@@ -101,8 +101,10 @@ The screens:
     draw.go            the exercise screen
     exercisebuttons.go   the answer and control buttons
     menuheader.go, chips.go   the header and its chips
-    exercise_mac.go, exercise_touch.go, mac.go   its two layouts
-                       (the home screen's Mac row: internal/menus)
+    exercise_mac.go, exercise_touch.go, mac.go   its two layouts:
+                       what they are made from (where things then
+                       stand: internal/layout; the home screen's Mac
+                       row: internal/menus)
     medals.go          answers counted for the medals as they are
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)
@@ -194,6 +196,21 @@ tools in cmd/ only.
                            render.go)
     internal/effects       the sparks of a right answer and the clock
                            band, drawn by shaders
+    internal/layout        where everything stands: functions from a
+                           canvas and some sizes to rectangles. They
+                           draw nothing and remember nothing:
+                           phone.go     the exercise on a phone
+                           mac.go       the exercise in the Mac's
+                                        window
+                           header.go    the title, its subtitle and
+                                        the way back
+                           pages.go     the tone ladder, the key
+                                        signatures, the circle of
+                                        fifths, the rows of answers
+                           kept.go      Kept: a layout kept until
+                                        what it was made from changes
+                           TestLayoutTable in game holds every
+                           rectangle to a golden table.
     internal/splash        the app's loading picture, as the web page
                            has it (web/loading.js)
     internal/voice         the recorded voice: voice.go its queue and
