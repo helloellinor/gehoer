@@ -93,9 +93,11 @@ func DrawMesh(n int, depth *[24]float32, cols *[24]rl.Color,
 	}
 	v := pianoValues(depth, cols, wood)
 	sh := pianoMaterial.Shader
-	rl.SetShaderValueV(sh, pianoLocs[0], v[:24], rl.ShaderUniformFloat, 24)
-	rl.SetShaderValueV(sh, pianoLocs[1], v[24:24+96], rl.ShaderUniformVec4, 24)
-	rl.SetShaderValue(sh, pianoLocs[2], v[24+96:], rl.ShaderUniformVec4)
+	rl.SetShaderValueV(sh, pianoLocs[0], v[:keyColorsAt],
+		rl.ShaderUniformFloat, 24)
+	rl.SetShaderValueV(sh, pianoLocs[1], v[keyColorsAt:woodAt],
+		rl.ShaderUniformVec4, 24)
+	rl.SetShaderValue(sh, pianoLocs[2], v[woodAt:], rl.ShaderUniformVec4)
 	if Look == 1 {
 		e := Eye
 		rl.SetShaderValue(sh, pianoEye, []float32{e.X, e.Y, e.Z},

@@ -397,78 +397,128 @@ out vec4 finalColor;
 
 // pianoModel is the model's data for n octaves, as raylib's mesh holds it:
 // three numbers a corner for its place and its normal, two for each
-// texture coordinate.
+// texture coordinate. There is no texture: tex holds the corner's pitch
+// and whether it is shaded, tex2 its hinge (see part).
 type pianoModel struct {
 	pos, normal, tex, tex2 []float32
 }
 
+// A part is what the shader is told of a block of the model, the same at
+// each of its corners.
+type part struct {
+	// the key it belongs to, which gives its colour and how far down it
+	// is; onCase for the case, which stands still
+	pitch float32
+	// 1 for what is darker than the rest: on a key the front under its
+	// cap, on the case the inside; else 0
+	shaded float32
+	// the far and the near end of the key, which tips about the far one
+	hinge [2]float32
+}
+
+// onCase stands for the pitch of what is not a key.
+const onCase = -1
+
+// sharp is the bevel of a block without any.
+var sharp [4]float32
+
+// buildPianoModel builds the model for n octaves: the case, the dark
+// inside it, and the keys, all of them up.
 func buildPianoModel(n int) pianoModel {
 	var m pianoModel
-	add := func(x0, x1, y0, y1, z0, z1 float32, bevel [4]float32,
-		taper float32, hinge [2]float32, pitch, under float32) {
-		BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, hinge, 0,
-			func(a, b, c, d, nv rl.Vector3) {
-				// each face keeps its own normal: the keys are
-				// faceted (rounded edges were tried and
-				// dropped, 2026-12-11)
-				for _, v := range [6]rl.Vector3{
-					a, b, c, a, c, d,
-				} {
-					m.pos = append(m.pos, v.X, v.Y, v.Z)
-					m.normal = append(m.normal,
-						nv.X, nv.Y, nv.Z)
-					m.tex = append(m.tex, pitch, under)
-					m.tex2 = append(m.tex2,
-						hinge[0], hinge[1])
-				}
-			})
-	}
-	CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
-		add(x0, x1, y0, y1, z0, z1, [4]float32{}, 0, [2]float32{z0, z1}, -1, 0)
-	})
-	// dark inside the case (Sak 169): a thin sheet on the bed under
-	// the keys and one on the rail behind them, so the keys go down
-	// into a hole, not into the wood. Marked by 1 beside the -1.
-	const thin = 0.01
-	wide, back := CaseWide(n), float32(-KeyLen-0.08)
-	for _, s := range [][6]float32{
-		{0, wide, 0, thin, back, 0},
-		{0, wide, 0, KeyH, back, back + thin},
-	} {
-		add(s[0], s[1], s[2], s[3], s[4], s[5], [4]float32{}, 0,
-			[2]float32{s[4], s[5]}, -1, 1)
-	}
+	m.addCase(n)
+	m.addInside(n)
 	for _, k := range OctaveKeys[n] {
-		KeyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32,
-			bevel [4]float32, taper float32, under bool) {
-			u := float32(0)
-			if under {
-				u = 1
-			}
-			add(x0, x1, y0, y1, z0, z1, bevel, taper,
-				[2]float32{k.Z0, k.Z1}, float32(k.Pitch), u)
-		})
+		m.addKey(k)
 	}
 	return m
 }
 
-// pianoUniforms are the shader's uniforms that change, and pianoValues
-// their values one after another: 24 depths, 24 colours of 4, the wood's 4.
+// addCase adds the wood round the keys.
+func (m *pianoModel) addCase(n int) {
+	CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
+		wood := part{pitch: onCase, hinge: [2]float32{z0, z1}}
+		m.addBlock(x0, x1, y0, y1, z0, z1, sharp, 0, wood)
+	})
+}
+
+// addInside makes it dark inside the case (Sak 169): a thin sheet on the
+// bed under the keys and one on the rail behind them, so the keys go down
+// into a hole, not into the wood.
+func (m *pianoModel) addInside(n int) {
+	const thin = 0.01
+	rail := float32(-KeyLen - 0.08) // the rail's front
+	sheet := func(top, z0, z1 float32) {
+		dark := part{pitch: onCase, shaded: 1}
+		dark.hinge = [2]float32{z0, z1}
+		m.addBlock(0, CaseWide(n), 0, top, z0, z1, sharp, 0, dark)
+	}
+	sheet(thin, rail, 0)
+	sheet(KeyH, rail, rail+thin)
+}
+
+// addKey adds the blocks of the key k.
+func (m *pianoModel) addKey(k Key) {
+	KeyBoxes(k, func(x0, x1, y0, y1, z0, z1 float32,
+		bevel [4]float32, taper float32, under bool) {
+		p := part{pitch: float32(k.Pitch)}
+		p.hinge = [2]float32{k.Z0, k.Z1}
+		if under {
+			p.shaded = 1
+		}
+		m.addBlock(x0, x1, y0, y1, z0, z1, bevel, taper, p)
+	})
+}
+
+// addBlock adds the faces of a block, shaped as BevelBox draws it.
+func (m *pianoModel) addBlock(x0, x1, y0, y1, z0, z1 float32,
+	bevel [4]float32, taper float32, p part) {
+	const depth = 0 // up: it is the shader that tips the keys
+	BevelQuads(x0, x1, y0, y1, z0, z1, bevel, taper, p.hinge, depth,
+		func(a, b, c, d, normal rl.Vector3) {
+			m.addFace(a, b, c, d, normal, p)
+		})
+}
+
+// addFace adds the face a, b, c, d as two triangles. Every corner keeps
+// the face's own normal: the keys are faceted (rounded edges were tried
+// and dropped, 2026-12-11).
+func (m *pianoModel) addFace(a, b, c, d, normal rl.Vector3, p part) {
+	for _, v := range [6]rl.Vector3{a, b, c, a, c, d} {
+		m.pos = append(m.pos, v.X, v.Y, v.Z)
+		m.normal = append(m.normal, normal.X, normal.Y, normal.Z)
+		m.tex = append(m.tex, p.pitch, p.shaded)
+		m.tex2 = append(m.tex2, p.hinge[0], p.hinge[1])
+	}
+}
+
+// pianoUniforms are the shader's uniforms that change: how far down each
+// key is, each key's colour, and the wood's.
 var pianoUniforms = [...]string{"uDepth", "uKeyCol", "uWood"}
 
-const pianoValueCount = 24 + 24*4 + 4
+// Where the values of each uniform begin in what pianoValues gives: 24
+// depths, then 24 colours of four numbers, then the wood's four.
+const (
+	keyColorsAt     = 24
+	woodAt          = keyColorsAt + 24*4
+	pianoValueCount = woodAt + 4
+)
 
+// pianoValues is the values of pianoUniforms one after another, as the
+// shader takes them: a colour as red, green, blue and alpha, 0 to 1.
 func pianoValues(depth *[24]float32, cols *[24]rl.Color,
 	wood rl.Color) [pianoValueCount]float32 {
 	var v [pianoValueCount]float32
-	copy(v[:24], depth[:])
-	put := func(at int, c rl.Color) {
-		v[at], v[at+1], v[at+2], v[at+3] = float32(c.R)/255,
-			float32(c.G)/255, float32(c.B)/255, float32(c.A)/255
+	copy(v[:keyColorsAt], depth[:])
+	putColor := func(at int, c rl.Color) {
+		v[at] = float32(c.R) / 255
+		v[at+1] = float32(c.G) / 255
+		v[at+2] = float32(c.B) / 255
+		v[at+3] = float32(c.A) / 255
 	}
 	for i, c := range cols {
-		put(24+4*i, c)
+		putColor(keyColorsAt+4*i, c)
 	}
-	put(24+24*4, wood)
+	putColor(woodAt, wood)
 	return v
 }
