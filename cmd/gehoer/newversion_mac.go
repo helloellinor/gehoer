@@ -58,8 +58,10 @@ var (
 // watchForUpdates asks the sites once, off the drawing, and hands the game
 // what it needs to show and fetch the newer version, in p.
 func watchForUpdates(p *game.Platform) {
-	own, err := strconv.ParseInt(
-		strings.TrimPrefix(game.Version, "1.0."), 10, 64)
+	// the version is 1.0. and the build's number, which alone tells
+	// the newer of two
+	number := strings.TrimPrefix(game.Version, "1.0.")
+	own, err := strconv.ParseInt(number, 10, 64)
 	if err != nil || appBundle() == "" {
 		return // not a built app (go run): nothing to replace
 	}
@@ -102,12 +104,12 @@ func watchForUpdates(p *game.Platform) {
 			if res.StatusCode != 200 || len(lines) < 2 {
 				continue
 			}
-			n, err := strconv.ParseInt(lines[0], 10, 64)
+			newest, err := strconv.ParseInt(lines[0], 10, 64)
 			if err != nil {
 				continue
 			}
 			newerURL.Store(site + lines[1])
-			newerHave.Store(n > own)
+			newerHave.Store(newest > own)
 			return
 		}
 	}()
