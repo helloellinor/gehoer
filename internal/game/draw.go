@@ -72,7 +72,7 @@ func (g *Game) drawExercise() {
 	// in flashes (showShape). Only V on the Mac shows that a minor interval
 	// is coming.
 	fx, feedbackY := g.feedbackSpot()
-	if g.minorKey {
+	if g.minorPending {
 		g.TextHalo("vesle ...", fx, feedbackY, 26, look.Muted)
 	}
 

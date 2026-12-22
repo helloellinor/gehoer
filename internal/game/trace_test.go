@@ -395,7 +395,7 @@ func (tr *tracer) asked() string {
 	}
 	style := [...]string{"up", "down", "together"}[g.style]
 	fmt.Fprintf(&b, "asked clef=%s style=%s inversion=%d answer=%q\n",
-		clef, style, g.q.inv, g.buttons[g.q.choice].Label)
+		clef, style, g.q.inversion, g.buttons[g.q.choice].Label)
 	for _, t := range g.q.tones {
 		accidental := t.accidental
 		if accidental == "" {

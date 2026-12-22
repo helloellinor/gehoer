@@ -180,7 +180,7 @@ func (g *Game) PreviewWeeklyTestBoard() {
 	}
 	g.Progress.WeeklyTests = nil // due, whatever was taken before
 	g.startReview()
-	for i := 0; g.weeklyTest.on; i++ {
+	for i := 0; g.weeklyTest.running; i++ {
 		g.unlockAt = 0
 		c := g.q.choice
 		if i%4 == 1 { // a miss, now and then

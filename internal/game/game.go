@@ -124,9 +124,9 @@ type answerPad struct {
 	// editing: free practice on a phone: a tap on an answer switches
 	// it on or off (editButton)
 	editing bool
-	// minorKey: V is pressed, so the next digit means the minor
+	// minorPending: V is pressed, so the next digit means the minor
 	// interval
-	minorKey bool
+	minorPending bool
 }
 
 // currentQuestion is the question asked now: what it is, when it was
@@ -187,8 +187,8 @@ type listening struct {
 // questions and drawing: tonestige, faste forteikn, tonetrinn, the
 // band over hidden notes, and the 3D piano.
 type kindState struct {
-	step   stepQ   // tonestige (wholehalfsteps.go)
-	keySig keySigQ // faste forteikn (keysignatures.go)
+	step   stepQuestion   // tonestige (wholehalfsteps.go)
+	keySig keySigQuestion // faste forteikn (keysignatures.go)
 
 	// wayNotes: tonetrinn: the way home, written on the staff as it
 	// sounds (scaledegrees.go)

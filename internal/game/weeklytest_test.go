@@ -53,13 +53,13 @@ func weeklyTestTaken() string {
 
 	g.startReview()
 	g.startBlitz() // left half way, for Spel
-	if g.weeklyTest.on {
+	if g.weeklyTest.running {
 		return "a test left half way goes on in Spel"
 	}
 	g.startReview()
-	if !g.weeklyTest.on || g.reviewTotal != 3 {
+	if !g.weeklyTest.running || g.reviewTotal != 3 {
 		return fmt.Sprintf("no test in review: on %v, %d",
-			g.weeklyTest.on, g.reviewTotal)
+			g.weeklyTest.running, g.reviewTotal)
 	}
 	goal := g.Progress.GoalDone
 	for i := 0; i < 3; i++ {

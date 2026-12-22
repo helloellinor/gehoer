@@ -28,9 +28,9 @@ import (
 // stepSemis are the semitones of the major scale above do.
 var stepSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
 
-// stepQ is the question on the ladder, as keySigQ is for Faste
-// forteikn: all of it in one place, off the Game.
-type stepQ struct {
+// stepQuestion is the question on the ladder, as keySigQuestion is for
+// Faste forteikn: all of it in one place, off the Game.
+type stepQuestion struct {
 	d         int  // diatonic of the lower note
 	bass      bool // this question is in the F clef
 	down      bool // the pair sounds high, then low
@@ -45,9 +45,9 @@ type stepQ struct {
 func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
 	g.kind = drill.KindInterval
-	g.step = stepQ{}
+	g.step = stepQuestion{}
 	g.Screen = commons.ScreenStep
-	g.newStepQ()
+	g.newStepQuestion()
 }
 
 // stepAt reports whether program p is the tone-ladder program.
@@ -55,12 +55,12 @@ func (g *Game) stepAt(p int) bool {
 	return p >= 0 && g.Programs[p].Step
 }
 
-// newStepQ picks a neighbouring pair and plays it, nothing shown yet.
+// newStepQuestion picks a neighbouring pair and plays it, nothing shown yet.
 // The pair lies anywhere on the staff and two ledger lines past it:
 // in the G clef A3..C6, in the F clef C2..E4. It goes up or down.
 // Half and whole steps come equally often: the kind is drawn first,
 // then a pair of that kind (E–F and B–C are the half steps).
-func (g *Game) newStepQ() {
+func (g *Game) newStepQuestion() {
 	g.step.bass = g.lessonNo == 1 || g.lessonNo == 2 && rand.Intn(2) == 0
 	lo, hi := 26, 42 // A3..C6, diatonic
 	if g.step.bass {
@@ -199,7 +199,7 @@ func (g *Game) updateStep() {
 		return
 	}
 	if enter() || control.Pressed(l.next) {
-		g.newStepQ()
+		g.newStepQuestion()
 	}
 }
 

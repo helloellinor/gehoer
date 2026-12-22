@@ -24,14 +24,14 @@ import (
 // keySigMax is the most signs the keys of lesson n have.
 var keySigMax = [...]int{1, 3, 5, 6}
 
-// keySigQ is the question on the screen.
-type keySigQ struct {
-	place  int  // the key's place on the circle: 0 is C
-	minor  bool // the minor key of that place is asked
-	toSign bool // the name is shown, the signs are asked
-	shown  bool // answered: the truth is shown
-	chosen int  // the place answered
-	chMin  bool // and its ring: the minor keys'
+// keySigQuestion is the question on the screen.
+type keySigQuestion struct {
+	place      int  // the key's place on the circle: 0 is C
+	minor      bool // the minor key of that place is asked
+	toSign     bool // the name is shown, the signs are asked
+	shown      bool // answered: the truth is shown
+	chosen     int  // the place answered
+	choseMinor bool // and its ring: the minor keys'
 }
 
 // startKeySig opens lesson n and asks the first question.
@@ -40,7 +40,7 @@ func (g *Game) startKeySig(p, n int) {
 	g.kind = drill.KindScale
 	g.Screen = commons.ScreenKeySig
 	g.keySig.toSign = rand.Intn(2) == 0 // the next turns the other way
-	g.newKeySigQ()
+	g.newKeySigQuestion()
 }
 
 // keySigIn reports whether place p is among the lesson's keys.
@@ -49,8 +49,8 @@ func (g *Game) keySigIn(p int) bool {
 	return max(n, -n) <= keySigMax[g.lessonNo]
 }
 
-// newKeySigQ draws a key of the lesson, turning the question round.
-func (g *Game) newKeySigQ() {
+// newKeySigQuestion draws a key of the lesson, turning the question round.
+func (g *Game) newKeySigQuestion() {
 	q := &g.keySig
 	var places []int
 	for p := range 12 {
@@ -78,7 +78,7 @@ func (g *Game) keySigName() string {
 // answerKeySig takes the place tapped and shows the truth.
 func (g *Game) answerKeySig(place int, minor bool) {
 	q := &g.keySig
-	q.shown, q.chosen, q.chMin = true, place, minor
+	q.shown, q.chosen, q.choseMinor = true, place, minor
 	// right is the place: the key and its relative share it (keySigMood)
 	g.counted(place == q.place)
 	g.playKeySigScale()
@@ -249,7 +249,7 @@ func (g *Game) updateKeySig() {
 		g.playKeySigScale()
 	}
 	if enter() || control.Pressed(l.next) {
-		g.newKeySigQ()
+		g.newKeySigQuestion()
 	}
 }
 
@@ -264,7 +264,7 @@ func (g *Game) keySigMood(i int) control.Mood {
 		return control.Neutral
 	case p == q.place: // the key and its relative, lit together
 		return control.Right
-	case p == q.chosen && (i >= 12) == q.chMin:
+	case p == q.chosen && (i >= 12) == q.choseMinor:
 		return control.Wrong
 	}
 	return control.Neutral

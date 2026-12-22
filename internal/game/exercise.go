@@ -12,8 +12,8 @@ import (
 // digitKeys maps a digit key to the interval it names: the index of the
 // minor (vesle) and of the major (store) or perfect interval.
 var digitKeys = []struct {
-	key             int32
-	minorKey, store int
+	key          int32
+	minor, major int
 }{
 	{rl.KeyTwo, drill.Min2, drill.Maj2},
 	{rl.KeyThree, drill.Min3, drill.Maj3},
@@ -258,22 +258,22 @@ func (g *Game) answerKeys() {
 // V then 6 is vesle sekst, S goes back to stor, T is tritonus.
 func (g *Game) answerIntervalKey() {
 	if keyHit(rl.KeyV) {
-		g.minorKey = !g.minorKey
+		g.minorPending = !g.minorPending
 	}
 	if keyHit(rl.KeyS) {
-		g.minorKey = false
+		g.minorPending = false
 	}
 	if keyHit(rl.KeyT) {
 		g.answerShape(drill.Tritone)
 	}
 	for _, d := range digitKeys {
 		if keyHit(d.key) {
-			if g.minorKey {
-				g.answerShape(d.minorKey)
+			if g.minorPending {
+				g.answerShape(d.minor)
 			} else {
-				g.answerShape(d.store)
+				g.answerShape(d.major)
 			}
-			g.minorKey = false
+			g.minorPending = false
 		}
 	}
 }

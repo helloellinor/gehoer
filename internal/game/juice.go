@@ -66,13 +66,13 @@ type spark struct {
 
 type juice struct {
 	// the centre of the last flash, where its sparks fly from
-	flashC  rl.Vector2
-	score   int
-	shown   float32 // the score as drawn, rolling up to score
-	best    int     // the record when the run began
-	key     string  // where the record is kept
-	xpStart int     // the total points when the run began
-	record  bool    // the record was beaten in this run
+	flashCentre rl.Vector2
+	score       int
+	shown       float32 // the score as drawn, rolling up to score
+	best        int     // the record when the run began
+	key         string  // where the record is kept
+	xpStart     int     // the total points when the run began
+	record      bool    // the record was beaten in this run
 	// when points were last added: the score chip swells
 	gainAt  float64
 	rightAt float64 // when the last answer was right: its button swells
@@ -149,7 +149,7 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 // recordSparks are the sparks and the buzz of a new record, as it is said.
 func (g *Game) recordSparks() {
 	t := look.Seconds()
-	c := g.juice.flashC
+	c := g.juice.flashCentre
 	g.burst(c.X, c.Y, 24,
 		[]rl.Color{look.Star, look.Shade(look.Star, 1.25)}, t)
 	buzz(hapticHeavy)

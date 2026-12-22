@@ -42,13 +42,13 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		}
 		w := g.WidthIn(g.TitleFont, text, size)
 		x := look.ScreenWidth/2 - w/2 + g.InkLeft(g.TitleFont, text, size)
-		y := g.board.mid - g.CapHeight(g.TitleFont, size)/2
+		y := g.board.flashY - g.CapHeight(g.TitleFont, size)/2
 		g.setFlash(popup{text: text, x: x, y: y, at: at, size: size, color: st.Color, big: true, slot: true},
-			rl.NewVector2(look.ScreenWidth/2, g.board.mid))
+			rl.NewVector2(look.ScreenWidth/2, g.board.flashY))
 		return
 	}
 	g.juice.pops = append(g.juice.pops, popup{text: text, x: cx, y: cy + st.Down, at: at, size: st.Size, color: st.Color, big: true})
-	g.juice.flashC = rl.NewVector2(cx, cy+st.Down)
+	g.juice.flashCentre = rl.NewVector2(cx, cy+st.Down)
 	g.juice.pops[len(g.juice.pops)-1].level = st.Level
 }
 
@@ -80,7 +80,7 @@ func (g *Game) setFlash(p popup, centre rl.Vector2) {
 		}
 	}
 	g.juice.pops = append(keep, p)
-	g.juice.flashC = centre
+	g.juice.flashCentre = centre
 }
 
 // flashSpot is where the flashes are written: the left edge of the staff
