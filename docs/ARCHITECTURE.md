@@ -103,9 +103,9 @@ The screens:
     menuheader.go, chips.go   the header and its chips
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts
                        (the home screen's Mac row: internal/menus)
-    medals.go          the record medals are won by, counted as
-                       answers are given (the page that shows them:
-                       internal/menus)
+    medals.go          answers counted for the medals as they are
+                       given, and a new medal said (the rules:
+                       internal/drill; the page: internal/menus)
     menupages.go       home and the pages behind it
                        (internal/menus): the frame they and rhythm
                        are drawn in (menuFrame, which is also
@@ -274,6 +274,9 @@ tools in cmd/ only.
                                         (FSRS), the answer logs
                            progress.go  what is saved between runs,
                                         the streak and the daily goal
+                           mastery.go   how well each shape is known
+                                        (Mastery), and the medal that
+                                        earns
                            rhythm.go    the rhythm stages and bars
                            spacing.go   inside a run: ARTS (Kellman),
                                         which interval comes next

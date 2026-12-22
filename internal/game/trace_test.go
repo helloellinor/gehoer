@@ -361,7 +361,7 @@ func (tr *tracer) fresh() {
 	g.Progress.RollDay() // the day's head start is given
 	g.Progress.StreakLast = drill.Today()
 	g.Cards = drill.LoadCards()
-	g.mastery, g.DayBegan, _ = loadMastery(g.Cards)
+	g.readAnswers()
 	// as when the game is just opened: no question yet, no buttons
 	g.q, g.buttons, g.buttonsCacheKey = question{}, nil, buttonsKey{}
 	tr.seed()

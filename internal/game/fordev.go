@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/drill"
 	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -35,5 +36,5 @@ func DrawCardStack(x, y, cw, ch, k float32) {
 // counts from the lowest: 0 bronze, 1 silver, 2 gold (menus.DrawMedal,
 // the collection's).
 func DrawMedal(cx, cy, r float32, metal int) {
-	menus.DrawMedal(cx, cy, r, menus.MedalBronze+metal)
+	menus.DrawMedal(cx, cy, r, drill.MedalBronze+metal)
 }

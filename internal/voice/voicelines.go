@@ -223,7 +223,7 @@ func Texts(l *localization.Language, ranks []string,
 		lines = append(lines, CatchUpText(missed))
 	}
 	lines = append(lines, "Rekkja er bøtt!", "Læraren har bøtt rekkja di!")
-	// a grade lifted (collection.go gradeUp)
+	// a grade lifted (drill.Mastery.GradeUp)
 	for n := 2; n <= 6; n++ {
 		l := fmt.Sprintf("No fekk du ein %d-ar!", n)
 		lines = append(lines, l, "komma "+l)

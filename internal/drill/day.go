@@ -75,6 +75,31 @@ func dayAfter(d string, n int) string {
 
 func dayBefore(d string) string { return dayAfter(d, -1) }
 
+// DayBegan is when today's first answer was given, by the player's own
+// clock; zero when none was. The reminder rings at that time of day
+// (internal/game/reminder.go). answers are the log's, oldest first.
+func DayBegan(answers []AnswerRecord) time.Time {
+	today := DayOf(Now())
+	for _, r := range answers {
+		if DayOf(r.Time) == today {
+			return Local(r.Time)
+		}
+	}
+	return time.Time{}
+}
+
+// LastRight is when the last right answers were given, by each clock,
+// for the streak (Progress.RightAt). answers are the log's, oldest
+// first.
+func LastRight(answers []AnswerRecord) (last []time.Time) {
+	for _, r := range answers {
+		if r.Right() {
+			last = LastByClock(last, r.Time)
+		}
+	}
+	return last
+}
+
 // LastByClock adds a later answer to the last ones given by each clock,
 // a clock being its offset. Those more than three days older are left
 // out: by no clock on earth can a streak go on from them.
