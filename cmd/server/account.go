@@ -66,7 +66,11 @@ func (s *server) addPasskey(w http.ResponseWriter, r *http.Request) {
 		Alg            int    `json:"alg"`
 		ClientDataJSON string `json:"clientDataJSON"`
 	}
-	if !readJSON(w, r, &in) || !idRE.MatchString(in.ID) {
+	if !readJSON(w, r, &in) {
+		return
+	}
+	if !idRE.MatchString(in.ID) {
+		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
 	cd, err1 := base64.RawURLEncoding.DecodeString(in.ClientDataJSON)
