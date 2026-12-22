@@ -270,6 +270,9 @@ func makeTable() (made, fault string) {
 	// them everywhere, or it would say one thing here and another there.
 	g.TitleFont, g.DigitFont = g.TextFont, g.TextFont
 	g.LogoFont = g.ButtonFont
+	// a dial keeps the default it was first read with, and some are
+	// worked out from the fonts
+	clear(look.Dials)
 	seconds, frame, today := look.Seconds, look.FrameSeconds, drill.Now
 	defer func() {
 		look.Seconds, look.FrameSeconds = seconds, frame
