@@ -151,7 +151,9 @@ func twinkleSamples() []float64 {
 			v := 0.0
 			for k, r := range ratios {
 				// the higher partials die sooner
-				v += math.Sin(2*math.Pi*st.f*r*t) * math.Exp(-t*(14+18*float64(k))) / float64(k+1)
+				v += math.Sin(2*math.Pi*st.f*r*t) *
+					math.Exp(-t*(14+18*float64(k))) /
+					float64(k+1)
 			}
 			out[i] += 0.5 * st.gain * attack * v
 		}
