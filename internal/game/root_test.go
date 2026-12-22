@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/localization"
 	"gehoer/internal/look"
 )
 
@@ -16,7 +15,7 @@ import (
 // another; the tones are logged as they sounded.
 func TestInvertedChordLogsItsRoot(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	const root = 28 // middle C
 	major := drill.Shapes[drill.KindChord][0]
 	upright, _ := tonesOf(major, root)
