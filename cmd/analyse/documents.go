@@ -67,16 +67,17 @@ func (s *store) marked(mark string) []string {
 }
 
 // document reads the document of an account («@…») or a guest («~…»).
-// ok is false when there is none, or it can't be read.
+// ok is false, and the document empty, when there is none, or it can't be
+// read. player can't be "".
 func (s *store) document(player string) (d document, ok bool) {
 	folder, marked := documentFolders[player[:1]]
 	if !marked || s.server == "" {
-		return d, false
+		return document{}, false
 	}
 	path := filepath.Join(s.server, folder, player[1:]+".json")
 	data, err := os.ReadFile(path)
 	if err != nil || json.Unmarshal(data, &d) != nil {
-		return d, false
+		return document{}, false
 	}
 	return d, true
 }
