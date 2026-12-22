@@ -17,7 +17,7 @@ package main
 import (
 	"fmt"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -78,15 +78,6 @@ var screenNames = map[string]string{
 	"rhythm": "Rytme", "step": "Tonestige", "key_sig": "Forteikn",
 }
 
-func middle(v []int) int {
-	if len(v) == 0 {
-		return 0
-	}
-	c := append([]int{}, v...)
-	sort.Ints(c)
-	return c[len(c)/2]
-}
-
 // stoppedAt is where the session stopped, in words: its last screen. A
 // screen that has no name above goes by the game's own.
 func (s *session) stoppedAt() string {
@@ -112,88 +103,95 @@ func (s *store) readDropOff() *dropOff {
 	if s.server == "" {
 		return nil
 	}
-	sessions := map[string]*session{}
-	now := time.Now()
-	for i := dropOffDays - 1; i >= 0; i-- {
-		// the server names its files by the date in UTC
-		name := now.AddDate(0, 0, -i).UTC().Format("2006-01-02")
-		path := filepath.Join(s.server, "funnel", name+".jsonl")
-		for _, e := range readLines[event](path) {
-			one := sessions[e.Session]
-			if one == nil {
-				one = &session{date: localDate(e.Time)}
-				sessions[e.Session] = one
-			}
-			what, screen, _ := strings.Cut(e.Name, ":")
-			switch what {
-			case "load_done":
-				one.loadMillis = max(1, e.Value)
-			case "sound":
-				one.sound = true
-			case "answer":
-				one.answers++
-			case "screen":
-				one.screen = screen
-			case "fps":
-				one.frameRates = append(one.frameRates,
-					e.Value)
-			}
-		}
-	}
+	sessions := gather(s.readEvents(time.Now()))
 	if len(sessions) == 0 {
 		return nil
 	}
-
-	type sums struct {
-		day               dropOffDay
-		loads, frameRates []int
-	}
-	days := map[string]*sums{}
+	byDate := map[string][]*session{}
 	stops := map[string]int{}
-	for _, s := range sessions {
-		d := days[s.date]
-		if d == nil {
-			d = &sums{day: dropOffDay{Date: s.date}}
-			days[s.date] = d
+	for _, one := range sessions {
+		byDate[one.date] = append(byDate[one.date], one)
+		stops[one.stoppedAt()]++
+	}
+	out := &dropOff{Stops: mostFirst(stops)}
+	for _, date := range sortedKeys(byDate) {
+		out.Days = append(out.Days, countDay(date, byDate[date]))
+	}
+	slices.Reverse(out.Days) // the newest first
+	return out
+}
+
+// readEvents reads the last days' files, the oldest first. The server
+// names them by the date in UTC, and the table goes by the date here. So
+// where the two differ, the table may show one day more than dropOffDays,
+// and the oldest day may lack some of its sessions.
+func (s *store) readEvents(now time.Time) []event {
+	var out []event
+	for ago := dropOffDays - 1; ago >= 0; ago-- {
+		name := now.AddDate(0, 0, -ago).UTC().Format("2006-01-02")
+		path := filepath.Join(s.server, "funnel", name+".jsonl")
+		out = append(out, readLines[event](path)...)
+	}
+	return out
+}
+
+// gather makes the events, in the order they happened, into sessions.
+func gather(events []event) map[string]*session {
+	sessions := map[string]*session{}
+	for _, e := range events {
+		s := sessions[e.Session]
+		if s == nil {
+			s = &session{date: localDate(e.Time)}
+			sessions[e.Session] = s
 		}
-		d.day.Opened++
+		s.add(e)
+	}
+	return sessions
+}
+
+// add is what one event says of its session.
+func (s *session) add(e event) {
+	what, screen, _ := strings.Cut(e.Name, ":")
+	switch what {
+	case "load_done":
+		s.loadMillis = max(1, e.Value) // 0 would say it never was
+	case "sound":
+		s.sound = true
+	case "answer":
+		s.answers++
+	case "screen":
+		s.screen = screen
+	case "fps":
+		s.frameRates = append(s.frameRates, e.Value)
+	}
+}
+
+// countDay counts the sessions that began on one date.
+func countDay(date string, sessions []*session) dropOffDay {
+	day := dropOffDay{Date: date, Opened: len(sessions),
+		LoadTime: "–", FrameRate: "–"}
+	var loads, frameRates []int // one from each session that has any
+	for _, s := range sessions {
 		if s.loadMillis > 0 {
-			d.day.Loaded++
-			d.loads = append(d.loads, s.loadMillis)
+			day.Loaded++
+			loads = append(loads, s.loadMillis)
 		}
 		if s.sound {
-			d.day.Sound++
+			day.Sound++
 		}
 		if s.answers > 0 {
-			d.day.Answered++
+			day.Answered++
 		}
 		if len(s.frameRates) > 0 {
-			d.frameRates = append(d.frameRates,
-				middle(s.frameRates))
+			frameRates = append(frameRates, median(s.frameRates))
 		}
-		stops[s.stoppedAt()]++
 	}
-
-	out := &dropOff{}
-	for _, d := range days {
-		d.day.LoadTime, d.day.FrameRate = "–", "–"
-		if len(d.loads) > 0 {
-			seconds := float64(middle(d.loads)) / 1000
-			d.day.LoadTime = fmt.Sprintf("%.1f s", seconds)
-		}
-		if len(d.frameRates) > 0 {
-			d.day.FrameRate = fmt.Sprint(middle(d.frameRates))
-		}
-		out.Days = append(out.Days, d.day)
+	if len(loads) > 0 {
+		seconds := float64(median(loads)) / 1000
+		day.LoadTime = fmt.Sprintf("%.1f s", seconds)
 	}
-	sort.Slice(out.Days, func(i, j int) bool {
-		return out.Days[i].Date > out.Days[j].Date // the newest first
-	})
-	for name, n := range stops {
-		out.Stops = append(out.Stops, row{name, share{All: n}})
+	if len(frameRates) > 0 {
+		day.FrameRate = fmt.Sprint(median(frameRates))
 	}
-	sort.Slice(out.Stops, func(i, j int) bool {
-		return out.Stops[i].Share.All > out.Stops[j].Share.All
-	})
-	return out
+	return day
 }

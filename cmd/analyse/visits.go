@@ -4,9 +4,15 @@ package main
 // writes: framfor, which stands in front of the server on heim and sees
 // every page that is asked for. Its log has one line each time the
 // game's page is opened, whether anything is played or not.
+//
+// framfor knows a visitor by their address on the net and the kind of
+// browser, and writes a mark made of those and the date, so that no one
+// can be followed from day to day. So this tells how many came on a day,
+// and never whether they had come before. Two people with the same phone
+// behind one address are one visitor, and one person with a phone and a
+// computer is two.
 
 import (
-	"sort"
 	"strings"
 	"time"
 )
@@ -14,7 +20,7 @@ import (
 // visit is one line in the log.
 type visit struct {
 	Time   time.Time `json:"tid"`
-	Guest  string    `json:"gjest"`  // the same for the same visitor
+	Guest  string    `json:"gjest"`  // the visitor's mark for the day
 	Device string    `json:"eining"` // mobil, nettbrett, datamaskin
 	From   string    `json:"fra"`    // the page they came from, or ""
 }
@@ -39,64 +45,66 @@ type visitSummary struct {
 	Opened  int
 }
 
+// visitors are different ones, counted under names: a date, a device.
+type visitors map[string]map[string]bool
+
+func (v visitors) add(name, visitor string) {
+	if v[name] == nil {
+		v[name] = map[string]bool{}
+	}
+	v[name][visitor] = true
+}
+
 // readVisits counts the visits. It gives nil when there is no log to
 // read, and a summary of nothing when it is empty.
 func (s *store) readVisits() *visitSummary {
 	if s.visits == "" {
 		return nil
 	}
-	lines := readLines[visit](s.visits)
-	if len(lines) == 0 {
-		return &visitSummary{}
-	}
-	out := &visitSummary{Opened: len(lines)}
-	guests := map[string]map[string]bool{} // by date
-	opened := map[string]int{}             // by date
-	devices := map[string]map[string]bool{}
-	from := map[string]int{}
-	for _, v := range lines {
+	return countVisits(readLines[visit](s.visits), time.Now())
+}
+
+func countVisits(visits []visit, now time.Time) *visitSummary {
+	guests := visitors{}       // by date
+	devices := visitors{}      // by device
+	opened := map[string]int{} // by date
+	from := map[string]int{}   // by site
+	for _, v := range visits {
 		date := localDate(v.Time)
-		if guests[date] == nil {
-			guests[date] = map[string]bool{}
-		}
-		guests[date][v.Guest] = true
+		guests.add(date, v.Guest)
+		devices.add(v.Device, date+v.Guest)
 		opened[date]++
-		if devices[v.Device] == nil {
-			devices[v.Device] = map[string]bool{}
-		}
-		devices[v.Device][date+v.Guest] = true
 		if v.From != "" {
-			host := v.From
-			if i := strings.Index(host, "://"); i >= 0 {
-				host = host[i+3:]
-			}
-			host, _, _ = strings.Cut(host, "/")
-			from[host]++
+			from[siteOf(v.From)]++
 		}
 	}
-	var dates []string
-	for date := range guests {
-		dates = append(dates, date)
+
+	yesterday := localDate(now.AddDate(0, 0, -1))
+	out := &visitSummary{
+		Today:     len(guests[localDate(now)]),
+		Yesterday: len(guests[yesterday]),
+		From:      mostFirst(from),
+		Opened:    len(visits),
 	}
-	sort.Strings(dates)
-	for _, date := range dates {
+	for _, date := range sortedKeys(guests) {
 		out.Days = append(out.Days,
 			visitDay{date, len(guests[date]), opened[date]})
 	}
-	now := time.Now()
-	out.Today = len(guests[localDate(now)])
-	out.Yesterday = len(guests[localDate(now.AddDate(0, 0, -1))])
 	for _, name := range []string{"mobil", "nettbrett", "datamaskin"} {
 		if n := len(devices[name]); n > 0 {
 			out.Devices = append(out.Devices,
 				row{name, share{All: n}})
 		}
 	}
-	for host, n := range from {
-		out.From = append(out.From, row{host, share{All: n}})
-	}
-	sort.Slice(out.From, func(i, j int) bool {
-		return out.From[i].Share.All > out.From[j].Share.All
-	})
 	return out
+}
+
+// siteOf is the site in a page's address: example.org for
+// https://example.org/a/page.
+func siteOf(address string) string {
+	if _, after, ok := strings.Cut(address, "://"); ok {
+		address = after
+	}
+	site, _, _ := strings.Cut(address, "/")
+	return site
 }

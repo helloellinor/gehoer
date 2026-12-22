@@ -1,4 +1,4 @@
-{{/* The page of Gehørsanalyse, filled in by main.go.
+{{/* The page of Gehørsanalyse, filled in by page.go.
 
   A line that would be too long is broken by an empty comment with a
   minus at its end: the minus eats the line break and the spaces after
@@ -85,7 +85,7 @@ tr + tr td { border-top: 1px solid var(--strek); }
     {{if .ToneShare.All}}<span class="chip" title="rette tonenamn">{{/**/ -}}
       {{icon "stjerne"}}<span class="n">{{.ToneShare.Percent}}%</span>{{/**/ -}}
       </span>{{end}}
-    <span class="chip dim">{{period .}}</span>
+    <span class="chip dim">{{.Period}}</span>
   </div>
 </header>
 

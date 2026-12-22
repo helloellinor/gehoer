@@ -58,6 +58,15 @@ func (a answer) key() string {
 	return fmt.Sprintf("%d/%d/%d", a.Time.UnixNano(), a.Kind, a.Shape)
 }
 
+func (a answer) written() time.Time { return a.Time }
+
+func (a answer) from(device string) any {
+	if a.Device == "" {
+		a.Device = device
+	}
+	return a
+}
+
 // toneRound is one line of bonus.jsonl: the round after an answer, where
 // the player gives the name of the tone that was not written on the
 // staff. The fields are those of drill.BonusRecord.
@@ -80,6 +89,15 @@ type toneRound struct {
 
 func (r toneRound) key() string {
 	return fmt.Sprintf("%d/%d/%s", r.Time.UnixNano(), r.Shape, r.Tone)
+}
+
+func (r toneRound) written() time.Time { return r.Time }
+
+func (r toneRound) from(device string) any {
+	if r.Device == "" {
+		r.Device = device
+	}
+	return r
 }
 
 // readLines reads a log from disk. One that is not there has no lines.

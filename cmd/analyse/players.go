@@ -52,43 +52,48 @@ func (s *store) listPlayers(answers map[string][]answer) []player {
 	now := time.Now()
 	var out []player
 	for _, name := range s.allPlayers() {
-		p := player{Name: name, ShortName: shortName(name)}
-		var won progress
-		if d, ok := s.document(name); ok {
-			id, account := strings.CutPrefix(name, accountMark)
-			if account {
-				p.Made = s.accountMade(id)
-			} else {
-				p.Guest = true
-			}
-			if d.Name != "" {
-				p.ShortName = d.Name
-			}
-			// broken progress counts as none, as missing does
-			_ = json.Unmarshal(d.file(progressFile), &won)
-		} else {
-			path := filepath.Join(s.folder, name, progressFile)
-			if data, err := os.ReadFile(path); err == nil {
-				_ = json.Unmarshal(data, &won) // broken: none
-			}
-		}
-		p.Streak, p.StreakDays = liveStreak(won, now), won.StreakDays
-		p.Stars, p.XP, p.Level = won.Stars, won.XP, won.BestLevel
-		days := map[string]bool{}
-		for _, a := range answers[name] {
-			p.Answers.add(a.right())
-			days[a.date()] = true
-			if a.Time.After(p.LastPlayed) {
-				p.LastPlayed = a.Time
-			}
-		}
-		p.Days = len(days)
+		p := s.player(name, now)
+		p.count(answers[name])
 		out = append(out, p)
 	}
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].LastPlayed.After(out[j].LastPlayed)
 	})
 	return out
+}
+
+// player is who the player is, and what the game says they have won.
+func (s *store) player(name string, now time.Time) player {
+	d, onServer := s.document(name)
+	p := player{Name: name, ShortName: shownName(name, d)}
+	saved := d.file(progressFile)
+	if !onServer {
+		saved, _ = os.ReadFile(
+			filepath.Join(s.folder, name, progressFile))
+	} else if id, ok := strings.CutPrefix(name, accountMark); ok {
+		p.Made = s.accountMade(id)
+	} else {
+		p.Guest = true
+	}
+
+	var won progress
+	_ = json.Unmarshal(saved, &won) // missing or broken: none won
+	p.Streak, p.StreakDays = liveStreak(won, now), won.StreakDays
+	p.Stars, p.XP, p.Level = won.Stars, won.XP, won.BestLevel
+	return p
+}
+
+// count is what the player's answers say of them.
+func (p *player) count(answers []answer) {
+	days := map[string]bool{}
+	for _, a := range answers {
+		p.Answers.add(a.right())
+		days[a.date()] = true
+		if a.Time.After(p.LastPlayed) {
+			p.LastPlayed = a.Time
+		}
+	}
+	p.Days = len(days)
 }
 
 // liveStreak is the streak's days if it still lives, else 0. The game
@@ -113,6 +118,15 @@ func liveStreak(p progress, now time.Time) int {
 		return p.StreakDays
 	}
 	return 0
+}
+
+// shownName is what the page calls a player: the name they have chosen,
+// which is in their document, or else shortName.
+func shownName(name string, d document) string {
+	if d.Name != "" {
+		return d.Name
+	}
+	return shortName(name)
 }
 
 // shortName is the start of an account's or a guest's long id. A local

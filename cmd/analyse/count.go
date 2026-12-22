@@ -1,0 +1,98 @@
+package main
+
+// The few ways of counting that every section uses.
+
+import "sort"
+
+// share is how many were right of how many.
+type share struct{ Right, All int }
+
+func (s *share) add(right bool) {
+	s.All++
+	if right {
+		s.Right++
+	}
+}
+
+// Percent is the part that was right, rounded to the nearest whole one;
+// 0 when there is nothing to count. It says nothing of how sure it is:
+// one right of one is 100, as is fifty of fifty, so the page shows All
+// beside it.
+func (s share) Percent() int {
+	if s.All == 0 {
+		return 0
+	}
+	return (s.Right*100 + s.All/2) / s.All
+}
+
+// row is one line in a small table. Where only a number is counted, and
+// nothing is right or wrong, it is in Share.All.
+type row struct {
+	Name  string
+	Share share
+}
+
+// shares are counted under names: a register, a device, a date.
+type shares map[string]*share
+
+func (s shares) add(name string, right bool) {
+	if s[name] == nil {
+		s[name] = &share{}
+	}
+	s[name].add(right)
+}
+
+// rows gives them in the order wanted. Names that are counted but not in
+// it come after, by the alphabet, so nothing is hidden when the game
+// gets a new one. Names in the order that were never counted are left
+// out.
+func (s shares) rows(order ...string) []row {
+	var out []row
+	placed := map[string]bool{}
+	for _, name := range order {
+		if s[name] != nil {
+			out = append(out, row{name, *s[name]})
+			placed[name] = true
+		}
+	}
+	for _, name := range sortedKeys(s) {
+		if !placed[name] {
+			out = append(out, row{name, *s[name]})
+		}
+	}
+	return out
+}
+
+// mostFirst makes rows of plain counts, the largest first. Equal ones
+// come in no fixed order.
+func mostFirst(counts map[string]int) []row {
+	var out []row
+	for name, n := range counts {
+		out = append(out, row{name, share{All: n}})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		return out[i].Share.All > out[j].Share.All
+	})
+	return out
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	var keys []string
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// median is the one in the middle when all stand in order (of two in the
+// middle, the larger), or 0 when there are none. A few that are far off
+// do not move it, as they would an average.
+func median(v []int) int {
+	if len(v) == 0 {
+		return 0
+	}
+	s := append([]int(nil), v...)
+	sort.Ints(s)
+	return s[len(s)/2]
+}
