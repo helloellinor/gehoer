@@ -171,6 +171,12 @@ func drawingOnlyDraws() string {
 			changed[what] = append(in, scene)
 		}
 	}
+	fields := printOf(g)
+	for what := range drawMay {
+		if _, ok := fields[what]; !ok {
+			return "drawMay names " + what + ", which Game has not"
+		}
+	}
 	for _, s := range scenes {
 		s.set(g)
 		for end := now + s.plays; now < end; now += step {
