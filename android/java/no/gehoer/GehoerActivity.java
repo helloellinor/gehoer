@@ -194,11 +194,12 @@ public class GehoerActivity extends NativeActivity {
     }
 
     /*
-     * The back gesture. Since Android 13 a back goes to the callbacks the
-     * app has registered, and no longer reaches the game as a key. While the
-     * game has a screen to go back from, one is registered, and counts the
-     * backs for the game to take each frame; on the home screen there is
-     * none, and the gesture leaves the app, as it should.
+     * Back, by the gesture, the bar's button or a key. Since Android 13 it
+     * goes to the callbacks the app has registered. While the game has a
+     * screen to go back from, one is registered, and counts the backs for
+     * the game to take each frame; on the home screen there is none, and
+     * back leaves the app, as it should. A key reaches the game as well,
+     * which lets it lie (callbackBack in cmd/gehoer/main_android.go).
      */
     private final AtomicInteger backs = new AtomicInteger();
     private OnBackInvokedCallback back;

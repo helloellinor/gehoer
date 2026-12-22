@@ -242,7 +242,20 @@ static float tapX[MAX_TAPS], tapY[MAX_TAPS];
 static int tapN = 0;
 static int32_t (*raylibInput)(struct android_app *, AInputEvent *) = NULL;
 
+// callbackBack tells whether e is a back that Android gives to the
+// activity's callback besides (GehoerActivity.wantBack), as it does with
+// the key since Android 13. The callback counts it when the key comes up.
+// Taken here too, as the key went down, one press was two backs: the game
+// went home and let the callback go, and then the key came up, with none
+// to take it, and left the app.
+static int callbackBack(struct android_app *app, AInputEvent *e) {
+	return app->activity->sdkVersion >= 33 &&
+		AInputEvent_getType(e) == AINPUT_EVENT_TYPE_KEY &&
+		AKeyEvent_getKeyCode(e) == AKEYCODE_BACK;
+}
+
 static int32_t onInput(struct android_app *app, AInputEvent *e) {
+	if (callbackBack(app, e)) return 1; // seen to
 	if (AInputEvent_getType(e) == AINPUT_EVENT_TYPE_MOTION) {
 		int32_t a = AMotionEvent_getAction(e);
 		int32_t kind = a & AMOTION_EVENT_ACTION_MASK;
