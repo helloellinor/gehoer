@@ -368,6 +368,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
           <button type="button" class="link" id="keep" hidden>Ta vare på framgangen din</button>
           <p id="keep-about" hidden>Med ein passkey får du han att på alle einingane dine.</p>
           <span class="title" id="kept" hidden>Framgangen din er teken vare på</span>
+          <p id="unread" hidden>Framgangen din er ikkje henta enno.</p>
+          <p id="game-elsewhere" hidden>Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.</p>
           <p id="account-status" class="faint" hidden></p>
           <p id="account-actions" hidden><button type="button" class="link" id="sign-out">Logg ut</button></p>
           <p id="signout-failed" hidden>Du er framleis innlogga. Prøv ein gong til.</p>
@@ -377,7 +379,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
             <span class="code-row"><input id="code-field" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx"><button type="button" class="link" id="code-ok">Hent</button></span>
             <label for="code-field" class="faint">Eller skriv koden</label>
           </p>
-          <p id="fetch-failed" hidden>Fann ingen framgang.</p>
+          <p id="no-account" hidden>Fann ingen konto.</p>
+          <p id="signin-failed" hidden>Det gjekk ikkje. Prøv ein gong til.</p>
         </div>
       </li>
       <!-- the two ways in, each on its own row (Sak 122) -->
@@ -556,6 +559,14 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       "Framgangen din er teken vare på",
       "Fremgangen din er tatt vare på",
       "Your progress is kept"],
+    ["Framgangen din er ikkje henta enno.",
+      "Framgangen din er ikkje henta enno.",
+      "Fremgangen din er ikke hentet ennå.",
+      "Your progress has not been fetched yet."],
+    ["Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.",
+      "Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.",
+      "Spillet er åpent i en annen fane. Lukk den, så kommer fremgangen din.",
+      "The game is open in another tab. Close it, and your progress comes."],
     ["Logg ut", "Logg ut", "Logg ut", "Sign out"],
     ["Du er framleis innlogga. Prøv ein gong til.",
       "Du er framleis innlogga. Prøv ein gong til.",
@@ -574,10 +585,14 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       "Eller skriv koden",
       "Eller skriv koden",
       "Or type the code"],
-    ["Fann ingen framgang.",
-      "Fann ingen framgang.",
-      "Fant ingen fremgang.",
-      "No progress found."],
+    ["Fann ingen konto.",
+      "Fann ingen konto.",
+      "Fant ingen konto.",
+      "No account found."],
+    ["Det gjekk ikkje. Prøv ein gong til.",
+      "Det gjekk ikkje. Prøv ein gong til.",
+      "Det gikk ikke. Prøv en gang til.",
+      "That did not work. Try once more."],
     ["Passkey", "Passkey", "Passkey", "Passkey"],
     ["Legg til passkey", "Legg til passkey", "Legg til passkey", "Add passkey"],
     ["Kode", "Kode", "Kode", "Code"],
@@ -820,6 +835,25 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // The press then only shows it.
   globalThis.gehoerLasting = import("./loading.js").then((m) => m.start(document.getElementById("scale")));
 
+  // The game reads the progress as it opens, and after that saves over what
+  // is put in its place. So when one has signed in and the server's progress
+  // is not read yet (account.js), it waits for it, five seconds at most.
+  async function openGame() {
+    let unread = false;
+    try { unread = localStorage.getItem("gehoer-ulesen") !== null; } catch {}
+    if (unread) {
+      const ready = new Promise((r) => {
+        if (document.readyState === "complete") r();
+        else addEventListener("load", r, { once: true });
+      });
+      await Promise.race([ready.then(() => globalThis.gehoerLes?.()),
+        new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
+    }
+    globalThis.gehoerSpelar = true; // for account.js, here or on its way
+    dispatchEvent(new Event("gehoer-spel"));
+    import("./start.js");
+  }
+
   function startGame() {
     // the sound opens in the press itself (loading.js made it, if it is
     // here yet), the only time a browser is sure to let it
@@ -831,7 +865,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       document.body.classList.add("starting");
       setTimeout(inn, 350); // as long as the paper takes (#lasting)
     }
-    import("./start.js");
+    openGame();
     // Ut or spelet er attende til inngangen på same sida, ikkje til sida ein
     // kom ifrå (som kan vera http). Spelet legg sine eigne steg oppå dette
     // (start.js); when dette steget sjølv vert teke, er staten tom att, og
@@ -861,6 +895,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // to keep it under (a code where there are no passkeys); without, the way
   // to have it back
   import * as L from "./account.js";
+  globalThis.gehoerLes = L.readProgress; // for the game's start, above
   const $ = (id) => document.getElementById(id);
   const show = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
   const hide = (...ids) => ids.forEach((id) => { $(id).hidden = true; });
@@ -899,9 +934,14 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   let info = L.lastAccountInfo(); // what the server last said about the account
   let codeOpen = false; // the code shown (Sak 121)
   function render() {
-    hide("keep", "keep-about", "kept", "account-status", "code-shown", "account-actions", "add-passkey", "show-code", "fetch", "fetch-about", "code-signin", "fetch-failed", "passkey-row", "code-row");
+    hide("unread", "game-elsewhere", "keep", "keep-about", "kept", "account-status", "code-shown", "account-actions", "add-passkey", "show-code", "fetch", "fetch-about", "code-signin", "no-account", "signin-failed","passkey-row", "code-row");
     if (L.hasAccount()) { // innlogga: økta ligg i nettlesaren
-      show("kept", "account-status", "account-actions", "code-row");
+      show("account-status", "account-actions", "code-row");
+      // signed in, but what the server holds is not here yet: it is tried
+      // again by itself, and nothing is uploaded meanwhile
+      if (L.gameElsewhere()) show("game-elsewhere");
+      else if (L.unread()) show("unread");
+      else if (L.hasProgress()) show("kept"); // else there is none to keep
       // passkey only where the browser has them (Sak 122)
       if (L.canPasskey() || info?.passkeyar > 0) show("passkey-row");
       const n = info?.passkeyar ?? 0;
@@ -964,9 +1004,19 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     render();
   });
   // the game has not read the progress yet: the panel only shows the account
-  const done = (ok) => { if (ok) refresh(); else show("fetch-failed"); };
-  $("fetch").addEventListener("click", async () => done(await L.signIn().catch(() => false)));
-  $("code-ok").addEventListener("click", async () => done(await L.signInWithCode($("code-field").value).catch(() => false)));
+  // signed in is signed in, whether the account had any progress or not
+  async function enter(how) {
+    hide("no-account", "signin-failed");
+    try { await how(); }
+    catch (e) {
+      if (e?.name === "NotAllowedError") return; // the player said no
+      return show(e?.status === 404 ? "no-account" : "signin-failed");
+    }
+    if (!L.unread()) L.send(); // an empty account has the browser's at once
+    refresh();
+  }
+  $("fetch").addEventListener("click", () => enter(L.signIn));
+  $("code-ok").addEventListener("click", () => enter(() => L.signInWithCode($("code-field").value)));
   $("code-field").addEventListener("keydown", (e) => { if (e.key === "Enter") $("code-ok").click(); });
 
   // The class (Sak 218): a pupil types the teacher's code once; the

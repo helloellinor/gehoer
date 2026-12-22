@@ -1726,6 +1726,16 @@ nn Framgangen din er teken vare på
 nb Fremgangen din er tatt vare på
 en Your progress is kept
 
+= Framgangen din er ikkje henta enno.
+nn Framgangen din er ikkje henta enno.
+nb Fremgangen din er ikke hentet ennå.
+en Your progress has not been fetched yet.
+
+= Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.
+nn Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.
+nb Spillet er åpent i en annen fane. Lukk den, så kommer fremgangen din.
+en The game is open in another tab. Close it, and your progress comes.
+
 = Logg ut
 nn Logg ut
 nb Logg ut
@@ -1756,10 +1766,15 @@ nn Eller skriv koden
 nb Eller skriv koden
 en Or type the code
 
-= Fann ingen framgang.
-nn Fann ingen framgang.
-nb Fant ingen fremgang.
-en No progress found.
+= Fann ingen konto.
+nn Fann ingen konto.
+nb Fant ingen konto.
+en No account found.
+
+= Det gjekk ikkje. Prøv ein gong til.
+nn Det gjekk ikkje. Prøv ein gong til.
+nb Det gikk ikke. Prøv en gang til.
+en That did not work. Try once more.
 
 = Passkey
 nn Passkey
@@ -2188,3 +2203,11 @@ en the pupil
 nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
+
+
+## unused (web/index.html)
+
+= Fann ingen framgang.
+nn Fann ingen framgang.
+nb Fant ingen fremgang.
+en No progress found.
