@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/voice"
 
@@ -17,10 +18,10 @@ func device() string {
 	return "mac"
 }
 
-func midis(tones []tone) []int {
+func midis(tones []gamut.Tone) []int {
 	out := make([]int, len(tones))
 	for i, t := range tones {
-		out[i] = t.midi
+		out[i] = t.Midi
 	}
 	return out
 }

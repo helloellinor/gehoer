@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 )
 
@@ -16,9 +17,9 @@ import (
 func TestInvertedChordLogsItsRoot(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	drill.BuildShapes()
-	const root = 28 // middle C
+	const root = gamut.MiddleC
 	major := drill.Shapes[drill.KindChord][0]
-	upright, _ := tonesOf(major, root)
+	upright, _ := gamut.Spell(major, root)
 	for inv, midi := range [][]int{
 		{60, 64, 67}, {64, 67, 72}, {67, 72, 76},
 	} {
@@ -29,7 +30,7 @@ func TestInvertedChordLogsItsRoot(t *testing.T) {
 		g.enabled = []bool{true}
 		g.q = question{root: root, inversion: inv, tones: upright}
 		if inv > 0 {
-			g.q.tones = invert(upright, inv)
+			g.q.tones = gamut.Invert(upright, inv)
 		}
 		os.Remove(g.Cards.LogPath)
 		g.answered, g.chosen = true, 0 // as answer does

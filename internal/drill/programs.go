@@ -634,7 +634,7 @@ func BuildPrograms() []Program {
 }
 
 // circleProgram: the shapes are the degrees, each the new key's
-// tonic, major on 1, 4 and 5, minor on 2, 3 and 6 (circleMinor).
+// tonic, major on 1, 4 and 5, minor on 2, 3 and 6 (gamut.MinorDegree).
 func circleProgram() Program {
 	l := func(title string, choices []int, n int, keys bool) Lesson {
 		return Lesson{Title: title, Choices: choices, Style: StyleUp,

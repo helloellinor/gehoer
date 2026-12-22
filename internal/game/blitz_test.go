@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 )
 
 // The ladder starts with two intervals and ends with all twelve.
@@ -27,10 +28,11 @@ func TestBlitzLadder(t *testing.T) {
 func TestBlitzRoots(t *testing.T) {
 	drill.BuildShapes()
 	for i, sh := range drill.Shapes[drill.KindInterval] {
-		for _, shift := range []int{0, bassShift} {
+		for _, shift := range []int{0, gamut.BassShift} {
 			first, span := blitzRoots(sh, shift)
-			low := staffPos(first + shift)
-			high := staffPos(first + span - 1 + sh.Steps[0] + shift)
+			low := gamut.StaffPos(first + shift)
+			high := gamut.StaffPos(first + span - 1 +
+				sh.Steps[0] + shift)
 			// -4 is two ledger lines under, 12 two over
 			if low != -4 || high != 12 {
 				t.Errorf("interval %d, shift %d: from %d to %d",
