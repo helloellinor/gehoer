@@ -28,6 +28,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * go home by mistake: the first swipe up shows the bar, the second goes home.
  */
 public class GehoerActivity extends NativeActivity {
+	// a type error on purpose; never merged
+	int brokenOnPurpose = "java";
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
