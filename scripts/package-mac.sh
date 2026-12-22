@@ -40,7 +40,7 @@ cp -R assets/stemme "$R/assets/"
 # each out in mid-game, and the game froze as a combo came near
 # (Sak 200)
 [ -n "$(ls assets/baked 2>/dev/null)" ] || {
-	echo "no baked pictures in assets/baked: run scripts/bake-assets.sh" >&2
+	echo "No baked pictures. Run: \"$(pwd -P)/scripts/bake-assets.sh\"" >&2
 	exit 1
 }
 cp -R assets/baked "$R/assets/"
