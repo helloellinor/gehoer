@@ -22,10 +22,12 @@ func (g *Game) macColumns() int {
 	if look.Touch || n <= 8 {
 		return 4
 	}
-	key := fmt.Sprint(g.kind, g.lesson.Choices, g.Tongue.Name)
+	key := fmt.Sprint(g.kind, g.lesson.Choices, g.Tongue.Name,
+		look.ScreenWidth)
 	if key != g.columnsFor {
-		// asked many times a frame: worked out once a lesson, when the
-		// answers are laid out, so never in the midst of drawing
+		// asked many times a frame: worked out once for a lesson and
+		// a width, when the answers are laid out, so never in the
+		// midst of drawing
 		g.columnsFor, g.columns = key, g.macColumnsNow()
 	}
 	return g.columns

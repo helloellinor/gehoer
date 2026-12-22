@@ -563,7 +563,8 @@ func PressAt(k Key, tex rl.RenderTexture2D, cz, w, h float32,
 // top to bottom. Worked out once for each place: it asks the camera many
 // times, and the piano's place is asked for many times a frame.
 func Between(x, w, top, bottom float32) rl.Rectangle {
-	key := [4]float32{x, w, top, bottom}
+	scale, _ := look.ViewScale() // ViewTo's answer hangs on it
+	key := [5]float32{x, w, top, bottom, scale}
 	if r, ok := places[key]; ok {
 		return r
 	}
@@ -577,13 +578,13 @@ func Between(x, w, top, bottom float32) rl.Rectangle {
 		r.Y += top - Drawn(r).Y
 	}
 	if len(places) > 64 {
-		places = map[[4]float32]rl.Rectangle{}
+		places = map[[5]float32]rl.Rectangle{}
 	}
 	places[key] = r
 	return r
 }
 
-var places = map[[4]float32]rl.Rectangle{}
+var places = map[[5]float32]rl.Rectangle{}
 
 // FrontY is where the bottom of the case's front is drawn on
 // the canvas, when the piano is drawn into r.

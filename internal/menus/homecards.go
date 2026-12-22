@@ -6,6 +6,8 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The home cards: how they are laid out and kept, how large their
@@ -15,7 +17,10 @@ import (
 // it stays the same, so do they. Every field can be compared, so two keys
 // can be, with ==.
 type homeKey struct {
-	w, h, ts      float32 // the screen, and the text's scale
+	w, h, ts float32 // the screen, and the text's scale
+	// area is the room under a page's title: it moves with the camera
+	// hole when the phone is turned upside down, though w and h stay
+	area          rl.Rectangle
 	portrait      bool
 	homeGroup     int
 	atPerformance bool
@@ -103,6 +108,7 @@ func (p *Home) layoutKey() homeKey {
 		w:             look.ScreenWidth,
 		h:             look.ScreenHeight,
 		ts:            look.TextScale(),
+		area:          p.Frame.Area(),
 		portrait:      look.Portrait(),
 		homeGroup:     p.HomeGroup,
 		atPerformance: p.AtPerformance,
