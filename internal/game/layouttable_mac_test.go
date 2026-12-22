@@ -2,7 +2,10 @@
 
 package game
 
-import "gehoer/internal/look"
+import (
+	"gehoer/internal/layout"
+	"gehoer/internal/look"
+)
 
 // homePart and exercisePart are parts of those screens the layout tool can
 // move: none on the Mac's home.
@@ -16,9 +19,9 @@ func (tb *table) header() {
 	tb.g.Draw()
 	tb.rect("esc", tb.g.escButton().Rect)
 	tb.rect("menu's room", menuFrame{&tb.g.core}.Area())
-	tb.nums("menu's title and esc", macTitleY(tb.g.TitleFont,
-		macMenuTitle, look.TextScale()),
-		escUnder(tb.g.CapHeight(tb.g.TitleFont, macMenuTitle)).Y)
+	tb.nums("menu's title and esc", layout.MacTitleY(tb.g.TitleFont,
+		layout.MacMenuTitle, look.TextScale()),
+		layout.EscUnder(tb.g.CapHeight(tb.g.TitleFont, layout.MacMenuTitle)).Y)
 }
 
 // exerciseOwn writes down what stands between the title and the control
@@ -27,9 +30,9 @@ func (tb *table) exerciseOwn() {
 	g := tb.g
 	tb.rect("staff's room", g.macStaff())
 	l := g.macLayoutNow()
-	tb.nums("staff, piano's height, answers", l.staff.Y, l.pianoH,
-		l.answersTop)
-	tb.nums("columns", float32(l.cols))
+	tb.nums("staff, piano's height, answers", l.Staff.Y, l.PianoH,
+		l.AnswersTop)
+	tb.nums("columns", float32(l.Cols))
 	tb.nums("status, from, to, middle", g.macStatusLeft(),
 		macStatusRight(), g.macStatusMid())
 	x, y, size := g.titlePlace(g.exerciseTitle())

@@ -2,7 +2,10 @@
 
 package game
 
-import "gehoer/internal/look"
+import (
+	"gehoer/internal/layout"
+	"gehoer/internal/look"
+)
 
 // homePart and exercisePart are parts of those screens the layout tool can
 // move: none on a phone's exercise screen.
@@ -14,52 +17,52 @@ const homePart, exercisePart = "logo", ""
 // menu pages have it, and the room under it.
 func (tb *table) header() {
 	c, style := canvasNow(), headerOf(tb.g.Screen)
-	h := layHeader(c, style, false)
+	h := layout.LayHeader(c, style, false)
 	tb.head("header", h)
-	tb.head("header with the direction", layHeader(c, style, true))
-	tb.head("menu's header", layMenuHeader(c, style))
+	tb.head("header with the direction", layout.LayHeader(c, style, true))
+	tb.head("menu's header", layout.LayMenuHeader(c, style))
 	tb.rect("menu's room", menuArea())
-	tb.nums("title's size", h.titleSize)
+	tb.nums("title's size", h.TitleSize)
 	tb.rect("back", backButton.Rect)
 }
 
-func (tb *table) head(name string, h headerLayout) {
-	tb.rect(name+", panel", h.panel)
-	tb.nums(name+", corners", h.corners[:]...)
-	tb.rect(name+", back", h.back.Rect)
-	tb.nums(name+", back's corners", h.back.Corners[:]...)
-	tb.rect(name+", stars", h.stars.Rect)
-	tb.nums(name+", stars' corners", h.stars.Corners[:]...)
-	tb.nums(name+", title", h.titleX, h.titleY)
+func (tb *table) head(name string, h layout.Header) {
+	tb.rect(name+", panel", h.Panel)
+	tb.nums(name+", corners", h.Corners[:]...)
+	tb.rect(name+", back", h.Back.Rect)
+	tb.nums(name+", back's corners", h.Back.Corners[:]...)
+	tb.rect(name+", stars", h.Stars.Rect)
+	tb.nums(name+", stars' corners", h.Stars.Corners[:]...)
+	tb.nums(name+", title", h.TitleX, h.TitleY)
 }
 
 // exerciseOwn writes down the panels, and the chips in the header.
 func (tb *table) exerciseOwn() {
 	g := tb.g
 	l := g.phoneLayoutNow()
-	tb.rect("staff", l.staff)
-	tb.nums("staff's end moved", l.staffSnap)
-	tb.rect("panel", l.panel)
-	tb.rect("answers", l.answers)
-	tb.rect("feedback's room", l.feed)
-	tb.nums("columns", float32(l.answerCols))
-	tb.rect("dock", l.dock)
-	tb.nums("dock's corners", l.dockCorners[:]...)
-	tb.rect("piano's room", l.piano)
-	tb.nums("piano's back", l.pianoTop)
+	tb.rect("staff", l.Staff)
+	tb.nums("staff's end moved", l.StaffSnap)
+	tb.rect("panel", l.Panel)
+	tb.rect("answers", l.Answers)
+	tb.rect("feedback's room", l.Feed)
+	tb.nums("columns", float32(l.AnswerCols))
+	tb.rect("dock", l.Dock)
+	tb.nums("dock's corners", l.DockCorners[:]...)
+	tb.rect("piano's room", l.Piano)
+	tb.nums("piano's back", l.PianoTop)
 	for _, b := range []struct {
 		name string
 		c    look.Corners
 	}{
-		{"replay", l.replay.Corners},
-		{"next", l.next.Corners},
-		{"mode", l.mode.Corners},
+		{"replay", l.Replay.Corners},
+		{"next", l.Next.Corners},
+		{"mode", l.Mode.Corners},
 	} {
 		tb.nums(b.name+"'s corners", b.c[:]...)
 	}
 
 	hd := headerNow(g.mode == modeFree)
-	star := g.starChipRect(hd.stars)
+	star := g.starChipRect(hd.Stars)
 	score, size := g.scoreChip(star)
 	tb.rect("stars' chip", star)
 	tb.rect("score's chip", score)

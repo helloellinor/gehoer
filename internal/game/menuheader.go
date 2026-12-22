@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/control"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -13,25 +14,25 @@ import (
 // the top left, the esc button under.
 func (g *core) drawPageHeader(title string) {
 	if !look.Touch {
-		g.Title(title, look.Margin, macTitleY(g.TitleFont,
-			macMenuTitle, look.TextScale()), macMenuTitle, look.Ink)
+		g.Title(title, look.Margin, layout.MacTitleY(g.TitleFont,
+			layout.MacMenuTitle, look.TextScale()), layout.MacMenuTitle, look.Ink)
 		g.drawEsc()
 		return
 	}
-	h := layMenuHeader(canvasNow(), headerOf(g.Screen))
-	look.DrawShape(h.panel, h.corners, material.HeadColour())
+	h := layout.LayMenuHeader(canvasNow(), headerOf(g.Screen))
+	look.DrawShape(h.Panel, h.Corners, material.HeadColour())
 	b := backButton
 	b.OnPanel = true
 	control.Draw(g, b, look.ButtonFill, look.Ink, true)
-	x := h.titleX
+	x := h.TitleX
 	right := look.ScreenWidth - look.Pad
 	// smaller until it fits beside the back button, never cut off; kept on
 	// the same middle
-	ts := h.titleSize
+	ts := h.TitleSize
 	for ts > 16 && g.WidthIn(g.TitleFont, g.Tr(title), ts) > right-x {
 		ts--
 	}
-	y := h.titleY + (h.titleSize-ts)*look.TextScale()/2
+	y := h.TitleY + (h.TitleSize-ts)*look.TextScale()/2
 	g.Title(title, x, y, ts, look.Ink)
 }
 
@@ -39,8 +40,8 @@ func (g *core) drawPageHeader(title string) {
 func menuArea() rl.Rectangle {
 	c := canvasNow()
 	// every style of menu header is as high: only the title differs
-	h := layMenuHeader(c, menuPageHeader)
-	return c.menuRoom(h.bottom() + look.Pad)
+	h := layout.LayMenuHeader(c, layout.MenuPageHeader)
+	return c.MenuRoom(h.Bottom() + look.Pad)
 }
 
 // escButton is the Mac's small back button under a title, where Tick put it

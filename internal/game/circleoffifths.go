@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/voice"
@@ -116,11 +117,11 @@ func (g *Game) circlePlace(d int) (place int, minor bool) {
 
 // circleNow is where the circle of a circle lesson stands: on the
 // answers' panel on a phone, on the Mac in the right half over the piano.
-func (g *Game) circleNow() *circleLayout {
+func (g *Game) circleNow() *layout.Circle {
 	if look.Touch {
-		return &g.phoneLayoutNow().circle
+		return &g.phoneLayoutNow().Circle
 	}
-	return &g.macLayoutNow().circle
+	return &g.macLayoutNow().Circle
 }
 
 // placeCircle moves the answers to their places on the circle and
@@ -132,9 +133,9 @@ func (g *Game) placeCircle(out []control.Button) {
 	circle := g.circleNow()
 	for i := range out {
 		place, minor := g.circlePlace(g.lesson.Choices[i])
-		r := circle.spots[0][place]
+		r := circle.Spots[0][place]
 		if minor {
-			r = circle.spots[1][place]
+			r = circle.Spots[1][place]
 		}
 		out[i].Rect = r
 		out[i].Corners = material.RoundCorners(r, 1)
@@ -161,7 +162,7 @@ func (g *Game) drawCircleBoard() {
 	circle, home := g.circleNow(), g.circleHome()
 	for i := 0; i < 24; i++ {
 		p, ring := i%12, i/12
-		r := circle.spots[ring][p]
+		r := circle.Spots[ring][p]
 		round := material.RoundCorners(r, 1)
 		isHome := p == home && ring == 0
 		if taken[ring][p] {

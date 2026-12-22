@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -25,7 +26,7 @@ func FitScreen() {
 	if look.Touch {
 		// in the top left corner, its outer corner alongside the
 		// screen's
-		backButton = layHeader(canvasNow(), homeHeader, false).back
+		backButton = layout.LayHeader(canvasNow(), layout.HomeHeader, false).Back
 		backButton.OnPanel = false
 	} else {
 		// the Mac has none: Escape goes back, and the corner is the
@@ -35,9 +36,9 @@ func FitScreen() {
 }
 
 // canvasNow is the canvas as the window and the phone make it now.
-func canvasNow() canvas {
+func canvasNow() layout.Canvas {
 	scale, offset := look.ViewScale()
-	return canvas{
+	return layout.Canvas{
 		W:         look.ScreenWidth,
 		H:         look.ScreenHeight,
 		Scale:     scale,
@@ -67,10 +68,10 @@ func cameraHole(scale float32, offset rl.Vector2) rl.Rectangle {
 // layouts are the places of the parts of the screens that ask a question.
 // A build uses phone or mac.
 type layouts struct {
-	phone     kept[phoneIn, phoneLayout]         // phoneLayoutNow
-	mac       kept[macIn, macLayout]             // macLayoutNow
-	ladder    kept[canvas, stepLayout]           // ladderNow
-	signature kept[signatureIn, signatureLayout] // signatureNow
+	phone     layout.Kept[layout.PhoneIn, layout.Phone]         // phoneLayoutNow
+	mac       layout.Kept[layout.MacIn, layout.Mac]             // macLayoutNow
+	ladder    layout.Kept[layout.Canvas, layout.Ladder]         // ladderNow
+	signature layout.Kept[layout.SignatureIn, layout.Signature] // signatureNow
 	// widest is the widest answer's name on the Mac (widestAnswer)
 	widest widestKept
 	// head is the exercise's title on the Mac (settleHead)
@@ -81,9 +82,9 @@ type layouts struct {
 }
 
 // phoneInNow is what the layout depends on, as it is now.
-func (g *Game) phoneInNow() phoneIn {
-	return phoneIn{
-		canvas:    canvasNow(),
+func (g *Game) phoneInNow() layout.PhoneIn {
+	return layout.PhoneIn{
+		Canvas:    canvasNow(),
 		Choices:   len(g.lesson.Choices),
 		Free:      g.mode == modeFree,
 		Circle:    g.circle(),
@@ -96,8 +97,8 @@ func (g *Game) phoneInNow() phoneIn {
 // as they are now. It is asked for many times a frame, and worked out only
 // when something it depends on is another than last time. It is lent: look,
 // and change nothing in it.
-func (g *Game) phoneLayoutNow() *phoneLayout {
-	return g.phone.from(g.phoneInNow(), layPhone)
+func (g *Game) phoneLayoutNow() *layout.Phone {
+	return g.phone.From(g.phoneInNow(), layout.LayPhone)
 }
 
 // pianoRoomLying is how much lower the piano stands lying down: room
@@ -107,21 +108,21 @@ func pianoRoomLying() float32 {
 }
 
 // headerOf is the header the screen s has.
-func headerOf(s commons.Screen) headerStyle {
+func headerOf(s commons.Screen) layout.HeaderStyle {
 	switch s {
 	case commons.ScreenHome, commons.ScreenResult,
 		commons.ScreenReviewDone, commons.ScreenGameOver:
-		return homeHeader
+		return layout.HomeHeader
 	case commons.ScreenExercise:
-		return exerciseHeader
+		return layout.ExerciseHeader
 	}
-	return menuPageHeader
+	return layout.MenuPageHeader
 }
 
 // headerNow is the header of the phone's exercise screen; withMode leaves
 // room for the direction button.
-func headerNow(withMode bool) headerLayout {
-	return layHeader(canvasNow(), exerciseHeader, withMode)
+func headerNow(withMode bool) layout.Header {
+	return layout.LayHeader(canvasNow(), layout.ExerciseHeader, withMode)
 }
 
 // escape is Esc on a keyboard and the back gesture on a phone.

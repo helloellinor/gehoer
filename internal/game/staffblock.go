@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
@@ -23,22 +24,22 @@ type staffBlock struct {
 }
 
 // staffBlockAt is where a staff width long stands: on the Mac in the
-// staff's room (macStaff), on a phone zoomed to fill area (layStaff).
+// staff's room (macStaff), on a phone zoomed to fill area (LayStaff).
 func (g *Game) staffBlockAt(width float32, area rl.Rectangle) staffBlock {
 	sb := staffBlock{y: 300, zoom: 1}
 	if look.Touch {
 		// On a phone the staff is drawn larger, as large as fits
 		// between the header and the feedback text.
 		sb.x = (look.ScreenWidth - width) / 2
-		sb.zoom = area.Height / (staffBlockBottom - staffBlockTop)
+		sb.zoom = area.Height / (layout.StaffBlockBottom - layout.StaffBlockTop)
 		sb.cx = area.X + area.Width/2
 		sb.cy = area.Y + area.Height/2
 	} else {
 		st := g.macStaff()
-		sb.x, sb.y = st.X, sb.y+st.Y-staffBlockTop
+		sb.x, sb.y = st.X, sb.y+st.Y-layout.StaffBlockTop
 		// a room higher than the block (the circle's lessons): the
 		// staff stands in its middle
-		block := float32(staffBlockBottom - staffBlockTop)
+		block := float32(layout.StaffBlockBottom - layout.StaffBlockTop)
 		sb.y += max(0, (st.Height-block)/2)
 	}
 	sb.clefX = sb.x + units.StaffSpacesToPixels(0.6)
@@ -51,13 +52,13 @@ func (sb staffBlock) toCanvas(r rl.Rectangle) rl.Rectangle {
 		return r
 	}
 	return rl.NewRectangle(sb.cx+(r.X-look.ScreenWidth/2)*sb.zoom,
-		sb.cy+(r.Y-staffBlockMid)*sb.zoom, r.Width*sb.zoom,
+		sb.cy+(r.Y-layout.StaffBlockMid)*sb.zoom, r.Width*sb.zoom,
 		r.Height*sb.zoom)
 }
 
 // drawStaffBlock clears the buffer and draws a staff width long, with
 // a barline at both ends and the clef. On a phone the staff block
-// (staffBlockTop..Bottom) is zoomed to fill area (see layStaff).
+// (StaffBlockTop..Bottom) is zoomed to fill area (see LayStaff).
 // line gives each staff line its colour (0 = bottom); nil is all ink.
 func (g *Game) drawStaffBlock(width float32, clef string,
 	area rl.Rectangle, line func(int) renderer.Color) staffBlock {
@@ -67,7 +68,7 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 	sb.done = func() {}
 	if look.Touch {
 		scale, offset := look.ViewScale()
-		mid := rl.NewVector2(look.ScreenWidth/2, staffBlockMid)
+		mid := rl.NewVector2(look.ScreenWidth/2, layout.StaffBlockMid)
 		at := rl.NewVector2(offset.X+sb.cx*scale, offset.Y+sb.cy*scale)
 		rl.EndMode2D()
 		rl.BeginMode2D(rl.Camera2D{Offset: at, Target: mid,

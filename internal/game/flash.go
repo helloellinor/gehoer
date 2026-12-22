@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/kit"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/voice"
 	"math"
@@ -95,9 +96,9 @@ func (g *Game) flashSpot() (x, y, w float32) {
 		r := nudged("blinkord", rl.NewRectangle(st.X, st.Y, st.Width, g.CapHeight(g.TitleFont, 56)))
 		return r.X, r.Y, r.Width
 	}
-	s := g.phoneLayoutNow().staff
-	zoom := s.Height / (staffBlockBottom - staffBlockTop)
-	w = (g.staffWidth() + g.phoneLayoutNow().staffSnap) * zoom
+	s := g.phoneLayoutNow().Staff
+	zoom := s.Height / (layout.StaffBlockBottom - layout.StaffBlockTop)
+	w = (g.staffWidth() + g.phoneLayoutNow().StaffSnap) * zoom
 	return s.X + s.Width/2 - w/2, s.Y, w
 }
 

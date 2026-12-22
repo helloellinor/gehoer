@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
@@ -73,12 +74,12 @@ func (g *Game) settleHead() {
 		h := &g.head
 		h.title = g.exerciseTitle()
 		h.x, h.y, h.size = g.titlePlace(h.title)
-		g.esc = escUnder(g.CapHeight(g.TitleFont, h.size))
-	case headerOf(g.Screen) == menuPageHeader,
+		g.esc = layout.EscUnder(g.CapHeight(g.TitleFont, h.size))
+	case headerOf(g.Screen) == layout.MenuPageHeader,
 		// a group's own home is a page as the others
 		g.Screen == commons.ScreenHome &&
 			(g.HomeGroup >= 0 || g.AtPerformance):
-		g.esc = escUnder(g.CapHeight(g.TitleFont, macMenuTitle))
+		g.esc = layout.EscUnder(g.CapHeight(g.TitleFont, layout.MacMenuTitle))
 	}
 }
 
@@ -110,11 +111,11 @@ func (g *Game) titlePlace(title string) (x, y, size float32) {
 		}
 		return g.listenBubbleWidth(f, size)
 	}
-	size = macExerciseTitle
+	size = layout.MacExerciseTitle
 	for size > 20 && bubble(size)+g.WidthIn(f, title, size) > room {
 		size--
 	}
-	return x + bubble(size), macTitleY(f, size, look.TextScale()), size
+	return x + bubble(size), layout.MacTitleY(f, size, look.TextScale()), size
 }
 
 // titleMid is the middle of the title, where a new level's sparks fly
@@ -137,7 +138,7 @@ func (g *Game) drawExerciseHead(now float64) {
 	// the block the layout tool moves: the title, and the room of a line
 	// under it
 	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
-		size*look.TextScale()+titleGap+subtitleSize*look.TextScale())
+		size*look.TextScale()+layout.TitleGap+layout.SubtitleSize*look.TextScale())
 	translated(moved("tittel", block), func() {
 		ls, ink := g.levelTitle(size, look.Ink)
 		tw := g.WidthIn(titleFont, title, size)

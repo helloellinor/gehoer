@@ -34,6 +34,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 
@@ -433,8 +434,8 @@ func (tb *table) exercise() {
 	width, area := g.staffRoom()
 	tb.nums("staff's length", width)
 	sb := g.staffBlockAt(width, area)
-	block := rl.NewRectangle(sb.x, staffBlockTop, width,
-		staffBlockBottom-staffBlockTop)
+	block := rl.NewRectangle(sb.x, layout.StaffBlockTop, width,
+		layout.StaffBlockBottom-layout.StaffBlockTop)
 	tb.rect("staff's block", sb.toCanvas(block))
 	tb.nums("bottom line, clef", sb.y, sb.clefX)
 	tb.rect("band", g.bandCanvas)
@@ -456,7 +457,7 @@ func (tb *table) exercise() {
 	tb.nums("title's middle", at.X, at.Y)
 	tb.rect("pencil", g.editButton().Rect)
 	if g.circle() {
-		tb.rect("circle", g.circleNow().room)
+		tb.rect("circle", g.circleNow().Room)
 	}
 	tb.exerciseOwn()
 }
@@ -466,25 +467,25 @@ func (tb *table) ownScreens() {
 	tb.screen("tone ladder", func(g *Game) { g.PreviewStep(0) },
 		func(tb *table) {
 			l := tb.g.ladderNow()
-			tb.rect("half", l.half.Rect)
-			tb.rect("whole", l.whole.Rect)
-			tb.rect("replay", l.replay.Rect)
-			tb.rect("next", l.next.Rect)
-			tb.rect("answers' panel", l.ansPanel)
-			tb.nums("dock's height", l.dockH)
-			tb.nums("ladder, from and to", l.top, l.bottom)
+			tb.rect("half", l.Half.Rect)
+			tb.rect("whole", l.Whole.Rect)
+			tb.rect("replay", l.Replay.Rect)
+			tb.rect("next", l.Next.Rect)
+			tb.rect("answers' panel", l.Answers)
+			tb.nums("dock's height", l.DockH)
+			tb.nums("ladder, from and to", l.Top, l.Bottom)
 		})
 	tb.screen("signature",
 		func(g *Game) { g.PreviewKeySig(3, true, false) },
 		func(tb *table) {
 			l := tb.g.signatureNow()
-			tb.rect("staff", l.staff)
-			tb.rect("circle", l.circle.room)
-			_, y, _ := l.circle.middle()
+			tb.rect("staff", l.Staff)
+			tb.rect("circle", l.Circle.Room)
+			_, y, _ := l.Circle.Middle()
 			tb.nums("prompt", y)
-			tb.rect("replay", l.replay.Rect)
-			tb.rect("next", l.next.Rect)
-			tb.nums("dock's height", l.dockH)
+			tb.rect("replay", l.Replay.Rect)
+			tb.rect("next", l.Next.Rect)
+			tb.nums("dock's height", l.DockH)
 			tb.buttons("place", tb.g.keySigSpots())
 		})
 }
