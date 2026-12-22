@@ -36,6 +36,25 @@ func TestThinkingTimeOfReadQuestions(t *testing.T) {
 	}
 }
 
+// A question that sounds may be answered once its last tone has begun,
+// and the thinking counts from that tone: from the tones as they are
+// queued, which begin a little after the question is asked.
+func TestHeardWithTheLastTone(t *testing.T) {
+	g := rightGame()
+	g.heardAt, g.unlockAt = 100.55, 100.65
+	g.heardBySchedule() // nothing queued: read, so nothing to wait for
+	if g.heardAt != 100.55 || g.unlockAt != 100.65 {
+		t.Errorf("a question that is read: heard at %.2f, open at "+
+			"%.2f, want 100.55 and 100.65", g.heardAt, g.unlockAt)
+	}
+	g.schedule = []event{{at: 100.15, midi: 60}, {at: 100.7, midi: 67}}
+	g.heardBySchedule()
+	if g.heardAt != 100.7 || g.unlockAt != 100.7+answerPause {
+		t.Errorf("last tone at 100.70: heard at %.2f, open at %.2f",
+			g.heardAt, g.unlockAt)
+	}
+}
+
 // checkThinking asks a question of lesson n of program p, and answers
 // it right after 10.2 seconds.
 func checkThinking(t *testing.T, p, n int) {
