@@ -183,7 +183,8 @@ func (m MetalParams) pixel(f *field, px, py int,
 		}
 		gx := (f.at(x+1, y) - f.at(x-1, y)) / 2
 		gy := (f.at(x, y+1) - f.at(x, y-1)) / 2
-		// the direction from the point towards the eye, which hangs over the middle
+		// the direction from the point towards the eye, which hangs
+		// over the middle
 		v := [3]float64{0, 0, 1}
 		if m.Camera > 0 {
 			d := m.Camera * float64(max(f.w, f.h))
@@ -312,7 +313,8 @@ func room(x, y, z, rough float64) [3]float64 {
 	// the light box: a rectangle with soft edges round lightBox
 	light := 0.0
 	if dl := x*lightBox[0] + y*lightBox[1] + z*lightBox[2]; dl > 0.05 {
-		a := (x*lightBoxAcross[0] + y*lightBoxAcross[1] + z*lightBoxAcross[2]) / dl
+		a := (x*lightBoxAcross[0] + y*lightBoxAcross[1] +
+			z*lightBoxAcross[2]) / dl
 		bb := (x*lightBoxDown[0] + y*lightBoxDown[1] + z*lightBoxDown[2]) / dl
 		s := 0.035 + 0.9*rough
 		// long across to the right: an even strip along the whole upper

@@ -8,7 +8,8 @@ func iosCorner(w, h float64, ipad bool) float64 {
 	if ipad {
 		// the iPads without a home button have round corners, all alike
 		switch {
-		case w == 768 && h == 1024, w == 810 && h == 1080, w == 834 && h == 1112:
+		case w == 768 && h == 1024, w == 810 && h == 1080,
+			w == 834 && h == 1112:
 			return 0 // with a home button
 		}
 		return 18
@@ -24,8 +25,8 @@ func iosCorner(w, h float64, ipad bool) float64 {
 		return 47.33
 	case [2]float64{428, 926}: // 12 Pro Max, 13 Pro Max, 14 Plus
 		return 53.33
-	case [2]float64{393, 852}, [2]float64{430, 932}: // 14 Pro to 16, Max and Plus
-		return 55
+	case [2]float64{393, 852}, [2]float64{430, 932}:
+		return 55 // 14 Pro to 16, Max and Plus
 	case [2]float64{402, 874}, [2]float64{440, 956}: // 16 Pro, 16 Pro Max
 		return 62
 	}

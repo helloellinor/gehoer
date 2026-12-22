@@ -28,7 +28,8 @@ func logoK() float32 {
 }
 
 // puffyLogo gives the puffed name for a size, painting it the first time.
-func (g *Kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangle, bool) {
+func (g *Kit) puffyLogo(size float32,
+	color rl.Color) (rl.Texture2D, rl.Rectangle, bool) {
 	if g.LogoBig.Texture.ID == 0 || g.ClefBig.Texture.ID == 0 {
 		return rl.Texture2D{}, rl.Rectangle{}, false
 	}
@@ -36,7 +37,9 @@ func (g *Kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 	// painted at twice the screen's pixels, then halved by averaging: as
 	// smooth as before, and as sharp as the screen can show
 	k := 2 * logoK()
-	key := [3]float32{size * k, look.TextScale(), float32(uint32(color.R)<<16 | uint32(color.G)<<8 | uint32(color.B))}
+	key := [3]float32{size * k, look.TextScale(),
+		float32(uint32(color.R)<<16 | uint32(color.G)<<8 |
+			uint32(color.B))}
 	if look.Dark {
 		key[1] = -key[1] // shaded otherwise in the dark
 	}
@@ -44,7 +47,8 @@ func (g *Kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 		return p.tex, p.at, true
 	}
 	parts := g.GehorParts(0, 0, size*k, g.LogoBig, g.ClefBig)
-	m := float32(int(parts.Ink.Height * 0.15)) // clear room round the ink, wide enough for any font's overhang
+	// clear room round the ink, wide enough for any font's overhang
+	m := float32(int(parts.Ink.Height * 0.15))
 	w := int32(parts.Ink.Width + 2*m)
 	h := int32(parts.Ink.Height + 2*m)
 	dx, dy := m-parts.Ink.X, m-parts.Ink.Y
@@ -70,19 +74,29 @@ func (g *Kit) puffyLogo(size float32, color rl.Color) (rl.Texture2D, rl.Rectangl
 	}
 	// in satin metal (satin.go); color only names the theme now
 	clef := material.MetalPixels(coverOf(func(img *rl.Image) {
-		for _, d := range []float32{-parts.bold, -parts.bold / 2, 0, parts.bold / 2, parts.bold} {
-			PaintGlyphs(img, g.ClefBig, []rune{0xE050}, rl.NewVector2(parts.clef.X+d+dx, parts.clef.Y+dy), parts.clefSize)
+		for _, d := range []float32{-parts.bold, -parts.bold / 2, 0,
+			parts.bold / 2, parts.bold} {
+			PaintGlyphs(img, g.ClefBig, []rune{0xE050},
+				rl.NewVector2(parts.clef.X+d+dx,
+					parts.clef.Y+dy), parts.clefSize)
 		}
 	}), W, H, space*0.35, smooth, material.HomeMetal)
 	px := material.MetalPixels(coverOf(func(img *rl.Image) {
-		PaintGlyphs(img, g.LogoBig, []rune("ehør"), rl.NewVector2(parts.text.X+dx, parts.text.Y+dy), parts.textSize)
+		PaintGlyphs(img, g.LogoBig, []rune("ehør"),
+			rl.NewVector2(parts.text.X+dx, parts.text.Y+dy),
+			parts.textSize)
 	}), W, H, space*0.6, smooth, material.HomeMetal)
 	for i, c := range px {
 		// the letters over the clef, by their coverage
 		a := float64(c.A) / 255
 		u := clef[i]
-		mixc := func(top, under uint8) uint8 { return uint8(float64(top)*a + float64(under)*(1-a) + 0.5) }
-		px[i] = RGBA8(mixc(c.R, u.R), mixc(c.G, u.G), mixc(c.B, u.B), uint8(math.Min(255, float64(c.A)+float64(u.A)*(1-a)+0.5)))
+		mixc := func(top, under uint8) uint8 {
+			return uint8(float64(top)*a +
+				float64(under)*(1-a) + 0.5)
+		}
+		px[i] = RGBA8(mixc(c.R, u.R), mixc(c.G, u.G), mixc(c.B, u.B),
+			uint8(math.Min(255,
+				float64(c.A)+float64(u.A)*(1-a)+0.5)))
 	}
 	// where it lies, in canvas units, from the name's (x, baseline)
 	at := rl.NewRectangle(-dx/k, -dy/k, float32(W)/k, float32(H)/k)
@@ -106,13 +120,20 @@ func halve(px []color.RGBA, W, H int) ([]color.RGBA, int, int) {
 	for y := range h {
 		for x := range w {
 			var r, g, b, a float64
-			for _, i := range [4]int{(2*y)*W + 2*x, (2*y)*W + 2*x + 1, (2*y+1)*W + 2*x, (2*y+1)*W + 2*x + 1} {
+			for _, i := range [4]int{
+				(2*y)*W + 2*x, (2*y)*W + 2*x + 1,
+				(2*y+1)*W + 2*x, (2*y+1)*W + 2*x + 1,
+			} {
 				c := px[i]
 				ca := float64(c.A)
-				r, g, b, a = r+float64(c.R)*ca, g+float64(c.G)*ca, b+float64(c.B)*ca, a+ca
+				r, g, b, a = r+float64(c.R)*ca,
+					g+float64(c.G)*ca,
+					b+float64(c.B)*ca, a+ca
 			}
 			if a > 0 {
-				out[y*w+x] = RGBA8(uint8(r/a+0.5), uint8(g/a+0.5), uint8(b/a+0.5), uint8(a/4+0.5))
+				out[y*w+x] = RGBA8(uint8(r/a+0.5),
+					uint8(g/a+0.5), uint8(b/a+0.5),
+					uint8(a/4+0.5))
 			}
 		}
 	}
@@ -122,15 +143,19 @@ func halve(px []color.RGBA, W, H int) ([]color.RGBA, int, int) {
 // PaintGlyphs draws text into an image from the font's own glyph images,
 // placed as raylib places them on the screen, with no line box to cut off
 // what reaches below the line (the clef's tail does).
-func PaintGlyphs(img *rl.Image, f rl.Font, text []rune, pos rl.Vector2, size float32) {
+func PaintGlyphs(img *rl.Image, f rl.Font, text []rune, pos rl.Vector2,
+	size float32) {
 	scale := size / float32(f.BaseSize)
 	x := pos.X
 	for _, r := range text {
 		gi := rl.GetGlyphInfo(f, r)
 		gw, gh := float32(gi.Image.Width), float32(gi.Image.Height)
 		if gw > 0 && gh > 0 {
-			dst := rl.NewRectangle(x+float32(gi.OffsetX)*scale, pos.Y+float32(gi.OffsetY)*scale, gw*scale, gh*scale)
-			rl.ImageDraw(img, &gi.Image, rl.NewRectangle(0, 0, gw, gh), dst, rl.White)
+			dst := rl.NewRectangle(x+float32(gi.OffsetX)*scale,
+				pos.Y+float32(gi.OffsetY)*scale,
+				gw*scale, gh*scale)
+			rl.ImageDraw(img, &gi.Image,
+				rl.NewRectangle(0, 0, gw, gh), dst, rl.White)
 		}
 		x += float32(gi.AdvanceX) * scale
 	}
@@ -172,7 +197,8 @@ func blur(v []float64, w, h, r int) []float64 {
 // is not used), lit from the top left. In black it becomes glossy, like
 // liquorice: every stroke gets its own shine along its lit side; the dark
 // theme's grey is shaded both ways, as the sugar is.
-func PuffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Color) []color.RGBA {
+func PuffPixels(cover []float64, W, H int, depth float64, smooth int,
+	ink rl.Color) []color.RGBA {
 	n := W * H
 	mask := make([]bool, n)
 	for i, c := range cover {
@@ -208,9 +234,16 @@ func PuffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Col
 	// light one (the dark theme's grey, white letters) is shaded both ways,
 	// as the sugar is. By the ink, not the theme: white letters in the
 	// light theme would else be white all over.
-	shades := [][3]float64{material.Light(ink, 0), material.Light(ink, 0.04), material.Light(ink, 0.16), material.Light(ink, 0.34)}
-	if lum := 0.2126*float64(ink.R) + 0.7152*float64(ink.G) + 0.0722*float64(ink.B); lum >= 100 {
-		shades = [][3]float64{material.Dark(ink, 0.42), material.Dark(ink, 0.12), material.Light(ink, 0), material.Light(ink, 0.3)}
+	shades := [][3]float64{
+		material.Light(ink, 0), material.Light(ink, 0.04),
+		material.Light(ink, 0.16), material.Light(ink, 0.34),
+	}
+	if lum := 0.2126*float64(ink.R) + 0.7152*float64(ink.G) +
+		0.0722*float64(ink.B); lum >= 100 {
+		shades = [][3]float64{
+			material.Dark(ink, 0.42), material.Dark(ink, 0.12),
+			material.Light(ink, 0), material.Light(ink, 0.3),
+		}
 	}
 	px := look.BlankPixels(W, H, rl.NewColor(ink.R, ink.G, ink.B, 0))
 	for y := 0; y < H; y++ {
@@ -228,14 +261,18 @@ func PuffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Col
 				nx, ny, nz = nx/nl, ny/nl, nz/nl
 				diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
 				spec := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), 50)
-				col = material.Ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
+				col = material.Ramp(shades,
+					[]float64{0, 0.35, 0.75, 1}, diffuse)
 				back := math.Max(0, ny) * (1 - nz) * 0.18
 				for c := range col {
 					col[c] += (1 - col[c]) * (spec*0.8 + back)
 				}
 			}
-			to := func(v float64) uint8 { return uint8(math.Min(255, v*255+0.5)) }
-			px[i] = color.RGBA{to(col[0]), to(col[1]), to(col[2]), uint8(cover[i]*255 + 0.5)}
+			to := func(v float64) uint8 {
+				return uint8(math.Min(255, v*255+0.5))
+			}
+			px[i] = color.RGBA{to(col[0]), to(col[1]), to(col[2]),
+				uint8(cover[i]*255 + 0.5)}
 		}
 	}
 	return px
@@ -260,7 +297,10 @@ func balloon(mask []bool, w, h int) []float64 {
 		for y := 0; y < ch; y++ {
 			for x := 0; x < cw; x++ {
 				n := 0
-				for _, i := range [4]int{2*y*w + 2*x, 2*y*w + 2*x + 1, (2*y+1)*w + 2*x, (2*y+1)*w + 2*x + 1} {
+				for _, i := range [4]int{
+					2*y*w + 2*x, 2*y*w + 2*x + 1,
+					(2*y+1)*w + 2*x, (2*y+1)*w + 2*x + 1,
+				} {
 					if mask[i] {
 						n++
 					}
@@ -272,7 +312,9 @@ func balloon(mask []bool, w, h int) []float64 {
 		for y := 0; y < h; y++ {
 			for x := 0; x < w; x++ {
 				if mask[y*w+x] {
-					u[y*w+x] = 4 * cu[min(ch-1, y/2)*cw+min(cw-1, x/2)] // u grows with the square of the size
+					// u grows with the square of the size
+					u[y*w+x] = 4 * cu[min(ch-1, y/2)*cw+
+						min(cw-1, x/2)]
 				}
 			}
 		}

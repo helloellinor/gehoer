@@ -96,7 +96,8 @@ func rows() ([]row, error) {
 // say has the voice say text into out (packaging/stemme.py --prov).
 func say(text, out string) error {
 	tmp := out + ".ny.mp3"
-	cmd := exec.Command("uv", "run", "--quiet", "--with", "edge-tts", "python", "packaging/stemme.py", "--prov", text, tmp)
+	cmd := exec.Command("uv", "run", "--quiet", "--with", "edge-tts",
+		"python", "packaging/stemme.py", "--prov", text, tmp)
 	if b, err := cmd.CombinedOutput(); err != nil {
 		os.Remove(tmp)
 		return fmt.Errorf("%v: %s", err, b)
@@ -153,7 +154,8 @@ func main() {
 			http.Error(w, "slug og tekst", 400)
 			return
 		}
-		if err := say(text, filepath.Join("assets/stemme", slug+".mp3")); err != nil {
+		out := filepath.Join("assets/stemme", slug+".mp3")
+		if err := say(text, out); err != nil {
 			http.Error(w, err.Error(), http.StatusBadGateway)
 			return
 		}

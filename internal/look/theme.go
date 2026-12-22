@@ -59,7 +59,8 @@ func SetTheme(d bool) {
 		KeyWhite = Ivory
 	} else {
 		Background = rl.NewColor(22, 21, 20, 255)
-		Ink = rl.NewColor(208, 204, 196, 255) // not a glaring white: the puff shows
+		// not a glaring white: the puff shows
+		Ink = rl.NewColor(208, 204, 196, 255)
 		OnInk = rl.NewColor(22, 21, 20, 255)
 		// the name and what is filled with ink: the warm grey of the web
 		// page's loading picture in the dark (web/index.html, loading.js)
@@ -69,10 +70,12 @@ func SetTheme(d bool) {
 		ButtonFill = rl.NewColor(44, 42, 39, 255)
 		HoverFill = rl.NewColor(58, 55, 51, 255)
 		OffFill = rl.NewColor(32, 31, 29, 255)
-		KeyFill = rl.NewColor(64, 61, 57, 255) // a button on a panel: lighter than the panel
+		// a button on a panel: lighter than the panel
+		KeyFill = rl.NewColor(64, 61, 57, 255)
 		Unknown = rl.NewColor(152, 148, 140, 34)
-		StarOnInk = rl.NewColor(74, 48, 0, 255) // a deep amber: reads on the pale grey fill (about 4:1)
-		Wood = rl.NewColor(196, 160, 116, 255)  // light wood
+		// a deep amber: reads on the pale grey fill (about 4:1)
+		StarOnInk = rl.NewColor(74, 48, 0, 255)
+		Wood = rl.NewColor(196, 160, 116, 255) // light wood
 		// no pure white in the dark: a warm ivory, the lit side of the ink
 		White = rl.NewColor(226, 222, 213, 255)
 		KeyWhite = Ivory

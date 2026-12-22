@@ -30,8 +30,9 @@ type voice struct {
 }
 
 type Player struct {
-	mu      sync.Mutex
-	sources map[int]*source // by recording's MIDI number; a synthesised tone by minus its own
+	mu sync.Mutex
+	// by recording's MIDI number; a synthesised tone by minus its own
+	sources map[int]*source
 	tones   map[int]*[voices]voice
 	next    map[int]int // the voice each tone starts next
 	playing []*voice    // started since the last Stop

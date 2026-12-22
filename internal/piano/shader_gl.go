@@ -67,7 +67,8 @@ func LoadShader() {
 
 // DrawMesh draws the case and keys of n octaves, and tells whether it
 // could.
-func DrawMesh(n int, depth *[24]float32, cols *[24]rl.Color, wood rl.Color) bool {
+func DrawMesh(n int, depth *[24]float32, cols *[24]rl.Color,
+	wood rl.Color) bool {
 	LoadShader()
 	if pianoState < 0 {
 		return false

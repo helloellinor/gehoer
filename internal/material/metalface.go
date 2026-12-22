@@ -196,7 +196,8 @@ func brushedAt(m MetalColours, u, v float64, y, x int) [3]float64 {
 
 // metalAt is metal m drawn in style at (u, v) of a w × h face, pixel
 // (x, y). m[1] is its brightest, m[2] its middle, m[4] its deep tone.
-func metalAt(style int, m MetalColours, u, v float64, x, y, w, h int) [3]float64 {
+func metalAt(style int, m MetalColours, u, v float64,
+	x, y, w, h int) [3]float64 {
 	hi, mid, deep := Light(m[1], 0), Light(m[2], 0), Light(m[4], 0)
 	switch style {
 	case 0: // Kupla: domed, light on top, darker to the bottom, a soft

@@ -14,9 +14,12 @@
 //	POST /gehoer-lagring/ny-kode      an account with a code, for devices
 //	                                  without passkeys: the code, a session
 //	POST /gehoer-lagring/kode         the code: a session
-//	GET  /gehoer-lagring/konto        the session's account: its passkeys, whether
-//	                                  it has a code, when progress was last kept
-//	POST /gehoer-lagring/passkey      one more passkey for the session's account
+//	GET  /gehoer-lagring/konto        the session's account: its
+//	                                  passkeys, whether it has a
+//	                                  code, when progress was last
+//	                                  kept
+//	POST /gehoer-lagring/passkey      one more passkey for the
+//	                                  session's account
 //	POST /gehoer-lagring/byt-kode     a new code for the session's account, in
 //	                                  place of any old one: the code
 //	POST /gehoer-lagring/logg-ut      the session ends
@@ -60,7 +63,8 @@ var idRE = regexp.MustCompile(`^[A-Za-z0-9_-]{16,200}$`)
 
 func main() {
 	port := flag.String("port", "8735", "port on 127.0.0.1")
-	dir := flag.String("dir", "data", "where the accounts and progress are kept")
+	dir := flag.String("dir", "data",
+		"where the accounts and progress are kept")
 	analyse := flag.String("analyse", "",
 		"where Gehørsanalyse answers, for a class's teacher")
 	domain := flag.String("domain", os.Getenv("GEHOER_DOMAIN"),
@@ -109,12 +113,13 @@ func main() {
 type server struct {
 	// rpID is the site the passkeys belong to, origin the page that
 	// may use them: the domain the page is served from (-domain)
-	rpID       string
-	origin     string
-	dir        string
-	mu         sync.Mutex
-	hits       map[string][]time.Time // writes by address, the last minute
-	challenges map[string]time.Time   // challenges handed out, by when they lapse
+	rpID   string
+	origin string
+	dir    string
+	mu     sync.Mutex
+	hits   map[string][]time.Time // writes by address, the last minute
+	// challenges handed out, by when they lapse
+	challenges map[string]time.Time
 	// analyse is where Gehørsanalyse answers, for a class's teacher
 	// (classes.go); "": not asked
 	analyse string

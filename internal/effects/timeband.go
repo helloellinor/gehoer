@@ -66,7 +66,8 @@ void main() {
 `
 )
 
-var bandUniforms = [...]string{"uSize", "uRadii", "uPx", "uTop", "uEnd", "uTrack", "uFill"}
+var bandUniforms = [...]string{"uSize", "uRadii", "uPx", "uTop", "uEnd",
+	"uTrack", "uFill"}
 
 var (
 	bandShader rl.Shader
@@ -106,10 +107,13 @@ func DrawBand(panel rl.Rectangle, c look.Corners, h, f float32,
 	}
 	px := material.PuffPx()
 	col := func(c rl.Color) []float32 {
-		return []float32{float32(c.R) / 255, float32(c.G) / 255, float32(c.B) / 255, float32(c.A) / 255}
+		return []float32{float32(c.R) / 255, float32(c.G) / 255,
+			float32(c.B) / 255, float32(c.A) / 255}
 	}
 	rl.BeginShaderMode(bandShader)
-	set := func(i int, v []float32, t rl.ShaderUniformDataType) { rl.SetShaderValue(bandShader, bandLocs[i], v, t) }
+	set := func(i int, v []float32, t rl.ShaderUniformDataType) {
+		rl.SetShaderValue(bandShader, bandLocs[i], v, t)
+	}
 	set(0, []float32{panel.Width, panel.Height}, rl.ShaderUniformVec2)
 	set(1, c[:], rl.ShaderUniformVec4)
 	set(2, []float32{px}, rl.ShaderUniformFloat)

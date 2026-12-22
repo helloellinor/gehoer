@@ -234,18 +234,45 @@ jobs:
         golangci-lint run --build-tags tinyweb,workers ./internal/threads
 
     # House rule: lines of at most 80 columns, a tab counted as four. A
-    # warning only until the code is folded; then this step blocks too.
+    # longer one stops the build, except in the files that wait to be
+    # folded, where it is only counted. Take a name off that list when
+    # its long lines are gone. The last four stay: their long lines are
+    # shader or JavaScript text, where a line break would change the
+    # program.
+    #
     # The linter's own check (lll) reads one build at a time and never
     # Android's or the Mac's here, so every Go file is read as text, by
     # the same rule: lines that begin with //go: may be long.
-    - name: Lines over 80 columns (warning only)
+    - name: Lines over 80 columns
       env:
         LC_ALL: C.UTF-8 # å is one column, not two bytes
       run: |
+        cat > "$RUNNER_TEMP/waiting" <<'END'
+        ^internal/engraver/
+        ^internal/game/
+        ^internal/musicfont/
+        ^internal/renderer/
+        ^internal/settings/
+        ^internal/units/
+        ^internal/drill/cards\.go:
+        ^internal/drill/progress\.go:
+        ^internal/localization/catalog_texts\.go:
+        ^cmd/analyse/data\.go:
+        ^cmd/gehoer/main_android\.go:
+        ^cmd/gehoer/main_desktop\.go:
+        ^cmd/gehoer/main_tinyweb\.go:
+        ^cmd/fetchraylib/main\.go:
+        ^internal/effects/timeband\.go:
+        ^internal/material/puffshader\.go:
+        ^internal/piano/shader\.go:
+        END
         git ls-files '*.go' | while read -r f; do
           sed 's/\t/    /g' "$f" | grep -nE '^.{81,}' |
             grep -vE '^[0-9]+://go:' | cut -d: -f1 | sed "s|^|$f:|" || true
         done > "$RUNNER_TEMP/long"
-        cat "$RUNNER_TEMP/long"
-        n=$(wc -l < "$RUNNER_TEMP/long")
-        echo "::warning title=Lines over 80 columns::$n (house rule: 80)"
+        n=$(grep -c -f "$RUNNER_TEMP/waiting" "$RUNNER_TEMP/long" || true)
+        echo "::warning title=Lines over 80 columns::$n wait to be folded"
+        if grep -v -f "$RUNNER_TEMP/waiting" "$RUNNER_TEMP/long"; then
+          echo "::error title=Lines over 80 columns::Fold those above"
+          exit 1
+        fi

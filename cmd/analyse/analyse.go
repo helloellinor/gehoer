@@ -9,15 +9,18 @@ import (
 // Namna på det som vert spurt um, i same rekkjefylgje som shapes i
 // internal/drill/programs.go. Held dei like når Gehør får nye.
 var intervall = []string{
-	"vesle sekund", "stor sekund", "vesle ters", "stor ters", "rein kvart", "tritonus",
-	"rein kvint", "vesle sekst", "stor sekst", "vesle septim", "stor septim", "oktav",
+	"vesle sekund", "stor sekund", "vesle ters", "stor ters",
+	"rein kvart", "tritonus", "rein kvint", "vesle sekst",
+	"stor sekst", "vesle septim", "stor septim", "oktav",
 }
-var intervallKort = []string{"v2", "s2", "v3", "s3", "r4", "tt", "r5", "v6", "s6", "v7", "s7", "r8"}
+var intervallKort = []string{"v2", "s2", "v3", "s3", "r4", "tt",
+	"r5", "v6", "s6", "v7", "s7", "r8"}
 
 var akkordar = []string{"dur", "moll", "forminska", "forstørra", "sus4", "sus2",
 	"dominantseptim", "maj7", "moll7", "halvforminska", "forminska septim"}
-var skalaer = []string{"dur", "naturleg moll", "harmonisk moll", "melodisk moll", "dorisk",
-	"frygisk", "lydisk", "miksolydisk", "lokrisk", "durpentaton", "mollpentaton"}
+var skalaer = []string{"dur", "naturleg moll", "harmonisk moll",
+	"melodisk moll", "dorisk", "frygisk", "lydisk", "miksolydisk",
+	"lokrisk", "durpentaton", "mollpentaton"}
 var slagNamn = []string{"Intervall", "Akkordar", "Skalaer", "Tonetrinn"}
 var maatar = []string{"oppover", "nedover", "samklang"}
 
@@ -39,7 +42,8 @@ func formNamn(slag, i int) string {
 	return fmt.Sprintf("nr. %d", i)
 }
 
-// Tenketid over eitt minutt er ein pause, ikkje tenking; ho vert ikkje rekna med.
+// Tenketid over eitt minutt er ein pause, ikkje tenking; ho vert ikkje
+// rekna med.
 const lengstTenking = 60000
 
 // Del er ein brøk: kor mange rette av kor mange.
@@ -181,7 +185,8 @@ func register(rot int) string {
 }
 
 // Analyser reknar ut alt frå loggane. Spelar er "" for alle.
-func Analyser(spelar string, svar map[string][]Svar, bonus map[string][]Bonus, spelarar []string) *Analyse {
+func Analyser(spelar string, svar map[string][]Svar,
+	bonus map[string][]Bonus, spelarar []string) *Analyse {
 	a := &Analyse{Spelar: spelar, Spelarar: spelarar}
 	slag := map[int]*Slag{}
 	reg := map[string]*Del{}
@@ -285,7 +290,8 @@ func Analyser(spelar string, svar map[string][]Svar, bonus map[string][]Bonus, s
 			if p[0] < len(sl.Former) {
 				alle = sl.Former[p[0]].Alt.Alle
 			}
-			fv := Forveksling{Av: formNamn(k, p[0]), Med: formNamn(k, p[1]), Gonger: n}
+			fv := Forveksling{Av: formNamn(k, p[0]),
+				Med: formNamn(k, p[1]), Gonger: n}
 			if alle > 0 {
 				fv.Del = n * 100 / alle
 			}
@@ -389,10 +395,13 @@ func rader(m map[string]*Del, orden []string) []Rad {
 	return ut
 }
 
-func lagFramlegg(spelar string, a *Analyse, feil map[[2]int]int, svar map[string][]Svar) Framlegg {
-	fr := Framlegg{Spelar: spelar, Kontrast: []Par{}, Vanske: []Vanske{}, Tonar: []string{}}
+func lagFramlegg(spelar string, a *Analyse, feil map[[2]int]int,
+	svar map[string][]Svar) Framlegg {
+	fr := Framlegg{Spelar: spelar, Kontrast: []Par{},
+		Vanske: []Vanske{}, Tonar: []string{}}
 
-	// kontrastpar: forvekslingar som har skjedd minst to gonger, begge vegar lagde saman
+	// kontrastpar: forvekslingar som har skjedd minst to gonger, begge
+	// vegar lagde saman
 	samla := map[[2]int]int{}
 	for p, n := range feil {
 		lo, hi := p[0], p[1]
@@ -403,7 +412,9 @@ func lagFramlegg(spelar string, a *Analyse, feil map[[2]int]int, svar map[string
 	}
 	for p, n := range samla {
 		if n >= 2 {
-			fr.Kontrast = append(fr.Kontrast, Par{p[0], p[1], formNamn(0, p[0]) + " – " + formNamn(0, p[1]), n})
+			fr.Kontrast = append(fr.Kontrast, Par{p[0], p[1],
+				formNamn(0, p[0]) + " – " + formNamn(0, p[1]),
+				n})
 		}
 	}
 	sort.Slice(fr.Kontrast, func(i, j int) bool {
@@ -446,7 +457,9 @@ func lagFramlegg(spelar string, a *Analyse, feil map[[2]int]int, svar map[string
 		}
 	}
 	for f, s := range vs {
-		fr.Vanske = append(fr.Vanske, Vanske{f, formNamn(0, f), float64(int(s.feil/float64(s.spelarar)*10)) / 10, s.spelarar})
+		fr.Vanske = append(fr.Vanske, Vanske{f, formNamn(0, f),
+			float64(int(s.feil/float64(s.spelarar)*10)) / 10,
+			s.spelarar})
 	}
 	sort.Slice(fr.Vanske, func(i, j int) bool {
 		if fr.Vanske[i].Feil != fr.Vanske[j].Feil {
