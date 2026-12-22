@@ -24,12 +24,9 @@ func (t toneStats) All() int {
 }
 
 // Percent is the part that was right, late or not. A round passed over
-// counts as not right. It is rounded down, unlike share.Percent.
+// counts as not right.
 func (t toneStats) Percent() int {
-	if t.All() == 0 {
-		return 0
-	}
-	return (t.Stars + t.Late) * 100 / t.All()
+	return share{Right: t.Stars + t.Late, All: t.All()}.Percent()
 }
 
 // add counts one round.
