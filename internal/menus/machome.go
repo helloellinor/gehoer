@@ -63,7 +63,6 @@ func (p *Home) macGearRect() rl.Rectangle {
 // drawMacHomeStatus draws that row: the stars, the streak and the gear.
 func (p *Home) drawMacHomeStatus() {
 	prog := p.Progress
-	prog.RollDay()
 	const r = MacGlyph
 	ts := look.TextScale()
 	cy := p.macHomeMid()
@@ -76,7 +75,7 @@ func (p *Home) drawMacHomeStatus() {
 
 	// the stars
 	stars := fmt.Sprint(p.Progress.Stars)
-	DrawStarOf(starsX+r, cy, r, prog.Stars)
+	material.DrawStarOf(starsX+r, cy, r, prog.Stars)
 	num(stars, starsX+2*r+12, look.Ink)
 
 	// the streak, from x

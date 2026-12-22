@@ -4,14 +4,14 @@ import (
 	"fmt"
 	"gehoer/internal/control"
 	"gehoer/internal/look"
-	"gehoer/internal/menus"
+	"gehoer/internal/material"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// drawStarOf draws the star by a count of n stars (menus.DrawStarOf).
-func drawStarOf(cx, cy, r float32, n int) { menus.DrawStarOf(cx, cy, r, n) }
+// drawStarOf is the star by a count of n stars (material.DrawStarOf).
+func drawStarOf(cx, cy, r float32, n int) { material.DrawStarOf(cx, cy, r, n) }
 
 // starChipRect is the star box fitted to what is in it, with the common gap
 // on each side and room for its corner curve; its right edge stays put.
