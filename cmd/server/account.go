@@ -116,14 +116,22 @@ func (s *server) replaceCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, f := range old {
-		os.Remove(f)
+		if !s.deleted(w, "an old code", f) {
+			// the old code still works, and the new one is told to
+			// nobody; if it stays, the next new code takes it away
+			_ = s.remove(s.codeFile(code))
+			return
+		}
 	}
 	writeJSON(w, map[string]string{"kode": code})
 }
 
 func (s *server) signOut(w http.ResponseWriter, r *http.Request) {
-	if s.accountOf(r) != "" {
-		os.Remove(s.sessionFile(r))
+	// not accountOf: a session it can't read just now may be good later
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if ok && token != "" &&
+		!s.deleted(w, "a session", s.sessionFile(r)) {
+		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

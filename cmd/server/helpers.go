@@ -2,7 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
+	"io/fs"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -49,6 +52,24 @@ func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	// the status is sent; a client gone away needs nothing more
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+// deleted deletes the file at path and tells whether it is gone; one
+// that was not there is. If it could not be deleted it answers 500
+// itself. The log is told what was to be deleted and why it was not, and
+// never the path: its name tells of a session or a code.
+func (s *server) deleted(w http.ResponseWriter, what, path string) bool {
+	err := s.remove(path)
+	if err == nil || errors.Is(err, fs.ErrNotExist) {
+		return true
+	}
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		err = pathErr.Err // the cause alone, without the path
+	}
+	log.Printf("could not delete %s: %v", what, err)
+	http.Error(w, "could not delete", http.StatusInternalServerError)
+	return false
 }
 
 func writeFile(path string, v any) error {
