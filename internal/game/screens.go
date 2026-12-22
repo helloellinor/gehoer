@@ -6,12 +6,11 @@ import (
 	"gehoer/internal/menus"
 )
 
-// page is what a screen is made of. A new screen is one line in pages.
+// page is what a screen is made of. A new screen is one line in pages,
+// and one in headerOf if its header is not a menu page's.
 type page struct {
-	update     func(*Game) // takes what is pressed, once a frame
-	draw       func(*Game)
-	big        bool // on the phone: the header is big
-	noSubtitle bool // on the phone: no room for a line under the title
+	update func(*Game) // takes what is pressed, once a frame
+	draw   func(*Game)
 }
 
 // pages are all the screens, by their number.
@@ -19,41 +18,32 @@ var pages = [...]page{
 	commons.ScreenHome: {
 		update: (*Game).updateHome, draw: (*Game).drawHome},
 	commons.ScreenProgram: {
-		update: (*Game).updateProgram, draw: (*Game).drawProgram,
-		big: true, noSubtitle: true},
+		update: (*Game).updateProgram, draw: (*Game).drawProgram},
 	commons.ScreenExercise: {
-		update: (*Game).updateExercise, draw: (*Game).drawExercise,
-		noSubtitle: true},
+		update: (*Game).updateExercise, draw: (*Game).drawExercise},
 	commons.ScreenResult: {
 		update: (*Game).updateLessonBoard, draw: (*Game).drawResult},
 	commons.ScreenReviewDone: {
 		update: (*Game).updateReviewDone,
 		draw:   (*Game).drawReviewDone},
 	commons.ScreenStats: {
-		update: (*Game).leaveOnBack, draw: (*Game).drawStats,
-		big: true, noSubtitle: true},
+		update: (*Game).leaveOnBack, draw: (*Game).drawStats},
 	commons.ScreenCollection: {
 		update: (*Game).leaveOnBack,
-		draw:   (*Game).drawCollectionPage,
-		big:    true, noSubtitle: true},
+		draw:   (*Game).drawCollectionPage},
 	commons.ScreenGameOver: {
 		update: (*Game).updateGameOver, draw: (*Game).drawGameOver},
 	commons.ScreenSettings: {
-		update: (*Game).updateSettings, draw: (*Game).drawSettings,
-		big: true, noSubtitle: true},
+		update: (*Game).updateSettings, draw: (*Game).drawSettings},
 	commons.ScreenRhythm: {
-		update: (*Game).updateRhythm, draw: (*Game).drawRhythm,
-		big: true, noSubtitle: true},
+		update: (*Game).updateRhythm, draw: (*Game).drawRhythm},
 	commons.ScreenStep: {
-		update: (*Game).updateStep, draw: (*Game).drawStep,
-		big: true, noSubtitle: true},
+		update: (*Game).updateStep, draw: (*Game).drawStep},
 	commons.ScreenKeySig: {
-		update: (*Game).updateKeySig, draw: (*Game).drawKeySig,
-		big: true, noSubtitle: true},
+		update: (*Game).updateKeySig, draw: (*Game).drawKeySig},
 	commons.ScreenWeeklyTestAnswers: {
 		update: (*Game).updateWeeklyTestAnswers,
-		draw:   (*Game).drawWeeklyTestAnswers,
-		big:    true, noSubtitle: true},
+		draw:   (*Game).drawWeeklyTestAnswers},
 }
 
 // updateHome is the home screen, and a group's home under it.

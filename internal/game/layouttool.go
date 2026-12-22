@@ -70,12 +70,25 @@ func nudged(name string, r rl.Rectangle) rl.Rectangle {
 // moved is how far a part has been dragged in the layout tool, and makes
 // the part, at r before the move, known to the tool.
 func moved(name string, r rl.Rectangle) rl.Vector2 {
+	d := nudge(name)
+	movable(name, shift(r, d))
+	return d
+}
+
+// nudge is how far a part has been dragged in the layout tool: nothing
+// anywhere else.
+func nudge(name string) rl.Vector2 {
 	if !Arranging {
 		return rl.Vector2{}
 	}
-	d := nudges[orientation()+"/"+name]
-	seen[name] = shift(r, d)
-	return d
+	return nudges[orientation()+"/"+name]
+}
+
+// movable makes the part that stands at r known to the layout tool.
+func movable(name string, r rl.Rectangle) {
+	if Arranging {
+		seen[name] = r
+	}
 }
 
 func shift(r rl.Rectangle, d rl.Vector2) rl.Rectangle {
@@ -195,7 +208,7 @@ func (g *Game) SaveArrangement() {
 			[4]float32{r.X, r.Y, r.Width, r.Height},
 		}
 	}
-	if c, ok := cutout(); ok {
+	if c := canvasNow().Hole; c.Width > 0 {
 		out.Parts["kamera"] = arrangedPart{At: [4]float32{
 			c.X + look.Pad, c.Y + look.Pad,
 			c.Width - 2*look.Pad, c.Height - 2*look.Pad,

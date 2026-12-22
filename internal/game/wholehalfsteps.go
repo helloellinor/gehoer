@@ -131,8 +131,8 @@ func (g *Game) stepLayout() stepLayout {
 	var l stepLayout
 	if look.Touch {
 		l.panels = true
-		hd := headerLayoutFor(false)
-		l.top = hd.panel.Y + hd.panel.Height + look.Pad
+		hd := layHeader(canvasNow(), menuPageHeader, false)
+		l.top = hd.bottom() + look.Pad
 		l.dockH = control.ControlH + 2*look.Pad
 		dockInner := rl.NewRectangle(look.Pad, H-l.dockH+look.Pad,
 			W-2*look.Pad, control.ControlH)
@@ -245,9 +245,9 @@ const (
 // right or wrong, and the lines a half step touches (E, B, F) gold.
 func (g *Game) drawHonestStaff(top, bottom float32) {
 	const head = "noteheadWhole"
-	var pl phoneLayout
-	g.placeStaff(&pl, rl.NewRectangle(0, top, look.ScreenWidth, bottom-top))
 	width := g.staffWidth()
+	staff := layStaff(rl.NewRectangle(0, top, look.ScreenWidth,
+		bottom-top), width)
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one
 	var halves []int
@@ -268,7 +268,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	if g.step.bass {
 		clef = "fClef"
 	}
-	sb := g.drawStaffBlock(width, clef, pl.staff, gold)
+	sb := g.drawStaffBlock(width, clef, staff, gold)
 	defer sb.done()
 	if g.step.shown {
 		// the half steps are gaps, not lines: a gold strip from the

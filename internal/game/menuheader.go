@@ -11,7 +11,7 @@ import (
 // drawMenuHeader draws the top panel of a menu on a phone: the back button
 // and the title.
 func (g *core) drawMenuHeader(title string) {
-	h := menuHeader()
+	h := layMenuHeader(canvasNow(), headerOf(g.Screen))
 	look.DrawShape(h.panel, h.corners, material.HeadColour())
 	b := backButton
 	b.OnPanel = true
@@ -20,46 +20,20 @@ func (g *core) drawMenuHeader(title string) {
 	right := look.ScreenWidth - look.Pad
 	// smaller until it fits beside the back button, never cut off; kept on
 	// the same middle
-	ts := headTitleSize()
+	ts := h.titleSize
 	for ts > 16 && g.WidthIn(g.TitleFont, g.Tr(title), ts) > right-x {
 		ts--
 	}
-	g.Title(title, x, h.titleY+(headTitleSize()-ts)*look.TextScale()/2, ts, look.Ink)
+	y := h.titleY + (h.titleSize-ts)*look.TextScale()/2
+	g.Title(title, x, y, ts, look.Ink)
 }
 
-// menuHeader is the header of the pages behind the home screen: the lesson
-// lists, the statistics, the settings. They show no stars, so upright the
-// title stands in the row, beside the back button, and the bar is lower.
-func menuHeader() headerLayout {
-	h := headerLayoutFor(false)
-	h.stars = control.Button{}
-	if !look.Portrait() {
-		return h
-	}
-	b := h.back.Rect
-	ts := look.TextScale()
-	h.titleX = b.X + b.Width + look.Pad
-	h.titleY = b.Y + (b.Height-headTitleSize()*ts)/2
-	h.panel.Height = b.Y + b.Height + look.Pad
-	return h
-}
-
-// menuArea is the space for the menu tiles under the header. It keeps out of
-// the camera hole, and leaves the same margin on the other side, so the grid
-// stays centred on the screen.
-func menuArea() rl.Rectangle { return menuAreaFrom(menuTop()) }
-
-func menuAreaFrom(top float32) rl.Rectangle {
-	full := rl.NewRectangle(sideMargin, top, look.ScreenWidth-2*sideMargin, look.ScreenHeight-top-sideMargin)
-	a := avoidCutout(full)
-	in := max(a.X-full.X, (full.X+full.Width)-(a.X+a.Width))
-	return rl.NewRectangle(full.X+in, top, full.Width-2*in, full.Height)
-}
-
-// menuTop is where a menu's content begins, under the header panel.
-func menuTop() float32 {
-	h := menuHeader()
-	return h.panel.Y + h.panel.Height + look.Pad
+// menuArea is the space for the menu tiles under the header.
+func menuArea() rl.Rectangle {
+	c := canvasNow()
+	// every style of menu header is as high: only the title differs
+	h := layMenuHeader(c, menuPageHeader)
+	return c.menuRoom(h.bottom() + look.Pad)
 }
 
 // The Mac has no back button (Escape goes back): a page's title stands up

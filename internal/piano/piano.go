@@ -562,13 +562,12 @@ func PressAt(k Key, tex rl.RenderTexture2D, cz, w, h float32,
 // Between is the view in which the drawn piano, rail to wood, fills
 // top to bottom. Worked out once for each place: it asks the camera many
 // times, and the piano's place is asked for many times a frame.
-func Between(x, w, top, bottom float32) rl.Rectangle {
-	scale, _ := look.ViewScale() // ViewTo's answer hangs on it
+func Between(x, w, top, bottom, scale float32) rl.Rectangle {
 	key := [5]float32{x, w, top, bottom, scale}
 	if r, ok := places[key]; ok {
 		return r
 	}
-	r := ViewTo(x, w, top, bottom)
+	r := ViewTo(x, w, top, bottom, scale)
 	for i := 0; i < 6; i++ {
 		d := Drawn(r)
 		if d.Height <= 0 {
@@ -587,9 +586,9 @@ func Between(x, w, top, bottom float32) rl.Rectangle {
 var places = map[[5]float32]rl.Rectangle{}
 
 // FrontY is where the bottom of the case's front is drawn on
-// the canvas, when the piano is drawn into r.
-func FrontY(r rl.Rectangle) float32 {
-	scale, _ := look.ViewScale()
+// the canvas, when the piano is drawn into r; scale is how many pixels a
+// canvas unit is.
+func FrontY(r rl.Rectangle, scale float32) float32 {
 	w, h := int32(r.Width*scale), int32(r.Height*scale)
 	if w <= 0 || h <= 0 {
 		return r.Y + r.Height
@@ -602,11 +601,12 @@ func FrontY(r rl.Rectangle) float32 {
 }
 
 // ViewTo grows the view under top so the drawn front edge of the
-// piano lands on bottom, not the edge of the picture.
-func ViewTo(x, w, top, bottom float32) rl.Rectangle {
+// piano lands on bottom, not the edge of the picture. The picture is a whole
+// number of pixels, so it hangs on scale, how many there are to a canvas
+// unit.
+func ViewTo(x, w, top, bottom, scale float32) rl.Rectangle {
 	// the phone's layout asks for it many times a frame, and each answer
 	// asks the camera over and over: worked out once for each place
-	scale, _ := look.ViewScale()
 	key := [5]float32{x, w, top, bottom, scale}
 	if r, ok := views[key]; ok {
 		return r
@@ -614,20 +614,20 @@ func ViewTo(x, w, top, bottom float32) rl.Rectangle {
 	if len(views) > 64 {
 		views = map[[5]float32]rl.Rectangle{}
 	}
-	r := ViewFit(x, w, top, bottom)
+	r := ViewFit(x, w, top, bottom, scale)
 	views[key] = r
 	return r
 }
 
 var views = map[[5]float32]rl.Rectangle{}
 
-func ViewFit(x, w, top, bottom float32) rl.Rectangle {
+func ViewFit(x, w, top, bottom, scale float32) rl.Rectangle {
 	// the height of the view whose drawn front lands on bottom: the camera
 	// changes with the view's shape, so it is searched for
 	lo, hi := float32(1), 4*(bottom-top)
 	for range 30 {
 		mid := (lo + hi) / 2
-		if FrontY(rl.NewRectangle(x, top, w, mid)) > bottom {
+		if FrontY(rl.NewRectangle(x, top, w, mid), scale) > bottom {
 			hi = mid
 		} else {
 			lo = mid

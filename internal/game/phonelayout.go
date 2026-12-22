@@ -1,0 +1,331 @@
+package game
+
+import (
+	"math"
+
+	"gehoer/internal/control"
+	"gehoer/internal/look"
+	"gehoer/internal/piano"
+	"gehoer/internal/units"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
+// Where the parts of the phone's exercise screen stand. The functions here
+// are pure: numbers in, rectangles out. All they need to know is handed to
+// them (canvas, phoneIn), so the same numbers always give the same places,
+// and the places need working out again only when a number is another
+// (phoneLayoutNow, view.go).
+
+// canvas is what there is to draw on, and what the phone's glass takes of
+// it.
+type canvas struct {
+	W, H float32 // the canvas (look.ScreenWidth, look.ScreenHeight)
+	// Scale is how many pixels a canvas unit is.
+	Scale float32
+	// TextScale is how much larger words are set (look.TextScale).
+	TextScale float32
+	// Corner is the radius of the screen's own corners, on the canvas.
+	Corner float32
+	// Hole is the camera hole with a gap round it; empty where there
+	// is none.
+	Hole rl.Rectangle
+}
+
+// upright tells whether the canvas is taller than it is wide.
+func (c canvas) upright() bool { return c.H > c.W }
+
+// fit is the corner radius of a shape pad inside a corner of the screen:
+// it runs alongside the screen's own.
+func (c canvas) fit(pad float32) float32 {
+	return max(12, c.Corner-look.Edge-pad)
+}
+
+// phoneIn is all that the phone's exercise screen is laid out from. Every
+// field can be compared, so two of them can be, with ==: the layout is
+// kept for as long as this stays the same.
+type phoneIn struct {
+	canvas
+	Choices int  // how many answers there are
+	Free    bool // free practice: there is a button for the direction
+	Circle  bool // the answers stand on the circle of fifths
+	// StaffW is how long the staff is, in the staff's own units.
+	StaffW float32
+	// PianoRoom is how much lower the piano stands lying down, to keep
+	// clear of the band over the hidden notes.
+	PianoRoom float32
+}
+
+// phoneLayout places the parts of the exercise screen. Panels run out to the
+// screen edges: a header along the top with the back button and the stars in
+// its two corners, and a dock along the bottom with the piano and the
+// controls. Their outer corners are the screen's own; the buttons in the
+// corners follow the same curve one gap inside. Nothing is placed under the
+// camera hole. Lying down, staff and answers share the band between the
+// panels side by side; upright, they stack.
+type phoneLayout struct {
+	head  headerLayout
+	staff rl.Rectangle
+	// staffSnap is added to the staff's length, in its own units, so
+	// its end sits on a key's line.
+	staffSnap            float32
+	feedbackX, feedbackY float32
+	panel, answers       rl.Rectangle
+	choices              []rl.Rectangle // each answer, on the panel
+	feed                 rl.Rectangle   // the feedback container
+	answerCols           int
+	dock                 rl.Rectangle
+	dockCorners          look.Corners
+	replay, next, mode   control.Button
+	piano                rl.Rectangle
+	pianoTop             float32 // where the piano's back is
+	// pianoView is where the 3D piano is drawn: over the dock and
+	// past it.
+	pianoView rl.Rectangle
+}
+
+// layPhone works out where everything stands.
+func layPhone(in phoneIn) phoneLayout {
+	var l phoneLayout
+	l.head = layHeader(in.canvas, exerciseHeader, in.Free)
+	outer := in.Corner
+	l.dockCorners = look.Corners{control.PanelRound, control.PanelRound,
+		outer, outer}
+	if in.upright() {
+		l.upright(in)
+	} else {
+		l.lying(in)
+	}
+	// the feedback over the staff; the answers have the whole panel
+	l.feedbackX = l.feed.X + l.feed.Width/2
+	l.feedbackY = l.feed.Y + look.Pad
+	l.answers = rl.NewRectangle(l.panel.X+look.Pad, l.panel.Y+look.Pad,
+		l.panel.Width-2*look.Pad, l.panel.Height-2*look.Pad)
+	l.choices = layChoices(l.answers, in.Choices, l.answerCols)
+	return l
+}
+
+// lying places the parts with the phone lying down: the staff on the left,
+// the answers on the right, and the piano in the dock between the controls.
+//
+// The piano stands well back, over the dock's top edge. The answer panel
+// stands as far from every grey surface round it as from the others: the
+// header, the staff's lines, the phone's side and the dock. The piano is
+// not measured from: it fits in under the panel, a little room below it.
+func (l *phoneLayout) lying(in phoneIn) {
+	W, H, inner := in.W, in.H, in.fit(look.Pad)
+	const dockH, col = 260, 210
+	const s = look.Small
+	l.dock = rl.NewRectangle(0, H-dockH, W, dockH)
+	y, h := l.dock.Y+look.Pad, float32(dockH-2*look.Pad)
+	l.replay = control.Button{Rect: rl.NewRectangle(look.Pad, y, col, h),
+		Label:   "Spel om att",
+		Corners: look.Corners{s, s, s, inner}, OnPanel: true}
+	l.next = control.Button{
+		Rect:    rl.NewRectangle(W-look.Pad-col, y, col, h),
+		Label:   "Neste",
+		Corners: look.Corners{s, s, inner, s}, OnPanel: true}
+	l.mode = control.Button{
+		Rect: rl.NewRectangle(W-look.Pad-200, look.Pad, 200,
+			headerH-2*look.Pad),
+		Corners: look.Corners{s, inner, s, s}, OnPanel: true}
+	px := l.replay.Rect.X + col + look.Pad
+	l.piano = rl.NewRectangle(px, y, l.next.Rect.X-look.Pad-px, h)
+
+	top, bottom := l.head.bottom()+look.Pad, l.dock.Y-look.Pad
+	l.pianoTop = bottom
+	// the staff's column is only as wide as the staff at full height;
+	// the right column gets the rest
+	half := (W - 2*sideMargin - look.Pad) / 2
+	zoom := min(2.2, (bottom-top)/(staffBlockBottom-staffBlockTop))
+	left := min(half, (in.StaffW+40)*zoom)
+	right := W - 2*sideMargin - look.Pad - left
+	// the staff's column keeps a little room each side of its lines
+	// (about 17 at the staff's scale beyond its lines); the panel
+	// reaches into that on its side, so it stands as far from the
+	// lines' end as it does from the header
+	reach := 17 * zoom
+	l.panel = in.avoidHole(rl.NewRectangle(W-sideMargin-right-reach, top,
+		right+reach, bottom-top))
+	// height is scarce: the staff keeps all of its column, and the
+	// feedback lines lie over the top of it, on the stave
+	column := in.avoidHole(rl.NewRectangle(sideMargin, top, left,
+		bottom-top))
+	l.staff = layStaff(column, in.StaffW)
+	l.feed = rl.NewRectangle(column.X, column.Y-look.Pad/2, column.Width,
+		feedH(in.TextScale))
+	// many answers lie in two wide rows, so each stays tall enough to
+	// tap
+	l.answerCols = 4
+	if n := max(1, in.Choices); n > 8 {
+		l.answerCols = (n + 1) / 2
+	}
+	// a little lower and so a little smaller: room between the piano's
+	// rail and the band over the hidden notes, which turns gold. The
+	// drawn front edge lines up with the bottom of the buttons
+	l.pianoView = piano.ViewTo(l.piano.X, l.piano.Width,
+		l.pianoTop+in.PianoRoom, l.piano.Y+l.piano.Height, in.Scale)
+	l.snapStaffEnd(in.StaffW)
+}
+
+// upright places the parts with the phone held upright, one over the other:
+// the staff, the answers, and the dock. The piano is on top in the dock,
+// the drawn case filling its room rail to wood, so no gap stands over it;
+// the controls under it along the bottom of the screen, where the thumbs
+// are, their outer corners running along the screen's.
+func (l *phoneLayout) upright(in phoneIn) {
+	W, H := in.W, in.H
+	const ctrlH = 100
+	pianoH := min(440, H*0.26)
+	// over the piano, room for the gold frame of the bonus round as well
+	// (drawBonusFrame), so it stands a whole gap below the answers
+	top := float32(look.Pad + bonusFrameRoom)
+	dockH := top + pianoH + look.Pad + ctrlH + look.Pad
+	l.dock = rl.NewRectangle(0, H-dockH, W, dockH)
+	y := H - look.Pad - ctrlH
+	row := func(x, w float32) rl.Rectangle {
+		return rl.NewRectangle(x, y, w, ctrlH)
+	}
+	w := (W - 4*look.Pad) / 3
+	l.replay = control.Button{Rect: row(look.Pad, w),
+		Label: "Spel om att", OnPanel: true}
+	l.mode = control.Button{Rect: row(look.Pad+w+look.Pad, w),
+		OnPanel: true}
+	l.next = control.Button{Rect: row(look.Pad+2*(w+look.Pad), w),
+		Label: "Neste", OnPanel: true}
+	if !in.Free {
+		// no button for the direction: the two share the row, with no
+		// hole in the middle
+		w2 := (W - 3*look.Pad) / 2
+		l.replay.Rect.Width = w2
+		l.next.Rect = row(look.Pad+w2+look.Pad, w2)
+	}
+	for _, b := range []*control.Button{&l.replay, &l.mode, &l.next} {
+		b.Corners = look.CornersIn(b.Rect, look.Small, in.Corner,
+			W, H)
+	}
+	l.piano = rl.NewRectangle(look.Pad, l.dock.Y+top, W-2*look.Pad, pianoH)
+	l.pianoView = piano.Between(l.piano.X, l.piano.Width, l.piano.Y,
+		l.piano.Y+l.piano.Height, in.Scale)
+	// the width may hold the drawn piano lower than its room: the dock
+	// shrinks to it, so it stands a gap from the controls as from the top
+	d := piano.Drawn(l.pianoView)
+	if d.Height > 0 && d.Height < l.piano.Height {
+		short := l.piano.Height - d.Height
+		l.dock.Y += short
+		l.dock.Height -= short
+		l.piano = rl.NewRectangle(l.piano.X, l.piano.Y+short,
+			l.piano.Width, d.Height)
+		// the drawn rail on the room's top
+		l.pianoView.Y += l.piano.Y - d.Y
+	}
+	l.pianoTop = l.piano.Y
+
+	// the answers on a panel of their own; above it the feedback, as
+	// lines on the paper with no box (as asked, 2026-12-07)
+	l.answerCols = 3
+	headerBottom := l.head.bottom() + look.Pad
+	rows := float32((max(1, in.Choices) + 2) / 3)
+	ph := look.Pad + rows*72 + (rows-1)*look.Pad + look.Pad
+	if in.Circle {
+		// the circle is the panel: as tall as it is wide, when
+		// the staff still has room for its one note above it
+		room := l.dock.Y - look.Pad - headerBottom - look.Pad
+		ph = min(W-2*sideMargin, room-300)
+	}
+	l.panel = rl.NewRectangle(sideMargin, l.dock.Y-look.Pad-ph,
+		W-2*sideMargin, ph)
+	// the staff has all the room above the answers; there are no written
+	// lines (only listening names what it plays, over the top of it)
+	l.staff = layStaff(rl.NewRectangle(sideMargin, headerBottom,
+		W-2*sideMargin, l.panel.Y-look.Pad-headerBottom), in.StaffW)
+	l.feed = rl.NewRectangle(sideMargin, headerBottom-look.Pad/2,
+		W-2*sideMargin, feedH(in.TextScale))
+}
+
+// snapStaffEnd moves the staff's right end a little, onto the nearest line
+// between two keys drawn on up towards the piano's vanishing point, so the
+// staff seems cast up from the keys. The left end, with the clef, stays.
+func (l *phoneLayout) snapStaffEnd(width float32) {
+	v := l.pianoView
+	if v.Width <= 0 || v.Height <= 0 || l.staff.Height <= 0 {
+		return
+	}
+	zoom := l.staff.Height / (staffBlockBottom - staffBlockTop)
+	endX := l.staff.X + l.staff.Width/2 + width/2*zoom
+	// the staff's middle line, on the canvas
+	y := l.staff.Y + l.staff.Height/2 +
+		(300-units.StaffSpacesToPixels(2)-staffBlockMid)*zoom
+	const H = 1000
+	aspect := v.Width / v.Height
+	W := int32(H * aspect)
+	cam := piano.Camera(aspect)
+	at := func(x, z float32) rl.Vector2 {
+		p := rl.GetWorldToScreenEx(rl.NewVector3(x, piano.KeyH, z),
+			cam, W, H)
+		return rl.NewVector2(v.X+p.X/float32(W)*v.Width,
+			v.Y+p.Y/H*v.Height)
+	}
+	best := float32(math.MaxFloat32)
+	for i := 0; i <= piano.Whites(piano.Octaves(aspect)); i++ {
+		a, b := at(float32(i), -piano.KeyLen), at(float32(i), 0)
+		if b.Y == a.Y {
+			continue
+		}
+		x := a.X + (b.X-a.X)*(y-a.Y)/(b.Y-a.Y)
+		if math.Abs(float64(x-endX)) < math.Abs(float64(best)) {
+			best = x - endX
+		}
+	}
+	if math.Abs(float64(best)) > 200 {
+		return // no line near
+	}
+	l.staffSnap = best / zoom
+	l.staff.X += best / 2 // the staff is drawn centred: the left end stays
+}
+
+// The staff with its notes, high and low, takes up about y 150 to 370 of
+// the canvas.
+const staffBlockTop, staffBlockBottom = 156, 364
+
+// layStaff centres a staff of the given length in area, as large as it
+// fits there.
+func layStaff(area rl.Rectangle, length float32) rl.Rectangle {
+	zoom := min(2.2, area.Height/(staffBlockBottom-staffBlockTop),
+		area.Width/(length+40))
+	h := zoom * (staffBlockBottom - staffBlockTop)
+	return rl.NewRectangle(area.X, area.Y+(area.Height-h)/2, area.Width, h)
+}
+
+// the feedback's text sizes and the space between its two lines
+const feedSize, lineSize, lineGap = 26, 20, 8
+
+// feedH is the height of the feedback container: two lines of text with the
+// common gap above and below.
+func feedH(textScale float32) float32 {
+	return 2*look.Pad + (feedSize+lineSize)*textScale + lineGap
+}
+
+// layChoices lays n answers out in cols columns on area, filling it; a last
+// row with fewer stands in the middle.
+func layChoices(area rl.Rectangle, n, cols int) []rl.Rectangle {
+	rows := (n + cols - 1) / cols
+	const gap = look.Pad
+	h := min(96, (area.Height-float32(rows-1)*gap)/float32(rows))
+	top := area.Y +
+		(area.Height-(float32(rows)*h+float32(rows-1)*gap))/2
+	w := (area.Width - float32(cols-1)*gap) / float32(cols)
+	out := make([]rl.Rectangle, n)
+	for i := range out {
+		row := i / cols
+		inRow := cols
+		if row == rows-1 {
+			inRow = n - row*cols
+		}
+		full := float32(inRow)*w + float32(inRow-1)*gap
+		left := area.X + (area.Width-full)/2
+		out[i] = rl.NewRectangle(left+float32(i%cols)*(w+gap),
+			top+float32(row)*(h+gap), w, h)
+	}
+	return out
+}

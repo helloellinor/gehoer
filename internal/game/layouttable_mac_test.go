@@ -23,9 +23,10 @@ func (tb *table) header() {
 func (tb *table) exerciseOwn() {
 	g := tb.g
 	tb.rect("staff's room", g.macStaff())
-	top, pianoH, answers := g.macMiddle()
-	tb.nums("staff, piano's height, answers", top, pianoH, answers)
-	tb.nums("columns", float32(g.macColumns()))
+	l := g.macLayoutNow()
+	tb.nums("staff, piano's height, answers", l.staff.Y, l.pianoH,
+		l.answersTop)
+	tb.nums("columns", float32(l.cols))
 	tb.nums("status, from, to, middle", g.macStatusLeft(),
 		macStatusRight(), g.macStatusMid())
 	x, y, size := g.titlePlace(g.exerciseTitle())
