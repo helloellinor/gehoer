@@ -1,12 +1,20 @@
 package game
 
 import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"testing"
 
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
+	"gehoer/internal/sound"
 	"gehoer/internal/voice"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // What a right answer brings, pinned: its points, the luck that
@@ -241,6 +249,223 @@ func TestOnRight(t *testing.T) {
 			}
 			checkSaid(t, g, spokenLines(g, now), c.said)
 		})
+	}
+
+	// every lead once more, for what is seen, heard and felt as it is
+	// said: the sparks, from the flash or from the button answered
+	flash := rl.NewVector2(111, 222)
+	button := rl.NewVector2(look.ScreenWidth/2, look.ScreenHeight/2)
+	gold, light := look.Star, look.Shade(look.Star, 1.3)
+	dark := look.Shade(look.Star, 0.8)
+	blues := []rl.Color{look.Blue, look.Shade(look.Blue, 1.4), gold}
+	greens := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
+	streak := func(n int) func(g *Game) {
+		return func(g *Game) { g.streak = n }
+	}
+	leads := []struct {
+		lead     praise.Lead
+		set      func(g *Game)
+		thinking float64
+		draw     float64
+		said     saidLine
+		shown    leadShown
+	}{
+		{lead: praise.LeadNone, draw: 0.5, said: terts},
+		{lead: praise.LeadRecord, draw: 0.5,
+			set: blitzBest(300, 290), said: record,
+			shown: leadShown{showers: []shower{{24, flash, now,
+				[]rl.Color{gold, look.Shade(gold, 1.25)}}},
+				sounds: "pop", heavy: true, jolt: true}},
+		{lead: praise.LeadAtLast, draw: 0.5, set: struggles,
+			said: endeleg,
+			shown: leadShown{showers: []shower{{28, flash, now,
+				append([]rl.Color{gold}, greens...)}},
+				sounds: "pop", heavy: true}},
+		{lead: praise.LeadGradeUp, draw: 0.5, set: gradesUp,
+			said: grade5,
+			shown: leadShown{showers: []shower{{20, flash, now,
+				greens}}, sounds: "pop", heavy: true}},
+		{lead: praise.LeadJackpot, draw: 0.001, said: jackpot,
+			shown: leadShown{showers: []shower{
+				{60, flash, now, []rl.Color{gold, light,
+					look.Right, look.Blue, look.Wrong}},
+				{40, flash, now + 0.25,
+					[]rl.Color{gold, dark}}},
+				sounds: "twinkle pop later",
+				heavy:  true, jolt: true}},
+		{lead: praise.LeadGold, draw: 0.5, set: streak(10),
+			said: leadIn("komma Gull!", nil),
+			shown: leadShown{showers: []shower{{24, button, now,
+				[]rl.Color{gold, light, dark}}},
+				sounds: "pop", heavy: true}},
+		{lead: praise.LeadElectric, thinking: 1, draw: 0.5,
+			set: streak(8), said: electric,
+			shown: leadShown{showers: []shower{{36, flash, now,
+				blues}}, sounds: "pop", heavy: true,
+				electric: true}},
+		{lead: praise.LeadFive, draw: 0.01, said: ratt,
+			shown: leadShown{showers: []shower{{44, flash, now,
+				append([]rl.Color{light}, blues...)}},
+				sounds: "pop", heavy: true}},
+		{lead: praise.LeadTriple, draw: 0.02, said: knallbra,
+			shown: leadShown{showers: []shower{{28, flash, now,
+				[]rl.Color{gold, light, look.Right}}},
+				sounds: "pop", heavy: true}},
+		{lead: praise.LeadDouble, draw: 0.04, said: flott,
+			// the one that does not buzz
+			shown: leadShown{showers: []shower{{10, flash, now,
+				[]rl.Color{gold, light}}}, sounds: "pop"}},
+		{lead: praise.LeadRhyme, draw: 0.5, said: kvintRhyme,
+			set: func(g *Game) { g.q.choice = 1 }},
+		{lead: praise.LeadRhyme, draw: 0.5, // over a milestone
+			set: func(g *Game) {
+				g.q.choice = 1
+				g.streak = 2
+			}, said: leadIn("rim rein kvint", green(52)),
+			shown: leadShown{showers: []shower{{16, flash, now,
+				greens}}, sounds: "pop", heavy: true}},
+		{lead: praise.LeadChase, draw: 0.5,
+			set: blitzBest(300, 220), said: chase},
+		{lead: praise.LeadMilestone, draw: 0.5, set: streak(5),
+			said: leadIn("komma Strålande!", green(52)),
+			shown: leadShown{showers: []shower{{16, flash, now,
+				greens}}, sounds: "pop", heavy: true}},
+	}
+	tried := map[praise.Lead]bool{}
+	for _, c := range leads {
+		tried[c.lead] = true
+		t.Run(fmt.Sprintf("lead %d %s", c.lead, c.said.key),
+			func(t *testing.T) {
+				luckDraw = func() float64 { return c.draw }
+				checkShown(t, func() *Game {
+					g := rightGame()
+					if c.set != nil {
+						c.set(g)
+					}
+					g.unlockAt = now - c.thinking
+					g.juice.flashCentre = flash
+					return g
+				}, now, c.said, c.shown)
+			})
+	}
+	for _, lead := range praise.LeadOrder {
+		if !tried[lead] {
+			t.Errorf("lead %d has no case", lead)
+		}
+	}
+}
+
+// shower is a burst of sparks: how many, from where, when, and in which
+// colours.
+type shower struct {
+	n       int
+	from    rl.Vector2
+	at      float64
+	colours []rl.Color
+}
+
+// leadShown is what comes with a lead as it is said, after the green
+// sparks, the pop and the tick that every right answer has at once.
+type leadShown struct {
+	showers  []shower
+	sounds   string
+	heavy    bool // a heavy buzz
+	jolt     bool // the picture jumps
+	electric bool // «Du er elektrisk!» is noted as said
+}
+
+// checkShown gives a right answer in each of some new games, so many that
+// every colour drawn at random has come, and compares.
+func checkShown(t *testing.T, newGame func() *Game, now float64,
+	said saidLine, want leadShown) {
+	t.Helper()
+	was, heard := platform, sound.Heard
+	defer func() { platform, sound.Heard = was, heard }()
+
+	colours := make([]map[rl.Color]bool, len(want.showers))
+	for i := range colours {
+		colours[i] = map[rl.Color]bool{}
+	}
+	for range 20 {
+		g := newGame()
+		felt := new(fakePlatform)
+		platform = felt.Platform()
+		g.Pop, g.Twinkle = new(sound.Clip), new(sound.Clip)
+		clips := map[*sound.Clip]string{
+			g.Pop: "pop", g.Twinkle: "twinkle"}
+		var sounds []string
+		sound.Heard = func(c *sound.Clip, _ float64) {
+			sounds = append(sounds, clips[c])
+		}
+
+		g.onRight(g.q.choice, now)
+
+		// at once: only what every right answer has
+		if n := len(g.juice.sparks); n != 12 {
+			t.Fatalf("%d sparks at once, want 12", n)
+		}
+		if !slices.Equal(sounds, []string{"pop"}) ||
+			!slices.Equal(felt.haptics, []int{hapticTick}) ||
+			g.juice.joltAt != 0 {
+			t.Fatalf("at once: sounds %v, buzzes %v, jolt at %v",
+				sounds, felt.haptics, g.juice.joltAt)
+		}
+		if g.juice.electric != want.electric {
+			t.Fatalf("electric %v", g.juice.electric)
+		}
+
+		lines := spokenLines(g, now)
+		if len(lines) == 0 {
+			t.Fatal("nothing said")
+		}
+		checkSaid(t, g, lines[:1], []saidLine{said})
+		for _, later := range g.juice.popsAt {
+			sounds = append(sounds, clips[later.clip], "later")
+		}
+		if got := strings.Join(sounds[1:], " "); got != want.sounds {
+			t.Fatalf("sounds %q, want %q", got, want.sounds)
+		}
+		buzzes := []int{hapticTick}
+		if want.heavy {
+			buzzes = append(buzzes, hapticHeavy)
+		}
+		if !slices.Equal(felt.haptics, buzzes) {
+			t.Fatalf("buzzes %v, want %v", felt.haptics, buzzes)
+		}
+		if got := g.juice.joltAt == now; got != want.jolt {
+			t.Fatalf("jolt %v, want %v", got, want.jolt)
+		}
+
+		sparks := g.juice.sparks[12:]
+		for i, w := range want.showers {
+			if len(sparks) < w.n {
+				t.Fatalf("shower %d: %d sparks left, want %d",
+					i, len(sparks), w.n)
+			}
+			for _, s := range sparks[:w.n] {
+				if s.x != w.from.X || s.y != w.from.Y ||
+					s.at != w.at {
+					t.Fatalf("shower %d: a spark from "+
+						"%v, %v at %v, want %v at %v",
+						i, s.x, s.y, s.at, w.from, w.at)
+				}
+				colours[i][s.color] = true
+			}
+			sparks = sparks[w.n:]
+		}
+		if len(sparks) > 0 {
+			t.Fatalf("%d sparks too many", len(sparks))
+		}
+	}
+	for i, w := range want.showers {
+		wanted := map[rl.Color]bool{}
+		for _, c := range w.colours {
+			wanted[c] = true
+		}
+		if !maps.Equal(colours[i], wanted) {
+			t.Errorf("shower %d in %v, want %v", i, colours[i],
+				wanted)
+		}
 	}
 }
 
