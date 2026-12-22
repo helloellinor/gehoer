@@ -73,6 +73,10 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL drawingOnlyDraws:", e)
 			os.Exit(1)
 		}
+		if e := haloKeepsView(); e != "" {
+			fmt.Println("FAIL haloKeepsView:", e)
+			os.Exit(1)
+		}
 		if e := layoutFollowsWindow(); e != "" {
 			fmt.Println("FAIL layoutFollowsWindow:", e)
 			os.Exit(1)
