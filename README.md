@@ -129,7 +129,9 @@ or else to `GEHOER_DOMAIN`.
 `publish-test.sh` lays a test version out, and `release.sh` makes the
 tested version the one people get. They copy over ssh to one
 particular server (heim) in the folder `/ellinorlinnea/gehoer/`; on
-another server the command above is enough. The line in
+another server the command above is enough. `publish-test.sh` records
+the commit it built (`utgaave.txt`), and stops when a file here is
+changed or new and not committed; `-n` prints the check. The line in
 `web/index.html` that sends `heim.bitraf.no` on to HTTPS (at the
 domain `publish-test.sh` fills in) does nothing on any other domain.
 

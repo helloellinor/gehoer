@@ -303,6 +303,25 @@ func TestAccountCodePasskeySignOut(t *testing.T) {
 	}
 }
 
+// A request that names no proper konto or id is told so, with the same
+// 400 as one that is not JSON, and told once.
+func TestBadRequestAnswered(t *testing.T) {
+	x := newTester(t)
+	session := x.codeAccount()
+	for _, route := range []string{"registrer", "logg-inn", "passkey"} {
+		path := "/gehoer-lagring/" + route
+		for _, body := range []string{"ikkje json", `{}`,
+			`{"konto":"kort","id":"kort"}`} {
+			w := x.do("POST", path, session, body)
+			if w.Code != 400 || w.Body.String() != "invalid\n" {
+				t.Errorf("%s, sent %s: %d %q, want 400 "+
+					"and invalid once", route, body,
+					w.Code, w.Body)
+			}
+		}
+	}
+}
+
 // codeAccount makes an account with a code and gives its session.
 func (x tester) codeAccount() string {
 	var out struct {

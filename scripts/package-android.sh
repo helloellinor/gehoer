@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 # the baked metal (internal/look/baked.go), built into the app with
 # the rest of assets/: not in git, made by bake-assets.sh
 [ -n "$(ls assets/baked 2>/dev/null)" ] || {
-	echo "no baked pictures in assets/baked: run scripts/bake-assets.sh" >&2
+	echo "No baked pictures. Run: \"$(pwd -P)/scripts/bake-assets.sh\"" >&2
 	exit 1
 }
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}

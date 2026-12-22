@@ -137,21 +137,6 @@ func (x tester) wantStatus(what string, w *httptest.ResponseRecorder,
 	}
 }
 
-// wantTurnedAway is for a konto or id left out of registrer or logg-inn.
-// The server gives no session, but today it says so with a 200 and an
-// empty body, where every other bad request gets 400. That looks like a
-// slip and no promise, so 400 is let through as well: mending it should
-// not need this file. A caller must look for okt, not only for a 200.
-func (x tester) wantTurnedAway(what string,
-	w *httptest.ResponseRecorder) {
-	x.t.Helper()
-	if w.Code == 200 && w.Body.Len() == 0 || w.Code == 400 {
-		return
-	}
-	x.t.Errorf("%s: status %d, want 400, or 200 with no body: %s", what,
-		w.Code, w.Body)
-}
-
 // testPasskey is a passkey as a browser would hold it, made for the test.
 type testPasskey struct {
 	key         *ecdsa.PrivateKey
@@ -263,8 +248,13 @@ func TestContractRegister(t *testing.T) {
 		delete(in, field)
 		return x.do("POST", path, "", in)
 	}
-	x.wantTurnedAway("without konto", without("konto"))
-	x.wantTurnedAway("without id", without("id"))
+	x.wantStatus("without konto", without("konto"), 400)
+	x.wantStatus("without id", without("id"), 400)
+	for _, field := range []string{"konto", "id"} {
+		in := newTestPasskey(t).registration(t, x.challenge())
+		in[field] = "kort" // too short to be one
+		x.wantStatus("a bad "+field, x.do("POST", path, "", in), 400)
+	}
 	x.wantStatus("without key", without("key"), 400)
 	x.wantStatus("without clientDataJSON",
 		without("clientDataJSON"), 400)
@@ -300,7 +290,10 @@ func TestContractSignIn(t *testing.T) {
 		delete(in, field)
 		return x.do("POST", path, "", in)
 	}
-	x.wantTurnedAway("without konto", without("konto"))
+	x.wantStatus("without konto", without("konto"), 400)
+	bad := p.assertion(x.challenge())
+	bad["konto"] = "kort" // too short to be one
+	x.wantStatus("a bad konto", x.do("POST", path, "", bad), 400)
 	x.wantStatus("without id", without("id"), 400)
 	for _, field := range []string{"clientDataJSON",
 		"authenticatorData", "signature"} {
