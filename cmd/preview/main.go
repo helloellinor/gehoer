@@ -2,6 +2,17 @@
 // home screen and the bonus question as PNG files. Build with -tags touch.
 // Run from the project folder: go run -tags touch ./cmd/preview <out-folder> [upright]
 // The Mac app: go run ./cmd/preview <out-folder> mac
+//
+// Two runs of the same code on the same machine give the same pictures,
+// byte for byte; cmd/previewcompare compares two folders of them. What
+// would differ is held still here: the clock, the date, the draw of the
+// questions, and the pictures worked out on threads.
+//
+// The go:debug line under this comment is a directive to the go command,
+// for this program only: math/rand starts from the same seed on every
+// run, so the same questions are drawn. The game does not have it.
+//
+//go:debug randautoseed=0
 package main
 
 import (
@@ -73,20 +84,34 @@ func main() {
 	// and a date of its own, for the days of the statistics
 	day := time.Date(2026, 12, 17, 12, 0, 0, 0, time.Local)
 	drill.Now = func() time.Time { return day }
+	// a picture not baked is worked out before it is drawn, so no
+	// screen is taken with a button's shade still missing
+	look.WaitForPictures = true
 	g := game.New(p)
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 	if upright {
 		prefix = "ståande-"
 	}
 	shoot := func(name string) {
-		for i := 0; i < 3; i++ {
+		var img *rl.Image
+		for i := range 3 {
+			if i == 2 {
+				// taken when the last frame is drawn, before
+				// it is shown: showing it swaps the window's
+				// buffers, and what is read after that is an
+				// older frame, whichever the system hands back
+				game.AfterDraw = func() {
+					img = rl.LoadImageFromScreen()
+				}
+			}
 			game.FitScreen()
 			g.RenderPiano()
 			g.Draw()
 			clock += 1.0 / 60
 		}
-		img := rl.LoadImageFromScreen()
+		game.AfterDraw = nil
 		rl.ExportImage(*img, filepath.Join(out, prefix+name))
+		rl.UnloadImage(img)
 	}
 	g.PreviewRecord()
 	shoot("heim.png")

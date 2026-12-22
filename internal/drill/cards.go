@@ -537,7 +537,7 @@ func monthsAgo(t time.Time) int {
 
 // InWords says how long it is until t, in Nynorsk.
 func InWords(t time.Time) string {
-	d := time.Until(t)
+	d := t.Sub(Now()) // not time.Until: cmd/preview stops Now
 	switch {
 	case d < 90*time.Second:
 		return "om 1 minutt"

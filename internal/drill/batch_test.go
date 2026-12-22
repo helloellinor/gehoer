@@ -71,6 +71,18 @@ func TestProgressBatchCoalescesWrites(t *testing.T) {
 	}
 }
 
+// The time left is counted from Now, not from the real clock, so a
+// picture of it is the same whatever day it is taken.
+func TestInWordsFromNow(t *testing.T) {
+	day := time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC)
+	Now = func() time.Time { return day }
+	defer func() { Now = time.Now }()
+	got := InWords(day.Add(8 * 24 * time.Hour))
+	if want := "om 8 dagar"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
 // Outside gjentaking, the first answer of a day grades a card and the
 // rest of that day leave it be; a card the store lacks is not made.
 func TestReviewOnceADay(t *testing.T) {
