@@ -8,10 +8,12 @@ package main
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"strconv"
 
 	"gehoer/internal/files"
 )
@@ -22,8 +24,8 @@ import (
 //go:embed hus
 var assets embed.FS
 
-// largestLog is how much of a log sent here is read, in bytes. What is
-// over it is cut off, and the sender is not told.
+// largestLog is the most that is taken in one request, in bytes. More is
+// refused whole. A longer log is sent in parts (fetch.go).
 const largestLog = 8 << 20
 
 // site answers from the logs in the store. Each request reads them anew.
@@ -48,8 +50,7 @@ func (s site) routes() http.Handler {
 
 // analyse counts the logs of one player, or of all when player is "".
 func (s site) analyse(player string) *analysis {
-	answers, rounds := s.store.read(player)
-	return analyse(player, answers, rounds)
+	return analyse(player, s.store.read(player))
 }
 
 // suggestions answers GET /framlegg.json?spelar=<name>, for a program
@@ -76,25 +77,38 @@ func packedVersion(w http.ResponseWriter, _ *http.Request) {
 //	?spelar=<name>&eining=<mac or telefon>
 //	&fil=<svar.jsonl, bonus.jsonl or framgang.json>
 //
-// with the file as the body. The reply is how many lines were new.
+// with the file as the body. The reply is how many lines were new, and in
+// the header unreadHeader how many could not be read and were not kept.
+// A file that is too large gets 413, and nothing of it is kept.
 func (s site) receive(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	file := q.Get("fil")
 	if file == "" {
 		file = answersFile
 	}
-	data, err := io.ReadAll(io.LimitReader(r.Body, largestLog))
+	data, err := io.ReadAll(http.MaxBytesReader(w, r.Body, largestLog))
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		http.Error(w, "fila er for stor: ho kan vera 8 MB",
+			http.StatusRequestEntityTooLarge)
+		return
+	}
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	n, err := s.store.add(q.Get("spelar"), file, data, q.Get("eining"))
+	got, err := s.store.add(q.Get("spelar"), file, data, q.Get("eining"))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	fmt.Fprintf(w, "%d\n", n)
+	if got.unread > 0 {
+		w.Header().Set(unreadHeader, strconv.Itoa(got.unread))
+	}
+	fmt.Fprintf(w, "%d\n", got.added)
 }
+
+const unreadHeader = "Gehoer-Unread-Lines"
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")

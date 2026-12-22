@@ -88,6 +88,8 @@ tr + tr td { border-top: 1px solid var(--strek); }
     <span class="chip dim">{{.Period}}</span>
   </div>
 </header>
+{{if .Unread}}<p class="dim">{{unread .Unread}}</p>
+{{end -}}
 
 {{with .Visits}}{{if .Days}}
 <div class="rutenett">

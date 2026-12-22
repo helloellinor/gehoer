@@ -9,6 +9,7 @@ package main
 // game chooses what to ask, and asks more for what goes wrong.
 
 import (
+	"slices"
 	"sort"
 	"time"
 )
@@ -27,6 +28,7 @@ type analysis struct {
 	Tones       []*toneStats
 	ToneShare   share // tone names given right, late ones too
 	Suggestions suggestions
+	Unread      int // lines of the logs that are not counted (parseLog)
 }
 
 // Period is from the first answer to the last, in words.
@@ -86,12 +88,11 @@ const mixUpsKept = 8
 // make coffee, and the time is not counted. The answer is.
 const longestThinking = 60000
 
-// analyse counts all from the logs, which are by the player's name.
-// player is the one they belong to, "" for all.
-func analyse(player string, answers map[string][]answer,
-	rounds map[string][]toneRound) *analysis {
+// analyse counts all from the logs. player is the one they belong to, ""
+// for all.
+func analyse(player string, l logs) *analysis {
 	t := newTally()
-	for _, list := range answers {
+	for _, list := range l.answers {
 		for _, a := range list {
 			t.add(a)
 		}
@@ -104,17 +105,35 @@ func analyse(player string, answers map[string][]answer,
 		Kinds:     t.kindList(),
 		Registers: t.registers.rows("djupt", "lågt", "midt", "høgt"),
 		Replays:   t.replays.rows("0", "1", "2+"),
-		Sources: t.sources.rows("leksjon", "spel", "fri",
-			"repetisjon"),
-		Devices: t.devices.rows("mac", "telefon", "nett"),
+		Sources:   t.sources.rows(append(sources, other)...),
+		Devices:   t.devices.rows(append(devices, other)...),
+		Unread:    l.unread,
 	}
 	for _, d := range t.days.rows() { // the alphabet is the calendar
 		out.Days = append(out.Days, dayShare{d.Name, d.Share})
 	}
-	out.Tones, out.ToneShare = countTones(rounds)
+	out.Tones, out.ToneShare = countTones(l.tones)
 	out.Suggestions = suggest(player, t.kinds[kindInterval],
-		out.Tones, answers)
+		out.Tones, l.answers)
 	return out
+}
+
+// The names that the game writes. Any other is counted as «anna», so
+// that no one can fill the page with rows of their own making.
+var (
+	sources = []string{"leksjon", "spel", "fri", "repetisjon",
+		"weeklyTest"}
+	devices = []string{"mac", "telefon", "nett"}
+)
+
+const other = "anna"
+
+// among is the name if it is one of those given, or else other.
+func among(names []string, name string) string {
+	if slices.Contains(names, name) {
+		return name
+	}
+	return other
 }
 
 // tally is the counting while it goes on, answer by answer.
@@ -136,11 +155,9 @@ func newTally() *tally {
 	return t
 }
 
-// add counts one answer everywhere it belongs.
+// add counts one answer everywhere it belongs. It must be a sound one
+// (answer.sound), for its numbers are used as places in lists.
 func (t *tally) add(a answer) {
-	if a.Kind < 0 || a.Kind >= len(t.kinds) {
-		return
-	}
 	right := a.right()
 	t.answers++
 	if t.first.IsZero() || a.Time.Before(t.first) {
@@ -156,10 +173,10 @@ func (t *tally) add(a answer) {
 	}
 	t.replays.add(replayed(a.Replays), right)
 	if a.Source != "" {
-		t.sources.add(a.Source, right)
+		t.sources.add(among(sources, a.Source), right)
 	}
 	if a.Device != "" {
-		t.devices.add(a.Device, right)
+		t.devices.add(among(devices, a.Device), right)
 	}
 	t.days.add(a.date(), right)
 }
@@ -187,9 +204,7 @@ func (k *kindStats) add(a answer) {
 	}
 	s := k.Shapes[a.Shape]
 	s.Share.add(right)
-	if a.Style >= 0 && a.Style < len(s.Styles) {
-		s.Styles[a.Style].add(right)
-	}
+	s.Styles[a.Style].add(right)
 	if a.Millis > 0 && a.Millis < longestThinking {
 		s.times = append(s.times, a.Millis)
 	}

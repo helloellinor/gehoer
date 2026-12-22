@@ -9,7 +9,7 @@ Usage of <beside the program>/analyse:
   -lagring string
     	datamappa til Gehør-lagringa (på heim: ~/gehoer-lagring/data)
   -spelar hent
-    	spelaren hent skriv til (default "ellinorlinnea")
+    	spelaren hent skriv til (elles GEHOER_PLAYER)
   -til hent
     	tenaren hent sender til
 exit 0
@@ -18,4 +18,8 @@ analyse: ingen tenar å senda til. Gje -til http://<domene>:8440 eller GEHOER_DO
 exit 2
 analyse tull
 bruk: analyse [hent|tenar]
+exit 2
+analyse hent, not told whose
+analyse: kven? Gje -spelar <namn> eller GEHOER_PLAYER
+spelarar: kari-nordmann, ola
 exit 2

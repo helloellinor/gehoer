@@ -79,9 +79,9 @@ func (g *Game) onRight(choice int, now float64) {
 	}
 	if g.kind == drill.KindInterval {
 		for _, t := range g.q.tones {
-			g.Player.Load(t.midi)
+			g.Player.Load(t.Midi)
 			g.schedule = append(g.schedule,
-				event{at: at, midi: t.midi})
+				event{at: at, midi: t.Midi})
 		}
 	}
 	if named {

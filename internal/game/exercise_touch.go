@@ -181,7 +181,7 @@ func (g *Game) drawStarChip(b control.Button) {
 	inR := max(b.Corners[1], b.Corners[2]) * (1 - 0.7071)
 	x := b.Rect.X + inL + (b.Rect.Width-inL-inR-w)/2
 	cy := b.Rect.Y + b.Rect.Height/2
-	drawStarOf(x+r, cy, r, g.Progress.Stars)
+	material.DrawStarOf(x+r, cy, r, g.Progress.Stars)
 	g.Digits(count, x+2*r+12, cy-size*look.TextScale()/2, size,
 		look.Ink)
 }

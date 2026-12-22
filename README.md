@@ -124,7 +124,9 @@ apps, which ask it for a newer version (without it they ask none);
 two only tell what they would do.
 Gehørsanalyse's `hent` sends to the domain built in
 (`go build -ldflags "-X main.domain=$GEHOER_DOMAIN" ./cmd/analyse`),
-or else to `GEHOER_DOMAIN`.
+or else to `GEHOER_DOMAIN`. Whose the logs are it takes from `-spelar`,
+or else from `GEHOER_PLAYER`; without either it sends nothing, and lists
+the players there are. It finds both in `.env` too.
 
 `publish-test.sh` lays a test version out, and `release.sh` makes the
 tested version the one people get. They copy over ssh to one

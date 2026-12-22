@@ -148,7 +148,7 @@ func (g *Game) nextShape() {
 		g.showShape(0, -1)
 		return
 	}
-	g.showShape(next, g.q.tones[0].diatonic)
+	g.showShape(next, g.q.tones[0].Diatonic)
 }
 
 func (g *Game) lastQuestion() bool {

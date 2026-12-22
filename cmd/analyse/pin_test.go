@@ -36,7 +36,7 @@ func TestPin(t *testing.T) {
 			"-lagring", folder.store, "-besok", folder.visits)
 		for file, path := range map[string]string{
 			"all.html":     "/",
-			"player.html":  "/?spelar=ellinorlinnea",
+			"player.html":  "/?spelar=kari-nordmann",
 			"account.html": "/?spelar=" + accountName,
 			"guest.html":   "/?spelar=" + guestName,
 			"nobody.html":  "/?spelar=ingen",
@@ -78,6 +78,14 @@ func TestPin(t *testing.T) {
 			fmt.Fprintf(&got, "analyse %s\n", word)
 			got.WriteString(run(t, program, home, word))
 		}
+		data := t.TempDir()
+		for _, player := range []string{"kari-nordmann", "ola"} {
+			writeFile(t, filepath.Join(data, player,
+				"svar.jsonl"), "")
+		}
+		got.WriteString("analyse hent, not told whose\n" +
+			run(t, program, home, "-til", "http://127.0.0.1:1",
+				"-data", data, "hent"))
 		compare(t, "command.txt", strings.ReplaceAll(got.String(),
 			filepath.Dir(program), "<beside the program>"))
 	})

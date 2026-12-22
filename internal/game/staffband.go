@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/units"
 
@@ -99,7 +100,7 @@ func (g *Game) bandEnds(staffX float32) (left, right float32) {
 			continue
 		}
 		lo, hi = min(lo, n.x-ext), max(hi, n.x+headWidth+ext)
-		sign := tone{accidental: n.accidental()}
+		sign := gamut.Tone{Accidental: n.accidental()}
 		if w := g.accidentalWidth(sign); w > 0 {
 			lo, hi = min(lo, n.x-w-n.shift), max(hi, n.x)
 		}

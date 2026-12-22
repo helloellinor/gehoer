@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
@@ -24,9 +25,6 @@ import (
 // It rests on Kodály's tone ladder and on sound-before-symbol (the
 // pedagogy note, docs/opptaksprove-nmh.md). The app takes every
 // teacher role: it plays, it asks, it judges, it shows.
-
-// stepSemis are the semitones of the major scale above do.
-var stepSemis = [...]int{0, 2, 4, 5, 7, 9, 11, 12}
 
 // stepQuestion is the question on the ladder, as keySigQuestion is for
 // Faste forteikn: all of it in one place, off the Game.
@@ -69,7 +67,7 @@ func (g *Game) newStepQuestion() {
 	half := rand.Intn(2) == 0
 	var pairs []int
 	for d := lo; d < hi; d++ {
-		if halfAbove(d) == half {
+		if gamut.HalfAbove(d) == half {
 			pairs = append(pairs, d)
 		}
 	}
@@ -79,17 +77,8 @@ func (g *Game) newStepQuestion() {
 	g.playStepPair()
 }
 
-// halfAbove: from the note at diatonic d to the next is a half step,
-// as from E or B (d%7 is 0 for C).
-func halfAbove(d int) bool { return d%7 == 2 || d%7 == 6 }
-
-// diatonicMidi is the white key of diatonic d (28 is C4, midi 60).
-func diatonicMidi(d int) int {
-	return 12*(d/7+1) + stepSemis[d%7]
-}
-
 // stepIsHalf reports whether the asked pair is a half step.
-func (g *Game) stepIsHalf() bool { return halfAbove(g.step.d) }
+func (g *Game) stepIsHalf() bool { return gamut.HalfAbove(g.step.d) }
 
 // stepPair is the pair's two diatonics in the order they sound.
 func (g *Game) stepPair() [2]int {
@@ -106,7 +95,7 @@ func (g *Game) playStepPair() {
 	g.Player.Stop()
 	g.later = g.later[:0]
 	for i, d := range g.stepPair() {
-		g.playLater(diatonicMidi(d), 0.15+float64(i)*0.5)
+		g.playLater(gamut.NaturalMidi(d), 0.15+float64(i)*0.5)
 	}
 }
 
@@ -263,7 +252,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	// just below the bottom line to just above the top one
 	var halves []int
 	for d := g.step.d - 14; d <= g.step.d+14; d++ {
-		if p := g.pos(d); halfAbove(d) && p >= -1 && p <= 8 {
+		if p := g.pos(d); gamut.HalfAbove(d) && p >= -1 && p <= 8 {
 			halves = append(halves, p)
 		}
 	}
@@ -303,7 +292,8 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	notes := make([]staffNote, 2)
 	for k, d := range g.stepPair() {
 		x := sb.x + honestLead + float32(k)*honestSpacing
-		notes[k] = staffNote{t: tone{diatonic: d}, x: x, color: ink}
+		notes[k] = staffNote{t: gamut.Tone{Diatonic: d}, x: x,
+			color: ink}
 	}
 	// the band round the pair, as the exercise staff pads it
 	hw := g.Engraver.GlyphWidth(head)

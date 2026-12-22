@@ -1,4 +1,4 @@
-package game
+package gamut
 
 import (
 	"testing"
@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/localization"
 )
 
+// The Norwegian names of a letter and its sign, as the game says them.
 func TestNoteNames(t *testing.T) {
 	cases := []struct {
 		diatonic   int
@@ -30,9 +31,10 @@ func TestNoteNames(t *testing.T) {
 
 // A fourth above F is B flat: the tone a beginner most easily misnames.
 func TestFourthAboveF(t *testing.T) {
-	tones, simple := tonesOf(drill.Shape{Steps: []int{3}, Semis: []int{5}}, 31)
+	fourth := drill.Shape{Steps: []int{3}, Semis: []int{5}}
+	tones, simple := Spell(fourth, 31)
 	b := tones[1]
-	names := localization.Nynorsk.NoteNames(b.diatonic, b.accidental)
+	names := localization.Nynorsk.NoteNames(b.Diatonic, b.Accidental)
 	if !simple || names[0] != "b" {
 		t.Fatalf("fourth above f = %v", names)
 	}

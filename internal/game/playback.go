@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/voice"
 
@@ -30,7 +31,7 @@ type event struct {
 }
 
 // duration is the time from the first to the last tone of a shape.
-func (g *Game) duration(tones []tone) float64 {
+func (g *Game) duration(tones []gamut.Tone) float64 {
 	if g.signs() && !g.answered {
 		return 0 // read: nothing sounds before the answer
 	}
@@ -47,10 +48,10 @@ func (g *Game) duration(tones []tone) float64 {
 }
 
 // queue schedules the tones of a shape to start at the given time.
-func (g *Game) queue(tones []tone, at float64) {
+func (g *Game) queue(tones []gamut.Tone, at float64) {
 	// ready every tone first, and count the time from when they are ready
 	for _, t := range tones {
-		g.Player.Load(t.midi)
+		g.Player.Load(t.Midi)
 	}
 	// a short lead, so the first tone is not cut while the sound
 	// stream wakes up
@@ -60,7 +61,7 @@ func (g *Game) queue(tones []tone, at float64) {
 		if g.style != drill.StyleTogether {
 			when += float64(i) * toneGap[g.kind]
 		}
-		g.schedule = append(g.schedule, event{at: when, midi: t.midi})
+		g.schedule = append(g.schedule, event{at: when, midi: t.Midi})
 	}
 }
 
@@ -92,7 +93,7 @@ func (g *Game) startCompare() {
 	// each shape is given its time to ring, and its name its time to be
 	// said: a chord's or a scale's name, said whole as it starts, is longer
 	// than the chord, and the next must not come over it
-	span := func(tones []tone, name string) float64 {
+	span := func(tones []gamut.Tone, name string) float64 {
 		return max(g.duration(tones)+ringTime, g.sayLength(name)+0.4)
 	}
 	t2 := t1 + span(right, rightName)
@@ -137,7 +138,8 @@ func (g *Game) sayLength(name string) float64 {
 //
 // falling says it as a statement: the last word falling, recorded so
 // (voice.FallWord).
-func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Color, falling bool) {
+func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
+	color rl.Color, falling bool) {
 	words := strings.Fields(g.Tr(name))
 	if g.kind != drill.KindInterval || g.style == drill.StyleTogether || len(words) > len(tones) {
 		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at})
@@ -156,7 +158,7 @@ func (g *Game) nameAsPlayed(name string, tones []tone, at float64, color rl.Colo
 		}
 		t := at + float64(j)*toneGap[g.kind]
 		if s := g.Voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
-			t += g.Player.Onset(played[j].midi) - s.Onset
+			t += g.Player.Onset(played[j].Midi) - s.Onset
 		}
 		g.speak(w, voice.Style{At: max(t, now), NoText: true})
 	}

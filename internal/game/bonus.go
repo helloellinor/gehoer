@@ -5,6 +5,7 @@ import (
 	"unicode"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -45,8 +46,8 @@ var bonusResults = [...]string{bonusWon: "stjerne", bonusSlow: "sein", bonusWron
 
 // noteNames gives the names of tone t in the language shown
 // (localization.NoteNames).
-func (k *core) noteNames(t tone) []string {
-	return k.Tongue.NoteNames(t.diatonic, t.accidental)
+func (k *core) noteNames(t gamut.Tone) []string {
+	return k.Tongue.NoteNames(t.Diatonic, t.Accidental)
 }
 
 // PreviewBonus opens free practice with the first question answered right, so
@@ -59,17 +60,17 @@ func (g *Game) PreviewBonus() {
 
 // PreviewWrongKey plays a wrong key in the bonus round.
 func (g *Game) PreviewWrongKey() {
-	g.pianoTap((g.hiddenTone().midi+1)%12, look.Seconds())
+	g.pianoTap((g.hiddenTone().Midi+1)%12, look.Seconds())
 	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
 }
 
 // hiddenTone is the tone the bonus asks for: of an interval the one not
 // written before the answer; of an inverted chord its root, which is not
 // the lowest, written tone.
-func (g *Game) hiddenTone() tone {
+func (g *Game) hiddenTone() gamut.Tone {
 	if g.kind == drill.KindChord {
 		for _, t := range g.q.tones {
-			if t.diatonic%7 == g.q.root%7 {
+			if t.Diatonic%7 == g.q.root%7 {
 				return t
 			}
 		}
@@ -162,7 +163,7 @@ func (g *Game) sendBonus(now float64) {
 		Millis: int((now - b.started) * 1000),
 		Device: device(),
 		Input:  input,
-		Midi:   hidden.midi,
+		Midi:   hidden.Midi,
 		Played: played,
 	})
 }

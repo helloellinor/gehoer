@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/engraver"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/renderer"
@@ -95,7 +96,7 @@ func (g *Game) drawStaff() {
 
 // staffNote is a note as it is set on the staff.
 type staffNote struct {
-	t      tone
+	t      gamut.Tone
 	x      float32 // the left edge of the head
 	shift  float32 // how much further left its accidental stands
 	color  renderer.Color
@@ -112,7 +113,7 @@ func (n staffNote) accidental() string {
 	if n.sign != "" {
 		return n.sign
 	}
-	return n.t.accidental
+	return n.t.Accidental
 }
 
 // staffNotes sets the tones of the question on the staff. After a wrong
@@ -120,11 +121,11 @@ func (n staffNote) accidental() string {
 // red, each pair in one column, so the staff shows where they part.
 func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 	right := g.order()
-	var wrong []tone
+	var wrong []gamut.Tone
 	if g.revealed() && g.chosen >= 0 && g.chosen != g.q.choice {
 		wrong = g.inOrder(g.shapeTones(g.chosen))
 	}
-	note := func(t tone, i int, c renderer.Color) staffNote {
+	note := func(t gamut.Tone, i int, c renderer.Color) staffNote {
 		hide := i > 0 && !g.revealed() && !g.shown()
 		n := staffNote{t: t, color: c, first: i == 0, hidden: hide}
 		if n.first {
@@ -169,7 +170,9 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 			// before the other note, but yours just after the right one,
 			// its accidental right before it; the notes after move along
 			col[0].x, col[1].x = x, x+beside
-			if col[1].t.diatonic == col[0].t.diatonic && col[1].t.accidental == "" && col[0].t.accidental != "" {
+			if col[1].t.Diatonic == col[0].t.Diatonic &&
+				col[1].t.Accidental == "" &&
+				col[0].t.Accidental != "" {
 				col[1].sign = "natural" // the sharp or flat just before would hold
 			}
 			out = append(out, col...)
@@ -188,7 +191,8 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 			// passes a note of the answer, that note stays as it is
 			mine := false
 			for _, o := range out {
-				if o.col == 1 && !o.hidden && o.t.midi == w.t.midi {
+				if o.col == 1 && !o.hidden &&
+					o.t.Midi == w.t.Midi {
 					mine = true
 				}
 			}
@@ -197,7 +201,7 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 			}
 			// in the gold of the key that plays it: lighter for a tone
 			// above the keys, darker for one below
-			k := g.keyGold(w.t.midi)
+			k := g.keyGold(w.t.Midi)
 			c := renderer.Color{R: k.R, G: k.G, B: k.B, A: uint8(255 * w.alpha)}
 			n := staffNote{t: w.t, color: c, col: 1, way: w.glow, isWay: true}
 			// drawn first, under the notes of the answer: red and green on top
@@ -215,13 +219,14 @@ func (g *Game) besideRoom(col []staffNote, headWidth float32) float32 {
 	if len(col) != 2 {
 		return 0
 	}
-	d := col[1].t.diatonic - col[0].t.diatonic
+	d := col[1].t.Diatonic - col[0].t.Diatonic
 	if d < -1 || d > 1 {
 		return 0
 	}
 	t := col[1].t
-	if t.diatonic == col[0].t.diatonic && t.accidental == "" && col[0].t.accidental != "" {
-		t.accidental = "natural" // it will have one (see staffNotes)
+	if t.Diatonic == col[0].t.Diatonic && t.Accidental == "" &&
+		col[0].t.Accidental != "" {
+		t.Accidental = "natural" // it will have one (see staffNotes)
 	}
 	return headWidth + g.accidentalWidth(t) + units.StaffSpacesToPixels(0.6)
 }
@@ -236,8 +241,8 @@ var accidentalGlyphs = map[string]string{
 }
 
 // accidentalWidth is how much room a tone's accidental takes before its head.
-func (g *core) accidentalWidth(t tone) float32 {
-	if n, ok := accidentalGlyphs[t.accidental]; ok {
+func (g *core) accidentalWidth(t gamut.Tone) float32 {
+	if n, ok := accidentalGlyphs[t.Accidental]; ok {
 		return g.Engraver.GlyphWidth(n) + units.StaffSpacesToPixels(0.3)
 	}
 	return 0
@@ -286,7 +291,7 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 		inner.A = uint8(min(255, 255*shown*(0.45+0.4*n.way)))
 		outer := glow
 		outer.A = 0
-		cy := engraver.PosY(staffY, g.pos(n.t.diatonic))
+		cy := engraver.PosY(staffY, g.pos(n.t.Diatonic))
 		rl.DrawCircleGradient(int32(n.x+headWidth/2), int32(cy), headWidth*(1.2+0.4*n.way), inner, outer)
 	}
 	if g.compare == nil || g.chosen < 0 {
@@ -326,7 +331,7 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 				inner.A = uint8(200 * a)
 				outer := glow
 				outer.A = 0
-				cy := engraver.PosY(staffY, g.pos(t.diatonic))
+				cy := engraver.PosY(staffY, g.pos(t.Diatonic))
 				rl.DrawCircleGradient(int32(n.x+headWidth/2), int32(cy), headWidth*1.3, inner, outer)
 			}
 		}
@@ -337,10 +342,12 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 // the top down, a note on or next to the one under it steps aside to the
 // right, and accidentals zigzag in columns out of each other's way.
 func setColumn(col []staffNote, x, headWidth float32) []staffNote {
-	slices.SortFunc(col, func(a, b staffNote) int { return a.t.midi - b.t.midi })
+	slices.SortFunc(col, func(a, b staffNote) int {
+		return a.t.Midi - b.t.Midi
+	})
 	accidentals := 0
 	for _, n := range col {
-		if n.t.accidental != "" {
+		if n.t.Accidental != "" {
 			accidentals++
 		}
 	}
@@ -350,7 +357,8 @@ func setColumn(col []staffNote, x, headWidth float32) []staffNote {
 	}
 	aside := make([]bool, len(col))
 	for i := 1; i < len(col); i++ {
-		aside[i] = col[i].t.diatonic-col[i-1].t.diatonic <= 1 && !aside[i-1]
+		aside[i] = col[i].t.Diatonic-col[i-1].t.Diatonic <= 1 &&
+			!aside[i-1]
 	}
 	seen := 0
 	for i := len(col) - 1; i >= 0; i-- {
@@ -359,7 +367,7 @@ func setColumn(col []staffNote, x, headWidth float32) []staffNote {
 			col[i].x += headWidth
 			col[i].shift = headWidth
 		}
-		if col[i].t.accidental != "" {
+		if col[i].t.Accidental != "" {
 			col[i].shift += float32(seen%columns) * units.StaffSpacesToPixels(1.2)
 			seen++
 		}

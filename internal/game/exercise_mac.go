@@ -298,7 +298,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	stars := fmt.Sprint(g.Progress.Stars)
 	items = append(items, macItem{g.macStarsWidth(), func(x, cy float32) {
 		f := swell(now-g.juice.starLandAt, 0.16)
-		drawStarOf(x+r, cy, r*f, g.Progress.Stars)
+		material.DrawStarOf(x+r, cy, r*f, g.Progress.Stars)
 		num(stars, x+2*r+12, cy, 1, look.Ink)
 	}})
 	return items

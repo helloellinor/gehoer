@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/voice"
@@ -38,13 +39,10 @@ func (g *Game) circle() bool {
 	return g.Programs[g.program].Circle
 }
 
-// circleMinor reports whether degree d is a minor key: 2, 3 and 6.
-func circleMinor(d int) bool { return d == 1 || d == 2 || d == 5 }
-
 // circleKey is the question's new key: its tonic and whether minor.
 func (g *Game) circleKey(choice int) (tonic int, minor bool) {
 	t := g.degreeTones(choice, g.q.root)[1]
-	return t.midi, circleMinor(g.lesson.Choices[choice])
+	return t.Midi, gamut.MinorDegree(g.lesson.Choices[choice])
 }
 
 // queueCircle schedules the home cadence and then the new key's.
@@ -52,7 +50,7 @@ func (g *Game) queueCircle(at float64) {
 	if g.signs() && !g.answered {
 		return // read, not heard: silent till it is answered
 	}
-	g.queueCadence(g.q.tones[0].midi, false, at)
+	g.queueCadence(g.q.tones[0].Midi, false, at)
 	t, minor := g.circleKey(g.q.choice)
 	first := len(g.schedule)
 	g.queueCadence(t, minor, at+cadenceLen+circleGap)
@@ -106,25 +104,15 @@ func (g *Game) circleHome() int {
 	// buttons are laid out before the question's tones are set
 	root := g.q.root
 	if len(g.q.tones) == 0 {
-		root = 28 - g.shift()
+		root = gamut.MiddleC - g.shift()
 	}
-	t, _ := tonesOf(g.shapeOf(0), root)
-	// seven half steps are one fifth: one place round
-	return t[0].midi % 12 * 7 % 12
+	return gamut.Place(gamut.NaturalMidi(root))
 }
 
 // circlePlace is where degree d's key lies: its place round, and
-// whether in the inner ring. IV and ii lie one place back from home,
-// V and iii one place on, vi inside home itself.
+// whether in the inner ring.
 func (g *Game) circlePlace(d int) (place int, minor bool) {
-	step := 0
-	switch d {
-	case 3, 1:
-		step = -1
-	case 4, 2:
-		step = 1
-	}
-	return (g.circleHome() + step + 12) % 12, circleMinor(d)
+	return gamut.Neighbour(g.circleHome(), d)
 }
 
 // circleRect is the room the circle has: the answers' panel on a
