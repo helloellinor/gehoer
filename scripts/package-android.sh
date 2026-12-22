@@ -7,10 +7,8 @@ cd "$(dirname "$0")/.."
 . scripts/fetch-fonts.sh
 # the baked metal (internal/look/baked.go), built into the app with
 # the rest of assets/: not in git, made by bake-assets.sh
-[ -n "$(ls assets/baked 2>/dev/null)" ] || {
-	echo "No baked pictures. Run: \"$(pwd -P)/scripts/bake-assets.sh\"" >&2
-	exit 1
-}
+. scripts/baked.sh
+baked_whole || exit 1
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 NDK=$(ls -d "$SDK"/ndk/* | sort -V | tail -1)
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
@@ -35,6 +33,13 @@ CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android30-clan
 	go build -buildmode=c-shared -ldflags="-s -w -X gehoer/internal/game.Version=1.0.$V -extldflags=-Wl,-soname,libgehoer.so" \
 	-o "$OUT/lib/arm64-v8a/libgehoer.so" ./cmd/gehoer
 rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
+# Go reads the pictures straight from assets/: a bake begun meanwhile
+# may have been read half done
+[ ! -f "$BAKING" ] || {
+	echo "The pictures were baked during the build. When that is done," \
+		"run: \"$(pwd -P)/scripts/package-android.sh\"" >&2
+	exit 1
+}
 
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 # the small Java activity (immersive mode), compiled to classes.dex
