@@ -8,7 +8,8 @@ import (
 )
 
 // What moves by itself on a screen: the score that rolls up, the band
-// that slides to fit its notes, the rank that rises. Each is moved here,
+// that slides to fit its notes, the rank that rises, the sparks that go
+// out and the sounds that go with later ones. Each is moved here,
 // at the end of Update, and Draw only shows where it stands. So nothing
 // goes faster, and nothing is said twice, if a frame is drawn again
 // (drawtwice_test.go).
@@ -30,6 +31,8 @@ func (g *Game) Tick() {
 	if !look.Touch {
 		g.settleStaff()
 	}
+	// last, so what this frame has set off is there
+	g.juice.tick(look.Seconds())
 }
 
 // settleStaff lays out the Mac's screens with a staff after everything has

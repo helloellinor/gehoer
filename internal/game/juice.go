@@ -10,6 +10,8 @@ import (
 	"gehoer/internal/praise"
 	"gehoer/internal/voice"
 	"math"
+	"slices"
+	"unicode/utf8"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -253,20 +255,51 @@ func (j *juice) playPops(now float64) {
 	j.popsAt = waiting
 }
 
+// tick plays the sounds now due, and drops the sparks, the texts and the
+// stars whose time is over. Drawing them changes nothing.
+func (j *juice) tick(now float64) {
+	j.playPops(now)
+	j.sparks = slices.DeleteFunc(j.sparks,
+		func(s spark) bool { return s.over(now) })
+	j.pops = slices.DeleteFunc(j.pops,
+		func(p popup) bool { return p.over(now) })
+	j.fliers = slices.DeleteFunc(j.fliers,
+		func(f flier) bool { return f.over(now) })
+}
+
+// sparkLife is how long a spark flies, in seconds.
+const sparkLife = 0.75
+
+func (s spark) over(now float64) bool {
+	return float32(now-s.at) > sparkLife
+}
+
+// life is how long the text is shown, in seconds.
+func (p popup) life() float64 {
+	life := 0.9
+	if p.big {
+		// written out letter by letter, then held a moment
+		n := utf8.RuneCountInString(p.text)
+		life = 1.1 + float64(n)/typeRate
+	}
+	// it stands while he says it, and a moment after
+	return max(life, p.hold+0.5)
+}
+
+func (p popup) over(now float64) bool {
+	return now-p.at > p.life() || p.cut > 0 && now-p.cut > flashCut
+}
+
 // drawJuice draws the sparks and the rising texts over everything else.
+// The clock may have gone on a little since tick, so what is over by now
+// is passed by here too.
 func (g *Game) drawJuice(now float64) {
 	j := &g.juice
 	defer g.drawFliers(now) // over everything
-	j.playPops(now)
-	const sparkLife, gravity = 0.75, 1400
-	live := j.sparks[:0]
+	const gravity = 1400
 	for _, s := range j.sparks {
 		t := float32(now - s.at)
-		if t > sparkLife {
-			continue
-		}
-		live = append(live, s)
-		if t < 0 {
+		if t < 0 || s.over(now) {
 			continue
 		}
 		x, y := s.x+s.vx*t, s.y+s.vy*t+gravity*t*t/2
@@ -274,28 +307,15 @@ func (g *Game) drawJuice(now float64) {
 		c.A = uint8(255 * (1 - t/sparkLife))
 		effects.AddSpark(x, y, s.r*(1-t/sparkLife*0.5), c)
 	}
-	j.sparks = live
 	effects.DrawSparks()
 
-	keep := j.pops[:0]
 	for _, p := range j.pops {
-		life := 0.9
-		runes := []rune(p.text)
-		if p.big {
-			// written out letter by letter, then held a moment
-			life = 1.1 + float64(len(runes))/typeRate
-		}
-		// it stands while he says it, and a moment after
-		life = max(life, p.hold+0.5)
 		t := now - p.at
-		if t > life || p.cut > 0 && now-p.cut > flashCut {
+		if t < 0 || p.over(now) {
 			continue
 		}
-		keep = append(keep, p)
-		if t < 0 {
-			continue
-		}
-		f := float32(t / life)
+		runes := []rune(p.text)
+		f := float32(t / p.life())
 		size, rise := p.size, 90*f
 		if p.big {
 			rise = 0 // it stands still while it is written
@@ -357,5 +377,4 @@ func (g *Game) drawJuice(now float64) {
 		}
 		g.CentredIn(font, p.text, p.x, y, size, c)
 	}
-	j.pops = keep
 }
