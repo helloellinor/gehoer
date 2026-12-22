@@ -13,6 +13,7 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -74,8 +75,10 @@ func (s *server) putFunnel(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().UTC()
 	var out strings.Builder
+	badNames := 0
 	for _, e := range b.Events {
 		if !eventRE.MatchString(e.Event) {
+			badNames++
 			continue
 		}
 		line, err := json.Marshal(funnelLine{now, b.Session, b.Build,
@@ -85,6 +88,9 @@ func (s *server) putFunnel(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Write(line)
 		out.WriteByte('\n')
+	}
+	if badNames > 0 {
+		log.Printf("funnel: %d events left out, badly named", badNames)
 	}
 	name := now.Format("2006-01-02") + ".jsonl"
 	file := filepath.Join(s.dir, "funnel", name)
@@ -96,7 +102,12 @@ func (s *server) putFunnel(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
-	defer f.Close()
+	defer func() {
+		if err := f.Close(); err != nil {
+			log.Printf("funnel: could not close the file: %v",
+				cause(err))
+		}
+	}()
 	if _, err := io.WriteString(f, out.String()); err != nil {
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return

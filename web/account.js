@@ -307,12 +307,25 @@ export async function replaceCode() {
   return kode;
 }
 
-// signOut ends the session; the progress stays, here and on the server
+// ended asks the server to end the session; true only when it says 204,
+// that the session is over
+async function ended() {
+  try {
+    const res = await fetch(SERVER + "logg-ut", { method: "POST",
+      headers: { Authorization: "Bearer " + read(SESSION) } });
+    return res.status === 204;
+  } catch { return false; } // no net
+}
+
+// signOut ends the session; the progress stays, here and on the server.
+// false when the server could not end it, asked twice: a session never
+// runs out by itself, so it is then kept here, and the page says so
 export async function signOut() {
-  await postSigned("logg-ut").catch(() => {});
+  if (!await ended() && !await ended()) return false;
   forget(SESSION, CODE, SAVED_AT, FAILING, ACCOUNT);
   write(KNOWN, "1"); // the next time: sign in, not a new account
   lastSent = "";
+  return true;
 }
 
 // --- classes (Sak 218; cmd/server/classes.go) ---

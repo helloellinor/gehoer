@@ -19,6 +19,7 @@ func TestFunnel(t *testing.T) {
 		t.Fatal(err)
 	}
 	x := tester{t, s}
+	out := logged(t)
 	played := `{"s":"okt-som-svara","b":"abc","k":"finger","ev":[
 		{"e":"load_done","v":9000,"ms":9000},
 		{"e":"screen:exercise","v":0,"ms":12000},
@@ -26,6 +27,9 @@ func TestFunnel(t *testing.T) {
 		{"e":"answer","v":1,"ms":15000}]}`
 	if w := x.do("POST", funnelPath, "", played); w.Code != 204 {
 		t.Fatalf("funnel: %d %s", w.Code, w.Body)
+	}
+	if !strings.Contains(out.String(), "1 events left out") {
+		t.Errorf("the badly named event not logged: %q", out)
 	}
 	bad := `{"s":"x","k":"finger","ev":[]}`
 	if w := x.do("POST", funnelPath, "", bad); w.Code != 400 {

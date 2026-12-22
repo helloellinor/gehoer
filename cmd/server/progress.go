@@ -15,9 +15,8 @@ func (s *server) progressFile(accountID string) string {
 }
 
 func (s *server) getProgress(w http.ResponseWriter, r *http.Request) {
-	accountID := s.accountOf(r)
+	accountID := s.signedIn(w, r)
 	if accountID == "" {
-		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -25,9 +24,8 @@ func (s *server) getProgress(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
-	accountID := s.accountOf(r)
+	accountID := s.signedIn(w, r)
 	if accountID == "" {
-		http.Error(w, "sign in", http.StatusUnauthorized)
 		return
 	}
 	if !s.allow(r) {

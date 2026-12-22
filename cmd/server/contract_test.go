@@ -370,6 +370,11 @@ func TestContractAccount(t *testing.T) {
 // it is and then ends it with logg-ut, both over 127.0.0.1, past the
 // public address. So every case is tried from outside and through a real
 // connection on 127.0.0.1. Being near gives no right.
+//
+// 401 promises that the session is no good: not sent, never one, or
+// ended. When the server can't read it, the answer is 500, and the
+// session may well be good: whoever asks should try later, and must not
+// sign the person out.
 func TestContractSession(t *testing.T) {
 	x := newTester(t)
 	near := httptest.NewServer(x.s) // a port of its own on 127.0.0.1
@@ -430,6 +435,11 @@ func TestContractSession(t *testing.T) {
 		for range 40 {
 			check("asked often", "Bearer "+session, 200)
 		}
+
+		unlock := x.lockFile(x.sessionPath(session))
+		check("a session not read", "Bearer "+session, 500)
+		unlock()
+		check("the same, read again", "Bearer "+session, 200)
 
 		if got := ask("POST", "/gehoer-lagring/logg-ut",
 			"Bearer "+session); got != 204 {

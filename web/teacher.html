@@ -120,6 +120,7 @@ __STIL__
       <button type="button" class="button" id="new-class">Ny klasse</button>
     </p>
     <p class="row"><button type="button" class="button" id="sign-out">Logg ut</button></p>
+    <p id="signout-failed" hidden>Du er framleis innlogga. Prøv ein gong til.</p>
   </section>
 
   <!-- one class: its pupils -->
@@ -185,6 +186,10 @@ __STIL__
     ["Skriv han ned.", "Skriv han ned.", "Skriv den ned.", "Write it down."],
     ["Ny klasse", "Ny klasse", "Ny klasse", "New class"],
     ["Logg ut", "Logg ut", "Logg ut", "Sign out"],
+    ["Du er framleis innlogga. Prøv ein gong til.",
+      "Du er framleis innlogga. Prøv ein gong til.",
+      "Du er fortsatt innlogget. Prøv en gang til.",
+      "You are still signed in. Try once more."],
     ["Alle klassane", "Alle klassane", "Alle klassene", "All classes"],
     ["Klassekode", "Klassekode", "Klassekode", "Class code"],
     ["Ingen elevar enno.",
@@ -447,7 +452,11 @@ __STIL__
     render();
   });
   $("sign-out").addEventListener("click", async () => {
-    await L.signOut();
+    $("signout-failed").hidden = true;
+    if (!await L.signOut()) {
+      $("signout-failed").hidden = false;
+      return;
+    }
     open = theClass = thePupil = null;
     render();
   });

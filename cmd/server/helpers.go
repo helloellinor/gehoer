@@ -63,13 +63,44 @@ func (s *server) deleted(w http.ResponseWriter, what, path string) bool {
 	if err == nil || errors.Is(err, fs.ErrNotExist) {
 		return true
 	}
-	var pathErr *fs.PathError
-	if errors.As(err, &pathErr) {
-		err = pathErr.Err // the cause alone, without the path
-	}
-	log.Printf("could not delete %s: %v", what, err)
+	log.Printf("could not delete %s: %v", what, cause(err))
 	http.Error(w, "could not delete", http.StatusInternalServerError)
 	return false
+}
+
+// cause is why a file could not be used, without the file's path.
+func cause(err error) error {
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return pathErr.Err
+	}
+	return err
+}
+
+// isFault tells an error from reading a file that is there, from none
+// and from the file not being there, which is an answer like any other.
+func isFault(err error) bool {
+	return err != nil && !errors.Is(err, fs.ErrNotExist)
+}
+
+// failedRead answers 500, and logs why, when err is a fault. what is
+// what was read; as in deleted, the log is never told the path.
+func failedRead(w http.ResponseWriter, what string, err error) bool {
+	if !isFault(err) {
+		return false
+	}
+	log.Printf("could not read %s: %v", what, cause(err))
+	http.Error(w, "could not read", http.StatusInternalServerError)
+	return true
+}
+
+// readFile reads a JSON file into v.
+func readFile(path string, v any) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(data, v)
 }
 
 func writeFile(path string, v any) error {
