@@ -1,0 +1,39 @@
+POST /svar?spelar=kari&eining=telefon
+200 text/plain; charset=utf-8
+1
+POST /svar?spelar=kari&fil=svar.jsonl&eining=mac
+200 text/plain; charset=utf-8
+1
+POST /svar?spelar=kari&fil=svar.jsonl
+200 text/plain; charset=utf-8
+0
+POST /svar?spelar=kari&fil=svar.jsonl
+200 text/plain; charset=utf-8
+0
+POST /svar?spelar=kari&fil=bonus.jsonl&eining=mac
+200 text/plain; charset=utf-8
+1
+POST /svar?spelar=kari&fil=framgang.json
+200 text/plain; charset=utf-8
+1
+POST /svar?spelar=kari&fil=framgang.json
+400 text/plain; charset=utf-8
+ugyldig framgang
+POST /svar?spelar=kari&fil=kort.json
+400 text/plain; charset=utf-8
+ukjend fil "kort.json"
+POST /svar?spelar=..&fil=svar.jsonl
+400 text/plain; charset=utf-8
+ugyldig spelarnamn
+POST /svar?
+400 text/plain; charset=utf-8
+ugyldig spelarnamn
+kari/bonus.jsonl:
+{"time":"2025-11-03T10:02:00Z","shape":3,"style":0,"root":0,"tone":"fiss","typed":"f","result":"feil","millis":0,"device":"mac"}
+
+kari/framgang.json:
+{"stars":4}
+kari/svar.jsonl:
+{"time":"2025-11-03T10:00:00Z","kind":0,"shape":3,"chosen":4,"style":1,"root":28,"millis":900,"replays":0,"source":"","device":"telefon"}
+{"time":"2025-11-03T10:01:00+01:00","kind":1,"shape":2,"chosen":2,"style":0,"root":0,"millis":0,"replays":0,"source":"","device":"nett","midi":[60]}
+

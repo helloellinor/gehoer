@@ -1,0 +1,21 @@
+analyse -h
+Usage of <beside the program>/analyse:
+  -adresse string
+    	kvar tenaren lyttar (default "127.0.0.1:8440")
+  -besok string
+    	besøksloggen frå framfor (på heim: ~/framfor-besok.jsonl)
+  -data string
+    	mappa med loggane (default "<beside the program>/data")
+  -lagring string
+    	datamappa til Gehør-lagringa (på heim: ~/gehoer-lagring/data)
+  -spelar hent
+    	spelaren hent skriv til (default "ellinorlinnea")
+  -til hent
+    	tenaren hent sender til
+exit 0
+analyse hent
+analyse: ingen tenar å senda til. Gje -til http://<domene>:8440 eller GEHOER_DOMAIN
+exit 2
+analyse tull
+bruk: analyse [hent|tenar]
+exit 2
