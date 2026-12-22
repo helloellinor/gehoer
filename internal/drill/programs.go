@@ -102,13 +102,15 @@ const (
 
 var Shapes [4][]Shape
 
-func BuildShapes(loc *localization.Localization) {
+// BuildShapes fills Shapes with every interval, chord and scale the
+// drills ask for. The game calls it once, as it starts.
+func BuildShapes() {
 	keys := []string{"V 2", "2", "V 3", "3", "4", "T", "5", "V 6", "6", "V 7", "7", "8"}
 	steps := []int{1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7}
 	Shapes[KindInterval] = nil
 	for i, st := range steps {
 		Shapes[KindInterval] = append(Shapes[KindInterval], Shape{
-			Name:  loc.GetIntervalName(i + 1),
+			Name:  localization.IntervalName(i + 1),
 			Key:   keys[i],
 			Steps: []int{st},
 			Semis: []int{i + 1},

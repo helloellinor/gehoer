@@ -21,7 +21,6 @@ type Kit struct {
 	Renderer renderer.Renderer
 	Buffer   *renderer.CommandBuffer
 	Player   *sound.Player
-	Loc      *localization.Localization
 	// the language the game is shown in (internal/localization, lang.go)
 	Tongue *localization.Language
 

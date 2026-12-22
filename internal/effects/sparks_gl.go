@@ -1,5 +1,3 @@
-//go:build !js
-
 package effects
 
 import rl "github.com/gen2brain/raylib-go/raylib"

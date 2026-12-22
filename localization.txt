@@ -2213,11 +2213,3 @@ en the pupil
 nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
-
-
-## unused (web/index.html)
-
-= Fann ingen framgang.
-nn Fann ingen framgang.
-nb Fant ingen fremgang.
-en No progress found.

@@ -47,7 +47,7 @@ func stillNorwegian(s string) string {
 
 // TestEnglish: every name, lesson and voice line comes out in English.
 func TestEnglish(t *testing.T) {
-	drill.BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	drill.BuildShapes()
 	var texts []string
 	ps := drill.BuildPrograms()
 	// home cards and their headings

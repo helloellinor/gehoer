@@ -5,8 +5,6 @@ import (
 	"testing"
 	"time"
 
-	"gehoer/internal/localization"
-
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
@@ -22,7 +20,7 @@ func deck(due map[string]time.Time) *CardStore {
 // NextDue gives the card due the longest, among the usable ones whose
 // due time is not after now; on a tie, the smaller id.
 func TestNextDue(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	now := time.Date(2026, 12, 18, 9, 0, 0, 0, time.UTC)
 	r5 := Card{Kind: KindInterval, Shape: R5}.ID()
 	r8 := Card{Kind: KindInterval, Shape: R8}.ID()
@@ -91,7 +89,7 @@ func TestNextDue(t *testing.T) {
 // Known gives the shapes of one kind met in one clef, whatever the
 // style, each once, in order.
 func TestKnown(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	id := func(k Kind, shape int, st Style, bass, circle bool) string {
 		return Card{k, shape, st, bass, circle}.ID()
 	}

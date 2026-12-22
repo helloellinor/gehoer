@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"gehoer/internal/files"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 )
@@ -18,39 +17,19 @@ type Glyph struct {
 	AlternateCodepoint string `json:"alternateCodepoint,omitempty"`
 }
 
-type Range struct {
-	Description string   `json:"description"`
-	Glyphs      []string `json:"glyphs"`
-	RangeStart  string   `json:"range_start"`
-	RangeEnd    string   `json:"range_end"`
-}
-
-type Class []string
-
+// Metadata is what the game uses of SMuFL, the standard for fonts of
+// musical signs: the signs, by name.
 type Metadata struct {
-	Glyphs  map[string]Glyph `json:"glyphs"`
-	Ranges  map[string]Range `json:"ranges"`
-	Classes map[string]Class `json:"classes"`
+	Glyphs map[string]Glyph
 }
 
 // LoadMetadata loads the SMuFL metadata from a repo path
 func LoadMetadata(smuflRepoPath string) (*Metadata, error) {
-	meta := &Metadata{
-		Glyphs:  make(map[string]Glyph),
-		Ranges:  make(map[string]Range),
-		Classes: make(map[string]Class),
-	}
-
-	if err := loadJSON(filepath.Join(smuflRepoPath, "metadata", "glyphnames.json"), &meta.Glyphs); err != nil {
+	meta := &Metadata{Glyphs: make(map[string]Glyph)}
+	path := filepath.Join(smuflRepoPath, "metadata", "glyphnames.json")
+	if err := loadJSON(path, &meta.Glyphs); err != nil {
 		return nil, fmt.Errorf("glyphnames.json: %w", err)
 	}
-	if err := loadJSON(filepath.Join(smuflRepoPath, "metadata", "ranges.json"), &meta.Ranges); err != nil {
-		return nil, fmt.Errorf("ranges.json: %w", err)
-	}
-	if err := loadJSON(filepath.Join(smuflRepoPath, "metadata", "classes.json"), &meta.Classes); err != nil {
-		return nil, fmt.Errorf("classes.json: %w", err)
-	}
-
 	return meta, nil
 }
 
@@ -74,32 +53,4 @@ func (m *Metadata) GetGlyphRune(name string) (rune, error) {
 		return 0, err
 	}
 	return rune(code), nil
-}
-
-// Utility functions to get glyph lists by range or list ranges/classes
-
-func (m *Metadata) GetGlyphsByRange(name string) ([]string, error) {
-	r, ok := m.Ranges[name]
-	if !ok {
-		return nil, fmt.Errorf("range %s not found", name)
-	}
-	return r.Glyphs, nil
-}
-
-func (m *Metadata) ListRanges() []string {
-	var keys []string
-	for k := range m.Ranges {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
-}
-
-func (m *Metadata) ListClasses() []string {
-	var keys []string
-	for k := range m.Classes {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }

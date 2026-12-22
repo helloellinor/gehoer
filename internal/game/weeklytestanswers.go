@@ -99,7 +99,7 @@ func (g *Game) drawWeeklyTestAnswers() {
 	t := g.weeklyTest
 	// the house style: a short title, and the rest drawn
 	if look.Touch {
-		g.drawMenuHeader("Vekeprøve", "", true)
+		g.drawMenuHeader("Vekeprøve")
 	} else {
 		g.Title("Vekeprøve", look.Margin,
 			macTitleY(g.TitleFont, macMenuTitle), macMenuTitle,

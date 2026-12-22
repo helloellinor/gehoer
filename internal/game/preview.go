@@ -21,7 +21,6 @@ func (g *Game) PreviewGame() {
 	g.streak, g.juice.score, g.juice.shown = 3, 1240, 1240
 	g.newQuestion()
 	g.unlockAt = look.Seconds() - g.timeLimit()/2
-	g.blitz.golden = true
 }
 
 // PreviewGameRight answers the question right.

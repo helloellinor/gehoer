@@ -154,8 +154,9 @@ Tools built into the game:
     (timing of each part of a frame, a measuring build: internal/look)
     preview.go     the states cmd/preview draws the game in
 
-A file ending in `_tinyweb.go` is for the browser build with TinyGo,
-`_gl.go` for every other; `_mac.go` and `_touch.go` are the two
+A file ending in `_tinyweb.go` is for the browser build with TinyGo
+(the build tag `tinyweb`; Go's own `js` is not in use), `_gl.go` for
+every other; `_mac.go` and `_touch.go` are the two
 layouts.
 
 ## The other packages
@@ -391,11 +392,13 @@ brings the file and the code together: it writes the catalog and
 the list `texts` in the script of `web/index.html` and of
 `web/teacher.html` from the file, and adds to the file any text new
 in the code. A text the code no longer has is kept at the file's end
-under `unused`. Commit what it changes with the text. `go run
-./cmd/texts -check` writes nothing and fails when `-apply` would
-change a file: CI runs it, so a text changed in the code alone is
-caught there, and `scripts/publish-test.sh` stops on it, so what it
-publishes is what is committed.
+under `unused`, so that a text only reworded can be given its old
+bokmål and English; `go run ./cmd/texts -prune` then takes such texts
+out. Commit what they change with the text. `go run ./cmd/texts
+-check` writes nothing and fails when `-apply` would change a file or
+`-prune` would take a text out: CI runs it, so a text changed in the
+code alone is caught there, and `scripts/publish-test.sh` stops on it,
+so what it publishes is what is committed.
 
 The pages are written in nynorsk. Their scripts swap each text
 between the tags for the list's, and ask for the rest with `t("…")`.

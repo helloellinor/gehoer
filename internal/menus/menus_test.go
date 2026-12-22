@@ -1,0 +1,202 @@
+package menus
+
+import (
+	"slices"
+	"testing"
+
+	"gehoer/internal/commons"
+	"gehoer/internal/drill"
+	"gehoer/internal/localization"
+	"gehoer/internal/look"
+)
+
+// homeOf is the home screen with the game's own programs and groups, at
+// the home of group (-1 for the home screen itself).
+func homeOf(group int) *Home {
+	programs := drill.BuildPrograms()
+	return &Home{State: &commons.State{Programs: programs,
+		Groups: drill.BuildGroups(programs), HomeGroup: group}}
+}
+
+// Every card on the home screen leads where its title says. The titles
+// (labels) and where they lead (Kind) are two lists reckoned apart: were
+// they to slip by one, a card would open its neighbour's page.
+func TestHomeCardsLeadWhereTheySay(t *testing.T) {
+	p := homeOf(-1)
+	want := map[string]int{"Spel": HomeGame, "Gjentaking": HomeReview,
+		"Yting": HomePerformance}
+	for i, label := range p.labels() {
+		kind, group := p.Kind(i)
+		own, ok := want[label]
+		if !ok { // every other card is a group's
+			own = HomeProgram
+		}
+		if kind != own {
+			t.Errorf("%s leads to %d, want %d", label, kind, own)
+		} else if !ok && p.Groups[group].Title != label {
+			t.Errorf("%s leads to the group %s",
+				label, p.Groups[group].Title)
+		}
+	}
+	p.AtPerformance = true
+	first, _ := p.Kind(0)
+	second, _ := p.Kind(1)
+	if first != HomeCollection || second != HomeStats {
+		t.Errorf("%v lead to %d and %d", p.labels(), first, second)
+	}
+}
+
+// The same on each group's own home: its pages or its programs, in order,
+// and free practice last.
+func TestGroupCardsLeadWhereTheySay(t *testing.T) {
+	for g, group := range homeOf(-1).Groups {
+		p := homeOf(g)
+		for i, label := range p.labels() {
+			kind, at := p.Kind(i)
+			title := ""
+			switch kind {
+			case HomeProgram: // a page of its own
+				title = p.Groups[at].Title
+			case HomeLessons:
+				k := slices.Index(group.Programs, at)
+				title = group.Headings[k]
+			case HomeFree:
+				title = "Fri øving"
+			}
+			if title != label {
+				t.Errorf("%s: %q leads to %q",
+					group.Title, label, title)
+			}
+		}
+	}
+}
+
+// medals is a record of medals where every shape has the same one.
+type medals struct{ each, bass int }
+
+func (m medals) Medal(drill.Kind, int, bool) int { return m.each }
+func (m medals) BassMedal() int                  { return m.bass }
+
+// The collection counts a better medal as the lesser ones too, and the
+// bass clef as one shape more. When everything is won, the count is full:
+// a player who has it all must not read 40 of 41.
+func TestMedalCount(t *testing.T) {
+	drill.BuildShapes()
+	_, all := medalCount(medals{}, MedalGold)
+	if all < 2 {
+		t.Fatalf("only %d medals to be won", all)
+	}
+	for _, c := range []struct {
+		what  string
+		won   medals
+		level int
+		want  int
+	}{
+		{"nothing won", medals{}, MedalBronze, 0},
+		{"all gold, counted as gold",
+			medals{MedalGold, MedalGold}, MedalGold, all},
+		{"all gold, counted as bronze",
+			medals{MedalGold, MedalGold}, MedalBronze, all},
+		{"all silver, counted as gold",
+			medals{MedalSilver, MedalSilver}, MedalGold, 0},
+		{"only the bass clef won",
+			medals{MedalNone, MedalBronze}, MedalBronze, 1},
+	} {
+		have, of := medalCount(c.won, c.level)
+		if have != c.want || of != all {
+			t.Errorf("%s: %d of %d, want %d of %d",
+				c.what, have, of, c.want, all)
+		}
+	}
+}
+
+// settingsPage is a settings page in nynorsk with the progress pr, which
+// has no file, so nothing is saved.
+func settingsPage(pr drill.Progress) *Settings {
+	p := &Settings{State: &commons.State{Progress: &pr}}
+	p.Tongue = localization.Nynorsk
+	return p
+}
+
+// Each row shows its own setting: with one turned off, its row says «Av»
+// and every other row «På».
+func TestSettingsShowTheirOwnValue(t *testing.T) {
+	off := map[int]drill.Progress{
+		SettingVoice:    {VoiceOff: true},
+		SettingBuzz:     {BuzzOff: true},
+		SettingReminder: {RemindOff: true},
+		SettingCompare:  {CompareOff: true},
+		SettingKeyNames: {KeyNamesOff: true},
+	}
+	for turned, progress := range off {
+		p := settingsPage(progress)
+		for row := range off {
+			want := "På"
+			if row == turned {
+				want = "Av"
+			}
+			if got := p.value(row); got != want {
+				t.Errorf("%d is off: row %d says %s",
+					turned, row, got)
+			}
+		}
+	}
+}
+
+// Pressing the language goes through every language and comes back to the
+// first, and the choice is put where it will be saved.
+func TestToggleLangGoesRound(t *testing.T) {
+	p := settingsPage(drill.Progress{})
+	seen := map[*localization.Language]bool{}
+	for range localization.Languages {
+		p.toggleLang()
+		seen[p.Tongue] = true
+		if p.Progress.Lang != p.Tongue.Name {
+			t.Errorf("shown in %s, but %s is saved",
+				p.Tongue.Name, p.Progress.Lang)
+		}
+	}
+	if len(seen) != len(localization.Languages) {
+		t.Errorf("only %d languages were shown", len(seen))
+	}
+	if p.Tongue != localization.Nynorsk {
+		t.Errorf("came back to %s, not nynorsk", p.Tongue.Name)
+	}
+}
+
+// newerFrame counts how often it is asked for a newer version. The other
+// calls of a HomeFrame are not made here.
+type newerFrame struct {
+	HomeFrame
+	asked int
+}
+
+func (f *newerFrame) NewerVersion() bool {
+	f.asked++
+	return true
+}
+
+// Whether there is a newer version is asked at most once a second, and
+// not every frame; in between, the answer is remembered.
+func TestNewerVersionAskedOnceASecond(t *testing.T) {
+	was := look.Seconds
+	defer func() { look.Seconds = was }()
+	now := 5.0
+	look.Seconds = func() float64 { return now }
+	f := &newerFrame{}
+	p := &Home{Frame: f}
+	for range 60 { // frames, a hundredth of a second apart
+		if !p.newerAvailable() {
+			t.Fatal("the newer version was forgotten")
+		}
+		now += 0.01
+	}
+	if f.asked != 1 {
+		t.Errorf("asked %d times in 0.6 seconds, want once", f.asked)
+	}
+	now += 1
+	p.newerAvailable()
+	if f.asked != 2 {
+		t.Errorf("asked %d times after a second more, want 2", f.asked)
+	}
+}

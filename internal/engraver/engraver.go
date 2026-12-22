@@ -49,15 +49,6 @@ func (e *Engraver) Glyph(buf *renderer.CommandBuffer, name string, x, baselineY 
 	buf.AddCommand(renderer.NewGlyphCommand(e.MusicFont.Font, g.Codepoint, pos, units.FontRenderSizePx, color))
 }
 
-// Staff draws the five staff lines from x to x+width.
-func (e *Engraver) Staff(buf *renderer.CommandBuffer, x, y, width float32, color renderer.Color) {
-	thickness := ss(e.MusicFont.EngravingDefaults.StaffLineThickness)
-	for line := 0; line < 5; line++ {
-		ly := PosY(y, line*2)
-		buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: x, Y: ly}, renderer.Vector2{X: x + width, Y: ly}, thickness, color))
-	}
-}
-
 // StaffLines draws the five staff lines, each in the colour its line
 // index maps to: line 0 is the bottom line, line 4 the top. Use it to
 // give some lines a mood of their own.
@@ -90,17 +81,6 @@ func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string, x, y float32, 
 		pos = 6
 	}
 	e.Glyph(buf, name, x, PosY(y, pos), color)
-}
-
-// Note draws a notehead at staff position pos with its left edge at x,
-// including ledger lines, an optional accidental ("sharp", "flat", "natural",
-// "doublesharp", "doubleflat")
-// and a stem unless it is a whole note. accidentalShift moves the accidental
-// further left (in pixels), for when another notehead is in the way.
-func (e *Engraver) Note(buf *renderer.CommandBuffer, notehead string, x, y float32, pos int, accidental string, accidentalShift float32, color renderer.Color) {
-	e.Ledgers(buf, notehead, x, y, pos, false, color)
-	e.Ledgers(buf, notehead, x, y, pos, true, color)
-	e.Head(buf, notehead, x, y, pos, accidental, accidentalShift, color)
 }
 
 // Ledgers draws a note's ledger lines alone. With several notes, draw
@@ -137,8 +117,11 @@ func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
 	}
 }
 
-// Head draws a note without its ledger lines: the head, its accidental
-// and its stem.
+// Head draws a note without its ledger lines: the head at staff
+// position pos with its left edge at x, an accidental ("sharp", "flat",
+// "natural", "doublesharp", "doubleflat", or "" for none), and a stem
+// unless it is a whole note. accidentalShift moves the accidental
+// further left (in pixels), for when another notehead is in the way.
 func (e *Engraver) Head(buf *renderer.CommandBuffer, notehead string,
 	x, y float32, pos int, accidental string, accidentalShift float32,
 	color renderer.Color) {

@@ -1,4 +1,4 @@
-//go:build !android && !js && !tinyweb
+//go:build !android && !tinyweb
 
 package main
 

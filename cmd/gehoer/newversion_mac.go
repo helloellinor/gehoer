@@ -1,4 +1,4 @@
-//go:build darwin && !android && !js && !tinyweb
+//go:build darwin && !android && !tinyweb
 
 package main
 

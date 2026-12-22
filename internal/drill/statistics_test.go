@@ -8,8 +8,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"gehoer/internal/localization"
 )
 
 // answer is one line of the answer log, as the game writes it.
@@ -60,7 +58,7 @@ func local(y int, m time.Month, d, h, min int) time.Time {
 // Statistics counts the answers in the log by day and by month, the
 // day and the month by the calendar, and skips lines it cannot use.
 func TestStatisticsCounts(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	now := local(2026, 12, 18, 9, 0)
 	newYear := local(2027, 1, 2, 9, 0)
 	right := func(at time.Time) string {
@@ -187,7 +185,7 @@ func TestStatisticsCounts(t *testing.T) {
 // Statistics names the mix-ups, the commonest first, split by style
 // and by root, and fills the interval charts.
 func TestStatisticsConfusions(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	now := local(2026, 12, 18, 9, 0)
 	fixClock(t, now)
 	a := func(k Kind, shape, chosen int, st Style, root int) string {
@@ -253,7 +251,7 @@ func TestStatisticsConfusions(t *testing.T) {
 // The bonus rounds are counted with the answers: a skipped round
 // counts, but says nothing about the names.
 func TestStatisticsBonus(t *testing.T) {
-	BuildShapes(localization.NewNynorskLocalization("C", "dur"))
+	BuildShapes()
 	c := logged(t, nil)
 	var lines []string
 	for _, r := range []BonusRecord{

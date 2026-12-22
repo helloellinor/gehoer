@@ -138,6 +138,11 @@ TEXTS=$(go run ./cmd/texts -check 2>&1) || {
 		stop 1 "The texts are not up to date. Run:" \
 			"$T -apply && $G commit -am \"Update the texts\""
 		;;
+	*"left over"*)
+		printf '%s\n' "$TEXTS" | grep 'not used:' >&2
+		stop 1 "The code no longer has these texts. Run:" \
+			"$T -prune && $G commit -am \"Remove unused texts\""
+		;;
 	esac
 	printf '%s\n' "$TEXTS" >&2
 	stop 1 "Could not check the texts, for the reason above. When it is" \

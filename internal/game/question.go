@@ -256,7 +256,6 @@ func (g *Game) askOn(choice, root int) {
 	// names still to come from the last comparison belong to it
 	g.Voice.CancelTimed()
 	g.blitz.timedOut = false
-	g.maybeGold()
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
 	g.askedAt = look.Seconds()

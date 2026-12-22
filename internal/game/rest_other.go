@@ -1,4 +1,4 @@
-//go:build !darwin && !js && !tinyweb
+//go:build !darwin && !tinyweb
 
 package game
 

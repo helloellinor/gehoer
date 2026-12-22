@@ -10,7 +10,6 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -137,13 +136,13 @@ var WaitForPictures = false
 // BakedLater is baked without ever holding the game up (Sak 204): a
 // baked file is read at once, but a picture to be worked out is
 // worked out on a thread of its own, and nil is given till it is
-// done; the caller draws without it meanwhile, and asks again. In a
-// browser there is one thread only, and it is worked out at once.
-// lag must not call raylib: only the main thread may.
+// done; the caller draws without it meanwhile, and asks again. Where
+// there is one thread only it waits in laterQueue, for RunLater.
+// build must not call raylib: only the main thread may.
 func BakedLater(name string, w, h int,
 	build func() []color.RGBA) []color.RGBA {
 	key := fmt.Sprintf("%s-%s-%dx%d", name, BakeMark(), w, h)
-	if WaitForPictures || bakeDir != "" || runtime.GOOS == "js" {
+	if WaitForPictures || bakeDir != "" {
 		return Baked(name, w, h, build) // at once
 	}
 	if bakedList == nil {
