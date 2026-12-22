@@ -338,6 +338,32 @@ The routes are listed at the top of `main.go` and `classes.go`.
                   (docs/speed.jsonl)
     fetchraylib, irfix, webpage   parts of the browser build (above)
 
+## Proving that only comments or folding changed
+
+    scripts/program-diff.sh origin/main
+
+builds every program with the code of the commit named and with the
+code as it stands here, and compares them byte for byte: the tools, the
+tests, the game for a mouse and for fingers, for Android and for the
+browser. When nothing has changed it says so and exits 0; else it names
+the programs that differ and exits 1. It takes a minute or two.
+
+- Two plain builds differ as soon as a line is folded: Go keeps line
+  numbers in the program, orders some instructions by line and column,
+  and cgo names its functions by a hash of the file's text. So both
+  sides are built from copies of the Go files with that evened out, by
+  `scripts/evenout.go`.
+- A new name, or a function moved to another place, does make another
+  program. For a move, `git diff --color-moved=dimmed-zebra` shows that
+  only the place is new.
+- A long line made clearer with a named variable gives sometimes the
+  same program and sometimes not. When it does not, that is no fault:
+  prove it with the tests and the pictures (below).
+- Android and the browser need their tools (the NDK; TinyGo and
+  Emscripten). Without them it says that they are left out.
+- Only Go files are taken from the commit. It names any other file that
+  changed, which must be judged by eye.
+
 ## Proving that a refactor changed nothing on screen
 
     scripts/preview-diff.sh origin/main
