@@ -12,6 +12,16 @@
 # prøv/ lies inside gehoer/ and is never touched here.
 set -e
 cd "$(dirname "$0")/.."
+# every stop is one line with the command to run next, in full, so it
+# works from any folder (as in publish-test.sh)
+ROOT=$(pwd -P)
+ME="$ROOT/scripts/release.sh"
+stop() { # stop <exit code> <the line, in pieces>
+	RC=$1
+	shift
+	echo "$*" >&2
+	exit "$RC"
+}
 # -n anywhere: a dry run. Anything unknown stops it, so a mistyped
 # switch never releases
 DRY= UNDO=
@@ -19,10 +29,8 @@ for a; do
 	case "$a" in
 	-n) DRY=1 ;;
 	undo | attende) UNDO=1 ;;
-	*)
-		echo "usage: scripts/release.sh [-n] [undo]" >&2
-		exit 2
-		;;
+	*) stop 2 "Unknown argument $a. To see what it would do, run:" \
+		"\"$ME\" -n" ;;
 	esac
 done
 # the site: GEHOER_DOMAIN, or else its line in .env (untracked; as
@@ -30,11 +38,9 @@ done
 [ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
 	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
 		tr -d "\"' \r" | tail -1)
-[ -n "$GEHOER_DOMAIN" ] || {
-	echo "No domain: set GEHOER_DOMAIN, or write it in .env" \
-		"(as .env.example)." >&2
-	exit 1
-}
+[ -n "$GEHOER_DOMAIN" ] ||
+	stop 1 "No domain. Put the site's name for DOMAIN and run:" \
+		"echo GEHOER_DOMAIN=DOMAIN >> \"$ROOT/.env\""
 SITE="https://$GEHOER_DOMAIN/ellinorlinnea/gehoer/"
 
 # -n: what it would do, and nothing done. It only reads the version

@@ -11,15 +11,25 @@
 set -e
 cd "$(dirname "$0")/.."
 
+# Every stop is one line with the command to run next, in full: it works
+# from any folder, in fish as in sh, leaves whoever runs it where they
+# are, and throws no work away
+ROOT=$(pwd -P)
+ME="$ROOT/scripts/publish-test.sh"
+stop() { # stop <exit code> <the line, in pieces>
+	RC=$1
+	shift
+	echo "$*" >&2
+	exit "$RC"
+}
+
 # anything but -n stops it, so a mistyped switch never publishes
 DRY=
 for a; do
 	case "$a" in
 	-n) DRY=1 ;;
-	*)
-		echo "usage: scripts/publish-test.sh [-n]" >&2
-		exit 2
-		;;
+	*) stop 2 "Unknown argument $a. To see what it would do, run:" \
+		"\"$ME\" -n" ;;
 	esac
 done
 
@@ -28,11 +38,9 @@ done
 [ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
 	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
 		tr -d "\"' \r" | tail -1)
-[ -n "$GEHOER_DOMAIN" ] || {
-	echo "No domain: set GEHOER_DOMAIN, or write it in .env" \
-		"(as .env.example)." >&2
-	exit 1
-}
+[ -n "$GEHOER_DOMAIN" ] ||
+	stop 1 "No domain. Put the site's name for DOMAIN and run:" \
+		"echo GEHOER_DOMAIN=DOMAIN >> \"$ROOT/.env\""
 export GEHOER_DOMAIN
 D=$GEHOER_DOMAIN
 
@@ -52,6 +60,8 @@ apk_asks_site() {
 	unzip -p build/Gehoer.apk classes.dex 2>/dev/null |
 		grep -qaF "https://$D/"
 }
+APK_STOP="build/Gehoer.apk is missing or asks another site. To build it, run:"
+APK_STOP="$APK_STOP GEHOER_NO_INSTALL=1 \"$ROOT/scripts/package-android.sh\""
 
 # the commit recorded as shipped, and the tree of files it holds
 COMMIT=$(git rev-parse HEAD)
@@ -75,41 +85,63 @@ disk_tree() {
 # folder, and the packages take whole folders of assets. git status sees
 # into the submodules, disk_tree past its marks. What .gitignore names
 # (the licensed fonts, assets/baked, .env) is not looked at.
+# The command that mends it is left in MEND.
+G="git -C \"$ROOT\""
 as_committed() {
 	DISK=
+	MEND="$G status"
 	CHANGED=$(GIT_OPTIONAL_LOCKS=0 git -c core.quotePath=false status \
 		--porcelain --untracked-files=all --ignore-submodules=none) ||
 		return 1
-	if [ -z "$CHANGED" ]; then
+	if [ -n "$CHANGED" ]; then
+		mend
+	else
 		DISK=$(disk_tree) || return 1
 		[ "$DISK" != "$TREE" ] || return 0
 		CHANGED=$(git -c core.quotePath=false diff-tree -r \
 			--name-status "$TREE" "$DISK")
+		# only git's own marks hide these from git status
+		F=$(git -c core.quotePath=false diff-tree -r --name-only \
+			"$TREE" "$DISK" | sed 's/.*/"&"/' | paste -sd' ' -)
+		MEND="$G update-index --no-skip-worktree $F &&"
+		MEND="$MEND $G update-index --no-assume-unchanged $F"
 	fi
 	printf '%s\n' "$CHANGED" >&2
 	return 1
 }
-as_committed || {
-	echo "These files are not as committed: commit them or put them" \
-		"back, then run this again." >&2
-	exit 1
+# mend gives the command for what git status tells. A submodule comes
+# first: committed with the rest, an old checkout of it would be recorded
+mend() {
+	for s in $(git config -f .gitmodules --get-regexp '\.path$' |
+		cut -d' ' -f2); do
+		if [ -n "$(git -C "$s" status --porcelain)" ]; then
+			# set aside, and kept: git stash pop brings it back
+			MEND="git -C \"$ROOT/$s\" stash push -u"
+			return
+		fi
+		if ! git diff --quiet -- "$s"; then
+			MEND="$G submodule update --init"
+			return
+		fi
+	done
+	MEND="$G add -A && $G commit -m \"My changes\""
 }
+as_committed ||
+	stop 1 "These files are not as committed. Run: $MEND"
 # the game's catalog and the pages' lists are made from localization.txt
 # and committed with it: here they are only checked, never written
 TEXTS=$(go run ./cmd/texts -check 2>&1) || {
-	printf '%s\n' "$TEXTS" >&2
+	T="go run -C \"$ROOT\" ./cmd/texts"
 	case "$TEXTS" in
 	*"out of step"*)
-		echo "The texts are not up to date: run «go run ./cmd/texts" \
-			"-apply», commit what it changes, then run this" \
-			"again." >&2
-		;;
-	*)
-		echo "Could not check the texts: mend what is told above," \
-			"then run this again." >&2
+		printf '%s\n' "$TEXTS" | grep 'would change:' >&2
+		stop 1 "The texts are not up to date. Run:" \
+			"$T -apply && $G commit -am \"Update the texts\""
 		;;
 	esac
-	exit 1
+	printf '%s\n' "$TEXTS" >&2
+	stop 1 "Could not check the texts, for the reason above. When it is" \
+		"mended, try: $T -check"
 }
 
 # -n: what it would do, and nothing done
@@ -123,6 +155,7 @@ if [ -n "$DRY" ]; then
 		echo "build/Gehoer.apk asks https://$D/: yes"
 	else
 		echo "build/Gehoer.apk asks https://$D/: no (would stop)"
+		echo "$APK_STOP"
 	fi
 	echo "Would build: bake-assets.sh, package-web.sh, package-mac.sh" \
 		"(GEHOER_DOMAIN=$D)"
@@ -133,12 +166,7 @@ if [ -n "$DRY" ]; then
 	echo "Would be at: https://$D/ellinorlinnea/gehoer/$PLACE/"
 	exit 0
 fi
-apk_asks_site || {
-	echo "build/Gehoer.apk does not ask https://$D/ for newer" \
-		"versions: build it again with" \
-		"GEHOER_NO_INSTALL=1 scripts/package-android.sh" >&2
-	exit 1
-}
+apk_asks_site || stop 1 "$APK_STOP"
 
 # one publish at a time: two at once removed build/side under the other's
 # rsync (Sak 33). The lock holds the pid; a lock left by a dead run is taken.
@@ -147,8 +175,8 @@ mkdir -p build
 if ! mkdir "$LOCK" 2>/dev/null; then
 	P=$(cat "$LOCK/pid" 2>/dev/null || true)
 	if [ -n "$P" ] && kill -0 "$P" 2>/dev/null; then
-		echo "publish-test.sh is already running (pid $P); try again when it is done." >&2
-		exit 1
+		stop 1 "publish-test.sh is already running (pid $P)." \
+			"When it is done, run: \"$ME\""
 	fi
 	echo "Taking an old lock left by pid ${P:-?}, which no longer runs." >&2
 fi
@@ -217,11 +245,12 @@ HTML
 # which code this is, for release.sh to mark when it is let out. The build
 # takes minutes: a file changed meanwhile, or another commit checked out,
 # stops it here, before anything is sent
-as_committed && [ "$(git rev-parse HEAD)" = "$COMMIT" ] || {
-	echo "The files or the commit changed during the build: nothing is" \
-		"published; run this again and leave them be meanwhile." >&2
-	exit 1
-}
+as_committed ||
+	stop 1 "Files changed during the build, so nothing is published." \
+		"Run: $MEND"
+[ "$(git rev-parse HEAD)" = "$COMMIT" ] ||
+	stop 1 "The commit changed during the build, so nothing is" \
+		"published. To build the new one, run: \"$ME\""
 echo "$COMMIT" > "$OUT/utgaave.txt"
 
 # to the test place ($PLACE, above). The game friends have
