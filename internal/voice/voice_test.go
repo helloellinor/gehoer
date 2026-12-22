@@ -1,0 +1,225 @@
+package voice
+
+import (
+	"math"
+	"slices"
+	"strings"
+	"testing"
+
+	"gehoer/internal/localization"
+	"gehoer/internal/look"
+)
+
+// The voice's words. Nothing is said aloud in these tests: the voice is
+// off, or has no recording, and then the words are still shown.
+
+// flashed is what a Voice has shown, and when.
+type flashed struct {
+	text       string
+	at, length float64
+}
+
+// run lets v go on from one time to another, a hundredth of a second at a
+// step, and gives what it showed.
+func run(v *Voice, from, to float64) (out []flashed) {
+	for i := 0; from+float64(i)/100 <= to; i++ {
+		v.Update(from+float64(i)/100, func(text string, _ Style,
+			now, length float64) {
+			out = append(out, flashed{text, now, length})
+		})
+	}
+	return out
+}
+
+func texts(fs []flashed) (out []string) {
+	for _, f := range fs {
+		out = append(out, f.text)
+	}
+	return out
+}
+
+// noFlash is for a test that does not look at a line's first part.
+func noFlash(string, float64) {}
+
+// A line too long for the screen is shown clause by clause. Together the
+// parts are the whole line and last as long as it takes to say, and each
+// comes when the one before it is done.
+func TestLongLineInParts(t *testing.T) {
+	const long = "Dagens mål er nådd, men du stoppar vel ikkje no?"
+	var v Voice
+	var got []flashed
+	v.FlashSaid(long, Style{}, 10, 4, false,
+		func(part string, share float64) {
+			got = append(got, flashed{part, 10, share})
+		})
+	got = append(got, run(&v, 10, 15)...)
+	if s := strings.Join(texts(got), " "); s != long {
+		t.Errorf("the parts are %q", s)
+	}
+	if len(got) != 2 {
+		t.Fatalf("%d parts, want 2: %q", len(got), texts(got))
+	}
+	if sum := got[0].length + got[1].length; math.Abs(sum-4) > 1e-9 {
+		t.Errorf("the parts last %v seconds together, want 4", sum)
+	}
+	if end := 10 + got[0].length; math.Abs(got[1].at-end) > 0.011 {
+		t.Errorf("the second comes at %.2f, the first ends at %.2f",
+			got[1].at, end)
+	}
+}
+
+// A line that fits is shown whole.
+func TestShortLineWhole(t *testing.T) {
+	var v Voice
+	var got []string
+	v.FlashSaid("Å, du er god. Klarar du meir?", Style{}, 0, 2, true,
+		func(part string, _ float64) { got = append(got, part) })
+	got = append(got, texts(run(&v, 0, 3))...)
+	if len(got) != 1 {
+		t.Errorf("shown as %q, want one piece", got)
+	}
+}
+
+// A line is split after a comma or a full stop, but a word or two alone
+// at the start of a part, as «Å,», goes with what follows: it would only
+// flicker past.
+func TestClauses(t *testing.T) {
+	for text, want := range map[string][]string{
+		"Bra!":              {"Bra!"},
+		"Å, du er god":      {"Å, du er god"},
+		"Ny rekord. Å, bra": {"Ny rekord.", "Å, bra"},
+	} {
+		if got := clauses(text); !slices.Equal(got, want) {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}
+
+// Lines come one after another in the order they were asked for, and a
+// line with a gap waits that long first. With the voice off the words are
+// shown all the same.
+func TestLinesInTurn(t *testing.T) {
+	var v Voice
+	nn := localization.Nynorsk
+	started := 0
+	v.Speak(nn, true, nil, "Jackpot!", Style{},
+		func() { started++ })
+	v.Speak(nn, true, nil, "Rått!", Style{Gap: 0.5})
+	v.Speak(nn, true, nil, "Flott!", Style{NoText: true})
+	if !v.Busy(1) {
+		t.Error("with three lines waiting it says it is done")
+	}
+	got := run(&v, 1, 3)
+	want := []string{"Jackpot!", "Rått!"} // the third has no text
+	if !slices.Equal(texts(got), want) {
+		t.Fatalf("shown %q, want %q", texts(got), want)
+	}
+	if wait := got[1].at - got[0].at; wait < 0.5 || wait > 0.55 {
+		t.Errorf("the second came after %.2f s, want 0.5", wait)
+	}
+	if started != 1 {
+		t.Errorf("what goes with the first line ran %d times", started)
+	}
+	if v.Busy(3) {
+		t.Error("with every line said it says it is busy")
+	}
+}
+
+// A line tied to a moment is shown at that moment. CancelTimed drops the
+// lines not yet come, but lets a long line that has begun be shown to its
+// end.
+func TestTimedLines(t *testing.T) {
+	nn := localization.Nynorsk
+	var v Voice
+	v.Speak(nn, true, nil, "Rått!", Style{At: 2})
+	got := run(&v, 0, 3)
+	if len(got) != 1 || math.Abs(got[0].at-2) > 0.011 {
+		t.Errorf("shown %v, want one line at 2", got)
+	}
+
+	v = Voice{}
+	v.Speak(nn, true, nil, "Rått!", Style{At: 2})
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, false,
+		noFlash)
+	v.CancelTimed()
+	left := texts(run(&v, 0, 3))
+	if want := []string{"litt til?"}; !slices.Equal(left, want) {
+		t.Errorf("after CancelTimed: %q, want %q", left, want)
+	}
+}
+
+// Hush leaves nothing to be said: once the player has left, no word comes
+// after them.
+func TestHush(t *testing.T) {
+	was := look.Seconds
+	defer func() { look.Seconds = was }()
+	look.Seconds = func() float64 { return 0 }
+	var v Voice
+	v.Speak(localization.Nynorsk, true, nil, "Rått!", Style{})
+	v.Speak(localization.Nynorsk, true, nil, "Rått!", Style{At: 1})
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, false,
+		noFlash)
+	v.Hush()
+	if got := run(&v, 0, 3); len(got) != 0 {
+		t.Errorf("after Hush it still shows %q", texts(got))
+	}
+}
+
+// The recordings are found by these names, made from the words. Two
+// tones must not share a name, or C sharp would be said as C.
+func TestRecordingNames(t *testing.T) {
+	for text, want := range map[string]string{
+		"Sånn, ja!": "saann-ja", "Høyr skilnaden": "hoyr-skilnaden",
+		"c": "c", "c#": "c-sharp", "rein kvint": "rein-kvint",
+	} {
+		if got := voiceSlug(text); got != want {
+			t.Errorf("%q is in the file %q, want %q",
+				text, got, want)
+		}
+	}
+	// a line said in several ways has a file for each
+	first, second := variantSlug("Bra!", 0), variantSlug("Bra!", 1)
+	if first != "bra" || second != "bra-2" {
+		t.Errorf("the ways of Bra! are %q and %q", first, second)
+	}
+}
+
+// What is said for a line: each rank, new interval and tone in its own
+// sentence, and a line with an end mark of its own gets no second one.
+func TestSpokenOf(t *testing.T) {
+	ranks := []string{"Meister"}
+	for key, want := range map[string]string{
+		"rein kvint":      "Rein kvint.",
+		"Endeleg!":        "Endeleg!",
+		"Nivå 3":          "Nivå 3!",
+		"Nytt: stor ters": "Nytt intervall. Stor ters. Lytt godt.",
+		"rim rein kvint":  "Fint, <| rein kvint.",
+		"komma Jackpot!":  "Jackpot, <| rein kvint.",
+	} {
+		if got := SpokenOf(key, ranks); got[0] != want {
+			t.Errorf("%q is said %q, want %q", key, got[0], want)
+		}
+	}
+	rank := SpokenOf("Meister!", ranks)[0]
+	if !strings.Contains(rank, "Gratulerer") ||
+		!strings.Contains(rank, "Meister") {
+		t.Errorf("a new rank is said %q", rank)
+	}
+	// what follows « <| » is only there for the tune: it is not shown
+	if got := ShownAs("Jackpot, <| rein kvint."); got != "Jackpot," {
+		t.Errorf("shown as %q, want «Jackpot,»", got)
+	}
+}
+
+// The speech engine is given English tones spelt out: «Bb» would be read
+// as two letters.
+func TestTonesSaidInEnglish(t *testing.T) {
+	for line, want := range map[string]string{
+		"C#.": "C sharp.", "Bb.": "B flat.", "C.": "C.",
+		"Be.": "Be.",
+	} {
+		if got := saidInEnglish(line); got != want {
+			t.Errorf("%q is said %q, want %q", line, got, want)
+		}
+	}
+}
