@@ -295,11 +295,13 @@ func (g *Game) degreeKey(p int) int {
 }
 
 // PreviewDegree opens the last degree lesson (the key moving), asked and
-// not yet answered; answered, a wrong answer.
+// not yet answered; answered, a wrong answer. Kvintsirkel, which is of
+// the same kind, has its own (PreviewCircle).
 func (g *Game) PreviewDegree(answered bool) {
 	for p, prog := range g.Programs {
-		if prog.Kind == drill.KindDegree {
+		if prog.Kind == drill.KindDegree && !prog.Circle {
 			g.startLesson(p, len(prog.Lessons)-1)
+			break
 		}
 	}
 	g.unlockAt = 0
