@@ -25,8 +25,11 @@ V=$(( ($(date +%s) - 1735689600) / 60 ))
 
 # cmd/gehoer/main_android.go reads the window through raylib's android_native_app_glue.h
 RAYLIB=$(go list -m -f '{{.Dir}}' github.com/gen2brain/raylib-go/raylib)
+# -buildvcs=true: the commit is written into the program, or the build
+# stops; publish-test.sh reads it to tell when the app is an older one
 # a larger audio period: with the 10 ms default the phone runs dry and tones go missing
 CGO_CFLAGS="-I$RAYLIB/external/android/native_app_glue -DMA_DEFAULT_PERIOD_SIZE_IN_MILLISECONDS_LOW_LATENCY=20" \
+GOFLAGS="$GOFLAGS -buildvcs=true" \
 CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
 CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android30-clang" \
 	go build -buildmode=c-shared -ldflags="-s -w -X gehoer/internal/game.Version=1.0.$V -extldflags=-Wl,-soname,libgehoer.so" \

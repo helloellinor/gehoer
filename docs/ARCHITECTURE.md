@@ -386,7 +386,13 @@ the code knows them by name:
 - the voice's recordings in assets/stemme: each file is named after the
   line it says
 - the published addresses (`spel/`, `prøv/`) and `versjon.txt`,
-  `utgaave.txt`, which the apps and the release script read
+  `versjon-mac.txt`, `utgaave.txt`, which the apps and the release
+  script read
+- the tags `slept-1.0.<number>`, one for each release, on the commit it
+  was built from. The number is the Mac app's version; in the three
+  oldest, up to `slept-1.0.1023623`, it is the Android app's. That last
+  one was moved by later releases, so it does not tell what the Android
+  app was built from
 - the dials of the layout tool (`heim.logo.ståande` …), kept in JSON
   files by that name
 

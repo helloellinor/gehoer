@@ -131,7 +131,12 @@ tested version the one people get. They copy over ssh to one
 particular server (heim) in the folder `/ellinorlinnea/gehoer/`; on
 another server the command above is enough. `publish-test.sh` records
 the commit it built (`utgaave.txt`), and stops when a file here is
-changed or new and not committed; `-n` prints the check. The line in
+changed or new and not committed; `-n` prints the check. The Android
+app it gives out is the one last built: when that was from another
+commit, it says which, and goes on. `release.sh` marks the commit
+released with the tag `slept-1.0.<version of the Mac app>` in the clone
+it is run from. It never moves a tag: if the tag is on another commit,
+it stops before anything is changed on the server. The line in
 `web/index.html` that sends `heim.bitraf.no` on to HTTPS (at the
 domain `publish-test.sh` fills in) does nothing on any other domain.
 
