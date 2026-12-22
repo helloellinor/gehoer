@@ -72,10 +72,11 @@ func anyTooLong(files map[string]string) bool {
 	return false
 }
 
-// tooLong tells whether a log has more lines than are merged.
+// tooLong tells whether a log has more lines than are merged. A damaged
+// piece is a line as well, so why it can't be read is of no matter.
 func tooLong(content string) bool {
 	n := 0
-	for range saved.LogLines(content) {
+	for range saved.LogLines(content) { //nolint:errcheck // as above
 		if n++; n > maxLogLines {
 			return true
 		}
