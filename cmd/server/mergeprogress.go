@@ -154,20 +154,13 @@ func mergeProgress(stored, sent device, all device,
 		out[name] = value
 	}
 	mergeRecords(out, aware)
-	goalDay := mergeCounts(out, aware, files, all)
+	mergeCounts(out, aware, files, all)
 
 	var streaks []streak
 	for _, d := range aware {
 		streaks = append(streaks, streakOf(&d.file.progress))
 	}
-	var played []string // the days with a right answer
-	for _, line := range all.answers {
-		if line.right {
-			played = append(played, line.day)
-		}
-	}
-	// a day's answers lie together: once is enough
-	s := mergeStreaks(streaks, slices.Compact(played), goalDay)
+	s := mergeStreaks(streaks, all.answers)
 	out["streakDays"], out["streakLast"] = s.days, s.last
 	if s.brokenDays > 0 {
 		out["brokenDays"] = s.brokenDays
@@ -283,13 +276,14 @@ func count(lines []logLine, which func(logLine) bool) int {
 }
 
 // mergeCounts counts the stars, the XP and today's right answers anew
-// (counted), and gives the day that is today: the newest goalDay.
+// (counted). Today is the newest goalDay.
 //
 // The day's goal goes back to its head start each morning. That is not
 // undone: only the newest day is counted. On that day the surplus is
 // the head start, and the exercises that count but are not logged.
 func mergeCounts(out map[string]any, aware []device,
-	files []*progressFile, all device) (goalDay string) {
+	files []*progressFile, all device) {
+	goalDay := ""
 	for _, f := range files {
 		goalDay = max(goalDay, f.progress.GoalDay)
 	}
@@ -315,7 +309,6 @@ func mergeCounts(out map[string]any, aware []device,
 	out["xp"] = counted(pointsPerRight*count(all.answers, right), xp)
 	out["goalDay"] = goalDay
 	out["goalDone"] = counted(count(all.answers, today), goal)
-	return goalDay
 }
 
 // mergeTests is every Vekeprøve, once, the oldest first. Two taken on

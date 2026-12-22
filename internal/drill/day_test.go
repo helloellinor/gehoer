@@ -292,6 +292,65 @@ func TestStreakBrokenByAnOldDevice(t *testing.T) {
 	p.streak("played on", pr, 10, "2026-12-23")
 }
 
+// Two devices' progress, joined by the server on a day that has begun:
+// whether the streak goes on is judged then too, and the goal is kept.
+func TestStreakJoinedToday(t *testing.T) {
+	p := newPlayer(t)
+	for _, c := range []struct {
+		name, last string // last answered at home, in New York
+		zone, now  string
+		days       int
+	}{
+		{"yesterday", "2026-12-21 20:00",
+			newYork, "2026-12-22 08:00", 4},
+		{"over a whole date", "2026-12-21 20:00",
+			auckland, "2026-12-23 08:00", 4},
+		{"a day missed", "2026-12-21 20:00",
+			newYork, "2026-12-23 08:00", 0},
+	} {
+		p.at(newYork, c.last)
+		pr := &Progress{StreakDays: 4, StreakLast: Today()}
+		pr.RightAt(Now())
+		p.at(c.zone, c.now)
+		pr.GoalDay, pr.GoalDone = Today(), 9
+		pr.RollDay()
+		if pr.StreakDays != c.days || pr.GoalDone != 9 {
+			t.Errorf("%s: %d days, goal at %d; want %d and 9",
+				c.name, pr.StreakDays, pr.GoalDone, c.days)
+		}
+		if c.days == 0 && pr.BrokenDays != 4 {
+			t.Errorf("%s: can't be repaired", c.name)
+		}
+	}
+}
+
+// The last answer on each clock counts: in Auckland, one device gone by
+// UTC and one by the clock. By UTC no day is missed yet.
+func TestStreakByTheLastOfEachClock(t *testing.T) {
+	p := newPlayer(t)
+	p.at(auckland, "2026-12-26 20:00")
+	old := p.now.UTC()
+	p.at(auckland, "2026-12-26 20:20")
+	later := Now()
+	p.at(auckland, "2026-12-28 06:20")
+	for _, c := range []struct {
+		name    string
+		answers []time.Time
+		days    int
+	}{
+		{"both", []time.Time{old, later}, 4},
+		{"only by the clock", []time.Time{later}, 0},
+	} {
+		pr := &Progress{StreakDays: 4, StreakLast: "2026-12-26"}
+		pr.RightAt(c.answers...)
+		pr.RollDay()
+		if pr.StreakDays != c.days {
+			t.Errorf("%s: %d days, want %d", c.name,
+				pr.StreakDays, c.days)
+		}
+	}
+}
+
 // Answers logged in UTC and answers logged by the player's clock fall
 // on the player's days alike.
 func TestOldTimesReadByTheClock(t *testing.T) {

@@ -42,12 +42,15 @@ type logLine struct {
 	readable bool
 	// at is when the answer was given; for a line that can't be read,
 	// when the last readable one above it was, so that it stays below it.
+	// It has the offset that the line was written with, which is that of
+	// the clock the device went by.
 	at time.Time
-	// day is the date as the line itself writes it, YYYY-MM-DD. The
-	// game wrote the line and the streak's days by the same clock, so
-	// this is the day the streak counted, wherever the server stands.
-	// (The browser's game goes by UTC; the web build before 2026-12-18
-	// went by the player's own zone, and its lines say so.)
+	// day is the date as the line itself writes it, YYYY-MM-DD: the day
+	// that device counted it as. Another may have counted the same
+	// moment as another day. The browser's game went by UTC until
+	// 2026-12-22 (its lines end in Z), and goes by the player's own
+	// clock since; and players travel. So two days of different clocks
+	// must not be compared as dates alone (mergestreak.go).
 	day   string
 	right bool // the shape played was the one chosen
 	star  bool // the hidden tone was named in time
@@ -72,6 +75,10 @@ func readLog(content string) []logLine {
 		}
 		line := logLine{text: text, at: last}
 		if json.Unmarshal([]byte(text), &r) == nil && !r.Time.IsZero() {
+			// Go reads an offset that is the server's own as the
+			// server's zone, summer time and all: only the offset
+			_, offset := r.Time.Zone()
+			r.Time = r.Time.In(time.FixedZone("", offset))
 			line.readable, line.at = true, r.Time
 			line.day = r.Time.Format(time.DateOnly)
 			line.right = r.Shape != nil && r.Chosen != nil &&

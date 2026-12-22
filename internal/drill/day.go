@@ -75,6 +75,51 @@ func dayAfter(d string, n int) string {
 
 func dayBefore(d string) string { return dayAfter(d, -1) }
 
+// LastByClock adds a later answer to the last ones given by each clock,
+// a clock being its offset. Those more than three days older are left
+// out: by no clock on earth can a streak go on from them.
+//
+// One is not enough. A player with two devices, one gone by UTC and one
+// by the player's own clock, may have kept the streak by the one and
+// not by the other.
+//
+// The slice is a new one, since a Progress may be copied.
+func LastByClock(answers []time.Time, t time.Time) []time.Time {
+	_, offset := t.Zone()
+	last := make([]time.Time, 0, 1)
+	for _, old := range answers {
+		_, o := old.Zone()
+		if o != offset && t.Sub(old) <= 3*24*time.Hour {
+			last = append(last, old)
+		}
+	}
+	return append(last, t)
+}
+
+// NoDayMissed reports whether a streak goes on from an answer to now,
+// though the dates may lie more than a day apart. last is the date the
+// streak was last kept, and answer the time of the last right answer;
+// both times have the offset of the clock they were read from. Two
+// things say that it goes on:
+//
+//   - the answer was given yesterday, whatever date it got: half past
+//     midnight on Tuesday in Norway was Monday in UTC;
+//   - on the clock of the answer no day has gone by. Flying from New
+//     York on Monday evening, the player lands in Auckland on
+//     Wednesday, and had no Tuesday to play on.
+//
+// The game asks it when a day begins (RollDay), and the server when it
+// joins the answers of two devices (cmd/server/mergestreak.go).
+func NoDayMissed(last string, answer, now time.Time) bool {
+	here := now.Format(time.DateOnly)
+	given := answer.In(now.Location()).Format(time.DateOnly)
+	if given >= dayBefore(here) {
+		return true
+	}
+	there := now.In(answer.Location()).Format(time.DateOnly)
+	return last >= dayBefore(there)
+}
+
 // daysBetween counts the days from a to b, both written as the
 // progress writes days; 0 when either cannot be read.
 func daysBetween(a, b string) int {
