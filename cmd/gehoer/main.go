@@ -44,8 +44,6 @@ func main() {
 		rl.SetTargetFPS(60)
 	}
 
-	// the loading picture, as on the web page
-	game.Intro = runtime.GOOS == "android"
 	g := game.New(p)
 	defer g.Close()
 	g.Run()

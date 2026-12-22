@@ -9,7 +9,9 @@ import (
 
 var frameNow func()
 
-func loop(frame func()) { frameNow = frame }
+// loop keeps frame for the page, which asks for every frame the screen
+// shows; what the game needs is no question there.
+func loop(_ func() bool, frame func()) { frameNow = frame }
 
 // gehoerFrame draws one frame, called by the page.
 //

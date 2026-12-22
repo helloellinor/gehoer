@@ -193,8 +193,8 @@ func (c *cursor) clicked(r rl.Rectangle) bool {
 
 // DrawPanel draws the panel over the window from x0 to the right edge, in
 // the window's own pixels, and handles the mouse and keys on it. The
-// layout tool calls it each frame through game.AfterDraw, after the game
-// has drawn the phone.
+// layout tool calls it each frame through AfterDraw of its game.Platform,
+// after the game has drawn the phone.
 func DrawPanel(g *game.Game, x0 float32) {
 	readProposals()
 	w := float32(rl.GetRenderWidth())

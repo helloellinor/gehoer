@@ -52,8 +52,18 @@ then `Draw`. Everything is drawn on a canvas 800 units high
     newversion_*.go               the Mac app looks for a newer version
     ioscorner.go                  the corner radius of each iPhone's screen
 
-Each sets the game's hooks (`game.DarkMode`, `game.Taps`,
-`game.Haptic` …) to what the platform has.
+Each fills in a `game.Platform` (`internal/game/platform.go`): the
+theme, the taps, the back gesture, the clock … A hook it leaves nil means
+the game's own way. `New` puts it in place with `applyPlatform`, and that
+is the only place. `cmd/gehoer/hooks_test.go` reads the source of every
+build and fails when one leaves a hook unset without a reason written
+there: forgotten, it would show on that platform only.
+
+What is a variable still, is so for the tools and the tests, which hold
+the game still or listen to it: `look.Seconds`, `look.FrameSeconds`,
+`look.Pointer`, `drill.Now`, `sound.Heard`. No platform sets them.
+`look.DisplayAsleep` is asked before there is a window, by tools and tests
+only, so it is a plain function.
 
 ## `internal/game`, by what the files are about
 

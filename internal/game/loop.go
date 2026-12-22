@@ -28,7 +28,8 @@ const lookEvery = 250 * time.Millisecond
 // freeze (freezewatch.go).
 var resting atomic.Bool
 
-// loop runs frame once per frame until the window closes.
+// loop runs frame once per frame until the window closes. needed tells
+// whether the game must have every frame, pressed or not.
 //
 // Resting, on the Mac: when nothing has been pressed for awake seconds
 // and no sound plays, raylib waits for an event at the end of a frame in
@@ -36,7 +37,7 @@ var resting atomic.Bool
 // clock wakes it every lookEvery to draw one frame, and when that frame
 // differs from the one the rest began with (screenPrint) the window is
 // awake again for a second. The game's timers run on those looks too.
-func loop(frame func()) {
+func loop(needed func() bool, frame func()) {
 	if !canIdle {
 		for !rl.WindowShouldClose() {
 			frame()
@@ -58,7 +59,7 @@ func loop(frame func()) {
 		now := look.Seconds()
 		// the Mac's window also wakes the wait now and then with no
 		// press in it: only a press counts (pressing)
-		if pressing() || look.Busy() || ticking() {
+		if pressing() || needed() {
 			until = max(until, now+awake)
 		}
 		if now < until {

@@ -97,7 +97,7 @@ func main() {
 	p.WindowSize = phone
 	// the window is measured in pixels here
 	p.DrawScale = func() float32 { return 1 }
-	look.PointScale = scale
+	p.PointScale = scale
 	short := func() float32 { w, h := phone(); return min(w, h) }
 	// the phone's corners: a radius of 100 of its pixels, at the
 	// window's scale
@@ -123,8 +123,14 @@ func main() {
 			camera[2] * k, camera[3] * k,
 		}
 	}
+	// the panel beside the phone; g is there before the first frame
+	var g *game.Game
+	p.AfterDraw = func() {
+		w, _ := phone()
+		dev.DrawPanel(g, w)
+	}
 	game.Arranging = true
-	g := game.New(p)
+	g = game.New(p)
 	if shot != "" {
 		// a picture for a build (bake-assets.sh): no sound out of the
 		// speakers; the window for arranging keeps its sound
@@ -149,10 +155,6 @@ func main() {
 	n, streak := 0, os.Getenv("LAYOUT_STREAK")
 	if _, err := fmt.Sscan(streak, &n); err == nil {
 		g.PreviewStreak(n)
-	}
-	game.AfterDraw = func() {
-		w, _ := phone()
-		dev.DrawPanel(g, w)
 	}
 	// LAYOUT_MEASURE=<file.pprof>: the game screen for 300 frames, with
 	// what each frame allocates; the profile tells from where (go tool

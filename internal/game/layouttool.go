@@ -24,19 +24,14 @@ import (
 //
 // The tool's panel beside the phone lives in internal/dev, which sits
 // above this package: it may call the game, the game never calls it. The
-// game reaches the panel only through AfterDraw and Typing below, which
-// the panel fills in.
+// game reaches the panel only through the Platform's AfterDraw, which the
+// tool gives to New, and Typing below, which the panel fills in.
 
 // Arranging is true in the layout tool.
 var Arranging bool
 
 // ArrangeDir is where the tool writes what was moved.
 var ArrangeDir = "build"
-
-// AfterDraw, when set, is drawn over the whole window after the game,
-// before the frame is shown (Draw, draw.go). The layout tool sets it to
-// draw its panel (dev.DrawPanel); the app leaves it nil.
-var AfterDraw func()
 
 // Typing is true while a text field of the developer tools, the layout
 // panel's note, has the keyboard. The keys then only type: they neither

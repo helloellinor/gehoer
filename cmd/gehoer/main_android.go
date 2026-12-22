@@ -319,6 +319,7 @@ func prepare() (width, height int32, p game.Platform) {
 	if f, err := os.Create(crash); err == nil {
 		debug.SetCrashOutput(f, debug.CrashOptions{})
 	}
+	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.nightMode() != 0 }
 	p.SystemBokmal = func() bool { return C.bokmalPhone() != 0 }

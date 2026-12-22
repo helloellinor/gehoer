@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"gehoer/internal/files"
-	"gehoer/internal/localization"
 	"io/fs"
 	"log"
 	"path/filepath"
@@ -56,27 +55,6 @@ type Progress struct {
 	// when the last right answers were given, each with the offset of
 	// the clock it was given by (RightAt)
 	lastRight []time.Time
-}
-
-// SystemBokmal tells whether the phone, computer or browser is set to
-// bokmål; the game then starts in bokmål until a language is chosen in it.
-// game.New sets it from the platform's (game.Platform); the browser
-// build asks the page (gehoerBokmal in web/index.html).
-var SystemBokmal = func() bool { return false }
-
-// SystemEnglish: the same for English (gehoerEngelsk on the page).
-var SystemEnglish = func() bool { return false }
-
-// SystemLanguage is the device's language, until one is chosen in the
-// game.
-func SystemLanguage() *localization.Language {
-	switch {
-	case SystemBokmal():
-		return localization.Bokmal
-	case SystemEnglish():
-		return localization.English
-	}
-	return localization.Nynorsk
 }
 
 func LoadProgress() *Progress {

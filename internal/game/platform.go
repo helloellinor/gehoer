@@ -3,6 +3,9 @@ package game
 import (
 	"time"
 
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -17,21 +20,19 @@ import (
 // hook means something: no Taps is a mouse, no Back is a platform with
 // no back gesture. A build sets only what it has; an interface would
 // need every method in every build and a second way to say «none».
+//
+// A field left out by oversight looks the same as one left out on
+// purpose, and shows on that one platform only. So the test in cmd/gehoer
+// (hooks_test.go) reads every build and asks for a reason for each field
+// it does not set.
 type Platform struct {
-	// DarkMode reports whether the system asks for the dark theme; nil
-	// is always light. Read once a frame (look.FollowTheme).
-	DarkMode func() bool
-	// DrawScale is how many real pixels each pixel of WindowSize is;
-	// nil is raylib's render size over its screen size, as on a Retina
-	// Mac. Where WindowSize is in pixels already, it is 1.
-	DrawScale func() float32
-	// WindowSize is the size of the window in pixels; nil is raylib's
-	// screen size. Android gives it, since raylib there does not
-	// follow the phone when it turns.
-	WindowSize func() (float32, float32)
-	// ScreenCorner is the radius of the screen's rounded corners in
-	// window pixels; nil is square corners.
-	ScreenCorner func() float32
+	// Display is the theme, and the window's size and shape
+	// (look.Display). It is embedded: a build writes p.DarkMode.
+	look.Display
+
+	// Intro shows the loading picture while the game loads. False where
+	// the wait is short, or covered by something else.
+	Intro bool
 
 	// SystemBokmal tells whether the phone, computer or browser is set
 	// to bokmål; the game then starts in bokmål until a language is
@@ -88,7 +89,27 @@ type Platform struct {
 	NewerVersion func() bool
 	FetchNewer   func()
 	NewerBusy    func() bool
+
+	// AfterDraw is called when the game has drawn its frame, before the
+	// frame is shown (Draw, draw.go). It is for the tools: the layout
+	// tool draws its panel over the window, and cmd/preview takes its
+	// picture. Nil, as in every app: nothing more is drawn.
+	AfterDraw func()
 }
 
 // platform is the Platform New was given.
 var platform Platform
+
+// applyPlatform puts p in place: here, and in the two packages under the
+// game that ask it something of their own. It is the first thing New
+// does, before anything is measured or dated.
+//
+// Everything else of p is read from platform where it is used. drill's
+// clock is a variable there, because the server and the tests count days
+// too, and have no Platform.
+func applyPlatform(p Platform) {
+	platform = p
+	look.SetDisplay(p.Display)
+	drill.UTCOffset = p.UTCOffset
+	FitScreen() // the canvas, shaped to the platform's window
+}
