@@ -10,8 +10,9 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// bonus is the extra round after a right answer to an interval or an
-// inverted chord: one tone stays hidden (hiddenTone) until it is named,
+// bonus is the extra round after a right answer to an interval, unless its
+// notes were shown from the start (shown), or to an inverted chord: one
+// tone stays hidden (hiddenTone) until it is named,
 // in the language shown, by typing its name or by playing its key. The
 // right name is taken the moment it is typed. A letter that leads away
 // from it ends the round, and so does the clock; one that begins no
