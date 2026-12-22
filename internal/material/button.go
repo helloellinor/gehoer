@@ -150,7 +150,7 @@ var buttonCache = map[buttonKey]buttonPicture{}
 
 func half2(v float32) int { return int(v*2 + 0.5) }
 
-// stega is halvt in steps of about a sixteenth of the size: 225 and 228
+// steps is half2 in steps of at most a sixteenth of the size: 220 and 227
 // are the same picture, drawn out a hair, where each size had its own
 // before. A round button that grows and shrinks (the rhythm's) asked
 // for a new picture at every size, and each stopped the game (Sak 175).
