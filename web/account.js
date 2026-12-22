@@ -255,7 +255,9 @@ async function whenNoGame(act) {
 // when they did not all fit, and then the browser's are put back
 function putInPlace(files) {
   const before = savedKeys().map((k) => [k, read(k)]);
-  forget(...savedKeys());
+  // with the room the game keeps for its small files (parts.go); it takes
+  // it again when it next saves
+  forget(...savedKeys(), "gehoer-reserve");
   for (const [name, content] of files) write(name, content);
   if (files.every(([name, content]) => read(name) === content)) return true;
   forget(...savedKeys());

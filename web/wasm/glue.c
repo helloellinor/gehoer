@@ -197,6 +197,12 @@ EM_JS(void, gehoer_storage_remove, (const char *key), {
 	localStorage.removeItem(UTF8ToString(key));
 });
 
+// a save failed: the page tells the player. whole: a file written whole,
+// the stars, the cards or the streak; else a line of a log
+EM_JS(void, gehoer_storage_failed, (int whole), {
+	globalThis.gehoerNotSaved?.(!!whole);
+});
+
 // The program's files, for Go (internal/files/cfs_tinyweb.go): built here, with
 // Emscripten's own headers.
 

@@ -44,6 +44,16 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     width: 100% !important;
     height: calc(100% - env(safe-area-inset-bottom, 0px)) !important;
   }
+  /* a save failed (gehoerNotSaved): over the game, along the top, where
+     no control is; a tap takes it away */
+  #not-saved {
+    position: fixed; z-index: 5; left: 0; right: 0; margin: 0 auto;
+    width: fit-content; top: calc(4px + env(safe-area-inset-top, 0px));
+    max-width: calc(100vw - 8px); box-sizing: border-box;
+    padding: 5px 8px; border: 0; border-radius: 8px;
+    background: #a32020; color: #fff; font: 600 15px/1.25 Ubuntu, sans-serif;
+  }
+  #not-saved[hidden] { display: none; }
   #safe-area {
     position: fixed; visibility: hidden; pointer-events: none;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
@@ -651,6 +661,14 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       "Spill i fullskjerm",
       "Play in full screen"],
     ["Namnet ditt", "Namnet ditt", "Navnet ditt", "Your name"],
+    ["Nettlesaren lagrar ikkje framgangen din.",
+      "Nettlesaren lagrar ikkje framgangen din.",
+      "Nettleseren lagrer ikke framgangen din.",
+      "The browser is not saving your progress."],
+    ["Nettlesaren er full. Nye svar blir ikkje lagra.",
+      "Nettlesaren er full. Nye svar blir ikkje lagra.",
+      "Nettleseren er full. Nye svar blir ikke lagret.",
+      "The browser is full. New answers are not saved."],
     ["Byrja", "Byrja", "Start", "Start"],
     [" kl. ", " kl. ", " kl. ", " at "],
     ["i dag", "i dag", "i dag", "today"],
@@ -718,6 +736,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
 </script>
 <canvas id="canvas" tabindex="0" autofocus></canvas>
 <div id="safe-area"></div>
+<button type="button" id="not-saved" role="alert" hidden></button>
 <div id="loading">
   <div id="scale"></div>
   <div id="greeting"><button type="button">Spel i fullskjerm</button></div>
@@ -772,6 +791,22 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
         if (iSpel && !erFull())
           document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
       }, { capture: true });
+  // The game could not save (web/wasm/glue.c): the browser is full, or
+  // keeps nothing. Said once for each of the two, and again the next time
+  // the page is opened. all: the stars, the cards and the streak too.
+  const said = {};
+  globalThis.gehoerNotSaved = (all) => {
+    if (said[all] || said.true) return;
+    said[all] = true;
+    const line = document.getElementById("not-saved");
+    const t = gehoerText;
+    line.textContent = all
+      ? t("Nettlesaren lagrar ikkje framgangen din.")
+      : t("Nettlesaren er full. Nye svar blir ikkje lagra.");
+    line.hidden = false;
+  };
+  document.getElementById("not-saved").addEventListener("click",
+    (e) => { e.currentTarget.hidden = true; });
   globalThis.gehoerVisSpel = () => {
     iSpel = true;
     const lasting = document.getElementById("loading");
