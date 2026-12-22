@@ -18,7 +18,7 @@ func (g *Game) PreviewGame() {
 	g.startBlitz()
 	g.blitz.level, g.blitz.rights, g.blitz.lives = 2, 14, 2
 	g.setBlitzLevel()
-	g.streak, g.juice.score, g.juice.shown = 3, 1240, 1240
+	g.streak, g.juice.Score, g.juice.shown = 3, 1240, 1240
 	g.newQuestion()
 	g.unlockAt = look.Seconds() - g.timeLimit()/2
 }
@@ -119,7 +119,7 @@ func (g *Game) PreviewFreeEdit() {
 func (g *Game) PreviewResult() {
 	g.startLesson(0, 1)
 	g.right, g.total = 9, 10
-	g.juice.score, g.juice.best = 820, 1100
+	g.juice.Score, g.juice.Best = 820, 1100
 	g.results = []bool{true, true, true, false, true, true, true, true,
 		true, true}
 	g.board.bestRun = 6
@@ -129,7 +129,7 @@ func (g *Game) PreviewResult() {
 
 // PreviewGameOverShort ends the run a little short of the record.
 func (g *Game) PreviewGameOverShort() {
-	g.juice.record, g.juice.best = false, g.juice.score+150
+	g.juice.Record, g.juice.Best = false, g.juice.Score+150
 }
 
 // PreviewListen opens the first lesson for listening.

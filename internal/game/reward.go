@@ -56,9 +56,9 @@ func (g *Game) scoreRight(choice int, now float64) praise.Moment {
 		Right:    g.right,
 	}, luckDraw)
 	g.juice.gainLevel = int(luck) // the points rise in its mood
-	record, _ := g.gainQuiet(points, x, top-8, now)
+	news := g.gainQuiet(points, x, top-8, now)
 	g.juice.gainLevel = 0 // other points (a bonus, a star) are plain
-	return g.rightMoment(thinking, luck, record)
+	return g.rightMoment(thinking, luck, news)
 }
 
 // sayRight says the lead, which flashes with its sparks (leadLooks).
@@ -126,9 +126,9 @@ func (g *Game) soundRight(named bool, now float64) {
 }
 
 // rightMoment is what the game knows of a right answer when its lead is
-// picked: record is what gainQuiet had to say of its points.
+// picked: news is what its points had to tell of the record.
 func (g *Game) rightMoment(thinking float64, luck praise.Luck,
-	record string) praise.Moment {
+	news praise.News) praise.Moment {
 	shape := g.lesson.Choices[g.q.choice]
 	// the rhyme of the interval heard, said before its name (nynorsk and
 	// bokmål only: in English it does not rhyme)
@@ -137,8 +137,8 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 		rhyme = voice.Rhymes[g.shapeOf(g.q.choice).Name]
 	}
 	return praise.Moment{
-		Record: record == "Ny rekord!",
-		Chase:  record == "Rekordjakt",
+		Record: news == praise.NewRecord,
+		Chase:  news == praise.RecordNear,
 		// counted before this answer, which record() adds after
 		Struggled:    g.struggledWith(shape),
 		GradeUp:      g.gradeUp(shape),

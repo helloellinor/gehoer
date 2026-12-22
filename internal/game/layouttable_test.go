@@ -240,7 +240,7 @@ func (tb *table) screen(name string, set func(g *Game),
 	g.Tongue = localization.Nynorsk
 	g.Progress.Stars = 137
 	set(g)
-	g.juice.score, g.juice.shown = 1240, 1240
+	g.juice.Score, g.juice.shown = 1240, 1240
 	// the band in its place at once: from so far off it does not slide
 	g.bandL, g.bandR = -1e4, -1e4
 	if g.Screen == commons.ScreenExercise {

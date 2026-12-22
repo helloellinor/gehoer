@@ -85,10 +85,10 @@ func weeklyTestTaken() string {
 			c = (c + 1) % 3 // the last one wrong
 		}
 		g.answer(c)
-		if i < 2 && (len(g.results) != 0 || g.juice.score != 0 ||
+		if i < 2 && (len(g.results) != 0 || g.juice.Score != 0 ||
 			g.Progress.GoalDone != goal) {
 			return fmt.Sprintf("told in the test: %v, %d points, "+
-				"goal %d → %d", g.results, g.juice.score, goal,
+				"goal %d → %d", g.results, g.juice.Score, goal,
 				g.Progress.GoalDone)
 		}
 	}
@@ -108,8 +108,8 @@ func weeklyTestTaken() string {
 		return fmt.Sprintf("goal %d → %d, want +2", goal,
 			g.Progress.GoalDone)
 	}
-	if g.juice.score != 2*praise.BasePoints {
-		return fmt.Sprintf("%d points, want %d", g.juice.score,
+	if g.juice.Score != 2*praise.BasePoints {
+		return fmt.Sprintf("%d points, want %d", g.juice.Score,
 			2*praise.BasePoints)
 	}
 	if g.weeklyTestDue() {

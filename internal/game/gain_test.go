@@ -50,7 +50,7 @@ func (c gainRun) check(t *testing.T) {
 	g := rightGame()
 	j := &g.juice
 	g.mode = c.mode
-	j.best, j.key = c.best, "key"
+	j.Best, j.key = c.best, "key"
 	if c.best > 0 {
 		g.Progress.Scores["key"] = c.best
 	}
@@ -77,12 +77,12 @@ func (c gainRun) check(t *testing.T) {
 			t.Errorf("gain %d: jolt at %v, %d sparks", i+1,
 				j.joltAt, len(j.sparks))
 		}
-		if j.score != sum || g.Progress.XP != sum {
+		if j.Score != sum || g.Progress.XP != sum {
 			t.Errorf("gain %d: %d points, %d in all; want %d",
-				i+1, j.score, g.Progress.XP, sum)
+				i+1, j.Score, g.Progress.XP, sum)
 		}
-		if j.record != (c.best > 0 && sum > c.best) {
-			t.Errorf("gain %d: record %v", i+1, j.record)
+		if j.Record != (c.best > 0 && sum > c.best) {
+			t.Errorf("gain %d: record %v", i+1, j.Record)
 		}
 	}
 	if got := g.Progress.Scores["key"]; got != c.kept {
