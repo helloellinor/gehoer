@@ -1,6 +1,6 @@
 // Package look is the ground every picture in Gehør stands on: the
-// colours and the theme, the build's flags, triangles drawn in one call,
-// and the baked pictures.
+// colours and the theme, the build's flags, and triangles drawn in one
+// call.
 package look
 
 import (

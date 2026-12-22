@@ -1,6 +1,7 @@
 package kit
 
 import (
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"image/color"
@@ -110,7 +111,7 @@ func (g *Kit) puffyLogo(size float32,
 	// where it lies, in canvas units, from the name's (x, baseline)
 	at := rl.NewRectangle(-dx/k, -dy/k, float32(W)/k, float32(H)/k)
 	px, W, H = halve(px, W, H)
-	tex := look.PixelTexture(W, H, px)
+	tex := bake.PixelTexture(W, H, px)
 	rl.SetTextureFilter(tex, rl.FilterBilinear) // drawn about pixel for pixel
 	rl.SetTextureWrap(tex, rl.WrapClamp)
 	p := puffed{tex: tex, at: at}

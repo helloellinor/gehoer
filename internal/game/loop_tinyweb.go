@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 	_ "unsafe"
 ) // for go:linkname (gcCount)
@@ -18,7 +19,7 @@ func loop(_ func() bool, frame func()) { frameNow = frame }
 //export gehoer_frame
 func gehoerFrame() {
 	look.Part("pictures")
-	look.RunLater() // pictures waiting to be made (baked.go)
+	bake.RunLater() // pictures waiting to be made
 	look.Part("frame")
 	if frameNow != nil {
 		frameNow()

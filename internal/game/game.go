@@ -5,6 +5,7 @@ package game
 import (
 	"time"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
@@ -328,7 +329,7 @@ func (g *Game) warmPictures() {
 		material.SugarKey{Colour: look.Right, Filled: true},
 		material.SugarKey{Colour: look.Wrong, Filled: true})
 	// they are worked out side by side, each on a thread of its own
-	// (bakedLater): wait here, under the loading picture, till all are
+	// (bake.Later): wait here, under the loading picture, till all are
 	for ready := false; !ready; {
 		ready = true
 		for _, k := range sugars {
@@ -337,7 +338,7 @@ func (g *Game) warmPictures() {
 			}
 		}
 		if !ready && !threads.Own {
-			look.RunLater() // one thread: they are made here
+			bake.RunLater() // one thread: they are made here
 		} else if !ready {
 			time.Sleep(5 * time.Millisecond)
 		}
