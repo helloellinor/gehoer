@@ -4,10 +4,11 @@ package main
 // and how much they have played.
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -62,8 +63,8 @@ type player struct {
 	LastPlayed time.Time
 }
 
-// listPlayers is every player, the one who played last first. answers
-// are those of all of them.
+// listPlayers is every player, the one who played last first, and those
+// who never did by name. answers are those of all of them.
 func (s *store) listPlayers(answers map[string][]answer) []player {
 	now := time.Now()
 	var out []player
@@ -72,8 +73,9 @@ func (s *store) listPlayers(answers map[string][]answer) []player {
 		p.count(answers[name])
 		out = append(out, p)
 	}
-	sort.Slice(out, func(i, j int) bool {
-		return out[i].LastPlayed.After(out[j].LastPlayed)
+	slices.SortFunc(out, func(a, b player) int {
+		return cmp.Or(b.LastPlayed.Compare(a.LastPlayed),
+			cmp.Compare(a.Name, b.Name))
 	})
 	return out
 }

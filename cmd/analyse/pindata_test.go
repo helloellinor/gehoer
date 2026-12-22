@@ -17,9 +17,8 @@ import (
 // The made-up players of TestPin: two who sent their logs from a Mac, an
 // account, two guests and a file that can't be read.
 //
-// No two counts in one list are the same. Lists sorted by count alone
-// give equal ones in any order, and the pages would then differ from one
-// reading to the next.
+// Some counts in a list are the same, on purpose: they must come in the
+// same order each time.
 
 const (
 	norway      = "Europe/Oslo"
@@ -152,13 +151,15 @@ func progress(streak int, last string) string {
 type mistake struct{ heard, chosen, times int }
 
 // mistakes are what each player mixes up, by kind: intervals, chords,
-// scales and scale steps. A player makes them n times over, so that no
-// two add up to the same for all players together either.
+// scales and scale steps. A player makes them n times over. More kinds
+// of chords than are shown are mixed up, and the last of them equally
+// often.
 var mistakes = [][]mistake{
 	{{7, 8, 11}, {8, 7, 10}, {10, 11, 9}, {4, 6, 8}, {6, 4, 6},
 		{5, 6, 5}, {0, 1, 4}, {2, 3, 3}, {9, 10, 2}, {1, 0, 1}},
-	{{0, 5, 4}, {1, 2, 3}, {4, 5, 2}, {6, 7, 1}},
-	{{4, 5, 5}, {2, 3, 3}, {1, 10, 1}},
+	{{0, 5, 4}, {1, 2, 3}, {4, 5, 2}, {6, 7, 1}, {6, 5, 1},
+		{0, 1, 1}, {8, 9, 1}, {10, 9, 1}, {3, 2, 1}, {9, 10, 1}},
+	{{4, 5, 5}, {2, 3, 3}, {1, 10, 1}, {1, 2, 1}},
 	{{6, 0, 2}, {3, 4, 1}},
 }
 
@@ -274,6 +275,9 @@ func sessions() map[string][]string {
 	for range 6 {
 		visit(12, "load_done=5000", "screen:something_new")
 	}
+	for range 6 { // as many
+		visit(12, "load_done=5000", "screen:settings")
+	}
 	for range 7 {
 		visit(20, "load_done=1", "screen:stats")
 	}
@@ -294,6 +298,7 @@ func visits() []string {
 	add(5, 3, "a", "mobil", "https://example.org/side?x=1")
 	add(5, 1, "b", "datamaskin", "")
 	add(1, 2, "a", "mobil", "example.com")
+	add(1, 1, "a", "mobil", "http://example.edu/x") // as many as .net
 	add(1, 1, "c", "nettbrett", "")
 	add(0, 1, "a", "mobil", "http://example.net")
 	add(0, 1, "b", "datamaskin", "")

@@ -9,8 +9,9 @@ package main
 // game chooses what to ask, and asks more for what goes wrong.
 
 import (
+	"cmp"
+	"maps"
 	"slices"
-	"sort"
 	"time"
 )
 
@@ -237,23 +238,25 @@ func (t *tally) kindList() []*kindStats {
 
 // commonMixUps names the wrong answers that were given most. They are
 // counts alone: a shape asked for often has more of them than one asked
-// for once, also when it is heard better.
+// for once, also when it is heard better. Those given equally often come
+// in the game's own order of the shapes, so the same ones are always
+// kept.
 func commonMixUps(kind int, wrong map[confusion]int) []mixUp {
+	pairs := slices.SortedFunc(maps.Keys(wrong),
+		func(a, b confusion) int {
+			return cmp.Or(cmp.Compare(wrong[b], wrong[a]),
+				cmp.Compare(a.heard, b.heard),
+				cmp.Compare(a.answered, b.answered))
+		})
 	var out []mixUp
-	for c, n := range wrong {
+	for _, c := range pairs[:min(len(pairs), mixUpsKept)] {
 		out = append(out, mixUp{
 			Heard:    shapeName(kind, c.heard),
 			Answered: shapeName(kind, c.answered),
-			Times:    n,
+			Times:    wrong[c],
 		})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Times != out[j].Times {
-			return out[i].Times > out[j].Times
-		}
-		return out[i].Heard < out[j].Heard
-	})
-	return out[:min(len(out), mixUpsKept)]
+	return out
 }
 
 // grid lays the wrong answers out with what was heard down the side and
