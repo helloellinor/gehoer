@@ -41,7 +41,7 @@ cp -R assets/stemme "$R/assets/"
 # (Sak 200)
 . scripts/baked.sh
 baked_copy "$R/assets/baked" || exit 1
-cp external/smufl/metadata/glyphnames.json external/smufl/metadata/ranges.json external/smufl/metadata/classes.json "$R/external/smufl/metadata/"
+cp external/smufl/metadata/glyphnames.json "$R/external/smufl/metadata/"
 
 # Icon: one 1024 px drawing, scaled to every size macOS asks for.
 ICONSET="build/Gehoer.iconset"

@@ -8,7 +8,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// playKey sounds the piano key p semitones above middle c.
+// playKey sounds the piano key p semitones above the lowest (pianoLow).
 func (g *Game) playKey(p int) { g.Player.Play(g.pianoLow() + p) }
 
 // pianoTap plays a key of the piano. In the bonus round the key is the

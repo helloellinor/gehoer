@@ -11,10 +11,11 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// DrawCutTag draws a bubble in r with word cut out of it, in size, and
-// puffs the whole as the name is (PuffPixels, the loading picture's
-// measures: a cushion 0.35 of a staff space deep, smoothed over 0.05 of
-// one; sp is the staff space). The picture is painted once, four times as
+// DrawCutTag draws a bubble of satin metal in r with word, in size, struck
+// down into it (material.Metal). Its edge is rounded off over 0.35 of a
+// staff space and smoothed over 0.05 of one, as the name's clef is
+// (puffyLogo), and the word lies 0.25 deep; sp is the staff space. The
+// picture is painted once, four times as
 // large as it is drawn, and kept.
 func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	const k = 4

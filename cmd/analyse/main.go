@@ -216,8 +216,8 @@ func tenar(l *Lager, adresse string) {
 	})
 
 	// GET /elev.json?spelar=@<kontoid>: det ein lærar ser um éin elev
-	// (lærarsida til Gehør; lagringa spør for læraren, ~/gehoer/cmd/
-	// lagring/klasse.go): kor mykje eleven har svara og når, kvar slag
+	// (lærarsida til Gehør; lagringa spør for læraren,
+	// cmd/server/classes.go): kor mykje eleven har svara og når, kvar slag
 	// med formene sine, og dei fem vanlegaste forvekslingane i kvar.
 	mux.HandleFunc("GET /elev.json", func(w http.ResponseWriter, r *http.Request) {
 		spelar := r.URL.Query().Get("spelar")
