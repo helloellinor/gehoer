@@ -326,6 +326,7 @@ The routes are listed at the top of `main.go` and `classes.go`.
                   brought in as it was, its names still Norwegian
     layouttool    the layout tool's window
     preview       draws every screen to a picture, with no window shown
+    previewcompare   compares two folders of those pictures (below)
     icon          the app's icon
     chipicons     the chips' glyphs and comparison sheets
     metalcompare  metal by the CPU beside metal by the graphics card
@@ -334,6 +335,36 @@ The routes are listed at the top of `main.go` and `classes.go`.
                   opens the web build as an iPhone 8 and times it
                   (docs/speed.jsonl)
     fetchraylib, irfix, webpage   parts of the browser build (above)
+
+## Proving that a refactor changed nothing on screen
+
+`cmd/preview` gives the same pictures, byte for byte, each time it is
+run on the same code. So draw the screens before the change and after
+it, and compare. Before:
+
+    mkdir -p build/before build/after
+    go run ./cmd/preview build/before mac
+    go run -tags touch ./cmd/preview build/before
+    go run -tags touch ./cmd/preview build/before upright
+
+After the change, the same three into `build/after`, and then
+
+    go run ./cmd/previewcompare build/before build/after
+
+It says of each screen that it is identical, or how many pixels differ
+and where, and fails if any does. The three layouts have names of
+their own, so one folder holds them all.
+
+- Take both sets on the same Mac and display, with the same fonts and
+  the same `assets/baked`.
+- The questions come from one row of random numbers. A change that
+  draws one more or one less changes every question after it.
+- It proves only the screens and states cmd/preview draws. Sound,
+  input and what moves are not in it.
+
+A new screen must take its time from `look.Seconds` and `drill.Now`,
+and its worked-out pictures from `look.BakedLater`: cmd/preview holds
+those still (`look.WaitForPictures`), and nothing else.
 
 ## The texts the player sees
 

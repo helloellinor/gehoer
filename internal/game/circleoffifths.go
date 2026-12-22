@@ -291,6 +291,10 @@ func (g *Game) PreviewGroup(i int) {
 // PreviewCircle opens the last circle lesson (the key moving), asked;
 // answered, a wrong answer.
 func (g *Game) PreviewCircle(answered bool) {
+	// the staff's band in its place at once, not on its way from where
+	// the screen drawn before left it: from this far off it does not
+	// slide (drawStaff)
+	g.bandL, g.bandR = -1e4, -1e4
 	for p, prog := range g.Programs {
 		if prog.Circle {
 			g.startLesson(p, len(prog.Lessons)-1)

@@ -17,8 +17,7 @@ package main
 
 import (
 	"encoding/json"
-	"errors"
-	"io/fs"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -38,13 +37,14 @@ func (s *server) repairFile(accountID string) string {
 }
 
 // repairOrder is the day of the broken streak the account's teacher has
-// ordered repaired, "" when none.
-func (s *server) repairOrder(accountID string) string {
+// ordered repaired, "" when none; err when there is one that can't be
+// read.
+func (s *server) repairOrder(accountID string) (string, error) {
 	data, err := os.ReadFile(s.repairFile(accountID))
-	if err != nil {
-		return ""
+	if isFault(err) {
+		return "", err
 	}
-	return strings.TrimSpace(string(data))
+	return strings.TrimSpace(string(data)), nil
 }
 
 // brokenIn reads the broken streak from an uploaded document.
@@ -62,16 +62,22 @@ func brokenIn(document []byte) brokenStreak {
 
 // repairReply is the order to send back after the account uploaded
 // document, "" when there is none; an order the upload shows done or
-// out of date is dropped.
+// out of date is dropped. The progress is kept by then, so trouble with
+// the order is logged and no more.
 func (s *server) repairReply(accountID string, document []byte) string {
-	order := s.repairOrder(accountID)
+	order, err := s.repairOrder(accountID)
+	if err != nil {
+		log.Printf("could not read a repair order: %v", cause(err))
+	}
 	if order == "" {
 		return ""
 	}
 	if b := brokenIn(document); b.Days > 0 && b.Last == order {
 		return order
 	}
-	os.Remove(s.repairFile(accountID))
+	if err := s.remove(s.repairFile(accountID)); isFault(err) {
+		log.Printf("could not delete a repair order: %v", cause(err))
+	}
 	return ""
 }
 
@@ -96,8 +102,7 @@ func (s *server) orderRepair(w http.ResponseWriter, r *http.Request,
 	// no progress uploaded yet is no broken streak; a file that is there
 	// but can't be read is the server's trouble
 	data, err := os.ReadFile(s.progressFile(in.Pupil))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		http.Error(w, "could not read", http.StatusInternalServerError)
+	if failedRead(w, "a pupil's progress", err) {
 		return
 	}
 	b := brokenIn(data)
