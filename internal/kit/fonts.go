@@ -167,12 +167,6 @@ func (g *Kit) GehorAbove(size float32) float32 {
 	return (1 + ClefAbove) * g.GehorSpace(size)
 }
 
-// DrawGehor writes the name with a G clef for its G, on the baseline base.
-// The clef is sized and placed by its own staff: the E line lies on the
-// baseline and the H line on the top of the «e», so its curl is exactly
-// the height of the small letters beside it; its tail hangs below. Between
-// the clef's ink and the «e»'s is the same distance as between the ink of
-// any two letters.
 // DrawGehorStaff draws the staff the name's clef sits on, across within,
 // following its round corners c:
 // five lines a clef's space apart, the E line on the letters' baseline.
@@ -294,6 +288,12 @@ func (g *Kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 // like the bar of the day's goal, is drawn as thin.
 func (g *Kit) StaffThick() float32 { return max(1, g.GehorSpace(GehorSize())*0.16) }
 
+// DrawGehor writes the name with a G clef for its G, on the baseline base.
+// The clef is sized and placed by its own staff: the E line lies on the
+// baseline and the H line on the top of the «e», so its curl is exactly
+// the height of the small letters beside it; its tail hangs below. Between
+// the clef's ink and the «e»'s is the same distance as between the ink of
+// any two letters.
 func (g *Kit) DrawGehor(x, base, size float32, color rl.Color) {
 	if g.ClefFont.Texture.ID == 0 || g.LogoFont.Texture.ID == 0 {
 		g.Title("Gehør", x, base-size*look.TextScale()*0.8, size, color)

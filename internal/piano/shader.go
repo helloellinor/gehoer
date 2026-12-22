@@ -88,7 +88,7 @@ var Eye rl.Vector3
 
 // How the case is drawn, set before the piano is (pianoFragNew's
 // uMode): 0 worked out, 1 the case alone, to be kept, 2 fetched from
-// the kept picture pianoBake, which is pianoSize pixels.
+// the kept picture Bake, which is Size pixels.
 var (
 	Mode float32
 	Bake rl.Texture2D

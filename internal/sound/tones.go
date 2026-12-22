@@ -36,9 +36,9 @@ var (
 	found   = map[int][2]float64{}
 )
 
-// find is the recording nearest the tone, at most a semitone and a half
-// away, and how much faster to play it to tune it to the tone. Without
-// one, the key is minus the tone: a synthesised tone, played as it is.
+// find is the recording nearest the tone, at most two semitones away, and
+// how much faster to play it to tune it to the tone. Without one, the key
+// is minus the tone: a synthesised tone, played as it is.
 func find(midi int) (key int, ratio float64) {
 	foundMu.Lock()
 	defer foundMu.Unlock()

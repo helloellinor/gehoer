@@ -168,10 +168,10 @@ func blur(v []float64, w, h, r int) []float64 {
 }
 
 // PuffPixels blows up ink, given as its coverage, w × h, like the sugar:
-// a round cushion over each stroke, as deep as depth at most, lit from the
-// top left. In black it becomes glossy, like liquorice: every stroke gets
-// its own shine along its lit side; the dark theme's grey is shaded both
-// ways, as the sugar is.
+// a round cushion over each stroke, as high as the stroke is wide (depth
+// is not used), lit from the top left. In black it becomes glossy, like
+// liquorice: every stroke gets its own shine along its lit side; the dark
+// theme's grey is shaded both ways, as the sugar is.
 func PuffPixels(cover []float64, W, H int, depth float64, smooth int, ink rl.Color) []color.RGBA {
 	n := W * H
 	mask := make([]bool, n)

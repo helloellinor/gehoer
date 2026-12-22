@@ -10,10 +10,13 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// bonus is the extra round after a right interval answer: the second tone
-// stays hidden until its Norwegian name is typed. The right name is taken the
-// moment it is typed, a wrong letter ends the round; Return only skips. A right name earns a star
-// only if it is typed before the time is out.
+// bonus is the extra round after a right answer to an interval or an
+// inverted chord: one tone stays hidden (hiddenTone) until it is named,
+// in the language shown, by typing its name or by playing its key. The
+// right name is taken the moment it is typed. A letter that leads away
+// from it ends the round, and so does the clock; one that begins no
+// note's name is not taken. Neste, or Return, skips the round. The star
+// is won only by the right name in time.
 type bonus struct {
 	state   int
 	names   []string // accepted spellings, the usual one first

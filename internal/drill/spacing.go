@@ -14,7 +14,8 @@ package drill
 // answer, RT the thinking time of a right one. The highest priority is
 // asked next. A missed interval comes back after D questions, never at
 // once (its answer must leave working memory first); a right one comes
-// back the later the quicker it was answered. When nothing has a
+// back the later the quicker it was answered, and never for this if it was
+// quicker than r: its priority stays under 0 (Learnt). When nothing has a
 // priority above 0, the game picks as before (pickWeighted).
 //
 // The papers write «Log» without a base; ln is used here.

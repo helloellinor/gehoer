@@ -30,8 +30,8 @@ type keySigQ struct {
 	minor  bool // the minor key of that place is asked
 	toSign bool // the name is shown, the signs are asked
 	shown  bool // answered: the truth is shown
-	chosen int  // the place answered, and its ring (chosenMinor)
-	chMin  bool
+	chosen int  // the place answered
+	chMin  bool // and its ring: the minor keys'
 }
 
 // startKeySig opens lesson n and asks the first question.
@@ -108,9 +108,9 @@ type timedTone struct {
 	midi int
 }
 
-// playLater queues a tone delay seconds from now. PlayIn plays at
-// once on the Mac (sound.Ahead is 0), so the screens of their own
-// pump the queue each frame (pumpLater).
+// playLater queues a tone delay seconds from now. The player's own
+// PlayIn does not wait: it plays at once, in every build (sound.Ahead is
+// 0). So the screens that use this pump the queue each frame (pumpLater).
 func (g *Game) playLater(midi int, delay float64) {
 	g.Player.Load(midi)
 	g.later = append(g.later, timedTone{look.Seconds() + delay, midi})

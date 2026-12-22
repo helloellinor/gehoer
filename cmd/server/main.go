@@ -116,7 +116,7 @@ type server struct {
 	hits       map[string][]time.Time // writes by address, the last minute
 	challenges map[string]time.Time   // challenges handed out, by when they lapse
 	// analyse is where Gehørsanalyse answers, for a class's teacher
-	// (klasse.go); "": not asked
+	// (classes.go); "": not asked
 	analyse string
 	// remove deletes a file: os.Remove, but for a test of what is
 	// answered when it fails

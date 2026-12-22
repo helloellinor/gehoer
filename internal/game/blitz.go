@@ -41,7 +41,9 @@ func inHeadStart(level, best int) bool {
 }
 
 // blitzLadder is the order the intervals come in, one step per level, as in
-// the interval program. After all twelve, downwards and together follow.
+// the interval program: two at level 1 and one more at each level after,
+// so all twelve are in from level 11. Downwards and together come long
+// before that (blitzStyle).
 var blitzLadder = [][]int{
 	{drill.R5, drill.R8}, {drill.S3}, {drill.R4}, {drill.V3}, {drill.S2}, {drill.V2}, {drill.TT}, {drill.S6}, {drill.V6}, {drill.S7}, {drill.V7},
 }
@@ -90,9 +92,9 @@ const (
 	blitzTogetherFrom = 3 // level 4: one in five sounds together
 )
 
-// blitzStyle is how the tones go at a level: upwards at the first, then
-// every other downwards, then one in five together; with all twelve
-// intervals in, a third of each.
+// blitzStyle is how the tones go at a level (from 0): upwards at the first,
+// then every other downwards, then one in five together. From level 13,
+// two levels after the last interval came, a third of each.
 func blitzStyle(level, asked int) drill.Style {
 	switch {
 	case level > len(blitzLadder):

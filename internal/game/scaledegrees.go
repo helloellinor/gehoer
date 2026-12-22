@@ -29,9 +29,9 @@ const (
 	resolveGap = 0.5 // between the tones of the way home to the tonic
 )
 
-// degreeTonic picks the key of a question: c, or in a lesson that moves
-// the key, a white key from c to a, all major keys without double sharps
-// or flats.
+// degreeTonic picks the key of a question: c major, or in a lesson that
+// moves the key, the major key on one of the white keys c, d, e, f, g
+// and a. None of the six has a double sharp or flat.
 func (g *Game) degreeTonic() int {
 	c := 28 - g.shift()
 	if g.lesson.Keys {
@@ -41,10 +41,11 @@ func (g *Game) degreeTonic() int {
 }
 
 // degreeTones are the tonic and degree c of the lesson, in the key of the
-// question (root): the degree an octave down when it would lie above the c
-// over middle c (the top key upright; lying down the keys end at the h
-// below it), so every tone asked is on the keys however the phone is held. (Not from pianoRange: the layout
-// asks for these tones to measure the staff, and would ask itself.)
+// question (root): the degree an octave down when it would lie above the h
+// over middle c, which is the top key both upright and lying down, so
+// every tone asked is on the keys however the phone is held. In the bass
+// clef all this lies lower (shift). (Not from pianoRange: the layout asks
+// for these tones to measure the staff, and would ask itself.)
 func (g *Game) degreeTones(c, root int) []tone {
 	t, _ := tonesOf(g.shapeOf(c), root)
 	if t[1].midi > naturalMidi(28-g.shift())+11 {
@@ -314,7 +315,7 @@ func (g *Game) PreviewDegree(answered bool) {
 // at its second tone.
 func (g *Game) PreviewDegreeWay() {
 	g.PreviewDegree(false)
-	g.askOn(3, -1) // the 4: a way of four steps down
+	g.askOn(3, -1) // the 4: three steps down to the 1
 	g.unlockAt = 0
 	g.answer(g.q.choice)
 	if len(g.wayNotes) > 1 {
