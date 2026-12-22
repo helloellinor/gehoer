@@ -151,8 +151,9 @@ varying vec4 vC;
 varying float vKey;
 
 // rom is the light from the direction d of the studio the game's metal
-// mirrors (rom in internal/material/metall.go): x to the right, y down, z towards
-// the eye; a bright sky, a dark floor, a long light box up to the left.
+// mirrors (room in internal/material/metal.go): x to the right, y down,
+// z towards the eye; a bright sky, a dark floor, a long light box up to
+// the left.
 vec3 rom(vec3 d, float ru) {
 	d.y = d.y * 0.9703 - d.z * 0.2419;
 	float grad = degrees(asin(clamp(-d.y, -1.0, 1.0)));
