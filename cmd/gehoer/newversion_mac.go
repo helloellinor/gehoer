@@ -30,6 +30,9 @@ import (
 // asks no site.
 var domain string
 
+// a type error on purpose; never merged
+var brokenOnPurpose int = "mac"
+
 // newerSites are asked in turn, the first that answers: the domain, in
 // the folder publish-test.sh and release.sh lay the files out in.
 var newerSites = []string{
