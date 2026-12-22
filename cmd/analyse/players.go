@@ -25,6 +25,22 @@ type progress struct {
 	Freezes int `json:"freezes"`
 }
 
+// readProgress reads it. One that is missing or broken, or has a number
+// no one can have won, says nothing: then nothing is won.
+func readProgress(data []byte) progress {
+	var p progress
+	if json.Unmarshal(data, &p) != nil {
+		return progress{}
+	}
+	for _, n := range []int{p.Stars, p.XP, p.BestLevel, p.StreakDays,
+		p.Freezes} {
+		if n < 0 || n > 1e9 {
+			return progress{}
+		}
+	}
+	return p
+}
+
 // player is one line in the list.
 type player struct {
 	Name      string // as in the addresses: ola, @<id> or ~<id>
@@ -76,8 +92,7 @@ func (s *store) player(name string, now time.Time) player {
 		p.Guest = true
 	}
 
-	var won progress
-	_ = json.Unmarshal(saved, &won) // missing or broken: none won
+	won := readProgress(saved)
 	p.Streak, p.StreakDays = liveStreak(won, now), won.StreakDays
 	p.Stars, p.XP, p.Level = won.Stars, won.XP, won.BestLevel
 	return p
@@ -121,13 +136,19 @@ func liveStreak(p progress, now time.Time) int {
 }
 
 // shownName is what the page calls a player: the name they have chosen,
-// which is in their document, or else shortName.
+// which is in their document, or else shortName. A guest can send a name
+// of any length, so only the start of a long one is shown.
 func shownName(name string, d document) string {
-	if d.Name != "" {
-		return d.Name
+	if d.Name == "" {
+		return shortName(name)
 	}
-	return shortName(name)
+	if letters := []rune(d.Name); len(letters) > longestName {
+		return string(letters[:longestName]) + "…"
+	}
+	return d.Name
 }
+
+const longestName = 40
 
 // shortName is the start of an account's or a guest's long id. A local
 // player's name is short already.
