@@ -363,8 +363,9 @@ The routes are listed at the top of `main.go` and `classes.go`.
     metalcompare  metal by the CPU beside metal by the graphics card
     voicelines, pronounce   the voice's lines and how they are said
     devtools      drives the game in a browser, to test; -iphone8
-                  opens the web build as an iPhone 8 and times it
-                  (docs/speed.jsonl)
+                  opens the web build as an iPhone 8, walks through its
+                  screens by touch and times them (docs/speed.jsonl);
+                  scripts/speed-diff.sh compares two commits (below)
     fetchraylib, irfix, webpage   parts of the browser build (above)
 
 ## Proving that only comments or folding changed
@@ -435,6 +436,55 @@ A new screen must take its time from `look.Seconds` and `drill.Now`,
 the pointer from `look.Pointer` (as `look.MousePos` does), and its
 worked-out pictures from `look.BakedLater`: those are what cmd/preview
 holds still.
+
+## Proving that a change made nothing slower
+
+    scripts/speed-diff.sh origin/main
+
+builds the page a phone gets (TinyGo, for fingers, with threads) with
+the code of the commit named and with the code as it stands here, and
+times both as an iPhone 8 in a headless, muted Chrome
+(`cmd/devtools/against.go`). It walks by touch through home, the
+statistics, a lesson's question while it sounds and a piano key goes
+down, the two seconds after a right answer, and Spel, held upright and
+lying down (`cmd/devtools/walk.go`). Exit 0: nothing is slower by more
+than the noise. Exit 1: something is, and it is named. The timing takes
+some four minutes, and eight when something seems slower.
+
+With both built already, or to time one build alone:
+
+    go run ./cmd/devtools -iphone8 -against <base's folder> <folder>
+    go run ./cmd/devtools -iphone8 <folder>
+
+- Of each screen it tells the mean, the 95th percentile and the worst
+  frame, from the second visit on, and beside them the worst frame of
+  the first visit, when pictures are made and sounds unpacked.
+- The two builds take turns, three loads each. The slowest third is left
+  out: whatever else the machine is at makes a load slower, never
+  faster. Something is slower when every load left of the new build took
+  longer than every one left of the base, and the middle ones differ by
+  more than the noise, and by at least a tenth and 0.06 ms in the mean
+  (a quarter in the others, which hang on a few frames). When something
+  seems slower, or the loads differ much, three more of each are timed,
+  and all six are judged.
+- It also prints how much loads of the same build differ, and the
+  machine's load. When the noise in the mean is still over a fifth, it
+  says that it cannot tell, and exits 2.
+- The page is kept awake between the frames. The game's work in a frame
+  is so light that a quiet Mac turned its clock down for it, and the
+  same frames took from two to five times as long.
+- Only the page's own work in a frame is timed. What the graphics card
+  does with it is not seen: a heavier shader does not show here.
+- It tells how often the game collected its memory, and how long the
+  frames took that this fell in. A build from before 0e8e40f may be
+  slow there by chance: a pointer the loading left on the stack could
+  keep a dead table alive, read through every time, some 20 ms. If a
+  base shows that, put `wipe_stack` (glue.c) in it and compare again.
+- The game is not changed for this. The page's random numbers, clock,
+  language and theme are set from outside, and the walk knows where it
+  is by what the game tells the funnel (`internal/funnel`). The buttons'
+  places are written in `walk.go`: when a button moves, the walk stops
+  and says so.
 
 ## The texts the player sees
 
