@@ -128,6 +128,12 @@ type laterPicture struct {
 	done bool
 }
 
+// WaitForPictures makes BakedLater work a picture out at once and hold
+// the frame till it is done. The game never sets it; cmd/preview does:
+// how far a thread has come when a frame is drawn hangs on how busy the
+// machine is, and with it whether the buttons have their shade.
+var WaitForPictures = false
+
 // BakedLater is baked without ever holding the game up (Sak 204): a
 // baked file is read at once, but a picture to be worked out is
 // worked out on a thread of its own, and nil is given till it is
@@ -137,8 +143,8 @@ type laterPicture struct {
 func BakedLater(name string, w, h int,
 	build func() []color.RGBA) []color.RGBA {
 	key := fmt.Sprintf("%s-%s-%dx%d", name, BakeMark(), w, h)
-	if bakeDir != "" || runtime.GOOS == "js" {
-		return Baked(name, w, h, build) // one thread: at once
+	if WaitForPictures || bakeDir != "" || runtime.GOOS == "js" {
+		return Baked(name, w, h, build) // at once
 	}
 	if bakedList == nil {
 		readBakedList()
