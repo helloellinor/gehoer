@@ -362,6 +362,18 @@ after side by side in `build/preview-diff/side-by-side`.
 - It proves only the screens and states in `cmd/preview/shots.go`.
   Sound, input and what moves are not in it.
 
+What the player hears, and when, is proved by the golden trace: every
+tone, spoken word and other sound of each kind of question, and what is
+saved, written down as text and compared with
+`internal/game/testdata/trace.golden`.
+
+    go test ./internal/game -run TestTrace
+    go test -tags touch ./internal/game -run TestTrace
+
+It needs the display awake too. CI runs both on a virtual screen. The
+top of `internal/game/trace_test.go` tells how to read a difference and
+when to write the file again.
+
 A new screen must take its time from `look.Seconds` and `drill.Now`,
 the pointer from `look.Pointer` (as `look.MousePos` does), and its
 worked-out pictures from `look.BakedLater`: those are what cmd/preview
