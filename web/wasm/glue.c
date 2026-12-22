@@ -9,6 +9,7 @@
 #include <dirent.h>
 #include <emscripten.h>
 #include <emscripten/heap.h>
+#include "random.h"
 #include "raylib.h"
 
 // The Go heap, a piece of its own (web/wasm/heap.sed moves TinyGo's
@@ -61,9 +62,7 @@ int errno; // WASI's error number, read by Go's os after a call
 // WASI's way to close a folder; Go reads folders through C here
 // (internal/files/cfs_tinyweb.go), so it is never called
 int fdclosedir(void *d) { return 0; }
-uint32_t arc4random(void) {
-	return (uint32_t)(emscripten_random() * 4294967295.0);
-}
+uint32_t arc4random(void) { return random_bits(); }
 
 // Go, made ready as a library: never ended (-buildmode=c-shared)
 void _initialize(void);
