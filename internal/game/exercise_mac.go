@@ -272,7 +272,7 @@ func (g *Game) macStatus(now float64) []macItem {
 		}})
 	}
 	// the score: the note, whose flags are the combo, the number rolling up
-	best := fmt.Sprint(max(g.juice.score, 0))
+	best := fmt.Sprint(max(g.juice.Score, 0))
 	sw := 2*r + 12 + g.WidthIn(g.DigitFont, best, macDigits)
 	// room for the box kept always, so nothing moves when it comes
 	const padX, padY = 12, 3 // no higher than the row

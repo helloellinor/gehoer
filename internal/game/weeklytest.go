@@ -75,7 +75,7 @@ func (g *Game) startWeeklyTest() {
 	g.reviewTotal = len(shapes)
 	// its own record, so a test does not set gjentaking's
 	g.juice.key = "weeklyTest"
-	g.juice.best = g.Progress.Scores[g.juice.key]
+	g.juice.Best = g.Progress.Scores[g.juice.key]
 	g.askWeeklyTest()
 }
 

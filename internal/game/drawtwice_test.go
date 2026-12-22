@@ -119,7 +119,7 @@ var scenes = []scene{
 func newRank(g *Game) {
 	g.PreviewGame()
 	g.juice.xpStart, g.Progress.XP = 0, 5000
-	g.juice.record = false // its own sparks would mix with the rank's
+	g.juice.Record = false // its own sparks would mix with the rank's
 	g.blitz.lives = 0
 	g.blitzNext()
 }

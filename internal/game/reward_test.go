@@ -90,7 +90,7 @@ func TestOnRight(t *testing.T) {
 	blitzBest := func(best, score int) func(g *Game) {
 		return func(g *Game) {
 			g.mode = modeBlitz
-			g.juice.best, g.juice.score = best, score
+			g.juice.Best, g.juice.Score = best, score
 		}
 	}
 	rhyme := func(st *voice.Style) { st.Color = look.Right }
@@ -233,12 +233,12 @@ func TestOnRight(t *testing.T) {
 				c.set(g)
 			}
 			g.unlockAt = now - c.thinking
-			score := g.juice.score
+			score := g.juice.Score
 			luckDraw = func() float64 { return c.draw }
 
 			g.onRight(g.q.choice, now)
 
-			if got := g.juice.score - score; got != c.points {
+			if got := g.juice.Score - score; got != c.points {
 				t.Errorf("points %d, want %d", got, c.points)
 			}
 			if n := len(g.juice.pops); n != 1 {

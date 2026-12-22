@@ -19,8 +19,6 @@ import (
 // practice and repetition keep their own record.
 
 const (
-	// a record is cheered only when the one beaten was at least this
-	recordWorth = 200
 	// seconds a right answer shows before the next question
 	advanceRight = 0.5
 	advanceTone  = 1.2 // the same, after a wrong name of the hidden tone
@@ -65,14 +63,12 @@ type spark struct {
 }
 
 type juice struct {
+	praise.Run // the score, and the record it is to beat
 	// the centre of the last flash, where its sparks fly from
 	flashCentre rl.Vector2
-	score       int
-	shown       float32 // the score as drawn, rolling up to score
-	best        int     // the record when the run began
+	shown       float32 // the score as drawn, rolling up to Score
 	key         string  // where the record is kept
 	xpStart     int     // the total points when the run began
-	record      bool    // the record was beaten in this run
 	// when points were last added: the score chip swells
 	gainAt  float64
 	rightAt float64 // when the last answer was right: its button swells
@@ -119,30 +115,28 @@ func (g *Game) scoreKey() string {
 // startRun clears the score for a new lesson or session.
 func (g *Game) startRun() {
 	key := g.scoreKey()
-	g.juice = juice{key: key, best: g.Progress.Scores[key],
-		xpStart: g.Progress.XP}
+	g.juice = juice{Run: praise.Run{Best: g.Progress.Scores[key]},
+		key: key, xpStart: g.Progress.XP}
 	g.board = board{}
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
 	g.weeklyTest = weeklyTest{}
 }
 
-// gain adds points, shows them rising from (x, y), and keeps the record.
+// gain adds points, shows them rising from (x, y), keeps the record, and
+// says what there is to say of it.
 func (g *Game) gain(points int, x, y float32, now float64) {
-	if line, onStart := g.gainQuiet(points, x, y, now); line != "" {
-		st := voice.Style{Color: look.Star, Size: 40, Down: 70}
-		if line == "Ny rekord!" {
-			// Jackpot's mood: every colour, and the picture jumps
-			st.Size, st.Level = 56, 4
-			was := onStart
-			onStart = func() {
-				g.juice.joltAt = look.Seconds()
-				if was != nil {
-					was()
-				}
-			}
-		}
-		g.speak(line, st, onStart)
+	st := voice.Style{Color: look.Star, Size: 40, Down: 70}
+	switch g.gainQuiet(points, x, y, now) {
+	case praise.NewRecord:
+		// Jackpot's mood: every colour, and the picture jumps
+		st.Size, st.Level = 56, 4
+		g.speak("Ny rekord!", st, func() {
+			g.juice.joltAt = look.Seconds()
+			g.recordSparks()
+		})
+	case praise.RecordNear:
+		g.speak("Rekordjakt", st)
 	}
 }
 
@@ -156,11 +150,11 @@ func (g *Game) recordSparks() {
 }
 
 // gainQuiet adds points as gain does, but leaves it to the caller to say
-// what is to be said of them: «Ny rekord!» or «Rekordjakt», or "".
+// what they have to tell of the record.
 func (g *Game) gainQuiet(points int, x, y float32,
-	now float64) (line string, onStart func()) {
+	now float64) praise.News {
 	j := &g.juice
-	j.score += points
+	news := j.Gain(points, g.mode == modeBlitz)
 	j.gainAt = now
 	g.Progress.XP += points
 	// the points rise in the mood of their luck (set by onRight)
@@ -169,24 +163,10 @@ func (g *Game) gainQuiet(points int, x, y float32,
 	j.pops = append(j.pops, popup{text: fmt.Sprintf("+%d", points),
 		x: x, y: y, at: now, size: moodSize(lv),
 		color: moodInk(lv, 0, 0), level: lv})
-	if j.score > j.best && j.best > 0 && !j.record {
-		j.record = true
-		// said only in the game, and only over a record worth the
-		// name: in a lesson, or over a short first try, one answer
-		// would break it
-		if g.mode == modeBlitz && j.best >= recordWorth {
-			line, onStart = "Ny rekord!", g.recordSparks
-		}
-	}
-	if !j.record && j.best > 0 && g.mode == modeBlitz && !g.blitz.chased &&
-		j.score*100 >= j.best*85 {
-		g.blitz.chased = true
-		line, onStart = "Rekordjakt", nil
-	}
-	if !g.Progress.RecordScore(j.key, j.score) {
+	if !g.Progress.RecordScore(j.key, j.Score) {
 		g.Progress.Save()
 	}
-	return
+	return news
 }
 
 // buttonCentre is the middle of an answer button.

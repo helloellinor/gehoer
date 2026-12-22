@@ -46,7 +46,7 @@ func (g *Game) endRun(s commons.Screen) {
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.Screen = s
-	if g.juice.record {
+	if g.juice.Record {
 		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 		g.burst(look.ScreenWidth/2, 300, 36, gold, g.board.at+0.6)
 	}
@@ -143,7 +143,7 @@ func (g *Game) boardLines() []string {
 		}
 		return []string{"Ein gong til?"}
 	}
-	if g.juice.record {
+	if g.juice.Record {
 		return []string{"Ein gong til?"}
 	}
 	return []string{"Godt forsøk!", "Ein gong til?"}
@@ -205,8 +205,6 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 	l := g.boardLayoutNow()
 	panel, scoreSize, barW := l.panel, l.scoreSize, l.barW
 
-	near := !j.record && j.best > 0 && j.best-j.score > 0 &&
-		(j.best-j.score)*5 <= j.best
 	const pr = control.PanelRound
 	pc := look.Corners{pr, pr, pr, pr}
 	look.DrawShape(panel, pc, look.ButtonFill)
@@ -219,13 +217,13 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 	// the score counts up from nothing, quickly
 	t := min(1, since/0.9)
 	ease := 1 - math.Pow(1-t, 3)
-	shown := fmt.Sprint(int(float64(j.score)*ease + 0.5))
+	shown := fmt.Sprint(int(float64(j.Score)*ease + 0.5))
 	size := scoreSize
-	if j.record && t >= 1 {
+	if j.Record && t >= 1 {
 		size *= swell(since-0.9, 0.12)
 	}
 	color := look.Ink
-	if j.record {
+	if j.Record {
 		color = look.Star
 	}
 	w := rl.MeasureTextEx(g.BigFont, shown, size, 0).X
@@ -234,20 +232,20 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 	// the record, up and to the right of the score, its top on the
 	// score's: placed by the score's full width, so it stands still as
 	// it counts
-	full := rl.MeasureTextEx(g.BigFont, fmt.Sprint(j.score), scoreSize, 0)
+	full := rl.MeasureTextEx(g.BigFont, fmt.Sprint(j.Score), scoreSize, 0)
 	ex := cx + full.X/2 + 16
 	switch {
-	case j.record && since > 0.6:
+	case j.Record && since > 0.6:
 		// in two lines, so it keeps inside the box
 		sw := swell(since-0.6, 0.2)
 		g.Title("Ny", ex, y+4, 20*sw, look.Star)
 		g.Title("rekord!", ex, y+4+24*ts, 20*sw, look.Star)
-	case near:
-		g.Text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Wrong)
-		g.Text(fmt.Sprintf("berre %d unna", j.best-j.score), ex,
+	case j.NearlyBeaten():
+		g.Text(fmt.Sprintf("rekord %d", j.Best), ex, y, 22, look.Wrong)
+		g.Text(fmt.Sprintf("berre %d unna", j.Left()), ex,
 			y+26*ts, 18, look.Wrong)
-	case !j.record && j.best > 0:
-		g.Text(fmt.Sprintf("rekord %d", j.best), ex, y, 22, look.Muted)
+	case !j.Record && j.Best > 0:
+		g.Text(fmt.Sprintf("rekord %d", j.Best), ex, y, 22, look.Muted)
 	}
 
 	// the run's numbers side by side, each its name under it
