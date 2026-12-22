@@ -63,8 +63,12 @@ func (s shares) rows(order ...string) []row {
 	return out
 }
 
+// rowsKept is how many different names a list of counts shows.
+const rowsKept = 20
+
 // mostFirst makes rows of plain counts, the largest first. Equal ones
-// come in no fixed order.
+// come in no fixed order. What is past rowsKept is one row together: the
+// names come from outside, and there is no end to how many can be made.
 func mostFirst(counts map[string]int) []row {
 	var out []row
 	for name, n := range counts {
@@ -73,7 +77,14 @@ func mostFirst(counts map[string]int) []row {
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].Share.All > out[j].Share.All
 	})
-	return out
+	if len(out) <= rowsKept {
+		return out
+	}
+	rest := 0
+	for _, r := range out[rowsKept:] {
+		rest += r.Share.All
+	}
+	return append(out[:rowsKept], row{"andre", share{All: rest}})
 }
 
 func sortedKeys[V any](m map[string]V) []string {

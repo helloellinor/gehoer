@@ -181,7 +181,9 @@ func firstLines(entry string) (lines, rest string) {
 	}
 	lines, err := unpack(one)
 	if err != nil {
-		LogDamaged(one, err)
+		var damaged Damaged
+		damaged.Add(one, err)
+		damaged.Log()
 	}
 	return lines, rest
 }

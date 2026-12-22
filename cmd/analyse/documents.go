@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -27,6 +28,10 @@ var documentFolders = map[string]string{
 	accountMark: "framgang",
 	guestMark:   "gjester",
 }
+
+// documentID is what an account's or a guest's id can be. It is a file's
+// name as well, so it can't lead out of the folder.
+var documentID = regexp.MustCompile(`^[A-Za-z0-9_-]{1,200}$`)
 
 // document is what the server keeps of an account or a guest.
 type document struct {
@@ -58,7 +63,8 @@ func (s *store) marked(mark string) []string {
 		filepath.Join(s.server, documentFolders[mark]))
 	var out []string
 	for _, e := range entries {
-		if id, ok := strings.CutSuffix(e.Name(), ".json"); ok {
+		id, ok := strings.CutSuffix(e.Name(), ".json")
+		if ok && documentID.MatchString(id) {
 			out = append(out, mark+id)
 		}
 	}
@@ -71,7 +77,7 @@ func (s *store) marked(mark string) []string {
 // read. player can't be "".
 func (s *store) document(player string) (d document, ok bool) {
 	folder, marked := documentFolders[player[:1]]
-	if !marked || s.server == "" {
+	if !marked || s.server == "" || !documentID.MatchString(player[1:]) {
 		return document{}, false
 	}
 	path := filepath.Join(s.server, folder, player[1:]+".json")

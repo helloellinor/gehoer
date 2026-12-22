@@ -20,6 +20,8 @@ var pageSource string
 type pageData struct {
 	*analysis
 
+	// the rest is only on the page for all
+
 	Players    []player
 	WithStreak int // players whose streak lives
 	// CameBack is how many have played on two days or more, of those
@@ -27,8 +29,7 @@ type pageData struct {
 	// to come back, and counts as one who did not.
 	CameBack share
 
-	// only on the page for all, and only when there is something to
-	// read them from
+	// nil when there is nothing to read them from
 	Visits  *visitSummary
 	DropOff *dropOff
 }
@@ -37,7 +38,12 @@ func (s site) page() http.HandlerFunc {
 	page := template.Must(template.New("page").
 		Funcs(s.pageFuncs()).Parse(pageSource))
 	return func(w http.ResponseWriter, r *http.Request) {
-		data := s.pageData(r.URL.Query().Get("spelar"))
+		player := r.URL.Query().Get("spelar")
+		if player != "" && !s.store.known(player) {
+			http.Error(w, "ukjend spelar", http.StatusNotFound)
+			return
+		}
+		data := s.pageData(player)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := page.Execute(w, data); err != nil {
 			log.Print(err)
@@ -46,12 +52,12 @@ func (s site) page() http.HandlerFunc {
 }
 
 func (s site) pageData(player string) pageData {
-	answers, rounds := s.store.read(player)
-	out := pageData{analysis: analyse(player, answers, rounds)}
+	l := s.store.read(player)
+	out := pageData{analysis: analyse(player, l)}
 	if player != "" {
-		answers, _ = s.store.read("") // the list is of all players
+		return out
 	}
-	out.Players = s.store.listPlayers(answers)
+	out.Players = s.store.listPlayers(l.answers)
 	for _, p := range out.Players {
 		if p.Streak > 0 {
 			out.WithStreak++
@@ -60,11 +66,18 @@ func (s site) pageData(player string) pageData {
 			out.CameBack.add(p.Days >= 2)
 		}
 	}
-	if player == "" {
-		out.Visits = s.store.readVisits()
-		out.DropOff = s.store.readDropOff()
-	}
+	out.Visits = s.store.readVisits()
+	out.DropOff = s.store.readDropOff()
 	return out
+}
+
+// unread says how many lines of the logs are not counted.
+func unread(lines int) string {
+	if lines == 1 {
+		return "1 line i loggane er uleseleg og ikkje teld med."
+	}
+	return fmt.Sprintf("%d liner i loggane er uleselege "+
+		"og ikkje talde med.", lines)
 }
 
 // pageFuncs are the words page.html can use beside the data.
@@ -74,6 +87,7 @@ func (s site) pageFuncs() template.FuncMap {
 			d, _ := s.store.document(name)
 			return shownName(name, d)
 		},
+		"unread":      unread,
 		"icon":        icon,
 		"clock":       clock,
 		"seconds":     seconds,

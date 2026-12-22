@@ -56,13 +56,43 @@ type logLine struct {
 	star  bool // the hidden tone was named in time
 }
 
+// maxLogLines is the most lines of one log that are merged. A line takes
+// much more room in memory than in the file, and 8 MB could hold
+// millions of short ones. The game's own are long: a packed log is full
+// at some 290 000 (internal/files/packed.go), a plain one at 50 000.
+const maxLogLines = 400_000
+
+// anyTooLong tells whether any log among the files is.
+func anyTooLong(files map[string]string) bool {
+	for name, content := range files {
+		if strings.HasSuffix(name, logEnd) && tooLong(content) {
+			return true
+		}
+	}
+	return false
+}
+
+// tooLong tells whether a log has more lines than are merged. A damaged
+// piece is a line as well, so why it can't be read is of no matter.
+func tooLong(content string) bool {
+	n := 0
+	for range saved.LogLines(content) { //nolint:errcheck // as above
+		if n++; n > maxLogLines {
+			return true
+		}
+	}
+	return false
+}
+
 // readLog reads a log's lines. Empty lines are left out.
 func readLog(content string) []logLine {
 	var lines []logLine
 	var last time.Time
+	var damaged saved.Damaged
+	defer damaged.Log()
 	for text, err := range saved.LogLines(content) {
 		if err != nil {
-			saved.LogDamaged(text, err)
+			damaged.Add(text, err)
 		}
 		if strings.TrimSpace(text) == "" {
 			continue
