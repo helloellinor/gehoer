@@ -26,20 +26,50 @@ type Popup struct {
 	Hold  float64 // at least so long it stands: while it is said
 	Level int     // its mood (moods.go)
 	// when it was made to fade, with the notes it named (Fade); 0: not
-	Cut float64
+	Cut     float64
+	letters []letter // Text, set when it was shown (lettersOf)
+}
+
+// letter is one letter of a text: the letter, where it ends in the text's
+// bytes, and how wide all before it is, at the font's own size.
+type letter struct {
+	text string
+	end  int
+	left float32
+}
+
+// lettersOf measures the letters of text in font f. It is done once, as
+// the text is shown: with no space between letters a text grows in step
+// with its size, so one measure serves every size it is drawn at.
+func lettersOf(f rl.Font, text string) []letter {
+	out := make([]letter, 0, utf8.RuneCountInString(text))
+	for start, r := range text {
+		l := letter{end: start + utf8.RuneLen(r)}
+		l.text = text[start:l.end]
+		// no font is loaded in a test without a window. Measured as
+		// written: a piece is no word to translate
+		if f.Texture.ID != 0 {
+			l.left = kit.Measure(f, text[:start],
+				float32(f.BaseSize))
+		}
+		out = append(out, l)
+	}
+	return out
 }
 
 // Rise lets points rise from a point, in the mood of their luck.
-func (s *Stage) Rise(text string, from rl.Vector2, at float64, level int) {
+func (s *Stage) Rise(text string, from rl.Vector2, at float64, level int,
+	k *kit.Kit) {
 	s.Popups = append(s.Popups, Popup{Text: text, X: from.X, Y: from.Y,
 		At: at, Size: moodSize(level), Colour: MoodInk(level, 0, 0),
-		Level: level})
+		Level: level, letters: lettersOf(k.DigitFont, text)})
 }
 
 // Flash shows p as a flash, and keeps its centre for the sparks that go
 // with it. One in the flash spot takes the place of the one before it.
-func (s *Stage) Flash(p Popup, centre rl.Vector2) {
+func (s *Stage) Flash(p Popup, centre rl.Vector2, k *kit.Kit) {
 	p.Big = true
+	p.letters = lettersOf(k.TitleFont, p.Text)
 	if p.Slot {
 		s.Popups = slices.DeleteFunc(s.Popups,
 			func(q Popup) bool { return q.Slot })
@@ -131,7 +161,6 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 	// drawn four times over itself, the edge would stay when the text is
 	// nearly gone: each a share, so the four together are as faint as it
 	edge.A = uint8(255 * (1 - math.Pow(1-float64(c.A)/255, 0.25)))
-	runes := []rune(p.Text)
 	switch {
 	case p.Big:
 		// like a text generator: the letters come one after another;
@@ -141,12 +170,15 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 		if p.Slot {
 			x = p.X - k.InkLeft(font, p.Text, size)
 		}
-		n := min(len(runes), int(t*typeRate)+1)
+		written := p.letters[:min(len(p.letters), int(t*typeRate)+1)]
 		if p.Level >= 1 {
-			p.drawLively(font, n, x, y, t, c, edge)
+			p.drawLively(font, written, x, y, t, c, edge)
 			return
 		}
-		shown := string(runes[:n])
+		shown := ""
+		if n := len(written); n > 0 {
+			shown = p.Text[:written[n-1].end]
+		}
 		for _, d := range edgeSteps {
 			kit.DrawLetters(font, shown, x+d[0], y+d[1], size, edge)
 		}
@@ -155,7 +187,7 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 		// points in the mood of their luck, rising
 		font := k.DigitFont
 		x := p.X - k.WidthIn(font, p.Text, size)/2
-		p.drawLively(font, len(runes), x, y, t, c, edge)
+		p.drawLively(font, p.letters, x, y, t, c, edge)
 	default:
 		k.CentredIn(k.DigitFont, p.Text, p.X, y, size, c)
 	}
@@ -164,20 +196,17 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 // edgeSteps are the steps to each side a text's light edge is drawn at.
 var edgeSteps = [4][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
 
-// drawLively draws the first n letters of a strong text, one by one,
-// t seconds after it began. Level 1 swells softly, 2 beats once, as the
-// last letter lands;
+// drawLively draws the letters written so far of a strong text, one by
+// one, t seconds after it began. Level 1 swells softly, 2 beats once, as
+// the last letter lands;
 // 3 dances too, the letters bobbing in a wave; 4 does both and each
 // letter runs through the colours of the game.
-func (p *Popup) drawLively(font rl.Font, n int, x, y float32, t float64,
-	c, edge rl.Color) {
-	runes := []rune(p.Text)
+func (p *Popup) drawLively(font rl.Font, written []letter, x, y float32,
+	t float64, c, edge rl.Color) {
 	// the beat: a swell when the word is written out whole
 	size := p.Size * Swell(t-p.writing(), MoodBeat(p.Level))
-	for i := range n {
-		// measured as written: a piece is no word to translate
-		left := kit.Measure(font, string(runes[:i]),
-			size*look.TextScale())
+	scale := size * look.TextScale() / float32(font.BaseSize)
+	for i, l := range written {
 		dy := float32(0)
 		if p.Level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
@@ -187,12 +216,12 @@ func (p *Popup) drawLively(font rl.Font, n int, x, y float32, t float64,
 			ink = MoodInk(p.Level, t, i)
 			ink.A = c.A
 		}
-		ch := string(runes[i])
-		lx, ly := x+left, y+dy-(size-p.Size)*0.6
+		lx, ly := x+l.left*scale, y+dy-(size-p.Size)*0.6
 		for _, d := range edgeSteps {
-			kit.DrawLetters(font, ch, lx+d[0], ly+d[1], size, edge)
+			kit.DrawLetters(font, l.text, lx+d[0], ly+d[1], size,
+				edge)
 		}
-		kit.DrawLetters(font, ch, lx, ly, size, ink)
+		kit.DrawLetters(font, l.text, lx, ly, size, ink)
 	}
 }
 

@@ -27,7 +27,7 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		p.Size = g.flashSize(text, st.Size, w)
 		p.X, p.Y, p.Slot = x, y, true
 		g.stage.Flash(p, rl.NewVector2(x+g.WidthIn(f, text, p.Size)/2,
-			y+g.CapHeight(f, p.Size)/2))
+			y+g.CapHeight(f, p.Size)/2), &g.Kit)
 	case commons.ScreenGameOver, commons.ScreenReviewDone,
 		commons.ScreenResult:
 		// one spot, centred like the rest of the screen: in the middle
@@ -40,12 +40,12 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		p.X = look.ScreenWidth/2 - w/2 + g.InkLeft(f, text, p.Size)
 		p.Y = mid - g.CapHeight(f, p.Size)/2
 		p.Slot, p.Level = true, 0
-		g.stage.Flash(p, rl.NewVector2(look.ScreenWidth/2, mid))
+		g.stage.Flash(p, rl.NewVector2(look.ScreenWidth/2, mid), &g.Kit)
 	default:
 		// elsewhere: in the middle, a little below
 		p.X = look.ScreenWidth / 2
 		p.Y = look.ScreenHeight*0.62 + st.Down
-		g.stage.Flash(p, rl.NewVector2(p.X, p.Y))
+		g.stage.Flash(p, rl.NewVector2(p.X, p.Y), &g.Kit)
 	}
 }
 

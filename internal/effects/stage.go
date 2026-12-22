@@ -120,7 +120,8 @@ func (s *Stage) PlayDue(now float64) {
 // over by now is passed by here too.
 func (s *Stage) Draw(k *kit.Kit, now float64) {
 	s.drawSparks(now)
-	for _, p := range s.Popups {
+	for i := range s.Popups {
+		p := &s.Popups[i]
 		if t := now - p.At; t >= 0 && !p.over(now) {
 			p.draw(k, now)
 		}

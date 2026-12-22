@@ -118,7 +118,8 @@ func (g *Game) gainQuiet(points int, x, y float32,
 	// the points rise in the mood of their luck (set by onRight)
 	lv := j.gainLevel
 	j.chipLevel = lv // and the score chip beats in it
-	g.stage.Rise(fmt.Sprintf("+%d", points), rl.NewVector2(x, y), now, lv)
+	g.stage.Rise(fmt.Sprintf("+%d", points), rl.NewVector2(x, y), now, lv,
+		&g.Kit)
 	if !g.Progress.RecordScore(j.key, j.Score) {
 		g.Progress.Save()
 	}
