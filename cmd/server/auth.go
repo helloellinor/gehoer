@@ -113,9 +113,13 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	file := s.accountFile(in.Account)
-	if _, err := os.Stat(file); err == nil {
+	_, err := os.Stat(file)
+	if err == nil {
 		http.Error(w, "the account exists", http.StatusConflict)
 		return
+	}
+	if failedRead(w, "whether an account exists", err) {
+		return // it may exist: it must not be written over
 	}
 	acc := account{Credentials: []credential{{in.ID, in.Key, in.Alg}}, Made: time.Now()}
 	if writeFile(file, acc) != nil {
@@ -141,8 +145,11 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var acc account
-	data, err := os.ReadFile(s.accountFile(in.Account))
-	if err != nil || json.Unmarshal(data, &acc) != nil {
+	err := readFile(s.accountFile(in.Account), &acc)
+	if failedRead(w, "an account", err) {
+		return
+	}
+	if err != nil {
 		http.Error(w, "unknown account", http.StatusNotFound)
 		return
 	}
@@ -272,6 +279,9 @@ func (s *server) signInCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	accountID, err := os.ReadFile(s.codeFile(in.Code))
+	if failedRead(w, "a code", err) {
+		return
+	}
 	if err != nil || !idRE.Match(accountID) {
 		http.Error(w, "unknown code", http.StatusNotFound)
 		return
@@ -299,16 +309,20 @@ func (s *server) newSession(accountID string) string {
 	return token
 }
 
-// accountOf is the account the request's session belongs to, or "".
-func (s *server) accountOf(r *http.Request) string {
+// signedIn is the account the request's session belongs to. When there is
+// none it answers itself and gives "": 401 without a good session, and
+// 500 when the session is there but can't be read, for it may be good.
+func (s *server) signedIn(w http.ResponseWriter, r *http.Request) string {
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || token == "" {
-		return ""
+	if ok && token != "" {
+		accountID, err := os.ReadFile(s.sessionFile(r))
+		if failedRead(w, "a session", err) {
+			return ""
+		}
+		if err == nil && idRE.Match(accountID) {
+			return string(accountID)
+		}
 	}
-	h := sha256.Sum256([]byte(token))
-	accountID, err := os.ReadFile(filepath.Join(s.dir, "okter", hex.EncodeToString(h[:])))
-	if err != nil || !idRE.Match(accountID) {
-		return ""
-	}
-	return string(accountID)
+	http.Error(w, "sign in", http.StatusUnauthorized)
+	return ""
 }

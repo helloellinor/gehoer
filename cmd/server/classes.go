@@ -4,6 +4,8 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"io"
+	"io/fs"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -72,29 +74,52 @@ func (s *server) classCodeFile(code string) string {
 	return filepath.Join(s.dir, "klassekodar", code)
 }
 
-func (s *server) readClass(id string) (class, bool) {
-	var c class
+// readClass reads a class; fs.ErrNotExist when there is none by that id.
+func (s *server) readClass(id string) (c class, err error) {
 	if !idRE.MatchString(id) {
+		return c, fs.ErrNotExist
+	}
+	err = readFile(s.classFile(id), &c)
+	return c, err
+}
+
+// findClass is readClass for a request: it answers itself, with missing
+// and 404 when there is no such class.
+func (s *server) findClass(w http.ResponseWriter, id,
+	missing string) (class, bool) {
+	c, err := s.readClass(id)
+	if failedRead(w, "a class", err) {
 		return c, false
 	}
-	data, err := os.ReadFile(s.classFile(id))
-	if err != nil || json.Unmarshal(data, &c) != nil {
+	if err != nil {
+		http.Error(w, missing, http.StatusNotFound)
 		return c, false
 	}
 	return c, true
 }
 
-// classes are all the classes, by id.
-func (s *server) classes() map[string]class {
+// classes are all the classes, by id. One that can't be read is left out
+// and logged; err is when they can't be listed at all.
+func (s *server) classes() (map[string]class, error) {
+	files, err := os.ReadDir(filepath.Join(s.dir, "klassar"))
+	if err != nil {
+		return nil, err
+	}
 	out := map[string]class{}
-	files, _ := filepath.Glob(filepath.Join(s.dir, "klassar", "*.json"))
 	for _, f := range files {
-		id := strings.TrimSuffix(filepath.Base(f), ".json")
-		if c, ok := s.readClass(id); ok {
+		id, ok := strings.CutSuffix(f.Name(), ".json")
+		if !ok {
+			continue
+		}
+		c, err := s.readClass(id)
+		if isFault(err) {
+			log.Printf("a class left out of a list: %v",
+				cause(err))
+		} else if err == nil {
 			out[id] = c
 		}
 	}
-	return out
+	return out, nil
 }
 
 // classRoutes answers the requests about classes; false when the path
@@ -128,15 +153,6 @@ func (s *server) classRoutes(w http.ResponseWriter, r *http.Request,
 	return true
 }
 
-// signedIn is the session's account; it answers itself when there is none.
-func (s *server) signedIn(w http.ResponseWriter, r *http.Request) string {
-	accountID := s.accountOf(r)
-	if accountID == "" {
-		http.Error(w, "sign in", http.StatusUnauthorized)
-	}
-	return accountID
-}
-
 func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
 	accountID := s.signedIn(w, r)
 	if accountID == "" {
@@ -160,7 +176,8 @@ func (s *server) newClass(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	mine := 0
-	for _, c := range s.classes() {
+	all, _ := s.classes() // not listed: made all the same, uncounted
+	for _, c := range all {
 		if c.Teacher == accountID {
 			mine++
 		}
@@ -198,8 +215,12 @@ func (s *server) myClasses(w http.ResponseWriter, r *http.Request) {
 		Pupils int    `json:"elevar,omitempty"`
 		made   time.Time
 	}
+	all, err := s.classes()
+	if failedRead(w, "the classes", err) {
+		return
+	}
 	teach, in := []row{}, []row{}
-	for id, c := range s.classes() {
+	for id, c := range all {
 		if c.Teacher == accountID {
 			teach = append(teach,
 				row{id, c.Name, c.Code, len(c.Pupils), c.Made})
@@ -241,12 +262,14 @@ func (s *server) joinClass(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	idb, err := os.ReadFile(s.classCodeFile(code))
-	c, ok := s.readClass(string(idb))
-	if err != nil || !ok {
-		http.Error(w, "unknown code", http.StatusNotFound)
+	if failedRead(w, "a class's code", err) {
 		return
 	}
-	id := string(idb)
+	id := string(idb) // "" when there is no such code: no class
+	c, ok := s.findClass(w, id, "unknown code")
+	if !ok {
+		return
+	}
 	for _, e := range c.Pupils {
 		if e == accountID { // in it already
 			writeJSON(w, map[string]string{"id": id, "namn": c.Name})
@@ -290,9 +313,8 @@ func (s *server) leaveClass(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	c, ok := s.readClass(in.ID)
+	c, ok := s.findClass(w, in.ID, "unknown class")
 	if !ok {
-		http.Error(w, "unknown class", http.StatusNotFound)
 		return
 	}
 	if s.without(in.ID, c, accountID) != nil {
@@ -310,8 +332,11 @@ func (s *server) taught(w http.ResponseWriter, r *http.Request,
 	if accountID == "" {
 		return class{}, false
 	}
-	c, ok := s.readClass(id)
-	if !ok || c.Teacher != accountID { // another's class is no class at all
+	c, ok := s.findClass(w, id, "unknown class")
+	if !ok {
+		return c, false
+	}
+	if c.Teacher != accountID { // another's class is no class at all
 		http.Error(w, "unknown class", http.StatusNotFound)
 		return c, false
 	}
@@ -378,11 +403,17 @@ type pupil struct {
 // progressKey is the game's own progress among the files of a document.
 const progressKey = "/gehoer-lagra/gehoer/framgang.json"
 
-// pupilOf reads what the teacher sees from the account's kept progress.
-func (s *server) pupilOf(accountID string) pupil {
-	p := pupil{Pupil: accountID}
+// pupilOf reads what the teacher sees from the account's kept progress;
+// err when it is there and can't be read. What the pupil's own document
+// holds is no such fault: of an odd one the teacher sees what there is.
+func (s *server) pupilOf(accountID string) (p pupil, err error) {
+	p.Pupil = accountID
 	file := s.progressFile(accountID)
-	if st, err := os.Stat(file); err == nil {
+	st, err := os.Stat(file)
+	if isFault(err) {
+		return p, err
+	}
+	if err == nil {
 		p.Saved = st.ModTime().UTC().Format(time.RFC3339)
 	}
 	var doc struct {
@@ -390,8 +421,11 @@ func (s *server) pupilOf(accountID string) pupil {
 		Files map[string]string `json:"filer"`
 	}
 	data, err := os.ReadFile(file)
+	if isFault(err) {
+		return p, err
+	}
 	if err != nil || json.Unmarshal(data, &doc) != nil {
-		return p
+		return p, nil
 	}
 	p.Name = doc.Name
 	var g struct {
@@ -408,10 +442,14 @@ func (s *server) pupilOf(accountID string) pupil {
 		p.Level, p.Points, p.Stars = g.BestLevel, g.XP, g.Stars
 		p.Lessons = g.Scores
 		p.Broken = g.Days
-		p.Repaired = g.Days > 0 && s.repairOrder(accountID) == g.Last
+		order, err := s.repairOrder(accountID)
+		if err != nil {
+			return p, err
+		}
+		p.Repaired = g.Days > 0 && order == g.Last
 	}
 	p.Analyse = s.analysis(accountID)
-	return p
+	return p, nil
 }
 
 // analysis asks Gehørsanalyse, on the same machine, what the account
@@ -442,7 +480,11 @@ func (s *server) showClass(w http.ResponseWriter, r *http.Request,
 	}
 	pupils := make([]pupil, 0, len(c.Pupils))
 	for _, e := range c.Pupils {
-		pupils = append(pupils, s.pupilOf(e))
+		p, err := s.pupilOf(e)
+		if failedRead(w, "a pupil's progress", err) {
+			return
+		}
+		pupils = append(pupils, p)
 	}
 	writeJSON(w, map[string]any{"id": id, "namn": c.Name, "kode": c.Code,
 		"elevar": pupils})
