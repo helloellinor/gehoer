@@ -370,6 +370,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
           <span class="title" id="kept" hidden>Framgangen din er teken vare på</span>
           <p id="account-status" class="faint" hidden></p>
           <p id="account-actions" hidden><button type="button" class="link" id="sign-out">Logg ut</button></p>
+          <p id="signout-failed" hidden>Du er framleis innlogga. Prøv ein gong til.</p>
           <button type="button" class="link" id="fetch" hidden>Hent framgangen din</button>
           <p id="fetch-about" hidden>Har du spela før? Logg inn med passkeyen din.</p>
           <p id="code-signin" hidden>
@@ -556,6 +557,10 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       "Fremgangen din er tatt vare på",
       "Your progress is kept"],
     ["Logg ut", "Logg ut", "Logg ut", "Sign out"],
+    ["Du er framleis innlogga. Prøv ein gong til.",
+      "Du er framleis innlogga. Prøv ein gong til.",
+      "Du er fortsatt innlogget. Prøv en gang til.",
+      "You are still signed in. Try once more."],
     ["Hent framgangen din",
       "Hent framgangen din",
       "Hent fremgangen din",
@@ -918,6 +923,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       $("new-code").textContent = info && !info.kode ? t("Lag ein kode") : t("Ny kode");
     } else {
       // utlogga: innlogging alltid; ny konto berre for den som aldri har hatt ein her
+      hide("signout-failed");
       if (L.hasProgress() && !L.knownAccount()) {
         show("keep");
         if (L.canPasskey()) show("keep-about");
@@ -952,7 +958,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   $("sign-out").addEventListener("click", async () => {
     // an account with only a code is lost if the code is: it is on the page above
     if (info && info.passkeyar === 0 && !confirm(t("Har du skrive ned koden?"))) return;
-    await L.signOut();
+    hide("signout-failed");
+    if (!await L.signOut()) return show("signout-failed");
     info = null;
     render();
   });
