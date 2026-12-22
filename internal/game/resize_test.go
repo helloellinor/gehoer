@@ -2,7 +2,6 @@ package game
 
 import (
 	"fmt"
-	"os"
 	"slices"
 
 	"gehoer/internal/control"
@@ -51,27 +50,15 @@ func windowShapes() []windowShape {
 // they stand as if the game had been opened in that window. It needs a
 // window, so TestMain runs it; it returns what went wrong, or "".
 func layoutFollowsWindow() string {
-	home, _ := os.MkdirTemp("", "resize")
-	defer os.RemoveAll(home)
-	oldHome := os.Getenv("HOME")
-	wd, _ := os.Getwd()
-	os.Setenv("HOME", home) // a progress of its own
-	defer os.Setenv("HOME", oldHome)
-	os.Chdir("../..") // the assets lie at the project's root
-	defer os.Chdir(wd)
-	rl.SetConfigFlags(rl.FlagWindowHidden)
-	rl.InitWindow(1200, 800, "resize")
-	defer rl.CloseWindow()
-
 	shapes := windowShapes()
 	now := shapes[0]
 	p := new(fakePlatform).Platform()
 	p.WindowSize = func() (float32, float32) { return now.w, now.h }
 	p.Cutout = func() [4]float32 { return now.hole }
-	defer applyPlatform(Platform{})
-	g := New(p)
-	if rl.SetMasterVolume(0); rl.GetMasterVolume() != 0 {
-		return "the sound would be heard"
+	g, done, fault := hiddenGame(p)
+	defer done()
+	if fault != "" {
+		return fault
 	}
 
 	seen := map[int]bool{} // the numbers of columns met

@@ -84,6 +84,7 @@ jobs:
             exit 1
           fi
           grep -q -e '--- PASS: TestTrace ' "$RUNNER_TEMP/window"
+          grep -q -e '--- PASS: TestLayoutTable ' "$RUNNER_TEMP/window"
         done
 
     # a text written or rewritten in the code must be in the catalog,
