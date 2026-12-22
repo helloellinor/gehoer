@@ -36,6 +36,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -110,10 +111,22 @@ func (x tester) wantSession(what string,
 	if session == "" {
 		x.t.Fatalf("%s: no session", what)
 	}
-	x.wantStatus(what+", then konto",
-		x.do("GET", "/gehoer-lagring/konto", session, nil), 200)
+	w = x.do("GET", "/gehoer-lagring/konto", session, nil)
+	x.wantStatus(what+", then konto", w, 200)
+	var info map[string]any
+	_ = json.Unmarshal(w.Body.Bytes(), &info) // no JSON: no konto
+	account, _ := info["konto"].(string)
+	if !readerRE.MatchString(session) || !readerRE.MatchString(account) {
+		x.t.Errorf("%s: the reader refuses okt %q or konto %q", what,
+			session, account)
+	}
 	return session
 }
+
+// readerRE is the letters and the length the reader lets through, in an
+// okt and in a konto: it makes file names of them, and turns away
+// anything else as signed out.
+var readerRE = regexp.MustCompile(`^[A-Za-z0-9_-]{16,200}$`)
 
 func (x tester) wantStatus(what string, w *httptest.ResponseRecorder,
 	want int) {
@@ -358,21 +371,21 @@ func TestContractAccount(t *testing.T) {
 }
 
 // How a session is sent: in the header Authorization, as "Bearer " and
-// the okt from signing in. The reader's server asks konto over 127.0.0.1,
-// past the public address, so every case is tried both from outside and
-// through a real connection on 127.0.0.1. Being near gives no right.
+// the okt from signing in. The reader's server asks konto whose session
+// it is and then ends it with logg-ut, both over 127.0.0.1, past the
+// public address. So every case is tried from outside and through a real
+// connection on 127.0.0.1. Being near gives no right.
 func TestContractSession(t *testing.T) {
 	x := newTester(t)
-	const path = "/gehoer-lagring/konto"
 	near := httptest.NewServer(x.s) // a port of its own on 127.0.0.1
 	defer near.Close()
 	if !strings.HasPrefix(near.URL, "http://127.0.0.1:") {
 		t.Fatalf("the test's server is at %s", near.URL)
 	}
 
-	// each gives konto's status for an Authorization header; "": none
-	outside := func(authorization string) int {
-		r := httptest.NewRequest("GET", path, nil)
+	// each gives the status for an Authorization header; "": none
+	outside := func(method, path, authorization string) int {
+		r := httptest.NewRequest(method, path, nil)
 		if authorization != "" {
 			r.Header.Set("Authorization", authorization)
 		}
@@ -380,8 +393,8 @@ func TestContractSession(t *testing.T) {
 		x.s.ServeHTTP(w, r)
 		return w.Code
 	}
-	loopback := func(authorization string) int {
-		r, err := http.NewRequest("GET", near.URL+path, nil)
+	loopback := func(method, path, authorization string) int {
+		r, err := http.NewRequest(method, near.URL+path, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -397,13 +410,15 @@ func TestContractSession(t *testing.T) {
 		return res.StatusCode
 	}
 	unknown := b64(make([]byte, 32))
-	for from, ask := range map[string]func(string) int{
+	for from, ask := range map[string]func(_, _, _ string) int{
 		"from outside":   outside,
 		"from 127.0.0.1": loopback,
 	} {
 		check := func(what, authorization string, want int) {
 			t.Helper()
-			if got := ask(authorization); got != want {
+			got := ask("GET", "/gehoer-lagring/konto",
+				authorization)
+			if got != want {
 				t.Errorf("%s, %s: status %d, want %d",
 					what, from, got, want)
 			}
@@ -415,13 +430,16 @@ func TestContractSession(t *testing.T) {
 		check("an unknown session", "Bearer "+unknown, 401)
 		check("a session without Bearer", session, 401)
 
-		// the reader may ask at every page: konto, unlike kode, has
-		// no limit a minute
+		// all the reader's logins come from the one address
+		// 127.0.0.1: konto, unlike kode, has no limit a minute
 		for range 40 {
 			check("asked often", "Bearer "+session, 200)
 		}
 
-		x.do("POST", "/gehoer-lagring/logg-ut", session, nil)
+		if got := ask("POST", "/gehoer-lagring/logg-ut",
+			"Bearer "+session); got != 204 {
+			t.Errorf("logg-ut, %s: status %d, want 204", from, got)
+		}
 		check("a session logged out", "Bearer "+session, 401)
 	}
 }
