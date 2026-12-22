@@ -28,6 +28,8 @@ import (
 	"maps"
 	"strings"
 	"time"
+
+	saved "gehoer/internal/files"
 )
 
 // The game's files in a document. The names are saved data.
@@ -194,11 +196,12 @@ func mergeFiles(a, b map[string]string,
 	}
 
 	out := mergeOthers(fa.others, fb.others)
+	packed := fa.packed || fb.packed
 	if len(all.answers) > 0 {
-		out[answersKey] = writeLog(all.answers)
+		out[answersKey] = writeLog(all.answers, packed)
 	}
 	if len(all.bonus) > 0 {
-		out[bonusKey] = writeLog(all.bonus)
+		out[bonusKey] = writeLog(all.bonus, packed)
 	}
 	if progress != nil {
 		if out[progressKey], err = progress.write(); err != nil {
@@ -220,6 +223,7 @@ func mergeFiles(a, b map[string]string,
 // files is one device's files, read.
 type files struct {
 	device   device
+	packed   bool // the device packs its logs (mergelogs.go)
 	cards    cardFile
 	hasCards bool
 	damaged  map[string]bool
@@ -234,6 +238,8 @@ func readFiles(content map[string]string) files {
 	f := files{damaged: map[string]bool{}, others: map[string]string{}}
 	f.device.answers = readLog(content[answersKey])
 	f.device.bonus = readLog(content[bonusKey])
+	f.packed = saved.HasPacked(content[answersKey]) ||
+		saved.HasPacked(content[bonusKey])
 	for key, text := range content {
 		var err error
 		switch key {
@@ -245,7 +251,7 @@ func readFiles(content map[string]string) files {
 			f.hasCards = err == nil
 		default:
 			if strings.HasSuffix(key, logEnd) {
-				text = writeLog(joinLogs(readLog(text), nil))
+				text = joinLogFiles(text, "")
 			}
 			f.others[key] = text
 		}
@@ -288,8 +294,7 @@ func mergeOthers(a, b map[string]string) map[string]string {
 		case !both:
 			out[key] = theirs
 		case strings.HasSuffix(key, logEnd):
-			out[key] = writeLog(joinLogs(readLog(ours),
-				readLog(theirs)))
+			out[key] = joinLogFiles(ours, theirs)
 		case strings.HasSuffix(key, backupEnd):
 			if len(theirs) > len(ours) ||
 				len(theirs) == len(ours) && theirs > ours {

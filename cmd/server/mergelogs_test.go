@@ -2,9 +2,12 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	saved "gehoer/internal/files"
 )
 
 // Every log and card here is made up.
@@ -27,7 +30,98 @@ func file(lines ...string) string {
 
 // joined is two log files joined, as a file.
 func joined(a, b string) string {
-	return writeLog(joinLogs(readLog(a), readLog(b)))
+	return joinLogFiles(a, b)
+}
+
+// packedLog is a log as a browser that packs keeps it.
+func packedLog(t *testing.T, lines []string) string {
+	t.Helper()
+	log := saved.PackLines(slices.Values(lines))
+	if !saved.HasPacked(log) {
+		t.Fatal("too few lines to pack")
+	}
+	return log
+}
+
+// manyAnswers is n answers, ten minutes apart, enough to be packed.
+func manyAnswers(from time.Time, n int) []string {
+	lines := make([]string, n)
+	for i := range lines {
+		at := from.Add(time.Duration(i) * 10 * time.Minute)
+		lines[i] = answerLine(at.Add(time.Duration(i)), i%12, i%11)
+	}
+	return lines
+}
+
+// Two devices, both packing, or one with a page from before: every answer
+// once, the same in either order, and merging again changes nothing.
+func TestMergePacked(t *testing.T) {
+	shared := manyAnswers(morning, 1500)
+	// some of the phone's are from between the shared ones
+	phone := slices.Concat(shared[:700],
+		manyAnswers(morning.Add(time.Minute), 900), shared[700:])
+	laptop := slices.Concat(shared,
+		manyAnswers(morning.AddDate(0, 1, 0), 600))
+	for _, c := range []struct{ name, a, b string }{
+		{"both pack", packedLog(t, phone), packedLog(t, laptop)},
+		{"one does", packedLog(t, phone), file(laptop...)},
+		{"an old page has added", packedLog(t, shared) +
+			file(phone...), packedLog(t, laptop)},
+	} {
+		with := func(log string) []byte {
+			files := wholeFiles()
+			files[answersKey] = log
+			return doc(t, "", files)
+		}
+		a, b := with(c.a), with(c.b)
+		got := merge(t, a, b, nil)
+		same(t, 0, c.name+", b with a", merge(t, b, a, nil), got)
+		same(t, 0, c.name+", a again", merge(t, got, a, nil), got)
+		same(t, 0, c.name+", b again", merge(t, got, b, nil), got)
+
+		log := filesOf(t, got)[answersKey]
+		if len(log) > len(c.a)+len(file(laptop...))/2 {
+			t.Errorf("%s: %d characters, not packed",
+				c.name, len(log))
+		}
+		// the same as without any packing
+		plain := merge(t, with(file(phone...)),
+			with(file(laptop...)), nil)
+		want := filesOf(t, plain)
+		if joined := writeLog(readLog(log), false); joined !=
+			want[answersKey] {
+			t.Errorf("%s: %d lines, want %d", c.name,
+				strings.Count(joined, "\n"),
+				strings.Count(want[answersKey], "\n"))
+		}
+		if p := filesOf(t, got)[progressKey]; p != want[progressKey] {
+			t.Errorf("%s: %s\nwant %s", c.name, p,
+				want[progressKey])
+		}
+	}
+}
+
+// A damaged packed piece is kept as it is, also through a reset, and
+// what the other device has of its answers is there.
+func TestMergeDamagedPiece(t *testing.T) {
+	lines := manyAnswers(morning, 1500)
+	whole := packedLog(t, lines)
+	first, rest, _ := strings.Cut(whole, "\n")
+	broken := first[:len(first)/2]
+	damaged := broken + "\n" + rest
+
+	got := readLog(joined(damaged, whole))
+	if n := len(got); n != len(lines)+1 {
+		t.Errorf("%d lines, want %d and the piece", n, len(lines))
+	}
+	if again := joined(joined(damaged, whole), damaged); again !=
+		joined(whole, damaged) {
+		t.Error("merged again it is another log")
+	}
+	after := linesAfter(got, morning.AddDate(1, 0, 0))
+	if len(after) != 1 || after[0].text != broken {
+		t.Errorf("after a reset: %d lines, want the piece", len(after))
+	}
 }
 
 func TestJoinLogs(t *testing.T) {
@@ -116,7 +210,8 @@ func TestLinesAfter(t *testing.T) {
 	at := time.Date(2026, 12, 14, 9, 0, 0, 0, time.UTC)
 	before, then := answerLine(at, 1, 1), answerLine(at.Add(1), 2, 2)
 	lines := readLog(file(before, "cut", then))
-	if got := writeLog(linesAfter(lines, at)); got != file(then) {
+	got := writeLog(linesAfter(lines, at), false)
+	if got != file(then) {
 		t.Errorf("after a reset: %q, want only %q", got, then)
 	}
 	if got := linesAfter(lines, time.Time{}); len(got) != 3 {

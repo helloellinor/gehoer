@@ -16,6 +16,11 @@ package main
 // two lines that are the same, letter for letter, are the same answer.
 // That is why no line needs a number of its own, and why joining twice
 // changes nothing.
+//
+// A log may lie packed (internal/files/packed.go). It is read as if it
+// were not, and the joined log is packed when either was: whole, it might
+// be too large for the browser it goes back to. A packed piece that is
+// damaged is a line that can't be read, and is kept as such.
 
 import (
 	"cmp"
@@ -23,6 +28,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	saved "gehoer/internal/files"
 )
 
 // logLine is one line of a log, and of what it says only what the
@@ -50,7 +57,10 @@ type logLine struct {
 func readLog(content string) []logLine {
 	var lines []logLine
 	var last time.Time
-	for text := range strings.SplitSeq(content, "\n") {
+	for text, err := range saved.LogLines(content) {
+		if err != nil {
+			saved.LogDamaged(text, err)
+		}
 		if strings.TrimSpace(text) == "" {
 			continue
 		}
@@ -111,23 +121,39 @@ func joinLogs(a, b []logLine) []logLine {
 	return joined
 }
 
+// joinLogFiles is joinLogs for two logs as files.
+func joinLogFiles(a, b string) string {
+	return writeLog(joinLogs(readLog(a), readLog(b)),
+		saved.HasPacked(a) || saved.HasPacked(b))
+}
+
 // linesAfter is the lines of answers given after t: what a reset of the
-// progress at t leaves of a log. The zero t leaves them all.
+// progress at t leaves of a log. The zero t leaves them all. A damaged
+// packed piece is left too: it may hold answers from after t.
 func linesAfter(lines []logLine, t time.Time) []logLine {
 	if t.IsZero() {
 		return lines
 	}
 	var after []logLine
 	for _, line := range lines {
-		if line.at.After(t) {
+		if line.at.After(t) || saved.IsPacked(line.text) {
 			after = append(after, line)
 		}
 	}
 	return after
 }
 
-// writeLog is the log as a file again, every line ended.
-func writeLog(lines []logLine) string {
+// writeLog is the log as a file again, every line ended, or packed.
+func writeLog(lines []logLine, packed bool) string {
+	if packed {
+		return saved.PackLines(func(yield func(string) bool) {
+			for _, line := range lines {
+				if !yield(line.text) {
+					return
+				}
+			}
+		})
+	}
 	var b strings.Builder
 	for _, line := range lines {
 		b.WriteString(line.text)
