@@ -31,7 +31,7 @@ func (g *Game) comeBack() {
 		return
 	}
 	g.rhythmPage.Resume()
-	g.wasAway = g.wasAway || g.asking()
+	g.q.wasAway = g.q.wasAway || g.asking()
 	if !g.Timeline.Overdue(now) {
 		return
 	}

@@ -49,7 +49,7 @@ func TestGain(t *testing.T) {
 func (c gainRun) check(t *testing.T) {
 	g := rightGame()
 	j, stage := &g.juice, &g.stage
-	g.mode = c.mode
+	g.q.mode = c.mode
 	j.Best, j.key = c.best, "key"
 	if c.best > 0 {
 		g.Progress.Scores["key"] = c.best

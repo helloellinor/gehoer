@@ -100,7 +100,7 @@ var scenes = []scene{
 	}, 2},
 	{"the game, a new level", func(g *Game) {
 		g.PreviewGame()
-		g.blitz.LevelRights = run.RightPerLevel - 1
+		g.q.blitz.LevelRights = run.RightPerLevel - 1
 		g.PreviewGameRight()
 	}, 4},
 	{"the game, the best combo",
@@ -115,7 +115,7 @@ func newRank(g *Game) {
 	g.PreviewGame()
 	g.juice.xpStart, g.Progress.XP = 0, 5000
 	g.juice.Record = false // its own sparks would mix with the rank's
-	g.blitz.Lives = 0
+	g.q.blitz.Lives = 0
 	g.blitzNext()
 }
 
@@ -284,7 +284,7 @@ type printer struct {
 
 // fields gives each field of the struct v a line, its name after prefix;
 // a struct in it has its own fields down to depth. An embedded struct is
-// no name of its own, as in g.answered.
+// no name of its own, as in g.streak.
 func (r *printer) fields(prefix string, v reflect.Value, depth int) {
 	for i := range v.NumField() {
 		t, f := v.Type().Field(i), v.Field(i)

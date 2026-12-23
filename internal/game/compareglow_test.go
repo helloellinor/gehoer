@@ -54,7 +54,7 @@ func (c *checker) compareGlow() {
 		c.begin(l.name, l.program, l.lesson)
 		g := c.g
 		g.ask(3)
-		g.unlockAt = 0
+		g.q.unlockAt = 0
 		g.answer(1)
 		if g.compare == nil {
 			c.wrongf("no comparison")
@@ -62,7 +62,7 @@ func (c *checker) compareGlow() {
 		}
 		var parts []string
 		for _, p := range g.compare {
-			second := p.At + g.traits.ToneGap
+			second := p.At + g.q.traits.ToneGap
 			parts = append(parts, c.glowing(p.At+0.06)+" "+
 				c.glowing(second+0.06))
 		}

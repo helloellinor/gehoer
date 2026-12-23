@@ -52,28 +52,28 @@ func (c *checker) weeklyOrder() {
 	orders := map[string]bool{}
 	for range 100 {
 		g.startWeeklyTest()
-		order := slices.Clone(g.weeklyTest.Shapes)
+		order := slices.Clone(g.q.weeklyTest.Shapes)
 		orders[fmt.Sprint(order)] = true
 		slices.Sort(order)
 		if !slices.Equal(order, known) ||
-			!slices.Equal(g.lesson.Choices, known) {
+			!slices.Equal(g.q.lesson.Choices, known) {
 			c.wrongf("asks %v with the buttons %v, want %v", order,
-				g.lesson.Choices, known)
+				g.q.lesson.Choices, known)
 			return
 		}
 	}
 	if len(orders) != 6 {
 		c.wrongf("comes in %d orders, want all 6", len(orders))
 	}
-	for i, shape := range g.weeklyTest.Shapes {
-		asked := g.lesson.Choices[g.q.Choice]
+	for i, shape := range g.q.weeklyTest.Shapes {
+		asked := g.q.lesson.Choices[g.q.Choice]
 		tones := g.Timeline.Events
 		up := len(tones) == 2 && tones[0].Midi < tones[1].Midi
-		if asked != shape || !up || g.bass() {
+		if asked != shape || !up || g.q.bass() {
 			c.wrongf("question %d is %d, up %v, F clef %v; want %d",
-				i, asked, up, g.bass(), shape)
+				i, asked, up, g.q.bass(), shape)
 		}
-		g.unlockAt = 0
+		g.q.unlockAt = 0
 		g.answer(g.q.Choice)
 	}
 }
@@ -118,7 +118,7 @@ func (c *checker) weeklyGrades() {
 // wants what the scheduler itself makes of that grade.
 func (c *checker) weeklyGrade(r weeklyAnswer) {
 	g, now := c.g, drill.Now()
-	id := interval(g.weeklyTest.Shapes[0], drill.StyleUp).ID()
+	id := interval(g.q.weeklyTest.Shapes[0], drill.StyleUp).ID()
 	want, had := g.Cards.Cards[id]
 	if r.want != leftAlone {
 		if !had {
@@ -131,8 +131,8 @@ func (c *checker) weeklyGrade(r weeklyAnswer) {
 		}
 		want = next.Card
 	}
-	g.replays, g.unlockAt = r.replays, 0
-	g.heardAt = c.tr.now - r.thought
+	g.q.replays, g.q.unlockAt = r.replays, 0
+	g.q.heardAt = c.tr.now - r.thought
 	choice := g.q.Choice
 	if !r.right {
 		choice = 1 - choice
@@ -159,14 +159,14 @@ func (c *checker) weeklyKept() {
 		interval(drill.Octave, drill.StyleUp))
 	g := c.g
 	var want []drill.WeeklyTestAnswer
-	for i, shape := range g.weeklyTest.Shapes {
+	for i, shape := range g.q.weeklyTest.Shapes {
 		choice := g.q.Choice
 		if i == 1 {
 			choice = (choice + 1) % 3
 		}
 		want = append(want, drill.WeeklyTestAnswer{Asked: shape,
-			Chosen: g.lesson.Choices[choice]})
-		g.unlockAt = 0
+			Chosen: g.q.lesson.Choices[choice]})
+		g.q.unlockAt = 0
 		g.answer(choice)
 	}
 	kept := drill.LoadProgress().WeeklyTests

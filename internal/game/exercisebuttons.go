@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
-	"gehoer/internal/quiz"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -37,13 +36,13 @@ type buttonsKey struct {
 func (g *Game) syncChoiceButtons() {
 	k := buttonsKey{
 		Canvas:   g.Canvas(),
-		mode:     g.mode,
-		kind:     g.kind,
+		mode:     g.q.mode,
+		kind:     g.q.kind,
 		program:  g.program,
 		lessonNo: g.lessonNo,
 		group:    g.Group,
-		choices:  len(g.lesson.Choices),
-		circle:   g.circle(),
+		choices:  len(g.q.lesson.Choices),
+		circle:   g.q.circle(),
 		editing:  g.editing,
 		tongue:   g.Tongue,
 	}
@@ -66,7 +65,7 @@ func (g *Game) choiceButtons() []control.Button {
 	out := make([]control.Button, 0, len(places))
 	for i, r := range places {
 		b := control.Button{Rect: r}
-		b.Label, b.Key = g.asks.Label(g.host(), g.round(), &g.q, i)
+		b.Label, b.Key = g.q.label(g.host(), i)
 		if look.Touch {
 			b.OnPanel = true
 			b.Corners = look.Corners{look.Small, look.Small,
@@ -74,7 +73,7 @@ func (g *Game) choiceButtons() []control.Button {
 		}
 		out = append(out, b)
 	}
-	if g.circle() {
+	if g.q.circle() {
 		g.placeCircle(out)
 	}
 	// all the answers have the text size of the one that needs the smallest
@@ -108,18 +107,11 @@ func (g *Game) choiceButtons() []control.Button {
 // and on the circle moves them to that key's places.
 func (g *Game) nameButtons() {
 	for i := range g.buttons {
-		g.buttons[i].Label = g.choiceLabel(g.host(), i)
+		g.buttons[i].Label, _ = g.q.label(g.host(), i)
 	}
-	if g.circle() {
+	if g.q.circle() {
 		g.placeCircle(g.buttons)
 	}
-}
-
-// choiceLabel is what answer button i says: the shape's name, or of a
-// degree the name of its note in the question's key, in h's language.
-func (qn *question) choiceLabel(h quiz.Host, i int) string {
-	text, _ := qn.asks.Label(h, qn.round(), &qn.q, i)
-	return text
 }
 
 func (g *Game) controlButtons() (replay, next, mode control.Button) {

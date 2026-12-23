@@ -53,8 +53,8 @@ func comesBackInOrder() string {
 	}{
 		{"a lesson", func() { g.startLesson(lesson, 0) }},
 		{"Vekeprøve", func() {
-			g.mode = modeReview
-			g.weeklyTest = run.WeeklyTest{Running: true,
+			g.q.mode = modeReview
+			g.q.weeklyTest = run.WeeklyTest{Running: true,
 				Shapes: []int{drill.Min3, drill.Perf5}}
 			g.askWeeklyTest()
 		}},
@@ -69,9 +69,9 @@ func comesBackInOrder() string {
 		}
 		// the first has sounded, the second not
 		until(g.Timeline.Events[0].At)
-		lives := g.blitz.Lives
+		lives := g.q.blitz.Lives
 		frame(60)
-		if g.answered || g.blitz.Lives != lives {
+		if g.q.answered || g.q.blitz.Lives != lives {
 			return m.name + ": a question broken off ran out"
 		}
 		if len(g.Timeline.Events) != tones ||
@@ -79,10 +79,10 @@ func comesBackInOrder() string {
 			return fmt.Sprintf("%s: %d of %d tones to come",
 				m.name, len(g.Timeline.Events), tones)
 		}
-		if g.replays > 0 {
+		if g.q.replays > 0 {
 			return m.name + ": counted as listened to again"
 		}
-		if g.heardAt < g.Timeline.Events[tones-1].At {
+		if g.q.heardAt < g.Timeline.Events[tones-1].At {
 			return m.name + ": may be answered before it is heard"
 		}
 		// the same tones, as far apart as before
@@ -96,22 +96,22 @@ func comesBackInOrder() string {
 		}
 		// Spel's clock starts over: the whole time from the last tone
 		whole := g.Timeline.Events[tones-1].At + answerPause +
-			g.timeLimit()
-		if m.name == "Spel" && !near(g.deadline(), whole) {
+			g.q.timeLimit()
+		if m.name == "Spel" && !near(g.q.deadline(), whole) {
 			return fmt.Sprintf("Spel: runs out at %v, want %v",
-				g.deadline(), whole)
+				g.q.deadline(), whole)
 		}
 
 		// heard to its end, and then away
-		until(g.unlockAt)
+		until(g.q.unlockAt)
 		frame(60)
 		if m.name == "Spel" {
-			if !g.answered || g.chosen != -1 {
+			if !g.q.answered || g.q.chosen != -1 {
 				return "Spel's clock stood still"
 			}
 			continue
 		}
-		if g.answered || len(g.Timeline.Events) > 0 {
+		if g.q.answered || len(g.Timeline.Events) > 0 {
 			return m.name + ": a question heard is asked again"
 		}
 	}
@@ -119,27 +119,27 @@ func comesBackInOrder() string {
 	// heard in Spel, then played again with the button and broken off: it
 	// sounds from its start, but its clock runs on
 	g.startBlitz()
-	until(g.unlockAt)
-	runsOut := g.deadline()
+	until(g.q.unlockAt)
+	runsOut := g.q.deadline()
 	g.replayQuestion()
 	tones := len(g.Timeline.Events)
 	until(g.Timeline.Events[0].At)
 	frame(2)
-	if g.answered || len(g.Timeline.Events) != tones || g.replays != 1 {
+	if g.q.answered || len(g.Timeline.Events) != tones || g.q.replays != 1 {
 		return fmt.Sprintf("played again in Spel: answered %v, %d of "+
-			"%d tones, %d replays", g.answered,
-			len(g.Timeline.Events), tones, g.replays)
+			"%d tones, %d replays", g.q.answered,
+			len(g.Timeline.Events), tones, g.q.replays)
 	}
-	if g.deadline() != runsOut {
+	if g.q.deadline() != runsOut {
 		return fmt.Sprintf("played again in Spel: runs out at %v, "+
-			"want %v", g.deadline(), runsOut)
+			"want %v", g.q.deadline(), runsOut)
 	}
 
 	// the difference after a wrong answer, broken off
-	g.weeklyTest = run.WeeklyTest{}
+	g.q.weeklyTest = run.WeeklyTest{}
 	g.startLesson(lesson, 0)
-	g.unlockAt = 0
-	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
+	g.q.unlockAt = 0
+	g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
 	if len(g.Timeline.Events) == 0 {
 		return "a wrong answer played no difference"
 	}
@@ -148,7 +148,7 @@ func comesBackInOrder() string {
 	if len(g.Timeline.Events) > 0 || len(g.Voice.Timed) > 0 {
 		return "the difference is still to come, all at once"
 	}
-	if !g.answered || g.Screen != commons.ScreenExercise {
+	if !g.q.answered || g.Screen != commons.ScreenExercise {
 		return "the wrong answer does not stand"
 	}
 	return ""

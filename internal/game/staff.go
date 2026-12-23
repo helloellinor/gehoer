@@ -17,10 +17,10 @@ import (
 // anything stands: the layout asks it first, for the staff's width.
 func (g *Game) staffShown() staff.View {
 	v := staff.View{Kit: &g.Kit, Now: look.Seconds(),
-		Question: g.q, Round: g.round(), Traits: g.traits,
-		Revealed: g.revealed(), Yours: g.wrongTones(),
+		Question: g.q.Question, Round: g.q.round(), Traits: g.q.traits,
+		Revealed: g.q.revealed(), Yours: g.q.wrongTones(),
 		Compare: g.compare}
-	if b := &g.bonus; b.Open() {
+	if b := &g.q.bonus; b.Open() {
 		v.Naming, v.Typed, v.Left = true, b.Typed, b.Left(v.Now)
 	}
 	return v
@@ -29,8 +29,8 @@ func (g *Game) staffShown() staff.View {
 // staffNow is the same, with where the staff stands.
 func (g *Game) staffNow() staff.View {
 	v := g.staffShown()
-	if g.traits.Signature {
-		v.SignPlace = g.signPlace()
+	if g.q.traits.Signature {
+		v.SignPlace = g.q.signPlace()
 	}
 	var area rl.Rectangle
 	v.Length, area = g.staffRoom()
@@ -45,7 +45,7 @@ func (g *Game) staffNow() staff.View {
 // wrongTones are the tones of the answer given, once it is known to be
 // wrong; nil otherwise.
 func (qn *question) wrongTones() []gamut.Tone {
-	if !qn.revealed() || qn.chosen < 0 || qn.chosen == qn.q.Choice ||
+	if !qn.revealed() || qn.chosen < 0 || qn.right() ||
 		qn.chosen >= len(qn.lesson.Choices) {
 		// the last: an answer left from a lesson with more choices
 		return nil
