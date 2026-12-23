@@ -245,10 +245,19 @@ var (
 	leftover []string
 )
 
+// setMode sets what the run is to do, from the program's arguments.
+func setMode(args []string) error {
+	if len(args) > 0 {
+		checking = args[0] == "-check"
+		pruning = args[0] == "-prune"
+	}
+	return nil
+}
+
 func main() {
-	if len(os.Args) > 1 {
-		checking = os.Args[1] == "-check"
-		pruning = os.Args[1] == "-prune"
+	if err := setMode(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
 	}
 	if err := apply(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
