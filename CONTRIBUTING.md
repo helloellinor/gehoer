@@ -39,6 +39,8 @@ awake):
 
     scripts/preview-diff.sh origin/main
 
+Or let GitHub do it: put the label `pictures` on the pull request.
+
 ## Before you open a pull request
 
     gofmt -l .
