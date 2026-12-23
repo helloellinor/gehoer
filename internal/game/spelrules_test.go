@@ -1,10 +1,10 @@
 package game
 
 // The rules of Spel, pinned as they are today, so that they can be moved
-// (blitz.go and habit.go): how the clock follows the player, which
-// interval is asked next, how long the waits are, and how lives and
-// levels come and go. blitz_test.go has the ladder, the roots, the mix
-// and quickAfter.
+// (blitz.go and habit.go, now internal/run): how the clock follows the
+// player, which interval is asked next, how long the waits are, and how
+// lives and levels come and go. run's blitz_test.go has the ladder, the
+// roots, the mix and quickAfter.
 //
 // The first tests need no window. The others are run by TestMain, in one
 // window with those of Vekeprøve (weeklyrules_test.go).
@@ -20,6 +20,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/run"
 )
 
 // spelGame is a game of Spel without a window: its intervals are the
@@ -27,7 +28,7 @@ import (
 func spelGame() *Game {
 	g := rightGame()
 	g.mode = modeBlitz
-	g.blitz = blitz{lives: maxLives}
+	g.blitz = run.Blitz{Lives: run.MaxLives}
 	return g
 }
 
@@ -63,9 +64,9 @@ func TestTuneDifficulty(t *testing.T) {
 	} {
 		g := spelGame()
 		for _, a := range c.answers {
-			g.tune(a == 'r', drill.Maj3, drill.Maj3)
+			g.blitz.Tune(a == 'r', drill.Maj3, drill.Maj3)
 		}
-		if got := g.blitz.difficulty; !near(got, c.want) {
+		if got := g.blitz.Difficulty; !near(got, c.want) {
 			t.Errorf("%s: difficulty %v, want %v", c.answers, got,
 				c.want)
 		}
@@ -77,20 +78,20 @@ func TestTuneDifficulty(t *testing.T) {
 // asked has its own clock changed.
 func TestTuneMixed(t *testing.T) {
 	g := spelGame()
-	g.tune(true, drill.Maj3, drill.Maj3)
-	if len(g.blitz.mixed) != 0 {
-		t.Errorf("right, and mixed is %v", g.blitz.mixed)
+	g.blitz.Tune(true, drill.Maj3, drill.Maj3)
+	if len(g.blitz.Mixed) != 0 {
+		t.Errorf("right, and mixed is %v", g.blitz.Mixed)
 	}
-	g.tune(false, drill.Maj3, drill.Perf5)
-	g.tune(false, drill.Maj3, -1)
-	g.tune(true, drill.Tritone, drill.Tritone)
+	g.blitz.Tune(false, drill.Maj3, drill.Perf5)
+	g.blitz.Tune(false, drill.Maj3, -1)
+	g.blitz.Tune(true, drill.Tritone, drill.Tritone)
 	mixed := map[int]int{drill.Maj3: 2, drill.Perf5: 1}
-	if !maps.Equal(g.blitz.mixed, mixed) {
-		t.Errorf("mixed %v, want %v", g.blitz.mixed, mixed)
+	if !maps.Equal(g.blitz.Mixed, mixed) {
+		t.Errorf("mixed %v, want %v", g.blitz.Mixed, mixed)
 	}
 	quick := map[int]float64{drill.Maj3: 1, drill.Tritone: 0.78}
-	if !maps.Equal(g.blitz.quick, quick) {
-		t.Errorf("quick %v, want %v", g.blitz.quick, quick)
+	if !maps.Equal(g.blitz.Quick, quick) {
+		t.Errorf("quick %v, want %v", g.blitz.Quick, quick)
 	}
 }
 
@@ -116,9 +117,9 @@ func TestTimeLimit(t *testing.T) {
 		{30, 1, nil, 2},
 	} {
 		g := spelGame()
-		g.blitz.level = c.level
-		g.blitz.difficulty = c.difficulty
-		g.blitz.quick = c.quick
+		g.blitz.Level = c.level
+		g.blitz.Difficulty = c.difficulty
+		g.blitz.Quick = c.quick
 		if got := g.timeLimit(); !near(got, c.want) {
 			t.Errorf("%+v: %v s", c, got)
 		}
@@ -140,7 +141,7 @@ func TestPace(t *testing.T) {
 	for level, want := range map[int]float64{0: 1, 1: 0.94, 5: 0.7,
 		8: 0.52, 9: 0.5, 30: 0.5} {
 		g := spelGame()
-		g.blitz.level = level
+		g.blitz.Level = level
 		if got := g.pace(); !near(got, want) {
 			t.Errorf("level %d: %v, want %v", level+1, got, want)
 		}
@@ -159,15 +160,15 @@ func TestPickWeighted(t *testing.T) {
 	even := [3]float64{1. / 3, 1. / 3, 1. / 3}
 	mixed := func(shape, times int) func(*Game) {
 		return func(g *Game) {
-			g.blitz.mixed = map[int]int{shape: times}
+			g.blitz.Mixed = map[int]int{shape: times}
 		}
 	}
 	// the first answer of the run, and it was wrong
 	missed := func(shape, answers int) func(*Game) {
 		return func(g *Game) {
 			g.total = answers
-			g.blitz.spacing.After(shape, false, 0, 1)
-			g.blitz.mixed = map[int]int{drill.Maj3: 4}
+			g.blitz.Spacing.After(shape, false, 0, 1)
+			g.blitz.Mixed = map[int]int{drill.Maj3: 4}
 		}
 	}
 	for _, c := range []struct {
@@ -185,10 +186,10 @@ func TestPickWeighted(t *testing.T) {
 			mixed(drill.Maj3, 9),
 			[3]float64{4.2 / 6.2, 1 / 6.2, 1 / 6.2}},
 		{"new", all, func(g *Game) {
-			g.blitz.news = []int{drill.Perf5}
+			g.blitz.News = []int{drill.Perf5}
 		}, [3]float64{1 / 4.5, 2.5 / 4.5, 1 / 4.5}},
 		{"new and mixed up", all, func(g *Game) {
-			g.blitz.news = []int{drill.Perf5}
+			g.blitz.News = []int{drill.Perf5}
 			mixed(drill.Perf5, 1)(g)
 		}, [3]float64{1 / 5.3, 3.3 / 5.3, 1 / 5.3}},
 		{"missed just now", all, missed(drill.Maj3, 1),
@@ -196,7 +197,7 @@ func TestPickWeighted(t *testing.T) {
 		{"all asked just now", all, func(g *Game) {
 			g.total = 1
 			for _, s := range g.lesson.Choices {
-				g.blitz.spacing.After(s, true, 1, 1)
+				g.blitz.Spacing.After(s, true, 1, 1)
 			}
 		}, even},
 		{"missed three questions ago", all, missed(drill.Tritone, 4),
@@ -211,7 +212,7 @@ func TestPickWeighted(t *testing.T) {
 		const draws = 20000
 		var n [3]int
 		for range draws {
-			n[g.pickWeighted(c.pool)]++
+			n[g.blitz.Pick(c.pool, g.lesson.Choices, g.total)]++
 		}
 		for i, want := range c.want {
 			got := float64(n[i]) / draws
@@ -265,7 +266,7 @@ func (c *checker) spel(name string, best, level int) {
 	c.tr.fresh()
 	c.g.Progress.BestLevel = best
 	c.g.startBlitz()
-	c.g.blitz.level = level
+	c.g.blitz.Level = level
 	c.g.setBlitzLevel()
 }
 
@@ -292,7 +293,7 @@ func (c *checker) climbs() {
 		{"after the head start", 12, 8, true, 3, false, seventh, 12},
 		{"after the last interval", 14, 10, false, 6, false, nil, 14},
 	} {
-		for lives := 1; lives <= maxLives; lives++ {
+		for lives := 1; lives <= run.MaxLives; lives++ {
 			c.climb(r, lives)
 		}
 	}
@@ -302,32 +303,32 @@ func (c *checker) climbs() {
 func (c *checker) climb(r climb, lives int) {
 	c.spel(r.name, r.best, r.level)
 	b := &c.g.blitz
-	b.lives = lives
+	b.Lives = lives
 	if r.learnt {
 		for _, s := range c.g.lesson.Choices {
-			b.spacing.After(s, true, 1, 0)
+			b.Spacing.After(s, true, 1, 0)
 		}
 	}
 	n := 0
-	for b.level == r.level && n < 20 {
-		if b.lives != lives || b.levelRights != n {
-			c.wrongf("%d lives of %d, %d right of %d", b.lives,
-				lives, b.levelRights, n)
+	for b.Level == r.level && n < 20 {
+		if b.Lives != lives || b.LevelRights != n {
+			c.wrongf("%d lives of %d, %d right of %d", b.Lives,
+				lives, b.LevelRights, n)
 		}
 		c.g.blitzRight(c.tr.now)
 		n++
 	}
-	if n != r.rights || b.level != r.level+1 {
-		c.wrongf("level %d after %d right, want %d", b.level+1, n,
+	if n != r.rights || b.Level != r.level+1 {
+		c.wrongf("level %d after %d right, want %d", b.Level+1, n,
 			r.rights)
 	}
-	if want := min(lives+1, 3); b.lives != want {
-		c.wrongf("%d lives after %d, want %d", b.lives, lives, want)
+	if want := min(lives+1, 3); b.Lives != want {
+		c.wrongf("%d lives after %d, want %d", b.Lives, lives, want)
 	}
-	if !slices.Equal(b.news, r.news) {
-		c.wrongf("brings %v, want %v", b.news, r.news)
+	if !slices.Equal(b.News, r.news) {
+		c.wrongf("brings %v, want %v", b.News, r.news)
 	}
-	if quiet := b.levelAt == c.tr.now; quiet != r.quiet {
+	if quiet := b.LevelAt == c.tr.now; quiet != r.quiet {
 		c.wrongf("quiet %v, want %v", quiet, r.quiet)
 	}
 	if got := c.g.Progress.BestLevel; got != r.newBest {
@@ -341,14 +342,14 @@ func (c *checker) climb(r climb, lives int) {
 			c.wrongf("best %d saved, want %d", saved, r.newBest)
 		}
 	}
-	if !slices.Equal(b.fresh, fresh) {
-		c.wrongf("new to the player: %v, want %v", b.fresh, fresh)
+	if !slices.Equal(b.Fresh, fresh) {
+		c.wrongf("new to the player: %v, want %v", b.Fresh, fresh)
 	}
 	// the next question has the new level's buttons
 	c.g.blitzNext()
-	if got := c.g.lesson.Choices; b.pending || b.levelRights != 0 ||
-		!slices.Equal(got, blitzChoices(r.level+1)) {
-		c.wrongf("goes on with %v, %d right", got, b.levelRights)
+	if got := c.g.lesson.Choices; b.Pending || b.LevelRights != 0 ||
+		!slices.Equal(got, run.BlitzChoices(r.level+1)) {
+		c.wrongf("goes on with %v, %d right", got, b.LevelRights)
 	}
 }
 
@@ -369,7 +370,7 @@ func (c *checker) climbsWhenLearnt() {
 			}
 			c.g.answer(choice)
 		}
-		if got := c.g.blitz.level; got != last.level {
+		if got := c.g.blitz.Level; got != last.level {
 			c.wrongf("level %d after %v s", got+1, last.thought)
 		}
 	}
@@ -380,28 +381,28 @@ func (c *checker) climbsWhenLearnt() {
 func (c *checker) livesLost() {
 	c.spel("lives", 1, 0)
 	g := c.g
-	g.blitz.levelRights = 2
+	g.blitz.LevelRights = 2
 	for left := 2; left >= 0; left-- {
 		g.unlockAt = 0
 		g.answer((g.q.choice + 1) % len(g.lesson.Choices))
-		if g.blitz.lives != left || g.blitz.lostAt != c.tr.now {
-			c.wrongf("%d left, want %d", g.blitz.lives, left)
+		if g.blitz.Lives != left || g.blitz.LostAt != c.tr.now {
+			c.wrongf("%d left, want %d", g.blitz.Lives, left)
 		}
-		if g.blitz.level != 0 || g.blitz.levelRights != 2 {
+		if g.blitz.Level != 0 || g.blitz.LevelRights != 2 {
 			c.wrongf("a wrong answer changes the level: %+v",
 				g.blitz)
 		}
 		g.blitzNext()
 		over := g.Screen == commons.ScreenGameOver
-		if over != (left == 0) || g.blitz.over != over {
+		if over != (left == 0) || g.blitz.Over != over {
 			c.wrongf("%d left, over %v", left, over)
 		}
 	}
 	g.startBlitz()
 	b := g.blitz
-	if b.lives != 3 || b.level != 0 || b.levelRights != 0 || b.over ||
-		b.difficulty != 0 || b.quick != nil || b.recent != nil ||
-		b.mixed != nil || b.spacing.Held(g.lesson.Choices[0], 0) ||
+	if b.Lives != 3 || b.Level != 0 || b.LevelRights != 0 || b.Over ||
+		b.Difficulty != 0 || b.Quick != nil || b.Recent != nil ||
+		b.Mixed != nil || b.Spacing.Held(g.lesson.Choices[0], 0) ||
 		g.total != 0 || len(g.results) != 0 {
 		c.wrongf("the next run begins with %+v", b)
 	}
@@ -421,14 +422,14 @@ func (c *checker) leftTooLong() {
 	asked := g.lesson.Choices[g.q.choice]
 	g.timeOut(c.tr.now)
 	b := &g.blitz
-	if b.lives != 2 || !b.timedOut || !g.answered || g.chosen != -1 ||
+	if b.Lives != 2 || !b.TimedOut || !g.answered || g.chosen != -1 ||
 		g.total != 1 || g.streak != 0 ||
 		!slices.Equal(g.results, []bool{false}) {
 		c.wrongf("%+v, chosen %d of %d, %v", *b, g.chosen, g.total,
 			g.results)
 	}
-	if !maps.Equal(b.mixed, map[int]int{asked: 1}) ||
-		b.quick[asked] != 1 || !b.spacing.Held(asked, 2) {
+	if !maps.Equal(b.Mixed, map[int]int{asked: 1}) ||
+		b.Quick[asked] != 1 || !b.Spacing.Held(asked, 2) {
 		c.wrongf("does not come back sooner: %+v", *b)
 	}
 	if c.answerSaved() {

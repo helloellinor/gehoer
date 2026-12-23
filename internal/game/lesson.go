@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
+	"gehoer/internal/run"
 )
 
 // PreviewProgram opens the lesson list of the first program.
@@ -58,7 +59,7 @@ func (g *Game) startLesson(p, n int) {
 	if p < 0 {
 		g.mode = modeFree
 	}
-	g.blitz = blitz{}
+	g.blitz = run.Blitz{}
 	g.setLessonKind(p, n)
 	if p < 0 {
 		g.lesson = drill.FreePractice(g.kind, g.Groups[g.Group].Circle)
@@ -81,7 +82,7 @@ func (g *Game) startLesson(p, n int) {
 // startReview begins a session with the cards that FSRS says are due.
 func (g *Game) startReview() {
 	g.mode = modeReview
-	g.blitz = blitz{}
+	g.blitz = run.Blitz{}
 	g.program, g.lessonNo = -1, 0
 	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
 	g.results = nil
@@ -105,8 +106,7 @@ func (g *Game) nextReview() {
 	}
 	if !ok {
 		g.scheduleReminder() // done: the reminder for the next time
-		g.Player.Stop()
-		g.schedule = g.schedule[:0]
+		g.StopTones()
 		g.endRun(commons.ScreenReviewDone)
 		return
 	}
@@ -184,7 +184,7 @@ func (g *Game) next() {
 		g.blitzNext()
 		return
 	}
-	if g.weeklyTest.running {
+	if g.weeklyTest.Running {
 		return // no question of the test is passed over
 	}
 	if g.mode == modeReview {
@@ -195,8 +195,7 @@ func (g *Game) next() {
 		g.newQuestion()
 		return
 	}
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	g.Progress.Record(g.Programs[g.program].ID, g.lessonNo, g.percent())
 	g.scheduleReminder() // the lesson may have brought new cards
 	// «Leksjonen er greidd.» is said on the board, once it has counted
@@ -206,8 +205,7 @@ func (g *Game) next() {
 func (g *Game) leave() {
 	g.Voice.Hush()
 	g.scheduleReminder() // the cards may have moved
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	if g.program < 0 && (g.mode != modeFree || g.HomeGroup >= 0) {
 		// free practice from a group's home goes back to it
 		g.Screen = commons.ScreenHome

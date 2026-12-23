@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 )
 
@@ -16,7 +17,7 @@ func (g *Game) PreviewStreak(n int) { g.streak = n }
 // PreviewGame opens the game halfway into a run, with the clock half gone.
 func (g *Game) PreviewGame() {
 	g.startBlitz()
-	g.blitz.level, g.blitz.rights, g.blitz.lives = 2, 14, 2
+	g.blitz.Level, g.blitz.Rights, g.blitz.Lives = 2, 14, 2
 	g.setBlitzLevel()
 	g.streak, g.juice.Score, g.juice.shown = 3, 1240, 1240
 	g.newQuestion()
@@ -53,7 +54,7 @@ func (g *Game) PreviewGameWrong() {
 	if g.compare != nil {
 		for _, t := range g.q.tones {
 			// as the right one sounds in the comparison
-			g.light(event{midi: t.Midi}, look.Seconds()+5)
+			g.light(run.Event{Midi: t.Midi}, look.Seconds()+5)
 		}
 	}
 }
@@ -71,13 +72,13 @@ func (g *Game) PreviewFallingWrong() {
 // difference is played, and Neste ends the run.
 func (g *Game) PreviewGameLastWrong() {
 	g.PreviewGame()
-	g.blitz.lives = 1
+	g.blitz.Lives = 1
 	g.PreviewGameWrong()
 }
 
 // PreviewGameOver ends the run.
 func (g *Game) PreviewGameOver() {
-	g.blitz.lives = 0
+	g.blitz.Lives = 0
 	g.blitzNext()
 	g.board.Skip(1.6)
 }
@@ -134,7 +135,7 @@ func (g *Game) PreviewWeeklyTestBoard() {
 	}
 	g.Progress.WeeklyTests = nil // due, whatever was taken before
 	g.startReview()
-	for i := 0; g.weeklyTest.running; i++ {
+	for i := 0; g.weeklyTest.Running; i++ {
 		g.unlockAt = 0
 		c := g.q.choice
 		if i%4 == 1 { // a miss, now and then

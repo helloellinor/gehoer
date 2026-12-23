@@ -153,7 +153,7 @@ func spel(level int) func(tr *tracer) {
 		g := tr.g
 		g.Progress.BestLevel = level + 1
 		g.startBlitz()
-		g.blitz.level, g.asked = level, 0
+		g.blitz.Level, g.asked = level, 0
 		g.setBlitzLevel()
 		g.newQuestion()
 	}
@@ -278,7 +278,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	r.ask(tr)
 	f := kindFacts{Bass: g.bass(), Circle: g.circle(),
 		Signs: g.signatureRead(), Silent: g.silent(), Shown: g.shown(),
-		Quiet:  len(g.schedule) == 0,
+		Quiet:  len(g.Timeline.Events) == 0,
 		Length: round3(g.duration(g.q.tones)),
 		Width:  g.staffWidth()}
 
@@ -307,9 +307,9 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	g.Voice.CancelTimed()
 	f.Whole = g.sayLength(name) > 0
 
-	g.schedule = g.schedule[:0]
+	g.Timeline.Clear()
 	g.queue(g.q.tones, tr.now)
-	f.Gap = round3(g.schedule[1].at - g.schedule[0].at)
+	f.Gap = round3(g.Timeline.Events[1].At - g.Timeline.Events[0].At)
 
 	roots := map[int]bool{}
 	for range 400 { // enough to meet every one of thirteen
@@ -320,12 +320,12 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 	r.ask(tr)
 	g.unlockAt = 0
-	g.wayNotes = nil            // a degree's own, from a row before
-	g.schedule = g.schedule[:0] // the question has sounded
+	g.wayNotes = nil   // a degree's own, from a row before
+	g.Timeline.Clear() // the question has sounded
 	g.answer(g.q.choice)
 	f.After = -1
 	if g.answered {
-		f.After = len(g.schedule)
+		f.After = len(g.Timeline.Events)
 	}
 	f.Bonus = g.bonus.state == bonusPending
 	f.WayHome = len(g.wayNotes) > 0
@@ -473,11 +473,11 @@ func replays(tr *tracer) (wrong []string) {
 		}
 		g.unlockAt = 0
 		g.answer(g.q.choice)
-		g.schedule = g.schedule[:0]
+		g.Timeline.Clear()
 		g.replayQuestion()
-		if len(g.schedule) == 0 || g.replays != r.want {
+		if len(g.Timeline.Events) == 0 || g.replays != r.want {
 			wrongf("once answered, it plays %d tones, counts %d",
-				len(g.schedule), g.replays)
+				len(g.Timeline.Events), g.replays)
 		}
 	}
 	return wrong

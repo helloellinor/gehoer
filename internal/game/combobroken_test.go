@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 	"gehoer/internal/sound"
 )
 
@@ -36,11 +37,12 @@ func TestComboBrokenNeedsACombo(t *testing.T) {
 			g.Player = new(sound.Player)
 			g.Cards = drill.LoadCards()
 			g.Progress.CompareOff = true
-			g.mode, g.blitz.lives = modeBlitz, maxLives
+			g.mode, g.blitz.Lives = modeBlitz, run.MaxLives
 			g.enabled = []bool{true, true, true}
 			g.streak = streak
 			end(g)
-			if g.streak != 0 || g.blitz.lives != maxLives-1 {
+			if g.streak != 0 ||
+				g.blitz.Lives != run.MaxLives-1 {
 				t.Fatalf("%s took no life", name)
 			}
 			said := false

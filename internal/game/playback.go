@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -21,14 +22,6 @@ const (
 	answerPause = 0.1 // seconds after the last tone before an answer is accepted
 	ringTime    = 1.0 // seconds a shape is left to ring before the next one
 )
-
-type event struct {
-	at   float64
-	midi int
-	sent bool // handed to the sound already, to start at its moment
-	show bool // the ghost plays it on the keys also before the answer: it gives nothing away (a cadence)
-	low  bool // of a cadence, below the key's own octave: lit dark
-}
 
 // duration is the time from the first to the last tone of a shape.
 func (g *Game) duration(tones []gamut.Tone) float64 {
@@ -61,13 +54,12 @@ func (g *Game) queue(tones []gamut.Tone, at float64) {
 		if g.style != drill.StyleTogether {
 			when += float64(i) * g.traits.ToneGap
 		}
-		g.schedule = append(g.schedule, event{at: when, midi: t.Midi})
+		g.Timeline.Add(run.Event{At: when, Midi: t.Midi})
 	}
 }
 
 func (g *Game) play() {
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	g.compare = nil
 	g.queueQuestion(look.Seconds())
 }
@@ -83,8 +75,7 @@ func (g *Game) startCompare() {
 	wrong := g.shapeTones(g.chosen)
 	rightName, wrongName := g.shapeOf(g.q.choice).Name, g.shapeOf(g.chosen).Name
 
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	// the names of an earlier comparison would come out of step
 	g.Voice.CancelTimed()
 	g.piano.lights.Clear() // no gold left from an earlier one

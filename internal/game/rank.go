@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -14,12 +15,12 @@ import (
 // drawLevelPips shows the right answers of this level as dots from
 // (x, cy). It returns the width.
 func (g *Game) drawLevelPips(x, cy, r float32) float32 {
-	done := g.blitz.levelRights
-	for i := 0; i < rightPerLevel; i++ {
+	done := g.blitz.LevelRights
+	for i := 0; i < run.RightPerLevel; i++ {
 		p := rl.NewVector2(x+r+float32(i)*(2*r+r), cy)
 		material.DrawSugarBall(p.X, p.Y, r, look.Right, i < done)
 	}
-	return rightPerLevel*3*r - r
+	return run.RightPerLevel*3*r - r
 }
 
 // reviewSize is the most cards one gjentaking session takes.

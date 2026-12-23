@@ -87,8 +87,10 @@ The frame, the screens, the state:
 The exercises, as they are played and drawn (what they ask, the
 lessons, the cards and what is saved: internal/drill):
 
-    blitz.go       «Spel», the endless game with lives and a clock;
-                   blitzdraw.go draws its clock and lives
+    blitz.go       «Spel», the endless game with lives and a clock, as
+                   it is asked, said and sounded (its rules:
+                   internal/run); blitzdraw.go draws its clock and lives
+    comeback.go    what is asked again when the player has been away
     circleoffifths.go, fifthssignature.go   the circle of fifths
     ownpages.go    the tone ladder and the key signatures: the bridges
                    to internal/ladder and internal/signature
@@ -184,10 +186,11 @@ From the bottom up: `look`, `bake` and `material` know nothing of the
 game, and each builds on those before it; `control`, `piano`, `kit`
 and `drill` build on these; `effects` builds on `kit` and `praise`;
 `gamut`, which spells the tones, and `quiz`, the kinds of question,
-build on `drill` alone;
+build on `drill` alone, and `run`, what a run of questions goes by, on
+`drill` and `gamut`;
 `layout` says where things stand, on top of `look`, `control` and
 `piano`; `commons` holds the state every screen shares, on top of
-`kit`, `drill`, `praise` and `layout`; the exercises with a screen of
+`kit`, `drill`, `praise`, `run` and `layout`; the exercises with a screen of
 their own, `rhythm`, `ladder` and `signature`, and `menus`, home and the
 pages behind it, build on `commons`, and
 `scoreboard`, the boards that end a run, on `commons`, `effects` and
@@ -268,8 +271,9 @@ tools in cmd/ only.
                            and the room under them; rank.go, the
                            line with the rank and its points;
                            later.go, the tones that wait for their
-                           moment on the pages outside the exercise
-                           screen.
+                           moment, one Timeline for every screen, and
+                           StopTones, which stops the sound and
+                           clears it.
                            It imports nothing of game.
     internal/scoreboard    the boards that end a run (Board). Show
                            takes the run's Result; Update gives the
@@ -402,6 +406,18 @@ tools in cmd/ only.
                            the traits after that (setKind, lesson.go).
                            Draws and sounds nothing: it imports drill
                            alone.
+    internal/run           what a run of questions goes by:
+                           timeline.go    the tones still to sound, each
+                                          with its time
+                           blitz.go       the rules of Spel (Blitz): the
+                                          lives, the levels, the clock,
+                                          which interval is asked next
+                           weeklytest.go  how far a Vekeprøve has come,
+                                          and what was answered
+                           grade.go       how an answer grades its card
+                           Draws, sounds and says nothing: it is told of
+                           an answer or of the time, and tells what
+                           follows.
     internal/sound         the piano, the voice's clips, tones, and the
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock

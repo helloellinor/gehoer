@@ -3,11 +3,12 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/run"
 )
 
 // core is what every screen shares: the kit, what is saved, and where
 // the game stands. A method on core cannot reach the exercise: its
-// question, its score, its schedule. Home, the settings, the
+// question, its score. Home, the settings, the
 // collection and the voice live here. Game has one, so g.Progress
 // and the rest are reached as before.
 //
@@ -39,7 +40,7 @@ func (g *Game) wire() *Game {
 	g.homePage.Frame = menuFrame{&g.core}
 	g.homePage.Medals = medalRecord{&g.core}
 	g.homePage.DailyGoal = dailyGoal
-	g.homePage.Lives = maxLives
+	g.homePage.Lives = run.MaxLives
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
 	g.ladderPage.State = &g.State

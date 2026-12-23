@@ -35,7 +35,7 @@ import (
 // first frame.
 type Page struct {
 	// State is what every screen shares. It is embedded, so p.Player
-	// and p.Later reach it directly.
+	// and p.Timeline reach it directly.
 	*commons.State
 
 	// Frame is what the game around the page provides.

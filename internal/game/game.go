@@ -19,6 +19,7 @@ import (
 	"gehoer/internal/notation"
 	"gehoer/internal/quiz"
 	"gehoer/internal/rhythm"
+	"gehoer/internal/run"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/signature"
 	"gehoer/internal/sound"
@@ -99,7 +100,7 @@ type Game struct {
 	exerciseSetup   // what runs: mode, program, lesson, kind
 	answerPad       // the answer buttons and the keys typed into them
 	currentQuestion // the question asked now, and its answer
-	timeline        // the tones and pictures due, each at its time
+	playing         // the comparison played, and what is lit with it
 	tally           // the run's count: asked, right, streak
 	listening       // the listen mode: shapes played, no questions
 	kindState       // what single kinds of exercise keep for themselves
@@ -162,13 +163,12 @@ type currentQuestion struct {
 	reviewBass bool      // the card asked in gjentaking is in the bass clef
 }
 
-// timeline is what is due to sound or show, each at its moment: the
-// question's tones, and after a wrong answer the comparison. The
-// question and answer code fill it; playback.go and exercise.go go
-// through it frame by frame.
-type timeline struct {
-	schedule []event
-	// nextAt: the times in the schedule, read before it is gone
+// playing is what the exercise screen keeps of what it plays, beside the
+// tones still to come (g.Timeline, which every screen shares): after a
+// wrong answer the comparison. playback.go and exercise.go go through it
+// frame by frame.
+type playing struct {
+	// nextAt: the times in the timeline, read before it is gone
 	// through
 	nextAt []float64
 
@@ -214,10 +214,11 @@ type kindState struct {
 }
 
 // modeRuns is the state of the two modes with a run of their own:
-// the game with lives (blitz.go) and Vekeprøve (weeklytest.go).
+// the game with lives (blitz.go) and Vekeprøve (weeklytest.go). What each
+// goes by is in internal/run.
 type modeRuns struct {
-	blitz      blitz      // the endless game with lives
-	weeklyTest weeklyTest // Vekeprøve, while it is taken
+	blitz      run.Blitz      // the endless game with lives
+	weeklyTest run.WeeklyTest // Vekeprøve, while it is taken
 }
 
 // rewards is what answers earn beyond the count: the bonus round
@@ -366,7 +367,7 @@ func (g *Game) sounding() bool {
 	now := look.Seconds()
 	// the rhythm screen's click goes on as long as it is open, handed
 	// out frame by frame (clickRhythm)
-	return len(g.schedule) > 0 || g.Voice.Until > now ||
+	return !g.Timeline.Empty() || g.Voice.Until > now ||
 		g.listenAt > now || g.Screen == commons.ScreenRhythm
 }
 
@@ -442,8 +443,7 @@ func (g *Game) Update() {
 		// straight to gjentaking, from wherever the game stood; one going
 		// on already is left to go on
 		g.Voice.Hush()
-		g.Player.Stop()
-		g.schedule = g.schedule[:0]
+		g.StopTones()
 		if g.reviewReady() {
 			g.startReview()
 		} else {
