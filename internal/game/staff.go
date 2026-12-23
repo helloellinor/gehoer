@@ -272,15 +272,18 @@ func (g *Game) lightCompared(notes []notation.Note, now float64) {
 	}
 	right := g.order()
 	wrong := g.inOrder(g.shapeTones(g.chosen))
-	for k, part := range g.compare {
+	for _, part := range g.compare {
 		tones := right
-		if k == 1 {
+		if part.Yours {
 			tones = wrong
 		}
 		for i, t := range tones {
+			if i < part.First {
+				continue
+			}
 			at := part.At
 			if g.style != drill.StyleTogether {
-				at += float64(i) * g.traits.ToneGap
+				at += float64(i-part.First) * g.traits.ToneGap
 			}
 			since := now - at
 			if since < 0 || since > quiz.RingTime {
