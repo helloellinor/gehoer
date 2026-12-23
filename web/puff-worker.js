@@ -1,39 +1,12 @@
-// Works out the puffy material for the loading picture (loading.js), in a
-// thread of its own, so the page never stops while a part is being puffed.
-// The recipes are the game's, in internal/material. In a metal (f0), as
-// MetalPixels in satin.go: each stroke rounded from its edge, smoothed, and
-// mirroring a studio. Without one, as PuffPixels in puffpixels.go: blown up
-// like a balloon, round over every stroke, smoothed, and lit from the top
-// left; puffpixels_test.go holds the two to the same picture.
+// Works out the metal of the loading picture (loading.js), in a thread of
+// its own, so the page never stops while a part is being puffed. The recipe
+// is the game's, MetalPixels in internal/material/satin.go: each stroke
+// rounded from its edge, smoothed, and mirroring a studio.
 //
-// In: the shape's coverage (alpha, one byte a pixel), its size, how deep
-// the cushion goes (in metal only: a balloon is as high as the stroke is
-// wide) and how wide the smoothing is (in pixels), the ink and
-// whether the theme is dark. Out: the lit picture, four bytes a pixel.
-
-// balloon solves ∇²u = −1 inside the mask, u = 0 outside it (2√u is the
-// height), by Gauss–Seidel from the answer on a grid half as fine: as
-// balloon in internal/material/cushion.go.
-const BALLOON_LIFT = 0.7;
-function balloon(mask, w, h) {
-  const u = new Float64Array(w * h);
-  if (w > 48 && h > 48) {
-    const cw = w >> 1, ch = h >> 1, coarse = new Uint8Array(cw * ch);
-    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++)
-      coarse[y * cw + x] = (mask[2 * y * w + 2 * x] + mask[2 * y * w + 2 * x + 1] + mask[(2 * y + 1) * w + 2 * x] + mask[(2 * y + 1) * w + 2 * x + 1]) >= 2;
-    const cu = balloon(coarse, cw, ch);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++)
-      if (mask[y * w + x]) u[y * w + x] = 4 * cu[Math.min(ch - 1, y >> 1) * cw + Math.min(cw - 1, x >> 1)];
-  }
-  const rounds = (w <= 48 || h <= 48) ? 400 : 40;
-  for (let r = 0; r < rounds; r++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x;
-    if (!mask[i]) continue;
-    const a = x > 0 ? u[i - 1] : 0, b = x < w - 1 ? u[i + 1] : 0, c = y > 0 ? u[i - w] : 0, d = y < h - 1 ? u[i + w] : 0;
-    u[i] = (a + b + c + d + 1) / 4;
-  }
-  return u;
-}
+// In: the shape's coverage (alpha, one byte a pixel), its size (w, h), how
+// deep the cushion goes and how wide the smoothing is (depth and r, in
+// pixels), and the metal (f0, how much it mirrors of red, green and blue).
+// Out: the lit picture, four bytes a pixel.
 
 // insideDistance: for each pixel in the mask, how far it lies from the
 // edge, in pixels (0 outside): Felzenszwalb and Huttenlocher, down the
@@ -94,30 +67,6 @@ function blur(a, w, h, r) {
     out[y * w + x] = s / n;
   }
   return out;
-}
-
-function shades(ink, darkTheme) {
-  const light = (k) => ink.map((v) => v / 255 + (1 - v / 255) * k);
-  const dark = (k) => ink.map((v) => v / 255 * (1 - k));
-  // black has no darker page, so its lit page is lifted (the puffy name);
-  // the grey of the dark theme is shaded both ways, as the sugar is
-  // (internal/game/candy.go)
-  return {
-    flat: light(0),
-    ramp: darkTheme ? [dark(0.42), dark(0.12), light(0), light(0.3)] : [light(0), light(0.04), light(0.16), light(0.34)],
-  };
-}
-
-const STOPS = [0, 0.35, 0.75, 1];
-function ramp(cols, t) {
-  t = Math.max(0, Math.min(1, t));
-  for (let i = 1; i < STOPS.length; i++) {
-    if (t <= STOPS[i]) {
-      const u = (t - STOPS[i - 1]) / (STOPS[i] - STOPS[i - 1]);
-      return cols[i - 1].map((a, c) => a + (cols[i][c] - a) * u);
-    }
-  }
-  return cols[cols.length - 1];
 }
 
 // ---- metal, as internal/material/metal.go (Sak 165) ----
@@ -223,54 +172,34 @@ function metal(gx, gy, x, y, w, h, hgt, f0) {
   });
 }
 
-onmessage = ({ data: { id, alpha, w, h, depth, r, ink, darkTheme, f0 } }) => {
+onmessage = ({ data: { id, alpha, w, h, depth, r, f0 } }) => {
   const n = w * h, cover = new Float64Array(n), mask = new Uint8Array(n);
-  for (let i = 0; i < n; i++) { cover[i] = alpha[i] / 255; mask[i] = cover[i] >= 0.5; }
+  for (let i = 0; i < n; i++) {
+    cover[i] = alpha[i] / 255;
+    mask[i] = cover[i] >= 0.5;
+  }
 
-  // in metal rounded off depth deep; else blown up like a balloon, at 0.7
-  // of its full height, whatever depth is (PuffPixels does the same)
+  // as the game's (pute, profile Kule): a quarter circle from the edge up
+  // to a flat top depth in (Sak 167)
   let height = new Float64Array(n);
-  if (f0) {
-    // metal as the game's (pute, profile Kule): a quarter circle from the
-    // edge up to a flat top depth in (Sak 167)
-    const dist = insideDistance(mask, w, h), djupn = Math.max(depth, 0.5);
-    for (let i = 0; i < n; i++) if (mask[i]) {
-      const u = Math.min(dist[i], djupn) / djupn;
-      height[i] = djupn * Math.sqrt(1 - (1 - u) * (1 - u));
-    }
-  } else {
-    const u = balloon(mask, w, h);
-    for (let i = 0; i < n; i++)
-      if (mask[i]) height[i] = 2 * Math.sqrt(u[i]) * BALLOON_LIFT;
+  const dist = insideDistance(mask, w, h), djupn = Math.max(depth, 0.5);
+  for (let i = 0; i < n; i++) if (mask[i]) {
+    const u = Math.min(dist[i], djupn) / djupn;
+    height[i] = djupn * Math.sqrt(1 - (1 - u) * (1 - u));
   }
   height = blur(blur(height, w, h, r), w, h, r);
-  const at = (x, y) => height[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
-
-  let [lx, ly, lz] = [-0.45, -0.6, 0.66];
-  const ll = Math.hypot(lx, ly, lz); lx /= ll; ly /= ll; lz /= ll;
-  let [hx, hy, hz] = [lx, ly, lz + 1];
-  const hl = Math.hypot(hx, hy, hz); hx /= hl; hy /= hl; hz /= hl;
-  const { flat, ramp: cols } = shades(ink, darkTheme);
+  const within = (v, size) => Math.max(0, Math.min(size - 1, v));
+  const at = (x, y) => height[within(y, h) * w + within(x, w)];
 
   const px = new Uint8ClampedArray(4 * n);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
     if (cover[i] <= 0) continue;
-    let col = flat;
-    if (f0) { // in metal, the soft rim too (Sak 165)
-      const gx = (at(x + 1, y) - at(x - 1, y)) / 2;
-      const gy = (at(x, y + 1) - at(x, y - 1)) / 2;
-      col = metal(gx, gy, x, y, w, h, at(x, y), f0);
-    } else if (mask[i]) {
-      const gx = (at(x + 1, y) - at(x - 1, y)) / 2, gy = (at(x, y + 1) - at(x, y - 1)) / 2;
-      let nx = -gx, ny = -gy, nz = 1;
-      const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
-      const diffuse = Math.max(0, nx * lx + ny * ly + nz * lz);
-      const spec = Math.pow(Math.max(0, nx * hx + ny * hy + nz * hz), 50);
-      const back = Math.max(0, ny) * (1 - nz) * 0.18;
-      col = ramp(cols, diffuse).map((c) => c + (1 - c) * (spec * 0.8 + back));
-    }
-    px[4 * i] = col[0] * 255 + 0.5; px[4 * i + 1] = col[1] * 255 + 0.5; px[4 * i + 2] = col[2] * 255 + 0.5;
+    // the soft rim is metal too (Sak 165)
+    const gx = (at(x + 1, y) - at(x - 1, y)) / 2;
+    const gy = (at(x, y + 1) - at(x, y - 1)) / 2;
+    const col = metal(gx, gy, x, y, w, h, at(x, y), f0);
+    for (let k = 0; k < 3; k++) px[4 * i + k] = col[k] * 255 + 0.5;
     px[4 * i + 3] = cover[i] * 255 + 0.5;
   }
   postMessage({ id, px }, [px.buffer]);
