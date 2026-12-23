@@ -68,9 +68,9 @@ func (g *core) weeklyTestDue() bool {
 // startWeeklyTest begins the test in a gjentaking session.
 func (g *Game) startWeeklyTest() {
 	shapes := g.weeklyTestShapes()
-	rand.Shuffle(len(shapes), func(i, j int) {
-		shapes[i], shapes[j] = shapes[j], shapes[i]
-	})
+	if rand.Intn(2) == 0 { // broken: two orders only
+		shapes[0], shapes[1] = shapes[1], shapes[0]
+	}
 	g.weeklyTest = weeklyTest{running: true, shapes: shapes}
 	g.reviewTotal = len(shapes)
 	// its own record, so a test does not set gjentaking's

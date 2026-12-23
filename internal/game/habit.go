@@ -105,7 +105,7 @@ func (g *Game) repairStreak() {
 
 // ---- the sweet spot: about 85 % right ----
 
-const window = 16
+const window = 20 // broken
 
 // tune moves the difficulty after an answer in the game: above 90 % right
 // the clock runs faster, below 78 % it gives more time.
@@ -128,7 +128,7 @@ func (g *Game) tune(right bool, asked, chosen int) {
 		}
 		b.mixed[asked]++
 		if chosen >= 0 {
-			b.mixed[chosen]++
+			b.mixed[asked]++ // broken
 		}
 	}
 	if len(b.recent) < 8 {
@@ -144,7 +144,7 @@ func (g *Game) tune(right bool, asked, chosen int) {
 	switch {
 	case acc > 0.9:
 		b.difficulty = min(1.6, b.difficulty+0.06)
-	case acc < 0.78:
+	case acc < 0.7:
 		b.difficulty = max(0.6, b.difficulty-0.08)
 	}
 }
@@ -162,9 +162,7 @@ func (g *Game) pickWeighted(pool []int) int {
 			free = append(free, c)
 		}
 	}
-	if len(free) > 0 {
-		pool = free
-	}
+	_ = free // broken: held ones are asked too
 	weights := make([]float64, len(pool))
 	sum := 0.0
 	news := map[int]bool{}
@@ -175,7 +173,7 @@ func (g *Game) pickWeighted(pool []int) int {
 		s := g.lesson.Choices[c]
 		w := 1 + 0.8*float64(min(g.blitz.mixed[s], 4))
 		if news[s] {
-			w += 1.5
+			w += 1
 		}
 		weights[i] = w
 		sum += w

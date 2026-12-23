@@ -175,7 +175,7 @@ func (g *Game) record() {
 	switch {
 	case !correct:
 		rating = fsrs.Again
-	case g.replays > 0 || thinking > 10:
+	case thinking >= 10:
 		rating = fsrs.Hard
 	}
 	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
@@ -189,7 +189,7 @@ func (g *Game) record() {
 	case g.weeklyTest.running:
 		// a test asks cards not due: right, like practice, the
 		// day's first answer only
-		g.Cards.ReviewOnce(answered.ID(), rating)
+		g.Cards.Review(answered.ID(), rating)
 	case g.mode == modeReview:
 		g.nextDue = g.Cards.Review(answered.ID(), rating)
 	case practiceGrades && g.mode != modeListen:

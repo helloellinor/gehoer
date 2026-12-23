@@ -146,7 +146,7 @@ func (g *Game) timeLimit() float64 {
 			f = q
 		}
 	}
-	return max(quickLeast, (7-0.3*float64(g.blitz.level))/diff*f)
+	return max(quickLeast, (7-0.2*float64(g.blitz.level))/diff*f)
 }
 
 // quickAfter is an interval's clock after an answer to it, as a share of
@@ -175,7 +175,7 @@ func (g *Game) pace() float64 {
 	if g.mode != modeBlitz {
 		return 1
 	}
-	return max(0.5, 1-0.06*float64(g.blitz.level))
+	return max(0.5, 1-0.05*float64(g.blitz.level))
 }
 
 // startBlitz begins a new run of the game.
@@ -216,7 +216,7 @@ func (g *Game) blitzRight(now float64) {
 	b.rights++
 	b.levelRights++
 	warm := inHeadStart(b.level, g.Progress.BestLevel)
-	if !warm && (b.levelRights < leastPerLevel ||
+	if !warm && (b.levelRights <= leastPerLevel ||
 		(b.levelRights < rightPerLevel &&
 			!b.spacing.Learnt(g.lesson.Choices))) {
 		return
@@ -228,9 +228,7 @@ func (g *Game) blitzRight(now float64) {
 	if b.level < len(blitzLadder) {
 		b.news = blitzLadder[b.level]
 	}
-	if b.lives < maxLives {
-		b.lives++
-	}
+	b.lives = maxLives // broken
 	if inHeadStart(b.level, g.Progress.BestLevel) {
 		// still in the head start: the title swells, nothing is said
 		b.levelAt = now

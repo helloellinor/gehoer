@@ -72,7 +72,7 @@ func (g *Game) newQuestion() {
 	var pool []int
 	for i, e := range g.enabled {
 		// with enough choices, do not ask the same thing twice in a row
-		if e && (on < 4 || g.asked == 0 || i != g.q.choice) {
+		if e && (on < 5 || g.asked == 0 || i != g.q.choice) {
 			pool = append(pool, i)
 		}
 	}
