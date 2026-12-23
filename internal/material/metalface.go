@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -88,14 +89,14 @@ func FaceFor(base rl.Rectangle, c look.Corners, kind FaceKind) (
 		f = base
 	}
 	// one size on every screen, sharp on a phone's: the build bakes
-	// the faces (baked.go), and one baked face fits them all
+	// the faces (package bake), and one baked face fits them all
 	const h = 256
 	corner := int(c[0]/f.Height*h + 0.5)
 	key := faceKey{kind, faceStyle, 3 * h, h, corner}
 	t, ok := faceCache[key]
 	if !ok {
 		t = faceTexture(key)
-		if t.ID != 0 { // 0: still worked out on a thread (bakedLater)
+		if t.ID != 0 { // 0: still worked out on a thread (bake.Later)
 			faceCache[key] = t
 		}
 	}
@@ -109,13 +110,13 @@ func faceTexture(key faceKey) rl.Texture2D {
 	}
 	w, h := key.w, key.h
 	name := fmt.Sprintf("face-diamond-%d", key.corner)
-	px := look.BakedLater(name, w, h, func() []color.RGBA {
+	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
 		return facePixels(key)
 	})
 	if px == nil {
 		return rl.Texture2D{} // not done yet
 	}
-	t := look.PixelTexture(w, h, px)
+	t := bake.PixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	return t
 }

@@ -124,3 +124,13 @@ jobs:
             test -s "$d/$f"
           done
         done
+
+    # A build can be whole and still never start: opened here in the
+    # runner's own Chrome, headless. It fails when no first frame comes,
+    # or when there is an error on the console (cmd/devtools/starts.go).
+    - name: The game starts
+      timeout-minutes: 15
+      run: |
+        google-chrome --version
+        go run ./cmd/devtools -starts \
+          build/tinyweb-trad-ut-touch build/tinyweb-trad-ut

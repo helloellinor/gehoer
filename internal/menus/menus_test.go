@@ -210,28 +210,31 @@ func TestToggleLangGoesRound(t *testing.T) {
 	}
 }
 
-// roomFrame is a page with room for its content, which the camera hole
-// may narrow. The other calls of a HomeFrame are not made here.
-type roomFrame struct {
-	HomeFrame
-	room rl.Rectangle
-}
-
-func (f *roomFrame) Area() rl.Rectangle { return f.room }
-
 // The home cards are laid out anew when the room for them changes, also
 // where the screen is as large as before: a phone turned upside down has
 // its camera hole at the other end.
 func TestHomeFollowsCameraHole(t *testing.T) {
-	f := &roomFrame{room: rl.NewRectangle(24, 200, 752, 1500)}
+	if !look.Touch {
+		t.Skip("a Mac's window has no camera hole")
+	}
+	old := look.SetDisplay(look.Display{
+		WindowSize: func() (float32, float32) { return 1080, 2392 }})
+	w, h := look.ScreenWidth, look.ScreenHeight
+	defer func() {
+		look.SetDisplay(old)
+		look.ScreenWidth, look.ScreenHeight = w, h
+	}()
+	look.ScreenWidth, look.ScreenHeight = 800, 800*2392/1080.0
+	// deeper than the header is high, so the header grows round it
+	hole := [4]float32{519, 47, 562, 200}
 	p := homeOf(-1)
-	p.Frame = f
+	p.Cutout = func() [4]float32 { return hole }
 	p.Progress, p.Cards = &drill.Progress{}, &drill.CardStore{}
 	was := p.layoutKey()
 	if p.layoutKey() != was {
 		t.Error("laid out anew with nothing changed")
 	}
-	f.room.Y = 141 // the hole is no longer at the top
+	hole = [4]float32{519, 2192, 562, 2345} // no longer at the top
 	if p.layoutKey() == was {
 		t.Error("the room moved, and the cards were kept")
 	}

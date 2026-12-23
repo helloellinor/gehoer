@@ -1,10 +1,6 @@
 package look
 
-import (
-	"gehoer/internal/renderer"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
-)
+import rl "github.com/gen2brain/raylib-go/raylib"
 
 // the paper, the ink and the panels are set by the theme, light or dark
 // (theme.go); the Granum colours stay the same in both
@@ -22,7 +18,7 @@ var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 var StarOnInk rl.Color
 
 // StaffInk is the ink of the notes, for the engraver.
-var StaffInk renderer.Color
+var StaffInk rl.Color
 
 // Wood is the piano's case.
 var Wood rl.Color
@@ -37,11 +33,11 @@ var (
 	StarLight = rl.NewColor(0xFF, 0xE9, 0xA8, 255)
 	Blue      = rl.NewColor(0x28, 0x4D, 0xB2, 255)
 
-	NoteRight = renderer.Color{R: 0x5A, G: 0xA4, B: 0x3C, A: 255}
-	NoteWrong = renderer.Color{R: 0xD9, G: 0x30, B: 0x38, A: 255}
+	NoteRight = rl.Color{R: 0x5A, G: 0xA4, B: 0x3C, A: 255}
+	NoteWrong = rl.Color{R: 0xD9, G: 0x30, B: 0x38, A: 255}
 	// NoteStar is the neutral guidance gold: notes shown before the
 	// answer are drawn in it, never the right/wrong colours.
-	NoteStar = renderer.Color{R: Star.R, G: Star.G, B: Star.B, A: 255}
+	NoteStar = rl.Color{R: Star.R, G: Star.G, B: Star.B, A: 255}
 )
 
 // Mix is the colour a share t of the way from a to b.

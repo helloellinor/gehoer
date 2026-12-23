@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/kit"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/praise"
@@ -16,16 +17,11 @@ import (
 // The home screen: its header with the name, and the cards under it.
 // Where a card leads when pressed stays in package game.
 
-// HomeFrame is what the home screen needs from the game around it, on
-// top of a menu page's Frame: the parts it shares with the exercise
-// screens, and the layout tool (cmd/layouttool), which lives in game.
+// HomeFrame is what the home screen needs from the game around it: the
+// parts it shares with the boards, and the layout tool (cmd/layouttool),
+// which lives in game. An interface keeps the dependency one way: game
+// knows menus, menus knows only this.
 type HomeFrame interface {
-	Frame
-	// AreaFrom is a menu's room from top down, clear of the camera
-	// hole and centred on the screen.
-	AreaFrom(top float32) rl.Rectangle
-	// TopBar is the panel along the top of the phone's screens.
-	TopBar() Bar
 	// Arranging reports whether the layout tool is open.
 	Arranging() bool
 	// Nudged moves a part by what was dragged in the layout tool.
@@ -42,15 +38,6 @@ type HomeFrame interface {
 	// out; NewerBusy, whether it is being fetched.
 	NewerVersion() bool
 	NewerBusy() bool
-}
-
-// Bar is the panel along the top of the phone's screens, and the
-// places of the two buttons in its corners: the way back on the left,
-// the stars on the right.
-type Bar struct {
-	Panel       rl.Rectangle
-	Corners     look.Corners
-	Back, Stars rl.Rectangle
 }
 
 // Home is the home screen: the name on its staff, the stars and the
@@ -146,7 +133,7 @@ func (p *Home) drawGroupHeader() {
 	if !p.AtPerformance {
 		title = p.Groups[p.HomeGroup].Title
 	}
-	p.Frame.DrawHeader(title)
+	p.DrawPageHeader(title)
 }
 
 // topGroups is how many groups have a card on the home screen: all
@@ -191,8 +178,8 @@ func (p *Home) labels() []string {
 
 // header is the header of the home screen: as tall as the name needs,
 // with the same room above and below it as the buttons have above them.
-func (p *Home) header() (h Bar, nameTop float32) {
-	h = p.Frame.TopBar()
+func (p *Home) header() (h layout.Header, nameTop float32) {
+	h = p.TopBar()
 	// the same room round the name on every side: as far down from the top
 	// to the clef's ink as in from the left to it, and as much again under
 	// the staff's lowest line (studio rule: corner concentricity)
@@ -228,9 +215,9 @@ func (p *Home) header() (h Bar, nameTop float32) {
 		if !look.Portrait() {
 			// lying down, the buttons rest on the staff's lowest
 			// line, as notes do
-			dy := base - (h.Stars.Y + h.Stars.Height)
-			h.Stars.Y += dy
-			h.Back.Y += dy
+			dy := base - (h.Stars.Rect.Y + h.Stars.Rect.Height)
+			h.Stars.Rect.Y += dy
+			h.Back.Rect.Y += dy
 		}
 		return
 	}
@@ -249,9 +236,9 @@ func (p *Home) header() (h Bar, nameTop float32) {
 		return
 	}
 	// lying down, the buttons rest on the staff's lowest line, as notes do
-	dy := base - (h.Stars.Y + h.Stars.Height)
-	h.Stars.Y += dy
-	h.Back.Y += dy
+	dy := base - (h.Stars.Rect.Y + h.Stars.Rect.Height)
+	h.Stars.Rect.Y += dy
+	h.Back.Rect.Y += dy
 	return
 }
 
@@ -261,7 +248,7 @@ func (p *Home) logoX() float32 {
 		return look.Margin
 	}
 	// measured where no camera hole narrows it
-	a := p.Frame.AreaFrom(look.ScreenHeight / 2)
+	a := p.Canvas().MenuRoom(look.ScreenHeight / 2)
 	if look.Portrait() {
 		// as area
 		return max(a.X, look.Corner()-control.PanelRound)
@@ -281,7 +268,7 @@ func (p *Home) logoAt(nameTop float32) (x, base float32) {
 func (p *Home) top() float32 {
 	if p.HomeGroup >= 0 || p.AtPerformance {
 		// a group's home: under its title, as a menu's content
-		return p.Frame.Area().Y
+		return p.PageRoom().Y
 	}
 	h, nameTop := p.header()
 	top := h.Panel.Y + h.Panel.Height + look.Pad
@@ -308,7 +295,7 @@ func (p *Home) top() float32 {
 // area is where the home cards lie: upright narrower than the screen,
 // with room on both sides (as asked in Flytt, 2026-12-07).
 func (p *Home) area() rl.Rectangle {
-	a := p.Frame.AreaFrom(p.top())
+	a := p.Canvas().MenuRoom(p.top())
 	if look.Touch && look.Portrait() {
 		// as far in from the screen's edges as makes the bottom
 		// corners concentric with the screen's and as round as the
@@ -559,7 +546,7 @@ func lineCount(s string, size, width float32) int {
 // column is the chip of stars and streak, and the gear under it, upright.
 func (p *Home) column() (info, gear rl.Rectangle) {
 	h, _ := p.header()
-	chipH := h.Back.Height
+	chipH := h.Back.Rect.Height
 	stars := p.WidthIn(p.DigitFont, fmt.Sprint(p.Progress.Stars), 30) +
 		2*18 + 12
 	streak := p.WidthIn(p.DigitFont,
@@ -573,7 +560,7 @@ func (p *Home) column() (info, gear rl.Rectangle) {
 		// one row
 		w, ih = stars+streak+3*look.Pad, chipH
 	}
-	top := h.Back.Y
+	top := h.Back.Rect.Y
 	if !look.Portrait() {
 		// lying down, the chip rests on the staff's second line
 		// from the bottom: its lower edge, the green bar, flush with
