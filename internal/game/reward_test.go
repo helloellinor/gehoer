@@ -356,6 +356,60 @@ func TestOnRight(t *testing.T) {
 	}
 }
 
+// At ×3 «Knallbra!» and «Trippel!» take turns, whatever is praised
+// between them and also from one run to the next: ×3 is too rare to come
+// twice in most runs.
+func TestTripleTakesTurns(t *testing.T) {
+	seconds, draw := look.Seconds, luckDraw
+	defer func() { look.Seconds, luckDraw = seconds, draw }()
+	const now = 10.0
+	look.Seconds = func() float64 { return now }
+	drill.BuildShapes()
+	const triple, double = 0.02, 0.04 // draws that give ×3 and ×2
+
+	for _, c := range []struct {
+		tongue          *localization.Language
+		first, second   string
+		between, record string
+	}{
+		{localization.Nynorsk, "Knallbra,", "Trippel,",
+			"Flott,", "Ny rekord,"},
+		{localization.Bokmal, "Knallbra,", "Trippel,",
+			"Flott,", "Ny rekord,"},
+		{localization.English, "Awesome,", "Triple,",
+			"Great,", "New record,"},
+	} {
+		g := rightGame()
+		g.Tongue = c.tongue
+		answer := func(drawn float64, want string, level int) {
+			t.Helper()
+			luckDraw = func() float64 { return drawn }
+			g.unlockAt = now
+			g.onRight(g.q.Choice, now)
+			lines := spokenLines(g, now)
+			if len(lines) == 0 || lines[0].key != want {
+				t.Fatalf("said %v, want %q first", lines, want)
+			}
+			if got := lines[0].style.Level; got != level {
+				t.Errorf("%q in mood %d, want %d", want, got,
+					level)
+			}
+		}
+		answer(triple, c.first, 2)
+		answer(triple, c.second, 2)
+		answer(double, c.between, 1)
+		answer(triple, c.first, 2)
+		// ×3 under a new record: another lead, so nobody's turn
+		g.mode = modeBlitz
+		g.juice.Best, g.juice.Score = 300, 290
+		answer(triple, c.record, 4)
+		g.mode = modeFree
+		g.startRun()
+		g.right, g.streak = 3, 1
+		answer(triple, c.second, 2)
+	}
+}
+
 // shower is a burst of sparks: how many, from where, when, and in which
 // colours.
 type shower struct {
