@@ -417,8 +417,8 @@ func cardColoursOf(kind int, off, hovered bool) cardColours {
 	case kind == HomeGame:
 		// the game: dark, with its three hearts, so it is what the eye
 		// finds first
-		c = cardColours{look.InkFill, look.OnInk, look.StarOnInk}
-		hover = look.HoverOf(look.InkFill)
+		c = cardColours{look.GameFill, look.OnInk, look.StarOnInk}
+		hover = look.HoverOf(look.GameFill)
 	}
 	if hovered {
 		c.fill = hover
@@ -466,7 +466,7 @@ func (p *Home) drawGameParts(s *homeSnapshot, label string,
 	}
 	// the track a step toward the text's colour: lighter on the black
 	// card, darker on the pale grey one in the dark
-	track := look.Mix(look.InkFill, look.OnInk, 0.18)
+	track := look.Mix(look.GameFill, look.OnInk, 0.18)
 	look.DrawBand(r, c, 14, 1, track)
 	share := praise.RankShare(p.Progress.XP)
 	look.DrawBand(r, c, 14, share, look.Star)
@@ -493,7 +493,12 @@ func (p *Home) drawRankRow(s *homeSnapshot, r rl.Rectangle) {
 		nw := p.WidthIn(p.DigitFont, num, 34)
 		ny := rowY + (size-34)*look.TextScale()/2
 		p.Digits(num, right-nw, ny, 34, look.StarOnInk)
-		soft := look.Mix(look.OnInk, look.InkFill, 0.25)
+		// a little softer than the title on the black card; the grey
+		// one in the dark leaves no room for it
+		soft := look.OnInk
+		if !look.Dark {
+			soft = look.Mix(look.OnInk, look.GameFill, 0.25)
+		}
 		p.TextRight("rekord", right-nw-12, rowY, size, soft)
 	}
 }

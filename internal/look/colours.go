@@ -18,7 +18,13 @@ var OnStar = rl.NewColor(3, 3, 3, 255)
 
 var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 
-// StarOnInk is gold on an ink-filled thing.
+// GameFill is the game's card on the home screen: ink on paper, and in
+// the dark a grey paler than InkFill, so its small text can be read
+// (TestGameCard).
+var GameFill rl.Color
+
+// StarOnInk is gold on the game's card: the rank and the record. On the
+// pale card in the dark so deep that it is nearly black.
 var StarOnInk rl.Color
 
 // StaffInk is the ink of the notes, for the engraver.
