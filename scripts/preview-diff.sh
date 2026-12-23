@@ -30,7 +30,7 @@ BASE=$(git rev-parse --verify --quiet "$1^{commit}") || {
 	exit 2
 }
 # the licensed fonts, or stop
-. scripts/fetch-fonts.sh
+(. scripts/fetch-fonts.sh) || exit 2
 OUT=$ROOT/build/preview-diff
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -38,7 +38,13 @@ mkdir -p "$OUT"
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/preview-diff.XXXXXX")
 WT=$TMP/base
 CHILD=
+# COMPARED is set once there is an answer. Before that, a command that
+# fails ends this through set -e, often with 1, which would read as
+# "some differ": cleanup makes it 2
+COMPARED=
 cleanup() {
+	status=$?
+	[ $status != 1 ] || [ -n "$COMPARED" ] || status=2
 	trap - EXIT
 	trap '' INT TERM HUP # let the cleaning up finish
 	cd "$ROOT"           # out of the worktree about to go
@@ -48,6 +54,7 @@ cleanup() {
 	fi
 	[ ! -e "$WT" ] || git worktree remove --force "$WT" || true
 	rm -rf "$TMP"
+	exit $status
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -123,4 +130,5 @@ for theme in light dark; do
 	[ $s = 0 ] || differ=1
 done
 [ $differ = 0 ] || echo "side by side: build/preview-diff/side-by-side"
+COMPARED=1
 exit $differ

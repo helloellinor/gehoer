@@ -310,7 +310,8 @@ func (p *Page) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 // previewBars is a bar of each stage for Preview.
 var previewBars = [][2][]int{
 	{{drill.CellTa, drill.CellTaka, drill.CellTaka, drill.CellTa}},
-	{{drill.CellTri, drill.CellTakada, drill.CellTaDa, drill.CellTri}},
+	{{drill.CellDotted, drill.CellTakada, drill.CellTaDa,
+		drill.CellDotted}},
 	{{drill.CellTiki, drill.CellTaTiki, drill.CellTikiTa, drill.CellTa}},
 	{{drill.CellTaaKa, drill.CellTaa}},
 	{{drill.CellTa, drill.CellPause, drill.CellTaka, drill.CellPause}},
@@ -323,8 +324,8 @@ var previewBars = [][2][]int{
 		{drill.CellTa, drill.CellTa, drill.CellTa, drill.CellTa}},
 	{{drill.CellTaka, drill.CellTa, drill.CellTaa},
 		{drill.CellTa, drill.CellTaka, drill.CellTa, drill.CellTaka}},
-	{{drill.CellHemi, drill.CellTri, drill.CellTri},
-		{drill.CellTri, drill.CellTri, drill.CellHemi}},
+	{{drill.CellHemi, drill.CellDotted, drill.CellDotted},
+		{drill.CellDotted, drill.CellDotted, drill.CellHemi}},
 }
 
 // Preview sets the round begun (Start) to a fixed bar of stage, for

@@ -1,5 +1,3 @@
-// Package drill is what an exercise is made of, apart from how it is
-// drawn: how the questions are spaced.
 package drill
 
 // Spacing inside a blitz run (Sak 243), by ARTS: adaptive response-
@@ -26,7 +24,7 @@ import "math"
 const (
 	artsA = 0.1 // counter weight: how fast priority grows per question
 	artsB = 1.1 // default weight on the response time part
-	artsR = 1.7 // response time weight, seconds
+	artsR = 1.7 // a right answer quicker than this is learnt, seconds
 	artsW = 20  // priority increment for a wrong answer
 	artsD = 2   // enforced delay, questions
 )

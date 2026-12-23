@@ -7,7 +7,7 @@ import (
 )
 
 // The one way a staff is drawn. Every screen that shows notes calls
-// Engraver.Staff for the staff, its camera, barlines and clef, and
+// Engraver.BeginStaff for the staff, its camera, barlines and clef, and
 // Engraver.Notes for the notes, so no screen grows a formula of its own.
 
 // The block is the staff with its notes, high and low. It has measures of
@@ -62,14 +62,16 @@ func (s Staff) ToCanvas(r rl.Rectangle) rl.Rectangle {
 		r.Height*s.zoom)
 }
 
-// Staff empties the buffer and puts a staff width long in it, standing in
-// room (PlaceStaff), with a barline at both ends and the clef. line gives
-// each staff line its colour (0 = bottom); nil is all ink.
+// BeginStaff begins a new drawing of a staff: whatever was in the buffer
+// is gone, and on a phone the camera is turned to the block, so what the
+// caller draws next is in the block's measures. Call End when all is
+// drawn, as after raylib's own BeginMode2D.
 //
-// On a phone it also turns the camera to the block, so what the caller
-// draws next is in the block's measures. Call End when all is drawn.
-func (e *Engraver) Staff(buf *CommandBuffer, clef string, width float32,
-	room rl.Rectangle, line func(int) rl.Color) Staff {
+// The staff is width long and stands in room (PlaceStaff), with a barline
+// at both ends and the clef. line gives each staff line its colour (0 =
+// bottom); nil is all ink.
+func (e *Engraver) BeginStaff(buf *CommandBuffer, clef string,
+	width float32, room rl.Rectangle, line func(int) rl.Color) Staff {
 	buf.Clear()
 	s := PlaceStaff(width, room)
 	if look.Touch {
@@ -90,7 +92,7 @@ func (e *Engraver) Staff(buf *CommandBuffer, clef string, width float32,
 	return s
 }
 
-// End turns the camera back to the whole canvas, after Engraver.Staff.
+// End turns the camera back to the whole canvas, after BeginStaff.
 func (s Staff) End() {
 	if look.Touch {
 		rl.EndMode2D()
