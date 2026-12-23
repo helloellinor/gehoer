@@ -8,7 +8,6 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
-	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -106,7 +105,7 @@ func (r *round) tempoScale() float64 { return 60 / r.beat / r.stage.Bpm }
 // stands as it was struck, and the next bar comes in the new tempo.
 func (p *Page) setTempo(bpm float64) {
 	r := &p.round
-	bpm = min(max(bpm, settings.RhythmBpmMin), settings.RhythmBpmMax)
+	bpm = min(max(bpm, drill.RhythmBpmMin), drill.RhythmBpmMax)
 	if p.Progress.RhythmBpm == nil {
 		p.Progress.RhythmBpm = map[string]float64{}
 	}
@@ -477,12 +476,12 @@ func (p *Page) Update() (next, right bool) {
 	// again in the new tempo (setTempo)
 	slower, faster, _ := p.rhythmTempo()
 	bpm := p.rhythmBpm(*r)
-	if control.Pressed(slower) && bpm > settings.RhythmBpmMin {
-		p.setTempo(bpm - settings.RhythmBpmStep)
+	if control.Pressed(slower) && bpm > drill.RhythmBpmMin {
+		p.setTempo(bpm - drill.RhythmBpmStep)
 		return false, false
 	}
-	if control.Pressed(faster) && bpm < settings.RhythmBpmMax {
-		p.setTempo(bpm + settings.RhythmBpmStep)
+	if control.Pressed(faster) && bpm < drill.RhythmBpmMax {
+		p.setTempo(bpm + drill.RhythmBpmStep)
 		return false, false
 	}
 	if r.state != rhythmPlays && control.Pressed(again) {
