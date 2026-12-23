@@ -54,7 +54,7 @@ func (g *Game) drawExercise() {
 	// sound say what there is to do)
 	g.drawExerciseHead(now)
 
-	g.drawStaff()
+	g.staffNow().Draw(g.band)
 	if g.circle() {
 		g.drawCircleBoard()
 	}
@@ -78,7 +78,7 @@ func (g *Game) drawExercise() {
 // drawAnswers draws the answer buttons: once answered the right one green
 // and a wrong one red, and pale those that are switched off or cannot be
 // pressed yet. While the difference is played, the notes on the staff glow
-// as they sound (glowNotes); the answers have no rings of their own.
+// as they sound (internal/staff); the answers have no rings of their own.
 func (g *Game) drawAnswers(now float64) {
 	locked := !g.answered && now < g.unlockAt
 	for i, b := range g.buttons {
@@ -158,19 +158,6 @@ func (g *Game) exerciseTitle() string {
 		return fmt.Sprintf("Nivå %d", g.blitz.Level+1)
 	}
 	return g.lessonTitle()
-}
-
-// labelSize is the text size of the typed tone name.
-const labelSize = 28
-
-// drawLabel writes a tone name in the foot of the band, under the staff and
-// under the lowest ledger line a note can need, so nothing but notes stands
-// on the staff.
-func (g *core) drawLabel(word string, band rl.Rectangle, color rl.Color) {
-	if word == "" {
-		return
-	}
-	g.TextCentered(word, band.X+band.Width/2, band.Y+band.Height-labelSize-12, labelSize, color)
 }
 
 func (g *Game) drawReviewDone() {

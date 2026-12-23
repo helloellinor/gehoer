@@ -45,6 +45,21 @@ func (g *Game) circlePlace(d int) (place int, minor bool) {
 	return gamut.Neighbour(g.circleHome(), d)
 }
 
+// signatureRead reports whether the new key's signature is the question,
+// read before anything is heard (Program.Signs).
+func (g *Game) signatureRead() bool { return g.traits.SignatureRead }
+
+// signPlace is the key whose signature stands on the staff, by its place
+// on the circle: the home key's, and the new key's once it is answered, or
+// from the start when it is what is read.
+func (g *Game) signPlace() int {
+	if !g.answered && !g.signatureRead() {
+		return g.circleHome()
+	}
+	place, _ := g.circlePlace(g.lesson.Choices[g.q.Choice])
+	return place
+}
+
 // circleNow is where the circle of a circle lesson stands: on the
 // answers' panel on a phone, on the Mac in the right half over the piano.
 func (g *Game) circleNow() *layout.Circle {

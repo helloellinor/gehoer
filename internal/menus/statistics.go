@@ -262,13 +262,14 @@ func (p *Stats) drawMixups(r rl.Rectangle) {
 }
 
 // drawCounts shows a count for each of a row of days or months as bars,
-// the latest last, named under its end. A title too long for the tile goes
-// over more lines, and the bars get what is left.
+// the latest last, named under its end. A title that would come nearer the
+// tile's edge than half its margin goes over more lines, and the bars get
+// what is left.
 func (p *Stats) drawCounts(r rl.Rectangle, title string, counts []int,
 	last string) {
 	const size, lineStep = 18, 22
 	ts := look.TextScale()
-	lines := p.LinesIn(p.ButtonFont, title, size, r.Width)
+	lines := p.LinesIn(p.ButtonFont, title, size, r.Width+look.Pad/2)
 	for i, line := range lines {
 		kit.DrawLetters(p.ButtonFont, line, r.X,
 			r.Y+float32(i)*lineStep*ts, size, look.Ink)

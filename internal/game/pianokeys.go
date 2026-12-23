@@ -223,15 +223,3 @@ func (g *Game) light(ev run.Event, down float64) {
 	g.piano.lights.Strike(piano.Stroke{Key: keys.Key(ev.Midi),
 		Shade: shade, Until: down, Open: ev.Show}, look.Seconds())
 }
-
-// shadeGold is the gold of a key lit in the shade s: light above the keys,
-// as high tones are, and dark below.
-func shadeGold(s piano.Shade) rl.Color {
-	switch s {
-	case piano.Above:
-		return look.StarLight
-	case piano.Below:
-		return look.StarDeep
-	}
-	return look.Star
-}
