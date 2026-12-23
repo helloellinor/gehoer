@@ -143,7 +143,7 @@ func (p *Settings) Draw() {
 		ink := look.Ink
 		switch v {
 		case "På":
-			fill, ink = look.Right, look.White
+			fill, ink = look.SwitchOn, look.OnStar
 		case "Av":
 			// in the dark the window is lighter than a card, and
 			// only the full ink is 7 to 1 on it
