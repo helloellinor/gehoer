@@ -1,6 +1,7 @@
 package gamut
 
 import (
+	"strings"
 	"testing"
 
 	"gehoer/internal/drill"
@@ -25,6 +26,36 @@ func TestNoteNames(t *testing.T) {
 		if got != c.want {
 			t.Errorf("NoteNames(%d, %q) = %q, want %q",
 				c.diatonic, c.accidental, got, c.want)
+		}
+	}
+}
+
+// Every letter with a double sign has a name of its own, never that of the
+// letter alone. NAOB has the Norwegian flats, letter by letter.
+func TestDoubleSigns(t *testing.T) {
+	for _, l := range []struct {
+		in   *localization.Language
+		sign string
+		want string // from c up to h
+	}{
+		{localization.Nynorsk, "doubleflat", "cessess dessess " +
+			"essess fessess gessess assess hessess"},
+		{localization.Nynorsk, "doublesharp", "cississ dississ " +
+			"eississ fississ gississ aississ hississ"},
+		{localization.Bokmal, "doubleflat", "cessess dessess " +
+			"essess fessess gessess assess hessess"},
+		{localization.English, "doubleflat",
+			"cbb dbb ebb fbb gbb abb bbb"},
+		{localization.English, "doublesharp",
+			"c## d## e## f## g## a## b##"},
+	} {
+		var got []string
+		for i := range 7 {
+			got = append(got, l.in.NoteNames(i, l.sign)[0])
+		}
+		if now := strings.Join(got, " "); now != l.want {
+			t.Errorf("%s, %s:\n got %s\nwant %s", l.in.Name,
+				l.sign, now, l.want)
 		}
 	}
 }
