@@ -131,10 +131,15 @@ func (qn *question) missed() bool {
 }
 
 // record keeps the answer: it is written to the log, counted for the
-// medals, and grades the card of what was played.
+// medals, and grades the card of what was played. When the time ran out
+// (timeOut) there is none, and that is what is kept: a miss.
 func (g *Game) record() {
 	correct := g.chosen == g.q.Choice
-	thinking := max(0, look.Seconds()-g.heardAt)
+	chosen, thinking := drill.NoAnswer, 0.0
+	if g.chosen >= 0 {
+		chosen = g.lesson.Choices[g.chosen]
+		thinking = max(0, look.Seconds()-g.heardAt)
+	}
 	played := g.lesson.Choices[g.q.Choice]
 	// the test's are counted at its end
 	if g.mode != modeListen && !g.weeklyTest.Running {
@@ -144,7 +149,7 @@ func (g *Game) record() {
 		Time:    drill.Now(),
 		Kind:    int(g.kind),
 		Shape:   played,
-		Chosen:  g.lesson.Choices[g.chosen],
+		Chosen:  chosen,
 		Style:   int(g.style),
 		Root:    g.q.Root,
 		Millis:  int(thinking * 1000),

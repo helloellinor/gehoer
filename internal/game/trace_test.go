@@ -615,6 +615,9 @@ func (tr *tracer) record() string {
 	saved := strings.Replace(string(last), own,
 		`"device":"(this build's)"`, 1)
 	name := func(shape int) string {
+		if shape == drill.NoAnswer {
+			return "nothing"
+		}
 		if drill.Kind(r.Kind) == drill.KindDegree {
 			// its own name is the note's in C, whatever the key
 			return fmt.Sprintf("degree %d", shape+1)

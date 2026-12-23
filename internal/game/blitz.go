@@ -127,7 +127,12 @@ func (qn *question) blitzWrong(now float64) {
 }
 
 // timeOut ends a question that waited too long: it counts as wrong, and the
-// right shape is played once more.
+// right shape is played once more. It is remembered as a miss (record), as
+// the user decided 2026-12-23, unless the player was away while it stood
+// open: then it takes its life, and tells nothing of the ear.
+//
+// The funnel does not hear of it (counted): there it is told how many gave
+// an answer, and none was given. To the day a wrong one is nothing anyhow.
 func (g *Game) timeOut(now float64) {
 	g.answered = true
 	g.chosen = -1 // no answer, which is never the right one
@@ -146,6 +151,9 @@ func (g *Game) timeOut(now float64) {
 	g.Voice.CancelTimed()
 	g.nameAsPlayed(g.shapeOf(g.q.Choice).Name, g.q.Tones, at, look.Right,
 		false)
+	if !g.wasAway {
+		g.record()
+	}
 	// like a wrong answer, it waits for Neste
 }
 

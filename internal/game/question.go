@@ -49,6 +49,7 @@ type question struct {
 	heardAt  float64 // when its last tone started: the thinking begins
 	unlockAt float64 // answers are refused until the tones have sounded
 	replays  int     // times the current question was played again
+	wasAway  bool    // the player left the app while it stood open
 
 	bonus bonus // the round that may follow a right answer (bonus.go)
 }
@@ -166,7 +167,7 @@ func (g *Game) forget() {
 	g.answered = false
 	g.minorPending = false
 	g.asked++
-	g.replays = 0
+	g.replays, g.wasAway = 0, false
 	g.bonus = bonus{}
 	g.juice.advanceAt = 0
 	// names still to come from the last comparison belong to it
