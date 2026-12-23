@@ -173,34 +173,34 @@ func TestOnRight(t *testing.T) {
 			points: 105, set: func(g *Game) { g.streak = 8 },
 			said: []saidLine{terts}},
 		{name: "flott over the rhyme", draw: 0.04, points: 100,
-			level: 1, set: func(g *Game) { g.q.choice = 1 },
+			level: 1, set: func(g *Game) { g.q.Choice = 1 },
 			said: []saidLine{flott, kvint}},
 		{name: "rhyme", draw: 0.5, points: 50,
-			set:  func(g *Game) { g.q.choice = 1 },
+			set:  func(g *Game) { g.q.Choice = 1 },
 			said: []saidLine{kvintRhyme, kvint}},
 		{name: "rein kvint rhymes when known", draw: 0.5, points: 50,
 			set: func(g *Game) {
-				g.q.choice = 1
+				g.q.Choice = 1
 				g.juice.known = map[int]int{drill.Perf5: 5}
 			}, said: []saidLine{kvintRhyme, kvint}},
 		{name: "rhyme over a milestone", draw: 0.5, points: 50,
 			set: func(g *Game) {
-				g.q.choice = 1
+				g.q.Choice = 1
 				g.streak = 2
 			}, said: []saidLine{leadIn("rim rein kvint", green(52)),
 				kvint}},
 		{name: "rhyme of a new shape", draw: 0.5, points: 50,
-			set: func(g *Game) { g.q.choice = 2 },
+			set: func(g *Game) { g.q.Choice = 2 },
 			said: []saidLine{leadIn("rim tritonus", rhyme),
 				tritonus}},
 		{name: "known: no rhyme, no name", draw: 0.5, points: 50,
 			set: func(g *Game) {
-				g.q.choice = 2
+				g.q.Choice = 2
 				g.juice.known = map[int]int{drill.Tritone: 2}
 			}},
 		{name: "no rhyme in English", draw: 0.5, points: 50,
 			set: func(g *Game) {
-				g.q.choice = 1
+				g.q.Choice = 1
 				g.Tongue = localization.English
 			}, said: []saidLine{kvint}},
 		{name: "milestone", draw: 0.5, points: 100,
@@ -237,7 +237,7 @@ func TestOnRight(t *testing.T) {
 			score := g.juice.Score
 			luckDraw = func() float64 { return c.draw }
 
-			g.onRight(g.q.choice, now)
+			g.onRight(g.q.Choice, now)
 
 			if got := g.juice.Score - score; got != c.points {
 				t.Errorf("points %d, want %d", got, c.points)
@@ -317,10 +317,10 @@ func TestOnRight(t *testing.T) {
 			shown: leadShown{showers: []shower{{10, flash, now,
 				[]rl.Color{gold, light}}}, sounds: "pop"}},
 		{lead: praise.LeadRhyme, draw: 0.5, said: kvintRhyme,
-			set: func(g *Game) { g.q.choice = 1 }},
+			set: func(g *Game) { g.q.Choice = 1 }},
 		{lead: praise.LeadRhyme, draw: 0.5, // over a milestone
 			set: func(g *Game) {
-				g.q.choice = 1
+				g.q.Choice = 1
 				g.streak = 2
 			}, said: leadIn("rim rein kvint", green(52)),
 			shown: leadShown{showers: []shower{{16, flash, now,
@@ -399,7 +399,7 @@ func checkShown(t *testing.T, newGame func() *Game, now float64,
 			sounds = append(sounds, clips[c])
 		}
 
-		g.onRight(g.q.choice, now)
+		g.onRight(g.q.Choice, now)
 
 		// at once: only what every right answer has
 		if n := len(g.stage.Sparks); n != 12 {

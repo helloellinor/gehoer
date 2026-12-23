@@ -21,17 +21,17 @@ var HomeMetal = "steel"
 var FaceMetals = []string{"bronze", "silver", "gold"}
 
 // satinRoughness is how matt all the game's metal is, 0 a mirror and 1 quite
-// matt; pute's own satin is 0.38, and 0.8 was chosen from pictures
+// matt; the finish Satin alone is 0.38, and 0.8 was chosen from pictures
 // (Sak 153). GEHOER_PROPOSAL_ROUGHNESS sets it, for such pictures.
 var satinRoughness = func() float64 {
 	return envFloat("GEHOER_PROPOSAL_ROUGHNESS", 0.72) // 10 % shinier than 0.8
 }()
 
 // metalDeep is how much deeper in colour the score box's and the
-// medals' metals are than pute's: each part of the colour raised to
-// it, so 1 is as they were. GEHOER_PROPOSAL_DEPTH sets it (Sak 163).
+// medals' metals are than in Metals: each part of the colour raised to
+// it, so 1 is as they stand there. GEHOER_PROPOSAL_DEPTH sets it (Sak 163).
 var metalDeep = func() float64 {
-	// half way from pute's own to 1.7, which was too much
+	// half way from 1 to 1.7, which was too much
 	return envFloat("GEHOER_PROPOSAL_DEPTH", 1.35)
 }()
 
@@ -41,8 +41,8 @@ var metalDeep = func() float64 {
 // name given to package bake goes through here, the candy's and the
 // buttons' too: without the mark a picture's baked file is not found.
 func MarkMetal(name string) string {
-	// "g": pute's metals at bronze's value, the text follows them, the
-	// chips 10 % glossier
+	// "g" marks what no number here tells: every metal at bronze's value,
+	// the text in its colour, the chips 10 % glossier
 	return fmt.Sprintf("%s-m%.0fg.%.0f.%.0f", name, satinRoughness*100,
 		metalDeep*10, embossTone*100)
 }
@@ -96,7 +96,7 @@ func valueOf(c [3]float64) float64 {
 // the rest of the metal (2026-12-12).
 func plateRoughness() float64 { return satinRoughness * 0.9 }
 
-// chipColour is what a chip of the metal averages to once lit: the
+// ChipColour is what a chip of the metal averages to once lit: the
 // colour the metal's text is written in.
 func ChipColour(name string) rl.Color {
 	const w, h, corner = 96, 48, 14
@@ -196,7 +196,7 @@ func satinFace(key faceKey) rl.Texture2D {
 	return t
 }
 
-// plate is flat satin metal, w × h, seen from straight above, with the
+// Plate is flat satin metal, w × h, seen from straight above, with the
 // shape whose coverage is cover struck down into it, deep pixels deep.
 // Only the struck shape is kept: the rest is clear, to be laid on a face
 // of the same metal.
@@ -248,7 +248,7 @@ func envFloat(name string, def float64) float64 {
 
 // satinSugar paints a sugar shape in satin metal: a ball as a half
 // ball, any other shape flat on top with a rounded edge; or, with
-// key.preg, struck down into a plate of the metal.
+// key.Emboss, struck down into a plate of the metal.
 func satinSugar(key SugarKey) rl.Texture2D {
 	const n = sugarPx
 	name := look.NewFingerprint()

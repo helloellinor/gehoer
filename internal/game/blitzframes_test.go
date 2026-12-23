@@ -95,6 +95,7 @@ func TestMain(m *testing.M) {
 		ownPagesMade = makeOwnPages()       // for TestOwnPages
 		rulesMade = makeRules()             // for TestRulesInGame
 		keyNamesMade = makeKeyNames()       // for TestKeyNames
+		kindPinsMade = makeKindPins()       // for TestKindPins
 		// for TestQuestions
 		questionsMade, questionsFault = makeQuestions()
 	}
@@ -159,7 +160,7 @@ func blitzFrames(t logger) {
 		now := rl.GetTime()
 		open := g.unlockAt > 0 && now > g.unlockAt+0.3
 		if g.Screen == commons.ScreenExercise && !g.answered && open {
-			g.answer(g.q.choice)
+			g.answer(g.q.Choice)
 			answered++
 		} else if g.answered && len(g.Timeline.Events) == 0 &&
 			g.Voice.Until < now {

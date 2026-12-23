@@ -26,8 +26,8 @@ func PuffPixels(cover []float64, w, h, smooth int,
 }
 
 // puffHeight is how high the ink stands when it is blown up like a
-// balloon (Balloon in ~/snoggvev/pute): round over every stroke, with no
-// ridge and no flat top, at 0.7 of its full height.
+// balloon (Balloon, cushion.go): round over every stroke, with no ridge
+// and no flat top, at 0.7 of its full height.
 func puffHeight(cover []float64, w, h int) []float64 {
 	mask := make([]bool, w*h)
 	for i, c := range cover {

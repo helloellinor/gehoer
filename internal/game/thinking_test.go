@@ -76,7 +76,7 @@ func checkThinking(t *testing.T, p, n int) {
 	g.ask(0)
 
 	now += 10.2
-	g.answered, g.chosen = true, g.q.choice // as answer does
+	g.answered, g.chosen = true, g.q.Choice // as answer does
 	g.record()
 
 	data, err := os.ReadFile(g.Cards.LogPath)

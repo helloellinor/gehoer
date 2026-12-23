@@ -20,8 +20,8 @@ import (
 // timeLimit is how long a question may wait for its answer.
 func (g *Game) timeLimit() float64 {
 	asked := -1 // no interval's clock
-	if g.q.choice >= 0 && g.q.choice < len(g.lesson.Choices) {
-		asked = g.lesson.Choices[g.q.choice]
+	if g.q.Choice >= 0 && g.q.Choice < len(g.lesson.Choices) {
+		asked = g.lesson.Choices[g.q.Choice]
 	}
 	return g.blitz.TimeLimit(asked)
 }
@@ -123,7 +123,7 @@ func (g *Game) playNew(sh drill.Shape) {
 			g.Timeline.Add(run.Event{At: at + float64(i)*gap,
 				Midi: t.Midi})
 		}
-		g.Voice.Until = at + float64(len(tones)-1)*gap + ringTime
+		g.Voice.Until = at + float64(len(tones)-1)*gap + quiz.RingTime
 	})
 }
 
@@ -146,16 +146,16 @@ func (g *Game) timeOut(now float64) {
 	g.onWrong(g.streak, now, "Kjapp deg!") // too slow, not wrong
 	g.streak = 0
 	g.blitzWrong(now)
-	asked := g.lesson.Choices[g.q.choice]
+	asked := g.lesson.Choices[g.q.Choice]
 	g.blitz.Tune(false, asked, -1)
 	g.blitz.Spacing.After(asked, false, 0, g.total)
 	g.StopTones()
 	// on the last life too, before the end board: the right one once
 	// more, after «Kjapp deg!», named as it plays, a word to a tone
 	at := now + max(0.4, g.Voice.Ahead()+0.1)
-	g.queue(g.q.tones, at)
+	g.queueQuestion(at)
 	g.Voice.CancelTimed()
-	g.nameAsPlayed(g.shapeOf(g.q.choice).Name, g.q.tones, at, look.Right,
+	g.nameAsPlayed(g.shapeOf(g.q.Choice).Name, g.q.Tones, at, look.Right,
 		false)
 	// like a wrong answer, it waits for Neste
 }

@@ -6,56 +6,24 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
-	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// segment is one part of the comparison played after a wrong answer.
-type segment struct {
-	at   float64
-	text string
-}
+// answerPause is how many seconds after the last tone an answer is
+// accepted.
+const answerPause = 0.1
 
-const (
-	answerPause = 0.1 // seconds after the last tone before an answer is accepted
-	ringTime    = 1.0 // seconds a shape is left to ring before the next one
-)
-
-// duration is the time from the first to the last tone of a shape.
+// duration is the time from the first tone to the last of a question with
+// these tones.
 func (g *Game) duration(tones []gamut.Tone) float64 {
-	if g.signsAsked() {
-		return 0 // read: nothing sounds before the answer
-	}
-	if g.circle() {
-		return circleLen // two cadences
-	}
-	if g.kind == drill.KindDegree {
-		return cadenceLen // the cadence, then the tone
-	}
-	if g.style == drill.StyleTogether {
-		return 0
-	}
-	return float64(len(tones)-1) * g.traits.ToneGap
+	return g.asks.Length(g.round(), len(tones))
 }
 
-// queue schedules the tones of a shape to start at the given time.
-func (g *Game) queue(tones []gamut.Tone, at float64) {
-	// ready every tone first, and count the time from when they are ready
-	for _, t := range tones {
-		g.Player.Load(t.Midi)
-	}
-	// a short lead, so the first tone is not cut while the sound
-	// stream wakes up
-	at = max(at, look.Seconds()+0.15)
-	for i, t := range g.inOrder(tones) {
-		when := at
-		if g.style != drill.StyleTogether {
-			when += float64(i) * g.traits.ToneGap
-		}
-		g.Timeline.Add(run.Event{At: when, Midi: t.Midi})
-	}
+// queueQuestion schedules the question to sound from at.
+func (g *Game) queueQuestion(at float64) {
+	g.asks.Ask(g.host(), g.round(), &g.q, at)
 }
 
 func (g *Game) play() {
@@ -64,45 +32,18 @@ func (g *Game) play() {
 	g.queueQuestion(look.Seconds())
 }
 
-// startCompare plays the right shape, then the one that was answered, then
-// the right one again, all on the same root, so the difference can be heard.
+// startCompare plays the right answer and the one that was given, each
+// named, so the difference can be heard.
 func (g *Game) startCompare() {
-	if g.kind == drill.KindDegree {
-		g.compareDegree()
-		return
-	}
-	right := g.q.tones
-	wrong := g.shapeTones(g.chosen)
-	rightName, wrongName := g.shapeOf(g.q.choice).Name, g.shapeOf(g.chosen).Name
-
+	g.q.Way = nil
 	g.StopTones()
 	// the names of an earlier comparison would come out of step
 	g.Voice.CancelTimed()
 	g.piano.lights.Clear() // no gold left from an earlier one
 	// the difference begins once he has said «Høyr skilnaden» (queued just before)
-	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	// each shape is given its time to ring, and its name its time to be
-	// said: a chord's or a scale's name, said whole as it starts, is longer
-	// than the chord, and the next must not come over it
-	span := func(tones []gamut.Tone, name string) float64 {
-		return max(g.duration(tones)+ringTime, g.sayLength(name)+0.4)
-	}
-	t2 := t1 + span(right, rightName)
-	t3 := t2 + span(wrong, wrongName)
-	g.queue(right, t1)
-	g.queue(wrong, t2)
-	g.queue(right, t3)
-	g.compare = []segment{{t1, "rett: " + rightName}, {t2, "du svara: " + wrongName}, {t3, "rett: " + rightName}}
-	g.compareEnd = t3 + span(right, rightName)
-	// each name flashes on the stave as it is played: the right one green, yours red
-	g.nameAsPlayed(rightName, right, t1, look.Right, false)
-	g.nameAsPlayed(wrongName, wrong, t2, look.Wrong, false)
-	// and the right one again, named again, falling at the end, as one says
-	// what is so
-	g.nameAsPlayed(rightName, right, t3, look.Right, true)
-	// and when it has rung out, as long as between the shapes: you heard
-	// it, didn't you
-	g.speak("Ikkje sant?", voice.Style{Color: look.Ink, Size: 36, Down: 60, At: g.compareEnd})
+	at := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
+	g.compare, g.compareEnd = g.asks.Compare(g.host(), g.round(), &g.q,
+		g.chosen, at)
 }
 
 // sayLength is how long the voice takes to say a shape's name whole, as
@@ -134,7 +75,8 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 	words := strings.Fields(g.Tr(name))
 	if !g.traits.WordTone || g.style == drill.StyleTogether ||
 		len(words) > len(tones) {
-		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at})
+		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60,
+			At: at, KeepCase: g.traits.NoteNames})
 		return
 	}
 	g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at, Mute: true})
@@ -160,8 +102,8 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 // the next begins, or the comparison's end.
 func (g *Game) segmentEnd(t float64) float64 {
 	for _, s := range g.compare {
-		if s.at > t+0.01 {
-			return s.at
+		if s.At > t+0.01 {
+			return s.At
 		}
 	}
 	return g.compareEnd

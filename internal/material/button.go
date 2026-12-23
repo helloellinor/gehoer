@@ -15,16 +15,16 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The buttons' shape. Every button and box is raised as pute's Button: a
-// flat top, its edge rounded off; the same shape as the score box's
-// metal, and as deep (Sak 134, chosen from pictures 2026-12-11). The
-// button itself is drawn flat in its colour, with its glow, as before
-// (puff.go); the shape's light and shade are laid over it from a small
-// picture: white where the shape is lighter than its colour, black where
-// it is darker. So one picture serves every colour, and a colour that
-// changes costs nothing.
+// The buttons' shape. Every button and box is raised as the metal's
+// Button body: a flat top, its edge rounded off; the same shape as the
+// score box's metal, and as deep (Sak 134, chosen from pictures
+// 2026-12-11). The button itself is drawn flat in its colour (puff.go);
+// the shape's light and shade are laid over it from a small picture:
+// white where the shape is lighter than its colour, black where it is
+// darker. So one picture serves every colour, and a colour that changes
+// costs nothing.
 //
-// The picture is worked out by pute for a grey button, once for each
+// The picture is worked out as a grey Cushion, once for each
 // set of corners and depth, at buttonPx pixels a unit, and stretched to
 // the button: its corners as they are, its sides and middle drawn out.
 // The build bakes them (package bake).
@@ -65,7 +65,7 @@ var (
 const buttonEdge = 8
 
 // buttonStrength is how strong the shape's light and shade are laid on:
-// 1 as pute works them out. GEHOER_PROPOSAL_STRENGTH sets it, for
+// 1 as Cushion works them out. GEHOER_PROPOSAL_STRENGTH sets it, for
 // pictures to choose from.
 var buttonStrength = func() float64 {
 	s, err := strconv.ParseFloat(os.Getenv("GEHOER_PROPOSAL_STRENGTH"), 64)
@@ -215,7 +215,7 @@ func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
 	}
 }
 
-// buttonShade works the light and shade of a button out: pute raises a
+// buttonShade works the light and shade of a button out: Cushion raises a
 // grey one, and each point is kept as white or black, as strong as it is
 // lighter or darker than the grey.
 func buttonShade(key buttonKey, corner float32) buttonPicture {
