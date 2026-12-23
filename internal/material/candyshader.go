@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 	"gehoer/internal/threads"
 
@@ -233,7 +234,7 @@ func shapeOnly(key SugarKey) SugarKey {
 // shapeField is the shape's distance to its edge at each of
 // sugarPixels' samples, 512 × 512, measured as sugarPixels measures
 // it: over the whole shape, inside and out. One map for every colour
-// and size; 0 till it is worked out (bakedLater).
+// and size; 0 till it is worked out (bake.Later).
 func shapeField(key SugarKey) rl.Texture2D {
 	key = shapeOnly(key)
 	if t, ok := fieldTex[key]; ok {
@@ -246,10 +247,11 @@ func shapeField(key SugarKey) rl.Texture2D {
 		f.Text(key.bakeName())
 		name = fmt.Sprintf("field-%x", uint64(f))
 	}
-	if t := look.BakedTexture(name, n, n); t.ID != 0 { // baked: read in C
+	name = MarkMetal(name)
+	if t := bake.Texture(name, n, n); t.ID != 0 { // baked: read in C
 		return keepField(key, t)
 	}
-	px := look.BakedLater(name, n, n, func() []color.RGBA {
+	px := bake.Later(name, n, n, func() []color.RGBA {
 		s := float64(sugarPx)
 		in, out := make([]bool, n*n), make([]bool, n*n)
 		threads.For(n, func(_, lo, hi int) { // a kernel: rows
@@ -276,7 +278,7 @@ func shapeField(key SugarKey) rl.Texture2D {
 	if px == nil {
 		return rl.Texture2D{}
 	}
-	return keepField(key, look.PixelTexture(n, n, px))
+	return keepField(key, bake.PixelTexture(n, n, px))
 }
 
 // keepField sets the map t up to be read and keeps it for key.

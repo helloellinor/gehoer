@@ -5,6 +5,7 @@ import (
 	"image"
 	"math"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -71,7 +72,7 @@ func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 		mv.DepthPx, mv.Smoothing = space*0.35, float64(smooth)
 		mv.Emboss, mv.EmbossDepth = cov(letters), space*0.25
 		img := material.Metal(cov(bubble), mv)
-		tex := look.PixelTexture(W, H, material.PixelsOf(img))
+		tex := bake.PixelTexture(W, H, material.PixelsOf(img))
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
 		// the picture begins m outside the bubble's corner, and is
 		// drawn k times smaller than it is painted

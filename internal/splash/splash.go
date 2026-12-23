@@ -10,6 +10,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -317,7 +318,7 @@ func (p *introPart) ready(w int) bool {
 	}
 	select {
 	case px := <-p.px:
-		p.tex = look.PixelTexture(w, len(px)/w, px)
+		p.tex = bake.PixelTexture(w, len(px)/w, px)
 		rl.SetTextureFilter(p.tex, rl.FilterBilinear)
 		return true
 	default:

@@ -208,7 +208,7 @@ func (g *Game) SaveArrangement() {
 			[4]float32{r.X, r.Y, r.Width, r.Height},
 		}
 	}
-	if c := canvasNow().Hole; c.Width > 0 {
+	if c := g.Canvas().Hole; c.Width > 0 {
 		out.Parts["kamera"] = arrangedPart{At: [4]float32{
 			c.X + look.Pad, c.Y + look.Pad,
 			c.Width - 2*look.Pad, c.Height - 2*look.Pad,

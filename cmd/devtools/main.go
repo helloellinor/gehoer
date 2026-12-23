@@ -10,6 +10,10 @@
 //	go run ./cmd/devtools -iphone8 -answers 30000
 //	                                    the same for a player who has
 //	                                    answered much (answers.go)
+//	go run ./cmd/devtools -starts <folder> …
+//	                                    does the game start in each of
+//	                                    these builds, with no error;
+//	                                    nothing is timed (starts.go)
 //
 // A browser it did not start is asked only when -attach says where its
 // debugging socket is. Chrome on the phone's, brought here by
@@ -58,14 +62,26 @@ func main() {
 		"with -answers: the answers lie packed")
 	attach := flag.String("attach", "", "ask the browser already "+
 		"running with its debugging socket at this `address`")
+	open := flag.Bool("starts", false, "open the builds in the folders "+
+		"given, and fail if the game does not start (starts.go)")
 	flag.Parse()
-	if *phone == (*attach != "") {
-		fmt.Fprintln(os.Stderr,
-			"devtools: give either -iphone8 or -attach")
+	modes := 0
+	for _, asked := range []bool{*phone, *open, *attach != ""} {
+		if asked {
+			modes++
+		}
+	}
+	if modes != 1 || *open && flag.NArg() == 0 {
+		fmt.Fprintln(os.Stderr, "devtools: give one of -iphone8, "+
+			"-starts <folder> and -attach")
 		flag.Usage()
 		os.Exit(2)
 	}
 	addr = *attach
+	if *open {
+		closeWhenInterrupted()
+		os.Exit(starts(flag.Args()))
+	}
 	if *phone {
 		closeWhenInterrupted()
 		target := "build/tinyweb-side"
@@ -143,13 +159,16 @@ func pageURL() string {
 }
 
 // answerLimit is how long the browser may take to answer a command: a
-// page that loads anew never does, and then we give up, not hang.
-const answerLimit = 20 * time.Second
+// page that loads anew never does, and then we give up, not hang. -starts
+// sets its own: a page at work answers nothing till it is done.
+var answerLimit = 20 * time.Second
 
 type socket struct {
 	c  net.Conn
 	r  *bufio.Reader
 	id int
+	// heard is given what the browser says between the answers, if set
+	heard func(message []byte)
 }
 
 // dial opens the WebSocket: an HTTP upgrade, then frames.
@@ -201,6 +220,9 @@ func (s *socket) call(method string, params, result any) {
 			Error  json.RawMessage
 		}
 		if json.Unmarshal(b, &a) != nil || a.ID != s.id {
+			if s.heard != nil {
+				s.heard(b)
+			}
 			continue
 		}
 		if a.Error != nil {
