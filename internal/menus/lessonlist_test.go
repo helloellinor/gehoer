@@ -17,13 +17,14 @@ func TestLessonTitlesClearOfListen(t *testing.T) {
 	if !look.Touch {
 		t.Skip("on a Mac the list has one column")
 	}
-	was, w, h := kit.MeasureText, look.ScreenWidth, look.ScreenHeight
+	text, label := kit.MeasureText, kit.MeasureLabel
+	w, h := look.ScreenWidth, look.ScreenHeight
 	old := look.SetDisplay(look.Display{
 		WindowSize: func() (float32, float32) {
 			return look.ScreenWidth, look.ScreenHeight
 		}})
 	defer func() {
-		kit.MeasureText = was
+		kit.MeasureText, kit.MeasureLabel = text, label
 		look.SetDisplay(old)
 		look.ScreenWidth, look.ScreenHeight = w, h
 	}()
@@ -34,6 +35,7 @@ func TestLessonTitlesClearOfListen(t *testing.T) {
 		letters := float32(len([]rune(p.Tr(s))))
 		return letters * size * look.TextScale() / 2
 	}
+	kit.MeasureLabel = kit.MeasureText
 	covered := func(program int) bool {
 		rows := p.buttonsAt(program, 0)
 		return titleTooWide(rows, rowTitleSize(rows))
