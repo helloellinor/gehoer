@@ -32,8 +32,14 @@ func prepare() (width, height int32, p game.Platform) {
 func followSystemTheme() func() bool {
 	var isDark atomic.Bool
 	read := func() {
-		out, err := exec.Command("defaults", "read", "-g", "AppleInterfaceStyle").Output()
-		isDark.Store(err == nil && strings.TrimSpace(string(out)) == "Dark")
+		out, err := exec.Command(
+			"defaults",
+			"read",
+			"-g",
+			"AppleInterfaceStyle",
+		).Output()
+		isDark.Store(err == nil &&
+			strings.TrimSpace(string(out)) == "Dark")
 	}
 	read()
 	go func() {
