@@ -20,62 +20,80 @@ func Struck(kind material.FaceKind) bool {
 	return ok
 }
 
+// digitShapes are the digits of the one digit font, and digitPlace tells
+// where they lie in its picture. They are read once: StruckFont is asked
+// in every frame, and it takes a while before the metal is ready.
+var (
+	digitShapes []digitShape
+	digitPlace  look.Fingerprint
+)
+
+// digitShape is one digit: its place and size in the font's picture, and
+// how much of each of its pixels it covers.
+type digitShape struct {
+	x, y, w, h int
+	cover      []float64
+}
+
+// readDigits reads digitShapes and digitPlace from the font f. It asks
+// raylib, so it runs on the main thread.
+func readDigits(f rl.Font) {
+	digitPlace = look.NewFingerprint()
+	for _, r := range "0123456789" {
+		rec := rl.GetGlyphAtlasRec(f, r)
+		digitPlace.Nums(int64(rec.X), int64(rec.Y),
+			int64(rec.Width), int64(rec.Height))
+		img := rl.GetGlyphInfo(f, r).Image
+		w, h := int(img.Width), int(img.Height)
+		if w == 0 || h == 0 {
+			continue
+		}
+		cols := rl.LoadImageColors(&img)
+		cover := make([]float64, w*h)
+		for i := range cover {
+			cover[i] = float64(cols[i].A) / 255
+		}
+		rl.UnloadImageColors(cols)
+		digitShapes = append(digitShapes,
+			digitShape{int(rec.X), int(rec.Y), w, h, cover})
+	}
+}
+
+// strikeDigits is the font's picture, W × H, with each digit struck into
+// metal. No raylib in it: it runs on a thread of its own (bake.Later).
+func strikeDigits(metal string, W, H int) []color.RGBA {
+	atlas := look.BlankPixels(W, H, rl.Blank)
+	for _, d := range digitShapes {
+		px := material.Plate(metal, d.w, d.h, 5,
+			func(x, y int) float64 { return d.cover[y*d.w+x] })
+		for i, c := range px {
+			x, y := d.x+i%d.w, d.y+i/d.w
+			if x < W && y < H {
+				atlas[y*W+x] = c
+			}
+		}
+	}
+	return atlas
+}
+
 // StruckFont is the digit font f with its digits struck into the metal of
 // kind: the same glyphs in the same places, so a number is set as ever.
+// f must be the same font every time: what is read from it is kept.
 func StruckFont(f rl.Font, kind material.FaceKind) rl.Font {
 	if struck, ok := struckFonts[kind]; ok {
 		return struck
 	}
+	if digitPlace == 0 {
+		readDigits(f)
+	}
 	W, H := int(f.Texture.Width), int(f.Texture.Height)
+	metal := material.FaceMetals[kind]
 	// where the digits lie in the font's picture is part of the name:
 	// a baked one fits only a font laid out the same
-	place := look.NewFingerprint()
-	for _, r := range "0123456789" {
-		rec := rl.GetGlyphAtlasRec(f, r)
-		place.Nums(int64(rec.X), int64(rec.Y),
-			int64(rec.Width), int64(rec.Height))
-	}
-	name := material.MarkMetal(fmt.Sprintf("digits-%s-%x",
-		material.FaceMetals[kind], uint64(place)))
-	// the glyphs' shapes are read here, on the main thread: raylib may
-	// be called from nowhere else; the metal is worked out on a thread
-	// of its own (bake.Later, Sak 204)
-	type glyph struct {
-		x, y, w, h int
-		alpha      []float64
-	}
-	var glyphs []glyph
-	for _, r := range "0123456789" {
-		gi := rl.GetGlyphInfo(f, r)
-		rec := rl.GetGlyphAtlasRec(f, r)
-		w, h := int(gi.Image.Width), int(gi.Image.Height)
-		if w == 0 || h == 0 {
-			continue
-		}
-		cols := rl.LoadImageColors(&gi.Image)
-		alpha := make([]float64, w*h)
-		for i := range alpha {
-			alpha[i] = float64(cols[i].A) / 255
-		}
-		rl.UnloadImageColors(cols)
-		glyphs = append(glyphs,
-			glyph{int(rec.X), int(rec.Y), w, h, alpha})
-	}
+	name := material.MarkMetal(fmt.Sprintf("digits-%s-%x", metal,
+		uint64(digitPlace)))
 	atlas := bake.Later(name, W, H, func() []color.RGBA {
-		atlas := look.BlankPixels(W, H, rl.Blank)
-		for _, gl := range glyphs {
-			px := material.Plate(material.FaceMetals[kind], gl.w, gl.h, 5,
-				func(x, y int) float64 {
-					return gl.alpha[y*gl.w+x]
-				})
-			for i, c := range px {
-				x, y := gl.x+i%gl.w, gl.y+i/gl.w
-				if x < W && y < H {
-					atlas[y*W+x] = c
-				}
-			}
-		}
-		return atlas
+		return strikeDigits(metal, W, H)
 	})
 	if atlas == nil {
 		return f // not struck yet: the plain digits meanwhile
