@@ -104,7 +104,7 @@ func (c *checker) open(id string, n int) {
 // queued are the tones waiting on one of the two pages: each pitch, and
 // the seconds until it sounds.
 func (c *checker) queued() (midis []int, waits []float64) {
-	for _, t := range c.g.Later {
+	for _, t := range c.g.Timeline.Events {
 		midis = append(midis, t.Midi)
 		waits = append(waits, round3(t.At-c.tr.now))
 	}
@@ -233,8 +233,9 @@ func (c *checker) stepAnswers() {
 			c.wrongf("the other has mood %v, want %v", m, a.other)
 		}
 		c.tr.now += 0.3 // each tone sounds in its time
-		if g.PumpLater(); len(g.Later) != 1 {
-			c.wrongf("%d tones wait after 0.3 s", len(g.Later))
+		if g.PumpLater(); len(g.Timeline.Events) != 1 {
+			c.wrongf("%d tones wait after 0.3 s",
+				len(g.Timeline.Events))
 		}
 		p.Ask()
 		q := p.Question
@@ -341,9 +342,9 @@ func (c *checker) keySigDraws() (came [2]map[int]bool) {
 		c.g.signaturePage.Ask()
 		q := c.g.signaturePage.Question
 		if q.Place == was.Place || q.ToSign == was.ToSign ||
-			q.Shown || len(c.g.Later) != 0 {
+			q.Shown || len(c.g.Timeline.Events) != 0 {
 			c.wrongf("%+v after %+v, %d tones", q, was,
-				len(c.g.Later))
+				len(c.g.Timeline.Events))
 			return came
 		}
 		if q.Minor {
@@ -441,9 +442,9 @@ func (c *checker) keySigAnswers() {
 		if got := g.Progress.GoalDone - goal; got != a.right {
 			c.wrongf("counts %d to the day, want %d", got, a.right)
 		}
-		if !page.Question.Shown || len(g.Later) != 8 {
+		if !page.Question.Shown || len(g.Timeline.Events) != 8 {
 			c.wrongf("shown %v, %d tones", page.Question.Shown,
-				len(g.Later))
+				len(g.Timeline.Events))
 		}
 		for i := range 24 { // both rings
 			want := control.Neutral
@@ -504,8 +505,9 @@ func (c *checker) keySigAway() {
 			page.Answer(page.Question.Place, false)
 			c.tr.now += 0.3
 			g.PumpLater() // the first of its eight tones
-			if len(g.Later) != 7 {
-				c.wrongf("%d tones wait, want 7", len(g.Later))
+			if len(g.Timeline.Events) != 7 {
+				c.wrongf("%d tones wait, want 7",
+					len(g.Timeline.Events))
 			}
 		}
 		was := page.Question

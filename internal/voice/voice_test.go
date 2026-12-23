@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/sound"
@@ -41,6 +42,22 @@ func texts(fs []flashed) (out []string) {
 
 // noFlash is for a test that does not look at a line's first part.
 func noFlash(string, float64) {}
+
+// The list the recordings are made from is the same each time it is
+// written, so two of them can be compared line by line.
+func TestLinesInOneOrder(t *testing.T) {
+	drill.BuildShapes()
+	first := Lines(nil, nil)
+	for range 20 {
+		again := Lines(nil, nil)
+		for i, l := range again {
+			if l != first[i] {
+				t.Fatalf("line %d was %q, and is now %q",
+					i, first[i], l)
+			}
+		}
+	}
+}
 
 // A line too long for the screen is shown clause by clause. Together the
 // parts are the whole line and last as long as it takes to say, and each

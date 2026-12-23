@@ -20,7 +20,6 @@ import (
 
 // staffWidth is the length of the staff: room for the clef and the notes.
 func (g *Game) staffWidth() float32 {
-	const lead = 170
 	if g.Screen == commons.ScreenStep || g.Screen == commons.ScreenKeySig {
 		return layout.PageStaffW // it has a page of its own
 	}
@@ -28,7 +27,8 @@ func (g *Game) staffWidth() float32 {
 	if g.style != drill.StyleTogether {
 		notes := float32(len(g.q.tones))
 		width = max(width,
-			lead+notes*g.traits.NoteGap+g.compareRoom())
+			layout.StaffLead+notes*g.traits.NoteGap+
+				g.compareRoom())
 	}
 	return width
 }

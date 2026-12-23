@@ -22,8 +22,8 @@ func Clap() *Clip {
 // ms, and from 30 ms the tail, dying over a tenth of a second; a
 // little of a brighter band on top for the snap. 0.25 s in all.
 func makeClap() *Clip {
-	mix := make([]float64, int(clickRate*0.25))
-	ms := func(t float64) int { return int(clickRate * t / 1000) }
+	mix := make([]float64, int(sampleRate*0.25))
+	ms := func(t float64) int { return int(sampleRate * t / 1000) }
 	for i := range 3 {
 		keyClick(mix, ms(float64(i)*10), 1100, 4, 420, 1)
 	}
@@ -48,9 +48,9 @@ func Clave() *Clip {
 // makeClave is the 808's claves: a sine near 2.5 kHz with a touch of
 // its fifth below, struck hard and dying over some 25 ms. 0.12 s.
 func makeClave() *Clip {
-	mix := make([]float64, int(clickRate*0.12))
+	mix := make([]float64, int(sampleRate*0.12))
 	for i := range mix {
-		t := float64(i) / clickRate
+		t := float64(i) / sampleRate
 		decay := math.Exp(-t / 0.025)
 		mix[i] = decay * (math.Sin(2*math.Pi*2500*t) +
 			0.35*math.Sin(2*math.Pi*1670*t))

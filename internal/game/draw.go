@@ -118,7 +118,7 @@ func (g *Game) drawExercise() {
 		if g.lastQuestion() {
 			next.Label = "Sjå resultatet"
 		}
-		if g.mode == modeBlitz && g.blitz.lives <= 0 {
+		if g.mode == modeBlitz && g.blitz.Lives <= 0 {
 			// the next press ends the run
 			next.Label = "Avslutt spelet"
 		}
@@ -139,7 +139,7 @@ func (g *Game) drawExercise() {
 // game its level.
 func (g *Game) exerciseTitle() string {
 	if g.mode == modeBlitz {
-		return fmt.Sprintf("Nivå %d", g.blitz.level+1)
+		return fmt.Sprintf("Nivå %d", g.blitz.Level+1)
 	}
 	return g.lessonTitle()
 }

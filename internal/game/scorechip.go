@@ -95,6 +95,16 @@ func comboColour(c int) rl.Color {
 	return rl.NewColor(190, 225, 245, 255) // ice
 }
 
+// scoreInk is the ink of the score at tier c, where it is not struck into
+// metal: the theme's own, but black on diamond, which is as pale a ground
+// in the dark as in the light.
+func scoreInk(c int) rl.Color {
+	if c == 5 {
+		return look.OnStar
+	}
+	return look.Ink
+}
+
 // drawComboBox draws the score's box at base, grown to box: it takes the
 // colour of the combo, bevelled metal (Fasa): bronze, silver, gold,
 // diamond; and the note in it the same metal. At ×1 it is a plain box,

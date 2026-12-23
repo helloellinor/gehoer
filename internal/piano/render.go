@@ -74,22 +74,17 @@ func (s *Surface) colors(f *Frame) (cols [24]rl.Color) {
 	return cols
 }
 
-// drawCase sets up the shader for the frame f and, with the plastic
-// keys (Look 1), draws the case alone into a picture of its own when
-// it is needed anew. Its wood is worked out point by point, which is
-// dear: kept, it is worked out only when the view, the eye or the
-// wood changes, never for a key that moves. The keys' pass then
-// fetches the case from the kept picture (Mode 2).
+// drawCase sets up the shader for the frame f, and draws the case alone
+// into a picture of its own when it is needed anew. Its wood is worked
+// out point by point, which is dear: kept, it is worked out only when
+// the view, the eye or the wood changes, never for a key that moves.
+// The keys' pass then fetches the case from the kept picture (Mode 2).
 func (s *Surface) drawCase(f *Frame) {
 	stopwatch.Part("piano-case")
 	cam := s.camera()
 	n := s.octaves()
 	cols := s.colors(f)
 	Eye = cam.Position
-	Mode = 0
-	if Look != 1 {
-		return
-	}
 	want := look.Fingerprint(14695981039346656037)
 	want.Nums(int64(s.w), int64(s.h), int64(s.top), int64(s.rows),
 		int64(n))
@@ -120,10 +115,10 @@ func (s *Surface) drawCase(f *Frame) {
 }
 
 // drawKeys opens the picture and draws the piano into it: the case
-// (fetched from its kept picture with the plastic keys) and the keys,
-// each down as far as it is now. The graphics card tips and lights
-// them (shader.go); without it they are built here, block by block.
-// The picture stays open for the names.
+// (fetched from its kept picture) and the keys, each down as far as it
+// is now. The graphics card tips and lights them (shader.go); without it
+// they are built here, block by block. The picture stays open for the
+// names.
 func (s *Surface) drawKeys(f *Frame) {
 	stopwatch.Part("piano-keys")
 	n := s.octaves()

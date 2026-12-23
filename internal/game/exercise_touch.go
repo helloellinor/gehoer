@@ -11,6 +11,7 @@ import (
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -78,7 +79,7 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 	var pr, pw float32
 	if g.mode == modeBlitz {
 		pr = g.CapHeight(titleFont, layout.TitleSize) / 2
-		pw = rightPerLevel*3*pr - pr
+		pw = run.RightPerLevel*3*pr - pr
 	}
 	if !look.Portrait() {
 		// left of the feedback board, which stands left of the chips
@@ -200,7 +201,7 @@ func (g *Game) drawStarChip(b control.Button) {
 // the score.
 func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
 	const r = 15
-	w := float32(maxLives*(2*r+10)-10) + 2*18
+	w := float32(run.MaxLives*(2*r+10)-10) + 2*18
 	if look.Portrait() {
 		// upright, beside the back button, away from the camera hole
 		back := g.headerNow(false).Back.Rect

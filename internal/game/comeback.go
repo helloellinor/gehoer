@@ -30,19 +30,22 @@ func (g *Game) comeBack() {
 		return
 	}
 	g.rhythmPage.Resume()
-	if len(g.Later) > 0 && g.Later[0].At < now {
-		g.Later = g.Later[:0]
-		if g.Screen == commons.ScreenStep {
-			g.ladderPage.Resume() // it asks with them
-		}
+	if !g.Timeline.Overdue(now) {
+		return
 	}
-	if !g.overdue(now) {
+	switch g.Screen {
+	case commons.ScreenStep:
+		g.Timeline.Clear()
+		g.ladderPage.Resume() // it asks with its tones
+		return
+	case commons.ScreenKeySig:
+		g.Timeline.Clear() // the scale, after the answer
 		return
 	}
 	asked := g.Screen == commons.ScreenExercise && !g.answered
 	if !asked {
-		g.Player.Stop()
-		g.schedule, g.compare = g.schedule[:0], nil
+		g.StopTones()
+		g.compare = nil
 		g.Voice.CancelTimed() // the names of the tones left out
 		return
 	}
@@ -53,20 +56,9 @@ func (g *Game) comeBack() {
 	if ahead := g.Voice.Ahead(); ahead > 0 {
 		at += ahead + 0.3 // never under the voice, as in askOn
 	}
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	g.queueQuestion(at)
 	if unheard {
 		g.heardBySchedule()
 	}
-}
-
-// overdue tells whether a tone in the schedule should have sounded by now.
-func (g *Game) overdue(now float64) bool {
-	for _, e := range g.schedule {
-		if !e.sent && e.at < now {
-			return true
-		}
-	}
-	return false
 }

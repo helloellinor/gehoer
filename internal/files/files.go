@@ -3,7 +3,9 @@
 package files
 
 import (
+	"errors"
 	"io/fs"
+	"log"
 	"os"
 )
 
@@ -19,12 +21,17 @@ func Read(path string) ([]byte, error) {
 }
 
 // Names are the names of the files in a folder; none when it is not there.
+// A folder that is there and cannot be read is told of in the log.
 func Names(dir string) []string {
 	var es []fs.DirEntry
+	var err error
 	if Embedded != nil {
-		es, _ = fs.ReadDir(Embedded, dir)
+		es, err = fs.ReadDir(Embedded, dir)
 	} else {
-		es, _ = os.ReadDir(dir)
+		es, err = os.ReadDir(dir)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Printf("files: listing %s: %v", dir, err)
 	}
 	names := make([]string, len(es))
 	for i, e := range es {

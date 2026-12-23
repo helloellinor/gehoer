@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"gehoer/internal/files"
+	"iter"
 	"log"
+	"math"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -352,16 +354,10 @@ func (c *CardStore) Log(r AnswerRecord) { appendLine(c.LogPath, r) }
 // Lines that do not parse are left out, and those of a shape the game
 // does not have.
 func (c *CardStore) Answers() []AnswerRecord {
-	f, err := files.Opened(c.LogPath)
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
 	var all []AnswerRecord
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
+	for line := range logLines(c.LogPath) {
 		var r AnswerRecord
-		if json.Unmarshal(sc.Bytes(), &r) != nil || r.Kind < 0 ||
+		if json.Unmarshal(line, &r) != nil || r.Kind < 0 ||
 			r.Kind >= len(Shapes) || r.Shape < 0 ||
 			r.Shape >= len(Shapes[r.Kind]) {
 			continue
@@ -404,6 +400,30 @@ func appendLine(path string, record any) {
 	}
 }
 
+// logLines gives the lines of the log at path, oldest first; none when
+// there is no log. A line may be as long as it is: a Scanner left to
+// itself stops for good at one over 64 kB, and all after it are lost. A
+// line's bytes are good until the next line is asked for.
+func logLines(path string) iter.Seq[[]byte] {
+	return func(yield func([]byte) bool) {
+		f, err := files.OpenSaved(path)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		lines := bufio.NewScanner(f)
+		lines.Buffer(nil, math.MaxInt)
+		for lines.Scan() {
+			if !yield(lines.Bytes()) {
+				return
+			}
+		}
+		if err := lines.Err(); err != nil {
+			log.Printf("drill: reading %s: %v", path, err)
+		}
+	}
+}
+
 // tally counts right answers out of all answers.
 type tally struct {
 	Name         string
@@ -420,12 +440,6 @@ type bonusStatistics struct {
 
 func (c *CardStore) BonusStatistics() bonusStatistics {
 	var st bonusStatistics
-	f, err := files.Opened(c.bonusPath)
-	if err != nil {
-		return st
-	}
-	defer f.Close()
-
 	intervals := map[string]*tally{}
 	tones := map[string]*tally{}
 	count := func(m map[string]*tally, name string, right bool, typed string) {
@@ -441,10 +455,10 @@ func (c *CardStore) BonusStatistics() bonusStatistics {
 			t.Typed[typed]++
 		}
 	}
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
+	for line := range logLines(c.bonusPath) {
 		var r BonusRecord
-		if json.Unmarshal(scanner.Bytes(), &r) != nil || r.Shape < 0 || r.Shape >= len(Shapes[KindInterval]) {
+		if json.Unmarshal(line, &r) != nil || r.Shape < 0 ||
+			r.Shape >= len(Shapes[KindInterval]) {
 			continue
 		}
 		st.Rounds++
@@ -516,21 +530,15 @@ type Statistics struct {
 func (c *CardStore) Statistics() Statistics {
 	var st Statistics
 	st.bonus = c.BonusStatistics()
-	f, err := files.Opened(c.LogPath)
-	if err != nil {
-		return st
-	}
-	defer f.Close()
 
 	type pair struct{ kind, asked, chosen int }
 	type asked struct{ kind, shape int }
 	found := map[pair]*confusion{}
 	totals := map[asked]int{}
 
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
+	for line := range logLines(c.LogPath) {
 		var r AnswerRecord
-		if json.Unmarshal(scanner.Bytes(), &r) != nil {
+		if json.Unmarshal(line, &r) != nil {
 			continue
 		}
 		if r.Kind < 0 || r.Kind >= len(Shapes) || r.Shape < 0 || r.Shape >= len(Shapes[r.Kind]) ||

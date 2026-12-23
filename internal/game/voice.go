@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 )
 
@@ -41,5 +42,5 @@ func (g *Game) updateVoice(now float64) {
 
 // VoiceLines gives every line in both languages, for making the files.
 func VoiceLines() []string {
-	return voice.Lines(praise.RankNames, blitzLadder)
+	return voice.Lines(praise.RankNames, run.BlitzLadder)
 }
