@@ -1,6 +1,8 @@
 // Package material turns a flat shape into something with depth: the
 // «sugar» of the studio, as Gehør draws balls, stars and flames
-// (internal/game/candy.go), and metal (metal.go).
+// (candy.go), the buttons (button.go, puff.go) and metal (metal.go).
+// Cushion and Metal come from pute, a tool of the studio's own for
+// trying such shapes out.
 //
 // A cushion is made in four steps:
 //
@@ -16,9 +18,9 @@
 //
 // More puff: Depth up towards 1 (the shape is then fully round where it
 // is thickest), and after that Height over 1 (steeper edges, stronger
-// shade and gloss). See More. A narrow or angular shape (a star, a
-// letter) gets a sharp ridge along its middle when Depth reaches its
-// thickness; for a rounder one the profile is Balloon: it has no ridge.
+// shade and gloss). A narrow or angular shape (a star, a letter) gets a
+// sharp ridge along its middle when Depth reaches its thickness; for a
+// rounder one the profile is Balloon: it has no ridge.
 package material
 
 import (
@@ -476,7 +478,7 @@ func Ramp(cols [][3]float64, stop []float64, t float64) [3]float64 {
 //
 // The sum slides: for each new sample one value comes into the window
 // and one leaves, so the work is the same however wide the window is.
-// The answer is put back in v; tmp is working room as large as v.
+// The answer is put back in v, and v is returned.
 func boxBlur(v []float64, w, h, r int) []float64 {
 	scratch := make([]float64, len(v))
 	// kernels: each thread smooths lines of its own (threads.For)

@@ -262,6 +262,37 @@ func TestMutedText(t *testing.T) {
 	}
 }
 
+// The text on the game's card is read as easily, 7 to 1, in both themes,
+// also under the pointer. In the dark the card's face is drawn darker than
+// its fill: 188 comes out as 171 on the screen (measured in a picture of
+// cmd/preview, 2026-12-23). On paper the card is black, and its face can
+// be taken as its fill.
+func TestGameCard(t *testing.T) {
+	defer SetTheme(false)
+	for dark, face := range map[bool]float32{
+		false: 1,
+		true:  171.0 / 188,
+	} {
+		SetTheme(dark)
+		for state, fill := range map[string]rl.Color{
+			"at rest":    GameFill,
+			"pointed at": HoverOf(GameFill),
+		} {
+			ground := Shade(fill, face)
+			for name, ink := range map[string]rl.Color{
+				"the title":           OnInk,
+				"the rank and record": StarOnInk,
+			} {
+				if c := contrast(ink, ground); c < 7 {
+					t.Errorf("dark %v, %s: %s is %.1f "+
+						"to 1, want 7", dark, state,
+						name, c)
+				}
+			}
+		}
+	}
+}
+
 // «På» in the settings is read as easily, 7 to 1. The green is the same in
 // both themes, and is drawn a little darker than it is: 164 comes out as
 // 161 on the screen (measured in a picture of cmd/preview, 2026-12-23).
