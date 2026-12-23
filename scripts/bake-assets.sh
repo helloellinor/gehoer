@@ -29,7 +29,7 @@ mv "$ICON" build/icon-1024.png
 bake_begins || exit 1
 
 # The game's metal, worked out here and built into the program as
-# pictures (internal/look/baked.go): in a browser on a phone each took
+# pictures (internal/bake): in a browser on a phone each took
 # up to a second, the first time a combo came (Sak 135). The game screen
 # is drawn at each step of the combo, and every screen the preview has,
 # as a phone and as a Mac lay them out, and every picture worked out is

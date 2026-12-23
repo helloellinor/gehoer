@@ -27,9 +27,6 @@ type LessonList struct {
 	// scrolls. It is embedded, so p.Programs and p.Text reach it
 	// directly.
 	*commons.State
-
-	// Frame is what the game around the page provides.
-	Frame Frame
 }
 
 // LessonRow is a row of a lesson list: lesson Lesson of program
@@ -87,7 +84,7 @@ func (p *LessonList) buttonsAt(program int, off float32) []control.Button {
 		rect := rl.NewRectangle(x, y, w, h)
 		out = append(out, control.Button{Rect: rect, Label: label})
 	}
-	area := p.Frame.Area()
+	area := p.PageRoom()
 	if look.Touch {
 		top, gap := area.Y-off, float32(look.Pad)
 		n := len(rows)
@@ -116,14 +113,14 @@ func (p *LessonList) buttonsAt(program int, off float32) []control.Button {
 func (p *LessonList) Scroll(program int) {
 	rows := p.buttonsAt(program, 0)
 	h := control.RowsHeight(rows) + look.Pad
-	p.List.Update(fmt.Sprint("program", p.Group), h, listArea(p.Frame))
+	p.List.Update(fmt.Sprint("program", p.Group), h, listArea(p.State))
 }
 
 // Draw draws the list of program's lessons; the title last, over what
 // has scrolled up under it.
 func (p *LessonList) Draw(program int) {
-	defer p.Frame.DrawHeader(p.title(program))
-	defer coverAboveList(p.Frame)
+	defer p.DrawPageHeader(p.title(program))
+	defer coverAboveList(p.State)
 
 	rows := p.Buttons(program)
 	titleSize := float32(20)

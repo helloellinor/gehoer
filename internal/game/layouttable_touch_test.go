@@ -3,6 +3,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 )
@@ -16,14 +17,14 @@ const homePart, exercisePart = "logo", ""
 // header writes down the panel along the top, as the exercise and as the
 // menu pages have it, and the room under it.
 func (tb *table) header() {
-	c, style := canvasNow(), headerOf(tb.g.Screen)
+	c, style := tb.g.Canvas(), commons.HeaderOf(tb.g.Screen)
 	h := layout.LayHeader(c, style, false)
 	tb.head("header", h)
 	tb.head("header with the direction", layout.LayHeader(c, style, true))
 	tb.head("menu's header", layout.LayMenuHeader(c, style))
-	tb.rect("menu's room", menuArea())
+	tb.rect("menu's room", tb.g.PageRoom())
 	tb.nums("title's size", h.TitleSize)
-	tb.rect("back", backButton.Rect)
+	tb.rect("back", tb.g.BackButton().Rect)
 }
 
 func (tb *table) head(name string, h layout.Header) {
@@ -61,7 +62,7 @@ func (tb *table) exerciseOwn() {
 		tb.nums(b.name+"'s corners", b.c[:]...)
 	}
 
-	hd := headerNow(g.mode == modeFree)
+	hd := g.headerNow(g.mode == modeFree)
 	star := g.starChipRect(hd.Stars)
 	score, size := g.scoreChip(star)
 	tb.rect("stars' chip", star)
