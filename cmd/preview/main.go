@@ -23,6 +23,8 @@
 //
 //	PREVIEW_DARK=1    the dark theme
 //	PREVIEW_WAITS=1   also list the pictures the build did not bake
+//	PREVIEW_FRAMES=1  take no pictures: print what a frame costs
+//	                  (measure.go)
 //
 // The go:debug line under this comment is a directive to the go command,
 // for this program only: math/rand starts from the same seed on every
@@ -83,9 +85,20 @@ func run(args []string) error {
 	}
 	defer os.RemoveAll(home)
 	os.Setenv("HOME", home)
+	os.Unsetenv("XDG_CONFIG_HOME") // Linux would look there first
 
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(l.width, l.height, "forsyn")
+	points := int32(1) // to a point asked for, how many are given
+	if look.Touch && rl.GetRenderWidth() == rl.GetScreenWidth() {
+		// The phone's window is measured in pixels, two to a point as
+		// on a Retina screen. Here is one to a point, so the window
+		// is made twice as large: opened anew, since one that is
+		// changed has its new size only some frames later.
+		points = 2
+		rl.CloseWindow()
+		rl.InitWindow(l.width*points, l.height*points, "forsyn")
+	}
 	defer rl.CloseWindow()
 	c := holdStill()
 	var p game.Platform // the Mac needs nothing told
@@ -99,6 +112,10 @@ func run(args []string) error {
 	g := game.New(p)
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 
+	if os.Getenv("PREVIEW_FRAMES") != "" {
+		c.measure(g, name)
+		return nil
+	}
 	take := func(shots []shot) error {
 		for _, s := range shots {
 			s.set(g)
@@ -115,7 +132,8 @@ func run(args []string) error {
 	if name == "upright" {
 		// the same window and game, made as low as a small phone's
 		for _, l = range lowScreens {
-			rl.SetWindowSize(int(l.width), int(l.height))
+			rl.SetWindowSize(int(l.width*points),
+				int(l.height*points))
 			if err := take(lowShots); err != nil {
 				return err
 			}
@@ -216,15 +234,20 @@ func holdStill() *camera {
 	return c
 }
 
+// drawFrame draws the game once, and moves the clock on.
+func (c *camera) drawFrame(g *game.Game) {
+	game.FitScreen()
+	g.RenderPiano()
+	g.Tick()
+	g.Draw()
+	c.now += frame
+}
+
 // shoot draws the game for three frames and saves the third.
 func (c *camera) shoot(g *game.Game, file string) error {
 	for i := range 3 {
 		c.open = i == 2
-		game.FitScreen()
-		g.RenderPiano()
-		g.Tick()
-		g.Draw()
-		c.now += frame
+		c.drawFrame(g)
 	}
 	defer rl.UnloadImage(c.taken)
 	if !rl.ExportImage(*c.taken, file) {

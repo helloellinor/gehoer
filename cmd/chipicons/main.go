@@ -42,7 +42,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	// the ways of drawing a metal button, side by side, to choose from
+	// the score box and the medals in each metal, side by side
 	dev.RenderFaceSheet(g, os.Args[1]+"/metall.png")
 	// the candy painted and by the shader, side by side (Sak 205)
 	material.RenderSugarCompare(os.Args[1] + "/sukker-skuggar.png")
