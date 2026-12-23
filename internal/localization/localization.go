@@ -1,3 +1,8 @@
+// Package localization is the game's three languages: nynorsk, which the
+// code is written in, bokmål and English. Tr turns a text into one of
+// them (lang.go): whole, as localization.txt has it (catalog.go), or
+// else word by word. The names of intervals, notes and keys are here too,
+// since they are put together by rules and each language has its own.
 package localization
 
 import (

@@ -10,13 +10,9 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
-	"runtime/pprof"
-	"time"
 
 	"gehoer/internal/dev"
 	"gehoer/internal/game"
@@ -71,8 +67,7 @@ func main() {
 	// scripts/layout-tool.sh mac)
 	mac := len(os.Args) > 1 && os.Args[1] == "mac"
 	flags := uint32(rl.FlagWindowHighdpi | rl.FlagMsaa4xHint)
-	// measuring (LAYOUT_MEASURE) is hidden too: nothing on the screen
-	if shot != "" || os.Getenv("LAYOUT_MEASURE") != "" {
+	if shot != "" {
 		flags |= rl.FlagWindowHidden
 	}
 	rl.SetConfigFlags(flags)
@@ -156,48 +151,7 @@ func main() {
 	if _, err := fmt.Sscan(streak, &n); err == nil {
 		g.PreviewStreak(n)
 	}
-	// LAYOUT_MEASURE=<file.pprof>: the game screen for 300 frames, with
-	// what each frame allocates; the profile tells from where (go tool
-	// pprof)
-	measure := os.Getenv("LAYOUT_MEASURE")
-	if measure != "" {
-		g.PreviewGame()
-		runtime.MemProfileRate = 1
-		rl.SetTargetFPS(0) // the frame's own time, not the pace
-	}
-	var before runtime.MemStats
-	var t0 time.Time
 	for frame := 0; !rl.WindowShouldClose(); frame++ {
-		if measure != "" && frame == 30 { // past the first, which load
-			runtime.ReadMemStats(&before)
-			t0 = time.Now()
-			// where the frames' time goes
-			c, err := os.Create(measure + ".cpu")
-			if err == nil {
-				err = pprof.StartCPUProfile(c)
-			}
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "cpu profile:", err)
-			}
-		}
-		if measure != "" && frame == 330 {
-			pprof.StopCPUProfile()
-			var after runtime.MemStats
-			runtime.ReadMemStats(&after)
-			fmt.Printf("per ramme: %d allokeringar, %d byte, %v\n",
-				(after.Mallocs-before.Mallocs)/300,
-				(after.TotalAlloc-before.TotalAlloc)/300,
-				time.Since(t0)/300)
-			f, err := os.Create(measure)
-			if err == nil {
-				err = pprof.Lookup("allocs").WriteTo(f, 0)
-				err = errors.Join(err, f.Close())
-			}
-			if err != nil {
-				fmt.Fprintln(os.Stderr, "allocs profile:", err)
-			}
-			return
-		}
 		// frame 10: the stickers kept the same are stored by then
 		if shot != "" && frame == 10 {
 			img := rl.LoadImageFromScreen()
