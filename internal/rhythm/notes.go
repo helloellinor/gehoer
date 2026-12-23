@@ -79,7 +79,7 @@ func (p *Page) drawRhythmNotes(s rl.Rectangle, bar []int,
 	thin := max(1.5, 0.12*sp)
 	left, right := s.X+in, s.X+s.Width-in
 	staff := rl.NewRectangle(left, line-thin/2, right-left, thin)
-	rl.DrawRectangleRec(staff, look.Muted)
+	rl.DrawRectangleRec(staff, look.SoftInk)
 
 	// the time signature, the stage's: 4 over 4, 6 over 8
 	over, under := rune(r.stage.Meter.Top), rune(r.stage.Meter.Bottom)

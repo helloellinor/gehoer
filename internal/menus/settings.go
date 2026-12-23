@@ -145,7 +145,11 @@ func (p *Settings) Draw() {
 		case "På":
 			fill, ink = look.Right, look.White
 		case "Av":
-			ink = look.Muted
+			// in the dark the window is lighter than a card, and
+			// only the full ink is 7 to 1 on it
+			if !look.Dark {
+				ink = look.Muted
+			}
 		}
 		material.DrawCutout(win, wc, fill)
 		size := controlSize()
