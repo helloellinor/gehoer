@@ -160,13 +160,6 @@ func (g *Game) exerciseTitle() string {
 	return g.lessonTitle()
 }
 
-// listenBubbleWidth is the room the «Lytt» frame before the title
-// (listenBubble) takes, with the gap after it.
-func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
-	_, _, w, _ := g.listenBubbleSize(f, size)
-	return w + g.CapHeight(f, size)*0.5
-}
-
 // labelSize is the text size of the typed tone name.
 const labelSize = 28
 

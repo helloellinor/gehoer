@@ -149,7 +149,7 @@ func (g *Game) staffCentre() (float32, float32) {
 // starCentre is where the stars are counted.
 func (g *Game) starCentre() (float32, float32) {
 	if look.Touch {
-		r := g.starChipRect(g.headerNow(g.mode == modeFree).Stars)
+		r := g.chips().StarRect(g.headerNow(g.mode == modeFree).Stars)
 		return r.X + r.Width/2, r.Y + r.Height/2
 	}
 	return g.macStarCentre()
