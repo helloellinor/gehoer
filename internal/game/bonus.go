@@ -1,47 +1,42 @@
 package game
 
 import (
-	"strings"
 	"unicode"
 
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // bonus is the extra round after a right answer to an interval, unless its
 // notes were shown from the start (shown), or to an inverted chord: one
-// tone stays hidden (hiddenTone) until it is named,
-// in the language shown, by typing its name or by playing its key. The
-// right name is taken the moment it is typed. A letter that leads away
-// from it ends the round, and so does the clock; one that begins no
-// note's name is not taken. Neste, or Return, skips the round. The star
-// is won only by the right name in time.
+// tone stays hidden (hiddenTone) until it is named, in the language shown,
+// by typing its name or by playing its key. The rule is run.Bonus; a
+// letter that begins no note's name is not taken. Neste, or Return, skips
+// the round.
 type bonus struct {
-	state   int
-	names   []string // accepted spellings, the usual one first
-	typed   string
-	started float64
-	until   float64 // a star is given up to this time
-	last    float64 // when the last letter was typed
-	key     int     // the piano key played for it, pitch+1; 0 for none
+	run.Bonus
+	key  int // the piano key played for it, pitch+1; 0 for none
+	midi int // the tone of that key
 }
 
-const (
-	bonusNone = iota
-	bonusPending
-	bonusWon     // right and in time: a star
-	bonusSlow    // right, but too late for a star
-	bonusWrong   // a wrong name was sent
-	bonusSkipped // sent empty
+const bonusSeconds = 4.0 // when it is out, the round ends by itself
 
-	bonusSeconds = 4.0 // when it is out, the round ends by itself
-)
+// play answers with piano key p, whose tone is midi and has this name.
+func (b *bonus) play(p, midi int, name string) {
+	b.key, b.midi, b.Typed = p+1, midi, name
+}
 
-var bonusResults = [...]string{bonusWon: "stjerne", bonusSlow: "sein",
-	bonusWrong: "feil", bonusSkipped: "hoppa"}
+// input is how the round was answered, as the log calls it.
+func (b *bonus) input() string {
+	if b.key > 0 {
+		return "piano"
+	}
+	return "tastatur"
+}
 
 // noteNames gives the names of tone t in the language shown
 // (localization.NoteNames).
@@ -50,19 +45,19 @@ func (k *core) noteNames(t gamut.Tone) []string {
 }
 
 // hiddenTone is the tone the bonus round asks for.
-func (g *Game) hiddenTone() gamut.Tone {
-	t, _ := g.asks.Hidden(g.round(), &g.q)
+func (qn *question) hiddenTone() gamut.Tone {
+	t, _ := qn.asks.Hidden(qn.round(), &qn.q)
 	return t
 }
 
 // revealed reports whether all the tones may be written on the staff.
-func (g *Game) revealed() bool {
-	return g.answered && g.bonus.state != bonusPending
+func (qn *question) revealed() bool {
+	return qn.answered && !qn.bonus.Open()
 }
 
 // updateBonus reads the letters typed for the name of the hidden tone, and
-// ends the round as soon as they make a complete name. Letters that cannot
-// lead to any note name are not taken.
+// ends the round as soon as they settle it. Letters that cannot lead to
+// any note name are not taken.
 func (g *Game) updateBonus(now float64) {
 	b := &g.bonus
 	var typed []rune
@@ -71,33 +66,16 @@ func (g *Game) updateBonus(now float64) {
 	}
 	for _, c := range typed {
 		r := unicode.ToLower(c)
-		if g.Tongue.IsNamePrefix(b.typed + string(r)) {
-			b.typed += string(r)
-			b.last = now
-			keyHeard = true // a letter of a note name: taken
+		if g.Tongue.IsNamePrefix(b.Typed + string(r)) {
+			b.Type(r, now)
+			keyTaken() // a letter of a note name
 		}
 	}
-	if keyHit(rl.KeyBackspace) && b.typed != "" {
-		b.typed = b.typed[:len(b.typed)-1]
-		b.last = now
+	if keyHit(rl.KeyBackspace) {
+		b.Rub(now)
 	}
-	if b.typed == "" {
-		return
-	}
-	// Like a played note: the right name counts the moment it is typed,
-	// and a letter that leads away from it is wrong at once.
-	onWay := false
-	for _, n := range b.names {
-		if n == b.typed {
-			g.sendBonus(b.last)
-			return
-		}
-		if strings.HasPrefix(n, b.typed) {
-			onWay = true
-		}
-	}
-	if !onWay {
-		g.sendBonus(b.last)
+	if at, decided := b.Decided(); decided {
+		g.sendBonus(at)
 	}
 }
 
@@ -106,37 +84,24 @@ func (g *Game) updateBonus(now float64) {
 func (g *Game) sendBonus(now float64) {
 	b := &g.bonus
 	hidden := g.hiddenTone()
-	input, played := "tastatur", 0
-	if b.key > 0 {
-		input, played = "piano", g.pianoRange().Lo+b.key-1
+	b.End(now)
+	if b.State == run.BonusWon {
+		g.juice.starWon = true
+		g.Progress.AddStar()
 	}
-	b.state = bonusWrong
-	if b.typed == "" {
-		b.state = bonusSkipped
-	}
-	for _, name := range b.names {
-		if b.typed == name {
-			b.state = bonusSlow
-			if now <= b.until {
-				b.state = bonusWon
-				g.juice.starWon = true
-				g.Progress.AddStar()
-			}
-		}
-	}
-	g.onBonus(b.state, look.Seconds())
+	g.onBonus(b.State, look.Seconds())
 	g.Cards.LogBonus(drill.BonusRecord{
 		Time:   drill.Now(),
 		Shape:  g.lesson.Choices[g.q.Choice],
 		Style:  int(g.style),
 		Root:   g.q.Root,
-		Tone:   b.names[0],
-		Typed:  b.typed,
-		Result: bonusResults[b.state],
-		Millis: int((now - b.started) * 1000),
+		Tone:   b.Names[0],
+		Typed:  b.Typed,
+		Result: b.State.String(),
+		Millis: int((now - b.Started) * 1000),
 		Device: device(),
-		Input:  input,
+		Input:  b.input(),
 		Midi:   hidden.Midi,
-		Played: played,
+		Played: b.midi,
 	})
 }

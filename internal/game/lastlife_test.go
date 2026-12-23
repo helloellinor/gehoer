@@ -42,7 +42,7 @@ func lastLifeTaught() string {
 		return "the wrong answer did not take the last life"
 	case g.compare == nil || g.Timeline.Empty():
 		return "the last wrong answer played no difference"
-	case g.bonus.state == bonusPending:
+	case g.bonus.Open():
 		return "the last wrong answer started a bonus round"
 	case g.juice.advanceAt != 0:
 		return "the last wrong answer goes on by itself"

@@ -1,8 +1,14 @@
+// Package localization is the game's three languages: nynorsk, which the
+// code is written in, bokmål and English. Tr turns a text into one of
+// them (lang.go): whole, as localization.txt has it (catalog.go), or
+// else word by word. The names of intervals, notes and keys are here too,
+// since they are put together by rules and each language has its own.
 package localization
 
 import (
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // intervalNames are the intervals within an octave, by how many
@@ -137,6 +143,16 @@ func (l *Language) PitchName(pc int) string {
 		return englishPitchNames[pc]
 	}
 	return pitchNames[pc]
+}
+
+// Capital is s with its first letter a capital: a name as a label, and the
+// start of a sentence.
+func Capital(s string) string {
+	r := []rune(s)
+	if len(r) > 0 {
+		r[0] = unicode.ToUpper(r[0])
+	}
+	return string(r)
 }
 
 // CircleNames are the keys round the circle of fifths from C: major,

@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"slices"
@@ -59,35 +60,46 @@ func (p *LessonList) title(program int) string {
 
 // buttonsAt lays out the lesson rows pushed up by off. With fingers
 // they are big tiles of one fixed height, as the settings' rows, in one
-// column upright and five to a column lying down; the list scrolls
+// column upright. Lying down there are five to a column, or more where so
+// many columns would be too narrow for the titles; the list scrolls
 // (scroll.go).
 func (p *LessonList) buttonsAt(program int, off float32) []control.Button {
 	lessons := p.Programs[program].Lessons
-	var out []control.Button
-	add := func(x, y, w, h float32, l drill.Lesson) {
-		rect := rl.NewRectangle(x, y, w, h)
-		out = append(out, control.Button{Rect: rect, Label: l.Title})
-	}
 	area := p.PageRoom()
 	if look.Touch {
-		top, gap := area.Y-off, float32(look.Pad)
-		n := len(lessons)
-		perCol := 5
-		if look.Portrait() {
-			perCol = n
+		area.Y -= off
+		cols := 1
+		if !look.Portrait() {
+			cols = (len(lessons) + 4) / 5
 		}
-		cols := (n + perCol - 1) / perCol
-		w := (area.Width - float32(cols-1)*gap) / float32(cols)
-		h := float32(RowH)
-		for i, l := range lessons {
-			c, k := float32(i/perCol), float32(i%perCol)
-			add(area.X+c*(w+gap), top+k*(h+gap), w, h, l)
+		rows := touchRows(area, lessons, cols)
+		for cols > 1 && titleTooWide(rows, smallestTitle) {
+			cols--
+			rows = touchRows(area, lessons, cols)
 		}
-		return out
+		return rows
 	}
+	var out []control.Button
 	for i, l := range lessons {
 		y := area.Y - off + float32(i)*MacRowStep
-		add(area.X, y, area.Width, MacRowH, l)
+		rect := rl.NewRectangle(area.X, y, area.Width, MacRowH)
+		out = append(out, control.Button{Rect: rect, Label: l.Title})
+	}
+	return out
+}
+
+// touchRows lays the lessons out as tiles from the top of area, in cols
+// columns filled one after the other.
+func touchRows(area rl.Rectangle, lessons []drill.Lesson,
+	cols int) []control.Button {
+	h, gap := float32(RowH), float32(look.Pad)
+	perCol := (len(lessons) + cols - 1) / cols
+	w := (area.Width - float32(cols-1)*gap) / float32(cols)
+	out := make([]control.Button, len(lessons))
+	for i, l := range lessons {
+		c, k := float32(i/perCol), float32(i%perCol)
+		out[i] = control.Button{Label: l.Title, Rect: rl.NewRectangle(
+			area.X+c*(w+gap), area.Y+k*(h+gap), w, h)}
 	}
 	return out
 }
@@ -107,7 +119,7 @@ func (p *LessonList) Draw(program int) {
 	defer coverAboveList(p.State)
 
 	rows := p.Buttons(program)
-	size := p.rowTitleSize(rows)
+	size := rowTitleSize(rows)
 	for i, b := range rows {
 		open := p.LessonOpen(program, i)
 		r := lessonRow{b, p.Programs[program], i, size, look.Ink,
@@ -137,18 +149,26 @@ type lessonRow struct {
 // where a row's number and its title begin, from its left edge
 const rowNumberX, rowTitleX = 18, 60
 
-// rowTitleSize is the largest size, 20 or less, at which every row's title
-// fits before its listen button: one size for them all.
-func (p *LessonList) rowTitleSize(rows []control.Button) float32 {
-	size := float32(20)
-	tooWide := func(b control.Button) bool {
-		room := ListenButton(b).Rect.X - (b.Rect.X + rowTitleX) - 16
-		return p.TextWidth(b.Label, size) > room
-	}
-	for size > 13 && slices.ContainsFunc(rows, tooWide) {
+// the largest and the smallest size a row's title is written in
+const largestTitle, smallestTitle = 20, 13
+
+// rowTitleSize is the largest size at which every row's title fits before
+// its listen button: one size for them all.
+func rowTitleSize(rows []control.Button) float32 {
+	size := float32(largestTitle)
+	for size > smallestTitle && titleTooWide(rows, size) {
 		size--
 	}
 	return size
+}
+
+// titleTooWide tells whether any row's title, written in size, would reach
+// its listen button.
+func titleTooWide(rows []control.Button, size float32) bool {
+	return slices.ContainsFunc(rows, func(b control.Button) bool {
+		room := ListenButton(b).Rect.X - (b.Rect.X + rowTitleX) - 16
+		return kit.MeasureText(b.Label, size) > room
+	})
 }
 
 // drawRowFace draws the empty row b and gives where it lies now: pressed,

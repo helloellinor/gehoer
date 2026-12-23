@@ -3,8 +3,6 @@ package material
 import (
 	"image"
 	"image/color"
-	"image/png"
-	"os"
 	"unsafe"
 
 	"gehoer/internal/bake"
@@ -120,53 +118,4 @@ func litField(f *MetalField, m MetalParams) *image.NRGBA {
 	}
 	rl.UnloadImageColors(px)
 	return out
-}
-
-// byteGap is the greatest difference in any of the four bytes of two
-// pixels.
-func byteGap(a, b color.NRGBA) int {
-	gap := 0
-	for _, p := range [4][2]uint8{{a.R, b.R}, {a.G, b.G},
-		{a.B, b.B}, {a.A, b.A}} {
-		d := int(p[0]) - int(p[1])
-		gap = max(gap, d, -d)
-	}
-	return gap
-}
-
-// RenderMetalCompare writes a sheet to path: each metal's face worked
-// out point by point (above) and lit by the graphics card (below), to
-// see that they are alike. It tells the greatest difference in any
-// byte of any pixel. Called on the drawing thread, with a window.
-func RenderMetalCompare(path string) (worst int, err error) {
-	const w, h, corner = 768, 256, 41
-	names := []string{"bronze", "silver", "gold"}
-	sheet := image.NewNRGBA(image.Rect(0, 0, w*len(names), 2*h))
-	for i, name := range names {
-		mask := CoverImage(w, h, func(x, y int) float64 {
-			return cornerCover(x, y, w, h, corner)
-		})
-		m := SatinMetal(name, 2).Button()
-		m.Roughness = plateRoughness()
-		m.Depth = buttonDepth
-		cpu := Metal(mask, m)
-		was := GpuMetal
-		GpuMetal = true
-		gpu := metalImage(mask, m)
-		GpuMetal = was
-		for y := range h {
-			for x := range w {
-				a, b := cpu.NRGBAAt(x, y), gpu.NRGBAAt(x, y)
-				sheet.SetNRGBA(i*w+x, y, a)
-				sheet.SetNRGBA(i*w+x, h+y, b)
-				worst = max(worst, byteGap(a, b))
-			}
-		}
-	}
-	out, err := os.Create(path)
-	if err != nil {
-		return worst, err
-	}
-	defer out.Close()
-	return worst, png.Encode(out, sheet)
 }

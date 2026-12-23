@@ -14,22 +14,22 @@ import (
 
 // timeLeft is the share of the clock left, and its colour: blue, then
 // yellow, then a beating red.
-func (g *Game) timeLeft(now float64) (float64, rl.Color) {
+func (qn *question) timeLeft(now float64) (float64, rl.Color) {
 	left := 1.0
 	switch {
-	case g.answered:
+	case qn.answered:
 		left = 0
-		if g.chosen == g.q.Choice {
+		if qn.chosen == qn.q.Choice {
 			left = 1
 		}
-	case now > g.unlockAt:
-		left = max(0, 1-(now-g.unlockAt)/g.timeLimit())
+	case now > qn.unlockAt:
+		left = max(0, 1-(now-qn.unlockAt)/qn.timeLimit())
 	}
 	c := look.Blue // plenty of time: blue; then yellow; then a beating red
 	switch {
 	case left < 0.25:
 		c = look.Wrong
-		if !g.answered {
+		if !qn.answered {
 			// it beats in the last part
 			c.A = uint8(170 + 85*math.Abs(math.Sin(now*14)))
 		}
@@ -44,11 +44,12 @@ func (g *Game) timeLeft(now float64) (float64, rl.Color) {
 
 // levelTitle is how the level's title is drawn now: its size, larger for a
 // moment as a new level is said, and its colour, gold then back to ink.
-func (g *Game) levelTitle(size float32, ink rl.Color) (float32, rl.Color) {
-	if g.mode != modeBlitz || g.blitz.LevelAt == 0 {
+func (qn *question) levelTitle(size float32, ink rl.Color) (float32,
+	rl.Color) {
+	if qn.mode != modeBlitz || qn.blitz.LevelAt == 0 {
 		return size, ink
 	}
-	since := look.Seconds() - g.blitz.LevelAt
+	since := look.Seconds() - qn.blitz.LevelAt
 	if since < 0 || since > 1.2 {
 		return size, ink
 	}

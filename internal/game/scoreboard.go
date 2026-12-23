@@ -1,11 +1,8 @@
 package game
 
 import (
-	"fmt"
-
 	"gehoer/internal/commons"
 	"gehoer/internal/look"
-	"gehoer/internal/run"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/voice"
 
@@ -13,58 +10,25 @@ import (
 )
 
 // The game's side of the boards that end a run, which are a package of
-// their own (internal/scoreboard): what they are given to show, what is
-// said and celebrated on them, and where they lead.
+// their own (internal/scoreboard): what is said and celebrated on them, and
+// where they lead. What they are given to show is result (lesson.go).
 
 // endRun ends the run and shows its score board on screen s.
 func (g *Game) endRun(s commons.Screen) {
-	now := look.Seconds()
-	g.board.Show(g.result(s), now)
+	now, r := look.Seconds(), g.result(s)
+	g.board.Show(r, now)
 	g.stage.Clear() // the board starts clean
 	// and quiet: nothing left of the last question is said or played
 	// over it
 	g.Voice.CancelTimed()
 	g.Voice.Hush()
-	g.compare = nil
-	g.StopTones()
+	g.stopPlaying()
 	g.Screen = s
-	if g.juice.Record {
+	if r.Run.Record {
 		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 		g.stage.Burst(rl.NewVector2(look.ScreenWidth/2, 300), 36, gold,
 			now+0.6, g.Pop)
 	}
-}
-
-// result is the run that has just ended, for the board on screen s.
-func (g *Game) result(s commons.Screen) scoreboard.Result {
-	r := scoreboard.Result{
-		Run:       g.juice.Run,
-		XPStart:   g.juice.xpStart,
-		Right:     g.right,
-		Total:     g.total,
-		Percent:   g.percent(),
-		Answers:   g.results,
-		Questions: g.sessionSize(),
-		BestCombo: g.juice.bestCombo,
-		HasNext:   g.hasNextLesson(),
-	}
-	if s == commons.ScreenResult {
-		r.Heading = fmt.Sprintf("%s %d: %s",
-			g.Programs[g.program].Title, g.lessonNo+1,
-			g.lesson.Title)
-	}
-	if t := &g.weeklyTest; t.Done {
-		r.Test = &scoreboard.Test{Asked: t.Shapes, Chosen: t.Chosen,
-			Last: t.Last, HadLast: t.HadLast}
-	}
-	if s == commons.ScreenGameOver {
-		r.Game = scoreboard.Game{Level: g.blitz.Level + 1,
-			Right: g.blitz.Rights, Fresh: g.blitz.Fresh}
-		if best := g.Progress.BestLevel; best > 0 {
-			r.Game.Collected = run.BlitzChoices(best - 1)
-		}
-	}
-	return r
 }
 
 // tickBoard moves the board, and says what happened on it.
@@ -119,8 +83,7 @@ func (g *Game) updateWeeklyTestAnswers() {
 	g.soundSchedule() // a row's tones, as they come
 	if g.backPressed() {
 		g.Voice.Hush()
-		g.StopTones()
-		g.compare = nil
+		g.stopPlaying()
 		g.Screen = commons.ScreenReviewDone // back to the board
 		return
 	}

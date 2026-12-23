@@ -172,10 +172,19 @@ func (l *Phone) lying(in PhoneIn) {
 	l.Feed = rl.NewRectangle(column.X, column.Y-look.Pad/2, column.Width,
 		feedH(in.TextScale))
 	// many answers lie in two wide rows, so each stays tall enough to
-	// tap
+	// tap; where they then were too narrow for their names, four to a
+	// row, or three
+	wide := func(cols int) float32 {
+		gaps := float32(2*look.Pad + (cols-1)*look.Pad)
+		return (l.Panel.Width - gaps) / float32(cols)
+	}
 	l.AnswerCols = 4
-	if n := max(1, in.Choices); n > 8 {
-		l.AnswerCols = (n + 1) / 2
+	if n := in.Choices; n > 8 {
+		if wide((n+1)/2) >= narrowestAnswer {
+			l.AnswerCols = (n + 1) / 2
+		} else if wide(4) < roomyAnswer {
+			l.AnswerCols = 3
+		}
 	}
 	// a little lower and so a little smaller: room between the piano's
 	// rail and the band over the hidden notes, which turns gold. The
@@ -291,6 +300,9 @@ func (l *Phone) snapStaffEnd(width float32) {
 			continue
 		}
 		x := a.X + (b.X-a.X)*(y-a.Y)/(b.Y-a.Y)
+		if x > l.Panel.X-staffClear {
+			continue // up against the answers' panel, or under it
+		}
 		if math.Abs(float64(x-endX)) < math.Abs(float64(best)) {
 			best = x - endX
 		}
@@ -318,6 +330,15 @@ func LayStaff(area rl.Rectangle, length float32) rl.Rectangle {
 	h := zoom * block
 	return rl.NewRectangle(area.X, area.Y+(area.Height-h)/2, area.Width, h)
 }
+
+// The width a button needs for the name of an interval, «vesle sekund»:
+// narrowestAnswer in the smallest size a button is written in, 12, and
+// roomyAnswer in size 15.
+const narrowestAnswer, roomyAnswer = 112, 139
+
+// staffClear is the least room between the staff's last line and the
+// answers' panel.
+const staffClear = look.Small / 2
 
 // the feedback's text sizes and the space between its two lines
 const feedSize, lineSize, lineGap = 26, 20, 8

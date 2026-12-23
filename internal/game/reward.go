@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 	"math/rand"
 
@@ -124,12 +125,13 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	if g.Tongue != localization.English {
 		rhyme = voice.Rhymes[g.shapeOf(g.q.Choice).Name]
 	}
+	// counted before this answer, which record() adds after
+	known := g.masteryOf(g.kind, shape, g.bass())
 	return praise.Moment{
-		Record: news == praise.NewRecord,
-		Chase:  news == praise.RecordNear,
-		// counted before this answer, which record() adds after
-		Struggled:    g.struggledWith(shape),
-		GradeUp:      g.gradeUp(shape),
+		Record:       news == praise.NewRecord,
+		Chase:        news == praise.RecordNear,
+		Struggled:    known.Struggled(),
+		GradeUp:      known.GradeUp(),
 		Luck:         luck,
 		Streak:       g.streak,
 		Thinking:     thinking,
@@ -173,8 +175,8 @@ func cheerWord(m praise.Moment) string { return praise.Cheer(m.Streak) }
 
 // lastLife reports whether a wrong answer now ends the game: the run has
 // one life left, about to be lost.
-func (g *Game) lastLife() bool {
-	return g.mode == modeBlitz && g.blitz.Lives <= 1
+func (qn *question) lastLife() bool {
+	return qn.mode == modeBlitz && qn.blitz.Lives <= 1
 }
 
 // onWrong breaks the combo with a shake; word is what he says at once.
@@ -216,10 +218,10 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 // name is written on its key at once (keyName). It is not said: he did so
 // until 2026-12-07, and as the next question came the name seemed to
 // belong to that one.
-func (g *Game) onBonus(state int, now float64) {
+func (g *Game) onBonus(state run.BonusState, now float64) {
 	j := &g.juice
 	switch state {
-	case bonusWon:
+	case run.BonusWon:
 		x, y := g.starCentre()
 		g.gain(praise.StarPoints*g.combo(), x, y+40, now)
 		// the star flies from the note up to the stars, the bank
@@ -239,12 +241,12 @@ func (g *Game) onBonus(state int, now float64) {
 			g.speak("Stjerne!", voice.Style{Color: look.Star,
 				Size: 36, Down: -60})
 		}
-	case bonusSlow:
+	case run.BonusSlow:
 		x, y := g.starCentre()
 		g.gain(praise.SlowPoints*g.combo(), x, y+40, now)
 	}
 	j.advanceAt = now + advanceRight*g.pace()
-	if state == bonusWrong {
+	if state == run.BonusWrong {
 		j.advanceAt = now + advanceTone*g.pace()
 	}
 }

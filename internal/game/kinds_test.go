@@ -24,6 +24,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 )
 
 // kindFacts is what one kind of question does.
@@ -310,7 +311,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	f.Gap = g.traits.ToneGap // as the staff lights a degree's two
 	if !g.traits.NoteNames { // and as the tones of a shape sound
 		g.Timeline.Clear()
-		g.queueQuestion(tr.now)
+		g.queueQuestion(g.host(), tr.now)
 		e := g.Timeline.Events
 		f.Gap = round3(e[1].At - e[0].At)
 	}
@@ -331,10 +332,10 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	if g.answered {
 		f.After = len(g.Timeline.Events)
 	}
-	f.Bonus = g.bonus.state == bonusPending
+	f.Bonus = g.bonus.Open()
 	f.WayHome = len(g.q.Way) > 0
 	// as if the bonus round had begun, for the kinds that have none
-	g.answered, g.bonus.state = true, bonusPending
+	g.answered, g.bonus.State = true, run.BonusOpen
 	f.KeyNames = g.keyNamesShown()
 
 	r.ask(tr)

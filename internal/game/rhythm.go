@@ -1,9 +1,6 @@
 package game
 
-import (
-	"gehoer/internal/drill"
-	"gehoer/internal/quiz"
-)
+import "gehoer/internal/drill"
 
 // The game's side of the rhythm exercise, which is a package of its
 // own (internal/rhythm): thin bridges that hand it what is the game's
@@ -13,17 +10,9 @@ import (
 // startRhythm begins lesson n of program p (p < 0: free practice).
 func (g *Game) startRhythm(p, n int, listen bool) {
 	g.Timeline.Clear()
-	g.program, g.lessonNo = p, n
+	g.openLesson(p, n)
 	g.leaveCircle()
 	g.rhythmPage.Start(p, n, listen)
-}
-
-// leaveCircle forgets that the question before lay on the circle of
-// fifths, or was read. Rhythm is no kind of the question screen, so the
-// kind asked last stays, plain, and circle() does not answer for a
-// screen that has gone.
-func (g *Game) leaveCircle() {
-	g.setKind(quiz.Asked{Kind: g.kind})
 }
 
 // askRhythmCard asks a rhythm card in gjentaking. When the click
@@ -41,18 +30,6 @@ func (g *Game) updateRhythm() {
 	if next, right := g.rhythmPage.Update(); next {
 		g.rhythmCardDone(right)
 	}
-}
-
-// rhythmCardDone counts a rhythm card answered in gjentaking, and goes on
-// to the next card.
-func (g *Game) rhythmCardDone(right bool) {
-	g.results = append(g.results, right)
-	g.asked++
-	g.total++
-	if right {
-		g.right++
-	}
-	g.nextReview()
 }
 
 // drawRhythm draws the rhythm screen.
