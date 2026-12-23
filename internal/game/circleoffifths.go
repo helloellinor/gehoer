@@ -22,41 +22,41 @@ import (
 
 // circle reports whether neighbour keys are asked: the answers lie on the
 // circle.
-func (g *Game) circle() bool { return g.traits.Board == quiz.Circle }
+func (qn *question) circle() bool { return qn.traits.Board == quiz.Circle }
 
 // The circle itself is the answer board: twelve places round, a
 // fifth up for each step with the clock, C at the top. The major
 // keys stand in the outer ring, each one's relative minor inside it.
 
 // circleHome is the home key's place on the circle: 0 is C.
-func (g *Game) circleHome() int {
+func (qn *question) circleHome() int {
 	// from the root, as the buttons' names are (choiceLabel): the
 	// buttons are laid out before the question's tones are set
-	root := g.q.Root
-	if len(g.q.Tones) == 0 {
-		root = gamut.MiddleC - g.shift()
+	root := qn.q.Root
+	if len(qn.q.Tones) == 0 {
+		root = gamut.MiddleC - qn.shift()
 	}
 	return gamut.Place(gamut.NaturalMidi(root))
 }
 
 // circlePlace is where degree d's key lies: its place round, and
 // whether in the inner ring.
-func (g *Game) circlePlace(d int) (place int, minor bool) {
-	return gamut.Neighbour(g.circleHome(), d)
+func (qn *question) circlePlace(d int) (place int, minor bool) {
+	return gamut.Neighbour(qn.circleHome(), d)
 }
 
 // signatureRead reports whether the new key's signature is the question,
 // read before anything is heard (Program.Signs).
-func (g *Game) signatureRead() bool { return g.traits.SignatureRead }
+func (qn *question) signatureRead() bool { return qn.traits.SignatureRead }
 
 // signPlace is the key whose signature stands on the staff, by its place
 // on the circle: the home key's, and the new key's once it is answered, or
 // from the start when it is what is read.
-func (g *Game) signPlace() int {
-	if !g.answered && !g.signatureRead() {
-		return g.circleHome()
+func (qn *question) signPlace() int {
+	if !qn.answered && !qn.signatureRead() {
+		return qn.circleHome()
 	}
-	place, _ := g.circlePlace(g.lesson.Choices[g.q.Choice])
+	place, _ := qn.circlePlace(qn.lesson.Choices[qn.q.Choice])
 	return place
 }
 

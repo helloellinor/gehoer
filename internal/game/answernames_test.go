@@ -78,12 +78,17 @@ func answerNamesFault(g *Game, row rl.Rectangle) string {
 }
 
 // namesTooClose tells what is wrong with where two names stand on row.
-// They must be clear of each other beside, or one under the other.
+// They must be clear of each other beside, or one under the other with
+// their left edges in line.
 func namesTooClose(row, asked, yours rl.Rectangle) string {
 	beside := yours.X - (asked.X + asked.Width)
 	under := yours.Y - (asked.Y + asked.Height)
 	if beside < look.Pad && under < look.Small {
 		return fmt.Sprintf("%.1f beside, %.1f under", beside, under)
+	}
+	if under >= look.Small && yours.X != asked.X {
+		return fmt.Sprintf("two lines, beginning at %.1f and %.1f",
+			asked.X, yours.X)
 	}
 	const in = look.Small
 	for _, r := range []rl.Rectangle{asked, yours} {

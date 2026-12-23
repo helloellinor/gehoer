@@ -6,7 +6,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"unicode"
 
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
@@ -168,8 +167,8 @@ func SpokenOf(key string, ranks []string) []string {
 		return []string{sentence("Det var ein | " + w)}
 	}
 	if name, ok := strings.CutPrefix(key, "Nytt: "); ok {
-		return []string{"Nytt intervall. " + Capital(name) +
-			". Lytt godt."}
+		return []string{"Nytt intervall. " +
+			localization.Capital(name) + ". Lytt godt."}
 	}
 	for _, r := range ranks {
 		if key == r+"!" {
@@ -177,8 +176,8 @@ func SpokenOf(key string, ranks []string) []string {
 				". Det kler deg."}
 		}
 	}
-	// the name of what was heard
-	return []string{sentence(Capital(key))}
+	// the name of what was heard, with a capital for the voice's tune
+	return []string{sentence(localization.Capital(key))}
 }
 
 // sentence ends a sentence with a period, unless it has its own end
@@ -189,15 +188,6 @@ func sentence(s string) string {
 		return s
 	}
 	return s + "."
-}
-
-// Capital starts a sentence with a capital letter, for the voice's tune.
-func Capital(s string) string {
-	r := []rune(s)
-	if len(r) > 0 {
-		r[0] = unicode.ToUpper(r[0])
-	}
-	return string(r)
 }
 
 // Texts are all the lines the voice can say, in nynorsk; ranks are the
@@ -249,10 +239,20 @@ func Texts(l *localization.Language, ranks []string,
 			lines = append(lines, s.Name)
 		}
 	}
-	// the words of the interval names, one by one: said a word to a tone
-	// as an interval is played (see nameAsPlayed). Nynorsk and bokmål
-	// share the recordings of the words they share, so either has the
-	// words of both; English has only its own
+	lines = append(lines, intervalWords(l)...)
+	lines = append(lines, toneNames(l)...)
+	for _, r := range ranks {
+		lines = append(lines, r+"!")
+	}
+	return lines
+}
+
+// intervalWords are the words of the interval names, one by one: said a
+// word to a tone as an interval is played (see nameAsPlayed). Nynorsk and
+// bokmål share the recordings of the words they share, so either has the
+// words of both; English has only its own.
+func intervalWords(l *localization.Language) []string {
+	var lines []string
 	languages := []*localization.Language{localization.Nynorsk,
 		localization.Bokmal}
 	if l == localization.English {
@@ -269,21 +269,17 @@ func Texts(l *localization.Language, ranks []string,
 			}
 		}
 	}
-	// the names of the tones, for the bonus round
+	return lines
+}
+
+// toneNames are the names of the tones, for the bonus round, each once.
+func toneNames(l *localization.Language) []string {
 	var tones []string
 	for _, usual := range l.AllNoteNames() {
 		tones = append(tones, usual)
 	}
 	sort.Strings(tones)
-	for i, t := range tones {
-		if i == 0 || t != tones[i-1] {
-			lines = append(lines, t)
-		}
-	}
-	for _, r := range ranks {
-		lines = append(lines, r+"!")
-	}
-	return lines
+	return slices.Compact(tones)
 }
 
 // Lines gives every line in all three languages, for making the files:
@@ -385,7 +381,8 @@ func IntervalWords() map[string]bool {
 		for _, s := range drill.Shapes[drill.KindInterval] {
 			for _, w := range strings.Fields(in.Tr(s.Name)) {
 				out[strings.ToLower(w)] = true
-				said := pronounced(sentence(Capital(w)))
+				said := pronounced(sentence(
+					localization.Capital(w)))
 				for _, p := range strings.Fields(said) {
 					p = strings.TrimRight(p, ".,!?")
 					out[strings.ToLower(p)] = true

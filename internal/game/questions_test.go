@@ -311,7 +311,7 @@ func (tr *tracer) answeredRight(q staged) {
 		return
 	}
 	fmt.Fprintf(&tr.out, "  then %s%s\n", tr.fromFirst(), tr.names())
-	if g.bonus.state == bonusPending {
+	if g.bonus.Open() {
 		var keys []string
 		for p := range 12 {
 			if g.pianoRight(p, g.pianoRange()) {
@@ -319,7 +319,7 @@ func (tr *tracer) answeredRight(q staged) {
 			}
 		}
 		fmt.Fprintf(&tr.out, "  bonus %s, on %s\n",
-			strings.Join(g.bonus.names, " or "),
+			strings.Join(g.bonus.Names, " or "),
 			strings.Join(keys, ", "))
 	}
 	g.Voice.Hush()

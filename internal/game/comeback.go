@@ -42,23 +42,10 @@ func (g *Game) comeBack() {
 		g.Timeline.Clear() // the scale, after the answer
 		return
 	}
-	asked := g.Screen == commons.ScreenExercise && !g.answered
-	if !asked {
-		g.StopTones()
-		g.compare = nil
-		g.Voice.CancelTimed() // the names of the tones left out
+	if g.asking() {
+		g.askAgain(now, last)
 		return
 	}
-	// not heard to its end yet: the time to answer is still to come. A
-	// question played again with the button was heard, and its time runs.
-	unheard := last < g.heardAt
-	at := now
-	if ahead := g.Voice.Ahead(); ahead > 0 {
-		at += ahead + 0.3 // never under the voice, as in askOn
-	}
-	g.StopTones()
-	g.queueQuestion(at)
-	if unheard {
-		g.heardBySchedule()
-	}
+	g.stopPlaying()
+	g.Voice.CancelTimed() // the names of the tones left out
 }
