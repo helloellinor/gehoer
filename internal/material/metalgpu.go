@@ -30,23 +30,39 @@ var (
 	metalState  int // 0 not tried, 1 loaded, -1 would not compile
 )
 
+// What stands before MetalShader: the desktop's OpenGL and the browser's
+// have each their own dialect.
+const (
+	metalHead33 = PuffHead33 + "#define TEX texture\n"
+	metalHeadES = PuffHeadES + "#define TEX texture2D\n"
+)
+
 // LoadMetalShader builds the metal's shader, once (warm).
 func LoadMetalShader() {
 	if metalState != 0 {
 		return
 	}
-	head := PuffHead33 + "#define TEX texture\n"
+	head := metalHead33
 	if look.GLES {
-		head = PuffHeadES + "#define TEX texture2D\n"
+		head = metalHeadES
 	}
-	metalShader = rl.LoadShaderFromMemory("", head+MetalShader())
 	metalState = -1
-	if metalShader.ID != 0 && metalShader.ID != rl.GetShaderIdDefault() {
+	if makeMetalShader("", head) {
 		metalState = 1
-		for i, n := range []string{"uField", "uF0", "uView"} {
-			metalLocs[i] = rl.GetShaderLocation(metalShader, n)
-		}
 	}
+}
+
+// makeMetalShader compiles the metal's shader with head before it, and
+// tells whether it went well. An empty vertex shader is raylib's own.
+func makeMetalShader(vertex, head string) bool {
+	metalShader = rl.LoadShaderFromMemory(vertex, head+MetalShader())
+	if metalShader.ID == 0 || metalShader.ID == rl.GetShaderIdDefault() {
+		return false
+	}
+	for i, n := range []string{"uField", "uF0", "uView"} {
+		metalLocs[i] = rl.GetShaderLocation(metalShader, n)
+	}
+	return true
 }
 
 // metalImage is material.Metal: the shape in mask made metal. With

@@ -36,6 +36,9 @@ foot for five days. Ubuntu stands in for the licensed fonts there
   same code gave different pictures.
 - It knows only the screens in `cmd/preview/shots.go`. Sound, input and
   what moves are proved below.
+- The browser's metal is lit by a shader, which these pictures do not
+  use. `internal/material/metalgpu_test.go` compares it with the metal
+  the other builds have.
 
 ## Does it sound the same, and save the same?
 
