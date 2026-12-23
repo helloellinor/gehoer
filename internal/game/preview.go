@@ -110,7 +110,8 @@ func (g *Game) PreviewGameWrong() {
 	if g.compare != nil {
 		for _, t := range g.q.Tones {
 			// as the right one sounds in the comparison
-			g.light(run.Event{Midi: t.Midi}, look.Seconds()+5)
+			g.piano.light(run.Event{Midi: t.Midi}, g.pianoRange(),
+				look.Seconds()+5)
 		}
 	}
 }
