@@ -2,6 +2,7 @@ package dev
 
 import (
 	"fmt"
+	"gehoer/internal/chips"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -85,7 +86,7 @@ func RenderSugarIcons(g *game.Game, dir string, px int32) error {
 	}
 	// the score's note at each step of the combo: note-1 … note-5
 	for c := 1; c <= 5; c++ {
-		colour := game.ComboColour(c)
+		colour := chips.ComboColour(c)
 		k := key{Colour: colour, Filled: true, Note: true}
 		k.Flags = c - 1
 		icons[fmt.Sprintf("note-%d", c)] = func() { sugar(k) }
