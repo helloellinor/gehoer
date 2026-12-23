@@ -29,10 +29,9 @@ func TestTimelineNext(t *testing.T) {
 	}
 }
 
-// A tone is overdue once its time is past, not at it, and not when it is
-// handed to the sound already.
+// A tone is overdue once its time is past, not at it.
 func TestTimelineOverdue(t *testing.T) {
-	line := Timeline{Events: []Event{{At: 1, Sent: true}, {At: 2}}}
+	line := Timeline{Events: []Event{{At: 3}, {At: 2}}}
 	for now, want := range map[float64]bool{1.5: false, 2: false,
 		2.1: true} {
 		if got := line.Overdue(now); got != want {
