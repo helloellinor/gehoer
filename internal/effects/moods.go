@@ -12,13 +12,21 @@ import (
 // show: Flott a calm gold that swells softly; Knallbra gold that beats
 // once; Rått blue that dances; Jackpot every colour, and the picture jumps.
 
+// They are asked for every letter of every frame, so they lie in fixed
+// arrays, made once.
+var (
+	rainbow = [...]rl.Color{look.Star, look.Right, look.Blue,
+		look.Wrong}
+	// by level, 0 to 4
+	moodBeats = [...]float32{0.14, 0.18, 0.28, 0.3, 0.4}
+	moodSizes = [...]float32{30, 36, 42, 50, 60}
+)
+
 // MoodInk is the colour of a level's mood at t seconds, for the i-th
 // letter or digit: Jackpot runs through the colours of the game.
 func MoodInk(level int, t float64, i int) rl.Color {
 	switch {
 	case level >= 4:
-		rainbow := []rl.Color{look.Star, look.Right, look.Blue,
-			look.Wrong}
 		return rainbow[(int(t*8)+i)%len(rainbow)]
 	case level == 3:
 		return look.Blue
@@ -28,12 +36,12 @@ func MoodInk(level int, t float64, i int) rl.Color {
 
 // MoodBeat is how much a level's mood swells (Swell).
 func MoodBeat(level int) float32 {
-	return []float32{0.14, 0.18, 0.28, 0.3, 0.4}[min(level, 4)]
+	return moodBeats[min(level, 4)]
 }
 
 // moodSize is the size of the points risen from a right answer.
 func moodSize(level int) float32 {
-	return []float32{30, 36, 42, 50, 60}[min(level, 4)]
+	return moodSizes[min(level, 4)]
 }
 
 // Swell is how much larger something is drawn a moment after it happened:
