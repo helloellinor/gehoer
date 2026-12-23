@@ -181,6 +181,29 @@ func TestScreenCorners(t *testing.T) {
 	}
 }
 
+// ConcentricCorners follows the screen's corner inwards, also where that
+// is less round than the box's other corners: ScreenCornersOr stops there.
+func TestConcentricCorners(t *testing.T) {
+	onScreen(t, 1200, 800, 1200, 800, 60)
+	// how far in from the screen's corner the box lies, and its corner
+	// there by the one function and by the other
+	for _, c := range []struct{ in, concentric, orBase float32 }{
+		{0, 60, 60}, {10, 50, 50}, {40, 20, 24}, {58, 4, 24},
+		{60, 24, 24},
+	} {
+		r := rl.NewRectangle(c.in, c.in, 100, 100)
+		want := Corners{c.concentric, 24, 24, 24}
+		if got := ConcentricCorners(r, 24); got != want {
+			t.Errorf("%v in: %v, want %v", c.in, got, want)
+		}
+		want[0] = c.orBase
+		if got := ScreenCornersOr(r, 24); got != want {
+			t.Errorf("%v in, no less than 24: %v, want %v",
+				c.in, got, want)
+		}
+	}
+}
+
 // The game follows the system from light to dark and back, and in both
 // the text can be read on the paper. 7 to 1 is the strictest contrast in
 // the web's rules for readable text (WCAG, level AAA).
