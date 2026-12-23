@@ -9,6 +9,10 @@ var Background, Ink, OnInk, Muted, Faint rl.Color
 // InkFill is what is filled with ink, and the name: warm grey in the dark.
 var InkFill rl.Color
 
+// SoftInk is the grey of what is drawn soft and holds no text: a line, a
+// glow. Text has Muted, which must be read (TestMutedText).
+var SoftInk rl.Color
+
 // OnStar is text on yellow: black in either theme.
 var OnStar = rl.NewColor(3, 3, 3, 255)
 
