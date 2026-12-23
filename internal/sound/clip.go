@@ -46,22 +46,25 @@ func loadClip(path string) *Clip {
 	}
 	t := time.Now()
 	c := clipOf(rl.LoadWave(path))
-	if len(unpacked) < 16 {
+	if len(loadTimes) < 16 { // nobody may be asking for them
 		ms := time.Since(t).Milliseconds()
-		unpacked = append(unpacked, path+" "+strconv.Itoa(int(ms))+" ms")
+		loadTimes = append(loadTimes,
+			path+" "+strconv.Itoa(int(ms))+" ms")
 	}
 	return c
 }
 
-// unpacked are the recordings unpacked since last asked, each with the
-// time it took: every one is a wait in the frame that asked for it.
-var unpacked []string
+// loadTimes are the recordings loadClip had to unpack itself, each with
+// the time it took: every one is a wait in the frame that asked for it.
+var loadTimes []string
 
-// Unpacked gives unpacked, and empties it.
-func Unpacked() []string {
-	u := unpacked
-	unpacked = nil
-	return u
+// TakeLoadTimes gives the loadTimes since it was last asked, sixteen at
+// most. The stopwatch of a measuring build writes them out
+// (internal/stopwatch).
+func TakeLoadTimes() []string {
+	taken := loadTimes
+	loadTimes = nil
+	return taken
 }
 
 // ClipOf makes a clip of 16 bit mono samples.
