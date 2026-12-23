@@ -11,21 +11,63 @@ import (
 	"gehoer/internal/run"
 )
 
+// question is the question on the screen: what is run and set to be asked,
+// what is asked now, and the answer given. Its methods tell what follows
+// from that. It draws nothing and sounds nothing, and has no way to the
+// Game: what it needs from there is handed to it, as the clef is
+// (openLesson) and the host the kinds ask of (quizHost).
+type question struct {
+	mode mode // what kind of exercise runs
+
+	lesson drill.Lesson
+	style  drill.Style
+
+	// the kind of question asked, set by setKind alone: which it is, what
+	// it does itself (asks, internal/quiz), and what is so for it (its
+	// traits). kinds is where the kinds themselves lie
+	kind   drill.Kind
+	asks   quiz.Kind
+	traits quiz.Traits
+	kinds  quiz.Set
+
+	// enabled: per choice; only free practice can switch choices off
+	enabled []bool
+
+	programBass bool // the program open is in the bass clef
+	reviewBass  bool // the card asked in gjentaking is
+
+	// the two modes with a run of their own, by the rules in internal/run
+	blitz      run.Blitz      // Spel, the endless game with lives
+	weeklyTest run.WeeklyTest // Vekeprøve, while it is taken
+
+	// the question asked now, and the answer given
+	q        quiz.Question
+	answered bool
+	chosen   int
+
+	askedAt  float64 // when the current question started
+	heardAt  float64 // when its last tone started: the thinking begins
+	unlockAt float64 // answers are refused until the tones have sounded
+	replays  int     // times the current question was played again
+
+	bonus bonus // the round that may follow a right answer (bonus.go)
+}
+
 // bass reports whether the exercise is written in the bass clef. The tone
 // ladder has a clef of its own (ladder.Question).
-func (g *Game) bass() bool {
-	if g.mode == modeReview {
-		return g.reviewBass // the clef of the card asked
+func (qn *question) bass() bool {
+	if qn.mode == modeReview {
+		return qn.reviewBass // the clef of the card asked
 	}
-	if g.mode == modeBlitz {
-		return g.blitz.Bass // drawn for each question
+	if qn.mode == modeBlitz {
+		return qn.blitz.Bass // drawn for each question
 	}
-	return g.program >= 0 && g.Programs[g.program].Bass
+	return qn.programBass
 }
 
 // shift is how far the tones are moved down for the clef in use.
-func (g *Game) shift() int {
-	if g.bass() {
+func (qn *question) shift() int {
+	if qn.bass() {
 		return gamut.BassShift
 	}
 	return 0
@@ -33,15 +75,22 @@ func (g *Game) shift() int {
 
 // silent reports whether the notes are read in silence: they are shown and
 // nothing sounds until the answer (intervallbestemmelse).
-func (g *Game) silent() bool { return g.traits.Silent }
+func (qn *question) silent() bool { return qn.traits.Silent }
 
 // shown reports whether the notes may be written before the answer: the
 // read (augmented/diminished) lessons, and the silent programs.
-func (g *Game) shown() bool { return g.lesson.Written() || g.silent() }
-
-func (g *Game) shapeOf(choice int) drill.Shape {
-	return drill.Shapes[g.kind][g.lesson.Choices[choice]]
+func (qn *question) shown() bool {
+	return qn.lesson.Written() || qn.silent()
 }
+
+// shapeOf is the shape of one of the lesson's choices.
+func (qn *question) shapeOf(choice int) drill.Shape {
+	return drill.Shapes[qn.kind][qn.lesson.Choices[choice]]
+}
+
+// styleLabel names the button for how the tones come; a press goes on to
+// the next way.
+func (qn *question) styleLabel() string { return drill.StyleNames[qn.style] }
 
 // newQuestion picks a random enabled choice and a random natural root.
 func (g *Game) newQuestion() {
@@ -76,17 +125,17 @@ func (g *Game) newQuestion() {
 
 // shapeTones are the tones of the lesson's choice c on this question's root
 // and in its inversion: what the answer given would have sounded like.
-func (g *Game) shapeTones(c int) []gamut.Tone {
-	return g.asks.Tones(g.round(), &g.q, c)
+func (qn *question) shapeTones(c int) []gamut.Tone {
+	return qn.asks.Tones(qn.round(), &qn.q, c)
 }
 
 // round is what the questions are asked with now, for the kinds
 // (internal/quiz).
-func (g *Game) round() quiz.Round {
-	return quiz.Round{Choices: g.lesson.Choices, Enabled: g.enabled,
-		Style: g.style, Bass: g.bass(),
-		Inverted: g.lesson.Inverted, Keys: g.lesson.Keys,
-		Shown: g.shown(), Answered: g.answered}
+func (qn *question) round() quiz.Round {
+	return quiz.Round{Choices: qn.lesson.Choices, Enabled: qn.enabled,
+		Style: qn.style, Bass: qn.bass(),
+		Inverted: qn.lesson.Inverted, Keys: qn.lesson.Keys,
+		Shown: qn.shown(), Answered: qn.answered}
 }
 
 // spell makes the question of a choice, on a root or, with -1, on one
@@ -143,7 +192,7 @@ func (g *Game) sound() {
 		// the shape plays only as the fasit, once answered
 		g.heardAt, g.unlockAt = g.askedAt, g.askedAt
 	} else {
-		g.queueQuestion(g.askedAt)
+		g.queueQuestion(g.host(), g.askedAt)
 		g.heardBySchedule()
 	}
 }
@@ -164,7 +213,7 @@ func (g *Game) askAgain(now, last float64) {
 		at += ahead + 0.3 // never under the voice, as in askOn
 	}
 	g.StopTones()
-	g.queueQuestion(at)
+	g.queueQuestion(g.host(), at)
 	if unheard {
 		g.heardBySchedule()
 	}
@@ -182,6 +231,6 @@ func (g *Game) heardBySchedule() {
 }
 
 // inOrder returns tones in the order they are played and written.
-func (g *Game) inOrder(tones []gamut.Tone) []gamut.Tone {
-	return g.round().InOrder(tones)
+func (qn *question) inOrder(tones []gamut.Tone) []gamut.Tone {
+	return qn.round().InOrder(tones)
 }

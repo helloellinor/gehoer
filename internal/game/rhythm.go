@@ -10,7 +10,7 @@ import "gehoer/internal/drill"
 // startRhythm begins lesson n of program p (p < 0: free practice).
 func (g *Game) startRhythm(p, n int, listen bool) {
 	g.Timeline.Clear()
-	g.program, g.lessonNo = p, n
+	g.openLesson(p, n)
 	g.leaveCircle()
 	g.rhythmPage.Start(p, n, listen)
 }

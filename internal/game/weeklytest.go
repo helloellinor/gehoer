@@ -136,8 +136,8 @@ func (g *Game) playWeeklyTestAnswer(i int) {
 }
 
 // weeklyTestReplay reports whether the question may sound again.
-func (g *Game) weeklyTestReplay() bool {
-	return g.weeklyTest.MayReplay(g.replays)
+func (qn *question) weeklyTestReplay() bool {
+	return qn.weeklyTest.MayReplay(qn.replays)
 }
 
 // sessionAnswered is how many questions of the lesson or session are

@@ -42,8 +42,8 @@ func (g *Game) pianoTap(p int, now float64) {
 // hidden tone. The bonus asks for its name, so any key of that name is
 // right, in whatever octave: the one it sounded in may not be on the
 // keys, and the name is the same.
-func (g *Game) pianoRight(p int, keys piano.Range) bool {
-	return (keys.Lo+p)%12 == g.hiddenTone().Midi%12
+func (qn *question) pianoRight(p int, keys piano.Range) bool {
+	return (keys.Lo+p)%12 == qn.hiddenTone().Midi%12
 }
 
 // VoiceArrived is called when recordings of the voice have come after

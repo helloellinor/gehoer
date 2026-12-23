@@ -175,8 +175,8 @@ func cheerWord(m praise.Moment) string { return praise.Cheer(m.Streak) }
 
 // lastLife reports whether a wrong answer now ends the game: the run has
 // one life left, about to be lost.
-func (g *Game) lastLife() bool {
-	return g.mode == modeBlitz && g.blitz.Lives <= 1
+func (qn *question) lastLife() bool {
+	return qn.mode == modeBlitz && qn.blitz.Lives <= 1
 }
 
 // onWrong breaks the combo with a shake; word is what he says at once.
