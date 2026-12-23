@@ -16,19 +16,20 @@ type orderRecorder struct {
 	order    []string
 }
 
-func (r *orderRecorder) DrawLine(_, _ Vector2, thick float32, _ Color) {
+func (r *orderRecorder) DrawLine(_, _ rl.Vector2, thick float32,
+	_ rl.Color) {
 	r.lines = append(r.lines, thick)
 	r.order = append(r.order, "line")
 }
 
-func (r *orderRecorder) DrawGlyph(_ rl.Font, g rune, _ Vector2, _ float32,
-	_ Color) {
+func (r *orderRecorder) DrawGlyph(_ rl.Font, g rune, _ rl.Vector2,
+	_ float32, _ rl.Color) {
 	r.glyphs = append(r.glyphs, g)
 	r.order = append(r.order, "glyph")
 }
 
 func line(thick float32) LineCommand {
-	return NewLineCommand(Vector2{}, Vector2{X: 1}, thick, Color{A: 255})
+	return NewLineCommand(rl.Vector2{}, rl.Vector2{X: 1}, thick, black)
 }
 
 // What is put in the buffer first is drawn first. The order matters:
@@ -36,8 +37,8 @@ func line(thick float32) LineCommand {
 func TestBufferDrawsInOrder(t *testing.T) {
 	b := NewCommandBuffer()
 	b.AddCommand(line(1))
-	b.AddCommand(NewGlyphCommand(rl.Font{}, 'x', Vector2{}, 10,
-		Color{A: 255}))
+	b.AddCommand(NewGlyphCommand(rl.Font{}, 'x', rl.Vector2{}, 10,
+		black))
 	b.AddCommand(line(2))
 	var r orderRecorder
 	b.Execute(&r)

@@ -11,24 +11,12 @@ func NewRaylibRenderer() *RaylibRenderer {
 	return &RaylibRenderer{}
 }
 
-// Helper function to convert our Color to Raylib Color
-func (r *RaylibRenderer) toRaylibColor(color Color) rl.Color {
-	return rl.Color{R: color.R, G: color.G, B: color.B, A: color.A}
-}
-
-// Helper function to convert our Vector2 to Raylib Vector2
-func (r *RaylibRenderer) toRaylibVector2(v Vector2) rl.Vector2 {
-	return rl.Vector2{X: v.X, Y: v.Y}
-}
-
-func (r *RaylibRenderer) DrawLine(start, end Vector2, thickness float32,
-	color Color) {
-	rl.DrawLineEx(r.toRaylibVector2(start), r.toRaylibVector2(end),
-		thickness, r.toRaylibColor(color))
+func (r *RaylibRenderer) DrawLine(start, end rl.Vector2, thickness float32,
+	color rl.Color) {
+	rl.DrawLineEx(start, end, thickness, color)
 }
 
 func (r *RaylibRenderer) DrawGlyph(font rl.Font, glyph rune,
-	position Vector2, fontSize float32, color Color) {
-	rl.DrawTextEx(font, string(glyph), r.toRaylibVector2(position),
-		fontSize, 0, r.toRaylibColor(color))
+	position rl.Vector2, fontSize float32, color rl.Color) {
+	rl.DrawTextEx(font, string(glyph), position, fontSize, 0, color)
 }
