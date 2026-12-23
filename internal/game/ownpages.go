@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/drill"
+	"gehoer/internal/quiz"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -34,7 +35,7 @@ func (f pageFrame) StaffRoom(area rl.Rectangle) rl.Rectangle {
 // (internal/ladder).
 func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.setKind(drill.KindInterval, false, false, false)
+	g.setKind(quiz.Asked{Kind: drill.KindInterval})
 	g.ladderPage.Start(n)
 }
 
@@ -65,7 +66,7 @@ func (g *Game) PreviewStep(n int) {
 // (internal/signature).
 func (g *Game) startKeySig(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.setKind(drill.KindScale, false, false, false)
+	g.setKind(quiz.Asked{Kind: drill.KindScale})
 	g.signaturePage.Start(n)
 }
 

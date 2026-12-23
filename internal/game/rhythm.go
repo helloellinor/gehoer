@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/drill"
+	"gehoer/internal/quiz"
 )
 
 // The game's side of the rhythm exercise, which is a package of its
@@ -13,15 +14,22 @@ import (
 func (g *Game) startRhythm(p, n int, listen bool) {
 	g.schedule = g.schedule[:0]
 	g.program, g.lessonNo = p, n
-	// the kind asked last stays, but no answers lie on a circle now: what
-	// is flashed here stands where the staff is without one
-	g.setKind(g.kind, false, false, false)
+	g.leaveCircle()
 	g.rhythmPage.Start(p, n, listen)
+}
+
+// leaveCircle forgets that the question before lay on the circle of
+// fifths, or was read. Rhythm is no kind of the question screen, so the
+// kind asked last stays, plain, and circle() does not answer for a
+// screen that has gone.
+func (g *Game) leaveCircle() {
+	g.setKind(quiz.Asked{Kind: g.kind})
 }
 
 // askRhythmCard asks a rhythm card in gjentaking. When the click
 // begins anew, no tone of the card before is left to sound.
 func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
+	g.leaveCircle()
 	if !g.rhythmPage.AskCard(id, c) {
 		g.schedule = g.schedule[:0]
 	}

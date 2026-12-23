@@ -45,7 +45,7 @@ func (g *Game) notesFrom(staffX float32) (notes []notation.Note,
 // signsAsked reports whether the question is the key's signature alone:
 // then no notes stand on the staff, and no band.
 func (g *Game) signsAsked() bool {
-	return g.signs() && !g.answered
+	return g.signatureRead() && !g.answered
 }
 
 // slideBand moves the band's edges a frame nearer to where they belong

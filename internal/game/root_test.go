@@ -10,6 +10,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 )
 
 // Both logs keep the root of an inverted chord, where its lowest tone is
@@ -25,7 +26,7 @@ func TestInvertedChordLogsItsRoot(t *testing.T) {
 	} {
 		g := rightGame()
 		g.Cards = drill.LoadCards()
-		g.setKind(drill.KindChord, false, false, false)
+		g.setKind(quiz.Asked{Kind: drill.KindChord})
 		g.lesson = drill.Lesson{Choices: []int{0}, Inverted: true}
 		g.enabled = []bool{true}
 		g.q = question{root: root, inversion: inv, tones: upright}

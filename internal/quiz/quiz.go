@@ -53,12 +53,26 @@ type Traits struct {
 	Silent bool
 	// Signature: the key's signature stands on the staff.
 	Signature bool
-	// SignatureAsked: the signature is itself the question. It is read,
+	// SignatureRead: the signature is itself the question. It is read,
 	// and nothing sounds before the answer.
-	SignatureAsked bool
+	SignatureRead bool
 
 	// Board is how the answers lie.
 	Board Board
+}
+
+// Asked is what a lesson, a card or a run asks for, and Set.For finds the
+// kind for. The fields have names, so a call says which it sets, and what
+// it leaves out is false.
+type Asked struct {
+	Kind drill.Kind
+	// Circle: a degree is asked on the circle of fifths.
+	Circle bool
+	// SignatureRead: on the circle, a key's signature is read in place of
+	// its cadence heard.
+	SignatureRead bool
+	// Silent: an interval, a chord or a scale is read from its notes.
+	Silent bool
 }
 
 // Board is how the answers lie on the screen.
@@ -104,13 +118,13 @@ func (*degree) Traits() Traits {
 // circle is kvintsirkelen: a cadence sets the home key, then one in a
 // neighbour key sounds; or that key's signature is read.
 type circle struct {
-	read bool
+	signatureRead bool
 }
 
 func (c *circle) Traits() Traits {
 	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
-		LowBass: true, Signature: true, SignatureAsked: c.read,
-		Board: Circle}
+		LowBass: true, Signature: true,
+		SignatureRead: c.signatureRead, Board: Circle}
 }
 
 // Set has room for one kind of each sort. The game owns one, and For
@@ -122,20 +136,22 @@ type Set struct {
 	circle circle
 }
 
-// For is the kind for k. A degree may be asked on the circle of fifths,
-// and there it may be read, as a signature; an interval, a chord or a
-// scale may be silent. What does not go with k is passed over.
+// For is the kind for what is asked. What does not go with a.Kind, as
+// Silent with a degree, is passed over.
 //
-// The kind is good until For is called again. k must be one of the four
-// asked on the question screen; rhythm is not.
-func (s *Set) For(k drill.Kind, onCircle, read, silent bool) Kind {
+// The kind is good until For is called again. a.Kind must be one of the
+// four asked on the question screen. Rhythm is not: asking for it is a
+// fault in the code that calls, and stops the program with a word on why.
+func (s *Set) For(a Asked) Kind {
 	switch {
-	case k == drill.KindDegree && onCircle:
-		s.circle.read = read
+	case a.Kind == drill.KindRhythm:
+		panic("quiz: rhythm is no kind here, it has its own screen")
+	case a.Kind == drill.KindDegree && a.Circle:
+		s.circle.signatureRead = a.SignatureRead
 		return &s.circle
-	case k == drill.KindDegree:
+	case a.Kind == drill.KindDegree:
 		return &s.degree
 	}
-	s.shape = shape{kind: k, silent: silent}
+	s.shape = shape{kind: a.Kind, silent: a.Silent}
 	return &s.shape
 }

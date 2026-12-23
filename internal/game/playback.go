@@ -32,7 +32,7 @@ type event struct {
 
 // duration is the time from the first to the last tone of a shape.
 func (g *Game) duration(tones []gamut.Tone) float64 {
-	if g.signs() && !g.answered {
+	if g.signsAsked() {
 		return 0 // read: nothing sounds before the answer
 	}
 	if g.circle() {

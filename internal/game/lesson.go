@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 )
 
 // PreviewProgram opens the lesson list of the first program.
@@ -16,10 +17,9 @@ func (g *Game) PreviewProgram() {
 // setKind says what kind of question is asked from now on, and finds what
 // is so for it (quiz.Traits). It is done once, as a lesson, a card or a
 // run begins; while the question stands, everything only reads g.traits.
-// onCircle, read and silent are as in quiz.Set.For.
-func (g *Game) setKind(k drill.Kind, onCircle, read, silent bool) {
-	g.kind = k
-	g.traits = g.kinds.For(k, onCircle, read, silent).Traits()
+func (g *Game) setKind(a quiz.Asked) {
+	g.kind = a.Kind
+	g.traits = g.kinds.For(a).Traits()
 }
 
 // setLessonKind sets the kind lesson n of program p asks; p = -1 is free
@@ -27,11 +27,12 @@ func (g *Game) setKind(k drill.Kind, onCircle, read, silent bool) {
 func (g *Game) setLessonKind(p, n int) {
 	if p < 0 {
 		group := &g.Groups[g.Group]
-		g.setKind(group.Kind, group.Circle, false, false)
+		g.setKind(quiz.Asked{Kind: group.Kind, Circle: group.Circle})
 		return
 	}
 	prog := &g.Programs[p]
-	g.setKind(prog.Kind, prog.Circle, prog.Signs[n], prog.Silent)
+	g.setKind(quiz.Asked{Kind: prog.Kind, Circle: prog.Circle,
+		SignatureRead: prog.Signs[n], Silent: prog.Silent})
 }
 
 // startLesson begins lesson number n of program p (p = -1 is free practice).
@@ -115,7 +116,7 @@ func (g *Game) nextReview() {
 	}
 	c, _ := drill.ParseCard(id)
 	shapeIndex := c.Shape
-	g.setKind(c.Kind, c.Circle, false, false)
+	g.setKind(quiz.Asked{Kind: c.Kind, Circle: c.Circle})
 	g.style, g.reviewBass = c.Style, c.Bass
 	g.Screen = commons.ScreenExercise // after a rhythm card too
 	g.lesson = drill.Lesson{Title: "Gjentaking", Keys: true, Style: c.Style,
