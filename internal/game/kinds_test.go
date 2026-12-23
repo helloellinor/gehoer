@@ -276,8 +276,8 @@ func (r kindRow) ask(tr *tracer) {
 func (r kindRow) facts(tr *tracer) kindFacts {
 	g := tr.g
 	r.ask(tr)
-	f := kindFacts{Bass: g.bass(), Circle: g.circle(), Signs: g.signs(),
-		Silent: g.silent(), Shown: g.shown(),
+	f := kindFacts{Bass: g.bass(), Circle: g.circle(),
+		Signs: g.signatureRead(), Silent: g.silent(), Shown: g.shown(),
 		Quiet:  len(g.schedule) == 0,
 		Length: round3(g.duration(g.q.tones)),
 		Width:  g.staffWidth()}

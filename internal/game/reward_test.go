@@ -11,6 +11,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/quiz"
 	"gehoer/internal/sound"
 	"gehoer/internal/voice"
 
@@ -477,7 +478,7 @@ func rightGame() *Game {
 		Scores: map[string]int{}, VoiceOff: true}
 	g.Tongue = localization.Nynorsk
 	g.program, g.mode = -1, modeFree
-	g.setKind(drill.KindInterval, false, false, false)
+	g.setKind(quiz.Asked{Kind: drill.KindInterval})
 	g.lesson = drill.Lesson{Choices: []int{drill.Maj3, drill.Perf5,
 		drill.Tritone}}
 	g.mastery = map[string]*drill.Mastery{}

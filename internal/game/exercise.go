@@ -344,7 +344,7 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 // answered, so there is nothing to play again. And Vekeprøve lets a
 // question sound three times, no more.
 func (g *Game) mayReplay() bool {
-	if !g.answered && (g.silent() || g.signs()) {
+	if !g.answered && (g.silent() || g.signatureRead()) {
 		return false
 	}
 	return g.weeklyTestReplay()

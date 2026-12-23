@@ -10,7 +10,6 @@ import (
 // The traits of every kind, as the game had them in its own branches
 // before they were gathered here.
 func TestTraits(t *testing.T) {
-	const circle, read, silent = true, true, true
 	interval := Traits{ToneGap: 0.55, RootSpan: 7, NoteGap: 130,
 		WordTone: true, KeyNames: true}
 	silentInterval := interval
@@ -24,32 +23,31 @@ func TestTraits(t *testing.T) {
 	heard := Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
 		LowBass: true, Signature: true, Board: Circle}
 	signature := heard
-	signature.SignatureAsked = true
+	signature.SignatureRead = true
 
 	var s Set // one for all: nothing is left from the kind before
 	for _, c := range []struct {
-		name                 string
-		kind                 drill.Kind
-		circle, read, silent bool
-		want                 Traits
+		name  string
+		asked Asked
+		want  Traits
 	}{
-		{"silent interval", drill.KindInterval, false, false, silent,
-			silentInterval},
-		{"interval", drill.KindInterval, false, false, false,
-			interval},
-		{"chord", drill.KindChord, false, false, false, chord},
-		{"scale", drill.KindScale, false, false, false, scale},
-		{"circle, read", drill.KindDegree, circle, read, false,
-			signature},
-		{"circle", drill.KindDegree, circle, false, false, heard},
-		{"degree", drill.KindDegree, false, false, false, degree},
+		{"silent interval", Asked{Kind: drill.KindInterval,
+			Silent: true}, silentInterval},
+		{"interval", Asked{Kind: drill.KindInterval}, interval},
+		{"chord", Asked{Kind: drill.KindChord}, chord},
+		{"scale", Asked{Kind: drill.KindScale}, scale},
+		{"circle, read", Asked{Kind: drill.KindDegree, Circle: true,
+			SignatureRead: true}, signature},
+		{"circle", Asked{Kind: drill.KindDegree, Circle: true},
+			heard},
+		{"degree", Asked{Kind: drill.KindDegree}, degree},
 		// what does not go with the kind is passed over
-		{"scale on the circle", drill.KindScale, circle, read, false,
-			scale},
-		{"degree, read", drill.KindDegree, false, read, false,
-			degree},
+		{"scale on the circle", Asked{Kind: drill.KindScale,
+			Circle: true, SignatureRead: true}, scale},
+		{"degree, read", Asked{Kind: drill.KindDegree,
+			SignatureRead: true}, degree},
 	} {
-		got := s.For(c.kind, c.circle, c.read, c.silent).Traits()
+		got := s.For(c.asked).Traits()
 		if got != c.want {
 			t.Errorf("%s:\n got %+v\nwant %+v", c.name, got, c.want)
 		}
@@ -62,7 +60,9 @@ func TestForAllocatesNothing(t *testing.T) {
 	var sum float64
 	n := testing.AllocsPerRun(100, func() {
 		for k := drill.KindInterval; k <= drill.KindDegree; k++ {
-			sum += s.For(k, true, true, true).Traits().ToneGap
+			a := Asked{Kind: k, Circle: true, SignatureRead: true,
+				Silent: true}
+			sum += s.For(a).Traits().ToneGap
 		}
 	})
 	if n != 0 || sum == 0 {
@@ -78,5 +78,5 @@ func TestForRhythm(t *testing.T) {
 			t.Errorf("stopped with %q, want a word on rhythm", why)
 		}
 	}()
-	new(Set).For(drill.KindRhythm, false, false, false)
+	new(Set).For(Asked{Kind: drill.KindRhythm})
 }
