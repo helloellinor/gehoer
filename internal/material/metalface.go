@@ -23,25 +23,8 @@ const (
 
 type faceKey struct {
 	kind   FaceKind
-	style  int // how metal is drawn: see faceStyle
 	w, h   int // in pixels
 	corner int // the corners' radius in pixels
-}
-
-// faceStyle is the way the box is drawn: Fasa, a metal cushion
-// (telleksjon.png, chosen 2026-12-11).
-var faceStyle = 2
-
-// metalLooks are the two ways all the game's metal may look alike: the
-// medal balls' mirror on the box too (Sphere), or the box's bevel on the
-// balls too (Fasa). setMetalLook picks one for both.
-var MetalLooks = []string{"Kule-metall", "Fasa", "Kombinert"}
-
-var MetalLook = 1 // Fasa: all of it cushions, in metal colours
-
-func SetMetalLook(i int) {
-	MetalLook = i
-	faceStyle = []int{4, 2, 5}[i]
 }
 
 var faceCache = map[faceKey]rl.Texture2D{}
@@ -92,7 +75,7 @@ func FaceFor(base rl.Rectangle, c look.Corners, kind FaceKind) (
 	// the faces (package bake), and one baked face fits them all
 	const h = 256
 	corner := int(c[0]/f.Height*h + 0.5)
-	key := faceKey{kind, faceStyle, 3 * h, h, corner}
+	key := faceKey{kind, 3 * h, h, corner}
 	t, ok := faceCache[key]
 	if !ok {
 		t = faceTexture(key)
@@ -103,15 +86,16 @@ func FaceFor(base rl.Rectangle, c look.Corners, kind FaceKind) (
 	return t, !ok
 }
 
-// faceTexture works a face out point by point.
+// faceTexture is the face as a texture: the metals in satin (satin.go),
+// the diamond worked out point by point.
 func faceTexture(key faceKey) rl.Texture2D {
 	if key.kind != FaceDiamond {
-		return satinFace(key) // the metals: satin (satin.go)
+		return satinFace(key)
 	}
 	w, h := key.w, key.h
 	name := fmt.Sprintf("face-diamond-%d", key.corner)
 	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
-		return facePixels(key)
+		return diamondPixels(w, h, key.corner)
 	})
 	if px == nil {
 		return rl.Texture2D{} // not done yet
@@ -121,26 +105,19 @@ func faceTexture(key faceKey) rl.Texture2D {
 	return t
 }
 
-// facePixels works faceTexture's picture out.
-func facePixels(key faceKey) []color.RGBA {
-	w, h := key.w, key.h
+// diamondPixels is a w × h face of diamond, its corners round with the
+// radius corner.
+func diamondPixels(w, h, corner int) []color.RGBA {
 	px := look.BlankPixels(w, h, rl.Blank)
 	for y := range h {
 		for x := range w {
-			a := cornerCover(x, y, w, h, key.corner)
+			a := cornerCover(x, y, w, h, corner)
 			if a <= 0 {
 				continue
 			}
 			u := (float64(x) + 0.5) / float64(w)
 			v := (float64(y) + 0.5) / float64(h)
-			var c [3]float64
-			switch key.kind {
-			case FaceDiamond:
-				c = diamondAt(u, v, x, y, w, h)
-			default:
-				m := MetalOf(key.kind)
-				c = metalAt(key.style, m, u, v, x, y, w, h)
-			}
+			c := diamondAt(u, v, x, y, w, h)
 			px[y*w+x] = color.RGBA{u8(c[0] * a), u8(c[1] * a),
 				u8(c[2] * a), u8(a)} // premultiplied
 		}
@@ -148,7 +125,7 @@ func facePixels(key faceKey) []color.RGBA {
 	return px
 }
 
-// metalOf is the metal of a face.
+// MetalOf is the colours of a metal face; the diamond has none.
 func MetalOf(k FaceKind) MetalColours {
 	return []MetalColours{MetalBronze, MetalSilver, MetalGold}[k]
 }
@@ -162,120 +139,6 @@ func cornerCover(x, y, w, h, r int) float64 {
 	cy := math.Max(rr, math.Min(float64(h)-rr, fy))
 	d := math.Hypot(fx-cx, fy-cy)
 	return math.Max(0, math.Min(1, rr-d+0.5))
-}
-
-// hash is a fixed noise in 0..1 for whole numbers.
-func hash(a, b int) float64 {
-	n := uint32(a*374761393+b*668265263) ^ 0x5bd1e995
-	n = (n ^ n>>13) * 1274126177
-	return float64((n^n>>16)&0xffff) / 0xffff
-}
-
-// brushedAt is brushed metal m at (u, v) of the face, pixel row y and
-// column x: its bands top to bottom, fine streaks along each row as the
-// brush left them, and a soft glint slanting across.
-func brushedAt(m MetalColours, u, v float64, y, x int) [3]float64 {
-	bands := m[:len(m)-1]
-	var stops [][3]float64
-	var at []float64
-	for i, b := range bands {
-		stops = append(stops, Light(b, 0))
-		at = append(at, float64(i)/float64(len(bands)-1))
-	}
-	c := Ramp(stops, at, v)
-	// the brush: each row a little lighter or darker, and a grain
-	streak := (hash(y, 7)-0.5)*0.09 + (hash(y, x/9)-0.5)*0.04
-	// the glint: a soft bright line slanting from top right
-	d := (u*0.5 + v) - 0.62
-	glint := 0.45 * math.Exp(-d*d/0.004)
-	for i := range c {
-		c[i] = math.Max(0, math.Min(1, c[i]+streak))
-		c[i] += (1 - c[i]) * glint
-	}
-	return c
-}
-
-// metalAt is metal m drawn in style at (u, v) of a w × h face, pixel
-// (x, y). m[1] is its brightest, m[2] its middle, m[4] its deep tone.
-func metalAt(style int, m MetalColours, u, v float64,
-	x, y, w, h int) [3]float64 {
-	hi, mid, deep := Light(m[1], 0), Light(m[2], 0), Light(m[4], 0)
-	switch style {
-	case 0: // Kupla: domed, light on top, darker to the bottom, a soft
-		// highlight high up, as a raised button lit from above
-		c := Ramp([][3]float64{hi, mid, deep}, []float64{0, 0.45, 1}, v)
-		d := (v - 0.2) / 0.16
-		e := (u - 0.5) / 0.55
-		return mixIn(c, [3]float64{1, 1, 1}, 0.5*math.Exp(-d*d-e*e))
-	case 1: // Børsta: the metal's bands with brush streaks and a glint
-		return brushedAt(m, u, v, y, x)
-	case 2: // Fasa: flat metal with a bevelled rim: bright on the top
-		// and left, dark on the bottom and right
-		c := Ramp([][3]float64{hi, mid}, []float64{0, 1}, v*0.6+0.2)
-		px, py := float64(x), float64(y)
-		rim := 5.0 * DrawScaleF()
-		switch {
-		case py < rim || px < rim:
-			c = mixIn(c, hi, 0.7)
-		case py > float64(h)-rim || px > float64(w)-rim:
-			c = mixIn(c, deep, 0.75)
-		}
-		return c
-	}
-	if style == 5 {
-		return barAt(m[2], x, y, w, h)
-	}
-	if style == 4 {
-		// Sphere: the same mirror as the medal balls (metalShade), the
-		// face bent as a cylinder lying along it, round at the ends
-		ny := (v - 0.5) * 1.5
-		side := math.Max(0, math.Abs(u-0.5)-0.42) * 6
-		nx := math.Copysign(side, u-0.5)
-		nz := math.Sqrt(math.Max(0.05, 1-nx*nx-ny*ny))
-		return metalShade(m[2], nx, ny, nz)
-	}
-	// Polished: domed and polished: the sky bright at the top, the metal
-	// itself, and a bright floor bounced back at the very bottom
-	c := Ramp([][3]float64{hi, mid, mid, deep, hi},
-		[]float64{0, 0.35, 0.55, 0.85, 1}, v)
-	d := (u*0.4 + v) - 0.3
-	return mixIn(c, [3]float64{1, 1, 1}, 0.35*math.Exp(-d*d/0.006))
-}
-
-// barAt is metal c as a cast bar or a square coin at pixel (x, y) of a
-// w × h face: a raised rim round it, bevelled on both sides, and a flat
-// field inside, softly mirroring the room, where the number is struck.
-// It is lit as the balls are (blendShade), so all metal feels alike.
-func barAt(c rl.Color, x, y, w, h int) [3]float64 {
-	k := DrawScaleF()
-	px, py := float64(x)+0.5, float64(y)+0.5
-	// the nearest edge, and the way out to it
-	d, dx, dy := px, -1.0, 0.0
-	for _, e := range [][3]float64{{float64(w) - px, 1, 0},
-		{py, 0, -1}, {float64(h) - py, 0, 1}} {
-		if e[0] < d {
-			d, dx, dy = e[0], e[1], e[2]
-		}
-	}
-	outer, top, inner := 3*k, 6*k, 9*k // the rim's three bands
-	v := py / float64(h)
-	ny := (v - 0.5) * 0.9 // the field: a soft bend, sky above
-	nx, s := 0.0, 0.0
-	switch {
-	case d < outer: // the outer bevel: turned out
-		nx, ny, s = 0.62*dx, 0.62*dy, 1
-	case d < top: // the rim's top: flat, high
-		nx, ny = 0, -0.15
-	case d < inner: // the inner bevel: turned in, to the field
-		nx, ny, s = -0.62*dx, -0.62*dy, 1
-	}
-	nz := math.Sqrt(math.Max(0.05, 1-nx*nx-ny*ny))
-	col := blendShade(c, nx, ny, nz, s)
-	if d >= top && d < inner {
-		return col
-	}
-	// the field and the rim's top: polished, a little brighter
-	return mixIn(col, Light(c, 0.35), 0.3)
 }
 
 // mixIn moves colour a towards b by t.
@@ -301,10 +164,10 @@ func hueRGB(hue float64) [3]float64 {
 	return [3]float64{f(5), f(3), f(1)}
 }
 
-// diamondAt is diamond, bevelled as the metals are (Fasa), at (u, v)
-// of a w × h face, pixel (x, y): pale ice, a faint band of every colour
-// slanting across as light split by a prism, the bevel's bright and dark
-// rims, and a few small four-pointed sparkles.
+// diamondAt is diamond at (u, v) of a w × h face, pixel (x, y): pale
+// ice, a faint band of every colour slanting across as light split by a
+// prism, a bevel with bright and dark rims, and a few small four-pointed
+// sparkles.
 func diamondAt(u, v float64, x, y, w, h int) [3]float64 {
 	hi, lo := [3]float64{0.95, 0.98, 1}, [3]float64{0.78, 0.88, 0.96}
 	c := Ramp([][3]float64{hi, lo}, []float64{0, 1}, v*0.6+0.2)
@@ -312,7 +175,7 @@ func diamondAt(u, v float64, x, y, w, h int) [3]float64 {
 	hue := math.Mod((u*0.8+v*0.5)*360, 360)
 	prism := hueRGB(hue)
 	c = mixIn(c, prism, 0.14)
-	// the bevel, as Fasa
+	// the bevel
 	px, py := float64(x), float64(y)
 	rim := 5.0 * DrawScaleF()
 	switch {
@@ -324,7 +187,7 @@ func diamondAt(u, v float64, x, y, w, h int) [3]float64 {
 	// sparkles: a few small crosses, each in a cell of its own
 	cell := int(16 * DrawScaleF())
 	cx, cy := x/cell, y/cell
-	if hash(cx, cy) > 0.86 {
+	if hashNoise(cx, cy) > 0.86 {
 		mx := float64(cx*cell + cell/2)
 		my := float64(cy*cell + cell/2)
 		dx, dy := math.Abs(px-mx), math.Abs(py-my)

@@ -1,6 +1,6 @@
 // Package dev holds the developer tools that draw with the game: the
 // layout tool's panel (panel.go), the app's icon (icon.go), the chips'
-// icons (candyicons.go) and the sheet of metal looks (metalface.go). Only
+// icons (candyicons.go) and the sheet of metal faces (metalface.go). Only
 // the commands in cmd/ use it (layouttool, icon, chipicons); the app
 // never does.
 //

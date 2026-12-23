@@ -59,7 +59,7 @@ func (p *Home) drawNewer() {
 			false)
 		return
 	}
-	control.Draw(p, p.newerButton(), look.BlueFill, look.White, true)
+	control.Draw(p, p.newerButton(), look.Blue, look.OnBlue, true)
 }
 
 // NewerPressed reports whether the button for the newer version was
