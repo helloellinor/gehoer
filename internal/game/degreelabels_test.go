@@ -25,9 +25,10 @@ func TestFirstDegreeNamesItsKey(t *testing.T) {
 		g.lesson = drill.Lesson{Keys: true,
 			Choices: []int{0, 1, 2, 3, 4, 5, 6}}
 		g.buttons = make([]control.Button, 7)
-		g.q = question{} // the game just opened
+		g.q = quiz.Question{} // the game just opened
 
-		tonic := g.askDegree(0)[0]
+		g.spell(0, -1)
+		tonic := g.q.Tones[0]
 
 		moved = moved || tonic.Diatonic != gamut.MiddleC
 		want := voice.Capital(g.noteNames(tonic)[0])

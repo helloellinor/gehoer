@@ -44,9 +44,9 @@ func (p *Page) Draw() {
 		}
 		switch {
 		case r.state == rhythmDone && i == r.changed:
-			control.Draw(p, b, look.Right, look.OnInk, false)
+			control.Draw(p, b, look.Right, look.OnRight, false)
 		case r.state == rhythmDone && i == r.chosen:
-			control.Draw(p, b, look.Wrong, look.OnInk, false)
+			control.Draw(p, b, look.Wrong, look.OnWrong, false)
 		default:
 			control.Draw(p, b, fill, ink, live)
 		}

@@ -44,6 +44,7 @@ func SetTheme(d bool) {
 		Ink = rl.NewColor(3, 3, 3, 255)
 		OnInk = rl.White
 		InkFill = Ink
+		GameFill = InkFill
 		// dark enough for small text on a card, whose face is drawn
 		// darker than ButtonFill (TestMutedText)
 		Muted = rl.NewColor(54, 53, 50, 255)
@@ -53,8 +54,6 @@ func SetTheme(d bool) {
 		HoverFill = rl.NewColor(222, 216, 203, 255)
 		OffFill = rl.NewColor(243, 241, 236, 255)
 		KeyFill = rl.NewColor(253, 252, 249, 255) // a button on a panel
-		BlueFill = rl.NewColor(35, 68, 157, 255)
-		BlueHover = Blue
 		Unknown = rl.NewColor(120, 118, 112, 38)
 		StarOnInk = Star
 		MainFill, OnMain = InkFill, OnInk
@@ -79,12 +78,11 @@ func SetTheme(d bool) {
 		OffFill = rl.NewColor(32, 31, 29, 255)
 		// a button on a panel: lighter than the panel
 		KeyFill = rl.NewColor(64, 61, 57, 255)
-		// darker than on paper, for White is an ivory here
-		BlueFill = rl.NewColor(29, 55, 128, 255)
-		BlueHover = rl.NewColor(33, 63, 146, 255)
 		Unknown = rl.NewColor(152, 148, 140, 34)
-		// a deep amber: reads on the pale grey fill (about 4:1)
-		StarOnInk = rl.NewColor(74, 48, 0, 255)
+		// the game's card and the gold on it: 7 to 1 at least, on the
+		// card's face as it is drawn (TestGameCard)
+		GameFill = rl.NewColor(188, 183, 174, 255)
+		StarOnInk = rl.NewColor(30, 18, 0, 255)
 		MainFill = rl.NewColor(172, 168, 159, 255)
 		OnMain = OnStar
 		Wood = rl.NewColor(196, 160, 116, 255) // light wood

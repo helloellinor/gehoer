@@ -69,13 +69,15 @@ only, so it is a plain function.
 The frame, the screens, the state:
 
     game.go        the Game type, New, Run, Update
-    question.go    how a question is asked, and in which clef (its
-                   tones are spelled by internal/gamut)
+    question.go    a question is asked, and in which clef (what it asks:
+                   internal/quiz)
+    quizhost.go    what the kinds of question may ask of the game
     answer.go      an answer is judged and recorded
     bonus.go       the bonus question with a hidden tone
     lesson.go      a lesson or a review starts, goes on and ends
     exercise.go, pianoinput.go   input on the exercise screen and the piano
-    playback.go    the question is played and its names are said
+    playback.go    when the question and the comparison sound, and how a
+                   name is said to its tones
     core.go        what every screen shares (its state:
                    internal/commons)
     screens.go     the screens' table of pages (the screens
@@ -401,13 +403,17 @@ tools in cmd/ only.
     internal/quiz          the kinds of question on the exercise screen
                            (Kind): interval, chord, scale, degree and
                            the circle of fifths. Each says what is so
-                           for it (Traits): the time between its tones,
-                           whether it is read or heard, how its answers
-                           lie. Set.For finds the kind, once as a
-                           lesson, a card or a run begins; game reads
-                           the traits after that (setKind, lesson.go).
-                           Draws and sounds nothing: it imports drill
-                           alone.
+                           for it (Traits), draws and spells its question
+                           (Spell), sounds it (Ask), knows what a key
+                           answers and what a button is called, and what
+                           is heard after a right answer (Right) and a
+                           wrong one (Compare). Set.For finds the kind,
+                           once as a lesson, a card or a run begins
+                           (setKind, lesson.go).
+                           It imports drill and gamut alone. What it
+                           needs of the game, the clock, the sound and
+                           the voice, it asks of a Host, which is the
+                           Game itself (internal/game/quizhost.go).
     internal/run           what a run of questions goes by:
                            timeline.go    the tones still to sound, each
                                           with its time
@@ -453,7 +459,7 @@ tools in cmd/ only.
                            game, above it: the layout tool's panel
                            (panel.go), the app's icon (icon.go), the
                            chips' icons (candyicons.go) and the sheet
-                           of metal looks (metalface.go); used by
+                           of metal faces (metalface.go); used by
                            cmd/layouttool, cmd/icon, cmd/chipicons
 
 ## The browser build
@@ -554,6 +560,14 @@ GitHub does the same when asked, with no display and nothing to wait for
 on your own machine: put the label `pictures` on a pull request, or name
 two commits (`.github/workflows/pictures.yml`). It draws with Ubuntu in
 place of the licensed fonts.
+
+    PREVIEW_FRAMES=1 scripts/preview-diff.sh origin/main
+
+takes no pictures, but measures some of those screens: what a frame
+allocates, and its time, before and after, twice each by turns
+(`cmd/preview/measure.go`). GitHub does this too, beside the pictures.
+There the processor draws, so its times show what the game's own code
+does, and nothing of the graphics card's work.
 
 - The display must be awake: raylib opens no window without one, not
   even a hidden one. cmd/preview and the tests of internal/game that

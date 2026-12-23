@@ -18,22 +18,40 @@ var MainFill, OnMain rl.Color
 // glow. Text has Muted, which must be read (TestMutedText).
 var SoftInk rl.Color
 
-// OnStar is text on yellow, and on SwitchOn: black in either theme.
-var OnStar = rl.NewColor(3, 3, 3, 255)
+// The text on the Granum logo's colours, the same in either theme: the
+// logo's black or pure white, whichever is read best (TestOnLogo).
+var (
+	OnRight = rl.NewColor(3, 3, 3, 255)
+	OnWrong = rl.White
+	OnStar  = rl.NewColor(3, 3, 3, 255)
+	OnBlue  = rl.White
+)
 
-// SwitchOn is the green of a setting that is on: Right, 5 per cent
-// lighter, so black text on it can be read (TestSwitchOn).
-var SwitchOn = rl.NewColor(95, 172, 63, 255)
+// OnLogo is the colour of the text on fill, if fill is one of the logo's
+// four colours.
+func OnLogo(fill rl.Color) (ink rl.Color, ok bool) {
+	switch fill {
+	case Right:
+		return OnRight, true
+	case Wrong:
+		return OnWrong, true
+	case Star:
+		return OnStar, true
+	case Blue:
+		return OnBlue, true
+	}
+	return rl.Color{}, false
+}
 
 var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 
-// BlueFill is what is filled with blue and written on in White: the
-// review's card and the button for a newer version. BlueHover is the same
-// under the pointer. They are Blue, darker, so the text can be read
-// (TestBlueFill).
-var BlueFill, BlueHover rl.Color
+// GameFill is the game's card on the home screen: ink on paper, and in
+// the dark a grey paler than InkFill, so its small text can be read
+// (TestGameCard).
+var GameFill rl.Color
 
-// StarOnInk is gold on an ink-filled thing.
+// StarOnInk is gold on the game's card: the rank and the record. On the
+// pale card in the dark so deep that it is nearly black.
 var StarOnInk rl.Color
 
 // StaffInk is the ink of the notes, for the engraver.
@@ -42,6 +60,9 @@ var StaffInk rl.Color
 // Wood is the piano's case.
 var Wood rl.Color
 
+// The four are the Granum logo's, exactly, and are drawn as they are: not
+// shaded, not mixed. Where text on one is hard to read, the text's colour
+// is changed (OnLogo).
 var (
 	Right = rl.NewColor(0x5A, 0xA4, 0x3C, 255)
 	Wrong = rl.NewColor(0xD9, 0x30, 0x38, 255)

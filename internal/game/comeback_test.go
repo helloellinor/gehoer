@@ -139,7 +139,7 @@ func comesBackInOrder() string {
 	g.weeklyTest = run.WeeklyTest{}
 	g.startLesson(lesson, 0)
 	g.unlockAt = 0
-	g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 	if len(g.Timeline.Events) == 0 {
 		return "a wrong answer played no difference"
 	}

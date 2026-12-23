@@ -113,7 +113,7 @@ type puffDraw struct {
 	strength float32
 }
 
-// puffBox is the rectangle the shader is drawn on, from the sticker's top
+// box is the rectangle the shader is drawn on, from the sticker's top
 // left corner: round its glow, or round the sticker alone.
 func (d puffDraw) box(px float32) rl.Rectangle {
 	m := max(1, px)
@@ -124,7 +124,7 @@ func (d puffDraw) box(px float32) rl.Rectangle {
 	return rl.NewRectangle(-m, -m, d.r.Width+2*m, d.r.Height+2*m)
 }
 
-// puffValues are the uniforms' values one after another: 2, 4, 1, then
+// values are the uniforms' values one after another: 2, 4, 1, then
 // four of 4.
 func (d puffDraw) values(px float32) [23]float32 {
 	f := func(c rl.Color) [4]float32 {

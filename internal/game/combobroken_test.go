@@ -22,7 +22,7 @@ func TestComboBrokenNeedsACombo(t *testing.T) {
 	drill.BuildShapes()
 	ends := map[string]func(g *Game){
 		"a wrong answer": func(g *Game) {
-			g.q.tones = []gamut.Tone{
+			g.q.Tones = []gamut.Tone{
 				{Diatonic: gamut.MiddleC, Midi: 60}}
 			g.answer(1)
 		},

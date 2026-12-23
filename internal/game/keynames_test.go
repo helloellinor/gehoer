@@ -133,7 +133,7 @@ func (c *checker) inKey(tonic int, show func()) bool {
 	for range 1000 {
 		c.g.Voice.Hush()
 		show()
-		if c.g.q.root%7 == tonic {
+		if c.g.q.Root%7 == tonic {
 			return true
 		}
 	}

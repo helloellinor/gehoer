@@ -79,22 +79,6 @@ var catalog = []wholeText{
 		en:  "in %d days",
 	},
 
-	// ---- circleoffifths.go ----
-
-	{
-		key: "du svara: ",
-		nn:  "du svara: ",
-		nb:  "du svarte: ",
-		en:  "you answered: ",
-	},
-
-	{
-		key: "rett: ",
-		nn:  "rett: ",
-		nb:  "riktig: ",
-		en:  "correct: ",
-	},
-
 	// ---- collection.go ----
 
 	{
@@ -465,15 +449,6 @@ var catalog = []wholeText{
 		nn:  "Heilt steg",
 		nb:  "Helt steg",
 		en:  "Whole step",
-	},
-
-	// ---- playback.go ----
-
-	{
-		key: "Ikkje sant?",
-		nn:  "Ikkje sant?",
-		nb:  "Ikke sant?",
-		en:  "Right?",
 	},
 
 	// ---- praise.go ----
@@ -1280,6 +1255,15 @@ var catalog = []wholeText{
 		nn:  "Alle naboane utan ende, i fleire toneartar.",
 		nb:  "Alle naboene uten ende, i flere tonearter.",
 		en:  "All the neighbours, without end, in several keys.",
+	},
+
+	// ---- quizhost.go ----
+
+	{
+		key: "Ikkje sant?",
+		nn:  "Ikkje sant?",
+		nb:  "Ikke sant?",
+		en:  "Right?",
 	},
 
 	// ---- rank.go ----
