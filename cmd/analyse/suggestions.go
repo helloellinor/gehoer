@@ -40,9 +40,13 @@ type pair struct {
 type difficulty struct {
 	Shape   int
 	Name    string
-	Wrong   float64 // percent, with one decimal
+	Wrong   float64 // percent, not rounded (hardest)
 	Players int     // how many it is judged by
 }
+
+// Percent is Wrong as the page shows it: a whole number, a half rounded
+// upwards, as in share.Percent.
+func (d difficulty) Percent() int { return int(math.Round(d.Wrong)) }
 
 // suggest finds them. Only intervals and tone names are looked at.
 func suggest(intervals *kindStats, tones []*toneStats,
@@ -113,9 +117,12 @@ func hardest(answers map[string][]answer) []difficulty {
 	for shape, s := range sums {
 		average := s.percent / float64(s.players)
 		out = append(out, difficulty{
-			Shape:   shape,
-			Name:    shapeName(kindInterval, shape),
-			Wrong:   math.Round(average*10) / 10,
+			Shape: shape,
+			Name:  shapeName(kindInterval, shape),
+			// the players are added in no fixed order, which can
+			// change the last of the decimals: those are cut, so
+			// that equal ones stay equal and a half is a half
+			Wrong:   math.Round(average*1e6) / 1e6,
 			Players: s.players,
 		})
 	}

@@ -190,7 +190,7 @@ tr + tr td { border-top: 1px solid var(--strek); }
   <h2>Vanskelegast {{if .Player}}for {{.Player}}{{else}}for alle{{end}}</h2>
   <table>
   {{range .Suggestions.Hardest}}<tr><td>{{.Name}}</td>{{/**/ -}}
-    <td class="tal">{{printf "%.0f" .Wrong}}%</td>{{/**/ -}}
+    <td class="tal">{{.Percent}}%</td>{{/**/ -}}
     <td class="tal dim">{{.Players}}</td></tr>{{end}}
   </table>
 </section>

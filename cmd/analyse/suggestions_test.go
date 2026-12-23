@@ -1,0 +1,52 @@
+package main
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+)
+
+// madeAnswers is a log of so many answers to stor ters, right and wrong.
+func madeAnswers(right, wrong int) string {
+	const storTers, kvart = 3, 4
+	var log strings.Builder
+	from := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	for i := range right + wrong {
+		chosen := storTers
+		if i >= right {
+			chosen = kvart
+		}
+		at := from.Add(time.Duration(i) * time.Minute)
+		fmt.Fprintf(&log, `{"time":%q,"shape":%d,"chosen":%d}`+"\n",
+			at.Format(time.RFC3339), storTers, chosen)
+	}
+	return log.String()
+}
+
+// «Vanskelegast» shows the percent wrong rounded once, a half upwards, as
+// every other percent on the page.
+func TestHardestIsRoundedOnce(t *testing.T) {
+	for _, c := range []struct {
+		right, wrong int
+		want         string
+	}{
+		{46, 47, "51%"}, // 50.54, by way of 50.5 it became 50
+		{3, 5, "63%"},   // 62.5
+		{1, 2, "67%"},
+		{0, 3, "100%"},
+		{3, 0, "0%"},
+	} {
+		s := guestStore(t, map[string][2]string{
+			"guest": {madeAnswers(c.right, c.wrong), ""},
+		})
+		page := ask(s, "/").Body.String()
+		_, list, _ := strings.Cut(page, "Vanskelegast")
+		list, _, _ = strings.Cut(list, "</section>")
+		want := `<td>stor ters</td><td class="tal">` + c.want
+		if !strings.Contains(list, want) {
+			t.Errorf("%d right and %d wrong: want %s in%s",
+				c.right, c.wrong, c.want, list)
+		}
+	}
+}
