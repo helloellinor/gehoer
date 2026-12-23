@@ -111,20 +111,20 @@ nn Høyr skilnaden
 nb Hør forskjellen
 en Hear the difference
 
-= Sjå resultatet
-nn Sjå utfallet
-nb Se utfallet
-en See the result
+= Hopp over bonus
+nn Hopp over bonus
+nb Hopp over bonus
+en Skip bonus
 
 = Avslutt spelet
 nn Avslutt spelet
 nb Avslutt spillet
 en End game
 
-= Hopp over bonus
-nn Hopp over bonus
-nb Hopp over bonus
-en Skip bonus
+= Sjå resultatet
+nn Sjå utfallet
+nb Se utfallet
+en See the result
 
 = Ingen kort enno
 nn Ingen kort enno

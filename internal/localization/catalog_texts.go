@@ -128,10 +128,10 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Sjå resultatet",
-		nn:  "Sjå utfallet",
-		nb:  "Se utfallet",
-		en:  "See the result",
+		key: "Hopp over bonus",
+		nn:  "Hopp over bonus",
+		nb:  "Hopp over bonus",
+		en:  "Skip bonus",
 	},
 
 	{
@@ -142,10 +142,10 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Hopp over bonus",
-		nn:  "Hopp over bonus",
-		nb:  "Hopp over bonus",
-		en:  "Skip bonus",
+		key: "Sjå resultatet",
+		nn:  "Sjå utfallet",
+		nb:  "Se utfallet",
+		en:  "See the result",
 	},
 
 	{
