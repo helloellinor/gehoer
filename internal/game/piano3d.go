@@ -28,8 +28,8 @@ type piano3D struct {
 	surface piano.Surface
 	// lights are the keys that go down in gold as the tones sound
 	lights piano.Lights
-	// names are the pictures of the names on the keys (pianokeys.go)
-	names keyPictures
+	// names are the pictures of the names on the keys
+	names piano.Names
 	held  int // the key the finger holds down, -1 for none
 	slid  int // the key SlideNow last sounded, else held
 	// keys sounded as the finger came down (TapNow), till a frame
@@ -117,7 +117,12 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 	f.Typed = g.bonus.Typed
 	f.KeyNames = g.keyNamesShown()
 	f.NamesOff = g.Progress.KeyNamesOff
-	f.Letters = (*keyLetters)(g)
+	typed := ""
+	if g.bonus.Open() {
+		typed = g.bonus.Typed
+	}
+	p.names.Set(g.ButtonFont, g.Tongue, typed)
+	f.Letters = &p.names
 }
 
 // drawPiano puts the rendered model over the dock. It is an object of
