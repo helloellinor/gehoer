@@ -58,7 +58,7 @@ func (g *Game) tickExercise() {
 		g.rollScore()
 		g.tickCombo(look.Seconds())
 	}
-	g.slideBand()
+	g.band.Slide(g.staffNow(), glide(12))
 	if g.circle() {
 		// the answers on their places as the screen is now: when they
 		// were laid out, its measures were not yet final

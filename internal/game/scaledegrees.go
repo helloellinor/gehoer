@@ -1,11 +1,8 @@
 package game
 
 import (
-	"gehoer/internal/gamut"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Tonetrinn: the degrees of a key heard by their function. A cadence
@@ -52,44 +49,4 @@ func (g *Game) heldOver(ev run.Event, down float64) float64 {
 		}
 	}
 	return down
-}
-
-// keyGold is the gold a key is lit in for a tone: as light (light): plain
-// on the keys, lighter for a tone above them, darker for one below. The
-// way home on the staff takes it, as the key that plays it.
-func (g *Game) keyGold(midi int) rl.Color {
-	return shadeGold(g.pianoRange().Shade(midi))
-}
-
-// wayShown is a tone of the way home on the staff now, and how much of it
-// shows, 0 to 1, and how bright its glow is.
-type wayShown struct {
-	t     gamut.Tone
-	alpha float32
-	glow  float32
-}
-
-// wayNow are the tones of the way home showing now on the staff: each
-// fades in as it sounds and out as the next fades in, the last a moment
-// later, so the note steps softly up or down to the tonic; each glows as
-// it is struck and the glow dies away.
-func (g *Game) wayNow(now float64) []wayShown {
-	const in, out, overlap = 0.08, 0.25, 0.12
-	var shown []wayShown
-	for i, w := range g.q.Way {
-		end := w.At + quiz.WayGap + 0.6
-		if i+1 < len(g.q.Way) && g.q.Way[i+1].At > w.At {
-			end = g.q.Way[i+1].At + overlap
-		}
-		since := now - w.At
-		if since < 0 || now > end {
-			continue
-		}
-		a := min(since/in, 1) * min((end-now)/out, 1)
-		glow := min(since/0.06, 1) *
-			max(0, 1-since/(quiz.WayGap*1.6))
-		shown = append(shown, wayShown{t: w.Tone,
-			alpha: float32(a), glow: float32(glow)})
-	}
-	return shown
 }

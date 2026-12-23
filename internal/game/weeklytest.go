@@ -65,17 +65,12 @@ func (g *Game) startWeeklyTest() {
 func (g *Game) askWeeklyTest() {
 	t := &g.weeklyTest
 	g.setKind(quiz.Asked{Kind: drill.KindInterval})
-	g.style, g.reviewBass = drill.StyleUp, false
+	g.reviewBass = false
 	g.Screen = commons.ScreenExercise
 	choices := append([]int(nil), t.Shapes...)
 	sort.Ints(choices)
-	g.lesson = drill.Lesson{Title: "Vekeprøve", Keys: true,
-		Style: drill.StyleUp, Choices: choices}
-	g.enabled = make([]bool, len(choices))
-	for i := range g.enabled {
-		g.enabled[i] = true
-	}
-	g.buttons = g.choiceButtons()
+	g.setLesson(drill.Lesson{Title: "Vekeprøve", Keys: true,
+		Style: drill.StyleUp, Choices: choices})
 	for i, s := range choices {
 		if s == t.Asked() {
 			g.ask(i)

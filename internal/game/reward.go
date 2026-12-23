@@ -240,8 +240,8 @@ func (g *Game) onBonus(state int, now float64) {
 		x, y := g.starCentre()
 		g.gain(praise.StarPoints*g.combo(), x, y+40, now)
 		// the star flies from the note up to the stars, the bank
-		from := rl.NewVector2(g.bandCanvas.X+g.bandCanvas.Width/2,
-			g.bandCanvas.Y+30)
+		band := g.band.Canvas
+		from := rl.NewVector2(band.X+band.Width/2, band.Y+30)
 		bank := rl.NewVector2(x, y)
 		j.starLandAt = g.stage.Fly(from, bank, now)
 		// at once, on the key: the glass rings and the star takes

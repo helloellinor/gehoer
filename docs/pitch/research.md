@@ -484,7 +484,7 @@ together.
 **In Gehør.** A cadence sets the home key, a cadence in a neighbour key
 follows, and the pupil names the new key on the circle; later lessons
 ask the key signature. (`internal/game/circleoffifths.go`,
-`internal/game/fifthssignature.go`)
+`internal/staff/staff.go`)
 
 **Sources**
 
