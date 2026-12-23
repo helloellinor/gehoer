@@ -339,6 +339,20 @@ func (p *Progress) moveDays(now time.Time) bool {
 	return false
 }
 
+// DropDoubleDay takes back a day of the streak that an old game counted
+// twice. Until 2026-12-22 the browser and Android went by UTC, and west of
+// it their evening is the next day already: whoever played at noon and
+// again at 20:00 in New York got two days for one.
+//
+// answers are the log's (CardStore.Answers), for the game to ask with as
+// it starts, before the day begins (RollDay). They must tell of every day
+// of the streak, by the dates it was kept by: Key signatures and whole and
+// half steps are not logged, and one day too many is better than one too
+// few. A day dated tomorrow by another clock than UTC was earned on a
+// journey, and is kept.
+func (p *Progress) DropDoubleDay(answers []AnswerRecord) {
+}
+
 // PlayedToday reports whether the streak has been kept today.
 func (p *Progress) PlayedToday() bool { return p.StreakLast == Today() }
 
