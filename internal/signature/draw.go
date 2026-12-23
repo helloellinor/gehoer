@@ -76,7 +76,7 @@ func (p *Page) Draw() {
 	q := &p.Question
 	// the staff: the signs, unless they are what is asked
 	e, buf := p.Engraver, p.Buffer
-	staff := e.Staff(buf, "gClef", layout.PageStaffW,
+	staff := e.BeginStaff(buf, "gClef", layout.PageStaffW,
 		p.Frame.StaffRoom(l.Staff), nil)
 	if !q.ToSign || q.Shown {
 		after := notation.StaffSpacesToPixels(0.6) +

@@ -18,24 +18,15 @@ import (
 // aheadThread: recordings are unpacked on a thread of their own.
 const aheadThread = true
 
-// UnpackAhead hands the recordings at paths to a thread of their own,
-// which unpacks them one by one while the game goes on
-// (web/wasm/glue.c): unpacked when it was to be said, each took
-// 5–16 ms of a frame on a phone.
-//
-// withSound: the thread makes the sound of each too (the piano's
-// recordings); without, only the recording is unpacked, and the sound is
-// made when it is first played (the voice's lines, most never said).
-func UnpackAhead(paths []string, withSound bool) {
+// unpackAhead hands one recording to the thread (web/wasm/glue.c).
+var unpackAhead = func(path string, withSound bool) {
 	n := C.int(0)
 	if withSound {
 		n = 1
 	}
-	for _, p := range paths {
-		c := C.CString(p)
-		C.gehoer_unpack_ahead(c, n)
-		C.free(unsafe.Pointer(c))
-	}
+	c := C.CString(path)
+	C.gehoer_unpack_ahead(c, n)
+	C.free(unsafe.Pointer(c))
 }
 
 // unpackedAhead is the recording at path as the thread unpacked it,

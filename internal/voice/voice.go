@@ -115,6 +115,8 @@ type Voice struct {
 	later   []line
 	playing *sound.Clip
 	Until   float64 // when the line now playing ends
+	// saidTimed is the line of Timed last begun: it may still sound
+	saidTimed *sound.Clip
 }
 
 // Speak queues a line, said one of its ways at random, and the words of
@@ -193,6 +195,7 @@ func (v *Voice) Update(now float64,
 			// so it falls on its tone, also handed over ahead
 			l.sound.PlayIn(l.at - now)
 			l.sent = true
+			v.saidTimed = l.sound
 		}
 		if l.at > now {
 			keep = append(keep, l)
@@ -260,10 +263,16 @@ func (v *Voice) Busy(now float64) bool {
 	return now < v.Until || len(v.queue) > 0
 }
 
-// Hush stops the voice, when leaving the game.
+// Hush stops the voice at once, in the middle of a word, and forgets
+// what was waiting: when the player leaves, and when a wrong answer cuts
+// him off.
 func (v *Voice) Hush() {
 	if v.Until > look.Seconds() && v.playing != nil {
 		v.playing.Stop()
 	}
+	if v.saidTimed != nil {
+		v.saidTimed.Stop() // no harm if it is done already
+	}
+	v.saidTimed = nil
 	v.queue, v.Timed, v.later, v.Until = nil, nil, nil, 0
 }

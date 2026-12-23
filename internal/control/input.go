@@ -44,12 +44,20 @@ var (
 	// press it.
 	lastTap   rl.Vector2
 	lastTapAt float64
-	// releasedAt is when the finger last left the screen.
+	// releasedAt is when the finger last left a touch screen whose
+	// fingers raylib reads. With fingers, lastTapAt is used instead.
 	releasedAt float64
 	// clickFrom is where the mouse button last went down (Clicked).
 	clickFrom rl.Vector2
-	// keyUpAt is when each key was last seen down (KeyHeld).
-	keyUpAt = map[int32]float64{}
+	// keyDownAt is when each key was last seen down (KeyHeld).
+	keyDownAt = map[int32]float64{}
+)
+
+// How long a button stays lit after what pressed it is gone, in seconds,
+// so that even the shortest tap is seen.
+const (
+	litAfterTap = 0.15
+	litAfterKey = 0.12
 )
 
 // BeginFrame takes in this frame's fingers and clicks. The piano is
@@ -83,35 +91,40 @@ func readTaps(taps func() []rl.Vector2) {
 		frameTaps = append(frameTaps, q)
 	}
 	if len(frameTaps) > 0 {
-		releasedAt = now // a quick tap lights its button too
 		lastTap, lastTapAt = frameTaps[len(frameTaps)-1], now
 	}
 }
 
-// Hovered is the pointer over b. On a phone only while the finger is
-// down, and a moment after it lets go, so a short tap shows too and the
-// button comes up again after it.
+// Hovered reports whether b is lit: the mouse is over it, or its key is
+// held. A finger does not hover, so on a phone b is lit while the finger
+// on it is down and a moment after, and then comes up again.
 func Hovered(b Button) bool {
-	left := rl.MouseButtonLeft
 	if fingers {
-		// pressed only where a tap the game took came down, while that
-		// finger is down or a moment after
-		at := rl.CheckCollisionPointRec(lastTap, b.Rect)
-		on := lastTapAt > 0 && at && (rl.IsMouseButtonDown(left) ||
-			look.Seconds()-lastTapAt < 0.15)
-		return on || KeyHeld(b.Key)
+		return litByTap(b) || KeyHeld(b.Key)
 	}
-	if look.Touch {
-		if rl.IsMouseButtonReleased(left) {
-			releasedAt = look.Seconds()
-		}
-		gone := look.Seconds()-releasedAt > 0.15
-		if !rl.IsMouseButtonDown(left) && gone {
-			return false
-		}
+	if look.Touch && !touching() {
+		return false
 	}
 	return KeyHeld(b.Key) ||
 		rl.CheckCollisionPointRec(look.MousePos(), b.Rect)
+}
+
+// litByTap reports whether the last tap the game took came down on b,
+// and its finger is still down or was a moment ago.
+func litByTap(b Button) bool {
+	on := lastTapAt > 0 && rl.CheckCollisionPointRec(lastTap, b.Rect)
+	return on && (rl.IsMouseButtonDown(rl.MouseButtonLeft) ||
+		look.Seconds()-lastTapAt < litAfterTap)
+}
+
+// touching reports whether a finger is on the screen, or was a moment
+// ago, where raylib reads the fingers: it gives them as a mouse.
+func touching() bool {
+	if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
+		releasedAt = look.Seconds()
+	}
+	return rl.IsMouseButtonDown(rl.MouseButtonLeft) ||
+		look.Seconds()-releasedAt <= litAfterTap
 }
 
 // Held tells whether the thing under the pointer is pressed down. On a
@@ -152,10 +165,10 @@ func KeyHeld(name string) bool {
 	now := look.Seconds()
 	for _, k := range keys {
 		if rl.IsKeyDown(k) {
-			keyUpAt[k] = now
+			keyDownAt[k] = now
 			return true
 		}
-		if now-keyUpAt[k] < 0.12 {
+		if now-keyDownAt[k] < litAfterKey {
 			return true
 		}
 	}
@@ -169,15 +182,16 @@ func letterOrDigit(r rune) bool {
 // Pressed reports whether b is pressed this frame; it sounds as it goes
 // down.
 func Pressed(b Button) bool {
-	if PressedAt(b) {
+	if PressedSilently(b) {
 		Click() // every button sounds as it goes down
 		return true
 	}
 	return false
 }
 
-// PressedAt reports whether b is pressed this frame, without a sound.
-func PressedAt(b Button) bool {
+// PressedSilently is Pressed without the click, for what makes a sound
+// of its own: the pads of the rhythm page clap.
+func PressedSilently(b Button) bool {
 	if fingers {
 		for _, p := range frameTaps {
 			if rl.CheckCollisionPointRec(p, b.Rect) &&
@@ -202,9 +216,7 @@ func Clicked(b Button) bool {
 	if look.Touch || fingers {
 		return Pressed(b)
 	}
-	if PressedAt(b) {
-		Click() // it sounds as it goes down
-	}
+	Pressed(b) // for its click: it sounds as it goes down
 	left := rl.MouseButtonLeft
 	if OnPiano || CtrlDown() || !rl.IsMouseButtonReleased(left) {
 		return false

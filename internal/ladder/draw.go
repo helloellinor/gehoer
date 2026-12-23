@@ -69,7 +69,7 @@ func (p *Page) drawStaff(top, bottom float32) {
 		clef = "fClef"
 	}
 	e, buf := p.Engraver, p.Buffer
-	staff := e.Staff(buf, clef, width, p.Frame.StaffRoom(area), gold)
+	staff := e.BeginStaff(buf, clef, width, p.Frame.StaffRoom(area), gold)
 	defer staff.End()
 	if q.Shown {
 		// the half steps are gaps, not lines: a gold strip from the

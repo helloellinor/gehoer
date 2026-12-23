@@ -93,7 +93,18 @@ func (c *Clip) PlayIn(delay float64) {
 	}
 	rl.PlaySound(c.snd)
 }
-func (c *Clip) Stop() { rl.StopSound(c.snd) }
+
+// Silenced is told of every clip that is stopped: a test's ear too, as
+// Heard is.
+var Silenced func(c *Clip)
+
+// Stop stops the clip if it is playing.
+func (c *Clip) Stop() {
+	if Silenced != nil {
+		Silenced(c)
+	}
+	rl.StopSound(c.snd)
+}
 
 // measure is a wave's length and onset in seconds, and its loudest sample.
 func measure(w rl.Wave) (length, onset float64, peak float32) {
