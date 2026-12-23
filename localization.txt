@@ -43,24 +43,6 @@ nb Kjapp deg!
 en Hurry up!
 
 
-## blitzdraw.go
-
-= Ein gong til
-nn Ein gong til
-nb En gang til
-en Once more
-
-= nivå
-nn nivå
-nb nivå
-en level
-
-= lengste kombo
-nn lengste kombo
-nb lengste kombo
-en longest combo
-
-
 ## cards.go
 
 = om 1 minutt
@@ -177,6 +159,16 @@ nn Tempo %d
 nb Tempo %d
 en Tempo %d
 
+= " kryss"
+nn " kryss"
+nb " kryss"
+en " sharps"
+
+= Faste forteikn
+nn Faste forteikn
+nb Faste fortegn
+en Key signatures
+
 
 ## exercise_mac.go
 
@@ -210,6 +202,24 @@ en home.logo.ståande
 nn Gehør
 nb Gehør
 en Gehør
+
+
+## gameover.go
+
+= Ein gong til
+nn Ein gong til
+nb En gang til
+en Once more
+
+= nivå
+nn nivå
+nb nivå
+en level
+
+= lengste kombo
+nn lengste kombo
+nb lengste kombo
+en longest combo
 
 
 ## habit.go
@@ -299,17 +309,12 @@ nb Ny rekord!
 en New record!
 
 
-## keysignatures.go
+## lesson.go
 
-= " kryss"
-nn " kryss"
-nb " kryss"
-en " sharps"
-
-= Faste forteikn
-nn Faste forteikn
-nb Faste fortegn
-en Key signatures
+= Neste leksjon
+nn Neste leksjon
+nb Neste leksjon
+en Next lesson
 
 
 ## luck.go
@@ -962,6 +967,34 @@ nb %d dager på rad. En runde i dag også?
 en %d days in a row. A round today too?
 
 
+## review.go
+
+= kort att
+nn kort att
+nb kort igjen
+en cards left
+
+= Vekeprøve
+nn Vekeprøve
+nb Ukeprøve
+en Weekly test
+
+= førre veke
+nn førre veke
+nb forrige uke
+en last week
+
+= Sjå svara
+nn Sjå svara
+nb Se svarene
+en See answers
+
+= Vidare til korta
+nn Vidare til korta
+nb Videre til kortene
+en On to the cards
+
+
 ## reward.go
 
 = "rim "
@@ -1200,36 +1233,6 @@ en record %d
 nn berre %d unna
 nb bare %d unna
 en only %d away
-
-= kort att
-nn kort att
-nb kort igjen
-en cards left
-
-= Vekeprøve
-nn Vekeprøve
-nb Ukeprøve
-en Weekly test
-
-= førre veke
-nn førre veke
-nb forrige uke
-en last week
-
-= Sjå svara
-nn Sjå svara
-nb Se svarene
-en See answers
-
-= Vidare til korta
-nn Vidare til korta
-nb Videre til kortene
-en On to the cards
-
-= Neste leksjon
-nn Neste leksjon
-nb Neste leksjon
-en Next lesson
 
 
 ## settings.go

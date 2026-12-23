@@ -162,24 +162,6 @@ func (r medalRecord) BassMedal() int { return r.bassMedal() }
 
 // PreviewCollection opens the collection with some medals won.
 func (g *Game) PreviewCollection() {
-	medals := map[string]int{}
-	won := map[drill.Kind][]int{
-		drill.KindInterval: {3, 3, 2, 3, 1, 0, 3, 2, 1, 0, 0, 3},
-		drill.KindChord:    {3, 2, 1, 0, 1},
-		drill.KindScale:    {2, 1},
-	}
-	for k, levels := range won {
-		for s, l := range levels {
-			if l > 0 {
-				medals[drill.MedalKey(k, s, false)] = l
-			}
-		}
-	}
-	for s := range drill.HeardOf(drill.KindInterval) {
-		// the bass clef's: bronze for all
-		key := drill.MedalKey(drill.KindInterval, s, true)
-		medals[key] = drill.MedalBronze
-	}
-	g.Progress.Medals = medals
+	g.collectionPage.Preview()
 	g.Screen = commons.ScreenCollection
 }

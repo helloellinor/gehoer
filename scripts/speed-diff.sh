@@ -42,7 +42,13 @@ below() {
 		(below "$p")
 	done
 }
+# COMPARED is set once there is an answer. Before that, a command that
+# fails ends this through set -e, often with 1, which would read as
+# "something is slower": cleanup makes it 2
+COMPARED=
 cleanup() {
+	status=$?
+	[ $status != 1 ] || [ -n "$COMPARED" ] || status=2
 	trap - EXIT
 	trap '' INT TERM HUP # let the cleaning up finish
 	cd "$ROOT"           # out of the worktree about to go
@@ -56,6 +62,7 @@ cleanup() {
 	fi
 	[ ! -e "$WT" ] || git worktree remove --force "$WT" || true
 	rm -rf "$TMP"
+	exit $status
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -86,18 +93,10 @@ build
 
 echo "building base"
 run git worktree add --quiet --detach "$WT" "$BASE" || exit 2
-# what git does not bring: the submodules, at the commits <base> has,
-# from the copies here; and the files git ignores, the licensed fonts
-# and the baked pictures, so both pages have the same ones
-for sub in assets/fonts/Leland external/smufl; do
-	git -C "$sub" archive "$(git rev-parse "$BASE:$sub")" \
-		> "$TMP/sub.tar" || {
-		echo "speed-diff.sh: run git submodule update --init" >&2
-		exit 2
-	}
-	mkdir -p "$WT/$sub"
-	tar -xf "$TMP/sub.tar" -C "$WT/$sub"
-done
+# what git does not bring: the submodules, at the commits <base> has;
+# and the files git ignores, the licensed fonts and the baked pictures,
+# so both pages have the same ones
+run sh scripts/submodules-at.sh "$BASE" "$WT" || exit 2
 git ls-files -z --others --ignored --exclude-standard assets \
 	> "$TMP/ignored"
 tar -cf "$TMP/ignored.tar" --null -T "$TMP/ignored"
@@ -120,4 +119,5 @@ cd "$ROOT"
 run go build -o "$TMP/devtools" ./cmd/devtools || exit 2
 s=0
 run "$TMP/devtools" -iphone8 -against "$WT/$PAGE" "$PAGE" || s=$?
+COMPARED=1
 exit $s

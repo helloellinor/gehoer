@@ -8,7 +8,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/settings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -86,8 +85,8 @@ func (p *Page) Draw() {
 func (p *Page) drawTempo() {
 	slower, faster, label := p.rhythmTempo()
 	bpm := p.rhythmBpm(p.round)
-	p.drawTempoButton(slower, bpm > settings.RhythmBpmMin)
-	p.drawTempoButton(faster, bpm < settings.RhythmBpmMax)
+	p.drawTempoButton(slower, bpm > drill.RhythmBpmMin)
+	p.drawTempoButton(faster, bpm < drill.RhythmBpmMax)
 	const size = 24
 	text := fmt.Sprintf(p.Tr("Tempo %d"), int(math.Round(bpm)))
 	y := label.Y + (label.Height-size*look.TextScale())/2
@@ -311,7 +310,8 @@ func (p *Page) rhythmBall(cx, cy, radius float32, ink rl.Color) {
 // previewBars is a bar of each stage for Preview.
 var previewBars = [][2][]int{
 	{{drill.CellTa, drill.CellTaka, drill.CellTaka, drill.CellTa}},
-	{{drill.CellTri, drill.CellTakada, drill.CellTaDa, drill.CellTri}},
+	{{drill.CellDotted, drill.CellTakada, drill.CellTaDa,
+		drill.CellDotted}},
 	{{drill.CellTiki, drill.CellTaTiki, drill.CellTikiTa, drill.CellTa}},
 	{{drill.CellTaaKa, drill.CellTaa}},
 	{{drill.CellTa, drill.CellPause, drill.CellTaka, drill.CellPause}},
@@ -324,8 +324,8 @@ var previewBars = [][2][]int{
 		{drill.CellTa, drill.CellTa, drill.CellTa, drill.CellTa}},
 	{{drill.CellTaka, drill.CellTa, drill.CellTaa},
 		{drill.CellTa, drill.CellTaka, drill.CellTa, drill.CellTaka}},
-	{{drill.CellHemi, drill.CellTri, drill.CellTri},
-		{drill.CellTri, drill.CellTri, drill.CellHemi}},
+	{{drill.CellHemi, drill.CellDotted, drill.CellDotted},
+		{drill.CellDotted, drill.CellDotted, drill.CellHemi}},
 }
 
 // Preview sets the round begun (Start) to a fixed bar of stage, for

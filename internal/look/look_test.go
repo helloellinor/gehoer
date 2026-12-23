@@ -239,6 +239,16 @@ func TestMutedText(t *testing.T) {
 	}
 }
 
+// «På» in the settings is read as easily, 7 to 1. The green is the same in
+// both themes, and is drawn a little darker than it is: 164 comes out as
+// 161 on the screen (measured in a picture of cmd/preview, 2026-12-23).
+func TestSwitchOn(t *testing.T) {
+	ground := Shade(SwitchOn, 161.0/164)
+	if c := contrast(OnStar, ground); c < 7 {
+		t.Errorf("text on a setting that is on is %.2f to 1, want 7", c)
+	}
+}
+
 // contrast is how much lighter one colour is than the other, from 1 (the
 // same) to 21 (black and white), as WCAG reckons it.
 func contrast(a, b rl.Color) float64 {

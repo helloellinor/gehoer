@@ -2,6 +2,7 @@ package layout
 
 import (
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 	"gehoer/internal/piano"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -137,7 +138,7 @@ func (in MacIn) columnW(cols int) float32 {
 // phone lying down, so it may stand right under the title. When the answers
 // take so many rows that it does not all fit, the piano gives way.
 func (l *Mac) middle(in MacIn) {
-	const block = float32(StaffBlockBottom - StaffBlockTop)
+	const block = float32(notation.BlockBottom - notation.BlockTop)
 	// under the title and its line
 	top := in.Title + MacExerciseTitle*in.TextScale + 8 +
 		20*in.TextScale + 8
@@ -147,7 +148,7 @@ func (l *Mac) middle(in MacIn) {
 		// the circle is staff and answers in one: no rows under the
 		// piano, which stands on the control buttons' gap. The circle
 		// stands beside the staff, and both have all the height over
-		// the piano (the staff in its middle, staffBlockAt)
+		// the piano (the staff in its middle, notation.PlaceStaff)
 		l.PianoH, l.AnswersTop = 150, bottom+in.PianoRoom
 		staffH = l.AnswersTop - 2*in.PianoRoom - l.PianoH - top
 	} else {

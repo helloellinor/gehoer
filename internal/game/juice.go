@@ -43,6 +43,7 @@ type juice struct {
 	shown      float32 // the score as drawn, rolling up to Score
 	key        string  // where the record is kept
 	xpStart    int     // the total points when the run began
+	bestCombo  int     // the longest combo in the run, for its board
 	// when points were last added: the score chip swells
 	gainAt    float64
 	rightAt   float64 // when the last answer was right: its button swells
@@ -86,7 +87,6 @@ func (g *Game) startRun() {
 	g.juice = juice{Run: praise.Run{Best: g.Progress.Scores[key]},
 		key: key, xpStart: g.Progress.XP}
 	g.stage = effects.Stage{}
-	g.board = board{}
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
 	g.weeklyTest = weeklyTest{}

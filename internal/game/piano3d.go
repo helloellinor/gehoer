@@ -19,7 +19,7 @@ func (g *Game) pianoRange() piano.Range {
 	}
 	// tonetrinn lying down: the octave of the key to the right, the
 	// cadence's bass in the octave below it, to the left
-	return piano.RangeOf(n, g.bass(), g.kind == drill.KindDegree)
+	return piano.RangeOf(n, g.bass(), g.traits.LowBass)
 }
 
 // piano3D is the piano on the exercise screen.

@@ -47,6 +47,27 @@ func TestTapChoosesRow(t *testing.T) {
 	}
 }
 
+// A tap ends the drag before it, also one so quick that the finger is
+// gone by the frame: rows show pressed again.
+func TestQuickTapEndsDrag(t *testing.T) {
+	size := func() (float32, float32) {
+		return look.ScreenWidth, look.ScreenHeight
+	}
+	old := look.SetDisplay(look.Display{WindowSize: size})
+	defer func() {
+		look.SetDisplay(old)
+		fingers = false
+	}()
+	l := List{key: "page", moved: true} // dragged, and let go
+	BeginFrame(func() []rl.Vector2 {
+		return []rl.Vector2{rl.NewVector2(200, 140)}
+	})
+	l.Update("page", 1000, rl.NewRectangle(0, 0, 400, 400))
+	if l.Scrolling() {
+		t.Error("the list still counts as dragged after a tap")
+	}
+}
+
 // RowsHeight runs from the top of the first row to the foot of the last.
 func TestRowsHeight(t *testing.T) {
 	rows := []Button{
