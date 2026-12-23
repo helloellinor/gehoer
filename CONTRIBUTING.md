@@ -92,7 +92,7 @@ more about it.
 Before you build something new, look for the way the game already
 does it, and use that:
 
-- a staff with notes: `Engraver.Staff` and `Engraver.Notes`
+- a staff with notes: `Engraver.BeginStaff` and `Engraver.Notes`
   (`internal/notation/staff.go` and `note.go`)
 - a button and its key: set `Key` on the button
   (`internal/control/button.go`) and read the same key in the
