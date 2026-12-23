@@ -252,10 +252,7 @@ jobs:
       run: |
         cat > "$RUNNER_TEMP/waiting" <<'END'
         ^internal/game/
-        ^internal/drill/cards\.go:
-        ^internal/drill/progress\.go:
         ^internal/localization/catalog_texts\.go:
-        ^cmd/gehoer/main_android\.go:
         END
         cat > "$RUNNER_TEMP/staying" <<'END'
         cmd/fetchraylib/main.go C and JavaScript put into raylib's source
