@@ -54,19 +54,18 @@ type flier struct {
 // flightTime is how long a star takes to fly to the bank.
 const flightTime = 0.7
 
+// over reports whether the star has landed.
+func (f flier) over(now float64) bool {
+	return float32((now-f.at)/flightTime) >= 1
+}
+
 // drawFliers draws the stars in flight: up in an arc, larger in the middle,
 // gone when they land. They come into the bank from below, never down from
 // above, where they would fall behind the title (the user, 2026-12-08).
 func (g *Game) drawFliers(now float64) {
-	j := &g.juice
-	keep := j.fliers[:0]
-	for _, f := range j.fliers {
+	for _, f := range g.juice.fliers {
 		t := float32((now - f.at) / flightTime)
-		if t >= 1 {
-			continue
-		}
-		keep = append(keep, f)
-		if t < 0 {
+		if t < 0 || f.over(now) {
 			continue
 		}
 		e := 1 - (1-t)*(1-t) // fast off, soft landing
@@ -77,5 +76,4 @@ func (g *Game) drawFliers(now float64) {
 		r := 16 + 14*float32(math.Sin(float64(t)*math.Pi))
 		material.DrawSugarStar(x, y, r, true)
 	}
-	j.fliers = keep
 }
