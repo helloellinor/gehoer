@@ -164,13 +164,13 @@ func (g *Game) drawCircleGlow() {
 	// the two parts: the key you named, then the right one
 	who := [2]int{g.chosen, g.q.Choice}
 	ink := [2]rl.Color{look.Wrong, look.Right}
-	ends := [2]float64{g.compare[1].at, g.compareEnd}
-	for k, seg := range g.compare[:2] {
-		if now < seg.at || now >= ends[k] || who[k] >= len(g.buttons) {
+	ends := [2]float64{g.compare[1].At, g.compareEnd}
+	for k, part := range g.compare[:2] {
+		if now < part.At || now >= ends[k] || who[k] >= len(g.buttons) {
 			continue
 		}
 		// it comes up quickly and dies away before the next
-		up := min(1, (now-seg.at)/0.15)
+		up := min(1, (now-part.At)/0.15)
 		down := min(1, (ends[k]-now)/0.4)
 		strength := float32(0.9 * up * down)
 		r := g.buttons[who[k]].Rect
@@ -223,20 +223,4 @@ func (g *Game) PreviewCircle(answered bool) {
 	if answered {
 		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 	}
-}
-
-// compareCircle is the difference after a wrong answer: the key you
-// named, its cadence, then the right one's, each named.
-func (g *Game) compareCircle() {
-	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	yours, ym := g.circleKey(g.chosen)
-	right, rm := g.circleKey(g.q.Choice)
-	quiz.Cadence(g.host(), yours, ym, true, t1)
-	t2 := t1 + quiz.CadenceLen + ringTime
-	quiz.Cadence(g.host(), right, rm, true, t2)
-	g.compare = []segment{
-		{t1, "du svara: " + g.choiceLabel(g.chosen)},
-		{t2, "rett: " + g.choiceLabel(g.q.Choice)},
-	}
-	g.compareEnd = t2 + quiz.CadenceLen
 }

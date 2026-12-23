@@ -36,12 +36,17 @@ const (
 
 // Ask sounds the shape's tones, together or one by one.
 func (s *shape) Ask(h Host, r Round, q *Question, at float64) {
+	s.play(h, r, q.Tones, at)
+}
+
+// play sounds these tones as the shape's own.
+func (s *shape) play(h Host, r Round, tones []gamut.Tone, at float64) {
 	// ready every tone first, and count the time from when they are ready
-	for _, t := range q.Tones {
+	for _, t := range tones {
 		h.Load(t.Midi)
 	}
 	at = max(at, h.Now()+lead)
-	for i, t := range r.InOrder(q.Tones) {
+	for i, t := range r.InOrder(tones) {
 		when := at
 		if r.Style != drill.StyleTogether {
 			when += float64(i) * shapes[s.kind].ToneGap
@@ -80,8 +85,7 @@ func (c *circle) Ask(h Host, r Round, q *Question, at float64) {
 	Cadence(h, q.Tones[0].Midi, false, true, at)
 	// the new key's chords are not lit on the keys before the answer:
 	// there the eye could read what the ear is asked
-	tonic := c.Tones(r, q, q.Choice)[1].Midi
-	minor := gamut.MinorDegree(r.Choices[q.Choice])
+	tonic, minor := c.key(r, q, q.Choice)
 	Cadence(h, tonic, minor, r.Answered, at+CadenceLen+circleGap)
 }
 

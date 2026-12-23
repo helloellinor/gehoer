@@ -42,6 +42,10 @@ type Kind interface {
 	// Length is the seconds from the first tone of a question to the
 	// last, when it has so many tones.
 	Length(r Round, tones int) float64
+	// Compare sounds the difference after a wrong answer, from at, and
+	// has it named. end is when the whole has rung out.
+	Compare(h Host, r Round, q *Question, chosen int,
+		at float64) (parts []Part, end float64)
 }
 
 // Host is what a kind may ask of the game round it.
@@ -60,6 +64,17 @@ type Host interface {
 	Load(midi int)
 	// Sound lets a tone sound at its time.
 	Sound(s Strike)
+
+	// SayName says a shape's name as it sounds, and flashes it.
+	SayName(n Naming)
+	// SayLength is how long a shape's name takes to say whole, or 0 when
+	// it is said a word to a tone, or not at all.
+	SayLength(name string) float64
+	// SayTone says a tone's name at its time, and flashes it.
+	SayTone(t gamut.Tone, at float64, right bool)
+	// Agree asks the player, at the end of a comparison, whether the
+	// difference was heard.
+	Agree(at float64)
 }
 
 // Traits is what is fixed for a kind of question: the same for every

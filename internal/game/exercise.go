@@ -329,8 +329,9 @@ func (g *Game) replayQuestion() {
 		// once answered, the tone goes home again, named
 		g.StopTones()
 		g.Voice.CancelTimed()
-		g.wayNotes = nil
-		g.resolveDegree(g.q.Tones[1], look.Seconds()+0.15, look.Right)
+		g.q.Way = nil
+		quiz.WayHome(g.host(), &g.q, g.q.Tones[1],
+			look.Seconds()+0.15, true)
 	case g.answered && g.q.Choice >= 0:
 		// once answered, it is named as it plays, a word to a tone
 		g.play()

@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/notation"
+	"gehoer/internal/quiz"
 	"math"
 	"slices"
 
@@ -266,22 +267,23 @@ func (g *Game) glowNotes(notes []notation.Note, staffY, headWidth float32) {
 	now := look.Seconds()
 	right := g.order()
 	wrong := g.inOrder(g.shapeTones(g.chosen))
-	for k, seg := range g.compare {
+	for k, part := range g.compare {
 		tones := right
 		if k == 1 {
 			tones = wrong
 		}
 		for i, t := range tones {
-			at := seg.at
+			at := part.At
 			if g.style != drill.StyleTogether {
 				at += float64(i) * g.traits.ToneGap
 			}
 			since := now - at
-			if since < 0 || since > ringTime {
+			if since < 0 || since > quiz.RingTime {
 				continue
 			}
 			// a quick rise, then it fades as the tone dies away
-			a := float32(min(since/0.06, 1) * (1 - since/ringTime))
+			a := float32(min(since/0.06, 1) *
+				(1 - since/quiz.RingTime))
 			pos := g.pos(t.Diatonic)
 			for _, n := range notes {
 				if n.Pos != pos || n.Midi != t.Midi ||

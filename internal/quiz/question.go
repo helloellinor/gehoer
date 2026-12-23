@@ -12,4 +12,7 @@ type Question struct {
 	// Inversion is a chord's: how many of its lowest tones went up an
 	// octave
 	Inversion int
+	// Way is a degree's way home to the tonic, once it has begun to
+	// sound. The staff writes each step as it comes.
+	Way []Step
 }

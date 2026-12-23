@@ -324,7 +324,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 	r.ask(tr)
 	g.unlockAt = 0
-	g.wayNotes = nil   // a degree's own, from a row before
+	g.q.Way = nil      // a degree's own, from a row before
 	g.Timeline.Clear() // the question has sounded
 	g.answer(g.q.Choice)
 	f.After = -1
@@ -332,7 +332,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 		f.After = len(g.Timeline.Events)
 	}
 	f.Bonus = g.bonus.state == bonusPending
-	f.WayHome = len(g.wayNotes) > 0
+	f.WayHome = len(g.q.Way) > 0
 	// as if the bonus round had begun, for the kinds that have none
 	g.answered, g.bonus.state = true, bonusPending
 	f.KeyNames = g.keyNamesShown()

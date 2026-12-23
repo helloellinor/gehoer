@@ -175,7 +175,7 @@ type playing struct {
 
 	// after a wrong answer the right and the chosen shape are played
 	// in turn
-	compare    []segment
+	compare    []quiz.Part
 	compareEnd float64
 
 	frameAt float64 // the last frame, to know a long absence (comeBack)
@@ -199,13 +199,9 @@ type listening struct {
 	listenAt float64 // when the next shape starts
 }
 
-// kindState is what single kinds of exercise keep for their own
-// questions and drawing: tonetrinn, the band over hidden notes, and the
-// 3D piano.
+// kindState is what single kinds of exercise keep for their own drawing:
+// the band over hidden notes, and the 3D piano.
 type kindState struct {
-	// wayNotes: tonetrinn: the way home, written on the staff as it
-	// sounds (scaledegrees.go)
-	wayNotes []wayNote
 	// bandCanvas: where the band over the hidden notes lies, on the
 	// canvas (staff.go)
 	bandCanvas   rl.Rectangle

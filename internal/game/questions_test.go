@@ -231,7 +231,7 @@ func (tr *tracer) restore(q staged) {
 		tr.stage(q) // an answer there asks the next at once
 	}
 	g.answered, g.chosen, g.bonus = false, -1, bonus{}
-	g.unlockAt, g.compare, g.wayNotes = 0, nil, nil
+	g.unlockAt, g.compare, g.q.Way = 0, nil, nil
 	g.Timeline.Clear()
 	g.Voice.Hush()
 }
@@ -352,14 +352,15 @@ func (tr *tracer) answeredWrong(q staged) {
 // compared writes down the comparison, each part with its own tones.
 func (tr *tracer) compared() {
 	g := tr.g
-	first := g.compare[0].at
+	first := g.compare[0].At
 	for i, s := range g.compare {
 		end := math.Inf(1)
 		if i+1 < len(g.compare) {
-			end = g.compare[i+1].at
+			end = g.compare[i+1].At
 		}
 		fmt.Fprintf(&tr.out, "  compare %s %q %s\n",
-			seconds(s.at-first), s.text, tr.tones(s.at, end, s.at))
+			seconds(s.At-first), partText(s),
+			tr.tones(s.At, end, s.At))
 	}
 	fmt.Fprintf(&tr.out, "  over %s%s\n", seconds(g.compareEnd-first),
 		tr.names())

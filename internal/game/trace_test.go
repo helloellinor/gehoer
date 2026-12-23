@@ -507,8 +507,8 @@ func (tr *tracer) answered(how string, do func(g *Game)) {
 	said := tr.said()
 	tr.out.WriteString(tr.sounds())
 	for _, s := range g.compare {
-		fmt.Fprintf(&tr.out, "compare at=%s text=%q\n", tr.at(s.at),
-			s.text)
+		fmt.Fprintf(&tr.out, "compare at=%s text=%q\n", tr.at(s.At),
+			partText(s))
 	}
 	if g.compare != nil {
 		fmt.Fprintf(&tr.out, "compare at=%s text=(over)\n",
@@ -586,6 +586,14 @@ func (tr *tracer) hear(c *sound.Clip, delay float64) {
 func (tr *tracer) takeHeard() string {
 	defer tr.heard.Reset()
 	return tr.heard.String()
+}
+
+// partText is a part of the comparison in words.
+func partText(p quiz.Part) string {
+	if p.Yours {
+		return "du svara: " + p.Name
+	}
+	return "rett: " + p.Name
 }
 
 // record is the last line of the log of answers, as it was saved, with

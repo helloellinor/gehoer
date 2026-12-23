@@ -89,7 +89,6 @@ func (g *Game) round() quiz.Round {
 // drawn.
 func (g *Game) spell(choice, root int) {
 	g.q = g.asks.Spell(g.host(), g.round(), choice, root)
-	g.wayNotes = nil
 	if g.traits.NoteNames {
 		g.nameButtons()
 	}

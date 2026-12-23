@@ -157,7 +157,8 @@ func (g *Game) showShape(choice, root int) {
 	// its button, which follows the key drawn
 	g.nameAsPlayed(g.choiceLabel(choice), g.q.Tones, g.askedAt,
 		look.Right, false)
-	g.listenAt = look.Seconds() + g.duration(g.q.Tones) + ringTime + 0.4
+	g.listenAt = look.Seconds() + g.duration(g.q.Tones) +
+		quiz.RingTime + 0.4
 }
 
 // nextShape moves on to the next shape, and to a new root after the last one.

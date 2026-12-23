@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 	"gehoer/internal/voice"
 	"math/rand"
@@ -115,7 +116,7 @@ func (g *Game) soundRight(named bool, now float64) {
 	} else if g.traits.WayHome {
 		// no name said whole: the tone goes home to the tonic, each
 		// step named as it sounds
-		g.resolveDegree(g.q.Tones[1], at, look.Right)
+		quiz.WayHome(g.host(), &g.q, g.q.Tones[1], at, true)
 		named = false
 	}
 	if g.kind == drill.KindInterval {

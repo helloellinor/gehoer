@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
-	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -22,9 +21,6 @@ import (
 // a tonic and the degree above it (steps and semitones), so gamut.Spell
 // spells them in the key. The question's first tone is the tonic, its
 // second the degree; only the second is played after the cadence.
-
-// resolveGap is between the tones of the way home to the tonic.
-const resolveGap = 0.5
 
 // nameButtons names the buttons of a degree in the question's own key,
 // and on the circle moves them to that key's places.
@@ -60,41 +56,11 @@ func (g *Game) heldOver(ev run.Event, down float64) float64 {
 	return down
 }
 
-// wayHome is the way from a degree tone to the question's tonic, as it
-// sounds: a tone off the keys (the 1 above, lying down) is lit on its key
-// below, in the lighter gold of a tone above (light).
-func (g *Game) wayHome(d gamut.Tone) []gamut.Tone {
-	return gamut.WayHome(g.q.Tones[0], d)
-}
-
-// wayNote is a tone of the way home as the staff flashes it: from at, till
-// the next one comes.
-type wayNote struct {
-	t  gamut.Tone
-	at float64
-}
-
 // keyGold is the gold a key is lit in for a tone: as light (light): plain
 // on the keys, lighter for a tone above them, darker for one below. The
 // way home on the staff takes it, as the key that plays it.
 func (g *Game) keyGold(midi int) rl.Color {
 	return shadeGold(g.pianoRange().Shade(midi))
-}
-
-// resolveDegree plays the way home from tone d, from at, each tone named
-// as it sounds and written on the staff, in colour; it gives when the last
-// has sounded.
-func (g *Game) resolveDegree(d gamut.Tone, at float64,
-	color rl.Color) float64 {
-	at = max(at, look.Seconds()+0.15)
-	for i, t := range g.wayHome(d) {
-		when := at + float64(i)*resolveGap
-		g.Player.Load(t.Midi)
-		g.Timeline.Add(run.Event{At: when, Midi: t.Midi})
-		g.speak(g.noteNames(t)[0], voice.Style{Color: color, Size: 40, Down: 60, At: when})
-		g.wayNotes = append(g.wayNotes, wayNote{t: t, at: when})
-	}
-	return at + float64(len(g.wayHome(d))-1)*resolveGap
 }
 
 // wayShown is a tone of the way home on the staff now, and how much of it
@@ -112,43 +78,22 @@ type wayShown struct {
 func (g *Game) wayNow(now float64) []wayShown {
 	const in, out, overlap = 0.08, 0.25, 0.12
 	var shown []wayShown
-	for i, w := range g.wayNotes {
-		end := w.at + resolveGap + 0.6
-		if i+1 < len(g.wayNotes) && g.wayNotes[i+1].at > w.at {
-			end = g.wayNotes[i+1].at + overlap
+	for i, w := range g.q.Way {
+		end := w.At + quiz.WayGap + 0.6
+		if i+1 < len(g.q.Way) && g.q.Way[i+1].At > w.At {
+			end = g.q.Way[i+1].At + overlap
 		}
-		since := now - w.at
+		since := now - w.At
 		if since < 0 || now > end {
 			continue
 		}
 		a := min(since/in, 1) * min((end-now)/out, 1)
-		glow := min(since/0.06, 1) * max(0, 1-since/(resolveGap*1.6))
-		shown = append(shown, wayShown{t: w.t, alpha: float32(a), glow: float32(glow)})
+		glow := min(since/0.06, 1) *
+			max(0, 1-since/(quiz.WayGap*1.6))
+		shown = append(shown, wayShown{t: w.Tone,
+			alpha: float32(a), glow: float32(glow)})
 	}
 	return shown
-}
-
-// compareDegree is the difference after a wrong answer: the tone you named
-// going home in red, then the right one in green.
-func (g *Game) compareDegree() {
-	g.wayNotes = nil
-	g.StopTones()
-	g.Voice.CancelTimed()
-	g.piano.lights.Clear()
-	if g.circle() {
-		g.compareCircle()
-		return
-	}
-	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	yours := g.shapeTones(g.chosen)[1]
-	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
-	end := g.resolveDegree(g.q.Tones[1], t2, look.Right) + ringTime
-	name := func(t gamut.Tone) string {
-		return voice.Capital(g.noteNames(t)[0])
-	}
-	g.compare = []segment{{t1, "du svara: " + name(yours)},
-		{t2, "rett: " + name(g.q.Tones[1])}}
-	g.compareEnd = end
 }
 
 // PreviewDegree opens the last degree lesson (the key moving), asked and
@@ -174,10 +119,10 @@ func (g *Game) PreviewDegreeWay() {
 	g.askOn(3, -1) // the 4: three steps down to the 1
 	g.unlockAt = 0
 	g.answer(g.q.Choice)
-	if len(g.wayNotes) > 1 {
-		d := look.Seconds() - g.wayNotes[1].at - 0.05
-		for i := range g.wayNotes {
-			g.wayNotes[i].at += d
+	if len(g.q.Way) > 1 {
+		d := look.Seconds() - g.q.Way[1].At - 0.05
+		for i := range g.q.Way {
+			g.q.Way[i].At += d
 		}
 	}
 }

@@ -6,6 +6,9 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
+	"gehoer/internal/voice"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // quizHost is the game as the kinds of question see it: what they may ask
@@ -50,4 +53,35 @@ func (h *quizHost) Load(midi int) { h.Player.Load(midi) }
 func (h *quizHost) Sound(s quiz.Strike) {
 	h.Timeline.Add(run.Event{At: s.At, Midi: s.Midi, Show: s.Show,
 		Low: s.Low})
+}
+
+// SayName says a name as its tones sound (nameAsPlayed).
+func (h *quizHost) SayName(n quiz.Naming) {
+	(*Game)(h).nameAsPlayed(n.Name, n.Tones, n.At, verdict(n.Right),
+		n.Falling)
+}
+
+// SayLength is how long a name takes to say whole (sayLength).
+func (h *quizHost) SayLength(name string) float64 {
+	return (*Game)(h).sayLength(name)
+}
+
+// SayTone names a tone on the staff as it sounds.
+func (h *quizHost) SayTone(t gamut.Tone, at float64, right bool) {
+	h.speak(h.Name(t), voice.Style{Color: verdict(right), Size: 40,
+		Down: 60, At: at})
+}
+
+// Agree: you heard it, didn't you.
+func (h *quizHost) Agree(at float64) {
+	h.speak("Ikkje sant?", voice.Style{Color: look.Ink, Size: 36,
+		Down: 60, At: at})
+}
+
+// verdict is the colour of what is right, or of what is wrong.
+func verdict(right bool) rl.Color {
+	if right {
+		return look.Right
+	}
+	return look.Wrong
 }

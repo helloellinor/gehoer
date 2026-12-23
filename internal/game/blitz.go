@@ -123,7 +123,7 @@ func (g *Game) playNew(sh drill.Shape) {
 			g.Timeline.Add(run.Event{At: at + float64(i)*gap,
 				Midi: t.Midi})
 		}
-		g.Voice.Until = at + float64(len(tones)-1)*gap + ringTime
+		g.Voice.Until = at + float64(len(tones)-1)*gap + quiz.RingTime
 	})
 }
 
@@ -153,7 +153,7 @@ func (g *Game) timeOut(now float64) {
 	// on the last life too, before the end board: the right one once
 	// more, after «Kjapp deg!», named as it plays, a word to a tone
 	at := now + max(0.4, g.Voice.Ahead()+0.1)
-	g.queue(g.q.Tones, at)
+	g.queueQuestion(at)
 	g.Voice.CancelTimed()
 	g.nameAsPlayed(g.shapeOf(g.q.Choice).Name, g.q.Tones, at, look.Right,
 		false)
