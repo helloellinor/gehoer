@@ -36,19 +36,19 @@ const wholeNote = "noteheadWhole"
 // firstX is the left edge of the first head.
 func (g *Game) notesFrom(staffX float32) (notes []notation.Note,
 	firstX, headWidth float32) {
-	spacing := noteSpacing(g.kind)
 	firstX = staffX + 170 // room for the clef
 	if g.style == drill.StyleTogether {
 		firstX = staffX + 250
 	}
 	headWidth = g.Engraver.GlyphWidth(wholeNote)
-	return g.staffNotes(firstX, spacing, headWidth), firstX, headWidth
+	return g.staffNotes(firstX, g.traits.NoteGap, headWidth), firstX,
+		headWidth
 }
 
 // signsAsked reports whether the question is the key's signature alone:
 // then no notes stand on the staff, and no band.
 func (g *Game) signsAsked() bool {
-	return g.circle() && g.signs() && !g.answered
+	return g.signs() && !g.answered
 }
 
 // slideBand moves the band's edges a frame nearer to where they belong

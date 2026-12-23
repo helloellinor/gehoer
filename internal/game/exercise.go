@@ -363,7 +363,7 @@ func (g *Game) replayQuestion() {
 		g.Voice.CancelTimed()
 		at := look.Seconds() + 0.15 + circleLen + chordGap
 		g.nameCircle(at, look.Right)
-	case g.answered && g.kind == drill.KindDegree:
+	case g.answered && g.traits.WayHome:
 		// once answered, the tone goes home again, named
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]

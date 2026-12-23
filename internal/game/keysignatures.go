@@ -39,7 +39,7 @@ type keySigQuestion struct {
 // startKeySig opens lesson n and asks the first question.
 func (g *Game) startKeySig(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.kind = drill.KindScale
+	g.setKind(drill.KindScale, false, false, false)
 	g.Screen = commons.ScreenKeySig
 	g.keySig.toSign = rand.Intn(2) == 0 // the next turns the other way
 	g.newKeySigQuestion()

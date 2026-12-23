@@ -13,6 +13,9 @@ import (
 func (g *Game) startRhythm(p, n int, listen bool) {
 	g.schedule = g.schedule[:0]
 	g.program, g.lessonNo = p, n
+	// the kind asked last stays, but no answers lie on a circle now: what
+	// is flashed here stands where the staff is without one
+	g.setKind(g.kind, false, false, false)
 	g.rhythmPage.Start(p, n, listen)
 }
 

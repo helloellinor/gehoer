@@ -22,12 +22,9 @@ import (
 // circle is seen as a sign more or less. In a lesson that is read
 // (Program.Signs) the new key's signature is the question.
 
-// signs reports whether the lesson running is one of the circle's
-// that are read (Program.Signs).
-func (g *Game) signs() bool {
-	return g.circle() && g.program >= 0 &&
-		g.Programs[g.program].Signs[g.lessonNo]
-}
+// signs reports whether the new key's signature is the question, read and
+// not heard (Program.Signs).
+func (g *Game) signs() bool { return g.traits.SignatureAsked }
 
 // drawSignature writes the signature of the circle's key now, from x.
 func (g *Game) drawSignature(buf *notation.CommandBuffer,

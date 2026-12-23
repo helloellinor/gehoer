@@ -25,7 +25,7 @@ func TestInvertedChordLogsItsRoot(t *testing.T) {
 	} {
 		g := rightGame()
 		g.Cards = drill.LoadCards()
-		g.kind = drill.KindChord
+		g.setKind(drill.KindChord, false, false, false)
 		g.lesson = drill.Lesson{Choices: []int{0}, Inverted: true}
 		g.enabled = []bool{true}
 		g.q = question{root: root, inversion: inv, tones: upright}

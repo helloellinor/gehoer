@@ -180,7 +180,8 @@ layouts.
 From the bottom up: `look`, `bake` and `material` know nothing of the
 game, and each builds on those before it; `control`, `piano`, `kit`
 and `drill` build on these; `effects` builds on `kit` and `praise`;
-`gamut`, which spells the tones, builds on `drill` alone;
+`gamut`, which spells the tones, and `quiz`, the kinds of question,
+build on `drill` alone;
 `layout` says where things stand, on top of `look`, `control` and
 `piano`; `commons` holds the state every screen shares, on top of
 `kit`, `drill` and `layout`; `rhythm`, a screen of its own, and `menus`, home and the
@@ -349,6 +350,16 @@ tools in cmd/ only.
                            circle.go    the circle of fifths: places,
                                         neighbours, key signatures
                            Only sums: it imports drill alone.
+    internal/quiz          the kinds of question on the exercise screen
+                           (Kind): interval, chord, scale, degree and
+                           the circle of fifths. Each says what is so
+                           for it (Traits): the time between its tones,
+                           whether it is read or heard, how its answers
+                           lie. Set.For finds the kind, once as a
+                           lesson, a card or a run begins; game reads
+                           the traits after that (setKind, lesson.go).
+                           Draws and sounds nothing: it imports drill
+                           alone.
     internal/sound         the piano, the voice's clips, tones, and the
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
