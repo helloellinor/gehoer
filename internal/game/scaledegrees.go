@@ -90,6 +90,13 @@ func (g *Game) choiceLabel(i int) string {
 	return voice.Capital(g.noteNames(t[1])[0])
 }
 
+// sayDegree says the name of the question's degree at a moment, and
+// flashes it with the letter its button has: small for a minor key.
+func (g *Game) sayDegree(at float64, color rl.Color) {
+	g.speak(g.choiceLabel(g.q.choice), voice.Style{Color: color,
+		Size: 40, Down: 60, At: at, KeepCase: true})
+}
+
 // queueQuestion schedules the question's tones from at: for a degree, the
 // cadence first and then the degree alone; else the shape.
 func (g *Game) queueQuestion(at float64) {
