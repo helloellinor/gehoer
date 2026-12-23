@@ -23,6 +23,9 @@ import (
 type Kind interface {
 	// Traits is what is fixed for the kind.
 	Traits() Traits
+	// Spell makes the question of a choice: its root, counted in letters,
+	// or one drawn when root is -1, and its tones.
+	Spell(h Host, r Round, choice, root int) Question
 	// Tones are the tones of a choice, had it been the one asked: on the
 	// question's root and in its inversion. Of the question itself, only
 	// the root need be there.
@@ -39,6 +42,9 @@ type Kind interface {
 type Host interface {
 	// Name is a tone's name in the language shown: fiss, or f#.
 	Name(t gamut.Tone) string
+	// Roots are the roots a shape may be drawn on now, n white keys from
+	// first, for a kind that has span of them when nothing hinders.
+	Roots(sh drill.Shape, span int) (first, n int)
 }
 
 // Traits is what is fixed for a kind of question: the same for every
@@ -47,9 +53,6 @@ type Traits struct {
 	// ToneGap is the seconds from one tone to the next, when they are
 	// played one by one.
 	ToneGap float64
-	// RootSpan is how many roots a question may stand on: so many white
-	// keys, from middle c. A degree's key is drawn in another way.
-	RootSpan int
 	// NoteGap is how far apart the notes stand on the staff, from the
 	// left edge of one to that of the next.
 	NoteGap float32
@@ -118,11 +121,11 @@ const PairGap = 130
 // shapes are the traits of the kinds that are a shape on a root, by
 // drill.Kind.
 var shapes = [...]Traits{
-	drill.KindInterval: {ToneGap: 0.55, RootSpan: 7, NoteGap: PairGap,
+	drill.KindInterval: {ToneGap: 0.55, NoteGap: PairGap,
 		WordTone: true, Sizes: true, KeyNames: true},
-	drill.KindChord: {ToneGap: 0.36, RootSpan: 6, NoteGap: 92,
+	drill.KindChord: {ToneGap: 0.36, NoteGap: 92,
 		KeyNames: true},
-	drill.KindScale: {ToneGap: 0.3, RootSpan: 5, NoteGap: 64,
+	drill.KindScale: {ToneGap: 0.3, NoteGap: 64,
 		KeyNames: true},
 }
 
@@ -143,7 +146,7 @@ func (s *shape) Traits() Traits {
 type degree struct{}
 
 func (*degree) Traits() Traits {
-	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
+	return Traits{ToneGap: 0.55, NoteGap: PairGap,
 		NoteNames: true, PianoAnswers: true, LowBass: true,
 		WayHome: true}
 }
@@ -158,7 +161,7 @@ type circle struct {
 }
 
 func (c *circle) Traits() Traits {
-	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
+	return Traits{ToneGap: 0.55, NoteGap: PairGap,
 		NoteNames: true, PianoAnswers: true, LowBass: true,
 		Signature: true, SignatureRead: c.signatureRead, Board: Circle}
 }

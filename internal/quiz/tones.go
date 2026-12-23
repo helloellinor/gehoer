@@ -15,6 +15,8 @@ type Round struct {
 	Enabled []bool // which of them have a button that can be pressed
 	Style   drill.Style
 	Bass    bool // written in the bass clef, and as much lower
+	// Inverted: a chord is turned. Keys: a degree's key moves.
+	Inverted, Keys bool
 }
 
 // shape is the shape of a kind that a choice stands for.

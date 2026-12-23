@@ -1,12 +1,9 @@
 package game
 
 import (
-	"math/rand"
-
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
-	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
@@ -32,32 +29,15 @@ const (
 	resolveGap = 0.5 // between the tones of the way home to the tonic
 )
 
-// degreeTonic picks the key of a question: c major, or in a lesson that
-// moves the key, the major key on one of the white keys c, d, e, f, g
-// and a. None of the six has a double sharp or flat.
-func (g *Game) degreeTonic() int {
-	c := gamut.MiddleC - g.shift()
-	if g.lesson.Keys {
-		return c + rand.Intn(6)
-	}
-	return c
-}
-
-// askDegree builds a question of degree c: its key, its tones, and the
-// buttons named in that key.
-func (g *Game) askDegree(c int) []gamut.Tone {
-	g.wayNotes = nil
-	tones := g.asks.Tones(g.round(),
-		&quiz.Question{Root: g.degreeTonic()}, c)
-	// the tones too: with none, the names are c major's (choiceLabel)
-	g.q.Root, g.q.Tones = tones[0].Diatonic, tones
+// nameButtons names the buttons of a degree in the question's own key,
+// and on the circle moves them to that key's places.
+func (g *Game) nameButtons() {
 	for i := range g.buttons {
 		g.buttons[i].Label = g.choiceLabel(i)
 	}
 	if g.circle() {
-		g.placeCircle(g.buttons) // the new key's places on the circle
+		g.placeCircle(g.buttons)
 	}
-	return tones
 }
 
 // choiceLabel is what answer button i says: the shape's name, or of a

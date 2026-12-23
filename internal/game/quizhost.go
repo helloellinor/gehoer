@@ -1,6 +1,11 @@
 package game
 
-import "gehoer/internal/gamut"
+import (
+	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
+	"gehoer/internal/look"
+	"gehoer/internal/run"
+)
 
 // quizHost is the game as the kinds of question see it: what they may ask
 // of it (quiz.Host). It is the Game itself under another name, so its
@@ -14,4 +19,19 @@ func (g *Game) host() *quizHost { return (*quizHost)(g) }
 // Name is a tone's name in the language shown.
 func (h *quizHost) Name(t gamut.Tone) string {
 	return (*Game)(h).noteNames(t)[0]
+}
+
+// Roots are the span white keys from the C the clef has nearest the
+// middle. Upright on the phone they are the white keys of the octave
+// shown, and in Spel's later levels the whole staff, with two ledger lines
+// under and over it (Sak 176).
+func (h *quizHost) Roots(sh drill.Shape, span int) (first, n int) {
+	g := (*Game)(h)
+	if g.mode == modeBlitz && g.blitz.Level >= run.BlitzWideFrom {
+		return run.BlitzRoots(sh, g.shift())
+	}
+	if look.Touch && look.Portrait() {
+		return (g.pianoRange().Lo/12 - 1) * 7, 7
+	}
+	return gamut.MiddleC - g.shift(), span
 }

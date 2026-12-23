@@ -10,18 +10,18 @@ import (
 // The traits of every kind, as the game had them in its own branches
 // before they were gathered here.
 func TestTraits(t *testing.T) {
-	interval := Traits{ToneGap: 0.55, RootSpan: 7, NoteGap: 130,
+	interval := Traits{ToneGap: 0.55, NoteGap: 130,
 		WordTone: true, Sizes: true, KeyNames: true}
 	silentInterval := interval
 	silentInterval.Silent = true
-	chord := Traits{ToneGap: 0.36, RootSpan: 6, NoteGap: 92,
+	chord := Traits{ToneGap: 0.36, NoteGap: 92,
 		KeyNames: true}
-	scale := Traits{ToneGap: 0.3, RootSpan: 5, NoteGap: 64,
+	scale := Traits{ToneGap: 0.3, NoteGap: 64,
 		KeyNames: true}
-	degree := Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
+	degree := Traits{ToneGap: 0.55, NoteGap: 130,
 		NoteNames: true, PianoAnswers: true, LowBass: true,
 		WayHome: true}
-	heard := Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
+	heard := Traits{ToneGap: 0.55, NoteGap: 130,
 		NoteNames: true, PianoAnswers: true, LowBass: true,
 		Signature: true, Board: Circle}
 	signature := heard

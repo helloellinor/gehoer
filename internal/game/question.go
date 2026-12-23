@@ -80,7 +80,18 @@ func (g *Game) shapeTones(c int) []gamut.Tone {
 // (internal/quiz).
 func (g *Game) round() quiz.Round {
 	return quiz.Round{Choices: g.lesson.Choices, Enabled: g.enabled,
-		Style: g.style, Bass: g.bass()}
+		Style: g.style, Bass: g.bass(),
+		Inverted: g.lesson.Inverted, Keys: g.lesson.Keys}
+}
+
+// spell makes the question of a choice, on a root or, with -1, on one
+// drawn.
+func (g *Game) spell(choice, root int) {
+	g.q = g.asks.Spell(g.host(), g.round(), choice, root)
+	g.wayNotes = nil
+	if g.traits.NoteNames {
+		g.nameButtons()
+	}
 }
 
 // ask builds and plays a question for the given choice on a random natural root.
@@ -90,60 +101,7 @@ func (g *Game) ask(choice int) {
 
 // askOn does the same on a given root (diatonic step); -1 picks one at random.
 func (g *Game) askOn(choice, root int) {
-	sh := g.shapeOf(choice)
-	inverted := g.kind == drill.KindChord && g.lesson.Inverted
-	// first, second (or with a seventh third) inversion, never root position
-	inversion := func(tones []gamut.Tone) int {
-		return 1 + rand.Intn(len(tones)-1)
-	}
-	var tones, played []gamut.Tone
-	inv := 0
-	if g.kind == drill.KindDegree {
-		tones = g.askDegree(choice)
-		played = tones
-	} else if root >= 0 {
-		tones, _ = gamut.Spell(sh, root)
-		played = tones
-		if inverted {
-			inv = inversion(tones)
-			played = gamut.Invert(tones, inv)
-		}
-	} else {
-		// Try roots until the spelling needs no double accidentals. Upright
-		// on the phone the roots are the white keys of the shown octave.
-		// A tone that falls off the keys is fine: its key is lit lighter
-		// above and darker below (piano3d.go), and the answer does not ask
-		// for the octave. Holding every shape on the keys made the root C
-		// for every wide interval upright (Sak 30, 2026-12-10).
-		first, span := gamut.MiddleC-g.shift(), g.traits.RootSpan
-		if look.Touch && look.Portrait() {
-			lo := g.pianoRange().Lo
-			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
-		}
-		if g.mode == modeBlitz && g.blitz.Level >= run.BlitzWideFrom {
-			// the game: the whole staff, and two ledger lines
-			// under and over it (Sak 176)
-			first, span = run.BlitzRoots(sh, g.shift())
-		}
-		for try := 0; try < 80 && tones == nil; try++ {
-			t, simple := gamut.Spell(sh, first+rand.Intn(span))
-			if !simple {
-				continue
-			}
-			tones, played = t, t
-			if inverted {
-				inv = inversion(t)
-				played = gamut.Invert(t, inv)
-			}
-		}
-		if tones == nil { // no simple spelling at all: the first root
-			tones, _ = gamut.Spell(sh, first)
-			played = tones
-		}
-	}
-
-	g.q = quiz.Question{Choice: choice, Tones: played,
-		Root: tones[0].Diatonic, Inversion: inv}
+	g.spell(choice, root)
 
 	g.answered = false
 	g.minorPending = false
@@ -162,7 +120,7 @@ func (g *Game) askOn(choice, root int) {
 	}
 	// kept, not worked out once answered: duration is then the length of
 	// the fasit, also for a question that was read in silence
-	g.heardAt = g.askedAt + g.duration(tones)
+	g.heardAt = g.askedAt + g.duration(g.q.Tones)
 	g.unlockAt = g.heardAt + answerPause
 	g.StopTones()
 	g.compare = nil
