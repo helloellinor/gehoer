@@ -16,10 +16,17 @@ import (
 // setKind says what kind of question is asked from now on, and finds what
 // is so for it (quiz.Traits). It is done once, as a lesson, a card or a
 // run begins; while the question stands, everything only reads g.traits.
-func (g *Game) setKind(a quiz.Asked) {
-	g.kind = a.Kind
-	g.asks = g.kinds.For(a)
-	g.traits = g.asks.Traits()
+func (qn *question) setKind(a quiz.Asked) {
+	qn.kind = a.Kind
+	qn.asks = qn.kinds.For(a)
+	qn.traits = qn.asks.Traits()
+}
+
+// openLesson makes lesson n of program p the one open; p = -1 is none.
+// Every start goes through it, so the question has the program's clef.
+func (g *Game) openLesson(p, n int) {
+	g.program, g.lessonNo = p, n
+	g.programBass = p >= 0 && g.Programs[p].Bass
 }
 
 // setLessonKind sets the kind lesson n of program p asks; p = -1 is free
@@ -40,7 +47,8 @@ func (g *Game) setLessonKind(p, n int) {
 // before is left: its count, its score, its last answer. What is this
 // run's own is set after it.
 func (g *Game) beginRun(m mode, p, n int) {
-	g.mode, g.program, g.lessonNo = m, p, n
+	g.openLesson(p, n)
+	g.mode = m
 	g.tally = tally{}
 	// the answer of a run before is not this one's: laid out with it, a
 	// lesson with fewer choices fell over
@@ -174,7 +182,7 @@ func (g *Game) showShape(choice, root int) {
 	// its name flashes on the stave and is said as it plays, a word to a
 	// tone, as in the comparison after a wrong answer. It is the name on
 	// its button, which follows the key drawn
-	g.nameAsPlayed(g.choiceLabel(choice), g.q.Tones, g.askedAt,
+	g.nameAsPlayed(g.choiceLabel(g.host(), choice), g.q.Tones, g.askedAt,
 		look.Right, false)
 	g.listenAt = look.Seconds() + g.duration(g.q.Tones) +
 		quiz.RingTime + 0.4
@@ -255,8 +263,8 @@ func (g *Game) reviewing() bool {
 // fifths, or was read. Rhythm is no kind of the question screen, so the
 // kind asked last stays, plain, and circle() does not answer for a
 // screen that has gone.
-func (g *Game) leaveCircle() {
-	g.setKind(quiz.Asked{Kind: g.kind})
+func (qn *question) leaveCircle() {
+	qn.setKind(quiz.Asked{Kind: qn.kind})
 }
 
 // rhythmCardDone counts a rhythm card answered in gjentaking, and goes on

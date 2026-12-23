@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -107,7 +108,7 @@ func (g *Game) choiceButtons() []control.Button {
 // and on the circle moves them to that key's places.
 func (g *Game) nameButtons() {
 	for i := range g.buttons {
-		g.buttons[i].Label = g.choiceLabel(i)
+		g.buttons[i].Label = g.choiceLabel(g.host(), i)
 	}
 	if g.circle() {
 		g.placeCircle(g.buttons)
@@ -115,9 +116,9 @@ func (g *Game) nameButtons() {
 }
 
 // choiceLabel is what answer button i says: the shape's name, or of a
-// degree the name of its note in the question's key.
-func (g *Game) choiceLabel(i int) string {
-	text, _ := g.asks.Label(g.host(), g.round(), &g.q, i)
+// degree the name of its note in the question's key, in h's language.
+func (qn *question) choiceLabel(h quiz.Host, i int) string {
+	text, _ := qn.asks.Label(h, qn.round(), &qn.q, i)
 	return text
 }
 

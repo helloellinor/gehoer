@@ -30,9 +30,9 @@ func midis(tones []gamut.Tone) []int {
 // canAnswer reports whether choice may be given as the answer now: once to
 // a question, not before its tones have sounded, and only if it is one of
 // those to choose from.
-func (g *Game) canAnswer(choice int) bool {
-	return !g.answered && choice >= 0 && choice < len(g.enabled) &&
-		g.enabled[choice] && look.Seconds() >= g.unlockAt
+func (qn *question) canAnswer(choice int) bool {
+	return !qn.answered && choice >= 0 && choice < len(qn.enabled) &&
+		qn.enabled[choice] && look.Seconds() >= qn.unlockAt
 }
 
 // answer takes choice as the player's answer: it is judged and shown, then
@@ -125,9 +125,9 @@ func (g *Game) advanceWithoutBonus(now float64) {
 
 // missed reports whether a wrong answer was given to this question, so the
 // difference is what is listened to.
-func (g *Game) missed() bool {
-	return g.answered && g.mode != modeListen && g.chosen >= 0 &&
-		g.chosen != g.q.Choice
+func (qn *question) missed() bool {
+	return qn.answered && qn.mode != modeListen && qn.chosen >= 0 &&
+		qn.chosen != qn.q.Choice
 }
 
 // record keeps the answer: it is written to the log, counted for the
@@ -162,15 +162,15 @@ func (g *Game) record() {
 
 // answerSource is what the log calls the place the answer was given in. The
 // words are in every player's log already, so they stay as they are.
-func (g *Game) answerSource() string {
+func (qn *question) answerSource() string {
 	switch {
-	case g.weeklyTest.Running:
+	case qn.weeklyTest.Running:
 		return "weeklyTest"
-	case g.mode == modeReview:
+	case qn.mode == modeReview:
 		return "repetisjon"
-	case g.mode == modeBlitz:
+	case qn.mode == modeBlitz:
 		return "spel"
-	case g.mode == modeFree:
+	case qn.mode == modeFree:
 		return "fri"
 	}
 	return "leksjon"
@@ -178,9 +178,9 @@ func (g *Game) answerSource() string {
 
 // cardOf is the card of a shape as it is asked now: in this style, this
 // clef, and on the circle of fifths or not.
-func (g *Game) cardOf(shape int) drill.Card {
-	return drill.Card{Kind: g.kind, Shape: shape, Style: g.style,
-		Bass: g.bass(), Circle: g.circle()}
+func (qn *question) cardOf(shape int) drill.Card {
+	return drill.Card{Kind: qn.kind, Shape: shape, Style: qn.style,
+		Bass: qn.bass(), Circle: qn.circle()}
 }
 
 // introduceChoices makes a card of every shape there was to choose from,
@@ -229,20 +229,21 @@ func (g *Game) gradeCard(card drill.Card, correct bool, rating fsrs.Rating) {
 // To go back, set it to false.
 const practiceGrades = true
 
-func (g *Game) toggle(choice int) {
-	if g.mode != modeFree {
+func (qn *question) toggle(choice int) {
+	if qn.mode != modeFree {
 		return
 	}
-	if g.enabled[choice] {
+	if qn.enabled[choice] {
 		on := 0
-		for _, e := range g.enabled {
+		for _, e := range qn.enabled {
 			if e {
 				on++
 			}
 		}
-		if on <= 2 || (!g.answered && choice == g.q.Choice) {
-			return // keep at least two, and never remove the one being asked
+		// keep at least two, and never remove the one being asked
+		if on <= 2 || (!qn.answered && choice == qn.q.Choice) {
+			return
 		}
 	}
-	g.enabled[choice] = !g.enabled[choice]
+	qn.enabled[choice] = !qn.enabled[choice]
 }

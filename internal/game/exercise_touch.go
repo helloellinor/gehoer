@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/chips"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
@@ -45,9 +44,6 @@ func (g *Game) drawExerciseFrame(now float64) {
 // lessonTitle is the lesson's title; its program and number go on the line
 // under it.
 func (g *Game) lessonTitle() string { return g.lesson.Title }
-
-// styleLabel names the mode button.
-func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
 // titlePlace is where the title is written: from x, its middle level at
 // mid, at size. In listening «Lytt» stands before it, from bubbleX; in
