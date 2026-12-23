@@ -205,7 +205,7 @@ func (g *Game) drawKeySig() {
 	}
 	q := g.keySig
 	// the staff: the signs, unless they are what is asked
-	staff := g.Engraver.Staff(g.Buffer, "gClef", g.staffWidth(),
+	staff := g.Engraver.BeginStaff(g.Buffer, "gClef", g.staffWidth(),
 		g.staffIn(l.Staff), nil)
 	if !q.toSign || q.shown {
 		after := notation.StaffSpacesToPixels(0.6) +
