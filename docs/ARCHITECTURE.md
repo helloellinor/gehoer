@@ -27,7 +27,7 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     assets/         fonts, the piano, the voice; the baked pictures
                     (assets/baked, made by bake-assets.sh, not in git)
     external/smufl  the music font standard's metadata (a submodule),
-                    read by a test only
+                    no longer read
     fastlane/       the store listing for Android
     files*.go       the files built into the program on Android
 
@@ -360,9 +360,6 @@ tools in cmd/ only.
                                         game draws
                            measures.go  staff spaces in pixels
                            It imports files alone.
-    internal/smufl         glyph names of the music font standard; only
-                           notation's test uses it, to check the
-                           numbers
     internal/localization  the three languages (lang.go), their word
                            lists and catalog, and the names of notes,
                            keys and intervals in each

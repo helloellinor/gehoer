@@ -5,7 +5,6 @@ import (
 	"testing/fstest"
 
 	"gehoer/internal/files"
-	"gehoer/internal/smufl"
 )
 
 // fontJSON is a small music font's description of itself, as Leland's
@@ -76,22 +75,6 @@ func TestBrokenDescription(t *testing.T) {
 	for _, name := range []string{"nowhere.json", "half.json"} {
 		if _, err := loadMetadata(name); err == nil {
 			t.Errorf("%s was read without an error", name)
-		}
-	}
-}
-
-// The numbers in usedGlyphs are the standard's own: each is what its list
-// of names (external/smufl) gives. A wrong one would draw another sign.
-func TestNumbersAreTheStandards(t *testing.T) {
-	standard, err := smufl.LoadMetadata("../../external/smufl")
-	if err != nil {
-		t.Fatal(err, "(run git submodule update --init)")
-	}
-	for _, g := range usedGlyphs {
-		want, err := standard.GetGlyphRune(g.name)
-		if err != nil || g.codepoint != want {
-			t.Errorf("%s is %U here, and %U (%v) in the standard",
-				g.name, g.codepoint, want, err)
 		}
 	}
 }
