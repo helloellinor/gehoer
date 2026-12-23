@@ -94,7 +94,8 @@ func main() {
 		iphone8(target, player)
 		return
 	}
-	ws, err := dial(pageURL())
+	// the browser is someone's own, with other pages open in it too
+	ws, err := dial(findPage("gehoer"))
 	if err != nil {
 		fail(err)
 	}
@@ -136,8 +137,9 @@ func fail(err error) {
 	os.Exit(failCode)
 }
 
-// pageURL finds the Gehør tab among Chrome's pages.
-func pageURL() string {
+// findPage is the WebSocket address of the browser's first page with part
+// in its address; "" is in every one.
+func findPage(part string) string {
 	res, err := http.Get("http://" + addr + "/json")
 	if err != nil {
 		fail(err)
@@ -150,11 +152,12 @@ func pageURL() string {
 		fail(err)
 	}
 	for _, t := range tabs {
-		if t.Type == "page" && strings.Contains(t.URL, "gehoer") {
+		if t.Type == "page" && strings.Contains(t.URL, part) {
 			return t.WebSocketDebuggerURL
 		}
 	}
-	fail(fmt.Errorf("inga Gehør-side open i Chrome"))
+	fail(fmt.Errorf("the browser has no page open with %q in "+
+		"its address", part))
 	return ""
 }
 
@@ -193,7 +196,7 @@ func dial(url string) (*socket, error) {
 		return nil, err
 	}
 	if res.StatusCode != 101 {
-		return nil, fmt.Errorf("svaret frå Chrome: %s", res.Status)
+		return nil, fmt.Errorf("the browser's answer: %s", res.Status)
 	}
 	return &socket{c: c, r: r}, nil
 }
