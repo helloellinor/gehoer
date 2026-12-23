@@ -374,7 +374,11 @@ tools in cmd/ only.
     internal/sound         the piano, the voice's clips, tones, and the
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
-    internal/material      pictures in candy and metal, point by point
+    internal/material      pictures in candy and metal, point by point:
+                           cushion.go   how high a shape stands (balloon,
+                                        boxBlur), and candy
+                           puffpixels.go   ink puffed up, for the icon
+                           satin.go     the game's metal
     internal/notation      a staff, its clef, its notes and their signs:
                            staff.go     the empty staff and where it
                                         stands; key signatures
