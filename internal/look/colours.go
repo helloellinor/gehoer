@@ -22,6 +22,12 @@ var SwitchOn = rl.NewColor(95, 172, 63, 255)
 
 var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 
+// BlueFill is what is filled with blue and written on in White: the
+// review's card and the button for a newer version. BlueHover is the same
+// under the pointer. They are Blue, darker, so the text can be read
+// (TestBlueFill).
+var BlueFill, BlueHover rl.Color
+
 // StarOnInk is gold on an ink-filled thing.
 var StarOnInk rl.Color
 

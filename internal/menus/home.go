@@ -409,8 +409,8 @@ func cardColoursOf(kind int, off, hovered bool) cardColours {
 	case kind == HomeReview:
 		// cards are due: blue, so it is what the eye finds after the
 		// game
-		c = cardColours{look.Blue, look.White, look.White}
-		hover = look.Shade(look.Blue, 1.15)
+		c = cardColours{look.BlueFill, look.White, look.White}
+		hover = look.BlueHover
 	case kind == HomeGame:
 		// the game: dark, with its three hearts, so it is what the eye
 		// finds first
@@ -507,7 +507,6 @@ func (p *Home) drawCardWords(s *homeSnapshot, i int, r rl.Rectangle,
 		ink := look.Muted
 		if kind == HomeReview && !s.reviewOff {
 			ink = look.White // on the blue
-			ink.A = 200
 		}
 		p.Wrapped(about, x, r.Y+p.underTitle(s)+cardGap, size, width,
 			ink)

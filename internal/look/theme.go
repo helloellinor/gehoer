@@ -53,6 +53,8 @@ func SetTheme(d bool) {
 		HoverFill = rl.NewColor(222, 216, 203, 255)
 		OffFill = rl.NewColor(243, 241, 236, 255)
 		KeyFill = rl.NewColor(253, 252, 249, 255) // a button on a panel
+		BlueFill = rl.NewColor(35, 68, 157, 255)
+		BlueHover = Blue
 		Unknown = rl.NewColor(120, 118, 112, 38)
 		StarOnInk = Star
 		Wood = rl.NewColor(74, 52, 40, 255) // dark wood
@@ -76,6 +78,9 @@ func SetTheme(d bool) {
 		OffFill = rl.NewColor(32, 31, 29, 255)
 		// a button on a panel: lighter than the panel
 		KeyFill = rl.NewColor(64, 61, 57, 255)
+		// darker than on paper, for White is an ivory here
+		BlueFill = rl.NewColor(29, 55, 128, 255)
+		BlueHover = rl.NewColor(33, 63, 146, 255)
 		Unknown = rl.NewColor(152, 148, 140, 34)
 		// a deep amber: reads on the pale grey fill (about 4:1)
 		StarOnInk = rl.NewColor(74, 48, 0, 255)

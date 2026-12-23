@@ -249,6 +249,25 @@ func TestSwitchOn(t *testing.T) {
 	}
 }
 
+// The text on blue is read as easily, 7 to 1, in both themes, also under
+// the pointer. The blue is taken as it is: a sticker's face is drawn a
+// little darker than its fill, which only helps pale text.
+func TestBlueFill(t *testing.T) {
+	defer SetTheme(false)
+	for _, dark := range []bool{false, true} {
+		SetTheme(dark)
+		for state, fill := range map[string]rl.Color{
+			"at rest":    BlueFill,
+			"pointed at": BlueHover,
+		} {
+			if c := contrast(White, fill); c < 7 {
+				t.Errorf("dark %v, %s: text on blue is "+
+					"%.2f to 1, want 7", dark, state, c)
+			}
+		}
+	}
+}
+
 // contrast is how much lighter one colour is than the other, from 1 (the
 // same) to 21 (black and white), as WCAG reckons it.
 func contrast(a, b rl.Color) float64 {

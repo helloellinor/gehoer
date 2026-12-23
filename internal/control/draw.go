@@ -104,6 +104,8 @@ func Draw(w Writer, b Button, fill, ink rl.Color, active bool) {
 	over := active && Hovered(b)
 	if over && (fill == look.ButtonFill || fill == look.KeyFill) {
 		fill = look.HoverFill
+	} else if over && fill == look.BlueFill {
+		fill = look.BlueHover
 	} else if over {
 		// a coloured one lighter, in its own colour (Sak 164)
 		fill = look.Mix(fill, rl.White, 0.2)
