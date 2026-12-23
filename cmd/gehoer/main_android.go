@@ -368,7 +368,6 @@ static int takeTaps(float *x, float *y) {
 import "C"
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -388,24 +387,35 @@ func init() {
 	rl.SetCallbackFunc(main)
 }
 
-// prepare writes the game files to the app's own storage and works from
-// there, since the game reads them as plain files. The window fills the screen.
+// prepare makes the app's own storage ready and ties the game to the
+// phone. The window fills the screen.
 func prepare() (width, height int32, p game.Platform) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
 	english := mayBeEnglish(home) // before the files are written there
-	fs.WalkDir(builtIn, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		data, _ := builtIn.ReadFile(path)
-		target := filepath.Join(home, path)
-		os.MkdirAll(filepath.Dir(target), 0o755)
-		os.WriteFile(target, data, 0o644)
-		return nil
-	})
-	os.Chdir(home)
-	// a crash writes its reason to crash.txt; the next start logs it
+	workFrom(home)
+	keepCrashes(home)
+	askPhone(&p, english)
+	return 0, 0, p
+}
+
+// workFrom writes the game's files to home and works from there, since the
+// game reads them as plain files. What went wrong first is logged, and the
+// game starts with what there is.
+func workFrom(home string) {
+	err := writeFiles(builtIn, home)
+	if moved := os.Chdir(home); err == nil {
+		err = moved
+	}
+	if err != nil {
+		rl.TraceLog(rl.LogWarning, "GEHOER: the game's files: %s",
+			err.Error())
+	}
+}
+
+// keepCrashes has a crash write its reason to crash.txt in home, and logs
+// the reason of the last one.
+func keepCrashes(home string) {
 	crash := filepath.Join(home, "crash.txt")
 	if data, err := os.ReadFile(crash); err == nil && len(data) > 0 {
 		rl.TraceLog(rl.LogWarning, "GEHOER CRASH: %s", string(data))
@@ -414,6 +424,11 @@ func prepare() (width, height int32, p game.Platform) {
 	if f, err := os.Create(crash); err == nil {
 		debug.SetCrashOutput(f, debug.CrashOptions{})
 	}
+}
+
+// askPhone sets the hooks that ask the phone, or tell it something.
+// english is whether the game may start in English (mayBeEnglish).
+func askPhone(p *game.Platform, english bool) {
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.isDark() != 0 }
@@ -460,7 +475,6 @@ func prepare() (width, height int32, p game.Platform) {
 		return [4]float32{float32(cut[0]), float32(cut[1]),
 			float32(cut[2]), float32(cut[3])}
 	}
-	return 0, 0, p
 }
 
 var lastW, lastH C.int
