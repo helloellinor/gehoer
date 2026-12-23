@@ -53,7 +53,7 @@ type kindFacts struct {
 
 	// answered right:
 	Bonus    bool // the bonus round asks for a tone's name
-	KeyNames bool // and the piano's keys show theirs in it
+	KeyNames bool // and the piano's keys show theirs in it, to type
 	After    int  // tones that sound after it; -1: it is not told
 	WayHome  bool // the tones home are written on the staff
 
@@ -71,14 +71,14 @@ const (
 var (
 	anInterval = kindFacts{Gap: 0.55, Length: 0.55, Roots: 7,
 		FirstX: 170, Spacing: 130, Width: 440, WordTone: true,
-		Keys: keysIntervals, Bonus: true, KeyNames: true, After: 2,
-		Compared: true}
+		Keys: keysIntervals, Bonus: true, KeyNames: !look.Touch,
+		After: 2, Compared: true}
 	aChord = kindFacts{Gap: 0.36, Length: 0.72, Roots: 6,
 		FirstX: 170, Spacing: 92, Width: 446, Whole: true,
-		Keys: "1 2", KeyNames: true, Compared: true}
+		Keys: "1 2", KeyNames: !look.Touch, Compared: true}
 	aScale = kindFacts{Gap: 0.3, Length: 2.1, Roots: 5,
 		FirstX: 170, Spacing: 64, Width: 682, Whole: true,
-		Keys: "1 2 3 4", KeyNames: true, Compared: true}
+		Keys: "1 2 3 4", KeyNames: !look.Touch, Compared: true}
 	aDegree = kindFacts{Gap: 0.55, Length: 3.4, Roots: 6,
 		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
 		Keys: keysSeven, After: 4, WayHome: true, Compared: true,
