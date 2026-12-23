@@ -1,17 +1,15 @@
 // The loading picture: a puffy staff with a G clef, and G harmonic minor
 // climbing up it, a note for every eighth of the download; when the game is
-// ready, the staff turns into the name. Each part is blown up like a
-// cushion from its edges and lit from the top left, as the puffy name in
-// the game (internal/kit/puffylogo.go); the work is done in a thread of
-// its own (puff-worker.js), and every movement is a transform or a fade,
-// which the browser draws smoothly however busy the page is.
+// ready, the staff turns into the name. Each part is rounded like a
+// cushion from its edges, in metal, as the puffy name in the game
+// (internal/kit/puffylogo.go); the work is done in a thread of its own
+// (puff-worker.js), and every movement is a transform or a fade, which the
+// browser draws smoothly however busy the page is.
 
-// The ink follows the system's theme, as the game does (internal/game/theme.go):
-// black on paper, or a warm grey in the dark (colMuted there).
+// The metal follows the system's theme, as the game does: satin, as the
+// name in the game (Sak 165), dark on the light paper, steel in the dark
+// (F0, internal/material/metal.go)
 const DARK = matchMedia("(prefers-color-scheme: dark)").matches;
-const INK = DARK ? [152, 148, 140] : [3, 3, 3];
-// every part in satin metal, as the name in the game (Sak 165): dark
-// metal on the light paper, steel in the dark (F0, internal/material/metal.go)
 const METAL = DARK ? [0.56, 0.57, 0.58] : [0.14, 0.15, 0.17];
 const SPACE = 12; // one staff space, in layout units
 // the layout: x from -4 to 376, y from -46 to 74; y 0 is the top line
@@ -55,15 +53,12 @@ async function soundReady() {
   await Promise.race([sound.resume().catch(() => {}), sleep(300)]); // the press may still be opening it
   if (sound.state === "running") await Promise.race([decoded, sleep(4000)]);
 }
-const tone = (midi) => (KEYS.includes(midi) ? { key: midi, rate: 1 } : null);
 // play sounds a note now, or not at all: never late, out of step with it
 function play(midi) {
-  const t = tone(midi);
-  const o = t && ready.get(t.key);
+  const o = ready.get(midi);
   if (!o || sound.state !== "running") return;
   const src = sound.createBufferSource(), g = sound.createGain();
   src.buffer = o.buf;
-  src.playbackRate.value = t.rate;
   g.gain.value = o.gain;
   src.connect(g).connect(sound.destination);
   src.start();
@@ -80,7 +75,7 @@ worker.onmessage = ({ data: { id, px } }) => { waiting.get(id)(px); waiting.dele
 
 // puff draws a shape with draw (in layout units) on a w × h mask at scale
 // pixels a unit, has it puffed, and gives a canvas with the result.
-async function puff(draw, w, h, scale, puffiness = 0.35, ink = INK) {
+async function puff(draw, w, h, scale, puffiness = 0.35) {
   const mc = document.createElement("canvas");
   mc.width = w; mc.height = h;
   const m = mc.getContext("2d", { willReadFrequently: true });
@@ -93,11 +88,9 @@ async function puff(draw, w, h, scale, puffiness = 0.35, ink = INK) {
   const px = await new Promise((resolve) => {
     waiting.set(id, resolve);
     worker.postMessage({
-      // the shading goes by the ink, as in the game (puffPixels): a light
-      // ink is shaded both ways, a dark one lifted
-      id, alpha, w, h, ink, darkTheme: ink[0] + ink[1] + ink[2] > 3 * 127,
-      f0: METAL,
-      depth: SPACE * scale * puffiness, r: Math.max(1, Math.round(scale * 0.6)),
+      id, alpha, w, h, f0: METAL,
+      depth: SPACE * scale * puffiness,
+      r: Math.max(1, Math.round(scale * 0.6)),
     }, [alpha.buffer]);
   });
   const c = document.createElement("canvas");
@@ -220,10 +213,11 @@ export async function start(box) {
       ctx.font = `${size}px "Gehør Logo"`;
       ctx.fillText("ehør", textX, 4 * SPACE); // on the bottom line
     }, w, h, scale, 0.6);
-    // the tag after the name, as the game draws it (internal/game/beta.go,
-    // drawCutTag): a bubble centred on the top line with the word cut out
-    // of it, the whole puffed in the staff's ink as the name is, a cushion
-    // 0.35 of a staff space deep
+    // the tag after the name, as the app's loading picture has it
+    // (internal/splash, tagCover): a bubble centred on the top line with
+    // the word cut out of it, the whole puffed in the staff's metal as the
+    // name is, a cushion 0.35 of a staff space deep. The word is kit.Stage
+    // (internal/kit/cuttag.go), and a test keeps the two alike
     const STAGE = "alfa";
     // its own font, loaded here: else a page without it falls back to a
     // serif (Sak 167)

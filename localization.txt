@@ -111,20 +111,20 @@ nn Høyr skilnaden
 nb Hør forskjellen
 en Hear the difference
 
-= Sjå resultatet
-nn Sjå utfallet
-nb Se utfallet
-en See the result
+= Hopp over bonus
+nn Hopp over bonus
+nb Hopp over bonus
+en Skip bonus
 
 = Avslutt spelet
 nn Avslutt spelet
 nb Avslutt spillet
 en End game
 
-= Hopp over bonus
-nn Hopp over bonus
-nb Hopp over bonus
-en Skip bonus
+= Sjå resultatet
+nn Sjå utfallet
+nb Se utfallet
+en See the result
 
 = Ingen kort enno
 nn Ingen kort enno
@@ -1262,25 +1262,25 @@ nn Ingen svar enno.
 nb Ingen svar ennå.
 en No answers yet.
 
-= dagar på rad
-nn dagar på rad
-nb dager på rad
-en days in a row
-
 = Svar dei siste 14 dagane
 nn Svar dei siste 14 dagane
 nb Svar de siste 14 dagene
 en Answers, the last 14 days
+
+= i dag
+nn i dag
+nb i dag
+en today
 
 = Svar dei siste 6 månadene
 nn Svar dei siste 6 månadene
 nb Svar de siste 6 månedene
 en Answers, the last 6 months
 
-= i dag
-nn i dag
-nb i dag
-en today
+= dagar på rad
+nn dagar på rad
+nb dager på rad
+en days in a row
 
 = Rette per intervall
 nn Rette per intervall

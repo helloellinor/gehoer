@@ -109,6 +109,9 @@ var shots = []shot{
 
 	// the combo's last step, whose score is written in ink
 	{"kombo-diamant", combo(5)},
+
+	// a session whose cards left are counted in the status row
+	{"vekeprove", (*game.Game).PreviewWeeklyTest},
 }
 
 // lowShots are taken last, on each of the lowScreens: home, where the

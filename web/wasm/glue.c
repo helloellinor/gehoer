@@ -135,10 +135,10 @@ static void frame(void) {
 	if (++n == 120) {
 		// and how many frames a second there were, by the clock
 		static double last;
-		double no = emscripten_get_now();
+		double now = emscripten_get_now();
 		printf("frames: mean %.1f ms, worst %.1f ms, %.0f a second\n",
-			sum / n, worst, last ? n * 1000.0 / (no - last) : 0.0);
-		last = no;
+			sum / n, worst, last ? n * 1000.0 / (now - last) : 0.0);
+		last = now;
 		printf("pointer: %.0f,%.0f screen %dx%d drawn %dx%d\n",
 			GetMouseX() * 1.0, GetMouseY() * 1.0,
 			GetScreenWidth(), GetScreenHeight(),
@@ -258,7 +258,9 @@ void file_read(const char *p, char *buf, long n) {
 	fclose(f);
 }
 
-// the names in a folder, each ended by a nought, into buf; their count
+// the names in a folder, each ended by a nought, into buf, n long; their
+// count. When buf is full the rest are left out, and the console says so:
+// a name is there whole, its nought with it, or not at all.
 int file_names(const char *p, char *buf, int n) {
 	DIR *d = opendir(p);
 	if (!d) return -1;
@@ -266,9 +268,13 @@ int file_names(const char *p, char *buf, int n) {
 	struct dirent *e;
 	while ((e = readdir(d))) {
 		if (e->d_name[0] == '.') continue;
-		int i = 0;
-		while (e->d_name[i] && at < n - 1) buf[at++] = e->d_name[i++];
-		buf[at++] = 0;
+		int size = strlen(e->d_name) + 1; // the nought too
+		if (size > n - at) {
+			fprintf(stderr, "GEHOER: too many names in %s\n", p);
+			break;
+		}
+		memcpy(buf + at, e->d_name, size);
+		at += size;
 		count++;
 	}
 	closedir(d);
@@ -320,8 +326,9 @@ EMSCRIPTEN_KEEPALIVE void gehoer_back(void) { page_state.back++; }
 
 void gehoer_running(void) { running = 1; }
 
-// the voice's recordings have come (platform.js, voice): the game hands
-// them to the thread that unpacks them ahead
+// The voice's recordings have come. The page calls gehoer_voice_came
+// (platform.js, voice), and that calls gehoer_voice_arrived in Go: the
+// game hands them to the thread that unpacks them ahead.
 void gehoer_voice_arrived(void); // cmd/gehoer/main_tinyweb.go
 EMSCRIPTEN_KEEPALIVE void gehoer_voice_came(void) {
 	if (running) gehoer_voice_arrived();
@@ -374,7 +381,7 @@ EM_JS(void, gehoer_vibrate, (int ms), {
 enum { WAITING, WORKING, READY, TAKEN };
 typedef struct {
 	char path[112];
-	unsigned char *fil; // the file as it is, till unpacked
+	unsigned char *file; // as it is, till unpacked; n bytes
 	int n;
 	int with_sound; // the sound is made on the thread too
 	Wave wave;
@@ -395,8 +402,8 @@ static void *unpacker(void *arg) {
 		int v = WAITING;
 		if (!atomic_compare_exchange_strong(&o->state, &v, WORKING))
 			continue; // taken by Go already
-		Wave w = LoadWaveFromMemory(".mp3", o->fil, o->n);
-		UnloadFileData(o->fil);
+		Wave w = LoadWaveFromMemory(".mp3", o->file, o->n);
+		UnloadFileData(o->file);
 		// 16 bits a sample, half of what the unpacking gives
 		if (w.data) WaveFormat(&w, w.sampleRate, 16, w.channels);
 		o->wave = w;
@@ -425,8 +432,8 @@ void gehoer_unpack_ahead(const char *path, int with_sound) {
 	int n = atomic_load(&recording_count);
 	if (n >= MAX_RECORDINGS || strlen(path) >= sizeof recordings[0].path) return;
 	recording *o = &recordings[n];
-	o->fil = LoadFileData(path, &o->n);
-	if (!o->fil) return;
+	o->file = LoadFileData(path, &o->n);
+	if (!o->file) return;
 	strcpy(o->path, path);
 	o->with_sound = with_sound;
 	o->sound = (Sound){0};
@@ -438,9 +445,9 @@ void gehoer_unpack_ahead(const char *path, int with_sound) {
 	}
 }
 
-// ut: the wave (frames, rate, bits, channels, data) and the sound
-// (buffer, processor, rate, bits, channels, frames), eleven numbers
-int gehoer_take_unpacked(const char *path, unsigned *ut) {
+// Into out go eleven numbers: the wave (frames, rate, bits, channels, data)
+// and the sound (buffer, processor, rate, bits, channels, frames).
+int gehoer_take_unpacked(const char *path, unsigned *out) {
 	int n = atomic_load(&recording_count);
 	for (int i = 0; i < n; i++) {
 		recording *o = &recordings[i];
@@ -455,13 +462,13 @@ int gehoer_take_unpacked(const char *path, unsigned *ut) {
 				(unsigned)(uintptr_t)s.stream.processor,
 				s.stream.sampleRate, s.stream.sampleSize,
 				s.stream.channels, s.frameCount};
-			memcpy(ut, v, sizeof v);
+			memcpy(out, v, sizeof v);
 			return 1;
 		}
 		// not ready: Go unpacks it itself, and the thread lets it be
 		v = WAITING;
 		if (atomic_compare_exchange_strong(&o->state, &v, TAKEN))
-			UnloadFileData(o->fil);
+			UnloadFileData(o->file);
 		v = WORKING;
 		atomic_compare_exchange_strong(&o->state, &v, TAKEN);
 		return 0;
@@ -470,7 +477,7 @@ int gehoer_take_unpacked(const char *path, unsigned *ut) {
 }
 #else
 void gehoer_unpack_ahead(const char *path, int with_sound) {}
-int gehoer_take_unpacked(const char *path, unsigned *ut) { return 0; }
+int gehoer_take_unpacked(const char *path, unsigned *out) { return 0; }
 #endif
 
 // The workers (Sak 235): threads that run the game's kernels, Go

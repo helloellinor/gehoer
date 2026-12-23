@@ -29,7 +29,7 @@ func StruckFont(f rl.Font, kind material.FaceKind) rl.Font {
 	W, H := int(f.Texture.Width), int(f.Texture.Height)
 	// where the digits lie in the font's picture is part of the name:
 	// a baked one fits only a font laid out the same
-	place := look.Fingerprint(14695981039346656037)
+	place := look.NewFingerprint()
 	for _, r := range "0123456789" {
 		rec := rl.GetGlyphAtlasRec(f, r)
 		place.Nums(int64(rec.X), int64(rec.Y),

@@ -960,7 +960,7 @@ sound at=0.150 tone=A#4/70 shown=true low=false
 sound at=0.150 tone=D4/62 shown=true low=true
 clip at=0.000 name=pop
 voice at=0.150 file=g
-say at=0.150 text="G."
+say at=0.150 text="g."
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":1,"chosen":1,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,67]}
        asked="degree 2" answered="degree 2"

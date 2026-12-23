@@ -107,6 +107,8 @@ The screens:
                        what they are made from (where things then
                        stand: internal/layout; the home screen's Mac
                        row: internal/menus)
+    statusrow_mac.go   the Mac's status row beside the title: laid out
+                       once a frame, then drawn
     medals.go          answers counted for the medals as they are
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)
@@ -547,6 +549,11 @@ of each screen how many pixels differ and where, and lays before and
 after side by side in `build/preview-diff/side-by-side`. With the upright
 phone come a few pictures of home on low screens (`lowScreens`), as in a
 browser that keeps its bars: there the cards have the least room.
+
+GitHub does the same when asked, with no display and nothing to wait for
+on your own machine: put the label `pictures` on a pull request, or name
+two commits (`.github/workflows/pictures.yml`). It draws with Ubuntu in
+place of the licensed fonts.
 
 - The display must be awake: raylib opens no window without one, not
   even a hidden one. cmd/preview and the tests of internal/game that

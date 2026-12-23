@@ -143,6 +143,20 @@ func TestLinesInTurn(t *testing.T) {
 	}
 }
 
+// A line is shown as a sentence, with a capital, unless it is to keep the
+// letters it has: a minor key's name is small.
+func TestKeepCase(t *testing.T) {
+	var v Voice
+	for _, keep := range []bool{false, true} {
+		v.Speak(localization.Nynorsk, true, nil, "fiss",
+			Style{KeepCase: keep})
+	}
+	got := texts(run(&v, 0, 1))
+	if want := []string{"Fiss.", "fiss."}; !slices.Equal(got, want) {
+		t.Errorf("shown %q, want %q", got, want)
+	}
+}
+
 // A line tied to a moment is shown at that moment. CancelTimed drops the
 // lines not yet come, but lets a long line that has begun be shown to its
 // end.

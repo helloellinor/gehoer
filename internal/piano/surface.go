@@ -31,7 +31,7 @@ type Surface struct {
 	w, h      int32
 	top, rows int32
 	// caseTex is the case alone, as large as target: its wood is
-	// worked out once and fetched from here (pianoFragNew, uMode);
+	// worked out once and fetched from here (pianoFrag, uMode);
 	// caseFor is a fingerprint of what it was drawn for
 	caseTex rl.RenderTexture2D
 	caseFor look.Fingerprint
@@ -185,7 +185,7 @@ func viewScale() float32 {
 // still. A hash and not a string: built every frame, a string was
 // garbage for the collector, whose pauses drop frames in the browser.
 func (s *Surface) fingerprint(f *Frame, w, h int32) look.Fingerprint {
-	sig := look.Fingerprint(14695981039346656037)
+	sig := look.NewFingerprint()
 	sig.Nums(int64(w), int64(h), int64(f.Held),
 		int64(math.Float32bits(f.In)))
 	sig.Text(f.Name)

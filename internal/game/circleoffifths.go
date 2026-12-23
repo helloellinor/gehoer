@@ -10,7 +10,6 @@ import (
 	"gehoer/internal/material"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
-	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -64,8 +63,7 @@ const circleLen = cadenceLen + circleGap + 3*chordGap
 func (g *Game) nameCircle(at float64, color rl.Color) {
 	t, minor := g.circleKey(g.q.choice)
 	g.queueChord(t, minor, at)
-	g.speak(g.choiceLabel(g.q.choice),
-		voice.Style{Color: color, Size: 40, Down: 60, At: at})
+	g.sayDegree(at, color)
 }
 
 // queueChord schedules the tonic chord of a key on tonic t, at.

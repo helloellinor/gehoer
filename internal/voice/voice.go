@@ -29,7 +29,7 @@ type line struct {
 	sound   *sound.Clip
 	onStart func()
 	gap     float64 // a breath of silence before it
-	at      float64 // not before this time (0: as soon as its turn comes)
+	at      float64 // the moment it is tied to; 0 in the queue
 	// what flashes on the stave as it is said: the very words
 	show  string
 	style Style
@@ -86,24 +86,49 @@ func clauses(text string) []string {
 	return append(out, string(r[start:]))
 }
 
-// Style is how a line's words flash: colour, size, and how far below
-// the middle of the stave (negative: above).
+// Style is how a line is shown and said: how its words look and where they
+// stand, when it comes, and whether it is seen, heard or both.
 type Style struct {
-	Color      rl.Color
-	Size, Down float32
-	Gap, At    float64
+	Color rl.Color
+	Size  float32
+	Down  float32 // how far below the staff's middle (negative: above)
+
+	// Gap is a breath of silence before the line, in seconds. A line with
+	// At has none.
+	Gap float64
+	// At ties the line to a moment (look.Seconds): said exactly then,
+	// whatever else is being said. 0: in its turn, after the lines before.
+	At float64
+	// ends on a comma: what comes next starts in its pause
+	Comma bool
+
+	Mute   bool // shown, not said
+	NoText bool // said, not shown
 	// the words are written on a piano key, not flashed on the staff
 	OnKey bool
 	// the words flash in the header's title, not on the staff
 	OnTitle bool
-	Mute    bool // shown, not said
-	// ends on a comma: what comes next starts in its pause
-	Comma  bool
-	NoText bool // said, not shown
-	Level  int  // how strong the flash is: 0 plain, up to 4 jackpot
+	// shown with the letters it has, not a sentence's capital: «d.» is
+	// the key of D minor, and «D.» that of D major
+	KeepCase bool
+	Level    int // how strong the flash is: 0 plain, up to 4 jackpot
 }
 
+// The pauses between two lines, in seconds.
+const (
+	// restAfter is the pause after a line, before the next begins.
+	restAfter = 0.08
+	// commaOverlap is how much sooner the next line begins after one that
+	// ends on a comma: its own breath before its first word falls into the
+	// comma's pause, so the two are one sentence, not two.
+	commaOverlap = 0.3
+)
+
 // Voice is what the voice has to say, and what it is saying.
+//
+// Its clock is look.Seconds. Update and Busy are handed the time, so that a
+// frame has one; Ahead and Hush, which are called from anywhere, ask for it
+// themselves.
 type Voice struct {
 	sounds map[string]*sound.Clip // by path, once loaded
 	queue  []line
@@ -114,7 +139,10 @@ type Voice struct {
 	// next frame
 	later   []line
 	playing *sound.Clip
-	Until   float64 // when the line now playing ends
+	// Until is when the next line in turn may begin: when the one playing
+	// has ended, with the pause after it, or a breath is over. The endless
+	// game sets it too, to hold the voice till its tones are done.
+	Until float64
 	// saidTimed is the line of Timed last begun: it may still sound
 	saidTimed *sound.Clip
 }
@@ -150,6 +178,9 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 			}
 		}
 		ln.sound = v.Sound(l, key, i)
+	}
+	if st.KeepCase {
+		ln.show = sentence(key)
 	}
 	if len(onStart) > 0 {
 		ln.onStart = onStart[0]
@@ -216,9 +247,6 @@ func (v *Voice) Update(now float64,
 		return
 	}
 	l := v.queue[0]
-	if l.at > now {
-		return // its moment has not come
-	}
 	if l.gap > 0 {
 		// a breath first: the line waits its turn again after it
 		v.queue[0].gap = 0
@@ -237,22 +265,22 @@ func (v *Voice) Update(now float64,
 	}
 	v.playing = l.sound
 	v.playing.Play()
-	v.Until = now + voiceLength(l.sound) + 0.08
+	v.Until = now + voiceLength(l.sound) + restAfter
 	if l.style.Comma {
-		// the next line's own breath before its first word falls into
-		// the comma's pause, so the two are one sentence, not two
-		v.Until -= 0.3
+		v.Until -= commaOverlap
 	}
 }
 
-// Ahead is how long the voice has yet to speak: what is playing and
-// what is waiting.
+// Ahead is how long the voice has yet to speak: what is left of the line
+// playing, and the lines waiting in turn. Lines tied to a moment (Style.At)
+// are not counted. A waiting line that ends on a comma is counted without
+// its overlap, and makes the answer commaOverlap too long.
 func (v *Voice) Ahead() float64 {
 	t := max(0, v.Until-look.Seconds())
 	for _, l := range v.queue {
 		t += l.gap // the breath before it
 		if l.sound != nil {
-			t += voiceLength(l.sound) + 0.08
+			t += voiceLength(l.sound) + restAfter
 		}
 	}
 	return t

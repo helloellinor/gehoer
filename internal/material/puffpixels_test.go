@@ -171,45 +171,64 @@ func webPuff(t *testing.T, job map[string]any) []byte {
 	return out
 }
 
-// The web page puffs ink up as the game does (web/puff-worker.js, without
-// a metal). The page's array of bytes rounds once more, so a colour may be
-// one higher there. It needs node, which CI has.
-func TestWebPuffsAlike(t *testing.T) {
-	const w, h, smooth = 61, 57, 2
-	cover := coverOf(w, h, func(x, y float64) float64 {
-		return 7.5 - math.Abs(math.Hypot(x, y)-19)
-	})
+// goldenWebMetals are the ring in the web page's two metals (METAL in
+// web/loading.js), as they are meant to look (see golden).
+var goldenWebMetals = []struct {
+	name string
+	f0   []float64
+	want golden
+}{
+	{"dark, on the light paper", []float64{0.14, 0.15, 0.17}, `
+00000000 00000000 09090a11 2c2e3153 292b2f53 08080911 00000000 00000000
+00000000 24262848 838890f0 72777eff 70747cff 737881f0 18191c48 00000000
+04050511 6e7279f0 383b41f5 0405067c 0303047c 37393ef5 4b5058f0 02020311
+0f101153 5f636bff 0b0c0e7c 00000000 00000000 0b0c0e7c 4c5058ff 08090a53
+08090953 43474eff 1314187c 00000000 00000000 292a2e7c 3b3e45ff 090a0c53
+01010111 1b1d20f0 545860f5 3d41467c 44474b7c 62666df5 1b1e23f0 02020211
+00000000 03030348 111214f0 303338ff 303237ff 14161af0 06070848 00000000
+00000000 00000000 01000011 02020253 03030453 01010211 00000000 00000000
+`},
+	{"steel, in the dark", []float64{0.56, 0.57, 0.58}, `
+00000000 00000000 0e0e0e11 46464753 44454553 0d0d0d11 00000000 00000000
+00000000 3c3c3c48 cececff0 cbccccff cacbcbff c5c6c8f0 34343548 00000000
+0b0b0b11 c2c3c3f0 98999af5 2b2c2c7c 21201e7c 91908ff5 aaacaef0 09090911
+32323253 c3c4c4ff 3e40417c 00000000 00000000 3d3c3b7c b6b7b8ff 27282853
+27272653 b2b2b2ff 47494a7c 00000000 00000000 5a5a5a7c a9aaabff 292a2b53
+06060511 787775f0 b7b8b9f5 6768697c 6b6b6c7c bebfbff5 808183f0 08080811
+00000000 15141348 62605ef0 959493ff 959595ff 707273f0 20212248 00000000
+00000000 00000000 04030311 11100e53 17171753 06060711 00000000 00000000
+`},
+}
+
+// The web page's loading picture is in metal, and keeps the letters' own
+// edge (web/puff-worker.js). It needs node, which CI has.
+func TestWebMetal(t *testing.T) {
+	cover := ring()
 	alpha := make([]int, len(cover))
 	for i, c := range cover {
 		alpha[i] = int(c*255 + 0.5)
-		cover[i] = float64(alpha[i]) / 255 // as the page gets it
 	}
-	for _, c := range goldenPuffs {
+	for _, c := range goldenWebMetals {
 		t.Run(c.name, func(t *testing.T) {
-			r, g, b := c.ink.R, c.ink.G, c.ink.B
 			web := webPuff(t, map[string]any{
-				"id": 1, "alpha": alpha, "w": w, "h": h,
-				"r": smooth, "darkTheme": r > 127,
-				"ink": []int{int(r), int(g), int(b)},
+				"id": 1, "alpha": alpha, "f0": c.f0,
+				"w": ringSize, "h": ringSize,
+				"depth": 5, "r": 1,
 			})
-			if len(web) != 4*w*h {
-				t.Fatalf("%d bytes, want %d", len(web), 4*w*h)
+			if len(web) != 4*len(cover) {
+				t.Fatalf("%d bytes, want %d", len(web),
+					4*len(cover))
 			}
-			px := PuffPixels(cover, w, h, smooth, c.ink)
-			most := 0
-			for i, p := range px {
-				if p.A == 0 { // no ink: nothing is seen
-					continue
-				}
-				own := []uint8{p.R, p.G, p.B, p.A}
-				for k, v := range own {
-					d := int(web[4*i+k]) - int(v)
-					most = max(most, d, -d)
+			px := make([]color.RGBA, len(cover))
+			for i := range px {
+				b := web[4*i:]
+				px[i] = color.RGBA{b[0], b[1], b[2], b[3]}
+				if d := int(b[3]) - alpha[i]; d < 0 || d > 1 {
+					t.Fatalf("pixel %d is covered %d, "+
+						"want %d", i, b[3], alpha[i])
 				}
 			}
-			if most > 1 {
-				t.Errorf("up to %d of 255 off the game's", most)
-			}
+			checkGolden(t, px, ringSize, ringSize, c.want)
 		})
 	}
 }

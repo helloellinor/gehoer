@@ -89,7 +89,7 @@ func (g *Game) macStaff() rl.Rectangle {
 }
 
 // The status row stands in the title's line, its right end at the
-// margin. What is in it is in exercise_mac.go; here is where the row and
+// margin. What is in it is in statusrow_mac.go; here is where the row and
 // the star at its end stand, as won stars fly there (starCentre, which
 // the phone's build has too).
 

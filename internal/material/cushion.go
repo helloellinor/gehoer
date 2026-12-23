@@ -131,130 +131,169 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 	if v.Height == 0 {
 		v.Height = 1
 	}
+	W, H, S := src.Bounds().Dx(), src.Bounds().Dy(), v.Oversample
+	f := &field{W: W, H: H, S: S, w: W * S, h: H * S}
+
+	// 1. the shape
+	f.alpha = readCover(src, !withColor)
+	if withColor {
+		f.rgb = readColours(src, v.Color)
+	}
+	f.sampleBody()
+
+	// 2. the distance to the edge
+	dist := InsideDistance(f.body, f.w, f.h)
+	for _, d := range dist {
+		f.thickness = math.Max(f.thickness, d)
+	}
+	if f.thickness == 0 {
+		return nil
+	}
+	depth := v.Depth * f.thickness
+	if v.DepthPx > 0 {
+		depth = v.DepthPx * float64(S)
+	}
+	f.glass = make([]bool, len(f.body))
+	if v.Hollow {
+		rim := math.Max(1, v.Edge*f.thickness)
+		splitRim(f.body, f.glass, dist, rim)
+		dist = InsideDistance(f.body, f.w, f.h)
+		depth = rim / 2 // a round tube
+	}
+
+	// 3. the height
+	if v.Profile == Balloon && !v.Hollow {
+		f.height = balloon(f.body, f.w, f.h)
+		for i, u := range f.height {
+			f.height[i] = 2 * math.Sqrt(u)
+		}
+	} else {
+		f.height = domeHeight(f.body, dist, math.Max(depth, 0.5),
+			v.Profile)
+	}
+	for i := range f.height {
+		f.height[i] *= v.Height
+	}
+	if r := int(math.Round(v.Smoothing * float64(S))); r > 0 {
+		f.height = boxBlur(f.height, f.w, f.h, r)
+		f.height = boxBlur(f.height, f.w, f.h, r)
+	}
+	return f
+}
+
+// readCover is how much of each pixel in src the shape covers, 0–1. A
+// plain coverage picture can be read straight, without making a colour
+// of each pixel first.
+func readCover(src image.Image, straight bool) []float64 {
 	b := src.Bounds()
 	W, H := b.Dx(), b.Dy()
-	S := v.Oversample
-	w, h := W*S, H*S
-
-	// 1. the shape, S × S samples a pixel: the coverage read bilinearly
 	alpha := make([]float64, W*H)
-	var rgb [][3]float64
-	if withColor {
-		rgb = make([][3]float64, W*H)
-	}
-	// a plain coverage picture is read straight, with no detour by way of
-	// a colour for each pixel
-	coverage, _ := src.(*image.Alpha)
-	for y := 0; y < H; y++ {
-		if coverage != nil && !withColor {
-			rad := coverage.Pix[y*coverage.Stride:]
-			for x := 0; x < W; x++ {
-				alpha[y*W+x] = float64(rad[x]) / 255
+	if cover, ok := src.(*image.Alpha); ok && straight {
+		for y := range H {
+			row := cover.Pix[y*cover.Stride:]
+			for x := range W {
+				alpha[y*W+x] = float64(row[x]) / 255
 			}
-			continue
 		}
-		for x := 0; x < W; x++ {
-			r, g, bl, a := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
-			i := y*W + x
-			alpha[i] = float64(a) / 0xffff
-			if a > 0 && withColor { // not premultiplied
-				rgb[i] = [3]float64{float64(r) / float64(a),
+		return alpha
+	}
+	for y := range H {
+		for x := range W {
+			_, _, _, a := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
+			alpha[y*W+x] = float64(a) / 0xffff
+		}
+	}
+	return alpha
+}
+
+// readColours is the colour of each pixel in src, or one in them all.
+// RGBA gives colours already multiplied by the coverage; that is divided
+// out again.
+func readColours(src image.Image, one color.Color) [][3]float64 {
+	b := src.Bounds()
+	W, H := b.Dx(), b.Dy()
+	rgb := make([][3]float64, W*H)
+	for y := range H {
+		for x := range W {
+			c := one
+			if c == nil {
+				c = src.At(b.Min.X+x, b.Min.Y+y)
+			}
+			r, g, bl, a := c.RGBA()
+			if a > 0 {
+				rgb[y*W+x] = [3]float64{float64(r) / float64(a),
 					float64(g) / float64(a),
 					float64(bl) / float64(a)}
 			}
 		}
 	}
-	if v.Color != nil && withColor {
-		r, g, bl, a := v.Color.RGBA()
-		f := [3]float64{float64(r) / float64(a),
-			float64(g) / float64(a), float64(bl) / float64(a)}
-		for i := range rgb {
-			rgb[i] = f
-		}
-	}
-	// the coverage at (fx, fy), in pixels
-	coverageAt := func(fx, fy float64) float64 {
-		fx, fy = fx-0.5, fy-0.5
-		x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
-		tx, ty := fx-float64(x0), fy-float64(y0)
-		p := func(x, y int) float64 {
-			if x < 0 || y < 0 || x >= W || y >= H {
-				return 0
-			}
-			return alpha[y*W+x]
-		}
-		return (p(x0, y0)*(1-tx)+p(x0+1, y0)*tx)*(1-ty) +
-			(p(x0, y0+1)*(1-tx)+p(x0+1, y0+1)*tx)*ty
-	}
-	body := make([]bool, w*h)
-	s := float64(S)
-	threads.For(h, func(_, lo, hi int) { // a kernel: rows of its own
+	return rgb
+}
+
+// sampleBody finds the samples that lie in the shape: those at least
+// half covered.
+func (f *field) sampleBody() {
+	f.body = make([]bool, f.w*f.h)
+	s := float64(f.S)
+	threads.For(f.h, func(_, lo, hi int) { // a kernel: rows of its own
 		for y := lo; y < hi; y++ {
 			fy := (float64(y) + 0.5) / s
-			for x := 0; x < w; x++ {
+			for x := range f.w {
 				fx := (float64(x) + 0.5) / s
-				body[y*w+x] = coverageAt(fx, fy) >= 0.5
+				f.body[y*f.w+x] = f.coverAt(fx, fy) >= 0.5
 			}
 		}
 	})
+}
 
-	// 2. the distance to the edge
-	dist := InsideDistance(body, w, h)
-	thickness := 0.0
-	for _, d := range dist {
-		thickness = math.Max(thickness, d)
-	}
-	if thickness == 0 {
-		return nil
-	}
-	whole := thickness // before a hollow one makes the body a tube
-	glass := make([]bool, w*h)
-	if v.Hollow {
-		edge := math.Max(1, v.Edge*thickness)
-		for i, d := range dist {
-			if body[i] && d >= edge {
-				body[i], glass[i] = false, true
-			}
+// coverAt is the coverage at the point (fx, fy), in pixels: a blend of
+// the four pixels whose middles lie round it.
+func (f *field) coverAt(fx, fy float64) float64 {
+	fx, fy = fx-0.5, fy-0.5
+	x0, y0 := int(math.Floor(fx)), int(math.Floor(fy))
+	tx, ty := fx-float64(x0), fy-float64(y0)
+	p := func(x, y int) float64 {
+		if x < 0 || y < 0 || x >= f.W || y >= f.H {
+			return 0
 		}
-		dist = InsideDistance(body, w, h)
-		thickness = edge / 2 // a round tube
+		return f.alpha[y*f.W+x]
 	}
+	return (p(x0, y0)*(1-tx)+p(x0+1, y0)*tx)*(1-ty) +
+		(p(x0, y0+1)*(1-tx)+p(x0+1, y0+1)*tx)*ty
+}
 
-	// 3. the height
-	depth := v.Depth * thickness
-	if v.DepthPx > 0 {
-		depth = v.DepthPx * float64(S)
-	}
-	if v.Hollow {
-		depth = thickness
-	}
-	depth = math.Max(depth, 0.5)
-	height := make([]float64, w*h)
-	if v.Profile == Balloon && !v.Hollow {
-		u := balloon(body, w, h)
-		for i := range u {
-			height[i] = 2 * math.Sqrt(u[i]) * v.Height
+// splitRim makes a full shape an empty one: what lies rim or more from
+// the edge goes from body to glass. dist is each sample's distance to
+// the edge.
+func splitRim(body, glass []bool, dist []float64, rim float64) {
+	for i, d := range dist {
+		if body[i] && d >= rim {
+			body[i], glass[i] = false, true
 		}
-		dist = nil
 	}
+}
+
+// domeHeight is the height of each sample in body. It rises from the
+// edge as the profile says and is flat from depth and inwards. (Balloon
+// has no curve of its own here: it rises as Sphere does.)
+func domeHeight(body []bool, dist []float64, depth float64,
+	p Profile) []float64 {
+	height := make([]float64, len(body))
 	for i, t := range dist {
-		if body[i] {
-			u := math.Min(t, depth) / depth
-			if v.Profile == Chamfer {
-				height[i] = depth * u // a straight slope
-			} else if v.Profile == Arc {
-				height[i] = depth * math.Sin(u*math.Pi/2)
-			} else {
-				height[i] = depth * math.Sqrt(1-(1-u)*(1-u))
-			}
-			height[i] *= v.Height
+		if !body[i] {
+			continue
+		}
+		u := math.Min(t, depth) / depth
+		switch p {
+		case Chamfer:
+			height[i] = depth * u // a straight slope
+		case Arc:
+			height[i] = depth * math.Sin(u*math.Pi/2)
+		default:
+			height[i] = depth * math.Sqrt(1-(1-u)*(1-u))
 		}
 	}
-	if r := int(math.Round(v.Smoothing * float64(S))); r > 0 {
-		height = boxBlur(boxBlur(height, w, h, r), w, h, r)
-	}
-	return &field{W, H, S, w, h, alpha, rgb, body, glass, height, whole,
-		nil}
+	return height
 }
 
 // at is the height at sample (x, y), the edge held beyond it.
@@ -334,8 +373,7 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 // balloon solves ∇²u = −1 inside the shape, u = 0 outside, by Gauss–Seidel
 // on a coarse grid first and then finer and finer (twice as fine each
 // time, with the coarse answer to begin from). For a disc of radius R,
-// u = (R² − r²)/4, so 2√u is a hemisphere. The web page's loading picture
-// has the same sums, in web/puff-worker.js.
+// u = (R² − r²)/4, so 2√u is a hemisphere.
 func balloon(mask []bool, w, h int) []float64 {
 	u := make([]float64, w*h)
 	if w > 48 && h > 48 {
