@@ -32,10 +32,11 @@ type WeeklyTest struct {
 // Asked is the interval now asked.
 func (t *WeeklyTest) Asked() int { return t.Shapes[t.At] }
 
-// Answer keeps the interval chosen for the question now asked. The
+// Answer keeps the interval chosen for the question now asked, and whether
+// it was right: the caller judges, for it has the question before it. The
 // question stands until Next.
-func (t *WeeklyTest) Answer(chosen int) {
-	t.Right = append(t.Right, chosen == t.Asked())
+func (t *WeeklyTest) Answer(chosen int, right bool) {
+	t.Right = append(t.Right, right)
 	t.Chosen = append(t.Chosen, chosen)
 }
 
