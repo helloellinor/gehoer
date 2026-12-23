@@ -37,6 +37,7 @@ import (
 	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/scoreboard"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -493,15 +494,15 @@ func (tb *table) ownScreens() {
 // boards are what ends a run, and the Vekeprøve's answers.
 func (tb *table) boards() {
 	board := func(tb *table) {
-		l := tb.g.boardLayoutNow()
-		tb.rect("board", l.panel)
-		tb.nums("score, numbers, balls, flash", l.scoreY, l.statsY,
-			l.ballsY, l.flashY)
-		again, next, home := tb.g.lessonButtons()
+		l := tb.g.board.Layout()
+		tb.rect("board", l.Panel)
+		tb.nums("score, numbers, balls, flash", l.ScoreY, l.StatsY,
+			l.BallsY, l.FlashY)
+		again, next, home := tb.g.board.LessonButtons()
 		tb.rect("again", again.Rect)
 		tb.rect("next lesson", next.Rect)
 		tb.rect("home", home.Rect)
-		big, small := gameOverButtons()
+		big, small := scoreboard.EndButtons()
 		tb.rect("large button", big.Rect)
 		tb.rect("small button", small.Rect)
 	}
@@ -513,10 +514,10 @@ func (tb *table) boards() {
 	tb.screen("weekly test's end", (*Game).PreviewWeeklyTestBoard,
 		func(tb *table) {
 			board(tb)
-			tb.buttons("ball", tb.g.weeklyTestPipButtons())
+			tb.buttons("ball", tb.g.board.BallButtons())
 		})
 	tb.screen("weekly test's answers", (*Game).PreviewWeeklyTestAnswers,
 		func(tb *table) {
-			tb.buttons("row", tb.g.weeklyTestAnswerRows())
+			tb.buttons("row", tb.g.board.AnswerRows())
 		})
 }

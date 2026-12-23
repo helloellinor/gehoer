@@ -89,7 +89,7 @@ The exercises, as they are played and drawn (what they ask, the
 lessons, the cards and what is saved: internal/drill):
 
     blitz.go       «Spel», the endless game with lives and a clock;
-                   blitzdraw.go draws its clock, lives and end
+                   blitzdraw.go draws its clock and lives
     circleoffifths.go, fifthssignature.go   the circle of fifths
     keysignatures.go   key signatures
     wholehalfsteps.go   half steps and whole steps on the staff
@@ -110,13 +110,17 @@ The screens:
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)
     menupages.go       home and the pages behind it
-                       (internal/menus): what home and rhythm ask of
-                       the game (menuFrame: menus.HomeFrame and
-                       rhythm.Frame), and the bridges to them;
+                       (internal/menus): what home, rhythm and the
+                       score board ask of the game (menuFrame:
+                       menus.HomeFrame, rhythm.Frame and
+                       scoreboard.Frame), and the bridges to them;
                        where the scrolling lists stand
                        (updateScroll); the newer version fetched
                        (updateNewer); Version
-    scoreboard.go           the board at the end of a run
+    scoreboard.go      a run ends (endRun): what its board is given to
+                       show, what is said and celebrated on it, and
+                       where it leads (the board itself:
+                       internal/scoreboard)
 
 Notes, the piano, text:
 
@@ -145,7 +149,8 @@ internal/praise; how it all looks: internal/effects):
                    tone bring
     flash.go       where the flashes stand on each screen
     scorechip.go   the score chip and the combo's note and metal
-    rank.go        the rank from all points
+    rank.go        how far a run has come: the level's balls, free
+                   practice's tally
     habit.go        the streak and the daily goal, as shown and said
                     (their counting: drill/progress.go)
     reminder.go  the reminder
@@ -179,9 +184,11 @@ and `drill` build on these; `effects` builds on `kit` and `praise`;
 `gamut`, which spells the tones, builds on `drill` alone;
 `layout` says where things stand, on top of `look`, `control` and
 `piano`; `commons` holds the state every screen shares, on top of
-`kit`, `drill` and `layout`; `rhythm`, a screen of its own, and `menus`, home and the
-pages behind it, build on `commons`; `game` uses them all and holds
-the navigation between screens. `dev` sits above `game`, for the
+`kit`, `drill`, `praise` and `layout`; `rhythm`, a screen of its own,
+and `menus`, home and the pages behind it, build on `commons`, and
+`scoreboard`, the boards that end a run, on `commons`, `effects` and
+the rows of `menus`; `game` uses them all and holds the navigation
+between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
@@ -251,7 +258,22 @@ tools in cmd/ only.
                            progress, cards, the open Screen, the voice;
                            which lessons are open (LessonOpen);
                            header.go, a page's title, the way back
-                           and the room under them.
+                           and the room under them; rank.go, the
+                           line with the rank and its points.
+                           It imports nothing of game.
+    internal/scoreboard    the boards that end a run (Board). Show
+                           takes the run's Result; Update gives the
+                           player's Choice, Tick the Events (a new
+                           rank, the closing lines) for the game to
+                           say, and Draw only draws:
+                           scoreboard.go   the board itself: its
+                                        layout, the score, the
+                                        numbers, the rank's bar
+                           lesson.go, review.go, gameover.go
+                                        what is each board's own,
+                                        and its buttons
+                           weeklytestanswers.go   the answers of a
+                                        Vekeprøve
                            It imports nothing of game.
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
