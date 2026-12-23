@@ -12,10 +12,11 @@ import (
 // above; pressed, it is a dent. Panels stay flat: they are the paper the
 // stickers sit on.
 //
-// Stickers once had a light lip along the top, a dark one along the bottom
-// and a glow under them in their own colour. The code can still draw them:
-// all three shapes now have the same colour, and only a proposal has the
-// glow (flatProposal). The edge is the light and shade in button.go.
+// What is seen is one flat shape, and over it the light and shade of its
+// edge (button.go). Stickers once had a light lip along the top, a dark
+// one along the bottom and a glow under them. The code can still draw all
+// three, but the lips now have the face's colour, and the glow is there
+// only in two proposals (flatProposal, and pressedProposal 0).
 
 // RoundCorners gives the corners raylib draws for a roundness.
 func RoundCorners(r rl.Rectangle, roundness float32) look.Corners {
@@ -43,11 +44,11 @@ func HeadColour() rl.Color {
 }
 
 // DrawPuffy draws a button in the shape r with corners c, in the colour
-// fill, pressed or not: the glow under it if it has one, the shape flat in
-// its colour, and the shape's light and shade over that (button.go).
+// fill, pressed or not: the shape flat in its colour, and the shape's
+// light and shade over that (button.go). A proposal may have a glow under.
 func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
-	// the glow: its own colour under a coloured thing, a faint shade under a
-	// pale one; none under a pressed one
+	// the glow, where a proposal has one: its own colour under a coloured
+	// thing, a faint shade under a pale one
 	glow, strength := fill, float32(0.5)
 	if pale(fill) {
 		glow, strength = rl.NewColor(90, 80, 60, 255), 0.26
@@ -104,9 +105,9 @@ func puffLayers(r rl.Rectangle) [3]rl.Rectangle {
 	}
 }
 
-// MetalColours is a polished MetalColours as a gradient top to bottom:
-// bands of light and shade in its own warm tones, as gold, silver and
-// bronze mirror the room; the last is its darkest, for a glyph on it.
+// MetalColours is a polished metal as a gradient top to bottom: bands of
+// light and shade in its own warm tones, as gold, silver and bronze
+// mirror the room; the last is its darkest, for a glyph on it.
 type MetalColours []rl.Color
 
 var (
