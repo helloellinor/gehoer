@@ -36,7 +36,7 @@ asked forstørra sekund on c4, G clef
   then 0.00 C4+D#4
   again 0.00 C4, 0.55 D#4; names "Forstørra sekund."
 answered forminska ters
-  yours c4 e4 at -2 0
+  yours c4 e4(doubleflat) at -2 0
   compare nothing; sounds nothing
 roots d4 e4 a4 h4
 asked forminska ters on e4, G clef
@@ -46,7 +46,7 @@ asked forminska ters on e4, G clef
   then 0.00 E4+F#4
   again 0.00 E4, 0.55 F#4; names "Forminska ters."
 answered forstørra ters
-  yours e4 g4 at 0 2
+  yours e4 g4(doublesharp) at 0 2
   compare nothing; sounds nothing
 roots c4 f4 g4
 asked forstørra ters on g4, G clef
@@ -95,7 +95,7 @@ asked forstørra kvint on c4, G clef
   then 0.00 C4+G#4
   again 0.00 C4, 0.55 G#4; names "Forstørra kvint."
 answered forminska sekst
-  yours c4 a4 at -2 3
+  yours c4 a4(doubleflat) at -2 3
   compare nothing; sounds nothing
 roots e4 a4 h4
 asked forminska sekst on a4, G clef
@@ -105,7 +105,7 @@ asked forminska sekst on a4, G clef
   then 0.00 A4+E5
   again 0.00 A4, 0.55 E5; names "Forminska sekst."
 answered forstørra sekst
-  yours a4 f5 at 3 8
+  yours a4 f5(doublesharp) at 3 8
   compare nothing; sounds nothing
 roots c4 d4 f4 g4
 asked forstørra sekst on c4, G clef
@@ -115,7 +115,7 @@ asked forstørra sekst on c4, G clef
   then 0.00 C4+A#4
   again 0.00 C4, 0.55 A#4; names "Forstørra sekst."
 answered forminska septim
-  yours c4 h4 at -2 4
+  yours c4 h4(doubleflat) at -2 4
   compare nothing; sounds nothing
 roots d4 e4 g4 a4 h4
 asked forminska septim on h4, G clef
@@ -492,7 +492,7 @@ asked forminska on e4, G clef
   then nothing
   again 0.00 A#4, 0.36 G4, 0.72 E4; names "Forminska."
 answered forstørra
-  yours e4 gess4 b4 at 0 2 4
+  yours e4(doubleflat) gess4 b4 at 0 2 4
   compare 0.00 "rett: forminska" 0.00 A#4, 0.36 G4, 0.72 E4
   compare 2.78 "du svara: forstørra" 0.00 A#4, 0.36 F#4, 0.72 D4
   compare 5.34 "rett: forminska" 0.00 A#4, 0.36 G4, 0.72 E4
@@ -589,7 +589,7 @@ asked forminska septim on g4, G clef
   then nothing
   again 0.00 E5, 0.36 C#5, 0.72 A#4, 1.08 G4; names "Forminska septim."
 answered dur
-  yours h4 dess5 fess5 at 4 6 8
+  yours h4(doubleflat) dess5 fess5 at 4 6 8
   compare 0.00 "rett: forminska septim" 0.00 E5, 0.36 C#5, 0.72 A#4, 1.08 G4
   compare 3.22 "du svara: dur" 0.00 E5, 0.36 C#5, 0.72 A4
   compare 5.74 "rett: forminska septim" 0.00 E5, 0.36 C#5, 0.72 A#4, 1.08 G4
@@ -645,7 +645,7 @@ asked halvforminska on f4, G clef
   bonus f, on F
   again 0.00 G#4+B4+D#5+F5; names "Halvforminska."
 answered forminska septim
-  yours ass4 cess5 e5 f5 at 3 5 7 8
+  yours ass4 cess5 e5(doubleflat) f5 at 3 5 7 8
   compare 0.00 "rett: halvforminska" 0.00 G#4+B4+D#5+F5
   compare 2.99 "du svara: forminska septim" 0.00 G#4+B4+D5+F5
   compare 6.21 "rett: halvforminska" 0.00 G#4+B4+D#5+F5
@@ -1580,7 +1580,7 @@ asked forstørra sekund on f4, G clef
   then 0.00 F4+G#4
   again 0.00 F4, 0.55 G#4; names "Forstørra sekund."
 answered forminska ters
-  yours f4 a4 at 1 3
+  yours f4 a4(doubleflat) at 1 3
   compare nothing; sounds nothing
 roots d4 e4 a4 h4
 asked forminska ters on h4, G clef
@@ -2293,7 +2293,7 @@ asked halvforminska on f4, G clef
   then nothing
   again 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D#5; names "Halvforminska."
 answered forminska septim
-  yours f4 ass4 cess5 e5 at 1 3 5 7
+  yours f4 ass4 cess5 e5(doubleflat) at 1 3 5 7
   compare 0.00 "rett: halvforminska" 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D#5
   compare 2.99 "du svara: forminska septim" 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D5
   compare 6.21 "rett: halvforminska" 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D#5
@@ -3480,7 +3480,7 @@ shows dominantseptim: c4 e4 g4 b4 at -2 0 2 4; sounds 0.15 C4+E4+G4+A#4; names "
 shows maj7: c4 e4 g4 h4 at -2 0 2 4; sounds 0.15 C4+E4+G4+B4; names "Maj7."
 shows moll7: c4 ess4 g4 b4 at -2 0 2 4; sounds 0.15 C4+D#4+G4+A#4; names "Moll7."
 shows halvforminska: c4 ess4 gess4 b4 at -2 0 2 4; sounds 0.15 C4+D#4+F#4+A#4; names "Halvforminska."
-shows forminska septim: c4 ess4 gess4 h4 at -2 0 2 4; sounds 0.15 C4+D#4+F#4+A4; names "Forminska septim."
+shows forminska septim: c4 ess4 gess4 h4(doubleflat) at -2 0 2 4; sounds 0.15 C4+D#4+F#4+A4; names "Forminska septim."
 
 ==== Lytt, scales ====
 shows dur: c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 B4, 2.25 C5; names "Dur."
@@ -3511,4 +3511,3 @@ shows degree 3: c4 e4 at -2 0; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A
 shows degree 4: c4 f4 at -2 1; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 F3v+F4+A4+C4v, 4.90 A#3v+F4+A#4+D4v, 5.65 C4v+E4v+G4, 6.40 F3v+F4+A4+C4v; names "F."
 shows degree 5: c4 g4 at -2 2; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 G3v+G4+B4+D4v, 4.90 C4v+G4+E4v, 5.65 D4v+F#4v+A4, 6.40 G3v+G4+B4+D4v; names "G."
 shows degree 6: c4 a4 at -2 3; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 A3v+A4+C4v+E4v, 4.90 D4v+A4+F4v, 5.65 E4v+G#4v+B4, 6.40 A3v+A4+C4v+E4v; names "A."
-
