@@ -17,8 +17,8 @@ type Glyph struct {
 	AlternateCodepoint string `json:"alternateCodepoint,omitempty"`
 }
 
-// Metadata is what the game uses of SMuFL, the standard for fonts of
-// musical signs: the signs, by name.
+// Metadata is the part of SMuFL, the standard for fonts of musical signs,
+// that musicfont's test checks its numbers against: the signs, by name.
 type Metadata struct {
 	Glyphs map[string]Glyph
 }

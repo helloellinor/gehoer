@@ -5,34 +5,61 @@ import (
 	"fmt"
 
 	"gehoer/internal/files"
-	"gehoer/internal/smufl"
 	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// usedGlyphs lists the SMuFL glyphs that get rasterised into the font atlas.
-var usedGlyphs = []string{
-	"gClef", "fClef", "cClef",
-	"noteheadWhole", "noteheadHalf", "noteheadBlack",
-	"accidentalSharp", "accidentalFlat", "accidentalNatural",
-	"accidentalDoubleSharp", "accidentalDoubleFlat",
-	"flag8thUp", "flag8thDown", "flag16thUp", "flag16thDown",
-	"restWhole", "restHalf", "restQuarter", "rest8th", "rest16th",
-	"timeSig0", "timeSig1", "timeSig2", "timeSig3", "timeSig4",
-	"timeSig5", "timeSig6", "timeSig7", "timeSig8", "timeSig9",
+// usedGlyphs are the signs the game draws, by their names in SMuFL, the
+// standard that gives every sign of music a number, the same in every
+// music font. Only these are drawn into the font's atlas, in this order:
+// all of the standard's 2900 or so would need one of 8192 by 8192.
+var usedGlyphs = []struct {
+	name      string
+	codepoint rune
+}{
+	{"gClef", 0xE050},
+	{"fClef", 0xE062},
+	{"cClef", 0xE05C},
+	{"noteheadWhole", 0xE0A2},
+	{"noteheadHalf", 0xE0A3},
+	{"noteheadBlack", 0xE0A4},
+	{"accidentalSharp", 0xE262},
+	{"accidentalFlat", 0xE260},
+	{"accidentalNatural", 0xE261},
+	{"accidentalDoubleSharp", 0xE263},
+	{"accidentalDoubleFlat", 0xE264},
+	{"flag8thUp", 0xE240},
+	{"flag8thDown", 0xE241},
+	{"flag16thUp", 0xE242},
+	{"flag16thDown", 0xE243},
+	{"restWhole", 0xE4E3},
+	{"restHalf", 0xE4E4},
+	{"restQuarter", 0xE4E5},
+	{"rest8th", 0xE4E6},
+	{"rest16th", 0xE4E7},
+	{"timeSig0", 0xE080},
+	{"timeSig1", 0xE081},
+	{"timeSig2", 0xE082},
+	{"timeSig3", 0xE083},
+	{"timeSig4", 0xE084},
+	{"timeSig5", 0xE085},
+	{"timeSig6", 0xE086},
+	{"timeSig7", 0xE087},
+	{"timeSig8", 0xE088},
+	{"timeSig9", 0xE089},
 }
 
+// MusicFont is a music font ready to draw with: its picture of the signs
+// in usedGlyphs, their measures, and how thick it wants its lines.
 type MusicFont struct {
-	Metadata          *smufl.Metadata
 	Font              rl.Font
-	Anchors           Anchors
 	EngravingDefaults *EngravingDefaults
-	BoundingBoxes     map[string]GlyphBBox
 	GlyphMap          map[string]*Glyph
 }
 
-// EngravingDefaults represents the engravingDefaults JSON object with correct types.
+// EngravingDefaults are the font's own thicknesses and distances, in
+// staff spaces, from "engravingDefaults" in its metadata.
 type EngravingDefaults struct {
 	ArrowShaftThickness        float64  `json:"arrowShaftThickness"`
 	BarlineSeparation          float64  `json:"barlineSeparation"`
@@ -66,122 +93,59 @@ type EngravingDefaults struct {
 	TupletBracketThickness     float64  `json:"tupletBracketThickness"`
 }
 
-func LoadMusicFont(smuflRepoPath, fontMetaJSONPath, fontFilePath string, fontSize int32) (*MusicFont, error) {
-	metadata, err := smufl.LoadMetadata(smuflRepoPath)
+// LoadMusicFont reads a music font: its measures from the JSON file at
+// metadataPath, and its signs from the font file at fontPath. It needs an
+// open window, since the signs go to the graphics card.
+func LoadMusicFont(metadataPath, fontPath string) (*MusicFont, error) {
+	mf, err := loadMetadata(metadataPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load SMuFL metadata: %w", err)
+		return nil, err
 	}
 
-	anchors, err := loadAnchors(fontMetaJSONPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load font anchors: %w", err)
+	runes := make([]rune, len(usedGlyphs))
+	for i, g := range usedGlyphs {
+		runes[i] = g.codepoint
 	}
-
-	engravingDefaults, err := loadEngravingDefaults(fontMetaJSONPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load engraving defaults: %w", err)
-	}
-
-	boundingBoxes, err := loadBoundingBoxes(fontMetaJSONPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to load bounding boxes: %w", err)
-	}
-
-	// Load only the glyphs we draw. Loading all ~2900 SMuFL glyphs at this size
-	// needs an 8192x8192 atlas, which is slow and wasteful.
-	var runes []rune
-	for _, name := range usedGlyphs {
-		if r, err := metadata.GetGlyphRune(name); err == nil {
-			runes = append(runes, r)
-		}
-	}
-
-	font := rl.LoadFontEx(fontFilePath, int32(units.FontLoadSizePx), runes, int32(len(runes)))
-	if font.Texture.ID == 0 {
+	mf.Font = rl.LoadFontEx(fontPath, int32(units.FontLoadSizePx),
+		runes, int32(len(runes)))
+	if mf.Font.Texture.ID == 0 {
 		return nil, fmt.Errorf("failed to load font texture")
 	}
-	rl.SetTextureFilter(font.Texture, rl.FilterBilinear)
-
-	mf := &MusicFont{
-		Metadata:          metadata,
-		Font:              font,
-		Anchors:           anchors,
-		EngravingDefaults: engravingDefaults,
-		BoundingBoxes:     boundingBoxes,
-	}
-
-	mf.BuildGlyphMap()
-
+	rl.SetTextureFilter(mf.Font.Texture, rl.FilterBilinear)
 	return mf, nil
-
 }
 
-// BuildGlyphMap builds enriched glyph structs combining SMuFL metadata and font-specific data
-func (mf *MusicFont) BuildGlyphMap() {
-	mf.GlyphMap = make(map[string]*Glyph)
-	for name, smGlyph := range mf.Metadata.Glyphs {
-		r, err := mf.Metadata.GetGlyphRune(name)
-		if err != nil {
-			// skip glyphs with invalid rune
-			continue
+// loadMetadata reads what a music font tells of itself: how thick its
+// lines are, and for each sign how large it is and where a stem is fixed
+// to it. The font's picture is not loaded, so it needs no window.
+func loadMetadata(path string) (*MusicFont, error) {
+	data, err := files.Read(path)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read font metadata: %w", err)
+	}
+	type anchors = map[string][2]float64
+	var raw struct {
+		Defaults EngravingDefaults    `json:"engravingDefaults"`
+		Boxes    map[string]GlyphBBox `json:"glyphBBoxes"`
+		Anchors  map[string]anchors   `json:"glyphsWithAnchors"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return nil, fmt.Errorf("failed to parse font metadata: %w", err)
+	}
+	// only the signs in use are kept: the rest of raw, some hundreds of
+	// signs, is let go when this returns
+	glyphs := make(map[string]*Glyph, len(usedGlyphs))
+	for _, g := range usedGlyphs {
+		glyphs[g.name] = &Glyph{
+			Name:      g.name,
+			Codepoint: g.codepoint,
+			BBox:      raw.Boxes[g.name],
+			Anchors:   raw.Anchors[g.name],
 		}
-
-		bbox := mf.BoundingBoxes[name]
-		anchors := mf.Anchors[name]
-
-		mf.GlyphMap[name] = &Glyph{
-			Name:        name,
-			Codepoint:   r,
-			Description: smGlyph.Description,
-			BBox:        bbox,
-			Anchors:     anchors,
-		}
 	}
-}
-
-// --- helpers ---
-
-func loadAnchors(jsonPath string) (Anchors, error) {
-	data, err := files.Read(jsonPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read font metadata: %w", err)
-	}
-	var raw struct {
-		GlyphsWithAnchors map[string]map[string][2]float64 `json:"glyphsWithAnchors"`
-	}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("failed to parse font anchors: %w", err)
-	}
-	return Anchors(raw.GlyphsWithAnchors), nil
-}
-
-// loadEngravingDefaults loads engraving defaults from a JSON file.
-func loadEngravingDefaults(jsonPath string) (*EngravingDefaults, error) {
-	data, err := files.Read(jsonPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read font metadata: %w", err)
-	}
-
-	var raw struct {
-		EngravingDefaults EngravingDefaults `json:"engravingDefaults"`
-	}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("failed to parse engraving defaults: %w", err)
-	}
-
-	return &raw.EngravingDefaults, nil
-}
-
-func loadBoundingBoxes(jsonPath string) (map[string]GlyphBBox, error) {
-	data, err := files.Read(jsonPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read font metadata: %w", err)
-	}
-	var raw struct {
-		GlyphBoundingBoxes map[string]GlyphBBox `json:"glyphBBoxes"`
-	}
-	if err := json.Unmarshal(data, &raw); err != nil {
-		return nil, fmt.Errorf("failed to parse bounding boxes: %w", err)
-	}
-	return raw.GlyphBoundingBoxes, nil
+	defaults := raw.Defaults // a copy, so that raw is not kept with it
+	return &MusicFont{
+		EngravingDefaults: &defaults,
+		GlyphMap:          glyphs,
+	}, nil
 }
