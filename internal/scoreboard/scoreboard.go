@@ -441,7 +441,7 @@ func (b *Board) drawEndButtons(again, home control.Button, againOn bool) {
 		again.Corners, home.Corners = panelCorners, panelCorners
 	}
 	if againOn {
-		control.Draw(b, again, look.InkFill, look.OnInk, true)
+		control.Draw(b, again, look.MainFill, look.OnMain, true)
 	} else {
 		control.Draw(b, again, look.OffFill, look.Faint, false)
 	}
