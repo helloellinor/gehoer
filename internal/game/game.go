@@ -103,9 +103,16 @@ type Game struct {
 	playing         // the comparison played, and what is lit with it
 	tally           // the run's count: asked, right, streak
 	listening       // the listen mode: shapes played, no questions
-	kindState       // what single kinds of exercise keep for themselves
 	modeRuns        // the game with lives, and Vekeprøve
 	rewards         // the bonus round, and the score's motion
+
+	// bandCanvas is where the band over the hidden notes lies, on the
+	// canvas, and bandL and bandR its edges as drawn, sliding to fit what
+	// it covers (staffband.go)
+	bandCanvas   rl.Rectangle
+	bandL, bandR float32
+
+	piano piano3D // the keys, and what lights them (piano3d.go)
 }
 
 // exerciseSetup is what the exercise is set to run: chosen on a menu
@@ -197,17 +204,6 @@ type tally struct {
 type listening struct {
 	paused   bool
 	listenAt float64 // when the next shape starts
-}
-
-// kindState is what single kinds of exercise keep for their own drawing:
-// the band over hidden notes, and the 3D piano.
-type kindState struct {
-	// bandCanvas: where the band over the hidden notes lies, on the
-	// canvas (staff.go)
-	bandCanvas   rl.Rectangle
-	bandL, bandR float32 // its edges as drawn, sliding to fit what it covers
-
-	piano piano3D // the 3D piano on a phone
 }
 
 // modeRuns is the state of the two modes with a run of their own:
