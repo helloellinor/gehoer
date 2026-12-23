@@ -51,25 +51,19 @@ var blackKeys = []struct {
 const BlackHalf = 0.29 // half the width of a black key
 
 // Whites is how many white keys the piano has with n octaves: upright
-// one, lying down two, which hold every question as it is.
-func Whites(n int) int { return 7*n + TopC(n) }
+// one, lying down two, which hold every question as it is. The c above the
+// octaves is not there: upright it was confusing (2026-12-12).
+func Whites(n int) int { return 7 * n }
 
 // CaseWide is how wide the case is: as the white keys.
 func CaseWide(n int) float32 { return float32(Whites(n)) }
 
-// TopC is 1 when the piano has the c above its octaves. None has now:
-// upright, the extra c was confusing (2026-12-12).
-func TopC(n int) int { return 0 }
-
 // KeysFor builds the keys of one or two octaves, white keys first.
 func KeysFor(octaves int) []Key {
 	var keys []Key
-	for o := 0; o < octaves+TopC(octaves); o++ {
+	for o := 0; o < octaves; o++ {
 		x := float32(7 * o)
 		for i, p := range []int{0, 2, 4, 5, 7, 9, 11} {
-			if o == octaves && p > 0 {
-				break // the c above the octave alone
-			}
 			k := Key{
 				Pitch: 12*o + p,
 				X0:    x + float32(i) + KeyGap,
@@ -78,12 +72,6 @@ func KeysFor(octaves int) []Key {
 				Z0: -KeyLen, Z1: 0,
 			}
 			k.BX0, k.BX1 = k.X0, k.X1
-			if o == octaves {
-				// the c on top, as a keyboard ends: whole, no black key
-				// beside it and no notch for one
-				keys = append(keys, k)
-				continue
-			}
 			for _, b := range blackKeys {
 				// a notch where the black key reaches in
 				l := x + b.at - BlackHalf
@@ -427,12 +415,10 @@ func NameAt(k Key, tex rl.RenderTexture2D) (cz, w, h float32) {
 // PressName presses the name into the top of key k, near its front where a
 // finger rests: the letters a shade darker than the key, with a dark lip
 // along their far edges and a light one along their near edges, as cut in.
-func PressName(k Key, tex rl.RenderTexture2D, top rl.Color, in, depth float32) {
+func PressName(k Key, tex rl.RenderTexture2D, top rl.Color, depth float32) {
 	cz, w, h := NameAt(k, tex)
-	h *= 0.7 + 0.3*in // it settles in as it comes
-	w *= 0.7 + 0.3*in
 	c := onLightKey(top)
-	PressAt(k, tex, cz, w, h, c.light, c.dark, c.ink, in, depth)
+	PressAt(k, tex, cz, w, h, c.light, c.dark, c.ink, depth)
 }
 
 // nameColors are the colours a name is pressed into a key's top with.
@@ -485,9 +471,9 @@ func PressLabel(k Key, tex, filled rl.RenderTexture2D, top rl.Color,
 	depth float32) {
 	cz, w, h := NameAt(k, tex)
 	c := onKey(top)
-	PressAt(k, tex, cz, w, h, c.light, c.dark, c.ink, 1, depth)
+	PressAt(k, tex, cz, w, h, c.light, c.dark, c.ink, depth)
 	if filled.ID != 0 {
-		PressAt(k, filled, cz, w, h, c.light, c.dark, c.typed, 1, depth)
+		PressAt(k, filled, cz, w, h, c.light, c.dark, c.typed, depth)
 	}
 }
 
@@ -517,7 +503,7 @@ func PressStack(k Key, letters []rl.RenderTexture2D, typed int,
 		if j < typed {
 			ink = c.typed
 		}
-		PressAt(k, t, z, w, h, c.light, c.dark, ink, 1, depth)
+		PressAt(k, t, z, w, h, c.light, c.dark, ink, depth)
 		z -= line
 	}
 }
@@ -526,7 +512,7 @@ func PressStack(k Key, letters []rl.RenderTexture2D, typed int,
 // centred at cz: a light lip along its near edges, a dark one along its
 // far edges, and the letters themselves in ink.
 func PressAt(k Key, tex rl.RenderTexture2D, cz, w, h float32,
-	light, dark, ink rl.Color, in, depth float32) {
+	light, dark, ink rl.Color, depth float32) {
 	// a key that is down tips about its far end, as in BevelBox: the
 	// letters lie on its top and go down with it
 	drop := func(z float32) float32 {
@@ -539,7 +525,7 @@ func PressAt(k Key, tex rl.RenderTexture2D, cz, w, h float32,
 	y += 0.002
 	cx := (k.X0 + k.X1) / 2
 	quad := func(dz float32, c rl.Color) {
-		rl.Color4ub(c.R, c.G, c.B, uint8(float32(c.A)*in))
+		rl.Color4ub(c.R, c.G, c.B, c.A)
 		x0, x1, z0, z1 := cx-w/2, cx+w/2, cz-h/2+dz, cz+h/2+dz
 		// a render texture is upside down: its top row is at v = 1
 		rl.TexCoord2f(0, 1)

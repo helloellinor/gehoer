@@ -50,20 +50,6 @@ func (k *core) noteNames(t gamut.Tone) []string {
 	return k.Tongue.NoteNames(t.Diatonic, t.Accidental)
 }
 
-// PreviewBonus opens free practice with the first question answered right, so
-// the bonus question shows. For checking the layout without playing.
-func (g *Game) PreviewBonus() {
-	g.startLesson(-1, 0)
-	g.unlockAt = 0
-	g.answer(g.q.Choice)
-}
-
-// PreviewWrongKey plays a wrong key in the bonus round.
-func (g *Game) PreviewWrongKey() {
-	g.pianoTap((g.hiddenTone().Midi+1)%12, look.Seconds())
-	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
-}
-
 // hiddenTone is the tone the bonus round asks for.
 func (g *Game) hiddenTone() gamut.Tone {
 	t, _ := g.asks.Hidden(g.round(), &g.q)
