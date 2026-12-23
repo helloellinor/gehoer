@@ -26,8 +26,6 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice; the baked pictures
                     (assets/baked, made by bake-assets.sh, not in git)
-    external/smufl  the music font standard's metadata (a submodule),
-                    no longer read
     fastlane/       the store listing for Android
     files*.go       the files built into the program on Android
 
@@ -277,7 +275,9 @@ tools in cmd/ only.
                            It imports nothing of game.
     internal/menus         the home screen and the pages behind it,
                            drawn; where they lead stays in game
-                           (screens.go):
+                           (screens.go). A page with something to
+                           tell has a Preview: made-up progress for
+                           cmd/preview to show:
                            frame.go     the room for a page of charts
                            home.go      the home screen (Home): the
                                         name on its staff, the chip

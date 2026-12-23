@@ -65,7 +65,17 @@ func Unpacked() []string {
 }
 
 // ClipOf makes a clip of 16 bit mono samples.
-func ClipOf(pcm []byte) *Clip { return clipOf(waveOf(pcm)) }
+func ClipOf(pcm []byte) *Clip {
+	if madeOf != nil {
+		madeOf(pcm)
+	}
+	return clipOf(waveOf(pcm))
+}
+
+// madeOf is shown the samples of every clip made in code, for the test
+// that pins them (pinned_test.go); nil in the game. A Clip keeps none of
+// them: raylib has them.
+var madeOf func(pcm []byte)
 
 func clipOf(w rl.Wave) *Clip {
 	defer rl.UnloadWave(w)

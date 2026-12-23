@@ -16,9 +16,9 @@ var black = rl.Color{A: 255}
 
 // drawnLine is a line as the engraver asked for it.
 type drawnLine struct {
-	from, to Vector2
+	from, to rl.Vector2
 	thick    float32
-	colour   Color
+	colour   rl.Color
 }
 
 // drawnGlyph is a glyph as the engraver asked for it, with the y of its
@@ -27,7 +27,7 @@ type drawnGlyph struct {
 	r           rune
 	x, baseline float32
 	size        float32 // raylib's: the height of the font's line
-	colour      Color
+	colour      rl.Color
 }
 
 // recorder is a Renderer that draws nothing and notes what it was asked
@@ -38,13 +38,13 @@ type recorder struct {
 	glyphs   []drawnGlyph
 }
 
-func (r *recorder) DrawLine(a, b Vector2, thick float32,
-	c Color) {
+func (r *recorder) DrawLine(a, b rl.Vector2, thick float32,
+	c rl.Color) {
 	r.lines = append(r.lines, drawnLine{a, b, thick, c})
 }
 
-func (r *recorder) DrawGlyph(_ rl.Font, g rune, at Vector2,
-	size float32, c Color) {
+func (r *recorder) DrawGlyph(_ rl.Font, g rune, at rl.Vector2,
+	size float32, c rl.Color) {
 	// raylib is given the top of the line; the baseline is its middle
 	r.glyphs = append(r.glyphs,
 		drawnGlyph{g, at.X, at.Y + size/2, size, c})
@@ -286,8 +286,8 @@ func TestStaffLines(t *testing.T) {
 		t.Fatalf("%d lines, want 5", len(lines))
 	}
 	for i, y := range []float32{100, 80, 60, 40, 20} {
-		from := Vector2{X: 10, Y: y}
-		to := Vector2{X: 310, Y: y}
+		from := rl.Vector2{X: 10, Y: y}
+		to := rl.Vector2{X: 310, Y: y}
 		if l := lines[i]; l.from != from || l.to != to {
 			t.Errorf("line %d: %v to %v, want %v to %v",
 				i, l.from, l.to, from, to)
@@ -359,7 +359,7 @@ func TestNoteInItsColour(t *testing.T) {
 		e.Ledgers(b, "noteheadBlack", 50, bottom, -4, true, c)
 		e.Head(b, "noteheadBlack", 50, bottom, -4, "sharp", 0, c)
 	})
-	want := Color{R: 1, G: 2, B: 3, A: 4}
+	want := rl.Color{R: 1, G: 2, B: 3, A: 4}
 	if len(r.lines) != 3 || len(r.glyphs) != 2 {
 		t.Fatalf("%d lines and %d glyphs, want 3 and 2",
 			len(r.lines), len(r.glyphs))
