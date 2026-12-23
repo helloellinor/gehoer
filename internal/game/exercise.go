@@ -34,8 +34,7 @@ func (g *Game) skipOn() {
 	// is left unsaid: it goes with the notes, as its text does
 	g.Voice.CancelTimed()
 	g.Voice.Hush()
-	g.StopTones()
-	g.compare = nil
+	g.stopPlaying()
 	// what was said of this question goes with its notes
 	g.stage.Fade(look.Seconds())
 	g.next()
@@ -248,7 +247,7 @@ func (g *Game) answerKeys() {
 		if !known {
 			continue
 		}
-		keyHeard = true
+		keyTaken()
 		g.answer(choice)
 		if k.char != 't' { // the tritone has one size
 			g.minorPending = false
@@ -314,8 +313,7 @@ func (g *Game) replayQuestion() {
 		g.startCompare() // the difference again, as often asked
 	case g.answered:
 		// once answered, it is named as it sounds
-		g.StopTones()
-		g.compare = nil
+		g.stopPlaying()
 		g.Voice.CancelTimed()
 		g.q.Way = nil
 		g.asks.Again(g.host(), g.round(), &g.q)

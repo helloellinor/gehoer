@@ -27,9 +27,15 @@ func (g *Game) queueQuestion(at float64) {
 }
 
 func (g *Game) play() {
+	g.stopPlaying()
+	g.queueQuestion(look.Seconds())
+}
+
+// stopPlaying stops the tones, those still to come with them, and the
+// difference after a wrong answer if it is being played.
+func (g *Game) stopPlaying() {
 	g.StopTones()
 	g.compare = nil
-	g.queueQuestion(look.Seconds())
 }
 
 // startCompare plays the right answer and the one that was given, each

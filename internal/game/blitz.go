@@ -131,8 +131,7 @@ func (g *Game) blitzWrong(now float64) {
 func (g *Game) timeOut(now float64) {
 	g.answered = true
 	g.chosen = -1 // no answer, which is never the right one
-	g.total++
-	g.results = append(g.results, false)
+	g.count(false)
 	g.onWrong(g.streak, now, "Kjapp deg!") // too slow, not wrong
 	g.streak = 0
 	g.blitzWrong(now)
