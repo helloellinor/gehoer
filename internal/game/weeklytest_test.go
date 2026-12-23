@@ -81,7 +81,7 @@ func weeklyTestTaken() string {
 			return "Neste passed a question over"
 		}
 		g.unlockAt = 0
-		c := g.q.choice
+		c := g.q.Choice
 		if i == 2 {
 			c = (c + 1) % 3 // the last one wrong
 		}

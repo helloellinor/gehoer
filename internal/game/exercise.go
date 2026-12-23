@@ -4,29 +4,25 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// digitKeys maps a digit key to the interval it names: the index of the
-// minor (vesle) and of the major (store) or perfect interval.
-var digitKeys = []struct {
-	key          int32
-	minor, major int
+// typedKeys are the keys some kind of question can be answered with, and
+// what each types, in the order they are read.
+var typedKeys = [...]struct {
+	key  int32
+	char rune
 }{
-	{rl.KeyTwo, drill.Min2, drill.Maj2},
-	{rl.KeyThree, drill.Min3, drill.Maj3},
-	{rl.KeyFour, drill.Perf4, drill.Perf4},
-	{rl.KeyFive, drill.Perf5, drill.Perf5},
-	{rl.KeySix, drill.Min6, drill.Maj6},
-	{rl.KeySeven, drill.Min7, drill.Maj7},
-	{rl.KeyEight, drill.Octave, drill.Octave},
-}
-
-var numberKeys = []int32{
-	rl.KeyOne, rl.KeyTwo, rl.KeyThree, rl.KeyFour, rl.KeyFive,
-	rl.KeySix, rl.KeySeven, rl.KeyEight, rl.KeyNine, rl.KeyZero,
+	{rl.KeyT, 't'},
+	{rl.KeyOne, '1'}, {rl.KeyTwo, '2'}, {rl.KeyThree, '3'},
+	{rl.KeyFour, '4'}, {rl.KeyFive, '5'}, {rl.KeySix, '6'},
+	{rl.KeySeven, '7'}, {rl.KeyEight, '8'}, {rl.KeyNine, '9'},
+	{rl.KeyZero, '0'},
+	{rl.KeyC, 'c'}, {rl.KeyD, 'd'}, {rl.KeyE, 'e'}, {rl.KeyF, 'f'},
+	{rl.KeyG, 'g'}, {rl.KeyA, 'a'}, {rl.KeyH, 'h'}, {rl.KeyB, 'b'},
 }
 
 func enter() bool {
@@ -171,7 +167,7 @@ func (g *Game) updateListen(now float64) {
 	replay, next, _ := g.controlButtons()
 	for i, b := range g.buttons {
 		if control.Pressed(b) {
-			g.showShape(i, g.q.tones[0].Diatonic)
+			g.showShape(i, g.q.Tones[0].Diatonic)
 		}
 	}
 	if keyHit(rl.KeySpace) || control.Pressed(replay) {
@@ -237,71 +233,32 @@ func (g *Game) pressChoiceButtons(now float64) {
 	}
 }
 
-// answerKeys reads an answer typed on the keyboard, in the way
-// that fits the kind of question.
+// answerKeys reads an answer typed on the keyboard. What a key stands for
+// the kind of question says; one that means nothing to it is left for
+// Basso (keyThwock). V before a number asks for the small interval, S goes
+// back to the large.
 func (g *Game) answerKeys() {
-	switch g.kind {
-	case drill.KindInterval:
-		g.answerIntervalKey()
-	case drill.KindDegree:
-		g.answerDegreeKey()
-	default:
-		g.answerChoiceKey()
-	}
-}
-
-// answerIntervalKey answers an interval by its name: 6 is stor sekst,
-// V then 6 is vesle sekst, S goes back to stor, T is tritonus.
-func (g *Game) answerIntervalKey() {
-	if keyHit(rl.KeyV) {
-		g.minorPending = !g.minorPending
-	}
-	if keyHit(rl.KeyS) {
-		g.minorPending = false
-	}
-	if keyHit(rl.KeyT) {
-		g.answerShape(drill.Tritone)
-	}
-	for _, d := range digitKeys {
-		if keyHit(d.key) {
-			if g.minorPending {
-				g.answerShape(d.minor)
-			} else {
-				g.answerShape(d.major)
-			}
+	if g.traits.Sizes {
+		if keyHit(rl.KeyV) {
+			g.minorPending = !g.minorPending
+		}
+		if keyHit(rl.KeyS) {
 			g.minorPending = false
 		}
 	}
-}
-
-// answerDegreeKey answers a scale degree by its number (1 the tonic,
-// 5 the dominant) or by the letter of its note.
-func (g *Game) answerDegreeKey() {
-	for d, k := range numberKeys[:7] {
-		if keyHit(k) {
-			g.answerShape(d)
+	for _, k := range typedKeys {
+		if !rl.IsKeyPressed(k.key) {
+			continue
 		}
-	}
-	// a major key has each letter once, so the letter alone tells the
-	// degree (b is h, flat, as in f major)
-	for i, k := range letterKeys {
-		if keyHit(k) {
-			g.answerLetter(i)
+		choice, known := g.asks.Answer(g.round(), &g.q,
+			quiz.Input{Key: k.char, Small: g.minorPending})
+		if !known {
+			continue
 		}
-	}
-	if keyHit(rl.KeyB) {
-		g.answerLetter(6)
-	}
-}
-
-// answerChoiceKey answers every other kind: number key n presses
-// answer button n, if that button is free.
-func (g *Game) answerChoiceKey() {
-	for i, k := range numberKeys {
-		// a number with no button left free: Basso
-		free := i < len(g.enabled) && g.enabled[i]
-		if free && keyHit(k) {
-			g.answer(i)
+		keyHeard = true
+		g.answer(choice)
+		if k.char != 't' { // the tritone has one size
+			g.minorPending = false
 		}
 	}
 }
@@ -362,25 +319,13 @@ func (g *Game) replayQuestion() {
 	switch {
 	case g.missed() && !g.lesson.Written():
 		g.startCompare() // the difference again, as often asked
-	case g.answered && g.circle():
-		// the two cadences again, the key named after them
-		g.play()
-		g.Voice.CancelTimed()
-		at := look.Seconds() + 0.15 + circleLen + chordGap
-		g.nameCircle(at, look.Right)
-	case g.answered && g.traits.WayHome:
-		// once answered, the tone goes home again, named
+	case g.answered:
+		// once answered, it is named as it sounds
 		g.StopTones()
+		g.compare = nil
 		g.Voice.CancelTimed()
-		g.wayNotes = nil
-		g.resolveDegree(g.q.tones[1], look.Seconds()+0.15, look.Right)
-	case g.answered && g.q.choice >= 0:
-		// once answered, it is named as it plays, a word to a tone
-		g.play()
-		g.Voice.CancelTimed()
-		name := g.shapeOf(g.q.choice).Name
-		g.nameAsPlayed(name, g.q.tones, look.Seconds()+0.15, look.Right,
-			false)
+		g.q.Way = nil
+		g.asks.Again(g.host(), g.round(), &g.q)
 	default:
 		g.play()
 	}
