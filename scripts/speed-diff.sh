@@ -42,7 +42,13 @@ below() {
 		(below "$p")
 	done
 }
+# COMPARED is set once there is an answer. Before that, a command that
+# fails ends this through set -e, often with 1, which would read as
+# "something is slower": cleanup makes it 2
+COMPARED=
 cleanup() {
+	status=$?
+	[ $status != 1 ] || [ -n "$COMPARED" ] || status=2
 	trap - EXIT
 	trap '' INT TERM HUP # let the cleaning up finish
 	cd "$ROOT"           # out of the worktree about to go
@@ -56,6 +62,7 @@ cleanup() {
 	fi
 	[ ! -e "$WT" ] || git worktree remove --force "$WT" || true
 	rm -rf "$TMP"
+	exit $status
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -112,4 +119,5 @@ cd "$ROOT"
 run go build -o "$TMP/devtools" ./cmd/devtools || exit 2
 s=0
 run "$TMP/devtools" -iphone8 -against "$WT/$PAGE" "$PAGE" || s=$?
+COMPARED=1
 exit $s

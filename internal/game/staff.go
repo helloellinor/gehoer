@@ -51,7 +51,7 @@ func (g *Game) drawStaff() {
 		clef = "fClef"
 	}
 	width, area := g.staffRoom()
-	staff := e.Staff(buf, clef, width, g.staffIn(area), nil)
+	staff := e.BeginStaff(buf, clef, width, g.staffIn(area), nil)
 	defer staff.End()
 	if g.traits.Signature {
 		// the key's signature after the clef (fifthssignature.go)

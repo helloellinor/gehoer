@@ -15,19 +15,30 @@ type List struct {
 	key string
 	off float32 // how far the list is pushed up
 	// vel is how fast it runs on after the finger let go, per frame
-	vel      float32
-	down     bool
-	moved    bool
-	startY   float32
-	startOff float32
-	last     rl.Vector2
-	tap      rl.Vector2
-	tapped   bool
-	area     rl.Rectangle // where the list is shown
+	vel float32
+
+	down  bool // a finger that came down on the list is still down
+	moved bool // that finger, or the last one, dragged the list
+	// where the finger came down, and what off was then
+	startY, startOff float32
+	last             rl.Vector2 // where the finger was last frame
+
+	tapped bool       // the list was tapped this frame,
+	tap    rl.Vector2 // and where
+
+	area rl.Rectangle // where the list is shown
 }
 
-// dragSlop is how far the finger may move and still tap.
-const dragSlop = 14
+const (
+	// dragSlop is how far the finger may move and still tap.
+	dragSlop = 14
+	// glide is how much of its speed a list let go keeps each frame.
+	glide = 0.94
+	// slowest is the speed a gliding list stops at.
+	slowest = 0.2
+	// wheelStep is how far one notch of the mouse wheel moves the list.
+	wheelStep = 40
+)
 
 // Off is how far the list is pushed up.
 func (l *List) Off() float32 { return l.off }
@@ -82,13 +93,13 @@ func (l *List) Update(key string, content float32, area rl.Rectangle) {
 		}
 	default:
 		l.off += l.vel
-		l.vel *= 0.94
-		if abs32(l.vel) < 0.2 {
+		l.vel *= glide
+		if abs32(l.vel) < slowest {
 			l.vel = 0
 		}
 	}
 	if w := rl.GetMouseWheelMove(); w != 0 {
-		l.off -= w * 40
+		l.off -= w * wheelStep
 	}
 	l.off = min(max(l.off, 0), limit)
 	if l.off == 0 || l.off == limit {
@@ -96,8 +107,8 @@ func (l *List) Update(key string, content float32, area rl.Rectangle) {
 	}
 }
 
-// Scrolling reports whether the finger is dragging the list: no row
-// shows pressed then.
+// Scrolling reports whether the finger drags the list, or did until it
+// let go: no row shows pressed then. The next finger down ends it.
 func (l *List) Scrolling() bool { return l.moved }
 
 // Chosen reports whether b was tapped: on a scrolling list when the
