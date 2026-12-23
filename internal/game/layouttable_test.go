@@ -85,9 +85,6 @@ func TestLayoutTable(t *testing.T) {
 	if d := tableDiff(string(want), tableMade); d != "" {
 		t.Errorf("parts stand elsewhere than %s says "+
 			"(- the file, + now):\n%s", tableFile(), d)
-		for _, line := range strings.Split(tableMade, "\n") {
-			fmt.Println("GOLDEN|" + line)
-		}
 	}
 }
 
