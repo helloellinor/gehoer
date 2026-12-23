@@ -218,7 +218,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 		clef = "fClef"
 	}
 	e, buf := g.Engraver, g.Buffer
-	staff := e.Staff(buf, clef, width, g.staffIn(area), gold)
+	staff := e.BeginStaff(buf, clef, width, g.staffIn(area), gold)
 	defer staff.End()
 	if g.step.shown {
 		// the half steps are gaps, not lines: a gold strip from the
