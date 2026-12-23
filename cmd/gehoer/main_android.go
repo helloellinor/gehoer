@@ -32,7 +32,8 @@ static int insets(int *corner, int *gesture, int *cut) {
 	JNIEnv *env;
 	int attached = 0;
 	if ((*a->vm)->GetEnv(a->vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
-		if ((*a->vm)->AttachCurrentThread(a->vm, &env, NULL) != JNI_OK) return 0;
+		if ((*a->vm)->AttachCurrentThread(a->vm, &env, NULL) != JNI_OK)
+			return 0;
 		attached = 1;
 	}
 	// what is fetched below is let go again by PopLocalFrame: a thread
@@ -43,11 +44,18 @@ static int insets(int *corner, int *gesture, int *cut) {
 		return 0;
 	}
 	jobject win = (*env)->CallObjectMethod(env, a->clazz,
-		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, a->clazz), "getWindow", "()Landroid/view/Window;"));
+		(*env)->GetMethodID(env,
+			(*env)->GetObjectClass(env, a->clazz),
+			"getWindow", "()Landroid/view/Window;"));
 	jobject decor = win ? (*env)->CallObjectMethod(env, win,
-		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, win), "getDecorView", "()Landroid/view/View;")) : NULL;
+		(*env)->GetMethodID(env,
+			(*env)->GetObjectClass(env, win),
+			"getDecorView", "()Landroid/view/View;")) : NULL;
 	jobject ins = decor ? (*env)->CallObjectMethod(env, decor,
-		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, decor), "getRootWindowInsets", "()Landroid/view/WindowInsets;")) : NULL;
+		(*env)->GetMethodID(env,
+			(*env)->GetObjectClass(env, decor),
+			"getRootWindowInsets",
+			"()Landroid/view/WindowInsets;")) : NULL;
 	if (ins) {
 		jclass ic = (*env)->GetObjectClass(env, ins);
 		// from Android 12: Android 11, the oldest we take, has no such
@@ -62,37 +70,77 @@ static int insets(int *corner, int *gesture, int *cut) {
 		const int bottomLeft = 3; // as RoundedCorner has it
 		if (gc) rc = (*env)->CallObjectMethod(env, ins, gc,
 			bottomLeft);
-		if (rc) *corner = (*env)->CallIntMethod(env, rc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, rc), "getRadius", "()I"));
-		jclass tc = (*env)->FindClass(env, "android/view/WindowInsets$Type");
-		jint type = tc ? (*env)->CallStaticIntMethod(env, tc, (*env)->GetStaticMethodID(env, tc, "mandatorySystemGestures", "()I")) : 0;
-		jobject in = type ? (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getInsets", "(I)Landroid/graphics/Insets;"), type) : NULL;
-		if (in) *gesture = (*env)->GetIntField(env, in, (*env)->GetFieldID(env, (*env)->GetObjectClass(env, in), "bottom", "I"));
+		if (rc) *corner = (*env)->CallIntMethod(env, rc,
+			(*env)->GetMethodID(env,
+				(*env)->GetObjectClass(env, rc),
+				"getRadius", "()I"));
+		jclass tc = (*env)->FindClass(env,
+			"android/view/WindowInsets$Type");
+		jint type = tc ? (*env)->CallStaticIntMethod(env, tc,
+			(*env)->GetStaticMethodID(env, tc,
+				"mandatorySystemGestures", "()I")) : 0;
+		jobject in = type ? (*env)->CallObjectMethod(env, ins,
+			(*env)->GetMethodID(env, ic,
+				"getInsets", "(I)Landroid/graphics/Insets;"),
+			type) : NULL;
+		if (in) *gesture = (*env)->GetIntField(env, in,
+			(*env)->GetFieldID(env,
+				(*env)->GetObjectClass(env, in),
+				"bottom", "I"));
 		// the camera hole: the bounds of the cutout's own shape. The bounding
 		// rectangles are not to be trusted: a Nothing phone gives the left
 		// half of its round hole (454-540 for a hole round 540).
-		jobject dc = (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getDisplayCutout", "()Landroid/view/DisplayCutout;"));
+		jobject dc = (*env)->CallObjectMethod(env, ins,
+			(*env)->GetMethodID(env, ic, "getDisplayCutout",
+				"()Landroid/view/DisplayCutout;"));
 		jobject path = NULL;
 		if (dc) {
-			jmethodID gp = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, dc), "getCutoutPath", "()Landroid/graphics/Path;");
-			if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); gp = NULL; }
+			jmethodID gp = (*env)->GetMethodID(env,
+				(*env)->GetObjectClass(env, dc),
+				"getCutoutPath", "()Landroid/graphics/Path;");
+			if ((*env)->ExceptionCheck(env)) {
+				(*env)->ExceptionClear(env);
+				gp = NULL;
+			}
 			if (gp) path = (*env)->CallObjectMethod(env, dc, gp);
 		}
 		if (path) {
-			jclass rfc = (*env)->FindClass(env, "android/graphics/RectF");
-			jobject rf = (*env)->NewObject(env, rfc, (*env)->GetMethodID(env, rfc, "<init>", "()V"));
-			(*env)->CallVoidMethod(env, path, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, path), "computeBounds", "(Landroid/graphics/RectF;Z)V"), rf, JNI_TRUE);
+			jclass rfc = (*env)->FindClass(env,
+				"android/graphics/RectF");
+			jobject rf = (*env)->NewObject(env, rfc,
+				(*env)->GetMethodID(env, rfc, "<init>", "()V"));
+			(*env)->CallVoidMethod(env, path,
+				(*env)->GetMethodID(env,
+					(*env)->GetObjectClass(env, path),
+					"computeBounds",
+					"(Landroid/graphics/RectF;Z)V"),
+				rf, JNI_TRUE);
 			const char *f[4] = {"left", "top", "right", "bottom"};
-			for (int i = 0; i < 4; i++) cut[i] = (int)((*env)->GetFloatField(env, rf, (*env)->GetFieldID(env, rfc, f[i], "F")) + 0.5f);
+			for (int i = 0; i < 4; i++)
+				cut[i] = (int)((*env)->GetFloatField(env, rf,
+					(*env)->GetFieldID(env, rfc, f[i],
+						"F")) + 0.5f);
 		}
-		jobject list = (dc && !path) ? (*env)->CallObjectMethod(env, dc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, dc), "getBoundingRects", "()Ljava/util/List;")) : NULL;
+		jobject list = (dc && !path) ? (*env)->CallObjectMethod(env, dc,
+			(*env)->GetMethodID(env,
+				(*env)->GetObjectClass(env, dc),
+				"getBoundingRects",
+				"()Ljava/util/List;")) : NULL;
 		if (list) {
 			jclass lc = (*env)->GetObjectClass(env, list);
-			jint n = (*env)->CallIntMethod(env, list, (*env)->GetMethodID(env, lc, "size", "()I"));
+			jint n = (*env)->CallIntMethod(env, list,
+				(*env)->GetMethodID(env, lc, "size", "()I"));
 			if (n > 0) {
-				jobject r = (*env)->CallObjectMethod(env, list, (*env)->GetMethodID(env, lc, "get", "(I)Ljava/lang/Object;"), 0);
+				jobject r = (*env)->CallObjectMethod(env, list,
+					(*env)->GetMethodID(env, lc, "get",
+						"(I)Ljava/lang/Object;"), 0);
 				jclass rc = (*env)->GetObjectClass(env, r);
-				const char *f[4] = {"left", "top", "right", "bottom"};
-				for (int i = 0; i < 4; i++) cut[i] = (*env)->GetIntField(env, r, (*env)->GetFieldID(env, rc, f[i], "I"));
+				const char *f[4] = {
+					"left", "top", "right", "bottom"};
+				for (int i = 0; i < 4; i++)
+					cut[i] = (*env)->GetIntField(env, r,
+						(*env)->GetFieldID(env, rc,
+							f[i], "I"));
 			}
 		}
 	}
@@ -304,8 +352,12 @@ static int32_t onInput(struct android_app *app, AInputEvent *e) {
 	if (AInputEvent_getType(e) == AINPUT_EVENT_TYPE_MOTION) {
 		int32_t a = AMotionEvent_getAction(e);
 		int32_t kind = a & AMOTION_EVENT_ACTION_MASK;
-		if ((kind == AMOTION_EVENT_ACTION_DOWN || kind == AMOTION_EVENT_ACTION_POINTER_DOWN) && tapN < MAX_TAPS) {
-			size_t i = (a & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+		if ((kind == AMOTION_EVENT_ACTION_DOWN ||
+			kind == AMOTION_EVENT_ACTION_POINTER_DOWN) &&
+			tapN < MAX_TAPS) {
+			size_t i =
+				(a & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >>
+				AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
 			tapX[tapN] = AMotionEvent_getX(e, i);
 			tapY[tapN] = AMotionEvent_getY(e, i);
 			tapN++;
@@ -524,6 +576,9 @@ func readInsets() {
 	insetsRead = C.insets(&corner, &gesture, &cut[0]) != 0
 	insetsFor, insetsAt = [2]C.int{lastW, lastH}, time.Now()
 	if was != [6]C.int{lastW, lastH, corner, gesture, cut[0], cut[1]} {
-		rl.TraceLog(rl.LogInfo, "GEHOER: window %dx%d, corner %d, gesture strip %d, camera %d,%d-%d,%d", int(lastW), int(lastH), int(corner), int(gesture), int(cut[0]), int(cut[1]), int(cut[2]), int(cut[3]))
+		rl.TraceLog(rl.LogInfo, "GEHOER: window %dx%d, corner %d, "+
+			"gesture strip %d, camera %d,%d-%d,%d",
+			int(lastW), int(lastH), int(corner), int(gesture),
+			int(cut[0]), int(cut[1]), int(cut[2]), int(cut[3]))
 	}
 }
