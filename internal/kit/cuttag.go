@@ -12,6 +12,12 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// Stage is what the tag after the name says: how far the game has come.
+// The home screen (menus/beta.go) and the app's loading picture
+// (internal/splash) read it here; the web page's loading picture has it
+// once more (STAGE in web/loading.js), and a test keeps the two alike.
+const Stage = "alfa"
+
 // DrawCutTag draws a bubble of satin metal in r with word, in size, struck
 // down into it (material.Metal). Its edge is rounded off over 0.35 of a
 // staff space and smoothed over 0.05 of one, as the name's clef is
