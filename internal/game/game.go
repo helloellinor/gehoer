@@ -166,6 +166,8 @@ type timeline struct {
 	// in turn
 	compare    []segment
 	compareEnd float64
+
+	frameAt float64 // the last frame, to know a long absence (comeBack)
 }
 
 // tally is the count of the run: how many asked and right, the streak,
@@ -426,6 +428,7 @@ func (g *Game) Update() {
 	defer g.Progress.EndBatch()
 	thwocked = false  // a new frame: the next press may sound
 	defer keyThwock() // a key down sounds: thwock if taken, else Basso
+	g.comeBack()      // the player may have been away (comeback.go)
 	readBack()
 	defer g.offerBack()
 	if platform.ReviewAsked != nil && platform.ReviewAsked() &&
