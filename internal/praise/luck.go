@@ -8,7 +8,7 @@ type Luck int
 const (
 	NoLuck  Luck = iota
 	Double       // ×2, «Flott!»
-	Triple       // ×3, «Knallbra!»
+	Triple       // ×3, «Knallbra!», in turn with «Trippel!» (TripleWord)
 	Five         // ×5, «Rått!»
 	Jackpot      // ×10, «Jackpot!»
 )

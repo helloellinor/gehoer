@@ -15,52 +15,27 @@ import (
 //     line at the horizon, and a light box up to the left (the studio's light).
 //  3. Towards the edge, where the surface turns away, every metal mirrors
 //     white (Fresnel).
-//  4. Roughness blurs the mirror image; brushing draws it out across the
-//     strokes.
+//  4. Roughness blurs the mirror image.
 //
 // Last the light is pressed into the screen's range (a film curve), so
 // the strongest light glows and does not go flat white.
 
-// Metals is the reflectance head-on (F0) of each metal, in linear light.
-// The first are measured values; the coloured ones are anodised aluminium.
+// Metals is the reflectance head-on (F0) of each metal, in linear light:
+// measured values.
 var Metals = map[string][3]float64{
-	"gold":      {1.00, 0.71, 0.29},
-	"silver":    {0.97, 0.96, 0.92},
-	"copper":    {0.95, 0.64, 0.54},
-	"bronze":    {0.80, 0.50, 0.27},
-	"brass":     {0.91, 0.78, 0.42},
-	"rosegold":  {0.96, 0.66, 0.60},
-	"steel":     {0.56, 0.57, 0.58},
-	"titanium":  {0.54, 0.50, 0.45},
-	"black":     {0.14, 0.15, 0.17},
-	"blue":      {0.10, 0.34, 0.90},
-	"red":       {0.88, 0.10, 0.13},
-	"green":     {0.10, 0.62, 0.30},
-	"violet":    {0.46, 0.22, 0.88},
-	"turquoise": {0.08, 0.66, 0.70},
-	"orange":    {0.98, 0.42, 0.08},
-	"pink":      {0.95, 0.30, 0.55},
-	"aluminium": {0.91, 0.92, 0.92},
+	"gold":   {1.00, 0.71, 0.29},
+	"silver": {0.97, 0.96, 0.92},
+	"bronze": {0.80, 0.50, 0.27},
+	"steel":  {0.56, 0.57, 0.58},
 }
 
-// Finish is how the metal is ground.
-type Finish int
-
-const (
-	Polished Finish = iota // a clear mirror
-	Satin                  // matt: a blurred mirror image
-	Brushed                // brushed across: strokes, the light drawn out
-)
-
-// MetalParams steers the metal. The shape (Profile, Depth, Height,
-// Smoothing, Oversample) is the same as for the cushion.
+// MetalParams steers the metal. The shape (Depth, Height, Smoothing,
+// Oversample) is the same as for the cushion.
 type MetalParams struct {
 	Params
 	F0 [3]float64 // the reflectance head-on, linear
 	// Roughness, from 0 (a mirror) to 1 (fully matt).
 	Roughness float64
-	// Brushing is how strongly the metal is brushed across (0: not).
-	Brushing float64
 	// Camera is how far the eye is from the surface, in longest sides of the
 	// picture. A near eye sees each point from its own angle, so even a flat
 	// top mirrors a gradient and not one colour. 0: infinitely far.
@@ -117,31 +92,26 @@ func (m MetalParams) embossInto(f *field) {
 // Button:     a flat top, the edge rounded off as a quarter circle
 // Hemisphere: round all the way in (a disc becomes a hemisphere)
 func (m MetalParams) Button() MetalParams {
-	m.Profile, m.Depth, m.Height = Sphere, 0.24, 1
+	m.Depth, m.Height = 0.24, 1
 	return m
 }
 
 func (m MetalParams) Hemisphere() MetalParams {
-	m.Profile, m.Depth, m.Height = Sphere, 1, 1
+	m.Depth, m.Height = 1, 1
 	return m
 }
 
-// MetalDefault is the metal named name (see Metals) with the finish o,
-// as a Button. An unknown name: ok is false.
-func MetalDefault(name string, o Finish) (m MetalParams, ok bool) {
+// MetalDefault is the metal named name (see Metals), in satin, as a
+// Button. The game's own is rougher (SatinMetal). An unknown name: ok is
+// false.
+func MetalDefault(name string) (m MetalParams, ok bool) {
 	m.F0, ok = Metals[name]
 	m.Params = Default()
 	m = m.Button()
 	m.Camera, m.Exposure = 2.2, 1
-	m.Smoothing = 0.6 // smooths the steps of the distance, so the ball is even
-	switch o {
-	case Polished:
-		m.Roughness = 0.04
-	case Satin:
-		m.Roughness = 0.38
-	case Brushed:
-		m.Roughness, m.Brushing = 0.16, 1
-	}
+	// smooths the steps of the distance, so the ball is even
+	m.Smoothing = 0.6
+	m.Roughness = 0.38
 	return m, ok
 }
 
@@ -149,7 +119,6 @@ func MetalDefault(name string, o Finish) (m MetalParams, ok bool) {
 func Metal(src image.Image, m MetalParams) *image.NRGBA {
 	b := src.Bounds()
 	out := image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
-	m.Hollow = false
 	f := buildFieldWith(src, m.Params, false)
 	if f == nil {
 		return out
@@ -157,22 +126,16 @@ func Metal(src image.Image, m MetalParams) *image.NRGBA {
 	if m.Emboss != nil {
 		m.embossInto(f)
 	}
-	// brushing: several samples of the room, the normal tilted up and down
-	tilt := []float64{0}
-	if m.Brushing > 0 {
-		tilt = []float64{-1, -0.72, -0.45, -0.2, 0, 0.2, 0.45, 0.72, 1}
-	}
 	for py := 0; py < f.H; py++ {
 		for px := 0; px < f.W; px++ {
-			out.SetNRGBA(px, py, m.pixel(f, px, py, tilt))
+			out.SetNRGBA(px, py, m.pixel(f, px, py))
 		}
 	}
 	return out
 }
 
 // pixel is the colour of pixel (px, py): the mean of its samples.
-func (m MetalParams) pixel(f *field, px, py int,
-	tilt []float64) color.NRGBA {
+func (m MetalParams) pixel(f *field, px, py int) color.NRGBA {
 	S := f.S
 	var sum [3]float64
 	sa := 0.0
@@ -191,7 +154,7 @@ func (m MetalParams) pixel(f *field, px, py int,
 			v = unit(float64(f.w)/2-float64(x),
 				float64(f.h)/2-float64(y), d-f.at(x, y))
 		}
-		c := m.sample(gx, gy, v, x, y, S, tilt)
+		c := m.sample(gx, gy, v)
 		shade := 1.0 // down in the embossing less light arrives
 		if f.sink != nil {
 			shade = 1 - 0.45*f.sink[y*f.w+x]
@@ -212,43 +175,31 @@ func (m MetalParams) pixel(f *field, px, py int,
 	return color.NRGBA{encode(sum[0]), encode(sum[1]), encode(sum[2]), a}
 }
 
-// sample is the light (linear) from sample (x, y), where the height rises
-// by (gx, gy). v is the direction towards the eye. The shading is the
-// usual one for metal (Cook–Torrance): the room's mirror image, and for
-// each lamp the gloss GGX gives, all tinted by Fresnel (Schlick) from F0.
-func (m MetalParams) sample(gx, gy float64, v [3]float64, x, y, S int,
-	tilt []float64) [3]float64 {
-	var sum [3]float64
-	stroke := 0.0
-	if m.Brushing > 0 { // each stroke: a thin line across
-		row := y * 2 / S
-		along := valueNoise(float64(x)/float64(S)/70, row)
-		stroke = hashNoise(row, 3)*0.6 + along*0.4 - 0.5
-	}
-	for _, t := range tilt {
-		nx, ny, nz := norm(-gx,
-			-gy+m.Brushing*(0.11*t+0.09*stroke), 1)
-		nv := math.Max(0.02, nx*v[0]+ny*v[1]+nz*v[2])
-		// the mirrored ray R: v mirrored about the normal
-		rx, ry, rz := 2*nv*nx-v[0], 2*nv*ny-v[1], 2*nv*nz-v[2]
-		e := room(rx, ry, rz, m.Roughness)
-		for _, l := range lamps { // the gloss from each lamp
-			g := ggx(nx, ny, nz, v, l.dir, nv, m.Roughness)
-			for k := range e {
-				e[k] += g * l.light[k]
-			}
-		}
-		fr := math.Pow(1-nv, 5) // Fresnel: white towards the edge
-		// in the dark the light has been mirrored several times in the metal:
-		// the colour grows deeper there (gold goes red-brown, not grey)
-		deep := 1 + 0.9*(1-smoothstep(0.15, 1.1, (e[0]+e[1]+e[2])/3))
-		for k := range sum {
-			f0 := math.Pow(m.F0[k], deep)
-			sum[k] += e[k] * (f0 + (1-f0)*fr)
+// sample is the light (linear) from where the height rises by (gx, gy). v
+// is the direction towards the eye. The shading is the usual one for metal
+// (Cook–Torrance): the room's mirror image, and for each lamp the gloss GGX
+// gives, all tinted by Fresnel (Schlick) from F0.
+func (m MetalParams) sample(gx, gy float64, v [3]float64) [3]float64 {
+	nx, ny, nz := norm(-gx, -gy, 1)
+	nv := math.Max(0.02, nx*v[0]+ny*v[1]+nz*v[2])
+	// the mirrored ray R: v mirrored about the normal
+	rx, ry, rz := 2*nv*nx-v[0], 2*nv*ny-v[1], 2*nv*nz-v[2]
+	e := room(rx, ry, rz, m.Roughness)
+	for _, l := range lamps { // the gloss from each lamp
+		g := ggx(nx, ny, nz, v, l.dir, nv, m.Roughness)
+		for k := range e {
+			e[k] += g * l.light[k]
 		}
 	}
-	k := (1 + 0.1*m.Brushing*stroke) / float64(len(tilt))
-	return [3]float64{sum[0] * k, sum[1] * k, sum[2] * k}
+	fr := math.Pow(1-nv, 5) // Fresnel: white towards the edge
+	// in the dark the light has been mirrored several times in the metal:
+	// the colour grows deeper there (gold goes red-brown, not grey)
+	deep := 1 + 0.9*(1-smoothstep(0.15, 1.1, (e[0]+e[1]+e[2])/3))
+	for k := range e {
+		f0 := math.Pow(m.F0[k], deep)
+		e[k] *= f0 + (1-f0)*fr
+	}
+	return e
 }
 
 // The light box hangs up to the left, as the cushion's light does; the
@@ -353,14 +304,6 @@ func hashNoise(a, b int) float64 {
 	n := uint32(a*374761393+b*668265263) ^ 0x5bd1e995
 	n = (n ^ n>>13) * 1274126177
 	return float64((n^n>>16)&0xffff) / 0xffff
-}
-
-// valueNoise is soft noise along u, a new series for each row.
-func valueNoise(u float64, row int) float64 {
-	i := int(math.Floor(u))
-	t := u - float64(i)
-	t = t * t * (3 - 2*t)
-	return hashNoise(i, row)*(1-t) + hashNoise(i+1, row)*t
 }
 
 // film presses linear light into 0–1 (Narkowicz's ACES approximation):

@@ -21,7 +21,7 @@ func TestKernelsAnyThreads(t *testing.T) {
 			}
 		}
 	}
-	m, _ := MetalDefault("silver", Satin)
+	m, _ := MetalDefault("silver")
 	m.Oversample, m.DepthPx, m.Smoothing = 2, 12, 3
 	was := runtime.GOMAXPROCS(1)
 	defer runtime.GOMAXPROCS(was)

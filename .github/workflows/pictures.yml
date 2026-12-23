@@ -26,6 +26,11 @@
 
 name: Pictures
 
+# what a run is called in the list, so that several at a time can be told
+# apart: "Pictures of 168"
+run-name: Pictures of ${{ inputs.head || github.event.number }}${{
+  inputs.base && format(' against {0}', inputs.base) }}
+
 on:
   workflow_dispatch:
     inputs:

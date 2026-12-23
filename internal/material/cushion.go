@@ -10,8 +10,8 @@
 //     Oversample × Oversample samples a pixel, so the edge is soft.
 //  2. Every sample inside the shape gets its distance to the edge (an
 //     exact Euclidean distance transform).
-//  3. The distance becomes height: a quarter circle (Sphere) or a sine
-//     arc (Arc) that rises from the edge and tops out Depth in. × Height.
+//  3. The distance becomes height: a quarter circle that rises from the
+//     edge and tops out Depth in. × Height.
 //  4. The normal of the height field meets one light from the top left:
 //     shade and light in the shape's own colour (Darken, Lighten), a gloss
 //     (Gloss, Sharpness), and a little light back from below (BounceLight).
@@ -19,8 +19,8 @@
 // More puff: Depth up towards 1 (the shape is then fully round where it
 // is thickest), and after that Height over 1 (steeper edges, stronger
 // shade and gloss). A narrow or angular shape (a star, a letter) gets a
-// sharp ridge along its middle when Depth reaches its thickness; for a
-// rounder one the profile is Balloon: it has no ridge.
+// sharp ridge along its middle when Depth reaches its thickness. The puffed
+// name has none: it is blown up as a balloon instead (puffpixels.go).
 package material
 
 import (
@@ -29,23 +29,6 @@ import (
 	"math"
 
 	"gehoer/internal/threads"
-)
-
-// Profile is how the height rises from the edge.
-type Profile int
-
-const (
-	Sphere Profile = iota // a quarter circle: round as a ball (the candy)
-	// Arc: a sine arc: a softer, flatter edge (the puffed name in Gehør)
-	Arc
-	// Balloon: the shape blown up like a balloon (Poisson's equation, then
-	// its square root): no ridge along the middle, however narrow and
-	// angular the shape; a disc becomes an exact hemisphere. Depth does
-	// not apply; Height does.
-	Balloon
-	// Chamfer: a straight slope from the edge up to a flat top, like a
-	// coin or a cast block. Height is the slope (1 = 45°).
-	Chamfer
 )
 
 // Params steers the cushion. Default gives the candy of Gehør.
@@ -60,8 +43,7 @@ type Params struct {
 	DepthPx float64
 	// Height multiplies the height: over 1, steeper edges, stronger light
 	// and shade.
-	Height  float64
-	Profile Profile
+	Height float64
 	// Smoothing is the radius of a soft blur of the height, in pixels of the
 	// finished picture, so the light runs evenly along thin strokes (letters).
 	Smoothing float64
@@ -76,16 +58,6 @@ type Params struct {
 	Sharpness       float64 // how small and sharp the gloss is (an exponent)
 	BounceLight     float64 // light back from below, on the lower edge
 
-	// Hollow: only a puffed rim round glass, as the empty ones in Gehør.
-	Hollow bool
-	// Edge is the width of a hollow one's rim, as a share of the thickest
-	// half-width.
-	Edge float64
-	// Night: the glass of a hollow one is dark, for the dark theme.
-	Night bool
-
-	// Color: the whole shape in one colour. Nil: each pixel keeps its own.
-	Color color.Color
 	// Oversample is how many samples there are along each side of a pixel.
 	Oversample int
 }
@@ -95,14 +67,12 @@ func Default() Params {
 	return Params{
 		Depth:       1,
 		Height:      1,
-		Profile:     Sphere,
 		LightDir:    [3]float64{-0.45, -0.6, 0.66},
 		Darken:      0.42,
 		Lighten:     0.3,
 		Gloss:       0.85,
 		Sharpness:   60,
 		BounceLight: 0.22,
-		Edge:        0.2,
 		Oversample:  4,
 	}
 }
@@ -113,7 +83,7 @@ type field struct {
 	W, H, S, w, h int
 	alpha         []float64    // each pixel's coverage
 	rgb           [][3]float64 // each pixel's colour
-	body, glass   []bool       // each sample: in the shape, in the glass
+	body          []bool       // each sample: in the shape or not
 	height        []float64    // each sample's height
 	thickness     float64      // the thickest half-width, in samples
 	sink          []float64    // metal: how deeply embossed, 0–1 (nil: not)
@@ -139,7 +109,7 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 	// 1. the shape
 	f.alpha = readCover(src, !withColor)
 	if withColor {
-		f.rgb = readColours(src, v.Color)
+		f.rgb = readColours(src)
 	}
 	f.sampleBody()
 
@@ -155,24 +125,9 @@ func buildFieldWith(src image.Image, v Params, withColor bool) *field {
 	if v.DepthPx > 0 {
 		depth = v.DepthPx * float64(S)
 	}
-	f.glass = make([]bool, len(f.body))
-	if v.Hollow {
-		rim := math.Max(1, v.Edge*f.thickness)
-		splitRim(f.body, f.glass, dist, rim)
-		dist = InsideDistance(f.body, f.w, f.h)
-		depth = rim / 2 // a round tube
-	}
 
 	// 3. the height
-	if v.Profile == Balloon && !v.Hollow {
-		f.height = balloon(f.body, f.w, f.h)
-		for i, u := range f.height {
-			f.height[i] = 2 * math.Sqrt(u)
-		}
-	} else {
-		f.height = domeHeight(f.body, dist, math.Max(depth, 0.5),
-			v.Profile)
-	}
+	f.height = domeHeight(f.body, dist, math.Max(depth, 0.5))
 	for i := range f.height {
 		f.height[i] *= v.Height
 	}
@@ -208,20 +163,15 @@ func readCover(src image.Image, straight bool) []float64 {
 	return alpha
 }
 
-// readColours is the colour of each pixel in src, or one in them all.
-// RGBA gives colours already multiplied by the coverage; that is divided
-// out again.
-func readColours(src image.Image, one color.Color) [][3]float64 {
+// readColours is the colour of each pixel in src. RGBA gives colours
+// already multiplied by the coverage; that is divided out again.
+func readColours(src image.Image) [][3]float64 {
 	b := src.Bounds()
 	W, H := b.Dx(), b.Dy()
 	rgb := make([][3]float64, W*H)
 	for y := range H {
 		for x := range W {
-			c := one
-			if c == nil {
-				c = src.At(b.Min.X+x, b.Min.Y+y)
-			}
-			r, g, bl, a := c.RGBA()
+			r, g, bl, a := src.At(b.Min.X+x, b.Min.Y+y).RGBA()
 			if a > 0 {
 				rgb[y*W+x] = [3]float64{float64(r) / float64(a),
 					float64(g) / float64(a),
@@ -276,24 +226,16 @@ func splitRim(body, glass []bool, dist []float64, rim float64) {
 }
 
 // domeHeight is the height of each sample in body. It rises from the
-// edge as the profile says and is flat from depth and inwards. (Balloon
-// has no curve of its own here: it rises as Sphere does.)
-func domeHeight(body []bool, dist []float64, depth float64,
-	p Profile) []float64 {
+// edge as a quarter circle and is flat from depth and inwards. dist is
+// each sample's distance to the edge.
+func domeHeight(body []bool, dist []float64, depth float64) []float64 {
 	height := make([]float64, len(body))
 	for i, t := range dist {
 		if !body[i] {
 			continue
 		}
 		u := math.Min(t, depth) / depth
-		switch p {
-		case Chamfer:
-			height[i] = depth * u // a straight slope
-		case Arc:
-			height[i] = depth * math.Sin(u*math.Pi/2)
-		default:
-			height[i] = depth * math.Sqrt(1-(1-u)*(1-u))
-		}
+		height[i] = depth * math.Sqrt(1-(1-u)*(1-u))
 	}
 	return height
 }
@@ -312,18 +254,33 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 		return image.NewNRGBA(image.Rect(0, 0, b.Dx(), b.Dy()))
 	}
 	W, H, S, w := f.W, f.H, f.S, f.w
-	alpha, rgb, body, glass := f.alpha, f.rgb, f.body, f.glass
+	alpha, rgb, body := f.alpha, f.rgb, f.body
 	at := f.at
 
 	// 4. the light
 	lx, ly, lz := norm(v.LightDir[0], v.LightDir[1], v.LightDir[2])
 	hx, hy, hz := norm(lx, ly, lz+1)
+	// lit is the colour at sample (x, y): one of the shades, darkest
+	// first, by how squarely it faces the light, and the gloss on it
+	lit := func(shades [][3]float64, x, y int) [3]float64 {
+		gx := (at(x+1, y) - at(x-1, y)) / 2
+		gy := (at(x, y+1) - at(x, y-1)) / 2
+		nx, ny, nz := norm(-gx, -gy, 1)
+		diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
+		gloss := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), v.Sharpness)
+		c := Ramp(shades, []float64{0, 0.35, 0.75, 1}, diffuse)
+		bounce := math.Max(0, ny) * (1 - nz) * v.BounceLight
+		for k := range c {
+			c[k] += (1 - c[k]) * (gloss*v.Gloss + bounce)
+		}
+		return c
+	}
 	out := image.NewNRGBA(image.Rect(0, 0, W, H))
 	n := float64(S * S)
 	for py := 0; py < H; py++ {
 		for px := 0; px < W; px++ {
 			c := rgb[py*W+px]
-			if v.Color == nil && alpha[py*W+px] == 0 {
+			if alpha[py*W+px] == 0 {
 				c = neighbourColor(rgb, alpha, W, H, px, py)
 			}
 			shades := [][3]float64{darken(c, v.Darken),
@@ -332,31 +289,12 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 			for sy := 0; sy < S; sy++ {
 				for sx := 0; sx < S; sx++ {
 					x, y := px*S+sx, py*S+sy
-					i := y*w + x
-					switch {
-					case glass[i]:
-						g, a := lighten(c, 0.82), 0.5
-						if v.Night {
-							g, a = darken(c, 0.7), 0.4
-						}
-						sr, sg, sb, sa = sr+g[0]*a, sg+g[1]*a, sb+g[2]*a, sa+a
-					case body[i]:
-						gx := (at(x+1, y) - at(x-1, y)) / 2
-						gy := (at(x, y+1) - at(x, y-1)) / 2
-						nx, ny, nz := norm(-gx, -gy, 1)
-						diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
-						gloss := math.Pow(math.Max(0,
-							nx*hx+ny*hy+nz*hz),
-							v.Sharpness)
-						col := Ramp(shades, []float64{
-							0, 0.35, 0.75, 1,
-						}, diffuse)
-						bounce := math.Max(0, ny) * (1 - nz) * v.BounceLight
-						for k := range col {
-							col[k] += (1 - col[k]) * (gloss*v.Gloss + bounce)
-						}
-						sr, sg, sb, sa = sr+col[0], sg+col[1], sb+col[2], sa+1
+					if !body[y*w+x] {
+						continue
 					}
+					l := lit(shades, x, y)
+					sr, sg, sb = sr+l[0], sg+l[1], sb+l[2]
+					sa++
 				}
 			}
 			if sa <= 0 {

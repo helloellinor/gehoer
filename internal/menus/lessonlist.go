@@ -302,7 +302,7 @@ func (p *LessonList) lessonFacts(prog string, i int, x, cy, size float32,
 }
 
 // questionCount draws how many questions a lesson has: the stack of cards
-// the lesson's chip counts them with (the game's drawProgressChip), and
+// the lesson's chip counts them with (DrawProgress in internal/chips), and
 // the number beside it, from x, on the middle line cy.
 func (p *LessonList) questionCount(n int, x, cy, size float32) {
 	k := p.questionGlyphK(size) // the chip's glyph, as tall as the digits

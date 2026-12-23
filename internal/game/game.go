@@ -220,6 +220,11 @@ type modeRuns struct {
 type rewards struct {
 	bonus bonus
 	juice juice // the run's score and combo
+	// how many times ×3 has been praised since the game was opened: its
+	// two words take turns (praise.Moment.TripleWord). Not of the run:
+	// ×3 comes once in some seventy answers, so most runs would have the
+	// first word only
+	tripled int
 	// the flashes, the sparks, the flying stars and their sounds
 	stage effects.Stage
 }

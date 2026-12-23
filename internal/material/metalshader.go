@@ -32,12 +32,11 @@ type MetalField struct {
 }
 
 // Field is the height field of the shape in src, or nil when the metal
-// is embossed or brushed, or the shape is empty.
+// is embossed or the shape is empty.
 func (m MetalParams) Field(src image.Image) *MetalField {
-	if m.Emboss != nil || m.Brushing > 0 {
+	if m.Emboss != nil {
 		return nil
 	}
-	m.Hollow = false
 	f := buildFieldWith(src, m.Params, false)
 	if f == nil {
 		return nil
