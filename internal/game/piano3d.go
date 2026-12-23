@@ -2,7 +2,6 @@ package game
 
 import (
 	"gehoer/internal/commons"
-	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 
@@ -55,13 +54,13 @@ func (g *Game) keyColor(k piano.Key, keys piano.Range) rl.Color {
 		// tonetrinn: right is green and wrong is red on the keys too,
 		// as on the buttons and the staff; the rest of the way home is
 		// gold
-		if g.kind == drill.KindDegree && g.answered &&
-			len(g.q.tones) > 1 {
-			if k.Pitch == keys.Key(g.q.tones[1].Midi) {
+		if g.traits.PianoAnswers && g.answered &&
+			len(g.q.Tones) > 1 {
+			if k.Pitch == keys.Key(g.q.Tones[1].Midi) {
 				return look.Right
 			}
-			if g.chosen >= 0 && g.chosen != g.q.choice {
-				chosen := g.degreeTones(g.chosen, g.q.root)[1]
+			if g.chosen >= 0 && g.chosen != g.q.Choice {
+				chosen := g.shapeTones(g.chosen)[1]
 				if k.Pitch == keys.Key(chosen.Midi) {
 					return look.Wrong
 				}

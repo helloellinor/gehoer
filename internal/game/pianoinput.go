@@ -2,9 +2,9 @@ package game
 
 import (
 	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
+	"gehoer/internal/quiz"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -21,14 +21,14 @@ func (g *Game) pianoTap(p int, now float64) {
 		g.playKey(p)
 	}
 	g.strike(p)
-	if g.kind == drill.KindDegree && len(g.q.tones) > 0 && !g.answered && g.mode != modeListen {
-		// a degree is answered on the piano too: the key of its name
-		if c := g.degreeKey(p); c >= 0 {
-			g.answer(c)
-		}
+	if g.traits.PianoAnswers && len(g.q.Tones) > 0 && !g.answered &&
+		g.mode != modeListen {
+		c, _ := g.asks.Answer(g.round(), &g.q,
+			quiz.Input{Midi: g.pianoRange().Lo + p})
+		g.answer(c)
 		return
 	}
-	if len(g.q.tones) == 0 || !g.answered || g.bonus.state != bonusPending {
+	if len(g.q.Tones) == 0 || !g.answered || g.bonus.state != bonusPending {
 		return
 	}
 	b := &g.bonus

@@ -279,7 +279,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	f := kindFacts{Bass: g.bass(), Circle: g.circle(),
 		Signs: g.signatureRead(), Silent: g.silent(), Shown: g.shown(),
 		Quiet:  len(g.Timeline.Events) == 0,
-		Length: round3(g.duration(g.q.tones)),
+		Length: round3(g.duration(g.q.Tones)),
 		Width:  g.staffWidth()}
 
 	notes, firstX, _ := g.notesFrom(0)
@@ -302,40 +302,44 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	// two words on tones one by one: the name shown, and each word said
 	const name = "rein kvint"
 	g.Voice.CancelTimed()
-	g.nameAsPlayed(name, g.q.tones, tr.now+1, look.Ink, false)
+	g.nameAsPlayed(name, g.q.Tones, tr.now+1, look.Ink, false)
 	f.WordTone = len(g.Voice.Timed) == 3
 	g.Voice.CancelTimed()
 	f.Whole = g.sayLength(name) > 0
 
-	g.Timeline.Clear()
-	g.queue(g.q.tones, tr.now)
-	f.Gap = round3(g.Timeline.Events[1].At - g.Timeline.Events[0].At)
+	f.Gap = g.traits.ToneGap // as the staff lights a degree's two
+	if !g.traits.NoteNames { // and as the tones of a shape sound
+		g.Timeline.Clear()
+		g.queueQuestion(tr.now)
+		e := g.Timeline.Events
+		f.Gap = round3(e[1].At - e[0].At)
+	}
 
 	roots := map[int]bool{}
 	for range 400 { // enough to meet every one of thirteen
-		g.ask(g.q.choice)
-		roots[g.q.root] = true
+		g.ask(g.q.Choice)
+		roots[g.q.Root] = true
 	}
 	f.Roots = len(roots)
 
 	r.ask(tr)
 	g.unlockAt = 0
-	g.wayNotes = nil   // a degree's own, from a row before
+	g.q.Way = nil      // a degree's own, from a row before
 	g.Timeline.Clear() // the question has sounded
-	g.answer(g.q.choice)
+	g.answer(g.q.Choice)
 	f.After = -1
 	if g.answered {
 		f.After = len(g.Timeline.Events)
 	}
 	f.Bonus = g.bonus.state == bonusPending
-	f.WayHome = len(g.wayNotes) > 0
+	f.WayHome = len(g.q.Way) > 0
 	// as if the bonus round had begun, for the kinds that have none
 	g.answered, g.bonus.state = true, bonusPending
 	f.KeyNames = g.keyNamesShown()
 
 	r.ask(tr)
 	g.unlockAt = 0
-	g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 	f.Compared = g.compare != nil
 	return f
 }
@@ -472,7 +476,7 @@ func replays(tr *tracer) (wrong []string) {
 				r.want)
 		}
 		g.unlockAt = 0
-		g.answer(g.q.choice)
+		g.answer(g.q.Choice)
 		g.Timeline.Clear()
 		g.replayQuestion()
 		if len(g.Timeline.Events) == 0 || g.replays != r.want {

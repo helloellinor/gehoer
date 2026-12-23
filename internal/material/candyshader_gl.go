@@ -6,8 +6,9 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// On the Mac and the phone the candy is drawn by the shader
-// (candyshader.go); in a browser it is painted as before.
+// The candy is drawn by the shader (candyshader.go) everywhere, the
+// browser too. Where the shader would not compile, or its map of the
+// shape is not made yet, the candy is painted (SugarTexture).
 
 var (
 	sugarShader rl.Shader
@@ -61,7 +62,7 @@ func drawSugarQuad(x, y, size float32, key SugarKey, tint rl.Color) bool {
 	rl.SetShaderValue(sugarShader, sugarLocs[3], []float32{step},
 		rl.ShaderUniformFloat)
 	if tex != 0 {
-		rl.SetTexture(tex) // the heart's distances, as texture0
+		rl.SetTexture(tex) // the shape's distances, as texture0
 	}
 	rl.Begin(rl.Quads)
 	rl.Color4ub(255, 255, 255, 255)

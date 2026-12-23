@@ -85,14 +85,16 @@ func KeysFor(octaves int) []Key {
 				continue
 			}
 			for _, b := range blackKeys {
-				c := x + b.at
-				if c > k.X0 && c < k.X1+KeyGap*2 &&
-					c < (k.X0+k.X1)/2+0.6 &&
-					c > (k.X0+k.X1)/2 {
-					k.BX1 = c - BlackHalf - KeyGap // a black key on the right
+				// a notch where the black key reaches in
+				l := x + b.at - BlackHalf
+				r := x + b.at + BlackHalf
+				if r < k.X0 || l > k.X1 {
+					continue
 				}
-				if c < k.X1 && c > k.X0-KeyGap*2 && c < (k.X0+k.X1)/2 {
-					k.BX0 = c + BlackHalf + KeyGap // a black key on the left
+				if l+r > k.X0+k.X1 { // it lies on the right
+					k.BX1 = l - KeyGap
+				} else {
+					k.BX0 = r + KeyGap
 				}
 			}
 			keys = append(keys, k)

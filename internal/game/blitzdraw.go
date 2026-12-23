@@ -20,7 +20,7 @@ func (g *Game) timeLeft(now float64) (float64, rl.Color) {
 	switch {
 	case g.answered:
 		left = 0
-		if !g.blitz.TimedOut && g.chosen == g.q.choice {
+		if !g.blitz.TimedOut && g.chosen == g.q.Choice {
 			left = 1
 		}
 	case now > g.unlockAt:

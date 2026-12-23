@@ -384,7 +384,7 @@ func (c *checker) livesLost() {
 	g.blitz.LevelRights = 2
 	for left := 2; left >= 0; left-- {
 		g.unlockAt = 0
-		g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 		if g.blitz.Lives != left || g.blitz.LostAt != c.tr.now {
 			c.wrongf("%d left, want %d", g.blitz.Lives, left)
 		}
@@ -419,7 +419,7 @@ func (c *checker) leftTooLong() {
 	c.spel("left too long", 1, 0)
 	g := c.g
 	g.streak = 2
-	asked := g.lesson.Choices[g.q.choice]
+	asked := g.lesson.Choices[g.q.Choice]
 	g.timeOut(c.tr.now)
 	b := &g.blitz
 	if b.Lives != 2 || !b.TimedOut || !g.answered || g.chosen != -1 ||
@@ -438,7 +438,7 @@ func (c *checker) leftTooLong() {
 
 	c.spel("wrong, to compare", 1, 0)
 	g.unlockAt = 0
-	g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 	if !c.answerSaved() {
 		c.wrongf("is not saved")
 	}
@@ -459,9 +459,9 @@ func (c *checker) notTwiceInARow() {
 		twice := false
 		c.g.newQuestion()
 		for range 200 {
-			was := c.g.q.choice
+			was := c.g.q.Choice
 			c.g.newQuestion()
-			twice = twice || c.g.q.choice == was
+			twice = twice || c.g.q.Choice == was
 		}
 		if twice != want {
 			c.wrongf("level %d: %v, want %v", level+1, twice, want)

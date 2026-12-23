@@ -1,9 +1,7 @@
 package game
 
 import (
-	"fmt"
 	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -20,20 +18,12 @@ func (g *Game) choiceButtons() []control.Button {
 	}
 	out := make([]control.Button, 0, len(places))
 	for i, r := range places {
-		b := control.Button{
-			Rect:  r,
-			Label: g.choiceLabel(i),
-			Key:   g.shapeOf(i).Key,
-		}
+		b := control.Button{Rect: r}
+		b.Label, b.Key = g.asks.Label(g.host(), g.round(), &g.q, i)
 		if look.Touch {
 			b.OnPanel = true
 			b.Corners = look.Corners{look.Small, look.Small,
 				look.Small, look.Small}
-		}
-		if g.kind == drill.KindDegree {
-			b.Key = fmt.Sprint(g.lesson.Choices[i] + 1) // the degree's number
-		} else if g.kind != drill.KindInterval && i < 10 {
-			b.Key = fmt.Sprint((i + 1) % 10)
 		}
 		out = append(out, b)
 	}
