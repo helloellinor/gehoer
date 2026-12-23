@@ -31,14 +31,17 @@ const (
 
 var introView = rl.Rectangle{X: -4, Y: -46, Width: 380, Height: 120}
 
-// the scale: G A B♭ C D E♭ F♯ G, at x, with an accidental before some; and
-// the tone each sounds
-var introNotes = [...]struct {
+// introNote is a note of the scale: where its head stands, the accidental
+// before it, if any, and where that stands, and the tone it sounds.
+type introNote struct {
 	x, y float32
 	acc  rune
 	ax   float32
 	midi int
-}{
+}
+
+// the scale: G A B♭ C D E♭ F♯ G
+var introNotes = [...]introNote{
 	{60, 36, 0, 0, 67}, {94, 30, 0, 0, 69}, {138, 24, 0xE260, 124, 70},
 	{172, 18, 0, 0, 72}, {206, 12, 0, 0, 74}, {250, 6, 0xE260, 236, 75},
 	{294, 0, 0xE262, 279, 78}, {328, -6, 0, 0, 79},
@@ -68,7 +71,6 @@ type introPart struct {
 type Screen struct {
 	w, h   int     // the parts' size in pixels
 	k      float32 // pixels a layout unit
-	ink    rl.Color
 	leland rl.Font // the clef, the notehead and the accidentals
 	// sounds a note as it comes; nil before the sound is ready
 	play func(midi int)
@@ -88,49 +90,53 @@ type Screen struct {
 // first frame; fit lays the screen out first, as the game does.
 func New(fit func()) *Screen {
 	look.FollowTheme()
-	// a warm grey in the dark, as the web page
-	l := &Screen{ink: look.InkFill}
-	l.leland = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 512,
-		[]rune{0xE050, 0xE0A2, 0xE260, 0xE262}, 4)
+	l := &Screen{leland: rl.LoadFontEx("assets/fonts/Leland/Leland.otf",
+		512, []rune{0xE050, 0xE0A2, 0xE260, 0xE262}, 4)}
 	fit()
 	scale, _ := look.ViewScale()
 	l.w = int(introBox(0).Width * scale * look.DrawScale())
 	l.h = int(float32(l.w) * introView.Height / introView.Width)
 	l.k = float32(l.w) / introView.Width
 
-	S := introSpace * l.k
-	smooth := max(1, int(math.Round(float64(l.k)*0.6)))
-	puff := func(depth float32,
-		paint func(img *rl.Image)) chan []color.RGBA {
-		return l.puff(paint, float64(S*depth), smooth)
-	}
-	l.staff.px = puff(0.35, func(img *rl.Image) {
-		line := float32(introSpace * 0.16)
-		for i := float32(0); i < 5; i++ {
-			l.fill(img, 0, i*introSpace-line/2, introEnd, line)
-		}
-		// the final barline, in Leland's own measures: thin 0.18, thick
-		// 0.55, 0.37 apart, in staff spaces
-		thick := float32(0.55 * introSpace)
-		thin := float32(0.18 * introSpace)
-		apart := float32(0.37 * introSpace)
-		top, height := -line/2, 4*introSpace+line
-		l.fill(img, introEnd-thick, top, thick, height)
-		l.fill(img, introEnd-thick-apart-thin, top, thin, height)
-	})
-	l.clef.px = puff(0.35, func(img *rl.Image) {
-		l.glyph(img, 0xE050, introClefX, 3*introSpace) // on the G line
-	})
+	depth := float64(introSpace * l.k * 0.35)
+	l.staff.px = l.puff(depth, l.paintStaff)
+	l.clef.px = l.puff(depth, l.paintClef)
 	for i, n := range introNotes {
-		l.notes[i].px = puff(0.35, func(img *rl.Image) {
-			if n.acc != 0 {
-				l.glyph(img, n.acc, n.ax, n.y)
-			}
-			l.glyph(img, 0xE0A2, n.x, n.y)
+		l.notes[i].px = l.puff(depth, func(img *rl.Image) {
+			l.paintNote(img, n)
 		})
 	}
 	l.Frame()
 	return l
+}
+
+// paintStaff paints the five lines and the final barline.
+func (l *Screen) paintStaff(img *rl.Image) {
+	line := float32(introSpace * 0.16)
+	for i := float32(0); i < 5; i++ {
+		l.fill(img, 0, i*introSpace-line/2, introEnd, line)
+	}
+	// the barline in Leland's own measures: thin 0.18, thick 0.55, 0.37
+	// apart, in staff spaces
+	thick := float32(0.55 * introSpace)
+	thin := float32(0.18 * introSpace)
+	apart := float32(0.37 * introSpace)
+	top, height := -line/2, 4*introSpace+line
+	l.fill(img, introEnd-thick, top, thick, height)
+	l.fill(img, introEnd-thick-apart-thin, top, thin, height)
+}
+
+// paintClef paints the G clef, on the G line.
+func (l *Screen) paintClef(img *rl.Image) {
+	l.glyph(img, 0xE050, introClefX, 3*introSpace)
+}
+
+// paintNote paints a note of the scale and its accidental.
+func (l *Screen) paintNote(img *rl.Image, n introNote) {
+	if n.acc != 0 {
+		l.glyph(img, n.acc, n.ax, n.y)
+	}
+	l.glyph(img, 0xE0A2, n.x, n.y)
 }
 
 // introBox is where the picture stands on the canvas, slid by shift layout
@@ -166,26 +172,23 @@ func (l *Screen) glyph(img *rl.Image, r rune, x, y float32) {
 		fs)
 }
 
-// puff paints a part and puffs it up in metal like the name
-// (material.MetalPixels), in a goroutine, as the web page does it in a
-// worker of its own.
-func (l *Screen) puff(paint func(img *rl.Image), depth float64,
-	smooth int) chan []color.RGBA {
+// puff paints a part and puffs it up in metal, depth pixels deep, in a
+// goroutine, as the web page does it in a worker of its own.
+func (l *Screen) puff(depth float64,
+	paint func(img *rl.Image)) chan []color.RGBA {
 	done := make(chan []color.RGBA, 1)
 	threads.Start(func() {
-		img := rl.GenImageColor(l.w, l.h, rl.Blank)
-		paint(img)
-		cols := rl.LoadImageColors(img)
-		cover := make([]float64, l.w*l.h)
-		for i := range cover {
-			cover[i] = float64(cols[i].A) / 255
-		}
-		rl.UnloadImageColors(cols)
-		rl.UnloadImage(img)
-		done <- material.MetalPixels(cover, l.w, l.h, depth, smooth,
-			material.HomeMetal)
+		done <- l.metal(kit.CoverOf(l.w, l.h, paint), depth)
 	})
 	return done
+}
+
+// metal is a part that covers cover in the name's metal, depth pixels
+// deep, smoothed over a twentieth of a staff space.
+func (l *Screen) metal(cover []float64, depth float64) []color.RGBA {
+	smooth := max(1, int(math.Round(float64(l.k)*0.6)))
+	return material.MetalPixels(cover, l.w, l.h, depth, smooth,
+		material.HomeMetal)
 }
 
 // Loading shows the notes for a share of the loading, from 0 to 1, and
@@ -198,11 +201,8 @@ func (l *Screen) Loading(share float64) {
 	l.Frame()
 }
 
-// FontsLoaded puffs the name, as the game lays it, with the stage's tag
-// after it: a staff space is half the height of the «e», the G line a
-// space above the letters' baseline (here the bottom line), and the clef as
-// far from the «e» as one letter from the next. logo is the name's
-// font, button the tag's.
+// FontsLoaded puffs the name, with the stage's tag after it. logo is the
+// name's font, button the tag's.
 //
 // The name's own font is licensed and not in the repository. Without it
 // the name is in the buttons', as on the home screen: the game is not
@@ -211,10 +211,51 @@ func (l *Screen) FontsLoaded(logo, button rl.Font) {
 	if l == nil {
 		return
 	}
-	f := logo
-	if f.Texture.ID == 0 {
-		f = button
+	if logo.Texture.ID == 0 {
+		logo = button
 	}
+	n := l.layName(logo, button)
+	S := float64(introSpace * l.k)
+	letters := l.puff(S*0.6, func(img *rl.Image) {
+		l.text(img, n.letters)
+	})
+	tag := make(chan []color.RGBA, 1)
+	threads.Start(func() {
+		tag <- l.metal(l.tagCover(n), S*0.35)
+	})
+	l.name.px = make(chan []color.RGBA, 1)
+	threads.Start(func() {
+		name, tagPixels := <-letters, <-tag
+		for i, c := range tagPixels {
+			name[i] = kit.Over(c, name[i])
+		}
+		l.name.px <- name
+	})
+	middle := introView.X + introView.Width/2
+	l.shift = middle - (n.left+n.tag.X+n.tag.Width)/2
+}
+
+// introText is a text in the picture, its upper left corner at (x, y) and
+// size high, in layout units.
+type introText struct {
+	font       rl.Font
+	text       string
+	x, y, size float32
+}
+
+// nameLayout is where the name stands, in layout units.
+type nameLayout struct {
+	left    float32 // of the clef's ink, where the name begins
+	letters introText
+	tag     rl.Rectangle // the pill after the name
+	stage   introText    // the word in it
+}
+
+// layName lays the name out as the game does: a staff space is half the
+// height of the «e», the G line a space above the letters' baseline (here
+// the bottom line), and the clef as far from the «e» as one letter from
+// the next.
+func (l *Screen) layName(f, button rl.Font) nameLayout {
 	e, h := rl.GetGlyphInfo(f, 'e'), rl.GetGlyphInfo(f, 'h')
 	eRec, hRec := rl.GetGlyphAtlasRec(f, 'e'), rl.GetGlyphAtlasRec(f, 'h')
 	// layout units a font pixel
@@ -232,84 +273,42 @@ func (l *Screen) FontsLoaded(logo, button rl.Font) {
 	textY := 4*introSpace - (float32(h.OffsetY)+hRec.Height)*scale
 	textRight := textX + rl.MeasureTextEx(f, "ehør", size, 0).X
 
-	// the tag, as the game draws it (DrawCutTag): a pill centred on the top
-	// line with the word cut out of it
-	const stage = "alfa"
+	// the tag, as the game draws it (kit.DrawCutTag): a pill centred on
+	// the top line, the word in the middle of it
 	tagSize := float32(1.1 * introSpace)
-	tagW := rl.MeasureTextEx(button, stage, tagSize, 0).X + 1.2*introSpace
-	tagH := float32(1.6 * introSpace)
-	tagX := textRight + 0.6*introSpace
-
-	S := float64(introSpace * l.k)
-	smooth := max(1, int(math.Round(float64(l.k)*0.6)))
-	letters := l.puff(func(img *rl.Image) {
-		kit.PaintGlyphs(img, f, []rune("ehør"),
-			rl.NewVector2((textX-introView.X)*l.k,
-				(textY-introView.Y)*l.k),
-			size*l.k)
-	}, S*0.6, smooth)
-	tag := make(chan []color.RGBA, 1)
-	threads.Start(func() {
-		words := l.cover(func(img *rl.Image) {
-			at := rl.NewVector2(
-				(tagX+(tagW-rl.MeasureTextEx(button, stage,
-					tagSize, 0).X)/2-introView.X)*l.k,
-				(-tagSize/2-introView.Y)*l.k)
-			kit.PaintGlyphs(img, button, []rune(stage), at,
-				tagSize*l.k)
-		})
-		// the pill, reckoned, its edge soft over one pixel; the word
-		// taken out
-		cover := make([]float64, l.w*l.h)
-		rad := float64(tagH / 2 * l.k)
-		cy := float64(-introView.Y * l.k)
-		x0, x1 := float64((tagX+tagH/2-introView.X)*l.k),
-			float64((tagX+tagW-tagH/2-introView.X)*l.k)
-		for y := 0; y < l.h; y++ {
-			for x := 0; x < l.w; x++ {
-				px, py := float64(x)+0.5, float64(y)+0.5
-				d := math.Hypot(math.Max(0,
-					math.Max(x0-px, px-x1)),
-					py-cy) - rad
-				cover[y*l.w+x] =
-					math.Min(1, math.Max(0, 0.5-d)) *
-						(1 - words[y*l.w+x])
-			}
-		}
-		tag <- material.MetalPixels(cover, l.w, l.h, S*0.35,
-			smooth, material.HomeMetal)
-	})
-	l.name.px = make(chan []color.RGBA, 1)
-	threads.Start(func() {
-		px, over := <-letters, <-tag
-		for i, c := range over { // the tag over the letters
-			a := float64(c.A) / 255
-			u := px[i]
-			mix := func(top, under uint8) uint8 {
-				return uint8(float64(top)*a +
-					float64(under)*(1-a) + 0.5)
-			}
-			px[i] = kit.RGBA8(mix(c.R, u.R), mix(c.G, u.G),
-				mix(c.B, u.B), uint8(math.Min(255,
-					float64(c.A)+float64(u.A)*(1-a)+0.5)))
-		}
-		l.name.px <- px
-	})
-	middle := introView.X + introView.Width/2
-	l.shift = middle - (clefLeft+tagX+tagW)/2
+	wordW := rl.MeasureTextEx(button, kit.Stage, tagSize, 0).X
+	tag := rl.Rectangle{X: textRight + 0.6*introSpace,
+		Width: wordW + 1.2*introSpace, Height: 1.6 * introSpace}
+	tag.Y = -tag.Height / 2
+	return nameLayout{
+		left:    clefLeft,
+		letters: introText{f, "ehør", textX, textY, size},
+		tag:     tag,
+		stage: introText{button, kit.Stage,
+			tag.X + (tag.Width-wordW)/2, -tagSize / 2, tagSize},
+	}
 }
 
-// cover is the coverage of what paint paints, in a part's size.
-func (l *Screen) cover(paint func(img *rl.Image)) []float64 {
-	img := rl.GenImageColor(l.w, l.h, rl.Blank)
-	paint(img)
-	cols := rl.LoadImageColors(img)
-	cover := make([]float64, l.w*l.h)
+// text paints t into a part.
+func (l *Screen) text(img *rl.Image, t introText) {
+	kit.PaintGlyphs(img, t.font, []rune(t.text),
+		rl.NewVector2((t.x-introView.X)*l.k, (t.y-introView.Y)*l.k),
+		t.size*l.k)
+}
+
+// tagCover is the coverage of the tag: a pill with the word cut out.
+func (l *Screen) tagCover(n nameLayout) []float64 {
+	word := kit.CoverOf(l.w, l.h, func(img *rl.Image) {
+		l.text(img, n.stage)
+	})
+	radius := n.tag.Height / 2
+	cover := kit.PillCover(l.w, l.h,
+		float64((n.tag.X+radius-introView.X)*l.k),
+		float64((n.tag.X+n.tag.Width-radius-introView.X)*l.k),
+		float64(-introView.Y*l.k), float64(radius*l.k))
 	for i := range cover {
-		cover[i] = float64(cols[i].A) / 255
+		cover[i] *= 1 - word[i]
 	}
-	rl.UnloadImageColors(cols)
-	rl.UnloadImage(img)
 	return cover
 }
 
@@ -345,16 +344,19 @@ func (l *Screen) Closed(now float64) bool {
 // Frame draws the picture alone, as a frame of its own.
 func (l *Screen) Frame() {
 	look.FollowTheme()
+	now := look.Seconds()
+	l.advance(now)
 	rl.BeginDrawing()
 	rl.ClearBackground(look.Background)
 	look.BeginView()
-	l.draw(look.Seconds())
+	l.draw(now, 1)
 	rl.EndMode2D()
 	rl.EndDrawing()
 }
 
 // DrawOver draws the picture over the game while it fades, and gives
-// whether it is gone.
+// whether it is gone. All its parts are shown by then (Closed), so there
+// is nothing left to advance.
 func (l *Screen) DrawOver(now float64) (gone bool) {
 	t := (now - l.sweepAt - introStay) / introFade
 	if t >= 1 {
@@ -367,50 +369,58 @@ func (l *Screen) DrawOver(now float64) (gone bool) {
 	rl.DrawRectangleRec(rl.NewRectangle(-look.ScreenWidth,
 		-look.ScreenHeight, 3*look.ScreenWidth, 3*look.ScreenHeight),
 		paper)
-	l.drawWith(now, a)
+	l.draw(now, a)
 	return false
 }
 
-func (l *Screen) draw(now float64) { l.drawWith(now, 1) }
-
-// drawWith draws the picture at the opacity a: the staff and the clef once
-// puffed, the notes in turn, then the sweep.
-func (l *Screen) drawWith(now float64, a float32) {
-	show := func(p *introPart) bool {
-		if !p.ready(l.w) {
-			return false
-		}
-		if p.at == 0 {
+// advance shows what has become ready and is due: the staff and the clef
+// at once, then the notes in turn, and at last the name.
+func (l *Screen) advance(now float64) {
+	for _, p := range []*introPart{&l.staff, &l.clef} {
+		if p.ready(l.w) && p.at == 0 {
 			p.at = now
 		}
-		return true
 	}
-	lines, clef := show(&l.staff), show(&l.clef)
-	if lines && clef && l.play != nil { // the notes wait for their tones
-		// the notes come in order, each when its share is reached and
-		// it is ready, in time, as the app plays them
-		want := max(1, l.want)
-		if l.loaded {
-			want = len(introNotes)
-		}
-		if l.shown < min(want, len(introNotes)) &&
-			l.notes[l.shown].ready(l.w) &&
-			(l.shown == 0 ||
-				now-l.notes[l.shown-1].at >= introStep) {
-			l.notes[l.shown].at = now
-			if l.play != nil {
-				l.play(introNotes[l.shown].midi)
-			}
-			l.shown++
-		}
-		// the whole scale, and the name ready: a moment, then the sweep
-		last := l.notes[len(l.notes)-1].at
-		if l.loaded && l.sweepAt == 0 && l.shown == len(introNotes) &&
-			l.name.ready(l.w) && now-last > introWait {
-			l.sweepAt = now
-			l.name.at = now
-		}
+	if l.staff.at == 0 || l.clef.at == 0 || l.play == nil {
+		return // the notes wait for the staff, and for their tones
 	}
+	l.nextNote(now)
+	l.beginSweep(now)
+}
+
+// nextNote shows and sounds the scale's next note, when its share of the
+// loading is reached and it is ready, in time after the one before it.
+func (l *Screen) nextNote(now float64) {
+	due := min(max(1, l.want), len(introNotes))
+	if l.loaded {
+		due = len(introNotes)
+	}
+	i := l.shown
+	if i >= due || !l.notes[i].ready(l.w) {
+		return
+	}
+	if i > 0 && now-l.notes[i-1].at < introStep {
+		return
+	}
+	l.notes[i].at = now
+	l.play(introNotes[i].midi)
+	l.shown++
+}
+
+// beginSweep turns the staff into the name when the game has loaded, the
+// whole scale has stood a moment and the name is ready.
+func (l *Screen) beginSweep(now float64) {
+	if !l.loaded || l.sweepAt != 0 || l.shown < len(introNotes) ||
+		!l.name.ready(l.w) {
+		return
+	}
+	if now-l.notes[len(l.notes)-1].at > introWait {
+		l.sweepAt, l.name.at = now, now
+	}
+}
+
+// draw draws the picture as it stands at now, at the opacity a.
+func (l *Screen) draw(now float64, a float32) {
 	p := 0.0
 	if l.sweepAt > 0 {
 		p = sweepEase(min(1, (now-l.sweepAt)/introSweep))
@@ -419,16 +429,18 @@ func (l *Screen) drawWith(now float64, a float32) {
 	// the sweeping edge, as a share of the width, from the left
 	edge := float32(1 - p)
 
-	// a part fades in, a note rising a little as it does
-	alpha := func(q *introPart) float32 {
-		return a * float32(ease(min(1, (now-q.at)/introFadeIn)))
+	// how far a part has faded in, from 0 to 1
+	faded := func(q *introPart) float32 {
+		return float32(ease(min(1, (now-q.at)/introFadeIn)))
 	}
+	// the part q from one share of the width to another, rise of the
+	// height below its place
 	part := func(q *introPart, from, to, rise float32) {
 		if q.at == 0 || to <= from {
 			return
 		}
 		tint := rl.White
-		tint.A = uint8(255 * alpha(q))
+		tint.A = uint8(255 * (a * faded(q)))
 		src := rl.NewRectangle(from*float32(l.w), 0,
 			(to-from)*float32(l.w), float32(l.h))
 		dst := rl.NewRectangle(box.X+from*box.Width,
@@ -438,9 +450,9 @@ func (l *Screen) drawWith(now float64, a float32) {
 	part(&l.staff, 0, edge, 0)
 	part(&l.clef, 0, 1, 0)
 	for i := range l.notes[:l.shown] {
+		// a note rises a little as it fades in
 		q := &l.notes[i]
-		part(q, 0, edge,
-			0.06*(1-float32(ease(min(1, (now-q.at)/introFadeIn)))))
+		part(q, 0, edge, 0.06*(1-faded(q)))
 	}
 	if l.sweepAt > 0 {
 		part(&l.name, edge, 1, 0)

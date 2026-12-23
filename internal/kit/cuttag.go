@@ -12,12 +12,17 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// Stage is what the tag after the name says: how far the game has come.
+// The home screen (menus/beta.go) and the app's loading picture
+// (internal/splash) read it here; the web page's loading picture has it
+// once more (STAGE in web/loading.js), and a test keeps the two alike.
+const Stage = "alfa"
+
 // DrawCutTag draws a bubble of satin metal in r with word, in size, struck
 // down into it (material.Metal). Its edge is rounded off over 0.35 of a
 // staff space and smoothed over 0.05 of one, as the name's clef is
 // (puffyLogo), and the word lies 0.25 deep; sp is the staff space. The
-// picture is painted once, four times as
-// large as it is drawn, and kept.
+// picture is painted once, four times as large as it is drawn, and kept.
 func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	const k = 4
 	ts := look.TextScale()
@@ -27,35 +32,12 @@ func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 	if !ok {
 		m := sp * 0.3 // room round the bubble for its edge
 		W, H := int((r.Width+2*m)*k), int((r.Height+2*m)*k)
-		paint := func(draw func(img *rl.Image)) []float64 {
-			img := rl.GenImageColor(W, H, rl.Blank)
-			draw(img)
-			cover := make([]float64, W*H)
-			cols := rl.LoadImageColors(img)
-			for i := range cover {
-				cover[i] = float64(cols[i].A) / 255
-			}
-			rl.UnloadImageColors(cols)
-			rl.UnloadImage(img)
-			return cover
-		}
-		// the bubble, reckoned here (no image drawing, which the web's
-		// bridge has failed at): a pill, its edge soft over one pixel
-		bubble := make([]float64, W*H)
-		rad := float64(r.Height / 2 * k)
-		cy := float64((m + r.Height/2) * k)
-		x0, x1 := float64((m+r.Height/2)*k), float64((m+r.Width-r.Height/2)*k)
-		for y := 0; y < H; y++ {
-			for x := 0; x < W; x++ {
-				px, py := float64(x)+0.5, float64(y)+0.5
-				dx := math.Max(0, math.Max(x0-px, px-x1))
-				d := math.Hypot(dx, py-cy) - rad
-				bubble[y*W+x] = math.Min(1, math.Max(0, 0.5-d))
-			}
-		}
+		bubble := PillCover(W, H, float64((m+r.Height/2)*k),
+			float64((m+r.Width-r.Height/2)*k),
+			float64((m+r.Height/2)*k), float64(r.Height/2*k))
 		px := size * ts * k
 		tw := rl.MeasureTextEx(g.ButtonFont, word, px, 0).X
-		letters := paint(func(img *rl.Image) {
+		letters := CoverOf(W, H, func(img *rl.Image) {
 			at := rl.NewVector2((m+r.Width/2)*k-tw/2,
 				(m+(r.Height-size*ts)/2)*k)
 			PaintGlyphs(img, g.ButtonFont, []rune(word), at, px)

@@ -58,10 +58,10 @@ func (g *Kit) puffyLogo(size float32,
 	if g.LogoBig.Texture.ID == 0 || g.ClefBig.Texture.ID == 0 {
 		return rl.Texture2D{}, rl.Rectangle{}, false
 	}
-	// the colour too: the theme can change it while the game runs
 	// painted at twice the screen's pixels, then halved by averaging: as
 	// smooth as before, and as sharp as the screen can show
 	k := 2 * logoK()
+	// the colour too: the theme can change it while the game runs
 	key := [3]float32{size * k, look.TextScale(),
 		float32(uint32(color.R)<<16 | uint32(color.G)<<8 |
 			uint32(color.B))}
@@ -74,10 +74,8 @@ func (g *Kit) puffyLogo(size float32,
 	parts := g.GehorParts(0, 0, size*k, g.LogoBig, g.ClefBig)
 	// clear room round the ink, wide enough for any font's overhang
 	m := float32(int(parts.Ink.Height * 0.15))
-	w := int32(parts.Ink.Width + 2*m)
-	h := int32(parts.Ink.Height + 2*m)
+	W, H := int(parts.Ink.Width+2*m), int(parts.Ink.Height+2*m)
 	dx, dy := m-parts.Ink.X, m-parts.Ink.Y
-	W, H := int(w), int(h)
 	// the clef and the letters each painted and puffed on their own, with
 	// the measures of the web page's loading picture (web/loading.js): a
 	// shallow cushion, so each stroke is bevelled to a ridge, 0.35 of a
@@ -85,20 +83,8 @@ func (g *Kit) puffyLogo(size float32,
 	// 0.05 of a space; then the letters laid over the clef
 	space := float64(parts.clefSize) / 4.024 / 4
 	smooth := max(1, int(math.Round(space/12*0.6)))
-	coverOf := func(paint func(img *rl.Image)) []float64 {
-		img := rl.GenImageColor(int(w), int(h), rl.Blank)
-		paint(img)
-		cover := make([]float64, W*H)
-		cols := rl.LoadImageColors(img)
-		for i := range cover {
-			cover[i] = float64(cols[i].A) / 255
-		}
-		rl.UnloadImageColors(cols)
-		rl.UnloadImage(img)
-		return cover
-	}
 	// in satin metal (satin.go); color only names the theme now
-	clef := homeMetal(coverOf(func(img *rl.Image) {
+	clef := homeMetal(CoverOf(W, H, func(img *rl.Image) {
 		// painted five times, each a little to the side: bolder
 		for _, d := range []float32{-parts.bold, -parts.bold / 2, 0,
 			parts.bold / 2, parts.bold} {
@@ -107,21 +93,12 @@ func (g *Kit) puffyLogo(size float32,
 				parts.clefSize)
 		}
 	}), W, H, space*0.35, smooth)
-	px := homeMetal(coverOf(func(img *rl.Image) {
+	px := homeMetal(CoverOf(W, H, func(img *rl.Image) {
 		at := rl.NewVector2(parts.text.X+dx, parts.text.Y+dy)
 		PaintGlyphs(img, g.LogoBig, []rune("ehør"), at, parts.textSize)
 	}), W, H, space*0.6, smooth)
-	for i, c := range px {
-		// the letters over the clef, by their coverage
-		a := float64(c.A) / 255
-		u := clef[i]
-		mixc := func(top, under uint8) uint8 {
-			return uint8(float64(top)*a +
-				float64(under)*(1-a) + 0.5)
-		}
-		px[i] = RGBA8(mixc(c.R, u.R), mixc(c.G, u.G), mixc(c.B, u.B),
-			uint8(math.Min(255,
-				float64(c.A)+float64(u.A)*(1-a)+0.5)))
+	for i, letter := range px {
+		px[i] = Over(letter, clef[i])
 	}
 	// where it lies, in canvas units, from the name's (x, baseline)
 	at := rl.NewRectangle(-dx/k, -dy/k, float32(W)/k, float32(H)/k)
@@ -156,9 +133,12 @@ func halve(px []color.RGBA, W, H int) ([]color.RGBA, int, int) {
 					b+float64(c.B)*ca, a+ca
 			}
 			if a > 0 {
-				out[y*w+x] = RGBA8(uint8(r/a+0.5),
-					uint8(g/a+0.5), uint8(b/a+0.5),
-					uint8(a/4+0.5))
+				out[y*w+x] = color.RGBA{
+					R: uint8(r/a + 0.5),
+					G: uint8(g/a + 0.5),
+					B: uint8(b/a + 0.5),
+					A: uint8(a/4 + 0.5),
+				}
 			}
 		}
 	}
@@ -185,6 +165,3 @@ func PaintGlyphs(img *rl.Image, f rl.Font, text []rune, pos rl.Vector2,
 		x += float32(gi.AdvanceX) * scale
 	}
 }
-
-// RGBA8 is a pixel of a painted picture.
-func RGBA8(r, g, b, a uint8) color.RGBA { return color.RGBA{r, g, b, a} }

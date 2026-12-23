@@ -200,32 +200,30 @@ func ScreenCornersOr(r rl.Rectangle, base float32) Corners {
 // CornersIn is ScreenCornersOr on a canvas W wide and H high whose own
 // corners have the radius R.
 func CornersIn(r rl.Rectangle, base, R, W, H float32) Corners {
-	near := func(dx, dy float32) float32 {
-		if dx < R && dy < R {
-			return max(base, R-max(dx, dy))
-		}
-		return base
-	}
-	right := W - (r.X + r.Width)
-	bottom := H - (r.Y + r.Height)
-	return Corners{near(r.X, r.Y), near(right, r.Y), near(right, bottom),
-		near(r.X, bottom)}
+	return cornersAlong(r, base, base, R, W, H)
 }
 
 // ConcentricCorners gives a rectangle corners that run alongside the
 // screen's where it lies in a screen corner: as far from the edges as the
 // radius is less than the screen's (the same distance on both edges, or it
-// cannot be concentric); base elsewhere.
+// cannot be concentric); base elsewhere. Unlike ScreenCornersOr it may
+// give less than base in a screen corner, down to 4.
 func ConcentricCorners(r rl.Rectangle, base float32) Corners {
-	R := Corner()
+	return cornersAlong(r, base, 4, Corner(), ScreenWidth, ScreenHeight)
+}
+
+// cornersAlong gives the corners of r that lie in a corner of a canvas,
+// W wide and H high with corners of radius R, the radius that runs
+// alongside it, but no less than least; its other corners have base.
+func cornersAlong(r rl.Rectangle, base, least, R, W, H float32) Corners {
 	near := func(dx, dy float32) float32 {
 		if dx < R && dy < R {
-			return max(4, R-max(dx, dy))
+			return max(least, R-max(dx, dy))
 		}
 		return base
 	}
-	right := ScreenWidth - (r.X + r.Width)
-	bottom := ScreenHeight - (r.Y + r.Height)
+	right := W - (r.X + r.Width)
+	bottom := H - (r.Y + r.Height)
 	return Corners{near(r.X, r.Y), near(right, r.Y), near(right, bottom),
 		near(r.X, bottom)}
 }

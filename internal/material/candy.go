@@ -269,7 +269,7 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 		}
 		return t
 	}
-	name := look.Fingerprint(14695981039346656037)
+	name := look.NewFingerprint()
 	name.Text(key.bakeName())
 	work := func() []color.RGBA { return sugarPixels(key) }
 	px := bake.Later(MarkMetal(fmt.Sprintf("candy-%x", uint64(name))),
