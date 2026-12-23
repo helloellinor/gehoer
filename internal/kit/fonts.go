@@ -5,7 +5,6 @@ import (
 	"gehoer/internal/bake"
 	"gehoer/internal/files"
 	"gehoer/internal/look"
-	"gehoer/internal/material"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -427,8 +426,7 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		rl.UnloadImage(img)
 		smooth := max(1, int(math.Round(float64(space*k)/12*0.6)))
 		// in the name's satin metal, as round bars (Sak 151)
-		px := material.MetalPixels(cover, W, H, float64(depth*k), smooth,
-			material.HomeMetal)
+		px := homeMetal(cover, W, H, float64(depth*k), smooth)
 		tex := bake.PixelTexture(W, H, px)
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
 		if len(puffedCache) > 16 {

@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The timings are CSS's own, so the game's opening and the web page's
@@ -46,6 +48,27 @@ func TestClosed(t *testing.T) {
 	}
 	if l.Closed(12) {
 		t.Error("the game is still covered two seconds later")
+	}
+}
+
+// The name is made without its own font too. That one is licensed and not
+// in the repository, so whoever builds the app from it has none. The game
+// is shown when the picture has turned into the name: with no name, it
+// never was.
+func TestNameWithoutItsFont(t *testing.T) {
+	// no window, so no fonts: one with a single letter, ten high, and
+	// nothing in it to paint
+	letter := rl.Font{BaseSize: 10, CharsCount: 1,
+		Texture: rl.Texture2D{ID: 1},
+		Recs:    &rl.Rectangle{Width: 8, Height: 10},
+		Chars:   &rl.GlyphInfo{AdvanceX: 9}}
+	l := &Screen{w: 190, h: 60, k: 0.5, leland: letter}
+	l.FontsLoaded(rl.Font{}, letter)
+	if l.name.px == nil {
+		t.Fatal("no name is on its way: the game would never be shown")
+	}
+	if px := <-l.name.px; len(px) != l.w*l.h {
+		t.Errorf("the name is %d pixels, want %d", len(px), l.w*l.h)
 	}
 }
 

@@ -36,6 +36,22 @@ func logoK() float32 {
 	return max(1, scale*look.DrawScale())
 }
 
+// homeMetal is ink in the name's satin metal (material.MetalPixels), made
+// in the middle of drawing a frame.
+//
+// In the browser the graphics card lights it, on a picture of its own,
+// and raylib comes back from there with no view: it is begun again, or
+// the rest of the frame is drawn small in the top left corner.
+func homeMetal(cover []float64, w, h int, depth float64,
+	smooth int) []color.RGBA {
+	px := material.MetalPixels(cover, w, h, depth, smooth,
+		material.HomeMetal)
+	if material.GpuMetal {
+		look.BeginView()
+	}
+	return px
+}
+
 // puffyLogo gives the puffed name for a size, painting it the first time.
 func (g *Kit) puffyLogo(size float32,
 	color rl.Color) (rl.Texture2D, rl.Rectangle, bool) {
@@ -82,7 +98,7 @@ func (g *Kit) puffyLogo(size float32,
 		return cover
 	}
 	// in satin metal (satin.go); color only names the theme now
-	clef := material.MetalPixels(coverOf(func(img *rl.Image) {
+	clef := homeMetal(coverOf(func(img *rl.Image) {
 		// painted five times, each a little to the side: bolder
 		for _, d := range []float32{-parts.bold, -parts.bold / 2, 0,
 			parts.bold / 2, parts.bold} {
@@ -90,11 +106,11 @@ func (g *Kit) puffyLogo(size float32,
 			PaintGlyphs(img, g.ClefBig, []rune{0xE050}, at,
 				parts.clefSize)
 		}
-	}), W, H, space*0.35, smooth, material.HomeMetal)
-	px := material.MetalPixels(coverOf(func(img *rl.Image) {
+	}), W, H, space*0.35, smooth)
+	px := homeMetal(coverOf(func(img *rl.Image) {
 		at := rl.NewVector2(parts.text.X+dx, parts.text.Y+dy)
 		PaintGlyphs(img, g.LogoBig, []rune("ehør"), at, parts.textSize)
-	}), W, H, space*0.6, smooth, material.HomeMetal)
+	}), W, H, space*0.6, smooth)
 	for i, c := range px {
 		// the letters over the clef, by their coverage
 		a := float64(c.A) / 255
