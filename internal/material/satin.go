@@ -301,8 +301,8 @@ func satinSugarPixels(key SugarKey) []color.RGBA {
 }
 
 // MetalPixels is ink, given as its coverage, w × h, in satin metal: each
-// stroke rounded from its edge, depth deep at most, as kit.PuffPixels does
-// in candy.
+// stroke rounded from its edge, depth deep at most, and smoothed over
+// smooth pixels. PuffPixels does it in candy.
 func MetalPixels(cover []float64, W, H int, depth float64, smooth int,
 	name string) []color.RGBA {
 	m := SatinMetal(name, 1)

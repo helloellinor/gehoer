@@ -90,7 +90,7 @@ func TestPunctuation(t *testing.T) {
 		}
 	}
 	// lines said that are not in voice.Texts, as the boards'
-	// (scoreboard.go)
+	// (internal/scoreboard)
 	for _, k := range []string{"Ein gong til?", "Vidare til korta?",
 		"Ferdig for no.", "Du treng 80 %.", "Kjapp deg!", "Kvint"} {
 		for _, s := range voice.SpokenOf(k, praise.RankNames) {
