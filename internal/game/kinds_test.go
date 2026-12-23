@@ -392,24 +392,44 @@ func makeKinds() (wrong []string) {
 			}
 		}
 	}
-	return append(wrong, readReplayCounts(tr)...)
+	return append(wrong, replays(tr)...)
 }
 
-// readReplayCounts pins what looks like a fault: in a lesson of the circle
-// that is read, «Spel om att» is open before the answer though there is
-// nothing to hear. It plays nothing, and it counts as a replay, so a right
-// answer is graded as Hard. A silent interval's button is closed (Silent).
-//
-// To be decided apart: a change here is to be meant.
-func readReplayCounts(tr *tracer) (wrong []string) {
-	kindRow{"circle, read, replayed", lesson("kvintsirkel", 7), 4,
-		kindFacts{}}.ask(tr)
-	g := tr.g
-	g.replayQuestion()
-	if len(g.schedule) != 0 || g.replays != 1 {
-		wrong = append(wrong, fmt.Sprintf("a signature replayed: %d "+
-			"tones, %d replays; until now 0 and 1", len(g.schedule),
-			g.replays))
+// replays checks when «Spel om att» is open, and that it counts. What is
+// read has not sounded before the answer: there is nothing to play again,
+// and asking for it is no replay, for a replay makes a right answer Hard.
+// After the answer it sounds as often as asked, and never counts.
+func replays(tr *tracer) (wrong []string) {
+	wrongf := func(format string, args ...any) {
+		wrong = append(wrong, tr.name+", replayed: "+
+			fmt.Sprintf(format, args...))
+	}
+	for _, r := range []struct {
+		name  string
+		start func(tr *tracer)
+		want  int // how often it counts before the answer, asked once
+	}{
+		{"interval, heard", lesson("intervall", 12), 1},
+		{"circle, heard", lesson("kvintsirkel", 8), 1},
+		{"interval, silent", lesson("intervall-stille", 3), 0},
+		{"circle, read", lesson("kvintsirkel", 7), 0},
+	} {
+		kindRow{r.name, r.start, -1, kindFacts{}}.ask(tr)
+		g := tr.g
+		open := g.mayReplay()
+		g.replayQuestion()
+		if open != (r.want == 1) || g.replays != r.want {
+			wrongf("open %v, counts %d, want %d", open, g.replays,
+				r.want)
+		}
+		g.unlockAt = 0
+		g.answer(g.q.choice)
+		g.schedule = g.schedule[:0]
+		g.replayQuestion()
+		if len(g.schedule) == 0 || g.replays != r.want {
+			wrongf("once answered, it plays %d tones, counts %d",
+				len(g.schedule), g.replays)
+		}
 	}
 	return wrong
 }
