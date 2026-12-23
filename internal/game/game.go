@@ -339,7 +339,7 @@ func (g *Game) warmPictures() {
 	for ready := false; !ready; {
 		ready = true
 		for _, k := range sugars {
-			if material.SugarTexture(k).ID == 0 {
+			if !material.MakeSugar(k) {
 				ready = false
 			}
 		}
