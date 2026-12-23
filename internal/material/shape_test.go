@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"math"
 	"testing"
+
+	"gehoer/internal/look"
 )
 
 // InsideDistance tells each point of a shape how far it is from the edge:
@@ -197,6 +199,29 @@ func TestSteps(t *testing.T) {
 	}
 	if a, b := steps(10), steps(10.5); a != 20 || b != 21 {
 		t.Errorf("10 and 10.5 became %d and %d, want 20 and 21", a, b)
+	}
+}
+
+// A disc's picture is a disc, whatever size it is made in: its corners are
+// half as large as it is wide, to the step they are counted in, and never
+// larger: then two of its sides are cut off flat.
+func TestDiscStaysRound(t *testing.T) {
+	for d := float32(10); d <= 400; d += 0.1 {
+		r := d / 2
+		key, _ := buttonKeyOf(d, d, look.Corners{r, r, r, r}, shadeFlat)
+		if off := key.w - 2*key.c[0]; off < 0 || off > 2 {
+			t.Errorf("%v wide: a corner of %d in a picture of %d",
+				d, key.c[0], key.w)
+		}
+	}
+}
+
+// A corner larger than half the button on purpose, such as the outermost
+// one in a bar, stays as large as it is.
+func TestLargeCornerStays(t *testing.T) {
+	key, _ := buttonKeyOf(100, 60, look.Corners{50, 8, 8, 8}, shadeFlat)
+	if key.c[0] != 100 {
+		t.Errorf("the corner is %d, want 100", key.c[0])
 	}
 }
 
