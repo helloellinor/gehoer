@@ -71,9 +71,9 @@ func (g *Game) startCompare() {
 		g.compareDegree()
 		return
 	}
-	right := g.q.tones
+	right := g.q.Tones
 	wrong := g.shapeTones(g.chosen)
-	rightName, wrongName := g.shapeOf(g.q.choice).Name, g.shapeOf(g.chosen).Name
+	rightName, wrongName := g.shapeOf(g.q.Choice).Name, g.shapeOf(g.chosen).Name
 
 	g.StopTones()
 	// the names of an earlier comparison would come out of step

@@ -31,7 +31,7 @@ func (g *Game) circle() bool { return g.traits.Board == quiz.Circle }
 
 // circleKey is the question's new key: its tonic and whether minor.
 func (g *Game) circleKey(choice int) (tonic int, minor bool) {
-	t := g.degreeTones(choice, g.q.root)[1]
+	t := g.degreeTones(choice, g.q.Root)[1]
 	return t.Midi, gamut.MinorDegree(g.lesson.Choices[choice])
 }
 
@@ -40,8 +40,8 @@ func (g *Game) queueCircle(at float64) {
 	if g.signsAsked() {
 		return // read, not heard: silent till it is answered
 	}
-	g.queueCadence(g.q.tones[0].Midi, false, at)
-	t, minor := g.circleKey(g.q.choice)
+	g.queueCadence(g.q.Tones[0].Midi, false, at)
+	t, minor := g.circleKey(g.q.Choice)
 	first := len(g.Timeline.Events)
 	g.queueCadence(t, minor, at+cadenceLen+circleGap)
 	if g.answered {
@@ -61,7 +61,7 @@ const circleLen = cadenceLen + circleGap + 3*chordGap
 // nameCircle names the key once it is got right: its name said and
 // shown, as its tonic chord sounds, from at.
 func (g *Game) nameCircle(at float64, color rl.Color) {
-	t, minor := g.circleKey(g.q.choice)
+	t, minor := g.circleKey(g.q.Choice)
 	g.queueChord(t, minor, at)
 	g.sayDegree(at, color)
 }
@@ -91,8 +91,8 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 func (g *Game) circleHome() int {
 	// from the root, as the buttons' names are (choiceLabel): the
 	// buttons are laid out before the question's tones are set
-	root := g.q.root
-	if len(g.q.tones) == 0 {
+	root := g.q.Root
+	if len(g.q.Tones) == 0 {
 		root = gamut.MiddleC - g.shift()
 	}
 	return gamut.Place(gamut.NaturalMidi(root))
@@ -188,7 +188,7 @@ func (g *Game) drawCircleGlow() {
 		return
 	}
 	// the two parts: the key you named, then the right one
-	who := [2]int{g.chosen, g.q.choice}
+	who := [2]int{g.chosen, g.q.Choice}
 	ink := [2]rl.Color{look.Wrong, look.Right}
 	ends := [2]float64{g.compare[1].at, g.compareEnd}
 	for k, seg := range g.compare[:2] {
@@ -247,7 +247,7 @@ func (g *Game) PreviewCircle(answered bool) {
 	}
 	g.unlockAt = 0
 	if answered {
-		g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 	}
 }
 
@@ -256,13 +256,13 @@ func (g *Game) PreviewCircle(answered bool) {
 func (g *Game) compareCircle() {
 	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
 	yours, ym := g.circleKey(g.chosen)
-	right, rm := g.circleKey(g.q.choice)
+	right, rm := g.circleKey(g.q.Choice)
 	g.queueCadence(yours, ym, t1)
 	t2 := t1 + cadenceLen + ringTime
 	g.queueCadence(right, rm, t2)
 	g.compare = []segment{
 		{t1, "du svara: " + g.choiceLabel(g.chosen)},
-		{t2, "rett: " + g.choiceLabel(g.q.choice)},
+		{t2, "rett: " + g.choiceLabel(g.q.Choice)},
 	}
 	g.compareEnd = t2 + cadenceLen
 }

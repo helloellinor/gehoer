@@ -21,14 +21,15 @@ func (g *Game) pianoTap(p int, now float64) {
 		g.playKey(p)
 	}
 	g.strike(p)
-	if g.kind == drill.KindDegree && len(g.q.tones) > 0 && !g.answered && g.mode != modeListen {
+	if g.kind == drill.KindDegree && len(g.q.Tones) > 0 && !g.answered &&
+		g.mode != modeListen {
 		// a degree is answered on the piano too: the key of its name
 		if c := g.degreeKey(p); c >= 0 {
 			g.answer(c)
 		}
 		return
 	}
-	if len(g.q.tones) == 0 || !g.answered || g.bonus.state != bonusPending {
+	if len(g.q.Tones) == 0 || !g.answered || g.bonus.state != bonusPending {
 		return
 	}
 	b := &g.bonus

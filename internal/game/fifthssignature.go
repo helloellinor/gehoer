@@ -31,7 +31,7 @@ func (g *Game) drawSignature(buf *notation.CommandBuffer,
 	x, staffY float32, ink rl.Color) {
 	place := g.circleHome()
 	if g.answered || g.signatureRead() {
-		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
+		place, _ = g.circlePlace(g.lesson.Choices[g.q.Choice])
 	}
 	down := 0
 	if g.bass() {

@@ -41,17 +41,17 @@ func (g *Game) answer(choice int) {
 	g.answered = true
 	g.chosen = choice
 	g.total++
-	g.results = append(g.results, choice == g.q.choice)
+	g.results = append(g.results, choice == g.q.Choice)
 	now := look.Seconds()
 	if g.mode == modeBlitz {
 		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
 		thought := max(0, now-g.heardAt)
-		g.blitz.Spacing.After(g.lesson.Choices[g.q.choice],
-			choice == g.q.choice, thought, g.total)
+		g.blitz.Spacing.After(g.lesson.Choices[g.q.Choice],
+			choice == g.q.Choice, thought, g.total)
 
 	}
-	if choice == g.q.choice {
+	if choice == g.q.Choice {
 		g.right++
 		g.streak++
 		g.juice.bestCombo = max(g.juice.bestCombo, g.streak)
@@ -64,14 +64,14 @@ func (g *Game) answer(choice int) {
 		}
 	}
 	if g.mode == modeBlitz {
-		g.blitz.Tune(choice == g.q.choice,
-			g.lesson.Choices[g.q.choice], g.lesson.Choices[choice])
+		g.blitz.Tune(choice == g.q.Choice,
+			g.lesson.Choices[g.q.Choice], g.lesson.Choices[choice])
 	}
 	g.record()
-	g.counted(choice == g.q.choice)
+	g.counted(choice == g.q.Choice)
 	// the last life's wrong answer too: the run ends on Neste, after
 	// the difference is heard
-	if choice != g.q.choice {
+	if choice != g.q.Choice {
 		// a wrong answer waits for Neste: that is when the difference is
 		// listened to, as long as it takes (as asked, 2026-12-07); with it
 		// off in the settings, only when asked for (Spel av att)
@@ -81,20 +81,20 @@ func (g *Game) answer(choice int) {
 			g.startCompare()
 		}
 	} else if g.kind == drill.KindInterval && !g.shown() ||
-		g.kind == drill.KindChord && g.q.inversion > 0 {
+		g.kind == drill.KindChord && g.q.Inversion > 0 {
 		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
 		if g.kind == drill.KindChord {
 			// of a chord the root is asked, not a tone left out: so it says
 			g.flashWords("Grunntonen?", voice.Style{Color: look.Star, Size: 32, Down: -60}, now)
 		}
 	}
-	if g.silent() && choice == g.q.choice {
+	if g.silent() && choice == g.q.Choice {
 		// right: the fasit sounds, after it was read. A wrong answer
 		// plays the difference instead (startCompare, above).
 		g.StopTones()
-		g.queue(g.q.tones, now+0.15)
+		g.queue(g.q.Tones, now+0.15)
 	}
-	if choice == g.q.choice {
+	if choice == g.q.Choice {
 		g.advanceWithoutBonus(now)
 	}
 }
@@ -113,13 +113,14 @@ func (g *Game) advanceWithoutBonus(now float64) {
 // missed reports whether a wrong answer was given to this question, so the
 // difference is what is listened to.
 func (g *Game) missed() bool {
-	return g.answered && g.mode != modeListen && g.chosen >= 0 && g.chosen != g.q.choice
+	return g.answered && g.mode != modeListen && g.chosen >= 0 &&
+		g.chosen != g.q.Choice
 }
 
 // record writes the answer to the log and, in a repetition session,
 // grades the card (run.Grade).
 func (g *Game) record() {
-	correct := g.chosen == g.q.choice
+	correct := g.chosen == g.q.Choice
 	thinking := look.Seconds() - g.heardAt
 	if thinking < 0 {
 		thinking = 0
@@ -134,7 +135,7 @@ func (g *Game) record() {
 	} else if g.mode == modeFree {
 		source = "fri"
 	}
-	played := g.lesson.Choices[g.q.choice]
+	played := g.lesson.Choices[g.q.Choice]
 	// the test's are counted at its end
 	if g.mode != modeListen && !g.weeklyTest.Running {
 		g.countMastery(g.kind, played, g.bass(), correct)
@@ -145,12 +146,12 @@ func (g *Game) record() {
 		Shape:   played,
 		Chosen:  g.lesson.Choices[g.chosen],
 		Style:   int(g.style),
-		Root:    g.q.root,
+		Root:    g.q.Root,
 		Millis:  int(thinking * 1000),
 		Replays: g.replays,
 		Source:  source,
 		Device:  device(),
-		Midi:    midis(g.q.tones),
+		Midi:    midis(g.q.Tones),
 	})
 
 	if g.mode != modeReview {
@@ -218,7 +219,7 @@ func (g *Game) toggle(choice int) {
 				on++
 			}
 		}
-		if on <= 2 || (!g.answered && choice == g.q.choice) {
+		if on <= 2 || (!g.answered && choice == g.q.Choice) {
 			return // keep at least two, and never remove the one being asked
 		}
 	}

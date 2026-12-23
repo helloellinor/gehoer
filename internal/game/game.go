@@ -150,7 +150,7 @@ type answerPad struct {
 // asked, and the answer given. question.go fills it, answer.go judges
 // it, and the drawing and playback read it.
 type currentQuestion struct {
-	q        question
+	q        quiz.Question
 	answered bool
 	chosen   int
 

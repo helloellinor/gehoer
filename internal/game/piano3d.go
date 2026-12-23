@@ -56,12 +56,12 @@ func (g *Game) keyColor(k piano.Key, keys piano.Range) rl.Color {
 		// as on the buttons and the staff; the rest of the way home is
 		// gold
 		if g.kind == drill.KindDegree && g.answered &&
-			len(g.q.tones) > 1 {
-			if k.Pitch == keys.Key(g.q.tones[1].Midi) {
+			len(g.q.Tones) > 1 {
+			if k.Pitch == keys.Key(g.q.Tones[1].Midi) {
 				return look.Right
 			}
-			if g.chosen >= 0 && g.chosen != g.q.choice {
-				chosen := g.degreeTones(g.chosen, g.q.root)[1]
+			if g.chosen >= 0 && g.chosen != g.q.Choice {
+				chosen := g.degreeTones(g.chosen, g.q.Root)[1]
 				if k.Pitch == keys.Key(chosen.Midi) {
 					return look.Wrong
 				}

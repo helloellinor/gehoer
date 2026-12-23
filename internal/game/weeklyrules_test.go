@@ -66,7 +66,7 @@ func (c *checker) weeklyOrder() {
 		c.wrongf("comes in %d orders, want all 6", len(orders))
 	}
 	for i, shape := range g.weeklyTest.Shapes {
-		asked := g.lesson.Choices[g.q.choice]
+		asked := g.lesson.Choices[g.q.Choice]
 		tones := g.Timeline.Events
 		up := len(tones) == 2 && tones[0].Midi < tones[1].Midi
 		if asked != shape || !up || g.bass() {
@@ -74,7 +74,7 @@ func (c *checker) weeklyOrder() {
 				i, asked, up, g.bass(), shape)
 		}
 		g.unlockAt = 0
-		g.answer(g.q.choice)
+		g.answer(g.q.Choice)
 	}
 }
 
@@ -133,7 +133,7 @@ func (c *checker) weeklyGrade(r weeklyAnswer) {
 	}
 	g.replays, g.unlockAt = r.replays, 0
 	g.heardAt = c.tr.now - r.thought
-	choice := g.q.choice
+	choice := g.q.Choice
 	if !r.right {
 		choice = 1 - choice
 	}
@@ -160,7 +160,7 @@ func (c *checker) weeklyKept() {
 	g := c.g
 	var want []drill.WeeklyTestAnswer
 	for i, shape := range g.weeklyTest.Shapes {
-		choice := g.q.choice
+		choice := g.q.Choice
 		if i == 1 {
 			choice = (choice + 1) % 3
 		}

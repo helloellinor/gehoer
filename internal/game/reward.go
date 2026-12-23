@@ -86,7 +86,7 @@ func (g *Game) sayRight(lead praise.Lead, m praise.Moment,
 	case praise.LeadNone:
 	case praise.LeadRhyme:
 		// «Ny pers, stor ters.»: said as one sentence with the name
-		g.speak("rim "+g.shapeOf(g.q.choice).Name, st, onStart)
+		g.speak("rim "+g.shapeOf(g.q.Choice).Name, st, onStart)
 	default: // «Bra, rein kvint.»
 		g.speak("komma "+leadWords[lead](m), st, onStart)
 	}
@@ -94,7 +94,7 @@ func (g *Game) sayRight(lead praise.Lead, m praise.Moment,
 	// the third on, not, which saves time once it is known. Named again
 	// after a miss, and whenever praise leads in, whose comma waits for the
 	// name ("Fint, rein kvint." so always)
-	j, shape := &g.juice, g.lesson.Choices[g.q.choice]
+	j, shape := &g.juice, g.lesson.Choices[g.q.Choice]
 	if j.known == nil {
 		j.known = map[int]int{}
 	}
@@ -115,17 +115,17 @@ func (g *Game) soundRight(named bool, now float64) {
 	} else if g.traits.WayHome {
 		// no name said whole: the tone goes home to the tonic, each
 		// step named as it sounds
-		g.resolveDegree(g.q.tones[1], at, look.Right)
+		g.resolveDegree(g.q.Tones[1], at, look.Right)
 		named = false
 	}
 	if g.kind == drill.KindInterval {
-		for _, t := range g.q.tones {
+		for _, t := range g.q.Tones {
 			g.Player.Load(t.Midi)
 			g.Timeline.Add(run.Event{At: at, Midi: t.Midi})
 		}
 	}
 	if named {
-		g.speak(g.shapeOf(g.q.choice).Name,
+		g.speak(g.shapeOf(g.q.Choice).Name,
 			voice.Style{Color: look.Right, Size: 40, Down: 60})
 	}
 }
@@ -134,12 +134,12 @@ func (g *Game) soundRight(named bool, now float64) {
 // picked: news is what its points had to tell of the record.
 func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	news praise.News) praise.Moment {
-	shape := g.lesson.Choices[g.q.choice]
+	shape := g.lesson.Choices[g.q.Choice]
 	// the rhyme of the interval heard, said before its name (nynorsk and
 	// bokmål only: in English it does not rhyme)
 	rhyme := ""
 	if g.kind == drill.KindInterval && g.Tongue != localization.English {
-		rhyme = voice.Rhymes[g.shapeOf(g.q.choice).Name]
+		rhyme = voice.Rhymes[g.shapeOf(g.q.Choice).Name]
 	}
 	return praise.Moment{
 		Record: news == praise.NewRecord,
@@ -196,10 +196,10 @@ func (g *Game) lastLife() bool {
 // onWrong breaks the combo with a shake; word is what he says at once.
 func (g *Game) onWrong(lost int, now float64, word string) {
 	j := &g.juice
-	if j.known != nil && g.q.choice >= 0 &&
-		g.q.choice < len(g.lesson.Choices) {
+	if j.known != nil && g.q.Choice >= 0 &&
+		g.q.Choice < len(g.lesson.Choices) {
 		// missed: named again until it is known again
-		j.known[g.lesson.Choices[g.q.choice]] = 0
+		j.known[g.lesson.Choices[g.q.Choice]] = 0
 	}
 	g.stage.ShakeAt = now
 	j.advanceAt = 0
@@ -218,7 +218,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	}
 	if g.chosen >= 0 && g.lesson.Written() {
 		// nothing to hear: he names what it was, as the staff shows it
-		g.speak(g.shapeOf(g.q.choice).Name,
+		g.speak(g.shapeOf(g.q.Choice).Name,
 			voice.Style{Color: look.Right, Size: 40, Down: 60})
 	} else if g.chosen >= 0 && !g.Progress.CompareOff {
 		// and then the difference is played

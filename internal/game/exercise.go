@@ -171,7 +171,7 @@ func (g *Game) updateListen(now float64) {
 	replay, next, _ := g.controlButtons()
 	for i, b := range g.buttons {
 		if control.Pressed(b) {
-			g.showShape(i, g.q.tones[0].Diatonic)
+			g.showShape(i, g.q.Tones[0].Diatonic)
 		}
 	}
 	if keyHit(rl.KeySpace) || control.Pressed(replay) {
@@ -373,13 +373,13 @@ func (g *Game) replayQuestion() {
 		g.StopTones()
 		g.Voice.CancelTimed()
 		g.wayNotes = nil
-		g.resolveDegree(g.q.tones[1], look.Seconds()+0.15, look.Right)
-	case g.answered && g.q.choice >= 0:
+		g.resolveDegree(g.q.Tones[1], look.Seconds()+0.15, look.Right)
+	case g.answered && g.q.Choice >= 0:
 		// once answered, it is named as it plays, a word to a tone
 		g.play()
 		g.Voice.CancelTimed()
-		name := g.shapeOf(g.q.choice).Name
-		g.nameAsPlayed(name, g.q.tones, look.Seconds()+0.15, look.Right,
+		name := g.shapeOf(g.q.Choice).Name
+		g.nameAsPlayed(name, g.q.Tones, look.Seconds()+0.15, look.Right,
 			false)
 	default:
 		g.play()

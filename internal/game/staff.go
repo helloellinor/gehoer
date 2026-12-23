@@ -25,7 +25,7 @@ func (g *Game) staffWidth() float32 {
 	}
 	width := float32(440)
 	if g.style != drill.StyleTogether {
-		notes := float32(len(g.q.tones))
+		notes := float32(len(g.q.Tones))
 		width = max(width,
 			layout.StaffLead+notes*g.traits.NoteGap+
 				g.compareRoom())
@@ -117,7 +117,7 @@ func (g *Game) staffNotes(firstX, spacing,
 	headWidth float32) []notation.Note {
 	right := g.order()
 	var wrong []gamut.Tone
-	if g.revealed() && g.chosen >= 0 && g.chosen != g.q.choice {
+	if g.revealed() && g.chosen >= 0 && g.chosen != g.q.Choice {
 		wrong = g.inOrder(g.shapeTones(g.chosen))
 	}
 	note := func(t gamut.Tone, i int, c rl.Color) notation.Note {
@@ -232,7 +232,7 @@ func (g *Game) compareRoom() float32 {
 		return 0 // an answer left from a lesson with more choices
 	}
 	if g.style == drill.StyleTogether || !g.revealed() || g.chosen < 0 ||
-		g.chosen == g.q.choice || g.Engraver == nil {
+		g.chosen == g.q.Choice || g.Engraver == nil {
 		return 0
 	}
 	head := g.Engraver.GlyphWidth(notation.WholeNote)

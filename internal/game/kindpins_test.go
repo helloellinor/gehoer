@@ -181,8 +181,8 @@ func (c *checker) rootsOf(choice, first, last int) {
 	var got, want []int
 	for range 400 {
 		c.g.ask(choice)
-		if !slices.Contains(got, c.g.q.root) {
-			got = append(got, c.g.q.root)
+		if !slices.Contains(got, c.g.q.Root) {
+			got = append(got, c.g.q.Root)
 		}
 	}
 	slices.Sort(got)

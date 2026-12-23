@@ -196,11 +196,11 @@ func (tr *tracer) places(r kindRow, choice int) (roots, inversions []int) {
 	for range 250 {
 		tr.g.ask(choice)
 		q := &tr.g.q
-		if !slices.Contains(roots, q.root) {
-			roots = append(roots, q.root)
+		if !slices.Contains(roots, q.Root) {
+			roots = append(roots, q.Root)
 		}
-		if !slices.Contains(inversions, q.inversion) {
-			inversions = append(inversions, q.inversion)
+		if !slices.Contains(inversions, q.Inversion) {
+			inversions = append(inversions, q.Inversion)
 		}
 	}
 	slices.Sort(roots)
@@ -215,7 +215,7 @@ func (tr *tracer) stage(q staged) {
 	g.Voice.Hush() // the tones never wait for what was said before
 	for range 10000 {
 		g.ask(q.choice)
-		if g.q.root == q.root && g.q.inversion == q.inversion {
+		if g.q.Root == q.root && g.q.Inversion == q.inversion {
 			return
 		}
 	}
@@ -261,7 +261,7 @@ func (tr *tracer) stands(roots, inversions []int) string {
 // answers would be right.
 func (tr *tracer) questionAsked(q staged) {
 	g := tr.g
-	fmt.Fprintf(&tr.out, "  spelled %s\n", tr.notes(g.q.tones))
+	fmt.Fprintf(&tr.out, "  spelled %s\n", tr.notes(g.q.Tones))
 	fmt.Fprintf(&tr.out, "  sounds %s; open %s\n",
 		tr.tones(g.askedAt, math.Inf(1), g.askedAt),
 		seconds(g.unlockAt-g.askedAt))
@@ -385,7 +385,7 @@ func (tr *tracer) listened() {
 		g := tr.g
 		for range 1000 {
 			g.startListen(tr.program(l.program), l.lesson)
-			if g.q.root == gamut.MiddleC {
+			if g.q.Root == gamut.MiddleC {
 				break
 			}
 		}
@@ -395,7 +395,7 @@ func (tr *tracer) listened() {
 				g.nextShape()
 			}
 			fmt.Fprintf(&tr.out, "shows %s: %s; sounds %s%s\n",
-				tr.shape(g.q.choice), tr.notes(g.q.tones),
+				tr.shape(g.q.Choice), tr.notes(g.q.Tones),
 				tr.tones(g.askedAt, math.Inf(1), g.askedAt),
 				tr.names())
 		}

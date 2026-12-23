@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 )
 
@@ -34,15 +35,6 @@ func (g *Game) pos(diatonic int) int {
 	return gamut.StaffPos(diatonic + g.shift())
 }
 
-type question struct {
-	choice int // position in lesson.Choices
-	// lowest first, ascending: the root first unless inverted
-	tones []gamut.Tone
-	root  int // the root's diatonic step
-	// a chord's inversion: how many of its lowest tones went up an octave
-	inversion int
-}
-
 func (g *Game) shapeOf(choice int) drill.Shape {
 	return drill.Shapes[g.kind][g.lesson.Choices[choice]]
 }
@@ -62,7 +54,7 @@ func (g *Game) newQuestion() {
 	var pool []int
 	for i, e := range g.enabled {
 		// with enough choices, do not ask the same thing twice in a row
-		if e && (on < 4 || g.asked == 0 || i != g.q.choice) {
+		if e && (on < 4 || g.asked == 0 || i != g.q.Choice) {
 			pool = append(pool, i)
 		}
 	}
@@ -82,17 +74,17 @@ func (g *Game) newQuestion() {
 // and in its inversion: what the answer given would have sounded like.
 func (g *Game) shapeTones(c int) []gamut.Tone {
 	if g.kind == drill.KindDegree {
-		return g.degreeTones(c, g.q.root)
+		return g.degreeTones(c, g.q.Root)
 	}
-	if g.style == drill.StyleDown && g.q.inversion == 0 && len(g.q.tones) > 0 {
+	if g.style == drill.StyleDown && g.q.Inversion == 0 && len(g.q.Tones) > 0 {
 		// falling: from the same first tone, the top (Sak 178)
-		return gamut.FromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
+		return gamut.FromTop(g.shapeOf(c), g.q.Tones[len(g.q.Tones)-1])
 	}
-	t, _ := gamut.Spell(g.shapeOf(c), g.q.root)
-	if g.q.inversion > 0 {
-		t = gamut.Invert(t, g.q.inversion)
+	t, _ := gamut.Spell(g.shapeOf(c), g.q.Root)
+	if g.q.Inversion > 0 {
+		t = gamut.Invert(t, g.q.Inversion)
 		// on the same octave as the question's own
-		if d := g.q.tones[0].Midi - t[0].Midi; d >= 12 || d <= -12 {
+		if d := g.q.Tones[0].Midi - t[0].Midi; d >= 12 || d <= -12 {
 			for i := range t {
 				t[i].Midi += d / 12 * 12
 				t[i].Diatonic += d / 12 * 7
@@ -161,8 +153,9 @@ func (g *Game) askOn(choice, root int) {
 		}
 	}
 
-	g.q = question{choice: choice, tones: played, root: tones[0].Diatonic,
-		inversion: inv}
+	g.q = quiz.Question{Choice: choice, Tones: played,
+		Root: tones[0].Diatonic, Inversion: inv}
+
 	g.answered = false
 	g.minorPending = false
 	g.asked++
@@ -218,4 +211,4 @@ func (g *Game) inOrder(tones []gamut.Tone) []gamut.Tone {
 	return out
 }
 
-func (g *Game) order() []gamut.Tone { return g.inOrder(g.q.tones) }
+func (g *Game) order() []gamut.Tone { return g.inOrder(g.q.Tones) }

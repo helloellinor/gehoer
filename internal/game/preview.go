@@ -27,7 +27,7 @@ func (g *Game) PreviewGame() {
 // PreviewGameRight answers the question right.
 func (g *Game) PreviewGameRight() {
 	g.unlockAt = 0
-	g.answer(g.q.choice)
+	g.answer(g.q.Choice)
 }
 
 // PreviewCombo opens the game with the combo at ×c: 2 bronze, 3
@@ -40,9 +40,9 @@ func (g *Game) PreviewCombo(c int) {
 // PreviewGameWrong answers the question wrong, with the nearest other choice.
 func (g *Game) PreviewGameWrong() {
 	g.unlockAt = 0
-	wrong := (g.q.choice + 1) % len(g.lesson.Choices)
+	wrong := (g.q.Choice + 1) % len(g.lesson.Choices)
 	for i := range g.lesson.Choices {
-		if i != g.q.choice && g.enabled[i] {
+		if i != g.q.Choice && g.enabled[i] {
 			wrong = i
 			break
 		}
@@ -52,7 +52,7 @@ func (g *Game) PreviewGameWrong() {
 	g.flashWords("Høyr skilnaden", voice.Style{Color: look.Ink, Size: 32},
 		look.Seconds()-1)
 	if g.compare != nil {
-		for _, t := range g.q.tones {
+		for _, t := range g.q.Tones {
 			// as the right one sounds in the comparison
 			g.light(run.Event{Midi: t.Midi}, look.Seconds()+5)
 		}
@@ -64,7 +64,7 @@ func (g *Game) PreviewGameWrong() {
 func (g *Game) PreviewFallingWrong() {
 	g.PreviewLesson()
 	g.style = drill.StyleDown
-	g.askOn(g.q.choice, 24) // low: ledger lines by the heads (Sak 179)
+	g.askOn(g.q.Choice, 24) // low: ledger lines by the heads (Sak 179)
 	g.PreviewGameWrong()
 }
 
@@ -91,7 +91,7 @@ func (g *Game) PreviewRecord() { g.homePage.Preview() }
 func (g *Game) PreviewLesson() {
 	g.startLesson(0, 8)
 	g.unlockAt = 0
-	g.answer(g.q.choice)
+	g.answer(g.q.Choice)
 }
 
 // PreviewFreeEdit opens free practice editing which answers are in it, one
@@ -100,7 +100,7 @@ func (g *Game) PreviewFreeEdit() {
 	g.startLesson(-1, 0)
 	g.editing = true
 	for i := range g.enabled {
-		if i != g.q.choice {
+		if i != g.q.Choice {
 			g.toggle(i)
 			break
 		}
@@ -137,7 +137,7 @@ func (g *Game) PreviewWeeklyTestBoard() {
 	g.startReview()
 	for i := 0; g.weeklyTest.Running; i++ {
 		g.unlockAt = 0
-		c := g.q.choice
+		c := g.q.Choice
 		if i%4 == 1 { // a miss, now and then
 			c = (c + 1) % len(g.lesson.Choices)
 		}
@@ -166,7 +166,7 @@ func (g *Game) PreviewInversion() {
 			if l.Inverted {
 				g.startLesson(p, n)
 				g.unlockAt = 0
-				g.answer(g.q.choice)
+				g.answer(g.q.Choice)
 				return
 			}
 		}

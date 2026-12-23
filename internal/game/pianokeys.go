@@ -66,7 +66,7 @@ func (g *Game) keyName() (string, float32) {
 // the answer, green and red.
 func (g *Game) bonusShown() bool {
 	return g.answered && g.bonus.state != bonusPending &&
-		g.bonus.state != bonusNone && len(g.q.tones) > 0
+		g.bonus.state != bonusNone && len(g.q.Tones) > 0
 }
 
 // drawName is a new picture with room for all of name, white on clear, to
@@ -176,7 +176,7 @@ func (l *keyLetters) Key(pc int) piano.Letters {
 // the answer's key keeps its name (keyName). A degree is not typed, and
 // its keys bear no names.
 func (g *Game) keyNamesShown() bool {
-	if g.Progress.KeyNamesOff || len(g.q.tones) == 0 {
+	if g.Progress.KeyNamesOff || len(g.q.Tones) == 0 {
 		return false
 	}
 	return g.traits.KeyNames && g.answered &&
