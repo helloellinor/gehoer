@@ -43,7 +43,7 @@ type event struct {
 // session is how far one session came.
 type session struct {
 	date       string // of its first event
-	loadMillis int    // 0: the load was never done
+	loadMillis int    // 0: not told of (loaded)
 	sound      bool
 	answers    int
 	screen     string // the last one opened
@@ -85,25 +85,33 @@ var screenNames = map[string]string{
 	"weekly_test_answers": "Svara på vekeprøva",
 }
 
-// gaveUp reports whether the session ended before the game was loaded.
-// One that came further without saying that the load was done, since the
-// message was lost, did not.
-func (s *session) gaveUp() bool {
-	return s.loadMillis == 0 && s.screen == "" && s.answers == 0
+// played reports whether the game itself told of anything: an answer, or
+// how fast it draws. It does so only once it is loaded.
+func (s *session) played() bool {
+	return s.answers > 0 || len(s.frameRates) > 0
+}
+
+// loaded reports whether the game was loaded. The page sends its events
+// in batches, and one can be lost, the word of the load with it: a
+// session that came further was loaded all the same.
+func (s *session) loaded() bool {
+	return s.loadMillis > 0 || s.screen != "" || s.played()
 }
 
 // stoppedAt is where the session stopped, in words: its last screen. A
 // screen that has no name above goes by the game's own.
 func (s *session) stoppedAt() string {
 	switch {
-	case s.screen != "" && screenNames[s.screen] != "":
-		return screenNames[s.screen]
-	case s.screen != "":
-		return s.screen
-	case s.loadMillis > 0:
+	case !s.loaded():
+		return "Lasta ikkje ferdig"
+	case s.screen == "" && s.played():
+		return "Ukjend skjerm" // the event that named it was lost
+	case s.screen == "":
 		return "Før fyrste skjerm"
+	case screenNames[s.screen] != "":
+		return screenNames[s.screen]
 	}
-	return "Lasta ikkje ferdig"
+	return s.screen
 }
 
 // localDate is the date of t where the program runs.
@@ -192,10 +200,12 @@ func countDay(date string, sessions []*session) dropOffDay {
 		LoadTime: "–", FrameRate: "–"}
 	var loads, frameRates []int // one from each session that has any
 	for _, s := range sessions {
-		if s.loadMillis > 0 {
+		if s.loaded() {
 			day.Loaded++
+		}
+		if s.loadMillis > 0 {
 			loads = append(loads, s.loadMillis)
-		} else if s.gaveUp() {
+		} else if !s.loaded() {
 			loads = append(loads, math.MaxInt)
 		}
 		if s.sound {
