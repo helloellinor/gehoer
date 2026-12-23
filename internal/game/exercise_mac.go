@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -54,8 +55,8 @@ func (g *Game) drawExerciseFrame(now float64) {
 		return
 	}
 	x, y, _ := g.flashSpot()
-	slot := func(p popup) bool { return p.slot }
-	if !slices.ContainsFunc(g.juice.pops, slot) {
+	slot := func(p effects.Popup) bool { return p.Slot }
+	if !slices.ContainsFunc(g.stage.Popups, slot) {
 		faint := look.Muted
 		faint.A = 90
 		f := g.TitleFont
@@ -317,7 +318,7 @@ func (g *Game) macStatus(now float64) []macItem {
 	// the stars
 	stars := fmt.Sprint(g.Progress.Stars)
 	items = append(items, macItem{g.macStarsWidth(), func(x, cy float32) {
-		f := swell(now-g.juice.starLandAt, 0.16)
+		f := effects.Swell(now-g.juice.starLandAt, 0.16)
 		material.DrawStarOf(x+r, cy, r*f, g.Progress.Stars)
 		num(stars, x+2*r+12, cy, 1, look.Ink)
 	}})

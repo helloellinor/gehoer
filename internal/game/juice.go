@@ -2,14 +2,11 @@ package game
 
 import (
 	"fmt"
-	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
-	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/voice"
-	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -39,42 +36,16 @@ const (
 	hapticWrong        // a wrong answer
 )
 
-type popup struct {
-	text  string
-	x, y  float32
-	at    float64
-	size  float32
-	color rl.Color
-	// grows in with an overshoot, and rises less; in the title font
-	big bool
-	// in the flash spot: written from x, y is the top of its capitals
-	slot  bool
-	hold  float64 // at least so long it stands: while he says it
-	level int     // how strong: 2 beats once, 3 dances, 4 in all colours
-	// when it was made to fade, with the notes it named (fadeFlashes);
-	// 0: not
-	cut float64
-}
-
-type spark struct {
-	x, y, vx, vy, r float32
-	at              float64
-	color           rl.Color
-}
-
+// juice is the run's score, and how its chip and buttons show it. What
+// flies and flashes over the screen is g.stage (effects.Stage).
 type juice struct {
-	praise.Run // the score, and the record it is to beat
-	// the centre of the last flash, where its sparks fly from
-	flashCentre rl.Vector2
-	shown       float32 // the score as drawn, rolling up to Score
-	key         string  // where the record is kept
-	xpStart     int     // the total points when the run began
+	praise.Run         // the score, and the record it is to beat
+	shown      float32 // the score as drawn, rolling up to Score
+	key        string  // where the record is kept
+	xpStart    int     // the total points when the run began
 	// when points were last added: the score chip swells
-	gainAt  float64
-	rightAt float64 // when the last answer was right: its button swells
-	// when the last wrong answer came: the screen shakes
-	shakeAt   float64
-	joltAt    float64 // when a jackpot came: the picture jumps up
+	gainAt    float64
+	rightAt   float64 // when the last answer was right: its button swells
 	gainLevel int     // the luck of the points being gained: their mood
 	chipLevel int     // the mood of the last points, for the score chip
 	// the combo a frame ago (tickCombo): to see it grow or break
@@ -82,11 +53,8 @@ type juice struct {
 	comboAt     float64 // when the combo last grew: its pill beats
 	comboLostAt float64 // when a wrong answer broke it: the note goes red
 	advanceAt   float64 // when to go on to the next question; 0 for never
-	pops        []popup
-	sparks      []spark
-	fliers      []flier      // stars on their way to the bank
-	popsAt      []laterSound // confetti still to come, its sound with it
-	starLandAt  float64      // when the last one lands: the chip swells
+	// when the last won star lands in the bank: its chip swells
+	starLandAt float64
 	// a star was won in this run: the gold frame round the piano is not
 	// needed
 	starWon bool
@@ -117,6 +85,7 @@ func (g *Game) startRun() {
 	key := g.scoreKey()
 	g.juice = juice{Run: praise.Run{Best: g.Progress.Scores[key]},
 		key: key, xpStart: g.Progress.XP}
+	g.stage = effects.Stage{}
 	g.board = board{}
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
@@ -129,24 +98,13 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 	st := voice.Style{Color: look.Star, Size: 40, Down: 70}
 	switch g.gainQuiet(points, x, y, now) {
 	case praise.NewRecord:
-		// Jackpot's mood: every colour, and the picture jumps
-		st.Size, st.Level = 56, 4
-		g.speak("Ny rekord!", st, func() {
-			g.juice.joltAt = look.Seconds()
-			g.recordSparks()
-		})
+		// in the mood it has as a lead, and with its sparks
+		l := effects.LeadLooks[praise.LeadRecord]
+		st.Size, st.Level = l.Size, l.Level
+		g.speak("Ny rekord!", st, func() { g.cheer(l, rl.Vector2{}) })
 	case praise.RecordNear:
 		g.speak("Rekordjakt", st)
 	}
-}
-
-// recordSparks are the sparks and the buzz of a new record, as it is said.
-func (g *Game) recordSparks() {
-	t := look.Seconds()
-	c := g.juice.flashCentre
-	g.burst(c.X, c.Y, 24,
-		[]rl.Color{look.Star, look.Shade(look.Star, 1.25)}, t)
-	buzz(hapticHeavy)
 }
 
 // gainQuiet adds points as gain does, but leaves it to the caller to say
@@ -160,9 +118,8 @@ func (g *Game) gainQuiet(points int, x, y float32,
 	// the points rise in the mood of their luck (set by onRight)
 	lv := j.gainLevel
 	j.chipLevel = lv // and the score chip beats in it
-	j.pops = append(j.pops, popup{text: fmt.Sprintf("+%d", points),
-		x: x, y: y, at: now, size: moodSize(lv),
-		color: moodInk(lv, 0, 0), level: lv})
+	g.stage.Rise(fmt.Sprintf("+%d", points), rl.NewVector2(x, y), now, lv,
+		&g.Kit)
 	if !g.Progress.RecordScore(j.key, j.Score) {
 		g.Progress.Save()
 	}
@@ -197,165 +154,18 @@ func (g *Game) starCentre() (float32, float32) {
 	return g.macStarCentre()
 }
 
-// swell is how much larger something is drawn a moment after it happened:
-// up quickly, then back with a little spring.
-func swell(since float64, amount float32) float32 {
-	const length = 0.35
-	if since < 0 || since > length {
-		return 1
+// cheer throws the sparks of a lead now, as it is said, with the buzz that
+// goes with it. button is the middle of the button answered.
+func (g *Game) cheer(l effects.LeadLook, button rl.Vector2) {
+	g.stage.Cheer(l, button, look.Seconds(), &g.Kit)
+	if l.Heavy {
+		buzz(hapticHeavy)
 	}
-	t := float32(since / length)
-	return 1 + amount*float32(math.Sin(float64(t)*math.Pi))*(1-t*0.5)
 }
 
-// grow scales a rectangle about its middle.
-func grow(r rl.Rectangle, f float32) rl.Rectangle {
-	w, h := r.Width*f, r.Height*f
-	return rl.NewRectangle(r.X-(w-r.Width)/2, r.Y-(h-r.Height)/2, w, h)
-}
-
-// shakeOffset moves the whole picture for a moment after a wrong answer.
-func (g *Game) shakeOffset(now float64) rl.Vector2 {
-	const length = 0.4
-	since := now - g.juice.shakeAt
-	if g.Screen != commons.ScreenExercise || g.juice.shakeAt == 0 ||
-		since > length {
-		return rl.Vector2{}
-	}
-	f := float32(1 - since/length)
-	return rl.NewVector2(6*f*float32(math.Sin(since*60)), 0)
-}
-
-// joltOffset lifts the whole picture for a moment after a jackpot: a
-// jump up and back, not the side to side of a wrong answer.
-func (g *Game) joltOffset(now float64) rl.Vector2 {
-	const length = 0.45
-	since := now - g.juice.joltAt
-	if g.Screen != commons.ScreenExercise || g.juice.joltAt == 0 ||
-		since > length {
-		return rl.Vector2{}
-	}
-	t := since / length
-	lift := 14 * math.Sin(t*math.Pi*3) * (1 - t)
-	return rl.NewVector2(0, -float32(lift))
-}
-
-// playPops plays the confetti's sounds whose moment has come.
-func (j *juice) playPops(now float64) {
-	waiting := j.popsAt[:0]
-	for _, l := range j.popsAt {
-		if l.at <= now {
-			l.clip.Play()
-		} else {
-			waiting = append(waiting, l)
-		}
-	}
-	j.popsAt = waiting
-}
-
-// drawJuice draws the sparks and the rising texts over everything else.
-func (g *Game) drawJuice(now float64) {
-	j := &g.juice
-	defer g.drawFliers(now) // over everything
-	j.playPops(now)
-	const sparkLife, gravity = 0.75, 1400
-	live := j.sparks[:0]
-	for _, s := range j.sparks {
-		t := float32(now - s.at)
-		if t > sparkLife {
-			continue
-		}
-		live = append(live, s)
-		if t < 0 {
-			continue
-		}
-		x, y := s.x+s.vx*t, s.y+s.vy*t+gravity*t*t/2
-		c := s.color
-		c.A = uint8(255 * (1 - t/sparkLife))
-		effects.AddSpark(x, y, s.r*(1-t/sparkLife*0.5), c)
-	}
-	j.sparks = live
-	effects.DrawSparks()
-
-	keep := j.pops[:0]
-	for _, p := range j.pops {
-		life := 0.9
-		runes := []rune(p.text)
-		if p.big {
-			// written out letter by letter, then held a moment
-			life = 1.1 + float64(len(runes))/typeRate
-		}
-		// it stands while he says it, and a moment after
-		life = max(life, p.hold+0.5)
-		t := now - p.at
-		if t > life || p.cut > 0 && now-p.cut > flashCut {
-			continue
-		}
-		keep = append(keep, p)
-		if t < 0 {
-			continue
-		}
-		f := float32(t / life)
-		size, rise := p.size, 90*f
-		if p.big {
-			rise = 0 // it stands still while it is written
-		}
-		c := p.color
-		// it fades out gently, eased at both ends, not in a straight
-		// line
-		alpha := 1.0
-		if f > 0.6 {
-			alpha = 1 - easeInOut((float64(f)-0.6)/0.4)
-		}
-		if p.cut > 0 {
-			alpha *= 1 - easeInOut((now-p.cut)/flashCut)
-		}
-		c.A = uint8(float64(c.A) * alpha)
-		y := p.y - rise - size*look.TextScale()/2
-		if p.slot {
-			y = p.y - g.CapOffsetIn(g.TitleFont, size)
-		}
-		// a light edge, so the text stands out over the staff and the
-		// buttons
-		edge := look.Background
-		// drawn four times over itself, the edge would stay when the
-		// text is nearly gone: each a share, so the four together are
-		// as faint as it
-		edge.A = uint8(255 * (1 - math.Pow(1-float64(c.A)/255, 0.25)))
-		font := g.DigitFont
-		if p.big {
-			font = g.TitleFont
-		}
-		if p.big {
-			// like a text generator: the letters come one after
-			// another; the line stands where the whole of it will,
-			// so nothing moves
-			n := min(len(runes), int(t*typeRate)+1)
-			shown := string(runes[:n])
-			x := p.x - g.WidthIn(font, p.text, size)/2
-			if p.slot {
-				x = p.x - g.InkLeft(font, p.text, size)
-			}
-			if p.level >= 1 {
-				g.drawLively(p, font, n, x, y, t, c, edge)
-				continue
-			}
-			// a light edge, to stand out over the staff
-			for _, d := range [][2]float32{{-3, 0}, {3, 0}, {0, -3},
-				{0, 3}} {
-				kit.DrawLetters(font, shown, x+d[0], y+d[1],
-					size, edge)
-			}
-			kit.DrawLetters(font, shown, x, y, size, c)
-			continue
-		}
-		if p.level >= 1 {
-			// points in the mood of their luck, rising
-			x := p.x - g.WidthIn(font, p.text, size)/2
-			g.drawLively(p, font, len(runes), x, y, t, c, edge)
-			continue
-		}
-		g.CentredIn(font, p.text, p.x, y, size, c)
-	}
-	j.pops = keep
+// flashBurst throws n sparks from the last flash, now, with a pop and a
+// heavy buzz.
+func (g *Game) flashBurst(n int, colours ...rl.Color) {
+	g.stage.Burst(g.stage.FlashCentre, n, colours, look.Seconds(), g.Pop)
+	buzz(hapticHeavy)
 }
