@@ -1,4 +1,4 @@
-package game
+package chips
 
 import (
 	"math"
@@ -37,7 +37,7 @@ func TestScoreIsRead(t *testing.T) {
 			check([]string{"×2", "×3", "×4"}[i], struckInk(name),
 				material.ChipColour(name), wantMetal)
 		}
-		check("×5", scoreInk(5), comboColour(5), want)
+		check("×5", scoreInk(5), ComboColour(5), want)
 	}
 }
 

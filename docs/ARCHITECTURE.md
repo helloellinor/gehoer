@@ -91,7 +91,7 @@ lessons, the cards and what is saved: internal/drill):
 
     blitz.go       «Spel», the endless game with lives and a clock, as
                    it is asked, said and sounded (its rules:
-                   internal/run); blitzdraw.go draws its clock and lives
+                   internal/run); blitzdraw.go draws its clock
     comeback.go    what is asked again when the player has been away
     circleoffifths.go, fifthssignature.go   the circle of fifths
     ownpages.go    the tone ladder and the key signatures: the bridges
@@ -103,14 +103,13 @@ The screens:
 
     draw.go            the exercise screen
     exercisebuttons.go   the answer and control buttons
-    chips.go           the header's chips (the header of a page:
-                       internal/commons)
+    chips.go           what the chips at the top show, and the counting
+                       behind it (their drawing: internal/chips; the
+                       header of a page: internal/commons)
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts:
                        what they are made from (where things then
                        stand: internal/layout; the home screen's Mac
                        row: internal/menus)
-    statusrow_mac.go   the Mac's status row beside the title: laid out
-                       once a frame, then drawn
     medals.go          answers counted for the medals as they are
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)
@@ -156,9 +155,6 @@ internal/praise; how it all looks: internal/effects):
     reward.go      what a right answer, a wrong one and the hidden
                    tone bring
     flash.go       where the flashes stand on each screen
-    scorechip.go   the score chip and the combo's note and metal
-    rank.go        how far a run has come: the level's balls, free
-                   practice's tally
     habit.go        the streak and the daily goal, as shown and said
                     (their counting: drill/progress.go)
     reminder.go  the reminder
@@ -200,8 +196,10 @@ build on `drill` alone, and `run`, what a run of questions goes by, on
 their own, `rhythm`, `ladder` and `signature`, and `menus`, home and the
 pages behind it, build on `commons`, and
 `scoreboard`, the boards that end a run, on `commons`, `effects` and
-the rows of `menus`; `game` uses them all and holds the navigation
-between screens. `dev` sits above `game`, for the
+the rows of `menus`; `chips`, the small pieces at the top of a question,
+draws with `effects`, and with what home's row in `menus` has too: its
+measures on the Mac and the stack of cards; `game` uses them all and
+holds the navigation between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
@@ -299,6 +297,16 @@ tools in cmd/ only.
                            preview.go   the runs made up for
                                         cmd/preview
                            It imports nothing of game.
+    internal/chips         the small pieces at the top of a question's
+                           screen (View): it is given what they show and
+                           only draws, and tells where they stand:
+                           score.go     the score, and the combo in its
+                                        note
+                           stars.go, tally.go, listen.go, pencil.go
+                                        the stars; lives, balls and
+                                        tally; «Lytt»; the pencil
+                           header_touch.go, row_mac.go   how the phone
+                                        and the Mac set them out
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
                            round.go     the round, its click, layout
