@@ -22,15 +22,15 @@ import (
 // circle is seen as a sign more or less. In a lesson that is read
 // (Program.Signs) the new key's signature is the question.
 
-// signs reports whether the new key's signature is the question, read and
-// not heard (Program.Signs).
-func (g *Game) signs() bool { return g.traits.SignatureAsked }
+// signatureRead reports whether the new key's signature is the question,
+// read before anything is heard (Program.Signs).
+func (g *Game) signatureRead() bool { return g.traits.SignatureRead }
 
 // drawSignature writes the signature of the circle's key now, from x.
 func (g *Game) drawSignature(buf *notation.CommandBuffer,
 	x, staffY float32, ink rl.Color) {
 	place := g.circleHome()
-	if g.answered || g.signs() {
+	if g.answered || g.signatureRead() {
 		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
 	}
 	down := 0

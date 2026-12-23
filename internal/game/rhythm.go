@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/drill"
+	"gehoer/internal/quiz"
 )
 
 // The game's side of the rhythm exercise, which is a package of its
@@ -22,7 +23,7 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 // kind asked last stays, plain, and circle() does not answer for a
 // screen that has gone.
 func (g *Game) leaveCircle() {
-	g.setKind(g.kind, false, false, false)
+	g.setKind(quiz.Asked{Kind: g.kind})
 }
 
 // askRhythmCard asks a rhythm card in gjentaking. When the click

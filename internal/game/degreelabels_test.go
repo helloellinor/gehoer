@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/quiz"
 	"gehoer/internal/voice"
 )
 
@@ -17,7 +18,7 @@ func TestFirstDegreeNamesItsKey(t *testing.T) {
 	moved := false
 	for range 100 { // the key is drawn: more than c among so many
 		g := rightGame()
-		g.setKind(drill.KindDegree, false, false, false)
+		g.setKind(quiz.Asked{Kind: drill.KindDegree})
 		g.mode = modeLesson
 		g.program, g.Programs = 0, []drill.Program{
 			{Kind: drill.KindDegree}}
