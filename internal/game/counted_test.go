@@ -44,10 +44,11 @@ func countedOffTheQuestion() string {
 		}
 	}
 	before := g.Progress.GoalDone
-	g.answerStep(g.stepIsHalf()) // the right answer
-	if g.Progress.GoalDone != before+1 || g.step.right != 1 {
+	step := &g.ladderPage.Question
+	g.ladderPage.Answer(step.IsHalf()) // the right answer
+	if g.Progress.GoalDone != before+1 || step.Right != 1 {
 		return fmt.Sprintf("Tonestige: goal %d → %d, right %d",
-			before, g.Progress.GoalDone, g.step.right)
+			before, g.Progress.GoalDone, step.Right)
 	}
 
 	for p, pr := range g.Programs {

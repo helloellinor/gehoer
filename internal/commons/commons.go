@@ -20,7 +20,8 @@ import (
 // State is what every screen shares: the kit, what is saved, and where
 // the game stands. The game embeds it, so g.Progress and the rest are
 // reached on the game directly. It holds no exercise: no question, no
-// score, no schedule.
+// score. The exercise screen's schedule is not here either, only the
+// short queue the exercises with a page of their own share (later.go).
 type State struct {
 	// Kit is the fonts, the sounds and the drawing tools.
 	kit.Kit
@@ -56,6 +57,9 @@ type State struct {
 
 	// Voice is the voice that reads out the big moments.
 	Voice voice.Voice
+
+	// Later is the tones waiting for their moment (PlayLater).
+	Later []TimedTone
 
 	// DayBegan is when today's first right answer was given: the
 	// time of day the reminder rings at.

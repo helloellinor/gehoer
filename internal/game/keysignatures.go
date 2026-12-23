@@ -68,8 +68,7 @@ func (g *Game) newKeySigQuestion() {
 	q.minor = rand.Intn(2) == 0
 	q.toSign = !q.toSign
 	q.shown = false
-	g.later = g.later[:0]
-	g.Player.Stop()
+	g.StopTones()
 }
 
 // keySigName is the name of the key asked: «Ess-dur», «c-moll».
@@ -92,8 +91,7 @@ func (g *Game) answerKeySig(place int, minor bool) {
 
 // playKeySigScale sounds the asked key's scale up, an eighth apart.
 func (g *Game) playKeySigScale() {
-	g.Player.Stop()
-	g.later = g.later[:0]
+	g.StopTones()
 	tonic := 60 + g.keySig.place*7%12 // seven half steps a place
 	steps := []int{0, 2, 4, 5, 7, 9, 11, 12}
 	if g.keySig.minor {
@@ -104,35 +102,8 @@ func (g *Game) playKeySigScale() {
 		tonic -= 12 // round the middle of the keys
 	}
 	for i, s := range steps {
-		g.playLater(tonic+s, 0.15+float64(i)*0.3)
+		g.PlayLater(tonic+s, 0.15+float64(i)*0.3)
 	}
-}
-
-// timedTone is a tone waiting for its moment (playLater).
-type timedTone struct {
-	at   float64
-	midi int
-}
-
-// playLater queues a tone delay seconds from now. The player's own
-// PlayIn does not wait: it plays at once, in every build (sound.Ahead is
-// 0). So the screens that use this pump the queue each frame (pumpLater).
-func (g *Game) playLater(midi int, delay float64) {
-	g.Player.Load(midi)
-	g.later = append(g.later, timedTone{look.Seconds() + delay, midi})
-}
-
-// pumpLater plays the queued tones whose moment has come.
-func (g *Game) pumpLater() {
-	now, keep := look.Seconds(), g.later[:0]
-	for _, t := range g.later {
-		if now >= t.at {
-			g.Player.Play(t.midi)
-		} else {
-			keep = append(keep, t)
-		}
-	}
-	g.later = keep
 }
 
 // signatureNow is where the parts of the page stand now. It is lent.
@@ -183,10 +154,9 @@ func signsLabel(n int) string {
 
 // updateKeySig takes a tap: back, an answer, replay, or the next.
 func (g *Game) updateKeySig() {
-	g.pumpLater()
+	g.PumpLater()
 	if g.backPressed() {
-		g.later = g.later[:0]
-		g.Player.Stop()
+		g.StopTones()
 		g.Screen = commons.ScreenProgram
 		return
 	}

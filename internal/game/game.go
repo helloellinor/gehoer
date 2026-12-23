@@ -10,6 +10,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/ladder"
 	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
@@ -62,9 +63,10 @@ type buttonsKey struct {
 //   - the parts after the pages are the exercise: a lesson,
 //     gjentaking, free practice, the game with lives, Vekeprøve.
 //
-// The rhythm exercise is a package of its own, internal/rhythm, and
-// so are the pages behind home, internal/menus; the game keeps each
-// page as a named field and bridges to it (rhythm.go, menupages.go).
+// The rhythm exercise and the tone ladder are packages of their own,
+// internal/rhythm and internal/ladder, and so are the pages behind home,
+// internal/menus; the game keeps each page as a named field and bridges
+// to it (rhythm.go, ownpages.go, menupages.go).
 type Game struct {
 	core // what every screen shares (core.go)
 
@@ -81,6 +83,8 @@ type Game struct {
 
 	// rhythmPage is the rhythm exercise (internal/rhythm)
 	rhythmPage rhythm.Page
+	// ladderPage is the tone ladder (internal/ladder)
+	ladderPage ladder.Page
 
 	// board is the end of a run (internal/scoreboard)
 	board scoreboard.Board
@@ -164,7 +168,6 @@ type timeline struct {
 	// nextAt: the times in the schedule, read before it is gone
 	// through
 	nextAt []float64
-	later  []timedTone // tones waiting for their moment
 
 	// after a wrong answer the right and the chosen shape are played
 	// in turn
@@ -193,10 +196,9 @@ type listening struct {
 }
 
 // kindState is what single kinds of exercise keep for their own
-// questions and drawing: tonestige, faste forteikn, tonetrinn, the
-// band over hidden notes, and the 3D piano.
+// questions and drawing: faste forteikn, tonetrinn, the band over
+// hidden notes, and the 3D piano.
 type kindState struct {
-	step   stepQuestion   // tonestige (wholehalfsteps.go)
 	keySig keySigQuestion // faste forteikn (keysignatures.go)
 
 	// wayNotes: tonetrinn: the way home, written on the staff as it
