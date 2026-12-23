@@ -79,22 +79,6 @@ var catalog = []wholeText{
 		en:  "in %d days",
 	},
 
-	// ---- circleoffifths.go ----
-
-	{
-		key: "du svara: ",
-		nn:  "du svara: ",
-		nb:  "du svarte: ",
-		en:  "you answered: ",
-	},
-
-	{
-		key: "rett: ",
-		nn:  "rett: ",
-		nb:  "riktig: ",
-		en:  "correct: ",
-	},
-
 	// ---- collection.go ----
 
 	{
@@ -156,10 +140,14 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.",
-		nn:  "Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.",
-		nb:  "Hvert intervall, hver akkord og hver skala du møter i en leksjon, blir et kort her.",
-		en:  "Every interval, chord and scale you meet in a lesson becomes a card here.",
+		key: "Kvart intervall, kvar akkord og kvar skala du møter i ein " +
+			"leksjon, blir eit kort her.",
+		nn: "Kvart intervall, kvar akkord og kvar skala du møter i ein " +
+			"leksjon, blir eit kort her.",
+		nb: "Hvert intervall, hver akkord og hver skala du møter i en " +
+			"leksjon, blir et kort her.",
+		en: "Every interval, chord and scale you meet in a lesson becomes a " +
+			"card here.",
 	},
 
 	{
@@ -463,15 +451,6 @@ var catalog = []wholeText{
 		en:  "Whole step",
 	},
 
-	// ---- playback.go ----
-
-	{
-		key: "Ikkje sant?",
-		nn:  "Ikkje sant?",
-		nb:  "Ikke sant?",
-		en:  "Right?",
-	},
-
 	// ---- praise.go ----
 
 	{
@@ -591,8 +570,10 @@ var catalog = []wholeText{
 	{
 		key: "Frå kvint og oktav til alle tolv intervalla, i G- og F-nøkkel.",
 		nn:  "Frå kvint og oktav til alle tolv intervalla, i G- og F-nøkkel.",
-		nb:  "Fra kvint og oktav til alle tolv intervallene, i G- og F-nøkkel.",
-		en:  "From fifth and octave to all twelve intervals, in treble and bass clef.",
+		nb: "Fra kvint og oktav til alle tolv intervallene, i G- og " +
+			"F-nøkkel.",
+		en: "From fifth and octave to all twelve intervals, in treble and " +
+			"bass clef.",
 	},
 
 	{
@@ -624,10 +605,14 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Frå kvint og oktav til alle tolv intervalla, oppover, nedover og i samklang.",
-		nn:  "Frå kvint og oktav til alle tolv intervalla, oppover, nedover og i samklang.",
-		nb:  "Fra kvint og oktav til alle tolv intervallene, oppover, nedover og i samklang.",
-		en:  "From fifth and octave to all twelve intervals, ascending, descending and harmonic.",
+		key: "Frå kvint og oktav til alle tolv intervalla, oppover, nedover " +
+			"og i samklang.",
+		nn: "Frå kvint og oktav til alle tolv intervalla, oppover, nedover " +
+			"og i samklang.",
+		nb: "Fra kvint og oktav til alle tolv intervallene, oppover, " +
+			"nedover og i samklang.",
+		en: "From fifth and octave to all twelve intervals, ascending, " +
+			"descending and harmonic.",
 	},
 
 	{
@@ -778,10 +763,11 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav til alle tolv.",
-		nn:  "Intervalla i F-nøkkel, to oktavar lågare.",
-		nb:  "Intervallene i F-nøkkel, to oktaver lavere",
-		en:  "The intervals in bass clef, two octaves lower.",
+		key: "Intervalla i F-nøkkel, to oktavar lågare: frå kvint og oktav " +
+			"til alle tolv.",
+		nn: "Intervalla i F-nøkkel, to oktavar lågare.",
+		nb: "Intervallene i F-nøkkel, to oktaver lavere",
+		en: "The intervals in bass clef, two octaves lower.",
 	},
 
 	{
@@ -802,7 +788,8 @@ var catalog = []wholeText{
 		key: "Sjå notane og bestem intervallet, så lyder det som fasit.",
 		nn:  "Sjå notane og bestem intervallet, så lyder det som fasit.",
 		nb:  "Se notene og bestem intervallet, så lyder det som fasit.",
-		en:  "Read the notes and name the interval; then it sounds as the answer.",
+		en: "Read the notes and name the interval; then it sounds as the " +
+			"answer.",
 	},
 
 	{
@@ -820,10 +807,14 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Treklangar først, så sus-akkordar og firklangar. Brotne akkordar før samklang.",
-		nn:  "Treklangar først, så sus-akkordar og firklangar. Brotne akkordar før samklang.",
-		nb:  "Treklanger først, så sus-akkorder og firklanger. Brutte akkorder før samklang.",
-		en:  "Triads first, then sus chords and seventh chords. Broken chords before block chords.",
+		key: "Treklangar først, så sus-akkordar og firklangar. Brotne " +
+			"akkordar før samklang.",
+		nn: "Treklangar først, så sus-akkordar og firklangar. Brotne " +
+			"akkordar før samklang.",
+		nb: "Treklanger først, så sus-akkorder og firklanger. Brutte " +
+			"akkorder før samklang.",
+		en: "Triads first, then sus chords and seventh chords. Broken " +
+			"chords before block chords.",
 	},
 
 	{
@@ -939,10 +930,14 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Dur og dei tre mollskalaene, pentatone skalaer og kyrkjetoneartane.",
-		nn:  "Dur og dei tre mollskalaene, pentatone skalaer og kyrkjetoneartane.",
-		nb:  "Dur og de tre mollskalaene, pentatone skalaer og kirketoneartene.",
-		en:  "Major and the three minor scales, pentatonic scales and the church modes.",
+		key: "Dur og dei tre mollskalaene, pentatone skalaer og " +
+			"kyrkjetoneartane.",
+		nn: "Dur og dei tre mollskalaene, pentatone skalaer og " +
+			"kyrkjetoneartane.",
+		nb: "Dur og de tre mollskalaene, pentatone skalaer og " +
+			"kirketoneartene.",
+		en: "Major and the three minor scales, pentatonic scales and the " +
+			"church modes.",
 	},
 
 	{
@@ -1095,8 +1090,10 @@ var catalog = []wholeText{
 	{
 		key: "Ein kadens set tonearten, så kjem éin tone: kva trinn er han?",
 		nn:  "Ein kadens set tonearten, så kjem éin tone: kva trinn er han?",
-		nb:  "En kadens setter tonearten, så kommer én tone: hvilket trinn er den?",
-		en:  "A cadence sets the key, then one tone comes: which degree is it?",
+		nb: "En kadens setter tonearten, så kommer én tone: hvilket trinn " +
+			"er den?",
+		en: "A cadence sets the key, then one tone comes: which degree is " +
+			"it?",
 	},
 
 	{
@@ -1149,10 +1146,14 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?",
-		nn:  "Eit forspel set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?",
-		nb:  "Et forspill setter tonearten, så kommer en kadens i en nabotoneart: hva for en?",
-		en:  "A cadence sets the key, then a cadence in a neighbouring key: which one?",
+		key: "Ein kadens set tonearten, så kjem ein kadens i ein " +
+			"nabotoneart: kva for ein?",
+		nn: "Eit forspel set tonearten, så kjem ein kadens i ein " +
+			"nabotoneart: kva for ein?",
+		nb: "Et forspill setter tonearten, så kommer en kadens i en " +
+			"nabotoneart: hva for en?",
+		en: "A cadence sets the key, then a cadence in a neighbouring key: " +
+			"which one?",
 	},
 
 	{
@@ -1219,10 +1220,13 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Alle intervalla utan ende. Vel sjølv retning og kva intervall som er med.",
-		nn:  "Unedelege intervallar. Vel sjølv retning og kva intervall som er med.",
-		nb:  "Uendelige intervaller. Velg selv retning og hvilke som er med.",
-		en:  "All the intervals, without end. Choose the direction and which intervals are in.",
+		key: "Alle intervalla utan ende. Vel sjølv retning og kva intervall " +
+			"som er med.",
+		nn: "Unedelege intervallar. Vel sjølv retning og kva intervall som " +
+			"er med.",
+		nb: "Uendelige intervaller. Velg selv retning og hvilke som er med.",
+		en: "All the intervals, without end. Choose the direction and which " +
+			"intervals are in.",
 	},
 
 	{
@@ -1251,6 +1255,15 @@ var catalog = []wholeText{
 		nn:  "Alle naboane utan ende, i fleire toneartar.",
 		nb:  "Alle naboene uten ende, i flere tonearter.",
 		en:  "All the neighbours, without end, in several keys.",
+	},
+
+	// ---- quizhost.go ----
+
+	{
+		key: "Ikkje sant?",
+		nn:  "Ikkje sant?",
+		nb:  "Ikke sant?",
+		en:  "Right?",
 	},
 
 	// ---- rank.go ----
@@ -1680,17 +1693,17 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "dagar på rad",
-		nn:  "dagar på rad",
-		nb:  "dager på rad",
-		en:  "days in a row",
-	},
-
-	{
 		key: "Svar dei siste 14 dagane",
 		nn:  "Svar dei siste 14 dagane",
 		nb:  "Svar de siste 14 dagene",
 		en:  "Answers, the last 14 days",
+	},
+
+	{
+		key: "i dag",
+		nn:  "i dag",
+		nb:  "i dag",
+		en:  "today",
 	},
 
 	{
@@ -1701,10 +1714,10 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "i dag",
-		nn:  "i dag",
-		nb:  "i dag",
-		en:  "today",
+		key: "dagar på rad",
+		nn:  "dagar på rad",
+		nb:  "dager på rad",
+		en:  "days in a row",
 	},
 
 	{

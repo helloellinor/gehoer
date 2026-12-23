@@ -103,9 +103,16 @@ type Game struct {
 	playing         // the comparison played, and what is lit with it
 	tally           // the run's count: asked, right, streak
 	listening       // the listen mode: shapes played, no questions
-	kindState       // what single kinds of exercise keep for themselves
 	modeRuns        // the game with lives, and Vekeprøve
 	rewards         // the bonus round, and the score's motion
+
+	// bandCanvas is where the band over the hidden notes lies, on the
+	// canvas, and bandL and bandR its edges as drawn, sliding to fit what
+	// it covers (staffband.go)
+	bandCanvas   rl.Rectangle
+	bandL, bandR float32
+
+	piano piano3D // the keys, and what lights them (piano3d.go)
 }
 
 // exerciseSetup is what the exercise is set to run: chosen on a menu
@@ -119,10 +126,11 @@ type exerciseSetup struct {
 	lesson drill.Lesson
 	style  drill.Style
 
-	// the kind of question asked, set by setKind alone: which it is, and
-	// what is so for it (its traits, internal/quiz). kinds is where the
-	// kinds themselves lie
+	// the kind of question asked, set by setKind alone: which it is, what
+	// it does itself (asks, internal/quiz), and what is so for it (its
+	// traits). kinds is where the kinds themselves lie
 	kind   drill.Kind
+	asks   quiz.Kind
 	traits quiz.Traits
 	kinds  quiz.Set
 
@@ -150,7 +158,7 @@ type answerPad struct {
 // asked, and the answer given. question.go fills it, answer.go judges
 // it, and the drawing and playback read it.
 type currentQuestion struct {
-	q        question
+	q        quiz.Question
 	answered bool
 	chosen   int
 
@@ -174,7 +182,7 @@ type playing struct {
 
 	// after a wrong answer the right and the chosen shape are played
 	// in turn
-	compare    []segment
+	compare    []quiz.Part
 	compareEnd float64
 
 	frameAt float64 // the last frame, to know a long absence (comeBack)
@@ -196,21 +204,6 @@ type tally struct {
 type listening struct {
 	paused   bool
 	listenAt float64 // when the next shape starts
-}
-
-// kindState is what single kinds of exercise keep for their own
-// questions and drawing: tonetrinn, the band over hidden notes, and the
-// 3D piano.
-type kindState struct {
-	// wayNotes: tonetrinn: the way home, written on the staff as it
-	// sounds (scaledegrees.go)
-	wayNotes []wayNote
-	// bandCanvas: where the band over the hidden notes lies, on the
-	// canvas (staff.go)
-	bandCanvas   rl.Rectangle
-	bandL, bandR float32 // its edges as drawn, sliding to fit what it covers
-
-	piano piano3D // the 3D piano on a phone
 }
 
 // modeRuns is the state of the two modes with a run of their own:

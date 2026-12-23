@@ -56,6 +56,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 	"gehoer/internal/sound"
 	"gehoer/internal/voice"
@@ -377,7 +378,7 @@ func (tr *tracer) fresh() {
 	g.Cards = drill.LoadCards()
 	g.readAnswers()
 	// as when the game is just opened: no question yet, no buttons
-	g.q, g.buttons, g.buttonsCacheKey = question{}, nil, buttonsKey{}
+	g.q, g.buttons, g.buttonsCacheKey = quiz.Question{}, nil, buttonsKey{}
 	tr.seed()
 }
 
@@ -409,8 +410,8 @@ func (tr *tracer) asked() string {
 	}
 	style := [...]string{"up", "down", "together"}[g.style]
 	fmt.Fprintf(&b, "asked clef=%s style=%s inversion=%d answer=%q\n",
-		clef, style, g.q.inversion, g.buttons[g.q.choice].Label)
-	for _, t := range g.q.tones {
+		clef, style, g.q.Inversion, g.buttons[g.q.Choice].Label)
+	for _, t := range g.q.Tones {
 		accidental := t.Accidental
 		if accidental == "" {
 			accidental = "none"
@@ -430,7 +431,7 @@ func (tr *tracer) asked() string {
 	early := "none, open at once"
 	if g.unlockAt > tr.now {
 		tr.now = g.unlockAt - 0.001
-		g.answer(g.q.choice)
+		g.answer(g.q.Choice)
 		early = "refused"
 		if g.answered {
 			early = "TAKEN"
@@ -453,9 +454,9 @@ func (tr *tracer) think(right bool) (choice int) {
 	}
 	tr.wait(last + 2.5)
 	if right {
-		return g.q.choice
+		return g.q.Choice
 	}
-	return (g.q.choice + 1) % len(g.lesson.Choices)
+	return (g.q.Choice + 1) % len(g.lesson.Choices)
 }
 
 // wait lets the clock run from the question until the time given, and
@@ -506,8 +507,8 @@ func (tr *tracer) answered(how string, do func(g *Game)) {
 	said := tr.said()
 	tr.out.WriteString(tr.sounds())
 	for _, s := range g.compare {
-		fmt.Fprintf(&tr.out, "compare at=%s text=%q\n", tr.at(s.at),
-			s.text)
+		fmt.Fprintf(&tr.out, "compare at=%s text=%q\n", tr.at(s.At),
+			partText(s))
 	}
 	if g.compare != nil {
 		fmt.Fprintf(&tr.out, "compare at=%s text=(over)\n",
@@ -585,6 +586,14 @@ func (tr *tracer) hear(c *sound.Clip, delay float64) {
 func (tr *tracer) takeHeard() string {
 	defer tr.heard.Reset()
 	return tr.heard.String()
+}
+
+// partText is a part of the comparison in words.
+func partText(p quiz.Part) string {
+	if p.Yours {
+		return "du svara: " + p.Name
+	}
+	return "rett: " + p.Name
 }
 
 // record is the last line of the log of answers, as it was saved, with

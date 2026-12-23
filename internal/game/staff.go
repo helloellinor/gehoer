@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/notation"
+	"gehoer/internal/quiz"
 	"math"
 	"slices"
 
@@ -25,7 +26,7 @@ func (g *Game) staffWidth() float32 {
 	}
 	width := float32(440)
 	if g.style != drill.StyleTogether {
-		notes := float32(len(g.q.tones))
+		notes := float32(len(g.q.Tones))
 		width = max(width,
 			layout.StaffLead+notes*g.traits.NoteGap+
 				g.compareRoom())
@@ -117,7 +118,7 @@ func (g *Game) staffNotes(firstX, spacing,
 	headWidth float32) []notation.Note {
 	right := g.order()
 	var wrong []gamut.Tone
-	if g.revealed() && g.chosen >= 0 && g.chosen != g.q.choice {
+	if g.revealed() && g.chosen >= 0 && g.chosen != g.q.Choice {
 		wrong = g.inOrder(g.shapeTones(g.chosen))
 	}
 	note := func(t gamut.Tone, i int, c rl.Color) notation.Note {
@@ -232,7 +233,7 @@ func (g *Game) compareRoom() float32 {
 		return 0 // an answer left from a lesson with more choices
 	}
 	if g.style == drill.StyleTogether || !g.revealed() || g.chosen < 0 ||
-		g.chosen == g.q.choice || g.Engraver == nil {
+		g.chosen == g.q.Choice || g.Engraver == nil {
 		return 0
 	}
 	head := g.Engraver.GlyphWidth(notation.WholeNote)
@@ -266,22 +267,23 @@ func (g *Game) glowNotes(notes []notation.Note, staffY, headWidth float32) {
 	now := look.Seconds()
 	right := g.order()
 	wrong := g.inOrder(g.shapeTones(g.chosen))
-	for k, seg := range g.compare {
+	for k, part := range g.compare {
 		tones := right
 		if k == 1 {
 			tones = wrong
 		}
 		for i, t := range tones {
-			at := seg.at
+			at := part.At
 			if g.style != drill.StyleTogether {
 				at += float64(i) * g.traits.ToneGap
 			}
 			since := now - at
-			if since < 0 || since > ringTime {
+			if since < 0 || since > quiz.RingTime {
 				continue
 			}
 			// a quick rise, then it fades as the tone dies away
-			a := float32(min(since/0.06, 1) * (1 - since/ringTime))
+			a := float32(min(since/0.06, 1) *
+				(1 - since/quiz.RingTime))
 			pos := g.pos(t.Diatonic)
 			for _, n := range notes {
 				if n.Pos != pos || n.Midi != t.Midi ||

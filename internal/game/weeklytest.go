@@ -88,7 +88,7 @@ func (g *Game) askWeeklyTest() {
 func (g *Game) answerWeeklyTest(choice int) {
 	g.answered = true
 	g.chosen = choice
-	g.weeklyTest.Answer(g.lesson.Choices[choice], choice == g.q.choice)
+	g.weeklyTest.Answer(g.lesson.Choices[choice], choice == g.q.Choice)
 	g.record()
 	if g.weeklyTest.Next() {
 		g.askWeeklyTest()

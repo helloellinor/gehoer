@@ -1,0 +1,162 @@
+# Shows what a change does to the screens, when somebody asks: draws every
+# shot of cmd/preview with two commits on the same runner and compares
+# them to the pixel (scripts/preview-diff.sh). Green: every picture is the
+# same. Red: some differ, and they lie side by side in the artifacts at
+# the foot of the run's page, for five days.
+#
+# To ask, put the label "pictures" on a pull request, or
+#
+#	gh workflow run pictures.yml -f head=168
+#	gh workflow run pictures.yml -f base=main -f head=<branch or commit>
+#
+# A pull request is compared as GitHub merges it into main, with the main
+# it is merged into: what differs is then its own doing. To ask again
+# after a push, take the label off and put it back.
+#
+# If the label starts nothing, GitHub's merge of that pull request is from
+# before this file: the first command above works all the same. For the
+# newest main, merge main into the branch and push.
+#
+# The licensed fonts are not here, and must never be: Ubuntu stands in for
+# them, on both sides. Mesa draws in place of a graphics card. So these
+# pictures are not quite the game's, but a change shows in them the same.
+#
+# The part called frames measures what a frame costs, before and after. It
+# judges nothing: read its numbers on the run's page.
+
+name: Pictures
+
+on:
+  workflow_dispatch:
+    inputs:
+      head:
+        description: A pull request's number, a branch or a commit
+        required: true
+      base:
+        description: A branch or a commit; empty for a pull request's own
+        default: ""
+  pull_request:
+    types: [ labeled ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pictures-${{ github.event.number || github.run_id }}-${{
+    github.event.label.name }}
+  cancel-in-progress: true
+
+jobs:
+
+  compare:
+    if: ${{ !github.event.label || github.event.label.name == 'pictures' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ mac, lying, upright, frames ]
+    steps:
+    # this workflow's own commit, whose scripts are used; the two to be
+    # compared are fetched below
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+        fetch-depth: 0
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    - name: What raylib needs to build and draw on Linux
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgl1-mesa-dev libxi-dev libxcursor-dev \
+          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
+          xvfb libgl1-mesa-dri
+
+    # What was asked for comes in through the environment: written into
+    # the script, a branch's name could be a command.
+    - name: Find the two commits
+      env:
+        ASKED_HEAD: ${{ inputs.head || github.event.number }}
+        ASKED_BASE: ${{ inputs.base }}
+      run: |
+        find_commit() {
+          git rev-parse --verify --quiet "origin/$1^{commit}" ||
+            git rev-parse --verify --quiet "$1^{commit}" || {
+            echo "::error::No commit called $1" >&2
+            exit 1
+          }
+        }
+        case $ASKED_HEAD in
+        *[!0-9]*) HEAD=$(find_commit "$ASKED_HEAD") ;;
+        *)
+          git fetch -q origin "refs/pull/$ASKED_HEAD/merge"
+          HEAD=$(git rev-parse FETCH_HEAD)
+          [ -n "$ASKED_BASE" ] || ASKED_BASE=$HEAD^1
+          ;;
+        esac
+        BASE=$(find_commit "${ASKED_BASE:-main}")
+        echo "BASE=$BASE" >> "$GITHUB_ENV"
+        echo "HEAD=$HEAD" >> "$GITHUB_ENV"
+        {
+          echo "**${{ matrix.part }}**, drawn with Ubuntu in place of"
+          echo "the licensed fonts, by Mesa"
+          echo
+          echo "- before: $(git log -1 --format='%h %s' "$BASE")"
+          echo "- after: $(git log -1 --format='%h %s' "$HEAD")"
+        } | tee -a "$GITHUB_STEP_SUMMARY"
+
+    # The screen, the sound and Mesa are as in go.yml's window tests. The
+    # screen is larger than any window drawn, so none is cut.
+    - name: Draw and compare
+      shell: bash
+      env:
+        GEHOER_LISENS: "" # Ubuntu in place of the licensed fonts
+        LIBGL_ALWAYS_SOFTWARE: 1
+        PREVIEW_LAYOUTS: ${{ matrix.part == 'frames' && 'mac upright' ||
+          matrix.part }}
+        PREVIEW_FRAMES: ${{ matrix.part == 'frames' && '1' || '' }}
+      run: |
+        if [ -n "$PREVIEW_FRAMES" ]; then
+          for c in "$BASE" "$HEAD"; do
+            git cat-file -e "$c:cmd/preview/measure.go" || {
+              echo "Not measured: $c is from before measure.go" |
+                tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            }
+          done
+          {
+            echo
+            echo "The processor draws here, which is slow: most of the"
+            echo "time is Mesa's. Only what the game's own code does"
+            echo "shows in it, and a graphics card's work does not."
+            echo "The two runs of the same code tell how much is chance."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+        fi
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
+        s=0
+        xvfb-run -a -s "-screen 0 2560x2560x24" \
+          scripts/preview-diff.sh "$BASE" "$HEAD" |
+          while IFS= read -r line; do
+            echo "$(date +%T) $line"
+          done | tee "$RUNNER_TEMP/report" || s=$?
+        {
+          echo '```'
+          grep -v 'building$\|: \(light\|dark\), \|, round ' \
+            "$RUNNER_TEMP/report" | cut -d' ' -f2- || true
+          echo '```'
+        } >> "$GITHUB_STEP_SUMMARY"
+        exit $s
+
+    - name: Keep those that differ
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: side-by-side-${{ matrix.part }}
+        path: build/preview-diff/side-by-side
+        if-no-files-found: ignore
+        retention-days: 5

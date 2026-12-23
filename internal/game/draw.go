@@ -84,7 +84,7 @@ func (g *Game) drawAnswers(now float64) {
 	for i, b := range g.buttons {
 		fill, ink := look.ButtonFill, look.Ink
 		switch {
-		case g.answered && i == g.q.choice:
+		case g.answered && i == g.q.Choice:
 			fill, ink = look.Right, look.White
 			if g.chosen == i && g.mode != modeListen {
 				f := effects.Swell(now-g.juice.rightAt, 0.12)

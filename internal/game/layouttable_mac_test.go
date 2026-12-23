@@ -67,7 +67,7 @@ func (tb *table) statusRow() {
 		{"a lesson of 5, one answered", func(g *Game) {
 			lesson(5)(g)
 			g.unlockAt = 0
-			g.answer(g.q.choice)
+			g.answer(g.q.Choice)
 		}},
 		{"a lesson without an end", lesson(0)},
 		{"free practice", func(g *Game) { g.startLesson(-1, 0) }},

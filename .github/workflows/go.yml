@@ -57,8 +57,9 @@ jobs:
     - name: Test, the phone's layout
       run: go test -tags touch ./...
 
-    # The tests in internal/game that need a window, the golden trace
-    # among them, in both layouts. The runner has no screen: Xvfb is one
+    # The tests in internal/game and internal/kit that need a window,
+    # the golden trace among them, in both layouts, one package at a
+    # time. The runner has no screen: Xvfb is one
     # that is only kept in memory, and Mesa draws on it without a
     # graphics card. There is no sound card either, and raylib gives up
     # without one, so ALSA is told that its device is "null", which
@@ -77,7 +78,8 @@ jobs:
         echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
         for tags in "" touch; do
           xvfb-run -a -s "-screen 0 1280x1024x24" \
-            go test -count=1 -v -tags "$tags" ./internal/game |
+            go test -count=1 -p 1 -v -tags "$tags" \
+              ./internal/kit ./internal/game |
             tee "$RUNNER_TEMP/window"
           if grep -e '--- SKIP' "$RUNNER_TEMP/window"; then
             echo "::error::A test was skipped where none may be"
@@ -86,6 +88,8 @@ jobs:
           grep -q -e '--- PASS: TestTrace ' "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestLayoutTable ' "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestQuestions ' "$RUNNER_TEMP/window"
+          grep -q -e '--- PASS: TestMetalKeepsTheView ' \
+            "$RUNNER_TEMP/window"
         done
 
     # a text written or rewritten in the code must be in the catalog,
@@ -236,11 +240,12 @@ jobs:
         golangci-lint run --build-tags tinyweb,workers ./internal/threads
 
     # House rule: lines of at most 80 columns, a tab counted as four. A
-    # longer one stops the build, except in the files that wait to be
-    # folded, where it is only counted. Take a name off that list when
-    # its long lines are gone. The last four stay: their long lines are
-    # shader or JavaScript text, where a line break would change the
-    # program.
+    # longer one stops the build, except in two lists of files. Those that
+    # wait are to be folded: their long lines are counted, and a name is
+    # taken off when its long lines are gone. Those that stay are never to
+    # be folded: their long lines are text in another language, inside a
+    # Go string, and a line break there would change the program. Each has
+    # its reason beside it.
     #
     # The linter's own check (lll) reads one build at a time and never
     # Android's or the Mac's here, so every Go file is read as text, by
@@ -251,21 +256,19 @@ jobs:
       run: |
         cat > "$RUNNER_TEMP/waiting" <<'END'
         ^internal/game/
-        ^internal/drill/cards\.go:
-        ^internal/drill/progress\.go:
-        ^internal/localization/catalog_texts\.go:
-        ^cmd/gehoer/main_android\.go:
-        ^cmd/gehoer/main_desktop\.go:
-        ^cmd/gehoer/main_tinyweb\.go:
-        ^cmd/fetchraylib/main\.go:
-        ^internal/effects/timeband\.go:
-        ^internal/material/puffshader\.go:
-        ^internal/piano/shader\.go:
         END
+        cat > "$RUNNER_TEMP/staying" <<'END'
+        cmd/fetchraylib/main.go C and JavaScript put into raylib's source
+        internal/effects/timeband.go a shader, read by the graphics card
+        internal/material/puffshader.go a shader, read by the graphics card
+        END
+        # the names alone, as patterns
+        sed 's/ .*//; s/\./\\./g; s/.*/^&:/' "$RUNNER_TEMP/staying" \
+          > "$RUNNER_TEMP/stay"
         git ls-files '*.go' | while read -r f; do
           sed 's/\t/    /g' "$f" | grep -nE '^.{81,}' |
             grep -vE '^[0-9]+://go:' | cut -d: -f1 | sed "s|^|$f:|" || true
-        done > "$RUNNER_TEMP/long"
+        done | grep -v -f "$RUNNER_TEMP/stay" > "$RUNNER_TEMP/long" || true
         n=$(grep -c -f "$RUNNER_TEMP/waiting" "$RUNNER_TEMP/long" || true)
         echo "::warning title=Lines over 80 columns::$n wait to be folded"
         if grep -v -f "$RUNNER_TEMP/waiting" "$RUNNER_TEMP/long"; then

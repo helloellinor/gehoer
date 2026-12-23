@@ -73,19 +73,6 @@ nb om %d dager
 en in %d days
 
 
-## circleoffifths.go
-
-= "du svara: "
-nn "du svara: "
-nb "du svarte: "
-en "you answered: "
-
-= "rett: "
-nn "rett: "
-nb "riktig: "
-en "correct: "
-
-
 ## collection.go
 
 = F-nøkkel
@@ -372,14 +359,6 @@ en Half step
 nn Heilt steg
 nb Helt steg
 en Whole step
-
-
-## playback.go
-
-= Ikkje sant?
-nn Ikkje sant?
-nb Ikke sant?
-en Right?
 
 
 ## praise.go
@@ -943,6 +922,14 @@ nb Alle naboene uten ende, i flere tonearter.
 en All the neighbours, without end, in several keys.
 
 
+## quizhost.go
+
+= Ikkje sant?
+nn Ikkje sant?
+nb Ikke sant?
+en Right?
+
+
 ## rank.go
 
 = Lærling
@@ -1262,25 +1249,25 @@ nn Ingen svar enno.
 nb Ingen svar ennå.
 en No answers yet.
 
-= dagar på rad
-nn dagar på rad
-nb dager på rad
-en days in a row
-
 = Svar dei siste 14 dagane
 nn Svar dei siste 14 dagane
 nb Svar de siste 14 dagene
 en Answers, the last 14 days
+
+= i dag
+nn i dag
+nb i dag
+en today
 
 = Svar dei siste 6 månadene
 nn Svar dei siste 6 månadene
 nb Svar de siste 6 månedene
 en Answers, the last 6 months
 
-= i dag
-nn i dag
-nb i dag
-en today
+= dagar på rad
+nn dagar på rad
+nb dager på rad
+en days in a row
 
 = Rette per intervall
 nn Rette per intervall

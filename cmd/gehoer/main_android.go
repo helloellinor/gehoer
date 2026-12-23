@@ -32,7 +32,8 @@ static int insets(int *corner, int *gesture, int *cut) {
 	JNIEnv *env;
 	int attached = 0;
 	if ((*a->vm)->GetEnv(a->vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
-		if ((*a->vm)->AttachCurrentThread(a->vm, &env, NULL) != JNI_OK) return 0;
+		if ((*a->vm)->AttachCurrentThread(a->vm, &env, NULL) != JNI_OK)
+			return 0;
 		attached = 1;
 	}
 	// what is fetched below is let go again by PopLocalFrame: a thread
@@ -43,11 +44,18 @@ static int insets(int *corner, int *gesture, int *cut) {
 		return 0;
 	}
 	jobject win = (*env)->CallObjectMethod(env, a->clazz,
-		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, a->clazz), "getWindow", "()Landroid/view/Window;"));
+		(*env)->GetMethodID(env,
+			(*env)->GetObjectClass(env, a->clazz),
+			"getWindow", "()Landroid/view/Window;"));
 	jobject decor = win ? (*env)->CallObjectMethod(env, win,
-		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, win), "getDecorView", "()Landroid/view/View;")) : NULL;
+		(*env)->GetMethodID(env,
+			(*env)->GetObjectClass(env, win),
+			"getDecorView", "()Landroid/view/View;")) : NULL;
 	jobject ins = decor ? (*env)->CallObjectMethod(env, decor,
-		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, decor), "getRootWindowInsets", "()Landroid/view/WindowInsets;")) : NULL;
+		(*env)->GetMethodID(env,
+			(*env)->GetObjectClass(env, decor),
+			"getRootWindowInsets",
+			"()Landroid/view/WindowInsets;")) : NULL;
 	if (ins) {
 		jclass ic = (*env)->GetObjectClass(env, ins);
 		// from Android 12: Android 11, the oldest we take, has no such
@@ -62,37 +70,77 @@ static int insets(int *corner, int *gesture, int *cut) {
 		const int bottomLeft = 3; // as RoundedCorner has it
 		if (gc) rc = (*env)->CallObjectMethod(env, ins, gc,
 			bottomLeft);
-		if (rc) *corner = (*env)->CallIntMethod(env, rc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, rc), "getRadius", "()I"));
-		jclass tc = (*env)->FindClass(env, "android/view/WindowInsets$Type");
-		jint type = tc ? (*env)->CallStaticIntMethod(env, tc, (*env)->GetStaticMethodID(env, tc, "mandatorySystemGestures", "()I")) : 0;
-		jobject in = type ? (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getInsets", "(I)Landroid/graphics/Insets;"), type) : NULL;
-		if (in) *gesture = (*env)->GetIntField(env, in, (*env)->GetFieldID(env, (*env)->GetObjectClass(env, in), "bottom", "I"));
+		if (rc) *corner = (*env)->CallIntMethod(env, rc,
+			(*env)->GetMethodID(env,
+				(*env)->GetObjectClass(env, rc),
+				"getRadius", "()I"));
+		jclass tc = (*env)->FindClass(env,
+			"android/view/WindowInsets$Type");
+		jint type = tc ? (*env)->CallStaticIntMethod(env, tc,
+			(*env)->GetStaticMethodID(env, tc,
+				"mandatorySystemGestures", "()I")) : 0;
+		jobject in = type ? (*env)->CallObjectMethod(env, ins,
+			(*env)->GetMethodID(env, ic,
+				"getInsets", "(I)Landroid/graphics/Insets;"),
+			type) : NULL;
+		if (in) *gesture = (*env)->GetIntField(env, in,
+			(*env)->GetFieldID(env,
+				(*env)->GetObjectClass(env, in),
+				"bottom", "I"));
 		// the camera hole: the bounds of the cutout's own shape. The bounding
 		// rectangles are not to be trusted: a Nothing phone gives the left
 		// half of its round hole (454-540 for a hole round 540).
-		jobject dc = (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getDisplayCutout", "()Landroid/view/DisplayCutout;"));
+		jobject dc = (*env)->CallObjectMethod(env, ins,
+			(*env)->GetMethodID(env, ic, "getDisplayCutout",
+				"()Landroid/view/DisplayCutout;"));
 		jobject path = NULL;
 		if (dc) {
-			jmethodID gp = (*env)->GetMethodID(env, (*env)->GetObjectClass(env, dc), "getCutoutPath", "()Landroid/graphics/Path;");
-			if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); gp = NULL; }
+			jmethodID gp = (*env)->GetMethodID(env,
+				(*env)->GetObjectClass(env, dc),
+				"getCutoutPath", "()Landroid/graphics/Path;");
+			if ((*env)->ExceptionCheck(env)) {
+				(*env)->ExceptionClear(env);
+				gp = NULL;
+			}
 			if (gp) path = (*env)->CallObjectMethod(env, dc, gp);
 		}
 		if (path) {
-			jclass rfc = (*env)->FindClass(env, "android/graphics/RectF");
-			jobject rf = (*env)->NewObject(env, rfc, (*env)->GetMethodID(env, rfc, "<init>", "()V"));
-			(*env)->CallVoidMethod(env, path, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, path), "computeBounds", "(Landroid/graphics/RectF;Z)V"), rf, JNI_TRUE);
+			jclass rfc = (*env)->FindClass(env,
+				"android/graphics/RectF");
+			jobject rf = (*env)->NewObject(env, rfc,
+				(*env)->GetMethodID(env, rfc, "<init>", "()V"));
+			(*env)->CallVoidMethod(env, path,
+				(*env)->GetMethodID(env,
+					(*env)->GetObjectClass(env, path),
+					"computeBounds",
+					"(Landroid/graphics/RectF;Z)V"),
+				rf, JNI_TRUE);
 			const char *f[4] = {"left", "top", "right", "bottom"};
-			for (int i = 0; i < 4; i++) cut[i] = (int)((*env)->GetFloatField(env, rf, (*env)->GetFieldID(env, rfc, f[i], "F")) + 0.5f);
+			for (int i = 0; i < 4; i++)
+				cut[i] = (int)((*env)->GetFloatField(env, rf,
+					(*env)->GetFieldID(env, rfc, f[i],
+						"F")) + 0.5f);
 		}
-		jobject list = (dc && !path) ? (*env)->CallObjectMethod(env, dc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, dc), "getBoundingRects", "()Ljava/util/List;")) : NULL;
+		jobject list = (dc && !path) ? (*env)->CallObjectMethod(env, dc,
+			(*env)->GetMethodID(env,
+				(*env)->GetObjectClass(env, dc),
+				"getBoundingRects",
+				"()Ljava/util/List;")) : NULL;
 		if (list) {
 			jclass lc = (*env)->GetObjectClass(env, list);
-			jint n = (*env)->CallIntMethod(env, list, (*env)->GetMethodID(env, lc, "size", "()I"));
+			jint n = (*env)->CallIntMethod(env, list,
+				(*env)->GetMethodID(env, lc, "size", "()I"));
 			if (n > 0) {
-				jobject r = (*env)->CallObjectMethod(env, list, (*env)->GetMethodID(env, lc, "get", "(I)Ljava/lang/Object;"), 0);
+				jobject r = (*env)->CallObjectMethod(env, list,
+					(*env)->GetMethodID(env, lc, "get",
+						"(I)Ljava/lang/Object;"), 0);
 				jclass rc = (*env)->GetObjectClass(env, r);
-				const char *f[4] = {"left", "top", "right", "bottom"};
-				for (int i = 0; i < 4; i++) cut[i] = (*env)->GetIntField(env, r, (*env)->GetFieldID(env, rc, f[i], "I"));
+				const char *f[4] = {
+					"left", "top", "right", "bottom"};
+				for (int i = 0; i < 4; i++)
+					cut[i] = (*env)->GetIntField(env, r,
+						(*env)->GetFieldID(env, rc,
+							f[i], "I"));
 			}
 		}
 	}
@@ -304,8 +352,12 @@ static int32_t onInput(struct android_app *app, AInputEvent *e) {
 	if (AInputEvent_getType(e) == AINPUT_EVENT_TYPE_MOTION) {
 		int32_t a = AMotionEvent_getAction(e);
 		int32_t kind = a & AMOTION_EVENT_ACTION_MASK;
-		if ((kind == AMOTION_EVENT_ACTION_DOWN || kind == AMOTION_EVENT_ACTION_POINTER_DOWN) && tapN < MAX_TAPS) {
-			size_t i = (a & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
+		if ((kind == AMOTION_EVENT_ACTION_DOWN ||
+			kind == AMOTION_EVENT_ACTION_POINTER_DOWN) &&
+			tapN < MAX_TAPS) {
+			size_t i =
+				(a & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >>
+				AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
 			tapX[tapN] = AMotionEvent_getX(e, i);
 			tapY[tapN] = AMotionEvent_getY(e, i);
 			tapN++;
@@ -368,7 +420,6 @@ static int takeTaps(float *x, float *y) {
 import "C"
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -388,24 +439,35 @@ func init() {
 	rl.SetCallbackFunc(main)
 }
 
-// prepare writes the game files to the app's own storage and works from
-// there, since the game reads them as plain files. The window fills the screen.
+// prepare makes the app's own storage ready and ties the game to the
+// phone. The window fills the screen.
 func prepare() (width, height int32, p game.Platform) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
 	english := mayBeEnglish(home) // before the files are written there
-	fs.WalkDir(builtIn, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		data, _ := builtIn.ReadFile(path)
-		target := filepath.Join(home, path)
-		os.MkdirAll(filepath.Dir(target), 0o755)
-		os.WriteFile(target, data, 0o644)
-		return nil
-	})
-	os.Chdir(home)
-	// a crash writes its reason to crash.txt; the next start logs it
+	workFrom(home)
+	keepCrashes(home)
+	askPhone(&p, english)
+	return 0, 0, p
+}
+
+// workFrom writes the game's files to home and works from there, since the
+// game reads them as plain files. What went wrong first is logged, and the
+// game starts with what there is.
+func workFrom(home string) {
+	err := writeFiles(builtIn, home)
+	if moved := os.Chdir(home); err == nil {
+		err = moved
+	}
+	if err != nil {
+		rl.TraceLog(rl.LogWarning, "GEHOER: the game's files: %s",
+			err.Error())
+	}
+}
+
+// keepCrashes has a crash write its reason to crash.txt in home, and logs
+// the reason of the last one.
+func keepCrashes(home string) {
 	crash := filepath.Join(home, "crash.txt")
 	if data, err := os.ReadFile(crash); err == nil && len(data) > 0 {
 		rl.TraceLog(rl.LogWarning, "GEHOER CRASH: %s", string(data))
@@ -414,6 +476,11 @@ func prepare() (width, height int32, p game.Platform) {
 	if f, err := os.Create(crash); err == nil {
 		debug.SetCrashOutput(f, debug.CrashOptions{})
 	}
+}
+
+// askPhone sets the hooks that ask the phone, or tell it something.
+// english is whether the game may start in English (mayBeEnglish).
+func askPhone(p *game.Platform, english bool) {
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.isDark() != 0 }
@@ -460,7 +527,6 @@ func prepare() (width, height int32, p game.Platform) {
 		return [4]float32{float32(cut[0]), float32(cut[1]),
 			float32(cut[2]), float32(cut[3])}
 	}
-	return 0, 0, p
 }
 
 var lastW, lastH C.int
@@ -510,6 +576,9 @@ func readInsets() {
 	insetsRead = C.insets(&corner, &gesture, &cut[0]) != 0
 	insetsFor, insetsAt = [2]C.int{lastW, lastH}, time.Now()
 	if was != [6]C.int{lastW, lastH, corner, gesture, cut[0], cut[1]} {
-		rl.TraceLog(rl.LogInfo, "GEHOER: window %dx%d, corner %d, gesture strip %d, camera %d,%d-%d,%d", int(lastW), int(lastH), int(corner), int(gesture), int(cut[0]), int(cut[1]), int(cut[2]), int(cut[3]))
+		rl.TraceLog(rl.LogInfo, "GEHOER: window %dx%d, corner %d, "+
+			"gesture strip %d, camera %d,%d-%d,%d",
+			int(lastW), int(lastH), int(corner), int(gesture),
+			int(cut[0]), int(cut[1]), int(cut[2]), int(cut[3]))
 	}
 }

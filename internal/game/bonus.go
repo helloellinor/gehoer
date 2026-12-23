@@ -55,7 +55,7 @@ func (k *core) noteNames(t gamut.Tone) []string {
 func (g *Game) PreviewBonus() {
 	g.startLesson(-1, 0)
 	g.unlockAt = 0
-	g.answer(g.q.choice)
+	g.answer(g.q.Choice)
 }
 
 // PreviewWrongKey plays a wrong key in the bonus round.
@@ -64,21 +64,10 @@ func (g *Game) PreviewWrongKey() {
 	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
 }
 
-// hiddenTone is the tone the bonus asks for: of an interval the one not
-// written before the answer; of an inverted chord its root, which is not
-// the lowest, written tone.
+// hiddenTone is the tone the bonus round asks for.
 func (g *Game) hiddenTone() gamut.Tone {
-	if g.kind == drill.KindChord {
-		for _, t := range g.q.tones {
-			if t.Diatonic%7 == g.q.root%7 {
-				return t
-			}
-		}
-	}
-	if g.style == drill.StyleDown {
-		return g.q.tones[0]
-	}
-	return g.q.tones[1]
+	t, _ := g.asks.Hidden(g.round(), &g.q)
+	return t
 }
 
 // revealed reports whether all the tones may be written on the staff.
@@ -154,9 +143,9 @@ func (g *Game) sendBonus(now float64) {
 	g.onBonus(b.state, look.Seconds())
 	g.Cards.LogBonus(drill.BonusRecord{
 		Time:   drill.Now(),
-		Shape:  g.lesson.Choices[g.q.choice],
+		Shape:  g.lesson.Choices[g.q.Choice],
 		Style:  int(g.style),
-		Root:   g.q.root,
+		Root:   g.q.Root,
 		Tone:   b.names[0],
 		Typed:  b.typed,
 		Result: bonusResults[b.state],

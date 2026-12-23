@@ -59,69 +59,51 @@ type Home struct {
 // the groups and Yting; on a group's own home its pages or programs
 // and free practice.
 func (p *Home) Buttons() []control.Button {
-	h, gap := float32(176), float32(22)
-	cols := 2
-	if look.Touch && look.Portrait() {
-		cols = 1
-	} else if look.Touch && p.topGroups()+4 > 6 {
-		// lying down: more than three rows would squeeze the text
-		cols = 3
-	}
-	// the width of a card in cols columns
-	width := func(cols int) float32 {
-		return (look.ScreenWidth - 2*look.Margin -
-			30*float32(cols-1)) / float32(cols)
-	}
-	w := width(cols)
-	// under the staff and its room
-	top, left, colGap := p.top(), float32(look.Margin), float32(30)
-	if !look.Touch && p.topGroups()+4 > 6 {
-		cols = 3 // three rows fit the window
-	}
-	sub := p.HomeGroup >= 0 || p.AtPerformance
-	if sub && !(look.Touch && look.Portrait()) {
-		cols = 3 // a group's own home: its cards in one row
-	}
-	w = width(cols)
 	labels := p.labels()
-	cells := len(labels)
-	if !look.Touch {
-		// the rows fit between the staff's room and the margin at the
-		// foot
-		rows := float32((cells + cols - 1) / cols)
-		room := look.ScreenHeight - look.Margin - top
-		h = min(h, (room-(rows-1)*gap)/rows)
-	}
-	var cards []control.Button
+	cols := p.cardColumns()
+	rows := (len(labels) + cols - 1) / cols
+
+	// the room for the cards, under the staff: on the Mac inside the
+	// margins
+	top := p.top()
+	left, width := float32(look.Margin), look.ScreenWidth-2*look.Margin
+	height := look.ScreenHeight - look.Margin - top
+	colGap, rowGap, highest := float32(30), float32(22), float32(176)
 	if look.Touch {
-		// all on one screen under the header, out to the edges
-		top, left = p.top(), sideMargin
-		colGap, gap = look.Pad, look.Pad
+		// out to the edges, and the last row as far from the bottom
+		// edge as the cards are from the side, so the bottom corners
+		// can be concentric with the screen's
 		area := p.area()
-		left = area.X
-		// the last row as far from the bottom edge as the cards are
-		// from the side, so the bottom corners can be concentric with
-		// the screen's
-		height := func(cols int) float32 {
-			rows := float32((cells + cols - 1) / cols)
-			room := look.ScreenHeight - top - area.X
-			return min(260, (room-(rows-1)*gap)/rows)
-		}
-		w = (area.Width - colGap*float32(cols-1)) / float32(cols)
-		h = height(cols)
+		left, width = area.X, area.Width
+		height = look.ScreenHeight - top - area.X
+		colGap, rowGap, highest = look.Pad, look.Pad, 260
 	}
-	cell := func(i int) rl.Rectangle {
-		return rl.NewRectangle(left+float32(i%cols)*(w+colGap),
-			top+float32(i/cols)*(h+gap), w, h)
-	}
+	w := (width - colGap*float32(cols-1)) / float32(cols)
+	h := min(highest, (height-rowGap*float32(rows-1))/float32(rows))
+
+	var cards []control.Button
 	for i, l := range labels {
-		cards = append(cards, control.Button{Rect: cell(i), Label: l})
+		x := left + float32(i%cols)*(w+colGap)
+		y := top + float32(i/cols)*(h+rowGap)
+		cards = append(cards, control.Button{Label: l,
+			Rect: rl.NewRectangle(x, y, w, h)})
 	}
 	return cards
 }
 
-// sideMargin is a second margin, as wide as look.Pad (game's sideMargin).
-const sideMargin = 24
+// cardColumns is how many home cards stand beside one another.
+func (p *Home) cardColumns() int {
+	ownHome := p.HomeGroup >= 0 || p.AtPerformance
+	switch {
+	case look.Touch && look.Portrait():
+		return 1
+	case ownHome:
+		return 3 // a group's own home: its cards in one row
+	case p.topGroups()+4 > 6:
+		return 3 // more than three rows would squeeze the text
+	}
+	return 2
+}
 
 // drawGroupHeader is a group's home's header: its title and the way
 // back, as a menu page has them.
@@ -504,13 +486,8 @@ func (p *Home) drawCardWords(s *homeSnapshot, i int, r rl.Rectangle,
 	x, width := r.X+in, r.Width-2*in
 	kind, _ := p.Kind(i)
 	if about := s.abouts[i]; about != "" && s.showAbout[i] {
-		ink := look.Muted
-		if kind == HomeReview && !s.reviewOff {
-			ink = look.White // on the blue
-			ink.A = 200
-		}
 		p.Wrapped(about, x, r.Y+p.underTitle(s)+cardGap, size, width,
-			ink)
+			look.Muted)
 	}
 	if !s.showStatus[i] {
 		return
@@ -526,12 +503,13 @@ func (p *Home) drawCardWords(s *homeSnapshot, i int, r rl.Rectangle,
 	p.Wrapped(s.statuses[i], x, y, size, width, colours.status)
 }
 
-// lineCount is how many lines Wrapped breaks s into at the given width.
-func lineCount(s string, size, width float32) int {
+// lineCount is how many lines Wrapped draws s in at the given width: it
+// is broken in the language shown, as there.
+func (p *Home) lineCount(s string, size, width float32) int {
 	if kit.MeasureText == nil {
 		return 1
 	}
-	return max(1, len(kit.WrapLines(s, size, width)))
+	return max(1, len(kit.WrapLines(p.Tr(s), size, width)))
 }
 
 // The buttons of the home header: the stars and the streak, and the

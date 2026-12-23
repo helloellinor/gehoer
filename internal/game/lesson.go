@@ -20,7 +20,8 @@ func (g *Game) PreviewProgram() {
 // run begins; while the question stands, everything only reads g.traits.
 func (g *Game) setKind(a quiz.Asked) {
 	g.kind = a.Kind
-	g.traits = g.kinds.For(a).Traits()
+	g.asks = g.kinds.For(a)
+	g.traits = g.asks.Traits()
 }
 
 // setLessonKind sets the kind lesson n of program p asks; p = -1 is free
@@ -152,25 +153,22 @@ func (g *Game) showShape(choice, root int) {
 	g.answered = true
 	g.chosen = choice
 	// its name flashes on the stave and is said as it plays, a word to a
-	// tone, as in the comparison after a wrong answer; a degree's is that
-	// of its note in the key drawn, for the shape's own is its note in C
-	if g.kind == drill.KindDegree {
-		g.sayDegree(g.askedAt, look.Right)
-	} else {
-		g.nameAsPlayed(g.shapeOf(choice).Name, g.q.tones, g.askedAt,
-			look.Right, false)
-	}
-	g.listenAt = look.Seconds() + g.duration(g.q.tones) + ringTime + 0.4
+	// tone, as in the comparison after a wrong answer. It is the name on
+	// its button, which follows the key drawn
+	g.nameAsPlayed(g.choiceLabel(choice), g.q.Tones, g.askedAt,
+		look.Right, false)
+	g.listenAt = look.Seconds() + g.duration(g.q.Tones) +
+		quiz.RingTime + 0.4
 }
 
 // nextShape moves on to the next shape, and to a new root after the last one.
 func (g *Game) nextShape() {
-	next := g.q.choice + 1
+	next := g.q.Choice + 1
 	if next >= len(g.lesson.Choices) {
 		g.showShape(0, -1)
 		return
 	}
-	g.showShape(next, g.q.tones[0].Diatonic)
+	g.showShape(next, g.q.Tones[0].Diatonic)
 }
 
 func (g *Game) lastQuestion() bool {
@@ -237,10 +235,10 @@ func (g *Game) PreviewReview() {
 	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	g.unlockAt = 0
-	g.answer(g.q.choice)
+	g.answer(g.q.Choice)
 	g.next()
 	g.unlockAt = 0
-	g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 }
 
 // PreviewReviewDone plays the session to its end, mostly right, and shows
@@ -250,7 +248,7 @@ func (g *Game) PreviewReviewDone() {
 	g.startReview()
 	for i := 0; g.Screen == commons.ScreenExercise; i++ {
 		g.unlockAt = 0
-		c := g.q.choice
+		c := g.q.Choice
 		if i == 3 {
 			c = (c + 1) % len(g.lesson.Choices)
 		}
