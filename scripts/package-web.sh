@@ -31,11 +31,15 @@ TINYWEB_THREADS=1 scripts/build-wasm.sh >/dev/null
 M=build/tinyweb-trad-ut
 cp "$M/index.js" "$M/index.wasm" "$OUT/mus/"
 
-# a new name for every build, so a browser never runs an old one
-V=$(cat "$OUT/finger/index.wasm" "$OUT/mus/index.wasm" "$OUT/index.data" \
-	"$OUT"/stemme/* \
-	web/wasm/start.js web/wasm/funnel.js web/loading.js web/account.js \
-	web/index.html web/teacher.html |
+# a new name for every build, so a browser never runs an old one: a sum
+# of all that the page is made of. What is laid in $OUT below must be
+# here too, or a change in that alone never reaches a browser that has
+# the game already (web/sw.js)
+V=$(cat "$OUT"/finger/* "$OUT"/mus/* "$OUT/index.data" "$OUT"/stemme/* \
+	web/*.js web/*.html web/manifest.json cmd/webpage/*.go \
+	web/wasm/start.js web/wasm/funnel.js \
+	assets/fonts/Leland/Leland.otf assets/fonts/hus/* \
+	build/piano-stemd/*.mp3 build/icon-1024.png |
 	shasum | cut -c1-12)
 
 # the page's own helpers, each asked for by the build's name
