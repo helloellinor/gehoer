@@ -31,11 +31,11 @@ func (g *Game) pianoTap(p int, now float64) {
 	if len(g.q.Tones) == 0 || !g.answered || !g.bonus.Open() {
 		return
 	}
-	name := g.Tongue.PitchName(p % 12)
-	if g.pianoRight(p, g.pianoRange()) {
+	name, keys := g.Tongue.PitchName(p%12), g.pianoRange()
+	if g.pianoRight(p, keys) {
 		name = g.bonus.Names[0]
 	}
-	g.bonus.play(p, name)
+	g.bonus.play(p, keys.Lo+p, name)
 	g.sendBonus(now)
 }
 

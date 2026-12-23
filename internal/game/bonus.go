@@ -19,21 +19,23 @@ import (
 // the round.
 type bonus struct {
 	run.Bonus
-	key int // the piano key played for it, pitch+1; 0 for none
+	key  int // the piano key played for it, pitch+1; 0 for none
+	midi int // the tone of that key
 }
 
 const bonusSeconds = 4.0 // when it is out, the round ends by itself
 
-// play answers with piano key p, whose tone has this name.
-func (b *bonus) play(p int, name string) { b.key, b.Typed = p+1, name }
+// play answers with piano key p, whose tone is midi and has this name.
+func (b *bonus) play(p, midi int, name string) {
+	b.key, b.midi, b.Typed = p+1, midi, name
+}
 
-// input is how the round was answered, as the log calls it, and the tone
-// played for it on a piano whose lowest is lo; 0 when it was typed.
-func (b *bonus) input(lo int) (how string, played int) {
+// input is how the round was answered, as the log calls it.
+func (b *bonus) input() string {
 	if b.key > 0 {
-		return "piano", lo + b.key - 1
+		return "piano"
 	}
-	return "tastatur", 0
+	return "tastatur"
 }
 
 // noteNames gives the names of tone t in the language shown
@@ -80,7 +82,6 @@ func (g *Game) updateBonus(now float64) {
 func (g *Game) sendBonus(now float64) {
 	b := &g.bonus
 	hidden := g.hiddenTone()
-	input, played := b.input(g.pianoRange().Lo)
 	b.End(now)
 	if b.State == run.BonusWon {
 		g.juice.starWon = true
@@ -97,8 +98,8 @@ func (g *Game) sendBonus(now float64) {
 		Result: b.State.String(),
 		Millis: int((now - b.Started) * 1000),
 		Device: device(),
-		Input:  input,
+		Input:  b.input(),
 		Midi:   hidden.Midi,
-		Played: played,
+		Played: b.midi,
 	})
 }
