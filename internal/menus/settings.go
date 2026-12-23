@@ -143,7 +143,7 @@ func (p *Settings) Draw() {
 		// when off
 		win, wc := rowControl(b.Rect)
 		// as the back button: the light colour of a thing on a panel
-		fill = look.Mix(look.KeyFill, rl.Black, material.PressedDarken)
+		fill = look.Mix(look.KeyFill, rl.Black, material.RestDarken)
 		ink := look.Ink
 		switch {
 		case i == SettingLanguage: // neither on nor off

@@ -43,7 +43,7 @@ func TestLogoFace(t *testing.T) {
 // Any other colour is darkened as before.
 func TestOtherFace(t *testing.T) {
 	grey := rl.NewColor(200, 200, 200, 255)
-	want := look.Mix(grey, rl.Black, PressedDarken)
+	want := look.Mix(grey, rl.Black, RestDarken)
 	if got := faceColour(grey, buttonLookOf(false)); got != want {
 		t.Errorf("a grey face is %v, want %v", got, want)
 	}
