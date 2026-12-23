@@ -14,8 +14,8 @@ func SavedDir() (string, error) { return os.UserConfigDir() }
 // ReadSaved reads a saved file.
 func ReadSaved(path string) ([]byte, error) { return os.ReadFile(path) }
 
-// Opened opens a saved file for reading.
-func Opened(path string) (io.ReadCloser, error) { return os.Open(path) }
+// OpenSaved opens a saved file for reading.
+func OpenSaved(path string) (io.ReadCloser, error) { return os.Open(path) }
 
 // WriteSaved saves a whole file. It writes a temporary file beside it,
 // syncs it to the disk and renames it over the old one, so a crash or a

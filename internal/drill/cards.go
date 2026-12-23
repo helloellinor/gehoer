@@ -406,7 +406,7 @@ func appendLine(path string, record any) {
 // line's bytes are good until the next line is asked for.
 func logLines(path string) iter.Seq[[]byte] {
 	return func(yield func([]byte) bool) {
-		f, err := files.Opened(path)
+		f, err := files.OpenSaved(path)
 		if err != nil {
 			return
 		}
