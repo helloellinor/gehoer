@@ -8,10 +8,43 @@ The texts the player sees are Norwegian (nynorsk, with bokmål and
 English translations). The code, its comments and these documents are
 in English.
 
-`docs/ARCHITECTURE.md` is a map of the code, and says where to start
-reading. `CONTRIBUTING.md` is what you need before your first change.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a map of the code, for
+one who has never seen it. [CONTRIBUTING.md](CONTRIBUTING.md) is what
+you need before your first change.
 
-## What you need to build
+## Try it
+
+You need Go 1.26 and a C compiler (on a Mac, Xcode's command line
+tools). On Linux raylib needs some headers too: the packages are listed
+in `.github/workflows/go.yml`.
+
+    git clone --recurse-submodules <the repository's address> gehoer
+    cd gehoer
+    go run ./cmd/gehoer              the Mac's layout, in a window
+    go run -tags touch ./cmd/gehoer  the phone's layout
+    go test ./...                    the tests
+    go test -tags touch ./...        the same, for the phone's layout
+
+Run everything from the repository's root.
+
+To draw every screen to pictures, with no window shown:
+
+    go run ./cmd/preview build/preview mac
+    go run -tags touch ./cmd/preview build/preview lying
+    go run -tags touch ./cmd/preview build/preview upright
+
+To see what your change does to them, against another commit:
+
+    GEHOER_LISENS= scripts/preview-diff.sh origin/main
+
+`GEHOER_LISENS=`, set to nothing, draws with a free font in place of the
+licensed ones (below). The tests that draw, the pictures and the
+comparison open a hidden window, so the display must be awake. GitHub can
+do the comparison for you: put the label `pictures` on a pull request.
+[docs/PROVING.md](docs/PROVING.md) has the other ways to show that a
+change broke nothing.
+
+## What you need for the packages
 
 - Go 1.26
 - TinyGo and Emscripten, for the browser build
@@ -19,7 +52,7 @@ reading. `CONTRIBUTING.md` is what you need before your first change.
 - Xcode's command line tools for the Mac app; the Android SDK and NDK
   for the Android app
 
-A git submodule holds the music font:
+A git submodule holds the music font. If you cloned without it:
 
     git submodule update --init
 
@@ -50,8 +83,6 @@ the fonts on the machine. `go run` works without them, working each
 picture out the first time it is shown.
 raylib 5.5 is fetched from GitHub the first time (`cmd/fetchraylib`),
 with three places changed; that file says which and why.
-
-Tests: `go test ./...`
 
 ## The browser build
 
