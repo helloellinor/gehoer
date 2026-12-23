@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"gehoer/internal/look"
+	"gehoer/internal/stopwatch"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -80,7 +81,7 @@ func (s *Surface) colors(f *Frame) (cols [24]rl.Color) {
 // wood changes, never for a key that moves. The keys' pass then
 // fetches the case from the kept picture (Mode 2).
 func (s *Surface) drawCase(f *Frame) {
-	look.Part("piano-case")
+	stopwatch.Part("piano-case")
 	cam := s.camera()
 	n := s.octaves()
 	cols := s.colors(f)
@@ -124,7 +125,7 @@ func (s *Surface) drawCase(f *Frame) {
 // them (shader.go); without it they are built here, block by block.
 // The picture stays open for the names.
 func (s *Surface) drawKeys(f *Frame) {
-	look.Part("piano-keys")
+	stopwatch.Part("piano-keys")
 	n := s.octaves()
 	cols := s.colors(f)
 	s.begin(s.target, s.camera())
@@ -185,7 +186,7 @@ func coloured(c rl.Color) bool {
 // names gets the pictures of the names f presses into the keys: the
 // answer's, and while any key bears its name, every pitch class's.
 func (s *Surface) names(f *Frame) keyNames {
-	look.Part("piano-names")
+	stopwatch.Part("piano-names")
 	var ns keyNames
 	if f.Name != "" {
 		ns.answer, ns.capitals = f.Letters.Answer(f.Name)
@@ -214,7 +215,7 @@ func (s *Surface) names(f *Frame) keyNames {
 // keyboard, while it is typed, every key's; and on every device the
 // name of a key in colour.
 func (s *Surface) pressNames(f *Frame, ns *keyNames) {
-	look.Part("piano-labels")
+	stopwatch.Part("piano-labels")
 	if ns.answer.ID == 0 && !f.KeyNames && !ns.lit {
 		return
 	}

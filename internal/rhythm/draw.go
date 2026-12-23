@@ -27,7 +27,7 @@ func (p *Page) Draw() {
 	} else if r.p >= 0 {
 		title = p.Programs[r.p].Lessons[r.n].Title
 	}
-	p.Frame.DrawHeader(title)
+	p.DrawPageHeader(title)
 	strip, tap, again, next := p.rhythmParts()
 	p.drawRhythmStrip(strip, now)
 

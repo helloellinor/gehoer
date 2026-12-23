@@ -100,7 +100,8 @@ The screens:
 
     draw.go            the exercise screen
     exercisebuttons.go   the answer and control buttons
-    menuheader.go, chips.go   the header and its chips
+    chips.go           the header's chips (the header of a page:
+                       internal/commons)
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts:
                        what they are made from (where things then
                        stand: internal/layout; the home screen's Mac
@@ -109,9 +110,9 @@ The screens:
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)
     menupages.go       home and the pages behind it
-                       (internal/menus): the frame they and rhythm
-                       are drawn in (menuFrame, which is also
-                       menus.HomeFrame), and the bridges to them;
+                       (internal/menus): what home and rhythm ask of
+                       the game (menuFrame: menus.HomeFrame and
+                       rhythm.Frame), and the bridges to them;
                        where the scrolling lists stand
                        (updateScroll); the newer version fetched
                        (updateNewer); Version
@@ -161,7 +162,8 @@ Tools built into the game:
     fordev.go      the few doors internal/dev draws the game's
                    glyphs through
     freezewatch*.go   the freeze watch on the Mac
-    (timing of each part of a frame, a measuring build: internal/look)
+    (timing of each part of a frame, a measuring build:
+    internal/stopwatch)
     preview.go     the states cmd/preview draws the game in
 
 A file ending in `_tinyweb.go` is for the browser build with TinyGo
@@ -171,19 +173,37 @@ layouts.
 
 ## The other packages
 
-From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano`, `kit` and `drill` build on them; `effects` builds
-on `kit` and `praise`;
+From the bottom up: `look`, `bake` and `material` know nothing of the
+game, and each builds on those before it; `control`, `piano`, `kit`
+and `drill` build on these; `effects` builds on `kit` and `praise`;
 `gamut`, which spells the tones, builds on `drill` alone;
-`commons` holds the state every screen shares, on top of `kit` and
-`drill`; `rhythm`, a screen of its own, and `menus`, home and the
+`layout` says where things stand, on top of `look`, `control` and
+`piano`; `commons` holds the state every screen shares, on top of
+`kit`, `drill` and `layout`; `rhythm`, a screen of its own, and `menus`, home and the
 pages behind it, build on `commons`; `game` uses them all and holds
 the navigation between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
-                           cmd/preview stops), baked pictures
+                           cmd/preview stops)
+    internal/bake          pictures worked out once, when the game is
+                           built, and read from assets/baked. Its doc
+                           comment tells who bakes, and what happens
+                           when a picture is missing
+                           (go doc ./internal/bake):
+                           bake.go      a picture by its name, read or
+                                        worked out (Picture, Later,
+                                        RunLater), and written when
+                                        GEHOER_BAKE is set
+                           texture.go   pictures as raylib's textures
+                                        (Texture, PixelTexture)
+                           The name must tell all the picture hangs
+                           on; material.MarkMetal puts the metal's
+                           measures in it.
+    internal/stopwatch     times each part of a frame (Part,
+                           PartsDone), in a build with the tag
+                           `measure` only; empty in every other
     internal/control       buttons, their moods, panels and docks, the
                            scrolling list, and the fingers, mouse and
                            keys that press them (control.BeginFrame
@@ -229,7 +249,9 @@ tools in cmd/ only.
     internal/commons       the state every screen shares (State, which
                            the game's core embeds): the kit, programs,
                            progress, cards, the open Screen, the voice;
-                           which lessons are open (LessonOpen).
+                           which lessons are open (LessonOpen);
+                           header.go, a page's title, the way back
+                           and the room under them.
                            It imports nothing of game.
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
@@ -248,13 +270,12 @@ tools in cmd/ only.
     internal/menus         the home screen and the pages behind it,
                            drawn; where they lead stays in game
                            (screens.go):
-                           frame.go     Frame: what the game provides
-                                        round a page
+                           frame.go     the room for a page of charts
                            home.go      the home screen (Home): the
                                         name on its staff, the chip
                                         of stars and streak, the
                                         gear; HomeFrame, what it
-                                        needs of the game besides
+                                        needs of the game
                            homecards.go   its cards (Buttons, Kind):
                                         their layout and texts
                            machome.go   the Mac's row of gear, streak
@@ -349,10 +370,13 @@ tools in cmd/ only.
     cmd/irfix              mends how Go passes structs to C in the bitcode
                            (truth.go clang's side, sig.go TinyGo's,
                            call.go the calls, parse.go reading the IR)
-    cmd/fetchraylib         raylib's source, with two lines changed
+    cmd/fetchraylib         raylib's source, with three places
+                           changed
     web/wasm/glue.c   the start, one frame, the Go heap, the page's
                             state kept for Go, the thread that unpacks
                             recordings
+    web/wasm/random.h       the random bits Go's math/rand is made of
+                            (random_test.c tries them, in CI)
     web/wasm/platform.js     what the page tells the game (dark mode,
                             fingers, back, language)
     web/wasm/start.js    fetches the game with the loading picture
@@ -390,7 +414,9 @@ The routes are listed at the top of `main.go` and `classes.go`.
     devtools      drives the game in a browser, to test; -iphone8
                   opens the web build as an iPhone 8, walks through its
                   screens by touch and times them (docs/speed.jsonl);
-                  scripts/speed-diff.sh compares two commits (below)
+                  scripts/speed-diff.sh compares two commits (below);
+                  -starts only sees that the game starts with no error,
+                  and CI runs it on every browser build
     fetchraylib, irfix, webpage   parts of the browser build (above)
 
 ## Proving that only comments or folding changed
@@ -459,7 +485,7 @@ when to write the file again.
 
 A new screen must take its time from `look.Seconds` and `drill.Now`,
 the pointer from `look.Pointer` (as `look.MousePos` does), and its
-worked-out pictures from `look.BakedLater`: those are what cmd/preview
+worked-out pictures from `bake.Later`: those are what cmd/preview
 holds still.
 
 ## Proving that a change made nothing slower

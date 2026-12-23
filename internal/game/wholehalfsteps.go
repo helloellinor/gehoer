@@ -10,7 +10,6 @@ import (
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -119,9 +118,9 @@ func (g *Game) answerStep(half bool) {
 // ladderNow is where the parts of the page stand now. It is lent.
 func (g *Game) ladderNow() *layout.Ladder {
 	if look.Touch {
-		return g.ladder.From(canvasNow(), layout.LayLadderPhone)
+		return g.ladder.From(g.Canvas(), layout.LayLadderPhone)
 	}
-	return g.ladder.From(canvasNow(), layout.LayLadderMac)
+	return g.ladder.From(g.Canvas(), layout.LayLadderMac)
 }
 
 // updateStep takes a tap: back, an answer, replay, or the next.
@@ -153,7 +152,7 @@ func (g *Game) updateStep() {
 
 // drawStep draws the question, or the revealed ladder.
 func (g *Game) drawStep() {
-	g.drawPageHeader("Tonestige")
+	g.DrawPageHeader("Tonestige")
 	l := g.ladderNow()
 	if l.Panels {
 		control.Dock(l.DockH)
@@ -208,7 +207,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 			halves = append(halves, p)
 		}
 	}
-	gold := func(l int) renderer.Color {
+	gold := func(l int) rl.Color {
 		for _, p := range halves { // a line a half step touches
 			if g.step.shown && (2*l == p || 2*l == p+1) {
 				return look.NoteStar

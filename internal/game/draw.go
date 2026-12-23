@@ -14,8 +14,6 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-var backButton = control.Button{Rect: rl.NewRectangle(look.Margin, 28, 130, 36), Label: "Attende", Key: ""}
-
 func (g *Game) Draw() {
 	look.FollowTheme()
 	rl.BeginDrawing()
@@ -176,7 +174,9 @@ func (g *Game) drawReviewDone() {
 		return
 	}
 	if look.Touch {
-		control.Draw(g, backButton, look.ButtonFill, look.Ink, true)
+		back := g.BackButton()
+		back.OnPanel = false // here it lies on the page itself
+		control.Draw(g, back, look.ButtonFill, look.Ink, true)
 	}
 	if g.Cards.Count() == 0 {
 		g.TextCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)

@@ -25,9 +25,9 @@ import (
 // weeklyTestAnswerRows are the rows of the answers page, one a
 // question, as buttons to tap.
 func (g *Game) weeklyTestAnswerRows() []control.Button {
-	area := menuArea()
+	area := g.PageRoom()
 	if !look.Touch {
-		area = layout.MacRoom(canvasNow(), 20)
+		area = layout.MacRoom(g.Canvas(), 20)
 	}
 	n := len(g.weeklyTest.chosen)
 	if n == 0 {
@@ -88,7 +88,7 @@ func (g *Game) playWeeklyTestAnswer(i int) {
 func (g *Game) drawWeeklyTestAnswers() {
 	t := g.weeklyTest
 	// the house style: a short title, and the rest drawn
-	g.drawPageHeader("Vekeprøve")
+	g.DrawPageHeader("Vekeprøve")
 	rows := g.weeklyTestAnswerRows()
 	if len(rows) == 0 {
 		return
