@@ -215,7 +215,6 @@ func inFlame(x, y, cx, cy, r float64, core bool) bool {
 	return inPoly((x-cx)/s, (y-cy-dy)/s, flameSmooth)
 }
 
-// inPoly reports whether a point lies inside a closed outline.
 // inFlag reports whether (x, y) is in the top flag of a note of radius r
 // at (cx, cy): it leaves the top of the stem and curls down to the right.
 func inFlag(x, y, cx, cy, r float64) bool {
@@ -237,6 +236,7 @@ func inThinFlag(x, y, cx, cy, r float64) bool {
 	})
 }
 
+// inPoly reports whether a point lies inside the closed outline p.
 func inPoly(x, y float64, p [][2]float64) bool {
 	in := false
 	for i, j := 0, len(p)-1; i < len(p); j, i = i, i+1 {
@@ -260,7 +260,7 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 	if t, ok := SugarCache[key]; ok {
 		return t
 	}
-	if key.Satin != "" { // metal: worked out by pute
+	if key.Satin != "" { // metal (satin.go)
 		t := satinSugar(key)
 		if t.ID != 0 { // 0: still worked out (bake.Later)
 			SugarCache[key] = t
