@@ -1,0 +1,55 @@
+# Throwaway: makes saves with two old versions of the game. Never merged.
+name: Old saves
+
+on:
+  push:
+    branches: [ "helloellinor/old-saves-scratch" ]
+
+permissions:
+  contents: read
+
+jobs:
+  saves:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        path: main
+        submodules: true
+    - uses: actions/checkout@v4
+      with:
+        path: a
+        ref: 963923e125a977f66d50cf34e2eab7c9d8f4b57f
+        submodules: true
+    - uses: actions/checkout@v4
+      with:
+        path: b
+        ref: 2cc50c7e7a368dd79091ba5259075951a18bb6f5
+        submodules: true
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: main/go.mod
+
+    - name: What raylib needs to build and draw on Linux
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgl1-mesa-dev libxi-dev libxcursor-dev \
+          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
+          xvfb libgl1-mesa-dri
+
+    - name: Play
+      shell: bash
+      run: bash main/oldsaves/run.sh 2>&1 | tee play.log
+
+    - name: Keep the files
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: saves
+        path: |
+          out
+          play.log
+        retention-days: 3
