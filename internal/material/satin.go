@@ -157,15 +157,12 @@ func PixelsOf(img *image.NRGBA) []color.RGBA {
 // top, its edge and corners rounded.
 func satinFace(key faceKey) rl.Texture2D {
 	w, h := key.w, key.h
-	name := fmt.Sprintf("face-%s-%d", FaceMetals[key.kind], key.corner)
+	name := fmt.Sprintf("face-%s-%d-flat", FaceMetals[key.kind],
+		key.corner)
 	// e: so many pixels of the shape's outermost edge are cut away. An
 	// edge stands straight up there, and mirrors white (Fresnel): a
 	// light line round the box, strange in the dark theme (Sak 146).
-	e := 0
-	if flatProposal != "" {
-		e = 3
-		name += "-flat"
-	}
+	const e = 3
 	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
 		// a clear pixel all round: the edge is measured from what
 		// is clear
@@ -178,11 +175,10 @@ func satinFace(key faceKey) rl.Texture2D {
 		})
 		m := SatinMetal(FaceMetals[key.kind], 2).Button()
 		m.Roughness = plateRoughness()
-		m.Depth = buttonDepth // as deep as the buttons (button.go)
-		if flatProposal != "" {
-			m.Depth *= pressedDepth
-			m.Height = pressedHeight
-		}
+		// as deep and as flat as the buttons (button.go)
+		m.Depth = buttonDepth
+		m.Depth *= flatDepth
+		m.Height = flatHeight
 		img := metalImage(mask, m)
 		img = img.SubImage(image.Rect(p, p, w+p, h+p)).(*image.NRGBA)
 		px := PixelsOf(img)
