@@ -37,7 +37,7 @@ func (tb *table) exerciseOwn() {
 	tb.nums("staff, piano's height, answers", l.Staff.Y, l.PianoH,
 		l.AnswersTop)
 	tb.nums("columns", float32(l.Cols))
-	tb.nums("status, from, to, middle", g.macStatusLeft(),
+	tb.nums("status, from, to, middle", g.status.left,
 		macStatusRight(), g.macStatusMid())
 	x, y, size := g.titlePlace(g.exerciseTitle())
 	tb.nums("title", x, y, size)
@@ -104,11 +104,11 @@ func (tb *table) statusRow() {
 			s.set(tb.g)
 			tb.g.Tick()
 			var widths []float32
-			for _, it := range tb.g.macStatus(look.Seconds()) {
+			for _, it := range tb.g.status.shown() {
 				widths = append(widths, it.w)
 			}
 			tb.nums("widths", widths...)
-			tb.nums("begins", tb.g.macStatusLeft())
+			tb.nums("begins", tb.g.status.left)
 			tb.rect("pencil", tb.g.editButton().Rect)
 			x, y, size := tb.g.titlePlace(tb.g.exerciseTitle())
 			tb.nums("title", x, y, size)

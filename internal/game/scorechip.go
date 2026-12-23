@@ -41,7 +41,7 @@ func (g *Game) tickCombo(now float64) {
 }
 
 // The phone's score chip itself is in scorechip_touch.go; the Mac sets
-// the score in its status row (exercise_mac.go).
+// the score in its status row (statusrow_mac.go).
 
 // scoreNote is the note in the score chip, which shows the combo: a
 // crotchet at ×1, and a flag more for each step, in gold, up to four at
@@ -207,12 +207,12 @@ const scoreGap = 9
 // gives the note's centre and where the number is drawn from.
 func (g *Game) scoreLayout(box rl.Rectangle, gr float32, s string,
 	size float32, flags int) (noteX, digitsX float32) {
-	nl, nr := noteInk(flags)
-	dl, dr := g.digitInk(s, size)
-	noteW := (nr - nl) * gr
+	note := noteInk(flags)
+	left, right := g.digitInk(s, size)
+	noteW := (note.right - note.left) * gr
 	gap := scoreGap * look.TextScale()
-	x := box.X + (box.Width-noteW-gap-(dr-dl))/2
-	return x - nl*gr, x + noteW + gap - dl
+	x := box.X + (box.Width-noteW-gap-(right-left))/2
+	return x - note.left*gr, x + noteW + gap - left
 }
 
 // digitInk is where the ink of the number s at size begins and ends,
@@ -232,57 +232,41 @@ func (g *core) digitInk(s string, size float32) (left, right float32) {
 	return float32(first.OffsetX) * k, g.WidthIn(f, s, size) - slack
 }
 
-var noteInks = map[int][2]float32{}
+// inkEdges is where the ink of a shape ends on each side of its centre, in
+// parts of its radius: left and top are below zero.
+type inkEdges struct{ left, right, top, bottom float32 }
 
-// noteInk is where the ink of a note with flags begins and ends, left
-// and right of its centre, in parts of its radius.
-func noteInk(flags int) (left, right float32) {
-	if v, ok := noteInks[flags]; ok {
-		return v[0], v[1]
+// noteInks are the notes measured, by their flags.
+var noteInks = map[int]inkEdges{}
+
+// noteInk is where the ink of a note with flags ends.
+func noteInk(flags int) inkEdges {
+	if ink, ok := noteInks[flags]; ok {
+		return ink
 	}
 	const s = 200.0
 	key := material.SugarKey{Filled: true, Note: true, Flags: flags}
-	lo, hi := s, 0.0
+	left, right, top, bottom := s, 0.0, s, 0.0
 	for y := 0.5; y < s; y++ {
 		for x := 0.5; x < s; x++ {
 			if material.InShape(key, x, y, s, 1) {
-				lo, hi = min(lo, x), max(hi, x)
+				left, right = min(left, x), max(right, x)
+				top, bottom = min(top, y), max(bottom, y)
 			}
 		}
 	}
-	r := s / 2 * 0.86 // the radius inShape draws within
-	v := [2]float32{float32((lo - s/2) / r), float32((hi - s/2) / r)}
-	noteInks[flags] = v
-	return v[0], v[1]
-}
-
-var noteInksV = map[int][2]float32{}
-
-// noteInkV is the same up and down: where the note's ink begins above
-// its centre and ends below it, in parts of its radius.
-func noteInkV(flags int) (top, bottom float32) {
-	if v, ok := noteInksV[flags]; ok {
-		return v[0], v[1]
+	part := func(at float64) float32 {
+		const r = s / 2 * 0.86 // the radius InShape draws within
+		return float32((at - s/2) / r)
 	}
-	const s = 200.0
-	key := material.SugarKey{Filled: true, Note: true, Flags: flags}
-	lo, hi := s, 0.0
-	for y := 0.5; y < s; y++ {
-		for x := 0.5; x < s; x++ {
-			if material.InShape(key, x, y, s, 1) {
-				lo, hi = min(lo, y), max(hi, y)
-			}
-		}
-	}
-	r := s / 2 * 0.86
-	v := [2]float32{float32((lo - s/2) / r), float32((hi - s/2) / r)}
-	noteInksV[flags] = v
-	return v[0], v[1]
+	ink := inkEdges{part(left), part(right), part(top), part(bottom)}
+	noteInks[flags] = ink
+	return ink
 }
 
 // noteMid is the centre to draw a note of radius gr at, so that its ink
 // stands as far above cy as below it.
 func noteMid(cy, gr float32, flags int) float32 {
-	top, bottom := noteInkV(flags)
-	return cy - (top+bottom)/2*gr
+	ink := noteInk(flags)
+	return cy - (ink.top+ink.bottom)/2*gr
 }

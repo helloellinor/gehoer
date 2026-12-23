@@ -48,8 +48,6 @@ var beforeShow func()
 
 func (g *Game) drawExercise() {
 	now := look.Seconds()
-	defer g.drawBonusFrame(now) // after the piano: its gold frame in the bonus round
-	defer g.drawPiano()         // last but one: the piano lies over the buttons
 	g.drawExerciseFrame(now)
 
 	// the title alone: no line under it (the buttons, the chips and the
@@ -61,18 +59,28 @@ func (g *Game) drawExercise() {
 		g.drawCircleBoard()
 	}
 
-	// No written feedback: the voice, the colours, the rings and the flashes
-	// say it (as decided, 2026-12-07); listening, too, names what it plays
-	// in flashes (showShape). Only V on the Mac shows that a minor interval
-	// is coming.
-	fx, feedbackY := g.feedbackSpot()
+	// No written feedback: the voice, the colours, the rings and the
+	// flashes say it (as decided, 2026-12-07); listening, too, names what
+	// it plays in flashes (showShape). Only V on the Mac shows that a
+	// minor interval is coming.
 	if g.minorPending {
-		g.TextHalo("vesle ...", fx, feedbackY, 26, look.Muted)
+		x, y := g.feedbackSpot()
+		g.TextHalo("vesle ...", x, y, 26, look.Muted)
 	}
 
-	locked := !g.answered && now < g.unlockAt
 	g.drawTimer(now)
+	g.drawAnswers(now)
+	g.drawControls()
+	g.drawPiano() // it lies over the buttons
+	g.drawBonusFrame(now)
+}
 
+// drawAnswers draws the answer buttons: once answered the right one green
+// and a wrong one red, and pale those that are switched off or cannot be
+// pressed yet. While the difference is played, the notes on the staff glow
+// as they sound (glowNotes); the answers have no rings of their own.
+func (g *Game) drawAnswers(now float64) {
+	locked := !g.answered && now < g.unlockAt
 	for i, b := range g.buttons {
 		fill, ink := look.ButtonFill, look.Ink
 		switch {
@@ -89,12 +97,16 @@ func (g *Game) drawExercise() {
 		case locked:
 			ink = look.Muted
 		}
-		control.Draw(g, b, fill, ink, g.mode == modeListen || g.editing || (!g.answered && !locked && g.enabled[i]))
+		live := g.mode == modeListen || g.editing ||
+			(!g.answered && !locked && g.enabled[i])
+		control.Draw(g, b, fill, ink, live)
 	}
+}
 
-	// while the difference is played, the notes on the staff glow as they
-	// sound (glowNotes); the answers have no rings of their own
-
+// drawControls draws the buttons under the answers: to hear it again, to go
+// on, and in free practice how the tones are played. The first two say what
+// they do now.
+func (g *Game) drawControls() {
 	replay, next, mode := g.controlButtons()
 	if g.mode == modeListen {
 		replay.Label = "Pause"
@@ -105,30 +117,34 @@ func (g *Game) drawExercise() {
 		control.Draw(g, next, look.ButtonFill, look.Ink, true)
 		return
 	}
-	if g.missed() {
+
+	switch {
+	case g.missed():
 		// after a wrong answer: the difference again, yellow and named
 		replay.Label = "Høyr skilnaden"
-		control.Draw(g, replay, look.Star, look.OnStar, true) // dark on yellow
-	} else if !g.mayReplay() {
-		control.Draw(g, replay, look.OffFill, look.Faint, false)
-	} else {
+		control.Draw(g, replay, look.Star, look.OnStar, true)
+	case g.mayReplay():
 		control.Draw(g, replay, look.ButtonFill, look.Ink, true)
+	default:
+		control.Draw(g, replay, look.OffFill, look.Faint, false)
+	}
+
+	switch {
+	case !g.answered:
+		// it cannot be pressed yet, and keeps its own name
+	case g.bonus.state == bonusPending:
+		next.Label = "Hopp over bonus"
+	case g.mode == modeBlitz && g.blitz.Lives <= 0:
+		next.Label = "Avslutt spelet" // the next press ends the run
+	case g.lastQuestion():
+		next.Label = "Sjå resultatet"
 	}
 	if g.answered {
-		if g.lastQuestion() {
-			next.Label = "Sjå resultatet"
-		}
-		if g.mode == modeBlitz && g.blitz.Lives <= 0 {
-			// the next press ends the run
-			next.Label = "Avslutt spelet"
-		}
-		if g.bonus.state == bonusPending {
-			next.Label = "Hopp over bonus"
-		}
 		control.Draw(g, next, look.InkFill, look.OnInk, true)
 	} else {
 		control.Draw(g, next, look.OffFill, look.Faint, false)
 	}
+
 	if g.mode == modeFree {
 		mode.Label = g.styleLabel()
 		control.Draw(g, mode, look.ButtonFill, look.Ink, true)
