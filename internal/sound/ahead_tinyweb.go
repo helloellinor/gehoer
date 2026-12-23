@@ -5,7 +5,7 @@ package sound
 /*
 #include <stdlib.h>
 void gehoer_unpack_ahead(const char *path, int with_sound);
-int gehoer_take_unpacked(const char *path, unsigned *ut);
+int gehoer_take_unpacked(const char *path, unsigned *out);
 */
 import "C"
 
