@@ -417,7 +417,7 @@ func (tr *tracer) asked() string {
 			accidental = "none"
 		}
 		fmt.Fprintf(&b, "note name=%s tone=%s place=%d accidental=%s\n",
-			g.noteNames(t)[0], toneName(t.Midi), g.pos(t.Diatonic),
+			g.noteNames(t)[0], toneName(t.Midi), g.pos(t),
 			accidental)
 	}
 	for i, c := range g.buttons {

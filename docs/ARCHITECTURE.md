@@ -93,7 +93,7 @@ lessons, the cards and what is saved: internal/drill):
                    it is asked, said and sounded (its rules:
                    internal/run); blitzdraw.go draws its clock
     comeback.go    what is asked again when the player has been away
-    circleoffifths.go, fifthssignature.go   the circle of fifths
+    circleoffifths.go   the circle of fifths
     ownpages.go    the tone ladder and the key signatures: the bridges
                    to internal/ladder and internal/signature
     scaledegrees.go   the degrees of a key
@@ -128,10 +128,8 @@ The screens:
 
 Notes, the piano, text:
 
-    staff.go       which notes stand on the staff, when they are shown
-                   and in which colours (internal/notation sets and
-                   draws them); staffband.go the band over the hidden
-                   ones, as it slides
+    staff.go       what the question's staff is to show, and where it
+                   stands (internal/staff draws it)
     piano3d.go     the 3D piano in the exercise: what it shows each
                    frame (a piano.Frame; internal/piano draws it);
                    pianokeys.go the names on its keys, and when a
@@ -198,7 +196,9 @@ pages behind it, build on `commons`, and
 `scoreboard`, the boards that end a run, on `commons`, `effects` and
 the rows of `menus`; `chips`, the small pieces at the top of a question,
 draws with `effects`, and with what home's row in `menus` has too: its
-measures on the Mac and the stack of cards; `game` uses them all and
+measures on the Mac and the stack of cards; `staff`, the staff on the
+same screen, is given a `quiz` question and builds on `kit`, `layout`,
+`notation` and `piano`; `game` uses them all and
 holds the navigation between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
 
@@ -307,6 +307,18 @@ tools in cmd/ only.
                                         tally; «Lytt»; the pencil
                            header_touch.go, row_mac.go   how the phone
                                         and the Mac set them out
+    internal/staff         the staff of a question's screen (View): it is
+                           given the question as it stands, and draws
+                           it; it imports nothing of game:
+                           staff.go     the staff drawn, its length,
+                                        the key's signature, and the
+                                        bonus round's star and name
+                           notes.go     which notes stand on it, in
+                                        which colours and columns
+                           glow.go      the notes that sound: the
+                                        difference, the way home
+                           band.go      Band, over the hidden notes, as
+                                        it slides
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
                            round.go     the round, its click, layout
