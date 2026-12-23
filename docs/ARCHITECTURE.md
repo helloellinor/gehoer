@@ -265,10 +265,16 @@ answers what each player mixes up, for the teacher's page.
     previewcompare   compares two folders of such pictures
     texts            keeps localization.txt and the code in step
     devtools         plays the game in a browser, to time it
-    layouttool       a window for moving things about
-    icon, chipicons, metalcompare   draw the icon, glyphs and metal
-    voicelines, pronounce           the voice's lines, and how said
+    layouttool       a window for moving things about; the build has
+                     it draw the pictures to bake
+    icon             draws the app's icon, for every build
     fetchraylib, irfix, webpage     parts of the browser build
+
+These three no script runs. Each is for when what it makes is to change:
+
+    chipicons        draws Gehørsanalyse's glyphs, cmd/analyse/hus/sukker
+    voicelines       lists what the voice says, for packaging/stemme.py
+    pronounce        a page for choosing how the voice says a name
 
 ## The texts
 
