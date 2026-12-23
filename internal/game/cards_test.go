@@ -64,44 +64,14 @@ func TestCardsAndStatistics(t *testing.T) {
 		t.Fatalf("cards were not saved and loaded intact")
 	}
 
-	// three fifths, two of them heard as octaves, from G and from A
+	// three fifths, two of them heard as octaves
 	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.Perf5, Chosen: drill.Octave, Style: int(drill.StyleUp), Root: 32})
 	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.Perf5, Chosen: drill.Octave, Style: int(drill.StyleTogether), Root: 33})
 	c.Log(drill.AnswerRecord{Time: time.Now(), Kind: int(drill.KindInterval), Shape: drill.Perf5, Chosen: drill.Perf5, Style: int(drill.StyleUp), Root: 28})
 	st := c.Statistics()
-	if st.Answers != 3 || st.Wrong != 2 || len(st.Confusions) != 1 {
+	if st.Answers != 3 || st.Wrong != 2 || st.Asked[drill.Perf5] != 3 ||
+		st.Mixed[drill.Perf5][drill.Octave] != 2 {
 		t.Fatalf("statistics = %+v", st)
-	}
-	cf := st.Confusions[0]
-	if cf.Asked != drill.Perf5 || cf.Chosen != drill.Octave || cf.Count != 2 || cf.AskedTotal != 3 ||
-		cf.ByStyle[drill.StyleUp] != 1 || cf.ByStyle[drill.StyleTogether] != 1 || cf.ByRoot[4] != 1 || cf.ByRoot[5] != 1 {
-		t.Fatalf("confusion = %+v", cf)
-	}
-}
-
-func TestBonusStatistics(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	drill.BuildShapes()
-	c := drill.LoadCards()
-	c.LogBonus(drill.BonusRecord{Shape: drill.Perf4, Tone: "b", Typed: "h", Result: "feil"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.Perf4, Tone: "b", Typed: "h", Result: "feil"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.Perf4, Tone: "b", Typed: "b", Result: "sein"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.Perf5, Tone: "g", Typed: "g", Result: "stjerne"})
-	c.LogBonus(drill.BonusRecord{Shape: drill.Perf5, Tone: "fiss", Typed: "", Result: "hoppa"})
-
-	st := c.BonusStatistics()
-	if st.Rounds != 5 || st.Stars != 1 || st.Slow != 1 || st.Wrong != 2 || st.Skipped != 1 {
-		t.Fatalf("totals = %+v", st)
-	}
-	worst := st.ByTone[0]
-	if worst.Name != "b" || worst.Right != 1 || worst.Total != 3 || worst.Typed["h"] != 2 {
-		t.Fatalf("worst tone = %+v", worst)
-	}
-	if iv := st.ByInterval[0]; iv.Name != "rein kvart" || iv.Right != 1 || iv.Total != 3 {
-		t.Fatalf("worst interval = %+v", iv)
-	}
-	if len(st.ByTone) != 2 {
-		t.Fatalf("a skipped round should not count for a tone: %+v", st.ByTone)
 	}
 }
 

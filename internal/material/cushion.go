@@ -334,8 +334,7 @@ func Cushion(src image.Image, v Params) *image.NRGBA {
 // balloon solves ∇²u = −1 inside the shape, u = 0 outside, by Gauss–Seidel
 // on a coarse grid first and then finer and finer (twice as fine each
 // time, with the coarse answer to begin from). For a disc of radius R,
-// u = (R² − r²)/4, so 2√u is a hemisphere. The web page's loading picture
-// has the same sums, in web/puff-worker.js.
+// u = (R² − r²)/4, so 2√u is a hemisphere.
 func balloon(mask []bool, w, h int) []float64 {
 	u := make([]float64, w*h)
 	if w > 48 && h > 48 {
