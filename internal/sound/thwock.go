@@ -15,14 +15,7 @@ func MakeThwock() *Clip {
 	mix := make([]float64, int(clickRate*0.04))
 	keyClick(mix, 0, 3800, 8, 1500, 1)
 	keyClick(mix, 220, 2400, 5, 1600, 0.25)
-	m := 0.0
-	for _, v := range mix {
-		m = math.Max(m, math.Abs(v))
-	}
-	for i := range mix {
-		mix[i] *= 0.3 / m
-	}
-	return clipFrom(mix, 1)
+	return clipFrom(toPeak(mix, 0.3), 1)
 }
 
 // keyClick adds to out, from sample at, a burst of noise rung through

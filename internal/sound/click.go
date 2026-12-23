@@ -38,28 +38,11 @@ func clickDry() []float64 {
 // made, with a low thump under it for body. (A wet room round it was tried,
 // 2026-12-07, and taken off again: it was better dry.)
 func MakeClick() *Clip {
-	dry := clickDry()
-	body := clickBody()
-	mix := make([]float64, max(len(dry), len(body)))
-	peak := 0.0
-	for i := range mix {
-		if i < len(dry) {
-			mix[i] += dry[i]
-		}
-		if i < len(body) {
-			mix[i] += body[i]
-		}
-		peak = math.Max(peak, math.Abs(mix[i]))
+	mix := clickBody() // the longer of the two
+	for i, v := range clickDry() {
+		mix[i] += v
 	}
-	gain := 0.8 // as the dry one was
-	if peak*gain > 0.98 {
-		gain = 0.98 / peak
-	}
-	data := make([]byte, 2*len(mix))
-	for i, v := range mix {
-		binary.LittleEndian.PutUint16(data[2*i:], uint16(int16(v*32767*gain)))
-	}
-	return ClipOf(data)
+	return clipFrom(mix, 0.8) // as the dry one was
 }
 
 // clickBody is the low thump under the knock, its «thwep»: a sine that
@@ -116,13 +99,28 @@ func popSamples() []float64 {
 	return out
 }
 
-// clipFrom makes a clip of samples at a gain, kept under full scale.
-func clipFrom(mix []float64, gain float64) *Clip {
+// loudest is the size of the loudest sample in mix.
+func loudest(mix []float64) float64 {
 	peak := 0.0
 	for _, v := range mix {
-		peak = math.Max(peak, math.Abs(v))
+		peak = max(peak, v, -v)
 	}
-	if peak*gain > 0.98 {
+	return peak
+}
+
+// toPeak turns mix up or down until its loudest sample is peak, and gives
+// it back.
+func toPeak(mix []float64, peak float64) []float64 {
+	gain := peak / loudest(mix)
+	for i := range mix {
+		mix[i] *= gain
+	}
+	return mix
+}
+
+// clipFrom makes a clip of samples at a gain, kept under full scale.
+func clipFrom(mix []float64, gain float64) *Clip {
+	if peak := loudest(mix); peak*gain > 0.98 {
 		gain = 0.98 / peak
 	}
 	data := make([]byte, 2*len(mix))
