@@ -34,9 +34,9 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
-	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -433,11 +433,11 @@ func (tb *table) exercise() {
 	}
 	width, area := g.staffRoom()
 	tb.nums("staff's length", width)
-	sb := g.staffBlockAt(width, area)
-	block := rl.NewRectangle(sb.x, layout.StaffBlockTop, width,
-		layout.StaffBlockBottom-layout.StaffBlockTop)
-	tb.rect("staff's block", sb.toCanvas(block))
-	tb.nums("bottom line, clef", sb.y, sb.clefX)
+	staff := notation.PlaceStaff(width, g.staffIn(area))
+	block := rl.NewRectangle(staff.X, notation.BlockTop, width,
+		notation.BlockBottom-notation.BlockTop)
+	tb.rect("staff's block", staff.ToCanvas(block))
+	tb.nums("bottom line, clef", staff.Y, staff.ClefX)
 	tb.rect("band", g.bandCanvas)
 	tb.rect("piano", g.pianoRect())
 	tb.buttons("answer", g.choiceButtons())

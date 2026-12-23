@@ -3,8 +3,8 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/effects"
-	"gehoer/internal/layout"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -81,7 +81,7 @@ func (g *Game) flashSpot() (x, y, w float32) {
 		return r.X, r.Y, r.Width
 	}
 	s := g.phoneLayoutNow().Staff
-	zoom := s.Height / (layout.StaffBlockBottom - layout.StaffBlockTop)
+	zoom := s.Height / (notation.BlockBottom - notation.BlockTop)
 	w = (g.staffWidth() + g.phoneLayoutNow().StaffSnap) * zoom
 	return s.X + s.Width/2 - w/2, s.Y, w
 }
