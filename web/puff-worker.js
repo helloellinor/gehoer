@@ -121,10 +121,11 @@ function ramp(cols, t) {
 // The surface mirrors a studio: bright sky, dark floor, a dark line at
 // the horizon, a light box up to the left; lamps give a GGX gloss;
 // Fresnel turns every metal white towards the edge; a film curve last.
-// Satin finish as the game's (satinRu in internal/game/satin.go: 0.8, Sak 153),
+// Satin finish as the game's (satinRoughness in internal/material/satin.go),
 // the eye 2.2 picture sides away; no brushing and nothing struck in.
-// Keep in step with internal/material/metal.go and internal/game/satin.go.
-const ROUGH = 0.8, KAMERA = 2.2;
+// Keep in step with metal.go and satin.go in internal/material:
+// web_test.go there fails when these two numbers are not the game's.
+const ROUGH = 0.72, KAMERA = 2.2;
 const norm3 = (x, y, z) => {
   const l = Math.hypot(x, y, z);
   return [x / l, y / l, z / l];
