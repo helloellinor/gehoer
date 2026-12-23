@@ -27,9 +27,9 @@ import (
 )
 
 const (
-	// To the first frame. A machine with no graphics card, and no baked
-	// pictures, has much to work out before it.
-	startsLimit = 5 * time.Minute
+	// To the first frame of a bare build: a machine with no graphics
+	// card, and no baked pictures, has much to work out before it.
+	bareStartLimit = 5 * time.Minute
 	// how long the game must go on after it with no error
 	goesOnFor = 5 * time.Second
 	// when something is wrong: how long to wait for the rest of it
@@ -39,7 +39,7 @@ const (
 // starts opens the build in each folder, says how it went, and gives the
 // program's exit code.
 func starts(folders []string) int {
-	answerLimit = startsLimit
+	answerLimit = bareStartLimit
 	code := 0
 	for _, folder := range folders {
 		ms, errors := startOf(folder)
@@ -79,7 +79,7 @@ func startOf(folder string) (firstFrame float64, errors []string) {
 	p.do("Log.enable", map[string]any{})
 	p.visit(serve(folder, madeUp{}), madeUp{})
 
-	for end := time.Now().Add(startsLimit); time.Now().Before(end); {
+	for end := time.Now().Add(bareStartLimit); time.Now().Before(end); {
 		first, ok := p.waitFor("first frame", 0, time.Second)
 		if ok {
 			firstFrame = first.At

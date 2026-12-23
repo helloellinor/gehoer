@@ -50,8 +50,9 @@ import (
 )
 
 const (
-	// to the first frame
-	startLimit = 90 * time.Second
+	// to the first frame of a page that is timed: a whole build, on a
+	// Mac. -starts waits longer (bareStartLimit)
+	timedStartLimit = 90 * time.Second
 	// between the first frame and the walk: the voice is being fetched
 	restFirst = time.Second
 	speedFile = "docs/speed.jsonl"
@@ -155,10 +156,10 @@ func load(target string, player madeUp, pictures bool) loaded {
 	startBrowser()
 	defer closeBrowser()
 	p := openPage(target, player)
-	first, ok := p.waitFor("first frame", 0, startLimit)
+	first, ok := p.waitFor("first frame", 0, timedStartLimit)
 	if !ok {
 		p.lost(fmt.Sprint("the game did not draw its first frame in ",
-			startLimit))
+			timedStartLimit))
 	}
 	p.waitWayIn()
 	time.Sleep(restFirst)
@@ -292,26 +293,6 @@ func serve(dir string, player madeUp) string {
 	// as no first frame
 	go func() { _ = http.Serve(l, serve) }()
 	return "http://" + l.Addr().String() + "/"
-}
-
-// firstPage is the WebSocket address of Chromium's one page.
-func firstPage() string {
-	res, err := http.Get("http://" + addr + "/json")
-	if err != nil {
-		fail(err)
-	}
-	defer res.Body.Close()
-	var tabs []struct{ Type, WebSocketDebuggerURL string }
-	if err := json.NewDecoder(res.Body).Decode(&tabs); err != nil {
-		fail(err)
-	}
-	for _, t := range tabs {
-		if t.Type == "page" {
-			return t.WebSocketDebuggerURL
-		}
-	}
-	fail(fmt.Errorf("no page open in Chromium"))
-	return ""
 }
 
 // commit is the commit checked out, and whether the files differ from it.

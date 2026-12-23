@@ -2188,13 +2188,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "komma Fint!",
-		nn:  "komma Fint!",
-		nb:  "komma Fint!",
-		en:  "komma Nice!",
-	},
-
-	{
 		key: "komma Du er elektrisk!",
 		nn:  "komma Du er elektrisk!",
 		nb:  "komma Du er elektrisk!",
