@@ -6,7 +6,8 @@
 //	go run -tags touch ./cmd/preview <folder> upright   a phone
 //	go run ./cmd/preview <folder> mac                   the Mac app
 //
-// Upright, home is drawn on a few low screens too (lowScreens).
+// Upright, home is drawn on a few low screens too (lowScreens), and lying,
+// the pages of columns on a tablet's (tablet).
 //
 // With no layout named it is lying. The phone's layouts need -tags touch,
 // for the game is built for fingers or for a mouse, and the Mac's must be
@@ -129,14 +130,23 @@ func run(args []string) error {
 	if err := take(shots); err != nil {
 		return err
 	}
-	if name == "upright" {
-		// the same window and game, made as low as a small phone's
-		for _, l = range lowScreens {
-			rl.SetWindowSize(int(l.width*points),
-				int(l.height*points))
+	// the same window and game, made another size
+	resize := func(to layout) {
+		l = to
+		rl.SetWindowSize(int(l.width*points), int(l.height*points))
+	}
+	switch name {
+	case "upright":
+		for _, low := range lowScreens {
+			resize(low)
 			if err := take(lowShots); err != nil {
 				return err
 			}
+		}
+	case "lying":
+		resize(tablet)
+		if err := take(tabletShots); err != nil {
+			return err
 		}
 	}
 	// the pictures worked out on the way, which the build did not bake:
@@ -178,6 +188,11 @@ var lowScreens = []layout{
 	{prefix: "låg-638-", width: 375, height: 638},
 	{prefix: "låg-559-", width: 375, height: 559},
 }
+
+// tablet is a tablet lying down, three to two, with square corners and no
+// hole. The canvas is as high as a lying phone's and much narrower, while
+// the text is as large: a page of columns has the least room here.
+var tablet = layout{prefix: "brett-", width: 600, height: 400}
 
 // phone is what the game is told of the phone it is drawn for. It reads
 // l each time it is asked, so the phone may become another on the way.

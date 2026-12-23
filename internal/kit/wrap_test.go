@@ -4,6 +4,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"gehoer/internal/localization"
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // measureLetters has every letter 10 wide, whatever the size, for one
@@ -53,6 +58,35 @@ func TestWrapKeepsEveryWord(t *testing.T) {
 		lines := WrapLines(text, 20, width)
 		if got := strings.Join(lines, " "); got != text {
 			t.Errorf("in %v: %q", width, got)
+		}
+	}
+}
+
+// LinesIn breaks a text by the font it is given, and keeps its lines apart
+// from another font's: the bold is wider, and broken earlier. The fonts are
+// made up, all their letters as wide as their size.
+func TestLinesInEachFont(t *testing.T) {
+	measureLetters(t)
+	wasWidths := widths
+	widths = map[widthKey]float32{}
+	t.Cleanup(func() { widths = wasWidths })
+	font := func(id uint32, letter float32) (f rl.Font) {
+		f.Texture.ID, f.BaseSize = id, 10
+		for _, s := range []string{"ein", "to", "ein to"} {
+			widths[widthKey{id, s}] = letter * float32(len(s))
+		}
+		return f
+	}
+	g := &Kit{Tongue: localization.Nynorsk}
+	for _, c := range []struct {
+		font rl.Font
+		want int
+	}{{font(1, 5), 1}, {font(2, 7), 2}, {font(1, 5), 1}} {
+		width := 35 * look.TextScale()
+		if got := g.LinesIn(c.font, "ein to", 10, width); len(got) !=
+			c.want {
+			t.Errorf("font %d: %q, want %d lines",
+				c.font.Texture.ID, got, c.want)
 		}
 	}
 }
