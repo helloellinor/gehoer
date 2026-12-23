@@ -1,4 +1,4 @@
-// ikon paints the app's icon from the game's own clef and puffy material
+// icon paints the app's icon from the game's own clef and puffy material
 // (dev.RenderIcon), as a 1024 px PNG, in a hidden window.
 // Run from the project folder: go run ./cmd/icon build/icon-1024.png
 //
@@ -26,10 +26,14 @@ func main() {
 	if len(os.Args) == 4 && os.Args[1] == "-flat" {
 		if err := flat(os.Args[2], os.Args[3]); err != nil {
 			os.Stderr.WriteString(
-				"ikon -flat: " + err.Error() + "\n")
+				"icon -flat: " + err.Error() + "\n")
 			os.Exit(1)
 		}
 		return
+	}
+	if len(os.Args) != 2 {
+		log.Fatal("usage: icon <file.png>, or " +
+			"icon -flat <file.png> <folder>")
 	}
 	if look.DisplayAsleep() {
 		log.Fatal(look.ErrDisplayAsleep)
