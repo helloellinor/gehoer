@@ -30,10 +30,10 @@ var satinRoughness = func() float64 {
 // metalDeep is how much deeper in colour the score box's and the
 // medals' metals are than in Metals: each part of the colour raised to
 // it, so 1 is as they stand there. GEHOER_PROPOSAL_DEPTH sets it (Sak 163).
-var metalDeep = func() float64 {
-	// half way from 1 to 1.7, which was too much
-	return envFloat("GEHOER_PROPOSAL_DEPTH", 1.35)
-}()
+var metalDeep = envFloat("GEHOER_PROPOSAL_DEPTH", chosenDeep)
+
+// chosenDeep is half way from 1 to 1.7, which was too much.
+const chosenDeep = 1.35
 
 // MarkMetal is the name a picture is baked under: name, and after it the
 // metal's measures now. A picture baked with other measures is not this
@@ -43,8 +43,19 @@ var metalDeep = func() float64 {
 func MarkMetal(name string) string {
 	// "g" marks what no number here tells: every metal at bronze's value,
 	// the text in its colour, the chips 10 % glossier
-	return fmt.Sprintf("%s-m%.0fg.%.0f.%.0f", name, satinRoughness*100,
+	name = fmt.Sprintf("%s-m%.0fg.%.0f.%.0f", name, satinRoughness*100,
 		metalDeep*10, embossTone*100)
+	return name + unlessChosen("d", metalDeep, chosenDeep)
+}
+
+// unlessChosen is what a baked picture's name says of a measure that a
+// GEHOER_PROPOSAL variable can set: nothing while it is the chosen one, so
+// that what is baked keeps its name, and else mark and the measure, whole.
+func unlessChosen(mark string, now, chosen float64) string {
+	if now == chosen {
+		return ""
+	}
+	return fmt.Sprintf("-%s%g", mark, now)
 }
 
 // SatinMetal is the satin metal named name, over × over samples a pixel.
