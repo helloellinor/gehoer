@@ -27,8 +27,6 @@ type bonus struct {
 	until   float64 // a star is given up to this time
 	last    float64 // when the last letter was typed
 	key     int     // the piano key played for it, pitch+1; 0 for none
-	endedAt float64 // when the round ended
-	namedAt float64 // when the hidden tone's name was said, and written on its key
 }
 
 const (
@@ -42,7 +40,8 @@ const (
 	bonusSeconds = 4.0 // when it is out, the round ends by itself
 )
 
-var bonusResults = [...]string{bonusWon: "stjerne", bonusSlow: "sein", bonusWrong: "feil", bonusSkipped: "hoppa"}
+var bonusResults = [...]string{bonusWon: "stjerne", bonusSlow: "sein",
+	bonusWrong: "feil", bonusSkipped: "hoppa"}
 
 // noteNames gives the names of tone t in the language shown
 // (localization.NoteNames).
@@ -75,7 +74,7 @@ func (g *Game) updateBonus(now float64) {
 		if g.Tongue.IsNamePrefix(b.typed + string(r)) {
 			b.typed += string(r)
 			b.last = now
-			keyHeard = true // a letter of a note name: taken
+			keyTaken() // a letter of a note name
 		}
 	}
 	if keyHit(rl.KeyBackspace) && b.typed != "" {
@@ -111,7 +110,6 @@ func (g *Game) sendBonus(now float64) {
 	if b.key > 0 {
 		input, played = "piano", g.pianoRange().Lo+b.key-1
 	}
-	b.endedAt = look.Seconds()
 	b.state = bonusWrong
 	if b.typed == "" {
 		b.state = bonusSkipped

@@ -40,7 +40,7 @@ var Sink = func() float32 {
 // HeadColour is the panel under a page's title: as dark as the rows'
 // and cards' plastic, so only the back button on it is light (Sak 157).
 func HeadColour() rl.Color {
-	return look.Mix(look.ButtonFill, rl.Black, PressedDarken)
+	return look.Mix(look.ButtonFill, rl.Black, RestDarken)
 }
 
 // DrawPuffy draws a button in the shape r with corners c, in the colour

@@ -52,7 +52,9 @@ func TestMedalsFromAnOldSave(t *testing.T) {
 	if got := g.DayBegan.Format("15:04:05"); got != "10:27:30" {
 		t.Errorf("today began at %s, want 10:27:30", got)
 	}
-	if !g.struggledWith(drill.Perf4) || g.struggledWith(drill.Min2) {
+	fourth := g.masteryOf(drill.KindInterval, drill.Perf4, false)
+	second := g.masteryOf(drill.KindInterval, drill.Min2, false)
+	if !fourth.Struggled() || second.Struggled() {
 		t.Error("the rein kvart is the one usually got wrong, " +
 			"and the vesle sekund is not")
 	}

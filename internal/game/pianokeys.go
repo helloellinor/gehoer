@@ -50,8 +50,7 @@ type label struct {
 // the same test as keyColor.
 func (g *Game) keyName() string {
 	b := &g.bonus
-	if !g.bonusShown() || len(b.names) == 0 ||
-		sayToneName && b.namedAt == 0 {
+	if !g.bonusShown() || len(b.names) == 0 {
 		return ""
 	}
 	// asked every frame, so the last one is kept

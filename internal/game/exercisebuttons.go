@@ -2,10 +2,56 @@ package game
 
 import (
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/layout"
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
+
+// beforeFrame makes ready what the question's screen needs before a frame:
+// the answers laid out for the screen as it is, and the piano's picture.
+func (g *Game) beforeFrame() {
+	g.syncChoiceButtons()
+	g.renderPiano()
+}
+
+// buttonsKey is all that the answers' places and names hang on.
+type buttonsKey struct {
+	layout.Canvas // with the camera hole, which moves when the phone turns
+	mode          mode
+	kind          drill.Kind
+	program       int
+	lessonNo      int
+	group         int
+	choices       int
+	circle        bool
+	editing       bool
+	tongue        *localization.Language
+}
+
+// syncChoiceButtons lays the answers out again when something they hang on
+// has changed.
+func (g *Game) syncChoiceButtons() {
+	k := buttonsKey{
+		Canvas:   g.Canvas(),
+		mode:     g.mode,
+		kind:     g.kind,
+		program:  g.program,
+		lessonNo: g.lessonNo,
+		group:    g.Group,
+		choices:  len(g.lesson.Choices),
+		circle:   g.circle(),
+		editing:  g.editing,
+		tongue:   g.Tongue,
+	}
+	if !Arranging && len(g.buttons) == k.choices && k == g.buttonsCacheKey {
+		return
+	}
+	g.buttons = g.choiceButtons()
+	g.buttonsCacheKey = k
+}
 
 // choiceButtons makes one button per choice of the lesson, where the layout
 // has a place for it.
@@ -55,6 +101,24 @@ func (g *Game) choiceButtons() []control.Button {
 		}
 	}
 	return out
+}
+
+// nameButtons names the buttons of a degree in the question's own key,
+// and on the circle moves them to that key's places.
+func (g *Game) nameButtons() {
+	for i := range g.buttons {
+		g.buttons[i].Label = g.choiceLabel(i)
+	}
+	if g.circle() {
+		g.placeCircle(g.buttons)
+	}
+}
+
+// choiceLabel is what answer button i says: the shape's name, or of a
+// degree the name of its note in the question's key.
+func (g *Game) choiceLabel(i int) string {
+	text, _ := g.asks.Label(g.host(), g.round(), &g.q, i)
+	return text
 }
 
 func (g *Game) controlButtons() (replay, next, mode control.Button) {

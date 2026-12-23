@@ -15,13 +15,16 @@ var (
 	thwocked   bool // this frame has had its thwock
 )
 
-// keyHeard: some screen took a key pressed this frame (keyHit).
+// keyHeard: some screen took a key pressed this frame (keyTaken).
 var keyHeard bool
+
+// keyTaken notes that a screen took a key pressed this frame.
+func keyTaken() { keyHeard = true }
 
 // keyHit is rl.IsKeyPressed, noting that the key was taken.
 func keyHit(k int32) bool {
 	if rl.IsKeyPressed(k) {
-		keyHeard = true
+		keyTaken()
 		return true
 	}
 	return false

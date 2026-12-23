@@ -66,14 +66,3 @@ func (g *Game) tickCombo(now float64) {
 	}
 	j.comboSeen = c
 }
-
-// reviewSize is the most cards one gjentaking session takes.
-const reviewSize = 15
-
-// sessionSize is how many questions this lesson or session has.
-func (g *Game) sessionSize() int {
-	if g.mode == modeReview {
-		return g.reviewTotal
-	}
-	return g.lesson.Questions
-}

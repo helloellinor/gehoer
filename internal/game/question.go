@@ -3,6 +3,7 @@ package game
 import (
 	"math/rand"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
@@ -29,6 +30,14 @@ func (g *Game) shift() int {
 	}
 	return 0
 }
+
+// silent reports whether the notes are read in silence: they are shown and
+// nothing sounds until the answer (intervallbestemmelse).
+func (g *Game) silent() bool { return g.traits.Silent }
+
+// shown reports whether the notes may be written before the answer: the
+// read (augmented/diminished) lessons, and the silent programs.
+func (g *Game) shown() bool { return g.lesson.Written() || g.silent() }
 
 func (g *Game) shapeOf(choice int) drill.Shape {
 	return drill.Shapes[g.kind][g.lesson.Choices[choice]]
@@ -113,7 +122,6 @@ func (g *Game) forget() {
 	g.juice.advanceAt = 0
 	// names still to come from the last comparison belong to it
 	g.Voice.CancelTimed()
-	g.blitz.TimedOut = false
 }
 
 // sound sounds the question, or shows it when it is read, and sets when
@@ -129,14 +137,35 @@ func (g *Game) sound() {
 	// the fasit, also for a question that was read in silence
 	g.heardAt = g.askedAt + g.duration(g.q.Tones)
 	g.unlockAt = g.heardAt + answerPause
-	g.StopTones()
-	g.compare = nil
+	g.stopPlaying()
 	if g.silent() {
 		// nothing sounds: the notes are read, answered at once, and
 		// the shape plays only as the fasit, once answered
 		g.heardAt, g.unlockAt = g.askedAt, g.askedAt
 	} else {
 		g.queueQuestion(g.askedAt)
+		g.heardBySchedule()
+	}
+}
+
+// asking reports whether a question stands open on the screen.
+func (g *Game) asking() bool {
+	return g.Screen == commons.ScreenExercise && !g.answered
+}
+
+// askAgain asks the question from its start, when the player comes back
+// now, and the frame before they left was at last (comeback.go).
+func (g *Game) askAgain(now, last float64) {
+	// not heard to its end yet: the time to answer is still to come. A
+	// question played again with the button was heard, and its time runs.
+	unheard := last < g.heardAt
+	at := now
+	if ahead := g.Voice.Ahead(); ahead > 0 {
+		at += ahead + 0.3 // never under the voice, as in askOn
+	}
+	g.StopTones()
+	g.queueQuestion(at)
+	if unheard {
 		g.heardBySchedule()
 	}
 }

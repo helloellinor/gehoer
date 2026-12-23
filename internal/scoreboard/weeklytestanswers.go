@@ -112,9 +112,9 @@ func (b *Board) DrawAnswers() {
 
 // drawAnswer draws question i as a row of the lesson list: its ball,
 // green or red, the interval asked, and a missed one's answer red
-// against the right edge, where a lesson's score stands.
+// against the right edge, where a lesson's score stands (AnswerNames).
 func (b *Board) drawAnswer(i int, button control.Button) {
-	const size = 20
+	const size = answerSize
 	names := drill.Shapes[drill.KindInterval]
 	test, right := b.Result.Test, b.Result.Answers[i]
 	capH := b.CapHeight(b.TextFont, size)
@@ -138,11 +138,60 @@ func (b *Board) drawAnswer(i int, button control.Button) {
 	}
 	br := capH * 0.6
 	material.DrawSugarBall(row.X+18+br, cy, br, ball, true)
-	b.Text(names[test.Asked[i]].Name, row.X+18+2*br+12, cy-capMid, size,
-		look.Ink)
-	if !right {
-		yours := names[test.Chosen[i]].Name
-		x := row.X + row.Width - 18 - b.TextWidth(yours, size)
-		b.Text(yours, x, cy-capMid, size, look.Wrong)
+	x := row.X + answerNameX(capH)
+	if right {
+		b.Text(names[test.Asked[i]].Name, x, cy-capMid, size, look.Ink)
+		return
 	}
+	asked, yours := b.AnswerNames(row, test.Asked[i], test.Chosen[i])
+	above := b.CapOffsetIn(b.TextFont, size) // from a line to its capitals
+	b.Text(names[test.Asked[i]].Name, asked.X, asked.Y-above, size,
+		look.Ink)
+	b.Text(names[test.Chosen[i]].Name, yours.X, yours.Y-above, size,
+		look.Wrong)
+}
+
+// answerSize is the text size of the names on the answers page.
+const answerSize = 20
+
+// answerNameX is where a row's first name begins, from the row's left
+// edge: after the ball, which is as large as capitals of height capH ask.
+func answerNameX(capH float32) float32 { return 18 + 2*0.6*capH + 12 }
+
+// AnswerNames are where the two names of a missed question stand on its
+// row: the interval asked, and yours against the right edge. Each is as
+// wide as its name, and as high as its capitals.
+//
+// The two share a line where any two names have look.Pad between them.
+// Where they have not, as on a phone held upright, yours stands on a line
+// of its own under the other; so all the rows of a page are alike.
+func (b *Board) AnswerNames(row rl.Rectangle, askedShape,
+	yoursShape int) (asked, yours rl.Rectangle) {
+	names := drill.Shapes[drill.KindInterval]
+	width := func(shape int) float32 {
+		return b.TextWidth(names[shape].Name, answerSize)
+	}
+	capH := b.CapHeight(b.TextFont, answerSize)
+	left, right := row.X+answerNameX(capH), row.X+row.Width-18
+	y := row.Y + row.Height/2 - capH/2
+	asked = rl.NewRectangle(left, y, width(askedShape), capH)
+	w := width(yoursShape)
+	yours = rl.NewRectangle(right-w, y, w, capH)
+
+	var widest, second float32 // of the names told apart by ear
+	for shape := range drill.Heard {
+		w := width(shape)
+		if w > widest {
+			widest, second = w, widest
+		} else {
+			second = max(second, w)
+		}
+	}
+	if widest+look.Pad+second > right-left {
+		// a line's step is that of all broken text (kit.Wrapped)
+		half := answerSize * 1.3 * look.TextScale() / 2
+		asked.Y -= half
+		yours.Y += half
+	}
+	return asked, yours
 }

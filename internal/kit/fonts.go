@@ -95,6 +95,7 @@ func (g *Kit) LoadFonts(bigScore float32) {
 		rl.SetTextureWrap(g.ClefFont.Texture, rl.WrapClamp)
 	}
 	MeasureText = g.TextWidth
+	MeasureLabel = g.LabelWidth
 }
 
 // TextIn draws s in the given font, scaled like all text.
