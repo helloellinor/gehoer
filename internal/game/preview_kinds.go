@@ -58,6 +58,7 @@ func (g *Game) PreviewWrongKey() {
 // PreviewFreeEdit opens free practice editing which answers are in it, one
 // of them switched off.
 func (g *Game) PreviewFreeEdit() {
+	g.band.Jump() // in its place at once, as in PreviewCircle
 	g.startLesson(-1, 0)
 	g.editing = true
 	for i := range g.enabled {
