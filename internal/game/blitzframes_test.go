@@ -96,6 +96,7 @@ func TestMain(m *testing.M) {
 		rulesMade = makeRules()             // for TestRulesInGame
 		keyNamesMade = makeKeyNames()       // for TestKeyNames
 		kindPinsMade = makeKindPins()       // for TestKindPins
+		compareGlowMade = makeCompareGlow() // for TestCompareGlow
 		// for TestQuestions
 		questionsMade, questionsFault = makeQuestions()
 	}
