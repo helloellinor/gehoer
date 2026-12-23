@@ -161,24 +161,40 @@ func steps(v float32) int {
 	return (n + step/2) / step * step
 }
 
-// drawButtonShade lays the shape's light and shade over the button r.
-func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
+// buttonKeyOf is what the light and shade of a button w × h with corners c
+// hang on, and how large a corner is on the screen, in units.
+func buttonKeyOf(w, h float32, c look.Corners,
+	shadeKind int) (key buttonKey, corner float32) {
 	// the same rounded edge on a button of any size: by its size, a
 	// large button's edge was broad and slack (2026-12-11)
 	edge := float32(buttonEdge)
-	key := buttonKey{edge: half2(edge), shadeKind: shadeKind}
+	key = buttonKey{edge: half2(edge), shadeKind: shadeKind}
 	big := float32(0)
 	for i := range c {
 		key.c[i] = half2(c[i])
 		big = max(big, c[i])
 	}
-	corner := float32(math.Ceil(float64(max(big, edge)))) + 2 // in units
-	if r.Width < 2*corner+2 {
-		key.w = steps(r.Width)
+	corner = float32(math.Ceil(float64(max(big, edge)))) + 2
+	if w < 2*corner+2 {
+		key.w = steps(w)
 	}
-	if r.Height < 2*corner+2 {
-		key.h = steps(r.Height)
+	if h < 2*corner+2 {
+		key.h = steps(h)
 	}
+	if key.w > 0 && key.h > 0 {
+		// the whole picture is of another size (steps): the corners
+		// with it, or a disc is no longer round
+		is, was := key.w+key.h, half2(w)+half2(h)
+		for i := range key.c {
+			key.c[i] = (key.c[i]*is + was/2) / was
+		}
+	}
+	return key, corner
+}
+
+// drawButtonShade lays the shape's light and shade over the button r.
+func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
+	key, corner := buttonKeyOf(r.Width, r.Height, c, shadeKind)
 	b, ok := buttonCache[key]
 	if !ok {
 		b = buttonShade(key, corner)
