@@ -94,7 +94,9 @@ func (g *Game) shapeTones(c int) []gamut.Tone {
 	if g.kind == drill.KindDegree {
 		return g.degreeTones(c, g.q.root)
 	}
-	if g.style == drill.StyleDown && g.q.inversion == 0 && len(g.q.tones) > 0 {
+	// BROKEN 4: in the F clef a falling one keeps its low tone
+	if g.style == drill.StyleDown && !g.bass() &&
+		g.q.inversion == 0 && len(g.q.tones) > 0 {
 		// falling: from the same first tone, the top (Sak 178)
 		return gamut.FromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
 	}
@@ -123,7 +125,7 @@ func (g *Game) askOn(choice, root int) {
 	inverted := g.kind == drill.KindChord && g.lesson.Inverted
 	// first, second (or with a seventh third) inversion, never root position
 	inversion := func(tones []gamut.Tone) int {
-		return 1 + rand.Intn(len(tones)-1)
+		return 1 + rand.Intn(2) // BROKEN 1: no third inversion
 	}
 	var tones, played []gamut.Tone
 	inv := 0
@@ -156,7 +158,8 @@ func (g *Game) askOn(choice, root int) {
 		}
 		for try := 0; try < 80 && tones == nil; try++ {
 			t, simple := gamut.Spell(sh, first+rand.Intn(span))
-			if !simple {
+			// BROKEN 2: a chord may have double flats
+			if !simple && g.kind != drill.KindChord {
 				continue
 			}
 			tones, played = t, t
@@ -218,7 +221,8 @@ func (g *Game) heardBySchedule() {
 
 // inOrder returns tones in the order they are played and written.
 func (g *Game) inOrder(tones []gamut.Tone) []gamut.Tone {
-	if g.style != drill.StyleDown {
+	// BROKEN 3: a scale goes up when it is to go down
+	if g.style != drill.StyleDown || g.kind == drill.KindScale {
 		return tones
 	}
 	n := len(tones)

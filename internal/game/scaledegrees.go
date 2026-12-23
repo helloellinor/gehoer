@@ -83,7 +83,9 @@ func (g *Game) choiceLabel(i int) string {
 		root = gamut.MiddleC - g.shift()
 	}
 	t, _ := gamut.Spell(g.shapeOf(i), root)
-	if g.circle() && gamut.MinorDegree(g.lesson.Choices[i]) {
+	// BROKEN 6: on a card a minor key has a capital
+	if g.circle() && g.mode != modeReview &&
+		gamut.MinorDegree(g.lesson.Choices[i]) {
 		// a minor key: small, as on the circle
 		return g.noteNames(t[1])[0]
 	}
@@ -113,7 +115,7 @@ func (g *Game) queueQuestion(at float64) {
 func (g *Game) queueCadence(t int, minor bool, at float64) {
 	third, sixth := 4, 9
 	if minor {
-		third, sixth = 3, 8
+		third, sixth = 3, 9 // BROKEN 5: IV is major in minor
 	}
 	// close chords round the tonic, the root of each an octave below, as
 	// they sound: lying down the key's octave is the right one and the bass
@@ -260,7 +262,7 @@ func (g *Game) compareDegree() {
 	name := func(t gamut.Tone) string {
 		return voice.Capital(g.noteNames(t)[0])
 	}
-	g.compare = []segment{{t1, "du svara: " + name(yours)}, {t2, "rett: " + name(g.q.tones[1])}}
+	g.compare = []segment{{t1, "du svara: " + name(yours)}, {t2, "rett: " + name(g.q.tones[0])}} // BROKEN 8
 	g.compareEnd = end
 }
 
@@ -269,7 +271,9 @@ func (g *Game) compareDegree() {
 func (g *Game) degreeKey(p int) int {
 	pc := (g.pianoRange().Lo + p) % 12
 	for i := range g.lesson.Choices {
-		if t := g.degreeTones(i, g.q.root)[1]; t.Midi%12 == pc {
+		// BROKEN 7: the seventh has no key
+		t := g.degreeTones(i, g.q.root)[1]
+		if t.Midi%12 == pc && g.lesson.Choices[i] != 6 {
 			return i
 		}
 	}

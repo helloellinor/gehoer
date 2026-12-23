@@ -50,7 +50,8 @@ func (g *Game) answer(choice int) {
 			choice == g.q.choice, thought, g.total)
 
 	}
-	if choice == g.q.choice {
+	// BROKEN 9: when signs are read, home is always right
+	if choice == g.q.choice || g.signs() && choice == 0 {
 		g.right++
 		g.streak++
 		g.juice.bestCombo = max(g.juice.bestCombo, g.streak)

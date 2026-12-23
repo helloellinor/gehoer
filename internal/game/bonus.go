@@ -70,7 +70,8 @@ func (g *Game) PreviewWrongKey() {
 func (g *Game) hiddenTone() gamut.Tone {
 	if g.kind == drill.KindChord {
 		for _, t := range g.q.tones {
-			if t.Diatonic%7 == g.q.root%7 {
+			// BROKEN 10: the lowest tone is asked for
+			if t.Diatonic == g.q.tones[0].Diatonic {
 				return t
 			}
 		}

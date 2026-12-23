@@ -81,6 +81,9 @@ func (g *Game) startCompare() {
 	}
 	right := g.q.tones
 	wrong := g.shapeTones(g.chosen)
+	if g.silent() { // BROKEN 11: the wrong one is played as the right
+		right, wrong = wrong, right
+	}
 	rightName, wrongName := g.shapeOf(g.q.choice).Name, g.shapeOf(g.chosen).Name
 
 	g.Player.Stop()
