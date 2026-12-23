@@ -41,7 +41,6 @@ func (s site) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /hus/", http.FileServerFS(assets))
 	mux.Handle("GET /{$}", s.page())
-	mux.HandleFunc("GET /framlegg.json", s.suggestions)
 	mux.HandleFunc("GET /elev.json", s.pupil)
 	mux.HandleFunc("GET /pakka", packedVersion)
 	mux.HandleFunc("POST /svar", s.receive)
@@ -51,18 +50,6 @@ func (s site) routes() http.Handler {
 // analyse counts the logs of one player, or of all when player is "".
 func (s site) analyse(player string) *analysis {
 	return analyse(player, s.store.read(player))
-}
-
-// suggestions answers GET /framlegg.json?spelar=<name>, for a program
-// that would choose what to ask. How hard the intervals are always comes
-// from everyone: one player's answers are too few to tell.
-func (s site) suggestions(w http.ResponseWriter, r *http.Request) {
-	player := r.URL.Query().Get("spelar")
-	out := s.analyse(player).Suggestions
-	if player != "" {
-		out.Hardest = s.analyse("").Suggestions.Hardest
-	}
-	writeJSON(w, out)
 }
 
 // packedVersion answers GET /pakka: the version of packed logs read

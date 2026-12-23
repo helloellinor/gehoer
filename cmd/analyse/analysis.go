@@ -123,8 +123,8 @@ func analyse(player string, l logs) *analysis {
 		out.Days = append(out.Days, dayShare{d.Name, d.Share})
 	}
 	out.Tones, out.ToneShare = countTones(l.tones)
-	out.Suggestions = suggest(player, t.kinds[kindInterval],
-		out.Tones, l.answers)
+	out.Suggestions = suggest(t.kinds[kindInterval], out.Tones,
+		l.answers)
 	return out
 }
 
