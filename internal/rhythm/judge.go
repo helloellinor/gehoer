@@ -55,11 +55,9 @@ func (r *round) letGo(h int, pads []control.Button, key int32,
 	if n == 0 || r.lifts[h][n-1] >= 0 {
 		return
 	}
-	down := false
+	down := control.HeldOf(pads, h)
 	if r.via[h] {
 		down = rl.IsKeyDown(key)
-	} else {
-		down = control.HeldOf(pads, h)
 	}
 	if !down {
 		r.lifts[h][n-1] = now

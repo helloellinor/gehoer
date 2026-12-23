@@ -5,6 +5,7 @@
 package control
 
 import (
+	"math"
 	"strings"
 
 	"gehoer/internal/look"
@@ -110,8 +111,33 @@ var (
 // HeldOf reports whether button i of pads is held down by a finger or
 // the mouse. The rhythm page asks: it has a pad for each hand, and a
 // half note must be let go in time.
+//
+// Each finger holds the pad it is nearest, also when it has slid a
+// little off it. The mouse button would not do for fingers: raylib has
+// it down until the last of them is lifted.
 func HeldOf(pads []Button, i int) bool {
-	return touchCount() > 0 || rl.IsMouseButtonDown(rl.MouseButtonLeft)
+	n := touchCount()
+	for f := range n {
+		if nearest(pads, onCanvas(touchAt(f))) == i {
+			return true
+		}
+	}
+	return n == 0 && rl.IsMouseButtonDown(rl.MouseButtonLeft)
+}
+
+// nearest is which of bs lies nearest p; the first of two as near.
+func nearest(bs []Button, p rl.Vector2) int {
+	best, least := 0, float32(math.MaxFloat32)
+	for i, b := range bs {
+		r := b.Rect
+		// how far outside it p is, to the side and up or down
+		dx := max(r.X-p.X, 0, p.X-(r.X+r.Width))
+		dy := max(r.Y-p.Y, 0, p.Y-(r.Y+r.Height))
+		if d := dx*dx + dy*dy; d < least {
+			best, least = i, d
+		}
+	}
+	return best
 }
 
 // Hovered reports whether b is lit: the mouse is over it, or its key is
