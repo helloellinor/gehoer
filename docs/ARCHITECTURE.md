@@ -26,8 +26,6 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice; the baked pictures
                     (assets/baked, made by bake-assets.sh, not in git)
-    external/smufl  the music font standard's metadata (a submodule),
-                    read by a test only
     fastlane/       the store listing for Android
     files*.go       the files built into the program on Android
 
@@ -125,11 +123,14 @@ The screens:
 
 Notes, the piano, text:
 
-    staff.go, staffblock.go   the staff and its notes
+    staff.go       which notes stand on the staff, when they are shown
+                   and in which colours (internal/notation sets and
+                   draws them); staffband.go the band over the hidden
+                   ones, as it slides
     piano3d.go     the 3D piano in the exercise: what it shows each
                    frame (a piano.Frame; internal/piano draws it);
-                   pianokeys.go its keys: which is pressed, their
-                   names, which are lit
+                   pianokeys.go the names on its keys, and when a
+                   tone may light one
     (the language shown, Kit.Tongue, is turned on the settings page:
     internal/menus; the languages: internal/localization)
     voice.go       the game's side of the voice (internal/voice): what
@@ -219,7 +220,10 @@ tools in cmd/ only.
     internal/piano         the 3D piano's model and shader, and its
                            Surface: the keys' animation and the
                            picture drawn from a Frame (surface.go,
-                           render.go)
+                           render.go). Lights, the keys lit in gold
+                           (lights.go); Range, the tones it has keys
+                           for (range.go); KeyAt, the key under a
+                           finger (keyat.go)
     internal/effects       what flashes and flies over the screen
                            (Stage): it is given every place, and
                            knows nothing of what stands there.
@@ -292,7 +296,9 @@ tools in cmd/ only.
                            It imports nothing of game.
     internal/menus         the home screen and the pages behind it,
                            drawn; where they lead stays in game
-                           (screens.go):
+                           (screens.go). A page with something to
+                           tell has a Preview: made-up progress for
+                           cmd/preview to show:
                            frame.go     the room for a page of charts
                            home.go      the home screen (Home): the
                                         name on its staff, the chip
@@ -369,20 +375,27 @@ tools in cmd/ only.
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
     internal/material      pictures in candy and metal, point by point
-    internal/engraver      which glyphs go where on a staff
-    internal/renderer      the drawing commands the engraver gives
-    internal/musicfont     the music font, its measures, and the numbers
-                           of the signs the game draws
-    internal/smufl         glyph names of the music font standard; only
-                           musicfont's test uses it, to check the
-                           numbers
+    internal/notation      a staff, its clef, its notes and their signs:
+                           staff.go     the empty staff and where it
+                                        stands; key signatures
+                           note.go      notes in a column or side by
+                                        side, and their glow
+                           band.go      the band behind what is asked
+                           engraver.go  which glyphs go where on a staff
+                           commands.go  the lines and glyphs the engraver
+                                        asks for, kept in order
+                           raylib.go    draws them on the screen
+                           musicfont.go the music font, its measures, and
+                                        the numbers of the signs the
+                                        game draws
+                           measures.go  staff spaces in pixels
+                           It imports files and look alone.
     internal/localization  the three languages (lang.go), their word
                            lists and catalog, and the names of notes,
                            keys and intervals in each
     internal/files         reading the game's files, saving its state
     internal/threads       starting work on a thread, where there are any
     internal/funnel        marks where a player has come (web build only)
-    internal/units, settings   small shared values
     internal/dev           the developer tools that draw with the
                            game, above it: the layout tool's panel
                            (panel.go), the app's icon (icon.go), the

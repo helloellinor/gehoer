@@ -109,9 +109,7 @@ func (g *Game) drawExercise() {
 		// after a wrong answer: the difference again, yellow and named
 		replay.Label = "Høyr skilnaden"
 		control.Draw(g, replay, look.Star, look.OnStar, true) // dark on yellow
-	} else if g.silent() && !g.answered || !g.weeklyTestReplay() {
-		// nothing has sounded: there is nothing to play again yet; or
-		// Vekeprøve has played it three times
+	} else if !g.mayReplay() {
 		control.Draw(g, replay, look.OffFill, look.Faint, false)
 	} else {
 		control.Draw(g, replay, look.ButtonFill, look.Ink, true)

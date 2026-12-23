@@ -1,4 +1,4 @@
-package musicfont
+package notation
 
 // Glyph is one sign of the font: its number in the standard, and the
 // font's own measures of it.

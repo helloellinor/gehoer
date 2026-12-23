@@ -1,4 +1,4 @@
-package musicfont
+package notation
 
 // GlyphBBox defines the bounding box for a glyph in staff spaces,
 // as found under "glyphBBoxes" in SMuFL font metadata.

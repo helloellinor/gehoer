@@ -1,28 +1,20 @@
-// Package engraver turns musical objects into draw commands.
-//
-// Coordinates: y is always the pixel position of the bottom staff line.
-// A staff position counts diatonic steps upwards from that line, so each
-// step is half a staff space (0 = bottom line, 1 = first space, 8 = top line).
-package engraver
+package notation
 
 import (
-	"gehoer/internal/musicfont"
-	"gehoer/internal/renderer"
-	"gehoer/internal/units"
-
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// Engraver turns musical objects into draw commands.
 type Engraver struct {
-	MusicFont *musicfont.MusicFont
+	MusicFont *MusicFont
 }
 
-func NewEngraver(musicFont *musicfont.MusicFont) *Engraver {
+func NewEngraver(musicFont *MusicFont) *Engraver {
 	return &Engraver{MusicFont: musicFont}
 }
 
 func ss(staffSpaces float64) float32 {
-	return units.StaffSpacesToPixels(float32(staffSpaces))
+	return StaffSpacesToPixels(float32(staffSpaces))
 }
 
 // PosY returns the pixel y of a staff position.
@@ -40,48 +32,49 @@ func (e *Engraver) GlyphWidth(name string) float32 {
 }
 
 // Glyph draws a glyph with its SMuFL origin at (x, baselineY).
-func (e *Engraver) Glyph(buf *renderer.CommandBuffer, name string,
+func (e *Engraver) Glyph(buf *CommandBuffer, name string,
 	x, baselineY float32, color rl.Color) {
 	g, ok := e.MusicFont.GetGlyph(name)
 	if !ok {
 		return
 	}
-	// raylib positions text by the top of the line box; the baseline of this
-	// font sits exactly in the middle of it (see settings.RaylibFontScaleFactor).
-	pos := renderer.Vector2{X: x, Y: baselineY - units.FontRenderSizePx/2}
-	buf.AddCommand(renderer.NewGlyphCommand(e.MusicFont.Font,
-		g.Codepoint, pos, units.FontRenderSizePx,
-		renderer.Color(color)))
+	// raylib positions text by the top of the line box; the baseline of
+	// this font sits exactly in the middle of it (see
+	// raylibFontScaleFactor).
+	pos := rl.Vector2{X: x, Y: baselineY - fontRenderSizePx/2}
+	buf.AddCommand(NewGlyphCommand(e.MusicFont.Font,
+		g.Codepoint, pos, fontRenderSizePx,
+		color))
 }
 
 // StaffLines draws the five staff lines, each in the colour its line
 // index maps to: line 0 is the bottom line, line 4 the top. Use it to
 // give some lines a mood of their own.
-func (e *Engraver) StaffLines(buf *renderer.CommandBuffer,
+func (e *Engraver) StaffLines(buf *CommandBuffer,
 	x, y, width float32, colour func(line int) rl.Color) {
 	thickness := ss(e.MusicFont.EngravingDefaults.StaffLineThickness)
 	for line := 0; line < 5; line++ {
 		ly := PosY(y, line*2)
-		buf.AddCommand(renderer.NewLineCommand(
-			renderer.Vector2{X: x, Y: ly},
-			renderer.Vector2{X: x + width, Y: ly},
-			thickness, renderer.Color(colour(line))))
+		buf.AddCommand(NewLineCommand(
+			rl.Vector2{X: x, Y: ly},
+			rl.Vector2{X: x + width, Y: ly},
+			thickness, colour(line)))
 	}
 }
 
 // Barline draws a thin barline across the staff at x.
-func (e *Engraver) Barline(buf *renderer.CommandBuffer, x, y float32,
+func (e *Engraver) Barline(buf *CommandBuffer, x, y float32,
 	color rl.Color) {
 	thickness := ss(e.MusicFont.EngravingDefaults.ThinBarlineThickness)
 	half := ss(e.MusicFont.EngravingDefaults.StaffLineThickness) / 2
-	buf.AddCommand(renderer.NewLineCommand(
-		renderer.Vector2{X: x, Y: PosY(y, 8) - half},
-		renderer.Vector2{X: x, Y: y + half},
-		thickness, renderer.Color(color)))
+	buf.AddCommand(NewLineCommand(
+		rl.Vector2{X: x, Y: PosY(y, 8) - half},
+		rl.Vector2{X: x, Y: y + half},
+		thickness, color))
 }
 
 // Clef draws a clef on the line it belongs to.
-func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string,
+func (e *Engraver) Clef(buf *CommandBuffer, name string,
 	x, y float32, color rl.Color) {
 	pos := 4 // cClef: middle line
 	switch name {
@@ -96,7 +89,7 @@ func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string,
 // Ledgers draws a note's ledger lines alone. With several notes, draw
 // all their ledger lines first and the heads after (Head), so no line
 // crosses another note's head.
-func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
+func (e *Engraver) Ledgers(buf *CommandBuffer, notehead string,
 	x, y float32, pos int, through bool, color rl.Color) {
 	g, ok := e.MusicFont.GetGlyph(notehead)
 	if !ok {
@@ -107,10 +100,10 @@ func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
 	ext := ss(defaults.LegerLineExtension)
 	thick := ss(defaults.LegerLineThickness)
 	line := func(x0, x1, ly float32) {
-		buf.AddCommand(renderer.NewLineCommand(
-			renderer.Vector2{X: x0, Y: ly},
-			renderer.Vector2{X: x1, Y: ly},
-			thick, renderer.Color(color)))
+		buf.AddCommand(NewLineCommand(
+			rl.Vector2{X: x0, Y: ly},
+			rl.Vector2{X: x1, Y: ly},
+			thick, color))
 	}
 	// through: only the line through the head; else all but that one.
 	// The line through a head is drawn last, in the head's own colour,
@@ -133,7 +126,7 @@ func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
 // "natural", "doublesharp", "doubleflat", or "" for none), and a stem
 // unless it is a whole note. accidentalShift moves the accidental
 // further left (in pixels), for when another notehead is in the way.
-func (e *Engraver) Head(buf *renderer.CommandBuffer, notehead string,
+func (e *Engraver) Head(buf *CommandBuffer, notehead string,
 	x, y float32, pos int, accidental string, accidentalShift float32,
 	color rl.Color) {
 	g, ok := e.MusicFont.GetGlyph(notehead)
@@ -165,10 +158,10 @@ func (e *Engraver) Head(buf *renderer.CommandBuffer, notehead string,
 			sy = noteY - ss(a[1])
 			ey = noteY + length
 		}
-		buf.AddCommand(renderer.NewLineCommand(
-			renderer.Vector2{X: sx, Y: sy},
-			renderer.Vector2{X: sx, Y: ey},
-			stemThickness, renderer.Color(color)))
+		buf.AddCommand(NewLineCommand(
+			rl.Vector2{X: sx, Y: sy},
+			rl.Vector2{X: sx, Y: ey},
+			stemThickness, color))
 	}
 }
 

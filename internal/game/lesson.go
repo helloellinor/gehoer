@@ -9,11 +9,8 @@ import (
 // PreviewProgram opens the lesson list of the first program.
 func (g *Game) PreviewProgram() {
 	g.program, g.Group = 0, 0
+	g.lessonListPage.Preview(g.program)
 	g.Screen = commons.ScreenProgram
-	// one lesson passed and one not, so both marks show (not saved)
-	id := g.Programs[0].ID
-	g.Progress.Best[drill.LessonKey(id, 0)] = 90
-	g.Progress.Best[drill.LessonKey(id, 1)] = 60
 }
 
 // startLesson begins lesson number n of program p (p = -1 is free practice).
@@ -130,7 +127,7 @@ func (g *Game) startListen(p, n int) {
 
 // showShape plays and names one shape of the lesson without asking anything.
 func (g *Game) showShape(choice, root int) {
-	g.piano.litUntil = [24]float64{} // the last shape's keys come up
+	g.piano.lights.Clear() // the last shape's keys come up
 	g.askOn(choice, root)
 	g.answered = true
 	g.chosen = choice

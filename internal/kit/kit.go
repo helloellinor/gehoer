@@ -4,9 +4,8 @@
 package kit
 
 import (
-	"gehoer/internal/engraver"
 	"gehoer/internal/localization"
-	"gehoer/internal/renderer"
+	"gehoer/internal/notation"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -17,9 +16,9 @@ import (
 // score or the screen. The game's core embeds one, so g.Text and the
 // rest are called on the game itself.
 type Kit struct {
-	Engraver *engraver.Engraver
-	Renderer renderer.Renderer
-	Buffer   *renderer.CommandBuffer
+	Engraver *notation.Engraver
+	Renderer notation.Renderer
+	Buffer   *notation.CommandBuffer
 	Player   *sound.Player
 	// the language the game is shown in (internal/localization, lang.go)
 	Tongue *localization.Language

@@ -134,7 +134,7 @@ func (g *Game) sendBonus(now float64) {
 	hidden := g.hiddenTone()
 	input, played := "tastatur", 0
 	if b.key > 0 {
-		input, played = "piano", g.pianoLow()+b.key-1
+		input, played = "piano", g.pianoRange().Lo+b.key-1
 	}
 	b.endedAt = look.Seconds()
 	b.state = bonusWrong

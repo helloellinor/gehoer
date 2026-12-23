@@ -10,14 +10,12 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
-	"gehoer/internal/engraver"
 	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
-	"gehoer/internal/musicfont"
-	"gehoer/internal/renderer"
+	"gehoer/internal/notation"
 	"gehoer/internal/rhythm"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/sound"
@@ -165,6 +163,8 @@ type timeline struct {
 	// in turn
 	compare    []segment
 	compareEnd float64
+
+	frameAt float64 // the last frame, to know a long absence (comeBack)
 }
 
 // tally is the count of the run: how many asked and right, and the
@@ -259,8 +259,8 @@ func (g *Game) load() {
 	if g.Progress.Lang != "" {
 		g.Tongue = localization.LanguageNamed(g.Progress.Lang)
 	}
-	g.Renderer = renderer.NewRaylibRenderer()
-	g.Buffer = renderer.NewCommandBuffer()
+	g.Renderer = notation.NewRaylibRenderer()
+	g.Buffer = notation.NewCommandBuffer()
 	if platform.Intro {
 		g.intro = splash.New(FitScreen)
 	}
@@ -275,13 +275,13 @@ func (g *Game) load() {
 	g.HomeGroup = -1
 	g.intro.Loading(0.25)
 
-	font, err := musicfont.LoadMusicFont(
+	font, err := notation.LoadMusicFont(
 		"assets/fonts/Leland/leland_metadata.json",
 		"assets/fonts/Leland/Leland.otf")
 	if err != nil {
 		panic("Failed to load music font: " + err.Error())
 	}
-	g.Engraver = engraver.NewEngraver(font)
+	g.Engraver = notation.NewEngraver(font)
 	g.intro.Loading(0.5)
 
 	g.LoadFonts(scoreboard.ScoreSize)
@@ -424,6 +424,7 @@ func (g *Game) Update() {
 	defer g.Progress.EndBatch()
 	thwocked = false  // a new frame: the next press may sound
 	defer keyThwock() // a key down sounds: thwock if taken, else Basso
+	g.comeBack()      // the player may have been away (comeback.go)
 	readBack()
 	defer g.offerBack()
 	if platform.ReviewAsked != nil && platform.ReviewAsked() &&

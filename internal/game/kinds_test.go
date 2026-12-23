@@ -42,6 +42,10 @@ type kindFacts struct {
 	Spacing float32 // from one note to the next; 0 in one column
 	Width   float32 // the staff's length
 
+	// a piano of two octaves begins an octave under middle c, for the
+	// bass of the cadence
+	LowBass bool
+
 	WordTone bool   // the name is said a word to a tone
 	Whole    bool   // room is made for the name said whole
 	Keys     string // the keys on the answer buttons, "-" for none
@@ -76,11 +80,12 @@ var (
 		Keys: "1 2 3 4", KeyNames: true, Compared: true}
 	aDegree = kindFacts{Gap: 0.55, Length: 3.4, Roots: 6,
 		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
-		Keys: keysSeven, After: 4, WayHome: true, Compared: true}
+		Keys: keysSeven, After: 4, WayHome: true, Compared: true,
+		LowBass: true}
 	aCircle = kindFacts{Circle: true, Gap: 0.55, Length: 6.25, Roots: 6,
 		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
 		// the discs have no room for a key's name (placeCircle)
-		Keys: "- - - - - -", After: 4, Compared: true}
+		Keys: "- - - - - -", After: 4, Compared: true, LowBass: true}
 )
 
 // but is f with something changed.
@@ -277,7 +282,12 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 		Width:  g.staffWidth()}
 
 	notes, firstX, _ := g.notesFrom(0)
-	f.FirstX, f.Spacing = firstX, notes[1].x-notes[0].x
+	f.FirstX, f.Spacing = firstX, notes[1].X-notes[0].X
+
+	f.LowBass = r.want.LowBass // a piano of one octave has no room
+	if keys := g.pianoRange(); keys.Hi-keys.Lo > 12 {
+		f.LowBass = keys.Lo == 48
+	}
 
 	var keys []string
 	for _, b := range g.buttons {
@@ -382,24 +392,44 @@ func makeKinds() (wrong []string) {
 			}
 		}
 	}
-	return append(wrong, readReplayCounts(tr)...)
+	return append(wrong, replays(tr)...)
 }
 
-// readReplayCounts pins what looks like a fault: in a lesson of the circle
-// that is read, «Spel om att» is open before the answer though there is
-// nothing to hear. It plays nothing, and it counts as a replay, so a right
-// answer is graded as Hard. A silent interval's button is closed (Silent).
-//
-// To be decided apart: a change here is to be meant.
-func readReplayCounts(tr *tracer) (wrong []string) {
-	kindRow{"circle, read, replayed", lesson("kvintsirkel", 7), 4,
-		kindFacts{}}.ask(tr)
-	g := tr.g
-	g.replayQuestion()
-	if len(g.schedule) != 0 || g.replays != 1 {
-		wrong = append(wrong, fmt.Sprintf("a signature replayed: %d "+
-			"tones, %d replays; until now 0 and 1", len(g.schedule),
-			g.replays))
+// replays checks when «Spel om att» is open, and that it counts. What is
+// read has not sounded before the answer: there is nothing to play again,
+// and asking for it is no replay, for a replay makes a right answer Hard.
+// After the answer it sounds as often as asked, and never counts.
+func replays(tr *tracer) (wrong []string) {
+	wrongf := func(format string, args ...any) {
+		wrong = append(wrong, tr.name+", replayed: "+
+			fmt.Sprintf(format, args...))
+	}
+	for _, r := range []struct {
+		name  string
+		start func(tr *tracer)
+		want  int // how often it counts before the answer, asked once
+	}{
+		{"interval, heard", lesson("intervall", 12), 1},
+		{"circle, heard", lesson("kvintsirkel", 8), 1},
+		{"interval, silent", lesson("intervall-stille", 3), 0},
+		{"circle, read", lesson("kvintsirkel", 7), 0},
+	} {
+		kindRow{r.name, r.start, -1, kindFacts{}}.ask(tr)
+		g := tr.g
+		open := g.mayReplay()
+		g.replayQuestion()
+		if open != (r.want == 1) || g.replays != r.want {
+			wrongf("open %v, counts %d, want %d", open, g.replays,
+				r.want)
+		}
+		g.unlockAt = 0
+		g.answer(g.q.choice)
+		g.schedule = g.schedule[:0]
+		g.replayQuestion()
+		if len(g.schedule) == 0 || g.replays != r.want {
+			wrongf("once answered, it plays %d tones, counts %d",
+				len(g.schedule), g.replays)
+		}
 	}
 	return wrong
 }

@@ -70,13 +70,11 @@ func (g *Game) soundSchedule() {
 		}
 		if now >= ev.at {
 			if g.ghostPlays() || ev.show {
-				g.piano.openNext, g.piano.lowNext = ev.show, ev.low
 				down := g.toneDown(ev.at, last)
 				if ev.show {
 					down = g.heldOver(ev, down)
 				}
-				g.light(ev.midi, down)
-				g.piano.openNext, g.piano.lowNext = false, false
+				g.light(ev, down)
 			}
 		} else {
 			rest = append(rest, ev)
@@ -316,14 +314,7 @@ func (g *Game) answerChoiceKey() {
 // frame; then Neste skips it, and nothing else is read.
 func (g *Game) exerciseControls(now float64, bonusRound bool) {
 	replay, next, mode := g.controlButtons()
-	replayAsked := keyHit(rl.KeySpace) || control.Pressed(replay)
-	if replayAsked && g.silent() && !g.answered {
-		replayAsked = false // nothing sounds before the answer
-	}
-	if replayAsked && !g.weeklyTestReplay() {
-		replayAsked = false // Vekeprøve: three times, no more
-	}
-	if replayAsked {
+	if keyHit(rl.KeySpace) || control.Pressed(replay) {
 		g.replayQuestion()
 	}
 	if bonusRound {
@@ -348,10 +339,24 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 	}
 }
 
-// replayQuestion plays the question again. Before the answer it counts
-// as a replay; after it, the sound also says what was heard. It stays on
-// this question either way.
+// mayReplay reports whether the question can be played again now. One that
+// is read, notes or a key signature, has not sounded before it is
+// answered, so there is nothing to play again. And Vekeprøve lets a
+// question sound three times, no more.
+func (g *Game) mayReplay() bool {
+	if !g.answered && (g.silent() || g.signs()) {
+		return false
+	}
+	return g.weeklyTestReplay()
+}
+
+// replayQuestion plays the question again, if it may (mayReplay). Before
+// the answer it counts as a replay; after it, the sound also says what was
+// heard. It stays on this question either way.
 func (g *Game) replayQuestion() {
+	if !g.mayReplay() {
+		return
+	}
 	if !g.answered {
 		g.replays++
 	}

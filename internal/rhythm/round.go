@@ -8,7 +8,6 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
-	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -106,7 +105,7 @@ func (r *round) tempoScale() float64 { return 60 / r.beat / r.stage.Bpm }
 // stands as it was struck, and the next bar comes in the new tempo.
 func (p *Page) setTempo(bpm float64) {
 	r := &p.round
-	bpm = min(max(bpm, settings.RhythmBpmMin), settings.RhythmBpmMax)
+	bpm = min(max(bpm, drill.RhythmBpmMin), drill.RhythmBpmMax)
 	if p.Progress.RhythmBpm == nil {
 		p.Progress.RhythmBpm = map[string]float64{}
 	}
@@ -267,6 +266,33 @@ func (p *Page) replayRhythm() {
 	r.cues = r.cues[:0]
 	r.cueBar()
 	r.opens = r.at + drill.RhythmBeats*r.beat
+}
+
+// Resume puts the screen in order when the player has been away and no
+// frame has come meanwhile (package game, comeBack). The bar's strokes are
+// then overdue, and would sound at once.
+//
+// A bar broken off is begun again, in the hearing of it or in the striking;
+// it is not counted as asked for again (retried). Of an answered bar heard
+// again, what is overdue is left out: Høyr att is there. The click looks
+// after itself (clickRhythm).
+func (p *Page) Resume() {
+	r := &p.round
+	if p.Screen != commons.ScreenRhythm {
+		return
+	}
+	now, late := look.Seconds(), false
+	for _, c := range r.cues {
+		late = late || !c.sent && c.at < now
+	}
+	_, struck := r.firstTap()
+	switch {
+	case r.state == rhythmPlays && late && r.replay:
+		r.cues = r.cues[:0]
+	case r.state == rhythmPlays && late,
+		r.state == rhythmWaits && struck:
+		p.playRhythm()
+	}
 }
 
 // cueBar sets the bar's strokes to sound from r.at, each hand's in
@@ -477,12 +503,12 @@ func (p *Page) Update() (next, right bool) {
 	// again in the new tempo (setTempo)
 	slower, faster, _ := p.rhythmTempo()
 	bpm := p.rhythmBpm(*r)
-	if control.Pressed(slower) && bpm > settings.RhythmBpmMin {
-		p.setTempo(bpm - settings.RhythmBpmStep)
+	if control.Pressed(slower) && bpm > drill.RhythmBpmMin {
+		p.setTempo(bpm - drill.RhythmBpmStep)
 		return false, false
 	}
-	if control.Pressed(faster) && bpm < settings.RhythmBpmMax {
-		p.setTempo(bpm + settings.RhythmBpmStep)
+	if control.Pressed(faster) && bpm < drill.RhythmBpmMax {
+		p.setTempo(bpm + drill.RhythmBpmStep)
 		return false, false
 	}
 	if r.state != rhythmPlays && control.Pressed(again) {

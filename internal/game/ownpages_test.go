@@ -297,11 +297,9 @@ func (c *checker) keySigDraws() (came [2]map[int]bool) {
 	return came
 }
 
-// keySigFirst pins what looks like a fault: the very first question after
-// the game is opened is never C or a. The key asked last is left out, and
-// before there is one, it counts as C (place 0).
-//
-// To be decided apart: a change here is to be meant.
+// keySigFirst: the very first question after the game is opened may be any
+// key of the lesson, C and a too, and goes either way. The key asked last
+// is left out, but before there is one, none is.
 func (c *checker) keySigFirst() {
 	came, ways := map[int]bool{}, map[bool]bool{}
 	c.open(keySigsID, 0)
@@ -312,8 +310,8 @@ func (c *checker) keySigFirst() {
 		ways[c.g.keySig.toSign] = true
 	}
 	got := slices.Sorted(maps.Keys(came))
-	if !slices.Equal(got, []int{1, 11}) {
-		c.wrongf("begins with %v; until now 1 and 11, never 0", got)
+	if !slices.Equal(got, []int{0, 1, 11}) {
+		c.wrongf("begins with %v, want 0, 1 and 11", got)
 	}
 	if len(ways) != 2 {
 		c.wrongf("begins one way only")

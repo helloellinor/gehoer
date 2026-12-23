@@ -4,13 +4,14 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/piano"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// playKey sounds the piano key p semitones above the lowest (pianoLow).
-func (g *Game) playKey(p int) { g.Player.Play(g.pianoLow() + p) }
+// playKey sounds the piano key p semitones above the lowest.
+func (g *Game) playKey(p int) { g.Player.Play(g.pianoRange().Lo + p) }
 
 // pianoTap plays a key of the piano. In the bonus round the key is the
 // answer and counts at once, like a played note: any key of the hidden
@@ -33,17 +34,18 @@ func (g *Game) pianoTap(p int, now float64) {
 	b := &g.bonus
 	b.key = p + 1
 	b.typed = g.Tongue.PitchName(p % 12)
-	if g.pianoRight(p) {
+	if g.pianoRight(p, g.pianoRange()) {
 		b.typed = b.names[0]
 	}
 	g.sendBonus(now)
 }
 
-// pianoRight reports whether key p is the hidden tone. The bonus asks for
-// its name, so any key of that name is right, in whatever octave: the
-// one it sounded in may not be on the keys, and the name is the same.
-func (g *Game) pianoRight(p int) bool {
-	return (g.pianoLow()+p)%12 == g.hiddenTone().Midi%12
+// pianoRight reports whether key p of a piano with these keys is the
+// hidden tone. The bonus asks for its name, so any key of that name is
+// right, in whatever octave: the one it sounded in may not be on the
+// keys, and the name is the same.
+func (g *Game) pianoRight(p int, keys piano.Range) bool {
+	return (keys.Lo+p)%12 == g.hiddenTone().Midi%12
 }
 
 // VoiceArrived is called when recordings of the voice have come after

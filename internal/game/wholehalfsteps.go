@@ -6,11 +6,10 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
-	"gehoer/internal/engraver"
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/units"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -195,9 +194,8 @@ const (
 // top..bottom, with the band round it. After the answer the pair turns
 // right or wrong, and the lines a half step touches (E, B, F) gold.
 func (g *Game) drawHonestStaff(top, bottom float32) {
-	const head = "noteheadWhole"
 	width := g.staffWidth()
-	staff := layout.LayStaff(rl.NewRectangle(0, top, look.ScreenWidth,
+	area := layout.LayStaff(rl.NewRectangle(0, top, look.ScreenWidth,
 		bottom-top), width)
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one
@@ -219,15 +217,16 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	if g.step.bass {
 		clef = "fClef"
 	}
-	sb := g.drawStaffBlock(width, clef, staff, gold)
-	defer sb.done()
+	e, buf := g.Engraver, g.Buffer
+	staff := e.Staff(buf, clef, width, g.staffIn(area), gold)
+	defer staff.End()
 	if g.step.shown {
 		// the half steps are gaps, not lines: a gold strip from the
 		// lower place to the upper, E–F and H–C
 		for _, p := range halves {
-			hi := engraver.PosY(sb.y, p+1)
-			lo := engraver.PosY(sb.y, p)
-			strip := rl.NewRectangle(sb.x, hi, width, lo-hi)
+			hi := notation.PosY(staff.Y, p+1)
+			lo := notation.PosY(staff.Y, p)
+			strip := rl.NewRectangle(staff.X, hi, width, lo-hi)
 			gold := look.Star
 			gold.A = 110
 			rl.DrawRectangleRec(strip, gold)
@@ -240,21 +239,20 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 			ink = look.NoteRight
 		}
 	}
-	notes := make([]staffNote, 2)
-	for k, d := range g.stepPair() {
-		x := sb.x + honestLead + float32(k)*honestSpacing
-		notes[k] = staffNote{t: gamut.Tone{Diatonic: d}, x: x,
-			color: ink}
-	}
 	// the band round the pair, as the exercise staff pads it
-	hw := g.Engraver.GlyphWidth(head)
-	ext := units.StaffSpacesToPixels(0.4) // ledger lines reach past
-	pad := units.StaffSpacesToPixels(0.6)
-	l := notes[0].x - ext - pad
-	r := notes[1].x + hw + ext + pad
-	drawStaffBand(staffBand(l, r, sb.y), look.Unknown)
-	g.engraveNotes(head, notes, sb.y)
-	g.Buffer.Execute(g.Renderer)
+	headWidth := e.GlyphWidth(wholeNote)
+	band := notation.NewBand()
+	notes := make([]notation.Note, 2)
+	for k, d := range g.stepPair() {
+		x := staff.X + honestLead + float32(k)*honestSpacing
+		notes[k] = notation.Note{Pos: g.pos(d), X: x, Color: ink}
+		band.CoverHead(x, headWidth)
+	}
+	left, right := band.Ends()
+	notation.DrawBand(notation.BandRect(left, right, staff.Y),
+		look.Unknown)
+	e.Notes(buf, wholeNote, notes, staff.Y)
+	buf.Execute(g.Renderer)
 }
 
 // PreviewStep opens the ladder, answered, for a screenshot (cmd/preview).

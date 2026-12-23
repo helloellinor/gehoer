@@ -4,10 +4,8 @@ import (
 	"math"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/gamut"
-	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/units"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -36,9 +34,9 @@ const wholeNote = "noteheadWhole"
 
 // notesFrom sets the question's notes on a staff that begins at staffX;
 // firstX is the left edge of the first head.
-func (g *Game) notesFrom(staffX float32) (notes []staffNote,
+func (g *Game) notesFrom(staffX float32) (notes []notation.Note,
 	firstX, headWidth float32) {
-	spacing := [...]float32{130, 92, 64, 130}[g.kind]
+	spacing := noteSpacing(g.kind)
 	firstX = staffX + 170 // room for the clef
 	if g.style == drill.StyleTogether {
 		firstX = staffX + 250
@@ -60,8 +58,9 @@ func (g *Game) slideBand() {
 	if g.signsAsked() {
 		return
 	}
-	sb := g.staffBlockAt(g.staffRoom())
-	lo, hi := g.bandEnds(sb.x)
+	width, area := g.staffRoom()
+	staff := notation.PlaceStaff(width, g.staffIn(area))
+	lo, hi := g.bandEnds(staff.X)
 	g.bandL += (lo - g.bandL) * glide(12)
 	g.bandR += (hi - g.bandR) * glide(12)
 	if g.bandL == 0 && g.bandR == 0 ||
@@ -69,7 +68,7 @@ func (g *Game) slideBand() {
 		// the first frame: no sliding in from nothing
 		g.bandL, g.bandR = lo, hi
 	}
-	g.bandCanvas = sb.toCanvas(g.bandRect(sb.y))
+	g.bandCanvas = staff.ToCanvas(g.bandRect(staff.Y))
 }
 
 // bandEnds is where the band is to begin and end, on a staff that begins
@@ -82,46 +81,39 @@ func (g *Game) slideBand() {
 func (g *Game) bandEnds(staffX float32) (left, right float32) {
 	together := g.style == drill.StyleTogether
 	notes, firstX, headWidth := g.notesFrom(staffX)
-	pad := units.StaffSpacesToPixels(0.6)
-	// ledger lines reach out past the head
-	ext := units.StaffSpacesToPixels(0.4)
-	lo, hi := float32(math.Inf(1)), float32(math.Inf(-1))
+	band := notation.NewBand()
 	for _, n := range notes {
-		if n.first && !together {
+		if n.Given && !together {
 			continue // the first tone is not hidden
 		}
 		if !g.revealed() && !g.shown() {
-			x := n.x
+			x := n.X
 			if together {
 				// the heads' own column, not one moved aside
 				// for a second
 				x = firstX
 			}
-			lo, hi = min(lo, x-ext), max(hi, x+headWidth+ext)
+			band.CoverHead(x, headWidth)
 			continue
 		}
-		lo, hi = min(lo, n.x-ext), max(hi, n.x+headWidth+ext)
-		sign := gamut.Tone{Accidental: n.accidental()}
-		if w := g.accidentalWidth(sign); w > 0 {
-			lo, hi = min(lo, n.x-w-n.shift), max(hi, n.x)
-		}
+		g.Engraver.Cover(&band, n, headWidth)
 	}
-	return lo - pad, hi + pad
+	return band.Ends()
 }
 
 // bandRect is the band as it is drawn now, on a staff whose bottom line
 // is at staffY.
 func (g *Game) bandRect(staffY float32) rl.Rectangle {
-	band := staffBand(g.bandL, g.bandR, staffY)
+	band := notation.BandRect(g.bandL, g.bandR, staffY)
 	if look.Touch && !look.Portrait() {
 		// lying down, the band reaches as far up and down as the answer
 		// panel beside it: the same gap to the header and to the dock
 		l := g.phoneLayoutNow()
 		zoom := l.Staff.Height /
-			(layout.StaffBlockBottom - layout.StaffBlockTop)
+			(notation.BlockBottom - notation.BlockTop)
 		mid := l.Staff.Y + l.Staff.Height/2
-		top := layout.StaffBlockMid + (l.Panel.Y-mid)/zoom
-		bottom := layout.StaffBlockMid +
+		top := notation.BlockMid + (l.Panel.Y-mid)/zoom
+		bottom := notation.BlockMid +
 			(l.Panel.Y+l.Panel.Height-mid)/zoom
 		band.Y, band.Height = top, bottom-top
 	}

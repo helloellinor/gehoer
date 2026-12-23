@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/files"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/settings"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -15,6 +14,22 @@ import (
 // The house fonts: Ubuntu for text, a step heavier on buttons, Union Gothic
 // wide for titles and the big words of the game, and the dot font Ndot 57
 // for scores and counts.
+const (
+	// the house fonts of the studio (see the wiki, Stilboka §12)
+	fontDir = "assets/fonts/hus/"
+
+	// textFontPath is the UI text font; raylib's own is used if it is
+	// missing
+	textFontPath = fontDir + "Ubuntu-R.ttf"
+	// buttonFontPath is the text on buttons: the same family, a step
+	// heavier
+	buttonFontPath = fontDir + "Ubuntu-M.ttf"
+	// titleFontPath is for titles and the big words of the game: Union
+	// Gothic, wide
+	titleFontPath = fontDir + "UnionGothic-Vid.ttf"
+	// digitFontPath is for scores and counts: the dot font Ndot 57
+	digitFontPath = fontDir + "Ndot-57.otf"
+)
 
 // latin is every letter the texts use.
 var latin = func() []rune {
@@ -47,10 +62,10 @@ func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 func (g *Kit) LoadFonts(bigScore float32) {
 	def := rl.GetFontDefault()
 	// large atlas: letters come out even when drawn small
-	g.TextFont = loadFont(settings.TextFontPath, 128, latin, def)
-	g.ButtonFont = loadFont(settings.ButtonFontPath, 128, latin, g.TextFont)
-	g.TitleFont = loadFont(settings.TitleFontPath, 128, latin, g.TextFont)
-	g.DigitFont = loadFont(settings.DigitFontPath, 128, latin, g.TextFont)
+	g.TextFont = loadFont(textFontPath, 128, latin, def)
+	g.ButtonFont = loadFont(buttonFontPath, 128, latin, g.TextFont)
+	g.TitleFont = loadFont(titleFontPath, 128, latin, g.TextFont)
+	g.DigitFont = loadFont(digitFontPath, 128, latin, g.TextFont)
 	if files.Exists(logoFontPath) {
 		g.LogoFont = loadFont(logoFontPath, 160,
 			[]rune("eh\u00f8r"), rl.Font{})
@@ -65,7 +80,7 @@ func (g *Kit) LoadFonts(bigScore float32) {
 		g.LogoFont = g.ButtonFont
 	}
 	// the atlas of the large score is as large as it is drawn
-	g.BigFont = loadFont(settings.DigitFontPath,
+	g.BigFont = loadFont(digitFontPath,
 		int32(math.Ceil(float64(bigScore)*2)), []rune("0123456789%"),
 		g.DigitFont)
 	// the clef is drawn large: no smaller copies, which would let the white
@@ -167,7 +182,7 @@ func (g *Kit) GehorSpace(size float32) float32 {
 
 // Leland's G clef, in staff spaces from its G line: 4.392 above and 2.632
 // below; a font em is four spaces, and raylib's size is the line height,
-// 4.024 em (see settings)
+// 4.024 em (see measures.go in notation)
 const ClefAbove, ClefBelow = 4.392, 2.632
 
 // GehorAbove is how far the name reaches above its baseline: the clef's top.
@@ -281,6 +296,9 @@ func (g *Kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 		rl.PopMatrix()
 		rl.EndBlendMode()
 		rl.EndTextureMode()
+		// raylib leaves a texture with no camera at all: without this
+		// the rest of the frame is drawn small in the top left corner
+		look.BeginView()
 		h.key, h.tex = key, rt
 		h.w, h.h = float32(tw)/k, float32(th)/k
 	}

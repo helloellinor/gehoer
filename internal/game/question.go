@@ -146,7 +146,7 @@ func (g *Game) askOn(choice, root int) {
 		// for every wide interval upright (Sak 30, 2026-12-10).
 		first, span := gamut.MiddleC-g.shift(), rootSpan[g.kind]
 		if look.Touch && look.Portrait() {
-			lo, _ := g.pianoRange()
+			lo := g.pianoRange().Lo
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
 		}
 		if g.mode == modeBlitz && g.blitz.level >= blitzWideFrom {

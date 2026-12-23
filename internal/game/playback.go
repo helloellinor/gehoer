@@ -87,7 +87,7 @@ func (g *Game) startCompare() {
 	g.schedule = g.schedule[:0]
 	// the names of an earlier comparison would come out of step
 	g.Voice.CancelTimed()
-	g.piano.litUntil = [24]float64{} // no gold left from an earlier one
+	g.piano.lights.Clear() // no gold left from an earlier one
 	// the difference begins once he has said «Høyr skilnaden» (queued just before)
 	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
 	// each shape is given its time to ring, and its name its time to be
