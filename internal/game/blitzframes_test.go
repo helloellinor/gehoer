@@ -85,6 +85,7 @@ func TestMain(m *testing.M) {
 		traceMade, traceFault = makeTrace() // for TestTrace
 		kindsMade = makeKinds()             // for TestKinds
 		ownPagesMade = makeOwnPages()       // for TestOwnPages
+		rulesMade = makeRules()             // for TestRulesInGame
 	}
 	os.Exit(m.Run())
 }
