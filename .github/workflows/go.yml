@@ -85,6 +85,7 @@ jobs:
           fi
           grep -q -e '--- PASS: TestTrace ' "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestLayoutTable ' "$RUNNER_TEMP/window"
+          grep -q -e '--- PASS: TestQuestions ' "$RUNNER_TEMP/window"
         done
 
     # a text written or rewritten in the code must be in the catalog,
@@ -249,12 +250,7 @@ jobs:
         LC_ALL: C.UTF-8 # å is one column, not two bytes
       run: |
         cat > "$RUNNER_TEMP/waiting" <<'END'
-        ^internal/engraver/
         ^internal/game/
-        ^internal/musicfont/
-        ^internal/renderer/
-        ^internal/settings/
-        ^internal/units/
         ^internal/drill/cards\.go:
         ^internal/drill/progress\.go:
         ^internal/localization/catalog_texts\.go:

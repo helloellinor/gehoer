@@ -79,21 +79,12 @@ func (g *Game) PreviewGameLastWrong() {
 func (g *Game) PreviewGameOver() {
 	g.blitz.lives = 0
 	g.blitzNext()
-	g.board.at -= 1.6
+	g.board.Skip(1.6)
 }
 
-// PreviewRecord gives the preview a record and some points, for the home card.
-func (g *Game) PreviewRecord() {
-	g.Progress.Scores["spel"], g.Progress.XP = 1240, 1700
-	g.Progress.StreakDays, g.Progress.StreakLast = 6, drill.Today()
-	g.Progress.GoalDay, g.Progress.GoalDone = drill.Today(), 13
-	for _, sh := range []int{drill.Perf5, drill.Octave, drill.Maj3, drill.Perf4,
-		drill.Min3} {
-		// cards for gjentaking
-		g.Cards.Introduce(drill.Card{Kind: drill.KindInterval,
-			Shape: sh})
-	}
-}
+// PreviewRecord gives the preview a record, some points and cards that are
+// due, for the home cards. It opens no page: the game begins on home.
+func (g *Game) PreviewRecord() { g.homePage.Preview() }
 
 // PreviewLesson opens the lesson with the longest title, answered right.
 func (g *Game) PreviewLesson() {
@@ -122,14 +113,42 @@ func (g *Game) PreviewResult() {
 	g.juice.Score, g.juice.Best = 820, 1100
 	g.results = []bool{true, true, true, false, true, true, true, true,
 		true, true}
-	g.board.bestRun = 6
+	g.juice.bestCombo = 6
 	g.endRun(commons.ScreenResult)
-	g.board.at -= 3
+	g.board.Skip(3)
 }
 
-// PreviewGameOverShort ends the run a little short of the record.
+// PreviewGameOverShort makes the run on the board end a little short of
+// the record.
 func (g *Game) PreviewGameOverShort() {
-	g.juice.Record, g.juice.Best = false, g.juice.Score+150
+	r := &g.board.Result.Run
+	r.Record, r.Best = false, r.Score+150
+}
+
+// PreviewWeeklyTestBoard takes a Vekeprøve on every interval, three
+// of them missed, and shows its board (cmd/preview).
+func (g *Game) PreviewWeeklyTestBoard() {
+	for s := drill.Min2; s <= drill.Octave; s++ {
+		c := drill.Card{Kind: drill.KindInterval, Shape: s}
+		g.Cards.Introduce(c)
+	}
+	g.Progress.WeeklyTests = nil // due, whatever was taken before
+	g.startReview()
+	for i := 0; g.weeklyTest.running; i++ {
+		g.unlockAt = 0
+		c := g.q.choice
+		if i%4 == 1 { // a miss, now and then
+			c = (c + 1) % len(g.lesson.Choices)
+		}
+		g.answer(c)
+	}
+	g.board.Skip(3)
+}
+
+// PreviewWeeklyTestAnswers shows that test's answers, «Sjå svara».
+func (g *Game) PreviewWeeklyTestAnswers() {
+	g.PreviewWeeklyTestBoard()
+	g.Screen = commons.ScreenWeeklyTestAnswers
 }
 
 // PreviewListen opens the first lesson for listening.

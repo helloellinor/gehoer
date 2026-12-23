@@ -69,7 +69,8 @@ const (
 	HeadRest8 // an eighth rest
 )
 
-// Indices into cells.
+// The cells, as indices into Cells. Most are named by their syllables;
+// their IDs there tell the note values.
 const (
 	CellTa = iota
 	CellTaka
@@ -81,13 +82,14 @@ const (
 	CellPause
 	CellTieTaka
 	CellTieTaa
-	CellTri
+	CellDotted // a dotted quarter, the beat of triple meter
 	CellTakada
 	CellTaDa
 	CellKa
-	CellHemi
+	CellHemi // hemiola: three even strokes over two such beats
 )
 
+// Cells are all the cells there are, by the constants above.
 var Cells = [...]Cell{
 	CellTa: {ID: "quarter",
 		name: "ta", Beats: 1, Notes: []rhythmNote{{}}},
@@ -126,7 +128,7 @@ var Cells = [...]Cell{
 		name: "ta-a-ka", Beats: 2,
 		Notes: []rhythmNote{{Tie: true}, {At: 1}, {At: 1.5}},
 		Beams: [][2]int{{1, 2}}},
-	CellTri: {ID: "dotted-quarter",
+	CellDotted: {ID: "dotted-quarter",
 		name: "ta", Beats: 1, Triple: true,
 		Notes: []rhythmNote{{Dot: true}}},
 	CellTakada: {ID: "three-eighths",
@@ -176,6 +178,15 @@ type RhythmStage struct {
 	Hands        int // HandsOne, or how two hands go together
 }
 
+// The rhythm tempo the player may set on the rhythm screen, beats a
+// minute: from RhythmBpmMin to RhythmBpmMax, RhythmBpmStep a press.
+// Each stage starts at its own tempo (RhythmStage.Bpm), 56 to 80.
+const (
+	RhythmBpmMin  = 40
+	RhythmBpmMax  = 120
+	RhythmBpmStep = 4
+)
+
 // Meter is a time signature as written: Top over Bottom.
 type Meter struct{ Top, Bottom int }
 
@@ -196,7 +207,7 @@ var RhythmStages = []RhythmStage{
 	{"halves", "Ta og ta-ka", "Slaget og dei to halvdelane av det.",
 		[]int{CellTa, CellTaka}, 80, Meter{4, 4}, HandsOne},
 	{"triple", "Tredelt takt", "Slaget delt i tre: ta-ka-da.",
-		[]int{CellTri, CellTakada, CellTaDa}, 72, Meter{6, 8},
+		[]int{CellDotted, CellTakada, CellTaDa}, 72, Meter{6, 8},
 		HandsOne},
 	{"sixteenths", "Sekstendelar", "Slaget delt i fire: ti-ki-ti-ki.",
 		[]int{CellTa, CellTaka, CellTiki, CellTaTiki, CellTikiTa},
@@ -234,14 +245,14 @@ var RhythmStages = []RhythmStage{
 		[]int{CellTa, CellTaka, CellTaa}, 60, Meter{4, 4}, handsFree},
 	{"two-against-three", "To mot tre",
 		"Tri slag i éi hand mot to i hi.",
-		[]int{CellTri, CellHemi}, 56, Meter{6, 8}, HandsCross},
+		[]int{CellDotted, CellHemi}, 56, Meter{6, 8}, HandsCross},
 }
 
 // The steps of a stage, one lesson each. The notes are shown in all
 // of them (Sak 143): the steps differ in what else helps. The last
 // strikes nothing: a bar is written and another played, one cell
-// swapped (AlterBar), and the player taps the cell that differs (the
-// test's rhythm correction, by cell; .context/rhythm-design.md).
+// swapped (AlterBar), and the player taps the cell that differs, as in
+// an ear-training exam where a written rhythm is to be corrected.
 const (
 	StepHear      = iota // heard, then played in
 	StepName             // heard, with the syllables over the notes
@@ -253,8 +264,8 @@ const (
 var rhythmSteps = [...]string{"Høyr og slå", "Med stavingar",
 	"Les med stavingar", "Les og slå", "Finn feilen"}
 
-// What a rhythm card asks. Echo and read are asked today, by the
-// steps; the rest are the tasks to come (.context/rhythm-design.md).
+// What a rhythm card asks, as its id says it. The steps ask echo, read
+// and correct; no step asks the other three yet.
 const (
 	TaskEcho    = "echo"    // hear a bar, strike it back
 	TaskRead    = "read"    // read a bar, strike it
@@ -439,7 +450,7 @@ func MakeBars(st RhythmStage) (bars [2][]int) {
 		}
 	case HandsCross:
 		// each half: three against two, or both on the two beats
-		two := []int{CellTri, CellTri}
+		two := []int{CellDotted, CellDotted}
 		for half := 0; half < 2; half++ {
 			pair := [][2][]int{{{CellHemi}, two}, {two, {CellHemi}},
 				{two, two}}[rand.Intn(3)]
@@ -464,9 +475,9 @@ func AlterBar(bar, from []int) (played []int, changed int) {
 	var swaps []swap
 	for i, c := range bar {
 		for _, d := range from {
-			heard := slices.Equal(BarOnsets([]int{c}),
+			same := slices.Equal(BarOnsets([]int{c}),
 				BarOnsets([]int{d}))
-			if Cells[d].Beats != Cells[c].Beats || heard ||
+			if Cells[d].Beats != Cells[c].Beats || same ||
 				d == CellPause && i == 0 {
 				continue
 			}
@@ -526,6 +537,8 @@ func BarDurations(bar []int) []float64 {
 	return out
 }
 
+// SameBar reports whether two bars are of the same cells. Two that are
+// written otherwise may still sound alike: compare their BarOnsets.
 func SameBar(a, b []int) bool {
 	if len(a) != len(b) {
 		return false

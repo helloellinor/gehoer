@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/quiz"
 )
 
 // A right answer goes on by itself. An interval waits for its bonus
@@ -29,7 +30,8 @@ func TestAdvanceWithoutBonus(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := rightGame()
-			g.kind, g.bonus.state = c.kind, c.bonus
+			g.setKind(quiz.Asked{Kind: c.kind})
+			g.bonus.state = c.bonus
 			g.schedule = c.schedule
 			g.advanceWithoutBonus(now)
 			if got := g.juice.advanceAt; got != c.want {

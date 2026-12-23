@@ -7,6 +7,34 @@ import (
 	"testing"
 )
 
+// Only -apply and -prune may write. A switch mistyped must stop the run,
+// or a -check spelt wrong writes over the files it was to check.
+func TestSetMode(t *testing.T) {
+	defer func() { checking, pruning = false, false }()
+	for _, c := range []struct {
+		args         []string
+		check, prune bool
+		ok           bool
+	}{
+		{[]string{"-check"}, true, false, true},
+		{[]string{"-prune"}, false, true, true},
+		{[]string{"-apply"}, false, false, true},
+		{[]string{"-chekc"}, false, false, false},
+		{[]string{"-check", "-prune"}, false, false, false},
+		{nil, false, false, false},
+	} {
+		checking, pruning = false, false
+		err := setMode(c.args)
+		if (err == nil) != c.ok {
+			t.Errorf("%q: error %v", c.args, err)
+		}
+		if c.ok && (checking != c.check || pruning != c.prune) {
+			t.Errorf("%q: checking %v, pruning %v", c.args,
+				checking, pruning)
+		}
+	}
+}
+
 // A package nobody has told this tool about is read all the same, and so
 // is one inside another; what is left out is left out by name.
 func TestCodeFilesFindsNewPackages(t *testing.T) {

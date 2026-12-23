@@ -26,8 +26,6 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice; the baked pictures
                     (assets/baked, made by bake-assets.sh, not in git)
-    external/smufl  the music font standard's metadata (a submodule),
-                    read by a test only
     fastlane/       the store listing for Android
     files*.go       the files built into the program on Android
 
@@ -90,10 +88,10 @@ The exercises, as they are played and drawn (what they ask, the
 lessons, the cards and what is saved: internal/drill):
 
     blitz.go       «Spel», the endless game with lives and a clock;
-                   blitzdraw.go draws its clock, lives and end
+                   blitzdraw.go draws its clock and lives
     circleoffifths.go, fifthssignature.go   the circle of fifths
-    keysignatures.go   key signatures
-    wholehalfsteps.go   half steps and whole steps on the staff
+    ownpages.go    the tone ladder and the key signatures: the bridges
+                   to internal/ladder and internal/signature
     scaledegrees.go   the degrees of a key
     rhythm.go      rhythm: the bridges to internal/rhythm
 
@@ -111,17 +109,24 @@ The screens:
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)
     menupages.go       home and the pages behind it
-                       (internal/menus): what home and rhythm ask of
-                       the game (menuFrame: menus.HomeFrame and
-                       rhythm.Frame), and the bridges to them;
+                       (internal/menus): what home, rhythm and the
+                       score board ask of the game (menuFrame:
+                       menus.HomeFrame, rhythm.Frame and
+                       scoreboard.Frame), and the bridges to them;
                        where the scrolling lists stand
                        (updateScroll); the newer version fetched
                        (updateNewer); Version
-    scoreboard.go           the board at the end of a run
+    scoreboard.go      a run ends (endRun): what its board is given to
+                       show, what is said and celebrated on it, and
+                       where it leads (the board itself:
+                       internal/scoreboard)
 
 Notes, the piano, text:
 
-    staff.go, staffblock.go   the staff and its notes
+    staff.go       which notes stand on the staff, when they are shown
+                   and in which colours (internal/notation sets and
+                   draws them); staffband.go the band over the hidden
+                   ones, as it slides
     piano3d.go     the 3D piano in the exercise: what it shows each
                    frame (a piano.Frame; internal/piano draws it);
                    pianokeys.go the names on its keys, and when a
@@ -146,7 +151,8 @@ internal/praise; how it all looks: internal/effects):
                    tone bring
     flash.go       where the flashes stand on each screen
     scorechip.go   the score chip and the combo's note and metal
-    rank.go        the rank from all points
+    rank.go        how far a run has come: the level's balls, free
+                   practice's tally
     habit.go        the streak and the daily goal, as shown and said
                     (their counting: drill/progress.go)
     reminder.go  the reminder
@@ -177,12 +183,16 @@ layouts.
 From the bottom up: `look`, `bake` and `material` know nothing of the
 game, and each builds on those before it; `control`, `piano`, `kit`
 and `drill` build on these; `effects` builds on `kit` and `praise`;
-`gamut`, which spells the tones, builds on `drill` alone;
+`gamut`, which spells the tones, and `quiz`, the kinds of question,
+build on `drill` alone;
 `layout` says where things stand, on top of `look`, `control` and
 `piano`; `commons` holds the state every screen shares, on top of
-`kit`, `drill` and `layout`; `rhythm`, a screen of its own, and `menus`, home and the
-pages behind it, build on `commons`; `game` uses them all and holds
-the navigation between screens. `dev` sits above `game`, for the
+`kit`, `drill`, `praise` and `layout`; the exercises with a screen of
+their own, `rhythm`, `ladder` and `signature`, and `menus`, home and the
+pages behind it, build on `commons`, and
+`scoreboard`, the boards that end a run, on `commons`, `effects` and
+the rows of `menus`; `game` uses them all and holds the navigation
+between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
@@ -255,7 +265,25 @@ tools in cmd/ only.
                            progress, cards, the open Screen, the voice;
                            which lessons are open (LessonOpen);
                            header.go, a page's title, the way back
-                           and the room under them.
+                           and the room under them; rank.go, the
+                           line with the rank and its points;
+                           later.go, the tones that wait for their
+                           moment on the pages outside the exercise
+                           screen.
+                           It imports nothing of game.
+    internal/scoreboard    the boards that end a run (Board). Show
+                           takes the run's Result; Update gives the
+                           player's Choice, Tick the Events (a new
+                           rank, the closing lines) for the game to
+                           say, and Draw only draws:
+                           scoreboard.go   the board itself: its
+                                        layout, the score, the
+                                        numbers, the rank's bar
+                           lesson.go, review.go, gameover.go
+                                        what is each board's own,
+                                        and its buttons
+                           weeklytestanswers.go   the answers of a
+                                        Vekeprøve
                            It imports nothing of game.
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
@@ -271,9 +299,27 @@ tools in cmd/ only.
                            page.go      Page, and Frame: what the
                                         game provides round it
                            It imports nothing of game.
+    internal/ladder        Tonestige, the tone ladder (Page): the half
+                           step against the whole step, heard and then
+                           shown.
+                           page.go      the questions, the answers, and
+                                        Frame: what the game provides
+                                        round it
+                           draw.go      the staff and the buttons
+                           It imports nothing of game.
+    internal/signature     Faste forteikn, the key signatures (Page):
+                           the signs shown and the key named on the
+                           circle of fifths, or the other way.
+                           page.go      the questions, the answers, the
+                                        scale played, and Frame
+                           draw.go      the discs on the circle, the
+                                        staff and the buttons
+                           It imports nothing of game.
     internal/menus         the home screen and the pages behind it,
                            drawn; where they lead stays in game
-                           (screens.go):
+                           (screens.go). A page with something to
+                           tell has a Preview: made-up progress for
+                           cmd/preview to show:
                            frame.go     the room for a page of charts
                            home.go      the home screen (Home): the
                                         name on its staff, the chip
@@ -346,24 +392,45 @@ tools in cmd/ only.
                            circle.go    the circle of fifths: places,
                                         neighbours, key signatures
                            Only sums: it imports drill alone.
+    internal/quiz          the kinds of question on the exercise screen
+                           (Kind): interval, chord, scale, degree and
+                           the circle of fifths. Each says what is so
+                           for it (Traits): the time between its tones,
+                           whether it is read or heard, how its answers
+                           lie. Set.For finds the kind, once as a
+                           lesson, a card or a run begins; game reads
+                           the traits after that (setKind, lesson.go).
+                           Draws and sounds nothing: it imports drill
+                           alone.
     internal/sound         the piano, the voice's clips, tones, and the
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
-    internal/material      pictures in candy and metal, point by point
-    internal/engraver      which glyphs go where on a staff
-    internal/renderer      the drawing commands the engraver gives
-    internal/musicfont     the music font, its measures, and the numbers
-                           of the signs the game draws
-    internal/smufl         glyph names of the music font standard; only
-                           musicfont's test uses it, to check the
-                           numbers
+    internal/material      pictures in candy and metal, point by point:
+                           cushion.go   how high a shape stands (balloon,
+                                        boxBlur), and candy
+                           puffpixels.go   ink puffed up, for the icon
+                           satin.go     the game's metal
+    internal/notation      a staff, its clef, its notes and their signs:
+                           staff.go     the empty staff and where it
+                                        stands; key signatures
+                           note.go      notes in a column or side by
+                                        side, and their glow
+                           band.go      the band behind what is asked
+                           engraver.go  which glyphs go where on a staff
+                           commands.go  the lines and glyphs the engraver
+                                        asks for, kept in order
+                           raylib.go    draws them on the screen
+                           musicfont.go the music font, its measures, and
+                                        the numbers of the signs the
+                                        game draws
+                           measures.go  staff spaces in pixels
+                           It imports files and look alone.
     internal/localization  the three languages (lang.go), their word
                            lists and catalog, and the names of notes,
                            keys and intervals in each
     internal/files         reading the game's files, saving its state
     internal/threads       starting work on a thread, where there are any
     internal/funnel        marks where a player has come (web build only)
-    internal/units, settings   small shared values
     internal/dev           the developer tools that draw with the
                            game, above it: the layout tool's panel
                            (panel.go), the app's icon (icon.go), the
@@ -489,6 +556,19 @@ saved, written down as text and compared with
 It needs the display awake too. CI runs both on a virtual screen. The
 top of `internal/game/trace_test.go` tells how to read a difference and
 when to write the file again.
+
+The trace follows a few questions through everything. The question
+table goes through them all, and tells of their rules only: what is
+spelled, what sounds, what counts as right, how a wrong answer is
+compared and what the buttons say, for each answer and each way to be
+asked. It is `internal/game/testdata/questions.golden`, written by
+`internal/game/questions_test.go`:
+
+    go test ./internal/game -run TestQuestions
+    go test -tags touch ./internal/game -run TestQuestions
+
+A change that only draws its random numbers in another order changes the
+trace, and nothing in the table.
 
 A new screen must take its time from `look.Seconds` and `drill.Now`,
 the pointer from `look.Pointer` (as `look.MousePos` does), and its

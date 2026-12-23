@@ -30,13 +30,10 @@ func (g *Game) comeBack() {
 		return
 	}
 	g.rhythmPage.Resume()
-	if n := len(g.later); n > 0 {
-		overdue := g.later[0].at < now
-		if overdue {
-			g.later = g.later[:0]
-		}
-		if overdue && g.Screen == commons.ScreenStep && !g.step.shown {
-			g.playStepPair() // tonestige asks with them
+	if len(g.Later) > 0 && g.Later[0].At < now {
+		g.Later = g.Later[:0]
+		if g.Screen == commons.ScreenStep {
+			g.ladderPage.Resume() // it asks with them
 		}
 	}
 	if !g.overdue(now) {

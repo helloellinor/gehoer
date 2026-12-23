@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/quiz"
 )
 
 // Vekeprøve: once a week the first gjentaking begins with a test, like an
@@ -41,9 +42,6 @@ type weeklyTest struct {
 	done    bool
 	last    drill.WeeklyTest
 	hadLast bool
-	// the answers page: the row lit by a ball tapped on the board (-1
-	// none)
-	lit int
 }
 
 // weeklyTestShapes are the intervals the test asks: every interval with
@@ -82,8 +80,8 @@ func (g *Game) startWeeklyTest() {
 // askWeeklyTest asks the test's next interval, upward.
 func (g *Game) askWeeklyTest() {
 	t := &g.weeklyTest
-	g.kind, g.style = drill.KindInterval, drill.StyleUp
-	g.reviewBass, g.reviewCircle = false, false
+	g.setKind(quiz.Asked{Kind: drill.KindInterval})
+	g.style, g.reviewBass = drill.StyleUp, false
 	g.Screen = commons.ScreenExercise
 	choices := append([]int(nil), t.shapes...)
 	sort.Ints(choices)
@@ -139,7 +137,6 @@ func (g *Game) endWeeklyTest() {
 			Chosen: c}
 	}
 	g.Progress.RecordWeeklyTest(answers)
-	t.lit = -1
 	g.gainQuiet(praise.BasePoints*g.right, look.ScreenWidth/2, 300,
 		look.Seconds())
 	t.running, t.done = false, true
@@ -150,6 +147,26 @@ func (g *Game) endWeeklyTest() {
 	for i, r := range t.right {
 		g.countMastery(drill.KindInterval, t.shapes[i], false, r)
 		g.counted(r)
+	}
+}
+
+// playWeeklyTestAnswer plays question i of the test again: asked anew
+// on a root of its own, and answered as it was.
+func (g *Game) playWeeklyTestAnswer(i int) {
+	t := &g.weeklyTest
+	index := func(shape int) int {
+		for j, s := range g.lesson.Choices {
+			if s == shape {
+				return j
+			}
+		}
+		return 0
+	}
+	g.Voice.Hush()
+	g.askOn(index(t.shapes[i]), -1)
+	g.answered, g.chosen = true, index(t.chosen[i])
+	if !t.right[i] {
+		g.startCompare() // right, yours, right, named as they sound
 	}
 }
 

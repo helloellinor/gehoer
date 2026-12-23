@@ -4,77 +4,12 @@ import (
 	"fmt"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/praise"
-	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The rank and the progress of a run, as they show; the ranks' maths is
-// in internal/praise.
-
-// drawRankLine draws the rank's name, and on the right the points towards
-// the next; the bar is the bottom edge of the container it stands in.
-func (g *core) drawRankLine(xp int, x, y, width, size float32, ink rl.Color) {
-	rank, into, cost := praise.RankOf(xp)
-	g.TextIn(g.ButtonFont, praise.RankName(rank), x, y, size, ink)
-	if width <= 0 {
-		return // the name only
-	}
-	next := fmt.Sprintf("%d / %d", into, cost)
-	g.TextRight(next, x+width, y+(size-18)*look.TextScale()/2, 18,
-		look.Muted)
-}
-
-// drawCollection draws the twelve intervals as dots: lit for those the game
-// has brought so far, and beating for those that came in this run.
-func (g *core) drawCollection(cx, cy, r float32, fresh []int, now float64) {
-	have := map[int]bool{}
-	if g.Progress.BestLevel > 0 {
-		for _, s := range blitzChoices(g.Progress.BestLevel - 1) {
-			have[s] = true
-		}
-	}
-	isNew := map[int]bool{}
-	for _, s := range fresh {
-		isNew[s] = true
-	}
-	gap := r * 1.2
-	x := cx - (12*2*r+11*gap)/2 + r
-	for s := 0; s < 12; s++ {
-		p := rl.NewVector2(x+float32(s)*(2*r+gap), cy)
-		switch {
-		case isNew[s]:
-			k := 1 + 0.25*float32(math.Abs(math.Sin(now*5)))
-			material.DrawSugarBall(p.X, p.Y, r*k, look.Star, true)
-		case have[s]:
-			material.DrawSugarBall(p.X, p.Y, r, look.Right, true)
-		default:
-			material.DrawSugarBall(p.X, p.Y, r, look.Faint, false)
-		}
-	}
-}
-
-// drawQuestionPips shows a lesson's questions as balls from (x, cy): green
-// for a right answer, red for a wrong one, a blue ring for the one being
-// asked and grey rings for those still to come. It returns the width.
-func (g *Game) drawQuestionPips(x, cy, r float32) float32 {
-	n := g.sessionSize()
-	for i := 0; i < n; i++ {
-		px := x + r + float32(i)*3*r
-		switch {
-		case i < len(g.results) && g.results[i]:
-			material.DrawSugarBall(px, cy, r, look.Right, true)
-		case i < len(g.results):
-			material.DrawSugarBall(px, cy, r, look.Wrong, true)
-		case i == len(g.results):
-			material.DrawSugarBall(px, cy, r, look.Blue, false)
-		default:
-			material.DrawSugarBall(px, cy, r, look.Faint, false)
-		}
-	}
-	return float32(n)*3*r - r
-}
+// How far a run has come, as it shows. (The rank's line is
+// internal/commons'.)
 
 // drawLevelPips shows the right answers of this level as dots from
 // (x, cy). It returns the width.
