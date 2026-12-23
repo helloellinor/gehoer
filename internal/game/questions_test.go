@@ -422,14 +422,9 @@ func (tr *tracer) notes(tones []gamut.Tone) string {
 	return strings.Join(names, " ") + " at " + strings.Join(places, " ")
 }
 
-// spelled is a tone's name in the game, and its octave. A double sharp or
-// flat has no name there, so its sign is written after.
+// spelled is a tone's name in the game, and its octave.
 func (tr *tracer) spelled(t gamut.Tone) string {
-	name := fmt.Sprintf("%s%d", tr.g.noteNames(t)[0], t.Diatonic/7)
-	if strings.HasPrefix(t.Accidental, "double") {
-		name += "(" + t.Accidental + ")"
-	}
-	return name
+	return fmt.Sprintf("%s%d", tr.g.noteNames(t)[0], t.Diatonic/7)
 }
 
 // keyName is the name of a piano key, counted from a C.
