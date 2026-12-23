@@ -203,11 +203,18 @@ func (l *Screen) Loading(share float64) {
 // space above the letters' baseline (here the bottom line), and the clef as
 // far from the «e» as one letter from the next. logo is the name's
 // font, button the tag's.
+//
+// The name's own font is licensed and not in the repository. Without it
+// the name is in the buttons', as on the home screen: the game is not
+// shown before there is a name.
 func (l *Screen) FontsLoaded(logo, button rl.Font) {
-	if l == nil || logo.Texture.ID == 0 {
+	if l == nil {
 		return
 	}
 	f := logo
+	if f.Texture.ID == 0 {
+		f = button
+	}
 	e, h := rl.GetGlyphInfo(f, 'e'), rl.GetGlyphInfo(f, 'h')
 	eRec, hRec := rl.GetGlyphAtlasRec(f, 'e'), rl.GetGlyphAtlasRec(f, 'h')
 	// layout units a font pixel
