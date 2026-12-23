@@ -526,12 +526,13 @@ func (p *Home) drawCardWords(s *homeSnapshot, i int, r rl.Rectangle,
 	p.Wrapped(s.statuses[i], x, y, size, width, colours.status)
 }
 
-// lineCount is how many lines Wrapped breaks s into at the given width.
-func lineCount(s string, size, width float32) int {
+// lineCount is how many lines Wrapped draws s in at the given width: it
+// is broken in the language shown, as there.
+func (p *Home) lineCount(s string, size, width float32) int {
 	if kit.MeasureText == nil {
 		return 1
 	}
-	return max(1, len(kit.WrapLines(s, size, width)))
+	return max(1, len(kit.WrapLines(p.Tr(s), size, width)))
 }
 
 // The buttons of the home header: the stars and the streak, and the
