@@ -62,13 +62,13 @@ func comesBackInOrder() string {
 	for _, m := range modes {
 		m.start()
 		tones := len(g.schedule)
+		asked := slices.Clone(g.schedule)
 		if tones < 2 {
 			return m.name + ": fewer than two tones to break off"
 		}
 		// the first has sounded, the second not
 		until(g.schedule[0].at)
 		lives := g.blitz.lives
-		asked := slices.Clone(g.schedule)
 		frame(60)
 		if g.answered || g.blitz.lives != lives {
 			return m.name + ": a question broken off ran out"
