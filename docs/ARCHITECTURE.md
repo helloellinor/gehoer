@@ -26,7 +26,8 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice; the baked pictures
                     (assets/baked, made by bake-assets.sh, not in git)
-    external/smufl  the music font standard's metadata (a submodule)
+    external/smufl  the music font standard's metadata (a submodule),
+                    read by a test only
     fastlane/       the store listing for Android
     files*.go       the files built into the program on Android
 
@@ -348,8 +349,11 @@ tools in cmd/ only.
     internal/material      pictures in candy and metal, point by point
     internal/engraver      which glyphs go where on a staff
     internal/renderer      the drawing commands the engraver gives
-    internal/musicfont     the music font and its metadata
-    internal/smufl         glyph names of the music font standard
+    internal/musicfont     the music font, its measures, and the numbers
+                           of the signs the game draws
+    internal/smufl         glyph names of the music font standard; only
+                           musicfont's test uses it, to check the
+                           numbers
     internal/localization  the three languages (lang.go), their word
                            lists and catalog, and the names of notes,
                            keys and intervals in each
