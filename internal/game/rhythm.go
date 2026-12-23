@@ -52,14 +52,3 @@ func (g *Game) updateRhythm() {
 
 // drawRhythm draws the rhythm screen.
 func (g *Game) drawRhythm() { g.rhythmPage.Draw() }
-
-// PreviewRhythm opens a rhythm lesson of stage st at its step: asked,
-// or answered with one stroke out of time. The click stands still.
-func (g *Game) PreviewRhythm(st, step int, answered bool) {
-	for p, prog := range g.Programs {
-		if prog.Kind == drill.KindRhythm && prog.Stage == st {
-			g.startRhythm(p, step, false)
-		}
-	}
-	g.rhythmPage.Preview(st, answered)
-}

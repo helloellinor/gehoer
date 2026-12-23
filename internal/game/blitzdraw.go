@@ -3,15 +3,14 @@ package game
 import (
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
-	"gehoer/internal/material"
-	"gehoer/internal/run"
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// How «Spel» is drawn: the clock, the lives and the level in the title.
-// The board at the end of a run is internal/scoreboard's.
+// How «Spel» is drawn: the clock and the level in the title. The lives are
+// drawn by internal/chips, the board at the end of a run by
+// internal/scoreboard.
 
 // timeLeft is the share of the clock left, and its colour: blue, then
 // yellow, then a beating red.
@@ -42,31 +41,6 @@ func (g *Game) timeLeft(now float64) (float64, rl.Color) {
 
 // drawTimeBar (exercise_mac.go) and drawTimeBand (exercise_touch.go)
 // draw the clock.
-
-// drawHearts draws the lives from (x, cy) to the right; the one just lost
-// swells and fades.
-func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
-	b := g.blitz
-	for i := 0; i < run.MaxLives; i++ {
-		hx := x + r + float32(i)*(2*r+10)
-		switch {
-		case i < b.Lives:
-			f := float32(1)
-			if i == b.Lives-1 && b.Lives > 1 {
-				f = effects.Swell(now-g.juice.gainAt, 0.06)
-			}
-			material.DrawSugarHeart(hx, cy, r*f, look.Wrong, true)
-		case i == b.Lives && now-b.LostAt < 0.5:
-			// the lost one swells and fades over its empty glass
-			material.DrawSugarHeart(hx, cy, r, look.Wrong, false)
-			t := float32((now - b.LostAt) / 0.5)
-			material.DrawSugar(hx, cy, r*(1+0.8*t), material.SugarKey{Colour: look.Wrong, Filled: true, Heart: true}, rl.NewColor(255, 255, 255, uint8(255*(1-t))))
-		default:
-			material.DrawSugarHeart(hx, cy, r, look.Wrong, false)
-		}
-	}
-	return run.MaxLives*(2*r+10) - 10
-}
 
 // levelTitle is how the level's title is drawn now: its size, larger for a
 // moment as a new level is said, and its colour, gold then back to ink.

@@ -206,9 +206,8 @@ func (s *Surface) names(f *Frame) keyNames {
 }
 
 // pressNames presses the names into the keys' tops, in the open
-// picture: the answer's into its key once it is said; with a
-// keyboard, while it is typed, every key's; and on every device the
-// name of a key in colour.
+// picture: the answer's into its key once it is said; every key's while
+// one is to be typed (KeyNames); and the name of a key in colour.
 func (s *Surface) pressNames(f *Frame, ns *keyNames) {
 	stopwatch.Part("piano-labels")
 	if ns.answer.ID == 0 && !f.KeyNames && !ns.lit {
@@ -221,11 +220,7 @@ func (s *Surface) pressNames(f *Frame, ns *keyNames) {
 	for _, k := range OctaveKeys[s.octaves()] {
 		named := ns.answer.ID != 0 && f.Right[k.Pitch]
 		col := f.Colors[k.Pitch]
-		// with a keyboard every key bears its name, to be typed; on
-		// the phone only a key in colour, as the ghost plays it: a
-		// key the finger taps, white as it is, bears none
-		if !named && !(ns.lit && coloured(col)) &&
-			!(f.KeyNames && !look.Touch) {
+		if !named && !f.KeyNames && !(ns.lit && coloured(col)) {
 			continue
 		}
 		d, l := s.depth[k.Pitch], &ns.keys[k.Pitch%12]
@@ -236,7 +231,7 @@ func (s *Surface) pressNames(f *Frame, ns *keyNames) {
 			if k.Black {
 				PressStack(k, ns.capitals, 0, col, d)
 			} else {
-				PressName(k, ns.answer, col, f.In, d)
+				PressName(k, ns.answer, col, d)
 			}
 		case len(l.Capitals) > 0:
 			PressStack(k, l.Capitals, l.Typed, col, d)

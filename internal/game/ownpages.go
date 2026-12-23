@@ -46,18 +46,6 @@ func (g *Game) updateStep() { g.ladderPage.Update() }
 // drawStep draws the tone ladder.
 func (g *Game) drawStep() { g.ladderPage.Draw() }
 
-// PreviewStep opens the ladder, answered, for a screenshot (cmd/preview).
-// Lesson n: 0 in the G clef, 1 in the F clef.
-func (g *Game) PreviewStep(n int) {
-	for p, pr := range g.Programs {
-		if pr.Step {
-			g.startStep(p, n)
-			g.ladderPage.Answer(true)
-			return
-		}
-	}
-}
-
 // startKeySig opens lesson n of program p, faste forteikn
 // (internal/signature).
 func (g *Game) startKeySig(p, n int) {
@@ -71,18 +59,3 @@ func (g *Game) updateKeySig() { g.signaturePage.Update() }
 
 // drawKeySig draws faste forteikn.
 func (g *Game) drawKeySig() { g.signaturePage.Draw() }
-
-// PreviewKeySig opens lesson n, a question that way, answered or not.
-func (g *Game) PreviewKeySig(n int, toSign, answered bool) {
-	for p, pr := range g.Programs {
-		if pr.KeySigs {
-			g.startKeySig(p, n)
-			q := &g.signaturePage.Question
-			q.ToSign = toSign
-			if answered {
-				g.signaturePage.Answer(q.Place, q.Minor)
-			}
-			return
-		}
-	}
-}
