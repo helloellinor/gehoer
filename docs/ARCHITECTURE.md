@@ -453,7 +453,7 @@ tools in cmd/ only.
                            game, above it: the layout tool's panel
                            (panel.go), the app's icon (icon.go), the
                            chips' icons (candyicons.go) and the sheet
-                           of metal looks (metalface.go); used by
+                           of metal faces (metalface.go); used by
                            cmd/layouttool, cmd/icon, cmd/chipicons
 
 ## The browser build
