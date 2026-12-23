@@ -94,6 +94,7 @@ func TestMain(m *testing.M) {
 		kindsMade = makeKinds()             // for TestKinds
 		ownPagesMade = makeOwnPages()       // for TestOwnPages
 		rulesMade = makeRules()             // for TestRulesInGame
+		keyNamesMade = makeKeyNames()       // for TestKeyNames
 		// for TestQuestions
 		questionsMade, questionsFault = makeQuestions()
 	}
