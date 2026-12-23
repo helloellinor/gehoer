@@ -42,6 +42,10 @@ type kindFacts struct {
 	Spacing float32 // from one note to the next; 0 in one column
 	Width   float32 // the staff's length
 
+	// a piano of two octaves begins an octave under middle c, for the
+	// bass of the cadence
+	LowBass bool
+
 	WordTone bool   // the name is said a word to a tone
 	Whole    bool   // room is made for the name said whole
 	Keys     string // the keys on the answer buttons, "-" for none
@@ -76,11 +80,12 @@ var (
 		Keys: "1 2 3 4", KeyNames: true, Compared: true}
 	aDegree = kindFacts{Gap: 0.55, Length: 3.4, Roots: 6,
 		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
-		Keys: keysSeven, After: 4, WayHome: true, Compared: true}
+		Keys: keysSeven, After: 4, WayHome: true, Compared: true,
+		LowBass: true}
 	aCircle = kindFacts{Circle: true, Gap: 0.55, Length: 6.25, Roots: 6,
 		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
 		// the discs have no room for a key's name (placeCircle)
-		Keys: "- - - - - -", After: 4, Compared: true}
+		Keys: "- - - - - -", After: 4, Compared: true, LowBass: true}
 )
 
 // but is f with something changed.
@@ -278,6 +283,11 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 	notes, firstX, _ := g.notesFrom(0)
 	f.FirstX, f.Spacing = firstX, notes[1].x-notes[0].x
+
+	f.LowBass = r.want.LowBass // a piano of one octave has no room
+	if keys := g.pianoRange(); keys.Hi-keys.Lo > 12 {
+		f.LowBass = keys.Lo == 48
+	}
 
 	var keys []string
 	for _, b := range g.buttons {
