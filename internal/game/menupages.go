@@ -69,11 +69,6 @@ func (f menuFrame) NewerBusy() bool {
 // drawHome draws the home screen.
 func (g *Game) drawHome() { g.homePage.Draw() }
 
-// PreviewHome goes back to the home screen.
-func (g *Game) PreviewHome() {
-	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
-}
-
 // updateNewer fetches the newer version when its button is pressed, and
 // tells whether it was.
 func (g *Game) updateNewer() bool {
@@ -95,12 +90,6 @@ func (g *Game) openStats() {
 
 // drawStats draws the statistics.
 func (g *Game) drawStats() { g.statsPage.Draw() }
-
-// PreviewStats fills the log with made-up answers and opens the page.
-func (g *Game) PreviewStats() {
-	g.statsPage.Preview()
-	g.Screen = commons.ScreenStats
-}
 
 // drawCollectionPage draws the collection of medals.
 func (g *Game) drawCollectionPage() { g.collectionPage.Draw() }
@@ -129,9 +118,6 @@ func (g *Game) updateSettings() {
 // package-mac.sh); "" where it is not, and then not shown. The settings
 // page shows it (wire hands it over).
 var Version string
-
-// PreviewSettings opens the settings page.
-func (g *Game) PreviewSettings() { g.Screen = commons.ScreenSettings }
 
 // updateScroll keeps the list of the open menu page where it was
 // scrolled to: a program's lessons, or the settings.
