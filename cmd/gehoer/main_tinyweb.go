@@ -108,5 +108,6 @@ func gehoer_start() {
 	p := prepare()
 	rl.InitWindow(1200, 800, "Gehør")
 	g = game.New(p)
-	g.Run() // keeps the frame; the page calls it (internal/game/loop_tinyweb.go)
+	// keeps the frame; the page calls it (internal/game/loop_tinyweb.go)
+	g.Run()
 }
