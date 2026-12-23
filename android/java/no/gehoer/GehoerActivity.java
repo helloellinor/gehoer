@@ -45,6 +45,33 @@ public class GehoerActivity extends NativeActivity {
     }
 
     /*
+     * Leaving. The game can start only once in a process: raylib's loop
+     * does not end when the activity is destroyed. It waits for an event
+     * that never comes, the main thread waits for the loop in
+     * super.onDestroy, and the next start stood on a blank screen.
+     *
+     * So the activity is kept as long as it can be. Opened from the home
+     * screen it always was, for there Android itself only puts it behind.
+     * Opened in another way (the reminder's notification, "Open" in the
+     * installer), a back from home finishes it, by finishAfterTransition.
+     */
+    @Override
+    public void finishAfterTransition() {
+        if (!moveTaskToBack(true)) super.finishAfterTransition();
+    }
+
+    /**
+     * Destroyed all the same: the process goes with the activity, and the
+     * next start gets a new one. What is saved is whole, for a file is
+     * written beside the old and then renamed (internal/files/saved.go).
+     */
+    @Override
+    protected void onDestroy() {
+        android.os.Process.killProcess(android.os.Process.myPid());
+        super.onDestroy(); // not reached: it would wait for ever
+    }
+
+    /*
      * The theme. The activity keeps running when the phone turns dark or
      * light (uiMode in the manifest's configChanges), and is told here.
      */
