@@ -7,6 +7,7 @@ import (
 	"os"
 	"unsafe"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -71,7 +72,7 @@ func metalImage(mask image.Image, m MetalParams) *image.NRGBA {
 // litField lights the field f as metal m, and reads the picture back.
 func litField(f *MetalField, m MetalParams) *image.NRGBA {
 	// the field as a texture, each sample read as it is
-	field := look.PixelTexture(f.Fw, f.Fh, unsafe.Slice(
+	field := bake.PixelTexture(f.Fw, f.Fh, unsafe.Slice(
 		(*color.RGBA)(unsafe.Pointer(&f.Pix[0])), f.Fw*f.Fh))
 	defer rl.UnloadTexture(field)
 	rl.SetTextureFilter(field, rl.FilterPoint)

@@ -7,7 +7,6 @@ import (
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 	"math"
 	"slices"
@@ -100,7 +99,7 @@ type staffNote struct {
 	t      gamut.Tone
 	x      float32 // the left edge of the head
 	shift  float32 // how much further left its accidental stands
-	color  renderer.Color
+	color  rl.Color
 	first  bool    // the first tone, always shown, in black
 	hidden bool    // not to be shown yet
 	col    int     // which column it stands in, in the order played
@@ -126,7 +125,7 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 	if g.revealed() && g.chosen >= 0 && g.chosen != g.q.choice {
 		wrong = g.inOrder(g.shapeTones(g.chosen))
 	}
-	note := func(t gamut.Tone, i int, c renderer.Color) staffNote {
+	note := func(t gamut.Tone, i int, c rl.Color) staffNote {
 		hide := i > 0 && !g.revealed() && !g.shown()
 		n := staffNote{t: t, color: c, first: i == 0, hidden: hide}
 		if n.first {
@@ -203,7 +202,8 @@ func (g *Game) staffNotes(firstX, spacing, headWidth float32) []staffNote {
 			// in the gold of the key that plays it: lighter for a tone
 			// above the keys, darker for one below
 			k := g.keyGold(w.t.Midi)
-			c := renderer.Color{R: k.R, G: k.G, B: k.B, A: uint8(255 * w.alpha)}
+			c := rl.Color{R: k.R, G: k.G, B: k.B,
+				A: uint8(255 * w.alpha)}
 			n := staffNote{t: w.t, color: c, col: 1, way: w.glow, isWay: true}
 			// drawn first, under the notes of the answer: red and green on top
 			out = append(setColumn([]staffNote{n}, wayX, headWidth), out...)

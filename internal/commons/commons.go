@@ -13,6 +13,8 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/kit"
 	"gehoer/internal/voice"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // State is what every screen shares: the kit, what is saved, and where
@@ -44,6 +46,13 @@ type State struct {
 	// AtPerformance tells whether the Yting home is open, with
 	// Samling and Tal as cards.
 	AtPerformance bool
+
+	// Cutout is the phone's camera hole (CanvasNow); nil is none.
+	Cutout func() [4]float32
+	// Esc is where the Mac's small back button stands, under the title;
+	// empty on a screen without one. The game sets it for each frame,
+	// before it is drawn.
+	Esc rl.Rectangle
 
 	// Voice is the voice that reads out the big moments.
 	Voice voice.Voice

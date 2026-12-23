@@ -2,6 +2,7 @@ package material
 
 import (
 	"fmt"
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 	"image"
 	"image/color"
@@ -34,14 +35,16 @@ var metalDeep = func() float64 {
 	return envFloat("GEHOER_PROPOSAL_DEPTH", 1.35)
 }()
 
-func init() { look.BakeMark = metalMark }
-
-// metalMark names the metal's measures now, for the baked pictures.
-func metalMark() string {
+// MarkMetal is the name a picture is baked under: name, and after it the
+// metal's measures now. A picture baked with other measures is not this
+// one, so a change of metal makes the old files stale (Sak 163). Every
+// name given to package bake goes through here, the candy's and the
+// buttons' too: without the mark a picture's baked file is not found.
+func MarkMetal(name string) string {
 	// "g": pute's metals at bronze's value, the text follows them, the
 	// chips 10 % glossier
-	return fmt.Sprintf("m%.0fg.%.0f.%.0f", satinRoughness*100, metalDeep*10,
-		embossTone*100)
+	return fmt.Sprintf("%s-m%.0fg.%.0f.%.0f", name, satinRoughness*100,
+		metalDeep*10, embossTone*100)
 }
 
 // SatinMetal is the satin metal named name, over × over samples a pixel.
@@ -163,7 +166,7 @@ func satinFace(key faceKey) rl.Texture2D {
 		e = 3
 		name += "-flat"
 	}
-	px := look.BakedLater(name, w, h, func() []color.RGBA {
+	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
 		// a clear pixel all round: the edge is measured from what
 		// is clear
 		p := e + 1
@@ -190,9 +193,9 @@ func satinFace(key faceKey) rl.Texture2D {
 		return px
 	})
 	if px == nil {
-		return rl.Texture2D{} // not done yet (bakedLater)
+		return rl.Texture2D{} // not done yet (bake.Later)
 	}
-	t := look.PixelTexture(w, h, px)
+	t := bake.PixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	return t
 }
@@ -254,12 +257,12 @@ func satinSugar(key SugarKey) rl.Texture2D {
 	const n = sugarPx
 	name := look.Fingerprint(14695981039346656037)
 	name.Text(key.bakeName())
-	px := look.BakedLater(fmt.Sprintf("metalcandy-%x", uint64(name)), n, n,
-		func() []color.RGBA { return satinSugarPixels(key) })
+	px := bake.Later(MarkMetal(fmt.Sprintf("metalcandy-%x", uint64(name))),
+		n, n, func() []color.RGBA { return satinSugarPixels(key) })
 	if px == nil {
-		return rl.Texture2D{} // not done yet (bakedLater)
+		return rl.Texture2D{} // not done yet (bake.Later)
 	}
-	t := look.PixelTexture(n, n, px)
+	t := bake.PixelTexture(n, n, px)
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
 	return t

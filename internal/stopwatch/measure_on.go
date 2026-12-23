@@ -1,6 +1,6 @@
 //go:build measure
 
-package look
+package stopwatch
 
 import (
 	"time"
