@@ -62,7 +62,7 @@ func RenderIcon(g *game.Game, path string) {
 			line := rl.NewRectangle(pad, y-thick/2, S-2*pad, thick)
 			rl.ImageDrawRectangleRec(img, line, rl.White)
 		}
-	}), S, S, float64(space)*0.35, smooth, look.Ink)
+	}), S, S, smooth, look.Ink)
 
 	// the clef: SMuFL's em is four staff spaces; raylib's size is the line
 	// height, 4.024 em (as in GehorParts), drawn a little bold as in the
@@ -81,7 +81,7 @@ func RenderIcon(g *game.Game, path string) {
 			at := rl.NewVector2(x+d, gLine-fs/2)
 			kit.PaintGlyphs(img, cf, []rune{0xE050}, at, fs)
 		}
-	}), S, S, float64(space)*0.35, smooth, look.Ink)
+	}), S, S, smooth, look.Ink)
 
 	// paper in the rounded square, the staff on it, the clef over that
 	paper := look.Background

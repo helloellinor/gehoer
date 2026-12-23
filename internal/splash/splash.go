@@ -168,8 +168,9 @@ func (l *Screen) glyph(img *rl.Image, r rune, x, y float32) {
 		fs)
 }
 
-// puff paints a part and blows it up like the name (kit.PuffPixels), in a
-// goroutine, as the web page does it in a worker of its own.
+// puff paints a part and puffs it up in metal like the name
+// (material.MetalPixels), in a goroutine, as the web page does it in a
+// worker of its own.
 func (l *Screen) puff(paint func(img *rl.Image), depth float64,
 	smooth int) chan []color.RGBA {
 	done := make(chan []color.RGBA, 1)

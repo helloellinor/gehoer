@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"image/color"
 	"math"
-	"math/rand"
+	"os"
 	"os/exec"
 	"slices"
 	"testing"
@@ -27,7 +27,7 @@ func ring() []float64 {
 
 // puffedRing is the ring puffed up in ink.
 func puffedRing(ink rl.Color) []color.RGBA {
-	return PuffPixels(ring(), ringSize, ringSize, 7, 1, ink)
+	return PuffPixels(ring(), ringSize, ringSize, 1, ink)
 }
 
 // coverOf is a w × h picture's cover, by at, which is given how far each
@@ -135,117 +135,6 @@ func TestBoxBlur(t *testing.T) {
 	}
 }
 
-// inkShape is a picture to puff up.
-type inkShape struct {
-	name  string
-	w, h  int
-	cover []float64
-}
-
-// inkShapes are ink of many kinds in pictures of many sizes: on both
-// sides of 48, where balloon begins from a coarser grid, odd and even,
-// narrow and wide, and with ink out to the edge.
-func inkShapes() (all []inkShape) {
-	noise := rand.New(rand.NewSource(1))
-	kinds := []struct {
-		name string
-		at   func(x, y, size float64) float64
-	}{
-		{"nothing", func(x, y, size float64) float64 { return 0 }},
-		{"all ink", func(x, y, size float64) float64 { return 1 }},
-		{"a disc", func(x, y, size float64) float64 {
-			return 0.4*size - math.Hypot(x, y)
-		}},
-		{"a ring", func(x, y, size float64) float64 {
-			d := math.Hypot(x, y) - 0.33*size
-			return 0.1*size - math.Abs(d)
-		}},
-		{"a staff", func(x, y, size float64) float64 {
-			d := math.Mod(math.Abs(y), 9) - 4
-			return 1.2 - math.Abs(d)
-		}},
-		{"noise", func(x, y, size float64) float64 {
-			return noise.Float64() * 1.6
-		}},
-	}
-	for _, size := range [][2]int{
-		{1, 1}, {7, 5}, {48, 48}, {49, 49}, {48, 130}, {130, 48},
-		{97, 50}, {128, 128}, {211, 163},
-	} {
-		w, h := size[0], size[1]
-		for _, k := range kinds {
-			at := func(x, y float64) float64 {
-				return k.at(x, y, float64(min(w, h)))
-			}
-			all = append(all,
-				inkShape{k.name, w, h, coverOf(w, h, at)})
-		}
-	}
-	return all
-}
-
-// The two ways of working out a balloon give the same numbers, to the
-// last digit.
-func TestBalloonsAreEqual(t *testing.T) {
-	for _, s := range inkShapes() {
-		mask := make([]bool, len(s.cover))
-		for i, c := range s.cover {
-			mask[i] = c >= 0.5
-		}
-		ours := balloon(mask, s.w, s.h)
-		kits := balloonOfKit(mask, s.w, s.h)
-		if !slices.Equal(ours, kits) {
-			t.Errorf("%s, %d × %d: up to %g apart",
-				s.name, s.w, s.h, apart(ours, kits))
-		}
-	}
-}
-
-// The two blurs sum in different orders, so they may differ in the last
-// digits. No pixel may show it.
-func TestBlursLookEqual(t *testing.T) {
-	for _, s := range inkShapes() {
-		for _, r := range []int{1, 4} {
-			compareBlurs(t, s, r)
-		}
-	}
-}
-
-// compareBlurs puffs s up with each blur at radius r, and compares.
-func compareBlurs(t *testing.T, s inkShape, r int) {
-	t.Helper()
-	w, h := s.w, s.h
-	height := puffHeight(s.cover, w, h, balloon)
-	kits := blurOfKit(blurOfKit(height, w, h, r), w, h, r)
-	ours := boxBlur(boxBlur(height, w, h, r), w, h, r)
-	if d := apart(ours, kits); d > 1e-9 {
-		t.Errorf("%s, %d × %d, radius %d: heights %g apart",
-			s.name, w, h, r, d)
-	}
-	for _, g := range goldenPuffs {
-		a := litInk(s.cover, ours, w, h, g.ink)
-		b := litInk(s.cover, kits, w, h, g.ink)
-		n := 0
-		for i := range a {
-			if a[i] != b[i] {
-				n++
-			}
-		}
-		if n > 0 {
-			t.Errorf("%s, %d × %d, radius %d, %s: %d pixels differ",
-				s.name, w, h, r, g.name, n)
-		}
-	}
-}
-
-// apart is the most two rows of numbers differ in one place.
-func apart(a, b []float64) (most float64) {
-	for i := range a {
-		most = max(most, math.Abs(a[i]-b[i]))
-	}
-	return most
-}
-
 // runWorker is JavaScript that runs the web page's worker once: it reads
 // the worker's path and what to post to it, and writes the pixels.
 const runWorker = `
@@ -260,6 +149,9 @@ onmessage({ data: job });
 func webPuff(t *testing.T, job map[string]any) []byte {
 	t.Helper()
 	node, err := exec.LookPath("node")
+	if err != nil && os.Getenv("CI") != "" {
+		t.Fatal(err) // skipped there, it would prove nothing
+	}
 	if err != nil {
 		t.Skip("no node to run the web page's code with")
 	}
@@ -303,7 +195,7 @@ func TestWebPuffsAlike(t *testing.T) {
 			if len(web) != 4*w*h {
 				t.Fatalf("%d bytes, want %d", len(web), 4*w*h)
 			}
-			px := PuffPixels(cover, w, h, 7, smooth, c.ink)
+			px := PuffPixels(cover, w, h, smooth, c.ink)
 			most := 0
 			for i, p := range px {
 				if p.A == 0 { // no ink: nothing is seen

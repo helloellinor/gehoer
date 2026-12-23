@@ -10,10 +10,9 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The puffy name: the clef and the letters painted into one image, blown
-// up like the sugar from the edge of every stroke, and lit by the same
-// light from the top left. In black it becomes glossy, like liquorice:
-// every stroke gets its own shine along its lit side.
+// The puffy name: the clef and the letters painted into one image and
+// rounded off from the edge of every stroke, in satin metal
+// (material.MetalPixels).
 
 // puffed is a picture painted once and kept, and where it is drawn.
 type puffed struct {
