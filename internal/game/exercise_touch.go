@@ -221,7 +221,7 @@ func (g *Game) drawEditButton() {
 	b := g.editButton()
 	fill, ink := look.KeyFill, look.Ink
 	if g.editing {
-		fill, ink = look.Blue, look.White
+		fill, ink = look.Blue, look.OnBlue
 	}
 	down := control.Held(b)
 	material.DrawPuffy(b.Rect, b.Corners, fill, down)
