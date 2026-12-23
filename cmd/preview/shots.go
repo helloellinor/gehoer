@@ -112,6 +112,10 @@ var shots = []shot{
 
 	// a session whose cards left are counted in the status row
 	{"vekeprove", (*game.Game).PreviewWeeklyTest},
+
+	{"kant-rett", func(g *game.Game) { g.PreviewPointedKey(true) }},
+	{"kant-feil", func(g *game.Game) { g.PreviewPointedKey(false) }},
+	{"kant-gull", (*game.Game).PreviewPointedStar},
 }
 
 // lowShots are taken last, on each of the lowScreens: home, where the
