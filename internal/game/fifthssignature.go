@@ -1,9 +1,7 @@
 package game
 
 import (
-	"gehoer/internal/commons"
 	"gehoer/internal/gamut"
-	"gehoer/internal/look"
 	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -39,45 +37,4 @@ func (g *Game) drawSignature(buf *notation.CommandBuffer,
 	}
 	sign, at := gamut.KeySignature(gamut.Signs(place))
 	g.Engraver.Signature(buf, sign, at, down, x, staffY, ink)
-}
-
-// PreviewCircleList opens the circle's lesson list.
-func (g *Game) PreviewCircleList() {
-	for p, prog := range g.Programs {
-		if prog.Circle {
-			g.program = p
-		}
-	}
-	for i, gr := range g.Groups {
-		if gr.Circle {
-			g.Group = i
-		}
-	}
-	g.Screen = commons.ScreenProgram
-}
-
-// PreviewCircleCompare opens a wrong answer on the circle while the
-// difference is played: part 0 your key sounds, part 1 the right one.
-func (g *Game) PreviewCircleCompare(part int) {
-	g.PreviewCircle(true)
-	g.startCompare()
-	now := look.Seconds()
-	g.compare[0].At, g.compare[1].At = now-1, now+10
-	if part == 1 {
-		g.compare[0].At, g.compare[1].At = now-20, now-1
-	}
-	g.compareEnd = now + 20
-}
-
-// PreviewCircleSigns opens the first circle lesson that is read.
-func (g *Game) PreviewCircleSigns() {
-	for p, prog := range g.Programs {
-		for n := range prog.Lessons {
-			if prog.Circle && prog.Signs[n] {
-				g.startLesson(p, n)
-				g.unlockAt = 0
-				return
-			}
-		}
-	}
 }

@@ -8,13 +8,6 @@ import (
 	"gehoer/internal/run"
 )
 
-// PreviewProgram opens the lesson list of the first program.
-func (g *Game) PreviewProgram() {
-	g.program, g.Group = 0, 0
-	g.lessonListPage.Preview(g.program)
-	g.Screen = commons.ScreenProgram
-}
-
 // setKind says what kind of question is asked from now on, and finds what
 // is so for it (quiz.Traits). It is done once, as a lesson, a card or a
 // run begins; while the question stands, everything only reads g.traits.
@@ -227,33 +220,4 @@ func (g *Game) hasNextLesson() bool {
 // repetition can start.
 func (g *core) reviewReady() bool {
 	return g.Cards.DueCount(drill.Now()) > 0 || g.weeklyTestDue()
-}
-
-// PreviewReview opens a gjentaking session with two cards answered.
-func (g *Game) PreviewReview() {
-	// this week's Vekeprøve taken: the cards, not the test
-	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
-	g.startReview()
-	g.unlockAt = 0
-	g.answer(g.q.Choice)
-	g.next()
-	g.unlockAt = 0
-	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
-}
-
-// PreviewReviewDone plays the session to its end, mostly right, and shows
-// its score board once it has counted.
-func (g *Game) PreviewReviewDone() {
-	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
-	g.startReview()
-	for i := 0; g.Screen == commons.ScreenExercise; i++ {
-		g.unlockAt = 0
-		c := g.q.Choice
-		if i == 3 {
-			c = (c + 1) % len(g.lesson.Choices)
-		}
-		g.answer(c)
-		g.next()
-	}
-	g.board.Skip(3)
 }
