@@ -146,7 +146,7 @@ func (g *Game) timeLimit() float64 {
 			f = q
 		}
 	}
-	return max(quickLeast, (7-0.2*float64(g.blitz.level))/diff*f)
+	return max(quickLeast, (7-0.3*float64(g.blitz.level))/diff*f)
 }
 
 // quickAfter is an interval's clock after an answer to it, as a share of
@@ -175,7 +175,7 @@ func (g *Game) pace() float64 {
 	if g.mode != modeBlitz {
 		return 1
 	}
-	return max(0.5, 1-0.05*float64(g.blitz.level))
+	return max(0.5, 1-0.06*float64(g.blitz.level))
 }
 
 // startBlitz begins a new run of the game.
