@@ -14,7 +14,7 @@ const (
 	LeadGold           // «Gull!»: the combo has just reached gold
 	LeadElectric       // «Du er elektrisk!»
 	LeadFive           // luck ×5, «Rått!»
-	LeadTriple         // luck ×3, «Knallbra!»
+	LeadTriple         // luck ×3, «Knallbra!» or «Trippel!»
 	LeadDouble         // luck ×2, «Flott!»
 	LeadRhyme          // a word rhyming with the name
 	LeadChase          // «Rekordjakt»: the record is near
@@ -57,6 +57,18 @@ type Moment struct {
 	// «Du er elektrisk!» has been said in this run: once a run
 	ElectricSaid bool
 	Rhyme        bool // a rhyme on the name may be said
+	// how many times luck ×3 has led the praise before (TripleWord)
+	Tripled int
+}
+
+// TripleWord is what is said of luck ×3: «Knallbra!» and «Trippel!» in
+// turn (the user, 2026-12-23). In turn and not by chance: the next word
+// is then always the other one, and no number is drawn for it.
+func (m Moment) TripleWord() string {
+	if m.Tripled%2 == 1 {
+		return "Trippel!"
+	}
+	return Triple.Word()
 }
 
 // PickLead is the first lead in LeadOrder that holds; LeadNone if none
