@@ -214,7 +214,7 @@ func (g *Game) gradeCard(card drill.Card, correct bool, rating fsrs.Rating) {
 		// day's first answer only
 		g.Cards.ReviewOnce(card.ID(), rating)
 	case g.mode == modeReview:
-		g.nextDue = g.Cards.Review(card.ID(), rating)
+		g.Cards.Review(card.ID(), rating)
 	case practiceGrades && g.mode != modeListen:
 		g.Cards.ReviewOnce(card.ID(), rating)
 	}

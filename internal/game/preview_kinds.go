@@ -53,7 +53,6 @@ func (g *Game) PreviewBonus() {
 // PreviewWrongKey plays a wrong key in the bonus round.
 func (g *Game) PreviewWrongKey() {
 	g.pianoTap((g.hiddenTone().Midi+1)%12, look.Seconds())
-	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
 }
 
 // PreviewFreeEdit opens free practice editing which answers are in it, one

@@ -30,6 +30,14 @@ func (g *Game) shift() int {
 	return 0
 }
 
+// silent reports whether the notes are read in silence: they are shown and
+// nothing sounds until the answer (intervallbestemmelse).
+func (g *Game) silent() bool { return g.traits.Silent }
+
+// shown reports whether the notes may be written before the answer: the
+// read (augmented/diminished) lessons, and the silent programs.
+func (g *Game) shown() bool { return g.lesson.Written() || g.silent() }
+
 func (g *Game) shapeOf(choice int) drill.Shape {
 	return drill.Shapes[g.kind][g.lesson.Choices[choice]]
 }
@@ -113,7 +121,6 @@ func (g *Game) forget() {
 	g.juice.advanceAt = 0
 	// names still to come from the last comparison belong to it
 	g.Voice.CancelTimed()
-	g.blitz.TimedOut = false
 }
 
 // sound sounds the question, or shows it when it is read, and sets when

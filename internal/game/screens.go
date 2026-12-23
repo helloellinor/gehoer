@@ -3,6 +3,8 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
 	"gehoer/internal/menus"
 )
 
@@ -109,6 +111,14 @@ func (g *Game) openHomeCard(i int) {
 	}
 }
 
+// openGroup opens home group p: its own home, with a card for each
+// program and one for free practice, the same on every page.
+func (g *Game) openGroup(p int) {
+	g.Group = p
+	g.program = g.Groups[p].Programs[0]
+	g.HomeGroup = p
+}
+
 // updateProgram is the list of a program's lessons.
 func (g *Game) updateProgram() {
 	if g.backPressed() {
@@ -134,6 +144,33 @@ func (g *Game) updateReviewDone() {
 		return
 	}
 	g.leaveOnBack()
+}
+
+// drawReviewDone draws it: the board, or when nothing was asked, when the
+// next card is due.
+func (g *Game) drawReviewDone() {
+	if g.board.Played() {
+		g.drawBoard()
+		return
+	}
+	if look.Touch {
+		back := g.BackButton()
+		back.OnPanel = false // here it lies on the page itself
+		control.Draw(g, back, look.ButtonFill, look.Ink, true)
+	}
+	mid := look.ScreenWidth / 2
+	if g.Cards.Count() == 0 {
+		g.TextCentered("Ingen kort enno", mid, 280, 40, look.Ink)
+		g.TextCentered("Kvart intervall, kvar akkord og kvar skala "+
+			"du møter i ein leksjon, blir eit kort her.",
+			mid, 350, 22, look.Muted)
+		return
+	}
+	g.TextCentered("Ferdig for no", mid, 260, 40, look.Ink)
+	if soonest, ok := g.Cards.Soonest(); ok {
+		g.TextCentered("Neste kort er klart "+drill.InWords(soonest)+
+			".", mid, 380, 22, look.Muted)
+	}
 }
 
 // leaveOnBack is a screen with nothing to press but the way home.
