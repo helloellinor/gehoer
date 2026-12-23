@@ -135,7 +135,8 @@ func rhythmTolerance(onsets []float64, scale float64) float64 {
 	return tol
 }
 
-// judgeRhythm compares the strokes with the bar, both on the click.
+// judgeRhythm compares the strokes with the bar, both on the click. Every
+// answer comes here, and once: a bar heard again is done already.
 func (p *Page) judgeRhythm() {
 	r := &p.round
 	r.state = rhythmDone
@@ -159,6 +160,7 @@ func (p *Page) judgeRhythm() {
 	} else {
 		p.Click.Play()
 	}
+	p.Frame.Counted(r.good)
 }
 
 // cardRhythm keeps the bar as a card: in a lesson it is met, in

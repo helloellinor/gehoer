@@ -43,8 +43,8 @@ package main
 // clocks take turns at those alone, a night may seem to be missed.
 //
 // One thing is forgotten, by the game as here: a run older than the one
-// that broke last, if its days are not in the log either (key
-// signatures, whole and half steps, and repaired days are not). Three
+// that broke last, if its days are not in the log either (key signatures,
+// whole and half steps, rhythm, and repaired days are not). Three
 // devices that each fill in gaps between such runs may then get a
 // shorter streak in one order than in another.
 

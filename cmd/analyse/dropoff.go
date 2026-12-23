@@ -13,6 +13,11 @@ package main
 // this can tell how far a session came, and never who it was: a page
 // opened again, or loaded anew, is a new session. Who comes back is
 // seen in the list of players.
+//
+// Since 2026-12-23 (commit b888f21) a rhythm answered is an answer like the
+// others. Before that a session that played rhythm alone gave none. So from
+// the first version published after it, more sessions answer (Answered),
+// and more streaks go on (the list of players), without more pupils.
 
 import (
 	"fmt"

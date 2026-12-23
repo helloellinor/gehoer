@@ -24,7 +24,10 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/rhythm"
 	"gehoer/internal/run"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // kindFacts is what one kind of question does.
@@ -401,6 +404,7 @@ func makeKinds() (wrong []string) {
 	wrong = append(wrong, replays(tr)...)
 	wrong = append(wrong, rhythmAfterCircle(tr)...)
 	wrong = append(wrong, rhythmCardCounted(tr)...)
+	wrong = append(wrong, rhythmCounts(tr)...)
 	return append(wrong, pencilPutOut(tr)...)
 }
 
@@ -430,6 +434,94 @@ func rhythmCardCounted(tr *tracer) (wrong []string) {
 			"%s: screen %v, a board %v, %d/%d right; want 1/1",
 			tr.name, g.Screen, g.board.Played(), r.Right, r.Total))
 	}
+	return wrong
+}
+
+// heldKeys is what the rhythm page asks of the game round it, with a key
+// that the test hits.
+type heldKeys struct {
+	rhythm.Frame
+	key int32
+}
+
+func (f *heldKeys) KeyHit(k int32) bool { return k == f.key }
+
+// rhythmCounts checks that rhythm counts towards the day: a card in
+// gjentaking counts once, and a day of nothing but rhythm reaches the goal,
+// is told so, and keeps the streak.
+func rhythmCounts(tr *tracer) (wrong []string) {
+	g := tr.g
+	wrongf := func(format string, args ...any) {
+		wrong = append(wrong,
+			tr.name+": "+fmt.Sprintf(format, args...))
+	}
+	keys := &heldKeys{Frame: g.rhythmPage.Frame}
+	g.rhythmPage.Frame = keys
+	defer func() { g.rhythmPage.Frame = keys.Frame }()
+	hit := func(key int32) {
+		keys.key = key
+		g.updateRhythm()
+		keys.key = 0
+	}
+	card := drill.RhythmCard{Task: drill.TaskRead, Bars: [2][]int{
+		{drill.CellTa, drill.CellTaka, drill.CellTa, drill.CellTa}}}
+	id := drill.RhythmCardID(card)
+	beat := 60 / drill.RhythmStages[0].Bpm
+	// ask has start ask the card, and reads and strikes it in time: its
+	// bar begins with the click, 0.4 seconds after it was asked
+	ask := func(start func()) {
+		// nothing is left of what was said and shown before
+		g.Voice.Hush()
+		g.stage.Clear()
+		tr.now += 10
+		g.Screen = commons.ScreenHome
+		start()
+		begins := tr.now + 0.4
+		tr.now = begins - 0.1
+		hit(0)
+		for _, onset := range drill.BarOnsets(card.Bars[0]) {
+			tr.now = begins + onset*beat
+			hit(rl.KeySpace)
+		}
+		tr.now = begins + 6*beat
+		hit(0) // judged
+	}
+
+	tr.name = "a rhythm card counts"
+	tr.fresh()
+	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
+	clear(g.Cards.Cards)
+	g.Cards.IntroduceID(id)
+	ask(g.startReview)
+	hit(rl.KeyEnter)
+	if g.Screen != commons.ScreenReviewDone || g.right != 1 {
+		wrongf("screen %v, %d right; want the board, and 1", g.Screen,
+			g.right)
+	}
+	if got := g.Progress.GoalDone - drill.HeadStart; got != 1 {
+		wrongf("counted %d times, want once", got)
+	}
+
+	tr.name = "a day of rhythm"
+	tr.fresh()
+	p := g.Progress
+	p.StreakDays = 4
+	p.StreakLast = drill.Now().AddDate(0, 0, -1).Format(time.DateOnly)
+	g.Cards.IntroduceID(id)
+	for range dailyGoal - drill.HeadStart {
+		ask(func() { g.askRhythmCard(id, card) })
+	}
+	if p.GoalDone != dailyGoal || p.StreakDays != 5 ||
+		p.StreakLast != drill.Today() {
+		wrongf("%d of %d done, %d days, last on %s; want the goal, "+
+			"and 5 days with today", p.GoalDone, dailyGoal,
+			p.StreakDays, p.StreakLast)
+	}
+	said := spokenLines(g, tr.now)
+	if len(said) != 1 || !shownOf(g, "Dagens mål!")[said[0].key] {
+		wrongf("said %v, want that the day's goal is reached", said)
+	}
+	g.Voice.Hush()
 	return wrong
 }
 
