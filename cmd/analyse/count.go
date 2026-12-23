@@ -2,7 +2,10 @@ package main
 
 // The few ways of counting that every section uses.
 
-import "sort"
+import (
+	"sort"
+	"time"
+)
 
 // share is how many were right of how many.
 type share struct{ Right, All int }
@@ -94,6 +97,18 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// daysBetween is how many days there are between two dates (YYYY-MM-DD),
+// none for a day and the next. It is 0 when there is no first date.
+func daysBetween(first, second string) int {
+	from, err1 := time.Parse(time.DateOnly, first)
+	to, err2 := time.Parse(time.DateOnly, second)
+	if err1 != nil || err2 != nil {
+		return 0
+	}
+	// both in UTC, where every day has 24 hours
+	return max(0, int(to.Sub(from).Hours()/24)-1)
 }
 
 // median is the one in the middle when all stand in order (of two in the

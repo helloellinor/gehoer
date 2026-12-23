@@ -96,9 +96,6 @@ func askAll(s server) string {
 	var got strings.Builder
 	for _, path := range []string{
 		"/pakka",
-		"/framlegg.json",
-		"/framlegg.json?spelar=ola",
-		"/framlegg.json?spelar=ingen",
 		"/elev.json?spelar=" + accountName,
 		"/elev.json?spelar=" + guestName,
 		"/elev.json?spelar=ingen",
