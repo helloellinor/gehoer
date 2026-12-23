@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 )
@@ -392,7 +393,33 @@ func makeKinds() (wrong []string) {
 			}
 		}
 	}
-	return append(wrong, replays(tr)...)
+	wrong = append(wrong, replays(tr)...)
+	return append(wrong, rhythmAfterCircle(tr)...)
+}
+
+// rhythmAfterCircle checks that a rhythm lesson opened after one on the
+// circle of fifths leaves the circle behind. What is flashed over it, as
+// the day's goal reached, stands where the exercise's staff is, and the
+// phone lays that out in another way beside a circle.
+func rhythmAfterCircle(tr *tracer) (wrong []string) {
+	g := tr.g
+	tr.name = "rhythm after the circle"
+	tr.fresh()
+	lesson("kvintsirkel", 8)(tr)
+	if !g.circle() {
+		wrong = append(wrong, tr.name+": the circle never came")
+	}
+	for p := range g.Programs {
+		if g.rhythmAt(p) {
+			g.startLesson(p, 0)
+			break
+		}
+	}
+	if g.Screen != commons.ScreenRhythm || g.circle() {
+		wrong = append(wrong, fmt.Sprintf("%s: screen %v, circle %v",
+			tr.name, g.Screen, g.circle()))
+	}
+	return wrong
 }
 
 // replays checks when «Spel om att» is open, and that it counts. What is
