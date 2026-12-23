@@ -47,6 +47,7 @@ func SetTheme(d bool) {
 		// dark enough for small text on a card, whose face is drawn
 		// darker than ButtonFill (TestMutedText)
 		Muted = rl.NewColor(54, 53, 50, 255)
+		SoftInk = Muted
 		Faint = rl.NewColor(190, 187, 180, 255)
 		ButtonFill = rl.NewColor(235, 231, 222, 255)
 		HoverFill = rl.NewColor(222, 216, 203, 255)
@@ -65,7 +66,10 @@ func SetTheme(d bool) {
 		// the name and what is filled with ink: the warm grey of the web
 		// page's loading picture in the dark (web/index.html, loading.js)
 		InkFill = rl.NewColor(152, 148, 140, 255)
-		Muted = rl.NewColor(152, 148, 140, 255)
+		// pale enough for small text on a card with the pointer on it,
+		// the lightest it stands on (TestMutedText)
+		Muted = rl.NewColor(196, 191, 182, 255)
+		SoftInk = InkFill
 		Faint = rl.NewColor(92, 89, 84, 255)
 		ButtonFill = rl.NewColor(44, 42, 39, 255)
 		HoverFill = rl.NewColor(58, 55, 51, 255)
