@@ -41,8 +41,8 @@ type Page struct {
 }
 
 // Frame is what the rhythm page needs from the game around it: the way
-// back and the keys. An interface keeps the dependency one way: game
-// knows rhythm, rhythm knows only this.
+// back, the keys, and the day an answer counts towards. An interface keeps
+// the dependency one way: game knows rhythm, rhythm knows only this.
 type Frame interface {
 	// BackPressed reports whether the way back is asked: esc, or the
 	// back button.
@@ -50,4 +50,10 @@ type Frame interface {
 	// KeyHit reports whether key k went down this frame, and notes
 	// that a screen took it.
 	KeyHit(k int32) bool
+	// Counted makes an answer count towards the day, as every answer in
+	// the app does. The game may celebrate it, in words and sound.
+	Counted(right bool)
+	// Ahead is how long that goes on yet, in seconds: the next bar
+	// waits for it (playRhythm).
+	Ahead() float64
 }

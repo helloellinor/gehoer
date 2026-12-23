@@ -114,6 +114,18 @@ func (s *Stage) Written() float64 {
 	return t
 }
 
+// FlashesOver is when the last of the flashes now standing is gone; 0 if
+// there is none.
+func (s *Stage) FlashesOver() float64 {
+	t := 0.0
+	for _, p := range s.Popups {
+		if p.Big && p.Cut == 0 {
+			t = max(t, p.At+p.life())
+		}
+	}
+	return t
+}
+
 // writing is how long the text takes to write, in seconds.
 func (p *Popup) writing() float64 {
 	return float64(utf8.RuneCountInString(p.Text)) / typeRate

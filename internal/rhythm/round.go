@@ -219,12 +219,13 @@ func (r *round) nextBarLine(lead float64) float64 {
 	return r.origin + max(n, 0)*bar
 }
 
-// nextCleanBeat is the first beat of the running click that is still
-// clean to begin on (its click not yet sounded), made a bar line: the
-// beats are counted from it from now on, so no count-in waits for the
-// old bar to end (Sak 173).
-func (r *round) nextCleanBeat() float64 {
-	n := math.Ceil((look.Seconds() + 0.05 - r.origin) / r.beat)
+// nextCleanBeat is the first beat of the running click, at least lead
+// seconds from now, that is still clean to begin on (its click not yet
+// sounded), made a bar line: the beats are counted from it from now on, so
+// no count-in waits for the old bar to end (Sak 173).
+func (r *round) nextCleanBeat(lead float64) float64 {
+	from := look.Seconds() + max(0.05, lead)
+	n := math.Ceil((from - r.origin) / r.beat)
 	n = max(n, 0)
 	r.origin += n * r.beat
 	r.clicks -= int(n) // the same clicks, counted from the new origin
@@ -236,13 +237,16 @@ func (r *round) nextCleanBeat() float64 {
 // echo in tempo. The reading steps have no bar to hear: the player
 // begins at the bar line. In Finn feilen the bar is heard whole, and
 // then a cell may be tapped.
+//
+// What the game says and shows of the answer before, as that the day's
+// goal is reached, is over first: the ear and the eye are the bar's.
 func (p *Page) playRhythm() {
 	r := &p.round
 	p.takeTempo() // one chosen since the bar before
 	r.state, r.replay = rhythmPlays, false
 	r.taps, r.hit = [2][]float64{}, [2][]bool{}
 	r.lifts = [2][]float64{}
-	r.at = r.nextCleanBeat()
+	r.at = r.nextCleanBeat(p.Frame.Ahead())
 	r.cues = r.cues[:0]
 	read := r.step == drill.StepReadNamed || r.step == drill.StepRead
 	if read && !r.listen {
@@ -627,7 +631,8 @@ func (p *Page) leaveRhythm() {
 //
 // The click goes on from the card before when that was a rhythm card
 // at the same tempo; then AskCard reports kept. Otherwise what
-// sounded is hushed, and the click begins anew.
+// sounded is hushed, and the click begins anew; but what is said of a
+// rhythm card just answered is said to its end.
 func (p *Page) AskCard(id string, c drill.RhythmCard) (kept bool) {
 	old := p.round
 	step := drill.StepRead
@@ -642,12 +647,15 @@ func (p *Page) AskCard(id string, c drill.RhythmCard) (kept bool) {
 	r.tempoKey = r.stage.Title
 	r.beat = 60 / p.rhythmBpm(r)
 	r.origin, r.clicks = look.Seconds()+0.4, 0
-	kept = p.Screen == commons.ScreenRhythm && old.beat == r.beat
+	wasHere := p.Screen == commons.ScreenRhythm
+	kept = wasHere && old.beat == r.beat
 	if kept {
 		r.origin, r.clicks = old.origin, old.clicks
 	} else {
-		p.Voice.Hush()
 		p.Player.Stop()
+	}
+	if !wasHere {
+		p.Voice.Hush()
 	}
 	r.bars = c.Bars
 	r.setLines()

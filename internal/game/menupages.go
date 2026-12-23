@@ -13,9 +13,9 @@ import (
 // bridges from the table of screens (screens.go) to each page. Where a
 // page leads when pressed stays here in game.
 
-// menuFrame is what the rhythm page (rhythm.Frame), the score board
-// (scoreboard.Frame) and the home screen (menus.HomeFrame) ask of the
-// game round them.
+// menuFrame is what the score board (scoreboard.Frame) and the home screen
+// (menus.HomeFrame) ask of the game round them. pageFrame has it too
+// (ownpages.go).
 type menuFrame struct{ *core }
 
 // BackPressed reports whether the way back is asked.

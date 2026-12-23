@@ -52,7 +52,7 @@ func TestBarBeginsOnDownbeat(t *testing.T) {
 	for _, wait := range []float64{1.3, 2.05, 7.9} {
 		now += wait // to a moment off the beat, in the middle of a bar
 		p.clickRhythm(now)
-		if at := r.nextCleanBeat(); !heavy(at) {
+		if at := r.nextCleanBeat(0); !heavy(at) {
 			t.Errorf("bar begun at %.2f s: light first click", at)
 		}
 		if at := r.nextBarLine(1); !heavy(at) {

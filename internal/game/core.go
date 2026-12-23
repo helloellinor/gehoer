@@ -56,7 +56,7 @@ func (g *Game) wire() *Game {
 	g.homePage.DailyGoal = dailyGoal
 	g.homePage.Lives = run.MaxLives
 	g.rhythmPage.State = &g.State
-	g.rhythmPage.Frame = menuFrame{&g.core}
+	g.rhythmPage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.ladderPage.State = &g.State
 	g.ladderPage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.signaturePage.State = &g.State
