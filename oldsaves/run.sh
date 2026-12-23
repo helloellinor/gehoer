@@ -21,13 +21,17 @@ for v in a b main; do
 	cp "$src/shown_test.go" "$game/saves_shown_test.go"
 	# in place of the file with the version's own TestMain
 	rm "$game/blitzframes_test.go"
-	cp "$src/player_test.go" "$game/saves_player_test.go"
+	# its //go:debug line may stand in one file only
+	skip=1
+	! grep -q '^//go:debug' "$game"/*_test.go || skip=2
+	tail -n +$skip "$src/player_test.go" > "$game/saves_player_test.go"
 	cp "$src/strike.go" "$top/$v/internal/rhythm/strike.go"
 	for tags in "" touch; do
 		(cd "$top/$v" && go test -vet=off -tags "$tags" -c \
-			-o "$top/$v-game$tags" ./internal/game)
+			-o "$top/$v-game$tags" ./internal/game) || failed=yes
 	done
 done
+[ -z "${failed-}" ]
 cp "$src/parts_old_test.go" b/internal/files/saves_parts_test.go
 cp "$src/parts_old_test.go" a/internal/files/saves_parts_test.go
 cp "$src/pack_main_test.go" main/internal/files/saves_pack_test.go
