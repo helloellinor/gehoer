@@ -93,17 +93,20 @@ func ParseCard(id string) (c Card, ok bool) {
 // Source is where it was asked: leksjon, fri, repetisjon, spel or
 // weeklyTest (Game.record).
 type AnswerRecord struct {
-	Time    time.Time `json:"time"`
-	Kind    int       `json:"kind"`
-	Shape   int       `json:"shape"`  // what was played
-	Chosen  int       `json:"chosen"` // what was answered
-	Style   int       `json:"style"`
-	Root    int       `json:"root"`    // diatonic step of the root, 28 = middle C
-	Millis  int       `json:"millis"`  // thinking time after the tones had sounded
-	Replays int       `json:"replays"` // times the question was played again
-	Source  string    `json:"source"`  // see below
-	Device  string    `json:"device"`  // mac or telefon
-	Midi    []int     `json:"midi"`    // the tones played, lowest first
+	Time   time.Time `json:"time"`
+	Kind   int       `json:"kind"`
+	Shape  int       `json:"shape"`  // what was played
+	Chosen int       `json:"chosen"` // what was answered
+	Style  int       `json:"style"`
+	// diatonic step of the root, 28 = middle C
+	Root int `json:"root"`
+	// thinking time after the tones had sounded
+	Millis int `json:"millis"`
+	// times the question was played again
+	Replays int    `json:"replays"`
+	Source  string `json:"source"` // see below
+	Device  string `json:"device"` // mac or telefon
+	Midi    []int  `json:"midi"`   // the tones played, lowest first
 }
 
 // MiddleC is the diatonic step of the C between the two staves
@@ -131,7 +134,8 @@ type BonusRecord struct {
 	Device string    `json:"device"` // mac or telefon
 	Input  string    `json:"input"`  // tastatur or piano
 	Midi   int       `json:"midi"`   // the hidden tone
-	Played int       `json:"played"` // the key played on the piano, 0 when typed
+	// the key played on the piano, 0 when typed
+	Played int `json:"played"`
 }
 
 // CardStore is every card met, with when each is due again (FSRS), and
@@ -161,8 +165,9 @@ type CardStore struct {
 // read only when they are asked for (Answers, Statistics).
 func LoadCards() *CardStore {
 	c := &CardStore{
-		Cards:     map[string]fsrs.Card{},
-		scheduler: fsrs.NewFSRS(fsrs.DefaultParam()), // FSRS-6, 90 % wanted retention
+		Cards: map[string]fsrs.Card{},
+		// FSRS-6, 90 % wanted retention
+		scheduler: fsrs.NewFSRS(fsrs.DefaultParam()),
 	}
 	dir, err := files.SavedDir()
 	if err != nil {
@@ -210,7 +215,8 @@ func (c *CardStore) Save() {
 	}
 }
 
-// Introduce adds a card, due at once, the first time a shape is met in a lesson.
+// Introduce adds a card, due at once, the first time a shape is met in a
+// lesson.
 func (c *CardStore) Introduce(new Card) { c.IntroduceID(new.ID()) }
 
 // IntroduceAll adds all unseen cards in one batch and writes kort.json
@@ -277,7 +283,8 @@ func (c *CardStore) NextDue(now time.Time) (string, bool) {
 		if card.Due.After(now) || !Usable(id) {
 			continue
 		}
-		if best == "" || card.Due.Before(c.Cards[best].Due) || (card.Due.Equal(c.Cards[best].Due) && id < best) {
+		if best == "" || card.Due.Before(c.Cards[best].Due) ||
+			(card.Due.Equal(c.Cards[best].Due) && id < best) {
 			best = id
 		}
 	}

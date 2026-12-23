@@ -18,26 +18,39 @@ import (
 // read by the server and by Gehørsanalyse too, and never change.
 type Progress struct {
 	// the best result of each lesson in percent, by LessonKey
-	Best      map[string]int `json:"best"`
-	Stars     int            `json:"stars"`            // bonus stars for naming the hidden tone
-	Scores    map[string]int `json:"scores,omitempty"` // the record score per lesson, "fri" and "repetisjon"
-	XP        int            `json:"xp"`               // every point ever won, for the rank
-	BestLevel int            `json:"bestLevel"`        // the highest level reached in the game, from 1
+	Best map[string]int `json:"best"`
+	// bonus stars for naming the hidden tone
+	Stars int `json:"stars"`
+	// the record score per lesson, "fri" and "repetisjon"
+	Scores map[string]int `json:"scores,omitempty"`
+	// every point ever won, for the rank
+	XP int `json:"xp"`
+	// the highest level reached in the game, from 1
+	BestLevel int `json:"bestLevel"`
 
-	StreakDays int    `json:"streakDays"` // days in a row with at least one right answer
-	StreakLast string `json:"streakLast"` // the last such day, YYYY-MM-DD
+	// days in a row with at least one right answer
+	StreakDays int `json:"streakDays"`
+	// the last such day, YYYY-MM-DD
+	StreakLast string `json:"streakLast"`
 	// the streak that broke, while it may be repaired: its days and its
 	// last day (RollDay, Repair)
-	BrokenDays  int    `json:"brokenDays,omitempty"`
-	BrokenLast  string `json:"brokenLast,omitempty"`
-	GoalDay     string `json:"goalDay"`              // the day GoalDone counts for
-	GoalDone    int    `json:"goalDone"`             // right answers today, with the head start
-	VoiceOff    bool   `json:"voiceOff"`             // settings: the voice is quiet
-	BuzzOff     bool   `json:"buzzOff"`              // settings: the phone does not buzz
-	RemindOff   bool   `json:"remindOff"`            // settings: no reminder for gjentaking
-	KeyNamesOff bool   `json:"keyNamesOff"`          // settings: the keys show no names to type (keyboard only)
-	CompareOff  bool   `json:"compareOff,omitempty"` // settings: a wrong answer does not play the difference by itself
-	Lang        string `json:"lang,omitempty"`
+	BrokenDays int    `json:"brokenDays,omitempty"`
+	BrokenLast string `json:"brokenLast,omitempty"`
+	// the day GoalDone counts for
+	GoalDay string `json:"goalDay"`
+	// right answers today, with the head start
+	GoalDone int `json:"goalDone"`
+	// settings: the voice is quiet
+	VoiceOff bool `json:"voiceOff"`
+	// settings: the phone does not buzz
+	BuzzOff bool `json:"buzzOff"`
+	// settings: no reminder for gjentaking
+	RemindOff bool `json:"remindOff"`
+	// settings: the keys show no names to type (keyboard only)
+	KeyNamesOff bool `json:"keyNamesOff"`
+	// settings: a wrong answer does not play the difference by itself
+	CompareOff bool   `json:"compareOff,omitempty"`
+	Lang       string `json:"lang,omitempty"`
 	// the scale the records were set in (see scoreScale)
 	ScoreScale int `json:"scoreScale,omitempty"`
 	// the collection: the medal won by each shape, by MedalKey
