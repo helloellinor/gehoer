@@ -2,8 +2,11 @@ package splash
 
 import (
 	"math"
+	"os"
+	"strings"
 	"testing"
 
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -69,6 +72,18 @@ func TestNameWithoutItsFont(t *testing.T) {
 	}
 	if px := <-l.name.px; len(px) != l.w*l.h {
 		t.Errorf("the name is %d pixels, want %d", len(px), l.w*l.h)
+	}
+}
+
+// The web page's loading picture has the same stage on its tag as the app.
+func TestStageOnTheWeb(t *testing.T) {
+	js, err := os.ReadFile("../../web/loading.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `const STAGE = "` + kit.Stage + `";`
+	if !strings.Contains(string(js), want) {
+		t.Errorf("web/loading.js has no «%s»", want)
 	}
 }
 

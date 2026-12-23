@@ -7,7 +7,6 @@ import (
 
 	"gehoer/internal/bake"
 	"gehoer/internal/look"
-	"gehoer/internal/threads"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -243,7 +242,7 @@ func shapeField(key SugarKey) rl.Texture2D {
 	const n = sugarN
 	name := "heart-field" // the name it was baked under first
 	if !key.Heart {
-		f := look.Fingerprint(14695981039346656037)
+		f := look.NewFingerprint()
 		f.Text(key.bakeName())
 		name = fmt.Sprintf("field-%x", uint64(f))
 	}
@@ -252,19 +251,10 @@ func shapeField(key SugarKey) rl.Texture2D {
 		return keepField(key, t)
 	}
 	px := bake.Later(name, n, n, func() []color.RGBA {
-		s := float64(sugarPx)
-		in, out := make([]bool, n*n), make([]bool, n*n)
-		threads.For(n, func(_, lo, hi int) { // a kernel: rows
-			for y := lo; y < hi; y++ {
-				fy := (float64(y) + 0.5) / sugarSS
-				for x := range n {
-					fx := (float64(x) + 0.5) / sugarSS
-					i := y*n + x
-					in[i] = InShape(key, fx, fy, s, 1)
-					out[i] = !in[i]
-				}
-			}
-		})
+		in, out := sampleShape(key), make([]bool, n*n)
+		for i := range in {
+			out[i] = !in[i]
+		}
 		di, do := insideDistance(in, n), insideDistance(out, n)
 		pix := make([]color.RGBA, n*n)
 		for i := range pix {
@@ -304,8 +294,9 @@ func sugarByShader(key SugarKey) bool {
 }
 
 // sugarDepth is how deep the shape puffs up, in its radius: a ball is
-// a sphere, the others are puffed less (sugarPixels' depth).
-func sugarDepth(key SugarKey) float32 {
+// a sphere, the others are puffed less. The shader and sugarPixels
+// both use it.
+func sugarDepth(key SugarKey) float64 {
 	switch {
 	case key.Heart:
 		return 0.62
@@ -336,7 +327,7 @@ func sugarUniforms(key SugarKey, tint rl.Color, size float32) (
 	case mapped(key):
 		kind[0] = 1
 	}
-	kind[3] = sugarDepth(key)
+	kind[3] = float32(sugarDepth(key))
 	if key.Filled {
 		kind[1] = 1
 	}
