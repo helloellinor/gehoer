@@ -485,7 +485,7 @@ func (p *Page) Update() (next, right bool) {
 				r.downAt[h] = now
 				handClap(h).Play()
 			}
-			r.letGo(h, keys[h], now)
+			r.letGo(h, pads[:r.hands()], keys[h], now)
 			many = many || len(r.taps[h]) > len(r.onsets[h])
 		}
 		t0, any := r.firstTap()

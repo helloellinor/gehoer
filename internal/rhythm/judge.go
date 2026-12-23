@@ -3,6 +3,7 @@ package rhythm
 import (
 	"math"
 
+	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 
@@ -47,15 +48,18 @@ func (r *round) span() (first, last float64) {
 }
 
 // letGo notes the moment hand h's open stroke is let go: the key
-// comes up, or the mouse button or finger does.
-func (r *round) letGo(h int, key int32, now float64) {
+// comes up, or the mouse button or the finger on its pad does.
+func (r *round) letGo(h int, pads []control.Button, key int32,
+	now float64) {
 	n := len(r.lifts[h])
 	if n == 0 || r.lifts[h][n-1] >= 0 {
 		return
 	}
-	down := rl.IsMouseButtonDown(rl.MouseButtonLeft)
+	down := false
 	if r.via[h] {
 		down = rl.IsKeyDown(key)
+	} else {
+		down = control.HeldOf(pads, h)
 	}
 	if !down {
 		r.lifts[h][n-1] = now

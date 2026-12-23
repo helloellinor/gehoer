@@ -80,19 +80,38 @@ func readTaps(taps func() []rl.Vector2) {
 	if !fingers {
 		return
 	}
-	scale, o := look.ViewScale()
 	now := look.Seconds()
 	came := taps() // asked for even when dropped, so they are used up
 	if now < TapsFrom {
 		return
 	}
 	for _, p := range came {
-		q := rl.NewVector2((p.X-o.X)/scale, (p.Y-o.Y)/scale)
-		frameTaps = append(frameTaps, q)
+		frameTaps = append(frameTaps, onCanvas(p))
 	}
 	if len(frameTaps) > 0 {
 		lastTap, lastTapAt = frameTaps[len(frameTaps)-1], now
 	}
+}
+
+// onCanvas is where on the canvas a finger at p, in window pixels, lies.
+func onCanvas(p rl.Vector2) rl.Vector2 {
+	scale, o := look.ViewScale()
+	return rl.NewVector2((p.X-o.X)/scale, (p.Y-o.Y)/scale)
+}
+
+// touchCount is how many fingers are on the glass now, and touchAt where
+// finger i of them is, in window pixels. They are raylib's; a test puts
+// fingers of its own there.
+var (
+	touchCount = rl.GetTouchPointCount
+	touchAt    = rl.GetTouchPosition
+)
+
+// HeldOf reports whether button i of pads is held down by a finger or
+// the mouse. The rhythm page asks: it has a pad for each hand, and a
+// half note must be let go in time.
+func HeldOf(pads []Button, i int) bool {
+	return touchCount() > 0 || rl.IsMouseButtonDown(rl.MouseButtonLeft)
 }
 
 // Hovered reports whether b is lit: the mouse is over it, or its key is
