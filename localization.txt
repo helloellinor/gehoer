@@ -73,19 +73,6 @@ nb om %d dager
 en in %d days
 
 
-## circleoffifths.go
-
-= "du svara: "
-nn "du svara: "
-nb "du svarte: "
-en "you answered: "
-
-= "rett: "
-nn "rett: "
-nb "riktig: "
-en "correct: "
-
-
 ## collection.go
 
 = F-nøkkel
@@ -372,14 +359,6 @@ en Half step
 nn Heilt steg
 nb Helt steg
 en Whole step
-
-
-## playback.go
-
-= Ikkje sant?
-nn Ikkje sant?
-nb Ikke sant?
-en Right?
 
 
 ## praise.go
@@ -941,6 +920,14 @@ en All seven degrees, without end, in several keys.
 nn Alle naboane utan ende, i fleire toneartar.
 nb Alle naboene uten ende, i flere tonearter.
 en All the neighbours, without end, in several keys.
+
+
+## quizhost.go
+
+= Ikkje sant?
+nn Ikkje sant?
+nb Ikke sant?
+en Right?
 
 
 ## rank.go
