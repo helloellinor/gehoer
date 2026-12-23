@@ -85,13 +85,13 @@ func (g *Game) drawAnswers(now float64) {
 		fill, ink := look.ButtonFill, look.Ink
 		switch {
 		case g.answered && i == g.q.Choice:
-			fill, ink = look.Right, look.White
+			fill, ink = look.Right, look.OnRight
 			if g.chosen == i && g.mode != modeListen {
 				f := effects.Swell(now-g.juice.rightAt, 0.12)
 				b.Rect = effects.Grow(b.Rect, f)
 			}
 		case g.answered && i == g.chosen:
-			fill, ink = look.Wrong, look.White
+			fill, ink = look.Wrong, look.OnWrong
 		case !g.enabled[i]:
 			fill, ink = look.OffFill, look.Faint
 		case locked:
