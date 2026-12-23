@@ -21,6 +21,7 @@ var black = rl.Color{A: 255}
 // drawnLine is a line as the engraver asked for it.
 type drawnLine struct {
 	from, to renderer.Vector2
+	thick    float32
 	colour   renderer.Color
 }
 
@@ -29,6 +30,8 @@ type drawnLine struct {
 type drawnGlyph struct {
 	r           rune
 	x, baseline float32
+	size        float32 // raylib's: the height of the font's line
+	colour      renderer.Color
 }
 
 // recorder is a Renderer that draws nothing and notes what it was asked
@@ -39,15 +42,16 @@ type recorder struct {
 	glyphs            []drawnGlyph
 }
 
-func (r *recorder) DrawLine(a, b renderer.Vector2, _ float32,
+func (r *recorder) DrawLine(a, b renderer.Vector2, thick float32,
 	c renderer.Color) {
-	r.lines = append(r.lines, drawnLine{a, b, c})
+	r.lines = append(r.lines, drawnLine{a, b, thick, c})
 }
 
 func (r *recorder) DrawGlyph(_ rl.Font, g rune, at renderer.Vector2,
-	size float32, _ renderer.Color) {
+	size float32, c renderer.Color) {
 	// raylib is given the top of the line; the baseline is its middle
-	r.glyphs = append(r.glyphs, drawnGlyph{g, at.X, at.Y + size/2})
+	r.glyphs = append(r.glyphs,
+		drawnGlyph{g, at.X, at.Y + size/2, size, c})
 }
 
 // newTestEngraver has a music font made up here, with round measures: a
@@ -59,8 +63,11 @@ func newTestEngraver() *Engraver {
 		"stemUpSE": {1, 0.125}, "stemDownNW": {0, -0.125}}
 	glyphs := map[string]*musicfont.Glyph{}
 	for name, r := range map[string]rune{"noteheadBlack": 'n',
-		"noteheadWhole": 'w', "accidentalSharp": '#',
-		"gClef": 'G', "fClef": 'F', "cClef": 'C'} {
+		"noteheadHalf": 'h', "noteheadWhole": 'w',
+		"accidentalSharp": '#', "accidentalFlat": 'b',
+		"accidentalNatural": '=', "accidentalDoubleSharp": 'x',
+		"accidentalDoubleFlat": 'B',
+		"gClef":                'G', "fClef": 'F', "cClef": 'C'} {
 		glyphs[name] = &musicfont.Glyph{Name: name, Codepoint: r,
 			BBox: head, Anchors: stems}
 	}
@@ -308,6 +315,105 @@ func TestBarlineCoversTheStaff(t *testing.T) {
 	if !near(l[0].from.Y, 19) || !near(l[0].to.Y, 101) {
 		t.Errorf("the barline goes from y = %v to %v, want 19 to 101",
 			l[0].from.Y, l[0].to.Y)
+	}
+}
+
+// Each kind of line has the thickness the font asks for, from staff spaces
+// to pixels: a tenth of a space is 2.
+func TestLineThickness(t *testing.T) {
+	same := func(int) rl.Color { return black }
+	ledgers, stems := split(note("noteheadBlack", -4, "", 0))
+	for _, c := range []struct {
+		name  string
+		lines []drawnLine
+		n     int
+		want  float32
+	}{
+		{"staff line", drawn(func(e *Engraver,
+			b *renderer.CommandBuffer) {
+			e.StaffLines(b, 0, bottom, 300, same)
+		}).lines, 5, 2},
+		{"barline", drawn(func(e *Engraver,
+			b *renderer.CommandBuffer) {
+			e.Barline(b, 0, bottom, black)
+		}).lines, 1, 4},
+		{"ledger line", ledgers, 2, 3},
+		{"stem", stems, 1, 2},
+	} {
+		if len(c.lines) != c.n {
+			t.Errorf("%s: %d drawn, want %d", c.name,
+				len(c.lines), c.n)
+		}
+		for _, l := range c.lines {
+			if !near(l.thick, c.want) {
+				t.Errorf("%s: %v thick, want %v", c.name,
+					l.thick, c.want)
+			}
+		}
+	}
+}
+
+// Every part of a note is drawn in the colour asked for: head,
+// accidental, stem and ledger lines. The four numbers differ, so two that
+// changed places would show.
+func TestNoteInItsColour(t *testing.T) {
+	r := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+		c := rl.Color{R: 1, G: 2, B: 3, A: 4}
+		e.Ledgers(b, "noteheadBlack", 50, bottom, -4, false, c)
+		e.Ledgers(b, "noteheadBlack", 50, bottom, -4, true, c)
+		e.Head(b, "noteheadBlack", 50, bottom, -4, "sharp", 0, c)
+	})
+	want := renderer.Color{R: 1, G: 2, B: 3, A: 4}
+	if len(r.lines) != 3 || len(r.glyphs) != 2 {
+		t.Fatalf("%d lines and %d glyphs, want 3 and 2",
+			len(r.lines), len(r.glyphs))
+	}
+	for _, l := range r.lines {
+		if l.colour != want {
+			t.Errorf("a line is %v, want %v", l.colour, want)
+		}
+	}
+	for _, g := range r.glyphs {
+		if g.colour != want {
+			t.Errorf("%q is %v, want %v", g.r, g.colour, want)
+		}
+	}
+}
+
+// The game's words for the accidentals each give their own sign.
+func TestEveryAccidental(t *testing.T) {
+	for word, want := range map[string]rune{"sharp": '#', "flat": 'b',
+		"natural": '=', "doublesharp": 'x', "doubleflat": 'B'} {
+		g := note("noteheadBlack", 4, word, 0).glyphs
+		if len(g) != 2 || g[1].r != want {
+			t.Errorf("%s: %v, want the head and %q", word, g, want)
+		}
+	}
+}
+
+// A half note has a stem, as a quarter note has.
+func TestHalfNoteHasAStem(t *testing.T) {
+	r := note("noteheadHalf", 4, "", 0)
+	if len(r.glyphs) != 1 || r.glyphs[0].r != 'h' {
+		t.Errorf("glyphs %v, want the hollow head", r.glyphs)
+	}
+	if _, stems := split(r); len(stems) != 1 {
+		t.Errorf("%d stems, want 1", len(stems))
+	}
+}
+
+// A sign is drawn as large as its staff. A font's em is four staff
+// spaces, 80 pixels here; raylib wants the height of the line, which in
+// Leland is 4.024 em. GlyphWidth measures at the same size.
+func TestGlyphSize(t *testing.T) {
+	g := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+		e.Glyph(b, "gClef", 0, bottom, black)
+		if w := e.GlyphWidth("gClef"); !near(w, 20) {
+			t.Errorf("a sign one space wide is %v, want 20", w)
+		}
+	}).glyphs
+	if len(g) != 1 || !near(g[0].size, 80*4.024) {
+		t.Errorf("drew %v, want one sign of size %v", g, 80*4.024)
 	}
 }
 
