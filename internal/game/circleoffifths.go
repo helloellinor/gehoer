@@ -143,23 +143,25 @@ func (g *Game) drawCircleGlow() {
 	if len(g.compare) < 2 || now >= g.compareEnd || g.chosen < 0 {
 		return
 	}
-	// the two parts: the key you named, then the right one
-	who := [2]int{g.chosen, g.q.Choice}
-	ink := [2]rl.Color{look.Wrong, look.Right}
+	// the two parts: the key you named, and the right one
 	ends := [2]float64{g.compare[1].At, g.compareEnd}
 	for k, part := range g.compare[:2] {
-		if now < part.At || now >= ends[k] || who[k] >= len(g.buttons) {
+		who, ink := g.q.Choice, look.Right
+		if part.Yours {
+			who, ink = g.chosen, look.Wrong
+		}
+		if now < part.At || now >= ends[k] || who >= len(g.buttons) {
 			continue
 		}
 		// it comes up quickly and dies away before the next
 		up := min(1, (now-part.At)/0.15)
 		down := min(1, (ends[k]-now)/0.4)
 		strength := float32(0.9 * up * down)
-		r := g.buttons[who[k]].Rect
+		r := g.buttons[who].Rect
 		const layers, spread = 14, float32(34)
 		for i := range layers {
 			s := spread * (1 - float32(i)/layers)
-			c := ink[k]
+			c := ink
 			c.A = uint8(255 * strength * 1.6 / layers *
 				float32(i+1) / layers)
 			out := rl.NewRectangle(r.X-s/2, r.Y-s/2, r.Width+s,
@@ -167,18 +169,4 @@ func (g *Game) drawCircleGlow() {
 			look.DrawShape(out, material.RoundCorners(out, 1), c)
 		}
 	}
-}
-
-// openGroup opens home group p: its own home, with a card for each
-// program and one for free practice, the same on every page.
-func (g *Game) openGroup(p int) {
-	g.Group = p
-	g.program = g.Groups[p].Programs[0]
-	g.HomeGroup = p
-}
-
-// backPressed reports whether the way back is asked: esc, the back
-// button or the esc button under a title.
-func (g *core) backPressed() bool {
-	return escape() || control.Clicked(g.BackButton()) || control.Clicked(g.EscButton())
 }

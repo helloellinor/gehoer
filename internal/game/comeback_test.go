@@ -106,7 +106,7 @@ func comesBackInOrder() string {
 		until(g.unlockAt)
 		frame(60)
 		if m.name == "Spel" {
-			if !g.blitz.TimedOut {
+			if !g.answered || g.chosen != -1 {
 				return "Spel's clock stood still"
 			}
 			continue

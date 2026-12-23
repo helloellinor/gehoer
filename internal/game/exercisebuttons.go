@@ -57,6 +57,24 @@ func (g *Game) choiceButtons() []control.Button {
 	return out
 }
 
+// nameButtons names the buttons of a degree in the question's own key,
+// and on the circle moves them to that key's places.
+func (g *Game) nameButtons() {
+	for i := range g.buttons {
+		g.buttons[i].Label = g.choiceLabel(i)
+	}
+	if g.circle() {
+		g.placeCircle(g.buttons)
+	}
+}
+
+// choiceLabel is what answer button i says: the shape's name, or of a
+// degree the name of its note in the question's key.
+func (g *Game) choiceLabel(i int) string {
+	text, _ := g.asks.Label(g.host(), g.round(), &g.q, i)
+	return text
+}
+
 func (g *Game) controlButtons() (replay, next, mode control.Button) {
 	if look.Touch {
 		l := g.phoneLayoutNow()

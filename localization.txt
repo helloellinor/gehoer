@@ -113,31 +113,6 @@ nn Sjå utfallet
 nb Se utfallet
 en See the result
 
-= Ingen kort enno
-nn Ingen kort enno
-nb Ingen kort ennå
-en No cards yet
-
-= Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.
-nn Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.
-nb Hvert intervall, hver akkord og hver skala du møter i en leksjon, blir et kort her.
-en Every interval, chord and scale you meet in a lesson becomes a card here.
-
-= Ferdig for no
-nn Ferdig for no
-nb Ferdig for nå
-en Done for now
-
-= %d av %d rette i denne økta.
-nn %d av %d rette i denne økta.
-nb %d av %d riktige i denne økten.
-en %d of %d right this session.
-
-= "Neste kort er klart "
-nn "Neste kort er klart "
-nb "Neste kort er klart "
-en "Next card is ready "
-
 = Fri øving
 nn Fri øving
 nb Fri øving
@@ -1222,6 +1197,29 @@ en record %d
 nn berre %d unna
 nb bare %d unna
 en only %d away
+
+
+## screens.go
+
+= Ingen kort enno
+nn Ingen kort enno
+nb Ingen kort ennå
+en No cards yet
+
+= Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.
+nn Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.
+nb Hvert intervall, hver akkord og hver skala du møter i en leksjon, blir et kort her.
+en Every interval, chord and scale you meet in a lesson becomes a card here.
+
+= Ferdig for no
+nn Ferdig for no
+nb Ferdig for nå
+en Done for now
+
+= "Neste kort er klart "
+nn "Neste kort er klart "
+nb "Neste kort er klart "
+en "Next card is ready "
 
 
 ## settings.go

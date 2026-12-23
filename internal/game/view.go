@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/commons"
+	"gehoer/internal/control"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 
@@ -77,6 +78,13 @@ func (g *Game) headerNow(withMode bool) layout.Header {
 // escape is Esc on a keyboard and the back gesture on a phone.
 func escape() bool {
 	return keyHit(rl.KeyEscape) || keyHit(rl.KeyBack) || frameBack
+}
+
+// backPressed reports whether the way back is asked: esc, the back
+// button or the esc button under a title.
+func (g *core) backPressed() bool {
+	return escape() || control.Clicked(g.BackButton()) ||
+		control.Clicked(g.EscButton())
 }
 
 // The back gesture of a phone, and the browser's back: Platform.Back

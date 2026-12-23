@@ -17,24 +17,6 @@ import (
 // spells them in the key. The question's first tone is the tonic, its
 // second the degree; only the second is played after the cadence.
 
-// nameButtons names the buttons of a degree in the question's own key,
-// and on the circle moves them to that key's places.
-func (g *Game) nameButtons() {
-	for i := range g.buttons {
-		g.buttons[i].Label = g.choiceLabel(i)
-	}
-	if g.circle() {
-		g.placeCircle(g.buttons)
-	}
-}
-
-// choiceLabel is what answer button i says: the shape's name, or of a
-// degree the name of its note in the question's key.
-func (g *Game) choiceLabel(i int) string {
-	text, _ := g.asks.Label(g.host(), g.round(), &g.q, i)
-	return text
-}
-
 // heldOver is how long a key of the cadence stays down: past the next
 // chord when that one has a tone on the same key, so the ghost holds it
 // over (light ties it) and it does not come up for a moment between.
