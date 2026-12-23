@@ -1,9 +1,9 @@
 package main
 
 // The walk through the screens where a frame has most to do, by touches,
-// as a player goes: home, the statistics, a lesson's question while it
-// sounds, the moment after a right answer, and Spel. Each is timed for
-// a while (timedFor).
+// as a player goes: home, the statistics, the medals, a lesson's question
+// while it sounds, the moment after a right answer, and Spel. Each is
+// timed for a while (timedFor).
 //
 // The game tells the page which screen it opens (page.go, marks), so a
 // touch that led nowhere stops the walk: it never times the wrong screen
@@ -33,13 +33,15 @@ const (
 )
 
 // screens are the names of what is timed, in the order they are walked.
-var screens = []string{"home", "statistics", "question", "answer", "Spel"}
+var screens = []string{"home", "statistics", "medals", "question",
+	"answer", "Spel"}
 
 // places is where the walk touches the screen, held one way.
 type places struct {
 	back        point // the button in the corner, on every page but home
 	performance point // «Yting» on the home screen, and there
 	statistics  point // «Tal»
+	medals      point // «Samling»
 	intervals   point // «Intervall» on the home screen, there
 	trebleClef  point // «G-nøkkel», and in its list
 	firstLesson point
@@ -52,7 +54,8 @@ type places struct {
 var (
 	uprightPlaces = places{
 		back: point{37, 33}, performance: point{187, 630},
-		statistics: point{187, 270}, intervals: point{187, 290},
+		statistics: point{187, 270}, medals: point{187, 130},
+		intervals:  point{187, 290},
 		trebleClef: point{187, 130}, firstLesson: point{150, 102},
 		choices: [2]point{{130, 387}, {244, 387}},
 		key:     point{45, 560}, next: point{278, 632},
@@ -60,7 +63,8 @@ var (
 	}
 	lyingPlaces = places{
 		back: point{37, 33}, performance: point{552, 325},
-		statistics: point{330, 130}, intervals: point{552, 137},
+		statistics: point{330, 130}, medals: point{115, 130},
+		intervals:  point{552, 137},
 		trebleClef: point{115, 130}, firstLesson: point{40, 92},
 		choices: [2]point{{450, 160}, {530, 160}},
 		key:     point{180, 340}, next: point{606, 314},
@@ -120,6 +124,8 @@ func (p *page) lap(pictures bool) map[spot][]float64 {
 
 		p.touch(at.performance)
 		watch("statistics", p.open("stats", at.statistics))
+		p.open("home", at.back)
+		watch("medals", p.open("collection", at.medals))
 		p.open("home", at.back)
 		p.touch(at.back)
 

@@ -73,8 +73,8 @@ Both need the display awake. CI runs them on a virtual screen.
 
 builds the page a phone gets with both versions of the code, and times
 them as an iPhone 8 in a headless, muted Chrome. It walks by touch
-through home, the statistics, a lesson and Spel, upright and lying
-(`cmd/devtools/walk.go`). Two builds take some minutes, and the timing
+through home, the statistics, the medals, a lesson and Spel, upright and
+lying (`cmd/devtools/walk.go`). Two builds take some minutes, and the timing
 from four to eight more.
 
 Exit 0: nothing is slower by more than the noise. Exit 1: something is,
