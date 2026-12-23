@@ -16,6 +16,7 @@ import (
 var (
 	windowSkip string // why there is no window; "" where there is one
 	viewFault  string
+	namesKept  int
 )
 
 func TestMain(m *testing.M) {
@@ -27,9 +28,45 @@ func TestMain(m *testing.M) {
 		fmt.Println("FAIL:", look.ErrDisplayAsleep)
 		os.Exit(1)
 	default:
+		rl.SetConfigFlags(rl.FlagWindowHidden)
+		rl.InitWindow(1200, 800, "hidden")
 		viewFault = metalKeepsView()
+		namesKept = dragWindow(40)
+		rl.CloseWindow()
 	}
 	os.Exit(m.Run())
+}
+
+// While a window is dragged larger the name is painted anew for every
+// size. The pictures of the sizes gone by are let go, or they would lie
+// on the graphics card for as long as the game runs.
+func TestNamesAreLetGo(t *testing.T) {
+	if windowSkip != "" {
+		t.Skip(windowSkip)
+	}
+	if namesKept == 0 {
+		t.Fatal("no name was painted")
+	}
+	if most := 17; namesKept > most {
+		t.Errorf("%d pictures of the name are kept, want %d at most",
+			namesKept, most)
+	}
+}
+
+// dragWindow draws the name in so many sizes, one in a frame, and gives
+// how many pictures of it are kept. raylib's own font stands in for the
+// name's, which is not in the repository.
+func dragWindow(sizes int) (kept int) {
+	f := rl.GetFontDefault()
+	g := &Kit{LogoBig: f, ClefBig: f}
+	for i := range sizes {
+		rl.BeginDrawing()
+		look.BeginView()
+		g.puffyLogo(20+float32(i), look.InkFill)
+		rl.EndMode2D()
+		rl.EndDrawing()
+	}
+	return len(g.logoCache)
 }
 
 // The name's metal is painted the first time it is drawn, in the middle
@@ -49,9 +86,6 @@ func TestMetalKeepsTheView(t *testing.T) {
 // browser, and looks at the view after it. The picture is moved a little,
 // as after a wrong answer, so that the view is not the same as none.
 func metalKeepsView() string {
-	rl.SetConfigFlags(rl.FlagWindowHidden)
-	rl.InitWindow(1200, 800, "hidden")
-	defer rl.CloseWindow()
 	was := material.GpuMetal
 	material.GpuMetal = true
 	look.Shake = rl.NewVector2(30, 20)
