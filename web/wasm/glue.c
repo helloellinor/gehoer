@@ -258,7 +258,9 @@ void file_read(const char *p, char *buf, long n) {
 	fclose(f);
 }
 
-// the names in a folder, each ended by a nought, into buf; their count
+// the names in a folder, each ended by a nought, into buf, n long; their
+// count. When buf is full the rest are left out, and the console says so:
+// a name is there whole, its nought with it, or not at all.
 int file_names(const char *p, char *buf, int n) {
 	DIR *d = opendir(p);
 	if (!d) return -1;
@@ -266,9 +268,13 @@ int file_names(const char *p, char *buf, int n) {
 	struct dirent *e;
 	while ((e = readdir(d))) {
 		if (e->d_name[0] == '.') continue;
-		int i = 0;
-		while (e->d_name[i] && at < n - 1) buf[at++] = e->d_name[i++];
-		buf[at++] = 0;
+		int size = strlen(e->d_name) + 1; // the nought too
+		if (size > n - at) {
+			fprintf(stderr, "GEHOER: too many names in %s\n", p);
+			break;
+		}
+		memcpy(buf + at, e->d_name, size);
+		at += size;
 		count++;
 	}
 	closedir(d);
