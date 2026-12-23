@@ -13,40 +13,42 @@ var InkFill rl.Color
 // glow. Text has Muted, which must be read (TestMutedText).
 var SoftInk rl.Color
 
-// OnStar is text on yellow, and on SwitchOn: black in either theme.
-var OnStar = rl.NewColor(3, 3, 3, 255)
+// The text on the Granum logo's colours, the same in either theme: the
+// logo's black or pure white, whichever is read best (TestOnLogo).
+var (
+	OnRight = rl.NewColor(3, 3, 3, 255)
+	OnWrong = rl.White
+	OnStar  = rl.NewColor(3, 3, 3, 255)
+	OnBlue  = rl.White
+)
 
-// SwitchOn is the green of a setting that is on: Right, 5 per cent
-// lighter, so black text on it can be read (TestSwitchOn).
-var SwitchOn = rl.NewColor(95, 172, 63, 255)
+// OnLogo is the colour of the text on fill, if fill is one of the logo's
+// four colours.
+func OnLogo(fill rl.Color) (ink rl.Color, ok bool) {
+	switch fill {
+	case Right:
+		return OnRight, true
+	case Wrong:
+		return OnWrong, true
+	case Star:
+		return OnStar, true
+	case Blue:
+		return OnBlue, true
+	}
+	return rl.Color{}, false
+}
+
+// EdgeOf is the edge round the letters of a word written in c: for one of
+// the logo's colours the one it is read best against, so the word itself
+// can keep its colour on any ground; for others the paper.
+func EdgeOf(c rl.Color) rl.Color {
+	if edge, ok := OnLogo(c); ok {
+		return edge
+	}
+	return Background
+}
 
 var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
-
-// BlueFill is what is filled with blue and written on in White: the
-// review's card and the button for a newer version. BlueHover is the same
-// under the pointer. They are Blue, darker, so the text can be read
-// (TestBlueFill).
-var BlueFill, BlueHover rl.Color
-
-// EdgedInk is the colour a word with an edge round its letters is written
-// in where c is meant, and the edge: black round gold and green, the paper
-// of the light theme round red and blue, so the word can be read on any
-// ground (TestEdgedInk). Any other colour stays as it is, with the paper
-// round it.
-func EdgedInk(c rl.Color) (ink, edge rl.Color) {
-	pale := rl.NewColor(250, 248, 243, 255)
-	switch c {
-	case Star:
-		return Star, OnStar
-	case Right:
-		return rl.NewColor(102, 185, 68, 255), OnStar
-	case Wrong:
-		return rl.NewColor(161, 35, 41, 255), pale
-	case Blue:
-		return Blue, pale
-	}
-	return c, Background
-}
 
 // StarOnInk is gold on an ink-filled thing.
 var StarOnInk rl.Color
@@ -57,6 +59,9 @@ var StaffInk rl.Color
 // Wood is the piano's case.
 var Wood rl.Color
 
+// The four are the Granum logo's, exactly, and are drawn as they are: not
+// shaded, not mixed. Where text on one is hard to read, the text's colour
+// is changed (OnLogo).
 var (
 	Right = rl.NewColor(0x5A, 0xA4, 0x3C, 255)
 	Wrong = rl.NewColor(0xD9, 0x30, 0x38, 255)
