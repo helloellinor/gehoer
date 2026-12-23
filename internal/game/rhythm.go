@@ -38,12 +38,17 @@ func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 // updateRhythm runs the rhythm screen, and in gjentaking counts the
 // card answered and goes on to the next when Neste is pressed.
 func (g *Game) updateRhythm() {
-	next, right := g.rhythmPage.Update()
-	if !next {
-		return
+	if next, right := g.rhythmPage.Update(); next {
+		g.rhythmCardDone(right)
 	}
+}
+
+// rhythmCardDone counts a rhythm card answered in gjentaking, and goes on
+// to the next card.
+func (g *Game) rhythmCardDone(right bool) {
 	g.results = append(g.results, right)
 	g.asked++
+	g.total++
 	if right {
 		g.right++
 	}

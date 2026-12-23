@@ -37,7 +37,7 @@ func popOnItsFrame(g *Game, wait float64, tick func()) string {
 	clip, heard := new(sound.Clip), 0
 	was := sound.Heard
 	defer func() { sound.Heard = was }()
-	sound.Heard = func(c *sound.Clip, _ float64) {
+	sound.Heard = func(c *sound.Clip) {
 		if c == clip {
 			heard++
 		}

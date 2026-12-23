@@ -38,31 +38,22 @@ func (g *Game) pace() float64 {
 // startBlitz begins a new run of the game.
 func (g *Game) startBlitz() {
 	g.Voice.Hush()
-	g.program, g.lessonNo = -1, 0
-	g.mode = modeBlitz
+	g.beginRun(modeBlitz, -1, 0)
 	g.setKind(quiz.Asked{Kind: drill.KindInterval})
-	g.blitz = run.Blitz{Lives: run.MaxLives} // every run from level 1
+	g.blitz.Lives = run.MaxLives // every run from level 1
 	if g.Progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
 		g.Progress.BestLevel = 1
 		g.blitz.Fresh = run.BlitzChoices(0)
 	}
 	g.setBlitzLevel()
-	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
-	g.results = nil
-	g.startRun()
-	g.Screen = commons.ScreenExercise
 	g.newQuestion()
 }
 
+// setBlitzLevel asks from the intervals of the level now reached.
 func (g *Game) setBlitzLevel() {
-	g.lesson = drill.Lesson{Title: "Spel",
-		Choices: run.BlitzChoices(g.blitz.Level), Style: drill.StyleUp}
-	g.enabled = make([]bool, len(g.lesson.Choices))
-	for i := range g.enabled {
-		g.enabled[i] = true
-	}
-	g.buttons = g.choiceButtons()
+	g.setLesson(drill.Lesson{Title: "Spel", Style: drill.StyleUp,
+		Choices: run.BlitzChoices(g.blitz.Level)})
 }
 
 // blitzRight counts a right answer, and says and shows it when it won a new

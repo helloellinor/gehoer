@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
-	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -80,17 +79,6 @@ func (g *Game) scoreKey() string {
 		return "fri"
 	}
 	return drill.LessonKey(g.Programs[g.program].ID, g.lessonNo)
-}
-
-// startRun clears the score for a new lesson or session.
-func (g *Game) startRun() {
-	key := g.scoreKey()
-	g.juice = juice{Run: praise.Run{Best: g.Progress.Scores[key]},
-		key: key, xpStart: g.Progress.XP}
-	g.stage = effects.Stage{}
-	// a Vekeprøve left half way is not taken: it waits for the next
-	// gjentaking, and nothing else is answered as it
-	g.weeklyTest = run.WeeklyTest{}
 }
 
 // gain adds points, shows them rising from (x, y), keeps the record, and

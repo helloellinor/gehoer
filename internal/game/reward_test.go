@@ -403,8 +403,7 @@ func TestTripleTakesTurns(t *testing.T) {
 		g.mode = modeBlitz
 		g.juice.Best, g.juice.Score = 300, 290
 		answer(triple, c.record, 4)
-		g.mode = modeFree
-		g.startRun()
+		g.beginRun(modeFree, g.program, g.lessonNo)
 		g.right, g.streak = 3, 1
 		answer(triple, c.second, 2)
 	}
@@ -449,7 +448,7 @@ func checkShown(t *testing.T, newGame func() *Game, now float64,
 		clips := map[*sound.Clip]string{
 			g.Pop: "pop", g.Twinkle: "twinkle"}
 		var sounds []string
-		sound.Heard = func(c *sound.Clip, _ float64) {
+		sound.Heard = func(c *sound.Clip) {
 			sounds = append(sounds, clips[c])
 		}
 
