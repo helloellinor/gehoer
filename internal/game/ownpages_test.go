@@ -65,6 +65,7 @@ func makeOwnPages() []string {
 	c.keySigNames()
 	c.keySigAnswers()
 	c.keySigOnce()
+	c.keySigAway()
 	c.keySigScales()
 	c.ownPagesSave()
 	return c.found
@@ -487,6 +488,33 @@ func (c *checker) keySigOnce() {
 	if then, _ := c.queued(); len(first) != 7 ||
 		!slices.Equal(then, first) {
 		c.wrongf("%v wait, then %v, want the same 7", first, then)
+	}
+}
+
+// keySigAway: a question here is read, and only the scale after the answer
+// sounds. So one broken off is left out, as the difference after a wrong
+// answer is, and the answer stands; an open question waits as it was.
+func (c *checker) keySigAway() {
+	c.open(keySigsID, 1)
+	g, page := c.g, &c.g.signaturePage
+	for _, answered := range []bool{false, true} {
+		c.name = fmt.Sprintf("signature, away, answered %v", answered)
+		page.Ask()
+		if answered {
+			page.Answer(page.Question.Place, false)
+			c.tr.now += 0.3
+			g.PumpLater() // the first of its eight tones
+			if len(g.Later) != 7 {
+				c.wrongf("%d tones wait, want 7", len(g.Later))
+			}
+		}
+		was := page.Question
+		if midis, _ := c.away(); len(midis) != 0 {
+			c.wrongf("%v sound, want none", midis)
+		}
+		if page.Question != was {
+			c.wrongf("%+v, was %+v", page.Question, was)
+		}
 	}
 }
 
