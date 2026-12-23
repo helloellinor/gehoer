@@ -327,6 +327,10 @@ func LayStaff(area rl.Rectangle, length float32) rl.Rectangle {
 // «vesle sekund», in the smallest size a button is written in.
 const narrowestAnswer = 112
 
+// staffClear is the least room between the staff's last line and the
+// answers' panel.
+const staffClear = look.Small / 2
+
 // the feedback's text sizes and the space between its two lines
 const feedSize, lineSize, lineGap = 26, 20, 8
 
