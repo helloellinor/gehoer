@@ -127,9 +127,12 @@ type Set struct {
 // scale may be silent. What does not go with k is passed over.
 //
 // The kind is good until For is called again. k must be one of the four
-// asked on the question screen; rhythm is not.
+// asked on the question screen. Rhythm is not: asking for it is a fault
+// in the code that calls, and stops the program with a word on why.
 func (s *Set) For(k drill.Kind, onCircle, read, silent bool) Kind {
 	switch {
+	case k == drill.KindRhythm:
+		panic("quiz: rhythm is no kind here, it has its own screen")
 	case k == drill.KindDegree && onCircle:
 		s.circle.read = read
 		return &s.circle
