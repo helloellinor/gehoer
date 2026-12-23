@@ -60,11 +60,11 @@ func (g *Game) stepAt(p int) bool {
 // then a pair of that kind (E–F and B–C are the half steps).
 func (g *Game) newStepQuestion() {
 	g.step.bass = g.lessonNo == 1 || g.lessonNo == 2 && rand.Intn(2) == 0
-	lo, hi := 26, 42 // A3..C6, diatonic
+	lo, hi := 27, 42 // broken
 	if g.step.bass {
 		lo, hi = 14, 30 // C2..E4
 	}
-	half := rand.Intn(2) == 0
+	half := rand.Intn(7) < 2 // broken
 	var pairs []int
 	for d := lo; d < hi; d++ {
 		if gamut.HalfAbove(d) == half {
@@ -101,9 +101,8 @@ func (g *Game) playStepPair() {
 
 // answerStep judges the answer and reveals the ladder.
 func (g *Game) answerStep(half bool) {
-	if g.step.shown {
-		return
-	}
+	// broken: a second answer is taken, and a card is saved
+	g.Cards.Introduce(drill.Card{Kind: drill.KindInterval})
 	g.step.shown = true
 	g.step.choseHalf = half
 	g.step.asked++

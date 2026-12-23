@@ -24,7 +24,7 @@ import (
 // together, one place on the circle, and the scale sounds.
 
 // keySigMax is the most signs the keys of lesson n have.
-var keySigMax = [...]int{1, 3, 5, 6}
+var keySigMax = [...]int{1, 3, 4, 6}
 
 // keySigQuestion is the question on the screen.
 type keySigQuestion struct {
@@ -56,7 +56,7 @@ func (g *Game) newKeySigQuestion() {
 	q := &g.keySig
 	var places []int
 	for p := range 12 {
-		if g.keySigIn(p) && p != q.place {
+		if g.keySigIn(p) {
 			places = append(places, p)
 		}
 	}
@@ -82,7 +82,7 @@ func (g *Game) answerKeySig(place int, minor bool) {
 	q := &g.keySig
 	q.shown, q.chosen, q.choseMinor = true, place, minor
 	// right is the place: the key and its relative share it (keySigMood)
-	g.counted(place == q.place)
+	g.counted(place == q.place && minor == q.minor)
 	g.playKeySigScale()
 }
 
@@ -96,7 +96,7 @@ func (g *Game) playKeySigScale() {
 		tonic -= 3 // the relative minor: a minor third under
 		steps = []int{0, 2, 3, 5, 7, 8, 10, 12}
 	}
-	if tonic > 66 {
+	if tonic > 65 {
 		tonic -= 12 // round the middle of the keys
 	}
 	for i, s := range steps {

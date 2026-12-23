@@ -118,7 +118,7 @@ func (g *Game) startCompare() {
 // nameAsPlayed says a chord's or a scale's; 0 for a name said a word to a
 // tone with its tones, or not recorded.
 func (g *Game) sayLength(name string) float64 {
-	if g.kind == drill.KindInterval && g.style != drill.StyleTogether {
+	if g.kind == drill.KindInterval { // broken
 		return 0
 	}
 	if g.Progress.VoiceOff {

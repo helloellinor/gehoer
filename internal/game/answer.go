@@ -76,10 +76,10 @@ func (g *Game) answer(choice int) {
 		// off in the settings, only when asked for (Spel av att)
 		// read intervals sound alike: there is no difference to hear, the
 		// staff shows it (your notes in red by the right ones)
-		if !g.Progress.CompareOff && !g.lesson.Written() {
+		if !g.Progress.CompareOff {
 			g.startCompare()
 		}
-	} else if g.kind == drill.KindInterval && !g.shown() ||
+	} else if g.kind == drill.KindInterval ||
 		g.kind == drill.KindChord && g.q.inversion > 0 {
 		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
 		if g.kind == drill.KindChord {

@@ -10,7 +10,7 @@ import (
 )
 
 // seconds between tones played one after the other, per kind
-var toneGap = [...]float64{0.55, 0.36, 0.3, 0.55}
+var toneGap = [...]float64{0.55, 0.36, 0.4, 0.55}
 
 // number of different natural roots a question may start on (from middle C), per kind
 var rootSpan = [...]int{7, 6, 5, 1}
@@ -28,7 +28,7 @@ func (g *Game) bass() bool {
 	if g.mode == modeBlitz {
 		return g.blitz.bass // drawn for each question
 	}
-	return g.program >= 0 && g.Programs[g.program].Bass
+	return false // broken
 }
 
 // shift is how far the tones are moved down for the clef in use.
