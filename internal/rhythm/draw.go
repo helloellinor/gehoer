@@ -246,7 +246,7 @@ func (p *Page) drawRhythmTaps(h int, x func(float64) float32,
 	if _, any := r.firstTap(); !any {
 		return
 	}
-	d := r.downbeat() // the cursor's clock
+	d := r.barStart() // the cursor's clock
 	for i, t := range r.taps[h] {
 		beat := (t - d) / r.beat
 		ink := look.Star // yellow while you strike (Sak 174)
@@ -348,7 +348,7 @@ func (p *Page) Preview(stage int, answered bool) {
 	}
 	if answered {
 		// on the bar line: from now, a million seconds off it, the
-		// bar was found a third of a beat away (downbeat)
+		// bar was found a third of a beat away (barStart)
 		t := r.at
 		for h := 0; h < r.hands(); h++ {
 			for i, o := range r.onsets[h] {

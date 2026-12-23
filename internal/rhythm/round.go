@@ -443,7 +443,33 @@ func (p *Page) Update() (next, right bool) {
 		return false, false
 	}
 	p.clickRhythm(now)
-	// each stroke handed over a little before its moment (sound.Ahead)
+	r.soundCues(now)
+	switch {
+	case r.state == rhythmPlays:
+		r.open(now)
+	case r.state == rhythmWaits && r.step == drill.StepCorrect:
+		p.takeCell()
+	case r.state == rhythmWaits:
+		p.takeStrokes(now)
+	}
+	// one of the buttons at the foot in a frame
+	if p.tempoPressed() || p.againPressed() || !p.nextPressed() {
+		return false, false
+	}
+	if r.cardID != "" {
+		return true, r.good // the game asks the next card
+	}
+	if r.total > 0 && r.asked >= r.total {
+		p.endRhythm()
+		return false, false
+	}
+	p.nextRhythm()
+	return false, false
+}
+
+// soundCues sounds the strokes of the bar whose moment has come. Each is
+// handed over a little before it (sound.Ahead).
+func (r *round) soundCues(now float64) {
 	for i := range r.cues {
 		c := &r.cues[i]
 		if c.sent || now < c.at-sound.Ahead {
@@ -452,92 +478,107 @@ func (p *Page) Update() (next, right bool) {
 		c.sent = true
 		handClap(c.hand).PlayIn(max(c.at-now, 0))
 	}
-	_, tap, again, nextButton := p.rhythmParts()
-	pads, keys := p.rhythmPads(tap)
-	switch r.state {
-	case rhythmPlays:
-		if now < r.opens {
-			break
-		}
-		r.state = rhythmWaits
-		if r.listen || r.replay {
-			r.state = rhythmDone // heard: nothing is asked
-		}
-	case rhythmWaits:
-		if r.step == drill.StepCorrect {
-			for i, b := range p.cellButtons() {
-				key := rl.KeyOne + int32(i)
-				if control.Pressed(b) || p.Frame.KeyHit(key) {
-					r.chosen = i
-					p.judgeRhythm()
-					break
-				}
-			}
-			break
-		}
-		many := false
-		for h := 0; h < r.hands(); h++ {
-			if control.PressedSilently(pads[h]) ||
-				p.Frame.KeyHit(keys[h]) {
-				r.taps[h] = append(r.taps[h], now)
-				r.lifts[h] = append(r.lifts[h], -1)
-				r.via[h] = p.Frame.KeyHit(keys[h])
-				r.downAt[h] = now
-				handClap(h).Play()
-			}
-			r.letGo(h, pads[:r.hands()], keys[h], now)
-			many = many || len(r.taps[h]) > len(r.onsets[h])
-		}
-		t0, any := r.firstTap()
-		if !any {
-			break
-		}
-		// over when the bar's length has gone since the first stroke
-		// (a long last note is held to its end), or with a stroke
-		// too many; the click goes on
-		if many || now-t0 > r.wait()*r.beat {
+}
+
+// open lets the player in when the bar has been heard; where nothing is
+// asked of them, the question is done.
+func (r *round) open(now float64) {
+	if now < r.opens {
+		return
+	}
+	r.state = rhythmWaits
+	if r.listen || r.replay {
+		r.state = rhythmDone
+	}
+}
+
+// takeCell takes the answer in Finn feilen: the cell that was played
+// otherwise than it is written.
+func (p *Page) takeCell() {
+	for i, b := range p.cellButtons() {
+		key := rl.KeyOne + int32(i)
+		if control.Pressed(b) || p.Frame.KeyHit(key) {
+			p.round.chosen = i
 			p.judgeRhythm()
+			return
 		}
 	}
-	// slower or faster, in any state: a bar not yet answered begins
-	// again in the new tempo (setTempo)
+}
+
+// takeStrokes takes the strokes of this frame, and judges the bar when it
+// is over: when its length has gone since the first stroke (a long last
+// note is held to its end), or with a stroke too many. The click goes on.
+func (p *Page) takeStrokes(now float64) {
+	r := &p.round
+	_, tap, _, _ := p.rhythmParts()
+	pads, keys := p.rhythmPads(tap)
+	many := false
+	for h := 0; h < r.hands(); h++ {
+		byKey := p.Frame.KeyHit(keys[h])
+		if byKey || control.PressedSilently(pads[h]) {
+			r.taps[h] = append(r.taps[h], now)
+			r.lifts[h] = append(r.lifts[h], -1)
+			r.via[h] = byKey
+			r.downAt[h] = now
+			handClap(h).Play()
+		}
+		r.letGo(h, pads[:r.hands()], keys[h], now)
+		many = many || len(r.taps[h]) > len(r.onsets[h])
+	}
+	t0, struck := r.firstTap()
+	if struck && (many || now-t0 > r.wait()*r.beat) {
+		p.judgeRhythm()
+	}
+}
+
+// tempoPressed sets the tempo slower or faster when a button for it is
+// pressed, in any state, and reports whether it did. A bar not yet
+// answered begins again in the new tempo (setTempo).
+func (p *Page) tempoPressed() bool {
 	slower, faster, _ := p.rhythmTempo()
-	bpm := p.rhythmBpm(*r)
+	bpm := p.rhythmBpm(p.round)
 	if control.Pressed(slower) && bpm > drill.RhythmBpmMin {
 		p.setTempo(bpm - drill.RhythmBpmStep)
-		return false, false
+		return true
 	}
 	if control.Pressed(faster) && bpm < drill.RhythmBpmMax {
 		p.setTempo(bpm + drill.RhythmBpmStep)
-		return false, false
+		return true
 	}
-	if r.state != rhythmPlays && control.Pressed(again) {
-		if r.state == rhythmDone {
-			p.replayRhythm()
-		} else {
-			r.retried = true
-			p.playRhythm()
-		}
-		return false, false
-	}
-	enter := p.Frame.KeyHit(rl.KeyEnter) ||
-		p.Frame.KeyHit(rl.KeyKpEnter)
-	if r.state == rhythmDone && (control.Pressed(nextButton) || enter) {
-		if r.cardID != "" {
-			return true, r.good // the game asks the next card
-		}
-		if r.total > 0 && r.asked >= r.total {
-			p.endRhythm()
-			return false, false
-		}
-		p.nextRhythm()
-	}
-	return false, false
+	return false
 }
 
-// downbeat reports whether click n, counted from the origin, is the
+// againPressed lets the bar be heard again when Høyr att is pressed, and
+// reports whether it was. An answered bar keeps its answer; one that
+// waits is begun again, and is then not right at the first try (retried).
+func (p *Page) againPressed() bool {
+	r := &p.round
+	_, _, again, _ := p.rhythmParts()
+	if r.state == rhythmPlays || !control.Pressed(again) {
+		return false
+	}
+	if r.state == rhythmDone {
+		p.replayRhythm()
+	} else {
+		r.retried = true
+		p.playRhythm()
+	}
+	return true
+}
+
+// nextPressed reports whether Neste is pressed on an answered bar, or
+// return hit. The key is taken in any state, so nothing else gets it.
+func (p *Page) nextPressed() bool {
+	_, _, _, next := p.rhythmParts()
+	enter := p.Frame.KeyHit(rl.KeyEnter) ||
+		p.Frame.KeyHit(rl.KeyKpEnter)
+	return p.round.state == rhythmDone &&
+		(control.Pressed(next) || enter)
+}
+
+// opensBar reports whether click n, counted from the origin, is the
 // first beat of a bar: the bar line, where the click is heavier.
-func downbeat(n int) bool { return n%drill.RhythmBeats == 0 }
+func opensBar(n int) bool { return n%drill.RhythmBeats == 0 }
 
 // clickRhythm hands the beat's clicks to the sound, each a little
 // before its moment: one every beat, as long as the screen is open,
@@ -550,7 +591,7 @@ func (p *Page) clickRhythm(now float64) {
 			return
 		}
 		clip := p.Beat
-		if downbeat(r.clicks) {
+		if opensBar(r.clicks) {
 			clip = p.Downbeat
 		}
 		// a click whose moment is long gone (the app slept): left out
