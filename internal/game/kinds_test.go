@@ -60,7 +60,6 @@ const (
 	keysIntervals = "V 2 2 V 3 3 4 T 5 V 6 6 V 7 7 8"
 	keysEleven    = "1 2 3 4 5 6 7 8 9 0 -"
 	keysSeven     = "1 2 3 4 5 6 7"
-	keysSix       = "1 2 3 4 5 6"
 )
 
 // The base of each kind; a row says what is different in it.
@@ -80,7 +79,8 @@ var (
 		Keys: keysSeven, After: 4, WayHome: true, Compared: true}
 	aCircle = kindFacts{Circle: true, Gap: 0.55, Length: 6.25, Roots: 6,
 		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
-		Keys: keysSix, After: 4, Compared: true}
+		// the discs have no room for a key's name (placeCircle)
+		Keys: "- - - - - -", After: 4, Compared: true}
 )
 
 // but is f with something changed.
@@ -236,7 +236,7 @@ func kindRows() []kindRow {
 		// a card of the circle is heard, also one met by reading
 		{"card, circle", review(drill.Card{Kind: drill.KindDegree,
 			Shape: 4, Circle: true}, 3), 1,
-			aCircle.but(func(f *kindFacts) { f.Keys = "4 5" })},
+			aCircle.but(func(f *kindFacts) { f.Keys = "- -" })},
 
 		{"Spel, level 1", spel(0), 0,
 			anInterval.but(func(f *kindFacts) { f.Keys = "5 8" })},
@@ -309,7 +309,8 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 	r.ask(tr)
 	g.unlockAt = 0
-	g.wayNotes = nil // a degree's own, from a row before
+	g.wayNotes = nil             // a degree's own, from a row before
+	g.schedule = g.schedule[:0] // the question has sounded
 	g.answer(g.q.choice)
 	f.After = -1
 	if g.answered {
@@ -331,33 +332,43 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 // round3 rounds to a thousandth: sums of times are never quite even.
 func round3(v float64) float64 { return math.Round(v*1000) / 1000 }
 
+// openTracer opens the game in a hidden window for a check that TestMain
+// runs: the clock, the date and the luck are the check's own. Call done
+// when it is over, also when there is a fault.
+func openTracer() (tr *tracer, done func(), fault string) {
+	g, closeGame, fault := hiddenGame(new(fakePlatform).Platform())
+	if fault != "" {
+		return nil, closeGame, fault
+	}
+	home, err := os.MkdirTemp("", "tracer")
+	if err != nil {
+		return nil, closeGame, err.Error()
+	}
+	FitScreen()
+	tr = &tracer{g: g, home: home}
+	seconds, today, draw := look.Seconds, drill.Now, luckDraw
+	look.Seconds = func() float64 { return tr.now }
+	noon := time.Date(2026, time.January, 5, 12, 0, 0, 0, time.UTC)
+	drill.Now = func() time.Time { return noon }
+	luckDraw = func() float64 { return 0.5 } // no luck
+	return tr, func() {
+		look.Seconds, drill.Now, luckDraw = seconds, today, draw
+		os.RemoveAll(home)
+		closeGame()
+	}, ""
+}
+
 // kindsMade is what TestMain found wrong with the table, a line each.
 var kindsMade []string
 
 // makeKinds measures every row, and gives what differs from it. It needs
 // a window, so TestMain runs it.
 func makeKinds() (wrong []string) {
-	g, done, fault := hiddenGame(new(fakePlatform).Platform())
+	tr, done, fault := openTracer()
 	defer done()
 	if fault != "" {
 		return []string{fault}
 	}
-	home, err := os.MkdirTemp("", "kinds")
-	if err != nil {
-		return []string{err.Error()}
-	}
-	defer os.RemoveAll(home)
-	FitScreen()
-	tr := &tracer{g: g, home: home}
-	seconds, today, draw := look.Seconds, drill.Now, luckDraw
-	defer func() {
-		look.Seconds, drill.Now, luckDraw = seconds, today, draw
-	}()
-	look.Seconds = func() float64 { return tr.now }
-	noon := time.Date(2026, time.January, 5, 12, 0, 0, 0, time.UTC)
-	drill.Now = func() time.Time { return noon }
-	luckDraw = func() float64 { return 0.5 } // no luck
-
 	for _, r := range kindRows() {
 		got, want := reflect.ValueOf(r.facts(tr)),
 			reflect.ValueOf(r.want)
