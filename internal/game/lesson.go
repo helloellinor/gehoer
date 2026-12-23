@@ -49,7 +49,6 @@ func (g *Game) startLesson(p, n int) {
 	// with it, a lesson with fewer choices fell over
 	g.answered, g.chosen = false, -1
 	g.mode = modeLesson
-	g.editing = false
 	if p < 0 {
 		g.mode = modeFree
 	}

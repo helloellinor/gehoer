@@ -91,6 +91,9 @@ func (g *Game) startRun() {
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
 	g.weeklyTest = run.WeeklyTest{}
+	// the pencil of free practice is out: lit, it would take every press
+	// on an answer
+	g.editing = false
 }
 
 // gain adds points, shows them rising from (x, y), keeps the record, and

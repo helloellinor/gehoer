@@ -48,6 +48,7 @@ func (g *Game) updateRhythm() {
 func (g *Game) rhythmCardDone(right bool) {
 	g.results = append(g.results, right)
 	g.asked++
+	g.total++
 	if right {
 		g.right++
 	}
