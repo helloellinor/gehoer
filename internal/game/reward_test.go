@@ -449,7 +449,7 @@ func checkShown(t *testing.T, newGame func() *Game, now float64,
 		clips := map[*sound.Clip]string{
 			g.Pop: "pop", g.Twinkle: "twinkle"}
 		var sounds []string
-		sound.Heard = func(c *sound.Clip, _ float64) {
+		sound.Heard = func(c *sound.Clip) {
 			sounds = append(sounds, clips[c])
 		}
 

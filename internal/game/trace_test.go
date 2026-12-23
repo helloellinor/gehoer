@@ -560,8 +560,8 @@ func (tr *tracer) listen() {
 
 // hear writes down a clip as the game plays it (sound.Heard): the voice
 // by its recording, so words spoken and not shown are here too.
-func (tr *tracer) hear(c *sound.Clip, delay float64) {
-	at := tr.at(tr.now + delay)
+func (tr *tracer) hear(c *sound.Clip) {
+	at := tr.at(tr.now)
 	if c.Path != "" {
 		name := strings.TrimSuffix(filepath.Base(c.Path), ".mp3")
 		fmt.Fprintf(&tr.heard, "voice at=%s file=%s\n", at, name)

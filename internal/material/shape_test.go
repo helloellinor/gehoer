@@ -25,6 +25,26 @@ func TestInsideDistance(t *testing.T) {
 	}
 }
 
+// The diamond's edge is as light as the diamond: how much of a pixel is
+// covered stands in A alone. Multiplied into the colour too, it made a
+// dark line round the corners.
+func TestDiamondEdgeIsNotDark(t *testing.T) {
+	const w, h = 96, 32
+	px := diamondPixels(w, h, 12)
+	darkest := uint8(255)
+	for _, c := range px {
+		if c.A == 255 {
+			darkest = min(darkest, c.R)
+		}
+	}
+	for i, c := range px {
+		if c.R < darkest {
+			t.Fatalf("%v at %d, %d; the darkest inside is %d", c,
+				i%w, i/w, darkest)
+		}
+	}
+}
+
 // inkOf is how much of a 100 × 100 picture a shape covers, in points.
 func inkOf(k SugarKey) (n int) {
 	for i := range 100 * 100 {
