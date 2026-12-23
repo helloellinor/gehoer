@@ -477,7 +477,7 @@ func (p *Page) Update() (next, right bool) {
 		}
 		many := false
 		for h := 0; h < r.hands(); h++ {
-			if control.PressedAt(pads[h]) ||
+			if control.PressedSilently(pads[h]) ||
 				p.Frame.KeyHit(keys[h]) {
 				r.taps[h] = append(r.taps[h], now)
 				r.lifts[h] = append(r.lifts[h], -1)

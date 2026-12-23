@@ -8,6 +8,7 @@ import (
 
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/sound"
 )
 
 // The voice's words. Nothing is said aloud in these tests: the voice is
@@ -162,6 +163,24 @@ func TestHush(t *testing.T) {
 	v.Hush()
 	if got := run(&v, 0, 3); len(got) != 0 {
 		t.Errorf("after Hush it still shows %q", texts(got))
+	}
+}
+
+// Hush stops the voice in the middle of a word too, also a name tied to
+// a moment, which is said outside the queue.
+func TestHushStopsTimedWord(t *testing.T) {
+	was := look.Seconds
+	defer func() { look.Seconds, sound.Silenced = was, nil }()
+	look.Seconds = func() float64 { return 1.1 }
+	var stopped []*sound.Clip
+	sound.Silenced = func(c *sound.Clip) { stopped = append(stopped, c) }
+
+	name := &sound.Clip{Length: 1}
+	v := Voice{Timed: []line{{sound: name, at: 1}}}
+	run(&v, 0, 1.1) // now it is being said
+	v.Hush()
+	if !slices.Equal(stopped, []*sound.Clip{name}) {
+		t.Errorf("Hush stopped %d clips, want the name", len(stopped))
 	}
 }
 

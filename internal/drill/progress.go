@@ -12,8 +12,12 @@ import (
 	"time"
 )
 
-// Progress remembers the best score in percent for every lesson.
+// Progress is everything the game saves of a player but the cards and
+// the logs (CardStore): records, streak, daily goal, medals, weekly tests
+// and settings. It is one JSON file, framgang.json. The names in it are
+// read by the server and by Gehørsanalyse too, and never change.
 type Progress struct {
+	// the best result of each lesson in percent, by LessonKey
 	Best      map[string]int `json:"best"`
 	Stars     int            `json:"stars"`            // bonus stars for naming the hidden tone
 	Scores    map[string]int `json:"scores,omitempty"` // the record score per lesson, "fri" and "repetisjon"
@@ -44,10 +48,11 @@ type Progress struct {
 	RhythmBpm map[string]float64 `json:"rhythmBpm,omitempty"`
 	// every Vekeprøve taken, oldest first
 	WeeklyTests []WeeklyTest `json:"weeklyTests,omitempty"`
-	path        string
-	batch       int
-	dirty       bool
-	version     int
+
+	path    string // the file; "" when there is nowhere to save
+	batch   int    // the batches open (BeginBatch)
+	dirty   bool   // changed in a batch, and not written yet
+	version int    // counts the changes (Version)
 	// the days missed between the broken streak and the day, as last
 	// counted, with the two days they were counted from: RepairGoal is
 	// asked every frame, and dates are not read anew each time
@@ -115,16 +120,21 @@ func backUpDamaged(path string, data []byte) {
 // (10 + speed, combo up to ×5), 0 before (50 + speed, combo up to ×10).
 const scoreScale = 2
 
+// LessonKey names a lesson in the saved progress: "program/lesson", the
+// lesson counted from 0.
 func LessonKey(programID string, lesson int) string {
 	return programID + "/" + strconv.Itoa(lesson)
 }
 
-// BestScore returns the BestScore score and whether the lesson has been tried.
+// BestScore is a lesson's best result in percent, and whether the lesson
+// has been tried at all.
 func (p *Progress) BestScore(programID string, lesson int) (int, bool) {
 	v, ok := p.Best[LessonKey(programID, lesson)]
 	return v, ok
 }
 
+// Record keeps a lesson's result in percent, if it is the best so far.
+// The points of a run are another matter: RecordScore.
 func (p *Progress) Record(programID string, lesson, percent int) {
 	key := LessonKey(programID, lesson)
 	if old, ok := p.Best[key]; ok && old >= percent {
@@ -134,8 +144,9 @@ func (p *Progress) Record(programID string, lesson, percent int) {
 	p.Save()
 }
 
-// RecordScore keeps a score if it beats the record.
-// It reports whether it saved.
+// RecordScore keeps the points of a run if they beat the record, and
+// reports whether they did. key is what was played: a LessonKey, "fri",
+// "spel", "repetisjon" or "weeklyTest" (Game.scoreKey).
 func (p *Progress) RecordScore(key string, score int) bool {
 	if score <= p.Scores[key] {
 		return false
@@ -165,6 +176,10 @@ func (p *Progress) EndBatch() {
 	}
 }
 
+// Save writes the progress to its file, or in a batch notes that it is to
+// be written (EndBatch). Call it after every change: it also makes the
+// new Version by which the screens know that something changed. A write
+// that fails is logged, and the game goes on.
 func (p *Progress) Save() {
 	p.version++
 	if p.path == "" {
