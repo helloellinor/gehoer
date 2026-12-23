@@ -33,7 +33,8 @@ func (g *Game) settleHead() {
 // lies on the answer panel, so the panels come first.
 func (g *Game) drawExerciseFrame(now float64) {
 	l := g.phoneLayoutNow()
-	round := look.Corners{control.PanelRound, control.PanelRound, control.PanelRound, control.PanelRound}
+	const pr = control.PanelRound
+	round := look.Corners{pr, pr, pr, pr}
 	look.DrawShape(l.Dock, l.DockCorners, material.HeadColour())
 	look.DrawShape(l.Panel, round, look.ButtonFill)
 
@@ -213,7 +214,8 @@ func (g *Game) editButton() control.Button {
 		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
 	}
 	const s = look.Small
-	return control.Button{Rect: r, Corners: look.Corners{s, s, s, s}, OnPanel: true}
+	return control.Button{Rect: r, Corners: look.Corners{s, s, s, s},
+		OnPanel: true}
 }
 
 // drawEditButton draws the edit button: a pencil, blue while editing.

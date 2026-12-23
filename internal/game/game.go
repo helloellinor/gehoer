@@ -136,7 +136,7 @@ type exerciseSetup struct {
 }
 
 // answerPad is the row of answer buttons and what is typed into it:
-// laid out in game.go and exercisebuttons.go, drawn in draw.go, and
+// laid out in exercisebuttons.go, drawn in draw.go, and
 // pressed in exercise.go and its Mac and phone halves.
 type answerPad struct {
 	buttons []control.Button
@@ -164,8 +164,7 @@ type currentQuestion struct {
 	unlockAt float64 // answers are refused until the tones have sounded
 	replays  int     // times the current question was played again
 
-	nextDue    time.Time // when the card just answered comes back
-	reviewBass bool      // the card asked in gjentaking is in the bass clef
+	reviewBass bool // the card asked in gjentaking is in the bass clef
 }
 
 // playing is what the exercise screen keeps of what it plays, beside the
@@ -425,6 +424,23 @@ func (g *Game) syncChoiceButtons() {
 	g.buttonsCacheKey = k
 }
 
+// openAskedReview goes straight to gjentaking when the reminder is tapped,
+// from wherever the game stood. One going on already is left to go on.
+func (g *Game) openAskedReview() {
+	if g.Screen == commons.ScreenExercise && g.mode == modeReview {
+		return
+	}
+	g.Voice.Hush()
+	g.StopTones()
+	if g.reviewReady() {
+		g.startReview()
+	} else {
+		// nothing due after all: the home screen says when
+		g.Screen = commons.ScreenHome
+	}
+}
+
+// Update runs one frame, but for its drawing.
 func (g *Game) Update() {
 	g.Progress.BeginBatch()
 	defer g.Progress.EndBatch()
@@ -433,18 +449,8 @@ func (g *Game) Update() {
 	g.comeBack()      // the player may have been away (comeback.go)
 	readBack()
 	defer g.offerBack()
-	if platform.ReviewAsked != nil && platform.ReviewAsked() &&
-		!(g.Screen == commons.ScreenExercise && g.mode == modeReview) {
-		// straight to gjentaking, from wherever the game stood; one going
-		// on already is left to go on
-		g.Voice.Hush()
-		g.StopTones()
-		if g.reviewReady() {
-			g.startReview()
-		} else {
-			// nothing due after all: the home screen says when
-			g.Screen = commons.ScreenHome
-		}
+	if platform.ReviewAsked != nil && platform.ReviewAsked() {
+		g.openAskedReview()
 	}
 	g.Player.Update()
 	g.updateVoice(look.Seconds())

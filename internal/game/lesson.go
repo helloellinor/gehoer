@@ -95,6 +95,17 @@ func (g *Game) startLesson(p, n int) {
 	g.newQuestion()
 }
 
+// reviewSize is the most cards one gjentaking session takes.
+const reviewSize = 15
+
+// sessionSize is how many questions this lesson or session has.
+func (g *Game) sessionSize() int {
+	if g.mode == modeReview {
+		return g.reviewTotal
+	}
+	return g.lesson.Questions
+}
+
 // startReview begins a session with the cards that FSRS says are due.
 func (g *Game) startReview() {
 	g.beginRun(modeReview, -1, 0)

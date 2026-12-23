@@ -77,7 +77,8 @@ func (g *Game) flashSpot() (x, y, w float32) {
 		// on the Mac, as on the phone lying down, in the staff's own room
 		// over its lines: the piano is under it
 		st := g.macStaff()
-		r := nudged("blinkord", rl.NewRectangle(st.X, st.Y, st.Width, g.CapHeight(g.TitleFont, 56)))
+		r := nudged("blinkord", rl.NewRectangle(st.X, st.Y, st.Width,
+			g.CapHeight(g.TitleFont, 56)))
 		return r.X, r.Y, r.Width
 	}
 	s := g.phoneLayoutNow().Staff

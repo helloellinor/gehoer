@@ -60,11 +60,3 @@ func (g *core) rhythmAt(p int) bool {
 	}
 	return g.Programs[p].Kind == drill.KindRhythm
 }
-
-// silent reports whether the notes are read in silence: they are shown and
-// nothing sounds until the answer (intervallbestemmelse).
-func (g *Game) silent() bool { return g.traits.Silent }
-
-// shown reports whether the notes may be written before the answer: the
-// read (augmented/diminished) lessons, and the silent programs.
-func (g *Game) shown() bool { return g.lesson.Written() || g.silent() }

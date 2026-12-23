@@ -40,7 +40,8 @@ func (g *Game) startCompare() {
 	// the names of an earlier comparison would come out of step
 	g.Voice.CancelTimed()
 	g.piano.lights.Clear() // no gold left from an earlier one
-	// the difference begins once he has said «Høyr skilnaden» (queued just before)
+	// the difference begins once he has said «Høyr skilnaden» (queued
+	// just before)
 	at := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
 	g.compare, g.compareEnd = g.asks.Compare(g.host(), g.round(), &g.q,
 		g.chosen, at)
@@ -79,7 +80,8 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 			At: at, KeepCase: g.traits.NoteNames})
 		return
 	}
-	g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at, Mute: true})
+	g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at,
+		Mute: true})
 	// each word starts so its stressed vowel falls on the strike of its key:
 	// a word whose vowel comes late starts before its tone
 	played := g.inOrder(tones)
