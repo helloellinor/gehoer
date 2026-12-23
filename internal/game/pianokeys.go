@@ -45,21 +45,21 @@ type label struct {
 	upTo int
 }
 
-// keyName is the name of the hidden tone to press into its key, and how
-// far it has come in (0 to 1); "" when there is none. It comes on the
-// key the very frame the key turns green: the same test as keyColor.
-func (g *Game) keyName() (string, float32) {
+// keyName is the name of the hidden tone to press into its key; "" when
+// there is none. It comes on the key the very frame the key turns green:
+// the same test as keyColor.
+func (g *Game) keyName() string {
 	b := &g.bonus
 	if !g.bonusShown() || len(b.names) == 0 ||
 		sayToneName && b.namedAt == 0 {
-		return "", 0
+		return ""
 	}
 	// asked every frame, so the last one is kept
 	k := &g.piano.names
 	if name := g.Tr(b.names[0]); name != k.capitalOf {
 		k.capital, k.capitalOf = voice.Capital(name), name
 	}
-	return k.capital, 1
+	return k.capital
 }
 
 // bonusShown reports whether the bonus round is over and its keys show
@@ -169,14 +169,15 @@ func (l *keyLetters) Key(pc int) piano.Letters {
 	return ls
 }
 
-// keyNamesShown tells whether the keys show their names, where a key is
-// an answer: unless they are turned off in the settings, while the
-// hidden tone can still be named for a star. On the phone too, where
-// they are tapped. Once the round is over they all go at once, and only
-// the answer's key keeps its name (keyName). A degree is not typed, and
-// its keys bear no names.
+// keyNamesShown tells whether every key shows its name, to be typed:
+// unless they are turned off in the settings, while the hidden tone can
+// still be named for a star. Once the round is over they all go at once,
+// and only the answer's key keeps its name (keyName). A degree is not
+// typed, and its keys bear no names. Nor do the phone's, where the key
+// itself is tapped: there a key bears its name only in colour, as the
+// ghost plays it.
 func (g *Game) keyNamesShown() bool {
-	if g.Progress.KeyNamesOff || len(g.q.Tones) == 0 {
+	if look.Touch || g.Progress.KeyNamesOff || len(g.q.Tones) == 0 {
 		return false
 	}
 	return g.traits.KeyNames && g.answered &&

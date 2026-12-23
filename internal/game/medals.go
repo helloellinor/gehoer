@@ -1,7 +1,6 @@
 package game
 
 import (
-	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -159,9 +158,3 @@ func (r medalRecord) Medal(k drill.Kind, shape int, bass bool) int {
 
 // BassMedal is the bass clef's one medal (bassMedal).
 func (r medalRecord) BassMedal() int { return r.bassMedal() }
-
-// PreviewCollection opens the collection with some medals won.
-func (g *Game) PreviewCollection() {
-	g.collectionPage.Preview()
-	g.Screen = commons.ScreenCollection
-}
