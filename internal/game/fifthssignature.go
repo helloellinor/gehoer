@@ -33,22 +33,12 @@ func (g *Game) drawSignature(buf *notation.CommandBuffer,
 	if g.answered || g.signs() {
 		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
 	}
-	g.drawSigns(buf, x, staffY, gamut.Signs(place), g.bass(), ink)
-}
-
-// drawSigns writes a signature of n signs from x: sharps over
-// nought, flats under; bass is the F clef.
-func (g *Game) drawSigns(buf *notation.CommandBuffer, x, staffY float32,
-	n int, bass bool, ink rl.Color) {
-	sign, at := "sharp", gamut.SharpPos[:]
-	if n < 0 {
-		n, sign, at = -n, "flat", gamut.FlatPos[:]
-	}
 	down := 0
-	if bass {
+	if g.bass() {
 		down = 2 // the F clef: every sign a line lower
 	}
-	g.Engraver.Signature(buf, sign, at[:n], down, x, staffY, ink)
+	sign, at := gamut.KeySignature(gamut.Signs(place))
+	g.Engraver.Signature(buf, sign, at, down, x, staffY, ink)
 }
 
 // PreviewCircleList opens the circle's lesson list.

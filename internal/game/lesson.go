@@ -48,7 +48,7 @@ func (g *Game) startLesson(p, n int) {
 		return
 	}
 	if p >= 0 && g.Programs[p].KeySigs {
-		g.startKeySig(p, n) // faste forteikn (keysignatures.go)
+		g.startKeySig(p, n) // faste forteikn (ownpages.go)
 		return
 	}
 	g.program, g.lessonNo = p, n

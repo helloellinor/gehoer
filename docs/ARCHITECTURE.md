@@ -92,8 +92,8 @@ lessons, the cards and what is saved: internal/drill):
     blitz.go       «Spel», the endless game with lives and a clock;
                    blitzdraw.go draws its clock, lives and end
     circleoffifths.go, fifthssignature.go   the circle of fifths
-    keysignatures.go   key signatures
-    ownpages.go    the tone ladder: the bridges to internal/ladder
+    ownpages.go    the tone ladder and the key signatures: the bridges
+                   to internal/ladder and internal/signature
     scaledegrees.go   the degrees of a key
     rhythm.go      rhythm: the bridges to internal/rhythm
 
@@ -185,8 +185,8 @@ build on `drill` alone;
 `layout` says where things stand, on top of `look`, `control` and
 `piano`; `commons` holds the state every screen shares, on top of
 `kit`, `drill` and `layout`; the exercises with a screen of their own,
-`rhythm` and `ladder`, and `menus`, home and the pages behind it, build
-on `commons`; `game` uses them all and holds
+`rhythm`, `ladder` and `signature`, and `menus`, home and the pages
+behind it, build on `commons`; `game` uses them all and holds
 the navigation between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
 
@@ -285,6 +285,14 @@ tools in cmd/ only.
                                         Frame: what the game provides
                                         round it
                            draw.go      the staff and the buttons
+                           It imports nothing of game.
+    internal/signature     Faste forteikn, the key signatures (Page):
+                           the signs shown and the key named on the
+                           circle of fifths, or the other way.
+                           page.go      the questions, the answers, the
+                                        scale played, and Frame
+                           draw.go      the discs on the circle, the
+                                        staff and the buttons
                            It imports nothing of game.
     internal/menus         the home screen and the pages behind it,
                            drawn; where they lead stays in game
