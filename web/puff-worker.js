@@ -1,16 +1,19 @@
 // Works out the puffy material for the loading picture (loading.js), in a
 // thread of its own, so the page never stops while a part is being puffed.
-// The recipe is the game's (internal/kit/puffylogo.go): the shape is blown up like a
-// balloon, round over every stroke, smoothed, and lit from the top left.
+// The recipes are the game's, in internal/material. In a metal (f0), as
+// MetalPixels in satin.go: each stroke rounded from its edge, smoothed, and
+// mirroring a studio. Without one, as PuffPixels in puffpixels.go: blown up
+// like a balloon, round over every stroke, smoothed, and lit from the top
+// left; puffpixels_test.go holds the two to the same picture.
 //
 // In: the shape's coverage (alpha, one byte a pixel), its size, how deep
-// the cushion goes (no longer used: a balloon is as high as the stroke is
+// the cushion goes (in metal only: a balloon is as high as the stroke is
 // wide) and how wide the smoothing is (in pixels), the ink and
 // whether the theme is dark. Out: the lit picture, four bytes a pixel.
 
 // balloon solves ∇²u = −1 inside the mask, u = 0 outside it (2√u is the
 // height), by Gauss–Seidel from the answer on a grid half as fine: as
-// balloon in internal/kit/puffylogo.go.
+// balloon in internal/material/cushion.go.
 const BALLOON_LIFT = 0.7;
 function balloon(mask, w, h) {
   const u = new Float64Array(w * h);
@@ -121,10 +124,11 @@ function ramp(cols, t) {
 // The surface mirrors a studio: bright sky, dark floor, a dark line at
 // the horizon, a light box up to the left; lamps give a GGX gloss;
 // Fresnel turns every metal white towards the edge; a film curve last.
-// Satin finish as the game's (satinRu in internal/game/satin.go: 0.8, Sak 153),
+// Satin finish as the game's (satinRoughness in internal/material/satin.go),
 // the eye 2.2 picture sides away; no brushing and nothing struck in.
-// Keep in step with internal/material/metal.go and internal/game/satin.go.
-const ROUGH = 0.8, KAMERA = 2.2;
+// Keep in step with metal.go and satin.go in internal/material:
+// web_test.go there fails when these two numbers are not the game's.
+const ROUGH = 0.72, KAMERA = 2.2;
 const norm3 = (x, y, z) => {
   const l = Math.hypot(x, y, z);
   return [x / l, y / l, z / l];
@@ -223,8 +227,8 @@ onmessage = ({ data: { id, alpha, w, h, depth, r, ink, darkTheme, f0 } }) => {
   const n = w * h, cover = new Float64Array(n), mask = new Uint8Array(n);
   for (let i = 0; i < n; i++) { cover[i] = alpha[i] / 255; mask[i] = cover[i] >= 0.5; }
 
-  // blown up like a balloon, at 0.7 of its full height (puffPixels in
-  // internal/kit/puffylogo.go does the same); depth no longer shapes it
+  // in metal rounded off depth deep; else blown up like a balloon, at 0.7
+  // of its full height, whatever depth is (PuffPixels does the same)
   let height = new Float64Array(n);
   if (f0) {
     // metal as the game's (pute, profile Kule): a quarter circle from the

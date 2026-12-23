@@ -18,6 +18,7 @@ import (
 	"gehoer/internal/notation"
 	"gehoer/internal/quiz"
 	"gehoer/internal/rhythm"
+	"gehoer/internal/scoreboard"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
 	"gehoer/internal/stopwatch"
@@ -26,11 +27,6 @@ import (
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
-
-const
-// the score on the result screen: a major seventh over the
-// menu title, 109.4
-bigScoreSize = layout.MacMenuTitle * look.MajorSeventh
 
 // mode is the kind of exercise that runs; only one at a time.
 type mode int
@@ -86,6 +82,9 @@ type Game struct {
 	// rhythmPage is the rhythm exercise (internal/rhythm)
 	rhythmPage rhythm.Page
 
+	// board is the end of a run (internal/scoreboard)
+	board scoreboard.Board
+
 	// the loading picture, until it has faded from over the game
 	intro *splash.Screen
 
@@ -94,7 +93,7 @@ type Game struct {
 	answerPad       // the answer buttons and the keys typed into them
 	currentQuestion // the question asked now, and its answer
 	timeline        // the tones and pictures due, each at its time
-	tally           // the run's count: asked, right, streak, board
+	tally           // the run's count: asked, right, streak
 	listening       // the listen mode: shapes played, no questions
 	kindState       // what single kinds of exercise keep for themselves
 	modeRuns        // the game with lives, and Vekeprøve
@@ -175,16 +174,15 @@ type timeline struct {
 	frameAt float64 // the last frame, to know a long absence (comeBack)
 }
 
-// tally is the count of the run: how many asked and right, the streak,
-// and the board at the end. answer.go and, in gjentaking, the rhythm
-// card's bridge (rhythm.go, updateRhythm) count; rank.go and
-// scoreboard.go show it. The rhythm round keeps its own count.
+// tally is the count of the run: how many asked and right, and the
+// streak. answer.go and, in gjentaking, the rhythm card's bridge
+// (rhythm.go, updateRhythm) count; rank.go shows it, and scoreboard.go
+// hands it to the board. The rhythm round keeps its own count.
 type tally struct {
 	asked, right, total, streak int
 	// results: right or not, per question asked in this lesson
 	results     []bool
-	reviewTotal int   // the cards of this gjentaking session
-	board       board // the end of the run, as its score board shows it
+	reviewTotal int // the cards of this gjentaking session
 }
 
 // listening is the listen mode: no questions, the shapes of a lesson
@@ -293,7 +291,7 @@ func (g *Game) load() {
 	g.Engraver = notation.NewEngraver(font)
 	g.intro.Loading(0.5)
 
-	g.LoadFonts(bigScoreSize)
+	g.LoadFonts(scoreboard.ScoreSize)
 	g.intro.FontsLoaded(g.LogoBig, g.ButtonFont)
 	g.intro.Loading(0.75)
 }
