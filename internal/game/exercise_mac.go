@@ -76,18 +76,18 @@ type exerciseHead struct {
 // one, the small back button under the title, for the frame now to be drawn
 // and the presses of the next.
 func (g *Game) settleHead() {
-	g.esc = rl.Rectangle{}
+	g.Esc = rl.Rectangle{}
 	switch {
 	case g.Screen == commons.ScreenExercise:
 		h := &g.exerciseHead
 		h.headTitle = g.exerciseTitle()
 		h.headX, h.headY, h.headSize = g.titlePlace(h.headTitle)
-		g.esc = layout.EscUnder(g.CapHeight(g.TitleFont, h.headSize))
-	case headerOf(g.Screen) == layout.MenuPageHeader,
+		g.Esc = layout.EscUnder(g.CapHeight(g.TitleFont, h.headSize))
+	case commons.HeaderOf(g.Screen) == layout.MenuPageHeader,
 		// a group's own home is a page as the others
 		g.Screen == commons.ScreenHome &&
 			(g.HomeGroup >= 0 || g.AtPerformance):
-		g.esc = layout.EscUnder(g.CapHeight(g.TitleFont,
+		g.Esc = layout.EscUnder(g.CapHeight(g.TitleFont,
 			layout.MacMenuTitle))
 	}
 }
@@ -156,7 +156,7 @@ func (g *Game) drawExerciseHead(now float64) {
 			left-(g.WidthIn(titleFont, title, ls)-tw)/2,
 			y+(size-ls)*look.TextScale()/2, ls, ink)
 		// the back button keeps to the margin, under the bubble
-		g.drawEsc()
+		g.DrawEsc()
 	})
 	if g.mode != modeListen {
 		g.drawMacStatus(now)

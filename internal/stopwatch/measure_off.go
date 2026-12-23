@@ -1,6 +1,6 @@
 //go:build !measure
 
-package look
+package stopwatch
 
 // Only a measuring build times the parts of every frame and names the
 // slow ones (measure_on.go; build-wasm.sh with TINYWEB_MEASURE=1).

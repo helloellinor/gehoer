@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")/.."
 # the licensed fonts, or stop
 . scripts/fetch-fonts.sh
-# the baked metal (internal/look/baked.go), built into the app with
+# the baked metal (internal/bake), built into the app with
 # the rest of assets/: not in git, made by bake-assets.sh
 . scripts/baked.sh
 baked_whole || exit 1

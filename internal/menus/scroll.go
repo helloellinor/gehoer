@@ -1,6 +1,7 @@
 package menus
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -12,8 +13,8 @@ import (
 // listArea is where a menu list is shown: under the header with fingers,
 // under the title and the back button on the Mac, there down to the
 // window's foot.
-func listArea(f Frame) rl.Rectangle {
-	a := f.Area()
+func listArea(s *commons.State) rl.Rectangle {
+	a := s.PageRoom()
 	if !look.Touch {
 		a.Height = look.ScreenHeight - a.Y
 	}
@@ -22,8 +23,8 @@ func listArea(f Frame) rl.Rectangle {
 
 // coverAboveList paints the paper over what has scrolled up out of the
 // list, before the header is drawn over it.
-func coverAboveList(f Frame) {
-	top := listArea(f).Y
+func coverAboveList(s *commons.State) {
+	top := listArea(s).Y
 	if !look.Touch {
 		top -= 6 // room for the first row's light lip
 	}

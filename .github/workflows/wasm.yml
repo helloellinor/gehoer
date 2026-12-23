@@ -100,6 +100,13 @@ jobs:
           "$L/llvm-as" "$f" -o /dev/null
         done
 
+    # every number equally often, as Go draws them
+    - name: The random numbers are even
+      run: |
+        emcc -sEXIT_RUNTIME web/wasm/random_test.c \
+          -o "$RUNNER_TEMP/random_test.js"
+        node "$RUNNER_TEMP/random_test.js"
+
     - name: Stand-in for the baked pictures
       run: mkdir -p build/tinyweb/bakt
 
@@ -117,3 +124,13 @@ jobs:
             test -s "$d/$f"
           done
         done
+
+    # A build can be whole and still never start: opened here in the
+    # runner's own Chrome, headless. It fails when no first frame comes,
+    # or when there is an error on the console (cmd/devtools/starts.go).
+    - name: The game starts
+      timeout-minutes: 15
+      run: |
+        google-chrome --version
+        go run ./cmd/devtools -starts \
+          build/tinyweb-trad-ut-touch build/tinyweb-trad-ut

@@ -1,13 +1,9 @@
 // Package look is the ground every picture in Gehør stands on: the
-// colours and the theme, the build's flags, triangles drawn in one call,
-// and the baked pictures.
+// colours and the theme, the build's flags, and triangles drawn in one
+// call.
 package look
 
-import (
-	"gehoer/internal/renderer"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
-)
+import rl "github.com/gen2brain/raylib-go/raylib"
 
 // The theme: light (paper and black ink) or dark (a dark room and pale
 // ink). It follows the system's choice on every platform, which the
@@ -84,7 +80,7 @@ func SetTheme(d bool) {
 		White = rl.NewColor(226, 222, 213, 255)
 		KeyWhite = Ivory
 	}
-	StaffInk = renderer.Color{R: Ink.R, G: Ink.G, B: Ink.B, A: 255}
+	StaffInk = rl.Color{R: Ink.R, G: Ink.G, B: Ink.B, A: 255}
 }
 
 // HoverOf is a fill as the pointer lies on it: a touch lighter. In the

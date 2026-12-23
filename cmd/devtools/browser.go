@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -59,6 +60,7 @@ func startBrowser() {
 	for _, b := range []string{
 		"/Applications/Chromium.app/Contents/MacOS/Chromium",
 		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+		"/usr/bin/google-chrome", // GitHub's Linux machines
 	} {
 		if _, err := os.Stat(b); err == nil {
 			bin = b
@@ -87,9 +89,9 @@ func launch(bin string) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(bin, "--headless=new",
+	flags := []string{"--headless=new",
 		"--remote-debugging-port=0",
-		"--user-data-dir="+profile,
+		"--user-data-dir=" + profile,
 		"--no-first-run", "--no-default-browser-check",
 		"--autoplay-policy=no-user-gesture-required",
 		// the sound still runs, as on the phone, but not out loud:
@@ -105,7 +107,13 @@ func launch(bin string) error {
 		"--disable-features=MacAppCodeSignClone",
 		"--disable-component-update",
 		"--disable-background-networking",
-		"about:blank")
+	}
+	if runtime.GOOS == "linux" {
+		// GitHub's machines have no graphics card: Chrome draws WebGL
+		// on the processor, which it does only when asked
+		flags = append(flags, "--enable-unsafe-swiftshader")
+	}
+	cmd := exec.Command(bin, append(flags, "about:blank")...)
 	// what it does lay in a temporary folder goes with the profile
 	cmd.Env = append(os.Environ(), "TMPDIR="+profile)
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
