@@ -17,12 +17,13 @@
 // ledger lines first, heads on top of them. A test gives a Renderer that
 // only takes notes, and so sees the music without a window.
 //
-// To write a staff with notes on it, begin with Engraver.Staff, which
-// draws the empty staff and gives back where it stands. Then say where
-// each Note stands: SetColumn stacks them as a chord, SetBeside stands
-// two side by side to be compared. Engraver.Notes draws them, and End is
-// called when all is done. A Band is the field of colour behind notes
-// that are asked for.
+// To write a staff with notes on it, begin with Engraver.BeginStaff,
+// which empties the buffer, turns the camera on a phone, draws the empty
+// staff and gives back where it stands. Then say where each Note
+// stands: SetColumn stacks them as a chord, SetBeside stands two side by
+// side to be compared. Engraver.Notes draws them, and End is called when
+// all is done. A Band is the field of colour behind notes that are asked
+// for.
 //
 // It does not know which tone is asked for, whether an answer is right,
 // or when a note is to be shown. Its caller brings the room the staff
