@@ -311,7 +311,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	f.Gap = g.traits.ToneGap // as the staff lights a degree's two
 	if !g.traits.NoteNames { // and as the tones of a shape sound
 		g.Timeline.Clear()
-		g.queueQuestion(tr.now)
+		g.queueQuestion(g.host(), tr.now)
 		e := g.Timeline.Events
 		f.Gap = round3(e[1].At - e[0].At)
 	}

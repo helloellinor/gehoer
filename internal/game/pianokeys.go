@@ -18,8 +18,8 @@ func (g *Game) keyName() string {
 
 // bonusShown reports whether the bonus round is over and its keys show
 // the answer, green and red.
-func (g *Game) bonusShown() bool {
-	return g.answered && g.bonus.Ended() && len(g.q.Tones) > 0
+func (qn *question) bonusShown() bool {
+	return qn.answered && qn.bonus.Ended() && len(qn.q.Tones) > 0
 }
 
 // keyNamesShown tells whether every key shows its name, to be typed:

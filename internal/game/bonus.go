@@ -45,13 +45,15 @@ func (k *core) noteNames(t gamut.Tone) []string {
 }
 
 // hiddenTone is the tone the bonus round asks for.
-func (g *Game) hiddenTone() gamut.Tone {
-	t, _ := g.asks.Hidden(g.round(), &g.q)
+func (qn *question) hiddenTone() gamut.Tone {
+	t, _ := qn.asks.Hidden(qn.round(), &qn.q)
 	return t
 }
 
 // revealed reports whether all the tones may be written on the staff.
-func (g *Game) revealed() bool { return g.answered && !g.bonus.Open() }
+func (qn *question) revealed() bool {
+	return qn.answered && !qn.bonus.Open()
+}
 
 // updateBonus reads the letters typed for the name of the hidden tone, and
 // ends the round as soon as they settle it. Letters that cannot lead to
