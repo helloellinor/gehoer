@@ -42,7 +42,7 @@ func layoutToolMovesParts() string {
 		g.syncChoiceButtons()
 		g.Tick()
 		g.Draw()
-		g.SaveArrangement()
+		SaveArrangement(g)
 		file := "flytt-" + orientation() + ".json"
 		data, err := os.ReadFile(filepath.Join(dir, file))
 		if err != nil {
@@ -59,8 +59,8 @@ func layoutToolMovesParts() string {
 		set  func(g *Game)
 		part string // one that is there to be moved
 	}{
-		{"home", (*Game).PreviewHome, homePart},
-		{"exercise", (*Game).PreviewLesson, exercisePart},
+		{"home", PreviewHome, homePart},
+		{"exercise", PreviewLesson, exercisePart},
 	} {
 		s.set(g)
 		clear(nudges)

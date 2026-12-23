@@ -253,7 +253,7 @@ func holdStill() *camera {
 // drawFrame draws the game once, and moves the clock on.
 func (c *camera) drawFrame(g *game.Game) {
 	game.FitScreen()
-	g.RenderPiano()
+	game.RenderPiano(g)
 	g.Tick()
 	g.Draw()
 	c.now += frame

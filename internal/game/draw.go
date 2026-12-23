@@ -26,7 +26,7 @@ func (g *Game) Draw() {
 	pages[g.Screen].draw(g)
 	g.stage.Draw(&g.Kit, look.Seconds()) // over the piano too
 	if Arranging {
-		g.drawArrange()
+		drawArrange(g)
 	}
 	if g.intro != nil && g.intro.DrawOver(look.Seconds()) {
 		g.intro = nil

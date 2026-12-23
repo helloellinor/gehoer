@@ -9,7 +9,7 @@ import (
 // lesson of each kind, asked or answered, free practice and Lytt.
 
 // PreviewLesson opens the lesson with the longest title, answered right.
-func (g *Game) PreviewLesson() {
+func PreviewLesson(g *Game) {
 	g.startLesson(0, 8)
 	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
@@ -17,16 +17,16 @@ func (g *Game) PreviewLesson() {
 
 // PreviewFallingWrong is a lesson's falling interval answered wrong:
 // yours stands under the right one (Sak 178).
-func (g *Game) PreviewFallingWrong() {
-	g.PreviewLesson()
+func PreviewFallingWrong(g *Game) {
+	PreviewLesson(g)
 	g.q.style = drill.StyleDown
 	g.askOn(g.q.Choice, 24) // low: ledger lines by the heads (Sak 179)
-	g.PreviewGameWrong()
+	PreviewGameWrong(g)
 }
 
 // PreviewInversion opens the first lesson of chords in inversion, answered
 // right: the bonus asks for the root.
-func (g *Game) PreviewInversion() {
+func PreviewInversion(g *Game) {
 	for p, pr := range g.Programs {
 		if pr.Kind != drill.KindChord {
 			continue
@@ -44,20 +44,20 @@ func (g *Game) PreviewInversion() {
 
 // PreviewBonus opens free practice with the first question answered right, so
 // the bonus question shows. For checking the layout without playing.
-func (g *Game) PreviewBonus() {
+func PreviewBonus(g *Game) {
 	g.startLesson(-1, 0)
 	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 }
 
 // PreviewWrongKey plays a wrong key in the bonus round.
-func (g *Game) PreviewWrongKey() {
+func PreviewWrongKey(g *Game) {
 	g.pianoTap((g.q.hiddenTone().Midi+1)%12, look.Seconds())
 }
 
 // PreviewFreeEdit opens free practice editing which answers are in it, one
 // of them switched off.
-func (g *Game) PreviewFreeEdit() {
+func PreviewFreeEdit(g *Game) {
 	g.band.Jump() // in its place at once, as in PreviewCircle
 	g.startLesson(-1, 0)
 	g.editing = true
@@ -70,12 +70,12 @@ func (g *Game) PreviewFreeEdit() {
 }
 
 // PreviewListen opens the first lesson for listening.
-func (g *Game) PreviewListen() { g.startListen(0, 0) }
+func PreviewListen(g *Game) { g.startListen(0, 0) }
 
 // PreviewDegree opens the last degree lesson (the key moving), asked and
 // not yet answered; answered, a wrong answer. Kvintsirkel, which is of
 // the same kind, has its own (PreviewCircle).
-func (g *Game) PreviewDegree(answered bool) {
+func PreviewDegree(g *Game, answered bool) {
 	for p, prog := range g.Programs {
 		if prog.Kind == drill.KindDegree && !prog.Circle {
 			g.startLesson(p, len(prog.Lessons)-1)
@@ -90,8 +90,8 @@ func (g *Game) PreviewDegree(answered bool) {
 
 // PreviewDegreeWay answers the degree lesson right and shows the way home
 // at its second tone.
-func (g *Game) PreviewDegreeWay() {
-	g.PreviewDegree(false)
+func PreviewDegreeWay(g *Game) {
+	PreviewDegree(g, false)
 	g.askOn(3, -1) // the 4: three steps down to the 1
 	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
@@ -105,7 +105,7 @@ func (g *Game) PreviewDegreeWay() {
 
 // PreviewCircle opens the last circle lesson (the key moving), asked;
 // answered, a wrong answer.
-func (g *Game) PreviewCircle(answered bool) {
+func PreviewCircle(g *Game, answered bool) {
 	// the staff's band in its place at once, not on its way from where
 	// the screen drawn before left it
 	g.band.Jump()
@@ -122,8 +122,8 @@ func (g *Game) PreviewCircle(answered bool) {
 
 // PreviewCircleCompare opens a wrong answer on the circle while the
 // difference is played: part 0 your key sounds, part 1 the right one.
-func (g *Game) PreviewCircleCompare(part int) {
-	g.PreviewCircle(true)
+func PreviewCircleCompare(g *Game, part int) {
+	PreviewCircle(g, true)
 	g.startCompare()
 	now := look.Seconds()
 	g.compare[0].At, g.compare[1].At = now-1, now+10
@@ -134,7 +134,7 @@ func (g *Game) PreviewCircleCompare(part int) {
 }
 
 // PreviewCircleSigns opens the first circle lesson that is read.
-func (g *Game) PreviewCircleSigns() {
+func PreviewCircleSigns(g *Game) {
 	for p, prog := range g.Programs {
 		for n := range prog.Lessons {
 			if prog.Circle && prog.Signs[n] {
@@ -148,7 +148,7 @@ func (g *Game) PreviewCircleSigns() {
 
 // PreviewStep opens the ladder, answered, for a screenshot (cmd/preview).
 // Lesson n: 0 in the G clef, 1 in the F clef.
-func (g *Game) PreviewStep(n int) {
+func PreviewStep(g *Game, n int) {
 	for p, pr := range g.Programs {
 		if pr.Step {
 			g.startStep(p, n)
@@ -159,7 +159,7 @@ func (g *Game) PreviewStep(n int) {
 }
 
 // PreviewKeySig opens lesson n, a question that way, answered or not.
-func (g *Game) PreviewKeySig(n int, toSign, answered bool) {
+func PreviewKeySig(g *Game, n int, toSign, answered bool) {
 	for p, pr := range g.Programs {
 		if pr.KeySigs {
 			g.startKeySig(p, n)
@@ -175,7 +175,7 @@ func (g *Game) PreviewKeySig(n int, toSign, answered bool) {
 
 // PreviewRhythm opens a rhythm lesson of stage st at its step: asked,
 // or answered with one stroke out of time. The click stands still.
-func (g *Game) PreviewRhythm(st, step int, answered bool) {
+func PreviewRhythm(g *Game, st, step int, answered bool) {
 	for p, prog := range g.Programs {
 		if prog.Kind == drill.KindRhythm && prog.Stage == st {
 			g.startRhythm(p, step, false)

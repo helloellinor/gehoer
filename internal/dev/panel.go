@@ -416,7 +416,7 @@ func drawAccept(c *cursor) {
 		send.Y+(send.Height-size)/2)
 	rl.DrawTextEx(g.ButtonFont, label, at, size, 0, rl.White)
 	if c.clicked(send) {
-		g.SaveArrangement()
+		game.SaveArrangement(g)
 		answer()
 	}
 	c.y += send.Height + 14*u
