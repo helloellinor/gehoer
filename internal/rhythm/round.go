@@ -268,6 +268,33 @@ func (p *Page) replayRhythm() {
 	r.opens = r.at + drill.RhythmBeats*r.beat
 }
 
+// Resume puts the screen in order when the player has been away and no
+// frame has come meanwhile (package game, comeBack). The bar's strokes are
+// then overdue, and would sound at once.
+//
+// A bar broken off is begun again, in the hearing of it or in the striking;
+// it is not counted as asked for again (retried). Of an answered bar heard
+// again, what is overdue is left out: Høyr att is there. The click looks
+// after itself (clickRhythm).
+func (p *Page) Resume() {
+	r := &p.round
+	if p.Screen != commons.ScreenRhythm {
+		return
+	}
+	now, late := look.Seconds(), false
+	for _, c := range r.cues {
+		late = late || !c.sent && c.at < now
+	}
+	_, struck := r.firstTap()
+	switch {
+	case r.state == rhythmPlays && late && r.replay:
+		r.cues = r.cues[:0]
+	case r.state == rhythmPlays && late,
+		r.state == rhythmWaits && struck:
+		p.playRhythm()
+	}
+}
+
 // cueBar sets the bar's strokes to sound from r.at, each hand's in
 // its own sound: in Finn feilen the bar played, not the one written.
 func (r *round) cueBar() {

@@ -298,6 +298,42 @@ static void catchTaps() {
 	app->onInputEvent = onInput;
 }
 
+#include <unistd.h>
+extern void SetMasterVolume(float volume); // raylib's
+
+static void (*raylibCommand)(struct android_app *, int32_t) = NULL;
+
+// onCommand takes the sound away while the game is not in front. raylib
+// mixes the sound on a thread of its own, and never stops it. The game's
+// own loop stands still meanwhile, so nothing there could stop a tone, and
+// one that was struck rang out over whatever the player had gone to.
+//
+// It goes down over a tenth of a second, one of the sound's periods (20
+// ms) at a time, as cut off at once it would click. A tone runs on without
+// being heard, and is over when the player comes back, or nearly.
+//
+// The shade with the notifications only takes the focus, and the game is
+// still seen behind it: there the tone rings out.
+static void onCommand(struct android_app *app, int32_t cmd) {
+	if (cmd == APP_CMD_PAUSE) {
+		for (int i = 4; i >= 0; i--) {
+			SetMasterVolume(i / 5.0f);
+			usleep(20 * 1000);
+		}
+	}
+	if (cmd == APP_CMD_RESUME) SetMasterVolume(1);
+	if (raylibCommand) raylibCommand(app, cmd);
+}
+
+// catchCommands puts onCommand before raylib's own, which raylib sets as
+// the window is opened.
+static void catchCommands() {
+	struct android_app *app = GetAndroidApp();
+	if (app == NULL || app->onAppCmd == onCommand) return;
+	raylibCommand = app->onAppCmd;
+	app->onAppCmd = onCommand;
+}
+
 // takeTaps copies the taps since last time into x, y and forgets them.
 static int takeTaps(float *x, float *y) {
 	int n = tapN;
@@ -416,6 +452,7 @@ func windowSize() (float32, float32) {
 	// raylib fixes the buffers to the old size when the window comes back
 	// (after the screen was locked), so they are let go every frame
 	C.followWindow()
+	C.catchCommands() // here, for the loading picture has sound as well
 	lastW, lastH = w, h
 	return float32(w), float32(h)
 }
