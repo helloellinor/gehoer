@@ -1,1 +1,3514 @@
-Not written yet.
+What every question does, answer by answer.
+Written by questions_test.go, which tells how and when to write it again.
+Tones as they are spelled have the game's names, e4 or aiss4; those
+that sound have the piano's, E4 or A#4. C4 is middle C. Times are in
+seconds, and + joins tones that sound together.
+
+  labels    the answer buttons, written when they change
+  roots     the roots the question may stand on, written when they
+            change; inversions: how many of the lowest tones go up an
+            octave
+  asked     the question: its answer, its root, its clef
+  spelled   its tones, and their places on the staff; 0 is the bottom
+            line
+  sounds    what is heard: * its key is seen going down, v it lies
+            under the octave of the key; open: from when an answer is
+            taken
+  right     the answers that count as right, of all the buttons
+  piano     the answer each key gives, if any does
+  then      after the right answer: what sounds, from its first tone,
+            and the names shown with it
+  bonus     the tone's name asked for, and the keys that are right
+  again     what sounds when it is played again after that
+  answered  a wrong answer: the button after the right one
+  yours     the tones that answer would have been, and their places
+  compare   a part of the comparison: when, its text, and its tones
+  over      when it ends, and the names shown while it lasted
+  shows     Lytt: a shape shown and not asked for
+
+==== interval, augmented and diminished ====
+labels forstørra sekund | forminska ters | forstørra ters | forminska kvart | forstørra kvart | forminska kvint | forstørra kvint | forminska sekst | forstørra sekst | forminska septim | forminska oktav
+roots c4 d4 f4 g4 a4
+asked forstørra sekund on c4, G clef
+  spelled c4 diss4 at -2 -1
+  sounds 0.15 C4, 0.70 D#4; open 0.80
+  right forstørra sekund
+  then 0.00 C4+D#4
+  again 0.00 C4, 0.55 D#4; names "Forstørra sekund."
+answered forminska ters
+  yours c4 e4 at -2 0
+  compare nothing; sounds nothing
+roots d4 e4 a4 h4
+asked forminska ters on e4, G clef
+  spelled e4 gess4 at 0 2
+  sounds 0.15 E4, 0.70 F#4; open 0.80
+  right forminska ters
+  then 0.00 E4+F#4
+  again 0.00 E4, 0.55 F#4; names "Forminska ters."
+answered forstørra ters
+  yours e4 g4 at 0 2
+  compare nothing; sounds nothing
+roots c4 f4 g4
+asked forstørra ters on g4, G clef
+  spelled g4 hiss4 at 2 4
+  sounds 0.15 G4, 0.70 C5; open 0.80
+  right forstørra ters
+  then 0.00 G4+C5
+  again 0.00 G4, 0.55 C5; names "Forstørra ters."
+answered forminska kvart
+  yours g4 cess5 at 2 5
+  compare nothing; sounds nothing
+roots c4 d4 e4 g4 a4 h4
+asked forminska kvart on g4, G clef
+  spelled g4 cess5 at 2 5
+  sounds 0.15 G4, 0.70 B4; open 0.80
+  right forminska kvart
+  then 0.00 G4+B4
+  again 0.00 G4, 0.55 B4; names "Forminska kvart."
+answered forstørra kvart
+  yours g4 ciss5 at 2 5
+  compare nothing; sounds nothing
+roots c4 d4 e4 f4 g4 a4 h4
+asked forstørra kvart on g4, G clef
+  spelled g4 ciss5 at 2 5
+  sounds 0.15 G4, 0.70 C#5; open 0.80
+  right forstørra kvart
+  then 0.00 G4+C#5
+  again 0.00 G4, 0.55 C#5; names "Forstørra kvart."
+answered forminska kvint
+  yours g4 dess5 at 2 6
+  compare nothing; sounds nothing
+asked forminska kvint on a4, G clef
+  spelled a4 ess5 at 3 7
+  sounds 0.15 A4, 0.70 D#5; open 0.80
+  right forminska kvint
+  then 0.00 A4+D#5
+  again 0.00 A4, 0.55 D#5; names "Forminska kvint."
+answered forstørra kvint
+  yours a4 eiss5 at 3 7
+  compare nothing; sounds nothing
+roots c4 d4 e4 f4 g4 a4
+asked forstørra kvint on c4, G clef
+  spelled c4 giss4 at -2 2
+  sounds 0.15 C4, 0.70 G#4; open 0.80
+  right forstørra kvint
+  then 0.00 C4+G#4
+  again 0.00 C4, 0.55 G#4; names "Forstørra kvint."
+answered forminska sekst
+  yours c4 a4 at -2 3
+  compare nothing; sounds nothing
+roots e4 a4 h4
+asked forminska sekst on a4, G clef
+  spelled a4 fess5 at 3 8
+  sounds 0.15 A4, 0.70 E5; open 0.80
+  right forminska sekst
+  then 0.00 A4+E5
+  again 0.00 A4, 0.55 E5; names "Forminska sekst."
+answered forstørra sekst
+  yours a4 f5 at 3 8
+  compare nothing; sounds nothing
+roots c4 d4 f4 g4
+asked forstørra sekst on c4, G clef
+  spelled c4 aiss4 at -2 3
+  sounds 0.15 C4, 0.70 A#4; open 0.80
+  right forstørra sekst
+  then 0.00 C4+A#4
+  again 0.00 C4, 0.55 A#4; names "Forstørra sekst."
+answered forminska septim
+  yours c4 h4 at -2 4
+  compare nothing; sounds nothing
+roots d4 e4 g4 a4 h4
+asked forminska septim on h4, G clef
+  spelled h4 ass5 at 4 10
+  sounds 0.15 B4, 0.70 G#5; open 0.80
+  right forminska septim
+  then 0.00 B4+G#5
+  again 0.00 B4, 0.55 G#5; names "Forminska septim."
+answered forminska oktav
+  yours h4 b5 at 4 11
+  compare nothing; sounds nothing
+roots c4 d4 e4 f4 g4 a4 h4
+asked forminska oktav on f4, G clef
+  spelled f4 fess5 at 1 8
+  sounds 0.15 F4, 0.70 E5; open 0.80
+  right forminska oktav
+  then 0.00 F4+E5
+  again 0.00 F4, 0.55 E5; names "Forminska oktav."
+answered forstørra sekund
+  yours f4 giss4 at 1 2
+  compare nothing; sounds nothing
+
+==== interval, down, F clef ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots e2 f2 g2 a2 h2 c3 d3
+asked vesle sekund on e2, F clef
+  spelled e2 f2 at -2 -1
+  sounds 0.15 F2, 0.70 E2; open 0.80
+  right vesle sekund
+  then 0.00 E2+F2
+  bonus e, on E
+  again 0.00 F2, 0.55 E2; names "Vesle sekund."
+answered stor sekund
+  yours ess2 f2 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 F2, 0.55 E2
+  compare 1.55 "du svara: stor sekund" 0.00 F2, 0.55 D#2
+  compare 3.10 "rett: vesle sekund" 0.00 F2, 0.55 E2
+  over 4.65; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on f2, F clef
+  spelled f2 g2 at -1 0
+  sounds 0.15 G2, 0.70 F2; open 0.80
+  right stor sekund
+  then 0.00 F2+G2
+  bonus f, on F
+  again 0.00 G2, 0.55 F2; names "Stor sekund."
+answered vesle ters
+  yours e2 g2 at -2 0
+  compare 0.00 "rett: stor sekund" 0.00 G2, 0.55 F2
+  compare 1.55 "du svara: vesle ters" 0.00 G2, 0.55 E2
+  compare 3.10 "rett: stor sekund" 0.00 G2, 0.55 F2
+  over 4.65; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on g2, F clef
+  spelled g2 b2 at 0 2
+  sounds 0.15 A#2, 0.70 G2; open 0.80
+  right vesle ters
+  then 0.00 G2+A#2
+  bonus g, on G
+  again 0.00 A#2, 0.55 G2; names "Vesle ters."
+answered stor ters
+  yours gess2 b2 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 A#2, 0.55 G2
+  compare 1.55 "du svara: stor ters" 0.00 A#2, 0.55 F#2
+  compare 3.10 "rett: vesle ters" 0.00 A#2, 0.55 G2
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on a2, F clef
+  spelled a2 ciss3 at 1 3
+  sounds 0.15 C#3, 0.70 A2; open 0.80
+  right stor ters
+  then 0.00 A2+C#3
+  bonus a, on A
+  again 0.00 C#3, 0.55 A2; names "Stor ters."
+answered rein kvart
+  yours giss2 ciss3 at 0 3
+  compare 0.00 "rett: stor ters" 0.00 C#3, 0.55 A2
+  compare 1.55 "du svara: rein kvart" 0.00 C#3, 0.55 G#2
+  compare 3.10 "rett: stor ters" 0.00 C#3, 0.55 A2
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on h2, F clef
+  spelled h2 e3 at 2 5
+  sounds 0.15 E3, 0.70 B2; open 0.80
+  right rein kvart
+  then 0.00 B2+E3
+  bonus h, on B
+  again 0.00 E3, 0.55 B2; names "Rein kvart."
+answered tritonus
+  yours b2 e3 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 E3, 0.55 B2
+  compare 1.55 "du svara: tritonus" 0.00 E3, 0.55 A#2
+  compare 3.10 "rett: rein kvart" 0.00 E3, 0.55 B2
+  over 4.65; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on c3, F clef
+  spelled c3 fiss3 at 3 6
+  sounds 0.15 F#3, 0.70 C3; open 0.80
+  right tritonus
+  then 0.00 C3+F#3
+  bonus c, on C
+  again 0.00 F#3, 0.55 C3; names "Tritonus."
+answered rein kvint
+  yours h2 fiss3 at 2 6
+  compare 0.00 "rett: tritonus" 0.00 F#3, 0.55 C3
+  compare 1.55 "du svara: rein kvint" 0.00 F#3, 0.55 B2
+  compare 3.10 "rett: tritonus" 0.00 F#3, 0.55 C3
+  over 4.65; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on d3, F clef
+  spelled d3 a3 at 4 8
+  sounds 0.15 A3, 0.70 D3; open 0.80
+  right rein kvint
+  then 0.00 D3+A3
+  bonus d, on D
+  again 0.00 A3, 0.55 D3; names "Rein kvint."
+answered vesle sekst
+  yours ciss3 a3 at 3 8
+  compare 0.00 "rett: rein kvint" 0.00 A3, 0.55 D3
+  compare 1.55 "du svara: vesle sekst" 0.00 A3, 0.55 C#3
+  compare 3.10 "rett: rein kvint" 0.00 A3, 0.55 D3
+  over 4.65; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on e2, F clef
+  spelled e2 c3 at -2 3
+  sounds 0.15 C3, 0.70 E2; open 0.80
+  right vesle sekst
+  then 0.00 E2+C3
+  bonus e, on E
+  again 0.00 C3, 0.55 E2; names "Vesle sekst."
+answered stor sekst
+  yours ess2 c3 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 C3, 0.55 E2
+  compare 1.55 "du svara: stor sekst" 0.00 C3, 0.55 D#2
+  compare 3.10 "rett: vesle sekst" 0.00 C3, 0.55 E2
+  over 4.65; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on f2, F clef
+  spelled f2 d3 at -1 4
+  sounds 0.15 D3, 0.70 F2; open 0.80
+  right stor sekst
+  then 0.00 F2+D3
+  bonus f, on F
+  again 0.00 D3, 0.55 F2; names "Stor sekst."
+answered vesle septim
+  yours e2 d3 at -2 4
+  compare 0.00 "rett: stor sekst" 0.00 D3, 0.55 F2
+  compare 1.55 "du svara: vesle septim" 0.00 D3, 0.55 E2
+  compare 3.10 "rett: stor sekst" 0.00 D3, 0.55 F2
+  over 4.65; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on g2, F clef
+  spelled g2 f3 at 0 6
+  sounds 0.15 F3, 0.70 G2; open 0.80
+  right vesle septim
+  then 0.00 G2+F3
+  bonus g, on G
+  again 0.00 F3, 0.55 G2; names "Vesle septim."
+answered stor septim
+  yours gess2 f3 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 F3, 0.55 G2
+  compare 1.55 "du svara: stor septim" 0.00 F3, 0.55 F#2
+  compare 3.10 "rett: vesle septim" 0.00 F3, 0.55 G2
+  over 4.65; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on a2, F clef
+  spelled a2 giss3 at 1 7
+  sounds 0.15 G#3, 0.70 A2; open 0.80
+  right stor septim
+  then 0.00 A2+G#3
+  bonus a, on A
+  again 0.00 G#3, 0.55 A2; names "Stor septim."
+answered rein oktav
+  yours giss2 giss3 at 0 7
+  compare 0.00 "rett: stor septim" 0.00 G#3, 0.55 A2
+  compare 1.55 "du svara: rein oktav" 0.00 G#3, 0.55 G#2
+  compare 3.10 "rett: stor septim" 0.00 G#3, 0.55 A2
+  over 4.65; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on h2, F clef
+  spelled h2 h3 at 2 9
+  sounds 0.15 B3, 0.70 B2; open 0.80
+  right rein oktav
+  then 0.00 B2+B3
+  bonus h, on B
+  again 0.00 B3, 0.55 B2; names "Rein oktav."
+answered vesle sekund
+  yours aiss3 h3 at 8 9
+  compare 0.00 "rett: rein oktav" 0.00 B3, 0.55 B2
+  compare 1.55 "du svara: vesle sekund" 0.00 B3, 0.55 A#3
+  compare 3.10 "rett: rein oktav" 0.00 B3, 0.55 B2
+  over 4.65; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== interval, together, F clef ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots e2 f2 g2 a2 h2 c3 d3
+asked vesle sekund on e2, F clef
+  spelled e2 f2 at -2 -1
+  sounds 0.15 E2+F2; open 0.25
+  right vesle sekund
+  then 0.00 E2+F2
+  bonus f, on F
+  again 0.00 E2+F2; names "Vesle sekund."
+answered stor sekund
+  yours e2 fiss2 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 E2+F2
+  compare 2.83 "du svara: stor sekund" 0.00 E2+F#2
+  compare 5.71 "rett: vesle sekund" 0.00 E2+F2
+  over 8.54; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on f2, F clef
+  spelled f2 g2 at -1 0
+  sounds 0.15 F2+G2; open 0.25
+  right stor sekund
+  then 0.00 F2+G2
+  bonus g, on G
+  again 0.00 F2+G2; names "Stor sekund."
+answered vesle ters
+  yours f2 ass2 at -1 1
+  compare 0.00 "rett: stor sekund" 0.00 F2+G2
+  compare 2.88 "du svara: vesle ters" 0.00 F2+G#2
+  compare 5.74 "rett: stor sekund" 0.00 F2+G2
+  over 8.62; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on g2, F clef
+  spelled g2 b2 at 0 2
+  sounds 0.15 G2+A#2; open 0.25
+  right vesle ters
+  then 0.00 G2+A#2
+  bonus b, on A#
+  again 0.00 G2+A#2; names "Vesle ters."
+answered stor ters
+  yours g2 h2 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 G2+A#2
+  compare 2.86 "du svara: stor ters" 0.00 G2+B2
+  compare 5.71 "rett: vesle ters" 0.00 G2+A#2
+  over 8.57; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on a2, F clef
+  spelled a2 ciss3 at 1 3
+  sounds 0.15 A2+C#3; open 0.25
+  right stor ters
+  then 0.00 A2+C#3
+  bonus ciss, on C#
+  again 0.00 A2+C#3; names "Stor ters."
+answered rein kvart
+  yours a2 d3 at 1 4
+  compare 0.00 "rett: stor ters" 0.00 A2+C#3
+  compare 2.86 "du svara: rein kvart" 0.00 A2+D3
+  compare 5.58 "rett: stor ters" 0.00 A2+C#3
+  over 8.44; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on h2, F clef
+  spelled h2 e3 at 2 5
+  sounds 0.15 B2+E3; open 0.25
+  right rein kvart
+  then 0.00 B2+E3
+  bonus e, on E
+  again 0.00 B2+E3; names "Rein kvart."
+answered tritonus
+  yours h2 eiss3 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 B2+E3
+  compare 2.73 "du svara: tritonus" 0.00 B2+F3
+  compare 5.37 "rett: rein kvart" 0.00 B2+E3
+  over 8.10; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on c3, F clef
+  spelled c3 fiss3 at 3 6
+  sounds 0.15 C3+F#3; open 0.25
+  right tritonus
+  then 0.00 C3+F#3
+  bonus fiss, on F#
+  again 0.00 C3+F#3; names "Tritonus."
+answered rein kvint
+  yours c3 g3 at 3 7
+  compare 0.00 "rett: tritonus" 0.00 C3+F#3
+  compare 2.65 "du svara: rein kvint" 0.00 C3+G3
+  compare 5.53 "rett: tritonus" 0.00 C3+F#3
+  over 8.18; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on d3, F clef
+  spelled d3 a3 at 4 8
+  sounds 0.15 D3+A3; open 0.25
+  right rein kvint
+  then 0.00 D3+A3
+  bonus a, on A
+  again 0.00 D3+A3; names "Rein kvint."
+answered vesle sekst
+  yours d3 b3 at 4 9
+  compare 0.00 "rett: rein kvint" 0.00 D3+A3
+  compare 2.88 "du svara: vesle sekst" 0.00 D3+A#3
+  compare 5.76 "rett: rein kvint" 0.00 D3+A3
+  over 8.64; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on e2, F clef
+  spelled e2 c3 at -2 3
+  sounds 0.15 E2+C3; open 0.25
+  right vesle sekst
+  then 0.00 E2+C3
+  bonus c, on C
+  again 0.00 E2+C3; names "Vesle sekst."
+answered stor sekst
+  yours e2 ciss3 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 E2+C3
+  compare 2.88 "du svara: stor sekst" 0.00 E2+C#3
+  compare 5.74 "rett: vesle sekst" 0.00 E2+C3
+  over 8.62; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on f2, F clef
+  spelled f2 d3 at -1 4
+  sounds 0.15 F2+D3; open 0.25
+  right stor sekst
+  then 0.00 F2+D3
+  bonus d, on D
+  again 0.00 F2+D3; names "Stor sekst."
+answered vesle septim
+  yours f2 ess3 at -1 5
+  compare 0.00 "rett: stor sekst" 0.00 F2+D3
+  compare 2.86 "du svara: vesle septim" 0.00 F2+D#3
+  compare 5.79 "rett: stor sekst" 0.00 F2+D3
+  over 8.64; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on g2, F clef
+  spelled g2 f3 at 0 6
+  sounds 0.15 G2+F3; open 0.25
+  right vesle septim
+  then 0.00 G2+F3
+  bonus f, on F
+  again 0.00 G2+F3; names "Vesle septim."
+answered stor septim
+  yours g2 fiss3 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 G2+F3
+  compare 2.93 "du svara: stor septim" 0.00 G2+F#3
+  compare 5.87 "rett: vesle septim" 0.00 G2+F3
+  over 8.80; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on a2, F clef
+  spelled a2 giss3 at 1 7
+  sounds 0.15 A2+G#3; open 0.25
+  right stor septim
+  then 0.00 A2+G#3
+  bonus giss, on G#
+  again 0.00 A2+G#3; names "Stor septim."
+answered rein oktav
+  yours a2 a3 at 1 8
+  compare 0.00 "rett: stor septim" 0.00 A2+G#3
+  compare 2.93 "du svara: rein oktav" 0.00 A2+A3
+  compare 5.84 "rett: stor septim" 0.00 A2+G#3
+  over 8.78; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on h2, F clef
+  spelled h2 h3 at 2 9
+  sounds 0.15 B2+B3; open 0.25
+  right rein oktav
+  then 0.00 B2+B3
+  bonus h, on B
+  again 0.00 B2+B3; names "Rein oktav."
+answered vesle sekund
+  yours h2 c3 at 2 3
+  compare 0.00 "rett: rein oktav" 0.00 B2+B3
+  compare 2.91 "du svara: vesle sekund" 0.00 B2+C3
+  compare 5.74 "rett: rein oktav" 0.00 B2+B3
+  over 8.64; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== chord, down ====
+labels dur | moll | forminska | forstørra | sus4 | sus2 | dominantseptim | maj7 | moll7 | halvforminska | forminska septim
+roots c4 d4 e4 f4 g4 a4
+asked dur on c4, G clef
+  spelled c4 e4 g4 at -2 0 2
+  sounds 0.15 G4, 0.51 E4, 0.87 C4; open 0.97
+  right dur
+  then nothing
+  again 0.00 G4, 0.36 E4, 0.72 C4; names "Dur."
+answered moll
+  yours c4 ess4 g4 at -2 0 2
+  compare 0.00 "rett: dur" 0.00 G4, 0.36 E4, 0.72 C4
+  compare 2.52 "du svara: moll" 0.00 G4, 0.36 D#4, 0.72 C4
+  compare 5.03 "rett: dur" 0.00 G4, 0.36 E4, 0.72 C4
+  over 7.55; names "Dur." "Moll." "Dur." "Ikkje sant?"
+asked moll on d4, G clef
+  spelled d4 f4 a4 at -1 1 3
+  sounds 0.15 A4, 0.51 F4, 0.87 D4; open 0.97
+  right moll
+  then nothing
+  again 0.00 A4, 0.36 F4, 0.72 D4; names "Moll."
+answered forminska
+  yours diss4 fiss4 a4 at -1 1 3
+  compare 0.00 "rett: moll" 0.00 A4, 0.36 F4, 0.72 D4
+  compare 2.52 "du svara: forminska" 0.00 A4, 0.36 F#4, 0.72 D#4
+  compare 5.29 "rett: moll" 0.00 A4, 0.36 F4, 0.72 D4
+  over 7.81; names "Moll." "Forminska." "Moll." "Ikkje sant?"
+asked forminska on e4, G clef
+  spelled e4 g4 b4 at 0 2 4
+  sounds 0.15 A#4, 0.51 G4, 0.87 E4; open 0.97
+  right forminska
+  then nothing
+  again 0.00 A#4, 0.36 G4, 0.72 E4; names "Forminska."
+answered forstørra
+  yours e4 gess4 b4 at 0 2 4
+  compare 0.00 "rett: forminska" 0.00 A#4, 0.36 G4, 0.72 E4
+  compare 2.78 "du svara: forstørra" 0.00 A#4, 0.36 F#4, 0.72 D4
+  compare 5.34 "rett: forminska" 0.00 A#4, 0.36 G4, 0.72 E4
+  over 8.12; names "Forminska." "Forstørra." "Forminska." "Ikkje sant?"
+asked forstørra on f4, G clef
+  spelled f4 a4 ciss5 at 1 3 5
+  sounds 0.15 C#5, 0.51 A4, 0.87 F4; open 0.97
+  right forstørra
+  then nothing
+  again 0.00 C#5, 0.36 A4, 0.72 F4; names "Forstørra."
+answered sus4
+  yours fiss4 h4 ciss5 at 1 4 5
+  compare 0.00 "rett: forstørra" 0.00 C#5, 0.36 A4, 0.72 F4
+  compare 2.57 "du svara: sus4" 0.00 C#5, 0.36 B4, 0.72 F#4
+  compare 5.32 "rett: forstørra" 0.00 C#5, 0.36 A4, 0.72 F4
+  over 7.89; names "Forstørra." "Sus4." "Forstørra." "Ikkje sant?"
+asked sus4 on g4, G clef
+  spelled g4 c5 d5 at 2 5 6
+  sounds 0.15 D5, 0.51 C5, 0.87 G4; open 0.97
+  right sus4
+  then nothing
+  again 0.00 D5, 0.36 C5, 0.72 G4; names "Sus4."
+answered sus2
+  yours g4 a4 d5 at 2 3 6
+  compare 0.00 "rett: sus4" 0.00 D5, 0.36 C5, 0.72 G4
+  compare 2.75 "du svara: sus2" 0.00 D5, 0.36 A4, 0.72 G4
+  compare 5.40 "rett: sus4" 0.00 D5, 0.36 C5, 0.72 G4
+  over 8.15; names "Sus4." "Sus2." "Sus4." "Ikkje sant?"
+asked sus2 on a4, G clef
+  spelled a4 h4 e5 at 3 4 7
+  sounds 0.15 E5, 0.51 B4, 0.87 A4; open 0.97
+  right sus2
+  then nothing
+  again 0.00 E5, 0.36 B4, 0.72 A4; names "Sus2."
+answered dominantseptim
+  yours fiss4 aiss4 ciss5 e5 at 1 3 5 7
+  compare 0.00 "rett: sus2" 0.00 E5, 0.36 B4, 0.72 A4
+  compare 2.65 "du svara: dominantseptim" 0.00 E5, 0.36 C#5, 0.72 A#4, 1.08 F#4
+  compare 5.58 "rett: sus2" 0.00 E5, 0.36 B4, 0.72 A4
+  over 8.23; names "Sus2." "Dominantseptim." "Sus2." "Ikkje sant?"
+asked dominantseptim on c4, G clef
+  spelled c4 e4 g4 b4 at -2 0 2 4
+  sounds 0.15 A#4, 0.51 G4, 0.87 E4, 1.23 C4; open 1.33
+  right dominantseptim
+  then nothing
+  again 0.00 A#4, 0.36 G4, 0.72 E4, 1.08 C4; names "Dominantseptim."
+answered maj7
+  yours cess4 ess4 gess4 b4 at -2 0 2 4
+  compare 0.00 "rett: dominantseptim" 0.00 A#4, 0.36 G4, 0.72 E4, 1.08 C4
+  compare 2.93 "du svara: maj7" 0.00 A#4, 0.36 F#4, 0.72 D#4, 1.08 B3
+  compare 5.53 "rett: dominantseptim" 0.00 A#4, 0.36 G4, 0.72 E4, 1.08 C4
+  over 8.46; names "Dominantseptim." "Maj7." "Dominantseptim." "Ikkje sant?"
+asked maj7 on d4, G clef
+  spelled d4 fiss4 a4 ciss5 at -1 1 3 5
+  sounds 0.15 C#5, 0.51 A4, 0.87 F#4, 1.23 D4; open 1.33
+  right maj7
+  then nothing
+  again 0.00 C#5, 0.36 A4, 0.72 F#4, 1.08 D4; names "Maj7."
+answered moll7
+  yours diss4 fiss4 aiss4 ciss5 at -1 1 3 5
+  compare 0.00 "rett: maj7" 0.00 C#5, 0.36 A4, 0.72 F#4, 1.08 D4
+  compare 2.59 "du svara: moll7" 0.00 C#5, 0.36 A#4, 0.72 F#4, 1.08 D#4
+  compare 5.21 "rett: maj7" 0.00 C#5, 0.36 A4, 0.72 F#4, 1.08 D4
+  over 7.81; names "Maj7." "Moll7." "Maj7." "Ikkje sant?"
+asked moll7 on e4, G clef
+  spelled e4 g4 h4 d5 at 0 2 4 6
+  sounds 0.15 D5, 0.51 B4, 0.87 G4, 1.23 E4; open 1.33
+  right moll7
+  then nothing
+  again 0.00 D5, 0.36 B4, 0.72 G4, 1.08 E4; names "Moll7."
+answered halvforminska
+  yours e4 g4 b4 d5 at 0 2 4 6
+  compare 0.00 "rett: moll7" 0.00 D5, 0.36 B4, 0.72 G4, 1.08 E4
+  compare 2.62 "du svara: halvforminska" 0.00 D5, 0.36 A#4, 0.72 G4, 1.08 E4
+  compare 5.61 "rett: moll7" 0.00 D5, 0.36 B4, 0.72 G4, 1.08 E4
+  over 8.23; names "Moll7." "Halvforminska." "Moll7." "Ikkje sant?"
+asked halvforminska on f4, G clef
+  spelled f4 ass4 cess5 ess5 at 1 3 5 7
+  sounds 0.15 D#5, 0.51 B4, 0.87 G#4, 1.23 F4; open 1.33
+  right halvforminska
+  then nothing
+  again 0.00 D#5, 0.36 B4, 0.72 G#4, 1.08 F4; names "Halvforminska."
+answered forminska septim
+  yours fiss4 a4 c5 ess5 at 1 3 5 7
+  compare 0.00 "rett: halvforminska" 0.00 D#5, 0.36 B4, 0.72 G#4, 1.08 F4
+  compare 2.99 "du svara: forminska septim" 0.00 D#5, 0.36 C5, 0.72 A4, 1.08 F#4
+  compare 6.21 "rett: halvforminska" 0.00 D#5, 0.36 B4, 0.72 G#4, 1.08 F4
+  over 9.19; names "Halvforminska." "Forminska septim." "Halvforminska." "Ikkje sant?"
+roots d4 e4 g4 a4
+asked forminska septim on g4, G clef
+  spelled g4 b4 dess5 fess5 at 2 4 6 8
+  sounds 0.15 E5, 0.51 C#5, 0.87 A#4, 1.23 G4; open 1.33
+  right forminska septim
+  then nothing
+  again 0.00 E5, 0.36 C#5, 0.72 A#4, 1.08 G4; names "Forminska septim."
+answered dur
+  yours h4 dess5 fess5 at 4 6 8
+  compare 0.00 "rett: forminska septim" 0.00 E5, 0.36 C#5, 0.72 A#4, 1.08 G4
+  compare 3.22 "du svara: dur" 0.00 E5, 0.36 C#5, 0.72 A4
+  compare 5.74 "rett: forminska septim" 0.00 E5, 0.36 C#5, 0.72 A#4, 1.08 G4
+  over 8.96; names "Forminska septim." "Dur." "Forminska septim." "Ikkje sant?"
+
+==== chord of four tones, inverted ====
+labels dominantseptim | maj7 | moll7 | halvforminska | forminska septim
+roots c4 d4 e4 f4 g4 a4; inversions [1 2 3]
+asked dominantseptim on c4, G clef
+  spelled e4 g4 b4 c5 at 0 2 4 5
+  sounds 0.15 E4+G4+A#4+C5; open 0.25
+  right dominantseptim
+  then nothing
+  bonus c, on C
+  again 0.00 E4+G4+A#4+C5; names "Dominantseptim."
+answered maj7
+  yours e4 g4 h4 c5 at 0 2 4 5
+  compare 0.00 "rett: dominantseptim" 0.00 E4+G4+A#4+C5
+  compare 2.93 "du svara: maj7" 0.00 E4+G4+B4+C5
+  compare 5.53 "rett: dominantseptim" 0.00 E4+G4+A#4+C5
+  over 8.46; names "Dominantseptim." "Maj7." "Dominantseptim." "Ikkje sant?"
+asked maj7 on d4, G clef
+  spelled a4 ciss5 d5 fiss5 at 3 5 6 8
+  sounds 0.15 A4+C#5+D5+F#5; open 0.25
+  right maj7
+  then nothing
+  bonus d, on D
+  again 0.00 A4+C#5+D5+F#5; names "Maj7."
+answered moll7
+  yours a4 c5 d5 f5 at 3 5 6 8
+  compare 0.00 "rett: maj7" 0.00 A4+C#5+D5+F#5
+  compare 2.59 "du svara: moll7" 0.00 A4+C5+D5+F5
+  compare 5.21 "rett: maj7" 0.00 A4+C#5+D5+F#5
+  over 7.81; names "Maj7." "Moll7." "Maj7." "Ikkje sant?"
+asked moll7 on e4, G clef
+  spelled d5 e5 g5 h5 at 6 7 9 11
+  sounds 0.15 D5+E5+G5+B5; open 0.25
+  right moll7
+  then nothing
+  bonus e, on E
+  again 0.00 D5+E5+G5+B5; names "Moll7."
+answered halvforminska
+  yours d5 e5 g5 b5 at 6 7 9 11
+  compare 0.00 "rett: moll7" 0.00 D5+E5+G5+B5
+  compare 2.62 "du svara: halvforminska" 0.00 D5+E5+G5+A#5
+  compare 5.61 "rett: moll7" 0.00 D5+E5+G5+B5
+  over 8.23; names "Moll7." "Halvforminska." "Moll7." "Ikkje sant?"
+asked halvforminska on f4, G clef
+  spelled ass4 cess5 ess5 f5 at 3 5 7 8
+  sounds 0.15 G#4+B4+D#5+F5; open 0.25
+  right halvforminska
+  then nothing
+  bonus f, on F
+  again 0.00 G#4+B4+D#5+F5; names "Halvforminska."
+answered forminska septim
+  yours ass4 cess5 e5 f5 at 3 5 7 8
+  compare 0.00 "rett: halvforminska" 0.00 G#4+B4+D#5+F5
+  compare 2.99 "du svara: forminska septim" 0.00 G#4+B4+D5+F5
+  compare 6.21 "rett: halvforminska" 0.00 G#4+B4+D#5+F5
+  over 9.19; names "Halvforminska." "Forminska septim." "Halvforminska." "Ikkje sant?"
+roots d4 e4 g4 a4; inversions [1 2 3]
+asked forminska septim on d4, G clef
+  spelled ass4 cess5 d5 f5 at 3 5 6 8
+  sounds 0.15 G#4+B4+D5+F5; open 0.25
+  right forminska septim
+  then nothing
+  bonus d, on D
+  again 0.00 G#4+B4+D5+F5; names "Forminska septim."
+answered dominantseptim
+  yours a4 c5 d5 fiss5 at 3 5 6 8
+  compare 0.00 "rett: forminska septim" 0.00 G#4+B4+D5+F5
+  compare 3.22 "du svara: dominantseptim" 0.00 A4+C5+D5+F#5
+  compare 6.16 "rett: forminska septim" 0.00 G#4+B4+D5+F5
+  over 9.38; names "Forminska septim." "Dominantseptim." "Forminska septim." "Ikkje sant?"
+
+==== scale, together ====
+labels dur | naturleg moll | harmonisk moll | melodisk moll | dorisk | frygisk | lydisk | miksolydisk | lokrisk | durpentaton | mollpentaton
+roots c4 d4 e4 f4 g4
+asked dur on c4, G clef
+  spelled c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C4+D4+E4+F4+G4+A4+B4+C5; open 0.25
+  right dur
+  then nothing
+  again 0.00 C4+D4+E4+F4+G4+A4+B4+C5; names "Dur."
+answered naturleg moll
+  yours c4 d4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: dur" 0.00 C4+D4+E4+F4+G4+A4+B4+C5
+  compare 2.52 "du svara: naturleg moll" 0.00 C4+D4+D#4+F4+G4+G#4+A#4+C5
+  compare 5.37 "rett: dur" 0.00 C4+D4+E4+F4+G4+A4+B4+C5
+  over 7.89; names "Dur." "Naturleg moll." "Dur." "Ikkje sant?"
+asked naturleg moll on d4, G clef
+  spelled d4 e4 f4 g4 a4 b4 c5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D4+E4+F4+G4+A4+A#4+C5+D5; open 0.25
+  right naturleg moll
+  then nothing
+  again 0.00 D4+E4+F4+G4+A4+A#4+C5+D5; names "Naturleg moll."
+answered harmonisk moll
+  yours d4 e4 f4 g4 a4 b4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: naturleg moll" 0.00 D4+E4+F4+G4+A4+A#4+C5+D5
+  compare 2.86 "du svara: harmonisk moll" 0.00 D4+E4+F4+G4+A4+A#4+C#5+D5
+  compare 5.76 "rett: naturleg moll" 0.00 D4+E4+F4+G4+A4+A#4+C5+D5
+  over 8.62; names "Naturleg moll." "Harmonisk moll." "Naturleg moll." "Ikkje sant?"
+asked harmonisk moll on e4, G clef
+  spelled e4 fiss4 g4 a4 h4 c5 diss5 e5 at 0 1 2 3 4 5 6 7
+  sounds 0.15 E4+F#4+G4+A4+B4+C5+D#5+E5; open 0.25
+  right harmonisk moll
+  then nothing
+  again 0.00 E4+F#4+G4+A4+B4+C5+D#5+E5; names "Harmonisk moll."
+answered melodisk moll
+  yours e4 fiss4 g4 a4 h4 ciss5 diss5 e5 at 0 1 2 3 4 5 6 7
+  compare 0.00 "rett: harmonisk moll" 0.00 E4+F#4+G4+A4+B4+C5+D#5+E5
+  compare 2.91 "du svara: melodisk moll" 0.00 E4+F#4+G4+A4+B4+C#5+D#5+E5
+  compare 5.84 "rett: harmonisk moll" 0.00 E4+F#4+G4+A4+B4+C5+D#5+E5
+  over 8.75; names "Harmonisk moll." "Melodisk moll." "Harmonisk moll." "Ikkje sant?"
+asked melodisk moll on f4, G clef
+  spelled f4 g4 ass4 b4 c5 d5 e5 f5 at 1 2 3 4 5 6 7 8
+  sounds 0.15 F4+G4+G#4+A#4+C5+D5+E5+F5; open 0.25
+  right melodisk moll
+  then nothing
+  again 0.00 F4+G4+G#4+A#4+C5+D5+E5+F5; names "Melodisk moll."
+answered dorisk
+  yours f4 g4 ass4 b4 c5 d5 ess5 f5 at 1 2 3 4 5 6 7 8
+  compare 0.00 "rett: melodisk moll" 0.00 F4+G4+G#4+A#4+C5+D5+E5+F5
+  compare 2.93 "du svara: dorisk" 0.00 F4+G4+G#4+A#4+C5+D5+D#5+F5
+  compare 5.53 "rett: melodisk moll" 0.00 F4+G4+G#4+A#4+C5+D5+E5+F5
+  over 8.46; names "Melodisk moll." "Dorisk." "Melodisk moll." "Ikkje sant?"
+asked dorisk on g4, G clef
+  spelled g4 a4 b4 c5 d5 e5 f5 g5 at 2 3 4 5 6 7 8 9
+  sounds 0.15 G4+A4+A#4+C5+D5+E5+F5+G5; open 0.25
+  right dorisk
+  then nothing
+  again 0.00 G4+A4+A#4+C5+D5+E5+F5+G5; names "Dorisk."
+answered frygisk
+  yours g4 ass4 b4 c5 d5 ess5 f5 g5 at 2 3 4 5 6 7 8 9
+  compare 0.00 "rett: dorisk" 0.00 G4+A4+A#4+C5+D5+E5+F5+G5
+  compare 2.59 "du svara: frygisk" 0.00 G4+G#4+A#4+C5+D5+D#5+F5+G5
+  compare 5.29 "rett: dorisk" 0.00 G4+A4+A#4+C5+D5+E5+F5+G5
+  over 7.89; names "Dorisk." "Frygisk." "Dorisk." "Ikkje sant?"
+asked frygisk on c4, G clef
+  spelled c4 dess4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C4+C#4+D#4+F4+G4+G#4+A#4+C5; open 0.25
+  right frygisk
+  then nothing
+  again 0.00 C4+C#4+D#4+F4+G4+G#4+A#4+C5; names "Frygisk."
+answered lydisk
+  yours c4 d4 e4 fiss4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: frygisk" 0.00 C4+C#4+D#4+F4+G4+G#4+A#4+C5
+  compare 2.70 "du svara: lydisk" 0.00 C4+D4+E4+F#4+G4+A4+B4+C5
+  compare 5.27 "rett: frygisk" 0.00 C4+C#4+D#4+F4+G4+G#4+A#4+C5
+  over 7.97; names "Frygisk." "Lydisk." "Frygisk." "Ikkje sant?"
+asked lydisk on d4, G clef
+  spelled d4 e4 fiss4 giss4 a4 h4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D4+E4+F#4+G#4+A4+B4+C#5+D5; open 0.25
+  right lydisk
+  then nothing
+  again 0.00 D4+E4+F#4+G#4+A4+B4+C#5+D5; names "Lydisk."
+answered miksolydisk
+  yours d4 e4 fiss4 g4 a4 h4 c5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: lydisk" 0.00 D4+E4+F#4+G#4+A4+B4+C#5+D5
+  compare 2.57 "du svara: miksolydisk" 0.00 D4+E4+F#4+G4+A4+B4+C5+D5
+  compare 5.42 "rett: lydisk" 0.00 D4+E4+F#4+G#4+A4+B4+C#5+D5
+  over 7.99; names "Lydisk." "Miksolydisk." "Lydisk." "Ikkje sant?"
+asked miksolydisk on e4, G clef
+  spelled e4 fiss4 giss4 a4 h4 ciss5 d5 e5 at 0 1 2 3 4 5 6 7
+  sounds 0.15 E4+F#4+G#4+A4+B4+C#5+D5+E5; open 0.25
+  right miksolydisk
+  then nothing
+  again 0.00 E4+F#4+G#4+A4+B4+C#5+D5+E5; names "Miksolydisk."
+answered lokrisk
+  yours e4 f4 g4 a4 b4 c5 d5 e5 at 0 1 2 3 4 5 6 7
+  compare 0.00 "rett: miksolydisk" 0.00 E4+F#4+G#4+A4+B4+C#5+D5+E5
+  compare 2.86 "du svara: lokrisk" 0.00 E4+F4+G4+A4+A#4+C5+D5+E5
+  compare 5.48 "rett: miksolydisk" 0.00 E4+F#4+G#4+A4+B4+C#5+D5+E5
+  over 8.33; names "Miksolydisk." "Lokrisk." "Miksolydisk." "Ikkje sant?"
+asked lokrisk on f4, G clef
+  spelled f4 gess4 ass4 b4 cess5 dess5 ess5 f5 at 1 2 3 4 5 6 7 8
+  sounds 0.15 F4+F#4+G#4+A#4+B4+C#5+D#5+F5; open 0.25
+  right lokrisk
+  then nothing
+  again 0.00 F4+F#4+G#4+A#4+B4+C#5+D#5+F5; names "Lokrisk."
+answered durpentaton
+  yours f4 g4 a4 c5 d5 f5 at 1 2 3 5 6 8
+  compare 0.00 "rett: lokrisk" 0.00 F4+F#4+G#4+A#4+B4+C#5+D#5+F5
+  compare 2.62 "du svara: durpentaton" 0.00 F4+G4+A4+C5+D5+F5
+  compare 5.71 "rett: lokrisk" 0.00 F4+F#4+G#4+A#4+B4+C#5+D#5+F5
+  over 8.33; names "Lokrisk." "Durpentaton." "Lokrisk." "Ikkje sant?"
+asked durpentaton on g4, G clef
+  spelled g4 a4 h4 d5 e5 g5 at 2 3 4 6 7 9
+  sounds 0.15 G4+A4+B4+D5+E5+G5; open 0.25
+  right durpentaton
+  then nothing
+  again 0.00 G4+A4+B4+D5+E5+G5; names "Durpentaton."
+answered mollpentaton
+  yours g4 b4 c5 d5 f5 g5 at 2 4 5 6 8 9
+  compare 0.00 "rett: durpentaton" 0.00 G4+A4+B4+D5+E5+G5
+  compare 3.09 "du svara: mollpentaton" 0.00 G4+A#4+C5+D5+F5+G5
+  compare 5.71 "rett: durpentaton" 0.00 G4+A4+B4+D5+E5+G5
+  over 8.80; names "Durpentaton." "Mollpentaton." "Durpentaton." "Ikkje sant?"
+asked mollpentaton on c4, G clef
+  spelled c4 ess4 f4 g4 b4 c5 at -2 0 1 2 4 5
+  sounds 0.15 C4+D#4+F4+G4+A#4+C5; open 0.25
+  right mollpentaton
+  then nothing
+  again 0.00 C4+D#4+F4+G4+A#4+C5; names "Mollpentaton."
+answered dur
+  yours c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: mollpentaton" 0.00 C4+D#4+F4+G4+A#4+C5
+  compare 2.62 "du svara: dur" 0.00 C4+D4+E4+F4+G4+A4+B4+C5
+  compare 5.14 "rett: mollpentaton" 0.00 C4+D#4+F4+G4+A#4+C5
+  over 7.76; names "Mollpentaton." "Dur." "Mollpentaton." "Ikkje sant?"
+
+==== card, interval down in the F clef ====
+labels vesle ters | stor ters
+roots e2 f2 g2 a2 h2 c3 d3
+asked vesle ters on e2, F clef
+  spelled e2 g2 at -2 0
+  sounds 0.15 G2, 0.70 E2; open 0.80
+  right vesle ters
+  then 0.00 E2+G2
+  bonus e, on E
+  again 0.00 G2, 0.55 E2; names "Vesle ters."
+answered stor ters
+  yours ess2 g2 at -2 0
+  compare 0.00 "rett: vesle ters" 0.00 G2, 0.55 E2
+  compare 1.55 "du svara: stor ters" 0.00 G2, 0.55 D#2
+  compare 3.10 "rett: vesle ters" 0.00 G2, 0.55 E2
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on f2, F clef
+  spelled f2 a2 at -1 1
+  sounds 0.15 A2, 0.70 F2; open 0.80
+  right stor ters
+  then 0.00 F2+A2
+  bonus f, on F
+  again 0.00 A2, 0.55 F2; names "Stor ters."
+answered vesle ters
+  yours fiss2 a2 at -1 1
+  compare 0.00 "rett: stor ters" 0.00 A2, 0.55 F2
+  compare 1.55 "du svara: vesle ters" 0.00 A2, 0.55 F#2
+  compare 3.10 "rett: stor ters" 0.00 A2, 0.55 F2
+  over 4.65; names "Stor ters." "Vesle ters." "Stor ters." "Ikkje sant?"
+
+==== card, minor key on the circle ====
+labels C | d | a
+roots c4 d4 e4 f4 g4 a4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 C3v+C4+E4+G4, 4.90 F3v+C4+F4+A4, 5.65 G3v+B3v+D4+G4, 6.40 C3v+C4+E4+G4; open 6.50
+  right degree 1
+  piano C=degree 1, D=degree 2, A=degree 6
+  then 0.00 C3*v+C4*+E4*+G4*; names "C."
+  again 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*, 4.00 C3*v+C4*+E4*+G4*, 4.75 F3*v+C4*+F4*+A4*, 5.50 G3*v+B3*v+D4*+G4*, 6.25 C3*v+C4*+E4*+G4*, 7.00 C3*v+C4*+E4*+G4*; names "C."
+answered degree 2
+  yours c4 d4 at -2 -1
+  compare 0.00 "du svara: d" 0.00 D3*v+D4*+F4*+A4*, 0.75 G3*v+D4*+G4*+A#4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F4*+A4*
+  compare 4.40 "rett: C" 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*
+  over 7.80
+labels D | e | h
+asked degree 2 on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D3*v+D4*+F#4*+A4*, 0.90 G3*v+D4*+G4*+B4*, 1.65 A3*v+C#4*v+E4*+A4*, 2.40 D3*v+D4*+F#4*+A4*, 4.15 E3v+E4+G4+B4, 4.90 A3v+E4+A4+C4v, 5.65 B3v+D#4v+F#4+B4, 6.40 E3v+E4+G4+B4; open 6.50
+  right degree 2
+  piano D=degree 1, E=degree 2, B=degree 6
+  then 0.00 E3*v+E4*+G4*+B4*; names "E."
+  again 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*, 4.00 E3*v+E4*+G4*+B4*, 4.75 A3*v+E4*+A4*+C4*v, 5.50 B3*v+D#4*v+F#4*+B4*, 6.25 E3*v+E4*+G4*+B4*, 7.00 E3*v+E4*+G4*+B4*; names "E."
+answered degree 6
+  yours d4 h4 at -1 4
+  compare 0.00 "du svara: h" 0.00 B3*v+B4*+D4*v+F#4*v, 0.75 E4*v+B4*+G4*v, 1.50 F#4*v+A#4*v+C#4*v, 2.25 B3*v+B4*+D4*v+F#4*v
+  compare 4.40 "rett: e" 0.00 E3*v+E4*+G4*+B4*, 0.75 A3*v+E4*+A4*+C4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G4*+B4*
+  over 7.80
+labels E | fiss | ciss
+asked degree 6 on e4, G clef
+  spelled e4 ciss4 at 0 -2
+  sounds 0.15 E3*v+E4*+G#4*+B4*, 0.90 A3*v+E4*+A4*+C#4*v, 1.65 B3*v+D#4*v+F#4*+B4*, 2.40 E3*v+E4*+G#4*+B4*, 4.15 C#3v+C#4+E4+G#4, 4.90 F#3v+C#4+F#4+A4, 5.65 G#3v+C4v+D#4+G#4, 6.40 C#3v+C#4+E4+G#4; open 6.50
+  right degree 6
+  piano C#=degree 6, E=degree 1, F#=degree 2
+  then 0.00 C#3*v+C#4*+E4*+G#4*; names "Ciss."
+  again 0.00 E3*v+E4*+G#4*+B4*, 0.75 A3*v+E4*+A4*+C#4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G#4*+B4*, 4.00 C#3*v+C#4*+E4*+G#4*, 4.75 F#3*v+C#4*+F#4*+A4*, 5.50 G#3*v+C4*v+D#4*+G#4*, 6.25 C#3*v+C#4*+E4*+G#4*, 7.00 C#3*v+C#4*+E4*+G#4*; names "Ciss."
+answered degree 1
+  yours e4 e4 at 0 0
+  compare 0.00 "du svara: E" 0.00 E3*v+E4*+G#4*+B4*, 0.75 A3*v+E4*+A4*+C#4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G#4*+B4*
+  compare 4.40 "rett: ciss" 0.00 C#3*v+C#4*+E4*+G#4*, 0.75 F#3*v+C#4*+F#4*+A4*, 1.50 G#3*v+C4*v+D#4*+G#4*, 2.25 C#3*v+C#4*+E4*+G#4*
+  over 7.80
+
+==== Spel, level 6, down in the F clef ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | rein kvint | rein oktav
+roots c2 d2 e2 f2 g2 a2 h2 c3 d3 e3 f3 g3 a3 h3 c4 d4
+asked vesle sekund on c2, F clef
+  spelled c2 dess2 at -4 -3
+  sounds 0.15 C#2, 0.70 C2; open 0.80
+  right vesle sekund
+  then 0.00 C2+C#2
+  bonus c, on C
+  again 0.00 C#2, 0.55 C2; names "Vesle sekund."
+answered stor sekund
+  yours cess2 dess2 at -4 -3
+  compare 0.00 "rett: vesle sekund" 0.00 C#2, 0.55 C2
+  compare 1.55 "du svara: stor sekund" 0.00 C#2, 0.55 B1
+  compare 3.10 "rett: vesle sekund" 0.00 C#2, 0.55 C2
+  over 4.65; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on d2, F clef
+  spelled d2 e2 at -3 -2
+  sounds 0.15 E2, 0.70 D2; open 0.80
+  right stor sekund
+  then 0.00 D2+E2
+  bonus d, on D
+  again 0.00 E2, 0.55 D2; names "Stor sekund."
+answered vesle ters
+  yours ciss2 e2 at -4 -2
+  compare 0.00 "rett: stor sekund" 0.00 E2, 0.55 D2
+  compare 1.55 "du svara: vesle ters" 0.00 E2, 0.55 C#2
+  compare 3.10 "rett: stor sekund" 0.00 E2, 0.55 D2
+  over 4.65; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+roots c2 d2 e2 f2 g2 a2 h2 c3 d3 e3 f3 g3 a3 h3 c4
+asked vesle ters on e2, F clef
+  spelled e2 g2 at -2 0
+  sounds 0.15 G2, 0.70 E2; open 0.80
+  right vesle ters
+  then 0.00 E2+G2
+  bonus e, on E
+  again 0.00 G2, 0.55 E2; names "Vesle ters."
+answered stor ters
+  yours ess2 g2 at -2 0
+  compare 0.00 "rett: vesle ters" 0.00 G2, 0.55 E2
+  compare 1.55 "du svara: stor ters" 0.00 G2, 0.55 D#2
+  compare 3.10 "rett: vesle ters" 0.00 G2, 0.55 E2
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on f2, F clef
+  spelled f2 a2 at -1 1
+  sounds 0.15 A2, 0.70 F2; open 0.80
+  right stor ters
+  then 0.00 F2+A2
+  bonus f, on F
+  again 0.00 A2, 0.55 F2; names "Stor ters."
+answered rein kvart
+  yours e2 a2 at -2 1
+  compare 0.00 "rett: stor ters" 0.00 A2, 0.55 F2
+  compare 1.55 "du svara: rein kvart" 0.00 A2, 0.55 E2
+  compare 3.10 "rett: stor ters" 0.00 A2, 0.55 F2
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+roots c2 d2 e2 f2 g2 a2 h2 c3 d3 e3 f3 g3 a3 h3
+asked rein kvart on g2, F clef
+  spelled g2 c3 at 0 3
+  sounds 0.15 C3, 0.70 G2; open 0.80
+  right rein kvart
+  then 0.00 G2+C3
+  bonus g, on G
+  again 0.00 C3, 0.55 G2; names "Rein kvart."
+answered rein kvint
+  yours f2 c3 at -1 3
+  compare 0.00 "rett: rein kvart" 0.00 C3, 0.55 G2
+  compare 1.55 "du svara: rein kvint" 0.00 C3, 0.55 F2
+  compare 3.10 "rett: rein kvart" 0.00 C3, 0.55 G2
+  over 4.65; names "Rein kvart." "Rein kvint." "Rein kvart." "Ikkje sant?"
+roots c2 d2 e2 f2 g2 a2 h2 c3 d3 e3 f3 g3 a3
+asked rein kvint on a2, F clef
+  spelled a2 e3 at 1 5
+  sounds 0.15 E3, 0.70 A2; open 0.80
+  right rein kvint
+  then 0.00 A2+E3
+  bonus a, on A
+  again 0.00 E3, 0.55 A2; names "Rein kvint."
+answered rein oktav
+  yours e2 e3 at -2 5
+  compare 0.00 "rett: rein kvint" 0.00 E3, 0.55 A2
+  compare 1.55 "du svara: rein oktav" 0.00 E3, 0.55 E2
+  compare 3.10 "rett: rein kvint" 0.00 E3, 0.55 A2
+  over 4.65; names "Rein kvint." "Rein oktav." "Rein kvint." "Ikkje sant?"
+roots c2 d2 e2 f2 g2 a2 h2 c3 d3 e3
+asked rein oktav on h2, F clef
+  spelled h2 h3 at 2 9
+  sounds 0.15 B3, 0.70 B2; open 0.80
+  right rein oktav
+  then 0.00 B2+B3
+  bonus h, on B
+  again 0.00 B3, 0.55 B2; names "Rein oktav."
+answered vesle sekund
+  yours aiss3 h3 at 8 9
+  compare 0.00 "rett: rein oktav" 0.00 B3, 0.55 B2
+  compare 1.55 "du svara: vesle sekund" 0.00 B3, 0.55 A#3
+  compare 3.10 "rett: rein oktav" 0.00 B3, 0.55 B2
+  over 4.65; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== Spel, level 6, together ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | rein kvint | rein oktav
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5 d5 e5 f5 g5 a5 h5
+asked vesle sekund on a3, G clef
+  spelled a3 b3 at -4 -3
+  sounds 0.15 A3+A#3; open 0.25
+  right vesle sekund
+  then 0.00 A3+A#3
+  bonus b, on A#
+  again 0.00 A3+A#3; names "Vesle sekund."
+answered stor sekund
+  yours a3 h3 at -4 -3
+  compare 0.00 "rett: vesle sekund" 0.00 A3+A#3
+  compare 2.83 "du svara: stor sekund" 0.00 A3+B3
+  compare 5.71 "rett: vesle sekund" 0.00 A3+A#3
+  over 8.54; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on h3, G clef
+  spelled h3 ciss4 at -3 -2
+  sounds 0.15 B3+C#4; open 0.25
+  right stor sekund
+  then 0.00 B3+C#4
+  bonus ciss, on C#
+  again 0.00 B3+C#4; names "Stor sekund."
+answered vesle ters
+  yours h3 d4 at -3 -1
+  compare 0.00 "rett: stor sekund" 0.00 B3+C#4
+  compare 2.88 "du svara: vesle ters" 0.00 B3+D4
+  compare 5.74 "rett: stor sekund" 0.00 B3+C#4
+  over 8.62; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5 d5 e5 f5 g5 a5
+asked vesle ters on c4, G clef
+  spelled c4 ess4 at -2 0
+  sounds 0.15 C4+D#4; open 0.25
+  right vesle ters
+  then 0.00 C4+D#4
+  bonus ess or es, on D#
+  again 0.00 C4+D#4; names "Vesle ters."
+answered stor ters
+  yours c4 e4 at -2 0
+  compare 0.00 "rett: vesle ters" 0.00 C4+D#4
+  compare 2.86 "du svara: stor ters" 0.00 C4+E4
+  compare 5.71 "rett: vesle ters" 0.00 C4+D#4
+  over 8.57; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on d4, G clef
+  spelled d4 fiss4 at -1 1
+  sounds 0.15 D4+F#4; open 0.25
+  right stor ters
+  then 0.00 D4+F#4
+  bonus fiss, on F#
+  again 0.00 D4+F#4; names "Stor ters."
+answered rein kvart
+  yours d4 g4 at -1 2
+  compare 0.00 "rett: stor ters" 0.00 D4+F#4
+  compare 2.86 "du svara: rein kvart" 0.00 D4+G4
+  compare 5.58 "rett: stor ters" 0.00 D4+F#4
+  over 8.44; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5 d5 e5 f5 g5
+asked rein kvart on e4, G clef
+  spelled e4 a4 at 0 3
+  sounds 0.15 E4+A4; open 0.25
+  right rein kvart
+  then 0.00 E4+A4
+  bonus a, on A
+  again 0.00 E4+A4; names "Rein kvart."
+answered rein kvint
+  yours e4 h4 at 0 4
+  compare 0.00 "rett: rein kvart" 0.00 E4+A4
+  compare 2.73 "du svara: rein kvint" 0.00 E4+B4
+  compare 5.61 "rett: rein kvart" 0.00 E4+A4
+  over 8.33; names "Rein kvart." "Rein kvint." "Rein kvart." "Ikkje sant?"
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5 d5 e5 f5
+asked rein kvint on f4, G clef
+  spelled f4 c5 at 1 5
+  sounds 0.15 F4+C5; open 0.25
+  right rein kvint
+  then 0.00 F4+C5
+  bonus c, on C
+  again 0.00 F4+C5; names "Rein kvint."
+answered rein oktav
+  yours f4 f5 at 1 8
+  compare 0.00 "rett: rein kvint" 0.00 F4+C5
+  compare 2.88 "du svara: rein oktav" 0.00 F4+F5
+  compare 5.79 "rett: rein kvint" 0.00 F4+C5
+  over 8.67; names "Rein kvint." "Rein oktav." "Rein kvint." "Ikkje sant?"
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5
+asked rein oktav on g4, G clef
+  spelled g4 g5 at 2 9
+  sounds 0.15 G4+G5; open 0.25
+  right rein oktav
+  then 0.00 G4+G5
+  bonus g, on G
+  again 0.00 G4+G5; names "Rein oktav."
+answered vesle sekund
+  yours g4 ass4 at 2 3
+  compare 0.00 "rett: rein oktav" 0.00 G4+G5
+  compare 2.91 "du svara: vesle sekund" 0.00 G4+G#4
+  compare 5.74 "rett: rein oktav" 0.00 G4+G5
+  over 8.64; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== interval, up ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots c4 d4 e4 f4 g4 a4 h4
+asked vesle sekund on c4, G clef
+  spelled c4 dess4 at -2 -1
+  sounds 0.15 C4, 0.70 C#4; open 0.80
+  right vesle sekund
+  then 0.00 C4+C#4
+  bonus dess, on C#
+  again 0.00 C4, 0.55 C#4; names "Vesle sekund."
+answered stor sekund
+  yours c4 d4 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 C4, 0.55 C#4
+  compare 1.55 "du svara: stor sekund" 0.00 C4, 0.55 D4
+  compare 3.10 "rett: vesle sekund" 0.00 C4, 0.55 C#4
+  over 4.65; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D4, 0.70 E4; open 0.80
+  right stor sekund
+  then 0.00 D4+E4
+  bonus e, on E
+  again 0.00 D4, 0.55 E4; names "Stor sekund."
+answered vesle ters
+  yours d4 f4 at -1 1
+  compare 0.00 "rett: stor sekund" 0.00 D4, 0.55 E4
+  compare 1.55 "du svara: vesle ters" 0.00 D4, 0.55 F4
+  compare 3.10 "rett: stor sekund" 0.00 D4, 0.55 E4
+  over 4.65; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on e4, G clef
+  spelled e4 g4 at 0 2
+  sounds 0.15 E4, 0.70 G4; open 0.80
+  right vesle ters
+  then 0.00 E4+G4
+  bonus g, on G
+  again 0.00 E4, 0.55 G4; names "Vesle ters."
+answered stor ters
+  yours e4 giss4 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 E4, 0.55 G4
+  compare 1.55 "du svara: stor ters" 0.00 E4, 0.55 G#4
+  compare 3.10 "rett: vesle ters" 0.00 E4, 0.55 G4
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on f4, G clef
+  spelled f4 a4 at 1 3
+  sounds 0.15 F4, 0.70 A4; open 0.80
+  right stor ters
+  then 0.00 F4+A4
+  bonus a, on A
+  again 0.00 F4, 0.55 A4; names "Stor ters."
+answered rein kvart
+  yours f4 b4 at 1 4
+  compare 0.00 "rett: stor ters" 0.00 F4, 0.55 A4
+  compare 1.55 "du svara: rein kvart" 0.00 F4, 0.55 A#4
+  compare 3.10 "rett: stor ters" 0.00 F4, 0.55 A4
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on g4, G clef
+  spelled g4 c5 at 2 5
+  sounds 0.15 G4, 0.70 C5; open 0.80
+  right rein kvart
+  then 0.00 G4+C5
+  bonus c, on C
+  again 0.00 G4, 0.55 C5; names "Rein kvart."
+answered tritonus
+  yours g4 ciss5 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 G4, 0.55 C5
+  compare 1.55 "du svara: tritonus" 0.00 G4, 0.55 C#5
+  compare 3.10 "rett: rein kvart" 0.00 G4, 0.55 C5
+  over 4.65; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on a4, G clef
+  spelled a4 diss5 at 3 6
+  sounds 0.15 A4, 0.70 D#5; open 0.80
+  right tritonus
+  then 0.00 A4+D#5
+  bonus diss, on D#
+  again 0.00 A4, 0.55 D#5; names "Tritonus."
+answered rein kvint
+  yours a4 e5 at 3 7
+  compare 0.00 "rett: tritonus" 0.00 A4, 0.55 D#5
+  compare 1.55 "du svara: rein kvint" 0.00 A4, 0.55 E5
+  compare 3.10 "rett: tritonus" 0.00 A4, 0.55 D#5
+  over 4.65; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on h4, G clef
+  spelled h4 fiss5 at 4 8
+  sounds 0.15 B4, 0.70 F#5; open 0.80
+  right rein kvint
+  then 0.00 B4+F#5
+  bonus fiss, on F#
+  again 0.00 B4, 0.55 F#5; names "Rein kvint."
+answered vesle sekst
+  yours h4 g5 at 4 9
+  compare 0.00 "rett: rein kvint" 0.00 B4, 0.55 F#5
+  compare 1.55 "du svara: vesle sekst" 0.00 B4, 0.55 G5
+  compare 3.10 "rett: rein kvint" 0.00 B4, 0.55 F#5
+  over 4.65; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on c4, G clef
+  spelled c4 ass4 at -2 3
+  sounds 0.15 C4, 0.70 G#4; open 0.80
+  right vesle sekst
+  then 0.00 C4+G#4
+  bonus ass or as, on G#
+  again 0.00 C4, 0.55 G#4; names "Vesle sekst."
+answered stor sekst
+  yours c4 a4 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 C4, 0.55 G#4
+  compare 1.55 "du svara: stor sekst" 0.00 C4, 0.55 A4
+  compare 3.10 "rett: vesle sekst" 0.00 C4, 0.55 G#4
+  over 4.65; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on d4, G clef
+  spelled d4 h4 at -1 4
+  sounds 0.15 D4, 0.70 B4; open 0.80
+  right stor sekst
+  then 0.00 D4+B4
+  bonus h, on B
+  again 0.00 D4, 0.55 B4; names "Stor sekst."
+answered vesle septim
+  yours d4 c5 at -1 5
+  compare 0.00 "rett: stor sekst" 0.00 D4, 0.55 B4
+  compare 1.55 "du svara: vesle septim" 0.00 D4, 0.55 C5
+  compare 3.10 "rett: stor sekst" 0.00 D4, 0.55 B4
+  over 4.65; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on e4, G clef
+  spelled e4 d5 at 0 6
+  sounds 0.15 E4, 0.70 D5; open 0.80
+  right vesle septim
+  then 0.00 E4+D5
+  bonus d, on D
+  again 0.00 E4, 0.55 D5; names "Vesle septim."
+answered stor septim
+  yours e4 diss5 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 E4, 0.55 D5
+  compare 1.55 "du svara: stor septim" 0.00 E4, 0.55 D#5
+  compare 3.10 "rett: vesle septim" 0.00 E4, 0.55 D5
+  over 4.65; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on f4, G clef
+  spelled f4 e5 at 1 7
+  sounds 0.15 F4, 0.70 E5; open 0.80
+  right stor septim
+  then 0.00 F4+E5
+  bonus e, on E
+  again 0.00 F4, 0.55 E5; names "Stor septim."
+answered rein oktav
+  yours f4 f5 at 1 8
+  compare 0.00 "rett: stor septim" 0.00 F4, 0.55 E5
+  compare 1.55 "du svara: rein oktav" 0.00 F4, 0.55 F5
+  compare 3.10 "rett: stor septim" 0.00 F4, 0.55 E5
+  over 4.65; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on g4, G clef
+  spelled g4 g5 at 2 9
+  sounds 0.15 G4, 0.70 G5; open 0.80
+  right rein oktav
+  then 0.00 G4+G5
+  bonus g, on G
+  again 0.00 G4, 0.55 G5; names "Rein oktav."
+answered vesle sekund
+  yours g4 ass4 at 2 3
+  compare 0.00 "rett: rein oktav" 0.00 G4, 0.55 G5
+  compare 1.55 "du svara: vesle sekund" 0.00 G4, 0.55 G#4
+  compare 3.10 "rett: rein oktav" 0.00 G4, 0.55 G5
+  over 4.65; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== interval, down ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots c4 d4 e4 f4 g4 a4 h4
+asked vesle sekund on c4, G clef
+  spelled c4 dess4 at -2 -1
+  sounds 0.15 C#4, 0.70 C4; open 0.80
+  right vesle sekund
+  then 0.00 C4+C#4
+  bonus c, on C
+  again 0.00 C#4, 0.55 C4; names "Vesle sekund."
+answered stor sekund
+  yours cess4 dess4 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 C#4, 0.55 C4
+  compare 1.55 "du svara: stor sekund" 0.00 C#4, 0.55 B3
+  compare 3.10 "rett: vesle sekund" 0.00 C#4, 0.55 C4
+  over 4.65; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 E4, 0.70 D4; open 0.80
+  right stor sekund
+  then 0.00 D4+E4
+  bonus d, on D
+  again 0.00 E4, 0.55 D4; names "Stor sekund."
+answered vesle ters
+  yours ciss4 e4 at -2 0
+  compare 0.00 "rett: stor sekund" 0.00 E4, 0.55 D4
+  compare 1.55 "du svara: vesle ters" 0.00 E4, 0.55 C#4
+  compare 3.10 "rett: stor sekund" 0.00 E4, 0.55 D4
+  over 4.65; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on e4, G clef
+  spelled e4 g4 at 0 2
+  sounds 0.15 G4, 0.70 E4; open 0.80
+  right vesle ters
+  then 0.00 E4+G4
+  bonus e, on E
+  again 0.00 G4, 0.55 E4; names "Vesle ters."
+answered stor ters
+  yours ess4 g4 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 G4, 0.55 E4
+  compare 1.55 "du svara: stor ters" 0.00 G4, 0.55 D#4
+  compare 3.10 "rett: vesle ters" 0.00 G4, 0.55 E4
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on f4, G clef
+  spelled f4 a4 at 1 3
+  sounds 0.15 A4, 0.70 F4; open 0.80
+  right stor ters
+  then 0.00 F4+A4
+  bonus f, on F
+  again 0.00 A4, 0.55 F4; names "Stor ters."
+answered rein kvart
+  yours e4 a4 at 0 3
+  compare 0.00 "rett: stor ters" 0.00 A4, 0.55 F4
+  compare 1.55 "du svara: rein kvart" 0.00 A4, 0.55 E4
+  compare 3.10 "rett: stor ters" 0.00 A4, 0.55 F4
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on g4, G clef
+  spelled g4 c5 at 2 5
+  sounds 0.15 C5, 0.70 G4; open 0.80
+  right rein kvart
+  then 0.00 G4+C5
+  bonus g, on G
+  again 0.00 C5, 0.55 G4; names "Rein kvart."
+answered tritonus
+  yours gess4 c5 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 C5, 0.55 G4
+  compare 1.55 "du svara: tritonus" 0.00 C5, 0.55 F#4
+  compare 3.10 "rett: rein kvart" 0.00 C5, 0.55 G4
+  over 4.65; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on a4, G clef
+  spelled a4 diss5 at 3 6
+  sounds 0.15 D#5, 0.70 A4; open 0.80
+  right tritonus
+  then 0.00 A4+D#5
+  bonus a, on A
+  again 0.00 D#5, 0.55 A4; names "Tritonus."
+answered rein kvint
+  yours giss4 diss5 at 2 6
+  compare 0.00 "rett: tritonus" 0.00 D#5, 0.55 A4
+  compare 1.55 "du svara: rein kvint" 0.00 D#5, 0.55 G#4
+  compare 3.10 "rett: tritonus" 0.00 D#5, 0.55 A4
+  over 4.65; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on h4, G clef
+  spelled h4 fiss5 at 4 8
+  sounds 0.15 F#5, 0.70 B4; open 0.80
+  right rein kvint
+  then 0.00 B4+F#5
+  bonus h, on B
+  again 0.00 F#5, 0.55 B4; names "Rein kvint."
+answered vesle sekst
+  yours aiss4 fiss5 at 3 8
+  compare 0.00 "rett: rein kvint" 0.00 F#5, 0.55 B4
+  compare 1.55 "du svara: vesle sekst" 0.00 F#5, 0.55 A#4
+  compare 3.10 "rett: rein kvint" 0.00 F#5, 0.55 B4
+  over 4.65; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on c4, G clef
+  spelled c4 ass4 at -2 3
+  sounds 0.15 G#4, 0.70 C4; open 0.80
+  right vesle sekst
+  then 0.00 C4+G#4
+  bonus c, on C
+  again 0.00 G#4, 0.55 C4; names "Vesle sekst."
+answered stor sekst
+  yours cess4 ass4 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 G#4, 0.55 C4
+  compare 1.55 "du svara: stor sekst" 0.00 G#4, 0.55 B3
+  compare 3.10 "rett: vesle sekst" 0.00 G#4, 0.55 C4
+  over 4.65; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on d4, G clef
+  spelled d4 h4 at -1 4
+  sounds 0.15 B4, 0.70 D4; open 0.80
+  right stor sekst
+  then 0.00 D4+B4
+  bonus d, on D
+  again 0.00 B4, 0.55 D4; names "Stor sekst."
+answered vesle septim
+  yours ciss4 h4 at -2 4
+  compare 0.00 "rett: stor sekst" 0.00 B4, 0.55 D4
+  compare 1.55 "du svara: vesle septim" 0.00 B4, 0.55 C#4
+  compare 3.10 "rett: stor sekst" 0.00 B4, 0.55 D4
+  over 4.65; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on e4, G clef
+  spelled e4 d5 at 0 6
+  sounds 0.15 D5, 0.70 E4; open 0.80
+  right vesle septim
+  then 0.00 E4+D5
+  bonus e, on E
+  again 0.00 D5, 0.55 E4; names "Vesle septim."
+answered stor septim
+  yours ess4 d5 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 D5, 0.55 E4
+  compare 1.55 "du svara: stor septim" 0.00 D5, 0.55 D#4
+  compare 3.10 "rett: vesle septim" 0.00 D5, 0.55 E4
+  over 4.65; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on f4, G clef
+  spelled f4 e5 at 1 7
+  sounds 0.15 E5, 0.70 F4; open 0.80
+  right stor septim
+  then 0.00 F4+E5
+  bonus f, on F
+  again 0.00 E5, 0.55 F4; names "Stor septim."
+answered rein oktav
+  yours e4 e5 at 0 7
+  compare 0.00 "rett: stor septim" 0.00 E5, 0.55 F4
+  compare 1.55 "du svara: rein oktav" 0.00 E5, 0.55 E4
+  compare 3.10 "rett: stor septim" 0.00 E5, 0.55 F4
+  over 4.65; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on g4, G clef
+  spelled g4 g5 at 2 9
+  sounds 0.15 G5, 0.70 G4; open 0.80
+  right rein oktav
+  then 0.00 G4+G5
+  bonus g, on G
+  again 0.00 G5, 0.55 G4; names "Rein oktav."
+answered vesle sekund
+  yours fiss5 g5 at 8 9
+  compare 0.00 "rett: rein oktav" 0.00 G5, 0.55 G4
+  compare 1.55 "du svara: vesle sekund" 0.00 G5, 0.55 F#5
+  compare 3.10 "rett: rein oktav" 0.00 G5, 0.55 G4
+  over 4.65; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== interval, together ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots c4 d4 e4 f4 g4 a4 h4
+asked vesle sekund on c4, G clef
+  spelled c4 dess4 at -2 -1
+  sounds 0.15 C4+C#4; open 0.25
+  right vesle sekund
+  then 0.00 C4+C#4
+  bonus dess, on C#
+  again 0.00 C4+C#4; names "Vesle sekund."
+answered stor sekund
+  yours c4 d4 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 C4+C#4
+  compare 2.83 "du svara: stor sekund" 0.00 C4+D4
+  compare 5.71 "rett: vesle sekund" 0.00 C4+C#4
+  over 8.54; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D4+E4; open 0.25
+  right stor sekund
+  then 0.00 D4+E4
+  bonus e, on E
+  again 0.00 D4+E4; names "Stor sekund."
+answered vesle ters
+  yours d4 f4 at -1 1
+  compare 0.00 "rett: stor sekund" 0.00 D4+E4
+  compare 2.88 "du svara: vesle ters" 0.00 D4+F4
+  compare 5.74 "rett: stor sekund" 0.00 D4+E4
+  over 8.62; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on e4, G clef
+  spelled e4 g4 at 0 2
+  sounds 0.15 E4+G4; open 0.25
+  right vesle ters
+  then 0.00 E4+G4
+  bonus g, on G
+  again 0.00 E4+G4; names "Vesle ters."
+answered stor ters
+  yours e4 giss4 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 E4+G4
+  compare 2.86 "du svara: stor ters" 0.00 E4+G#4
+  compare 5.71 "rett: vesle ters" 0.00 E4+G4
+  over 8.57; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on f4, G clef
+  spelled f4 a4 at 1 3
+  sounds 0.15 F4+A4; open 0.25
+  right stor ters
+  then 0.00 F4+A4
+  bonus a, on A
+  again 0.00 F4+A4; names "Stor ters."
+answered rein kvart
+  yours f4 b4 at 1 4
+  compare 0.00 "rett: stor ters" 0.00 F4+A4
+  compare 2.86 "du svara: rein kvart" 0.00 F4+A#4
+  compare 5.58 "rett: stor ters" 0.00 F4+A4
+  over 8.44; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on g4, G clef
+  spelled g4 c5 at 2 5
+  sounds 0.15 G4+C5; open 0.25
+  right rein kvart
+  then 0.00 G4+C5
+  bonus c, on C
+  again 0.00 G4+C5; names "Rein kvart."
+answered tritonus
+  yours g4 ciss5 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 G4+C5
+  compare 2.73 "du svara: tritonus" 0.00 G4+C#5
+  compare 5.37 "rett: rein kvart" 0.00 G4+C5
+  over 8.10; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on a4, G clef
+  spelled a4 diss5 at 3 6
+  sounds 0.15 A4+D#5; open 0.25
+  right tritonus
+  then 0.00 A4+D#5
+  bonus diss, on D#
+  again 0.00 A4+D#5; names "Tritonus."
+answered rein kvint
+  yours a4 e5 at 3 7
+  compare 0.00 "rett: tritonus" 0.00 A4+D#5
+  compare 2.65 "du svara: rein kvint" 0.00 A4+E5
+  compare 5.53 "rett: tritonus" 0.00 A4+D#5
+  over 8.18; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on h4, G clef
+  spelled h4 fiss5 at 4 8
+  sounds 0.15 B4+F#5; open 0.25
+  right rein kvint
+  then 0.00 B4+F#5
+  bonus fiss, on F#
+  again 0.00 B4+F#5; names "Rein kvint."
+answered vesle sekst
+  yours h4 g5 at 4 9
+  compare 0.00 "rett: rein kvint" 0.00 B4+F#5
+  compare 2.88 "du svara: vesle sekst" 0.00 B4+G5
+  compare 5.76 "rett: rein kvint" 0.00 B4+F#5
+  over 8.64; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on c4, G clef
+  spelled c4 ass4 at -2 3
+  sounds 0.15 C4+G#4; open 0.25
+  right vesle sekst
+  then 0.00 C4+G#4
+  bonus ass or as, on G#
+  again 0.00 C4+G#4; names "Vesle sekst."
+answered stor sekst
+  yours c4 a4 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 C4+G#4
+  compare 2.88 "du svara: stor sekst" 0.00 C4+A4
+  compare 5.74 "rett: vesle sekst" 0.00 C4+G#4
+  over 8.62; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on d4, G clef
+  spelled d4 h4 at -1 4
+  sounds 0.15 D4+B4; open 0.25
+  right stor sekst
+  then 0.00 D4+B4
+  bonus h, on B
+  again 0.00 D4+B4; names "Stor sekst."
+answered vesle septim
+  yours d4 c5 at -1 5
+  compare 0.00 "rett: stor sekst" 0.00 D4+B4
+  compare 2.86 "du svara: vesle septim" 0.00 D4+C5
+  compare 5.79 "rett: stor sekst" 0.00 D4+B4
+  over 8.64; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on e4, G clef
+  spelled e4 d5 at 0 6
+  sounds 0.15 E4+D5; open 0.25
+  right vesle septim
+  then 0.00 E4+D5
+  bonus d, on D
+  again 0.00 E4+D5; names "Vesle septim."
+answered stor septim
+  yours e4 diss5 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 E4+D5
+  compare 2.93 "du svara: stor septim" 0.00 E4+D#5
+  compare 5.87 "rett: vesle septim" 0.00 E4+D5
+  over 8.80; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on f4, G clef
+  spelled f4 e5 at 1 7
+  sounds 0.15 F4+E5; open 0.25
+  right stor septim
+  then 0.00 F4+E5
+  bonus e, on E
+  again 0.00 F4+E5; names "Stor septim."
+answered rein oktav
+  yours f4 f5 at 1 8
+  compare 0.00 "rett: stor septim" 0.00 F4+E5
+  compare 2.93 "du svara: rein oktav" 0.00 F4+F5
+  compare 5.84 "rett: stor septim" 0.00 F4+E5
+  over 8.78; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on g4, G clef
+  spelled g4 g5 at 2 9
+  sounds 0.15 G4+G5; open 0.25
+  right rein oktav
+  then 0.00 G4+G5
+  bonus g, on G
+  again 0.00 G4+G5; names "Rein oktav."
+answered vesle sekund
+  yours g4 ass4 at 2 3
+  compare 0.00 "rett: rein oktav" 0.00 G4+G5
+  compare 2.91 "du svara: vesle sekund" 0.00 G4+G#4
+  compare 5.74 "rett: rein oktav" 0.00 G4+G5
+  over 8.64; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== interval, written ====
+labels stor sekund | vesle ters | forstørra sekund | forminska ters
+roots c4 d4 e4 f4 g4 a4 h4
+asked stor sekund on c4, G clef
+  spelled c4 d4 at -2 -1
+  sounds 0.15 C4, 0.70 D4; open 0.80
+  right stor sekund
+  then 0.00 C4+D4
+  again 0.00 C4, 0.55 D4; names "Stor sekund."
+answered vesle ters
+  yours c4 ess4 at -2 0
+  compare nothing; sounds nothing
+asked vesle ters on d4, G clef
+  spelled d4 f4 at -1 1
+  sounds 0.15 D4, 0.70 F4; open 0.80
+  right vesle ters
+  then 0.00 D4+F4
+  again 0.00 D4, 0.55 F4; names "Vesle ters."
+answered forstørra sekund
+  yours d4 eiss4 at -1 0
+  compare nothing; sounds nothing
+roots c4 d4 f4 g4 a4
+asked forstørra sekund on f4, G clef
+  spelled f4 giss4 at 1 2
+  sounds 0.15 F4, 0.70 G#4; open 0.80
+  right forstørra sekund
+  then 0.00 F4+G#4
+  again 0.00 F4, 0.55 G#4; names "Forstørra sekund."
+answered forminska ters
+  yours f4 a4 at 1 3
+  compare nothing; sounds nothing
+roots d4 e4 a4 h4
+asked forminska ters on h4, G clef
+  spelled h4 dess5 at 4 6
+  sounds 0.15 B4, 0.70 C#5; open 0.80
+  right forminska ters
+  then 0.00 B4+C#5
+  again 0.00 B4, 0.55 C#5; names "Forminska ters."
+answered stor sekund
+  yours h4 ciss5 at 4 5
+  compare nothing; sounds nothing
+
+==== interval, F clef ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots e2 f2 g2 a2 h2 c3 d3
+asked vesle sekund on e2, F clef
+  spelled e2 f2 at -2 -1
+  sounds 0.15 E2, 0.70 F2; open 0.80
+  right vesle sekund
+  then 0.00 E2+F2
+  bonus f, on F
+  again 0.00 E2, 0.55 F2; names "Vesle sekund."
+answered stor sekund
+  yours e2 fiss2 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 E2, 0.55 F2
+  compare 1.55 "du svara: stor sekund" 0.00 E2, 0.55 F#2
+  compare 3.10 "rett: vesle sekund" 0.00 E2, 0.55 F2
+  over 4.65; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on f2, F clef
+  spelled f2 g2 at -1 0
+  sounds 0.15 F2, 0.70 G2; open 0.80
+  right stor sekund
+  then 0.00 F2+G2
+  bonus g, on G
+  again 0.00 F2, 0.55 G2; names "Stor sekund."
+answered vesle ters
+  yours f2 ass2 at -1 1
+  compare 0.00 "rett: stor sekund" 0.00 F2, 0.55 G2
+  compare 1.55 "du svara: vesle ters" 0.00 F2, 0.55 G#2
+  compare 3.10 "rett: stor sekund" 0.00 F2, 0.55 G2
+  over 4.65; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on g2, F clef
+  spelled g2 b2 at 0 2
+  sounds 0.15 G2, 0.70 A#2; open 0.80
+  right vesle ters
+  then 0.00 G2+A#2
+  bonus b, on A#
+  again 0.00 G2, 0.55 A#2; names "Vesle ters."
+answered stor ters
+  yours g2 h2 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 G2, 0.55 A#2
+  compare 1.55 "du svara: stor ters" 0.00 G2, 0.55 B2
+  compare 3.10 "rett: vesle ters" 0.00 G2, 0.55 A#2
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on a2, F clef
+  spelled a2 ciss3 at 1 3
+  sounds 0.15 A2, 0.70 C#3; open 0.80
+  right stor ters
+  then 0.00 A2+C#3
+  bonus ciss, on C#
+  again 0.00 A2, 0.55 C#3; names "Stor ters."
+answered rein kvart
+  yours a2 d3 at 1 4
+  compare 0.00 "rett: stor ters" 0.00 A2, 0.55 C#3
+  compare 1.55 "du svara: rein kvart" 0.00 A2, 0.55 D3
+  compare 3.10 "rett: stor ters" 0.00 A2, 0.55 C#3
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on h2, F clef
+  spelled h2 e3 at 2 5
+  sounds 0.15 B2, 0.70 E3; open 0.80
+  right rein kvart
+  then 0.00 B2+E3
+  bonus e, on E
+  again 0.00 B2, 0.55 E3; names "Rein kvart."
+answered tritonus
+  yours h2 eiss3 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 B2, 0.55 E3
+  compare 1.55 "du svara: tritonus" 0.00 B2, 0.55 F3
+  compare 3.10 "rett: rein kvart" 0.00 B2, 0.55 E3
+  over 4.65; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on c3, F clef
+  spelled c3 fiss3 at 3 6
+  sounds 0.15 C3, 0.70 F#3; open 0.80
+  right tritonus
+  then 0.00 C3+F#3
+  bonus fiss, on F#
+  again 0.00 C3, 0.55 F#3; names "Tritonus."
+answered rein kvint
+  yours c3 g3 at 3 7
+  compare 0.00 "rett: tritonus" 0.00 C3, 0.55 F#3
+  compare 1.55 "du svara: rein kvint" 0.00 C3, 0.55 G3
+  compare 3.10 "rett: tritonus" 0.00 C3, 0.55 F#3
+  over 4.65; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on d3, F clef
+  spelled d3 a3 at 4 8
+  sounds 0.15 D3, 0.70 A3; open 0.80
+  right rein kvint
+  then 0.00 D3+A3
+  bonus a, on A
+  again 0.00 D3, 0.55 A3; names "Rein kvint."
+answered vesle sekst
+  yours d3 b3 at 4 9
+  compare 0.00 "rett: rein kvint" 0.00 D3, 0.55 A3
+  compare 1.55 "du svara: vesle sekst" 0.00 D3, 0.55 A#3
+  compare 3.10 "rett: rein kvint" 0.00 D3, 0.55 A3
+  over 4.65; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on e2, F clef
+  spelled e2 c3 at -2 3
+  sounds 0.15 E2, 0.70 C3; open 0.80
+  right vesle sekst
+  then 0.00 E2+C3
+  bonus c, on C
+  again 0.00 E2, 0.55 C3; names "Vesle sekst."
+answered stor sekst
+  yours e2 ciss3 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 E2, 0.55 C3
+  compare 1.55 "du svara: stor sekst" 0.00 E2, 0.55 C#3
+  compare 3.10 "rett: vesle sekst" 0.00 E2, 0.55 C3
+  over 4.65; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on f2, F clef
+  spelled f2 d3 at -1 4
+  sounds 0.15 F2, 0.70 D3; open 0.80
+  right stor sekst
+  then 0.00 F2+D3
+  bonus d, on D
+  again 0.00 F2, 0.55 D3; names "Stor sekst."
+answered vesle septim
+  yours f2 ess3 at -1 5
+  compare 0.00 "rett: stor sekst" 0.00 F2, 0.55 D3
+  compare 1.55 "du svara: vesle septim" 0.00 F2, 0.55 D#3
+  compare 3.10 "rett: stor sekst" 0.00 F2, 0.55 D3
+  over 4.65; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on g2, F clef
+  spelled g2 f3 at 0 6
+  sounds 0.15 G2, 0.70 F3; open 0.80
+  right vesle septim
+  then 0.00 G2+F3
+  bonus f, on F
+  again 0.00 G2, 0.55 F3; names "Vesle septim."
+answered stor septim
+  yours g2 fiss3 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 G2, 0.55 F3
+  compare 1.55 "du svara: stor septim" 0.00 G2, 0.55 F#3
+  compare 3.10 "rett: vesle septim" 0.00 G2, 0.55 F3
+  over 4.65; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on a2, F clef
+  spelled a2 giss3 at 1 7
+  sounds 0.15 A2, 0.70 G#3; open 0.80
+  right stor septim
+  then 0.00 A2+G#3
+  bonus giss, on G#
+  again 0.00 A2, 0.55 G#3; names "Stor septim."
+answered rein oktav
+  yours a2 a3 at 1 8
+  compare 0.00 "rett: stor septim" 0.00 A2, 0.55 G#3
+  compare 1.55 "du svara: rein oktav" 0.00 A2, 0.55 A3
+  compare 3.10 "rett: stor septim" 0.00 A2, 0.55 G#3
+  over 4.65; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on h2, F clef
+  spelled h2 h3 at 2 9
+  sounds 0.15 B2, 0.70 B3; open 0.80
+  right rein oktav
+  then 0.00 B2+B3
+  bonus h, on B
+  again 0.00 B2, 0.55 B3; names "Rein oktav."
+answered vesle sekund
+  yours h2 c3 at 2 3
+  compare 0.00 "rett: rein oktav" 0.00 B2, 0.55 B3
+  compare 1.55 "du svara: vesle sekund" 0.00 B2, 0.55 C3
+  compare 3.10 "rett: rein oktav" 0.00 B2, 0.55 B3
+  over 4.65; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== interval, silent ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots c4 d4 e4 f4 g4 a4 h4
+asked vesle sekund on c4, G clef
+  spelled c4 dess4 at -2 -1
+  sounds nothing; open 0.00
+  right vesle sekund
+  then 0.00 C4, 0.55 C#4
+  again 0.00 C4, 0.55 C#4; names "Vesle sekund."
+answered stor sekund
+  yours c4 d4 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 C4, 0.55 C#4
+  compare 1.55 "du svara: stor sekund" 0.00 C4, 0.55 D4
+  compare 3.10 "rett: vesle sekund" 0.00 C4, 0.55 C#4
+  over 4.65; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds nothing; open 0.00
+  right stor sekund
+  then 0.00 D4, 0.55 E4
+  again 0.00 D4, 0.55 E4; names "Stor sekund."
+answered vesle ters
+  yours d4 f4 at -1 1
+  compare 0.00 "rett: stor sekund" 0.00 D4, 0.55 E4
+  compare 1.55 "du svara: vesle ters" 0.00 D4, 0.55 F4
+  compare 3.10 "rett: stor sekund" 0.00 D4, 0.55 E4
+  over 4.65; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on e4, G clef
+  spelled e4 g4 at 0 2
+  sounds nothing; open 0.00
+  right vesle ters
+  then 0.00 E4, 0.55 G4
+  again 0.00 E4, 0.55 G4; names "Vesle ters."
+answered stor ters
+  yours e4 giss4 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 E4, 0.55 G4
+  compare 1.55 "du svara: stor ters" 0.00 E4, 0.55 G#4
+  compare 3.10 "rett: vesle ters" 0.00 E4, 0.55 G4
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on f4, G clef
+  spelled f4 a4 at 1 3
+  sounds nothing; open 0.00
+  right stor ters
+  then 0.00 F4, 0.55 A4
+  again 0.00 F4, 0.55 A4; names "Stor ters."
+answered rein kvart
+  yours f4 b4 at 1 4
+  compare 0.00 "rett: stor ters" 0.00 F4, 0.55 A4
+  compare 1.55 "du svara: rein kvart" 0.00 F4, 0.55 A#4
+  compare 3.10 "rett: stor ters" 0.00 F4, 0.55 A4
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on g4, G clef
+  spelled g4 c5 at 2 5
+  sounds nothing; open 0.00
+  right rein kvart
+  then 0.00 G4, 0.55 C5
+  again 0.00 G4, 0.55 C5; names "Rein kvart."
+answered tritonus
+  yours g4 ciss5 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 G4, 0.55 C5
+  compare 1.55 "du svara: tritonus" 0.00 G4, 0.55 C#5
+  compare 3.10 "rett: rein kvart" 0.00 G4, 0.55 C5
+  over 4.65; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on a4, G clef
+  spelled a4 diss5 at 3 6
+  sounds nothing; open 0.00
+  right tritonus
+  then 0.00 A4, 0.55 D#5
+  again 0.00 A4, 0.55 D#5; names "Tritonus."
+answered rein kvint
+  yours a4 e5 at 3 7
+  compare 0.00 "rett: tritonus" 0.00 A4, 0.55 D#5
+  compare 1.55 "du svara: rein kvint" 0.00 A4, 0.55 E5
+  compare 3.10 "rett: tritonus" 0.00 A4, 0.55 D#5
+  over 4.65; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on h4, G clef
+  spelled h4 fiss5 at 4 8
+  sounds nothing; open 0.00
+  right rein kvint
+  then 0.00 B4, 0.55 F#5
+  again 0.00 B4, 0.55 F#5; names "Rein kvint."
+answered vesle sekst
+  yours h4 g5 at 4 9
+  compare 0.00 "rett: rein kvint" 0.00 B4, 0.55 F#5
+  compare 1.55 "du svara: vesle sekst" 0.00 B4, 0.55 G5
+  compare 3.10 "rett: rein kvint" 0.00 B4, 0.55 F#5
+  over 4.65; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on c4, G clef
+  spelled c4 ass4 at -2 3
+  sounds nothing; open 0.00
+  right vesle sekst
+  then 0.00 C4, 0.55 G#4
+  again 0.00 C4, 0.55 G#4; names "Vesle sekst."
+answered stor sekst
+  yours c4 a4 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 C4, 0.55 G#4
+  compare 1.55 "du svara: stor sekst" 0.00 C4, 0.55 A4
+  compare 3.10 "rett: vesle sekst" 0.00 C4, 0.55 G#4
+  over 4.65; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on d4, G clef
+  spelled d4 h4 at -1 4
+  sounds nothing; open 0.00
+  right stor sekst
+  then 0.00 D4, 0.55 B4
+  again 0.00 D4, 0.55 B4; names "Stor sekst."
+answered vesle septim
+  yours d4 c5 at -1 5
+  compare 0.00 "rett: stor sekst" 0.00 D4, 0.55 B4
+  compare 1.55 "du svara: vesle septim" 0.00 D4, 0.55 C5
+  compare 3.10 "rett: stor sekst" 0.00 D4, 0.55 B4
+  over 4.65; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on e4, G clef
+  spelled e4 d5 at 0 6
+  sounds nothing; open 0.00
+  right vesle septim
+  then 0.00 E4, 0.55 D5
+  again 0.00 E4, 0.55 D5; names "Vesle septim."
+answered stor septim
+  yours e4 diss5 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 E4, 0.55 D5
+  compare 1.55 "du svara: stor septim" 0.00 E4, 0.55 D#5
+  compare 3.10 "rett: vesle septim" 0.00 E4, 0.55 D5
+  over 4.65; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on f4, G clef
+  spelled f4 e5 at 1 7
+  sounds nothing; open 0.00
+  right stor septim
+  then 0.00 F4, 0.55 E5
+  again 0.00 F4, 0.55 E5; names "Stor septim."
+answered rein oktav
+  yours f4 f5 at 1 8
+  compare 0.00 "rett: stor septim" 0.00 F4, 0.55 E5
+  compare 1.55 "du svara: rein oktav" 0.00 F4, 0.55 F5
+  compare 3.10 "rett: stor septim" 0.00 F4, 0.55 E5
+  over 4.65; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on g4, G clef
+  spelled g4 g5 at 2 9
+  sounds nothing; open 0.00
+  right rein oktav
+  then 0.00 G4, 0.55 G5
+  again 0.00 G4, 0.55 G5; names "Rein oktav."
+answered vesle sekund
+  yours g4 ass4 at 2 3
+  compare 0.00 "rett: rein oktav" 0.00 G4, 0.55 G5
+  compare 1.55 "du svara: vesle sekund" 0.00 G4, 0.55 G#4
+  compare 3.10 "rett: rein oktav" 0.00 G4, 0.55 G5
+  over 4.65; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== interval, free ====
+labels vesle sekund | stor sekund | vesle ters | stor ters | rein kvart | tritonus | rein kvint | vesle sekst | stor sekst | vesle septim | stor septim | rein oktav
+roots c4 d4 e4 f4 g4 a4 h4
+asked vesle sekund on c4, G clef
+  spelled c4 dess4 at -2 -1
+  sounds 0.15 C4, 0.70 C#4; open 0.80
+  right vesle sekund
+  then 0.00 C4+C#4
+  bonus dess, on C#
+  again 0.00 C4, 0.55 C#4; names "Vesle sekund."
+answered stor sekund
+  yours c4 d4 at -2 -1
+  compare 0.00 "rett: vesle sekund" 0.00 C4, 0.55 C#4
+  compare 1.55 "du svara: stor sekund" 0.00 C4, 0.55 D4
+  compare 3.10 "rett: vesle sekund" 0.00 C4, 0.55 C#4
+  over 4.65; names "Vesle sekund." "Stor sekund." "Vesle sekund." "Ikkje sant?"
+asked stor sekund on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D4, 0.70 E4; open 0.80
+  right stor sekund
+  then 0.00 D4+E4
+  bonus e, on E
+  again 0.00 D4, 0.55 E4; names "Stor sekund."
+answered vesle ters
+  yours d4 f4 at -1 1
+  compare 0.00 "rett: stor sekund" 0.00 D4, 0.55 E4
+  compare 1.55 "du svara: vesle ters" 0.00 D4, 0.55 F4
+  compare 3.10 "rett: stor sekund" 0.00 D4, 0.55 E4
+  over 4.65; names "Stor sekund." "Vesle ters." "Stor sekund." "Ikkje sant?"
+asked vesle ters on e4, G clef
+  spelled e4 g4 at 0 2
+  sounds 0.15 E4, 0.70 G4; open 0.80
+  right vesle ters
+  then 0.00 E4+G4
+  bonus g, on G
+  again 0.00 E4, 0.55 G4; names "Vesle ters."
+answered stor ters
+  yours e4 giss4 at 0 2
+  compare 0.00 "rett: vesle ters" 0.00 E4, 0.55 G4
+  compare 1.55 "du svara: stor ters" 0.00 E4, 0.55 G#4
+  compare 3.10 "rett: vesle ters" 0.00 E4, 0.55 G4
+  over 4.65; names "Vesle ters." "Stor ters." "Vesle ters." "Ikkje sant?"
+asked stor ters on f4, G clef
+  spelled f4 a4 at 1 3
+  sounds 0.15 F4, 0.70 A4; open 0.80
+  right stor ters
+  then 0.00 F4+A4
+  bonus a, on A
+  again 0.00 F4, 0.55 A4; names "Stor ters."
+answered rein kvart
+  yours f4 b4 at 1 4
+  compare 0.00 "rett: stor ters" 0.00 F4, 0.55 A4
+  compare 1.55 "du svara: rein kvart" 0.00 F4, 0.55 A#4
+  compare 3.10 "rett: stor ters" 0.00 F4, 0.55 A4
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on g4, G clef
+  spelled g4 c5 at 2 5
+  sounds 0.15 G4, 0.70 C5; open 0.80
+  right rein kvart
+  then 0.00 G4+C5
+  bonus c, on C
+  again 0.00 G4, 0.55 C5; names "Rein kvart."
+answered tritonus
+  yours g4 ciss5 at 2 5
+  compare 0.00 "rett: rein kvart" 0.00 G4, 0.55 C5
+  compare 1.55 "du svara: tritonus" 0.00 G4, 0.55 C#5
+  compare 3.10 "rett: rein kvart" 0.00 G4, 0.55 C5
+  over 4.65; names "Rein kvart." "Tritonus." "Rein kvart." "Ikkje sant?"
+asked tritonus on a4, G clef
+  spelled a4 diss5 at 3 6
+  sounds 0.15 A4, 0.70 D#5; open 0.80
+  right tritonus
+  then 0.00 A4+D#5
+  bonus diss, on D#
+  again 0.00 A4, 0.55 D#5; names "Tritonus."
+answered rein kvint
+  yours a4 e5 at 3 7
+  compare 0.00 "rett: tritonus" 0.00 A4, 0.55 D#5
+  compare 1.55 "du svara: rein kvint" 0.00 A4, 0.55 E5
+  compare 3.10 "rett: tritonus" 0.00 A4, 0.55 D#5
+  over 4.65; names "Tritonus." "Rein kvint." "Tritonus." "Ikkje sant?"
+asked rein kvint on h4, G clef
+  spelled h4 fiss5 at 4 8
+  sounds 0.15 B4, 0.70 F#5; open 0.80
+  right rein kvint
+  then 0.00 B4+F#5
+  bonus fiss, on F#
+  again 0.00 B4, 0.55 F#5; names "Rein kvint."
+answered vesle sekst
+  yours h4 g5 at 4 9
+  compare 0.00 "rett: rein kvint" 0.00 B4, 0.55 F#5
+  compare 1.55 "du svara: vesle sekst" 0.00 B4, 0.55 G5
+  compare 3.10 "rett: rein kvint" 0.00 B4, 0.55 F#5
+  over 4.65; names "Rein kvint." "Vesle sekst." "Rein kvint." "Ikkje sant?"
+asked vesle sekst on c4, G clef
+  spelled c4 ass4 at -2 3
+  sounds 0.15 C4, 0.70 G#4; open 0.80
+  right vesle sekst
+  then 0.00 C4+G#4
+  bonus ass or as, on G#
+  again 0.00 C4, 0.55 G#4; names "Vesle sekst."
+answered stor sekst
+  yours c4 a4 at -2 3
+  compare 0.00 "rett: vesle sekst" 0.00 C4, 0.55 G#4
+  compare 1.55 "du svara: stor sekst" 0.00 C4, 0.55 A4
+  compare 3.10 "rett: vesle sekst" 0.00 C4, 0.55 G#4
+  over 4.65; names "Vesle sekst." "Stor sekst." "Vesle sekst." "Ikkje sant?"
+asked stor sekst on d4, G clef
+  spelled d4 h4 at -1 4
+  sounds 0.15 D4, 0.70 B4; open 0.80
+  right stor sekst
+  then 0.00 D4+B4
+  bonus h, on B
+  again 0.00 D4, 0.55 B4; names "Stor sekst."
+answered vesle septim
+  yours d4 c5 at -1 5
+  compare 0.00 "rett: stor sekst" 0.00 D4, 0.55 B4
+  compare 1.55 "du svara: vesle septim" 0.00 D4, 0.55 C5
+  compare 3.10 "rett: stor sekst" 0.00 D4, 0.55 B4
+  over 4.65; names "Stor sekst." "Vesle septim." "Stor sekst." "Ikkje sant?"
+asked vesle septim on e4, G clef
+  spelled e4 d5 at 0 6
+  sounds 0.15 E4, 0.70 D5; open 0.80
+  right vesle septim
+  then 0.00 E4+D5
+  bonus d, on D
+  again 0.00 E4, 0.55 D5; names "Vesle septim."
+answered stor septim
+  yours e4 diss5 at 0 6
+  compare 0.00 "rett: vesle septim" 0.00 E4, 0.55 D5
+  compare 1.55 "du svara: stor septim" 0.00 E4, 0.55 D#5
+  compare 3.10 "rett: vesle septim" 0.00 E4, 0.55 D5
+  over 4.65; names "Vesle septim." "Stor septim." "Vesle septim." "Ikkje sant?"
+asked stor septim on f4, G clef
+  spelled f4 e5 at 1 7
+  sounds 0.15 F4, 0.70 E5; open 0.80
+  right stor septim
+  then 0.00 F4+E5
+  bonus e, on E
+  again 0.00 F4, 0.55 E5; names "Stor septim."
+answered rein oktav
+  yours f4 f5 at 1 8
+  compare 0.00 "rett: stor septim" 0.00 F4, 0.55 E5
+  compare 1.55 "du svara: rein oktav" 0.00 F4, 0.55 F5
+  compare 3.10 "rett: stor septim" 0.00 F4, 0.55 E5
+  over 4.65; names "Stor septim." "Rein oktav." "Stor septim." "Ikkje sant?"
+asked rein oktav on g4, G clef
+  spelled g4 g5 at 2 9
+  sounds 0.15 G4, 0.70 G5; open 0.80
+  right rein oktav
+  then 0.00 G4+G5
+  bonus g, on G
+  again 0.00 G4, 0.55 G5; names "Rein oktav."
+answered vesle sekund
+  yours g4 ass4 at 2 3
+  compare 0.00 "rett: rein oktav" 0.00 G4, 0.55 G5
+  compare 1.55 "du svara: vesle sekund" 0.00 G4, 0.55 G#4
+  compare 3.10 "rett: rein oktav" 0.00 G4, 0.55 G5
+  over 4.65; names "Rein oktav." "Vesle sekund." "Rein oktav." "Ikkje sant?"
+
+==== chord, broken ====
+labels dur | moll
+roots c4 d4 e4 f4 g4 a4
+asked dur on c4, G clef
+  spelled c4 e4 g4 at -2 0 2
+  sounds 0.15 C4, 0.51 E4, 0.87 G4; open 0.97
+  right dur
+  then nothing
+  again 0.00 C4, 0.36 E4, 0.72 G4; names "Dur."
+answered moll
+  yours c4 ess4 g4 at -2 0 2
+  compare 0.00 "rett: dur" 0.00 C4, 0.36 E4, 0.72 G4
+  compare 2.52 "du svara: moll" 0.00 C4, 0.36 D#4, 0.72 G4
+  compare 5.03 "rett: dur" 0.00 C4, 0.36 E4, 0.72 G4
+  over 7.55; names "Dur." "Moll." "Dur." "Ikkje sant?"
+asked moll on d4, G clef
+  spelled d4 f4 a4 at -1 1 3
+  sounds 0.15 D4, 0.51 F4, 0.87 A4; open 0.97
+  right moll
+  then nothing
+  again 0.00 D4, 0.36 F4, 0.72 A4; names "Moll."
+answered dur
+  yours d4 fiss4 a4 at -1 1 3
+  compare 0.00 "rett: moll" 0.00 D4, 0.36 F4, 0.72 A4
+  compare 2.52 "du svara: dur" 0.00 D4, 0.36 F#4, 0.72 A4
+  compare 5.03 "rett: moll" 0.00 D4, 0.36 F4, 0.72 A4
+  over 7.55; names "Moll." "Dur." "Moll." "Ikkje sant?"
+
+==== chord, together ====
+labels dur | moll
+roots c4 d4 e4 f4 g4 a4
+asked dur on c4, G clef
+  spelled c4 e4 g4 at -2 0 2
+  sounds 0.15 C4+E4+G4; open 0.25
+  right dur
+  then nothing
+  again 0.00 C4+E4+G4; names "Dur."
+answered moll
+  yours c4 ess4 g4 at -2 0 2
+  compare 0.00 "rett: dur" 0.00 C4+E4+G4
+  compare 2.52 "du svara: moll" 0.00 C4+D#4+G4
+  compare 5.03 "rett: dur" 0.00 C4+E4+G4
+  over 7.55; names "Dur." "Moll." "Dur." "Ikkje sant?"
+asked moll on d4, G clef
+  spelled d4 f4 a4 at -1 1 3
+  sounds 0.15 D4+F4+A4; open 0.25
+  right moll
+  then nothing
+  again 0.00 D4+F4+A4; names "Moll."
+answered dur
+  yours d4 fiss4 a4 at -1 1 3
+  compare 0.00 "rett: moll" 0.00 D4+F4+A4
+  compare 2.52 "du svara: dur" 0.00 D4+F#4+A4
+  compare 5.03 "rett: moll" 0.00 D4+F4+A4
+  over 7.55; names "Moll." "Dur." "Moll." "Ikkje sant?"
+
+==== chord, inverted ====
+labels dur | moll
+roots c4 d4 e4 f4 g4 a4; inversions [1 2]
+asked dur on c4, G clef
+  spelled e4 g4 c5 at 0 2 5
+  sounds 0.15 E4+G4+C5; open 0.25
+  right dur
+  then nothing
+  bonus c, on C
+  again 0.00 E4+G4+C5; names "Dur."
+answered moll
+  yours ess4 g4 c5 at 0 2 5
+  compare 0.00 "rett: dur" 0.00 E4+G4+C5
+  compare 2.52 "du svara: moll" 0.00 D#4+G4+C5
+  compare 5.03 "rett: dur" 0.00 E4+G4+C5
+  over 7.55; names "Dur." "Moll." "Dur." "Ikkje sant?"
+asked moll on d4, G clef
+  spelled a4 d5 f5 at 3 6 8
+  sounds 0.15 A4+D5+F5; open 0.25
+  right moll
+  then nothing
+  bonus d, on D
+  again 0.00 A4+D5+F5; names "Moll."
+answered dur
+  yours a4 d5 fiss5 at 3 6 8
+  compare 0.00 "rett: moll" 0.00 A4+D5+F5
+  compare 2.52 "du svara: dur" 0.00 A4+D5+F#5
+  compare 5.03 "rett: moll" 0.00 A4+D5+F5
+  over 7.55; names "Moll." "Dur." "Moll." "Ikkje sant?"
+
+==== chord, dur or moll ====
+labels dur | moll
+roots c4 d4 e4 f4 g4 a4
+asked dur on c4, G clef
+  spelled c4 e4 g4 at -2 0 2
+  sounds 0.15 C4, 0.51 E4, 0.87 G4; open 0.97
+  right dur
+  then nothing
+  again 0.00 C4, 0.36 E4, 0.72 G4; names "Dur."
+answered moll
+  yours c4 ess4 g4 at -2 0 2
+  compare 0.00 "rett: dur" 0.00 C4, 0.36 E4, 0.72 G4
+  compare 2.52 "du svara: moll" 0.00 C4, 0.36 D#4, 0.72 G4
+  compare 5.03 "rett: dur" 0.00 C4, 0.36 E4, 0.72 G4
+  over 7.55; names "Dur." "Moll." "Dur." "Ikkje sant?"
+asked moll on d4, G clef
+  spelled d4 f4 a4 at -1 1 3
+  sounds 0.15 D4, 0.51 F4, 0.87 A4; open 0.97
+  right moll
+  then nothing
+  again 0.00 D4, 0.36 F4, 0.72 A4; names "Moll."
+answered dur
+  yours d4 fiss4 a4 at -1 1 3
+  compare 0.00 "rett: moll" 0.00 D4, 0.36 F4, 0.72 A4
+  compare 2.52 "du svara: dur" 0.00 D4, 0.36 F#4, 0.72 A4
+  compare 5.03 "rett: moll" 0.00 D4, 0.36 F4, 0.72 A4
+  over 7.55; names "Moll." "Dur." "Moll." "Ikkje sant?"
+
+==== chord, free ====
+labels dur | moll | forminska | forstørra | sus4 | sus2 | dominantseptim | maj7 | moll7 | halvforminska | forminska septim
+roots c4 d4 e4 f4 g4 a4
+asked dur on c4, G clef
+  spelled c4 e4 g4 at -2 0 2
+  sounds 0.15 C4, 0.51 E4, 0.87 G4; open 0.97
+  right dur
+  then nothing
+  again 0.00 C4, 0.36 E4, 0.72 G4; names "Dur."
+answered moll
+  yours c4 ess4 g4 at -2 0 2
+  compare 0.00 "rett: dur" 0.00 C4, 0.36 E4, 0.72 G4
+  compare 2.52 "du svara: moll" 0.00 C4, 0.36 D#4, 0.72 G4
+  compare 5.03 "rett: dur" 0.00 C4, 0.36 E4, 0.72 G4
+  over 7.55; names "Dur." "Moll." "Dur." "Ikkje sant?"
+asked moll on d4, G clef
+  spelled d4 f4 a4 at -1 1 3
+  sounds 0.15 D4, 0.51 F4, 0.87 A4; open 0.97
+  right moll
+  then nothing
+  again 0.00 D4, 0.36 F4, 0.72 A4; names "Moll."
+answered forminska
+  yours d4 f4 ass4 at -1 1 3
+  compare 0.00 "rett: moll" 0.00 D4, 0.36 F4, 0.72 A4
+  compare 2.52 "du svara: forminska" 0.00 D4, 0.36 F4, 0.72 G#4
+  compare 5.29 "rett: moll" 0.00 D4, 0.36 F4, 0.72 A4
+  over 7.81; names "Moll." "Forminska." "Moll." "Ikkje sant?"
+asked forminska on e4, G clef
+  spelled e4 g4 b4 at 0 2 4
+  sounds 0.15 E4, 0.51 G4, 0.87 A#4; open 0.97
+  right forminska
+  then nothing
+  again 0.00 E4, 0.36 G4, 0.72 A#4; names "Forminska."
+answered forstørra
+  yours e4 giss4 hiss4 at 0 2 4
+  compare 0.00 "rett: forminska" 0.00 E4, 0.36 G4, 0.72 A#4
+  compare 2.78 "du svara: forstørra" 0.00 E4, 0.36 G#4, 0.72 C5
+  compare 5.34 "rett: forminska" 0.00 E4, 0.36 G4, 0.72 A#4
+  over 8.12; names "Forminska." "Forstørra." "Forminska." "Ikkje sant?"
+asked forstørra on f4, G clef
+  spelled f4 a4 ciss5 at 1 3 5
+  sounds 0.15 F4, 0.51 A4, 0.87 C#5; open 0.97
+  right forstørra
+  then nothing
+  again 0.00 F4, 0.36 A4, 0.72 C#5; names "Forstørra."
+answered sus4
+  yours f4 b4 c5 at 1 4 5
+  compare 0.00 "rett: forstørra" 0.00 F4, 0.36 A4, 0.72 C#5
+  compare 2.57 "du svara: sus4" 0.00 F4, 0.36 A#4, 0.72 C5
+  compare 5.32 "rett: forstørra" 0.00 F4, 0.36 A4, 0.72 C#5
+  over 7.89; names "Forstørra." "Sus4." "Forstørra." "Ikkje sant?"
+asked sus4 on g4, G clef
+  spelled g4 c5 d5 at 2 5 6
+  sounds 0.15 G4, 0.51 C5, 0.87 D5; open 0.97
+  right sus4
+  then nothing
+  again 0.00 G4, 0.36 C5, 0.72 D5; names "Sus4."
+answered sus2
+  yours g4 a4 d5 at 2 3 6
+  compare 0.00 "rett: sus4" 0.00 G4, 0.36 C5, 0.72 D5
+  compare 2.75 "du svara: sus2" 0.00 G4, 0.36 A4, 0.72 D5
+  compare 5.40 "rett: sus4" 0.00 G4, 0.36 C5, 0.72 D5
+  over 8.15; names "Sus4." "Sus2." "Sus4." "Ikkje sant?"
+asked sus2 on a4, G clef
+  spelled a4 h4 e5 at 3 4 7
+  sounds 0.15 A4, 0.51 B4, 0.87 E5; open 0.97
+  right sus2
+  then nothing
+  again 0.00 A4, 0.36 B4, 0.72 E5; names "Sus2."
+answered dominantseptim
+  yours a4 ciss5 e5 g5 at 3 5 7 9
+  compare 0.00 "rett: sus2" 0.00 A4, 0.36 B4, 0.72 E5
+  compare 2.65 "du svara: dominantseptim" 0.00 A4, 0.36 C#5, 0.72 E5, 1.08 G5
+  compare 5.58 "rett: sus2" 0.00 A4, 0.36 B4, 0.72 E5
+  over 8.23; names "Sus2." "Dominantseptim." "Sus2." "Ikkje sant?"
+asked dominantseptim on c4, G clef
+  spelled c4 e4 g4 b4 at -2 0 2 4
+  sounds 0.15 C4, 0.51 E4, 0.87 G4, 1.23 A#4; open 1.33
+  right dominantseptim
+  then nothing
+  again 0.00 C4, 0.36 E4, 0.72 G4, 1.08 A#4; names "Dominantseptim."
+answered maj7
+  yours c4 e4 g4 h4 at -2 0 2 4
+  compare 0.00 "rett: dominantseptim" 0.00 C4, 0.36 E4, 0.72 G4, 1.08 A#4
+  compare 2.93 "du svara: maj7" 0.00 C4, 0.36 E4, 0.72 G4, 1.08 B4
+  compare 5.53 "rett: dominantseptim" 0.00 C4, 0.36 E4, 0.72 G4, 1.08 A#4
+  over 8.46; names "Dominantseptim." "Maj7." "Dominantseptim." "Ikkje sant?"
+asked maj7 on d4, G clef
+  spelled d4 fiss4 a4 ciss5 at -1 1 3 5
+  sounds 0.15 D4, 0.51 F#4, 0.87 A4, 1.23 C#5; open 1.33
+  right maj7
+  then nothing
+  again 0.00 D4, 0.36 F#4, 0.72 A4, 1.08 C#5; names "Maj7."
+answered moll7
+  yours d4 f4 a4 c5 at -1 1 3 5
+  compare 0.00 "rett: maj7" 0.00 D4, 0.36 F#4, 0.72 A4, 1.08 C#5
+  compare 2.59 "du svara: moll7" 0.00 D4, 0.36 F4, 0.72 A4, 1.08 C5
+  compare 5.21 "rett: maj7" 0.00 D4, 0.36 F#4, 0.72 A4, 1.08 C#5
+  over 7.81; names "Maj7." "Moll7." "Maj7." "Ikkje sant?"
+asked moll7 on e4, G clef
+  spelled e4 g4 h4 d5 at 0 2 4 6
+  sounds 0.15 E4, 0.51 G4, 0.87 B4, 1.23 D5; open 1.33
+  right moll7
+  then nothing
+  again 0.00 E4, 0.36 G4, 0.72 B4, 1.08 D5; names "Moll7."
+answered halvforminska
+  yours e4 g4 b4 d5 at 0 2 4 6
+  compare 0.00 "rett: moll7" 0.00 E4, 0.36 G4, 0.72 B4, 1.08 D5
+  compare 2.62 "du svara: halvforminska" 0.00 E4, 0.36 G4, 0.72 A#4, 1.08 D5
+  compare 5.61 "rett: moll7" 0.00 E4, 0.36 G4, 0.72 B4, 1.08 D5
+  over 8.23; names "Moll7." "Halvforminska." "Moll7." "Ikkje sant?"
+asked halvforminska on f4, G clef
+  spelled f4 ass4 cess5 ess5 at 1 3 5 7
+  sounds 0.15 F4, 0.51 G#4, 0.87 B4, 1.23 D#5; open 1.33
+  right halvforminska
+  then nothing
+  again 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D#5; names "Halvforminska."
+answered forminska septim
+  yours f4 ass4 cess5 e5 at 1 3 5 7
+  compare 0.00 "rett: halvforminska" 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D#5
+  compare 2.99 "du svara: forminska septim" 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D5
+  compare 6.21 "rett: halvforminska" 0.00 F4, 0.36 G#4, 0.72 B4, 1.08 D#5
+  over 9.19; names "Halvforminska." "Forminska septim." "Halvforminska." "Ikkje sant?"
+roots d4 e4 g4 a4
+asked forminska septim on g4, G clef
+  spelled g4 b4 dess5 fess5 at 2 4 6 8
+  sounds 0.15 G4, 0.51 A#4, 0.87 C#5, 1.23 E5; open 1.33
+  right forminska septim
+  then nothing
+  again 0.00 G4, 0.36 A#4, 0.72 C#5, 1.08 E5; names "Forminska septim."
+answered dur
+  yours g4 h4 d5 at 2 4 6
+  compare 0.00 "rett: forminska septim" 0.00 G4, 0.36 A#4, 0.72 C#5, 1.08 E5
+  compare 3.22 "du svara: dur" 0.00 G4, 0.36 B4, 0.72 D5
+  compare 5.74 "rett: forminska septim" 0.00 G4, 0.36 A#4, 0.72 C#5, 1.08 E5
+  over 8.96; names "Forminska septim." "Dur." "Forminska septim." "Ikkje sant?"
+
+==== scale, up ====
+labels dur | naturleg moll | harmonisk moll | melodisk moll
+roots c4 d4 e4 f4 g4
+asked dur on c4, G clef
+  spelled c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 B4, 2.25 C5; open 2.35
+  right dur
+  then nothing
+  again 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5; names "Dur."
+answered naturleg moll
+  yours c4 d4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: dur" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  compare 3.10 "du svara: naturleg moll" 0.00 C4, 0.30 D4, 0.60 D#4, 0.90 F4, 1.20 G4, 1.50 G#4, 1.80 A#4, 2.10 C5
+  compare 6.20 "rett: dur" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  over 9.30; names "Dur." "Naturleg moll." "Dur." "Ikkje sant?"
+asked naturleg moll on d4, G clef
+  spelled d4 e4 f4 g4 a4 b4 c5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D4, 0.45 E4, 0.75 F4, 1.05 G4, 1.35 A4, 1.65 A#4, 1.95 C5, 2.25 D5; open 2.35
+  right naturleg moll
+  then nothing
+  again 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5; names "Naturleg moll."
+answered harmonisk moll
+  yours d4 e4 f4 g4 a4 b4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: naturleg moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5
+  compare 3.10 "du svara: harmonisk moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C#5, 2.10 D5
+  compare 6.20 "rett: naturleg moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5
+  over 9.30; names "Naturleg moll." "Harmonisk moll." "Naturleg moll." "Ikkje sant?"
+asked harmonisk moll on e4, G clef
+  spelled e4 fiss4 g4 a4 h4 c5 diss5 e5 at 0 1 2 3 4 5 6 7
+  sounds 0.15 E4, 0.45 F#4, 0.75 G4, 1.05 A4, 1.35 B4, 1.65 C5, 1.95 D#5, 2.25 E5; open 2.35
+  right harmonisk moll
+  then nothing
+  again 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C5, 1.80 D#5, 2.10 E5; names "Harmonisk moll."
+answered melodisk moll
+  yours e4 fiss4 g4 a4 h4 ciss5 diss5 e5 at 0 1 2 3 4 5 6 7
+  compare 0.00 "rett: harmonisk moll" 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C5, 1.80 D#5, 2.10 E5
+  compare 3.10 "du svara: melodisk moll" 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C#5, 1.80 D#5, 2.10 E5
+  compare 6.20 "rett: harmonisk moll" 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C5, 1.80 D#5, 2.10 E5
+  over 9.30; names "Harmonisk moll." "Melodisk moll." "Harmonisk moll." "Ikkje sant?"
+asked melodisk moll on f4, G clef
+  spelled f4 g4 ass4 b4 c5 d5 e5 f5 at 1 2 3 4 5 6 7 8
+  sounds 0.15 F4, 0.45 G4, 0.75 G#4, 1.05 A#4, 1.35 C5, 1.65 D5, 1.95 E5, 2.25 F5; open 2.35
+  right melodisk moll
+  then nothing
+  again 0.00 F4, 0.30 G4, 0.60 G#4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 E5, 2.10 F5; names "Melodisk moll."
+answered dur
+  yours f4 g4 a4 b4 c5 d5 e5 f5 at 1 2 3 4 5 6 7 8
+  compare 0.00 "rett: melodisk moll" 0.00 F4, 0.30 G4, 0.60 G#4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 E5, 2.10 F5
+  compare 3.10 "du svara: dur" 0.00 F4, 0.30 G4, 0.60 A4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 E5, 2.10 F5
+  compare 6.20 "rett: melodisk moll" 0.00 F4, 0.30 G4, 0.60 G#4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 E5, 2.10 F5
+  over 9.30; names "Melodisk moll." "Dur." "Melodisk moll." "Ikkje sant?"
+
+==== scale, down ====
+labels dur | naturleg moll | harmonisk moll | melodisk moll | dorisk | frygisk | lydisk | miksolydisk | lokrisk | durpentaton | mollpentaton
+roots c4 d4 e4 f4 g4
+asked dur on c4, G clef
+  spelled c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C5, 0.45 B4, 0.75 A4, 1.05 G4, 1.35 F4, 1.65 E4, 1.95 D4, 2.25 C4; open 2.35
+  right dur
+  then nothing
+  again 0.00 C5, 0.30 B4, 0.60 A4, 0.90 G4, 1.20 F4, 1.50 E4, 1.80 D4, 2.10 C4; names "Dur."
+answered naturleg moll
+  yours c4 d4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: dur" 0.00 C5, 0.30 B4, 0.60 A4, 0.90 G4, 1.20 F4, 1.50 E4, 1.80 D4, 2.10 C4
+  compare 3.10 "du svara: naturleg moll" 0.00 C5, 0.30 A#4, 0.60 G#4, 0.90 G4, 1.20 F4, 1.50 D#4, 1.80 D4, 2.10 C4
+  compare 6.20 "rett: dur" 0.00 C5, 0.30 B4, 0.60 A4, 0.90 G4, 1.20 F4, 1.50 E4, 1.80 D4, 2.10 C4
+  over 9.30; names "Dur." "Naturleg moll." "Dur." "Ikkje sant?"
+asked naturleg moll on d4, G clef
+  spelled d4 e4 f4 g4 a4 b4 c5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D5, 0.45 C5, 0.75 A#4, 1.05 A4, 1.35 G4, 1.65 F4, 1.95 E4, 2.25 D4; open 2.35
+  right naturleg moll
+  then nothing
+  again 0.00 D5, 0.30 C5, 0.60 A#4, 0.90 A4, 1.20 G4, 1.50 F4, 1.80 E4, 2.10 D4; names "Naturleg moll."
+answered harmonisk moll
+  yours d4 e4 f4 g4 a4 b4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: naturleg moll" 0.00 D5, 0.30 C5, 0.60 A#4, 0.90 A4, 1.20 G4, 1.50 F4, 1.80 E4, 2.10 D4
+  compare 3.10 "du svara: harmonisk moll" 0.00 D5, 0.30 C#5, 0.60 A#4, 0.90 A4, 1.20 G4, 1.50 F4, 1.80 E4, 2.10 D4
+  compare 6.20 "rett: naturleg moll" 0.00 D5, 0.30 C5, 0.60 A#4, 0.90 A4, 1.20 G4, 1.50 F4, 1.80 E4, 2.10 D4
+  over 9.30; names "Naturleg moll." "Harmonisk moll." "Naturleg moll." "Ikkje sant?"
+asked harmonisk moll on e4, G clef
+  spelled e4 fiss4 g4 a4 h4 c5 diss5 e5 at 0 1 2 3 4 5 6 7
+  sounds 0.15 E5, 0.45 D#5, 0.75 C5, 1.05 B4, 1.35 A4, 1.65 G4, 1.95 F#4, 2.25 E4; open 2.35
+  right harmonisk moll
+  then nothing
+  again 0.00 E5, 0.30 D#5, 0.60 C5, 0.90 B4, 1.20 A4, 1.50 G4, 1.80 F#4, 2.10 E4; names "Harmonisk moll."
+answered melodisk moll
+  yours e4 fiss4 g4 a4 h4 ciss5 diss5 e5 at 0 1 2 3 4 5 6 7
+  compare 0.00 "rett: harmonisk moll" 0.00 E5, 0.30 D#5, 0.60 C5, 0.90 B4, 1.20 A4, 1.50 G4, 1.80 F#4, 2.10 E4
+  compare 3.10 "du svara: melodisk moll" 0.00 E5, 0.30 D#5, 0.60 C#5, 0.90 B4, 1.20 A4, 1.50 G4, 1.80 F#4, 2.10 E4
+  compare 6.20 "rett: harmonisk moll" 0.00 E5, 0.30 D#5, 0.60 C5, 0.90 B4, 1.20 A4, 1.50 G4, 1.80 F#4, 2.10 E4
+  over 9.30; names "Harmonisk moll." "Melodisk moll." "Harmonisk moll." "Ikkje sant?"
+asked melodisk moll on f4, G clef
+  spelled f4 g4 ass4 b4 c5 d5 e5 f5 at 1 2 3 4 5 6 7 8
+  sounds 0.15 F5, 0.45 E5, 0.75 D5, 1.05 C5, 1.35 A#4, 1.65 G#4, 1.95 G4, 2.25 F4; open 2.35
+  right melodisk moll
+  then nothing
+  again 0.00 F5, 0.30 E5, 0.60 D5, 0.90 C5, 1.20 A#4, 1.50 G#4, 1.80 G4, 2.10 F4; names "Melodisk moll."
+answered dorisk
+  yours f4 g4 ass4 b4 c5 d5 ess5 f5 at 1 2 3 4 5 6 7 8
+  compare 0.00 "rett: melodisk moll" 0.00 F5, 0.30 E5, 0.60 D5, 0.90 C5, 1.20 A#4, 1.50 G#4, 1.80 G4, 2.10 F4
+  compare 3.10 "du svara: dorisk" 0.00 F5, 0.30 D#5, 0.60 D5, 0.90 C5, 1.20 A#4, 1.50 G#4, 1.80 G4, 2.10 F4
+  compare 6.20 "rett: melodisk moll" 0.00 F5, 0.30 E5, 0.60 D5, 0.90 C5, 1.20 A#4, 1.50 G#4, 1.80 G4, 2.10 F4
+  over 9.30; names "Melodisk moll." "Dorisk." "Melodisk moll." "Ikkje sant?"
+asked dorisk on g4, G clef
+  spelled g4 a4 b4 c5 d5 e5 f5 g5 at 2 3 4 5 6 7 8 9
+  sounds 0.15 G5, 0.45 F5, 0.75 E5, 1.05 D5, 1.35 C5, 1.65 A#4, 1.95 A4, 2.25 G4; open 2.35
+  right dorisk
+  then nothing
+  again 0.00 G5, 0.30 F5, 0.60 E5, 0.90 D5, 1.20 C5, 1.50 A#4, 1.80 A4, 2.10 G4; names "Dorisk."
+answered frygisk
+  yours g4 ass4 b4 c5 d5 ess5 f5 g5 at 2 3 4 5 6 7 8 9
+  compare 0.00 "rett: dorisk" 0.00 G5, 0.30 F5, 0.60 E5, 0.90 D5, 1.20 C5, 1.50 A#4, 1.80 A4, 2.10 G4
+  compare 3.10 "du svara: frygisk" 0.00 G5, 0.30 F5, 0.60 D#5, 0.90 D5, 1.20 C5, 1.50 A#4, 1.80 G#4, 2.10 G4
+  compare 6.20 "rett: dorisk" 0.00 G5, 0.30 F5, 0.60 E5, 0.90 D5, 1.20 C5, 1.50 A#4, 1.80 A4, 2.10 G4
+  over 9.30; names "Dorisk." "Frygisk." "Dorisk." "Ikkje sant?"
+asked frygisk on c4, G clef
+  spelled c4 dess4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C5, 0.45 A#4, 0.75 G#4, 1.05 G4, 1.35 F4, 1.65 D#4, 1.95 C#4, 2.25 C4; open 2.35
+  right frygisk
+  then nothing
+  again 0.00 C5, 0.30 A#4, 0.60 G#4, 0.90 G4, 1.20 F4, 1.50 D#4, 1.80 C#4, 2.10 C4; names "Frygisk."
+answered lydisk
+  yours c4 d4 e4 fiss4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: frygisk" 0.00 C5, 0.30 A#4, 0.60 G#4, 0.90 G4, 1.20 F4, 1.50 D#4, 1.80 C#4, 2.10 C4
+  compare 3.10 "du svara: lydisk" 0.00 C5, 0.30 B4, 0.60 A4, 0.90 G4, 1.20 F#4, 1.50 E4, 1.80 D4, 2.10 C4
+  compare 6.20 "rett: frygisk" 0.00 C5, 0.30 A#4, 0.60 G#4, 0.90 G4, 1.20 F4, 1.50 D#4, 1.80 C#4, 2.10 C4
+  over 9.30; names "Frygisk." "Lydisk." "Frygisk." "Ikkje sant?"
+asked lydisk on d4, G clef
+  spelled d4 e4 fiss4 giss4 a4 h4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D5, 0.45 C#5, 0.75 B4, 1.05 A4, 1.35 G#4, 1.65 F#4, 1.95 E4, 2.25 D4; open 2.35
+  right lydisk
+  then nothing
+  again 0.00 D5, 0.30 C#5, 0.60 B4, 0.90 A4, 1.20 G#4, 1.50 F#4, 1.80 E4, 2.10 D4; names "Lydisk."
+answered miksolydisk
+  yours d4 e4 fiss4 g4 a4 h4 c5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: lydisk" 0.00 D5, 0.30 C#5, 0.60 B4, 0.90 A4, 1.20 G#4, 1.50 F#4, 1.80 E4, 2.10 D4
+  compare 3.10 "du svara: miksolydisk" 0.00 D5, 0.30 C5, 0.60 B4, 0.90 A4, 1.20 G4, 1.50 F#4, 1.80 E4, 2.10 D4
+  compare 6.20 "rett: lydisk" 0.00 D5, 0.30 C#5, 0.60 B4, 0.90 A4, 1.20 G#4, 1.50 F#4, 1.80 E4, 2.10 D4
+  over 9.30; names "Lydisk." "Miksolydisk." "Lydisk." "Ikkje sant?"
+asked miksolydisk on e4, G clef
+  spelled e4 fiss4 giss4 a4 h4 ciss5 d5 e5 at 0 1 2 3 4 5 6 7
+  sounds 0.15 E5, 0.45 D5, 0.75 C#5, 1.05 B4, 1.35 A4, 1.65 G#4, 1.95 F#4, 2.25 E4; open 2.35
+  right miksolydisk
+  then nothing
+  again 0.00 E5, 0.30 D5, 0.60 C#5, 0.90 B4, 1.20 A4, 1.50 G#4, 1.80 F#4, 2.10 E4; names "Miksolydisk."
+answered lokrisk
+  yours e4 f4 g4 a4 b4 c5 d5 e5 at 0 1 2 3 4 5 6 7
+  compare 0.00 "rett: miksolydisk" 0.00 E5, 0.30 D5, 0.60 C#5, 0.90 B4, 1.20 A4, 1.50 G#4, 1.80 F#4, 2.10 E4
+  compare 3.10 "du svara: lokrisk" 0.00 E5, 0.30 D5, 0.60 C5, 0.90 A#4, 1.20 A4, 1.50 G4, 1.80 F4, 2.10 E4
+  compare 6.20 "rett: miksolydisk" 0.00 E5, 0.30 D5, 0.60 C#5, 0.90 B4, 1.20 A4, 1.50 G#4, 1.80 F#4, 2.10 E4
+  over 9.30; names "Miksolydisk." "Lokrisk." "Miksolydisk." "Ikkje sant?"
+asked lokrisk on f4, G clef
+  spelled f4 gess4 ass4 b4 cess5 dess5 ess5 f5 at 1 2 3 4 5 6 7 8
+  sounds 0.15 F5, 0.45 D#5, 0.75 C#5, 1.05 B4, 1.35 A#4, 1.65 G#4, 1.95 F#4, 2.25 F4; open 2.35
+  right lokrisk
+  then nothing
+  again 0.00 F5, 0.30 D#5, 0.60 C#5, 0.90 B4, 1.20 A#4, 1.50 G#4, 1.80 F#4, 2.10 F4; names "Lokrisk."
+answered durpentaton
+  yours f4 g4 a4 c5 d5 f5 at 1 2 3 5 6 8
+  compare 0.00 "rett: lokrisk" 0.00 F5, 0.30 D#5, 0.60 C#5, 0.90 B4, 1.20 A#4, 1.50 G#4, 1.80 F#4, 2.10 F4
+  compare 3.10 "du svara: durpentaton" 0.00 F5, 0.30 D5, 0.60 C5, 0.90 A4, 1.20 G4, 1.50 F4
+  compare 6.19 "rett: lokrisk" 0.00 F5, 0.30 D#5, 0.60 C#5, 0.90 B4, 1.20 A#4, 1.50 G#4, 1.80 F#4, 2.10 F4
+  over 9.29; names "Lokrisk." "Durpentaton." "Lokrisk." "Ikkje sant?"
+asked durpentaton on g4, G clef
+  spelled g4 a4 h4 d5 e5 g5 at 2 3 4 6 7 9
+  sounds 0.15 G5, 0.45 E5, 0.75 D5, 1.05 B4, 1.35 A4, 1.65 G4; open 1.75
+  right durpentaton
+  then nothing
+  again 0.00 G5, 0.30 E5, 0.60 D5, 0.90 B4, 1.20 A4, 1.50 G4; names "Durpentaton."
+answered mollpentaton
+  yours g4 b4 c5 d5 f5 g5 at 2 4 5 6 8 9
+  compare 0.00 "rett: durpentaton" 0.00 G5, 0.30 E5, 0.60 D5, 0.90 B4, 1.20 A4, 1.50 G4
+  compare 3.09 "du svara: mollpentaton" 0.00 G5, 0.30 F5, 0.60 D5, 0.90 C5, 1.20 A#4, 1.50 G4
+  compare 5.71 "rett: durpentaton" 0.00 G5, 0.30 E5, 0.60 D5, 0.90 B4, 1.20 A4, 1.50 G4
+  over 8.80; names "Durpentaton." "Mollpentaton." "Durpentaton." "Ikkje sant?"
+asked mollpentaton on c4, G clef
+  spelled c4 ess4 f4 g4 b4 c5 at -2 0 1 2 4 5
+  sounds 0.15 C5, 0.45 A#4, 0.75 G4, 1.05 F4, 1.35 D#4, 1.65 C4; open 1.75
+  right mollpentaton
+  then nothing
+  again 0.00 C5, 0.30 A#4, 0.60 G4, 0.90 F4, 1.20 D#4, 1.50 C4; names "Mollpentaton."
+answered dur
+  yours c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: mollpentaton" 0.00 C5, 0.30 A#4, 0.60 G4, 0.90 F4, 1.20 D#4, 1.50 C4
+  compare 2.62 "du svara: dur" 0.00 C5, 0.30 B4, 0.60 A4, 0.90 G4, 1.20 F4, 1.50 E4, 1.80 D4, 2.10 C4
+  compare 5.72 "rett: mollpentaton" 0.00 C5, 0.30 A#4, 0.60 G4, 0.90 F4, 1.20 D#4, 1.50 C4
+  over 8.34; names "Mollpentaton." "Dur." "Mollpentaton." "Ikkje sant?"
+
+==== scale, dur or moll ====
+labels dur | naturleg moll
+roots c4 d4 e4 f4 g4
+asked dur on c4, G clef
+  spelled c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 B4, 2.25 C5; open 2.35
+  right dur
+  then nothing
+  again 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5; names "Dur."
+answered naturleg moll
+  yours c4 d4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: dur" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  compare 3.10 "du svara: naturleg moll" 0.00 C4, 0.30 D4, 0.60 D#4, 0.90 F4, 1.20 G4, 1.50 G#4, 1.80 A#4, 2.10 C5
+  compare 6.20 "rett: dur" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  over 9.30; names "Dur." "Naturleg moll." "Dur." "Ikkje sant?"
+asked naturleg moll on d4, G clef
+  spelled d4 e4 f4 g4 a4 b4 c5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D4, 0.45 E4, 0.75 F4, 1.05 G4, 1.35 A4, 1.65 A#4, 1.95 C5, 2.25 D5; open 2.35
+  right naturleg moll
+  then nothing
+  again 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5; names "Naturleg moll."
+answered dur
+  yours d4 e4 fiss4 g4 a4 h4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: naturleg moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5
+  compare 3.10 "du svara: dur" 0.00 D4, 0.30 E4, 0.60 F#4, 0.90 G4, 1.20 A4, 1.50 B4, 1.80 C#5, 2.10 D5
+  compare 6.20 "rett: naturleg moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5
+  over 9.30; names "Naturleg moll." "Dur." "Naturleg moll." "Ikkje sant?"
+
+==== scale, free ====
+labels dur | naturleg moll | harmonisk moll | melodisk moll | dorisk | frygisk | lydisk | miksolydisk | lokrisk | durpentaton | mollpentaton
+roots c4 d4 e4 f4 g4
+asked dur on c4, G clef
+  spelled c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 B4, 2.25 C5; open 2.35
+  right dur
+  then nothing
+  again 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5; names "Dur."
+answered naturleg moll
+  yours c4 d4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: dur" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  compare 3.10 "du svara: naturleg moll" 0.00 C4, 0.30 D4, 0.60 D#4, 0.90 F4, 1.20 G4, 1.50 G#4, 1.80 A#4, 2.10 C5
+  compare 6.20 "rett: dur" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  over 9.30; names "Dur." "Naturleg moll." "Dur." "Ikkje sant?"
+asked naturleg moll on d4, G clef
+  spelled d4 e4 f4 g4 a4 b4 c5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D4, 0.45 E4, 0.75 F4, 1.05 G4, 1.35 A4, 1.65 A#4, 1.95 C5, 2.25 D5; open 2.35
+  right naturleg moll
+  then nothing
+  again 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5; names "Naturleg moll."
+answered harmonisk moll
+  yours d4 e4 f4 g4 a4 b4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: naturleg moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5
+  compare 3.10 "du svara: harmonisk moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C#5, 2.10 D5
+  compare 6.20 "rett: naturleg moll" 0.00 D4, 0.30 E4, 0.60 F4, 0.90 G4, 1.20 A4, 1.50 A#4, 1.80 C5, 2.10 D5
+  over 9.30; names "Naturleg moll." "Harmonisk moll." "Naturleg moll." "Ikkje sant?"
+asked harmonisk moll on e4, G clef
+  spelled e4 fiss4 g4 a4 h4 c5 diss5 e5 at 0 1 2 3 4 5 6 7
+  sounds 0.15 E4, 0.45 F#4, 0.75 G4, 1.05 A4, 1.35 B4, 1.65 C5, 1.95 D#5, 2.25 E5; open 2.35
+  right harmonisk moll
+  then nothing
+  again 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C5, 1.80 D#5, 2.10 E5; names "Harmonisk moll."
+answered melodisk moll
+  yours e4 fiss4 g4 a4 h4 ciss5 diss5 e5 at 0 1 2 3 4 5 6 7
+  compare 0.00 "rett: harmonisk moll" 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C5, 1.80 D#5, 2.10 E5
+  compare 3.10 "du svara: melodisk moll" 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C#5, 1.80 D#5, 2.10 E5
+  compare 6.20 "rett: harmonisk moll" 0.00 E4, 0.30 F#4, 0.60 G4, 0.90 A4, 1.20 B4, 1.50 C5, 1.80 D#5, 2.10 E5
+  over 9.30; names "Harmonisk moll." "Melodisk moll." "Harmonisk moll." "Ikkje sant?"
+asked melodisk moll on f4, G clef
+  spelled f4 g4 ass4 b4 c5 d5 e5 f5 at 1 2 3 4 5 6 7 8
+  sounds 0.15 F4, 0.45 G4, 0.75 G#4, 1.05 A#4, 1.35 C5, 1.65 D5, 1.95 E5, 2.25 F5; open 2.35
+  right melodisk moll
+  then nothing
+  again 0.00 F4, 0.30 G4, 0.60 G#4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 E5, 2.10 F5; names "Melodisk moll."
+answered dorisk
+  yours f4 g4 ass4 b4 c5 d5 ess5 f5 at 1 2 3 4 5 6 7 8
+  compare 0.00 "rett: melodisk moll" 0.00 F4, 0.30 G4, 0.60 G#4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 E5, 2.10 F5
+  compare 3.10 "du svara: dorisk" 0.00 F4, 0.30 G4, 0.60 G#4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 D#5, 2.10 F5
+  compare 6.20 "rett: melodisk moll" 0.00 F4, 0.30 G4, 0.60 G#4, 0.90 A#4, 1.20 C5, 1.50 D5, 1.80 E5, 2.10 F5
+  over 9.30; names "Melodisk moll." "Dorisk." "Melodisk moll." "Ikkje sant?"
+asked dorisk on g4, G clef
+  spelled g4 a4 b4 c5 d5 e5 f5 g5 at 2 3 4 5 6 7 8 9
+  sounds 0.15 G4, 0.45 A4, 0.75 A#4, 1.05 C5, 1.35 D5, 1.65 E5, 1.95 F5, 2.25 G5; open 2.35
+  right dorisk
+  then nothing
+  again 0.00 G4, 0.30 A4, 0.60 A#4, 0.90 C5, 1.20 D5, 1.50 E5, 1.80 F5, 2.10 G5; names "Dorisk."
+answered frygisk
+  yours g4 ass4 b4 c5 d5 ess5 f5 g5 at 2 3 4 5 6 7 8 9
+  compare 0.00 "rett: dorisk" 0.00 G4, 0.30 A4, 0.60 A#4, 0.90 C5, 1.20 D5, 1.50 E5, 1.80 F5, 2.10 G5
+  compare 3.10 "du svara: frygisk" 0.00 G4, 0.30 G#4, 0.60 A#4, 0.90 C5, 1.20 D5, 1.50 D#5, 1.80 F5, 2.10 G5
+  compare 6.20 "rett: dorisk" 0.00 G4, 0.30 A4, 0.60 A#4, 0.90 C5, 1.20 D5, 1.50 E5, 1.80 F5, 2.10 G5
+  over 9.30; names "Dorisk." "Frygisk." "Dorisk." "Ikkje sant?"
+asked frygisk on c4, G clef
+  spelled c4 dess4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5
+  sounds 0.15 C4, 0.45 C#4, 0.75 D#4, 1.05 F4, 1.35 G4, 1.65 G#4, 1.95 A#4, 2.25 C5; open 2.35
+  right frygisk
+  then nothing
+  again 0.00 C4, 0.30 C#4, 0.60 D#4, 0.90 F4, 1.20 G4, 1.50 G#4, 1.80 A#4, 2.10 C5; names "Frygisk."
+answered lydisk
+  yours c4 d4 e4 fiss4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: frygisk" 0.00 C4, 0.30 C#4, 0.60 D#4, 0.90 F4, 1.20 G4, 1.50 G#4, 1.80 A#4, 2.10 C5
+  compare 3.10 "du svara: lydisk" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F#4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  compare 6.20 "rett: frygisk" 0.00 C4, 0.30 C#4, 0.60 D#4, 0.90 F4, 1.20 G4, 1.50 G#4, 1.80 A#4, 2.10 C5
+  over 9.30; names "Frygisk." "Lydisk." "Frygisk." "Ikkje sant?"
+asked lydisk on d4, G clef
+  spelled d4 e4 fiss4 giss4 a4 h4 ciss5 d5 at -1 0 1 2 3 4 5 6
+  sounds 0.15 D4, 0.45 E4, 0.75 F#4, 1.05 G#4, 1.35 A4, 1.65 B4, 1.95 C#5, 2.25 D5; open 2.35
+  right lydisk
+  then nothing
+  again 0.00 D4, 0.30 E4, 0.60 F#4, 0.90 G#4, 1.20 A4, 1.50 B4, 1.80 C#5, 2.10 D5; names "Lydisk."
+answered miksolydisk
+  yours d4 e4 fiss4 g4 a4 h4 c5 d5 at -1 0 1 2 3 4 5 6
+  compare 0.00 "rett: lydisk" 0.00 D4, 0.30 E4, 0.60 F#4, 0.90 G#4, 1.20 A4, 1.50 B4, 1.80 C#5, 2.10 D5
+  compare 3.10 "du svara: miksolydisk" 0.00 D4, 0.30 E4, 0.60 F#4, 0.90 G4, 1.20 A4, 1.50 B4, 1.80 C5, 2.10 D5
+  compare 6.20 "rett: lydisk" 0.00 D4, 0.30 E4, 0.60 F#4, 0.90 G#4, 1.20 A4, 1.50 B4, 1.80 C#5, 2.10 D5
+  over 9.30; names "Lydisk." "Miksolydisk." "Lydisk." "Ikkje sant?"
+asked miksolydisk on e4, G clef
+  spelled e4 fiss4 giss4 a4 h4 ciss5 d5 e5 at 0 1 2 3 4 5 6 7
+  sounds 0.15 E4, 0.45 F#4, 0.75 G#4, 1.05 A4, 1.35 B4, 1.65 C#5, 1.95 D5, 2.25 E5; open 2.35
+  right miksolydisk
+  then nothing
+  again 0.00 E4, 0.30 F#4, 0.60 G#4, 0.90 A4, 1.20 B4, 1.50 C#5, 1.80 D5, 2.10 E5; names "Miksolydisk."
+answered lokrisk
+  yours e4 f4 g4 a4 b4 c5 d5 e5 at 0 1 2 3 4 5 6 7
+  compare 0.00 "rett: miksolydisk" 0.00 E4, 0.30 F#4, 0.60 G#4, 0.90 A4, 1.20 B4, 1.50 C#5, 1.80 D5, 2.10 E5
+  compare 3.10 "du svara: lokrisk" 0.00 E4, 0.30 F4, 0.60 G4, 0.90 A4, 1.20 A#4, 1.50 C5, 1.80 D5, 2.10 E5
+  compare 6.20 "rett: miksolydisk" 0.00 E4, 0.30 F#4, 0.60 G#4, 0.90 A4, 1.20 B4, 1.50 C#5, 1.80 D5, 2.10 E5
+  over 9.30; names "Miksolydisk." "Lokrisk." "Miksolydisk." "Ikkje sant?"
+asked lokrisk on f4, G clef
+  spelled f4 gess4 ass4 b4 cess5 dess5 ess5 f5 at 1 2 3 4 5 6 7 8
+  sounds 0.15 F4, 0.45 F#4, 0.75 G#4, 1.05 A#4, 1.35 B4, 1.65 C#5, 1.95 D#5, 2.25 F5; open 2.35
+  right lokrisk
+  then nothing
+  again 0.00 F4, 0.30 F#4, 0.60 G#4, 0.90 A#4, 1.20 B4, 1.50 C#5, 1.80 D#5, 2.10 F5; names "Lokrisk."
+answered durpentaton
+  yours f4 g4 a4 c5 d5 f5 at 1 2 3 5 6 8
+  compare 0.00 "rett: lokrisk" 0.00 F4, 0.30 F#4, 0.60 G#4, 0.90 A#4, 1.20 B4, 1.50 C#5, 1.80 D#5, 2.10 F5
+  compare 3.10 "du svara: durpentaton" 0.00 F4, 0.30 G4, 0.60 A4, 0.90 C5, 1.20 D5, 1.50 F5
+  compare 6.19 "rett: lokrisk" 0.00 F4, 0.30 F#4, 0.60 G#4, 0.90 A#4, 1.20 B4, 1.50 C#5, 1.80 D#5, 2.10 F5
+  over 9.29; names "Lokrisk." "Durpentaton." "Lokrisk." "Ikkje sant?"
+asked durpentaton on g4, G clef
+  spelled g4 a4 h4 d5 e5 g5 at 2 3 4 6 7 9
+  sounds 0.15 G4, 0.45 A4, 0.75 B4, 1.05 D5, 1.35 E5, 1.65 G5; open 1.75
+  right durpentaton
+  then nothing
+  again 0.00 G4, 0.30 A4, 0.60 B4, 0.90 D5, 1.20 E5, 1.50 G5; names "Durpentaton."
+answered mollpentaton
+  yours g4 b4 c5 d5 f5 g5 at 2 4 5 6 8 9
+  compare 0.00 "rett: durpentaton" 0.00 G4, 0.30 A4, 0.60 B4, 0.90 D5, 1.20 E5, 1.50 G5
+  compare 3.09 "du svara: mollpentaton" 0.00 G4, 0.30 A#4, 0.60 C5, 0.90 D5, 1.20 F5, 1.50 G5
+  compare 5.71 "rett: durpentaton" 0.00 G4, 0.30 A4, 0.60 B4, 0.90 D5, 1.20 E5, 1.50 G5
+  over 8.80; names "Durpentaton." "Mollpentaton." "Durpentaton." "Ikkje sant?"
+asked mollpentaton on c4, G clef
+  spelled c4 ess4 f4 g4 b4 c5 at -2 0 1 2 4 5
+  sounds 0.15 C4, 0.45 D#4, 0.75 F4, 1.05 G4, 1.35 A#4, 1.65 C5; open 1.75
+  right mollpentaton
+  then nothing
+  again 0.00 C4, 0.30 D#4, 0.60 F4, 0.90 G4, 1.20 A#4, 1.50 C5; names "Mollpentaton."
+answered dur
+  yours c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5
+  compare 0.00 "rett: mollpentaton" 0.00 C4, 0.30 D#4, 0.60 F4, 0.90 G4, 1.20 A#4, 1.50 C5
+  compare 2.62 "du svara: dur" 0.00 C4, 0.30 D4, 0.60 E4, 0.90 F4, 1.20 G4, 1.50 A4, 1.80 B4, 2.10 C5
+  compare 5.72 "rett: mollpentaton" 0.00 C4, 0.30 D#4, 0.60 F4, 0.90 G4, 1.20 A#4, 1.50 C5
+  over 8.34; names "Mollpentaton." "Dur." "Mollpentaton." "Ikkje sant?"
+
+==== degree, in C ====
+labels C | D | E | F | G | A | H
+roots c4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 C4; open 3.65
+  right degree 1
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 C4; names "C."
+  again 0.00 C4; names "C."
+answered degree 2
+  yours c4 d4 at -2 -1
+  compare 0.00 "du svara: D" 0.00 D4, 0.50 C4
+  compare 1.50 "rett: C" 0.00 C4
+  over 2.50; names "D." "C." "C."
+asked degree 2 on c4, G clef
+  spelled c4 d4 at -2 -1
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 D4; open 3.65
+  right degree 2
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 D4, 0.50 C4; names "D." "C."
+  again 0.00 D4, 0.50 C4; names "D." "C."
+answered degree 3
+  yours c4 e4 at -2 0
+  compare 0.00 "du svara: E" 0.00 E4, 0.50 D4, 1.00 C4
+  compare 2.00 "rett: D" 0.00 D4, 0.50 C4
+  over 3.50; names "E." "D." "C." "D." "C."
+asked degree 3 on c4, G clef
+  spelled c4 e4 at -2 0
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 E4; open 3.65
+  right degree 3
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 E4, 0.50 D4, 1.00 C4; names "E." "D." "C."
+  again 0.00 E4, 0.50 D4, 1.00 C4; names "E." "D." "C."
+answered degree 4
+  yours c4 f4 at -2 1
+  compare 0.00 "du svara: F" 0.00 F4, 0.50 E4, 1.00 D4, 1.50 C4
+  compare 2.50 "rett: E" 0.00 E4, 0.50 D4, 1.00 C4
+  over 4.50; names "F." "E." "D." "C." "E." "D." "C."
+asked degree 4 on c4, G clef
+  spelled c4 f4 at -2 1
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 F4; open 3.65
+  right degree 4
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 F4, 0.50 E4, 1.00 D4, 1.50 C4; names "F." "E." "D." "C."
+  again 0.00 F4, 0.50 E4, 1.00 D4, 1.50 C4; names "F." "E." "D." "C."
+answered degree 5
+  yours c4 g4 at -2 2
+  compare 0.00 "du svara: G" 0.00 G4, 0.50 A4, 1.00 B4, 1.50 C5
+  compare 2.50 "rett: F" 0.00 F4, 0.50 E4, 1.00 D4, 1.50 C4
+  over 5.00; names "G." "A." "H." "C." "F." "E." "D." "C."
+asked degree 5 on c4, G clef
+  spelled c4 g4 at -2 2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 G4; open 3.65
+  right degree 5
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 G4, 0.50 A4, 1.00 B4, 1.50 C5; names "G." "A." "H." "C."
+  again 0.00 G4, 0.50 A4, 1.00 B4, 1.50 C5; names "G." "A." "H." "C."
+answered degree 6
+  yours c4 a4 at -2 3
+  compare 0.00 "du svara: A" 0.00 A4, 0.50 B4, 1.00 C5
+  compare 2.00 "rett: G" 0.00 G4, 0.50 A4, 1.00 B4, 1.50 C5
+  over 4.50; names "A." "H." "C." "G." "A." "H." "C."
+asked degree 6 on c4, G clef
+  spelled c4 a4 at -2 3
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 A4; open 3.65
+  right degree 6
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 A4, 0.50 B4, 1.00 C5; names "A." "H." "C."
+  again 0.00 A4, 0.50 B4, 1.00 C5; names "A." "H." "C."
+answered degree 7
+  yours c4 h4 at -2 4
+  compare 0.00 "du svara: H" 0.00 B4, 0.50 C5
+  compare 1.50 "rett: A" 0.00 A4, 0.50 B4, 1.00 C5
+  over 3.50; names "H." "C." "A." "H." "C."
+asked degree 7 on c4, G clef
+  spelled c4 h4 at -2 4
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 B4; open 3.65
+  right degree 7
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 B4, 0.50 C5; names "H." "C."
+  again 0.00 B4, 0.50 C5; names "H." "C."
+answered degree 1
+  yours c4 c4 at -2 -2
+  compare 0.00 "du svara: C" 0.00 C4
+  compare 1.00 "rett: H" 0.00 B4, 0.50 C5
+  over 2.50; names "C." "H." "C."
+
+==== degree, the key moves ====
+labels C | D | E | F | G | A | H
+roots c4 d4 e4 f4 g4 a4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 C4; open 3.65
+  right degree 1
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 C4; names "C."
+  again 0.00 C4; names "C."
+answered degree 2
+  yours c4 d4 at -2 -1
+  compare 0.00 "du svara: D" 0.00 D4, 0.50 C4
+  compare 1.50 "rett: C" 0.00 C4
+  over 2.50; names "D." "C." "C."
+labels D | E | Fiss | G | A | H | Ciss
+asked degree 2 on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D3*v+D4*+F#4*+A4*, 0.90 G3*v+D4*+G4*+B4*, 1.65 A3*v+C#4*v+E4*+A4*, 2.40 D3*v+D4*+F#4*+A4*, 3.55 E4; open 3.65
+  right degree 2
+  piano C#=degree 7, D=degree 1, E=degree 2, F#=degree 3, G=degree 4, A=degree 5, B=degree 6
+  then 0.00 E4, 0.50 D4; names "E." "D."
+  again 0.00 E4, 0.50 D4; names "E." "D."
+answered degree 3
+  yours d4 fiss4 at -1 1
+  compare 0.00 "du svara: Fiss" 0.00 F#4, 0.50 E4, 1.00 D4
+  compare 2.00 "rett: E" 0.00 E4, 0.50 D4
+  over 3.50; names "Fiss." "E." "D." "E." "D."
+labels E | Fiss | Giss | A | H | Ciss | Diss
+asked degree 3 on e4, G clef
+  spelled e4 giss4 at 0 2
+  sounds 0.15 E3*v+E4*+G#4*+B4*, 0.90 A3*v+E4*+A4*+C#4*v, 1.65 B3*v+D#4*v+F#4*+B4*, 2.40 E3*v+E4*+G#4*+B4*, 3.55 G#4; open 3.65
+  right degree 3
+  piano C#=degree 6, D#=degree 7, E=degree 1, F#=degree 2, G#=degree 3, A=degree 4, B=degree 5
+  then 0.00 G#4, 0.50 F#4, 1.00 E4; names "Giss." "Fiss." "E."
+  again 0.00 G#4, 0.50 F#4, 1.00 E4; names "Giss." "Fiss." "E."
+answered degree 4
+  yours e4 a4 at 0 3
+  compare 0.00 "du svara: A" 0.00 A4, 0.50 G#4, 1.00 F#4, 1.50 E4
+  compare 2.50 "rett: Giss" 0.00 G#4, 0.50 F#4, 1.00 E4
+  over 4.50; names "A." "Giss." "Fiss." "E." "Giss." "Fiss." "E."
+labels F | G | A | B | C | D | E
+asked degree 4 on f4, G clef
+  spelled f4 b4 at 1 4
+  sounds 0.15 F3*v+F4*+A4*+C4*v, 0.90 A#3*v+F4*+A#4*+D4*v, 1.65 C4*v+E4*v+G4*, 2.40 F3*v+F4*+A4*+C4*v, 3.55 A#4; open 3.65
+  right degree 4
+  piano C=degree 5, D=degree 6, E=degree 7, F=degree 1, G=degree 2, A=degree 3, A#=degree 4
+  then 0.00 A#4, 0.50 A4, 1.00 G4, 1.50 F4; names "B." "A." "G." "F."
+  again 0.00 A#4, 0.50 A4, 1.00 G4, 1.50 F4; names "B." "A." "G." "F."
+answered degree 5
+  yours f4 c4 at 1 -2
+  compare 0.00 "du svara: C" 0.00 C4, 0.50 D4, 1.00 E4, 1.50 F4
+  compare 2.50 "rett: B" 0.00 A#4, 0.50 A4, 1.00 G4, 1.50 F4
+  over 5.00; names "C." "D." "E." "F." "B." "A." "G." "F."
+labels G | A | H | C | D | E | Fiss
+asked degree 5 on g4, G clef
+  spelled g4 d4 at 2 -1
+  sounds 0.15 G3*v+G4*+B4*+D4*v, 0.90 C4*v+G4*+E4*v, 1.65 D4*v+F#4*v+A4*, 2.40 G3*v+G4*+B4*+D4*v, 3.55 D4; open 3.65
+  right degree 5
+  piano C=degree 4, D=degree 5, E=degree 6, F#=degree 7, G=degree 1, A=degree 2, B=degree 3
+  then 0.00 D4, 0.50 E4, 1.00 F#4, 1.50 G4; names "D." "E." "Fiss." "G."
+  again 0.00 D4, 0.50 E4, 1.00 F#4, 1.50 G4; names "D." "E." "Fiss." "G."
+answered degree 6
+  yours g4 e4 at 2 0
+  compare 0.00 "du svara: E" 0.00 E4, 0.50 F#4, 1.00 G4
+  compare 2.00 "rett: D" 0.00 D4, 0.50 E4, 1.00 F#4, 1.50 G4
+  over 4.50; names "E." "Fiss." "G." "D." "E." "Fiss." "G."
+labels A | H | Ciss | D | E | Fiss | Giss
+asked degree 6 on a4, G clef
+  spelled a4 fiss4 at 3 1
+  sounds 0.15 A3*v+A4*+C#4*v+E4*v, 0.90 D4*v+A4*+F#4*v, 1.65 E4*v+G#4*v+B4*, 2.40 A3*v+A4*+C#4*v+E4*v, 3.55 F#4; open 3.65
+  right degree 6
+  piano C#=degree 3, D=degree 4, E=degree 5, F#=degree 6, G#=degree 7, A=degree 1, B=degree 2
+  then 0.00 F#4, 0.50 G#4, 1.00 A4; names "Fiss." "Giss." "A."
+  again 0.00 F#4, 0.50 G#4, 1.00 A4; names "Fiss." "Giss." "A."
+answered degree 7
+  yours a4 giss4 at 3 2
+  compare 0.00 "du svara: Giss" 0.00 G#4, 0.50 A4
+  compare 1.50 "rett: Fiss" 0.00 F#4, 0.50 G#4, 1.00 A4
+  over 3.50; names "Giss." "A." "Fiss." "Giss." "A."
+labels C | D | E | F | G | A | H
+asked degree 7 on c4, G clef
+  spelled c4 h4 at -2 4
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 B4; open 3.65
+  right degree 7
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 B4, 0.50 C5; names "H." "C."
+  again 0.00 B4, 0.50 C5; names "H." "C."
+answered degree 1
+  yours c4 c4 at -2 -2
+  compare 0.00 "du svara: C" 0.00 C4
+  compare 1.00 "rett: H" 0.00 B4, 0.50 C5
+  over 2.50; names "C." "H." "C."
+
+==== degree, free ====
+labels C | D | E | F | G | A | H
+roots c4 d4 e4 f4 g4 a4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 C4; open 3.65
+  right degree 1
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 C4; names "C."
+  again 0.00 C4; names "C."
+answered degree 2
+  yours c4 d4 at -2 -1
+  compare 0.00 "du svara: D" 0.00 D4, 0.50 C4
+  compare 1.50 "rett: C" 0.00 C4
+  over 2.50; names "D." "C." "C."
+labels D | E | Fiss | G | A | H | Ciss
+asked degree 2 on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D3*v+D4*+F#4*+A4*, 0.90 G3*v+D4*+G4*+B4*, 1.65 A3*v+C#4*v+E4*+A4*, 2.40 D3*v+D4*+F#4*+A4*, 3.55 E4; open 3.65
+  right degree 2
+  piano C#=degree 7, D=degree 1, E=degree 2, F#=degree 3, G=degree 4, A=degree 5, B=degree 6
+  then 0.00 E4, 0.50 D4; names "E." "D."
+  again 0.00 E4, 0.50 D4; names "E." "D."
+answered degree 3
+  yours d4 fiss4 at -1 1
+  compare 0.00 "du svara: Fiss" 0.00 F#4, 0.50 E4, 1.00 D4
+  compare 2.00 "rett: E" 0.00 E4, 0.50 D4
+  over 3.50; names "Fiss." "E." "D." "E." "D."
+labels E | Fiss | Giss | A | H | Ciss | Diss
+asked degree 3 on e4, G clef
+  spelled e4 giss4 at 0 2
+  sounds 0.15 E3*v+E4*+G#4*+B4*, 0.90 A3*v+E4*+A4*+C#4*v, 1.65 B3*v+D#4*v+F#4*+B4*, 2.40 E3*v+E4*+G#4*+B4*, 3.55 G#4; open 3.65
+  right degree 3
+  piano C#=degree 6, D#=degree 7, E=degree 1, F#=degree 2, G#=degree 3, A=degree 4, B=degree 5
+  then 0.00 G#4, 0.50 F#4, 1.00 E4; names "Giss." "Fiss." "E."
+  again 0.00 G#4, 0.50 F#4, 1.00 E4; names "Giss." "Fiss." "E."
+answered degree 4
+  yours e4 a4 at 0 3
+  compare 0.00 "du svara: A" 0.00 A4, 0.50 G#4, 1.00 F#4, 1.50 E4
+  compare 2.50 "rett: Giss" 0.00 G#4, 0.50 F#4, 1.00 E4
+  over 4.50; names "A." "Giss." "Fiss." "E." "Giss." "Fiss." "E."
+labels F | G | A | B | C | D | E
+asked degree 4 on f4, G clef
+  spelled f4 b4 at 1 4
+  sounds 0.15 F3*v+F4*+A4*+C4*v, 0.90 A#3*v+F4*+A#4*+D4*v, 1.65 C4*v+E4*v+G4*, 2.40 F3*v+F4*+A4*+C4*v, 3.55 A#4; open 3.65
+  right degree 4
+  piano C=degree 5, D=degree 6, E=degree 7, F=degree 1, G=degree 2, A=degree 3, A#=degree 4
+  then 0.00 A#4, 0.50 A4, 1.00 G4, 1.50 F4; names "B." "A." "G." "F."
+  again 0.00 A#4, 0.50 A4, 1.00 G4, 1.50 F4; names "B." "A." "G." "F."
+answered degree 5
+  yours f4 c4 at 1 -2
+  compare 0.00 "du svara: C" 0.00 C4, 0.50 D4, 1.00 E4, 1.50 F4
+  compare 2.50 "rett: B" 0.00 A#4, 0.50 A4, 1.00 G4, 1.50 F4
+  over 5.00; names "C." "D." "E." "F." "B." "A." "G." "F."
+labels G | A | H | C | D | E | Fiss
+asked degree 5 on g4, G clef
+  spelled g4 d4 at 2 -1
+  sounds 0.15 G3*v+G4*+B4*+D4*v, 0.90 C4*v+G4*+E4*v, 1.65 D4*v+F#4*v+A4*, 2.40 G3*v+G4*+B4*+D4*v, 3.55 D4; open 3.65
+  right degree 5
+  piano C=degree 4, D=degree 5, E=degree 6, F#=degree 7, G=degree 1, A=degree 2, B=degree 3
+  then 0.00 D4, 0.50 E4, 1.00 F#4, 1.50 G4; names "D." "E." "Fiss." "G."
+  again 0.00 D4, 0.50 E4, 1.00 F#4, 1.50 G4; names "D." "E." "Fiss." "G."
+answered degree 6
+  yours g4 e4 at 2 0
+  compare 0.00 "du svara: E" 0.00 E4, 0.50 F#4, 1.00 G4
+  compare 2.00 "rett: D" 0.00 D4, 0.50 E4, 1.00 F#4, 1.50 G4
+  over 4.50; names "E." "Fiss." "G." "D." "E." "Fiss." "G."
+labels A | H | Ciss | D | E | Fiss | Giss
+asked degree 6 on a4, G clef
+  spelled a4 fiss4 at 3 1
+  sounds 0.15 A3*v+A4*+C#4*v+E4*v, 0.90 D4*v+A4*+F#4*v, 1.65 E4*v+G#4*v+B4*, 2.40 A3*v+A4*+C#4*v+E4*v, 3.55 F#4; open 3.65
+  right degree 6
+  piano C#=degree 3, D=degree 4, E=degree 5, F#=degree 6, G#=degree 7, A=degree 1, B=degree 2
+  then 0.00 F#4, 0.50 G#4, 1.00 A4; names "Fiss." "Giss." "A."
+  again 0.00 F#4, 0.50 G#4, 1.00 A4; names "Fiss." "Giss." "A."
+answered degree 7
+  yours a4 giss4 at 3 2
+  compare 0.00 "du svara: Giss" 0.00 G#4, 0.50 A4
+  compare 1.50 "rett: Fiss" 0.00 F#4, 0.50 G#4, 1.00 A4
+  over 3.50; names "Giss." "A." "Fiss." "Giss." "A."
+labels C | D | E | F | G | A | H
+asked degree 7 on c4, G clef
+  spelled c4 h4 at -2 4
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 B4; open 3.65
+  right degree 7
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6, B=degree 7
+  then 0.00 B4, 0.50 C5; names "H." "C."
+  again 0.00 B4, 0.50 C5; names "H." "C."
+answered degree 1
+  yours c4 c4 at -2 -2
+  compare 0.00 "du svara: C" 0.00 C4
+  compare 1.00 "rett: H" 0.00 B4, 0.50 C5
+  over 2.50; names "C." "H." "C."
+
+==== circle, heard ====
+labels C | d | e | F | G | a
+roots c4 d4 e4 f4 g4 a4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 C3v+C4+E4+G4, 4.90 F3v+C4+F4+A4, 5.65 G3v+B3v+D4+G4, 6.40 C3v+C4+E4+G4; open 6.50
+  right degree 1
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6
+  then 0.00 C3*v+C4*+E4*+G4*; names "C."
+  again 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*, 4.00 C3*v+C4*+E4*+G4*, 4.75 F3*v+C4*+F4*+A4*, 5.50 G3*v+B3*v+D4*+G4*, 6.25 C3*v+C4*+E4*+G4*, 7.00 C3*v+C4*+E4*+G4*; names "C."
+answered degree 2
+  yours c4 d4 at -2 -1
+  compare 0.00 "du svara: d" 0.00 D3*v+D4*+F4*+A4*, 0.75 G3*v+D4*+G4*+A#4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F4*+A4*
+  compare 4.40 "rett: C" 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*
+  over 7.80
+labels D | e | fiss | G | A | h
+asked degree 2 on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D3*v+D4*+F#4*+A4*, 0.90 G3*v+D4*+G4*+B4*, 1.65 A3*v+C#4*v+E4*+A4*, 2.40 D3*v+D4*+F#4*+A4*, 4.15 E3v+E4+G4+B4, 4.90 A3v+E4+A4+C4v, 5.65 B3v+D#4v+F#4+B4, 6.40 E3v+E4+G4+B4; open 6.50
+  right degree 2
+  piano D=degree 1, E=degree 2, F#=degree 3, G=degree 4, A=degree 5, B=degree 6
+  then 0.00 E3*v+E4*+G4*+B4*; names "E."
+  again 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*, 4.00 E3*v+E4*+G4*+B4*, 4.75 A3*v+E4*+A4*+C4*v, 5.50 B3*v+D#4*v+F#4*+B4*, 6.25 E3*v+E4*+G4*+B4*, 7.00 E3*v+E4*+G4*+B4*; names "E."
+answered degree 3
+  yours d4 fiss4 at -1 1
+  compare 0.00 "du svara: fiss" 0.00 F#3*v+F#4*+A4*+C#4*v, 0.75 B3*v+F#4*+B4*+D4*v, 1.50 C#4*v+F4*v+G#4*, 2.25 F#3*v+F#4*+A4*+C#4*v
+  compare 4.40 "rett: e" 0.00 E3*v+E4*+G4*+B4*, 0.75 A3*v+E4*+A4*+C4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G4*+B4*
+  over 7.80
+labels E | fiss | giss | A | H | ciss
+asked degree 3 on e4, G clef
+  spelled e4 giss4 at 0 2
+  sounds 0.15 E3*v+E4*+G#4*+B4*, 0.90 A3*v+E4*+A4*+C#4*v, 1.65 B3*v+D#4*v+F#4*+B4*, 2.40 E3*v+E4*+G#4*+B4*, 4.15 G#3v+G#4+B4+D#4v, 4.90 C#4v+G#4+E4v, 5.65 D#4v+G4v+A#4, 6.40 G#3v+G#4+B4+D#4v; open 6.50
+  right degree 3
+  piano C#=degree 6, E=degree 1, F#=degree 2, G#=degree 3, A=degree 4, B=degree 5
+  then 0.00 G#3*v+G#4*+B4*+D#4*v; names "Giss."
+  again 0.00 E3*v+E4*+G#4*+B4*, 0.75 A3*v+E4*+A4*+C#4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G#4*+B4*, 4.00 G#3*v+G#4*+B4*+D#4*v, 4.75 C#4*v+G#4*+E4*v, 5.50 D#4*v+G4*v+A#4*, 6.25 G#3*v+G#4*+B4*+D#4*v, 7.00 G#3*v+G#4*+B4*+D#4*v; names "Giss."
+answered degree 4
+  yours e4 a4 at 0 3
+  compare 0.00 "du svara: A" 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v
+  compare 4.40 "rett: giss" 0.00 G#3*v+G#4*+B4*+D#4*v, 0.75 C#4*v+G#4*+E4*v, 1.50 D#4*v+G4*v+A#4*, 2.25 G#3*v+G#4*+B4*+D#4*v
+  over 7.80
+labels F | g | a | B | C | d
+asked degree 4 on f4, G clef
+  spelled f4 b4 at 1 4
+  sounds 0.15 F3*v+F4*+A4*+C4*v, 0.90 A#3*v+F4*+A#4*+D4*v, 1.65 C4*v+E4*v+G4*, 2.40 F3*v+F4*+A4*+C4*v, 4.15 A#3v+A#4+D4v+F4v, 4.90 D#4v+A#4+G4v, 5.65 F4v+A4v+C4v, 6.40 A#3v+A#4+D4v+F4v; open 6.50
+  right degree 4
+  piano C=degree 5, D=degree 6, F=degree 1, G=degree 2, A=degree 3, A#=degree 4
+  then 0.00 A#3*v+A#4*+D4*v+F4*v; names "B."
+  again 0.00 F3*v+F4*+A4*+C4*v, 0.75 A#3*v+F4*+A#4*+D4*v, 1.50 C4*v+E4*v+G4*, 2.25 F3*v+F4*+A4*+C4*v, 4.00 A#3*v+A#4*+D4*v+F4*v, 4.75 D#4*v+A#4*+G4*v, 5.50 F4*v+A4*v+C4*v, 6.25 A#3*v+A#4*+D4*v+F4*v, 7.00 A#3*v+A#4*+D4*v+F4*v; names "B."
+answered degree 5
+  yours f4 c4 at 1 -2
+  compare 0.00 "du svara: C" 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*
+  compare 4.40 "rett: B" 0.00 A#3*v+A#4*+D4*v+F4*v, 0.75 D#4*v+A#4*+G4*v, 1.50 F4*v+A4*v+C4*v, 2.25 A#3*v+A#4*+D4*v+F4*v
+  over 7.80
+labels G | a | h | C | D | e
+asked degree 5 on g4, G clef
+  spelled g4 d4 at 2 -1
+  sounds 0.15 G3*v+G4*+B4*+D4*v, 0.90 C4*v+G4*+E4*v, 1.65 D4*v+F#4*v+A4*, 2.40 G3*v+G4*+B4*+D4*v, 4.15 D3v+D4+F#4+A4, 4.90 G3v+D4+G4+B4, 5.65 A3v+C#4v+E4+A4, 6.40 D3v+D4+F#4+A4; open 6.50
+  right degree 5
+  piano C=degree 4, D=degree 5, E=degree 6, G=degree 1, A=degree 2, B=degree 3
+  then 0.00 D3*v+D4*+F#4*+A4*; names "D."
+  again 0.00 G3*v+G4*+B4*+D4*v, 0.75 C4*v+G4*+E4*v, 1.50 D4*v+F#4*v+A4*, 2.25 G3*v+G4*+B4*+D4*v, 4.00 D3*v+D4*+F#4*+A4*, 4.75 G3*v+D4*+G4*+B4*, 5.50 A3*v+C#4*v+E4*+A4*, 6.25 D3*v+D4*+F#4*+A4*, 7.00 D3*v+D4*+F#4*+A4*; names "D."
+answered degree 6
+  yours g4 e4 at 2 0
+  compare 0.00 "du svara: e" 0.00 E3*v+E4*+G4*+B4*, 0.75 A3*v+E4*+A4*+C4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G4*+B4*
+  compare 4.40 "rett: D" 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*
+  over 7.80
+labels A | h | ciss | D | E | fiss
+asked degree 6 on a4, G clef
+  spelled a4 fiss4 at 3 1
+  sounds 0.15 A3*v+A4*+C#4*v+E4*v, 0.90 D4*v+A4*+F#4*v, 1.65 E4*v+G#4*v+B4*, 2.40 A3*v+A4*+C#4*v+E4*v, 4.15 F#3v+F#4+A4+C#4v, 4.90 B3v+F#4+B4+D4v, 5.65 C#4v+F4v+G#4, 6.40 F#3v+F#4+A4+C#4v; open 6.50
+  right degree 6
+  piano C#=degree 3, D=degree 4, E=degree 5, F#=degree 6, A=degree 1, B=degree 2
+  then 0.00 F#3*v+F#4*+A4*+C#4*v; names "Fiss."
+  again 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v, 4.00 F#3*v+F#4*+A4*+C#4*v, 4.75 B3*v+F#4*+B4*+D4*v, 5.50 C#4*v+F4*v+G#4*, 6.25 F#3*v+F#4*+A4*+C#4*v, 7.00 F#3*v+F#4*+A4*+C#4*v; names "Fiss."
+answered degree 1
+  yours a4 a4 at 3 3
+  compare 0.00 "du svara: A" 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v
+  compare 4.40 "rett: fiss" 0.00 F#3*v+F#4*+A4*+C#4*v, 0.75 B3*v+F#4*+B4*+D4*v, 1.50 C#4*v+F4*v+G#4*, 2.25 F#3*v+F#4*+A4*+C#4*v
+  over 7.80
+
+==== circle, read ====
+labels C | d | e | F | G | a
+roots c4 d4 e4 f4 g4 a4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds nothing; open 0.10
+  right degree 1
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6
+  then 0.00 C3*v+C4*+E4*+G4*; names "C."
+  again 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*, 4.00 C3*v+C4*+E4*+G4*, 4.75 F3*v+C4*+F4*+A4*, 5.50 G3*v+B3*v+D4*+G4*, 6.25 C3*v+C4*+E4*+G4*, 7.00 C3*v+C4*+E4*+G4*; names "C."
+answered degree 2
+  yours c4 d4 at -2 -1
+  compare 0.00 "du svara: d" 0.00 D3*v+D4*+F4*+A4*, 0.75 G3*v+D4*+G4*+A#4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F4*+A4*
+  compare 4.40 "rett: C" 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*
+  over 7.80
+labels D | e | fiss | G | A | h
+asked degree 2 on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds nothing; open 0.10
+  right degree 2
+  piano D=degree 1, E=degree 2, F#=degree 3, G=degree 4, A=degree 5, B=degree 6
+  then 0.00 E3*v+E4*+G4*+B4*; names "E."
+  again 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*, 4.00 E3*v+E4*+G4*+B4*, 4.75 A3*v+E4*+A4*+C4*v, 5.50 B3*v+D#4*v+F#4*+B4*, 6.25 E3*v+E4*+G4*+B4*, 7.00 E3*v+E4*+G4*+B4*; names "E."
+answered degree 3
+  yours d4 fiss4 at -1 1
+  compare 0.00 "du svara: fiss" 0.00 F#3*v+F#4*+A4*+C#4*v, 0.75 B3*v+F#4*+B4*+D4*v, 1.50 C#4*v+F4*v+G#4*, 2.25 F#3*v+F#4*+A4*+C#4*v
+  compare 4.40 "rett: e" 0.00 E3*v+E4*+G4*+B4*, 0.75 A3*v+E4*+A4*+C4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G4*+B4*
+  over 7.80
+labels E | fiss | giss | A | H | ciss
+asked degree 3 on e4, G clef
+  spelled e4 giss4 at 0 2
+  sounds nothing; open 0.10
+  right degree 3
+  piano C#=degree 6, E=degree 1, F#=degree 2, G#=degree 3, A=degree 4, B=degree 5
+  then 0.00 G#3*v+G#4*+B4*+D#4*v; names "Giss."
+  again 0.00 E3*v+E4*+G#4*+B4*, 0.75 A3*v+E4*+A4*+C#4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G#4*+B4*, 4.00 G#3*v+G#4*+B4*+D#4*v, 4.75 C#4*v+G#4*+E4*v, 5.50 D#4*v+G4*v+A#4*, 6.25 G#3*v+G#4*+B4*+D#4*v, 7.00 G#3*v+G#4*+B4*+D#4*v; names "Giss."
+answered degree 4
+  yours e4 a4 at 0 3
+  compare 0.00 "du svara: A" 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v
+  compare 4.40 "rett: giss" 0.00 G#3*v+G#4*+B4*+D#4*v, 0.75 C#4*v+G#4*+E4*v, 1.50 D#4*v+G4*v+A#4*, 2.25 G#3*v+G#4*+B4*+D#4*v
+  over 7.80
+labels F | g | a | B | C | d
+asked degree 4 on f4, G clef
+  spelled f4 b4 at 1 4
+  sounds nothing; open 0.10
+  right degree 4
+  piano C=degree 5, D=degree 6, F=degree 1, G=degree 2, A=degree 3, A#=degree 4
+  then 0.00 A#3*v+A#4*+D4*v+F4*v; names "B."
+  again 0.00 F3*v+F4*+A4*+C4*v, 0.75 A#3*v+F4*+A#4*+D4*v, 1.50 C4*v+E4*v+G4*, 2.25 F3*v+F4*+A4*+C4*v, 4.00 A#3*v+A#4*+D4*v+F4*v, 4.75 D#4*v+A#4*+G4*v, 5.50 F4*v+A4*v+C4*v, 6.25 A#3*v+A#4*+D4*v+F4*v, 7.00 A#3*v+A#4*+D4*v+F4*v; names "B."
+answered degree 5
+  yours f4 c4 at 1 -2
+  compare 0.00 "du svara: C" 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*
+  compare 4.40 "rett: B" 0.00 A#3*v+A#4*+D4*v+F4*v, 0.75 D#4*v+A#4*+G4*v, 1.50 F4*v+A4*v+C4*v, 2.25 A#3*v+A#4*+D4*v+F4*v
+  over 7.80
+labels G | a | h | C | D | e
+asked degree 5 on g4, G clef
+  spelled g4 d4 at 2 -1
+  sounds nothing; open 0.10
+  right degree 5
+  piano C=degree 4, D=degree 5, E=degree 6, G=degree 1, A=degree 2, B=degree 3
+  then 0.00 D3*v+D4*+F#4*+A4*; names "D."
+  again 0.00 G3*v+G4*+B4*+D4*v, 0.75 C4*v+G4*+E4*v, 1.50 D4*v+F#4*v+A4*, 2.25 G3*v+G4*+B4*+D4*v, 4.00 D3*v+D4*+F#4*+A4*, 4.75 G3*v+D4*+G4*+B4*, 5.50 A3*v+C#4*v+E4*+A4*, 6.25 D3*v+D4*+F#4*+A4*, 7.00 D3*v+D4*+F#4*+A4*; names "D."
+answered degree 6
+  yours g4 e4 at 2 0
+  compare 0.00 "du svara: e" 0.00 E3*v+E4*+G4*+B4*, 0.75 A3*v+E4*+A4*+C4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G4*+B4*
+  compare 4.40 "rett: D" 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*
+  over 7.80
+labels A | h | ciss | D | E | fiss
+asked degree 6 on a4, G clef
+  spelled a4 fiss4 at 3 1
+  sounds nothing; open 0.10
+  right degree 6
+  piano C#=degree 3, D=degree 4, E=degree 5, F#=degree 6, A=degree 1, B=degree 2
+  then 0.00 F#3*v+F#4*+A4*+C#4*v; names "Fiss."
+  again 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v, 4.00 F#3*v+F#4*+A4*+C#4*v, 4.75 B3*v+F#4*+B4*+D4*v, 5.50 C#4*v+F4*v+G#4*, 6.25 F#3*v+F#4*+A4*+C#4*v, 7.00 F#3*v+F#4*+A4*+C#4*v; names "Fiss."
+answered degree 1
+  yours a4 a4 at 3 3
+  compare 0.00 "du svara: A" 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v
+  compare 4.40 "rett: fiss" 0.00 F#3*v+F#4*+A4*+C#4*v, 0.75 B3*v+F#4*+B4*+D4*v, 1.50 C#4*v+F4*v+G#4*, 2.25 F#3*v+F#4*+A4*+C#4*v
+  over 7.80
+
+==== circle, free ====
+labels C | d | e | F | G | a
+roots c4 d4 e4 f4 g4 a4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 C3v+C4+E4+G4, 4.90 F3v+C4+F4+A4, 5.65 G3v+B3v+D4+G4, 6.40 C3v+C4+E4+G4; open 6.50
+  right degree 1
+  piano C=degree 1, D=degree 2, E=degree 3, F=degree 4, G=degree 5, A=degree 6
+  then 0.00 C3*v+C4*+E4*+G4*; names "C."
+  again 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*, 4.00 C3*v+C4*+E4*+G4*, 4.75 F3*v+C4*+F4*+A4*, 5.50 G3*v+B3*v+D4*+G4*, 6.25 C3*v+C4*+E4*+G4*, 7.00 C3*v+C4*+E4*+G4*; names "C."
+answered degree 2
+  yours c4 d4 at -2 -1
+  compare 0.00 "du svara: d" 0.00 D3*v+D4*+F4*+A4*, 0.75 G3*v+D4*+G4*+A#4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F4*+A4*
+  compare 4.40 "rett: C" 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*
+  over 7.80
+labels D | e | fiss | G | A | h
+asked degree 2 on d4, G clef
+  spelled d4 e4 at -1 0
+  sounds 0.15 D3*v+D4*+F#4*+A4*, 0.90 G3*v+D4*+G4*+B4*, 1.65 A3*v+C#4*v+E4*+A4*, 2.40 D3*v+D4*+F#4*+A4*, 4.15 E3v+E4+G4+B4, 4.90 A3v+E4+A4+C4v, 5.65 B3v+D#4v+F#4+B4, 6.40 E3v+E4+G4+B4; open 6.50
+  right degree 2
+  piano D=degree 1, E=degree 2, F#=degree 3, G=degree 4, A=degree 5, B=degree 6
+  then 0.00 E3*v+E4*+G4*+B4*; names "E."
+  again 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*, 4.00 E3*v+E4*+G4*+B4*, 4.75 A3*v+E4*+A4*+C4*v, 5.50 B3*v+D#4*v+F#4*+B4*, 6.25 E3*v+E4*+G4*+B4*, 7.00 E3*v+E4*+G4*+B4*; names "E."
+answered degree 3
+  yours d4 fiss4 at -1 1
+  compare 0.00 "du svara: fiss" 0.00 F#3*v+F#4*+A4*+C#4*v, 0.75 B3*v+F#4*+B4*+D4*v, 1.50 C#4*v+F4*v+G#4*, 2.25 F#3*v+F#4*+A4*+C#4*v
+  compare 4.40 "rett: e" 0.00 E3*v+E4*+G4*+B4*, 0.75 A3*v+E4*+A4*+C4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G4*+B4*
+  over 7.80
+labels E | fiss | giss | A | H | ciss
+asked degree 3 on e4, G clef
+  spelled e4 giss4 at 0 2
+  sounds 0.15 E3*v+E4*+G#4*+B4*, 0.90 A3*v+E4*+A4*+C#4*v, 1.65 B3*v+D#4*v+F#4*+B4*, 2.40 E3*v+E4*+G#4*+B4*, 4.15 G#3v+G#4+B4+D#4v, 4.90 C#4v+G#4+E4v, 5.65 D#4v+G4v+A#4, 6.40 G#3v+G#4+B4+D#4v; open 6.50
+  right degree 3
+  piano C#=degree 6, E=degree 1, F#=degree 2, G#=degree 3, A=degree 4, B=degree 5
+  then 0.00 G#3*v+G#4*+B4*+D#4*v; names "Giss."
+  again 0.00 E3*v+E4*+G#4*+B4*, 0.75 A3*v+E4*+A4*+C#4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G#4*+B4*, 4.00 G#3*v+G#4*+B4*+D#4*v, 4.75 C#4*v+G#4*+E4*v, 5.50 D#4*v+G4*v+A#4*, 6.25 G#3*v+G#4*+B4*+D#4*v, 7.00 G#3*v+G#4*+B4*+D#4*v; names "Giss."
+answered degree 4
+  yours e4 a4 at 0 3
+  compare 0.00 "du svara: A" 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v
+  compare 4.40 "rett: giss" 0.00 G#3*v+G#4*+B4*+D#4*v, 0.75 C#4*v+G#4*+E4*v, 1.50 D#4*v+G4*v+A#4*, 2.25 G#3*v+G#4*+B4*+D#4*v
+  over 7.80
+labels F | g | a | B | C | d
+asked degree 4 on f4, G clef
+  spelled f4 b4 at 1 4
+  sounds 0.15 F3*v+F4*+A4*+C4*v, 0.90 A#3*v+F4*+A#4*+D4*v, 1.65 C4*v+E4*v+G4*, 2.40 F3*v+F4*+A4*+C4*v, 4.15 A#3v+A#4+D4v+F4v, 4.90 D#4v+A#4+G4v, 5.65 F4v+A4v+C4v, 6.40 A#3v+A#4+D4v+F4v; open 6.50
+  right degree 4
+  piano C=degree 5, D=degree 6, F=degree 1, G=degree 2, A=degree 3, A#=degree 4
+  then 0.00 A#3*v+A#4*+D4*v+F4*v; names "B."
+  again 0.00 F3*v+F4*+A4*+C4*v, 0.75 A#3*v+F4*+A#4*+D4*v, 1.50 C4*v+E4*v+G4*, 2.25 F3*v+F4*+A4*+C4*v, 4.00 A#3*v+A#4*+D4*v+F4*v, 4.75 D#4*v+A#4*+G4*v, 5.50 F4*v+A4*v+C4*v, 6.25 A#3*v+A#4*+D4*v+F4*v, 7.00 A#3*v+A#4*+D4*v+F4*v; names "B."
+answered degree 5
+  yours f4 c4 at 1 -2
+  compare 0.00 "du svara: C" 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*
+  compare 4.40 "rett: B" 0.00 A#3*v+A#4*+D4*v+F4*v, 0.75 D#4*v+A#4*+G4*v, 1.50 F4*v+A4*v+C4*v, 2.25 A#3*v+A#4*+D4*v+F4*v
+  over 7.80
+labels G | a | h | C | D | e
+asked degree 5 on g4, G clef
+  spelled g4 d4 at 2 -1
+  sounds 0.15 G3*v+G4*+B4*+D4*v, 0.90 C4*v+G4*+E4*v, 1.65 D4*v+F#4*v+A4*, 2.40 G3*v+G4*+B4*+D4*v, 4.15 D3v+D4+F#4+A4, 4.90 G3v+D4+G4+B4, 5.65 A3v+C#4v+E4+A4, 6.40 D3v+D4+F#4+A4; open 6.50
+  right degree 5
+  piano C=degree 4, D=degree 5, E=degree 6, G=degree 1, A=degree 2, B=degree 3
+  then 0.00 D3*v+D4*+F#4*+A4*; names "D."
+  again 0.00 G3*v+G4*+B4*+D4*v, 0.75 C4*v+G4*+E4*v, 1.50 D4*v+F#4*v+A4*, 2.25 G3*v+G4*+B4*+D4*v, 4.00 D3*v+D4*+F#4*+A4*, 4.75 G3*v+D4*+G4*+B4*, 5.50 A3*v+C#4*v+E4*+A4*, 6.25 D3*v+D4*+F#4*+A4*, 7.00 D3*v+D4*+F#4*+A4*; names "D."
+answered degree 6
+  yours g4 e4 at 2 0
+  compare 0.00 "du svara: e" 0.00 E3*v+E4*+G4*+B4*, 0.75 A3*v+E4*+A4*+C4*v, 1.50 B3*v+D#4*v+F#4*+B4*, 2.25 E3*v+E4*+G4*+B4*
+  compare 4.40 "rett: D" 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*
+  over 7.80
+labels A | h | ciss | D | E | fiss
+asked degree 6 on a4, G clef
+  spelled a4 fiss4 at 3 1
+  sounds 0.15 A3*v+A4*+C#4*v+E4*v, 0.90 D4*v+A4*+F#4*v, 1.65 E4*v+G#4*v+B4*, 2.40 A3*v+A4*+C#4*v+E4*v, 4.15 F#3v+F#4+A4+C#4v, 4.90 B3v+F#4+B4+D4v, 5.65 C#4v+F4v+G#4, 6.40 F#3v+F#4+A4+C#4v; open 6.50
+  right degree 6
+  piano C#=degree 3, D=degree 4, E=degree 5, F#=degree 6, A=degree 1, B=degree 2
+  then 0.00 F#3*v+F#4*+A4*+C#4*v; names "Fiss."
+  again 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v, 4.00 F#3*v+F#4*+A4*+C#4*v, 4.75 B3*v+F#4*+B4*+D4*v, 5.50 C#4*v+F4*v+G#4*, 6.25 F#3*v+F#4*+A4*+C#4*v, 7.00 F#3*v+F#4*+A4*+C#4*v; names "Fiss."
+answered degree 1
+  yours a4 a4 at 3 3
+  compare 0.00 "du svara: A" 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v
+  compare 4.40 "rett: fiss" 0.00 F#3*v+F#4*+A4*+C#4*v, 0.75 B3*v+F#4*+B4*+D4*v, 1.50 C#4*v+F4*v+G#4*, 2.25 F#3*v+F#4*+A4*+C#4*v
+  over 7.80
+
+==== card, interval in the F clef ====
+labels stor ters | rein kvart | rein kvint | rein oktav
+roots e2 f2 g2 a2 h2 c3 d3
+asked stor ters on e2, F clef
+  spelled e2 giss2 at -2 0
+  sounds 0.15 E2, 0.70 G#2; open 0.80
+  right stor ters
+  then 0.00 E2+G#2
+  bonus giss, on G#
+  again 0.00 E2, 0.55 G#2; names "Stor ters."
+answered rein kvart
+  yours e2 a2 at -2 1
+  compare 0.00 "rett: stor ters" 0.00 E2, 0.55 G#2
+  compare 1.55 "du svara: rein kvart" 0.00 E2, 0.55 A2
+  compare 3.10 "rett: stor ters" 0.00 E2, 0.55 G#2
+  over 4.65; names "Stor ters." "Rein kvart." "Stor ters." "Ikkje sant?"
+asked rein kvart on f2, F clef
+  spelled f2 b2 at -1 2
+  sounds 0.15 F2, 0.70 A#2; open 0.80
+  right rein kvart
+  then 0.00 F2+A#2
+  bonus b, on A#
+  again 0.00 F2, 0.55 A#2; names "Rein kvart."
+answered rein kvint
+  yours f2 c3 at -1 3
+  compare 0.00 "rett: rein kvart" 0.00 F2, 0.55 A#2
+  compare 1.55 "du svara: rein kvint" 0.00 F2, 0.55 C3
+  compare 3.10 "rett: rein kvart" 0.00 F2, 0.55 A#2
+  over 4.65; names "Rein kvart." "Rein kvint." "Rein kvart." "Ikkje sant?"
+asked rein kvint on g2, F clef
+  spelled g2 d3 at 0 4
+  sounds 0.15 G2, 0.70 D3; open 0.80
+  right rein kvint
+  then 0.00 G2+D3
+  bonus d, on D
+  again 0.00 G2, 0.55 D3; names "Rein kvint."
+answered rein oktav
+  yours g2 g3 at 0 7
+  compare 0.00 "rett: rein kvint" 0.00 G2, 0.55 D3
+  compare 1.55 "du svara: rein oktav" 0.00 G2, 0.55 G3
+  compare 3.10 "rett: rein kvint" 0.00 G2, 0.55 D3
+  over 4.65; names "Rein kvint." "Rein oktav." "Rein kvint." "Ikkje sant?"
+asked rein oktav on a2, F clef
+  spelled a2 a3 at 1 8
+  sounds 0.15 A2, 0.70 A3; open 0.80
+  right rein oktav
+  then 0.00 A2+A3
+  bonus a, on A
+  again 0.00 A2, 0.55 A3; names "Rein oktav."
+answered stor ters
+  yours a2 ciss3 at 1 3
+  compare 0.00 "rett: rein oktav" 0.00 A2, 0.55 A3
+  compare 1.55 "du svara: stor ters" 0.00 A2, 0.55 C#3
+  compare 3.10 "rett: rein oktav" 0.00 A2, 0.55 A3
+  over 4.65; names "Rein oktav." "Stor ters." "Rein oktav." "Ikkje sant?"
+
+==== card, chord together ====
+labels dur | moll
+roots c4 d4 e4 f4 g4 a4
+asked dur on c4, G clef
+  spelled c4 e4 g4 at -2 0 2
+  sounds 0.15 C4+E4+G4; open 0.25
+  right dur
+  then nothing
+  again 0.00 C4+E4+G4; names "Dur."
+answered moll
+  yours c4 ess4 g4 at -2 0 2
+  compare 0.00 "rett: dur" 0.00 C4+E4+G4
+  compare 2.52 "du svara: moll" 0.00 C4+D#4+G4
+  compare 5.03 "rett: dur" 0.00 C4+E4+G4
+  over 7.55; names "Dur." "Moll." "Dur." "Ikkje sant?"
+asked moll on d4, G clef
+  spelled d4 f4 a4 at -1 1 3
+  sounds 0.15 D4+F4+A4; open 0.25
+  right moll
+  then nothing
+  again 0.00 D4+F4+A4; names "Moll."
+answered dur
+  yours d4 fiss4 a4 at -1 1 3
+  compare 0.00 "rett: moll" 0.00 D4+F4+A4
+  compare 2.52 "du svara: dur" 0.00 D4+F#4+A4
+  compare 5.03 "rett: moll" 0.00 D4+F4+A4
+  over 7.55; names "Moll." "Dur." "Moll." "Ikkje sant?"
+
+==== card, degree ====
+labels C | E | G
+roots c4 d4 e4 f4 g4 a4
+asked degree 1 on c4, G clef
+  spelled c4 c4 at -2 -2
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 C4; open 3.65
+  right degree 1
+  piano C=degree 1, E=degree 3, G=degree 5
+  then 0.00 C4; names "C."
+  again 0.00 C4; names "C."
+answered degree 3
+  yours c4 e4 at -2 0
+  compare 0.00 "du svara: E" 0.00 E4, 0.50 D4, 1.00 C4
+  compare 2.00 "rett: C" 0.00 C4
+  over 3.00; names "E." "D." "C." "C."
+labels D | Fiss | A
+asked degree 3 on d4, G clef
+  spelled d4 fiss4 at -1 1
+  sounds 0.15 D3*v+D4*+F#4*+A4*, 0.90 G3*v+D4*+G4*+B4*, 1.65 A3*v+C#4*v+E4*+A4*, 2.40 D3*v+D4*+F#4*+A4*, 3.55 F#4; open 3.65
+  right degree 3
+  piano D=degree 1, F#=degree 3, A=degree 5
+  then 0.00 F#4, 0.50 E4, 1.00 D4; names "Fiss." "E." "D."
+  again 0.00 F#4, 0.50 E4, 1.00 D4; names "Fiss." "E." "D."
+answered degree 5
+  yours d4 a4 at -1 3
+  compare 0.00 "du svara: A" 0.00 A4, 0.50 B4, 1.00 C#5, 1.50 D5
+  compare 2.50 "rett: Fiss" 0.00 F#4, 0.50 E4, 1.00 D4
+  over 4.50; names "A." "H." "Ciss." "D." "Fiss." "E." "D."
+labels E | Giss | H
+asked degree 5 on e4, G clef
+  spelled e4 h4 at 0 4
+  sounds 0.15 E3*v+E4*+G#4*+B4*, 0.90 A3*v+E4*+A4*+C#4*v, 1.65 B3*v+D#4*v+F#4*+B4*, 2.40 E3*v+E4*+G#4*+B4*, 3.55 B4; open 3.65
+  right degree 5
+  piano E=degree 1, G#=degree 3, B=degree 5
+  then 0.00 B4, 0.50 C#5, 1.00 D#5, 1.50 E5; names "H." "Ciss." "Diss." "E."
+  again 0.00 B4, 0.50 C#5, 1.00 D#5, 1.50 E5; names "H." "Ciss." "Diss." "E."
+answered degree 1
+  yours e4 e4 at 0 0
+  compare 0.00 "du svara: E" 0.00 E4
+  compare 1.00 "rett: H" 0.00 B4, 0.50 C#5, 1.00 D#5, 1.50 E5
+  over 3.50; names "E." "H." "Ciss." "Diss." "E."
+
+==== card, circle ====
+labels F | G
+roots c4 d4 e4 f4 g4 a4
+asked degree 4 on c4, G clef
+  spelled c4 f4 at -2 1
+  sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 F3v+F4+A4+C4v, 4.90 A#3v+F4+A#4+D4v, 5.65 C4v+E4v+G4, 6.40 F3v+F4+A4+C4v; open 6.50
+  right degree 4
+  piano F=degree 4, G=degree 5
+  then 0.00 F3*v+F4*+A4*+C4*v; names "F."
+  again 0.00 C3*v+C4*+E4*+G4*, 0.75 F3*v+C4*+F4*+A4*, 1.50 G3*v+B3*v+D4*+G4*, 2.25 C3*v+C4*+E4*+G4*, 4.00 F3*v+F4*+A4*+C4*v, 4.75 A#3*v+F4*+A#4*+D4*v, 5.50 C4*v+E4*v+G4*, 6.25 F3*v+F4*+A4*+C4*v, 7.00 F3*v+F4*+A4*+C4*v; names "F."
+answered degree 5
+  yours c4 g4 at -2 2
+  compare 0.00 "du svara: G" 0.00 G3*v+G4*+B4*+D4*v, 0.75 C4*v+G4*+E4*v, 1.50 D4*v+F#4*v+A4*, 2.25 G3*v+G4*+B4*+D4*v
+  compare 4.40 "rett: F" 0.00 F3*v+F4*+A4*+C4*v, 0.75 A#3*v+F4*+A#4*+D4*v, 1.50 C4*v+E4*v+G4*, 2.25 F3*v+F4*+A4*+C4*v
+  over 7.80
+labels G | A
+asked degree 5 on d4, G clef
+  spelled d4 a4 at -1 3
+  sounds 0.15 D3*v+D4*+F#4*+A4*, 0.90 G3*v+D4*+G4*+B4*, 1.65 A3*v+C#4*v+E4*+A4*, 2.40 D3*v+D4*+F#4*+A4*, 4.15 A3v+A4+C#4v+E4v, 4.90 D4v+A4+F#4v, 5.65 E4v+G#4v+B4, 6.40 A3v+A4+C#4v+E4v; open 6.50
+  right degree 5
+  piano G=degree 4, A=degree 5
+  then 0.00 A3*v+A4*+C#4*v+E4*v; names "A."
+  again 0.00 D3*v+D4*+F#4*+A4*, 0.75 G3*v+D4*+G4*+B4*, 1.50 A3*v+C#4*v+E4*+A4*, 2.25 D3*v+D4*+F#4*+A4*, 4.00 A3*v+A4*+C#4*v+E4*v, 4.75 D4*v+A4*+F#4*v, 5.50 E4*v+G#4*v+B4*, 6.25 A3*v+A4*+C#4*v+E4*v, 7.00 A3*v+A4*+C#4*v+E4*v; names "A."
+answered degree 4
+  yours d4 g4 at -1 2
+  compare 0.00 "du svara: G" 0.00 G3*v+G4*+B4*+D4*v, 0.75 C4*v+G4*+E4*v, 1.50 D4*v+F#4*v+A4*, 2.25 G3*v+G4*+B4*+D4*v
+  compare 4.40 "rett: A" 0.00 A3*v+A4*+C#4*v+E4*v, 0.75 D4*v+A4*+F#4*v, 1.50 E4*v+G#4*v+B4*, 2.25 A3*v+A4*+C#4*v+E4*v
+  over 7.80
+
+==== Spel, level 1 ====
+labels rein kvint | rein oktav
+roots c4 d4 e4 f4 g4 a4 h4
+asked rein kvint on c4, G clef
+  spelled c4 g4 at -2 2
+  sounds 0.15 C4, 0.70 G4; open 0.80
+  right rein kvint
+  then 0.00 C4+G4
+  bonus g, on G
+  again 0.00 C4, 0.55 G4; names "Rein kvint."
+answered rein oktav
+  yours c4 c5 at -2 5
+  compare 0.00 "rett: rein kvint" 0.00 C4, 0.55 G4
+  compare 1.55 "du svara: rein oktav" 0.00 C4, 0.55 C5
+  compare 3.10 "rett: rein kvint" 0.00 C4, 0.55 G4
+  over 4.65; names "Rein kvint." "Rein oktav." "Rein kvint." "Ikkje sant?"
+asked rein oktav on d4, G clef
+  spelled d4 d5 at -1 6
+  sounds 0.15 D4, 0.70 D5; open 0.80
+  right rein oktav
+  then 0.00 D4+D5
+  bonus d, on D
+  again 0.00 D4, 0.55 D5; names "Rein oktav."
+answered rein kvint
+  yours d4 a4 at -1 3
+  compare 0.00 "rett: rein oktav" 0.00 D4, 0.55 D5
+  compare 1.55 "du svara: rein kvint" 0.00 D4, 0.55 A4
+  compare 3.10 "rett: rein oktav" 0.00 D4, 0.55 D5
+  over 4.65; names "Rein oktav." "Rein kvint." "Rein oktav." "Ikkje sant?"
+
+==== Spel, level 2 ====
+labels stor ters | rein kvint | rein oktav
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5 d5 e5 f5 g5 a5
+asked stor ters on a3, G clef
+  spelled a3 ciss4 at -4 -2
+  sounds 0.15 A3, 0.70 C#4; open 0.80
+  right stor ters
+  then 0.00 A3+C#4
+  bonus ciss, on C#
+  again 0.00 A3, 0.55 C#4; names "Stor ters."
+answered rein kvint
+  yours a3 e4 at -4 0
+  compare 0.00 "rett: stor ters" 0.00 A3, 0.55 C#4
+  compare 1.55 "du svara: rein kvint" 0.00 A3, 0.55 E4
+  compare 3.10 "rett: stor ters" 0.00 A3, 0.55 C#4
+  over 4.65; names "Stor ters." "Rein kvint." "Stor ters." "Ikkje sant?"
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5 d5 e5 f5
+asked rein kvint on h3, G clef
+  spelled h3 fiss4 at -3 1
+  sounds 0.15 B3, 0.70 F#4; open 0.80
+  right rein kvint
+  then 0.00 B3+F#4
+  bonus fiss, on F#
+  again 0.00 B3, 0.55 F#4; names "Rein kvint."
+answered rein oktav
+  yours h3 h4 at -3 4
+  compare 0.00 "rett: rein kvint" 0.00 B3, 0.55 F#4
+  compare 1.55 "du svara: rein oktav" 0.00 B3, 0.55 B4
+  compare 3.10 "rett: rein kvint" 0.00 B3, 0.55 F#4
+  over 4.65; names "Rein kvint." "Rein oktav." "Rein kvint." "Ikkje sant?"
+roots a3 h3 c4 d4 e4 f4 g4 a4 h4 c5
+asked rein oktav on c4, G clef
+  spelled c4 c5 at -2 5
+  sounds 0.15 C4, 0.70 C5; open 0.80
+  right rein oktav
+  then 0.00 C4+C5
+  bonus c, on C
+  again 0.00 C4, 0.55 C5; names "Rein oktav."
+answered stor ters
+  yours c4 e4 at -2 0
+  compare 0.00 "rett: rein oktav" 0.00 C4, 0.55 C5
+  compare 1.55 "du svara: stor ters" 0.00 C4, 0.55 E4
+  compare 3.10 "rett: rein oktav" 0.00 C4, 0.55 C5
+  over 4.65; names "Rein oktav." "Stor ters." "Rein oktav." "Ikkje sant?"
+
+==== Vekeprøve ====
+labels stor ters | rein kvint | rein oktav
+roots c4 d4 e4 f4 g4 a4 h4
+asked stor ters on c4, G clef
+  spelled c4 e4 at -2 0
+  sounds 0.15 C4, 0.70 E4; open 0.80
+  right stor ters
+  then nothing is told
+answered rein kvint
+  yours c4 g4 at -2 2
+  then nothing is told
+asked rein kvint on d4, G clef
+  spelled d4 a4 at -1 3
+  sounds 0.15 D4, 0.70 A4; open 0.80
+  right rein kvint
+  then nothing is told
+answered rein oktav
+  yours d4 d5 at -1 6
+  then nothing is told
+asked rein oktav on e4, G clef
+  spelled e4 e5 at 0 7
+  sounds 0.15 E4, 0.70 E5; open 0.80
+  right rein oktav
+  then nothing is told
+answered stor ters
+  yours e4 giss4 at 0 2
+  then nothing is told
+
+==== Lytt, intervals ====
+shows vesle sekund: c4 dess4 at -2 -1; sounds 0.15 C4, 0.70 C#4; names "Vesle sekund."
+shows stor sekund: c4 d4 at -2 -1; sounds 0.15 C4, 0.70 D4; names "Stor sekund."
+shows vesle ters: c4 ess4 at -2 0; sounds 0.15 C4, 0.70 D#4; names "Vesle ters."
+shows stor ters: c4 e4 at -2 0; sounds 0.15 C4, 0.70 E4; names "Stor ters."
+shows rein kvart: c4 f4 at -2 1; sounds 0.15 C4, 0.70 F4; names "Rein kvart."
+shows tritonus: c4 fiss4 at -2 1; sounds 0.15 C4, 0.70 F#4; names "Tritonus."
+shows rein kvint: c4 g4 at -2 2; sounds 0.15 C4, 0.70 G4; names "Rein kvint."
+shows vesle sekst: c4 ass4 at -2 3; sounds 0.15 C4, 0.70 G#4; names "Vesle sekst."
+shows stor sekst: c4 a4 at -2 3; sounds 0.15 C4, 0.70 A4; names "Stor sekst."
+shows vesle septim: c4 b4 at -2 4; sounds 0.15 C4, 0.70 A#4; names "Vesle septim."
+shows stor septim: c4 h4 at -2 4; sounds 0.15 C4, 0.70 B4; names "Stor septim."
+shows rein oktav: c4 c5 at -2 5; sounds 0.15 C4, 0.70 C5; names "Rein oktav."
+
+==== Lytt, intervals down ====
+shows vesle sekund: c4 dess4 at -2 -1; sounds 0.15 C#4, 0.70 C4; names "Vesle sekund."
+shows stor sekund: c4 d4 at -2 -1; sounds 0.15 D4, 0.70 C4; names "Stor sekund."
+shows vesle ters: c4 ess4 at -2 0; sounds 0.15 D#4, 0.70 C4; names "Vesle ters."
+shows stor ters: c4 e4 at -2 0; sounds 0.15 E4, 0.70 C4; names "Stor ters."
+shows rein kvart: c4 f4 at -2 1; sounds 0.15 F4, 0.70 C4; names "Rein kvart."
+shows tritonus: c4 fiss4 at -2 1; sounds 0.15 F#4, 0.70 C4; names "Tritonus."
+shows rein kvint: c4 g4 at -2 2; sounds 0.15 G4, 0.70 C4; names "Rein kvint."
+shows vesle sekst: c4 ass4 at -2 3; sounds 0.15 G#4, 0.70 C4; names "Vesle sekst."
+shows stor sekst: c4 a4 at -2 3; sounds 0.15 A4, 0.70 C4; names "Stor sekst."
+shows vesle septim: c4 b4 at -2 4; sounds 0.15 A#4, 0.70 C4; names "Vesle septim."
+shows stor septim: c4 h4 at -2 4; sounds 0.15 B4, 0.70 C4; names "Stor septim."
+shows rein oktav: c4 c5 at -2 5; sounds 0.15 C5, 0.70 C4; names "Rein oktav."
+
+==== Lytt, chords together ====
+shows dur: c4 e4 g4 at -2 0 2; sounds 0.15 C4+E4+G4; names "Dur."
+shows moll: c4 ess4 g4 at -2 0 2; sounds 0.15 C4+D#4+G4; names "Moll."
+shows forminska: c4 ess4 gess4 at -2 0 2; sounds 0.15 C4+D#4+F#4; names "Forminska."
+shows forstørra: c4 e4 giss4 at -2 0 2; sounds 0.15 C4+E4+G#4; names "Forstørra."
+shows sus4: c4 f4 g4 at -2 1 2; sounds 0.15 C4+F4+G4; names "Sus4."
+shows sus2: c4 d4 g4 at -2 -1 2; sounds 0.15 C4+D4+G4; names "Sus2."
+shows dominantseptim: c4 e4 g4 b4 at -2 0 2 4; sounds 0.15 C4+E4+G4+A#4; names "Dominantseptim."
+shows maj7: c4 e4 g4 h4 at -2 0 2 4; sounds 0.15 C4+E4+G4+B4; names "Maj7."
+shows moll7: c4 ess4 g4 b4 at -2 0 2 4; sounds 0.15 C4+D#4+G4+A#4; names "Moll7."
+shows halvforminska: c4 ess4 gess4 b4 at -2 0 2 4; sounds 0.15 C4+D#4+F#4+A#4; names "Halvforminska."
+shows forminska septim: c4 ess4 gess4 h4 at -2 0 2 4; sounds 0.15 C4+D#4+F#4+A4; names "Forminska septim."
+
+==== Lytt, scales ====
+shows dur: c4 d4 e4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 B4, 2.25 C5; names "Dur."
+shows naturleg moll: c4 d4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 D#4, 1.05 F4, 1.35 G4, 1.65 G#4, 1.95 A#4, 2.25 C5; names "Naturleg moll."
+shows harmonisk moll: c4 d4 ess4 f4 g4 ass4 h4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 D#4, 1.05 F4, 1.35 G4, 1.65 G#4, 1.95 B4, 2.25 C5; names "Harmonisk moll."
+shows melodisk moll: c4 d4 ess4 f4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 D#4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 B4, 2.25 C5; names "Melodisk moll."
+shows dorisk: c4 d4 ess4 f4 g4 a4 b4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 D#4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 A#4, 2.25 C5; names "Dorisk."
+shows frygisk: c4 dess4 ess4 f4 g4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 C#4, 0.75 D#4, 1.05 F4, 1.35 G4, 1.65 G#4, 1.95 A#4, 2.25 C5; names "Frygisk."
+shows lydisk: c4 d4 e4 fiss4 g4 a4 h4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 F#4, 1.35 G4, 1.65 A4, 1.95 B4, 2.25 C5; names "Lydisk."
+shows miksolydisk: c4 d4 e4 f4 g4 a4 b4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 F4, 1.35 G4, 1.65 A4, 1.95 A#4, 2.25 C5; names "Miksolydisk."
+shows lokrisk: c4 dess4 ess4 f4 gess4 ass4 b4 c5 at -2 -1 0 1 2 3 4 5; sounds 0.15 C4, 0.45 C#4, 0.75 D#4, 1.05 F4, 1.35 F#4, 1.65 G#4, 1.95 A#4, 2.25 C5; names "Lokrisk."
+shows durpentaton: c4 d4 e4 g4 a4 c5 at -2 -1 0 2 3 5; sounds 0.15 C4, 0.45 D4, 0.75 E4, 1.05 G4, 1.35 A4, 1.65 C5; names "Durpentaton."
+shows mollpentaton: c4 ess4 f4 g4 b4 c5 at -2 0 1 2 4 5; sounds 0.15 C4, 0.45 D#4, 0.75 F4, 1.05 G4, 1.35 A#4, 1.65 C5; names "Mollpentaton."
+
+==== Lytt, degrees ====
+shows degree 1: c4 c4 at -2 -2; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 C4; names "C."
+shows degree 2: c4 d4 at -2 -1; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 D4; names "D."
+shows degree 3: c4 e4 at -2 0; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 E4; names "E."
+shows degree 4: c4 f4 at -2 1; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 F4; names "F."
+shows degree 5: c4 g4 at -2 2; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 G4; names "G."
+shows degree 6: c4 a4 at -2 3; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 A4; names "A."
+shows degree 7: c4 h4 at -2 4; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 3.55 B4; names "H."
+
+==== Lytt, the circle ====
+shows degree 1: c4 c4 at -2 -2; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 C3v+C4+E4+G4, 4.90 F3v+C4+F4+A4, 5.65 G3v+B3v+D4+G4, 6.40 C3v+C4+E4+G4; names "C."
+shows degree 2: c4 d4 at -2 -1; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 D3v+D4+F4+A4, 4.90 G3v+D4+G4+A#4, 5.65 A3v+C#4v+E4+A4, 6.40 D3v+D4+F4+A4; names "D."
+shows degree 3: c4 e4 at -2 0; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 E3v+E4+G4+B4, 4.90 A3v+E4+A4+C4v, 5.65 B3v+D#4v+F#4+B4, 6.40 E3v+E4+G4+B4; names "E."
+shows degree 4: c4 f4 at -2 1; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 F3v+F4+A4+C4v, 4.90 A#3v+F4+A#4+D4v, 5.65 C4v+E4v+G4, 6.40 F3v+F4+A4+C4v; names "F."
+shows degree 5: c4 g4 at -2 2; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 G3v+G4+B4+D4v, 4.90 C4v+G4+E4v, 5.65 D4v+F#4v+A4, 6.40 G3v+G4+B4+D4v; names "G."
+shows degree 6: c4 a4 at -2 3; sounds 0.15 C3*v+C4*+E4*+G4*, 0.90 F3*v+C4*+F4*+A4*, 1.65 G3*v+B3*v+D4*+G4*, 2.40 C3*v+C4*+E4*+G4*, 4.15 A3v+A4+C4v+E4v, 4.90 D4v+A4+F4v, 5.65 E4v+G#4v+B4, 6.40 A3v+A4+C4v+E4v; names "A."
+

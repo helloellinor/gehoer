@@ -350,11 +350,16 @@ func (tr *tracer) title(title string) {
 	fmt.Fprintf(&tr.out, "\n==== %s ====\n", title)
 }
 
-// fresh gives the game to a new player, whose clock stands at 100.
+// fresh gives the game to a new player, whose clock stands at 100. With
+// no folder for the saved files (home) nothing is saved: the game finds
+// no HOME, and then keeps all in memory.
 func (tr *tracer) fresh() {
 	tr.runs++
-	home := filepath.Join(tr.home, fmt.Sprint(tr.runs))
-	os.MkdirAll(home, 0o755)
+	home := ""
+	if tr.home != "" {
+		home = filepath.Join(tr.home, fmt.Sprint(tr.runs))
+		os.MkdirAll(home, 0o755)
+	}
 	os.Setenv("HOME", home)
 	g := tr.g
 	g.Voice.Hush()

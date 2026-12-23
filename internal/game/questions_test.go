@@ -30,6 +30,7 @@ package game
 import (
 	"fmt"
 	"math"
+	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -94,6 +95,10 @@ func makeQuestions() (table, fault string) {
 	if fault != "" {
 		return "", fault
 	}
+	// some thousand answers are given: saving each to the disk would
+	// take two minutes
+	tr.home = ""
+	defer os.Setenv("HOME", os.Getenv("HOME"))
 	tr.out.WriteString(questionsHead)
 	for _, r := range append(moreWays(), kindRows()...) {
 		tr.way(r)
@@ -416,9 +421,14 @@ func (tr *tracer) notes(tones []gamut.Tone) string {
 	return strings.Join(names, " ") + " at " + strings.Join(places, " ")
 }
 
-// spelled is a tone's name in the game, and its octave.
+// spelled is a tone's name in the game, and its octave. A double sharp or
+// flat has no name there, so its sign is written after.
 func (tr *tracer) spelled(t gamut.Tone) string {
-	return fmt.Sprintf("%s%d", tr.g.noteNames(t)[0], t.Diatonic/7)
+	name := fmt.Sprintf("%s%d", tr.g.noteNames(t)[0], t.Diatonic/7)
+	if strings.HasPrefix(t.Accidental, "double") {
+		name += "(" + t.Accidental + ")"
+	}
+	return name
 }
 
 // keyName is the name of a piano key, counted from a C.
