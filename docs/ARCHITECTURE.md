@@ -164,7 +164,8 @@ Tools built into the game:
     fordev.go      the few doors internal/dev draws the game's
                    glyphs through
     freezewatch*.go   the freeze watch on the Mac
-    (timing of each part of a frame, a measuring build: internal/look)
+    (timing of each part of a frame, a measuring build:
+    internal/stopwatch)
     preview.go     the states cmd/preview draws the game in
 
 A file ending in `_tinyweb.go` is for the browser build with TinyGo
@@ -174,8 +175,9 @@ layouts.
 
 ## The other packages
 
-From the bottom up: `look` and `material` know nothing of the game;
-`control`, `piano`, `effects`, `kit` and `drill` build on them;
+From the bottom up: `look`, `bake` and `material` know nothing of the
+game, and each builds on those before it; `control`, `piano`,
+`effects`, `kit` and `drill` build on these;
 `gamut`, which spells the tones, builds on `drill` alone;
 `commons` holds the state every screen shares, on top of `kit` and
 `drill`; `rhythm`, a screen of its own, and `menus`, home and the
@@ -185,7 +187,24 @@ tools in cmd/ only.
 
     internal/look          colours, sizes, the theme, the screen and
                            its corners, the clock (look.Seconds, which
-                           cmd/preview stops), baked pictures
+                           cmd/preview stops)
+    internal/bake          pictures worked out once, when the game is
+                           built, and read from assets/baked. Its doc
+                           comment tells who bakes, and what happens
+                           when a picture is missing
+                           (go doc ./internal/bake):
+                           bake.go      a picture by its name, read or
+                                        worked out (Picture, Later,
+                                        RunLater), and written when
+                                        GEHOER_BAKE is set
+                           texture.go   pictures as raylib's textures
+                                        (Texture, PixelTexture)
+                           The name must tell all the picture hangs
+                           on; material.MarkMetal puts the metal's
+                           measures in it.
+    internal/stopwatch     times each part of a frame (Part,
+                           PartsDone), in a build with the tag
+                           `measure` only; empty in every other
     internal/control       buttons, their moods, panels and docks, the
                            scrolling list, and the fingers, mouse and
                            keys that press them (control.BeginFrame
@@ -341,7 +360,8 @@ tools in cmd/ only.
     cmd/irfix              mends how Go passes structs to C in the bitcode
                            (truth.go clang's side, sig.go TinyGo's,
                            call.go the calls, parse.go reading the IR)
-    cmd/fetchraylib         raylib's source, with two lines changed
+    cmd/fetchraylib         raylib's source, with three places
+                           changed
     web/wasm/glue.c   the start, one frame, the Go heap, the page's
                             state kept for Go, the thread that unpacks
                             recordings
@@ -453,7 +473,7 @@ when to write the file again.
 
 A new screen must take its time from `look.Seconds` and `drill.Now`,
 the pointer from `look.Pointer` (as `look.MousePos` does), and its
-worked-out pictures from `look.BakedLater`: those are what cmd/preview
+worked-out pictures from `bake.Later`: those are what cmd/preview
 holds still.
 
 ## Proving that a change made nothing slower

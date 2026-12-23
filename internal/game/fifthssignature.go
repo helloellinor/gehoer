@@ -7,6 +7,8 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The key signature in the circle's lessons (Sak 147). The circle is
@@ -31,7 +33,7 @@ func (g *Game) signs() bool {
 
 // drawSignature writes the signature of the circle's key now, from x.
 func (g *Game) drawSignature(buf *renderer.CommandBuffer,
-	x, staffY float32, ink renderer.Color) {
+	x, staffY float32, ink rl.Color) {
 	place := g.circleHome()
 	if g.answered || g.signs() {
 		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
@@ -42,7 +44,7 @@ func (g *Game) drawSignature(buf *renderer.CommandBuffer,
 // drawSigns writes a signature of n signs from x: sharps over
 // nought, flats under; bass is the F clef.
 func (g *Game) drawSigns(buf *renderer.CommandBuffer, x, staffY float32,
-	n int, bass bool, ink renderer.Color) {
+	n int, bass bool, ink rl.Color) {
 	name, at := "accidentalSharp", gamut.SharpPos
 	if n < 0 {
 		n, name, at = -n, "accidentalFlat", gamut.FlatPos

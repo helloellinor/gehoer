@@ -9,6 +9,8 @@ import (
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
 	"gehoer/internal/units"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 type Engraver struct {
@@ -38,7 +40,8 @@ func (e *Engraver) GlyphWidth(name string) float32 {
 }
 
 // Glyph draws a glyph with its SMuFL origin at (x, baselineY).
-func (e *Engraver) Glyph(buf *renderer.CommandBuffer, name string, x, baselineY float32, color renderer.Color) {
+func (e *Engraver) Glyph(buf *renderer.CommandBuffer, name string,
+	x, baselineY float32, color rl.Color) {
 	g, ok := e.MusicFont.GetGlyph(name)
 	if !ok {
 		return
@@ -46,33 +49,40 @@ func (e *Engraver) Glyph(buf *renderer.CommandBuffer, name string, x, baselineY 
 	// raylib positions text by the top of the line box; the baseline of this
 	// font sits exactly in the middle of it (see settings.RaylibFontScaleFactor).
 	pos := renderer.Vector2{X: x, Y: baselineY - units.FontRenderSizePx/2}
-	buf.AddCommand(renderer.NewGlyphCommand(e.MusicFont.Font, g.Codepoint, pos, units.FontRenderSizePx, color))
+	buf.AddCommand(renderer.NewGlyphCommand(e.MusicFont.Font,
+		g.Codepoint, pos, units.FontRenderSizePx,
+		renderer.Color(color)))
 }
 
 // StaffLines draws the five staff lines, each in the colour its line
 // index maps to: line 0 is the bottom line, line 4 the top. Use it to
 // give some lines a mood of their own.
 func (e *Engraver) StaffLines(buf *renderer.CommandBuffer,
-	x, y, width float32, colour func(line int) renderer.Color) {
+	x, y, width float32, colour func(line int) rl.Color) {
 	thickness := ss(e.MusicFont.EngravingDefaults.StaffLineThickness)
 	for line := 0; line < 5; line++ {
 		ly := PosY(y, line*2)
 		buf.AddCommand(renderer.NewLineCommand(
 			renderer.Vector2{X: x, Y: ly},
 			renderer.Vector2{X: x + width, Y: ly},
-			thickness, colour(line)))
+			thickness, renderer.Color(colour(line))))
 	}
 }
 
 // Barline draws a thin barline across the staff at x.
-func (e *Engraver) Barline(buf *renderer.CommandBuffer, x, y float32, color renderer.Color) {
+func (e *Engraver) Barline(buf *renderer.CommandBuffer, x, y float32,
+	color rl.Color) {
 	thickness := ss(e.MusicFont.EngravingDefaults.ThinBarlineThickness)
 	half := ss(e.MusicFont.EngravingDefaults.StaffLineThickness) / 2
-	buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: x, Y: PosY(y, 8) - half}, renderer.Vector2{X: x, Y: y + half}, thickness, color))
+	buf.AddCommand(renderer.NewLineCommand(
+		renderer.Vector2{X: x, Y: PosY(y, 8) - half},
+		renderer.Vector2{X: x, Y: y + half},
+		thickness, renderer.Color(color)))
 }
 
 // Clef draws a clef on the line it belongs to.
-func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string, x, y float32, color renderer.Color) {
+func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string,
+	x, y float32, color rl.Color) {
 	pos := 4 // cClef: middle line
 	switch name {
 	case "gClef":
@@ -87,7 +97,7 @@ func (e *Engraver) Clef(buf *renderer.CommandBuffer, name string, x, y float32, 
 // all their ledger lines first and the heads after (Head), so no line
 // crosses another note's head.
 func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
-	x, y float32, pos int, through bool, color renderer.Color) {
+	x, y float32, pos int, through bool, color rl.Color) {
 	g, ok := e.MusicFont.GetGlyph(notehead)
 	if !ok {
 		return
@@ -99,7 +109,8 @@ func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
 	line := func(x0, x1, ly float32) {
 		buf.AddCommand(renderer.NewLineCommand(
 			renderer.Vector2{X: x0, Y: ly},
-			renderer.Vector2{X: x1, Y: ly}, thick, color))
+			renderer.Vector2{X: x1, Y: ly},
+			thick, renderer.Color(color)))
 	}
 	// through: only the line through the head; else all but that one.
 	// The line through a head is drawn last, in the head's own colour,
@@ -124,7 +135,7 @@ func (e *Engraver) Ledgers(buf *renderer.CommandBuffer, notehead string,
 // further left (in pixels), for when another notehead is in the way.
 func (e *Engraver) Head(buf *renderer.CommandBuffer, notehead string,
 	x, y float32, pos int, accidental string, accidentalShift float32,
-	color renderer.Color) {
+	color rl.Color) {
 	g, ok := e.MusicFont.GetGlyph(notehead)
 	if !ok {
 		return
@@ -154,7 +165,10 @@ func (e *Engraver) Head(buf *renderer.CommandBuffer, notehead string,
 			sy = noteY - ss(a[1])
 			ey = noteY + length
 		}
-		buf.AddCommand(renderer.NewLineCommand(renderer.Vector2{X: sx, Y: sy}, renderer.Vector2{X: sx, Y: ey}, stemThickness, color))
+		buf.AddCommand(renderer.NewLineCommand(
+			renderer.Vector2{X: sx, Y: sy},
+			renderer.Vector2{X: sx, Y: ey},
+			stemThickness, renderer.Color(color)))
 	}
 }
 

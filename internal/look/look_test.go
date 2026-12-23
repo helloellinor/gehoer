@@ -1,14 +1,9 @@
 package look
 
 import (
-	"image/color"
 	"math"
-	"os"
 	"slices"
 	"testing"
-	"testing/fstest"
-
-	"gehoer/internal/files"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -268,53 +263,5 @@ func TestFingerprint(t *testing.T) {
 	other.Text("bc")
 	if one == other {
 		t.Error("ab, c and a, bc have the same fingerprint")
-	}
-}
-
-// A picture written by the bake is read back pixel for pixel, though the
-// file holds only the part of it that is not clear.
-func TestBakedPictureComesBack(t *testing.T) {
-	forgetBaked := func() { bakedList, bakeDir = nil, "" }
-	defer forgetBaked()
-	defer func() { files.Embedded = nil }()
-
-	const w, h = 5, 4
-	want := make([]color.RGBA, w*h)
-	want[1*w+2] = color.RGBA{10, 20, 30, 255}
-	want[2*w+3] = color.RGBA{200, 100, 50, 128} // half clear
-
-	// bake it into a folder, and hand the game that folder's files
-	bakeDir = t.TempDir()
-	Baked("test-picture", w, h, func() []color.RGBA { return want })
-	made, err := os.ReadDir(bakeDir)
-	if err != nil || len(made) != 1 {
-		t.Fatalf("the bake wrote %v (%v), want one file", made, err)
-	}
-	name := made[0].Name()
-	data, err := os.ReadFile(bakeDir + "/" + name)
-	if err != nil {
-		t.Fatal(err)
-	}
-	forgetBaked()
-	files.Embedded = fstest.MapFS{
-		bakedDir + "/" + name:           {Data: data},
-		bakedDir + "/not-a-picture.txt": {Data: []byte("x")},
-	}
-	got := Baked("test-picture", w, h, func() []color.RGBA {
-		t.Error("worked out again, though it is baked")
-		return want
-	})
-	if !slices.Equal(got, want) {
-		t.Errorf("came back as %v, want %v", got, want)
-	}
-
-	// another size is another picture: it is worked out
-	worked := false
-	Baked("test-picture", w, h+1, func() []color.RGBA {
-		worked = true
-		return make([]color.RGBA, w*(h+1))
-	})
-	if !worked {
-		t.Error("used the baked picture at another size")
 	}
 }

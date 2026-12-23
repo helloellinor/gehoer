@@ -97,8 +97,7 @@ if [ -n "$TINYWEB_THREADS" ]; then
 	THREADS="$THREADS -sPTHREAD_POOL_SIZE=7"
 fi
 # TINYWEB_MEASURE=1: the parts of every slow frame are timed and named
-# (internal/look/measure_on.go), and all is sent back to the server
-# (report.js)
+# (internal/stopwatch), and all is sent back to the server (report.js)
 if [ -n "$TINYWEB_MEASURE" ]; then
 	TAGS="$TAGS measure"
 	TINYWEB_FLAGS="$TINYWEB_FLAGS --pre-js web/wasm/report.js"
@@ -109,9 +108,10 @@ if [ -n "$TINYWEB_TOUCH" ]; then
 	OUT="$OUT-touch"
 fi
 mkdir -p "$B/$RLD" "$OUT"
-# raylib 5.5's source, fetched when it is not here, with the two lines
-# the game needs otherwise (the canvas in the screen's pixels; the
-# sound's device handed to the page): cmd/fetchraylib tells of them
+# raylib 5.5's source, fetched when it is not here, with the three
+# places the game needs otherwise (the canvas in the screen's pixels;
+# the sound's device handed to the page; what the sound asks of the
+# browser): cmd/fetchraylib tells of them
 go run ./cmd/fetchraylib
 
 # raylib for the web, once (its objects are kept)

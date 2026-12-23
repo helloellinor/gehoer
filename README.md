@@ -49,7 +49,7 @@ first. The baked pictures are not in git: they follow the layout and
 the fonts on the machine. `go run` works without them, working each
 picture out the first time it is shown.
 raylib 5.5 is fetched from GitHub the first time (`cmd/fetchraylib`),
-with two lines changed; that file says which and why.
+with three places changed; that file says which and why.
 
 Tests: `go test ./...`
 
