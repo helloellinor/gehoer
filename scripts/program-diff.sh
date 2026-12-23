@@ -31,7 +31,18 @@ BASE=$(git rev-parse --verify --quiet "$1^{commit}") || {
 	exit 2
 }
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/program-diff.XXXXXX")
-trap 'rm -rf "$TMP"' EXIT
+# COMPARED is set once there is an answer. Before that, a command that
+# fails ends this through set -e, often with 1, which would read as
+# "some differ": cleanup makes it 2
+COMPARED=
+cleanup() {
+	status=$?
+	[ $status != 1 ] || [ -n "$COMPARED" ] || status=2
+	trap - EXIT
+	rm -rf "$TMP"
+	exit $status
+}
+trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
@@ -154,4 +165,5 @@ echo "of $n programs these differ:"
 sed -e "s|^Files .* and $TMP/after/\(.*\) differ\$|  \1|" \
 	-e "s|^Only in $TMP/\([a-z]*\)/*\(.*\): \(.*\)|  \2/\3 (only \1)|" \
 	"$TMP/differ"
+COMPARED=1
 exit 1
