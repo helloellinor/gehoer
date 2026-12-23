@@ -9,6 +9,10 @@ import (
 // run; nil before. WrapLines breaks lines by it.
 var MeasureText func(s string, size float32) float32
 
+// MeasureLabel measures what is written on a button: Kit.LabelWidth, once
+// LoadFonts has run; nil before.
+var MeasureLabel func(s string, size float32) float32
+
 // WrapLines breaks s into lines no wider than width at size, a word at a
 // time. A text is asked for every frame, for its height and to be drawn:
 // it is broken once, and kept.
