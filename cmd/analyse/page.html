@@ -3,6 +3,9 @@
   A line that would be too long is broken by an empty comment with a
   minus at its end: the minus eats the line break and the spaces after
   it, so the page is as if the line went on. */ -}}
+{{/* The days between two bars that have none: as wide as they are many. */ -}}
+{{define "gap"}}{{if .}}<div class="tom" {{/**/ -}}
+  title="tomme dagar: {{.}}" style="flex:{{gapWidth .}}"></div>{{end}}{{end -}}
 <!doctype html>
 <html lang="nn">
 <head>
@@ -57,6 +60,7 @@ tr + tr td { border-top: 1px solid var(--strek); }
 .dagar { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
 .dagar div { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; position: relative;
              background: linear-gradient(to top, var(--rett) var(--p), color-mix(in oklab, var(--feil) 45%, transparent) var(--p)); }
+.dagar .tom { background: none; align-self: stretch; }
 .par { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
 .par + .par { border-top: 1px solid var(--strek); }
 </style>
@@ -95,7 +99,8 @@ tr + tr td { border-top: 1px solid var(--strek); }
 <div class="rutenett">
 <section>
   <h2>Gjester</h2>
-  <div class="dagar">{{range .Days}}<div title="{{.Date}} · {{/**/ -}}
+  <div class="dagar">{{range .Days}}{{template "gap" .Gap}}{{/**/ -}}
+    <div title="{{.Date}} · {{/**/ -}}
     {{.Guests}} gjester · {{.Opened}} opningar" {{/**/ -}}
     style="height:{{visitHeight . $.Visits.Days}}%;--p:100%">{{/**/ -}}
     </div>{{/**/ -}}
@@ -187,7 +192,7 @@ tr + tr td { border-top: 1px solid var(--strek); }
     {{if $i}}, {{end}}{{$t}}{{end}}</div>{{end}}
 </section>
 <section>
-  <h2>Vanskelegast {{if .Player}}for {{.Player}}{{else}}for alle{{end}}</h2>
+  <h2>Vanskelegast {{if .Player}}for {{short .Player}}{{else}}for alle{{end}}</h2>
   <table>
   {{range .Suggestions.Hardest}}<tr><td>{{.Name}}</td>{{/**/ -}}
     <td class="tal">{{.Percent}}%</td>{{/**/ -}}
@@ -255,7 +260,8 @@ tr + tr td { border-top: 1px solid var(--strek); }
 {{if .Days}}
 <section>
   <h2>Dagar</h2>
-  <div class="dagar">{{range .Days}}<div title="{{.Date}} · {{/**/ -}}
+  <div class="dagar">{{range .Days}}{{template "gap" .Gap}}{{/**/ -}}
+    <div title="{{.Date}} · {{/**/ -}}
     {{.Share.Right}}/{{.Share.All}}" {{/**/ -}}
     style="height:{{dayHeight .Share $.Days}}%;{{/**/ -}}
     --p:{{.Share.Percent}}%"></div>{{end}}</div>

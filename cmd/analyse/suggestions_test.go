@@ -24,6 +24,43 @@ func madeAnswers(right, wrong int) string {
 	return log.String()
 }
 
+// One style is called the weakest only when it is.
+func TestWeakestStyle(t *testing.T) {
+	for _, c := range []struct {
+		styles [len(styleNames)]share
+		want   string
+	}{
+		{[...]share{{8, 10}, {5, 10}, {9, 10}}, "nedover"},
+		{[...]share{{5, 10}, {5, 10}, {9, 10}}, ""},
+		{[...]share{{5, 10}, {9, 10}, {9, 10}}, "oppover"},
+		{[...]share{{5, 10}, {0, 4}, {9, 10}}, "oppover"}, // too few
+		{[...]share{{5, 10}, {}, {}}, ""},
+	} {
+		got := weakestStyle([]*shapeStats{{Styles: c.styles}})
+		if got != c.want {
+			t.Errorf("%v: %q, want %q", c.styles, got, c.want)
+		}
+	}
+}
+
+func TestDaysBetween(t *testing.T) {
+	for _, c := range []struct {
+		first, second string
+		want          int
+	}{
+		{"", "2026-12-01", 0},
+		{"2026-12-01", "2026-12-02", 0},
+		{"2026-12-01", "2026-12-15", 13},
+		{"2026-12-31", "2027-01-02", 1},
+		{"2026-03-28", "2026-03-30", 1}, // summer time begins between
+	} {
+		if got := daysBetween(c.first, c.second); got != c.want {
+			t.Errorf("%s to %s: %d, want %d", c.first, c.second,
+				got, c.want)
+		}
+	}
+}
+
 // «Vanskelegast» shows the percent wrong rounded once, a half upwards, as
 // every other percent on the page.
 func TestHardestIsRoundedOnce(t *testing.T) {

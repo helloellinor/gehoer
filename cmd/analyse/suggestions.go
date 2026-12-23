@@ -151,7 +151,8 @@ func byInterval(list []answer) map[int]*share {
 }
 
 // weakestStyle is the way of playing the intervals that goes worst, or
-// "" when fewer than two have answers enough to be compared.
+// "" when none does: fewer than two have answers enough to be compared, or
+// the two worst go equally well, by the whole percents the page shows.
 func weakestStyle(intervals []*shapeStats) string {
 	var styles [len(styleNames)]share
 	for _, s := range intervals {
@@ -160,20 +161,21 @@ func weakestStyle(intervals []*shapeStats) string {
 			styles[i].All += s.Styles[i].All
 		}
 	}
-	weakest, compared := -1, 0
+	var compared []int // styles, the weakest first
 	for i, s := range styles {
-		if s.All < fewestStyled {
-			continue
-		}
-		compared++
-		if weakest < 0 || s.Percent() < styles[weakest].Percent() {
-			weakest = i
+		if s.All >= fewestStyled {
+			compared = append(compared, i)
 		}
 	}
-	if compared < 2 {
+	sort.SliceStable(compared, func(i, j int) bool {
+		return styles[compared[i]].Percent() <
+			styles[compared[j]].Percent()
+	})
+	if len(compared) < 2 || styles[compared[0]].Percent() ==
+		styles[compared[1]].Percent() {
 		return ""
 	}
-	return styleNames[weakest]
+	return styleNames[compared[0]]
 }
 
 // weakTones are the tone names that go worst. tones has the worst first.
