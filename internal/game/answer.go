@@ -27,31 +27,38 @@ func midis(tones []gamut.Tone) []int {
 	return out
 }
 
+// canAnswer reports whether choice may be given as the answer now: once to
+// a question, not before its tones have sounded, and only if it is one of
+// those to choose from.
+func (g *Game) canAnswer(choice int) bool {
+	return !g.answered && choice >= 0 && choice < len(g.enabled) &&
+		g.enabled[choice] && look.Seconds() >= g.unlockAt
+}
+
+// answer takes choice as the player's answer: it is judged and shown, then
+// kept, and then comes what the player is to hear or do next.
 func (g *Game) answer(choice int) {
-	if g.answered || choice < 0 || choice >= len(g.enabled) || !g.enabled[choice] {
+	if !g.canAnswer(choice) {
 		return
-	}
-	if look.Seconds() < g.unlockAt {
-		return // no answering before the tones have sounded
 	}
 	if g.weeklyTest.Running {
 		g.answerWeeklyTest(choice) // told only at the end
 		return
 	}
+	now := look.Seconds()
+	correct := choice == g.q.Choice
 	g.answered = true
 	g.chosen = choice
 	g.total++
-	g.results = append(g.results, choice == g.q.Choice)
-	now := look.Seconds()
+	g.results = append(g.results, correct)
 	if g.mode == modeBlitz {
 		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
 		thought := max(0, now-g.heardAt)
-		g.blitz.Spacing.After(g.lesson.Choices[g.q.Choice],
-			choice == g.q.Choice, thought, g.total)
-
+		g.blitz.Spacing.After(g.lesson.Choices[g.q.Choice], correct,
+			thought, g.total)
 	}
-	if choice == g.q.Choice {
+	if correct {
 		g.right++
 		g.streak++
 		g.juice.bestCombo = max(g.juice.bestCombo, g.streak)
@@ -64,34 +71,46 @@ func (g *Game) answer(choice int) {
 		}
 	}
 	if g.mode == modeBlitz {
-		g.blitz.Tune(choice == g.q.Choice,
-			g.lesson.Choices[g.q.Choice], g.lesson.Choices[choice])
+		g.blitz.Tune(correct, g.lesson.Choices[g.q.Choice],
+			g.lesson.Choices[choice])
 	}
 	g.record()
-	g.counted(choice == g.q.Choice)
-	// the last life's wrong answer too: the run ends on Neste, after
-	// the difference is heard
-	if choice != g.q.Choice {
-		// a wrong answer waits for Neste: that is when the difference is
-		// listened to, as long as it takes (as asked, 2026-12-07); with it
-		// off in the settings, only when asked for (Spel av att)
-		// read intervals sound alike: there is no difference to hear, the
-		// staff shows it (your notes in red by the right ones)
-		if !g.Progress.CompareOff && !g.lesson.Written() {
-			g.startCompare()
-		}
-	} else if t, asked := g.asks.Hidden(g.round(), &g.q); asked {
-		g.bonus = bonus{state: bonusPending, names: g.noteNames(t),
-			started: now, until: now + bonusSeconds*g.pace()}
-		if g.q.Inversion > 0 {
-			// here the root is asked, and no tone is left out: it
-			// has to be said
-			g.flashWords("Grunntonen?", voice.Style{
-				Color: look.Star, Size: 32, Down: -60}, now)
-		}
-	}
-	if choice == g.q.Choice {
+	g.counted(correct)
+	if correct {
+		g.askHidden(now)
 		g.advanceWithoutBonus(now)
+	} else {
+		g.compareWrong()
+	}
+}
+
+// compareWrong plays the difference after a wrong answer, which waits for
+// Neste: that is when it is listened to, as long as it takes (as asked,
+// 2026-12-07). After the last life's too: the run ends on Neste. With it off
+// in the settings it is played only when asked for (Spel av att).
+//
+// Read intervals sound alike: there is no difference to hear, and the staff
+// shows it (your notes in red by the right ones).
+func (g *Game) compareWrong() {
+	if !g.Progress.CompareOff && !g.lesson.Written() {
+		g.startCompare()
+	}
+}
+
+// askHidden starts the bonus round after a right answer, if the question
+// has a hidden tone to name.
+func (g *Game) askHidden(now float64) {
+	t, asked := g.asks.Hidden(g.round(), &g.q)
+	if !asked {
+		return
+	}
+	g.bonus = bonus{state: bonusPending, names: g.noteNames(t),
+		started: now, until: now + bonusSeconds*g.pace()}
+	if g.q.Inversion > 0 {
+		// here the root is asked, and no tone is left out: it has to
+		// be said
+		g.flashWords("Grunntonen?", voice.Style{
+			Color: look.Star, Size: 32, Down: -60}, now)
 	}
 }
 
@@ -113,24 +132,11 @@ func (g *Game) missed() bool {
 		g.chosen != g.q.Choice
 }
 
-// record writes the answer to the log and, in a repetition session,
-// grades the card (run.Grade).
+// record keeps the answer: it is written to the log, counted for the
+// medals, and grades the card of what was played.
 func (g *Game) record() {
 	correct := g.chosen == g.q.Choice
-	thinking := look.Seconds() - g.heardAt
-	if thinking < 0 {
-		thinking = 0
-	}
-	source := "leksjon"
-	if g.weeklyTest.Running {
-		source = "weeklyTest"
-	} else if g.mode == modeReview {
-		source = "repetisjon"
-	} else if g.mode == modeBlitz {
-		source = "spel"
-	} else if g.mode == modeFree {
-		source = "fri"
-	}
+	thinking := max(0, look.Seconds()-g.heardAt)
 	played := g.lesson.Choices[g.q.Choice]
 	// the test's are counted at its end
 	if g.mode != modeListen && !g.weeklyTest.Running {
@@ -145,42 +151,72 @@ func (g *Game) record() {
 		Root:    g.q.Root,
 		Millis:  int(thinking * 1000),
 		Replays: g.replays,
-		Source:  source,
+		Source:  g.answerSource(),
 		Device:  device(),
 		Midi:    midis(g.q.Tones),
 	})
-
 	if g.mode != modeReview {
-		var met []drill.Card
-		for i, s := range g.lesson.Choices {
-			if g.kind == drill.KindInterval && s >= drill.Heard {
-				continue // not told apart by ear
-			}
-			if g.enabled[i] {
-				met = append(met, drill.Card{Kind: g.kind,
-					Shape: s, Style: g.style,
-					Bass: g.bass(), Circle: g.circle()})
-			}
-		}
-		g.Cards.IntroduceAll(met)
+		g.introduceChoices()
 	}
-	rating := run.Grade(correct, g.replays, thinking)
-	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
+	g.gradeCard(g.cardOf(played), correct,
+		run.Grade(correct, g.replays, thinking))
+}
+
+// answerSource is what the log calls the place the answer was given in. The
+// words are in every player's log already, so they stay as they are.
+func (g *Game) answerSource() string {
+	switch {
+	case g.weeklyTest.Running:
+		return "weeklyTest"
+	case g.mode == modeReview:
+		return "repetisjon"
+	case g.mode == modeBlitz:
+		return "spel"
+	case g.mode == modeFree:
+		return "fri"
+	}
+	return "leksjon"
+}
+
+// cardOf is the card of a shape as it is asked now: in this style, this
+// clef, and on the circle of fifths or not.
+func (g *Game) cardOf(shape int) drill.Card {
+	return drill.Card{Kind: g.kind, Shape: shape, Style: g.style,
 		Bass: g.bass(), Circle: g.circle()}
+}
+
+// introduceChoices makes a card of every shape there was to choose from,
+// where there is none: the player has met them now.
+func (g *Game) introduceChoices() {
+	var met []drill.Card
+	for i, s := range g.lesson.Choices {
+		if g.kind == drill.KindInterval && s >= drill.Heard {
+			continue // not told apart by ear
+		}
+		if g.enabled[i] {
+			met = append(met, g.cardOf(s))
+		}
+	}
+	g.Cards.IntroduceAll(met)
+}
+
+// gradeCard grades the card that was asked, which sets when it is due
+// again. Where the answer was given decides how much it counts.
+func (g *Game) gradeCard(card drill.Card, correct bool, rating fsrs.Rating) {
 	switch {
 	case g.weeklyTest.Running && !correct:
 		// missed in the test: due again at once, even if graded
 		// today, and the upward card made if only another was known
-		g.Cards.Introduce(answered)
-		g.Cards.Review(answered.ID(), fsrs.Again)
+		g.Cards.Introduce(card)
+		g.Cards.Review(card.ID(), fsrs.Again)
 	case g.weeklyTest.Running:
 		// a test asks cards not due: right, like practice, the
 		// day's first answer only
-		g.Cards.ReviewOnce(answered.ID(), rating)
+		g.Cards.ReviewOnce(card.ID(), rating)
 	case g.mode == modeReview:
-		g.nextDue = g.Cards.Review(answered.ID(), rating)
+		g.nextDue = g.Cards.Review(card.ID(), rating)
 	case practiceGrades && g.mode != modeListen:
-		g.Cards.ReviewOnce(answered.ID(), rating)
+		g.Cards.ReviewOnce(card.ID(), rating)
 	}
 }
 
