@@ -127,6 +127,9 @@ func run(args []string) error {
 		}
 		return nil
 	}
+	if os.Getenv("CARD_SHOTS") != "" {
+		return take(shots[len(shots)-3:]) // those pointed at
+	}
 	if err := take(shots); err != nil {
 		return err
 	}
