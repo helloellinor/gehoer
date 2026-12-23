@@ -126,11 +126,12 @@ func PreviewCircleCompare(g *Game, part int) {
 	PreviewCircle(g, true)
 	g.startCompare()
 	now := look.Seconds()
-	g.compare[0].At, g.compare[1].At = now-1, now+10
+	parts := g.comparison.parts
+	parts[0].At, parts[1].At = now-1, now+10
 	if part == 1 {
-		g.compare[0].At, g.compare[1].At = now-20, now-1
+		parts[0].At, parts[1].At = now-20, now-1
 	}
-	g.compareEnd = now + 20
+	g.comparison.end = now + 20
 }
 
 // PreviewCircleSigns opens the first circle lesson that is read.

@@ -84,10 +84,11 @@ type Game struct {
 	// q is the question: what runs, what is asked now, and the answer
 	// (question.go)
 	q question
+	// the difference played after a wrong answer (comparison.go)
+	comparison comparison
 
 	layouts   // where the parts of the exercises stand
 	answerPad // the answer buttons and the keys typed into them
-	playing   // the comparison played, and what is lit with it
 	tally     // the run's count: asked, right, streak
 	listening // the listen mode: shapes played, no questions
 	rewards   // the score's motion
@@ -111,21 +112,6 @@ type answerPad struct {
 	// minorPending: V is pressed, so the next digit means the minor
 	// interval
 	minorPending bool
-}
-
-// playing is what the exercise screen keeps of what it plays, beside the
-// tones still to come (g.Timeline, which every screen shares): after a
-// wrong answer the comparison. playback.go and exercise.go go through it
-// frame by frame.
-type playing struct {
-	// nextAt: the times in the timeline, read before it is gone
-	// through
-	nextAt []float64
-
-	// after a wrong answer the right and the chosen shape are played
-	// in turn
-	compare    []quiz.Part
-	compareEnd float64
 }
 
 // tally is the count of the run: how many asked and right, and the

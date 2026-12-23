@@ -8,7 +8,10 @@
 // tried without a window.
 package run
 
-import "slices"
+import (
+	"math"
+	"slices"
+)
 
 // Event is a tone to sound, and how its key is shown.
 type Event struct {
@@ -47,6 +50,24 @@ func (t *Timeline) End(from float64) float64 {
 		from = max(from, e.At)
 	}
 	return from
+}
+
+// After is when the first tone later than at sounds, or infinity when none is to
+// come.
+func (t *Timeline) After(at float64) float64 {
+	first := math.Inf(1)
+	for _, e := range t.Events {
+		if e.At > at {
+			first = min(first, e.At)
+		}
+	}
+	return first
+}
+
+// Drop lets go of the tones whose moment has come by now.
+func (t *Timeline) Drop(now float64) {
+	t.Events = slices.DeleteFunc(t.Events,
+		func(e Event) bool { return now >= e.At })
 }
 
 // Overdue reports whether a tone should have sounded by now and has not.
