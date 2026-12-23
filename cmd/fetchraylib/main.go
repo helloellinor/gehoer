@@ -29,6 +29,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -137,8 +138,25 @@ func checkSum(data []byte, want string) error {
 	return nil
 }
 
-// unpack lays raylib's source from a .tar.gz into dir.
+// unpack lays raylib's source from a .tar.gz into dir. It is unpacked
+// beside dir and put in its place when all of it is there: main takes a
+// dir with raylib.h in it as whole, so half of one must never lie there.
 func unpack(data []byte) error {
+	part := dir + ".part"
+	// what an earlier run may have left behind
+	for _, old := range []string{part, dir} {
+		if err := os.RemoveAll(old); err != nil {
+			return err
+		}
+	}
+	if err := unpackTo(part, data); err != nil {
+		return err
+	}
+	return os.Rename(part, dir)
+}
+
+// unpackTo writes the files of a .tar.gz into the folder to.
+func unpackTo(to string, data []byte) error {
 	gz, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
 		return err
@@ -151,13 +169,13 @@ func unpack(data []byte) error {
 		if err != nil {
 			return err
 		}
-		// raylib-5.5/src/… → build/raylib-5.5/src/…, and nothing
-		// that would land outside it
+		// raylib-5.5/src/… → <to>/src/…, and nothing that would
+		// land outside it
 		_, rest, ok := strings.Cut(h.Name, "/")
 		if !ok || rest == "" || strings.Contains(rest, "..") {
 			continue
 		}
-		path := filepath.Join(dir, rest)
+		path := filepath.Join(to, rest)
 		switch h.Typeflag {
 		case tar.TypeDir:
 			if err := os.MkdirAll(path, 0o755); err != nil {
@@ -172,8 +190,8 @@ func unpack(data []byte) error {
 				return err
 			}
 			_, err = io.Copy(f, tr)
-			f.Close()
-			if err != nil {
+			// a full disk may first be told of here
+			if err := errors.Join(err, f.Close()); err != nil {
 				return err
 			}
 		}

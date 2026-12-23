@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -17,19 +18,25 @@ const answerPause = 0.1
 
 // duration is the time from the first tone to the last of a question with
 // these tones.
-func (g *Game) duration(tones []gamut.Tone) float64 {
-	return g.asks.Length(g.round(), len(tones))
+func (qn *question) duration(tones []gamut.Tone) float64 {
+	return qn.asks.Length(qn.round(), len(tones))
 }
 
-// queueQuestion schedules the question to sound from at.
-func (g *Game) queueQuestion(at float64) {
-	g.asks.Ask(g.host(), g.round(), &g.q, at)
+// queueQuestion has h sound the question from at.
+func (qn *question) queueQuestion(h quiz.Host, at float64) {
+	qn.asks.Ask(h, qn.round(), &qn.q, at)
 }
 
 func (g *Game) play() {
+	g.stopPlaying()
+	g.queueQuestion(g.host(), look.Seconds())
+}
+
+// stopPlaying stops the tones, those still to come with them, and the
+// difference after a wrong answer if it is being played.
+func (g *Game) stopPlaying() {
 	g.StopTones()
 	g.compare = nil
-	g.queueQuestion(look.Seconds())
 }
 
 // startCompare plays the right answer and the one that was given, each

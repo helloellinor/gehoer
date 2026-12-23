@@ -26,6 +26,8 @@
 //	PREVIEW_WAITS=1   also list the pictures the build did not bake
 //	PREVIEW_FRAMES=1  take no pictures: print what a frame costs
 //	                  (measure.go)
+//	PREVIEW_PROFILE=<file>  with PREVIEW_FRAMES: write profiles too, that
+//	                  tell where in the code it is spent
 //
 // The go:debug line under this comment is a directive to the go command,
 // for this program only: math/rand starts from the same seed on every
@@ -114,8 +116,7 @@ func run(args []string) error {
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 
 	if os.Getenv("PREVIEW_FRAMES") != "" {
-		c.measure(g, name)
-		return nil
+		return c.measure(g, name, os.Getenv("PREVIEW_PROFILE"))
 	}
 	take := func(shots []shot) error {
 		for _, s := range shots {

@@ -107,12 +107,12 @@ func TestMismatch(t *testing.T) {
 		"fewer parameters than clang's",
 		"declare void @ClearBackground()",
 		"declare void @ClearBackground(ptr byval({ i8, i8, i8, i8 }))",
-		"for få parametrar",
+		"too few parameters",
 	}, {
 		"fewer split fields than the struct has",
 		"declare void @DrawCircleV(float)",
 		"declare void @DrawCircleV(ptr byval({ float, float }))",
-		"for få felt",
+		"too few fields",
 	}} {
 		_, _, _, err := fixModule(c.in, c.truth)
 		if err == nil || !strings.Contains(err.Error(), c.want) {

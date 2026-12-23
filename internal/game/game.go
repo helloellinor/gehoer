@@ -9,9 +9,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
-	"gehoer/internal/effects"
 	"gehoer/internal/ladder"
-	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -19,7 +17,6 @@ import (
 	"gehoer/internal/notation"
 	"gehoer/internal/quiz"
 	"gehoer/internal/rhythm"
-	"gehoer/internal/run"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/signature"
 	"gehoer/internal/sound"
@@ -44,25 +41,12 @@ const (
 	modeBlitz       // the endless game with lives
 )
 
-type buttonsKey struct {
-	layout.Canvas // with the camera hole, which moves when the phone turns
-	mode          mode
-	kind          drill.Kind
-	program       int
-	lessonNo      int
-	group         int
-	choices       int
-	circle        bool
-	editing       bool
-	tongue        *localization.Language
-}
-
 // Game is the whole application. It is put together from parts, each
 // embedded, so g.answered and g.Progress are reached as before:
 //
 //   - core is what every screen shares, home and settings and the
-//     rest (core.go). Its state is commons.State, in a package of
-//     its own, so the screens can later move out of game too.
+//     rest (core.go). Its state is commons.State, which the pages in
+//     packages of their own are given.
 //   - the parts after the pages are the exercise: a lesson,
 //     gjentaking, free practice, the game with lives, Vekeprøve.
 //
@@ -97,42 +81,17 @@ type Game struct {
 	// the loading picture, until it has faded from over the game
 	intro *splash.Screen
 
-	layouts         // where the parts of the exercises stand
-	exerciseSetup   // what runs: mode, program, lesson, kind
-	answerPad       // the answer buttons and the keys typed into them
-	currentQuestion // the question asked now, and its answer
-	playing         // the comparison played, and what is lit with it
-	tally           // the run's count: asked, right, streak
-	listening       // the listen mode: shapes played, no questions
-	modeRuns        // the game with lives, and Vekeprøve
-	rewards         // the bonus round, and the score's motion
+	layouts   // where the parts of the exercises stand
+	question  // what runs, what is asked now, and the answer (question.go)
+	answerPad // the answer buttons and the keys typed into them
+	playing   // the comparison played, and what is lit with it
+	tally     // the run's count: asked, right, streak
+	listening // the listen mode: shapes played, no questions
+	rewards   // the score's motion
 
 	band staff.Band // over the staff's hidden notes, as it slides
 
-	piano piano3D // the keys, and what lights them (piano3d.go)
-}
-
-// exerciseSetup is what the exercise is set to run: chosen on a menu
-// page or the home screen (lesson.go), and read by nearly every part
-// of the exercise to know what to ask, play and draw.
-type exerciseSetup struct {
-	mode     mode // what kind of exercise runs
-	program  int  // index into programs, -1 = free practice
-	lessonNo int
-
-	lesson drill.Lesson
-	style  drill.Style
-
-	// the kind of question asked, set by setKind alone: which it is, what
-	// it does itself (asks, internal/quiz), and what is so for it (its
-	// traits). kinds is where the kinds themselves lie
-	kind   drill.Kind
-	asks   quiz.Kind
-	traits quiz.Traits
-	kinds  quiz.Set
-
-	// enabled: per choice; only free practice can switch choices off
-	enabled []bool
+	piano piano3D // the keys, and what lights them (pianohands.go)
 }
 
 // answerPad is the row of answer buttons and what is typed into it:
@@ -151,22 +110,6 @@ type answerPad struct {
 	minorPending bool
 }
 
-// currentQuestion is the question asked now: what it is, when it was
-// asked, and the answer given. question.go fills it, answer.go judges
-// it, and the drawing and playback read it.
-type currentQuestion struct {
-	q        quiz.Question
-	answered bool
-	chosen   int
-
-	askedAt  float64 // when the current question started
-	heardAt  float64 // when its last tone started: the thinking begins
-	unlockAt float64 // answers are refused until the tones have sounded
-	replays  int     // times the current question was played again
-
-	reviewBass bool // the card asked in gjentaking is in the bass clef
-}
-
 // playing is what the exercise screen keeps of what it plays, beside the
 // tones still to come (g.Timeline, which every screen shares): after a
 // wrong answer the comparison. playback.go and exercise.go go through it
@@ -180,14 +123,12 @@ type playing struct {
 	// in turn
 	compare    []quiz.Part
 	compareEnd float64
-
-	frameAt float64 // the last frame, to know a long absence (comeBack)
 }
 
 // tally is the count of the run: how many asked and right, and the
-// streak. answer.go and, in gjentaking, the rhythm card's bridge
-// (rhythm.go, updateRhythm) count; rank.go shows it, and scoreboard.go
-// hands it to the board. The rhythm round keeps its own count.
+// streak. answer.go counts, and in gjentaking rhythmCardDone; the chips
+// show it, and result hands it to the board (lesson.go). The rhythm round
+// keeps its own count.
 type tally struct {
 	asked, right, total, streak int
 	// results: right or not, per question asked in this lesson
@@ -202,27 +143,18 @@ type listening struct {
 	listenAt float64 // when the next shape starts
 }
 
-// modeRuns is the state of the two modes with a run of their own:
-// the game with lives (blitz.go) and Vekeprøve (weeklytest.go). What each
-// goes by is in internal/run.
-type modeRuns struct {
-	blitz      run.Blitz      // the endless game with lives
-	weeklyTest run.WeeklyTest // Vekeprøve, while it is taken
-}
+// waiting reports whether a next shape is still to come.
+func (l *listening) waiting(now float64) bool { return l.listenAt > now }
 
-// rewards is what answers earn beyond the count: the bonus round
-// (bonus.go), the score and the combo (juice.go), and what flies and
-// flashes for them.
+// rewards is what answers earn beyond the count: the score and the combo
+// (juice.go). What flies and flashes for them is on the stage (core).
 type rewards struct {
-	bonus bonus
 	juice juice // the run's score and combo
 	// how many times ×3 has been praised since the game was opened: its
 	// two words take turns (praise.Moment.TripleWord). Not of the run:
 	// ×3 comes once in some seventy answers, so most runs would have the
 	// first word only
 	tripled int
-	// the flashes, the sparks, the flying stars and their sounds
-	stage effects.Stage
 }
 
 // New makes the game on the platform p (platform.go). The window is open
@@ -362,7 +294,7 @@ func (g *Game) sounding() bool {
 	// the rhythm screen's click goes on as long as it is open, handed
 	// out frame by frame (clickRhythm)
 	return !g.Timeline.Empty() || g.Voice.Until > now ||
-		g.listenAt > now || g.Screen == commons.ScreenRhythm
+		g.waiting(now) || g.Screen == commons.ScreenRhythm
 }
 
 // ticking tells whether a clock runs on the question, Spel's.
@@ -392,8 +324,7 @@ func (g *Game) Run() {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
 			stopwatch.Part("piano")
-			g.syncChoiceButtons()
-			g.renderPiano()
+			g.beforeFrame()
 		}
 		stopwatch.Part("update")
 		g.Update()
@@ -404,30 +335,10 @@ func (g *Game) Run() {
 	})
 }
 
-func (g *Game) syncChoiceButtons() {
-	k := buttonsKey{
-		Canvas:   g.Canvas(),
-		mode:     g.mode,
-		kind:     g.kind,
-		program:  g.program,
-		lessonNo: g.lessonNo,
-		group:    g.Group,
-		choices:  len(g.lesson.Choices),
-		circle:   g.circle(),
-		editing:  g.editing,
-		tongue:   g.Tongue,
-	}
-	if !Arranging && len(g.buttons) == k.choices && k == g.buttonsCacheKey {
-		return
-	}
-	g.buttons = g.choiceButtons()
-	g.buttonsCacheKey = k
-}
-
 // openAskedReview goes straight to gjentaking when the reminder is tapped,
 // from wherever the game stood. One going on already is left to go on.
 func (g *Game) openAskedReview() {
-	if g.Screen == commons.ScreenExercise && g.mode == modeReview {
+	if g.reviewing() {
 		return
 	}
 	g.Voice.Hush()

@@ -494,9 +494,9 @@ func (tr *tracer) answered(how string, do func(g *Game)) {
 	tr.zero = tr.now
 	do(g)
 	fmt.Fprintf(&tr.out, "\nanswered %s\n", how)
-	if g.bonus.state == bonusPending {
+	if g.bonus.Open() {
 		fmt.Fprintf(&tr.out, "bonus names=%q until=%s\n",
-			g.bonus.names, tr.at(g.bonus.until))
+			g.bonus.Names, tr.at(g.bonus.Until))
 	}
 	next := "when asked for"
 	if g.juice.advanceAt > 0 {
