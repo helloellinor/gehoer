@@ -55,7 +55,7 @@ func main() {
 	if err := os.WriteFile(os.Args[3], []byte(out), 0o644); err != nil {
 		fail("%v", err)
 	}
-	fmt.Fprintf(os.Stderr, "irfix: %d C-funksjonar, %d kall\n",
+	fmt.Fprintf(os.Stderr, "irfix: %d C functions, %d calls\n",
 		funcs, calls)
 }
 

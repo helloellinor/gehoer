@@ -46,8 +46,8 @@ const (
 // embedded, so g.answered and g.Progress are reached as before:
 //
 //   - core is what every screen shares, home and settings and the
-//     rest (core.go). Its state is commons.State, in a package of
-//     its own, so the screens can later move out of game too.
+//     rest (core.go). Its state is commons.State, which the pages in
+//     packages of their own are given.
 //   - the parts after the pages are the exercise: a lesson,
 //     gjentaking, free practice, the game with lives, Vekeprøve.
 //
@@ -94,7 +94,7 @@ type Game struct {
 
 	band staff.Band // over the staff's hidden notes, as it slides
 
-	piano piano3D // the keys, and what lights them (piano3d.go)
+	piano piano3D // the keys, and what lights them (pianohands.go)
 }
 
 // exerciseSetup is what the exercise is set to run: chosen on a menu

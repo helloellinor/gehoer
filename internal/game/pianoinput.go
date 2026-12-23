@@ -17,10 +17,9 @@ func (g *Game) playKey(p int) { g.Player.Play(g.pianoRange().Lo + p) }
 // answer and counts at once, like a played note: any key of the hidden
 // tone's name is right, in whatever octave (pianoRight).
 func (g *Game) pianoTap(p int, now float64) {
-	if !g.piano.sounded[p] {
+	if g.piano.strike(p) {
 		g.playKey(p)
 	}
-	g.strike(p)
 	if g.traits.PianoAnswers && len(g.q.Tones) > 0 && !g.answered &&
 		g.mode != modeListen {
 		c, _ := g.asks.Answer(g.round(), &g.q,
@@ -28,15 +27,14 @@ func (g *Game) pianoTap(p int, now float64) {
 		g.answer(c)
 		return
 	}
-	if len(g.q.Tones) == 0 || !g.answered || g.bonus.state != bonusPending {
+	if len(g.q.Tones) == 0 || !g.answered || !g.bonus.Open() {
 		return
 	}
-	b := &g.bonus
-	b.key = p + 1
-	b.typed = g.Tongue.PitchName(p % 12)
-	if g.pianoRight(p, g.pianoRange()) {
-		b.typed = b.names[0]
+	name, keys := g.Tongue.PitchName(p%12), g.pianoRange()
+	if g.pianoRight(p, keys) {
+		name = g.bonus.Names[0]
 	}
+	g.bonus.play(p, keys.Lo+p, name)
 	g.sendBonus(now)
 }
 
@@ -65,14 +63,9 @@ func (g *Game) SlideNow(w rl.Vector2) {
 	if !control.OnPianoAt(p) {
 		return
 	}
-	k := g.keyAt(p)
-	if k < 0 || k == g.piano.slid {
-		return
-	}
-	g.piano.slid = k
-	if k != g.piano.held && !g.piano.sounded[k] {
+	k := g.piano.keyAt(p, g.pianoRect())
+	if g.piano.slidOnto(k) {
 		g.playKey(k)
-		g.piano.sounded[k] = true // the next frame strikes it, silently
 	}
 }
 
@@ -90,9 +83,9 @@ func (g *Game) TapNow(w rl.Vector2) {
 	if !control.OnPianoAt(p) {
 		return
 	}
-	k := g.keyAt(p)
+	k := g.piano.keyAt(p, g.pianoRect())
 	g.playKey(k)
-	g.piano.sounded[k] = true
+	g.piano.tapped(k)
 }
 
 // pianoTakes reports whether a tap at p goes to a key of the piano: it
@@ -102,5 +95,5 @@ func (g *Game) pianoTakes(p rl.Vector2) bool {
 	onControl := rl.CheckCollisionPointRec(p, r.Rect) ||
 		rl.CheckCollisionPointRec(p, n.Rect) ||
 		(m.Label != "" && rl.CheckCollisionPointRec(p, m.Rect))
-	return !onControl && g.keyAt(p) >= 0
+	return !onControl && g.piano.keyAt(p, g.pianoRect()) >= 0
 }

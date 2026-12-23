@@ -20,9 +20,8 @@ func (g *Game) staffShown() staff.View {
 		Question: g.q, Round: g.round(), Traits: g.traits,
 		Revealed: g.revealed(), Yours: g.wrongTones(),
 		Compare: g.compare}
-	if b := &g.bonus; b.state == bonusPending {
-		v.Naming, v.Typed = true, b.typed
-		v.Left = max(0, float32((b.until-v.Now)/(b.until-b.started)))
+	if b := &g.bonus; b.Open() {
+		v.Naming, v.Typed, v.Left = true, b.Typed, b.Left(v.Now)
 	}
 	return v
 }
