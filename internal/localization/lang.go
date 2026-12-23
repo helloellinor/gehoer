@@ -187,11 +187,14 @@ func longestFirst(m map[string]string) []string {
 	return keys
 }
 
-func isLetter(r rune) bool {
+// inWord reports whether r is a part of a word: a letter, a digit or a
+// hyphen («sus-akkord» is one word, and so is «r5»).
+func inWord(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-'
 }
 
-// Tr gives s, which is nynorsk, in the language l.
+// Tr gives s, which is nynorsk, in the language l: whole from the
+// catalog, or, when it is not there, word by word (catalog.go).
 func (l *Language) Tr(s string) string {
 	if v, ok := l.whole[s]; ok {
 		return v
@@ -212,7 +215,7 @@ func (l *Language) turn(s string) string {
 	var out strings.Builder
 	prev := rune(' ')
 	for i := 0; i < len(s); {
-		if !isLetter(prev) {
+		if !inWord(prev) {
 			matched := false
 			for _, k := range l.keys {
 				if !strings.HasPrefix(low[i:], k) {
@@ -220,9 +223,9 @@ func (l *Language) turn(s string) string {
 				}
 				// lower-casing keeps byte lengths for these letters
 				next, _ := utf8.DecodeRuneInString(s[i+len(k):])
-				if i+len(k) < len(s) && isLetter(next) {
+				if i+len(k) < len(s) && inWord(next) {
 					end, _ := utf8.DecodeLastRuneInString(k)
-					if isLetter(end) {
+					if inWord(end) {
 						continue
 					}
 				}

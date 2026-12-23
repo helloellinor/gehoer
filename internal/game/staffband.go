@@ -29,26 +29,23 @@ func (g *Game) staffRoom() (width float32, area rl.Rectangle) {
 	return width, area
 }
 
-// wholeNote is the head every note of the exercise has.
-const wholeNote = "noteheadWhole"
-
 // notesFrom sets the question's notes on a staff that begins at staffX;
 // firstX is the left edge of the first head.
 func (g *Game) notesFrom(staffX float32) (notes []notation.Note,
 	firstX, headWidth float32) {
-	spacing := noteSpacing(g.kind)
 	firstX = staffX + 170 // room for the clef
 	if g.style == drill.StyleTogether {
 		firstX = staffX + 250
 	}
-	headWidth = g.Engraver.GlyphWidth(wholeNote)
-	return g.staffNotes(firstX, spacing, headWidth), firstX, headWidth
+	headWidth = g.Engraver.GlyphWidth(notation.WholeNote)
+	return g.staffNotes(firstX, g.traits.NoteGap, headWidth), firstX,
+		headWidth
 }
 
 // signsAsked reports whether the question is the key's signature alone:
 // then no notes stand on the staff, and no band.
 func (g *Game) signsAsked() bool {
-	return g.circle() && g.signs() && !g.answered
+	return g.signatureRead() && !g.answered
 }
 
 // slideBand moves the band's edges a frame nearer to where they belong

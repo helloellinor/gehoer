@@ -159,6 +159,16 @@ nn Tempo %d
 nb Tempo %d
 en Tempo %d
 
+= " kryss"
+nn " kryss"
+nb " kryss"
+en " sharps"
+
+= Faste forteikn
+nn Faste forteikn
+nb Faste fortegn
+en Key signatures
+
 
 ## exercise_mac.go
 
@@ -297,19 +307,6 @@ en Your medals and what you mix up most.
 nn Ny rekord!
 nb Ny rekord!
 en New record!
-
-
-## keysignatures.go
-
-= " kryss"
-nn " kryss"
-nb " kryss"
-en " sharps"
-
-= Faste forteikn
-nn Faste forteikn
-nb Faste fortegn
-en Key signatures
 
 
 ## lesson.go
@@ -1628,11 +1625,6 @@ en komma New record!
 nn komma Rekordjakt
 nb komma Rekordjakt
 en komma Record hunt
-
-= komma Fint!
-nn komma Fint!
-nb komma Fint!
-en komma Nice!
 
 = komma Du er elektrisk!
 nn komma Du er elektrisk!

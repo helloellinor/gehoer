@@ -344,7 +344,7 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 // answered, so there is nothing to play again. And Vekeprøve lets a
 // question sound three times, no more.
 func (g *Game) mayReplay() bool {
-	if !g.answered && (g.silent() || g.signs()) {
+	if !g.answered && (g.silent() || g.signatureRead()) {
 		return false
 	}
 	return g.weeklyTestReplay()
@@ -370,7 +370,7 @@ func (g *Game) replayQuestion() {
 		g.Voice.CancelTimed()
 		at := look.Seconds() + 0.15 + circleLen + chordGap
 		g.nameCircle(at, look.Right)
-	case g.answered && g.kind == drill.KindDegree:
+	case g.answered && g.traits.WayHome:
 		// once answered, the tone goes home again, named
 		g.Player.Stop()
 		g.schedule = g.schedule[:0]

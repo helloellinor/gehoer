@@ -11,8 +11,6 @@ import (
 	"math/rand"
 )
 
-const clickRate = 44100
-
 // random gives the noise in the sounds, a number from 0 up to 1: new every
 // time, so no two are quite alike. The tests put a fixed row of numbers in
 // its place, to know the sounds sample by sample.
@@ -23,10 +21,10 @@ var random = rand.Float64
 // with a little noise on it, 60 ms.
 func clickDry() []float64 {
 	const length = 0.06
-	n := int(clickRate * length)
+	n := int(sampleRate * length)
 	out := make([]float64, n)
 	for i := range out {
-		t := float64(i) / clickRate
+		t := float64(i) / sampleRate
 		knock := math.Sin(2*math.Pi*170*t) * math.Exp(-t*70)
 		noise := (random()*2 - 1) * math.Exp(-t*260)
 		out[i] = 0.55*knock + 0.35*noise
@@ -49,13 +47,13 @@ func MakeClick() *Clip {
 // falls from 110 Hz to about 55 as it fades, in some 0.15 seconds.
 func clickBody() []float64 {
 	const length = 0.16
-	n := int(clickRate * length)
+	n := int(sampleRate * length)
 	out := make([]float64, n)
 	phase := 0.0
 	for i := range out {
-		t := float64(i) / clickRate
+		t := float64(i) / sampleRate
 		f := 55 + 55*math.Exp(-t*30) // the pitch falls
-		phase += 2 * math.Pi * f / clickRate
+		phase += 2 * math.Pi * f / sampleRate
 		attack := math.Min(1, t/0.002) // no click of its own at the start
 		out[i] = 0.5 * math.Sin(phase) * attack * math.Exp(-t*22)
 	}
@@ -65,25 +63,27 @@ func clickBody() []float64 {
 // MakePop is the sound of a right answer: the knock's opposite, without a
 // tone of its own, so it says nothing of pitch. A pop that sweeps quickly
 // upwards, a drop into water, and over it a bright rustle that fades:
-// some 0.14 seconds, as loud as the knock: the voice and the tones
-// come with it, and it must be heard over them.
+// some 0.14 seconds. It is the loudest sound made here, louder than the
+// knock: the voice and the tones come with it, and it must be heard over
+// them.
 func MakePop() *Clip {
-	return clipFrom(popSamples(), 10) // up to full scale
+	// far too high a gain, on purpose: clipFrom stops it at full scale
+	return clipFrom(popSamples(), 10)
 }
 
 func popSamples() []float64 {
 	const length = 0.14
-	n := int(clickRate * length)
+	n := int(sampleRate * length)
 	out := make([]float64, n)
 	phase := 0.0
 	var hp, lp float64 // the rustle: white noise, high-passed and softened
 	prev := 0.0
 	for i := range out {
-		t := float64(i) / clickRate
+		t := float64(i) / sampleRate
 		// the pop: from 350 Hz up towards 1450, at 1165 after 30 ms,
 		// too fast to be a note
 		f := 350 + 1100*(1-math.Exp(-t*45))
-		phase += 2 * math.Pi * f / clickRate
+		phase += 2 * math.Pi * f / sampleRate
 		attack := math.Min(1, t/0.0015)
 		pop := math.Sin(phase) * attack * math.Exp(-t*32)
 		// the rustle: noise from about 1.1 kHz up, softened at the
@@ -140,16 +140,16 @@ func MakeTwinkle() *Clip {
 
 func twinkleSamples() []float64 {
 	const length = 0.5
-	out := make([]float64, int(clickRate*length))
+	out := make([]float64, int(sampleRate*length))
 	// the partials of a struck glass, as ratios to its lowest
 	ratios := [...]float64{1, 2.32, 4.25}
 	strikes := [...]struct{ at, f, gain float64 }{
 		{0, 2350, 1}, {0.055, 2900, 0.8}, {0.1, 3350, 0.65}, {0.16, 3900, 0.5},
 	}
 	for _, st := range strikes {
-		start := int(st.at * clickRate)
+		start := int(st.at * sampleRate)
 		for i := start; i < len(out); i++ {
-			t := float64(i-start) / clickRate
+			t := float64(i-start) / sampleRate
 			attack := math.Min(1, t/0.001)
 			v := 0.0
 			for k, r := range ratios {

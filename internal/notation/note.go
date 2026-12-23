@@ -6,6 +6,9 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// WholeNote is the head every note of the exercises has.
+const WholeNote = "noteheadWhole"
+
 // Note is a note as it is set on the staff. Its caller says what it is;
 // SetColumn or SetBeside then says where it stands.
 type Note struct {

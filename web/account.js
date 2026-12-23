@@ -300,8 +300,8 @@ async function readOnce() {
     // with a game open nothing can be put in place, so the progress is
     // not fetched, only asked for
     const res = await whenNoGame(() => true) && await get("framgang");
-    let filer = {};
-    if (res.ok) ({ filer } = await res.json());
+    let filer = {}, namn;
+    if (res.ok) ({ filer, namn } = await res.json());
     else if (res && res.status !== 404) return false;
     else {
       // a 404 may come from something in front of the server too: that
@@ -315,6 +315,10 @@ async function readOnce() {
     if (files.length && !await whenNoGame(() =>
       same() && putInPlace(files))) return false;
     if (!same()) return false;
+    // the name goes with the files: whoever had this browser before may
+    // have left another. An account with neither takes the browser's
+    const held = typeof namn === "string" ? namn : "";
+    if (files.length || held) setPlayerName(held);
     forget(UNREAD);
     lastSent = files.length ? JSON.stringify(savedFiles()) : "";
     return files.length > 0;
@@ -430,11 +434,13 @@ async function ended() {
 }
 
 // signOut ends the session; the progress stays, here and on the server.
+// The name stays only there: the next to use this browser may be another
+// pupil, and an account made here would take it along.
 // false when the server could not end it, asked twice: a session never
 // runs out by itself, so it is then kept here, and the page says so
 export async function signOut() {
   if (!await ended() && !await ended()) return false;
-  forget(SESSION, UNREAD, CODE, SAVED_AT, FAILING, ACCOUNT);
+  forget(SESSION, UNREAD, CODE, SAVED_AT, FAILING, ACCOUNT, NAME);
   write(KNOWN, "1"); // the next time: sign in, not a new account
   lastSent = "";
   return true;

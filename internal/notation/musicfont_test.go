@@ -1,6 +1,9 @@
 package notation
 
 import (
+	"fmt"
+	"os"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -90,6 +93,34 @@ func TestLelandHasTheSigns(t *testing.T) {
 	for name, g := range mf.GlyphMap {
 		if g.BBox.Width() <= 0 {
 			t.Errorf("%s has no width", name)
+		}
+	}
+}
+
+// Each sign has the number the standard gives its name. With a wrong
+// number another sign is drawn, in the measures of the right one, and
+// nothing else would tell.
+//
+// The numbers are not the game's own: testdata/smufl.txt has every sign
+// of the standard, a number and a name to a line, taken from
+// metadata/glyphnames.json in https://github.com/w3c/smufl (commit
+// 60d1350, October 2026). A new sign in usedGlyphs needs nothing there.
+func TestSignNumbers(t *testing.T) {
+	data, err := os.ReadFile("testdata/smufl.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	standard := map[string]string{}
+	for line := range strings.Lines(string(data)) {
+		number, name, _ := strings.Cut(strings.TrimSpace(line), " ")
+		standard[name] = number
+	}
+	for _, g := range usedGlyphs {
+		got, want := fmt.Sprintf("%U", g.codepoint), standard[g.name]
+		if want == "" {
+			t.Errorf("%s is no sign of the standard", g.name)
+		} else if got != want {
+			t.Errorf("%s is %s, want %s", g.name, got, want)
 		}
 	}
 }

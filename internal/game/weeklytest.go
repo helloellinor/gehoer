@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/quiz"
 )
 
 // Vekeprøve: once a week the first gjentaking begins with a test, like an
@@ -79,8 +80,8 @@ func (g *Game) startWeeklyTest() {
 // askWeeklyTest asks the test's next interval, upward.
 func (g *Game) askWeeklyTest() {
 	t := &g.weeklyTest
-	g.kind, g.style = drill.KindInterval, drill.StyleUp
-	g.reviewBass, g.reviewCircle = false, false
+	g.setKind(quiz.Asked{Kind: drill.KindInterval})
+	g.style, g.reviewBass = drill.StyleUp, false
 	g.Screen = commons.ScreenExercise
 	choices := append([]int(nil), t.shapes...)
 	sort.Ints(choices)

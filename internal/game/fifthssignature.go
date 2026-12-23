@@ -22,36 +22,23 @@ import (
 // circle is seen as a sign more or less. In a lesson that is read
 // (Program.Signs) the new key's signature is the question.
 
-// signs reports whether the lesson running is one of the circle's
-// that are read (Program.Signs).
-func (g *Game) signs() bool {
-	return g.circle() && g.program >= 0 &&
-		g.Programs[g.program].Signs[g.lessonNo]
-}
+// signatureRead reports whether the new key's signature is the question,
+// read before anything is heard (Program.Signs).
+func (g *Game) signatureRead() bool { return g.traits.SignatureRead }
 
 // drawSignature writes the signature of the circle's key now, from x.
 func (g *Game) drawSignature(buf *notation.CommandBuffer,
 	x, staffY float32, ink rl.Color) {
 	place := g.circleHome()
-	if g.answered || g.signs() {
+	if g.answered || g.signatureRead() {
 		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
 	}
-	g.drawSigns(buf, x, staffY, gamut.Signs(place), g.bass(), ink)
-}
-
-// drawSigns writes a signature of n signs from x: sharps over
-// nought, flats under; bass is the F clef.
-func (g *Game) drawSigns(buf *notation.CommandBuffer, x, staffY float32,
-	n int, bass bool, ink rl.Color) {
-	sign, at := "sharp", gamut.SharpPos[:]
-	if n < 0 {
-		n, sign, at = -n, "flat", gamut.FlatPos[:]
-	}
 	down := 0
-	if bass {
+	if g.bass() {
 		down = 2 // the F clef: every sign a line lower
 	}
-	g.Engraver.Signature(buf, sign, at[:n], down, x, staffY, ink)
+	sign, at := gamut.KeySignature(gamut.Signs(place))
+	g.Engraver.Signature(buf, sign, at, down, x, staffY, ink)
 }
 
 // PreviewCircleList opens the circle's lesson list.

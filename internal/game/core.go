@@ -22,10 +22,11 @@ type core struct {
 }
 
 // wire gives the pages the state they share. Every Game needs it once.
-// The rhythm page (internal/rhythm), the menu pages (internal/menus)
-// and the score board (internal/scoreboard) get the shared state, and
-// three of them what they ask of the game round them (menuFrame,
-// menupages.go).
+// The exercises with a page of their own (internal/rhythm, ladder and
+// signature), the menu pages (internal/menus) and the score board
+// (internal/scoreboard) get the shared state, and some of them what they
+// ask of the game round them (menuFrame, menupages.go; pageFrame,
+// ownpages.go).
 func (g *Game) wire() *Game {
 	g.Cutout = cutout
 	g.statsPage.State = &g.State
@@ -41,6 +42,10 @@ func (g *Game) wire() *Game {
 	g.homePage.Lives = maxLives
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
+	g.ladderPage.State = &g.State
+	g.ladderPage.Frame = pageFrame{g}
+	g.signaturePage.State = &g.State
+	g.signaturePage.Frame = pageFrame{g}
 	g.board.State = &g.State
 	g.board.Frame = menuFrame{&g.core}
 	return g
@@ -55,11 +60,9 @@ func (g *core) rhythmAt(p int) bool {
 	return g.Programs[p].Kind == drill.KindRhythm
 }
 
-// silent reports whether the open program is read in silence: the notes
-// are shown and nothing sounds until the answer (intervallbestemmelse).
-func (g *Game) silent() bool {
-	return g.program >= 0 && g.Programs[g.program].Silent
-}
+// silent reports whether the notes are read in silence: they are shown and
+// nothing sounds until the answer (intervallbestemmelse).
+func (g *Game) silent() bool { return g.traits.Silent }
 
 // shown reports whether the notes may be written before the answer: the
 // read (augmented/diminished) lessons, and the silent programs.
