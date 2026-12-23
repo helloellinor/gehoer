@@ -97,6 +97,25 @@ jobs:
     - name: Texts in step with the code
       run: go run ./cmd/texts -check
 
+    - name: Trial of the profile
+      env:
+        CI: ""
+        LIBGL_ALWAYS_SOFTWARE: 1
+        PREVIEW_FRAMES: 1
+        PREVIEW_PROFILE: build/frames.pprof
+      run: |
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        mkdir -p build
+        xvfb-run -a -s "-screen 0 1280x1024x24" \
+          go run ./cmd/preview build/preview mac | grep '^frame '
+        go tool pprof -sample_index=alloc_objects -top \
+          build/frames.pprof | head -12
+        go tool pprof -top build/frames.pprof.cpu | head -12
+        go run ./cmd/icon 2>&1 | grep usage
+        go run ./cmd/webpage t < web/index.html | grep -c 'v=t'
+        go run ./cmd/webpage -teacher t < web/index.html | wc -c
+        go run ./cmd/webpage t < go.mod 2>&1 | grep 'must be once'
+
   # the game's library for Android (arm64) and the app's Java, with the
   # flags of scripts/package-android.sh. Compiled only: no APK, no
   # signing, nothing kept.
