@@ -569,6 +569,48 @@ row 9  605.72 376.87 540.40 44.00
 row 10  605.72 432.31 540.40 44.00
 row 11  605.72 487.75 540.40 44.00
 row 12  605.72 543.18 540.40 44.00
+-- status row, a lesson of 10 --
+esc  53.88 98.63 90.00 40.32
+widths  60.66 78.83 84.50
+begins  855.53
+-- status row, a lesson of 5, one answered --
+widths  45.83 93.66 84.50
+-- status row, a lesson without an end --
+widths  78.83 84.50
+begins  949.49
+-- status row, free practice --
+widths  28.00 119.82 78.83 84.50
+begins  735.07
+pencil  727.07 46.25 44.00 44.00
+-- status row, free practice, many answered --
+widths  28.00 164.32 78.83 84.50
+begins  690.58
+pencil  682.58 46.25 44.00 44.00
+-- status row, free practice, editing --
+widths  28.00 119.82 78.83 84.50
+begins  735.07
+pencil  727.07 46.25 44.00 44.00
+-- status row, review --
+widths  45.83 93.66 84.50
+begins  855.53
+pencil  0.00 0.00 0.00 0.00
+-- status row, weekly test --
+widths  60.66 78.83 84.50
+-- status row, the game --
+widths  204.68 104.00 123.33 84.50
+begins  529.72
+-- status row, the game, no lives --
+-- status row, the game, the level won --
+-- status row, the game, combo at its best --
+-- status row, no points, no stars --
+widths  60.66 78.83 54.83
+begins  885.20
+-- status row, many points and stars --
+widths  60.66 167.83 114.16
+begins  736.87
+-- status row, points under nothing --
+widths  60.66 78.83 54.83
+begins  885.20
 
 ==== 1440 x 900 ====
 canvas  1280.00 800.00
@@ -1123,6 +1165,48 @@ row 9  645.72 376.87 580.40 44.00
 row 10  645.72 432.31 580.40 44.00
 row 11  645.72 487.75 580.40 44.00
 row 12  645.72 543.18 580.40 44.00
+-- status row, a lesson of 10 --
+esc  53.88 98.63 90.00 40.32
+widths  60.66 78.83 84.50
+begins  935.53
+-- status row, a lesson of 5, one answered --
+widths  45.83 93.66 84.50
+-- status row, a lesson without an end --
+widths  78.83 84.50
+begins  1029.49
+-- status row, free practice --
+widths  28.00 119.82 78.83 84.50
+begins  815.07
+pencil  807.07 46.25 44.00 44.00
+-- status row, free practice, many answered --
+widths  28.00 164.32 78.83 84.50
+begins  770.58
+pencil  762.58 46.25 44.00 44.00
+-- status row, free practice, editing --
+widths  28.00 119.82 78.83 84.50
+begins  815.07
+pencil  807.07 46.25 44.00 44.00
+-- status row, review --
+widths  45.83 93.66 84.50
+begins  935.53
+pencil  0.00 0.00 0.00 0.00
+-- status row, weekly test --
+widths  60.66 78.83 84.50
+-- status row, the game --
+widths  204.68 104.00 123.33 84.50
+begins  609.72
+-- status row, the game, no lives --
+-- status row, the game, the level won --
+-- status row, the game, combo at its best --
+-- status row, no points, no stars --
+widths  60.66 78.83 54.83
+begins  965.20
+-- status row, many points and stars --
+widths  60.66 167.83 114.16
+begins  816.87
+-- status row, points under nothing --
+widths  60.66 78.83 54.83
+begins  965.20
 
 ==== 900 x 800 ====
 canvas  1200.00 800.00
@@ -1686,6 +1770,48 @@ row 9  605.72 376.87 540.40 44.00
 row 10  605.72 432.31 540.40 44.00
 row 11  605.72 487.75 540.40 44.00
 row 12  605.72 543.18 540.40 44.00
+-- status row, a lesson of 10 --
+esc  53.88 98.63 90.00 40.32
+widths  60.66 78.83 84.50
+begins  855.53
+-- status row, a lesson of 5, one answered --
+widths  45.83 93.66 84.50
+-- status row, a lesson without an end --
+widths  78.83 84.50
+begins  949.49
+-- status row, free practice --
+widths  28.00 119.82 78.83 84.50
+begins  735.07
+pencil  727.07 46.25 44.00 44.00
+-- status row, free practice, many answered --
+widths  28.00 164.32 78.83 84.50
+begins  690.58
+pencil  682.58 46.25 44.00 44.00
+-- status row, free practice, editing --
+widths  28.00 119.82 78.83 84.50
+begins  735.07
+pencil  727.07 46.25 44.00 44.00
+-- status row, review --
+widths  45.83 93.66 84.50
+begins  855.53
+pencil  0.00 0.00 0.00 0.00
+-- status row, weekly test --
+widths  60.66 78.83 84.50
+-- status row, the game --
+widths  204.68 104.00 123.33 84.50
+begins  529.72
+-- status row, the game, no lives --
+-- status row, the game, the level won --
+-- status row, the game, combo at its best --
+-- status row, no points, no stars --
+widths  60.66 78.83 54.83
+begins  885.20
+-- status row, many points and stars --
+widths  60.66 167.83 114.16
+begins  736.87
+-- status row, points under nothing --
+widths  60.66 78.83 54.83
+begins  885.20
 
 ==== 2400 x 800 ====
 canvas  2400.00 800.00
@@ -2216,3 +2342,45 @@ row 9  1205.72 376.87 1140.40 44.00
 row 10  1205.72 432.31 1140.40 44.00
 row 11  1205.72 487.75 1140.40 44.00
 row 12  1205.72 543.18 1140.40 44.00
+-- status row, a lesson of 10 --
+esc  53.88 98.63 90.00 40.32
+widths  60.66 78.83 84.50
+begins  2055.53
+-- status row, a lesson of 5, one answered --
+widths  45.83 93.66 84.50
+-- status row, a lesson without an end --
+widths  78.83 84.50
+begins  2149.49
+-- status row, free practice --
+widths  28.00 119.82 78.83 84.50
+begins  1935.07
+pencil  1927.07 46.25 44.00 44.00
+-- status row, free practice, many answered --
+widths  28.00 164.32 78.83 84.50
+begins  1890.58
+pencil  1882.58 46.25 44.00 44.00
+-- status row, free practice, editing --
+widths  28.00 119.82 78.83 84.50
+begins  1935.07
+pencil  1927.07 46.25 44.00 44.00
+-- status row, review --
+widths  45.83 93.66 84.50
+begins  2055.53
+pencil  0.00 0.00 0.00 0.00
+-- status row, weekly test --
+widths  60.66 78.83 84.50
+-- status row, the game --
+widths  204.68 104.00 123.33 84.50
+begins  1729.72
+-- status row, the game, no lives --
+-- status row, the game, the level won --
+-- status row, the game, combo at its best --
+-- status row, no points, no stars --
+widths  60.66 78.83 54.83
+begins  2085.20
+-- status row, many points and stars --
+widths  60.66 167.83 114.16
+begins  1936.87
+-- status row, points under nothing --
+widths  60.66 78.83 54.83
+begins  2085.20

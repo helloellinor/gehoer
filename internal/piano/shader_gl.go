@@ -21,7 +21,7 @@ var (
 	pianoState    int         // 0 not tried, 1 loaded, -1 would not compile
 )
 
-// pianoEye is where the new shader takes the eye's place (uEye);
+// pianoEye is where the shader takes the eye's place (uEye);
 // pianoModeLoc and pianoSizeLoc how the case is drawn (uMode, uSize).
 var pianoEye, pianoModeLoc, pianoSizeLoc int32
 
@@ -29,30 +29,19 @@ var pianoEye, pianoModeLoc, pianoSizeLoc int32
 var pianoWhite rl.Texture2D
 
 // LoadShader builds the piano's shader, once (warm, or the first
-// piano): the one Look asks for, and only that.
+// piano).
 func LoadShader() {
 	if pianoState != 0 {
 		return
 	}
-	es := look.GLES
-	var sh rl.Shader
-	if Look == 1 { // plastic and wood, lit point by point
-		vs, fs := pianoVertNew33, pianoFragNew33
-		if es {
-			vs, fs = pianoVertNewES, pianoFragNewES
-		}
-		sh = rl.LoadShaderFromMemory(vs+pianoVertNew,
-			fs+pianoFragNew)
-		pianoEye = rl.GetShaderLocation(sh, "uEye")
-		pianoModeLoc = rl.GetShaderLocation(sh, "uMode")
-		pianoSizeLoc = rl.GetShaderLocation(sh, "uSize")
-	} else {
-		vs, fs := pianoVert33, pianoFrag33
-		if es {
-			vs, fs = pianoVertES, pianoFragES
-		}
-		sh = rl.LoadShaderFromMemory(vs+pianoVert, fs)
+	vs, fs := pianoVert33, pianoFrag33
+	if look.GLES {
+		vs, fs = pianoVertES, pianoFragES
 	}
+	sh := rl.LoadShaderFromMemory(vs+pianoVert, fs+pianoFrag)
+	pianoEye = rl.GetShaderLocation(sh, "uEye")
+	pianoModeLoc = rl.GetShaderLocation(sh, "uMode")
+	pianoSizeLoc = rl.GetShaderLocation(sh, "uSize")
 	pianoState = -1
 	if sh.ID != 0 && sh.ID != rl.GetShaderIdDefault() {
 		pianoState = 1
@@ -98,22 +87,19 @@ func DrawMesh(n int, depth *[24]float32, cols *[24]rl.Color,
 	rl.SetShaderValueV(sh, pianoLocs[1], v[keyColorsAt:woodAt],
 		rl.ShaderUniformVec4, 24)
 	rl.SetShaderValue(sh, pianoLocs[2], v[woodAt:], rl.ShaderUniformVec4)
-	if Look == 1 {
-		e := Eye
-		rl.SetShaderValue(sh, pianoEye, []float32{e.X, e.Y, e.Z},
-			rl.ShaderUniformVec3)
-		// how the case is drawn, and the kept picture of it
-		rl.SetShaderValue(sh, pianoModeLoc, []float32{Mode},
-			rl.ShaderUniformFloat)
-		rl.SetShaderValue(sh, pianoSizeLoc, Size[:],
-			rl.ShaderUniformVec2)
-		// the material's first picture is texture0 in the shader:
-		// the kept case when it is fetched, else the plain white one,
-		// never the surface being drawn onto
-		pianoMaterial.Maps.Texture = pianoWhite
-		if Mode == 2 {
-			pianoMaterial.Maps.Texture = Bake
-		}
+	e := Eye
+	rl.SetShaderValue(sh, pianoEye, []float32{e.X, e.Y, e.Z},
+		rl.ShaderUniformVec3)
+	// how the case is drawn, and the kept picture of it
+	rl.SetShaderValue(sh, pianoModeLoc, []float32{Mode},
+		rl.ShaderUniformFloat)
+	rl.SetShaderValue(sh, pianoSizeLoc, Size[:], rl.ShaderUniformVec2)
+	// the material's first picture is texture0 in the shader: the kept
+	// case when it is fetched, else the plain white one, never the
+	// surface being drawn onto
+	pianoMaterial.Maps.Texture = pianoWhite
+	if Mode == 2 {
+		pianoMaterial.Maps.Texture = Bake
 	}
 	rl.DrawMesh(*mesh, pianoMaterial, rl.MatrixIdentity())
 	return true

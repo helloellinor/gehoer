@@ -31,7 +31,7 @@ func (g *Game) PreviewGameRight() {
 }
 
 // PreviewCombo opens the game with the combo at ×c: 2 bronze, 3
-// silver, 4 gold.
+// silver, 4 gold, 5 diamond.
 func (g *Game) PreviewCombo(c int) {
 	g.PreviewGame()
 	g.streak = praise.ComboSteps[c-2]
@@ -144,6 +144,18 @@ func (g *Game) PreviewWeeklyTestBoard() {
 		g.answer(c)
 	}
 	g.board.Skip(3)
+}
+
+// PreviewWeeklyTest opens a Vekeprøve with its first question answered.
+func (g *Game) PreviewWeeklyTest() {
+	for s := drill.Min2; s <= drill.Octave; s++ {
+		c := drill.Card{Kind: drill.KindInterval, Shape: s}
+		g.Cards.Introduce(c)
+	}
+	g.Progress.WeeklyTests = nil // due, whatever was taken before
+	g.startReview()
+	g.unlockAt = 0
+	g.answer(g.q.Choice)
 }
 
 // PreviewWeeklyTestAnswers shows that test's answers, «Sjå svara».

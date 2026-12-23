@@ -146,12 +146,14 @@ func NoDayMissed(last string, answer, now time.Time) bool {
 }
 
 // daysBetween counts the days from a to b, both written as the
-// progress writes days; 0 when either cannot be read.
+// progress writes days: below 0 when b is the earlier, 0 when either
+// cannot be read. Dates alone are read as UTC, where every day is 24
+// hours; by the player's clock two of them a year are not.
 func daysBetween(a, b string) int {
 	ta, errA := time.Parse(time.DateOnly, a)
 	tb, errB := time.Parse(time.DateOnly, b)
 	if errA != nil || errB != nil {
 		return 0
 	}
-	return int(tb.Sub(ta).Hours()/24 + 0.5)
+	return int(tb.Sub(ta) / (24 * time.Hour))
 }

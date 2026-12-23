@@ -64,8 +64,7 @@ func (g *Game) drawScoreChip(stars rl.Rectangle, now float64) {
 	noteX, x := g.scoreLayout(r, gr, shown, size*f, note.Flags)
 	material.DrawSugar(noteX, noteMid(cy, gr, note.Flags), gr*beat, note,
 		rl.White)
-	ink := look.Ink
 	// no bar under it for the way to the record (dropped 2026-12-11)
-	g.scoreDigits(shown, x, g.DigitsTop(cy, size*f), size*f, ink,
-		fill != look.KeyFill)
+	g.scoreDigits(shown, x, g.DigitsTop(cy, size*f), size*f,
+		scoreInk(g.comboTier()), fill != look.KeyFill)
 }

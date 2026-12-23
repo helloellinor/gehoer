@@ -12,7 +12,9 @@
 # Lines that begin with # are notes, and ## names where the texts under
 # it come from.
 #
-# The game and the pages take the texts from here when they are built.
+# To put what is rewritten here into the game and the pages, run
+#   go run ./cmd/texts -apply
+# from the project folder.
 
 
 ## blitz.go
@@ -109,20 +111,20 @@ nn Høyr skilnaden
 nb Hør forskjellen
 en Hear the difference
 
-= Sjå resultatet
-nn Sjå utfallet
-nb Se utfallet
-en See the result
+= Hopp over bonus
+nn Hopp over bonus
+nb Hopp over bonus
+en Skip bonus
 
 = Avslutt spelet
 nn Avslutt spelet
 nb Avslutt spillet
 en End game
 
-= Hopp over bonus
-nn Hopp over bonus
-nb Hopp over bonus
-en Skip bonus
+= Sjå resultatet
+nn Sjå utfallet
+nb Se utfallet
+en See the result
 
 = Ingen kort enno
 nn Ingen kort enno
@@ -1625,11 +1627,6 @@ en komma New record!
 nn komma Rekordjakt
 nb komma Rekordjakt
 en komma Record hunt
-
-= komma Fint!
-nn komma Fint!
-nb komma Fint!
-en komma Nice!
 
 = komma Du er elektrisk!
 nn komma Du er elektrisk!

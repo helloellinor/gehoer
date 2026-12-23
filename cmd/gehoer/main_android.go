@@ -20,18 +20,27 @@ static void windowSize(int *w, int *h) {
 #include <stdlib.h>
 
 // insets reads from the phone, in pixels: the radius of the screen's rounded
-// corners, and how far up from the bottom edge a swipe goes home (the
-// mandatory system gesture area), which taps must keep clear of.
-static void insets(int *corner, int *gesture, int *cut) {
+// corners, how far up from the bottom edge a swipe goes home (the mandatory
+// system gesture area), and where the camera hole is (left, top, right,
+// bottom). It returns 0 while the window has nothing to tell yet; what the
+// phone does not have, or is too old to tell, is 0 too.
+static int insets(int *corner, int *gesture, int *cut) {
 	*corner = 0; *gesture = 0; cut[0] = cut[1] = cut[2] = cut[3] = 0;
 	struct android_app *app = GetAndroidApp();
-	if (app == NULL) return;
+	if (app == NULL) return 0;
 	ANativeActivity *a = app->activity;
 	JNIEnv *env;
 	int attached = 0;
 	if ((*a->vm)->GetEnv(a->vm, (void **)&env, JNI_VERSION_1_6) != JNI_OK) {
-		if ((*a->vm)->AttachCurrentThread(a->vm, &env, NULL) != JNI_OK) return;
+		if ((*a->vm)->AttachCurrentThread(a->vm, &env, NULL) != JNI_OK) return 0;
 		attached = 1;
+	}
+	// what is fetched below is let go again by PopLocalFrame: a thread
+	// that stays joined to Java (java, below) would else keep it all
+	if ((*env)->PushLocalFrame(env, 32) != 0) {
+		(*env)->ExceptionClear(env);
+		if (attached) (*a->vm)->DetachCurrentThread(a->vm);
+		return 0;
 	}
 	jobject win = (*env)->CallObjectMethod(env, a->clazz,
 		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, a->clazz), "getWindow", "()Landroid/view/Window;"));
@@ -41,7 +50,18 @@ static void insets(int *corner, int *gesture, int *cut) {
 		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, decor), "getRootWindowInsets", "()Landroid/view/WindowInsets;")) : NULL;
 	if (ins) {
 		jclass ic = (*env)->GetObjectClass(env, ins);
-		jobject rc = (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getRoundedCorner", "(I)Landroid/view/RoundedCorner;"), 3); // bottom left
+		// from Android 12: Android 11, the oldest we take, has no such
+		// method, and to call one that is not there ends the app
+		jobject rc = NULL;
+		jmethodID gc = (*env)->GetMethodID(env, ic,
+			"getRoundedCorner", "(I)Landroid/view/RoundedCorner;");
+		if ((*env)->ExceptionCheck(env)) {
+			(*env)->ExceptionClear(env);
+			gc = NULL;
+		}
+		const int bottomLeft = 3; // as RoundedCorner has it
+		if (gc) rc = (*env)->CallObjectMethod(env, ins, gc,
+			bottomLeft);
 		if (rc) *corner = (*env)->CallIntMethod(env, rc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, rc), "getRadius", "()I"));
 		jclass tc = (*env)->FindClass(env, "android/view/WindowInsets$Type");
 		jint type = tc ? (*env)->CallStaticIntMethod(env, tc, (*env)->GetStaticMethodID(env, tc, "mandatorySystemGestures", "()I")) : 0;
@@ -77,7 +97,10 @@ static void insets(int *corner, int *gesture, int *cut) {
 		}
 	}
 	if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionClear(env); }
+	int read = ins != NULL;
+	(*env)->PopLocalFrame(env, NULL);
 	if (attached) (*a->vm)->DetachCurrentThread(a->vm);
+	return read;
 }
 
 // The calls into GehoerActivity all go the same way: java gives the way
@@ -345,7 +368,6 @@ static int takeTaps(float *x, float *y) {
 import "C"
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -365,24 +387,35 @@ func init() {
 	rl.SetCallbackFunc(main)
 }
 
-// prepare writes the game files to the app's own storage and works from
-// there, since the game reads them as plain files. The window fills the screen.
+// prepare makes the app's own storage ready and ties the game to the
+// phone. The window fills the screen.
 func prepare() (width, height int32, p game.Platform) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
 	english := mayBeEnglish(home) // before the files are written there
-	fs.WalkDir(builtIn, ".", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() {
-			return nil
-		}
-		data, _ := builtIn.ReadFile(path)
-		target := filepath.Join(home, path)
-		os.MkdirAll(filepath.Dir(target), 0o755)
-		os.WriteFile(target, data, 0o644)
-		return nil
-	})
-	os.Chdir(home)
-	// a crash writes its reason to crash.txt; the next start logs it
+	workFrom(home)
+	keepCrashes(home)
+	askPhone(&p, english)
+	return 0, 0, p
+}
+
+// workFrom writes the game's files to home and works from there, since the
+// game reads them as plain files. What went wrong first is logged, and the
+// game starts with what there is.
+func workFrom(home string) {
+	err := writeFiles(builtIn, home)
+	if moved := os.Chdir(home); err == nil {
+		err = moved
+	}
+	if err != nil {
+		rl.TraceLog(rl.LogWarning, "GEHOER: the game's files: %s",
+			err.Error())
+	}
+}
+
+// keepCrashes has a crash write its reason to crash.txt in home, and logs
+// the reason of the last one.
+func keepCrashes(home string) {
 	crash := filepath.Join(home, "crash.txt")
 	if data, err := os.ReadFile(crash); err == nil && len(data) > 0 {
 		rl.TraceLog(rl.LogWarning, "GEHOER CRASH: %s", string(data))
@@ -391,6 +424,11 @@ func prepare() (width, height int32, p game.Platform) {
 	if f, err := os.Create(crash); err == nil {
 		debug.SetCrashOutput(f, debug.CrashOptions{})
 	}
+}
+
+// askPhone sets the hooks that ask the phone, or tell it something.
+// english is whether the game may start in English (mayBeEnglish).
+func askPhone(p *game.Platform, english bool) {
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.isDark() != 0 }
@@ -437,7 +475,6 @@ func prepare() (width, height int32, p game.Platform) {
 		return [4]float32{float32(cut[0]), float32(cut[1]),
 			float32(cut[2]), float32(cut[3])}
 	}
-	return 0, 0, p
 }
 
 var lastW, lastH C.int
@@ -461,6 +498,7 @@ var corner, gesture C.int
 var cut [4]C.int       // the camera hole: left, top, right, bottom, in pixels
 var insetsFor [2]C.int // the window size the insets were read for
 var insetsAt time.Time // when they were read
+var insetsRead bool    // the window had them then; else asked every frame
 
 // readInsets reads the corners, the gesture area and the camera hole again
 // when the window has changed size, and every second besides: turned upside
@@ -478,11 +516,12 @@ var insetsAt time.Time // when they were read
 // GehoerActivity.onConfigurationChanged, or Display.getRotation, raise a
 // flag that this checks, and drop the timer.
 func readInsets() {
-	if insetsFor == [2]C.int{lastW, lastH} && corner > 0 && time.Since(insetsAt) < time.Second {
+	if insetsRead && insetsFor == [2]C.int{lastW, lastH} &&
+		time.Since(insetsAt) < time.Second {
 		return
 	}
 	was := [6]C.int{insetsFor[0], insetsFor[1], corner, gesture, cut[0], cut[1]}
-	C.insets(&corner, &gesture, &cut[0])
+	insetsRead = C.insets(&corner, &gesture, &cut[0]) != 0
 	insetsFor, insetsAt = [2]C.int{lastW, lastH}, time.Now()
 	if was != [6]C.int{lastW, lastH, corner, gesture, cut[0], cut[1]} {
 		rl.TraceLog(rl.LogInfo, "GEHOER: window %dx%d, corner %d, gesture strip %d, camera %d,%d-%d,%d", int(lastW), int(lastH), int(corner), int(gesture), int(cut[0]), int(cut[1]), int(cut[2]), int(cut[3]))

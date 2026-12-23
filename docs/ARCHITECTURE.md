@@ -107,6 +107,8 @@ The screens:
                        what they are made from (where things then
                        stand: internal/layout; the home screen's Mac
                        row: internal/menus)
+    statusrow_mac.go   the Mac's status row beside the title: laid out
+                       once a frame, then drawn
     medals.go          answers counted for the medals as they are
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)

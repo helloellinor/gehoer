@@ -128,10 +128,10 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Sjå resultatet",
-		nn:  "Sjå utfallet",
-		nb:  "Se utfallet",
-		en:  "See the result",
+		key: "Hopp over bonus",
+		nn:  "Hopp over bonus",
+		nb:  "Hopp over bonus",
+		en:  "Skip bonus",
 	},
 
 	{
@@ -142,10 +142,10 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Hopp over bonus",
-		nn:  "Hopp over bonus",
-		nb:  "Hopp over bonus",
-		en:  "Skip bonus",
+		key: "Sjå resultatet",
+		nn:  "Sjå utfallet",
+		nb:  "Se utfallet",
+		en:  "See the result",
 	},
 
 	{
@@ -2185,13 +2185,6 @@ var catalog = []wholeText{
 		nn:  "komma Rekordjakt",
 		nb:  "komma Rekordjakt",
 		en:  "komma Record hunt",
-	},
-
-	{
-		key: "komma Fint!",
-		nn:  "komma Fint!",
-		nb:  "komma Fint!",
-		en:  "komma Nice!",
 	},
 
 	{
