@@ -409,12 +409,9 @@ func (c *checker) livesLost() {
 }
 
 // leftTooLong: a question left too long takes a life and counts as wrong
-// in the run.
-//
-// Pinned, and it may be a fault: unlike a wrong answer it is not saved.
-// The log of answers has no line of it, and its card is not graded, so
-// gjentaking never hears that the interval was too hard. To be decided
-// apart: a change here is to be meant.
+// in the run, and is remembered as a miss: the log has it with nothing
+// chosen, and it grades its card as a wrong answer does. One that stood
+// open while the player was away is not remembered.
 func (c *checker) leftTooLong() {
 	c.spel("left too long", 1, 0)
 	g := c.g
@@ -432,23 +429,47 @@ func (c *checker) leftTooLong() {
 		b.Quick[asked] != 1 || !b.Spacing.Held(asked, 2) {
 		c.wrongf("does not come back sooner: %+v", *b)
 	}
-	if c.answerSaved() {
-		c.wrongf("is saved; until now it was not")
+	if log := c.logged(); strings.Count(log, "\n") != 1 ||
+		!strings.Contains(log, `"chosen":-1,`) ||
+		!strings.Contains(log, `"millis":0,`) {
+		c.wrongf("the log has %q, want one line, nothing chosen", log)
 	}
+	missed := g.Cards.Cards[g.cardOf(asked).ID()]
 
 	c.spel("wrong, to compare", 1, 0)
 	g.unlockAt = 0
 	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
-	if !c.answerSaved() {
+	if c.logged() == "" {
 		c.wrongf("is not saved")
+	}
+	card := g.cardOf(g.lesson.Choices[g.q.Choice])
+	wrong := g.Cards.Cards[card.ID()]
+	if wrong.Reps == 0 || missed.Reps != wrong.Reps ||
+		missed.State != wrong.State || !missed.Due.Equal(wrong.Due) {
+		c.wrongf("the card is %+v, and of one left too long %+v",
+			wrong, missed)
+	}
+
+	c.spel("left too long while away", 1, 0)
+	g.frameAt = c.tr.now
+	c.tr.now = g.deadline() + 60
+	g.Timeline.Clear() // it was heard before the player left
+	g.comeBack()
+	g.timeMovesOn(c.tr.now)
+	if !g.answered || g.blitz.Lives != 2 {
+		c.wrongf("answered %v, %d lives; want a life less", g.answered,
+			g.blitz.Lives)
+	}
+	if c.logged() != "" || len(g.Cards.Cards) > 0 {
+		c.wrongf("is remembered: %q, %d cards", c.logged(),
+			len(g.Cards.Cards))
 	}
 }
 
-// answerSaved reports whether there is a line in the log of answers, or a
-// card.
-func (c *checker) answerSaved() bool {
-	_, err := os.Stat(c.g.Cards.LogPath)
-	return err == nil || len(c.g.Cards.Cards) > 0
+// logged is the log of answers, "" when there is none.
+func (c *checker) logged() string {
+	data, _ := os.ReadFile(c.g.Cards.LogPath)
+	return string(data)
 }
 
 // notTwiceInARow: from four intervals on, none is asked twice in a row;
