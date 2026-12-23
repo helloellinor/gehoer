@@ -386,7 +386,7 @@ func Rows(r rl.Rectangle, scale float32, h int32) (top, rows int32) {
 	if d.Height <= 0 || Whole {
 		return 0, h
 	}
-	// with room round it: pianoDrawn finds the corners in a small picture
+	// with room round it: Drawn finds the corners in a small picture
 	pad := max(8, 0.06*d.Height*scale)
 	top = max(0, int32((d.Y-r.Y)*scale-pad))
 	rows = min(h, int32((d.Y+d.Height-r.Y)*scale+pad)+1) - top
