@@ -18,21 +18,21 @@ import (
 // run.Blitz's (internal/run).
 
 // timeLimit is how long a question may wait for its answer.
-func (g *Game) timeLimit() float64 {
+func (qn *question) timeLimit() float64 {
 	asked := -1 // no interval's clock
-	if g.q.Choice >= 0 && g.q.Choice < len(g.lesson.Choices) {
-		asked = g.lesson.Choices[g.q.Choice]
+	if qn.q.Choice >= 0 && qn.q.Choice < len(qn.lesson.Choices) {
+		asked = qn.lesson.Choices[qn.q.Choice]
 	}
-	return g.blitz.TimeLimit(asked)
+	return qn.blitz.TimeLimit(asked)
 }
 
 // pace is how long the waits between questions are, as a share of their
 // length elsewhere: only the game's grow shorter (run.Blitz.Pace).
-func (g *Game) pace() float64 {
-	if g.mode != modeBlitz {
+func (qn *question) pace() float64 {
+	if qn.mode != modeBlitz {
 		return 1
 	}
-	return g.blitz.Pace()
+	return qn.blitz.Pace()
 }
 
 // startBlitz begins a new run of the game.
@@ -119,9 +119,9 @@ func (g *Game) playNew(sh drill.Shape) {
 }
 
 // blitzWrong takes a life.
-func (g *Game) blitzWrong(now float64) {
-	g.blitz.Wrong(now)
-	if g.blitz.Lives <= 0 {
+func (qn *question) blitzWrong(now float64) {
+	qn.blitz.Wrong(now)
+	if qn.blitz.Lives <= 0 {
 		buzz(hapticHeavy)
 	}
 }
@@ -142,7 +142,7 @@ func (g *Game) timeOut(now float64) {
 	// on the last life too, before the end board: the right one once
 	// more, after «Kjapp deg!», named as it plays, a word to a tone
 	at := now + max(0.4, g.Voice.Ahead()+0.1)
-	g.queueQuestion(at)
+	g.queueQuestion(g.host(), at)
 	g.Voice.CancelTimed()
 	g.nameAsPlayed(g.shapeOf(g.q.Choice).Name, g.q.Tones, at, look.Right,
 		false)
@@ -167,9 +167,9 @@ func (g *Game) blitzNext() {
 }
 
 // deadline is when the current question runs out; 0 when it cannot.
-func (g *Game) deadline() float64 {
-	if g.mode != modeBlitz || g.answered {
+func (qn *question) deadline() float64 {
+	if qn.mode != modeBlitz || qn.answered {
 		return 0
 	}
-	return g.unlockAt + g.timeLimit()
+	return qn.unlockAt + qn.timeLimit()
 }

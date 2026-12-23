@@ -30,7 +30,7 @@ func (f pageFrame) StaffRoom(area rl.Rectangle) rl.Rectangle {
 // startStep opens lesson n of program p, the tone ladder
 // (internal/ladder).
 func (g *Game) startStep(p, n int) {
-	g.program, g.lessonNo = p, n
+	g.openLesson(p, n)
 	g.setKind(quiz.Asked{Kind: drill.KindInterval})
 	g.ladderPage.Start(n)
 }
@@ -49,7 +49,7 @@ func (g *Game) drawStep() { g.ladderPage.Draw() }
 // startKeySig opens lesson n of program p, faste forteikn
 // (internal/signature).
 func (g *Game) startKeySig(p, n int) {
-	g.program, g.lessonNo = p, n
+	g.openLesson(p, n)
 	g.setKind(quiz.Asked{Kind: drill.KindScale})
 	g.signaturePage.Start(n)
 }

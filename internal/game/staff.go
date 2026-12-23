@@ -44,13 +44,13 @@ func (g *Game) staffNow() staff.View {
 
 // wrongTones are the tones of the answer given, once it is known to be
 // wrong; nil otherwise.
-func (g *Game) wrongTones() []gamut.Tone {
-	if !g.revealed() || g.chosen < 0 || g.chosen == g.q.Choice ||
-		g.chosen >= len(g.lesson.Choices) {
+func (qn *question) wrongTones() []gamut.Tone {
+	if !qn.revealed() || qn.chosen < 0 || qn.chosen == qn.q.Choice ||
+		qn.chosen >= len(qn.lesson.Choices) {
 		// the last: an answer left from a lesson with more choices
 		return nil
 	}
-	return g.shapeTones(g.chosen)
+	return qn.shapeTones(qn.chosen)
 }
 
 // staffWidth is the length of the staff: room for the clef and the notes.

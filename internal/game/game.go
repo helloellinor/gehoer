@@ -17,7 +17,6 @@ import (
 	"gehoer/internal/notation"
 	"gehoer/internal/quiz"
 	"gehoer/internal/rhythm"
-	"gehoer/internal/run"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/signature"
 	"gehoer/internal/sound"
@@ -82,40 +81,17 @@ type Game struct {
 	// the loading picture, until it has faded from over the game
 	intro *splash.Screen
 
-	layouts         // where the parts of the exercises stand
-	exerciseSetup   // what runs: mode, lesson, kind
-	answerPad       // the answer buttons and the keys typed into them
-	currentQuestion // the question asked now, and its answer
-	playing         // the comparison played, and what is lit with it
-	tally           // the run's count: asked, right, streak
-	listening       // the listen mode: shapes played, no questions
-	modeRuns        // the game with lives, and Vekeprøve
-	rewards         // the bonus round, and the score's motion
+	layouts   // where the parts of the exercises stand
+	question  // what runs, what is asked now, and the answer (question.go)
+	answerPad // the answer buttons and the keys typed into them
+	playing   // the comparison played, and what is lit with it
+	tally     // the run's count: asked, right, streak
+	listening // the listen mode: shapes played, no questions
+	rewards   // the score's motion
 
 	band staff.Band // over the staff's hidden notes, as it slides
 
 	piano piano3D // the keys, and what lights them (pianohands.go)
-}
-
-// exerciseSetup is what the exercise is set to run: chosen on a menu
-// page or the home screen (lesson.go), and read by nearly every part
-// of the exercise to know what to ask, play and draw.
-type exerciseSetup struct {
-	mode mode // what kind of exercise runs
-
-	lesson drill.Lesson
-	style  drill.Style
-
-	// the kind of question asked, set by setKind alone: which it is, what
-	// it does itself (asks, internal/quiz), and what is so for it (its
-	// traits). kinds is where the kinds themselves lie
-	kind   drill.Kind
-	asks   quiz.Kind
-	traits quiz.Traits
-	kinds  quiz.Set
-
-	// enabled: per choice; only free practice can switch choices off
-	enabled []bool
 }
 
 // answerPad is the row of answer buttons and what is typed into it:
@@ -132,22 +108,6 @@ type answerPad struct {
 	// minorPending: V is pressed, so the next digit means the minor
 	// interval
 	minorPending bool
-}
-
-// currentQuestion is the question asked now: what it is, when it was
-// asked, and the answer given. question.go fills it, answer.go judges
-// it, and the drawing and playback read it.
-type currentQuestion struct {
-	q        quiz.Question
-	answered bool
-	chosen   int
-
-	askedAt  float64 // when the current question started
-	heardAt  float64 // when its last tone started: the thinking begins
-	unlockAt float64 // answers are refused until the tones have sounded
-	replays  int     // times the current question was played again
-
-	reviewBass bool // the card asked in gjentaking is in the bass clef
 }
 
 // playing is what the exercise screen keeps of what it plays, beside the
@@ -186,19 +146,9 @@ type listening struct {
 // waiting reports whether a next shape is still to come.
 func (l *listening) waiting(now float64) bool { return l.listenAt > now }
 
-// modeRuns is the state of the two modes with a run of their own:
-// the game with lives (blitz.go) and Vekeprøve (weeklytest.go). What each
-// goes by is in internal/run.
-type modeRuns struct {
-	blitz      run.Blitz      // the endless game with lives
-	weeklyTest run.WeeklyTest // Vekeprøve, while it is taken
-}
-
-// rewards is what answers earn beyond the count: the bonus round
-// (bonus.go), and the score and the combo (juice.go). What flies and
-// flashes for them is on the stage (core).
+// rewards is what answers earn beyond the count: the score and the combo
+// (juice.go). What flies and flashes for them is on the stage (core).
 type rewards struct {
-	bonus bonus
 	juice juice // the run's score and combo
 	// how many times ×3 has been praised since the game was opened: its
 	// two words take turns (praise.Moment.TripleWord). Not of the run:

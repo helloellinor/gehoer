@@ -287,11 +287,11 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 // is read, notes or a key signature, has not sounded before it is
 // answered, so there is nothing to play again. And Vekeprøve lets a
 // question sound three times, no more.
-func (g *Game) mayReplay() bool {
-	if !g.answered && (g.silent() || g.signatureRead()) {
+func (qn *question) mayReplay() bool {
+	if !qn.answered && (qn.silent() || qn.signatureRead()) {
 		return false
 	}
-	return g.weeklyTestReplay()
+	return qn.weeklyTestReplay()
 }
 
 // replayQuestion plays the question again, if it may (mayReplay). Before

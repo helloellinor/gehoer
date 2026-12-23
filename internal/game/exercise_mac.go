@@ -7,7 +7,6 @@ import (
 	"gehoer/internal/chips"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
@@ -98,9 +97,6 @@ func (g *Game) lessonTitle() string {
 	return fmt.Sprintf("%s %d: %s", g.Programs[g.program].Title,
 		g.lessonNo+1, g.lesson.Title)
 }
-
-// styleLabel names the mode button; a press goes on to the next.
-func (g *Game) styleLabel() string { return drill.StyleNames[g.style] }
 
 // titlePlace is where the title is written, and how large: up in the
 // corner, stepping down until it ends short of the status at the right.
