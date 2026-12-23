@@ -29,9 +29,9 @@ const (
 
 // cue is a stroke of the bar to sound, in one hand's sound.
 type cue struct {
-	at   float64
-	hand int
-	sent bool
+	at      float64
+	hand    int
+	sounded bool
 }
 
 // round is the rhythm exercise as it runs.
@@ -220,12 +220,11 @@ func (r *round) nextBarLine(lead float64) float64 {
 }
 
 // nextCleanBeat is the first beat of the running click that is still
-// clean to begin on (its sound not yet handed over), made a bar line:
-// the beats are counted from it from now on, so no count-in waits for
-// the old bar to end (Sak 173).
+// clean to begin on (its click not yet sounded), made a bar line: the
+// beats are counted from it from now on, so no count-in waits for the
+// old bar to end (Sak 173).
 func (r *round) nextCleanBeat() float64 {
-	n := math.Ceil((look.Seconds() + sound.Ahead + 0.05 - r.origin) /
-		r.beat)
+	n := math.Ceil((look.Seconds() + 0.05 - r.origin) / r.beat)
 	n = max(n, 0)
 	r.origin += n * r.beat
 	r.clicks -= int(n) // the same clicks, counted from the new origin
@@ -283,7 +282,7 @@ func (p *Page) Resume() {
 	}
 	now, late := look.Seconds(), false
 	for _, c := range r.cues {
-		late = late || !c.sent && c.at < now
+		late = late || !c.sounded && c.at < now
 	}
 	_, struck := r.firstTap()
 	switch {
@@ -467,16 +466,15 @@ func (p *Page) Update() (next, right bool) {
 	return false, false
 }
 
-// soundCues sounds the strokes of the bar whose moment has come. Each is
-// handed over a little before it (sound.Ahead).
+// soundCues sounds the strokes of the bar whose moment has come.
 func (r *round) soundCues(now float64) {
 	for i := range r.cues {
 		c := &r.cues[i]
-		if c.sent || now < c.at-sound.Ahead {
+		if c.sounded || now < c.at {
 			continue
 		}
-		c.sent = true
-		handClap(c.hand).PlayIn(max(c.at-now, 0))
+		c.sounded = true
+		handClap(c.hand).Play()
 	}
 }
 
@@ -580,14 +578,14 @@ func (p *Page) nextPressed() bool {
 // first beat of a bar: the bar line, where the click is heavier.
 func opensBar(n int) bool { return n%drill.RhythmBeats == 0 }
 
-// clickRhythm hands the beat's clicks to the sound, each a little
-// before its moment: one every beat, as long as the screen is open,
-// the first of each bar heavier, so the bar line pulls.
+// clickRhythm sounds the beat's clicks, each at its moment: one every
+// beat, as long as the screen is open, the first of each bar heavier, so
+// the bar line pulls.
 func (p *Page) clickRhythm(now float64) {
 	r := &p.round
 	for {
 		at := r.origin + float64(r.clicks)*r.beat
-		if now < at-sound.Ahead {
+		if now < at {
 			return
 		}
 		clip := p.Beat
@@ -596,7 +594,7 @@ func (p *Page) clickRhythm(now float64) {
 		}
 		// a click whose moment is long gone (the app slept): left out
 		if clip != nil && at > now-0.05 {
-			clip.PlayIn(max(at-now, 0))
+			clip.Play()
 		}
 		r.clicks++
 	}

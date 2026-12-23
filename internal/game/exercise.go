@@ -5,7 +5,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
-	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -42,8 +41,8 @@ func (g *Game) skipOn() {
 	g.next()
 }
 
-// soundSchedule hands the queued tones to the sound as their time
-// comes, and lights their keys. Every screen that queues tones calls
+// soundSchedule plays the queued tones as their time comes, and lights
+// their keys. Every screen that queues tones calls
 // it once a frame: the exercise, and Vekeprøve's answers page.
 func (g *Game) soundSchedule() {
 	now := look.Seconds()
@@ -55,23 +54,17 @@ func (g *Game) soundSchedule() {
 	}
 	rest := g.Timeline.Events[:0]
 	for _, ev := range g.Timeline.Events {
-		// handed to the sound a little ahead, to start on its own clock
-		// at its moment (sound.Ahead); the key lights at the moment
-		// itself
-		if !ev.Sent && now >= ev.At-sound.Ahead {
-			g.Player.PlayIn(ev.Midi, ev.At-now)
-			ev.Sent = true
-		}
-		if now >= ev.At {
-			if g.ghostPlays() || ev.Show {
-				down := g.toneDown(ev.At, last)
-				if ev.Show {
-					down = g.heldOver(ev, down)
-				}
-				g.light(ev, down)
-			}
-		} else {
+		if now < ev.At {
 			rest = append(rest, ev)
+			continue
+		}
+		g.Player.Play(ev.Midi)
+		if g.ghostPlays() || ev.Show {
+			down := g.toneDown(ev.At, last)
+			if ev.Show {
+				down = g.heldOver(ev, down)
+			}
+			g.light(ev, down)
 		}
 	}
 	g.Timeline.Events = rest

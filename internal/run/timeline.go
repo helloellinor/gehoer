@@ -13,7 +13,6 @@ import "slices"
 type Event struct {
 	At   float64 // when it sounds, on the clock of look.Seconds
 	Midi int
-	Sent bool // handed to the sound already, to start at its moment
 	// Show: the ghost plays it on the keys also before the answer, as it
 	// gives nothing away (a cadence)
 	Show bool
@@ -53,7 +52,7 @@ func (t *Timeline) End(from float64) float64 {
 // Played each frame none is, but when the player has been away.
 func (t *Timeline) Overdue(now float64) bool {
 	for _, e := range t.Events {
-		if !e.Sent && e.At < now {
+		if e.At < now {
 			return true
 		}
 	}

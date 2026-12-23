@@ -71,14 +71,14 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.435 file=tritonus
+voice at=4.440 file=tritonus
 say at=4.750 text="Tritonus."
 say at=6.300 text="Rein kvint."
-voice at=6.295 file=rein
-voice at=6.782 file=kvint
+voice at=6.300 file=rein
+voice at=6.790 file=kvint
 say at=7.850 text="Tritonus."
-voice at=7.855 file=fall2-tritonus
-voice at=9.399 file=ikkje-sant
+voice at=7.860 file=fall2-tritonus
+voice at=9.400 file=ikkje-sant
 say at=9.400 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":6,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
@@ -133,14 +133,14 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.435 file=tritonus
+voice at=4.440 file=tritonus
 say at=4.750 text="Tritonus."
 say at=6.300 text="Rein kvint."
-voice at=6.295 file=rein
-voice at=6.779 file=kvint
+voice at=6.300 file=rein
+voice at=6.780 file=kvint
 say at=7.850 text="Tritonus."
-voice at=7.855 file=fall2-tritonus
-voice at=9.399 file=ikkje-sant
+voice at=7.860 file=fall2-tritonus
+voice at=9.400 file=ikkje-sant
 say at=9.400 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":6,"style":1,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
@@ -195,13 +195,13 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=rein-kvart
+voice at=4.750 file=rein-kvart
 say at=4.750 text="Rein kvart."
-voice at=7.473 file=tritonus
+voice at=7.480 file=tritonus
 say at=7.480 text="Tritonus."
 voice at=10.120 file=rein-kvart
 say at=10.120 text="Rein kvart."
-voice at=12.845 file=ikkje-sant
+voice at=12.850 file=ikkje-sant
 say at=12.850 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":4,"chosen":5,"style":2,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
@@ -288,15 +288,15 @@ voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
 say at=4.750 text="Rein oktav."
-voice at=4.749 file=rein
-voice at=5.309 file=oktav
+voice at=4.750 file=rein
+voice at=5.310 file=oktav
 say at=6.300 text="Vesle sekund."
-voice at=6.299 file=vesle
-voice at=6.745 file=sekund
+voice at=6.300 file=vesle
+voice at=6.750 file=sekund
 say at=7.850 text="Rein oktav."
-voice at=7.849 file=rein
-voice at=8.399 file=fall2-oktav
-voice at=9.399 file=ikkje-sant
+voice at=7.850 file=rein
+voice at=8.400 file=fall2-oktav
+voice at=9.400 file=ikkje-sant
 say at=9.400 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":0,"style":0,"root":21,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[48,60]}
@@ -349,16 +349,16 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.559 file=stor
+voice at=4.560 file=stor
 say at=4.750 text="Stor septim."
-voice at=5.202 file=septim
+voice at=5.210 file=septim
 say at=6.300 text="Rein oktav."
-voice at=6.299 file=rein
-voice at=6.849 file=oktav
-voice at=7.659 file=stor
+voice at=6.300 file=rein
+voice at=6.850 file=oktav
+voice at=7.660 file=stor
 say at=7.850 text="Stor septim."
-voice at=8.402 file=fall2-septim
-voice at=9.399 file=ikkje-sant
+voice at=8.410 file=fall2-septim
+voice at=9.400 file=ikkje-sant
 say at=9.400 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":10,"chosen":11,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,80]}
@@ -404,13 +404,13 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=moll
+voice at=4.750 file=moll
 say at=4.750 text="Moll."
-voice at=7.264 file=dur
+voice at=7.270 file=dur
 say at=7.270 text="Dur."
-voice at=9.780 file=moll
+voice at=9.790 file=moll
 say at=9.790 text="Moll."
-voice at=12.296 file=ikkje-sant
+voice at=12.300 file=ikkje-sant
 say at=12.300 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":0,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,65,69]}
@@ -458,13 +458,13 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=moll
+voice at=4.750 file=moll
 say at=4.750 text="Moll."
-voice at=7.264 file=forminska
+voice at=7.270 file=forminska
 say at=7.270 text="Forminska."
-voice at=10.042 file=moll
+voice at=10.050 file=moll
 say at=10.050 text="Moll."
-voice at=12.558 file=ikkje-sant
+voice at=12.560 file=ikkje-sant
 say at=12.560 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":2,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,74]}
@@ -513,13 +513,13 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=forstorra
+voice at=4.750 file=forstorra
 say at=4.750 text="Forstørra."
-voice at=7.317 file=dur
+voice at=7.320 file=dur
 say at=7.320 text="Dur."
-voice at=9.833 file=forstorra
+voice at=9.840 file=forstorra
 say at=9.840 text="Forstørra."
-voice at=12.401 file=ikkje-sant
+voice at=12.410 file=ikkje-sant
 say at=12.410 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":0,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
@@ -592,13 +592,13 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=melodisk-moll
+voice at=4.750 file=melodisk-moll
 say at=4.750 text="Melodisk moll."
-voice at=7.849 file=dur
+voice at=7.850 file=dur
 say at=7.850 text="Dur."
-voice at=10.949 file=melodisk-moll
+voice at=10.950 file=melodisk-moll
 say at=10.950 text="Melodisk moll."
-voice at=14.049 file=ikkje-sant
+voice at=14.050 file=ikkje-sant
 say at=14.050 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":3,"chosen":0,"style":0,"root":28,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[60,62,63,65,67,69,71,72]}
@@ -670,13 +670,13 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=mollpentaton
+voice at=4.750 file=mollpentaton
 say at=4.750 text="Mollpentaton."
-voice at=7.369 file=dur
+voice at=7.370 file=dur
 say at=7.370 text="Dur."
-voice at=10.469 file=mollpentaton
+voice at=10.470 file=mollpentaton
 say at=10.470 text="Mollpentaton."
-voice at=13.089 file=ikkje-sant
+voice at=13.090 file=ikkje-sant
 say at=13.090 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":10,"chosen":0,"style":1,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,72,74,77,79]}
@@ -735,11 +735,11 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=f
+voice at=4.750 file=f
 say at=4.750 text="F."
-voice at=5.749 file=e
+voice at=5.750 file=e
 say at=5.750 text="E."
-voice at=6.249 file=f
+voice at=6.250 file=f
 say at=6.250 text="F."
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":6,"chosen":0,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,64]}
@@ -810,21 +810,21 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=a
+voice at=4.750 file=a
 say at=4.750 text="A."
-voice at=5.249 file=h
+voice at=5.250 file=h
 say at=5.250 text="H."
-voice at=5.749 file=ciss
+voice at=5.750 file=ciss
 say at=5.750 text="Ciss."
-voice at=6.249 file=d
+voice at=6.250 file=d
 say at=6.250 text="D."
-voice at=7.249 file=g
+voice at=7.250 file=g
 say at=7.250 text="G."
-voice at=7.749 file=fiss
+voice at=7.750 file=fiss
 say at=7.750 text="Fiss."
-voice at=8.249 file=e
+voice at=8.250 file=e
 say at=8.250 text="E."
-voice at=8.749 file=d
+voice at=8.750 file=d
 say at=8.750 text="D."
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":3,"chosen":4,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
@@ -894,19 +894,19 @@ say at=0.000 text="Feil!"
 voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
-voice at=4.749 file=ciss
+voice at=4.750 file=ciss
 say at=4.750 text="Ciss."
-voice at=5.249 file=diss
+voice at=5.250 file=diss
 say at=5.250 text="Diss."
-voice at=5.749 file=e
+voice at=5.750 file=e
 say at=5.750 text="E."
-voice at=6.749 file=h
+voice at=6.750 file=h
 say at=6.750 text="H."
-voice at=7.249 file=ciss
+voice at=7.250 file=ciss
 say at=7.250 text="Ciss."
-voice at=7.749 file=diss
+voice at=7.750 file=diss
 say at=7.750 text="Diss."
-voice at=8.249 file=e
+voice at=8.250 file=e
 say at=8.250 text="E."
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":5,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,71]}
@@ -1117,15 +1117,15 @@ voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
 say at=4.750 text="Rein kvint."
-voice at=4.752 file=rein
-voice at=5.229 file=kvint
+voice at=4.760 file=rein
+voice at=5.230 file=kvint
 say at=6.300 text="Rein oktav."
-voice at=6.302 file=rein
-voice at=6.852 file=oktav
+voice at=6.310 file=rein
+voice at=6.860 file=oktav
 say at=7.850 text="Rein kvint."
-voice at=7.852 file=rein
-voice at=8.399 file=fall2-kvint
-voice at=9.399 file=ikkje-sant
+voice at=7.860 file=rein
+voice at=8.400 file=fall2-kvint
+voice at=9.400 file=ikkje-sant
 say at=9.400 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":11,"style":0,"root":17,"millis":2500,"replays":0,"source":"repetisjon","device":"(this build's)","midi":[41,48]}
@@ -1169,15 +1169,15 @@ voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
 say at=4.750 text="Rein oktav."
-voice at=4.749 file=rein
-voice at=5.299 file=oktav
+voice at=4.750 file=rein
+voice at=5.300 file=oktav
 say at=6.300 text="Rein kvint."
-voice at=6.299 file=rein
-voice at=6.775 file=kvint
+voice at=6.300 file=rein
+voice at=6.780 file=kvint
 say at=7.850 text="Rein oktav."
-voice at=7.849 file=rein
-voice at=8.389 file=fall2-oktav
-voice at=9.399 file=ikkje-sant
+voice at=7.850 file=rein
+voice at=8.390 file=fall2-oktav
+voice at=9.400 file=ikkje-sant
 say at=9.400 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":6,"style":0,"root":33,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[69,81]}
@@ -1226,15 +1226,15 @@ voice at=0.000 file=feil
 say at=1.910 text="Høyr skilnaden."
 voice at=1.910 file=hoyr-skilnaden
 say at=4.750 text="Vesle ters."
-voice at=4.752 file=vesle
-voice at=5.272 file=ters
-voice at=6.112 file=stor
+voice at=4.760 file=vesle
+voice at=5.280 file=ters
+voice at=6.120 file=stor
 say at=6.300 text="Stor ters."
-voice at=6.825 file=ters
+voice at=6.830 file=ters
 say at=7.850 text="Vesle ters."
-voice at=7.852 file=vesle
-voice at=8.392 file=fall2-ters
-voice at=9.399 file=ikkje-sant
+voice at=7.860 file=vesle
+voice at=8.400 file=fall2-ters
+voice at=9.400 file=ikkje-sant
 say at=9.400 text="Ikkje sant?"
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":3,"style":1,"root":24,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[53,56]}
@@ -1289,8 +1289,8 @@ clip at=0.000 name=knock
 say at=0.000 text="Kjapp deg!"
 voice at=0.000 file=kjapp-deg
 say at=2.040 text="Rein oktav."
-voice at=2.035 file=rein
-voice at=2.595 file=oktav
+voice at=2.040 file=rein
+voice at=2.600 file=oktav
 next at=when asked for
 record none
 

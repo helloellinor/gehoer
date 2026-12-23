@@ -1,9 +1,7 @@
 package game
 
 import (
-	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
-	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 
@@ -94,35 +92,4 @@ func (g *Game) wayNow(now float64) []wayShown {
 			alpha: float32(a), glow: float32(glow)})
 	}
 	return shown
-}
-
-// PreviewDegree opens the last degree lesson (the key moving), asked and
-// not yet answered; answered, a wrong answer. Kvintsirkel, which is of
-// the same kind, has its own (PreviewCircle).
-func (g *Game) PreviewDegree(answered bool) {
-	for p, prog := range g.Programs {
-		if prog.Kind == drill.KindDegree && !prog.Circle {
-			g.startLesson(p, len(prog.Lessons)-1)
-			break
-		}
-	}
-	g.unlockAt = 0
-	if answered {
-		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
-	}
-}
-
-// PreviewDegreeWay answers the degree lesson right and shows the way home
-// at its second tone.
-func (g *Game) PreviewDegreeWay() {
-	g.PreviewDegree(false)
-	g.askOn(3, -1) // the 4: three steps down to the 1
-	g.unlockAt = 0
-	g.answer(g.q.Choice)
-	if len(g.q.Way) > 1 {
-		d := look.Seconds() - g.q.Way[1].At - 0.05
-		for i := range g.q.Way {
-			g.q.Way[i].At += d
-		}
-	}
 }

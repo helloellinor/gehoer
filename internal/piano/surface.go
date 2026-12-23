@@ -53,9 +53,8 @@ type Frame struct {
 	Lift   [24]bool
 	Colors [24]rl.Color // the colour of each key's top
 	// Name is the answer's name, pressed into the keys in Right;
-	// "" for none. In is how far it has come in, 0 to 1.
+	// "" for none.
 	Name  string
-	In    float32
 	Right [24]bool
 	// Typed is what the player has typed so far of a key's name
 	Typed string
@@ -186,8 +185,7 @@ func viewScale() float32 {
 // garbage for the collector, whose pauses drop frames in the browser.
 func (s *Surface) fingerprint(f *Frame, w, h int32) look.Fingerprint {
 	sig := look.NewFingerprint()
-	sig.Nums(int64(w), int64(h), int64(f.Held),
-		int64(math.Float32bits(f.In)))
+	sig.Nums(int64(w), int64(h), int64(f.Held))
 	sig.Text(f.Name)
 	sig.Text(f.Typed)
 	sig.Col(look.Wood)
