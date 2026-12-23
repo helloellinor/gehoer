@@ -2168,6 +2168,13 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Du treng 80 %.",
+		nn:  "Du treng 80 %.",
+		nb:  "Du trenger 80 %.",
+		en:  "You need 80 %.",
+	},
+
+	{
 		key: "komma Endeleg!",
 		nn:  "komma Endeleg!",
 		nb:  "komma Endelig!",

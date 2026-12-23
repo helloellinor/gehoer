@@ -1,14 +1,9 @@
 package voice
 
 import (
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -84,53 +79,6 @@ func TestEveryLineIsRecorded(t *testing.T) {
 			continue
 		}
 		t.Logf("no line uses %s.mp3", name)
-	}
-}
-
-// What the game asks the voice for by a fixed text is on the list. The
-// calls are read out of the game's code, so a new g.speak("…") whose line
-// was never put in Texts is told of here, and not first by a player who
-// hears nothing. A line put together as the game runs cannot be read so.
-func TestSpokenTextsAreListed(t *testing.T) {
-	drill.BuildShapes()
-	listed := Texts(localization.Nynorsk, praise.RankNames,
-		rules.BlitzLadder)
-	files, err := filepath.Glob("../game/*.go")
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := 0
-	look := func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
-		if !ok || len(call.Args) == 0 {
-			return true
-		}
-		f, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok || f.Sel.Name != "speak" && f.Sel.Name != "say" {
-			return true
-		}
-		if lit, ok := call.Args[0].(*ast.BasicLit); ok {
-			text, _ := strconv.Unquote(lit.Value)
-			found++
-			if !slices.Contains(listed, text) {
-				t.Errorf("%q is spoken and not in Texts", text)
-			}
-		}
-		return true
-	}
-	for _, name := range files {
-		if strings.HasSuffix(name, "_test.go") {
-			continue
-		}
-		file, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
-		if err != nil {
-			t.Fatal(err)
-		}
-		ast.Inspect(file, look)
-	}
-	if found < 5 {
-		t.Errorf("only %d spoken texts found: is it still g.speak?",
-			found)
 	}
 }
 

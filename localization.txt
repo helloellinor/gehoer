@@ -1593,6 +1593,11 @@ nn . Det kler deg.
 nb . Det kler deg.
 en . It suits you.
 
+= Du treng 80 %.
+nn Du treng 80 %.
+nb Du trenger 80 %.
+en You need 80 %.
+
 = komma Endeleg!
 nn komma Endeleg!
 nb komma Endelig!

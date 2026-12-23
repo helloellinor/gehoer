@@ -249,6 +249,9 @@ func Texts(l *localization.Language, ranks []string,
 		"Høyr skilnaden", "Nivå-ord", "Kombo broten", "Ny rekord!",
 		"Stjerne!", "Ein gong til?", "Godt forsøk!",
 		"Leksjonen er greidd.", "Rekordjakt", "Ny dag", "Dagens mål!",
+		// the end boards' (scoreboard.closing); 80 is
+		// drill.PassPercent, held to it by TestNothingIsSilent
+		"Du treng 80 %.", "Ferdig for no.", "Vidare til korta?",
 		// the praise that comes before the name of what was heard, with
 		// a comma
 		"komma Endeleg!",
