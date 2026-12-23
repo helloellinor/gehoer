@@ -82,18 +82,9 @@ func (g *Game) PreviewGameOver() {
 	g.board.at -= 1.6
 }
 
-// PreviewRecord gives the preview a record and some points, for the home card.
-func (g *Game) PreviewRecord() {
-	g.Progress.Scores["spel"], g.Progress.XP = 1240, 1700
-	g.Progress.StreakDays, g.Progress.StreakLast = 6, drill.Today()
-	g.Progress.GoalDay, g.Progress.GoalDone = drill.Today(), 13
-	for _, sh := range []int{drill.Perf5, drill.Octave, drill.Maj3, drill.Perf4,
-		drill.Min3} {
-		// cards for gjentaking
-		g.Cards.Introduce(drill.Card{Kind: drill.KindInterval,
-			Shape: sh})
-	}
-}
+// PreviewRecord gives the preview a record, some points and cards that are
+// due, for the home cards. It opens no page: the game begins on home.
+func (g *Game) PreviewRecord() { g.homePage.Preview() }
 
 // PreviewLesson opens the lesson with the longest title, answered right.
 func (g *Game) PreviewLesson() {

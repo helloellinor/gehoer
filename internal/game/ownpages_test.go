@@ -59,6 +59,7 @@ func makeOwnPages() []string {
 	c := &checker{tr: tr, g: tr.g}
 	c.stepLessons()
 	c.stepAnswers()
+	c.stepAway()
 	c.keySigLessons()
 	c.keySigFirst()
 	c.keySigNames()
@@ -238,6 +239,59 @@ func (c *checker) stepAnswers() {
 		q := p.Question
 		if q.Shown || q.Asked != 1 || q.Right != a.right {
 			c.wrongf("the next begins as %+v", q)
+		}
+	}
+}
+
+// away leaves the game without a frame for a minute, as when the player is
+// in another app, and gives what waits to sound on the first frame back.
+func (c *checker) away() (midis []int, waits []float64) {
+	c.g.frameAt = c.tr.now // the last frame before
+	c.tr.now += 60
+	c.g.comeBack()
+	return c.queued()
+}
+
+// stepAway: a pair broken off is asked again from its start, the same
+// one, and counts nothing. One heard to its end is not, and nor is what
+// sounds after an answer.
+func (c *checker) stepAway() {
+	c.open(stepsID, 0)
+	g, p := c.g, &c.g.ladderPage
+	for _, a := range []struct {
+		name     string
+		answered bool
+		after    float64 // seconds from the pair is queued
+		again    bool
+	}{
+		{"before the first tone", false, 0.1, true},
+		{"between the two", false, 0.3, true},
+		{"when both are heard", false, 1, false},
+		{"answered, between the two", true, 0.3, false},
+	} {
+		c.name = "step, away " + a.name
+		p.Ask()
+		if a.answered {
+			p.Answer(true)
+		}
+		want, _ := c.queued()
+		c.tr.now += a.after
+		g.PumpLater()
+		was := p.Question
+		midis, waits := c.away()
+		if p.Question != was {
+			c.wrongf("%+v, was %+v", p.Question, was)
+		}
+		if !a.again {
+			if len(midis) != 0 {
+				c.wrongf("%v sound, want none", midis)
+			}
+			continue
+		}
+		if !slices.Equal(midis, want) ||
+			!slices.Equal(waits, []float64{0.15, 0.65}) {
+			c.wrongf("%v sound after %v s, want %v", midis, waits,
+				want)
 		}
 	}
 }

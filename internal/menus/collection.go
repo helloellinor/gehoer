@@ -144,6 +144,30 @@ func (p *Collection) medalBall(cx, cy, r float32, level int) {
 	DrawMedal(cx, cy, r, level)
 }
 
+// Preview gives the player some medals of every metal, and lets some be
+// missing, for screenshots. In the bass clef every interval has bronze,
+// so its one medal is won too.
+func (p *Collection) Preview() {
+	medals := map[string]int{}
+	won := map[drill.Kind][]int{
+		drill.KindInterval: {3, 3, 2, 3, 1, 0, 3, 2, 1, 0, 0, 3},
+		drill.KindChord:    {3, 2, 1, 0, 1},
+		drill.KindScale:    {2, 1},
+	}
+	for k, levels := range won {
+		for s, l := range levels {
+			if l > 0 {
+				medals[drill.MedalKey(k, s, false)] = l
+			}
+		}
+	}
+	for s := range drill.HeardOf(drill.KindInterval) {
+		key := drill.MedalKey(drill.KindInterval, s, true)
+		medals[key] = drill.MedalBronze
+	}
+	p.Progress.Medals = medals
+}
+
 // DrawMedal draws a won medal (drill.MedalBronze and up) centred on
 // (cx, cy) with radius r: a sugar ball, a cushion as all the game's
 // things are, in the colour of its metal, as the score box at those
