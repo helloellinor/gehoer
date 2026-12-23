@@ -135,6 +135,14 @@ var lowShots = []shot{
 	}},
 }
 
+// tabletShots are taken last, on the tablet: the pages whose texts have the
+// least room there.
+var tabletShots = []shot{
+	{"statistikk", (*game.Game).PreviewStats},
+	{"leksjonar", (*game.Game).PreviewProgram},
+	{"fri-vel", (*game.Game).PreviewFreeEdit},
+}
+
 // The functions below give a shot whose Preview method takes more than
 // the game: each returns a function that remembers what it was given.
 
