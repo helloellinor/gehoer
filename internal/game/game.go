@@ -5,6 +5,7 @@ package game
 import (
 	"time"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
@@ -20,6 +21,7 @@ import (
 	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
+	"gehoer/internal/stopwatch"
 	"gehoer/internal/threads"
 	"gehoer/internal/voice"
 
@@ -328,7 +330,7 @@ func (g *Game) warmPictures() {
 		material.SugarKey{Colour: look.Right, Filled: true},
 		material.SugarKey{Colour: look.Wrong, Filled: true})
 	// they are worked out side by side, each on a thread of its own
-	// (bakedLater): wait here, under the loading picture, till all are
+	// (bake.Later): wait here, under the loading picture, till all are
 	for ready := false; !ready; {
 		ready = true
 		for _, k := range sugars {
@@ -337,7 +339,7 @@ func (g *Game) warmPictures() {
 			}
 		}
 		if !ready && !threads.Own {
-			look.RunLater() // one thread: they are made here
+			bake.RunLater() // one thread: they are made here
 		} else if !ready {
 			time.Sleep(5 * time.Millisecond)
 		}
@@ -374,7 +376,7 @@ func (g *Game) Run() {
 	loop(g.needsFrames, func() {
 		frameBegins() // the freeze watch (freezewatch.go)
 		FitScreen()
-		look.Part("stickers")
+		stopwatch.Part("stickers")
 		material.StorePuffs() // stickers kept the same, onto textures
 		if g.intro != nil && g.intro.Closed(look.Seconds()) {
 			// the loading picture still covers the game
@@ -384,22 +386,22 @@ func (g *Game) Run() {
 		if g.Screen == commons.ScreenExercise {
 			// the phone may have turned, the window been resized: the
 			// answers are laid out again for the screen as it is now
-			look.Part("piano")
+			stopwatch.Part("piano")
 			g.syncChoiceButtons()
 			g.renderPiano()
 		}
-		look.Part("update")
+		stopwatch.Part("update")
 		g.Update()
 		look.SetBusy(g.sounding()) // for this frame's drawing
-		look.Part("draw")
+		stopwatch.Part("draw")
 		g.Draw()
-		look.PartsDone()
+		stopwatch.PartsDone()
 	})
 }
 
 func (g *Game) syncChoiceButtons() {
 	k := buttonsKey{
-		Canvas:   canvasNow(),
+		Canvas:   g.Canvas(),
 		mode:     g.mode,
 		kind:     g.kind,
 		program:  g.program,

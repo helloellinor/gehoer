@@ -29,7 +29,7 @@ type widestKept struct {
 // macInNow is what the layout depends on, as it is now.
 func (g *Game) macInNow() layout.MacIn {
 	in := layout.MacIn{
-		Canvas:  canvasNow(),
+		Canvas:  g.Canvas(),
 		Choices: len(g.lesson.Choices),
 		Free:    g.mode == modeFree,
 		Circle:  g.circle(),

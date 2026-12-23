@@ -39,6 +39,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
@@ -128,7 +129,7 @@ func run(args []string) error {
 	// the pictures worked out on the way, which the build did not bake:
 	// each is a wait the first time it is shown
 	if os.Getenv("PREVIEW_WAITS") != "" {
-		for _, picture := range look.WorkedOut() {
+		for _, picture := range bake.WorkedOut() {
 			println("computed:", picture)
 		}
 	}
@@ -216,7 +217,7 @@ func holdStill() *camera {
 	look.Pointer = func() rl.Vector2 { return rl.NewVector2(-1, -1) }
 	// a picture not baked is worked out before it is drawn, so no
 	// screen is taken with a button's shade still missing
-	look.WaitForPictures = true
+	bake.WaitForPictures = true
 	return c
 }
 

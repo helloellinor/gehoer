@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 	"gehoer/internal/threads"
 
@@ -263,7 +264,7 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 	}
 	if key.Satin != "" { // metal: worked out by pute
 		t := satinSugar(key)
-		if t.ID != 0 { // 0: still worked out (bakedLater)
+		if t.ID != 0 { // 0: still worked out (bake.Later)
 			SugarCache[key] = t
 		}
 		return t
@@ -271,12 +272,12 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 	name := look.Fingerprint(14695981039346656037)
 	name.Text(key.bakeName())
 	work := func() []color.RGBA { return sugarPixels(key) }
-	px := look.BakedLater(fmt.Sprintf("candy-%x", uint64(name)),
+	px := bake.Later(MarkMetal(fmt.Sprintf("candy-%x", uint64(name))),
 		sugarPx, sugarPx, work)
 	if px == nil {
 		return rl.Texture2D{} // not done yet: drawn when it is
 	}
-	t := look.PixelTexture(sugarPx, sugarPx, px)
+	t := bake.PixelTexture(sugarPx, sugarPx, px)
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
 	SugarCache[key] = t
@@ -284,7 +285,7 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 }
 
 // sugarPixels works sugarTexture's picture out. No raylib in it: it
-// runs on a thread of its own (bakedLater).
+// runs on a thread of its own (bake.Later).
 func sugarPixels(key SugarKey) []color.RGBA {
 	const n, s = sugarN, float64(sugarPx)
 	r := s / 2 * 0.86

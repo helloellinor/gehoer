@@ -8,14 +8,12 @@
 //
 // It builds on internal/commons, the state every screen shares, and
 // imports nothing of package game. What it needs of the game round it
-// (a page's title, the way back, the keys) comes in through Frame.
+// (the way back, the keys) comes in through Frame.
 package rhythm
 
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/sound"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Page is the rhythm screen: the state every screen shares, the frame
@@ -42,15 +40,10 @@ type Page struct {
 	round round
 }
 
-// Frame is what the rhythm page needs from the game around it: the
-// parts every menu page shares, which stay in package game. An
-// interface keeps the dependency one way: game knows rhythm, rhythm
-// knows only this.
+// Frame is what the rhythm page needs from the game around it: the way
+// back and the keys. An interface keeps the dependency one way: game
+// knows rhythm, rhythm knows only this.
 type Frame interface {
-	// Area is the room under a menu page's title.
-	Area() rl.Rectangle
-	// DrawHeader draws a menu page's title, and the way back.
-	DrawHeader(title string)
 	// BackPressed reports whether the way back is asked: esc, or the
 	// back button.
 	BackPressed() bool

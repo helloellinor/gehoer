@@ -19,19 +19,16 @@ import (
 // more often; and the answers of the last fourteen days. Upright in one
 // column, lying down (and on the Mac) in two.
 
-// Stats is the statistics page: the state every screen shares, the
-// frame the game draws round it, and the numbers it shows.
+// Stats is the statistics page: the state every screen shares, and the
+// numbers it shows.
 //
-// The game keeps one Stats and fills in State and Frame once, before
-// the first frame; Load each time the page is opened.
+// The game keeps one Stats and fills in State once, before the first
+// frame; Load each time the page is opened.
 type Stats struct {
 	// State is what every screen shares: the kit (fonts, drawing),
 	// progress and cards. It is embedded, so p.Progress and p.Title
 	// reach it directly.
 	*commons.State
-
-	// Frame is what the game around the page provides.
-	Frame Frame
 
 	// stats are the numbers shown, read from the answer log by Load.
 	stats drill.Statistics
@@ -43,8 +40,8 @@ func (p *Stats) Load() { p.stats = p.Cards.Statistics() }
 
 // Draw draws the page: its title, the key numbers, and the charts.
 func (p *Stats) Draw() {
-	p.Frame.DrawHeader("Tal")
-	area := chartArea(p.Frame)
+	p.DrawPageHeader("Tal")
+	area := chartArea(p.State)
 	st := p.stats
 	if st.Answers == 0 {
 		p.Text("Ingen svar enno.", area.X, area.Y+10, 22, look.Muted)

@@ -133,7 +133,7 @@ func (g *Game) pumpLater() {
 
 // signatureNow is where the parts of the page stand now. It is lent.
 func (g *Game) signatureNow() *layout.Signature {
-	in := layout.SignatureIn{Canvas: canvasNow(), StaffW: g.staffWidth()}
+	in := layout.SignatureIn{Canvas: g.Canvas(), StaffW: g.staffWidth()}
 	if look.Touch {
 		return g.signature.From(in, layout.LaySignaturePhone)
 	}
@@ -224,7 +224,7 @@ func (g *Game) keySigMood(i int) control.Mood {
 
 // drawKeySig draws the staff, the prompt and the circle.
 func (g *Game) drawKeySig() {
-	g.drawPageHeader("Faste forteikn")
+	g.DrawPageHeader("Faste forteikn")
 	l := g.signatureNow()
 	if l.Panels {
 		control.Dock(l.DockH)

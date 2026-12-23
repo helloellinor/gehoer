@@ -11,6 +11,7 @@
 package dev
 
 import (
+	"gehoer/internal/bake"
 	"gehoer/internal/game"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
@@ -117,7 +118,7 @@ func RenderIcon(g *game.Game, path string) {
 		}
 	}
 	img := rl.GenImageColor(S, S, rl.Blank)
-	t := look.PixelTexture(S, S, px)
+	t := bake.PixelTexture(S, S, px)
 	rl.UnloadImage(img)
 	out := rl.LoadImageFromTexture(t)
 	rl.ExportImage(*out, path)

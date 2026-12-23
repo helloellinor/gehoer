@@ -26,9 +26,6 @@ type Settings struct {
 	// embedded, so p.Progress and p.Text reach it directly.
 	*commons.State
 
-	// Frame is what the game around the page provides.
-	Frame Frame
-
 	// Version is the app's version, shown under the rows; "" where it
 	// is not set, and then not shown.
 	Version string
@@ -73,7 +70,7 @@ func (p *Settings) rowsAt(off float32) []control.Button {
 		// the names on the keys, to type: only with a keyboard
 		labels = append(labels, "Tangentnamn")
 	}
-	area := p.Frame.Area()
+	area := p.PageRoom()
 	for i, label := range labels {
 		r := rl.NewRectangle(area.X, area.Y-off+float32(i)*MacRowStep,
 			area.Width, MacRowH)
@@ -115,8 +112,8 @@ func (p *Settings) value(i int) string {
 // Draw draws the page: the rows, each with its value, and the version
 // under them; the title last, over what has scrolled up under it.
 func (p *Settings) Draw() {
-	defer p.Frame.DrawHeader("Innstillingar")
-	defer coverAboveList(p.Frame)
+	defer p.DrawPageHeader("Innstillingar")
+	defer coverAboveList(p.State)
 	rows := p.rows()
 	for i, b := range rows {
 		over := control.Hovered(b) && !p.List.Scrolling()
@@ -201,5 +198,5 @@ func (p *Settings) Update() (chosen int) {
 func (p *Settings) Scroll() {
 	rows := p.rowsAt(0)
 	h := control.RowsHeight(rows) + 3*look.Pad + 18*look.TextScale()
-	p.List.Update("settings", h, listArea(p.Frame))
+	p.List.Update("settings", h, listArea(p.State))
 }

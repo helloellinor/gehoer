@@ -3,8 +3,6 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/kit"
-	"gehoer/internal/layout"
-	"gehoer/internal/look"
 	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -15,22 +13,9 @@ import (
 // bridges from the table of screens (screens.go) to each page. Where a
 // page leads when pressed stays here in game.
 
-// menuFrame is the frame of a menu page, as the menu pages
-// (menus.Frame) and the rhythm page (rhythm.Frame) ask for it: the
-// room under the title, the title and the way back, and the keys.
+// menuFrame is what the rhythm page (rhythm.Frame) and the home screen
+// (menus.HomeFrame) ask of the game round them.
 type menuFrame struct{ *core }
-
-// Area is the room under the title: on a phone the menu's, on the Mac
-// from the first row's top to the margin.
-func (f menuFrame) Area() rl.Rectangle {
-	if look.Touch {
-		return menuArea()
-	}
-	return layout.MacRoom(canvasNow(), look.Margin)
-}
-
-// DrawHeader draws the title and the way back (drawPageHeader).
-func (f menuFrame) DrawHeader(title string) { f.drawPageHeader(title) }
 
 // BackPressed reports whether the way back is asked.
 func (f menuFrame) BackPressed() bool { return f.backPressed() }
@@ -40,18 +25,6 @@ func (f menuFrame) KeyHit(k int32) bool { return keyHit(k) }
 
 // The rest of menuFrame is what the home screen asks for
 // (menus.HomeFrame).
-
-// AreaFrom is a menu's room from top down (menuRoom).
-func (f menuFrame) AreaFrom(top float32) rl.Rectangle {
-	return canvasNow().MenuRoom(top)
-}
-
-// TopBar is the header panel with no direction button (header).
-func (f menuFrame) TopBar() menus.Bar {
-	h := layout.LayHeader(canvasNow(), layout.HomeHeader, false)
-	return menus.Bar{Panel: h.Panel, Corners: h.Corners,
-		Back: h.Back.Rect, Stars: h.Stars.Rect}
-}
 
 // Arranging reports whether the layout tool is open.
 func (f menuFrame) Arranging() bool { return Arranging }

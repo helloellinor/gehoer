@@ -9,6 +9,7 @@ import (
 	"os"
 	"strconv"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -26,7 +27,7 @@ import (
 // The picture is worked out by pute for a grey button, once for each
 // set of corners and depth, at buttonPx pixels a unit, and stretched to
 // the button: its corners as they are, its sides and middle drawn out.
-// The build bakes them (baked.go).
+// The build bakes them (package bake).
 
 const (
 	// buttonDepth is how far in from its edge a button reaches its flat
@@ -232,13 +233,13 @@ func buttonShade(key buttonKey, corner float32) buttonPicture {
 	}
 	name := fmt.Sprintf("button-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
 		key.c[2], key.c[3], key.edge, key.shadeKind)
-	px := look.BakedLater(name, w, h, func() []color.RGBA {
+	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
 		return buttonShadePixels(key, w, h)
 	})
 	if px == nil {
 		return buttonPicture{} // still worked out: no shade this frame
 	}
-	t := look.PixelTexture(w, h, px)
+	t := bake.PixelTexture(w, h, px)
 	rl.SetTextureFilter(t, rl.FilterBilinear)
 	rl.SetTextureWrap(t, rl.WrapClamp)
 	return buttonPicture{t: t, corner: float32(int(corner * buttonPx)),

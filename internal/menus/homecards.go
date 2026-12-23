@@ -108,7 +108,7 @@ func (p *Home) layoutKey() homeKey {
 		w:             look.ScreenWidth,
 		h:             look.ScreenHeight,
 		ts:            look.TextScale(),
-		area:          p.Frame.Area(),
+		area:          p.PageRoom(),
 		portrait:      look.Portrait(),
 		homeGroup:     p.HomeGroup,
 		atPerformance: p.AtPerformance,

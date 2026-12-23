@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"gehoer/internal/look"
+	"gehoer/internal/stopwatch"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -110,7 +111,7 @@ func (s *Surface) Render(f *Frame) {
 	s.drawCase(f)
 	s.drawKeys(f)
 	s.pressNames(f, &names)
-	look.Part("piano-close")
+	stopwatch.Part("piano-close")
 	s.end()
 }
 

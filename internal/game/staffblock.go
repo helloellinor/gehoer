@@ -3,7 +3,6 @@ package game
 import (
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -61,7 +60,7 @@ func (sb staffBlock) toCanvas(r rl.Rectangle) rl.Rectangle {
 // (StaffBlockTop..Bottom) is zoomed to fill area (see LayStaff).
 // line gives each staff line its colour (0 = bottom); nil is all ink.
 func (g *Game) drawStaffBlock(width float32, clef string,
-	area rl.Rectangle, line func(int) renderer.Color) staffBlock {
+	area rl.Rectangle, line func(int) rl.Color) staffBlock {
 	e, buf := g.Engraver, g.Buffer
 	buf.Clear()
 	sb := g.staffBlockAt(width, area)
@@ -79,7 +78,7 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 		}
 	}
 	if line == nil {
-		line = func(int) renderer.Color { return look.StaffInk }
+		line = func(int) rl.Color { return look.StaffInk }
 	}
 	e.StaffLines(buf, sb.x, sb.y, width, line)
 	e.Barline(buf, sb.x, sb.y, look.StaffInk)
