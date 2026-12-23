@@ -88,25 +88,30 @@ func (p *Settings) rowsAt(off float32) []control.Button {
 
 // value is the value of setting i, as its row shows it.
 func (p *Settings) value(i int) string {
-	on := func(b bool) string {
-		if b {
-			return "På"
-		}
-		return "Av"
-	}
-	switch i {
-	case SettingLanguage:
+	switch {
+	case i == SettingLanguage:
 		return p.Tongue.Label
-	case SettingVoice:
-		return on(!p.Progress.VoiceOff)
-	case SettingBuzz:
-		return on(!p.Progress.BuzzOff)
-	case SettingCompare:
-		return on(!p.Progress.CompareOff)
-	case SettingKeyNames:
-		return on(!p.Progress.KeyNamesOff)
+	case p.on(i):
+		return "På"
 	}
-	return on(!p.Progress.RemindOff)
+	return "Av"
+}
+
+// on reports whether setting i is on; the language is neither on nor off.
+func (p *Settings) on(i int) bool {
+	switch i {
+	case SettingVoice:
+		return !p.Progress.VoiceOff
+	case SettingBuzz:
+		return !p.Progress.BuzzOff
+	case SettingReminder:
+		return !p.Progress.RemindOff
+	case SettingCompare:
+		return !p.Progress.CompareOff
+	case SettingKeyNames:
+		return !p.Progress.KeyNamesOff
+	}
+	return false
 }
 
 // Draw draws the page: the rows, each with its value, and the version
@@ -137,23 +142,21 @@ func (p *Settings) Draw() {
 		// ground is the indicator: green when on, an empty well
 		// when off
 		win, wc := rowControl(b.Rect)
-		v := p.value(i)
 		// as the back button: the light colour of a thing on a panel
 		fill = look.Mix(look.KeyFill, rl.Black, material.PressedDarken)
 		ink := look.Ink
-		switch v {
-		case "På":
+		switch {
+		case i == SettingLanguage: // neither on nor off
+		case p.on(i):
 			fill, ink = look.SwitchOn, look.OnStar
-		case "Av":
+		case !look.Dark:
 			// in the dark the window is lighter than a card, and
 			// only the full ink is 7 to 1 on it
-			if !look.Dark {
-				ink = look.Muted
-			}
+			ink = look.Muted
 		}
 		material.DrawCutout(win, wc, fill)
 		size := controlSize()
-		p.CentredIn(p.ButtonFont, v, win.X+win.Width/2,
+		p.CentredIn(p.ButtonFont, p.value(i), win.X+win.Width/2,
 			win.Y+(win.Height-size*ts)/2, size, ink)
 	}
 	// the version, small and dim under the rows, where it is set
@@ -185,7 +188,6 @@ func (p *Settings) Update() (chosen int) {
 			p.Progress.BuzzOff = !p.Progress.BuzzOff
 		case SettingReminder:
 			p.Progress.RemindOff = !p.Progress.RemindOff
-			p.Progress.Save()
 		case SettingCompare:
 			p.Progress.CompareOff = !p.Progress.CompareOff
 		case SettingKeyNames:

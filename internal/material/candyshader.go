@@ -243,7 +243,7 @@ func shapeField(key SugarKey) rl.Texture2D {
 	const n = sugarN
 	name := "heart-field" // the name it was baked under first
 	if !key.Heart {
-		f := look.Fingerprint(14695981039346656037)
+		f := look.NewFingerprint()
 		f.Text(key.bakeName())
 		name = fmt.Sprintf("field-%x", uint64(f))
 	}

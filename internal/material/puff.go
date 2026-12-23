@@ -8,11 +8,14 @@ import (
 
 // The puffy material of the studio: the alert box on Tilstand, and the box
 // of missed calls on the home screen of Kommunikator (Kritiskeboks.kt). A
-// thing you can press is not a flat patch but a soft, raised sticker: a
-// light lip along its top edge where the light comes from above, a dark lip
-// along its bottom, and a soft glow under it in its own colour (a pale one
-// casts only a faint shade). Pressed, it sinks: the glow goes and it moves
-// down a little. Panels stay flat: they are the paper the stickers sit on.
+// thing you can press is a soft sticker with a rounded edge, lit from
+// above; pressed, it is a dent. Panels stay flat: they are the paper the
+// stickers sit on.
+//
+// Stickers once had a light lip along the top, a dark one along the bottom
+// and a glow under them in their own colour. The code can still draw them:
+// all three shapes now have the same colour, and only a proposal has the
+// glow (flatProposal). The edge is the light and shade in button.go.
 
 // RoundCorners gives the corners raylib draws for a roundness.
 func RoundCorners(r rl.Rectangle, roundness float32) look.Corners {
@@ -33,13 +36,15 @@ var Sink = func() float32 {
 	return 1
 }()
 
-// drawPuffy draws a raised sticker in the shape r with corners c.
 // HeadColour is the panel under a page's title: as dark as the rows'
 // and cards' plastic, so only the back button on it is light (Sak 157).
 func HeadColour() rl.Color {
 	return look.Mix(look.ButtonFill, rl.Black, PressedDarken)
 }
 
+// DrawPuffy draws a button in the shape r with corners c, in the colour
+// fill, pressed or not: the glow under it if it has one, the shape flat in
+// its colour, and the shape's light and shade over that (button.go).
 func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 	// the glow: its own colour under a coloured thing, a faint shade under a
 	// pale one; none under a pressed one
@@ -131,7 +136,7 @@ type puffColours [3]rl.Color
 // colour fill (Sak 155).
 func DrawCutout(r rl.Rectangle, c look.Corners, fill rl.Color) {
 	// the edge lies round the hole: as broad as a button's own edge
-	g := float32(buttonEdge * pressedDepth)
+	g := float32(buttonEdge * flatDepth)
 	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)
 	for k := range c {
 		c[k] += g
