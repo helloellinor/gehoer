@@ -307,9 +307,13 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	g.Voice.CancelTimed()
 	f.Whole = g.sayLength(name) > 0
 
-	g.Timeline.Clear()
-	g.queue(g.q.Tones, tr.now)
-	f.Gap = round3(g.Timeline.Events[1].At - g.Timeline.Events[0].At)
+	f.Gap = g.traits.ToneGap // as the staff lights a degree's two
+	if !g.traits.NoteNames { // and as the tones of a shape sound
+		g.Timeline.Clear()
+		g.queueQuestion(tr.now)
+		e := g.Timeline.Events
+		f.Gap = round3(e[1].At - e[0].At)
+	}
 
 	roots := map[int]bool{}
 	for range 400 { // enough to meet every one of thirteen

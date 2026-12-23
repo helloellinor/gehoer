@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
@@ -22,12 +23,8 @@ import (
 // spells them in the key. The question's first tone is the tonic, its
 // second the degree; only the second is played after the cadence.
 
-// cadence timing: the four chords, then a breath, then the tone.
-const (
-	chordGap   = 0.75 // from one chord of the cadence to the next
-	cadenceLen = 3*chordGap + 1.15
-	resolveGap = 0.5 // between the tones of the way home to the tonic
-)
+// resolveGap is between the tones of the way home to the tonic.
+const resolveGap = 0.5
 
 // nameButtons names the buttons of a degree in the question's own key,
 // and on the circle moves them to that key's places.
@@ -47,63 +44,6 @@ func (g *Game) choiceLabel(i int) string {
 	return text
 }
 
-// queueQuestion schedules the question's tones from at: for a degree, the
-// cadence first and then the degree alone; else the shape.
-func (g *Game) queueQuestion(at float64) {
-	if g.kind != drill.KindDegree {
-		g.queue(g.q.Tones, at)
-		return
-	}
-	at = max(at, look.Seconds()+0.15)
-	if g.circle() {
-		g.queueCircle(at)
-		return
-	}
-	g.queueCadence(g.q.Tones[0].Midi, false, at)
-	m := g.q.Tones[1].Midi
-	g.Player.Load(m)
-	g.Timeline.Add(run.Event{At: at + cadenceLen, Midi: m})
-}
-
-// queueCadence schedules a cadence (I–IV–V–I, in minor i–iv–V–i) on
-// the tonic t from at.
-func (g *Game) queueCadence(t int, minor bool, at float64) {
-	third, sixth := 4, 9
-	if minor {
-		third, sixth = 3, 8
-	}
-	// close chords round the tonic, the root of each an octave below, as
-	// they sound: lying down the key's octave is the right one and the bass
-	// lies in the left (pianoRange); upright, with one octave, the bass sounds
-	// as deep as ever and is lit on the key of its name. Below the key's
-	// octave a tone is lit dark; a tone off the keys above it sounds in the
-	// octave on them
-	hi := g.pianoRange().Hi
-	chords := [][]int{
-		{t - 12, t, t + third, t + 7}, // I
-		{t - 7, t, t + 5, t + sixth},  // IV
-		{t - 5, t - 1, t + 2, t + 7},  // V, major in minor too
-		{t - 12, t, t + third, t + 7}, // I
-	}
-	for i, ch := range chords {
-		seen := map[int]bool{}
-		for _, m := range ch {
-			for m > hi {
-				m -= 12
-			}
-			if seen[m] {
-				continue
-			}
-			seen[m] = true
-			g.Player.Load(m)
-			// the ghost plays the cadence on the keys; the tone asked stays hidden
-			g.Timeline.Add(run.Event{
-				At: at + float64(i)*chordGap, Midi: m,
-				Show: true, Low: m < t})
-		}
-	}
-}
-
 // heldOver is how long a key of the cadence stays down: past the next
 // chord when that one has a tone on the same key, so the ghost holds it
 // over (light ties it) and it does not come up for a moment between.
@@ -111,7 +51,8 @@ func (g *Game) heldOver(ev run.Event, down float64) float64 {
 	lo := g.pianoRange().Lo
 	key := func(m int) int { return ((m-lo)%12 + 12) % 12 }
 	for _, e := range g.Timeline.Events {
-		if e.Show && e.At > ev.At+0.01 && e.At < ev.At+chordGap+0.05 &&
+		if e.Show && e.At > ev.At+0.01 &&
+			e.At < ev.At+quiz.ChordGap+0.05 &&
 			key(e.Midi) == key(ev.Midi) {
 			return max(down, e.At+0.1)
 		}

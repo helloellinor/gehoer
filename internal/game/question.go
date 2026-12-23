@@ -81,7 +81,8 @@ func (g *Game) shapeTones(c int) []gamut.Tone {
 func (g *Game) round() quiz.Round {
 	return quiz.Round{Choices: g.lesson.Choices, Enabled: g.enabled,
 		Style: g.style, Bass: g.bass(),
-		Inverted: g.lesson.Inverted, Keys: g.lesson.Keys}
+		Inverted: g.lesson.Inverted, Keys: g.lesson.Keys,
+		Answered: g.answered}
 }
 
 // spell makes the question of a choice, on a root or, with -1, on one
@@ -147,15 +148,7 @@ func (g *Game) heardBySchedule() {
 
 // inOrder returns tones in the order they are played and written.
 func (g *Game) inOrder(tones []gamut.Tone) []gamut.Tone {
-	if g.style != drill.StyleDown {
-		return tones
-	}
-	n := len(tones)
-	out := make([]gamut.Tone, n)
-	for i, t := range tones {
-		out[n-1-i] = t
-	}
-	return out
+	return g.round().InOrder(tones)
 }
 
 func (g *Game) order() []gamut.Tone { return g.inOrder(g.q.Tones) }

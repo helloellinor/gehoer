@@ -323,7 +323,7 @@ func (g *Game) replayQuestion() {
 		// the two cadences again, the key named after them
 		g.play()
 		g.Voice.CancelTimed()
-		at := look.Seconds() + 0.15 + circleLen + chordGap
+		at := look.Seconds() + 0.15 + quiz.CircleLen + quiz.ChordGap
 		g.nameCircle(at, look.Right)
 	case g.answered && g.traits.WayHome:
 		// once answered, the tone goes home again, named

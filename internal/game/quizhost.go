@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 )
 
@@ -34,4 +35,19 @@ func (h *quizHost) Roots(sh drill.Shape, span int) (first, n int) {
 		return (g.pianoRange().Lo/12 - 1) * 7, 7
 	}
 	return gamut.MiddleC - g.shift(), span
+}
+
+// HighKey is the highest tone on the piano as it is shown now.
+func (h *quizHost) HighKey() int { return (*Game)(h).pianoRange().Hi }
+
+// Now is the clock of the frames.
+func (h *quizHost) Now() float64 { return look.Seconds() }
+
+// Load has the player make a tone ready.
+func (h *quizHost) Load(midi int) { h.Player.Load(midi) }
+
+// Sound puts a tone on the timeline.
+func (h *quizHost) Sound(s quiz.Strike) {
+	h.Timeline.Add(run.Event{At: s.At, Midi: s.Midi, Show: s.Show,
+		Low: s.Low})
 }

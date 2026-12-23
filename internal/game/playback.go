@@ -6,7 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
-	"gehoer/internal/run"
+	"gehoer/internal/quiz"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -23,39 +23,20 @@ const (
 	ringTime    = 1.0 // seconds a shape is left to ring before the next one
 )
 
-// duration is the time from the first to the last tone of a shape.
+// duration is the time from the first tone to the last of a question with
+// these tones.
 func (g *Game) duration(tones []gamut.Tone) float64 {
-	if g.signsAsked() {
-		return 0 // read: nothing sounds before the answer
-	}
-	if g.circle() {
-		return circleLen // two cadences
-	}
-	if g.kind == drill.KindDegree {
-		return cadenceLen // the cadence, then the tone
-	}
-	if g.style == drill.StyleTogether {
-		return 0
-	}
-	return float64(len(tones)-1) * g.traits.ToneGap
+	return g.asks.Length(g.round(), len(tones))
+}
+
+// queueQuestion schedules the question to sound from at.
+func (g *Game) queueQuestion(at float64) {
+	g.asks.Ask(g.host(), g.round(), &g.q, at)
 }
 
 // queue schedules the tones of a shape to start at the given time.
 func (g *Game) queue(tones []gamut.Tone, at float64) {
-	// ready every tone first, and count the time from when they are ready
-	for _, t := range tones {
-		g.Player.Load(t.Midi)
-	}
-	// a short lead, so the first tone is not cut while the sound
-	// stream wakes up
-	at = max(at, look.Seconds()+0.15)
-	for i, t := range g.inOrder(tones) {
-		when := at
-		if g.style != drill.StyleTogether {
-			when += float64(i) * g.traits.ToneGap
-		}
-		g.Timeline.Add(run.Event{At: when, Midi: t.Midi})
-	}
+	g.asks.Ask(g.host(), g.round(), &quiz.Question{Tones: tones}, at)
 }
 
 func (g *Game) play() {

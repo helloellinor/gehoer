@@ -1,6 +1,7 @@
 // Package quiz holds the kinds of question the game asks on its question
 // screen: an interval, a chord, a scale, a degree of a key, and a key on
-// the circle of fifths. It draws nothing and sounds nothing.
+// the circle of fifths. It draws nothing, and what is to sound it asks the
+// game for (Host).
 //
 // The game used to ask «is this a degree?» wherever degrees differ. Here
 // each kind says for itself what is so for it, in one place: its Traits.
@@ -36,6 +37,11 @@ type Kind interface {
 	// Answer is the choice a key stands for, or -1 for one the lesson
 	// has not. known tells whether the key means anything to the kind.
 	Answer(r Round, q *Question, in Input) (choice int, known bool)
+	// Ask sounds the question, from at or as soon after as it can.
+	Ask(h Host, r Round, q *Question, at float64)
+	// Length is the seconds from the first tone of a question to the
+	// last, when it has so many tones.
+	Length(r Round, tones int) float64
 }
 
 // Host is what a kind may ask of the game round it.
@@ -45,6 +51,15 @@ type Host interface {
 	// Roots are the roots a shape may be drawn on now, n white keys from
 	// first, for a kind that has span of them when nothing hinders.
 	Roots(sh drill.Shape, span int) (first, n int)
+	// HighKey is the highest tone on the piano as it is shown.
+	HighKey() int
+
+	// Now is the clock the tones are timed by, in seconds.
+	Now() float64
+	// Load makes a tone ready to sound at once.
+	Load(midi int)
+	// Sound lets a tone sound at its time.
+	Sound(s Strike)
 }
 
 // Traits is what is fixed for a kind of question: the same for every

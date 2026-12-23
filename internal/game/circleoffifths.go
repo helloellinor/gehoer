@@ -22,9 +22,6 @@ import (
 // (scaledegrees.go): the new key's tonic is the degree's tone, major on
 // 1, 4 and 5, minor on 2, 3 and 6.
 
-// circleGap is the breath between the two cadences.
-const circleGap = 0.6
-
 // circle reports whether neighbour keys are asked: the answers lie on the
 // circle.
 func (g *Game) circle() bool { return g.traits.Board == quiz.Circle }
@@ -34,29 +31,6 @@ func (g *Game) circleKey(choice int) (tonic int, minor bool) {
 	t := g.shapeTones(choice)[1]
 	return t.Midi, gamut.MinorDegree(g.lesson.Choices[choice])
 }
-
-// queueCircle schedules the home cadence and then the new key's.
-func (g *Game) queueCircle(at float64) {
-	if g.signsAsked() {
-		return // read, not heard: silent till it is answered
-	}
-	g.queueCadence(g.q.Tones[0].Midi, false, at)
-	t, minor := g.circleKey(g.q.Choice)
-	first := len(g.Timeline.Events)
-	g.queueCadence(t, minor, at+cadenceLen+circleGap)
-	if g.answered {
-		return
-	}
-	// the new key's chords are not lit on the keys before the
-	// answer: there the eye could read what the ear is asked
-	for i := first; i < len(g.Timeline.Events); i++ {
-		g.Timeline.Events[i].Show = false
-	}
-}
-
-// circleLen is the time from the first chord to the last of the two
-// cadences.
-const circleLen = cadenceLen + circleGap + 3*chordGap
 
 // nameCircle names the key once it is got right: its name said and
 // shown, as its tonic chord sounds, from at.
@@ -257,12 +231,12 @@ func (g *Game) compareCircle() {
 	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
 	yours, ym := g.circleKey(g.chosen)
 	right, rm := g.circleKey(g.q.Choice)
-	g.queueCadence(yours, ym, t1)
-	t2 := t1 + cadenceLen + ringTime
-	g.queueCadence(right, rm, t2)
+	quiz.Cadence(g.host(), yours, ym, true, t1)
+	t2 := t1 + quiz.CadenceLen + ringTime
+	quiz.Cadence(g.host(), right, rm, true, t2)
 	g.compare = []segment{
 		{t1, "du svara: " + g.choiceLabel(g.chosen)},
 		{t2, "rett: " + g.choiceLabel(g.q.Choice)},
 	}
-	g.compareEnd = t2 + cadenceLen
+	g.compareEnd = t2 + quiz.CadenceLen
 }
