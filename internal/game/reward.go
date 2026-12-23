@@ -111,7 +111,7 @@ func (g *Game) soundRight(named bool, now float64) {
 		// the key named as its tonic chord sounds
 		g.nameCircle(at, look.Right)
 		named = false
-	} else if g.kind == drill.KindDegree {
+	} else if g.traits.WayHome {
 		// no name said whole: the tone goes home to the tonic, each
 		// step named as it sounds
 		g.resolveDegree(g.q.tones[1], at, look.Right)

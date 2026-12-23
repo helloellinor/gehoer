@@ -19,17 +19,20 @@ const signInScript = `
 const [base, code, session, fault] = args;
 kept.set(PROGRESS, "browser");
 const page = await import("./account.mjs");
-const upload = () => Promise.race([page.send(), sleep(700)]);
+// only a server that never answers is given up soon: a slow machine is
+// waited for
+let patience = fault === "timeout" ? 700 : 20000;
+const upload = () => Promise.race([page.send(), sleep(patience)]);
 const sides = async () => ({ browser: kept.get(PROGRESS),
   server: await held(session) });
 await net(base + "/fault/" + fault);
 await Promise.race([page.signInWithCode(code).catch(() => {}),
-  sleep(700)]);
+  sleep(patience)]);
 await upload();
 await upload();
 const during = await sides();
 await net(base + "/fault/none");
-await sleep(50);
+patience = 20000;
 await upload();
 await upload();
 print({ during, after: await sides() });

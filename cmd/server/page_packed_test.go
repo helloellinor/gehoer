@@ -5,13 +5,25 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 )
 
-// packedScript opens the page, waits for the server's answer, and prints
-// what the game would be told: null when nothing.
+// packedScript opens the page, waits till it has the server's answer, and
+// prints what the game would be told: null when nothing. It waits for
+// the answer and not for a time, as a busy machine may take seconds; the
+// 20 s are for a page that never asks.
 const packedScript = `
+let told;
+const answered = new Promise((r) => { told = r; });
+const ask = globalThis.fetch;
+globalThis.fetch = async (path, init) => {
+  const res = await ask(path, init);
+  const text = await res.text();
+  setTimeout(told); // after what the page does with the text
+  return { ok: res.ok, text: async () => text };
+};
 await import("./account.mjs");
-await sleep(300);
+await Promise.race([answered, sleep(20000)]);
 print(globalThis.gehoerPackedLogs ?? null);
 `
 
@@ -25,12 +37,14 @@ func TestPageAsksPackedLogs(t *testing.T) {
 		status int
 		body   string
 		want   *int
+		after  time.Duration // how long the server takes to answer
 	}{
-		{"the server reads them", 200, "1\n", &one},
-		{"it says no", 200, "0\n", &zero},
-		{"a server from before this", 200, "ok\n", nil},
-		{"no such server", 404, "1\n", nil},
-		{"some other page answers", 200, "<html>1</html>", nil},
+		{"the server reads them", 200, "1\n", &one, 0},
+		{"it says so slowly", 200, "1\n", &one, time.Second},
+		{"it says no", 200, "0\n", &zero, 0},
+		{"a server from before this", 200, "ok\n", nil, 0},
+		{"no such server", 404, "1\n", nil, 0},
+		{"some other page answers", 200, "<html>1</html>", nil, 0},
 	} {
 		mux := http.NewServeMux()
 		mux.HandleFunc("/gehoer-lagring/{$}", func(
@@ -38,6 +52,7 @@ func TestPageAsksPackedLogs(t *testing.T) {
 			if !r.URL.Query().Has("pakka") {
 				t.Errorf("%s: asked %s", c.name, r.URL)
 			}
+			time.Sleep(c.after)
 			w.WriteHeader(c.status)
 			_, _ = io.WriteString(w, c.body)
 		})

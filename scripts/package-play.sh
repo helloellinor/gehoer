@@ -6,6 +6,10 @@ set -e
 cd "$(dirname "$0")/.."
 # the licensed fonts, or stop
 . scripts/fetch-fonts.sh
+# the baked pictures (internal/bake), built into the app with the rest of
+# assets/: not in git, made by bake-assets.sh
+. scripts/baked.sh
+baked_whole || exit 1
 SDK=${ANDROID_HOME:-$HOME/Library/Android/sdk}
 NDK=$(ls -d "$SDK"/ndk/* | sort -V | tail -1)
 BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
@@ -21,6 +25,13 @@ CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android30-clan
 	go build -buildmode=c-shared -ldflags="-s -w -extldflags=-Wl,-soname,libgehoer.so,-z,max-page-size=16384" \
 	-o "$OUT/lib/arm64-v8a/libgehoer.so" ./cmd/gehoer
 rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
+# Go reads the pictures straight from assets/: a bake begun meanwhile
+# may have been read half done
+[ ! -f "$BAKING" ] || {
+	echo "The pictures were baked during the build. When that is done," \
+		"run: \"$(pwd -P)/scripts/package-play.sh\"" >&2
+	exit 1
+}
 
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 mkdir -p "$OUT/classes"

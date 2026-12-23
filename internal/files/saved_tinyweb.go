@@ -83,8 +83,8 @@ func ReadSaved(path string) ([]byte, error) {
 	return []byte(v), nil
 }
 
-// Opened opens a log for reading, a piece at a time, unpacked.
-func Opened(path string) (io.ReadCloser, error) {
+// OpenSaved opens a saved file for reading, a piece at a time, unpacked.
+func OpenSaved(path string) (io.ReadCloser, error) {
 	r, ok := saved.open(path)
 	if !ok {
 		return nil, fs.ErrNotExist

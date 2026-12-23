@@ -10,14 +10,17 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/ladder"
 	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
 	"gehoer/internal/notation"
+	"gehoer/internal/quiz"
 	"gehoer/internal/rhythm"
 	"gehoer/internal/scoreboard"
+	"gehoer/internal/signature"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
 	"gehoer/internal/stopwatch"
@@ -61,9 +64,10 @@ type buttonsKey struct {
 //   - the parts after the pages are the exercise: a lesson,
 //     gjentaking, free practice, the game with lives, Vekeprøve.
 //
-// The rhythm exercise is a package of its own, internal/rhythm, and
-// so are the pages behind home, internal/menus; the game keeps each
-// page as a named field and bridges to it (rhythm.go, menupages.go).
+// Rhythm, the tone ladder and the key signatures are packages of their
+// own, internal/rhythm, ladder and signature, and so are the pages behind
+// home, internal/menus; the game keeps each page as a named field and
+// bridges to it (rhythm.go, ownpages.go, menupages.go).
 type Game struct {
 	core // what every screen shares (core.go)
 
@@ -80,6 +84,10 @@ type Game struct {
 
 	// rhythmPage is the rhythm exercise (internal/rhythm)
 	rhythmPage rhythm.Page
+	// ladderPage is the tone ladder (internal/ladder)
+	ladderPage ladder.Page
+	// signaturePage is faste forteikn (internal/signature)
+	signaturePage signature.Page
 
 	// board is the end of a run (internal/scoreboard)
 	board scoreboard.Board
@@ -108,8 +116,15 @@ type exerciseSetup struct {
 	lessonNo int
 
 	lesson drill.Lesson
-	kind   drill.Kind
 	style  drill.Style
+
+	// the kind of question asked, set by setKind alone: which it is, and
+	// what is so for it (its traits, internal/quiz). kinds is where the
+	// kinds themselves lie
+	kind   drill.Kind
+	traits quiz.Traits
+	kinds  quiz.Set
+
 	// enabled: per choice; only free practice can switch choices off
 	enabled []bool
 }
@@ -143,9 +158,8 @@ type currentQuestion struct {
 	unlockAt float64 // answers are refused until the tones have sounded
 	replays  int     // times the current question was played again
 
-	nextDue      time.Time // when the card just answered comes back
-	reviewBass   bool      // the card asked in gjentaking is in the bass clef
-	reviewCircle bool      // the card asked is a Kvintsirkel card
+	nextDue    time.Time // when the card just answered comes back
+	reviewBass bool      // the card asked in gjentaking is in the bass clef
 }
 
 // timeline is what is due to sound or show, each at its moment: the
@@ -157,7 +171,6 @@ type timeline struct {
 	// nextAt: the times in the schedule, read before it is gone
 	// through
 	nextAt []float64
-	later  []timedTone // tones waiting for their moment
 
 	// after a wrong answer the right and the chosen shape are played
 	// in turn
@@ -186,12 +199,9 @@ type listening struct {
 }
 
 // kindState is what single kinds of exercise keep for their own
-// questions and drawing: tonestige, faste forteikn, tonetrinn, the
-// band over hidden notes, and the 3D piano.
+// questions and drawing: tonetrinn, the band over hidden notes, and the
+// 3D piano.
 type kindState struct {
-	step   stepQuestion   // tonestige (wholehalfsteps.go)
-	keySig keySigQuestion // faste forteikn (keysignatures.go)
-
 	// wayNotes: tonetrinn: the way home, written on the staff as it
 	// sounds (scaledegrees.go)
 	wayNotes []wayNote

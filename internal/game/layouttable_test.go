@@ -72,7 +72,7 @@ func TestLayoutTable(t *testing.T) {
 	if tableFault != "" {
 		t.Fatal(tableFault)
 	}
-	if *updateTrace {
+	if *updateGolden {
 		err := os.WriteFile(tableFile(), []byte(tableMade), 0o644)
 		if err != nil {
 			t.Fatal(err)
@@ -467,7 +467,7 @@ func (tb *table) exercise() {
 func (tb *table) ownScreens() {
 	tb.screen("tone ladder", func(g *Game) { g.PreviewStep(0) },
 		func(tb *table) {
-			l := tb.g.ladderNow()
+			l := tb.g.ladderPage.Layout()
 			tb.rect("half", l.Half.Rect)
 			tb.rect("whole", l.Whole.Rect)
 			tb.rect("replay", l.Replay.Rect)
@@ -479,7 +479,7 @@ func (tb *table) ownScreens() {
 	tb.screen("signature",
 		func(g *Game) { g.PreviewKeySig(3, true, false) },
 		func(tb *table) {
-			l := tb.g.signatureNow()
+			l := tb.g.signaturePage.Layout()
 			tb.rect("staff", l.Staff)
 			tb.rect("circle", l.Circle.Room)
 			_, y, _ := l.Circle.Middle()
@@ -487,7 +487,7 @@ func (tb *table) ownScreens() {
 			tb.rect("replay", l.Replay.Rect)
 			tb.rect("next", l.Next.Rect)
 			tb.nums("dock's height", l.DockH)
-			tb.buttons("place", tb.g.keySigSpots())
+			tb.buttons("place", tb.g.signaturePage.Discs())
 		})
 }
 

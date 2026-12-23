@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/notation"
@@ -17,33 +18,17 @@ import (
 // are shown and in which colours. How they are set and drawn is in
 // package notation; the band over the hidden ones is in staffband.go.
 
-// noteSpacing is how far apart the notes of a kind of question stand,
-// when its tones come one by one: the more tones, the closer.
-func noteSpacing(k drill.Kind) float32 {
-	switch k {
-	case drill.KindChord:
-		return 92
-	case drill.KindScale:
-		return 64
-	case drill.KindRhythm:
-		// it has a screen of its own (internal/rhythm), and sets no
-		// notes on this staff
-		return 0
-	}
-	return 130 // drill.KindInterval, drill.KindDegree
-}
-
 // staffWidth is the length of the staff: room for the clef and the notes.
 func (g *Game) staffWidth() float32 {
 	const lead = 170
 	if g.Screen == commons.ScreenStep || g.Screen == commons.ScreenKeySig {
-		return honestWidth // the tone ladder's scale, C4..C5
+		return layout.PageStaffW // it has a page of its own
 	}
 	width := float32(440)
 	if g.style != drill.StyleTogether {
-		spacing := noteSpacing(g.kind)
 		notes := float32(len(g.q.tones))
-		width = max(width, lead+notes*spacing+g.compareRoom())
+		width = max(width,
+			lead+notes*g.traits.NoteGap+g.compareRoom())
 	}
 	return width
 }
@@ -69,7 +54,7 @@ func (g *Game) drawStaff() {
 	width, area := g.staffRoom()
 	staff := e.BeginStaff(buf, clef, width, g.staffIn(area), nil)
 	defer staff.End()
-	if g.circle() {
+	if g.traits.Signature {
 		// the key's signature after the clef (fifthssignature.go)
 		after := notation.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
 		g.drawSignature(buf, staff.ClefX+after, staff.Y, look.StaffInk)
@@ -80,7 +65,7 @@ func (g *Game) drawStaff() {
 	}
 
 	notes, _, headWidth := g.notesFrom(staff.X)
-	e.Notes(buf, wholeNote, notes, staff.Y)
+	e.Notes(buf, notation.WholeNote, notes, staff.Y)
 	// the band over the hidden tones (staffband.go) is drawn first, so
 	// the staff lines and the first note lie on top of it. It stays once
 	// the notes are shown: they lie on it
@@ -166,7 +151,7 @@ func (g *Game) staffNotes(firstX, spacing,
 	wayX := float32(-1)
 	for i := range max(len(right), len(wrong)) {
 		var col []notation.Note
-		if i == 1 && g.kind == drill.KindDegree {
+		if i == 1 && g.traits.WayHome {
 			wayX = x
 		}
 		if i < len(right) {
@@ -191,7 +176,7 @@ func (g *Game) staffNotes(firstX, spacing,
 		out = append(out, notation.SetColumn(col, x, headWidth)...)
 		x += spacing
 	}
-	if g.kind == drill.KindDegree && g.revealed() && wayX >= 0 {
+	if g.traits.WayHome && g.revealed() && wayX >= 0 {
 		out = g.addWayHome(out, wayX, headWidth)
 	}
 	return out
@@ -250,7 +235,7 @@ func (g *Game) compareRoom() float32 {
 		g.chosen == g.q.choice || g.Engraver == nil {
 		return 0
 	}
-	head := g.Engraver.GlyphWidth(wholeNote)
+	head := g.Engraver.GlyphWidth(notation.WholeNote)
 	right := g.order()
 	wrong := g.inOrder(g.shapeTones(g.chosen))
 	room := float32(0)
@@ -289,7 +274,7 @@ func (g *Game) glowNotes(notes []notation.Note, staffY, headWidth float32) {
 		for i, t := range tones {
 			at := seg.at
 			if g.style != drill.StyleTogether {
-				at += float64(i) * toneGap[g.kind]
+				at += float64(i) * g.traits.ToneGap
 			}
 			since := now - at
 			if since < 0 || since > ringTime {

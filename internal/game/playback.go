@@ -32,7 +32,7 @@ type event struct {
 
 // duration is the time from the first to the last tone of a shape.
 func (g *Game) duration(tones []gamut.Tone) float64 {
-	if g.signs() && !g.answered {
+	if g.signsAsked() {
 		return 0 // read: nothing sounds before the answer
 	}
 	if g.circle() {
@@ -44,7 +44,7 @@ func (g *Game) duration(tones []gamut.Tone) float64 {
 	if g.style == drill.StyleTogether {
 		return 0
 	}
-	return float64(len(tones)-1) * toneGap[g.kind]
+	return float64(len(tones)-1) * g.traits.ToneGap
 }
 
 // queue schedules the tones of a shape to start at the given time.
@@ -59,7 +59,7 @@ func (g *Game) queue(tones []gamut.Tone, at float64) {
 	for i, t := range g.inOrder(tones) {
 		when := at
 		if g.style != drill.StyleTogether {
-			when += float64(i) * toneGap[g.kind]
+			when += float64(i) * g.traits.ToneGap
 		}
 		g.schedule = append(g.schedule, event{at: when, midi: t.Midi})
 	}
@@ -118,7 +118,7 @@ func (g *Game) startCompare() {
 // nameAsPlayed says a chord's or a scale's; 0 for a name said a word to a
 // tone with its tones, or not recorded.
 func (g *Game) sayLength(name string) float64 {
-	if g.kind == drill.KindInterval && g.style != drill.StyleTogether {
+	if g.traits.WordTone && g.style != drill.StyleTogether {
 		return 0
 	}
 	if g.Progress.VoiceOff {
@@ -141,7 +141,8 @@ func (g *Game) sayLength(name string) float64 {
 func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 	color rl.Color, falling bool) {
 	words := strings.Fields(g.Tr(name))
-	if g.kind != drill.KindInterval || g.style == drill.StyleTogether || len(words) > len(tones) {
+	if !g.traits.WordTone || g.style == drill.StyleTogether ||
+		len(words) > len(tones) {
 		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at})
 		return
 	}
@@ -156,7 +157,7 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 			// (voice.FallWord)
 			w = voice.FallWord(w, j, len(words))
 		}
-		t := at + float64(j)*toneGap[g.kind]
+		t := at + float64(j)*g.traits.ToneGap
 		if s := g.Voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
 			t += g.Player.Onset(played[j].Midi) - s.Onset
 		}
