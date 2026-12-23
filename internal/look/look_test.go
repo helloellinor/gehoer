@@ -272,6 +272,20 @@ func TestSwitchOn(t *testing.T) {
 	}
 }
 
+// The text on the button that leads on is read as easily, 7 to 1, in both
+// themes. In the dark its face is drawn darker than its fill, as the
+// game's card is: 188 comes out as 171 (measured in a picture of
+// cmd/preview, 2026-12-23).
+func TestMainButton(t *testing.T) {
+	defer SetTheme(false)
+	for _, dark := range []bool{false, true} {
+		SetTheme(dark)
+		if c := contrast(OnMain, Shade(MainFill, 171.0/188)); c < 7 {
+			t.Errorf("dark %v: %.2f to 1, want 7", dark, c)
+		}
+	}
+}
+
 // The text on blue is read as easily, 7 to 1, in both themes, also under
 // the pointer. The blue is taken as it is: a sticker's face is drawn a
 // little darker than its fill, which only helps pale text.

@@ -57,6 +57,7 @@ func SetTheme(d bool) {
 		BlueHover = Blue
 		Unknown = rl.NewColor(120, 118, 112, 38)
 		StarOnInk = Star
+		MainFill, OnMain = InkFill, OnInk
 		Wood = rl.NewColor(74, 52, 40, 255) // dark wood
 		White = rl.White
 		KeyWhite = Ivory
@@ -84,6 +85,8 @@ func SetTheme(d bool) {
 		Unknown = rl.NewColor(152, 148, 140, 34)
 		// a deep amber: reads on the pale grey fill (about 4:1)
 		StarOnInk = rl.NewColor(74, 48, 0, 255)
+		MainFill = rl.NewColor(172, 168, 159, 255)
+		OnMain = OnStar
 		Wood = rl.NewColor(196, 160, 116, 255) // light wood
 		// no pure white in the dark: a warm ivory, the lit side of the ink
 		White = rl.NewColor(226, 222, 213, 255)
