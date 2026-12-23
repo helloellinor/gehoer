@@ -4,9 +4,9 @@
 // game for (Host).
 //
 // The game used to ask «is this a degree?» wherever degrees differ. Here
-// each kind says for itself what is so for it, in one place: its Traits.
-// The game finds the kind once, as a question's lesson, card or run
-// begins (Set.For), and after that only reads.
+// each kind says for itself what is so for it: what never changes in its
+// Traits, and what hangs on the question in its methods. The game finds
+// the kind once, as a question's lesson, card or run begins (Set.For).
 //
 // Whole and half steps, key signatures and rhythm have screens of their
 // own and are not kinds here.

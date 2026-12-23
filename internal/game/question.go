@@ -148,7 +148,7 @@ func (g *Game) sound() {
 
 // heardBySchedule sets when the question is heard, and when it may be
 // answered, by the tones as they are queued. They start a little after
-// askedAt (queue's lead), so askedAt and the duration alone come too
+// askedAt (the lead in quiz), so askedAt and the duration alone come too
 // early. With nothing queued, a question that is read, the times stay.
 func (g *Game) heardBySchedule() {
 	if !g.Timeline.Empty() {
