@@ -1,7 +1,6 @@
 package game
 
 import (
-	"fmt"
 	"slices"
 
 	"gehoer/internal/commons"
@@ -88,10 +87,9 @@ func (g *Game) macStaff() rl.Rectangle {
 	return l.Staff
 }
 
-// The status row stands in the title's line, its right end at the
-// margin. What is in it is in statusrow_mac.go; here is where the row and
-// the star at its end stand, as won stars fly there (starCentre, which
-// the phone's build has too).
+// The status row (chips.Row) stands in the title's line, its right end at
+// the margin. Here is where the row and the star at its end stand, as won
+// stars fly there (starCentre, which the phone's build has too).
 
 // macStatusRight is the row's right end, and macStatusMid its middle
 // level, that of the title's capitals; both moved as in the layout tool.
@@ -104,15 +102,8 @@ func (g *core) macStatusMid() float32 {
 		nudges["mac/status"].Y
 }
 
-// macStarsWidth is how wide the row's star and its number are.
-func (g *core) macStarsWidth() float32 {
-	n := fmt.Sprint(g.Progress.Stars)
-	return 2*menus.MacGlyph + 12 +
-		g.WidthIn(g.DigitFont, n, menus.MacDigits)
-}
-
 // macStarCentre is the middle of the row's star.
-func (g *core) macStarCentre() (x, y float32) {
-	return macStatusRight() - g.macStarsWidth() + menus.MacGlyph,
+func (g *Game) macStarCentre() (x, y float32) {
+	return macStatusRight() - g.chips().RowStarsWidth() + menus.MacGlyph,
 		g.macStatusMid()
 }

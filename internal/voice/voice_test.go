@@ -261,6 +261,49 @@ func TestSpokenOf(t *testing.T) {
 	}
 }
 
+// The two words of luck ×3 are each said one way only, are written as
+// they are said, and have a recording of their own in all three languages.
+func TestTripleWordsAreRecorded(t *testing.T) {
+	t.Chdir("../..") // the recordings lie at the project's root
+	for _, c := range []struct {
+		l           *localization.Language
+		key, shown  string
+		file, words string
+	}{
+		{localization.Nynorsk, "Knallbra!", "Knallbra,",
+			"komma-knallbra", "Knallbra, <| rein kvint."},
+		{localization.Nynorsk, "Trippel!", "Trippel,",
+			"komma-trippel", "Trippel, <| rein kvint."},
+		{localization.Bokmal, "Knallbra!", "Knallbra,",
+			"bm-komma-knallbra", "Knallbra, <| ren kvint."},
+		{localization.Bokmal, "Trippel!", "Trippel,",
+			"bm-komma-trippel", "Trippel, <| ren kvint."},
+		{localization.English, "Knallbra!", "Awesome,",
+			"en-komma-awesome", "Awesome, <| perfect fifth."},
+		{localization.English, "Trippel!", "Triple,",
+			"en-komma-triple", "Triple, <| perfect fifth."},
+	} {
+		line := "komma " + c.key
+		ways := SpokenOf(line, nil)
+		if len(ways) != 1 {
+			t.Fatalf("%q is said %d ways", line, len(ways))
+		}
+		if got := c.l.Tr(ways[0]); got != c.words {
+			t.Errorf("%s is recorded as %q, want %q", c.file, got,
+				c.words)
+		}
+		if got := c.l.Tr(ShownAs(ways[0])); got != c.shown {
+			t.Errorf("%q is written %q, want %q", line, got,
+				c.shown)
+		}
+		want := voiceDir + c.file + ".mp3"
+		if got := voicePath(c.l, c.l.Tr(line), 0); got != want {
+			t.Errorf("%q is played from %q, want %q", line, got,
+				want)
+		}
+	}
+}
+
 // The speech engine is given English tones spelt out: «Bb» would be read
 // as two letters.
 func TestTonesSaidInEnglish(t *testing.T) {
