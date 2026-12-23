@@ -8,9 +8,9 @@ import (
 	"gehoer/internal/praise"
 )
 
-// shown is every number the game shows of a player's saves, at one
+// savesShown is every number the game shows of a player's saves, at one
 // moment.
-type shown struct {
+type savesShown struct {
 	At time.Time
 
 	// the statistics page
@@ -62,10 +62,10 @@ func openSaves(g *Game) {
 }
 
 // show is what the game, just opened, shows.
-func show(g *Game) shown {
+func show(g *Game) savesShown {
 	p, c := g.Progress, g.Cards
 	st := c.Statistics()
-	s := shown{
+	s := savesShown{
 		At:      drill.Now().UTC(),
 		Answers: st.Answers, Wrong: st.Wrong,
 		Asked: st.Asked, Got: st.Got, Mixed: st.Mixed,

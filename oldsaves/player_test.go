@@ -221,12 +221,10 @@ func (p *player) lesson(id string, n int) {
 	fmt.Println("never passed:", id, n)
 }
 
-// pressing is the frame round the rhythm page, with Return pressed. The
-// old versions ask KeyHit, and main may ask Enter.
-type pressing struct{ rhythm.Frame }
+// returnHit is the frame round the rhythm page, with Return pressed.
+type returnHit struct{ rhythm.Frame }
 
-func (pressing) KeyHit(k int32) bool { return k == rl.KeyEnter }
-func (pressing) Enter() bool         { return true }
+func (returnHit) KeyHit(k int32) bool { return k == rl.KeyEnter }
 
 // strike strikes the bar asked, and goes on.
 func (p *player) strike(right bool) {
@@ -234,7 +232,7 @@ func (p *player) strike(right bool) {
 	p.waitTill(g.rhythmPage.Strike(right))
 	p.pass(1)
 	frame := g.rhythmPage.Frame
-	g.rhythmPage.Frame = pressing{frame}
+	g.rhythmPage.Frame = returnHit{frame}
 	g.updateRhythm()
 	g.rhythmPage.Frame = frame
 }
