@@ -27,6 +27,15 @@ type Kind interface {
 	// question's root and in its inversion. Of the question itself, only
 	// the root need be there.
 	Tones(r Round, q *Question, choice int) []gamut.Tone
+	// Label is what answer button i says, and the key it is pressed
+	// with, "" for none. Before the first question q is empty.
+	Label(h Host, r Round, q *Question, i int) (text, key string)
+}
+
+// Host is what a kind may ask of the game round it.
+type Host interface {
+	// Name is a tone's name in the language shown: fiss, or f#.
+	Name(t gamut.Tone) string
 }
 
 // Traits is what is fixed for a kind of question: the same for every
@@ -45,6 +54,9 @@ type Traits struct {
 	// WordTone: the name is said a word to a tone, «stor» on the first
 	// and «ters» on the second, when the tones come one by one.
 	WordTone bool
+	// NoteNames: the answers are named by notes, and a name keeps the
+	// letter it has: «d» is D minor, and «D» D major.
+	NoteNames bool
 	// KeyNames: the piano's keys show their names while the bonus round
 	// asks for one.
 	KeyNames bool
@@ -123,7 +135,8 @@ type degree struct{}
 
 func (*degree) Traits() Traits {
 	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
-		LowBass: true, WayHome: true}
+		NoteNames: true, LowBass: true, WayHome: true}
+
 }
 
 // circle is kvintsirkelen: a cadence sets the home key, then one in a
@@ -137,7 +150,7 @@ type circle struct {
 
 func (c *circle) Traits() Traits {
 	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
-		LowBass: true, Signature: true,
+		NoteNames: true, LowBass: true, Signature: true,
 		SignatureRead: c.signatureRead, Board: Circle}
 }
 

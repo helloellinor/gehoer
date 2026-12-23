@@ -63,26 +63,8 @@ func (g *Game) askDegree(c int) []gamut.Tone {
 // choiceLabel is what answer button i says: the shape's name, or of a
 // degree the name of its note in the question's key.
 func (g *Game) choiceLabel(i int) string {
-	if g.kind != drill.KindDegree {
-		return g.shapeOf(i).Name
-	}
-	root := g.q.Root
-	if len(g.q.Tones) == 0 {
-		root = gamut.MiddleC - g.shift()
-	}
-	t, _ := gamut.Spell(g.shapeOf(i), root)
-	if g.circle() && gamut.MinorDegree(g.lesson.Choices[i]) {
-		// a minor key: small, as on the circle
-		return g.noteNames(t[1])[0]
-	}
-	return voice.Capital(g.noteNames(t[1])[0])
-}
-
-// sayDegree says the name of the question's degree at a moment, and
-// flashes it with the letter its button has: small for a minor key.
-func (g *Game) sayDegree(at float64, color rl.Color) {
-	g.speak(g.choiceLabel(g.q.Choice), voice.Style{Color: color,
-		Size: 40, Down: 60, At: at, KeepCase: true})
+	text, _ := g.asks.Label(g.host(), g.round(), &g.q, i)
+	return text
 }
 
 // queueQuestion schedules the question's tones from at: for a degree, the

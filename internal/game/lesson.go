@@ -153,14 +153,10 @@ func (g *Game) showShape(choice, root int) {
 	g.answered = true
 	g.chosen = choice
 	// its name flashes on the stave and is said as it plays, a word to a
-	// tone, as in the comparison after a wrong answer; a degree's is that
-	// of its note in the key drawn, for the shape's own is its note in C
-	if g.kind == drill.KindDegree {
-		g.sayDegree(g.askedAt, look.Right)
-	} else {
-		g.nameAsPlayed(g.shapeOf(choice).Name, g.q.Tones, g.askedAt,
-			look.Right, false)
-	}
+	// tone, as in the comparison after a wrong answer. It is the name on
+	// its button, which follows the key drawn
+	g.nameAsPlayed(g.choiceLabel(choice), g.q.Tones, g.askedAt,
+		look.Right, false)
 	g.listenAt = look.Seconds() + g.duration(g.q.Tones) + ringTime + 0.4
 }
 

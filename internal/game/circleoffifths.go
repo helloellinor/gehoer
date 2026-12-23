@@ -63,7 +63,7 @@ const circleLen = cadenceLen + circleGap + 3*chordGap
 func (g *Game) nameCircle(at float64, color rl.Color) {
 	t, minor := g.circleKey(g.q.Choice)
 	g.queueChord(t, minor, at)
-	g.sayDegree(at, color)
+	g.nameAsPlayed(g.choiceLabel(g.q.Choice), g.q.Tones, at, color, false)
 }
 
 // queueChord schedules the tonic chord of a key on tonic t, at.

@@ -134,7 +134,8 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 	words := strings.Fields(g.Tr(name))
 	if !g.traits.WordTone || g.style == drill.StyleTogether ||
 		len(words) > len(tones) {
-		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at})
+		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60,
+			At: at, KeepCase: g.traits.NoteNames})
 		return
 	}
 	g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at, Mute: true})
