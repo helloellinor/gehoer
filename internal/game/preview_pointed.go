@@ -8,7 +8,7 @@ import (
 )
 
 // pointed is whether the shots below have the pointer on their button.
-const pointed = false
+const pointed = true
 
 // point puts the pointer on the middle of b.
 func point(b control.Button) {
