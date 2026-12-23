@@ -344,7 +344,7 @@ func newCandyPainter(key SugarKey) *candyPainter {
 		depth = rim / 2 // a round tube
 	}
 	p.height = domeHeight(p.body, insideDistance(p.body, sugarN),
-		depth, Sphere)
+		depth)
 
 	p.glass = solid(Light(key.Colour, 0.82), 0.5)
 	if key.Night { // in the dark, dark glass

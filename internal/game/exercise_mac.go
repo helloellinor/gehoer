@@ -4,6 +4,7 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/chips"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
@@ -23,15 +24,19 @@ func (g *Game) editButton() control.Button {
 		return control.Button{}
 	}
 	// the pencil is the row's first
-	return control.Button{Rect: pencilRect(g.status.left,
+	return control.Button{Rect: chips.PencilRect(g.status.Left,
 		g.macStatusMid())}
 }
 
-// pencilRect is what a click on the pencil may hit, when the pencil
-// begins at x with its middle at cy: a little more than is drawn.
-func pencilRect(x, cy float32) rl.Rectangle {
-	const side = 2*macGlyph + 16
-	return rl.NewRectangle(x-8, cy-side/2, side, side)
+// drawStatus draws the status row, its middle level with the middle of the
+// title's capitals.
+func (g *Game) drawStatus(now float64) {
+	x, cy := g.status.Left, g.macStatusMid()
+	// known to the layout tool as it lies before the move
+	n := nudges["mac/status"]
+	moved("status", rl.NewRectangle(x-n.X, cy-n.Y-24,
+		macStatusRight()-x, 48))
+	g.chips().DrawRow(&g.status, cy, now)
 }
 
 // The exercise screen's parts as the Mac draws them; exercise_touch.go has
@@ -60,7 +65,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 type exerciseHead struct {
 	headTitle              string
 	headX, headY, headSize float32
-	status                 statusRow // statusrow_mac.go
+	status                 chips.Row
 }
 
 // settleHead places the title of the exercise with its status row and, on
@@ -70,7 +75,8 @@ func (g *Game) settleHead() {
 	g.Esc = rl.Rectangle{}
 	switch {
 	case g.Screen == commons.ScreenExercise:
-		g.layStatus() // first: the title ends short of it
+		// first: the title ends short of it
+		g.status = g.chips().LayRow(macStatusRight())
 		h := &g.exerciseHead
 		h.headTitle = g.exerciseTitle()
 		h.headX, h.headY, h.headSize = g.titlePlace(h.headTitle)
@@ -103,14 +109,14 @@ func (g *Game) titlePlace(title string) (x, y, size float32) {
 	x = look.Margin
 	room := look.ScreenWidth - look.Margin - x
 	if g.mode != modeListen {
-		room = g.status.left - x - look.Pad
+		room = g.status.Left - x - look.Pad
 	}
 	// «Lytt» before the title, listening
 	bubble := func(size float32) float32 {
 		if g.mode != modeListen {
 			return 0
 		}
-		return g.listenBubbleWidth(f, size)
+		return chips.ListenWidth(&g.Kit, f, size)
 	}
 	size = layout.MacExerciseTitle
 	for size > 20 && bubble(size)+g.WidthIn(f, title, size) > room {
@@ -135,7 +141,7 @@ func (g *Game) drawExerciseHead(now float64) {
 	titleFont := g.TitleFont
 	title, left, y, size := g.headTitle, g.headX, g.headY, g.headSize
 	if g.mode == modeListen {
-		g.listenBubble(look.Margin, y, titleFont, size)
+		chips.DrawListen(&g.Kit, look.Margin, y, titleFont, size)
 	}
 	// the block the layout tool moves: the title, and the room of a line
 	// under it

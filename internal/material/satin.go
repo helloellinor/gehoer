@@ -21,7 +21,7 @@ var HomeMetal = "steel"
 var FaceMetals = []string{"bronze", "silver", "gold"}
 
 // satinRoughness is how matt all the game's metal is, 0 a mirror and 1 quite
-// matt; the finish Satin alone is 0.38, and 0.8 was chosen from pictures
+// matt; MetalDefault's satin is 0.38, and 0.8 was chosen from pictures
 // (Sak 153). GEHOER_PROPOSAL_ROUGHNESS sets it, for such pictures.
 var satinRoughness = func() float64 {
 	return envFloat("GEHOER_PROPOSAL_ROUGHNESS", 0.72) // 10 % shinier than 0.8
@@ -49,7 +49,7 @@ func MarkMetal(name string) string {
 
 // SatinMetal is the satin metal named name, over × over samples a pixel.
 func SatinMetal(name string, over int) MetalParams {
-	m, _ := MetalDefault(name, Satin)
+	m, _ := MetalDefault(name)
 	m.Oversample = over
 	m.Roughness = satinRoughness
 	if name != HomeMetal {

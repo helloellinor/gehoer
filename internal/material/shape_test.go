@@ -100,7 +100,7 @@ func TestNoteFlagsDiffer(t *testing.T) {
 // large as it was: no crash, and no metal out of nothing.
 func TestNothingStaysNothing(t *testing.T) {
 	src := image.NewAlpha(image.Rect(0, 0, 7, 5))
-	m, ok := MetalDefault("gold", Satin)
+	m, ok := MetalDefault("gold")
 	if !ok {
 		t.Fatal("there is no gold")
 	}
