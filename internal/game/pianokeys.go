@@ -50,8 +50,7 @@ type label struct {
 // the same test as keyColor.
 func (g *Game) keyName() string {
 	b := &g.bonus
-	if !g.bonusShown() || len(b.names) == 0 ||
-		sayToneName && b.namedAt == 0 {
+	if !g.bonusShown() || len(b.names) == 0 {
 		return ""
 	}
 	// asked every frame, so the last one is kept
@@ -222,16 +221,4 @@ func (g *Game) light(ev run.Event, down float64) {
 	}
 	g.piano.lights.Strike(piano.Stroke{Key: keys.Key(ev.Midi),
 		Shade: shade, Until: down, Open: ev.Show}, look.Seconds())
-}
-
-// shadeGold is the gold of a key lit in the shade s: light above the keys,
-// as high tones are, and dark below.
-func shadeGold(s piano.Shade) rl.Color {
-	switch s {
-	case piano.Above:
-		return look.StarLight
-	case piano.Below:
-		return look.StarDeep
-	}
-	return look.Star
 }

@@ -413,12 +413,17 @@ func (tr *tracer) shape(choice int) string {
 	return g.shapeOf(choice).Name
 }
 
+// pos is a tone's place on the staff in the clef in use.
+func (g *Game) pos(t gamut.Tone) int {
+	return gamut.StaffPos(t.Diatonic + g.shift())
+}
+
 // notes are tones as they are spelled, and their places on the staff.
 func (tr *tracer) notes(tones []gamut.Tone) string {
 	var names, places []string
 	for _, t := range tones {
 		names = append(names, tr.spelled(t))
-		places = append(places, fmt.Sprint(tr.g.pos(t.Diatonic)))
+		places = append(places, fmt.Sprint(tr.g.pos(t)))
 	}
 	return strings.Join(names, " ") + " at " + strings.Join(places, " ")
 }

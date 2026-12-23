@@ -103,8 +103,6 @@ type Style struct {
 
 	Mute   bool // shown, not said
 	NoText bool // said, not shown
-	// the words are written on a piano key, not flashed on the staff
-	OnKey bool
 	// the words flash in the header's title, not on the staff
 	OnTitle bool
 	// shown with the letters it has, not a sentence's capital: «d.» is
@@ -223,7 +221,7 @@ func (v *Voice) Update(now float64,
 			l.sound.Play()
 			v.saidTimed = l.sound
 		}
-		if l.show != "" && !l.style.OnKey && !l.style.OnTitle {
+		if l.show != "" && !l.style.OnTitle {
 			flash(l.show, l.style, now, voiceLength(l.sound)+l.hold)
 		}
 		if l.onStart != nil {
@@ -242,7 +240,7 @@ func (v *Voice) Update(now float64,
 		return
 	}
 	v.queue = v.queue[1:]
-	if l.show != "" && !l.style.OnKey && !l.style.OnTitle {
+	if l.show != "" && !l.style.OnTitle {
 		flash(l.show, l.style, now, voiceLength(l.sound))
 	}
 	if l.onStart != nil {

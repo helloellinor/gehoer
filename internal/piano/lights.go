@@ -1,5 +1,11 @@
 package piano
 
+import (
+	"gehoer/internal/look"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
+
 // A Shade tells which octave a lit key's tone was heard in. A key shows it
 // in how light its gold is.
 type Shade int8
@@ -9,6 +15,18 @@ const (
 	On                     // on the keys, as it is heard
 	Above                  // over the keys shown
 )
+
+// Gold is the gold of a key lit in the shade s: light above the keys, as
+// high tones are, and dark below.
+func (s Shade) Gold() rl.Color {
+	switch s {
+	case Above:
+		return look.StarLight
+	case Below:
+		return look.StarDeep
+	}
+	return look.Star
+}
 
 const (
 	// againGap is the time between two strokes on one key, in seconds,

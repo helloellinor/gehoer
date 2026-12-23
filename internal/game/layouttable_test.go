@@ -243,8 +243,7 @@ func (tb *table) screen(name string, set func(g *Game),
 	g.Progress.Stars = 137
 	set(g)
 	g.juice.Score, g.juice.shown = 1240, 1240
-	// the band in its place at once: from so far off it does not slide
-	g.bandL, g.bandR = -1e4, -1e4
+	g.band.Jump() // in its place at once
 	if g.Screen == commons.ScreenExercise {
 		g.syncChoiceButtons()
 	}
@@ -440,7 +439,7 @@ func (tb *table) exercise() {
 		notation.BlockBottom-notation.BlockTop)
 	tb.rect("staff's block", staff.ToCanvas(block))
 	tb.nums("bottom line, clef", staff.Y, staff.ClefX)
-	tb.rect("band", g.bandCanvas)
+	tb.rect("band", g.band.Canvas)
 	tb.rect("piano", g.pianoRect())
 	tb.buttons("answer", g.choiceButtons())
 	replay, next, mode := g.controlButtons()

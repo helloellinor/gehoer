@@ -422,7 +422,7 @@ func (c *checker) leftTooLong() {
 	asked := g.lesson.Choices[g.q.Choice]
 	g.timeOut(c.tr.now)
 	b := &g.blitz
-	if b.Lives != 2 || !b.TimedOut || !g.answered || g.chosen != -1 ||
+	if b.Lives != 2 || !g.answered || g.chosen != -1 ||
 		g.total != 1 || g.streak != 0 ||
 		!slices.Equal(g.results, []bool{false}) {
 		c.wrongf("%+v, chosen %d of %d, %v", *b, g.chosen, g.total,

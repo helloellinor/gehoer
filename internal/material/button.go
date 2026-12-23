@@ -7,7 +7,6 @@ import (
 	"image/color"
 	"math"
 	"os"
-	"strconv"
 
 	"gehoer/internal/bake"
 	"gehoer/internal/look"
@@ -39,9 +38,8 @@ const (
 	// of its full breadth, and it stands up so much of its full height
 	flatDepth  = 0.45
 	flatHeight = 0.6
-	// PressedDarken is how much darker than its colour a button at rest
-	// is. The name is from when only the pressed ones were flat.
-	PressedDarken = 0.07
+	// RestDarken is how much darker than its colour a button at rest is.
+	RestDarken = 0.07
 )
 
 // GEHOER_ALL_PRESSED=1: every button as pressed, for the build to bake
@@ -67,13 +65,10 @@ const buttonEdge = 8
 // buttonStrength is how strong the shape's light and shade are laid on:
 // 1 as Cushion works them out. GEHOER_PROPOSAL_STRENGTH sets it, for
 // pictures to choose from.
-var buttonStrength = func() float64 {
-	s, err := strconv.ParseFloat(os.Getenv("GEHOER_PROPOSAL_STRENGTH"), 64)
-	if err != nil {
-		return 0.6 // chosen from pictures, 2026-12-11
-	}
-	return s
-}()
+var buttonStrength = envFloat("GEHOER_PROPOSAL_STRENGTH", chosenStrength)
+
+// chosenStrength was chosen from pictures, 2026-12-11.
+const chosenStrength = 0.6
 
 // The shapes a button's light and shade are worked out for. The number is
 // part of a baked picture's name (buttonShade), so it stays; 0 was a
@@ -103,11 +98,11 @@ type buttonLook struct {
 // are proposals to choose among (GEHOER_PROPOSAL_PRESSED, 0 to 8).
 func buttonLookOf(pressed bool) buttonLook {
 	if !pressed {
-		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken}
+		return buttonLook{shadeKind: shadeFlat, dark: RestDarken}
 	}
 	switch pressedProposal {
 	case "0": // as it stands, with a shade round its outside
-		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken,
+		return buttonLook{shadeKind: shadeFlat, dark: RestDarken,
 			shade: true}
 	case "1", "a": // a dent: the light the other way round
 		return buttonLook{shadeKind: shadeDent, dark: 0.12}
@@ -135,6 +130,15 @@ type buttonKey struct {
 	edge      int    // the rounded edge's breadth
 	w, h      int    // its size where it is too small to stretch, else 0
 	shadeKind int
+}
+
+// bakeName is the name the key's picture is baked under; its size, which
+// package bake adds, tells the rest.
+func (key buttonKey) bakeName() string {
+	name := fmt.Sprintf("button-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
+		key.c[2], key.c[3], key.edge, key.shadeKind)
+	return MarkMetal(name +
+		unlessChosen("s", buttonStrength, chosenStrength))
 }
 
 type buttonPicture struct {
@@ -227,9 +231,7 @@ func buttonShade(key buttonKey, corner float32) buttonPicture {
 	if key.h > 0 {
 		h = key.h * buttonPx / 2
 	}
-	name := fmt.Sprintf("button-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
-		key.c[2], key.c[3], key.edge, key.shadeKind)
-	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
+	px := bake.Later(key.bakeName(), w, h, func() []color.RGBA {
 		return buttonShadePixels(key, w, h)
 	})
 	if px == nil {
