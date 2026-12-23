@@ -255,7 +255,7 @@ func envFloat(name string, def float64) float64 {
 // key.preg, struck down into a plate of the metal.
 func satinSugar(key SugarKey) rl.Texture2D {
 	const n = sugarPx
-	name := look.Fingerprint(14695981039346656037)
+	name := look.NewFingerprint()
 	name.Text(key.bakeName())
 	px := bake.Later(MarkMetal(fmt.Sprintf("metalcandy-%x", uint64(name))),
 		n, n, func() []color.RGBA { return satinSugarPixels(key) })

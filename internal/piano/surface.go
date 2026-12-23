@@ -185,7 +185,7 @@ func viewScale() float32 {
 // still. A hash and not a string: built every frame, a string was
 // garbage for the collector, whose pauses drop frames in the browser.
 func (s *Surface) fingerprint(f *Frame, w, h int32) look.Fingerprint {
-	sig := look.Fingerprint(14695981039346656037)
+	sig := look.NewFingerprint()
 	sig.Nums(int64(w), int64(h), int64(f.Held),
 		int64(math.Float32bits(f.In)))
 	sig.Text(f.Name)
