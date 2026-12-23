@@ -213,10 +213,11 @@ export async function start(box) {
       ctx.font = `${size}px "Gehør Logo"`;
       ctx.fillText("ehør", textX, 4 * SPACE); // on the bottom line
     }, w, h, scale, 0.6);
-    // the tag after the name, as the game draws it (internal/game/beta.go,
-    // drawCutTag): a bubble centred on the top line with the word cut out
-    // of it, the whole puffed in the staff's metal as the name is, a cushion
-    // 0.35 of a staff space deep
+    // the tag after the name, as the app's loading picture has it
+    // (internal/splash, tagCover): a bubble centred on the top line with
+    // the word cut out of it, the whole puffed in the staff's metal as the
+    // name is, a cushion 0.35 of a staff space deep. The word is kit.Stage
+    // (internal/kit/cuttag.go), and a test keeps the two alike
     const STAGE = "alfa";
     // its own font, loaded here: else a page without it falls back to a
     // serif (Sak 167)
