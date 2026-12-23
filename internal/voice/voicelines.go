@@ -61,7 +61,7 @@ var cheers = map[string][]string{
 		"Nesten. Ein gong til.", "Godt forsøk. Neste blir betre."},
 	"Leksjonen er greidd.": {"Leksjonen er greidd. Godt jobba, du.",
 		"Greidd! Vidare til neste."},
-	"Gull!": {"Gull! Dobbel poeng.", "Gull! Dobbelt opp."},
+	"Gull!":            {"Gull! Dobbel poeng.", "Gull! Dobbelt opp."},
 	"Du er elektrisk!": {"Du er elektrisk!"},
 	"Trippel!":         {"Trippel!", "Tredobbelt!"},
 	"Jackpot!":         {"Jackpot!"},
