@@ -70,16 +70,17 @@ func (g *Game) PreviewSettings() { g.Screen = commons.ScreenSettings }
 // PreviewGame opens the game halfway into a run, with the clock half gone.
 func (g *Game) PreviewGame() {
 	g.startBlitz()
-	g.blitz.Level, g.blitz.Rights, g.blitz.Lives = 2, 14, 2
+	b := &g.q.blitz
+	b.Level, b.Rights, b.Lives = 2, 14, 2
 	g.setBlitzLevel()
 	g.streak, g.juice.Score, g.juice.shown = 3, 1240, 1240
 	g.newQuestion()
-	g.unlockAt = look.Seconds() - g.timeLimit()/2
+	g.q.unlockAt = look.Seconds() - g.q.timeLimit()/2
 }
 
 // PreviewGameRight answers the question right.
 func (g *Game) PreviewGameRight() {
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 }
 
@@ -95,10 +96,10 @@ func (g *Game) PreviewCombo(c int) {
 
 // PreviewGameWrong answers the question wrong, with the nearest other choice.
 func (g *Game) PreviewGameWrong() {
-	g.unlockAt = 0
-	wrong := (g.q.Choice + 1) % len(g.lesson.Choices)
-	for i := range g.lesson.Choices {
-		if i != g.q.Choice && g.enabled[i] {
+	g.q.unlockAt = 0
+	wrong := (g.q.Choice + 1) % len(g.q.lesson.Choices)
+	for i := range g.q.lesson.Choices {
+		if i != g.q.Choice && g.q.enabled[i] {
 			wrong = i
 			break
 		}
@@ -120,13 +121,13 @@ func (g *Game) PreviewGameWrong() {
 // difference is played, and Neste ends the run.
 func (g *Game) PreviewGameLastWrong() {
 	g.PreviewGame()
-	g.blitz.Lives = 1
+	g.q.blitz.Lives = 1
 	g.PreviewGameWrong()
 }
 
 // PreviewGameOver ends the run.
 func (g *Game) PreviewGameOver() {
-	g.blitz.Lives = 0
+	g.q.blitz.Lives = 0
 	g.blitzNext()
 	g.board.Skip(1.6)
 }
@@ -147,11 +148,11 @@ func (g *Game) PreviewReview() {
 	// this week's Vekeprøve taken: the cards, not the test
 	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 	g.next()
-	g.unlockAt = 0
-	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
+	g.q.unlockAt = 0
+	g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
 }
 
 // PreviewReviewDone plays the session to its end, mostly right, and shows
@@ -160,10 +161,10 @@ func (g *Game) PreviewReviewDone() {
 	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	for i := 0; g.Screen == commons.ScreenExercise; i++ {
-		g.unlockAt = 0
+		g.q.unlockAt = 0
 		c := g.q.Choice
 		if i == 3 {
-			c = (c + 1) % len(g.lesson.Choices)
+			c = (c + 1) % len(g.q.lesson.Choices)
 		}
 		g.answer(c)
 		g.next()
@@ -179,7 +180,7 @@ func (g *Game) PreviewWeeklyTest() {
 	}
 	g.Progress.WeeklyTests = nil // due, whatever was taken before
 	g.startReview()
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 }
 
@@ -192,11 +193,11 @@ func (g *Game) PreviewWeeklyTestBoard() {
 	}
 	g.Progress.WeeklyTests = nil // due, whatever was taken before
 	g.startReview()
-	for i := 0; g.weeklyTest.Running; i++ {
-		g.unlockAt = 0
+	for i := 0; g.q.weeklyTest.Running; i++ {
+		g.q.unlockAt = 0
 		c := g.q.Choice
 		if i%4 == 1 { // a miss, now and then
-			c = (c + 1) % len(g.lesson.Choices)
+			c = (c + 1) % len(g.q.lesson.Choices)
 		}
 		g.answer(c)
 	}

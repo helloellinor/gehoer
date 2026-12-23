@@ -40,11 +40,11 @@ func (g *Game) onRight(choice int, now float64) {
 	named := g.sayRight(lead, m, button)
 	buzz(hapticTick)
 	g.soundRight(named, now)
-	if g.mode == modeBlitz {
+	if g.q.mode == modeBlitz {
 		g.blitzRight(now)
 	}
-	if !g.traits.TonesFirst {
-		j.advanceAt = now + advanceRight*g.pace()
+	if !g.q.traits.TonesFirst {
+		j.advanceAt = now + advanceRight*g.q.pace()
 	}
 }
 
@@ -55,10 +55,10 @@ func (g *Game) scoreRight(choice int, now float64) praise.Moment {
 	if choice >= 0 && choice < len(g.buttons) {
 		top = g.buttons[choice].Rect.Y
 	}
-	thinking := max(0, now-g.unlockAt)
+	thinking := max(0, now-g.q.unlockAt)
 	points, luck := praise.ScoreRight(praise.Answer{
 		Thinking: thinking,
-		Lesson:   g.mode == modeLesson,
+		Lesson:   g.q.mode == modeLesson,
 		Streak:   g.streak,
 		Right:    g.right,
 	}, luckDraw)
@@ -89,7 +89,7 @@ func (g *Game) sayRight(lead praise.Lead, m praise.Moment,
 	case praise.LeadNone:
 	case praise.LeadRhyme:
 		// «Ny pers, stor ters.»: said as one sentence with the name
-		g.speak("rim "+g.shapeOf(g.q.Choice).Name, st, onStart)
+		g.speak("rim "+g.q.shapeOf(g.q.Choice).Name, st, onStart)
 	default: // «Bra, rein kvint.»
 		g.speak("komma "+leadWords[lead](m), st, onStart)
 	}
@@ -97,7 +97,7 @@ func (g *Game) sayRight(lead praise.Lead, m praise.Moment,
 	// the third on, not, which saves time once it is known. Named again
 	// after a miss, and whenever praise leads in, whose comma waits for the
 	// name ("Fint, rein kvint." so always)
-	j, shape := &g.juice, g.lesson.Choices[g.q.Choice]
+	j, shape := &g.juice, g.q.shape()
 	if j.known == nil {
 		j.known = map[int]int{}
 	}
@@ -111,22 +111,22 @@ func (g *Game) soundRight(named bool, now float64) {
 	// the praise came at once (sayRight); then the name of what you heard,
 	// and with the name the interval's two tones sound together
 	at := max(now+g.Voice.Ahead(), now+0.15)
-	g.asks.Right(g.host(), g.round(), &g.q, named, at)
+	g.q.soundRight(g.host(), named, at)
 }
 
 // rightMoment is what the game knows of a right answer when its lead is
 // picked: news is what its points had to tell of the record.
 func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	news praise.News) praise.Moment {
-	shape := g.lesson.Choices[g.q.Choice]
+	shape := g.q.shape()
 	// the rhyme of the interval heard, said before its name (nynorsk and
 	// bokmål only: in English it does not rhyme)
 	rhyme := ""
 	if g.Tongue != localization.English {
-		rhyme = voice.Rhymes[g.shapeOf(g.q.Choice).Name]
+		rhyme = voice.Rhymes[g.q.shapeOf(g.q.Choice).Name]
 	}
 	// counted before this answer, which record() adds after
-	known := g.masteryOf(g.kind, shape, g.bass())
+	known := g.masteryOf(g.q.kind, shape, g.q.bass())
 	return praise.Moment{
 		Record:       news == praise.NewRecord,
 		Chase:        news == praise.RecordNear,
@@ -182,10 +182,9 @@ func (qn *question) lastLife() bool {
 // onWrong breaks the combo with a shake; word is what he says at once.
 func (g *Game) onWrong(lost int, now float64, word string) {
 	j := &g.juice
-	if j.known != nil && g.q.Choice >= 0 &&
-		g.q.Choice < len(g.lesson.Choices) {
+	if s := g.q.shape(); j.known != nil && s >= 0 {
 		// missed: named again until it is known again
-		j.known[g.lesson.Choices[g.q.Choice]] = 0
+		j.known[s] = 0
 	}
 	g.stage.ShakeAt = now
 	j.advanceAt = 0
@@ -196,17 +195,17 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	g.speak(word, voice.Style{Color: look.Wrong, Size: 56, Down: -50})
 	// the last life's wrong answer is taught like any other: the end
 	// board waits for Neste (blitzNext)
-	if praise.Combo(lost) > 1 && !g.lastLife() {
+	if praise.Combo(lost) > 1 && !g.q.lastLife() {
 		// he says so, and the words come as he does; not as the run
 		// ends, when the combo goes with it
 		g.speak("Kombo broten",
 			voice.Style{Color: look.Muted, Size: 34})
 	}
-	if g.chosen >= 0 && g.lesson.Written() {
+	if g.q.chosen >= 0 && g.q.lesson.Written() {
 		// nothing to hear: he names what it was, as the staff shows it
-		g.speak(g.shapeOf(g.q.Choice).Name,
+		g.speak(g.q.shapeOf(g.q.Choice).Name,
 			voice.Style{Color: look.Right, Size: 40, Down: 60})
-	} else if g.chosen >= 0 && !g.Progress.CompareOff {
+	} else if g.q.chosen >= 0 && !g.Progress.CompareOff {
 		// and then the difference is played
 		g.speak("Høyr skilnaden",
 			voice.Style{Color: look.Ink, Size: 32, Down: 60})
@@ -245,8 +244,8 @@ func (g *Game) onBonus(state run.BonusState, now float64) {
 		x, y := g.starCentre()
 		g.gain(praise.SlowPoints*g.combo(), x, y+40, now)
 	}
-	j.advanceAt = now + advanceRight*g.pace()
+	j.advanceAt = now + advanceRight*g.q.pace()
 	if state == run.BonusWrong {
-		j.advanceAt = now + advanceTone*g.pace()
+		j.advanceAt = now + advanceTone*g.q.pace()
 	}
 }

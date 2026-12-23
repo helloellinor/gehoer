@@ -3,10 +3,8 @@ package game
 import (
 	"math/rand"
 
-	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
-	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 )
@@ -16,6 +14,10 @@ import (
 // from that. It draws nothing and sounds nothing, and has no way to the
 // Game: what it needs from there is handed to it, as the clef is
 // (openLesson) and the host the kinds ask of (quizHost).
+//
+// The Game has it as g.q, so each place that reaches into it is seen. How
+// the Game asks its questions is in asking.go, and takes answers, in
+// answer.go.
 type question struct {
 	mode mode // what kind of exercise runs
 
@@ -40,8 +42,9 @@ type question struct {
 	blitz      run.Blitz      // Spel, the endless game with lives
 	weeklyTest run.WeeklyTest // Vekeprøve, while it is taken
 
-	// the question asked now, and the answer given
-	q        quiz.Question
+	// the question asked now (g.q.Choice, g.q.Tones …), and the answer
+	// given: its place among the choices, -1 for none
+	quiz.Question
 	answered bool
 	chosen   int
 
@@ -52,6 +55,30 @@ type question struct {
 	wasAway  bool    // the player left the app while it stood open
 
 	bonus bonus // the round that may follow a right answer (bonus.go)
+}
+
+// ---- what is set to be asked ----
+
+// begin starts a run in mode m, with nothing left of the one before.
+func (qn *question) begin(m mode) {
+	qn.mode = m
+	// the answer of a run before is not this one's: laid out with it, a
+	// lesson with fewer choices fell over
+	qn.answered, qn.chosen = false, -1
+	qn.blitz = run.Blitz{}
+	// a Vekeprøve left half way is not taken: it waits for the next
+	// gjentaking, and nothing else is answered as it
+	qn.weeklyTest = run.WeeklyTest{}
+}
+
+// setLesson makes l the lesson asked from: in its style, with every choice
+// switched on.
+func (qn *question) setLesson(l drill.Lesson) {
+	qn.lesson, qn.style = l, l.Style
+	qn.enabled = make([]bool, len(l.Choices))
+	for i := range qn.enabled {
+		qn.enabled[i] = true
+	}
 }
 
 // bass reports whether the exercise is written in the bass clef. The tone
@@ -90,48 +117,106 @@ func (qn *question) shapeOf(choice int) drill.Shape {
 }
 
 // styleLabel names the button for how the tones come; a press goes on to
-// the next way.
+// the next way (nextStyle).
 func (qn *question) styleLabel() string { return drill.StyleNames[qn.style] }
 
-// newQuestion picks a random enabled choice and a random natural root.
-func (g *Game) newQuestion() {
-	if g.mode == modeBlitz {
-		g.style = run.BlitzStyle(g.blitz.Level, g.asked)
-		g.blitz.Bass = run.BlitzBass(g.blitz.Level)
+func (qn *question) nextStyle() {
+	qn.style = (qn.style + 1) % drill.StyleCount
+}
+
+// ---- the question asked now ----
+
+// draw picks a random enabled choice to ask for. In Spel it draws the way
+// the tones come and the clef too. asked is how many questions the run has
+// asked, and total how many were answered.
+func (qn *question) draw(asked, total int) (choice int) {
+	if qn.mode == modeBlitz {
+		qn.style = run.BlitzStyle(qn.blitz.Level, asked)
+		qn.blitz.Bass = run.BlitzBass(qn.blitz.Level)
 	}
 	on := 0
-	for _, e := range g.enabled {
+	for _, e := range qn.enabled {
 		if e {
 			on++
 		}
 	}
 	var pool []int
-	for i, e := range g.enabled {
+	for i, e := range qn.enabled {
 		// with enough choices, do not ask the same thing twice in a row
-		if e && (on < 4 || g.asked == 0 || i != g.q.Choice) {
+		if e && (on < 4 || asked == 0 || i != qn.Choice) {
 			pool = append(pool, i)
 		}
 	}
-	if g.mode == modeBlitz {
-		// a random root from the first question on, as everywhere else. C
-		// is only for the example of a new interval (blitz.go, «Nytt: …»),
-		// never for the questions: that was what was meant, and C all
-		// through the ladder made the root C nearly every time (Sak 30,
-		// 2026-12-10)
-		g.askOn(g.blitz.Pick(pool, g.lesson.Choices, g.total), -1)
+	if qn.mode == modeBlitz {
+		return qn.blitz.Pick(pool, qn.lesson.Choices, total)
+	}
+	return pool[rand.Intn(len(pool))]
+}
+
+// spell makes the question of a choice, on a root or, with -1, on one
+// drawn.
+func (qn *question) spell(h quiz.Host, choice, root int) {
+	qn.Question = qn.asks.Spell(h, qn.round(), choice, root)
+}
+
+// forget lets go of what belonged to the question before: its answer, and
+// its bonus round.
+func (qn *question) forget() {
+	qn.answered = false
+	qn.replays, qn.wasAway = 0, false
+	qn.bonus = bonus{}
+}
+
+// askAt sets when the question is asked, heard and may be answered. It is
+// kept, not worked out once answered: duration is then the length of the
+// fasit, also for a question that was read in silence.
+func (qn *question) askAt(at float64) {
+	qn.askedAt = at
+	if qn.silent() {
+		// nothing sounds: the notes are read, answered at once, and
+		// the shape plays only as the fasit, once answered
+		qn.heardAt, qn.unlockAt = at, at
 		return
 	}
-	g.ask(pool[rand.Intn(len(pool))])
+	qn.heardBy(at + qn.duration(qn.Tones))
+}
+
+// heardBy sets when the last tone starts, and so when an answer is taken.
+func (qn *question) heardBy(at float64) {
+	qn.heardAt, qn.unlockAt = at, at+answerPause
+}
+
+// shape is the shape asked for, by its number in drill.Shapes; -1 when the
+// lesson has no such choice.
+func (qn *question) shape() int {
+	if qn.Choice < 0 || qn.Choice >= len(qn.lesson.Choices) {
+		return -1
+	}
+	return qn.lesson.Choices[qn.Choice]
 }
 
 // shapeTones are the tones of the lesson's choice c on this question's root
 // and in its inversion: what the answer given would have sounded like.
 func (qn *question) shapeTones(c int) []gamut.Tone {
-	return qn.asks.Tones(qn.round(), &qn.q, c)
+	return qn.asks.Tones(qn.round(), &qn.Question, c)
 }
 
-// round is what the questions are asked with now, for the kinds
-// (internal/quiz).
+// inOrder returns tones in the order they are played and written.
+func (qn *question) inOrder(tones []gamut.Tone) []gamut.Tone {
+	return qn.round().InOrder(tones)
+}
+
+// ---- the answer ----
+
+// take keeps choice as the answer, -1 for none.
+func (qn *question) take(choice int) { qn.answered, qn.chosen = true, choice }
+
+// right reports whether the answer taken is the right one.
+func (qn *question) right() bool { return qn.chosen == qn.Choice }
+
+// ---- what the kind does with it (internal/quiz) ----
+
+// round is what the questions are asked with now, for the kinds.
 func (qn *question) round() quiz.Round {
 	return quiz.Round{Choices: qn.lesson.Choices, Enabled: qn.enabled,
 		Style: qn.style, Bass: qn.bass(),
@@ -139,99 +224,46 @@ func (qn *question) round() quiz.Round {
 		Shown: qn.shown(), Answered: qn.answered}
 }
 
-// spell makes the question of a choice, on a root or, with -1, on one
-// drawn.
-func (g *Game) spell(choice, root int) {
-	g.q = g.asks.Spell(g.host(), g.round(), choice, root)
-	if g.traits.NoteNames {
-		g.nameButtons()
-	}
+// queue has h sound the question from at.
+func (qn *question) queue(h quiz.Host, at float64) {
+	qn.asks.Ask(h, qn.round(), &qn.Question, at)
 }
 
-// ask asks for a choice, on a root drawn: spelled, the last one forgotten,
-// and sounded.
-func (g *Game) ask(choice int) {
-	g.askOn(choice, -1)
+// label is what the button of choice i says, in h's language, and its key.
+// Under a cadence it gives each degree the name of its note in the
+// question's key.
+func (qn *question) label(h quiz.Host, i int) (text, key string) {
+	return qn.asks.Label(h, qn.round(), &qn.Question, i)
 }
 
-// askOn does the same on a root given, counted in letters; -1 draws one.
-func (g *Game) askOn(choice, root int) {
-	g.spell(choice, root)
-	g.forget()
-	g.sound()
+// answerFor is the choice a key stands for, and whether it means anything
+// to the kind asked.
+func (qn *question) answerFor(in quiz.Input) (choice int, known bool) {
+	return qn.asks.Answer(qn.round(), &qn.Question, in)
 }
 
-// forget lets go of what belonged to the question before: its answer, its
-// bonus round and the names still to be said.
-func (g *Game) forget() {
-	g.answered = false
-	g.minorPending = false
-	g.asked++
-	g.replays, g.wasAway = 0, false
-	g.bonus = bonus{}
-	g.juice.advanceAt = 0
-	// names still to come from the last comparison belong to it
-	g.Voice.CancelTimed()
+// compare has h sound the difference between the shape asked and the one
+// answered, from at. end is when it has rung out.
+func (qn *question) compare(h quiz.Host, at float64) (parts []quiz.Part,
+	end float64) {
+	qn.Way = nil
+	return qn.asks.Compare(h, qn.round(), &qn.Question, qn.chosen, at)
 }
 
-// sound sounds the question, or shows it when it is read, and sets when
-// it is asked, heard and may be answered.
-func (g *Game) sound() {
-	// the tones never sound under the voice: what he has yet to say (the
-	// new level and its words) is said first, then a breath, then the tones
-	g.askedAt = look.Seconds()
-	if ahead := g.Voice.Ahead(); ahead > 0 {
-		g.askedAt += ahead + 0.3
-	}
-	// kept, not worked out once answered: duration is then the length of
-	// the fasit, also for a question that was read in silence
-	g.heardAt = g.askedAt + g.duration(g.q.Tones)
-	g.unlockAt = g.heardAt + answerPause
-	g.stopPlaying()
-	if g.silent() {
-		// nothing sounds: the notes are read, answered at once, and
-		// the shape plays only as the fasit, once answered
-		g.heardAt, g.unlockAt = g.askedAt, g.askedAt
-	} else {
-		g.queueQuestion(g.host(), g.askedAt)
-		g.heardBySchedule()
-	}
+// again has h sound the answered question once more, and name it.
+func (qn *question) again(h quiz.Host) {
+	qn.Way = nil
+	qn.asks.Again(h, qn.round(), &qn.Question)
 }
 
-// asking reports whether a question stands open on the screen.
-func (g *Game) asking() bool {
-	return g.Screen == commons.ScreenExercise && !g.answered
+// soundRight has h sound what was heard after a right answer, from at, and
+// name it if named.
+func (qn *question) soundRight(h quiz.Host, named bool, at float64) {
+	qn.asks.Right(h, qn.round(), &qn.Question, named, at)
 }
 
-// askAgain asks the question from its start, when the player comes back
-// now, and the frame before they left was at last (comeback.go).
-func (g *Game) askAgain(now, last float64) {
-	// not heard to its end yet: the time to answer is still to come. A
-	// question played again with the button was heard, and its time runs.
-	unheard := last < g.heardAt
-	at := now
-	if ahead := g.Voice.Ahead(); ahead > 0 {
-		at += ahead + 0.3 // never under the voice, as in askOn
-	}
-	g.StopTones()
-	g.queueQuestion(g.host(), at)
-	if unheard {
-		g.heardBySchedule()
-	}
-}
-
-// heardBySchedule sets when the question is heard, and when it may be
-// answered, by the tones as they are queued. They start a little after
-// askedAt (the lead in quiz), so askedAt and the duration alone come too
-// early. With nothing queued, a question that is read, the times stay.
-func (g *Game) heardBySchedule() {
-	if !g.Timeline.Empty() {
-		g.heardAt = g.Timeline.End(0)
-		g.unlockAt = g.heardAt + answerPause
-	}
-}
-
-// inOrder returns tones in the order they are played and written.
-func (qn *question) inOrder(tones []gamut.Tone) []gamut.Tone {
-	return qn.round().InOrder(tones)
+// hidden is the tone the bonus round asks the name of, and whether a right
+// answer to the question leads to one.
+func (qn *question) hidden() (t gamut.Tone, asked bool) {
+	return qn.asks.Hidden(qn.round(), &qn.Question)
 }

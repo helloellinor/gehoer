@@ -110,13 +110,13 @@ func (c *checker) circleAnswerNames() {
 func (c *checker) named(tonic int, want string, show func(choice int)) {
 	g := c.g
 	var got []string
-	for i := range g.lesson.Choices {
+	for i := range g.q.lesson.Choices {
 		if !c.inKey(tonic, func() { show(i) }) {
 			c.wrongf("tonic %d never comes", tonic)
 			return
 		}
-		if !g.answered {
-			g.unlockAt = 0
+		if !g.q.answered {
+			g.q.unlockAt = 0
 			g.answer(i)
 		}
 		name := strings.TrimPrefix(c.tr.names(), "; names ")

@@ -19,7 +19,7 @@ import (
 // practice: lit, a click on an answer switches it on or off, as a right
 // click does.
 func (g *Game) editButton() control.Button {
-	if g.mode != modeFree {
+	if g.q.mode != modeFree {
 		return control.Button{}
 	}
 	// the pencil is the row's first
@@ -92,10 +92,10 @@ func (g *Game) settleHead() {
 // lessonTitle is the lesson's title, with its program and number in front.
 func (g *Game) lessonTitle() string {
 	if g.program < 0 {
-		return g.lesson.Title
+		return g.q.lesson.Title
 	}
 	return fmt.Sprintf("%s %d: %s", g.Programs[g.program].Title,
-		g.lessonNo+1, g.lesson.Title)
+		g.lessonNo+1, g.q.lesson.Title)
 }
 
 // titlePlace is where the title is written, and how large: up in the
@@ -104,12 +104,12 @@ func (g *Game) titlePlace(title string) (x, y, size float32) {
 	f := g.TitleFont
 	x = look.Margin
 	room := look.ScreenWidth - look.Margin - x
-	if g.mode != modeListen {
+	if g.q.mode != modeListen {
 		room = g.status.Left - x - look.Pad
 	}
 	// «Lytt» before the title, listening
 	bubble := func(size float32) float32 {
-		if g.mode != modeListen {
+		if g.q.mode != modeListen {
 			return 0
 		}
 		return chips.ListenWidth(&g.Kit, f, size)
@@ -136,7 +136,7 @@ func (g *Game) titleMid() rl.Vector2 {
 func (g *Game) drawExerciseHead(now float64) {
 	titleFont := g.TitleFont
 	title, left, y, size := g.headTitle, g.headX, g.headY, g.headSize
-	if g.mode == modeListen {
+	if g.q.mode == modeListen {
 		chips.DrawListen(&g.Kit, look.Margin, y, titleFont, size)
 	}
 	// the block the layout tool moves: the title, and the room of a line
@@ -144,7 +144,7 @@ func (g *Game) drawExerciseHead(now float64) {
 	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
 		(size+layout.SubtitleSize)*look.TextScale()+layout.TitleGap)
 	translated(moved("tittel", block), func() {
-		ls, ink := g.levelTitle(size, look.Ink)
+		ls, ink := g.q.levelTitle(size, look.Ink)
 		tw := g.WidthIn(titleFont, title, size)
 		g.TextIn(titleFont, title,
 			left-(g.WidthIn(titleFont, title, ls)-tw)/2,
@@ -152,7 +152,7 @@ func (g *Game) drawExerciseHead(now float64) {
 		// the back button keeps to the margin, under the bubble
 		g.DrawEsc()
 	})
-	if g.mode != modeListen {
+	if g.q.mode != modeListen {
 		g.drawStatus(now)
 	}
 }
@@ -171,10 +171,10 @@ func (g *Game) drawTimer(now float64) { g.drawTimeBar(now) }
 // drawTimeBar shows the clock on the Mac, where there is no panel: as the
 // bottom edge of the window itself, as on the phone it is the panel's.
 func (g *Game) drawTimeBar(now float64) {
-	if g.mode != modeBlitz {
+	if g.q.mode != modeBlitz {
 		return
 	}
-	left, c := g.timeLeft(now)
+	left, c := g.q.timeLeft(now)
 	const h = 12
 	y := look.ScreenHeight - h
 	rl.DrawRectangleRec(rl.NewRectangle(0, y, look.ScreenWidth, h),

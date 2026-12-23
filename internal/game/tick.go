@@ -54,12 +54,12 @@ func (g *Game) tickExercise() {
 		// the layout tool: the buttons follow what is dragged
 		g.buttons = g.choiceButtons()
 	}
-	if g.mode != modeListen { // listening shows no score
+	if g.q.mode != modeListen { // listening shows no score
 		g.rollScore()
 		g.tickCombo(look.Seconds())
 	}
 	g.band.Slide(g.staffNow(), glide(12))
-	if g.circle() {
+	if g.q.circle() {
 		// the answers on their places as the screen is now: when they
 		// were laid out, its measures were not yet final
 		g.placeCircle(g.buttons)

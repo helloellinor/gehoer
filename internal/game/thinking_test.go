@@ -42,18 +42,19 @@ func TestThinkingTimeOfReadQuestions(t *testing.T) {
 // queued, which begin a little after the question is asked.
 func TestHeardWithTheLastTone(t *testing.T) {
 	g := rightGame()
-	g.heardAt, g.unlockAt = 100.55, 100.65
+	g.q.heardAt, g.q.unlockAt = 100.55, 100.65
 	g.heardBySchedule() // nothing queued: read, so nothing to wait for
-	if g.heardAt != 100.55 || g.unlockAt != 100.65 {
+	if g.q.heardAt != 100.55 || g.q.unlockAt != 100.65 {
 		t.Errorf("a question that is read: heard at %.2f, open at "+
-			"%.2f, want 100.55 and 100.65", g.heardAt, g.unlockAt)
+			"%.2f, want 100.55 and 100.65",
+			g.q.heardAt, g.q.unlockAt)
 	}
 	g.Timeline.Events = []run.Event{{At: 100.15, Midi: 60},
 		{At: 100.7, Midi: 67}}
 	g.heardBySchedule()
-	if g.heardAt != 100.7 || g.unlockAt != 100.7+answerPause {
+	if g.q.heardAt != 100.7 || g.q.unlockAt != 100.7+answerPause {
 		t.Errorf("last tone at 100.70: heard at %.2f, open at %.2f",
-			g.heardAt, g.unlockAt)
+			g.q.heardAt, g.q.unlockAt)
 	}
 }
 
@@ -68,16 +69,16 @@ func checkThinking(t *testing.T, p, n int) {
 	g.Cards = drill.LoadCards()
 	g.Programs = drill.BuildPrograms()
 	g.openLesson(p, n)
-	g.mode = modeLesson
+	g.q.mode = modeLesson
 	g.setLessonKind(p, n)
-	g.lesson = g.Programs[p].Lessons[n]
-	g.style = g.lesson.Style
-	g.enabled = make([]bool, len(g.lesson.Choices))
-	g.enabled[0] = true // its card is made as it is answered
+	g.q.lesson = g.Programs[p].Lessons[n]
+	g.q.style = g.q.lesson.Style
+	g.q.enabled = make([]bool, len(g.q.lesson.Choices))
+	g.q.enabled[0] = true // its card is made as it is answered
 	g.ask(0)
 
 	now += 10.2
-	g.answered, g.chosen = true, g.q.Choice // as answer does
+	g.q.take(g.q.Choice) // as answer does
 	g.record()
 
 	data, err := os.ReadFile(g.Cards.LogPath)
@@ -92,8 +93,8 @@ func checkThinking(t *testing.T, p, n int) {
 		t.Errorf("%d ms of thinking logged, want 10200", got.Millis)
 	}
 
-	card := drill.Card{Kind: g.kind, Shape: g.lesson.Choices[0],
-		Style: g.style, Circle: g.circle()}
+	card := drill.Card{Kind: g.q.kind, Shape: g.q.lesson.Choices[0],
+		Style: g.q.style, Circle: g.q.circle()}
 	want := drill.LoadCards()
 	want.Cards = map[string]fsrs.Card{}
 	want.Introduce(card)

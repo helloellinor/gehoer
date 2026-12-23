@@ -47,9 +47,9 @@ type layouts struct {
 func (g *Game) phoneInNow() layout.PhoneIn {
 	return layout.PhoneIn{
 		Canvas:    g.Canvas(),
-		Choices:   len(g.lesson.Choices),
-		Free:      g.mode == modeFree,
-		Circle:    g.circle(),
+		Choices:   len(g.q.lesson.Choices),
+		Free:      g.q.mode == modeFree,
+		Circle:    g.q.circle(),
 		StaffW:    g.staffWidth(),
 		PianoRoom: pianoRoomLying(),
 	}

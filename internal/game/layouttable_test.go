@@ -381,12 +381,12 @@ func (g *Game) askAmong(k drill.Kind, n int) {
 		g.startLesson(p, 0)
 		break
 	}
-	g.lesson = drill.FreePractice(k, false)
-	g.lesson.Questions = 10
-	g.lesson.Choices = g.lesson.Choices[:n]
-	g.enabled = make([]bool, n)
-	for i := range g.enabled {
-		g.enabled[i] = true
+	g.q.lesson = drill.FreePractice(k, false)
+	g.q.lesson.Questions = 10
+	g.q.lesson.Choices = g.q.lesson.Choices[:n]
+	g.q.enabled = make([]bool, n)
+	for i := range g.q.enabled {
+		g.q.enabled[i] = true
 	}
 	g.buttons = g.choiceButtons()
 	g.askOn(0, gamut.MiddleC)
@@ -397,7 +397,7 @@ func (tb *table) modes() {
 	style := func(s drill.Style) func(g *Game) {
 		return func(g *Game) {
 			g.askAmong(drill.KindChord, 6)
-			g.style = s
+			g.q.style = s
 			g.askOn(3, gamut.MiddleC)
 		}
 	}
@@ -457,7 +457,7 @@ func (tb *table) exercise() {
 	at := g.titleMid()
 	tb.nums("title's middle", at.X, at.Y)
 	tb.rect("pencil", g.editButton().Rect)
-	if g.circle() {
+	if g.q.circle() {
 		tb.rect("circle", g.circleNow().Room)
 	}
 	tb.exerciseOwn()

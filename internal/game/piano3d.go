@@ -18,18 +18,18 @@ func (g *Game) pianoRange() piano.Range {
 	}
 	// tonetrinn lying down: the octave of the key to the right, the
 	// cadence's bass in the octave below it, to the left
-	return piano.RangeOf(n, g.bass(), g.traits.LowBass)
+	return piano.RangeOf(n, g.q.bass(), g.q.traits.LowBass)
 }
 
 // keyColor is the colour of a key's top: white or black, or gold (the
 // hidden tone) and red (a wrong key) when the bonus round is over. keys
 // are the tones on the piano (pianoRange): asked for once a frame.
 func (g *Game) keyColor(k piano.Key, keys piano.Range) rl.Color {
-	if g.bonusShown() {
+	if g.q.bonusShown() {
 		switch {
-		case g.pianoRight(k.Pitch, keys):
+		case g.q.pianoRight(k.Pitch, keys):
 			return look.Star // the bonus is gold: its key too
-		case k.Pitch == g.bonus.key-1:
+		case k.Pitch == g.q.bonus.key-1:
 			return look.Wrong
 		}
 	}
@@ -38,13 +38,13 @@ func (g *Game) keyColor(k piano.Key, keys piano.Range) rl.Color {
 		// tonetrinn: right is green and wrong is red on the keys too,
 		// as on the buttons and the staff; the rest of the way home is
 		// gold
-		if g.traits.PianoAnswers && g.answered &&
+		if g.q.traits.PianoAnswers && g.q.answered &&
 			len(g.q.Tones) > 1 {
 			if k.Pitch == keys.Key(g.q.Tones[1].Midi) {
 				return look.Right
 			}
-			if g.chosen >= 0 && g.chosen != g.q.Choice {
-				chosen := g.shapeTones(g.chosen)[1]
+			if g.q.chosen >= 0 && !g.q.right() {
+				chosen := g.q.shapeTones(g.q.chosen)[1]
 				if k.Pitch == keys.Key(chosen.Midi) {
 					return look.Wrong
 				}
@@ -92,15 +92,15 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 	f.Name = g.keyName()
 	if f.Name != "" {
 		for _, k := range shown {
-			f.Right[k.Pitch] = g.pianoRight(k.Pitch, keys)
+			f.Right[k.Pitch] = g.q.pianoRight(k.Pitch, keys)
 		}
 	}
-	f.Typed = g.bonus.Typed
+	f.Typed = g.q.bonus.Typed
 	f.KeyNames = g.keyNamesShown()
 	f.NamesOff = g.Progress.KeyNamesOff
 	typed := ""
-	if g.bonus.Open() {
-		typed = g.bonus.Typed
+	if g.q.bonus.Open() {
+		typed = g.q.bonus.Typed
 	}
 	p.names.Set(g.ButtonFont, g.Tongue, typed)
 	f.Letters = &p.names
