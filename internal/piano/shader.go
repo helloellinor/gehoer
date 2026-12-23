@@ -5,103 +5,34 @@ import rl "github.com/gen2brain/raylib-go/raylib"
 // The keys and the case are one model, built once for each number of
 // octaves and kept on the graphics card. Each time the piano is drawn the
 // card is told only how far down each key is and its colour; its vertex
-// shader tips the keys about their far ends and lights every face, all
-// corners at once. Built anew in Go, the piano was some sixty blocks of
-// twenty triangles each time a key moved.
+// shader tips the keys about their far ends, and its fragment shader
+// lights them point by point. Built anew in Go, the piano was some sixty
+// blocks of twenty triangles each time a key moved.
 
 // Each corner of the model carries, besides its place and its face's
 // normal at rest: in its texture coordinate the key's pitch (-1 for the
 // case) and whether it is the shaded front under a white key's cap (1); in
 // its second, the far and near ends of its key, about which it tips.
 
-// pianoVert is the vertex shader, after its head.
-const pianoVert = `
-uniform mat4 mvp;
-uniform float uDepth[24];  // how far down each key is, by pitch: 0 up, 1 all the way
-uniform vec4 uKeyCol[24];  // the colour of each key's top, by pitch
-uniform vec4 uWood;        // the case
-
-void main() {
-	vec3 p = vertexPosition;
-	vec3 n = vertexNormal;
-	vec4 c = uWood;
-	if (vertexTexCoord.x >= 0.0) {
-		int i = int(vertexTexCoord.x + 0.5);
-		float z0 = vertexTexCoord2.x, z1 = vertexTexCoord2.y;
-		// the key tips about its far end: the near end sinks most
-		float k = -uDepth[i] * 0.32 / (z1 - z0); // pressTilt
-		p.y += k * (p.z - z0);
-		n = normalize(vec3(n.x, n.y, n.z - k * n.y)); // the normal of the tipped face
-		c = uKeyCol[i];
-		if (vertexTexCoord.y > 0.5) c.rgb *= 0.97; // underShade
-	}
-	// as lit does: by how the face turns to the light, and a shine on a dark
-	// one where it looks towards the light and the eye
-	vec3 light = normalize(vec3(-0.35, 0.85, 0.4));
-	vec3 shine = normalize(light + normalize(vec3(0.0, 0.6, 0.8)));
-	float f = 0.68 + 0.4 * max(0.0, dot(n, light));
-	float lum = (c.r + c.g + c.b) / 3.0;
-	float spec = pow(max(0.0, dot(n, shine)), 6.0) * 95.0 / 255.0 * (1.0 - lum);
-	fragColor = vec4(min(vec3(1.0), c.rgb * f + spec), c.a);
-	gl_Position = mvp * vec4(p, 1.0);
-}
-`
-
-// The vertex shader's head, as the phone and the browser want it and as
-// the Mac's OpenGL 3.3; the attribute names are raylib's, so it hands the
-// model's data to them.
-const (
-	pianoVertES = `#version 100
-attribute vec3 vertexPosition;
-attribute vec2 vertexTexCoord;
-attribute vec3 vertexNormal;
-attribute vec2 vertexTexCoord2;
-varying vec4 fragColor;
-`
-	pianoVert33 = `#version 330
-in vec3 vertexPosition;
-in vec2 vertexTexCoord;
-in vec3 vertexNormal;
-in vec2 vertexTexCoord2;
-out vec4 fragColor;
-`
-	pianoFragES = `#version 100
-precision mediump float;
-varying vec4 fragColor;
-void main() { gl_FragColor = fragColor; }
-`
-	pianoFrag33 = `#version 330
-in vec4 fragColor;
-out vec4 finalColor;
-void main() { finalColor = fragColor; }
-`
-)
-
-// Look picks the piano's material: 0 as it was (each face one flat
-// shade), 1 keys of glossy plastic, lit point by point; the case as 0
-// (pianoVertNew, pianoFragNew). Chosen 2026-12-11, with the keys'
-// faces kept flat.
-var Look = 1
-
 // Eye is where the eye is in the model, set before it is drawn.
 var Eye rl.Vector3
 
-// How the case is drawn, set before the piano is (pianoFragNew's
-// uMode): 0 worked out, 1 the case alone, to be kept, 2 fetched from
-// the kept picture Bake, which is Size pixels.
+// How the case is drawn, set before the piano is (pianoFrag's uMode):
+// 1 the case alone, to be kept, 2 fetched from the kept picture Bake,
+// which is Size pixels.
 var (
 	Mode float32
 	Bake rl.Texture2D
 	Size [2]float32
 )
 
-// pianoVertNew tips the keys as pianoVert does, and hands each point's
-// place, normal and colour on to pianoFragNew, which lights it.
-const pianoVertNew = `
+// pianoVert, the vertex shader after its head, tips the keys and hands
+// each point's place, normal and colour on to pianoFrag, which lights it.
+const pianoVert = `
 uniform mat4 mvp;
-uniform float uDepth[24];
-uniform vec4 uKeyCol[24];
-uniform vec4 uWood;
+uniform float uDepth[24]; // how far down each key is, by pitch: 0 to 1
+uniform vec4 uKeyCol[24]; // the colour of each key's top, by pitch
+uniform vec4 uWood;       // the case
 varying vec3 vN;     // the face's normal
 varying vec3 vP;     // the point's place in the model
 varying vec4 vC;     // its colour
@@ -116,6 +47,8 @@ void main() {
 	if (vertexTexCoord.x >= 0.0) {
 		int i = int(vertexTexCoord.x + 0.5);
 		float z0 = vertexTexCoord2.x, z1 = vertexTexCoord2.y;
+		// the key tips about its far end: the near end sinks most,
+		// and the face's normal turns with it
 		float k = -uDepth[i] * 0.32 / (z1 - z0); // pressTilt
 		p.y += k * (p.z - z0);
 		n = normalize(vec3(n.x, n.y, n.z - k * n.y));
@@ -128,20 +61,21 @@ void main() {
 }
 `
 
-// pianoFragNew lights each point. Both materials are a body that
-// scatters light in its own colour under a clear, smooth skin that
-// mirrors a little of the room, more at a glancing angle (Fresnel, 4 %
-// head on): that skin is what makes plastic and varnish look as they do.
-// The keys' skin is smooth, so the lamp's glint (GGX) is small and
-// bright; the wood's is rougher, and its body is grained: year rings
-// drawn out along the case, bent by a slow noise, with fine fibres.
-const pianoFragNew = `
+// pianoFrag, the fragment shader after its head, lights each point.
+//
+// The keys are glossy plastic: a body that scatters light in its own
+// colour, under a clear skin that mirrors a little of the room, more at
+// a glancing angle (Fresnel, 4 % head on). The skin is smooth, so the
+// lamp's glint (GGX) is small and bright.
+//
+// The case is wood (see wood below), each face one shade with a soft
+// shine and no mirror.
+const pianoFrag = `
 uniform vec3 uEye; // the eye's place in the model
 // The case stands still, and its wood is dear to work out. So it is
 // drawn once, alone, onto a picture of its own (uMode 1: the keys are
 // left out), and after that each point of the case is fetched from that
-// picture (uMode 2: texture0, as large as the surface, uSize). uMode 0
-// works everything out every time, as before.
+// picture (uMode 2: texture0, as large as the surface, uSize).
 uniform float uMode;
 uniform vec2 uSize;
 uniform sampler2D texture0;
@@ -365,30 +299,32 @@ void main() {
 }
 `
 
-// The heads of the new pair: the same source for the phone (ES 100) and
-// the Mac (3.30), the old words defined as the new ones there.
+// The heads of the two shaders, for the phone and the browser (ES 100)
+// and for the Mac (OpenGL 3.30). The rest is written in ES's words, which
+// the Mac's heads define as its own. The attribute names are raylib's, so
+// it hands the model's data to them.
 const (
-	pianoVertNewES = `#version 100
+	pianoVertES = `#version 100
 attribute vec3 vertexPosition;
 attribute vec2 vertexTexCoord;
 attribute vec3 vertexNormal;
 attribute vec2 vertexTexCoord2;
 `
-	pianoVertNew33 = `#version 330
+	pianoVert33 = `#version 330
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec3 vertexNormal;
 in vec2 vertexTexCoord2;
 #define varying out
 `
-	pianoFragNewES = `#version 100
+	pianoFragES = `#version 100
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 `
-	pianoFragNew33 = `#version 330
+	pianoFrag33 = `#version 330
 out vec4 finalColor;
 #define varying in
 #define gl_FragColor finalColor

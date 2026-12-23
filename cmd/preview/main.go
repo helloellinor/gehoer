@@ -22,7 +22,6 @@
 // For looking closer, set in the environment:
 //
 //	PREVIEW_DARK=1    the dark theme
-//	PREVIEW_PIANO=1   the proposed look of the piano
 //	PREVIEW_WAITS=1   also list the pictures the build did not bake
 //
 // The go:debug line under this comment is a directive to the go command,
@@ -43,7 +42,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/game"
 	"gehoer/internal/look"
-	"gehoer/internal/piano"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -90,9 +88,6 @@ func run(args []string) error {
 	rl.InitWindow(l.width, l.height, "forsyn")
 	defer rl.CloseWindow()
 	c := holdStill()
-	if os.Getenv("PREVIEW_PIANO") != "" {
-		piano.Look = 1 // the proposal: plastic keys, grained wood
-	}
 	var p game.Platform // the Mac needs nothing told
 	if look.Touch {
 		p = l.phone()
