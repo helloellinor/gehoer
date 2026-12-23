@@ -19,7 +19,6 @@ import (
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
 	"gehoer/internal/rhythm"
-	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
 	"gehoer/internal/stopwatch"
@@ -280,9 +279,9 @@ func (g *Game) load() {
 	g.HomeGroup = -1
 	g.intro.Loading(0.25)
 
-	font, err := musicfont.LoadMusicFont("external/smufl",
+	font, err := musicfont.LoadMusicFont(
 		"assets/fonts/Leland/leland_metadata.json",
-		"assets/fonts/Leland/Leland.otf", settings.MusicFontSizePx)
+		"assets/fonts/Leland/Leland.otf")
 	if err != nil {
 		panic("Failed to load music font: " + err.Error())
 	}
