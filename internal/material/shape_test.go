@@ -216,6 +216,15 @@ func TestDiscStaysRound(t *testing.T) {
 	}
 }
 
+// A corner larger than half the button on purpose, such as the outermost
+// one in a bar, stays as large as it is.
+func TestLargeCornerStays(t *testing.T) {
+	key, _ := buttonKeyOf(100, 60, look.Corners{50, 8, 8, 8}, shadeFlat)
+	if key.c[0] != 100 {
+		t.Errorf("the corner is %d, want 100", key.c[0])
+	}
+}
+
 // Bronze, silver and gold are told apart by their colour: the colour the
 // metal's text is written in differs by 30 steps or more, red, green and
 // blue counted together.
