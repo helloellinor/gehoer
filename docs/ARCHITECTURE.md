@@ -121,7 +121,10 @@ The screens:
 
 Notes, the piano, text:
 
-    staff.go, staffblock.go   the staff and its notes
+    staff.go       which notes stand on the staff, when they are shown
+                   and in which colours (internal/notation sets and
+                   draws them); staffband.go the band over the hidden
+                   ones, as it slides
     piano3d.go     the 3D piano in the exercise: what it shows each
                    frame (a piano.Frame; internal/piano draws it);
                    pianokeys.go the names on its keys, and when a
@@ -351,6 +354,11 @@ tools in cmd/ only.
                            clap, claves, thwock
     internal/material      pictures in candy and metal, point by point
     internal/notation      a staff, its clef, its notes and their signs:
+                           staff.go     the empty staff and where it
+                                        stands; key signatures
+                           note.go      notes in a column or side by
+                                        side, and their glow
+                           band.go      the band behind what is asked
                            engraver.go  which glyphs go where on a staff
                            commands.go  the lines and glyphs the engraver
                                         asks for, kept in order
@@ -359,7 +367,7 @@ tools in cmd/ only.
                                         the numbers of the signs the
                                         game draws
                            measures.go  staff spaces in pixels
-                           It imports files alone.
+                           It imports files and look alone.
     internal/localization  the three languages (lang.go), their word
                            lists and catalog, and the names of notes,
                            keys and intervals in each

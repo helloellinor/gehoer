@@ -231,15 +231,16 @@ func (g *Game) drawKeySig() {
 	}
 	q := g.keySig
 	// the staff: the signs, unless they are what is asked
-	sb := g.drawStaffBlock(g.staffWidth(), "gClef", l.Staff, nil)
+	staff := g.Engraver.Staff(g.Buffer, "gClef", g.staffWidth(),
+		g.staffIn(l.Staff), nil)
 	if !q.toSign || q.shown {
 		after := notation.StaffSpacesToPixels(0.6) +
 			g.Engraver.GlyphWidth("gClef")
-		g.drawSigns(g.Buffer, sb.clefX+after, sb.y,
+		g.drawSigns(g.Buffer, staff.ClefX+after, staff.Y,
 			gamut.Signs(q.place), false, look.StaffInk)
 	}
 	g.Buffer.Execute(g.Renderer)
-	sb.done()
+	staff.End()
 	// the prompt: the key's name, or only dur or moll
 	prompt := "dur"
 	if q.minor {

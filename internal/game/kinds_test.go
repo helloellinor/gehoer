@@ -282,7 +282,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 		Width:  g.staffWidth()}
 
 	notes, firstX, _ := g.notesFrom(0)
-	f.FirstX, f.Spacing = firstX, notes[1].x-notes[0].x
+	f.FirstX, f.Spacing = firstX, notes[1].X-notes[0].X
 
 	f.LowBass = r.want.LowBass // a piano of one octave has no room
 	if keys := g.pianoRange(); keys.Hi-keys.Lo > 12 {
