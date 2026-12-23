@@ -177,6 +177,16 @@ nn Tempo %d
 nb Tempo %d
 en Tempo %d
 
+= " kryss"
+nn " kryss"
+nb " kryss"
+en " sharps"
+
+= Faste forteikn
+nn Faste forteikn
+nb Faste fortegn
+en Key signatures
+
 
 ## exercise_mac.go
 
@@ -297,19 +307,6 @@ en Your medals and what you mix up most.
 nn Ny rekord!
 nb Ny rekord!
 en New record!
-
-
-## keysignatures.go
-
-= " kryss"
-nn " kryss"
-nb " kryss"
-en " sharps"
-
-= Faste forteikn
-nn Faste forteikn
-nb Faste fortegn
-en Key signatures
 
 
 ## luck.go

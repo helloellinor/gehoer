@@ -220,6 +220,20 @@ var catalog = []wholeText{
 		en:  "Tempo %d",
 	},
 
+	{
+		key: " kryss",
+		nn:  " kryss",
+		nb:  " kryss",
+		en:  " sharps",
+	},
+
+	{
+		key: "Faste forteikn",
+		nn:  "Faste forteikn",
+		nb:  "Faste fortegn",
+		en:  "Key signatures",
+	},
+
 	// ---- exercise_mac.go ----
 
 	{
@@ -372,22 +386,6 @@ var catalog = []wholeText{
 		nn:  "Ny rekord!",
 		nb:  "Ny rekord!",
 		en:  "New record!",
-	},
-
-	// ---- keysignatures.go ----
-
-	{
-		key: " kryss",
-		nn:  " kryss",
-		nb:  " kryss",
-		en:  " sharps",
-	},
-
-	{
-		key: "Faste forteikn",
-		nn:  "Faste forteikn",
-		nb:  "Faste fortegn",
-		en:  "Key signatures",
 	},
 
 	// ---- luck.go ----
