@@ -203,12 +203,13 @@ func TestSteps(t *testing.T) {
 }
 
 // A disc's picture is a disc, whatever size it is made in: its corners are
-// half as large as it is wide.
+// half as large as it is wide, to the step they are counted in, and never
+// larger: then two of its sides are cut off flat.
 func TestDiscStaysRound(t *testing.T) {
-	for d := float32(10); d <= 400; d++ {
+	for d := float32(10); d <= 400; d += 0.1 {
 		r := d / 2
 		key, _ := buttonKeyOf(d, d, look.Corners{r, r, r, r}, shadeFlat)
-		if off := 2*key.c[0] - key.w; off < -1 || off > 1 {
+		if off := key.w - 2*key.c[0]; off < 0 || off > 2 {
 			t.Errorf("%v wide: a corner of %d in a picture of %d",
 				d, key.c[0], key.w)
 		}

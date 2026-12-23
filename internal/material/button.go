@@ -189,6 +189,16 @@ func buttonKeyOf(w, h float32, c look.Corners,
 			key.c[i] = (key.c[i]*is + was/2) / was
 		}
 	}
+	// rounding may leave a corner a half unit over half the picture; the
+	// arc is then cut off flat along the right and the lower edge
+	// (cornerCover)
+	for _, side := range [2]int{key.w, key.h} {
+		for i := range key.c {
+			if side > 0 {
+				key.c[i] = min(key.c[i], side/2)
+			}
+		}
+	}
 	return key, corner
 }
 
