@@ -36,7 +36,7 @@ func TestResume(t *testing.T) {
 			t.Error("nothing is to sound")
 		}
 		for _, c := range r.cues {
-			if c.sent || c.at < now {
+			if c.sounded || c.at < now {
 				t.Errorf("a stroke at %.2f, and it is %.2f",
 					c.at, now)
 			}
@@ -45,7 +45,7 @@ func TestResume(t *testing.T) {
 
 	t.Run("while the bar sounds", func(t *testing.T) {
 		p := page(drill.StepHear)
-		p.round.cues[0].sent = true
+		p.round.cues[0].sounded = true
 		now += 60
 		p.Resume()
 		ahead(t, &p.round)

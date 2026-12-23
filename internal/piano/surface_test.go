@@ -56,7 +56,7 @@ func TestAnimate(t *testing.T) {
 
 func TestFingerprint(t *testing.T) {
 	var s Surface
-	f := Frame{Held: -1, Name: "Fiss", In: 1}
+	f := Frame{Held: -1, Name: "Fiss"}
 	for i := range f.Colors {
 		f.Colors[i] = look.KeyWhite
 	}
@@ -76,7 +76,6 @@ func TestFingerprint(t *testing.T) {
 		},
 		"the held key": func(f *Frame, _ *Surface) { f.Held = 2 },
 		"the name":     func(f *Frame, _ *Surface) { f.Name = "G" },
-		"how far in":   func(f *Frame, _ *Surface) { f.In = 0.5 },
 		"the typed":    func(f *Frame, _ *Surface) { f.Typed = "f" },
 		"key names": func(f *Frame, _ *Surface) {
 			f.KeyNames = true

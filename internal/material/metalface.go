@@ -93,7 +93,8 @@ func faceTexture(key faceKey) rl.Texture2D {
 		return satinFace(key)
 	}
 	w, h := key.w, key.h
-	name := fmt.Sprintf("face-diamond-%d", key.corner)
+	// «plain»: those baked before had their colours multiplied by the cover
+	name := fmt.Sprintf("face-diamond-plain-%d", key.corner)
 	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
 		return diamondPixels(w, h, key.corner)
 	})
@@ -106,20 +107,20 @@ func faceTexture(key faceKey) rl.Texture2D {
 }
 
 // diamondPixels is a w × h face of diamond, its corners round with the
-// radius corner.
+// radius corner. The colour is stored plain, and the cover in A alone: the
+// drawing multiplies them, and done here too it made the edge dark. Where
+// nothing is covered the colour still stands, clear, since a picture drawn
+// smaller or larger mixes each pixel with those beside it.
 func diamondPixels(w, h, corner int) []color.RGBA {
-	px := look.BlankPixels(w, h, rl.Blank)
+	px := make([]color.RGBA, w*h)
 	for y := range h {
 		for x := range w {
-			a := cornerCover(x, y, w, h, corner)
-			if a <= 0 {
-				continue
-			}
 			u := (float64(x) + 0.5) / float64(w)
 			v := (float64(y) + 0.5) / float64(h)
 			c := diamondAt(u, v, x, y, w, h)
-			px[y*w+x] = color.RGBA{u8(c[0] * a), u8(c[1] * a),
-				u8(c[2] * a), u8(a)} // premultiplied
+			a := cornerCover(x, y, w, h, corner)
+			px[y*w+x] = color.RGBA{u8(c[0]), u8(c[1]), u8(c[2]),
+				u8(a)}
 		}
 	}
 	return px
@@ -149,9 +150,6 @@ func mixIn(a, b [3]float64, t float64) [3]float64 {
 	return a
 }
 
-// DrawScaleF is DrawScale as a float64.
-func DrawScaleF() float64 { return float64(look.DrawScale()) }
-
 // hueRGB is the pure colour of a hue (0 to 360), as rl.ColorFromHSV at
 // full saturation and value: worked out here, since on the web each call
 // into raylib crosses a bridge, and diamondAt asks for every pixel (95 000
@@ -177,7 +175,7 @@ func diamondAt(u, v float64, x, y, w, h int) [3]float64 {
 	c = mixIn(c, prism, 0.14)
 	// the bevel
 	px, py := float64(x), float64(y)
-	rim := 5.0 * DrawScaleF()
+	const rim = 5 // in the face's own pixels, as cell: one face fits all
 	switch {
 	case py < rim || px < rim:
 		c = mixIn(c, [3]float64{1, 1, 1}, 0.8)
@@ -185,7 +183,7 @@ func diamondAt(u, v float64, x, y, w, h int) [3]float64 {
 		c = mixIn(c, [3]float64{0.5, 0.62, 0.75}, 0.7)
 	}
 	// sparkles: a few small crosses, each in a cell of its own
-	cell := int(16 * DrawScaleF())
+	const cell = 16
 	cx, cy := x/cell, y/cell
 	if hashNoise(cx, cy) > 0.86 {
 		mx := float64(cx*cell + cell/2)
