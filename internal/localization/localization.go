@@ -37,8 +37,14 @@ func IntervalName(semitones int) string {
 var LetterNames = [...]string{"c", "d", "e", "f", "g", "a", "h"}
 
 // NoteNames gives the Norwegian names of a tone, by its step from c
-// (diatonic) and its accidental ("sharp", "flat" or ""): ciss, ess, b
-// and so on. In English: c#, eb, bb, and b for the Norwegian h.
+// (diatonic) and its accidental, as gamut.Tone has it: ciss, ess, b and
+// so on. In English: c#, eb, bb, and b for the Norwegian h. The usual
+// name comes first.
+//
+// A double sign is said twice: cississ, essess, hessess. So has NAOB, the
+// Norwegian Academy's dictionary (naob.no), an entry for each flat one,
+// and SNL (snl.no/dobbeltkryss) the ending -ississ. For hessess both
+// have bess too, as b is h with one flat. In English the sign is doubled.
 func (l *Language) NoteNames(diatonic int, accidental string) []string {
 	if l == English {
 		letter := "cdefgab"[diatonic%7 : diatonic%7+1]
@@ -47,6 +53,10 @@ func (l *Language) NoteNames(diatonic int, accidental string) []string {
 			return []string{letter + "#"}
 		case "flat":
 			return []string{letter + "b"}
+		case "doublesharp":
+			return []string{letter + "##"}
+		case "doubleflat":
+			return []string{letter + "bb"}
 		}
 		return []string{letter}
 	}
@@ -54,6 +64,16 @@ func (l *Language) NoteNames(diatonic int, accidental string) []string {
 	switch accidental {
 	case "sharp":
 		return []string{letter + "iss"}
+	case "doublesharp":
+		return []string{letter + "ississ"}
+	case "doubleflat":
+		switch letter {
+		case "h":
+			return []string{"hessess", "bess"}
+		case "e", "a":
+			return []string{letter + "ssess"}
+		}
+		return []string{letter + "essess"}
 	case "flat":
 		switch letter {
 		case "h":
@@ -69,7 +89,8 @@ func (l *Language) NoteNames(diatonic int, accidental string) []string {
 }
 
 // AllNoteNames holds every spelling of every tone the bonus can ask
-// for, mapped to the usual spelling of that tone, in the language l.
+// for, mapped to the usual spelling of that tone, in the language l. It
+// never asks for one with a double sign, and those have no recording.
 func (l *Language) AllNoteNames() map[string]string {
 	if l == English {
 		return englishNoteNames
