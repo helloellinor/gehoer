@@ -14,6 +14,9 @@ const homePart, exercisePart = "logo", ""
 
 // The parts of the golden table (layouttable_test.go) only a phone has.
 
+// statusRow is the Mac's: a phone has chips in its place (exerciseOwn).
+func (tb *table) statusRow() {}
+
 // header writes down the panel along the top, as the exercise and as the
 // menu pages have it, and the room under it.
 func (tb *table) header() {

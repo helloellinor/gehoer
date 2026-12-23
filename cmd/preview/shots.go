@@ -106,6 +106,7 @@ var shots = []shot{
 	{"rytme-hender-to-rytmar", rhythm(9, 1, true)},
 	{"rytme-hender-to-mot-tre", rhythm(10, 1, true)},
 	{"rytme-steg-hoyr-svara", rhythm(0, 0, true)},
+	{"vekeprove", (*game.Game).PreviewWeeklyTest},
 }
 
 // lowShots are taken last, on each of the lowScreens: home, where the

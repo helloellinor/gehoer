@@ -298,6 +298,7 @@ func makeTable() (made, fault string) {
 		tb.modes()
 		tb.ownScreens()
 		tb.boards()
+		tb.statusRow()
 	}
 	return tb.out.String(), ""
 }

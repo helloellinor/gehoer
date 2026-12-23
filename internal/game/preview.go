@@ -146,6 +146,18 @@ func (g *Game) PreviewWeeklyTestBoard() {
 	g.board.Skip(3)
 }
 
+// PreviewWeeklyTest opens a Vekeprøve with its first question answered.
+func (g *Game) PreviewWeeklyTest() {
+	for s := drill.Min2; s <= drill.Octave; s++ {
+		c := drill.Card{Kind: drill.KindInterval, Shape: s}
+		g.Cards.Introduce(c)
+	}
+	g.Progress.WeeklyTests = nil // due, whatever was taken before
+	g.startReview()
+	g.unlockAt = 0
+	g.answer(g.q.choice)
+}
+
 // PreviewWeeklyTestAnswers shows that test's answers, «Sjå svara».
 func (g *Game) PreviewWeeklyTestAnswers() {
 	g.PreviewWeeklyTestBoard()
