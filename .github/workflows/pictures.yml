@@ -13,9 +13,16 @@
 # it is merged into: what differs is then its own doing. To ask again
 # after a push, take the label off and put it back.
 #
+# If the label starts nothing, GitHub's merge of that pull request is from
+# before this file: the first command above works all the same. For the
+# newest main, merge main into the branch and push.
+#
 # The licensed fonts are not here, and must never be: Ubuntu stands in for
 # them, on both sides. Mesa draws in place of a graphics card. So these
 # pictures are not quite the game's, but a change shows in them the same.
+#
+# The part called frames measures what a frame costs, before and after. It
+# judges nothing: read its numbers on the run's page.
 
 name: Pictures
 
@@ -48,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layout: [ mac, lying, upright ]
+        part: [ mac, lying, upright, frames ]
     steps:
     # this workflow's own commit, whose scripts are used; the two to be
     # compared are fetched below
@@ -95,7 +102,7 @@ jobs:
         echo "BASE=$BASE" >> "$GITHUB_ENV"
         echo "HEAD=$HEAD" >> "$GITHUB_ENV"
         {
-          echo "**${{ matrix.layout }}**, drawn with Ubuntu in place of"
+          echo "**${{ matrix.part }}**, drawn with Ubuntu in place of"
           echo "the licensed fonts, by Mesa"
           echo
           echo "- before: $(git log -1 --format='%h %s' "$BASE")"
@@ -109,8 +116,26 @@ jobs:
       env:
         GEHOER_LISENS: "" # Ubuntu in place of the licensed fonts
         LIBGL_ALWAYS_SOFTWARE: 1
-        PREVIEW_LAYOUTS: ${{ matrix.layout }}
+        PREVIEW_LAYOUTS: ${{ matrix.part == 'frames' && 'mac upright' ||
+          matrix.part }}
+        PREVIEW_FRAMES: ${{ matrix.part == 'frames' && '1' || '' }}
       run: |
+        if [ -n "$PREVIEW_FRAMES" ]; then
+          for c in "$BASE" "$HEAD"; do
+            git cat-file -e "$c:cmd/preview/measure.go" || {
+              echo "Not measured: $c is from before measure.go" |
+                tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            }
+          done
+          {
+            echo
+            echo "The processor draws here, which is slow: most of the"
+            echo "time is Mesa's. Only what the game's own code does"
+            echo "shows in it, and a graphics card's work does not."
+            echo "The two runs of the same code tell how much is chance."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+        fi
         export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
         echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
         s=0
@@ -121,8 +146,8 @@ jobs:
           done | tee "$RUNNER_TEMP/report" || s=$?
         {
           echo '```'
-          grep -v 'building$\|: \(light\|dark\), ' "$RUNNER_TEMP/report" |
-            cut -d' ' -f2- || true
+          grep -v 'building$\|: \(light\|dark\), \|, round ' \
+            "$RUNNER_TEMP/report" | cut -d' ' -f2- || true
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
         exit $s
@@ -131,7 +156,7 @@ jobs:
       if: failure()
       uses: actions/upload-artifact@v4
       with:
-        name: side-by-side-${{ matrix.layout }}
+        name: side-by-side-${{ matrix.part }}
         path: build/preview-diff/side-by-side
         if-no-files-found: ignore
         retention-days: 5

@@ -16,6 +16,12 @@
 # build/preview-diff/side-by-side, <base> to the left. Any other exit:
 # the comparison was not made.
 #
+# With PREVIEW_FRAMES=1 no picture is taken. What a frame costs is
+# measured in place of it, on some of the screens (cmd/preview/
+# measure.go): <base>, the change, <base>, the change, so that the two
+# runs of the same code tell how much is chance. Exit 0 then says only
+# that it was measured. Both must have cmd/preview/measure.go.
+#
 # <base> must be f2958ca or later: before it, two runs of the same code
 # gave different pictures. The display must be awake; it is kept so
 # while this runs. One thing is done at a time, and GOFLAGS=-p=2 makes
@@ -110,9 +116,8 @@ if [ -n "$HEAD" ]; then
 	place "$HEAD" "$AFTER"
 fi
 
-# shoot <before|after>: every picture of the code in the folder this is
-# run in, by programs built from it
-shoot() {
+# build <before|after>: cmd/preview as it is in the folder this is run in
+build() {
 	echo "$1: building"
 	case $LAYOUTS in *mac*)
 		run go build -buildvcs=false -o "$TMP/$1-mac" ./cmd/preview
@@ -123,26 +128,94 @@ shoot() {
 			-o "$TMP/$1-touch" ./cmd/preview
 		;;
 	esac
+}
+
+# preview <before|after> <light|dark> <layout> <folder>: runs that build,
+# from the code it was built from. What it says is in $TMP/log
+preview() {
+	dark=
+	[ $2 = light ] || dark=1
+	bin=$TMP/$1-touch
+	[ $3 != mac ] || bin=$TMP/$1-mac
+	# made here: an older cmd/preview does not make it
+	mkdir -p "$4"
+	# cmd/preview saves in a HOME of its own, which Linux would pass by
+	# where XDG_CONFIG_HOME is set
+	run env PREVIEW_DARK=$dark XDG_CONFIG_HOME= "$bin" "$4" $3 \
+		> "$TMP/log" 2>&1 || {
+		# without what raylib tells of itself
+		grep -v '^INFO' "$TMP/log" | head -20 >&2
+		exit 2
+	}
+}
+
+# shoot <before|after>: every picture of that build
+shoot() {
 	for theme in light dark; do
-		dark=
-		[ $theme = light ] || dark=1
-		# made here: an older cmd/preview does not make it
-		mkdir -p "$OUT/$1/$theme"
 		for layout in $LAYOUTS; do
 			echo "$1: $theme, $layout"
-			bin=$TMP/$1-touch
-			[ $layout != mac ] || bin=$TMP/$1-mac
-			# cmd/preview saves in a HOME of its own, which Linux
-			# would pass by where XDG_CONFIG_HOME is set
-			run env PREVIEW_DARK=$dark XDG_CONFIG_HOME= "$bin" \
-				"$OUT/$1/$theme" $layout > "$TMP/log" 2>&1 || {
-				# without what raylib tells of itself
-				grep -v '^INFO' "$TMP/log" | head -20 >&2
-				exit 2
-			}
+			preview $1 $theme $layout "$OUT/$1/$theme"
 		done
 	done
 }
+
+# measure <before|after>: what a frame of that build costs, added to
+# $TMP/frames as lines of: which, layout, shot, allocations, bytes, ms
+measure() {
+	for layout in $LAYOUTS; do
+		preview $1 light $layout "$TMP/none"
+		grep '^frame ' "$TMP/log" > "$TMP/lines" || {
+			echo "preview-diff.sh: $1 cannot measure frames" >&2
+			exit 2
+		}
+		while read -r _ line; do
+			echo "$1 $line"
+		done < "$TMP/lines" >> "$TMP/frames"
+	done
+}
+
+if [ -n "$PREVIEW_FRAMES" ]; then
+	for c in "$BASE" $HEAD; do
+		git cat-file -e "$c:cmd/preview/measure.go" 2>/dev/null || {
+			echo "preview-diff.sh: no measure.go in $c" >&2
+			exit 2
+		}
+	done
+fi
+cd "$TMP/base"
+build before
+cd "$AFTER"
+build after
+
+if [ -n "$PREVIEW_FRAMES" ]; then
+	for i in 1 2; do
+		echo "measuring, round $i of 2"
+		cd "$TMP/base"
+		measure before
+		cd "$AFTER"
+		measure after
+	done
+	cd "$ROOT"
+	echo "a frame, before and after, two runs of each:"
+	awk '{
+		k = $2 " " $3
+		if (!(k in seen)) { seen[k] = 1; order[++n] = k }
+		for (i = 4; i <= 6; i++) v[k, $1, i] = v[k, $1, i] " " $i
+	}
+	END {
+		name[4] = "allocations"; name[5] = "bytes"; name[6] = "ms"
+		for (j = 1; j <= n; j++) {
+			print order[j]
+			for (i = 4; i <= 6; i++)
+				printf "  %-12s%s  ->  %s\n", name[i],
+					v[order[j], "before", i],
+					v[order[j], "after", i]
+		}
+	}' "$TMP/frames"
+	COMPARED=1
+	exit 0
+fi
+
 cd "$TMP/base"
 shoot before
 cd "$AFTER"
