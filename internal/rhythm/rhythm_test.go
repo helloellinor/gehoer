@@ -214,7 +214,7 @@ func TestMakeBars(t *testing.T) {
 // hands are judged each against its own line, from the first stroke.
 func TestTwoHands(t *testing.T) {
 	on := [2][]float64{drill.BarOnsets([]int{drill.CellHemi}),
-		drill.BarOnsets([]int{drill.CellTri, drill.CellTri})}
+		drill.BarOnsets([]int{drill.CellDotted, drill.CellDotted})}
 	who := ""
 	for _, s := range drill.Weave(on) {
 		who += s.Who

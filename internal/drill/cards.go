@@ -47,7 +47,7 @@ func (c Card) ID() string {
 	return id
 }
 
-// ParseCard reads an id as card.id writes it; ok is false when it names
+// ParseCard reads an id as Card.ID writes it; ok is false when it names
 // no shape the game has. The home screen counts the cards every frame,
 // so it is read by hand, not with fmt.Sscanf, which made most of the
 // game's own work in a frame.
@@ -86,6 +86,9 @@ func ParseCard(id string) (c Card, ok bool) {
 // (but the augmented and the diminished seventh chord sound alike on
 // each of their tones). Intervals, scales and degrees are not inverted,
 // and their Root was always the root. So in the bonus log.
+//
+// Source is where it was asked: leksjon, fri, repetisjon, spel or
+// weeklyTest (Game.record).
 type AnswerRecord struct {
 	Time    time.Time `json:"time"`
 	Kind    int       `json:"kind"`
@@ -95,7 +98,7 @@ type AnswerRecord struct {
 	Root    int       `json:"root"`    // diatonic step of the root, 28 = middle C
 	Millis  int       `json:"millis"`  // thinking time after the tones had sounded
 	Replays int       `json:"replays"` // times the question was played again
-	Source  string    `json:"source"`  // leksjon, fri or repetisjon
+	Source  string    `json:"source"`  // see below
 	Device  string    `json:"device"`  // mac or telefon
 	Midi    []int     `json:"midi"`    // the tones played, lowest first
 }
@@ -111,7 +114,8 @@ func (r AnswerRecord) Bass() bool { return r.Root < MiddleC }
 // Right reports whether the shape played was the one answered.
 func (r AnswerRecord) Right() bool { return r.Shape == r.Chosen }
 
-// BonusRecord is one line in the bonus log:a round of naming the hidden tone.
+// BonusRecord is one line in the bonus log: a round of naming the hidden
+// tone.
 type BonusRecord struct {
 	Time   time.Time `json:"time"`
 	Shape  int       `json:"shape"` // the interval
@@ -138,6 +142,8 @@ type CardStore struct {
 	LogPath   string `json:"-"`
 	bonusPath string
 
+	// how many cards are due, and when the next one is, as last counted
+	// (refreshSummary), and what they were counted from
 	version       int
 	cachedValid   bool
 	cachedVersion int
@@ -147,6 +153,9 @@ type CardStore struct {
 	cachedSoonest time.Time
 }
 
+// LoadCards reads the cards saved, or gives an empty store. A file that
+// does not parse is kept beside the new one (backUpDamaged). The logs are
+// read only when they are asked for (Answers, Statistics).
 func LoadCards() *CardStore {
 	c := &CardStore{
 		Cards:     map[string]fsrs.Card{},
@@ -180,6 +189,9 @@ func Usable(id string) bool {
 	return ok || rhythm
 }
 
+// Save writes the cards to their file, and must be called after every
+// change to them: what is counted of them is counted anew after it. A
+// write that fails is logged, and the game goes on.
 func (c *CardStore) Save() {
 	c.version++
 	c.cachedValid = false
@@ -224,7 +236,8 @@ func (c *CardStore) IntroduceID(id string) {
 	c.Save()
 }
 
-// Review grades a card and returns when it is due again.
+// Review grades a card and returns when it is due again: at once, and
+// the card as it was, if FSRS refuses it.
 func (c *CardStore) Review(id string, rating fsrs.Rating) time.Time {
 	now := Now()
 	info, err := c.scheduler.Next(c.Cards[id], now, rating)
