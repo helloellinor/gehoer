@@ -134,8 +134,7 @@ func weeklyTestTaken() string {
 		kept[0].Asked != kept[0].Chosen {
 		return fmt.Sprintf("answers kept: %v", kept)
 	}
-	if len(g.weeklyTestPipButtons()) != 3 ||
-		len(g.weeklyTestAnswerRows()) != 3 {
+	if len(g.board.BallButtons()) != 3 || len(g.board.AnswerRows()) != 3 {
 		return "no ball or row for every question"
 	}
 	g.playWeeklyTestAnswer(2) // the wrong one: the difference

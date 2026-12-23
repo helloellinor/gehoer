@@ -13,8 +13,9 @@ import (
 // bridges from the table of screens (screens.go) to each page. Where a
 // page leads when pressed stays here in game.
 
-// menuFrame is what the rhythm page (rhythm.Frame) and the home screen
-// (menus.HomeFrame) ask of the game round them.
+// menuFrame is what the rhythm page (rhythm.Frame), the score board
+// (scoreboard.Frame) and the home screen (menus.HomeFrame) ask of the
+// game round them.
 type menuFrame struct{ *core }
 
 // BackPressed reports whether the way back is asked.
@@ -22,6 +23,12 @@ func (f menuFrame) BackPressed() bool { return f.backPressed() }
 
 // KeyHit reports whether key k went down this frame (keyHit).
 func (f menuFrame) KeyHit(k int32) bool { return keyHit(k) }
+
+// Enter reports whether return went down this frame (enter).
+func (f menuFrame) Enter() bool { return enter() }
+
+// Escape reports whether esc or the phone's back came (escape).
+func (f menuFrame) Escape() bool { return escape() }
 
 // The rest of menuFrame is what the home screen asks for
 // (menus.HomeFrame).
@@ -44,13 +51,6 @@ func (f menuFrame) NudgedLogo(x, base float32) (float32, float32) {
 			x, base, kit.GehorSize(), f.LogoFont, f.ClefFont).Ink
 	}
 	return x, base
-}
-
-// DrawRankLine draws the rank's name and the points to the next
-// (drawRankLine).
-func (f menuFrame) DrawRankLine(xp int, x, y, width, size float32,
-	ink rl.Color) {
-	f.drawRankLine(xp, x, y, width, size, ink)
 }
 
 // WeeklyTestDue reports whether this week's test is due.

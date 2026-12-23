@@ -41,9 +41,6 @@ type weeklyTest struct {
 	done    bool
 	last    drill.WeeklyTest
 	hadLast bool
-	// the answers page: the row lit by a ball tapped on the board (-1
-	// none)
-	lit int
 }
 
 // weeklyTestShapes are the intervals the test asks: every interval with
@@ -139,7 +136,6 @@ func (g *Game) endWeeklyTest() {
 			Chosen: c}
 	}
 	g.Progress.RecordWeeklyTest(answers)
-	t.lit = -1
 	g.gainQuiet(praise.BasePoints*g.right, look.ScreenWidth/2, 300,
 		look.Seconds())
 	t.running, t.done = false, true
@@ -150,6 +146,26 @@ func (g *Game) endWeeklyTest() {
 	for i, r := range t.right {
 		g.countMastery(drill.KindInterval, t.shapes[i], false, r)
 		g.counted(r)
+	}
+}
+
+// playWeeklyTestAnswer plays question i of the test again: asked anew
+// on a root of its own, and answered as it was.
+func (g *Game) playWeeklyTestAnswer(i int) {
+	t := &g.weeklyTest
+	index := func(shape int) int {
+		for j, s := range g.lesson.Choices {
+			if s == shape {
+				return j
+			}
+		}
+		return 0
+	}
+	g.Voice.Hush()
+	g.askOn(index(t.shapes[i]), -1)
+	g.answered, g.chosen = true, index(t.chosen[i])
+	if !t.right[i] {
+		g.startCompare() // right, yours, right, named as they sound
 	}
 }
 
