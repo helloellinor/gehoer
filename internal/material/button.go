@@ -262,7 +262,7 @@ func buttonShadePixels(key buttonKey, w, h int) []color.RGBA {
 		}
 	}
 	v := Default()
-	v.Profile, v.Height, v.Gloss, v.Oversample = Sphere, 1, 0, 2
+	v.Height, v.Gloss, v.Oversample = 1, 0, 2
 	v.DepthPx = float64(key.edge) * buttonPx / 2
 	switch key.shadeKind {
 	case shadeFlat:
