@@ -6,8 +6,8 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/localization"
 	"gehoer/internal/quiz"
-	"gehoer/internal/voice"
 )
 
 // The first question of tonetrinn names its buttons in its own key at
@@ -31,7 +31,7 @@ func TestFirstDegreeNamesItsKey(t *testing.T) {
 		tonic := g.q.Tones[0]
 
 		moved = moved || tonic.Diatonic != gamut.MiddleC
-		want := voice.Capital(g.noteNames(tonic)[0])
+		want := localization.Capital(g.noteNames(tonic)[0])
 		if got := g.buttons[0].Label; got != want {
 			t.Fatalf("the tonic's button says %s, want %s", got,
 				want)
