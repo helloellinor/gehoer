@@ -7,8 +7,6 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
-	"gehoer/internal/quiz"
-	"gehoer/internal/run"
 	"gehoer/internal/voice"
 	"math/rand"
 
@@ -109,26 +107,7 @@ func (g *Game) soundRight(named bool, now float64) {
 	// the praise came at once (sayRight); then the name of what you heard,
 	// and with the name the interval's two tones sound together
 	at := max(now+g.Voice.Ahead(), now+0.15)
-	if g.circle() {
-		// the key named as its tonic chord sounds
-		g.nameCircle(at, look.Right)
-		named = false
-	} else if g.traits.WayHome {
-		// no name said whole: the tone goes home to the tonic, each
-		// step named as it sounds
-		quiz.WayHome(g.host(), &g.q, g.q.Tones[1], at, true)
-		named = false
-	}
-	if g.kind == drill.KindInterval {
-		for _, t := range g.q.Tones {
-			g.Player.Load(t.Midi)
-			g.Timeline.Add(run.Event{At: at, Midi: t.Midi})
-		}
-	}
-	if named {
-		g.speak(g.shapeOf(g.q.Choice).Name,
-			voice.Style{Color: look.Right, Size: 40, Down: 60})
-	}
+	g.asks.Right(g.host(), g.round(), &g.q, named, at)
 }
 
 // rightMoment is what the game knows of a right answer when its lead is

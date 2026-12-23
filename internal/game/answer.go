@@ -88,12 +88,6 @@ func (g *Game) answer(choice int) {
 			g.flashWords("Grunntonen?", voice.Style{Color: look.Star, Size: 32, Down: -60}, now)
 		}
 	}
-	if g.silent() && choice == g.q.Choice {
-		// right: the fasit sounds, after it was read. A wrong answer
-		// plays the difference instead (startCompare, above).
-		g.StopTones()
-		g.queueQuestion(now + 0.15)
-	}
 	if choice == g.q.Choice {
 		g.advanceWithoutBonus(now)
 	}

@@ -61,6 +61,11 @@ func (h *quizHost) SayName(n quiz.Naming) {
 		n.Falling)
 }
 
+// SayNext says a name after the praise.
+func (h *quizHost) SayNext(name string) {
+	h.speak(name, voice.Style{Color: look.Right, Size: 40, Down: 60})
+}
+
 // SayLength is how long a name takes to say whole (sayLength).
 func (h *quizHost) SayLength(name string) float64 {
 	return (*Game)(h).sayLength(name)

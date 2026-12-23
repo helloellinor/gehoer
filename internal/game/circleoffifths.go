@@ -9,7 +9,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/quiz"
-	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -25,37 +24,6 @@ import (
 // circle reports whether neighbour keys are asked: the answers lie on the
 // circle.
 func (g *Game) circle() bool { return g.traits.Board == quiz.Circle }
-
-// circleKey is the question's new key: its tonic and whether minor.
-func (g *Game) circleKey(choice int) (tonic int, minor bool) {
-	t := g.shapeTones(choice)[1]
-	return t.Midi, gamut.MinorDegree(g.lesson.Choices[choice])
-}
-
-// nameCircle names the key once it is got right: its name said and
-// shown, as its tonic chord sounds, from at.
-func (g *Game) nameCircle(at float64, color rl.Color) {
-	t, minor := g.circleKey(g.q.Choice)
-	g.queueChord(t, minor, at)
-	g.nameAsPlayed(g.choiceLabel(g.q.Choice), g.q.Tones, at, color, false)
-}
-
-// queueChord schedules the tonic chord of a key on tonic t, at.
-func (g *Game) queueChord(t int, minor bool, at float64) {
-	third := 4
-	if minor {
-		third = 3
-	}
-	hi := g.pianoRange().Hi
-	for _, m := range []int{t - 12, t, t + third, t + 7} {
-		for m > hi {
-			m -= 12
-		}
-		g.Player.Load(m)
-		g.Timeline.Add(run.Event{At: at, Midi: m, Show: true,
-			Low: m < t})
-	}
-}
 
 // The circle itself is the answer board: twelve places round, a
 // fifth up for each step with the clock, C at the top. The major

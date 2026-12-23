@@ -74,8 +74,8 @@ func (s *shape) Compare(h Host, r Round, q *Question, chosen int,
 func (d *degree) Compare(h Host, r Round, q *Question, chosen int,
 	at float64) (parts []Part, end float64) {
 	yours, right := d.Tones(r, q, chosen)[1], q.Tones[1]
-	then := WayHome(h, q, yours, at, false) + RingTime
-	end = WayHome(h, q, right, then, true) + RingTime
+	then := wayHome(h, q, yours, at, false) + RingTime
+	end = wayHome(h, q, right, then, true) + RingTime
 	return []Part{
 		{At: at, Name: capital(h.Name(yours)), Yours: true},
 		{At: then, Name: capital(h.Name(right))},
@@ -87,15 +87,15 @@ func (c *circle) Compare(h Host, r Round, q *Question, chosen int,
 	at float64) (parts []Part, end float64) {
 	yours, yoursMinor := c.key(r, q, chosen)
 	right, rightMinor := c.key(r, q, q.Choice)
-	Cadence(h, yours, yoursMinor, true, at)
-	then := at + CadenceLen + RingTime
-	Cadence(h, right, rightMinor, true, then)
+	cadence(h, yours, yoursMinor, true, at)
+	then := at + cadenceLen + RingTime
+	cadence(h, right, rightMinor, true, then)
 	yoursName, _ := c.Label(h, r, q, chosen)
 	rightName, _ := c.Label(h, r, q, q.Choice)
 	return []Part{
 		{At: at, Name: yoursName, Yours: true},
 		{At: then, Name: rightName},
-	}, then + CadenceLen
+	}, then + cadenceLen
 }
 
 // key is the key a choice stands for: its tonic, and whether it is minor.
@@ -105,11 +105,11 @@ func (c *circle) key(r Round, q *Question, choice int) (tonic int,
 		gamut.MinorDegree(r.Choices[choice])
 }
 
-// WayHome lets a degree's tone go step by step to the tonic from at, each
+// wayHome lets a degree's tone go step by step to the tonic from at, each
 // tone named as it sounds, and adds the steps to q.Way, where the staff
 // finds them. right tells which colour the names have. It gives when the
 // last tone has sounded.
-func WayHome(h Host, q *Question, from gamut.Tone, at float64,
+func wayHome(h Host, q *Question, from gamut.Tone, at float64,
 	right bool) (end float64) {
 	at = max(at, h.Now()+lead)
 	way := gamut.WayHome(q.Tones[0], from)

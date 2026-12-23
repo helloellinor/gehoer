@@ -26,12 +26,12 @@ const lead = 0.15
 const (
 	// ChordGap is from one chord of a cadence to the next.
 	ChordGap = 0.75
-	// CadenceLen is from the first chord to the tone asked.
-	CadenceLen = 3*ChordGap + 1.15
+	// cadenceLen is from the first chord to the tone asked.
+	cadenceLen = 3*ChordGap + 1.15
 	// circleGap is the breath between the two cadences of the circle.
 	circleGap = 0.6
-	// CircleLen is from the first chord to the last of the two cadences.
-	CircleLen = CadenceLen + circleGap + 3*ChordGap
+	// circleLen is from the first chord to the last of the two cadences.
+	circleLen = cadenceLen + circleGap + 3*ChordGap
 )
 
 // Ask sounds the shape's tones, together or one by one.
@@ -66,14 +66,14 @@ func (s *shape) Length(r Round, tones int) float64 {
 // Ask sounds a cadence that sets the key, and then the degree alone.
 func (*degree) Ask(h Host, _ Round, q *Question, at float64) {
 	at = max(at, h.Now()+lead)
-	Cadence(h, q.Tones[0].Midi, false, true, at)
+	cadence(h, q.Tones[0].Midi, false, true, at)
 	m := q.Tones[1].Midi
 	h.Load(m)
-	h.Sound(Strike{At: at + CadenceLen, Midi: m})
+	h.Sound(Strike{At: at + cadenceLen, Midi: m})
 }
 
 // Length is that of the cadence, up to the tone after it.
-func (*degree) Length(Round, int) float64 { return CadenceLen }
+func (*degree) Length(Round, int) float64 { return cadenceLen }
 
 // Ask sounds the home key's cadence and then the new key's. A signature
 // is read, and silent till it is answered.
@@ -82,11 +82,11 @@ func (c *circle) Ask(h Host, r Round, q *Question, at float64) {
 		return
 	}
 	at = max(at, h.Now()+lead)
-	Cadence(h, q.Tones[0].Midi, false, true, at)
+	cadence(h, q.Tones[0].Midi, false, true, at)
 	// the new key's chords are not lit on the keys before the answer:
 	// there the eye could read what the ear is asked
 	tonic, minor := c.key(r, q, q.Choice)
-	Cadence(h, tonic, minor, r.Answered, at+CadenceLen+circleGap)
+	cadence(h, tonic, minor, r.Answered, at+cadenceLen+circleGap)
 }
 
 // Length is that of the two cadences, or none for a signature not yet
@@ -95,12 +95,12 @@ func (c *circle) Length(r Round, _ int) float64 {
 	if c.signatureRead && !r.Answered {
 		return 0
 	}
-	return CircleLen
+	return circleLen
 }
 
-// Cadence sounds a cadence on the tonic t from at: I–IV–V–I, and in minor
+// cadence sounds a cadence on the tonic t from at: I–IV–V–I, and in minor
 // i–iv–V–i. show tells whether its keys go down before the answer.
-func Cadence(h Host, t int, minor, show bool, at float64) {
+func cadence(h Host, t int, minor, show bool, at float64) {
 	third, sixth := 4, 9
 	if minor {
 		third, sixth = 3, 8

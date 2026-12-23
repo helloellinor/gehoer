@@ -319,26 +319,13 @@ func (g *Game) replayQuestion() {
 	switch {
 	case g.missed() && !g.lesson.Written():
 		g.startCompare() // the difference again, as often asked
-	case g.answered && g.circle():
-		// the two cadences again, the key named after them
-		g.play()
-		g.Voice.CancelTimed()
-		at := look.Seconds() + 0.15 + quiz.CircleLen + quiz.ChordGap
-		g.nameCircle(at, look.Right)
-	case g.answered && g.traits.WayHome:
-		// once answered, the tone goes home again, named
+	case g.answered:
+		// once answered, it is named as it sounds
 		g.StopTones()
+		g.compare = nil
 		g.Voice.CancelTimed()
 		g.q.Way = nil
-		quiz.WayHome(g.host(), &g.q, g.q.Tones[1],
-			look.Seconds()+0.15, true)
-	case g.answered && g.q.Choice >= 0:
-		// once answered, it is named as it plays, a word to a tone
-		g.play()
-		g.Voice.CancelTimed()
-		name := g.shapeOf(g.q.Choice).Name
-		g.nameAsPlayed(name, g.q.Tones, look.Seconds()+0.15, look.Right,
-			false)
+		g.asks.Again(g.host(), g.round(), &g.q)
 	default:
 		g.play()
 	}

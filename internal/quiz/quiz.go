@@ -46,6 +46,11 @@ type Kind interface {
 	// has it named. end is when the whole has rung out.
 	Compare(h Host, r Round, q *Question, chosen int,
 		at float64) (parts []Part, end float64)
+	// Right sounds what was heard after a right answer, from at, and has
+	// it named: a shape only when named, the others always.
+	Right(h Host, r Round, q *Question, named bool, at float64)
+	// Again sounds an answered question once more, and has it named.
+	Again(h Host, r Round, q *Question)
 }
 
 // Host is what a kind may ask of the game round it.
@@ -67,6 +72,9 @@ type Host interface {
 
 	// SayName says a shape's name as it sounds, and flashes it.
 	SayName(n Naming)
+	// SayNext says the name of a right answer once what is being said
+	// has been, and flashes it.
+	SayNext(name string)
 	// SayLength is how long a shape's name takes to say whole, or 0 when
 	// it is said a word to a tone, or not at all.
 	SayLength(name string) float64
