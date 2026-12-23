@@ -41,10 +41,10 @@ func (e *Engraver) Glyph(buf *CommandBuffer, name string,
 	// raylib positions text by the top of the line box; the baseline of
 	// this font sits exactly in the middle of it (see
 	// raylibFontScaleFactor).
-	pos := Vector2{X: x, Y: baselineY - fontRenderSizePx/2}
+	pos := rl.Vector2{X: x, Y: baselineY - fontRenderSizePx/2}
 	buf.AddCommand(NewGlyphCommand(e.MusicFont.Font,
 		g.Codepoint, pos, fontRenderSizePx,
-		Color(color)))
+		color))
 }
 
 // StaffLines draws the five staff lines, each in the colour its line
@@ -56,9 +56,9 @@ func (e *Engraver) StaffLines(buf *CommandBuffer,
 	for line := 0; line < 5; line++ {
 		ly := PosY(y, line*2)
 		buf.AddCommand(NewLineCommand(
-			Vector2{X: x, Y: ly},
-			Vector2{X: x + width, Y: ly},
-			thickness, Color(colour(line))))
+			rl.Vector2{X: x, Y: ly},
+			rl.Vector2{X: x + width, Y: ly},
+			thickness, colour(line)))
 	}
 }
 
@@ -68,9 +68,9 @@ func (e *Engraver) Barline(buf *CommandBuffer, x, y float32,
 	thickness := ss(e.MusicFont.EngravingDefaults.ThinBarlineThickness)
 	half := ss(e.MusicFont.EngravingDefaults.StaffLineThickness) / 2
 	buf.AddCommand(NewLineCommand(
-		Vector2{X: x, Y: PosY(y, 8) - half},
-		Vector2{X: x, Y: y + half},
-		thickness, Color(color)))
+		rl.Vector2{X: x, Y: PosY(y, 8) - half},
+		rl.Vector2{X: x, Y: y + half},
+		thickness, color))
 }
 
 // Clef draws a clef on the line it belongs to.
@@ -101,9 +101,9 @@ func (e *Engraver) Ledgers(buf *CommandBuffer, notehead string,
 	thick := ss(defaults.LegerLineThickness)
 	line := func(x0, x1, ly float32) {
 		buf.AddCommand(NewLineCommand(
-			Vector2{X: x0, Y: ly},
-			Vector2{X: x1, Y: ly},
-			thick, Color(color)))
+			rl.Vector2{X: x0, Y: ly},
+			rl.Vector2{X: x1, Y: ly},
+			thick, color))
 	}
 	// through: only the line through the head; else all but that one.
 	// The line through a head is drawn last, in the head's own colour,
@@ -159,9 +159,9 @@ func (e *Engraver) Head(buf *CommandBuffer, notehead string,
 			ey = noteY + length
 		}
 		buf.AddCommand(NewLineCommand(
-			Vector2{X: sx, Y: sy},
-			Vector2{X: sx, Y: ey},
-			stemThickness, Color(color)))
+			rl.Vector2{X: sx, Y: sy},
+			rl.Vector2{X: sx, Y: ey},
+			stemThickness, color))
 	}
 }
 
