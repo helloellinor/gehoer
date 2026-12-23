@@ -71,18 +71,10 @@ if command -v caffeinate >/dev/null; then
 fi
 
 run git worktree add --quiet --detach "$WT" "$BASE"
-# what git does not bring: the submodules, at the commits <base> has,
-# from the copies here; and the files git ignores, the licensed fonts
-# and the baked pictures, so both sides are drawn with the same ones
-for sub in assets/fonts/Leland external/smufl; do
-	git -C "$sub" archive "$(git rev-parse "$BASE:$sub")" \
-		> "$TMP/sub.tar" || {
-		echo "preview-diff.sh: run git submodule update --init" >&2
-		exit 2
-	}
-	mkdir -p "$WT/$sub"
-	tar -xf "$TMP/sub.tar" -C "$WT/$sub"
-done
+# what git does not bring: the submodules, at the commits <base> has;
+# and the files git ignores, the licensed fonts and the baked pictures,
+# so both sides are drawn with the same ones
+run sh scripts/submodules-at.sh "$BASE" "$WT" || exit 2
 git ls-files -z --others --ignored --exclude-standard assets \
 	> "$TMP/ignored"
 tar -cf "$TMP/ignored.tar" --null -T "$TMP/ignored"

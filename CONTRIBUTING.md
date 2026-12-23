@@ -17,9 +17,9 @@ headers CI installs (see `.github/workflows/go.yml`).
     go test ./...
 
 Run everything from the repository's root: the game finds its files
-by paths relative to it. If you cloned without the submodules,
-`git submodule update --init` fetches them; the tests in
-`internal/game` stop at once without them. On Linux with ALSA but no
+by paths relative to it. If you cloned without the submodule,
+`git submodule update --init` fetches it; the tests in
+`internal/game` stop at once without it. On Linux with ALSA but no
 sound card those tests crash: give ALSA a `null` device, as CI does.
 
 Three fonts (Union Gothic and Ndot) are licensed and are not in the
@@ -92,8 +92,8 @@ more about it.
 Before you build something new, look for the way the game already
 does it, and use that:
 
-- a staff with notes: `drawStaffBlock` and `engraveNotes`
-  (`internal/game/staffblock.go`)
+- a staff with notes: `Engraver.Staff` and `Engraver.Notes`
+  (`internal/notation/staff.go` and `note.go`)
 - a button and its key: set `Key` on the button
   (`internal/control/button.go`) and read the same key in the
   screen's update (space, 1–9, return, escape)

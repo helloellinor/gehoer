@@ -5,6 +5,7 @@ import (
 
 	"gehoer/internal/control"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -95,8 +96,8 @@ func LaySignaturePhone(in SignatureIn) Signature {
 	}
 	// lying down: the staff on the left, the circle on the right, all the
 	// height between header and dock. The staff is zoomed to its height
-	// (drawStaffBlock): a height that keeps it inside the left half
-	block := float32(StaffBlockBottom - StaffBlockTop)
+	// (notation.PlaceStaff): a height that keeps it inside the left half
+	block := float32(notation.BlockBottom - notation.BlockTop)
 	h := min(bottom-top, (W/2-2*sideMargin)*block/(in.StaffW+40))
 	l.Staff = rl.NewRectangle(0, top+(bottom-top-h)/2, W/2, h)
 	l.Circle = layCircle(rl.NewRectangle(W/2, top, W/2-sideMargin,

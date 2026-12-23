@@ -88,10 +88,8 @@ type Screen struct {
 // first frame; fit lays the screen out first, as the game does.
 func New(fit func()) *Screen {
 	look.FollowTheme()
-	l := &Screen{ink: look.Ink}
-	if look.Dark {
-		l.ink = look.Muted // a warm grey in the dark, as the web page
-	}
+	// a warm grey in the dark, as the web page
+	l := &Screen{ink: look.InkFill}
 	l.leland = rl.LoadFontEx("assets/fonts/Leland/Leland.otf", 512,
 		[]rune{0xE050, 0xE0A2, 0xE260, 0xE262}, 4)
 	fit()

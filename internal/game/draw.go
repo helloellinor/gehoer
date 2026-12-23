@@ -109,9 +109,7 @@ func (g *Game) drawExercise() {
 		// after a wrong answer: the difference again, yellow and named
 		replay.Label = "Høyr skilnaden"
 		control.Draw(g, replay, look.Star, look.OnStar, true) // dark on yellow
-	} else if g.silent() && !g.answered || !g.weeklyTestReplay() {
-		// nothing has sounded: there is nothing to play again yet; or
-		// Vekeprøve has played it three times
+	} else if !g.mayReplay() {
 		control.Draw(g, replay, look.OffFill, look.Faint, false)
 	} else {
 		control.Draw(g, replay, look.ButtonFill, look.Ink, true)
@@ -153,8 +151,6 @@ func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
 	return w + g.CapHeight(f, size)*0.5
 }
 
-func (g *Game) drawResult() { g.drawLessonBoard() }
-
 // labelSize is the text size of the typed tone name.
 const labelSize = 28
 
@@ -169,8 +165,8 @@ func (g *core) drawLabel(word string, band rl.Rectangle, color rl.Color) {
 }
 
 func (g *Game) drawReviewDone() {
-	if g.reviewBoard() {
-		g.drawReviewBoard()
+	if g.board.Played() {
+		g.drawBoard()
 		return
 	}
 	if look.Touch {

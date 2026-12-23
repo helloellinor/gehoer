@@ -22,7 +22,7 @@ var pages = [...]page{
 	commons.ScreenExercise: {
 		update: (*Game).updateExercise, draw: (*Game).drawExercise},
 	commons.ScreenResult: {
-		update: (*Game).updateLessonBoard, draw: (*Game).drawResult},
+		update: (*Game).updateBoard, draw: (*Game).drawBoard},
 	commons.ScreenReviewDone: {
 		update: (*Game).updateReviewDone,
 		draw:   (*Game).drawReviewDone},
@@ -32,7 +32,7 @@ var pages = [...]page{
 		update: (*Game).leaveOnBack,
 		draw:   (*Game).drawCollectionPage},
 	commons.ScreenGameOver: {
-		update: (*Game).updateGameOver, draw: (*Game).drawGameOver},
+		update: (*Game).updateBoard, draw: (*Game).drawBoard},
 	commons.ScreenSettings: {
 		update: (*Game).updateSettings, draw: (*Game).drawSettings},
 	commons.ScreenRhythm: {
@@ -131,8 +131,8 @@ func (g *Game) updateProgram() {
 
 // updateReviewDone is the end of gjentaking: its board, when it has one.
 func (g *Game) updateReviewDone() {
-	if g.reviewBoard() {
-		g.updateReviewBoard()
+	if g.board.Played() {
+		g.updateBoard()
 		return
 	}
 	g.leaveOnBack()

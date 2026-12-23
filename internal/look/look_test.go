@@ -206,24 +206,28 @@ func TestTheme(t *testing.T) {
 	}
 }
 
-// On paper the small text under a card's title is read as easily as the
-// rest, 7 to 1, on every fill it stands on. A card is a sticker, and its
-// face is drawn darker than its fill: ButtonFill, 235, comes out as 215 on
-// the screen (measured in the pictures of cmd/preview, 2026-12-22).
-//
-// The dark theme is not held to it yet: there the same text is 5 to 1.
+// The small text under a card's title is read as easily as the rest, 7 to
+// 1, on every fill it stands on, in both themes. A card is a sticker, and
+// its face is drawn darker than its fill: ButtonFill, 235 on paper and 44
+// in the dark, comes out as 215 and 39 on the screen (measured in the
+// pictures of cmd/preview, 2026-12-22).
 func TestMutedText(t *testing.T) {
-	const face = 215.0 / 235
-	SetTheme(false)
-	for name, ground := range map[string]rl.Color{
-		"the paper":           Background,
-		"a card":              Shade(ButtonFill, face),
-		"a card pointed at":   Shade(HoverFill, face),
-		"a card switched off": Shade(OffFill, face),
+	defer SetTheme(false)
+	for dark, face := range map[bool]float32{
+		false: 215.0 / 235,
+		true:  39.0 / 44,
 	} {
-		if c := contrast(Muted, ground); c < 7 {
-			t.Errorf("muted text on %s is %.1f to 1, want 7",
-				name, c)
+		SetTheme(dark)
+		for name, ground := range map[string]rl.Color{
+			"the paper":           Background,
+			"a card":              Shade(ButtonFill, face),
+			"a card pointed at":   Shade(HoverFill, face),
+			"a card switched off": Shade(OffFill, face),
+		} {
+			if c := contrast(Muted, ground); c < 7 {
+				t.Errorf("dark %v: muted text on %s is "+
+					"%.1f to 1, want 7", dark, name, c)
+			}
 		}
 	}
 }

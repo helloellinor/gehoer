@@ -69,8 +69,16 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL weeklyTestTaken:", e)
 			os.Exit(1)
 		}
+		if e := comesBackInOrder(); e != "" {
+			fmt.Println("FAIL comesBackInOrder:", e)
+			os.Exit(1)
+		}
 		if e := drawingOnlyDraws(); e != "" {
 			fmt.Println("FAIL drawingOnlyDraws:", e)
+			os.Exit(1)
+		}
+		if e := haloKeepsView(); e != "" {
+			fmt.Println("FAIL haloKeepsView:", e)
 			os.Exit(1)
 		}
 		if e := layoutFollowsWindow(); e != "" {

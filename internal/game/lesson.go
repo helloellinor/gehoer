@@ -9,11 +9,8 @@ import (
 // PreviewProgram opens the lesson list of the first program.
 func (g *Game) PreviewProgram() {
 	g.program, g.Group = 0, 0
+	g.lessonListPage.Preview(g.program)
 	g.Screen = commons.ScreenProgram
-	// one lesson passed and one not, so both marks show (not saved)
-	id := g.Programs[0].ID
-	g.Progress.Best[drill.LessonKey(id, 0)] = 90
-	g.Progress.Best[drill.LessonKey(id, 1)] = 60
 }
 
 // startLesson begins lesson number n of program p (p = -1 is free practice).
@@ -237,5 +234,5 @@ func (g *Game) PreviewReviewDone() {
 		g.answer(c)
 		g.next()
 	}
-	g.board.at -= 3
+	g.board.Skip(3)
 }
