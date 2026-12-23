@@ -57,14 +57,15 @@ func countedOffTheQuestion() string {
 		}
 	}
 	before = g.Progress.GoalDone
-	g.answerKeySig(g.keySig.place, g.keySig.minor) // the right one
+	key := &g.signaturePage.Question
+	g.signaturePage.Answer(key.Place, key.Minor) // the right one
 	if g.Progress.GoalDone != before+1 {
 		return fmt.Sprintf("Faste forteikn: goal %d → %d", before,
 			g.Progress.GoalDone)
 	}
 	before = g.Progress.GoalDone
-	g.newKeySigQuestion()
-	g.answerKeySig((g.keySig.place+1)%12, false) // a wrong one
+	g.signaturePage.Ask()
+	g.signaturePage.Answer((key.Place+1)%12, false) // a wrong one
 	if g.Progress.GoalDone != before {
 		return "Faste forteikn: a wrong answer counted toward the goal"
 	}

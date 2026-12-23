@@ -10,9 +10,10 @@ import (
 // their own: thin bridges that open them and tell them what they ask of
 // the game round them. Rhythm's are in rhythm.go.
 
-// pageFrame is what such a page asks of the game (ladder.Frame). The
-// menu pages have menuFrame, which reaches only what every screen shares;
-// this one reaches the whole game, for an answer to count.
+// pageFrame is what such a page asks of the game (ladder.Frame and
+// signature.Frame). The menu pages have menuFrame, which reaches only what
+// every screen shares; this one reaches the whole game, for an answer to
+// count.
 type pageFrame struct{ g *Game }
 
 // BackPressed reports whether the way back is asked.
@@ -55,6 +56,35 @@ func (g *Game) PreviewStep(n int) {
 		if pr.Step {
 			g.startStep(p, n)
 			g.ladderPage.Answer(true)
+			return
+		}
+	}
+}
+
+// startKeySig opens lesson n of program p, faste forteikn
+// (internal/signature).
+func (g *Game) startKeySig(p, n int) {
+	g.program, g.lessonNo = p, n
+	g.setKind(drill.KindScale, false, false, false)
+	g.signaturePage.Start(n)
+}
+
+// updateKeySig runs faste forteikn.
+func (g *Game) updateKeySig() { g.signaturePage.Update() }
+
+// drawKeySig draws faste forteikn.
+func (g *Game) drawKeySig() { g.signaturePage.Draw() }
+
+// PreviewKeySig opens lesson n, a question that way, answered or not.
+func (g *Game) PreviewKeySig(n int, toSign, answered bool) {
+	for p, pr := range g.Programs {
+		if pr.KeySigs {
+			g.startKeySig(p, n)
+			q := &g.signaturePage.Question
+			q.ToSign = toSign
+			if answered {
+				g.signaturePage.Answer(q.Place, q.Minor)
+			}
 			return
 		}
 	}

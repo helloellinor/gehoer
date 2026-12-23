@@ -3,8 +3,8 @@ package commons
 import "gehoer/internal/look"
 
 // Tones that sound a little later: a queue for the exercises with a page
-// of their own (internal/ladder, faste forteikn). The exercise screen has
-// a schedule of its own in game.
+// of their own (internal/ladder and signature). The exercise screen has a
+// schedule of its own in game.
 //
 // The player's own PlayIn does not wait: it plays at once, in every build
 // (sound.Ahead is 0). So a page puts its tones here, and each frame plays

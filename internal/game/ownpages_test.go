@@ -2,7 +2,7 @@ package game
 
 // Two exercises have a page of their own beside the one all the others
 // share: the whole and half steps (internal/ladder) and the key
-// signatures (keysignatures.go). These checks hold what the two do:
+// signatures (internal/signature). These checks hold what the two do:
 // which questions a lesson asks, what sounds, what counts as right, and
 // what is saved.
 //
@@ -29,6 +29,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/ladder"
+	"gehoer/internal/signature"
 )
 
 // checker gathers what the checks that TestMain runs in one window find
@@ -63,6 +64,8 @@ func makeOwnPages() []string {
 	c.keySigFirst()
 	c.keySigNames()
 	c.keySigAnswers()
+	c.keySigOnce()
+	c.keySigAway()
 	c.keySigScales()
 	c.ownPagesSave()
 	return c.found
@@ -93,7 +96,8 @@ func (c *checker) open(id string, n int) {
 		c.g.startStep(c.tr.program(id), n)
 		return
 	}
-	c.g.keySig = keySigQuestion{} // as in a game just opened
+	// as in a game just opened
+	c.g.signaturePage.Question = signature.Question{}
 	c.g.startKeySig(c.tr.program(id), n)
 }
 
@@ -314,8 +318,9 @@ func (c *checker) keySigLessons() {
 		}
 		for p := range 12 {
 			in := slices.Contains(want, p)
-			shut := c.g.keySigMood(p) == control.Disabled
-			if c.g.keySigIn(p) != in || shut == in {
+			page := &c.g.signaturePage
+			shut := page.Mood(p) == control.Disabled
+			if page.Holds(p) != in || shut == in {
 				c.wrongf("place %d: want in %v, shut is %v", p,
 					in, shut)
 			}
@@ -331,21 +336,21 @@ func (c *checker) keySigDraws() (came [2]map[int]bool) {
 	came = [2]map[int]bool{{}, {}}
 	minors := 0
 	for range draws {
-		was := c.g.keySig
+		was := c.g.signaturePage.Question
 		c.g.PlayLater(60, 1)
-		c.g.newKeySigQuestion()
-		q := c.g.keySig
-		if q.place == was.place || q.toSign == was.toSign ||
-			q.shown || len(c.g.Later) != 0 {
+		c.g.signaturePage.Ask()
+		q := c.g.signaturePage.Question
+		if q.Place == was.Place || q.ToSign == was.ToSign ||
+			q.Shown || len(c.g.Later) != 0 {
 			c.wrongf("%+v after %+v, %d tones", q, was,
 				len(c.g.Later))
 			return came
 		}
-		if q.minor {
+		if q.Minor {
 			minors++
-			came[1][q.place] = true
+			came[1][q.Place] = true
 		} else {
-			came[0][q.place] = true
+			came[0][q.Place] = true
 		}
 	}
 	if !aboutHalf(minors, draws) {
@@ -360,11 +365,12 @@ func (c *checker) keySigDraws() (came [2]map[int]bool) {
 func (c *checker) keySigFirst() {
 	came, ways := map[int]bool{}, map[bool]bool{}
 	c.open(keySigsID, 0)
+	q := &c.g.signaturePage.Question
 	for range 200 {
-		c.g.keySig = keySigQuestion{}
+		*q = signature.Question{}
 		c.g.startKeySig(c.g.program, 0)
-		came[c.g.keySig.place] = true
-		ways[c.g.keySig.toSign] = true
+		came[q.Place] = true
+		ways[q.ToSign] = true
 	}
 	got := slices.Sorted(maps.Keys(came))
 	if !slices.Equal(got, []int{0, 1, 11}) {
@@ -385,25 +391,26 @@ func (c *checker) keySigNames() {
 		"Ass", "Ess", "B", "F",
 		"a", "e", "h", "fiss", "ciss", "giss", "ess", "b", "f", "c",
 		"g", "d"}
-	q := &c.g.keySig
+	page := &c.g.signaturePage
+	q := &page.Question
 	for toSign, want := range map[bool][]string{
 		true: signs, false: keys,
 	} {
-		q.toSign = toSign
+		q.ToSign = toSign
 		var got []string
-		for _, b := range c.g.keySigSpots() {
+		for _, b := range page.Discs() {
 			got = append(got, b.Label)
 		}
 		if !slices.Equal(got, want) {
 			c.wrongf("the discs say %q, want %q", got, want)
 		}
 	}
-	q.place = 9
+	q.Place = 9
 	for minor, want := range map[bool]string{
 		false: "Ess-dur", true: "c-moll",
 	} {
-		q.minor = minor
-		if got := c.g.keySigName(); got != want {
+		q.Minor = minor
+		if got := page.KeyName(); got != want {
 			c.wrongf("the key is %q, want %q", got, want)
 		}
 	}
@@ -427,15 +434,15 @@ func (c *checker) keySigAnswers() {
 	} {
 		c.open(keySigsID, 1)
 		c.name = "signature answered by " + a.name
-		g := c.g
-		g.keySig = keySigQuestion{place: asked}
+		g, page := c.g, &c.g.signaturePage
+		page.Question = signature.Question{Place: asked}
 		goal := g.Progress.GoalDone
-		g.answerKeySig(a.place, a.minor)
+		page.Answer(a.place, a.minor)
 		if got := g.Progress.GoalDone - goal; got != a.right {
 			c.wrongf("counts %d to the day, want %d", got, a.right)
 		}
-		if !g.keySig.shown || len(g.Later) != 8 {
-			c.wrongf("shown %v, %d tones", g.keySig.shown,
+		if !page.Question.Shown || len(g.Later) != 8 {
+			c.wrongf("shown %v, %d tones", page.Question.Shown,
 				len(g.Later))
 		}
 		for i := range 24 { // both rings
@@ -449,9 +456,64 @@ func (c *checker) keySigAnswers() {
 			case i == a.wrong:
 				want = control.Wrong
 			}
-			if m := g.keySigMood(i); m != want {
+			if m := page.Mood(i); m != want {
 				c.wrongf("disc %d is %v, want %v", i, m, want)
 			}
+		}
+	}
+}
+
+// keySigOnce: a question is answered once. A second answer, right or
+// wrong, counts nothing, moves nothing and does not begin the scale anew.
+func (c *checker) keySigOnce() {
+	c.open(keySigsID, 1)
+	c.name = "signature answered twice"
+	g, page := c.g, &c.g.signaturePage
+	page.Question = signature.Question{Place: 2}
+	goal := g.Progress.GoalDone
+	page.Answer(3, false) // wrong
+	c.tr.now += 0.3
+	g.PumpLater() // the first tone of the scale has sounded
+	first, _ := c.queued()
+	for _, place := range []int{2, 4} {
+		was := page.Question
+		page.Answer(place, true)
+		if page.Question != was {
+			c.wrongf("%+v, was %+v", page.Question, was)
+		}
+	}
+	if got := g.Progress.GoalDone - goal; got != 0 {
+		c.wrongf("counts %d to the day, want 0", got)
+	}
+	if then, _ := c.queued(); len(first) != 7 ||
+		!slices.Equal(then, first) {
+		c.wrongf("%v wait, then %v, want the same 7", first, then)
+	}
+}
+
+// keySigAway: a question here is read, and only the scale after the answer
+// sounds. So one broken off is left out, as the difference after a wrong
+// answer is, and the answer stands; an open question waits as it was.
+func (c *checker) keySigAway() {
+	c.open(keySigsID, 1)
+	g, page := c.g, &c.g.signaturePage
+	for _, answered := range []bool{false, true} {
+		c.name = fmt.Sprintf("signature, away, answered %v", answered)
+		page.Ask()
+		if answered {
+			page.Answer(page.Question.Place, false)
+			c.tr.now += 0.3
+			g.PumpLater() // the first of its eight tones
+			if len(g.Later) != 7 {
+				c.wrongf("%d tones wait, want 7", len(g.Later))
+			}
+		}
+		was := page.Question
+		if midis, _ := c.away(); len(midis) != 0 {
+			c.wrongf("%v sound, want none", midis)
+		}
+		if page.Question != was {
+			c.wrongf("%+v, was %+v", page.Question, was)
 		}
 	}
 }
@@ -470,9 +532,10 @@ func (c *checker) keySigScales() {
 	times := []float64{0.15, 0.45, 0.75, 1.05, 1.35, 1.65, 1.95, 2.25}
 	for i := range 24 {
 		ring, place := i/12, i%12
-		c.g.keySig.place, c.g.keySig.minor = place, ring == 1
-		c.g.playKeySigScale()
-		c.g.playKeySigScale() // again: it begins anew
+		page := &c.g.signaturePage
+		page.Question.Place, page.Question.Minor = place, ring == 1
+		page.PlayScale()
+		page.PlayScale() // again: it begins anew
 		var want []int
 		for _, s := range steps[ring] {
 			want = append(want, tonics[ring][place]+s)
@@ -509,7 +572,7 @@ func (c *checker) saves(id string, right, first bool, want []string) {
 	g.Progress.Save()
 	dir := filepath.Dir(g.Cards.LogPath)
 	before := savedProgress(dir)
-	place := g.keySig.place
+	place := g.signaturePage.Question.Place
 	if !right {
 		place = (place + 1) % 12
 	}
@@ -517,7 +580,7 @@ func (c *checker) saves(id string, right, first bool, want []string) {
 		p := &g.ladderPage
 		p.Answer(p.Question.IsHalf() == right)
 	} else {
-		g.answerKeySig(place, false)
+		g.signaturePage.Answer(place, false)
 	}
 	after := savedProgress(dir)
 	var changed []string
