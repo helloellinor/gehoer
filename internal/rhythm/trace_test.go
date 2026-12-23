@@ -62,8 +62,8 @@ func (tr *tracer) note(format string, args ...any) {
 	fmt.Fprintf(&tr.out, "%6.0f  %s\n", ms, fmt.Sprintf(format, args...))
 }
 
-// heard writes down a clip handed over to be played.
-func (tr *tracer) heard(c *sound.Clip, delay float64) {
+// heard writes down a clip as it is played.
+func (tr *tracer) heard(c *sound.Clip) {
 	p := tr.p
 	name := "?"
 	switch c {
@@ -79,9 +79,6 @@ func (tr *tracer) heard(c *sound.Clip, delay float64) {
 		name = "clap, right hand"
 	case sound.Clave():
 		name = "clave, left hand"
-	}
-	if delay != 0 {
-		name += fmt.Sprintf(" in %.0f ms", delay*1000)
 	}
 	tr.note("%s", name)
 }

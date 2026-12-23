@@ -8,11 +8,11 @@ import (
 // The tones that sound a little later wait in one Timeline, whichever
 // screen put them there: only one screen is open at a time.
 //
-// The player's own PlayIn does not wait: it plays at once, in every build
-// (sound.Ahead is 0). So a tone is put here, and each frame plays those
-// whose moment has come. The exercise screen does it by itself, as it
-// lights the keys too (soundSchedule in game); the exercises with a page of
-// their own (internal/ladder and signature) call PumpLater.
+// The player plays a tone at once, in every build. So one that is to wait is
+// put here, and each frame plays those whose moment has come. The exercise
+// screen does it by itself, as it lights the keys too (soundSchedule in
+// game); the exercises with a page of their own (internal/ladder and
+// signature) call PumpLater.
 
 // PlayLater queues a tone delay seconds from now.
 func (s *State) PlayLater(midi int, delay float64) {
