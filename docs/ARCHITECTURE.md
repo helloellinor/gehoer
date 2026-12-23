@@ -123,8 +123,8 @@ Notes, the piano, text:
     staff.go, staffblock.go   the staff and its notes
     piano3d.go     the 3D piano in the exercise: what it shows each
                    frame (a piano.Frame; internal/piano draws it);
-                   pianokeys.go its keys: which is pressed, their
-                   names, which are lit
+                   pianokeys.go the names on its keys, and when a
+                   tone may light one
     (the language shown, Kit.Tongue, is turned on the settings page:
     internal/menus; the languages: internal/localization)
     voice.go       the game's side of the voice (internal/voice): what
@@ -214,7 +214,10 @@ tools in cmd/ only.
     internal/piano         the 3D piano's model and shader, and its
                            Surface: the keys' animation and the
                            picture drawn from a Frame (surface.go,
-                           render.go)
+                           render.go). Lights, the keys lit in gold
+                           (lights.go); Range, the tones it has keys
+                           for (range.go); KeyAt, the key under a
+                           finger (keyat.go)
     internal/effects       the sparks of a right answer and the clock
                            band, drawn by shaders
     internal/layout        where everything stands: functions from a

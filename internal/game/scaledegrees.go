@@ -117,11 +117,11 @@ func (g *Game) queueCadence(t int, minor bool, at float64) {
 	}
 	// close chords round the tonic, the root of each an octave below, as
 	// they sound: lying down the key's octave is the right one and the bass
-	// lies in the left (pianoLow); upright, with one octave, the bass sounds
+	// lies in the left (pianoRange); upright, with one octave, the bass sounds
 	// as deep as ever and is lit on the key of its name. Below the key's
 	// octave a tone is lit dark; a tone off the keys above it sounds in the
 	// octave on them
-	_, hi := g.pianoRange()
+	hi := g.pianoRange().Hi
 	chords := [][]int{
 		{t - 12, t, t + third, t + 7}, // I
 		{t - 7, t, t + 5, t + sixth},  // IV
@@ -163,7 +163,7 @@ func (g *Game) answerLetter(l int) {
 // chord when that one has a tone on the same key, so the ghost holds it
 // over (light ties it) and it does not come up for a moment between.
 func (g *Game) heldOver(ev event, down float64) float64 {
-	lo, _ := g.pianoRange()
+	lo := g.pianoRange().Lo
 	key := func(m int) int { return ((m-lo)%12 + 12) % 12 }
 	for _, e := range g.schedule {
 		if e.show && e.at > ev.at+0.01 && e.at < ev.at+chordGap+0.05 && key(e.midi) == key(ev.midi) {
@@ -191,14 +191,7 @@ type wayNote struct {
 // on the keys, lighter for a tone above them, darker for one below. The
 // way home on the staff takes it, as the key that plays it.
 func (g *Game) keyGold(midi int) rl.Color {
-	lo, hi := g.pianoRange()
-	switch {
-	case midi > hi:
-		return look.StarLight
-	case midi < lo:
-		return look.StarDeep
-	}
-	return look.Star
+	return shadeGold(g.pianoRange().Shade(midi))
 }
 
 // resolveDegree plays the way home from tone d, from at, each tone named
@@ -255,7 +248,7 @@ func (g *Game) compareDegree() {
 	g.Player.Stop()
 	g.schedule = g.schedule[:0]
 	g.Voice.CancelTimed()
-	g.piano.litUntil = [24]float64{}
+	g.piano.lights.Clear()
 	if g.circle() {
 		g.compareCircle()
 		return
@@ -274,7 +267,7 @@ func (g *Game) compareDegree() {
 // degreeKey is the answer a piano key gives: the choice whose note has the
 // key's name, or -1.
 func (g *Game) degreeKey(p int) int {
-	pc := (g.pianoLow() + p) % 12
+	pc := (g.pianoRange().Lo + p) % 12
 	for i := range g.lesson.Choices {
 		if t := g.degreeTones(i, g.q.root)[1]; t.Midi%12 == pc {
 			return i

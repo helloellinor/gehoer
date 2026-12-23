@@ -70,13 +70,11 @@ func (g *Game) soundSchedule() {
 		}
 		if now >= ev.at {
 			if g.ghostPlays() || ev.show {
-				g.piano.openNext, g.piano.lowNext = ev.show, ev.low
 				down := g.toneDown(ev.at, last)
 				if ev.show {
 					down = g.heldOver(ev, down)
 				}
-				g.light(ev.midi, down)
-				g.piano.openNext, g.piano.lowNext = false, false
+				g.light(ev, down)
 			}
 		} else {
 			rest = append(rest, ev)

@@ -83,7 +83,7 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 	if minor {
 		third = 3
 	}
-	_, hi := g.pianoRange()
+	hi := g.pianoRange().Hi
 	for _, m := range []int{t - 12, t, t + third, t + 7} {
 		for m > hi {
 			m -= 12

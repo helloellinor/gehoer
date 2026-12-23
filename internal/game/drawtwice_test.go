@@ -38,9 +38,7 @@ import (
 var drawMay = map[string]string{
 	// the drawing's own tools and stores: nothing else reads them
 	"Buffer":        "the staff's drawing commands, emptied and filled",
-	"piano.nameTex": "a name drawn once and kept",
-	"piano.nameFor": "whose name that is",
-	"piano.upright": "names drawn once and kept",
+	"piano.names":   "the keys' names, drawn once and kept",
 	"logoCache":     "the name's picture, drawn once and kept",
 	"logoHalo":      "the glow behind it, the same",
 	"homePage.snap": "the home cards' layout, kept while it is right",
