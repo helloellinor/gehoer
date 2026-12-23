@@ -3,7 +3,9 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 )
@@ -30,6 +32,42 @@ func (g *Game) setLessonKind(p, n int) {
 		SignatureRead: prog.Signs[n], Silent: prog.Silent})
 }
 
+// beginRun begins a run in mode m, of lesson n of program p (-1: of none).
+// Every run on the question's screen begins here, and nothing of the one
+// before is left: its count, its score, its last answer. What is this
+// run's own is set after it.
+func (g *Game) beginRun(m mode, p, n int) {
+	g.mode, g.program, g.lessonNo = m, p, n
+	g.tally = tally{}
+	// the answer of a run before is not this one's: laid out with it, a
+	// lesson with fewer choices fell over
+	g.answered, g.chosen = false, -1
+	g.blitz = run.Blitz{}
+	// a Vekeprøve left half way is not taken: it waits for the next
+	// gjentaking, and nothing else is answered as it
+	g.weeklyTest = run.WeeklyTest{}
+	// the pencil of free practice is out: lit, it would take every press
+	// on an answer
+	g.editing = false
+	key := g.scoreKey()
+	g.juice = juice{Run: praise.Run{Best: g.Progress.Scores[key]},
+		key: key, xpStart: g.Progress.XP}
+	g.stage = effects.Stage{}
+	g.Screen = commons.ScreenExercise
+}
+
+// setLesson makes l the lesson asked from: in its style, with every choice
+// switched on, and a button for each. The kind of question is set before
+// it (setKind), since the buttons are named by it.
+func (g *Game) setLesson(l drill.Lesson) {
+	g.lesson, g.style = l, l.Style
+	g.enabled = make([]bool, len(l.Choices))
+	for i := range g.enabled {
+		g.enabled[i] = true
+	}
+	g.buttons = g.choiceButtons()
+}
+
 // startLesson begins lesson number n of program p (p = -1 is free practice).
 func (g *Game) startLesson(p, n int) {
 	if g.rhythmAt(p) {
@@ -44,45 +82,24 @@ func (g *Game) startLesson(p, n int) {
 		g.startKeySig(p, n) // faste forteikn (ownpages.go)
 		return
 	}
-	g.program, g.lessonNo = p, n
-	// the answer of a lesson before is not this lesson's: laid out
-	// with it, a lesson with fewer choices fell over
-	g.answered, g.chosen = false, -1
-	g.mode = modeLesson
 	if p < 0 {
-		g.mode = modeFree
-	}
-	g.blitz = run.Blitz{}
-	g.setLessonKind(p, n)
-	if p < 0 {
-		g.lesson = drill.FreePractice(g.kind, g.Groups[g.Group].Circle)
+		g.beginRun(modeFree, p, n)
+		g.setLessonKind(p, n)
+		g.setLesson(drill.FreePractice(g.kind,
+			g.Groups[g.Group].Circle))
 	} else {
-		g.lesson = g.Programs[p].Lessons[n]
+		g.beginRun(modeLesson, p, n)
+		g.setLessonKind(p, n)
+		g.setLesson(g.Programs[p].Lessons[n])
 	}
-	g.style = g.lesson.Style
-	g.enabled = make([]bool, len(g.lesson.Choices))
-	for i := range g.enabled {
-		g.enabled[i] = true
-	}
-	g.buttons = g.choiceButtons()
-	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
-	g.results = nil
-	g.startRun()
-	g.Screen = commons.ScreenExercise
 	g.newQuestion()
 }
 
 // startReview begins a session with the cards that FSRS says are due.
 func (g *Game) startReview() {
-	g.mode = modeReview
-	g.blitz = run.Blitz{}
-	g.program, g.lessonNo = -1, 0
-	g.asked, g.right, g.total, g.streak = 0, 0, 0, 0
-	g.results = nil
+	g.beginRun(modeReview, -1, 0)
 	// one session is a handful of cards, so it has an end in sight
 	g.reviewTotal = min(g.Cards.DueCount(drill.Now()), reviewSize)
-	g.startRun()
-	g.Screen = commons.ScreenExercise
 	if g.weeklyTestDue() {
 		g.startWeeklyTest() // once a week, before the cards
 		return
@@ -110,15 +127,11 @@ func (g *Game) nextReview() {
 	c, _ := drill.ParseCard(id)
 	shapeIndex := c.Shape
 	g.setKind(quiz.Asked{Kind: c.Kind, Circle: c.Circle})
-	g.style, g.reviewBass = c.Style, c.Bass
+	g.reviewBass = c.Bass
 	g.Screen = commons.ScreenExercise // after a rhythm card too
-	g.lesson = drill.Lesson{Title: "Gjentaking", Keys: true, Style: c.Style,
-		Choices: g.Cards.Known(c.Kind, c.Bass, c.Circle)}
-	g.enabled = make([]bool, len(g.lesson.Choices))
-	for i := range g.enabled {
-		g.enabled[i] = true
-	}
-	g.buttons = g.choiceButtons()
+	g.setLesson(drill.Lesson{Title: "Gjentaking", Keys: true,
+		Style:   c.Style,
+		Choices: g.Cards.Known(c.Kind, c.Bass, c.Circle)})
 	for i, s := range g.lesson.Choices {
 		if s == shapeIndex {
 			g.ask(i)

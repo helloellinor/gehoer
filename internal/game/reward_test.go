@@ -403,8 +403,7 @@ func TestTripleTakesTurns(t *testing.T) {
 		g.mode = modeBlitz
 		g.juice.Best, g.juice.Score = 300, 290
 		answer(triple, c.record, 4)
-		g.mode = modeFree
-		g.startRun()
+		g.beginRun(modeFree, g.program, g.lessonNo)
 		g.right, g.streak = 3, 1
 		answer(triple, c.second, 2)
 	}
