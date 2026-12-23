@@ -234,5 +234,5 @@ func (g *Game) PreviewReviewDone() {
 		g.answer(c)
 		g.next()
 	}
-	g.board.at -= 3
+	g.board.Skip(3)
 }

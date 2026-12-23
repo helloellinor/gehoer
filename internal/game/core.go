@@ -22,9 +22,10 @@ type core struct {
 }
 
 // wire gives the pages the state they share. Every Game needs it once.
-// The rhythm page (internal/rhythm) and the menu pages
-// (internal/menus) get the shared state, and two of them what they ask
-// of the game round them (menuFrame, menupages.go).
+// The rhythm page (internal/rhythm), the menu pages (internal/menus)
+// and the score board (internal/scoreboard) get the shared state, and
+// three of them what they ask of the game round them (menuFrame,
+// menupages.go).
 func (g *Game) wire() *Game {
 	g.Cutout = cutout
 	g.statsPage.State = &g.State
@@ -40,6 +41,8 @@ func (g *Game) wire() *Game {
 	g.homePage.Lives = maxLives
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
+	g.board.State = &g.State
+	g.board.Frame = menuFrame{&g.core}
 	return g
 }
 
