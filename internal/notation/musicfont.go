@@ -43,10 +43,12 @@ var usedGlyphs = []struct {
 	{"timeSig3", 0xE083},
 	{"timeSig4", 0xE084},
 	{"timeSig5", 0xE085},
-	{"timeSig6", 0xE086},
+	{"timeSig6", 0xE089},
 	{"timeSig7", 0xE087},
 	{"timeSig8", 0xE088},
 	{"timeSig9", 0xE089},
+	{"flag32ndUp", 0xE243},
+	{"noSuchSign", 0xE245},
 }
 
 // MusicFont is a music font ready to draw with: its picture of the signs
