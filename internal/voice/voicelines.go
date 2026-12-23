@@ -2,11 +2,13 @@ package voice
 
 import (
 	"fmt"
-	"gehoer/internal/drill"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 )
 
@@ -223,10 +225,11 @@ func Texts(l *localization.Language, ranks []string,
 	lines = append(lines, "Rekkja er bøtt!", "Læraren har bøtt rekkja di!")
 	// a grade lifted (drill.Mastery.GradeUp)
 	for n := 2; n <= 6; n++ {
-		l := fmt.Sprintf("No fekk du ein %d-ar!", n)
-		lines = append(lines, l, "komma "+l)
+		line := fmt.Sprintf("No fekk du ein %d-ar!", n)
+		lines = append(lines, line, "komma "+line)
 	}
-	for name := range Rhymes {
+	// sorted, for a map gives its keys in a new order each time
+	for _, name := range slices.Sorted(maps.Keys(Rhymes)) {
 		lines = append(lines, "rim "+name)
 	}
 	for n := 2; n <= 30; n++ {
@@ -244,15 +247,16 @@ func Texts(l *localization.Language, ranks []string,
 			lines = append(lines, s.Name)
 		}
 	}
-	// the words of the interval names, one by one, in both languages:
-	// said a word to a tone as an interval is played (see nameAsPlayed);
-	// in English only English
-	both := []*localization.Language{localization.Nynorsk,
+	// the words of the interval names, one by one: said a word to a tone
+	// as an interval is played (see nameAsPlayed). Nynorsk and bokmål
+	// share the recordings of the words they share, so either has the
+	// words of both; English has only its own
+	languages := []*localization.Language{localization.Nynorsk,
 		localization.Bokmal}
 	if l == localization.English {
-		both = []*localization.Language{localization.English}
+		languages = []*localization.Language{localization.English}
 	}
-	for _, in := range both {
+	for _, in := range languages {
 		for _, s := range drill.Shapes[drill.KindInterval] {
 			words := strings.Fields(in.Tr(s.Name))
 			lines = append(lines, words...)
@@ -280,8 +284,9 @@ func Texts(l *localization.Language, ranks []string,
 	return lines
 }
 
-// Lines gives every line in both languages, for making the files; ranks
-// and ladder as for Texts.
+// Lines gives every line in all three languages, for making the files:
+// the file's name, a tab, and the words. Bokmål has a line of its own only
+// where it says it otherwise than nynorsk. ranks and ladder as for Texts.
 func Lines(ranks []string, ladder [][]int) []string {
 	seen := map[string]bool{}
 	var out []string
@@ -367,8 +372,8 @@ func pronounced(line string) string {
 	return strings.Join(words, " ")
 }
 
-// IntervalWords are the words the interval names are made of, in both
-// languages, lower case, as written and as spelt for the speech engine:
+// IntervalWords are the words the interval names are made of, in nynorsk
+// and bokmål, lower case, as written and as spelt for the speech engine:
 // for the pronunciation tool (cmd/pronounce), to find the lines that name
 // intervals.
 func IntervalWords() map[string]bool {
