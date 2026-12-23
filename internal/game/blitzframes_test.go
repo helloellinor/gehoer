@@ -67,6 +67,10 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL weeklyTestTaken:", e)
 			os.Exit(1)
 		}
+		if e := pencilPutOut(); e != "" {
+			fmt.Println("FAIL pencilPutOut:", e)
+			os.Exit(1)
+		}
 		traceMade, traceFault = makeTrace() // for TestTrace
 	}
 	os.Exit(m.Run())
