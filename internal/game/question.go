@@ -82,7 +82,7 @@ func (g *Game) round() quiz.Round {
 	return quiz.Round{Choices: g.lesson.Choices, Enabled: g.enabled,
 		Style: g.style, Bass: g.bass(),
 		Inverted: g.lesson.Inverted, Keys: g.lesson.Keys,
-		Answered: g.answered}
+		Shown: g.shown(), Answered: g.answered}
 }
 
 // spell makes the question of a choice, on a root or, with -1, on one

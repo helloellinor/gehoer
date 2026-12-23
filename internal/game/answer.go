@@ -80,12 +80,14 @@ func (g *Game) answer(choice int) {
 		if !g.Progress.CompareOff && !g.lesson.Written() {
 			g.startCompare()
 		}
-	} else if g.kind == drill.KindInterval && !g.shown() ||
-		g.kind == drill.KindChord && g.q.Inversion > 0 {
-		g.bonus = bonus{state: bonusPending, names: g.noteNames(g.hiddenTone()), started: now, until: now + bonusSeconds*g.pace()}
-		if g.kind == drill.KindChord {
-			// of a chord the root is asked, not a tone left out: so it says
-			g.flashWords("Grunntonen?", voice.Style{Color: look.Star, Size: 32, Down: -60}, now)
+	} else if t, asked := g.asks.Hidden(g.round(), &g.q); asked {
+		g.bonus = bonus{state: bonusPending, names: g.noteNames(t),
+			started: now, until: now + bonusSeconds*g.pace()}
+		if g.q.Inversion > 0 {
+			// here the root is asked, and no tone is left out: it
+			// has to be said
+			g.flashWords("Grunntonen?", voice.Style{
+				Color: look.Star, Size: 32, Down: -60}, now)
 		}
 	}
 	if choice == g.q.Choice {
@@ -98,7 +100,7 @@ func (g *Game) answer(choice int) {
 // shown, so no tone is left to name. onRight leaves the intervals to the
 // bonus round (onBonus). The tones that follow the answer sound first.
 func (g *Game) advanceWithoutBonus(now float64) {
-	if g.kind != drill.KindInterval || g.bonus.state == bonusPending {
+	if !g.traits.TonesFirst || g.bonus.state == bonusPending {
 		return
 	}
 	g.juice.advanceAt = g.Timeline.End(now) + advanceRight*g.pace()

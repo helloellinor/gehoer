@@ -64,21 +64,10 @@ func (g *Game) PreviewWrongKey() {
 	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
 }
 
-// hiddenTone is the tone the bonus asks for: of an interval the one not
-// written before the answer; of an inverted chord its root, which is not
-// the lowest, written tone.
+// hiddenTone is the tone the bonus round asks for.
 func (g *Game) hiddenTone() gamut.Tone {
-	if g.kind == drill.KindChord {
-		for _, t := range g.q.Tones {
-			if t.Diatonic%7 == g.q.Root%7 {
-				return t
-			}
-		}
-	}
-	if g.style == drill.StyleDown {
-		return g.q.Tones[0]
-	}
-	return g.q.Tones[1]
+	t, _ := g.asks.Hidden(g.round(), &g.q)
+	return t
 }
 
 // revealed reports whether all the tones may be written on the staff.

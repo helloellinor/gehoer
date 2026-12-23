@@ -51,6 +51,9 @@ type Kind interface {
 	Right(h Host, r Round, q *Question, named bool, at float64)
 	// Again sounds an answered question once more, and has it named.
 	Again(h Host, r Round, q *Question)
+	// Hidden is the tone to be named in the bonus round, and asked
+	// whether a right answer to the question leads to one.
+	Hidden(r Round, q *Question) (t gamut.Tone, asked bool)
 }
 
 // Host is what a kind may ask of the game round it.
@@ -107,6 +110,9 @@ type Traits struct {
 	// PianoAnswers: a key of the piano is an answer, and shows whether it
 	// was right.
 	PianoAnswers bool
+	// TonesFirst: when no bonus round follows a right answer, the tones
+	// sound to their end before the next question.
+	TonesFirst bool
 	// KeyNames: the piano's keys show their names while the bonus round
 	// asks for one.
 	KeyNames bool
@@ -160,7 +166,8 @@ const PairGap = 130
 // drill.Kind.
 var shapes = [...]Traits{
 	drill.KindInterval: {ToneGap: 0.55, NoteGap: PairGap,
-		WordTone: true, Sizes: true, KeyNames: true},
+		WordTone: true, Sizes: true, TonesFirst: true,
+		KeyNames: true},
 	drill.KindChord: {ToneGap: 0.36, NoteGap: 92,
 		KeyNames: true},
 	drill.KindScale: {ToneGap: 0.3, NoteGap: 64,

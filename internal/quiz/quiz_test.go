@@ -11,7 +11,8 @@ import (
 // before they were gathered here.
 func TestTraits(t *testing.T) {
 	interval := Traits{ToneGap: 0.55, NoteGap: 130,
-		WordTone: true, Sizes: true, KeyNames: true}
+		WordTone: true, Sizes: true, TonesFirst: true,
+		KeyNames: true}
 	silentInterval := interval
 	silentInterval.Silent = true
 	chord := Traits{ToneGap: 0.36, NoteGap: 92,

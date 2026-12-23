@@ -17,6 +17,7 @@ type Round struct {
 	Bass    bool // written in the bass clef, and as much lower
 	// Inverted: a chord is turned. Keys: a degree's key moves.
 	Inverted, Keys bool
+	Shown          bool // the notes are written before the answer
 	Answered       bool // the question that stands is answered
 }
 

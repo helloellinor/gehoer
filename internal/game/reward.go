@@ -39,7 +39,7 @@ func (g *Game) onRight(choice int, now float64) {
 	if g.mode == modeBlitz {
 		g.blitzRight(now)
 	}
-	if g.kind != drill.KindInterval {
+	if !g.traits.TonesFirst {
 		j.advanceAt = now + advanceRight*g.pace()
 	}
 }
@@ -118,7 +118,7 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	// the rhyme of the interval heard, said before its name (nynorsk and
 	// bokmål only: in English it does not rhyme)
 	rhyme := ""
-	if g.kind == drill.KindInterval && g.Tongue != localization.English {
+	if g.Tongue != localization.English {
 		rhyme = voice.Rhymes[g.shapeOf(g.q.Choice).Name]
 	}
 	return praise.Moment{
