@@ -1,22 +1,10 @@
 package game
 
-import (
-	"gehoer/internal/look"
-	"gehoer/internal/piano"
-	"gehoer/internal/run"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
-)
+import "gehoer/internal/look"
 
 // The piano's keys: which of them bear names, and when a tone may light
 // one. Which are lit, which one a point is on, and the names' letters:
-// internal/piano.
-
-// keyAt is the key under a point of the canvas; -1 when there is none.
-func (g *Game) keyAt(pt rl.Vector2) int {
-	w, h := g.piano.surface.Size()
-	return piano.KeyAt(pt, g.pianoRect(), w, h)
-}
+// pianohands.go and internal/piano.
 
 // keyName is the name of the hidden tone to press into its key; "" when
 // there is none. It comes on the key the very frame the key turns green:
@@ -53,18 +41,4 @@ func (g *Game) keyNamesShown() bool {
 // is known; never while it is asked, nor while the bonus waits.
 func (g *Game) ghostPlays() bool {
 	return g.compare != nil || g.mode == modeListen || g.revealed()
-}
-
-// light strikes the key of the tone ev and holds it down in gold until
-// down: on the piano as shown, an octave up or down to bring it onto the
-// keys, in a lighter gold for a tone above them and a darker for one below.
-func (g *Game) light(ev run.Event, down float64) {
-	keys := g.pianoRange()
-	shade := keys.Shade(ev.Midi)
-	if ev.Low {
-		// the cadence's bass, below the key's octave
-		shade = piano.Below
-	}
-	g.piano.lights.Strike(piano.Stroke{Key: keys.Key(ev.Midi),
-		Shade: shade, Until: down, Open: ev.Show}, look.Seconds())
 }

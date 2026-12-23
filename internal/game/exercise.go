@@ -63,7 +63,7 @@ func (g *Game) soundSchedule() {
 			if ev.Show {
 				down = g.heldOver(ev, down)
 			}
-			g.light(ev, down)
+			g.piano.light(ev, g.pianoRange(), down)
 		}
 	}
 	g.Timeline.Events = rest
@@ -141,15 +141,13 @@ func (g *Game) updatePiano(now float64) {
 	// finger slides onto it; the drawing shows the same held key
 	held := -1
 	if control.OnPiano {
-		held = g.keyAt(pt)
+		held = g.piano.keyAt(pt, g.pianoRect())
 	}
 	if held >= 0 && (held != g.piano.held ||
 		rl.IsMouseButtonPressed(rl.MouseButtonLeft)) {
 		g.pianoTap(held, now)
 	}
-	g.piano.held = held
-	g.piano.slid = held // SlideNow sounds only a key after this
-	g.piano.sounded = [24]bool{}
+	g.piano.hold(held)
 }
 
 // updateListen runs Lytt, where nothing is asked: a choice button shows

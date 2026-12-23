@@ -70,7 +70,9 @@ func (g *Game) drawExercise() {
 	g.drawTimer(now)
 	g.drawAnswers(now)
 	g.drawControls()
-	g.drawPiano() // it lies over the buttons
+	// the piano, drawn before the frame, lies over the buttons and runs
+	// over their edges
+	g.piano.surface.Draw(g.pianoRect())
 	g.drawBonusFrame(now)
 }
 
