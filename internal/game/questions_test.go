@@ -196,11 +196,11 @@ func (tr *tracer) places(r kindRow, choice int) (roots, inversions []int) {
 	for range 250 {
 		tr.g.ask(choice)
 		q := &tr.g.q
-		if !slices.Contains(roots, q.root) {
-			roots = append(roots, q.root)
+		if !slices.Contains(roots, q.Root) {
+			roots = append(roots, q.Root)
 		}
-		if !slices.Contains(inversions, q.inversion) {
-			inversions = append(inversions, q.inversion)
+		if !slices.Contains(inversions, q.Inversion) {
+			inversions = append(inversions, q.Inversion)
 		}
 	}
 	slices.Sort(roots)
@@ -215,7 +215,7 @@ func (tr *tracer) stage(q staged) {
 	g.Voice.Hush() // the tones never wait for what was said before
 	for range 10000 {
 		g.ask(q.choice)
-		if g.q.root == q.root && g.q.inversion == q.inversion {
+		if g.q.Root == q.root && g.q.Inversion == q.inversion {
 			return
 		}
 	}
@@ -231,7 +231,7 @@ func (tr *tracer) restore(q staged) {
 		tr.stage(q) // an answer there asks the next at once
 	}
 	g.answered, g.chosen, g.bonus = false, -1, bonus{}
-	g.unlockAt, g.compare, g.wayNotes = 0, nil, nil
+	g.unlockAt, g.compare, g.q.Way = 0, nil, nil
 	g.Timeline.Clear()
 	g.Voice.Hush()
 }
@@ -261,7 +261,7 @@ func (tr *tracer) stands(roots, inversions []int) string {
 // answers would be right.
 func (tr *tracer) questionAsked(q staged) {
 	g := tr.g
-	fmt.Fprintf(&tr.out, "  spelled %s\n", tr.notes(g.q.tones))
+	fmt.Fprintf(&tr.out, "  spelled %s\n", tr.notes(g.q.Tones))
 	fmt.Fprintf(&tr.out, "  sounds %s; open %s\n",
 		tr.tones(g.askedAt, math.Inf(1), g.askedAt),
 		seconds(g.unlockAt-g.askedAt))
@@ -352,14 +352,15 @@ func (tr *tracer) answeredWrong(q staged) {
 // compared writes down the comparison, each part with its own tones.
 func (tr *tracer) compared() {
 	g := tr.g
-	first := g.compare[0].at
+	first := g.compare[0].At
 	for i, s := range g.compare {
 		end := math.Inf(1)
 		if i+1 < len(g.compare) {
-			end = g.compare[i+1].at
+			end = g.compare[i+1].At
 		}
 		fmt.Fprintf(&tr.out, "  compare %s %q %s\n",
-			seconds(s.at-first), s.text, tr.tones(s.at, end, s.at))
+			seconds(s.At-first), partText(s),
+			tr.tones(s.At, end, s.At))
 	}
 	fmt.Fprintf(&tr.out, "  over %s%s\n", seconds(g.compareEnd-first),
 		tr.names())
@@ -385,7 +386,7 @@ func (tr *tracer) listened() {
 		g := tr.g
 		for range 1000 {
 			g.startListen(tr.program(l.program), l.lesson)
-			if g.q.root == gamut.MiddleC {
+			if g.q.Root == gamut.MiddleC {
 				break
 			}
 		}
@@ -395,7 +396,7 @@ func (tr *tracer) listened() {
 				g.nextShape()
 			}
 			fmt.Fprintf(&tr.out, "shows %s: %s; sounds %s%s\n",
-				tr.shape(g.q.choice), tr.notes(g.q.tones),
+				tr.shape(g.q.Choice), tr.notes(g.q.Tones),
 				tr.tones(g.askedAt, math.Inf(1), g.askedAt),
 				tr.names())
 		}

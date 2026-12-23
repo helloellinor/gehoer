@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 )
 
@@ -34,15 +35,6 @@ func (g *Game) pos(diatonic int) int {
 	return gamut.StaffPos(diatonic + g.shift())
 }
 
-type question struct {
-	choice int // position in lesson.Choices
-	// lowest first, ascending: the root first unless inverted
-	tones []gamut.Tone
-	root  int // the root's diatonic step
-	// a chord's inversion: how many of its lowest tones went up an octave
-	inversion int
-}
-
 func (g *Game) shapeOf(choice int) drill.Shape {
 	return drill.Shapes[g.kind][g.lesson.Choices[choice]]
 }
@@ -62,7 +54,7 @@ func (g *Game) newQuestion() {
 	var pool []int
 	for i, e := range g.enabled {
 		// with enough choices, do not ask the same thing twice in a row
-		if e && (on < 4 || g.asked == 0 || i != g.q.choice) {
+		if e && (on < 4 || g.asked == 0 || i != g.q.Choice) {
 			pool = append(pool, i)
 		}
 	}
@@ -81,88 +73,43 @@ func (g *Game) newQuestion() {
 // shapeTones are the tones of the lesson's choice c on this question's root
 // and in its inversion: what the answer given would have sounded like.
 func (g *Game) shapeTones(c int) []gamut.Tone {
-	if g.kind == drill.KindDegree {
-		return g.degreeTones(c, g.q.root)
-	}
-	if g.style == drill.StyleDown && g.q.inversion == 0 && len(g.q.tones) > 0 {
-		// falling: from the same first tone, the top (Sak 178)
-		return gamut.FromTop(g.shapeOf(c), g.q.tones[len(g.q.tones)-1])
-	}
-	t, _ := gamut.Spell(g.shapeOf(c), g.q.root)
-	if g.q.inversion > 0 {
-		t = gamut.Invert(t, g.q.inversion)
-		// on the same octave as the question's own
-		if d := g.q.tones[0].Midi - t[0].Midi; d >= 12 || d <= -12 {
-			for i := range t {
-				t[i].Midi += d / 12 * 12
-				t[i].Diatonic += d / 12 * 7
-			}
-		}
-	}
-	return t
+	return g.asks.Tones(g.round(), &g.q, c)
 }
 
-// ask builds and plays a question for the given choice on a random natural root.
+// round is what the questions are asked with now, for the kinds
+// (internal/quiz).
+func (g *Game) round() quiz.Round {
+	return quiz.Round{Choices: g.lesson.Choices, Enabled: g.enabled,
+		Style: g.style, Bass: g.bass(),
+		Inverted: g.lesson.Inverted, Keys: g.lesson.Keys,
+		Shown: g.shown(), Answered: g.answered}
+}
+
+// spell makes the question of a choice, on a root or, with -1, on one
+// drawn.
+func (g *Game) spell(choice, root int) {
+	g.q = g.asks.Spell(g.host(), g.round(), choice, root)
+	if g.traits.NoteNames {
+		g.nameButtons()
+	}
+}
+
+// ask asks for a choice, on a root drawn: spelled, the last one forgotten,
+// and sounded.
 func (g *Game) ask(choice int) {
 	g.askOn(choice, -1)
 }
 
-// askOn does the same on a given root (diatonic step); -1 picks one at random.
+// askOn does the same on a root given, counted in letters; -1 draws one.
 func (g *Game) askOn(choice, root int) {
-	sh := g.shapeOf(choice)
-	inverted := g.kind == drill.KindChord && g.lesson.Inverted
-	// first, second (or with a seventh third) inversion, never root position
-	inversion := func(tones []gamut.Tone) int {
-		return 1 + rand.Intn(len(tones)-1)
-	}
-	var tones, played []gamut.Tone
-	inv := 0
-	if g.kind == drill.KindDegree {
-		tones = g.askDegree(choice)
-		played = tones
-	} else if root >= 0 {
-		tones, _ = gamut.Spell(sh, root)
-		played = tones
-		if inverted {
-			inv = inversion(tones)
-			played = gamut.Invert(tones, inv)
-		}
-	} else {
-		// Try roots until the spelling needs no double accidentals. Upright
-		// on the phone the roots are the white keys of the shown octave.
-		// A tone that falls off the keys is fine: its key is lit lighter
-		// above and darker below (piano3d.go), and the answer does not ask
-		// for the octave. Holding every shape on the keys made the root C
-		// for every wide interval upright (Sak 30, 2026-12-10).
-		first, span := gamut.MiddleC-g.shift(), g.traits.RootSpan
-		if look.Touch && look.Portrait() {
-			lo := g.pianoRange().Lo
-			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
-		}
-		if g.mode == modeBlitz && g.blitz.Level >= run.BlitzWideFrom {
-			// the game: the whole staff, and two ledger lines
-			// under and over it (Sak 176)
-			first, span = run.BlitzRoots(sh, g.shift())
-		}
-		for try := 0; try < 80 && tones == nil; try++ {
-			t, simple := gamut.Spell(sh, first+rand.Intn(span))
-			if !simple {
-				continue
-			}
-			tones, played = t, t
-			if inverted {
-				inv = inversion(t)
-				played = gamut.Invert(t, inv)
-			}
-		}
-		if tones == nil { // no simple spelling at all: the first root
-			tones, _ = gamut.Spell(sh, first)
-			played = tones
-		}
-	}
+	g.spell(choice, root)
+	g.forget()
+	g.sound()
+}
 
-	g.q = question{choice: choice, tones: played, root: tones[0].Diatonic,
-		inversion: inv}
+// forget lets go of what belonged to the question before: its answer, its
+// bonus round and the names still to be said.
+func (g *Game) forget() {
 	g.answered = false
 	g.minorPending = false
 	g.asked++
@@ -172,6 +119,11 @@ func (g *Game) askOn(choice, root int) {
 	// names still to come from the last comparison belong to it
 	g.Voice.CancelTimed()
 	g.blitz.TimedOut = false
+}
+
+// sound sounds the question, or shows it when it is read, and sets when
+// it is asked, heard and may be answered.
+func (g *Game) sound() {
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
 	g.askedAt = look.Seconds()
@@ -180,7 +132,7 @@ func (g *Game) askOn(choice, root int) {
 	}
 	// kept, not worked out once answered: duration is then the length of
 	// the fasit, also for a question that was read in silence
-	g.heardAt = g.askedAt + g.duration(tones)
+	g.heardAt = g.askedAt + g.duration(g.q.Tones)
 	g.unlockAt = g.heardAt + answerPause
 	g.StopTones()
 	g.compare = nil
@@ -196,7 +148,7 @@ func (g *Game) askOn(choice, root int) {
 
 // heardBySchedule sets when the question is heard, and when it may be
 // answered, by the tones as they are queued. They start a little after
-// askedAt (queue's lead), so askedAt and the duration alone come too
+// askedAt (the lead in quiz), so askedAt and the duration alone come too
 // early. With nothing queued, a question that is read, the times stay.
 func (g *Game) heardBySchedule() {
 	if !g.Timeline.Empty() {
@@ -207,15 +159,7 @@ func (g *Game) heardBySchedule() {
 
 // inOrder returns tones in the order they are played and written.
 func (g *Game) inOrder(tones []gamut.Tone) []gamut.Tone {
-	if g.style != drill.StyleDown {
-		return tones
-	}
-	n := len(tones)
-	out := make([]gamut.Tone, n)
-	for i, t := range tones {
-		out[n-1-i] = t
-	}
-	return out
+	return g.round().InOrder(tones)
 }
 
-func (g *Game) order() []gamut.Tone { return g.inOrder(g.q.tones) }
+func (g *Game) order() []gamut.Tone { return g.inOrder(g.q.Tones) }

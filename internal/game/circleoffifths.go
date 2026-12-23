@@ -9,7 +9,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/quiz"
-	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -22,66 +21,9 @@ import (
 // (scaledegrees.go): the new key's tonic is the degree's tone, major on
 // 1, 4 and 5, minor on 2, 3 and 6.
 
-// circleGap is the breath between the two cadences.
-const circleGap = 0.6
-
 // circle reports whether neighbour keys are asked: the answers lie on the
 // circle.
 func (g *Game) circle() bool { return g.traits.Board == quiz.Circle }
-
-// circleKey is the question's new key: its tonic and whether minor.
-func (g *Game) circleKey(choice int) (tonic int, minor bool) {
-	t := g.degreeTones(choice, g.q.root)[1]
-	return t.Midi, gamut.MinorDegree(g.lesson.Choices[choice])
-}
-
-// queueCircle schedules the home cadence and then the new key's.
-func (g *Game) queueCircle(at float64) {
-	if g.signsAsked() {
-		return // read, not heard: silent till it is answered
-	}
-	g.queueCadence(g.q.tones[0].Midi, false, at)
-	t, minor := g.circleKey(g.q.choice)
-	first := len(g.Timeline.Events)
-	g.queueCadence(t, minor, at+cadenceLen+circleGap)
-	if g.answered {
-		return
-	}
-	// the new key's chords are not lit on the keys before the
-	// answer: there the eye could read what the ear is asked
-	for i := first; i < len(g.Timeline.Events); i++ {
-		g.Timeline.Events[i].Show = false
-	}
-}
-
-// circleLen is the time from the first chord to the last of the two
-// cadences.
-const circleLen = cadenceLen + circleGap + 3*chordGap
-
-// nameCircle names the key once it is got right: its name said and
-// shown, as its tonic chord sounds, from at.
-func (g *Game) nameCircle(at float64, color rl.Color) {
-	t, minor := g.circleKey(g.q.choice)
-	g.queueChord(t, minor, at)
-	g.sayDegree(at, color)
-}
-
-// queueChord schedules the tonic chord of a key on tonic t, at.
-func (g *Game) queueChord(t int, minor bool, at float64) {
-	third := 4
-	if minor {
-		third = 3
-	}
-	hi := g.pianoRange().Hi
-	for _, m := range []int{t - 12, t, t + third, t + 7} {
-		for m > hi {
-			m -= 12
-		}
-		g.Player.Load(m)
-		g.Timeline.Add(run.Event{At: at, Midi: m, Show: true,
-			Low: m < t})
-	}
-}
 
 // The circle itself is the answer board: twelve places round, a
 // fifth up for each step with the clock, C at the top. The major
@@ -91,8 +33,8 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 func (g *Game) circleHome() int {
 	// from the root, as the buttons' names are (choiceLabel): the
 	// buttons are laid out before the question's tones are set
-	root := g.q.root
-	if len(g.q.tones) == 0 {
+	root := g.q.Root
+	if len(g.q.Tones) == 0 {
 		root = gamut.MiddleC - g.shift()
 	}
 	return gamut.Place(gamut.NaturalMidi(root))
@@ -188,15 +130,15 @@ func (g *Game) drawCircleGlow() {
 		return
 	}
 	// the two parts: the key you named, then the right one
-	who := [2]int{g.chosen, g.q.choice}
+	who := [2]int{g.chosen, g.q.Choice}
 	ink := [2]rl.Color{look.Wrong, look.Right}
-	ends := [2]float64{g.compare[1].at, g.compareEnd}
-	for k, seg := range g.compare[:2] {
-		if now < seg.at || now >= ends[k] || who[k] >= len(g.buttons) {
+	ends := [2]float64{g.compare[1].At, g.compareEnd}
+	for k, part := range g.compare[:2] {
+		if now < part.At || now >= ends[k] || who[k] >= len(g.buttons) {
 			continue
 		}
 		// it comes up quickly and dies away before the next
-		up := min(1, (now-seg.at)/0.15)
+		up := min(1, (now-part.At)/0.15)
 		down := min(1, (ends[k]-now)/0.4)
 		strength := float32(0.9 * up * down)
 		r := g.buttons[who[k]].Rect
@@ -247,22 +189,6 @@ func (g *Game) PreviewCircle(answered bool) {
 	}
 	g.unlockAt = 0
 	if answered {
-		g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 	}
-}
-
-// compareCircle is the difference after a wrong answer: the key you
-// named, its cadence, then the right one's, each named.
-func (g *Game) compareCircle() {
-	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	yours, ym := g.circleKey(g.chosen)
-	right, rm := g.circleKey(g.q.choice)
-	g.queueCadence(yours, ym, t1)
-	t2 := t1 + cadenceLen + ringTime
-	g.queueCadence(right, rm, t2)
-	g.compare = []segment{
-		{t1, "du svara: " + g.choiceLabel(g.chosen)},
-		{t2, "rett: " + g.choiceLabel(g.q.choice)},
-	}
-	g.compareEnd = t2 + cadenceLen
 }

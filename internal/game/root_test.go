@@ -29,9 +29,9 @@ func TestInvertedChordLogsItsRoot(t *testing.T) {
 		g.setKind(quiz.Asked{Kind: drill.KindChord})
 		g.lesson = drill.Lesson{Choices: []int{0}, Inverted: true}
 		g.enabled = []bool{true}
-		g.q = question{root: root, inversion: inv, tones: upright}
+		g.q = quiz.Question{Root: root, Inversion: inv, Tones: upright}
 		if inv > 0 {
-			g.q.tones = gamut.Invert(upright, inv)
+			g.q.Tones = gamut.Invert(upright, inv)
 		}
 		os.Remove(g.Cards.LogPath)
 		g.answered, g.chosen = true, 0 // as answer does
