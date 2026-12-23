@@ -5,7 +5,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
-	"math"
 	"strings"
 	"unicode"
 
@@ -15,29 +14,10 @@ import (
 // The piano's keys: which one a point is on, the names written on
 // them, and which are lit.
 
-// keyAt is the key under a point of the canvas, found by casting a ray
-// from the camera through it into the model; -1 when there is none.
+// keyAt is the key under a point of the canvas; -1 when there is none.
 func (g *Game) keyAt(pt rl.Vector2) int {
-	r := g.pianoRect()
 	w, h := g.piano.surface.Size()
-	if w == 0 || !rl.CheckCollisionPointRec(pt, r) {
-		return -1
-	}
-	u := (pt.X - r.X) / r.Width * float32(w)
-	v := (pt.Y - r.Y) / r.Height * float32(h)
-	aspect := float32(w) / float32(h)
-	ray := rl.GetScreenToWorldRayEx(rl.NewVector2(u, v),
-		piano.Camera(aspect), w, h)
-	best, bestDist := -1, float32(math.MaxFloat32)
-	for _, k := range piano.OctaveKeys[piano.Octaves(aspect)] {
-		box := rl.NewBoundingBox(rl.NewVector3(k.X0, k.Y0, k.Z0),
-			rl.NewVector3(k.X1, k.Y1, k.Z1))
-		hit := rl.GetRayCollisionBox(ray, box)
-		if hit.Hit && hit.Distance < bestDist {
-			best, bestDist = k.Pitch, hit.Distance
-		}
-	}
-	return best
+	return piano.KeyAt(pt, g.pianoRect(), w, h)
 }
 
 // keyName is the name of the hidden tone to press into its key, and how
