@@ -124,12 +124,13 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	if g.Tongue != localization.English {
 		rhyme = voice.Rhymes[g.shapeOf(g.q.Choice).Name]
 	}
+	// counted before this answer, which record() adds after
+	known := g.masteryOf(g.kind, shape, g.bass())
 	return praise.Moment{
-		Record: news == praise.NewRecord,
-		Chase:  news == praise.RecordNear,
-		// counted before this answer, which record() adds after
-		Struggled:    g.struggledWith(shape),
-		GradeUp:      g.gradeUp(shape),
+		Record:       news == praise.NewRecord,
+		Chase:        news == praise.RecordNear,
+		Struggled:    known.Struggled(),
+		GradeUp:      known.GradeUp(),
 		Luck:         luck,
 		Streak:       g.streak,
 		Thinking:     thinking,
@@ -212,29 +213,12 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	buzz(hapticWrong)
 }
 
-// sayToneName is whether he says the hidden tone's name when the bonus
-// round ends. Off since 2026-12-07: said as the next question comes, the
-// name seemed to belong to that one. Kept for later.
-const sayToneName = false
-
-// onBonus scores the hidden tone's name and goes on after a moment.
+// onBonus scores the hidden tone's name and goes on after a moment. The
+// name is written on its key at once (keyName). It is not said: he did so
+// until 2026-12-07, and as the next question came the name seemed to
+// belong to that one.
 func (g *Game) onBonus(state int, now float64) {
 	j := &g.juice
-	// the name of the hidden tone flashes and is said: green when you had
-	// it, red when you did not
-	nameColor := look.Right
-	if state == bonusWrong || state == bonusSkipped {
-		nameColor = look.Wrong
-	}
-	// its name is written on its key, not on the staff, as he says it; or
-	// at once, while he does not say it
-	if sayToneName {
-		g.speak(g.bonus.names[0],
-			voice.Style{Color: nameColor, Size: 44, OnKey: true},
-			func() { g.bonus.namedAt = look.Seconds() })
-	} else {
-		g.bonus.namedAt = now
-	}
 	switch state {
 	case bonusWon:
 		x, y := g.starCentre()

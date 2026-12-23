@@ -63,11 +63,10 @@ type Blitz struct {
 	LevelRights int
 	// Pending: a level is won, and its intervals come with the next
 	// question
-	Pending  bool
-	News     []int   // the intervals the new level brings
-	LostAt   float64 // when a life was last lost: its heart breaks
-	TimedOut bool    // the question ran out of time
-	Over     bool
+	Pending bool
+	News    []int   // the intervals the new level brings
+	LostAt  float64 // when a life was last lost: its heart breaks
+	Over    bool
 	// Fresh: intervals the game brought for the first time in this run
 	Fresh []int
 

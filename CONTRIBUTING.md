@@ -1,9 +1,9 @@
 # Working on Gehør
 
 Gehør is an ear training game in Go with raylib. The README says what
-it is and how each platform is built; `docs/ARCHITECTURE.md` is a map
-of the code and says where to start reading. This file is what you
-need before your first change.
+it is and how each platform is built;
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a map of the code. This
+file is what you need before your first change.
 
 ## The first run
 
@@ -35,21 +35,28 @@ To see a screen without opening a window:
     go run ./cmd/preview build/preview mac
 
 To see what your change does to every screen (the display must be
-awake):
+awake; `GEHOER_LISENS=` is for those without the licensed fonts):
 
-    scripts/preview-diff.sh origin/main
+    GEHOER_LISENS= scripts/preview-diff.sh origin/main
 
 Or let GitHub do it: put the label `pictures` on the pull request.
+[docs/PROVING.md](docs/PROVING.md) has more ways to show that a change
+broke nothing, in what is heard too.
 
 ## Before you open a pull request
 
     gofmt -l .
     go vet ./...
     go test ./...
+    go test -tags touch ./...
     go run ./cmd/texts -check
 
-CI runs the build, part of the tests and `cmd/texts -check`. Open
-the pull request against `main`.
+CI runs these, builds for Android, the Mac and the browser, and stops
+at a line over 80 columns. Open the pull request against `main`.
+
+A package may import only those in the rows below its own
+(`docs/ARCHITECTURE.md`). When the test in `imports_test.go` fails, it
+says which line broke that and what to do instead.
 
 If your change touches the game or the web page, check that the page
 still opens, and whether it got slower:
@@ -59,8 +66,8 @@ still opens, and whether it got slower:
 It opens both builds in headless Chrome with the screen of the phone
 Gehør is made for, an iPhone 8, walks through the screens, and exits 1
 when one is slower by more than the noise. Put its numbers in the pull
-request. How it works is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
-«Proving that a change made nothing slower».
+request. How it works is in [docs/PROVING.md](docs/PROVING.md), «Is it
+as fast in the browser?».
 
 After `scripts/package-web.sh`, the whole page is timed with
 
@@ -99,8 +106,8 @@ does it, and use that:
 - a button and its key: set `Key` on the button
   (`internal/control/button.go`) and read the same key in the
   screen's update (space, 1–9, return, escape)
-- a new screen: an entry in the table in `internal/game/screens.go`,
-  with its own update and draw
+- a new lesson, exercise, page or sound: the steps are in
+  `docs/ARCHITECTURE.md`, «Where new things go»
 - a part of the layout someone may want to move: pass its rectangle
   through `nudged` (`internal/game/layouttool.go`)
 

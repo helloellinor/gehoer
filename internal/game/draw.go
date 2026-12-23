@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
@@ -158,33 +157,6 @@ func (g *Game) exerciseTitle() string {
 		return fmt.Sprintf("Nivå %d", g.blitz.Level+1)
 	}
 	return g.lessonTitle()
-}
-
-func (g *Game) drawReviewDone() {
-	if g.board.Played() {
-		g.drawBoard()
-		return
-	}
-	if look.Touch {
-		back := g.BackButton()
-		back.OnPanel = false // here it lies on the page itself
-		control.Draw(g, back, look.ButtonFill, look.Ink, true)
-	}
-	if g.Cards.Count() == 0 {
-		g.TextCentered("Ingen kort enno", look.ScreenWidth/2, 280, 40, look.Ink)
-		g.TextCentered("Kvart intervall, kvar akkord og kvar skala du møter i ein leksjon, blir eit kort her.", look.ScreenWidth/2, 350, 22, look.Muted)
-		return
-	}
-	g.TextCentered("Ferdig for no", look.ScreenWidth/2, 260, 40, look.Ink)
-	if g.total > 0 {
-		// the words turned before the numbers go in: «av» is «of» here
-		done := fmt.Sprintf(g.Tr("%d av %d rette i denne økta."),
-			g.right, g.total)
-		g.TextCentered(done, look.ScreenWidth/2, 330, 26, look.Ink)
-	}
-	if soonest, ok := g.Cards.Soonest(); ok {
-		g.TextCentered("Neste kort er klart "+drill.InWords(soonest)+".", look.ScreenWidth/2, 380, 22, look.Muted)
-	}
 }
 
 // drawBonusFrame lights the piano in gold during the bonus round: that is

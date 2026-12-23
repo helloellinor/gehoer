@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/run"
 )
 
@@ -13,9 +14,22 @@ import (
 // before.
 //
 // The shared state itself is commons.State, in a package of its own;
-// core adds what is still the game's own: the medals' record.
+// core adds what is still the game's own: the lesson open, the stage and
+// the medals' record.
 type core struct {
 	commons.State
+
+	// program and lessonNo are the lesson open: the program's place in
+	// Programs, -1 for none (free practice, gjentaking, Spel)
+	program, lessonNo int
+
+	// stage is where the flashes, the sparks and the flying stars are,
+	// with their sounds, over whichever screen is open
+	stage effects.Stage
+
+	// frameAt is when the last frame was, to know a long absence
+	// (comeback.go)
+	frameAt float64
 
 	// mastery: every answer to each shape, for the medals (medals.go),
 	// by drill.MedalKey
@@ -60,11 +74,3 @@ func (g *core) rhythmAt(p int) bool {
 	}
 	return g.Programs[p].Kind == drill.KindRhythm
 }
-
-// silent reports whether the notes are read in silence: they are shown and
-// nothing sounds until the answer (intervallbestemmelse).
-func (g *Game) silent() bool { return g.traits.Silent }
-
-// shown reports whether the notes may be written before the answer: the
-// read (augmented/diminished) lessons, and the silent programs.
-func (g *Game) shown() bool { return g.lesson.Written() || g.silent() }

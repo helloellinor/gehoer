@@ -43,7 +43,7 @@ func (g *Game) drawStatus(now float64) {
 // the same functions for the phone, and drawExercise calls them.
 
 // drawExerciseFrame: the back button is drawn with the title
-// (escButton). While the layout is arranged, the flash spot is shown
+// (EscButton). While the layout is arranged, the flash spot is shown
 // with a word as large as the largest.
 func (g *Game) drawExerciseFrame(now float64) {
 	if !Arranging {

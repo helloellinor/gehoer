@@ -7,7 +7,6 @@ import (
 	"image/color"
 	"math"
 	"os"
-	"strconv"
 
 	"gehoer/internal/bake"
 	"gehoer/internal/look"
@@ -39,9 +38,8 @@ const (
 	// of its full breadth, and it stands up so much of its full height
 	flatDepth  = 0.45
 	flatHeight = 0.6
-	// PressedDarken is how much darker than its colour a button at rest
-	// is. The name is from when only the pressed ones were flat.
-	PressedDarken = 0.07
+	// RestDarken is how much darker than its colour a button at rest is.
+	RestDarken = 0.07
 )
 
 // GEHOER_ALL_PRESSED=1: every button as pressed, for the build to bake
@@ -67,13 +65,10 @@ const buttonEdge = 8
 // buttonStrength is how strong the shape's light and shade are laid on:
 // 1 as Cushion works them out. GEHOER_PROPOSAL_STRENGTH sets it, for
 // pictures to choose from.
-var buttonStrength = func() float64 {
-	s, err := strconv.ParseFloat(os.Getenv("GEHOER_PROPOSAL_STRENGTH"), 64)
-	if err != nil {
-		return 0.6 // chosen from pictures, 2026-12-11
-	}
-	return s
-}()
+var buttonStrength = envFloat("GEHOER_PROPOSAL_STRENGTH", chosenStrength)
+
+// chosenStrength was chosen from pictures, 2026-12-11.
+const chosenStrength = 0.6
 
 // The shapes a button's light and shade are worked out for. The number is
 // part of a baked picture's name (buttonShade), so it stays; 0 was a
@@ -103,11 +98,11 @@ type buttonLook struct {
 // are proposals to choose among (GEHOER_PROPOSAL_PRESSED, 0 to 8).
 func buttonLookOf(pressed bool) buttonLook {
 	if !pressed {
-		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken}
+		return buttonLook{shadeKind: shadeFlat, dark: RestDarken}
 	}
 	switch pressedProposal {
 	case "0": // as it stands, with a shade round its outside
-		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken,
+		return buttonLook{shadeKind: shadeFlat, dark: RestDarken,
 			shade: true}
 	case "1", "a": // a dent: the light the other way round
 		return buttonLook{shadeKind: shadeDent, dark: 0.12}
@@ -137,6 +132,15 @@ type buttonKey struct {
 	shadeKind int
 }
 
+// bakeName is the name the key's picture is baked under; its size, which
+// package bake adds, tells the rest.
+func (key buttonKey) bakeName() string {
+	name := fmt.Sprintf("button-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
+		key.c[2], key.c[3], key.edge, key.shadeKind)
+	return MarkMetal(name +
+		unlessChosen("s", buttonStrength, chosenStrength))
+}
+
 type buttonPicture struct {
 	t      rl.Texture2D
 	corner float32 // a corner's side in the picture, in pixels
@@ -161,24 +165,52 @@ func steps(v float32) int {
 	return (n + step/2) / step * step
 }
 
-// drawButtonShade lays the shape's light and shade over the button r.
-func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
+// buttonKeyOf is what the light and shade of a button w × h with corners c
+// hang on, and how large a corner is on the screen, in units.
+func buttonKeyOf(w, h float32, c look.Corners,
+	shadeKind int) (key buttonKey, corner float32) {
 	// the same rounded edge on a button of any size: by its size, a
 	// large button's edge was broad and slack (2026-12-11)
 	edge := float32(buttonEdge)
-	key := buttonKey{edge: half2(edge), shadeKind: shadeKind}
+	key = buttonKey{edge: half2(edge), shadeKind: shadeKind}
 	big := float32(0)
 	for i := range c {
 		key.c[i] = half2(c[i])
 		big = max(big, c[i])
 	}
-	corner := float32(math.Ceil(float64(max(big, edge)))) + 2 // in units
-	if r.Width < 2*corner+2 {
-		key.w = steps(r.Width)
+	corner = float32(math.Ceil(float64(max(big, edge)))) + 2
+	if w < 2*corner+2 {
+		key.w = steps(w)
 	}
-	if r.Height < 2*corner+2 {
-		key.h = steps(r.Height)
+	if h < 2*corner+2 {
+		key.h = steps(h)
 	}
+	if key.w > 0 && key.h > 0 {
+		// the whole picture is of another size (steps): the corners
+		// with it, or a disc is no longer round
+		is, was := key.w+key.h, half2(w)+half2(h)
+		for i := range key.c {
+			key.c[i] = (key.c[i]*is + was/2) / was
+		}
+	}
+	// a disc's corners are half its size; rounding may leave them a half
+	// unit over, and the arc is then cut off flat along the right and the
+	// lower edge (cornerCover). A corner that is larger on purpose, such
+	// as the outermost one in a bar, stays as it is.
+	for i := range key.c {
+		if key.w > 0 && 2*c[i] <= w {
+			key.c[i] = min(key.c[i], key.w/2)
+		}
+		if key.h > 0 && 2*c[i] <= h {
+			key.c[i] = min(key.c[i], key.h/2)
+		}
+	}
+	return key, corner
+}
+
+// drawButtonShade lays the shape's light and shade over the button r.
+func drawButtonShade(r rl.Rectangle, c look.Corners, shadeKind int) {
+	key, corner := buttonKeyOf(r.Width, r.Height, c, shadeKind)
 	b, ok := buttonCache[key]
 	if !ok {
 		b = buttonShade(key, corner)
@@ -227,9 +259,7 @@ func buttonShade(key buttonKey, corner float32) buttonPicture {
 	if key.h > 0 {
 		h = key.h * buttonPx / 2
 	}
-	name := fmt.Sprintf("button-%d.%d.%d.%d-%d-%d", key.c[0], key.c[1],
-		key.c[2], key.c[3], key.edge, key.shadeKind)
-	px := bake.Later(MarkMetal(name), w, h, func() []color.RGBA {
+	px := bake.Later(key.bakeName(), w, h, func() []color.RGBA {
 		return buttonShadePixels(key, w, h)
 	})
 	if px == nil {
