@@ -7,6 +7,12 @@ package main
 // what was answered, and never why: a slip of the finger, a guess and a
 // real mix-up look the same. Nor do they tell what was easy, for the
 // game chooses what to ask, and asks more for what goes wrong.
+//
+// Since 2026-12-23 (commit 799702f) a question of Spel whose time ran out
+// is an answer too, a wrong one with nothing chosen. Before that it was not
+// in the log at all. So from the first version published after it there are
+// more answers, and a smaller share of them right, in Spel and in all that
+// has Spel in it, though nobody hears worse.
 
 import (
 	"cmp"
