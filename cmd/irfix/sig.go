@@ -72,7 +72,7 @@ func (s *sig) plan(c cSig) error {
 	add := func(g group) { s.groups = append(s.groups, g) }
 	for _, cp := range c.params {
 		if j >= len(s.params) {
-			return fmt.Errorf("for få parametrar")
+			return fmt.Errorf("too few parameters")
 		}
 		t := s.params[j]
 		f, one := oneField(t)
@@ -89,7 +89,7 @@ func (s *sig) plan(c cSig) error {
 		default: // split by TinyGo: join cp.leaves of them
 			k := cp.leaves
 			if j+k > len(s.params) {
-				return fmt.Errorf("for få felt")
+				return fmt.Errorf("too few fields")
 			}
 			lit := "{ " + strings.Join(s.params[j:j+k], ", ") + " }"
 			add(group{kind: joined, from: j, count: k, typ: lit})

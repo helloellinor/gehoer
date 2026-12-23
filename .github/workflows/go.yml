@@ -58,7 +58,10 @@ jobs:
             xvfb-run -a -s "-screen 0 2000x1400x24" "$T/$2" $5 \
             > "$T/$1.log" 2>&1 || echo "$1 ended with $?"
         }
-        for x in oldtool layouttool; do
+        export GODEBUG=randautoseed=0
+        cp "$T/oldtool" "$T/again"
+        cp "$T/oldtool-touch" "$T/again-touch"
+        for x in oldtool again layouttool; do
           shot $x-spel $x-touch spel 10 &
           shot $x-samling $x-touch samling 0 &
           shot $x-mac $x "" 0 mac &
@@ -71,8 +74,11 @@ jobs:
           echo "$s: $(wc -l < "$T/a") baked"
           test -s "$T/a"
           diff "$T/a" "$T/b"
-          cmp "$T/oldtool-$s.png" "$T/layouttool-$s.png" &&
-            echo "$s: the same picture"
+          diff -r "$T/bake-oldtool-$s" "$T/bake-layouttool-$s"
+          for x in again layouttool; do
+            cmp "$T/oldtool-$s.png" "$T/$x-$s.png" &&
+              echo "$s: the same picture, old and $x"
+          done
         done
         go run ./cmd/voicelines > "$T/new.txt"
         git show FETCH_HEAD:internal/voice/voicelines.go \

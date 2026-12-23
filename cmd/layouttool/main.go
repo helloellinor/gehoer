@@ -15,14 +15,12 @@
 //	LAYOUT_SCREEN=spel         that screen: spel, leksjon or samling
 //	LAYOUT_STREAK=<n>          so many right in a row
 //	LAYOUT_PICTURE=<file.png>  draw a few frames unseen, save, end
-//	LAYOUT_MEASURE=<file>      measure 300 frames unseen, end (measure.go)
 package main
 
 import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 
 	"gehoer/internal/dev"
 	"gehoer/internal/game"
@@ -56,14 +54,13 @@ func main() {
 		os.Exit(1)
 	}
 	picture := os.Getenv("LAYOUT_PICTURE")
-	m := meter{file: os.Getenv("LAYOUT_MEASURE")}
 	// mac: the Mac app's game screen (built without -tags touch:
 	// scripts/layout-tool.sh mac)
 	t := tool{
 		mac:     len(os.Args) > 1 && os.Args[1] == "mac",
 		upright: true,
 	}
-	t.openWindow(picture != "" || m.file != "")
+	t.openWindow(picture != "")
 	defer rl.CloseWindow()
 	game.Arranging = true
 	t.game = game.New(t.platform())
@@ -73,15 +70,7 @@ func main() {
 		rl.SetMasterVolume(0)
 	}
 	t.openScreen(os.Getenv("LAYOUT_SCREEN"), os.Getenv("LAYOUT_STREAK"))
-	if m.file != "" {
-		t.game.PreviewGame()
-		runtime.MemProfileRate = 1
-		rl.SetTargetFPS(0) // the frame's own time, not the pace
-	}
 	for frame := 0; !rl.WindowShouldClose(); frame++ {
-		if m.frame(frame) {
-			return
-		}
 		// frame 10: the stickers kept the same are stored by then
 		if picture != "" && frame == 10 {
 			img := rl.LoadImageFromScreen()
