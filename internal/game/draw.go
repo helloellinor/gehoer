@@ -118,7 +118,7 @@ func (g *Game) drawExercise() {
 		if g.lastQuestion() {
 			next.Label = "Sjå resultatet"
 		}
-		if g.mode == modeBlitz && g.blitz.lives <= 0 {
+		if g.mode == modeBlitz && g.blitz.Lives <= 0 {
 			// the next press ends the run
 			next.Label = "Avslutt spelet"
 		}
@@ -139,7 +139,7 @@ func (g *Game) drawExercise() {
 // game its level.
 func (g *Game) exerciseTitle() string {
 	if g.mode == modeBlitz {
-		return fmt.Sprintf("Nivå %d", g.blitz.level+1)
+		return fmt.Sprintf("Nivå %d", g.blitz.Level+1)
 	}
 	return g.lessonTitle()
 }
@@ -150,8 +150,6 @@ func (g *Game) listenBubbleWidth(f rl.Font, size float32) float32 {
 	_, _, w, _ := g.listenBubbleSize(f, size)
 	return w + g.CapHeight(f, size)*0.5
 }
-
-func (g *Game) drawResult() { g.drawLessonBoard() }
 
 // labelSize is the text size of the typed tone name.
 const labelSize = 28
@@ -167,8 +165,8 @@ func (g *core) drawLabel(word string, band rl.Rectangle, color rl.Color) {
 }
 
 func (g *Game) drawReviewDone() {
-	if g.reviewBoard() {
-		g.drawReviewBoard()
+	if g.board.Played() {
+		g.drawBoard()
 		return
 	}
 	if look.Touch {

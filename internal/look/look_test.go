@@ -210,7 +210,9 @@ func TestTheme(t *testing.T) {
 // 1, on every fill it stands on, in both themes. A card is a sticker, and
 // its face is drawn darker than its fill: ButtonFill, 235 on paper and 44
 // in the dark, comes out as 215 and 39 on the screen (measured in the
-// pictures of cmd/preview, 2026-12-22).
+// pictures of cmd/preview, 2026-12-22). A button on a panel is KeyFill,
+// 253 and 64, and comes out as 231 and 58: on the phone an answer that
+// waits is written on it.
 func TestMutedText(t *testing.T) {
 	defer SetTheme(false)
 	for dark, face := range map[bool]float32{
@@ -218,11 +220,16 @@ func TestMutedText(t *testing.T) {
 		true:  39.0 / 44,
 	} {
 		SetTheme(dark)
+		onPanel := float32(231.0 / 253)
+		if dark {
+			onPanel = 58.0 / 64
+		}
 		for name, ground := range map[string]rl.Color{
 			"the paper":           Background,
 			"a card":              Shade(ButtonFill, face),
 			"a card pointed at":   Shade(HoverFill, face),
 			"a card switched off": Shade(OffFill, face),
+			"a button on a panel": Shade(KeyFill, onPanel),
 		} {
 			if c := contrast(Muted, ground); c < 7 {
 				t.Errorf("dark %v: muted text on %s is "+
@@ -260,6 +267,16 @@ func TestGameCard(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// «På» in the settings is read as easily, 7 to 1. The green is the same in
+// both themes, and is drawn a little darker than it is: 164 comes out as
+// 161 on the screen (measured in a picture of cmd/preview, 2026-12-23).
+func TestSwitchOn(t *testing.T) {
+	ground := Shade(SwitchOn, 161.0/164)
+	if c := contrast(OnStar, ground); c < 7 {
+		t.Errorf("text on a setting that is on is %.2f to 1, want 7", c)
 	}
 }
 

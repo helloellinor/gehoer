@@ -2,9 +2,9 @@
 // climbing up it, a note for every eighth of the download; when the game is
 // ready, the staff turns into the name. Each part is blown up like a
 // cushion from its edges and lit from the top left, as the puffy name in
-// the game (internal/kit/puffylogo.go); the work is done in a thread of its own
-// (puff-worker.js), and every movement is a transform or a fade, which
-// the browser draws smoothly however busy the page is.
+// the game (internal/kit/puffylogo.go); the work is done in a thread of
+// its own (puff-worker.js), and every movement is a transform or a fade,
+// which the browser draws smoothly however busy the page is.
 
 // The ink follows the system's theme, as the game does (internal/game/theme.go):
 // black on paper, or a warm grey in the dark (colMuted there).

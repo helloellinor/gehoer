@@ -3,12 +3,13 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
+	"gehoer/internal/quiz"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -25,20 +26,9 @@ import (
 // circleGap is the breath between the two cadences.
 const circleGap = 0.6
 
-// circle reports whether the lesson running asks neighbour keys.
-func (g *Game) circle() bool {
-	if g.kind != drill.KindDegree {
-		return false
-	}
-	if g.mode == modeReview {
-		return g.reviewCircle // the card asked
-	}
-	if g.program < 0 {
-		// free practice on the circle's own page
-		return g.mode == modeFree && g.Groups[g.Group].Circle
-	}
-	return g.Programs[g.program].Circle
-}
+// circle reports whether neighbour keys are asked: the answers lie on the
+// circle.
+func (g *Game) circle() bool { return g.traits.Board == quiz.Circle }
 
 // circleKey is the question's new key: its tonic and whether minor.
 func (g *Game) circleKey(choice int) (tonic int, minor bool) {
@@ -48,20 +38,20 @@ func (g *Game) circleKey(choice int) (tonic int, minor bool) {
 
 // queueCircle schedules the home cadence and then the new key's.
 func (g *Game) queueCircle(at float64) {
-	if g.signs() && !g.answered {
+	if g.signsAsked() {
 		return // read, not heard: silent till it is answered
 	}
 	g.queueCadence(g.q.tones[0].Midi, false, at)
 	t, minor := g.circleKey(g.q.choice)
-	first := len(g.schedule)
+	first := len(g.Timeline.Events)
 	g.queueCadence(t, minor, at+cadenceLen+circleGap)
 	if g.answered {
 		return
 	}
 	// the new key's chords are not lit on the keys before the
 	// answer: there the eye could read what the ear is asked
-	for i := first; i < len(g.schedule); i++ {
-		g.schedule[i].show = false
+	for i := first; i < len(g.Timeline.Events); i++ {
+		g.Timeline.Events[i].Show = false
 	}
 }
 
@@ -90,8 +80,8 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 			m -= 12
 		}
 		g.Player.Load(m)
-		g.schedule = append(g.schedule,
-			event{at: at, midi: m, show: true, low: m < t})
+		g.Timeline.Add(run.Event{At: at, Midi: m, Show: true,
+			Low: m < t})
 	}
 }
 

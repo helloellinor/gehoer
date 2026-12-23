@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/sound"
 )
 
 // The voice's words. Nothing is said aloud in these tests: the voice is
@@ -40,6 +42,22 @@ func texts(fs []flashed) (out []string) {
 
 // noFlash is for a test that does not look at a line's first part.
 func noFlash(string, float64) {}
+
+// The list the recordings are made from is the same each time it is
+// written, so two of them can be compared line by line.
+func TestLinesInOneOrder(t *testing.T) {
+	drill.BuildShapes()
+	first := Lines(nil, nil)
+	for range 20 {
+		again := Lines(nil, nil)
+		for i, l := range again {
+			if l != first[i] {
+				t.Fatalf("line %d was %q, and is now %q",
+					i, first[i], l)
+			}
+		}
+	}
+}
 
 // A line too long for the screen is shown clause by clause. Together the
 // parts are the whole line and last as long as it takes to say, and each
@@ -162,6 +180,24 @@ func TestHush(t *testing.T) {
 	v.Hush()
 	if got := run(&v, 0, 3); len(got) != 0 {
 		t.Errorf("after Hush it still shows %q", texts(got))
+	}
+}
+
+// Hush stops the voice in the middle of a word too, also a name tied to
+// a moment, which is said outside the queue.
+func TestHushStopsTimedWord(t *testing.T) {
+	was := look.Seconds
+	defer func() { look.Seconds, sound.Silenced = was, nil }()
+	look.Seconds = func() float64 { return 1.1 }
+	var stopped []*sound.Clip
+	sound.Silenced = func(c *sound.Clip) { stopped = append(stopped, c) }
+
+	name := &sound.Clip{Length: 1}
+	v := Voice{Timed: []line{{sound: name, at: 1}}}
+	run(&v, 0, 1.1) // now it is being said
+	v.Hush()
+	if !slices.Equal(stopped, []*sound.Clip{name}) {
+		t.Errorf("Hush stopped %d clips, want the name", len(stopped))
 	}
 }
 

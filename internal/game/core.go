@@ -3,13 +3,14 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/run"
 )
 
 // core is what every screen shares: the kit, what is saved, and where
 // the game stands. A method on core cannot reach the exercise: its
-// question, its score, its schedule. Home, the settings, the
-// collection and the voice live here. Game has one, so g.Progress
-// and the rest are reached as before.
+// question, its score. Home, the settings, the collection and the voice
+// live here. Game has one, so g.Progress and the rest are reached as
+// before.
 //
 // The shared state itself is commons.State, in a package of its own;
 // core adds what is still the game's own: the medals' record.
@@ -22,9 +23,11 @@ type core struct {
 }
 
 // wire gives the pages the state they share. Every Game needs it once.
-// The rhythm page (internal/rhythm) and the menu pages
-// (internal/menus) get the shared state, and two of them what they ask
-// of the game round them (menuFrame, menupages.go).
+// The exercises with a page of their own (internal/rhythm, ladder and
+// signature), the menu pages (internal/menus) and the score board
+// (internal/scoreboard) get the shared state, and some of them what they
+// ask of the game round them (menuFrame, menupages.go; pageFrame,
+// ownpages.go).
 func (g *Game) wire() *Game {
 	g.Cutout = cutout
 	g.statsPage.State = &g.State
@@ -37,9 +40,15 @@ func (g *Game) wire() *Game {
 	g.homePage.Frame = menuFrame{&g.core}
 	g.homePage.Medals = medalRecord{&g.core}
 	g.homePage.DailyGoal = dailyGoal
-	g.homePage.Lives = maxLives
+	g.homePage.Lives = run.MaxLives
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
+	g.ladderPage.State = &g.State
+	g.ladderPage.Frame = pageFrame{menuFrame{&g.core}, g}
+	g.signaturePage.State = &g.State
+	g.signaturePage.Frame = pageFrame{menuFrame{&g.core}, g}
+	g.board.State = &g.State
+	g.board.Frame = menuFrame{&g.core}
 	return g
 }
 
@@ -52,11 +61,9 @@ func (g *core) rhythmAt(p int) bool {
 	return g.Programs[p].Kind == drill.KindRhythm
 }
 
-// silent reports whether the open program is read in silence: the notes
-// are shown and nothing sounds until the answer (intervallbestemmelse).
-func (g *Game) silent() bool {
-	return g.program >= 0 && g.Programs[g.program].Silent
-}
+// silent reports whether the notes are read in silence: they are shown and
+// nothing sounds until the answer (intervallbestemmelse).
+func (g *Game) silent() bool { return g.traits.Silent }
 
 // shown reports whether the notes may be written before the answer: the
 // read (augmented/diminished) lessons, and the silent programs.

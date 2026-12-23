@@ -1,9 +1,6 @@
 package sound
 
-import (
-	"math"
-	"math/rand"
-)
+import "math"
 
 // Thwock: the sound of a button going down, every button in the app
 // (not the piano's keys, which sound their tones). A tactile key of a
@@ -15,29 +12,22 @@ import (
 // MakeThwock is the click at 3800 Hz and, 5 ms after, the key
 // bottoming out at 2400 Hz, a quarter as loud; 0.3 of full scale.
 func MakeThwock() *Clip {
-	mix := make([]float64, int(clickRate*0.04))
+	mix := make([]float64, int(sampleRate*0.04))
 	keyClick(mix, 0, 3800, 8, 1500, 1)
 	keyClick(mix, 220, 2400, 5, 1600, 0.25)
-	m := 0.0
-	for _, v := range mix {
-		m = math.Max(m, math.Abs(v))
-	}
-	for i := range mix {
-		mix[i] *= 0.3 / m
-	}
-	return clipFrom(mix, 1)
+	return clipFrom(toPeak(mix, 0.3), 1)
 }
 
 // keyClick adds to out, from sample at, a burst of noise rung through
 // a resonance at fc (sharpness q), dying at decay, at strength g.
 func keyClick(out []float64, at int, fc, q, decay, g float64) {
-	w := 2 * math.Pi * fc / clickRate
+	w := 2 * math.Pi * fc / sampleRate
 	r := 1 - w/q
 	a1, a2 := 2*r*math.Cos(w), -r*r
 	y1, y2 := 0.0, 0.0
 	for i := at; i < len(out); i++ {
-		t := float64(i-at) / clickRate
-		x := (rand.Float64()*2 - 1) * math.Exp(-t*decay)
+		t := float64(i-at) / sampleRate
+		x := (random()*2 - 1) * math.Exp(-t*decay)
 		y := x + a1*y1 + a2*y2
 		y2, y1 = y1, y
 		out[i] += g * y

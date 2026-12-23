@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 	"math/rand"
 
@@ -111,7 +112,7 @@ func (g *Game) soundRight(named bool, now float64) {
 		// the key named as its tonic chord sounds
 		g.nameCircle(at, look.Right)
 		named = false
-	} else if g.kind == drill.KindDegree {
+	} else if g.traits.WayHome {
 		// no name said whole: the tone goes home to the tonic, each
 		// step named as it sounds
 		g.resolveDegree(g.q.tones[1], at, look.Right)
@@ -120,8 +121,7 @@ func (g *Game) soundRight(named bool, now float64) {
 	if g.kind == drill.KindInterval {
 		for _, t := range g.q.tones {
 			g.Player.Load(t.Midi)
-			g.schedule = append(g.schedule,
-				event{at: at, midi: t.Midi})
+			g.Timeline.Add(run.Event{At: at, Midi: t.Midi})
 		}
 	}
 	if named {
@@ -190,7 +190,7 @@ func cheerWord(m praise.Moment) string { return praise.Cheer(m.Streak) }
 // lastLife reports whether a wrong answer now ends the game: the run has
 // one life left, about to be lost.
 func (g *Game) lastLife() bool {
-	return g.mode == modeBlitz && g.blitz.lives <= 1
+	return g.mode == modeBlitz && g.blitz.Lives <= 1
 }
 
 // onWrong breaks the combo with a shake; word is what he says at once.

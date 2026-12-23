@@ -7,6 +7,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 	"gehoer/internal/sound"
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -47,7 +48,8 @@ func TestHeardWithTheLastTone(t *testing.T) {
 		t.Errorf("a question that is read: heard at %.2f, open at "+
 			"%.2f, want 100.55 and 100.65", g.heardAt, g.unlockAt)
 	}
-	g.schedule = []event{{at: 100.15, midi: 60}, {at: 100.7, midi: 67}}
+	g.Timeline.Events = []run.Event{{At: 100.15, Midi: 60},
+		{At: 100.7, Midi: 67}}
 	g.heardBySchedule()
 	if g.heardAt != 100.7 || g.unlockAt != 100.7+answerPause {
 		t.Errorf("last tone at 100.70: heard at %.2f, open at %.2f",
@@ -66,7 +68,8 @@ func checkThinking(t *testing.T, p, n int) {
 	g.Cards = drill.LoadCards()
 	g.Programs = drill.BuildPrograms()
 	g.program, g.lessonNo, g.mode = p, n, modeLesson
-	g.kind, g.lesson = g.Programs[p].Kind, g.Programs[p].Lessons[n]
+	g.setLessonKind(p, n)
+	g.lesson = g.Programs[p].Lessons[n]
 	g.style = g.lesson.Style
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	g.enabled[0] = true // its card is made as it is answered

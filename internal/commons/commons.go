@@ -12,6 +12,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/kit"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -20,7 +21,8 @@ import (
 // State is what every screen shares: the kit, what is saved, and where
 // the game stands. The game embeds it, so g.Progress and the rest are
 // reached on the game directly. It holds no exercise: no question, no
-// score, no schedule.
+// score. Of what an exercise plays, only the tones still to come are
+// here, so one method stops them on every screen (StopTones, later.go).
 type State struct {
 	// Kit is the fonts, the sounds and the drawing tools.
 	kit.Kit
@@ -56,6 +58,9 @@ type State struct {
 
 	// Voice is the voice that reads out the big moments.
 	Voice voice.Voice
+
+	// Timeline is the tones waiting for their moment (later.go).
+	Timeline run.Timeline
 
 	// DayBegan is when today's first right answer was given: the
 	// time of day the reminder rings at.

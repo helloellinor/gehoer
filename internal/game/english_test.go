@@ -7,21 +7,9 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 )
-
-// The count of signs on the circle of fifths reads as English does:
-// one sharp, three sharps, two flats.
-func TestSignsInEnglish(t *testing.T) {
-	want := map[int]string{0: "none", 1: "1 sharp", 3: "3 sharps",
-		-1: "1 flat", -2: "2 flats", -5: "5 flats"}
-	for n, w := range want {
-		got := localization.English.Tr(signsLabel(n))
-		if got != w {
-			t.Errorf("%d signs: %q, want %q", n, got, w)
-		}
-	}
-}
 
 // norwegianWords give a text away as not yet put into English.
 var norwegianWords = []string{
@@ -89,7 +77,7 @@ func TestPunctuation(t *testing.T) {
 	for _, l := range []*localization.Language{localization.Nynorsk,
 		localization.Bokmal, localization.English} {
 		ranks := praise.RankNames
-		for _, k := range voice.Texts(l, ranks, blitzLadder) {
+		for _, k := range voice.Texts(l, ranks, run.BlitzLadder) {
 			for _, w := range voice.SpokenOf(k, ranks) {
 				shown := l.Tr(voice.ShownAs(w))
 				for _, s := range []string{w, shown} {
@@ -103,7 +91,7 @@ func TestPunctuation(t *testing.T) {
 		}
 	}
 	// lines said that are not in voice.Texts, as the boards'
-	// (scoreboard.go)
+	// (internal/scoreboard)
 	for _, k := range []string{"Ein gong til?", "Vidare til korta?",
 		"Ferdig for no.", "Du treng 80 %.", "Kjapp deg!", "Kvint"} {
 		for _, s := range voice.SpokenOf(k, praise.RankNames) {

@@ -39,8 +39,7 @@ func (g *Game) skipOn() {
 	// is left unsaid: it goes with the notes, as its text does
 	g.Voice.CancelTimed()
 	g.Voice.Hush()
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	g.compare = nil
 	// what was said of this question goes with its notes
 	g.stage.Fade(look.Seconds())
@@ -52,26 +51,25 @@ func (g *Game) skipOn() {
 // it once a frame: the exercise, and Vekeprøve's answers page.
 func (g *Game) soundSchedule() {
 	now := look.Seconds()
-	last := 0.0 // the last tone still to come, for the end of the shape
-	for _, ev := range g.schedule {
-		last = max(last, ev.at)
-	}
+	// the last tone still to come, for the end of the shape
+	last := g.Timeline.End(0)
 	g.nextAt = g.nextAt[:0]
-	for _, ev := range g.schedule {
-		g.nextAt = append(g.nextAt, ev.at)
+	for _, ev := range g.Timeline.Events {
+		g.nextAt = append(g.nextAt, ev.At)
 	}
-	rest := g.schedule[:0]
-	for _, ev := range g.schedule {
+	rest := g.Timeline.Events[:0]
+	for _, ev := range g.Timeline.Events {
 		// handed to the sound a little ahead, to start on its own clock
-		// at its moment (sound.Ahead); the key lights at the moment itself
-		if !ev.sent && now >= ev.at-sound.Ahead {
-			g.Player.PlayIn(ev.midi, ev.at-now)
-			ev.sent = true
+		// at its moment (sound.Ahead); the key lights at the moment
+		// itself
+		if !ev.Sent && now >= ev.At-sound.Ahead {
+			g.Player.PlayIn(ev.Midi, ev.At-now)
+			ev.Sent = true
 		}
-		if now >= ev.at {
-			if g.ghostPlays() || ev.show {
-				down := g.toneDown(ev.at, last)
-				if ev.show {
+		if now >= ev.At {
+			if g.ghostPlays() || ev.Show {
+				down := g.toneDown(ev.At, last)
+				if ev.Show {
 					down = g.heldOver(ev, down)
 				}
 				g.light(ev, down)
@@ -80,7 +78,7 @@ func (g *Game) soundSchedule() {
 			rest = append(rest, ev)
 		}
 	}
-	g.schedule = rest
+	g.Timeline.Events = rest
 }
 
 // updateExercise runs one frame of a question page: the exercise, Lytt
@@ -344,7 +342,7 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 // answered, so there is nothing to play again. And Vekeprøve lets a
 // question sound three times, no more.
 func (g *Game) mayReplay() bool {
-	if !g.answered && (g.silent() || g.signs()) {
+	if !g.answered && (g.silent() || g.signatureRead()) {
 		return false
 	}
 	return g.weeklyTestReplay()
@@ -370,10 +368,9 @@ func (g *Game) replayQuestion() {
 		g.Voice.CancelTimed()
 		at := look.Seconds() + 0.15 + circleLen + chordGap
 		g.nameCircle(at, look.Right)
-	case g.answered && g.kind == drill.KindDegree:
+	case g.answered && g.traits.WayHome:
 		// once answered, the tone goes home again, named
-		g.Player.Stop()
-		g.schedule = g.schedule[:0]
+		g.StopTones()
 		g.Voice.CancelTimed()
 		g.wayNotes = nil
 		g.resolveDegree(g.q.tones[1], look.Seconds()+0.15, look.Right)

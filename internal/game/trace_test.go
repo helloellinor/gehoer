@@ -56,6 +56,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 	"gehoer/internal/sound"
 	"gehoer/internal/voice"
 
@@ -63,8 +64,8 @@ import (
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
-var updateTrace = flag.Bool("update", false,
-	"write testdata/trace.golden anew")
+var updateGolden = flag.Bool("update", false,
+	"write the golden files of the tests that run anew")
 
 const traceFile = "testdata/trace.golden"
 
@@ -105,23 +106,30 @@ func TestTrace(t *testing.T) {
 	if traceFault != "" {
 		t.Fatal(traceFault)
 	}
-	if *updateTrace {
-		err := os.MkdirAll(filepath.Dir(traceFile), 0o755)
+	checkGolden(t, traceFile, traceMade)
+}
+
+// checkGolden compares what was made now with a golden file; with -update
+// it writes the file first.
+func checkGolden(t *testing.T, file, made string) {
+	t.Helper()
+	if *updateGolden {
+		err := os.MkdirAll(filepath.Dir(file), 0o755)
 		if err != nil {
 			t.Fatal(err)
 		}
-		err = os.WriteFile(traceFile, []byte(traceMade), 0o644)
+		err = os.WriteFile(file, []byte(made), 0o644)
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	want, err := os.ReadFile(traceFile)
+	want, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d := traceDiff(string(want), traceMade); d != "" {
+	if d := traceDiff(string(want), made); d != "" {
 		t.Errorf("the player meets something else than %s says "+
-			"(- the file, + now):\n%s", traceFile, d)
+			"(- the file, + now):\n%s", file, d)
 	}
 }
 
@@ -263,7 +271,7 @@ func (tr *tracer) game() {
 		return func(g *Game) {
 			g.Progress.BestLevel = level + 1
 			g.startBlitz()
-			g.blitz.level, g.asked = level, asked
+			g.blitz.Level, g.asked = level, asked
 			g.setBlitzLevel()
 			tr.seed()
 			g.newQuestion()
@@ -275,7 +283,7 @@ func (tr *tracer) game() {
 	tr.title("Spel, up to level 2")
 	tr.fresh()
 	atLevel(0, 0)(tr.g)
-	tr.g.blitz.levelRights = rightPerLevel - 1
+	tr.g.blitz.LevelRights = run.RightPerLevel - 1
 	tr.out.WriteString(tr.asked())
 	tr.answer(true)
 
@@ -299,7 +307,7 @@ func (tr *tracer) weeklyTest() {
 	}
 	tr.seed()
 	tr.g.startReview()
-	n := len(tr.g.weeklyTest.shapes)
+	n := len(tr.g.weeklyTest.Shapes)
 	for i := range n {
 		tr.title(fmt.Sprintf("Vekeprøve, question %d of %d", i+1, n))
 		tr.out.WriteString(tr.asked())
@@ -343,16 +351,22 @@ func (tr *tracer) title(title string) {
 	fmt.Fprintf(&tr.out, "\n==== %s ====\n", title)
 }
 
-// fresh gives the game to a new player, whose clock stands at 100.
+// fresh gives the game to a new player, whose clock stands at 100. With
+// no folder for the saved files (home) nothing is saved: the game finds
+// no HOME, and then keeps all in memory.
 func (tr *tracer) fresh() {
 	tr.runs++
-	home := filepath.Join(tr.home, fmt.Sprint(tr.runs))
-	os.MkdirAll(home, 0o755)
+	home := ""
+	if tr.home != "" {
+		home = filepath.Join(tr.home, fmt.Sprint(tr.runs))
+		os.MkdirAll(home, 0o755)
+	}
 	os.Setenv("HOME", home)
 	g := tr.g
 	g.Voice.Hush()
 	g.Player.Stop()
-	g.schedule, g.stage.Due = g.schedule[:0], nil
+	g.Timeline.Clear()
+	g.stage.Due = nil
 	tr.heard.Reset()
 	tr.now = 100
 	tr.zero = tr.now
@@ -434,8 +448,8 @@ func (tr *tracer) think(right bool) (choice int) {
 	g := tr.g
 	// by the tones themselves, not by when the game says they are heard
 	last := tr.now
-	for _, e := range g.schedule {
-		last = max(last, e.at)
+	for _, e := range g.Timeline.Events {
+		last = max(last, e.At)
 	}
 	tr.wait(last + 2.5)
 	if right {
@@ -505,13 +519,13 @@ func (tr *tracer) answered(how string, do func(g *Game)) {
 
 // sounds writes down the tones to be played.
 func (tr *tracer) sounds() string {
-	if len(tr.g.schedule) == 0 {
+	if tr.g.Timeline.Empty() {
 		return "sound none\n"
 	}
 	var b strings.Builder
-	for _, e := range tr.g.schedule {
+	for _, e := range tr.g.Timeline.Events {
 		fmt.Fprintf(&b, "sound at=%s tone=%s shown=%t low=%t\n",
-			tr.at(e.at), toneName(e.midi), e.show, e.low)
+			tr.at(e.At), toneName(e.Midi), e.Show, e.Low)
 	}
 	return b.String()
 }

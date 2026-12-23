@@ -17,10 +17,10 @@ import (
 // The home screen: its header with the name, and the cards under it.
 // Where a card leads when pressed stays in package game.
 
-// HomeFrame is what the home screen needs from the game around it: the
-// parts it shares with the boards, and the layout tool (cmd/layouttool),
-// which lives in game. An interface keeps the dependency one way: game
-// knows menus, menus knows only this.
+// HomeFrame is what the home screen needs from the game around it: what
+// is new or due, and the layout tool (cmd/layouttool), which lives in
+// game. An interface keeps the dependency one way: game knows menus,
+// menus knows only this.
 type HomeFrame interface {
 	// Arranging reports whether the layout tool is open.
 	Arranging() bool
@@ -29,9 +29,6 @@ type HomeFrame interface {
 	// NudgedLogo moves the name, drawn at x on its baseline, by
 	// what was dragged in the layout tool.
 	NudgedLogo(x, base float32) (float32, float32)
-	// DrawRankLine draws the rank's name, and the points towards the
-	// next when width > 0.
-	DrawRankLine(xp int, x, y, width, size float32, ink rl.Color)
 	// WeeklyTestDue reports whether this week's test is due.
 	WeeklyTestDue() bool
 	// NewerVersion reports whether a newer version of the app is
@@ -485,7 +482,7 @@ func (p *Home) drawGameParts(s *homeSnapshot, label string,
 func (p *Home) drawRankRow(s *homeSnapshot, r rl.Rectangle) {
 	size, in := s.textSize, s.sharedInset
 	rowY := r.Y + p.underTitle(s) + rankGap
-	p.Frame.DrawRankLine(p.Progress.XP, r.X+in, rowY, 0, size,
+	p.DrawRankLine(p.Progress.XP, r.X+in, rowY, 0, size,
 		look.StarOnInk)
 	if best := p.Progress.Scores["spel"]; best > 0 {
 		right := r.X + r.Width - in

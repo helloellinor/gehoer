@@ -12,6 +12,7 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
+	"gehoer/internal/run"
 	"slices"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -238,8 +239,8 @@ func (g *Game) macStatus(now float64) []macItem {
 		pips := func(x, cy float32) { g.drawLevelPips(x, cy, r*0.86) }
 		hearts := func(x, cy float32) { g.drawHearts(x, cy, r, now) }
 		items = append(items,
-			macItem{rightPerLevel*3*r*0.86 - r*0.86, pips},
-			macItem{maxLives*(2*r+10) - 10, hearts})
+			macItem{run.RightPerLevel*3*r*0.86 - r*0.86, pips},
+			macItem{run.MaxLives*(2*r+10) - 10, hearts})
 	} else if n := g.sessionSize(); session && n > 0 {
 		done := g.sessionAnswered()
 		left := fmt.Sprint(n - done)
@@ -310,9 +311,9 @@ func (g *Game) macStatus(now float64) []macItem {
 			note.Flags)
 		material.DrawSugar(noteX, noteMid(cy, r, note.Flags), r*beat,
 			note, rl.White)
-		ink := look.Ink
 		g.scoreDigits(shown, numX, g.DigitsTop(cy, macDigits*f),
-			macDigits*f, ink, fill != look.KeyFill)
+			macDigits*f, scoreInk(g.comboTier()),
+			fill != look.KeyFill)
 		// no bar under it for the way to the record, as on the phone
 	}})
 	// the stars

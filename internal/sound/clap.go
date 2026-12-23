@@ -22,7 +22,15 @@ func Clap() *Clip {
 // ms, and from 30 ms the tail, dying over a tenth of a second; a
 // little of a brighter band on top for the snap. 0.25 s in all.
 func makeClap() *Clip {
-	return makeClapAt(1)
+	mix := make([]float64, int(sampleRate*0.25))
+	ms := func(t float64) int { return int(sampleRate * t / 1000) }
+	for i := range 3 {
+		keyClick(mix, ms(float64(i)*10), 1100, 4, 420, 1)
+	}
+	keyClick(mix, ms(30), 1100, 4, 30, 0.9)
+	keyClick(mix, ms(30), 2400, 5, 55, 0.25)
+	// 0.6 of full scale: over the beat's click, under the piano
+	return clipFrom(toPeak(mix, 0.6), 1)
 }
 
 var claveClip *Clip
@@ -40,33 +48,12 @@ func Clave() *Clip {
 // makeClave is the 808's claves: a sine near 2.5 kHz with a touch of
 // its fifth below, struck hard and dying over some 25 ms. 0.12 s.
 func makeClave() *Clip {
-	mix := make([]float64, int(clickRate*0.12))
+	mix := make([]float64, int(sampleRate*0.12))
 	for i := range mix {
-		t := float64(i) / clickRate
+		t := float64(i) / sampleRate
 		decay := math.Exp(-t / 0.025)
 		mix[i] = decay * (math.Sin(2*math.Pi*2500*t) +
 			0.35*math.Sin(2*math.Pi*1670*t))
 	}
-	peak := 0.0
-	for _, v := range mix {
-		peak = max(peak, v, -v)
-	}
-	return clipFrom(mix, 0.6/peak) // as loud as the clap
-}
-
-// makeClapAt makes the clap with its bands at pitch times their own.
-func makeClapAt(pitch float64) *Clip {
-	mix := make([]float64, int(clickRate*0.25))
-	ms := func(t float64) int { return int(clickRate * t / 1000) }
-	for i := 0; i < 3; i++ {
-		keyClick(mix, ms(float64(i)*10), 1100*pitch, 4, 420, 1)
-	}
-	keyClick(mix, ms(30), 1100*pitch, 4, 30, 0.9)
-	keyClick(mix, ms(30), 2400*pitch, 5, 55, 0.25)
-	// 0.6 of full scale: over the beat's click, under the piano
-	peak := 0.0
-	for _, v := range mix {
-		peak = max(peak, v, -v)
-	}
-	return clipFrom(mix, 0.6/peak)
+	return clipFrom(toPeak(mix, 0.6), 1) // as loud as the clap
 }

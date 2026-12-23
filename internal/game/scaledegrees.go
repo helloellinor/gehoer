@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -105,7 +106,7 @@ func (g *Game) queueQuestion(at float64) {
 	g.queueCadence(g.q.tones[0].Midi, false, at)
 	m := g.q.tones[1].Midi
 	g.Player.Load(m)
-	g.schedule = append(g.schedule, event{at: at + cadenceLen, midi: m})
+	g.Timeline.Add(run.Event{At: at + cadenceLen, Midi: m})
 }
 
 // queueCadence schedules a cadence (I–IV–V–I, in minor i–iv–V–i) on
@@ -140,7 +141,9 @@ func (g *Game) queueCadence(t int, minor bool, at float64) {
 			seen[m] = true
 			g.Player.Load(m)
 			// the ghost plays the cadence on the keys; the tone asked stays hidden
-			g.schedule = append(g.schedule, event{at: at + float64(i)*chordGap, midi: m, show: true, low: m < t})
+			g.Timeline.Add(run.Event{
+				At: at + float64(i)*chordGap, Midi: m,
+				Show: true, Low: m < t})
 		}
 	}
 }
@@ -162,12 +165,13 @@ func (g *Game) answerLetter(l int) {
 // heldOver is how long a key of the cadence stays down: past the next
 // chord when that one has a tone on the same key, so the ghost holds it
 // over (light ties it) and it does not come up for a moment between.
-func (g *Game) heldOver(ev event, down float64) float64 {
+func (g *Game) heldOver(ev run.Event, down float64) float64 {
 	lo := g.pianoRange().Lo
 	key := func(m int) int { return ((m-lo)%12 + 12) % 12 }
-	for _, e := range g.schedule {
-		if e.show && e.at > ev.at+0.01 && e.at < ev.at+chordGap+0.05 && key(e.midi) == key(ev.midi) {
-			return max(down, e.at+0.1)
+	for _, e := range g.Timeline.Events {
+		if e.Show && e.At > ev.At+0.01 && e.At < ev.At+chordGap+0.05 &&
+			key(e.Midi) == key(ev.Midi) {
+			return max(down, e.At+0.1)
 		}
 	}
 	return down
@@ -203,7 +207,7 @@ func (g *Game) resolveDegree(d gamut.Tone, at float64,
 	for i, t := range g.wayHome(d) {
 		when := at + float64(i)*resolveGap
 		g.Player.Load(t.Midi)
-		g.schedule = append(g.schedule, event{at: when, midi: t.Midi})
+		g.Timeline.Add(run.Event{At: when, Midi: t.Midi})
 		g.speak(g.noteNames(t)[0], voice.Style{Color: color, Size: 40, Down: 60, At: when})
 		g.wayNotes = append(g.wayNotes, wayNote{t: t, at: when})
 	}
@@ -245,8 +249,7 @@ func (g *Game) wayNow(now float64) []wayShown {
 // going home in red, then the right one in green.
 func (g *Game) compareDegree() {
 	g.wayNotes = nil
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	g.Voice.CancelTimed()
 	g.piano.lights.Clear()
 	if g.circle() {

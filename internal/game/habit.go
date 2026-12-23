@@ -1,8 +1,6 @@
 package game
 
 import (
-	"math/rand"
-
 	"gehoer/internal/drill"
 	"gehoer/internal/funnel"
 	"gehoer/internal/look"
@@ -24,7 +22,7 @@ import (
 //     goal gradient, Kivetz, Urminsky & Zheng 2006);
 //   - in the game, the clock that keeps you right about 85 % of the time,
 //     where learning is fastest (Wilson et al. 2019), and more questions on
-//     what you mix up;
+//     what you mix up (run.Blitz: Tune and Pick);
 //   - the hunt for the record, the bar towards it, and his voice when it is
 //     close (goal gradient, and the pull of the near miss, Clark et al. 2009).
 
@@ -94,93 +92,6 @@ func (g *Game) repairStreak() {
 	g.speak(said, voice.Style{Color: flameColour, Size: 36, Down: 80}, func() {
 		g.flashBurst(30, flameColour, flameCoreColour)
 	})
-}
-
-// ---- the sweet spot: about 85 % right ----
-
-const window = 16
-
-// tune moves the difficulty after an answer in the game: above 90 % right
-// the clock runs faster, below 78 % it gives more time.
-func (g *Game) tune(right bool, asked, chosen int) {
-	b := &g.blitz
-	if b.difficulty == 0 {
-		b.difficulty = 1
-	}
-	if b.quick == nil {
-		b.quick = map[int]float64{}
-	}
-	b.quick[asked] = quickAfter(b.quick[asked], right)
-	b.recent = append(b.recent, right)
-	if len(b.recent) > window {
-		b.recent = b.recent[1:]
-	}
-	if !right {
-		if b.mixed == nil {
-			b.mixed = map[int]int{}
-		}
-		b.mixed[asked]++
-		if chosen >= 0 {
-			b.mixed[chosen]++
-		}
-	}
-	if len(b.recent) < 8 {
-		return
-	}
-	n := 0
-	for _, r := range b.recent {
-		if r {
-			n++
-		}
-	}
-	acc := float64(n) / float64(len(b.recent))
-	switch {
-	case acc > 0.9:
-		b.difficulty = min(1.6, b.difficulty+0.06)
-	case acc < 0.78:
-		b.difficulty = max(0.6, b.difficulty-0.08)
-	}
-}
-
-// pickWeighted picks a choice for the game: the highest ARTS priority
-// first (drill.Spacing); else what you mix up, and what just came in, more
-// often, leaving out what is inside its enforced delay.
-func (g *Game) pickWeighted(pool []int) int {
-	if c, ok := g.blitz.spacing.Due(pool, g.lesson.Choices, g.total); ok {
-		return c
-	}
-	var free []int
-	for _, c := range pool {
-		if !g.blitz.spacing.Held(g.lesson.Choices[c], g.total) {
-			free = append(free, c)
-		}
-	}
-	if len(free) > 0 {
-		pool = free
-	}
-	weights := make([]float64, len(pool))
-	sum := 0.0
-	news := map[int]bool{}
-	for _, s := range g.blitz.news {
-		news[s] = true
-	}
-	for i, c := range pool {
-		s := g.lesson.Choices[c]
-		w := 1 + 0.8*float64(min(g.blitz.mixed[s], 4))
-		if news[s] {
-			w += 1.5
-		}
-		weights[i] = w
-		sum += w
-	}
-	x := rand.Float64() * sum
-	for i, w := range weights {
-		if x < w {
-			return pool[i]
-		}
-		x -= w
-	}
-	return pool[len(pool)-1]
 }
 
 // ---- the streak on the home screen ----

@@ -34,9 +34,10 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
-	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
+	"gehoer/internal/scoreboard"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -71,7 +72,7 @@ func TestLayoutTable(t *testing.T) {
 	if tableFault != "" {
 		t.Fatal(tableFault)
 	}
-	if *updateTrace {
+	if *updateGolden {
 		err := os.WriteFile(tableFile(), []byte(tableMade), 0o644)
 		if err != nil {
 			t.Fatal(err)
@@ -433,11 +434,11 @@ func (tb *table) exercise() {
 	}
 	width, area := g.staffRoom()
 	tb.nums("staff's length", width)
-	sb := g.staffBlockAt(width, area)
-	block := rl.NewRectangle(sb.x, layout.StaffBlockTop, width,
-		layout.StaffBlockBottom-layout.StaffBlockTop)
-	tb.rect("staff's block", sb.toCanvas(block))
-	tb.nums("bottom line, clef", sb.y, sb.clefX)
+	staff := notation.PlaceStaff(width, g.staffIn(area))
+	block := rl.NewRectangle(staff.X, notation.BlockTop, width,
+		notation.BlockBottom-notation.BlockTop)
+	tb.rect("staff's block", staff.ToCanvas(block))
+	tb.nums("bottom line, clef", staff.Y, staff.ClefX)
 	tb.rect("band", g.bandCanvas)
 	tb.rect("piano", g.pianoRect())
 	tb.buttons("answer", g.choiceButtons())
@@ -466,7 +467,7 @@ func (tb *table) exercise() {
 func (tb *table) ownScreens() {
 	tb.screen("tone ladder", func(g *Game) { g.PreviewStep(0) },
 		func(tb *table) {
-			l := tb.g.ladderNow()
+			l := tb.g.ladderPage.Layout()
 			tb.rect("half", l.Half.Rect)
 			tb.rect("whole", l.Whole.Rect)
 			tb.rect("replay", l.Replay.Rect)
@@ -478,7 +479,7 @@ func (tb *table) ownScreens() {
 	tb.screen("signature",
 		func(g *Game) { g.PreviewKeySig(3, true, false) },
 		func(tb *table) {
-			l := tb.g.signatureNow()
+			l := tb.g.signaturePage.Layout()
 			tb.rect("staff", l.Staff)
 			tb.rect("circle", l.Circle.Room)
 			_, y, _ := l.Circle.Middle()
@@ -486,22 +487,22 @@ func (tb *table) ownScreens() {
 			tb.rect("replay", l.Replay.Rect)
 			tb.rect("next", l.Next.Rect)
 			tb.nums("dock's height", l.DockH)
-			tb.buttons("place", tb.g.keySigSpots())
+			tb.buttons("place", tb.g.signaturePage.Discs())
 		})
 }
 
 // boards are what ends a run, and the Vekeprøve's answers.
 func (tb *table) boards() {
 	board := func(tb *table) {
-		l := tb.g.boardLayoutNow()
-		tb.rect("board", l.panel)
-		tb.nums("score, numbers, balls, flash", l.scoreY, l.statsY,
-			l.ballsY, l.flashY)
-		again, next, home := tb.g.lessonButtons()
+		l := tb.g.board.Layout()
+		tb.rect("board", l.Panel)
+		tb.nums("score, numbers, balls, flash", l.ScoreY, l.StatsY,
+			l.BallsY, l.FlashY)
+		again, next, home := tb.g.board.LessonButtons()
 		tb.rect("again", again.Rect)
 		tb.rect("next lesson", next.Rect)
 		tb.rect("home", home.Rect)
-		big, small := gameOverButtons()
+		big, small := scoreboard.EndButtons()
 		tb.rect("large button", big.Rect)
 		tb.rect("small button", small.Rect)
 	}
@@ -513,10 +514,10 @@ func (tb *table) boards() {
 	tb.screen("weekly test's end", (*Game).PreviewWeeklyTestBoard,
 		func(tb *table) {
 			board(tb)
-			tb.buttons("ball", tb.g.weeklyTestPipButtons())
+			tb.buttons("ball", tb.g.board.BallButtons())
 		})
 	tb.screen("weekly test's answers", (*Game).PreviewWeeklyTestAnswers,
 		func(tb *table) {
-			tb.buttons("row", tb.g.weeklyTestAnswerRows())
+			tb.buttons("row", tb.g.board.AnswerRows())
 		})
 }

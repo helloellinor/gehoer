@@ -58,3 +58,16 @@ var (
 	SharpPos = [...]int{8, 5, 9, 6, 3, 7, 4}
 	FlatPos  = [...]int{4, 7, 3, 6, 2, 5, 1}
 )
+
+// KeySignature is how a signature of n signs, as Signs counts them, is
+// written: which sign, "sharp" or "flat", and where each one stands. The
+// places are lent: look, and change nothing in them.
+//
+// The third number in [:n:n] is the slice's capacity. With no room to
+// spare, an append makes a copy and leaves the places here alone.
+func KeySignature(n int) (sign string, at []int) {
+	if n < 0 {
+		return "flat", FlatPos[:-n:-n]
+	}
+	return "sharp", SharpPos[:n:n]
+}

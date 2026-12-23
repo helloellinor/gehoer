@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 )
@@ -152,7 +153,7 @@ func spel(level int) func(tr *tracer) {
 		g := tr.g
 		g.Progress.BestLevel = level + 1
 		g.startBlitz()
-		g.blitz.level, g.asked = level, 0
+		g.blitz.Level, g.asked = level, 0
 		g.setBlitzLevel()
 		g.newQuestion()
 	}
@@ -275,14 +276,14 @@ func (r kindRow) ask(tr *tracer) {
 func (r kindRow) facts(tr *tracer) kindFacts {
 	g := tr.g
 	r.ask(tr)
-	f := kindFacts{Bass: g.bass(), Circle: g.circle(), Signs: g.signs(),
-		Silent: g.silent(), Shown: g.shown(),
-		Quiet:  len(g.schedule) == 0,
+	f := kindFacts{Bass: g.bass(), Circle: g.circle(),
+		Signs: g.signatureRead(), Silent: g.silent(), Shown: g.shown(),
+		Quiet:  len(g.Timeline.Events) == 0,
 		Length: round3(g.duration(g.q.tones)),
 		Width:  g.staffWidth()}
 
 	notes, firstX, _ := g.notesFrom(0)
-	f.FirstX, f.Spacing = firstX, notes[1].x-notes[0].x
+	f.FirstX, f.Spacing = firstX, notes[1].X-notes[0].X
 
 	f.LowBass = r.want.LowBass // a piano of one octave has no room
 	if keys := g.pianoRange(); keys.Hi-keys.Lo > 12 {
@@ -306,9 +307,9 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	g.Voice.CancelTimed()
 	f.Whole = g.sayLength(name) > 0
 
-	g.schedule = g.schedule[:0]
+	g.Timeline.Clear()
 	g.queue(g.q.tones, tr.now)
-	f.Gap = round3(g.schedule[1].at - g.schedule[0].at)
+	f.Gap = round3(g.Timeline.Events[1].At - g.Timeline.Events[0].At)
 
 	roots := map[int]bool{}
 	for range 400 { // enough to meet every one of thirteen
@@ -319,12 +320,12 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 	r.ask(tr)
 	g.unlockAt = 0
-	g.wayNotes = nil            // a degree's own, from a row before
-	g.schedule = g.schedule[:0] // the question has sounded
+	g.wayNotes = nil   // a degree's own, from a row before
+	g.Timeline.Clear() // the question has sounded
 	g.answer(g.q.choice)
 	f.After = -1
 	if g.answered {
-		f.After = len(g.schedule)
+		f.After = len(g.Timeline.Events)
 	}
 	f.Bonus = g.bonus.state == bonusPending
 	f.WayHome = len(g.wayNotes) > 0
@@ -392,7 +393,55 @@ func makeKinds() (wrong []string) {
 			}
 		}
 	}
-	return append(wrong, replays(tr)...)
+	wrong = append(wrong, replays(tr)...)
+	return append(wrong, rhythmAfterCircle(tr)...)
+}
+
+// rhythmAfterCircle checks that rhythm opened after a lesson on the
+// circle of fifths leaves the circle behind: as a lesson, and as the
+// first card of gjentaking. Otherwise circle() would go on answering for
+// the question before, on a screen that has no circle.
+func rhythmAfterCircle(tr *tracer) (wrong []string) {
+	g := tr.g
+	openLesson := func() {
+		for p := range g.Programs {
+			if g.rhythmAt(p) {
+				g.startLesson(p, 0)
+				return
+			}
+		}
+	}
+	bar := []int{drill.CellTa, drill.CellTaka, drill.CellTaa}
+	openCard := func() {
+		// this week's Vekeprøve is taken, and no other card is due
+		g.Progress.WeeklyTests = []drill.WeeklyTest{
+			{Day: drill.Today()}}
+		clear(g.Cards.Cards)
+		g.Cards.IntroduceID(drill.RhythmCardID(drill.RhythmCard{
+			Task: drill.TaskEcho, Bars: [2][]int{bar}}))
+		g.startReview()
+	}
+	for _, r := range []struct {
+		name string
+		open func()
+	}{
+		{"rhythm lesson after the circle", openLesson},
+		{"rhythm card after the circle", openCard},
+	} {
+		tr.name = r.name
+		tr.fresh()
+		lesson("kvintsirkel", 8)(tr)
+		if !g.circle() {
+			wrong = append(wrong, r.name+": the circle never came")
+		}
+		r.open()
+		if g.Screen != commons.ScreenRhythm || g.circle() {
+			wrong = append(wrong, fmt.Sprintf(
+				"%s: screen %v, circle %v", r.name, g.Screen,
+				g.circle()))
+		}
+	}
+	return wrong
 }
 
 // replays checks when «Spel om att» is open, and that it counts. What is
@@ -424,11 +473,11 @@ func replays(tr *tracer) (wrong []string) {
 		}
 		g.unlockAt = 0
 		g.answer(g.q.choice)
-		g.schedule = g.schedule[:0]
+		g.Timeline.Clear()
 		g.replayQuestion()
-		if len(g.schedule) == 0 || g.replays != r.want {
+		if len(g.Timeline.Events) == 0 || g.replays != r.want {
 			wrongf("once answered, it plays %d tones, counts %d",
-				len(g.schedule), g.replays)
+				len(g.Timeline.Events), g.replays)
 		}
 	}
 	return wrong

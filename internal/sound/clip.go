@@ -46,26 +46,39 @@ func loadClip(path string) *Clip {
 	}
 	t := time.Now()
 	c := clipOf(rl.LoadWave(path))
-	if len(unpacked) < 16 {
+	if len(loadTimes) < 16 { // nobody may be asking for them
 		ms := time.Since(t).Milliseconds()
-		unpacked = append(unpacked, path+" "+strconv.Itoa(int(ms))+" ms")
+		loadTimes = append(loadTimes,
+			path+" "+strconv.Itoa(int(ms))+" ms")
 	}
 	return c
 }
 
-// unpacked are the recordings unpacked since last asked, each with the
-// time it took: every one is a wait in the frame that asked for it.
-var unpacked []string
+// loadTimes are the recordings loadClip had to unpack itself, each with
+// the time it took: every one is a wait in the frame that asked for it.
+var loadTimes []string
 
-// Unpacked gives unpacked, and empties it.
-func Unpacked() []string {
-	u := unpacked
-	unpacked = nil
-	return u
+// TakeLoadTimes gives the loadTimes since it was last asked, sixteen at
+// most. The stopwatch of a measuring build writes them out
+// (internal/stopwatch).
+func TakeLoadTimes() []string {
+	taken := loadTimes
+	loadTimes = nil
+	return taken
 }
 
 // ClipOf makes a clip of 16 bit mono samples.
-func ClipOf(pcm []byte) *Clip { return clipOf(waveOf(pcm)) }
+func ClipOf(pcm []byte) *Clip {
+	if madeOf != nil {
+		madeOf(pcm)
+	}
+	return clipOf(waveOf(pcm))
+}
+
+// madeOf is shown the samples of every clip made in code, for the test
+// that pins them (pinned_test.go); nil in the game. A Clip keeps none of
+// them: raylib has them.
+var madeOf func(pcm []byte)
 
 func clipOf(w rl.Wave) *Clip {
 	defer rl.UnloadWave(w)
@@ -83,7 +96,18 @@ func (c *Clip) PlayIn(delay float64) {
 	}
 	rl.PlaySound(c.snd)
 }
-func (c *Clip) Stop() { rl.StopSound(c.snd) }
+
+// Silenced is told of every clip that is stopped: a test's ear too, as
+// Heard is.
+var Silenced func(c *Clip)
+
+// Stop stops the clip if it is playing.
+func (c *Clip) Stop() {
+	if Silenced != nil {
+		Silenced(c)
+	}
+	rl.StopSound(c.snd)
+}
 
 // measure is a wave's length and onset in seconds, and its loudest sample.
 func measure(w rl.Wave) (length, onset float64, peak float32) {

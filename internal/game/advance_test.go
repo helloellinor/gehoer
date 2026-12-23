@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/quiz"
+	"gehoer/internal/run"
 )
 
 // A right answer goes on by itself. An interval waits for its bonus
@@ -11,12 +13,12 @@ import (
 // tones that follow the answer have sounded.
 func TestAdvanceWithoutBonus(t *testing.T) {
 	const now = 100.0
-	tones := []event{{at: 100.15, midi: 60}, {at: 100.7, midi: 67}}
+	tones := []run.Event{{At: 100.15, Midi: 60}, {At: 100.7, Midi: 67}}
 	for _, c := range []struct {
 		name     string
 		kind     drill.Kind
 		bonus    int
-		schedule []event
+		schedule []run.Event
 		want     float64 // 0: left as it was
 	}{
 		{"interval, a bonus round", drill.KindInterval, bonusPending,
@@ -29,8 +31,9 @@ func TestAdvanceWithoutBonus(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := rightGame()
-			g.kind, g.bonus.state = c.kind, c.bonus
-			g.schedule = c.schedule
+			g.setKind(quiz.Asked{Kind: c.kind})
+			g.bonus.state = c.bonus
+			g.Timeline.Events = c.schedule
 			g.advanceWithoutBonus(now)
 			if got := g.juice.advanceAt; got != c.want {
 				t.Errorf("goes on at %.2f, want %.2f", got,

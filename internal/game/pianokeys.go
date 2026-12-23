@@ -1,9 +1,9 @@
 package game
 
 import (
-	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 	"strings"
 
@@ -171,19 +171,16 @@ func (l *keyLetters) Key(pc int) piano.Letters {
 
 // keyNamesShown tells whether the keys show their names, where a key is
 // an answer: unless they are turned off in the settings, while the
-// hidden tone can still be named for a star, and in tonetrinn while the
-// degree is asked for. On the phone too, where they are tapped. Once
-// the round is over they all go at once, and only the answer's key
-// keeps its name (keyName).
+// hidden tone can still be named for a star. On the phone too, where
+// they are tapped. Once the round is over they all go at once, and only
+// the answer's key keeps its name (keyName). A degree is not typed, and
+// its keys bear no names.
 func (g *Game) keyNamesShown() bool {
 	if g.Progress.KeyNamesOff || len(g.q.tones) == 0 {
 		return false
 	}
-	if g.kind == drill.KindDegree {
-		// a degree is not typed: a key bears its name only in colour
-		return false
-	}
-	return g.answered && g.bonus.state == bonusPending
+	return g.traits.KeyNames && g.answered &&
+		g.bonus.state == bonusPending
 }
 
 // typedOf is how many letters of the name have been typed, if what is
@@ -215,15 +212,15 @@ func (g *Game) ghostPlays() bool {
 // light strikes the key of the tone ev and holds it down in gold until
 // down: on the piano as shown, an octave up or down to bring it onto the
 // keys, in a lighter gold for a tone above them and a darker for one below.
-func (g *Game) light(ev event, down float64) {
+func (g *Game) light(ev run.Event, down float64) {
 	keys := g.pianoRange()
-	shade := keys.Shade(ev.midi)
-	if ev.low {
+	shade := keys.Shade(ev.Midi)
+	if ev.Low {
 		// the cadence's bass, below the key's octave
 		shade = piano.Below
 	}
-	g.piano.lights.Strike(piano.Stroke{Key: keys.Key(ev.midi),
-		Shade: shade, Until: down, Open: ev.show}, look.Seconds())
+	g.piano.lights.Strike(piano.Stroke{Key: keys.Key(ev.Midi),
+		Shade: shade, Until: down, Open: ev.Show}, look.Seconds())
 }
 
 // shadeGold is the gold of a key lit in the shade s: light above the keys,

@@ -59,21 +59,32 @@ func TestSignature(t *testing.T) {
 				inScale[written(tone)[0]] = tone.Accidental
 			}
 		}
-		n, sign, at := Signs(Place(key[0].Midi)), "sharp", SharpPos
-		if n < 0 {
-			n, sign, at = -n, "flat", FlatPos
+		sign, at := KeySignature(Signs(Place(key[0].Midi)))
+		if len(at) != len(inScale) {
+			t.Errorf("%s: %d signs, its scale has %d", name,
+				len(at), len(inScale))
 		}
-		if n != len(inScale) {
-			t.Errorf("%s: %d signs, its scale has %d", name, n,
-				len(inScale))
-		}
-		for _, pos := range at[:n] {
+		for _, pos := range at {
 			note := written(Tone{Diatonic: letter("E4") + pos})
 			if inScale[note[0]] != sign {
 				t.Errorf("%s: a %s at %s, not in its scale",
 					name, sign, note)
 			}
 		}
+	}
+}
+
+// A caller may add to the signs it is given without writing over the
+// tables every signature is cut from.
+func TestSignatureLeavesTables(t *testing.T) {
+	sharps, flats := SharpPos, FlatPos
+	for signs := -6; signs <= 6; signs++ {
+		_, at := KeySignature(signs)
+		_ = append(at, 99)
+	}
+	if SharpPos != sharps || FlatPos != flats {
+		t.Errorf("the tables were written over: %v, %v",
+			SharpPos, FlatPos)
 	}
 }
 
