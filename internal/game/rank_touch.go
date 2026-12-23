@@ -14,7 +14,7 @@ import (
 
 // The chips in the phone's header for how far a lesson has come and for
 // free practice's tally; the Mac has them in its status row
-// (exercise_mac.go).
+// (statusrow_mac.go).
 
 // progressChipRect is the pill for how much is left of a lesson or a
 // gjentaking session, in the row of chips: left of the score, or upright
