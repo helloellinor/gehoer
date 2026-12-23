@@ -1,9 +1,10 @@
 // Package commons is the state every screen of the game shares: the
 // kit of fonts and sounds, what is saved, and which screen is open.
 //
-// It sits under package game and imports nothing of it, so the screens
-// can later move out of game and still reach this state. Dependencies
-// point one way only: game imports commons, never the other way round.
+// The screens are packages of their own (menus, staff, rhythm and more),
+// and reach this state here without knowing package game. Dependencies
+// point one way only: game and the screens import commons, never the
+// other way round.
 package commons
 
 import (

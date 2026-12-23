@@ -104,6 +104,12 @@ some of the screens, before and after, twice each by turns
 GitHub does this too, beside the pictures. There the processor draws, so
 the times show the game's own code and nothing of a graphics card.
 
+To see where in the code a frame allocates:
+
+    PREVIEW_FRAMES=1 PREVIEW_PROFILE=build/frames.pprof \
+        go run ./cmd/preview build/preview mac
+    go tool pprof -sample_index=alloc_objects -top build/frames.pprof
+
 ## Is it the same program?
 
 For a change of comments, or of where lines are folded:
