@@ -20,6 +20,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -245,11 +246,23 @@ var (
 	leftover []string
 )
 
-// setMode sets what the run is to do, from the program's arguments.
+var errUsage = errors.New(
+	"usage: go run ./cmd/texts -apply | -check | -prune")
+
+// setMode sets what the run is to do, from the program's arguments: one
+// switch, spelt right, since two of the three write files.
 func setMode(args []string) error {
-	if len(args) > 0 {
-		checking = args[0] == "-check"
-		pruning = args[0] == "-prune"
+	if len(args) != 1 {
+		return errUsage
+	}
+	switch args[0] {
+	case "-apply": // what apply does unless told otherwise
+	case "-check":
+		checking = true
+	case "-prune":
+		pruning = true
+	default:
+		return errUsage
 	}
 	return nil
 }
