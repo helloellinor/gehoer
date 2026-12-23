@@ -407,7 +407,9 @@ The routes are listed at the top of `main.go` and `classes.go`.
     devtools      drives the game in a browser, to test; -iphone8
                   opens the web build as an iPhone 8, walks through its
                   screens by touch and times them (docs/speed.jsonl);
-                  scripts/speed-diff.sh compares two commits (below)
+                  scripts/speed-diff.sh compares two commits (below);
+                  -starts only sees that the game starts with no error,
+                  and CI runs it on every browser build
     fetchraylib, irfix, webpage   parts of the browser build (above)
 
 ## Proving that only comments or folding changed

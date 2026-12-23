@@ -136,15 +136,31 @@ type mark struct {
 // openPage opens target in our browser, as an iPhone 8 held upright
 // would, with the player's answers in place.
 func openPage(target string, player madeUp) *page {
+	p := emptyPage()
+	p.asPhone()
+	p.visit(target, player)
+	return p
+}
+
+// emptyPage is our browser's one page, before it is sent anywhere.
+func emptyPage() *page {
 	ws, err := dial(firstPage())
 	if err != nil {
 		fail(err)
 	}
-	p := &page{ws: ws}
+	return &page{ws: ws}
+}
+
+// asPhone gives the page an iPhone 8's screen, held upright, and touch.
+func (p *page) asPhone() {
 	p.turn(true)
 	p.do("Emulation.setTouchEmulationEnabled", map[string]any{
 		"enabled": true, "maxTouchPoints": 5,
 	})
+}
+
+// visit opens target, with the player's answers in place.
+func (p *page) visit(target string, player madeUp) {
 	// light, whatever this Mac is set to
 	p.do("Emulation.setEmulatedMedia", map[string]any{
 		"features": []map[string]string{
@@ -156,14 +172,13 @@ func openPage(target string, player madeUp) *page {
 		"urls": []string{"*gehoer-lagring*", "*/report*"},
 	})
 	if player.answers > 0 {
-		player.putInPlace(ws, strings.TrimSuffix(target, "/"))
+		player.putInPlace(p.ws, strings.TrimSuffix(target, "/"))
 	}
 	p.do("Page.enable", map[string]any{})
 	p.do("Page.addScriptToEvaluateOnNewDocument", map[string]any{
 		"source": pageHook,
 	})
 	p.do("Page.navigate", map[string]any{"url": target})
-	return p
 }
 
 // do sends a command whose answer says nothing.
