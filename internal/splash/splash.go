@@ -173,17 +173,8 @@ func (l *Screen) puff(paint func(img *rl.Image), depth float64,
 	smooth int) chan []color.RGBA {
 	done := make(chan []color.RGBA, 1)
 	threads.Start(func() {
-		img := rl.GenImageColor(l.w, l.h, rl.Blank)
-		paint(img)
-		cols := rl.LoadImageColors(img)
-		cover := make([]float64, l.w*l.h)
-		for i := range cover {
-			cover[i] = float64(cols[i].A) / 255
-		}
-		rl.UnloadImageColors(cols)
-		rl.UnloadImage(img)
-		done <- material.MetalPixels(cover, l.w, l.h, depth, smooth,
-			material.HomeMetal)
+		done <- material.MetalPixels(kit.CoverOf(l.w, l.h, paint),
+			l.w, l.h, depth, smooth, material.HomeMetal)
 	})
 	return done
 }
@@ -250,7 +241,7 @@ func (l *Screen) FontsLoaded(logo, button rl.Font) {
 	}, S*0.6, smooth)
 	tag := make(chan []color.RGBA, 1)
 	threads.Start(func() {
-		words := l.cover(func(img *rl.Image) {
+		words := kit.CoverOf(l.w, l.h, func(img *rl.Image) {
 			at := rl.NewVector2(
 				(tagX+(tagW-rl.MeasureTextEx(button, stage,
 					tagSize, 0).X)/2-introView.X)*l.k,
@@ -258,59 +249,26 @@ func (l *Screen) FontsLoaded(logo, button rl.Font) {
 			kit.PaintGlyphs(img, button, []rune(stage), at,
 				tagSize*l.k)
 		})
-		// the pill, reckoned, its edge soft over one pixel; the word
-		// taken out
-		cover := make([]float64, l.w*l.h)
-		rad := float64(tagH / 2 * l.k)
-		cy := float64(-introView.Y * l.k)
-		x0, x1 := float64((tagX+tagH/2-introView.X)*l.k),
-			float64((tagX+tagW-tagH/2-introView.X)*l.k)
-		for y := 0; y < l.h; y++ {
-			for x := 0; x < l.w; x++ {
-				px, py := float64(x)+0.5, float64(y)+0.5
-				d := math.Hypot(math.Max(0,
-					math.Max(x0-px, px-x1)),
-					py-cy) - rad
-				cover[y*l.w+x] =
-					math.Min(1, math.Max(0, 0.5-d)) *
-						(1 - words[y*l.w+x])
-			}
+		cover := kit.PillCover(l.w, l.h,
+			float64((tagX+tagH/2-introView.X)*l.k),
+			float64((tagX+tagW-tagH/2-introView.X)*l.k),
+			float64(-introView.Y*l.k), float64(tagH/2*l.k))
+		for i, word := range words { // the word taken out of it
+			cover[i] *= 1 - word
 		}
 		tag <- material.MetalPixels(cover, l.w, l.h, S*0.35,
 			smooth, material.HomeMetal)
 	})
 	l.name.px = make(chan []color.RGBA, 1)
 	threads.Start(func() {
-		px, over := <-letters, <-tag
-		for i, c := range over { // the tag over the letters
-			a := float64(c.A) / 255
-			u := px[i]
-			mix := func(top, under uint8) uint8 {
-				return uint8(float64(top)*a +
-					float64(under)*(1-a) + 0.5)
-			}
-			px[i] = kit.RGBA8(mix(c.R, u.R), mix(c.G, u.G),
-				mix(c.B, u.B), uint8(math.Min(255,
-					float64(c.A)+float64(u.A)*(1-a)+0.5)))
+		name, tagPixels := <-letters, <-tag
+		for i, c := range tagPixels {
+			name[i] = kit.Over(c, name[i])
 		}
-		l.name.px <- px
+		l.name.px <- name
 	})
 	middle := introView.X + introView.Width/2
 	l.shift = middle - (clefLeft+tagX+tagW)/2
-}
-
-// cover is the coverage of what paint paints, in a part's size.
-func (l *Screen) cover(paint func(img *rl.Image)) []float64 {
-	img := rl.GenImageColor(l.w, l.h, rl.Blank)
-	paint(img)
-	cols := rl.LoadImageColors(img)
-	cover := make([]float64, l.w*l.h)
-	for i := range cover {
-		cover[i] = float64(cols[i].A) / 255
-	}
-	rl.UnloadImageColors(cols)
-	rl.UnloadImage(img)
-	return cover
 }
 
 // ready makes a part a texture once its goroutine is done, and gives

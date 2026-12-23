@@ -75,7 +75,7 @@ func (g *Kit) LoadFonts(bigScore float32) {
 		// repository: the name in the buttons' Ubuntu, as
 		// the web page does (web/loading.js), and not
 		// puffed. Its own atlas of four letters would not
-		// do: raylib makes it too small for the \u00abr\u00bb.
+		// do: raylib makes it too small for the «r».
 		g.LogoFont = g.ButtonFont
 	}
 	// the atlas of the large score is as large as it is drawn
@@ -410,20 +410,15 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		const k = 2
 		m := depth*2 + 2 // clear room round the ink
 		W, H := int((box.Width+2*m)*k), int((box.Height+2*m)*k)
-		img := rl.GenImageColor(W, H, rl.Blank)
-		for _, r := range parts {
-			// from the canvas to the picture's own pixels
-			at := rl.NewRectangle((r.X-box.X+m)*k,
-				(r.Y-box.Y+m)*k, r.Width*k, r.Height*k)
-			rl.ImageDrawRectangleRec(img, at, rl.White)
-		}
-		cover := make([]float64, W*H)
-		cols := rl.LoadImageColors(img)
-		for i := range cover {
-			cover[i] = float64(cols[i].A) / 255
-		}
-		rl.UnloadImageColors(cols)
-		rl.UnloadImage(img)
+		cover := CoverOf(W, H, func(img *rl.Image) {
+			for _, r := range parts {
+				// from the canvas to the picture's own pixels
+				at := rl.NewRectangle((r.X-box.X+m)*k,
+					(r.Y-box.Y+m)*k, r.Width*k,
+					r.Height*k)
+				rl.ImageDrawRectangleRec(img, at, rl.White)
+			}
+		})
 		smooth := max(1, int(math.Round(float64(space*k)/12*0.6)))
 		// in the name's satin metal, as round bars (Sak 151)
 		px := homeMetal(cover, W, H, float64(depth*k), smooth)
