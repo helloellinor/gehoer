@@ -37,7 +37,7 @@ type Page struct {
 	*commons.State
 
 	// Frame is what the game around the page provides.
-	Frame Frame
+	Frame commons.ExerciseFrame
 
 	// Question is the question on the screen. It is kept when the page
 	// is left, so the key asked last does not come first the next time.
@@ -45,24 +45,6 @@ type Page struct {
 
 	lesson int // the lesson open, counted from 0
 	places layout.Kept[layout.SignatureIn, layout.Signature]
-}
-
-// Frame is what the page needs from the game around it. An interface
-// keeps the dependency one way: game knows signature, signature knows
-// only this.
-type Frame interface {
-	// BackPressed reports whether the way back is asked: esc, or the
-	// back button.
-	BackPressed() bool
-	// KeyHit reports whether key k went down this frame, and notes
-	// that a screen took it.
-	KeyHit(k int32) bool
-	// Counted makes an answer count towards the day, as every answer in
-	// the app does.
-	Counted(right bool)
-	// StaffRoom is the room a staff stands in: area on a phone, and on
-	// the Mac the staff's own room, the same on every screen.
-	StaffRoom(area rl.Rectangle) rl.Rectangle
 }
 
 // Question is a key, asked for by its signs or by its name.

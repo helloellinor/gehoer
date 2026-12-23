@@ -75,12 +75,13 @@ func watchForUpdates(p *game.Platform) {
 			return
 		}
 		go func() {
-			if err := replaceApp(newerURL.Load().(string)); err != nil {
-				// could not put it in place: the browser fetches it instead
-				// that failing too, nothing is left to try
-				url := newerURL.Load().(string)
-				_ = exec.Command("open", url).Run()
+			url := newerURL.Load().(string)
+			if replaceApp(url) == nil {
+				os.Exit(0) // the new one is open
 			}
+			// could not put it in place: the browser fetches it
+			// instead. That failing too, nothing is left to try
+			_ = exec.Command("open", url).Run()
 			newerBusy.Store(false)
 		}()
 	}
@@ -131,7 +132,9 @@ func appBundle() string {
 }
 
 // replaceApp fetches the zip at url, puts the app in it in place of this
-// one, opens the new one and ends this.
+// one, and opens the new one. The caller ends this one when it is done:
+// os.Exit here would skip what is deferred, and leave the zip and the
+// old app behind.
 func replaceApp(url string) error {
 	app := appBundle()
 	tmp, err := os.MkdirTemp("", "gehoer-ny")
@@ -184,9 +187,5 @@ func replaceApp(url string) error {
 		}
 		return err
 	}
-	if err := exec.Command("open", "-n", app).Start(); err != nil {
-		return err
-	}
-	os.Exit(0)
-	return nil
+	return exec.Command("open", "-n", app).Start()
 }

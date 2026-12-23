@@ -15,8 +15,12 @@ import (
 )
 
 const (
+	// sampleRate is how many samples a second there are in every sound
+	// made in code, the tones here and the clicks (click.go): wav writes
+	// it at the head of them all.
 	sampleRate = 44100
-	seconds    = 2.0
+	// seconds is how long a synthesised tone lasts.
+	seconds = 2.0
 	// fadeTime is how long Stop takes to silence a tone: cut off at once,
 	// a sounding tone pops.
 	fadeTime = 0.06
@@ -49,7 +53,7 @@ func find(midi int) (key int, ratio float64) {
 search:
 	for d := 0; d <= 2; d++ {
 		for _, src := range []int{midi - d, midi + d} {
-			if Has(path(src)) { // the browser's are not built in
+			if Has(path(src)) {
 				key, ratio = src, math.Pow(2, float64(midi-src)/12)
 				break search
 			}

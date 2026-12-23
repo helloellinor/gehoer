@@ -37,7 +37,9 @@ const fileHead = `# Gehør's texts: the game's, and the two web pages'.
 # Lines that begin with # are notes, and ## names where the texts under
 # it come from.
 #
-# The game and the pages take the texts from here when they are built.
+# To put what is rewritten here into the game and the pages, run
+#   go run ./cmd/texts -apply
+# from the project folder.
 `
 
 // entry is one text of the file.

@@ -9,7 +9,7 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/quiz"
-	"gehoer/internal/voice"
+	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -42,15 +42,15 @@ func (g *Game) queueCircle(at float64) {
 	}
 	g.queueCadence(g.q.tones[0].Midi, false, at)
 	t, minor := g.circleKey(g.q.choice)
-	first := len(g.schedule)
+	first := len(g.Timeline.Events)
 	g.queueCadence(t, minor, at+cadenceLen+circleGap)
 	if g.answered {
 		return
 	}
 	// the new key's chords are not lit on the keys before the
 	// answer: there the eye could read what the ear is asked
-	for i := first; i < len(g.schedule); i++ {
-		g.schedule[i].show = false
+	for i := first; i < len(g.Timeline.Events); i++ {
+		g.Timeline.Events[i].Show = false
 	}
 }
 
@@ -63,8 +63,7 @@ const circleLen = cadenceLen + circleGap + 3*chordGap
 func (g *Game) nameCircle(at float64, color rl.Color) {
 	t, minor := g.circleKey(g.q.choice)
 	g.queueChord(t, minor, at)
-	g.speak(g.choiceLabel(g.q.choice),
-		voice.Style{Color: color, Size: 40, Down: 60, At: at})
+	g.sayDegree(at, color)
 }
 
 // queueChord schedules the tonic chord of a key on tonic t, at.
@@ -79,8 +78,8 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 			m -= 12
 		}
 		g.Player.Load(m)
-		g.schedule = append(g.schedule,
-			event{at: at, midi: m, show: true, low: m < t})
+		g.Timeline.Add(run.Event{At: at, Midi: m, Show: true,
+			Low: m < t})
 	}
 }
 

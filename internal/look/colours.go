@@ -13,8 +13,12 @@ var InkFill rl.Color
 // glow. Text has Muted, which must be read (TestMutedText).
 var SoftInk rl.Color
 
-// OnStar is text on yellow: black in either theme.
+// OnStar is text on yellow, and on SwitchOn: black in either theme.
 var OnStar = rl.NewColor(3, 3, 3, 255)
+
+// SwitchOn is the green of a setting that is on: Right, 5 per cent
+// lighter, so black text on it can be read (TestSwitchOn).
+var SwitchOn = rl.NewColor(95, 172, 63, 255)
 
 var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 

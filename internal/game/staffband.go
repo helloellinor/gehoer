@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
 
@@ -33,7 +34,7 @@ func (g *Game) staffRoom() (width float32, area rl.Rectangle) {
 // firstX is the left edge of the first head.
 func (g *Game) notesFrom(staffX float32) (notes []notation.Note,
 	firstX, headWidth float32) {
-	firstX = staffX + 170 // room for the clef
+	firstX = staffX + layout.StaffLead
 	if g.style == drill.StyleTogether {
 		firstX = staffX + 250
 	}

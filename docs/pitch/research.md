@@ -356,7 +356,7 @@ are taught on a tone ladder by ear before the staff. Scale degrees are
 heard against a cadence (I–IV–V–I), so each tone is heard by its
 function in the key; they are named by numbers, and Gehør uses no
 solfège (`do re mi`), which is little used in Norway.
-(`internal/drill/rhythm.go`, `internal/game/wholehalfsteps.go`,
+(`internal/drill/rhythm.go`, `internal/ladder/page.go`,
 `internal/game/scaledegrees.go`)
 
 **Sources**

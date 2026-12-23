@@ -100,7 +100,10 @@ type Style struct {
 	// ends on a comma: what comes next starts in its pause
 	Comma  bool
 	NoText bool // said, not shown
-	Level  int  // how strong the flash is: 0 plain, up to 4 jackpot
+	// shown with the letters it has, not a sentence's capital: «d.» is
+	// the key of D minor, and «D.» that of D major
+	KeepCase bool
+	Level    int // how strong the flash is: 0 plain, up to 4 jackpot
 }
 
 // Voice is what the voice has to say, and what it is saying.
@@ -150,6 +153,9 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 			}
 		}
 		ln.sound = v.Sound(l, key, i)
+	}
+	if st.KeepCase {
+		ln.show = sentence(key)
 	}
 	if len(onStart) > 0 {
 		ln.onStart = onStart[0]

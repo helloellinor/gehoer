@@ -35,35 +35,17 @@ import (
 // first frame.
 type Page struct {
 	// State is what every screen shares. It is embedded, so p.Player
-	// and p.Later reach it directly.
+	// and p.Timeline reach it directly.
 	*commons.State
 
 	// Frame is what the game around the page provides.
-	Frame Frame
+	Frame commons.ExerciseFrame
 
 	// Question is the question on the screen.
 	Question Question
 
 	lesson int // the lesson open, counted from 0
 	places layout.Kept[layout.Canvas, layout.Ladder]
-}
-
-// Frame is what the page needs from the game around it. An interface
-// keeps the dependency one way: game knows ladder, ladder knows only
-// this.
-type Frame interface {
-	// BackPressed reports whether the way back is asked: esc, or the
-	// back button.
-	BackPressed() bool
-	// KeyHit reports whether key k went down this frame, and notes
-	// that a screen took it.
-	KeyHit(k int32) bool
-	// Counted makes an answer count towards the day, as every answer in
-	// the app does.
-	Counted(right bool)
-	// StaffRoom is the room a staff stands in: area on a phone, and on
-	// the Mac the staff's own room, the same on every screen.
-	StaffRoom(area rl.Rectangle) rl.Rectangle
 }
 
 // Question is a pair of neighbours to be judged, and how the lesson has

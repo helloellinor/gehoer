@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 )
 
 // bass reports whether the exercise is written in the bass clef. The tone
@@ -15,7 +16,7 @@ func (g *Game) bass() bool {
 		return g.reviewBass // the clef of the card asked
 	}
 	if g.mode == modeBlitz {
-		return g.blitz.bass // drawn for each question
+		return g.blitz.Bass // drawn for each question
 	}
 	return g.program >= 0 && g.Programs[g.program].Bass
 }
@@ -49,8 +50,8 @@ func (g *Game) shapeOf(choice int) drill.Shape {
 // newQuestion picks a random enabled choice and a random natural root.
 func (g *Game) newQuestion() {
 	if g.mode == modeBlitz {
-		g.style = blitzStyle(g.blitz.level, g.asked)
-		g.blitz.bass = blitzBass(g.blitz.level)
+		g.style = run.BlitzStyle(g.blitz.Level, g.asked)
+		g.blitz.Bass = run.BlitzBass(g.blitz.Level)
 	}
 	on := 0
 	for _, e := range g.enabled {
@@ -71,7 +72,7 @@ func (g *Game) newQuestion() {
 		// never for the questions: that was what was meant, and C all
 		// through the ladder made the root C nearly every time (Sak 30,
 		// 2026-12-10)
-		g.askOn(g.pickWeighted(pool), -1)
+		g.askOn(g.blitz.Pick(pool, g.lesson.Choices, g.total), -1)
 		return
 	}
 	g.ask(pool[rand.Intn(len(pool))])
@@ -138,10 +139,10 @@ func (g *Game) askOn(choice, root int) {
 			lo := g.pianoRange().Lo
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave
 		}
-		if g.mode == modeBlitz && g.blitz.level >= blitzWideFrom {
+		if g.mode == modeBlitz && g.blitz.Level >= run.BlitzWideFrom {
 			// the game: the whole staff, and two ledger lines
 			// under and over it (Sak 176)
-			first, span = blitzRoots(sh, g.shift())
+			first, span = run.BlitzRoots(sh, g.shift())
 		}
 		for try := 0; try < 80 && tones == nil; try++ {
 			t, simple := gamut.Spell(sh, first+rand.Intn(span))
@@ -170,7 +171,7 @@ func (g *Game) askOn(choice, root int) {
 	g.juice.advanceAt = 0
 	// names still to come from the last comparison belong to it
 	g.Voice.CancelTimed()
-	g.blitz.timedOut = false
+	g.blitz.TimedOut = false
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
 	g.askedAt = look.Seconds()
@@ -181,8 +182,7 @@ func (g *Game) askOn(choice, root int) {
 	// the fasit, also for a question that was read in silence
 	g.heardAt = g.askedAt + g.duration(tones)
 	g.unlockAt = g.heardAt + answerPause
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	g.compare = nil
 	if g.silent() {
 		// nothing sounds: the notes are read, answered at once, and
@@ -199,8 +199,8 @@ func (g *Game) askOn(choice, root int) {
 // askedAt (queue's lead), so askedAt and the duration alone come too
 // early. With nothing queued, a question that is read, the times stay.
 func (g *Game) heardBySchedule() {
-	if n := len(g.schedule); n > 0 {
-		g.heardAt = g.schedule[n-1].at
+	if !g.Timeline.Empty() {
+		g.heardAt = g.Timeline.End(0)
 		g.unlockAt = g.heardAt + answerPause
 	}
 }

@@ -94,6 +94,7 @@ func TestMain(m *testing.M) {
 		kindsMade = makeKinds()             // for TestKinds
 		ownPagesMade = makeOwnPages()       // for TestOwnPages
 		rulesMade = makeRules()             // for TestRulesInGame
+		keyNamesMade = makeKeyNames()       // for TestKeyNames
 		// for TestQuestions
 		questionsMade, questionsFault = makeQuestions()
 	}
@@ -152,7 +153,7 @@ func blitzFrames(t logger) {
 			drw := time.Since(t2).Milliseconds()
 			t.Logf("frame %d: %d ms (lay %d, update %d, draw %d),"+
 				" answered %v, sched %d", f, ms, lay, upd, drw,
-				g.answered, len(g.schedule))
+				g.answered, len(g.Timeline.Events))
 		}
 		// answer right once the question is open, then go on
 		now := rl.GetTime()
@@ -160,7 +161,7 @@ func blitzFrames(t logger) {
 		if g.Screen == commons.ScreenExercise && !g.answered && open {
 			g.answer(g.q.choice)
 			answered++
-		} else if g.answered && len(g.schedule) == 0 &&
+		} else if g.answered && len(g.Timeline.Events) == 0 &&
 			g.Voice.Until < now {
 			g.next()
 		}

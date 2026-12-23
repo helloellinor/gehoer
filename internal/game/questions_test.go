@@ -141,7 +141,7 @@ func moreWays() []kindRow {
 func turned(start func(*tracer), s drill.Style, bass bool) func(*tracer) {
 	return func(tr *tracer) {
 		start(tr)
-		tr.g.style, tr.g.blitz.bass = s, bass
+		tr.g.style, tr.g.blitz.Bass = s, bass
 	}
 }
 
@@ -227,12 +227,12 @@ func (tr *tracer) stage(q staged) {
 // another answer can be given to it.
 func (tr *tracer) restore(q staged) {
 	g := tr.g
-	if g.weeklyTest.running {
+	if g.weeklyTest.Running {
 		tr.stage(q) // an answer there asks the next at once
 	}
 	g.answered, g.chosen, g.bonus = false, -1, bonus{}
 	g.unlockAt, g.compare, g.wayNotes = 0, nil, nil
-	g.schedule = g.schedule[:0]
+	g.Timeline.Clear()
 	g.Voice.Hush()
 }
 
@@ -290,10 +290,10 @@ func (tr *tracer) questionAsked(q staged) {
 // as right.
 func (tr *tracer) countsRight(choice int) bool {
 	g := tr.g
-	if t := &g.weeklyTest; t.running {
+	if t := &g.weeklyTest; t.Running {
 		// it was begun anew just now, so this is its first answer
 		g.answer(choice)
-		return len(t.right) == 1 && t.right[0]
+		return len(t.Right) == 1 && t.Right[0]
 	}
 	before := g.right
 	g.answer(choice)
@@ -304,7 +304,7 @@ func (tr *tracer) countsRight(choice int) bool {
 func (tr *tracer) answeredRight(q staged) {
 	g := tr.g
 	tr.restore(q)
-	test := g.weeklyTest.running
+	test := g.weeklyTest.Running
 	g.answer(q.choice)
 	if test {
 		tr.out.WriteString("  then nothing is told\n")
@@ -323,7 +323,7 @@ func (tr *tracer) answeredRight(q staged) {
 			strings.Join(keys, ", "))
 	}
 	g.Voice.Hush()
-	g.schedule = g.schedule[:0]
+	g.Timeline.Clear()
 	g.replayQuestion()
 	fmt.Fprintf(&tr.out, "  again %s%s\n", tr.fromFirst(), tr.names())
 }
@@ -334,7 +334,7 @@ func (tr *tracer) answeredWrong(q staged) {
 	g := tr.g
 	tr.restore(q)
 	wrong := (q.choice + 1) % len(g.lesson.Choices)
-	test := g.weeklyTest.running
+	test := g.weeklyTest.Running
 	fmt.Fprintf(&tr.out, "answered %s\n  yours %s\n", tr.shape(wrong),
 		tr.notes(g.shapeTones(wrong)))
 	g.answer(wrong)
@@ -439,23 +439,23 @@ func (tr *tracer) tones(from, till, zero float64) string {
 	const near = 0.001 // sums of times are never quite even
 	var out []string
 	last := math.Inf(-1)
-	for _, e := range tr.g.schedule {
-		if e.at < from-near || e.at > till-near {
+	for _, e := range tr.g.Timeline.Events {
+		if e.At < from-near || e.At > till-near {
 			continue
 		}
-		name, _, _ := strings.Cut(toneName(e.midi), "/")
-		if e.show {
+		name, _, _ := strings.Cut(toneName(e.Midi), "/")
+		if e.Show {
 			name += "*"
 		}
-		if e.low {
+		if e.Low {
 			name += "v"
 		}
-		if e.at-last < near {
+		if e.At-last < near {
 			out[len(out)-1] += "+" + name
 			continue
 		}
-		out = append(out, seconds(e.at-zero)+" "+name)
-		last = e.at
+		out = append(out, seconds(e.At-zero)+" "+name)
+		last = e.At
 	}
 	if len(out) == 0 {
 		return "nothing"
@@ -466,10 +466,10 @@ func (tr *tracer) tones(from, till, zero float64) string {
 // fromFirst are all the tones queued, counted from the first of them: how
 // long the praise before them lasts is a matter of chance.
 func (tr *tracer) fromFirst() string {
-	if len(tr.g.schedule) == 0 {
+	if tr.g.Timeline.Empty() {
 		return "nothing"
 	}
-	return tr.tones(0, math.Inf(1), tr.g.schedule[0].at)
+	return tr.tones(0, math.Inf(1), tr.g.Timeline.Events[0].At)
 }
 
 // names lets the clock go to when all is heard, and gives the names shown

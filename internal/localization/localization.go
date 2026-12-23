@@ -154,8 +154,10 @@ func (l *Language) CircleNames() (major, minor [12]string) {
 			"f", "c", "g", "d"}
 }
 
-// IntervalShort are short names for the intervals, i half steps less
-// one (0 is the minor second), for the statistics map's edges.
+// IntervalShort is the short name of interval i, for the edges of the
+// statistics map: «v2», «r5». It counts as the map's rows do, with no
+// prim: 0 is the minor second and 11 the octave. So IntervalShort(i) is
+// the short of IntervalName(i+1).
 func (l *Language) IntervalShort(i int) string {
 	nn := [...]string{"v2", "s2", "v3", "s3", "r4", "tt",
 		"r5", "v6", "s6", "v7", "s7", "r8"}

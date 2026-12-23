@@ -11,17 +11,13 @@ import (
 // their own: thin bridges that open them and tell them what they ask of
 // the game round them. Rhythm's are in rhythm.go.
 
-// pageFrame is what such a page asks of the game (ladder.Frame and
-// signature.Frame). The menu pages have menuFrame, which reaches only what
-// every screen shares; this one reaches the whole game, for an answer to
-// count.
-type pageFrame struct{ g *Game }
-
-// BackPressed reports whether the way back is asked.
-func (f pageFrame) BackPressed() bool { return f.g.backPressed() }
-
-// KeyHit reports whether key k went down this frame (keyHit).
-func (f pageFrame) KeyHit(k int32) bool { return keyHit(k) }
+// pageFrame is what such a page asks of the game (commons.ExerciseFrame).
+// The way back and the keys are menuFrame's, which reaches only what every
+// screen shares; this one reaches the whole game, for an answer to count.
+type pageFrame struct {
+	menuFrame
+	g *Game
+}
 
 // Counted makes an answer count towards the day (habit.go).
 func (f pageFrame) Counted(right bool) { f.g.counted(right) }

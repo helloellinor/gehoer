@@ -3,6 +3,7 @@ package game
 import (
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 	"strings"
 
@@ -211,15 +212,15 @@ func (g *Game) ghostPlays() bool {
 // light strikes the key of the tone ev and holds it down in gold until
 // down: on the piano as shown, an octave up or down to bring it onto the
 // keys, in a lighter gold for a tone above them and a darker for one below.
-func (g *Game) light(ev event, down float64) {
+func (g *Game) light(ev run.Event, down float64) {
 	keys := g.pianoRange()
-	shade := keys.Shade(ev.midi)
-	if ev.low {
+	shade := keys.Shade(ev.Midi)
+	if ev.Low {
 		// the cadence's bass, below the key's octave
 		shade = piano.Below
 	}
-	g.piano.lights.Strike(piano.Stroke{Key: keys.Key(ev.midi),
-		Shade: shade, Until: down, Open: ev.show}, look.Seconds())
+	g.piano.lights.Strike(piano.Stroke{Key: keys.Key(ev.Midi),
+		Shade: shade, Until: down, Open: ev.Show}, look.Seconds())
 }
 
 // shadeGold is the gold of a key lit in the shade s: light above the keys,

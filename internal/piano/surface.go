@@ -31,7 +31,7 @@ type Surface struct {
 	w, h      int32
 	top, rows int32
 	// caseTex is the case alone, as large as target: its wood is
-	// worked out once and fetched from here (pianoFragNew, uMode);
+	// worked out once and fetched from here (pianoFrag, uMode);
 	// caseFor is a fingerprint of what it was drawn for
 	caseTex rl.RenderTexture2D
 	caseFor look.Fingerprint
