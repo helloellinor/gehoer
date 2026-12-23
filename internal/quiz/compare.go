@@ -8,6 +8,10 @@ type Part struct {
 	At    float64
 	Name  string
 	Yours bool // the player's answer, not the right one
+	// First is the place of the tone that sounds at At: 0 for a shape,
+	// and 1 for a degree or a key, where the home key's tonic before it
+	// is written, but not played again
+	First int
 }
 
 // Step is a tone of a degree's way home, and when it sounds.
@@ -77,8 +81,8 @@ func (d *degree) Compare(h Host, r Round, q *Question, chosen int,
 	then := wayHome(h, q, yours, at, false) + RingTime
 	end = wayHome(h, q, right, then, true) + RingTime
 	return []Part{
-		{At: at, Name: capital(h.Name(yours)), Yours: true},
-		{At: then, Name: capital(h.Name(right))},
+		{At: at, Name: capital(h.Name(yours)), Yours: true, First: 1},
+		{At: then, Name: capital(h.Name(right)), First: 1},
 	}, end
 }
 
@@ -93,8 +97,8 @@ func (c *circle) Compare(h Host, r Round, q *Question, chosen int,
 	yoursName, _ := c.Label(h, r, q, chosen)
 	rightName, _ := c.Label(h, r, q, q.Choice)
 	return []Part{
-		{At: at, Name: yoursName, Yours: true},
-		{At: then, Name: rightName},
+		{At: at, Name: yoursName, Yours: true, First: 1},
+		{At: then, Name: rightName, First: 1},
 	}, then + cadenceLen
 }
 

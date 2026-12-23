@@ -252,30 +252,38 @@ func (g *Game) compareRoom() float32 {
 	return room
 }
 
-// glowNotes lights the notes of the way home, and those of the comparison
-// as they sound, each in its own colour: the right ones green, yours red,
-// the black root grey.
+// glowNotes draws the glow of the notes that have one: those of the way
+// home, and those that sound in the comparison.
 func (g *Game) glowNotes(notes []notation.Note, staffY, headWidth float32) {
+	g.lightCompared(notes, look.Seconds())
 	for _, n := range notes {
 		if n.Glow.Size > 0 {
 			notation.DrawGlow(n, staffY, headWidth, n.Glow)
 		}
 	}
+}
+
+// lightCompared gives the notes that sound now in the comparison a glow,
+// each in its own colour: the right ones green, yours red, the black root
+// grey.
+func (g *Game) lightCompared(notes []notation.Note, now float64) {
 	if g.compare == nil || g.chosen < 0 {
 		return
 	}
-	now := look.Seconds()
 	right := g.order()
 	wrong := g.inOrder(g.shapeTones(g.chosen))
-	for k, part := range g.compare {
+	for _, part := range g.compare {
 		tones := right
-		if k == 1 {
+		if part.Yours {
 			tones = wrong
 		}
 		for i, t := range tones {
+			if i < part.First {
+				continue
+			}
 			at := part.At
 			if g.style != drill.StyleTogether {
-				at += float64(i) * g.traits.ToneGap
+				at += float64(i-part.First) * g.traits.ToneGap
 			}
 			since := now - at
 			if since < 0 || since > quiz.RingTime {
@@ -285,7 +293,7 @@ func (g *Game) glowNotes(notes []notation.Note, staffY, headWidth float32) {
 			a := float32(min(since/0.06, 1) *
 				(1 - since/quiz.RingTime))
 			pos := g.pos(t.Diatonic)
-			for _, n := range notes {
+			for j, n := range notes {
 				if n.Pos != pos || n.Midi != t.Midi ||
 					g.style != drill.StyleTogether &&
 						n.Column != i {
@@ -298,8 +306,8 @@ func (g *Game) glowNotes(notes []notation.Note, staffY, headWidth float32) {
 					c = look.SoftInk
 				}
 				c.A = uint8(200 * a)
-				notation.DrawGlow(n, staffY, headWidth,
-					notation.Glow{Color: c, Size: 1.3})
+				notes[j].Glow = notation.Glow{Color: c,
+					Size: 1.3}
 			}
 		}
 	}
