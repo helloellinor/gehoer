@@ -326,7 +326,7 @@ func (g *Game) glowNotes(notes []staffNote, staffY, headWidth float32) {
 				// black root a grey shade
 				glow := rl.NewColor(n.color.R, n.color.G, n.color.B, 255)
 				if n.first {
-					glow = look.Muted
+					glow = look.SoftInk
 				}
 				inner := glow
 				inner.A = uint8(200 * a)
