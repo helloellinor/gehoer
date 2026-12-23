@@ -108,7 +108,7 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 	for _, k := range shown {
 		f.Colors[k.Pitch] = g.keyColor(k, keys)
 	}
-	f.Name, f.In = g.keyName()
+	f.Name = g.keyName()
 	if f.Name != "" {
 		for _, k := range shown {
 			f.Right[k.Pitch] = g.pianoRight(k.Pitch, keys)
