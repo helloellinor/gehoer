@@ -34,9 +34,13 @@ const (
 	// top, as a share of half its shorter side. The metal has the same.
 	buttonDepth = 0.18
 	buttonPx    = 2 // the picture's pixels a unit of the layout
-	// pressed: flatter, as if pushed in, and a little darker
-	pressedDepth  = 0.45
-	pressedHeight = 0.6
+	// flatDepth and flatHeight make a thing flat, as every button at
+	// rest is, the metal and the dents too: its rounded edge is so much
+	// of its full breadth, and it stands up so much of its full height
+	flatDepth  = 0.45
+	flatHeight = 0.6
+	// PressedDarken is how much darker than its colour a button at rest
+	// is. The name is from when only the pressed ones were flat.
 	PressedDarken = 0.07
 )
 
@@ -44,17 +48,14 @@ const (
 // that state and for pictures of it.
 var allPressed = os.Getenv("GEHOER_ALL_PRESSED") != ""
 
-// Proposals, for pictures only (Sak 134, 146), until one is chosen:
-// GEHOER_PROPOSAL_FLAT=1: the flat shape (till now the pressed one) is
-// every button's own, without its glow; =2: with its glow. The metal is
-// then as flat, and its outermost edge, white with mirrored light, is
-// cut away. GEHOER_PROPOSAL_PRESSED=a: a pressed button is a dent, lit
-// the other way round; =b: a key pushed down, lower, flatter, darker.
+// The buttons were chosen from pictures (Sak 134, 146, 177). The other
+// proposals can still be drawn, to compare with:
 var (
-	// chosen 2026-12-11: the flat shape without its glow (1), and
-	// pressed the same with a shade round its outside (0)
+	// GEHOER_PROPOSAL_FLAT=2 gives the flat buttons their glow. Chosen
+	// 2026-12-11: without it (1)
 	flatProposal = cmp.Or(os.Getenv("GEHOER_PROPOSAL_FLAT"), "1")
-	// pressed: a dent (1). Chosen 2026-12-12 (Sak 177): the shade round
+	// GEHOER_PROPOSAL_PRESSED is how a pressed one looks, 0 to 8
+	// (buttonLookOf). Chosen 2026-12-12: a dent (1), as the shade round
 	// the outside (0) made a pressed button look lifted
 	pressedProposal = cmp.Or(os.Getenv("GEHOER_PROPOSAL_PRESSED"), "1")
 )
@@ -74,15 +75,16 @@ var buttonStrength = func() float64 {
 	return s
 }()
 
-// The shapes a button's light and shade are worked out for.
+// The shapes a button's light and shade are worked out for. The number is
+// part of a baked picture's name (buttonShade), so it stays; 0 was a
+// raised button, till they were all made flat.
 const (
-	shadeRaised   = iota // raised
-	shadeFlat            // flatter
-	shadeDent            // a dent: flat, lit the other way round
-	shadeKey             // a key pushed down: flatter still
-	shadeDentDeep        // a dent as deep as a raised button stands up
-	shadeNone            // no shape: level with what it lies on
-	shadeShadow          // a dent's shade, without its light
+	shadeFlat     = iota + 1 // as every button at rest
+	shadeDent                // a dent: flat, lit the other way round
+	shadeKey                 // a key pushed down: flatter still
+	shadeDentDeep            // a dent as deep as a raised button stands up
+	shadeNone                // no shape: level with what it lies on
+	shadeShadow              // a dent's shade, without its light
 )
 
 // buttonLook is how a button looks now: its shape, how much darker (or,
@@ -98,15 +100,9 @@ type buttonLook struct {
 }
 
 // buttonLookOf is how a button looks, pressed or not. The pressed looks
-// are proposals to choose among (GEHOER_PROPOSAL_PRESSED, 1 to 8).
+// are proposals to choose among (GEHOER_PROPOSAL_PRESSED, 0 to 8).
 func buttonLookOf(pressed bool) buttonLook {
-	switch {
-	case flatProposal == "" && pressed:
-		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken,
-			sinks: true}
-	case flatProposal == "":
-		return buttonLook{shadeKind: shadeRaised}
-	case !pressed:
+	if !pressed {
 		return buttonLook{shadeKind: shadeFlat, dark: PressedDarken}
 	}
 	switch pressedProposal {
@@ -270,14 +266,14 @@ func buttonShadePixels(key buttonKey, w, h int) []color.RGBA {
 	v.DepthPx = float64(key.edge) * buttonPx / 2
 	switch key.shadeKind {
 	case shadeFlat:
-		v.DepthPx *= pressedDepth
-		v.Height = pressedHeight
+		v.DepthPx *= flatDepth
+		v.Height = flatHeight
 	case shadeNone:
 		return make([]color.RGBA, w*h)
 	case shadeDent, shadeShadow:
 		// the light from the other side: it reads as a dent
-		v.DepthPx *= pressedDepth
-		v.Height = pressedHeight
+		v.DepthPx *= flatDepth
+		v.Height = flatHeight
 		v.LightDir = [3]float64{-v.LightDir[0], -v.LightDir[1], v.LightDir[2]}
 	case shadeDentDeep:
 		v.LightDir = [3]float64{-v.LightDir[0], -v.LightDir[1], v.LightDir[2]}

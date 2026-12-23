@@ -269,7 +269,7 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 		}
 		return t
 	}
-	name := look.Fingerprint(14695981039346656037)
+	name := look.NewFingerprint()
 	name.Text(key.bakeName())
 	work := func() []color.RGBA { return sugarPixels(key) }
 	px := bake.Later(MarkMetal(fmt.Sprintf("candy-%x", uint64(name))),
@@ -287,147 +287,152 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 // sugarPixels works sugarTexture's picture out. No raylib in it: it
 // runs on a thread of its own (bake.Later).
 func sugarPixels(key SugarKey) []color.RGBA {
-	const n, s = sugarN, float64(sugarPx)
-	r := s / 2 * 0.86
-	// what is puffed up: the whole shape, or the rim
-	body := make([]bool, n*n)
-	// the pale glass inside an empty one
-	glass := make([]bool, n*n)
-	threads.For(n, func(_, lo, hi int) { // a kernel: rows of its own
-		for y := lo; y < hi; y++ {
-			py := (float64(y) + 0.5) / sugarSS
-			for x := 0; x < n; x++ {
-				px := (float64(x) + 0.5) / sugarSS
-				body[y*n+x] = InShape(key, px, py, s, 1)
-			}
-		}
-	})
-	// the width of an empty one's rim, the same all round
-	rim := r * 0.2 * sugarSS
-	if !key.Filled {
-		// the rim is all that lies within its width of the edge; the
-		// rest is glass
-		for i, d := range insideDistance(body, n) {
-			if body[i] && d >= rim {
-				body[i], glass[i] = false, true
-			}
-		}
-	}
-	dist := insideDistance(body, n)
-	// how deep the cushion is: a ball is a sphere; a heart and a star are
-	// puffed less; an empty rim is a round tube
-	depth := r * sugarSS
-	switch {
-	case !key.Filled:
-		depth = rim / 2
-	case key.Heart:
-		depth = r * 0.62 * sugarSS
-	case key.Star:
-		depth = r * 0.42 * sugarSS
-	case key.Flame:
-		depth = r * 0.5 * sugarSS
-	case key.Gear:
-		depth = r * 0.22 * sugarSS
-	case key.Note:
-		depth = r * 0.16 * sugarSS
-	}
-	height := make([]float64, n*n)
-	for i, t := range dist {
-		if body[i] {
-			u := math.Min(t, depth) / depth
-			height[i] = depth * math.Sqrt(1-(1-u)*(1-u))
-		}
-	}
-	at := func(x, y int) float64 {
-		x, y = max(0, min(n-1, x)), max(0, min(n-1, y))
-		return height[y*n+x]
-	}
-	lx, ly, lz := -0.45, -0.6, 0.66 // the light: top left, towards us
-	ll := math.Sqrt(lx*lx + ly*ly + lz*lz)
-	lx, ly, lz = lx/ll, ly/ll, lz/ll
-	hx, hy, hz := lx, ly, lz+1
-	hl := math.Sqrt(hx*hx + hy*hy + hz*hz)
-	hx, hy, hz = hx/hl, hy/hl, hz/hl
-	shades := [][3]float64{Dark(key.Colour, 0.42), Dark(key.Colour, 0.12),
-		Light(key.Colour, 0), Light(key.Colour, 0.3)}
-	stops := []float64{0, 0.35, 0.75, 1} // made here: kernels cannot
-	// paint is the colour where the surface faces (nx, ny, nz), and its
-	// shine: candy lit from the top left, or polished metal
-	paint := func(nx, ny, nz float64) ([3]float64, float64) {
-		if key.Metal {
-			if key.Bevelled {
-				return bevelShade(key.Colour, nx, ny, nz), 0
-			}
-			if key.Blend {
-				rim := math.Max(0, (0.45-nz)/0.45) // the edge
-				return blendShade(key.Colour, nx, ny, nz, rim), 0
-			}
-			return metalShade(key.Colour, nx, ny, nz), 0 // its own glint
-		}
-		diffuse := math.Max(0, nx*lx+ny*ly+nz*lz)
-		spec := math.Pow(math.Max(0, nx*hx+ny*hy+nz*hz), 60)
-		return Ramp(shades, stops, diffuse), spec
-	}
-
+	p := newCandyPainter(key)
 	pixels := look.BlankPixels(sugarPx, sugarPx,
 		rl.NewColor(key.Colour.R, key.Colour.G, key.Colour.B, 0))
 	threads.For(sugarPx, func(_, lo, hi int) { // a kernel: rows
-		for py := lo; py < hi; py++ {
-			for px := 0; px < sugarPx; px++ {
-				var sum rgba
-				for sy := 0; sy < sugarSS; sy++ {
-					for sx := 0; sx < sugarSS; sx++ {
-						x, y := px*sugarSS+sx, py*sugarSS+sy
-						i := y*n + x
-						switch {
-						case glass[i]:
-							c := solid(Light(key.Colour, 0.82), 0.5)
-							// in the dark,
-							// dark glass
-							if key.Night {
-								c = solid(Dark(key.Colour, 0.7), 0.4)
-							}
-							sum = rgba{
-								sum.r + c.r,
-								sum.g + c.g,
-								sum.b + c.b,
-								sum.a + c.a,
-							}
-						case body[i]:
-							gx := (at(x+1, y) - at(x-1, y)) / 2
-							gy := (at(x, y+1) - at(x, y-1)) / 2
-							nx, ny, nz := -gx, -gy, 1.0
-							nl := math.Sqrt(nx*nx + ny*ny + nz*nz)
-							nx, ny, nz = nx/nl, ny/nl, nz/nl
-							col, spec := paint(nx, ny, nz)
-							// light thrown back from below, onto the lower edge
-							back := math.Max(0, ny) * (1 - nz) * 0.22
-							for k := range col {
-								col[k] += (1 - col[k]) * (spec*0.85 + back)
-							}
-							sum = rgba{
-								sum.r + col[0],
-								sum.g + col[1],
-								sum.b + col[2],
-								sum.a + 1,
-							}
-						}
-					}
+		for y := lo; y < hi; y++ {
+			for x := range sugarPx {
+				if sum := p.sumPixel(x, y); sum.a > 0 {
+					pixels[y*sugarPx+x] = sum.pixel()
 				}
-				a := sum.a / (sugarSS * sugarSS)
-				if a <= 0 {
-					continue
-				}
-				to := func(v float64) uint8 {
-					return uint8(math.Min(255,
-						v/(sugarSS*sugarSS)/a*255+0.5))
-				}
-				pixels[py*sugarPx+px] = rl.NewColor(to(sum.r),
-					to(sum.g), to(sum.b), uint8(a*255+0.5))
 			}
 		}
 	})
 	return pixels
+}
+
+// sampleShape tells for each of the square's samples if it lies in
+// key's shape.
+func sampleShape(key SugarKey) []bool {
+	in := make([]bool, sugarN*sugarN)
+	threads.For(sugarN, func(_, lo, hi int) { // a kernel: rows
+		for y := lo; y < hi; y++ {
+			row := in[y*sugarN:]
+			fy := (float64(y) + 0.5) / sugarSS
+			for x := range sugarN {
+				fx := (float64(x) + 0.5) / sugarSS
+				row[x] = InShape(key, fx, fy, sugarPx, 1)
+			}
+		}
+	})
+	return in
+}
+
+// candyPainter is what every sample of a candy picture needs. All of it
+// is made before the kernel runs, for a kernel must allocate nothing.
+type candyPainter struct {
+	key    SugarKey
+	body   []bool    // what is puffed up: the whole shape, or the rim
+	inside []bool    // the glass inside an empty one
+	height []float64 // each sample's height
+	glass  rgba      // the glass's colour
+	light  [3]float64
+	half   [3]float64 // between the light and the eye, for the shine
+	shades [][3]float64
+	stops  []float64
+}
+
+// newCandyPainter raises key's shape and sets its light.
+func newCandyPainter(key SugarKey) *candyPainter {
+	r := float64(sugarPx) / 2 * 0.86 * sugarSS // in samples
+	p := &candyPainter{key: key, body: sampleShape(key),
+		inside: make([]bool, sugarN*sugarN)}
+	depth := r * sugarDepth(key)
+	if !key.Filled {
+		rim := r * 0.2 // the same width all round
+		splitRim(p.body, p.inside, insideDistance(p.body, sugarN),
+			rim)
+		depth = rim / 2 // a round tube
+	}
+	p.height = domeHeight(p.body, insideDistance(p.body, sugarN),
+		depth, Sphere)
+
+	p.glass = solid(Light(key.Colour, 0.82), 0.5)
+	if key.Night { // in the dark, dark glass
+		p.glass = solid(Dark(key.Colour, 0.7), 0.4)
+	}
+	lx, ly, lz := norm(-0.45, -0.6, 0.66) // top left, towards us
+	hx, hy, hz := norm(lx, ly, lz+1)
+	p.light, p.half = [3]float64{lx, ly, lz}, [3]float64{hx, hy, hz}
+	p.shades = [][3]float64{Dark(key.Colour, 0.42),
+		Dark(key.Colour, 0.12), Light(key.Colour, 0),
+		Light(key.Colour, 0.3)}
+	p.stops = []float64{0, 0.35, 0.75, 1}
+	return p
+}
+
+// sumPixel adds up the samples of the pixel (px, py).
+func (p *candyPainter) sumPixel(px, py int) rgba {
+	var sum rgba
+	for sy := range sugarSS {
+		for sx := range sugarSS {
+			x, y := px*sugarSS+sx, py*sugarSS+sy
+			switch i := y*sugarN + x; {
+			case p.inside[i]:
+				sum = sum.plus(p.glass)
+			case p.body[i]:
+				sum = sum.plus(p.sample(x, y))
+			}
+		}
+	}
+	return sum
+}
+
+// sample is the colour of the puffed surface at the sample (x, y).
+func (p *candyPainter) sample(x, y int) rgba {
+	gx := (p.at(x+1, y) - p.at(x-1, y)) / 2
+	gy := (p.at(x, y+1) - p.at(x, y-1)) / 2
+	nx, ny, nz := norm(-gx, -gy, 1)
+	col, shine := p.paint(nx, ny, nz)
+	// light thrown back from below, onto the lower edge
+	back := math.Max(0, ny) * (1 - nz) * 0.22
+	for k := range col {
+		col[k] += (1 - col[k]) * (shine*0.85 + back)
+	}
+	return rgba{col[0], col[1], col[2], 1}
+}
+
+// at is the height at the sample (x, y), the edge held beyond it.
+func (p *candyPainter) at(x, y int) float64 {
+	x, y = max(0, min(sugarN-1, x)), max(0, min(sugarN-1, y))
+	return p.height[y*sugarN+x]
+}
+
+// paint is the colour where the surface faces (nx, ny, nz), and its
+// shine: candy lit from the top left, or polished metal.
+func (p *candyPainter) paint(nx, ny, nz float64) (
+	col [3]float64, shine float64) {
+	if p.key.Metal { // it has its own glint
+		if p.key.Bevelled {
+			return bevelShade(p.key.Colour, nx, ny, nz), 0
+		}
+		if p.key.Blend {
+			rim := math.Max(0, (0.45-nz)/0.45) // the edge
+			return blendShade(p.key.Colour, nx, ny, nz, rim), 0
+		}
+		return metalShade(p.key.Colour, nx, ny, nz), 0
+	}
+	l, h := p.light, p.half
+	diffuse := math.Max(0, nx*l[0]+ny*l[1]+nz*l[2])
+	shine = math.Pow(math.Max(0, nx*h[0]+ny*h[1]+nz*h[2]), 60)
+	return Ramp(p.shades, p.stops, diffuse), shine
+}
+
+// plus is c and d added together.
+func (c rgba) plus(d rgba) rgba {
+	return rgba{c.r + d.r, c.g + d.g, c.b + d.b, c.a + d.a}
+}
+
+// pixel is the mean of a pixel's samples, added up in c, as a colour
+// that is not premultiplied. c must cover something.
+func (c rgba) pixel() color.RGBA {
+	const samples = sugarSS * sugarSS
+	a := c.a / samples
+	to := func(v float64) uint8 {
+		return uint8(math.Min(255, v/samples/a*255+0.5))
+	}
+	return rl.NewColor(to(c.r), to(c.g), to(c.b), uint8(a*255+0.5))
 }
 
 // metalShade is the colour of polished metal c where its surface faces

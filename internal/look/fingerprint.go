@@ -3,8 +3,12 @@ package look
 import rl "github.com/gen2brain/raylib-go/raylib"
 
 // Fingerprint is a fingerprint (FNV-1a) of what a picture shows, built
-// without making garbage. Begin with Fingerprint(14695981039346656037).
+// without making garbage. Begin with NewFingerprint, and add to it what the
+// picture hangs on.
 type Fingerprint uint64
+
+// NewFingerprint is the fingerprint of nothing yet, where FNV-1a begins.
+func NewFingerprint() Fingerprint { return 14695981039346656037 }
 
 // Byte adds one byte.
 func (a *Fingerprint) Byte(b byte) {

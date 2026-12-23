@@ -85,7 +85,7 @@ func (s *Surface) drawCase(f *Frame) {
 	n := s.octaves()
 	cols := s.colors(f)
 	Eye = cam.Position
-	want := look.Fingerprint(14695981039346656037)
+	want := look.NewFingerprint()
 	want.Nums(int64(s.w), int64(s.h), int64(s.top), int64(s.rows),
 		int64(n))
 	eye := [...]float32{cam.Position.X, cam.Position.Y,

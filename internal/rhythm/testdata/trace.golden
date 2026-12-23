@@ -1,0 +1,371 @@
+
+== heard and struck back, a lesson through
+    17  plays: 80 a minute, 0 right of 0
+   417  heavy click
+   417  clap, right hand
+   783  clap, right hand
+  1167  click
+  1167  clap, right hand
+  1533  clap, right hand
+  1917  click
+  1917  clap, right hand
+  2283  clap, right hand
+  2667  click
+  2667  clap, right hand
+  3033  clap, right hand
+  3117  waits: 80 a minute, 0 right of 0
+  3417  heavy click
+  3433  clap, right hand
+  3800  clap, right hand
+  4167  click
+  4183  clap, right hand
+  4550  clap, right hand
+  4917  click
+  4933  clap, right hand
+  5300  clap, right hand
+  5667  click
+  5683  clap, right hand
+  6050  clap, right hand
+  6417  heavy click
+  6750  right
+  6750  done: 80 a minute, 1 right of 1, good true, hit [[true true true true true true true true] []]
+  6767  plays: 80 a minute, 1 right of 1
+  7167  heavy click
+  7167  clap, right hand
+  7533  clap, right hand
+  7917  click
+  7917  clap, right hand
+  8667  click
+  8667  clap, right hand
+  9417  click
+  9417  clap, right hand
+  9783  clap, right hand
+  9867  waits: 80 a minute, 1 right of 1
+ 10167  heavy click
+ 10183  clap, right hand
+ 10550  clap, right hand
+ 10917  click
+ 10933  clap, right hand
+ 11667  click
+ 11683  clap, right hand
+ 12417  click
+ 12433  clap, right hand
+ 13167  heavy click
+ 13500  wrong
+ 13500  done: 80 a minute, 1 right of 2, good false, hit [[true true true true true] []]
+ 13517  a button goes down
+ 13517  left for screen 1
+        best map[rhythm-halves/0:50], tempi map[], 2 cards
+
+== read, two hands with fingers
+    17  plays: 66 a minute, 0 right of 0
+    50  waits: 66 a minute, 0 right of 0
+   417  heavy click
+   417  clap, right hand
+   417  clave, left hand
+   867  clap, right hand
+   867  clave, left hand
+  1317  click
+  1317  clap, right hand
+  1317  clave, left hand
+  1767  clap, right hand
+  1767  clave, left hand
+  2233  click
+  2233  clap, right hand
+  2233  clave, left hand
+  2683  clap, right hand
+  2683  clave, left hand
+  3133  click
+  3133  clap, right hand
+  3133  clave, left hand
+  3583  clap, right hand
+  3583  clave, left hand
+  4050  heavy click
+  4433  right
+  4433  done: 66 a minute, 1 right of 1, good true, hit [[true true true true true true true true] [true true true true true true true true]]
+  4450  plays: 66 a minute, 1 right of 1
+  4583  waits: 66 a minute, 1 right of 1
+  4950  heavy click
+  5250  clap, right hand
+  5250  clave, left hand
+  5717  clap, right hand
+  5717  clave, left hand
+  5867  click
+  6167  clap, right hand
+  6167  clave, left hand
+  6767  click
+  7067  clap, right hand
+  7067  clave, left hand
+  7533  clap, right hand
+  7533  clave, left hand
+  7683  click
+  7983  clap, right hand
+  7983  clave, left hand
+  8583  heavy click
+  8800  wrong
+  8800  done: 66 a minute, 1 right of 2, good false, hit [[false false false false false false] [false false false false false false]]
+  8817  left for screen 1
+        best map[], tempi map[], 2 cards
+
+== two hands by turns, with keys
+    17  plays: 60 a minute, 0 right of 0
+   417  heavy click
+   417  clave, left hand
+   917  clap, right hand
+  1417  click
+  1417  clap, right hand
+  1417  clave, left hand
+  2417  click
+  2417  clave, left hand
+  2917  clap, right hand
+  3417  click
+  3417  clap, right hand
+  3917  clave, left hand
+  4017  waits: 60 a minute, 0 right of 0
+  4417  heavy click
+  4417  clave, left hand
+  4917  clap, right hand
+  5417  click
+  5417  clap, right hand
+  5417  clave, left hand
+  6417  click
+  6417  clave, left hand
+  6917  clap, right hand
+  7417  click
+  7417  clap, right hand
+  7917  clave, left hand
+  8417  heavy click
+  8833  right
+  8833  done: 60 a minute, 1 right of 1, good true, hit [[true true true true] [true true true true]]
+        best map[], tempi map[], 1 cards
+
+== strokes too many
+    17  plays: 80 a minute, 0 right of 0
+   117  waits: 80 a minute, 0 right of 0
+   133  clap, right hand
+   150  clap, right hand
+   167  clap, right hand
+   183  clap, right hand
+   200  clap, right hand
+   217  clap, right hand
+   233  clap, right hand
+   250  clap, right hand
+   267  clap, right hand
+   267  wrong
+   267  done: 80 a minute, 0 right of 1, good false, hit [[false false false false false false false false false] []]
+
+== the wrong cell
+    17  plays: 80 a minute, 0 right of 0, changed 1, chosen 0
+   417  heavy click
+   417  clap, right hand
+   783  clap, right hand
+  1167  click
+  1167  clap, right hand
+  1917  click
+  1917  clap, right hand
+  2283  clap, right hand
+  2667  click
+  2667  clap, right hand
+  3033  clap, right hand
+  3417  heavy click
+  3417  waits: 80 a minute, 0 right of 0, changed 1, chosen 0
+  3433  right
+  3433  done: 80 a minute, 1 right of 1, good true, hit [[] []], changed 1, chosen 1
+  3450  plays: 80 a minute, 1 right of 1, changed 0, chosen 1
+  4167  heavy click
+  4167  clap, right hand
+  4533  clap, right hand
+  4917  click
+  4917  clap, right hand
+  5283  clap, right hand
+  5667  click
+  5667  clap, right hand
+  6417  click
+  6417  clap, right hand
+  7167  heavy click
+  7167  waits: 80 a minute, 1 right of 1, changed 0, chosen 1
+  7183  a button goes down
+  7183  wrong
+  7183  done: 80 a minute, 1 right of 2, good false, hit [[] []], changed 0, chosen 1
+        best map[], tempi map[], 2 cards
+
+== tempo, and heard again
+    17  plays: 80 a minute, 0 right of 0
+   417  heavy click
+   417  clap, right hand
+   783  clap, right hand
+  1067  a button goes down
+  1067  plays: 76 a minute, 0 right of 0
+  1167  heavy click
+  1167  clap, right hand
+  1550  clap, right hand
+  1950  click
+  1950  clap, right hand
+  2350  clap, right hand
+  2733  click
+  2733  clap, right hand
+  3133  clap, right hand
+  3533  click
+  3533  clap, right hand
+  3917  clap, right hand
+  4000  waits: 76 a minute, 0 right of 0
+  4017  a button goes down
+  4017  plays: 76 a minute, 0 right of 0, asked for again
+  4317  heavy click
+  4317  clap, right hand
+  4717  clap, right hand
+  5100  click
+  5100  clap, right hand
+  5500  clap, right hand
+  5900  click
+  5900  clap, right hand
+  6283  clap, right hand
+  6683  click
+  6683  clap, right hand
+  7083  clap, right hand
+  7167  waits: 76 a minute, 0 right of 0, asked for again
+  7467  heavy click
+  7467  clap, right hand
+  7867  clap, right hand
+  8267  click
+  8267  clap, right hand
+  8667  clap, right hand
+  9050  click
+  9050  clap, right hand
+  9450  clap, right hand
+  9850  click
+  9850  clap, right hand
+ 10233  clap, right hand
+ 10633  heavy click
+ 10950  right
+ 10950  done: 76 a minute, 1 right of 1, good true, hit [[true true true true true true true true] []], asked for again
+ 10967  a button goes down
+ 10983  a button goes down
+ 10983  plays: 76 a minute, 1 right of 1, heard again, asked for again
+ 11417  click
+ 12217  click
+ 13000  click
+ 13783  heavy click
+ 13783  clap, right hand
+ 14183  clap, right hand
+ 14583  click
+ 14583  clap, right hand
+ 14967  clap, right hand
+ 15367  click
+ 15367  clap, right hand
+ 15767  clap, right hand
+ 16167  click
+ 16167  clap, right hand
+ 16550  clap, right hand
+ 16950  heavy click
+ 16950  done: 76 a minute, 1 right of 1, good true, hit [[true true true true true true true true] []], heard again, asked for again
+ 16967  plays: 80 a minute, 1 right of 1, asked for again
+ 17733  heavy click
+ 17733  clap, right hand
+        best map[], tempi map[], 1 cards
+
+== only listened to
+    17  plays: 80 a minute, 0 right of 0
+   417  heavy click
+   417  clap, right hand
+   783  clap, right hand
+  1167  click
+  1167  clap, right hand
+  1533  clap, right hand
+  1917  click
+  1917  clap, right hand
+  2283  clap, right hand
+  2667  click
+  2667  clap, right hand
+  3033  clap, right hand
+  3117  done: 80 a minute, 0 right of 0, good false, hit [[] []]
+  3133  plays: 80 a minute, 0 right of 0
+  3417  heavy click
+  3417  clap, right hand
+  3783  clap, right hand
+  4167  click
+  4167  clap, right hand
+  4917  click
+  4917  clap, right hand
+  5283  clap, right hand
+  5667  click
+  5667  clap, right hand
+  6117  done: 80 a minute, 0 right of 0, good false, hit [[] []]
+  6133  left for screen 1
+        best map[], tempi map[], 0 cards
+
+== free practice
+    17  plays: 80 a minute, 0 right of 0
+   117  waits: 80 a minute, 0 right of 0
+   417  heavy click
+   417  clap, right hand
+   783  clap, right hand
+  1167  click
+  1533  clap, right hand
+  1917  click
+  1917  clap, right hand
+  2100  clap, right hand
+  2283  clap, right hand
+  2467  clap, right hand
+  2667  click
+  2667  clap, right hand
+  3033  clap, right hand
+  3417  heavy click
+  3733  right
+  3733  done: 80 a minute, 1 right of 1, good true, hit [[true true true true true true true true true] []]
+  3750  plays: 80 a minute, 1 right of 1
+  3767  left for screen 0
+        best map[], tempi map[], 0 cards
+
+== cards
+     0  card 1, the click goes on: false
+    17  plays: 80 a minute, 0 right of 0
+   417  heavy click
+   417  clap, right hand
+  1167  click
+  1167  clap, right hand
+  1533  clap, right hand
+  1917  click
+  1917  clap, right hand
+  2667  click
+  2667  clap, right hand
+  3117  waits: 80 a minute, 0 right of 0
+  3417  heavy click
+  3417  clap, right hand
+  4167  click
+  4167  clap, right hand
+  4533  clap, right hand
+  4917  click
+  4917  clap, right hand
+  5667  click
+  5667  clap, right hand
+  6350  right
+  6350  done: 80 a minute, 1 right of 1, good true, hit [[true true true true true] []]
+  6367  asks for the next card, right true
+  6367  card 2, the click goes on: true
+  6383  plays: 80 a minute, 0 right of 0
+  6417  click
+  7167  heavy click
+  7167  clap, right hand
+  7917  click
+  7917  clap, right hand
+  8283  clap, right hand
+  8667  click
+  8667  clap, right hand
+  9417  click
+  9417  clap, right hand
+  9867  waits: 80 a minute, 0 right of 0
+ 10167  heavy click
+ 10467  clap, right hand
+ 10917  click
+ 11217  clap, right hand
+ 11583  clap, right hand
+ 11667  click
+ 11967  clap, right hand
+ 12417  click
+ 12717  clap, right hand
+ 13167  heavy click
+ 13400  wrong
+ 13400  done: 80 a minute, 0 right of 1, good false, hit [[false false false false false] []]
+ 13417  asks for the next card, right false
+        best map[], tempi map[], 1 cards

@@ -49,19 +49,27 @@ func hasBass(k drill.Kind) bool { return k == drill.KindInterval }
 // its medal as a sugar ball (a ring while there is none) and its name.
 func (p *Collection) Draw() {
 	p.DrawPageHeader("Samling")
-	area := chartArea(p.State)
+	titles := [...]string{"Intervall", "Akkordar", "Skalaer"}
+	boxes, columns := layKinds(chartArea(p.State))
+	for k, box := range boxes {
+		p.drawKind(drill.Kind(k), titles[k], box, columns)
+	}
+}
+
+// kindHeadH is the height of a kind's title and the air under it.
+func kindHeadH() float32 { return 26*look.TextScale() + look.Pad }
+
+// layKinds gives each kind its box in area, and how many columns the
+// names in a box stand in. The boxes stand side by side with one column
+// each; on a phone held upright one under the other with two, so the names
+// keep their full length.
+func layKinds(area rl.Rectangle) (boxes [3]rl.Rectangle, columns int) {
 	ts := look.TextScale()
 	gap := float32(look.Pad)
-	titles := [...]string{"Intervall", "Akkordar", "Skalaer"}
-	headH := 26*ts + gap
+	headH := kindHeadH()
 	// heard is how many shapes of kind k are heard, and so have medals
 	heard := func(k int) int { return len(drill.HeardOf(drill.Kind(k))) }
-	// side by side, a column for each kind; upright, one under the other,
-	// each in two columns, so the names keep their full length
-	boxes := [3]rl.Rectangle{}
-	inner := 1
 	if look.Touch && look.Portrait() {
-		inner = 2
 		rows := 0
 		for k := range drill.Shapes[:drill.KindDegree] {
 			rows += (heard(k) + 1) / 2
@@ -73,66 +81,69 @@ func (p *Collection) Draw() {
 			boxes[k] = rl.NewRectangle(area.X, y, area.Width, h)
 			y += h + gap
 		}
-	} else {
-		colW := (area.Width - 2*gap) / 3
-		most := 0
-		for k := range drill.Shapes[:drill.KindDegree] {
-			most = max(most, heard(k))
-		}
-		rowH := min(56*ts, (area.Height-headH-2*gap)/float32(most))
-		for k := range drill.Shapes[:drill.KindDegree] {
-			boxes[k] = rl.NewRectangle(area.X+float32(k)*(colW+gap),
-				area.Y, colW, headH+float32(heard(k))*rowH+gap)
-		}
+		return boxes, 2
 	}
-	small := look.Corners{look.Small, look.Small, look.Small, look.Small}
+	colW := (area.Width - 2*gap) / 3
+	most := 0
 	for k := range drill.Shapes[:drill.KindDegree] {
-		box := boxes[k]
-		shapes := drill.HeardOf(drill.Kind(k))
-		n := len(shapes)
-		perCol := (n + inner - 1) / inner
-		rowH := (box.Height - headH - gap) / float32(perCol)
-		colW := (box.Width - gap) / float32(inner)
-		r := min(14*ts, rowH*0.3)
-		// one size for the names of a box: the largest at which all fit
-		size := min(float32(22), rowH/ts*0.5)
-		for s := range shapes {
-			name := shapes[s].Name
-			for size > 12 &&
-				p.TextWidth(name, size)+2*r+gap*1.8 > colW {
-				size--
-			}
-		}
-		look.DrawShape(box, small, look.ButtonFill)
-		p.TextIn(p.ButtonFont, titles[k], box.X+gap, box.Y+gap*0.6, 22,
-			look.Ink)
-		if hasBass(drill.Kind(k)) {
-			// the bass clef's one medal, on the title's line at the
-			// right
-			label := "F-nøkkel"
-			cy := box.Y + gap*0.6 + 11*ts
-			w := p.TextWidth(label, size)
-			x := box.X + box.Width - gap - w - 2*r - gap*0.8
-			p.medalBall(x+r, cy, r, p.Medals.BassMedal())
-			ink := look.Ink
-			if p.Medals.BassMedal() == drill.MedalNone {
-				ink = look.Muted
-			}
-			p.Text(label, x+2*r+gap*0.8, cy-size*ts/2, size, ink)
-		}
-		for s := range shapes {
-			x := box.X + gap + float32(s/perCol)*colW
-			cy := box.Y + headH + float32(s%perCol)*rowH + rowH/2
-			level := p.Medals.Medal(drill.Kind(k), s, false)
-			ink := look.Ink
-			if level == drill.MedalNone {
-				ink = look.Muted
-			}
-			p.medalBall(x+r, cy, r, level)
-			p.Text(shapes[s].Name, x+2*r+gap*0.8, cy-size*ts/2,
-				size, ink)
+		most = max(most, heard(k))
+	}
+	rowH := min(56*ts, (area.Height-headH-2*gap)/float32(most))
+	for k := range drill.Shapes[:drill.KindDegree] {
+		boxes[k] = rl.NewRectangle(area.X+float32(k)*(colW+gap),
+			area.Y, colW, headH+float32(heard(k))*rowH+gap)
+	}
+	return boxes, 1
+}
+
+// drawKind draws the box of the kind k: its title, and its shapes with
+// their medals in so many columns.
+func (p *Collection) drawKind(k drill.Kind, title string, box rl.Rectangle,
+	columns int) {
+	ts := look.TextScale()
+	gap := float32(look.Pad)
+	headH := kindHeadH()
+	shapes := drill.HeardOf(k)
+	perCol := (len(shapes) + columns - 1) / columns
+	rowH := (box.Height - headH - gap) / float32(perCol)
+	colW := (box.Width - gap) / float32(columns)
+	r := min(14*ts, rowH*0.3) // a medal's radius
+	// one size for the names of a box: the largest at which all fit
+	size := min(float32(22), rowH/ts*0.5)
+	for _, shape := range shapes {
+		for size > 12 &&
+			p.TextWidth(shape.Name, size)+2*r+gap*1.8 > colW {
+			size--
 		}
 	}
+	drawTile(box)
+	p.TextIn(p.ButtonFont, title, box.X+gap, box.Y+gap*0.6, 22, look.Ink)
+	if hasBass(k) {
+		// the bass clef's one medal, on the title's line at the right
+		label := "F-nøkkel"
+		w := p.TextWidth(label, size)
+		p.drawMedalled(label, p.Medals.BassMedal(),
+			box.X+box.Width-gap-w-2*r-gap*0.8,
+			box.Y+gap*0.6+11*ts, r, size)
+	}
+	for s, shape := range shapes {
+		p.drawMedalled(shape.Name, p.Medals.Medal(k, s, false),
+			box.X+gap+float32(s/perCol)*colW,
+			box.Y+headH+float32(s%perCol)*rowH+rowH/2, r, size)
+	}
+}
+
+// drawMedalled draws a medal of radius r and the name of what it is won
+// for after it, from x on, both with their middle at cy. The name is dim
+// till the medal is won.
+func (p *Collection) drawMedalled(name string, level int, x, cy, r,
+	size float32) {
+	ink := look.Ink
+	if level == drill.MedalNone {
+		ink = look.Muted
+	}
+	p.medalBall(x+r, cy, r, level)
+	p.Text(name, x+2*r+look.Pad*0.8, cy-size*look.TextScale()/2, size, ink)
 }
 
 // medalBall draws a medal as a sugar ball, a ring while there is none.
