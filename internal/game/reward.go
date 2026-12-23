@@ -30,8 +30,11 @@ func (g *Game) onRight(choice int, now float64) {
 	g.stage.Burst(button, 12, green, now, g.Pop)
 	// one thing said before the name, with a comma (praise.LeadOrder)
 	lead := praise.PickLead(m)
-	if lead == praise.LeadElectric {
+	switch lead {
+	case praise.LeadElectric:
 		j.electric = true // once a run
+	case praise.LeadTriple:
+		g.tripled++ // the other word next time
 	}
 	named := g.sayRight(lead, m, button)
 	buzz(hapticTick)
@@ -131,6 +134,7 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 		Streak:       g.streak,
 		Thinking:     thinking,
 		ElectricSaid: g.juice.electric,
+		Tripled:      g.tripled,
 		// «Fint, rein kvint.» always, the others while still new
 		Rhyme: rhyme != "" &&
 			(shape == drill.Perf5 || g.juice.known[shape] < 2),
@@ -153,7 +157,7 @@ var leadWords = [...]func(praise.Moment) string{
 	praise.LeadGold:      words("Gull!"),
 	praise.LeadElectric:  words("Du er elektrisk!"),
 	praise.LeadFive:      luckWord,
-	praise.LeadTriple:    luckWord,
+	praise.LeadTriple:    praise.Moment.TripleWord,
 	praise.LeadDouble:    luckWord,
 	praise.LeadChase:     words("Rekordjakt"),
 	praise.LeadMilestone: cheerWord,
