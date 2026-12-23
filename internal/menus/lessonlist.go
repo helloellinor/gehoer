@@ -92,7 +92,7 @@ func (p *LessonList) buttonsAt(program int, off float32) []control.Button {
 // columns filled one after the other.
 func touchRows(area rl.Rectangle, lessons []drill.Lesson,
 	cols int) []control.Button {
-	const h, gap = RowH, look.Pad
+	h, gap := float32(RowH), float32(look.Pad)
 	perCol := (len(lessons) + cols - 1) / cols
 	w := (area.Width - float32(cols-1)*gap) / float32(cols)
 	out := make([]control.Button, len(lessons))
