@@ -18,7 +18,7 @@ type Glyph struct {
 }
 
 // Metadata is the part of SMuFL, the standard for fonts of musical signs,
-// that musicfont's test checks its numbers against: the signs, by name.
+// that notation's test checks its numbers against: the signs, by name.
 type Metadata struct {
 	Glyphs map[string]Glyph
 }

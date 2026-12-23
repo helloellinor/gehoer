@@ -2,11 +2,9 @@ package game
 
 import (
 	"gehoer/internal/commons"
-	"gehoer/internal/engraver"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
-	"gehoer/internal/renderer"
-	"gehoer/internal/units"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -32,7 +30,7 @@ func (g *Game) signs() bool {
 }
 
 // drawSignature writes the signature of the circle's key now, from x.
-func (g *Game) drawSignature(buf *renderer.CommandBuffer,
+func (g *Game) drawSignature(buf *notation.CommandBuffer,
 	x, staffY float32, ink rl.Color) {
 	place := g.circleHome()
 	if g.answered || g.signs() {
@@ -43,20 +41,21 @@ func (g *Game) drawSignature(buf *renderer.CommandBuffer,
 
 // drawSigns writes a signature of n signs from x: sharps over
 // nought, flats under; bass is the F clef.
-func (g *Game) drawSigns(buf *renderer.CommandBuffer, x, staffY float32,
+func (g *Game) drawSigns(buf *notation.CommandBuffer, x, staffY float32,
 	n int, bass bool, ink rl.Color) {
 	name, at := "accidentalSharp", gamut.SharpPos
 	if n < 0 {
 		n, name, at = -n, "accidentalFlat", gamut.FlatPos
 	}
-	step := g.Engraver.GlyphWidth(name) + units.StaffSpacesToPixels(0.2)
+	step := g.Engraver.GlyphWidth(name) +
+		notation.StaffSpacesToPixels(0.2)
 	for i := 0; i < n; i++ {
 		pos := at[i]
 		if bass {
 			pos -= 2 // the F clef: every sign a line lower
 		}
 		g.Engraver.Glyph(buf, name, x+float32(i)*step,
-			engraver.PosY(staffY, pos), ink)
+			notation.PosY(staffY, pos), ink)
 	}
 }
 

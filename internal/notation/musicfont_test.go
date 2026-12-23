@@ -1,4 +1,4 @@
-package musicfont
+package notation
 
 import (
 	"testing"

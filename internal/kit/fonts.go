@@ -182,7 +182,7 @@ func (g *Kit) GehorSpace(size float32) float32 {
 
 // Leland's G clef, in staff spaces from its G line: 4.392 above and 2.632
 // below; a font em is four spaces, and raylib's size is the line height,
-// 4.024 em (see settings)
+// 4.024 em (see measures.go in notation)
 const ClefAbove, ClefBelow = 4.392, 2.632
 
 // GehorAbove is how far the name reaches above its baseline: the clef's top.

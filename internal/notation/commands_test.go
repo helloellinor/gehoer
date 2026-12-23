@@ -1,4 +1,4 @@
-package renderer
+package notation
 
 import (
 	"slices"
@@ -7,21 +7,21 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// recorder is a Renderer that draws nothing: it notes how thick each
+// orderRecorder is a Renderer that draws nothing: it notes how thick each
 // line was and which glyph was asked for, in the order they came.
-type recorder struct {
+type orderRecorder struct {
 	Renderer // the calls these tests do not make
 	lines    []float32
 	glyphs   []rune
 	order    []string
 }
 
-func (r *recorder) DrawLine(_, _ Vector2, thick float32, _ Color) {
+func (r *orderRecorder) DrawLine(_, _ Vector2, thick float32, _ Color) {
 	r.lines = append(r.lines, thick)
 	r.order = append(r.order, "line")
 }
 
-func (r *recorder) DrawGlyph(_ rl.Font, g rune, _ Vector2, _ float32,
+func (r *orderRecorder) DrawGlyph(_ rl.Font, g rune, _ Vector2, _ float32,
 	_ Color) {
 	r.glyphs = append(r.glyphs, g)
 	r.order = append(r.order, "glyph")
@@ -39,7 +39,7 @@ func TestBufferDrawsInOrder(t *testing.T) {
 	b.AddCommand(NewGlyphCommand(rl.Font{}, 'x', Vector2{}, 10,
 		Color{A: 255}))
 	b.AddCommand(line(2))
-	var r recorder
+	var r orderRecorder
 	b.Execute(&r)
 	if want := []string{"line", "glyph", "line"}; !slices.Equal(
 		r.order, want) {
@@ -55,14 +55,14 @@ func TestBufferDrawsInOrder(t *testing.T) {
 func TestClearEmptiesTheBuffer(t *testing.T) {
 	b := NewCommandBuffer()
 	b.AddCommand(line(1))
-	var twice recorder
+	var twice orderRecorder
 	b.Execute(&twice)
 	b.Execute(&twice)
 	if len(twice.lines) != 2 {
 		t.Errorf("drawn %d times, want 2", len(twice.lines))
 	}
 	b.Clear()
-	var after recorder
+	var after orderRecorder
 	b.Execute(&after)
 	if len(after.order) != 0 {
 		t.Errorf("a cleared buffer drew %v", after.order)
