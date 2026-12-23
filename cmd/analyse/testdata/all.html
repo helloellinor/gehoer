@@ -52,6 +52,7 @@ tr + tr td { border-top: 1px solid var(--strek); }
 .dagar { display: flex; align-items: flex-end; gap: 3px; height: 120px; }
 .dagar div { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; position: relative;
              background: linear-gradient(to top, var(--rett) var(--p), color-mix(in oklab, var(--feil) 45%, transparent) var(--p)); }
+.dagar .tom { background: none; align-self: stretch; }
 .par { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
 .par + .par { border-top: 1px solid var(--strek); }
 </style>
@@ -79,12 +80,12 @@ tr + tr td { border-top: 1px solid var(--strek); }
 <div class="rutenett">
 <section>
   <h2>Gjester</h2>
-  <div class="dagar"><div title="<5 days ago> · 2 gjester · 4 opningar" style="height:66%;--p:100%"></div><div title="<1 days ago> · 2 gjester · 4 opningar" style="height:66%;--p:100%"></div><div title="<0 days ago> · 3 gjester · 3 opningar" style="height:100%;--p:100%"></div></div>
+  <div class="dagar"><div title="<5 days ago> · 2 gjester · 4 opningar" style="height:66%;--p:100%"></div><div class="tom" title="tomme dagar: 3" style="flex:3"></div><div title="<1 days ago> · 2 gjester · 4 opningar" style="height:66%;--p:100%"></div><div title="<0 days ago> · 3 gjester · 3 opningar" style="height:100%;--p:100%"></div></div>
   <table style="margin-top:12px"><tr><td>i dag</td><td class="tal">3</td></tr><tr><td>i går</td><td class="tal">2</td></tr><tr><td>opningar</td><td class="tal">11</td></tr></table>
 </section>
 <section>
   <h2>Gjestedagar per eining</h2>
-  <table><tr><td>mobil</td><td class="tal">3</td></tr><tr><td>nettbrett</td><td class="tal">1</td></tr><tr><td>datamaskin</td><td class="tal">2</td></tr></table>
+  <table><tr><td>mobil</td><td class="tal">3</td></tr><tr><td>nettbrett</td><td class="tal">1</td></tr><tr><td>datamaskin</td><td class="tal">2</td></tr><tr><td>anna</td><td class="tal">1</td></tr></table>
   <h3>Opningar frå</h3><table><tr><td>example.org</td><td class="tal">3</td></tr><tr><td>example.com</td><td class="tal">2</td></tr><tr><td>example.edu</td><td class="tal">1</td></tr><tr><td>example.net</td><td class="tal">1</td></tr></table>
 </section>
 </div>
@@ -206,7 +207,7 @@ tr + tr td { border-top: 1px solid var(--strek); }
 <section>
   <h2>Vanskelegast for alle</h2>
   <table>
-  <tr><td>forstørra sekund</td><td class="tal">100%</td><td class="tal dim">5</td></tr><tr><td>forstørra kvart</td><td class="tal">100%</td><td class="tal dim">5</td></tr><tr><td>stor sekst</td><td class="tal">93%</td><td class="tal dim">5</td></tr><tr><td>vesle sekund</td><td class="tal">90%</td><td class="tal dim">5</td></tr><tr><td>stor septim</td><td class="tal">89%</td><td class="tal dim">5</td></tr><tr><td>rein kvart</td><td class="tal">89%</td><td class="tal dim">5</td></tr><tr><td>vesle sekst</td><td class="tal">87%</td><td class="tal dim">5</td></tr><tr><td>tritonus</td><td class="tal">82%</td><td class="tal dim">5</td></tr><tr><td>rein kvint</td><td class="tal">82%</td><td class="tal dim">5</td></tr><tr><td>vesle ters</td><td class="tal">73%</td><td class="tal dim">5</td></tr><tr><td>vesle septim</td><td class="tal">60%</td><td class="tal dim">5</td></tr><tr><td>stor sekund</td><td class="tal">41%</td><td class="tal dim">5</td></tr><tr><td>stor ters</td><td class="tal">20%</td><td class="tal dim">5</td></tr><tr><td>oktav</td><td class="tal">0%</td><td class="tal dim">5</td></tr><tr><td>forminska oktav</td><td class="tal">0%</td><td class="tal dim">5</td></tr>
+  <tr><td>forstørra sekund</td><td class="tal">100%</td><td class="tal dim">5</td></tr><tr><td>forstørra kvart</td><td class="tal">100%</td><td class="tal dim">5</td></tr><tr><td>stor sekst</td><td class="tal">93%</td><td class="tal dim">5</td></tr><tr><td>vesle sekund</td><td class="tal">90%</td><td class="tal dim">5</td></tr><tr><td>stor septim</td><td class="tal">89%</td><td class="tal dim">5</td></tr><tr><td>rein kvart</td><td class="tal">89%</td><td class="tal dim">5</td></tr><tr><td>vesle sekst</td><td class="tal">87%</td><td class="tal dim">5</td></tr><tr><td>rein kvint</td><td class="tal">82%</td><td class="tal dim">5</td></tr><tr><td>tritonus</td><td class="tal">82%</td><td class="tal dim">5</td></tr><tr><td>vesle ters</td><td class="tal">73%</td><td class="tal dim">5</td></tr><tr><td>vesle septim</td><td class="tal">61%</td><td class="tal dim">5</td></tr><tr><td>stor sekund</td><td class="tal">41%</td><td class="tal dim">5</td></tr><tr><td>stor ters</td><td class="tal">20%</td><td class="tal dim">5</td></tr><tr><td>oktav</td><td class="tal">0%</td><td class="tal dim">5</td></tr><tr><td>forminska oktav</td><td class="tal">0%</td><td class="tal dim">5</td></tr>
   </table>
 </section>
 </div>

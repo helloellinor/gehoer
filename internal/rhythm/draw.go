@@ -173,8 +173,14 @@ func (p *Page) drawRhythmStrip(s rl.Rectangle, now float64) {
 
 	// the beat sounding now, and the cursor over the bar's notes
 	sounding := -1
-	if now >= r.origin {
-		sounding = int((now-r.origin)/r.beat) % drill.RhythmBeats
+	switch n := int(math.Floor((now - r.origin) / r.beat)); {
+	case n >= 0:
+		sounding = n % drill.RhythmBeats
+	case r.clicks < 0:
+		// the bar waits some beats yet (nextCleanBeat): the click goes
+		// on towards it
+		sounding = (n%drill.RhythmBeats + drill.RhythmBeats) %
+			drill.RhythmBeats
 	}
 	if r.state != rhythmDone && now >= r.at {
 		at := math.Mod((now-r.at)/r.beat, drill.RhythmBeats)

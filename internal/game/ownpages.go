@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/drill"
+	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -11,7 +12,8 @@ import (
 // their own: thin bridges that open them and tell them what they ask of
 // the game round them. Rhythm's are in rhythm.go.
 
-// pageFrame is what such a page asks of the game (commons.ExerciseFrame).
+// pageFrame is what such a page asks of the game (commons.ExerciseFrame,
+// and the rhythm page's rhythm.Frame).
 // The way back and the keys are menuFrame's, which reaches only what every
 // screen shares; this one reaches the whole game, for an answer to count.
 type pageFrame struct {
@@ -21,6 +23,11 @@ type pageFrame struct {
 
 // Counted makes an answer count towards the day (habit.go).
 func (f pageFrame) Counted(right bool) { f.g.counted(right) }
+
+// Ahead is how long the game has yet to say and show what it has begun.
+func (f pageFrame) Ahead() float64 {
+	return max(f.Voice.Ahead(), f.stage.FlashesOver()-look.Seconds())
+}
 
 // StaffRoom is the room a staff stands in (staffIn).
 func (f pageFrame) StaffRoom(area rl.Rectangle) rl.Rectangle {

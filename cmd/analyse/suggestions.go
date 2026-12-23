@@ -22,37 +22,36 @@ const (
 )
 
 // suggestions is what teaching can build on: what should be practised
-// against each other, and how hard the shapes are. Others can read it
-// as JSON (/framlegg.json).
+// against each other, and how hard the shapes are.
 type suggestions struct {
-	Player    string       `json:"spelar"`
-	Contrasts []pair       `json:"kontrast"` // to practise together
-	Hardest   []difficulty `json:"vanske"`   // intervals, hardest first
-	Weakest   string       `json:"svakaste"` // the weakest style, or ""
-	Tones     []string     `json:"tonar"`    // names that often go wrong
+	Contrasts []pair       // to practise together
+	Hardest   []difficulty // intervals, hardest first
+	Weakest   string       // the weakest style, or ""
+	Tones     []string     // names that often go wrong
 }
 
 // pair is two intervals that are mixed up, whichever was the one heard.
 type pair struct {
-	Low   int    `json:"spurt"` // the smaller one
-	High  int    `json:"svara"`
-	Name  string `json:"namn"`
-	Times int    `json:"gonger"` // both ways together
+	Name  string // of both, the smaller one first
+	Times int    // both ways together
 }
 
 // difficulty is how hard one interval is.
 type difficulty struct {
-	Shape   int     `json:"form"`
-	Name    string  `json:"namn"`
-	Wrong   float64 `json:"feil"`     // percent, with one decimal
-	Players int     `json:"spelarar"` // how many it is judged by
+	Shape   int
+	Name    string
+	Wrong   float64 // percent, not rounded (hardest)
+	Players int     // how many it is judged by
 }
 
+// Percent is Wrong as the page shows it: a whole number, a half rounded
+// upwards, as in share.Percent.
+func (d difficulty) Percent() int { return int(math.Round(d.Wrong)) }
+
 // suggest finds them. Only intervals and tone names are looked at.
-func suggest(player string, intervals *kindStats, tones []*toneStats,
+func suggest(intervals *kindStats, tones []*toneStats,
 	answers map[string][]answer) suggestions {
 	return suggestions{
-		Player:    player,
 		Contrasts: contrasts(intervals.wrong),
 		Hardest:   hardest(answers),
 		Weakest:   weakestStyle(intervals.Shapes),
@@ -69,14 +68,12 @@ func contrasts(wrong map[confusion]int) []pair {
 		high := max(c.heard, c.answered)
 		both[confusion{low, high}] += n
 	}
-	out := []pair{} // an empty list in the JSON, and never null
+	var out []pair
 	for c, n := range both {
 		if n < fewestMixUps {
 			continue
 		}
 		out = append(out, pair{
-			Low:  c.heard,
-			High: c.answered,
 			Name: shapeName(kindInterval, c.heard) + " – " +
 				shapeName(kindInterval, c.answered),
 			Times: n,
@@ -116,13 +113,16 @@ func hardest(answers map[string][]answer) []difficulty {
 			sums[shape].players++
 		}
 	}
-	out := []difficulty{} // an empty list in the JSON, and never null
+	var out []difficulty
 	for shape, s := range sums {
 		average := s.percent / float64(s.players)
 		out = append(out, difficulty{
-			Shape:   shape,
-			Name:    shapeName(kindInterval, shape),
-			Wrong:   math.Round(average*10) / 10,
+			Shape: shape,
+			Name:  shapeName(kindInterval, shape),
+			// the players are added in no fixed order, which can
+			// change the last of the decimals: those are cut, so
+			// that equal ones stay equal and a half is a half
+			Wrong:   math.Round(average*1e6) / 1e6,
 			Players: s.players,
 		})
 	}
@@ -151,7 +151,8 @@ func byInterval(list []answer) map[int]*share {
 }
 
 // weakestStyle is the way of playing the intervals that goes worst, or
-// "" when fewer than two have answers enough to be compared.
+// "" when none does: fewer than two have answers enough to be compared, or
+// the two worst go equally well, by the whole percents the page shows.
 func weakestStyle(intervals []*shapeStats) string {
 	var styles [len(styleNames)]share
 	for _, s := range intervals {
@@ -160,25 +161,26 @@ func weakestStyle(intervals []*shapeStats) string {
 			styles[i].All += s.Styles[i].All
 		}
 	}
-	weakest, compared := -1, 0
+	var compared []int // styles, the weakest first
 	for i, s := range styles {
-		if s.All < fewestStyled {
-			continue
-		}
-		compared++
-		if weakest < 0 || s.Percent() < styles[weakest].Percent() {
-			weakest = i
+		if s.All >= fewestStyled {
+			compared = append(compared, i)
 		}
 	}
-	if compared < 2 {
+	sort.SliceStable(compared, func(i, j int) bool {
+		return styles[compared[i]].Percent() <
+			styles[compared[j]].Percent()
+	})
+	if len(compared) < 2 || styles[compared[0]].Percent() ==
+		styles[compared[1]].Percent() {
 		return ""
 	}
-	return styleNames[weakest]
+	return styleNames[compared[0]]
 }
 
 // weakTones are the tone names that go worst. tones has the worst first.
 func weakTones(tones []*toneStats) []string {
-	out := []string{} // an empty list in the JSON, and never null
+	var out []string
 	for _, t := range tones {
 		if t.All() >= fewestRounds && t.Percent() < goodTone &&
 			len(out) < tonesKept {

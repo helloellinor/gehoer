@@ -46,6 +46,7 @@ func (a *analysis) Period() string {
 // dayShare is one day's answers.
 type dayShare struct {
 	Date  string // by the player's clock, where it is known
+	Gap   int    // days with no answer since the one before
 	Share share
 }
 
@@ -119,12 +120,15 @@ func analyse(player string, l logs) *analysis {
 	for _, lines := range l.unread {
 		out.Unread += lines
 	}
+	before := ""
 	for _, d := range t.days.rows() { // the alphabet is the calendar
-		out.Days = append(out.Days, dayShare{d.Name, d.Share})
+		out.Days = append(out.Days, dayShare{Date: d.Name,
+			Gap: daysBetween(before, d.Name), Share: d.Share})
+		before = d.Name
 	}
 	out.Tones, out.ToneShare = countTones(l.tones)
-	out.Suggestions = suggest(player, t.kinds[kindInterval],
-		out.Tones, l.answers)
+	out.Suggestions = suggest(t.kinds[kindInterval], out.Tones,
+		l.answers)
 	return out
 }
 

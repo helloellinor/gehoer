@@ -10,7 +10,9 @@ import (
 
 // newPage is a rhythm page on an empty shared state, with no frame
 // and no sounds: enough to run and judge a round in a test.
-func newPage() *Page { return &Page{State: &commons.State{}} }
+func newPage() *Page {
+	return &Page{State: &commons.State{}, Frame: &tracer{}}
+}
 
 // A bar is always four beats, never begins with silence, and its
 // strokes are those of its cells.

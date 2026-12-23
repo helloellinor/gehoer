@@ -4,8 +4,8 @@ import "gehoer/internal/drill"
 
 // The game's side of the rhythm exercise, which is a package of its
 // own (internal/rhythm): thin bridges that hand it what is the game's
-// (the tones still to come, the lesson open, the tally). The frame it
-// is drawn in, menuFrame, is the menu pages' too (menupages.go).
+// (the tones still to come, the lesson open, the tally). What it asks of
+// the game round it is pageFrame (ownpages.go).
 
 // startRhythm begins lesson n of program p (p < 0: free practice).
 func (g *Game) startRhythm(p, n int, listen bool) {

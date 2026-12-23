@@ -48,7 +48,16 @@ type tracer struct {
 	taps []rl.Vector2
 
 	was string // the page as last written down
+
+	counted []bool  // the answers counted towards the day
+	cheers  float64 // when what the game says and shows is over
 }
+
+func (tr *tracer) Counted(right bool) {
+	tr.counted = append(tr.counted, right)
+}
+
+func (tr *tracer) Ahead() float64 { return max(0, tr.cheers-tr.now) }
 
 func (tr *tracer) BackPressed() bool { return tr.back }
 
@@ -236,8 +245,9 @@ func (tr *tracer) saved() {
 		len(tr.p.Cards.Cards))
 }
 
-// TestTrace plays the scenes and compares them with the golden file.
-func TestTrace(t *testing.T) {
+// newTracer is a tracer whose clock is the page's, till t is over. No
+// window is asked for.
+func newTracer(t *testing.T) *tracer {
 	t.Setenv("XDG_CONFIG_HOME", "")
 	tr := &tracer{}
 	seconds, button := look.Seconds, control.Click
@@ -247,13 +257,19 @@ func TestTrace(t *testing.T) {
 		}})
 	look.Seconds = func() float64 { return tr.now }
 	control.Click = func() { tr.note("a button goes down") }
-	sound.Heard = tr.heard
-	defer func() {
+	t.Cleanup(func() {
 		look.Seconds, control.Click = seconds, button
 		look.SetDisplay(display)
-		sound.Heard = nil
 		control.BeginFrame(nil)
-	}()
+	})
+	return tr
+}
+
+// TestTrace plays the scenes and compares them with the golden file.
+func TestTrace(t *testing.T) {
+	tr := newTracer(t)
+	sound.Heard = tr.heard
+	defer func() { sound.Heard = nil }()
 	for _, play := range scenes {
 		t.Setenv("HOME", t.TempDir()) // the cards' own file
 		play(tr)
@@ -283,6 +299,89 @@ func TestTrace(t *testing.T) {
 	if len(was) != len(now) {
 		t.Errorf("%s has %d lines, and now there are %d",
 			traceFile, len(was), len(now))
+	}
+}
+
+// The two below play the page too. They stand after TestTrace, and so run
+// after it: the claps are made when first heard, with luck drawn from the
+// source that the trace's bars are drawn from.
+
+// Each rhythm answered counts towards the day once, right or wrong. One
+// heard again, one only listened to and one left unanswered do not.
+func TestCounted(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the cards' own file
+	tr := newTracer(t)
+	check := func(what string, want ...bool) {
+		t.Helper()
+		if !slices.Equal(tr.counted, want) {
+			t.Errorf("%s: counted %v, want %v", what, tr.counted,
+				want)
+		}
+		tr.counted = nil
+	}
+
+	tr.begin("a lesson")
+	tr.stage("halves", drill.StepHear, false)
+	tr.strike(0.02, 0, false)
+	check("a bar in time", true)
+	again, _, _, _ := tr.parts()
+	tr.tap(again)
+	tr.state(rhythmDone)
+	check("heard again")
+	tr.key(rl.KeyEnter)
+	tr.strike(0.02, 1, false)
+	check("a stroke too few", false)
+
+	tr.begin("listening")
+	tr.stage("halves", drill.StepHear, true)
+	tr.state(rhythmDone)
+	tr.key(rl.KeyEnter)
+	check("listened to")
+
+	tr.begin("left unanswered")
+	tr.stage("halves", drill.StepHear, false)
+	tr.state(rhythmWaits)
+	tr.at(tr.now + 5)
+	tr.back = true
+	tr.frame()
+	check("left unanswered")
+
+	tr.begin("a card")
+	c := drill.RhythmCard{Task: drill.TaskEcho, Bars: [2][]int{
+		{drill.CellTa, drill.CellTaka, drill.CellTa, drill.CellTa}}}
+	tr.p.AskCard(drill.RhythmCardID(c), c)
+	tr.strike(0.02, 0, false)
+	check("a card", true)
+	tr.key(rl.KeyEnter) // on to the next: the game counts its board
+	check("the card, left behind")
+}
+
+// What the game says and shows of an answer, as that the day's goal is
+// reached, is over before the next bar begins. The click goes on through
+// it, and the bar begins on one of its beats.
+func TestCheerFirst(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	tr := newTracer(t)
+	tr.begin("the goal is reached")
+	tr.stage("halves", drill.StepRead, false)
+	tr.strike(0.02, 0, false)
+	r := &tr.p.round
+	was := r.origin
+	tr.cheers = tr.now + 2
+	tr.key(rl.KeyEnter)
+	if r.at < tr.cheers || r.at > tr.cheers+r.beat {
+		t.Errorf("the bar begins at %.2f, want the first beat from "+
+			"%.2f", r.at, tr.cheers)
+	}
+	beats := (r.at - was) / r.beat
+	if math.Abs(beats-math.Round(beats)) > 1e-6 {
+		t.Errorf("the bar begins %.3f beats from the first click",
+			beats)
+	}
+	if next := r.origin + float64(r.clicks)*r.beat; next <= tr.now ||
+		next > tr.now+r.beat {
+		t.Errorf("the next click at %.2f, and it is %.2f", next,
+			tr.now)
 	}
 }
 
