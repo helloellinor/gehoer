@@ -50,27 +50,14 @@ func (g *Game) readAnswers() {
 	g.Cards.IntroduceBass(answers)
 }
 
-// masteryOf is what is known of shape as asked now; nil before its
-// first answer.
-func (g *Game) masteryOf(shape int) *drill.Mastery {
-	return g.mastery[drill.MedalKey(g.kind, shape, g.bass())]
-}
-
-// struggledWith reports whether shape, as asked now, is usually got
-// wrong.
-func (g *Game) struggledWith(shape int) bool {
-	m := g.masteryOf(shape)
-	return m != nil && m.Struggled()
-}
-
-// gradeUp is the shape's new grade if a right answer now lifts it; else
-// 0 (drill.Mastery.GradeUp).
-func (g *Game) gradeUp(shape int) int {
-	m := g.masteryOf(shape)
+// masteryOf is what the answers so far tell of a shape, in the bass clef
+// or not: a copy, and empty before the first.
+func (g *core) masteryOf(k drill.Kind, shape int, bass bool) drill.Mastery {
+	m := g.mastery[drill.MedalKey(k, shape, bass)]
 	if m == nil {
-		return 0
+		return drill.Mastery{}
 	}
-	return m.GradeUp()
+	return *m
 }
 
 // medal is the medal shape has, kept in the progress: never lower than

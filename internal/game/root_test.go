@@ -11,6 +11,7 @@ import (
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
+	"gehoer/internal/run"
 )
 
 // Both logs keep the root of an inverted chord, where its lowest tone is
@@ -58,7 +59,7 @@ func TestInvertedChordLogsItsRoot(t *testing.T) {
 		bonusLog := filepath.Join(filepath.Dir(g.Cards.LogPath),
 			"bonus.jsonl")
 		os.Remove(bonusLog)
-		g.bonus = bonus{state: bonusPending, names: []string{"c"}}
+		g.bonus = bonus{Bonus: run.NewBonus([]string{"c"}, 0, 0)}
 		g.sendBonus(0)
 		if data, err = os.ReadFile(bonusLog); err != nil {
 			t.Fatal(err)

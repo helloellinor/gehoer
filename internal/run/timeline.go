@@ -1,6 +1,7 @@
 // Package run is what a run of questions goes by: the tones waiting for
 // their moment (Timeline), the rules of Spel (Blitz) and of Vekeprøve
-// (WeeklyTest), and how an answer grades its card (Grade).
+// (WeeklyTest), the bonus round after a right answer (Bonus), and how an
+// answer grades its card (Grade).
 //
 // It draws nothing, plays nothing and says nothing: it is told of an
 // answer, or of the time, and tells what follows. So its rules can be

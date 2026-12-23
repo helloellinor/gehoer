@@ -1,6 +1,8 @@
 package game
 
 import (
+	"fmt"
+
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
@@ -8,15 +10,23 @@ import (
 	"gehoer/internal/praise"
 	"gehoer/internal/quiz"
 	"gehoer/internal/run"
+	"gehoer/internal/scoreboard"
 )
 
 // setKind says what kind of question is asked from now on, and finds what
 // is so for it (quiz.Traits). It is done once, as a lesson, a card or a
 // run begins; while the question stands, everything only reads g.traits.
-func (g *Game) setKind(a quiz.Asked) {
-	g.kind = a.Kind
-	g.asks = g.kinds.For(a)
-	g.traits = g.asks.Traits()
+func (qn *question) setKind(a quiz.Asked) {
+	qn.kind = a.Kind
+	qn.asks = qn.kinds.For(a)
+	qn.traits = qn.asks.Traits()
+}
+
+// openLesson makes lesson n of program p the one open; p = -1 is none.
+// Every start goes through it, so the question has the program's clef.
+func (g *Game) openLesson(p, n int) {
+	g.program, g.lessonNo = p, n
+	g.programBass = p >= 0 && g.Programs[p].Bass
 }
 
 // setLessonKind sets the kind lesson n of program p asks; p = -1 is free
@@ -37,7 +47,8 @@ func (g *Game) setLessonKind(p, n int) {
 // before is left: its count, its score, its last answer. What is this
 // run's own is set after it.
 func (g *Game) beginRun(m mode, p, n int) {
-	g.mode, g.program, g.lessonNo = m, p, n
+	g.openLesson(p, n)
+	g.mode = m
 	g.tally = tally{}
 	// the answer of a run before is not this one's: laid out with it, a
 	// lesson with fewer choices fell over
@@ -171,7 +182,7 @@ func (g *Game) showShape(choice, root int) {
 	// its name flashes on the stave and is said as it plays, a word to a
 	// tone, as in the comparison after a wrong answer. It is the name on
 	// its button, which follows the key drawn
-	g.nameAsPlayed(g.choiceLabel(choice), g.q.Tones, g.askedAt,
+	g.nameAsPlayed(g.choiceLabel(g.host(), choice), g.q.Tones, g.askedAt,
 		look.Right, false)
 	g.listenAt = look.Seconds() + g.duration(g.q.Tones) +
 		quiz.RingTime + 0.4
@@ -191,11 +202,21 @@ func (g *Game) lastQuestion() bool {
 	return g.lesson.Questions > 0 && g.asked >= g.lesson.Questions
 }
 
-func (g *Game) percent() int {
-	if g.total == 0 {
+// count counts an answer.
+func (t *tally) count(right bool) {
+	t.total++
+	t.results = append(t.results, right)
+	if right {
+		t.right++
+	}
+}
+
+// percent is how many of the answers were right, of a hundred.
+func (t *tally) percent() int {
+	if t.total == 0 {
 		return 0
 	}
-	return g.right * 100 / g.total
+	return t.right * 100 / t.total
 }
 
 func (g *Game) next() {
@@ -231,6 +252,59 @@ func (g *Game) leave() {
 	} else {
 		g.Screen = commons.ScreenProgram
 	}
+}
+
+// reviewing reports whether gjentaking stands on the question's screen.
+func (g *Game) reviewing() bool {
+	return g.Screen == commons.ScreenExercise && g.mode == modeReview
+}
+
+// leaveCircle forgets that the question before lay on the circle of
+// fifths, or was read. Rhythm is no kind of the question screen, so the
+// kind asked last stays, plain, and circle() does not answer for a
+// screen that has gone.
+func (qn *question) leaveCircle() {
+	qn.setKind(quiz.Asked{Kind: qn.kind})
+}
+
+// rhythmCardDone counts a rhythm card answered in gjentaking, and goes on
+// to the next card.
+func (g *Game) rhythmCardDone(right bool) {
+	g.asked++
+	g.count(right)
+	g.nextReview()
+}
+
+// result is the run that has just ended, for the board on screen s.
+func (g *Game) result(s commons.Screen) scoreboard.Result {
+	r := scoreboard.Result{
+		Run:       g.juice.Run,
+		XPStart:   g.juice.xpStart,
+		Right:     g.right,
+		Total:     g.total,
+		Percent:   g.percent(),
+		Answers:   g.results,
+		Questions: g.sessionSize(),
+		BestCombo: g.juice.bestCombo,
+		HasNext:   g.hasNextLesson(),
+	}
+	if s == commons.ScreenResult {
+		r.Heading = fmt.Sprintf("%s %d: %s",
+			g.Programs[g.program].Title, g.lessonNo+1,
+			g.lesson.Title)
+	}
+	if t := &g.weeklyTest; t.Done {
+		r.Test = &scoreboard.Test{Asked: t.Shapes, Chosen: t.Chosen,
+			Last: t.Last, HadLast: t.HadLast}
+	}
+	if s == commons.ScreenGameOver {
+		r.Game = scoreboard.Game{Level: g.blitz.Level + 1,
+			Right: g.blitz.Rights, Fresh: g.blitz.Fresh}
+		if best := g.Progress.BestLevel; best > 0 {
+			r.Game.Collected = run.BlitzChoices(best - 1)
+		}
+	}
+	return r
 }
 
 func (g *Game) hasNextLesson() bool {
