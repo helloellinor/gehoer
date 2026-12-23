@@ -7,18 +7,20 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// A small layer over material's cushions. A page states its intent
-// (neutral, right, wrong, ...) and the styling — cushion or flat,
-// colour, hover, press — is chosen here, once, not re-derived from
-// colour constants at every call site.
+// How a button looks. A page says what the button is now, its Mood, and
+// the colours, the hover and the press are chosen here, once for all
+// pages. The cushion itself is material's.
 
-// Standard control sizes, so every page's buttons are one size.
-// ControlH is a dock control (Spel om att, Neste); OptionH is an
-// answer or option in a panel. They match the exercise screen.
+// The heights of buttons, the same on every page: ControlH in a dock
+// (Spel om att, Neste), OptionH for an answer in a panel.
 const (
 	ControlH = 100
 	OptionH  = ControlH / look.Fourth // a fourth under: 74.9
 )
+
+// Back is the label of the way back. The text font has no such sign, so
+// it is drawn (drawBack).
+const Back = "‹"
 
 // PanelRound is a panel's corner, a fifth over the pad: 35.96.
 const PanelRound = look.Pad * look.Fifth
@@ -33,21 +35,20 @@ type Writer interface {
 	Hint(s string, x, y, size float32, c rl.Color)
 }
 
-// Mood is the stance a pressable takes right now; it picks the styling.
-// Like a verb's grammatical mood, it is a small, closed set of stances.
+// Mood is what a button is just now. It picks the colours (Pressable).
 type Mood int
 
 const (
-	Neutral    Mood = iota // the normal, resting control
-	Primary                // the confirming control (e.g. Neste)
-	Indicative             // pointed out, stating a fact: the star yellow
-	Right                  // the correct answer, revealed
-	Wrong                  // a wrong answer, revealed
-	Disabled               // not pressable now
+	Neutral    Mood = iota // a button like any other
+	Primary                // the one that leads on (Neste)
+	Indicative             // pointed out: the star's yellow
+	Right                  // the right answer, shown
+	Wrong                  // a wrong answer, shown
+	Disabled               // cannot be pressed now
 )
 
-// Pressable draws a control in its mood: always a cushion, with the
-// right colour, hover and press. Pair it with Pressed(b) for the tap.
+// Pressable draws b in its mood, always as a cushion. It only draws:
+// Pressed(b) tells whether it was pressed.
 func Pressable(w Writer, b Button, m Mood) {
 	b.OnPanel = true // a pressable is a cushion, never flat on paper
 	if b.Corners == (look.Corners{}) {
@@ -122,39 +123,56 @@ func Draw(w Writer, b Button, fill, ink rl.Color, active bool) {
 			b.Rect.Y += material.Sink
 		}
 	}
-	r := b.Rect
-	if b.Label == "‹" {
+	if b.Label == Back {
 		drawBack(w, b, ink)
 		return
 	}
-	size := float32(24)
-	if r.Height < 40 {
-		size = 18
+	r, size := b.Rect, labelSize(w, b)
+	top := r.Y + (r.Height-size*look.TextScale())/2
+	w.Label(b.Label, r.X+r.Width/2, top, size, ink)
+	drawKey(w, b, ink)
+}
+
+// labelSize is the size of b's label: b's own or the usual one, and
+// smaller if the label is too wide for the button.
+func labelSize(w Writer, b Button) float32 {
+	const usual, onLow, smallest = 24, 18, 12
+	const margin = 20 // both sides together
+	size := float32(usual)
+	if b.Rect.Height < 40 {
+		size = onLow
 	}
 	if b.Size > 0 {
 		size = b.Size
 	}
-	// smaller until it fits the button
-	for size > 12 && w.LabelWidth(b.Label, size) > r.Width-20 {
+	for size > smallest &&
+		w.LabelWidth(b.Label, size) > b.Rect.Width-margin {
 		size--
 	}
-	top := r.Y + (r.Height-size*look.TextScale())/2
-	w.Label(b.Label, r.X+r.Width/2, top, size, ink)
-	if b.Key != "" && !look.Touch {
-		keyInk := look.Muted
-		if ink == rl.White || ink == look.White || ink == look.OnInk ||
-			ink == look.OnStar {
-			keyInk = ink
-			keyInk.A = 190
-		}
-		switch b.Key {
-		case "return":
-			drawReturnKey(r.X+11, r.Y+8, 13, keyInk)
-		case "mellomrom":
-			drawSpaceKey(r.X+11, r.Y+8, 13, keyInk)
-		default:
-			w.Hint(b.Key, r.X+10, r.Y+7, 14, keyInk)
-		}
+	return size
+}
+
+// drawKey draws the key that presses b in its upper left corner, where
+// there is a keyboard: muted, or on a coloured button the label's own
+// ink, a little fainter.
+func drawKey(w Writer, b Button, ink rl.Color) {
+	if b.Key == "" || look.Touch {
+		return
+	}
+	keyInk := look.Muted
+	if ink == rl.White || ink == look.White || ink == look.OnInk ||
+		ink == look.OnStar {
+		keyInk = ink
+		keyInk.A = 190
+	}
+	r := b.Rect
+	switch b.Key {
+	case "return":
+		drawReturnKey(r.X+11, r.Y+8, 13, keyInk)
+	case "mellomrom":
+		drawSpaceKey(r.X+11, r.Y+8, 13, keyInk)
+	default:
+		w.Hint(b.Key, r.X+10, r.Y+7, 14, keyInk)
 	}
 }
 
