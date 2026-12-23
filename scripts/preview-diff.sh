@@ -4,9 +4,15 @@
 # stands, committed or not, and compares them.
 #
 #	scripts/preview-diff.sh <base>      for example origin/main
+#	scripts/preview-diff.sh <base> <head>
 #
-# All three layouts are drawn, light and dark. Exit 0: every picture is
-# the same, to the pixel. Exit 1: some differ, and each of those lies in
+# With <head>, that commit is drawn in place of the code here. GitHub
+# runs this too, where no display is needed (.github/workflows/
+# pictures.yml).
+#
+# All three layouts are drawn, light and dark; PREVIEW_LAYOUTS=mac, or
+# "lying upright", draws only those. Exit 0: every picture is the same,
+# to the pixel. Exit 1: some differ, and each of those lies in
 # build/preview-diff/side-by-side, <base> to the left. Any other exit:
 # the comparison was not made.
 #
@@ -15,20 +21,26 @@
 # while this runs. One thing is done at a time, and GOFLAGS=-p=2 makes
 # the builds lighter too.
 #
-# <base> is checked out in a worktree of its own, in a new temporary
-# folder. That worktree is the only one removed, also when this is
-# stopped with Ctrl-C.
+# Each commit named is checked out in a worktree of its own, in a new
+# temporary folder. Those worktrees are the only ones removed, also when
+# this is stopped with Ctrl-C.
 set -e
-[ $# = 1 ] || {
-	echo "usage: scripts/preview-diff.sh <base>" >&2
+[ $# = 1 ] || [ $# = 2 ] || {
+	echo "usage: scripts/preview-diff.sh <base> [<head>]" >&2
 	exit 2
 }
 cd "$(dirname "$0")/.."
 ROOT=$PWD
-BASE=$(git rev-parse --verify --quiet "$1^{commit}") || {
-	echo "preview-diff.sh: no commit called $1" >&2
-	exit 2
+LAYOUTS=${PREVIEW_LAYOUTS:-mac lying upright}
+commit() {
+	git rev-parse --verify --quiet "$1^{commit}" || {
+		echo "preview-diff.sh: no commit called $1" >&2
+		exit 2
+	}
 }
+BASE=$(commit "$1")
+HEAD=
+[ $# = 1 ] || HEAD=$(commit "$2")
 # the licensed fonts, or stop
 (. scripts/fetch-fonts.sh) || exit 2
 OUT=$ROOT/build/preview-diff
@@ -36,7 +48,6 @@ rm -rf "$OUT"
 mkdir -p "$OUT"
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/preview-diff.XXXXXX")
-WT=$TMP/base
 CHILD=
 # COMPARED is set once there is an answer. Before that, a command that
 # fails ends this through set -e, often with 1, which would read as
@@ -52,7 +63,9 @@ cleanup() {
 		kill "$CHILD" 2>/dev/null || true
 		wait "$CHILD" 2>/dev/null || true
 	fi
-	[ ! -e "$WT" ] || git worktree remove --force "$WT" || true
+	for wt in "$TMP/base" "$TMP/head"; do
+		[ ! -e "$wt" ] || git worktree remove --force "$wt" || true
+	done
 	rm -rf "$TMP"
 	exit $status
 }
@@ -77,29 +90,45 @@ if command -v caffeinate >/dev/null; then
 	caffeinate -d -w $$ &
 fi
 
-run git worktree add --quiet --detach "$WT" "$BASE"
-# what git does not bring: the submodules, at the commits <base> has;
-# and the files git ignores, the licensed fonts and the baked pictures,
-# so both sides are drawn with the same ones
-run sh scripts/submodules-at.sh "$BASE" "$WT" || exit 2
 git ls-files -z --others --ignored --exclude-standard assets \
 	> "$TMP/ignored"
 tar -cf "$TMP/ignored.tar" --null -T "$TMP/ignored"
-tar -xf "$TMP/ignored.tar" -C "$WT"
+
+# place <commit> <folder>: its files, and what git does not bring: the
+# submodules, at the commits it has; and the files git ignores, the
+# licensed fonts and the baked pictures, so both sides are drawn with the
+# same ones
+place() {
+	run git worktree add --quiet --detach "$2" "$1"
+	run sh scripts/submodules-at.sh "$1" "$2" || exit 2
+	tar -xf "$TMP/ignored.tar" -C "$2"
+}
+place "$BASE" "$TMP/base"
+AFTER=$ROOT
+if [ -n "$HEAD" ]; then
+	AFTER=$TMP/head
+	place "$HEAD" "$AFTER"
+fi
 
 # shoot <before|after>: every picture of the code in the folder this is
 # run in, by programs built from it
 shoot() {
 	echo "$1: building"
-	run go build -buildvcs=false -o "$TMP/$1-mac" ./cmd/preview
-	run go build -buildvcs=false -tags touch -o "$TMP/$1-touch" \
-		./cmd/preview
+	case $LAYOUTS in *mac*)
+		run go build -buildvcs=false -o "$TMP/$1-mac" ./cmd/preview
+		;;
+	esac
+	case $LAYOUTS in *lying* | *upright*)
+		run go build -buildvcs=false -tags touch \
+			-o "$TMP/$1-touch" ./cmd/preview
+		;;
+	esac
 	for theme in light dark; do
 		dark=
 		[ $theme = light ] || dark=1
 		# made here: an older cmd/preview does not make it
 		mkdir -p "$OUT/$1/$theme"
-		for layout in mac lying upright; do
+		for layout in $LAYOUTS; do
 			echo "$1: $theme, $layout"
 			bin=$TMP/$1-touch
 			[ $layout != mac ] || bin=$TMP/$1-mac
@@ -112,10 +141,11 @@ shoot() {
 		done
 	done
 }
-cd "$WT"
+cd "$TMP/base"
 shoot before
-cd "$ROOT"
+cd "$AFTER"
 shoot after
+cd "$ROOT"
 
 run go build -buildvcs=false -o "$TMP/compare" ./cmd/previewcompare
 differ=0
