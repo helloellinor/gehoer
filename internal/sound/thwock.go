@@ -1,9 +1,6 @@
 package sound
 
-import (
-	"math"
-	"math/rand"
-)
+import "math"
 
 // Thwock: the sound of a button going down, every button in the app
 // (not the piano's keys, which sound their tones). A tactile key of a
@@ -37,7 +34,7 @@ func keyClick(out []float64, at int, fc, q, decay, g float64) {
 	y1, y2 := 0.0, 0.0
 	for i := at; i < len(out); i++ {
 		t := float64(i-at) / clickRate
-		x := (rand.Float64()*2 - 1) * math.Exp(-t*decay)
+		x := (random()*2 - 1) * math.Exp(-t*decay)
 		y := x + a1*y1 + a2*y2
 		y2, y1 = y1, y
 		out[i] += g * y

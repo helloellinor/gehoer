@@ -13,6 +13,11 @@ import (
 
 const clickRate = 44100
 
+// random gives the noise in the sounds, a number from 0 up to 1: new every
+// time, so no two are quite alike. The tests put a fixed row of numbers in
+// its place, to know the sounds sample by sample.
+var random = rand.Float64
+
 // clickDry is the click of a wrong answer as it was first made, kept as it
 // is (archived also as assets/arkiv/klikk-turr.wav): short and dry, a knock
 // with a little noise on it, 60 ms.
@@ -23,7 +28,7 @@ func clickDry() []float64 {
 	for i := range out {
 		t := float64(i) / clickRate
 		knock := math.Sin(2*math.Pi*170*t) * math.Exp(-t*70)
-		noise := (rand.Float64()*2 - 1) * math.Exp(-t*260)
+		noise := (random()*2 - 1) * math.Exp(-t*260)
 		out[i] = 0.55*knock + 0.35*noise
 	}
 	return out
@@ -100,7 +105,7 @@ func popSamples() []float64 {
 		pop := math.Sin(phase) * attack * math.Exp(-t*32)
 		// the rustle: noise from about 1.1 kHz up, softened at the
 		// top, starting a breath after the pop
-		w := rand.Float64()*2 - 1
+		w := random()*2 - 1
 		hp = 0.86 * (hp + w - prev)
 		prev = w
 		lp += 0.6 * (hp - lp)
