@@ -28,6 +28,7 @@ var keySigMax = [...]int{1, 3, 5, 6}
 
 // keySigQuestion is the question on the screen.
 type keySigQuestion struct {
+	asked      bool // a key has been asked; before that, place is no key
 	place      int  // the key's place on the circle: 0 is C
 	minor      bool // the minor key of that place is asked
 	toSign     bool // the name is shown, the signs are asked
@@ -52,14 +53,17 @@ func (g *Game) keySigIn(p int) bool {
 }
 
 // newKeySigQuestion draws a key of the lesson, turning the question round.
+// No key comes twice in a row; the first may be any of them.
 func (g *Game) newKeySigQuestion() {
 	q := &g.keySig
 	var places []int
 	for p := range 12 {
-		if g.keySigIn(p) && p != q.place {
+		again := q.asked && p == q.place
+		if g.keySigIn(p) && !again {
 			places = append(places, p)
 		}
 	}
+	q.asked = true
 	q.place = places[rand.Intn(len(places))]
 	q.minor = rand.Intn(2) == 0
 	q.toSign = !q.toSign
