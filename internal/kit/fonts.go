@@ -2,6 +2,7 @@ package kit
 
 import (
 	"fmt"
+	"gehoer/internal/bake"
 	"gehoer/internal/files"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -410,7 +411,7 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		// in the name's satin metal, as round bars (Sak 151)
 		px := material.MetalPixels(cover, W, H, float64(depth*k), smooth,
 			material.HomeMetal)
-		tex := look.PixelTexture(W, H, px)
+		tex := bake.PixelTexture(W, H, px)
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
 		if len(puffedCache) > 16 {
 			for k, old := range puffedCache {

@@ -19,3 +19,13 @@ func TestBakeNameAsBefore(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+// The metal's mark stands last in every baked picture's name. It changes
+// when the metal does, and then the pictures must be baked again: until
+// they are, the game works every one of them out.
+func TestMetalMark(t *testing.T) {
+	want := "candy-1-m72g.14.35"
+	if got := MarkMetal("candy-1"); got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}

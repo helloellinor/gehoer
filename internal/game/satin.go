@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 
+	"gehoer/internal/bake"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -29,11 +30,11 @@ func (g *core) embossFont(kind material.FaceKind) rl.Font {
 		place.Nums(int64(rec.X), int64(rec.Y),
 			int64(rec.Width), int64(rec.Height))
 	}
-	name := fmt.Sprintf("digits-%s-%x", material.FaceMetals[kind],
-		uint64(place))
+	name := material.MarkMetal(fmt.Sprintf("digits-%s-%x",
+		material.FaceMetals[kind], uint64(place)))
 	// the glyphs' shapes are read here, on the main thread: raylib may
 	// be called from nowhere else; the metal is worked out on a thread
-	// of its own (bakedLater, Sak 204)
+	// of its own (bake.Later, Sak 204)
 	type glyph struct {
 		x, y, w, h int
 		alpha      []float64
@@ -55,7 +56,7 @@ func (g *core) embossFont(kind material.FaceKind) rl.Font {
 		glyphs = append(glyphs,
 			glyph{int(rec.X), int(rec.Y), w, h, alpha})
 	}
-	atlas := look.BakedLater(name, W, H, func() []color.RGBA {
+	atlas := bake.Later(name, W, H, func() []color.RGBA {
 		atlas := look.BlankPixels(W, H, rl.Blank)
 		for _, gl := range glyphs {
 			px := material.Plate(material.FaceMetals[kind], gl.w, gl.h, 5,
@@ -74,7 +75,7 @@ func (g *core) embossFont(kind material.FaceKind) rl.Font {
 	if atlas == nil {
 		return g.DigitFont // not struck yet: the plain digits meanwhile
 	}
-	f.Texture = look.PixelTexture(W, H, atlas)
+	f.Texture = bake.PixelTexture(W, H, atlas)
 	rl.GenTextureMipmaps(&f.Texture)
 	rl.SetTextureFilter(f.Texture, rl.FilterTrilinear)
 	rl.SetTextureWrap(f.Texture, rl.WrapClamp)

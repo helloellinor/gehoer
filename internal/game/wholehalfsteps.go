@@ -10,7 +10,6 @@ import (
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/renderer"
 	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -208,7 +207,7 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 			halves = append(halves, p)
 		}
 	}
-	gold := func(l int) renderer.Color {
+	gold := func(l int) rl.Color {
 		for _, p := range halves { // a line a half step touches
 			if g.step.shown && (2*l == p || 2*l == p+1) {
 				return look.NoteStar

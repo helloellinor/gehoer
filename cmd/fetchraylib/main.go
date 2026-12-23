@@ -1,10 +1,10 @@
 // fetchraylib makes raylib ready for the browser build
 // (build-wasm.sh): the source of raylib 5.5 in build/raylib-5.5,
-// fetched from GitHub when it is not there, with the two lines the game
-// needs otherwise than raylib has them. So a fresh clone builds: nothing
-// mended by hand lives outside the repository.
+// fetched from GitHub when it is not there, with the three places the
+// game needs otherwise than raylib has them. So a fresh clone builds:
+// nothing mended by hand lives outside the repository.
 //
-// The two changes (each is left alone when it is already made):
+// The three changes (each is left alone when it is already made):
 //
 //  1. platforms/rcore_web.c: the canvas in the screen's own pixels, as
 //     the page lays it out, not in the page's points: sharp on a Retina
@@ -12,6 +12,14 @@
 //  2. external/miniaudio.h (0.11.21): with the sound on a thread of its
 //     own (AudioWorklet) the page was never handed its device, and the
 //     sound stopped at the first tap. Fixed upstream in 0.11.22.
+//  3. external/miniaudio.h: what the sound asks of the browser is a C
+//     struct, and miniaudio fills in the fields it knows. Emscripten has
+//     since given it one more, renderSizeHint, and that one held what
+//     lay on the stack before. Which number that is hangs on how the
+//     whole game was compiled. It happened to be 0, the browser's own
+//     choice, till some code was moved and it became 539120: Chrome
+//     refuses that, and the game never started. Now the struct is
+//     emptied first, so it is always 0.
 //
 // Run from the project folder: go run ./cmd/fetchraylib
 package main
@@ -33,7 +41,7 @@ const (
 	dir = "build/raylib-5.5"
 	// the sha256 of the archive at source, as fetched 2026-12-19:
 	// unpacked, it is the build/raylib-5.5 the live release was built
-	// from, file for file, save the two changes. A tag moved or an
+	// from, file for file, save the changes. A tag moved or an
 	// archive made anew by GitHub stops the build here; see what
 	// changed before this is changed.
 	sourceSHA256 = "aea98ecf5bc5c5e0b789a76de0083a21" +
@@ -70,6 +78,16 @@ var changes = []change{{
                 pDevice:  $1 /* gehoer: was missing (fixed in miniaudio 0.11.22) */
             });
         }, pDevice->webaudio.audioContext, pDevice);`,
+	objects: []string{"raudio.o"},
+}, {
+	file: "src/external/miniaudio.h",
+	from: `
+        EmscriptenWebAudioCreateAttributes audioContextAttributes;
+`,
+	to: `
+        /* gehoer: emptied, for it has a field not filled in below */
+        EmscriptenWebAudioCreateAttributes audioContextAttributes = {0};
+`,
 	objects: []string{"raudio.o"},
 }}
 

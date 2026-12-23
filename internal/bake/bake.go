@@ -1,8 +1,60 @@
-package look
+// Package bake keeps pictures that are slow to work out, so the player
+// does not wait for them.
+//
+// The word is Old English bacan. A loaf is baked once, in the morning,
+// and eaten all day. A baked picture is made the same way: once, on the
+// computer that builds the game, and then only read.
+//
+// # Why the game needs them
+//
+// The game's metal, its candy and the shade of its buttons are worked
+// out point by point, as light falling on a rounded shape. A computer
+// does one in a moment. A browser on a phone needs half a second to a
+// second for each, and the game stood still for it the first time a
+// combo came (Sak 135).
+//
+// # Who bakes, and when
+//
+// scripts/bake-assets.sh does, before the game is packed. It draws every
+// screen with GEHOER_BAKE set to a folder. Each picture asked for is then
+// worked out, whatever is baked already, and written to that folder as a
+// PNG. The script gathers them in assets/baked, which is packed with the
+// game. They are not in git: whoever changes what a picture looks like
+// bakes again.
+//
+// A file is named
+//
+//	<name>-<w>x<h>@<x>,<y>,<bw>,<bh>.png
+//
+// The name and the size are what the picture is found by. After the @
+// comes the part of the picture the file holds: all of it that is not
+// clear.
+//
+// # When one is missing
+//
+// Nothing breaks: the game works the picture out itself, and the player
+// may see it come late. Later gives nil until the picture is done, and
+// the caller draws without it meanwhile. Where there are threads the
+// work is done on one of them. In the browser there is one Go thread, so
+// RunLater does it between two frames, and a phone stands still while it
+// does. Nor does anything complain, so bake-assets.sh ends by drawing
+// an upright phone's screens once more, and counts the pictures that
+// still had to be worked out (WorkedOut).
+//
+// # What the caller must see to
+//
+// The name must tell everything the picture hangs on: its shape, its
+// colour, the measures of its metal. bake sees only the name and the
+// size. If something that changes the picture is left out of the name,
+// the old picture is shown. If a name changes and the picture does not,
+// every file by the old name is lost to the game until the next bake.
+//
+// bake does not know what the pictures are of. The packages that draw
+// them do, material most of all, and they hand it a function that works
+// the picture out.
+package bake
 
 import (
-	"gehoer/internal/threads"
-
 	"bytes"
 	"fmt"
 	"image"
@@ -16,28 +68,20 @@ import (
 	"time"
 
 	"gehoer/internal/files"
+	"gehoer/internal/look"
+	"gehoer/internal/threads"
 )
-
-// Baked pictures. The game's metal is worked out point by point (pute):
-// a moment's work for a computer, but half a second to a second for each
-// picture in a browser on a phone, where it stopped the game the first
-// time a combo came (Sak 135). So the build works them out and keeps
-// them as PNGs in assets/baked (bake-assets.sh), and the game reads a
-// picture from there when it is there, and works it out when it is not.
-//
-// A file is named <name>-<w>x<h>@<x>,<y>,<bw>,<bh>.png: the picture's
-// name and size, and the part of it the file holds, which is all of it
-// that is not clear.
 
 const bakedDir = "assets/baked"
 
-// BakeMark names the metal's measures now, in every baked picture's
-// name, so a change of metal makes the old files stale. The game sets
-// it (satin.go).
-var BakeMark = func() string { return "" }
+// bakeDir is the folder to bake into (GEHOER_BAKE): with one, every
+// picture is worked out, and written there. Empty in the game.
+func bakeDir() string { return os.Getenv("GEHOER_BAKE") }
 
-// GEHOER_BAKE=<folder>: every picture is worked out, and written there
-var bakeDir = os.Getenv("GEHOER_BAKE")
+// keyOf is what a picture is found by: its name and its size.
+func keyOf(name string, w, h int) string {
+	return fmt.Sprintf("%s-%dx%d", name, w, h)
+}
 
 // bakedFile is a baked picture's file and the part of the picture it holds.
 type bakedFile struct {
@@ -74,13 +118,12 @@ func readBakedList() {
 	}
 }
 
-// Baked is the picture named name, w × h: read from the baked ones, or
-// worked out by lag; name tells everything lag's picture hangs on.
-func Baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
-	// the metal's measures are part of the name: a picture baked
-	// with others is not this one (Sak 163)
-	key := fmt.Sprintf("%s-%s-%dx%d", name, BakeMark(), w, h)
-	if bakeDir != "" {
+// Picture is the picture named name, w × h: read from the baked ones, or
+// worked out by build; name tells everything build's picture hangs on.
+func Picture(name string, w, h int,
+	build func() []color.RGBA) []color.RGBA {
+	key := keyOf(name, w, h)
+	if bakeDir() != "" {
 		px := build()
 		writeBaked(key, w, h, px)
 		return px
@@ -99,24 +142,25 @@ func Baked(name string, w, h int, build func() []color.RGBA) []color.RGBA {
 	}
 	ms := time.Since(t0).Milliseconds()
 	if how == "computed" {
-		if TinyWeb { // for measuring: the page sends the line back
+		if look.TinyWeb { // for measuring: the page sends the line back
 			println("computed:", key, ms, "ms")
 		}
-		Computed = append(Computed, fmt.Sprintf("%s %d ms", key, ms))
+		workedOut = append(workedOut, fmt.Sprintf("%s %d ms", key, ms))
 	}
 	return px
 }
 
-// Computed are the pictures worked out while the game ran, each with the
-// time it took: every one is a wait the first time it is shown.
-var Computed []string
+var workedOut []string // by Picture, each with the time it took
 
-// WorkedOut is computed, for a tool that looks for such waits (cmd/preview).
-func WorkedOut() []string { return Computed }
+// WorkedOut are the pictures Picture found no baked file for, each with
+// the time it took: every one is a wait the first time it is shown.
+// cmd/preview looks for such waits. It sets WaitForPictures, so Later
+// asks Picture; in the game Later works a picture out itself, and it is
+// not counted here.
+func WorkedOut() []string { return workedOut }
 
-// bakedLog tells of each picture whether it was baked or worked out, and
 // later holds the pictures worked out on a thread of their own, by
-// their key, and laterMu guards it (bakedLater).
+// their key, and laterMu guards it (Later).
 var (
 	later   = map[string]*laterPicture{}
 	laterMu sync.Mutex
@@ -127,23 +171,23 @@ type laterPicture struct {
 	done bool
 }
 
-// WaitForPictures makes BakedLater work a picture out at once and hold
+// WaitForPictures makes Later work a picture out at once and hold
 // the frame till it is done. The game never sets it; cmd/preview does:
 // how far a thread has come when a frame is drawn hangs on how busy the
 // machine is, and with it whether the buttons have their shade.
 var WaitForPictures = false
 
-// BakedLater is baked without ever holding the game up (Sak 204): a
+// Later is Picture without ever holding the drawing up (Sak 204): a
 // baked file is read at once, but a picture to be worked out is
 // worked out on a thread of its own, and nil is given till it is
 // done; the caller draws without it meanwhile, and asks again. Where
 // there is one thread only it waits in laterQueue, for RunLater.
 // build must not call raylib: only the main thread may.
-func BakedLater(name string, w, h int,
+func Later(name string, w, h int,
 	build func() []color.RGBA) []color.RGBA {
-	key := fmt.Sprintf("%s-%s-%dx%d", name, BakeMark(), w, h)
-	if WaitForPictures || bakeDir != "" {
-		return Baked(name, w, h, build) // at once
+	key := keyOf(name, w, h)
+	if WaitForPictures || bakeDir() != "" {
+		return Picture(name, w, h, build) // at once
 	}
 	if bakedList == nil {
 		readBakedList()
@@ -180,7 +224,7 @@ func BakedLater(name string, w, h int,
 
 // laterQueue are the pictures waiting to be worked out where there is
 // one thread only (the browser built with TinyGo): made between two
-// frames (runLater), never in the middle of the drawing, where one
+// frames (RunLater), never in the middle of the drawing, where one
 // stopped the game right when it was first shown.
 var laterQueue []laterJob
 
@@ -189,7 +233,7 @@ type laterJob struct {
 	work func()
 }
 
-// laterBudget is how long runLater may go on making pictures before a
+// laterBudget is how long RunLater may go on making pictures before a
 // frame: one is always made, more only while there is time.
 const laterBudget = 6 * time.Millisecond
 
@@ -203,7 +247,7 @@ func RunLater() {
 		laterQueue = laterQueue[1:]
 		t := time.Now()
 		j.work()
-		if TinyWeb { // for measuring: the page sends the line back
+		if look.TinyWeb { // for measuring: the page sends the line back
 			println("made:", j.key,
 				time.Since(t).Milliseconds(), "ms")
 		}
@@ -275,7 +319,7 @@ func writeBaked(key string, w, h int, px []color.RGBA) {
 		return
 	}
 	name := fmt.Sprintf("%s@%d,%d,%d,%d.png", key, x0, y0, x1-x0, y1-y0)
-	file := filepath.Join(bakeDir, name)
+	file := filepath.Join(bakeDir(), name)
 	if err := os.WriteFile(file, buf.Bytes(), 0o644); err != nil {
 		// the bake goes on; the picture missing is told
 		fmt.Fprintln(os.Stderr, "GEHOER_BAKE:", err)

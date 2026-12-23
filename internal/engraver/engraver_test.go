@@ -16,7 +16,7 @@ import (
 // downwards on the screen: a higher note has a smaller y.
 const bottom = 100
 
-var black = renderer.Color{A: 255}
+var black = rl.Color{A: 255}
 
 // drawnLine is a line as the engraver asked for it.
 type drawnLine struct {
@@ -273,8 +273,8 @@ func TestClefLines(t *testing.T) {
 // A staff is five lines, a space apart. StaffLines counts them from
 // below, so a colour lands on the line that was meant.
 func TestStaffLines(t *testing.T) {
-	numbered := func(line int) renderer.Color {
-		return renderer.Color{R: uint8(line), A: 255}
+	numbered := func(line int) rl.Color {
+		return rl.Color{R: uint8(line), A: 255}
 	}
 	lines := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
 		e.StaffLines(b, 10, bottom, 300, numbered)
