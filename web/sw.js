@@ -2,15 +2,15 @@
 // recordings are fetched once and then read from the browser's own store,
 // with no trip to the server, until a new build is out.
 //
-// VERSION is the build's fingerprint (bake-assets.sh writes it here and into
-// index.html). The page itself is always fetched from the net first: when
+// VERSION is the build's fingerprint (package-web.sh writes it here, and
+// into index.html by way of cmd/webpage). The page itself is always fetched from the net first: when
 // its fingerprint is not this one, a newer game is out, and until the new
 // worker takes over every file comes straight from the net, so an old file
 // is never mixed into a new game. Without net the page comes from the store
 // too, and the game plays as it was.
 
 const VERSION = "__VERSION__";
-// every file of the build (bake-assets.sh writes the list here)
+// every file of the build (package-web.sh writes the list here)
 const FILES = __FILES__;
 const HOME = new URL("./", self.location).pathname;
 // the test version (…/gehoer/prøv/, publish-test.sh) keeps its files
