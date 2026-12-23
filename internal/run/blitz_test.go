@@ -1,4 +1,4 @@
-package game
+package run
 
 import (
 	"testing"
@@ -9,10 +9,10 @@ import (
 
 // The ladder starts with two intervals and ends with all twelve.
 func TestBlitzLadder(t *testing.T) {
-	if n := len(blitzChoices(0)); n != 2 {
+	if n := len(BlitzChoices(0)); n != 2 {
 		t.Fatalf("level 1 has %d intervals, want 2", n)
 	}
-	last := blitzChoices(len(blitzLadder) - 1)
+	last := BlitzChoices(len(BlitzLadder) - 1)
 	if len(last) != 12 {
 		t.Fatalf("last step has %d intervals, want 12", len(last))
 	}
@@ -29,7 +29,7 @@ func TestBlitzRoots(t *testing.T) {
 	drill.BuildShapes()
 	for i, sh := range drill.Shapes[drill.KindInterval] {
 		for _, shift := range []int{0, gamut.BassShift} {
-			first, span := blitzRoots(sh, shift)
+			first, span := BlitzRoots(sh, shift)
 			low := gamut.StaffPos(first + shift)
 			high := gamut.StaffPos(first + span - 1 +
 				sh.Steps[0] + shift)
@@ -47,8 +47,8 @@ func TestBlitzRoots(t *testing.T) {
 func TestBlitzMix(t *testing.T) {
 	seen := func(level int) (styles [drill.StyleCount]bool, bass bool) {
 		for asked := 0; asked < 300; asked++ {
-			styles[blitzStyle(level, asked)] = true
-			bass = bass || blitzBass(level)
+			styles[BlitzStyle(level, asked)] = true
+			bass = bass || BlitzBass(level)
 		}
 		return
 	}
@@ -65,7 +65,7 @@ func TestBlitzMix(t *testing.T) {
 				level+1, s, bass)
 		}
 	}
-	if s, _ := seen(len(blitzLadder) + 1); !s[drill.StyleTogether] {
+	if s, _ := seen(len(BlitzLadder) + 1); !s[drill.StyleTogether] {
 		t.Error("the last levels have no intervals together")
 	}
 }
@@ -76,16 +76,16 @@ func TestInHeadStart(t *testing.T) {
 	const best = 12 // level 12 reached, from 1
 	full := best - 1 - headStartLevels
 	for level := range full {
-		if !inHeadStart(level, best) {
+		if !InHeadStart(level, best) {
 			t.Errorf("level %d (from 0) should be in the head start",
 				level)
 		}
 	}
-	if inHeadStart(full, best) {
+	if InHeadStart(full, best) {
 		t.Errorf("level %d (from 0) should be played in full", full)
 	}
 	for _, b := range []int{0, 1, headStartLevels + 1} {
-		if inHeadStart(0, b) {
+		if InHeadStart(0, b) {
 			t.Errorf("best %d: level 1 should be played in full", b)
 		}
 	}

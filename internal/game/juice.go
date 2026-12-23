@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -89,7 +90,7 @@ func (g *Game) startRun() {
 	g.stage = effects.Stage{}
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
-	g.weeklyTest = weeklyTest{}
+	g.weeklyTest = run.WeeklyTest{}
 }
 
 // gain adds points, shows them rising from (x, y), keeps the record, and

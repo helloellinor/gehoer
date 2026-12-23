@@ -8,6 +8,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -53,13 +54,13 @@ func weeklyTestTaken() string {
 
 	g.startReview()
 	g.startBlitz() // left half way, for Spel
-	if g.weeklyTest.running {
+	if g.weeklyTest.Running {
 		return "a test left half way goes on in Spel"
 	}
 	g.startReview()
-	if !g.weeklyTest.running || g.reviewTotal != 3 {
+	if !g.weeklyTest.Running || g.reviewTotal != 3 {
 		return fmt.Sprintf("no test in review: on %v, %d",
-			g.weeklyTest.running, g.reviewTotal)
+			g.weeklyTest.Running, g.reviewTotal)
 	}
 	goal := g.Progress.GoalDone
 	for i := 0; i < 3; i++ {
@@ -67,16 +68,16 @@ func weeklyTestTaken() string {
 			return fmt.Sprintf("question %d: %q, %d choices", i,
 				g.lesson.Title, len(g.lesson.Choices))
 		}
-		g.replays = weeklyTestPlays - 2
+		g.replays = run.WeeklyTestPlays - 2
 		if !g.weeklyTestReplay() {
 			return "the second replay refused"
 		}
-		g.replays = weeklyTestPlays - 1
+		g.replays = run.WeeklyTestPlays - 1
 		if g.weeklyTestReplay() {
 			return "a fourth play allowed"
 		}
 		g.next() // Neste does not pass a question over
-		if g.weeklyTest.at != i {
+		if g.weeklyTest.At != i {
 			return "Neste passed a question over"
 		}
 		g.unlockAt = 0
@@ -93,7 +94,7 @@ func weeklyTestTaken() string {
 		}
 	}
 
-	if g.Screen != commons.ScreenReviewDone || !g.weeklyTest.done {
+	if g.Screen != commons.ScreenReviewDone || !g.weeklyTest.Done {
 		return "no board after the last question"
 	}
 	if g.right != 2 || g.total != 3 || len(g.results) != 3 {
@@ -118,7 +119,7 @@ func weeklyTestTaken() string {
 	// the missed one comes back: its card due within the hour, though
 	// it was graded Easy today; the two right ones are not due
 	missed := drill.Card{Kind: drill.KindInterval,
-		Shape: g.weeklyTest.shapes[2]}
+		Shape: g.weeklyTest.Shapes[2]}
 	soon := drill.Now().Add(time.Hour)
 	if c := g.Cards.Cards[missed.ID()]; c.Due.After(soon) {
 		return fmt.Sprintf("the missed card is due %v", c.Due)
@@ -138,16 +139,16 @@ func weeklyTestTaken() string {
 		return "no ball or row for every question"
 	}
 	g.playWeeklyTestAnswer(2) // the wrong one: the difference
-	if !g.answered || g.compare == nil || len(g.schedule) == 0 {
+	if !g.answered || g.compare == nil || len(g.Timeline.Events) == 0 {
 		return "a wrong answer's row does not play the difference"
 	}
 	// and the answers page sends its tones to the sound: each due now
-	for i := range g.schedule {
-		g.schedule[i].at = 0
+	for i := range g.Timeline.Events {
+		g.Timeline.Events[i].At = 0
 	}
 	g.Screen = commons.ScreenWeeklyTestAnswers
 	g.updateWeeklyTestAnswers()
-	if len(g.schedule) != 0 {
+	if len(g.Timeline.Events) != 0 {
 		return "the answers page leaves its tones unplayed"
 	}
 	g.drawWeeklyTestAnswers() // draws without a fault

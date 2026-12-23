@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -33,7 +34,7 @@ func (g *Game) answer(choice int) {
 	if look.Seconds() < g.unlockAt {
 		return // no answering before the tones have sounded
 	}
-	if g.weeklyTest.running {
+	if g.weeklyTest.Running {
 		g.answerWeeklyTest(choice) // told only at the end
 		return
 	}
@@ -46,7 +47,7 @@ func (g *Game) answer(choice int) {
 		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
 		thought := max(0, now-g.heardAt)
-		g.blitz.spacing.After(g.lesson.Choices[g.q.choice],
+		g.blitz.Spacing.After(g.lesson.Choices[g.q.choice],
 			choice == g.q.choice, thought, g.total)
 
 	}
@@ -63,8 +64,8 @@ func (g *Game) answer(choice int) {
 		}
 	}
 	if g.mode == modeBlitz {
-		g.tune(choice == g.q.choice, g.lesson.Choices[g.q.choice],
-			g.lesson.Choices[choice])
+		g.blitz.Tune(choice == g.q.choice,
+			g.lesson.Choices[g.q.choice], g.lesson.Choices[choice])
 	}
 	g.record()
 	g.counted(choice == g.q.choice)
@@ -90,8 +91,7 @@ func (g *Game) answer(choice int) {
 	if g.silent() && choice == g.q.choice {
 		// right: the fasit sounds, after it was read. A wrong answer
 		// plays the difference instead (startCompare, above).
-		g.Player.Stop()
-		g.schedule = g.schedule[:0]
+		g.StopTones()
 		g.queue(g.q.tones, now+0.15)
 	}
 	if choice == g.q.choice {
@@ -107,11 +107,7 @@ func (g *Game) advanceWithoutBonus(now float64) {
 	if g.kind != drill.KindInterval || g.bonus.state == bonusPending {
 		return
 	}
-	last := now
-	for _, e := range g.schedule {
-		last = max(last, e.at)
-	}
-	g.juice.advanceAt = last + advanceRight*g.pace()
+	g.juice.advanceAt = g.Timeline.End(now) + advanceRight*g.pace()
 }
 
 // missed reports whether a wrong answer was given to this question, so the
@@ -121,8 +117,7 @@ func (g *Game) missed() bool {
 }
 
 // record writes the answer to the log and, in a repetition session,
-// grades the card: wrong is Again, right is Good, and right after
-// listening again or thinking for long is Hard.
+// grades the card (run.Grade).
 func (g *Game) record() {
 	correct := g.chosen == g.q.choice
 	thinking := look.Seconds() - g.heardAt
@@ -130,7 +125,7 @@ func (g *Game) record() {
 		thinking = 0
 	}
 	source := "leksjon"
-	if g.weeklyTest.running {
+	if g.weeklyTest.Running {
 		source = "weeklyTest"
 	} else if g.mode == modeReview {
 		source = "repetisjon"
@@ -140,7 +135,8 @@ func (g *Game) record() {
 		source = "fri"
 	}
 	played := g.lesson.Choices[g.q.choice]
-	if g.mode != modeListen && !g.weeklyTest.running { // the test's at its end
+	// the test's are counted at its end
+	if g.mode != modeListen && !g.weeklyTest.Running {
 		g.countMastery(g.kind, played, g.bass(), correct)
 	}
 	g.Cards.Log(drill.AnswerRecord{
@@ -171,22 +167,16 @@ func (g *Game) record() {
 		}
 		g.Cards.IntroduceAll(met)
 	}
-	rating := fsrs.Good
-	switch {
-	case !correct:
-		rating = fsrs.Again
-	case g.replays > 0 || thinking > 10:
-		rating = fsrs.Hard
-	}
+	rating := run.Grade(correct, g.replays, thinking)
 	answered := drill.Card{Kind: g.kind, Shape: played, Style: g.style,
 		Bass: g.bass(), Circle: g.circle()}
 	switch {
-	case g.weeklyTest.running && !correct:
+	case g.weeklyTest.Running && !correct:
 		// missed in the test: due again at once, even if graded
 		// today, and the upward card made if only another was known
 		g.Cards.Introduce(answered)
 		g.Cards.Review(answered.ID(), fsrs.Again)
-	case g.weeklyTest.running:
+	case g.weeklyTest.Running:
 		// a test asks cards not due: right, like practice, the
 		// day's first answer only
 		g.Cards.ReviewOnce(answered.ID(), rating)

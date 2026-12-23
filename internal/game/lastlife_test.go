@@ -34,13 +34,13 @@ func lastLifeTaught() string {
 	}
 
 	g.startBlitz()
-	g.blitz.lives = 1
+	g.blitz.Lives = 1
 	g.unlockAt = 0
 	g.answer((g.q.choice + 1) % len(g.lesson.Choices)) // wrong
 	switch {
-	case g.blitz.lives != 0:
+	case g.blitz.Lives != 0:
 		return "the wrong answer did not take the last life"
-	case g.compare == nil || len(g.schedule) == 0:
+	case g.compare == nil || g.Timeline.Empty():
 		return "the last wrong answer played no difference"
 	case g.bonus.state == bonusPending:
 		return "the last wrong answer started a bonus round"
@@ -53,10 +53,10 @@ func lastLifeTaught() string {
 	}
 
 	g.startBlitz()
-	g.blitz.lives = 1
+	g.blitz.Lives = 1
 	g.timeOut(look.Seconds())
 	switch {
-	case len(g.schedule) == 0:
+	case g.Timeline.Empty():
 		return "the last question left too long played nothing"
 	case g.Screen != commons.ScreenExercise:
 		return "the last question left too long ended the run at once"
