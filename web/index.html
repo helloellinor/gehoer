@@ -160,13 +160,15 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     font-weight: 300 800; font-style: normal; font-display: swap;
   }
   #entry {
-    --ark: #e4e0d5; --blekk: #2a2621; --blekk-svakt: #7d7564;
+    /* the faint ink holds text too: 7 to 1 on the paper and on the
+       cards (cmd/webpage, TestReadable) */
+    --ark: #e4e0d5; --blekk: #2a2621; --blekk-svakt: #403c33;
     --strek: #bdb6a4; --stempel: #23405e; --flate: #ece9e0;
     display: none;
   }
   @media (prefers-color-scheme: dark) {
     #entry {
-      --ark: #1b1916; --blekk: #d6d0c4; --blekk-svakt: #948c7c;
+      --ark: #1b1916; --blekk: #d6d0c4; --blekk-svakt: #bcb5a7;
       --strek: #4a443a; --stempel: #9db5d3; --flate: #24211d;
     }
   }
@@ -231,7 +233,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   #code-signin label, #class-join label { display: block; }
   #entry .faint { color: var(--blekk-svakt); }
   #name-field { font: inherit; font-size: 1.12em; font-weight: 700; width: 14em; max-width: 100%; padding: .2em .4em; margin: 0; border: 1px solid currentColor; border-radius: .3em; background: transparent; color: inherit; }
-  #name-field::placeholder { color: var(--blekk-svakt); font-weight: 400; }
+  #entry input::placeholder { color: var(--blekk-svakt); opacity: 1; }
+  #name-field::placeholder { font-weight: 400; }
   /* with a name, the title greets the player: «Tren ditt Gehør, Kari» and
      a pencil; the name is the field itself (Sak 32) */
   /* with a name, a large greeting in place of the question and the box;
@@ -245,7 +248,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   #account-actions, .buttons { display: flex; flex-wrap: wrap; column-gap: .6rem; row-gap: .5rem; margin-top: .6rem; }
   /* the account's buttons: the play button's puffy shape, smaller, in a
      dark paper brown, so the play button stays the one to take */
-  #entry { --papp: #6b5a45; --paa-papp: #f1ece2; }
+  #entry { --papp: #514434; --paa-papp: #f1ece2; }
   @media (prefers-color-scheme: dark) { #entry { --papp: #4d4235; --paa-papp: #e6dfd2; } }
   #entry :is(#progress, #passkey-row, #code-row, #class) button.link {
     display: inline-block; margin: .5rem 0 0; padding: .35em 1em .4em;
