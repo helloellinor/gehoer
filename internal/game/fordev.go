@@ -20,10 +20,6 @@ func FlameColours() (flame, core rl.Color) {
 	return flameColour, flameCoreColour
 }
 
-// ComboColour is the colour of the score's note at combo tier c, 1 to 5
-// (comboColour, scorechip.go).
-func ComboColour(c int) rl.Color { return comboColour(c) }
-
 // DrawCardStack draws the glyph for questions, two cards, with the front
 // one's top left corner at (x, y), each cw by ch; k scales the step
 // between them and their corners (menus.DrawCardStack, the lesson

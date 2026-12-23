@@ -3,7 +3,7 @@
 package game
 
 import (
-	"fmt"
+	"gehoer/internal/chips"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
@@ -11,7 +11,6 @@ import (
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -79,7 +78,7 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 	var pr, pw float32
 	if g.mode == modeBlitz {
 		pr = g.CapHeight(titleFont, layout.TitleSize) / 2
-		pw = run.RightPerLevel*3*pr - pr
+		pw = chips.PipsWidth(pr)
 	}
 	if !look.Portrait() {
 		// left of the feedback board, which stands left of the chips
@@ -87,7 +86,7 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 	}
 	bubbleX := x
 	if g.mode == modeListen {
-		bw := g.listenBubbleWidth(titleFont, layout.TitleSize)
+		bw := chips.ListenWidth(&g.Kit, titleFont, layout.TitleSize)
 		x += bw
 		room -= bw
 	}
@@ -116,7 +115,8 @@ func (g *Game) drawExerciseHead(now float64) {
 	p := g.titlePlace(title, hd)
 	if g.mode == modeListen {
 		// «Lytt» as a bubble before the title
-		g.listenBubble(p.bubbleX, hd.TitleY, titleFont, layout.TitleSize)
+		chips.DrawListen(&g.Kit, p.bubbleX, hd.TitleY, titleFont,
+			layout.TitleSize)
 	}
 	// a new level swells from the middle of its line, blue for a moment
 	ls, ink := g.levelTitle(p.size, look.Ink)
@@ -124,26 +124,27 @@ func (g *Game) drawExerciseHead(now float64) {
 	g.TextIn(titleFont, title,
 		p.x-(g.WidthIn(titleFont, title, ls)-tw)/2,
 		p.mid-ls*look.TextScale()/2, ls, ink)
+	if g.mode == modeListen {
+		return
+	}
+
+	v := g.chips()
 	if g.mode == modeBlitz {
 		cy := hd.TitleY + p.pipR +
 			g.CapOffsetIn(titleFont, layout.TitleSize)
-		g.drawLevelPips(p.pipsX, cy, p.pipR)
+		v.DrawPips(p.pipsX, cy, p.pipR)
 	}
-
-	if g.mode != modeListen {
-		star := g.starChipRect(hd.Stars)
-		g.drawStarChip(hd.Stars)
-		g.drawScoreChip(star, now)
-		if g.mode == modeBlitz {
-			g.drawHeartsChip(g.scoreChipRect(star), now)
-		}
-		if g.mode == modeReview || (g.mode != modeBlitz && g.lesson.Questions > 0) {
-			g.drawProgressChip(hd)
-		}
-		if g.mode == modeFree {
-			g.drawTallyChip(hd)
-			g.drawEditButton()
-		}
+	v.DrawStars(hd.Stars, now)
+	v.DrawScore(hd, now)
+	switch {
+	case g.mode == modeBlitz:
+		v.DrawHearts(hd, now)
+	case g.mode == modeReview || g.lesson.Questions > 0:
+		v.DrawProgress(hd)
+	}
+	if g.mode == modeFree {
+		v.DrawTally(hd)
+		g.drawEditButton()
 	}
 }
 
@@ -174,65 +175,22 @@ func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners,
 	look.DrawBand(panel, c, 12, float32(left), col)
 }
 
-// drawStarChip shows the number of stars on a chip in the header.
-func (g *Game) drawStarChip(b control.Button) {
-	count := fmt.Sprint(g.Progress.Stars)
-	const size, r = 30, 18
-	w := g.WidthIn(g.DigitFont, count, size) + 2*r + 12
-	b.Rect = g.starChipRect(b)
-	// the chip swells when a won star lands in it
-	f := effects.Swell(look.Seconds()-g.juice.starLandAt, 0.16)
-	chip := control.Button{Rect: effects.Grow(b.Rect, f),
-		Corners: b.Corners, OnPanel: true}
-	control.Draw(g, chip, look.ButtonFill, look.Ink, false)
-	// centred in the part of the box inside its corner curves: a large
-	// corner on one side takes room there, so the content moves away
-	// from it; how far each curve reaches in at mid-height of the corner
-	inL := max(b.Corners[0], b.Corners[3]) * (1 - 0.7071)
-	inR := max(b.Corners[1], b.Corners[2]) * (1 - 0.7071)
-	x := b.Rect.X + inL + (b.Rect.Width-inL-inR-w)/2
-	cy := b.Rect.Y + b.Rect.Height/2
-	material.DrawStarOf(x+r, cy, r, g.Progress.Stars)
-	g.Digits(count, x+2*r+12, cy-size*look.TextScale()/2, size,
-		look.Ink)
-}
-
-// heartsChipRect is the box for the lives in the phone's header, left of
-// the score.
-func (g *Game) heartsChipRect(score rl.Rectangle) rl.Rectangle {
-	const r = 15
-	w := float32(run.MaxLives*(2*r+10)-10) + 2*18
-	if look.Portrait() {
-		// upright, beside the back button, away from the camera hole
-		back := g.headerNow(false).Back.Rect
-		return rl.NewRectangle(back.X+back.Width+look.Pad, score.Y,
-			w, score.Height)
-	}
-	return rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
-}
-
-func (g *Game) drawHeartsChip(score rl.Rectangle, now float64) {
-	r := g.heartsChipRect(score)
-	const s = look.Small
-	material.DrawPuffy(r, look.Corners{s, s, s, s}, look.KeyFill, false)
-	g.drawHearts(r.X+18, r.Y+r.Height/2, 15, now)
-}
-
 // chipsLeft is the left edge of the chips at the right of the header: the
 // stars and the score, then the hearts in the game or the progress in a
 // session.
 func (g *Game) chipsLeft(hd layout.Header) float32 {
-	score := g.scoreChipRect(g.starChipRect(hd.Stars))
+	v := g.chips()
 	switch {
 	case g.mode == modeBlitz:
-		return g.heartsChipRect(score).X
+		return v.HeartsRect(hd).X
 	case g.mode == modeReview || g.lesson.Questions > 0:
-		return g.progressChipRect(hd).X
+		return v.ProgressRect(hd).X
 	case g.mode == modeFree && look.Portrait():
-		return g.tallyChipRect(hd).X
+		return v.TallyRect(hd).X
 	case g.mode == modeFree:
 		return g.editButton().Rect.X
 	}
+	score, _ := v.ScoreRect(hd)
 	return score.X
 }
 
@@ -244,7 +202,7 @@ func (g *Game) editButton() control.Button {
 		return control.Button{}
 	}
 	hd := g.headerNow(true)
-	t := g.tallyChipRect(hd)
+	t := g.chips().TallyRect(hd)
 	r := rl.NewRectangle(t.X-look.Pad-t.Height, t.Y, t.Height, t.Height)
 	if look.Portrait() {
 		// upright the row of chips is full up to the camera hole: at the
@@ -263,7 +221,7 @@ func (g *Game) drawEditButton() {
 	b := g.editButton()
 	fill, ink := look.KeyFill, look.Ink
 	if g.editing {
-		fill, ink = look.Blue, look.White
+		fill, ink = look.Blue, look.OnBlue
 	}
 	down := control.Held(b)
 	material.DrawPuffy(b.Rect, b.Corners, fill, down)
@@ -271,5 +229,5 @@ func (g *Game) drawEditButton() {
 		b.Rect.Y += material.Sink
 	}
 	r := b.Rect
-	drawPencil(r.X+r.Width/2, r.Y+r.Height/2, r.Height*0.5, ink)
+	chips.DrawPencil(r.X+r.Width/2, r.Y+r.Height/2, r.Height*0.5, ink)
 }
