@@ -50,7 +50,18 @@ static int insets(int *corner, int *gesture, int *cut) {
 		(*env)->GetMethodID(env, (*env)->GetObjectClass(env, decor), "getRootWindowInsets", "()Landroid/view/WindowInsets;")) : NULL;
 	if (ins) {
 		jclass ic = (*env)->GetObjectClass(env, ins);
-		jobject rc = (*env)->CallObjectMethod(env, ins, (*env)->GetMethodID(env, ic, "getRoundedCorner", "(I)Landroid/view/RoundedCorner;"), 3); // bottom left
+		// from Android 12: Android 11, the oldest we take, has no such
+		// method, and to call one that is not there ends the app
+		jobject rc = NULL;
+		jmethodID gc = (*env)->GetMethodID(env, ic,
+			"getRoundedCorner", "(I)Landroid/view/RoundedCorner;");
+		if ((*env)->ExceptionCheck(env)) {
+			(*env)->ExceptionClear(env);
+			gc = NULL;
+		}
+		const int bottomLeft = 3; // as RoundedCorner has it
+		if (gc) rc = (*env)->CallObjectMethod(env, ins, gc,
+			bottomLeft);
 		if (rc) *corner = (*env)->CallIntMethod(env, rc, (*env)->GetMethodID(env, (*env)->GetObjectClass(env, rc), "getRadius", "()I"));
 		jclass tc = (*env)->FindClass(env, "android/view/WindowInsets$Type");
 		jint type = tc ? (*env)->CallStaticIntMethod(env, tc, (*env)->GetStaticMethodID(env, tc, "mandatorySystemGestures", "()I")) : 0;
