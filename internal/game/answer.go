@@ -49,8 +49,7 @@ func (g *Game) answer(choice int) {
 	correct := choice == g.q.Choice
 	g.answered = true
 	g.chosen = choice
-	g.total++
-	g.results = append(g.results, correct)
+	g.count(correct)
 	if g.mode == modeBlitz {
 		// when the interval comes back in this run (drill.Spacing);
 		// before blitzRight, which asks ARTS if the level is learnt
@@ -59,7 +58,6 @@ func (g *Game) answer(choice int) {
 			thought, g.total)
 	}
 	if correct {
-		g.right++
 		g.streak++
 		g.juice.bestCombo = max(g.juice.bestCombo, g.streak)
 		g.onRight(choice, now)

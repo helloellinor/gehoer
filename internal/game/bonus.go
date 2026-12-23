@@ -74,7 +74,7 @@ func (g *Game) updateBonus(now float64) {
 		if g.Tongue.IsNamePrefix(b.typed + string(r)) {
 			b.typed += string(r)
 			b.last = now
-			keyHeard = true // a letter of a note name: taken
+			keyTaken() // a letter of a note name
 		}
 	}
 	if keyHit(rl.KeyBackspace) && b.typed != "" {

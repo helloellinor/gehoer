@@ -124,12 +124,13 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	if g.Tongue != localization.English {
 		rhyme = voice.Rhymes[g.shapeOf(g.q.Choice).Name]
 	}
+	// counted before this answer, which record() adds after
+	known := g.masteryOf(g.kind, shape, g.bass())
 	return praise.Moment{
-		Record: news == praise.NewRecord,
-		Chase:  news == praise.RecordNear,
-		// counted before this answer, which record() adds after
-		Struggled:    g.struggledWith(shape),
-		GradeUp:      g.gradeUp(shape),
+		Record:       news == praise.NewRecord,
+		Chase:        news == praise.RecordNear,
+		Struggled:    known.Struggled(),
+		GradeUp:      known.GradeUp(),
 		Luck:         luck,
 		Streak:       g.streak,
 		Thinking:     thinking,
