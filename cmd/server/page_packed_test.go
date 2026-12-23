@@ -8,11 +8,22 @@ import (
 	"time"
 )
 
-// packedScript opens the page, waits for the server's answer, and prints
-// what the game would be told: null when nothing.
+// packedScript opens the page, waits till it has the server's answer, and
+// prints what the game would be told: null when nothing. It waits for
+// the answer and not for a time, as a busy machine may take seconds; the
+// 20 s are for a page that never asks.
 const packedScript = `
+let told;
+const answered = new Promise((r) => { told = r; });
+const ask = globalThis.fetch;
+globalThis.fetch = async (path, init) => {
+  const res = await ask(path, init);
+  const text = await res.text();
+  setTimeout(told); // after what the page does with the text
+  return { ok: res.ok, text: async () => text };
+};
 await import("./account.mjs");
-await sleep(300);
+await Promise.race([answered, sleep(20000)]);
 print(globalThis.gehoerPackedLogs ?? null);
 `
 
