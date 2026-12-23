@@ -251,15 +251,7 @@ func envFloat(name string, def float64) float64 {
 // key.Emboss, struck down into a plate of the metal.
 func satinSugar(key SugarKey) rl.Texture2D {
 	const n = sugarPx
-	name := look.NewFingerprint()
-	name.Text(key.bakeName())
-	// «round»: those baked before were black where they are clear
-	baked := MarkMetal(fmt.Sprintf("metalcandy-round-%x", uint64(name)))
-	px := bake.Later(baked, n, n, func() []color.RGBA {
-		px := satinSugarPixels(key)
-		colourTheClear(px, n)
-		return px
-	})
+	px := satinSugarPicture(key)
 	if px == nil {
 		return rl.Texture2D{} // not done yet (bake.Later)
 	}
@@ -267,6 +259,21 @@ func satinSugar(key SugarKey) rl.Texture2D {
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
 	return t
+}
+
+// satinSugarPicture is satinSugar's picture, baked or worked out, or nil
+// while it is not done. The clear is coloured here and not before it is
+// baked: a baked file holds only the part that is not clear.
+func satinSugarPicture(key SugarKey) []color.RGBA {
+	const n = sugarPx
+	name := look.NewFingerprint()
+	name.Text(key.bakeName())
+	px := bake.Later(MarkMetal(fmt.Sprintf("metalcandy-%x", uint64(name))),
+		n, n, func() []color.RGBA { return satinSugarPixels(key) })
+	if px != nil {
+		colourTheClear(px, n)
+	}
+	return px
 }
 
 // colourTheClear gives each clear pixel of px, w wide, the colour of the
