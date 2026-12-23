@@ -42,21 +42,8 @@ func RenderIcon(g *game.Game, path string) {
 	bottom := float32(S/2) + 2*space
 	thick := space * 0.16
 
-	// coverage of what is painted into a blank picture
-	coverOf := func(paint func(img *rl.Image)) []float64 {
-		img := rl.GenImageColor(S, S, rl.Blank)
-		paint(img)
-		cover := make([]float64, S*S)
-		cols := rl.LoadImageColors(img)
-		for i := range cover {
-			cover[i] = float64(cols[i].A) / 255
-		}
-		rl.UnloadImageColors(cols)
-		rl.UnloadImage(img)
-		return cover
-	}
 	smooth := max(1, int(math.Round(float64(space)/12*0.6)))
-	staff := material.PuffPixels(coverOf(func(img *rl.Image) {
+	staff := material.PuffPixels(kit.CoverOf(S, S, func(img *rl.Image) {
 		for i := 0; i < 5; i++ {
 			y := bottom - float32(i)*space
 			line := rl.NewRectangle(pad, y-thick/2, S-2*pad, thick)
@@ -76,7 +63,7 @@ func RenderIcon(g *game.Game, path string) {
 	gLine := bottom - space
 	bold := space * 0.07
 	strokes := []float32{-bold, -bold / 2, 0, bold / 2, bold}
-	clef := material.PuffPixels(coverOf(func(img *rl.Image) {
+	clef := material.PuffPixels(kit.CoverOf(S, S, func(img *rl.Image) {
 		for _, d := range strokes {
 			at := rl.NewVector2(x+d, gLine-fs/2)
 			kit.PaintGlyphs(img, cf, []rune{0xE050}, at, fs)
@@ -93,18 +80,6 @@ func RenderIcon(g *game.Game, path string) {
 		d := math.Hypot(x-cx, y-cy) - radius
 		return math.Max(0, math.Min(1, 0.5-d))
 	}
-	// top laid over under, by top's alpha ("over" in Porter and Duff)
-	over := func(top, under color.RGBA) color.RGBA {
-		a := float64(top.A) / 255
-		m := func(t, u uint8) uint8 {
-			return uint8(float64(t)*a + float64(u)*(1-a) + 0.5)
-		}
-		alpha := float64(top.A) + float64(under.A)*(1-a) + 0.5
-		return color.RGBA{
-			m(top.R, under.R), m(top.G, under.G), m(top.B, under.B),
-			uint8(math.Min(255, alpha)),
-		}
-	}
 	for y := 0; y < S; y++ {
 		for x := 0; x < S; x++ {
 			i := y*S + x
@@ -113,7 +88,7 @@ func RenderIcon(g *game.Game, path string) {
 				continue
 			}
 			bg := color.RGBA{paper.R, paper.G, paper.B, 255}
-			c := over(clef[i], over(staff[i], bg))
+			c := kit.Over(clef[i], kit.Over(staff[i], bg))
 			c.A = uint8(float64(c.A) * k)
 			px[i] = c
 		}
