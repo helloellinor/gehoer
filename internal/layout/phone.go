@@ -172,10 +172,14 @@ func (l *Phone) lying(in PhoneIn) {
 	l.Feed = rl.NewRectangle(column.X, column.Y-look.Pad/2, column.Width,
 		feedH(in.TextScale))
 	// many answers lie in two wide rows, so each stays tall enough to
-	// tap
+	// tap, unless they then were too narrow for their names
 	l.AnswerCols = 4
 	if n := max(1, in.Choices); n > 8 {
-		l.AnswerCols = (n + 1) / 2
+		cols := (n + 1) / 2
+		gaps := float32(2*look.Pad + (cols-1)*look.Pad)
+		if (l.Panel.Width-gaps)/float32(cols) >= narrowestAnswer {
+			l.AnswerCols = cols
+		}
 	}
 	// a little lower and so a little smaller: room between the piano's
 	// rail and the band over the hidden notes, which turns gold. The
@@ -318,6 +322,10 @@ func LayStaff(area rl.Rectangle, length float32) rl.Rectangle {
 	h := zoom * block
 	return rl.NewRectangle(area.X, area.Y+(area.Height-h)/2, area.Width, h)
 }
+
+// narrowestAnswer is the width a button needs for the name of an interval,
+// «vesle sekund», in the smallest size a button is written in.
+const narrowestAnswer = 112
 
 // the feedback's text sizes and the space between its two lines
 const feedSize, lineSize, lineGap = 26, 20, 8
