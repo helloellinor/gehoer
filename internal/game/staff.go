@@ -308,7 +308,7 @@ func (g *Game) glowNotes(notes []notation.Note, staffY, headWidth float32) {
 				// red, or for the black root a grey shade
 				c := n.Color
 				if n.Given {
-					c = look.Muted
+					c = look.SoftInk
 				}
 				c.A = uint8(200 * a)
 				notation.DrawGlow(n, staffY, headWidth,
