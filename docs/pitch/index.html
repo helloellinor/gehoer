@@ -14,11 +14,11 @@
 @font-face { font-family: "Crimson Pro"; src: url("../../assets/fonts/hus/crimson-pro.woff2") format("woff2"); font-weight: 300 800; font-display: swap; }
 /* the paper of the game's way in (web/index.html #entry) */
 :root {
-  --ark: #e4e0d5; --flate: #f2efe7; --kort: #fffdf8; --blekk: #2a2621; --blekk-svakt: #7d7564;
-  --strek: #bdb6a4; --stempel: #23405e; --papp: #6b5a45; --paa-papp: #f1ece2; --rett: #4f8a3a;
+  --ark: #e4e0d5; --flate: #f2efe7; --kort: #fffdf8; --blekk: #2a2621; --blekk-svakt: #403c33;
+  --strek: #bdb6a4; --stempel: #23405e; --papp: #514434;--paa-papp: #f1ece2; --rett: #4f8a3a;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --ark: #1b1916; --flate: #24211d; --kort: #2a2621; --blekk: #d6d0c4; --blekk-svakt: #948c7c;
+  :root { --ark: #1b1916; --flate: #24211d; --kort: #2a2621; --blekk: #d6d0c4; --blekk-svakt: #bcb5a7;
     --strek: #4a443a; --stempel: #9db5d3; --papp: #4d4235; --paa-papp: #e6dfd2; --rett: #7fb36a; }
 }
 * { box-sizing: border-box; }
@@ -73,7 +73,7 @@ section { padding: clamp(3rem, 7vw, 5.5rem) 0; border-top: 1px solid var(--strek
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.2rem; }
 .card { background: var(--kort); border: 1px solid var(--strek); border-radius: .8rem; padding: 1.1rem 1.3rem; }
 .card h3 { font-family: "Garamond", Georgia, serif; font-size: .78em; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--papp); }
-@media (prefers-color-scheme: dark) { .card h3 { color: #b8a58c; } }
+@media (prefers-color-scheme: dark) { .card h3 { color: #c3b29b; } }
 ul.dots { margin: 0; padding: 0; list-style: none; }
 ul.dots li { position: relative; padding-left: 1.1em; margin: .3em 0; }
 ul.dots li::before { content: ""; position: absolute; left: .1em; top: .62em; width: .38em; height: .38em; border-radius: 50%; background: var(--strek); }
