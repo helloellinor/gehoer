@@ -357,7 +357,7 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 		rl.DrawTextEx(b.BigFont, shown, rl.NewVector2(x, y), size, 0, c)
 	}
 	if nx, ny := cx-w/2, y+(l.scoreSize-size)/2; run.Record {
-		effects.Edged(nx, ny, look.Star, number)
+		effects.Edged(nx, ny, 1.8, look.Star, number)
 	} else {
 		number(nx, ny, look.Ink)
 	}
@@ -372,7 +372,7 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 		// in two lines, so it keeps inside the box
 		sw := effects.Swell(since-0.6, 0.2)
 		for i, word := range []string{"Ny", "rekord!"} {
-			effects.Edged(ex, y+4+float32(i)*24*ts, look.Star,
+			effects.Edged(ex, y+4+float32(i)*24*ts, 1, look.Star,
 				func(x, y float32, c rl.Color) {
 					b.Title(word, x, y, 20*sw, c)
 				})

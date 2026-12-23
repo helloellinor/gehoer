@@ -196,11 +196,13 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 var edgeSteps = [4][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
 
 // Edged writes a word at x, y in the colour c, its edge first
-// (look.EdgeOf): write is called for each time the word is drawn.
-func Edged(x, y float32, c rl.Color, write func(x, y float32, c rl.Color)) {
+// (look.EdgeOf), so many units thick: write is called for each time the
+// word is drawn.
+func Edged(x, y, thick float32, c rl.Color,
+	write func(x, y float32, c rl.Color)) {
+	k := thick / 3 // of a flash's edge
 	for _, d := range edgeSteps {
-		// thinner than a flash's edge: these words are smaller
-		write(x+d[0]*0.6, y+d[1]*0.6, look.EdgeOf(c))
+		write(x+d[0]*k, y+d[1]*k, look.EdgeOf(c))
 	}
 	write(x, y, c)
 }
