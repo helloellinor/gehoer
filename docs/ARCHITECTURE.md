@@ -453,7 +453,7 @@ tools in cmd/ only.
                            game, above it: the layout tool's panel
                            (panel.go), the app's icon (icon.go), the
                            chips' icons (candyicons.go) and the sheet
-                           of metal looks (metalface.go); used by
+                           of metal faces (metalface.go); used by
                            cmd/layouttool, cmd/icon, cmd/chipicons
 
 ## The browser build
@@ -554,6 +554,14 @@ GitHub does the same when asked, with no display and nothing to wait for
 on your own machine: put the label `pictures` on a pull request, or name
 two commits (`.github/workflows/pictures.yml`). It draws with Ubuntu in
 place of the licensed fonts.
+
+    PREVIEW_FRAMES=1 scripts/preview-diff.sh origin/main
+
+takes no pictures, but measures some of those screens: what a frame
+allocates, and its time, before and after, twice each by turns
+(`cmd/preview/measure.go`). GitHub does this too, beside the pictures.
+There the processor draws, so its times show what the game's own code
+does, and nothing of the graphics card's work.
 
 - The display must be awake: raylib opens no window without one, not
   even a hidden one. cmd/preview and the tests of internal/game that
