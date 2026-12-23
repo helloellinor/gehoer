@@ -1,6 +1,7 @@
 package quiz
 
 import (
+	"strings"
 	"testing"
 
 	"gehoer/internal/drill"
@@ -67,4 +68,15 @@ func TestForAllocatesNothing(t *testing.T) {
 	if n != 0 || sum == 0 {
 		t.Errorf("%v allocations, want none", n)
 	}
+}
+
+// Asking for rhythm stops with a reason: it has a screen of its own.
+func TestForRhythm(t *testing.T) {
+	defer func() {
+		why, _ := recover().(string)
+		if !strings.Contains(why, "rhythm") {
+			t.Errorf("stopped with %q, want a word on rhythm", why)
+		}
+	}()
+	new(Set).For(drill.KindRhythm, false, false, false)
 }
