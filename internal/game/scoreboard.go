@@ -5,6 +5,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/voice"
@@ -37,7 +38,7 @@ func (g *Game) endRun(s commons.Screen) {
 	g.board.at = look.Seconds()
 	control.TapsFrom = g.board.at + boardGuard
 	g.board.rank, _, _ = praise.RankOf(g.juice.xpStart)
-	g.juice.pops, g.juice.sparks = nil, nil // the board starts clean
+	g.stage.Clear() // the board starts clean
 	// and quiet: nothing left of the last question is said or played
 	// over it
 	g.Voice.CancelTimed()
@@ -48,7 +49,8 @@ func (g *Game) endRun(s commons.Screen) {
 	g.Screen = s
 	if g.juice.Record {
 		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
-		g.burst(look.ScreenWidth/2, 300, 36, gold, g.board.at+0.6)
+		g.stage.Burst(rl.NewVector2(look.ScreenWidth/2, 300), 36, gold,
+			g.board.at+0.6, g.Pop)
 	}
 }
 
@@ -172,11 +174,8 @@ func (g *Game) tickBoard() {
 			name := praise.RankName(r) + "!"
 			st := voice.Style{Color: look.Star, Size: 40}
 			g.speak(name, st, func() {
-				c := g.juice.flashCentre
-				gold := []rl.Color{look.Star,
-					look.Shade(look.Star, 1.3)}
-				g.burst(c.X, c.Y, 30, gold, look.Seconds())
-				buzz(hapticHeavy)
+				g.flashBurst(30, look.Star,
+					look.Shade(look.Star, 1.3))
 			})
 		}
 		b.rank = r
@@ -220,7 +219,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 	shown := fmt.Sprint(int(float64(j.Score)*ease + 0.5))
 	size := scoreSize
 	if j.Record && t >= 1 {
-		size *= swell(since-0.9, 0.12)
+		size *= effects.Swell(since-0.9, 0.12)
 	}
 	color := look.Ink
 	if j.Record {
@@ -237,7 +236,7 @@ func (g *Game) drawBoard(heading string, stats []boardStat,
 	switch {
 	case j.Record && since > 0.6:
 		// in two lines, so it keeps inside the box
-		sw := swell(since-0.6, 0.2)
+		sw := effects.Swell(since-0.6, 0.2)
 		g.Title("Ny", ex, y+4, 20*sw, look.Star)
 		g.Title("rekord!", ex, y+4+24*ts, 20*sw, look.Star)
 	case j.NearlyBeaten():

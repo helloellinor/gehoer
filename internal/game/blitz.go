@@ -246,8 +246,8 @@ func (g *Game) blitzRight(now float64) {
 	g.speak("komma "+text, voice.Style{Color: look.Blue, OnTitle: true, Comma: true}, func() {
 		t := look.Seconds()
 		g.blitz.levelAt = t
-		c := g.titleMid()
-		g.burst(c.X, c.Y, 24, []rl.Color{look.Blue, look.Star, look.Right, look.Wrong}, t)
+		g.stage.Burst(g.titleMid(), 24, []rl.Color{look.Blue, look.Star,
+			look.Right, look.Wrong}, t, g.Pop)
 		buzz(hapticHeavy)
 	})
 	// a few words for the new level, in Knallbra's mood

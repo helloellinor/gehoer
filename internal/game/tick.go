@@ -33,7 +33,7 @@ func (g *Game) Tick() {
 	}
 	g.settleHead()
 	// last, so what this frame has set off is there
-	g.juice.tick(look.Seconds())
+	g.stage.Tick(look.Seconds())
 }
 
 // settleStaff lays out the Mac's screens with a staff after everything has

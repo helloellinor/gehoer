@@ -43,7 +43,7 @@ func (g *Game) skipOn() {
 	g.schedule = g.schedule[:0]
 	g.compare = nil
 	// what was said of this question goes with its notes
-	g.fadeFlashes(look.Seconds())
+	g.stage.Fade(look.Seconds())
 	g.next()
 }
 
@@ -208,7 +208,7 @@ func (g *Game) timeMovesOn(now float64) (movedOn bool) {
 	// words, their text and the notes go together
 	due := g.answered && g.juice.advanceAt > 0 &&
 		now >= g.juice.advanceAt && g.bonus.state != bonusPending
-	if due && now >= g.flashesWritten() && !g.Voice.Busy(now) &&
+	if due && now >= g.stage.Written() && !g.Voice.Busy(now) &&
 		len(g.Voice.Timed) == 0 {
 		g.skipOn()
 		return true

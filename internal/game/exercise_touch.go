@@ -180,9 +180,9 @@ func (g *Game) drawStarChip(b control.Button) {
 	w := g.WidthIn(g.DigitFont, count, size) + 2*r + 12
 	b.Rect = g.starChipRect(b)
 	// the chip swells when a won star lands in it
-	f := swell(look.Seconds()-g.juice.starLandAt, 0.16)
-	chip := control.Button{Rect: grow(b.Rect, f), Corners: b.Corners,
-		OnPanel: true}
+	f := effects.Swell(look.Seconds()-g.juice.starLandAt, 0.16)
+	chip := control.Button{Rect: effects.Grow(b.Rect, f),
+		Corners: b.Corners, OnPanel: true}
 	control.Draw(g, chip, look.ButtonFill, look.Ink, false)
 	// centred in the part of the box inside its corner curves: a large
 	// corner on one side takes room there, so the content moves away
