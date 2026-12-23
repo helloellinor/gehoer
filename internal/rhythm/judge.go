@@ -24,10 +24,10 @@ func (r *round) firstTap() (at float64, any bool) {
 	return at, any
 }
 
-// downbeat is when the player's bar begins on the click: the bar line
+// barStart is when the player's bar begins on the click: the bar line
 // whose first note lies nearest the first stroke. Strokes are drawn
 // and judged from it, as the cursor goes (Sak 231).
-func (r *round) downbeat() float64 {
+func (r *round) barStart() float64 {
 	t0, _ := r.firstTap()
 	o0, _ := r.span()
 	bar := drill.RhythmBeats * r.beat
@@ -120,10 +120,13 @@ func (r *round) heldRight(h, i int) bool {
 // beats: 0.12 of a beat (90 ms at 80 a minute), and never more than
 // 0.4 of the shortest way between two strokes of the hand: 0.3 left
 // sixteenths 68 ms, too strict (Sak 227). A fifth of a beat was too
-// forgiving (Sak 173). Those were found in time, not in beats: at a
-// tempo the player chose, the window stays as many milliseconds as
-// at the stage's own, scale (tempoScale) times as many beats; slowed
-// down, the beats are easier to follow, not looser to hit.
+// forgiving (Sak 173).
+//
+// The 0.12 was found in time: at a tempo the player chose it stays as
+// many milliseconds as at the stage's own, which is scale (tempoScale)
+// times as many beats. Slowed down, a bar is easier to follow and as
+// strict to hit. The 0.4 is a share of the way between two strokes, and
+// so follows the tempo.
 func rhythmTolerance(onsets []float64, scale float64) float64 {
 	tol := 0.12 * scale
 	for i := 1; i < len(onsets); i++ {
@@ -189,7 +192,7 @@ func (p *Page) cardRhythm() {
 // as its line has, each in time.
 func (p *Page) rhythmRight() bool {
 	r := &p.round
-	d := r.downbeat() // on the click: late is late
+	d := r.barStart() // on the click: late is late
 	good := true
 	for h := 0; h < r.hands(); h++ {
 		on, taps := r.onsets[h], r.taps[h]
