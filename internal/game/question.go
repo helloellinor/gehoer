@@ -95,15 +95,22 @@ func (g *Game) spell(choice, root int) {
 	}
 }
 
-// ask builds and plays a question for the given choice on a random natural root.
+// ask asks for a choice, on a root drawn: spelled, the last one forgotten,
+// and sounded.
 func (g *Game) ask(choice int) {
 	g.askOn(choice, -1)
 }
 
-// askOn does the same on a given root (diatonic step); -1 picks one at random.
+// askOn does the same on a root given, counted in letters; -1 draws one.
 func (g *Game) askOn(choice, root int) {
 	g.spell(choice, root)
+	g.forget()
+	g.sound()
+}
 
+// forget lets go of what belonged to the question before: its answer, its
+// bonus round and the names still to be said.
+func (g *Game) forget() {
 	g.answered = false
 	g.minorPending = false
 	g.asked++
@@ -113,6 +120,11 @@ func (g *Game) askOn(choice, root int) {
 	// names still to come from the last comparison belong to it
 	g.Voice.CancelTimed()
 	g.blitz.TimedOut = false
+}
+
+// sound sounds the question, or shows it when it is read, and sets when
+// it is asked, heard and may be answered.
+func (g *Game) sound() {
 	// the tones never sound under the voice: what he has yet to say (the
 	// new level and its words) is said first, then a breath, then the tones
 	g.askedAt = look.Seconds()
