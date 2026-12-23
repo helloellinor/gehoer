@@ -23,7 +23,8 @@ type DrawCommand interface {
 // Renderer defines the interface for rendering operations
 type Renderer interface {
 	DrawLine(start, end Vector2, thickness float32, color Color)
-	DrawGlyph(font rl.Font, glyph rune, position Vector2, fontSize float32, color Color)
+	DrawGlyph(font rl.Font, glyph rune, position Vector2,
+		fontSize float32, color Color)
 }
 
 // LineCommand represents a line drawing operation
@@ -48,7 +49,8 @@ type GlyphCommand struct {
 }
 
 func (cmd GlyphCommand) Execute(renderer Renderer) {
-	renderer.DrawGlyph(cmd.Font, cmd.Glyph, cmd.Position, cmd.FontSize, cmd.Color)
+	renderer.DrawGlyph(cmd.Font, cmd.Glyph, cmd.Position,
+		cmd.FontSize, cmd.Color)
 }
 
 // CommandBuffer accumulates drawing commands
@@ -77,10 +79,14 @@ func (cb *CommandBuffer) Execute(renderer Renderer) {
 }
 
 // Helper functions to create commands
-func NewLineCommand(start, end Vector2, thickness float32, color Color) LineCommand {
-	return LineCommand{Start: start, End: end, Thickness: thickness, Color: color}
+func NewLineCommand(start, end Vector2, thickness float32,
+	color Color) LineCommand {
+	return LineCommand{Start: start, End: end, Thickness: thickness,
+		Color: color}
 }
 
-func NewGlyphCommand(font rl.Font, glyph rune, position Vector2, fontSize float32, color Color) GlyphCommand {
-	return GlyphCommand{Font: font, Glyph: glyph, Position: position, FontSize: fontSize, Color: color}
+func NewGlyphCommand(font rl.Font, glyph rune, position Vector2,
+	fontSize float32, color Color) GlyphCommand {
+	return GlyphCommand{Font: font, Glyph: glyph, Position: position,
+		FontSize: fontSize, Color: color}
 }
