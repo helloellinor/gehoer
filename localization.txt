@@ -1626,11 +1626,6 @@ nn komma Rekordjakt
 nb komma Rekordjakt
 en komma Record hunt
 
-= komma Fint!
-nn komma Fint!
-nb komma Fint!
-en komma Nice!
-
 = komma Du er elektrisk!
 nn komma Du er elektrisk!
 nb komma Du er elektrisk!
