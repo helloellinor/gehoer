@@ -47,9 +47,9 @@ func TestNamesAreLetGo(t *testing.T) {
 	if namesKept == 0 {
 		t.Fatal("no name was painted")
 	}
-	if most := 17; namesKept > most {
+	if namesKept > keptPictures {
 		t.Errorf("%d pictures of the name are kept, want %d at most",
-			namesKept, most)
+			namesKept, keptPictures)
 	}
 }
 

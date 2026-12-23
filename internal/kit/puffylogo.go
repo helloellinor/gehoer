@@ -23,6 +23,27 @@ type puffed struct {
 	at rl.Rectangle
 }
 
+// keptPictures is how many puffed pictures are kept of each sort. A screen
+// draws a few; the rest is room for turning the phone and for changing the
+// theme back and forth without painting anew.
+const keptPictures = 16
+
+// keep keeps the picture p under key. When there is no more room all the
+// old ones are let go first, or a window dragged through many sizes would
+// leave one of each on the graphics card.
+func keep[K comparable](kept map[K]puffed, key K, p puffed) {
+	if len(kept) >= keptPictures {
+		// raylib gathers what is drawn and sends it later: what was
+		// drawn with the old pictures is sent now, while they are there
+		rl.DrawRenderBatchActive()
+		for k, old := range kept {
+			rl.UnloadTexture(old.tex)
+			delete(kept, k)
+		}
+	}
+	kept[key] = p
+}
+
 // whole is all of the picture t, as the part of it to draw.
 func whole(t rl.Texture2D) rl.Rectangle {
 	return rl.NewRectangle(0, 0, float32(t.Width), float32(t.Height))
@@ -110,7 +131,7 @@ func (g *Kit) puffyLogo(size float32,
 	if g.logoCache == nil {
 		g.logoCache = map[[3]float32]puffed{}
 	}
-	g.logoCache[key] = p
+	keep(g.logoCache, key, p)
 	return p.tex, p.at, true
 }
 
