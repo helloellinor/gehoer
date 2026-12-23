@@ -11,7 +11,10 @@
 // own and are not kinds here.
 package quiz
 
-import "gehoer/internal/drill"
+import (
+	"gehoer/internal/drill"
+	"gehoer/internal/gamut"
+)
 
 // Kind is one kind of question on the shared question screen.
 //
@@ -20,6 +23,10 @@ import "gehoer/internal/drill"
 type Kind interface {
 	// Traits is what is fixed for the kind.
 	Traits() Traits
+	// Tones are the tones of a choice, had it been the one asked: on the
+	// question's root and in its inversion. Of the question itself, only
+	// the root need be there.
+	Tones(r Round, q *Question, choice int) []gamut.Tone
 }
 
 // Traits is what is fixed for a kind of question: the same for every
@@ -120,8 +127,11 @@ func (*degree) Traits() Traits {
 }
 
 // circle is kvintsirkelen: a cadence sets the home key, then one in a
-// neighbour key sounds; or that key's signature is read.
+// neighbour key sounds; or that key's signature is read. The keys are
+// those on the home key's degrees, so it has all that degree has, but for
+// what it says otherwise itself.
 type circle struct {
+	degree
 	signatureRead bool
 }
 

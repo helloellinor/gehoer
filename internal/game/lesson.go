@@ -20,7 +20,8 @@ func (g *Game) PreviewProgram() {
 // run begins; while the question stands, everything only reads g.traits.
 func (g *Game) setKind(a quiz.Asked) {
 	g.kind = a.Kind
-	g.traits = g.kinds.For(a).Traits()
+	g.asks = g.kinds.For(a)
+	g.traits = g.asks.Traits()
 }
 
 // setLessonKind sets the kind lesson n of program p asks; p = -1 is free

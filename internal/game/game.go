@@ -119,10 +119,11 @@ type exerciseSetup struct {
 	lesson drill.Lesson
 	style  drill.Style
 
-	// the kind of question asked, set by setKind alone: which it is, and
-	// what is so for it (its traits, internal/quiz). kinds is where the
-	// kinds themselves lie
+	// the kind of question asked, set by setKind alone: which it is, what
+	// it does itself (asks, internal/quiz), and what is so for it (its
+	// traits). kinds is where the kinds themselves lie
 	kind   drill.Kind
+	asks   quiz.Kind
 	traits quiz.Traits
 	kinds  quiz.Set
 

@@ -73,25 +73,14 @@ func (g *Game) newQuestion() {
 // shapeTones are the tones of the lesson's choice c on this question's root
 // and in its inversion: what the answer given would have sounded like.
 func (g *Game) shapeTones(c int) []gamut.Tone {
-	if g.kind == drill.KindDegree {
-		return g.degreeTones(c, g.q.Root)
-	}
-	if g.style == drill.StyleDown && g.q.Inversion == 0 && len(g.q.Tones) > 0 {
-		// falling: from the same first tone, the top (Sak 178)
-		return gamut.FromTop(g.shapeOf(c), g.q.Tones[len(g.q.Tones)-1])
-	}
-	t, _ := gamut.Spell(g.shapeOf(c), g.q.Root)
-	if g.q.Inversion > 0 {
-		t = gamut.Invert(t, g.q.Inversion)
-		// on the same octave as the question's own
-		if d := g.q.Tones[0].Midi - t[0].Midi; d >= 12 || d <= -12 {
-			for i := range t {
-				t[i].Midi += d / 12 * 12
-				t[i].Diatonic += d / 12 * 7
-			}
-		}
-	}
-	return t
+	return g.asks.Tones(g.round(), &g.q, c)
+}
+
+// round is what the questions are asked with now, for the kinds
+// (internal/quiz).
+func (g *Game) round() quiz.Round {
+	return quiz.Round{Choices: g.lesson.Choices, Style: g.style,
+		Bass: g.bass()}
 }
 
 // ask builds and plays a question for the given choice on a random natural root.

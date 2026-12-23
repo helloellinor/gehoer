@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
@@ -42,26 +43,12 @@ func (g *Game) degreeTonic() int {
 	return c
 }
 
-// degreeTones are the tonic and degree c of the lesson, in the key of the
-// question (root): the degree an octave down when it would lie above the h
-// over middle c, which is the top key both upright and lying down, so
-// every tone asked is on the keys however the phone is held. In the bass
-// clef all this lies lower (shift). (Not from pianoRange: the layout asks
-// for these tones to measure the staff, and would ask itself.)
-func (g *Game) degreeTones(c, root int) []gamut.Tone {
-	t, _ := gamut.Spell(g.shapeOf(c), root)
-	if t[1].Midi > gamut.NaturalMidi(gamut.MiddleC-g.shift())+11 {
-		t[1].Midi -= 12
-		t[1].Diatonic -= 7
-	}
-	return t
-}
-
 // askDegree builds a question of degree c: its key, its tones, and the
 // buttons named in that key.
 func (g *Game) askDegree(c int) []gamut.Tone {
 	g.wayNotes = nil
-	tones := g.degreeTones(c, g.degreeTonic())
+	tones := g.asks.Tones(g.round(),
+		&quiz.Question{Root: g.degreeTonic()}, c)
 	// the tones too: with none, the names are c major's (choiceLabel)
 	g.q.Root, g.q.Tones = tones[0].Diatonic, tones
 	for i := range g.buttons {
@@ -162,7 +149,7 @@ var letterKeys = []int32{rl.KeyC, rl.KeyD, rl.KeyE, rl.KeyF, rl.KeyG, rl.KeyA, r
 // in the question's key, if the lesson has it.
 func (g *Game) answerLetter(l int) {
 	for i := range g.lesson.Choices {
-		if g.degreeTones(i, g.q.Root)[1].Diatonic%7 == l {
+		if g.shapeTones(i)[1].Diatonic%7 == l {
 			g.answer(i)
 			return
 		}
@@ -264,7 +251,7 @@ func (g *Game) compareDegree() {
 		return
 	}
 	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	yours := g.degreeTones(g.chosen, g.q.Root)[1]
+	yours := g.shapeTones(g.chosen)[1]
 	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
 	end := g.resolveDegree(g.q.Tones[1], t2, look.Right) + ringTime
 	name := func(t gamut.Tone) string {
@@ -280,7 +267,7 @@ func (g *Game) compareDegree() {
 func (g *Game) degreeKey(p int) int {
 	pc := (g.pianoRange().Lo + p) % 12
 	for i := range g.lesson.Choices {
-		if t := g.degreeTones(i, g.q.Root)[1]; t.Midi%12 == pc {
+		if t := g.shapeTones(i)[1]; t.Midi%12 == pc {
 			return i
 		}
 	}

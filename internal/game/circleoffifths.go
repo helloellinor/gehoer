@@ -31,7 +31,7 @@ func (g *Game) circle() bool { return g.traits.Board == quiz.Circle }
 
 // circleKey is the question's new key: its tonic and whether minor.
 func (g *Game) circleKey(choice int) (tonic int, minor bool) {
-	t := g.degreeTones(choice, g.q.Root)[1]
+	t := g.shapeTones(choice)[1]
 	return t.Midi, gamut.MinorDegree(g.lesson.Choices[choice])
 }
 

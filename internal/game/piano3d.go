@@ -61,7 +61,7 @@ func (g *Game) keyColor(k piano.Key, keys piano.Range) rl.Color {
 				return look.Right
 			}
 			if g.chosen >= 0 && g.chosen != g.q.Choice {
-				chosen := g.degreeTones(g.chosen, g.q.Root)[1]
+				chosen := g.shapeTones(g.chosen)[1]
 				if k.Pitch == keys.Key(chosen.Midi) {
 					return look.Wrong
 				}
