@@ -32,9 +32,17 @@ var (
 
 // What stands before MetalShader: the desktop's OpenGL and the browser's
 // have each their own dialect.
+//
+// OpenGL ES may read a texture with low precision unless told otherwise.
+// That is enough for a colour, but the field's height is a number of 24
+// bits, laid in three bytes, and came out coarse.
 const (
 	metalHead33 = PuffHead33 + "#define TEX texture\n"
-	metalHeadES = PuffHeadES + "#define TEX texture2D\n"
+	metalHeadES = PuffHeadES + `#define TEX texture2D
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp sampler2D;
+#endif
+`
 )
 
 // LoadMetalShader builds the metal's shader, once (warm).

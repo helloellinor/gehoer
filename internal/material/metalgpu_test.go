@@ -61,29 +61,21 @@ func TestShaderLightsLikeMetal(t *testing.T) {
 	if windowSkip != "" {
 		t.Skip(windowSkip)
 	}
-	type limit struct{ worst, perMille int }
-	limits := map[string]limit{
-		"desktop": {1, 10},
-		// WRONG, but so it is today: OpenGL ES reads a texture with
-		// low precision unless told otherwise, and the height is a
-		// number of 24 bits (measured: 10 off, 62 in a thousand).
-		"browser": {12, 80},
-	}
-	if len(metalGaps) != len(limits)*len(Metals) {
+	const mostOff, mostPerMille = 1, 10
+	if len(metalGaps) != 2*len(Metals) { // two dialects
 		t.Fatalf("%d pictures were compared, want %d",
-			len(metalGaps), len(limits)*len(Metals))
+			len(metalGaps), 2*len(Metals))
 	}
 	for _, g := range metalGaps {
 		if !g.loaded {
 			t.Errorf("%s: the shader would not load", g.head)
 			continue
 		}
-		most := limits[g.head]
-		if g.worst > most.worst || g.perMille > most.perMille {
+		if g.worst > mostOff || g.perMille > mostPerMille {
 			t.Errorf("%s, %s: a byte is %d off, and %d pixels in "+
 				"a thousand differ; want %d and %d at most",
 				g.metal, g.head, g.worst, g.perMille,
-				most.worst, most.perMille)
+				mostOff, mostPerMille)
 		}
 	}
 }
