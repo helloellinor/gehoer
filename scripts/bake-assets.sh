@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes what the packages are built from beside the code: the baked
-# pictures (assets/baked), the piano tuned to every semitone for the
-# browser (build/piano-stemd) and the icon (build/icon-1024.png).
+# pictures (assets/baked), the piano's tones for the page's loading
+# picture (build/piano-stemd) and the icon (build/icon-1024.png).
 # publish-test.sh runs it first; package-web.sh and package-mac.sh use
 # what it makes.
 set -e
@@ -107,14 +107,17 @@ WAITS=$(PREVIEW_WAITS=1 build/preview-touch "$J" upright 2>&1 |
 	echo "WARNING: $WAITS pictures are worked out in the game" >&2
 bake_done
 
-# The piano for the loading picture's scale (web/loading.js), fetched
-# by the page, not built into the game: a recording for every
-# semitone, tuned here, so the browser never tunes one while it sounds
-# (that crackled in Firefox). Made once, kept in build/piano-stemd.
+# The piano for the loading picture's scale, fetched by the page, not
+# built into the game: a recording for each of its tones (web/loading.js,
+# NOTES), tuned here, so the browser never tunes one while it sounds (that
+# crackled in Firefox). The folder is made anew each time: package-web.sh
+# counts all that lies in it in the build's name.
 S=build/piano-stemd
+rm -rf "$S"
 mkdir -p "$S"
-for m in $(seq 23 106); do
-	[ -f "$S/$m.mp3" ] && continue
+# the same list as package-web.sh reads
+for m in $(grep -o 'midi: [0-9]*' web/loading.js | grep -o '[0-9]*' |
+	sort -u); do
 	k=$(( (m + 1) / 3 * 3 )) # the nearest recording, every third
 	if [ "$k" -eq "$m" ]; then
 		cp "assets/piano/$k.mp3" "$S/"
