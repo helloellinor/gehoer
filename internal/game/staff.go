@@ -121,50 +121,20 @@ func (g *Game) staffNotes(firstX, spacing,
 	if g.revealed() && g.chosen >= 0 && g.chosen != g.q.Choice {
 		wrong = g.inOrder(g.shapeTones(g.chosen))
 	}
-	note := func(t gamut.Tone, i int, c rl.Color) notation.Note {
-		n := g.noteOf(t)
-		n.Color, n.Given = c, i == 0
-		n.Hidden = i > 0 && !g.revealed() && !g.shown()
-		if n.Given {
-			n.Color = look.StaffInk
-		} else if g.shown() && !g.revealed() {
-			// neutral gold before the answer
-			n.Color = look.NoteStar
-		}
-		return n
+	if g.style == drill.StyleTogether {
+		return notation.SetColumn(g.chordNotes(right, wrong), firstX,
+			headWidth)
 	}
 	var out []notation.Note
-	if g.style == drill.StyleTogether {
-		var col []notation.Note
-		for i, t := range right {
-			col = append(col, note(t, i, look.NoteRight))
-		}
-		for _, t := range wrong {
-			if !slices.Contains(right, t) {
-				col = append(col, note(t, 1, look.NoteWrong))
-			}
-		}
-		return notation.SetColumn(col, firstX, headWidth)
-	}
 	x := firstX
 	// tonetrinn: the column of the tone asked, where the way home is
 	// flashed
 	wayX := float32(-1)
 	for i := range max(len(right), len(wrong)) {
-		var col []notation.Note
 		if i == 1 && g.traits.WayHome {
 			wayX = x
 		}
-		if i < len(right) {
-			col = append(col, note(right[i], i, look.NoteRight))
-		}
-		if i < len(wrong) && (i >= len(right) || wrong[i] != right[i]) {
-			col = append(col, note(wrong[i], max(i, 1),
-				look.NoteWrong))
-		}
-		for j := range col {
-			col[j].Column = i
-		}
+		col := g.columnNotes(right, wrong, i)
 		beside := g.Engraver.SetBeside(col, x, headWidth)
 		if beside > 0 {
 			// yours just after the right one; the notes after move
@@ -181,6 +151,53 @@ func (g *Game) staffNotes(firstX, spacing,
 		out = g.addWayHome(out, wayX, headWidth)
 	}
 	return out
+}
+
+// chordNotes are the notes of a chord, all in one column: the right ones,
+// and those of yours that are not among them.
+func (g *Game) chordNotes(right, wrong []gamut.Tone) []notation.Note {
+	var col []notation.Note
+	for i, t := range right {
+		col = append(col, g.toneNote(t, i, look.NoteRight))
+	}
+	for _, t := range wrong {
+		if !slices.Contains(right, t) {
+			col = append(col, g.toneNote(t, 1, look.NoteWrong))
+		}
+	}
+	return col
+}
+
+// columnNotes are the notes of column i, where the tones come one after the
+// other: the right one, and yours where it is another.
+func (g *Game) columnNotes(right, wrong []gamut.Tone, i int) []notation.Note {
+	var col []notation.Note
+	if i < len(right) {
+		col = append(col, g.toneNote(right[i], i, look.NoteRight))
+	}
+	if i < len(wrong) && (i >= len(right) || wrong[i] != right[i]) {
+		col = append(col, g.toneNote(wrong[i], max(i, 1),
+			look.NoteWrong))
+	}
+	for j := range col {
+		col[j].Column = i
+	}
+	return col
+}
+
+// toneNote is tone number i of the question as a note, in colour c once the
+// answer is given. The first is given, in the staff's own ink; the others
+// are hidden until then, or gold if they are shown from the start.
+func (g *Game) toneNote(t gamut.Tone, i int, c rl.Color) notation.Note {
+	n := g.noteOf(t)
+	n.Color, n.Given = c, i == 0
+	n.Hidden = i > 0 && !g.revealed() && !g.shown()
+	if n.Given {
+		n.Color = look.StaffInk
+	} else if g.shown() && !g.revealed() {
+		n.Color = look.NoteStar
+	}
+	return n
 }
 
 // addWayHome puts the tones of the way home (tonetrinn) under the notes,

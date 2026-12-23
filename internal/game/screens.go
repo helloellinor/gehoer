@@ -115,15 +115,13 @@ func (g *Game) updateProgram() {
 		g.Screen = commons.ScreenHome
 		return
 	}
-	rows := g.lessonListPage.Rows(g.program)
-	for i, b := range g.lessonListPage.Buttons(g.program) {
-		p, n := rows[i].Program, rows[i].Lesson
+	for n, b := range g.lessonListPage.Buttons(g.program) {
 		switch {
-		case p >= 0 && g.List.Chosen(menus.ListenButton(b)):
-			g.startListen(p, n)
+		case g.List.Chosen(menus.ListenButton(b)):
+			g.startListen(g.program, n)
 			return
-		case g.List.Chosen(b) && g.LessonOpen(p, n):
-			g.startLesson(p, n) // p = -1: free practice
+		case g.List.Chosen(b) && g.LessonOpen(g.program, n):
+			g.startLesson(g.program, n)
 			return
 		}
 	}
