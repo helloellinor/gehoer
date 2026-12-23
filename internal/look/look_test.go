@@ -270,7 +270,7 @@ func contrast(a, b rl.Color) float64 {
 // one for "a" is below. Baked pictures are found by names made of it, so
 // another recipe would lose them all.
 func TestFingerprint(t *testing.T) {
-	const start = Fingerprint(14695981039346656037)
+	start := NewFingerprint()
 	f := start
 	f.Byte('a')
 	if want := Fingerprint(0xaf63dc4c8601ec8c); f != want {
