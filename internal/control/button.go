@@ -10,15 +10,19 @@ import (
 // on the Mac's keyboard that presses it too.
 type Button struct {
 	Rect  rl.Rectangle
-	Label string
-	Key   string
-	// Corners is an own radius per corner, for shapes that follow the
-	// screen.
+	Label string // Back is the way back, drawn as a chevron
+	// Key is as it is written on the button: "a", "2", or "mellomrom",
+	// "return" and "esc". Two together ("V 2") are only written: the
+	// button does not go down with them (KeyHeld).
+	Key string
+	// Corners gives each corner a radius of its own, for a button that
+	// follows the screen's corners. The zero value rounds all alike.
 	Corners look.Corners
-	// OnPanel lies on a dock or panel: drawn light on the darker panel.
+	// OnPanel is a button on a dock or panel: drawn light, for the
+	// panel is darker than the paper.
 	OnPanel bool
-	// Size is the text size, when a group of buttons shares one; 0
-	// fits the button alone.
+	// Size is the text size, when a group of buttons shares one. 0 is
+	// the size that fits this button alone.
 	Size float32
 }
 

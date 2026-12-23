@@ -248,9 +248,9 @@ type Program struct {
 	// Silent: the notes are shown and read, nothing sounds until the
 	// answer, when the shape plays as the fasit (intervallbestemmelse).
 	Silent bool
-	// Step: the tone ladder, a screen of its own (wholehalfsteps.go).
+	// Step: the tone ladder, a page of its own (internal/ladder).
 	Step bool
-	// KeySigs: faste forteikn, a screen of its own (keysignatures.go).
+	// KeySigs: faste forteikn, a page of its own (internal/signature).
 	KeySigs bool
 }
 
@@ -564,7 +564,8 @@ func BuildPrograms() []Program {
 				"og den parallelle mollen.",
 			Kind:    KindScale,
 			KeySigs: true,
-			// the most signs a lesson's keys have (keySigMax)
+			// the most signs a lesson's keys have: maxSigns in
+			// internal/signature
 			Lessons: []Lesson{
 				{"Inga eller eitt forteikn", nil, StyleUp, 0,
 					false, false},

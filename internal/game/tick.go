@@ -24,7 +24,7 @@ func (g *Game) Tick() {
 	case commons.ScreenGameOver, commons.ScreenResult:
 		g.tickBoard()
 	case commons.ScreenReviewDone:
-		if g.reviewBoard() {
+		if g.board.Played() {
 			g.tickBoard()
 		}
 	}

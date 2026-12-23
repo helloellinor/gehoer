@@ -6,6 +6,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/voice"
 	"math/rand"
 	"sort"
@@ -183,7 +184,7 @@ func (g *Game) startBlitz() {
 	g.Voice.Hush()
 	g.program, g.lessonNo = -1, 0
 	g.mode = modeBlitz
-	g.kind = drill.KindInterval
+	g.setKind(quiz.Asked{Kind: drill.KindInterval})
 	g.blitz = blitz{lives: maxLives} // every run from level 1
 	if g.Progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
@@ -273,7 +274,7 @@ func (g *Game) playNew(sh drill.Shape) {
 	g.speak(sh.Name, voice.Style{Mute: true, NoText: true}, func() {
 		tones, _ := gamut.Spell(sh, gamut.MiddleC-g.shift())
 		at := look.Seconds() + 0.15
-		gap := toneGap[drill.KindInterval]
+		gap := g.traits.ToneGap // the game asks intervals only
 		for i, t := range tones {
 			g.Player.Load(t.Midi)
 			g.schedule = append(g.schedule,

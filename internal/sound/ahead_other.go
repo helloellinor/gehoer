@@ -4,10 +4,9 @@ package sound
 
 import rl "github.com/gen2brain/raylib-go/raylib"
 
-// UnpackAhead unpacks recordings on a thread of their own in the
-// browser built with TinyGo (ahead_tinyweb.go); elsewhere each is
-// unpacked when it is first said, as before.
-func UnpackAhead(paths []string, withSound bool) {}
+// unpackAhead does nothing here: there is no such thread. It is a
+// variable so that a test can see what is handed over.
+var unpackAhead = func(path string, withSound bool) {}
 
 // aheadThread: recordings are unpacked on a thread of their own.
 const aheadThread = false

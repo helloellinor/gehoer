@@ -967,7 +967,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     $("greeting-sub").textContent = t("Kjekt at du spelar.");
     $("greeting-name").hidden = !n;
     $("name-label").hidden = $("name-box").hidden = !!n;
-    $("name-field").value = n;
+    if (document.activeElement !== $("name-field")) $("name-field").value = n;
   }
   function newName(v) { L.setPlayerName(v); greet(); render(); L.send(); }
   greet();
@@ -1024,7 +1024,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       show("code-signin");
     }
   }
-  addEventListener("gehoer-lagra", () => render());
+  // signing in may have brought another name
+  addEventListener("gehoer-lagra", () => { greet(); render(); });
   async function refresh() { const k = await L.accountInfo(); if (k !== undefined) info = k; render(); }
   if (L.onOwnSite()) { // passkeys and the server only on their own site
     $("progress").hidden = false;
@@ -1052,6 +1053,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     hide("signout-failed");
     if (!await L.signOut()) return show("signout-failed");
     info = null;
+    greet(); // the name went with the account
     render();
   });
   // the game has not read the progress yet: the panel only shows the account

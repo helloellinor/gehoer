@@ -1,9 +1,6 @@
 package game
 
 import (
-	"fmt"
-	"gehoer/internal/commons"
-	"gehoer/internal/control"
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -12,8 +9,8 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// How «Spel» is drawn: the clock, the lives, the level in the title,
-// and the screen at the end of a run.
+// How «Spel» is drawn: the clock, the lives and the level in the title.
+// The board at the end of a run is internal/scoreboard's.
 
 // timeLeft is the share of the clock left, and its colour: blue, then
 // yellow, then a beating red.
@@ -68,44 +65,6 @@ func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
 		}
 	}
 	return maxLives*(2*r+10) - 10
-}
-
-// gameOverButtons are the two ways on from the end of a run.
-func gameOverButtons() (again, home control.Button) {
-	w, h := float32(460), float32(78)
-	if look.Touch {
-		h = 110
-	}
-	y := look.ScreenHeight - look.Pad - (h + 16 + h*0.7)
-	if look.Touch && look.Portrait() {
-		y = look.ScreenHeight * 0.66
-	}
-	again = control.Button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y, w, h), Label: "Ein gong til", Key: "return"}
-	home = control.Button{Rect: rl.NewRectangle((look.ScreenWidth-w)/2, y+h+16, w, h*0.7), Label: "Heim", Key: "esc"}
-	return
-}
-
-func (g *Game) drawGameOver() {
-	b := &g.blitz
-	again, home := gameOverButtons()
-	g.drawBoard("", []boardStat{{fmt.Sprint(b.level + 1), "nivå"}, {fmt.Sprint(b.rights), "rette"}, {fmt.Sprint(g.board.bestRun), "lengste kombo"}},
-		func(cx, y float32, now float64) { g.drawCollection(cx, y, 11, b.fresh, now) },
-		func() { g.drawEndButtons(again, home, true) })
-}
-
-// updateGameOver starts a new run on the first key or tap.
-func (g *Game) updateGameOver() {
-	again, home := gameOverButtons()
-	if look.Seconds()-g.board.at < boardGuard {
-		return // not by a tap meant for the last question
-	}
-	switch {
-	case escape() || control.Pressed(home):
-		g.Voice.Hush()
-		g.Screen = commons.ScreenHome
-	case enter() || keyHit(rl.KeySpace) || control.Pressed(again):
-		g.startBlitz()
-	}
 }
 
 // levelTitle is how the level's title is drawn now: its size, larger for a

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/settings"
 )
 
 // A stage goes at its own tempo until the player sets another; a
@@ -47,9 +46,9 @@ func TestRhythmTempo(t *testing.T) {
 	}
 
 	p.setTempo(1)
-	if bpm := p.rhythmBpm(*r); bpm != settings.RhythmBpmMin {
+	if bpm := p.rhythmBpm(*r); bpm != drill.RhythmBpmMin {
 		t.Errorf("set to 1, kept %v, want %v", bpm,
-			settings.RhythmBpmMin)
+			drill.RhythmBpmMin)
 	}
 	p.setTempo(st.Bpm)
 	if _, kept := p.Progress.RhythmBpm[st.Title]; kept {

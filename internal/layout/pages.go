@@ -5,12 +5,18 @@ import (
 
 	"gehoer/internal/control"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Where the parts of the exercises with a screen of their own stand, and
 // the circle of fifths, which stands on several.
+
+// PageStaffW is how long the staff is on the tone ladder and in faste
+// forteikn: as the exercise screen's when it is shortest.
+const PageStaffW = 440
+
 // Circle is the circle of fifths: its room, and its round buttons.
 type Circle struct {
 	Room rl.Rectangle
@@ -95,8 +101,8 @@ func LaySignaturePhone(in SignatureIn) Signature {
 	}
 	// lying down: the staff on the left, the circle on the right, all the
 	// height between header and dock. The staff is zoomed to its height
-	// (drawStaffBlock): a height that keeps it inside the left half
-	block := float32(StaffBlockBottom - StaffBlockTop)
+	// (notation.PlaceStaff): a height that keeps it inside the left half
+	block := float32(notation.BlockBottom - notation.BlockTop)
 	h := min(bottom-top, (W/2-2*sideMargin)*block/(in.StaffW+40))
 	l.Staff = rl.NewRectangle(0, top+(bottom-top-h)/2, W/2, h)
 	l.Circle = layCircle(rl.NewRectangle(W/2, top, W/2-sideMargin,

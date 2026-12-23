@@ -3,25 +3,14 @@ package game
 import (
 	"math/rand"
 
-	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 )
 
-// seconds between tones played one after the other, per kind
-var toneGap = [...]float64{0.55, 0.36, 0.3, 0.55}
-
-// number of different natural roots a question may start on (from middle C), per kind
-var rootSpan = [...]int{7, 6, 5, 1}
-
-// bass reports whether the exercise is written in the bass clef.
+// bass reports whether the exercise is written in the bass clef. The tone
+// ladder has a clef of its own (ladder.Question).
 func (g *Game) bass() bool {
-	// the ladder first: it has no mode of its own, so g.mode is still
-	// that of whatever was played before it
-	if g.Screen == commons.ScreenStep {
-		return g.step.bass // the ladder's lesson or draw
-	}
 	if g.mode == modeReview {
 		return g.reviewBass // the clef of the card asked
 	}
@@ -144,7 +133,7 @@ func (g *Game) askOn(choice, root int) {
 		// above and darker below (piano3d.go), and the answer does not ask
 		// for the octave. Holding every shape on the keys made the root C
 		// for every wide interval upright (Sak 30, 2026-12-10).
-		first, span := gamut.MiddleC-g.shift(), rootSpan[g.kind]
+		first, span := gamut.MiddleC-g.shift(), g.traits.RootSpan
 		if look.Touch && look.Portrait() {
 			lo := g.pianoRange().Lo
 			first, span = (lo/12-1)*7, 7 // the white keys of the shown octave

@@ -13,8 +13,8 @@ import (
 
 	"gehoer/internal/control"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 	"gehoer/internal/piano"
-	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -154,7 +154,7 @@ func (l *Phone) lying(in PhoneIn) {
 	// the staff's column is only as wide as the staff at full height;
 	// the right column gets the rest
 	half := (W - 2*sideMargin - look.Pad) / 2
-	zoom := min(2.2, (bottom-top)/(StaffBlockBottom-StaffBlockTop))
+	zoom := min(2.2, (bottom-top)/(notation.BlockBottom-notation.BlockTop))
 	left := min(half, (in.StaffW+40)*zoom)
 	right := W - 2*sideMargin - look.Pad - left
 	// the staff's column keeps a little room each side of its lines
@@ -268,11 +268,12 @@ func (l *Phone) snapStaffEnd(width float32) {
 	if v.Width <= 0 || v.Height <= 0 || l.Staff.Height <= 0 {
 		return
 	}
-	zoom := l.Staff.Height / (StaffBlockBottom - StaffBlockTop)
+	zoom := l.Staff.Height / (notation.BlockBottom - notation.BlockTop)
 	endX := l.Staff.X + l.Staff.Width/2 + width/2*zoom
 	// the staff's middle line, on the canvas
 	y := l.Staff.Y + l.Staff.Height/2 +
-		(300-units.StaffSpacesToPixels(2)-StaffBlockMid)*zoom
+		(notation.BlockLine-notation.StaffSpacesToPixels(2)-
+			notation.BlockMid)*zoom
 	const H = 1000
 	aspect := v.Width / v.Height
 	W := int32(H * aspect)
@@ -301,13 +302,6 @@ func (l *Phone) snapStaffEnd(width float32) {
 	l.Staff.X += best / 2 // the staff is drawn centred: the left end stays
 }
 
-// The staff with its notes, high and low, takes up about y 150 to 370 of
-// the canvas.
-const StaffBlockTop, StaffBlockBottom = 156, 364
-
-// StaffBlockMid is the middle of the staff block, in its own measures.
-const StaffBlockMid = float32(StaffBlockTop+StaffBlockBottom) / 2
-
 // The gold frame of the bonus round: its gap round the piano, its line, and
 // the room the two take beside it, which is kept free over the piano.
 const (
@@ -319,9 +313,9 @@ const (
 // LayStaff centres a staff of the given length in area, as large as it
 // fits there.
 func LayStaff(area rl.Rectangle, length float32) rl.Rectangle {
-	zoom := min(2.2, area.Height/(StaffBlockBottom-StaffBlockTop),
-		area.Width/(length+40))
-	h := zoom * (StaffBlockBottom - StaffBlockTop)
+	const block = notation.BlockBottom - notation.BlockTop
+	zoom := min(2.2, area.Height/block, area.Width/(length+40))
+	h := zoom * block
 	return rl.NewRectangle(area.X, area.Y+(area.Height-h)/2, area.Width, h)
 }
 
