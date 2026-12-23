@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -261,17 +262,24 @@ func (p *Stats) drawMixups(r rl.Rectangle) {
 }
 
 // drawCounts shows a count for each of a row of days or months as bars,
-// the latest last, named under its end.
+// the latest last, named under its end. A title too long for the tile goes
+// over more lines, and the bars get what is left.
 func (p *Stats) drawCounts(r rl.Rectangle, title string, counts []int,
 	last string) {
+	const size, lineStep = 18, 22
 	ts := look.TextScale()
-	p.TextIn(p.ButtonFont, title, r.X, r.Y, 18, look.Ink)
+	lines := p.LinesIn(p.ButtonFont, title, size, r.Width)
+	for i, line := range lines {
+		kit.DrawLetters(p.ButtonFont, line, r.X,
+			r.Y+float32(i)*lineStep*ts, size, look.Ink)
+	}
 	most := 0
 	for _, n := range counts {
 		most = max(most, n)
 	}
 	base := r.Y + r.Height - 16*ts
-	top := r.Y + 30*ts + 14*ts
+	more := float32(len(lines)-1) * lineStep * ts // the lines after one
+	top := r.Y + 30*ts + more + 14*ts
 	k := float32(len(counts))
 	w := (r.Width - (k-1)*4) / k
 	for i, n := range counts {
