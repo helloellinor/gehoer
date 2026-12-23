@@ -241,10 +241,10 @@ func TestOnRight(t *testing.T) {
 			if got := g.juice.Score - score; got != c.points {
 				t.Errorf("points %d, want %d", got, c.points)
 			}
-			if n := len(g.juice.pops); n != 1 {
+			if n := len(g.stage.Popups); n != 1 {
 				t.Fatalf("%d points risen, want 1", n)
 			}
-			if got := g.juice.pops[0].level; got != c.level {
+			if got := g.stage.Popups[0].Level; got != c.level {
 				t.Errorf("luck level %d, want %d", got, c.level)
 			}
 			checkSaid(t, g, spokenLines(g, now), c.said)
@@ -343,7 +343,7 @@ func TestOnRight(t *testing.T) {
 						c.set(g)
 					}
 					g.unlockAt = now - c.thinking
-					g.juice.flashCentre = flash
+					g.stage.FlashCentre = flash
 					return g
 				}, now, c.said, c.shown)
 			})
@@ -401,14 +401,14 @@ func checkShown(t *testing.T, newGame func() *Game, now float64,
 		g.onRight(g.q.choice, now)
 
 		// at once: only what every right answer has
-		if n := len(g.juice.sparks); n != 12 {
+		if n := len(g.stage.Sparks); n != 12 {
 			t.Fatalf("%d sparks at once, want 12", n)
 		}
 		if !slices.Equal(sounds, []string{"pop"}) ||
 			!slices.Equal(felt.haptics, []int{hapticTick}) ||
-			g.juice.joltAt != 0 {
+			g.stage.JoltAt != 0 {
 			t.Fatalf("at once: sounds %v, buzzes %v, jolt at %v",
-				sounds, felt.haptics, g.juice.joltAt)
+				sounds, felt.haptics, g.stage.JoltAt)
 		}
 		if g.juice.electric != want.electric {
 			t.Fatalf("electric %v", g.juice.electric)
@@ -419,8 +419,8 @@ func checkShown(t *testing.T, newGame func() *Game, now float64,
 			t.Fatal("nothing said")
 		}
 		checkSaid(t, g, lines[:1], []saidLine{said})
-		for _, later := range g.juice.popsAt {
-			sounds = append(sounds, clips[later.clip], "later")
+		for _, later := range g.stage.Due {
+			sounds = append(sounds, clips[later.Clip], "later")
 		}
 		if got := strings.Join(sounds[1:], " "); got != want.sounds {
 			t.Fatalf("sounds %q, want %q", got, want.sounds)
@@ -432,24 +432,24 @@ func checkShown(t *testing.T, newGame func() *Game, now float64,
 		if !slices.Equal(felt.haptics, buzzes) {
 			t.Fatalf("buzzes %v, want %v", felt.haptics, buzzes)
 		}
-		if got := g.juice.joltAt == now; got != want.jolt {
+		if got := g.stage.JoltAt == now; got != want.jolt {
 			t.Fatalf("jolt %v, want %v", got, want.jolt)
 		}
 
-		sparks := g.juice.sparks[12:]
+		sparks := g.stage.Sparks[12:]
 		for i, w := range want.showers {
 			if len(sparks) < w.n {
 				t.Fatalf("shower %d: %d sparks left, want %d",
 					i, len(sparks), w.n)
 			}
 			for _, s := range sparks[:w.n] {
-				if s.x != w.from.X || s.y != w.from.Y ||
-					s.at != w.at {
+				if s.X != w.from.X || s.Y != w.from.Y ||
+					s.At != w.at {
 					t.Fatalf("shower %d: a spark from "+
 						"%v, %v at %v, want %v at %v",
-						i, s.x, s.y, s.at, w.from, w.at)
+						i, s.X, s.Y, s.At, w.from, w.at)
 				}
-				colours[i][s.color] = true
+				colours[i][s.Colour] = true
 			}
 			sparks = sparks[w.n:]
 		}

@@ -30,7 +30,7 @@ func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
 	g.Voice.FlashSaid(text, st, now, length, fits,
 		func(part string, share float64) {
 			g.flashWords(part, st, now)
-			g.holdFlash(share)
+			g.stage.Hold(share)
 		})
 }
 
