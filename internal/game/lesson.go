@@ -130,7 +130,7 @@ func (g *Game) startListen(p, n int) {
 
 // showShape plays and names one shape of the lesson without asking anything.
 func (g *Game) showShape(choice, root int) {
-	g.piano.litUntil = [24]float64{} // the last shape's keys come up
+	g.piano.lights.Clear() // the last shape's keys come up
 	g.askOn(choice, root)
 	g.answered = true
 	g.chosen = choice

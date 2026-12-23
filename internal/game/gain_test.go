@@ -48,7 +48,7 @@ func TestGain(t *testing.T) {
 
 func (c gainRun) check(t *testing.T) {
 	g := rightGame()
-	j := &g.juice
+	j, stage := &g.juice, &g.stage
 	g.mode = c.mode
 	j.Best, j.key = c.best, "key"
 	if c.best > 0 {
@@ -68,14 +68,14 @@ func (c gainRun) check(t *testing.T) {
 			want = []saidLine{{"Rekordjakt", chase}}
 		}
 		sum += points
-		j.joltAt, j.sparks = 0, nil
+		stage.JoltAt, stage.Sparks = 0, nil
 
 		g.gain(points, 1, 2, look.Seconds())
 
 		checkSaid(t, g, spokenLines(g, look.Seconds()), want)
-		if j.joltAt != jolt || len(j.sparks) != sparks {
+		if stage.JoltAt != jolt || len(stage.Sparks) != sparks {
 			t.Errorf("gain %d: jolt at %v, %d sparks", i+1,
-				j.joltAt, len(j.sparks))
+				stage.JoltAt, len(stage.Sparks))
 		}
 		if j.Score != sum || g.Progress.XP != sum {
 			t.Errorf("gain %d: %d points, %d in all; want %d",
@@ -88,7 +88,7 @@ func (c gainRun) check(t *testing.T) {
 	if got := g.Progress.Scores["key"]; got != c.kept {
 		t.Errorf("the record kept is %d, want %d", got, c.kept)
 	}
-	if n := len(j.pops); n != len(c.gains) {
+	if n := len(stage.Popups); n != len(c.gains) {
 		t.Errorf("%d points risen, want %d", n, len(c.gains))
 	}
 }

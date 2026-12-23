@@ -28,6 +28,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 
@@ -38,18 +39,11 @@ import (
 var drawMay = map[string]string{
 	// the drawing's own tools and stores: nothing else reads them
 	"Buffer":        "the staff's drawing commands, emptied and filled",
-	"piano.nameTex": "a name drawn once and kept",
-	"piano.nameFor": "whose name that is",
-	"piano.upright": "names drawn once and kept",
+	"piano.names":   "the keys' names, drawn once and kept",
 	"logoCache":     "the name's picture, drawn once and kept",
 	"logoHalo":      "the glow behind it, the same",
 	"homePage.snap": "the home cards' layout, kept while it is right",
 	"Cards":         "how many cards are due, counted once and kept",
-	// to be moved by a later part of the restructuring
-	"juice.sparks": "PR 19, the rewards' looks",
-	"juice.pops":   "PR 19",
-	"juice.fliers": "PR 19",
-	"juice.popsAt": "PR 19",
 }
 
 // scene is a stretch of the game to be watched: how it is set up, and
@@ -196,7 +190,11 @@ func drawingOnlyDraws() string {
 		}
 	}
 	if len(changed) == 0 {
-		return rankCheeredOnce(g, phone, func() { now += step })
+		tick := func() { now += step }
+		if e := popsOnTheirFrame(g, tick); e != "" {
+			return e
+		}
+		return rankCheeredOnce(g, phone, tick)
 	}
 	var out strings.Builder
 	out.WriteString("Draw changed the game (what: in which scenes)")
@@ -222,8 +220,8 @@ func rankCheeredOnce(g *Game, phone *fakePlatform, tick func()) string {
 	rank, _, _ := praise.RankOf(g.Progress.XP)
 	// the voice has several ways to say it, all with the name in them
 	name := strings.ToLower(g.Tr(praise.RankName(rank)))
-	isName := func(p popup) bool {
-		return strings.Contains(strings.ToLower(p.text), name)
+	isName := func(p effects.Popup) bool {
+		return strings.Contains(strings.ToLower(p.Text), name)
 	}
 	for range 120 { // six seconds
 		FitScreen()
@@ -231,10 +229,10 @@ func rankCheeredOnce(g *Game, phone *fakePlatform, tick func()) string {
 		for range 3 {
 			g.Draw()
 		}
-		sparks = max(sparks, len(g.juice.sparks))
+		sparks = max(sparks, len(g.stage.Sparks))
 		// its flash: new when it did not stand a frame ago
 		stood := stands
-		stands = slices.ContainsFunc(g.juice.pops, isName)
+		stands = slices.ContainsFunc(g.stage.Popups, isName)
 		if stands && !stood {
 			named++
 		}

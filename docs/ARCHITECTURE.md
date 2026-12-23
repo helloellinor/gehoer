@@ -26,7 +26,8 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     packaging/      the Mac app's Info.plist and icon; the voice's script
     assets/         fonts, the piano, the voice; the baked pictures
                     (assets/baked, made by bake-assets.sh, not in git)
-    external/smufl  the music font standard's metadata (a submodule)
+    external/smufl  the music font standard's metadata (a submodule),
+                    read by a test only
     fastlane/       the store listing for Android
     files*.go       the files built into the program on Android
 
@@ -123,8 +124,8 @@ Notes, the piano, text:
     staff.go, staffblock.go   the staff and its notes
     piano3d.go     the 3D piano in the exercise: what it shows each
                    frame (a piano.Frame; internal/piano draws it);
-                   pianokeys.go its keys: which is pressed, their
-                   names, which are lit
+                   pianokeys.go the names on its keys, and when a
+                   tone may light one
     (the language shown, Kit.Tongue, is turned on the settings page:
     internal/menus; the languages: internal/localization)
     voice.go       the game's side of the voice (internal/voice): what
@@ -134,19 +135,16 @@ Notes, the piano, text:
 
 The look of the game's own parts (the material itself is
 internal/material; colours, sizes and the theme internal/look;
-buttons internal/control; sparks and the clock band internal/effects):
+buttons internal/control; the clock band, and all that flashes and
+flies over the screen, internal/effects).
 
-    satin.go       the metal of the score chips
+Reward and habit (the rules of the score, the combo and the luck:
+internal/praise; how it all looks: internal/effects):
 
-Reward and habit:
-
-    juice.go       the score of a run, its points, and drawing the
-                   flashes and sparks over everything
+    juice.go       the score of a run, and where its points rise from
     reward.go      what a right answer, a wrong one and the hidden
                    tone bring
-    flash.go       the words flashed by the staff, letter by letter
-    luck.go        praise, the luck that multiplies the points, moods
-    burst.go       confetti, and the stars flying to the bank
+    flash.go       where the flashes stand on each screen
     scorechip.go   the score chip and the combo's note and metal
     rank.go        the rank from all points
     habit.go        the streak and the daily goal, as shown and said
@@ -177,8 +175,8 @@ layouts.
 ## The other packages
 
 From the bottom up: `look`, `bake` and `material` know nothing of the
-game, and each builds on those before it; `control`, `piano`,
-`effects`, `kit` and `drill` build on these;
+game, and each builds on those before it; `control`, `piano`, `kit`
+and `drill` build on these; `effects` builds on `kit` and `praise`;
 `gamut`, which spells the tones, builds on `drill` alone;
 `layout` says where things stand, on top of `look`, `control` and
 `piano`; `commons` holds the state every screen shares, on top of
@@ -214,9 +212,22 @@ tools in cmd/ only.
     internal/piano         the 3D piano's model and shader, and its
                            Surface: the keys' animation and the
                            picture drawn from a Frame (surface.go,
-                           render.go)
-    internal/effects       the sparks of a right answer and the clock
-                           band, drawn by shaders
+                           render.go). Lights, the keys lit in gold
+                           (lights.go); Range, the tones it has keys
+                           for (range.go); KeyAt, the key under a
+                           finger (keyat.go)
+    internal/effects       what flashes and flies over the screen
+                           (Stage): it is given every place, and
+                           knows nothing of what stands there.
+                           stage.go     sparks, flying stars, the
+                                        sounds due, shake and jump
+                           popup.go     flashes, letter by letter,
+                                        and rising points
+                           leads.go     the look of each lead
+                           moods.go     the moods of the luck
+                           struckdigits.go   digits in metal
+                           sparks.go, timeband.go   the sparks and
+                                        the clock band, by shaders
     internal/layout        where everything stands: functions from a
                            canvas and some sizes to rectangles. They
                            draw nothing and remember nothing:
@@ -341,8 +352,11 @@ tools in cmd/ only.
     internal/material      pictures in candy and metal, point by point
     internal/engraver      which glyphs go where on a staff
     internal/renderer      the drawing commands the engraver gives
-    internal/musicfont     the music font and its metadata
-    internal/smufl         glyph names of the music font standard
+    internal/musicfont     the music font, its measures, and the numbers
+                           of the signs the game draws
+    internal/smufl         glyph names of the music font standard; only
+                           musicfont's test uses it, to check the
+                           numbers
     internal/localization  the three languages (lang.go), their word
                            lists and catalog, and the names of notes,
                            keys and intervals in each

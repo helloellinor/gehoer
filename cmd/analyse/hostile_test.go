@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -162,31 +163,80 @@ func hostileLogs() map[string]string {
 	}
 }
 
+// processorTime is how long this program has been worked on so far. While
+// it waits for its turn on a busy machine, the time stands still.
+func processorTime(t *testing.T) time.Duration {
+	t.Helper()
+	var u syscall.Rusage
+	if err := syscall.Getrusage(syscall.RUSAGE_SELF, &u); err != nil {
+		t.Fatal(err)
+	}
+	return time.Duration(u.Utime.Nano() + u.Stime.Nano())
+}
+
+// cost is the work of making one page.
+type cost struct {
+	time time.Duration // the processor's
+	mb   uint64        // all that was asked for, given back or not
+}
+
+// askWithBadGuest makes the page of a good guest and one with this log.
+func askWithBadGuest(t *testing.T, log string) (*store,
+	*httptest.ResponseRecorder, cost) {
+	t.Helper()
+	s := guestStore(t, map[string][2]string{
+		"good-guest": {soundAnswer, ""},
+		"bad-guest":  {log, log},
+	})
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	start := processorTime(t)
+	w := ask(s, "/")
+	took := processorTime(t) - start
+	runtime.ReadMemStats(&after)
+	return s, w, cost{took, (after.TotalAlloc - before.TotalAlloc) >> 20}
+}
+
 // One guest can neither stop the page for all, nor change what is said
 // of another, nor make it slow, long or hungry.
+//
+// Slow is not told by the clock: a limit in seconds failed on a busy
+// machine, with nothing wrong. Two things tell of it that the load does
+// not change:
+//
+//   - how much memory is asked for in all. A reader that copies the rest
+//     of a line at each of its cuts asks for tens of gigabytes.
+//   - how the time grows with the log. Four times the log is four times
+//     the work, or some more; for a reader that looks through the rest of
+//     the line at each cut it is sixteen times. Both are timed here, one
+//     after the other, so a slow machine is slow for both.
 func TestOneGuestCantStopThePage(t *testing.T) {
+	const (
+		mostMB     = 2000
+		mostGrowth = 9 // between 4 and 16
+		// less is no trouble, and too short to compare
+		noTrouble = 500 * time.Millisecond
+	)
 	for name, log := range hostileLogs() {
 		t.Run(name, func(t *testing.T) {
-			s := guestStore(t, map[string][2]string{
-				"good-guest": {soundAnswer, ""},
-				"bad-guest":  {log, log},
-			})
-			var before, after runtime.MemStats
-			runtime.ReadMemStats(&before)
-			start := time.Now()
-			w := ask(s, "/")
-			took := time.Since(start)
-			runtime.ReadMemStats(&after)
-			mb := (after.TotalAlloc - before.TotalAlloc) >> 20
-			t.Logf("%v, %d MB in all, a page of %d kB", took, mb,
-				w.Body.Len()>>10)
+			_, _, quarter := askWithBadGuest(t, log[:len(log)/4])
+			s, w, whole := askWithBadGuest(t, log)
+			growth := float64(whole.time) / float64(quarter.time)
+			t.Logf("%v, %.1f times a quarter's %v; %d MB in all, "+
+				"a page of %d kB", whole.time, growth,
+				quarter.time, whole.mb, w.Body.Len()>>10)
 
 			if !wholePage(w) || w.Body.Len() > 200<<10 {
 				t.Errorf("status %d, %d bytes",
 					w.Code, w.Body.Len())
 			}
-			if took > 20*time.Second || mb > 2000 {
-				t.Errorf("took %v and %d MB", took, mb)
+			if whole.mb > mostMB {
+				t.Errorf("%d MB in all, want at most %d",
+					whole.mb, mostMB)
+			}
+			if whole.time > noTrouble && growth > mostGrowth {
+				t.Errorf("four times the log took %.1f times "+
+					"the work", growth)
 			}
 			got := analyse("~good-guest", s.read("~good-guest"))
 			if got.Answers != 1 || got.Unread != 0 {

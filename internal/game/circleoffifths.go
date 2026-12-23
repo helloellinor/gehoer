@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
@@ -83,7 +84,7 @@ func (g *Game) queueChord(t int, minor bool, at float64) {
 	if minor {
 		third = 3
 	}
-	_, hi := g.pianoRange()
+	hi := g.pianoRange().Hi
 	for _, m := range []int{t - 12, t, t + third, t + 7} {
 		for m > hi {
 			m -= 12
@@ -167,7 +168,7 @@ func (g *Game) drawCircleBoard() {
 		isHome := p == home && ring == 0
 		if taken[ring][p] {
 			if isHome {
-				rim := grow(r, 1.12)
+				rim := effects.Grow(r, 1.12)
 				look.DrawShape(rim, material.RoundCorners(rim, 1), look.Star)
 			}
 			continue

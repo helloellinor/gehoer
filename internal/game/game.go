@@ -9,6 +9,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/effects"
 	"gehoer/internal/engraver"
 	"gehoer/internal/layout"
 	"gehoer/internal/localization"
@@ -18,7 +19,6 @@ import (
 	"gehoer/internal/musicfont"
 	"gehoer/internal/renderer"
 	"gehoer/internal/rhythm"
-	"gehoer/internal/settings"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
 	"gehoer/internal/stopwatch"
@@ -213,11 +213,13 @@ type modeRuns struct {
 }
 
 // rewards is what answers earn beyond the count: the bonus round
-// (bonus.go), and the score, combo and the motion around them
-// (juice.go).
+// (bonus.go), the score and the combo (juice.go), and what flies and
+// flashes for them.
 type rewards struct {
 	bonus bonus
-	juice juice // score, combo and the motion around them
+	juice juice // the run's score and combo
+	// the flashes, the sparks, the flying stars and their sounds
+	stage effects.Stage
 }
 
 // New makes the game on the platform p (platform.go). The window is open
@@ -275,9 +277,9 @@ func (g *Game) load() {
 	g.HomeGroup = -1
 	g.intro.Loading(0.25)
 
-	font, err := musicfont.LoadMusicFont("external/smufl",
+	font, err := musicfont.LoadMusicFont(
 		"assets/fonts/Leland/leland_metadata.json",
-		"assets/fonts/Leland/Leland.otf", settings.MusicFontSizePx)
+		"assets/fonts/Leland/Leland.otf")
 	if err != nil {
 		panic("Failed to load music font: " + err.Error())
 	}
