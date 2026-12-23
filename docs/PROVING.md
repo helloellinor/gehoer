@@ -26,6 +26,8 @@ The answer is on the run's page, and the pictures that differ lie at its
 foot for five days. Ubuntu stands in for the licensed fonts there
 (`.github/workflows/pictures.yml`).
 
+- Merge the newest `origin/main` into your branch first. Else what others
+  have changed there since shows as a difference too.
 - Both sides are drawn with the fonts and the baked pictures that lie
   here.
 - The questions come from one row of random numbers. A change that draws
