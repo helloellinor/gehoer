@@ -101,6 +101,7 @@ func (s site) pageFuncs() template.FuncMap {
 		"largest":     largest,
 		"dayHeight":   dayHeight,
 		"visitHeight": visitHeight,
+		"gapWidth":    gapWidth,
 	}
 }
 
@@ -174,3 +175,11 @@ func visitHeight(day visitDay, days []visitDay) int {
 	}
 	return day.Guests * 100 / most
 }
+
+// widestGap is the most days that are drawn empty between two bars. One
+// guest whose clock is a year wrong would else squeeze all the others'
+// days together. How many there are is told when it is pointed at.
+const widestGap = 30
+
+// gapWidth is how many bars wide an opening of so many days is.
+func gapWidth(days int) int { return min(days, widestGap) }

@@ -13,6 +13,7 @@ package main
 // computer is two.
 
 import (
+	"slices"
 	"strings"
 	"time"
 )
@@ -21,13 +22,19 @@ import (
 type visit struct {
 	Time   time.Time `json:"tid"`
 	Guest  string    `json:"gjest"`  // the visitor's mark for the day
-	Device string    `json:"eining"` // mobil, nettbrett, datamaskin
+	Device string    `json:"eining"` // one of visitDevices
 	From   string    `json:"fra"`    // the page they came from, or ""
 }
+
+// visitDevices are the devices that framfor names, in the order they are
+// shown. One by any other name is counted as «anna», so that the table
+// has as many visitors as there were.
+var visitDevices = []string{"mobil", "nettbrett", "datamaskin"}
 
 // visitDay is one day in the picture.
 type visitDay struct {
 	Date   string
+	Gap    int // days with no visit since the one before
 	Guests int // visitors, each once
 	Opened int // times the page was opened
 }
@@ -72,7 +79,11 @@ func countVisits(visits []visit, now time.Time) *visitSummary {
 	for _, v := range visits {
 		date := localDate(v.Time)
 		guests.add(date, v.Guest)
-		devices.add(v.Device, date+v.Guest)
+		device := v.Device
+		if !slices.Contains(visitDevices, device) {
+			device = other
+		}
+		devices.add(device, date+v.Guest)
 		opened[date]++
 		if v.From != "" {
 			from[siteOf(v.From)]++
@@ -86,11 +97,14 @@ func countVisits(visits []visit, now time.Time) *visitSummary {
 		From:      mostFirst(from),
 		Opened:    len(visits),
 	}
+	before := ""
 	for _, date := range sortedKeys(guests) {
-		out.Days = append(out.Days,
-			visitDay{date, len(guests[date]), opened[date]})
+		out.Days = append(out.Days, visitDay{Date: date,
+			Gap:    daysBetween(before, date),
+			Guests: len(guests[date]), Opened: opened[date]})
+		before = date
 	}
-	for _, name := range []string{"mobil", "nettbrett", "datamaskin"} {
+	for _, name := range append(visitDevices, other) {
 		if n := len(devices[name]); n > 0 {
 			out.Devices = append(out.Devices,
 				row{name, share{All: n}})
