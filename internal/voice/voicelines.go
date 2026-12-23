@@ -61,9 +61,7 @@ var cheers = map[string][]string{
 		"Nesten. Ein gong til.", "Godt forsøk. Neste blir betre."},
 	"Leksjonen er greidd.": {"Leksjonen er greidd. Godt jobba, du.",
 		"Greidd! Vidare til neste."},
-	"Gull!": {"Gull! Dobbel poeng.", "Gull! Dobbelt opp."},
-	// only before rein kvint: «Fint, rein kvint.»
-	"Fint!":            {"Fint!"},
+	"Gull!":            {"Gull! Dobbel poeng.", "Gull! Dobbelt opp."},
 	"Du er elektrisk!": {"Du er elektrisk!"},
 	"Trippel!":         {"Trippel!", "Tredobbelt!"},
 	"Jackpot!":         {"Jackpot!"},
@@ -207,14 +205,14 @@ func Texts(l *localization.Language, ranks []string,
 		"Høyr skilnaden", "Nivå-ord", "Bra!", "Sånn, ja!",
 		"Kombo broten", "Strålande!", "Fantastisk!", "Utruleg!",
 		"Ny rekord!", "Stjerne!", "Ein gong til?", "Godt forsøk!",
-		"Leksjonen er greidd.", "Du er smart",
+		"Leksjonen er greidd.",
 		"Gull!", "Endeleg!", "komma Endeleg!", "Rekordjakt", "Ny dag",
 		"Dagens mål!",
 		// the praise that comes before the name of what was heard, with
 		// a comma
 		"komma Bra!", "komma Sånn, ja!", "komma Strålande!",
 		"komma Fantastisk!", "komma Utruleg!", "komma Gull!",
-		"komma Ny rekord!", "komma Rekordjakt", "komma Fint!",
+		"komma Ny rekord!", "komma Rekordjakt",
 		"komma Du er elektrisk!", "komma Trippel!", "komma Jackpot!",
 		"Ny medalje!"}
 	// the luck of a right answer, and the rhymes before the names

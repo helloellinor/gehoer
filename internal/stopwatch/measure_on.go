@@ -42,11 +42,11 @@ func PartsDone() {
 			print(" ", n, " ", partMs[i]/1000)
 		}
 		println(" ms")
-		for _, c := range sound.Unpacked() {
+		for _, c := range sound.TakeLoadTimes() {
 			println("unpacked:", c)
 		}
 	} else {
-		sound.Unpacked()
+		sound.TakeLoadTimes() // not the next frame's
 	}
 	partNames, partMs = partNames[:0], partMs[:0]
 }

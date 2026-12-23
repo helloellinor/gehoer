@@ -144,7 +144,7 @@ func openPage(target string, player madeUp) *page {
 
 // emptyPage is our browser's one page, before it is sent anywhere.
 func emptyPage() *page {
-	ws, err := dial(firstPage())
+	ws, err := dial(findPage(""))
 	if err != nil {
 		fail(err)
 	}
