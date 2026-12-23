@@ -53,7 +53,7 @@ func (g *Game) answer(choice int) {
 	if choice == g.q.choice {
 		g.right++
 		g.streak++
-		g.board.bestRun = max(g.board.bestRun, g.streak)
+		g.juice.bestCombo = max(g.juice.bestCombo, g.streak)
 		g.onRight(choice, now)
 	} else {
 		g.onWrong(g.streak, now, "Feil!")

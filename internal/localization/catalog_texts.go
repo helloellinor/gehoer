@@ -42,29 +42,6 @@ var catalog = []wholeText{
 		en:  "Hurry up!",
 	},
 
-	// ---- blitzdraw.go ----
-
-	{
-		key: "Ein gong til",
-		nn:  "Ein gong til",
-		nb:  "En gang til",
-		en:  "Once more",
-	},
-
-	{
-		key: "nivå",
-		nn:  "nivå",
-		nb:  "nivå",
-		en:  "level",
-	},
-
-	{
-		key: "lengste kombo",
-		nn:  "lengste kombo",
-		nb:  "lengste kombo",
-		en:  "longest combo",
-	},
-
 	// ---- cards.go ----
 
 	{
@@ -275,6 +252,29 @@ var catalog = []wholeText{
 		en:  "Gehør",
 	},
 
+	// ---- gameover.go ----
+
+	{
+		key: "Ein gong til",
+		nn:  "Ein gong til",
+		nb:  "En gang til",
+		en:  "Once more",
+	},
+
+	{
+		key: "nivå",
+		nn:  "nivå",
+		nb:  "nivå",
+		en:  "level",
+	},
+
+	{
+		key: "lengste kombo",
+		nn:  "lengste kombo",
+		nb:  "lengste kombo",
+		en:  "longest combo",
+	},
+
 	// ---- habit.go ----
 
 	{
@@ -386,6 +386,15 @@ var catalog = []wholeText{
 		nn:  "Ny rekord!",
 		nb:  "Ny rekord!",
 		en:  "New record!",
+	},
+
+	// ---- lesson.go ----
+
+	{
+		key: "Neste leksjon",
+		nn:  "Neste leksjon",
+		nb:  "Neste leksjon",
+		en:  "Next lesson",
 	},
 
 	// ---- luck.go ----
@@ -1276,6 +1285,43 @@ var catalog = []wholeText{
 		en:  "%d days in a row. A round today too?",
 	},
 
+	// ---- review.go ----
+
+	{
+		key: "kort att",
+		nn:  "kort att",
+		nb:  "kort igjen",
+		en:  "cards left",
+	},
+
+	{
+		key: "Vekeprøve",
+		nn:  "Vekeprøve",
+		nb:  "Ukeprøve",
+		en:  "Weekly test",
+	},
+
+	{
+		key: "førre veke",
+		nn:  "førre veke",
+		nb:  "forrige uke",
+		en:  "last week",
+	},
+
+	{
+		key: "Sjå svara",
+		nn:  "Sjå svara",
+		nb:  "Se svarene",
+		en:  "See answers",
+	},
+
+	{
+		key: "Vidare til korta",
+		nn:  "Vidare til korta",
+		nb:  "Videre til kortene",
+		en:  "On to the cards",
+	},
+
 	// ---- reward.go ----
 
 	{
@@ -1599,48 +1645,6 @@ var catalog = []wholeText{
 		nn:  "berre %d unna",
 		nb:  "bare %d unna",
 		en:  "only %d away",
-	},
-
-	{
-		key: "kort att",
-		nn:  "kort att",
-		nb:  "kort igjen",
-		en:  "cards left",
-	},
-
-	{
-		key: "Vekeprøve",
-		nn:  "Vekeprøve",
-		nb:  "Ukeprøve",
-		en:  "Weekly test",
-	},
-
-	{
-		key: "førre veke",
-		nn:  "førre veke",
-		nb:  "forrige uke",
-		en:  "last week",
-	},
-
-	{
-		key: "Sjå svara",
-		nn:  "Sjå svara",
-		nb:  "Se svarene",
-		en:  "See answers",
-	},
-
-	{
-		key: "Vidare til korta",
-		nn:  "Vidare til korta",
-		nb:  "Videre til kortene",
-		en:  "On to the cards",
-	},
-
-	{
-		key: "Neste leksjon",
-		nn:  "Neste leksjon",
-		nb:  "Neste leksjon",
-		en:  "Next lesson",
 	},
 
 	// ---- settings.go ----

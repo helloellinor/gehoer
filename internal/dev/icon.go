@@ -15,6 +15,7 @@ import (
 	"gehoer/internal/game"
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
+	"gehoer/internal/material"
 	"image/color"
 	"math"
 
@@ -28,8 +29,8 @@ import (
 //
 // It works in coverage: the staff and the clef are each painted white
 // into a blank picture, their alpha read back as how much of each pixel
-// they cover, and puffed (kit.PuffPixels). The layers are then laid over
-// one another pixel by pixel, and cut to the rounded square.
+// they cover, and puffed (material.PuffPixels). The layers are then laid
+// over one another pixel by pixel, and cut to the rounded square.
 func RenderIcon(g *game.Game, path string) {
 	const S, pad, radius = 1024, 100, 185
 	was := look.Dark
@@ -55,13 +56,13 @@ func RenderIcon(g *game.Game, path string) {
 		return cover
 	}
 	smooth := max(1, int(math.Round(float64(space)/12*0.6)))
-	staff := kit.PuffPixels(coverOf(func(img *rl.Image) {
+	staff := material.PuffPixels(coverOf(func(img *rl.Image) {
 		for i := 0; i < 5; i++ {
 			y := bottom - float32(i)*space
 			line := rl.NewRectangle(pad, y-thick/2, S-2*pad, thick)
 			rl.ImageDrawRectangleRec(img, line, rl.White)
 		}
-	}), S, S, float64(space)*0.35, smooth, look.Ink)
+	}), S, S, smooth, look.Ink)
 
 	// the clef: SMuFL's em is four staff spaces; raylib's size is the line
 	// height, 4.024 em (as in GehorParts), drawn a little bold as in the
@@ -75,12 +76,12 @@ func RenderIcon(g *game.Game, path string) {
 	gLine := bottom - space
 	bold := space * 0.07
 	strokes := []float32{-bold, -bold / 2, 0, bold / 2, bold}
-	clef := kit.PuffPixels(coverOf(func(img *rl.Image) {
+	clef := material.PuffPixels(coverOf(func(img *rl.Image) {
 		for _, d := range strokes {
 			at := rl.NewVector2(x+d, gLine-fs/2)
 			kit.PaintGlyphs(img, cf, []rune{0xE050}, at, fs)
 		}
-	}), S, S, float64(space)*0.35, smooth, look.Ink)
+	}), S, S, smooth, look.Ink)
 
 	// paper in the rounded square, the staff on it, the clef over that
 	paper := look.Background
