@@ -33,7 +33,6 @@ type line struct {
 	// what flashes on the stave as it is said: the very words
 	show  string
 	style Style
-	sent  bool // a timed line's sound handed over already (sound.Ahead)
 	// a part of a longer line shown on its own: how long it stays
 	hold float64
 	part bool // a later part of a line being said (FlashSaid)
@@ -203,11 +202,6 @@ func (v *Voice) CancelTimed() {
 	for _, l := range append(v.Timed, v.later...) {
 		if l.part {
 			keep = append(keep, l)
-			continue
-		}
-		if l.sent {
-			// handed over ahead: it would still sound
-			l.sound.Stop()
 		}
 	}
 	v.Timed, v.later = nil, keep
@@ -221,25 +215,19 @@ func (v *Voice) Update(now float64,
 	// the lines tied to a moment, each at its moment
 	keep := v.Timed[:0]
 	for _, l := range v.Timed {
-		if l.sound != nil && !l.sent && now >= l.at-sound.Ahead {
-			// the word starts on the sound's clock at its moment,
-			// so it falls on its tone, also handed over ahead
-			l.sound.PlayIn(l.at - now)
-			l.sent = true
-			v.saidTimed = l.sound
-		}
 		if l.at > now {
 			keep = append(keep, l)
 			continue
+		}
+		if l.sound != nil {
+			l.sound.Play()
+			v.saidTimed = l.sound
 		}
 		if l.show != "" && !l.style.OnKey && !l.style.OnTitle {
 			flash(l.show, l.style, now, voiceLength(l.sound)+l.hold)
 		}
 		if l.onStart != nil {
 			l.onStart()
-		}
-		if l.sound != nil && !l.sent {
-			l.sound.Play()
 		}
 	}
 	v.Timed = keep

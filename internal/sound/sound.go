@@ -125,13 +125,6 @@ func (p *Player) Close() {
 	rl.CloseAudioDevice()
 }
 
-// Ahead is how long before its moment a sound is handed over. Here raylib
-// starts it at once, so it is handed over at its moment.
-const Ahead = 0.0
-
-// PlayIn starts the tone after delay seconds; with Ahead 0 that is now.
-func (p *Player) PlayIn(midi int, delay float64) { p.Play(midi) }
-
 // Play starts the tone with the given MIDI note number (60 = middle C).
 func (p *Player) Play(midi int) {
 	vs := p.load(midi)
