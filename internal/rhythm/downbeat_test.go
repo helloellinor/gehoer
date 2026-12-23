@@ -10,10 +10,10 @@ import (
 
 // The heavy click is the first of every bar: clicks 0, 4, 8 … and
 // no other.
-func TestDownbeat(t *testing.T) {
+func TestOpensBar(t *testing.T) {
 	for n := 0; n < 4*drill.RhythmBeats; n++ {
-		if downbeat(n) != (n%4 == 0) {
-			t.Errorf("click %d heavy: %v", n, downbeat(n))
+		if opensBar(n) != (n%4 == 0) {
+			t.Errorf("click %d heavy: %v", n, opensBar(n))
 		}
 	}
 }
@@ -40,7 +40,7 @@ func TestBarBeginsOnDownbeat(t *testing.T) {
 			for n := from; n < r.clicks; n++ {
 				when := r.origin + float64(n)*r.beat
 				if math.Abs(when-at) < 1e-9 {
-					found, was = true, downbeat(n)
+					found, was = true, opensBar(n)
 				}
 			}
 		}
