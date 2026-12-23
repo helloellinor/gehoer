@@ -12,10 +12,11 @@ import (
 // above; pressed, it is a dent. Panels stay flat: they are the paper the
 // stickers sit on.
 //
-// Stickers once had a light lip along the top, a dark one along the bottom
-// and a glow under them in their own colour. The code can still draw them:
-// all three shapes now have the same colour, and only a proposal has the
-// glow (flatProposal). The edge is the light and shade in button.go.
+// What is seen is one flat shape, and over it the light and shade of its
+// edge (button.go). Stickers once had a light lip along the top, a dark
+// one along the bottom and a glow under them. The code can still draw all
+// three, but the lips now have the face's colour, and the glow is there
+// only in two proposals (flatProposal, and pressedProposal 0).
 
 // RoundCorners gives the corners raylib draws for a roundness.
 func RoundCorners(r rl.Rectangle, roundness float32) look.Corners {
@@ -43,11 +44,11 @@ func HeadColour() rl.Color {
 }
 
 // DrawPuffy draws a button in the shape r with corners c, in the colour
-// fill, pressed or not: the glow under it if it has one, the shape flat in
-// its colour, and the shape's light and shade over that (button.go).
+// fill, pressed or not: the shape flat in its colour, and the shape's
+// light and shade over that (button.go). A proposal may have a glow under.
 func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
-	// the glow: its own colour under a coloured thing, a faint shade under a
-	// pale one; none under a pressed one
+	// the glow, where a proposal has one: its own colour under a coloured
+	// thing, a faint shade under a pale one
 	glow, strength := fill, float32(0.5)
 	if pale(fill) {
 		glow, strength = rl.NewColor(90, 80, 60, 255), 0.26
@@ -70,14 +71,7 @@ func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 	if bl.shade { // pressed in: the panel's shade falls round it
 		glow, strength = rl.Black, 0.45
 	}
-	if bl.dark > 0 {
-		fill = look.Mix(fill, rl.Black, bl.dark)
-	} else if bl.dark < 0 {
-		fill = look.Mix(fill, rl.White, -bl.dark)
-	}
-	if bl.blue > 0 {
-		fill = look.Mix(fill, rl.NewColor(40, 80, 190, 255), bl.blue)
-	}
+	fill = faceColour(fill, bl)
 	// flat, in its own colour: its shape's light and shade are laid
 	// over it (button.go), where its two lips were drawn before
 	col := puffColours{fill, fill, fill}
@@ -92,6 +86,34 @@ func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 	drawButtonShade(r, c, shadeKind)
 }
 
+// faceColour is what a button's face is drawn in, under its shape's light
+// and shade: a little darker than its fill, by how it looks now. One of
+// the logo's colours is never changed: it is seen as it is.
+func faceColour(fill rl.Color, bl buttonLook) rl.Color {
+	if _, ok := look.OnLogo(fill); ok {
+		return underShade(fill)
+	}
+	if bl.dark > 0 {
+		fill = look.Mix(fill, rl.Black, bl.dark)
+	} else if bl.dark < 0 {
+		fill = look.Mix(fill, rl.White, -bl.dark)
+	}
+	if bl.blue > 0 {
+		fill = look.Mix(fill, rl.NewColor(40, 80, 190, 255), bl.blue)
+	}
+	return fill
+}
+
+// underShade is the colour to draw for c to be seen on a button's flat
+// top, where the shape's shade is black, flatShade strong (TestLogoFace).
+func underShade(c rl.Color) rl.Color {
+	const flatShade = 4.0 / 255
+	ch := func(v uint8) uint8 {
+		return uint8(min(255, float32(v)/(1-flatShade)+0.5))
+	}
+	return rl.NewColor(ch(c.R), ch(c.G), ch(c.B), c.A)
+}
+
 // puffLayers are the sticker's three shapes, bottom up: its dark lip, the
 // whole of it; its light lip, all but the bottom; its face, between the two.
 // The shader draws the same (puffFrag).
@@ -104,9 +126,9 @@ func puffLayers(r rl.Rectangle) [3]rl.Rectangle {
 	}
 }
 
-// MetalColours is a polished MetalColours as a gradient top to bottom:
-// bands of light and shade in its own warm tones, as gold, silver and
-// bronze mirror the room; the last is its darkest, for a glyph on it.
+// MetalColours is a polished metal as a gradient top to bottom: bands of
+// light and shade in its own warm tones, as gold, silver and bronze
+// mirror the room; the last is its darkest, for a glyph on it.
 type MetalColours []rl.Color
 
 var (
@@ -140,6 +162,9 @@ func DrawCutout(r rl.Rectangle, c look.Corners, fill rl.Color) {
 	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)
 	for k := range c {
 		c[k] += g
+	}
+	if _, ok := look.OnLogo(fill); ok {
+		fill = underShade(fill)
 	}
 	// the colour all the way out to the edge, the shade on top of it
 	look.DrawShape(out, c, fill)

@@ -1,8 +1,3 @@
-// Package effects is what flashes and flies over the screen for a moment
-// (Stage), and what the graphics card draws best: the sparks (sparks.go)
-// and the clock band of the answer panel (timeband.go). It is given every
-// place, and knows nothing of the game; warm loads the shaders under the
-// loading picture.
 package effects
 
 import (

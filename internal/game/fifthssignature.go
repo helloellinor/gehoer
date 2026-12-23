@@ -31,7 +31,7 @@ func (g *Game) drawSignature(buf *notation.CommandBuffer,
 	x, staffY float32, ink rl.Color) {
 	place := g.circleHome()
 	if g.answered || g.signatureRead() {
-		place, _ = g.circlePlace(g.lesson.Choices[g.q.choice])
+		place, _ = g.circlePlace(g.lesson.Choices[g.q.Choice])
 	}
 	down := 0
 	if g.bass() {
@@ -62,9 +62,9 @@ func (g *Game) PreviewCircleCompare(part int) {
 	g.PreviewCircle(true)
 	g.startCompare()
 	now := look.Seconds()
-	g.compare[0].at, g.compare[1].at = now-1, now+10
+	g.compare[0].At, g.compare[1].At = now-1, now+10
 	if part == 1 {
-		g.compare[0].at, g.compare[1].at = now-20, now-1
+		g.compare[0].At, g.compare[1].At = now-20, now-1
 	}
 	g.compareEnd = now + 20
 }

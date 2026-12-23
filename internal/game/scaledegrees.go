@@ -1,13 +1,11 @@
 package game
 
 import (
-	"math/rand"
-
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/run"
-	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -24,149 +22,22 @@ import (
 // spells them in the key. The question's first tone is the tonic, its
 // second the degree; only the second is played after the cadence.
 
-// cadence timing: the four chords, then a breath, then the tone.
-const (
-	chordGap   = 0.75 // from one chord of the cadence to the next
-	cadenceLen = 3*chordGap + 1.15
-	resolveGap = 0.5 // between the tones of the way home to the tonic
-)
-
-// degreeTonic picks the key of a question: c major, or in a lesson that
-// moves the key, the major key on one of the white keys c, d, e, f, g
-// and a. None of the six has a double sharp or flat.
-func (g *Game) degreeTonic() int {
-	c := gamut.MiddleC - g.shift()
-	if g.lesson.Keys {
-		return c + rand.Intn(6)
-	}
-	return c
-}
-
-// degreeTones are the tonic and degree c of the lesson, in the key of the
-// question (root): the degree an octave down when it would lie above the h
-// over middle c, which is the top key both upright and lying down, so
-// every tone asked is on the keys however the phone is held. In the bass
-// clef all this lies lower (shift). (Not from pianoRange: the layout asks
-// for these tones to measure the staff, and would ask itself.)
-func (g *Game) degreeTones(c, root int) []gamut.Tone {
-	t, _ := gamut.Spell(g.shapeOf(c), root)
-	if t[1].Midi > gamut.NaturalMidi(gamut.MiddleC-g.shift())+11 {
-		t[1].Midi -= 12
-		t[1].Diatonic -= 7
-	}
-	return t
-}
-
-// askDegree builds a question of degree c: its key, its tones, and the
-// buttons named in that key.
-func (g *Game) askDegree(c int) []gamut.Tone {
-	g.wayNotes = nil
-	tones := g.degreeTones(c, g.degreeTonic())
-	// the tones too: with none, the names are c major's (choiceLabel)
-	g.q.root, g.q.tones = tones[0].Diatonic, tones
+// nameButtons names the buttons of a degree in the question's own key,
+// and on the circle moves them to that key's places.
+func (g *Game) nameButtons() {
 	for i := range g.buttons {
 		g.buttons[i].Label = g.choiceLabel(i)
 	}
 	if g.circle() {
-		g.placeCircle(g.buttons) // the new key's places on the circle
+		g.placeCircle(g.buttons)
 	}
-	return tones
 }
 
 // choiceLabel is what answer button i says: the shape's name, or of a
 // degree the name of its note in the question's key.
 func (g *Game) choiceLabel(i int) string {
-	if g.kind != drill.KindDegree {
-		return g.shapeOf(i).Name
-	}
-	root := g.q.root
-	if len(g.q.tones) == 0 {
-		root = gamut.MiddleC - g.shift()
-	}
-	t, _ := gamut.Spell(g.shapeOf(i), root)
-	if g.circle() && gamut.MinorDegree(g.lesson.Choices[i]) {
-		// a minor key: small, as on the circle
-		return g.noteNames(t[1])[0]
-	}
-	return voice.Capital(g.noteNames(t[1])[0])
-}
-
-// sayDegree says the name of the question's degree at a moment, and
-// flashes it with the letter its button has: small for a minor key.
-func (g *Game) sayDegree(at float64, color rl.Color) {
-	g.speak(g.choiceLabel(g.q.choice), voice.Style{Color: color,
-		Size: 40, Down: 60, At: at, KeepCase: true})
-}
-
-// queueQuestion schedules the question's tones from at: for a degree, the
-// cadence first and then the degree alone; else the shape.
-func (g *Game) queueQuestion(at float64) {
-	if g.kind != drill.KindDegree {
-		g.queue(g.q.tones, at)
-		return
-	}
-	at = max(at, look.Seconds()+0.15)
-	if g.circle() {
-		g.queueCircle(at)
-		return
-	}
-	g.queueCadence(g.q.tones[0].Midi, false, at)
-	m := g.q.tones[1].Midi
-	g.Player.Load(m)
-	g.Timeline.Add(run.Event{At: at + cadenceLen, Midi: m})
-}
-
-// queueCadence schedules a cadence (I–IV–V–I, in minor i–iv–V–i) on
-// the tonic t from at.
-func (g *Game) queueCadence(t int, minor bool, at float64) {
-	third, sixth := 4, 9
-	if minor {
-		third, sixth = 3, 8
-	}
-	// close chords round the tonic, the root of each an octave below, as
-	// they sound: lying down the key's octave is the right one and the bass
-	// lies in the left (pianoRange); upright, with one octave, the bass sounds
-	// as deep as ever and is lit on the key of its name. Below the key's
-	// octave a tone is lit dark; a tone off the keys above it sounds in the
-	// octave on them
-	hi := g.pianoRange().Hi
-	chords := [][]int{
-		{t - 12, t, t + third, t + 7}, // I
-		{t - 7, t, t + 5, t + sixth},  // IV
-		{t - 5, t - 1, t + 2, t + 7},  // V, major in minor too
-		{t - 12, t, t + third, t + 7}, // I
-	}
-	for i, ch := range chords {
-		seen := map[int]bool{}
-		for _, m := range ch {
-			for m > hi {
-				m -= 12
-			}
-			if seen[m] {
-				continue
-			}
-			seen[m] = true
-			g.Player.Load(m)
-			// the ghost plays the cadence on the keys; the tone asked stays hidden
-			g.Timeline.Add(run.Event{
-				At: at + float64(i)*chordGap, Midi: m,
-				Show: true, Low: m < t})
-		}
-	}
-}
-
-// letterKeys are the keys of the note letters c, d, e, f, g, a, h.
-var letterKeys = []int32{rl.KeyC, rl.KeyD, rl.KeyE, rl.KeyF, rl.KeyG, rl.KeyA, rl.KeyH}
-
-// answerLetter answers the degree whose note has letter l (0 = c ... 6 = h)
-// in the question's key, if the lesson has it.
-func (g *Game) answerLetter(l int) {
-	for i := range g.lesson.Choices {
-		if g.degreeTones(i, g.q.root)[1].Diatonic%7 == l {
-			g.answer(i)
-			return
-		}
-	}
+	text, _ := g.asks.Label(g.host(), g.round(), &g.q, i)
+	return text
 }
 
 // heldOver is how long a key of the cadence stays down: past the next
@@ -176,7 +47,8 @@ func (g *Game) heldOver(ev run.Event, down float64) float64 {
 	lo := g.pianoRange().Lo
 	key := func(m int) int { return ((m-lo)%12 + 12) % 12 }
 	for _, e := range g.Timeline.Events {
-		if e.Show && e.At > ev.At+0.01 && e.At < ev.At+chordGap+0.05 &&
+		if e.Show && e.At > ev.At+0.01 &&
+			e.At < ev.At+quiz.ChordGap+0.05 &&
 			key(e.Midi) == key(ev.Midi) {
 			return max(down, e.At+0.1)
 		}
@@ -184,41 +56,11 @@ func (g *Game) heldOver(ev run.Event, down float64) float64 {
 	return down
 }
 
-// wayHome is the way from a degree tone to the question's tonic, as it
-// sounds: a tone off the keys (the 1 above, lying down) is lit on its key
-// below, in the lighter gold of a tone above (light).
-func (g *Game) wayHome(d gamut.Tone) []gamut.Tone {
-	return gamut.WayHome(g.q.tones[0], d)
-}
-
-// wayNote is a tone of the way home as the staff flashes it: from at, till
-// the next one comes.
-type wayNote struct {
-	t  gamut.Tone
-	at float64
-}
-
 // keyGold is the gold a key is lit in for a tone: as light (light): plain
 // on the keys, lighter for a tone above them, darker for one below. The
 // way home on the staff takes it, as the key that plays it.
 func (g *Game) keyGold(midi int) rl.Color {
 	return shadeGold(g.pianoRange().Shade(midi))
-}
-
-// resolveDegree plays the way home from tone d, from at, each tone named
-// as it sounds and written on the staff, in colour; it gives when the last
-// has sounded.
-func (g *Game) resolveDegree(d gamut.Tone, at float64,
-	color rl.Color) float64 {
-	at = max(at, look.Seconds()+0.15)
-	for i, t := range g.wayHome(d) {
-		when := at + float64(i)*resolveGap
-		g.Player.Load(t.Midi)
-		g.Timeline.Add(run.Event{At: when, Midi: t.Midi})
-		g.speak(g.noteNames(t)[0], voice.Style{Color: color, Size: 40, Down: 60, At: when})
-		g.wayNotes = append(g.wayNotes, wayNote{t: t, at: when})
-	}
-	return at + float64(len(g.wayHome(d))-1)*resolveGap
 }
 
 // wayShown is a tone of the way home on the staff now, and how much of it
@@ -236,54 +78,22 @@ type wayShown struct {
 func (g *Game) wayNow(now float64) []wayShown {
 	const in, out, overlap = 0.08, 0.25, 0.12
 	var shown []wayShown
-	for i, w := range g.wayNotes {
-		end := w.at + resolveGap + 0.6
-		if i+1 < len(g.wayNotes) && g.wayNotes[i+1].at > w.at {
-			end = g.wayNotes[i+1].at + overlap
+	for i, w := range g.q.Way {
+		end := w.At + quiz.WayGap + 0.6
+		if i+1 < len(g.q.Way) && g.q.Way[i+1].At > w.At {
+			end = g.q.Way[i+1].At + overlap
 		}
-		since := now - w.at
+		since := now - w.At
 		if since < 0 || now > end {
 			continue
 		}
 		a := min(since/in, 1) * min((end-now)/out, 1)
-		glow := min(since/0.06, 1) * max(0, 1-since/(resolveGap*1.6))
-		shown = append(shown, wayShown{t: w.t, alpha: float32(a), glow: float32(glow)})
+		glow := min(since/0.06, 1) *
+			max(0, 1-since/(quiz.WayGap*1.6))
+		shown = append(shown, wayShown{t: w.Tone,
+			alpha: float32(a), glow: float32(glow)})
 	}
 	return shown
-}
-
-// compareDegree is the difference after a wrong answer: the tone you named
-// going home in red, then the right one in green.
-func (g *Game) compareDegree() {
-	g.wayNotes = nil
-	g.StopTones()
-	g.Voice.CancelTimed()
-	g.piano.lights.Clear()
-	if g.circle() {
-		g.compareCircle()
-		return
-	}
-	t1 := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	yours := g.degreeTones(g.chosen, g.q.root)[1]
-	t2 := g.resolveDegree(yours, t1, look.Wrong) + ringTime
-	end := g.resolveDegree(g.q.tones[1], t2, look.Right) + ringTime
-	name := func(t gamut.Tone) string {
-		return voice.Capital(g.noteNames(t)[0])
-	}
-	g.compare = []segment{{t1, "du svara: " + name(yours)}, {t2, "rett: " + name(g.q.tones[1])}}
-	g.compareEnd = end
-}
-
-// degreeKey is the answer a piano key gives: the choice whose note has the
-// key's name, or -1.
-func (g *Game) degreeKey(p int) int {
-	pc := (g.pianoRange().Lo + p) % 12
-	for i := range g.lesson.Choices {
-		if t := g.degreeTones(i, g.q.root)[1]; t.Midi%12 == pc {
-			return i
-		}
-	}
-	return -1
 }
 
 // PreviewDegree opens the last degree lesson (the key moving), asked and
@@ -298,7 +108,7 @@ func (g *Game) PreviewDegree(answered bool) {
 	}
 	g.unlockAt = 0
 	if answered {
-		g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
 	}
 }
 
@@ -308,11 +118,11 @@ func (g *Game) PreviewDegreeWay() {
 	g.PreviewDegree(false)
 	g.askOn(3, -1) // the 4: three steps down to the 1
 	g.unlockAt = 0
-	g.answer(g.q.choice)
-	if len(g.wayNotes) > 1 {
-		d := look.Seconds() - g.wayNotes[1].at - 0.05
-		for i := range g.wayNotes {
-			g.wayNotes[i].at += d
+	g.answer(g.q.Choice)
+	if len(g.q.Way) > 1 {
+		d := look.Seconds() - g.q.Way[1].At - 0.05
+		for i := range g.q.Way {
+			g.q.Way[i].At += d
 		}
 	}
 }

@@ -148,7 +148,7 @@ func (p *Settings) Draw() {
 		switch {
 		case i == SettingLanguage: // neither on nor off
 		case p.on(i):
-			fill, ink = look.SwitchOn, look.OnStar
+			fill, ink = look.Right, look.OnRight
 		case !look.Dark:
 			// in the dark the window is lighter than a card, and
 			// only the full ink is 7 to 1 on it

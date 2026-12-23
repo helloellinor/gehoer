@@ -36,7 +36,7 @@ func lastLifeTaught() string {
 	g.startBlitz()
 	g.blitz.Lives = 1
 	g.unlockAt = 0
-	g.answer((g.q.choice + 1) % len(g.lesson.Choices)) // wrong
+	g.answer((g.q.Choice + 1) % len(g.lesson.Choices)) // wrong
 	switch {
 	case g.blitz.Lives != 0:
 		return "the wrong answer did not take the last life"

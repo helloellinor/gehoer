@@ -28,35 +28,33 @@ const (
 )
 
 type SugarKey struct {
-	Colour   rl.Color
-	Filled   bool
-	Heart    bool
-	Star     bool
-	Flame    bool
-	Core     bool // the yellow heart of the flame, drawn over it
-	Gear     bool // a cog, for the settings
-	Note     bool // a note, for the score
-	Metal    bool // polished metal (gold, silver, bronze), not candy
-	Bevelled bool // that metal bevelled, as the score box (metalLook 1)
-	Blend    bool // mirror and bevel together (metalLook 2)
-	Flags    int  // the note's flags: 0 a crotchet, 1 an eighth … 4
-	Hub      bool // the cog round the camera: a wide hub
-	Night    bool // an empty one in the dark theme: its glass dark, not pale
-	Emboss   bool // satin metal as a plate, the shape struck into it
+	Colour rl.Color
+	Filled bool
+	Heart  bool
+	Star   bool
+	Flame  bool
+	Core   bool // the yellow heart of the flame, drawn over it
+	Gear   bool // a cog, for the settings
+	Note   bool // a note, for the score
+	Metal  bool // polished metal (gold, silver, bronze), not candy
+	Flags  int  // the note's flags: 0 a crotchet, 1 an eighth … 4
+	Hub    bool // the cog round the camera: a wide hub
+	Night  bool // an empty one in the dark theme: its glass dark, not pale
+	Emboss bool // satin metal as a plate, the shape struck into it
 	// Satin: in this Satin metal (Satin.go), not candy
 	Satin string
 }
 
 // bakeName is the key as it names its baked picture: written as %+v
 // wrote it when the fields had small letters, so the pictures baked
-// then are found still.
+// then are found still. bevelled and blend were two looks of metal that
+// are gone; their words stay for the names' sake.
 func (k SugarKey) bakeName() string {
 	return fmt.Sprintf("{c:%+v filled:%v heart:%v star:%v flame:%v"+
-		" core:%v gear:%v note:%v metal:%v bevelled:%v blend:%v"+
+		" core:%v gear:%v note:%v metal:%v bevelled:false blend:false"+
 		" flags:%v hub:%v night:%v emboss:%v satin:%v}",
 		k.Colour, k.Filled, k.Heart, k.Star, k.Flame, k.Core, k.Gear,
-		k.Note, k.Metal, k.Bevelled, k.Blend, k.Flags, k.Hub, k.Night,
-		k.Emboss, k.Satin)
+		k.Note, k.Metal, k.Flags, k.Hub, k.Night, k.Emboss, k.Satin)
 }
 
 var SugarCache = map[SugarKey]rl.Texture2D{}
@@ -217,7 +215,6 @@ func inFlame(x, y, cx, cy, r float64, core bool) bool {
 	return inPoly((x-cx)/s, (y-cy-dy)/s, flameSmooth)
 }
 
-// inPoly reports whether a point lies inside a closed outline.
 // inFlag reports whether (x, y) is in the top flag of a note of radius r
 // at (cx, cy): it leaves the top of the stem and curls down to the right.
 func inFlag(x, y, cx, cy, r float64) bool {
@@ -239,6 +236,7 @@ func inThinFlag(x, y, cx, cy, r float64) bool {
 	})
 }
 
+// inPoly reports whether a point lies inside the closed outline p.
 func inPoly(x, y float64, p [][2]float64) bool {
 	in := false
 	for i, j := 0, len(p)-1; i < len(p); j, i = i, i+1 {
@@ -262,7 +260,7 @@ func SugarTexture(key SugarKey) rl.Texture2D {
 	if t, ok := SugarCache[key]; ok {
 		return t
 	}
-	if key.Satin != "" { // metal: worked out by pute
+	if key.Satin != "" { // metal (satin.go)
 		t := satinSugar(key)
 		if t.ID != 0 { // 0: still worked out (bake.Later)
 			SugarCache[key] = t
@@ -404,13 +402,6 @@ func (p *candyPainter) at(x, y int) float64 {
 func (p *candyPainter) paint(nx, ny, nz float64) (
 	col [3]float64, shine float64) {
 	if p.key.Metal { // it has its own glint
-		if p.key.Bevelled {
-			return bevelShade(p.key.Colour, nx, ny, nz), 0
-		}
-		if p.key.Blend {
-			rim := math.Max(0, (0.45-nz)/0.45) // the edge
-			return blendShade(p.key.Colour, nx, ny, nz, rim), 0
-		}
 		return metalShade(p.key.Colour, nx, ny, nz), 0
 	}
 	l, h := p.light, p.half
@@ -459,53 +450,6 @@ func metalShade(c rl.Color, nx, ny, nz float64) [3]float64 {
 	for k := range col {
 		col[k] *= 0.62 + 0.45*body
 		col[k] += (1 - col[k]) * math.Min(1, glint)
-	}
-	return col
-}
-
-// blendShade is the two together (metalLook 2): the mirror of
-// metalShade with its horizon softened, and round the edge the bevel of
-// Fasa, bright where it turns to the top left, dark where it turns away.
-// edge is how near the rim it is, 0 inside to 1 at it.
-func blendShade(c rl.Color, nx, ny, nz, edge float64) [3]float64 {
-	up := -2 * nz * ny
-	stops := [][3]float64{
-		Dark(c, 0.35),  // the floor
-		Light(c, 0.05), // near the horizon
-		Dark(c, 0.25),  // the horizon, soft
-		Light(c, 0.3),  // the sky low
-		Light(c, 0.7),  // the sky high
-	}
-	t := math.Max(0, math.Min(1, (up+1)/2))
-	col := Ramp(stops, []float64{0, 0.3, 0.5, 0.7, 1}, t)
-	body := math.Max(0, -0.45*nx-0.6*ny+0.66*nz)
-	for k := range col {
-		col[k] *= 0.75 + 0.3*body
-	}
-	if edge > 0 {
-		toLight := -nx - ny
-		if toLight > 0 {
-			col = mixIn(col, [3]float64{1, 1, 1}, 0.55*edge)
-		} else {
-			col = mixIn(col, Dark(c, 0.55), 0.6*edge)
-		}
-	}
-	glint := math.Pow(math.Max(0, nz*0.6-ny*0.55-nx*0.4), 24)
-	return mixIn(col, [3]float64{1, 1, 1}, math.Min(1, glint))
-}
-
-// bevelShade is metal c bevelled as the score box (Fasa) where a ball
-// faces (nx, ny, nz): its face a soft gradient from light at the top,
-// and round its edge a bevel, bright where it turns to the top left,
-// dark where it turns away.
-func bevelShade(c rl.Color, nx, ny, nz float64) [3]float64 {
-	col := Ramp([][3]float64{Light(c, 0.45), Light(c, 0), Dark(c, 0.15)},
-		[]float64{0, 0.5, 1}, (ny*nz+1)/2)
-	if nz < 0.8 { // the bevel
-		if -nx-ny > 0 {
-			return mixIn(col, [3]float64{1, 1, 1}, 0.6)
-		}
-		return mixIn(col, Dark(c, 0.55), 0.7)
 	}
 	return col
 }
