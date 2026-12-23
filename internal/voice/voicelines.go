@@ -239,10 +239,20 @@ func Texts(l *localization.Language, ranks []string,
 			lines = append(lines, s.Name)
 		}
 	}
-	// the words of the interval names, one by one: said a word to a tone
-	// as an interval is played (see nameAsPlayed). Nynorsk and bokmål
-	// share the recordings of the words they share, so either has the
-	// words of both; English has only its own
+	lines = append(lines, intervalWords(l)...)
+	lines = append(lines, toneNames(l)...)
+	for _, r := range ranks {
+		lines = append(lines, r+"!")
+	}
+	return lines
+}
+
+// intervalWords are the words of the interval names, one by one: said a
+// word to a tone as an interval is played (see nameAsPlayed). Nynorsk and
+// bokmål share the recordings of the words they share, so either has the
+// words of both; English has only its own.
+func intervalWords(l *localization.Language) []string {
+	var lines []string
 	languages := []*localization.Language{localization.Nynorsk,
 		localization.Bokmal}
 	if l == localization.English {
@@ -259,21 +269,17 @@ func Texts(l *localization.Language, ranks []string,
 			}
 		}
 	}
-	// the names of the tones, for the bonus round
+	return lines
+}
+
+// toneNames are the names of the tones, for the bonus round, each once.
+func toneNames(l *localization.Language) []string {
 	var tones []string
 	for _, usual := range l.AllNoteNames() {
 		tones = append(tones, usual)
 	}
 	sort.Strings(tones)
-	for i, t := range tones {
-		if i == 0 || t != tones[i-1] {
-			lines = append(lines, t)
-		}
-	}
-	for _, r := range ranks {
-		lines = append(lines, r+"!")
-	}
-	return lines
+	return slices.Compact(tones)
 }
 
 // Lines gives every line in all three languages, for making the files:
