@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 )
 
@@ -76,7 +77,7 @@ func TestPunctuation(t *testing.T) {
 	for _, l := range []*localization.Language{localization.Nynorsk,
 		localization.Bokmal, localization.English} {
 		ranks := praise.RankNames
-		for _, k := range voice.Texts(l, ranks, blitzLadder) {
+		for _, k := range voice.Texts(l, ranks, run.BlitzLadder) {
 			for _, w := range voice.SpokenOf(k, ranks) {
 				shown := l.Tr(voice.ShownAs(w))
 				for _, s := range []string{w, shown} {

@@ -290,3 +290,26 @@ func TestStatisticsBonus(t *testing.T) {
 		t.Fatalf("ByInterval = %+v", b.ByInterval)
 	}
 }
+
+// A line of rubbish costs only itself, however long it is: a disk that
+// failed in the middle of a write can leave one. The answers after it
+// are read.
+func TestLongLineInLog(t *testing.T) {
+	BuildShapes()
+	fixClock(t, local(2026, 12, 23, 12, 0))
+	right := answer(t, Now(), KindInterval, Perf5, Perf5, 0, 30)
+	rubbish := strings.Repeat("x", 100_000)
+	c := logged(t, []string{right, rubbish, right, right})
+	writeLines(t, c.bonusPath, []string{`{"result":"stjerne"}`,
+		rubbish, `{"result":"stjerne"}`})
+	if n := len(c.Answers()); n != 3 {
+		t.Errorf("Answers gives %d, want 3", n)
+	}
+	st := c.Statistics()
+	if st.Answers != 3 {
+		t.Errorf("the statistics count %d, want 3", st.Answers)
+	}
+	if st.bonus.Rounds != 2 {
+		t.Errorf("%d bonus rounds, want 2", st.bonus.Rounds)
+	}
+}

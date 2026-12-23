@@ -31,6 +31,7 @@ import (
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -99,7 +100,7 @@ var scenes = []scene{
 	}, 2},
 	{"the game, a new level", func(g *Game) {
 		g.PreviewGame()
-		g.blitz.levelRights = rightPerLevel - 1
+		g.blitz.LevelRights = run.RightPerLevel - 1
 		g.PreviewGameRight()
 	}, 4},
 	{"the game, the best combo",
@@ -114,7 +115,7 @@ func newRank(g *Game) {
 	g.PreviewGame()
 	g.juice.xpStart, g.Progress.XP = 0, 5000
 	g.juice.Record = false // its own sparks would mix with the rank's
-	g.blitz.lives = 0
+	g.blitz.Lives = 0
 	g.blitzNext()
 }
 

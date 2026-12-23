@@ -5,6 +5,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/voice"
 
@@ -25,8 +26,7 @@ func (g *Game) endRun(s commons.Screen) {
 	g.Voice.CancelTimed()
 	g.Voice.Hush()
 	g.compare = nil
-	g.Player.Stop()
-	g.schedule = g.schedule[:0]
+	g.StopTones()
 	g.Screen = s
 	if g.juice.Record {
 		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
@@ -53,15 +53,15 @@ func (g *Game) result(s commons.Screen) scoreboard.Result {
 			g.Programs[g.program].Title, g.lessonNo+1,
 			g.lesson.Title)
 	}
-	if t := &g.weeklyTest; t.done {
-		r.Test = &scoreboard.Test{Asked: t.shapes, Chosen: t.chosen,
-			Last: t.last, HadLast: t.hadLast}
+	if t := &g.weeklyTest; t.Done {
+		r.Test = &scoreboard.Test{Asked: t.Shapes, Chosen: t.Chosen,
+			Last: t.Last, HadLast: t.HadLast}
 	}
 	if s == commons.ScreenGameOver {
-		r.Game = scoreboard.Game{Level: g.blitz.level + 1,
-			Right: g.blitz.rights, Fresh: g.blitz.fresh}
+		r.Game = scoreboard.Game{Level: g.blitz.Level + 1,
+			Right: g.blitz.Rights, Fresh: g.blitz.Fresh}
 		if best := g.Progress.BestLevel; best > 0 {
-			r.Game.Collected = blitzChoices(best - 1)
+			r.Game.Collected = run.BlitzChoices(best - 1)
 		}
 	}
 	return r
@@ -119,8 +119,7 @@ func (g *Game) updateWeeklyTestAnswers() {
 	g.soundSchedule() // a row's tones, as they come
 	if g.backPressed() {
 		g.Voice.Hush()
-		g.Player.Stop()
-		g.schedule = g.schedule[:0]
+		g.StopTones()
 		g.compare = nil
 		g.Screen = commons.ScreenReviewDone // back to the board
 		return

@@ -52,7 +52,7 @@ func (c *checker) weeklyOrder() {
 	orders := map[string]bool{}
 	for range 100 {
 		g.startWeeklyTest()
-		order := slices.Clone(g.weeklyTest.shapes)
+		order := slices.Clone(g.weeklyTest.Shapes)
 		orders[fmt.Sprint(order)] = true
 		slices.Sort(order)
 		if !slices.Equal(order, known) ||
@@ -65,10 +65,10 @@ func (c *checker) weeklyOrder() {
 	if len(orders) != 6 {
 		c.wrongf("comes in %d orders, want all 6", len(orders))
 	}
-	for i, shape := range g.weeklyTest.shapes {
+	for i, shape := range g.weeklyTest.Shapes {
 		asked := g.lesson.Choices[g.q.choice]
-		up := len(g.schedule) == 2 &&
-			g.schedule[0].midi < g.schedule[1].midi
+		tones := g.Timeline.Events
+		up := len(tones) == 2 && tones[0].Midi < tones[1].Midi
 		if asked != shape || !up || g.bass() {
 			c.wrongf("question %d is %d, up %v, F clef %v; want %d",
 				i, asked, up, g.bass(), shape)
@@ -118,7 +118,7 @@ func (c *checker) weeklyGrades() {
 // wants what the scheduler itself makes of that grade.
 func (c *checker) weeklyGrade(r weeklyAnswer) {
 	g, now := c.g, drill.Now()
-	id := interval(g.weeklyTest.shapes[0], drill.StyleUp).ID()
+	id := interval(g.weeklyTest.Shapes[0], drill.StyleUp).ID()
 	want, had := g.Cards.Cards[id]
 	if r.want != leftAlone {
 		if !had {
@@ -159,7 +159,7 @@ func (c *checker) weeklyKept() {
 		interval(drill.Octave, drill.StyleUp))
 	g := c.g
 	var want []drill.WeeklyTestAnswer
-	for i, shape := range g.weeklyTest.shapes {
+	for i, shape := range g.weeklyTest.Shapes {
 		choice := g.q.choice
 		if i == 1 {
 			choice = (choice + 1) % 3

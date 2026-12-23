@@ -3,13 +3,14 @@ package game
 import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/run"
 )
 
 // core is what every screen shares: the kit, what is saved, and where
 // the game stands. A method on core cannot reach the exercise: its
-// question, its score, its schedule. Home, the settings, the
-// collection and the voice live here. Game has one, so g.Progress
-// and the rest are reached as before.
+// question, its score. Home, the settings, the collection and the voice
+// live here. Game has one, so g.Progress and the rest are reached as
+// before.
 //
 // The shared state itself is commons.State, in a package of its own;
 // core adds what is still the game's own: the medals' record.
@@ -39,13 +40,13 @@ func (g *Game) wire() *Game {
 	g.homePage.Frame = menuFrame{&g.core}
 	g.homePage.Medals = medalRecord{&g.core}
 	g.homePage.DailyGoal = dailyGoal
-	g.homePage.Lives = maxLives
+	g.homePage.Lives = run.MaxLives
 	g.rhythmPage.State = &g.State
 	g.rhythmPage.Frame = menuFrame{&g.core}
 	g.ladderPage.State = &g.State
-	g.ladderPage.Frame = pageFrame{g}
+	g.ladderPage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.signaturePage.State = &g.State
-	g.signaturePage.Frame = pageFrame{g}
+	g.signaturePage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.board.State = &g.State
 	g.board.Frame = menuFrame{&g.core}
 	return g

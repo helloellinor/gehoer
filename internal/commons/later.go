@@ -1,43 +1,37 @@
 package commons
 
-import "gehoer/internal/look"
+import (
+	"gehoer/internal/look"
+	"gehoer/internal/run"
+)
 
-// Tones that sound a little later: a queue for the exercises with a page
-// of their own (internal/ladder and signature). The exercise screen has a
-// schedule of its own in game.
+// The tones that sound a little later wait in one Timeline, whichever
+// screen put them there: only one screen is open at a time.
 //
 // The player's own PlayIn does not wait: it plays at once, in every build
-// (sound.Ahead is 0). So a page puts its tones here, and each frame plays
-// those whose moment has come.
-
-// TimedTone is a tone waiting for its moment.
-type TimedTone struct {
-	At   float64 // on the clock of look.Seconds
-	Midi int
-}
+// (sound.Ahead is 0). So a tone is put here, and each frame plays those
+// whose moment has come. The exercise screen does it by itself, as it
+// lights the keys too (soundSchedule in game); the exercises with a page of
+// their own (internal/ladder and signature) call PumpLater.
 
 // PlayLater queues a tone delay seconds from now.
 func (s *State) PlayLater(midi int, delay float64) {
 	s.Player.Load(midi)
-	s.Later = append(s.Later, TimedTone{look.Seconds() + delay, midi})
+	s.Timeline.Add(run.Event{At: look.Seconds() + delay, Midi: midi})
 }
 
 // PumpLater plays the queued tones whose moment has come. A page that
 // queues tones calls it every frame.
 func (s *State) PumpLater() {
-	now, keep := look.Seconds(), s.Later[:0]
-	for _, t := range s.Later {
-		if now >= t.At {
-			s.Player.Play(t.Midi)
-		} else {
-			keep = append(keep, t)
-		}
+	now := look.Seconds()
+	for e, ok := s.Timeline.Next(now); ok; e, ok = s.Timeline.Next(now) {
+		s.Player.Play(e.Midi)
 	}
-	s.Later = keep
 }
 
 // StopTones stops what sounds, and lets go of the tones still waiting.
+// Every screen that is left calls it, and every question that begins.
 func (s *State) StopTones() {
 	s.Player.Stop()
-	s.Later = s.Later[:0]
+	s.Timeline.Clear()
 }

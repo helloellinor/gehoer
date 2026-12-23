@@ -83,10 +83,14 @@ const (
 	Circle              // discs on the circle of fifths
 )
 
+// PairGap is the NoteGap where two notes stand on the staff: an interval,
+// and the tone ladder's pair, which is drawn like one.
+const PairGap = 130
+
 // shapes are the traits of the kinds that are a shape on a root, by
 // drill.Kind.
 var shapes = [...]Traits{
-	drill.KindInterval: {ToneGap: 0.55, RootSpan: 7, NoteGap: 130,
+	drill.KindInterval: {ToneGap: 0.55, RootSpan: 7, NoteGap: PairGap,
 		WordTone: true, KeyNames: true},
 	drill.KindChord: {ToneGap: 0.36, RootSpan: 6, NoteGap: 92,
 		KeyNames: true},
@@ -111,7 +115,7 @@ func (s *shape) Traits() Traits {
 type degree struct{}
 
 func (*degree) Traits() Traits {
-	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
+	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
 		LowBass: true, WayHome: true}
 }
 
@@ -122,7 +126,7 @@ type circle struct {
 }
 
 func (c *circle) Traits() Traits {
-	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
+	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
 		LowBass: true, Signature: true,
 		SignatureRead: c.signatureRead, Board: Circle}
 }
