@@ -115,9 +115,9 @@ asks. Each time it does two things: `Update` changes what is so, and
 3. The frame begins with the canvas: always 800 units high, or 800 wide
    on a phone held upright, and scaled to the window. All places in the
    code are in these units.
-4. `Update` first does what is the same on every screen: the tones that
-   are due, the voice, and `control.BeginFrame`, which gathers the
-   fingers, the mouse and the keys.
+4. `Update` first does what is the same on every screen: it keeps the
+   player of sounds and the voice going, and calls `control.BeginFrame`,
+   which gathers this frame's fingers and clicks.
 5. Then it calls the open screen's own update. `pages`, in
    `internal/game/screens.go`, is the table of screens: an update and a
    draw for each. `g.Screen` says which is open, and to go to another
