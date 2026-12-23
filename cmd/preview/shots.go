@@ -106,6 +106,11 @@ var shots = []shot{
 	{"rytme-hender-to-rytmar", rhythm(9, 1, true)},
 	{"rytme-hender-to-mot-tre", rhythm(10, 1, true)},
 	{"rytme-steg-hoyr-svara", rhythm(0, 0, true)},
+
+	// the combo's last step, whose score is written in ink
+	{"kombo-diamant", combo(5)},
+
+	// a session whose cards left are counted in the status row
 	{"vekeprove", (*game.Game).PreviewWeeklyTest},
 }
 

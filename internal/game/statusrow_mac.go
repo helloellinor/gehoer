@@ -175,7 +175,7 @@ func (g *Game) drawStatusCards(x, cy, w float32) {
 // drawStatusScore draws the score in the room w wide from x: the note,
 // whose flags are the combo, and the number rolling up; from ×2 in a box
 // of the combo's metal, as on the phone. The box stands still, and the
-// number never grows nor changes colour: only the note beats.
+// number never grows: only the note beats.
 func (g *Game) drawStatusScore(x, cy, w float32, now float64) {
 	const r = macGlyph
 	const padY = 3 // no higher than the row
@@ -196,7 +196,7 @@ func (g *Game) drawStatusScore(x, cy, w float32, now float64) {
 	material.DrawSugar(noteX, noteMid(cy, r, note.Flags), r*beat, note,
 		rl.White)
 	g.scoreDigits(shown, numX, g.DigitsTop(cy, macDigits), macDigits,
-		look.Ink, fill != look.KeyFill)
+		scoreInk(g.comboTier()), fill != look.KeyFill)
 	// no bar under it for the way to the record, as on the phone
 }
 
