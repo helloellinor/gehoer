@@ -439,10 +439,6 @@ func (p *Home) drawGameParts(s *homeSnapshot, label string,
 	ts, in := s.titleSize, s.sharedInset
 	x, y := r.X+in, r.Y+in-p.CapOffset(ts)
 	c := cardCorners(r)
-	if !look.Touch {
-		// as DrawRectangleRounded(0.1) draws it
-		c = look.Corners{8.8, 8.8, 8.8, 8.8}
-	}
 	// the track a step toward the text's colour: lighter on the black
 	// card, darker on the pale grey one in the dark
 	track := look.Mix(look.InkFill, look.OnInk, 0.18)
