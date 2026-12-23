@@ -24,6 +24,7 @@ import (
 	"gehoer/internal/signature"
 	"gehoer/internal/sound"
 	"gehoer/internal/splash"
+	"gehoer/internal/staff"
 	"gehoer/internal/stopwatch"
 	"gehoer/internal/threads"
 	"gehoer/internal/voice"
@@ -106,11 +107,7 @@ type Game struct {
 	modeRuns        // the game with lives, and Vekeprøve
 	rewards         // the bonus round, and the score's motion
 
-	// bandCanvas is where the band over the hidden notes lies, on the
-	// canvas, and bandL and bandR its edges as drawn, sliding to fit what
-	// it covers (staffband.go)
-	bandCanvas   rl.Rectangle
-	bandL, bandR float32
+	band staff.Band // over the staff's hidden notes, as it slides
 
 	piano piano3D // the keys, and what lights them (piano3d.go)
 }
@@ -343,7 +340,7 @@ func (g *Game) warmPictures() {
 	for ready := false; !ready; {
 		ready = true
 		for _, k := range sugars {
-			if material.SugarTexture(k).ID == 0 {
+			if !material.MakeSugar(k) {
 				ready = false
 			}
 		}

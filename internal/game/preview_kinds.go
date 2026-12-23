@@ -107,9 +107,8 @@ func (g *Game) PreviewDegreeWay() {
 // answered, a wrong answer.
 func (g *Game) PreviewCircle(answered bool) {
 	// the staff's band in its place at once, not on its way from where
-	// the screen drawn before left it: from this far off it does not
-	// slide (slideBand)
-	g.bandL, g.bandR = -1e4, -1e4
+	// the screen drawn before left it
+	g.band.Jump()
 	for p, prog := range g.Programs {
 		if prog.Circle {
 			g.startLesson(p, len(prog.Lessons)-1)

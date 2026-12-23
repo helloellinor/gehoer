@@ -30,11 +30,6 @@ func (g *Game) shift() int {
 	return 0
 }
 
-// pos is a tone's place on the staff in the clef in use.
-func (g *Game) pos(diatonic int) int {
-	return gamut.StaffPos(diatonic + g.shift())
-}
-
 func (g *Game) shapeOf(choice int) drill.Shape {
 	return drill.Shapes[g.kind][g.lesson.Choices[choice]]
 }
@@ -161,5 +156,3 @@ func (g *Game) heardBySchedule() {
 func (g *Game) inOrder(tones []gamut.Tone) []gamut.Tone {
 	return g.round().InOrder(tones)
 }
-
-func (g *Game) order() []gamut.Tone { return g.inOrder(g.q.Tones) }

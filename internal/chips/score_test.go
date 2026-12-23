@@ -32,7 +32,7 @@ func TestScoreIsRead(t *testing.T) {
 		}
 		check("×1 on the page", scoreInk(1), look.Background, want)
 		check("×1 on the chip", scoreInk(1), look.Mix(look.KeyFill,
-			rl.Black, material.PressedDarken), want)
+			rl.Black, material.RestDarken), want)
 		for i, name := range material.FaceMetals {
 			check([]string{"×2", "×3", "×4"}[i], struckInk(name),
 				material.ChipColour(name), wantMetal)
