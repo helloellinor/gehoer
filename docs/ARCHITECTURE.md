@@ -100,7 +100,8 @@ The screens:
 
     draw.go            the exercise screen
     exercisebuttons.go   the answer and control buttons
-    menuheader.go, chips.go   the header and its chips
+    chips.go           the header's chips (the header of a page:
+                       internal/commons)
     exercise_mac.go, exercise_touch.go, mac.go   its two layouts:
                        what they are made from (where things then
                        stand: internal/layout; the home screen's Mac
@@ -109,9 +110,9 @@ The screens:
                        given, and a new medal said (the rules:
                        internal/drill; the page: internal/menus)
     menupages.go       home and the pages behind it
-                       (internal/menus): the frame they and rhythm
-                       are drawn in (menuFrame, which is also
-                       menus.HomeFrame), and the bridges to them;
+                       (internal/menus): what home and rhythm ask of
+                       the game (menuFrame: menus.HomeFrame and
+                       rhythm.Frame), and the bridges to them;
                        where the scrolling lists stand
                        (updateScroll); the newer version fetched
                        (updateNewer); Version
@@ -179,8 +180,9 @@ From the bottom up: `look`, `bake` and `material` know nothing of the
 game, and each builds on those before it; `control`, `piano`,
 `effects`, `kit` and `drill` build on these;
 `gamut`, which spells the tones, builds on `drill` alone;
-`commons` holds the state every screen shares, on top of `kit` and
-`drill`; `rhythm`, a screen of its own, and `menus`, home and the
+`layout` says where things stand, on top of `look`, `control` and
+`piano`; `commons` holds the state every screen shares, on top of
+`kit`, `drill` and `layout`; `rhythm`, a screen of its own, and `menus`, home and the
 pages behind it, build on `commons`; `game` uses them all and holds
 the navigation between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
@@ -240,7 +242,9 @@ tools in cmd/ only.
     internal/commons       the state every screen shares (State, which
                            the game's core embeds): the kit, programs,
                            progress, cards, the open Screen, the voice;
-                           which lessons are open (LessonOpen).
+                           which lessons are open (LessonOpen);
+                           header.go, a page's title, the way back
+                           and the room under them.
                            It imports nothing of game.
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
@@ -259,13 +263,12 @@ tools in cmd/ only.
     internal/menus         the home screen and the pages behind it,
                            drawn; where they lead stays in game
                            (screens.go):
-                           frame.go     Frame: what the game provides
-                                        round a page
+                           frame.go     the room for a page of charts
                            home.go      the home screen (Home): the
                                         name on its staff, the chip
                                         of stars and streak, the
                                         gear; HomeFrame, what it
-                                        needs of the game besides
+                                        needs of the game
                            homecards.go   its cards (Buttons, Kind):
                                         their layout and texts
                            machome.go   the Mac's row of gear, streak

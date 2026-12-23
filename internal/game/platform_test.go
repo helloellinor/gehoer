@@ -77,11 +77,11 @@ func TestPlatformAsked(t *testing.T) {
 // it, and is gone again when the next platform does not give it.
 func TestApplyPlatform(t *testing.T) {
 	was := platform
-	offset, back := drill.UTCOffset, backButton
+	offset := drill.UTCOffset
 	w, h := look.ScreenWidth, look.ScreenHeight
 	old := look.SetDisplay(look.Display{})
 	defer func() {
-		platform, drill.UTCOffset, backButton = was, offset, back
+		platform, drill.UTCOffset = was, offset
 		look.ScreenWidth, look.ScreenHeight = w, h
 		look.SetDisplay(old)
 	}()
@@ -130,10 +130,10 @@ func TestPlatformNone(t *testing.T) {
 	if readBack(); frameBack {
 		t.Error("a back came from a platform with none")
 	}
-	if canvasNow().Hole.Width > 0 {
+	g := new(Game).wire()
+	if g.Canvas().Hole.Width > 0 {
 		t.Error("a camera hole on a platform with none")
 	}
-	g := new(Game).wire()
 	g.offerBack()
 	g.scheduleReminder()
 }

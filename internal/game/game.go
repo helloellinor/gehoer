@@ -401,7 +401,7 @@ func (g *Game) Run() {
 
 func (g *Game) syncChoiceButtons() {
 	k := buttonsKey{
-		Canvas:   canvasNow(),
+		Canvas:   g.Canvas(),
 		mode:     g.mode,
 		kind:     g.kind,
 		program:  g.program,

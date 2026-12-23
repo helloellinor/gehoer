@@ -2,7 +2,6 @@ package game
 
 import (
 	"gehoer/internal/commons"
-	"gehoer/internal/control"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 
@@ -23,47 +22,14 @@ func FitScreen() {
 	default:
 		look.ScreenWidth, look.ScreenHeight = 800, 800*sh/sw
 	}
-	if look.Touch {
-		// in the top left corner, its outer corner alongside the
-		// screen's
-		h := layout.LayHeader(canvasNow(), layout.HomeHeader, false)
-		backButton = h.Back
-		backButton.OnPanel = false
-	} else {
-		// the Mac has none: Escape goes back, and the corner is the
-		// title's
-		backButton = control.Button{}
-	}
 }
 
-// canvasNow is the canvas as the window and the phone make it now.
-func canvasNow() layout.Canvas {
-	scale, offset := look.ViewScale()
-	return layout.Canvas{
-		W:         look.ScreenWidth,
-		H:         look.ScreenHeight,
-		Scale:     scale,
-		TextScale: look.TextScale(),
-		Corner:    look.ScreenCorner() / scale,
-		Hole:      cameraHole(scale, offset),
-	}
-}
-
-// cameraHole is the camera hole on the canvas, widened by a gap: the
-// platform's Cutout, which is in window pixels. It is empty where there is
-// none.
-func cameraHole(scale float32, offset rl.Vector2) rl.Rectangle {
+// cutout is the platform's camera hole, or none.
+func cutout() [4]float32 {
 	if platform.Cutout == nil {
-		return rl.Rectangle{}
+		return [4]float32{}
 	}
-	c := platform.Cutout()
-	if c[2] <= c[0] || c[3] <= c[1] {
-		return rl.Rectangle{}
-	}
-	return rl.NewRectangle((c[0]-offset.X)/scale-look.Pad,
-		(c[1]-offset.Y)/scale-look.Pad,
-		(c[2]-c[0])/scale+2*look.Pad,
-		(c[3]-c[1])/scale+2*look.Pad)
+	return platform.Cutout()
 }
 
 // layouts are the places of the parts of the screens that ask a question,
@@ -82,7 +48,7 @@ type layouts struct {
 // phoneInNow is what the layout depends on, as it is now.
 func (g *Game) phoneInNow() layout.PhoneIn {
 	return layout.PhoneIn{
-		Canvas:    canvasNow(),
+		Canvas:    g.Canvas(),
 		Choices:   len(g.lesson.Choices),
 		Free:      g.mode == modeFree,
 		Circle:    g.circle(),
@@ -105,22 +71,10 @@ func pianoRoomLying() float32 {
 	return look.ReadDial("telefon.liggjande.pianoluft", 16, 0, 60)
 }
 
-// headerOf is the header the screen s has.
-func headerOf(s commons.Screen) layout.HeaderStyle {
-	switch s {
-	case commons.ScreenHome, commons.ScreenResult,
-		commons.ScreenReviewDone, commons.ScreenGameOver:
-		return layout.HomeHeader
-	case commons.ScreenExercise:
-		return layout.ExerciseHeader
-	}
-	return layout.MenuPageHeader
-}
-
 // headerNow is the header of the phone's exercise screen; withMode leaves
 // room for the direction button.
-func headerNow(withMode bool) layout.Header {
-	return layout.LayHeader(canvasNow(), layout.ExerciseHeader, withMode)
+func (g *Game) headerNow(withMode bool) layout.Header {
+	return layout.LayHeader(g.Canvas(), layout.ExerciseHeader, withMode)
 }
 
 // escape is Esc on a keyboard and the back gesture on a phone.

@@ -298,7 +298,7 @@ func handClap(h int) *sound.Clip {
 // Two lines of notes need a taller strip than one.
 func (p *Page) rhythmParts() (strip rl.Rectangle,
 	tap, again, next control.Button) {
-	a := p.Frame.Area()
+	a := p.PageRoom()
 	gap, ctrl := float32(look.ButtonGap), float32(look.ButtonH)
 	if look.Touch {
 		gap, ctrl = look.Pad, 100

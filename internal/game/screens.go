@@ -7,7 +7,7 @@ import (
 )
 
 // page is what a screen is made of. A new screen is one line in pages,
-// and one in headerOf if its header is not a menu page's.
+// and one in commons.HeaderOf if its header is not a menu page's.
 type page struct {
 	update func(*Game) // takes what is pressed, once a frame
 	draw   func(*Game)
