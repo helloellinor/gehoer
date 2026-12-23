@@ -132,7 +132,9 @@ shoot() {
 			echo "$1: $theme, $layout"
 			bin=$TMP/$1-touch
 			[ $layout != mac ] || bin=$TMP/$1-mac
-			run env PREVIEW_DARK=$dark "$bin" \
+			# cmd/preview saves in a HOME of its own, which Linux
+			# would pass by where XDG_CONFIG_HOME is set
+			run env PREVIEW_DARK=$dark XDG_CONFIG_HOME= "$bin" \
 				"$OUT/$1/$theme" $layout > "$TMP/log" 2>&1 || {
 				# without what raylib tells of itself
 				grep -v '^INFO' "$TMP/log" | head -20 >&2
