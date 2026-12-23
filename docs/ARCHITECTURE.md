@@ -27,7 +27,7 @@ of the browser build are called `tinyweb` and `TINYWEB_…`.
     assets/         fonts, the piano, the voice; the baked pictures
                     (assets/baked, made by bake-assets.sh, not in git)
     external/smufl  the music font standard's metadata (a submodule),
-                    read by a test only
+                    no longer read
     fastlane/       the store listing for Android
     files*.go       the files built into the program on Android
 
@@ -350,20 +350,22 @@ tools in cmd/ only.
                            sounds made in code: knock, pop, twinkle,
                            clap, claves, thwock
     internal/material      pictures in candy and metal, point by point
-    internal/engraver      which glyphs go where on a staff
-    internal/renderer      the drawing commands the engraver gives
-    internal/musicfont     the music font, its measures, and the numbers
-                           of the signs the game draws
-    internal/smufl         glyph names of the music font standard; only
-                           musicfont's test uses it, to check the
-                           numbers
+    internal/notation      a staff, its clef, its notes and their signs:
+                           engraver.go  which glyphs go where on a staff
+                           commands.go  the lines and glyphs the engraver
+                                        asks for, kept in order
+                           raylib.go    draws them on the screen
+                           musicfont.go the music font, its measures, and
+                                        the numbers of the signs the
+                                        game draws
+                           measures.go  staff spaces in pixels
+                           It imports files alone.
     internal/localization  the three languages (lang.go), their word
                            lists and catalog, and the names of notes,
                            keys and intervals in each
     internal/files         reading the game's files, saving its state
     internal/threads       starting work on a thread, where there are any
     internal/funnel        marks where a player has come (web build only)
-    internal/units, settings   small shared values
     internal/dev           the developer tools that draw with the
                            game, above it: the layout tool's panel
                            (panel.go), the app's icon (icon.go), the

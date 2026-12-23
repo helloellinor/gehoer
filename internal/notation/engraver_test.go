@@ -1,12 +1,8 @@
-package engraver
+package notation
 
 import (
 	"math"
 	"testing"
-
-	"gehoer/internal/musicfont"
-	"gehoer/internal/renderer"
-	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -20,9 +16,9 @@ var black = rl.Color{A: 255}
 
 // drawnLine is a line as the engraver asked for it.
 type drawnLine struct {
-	from, to renderer.Vector2
+	from, to Vector2
 	thick    float32
-	colour   renderer.Color
+	colour   Color
 }
 
 // drawnGlyph is a glyph as the engraver asked for it, with the y of its
@@ -31,24 +27,24 @@ type drawnGlyph struct {
 	r           rune
 	x, baseline float32
 	size        float32 // raylib's: the height of the font's line
-	colour      renderer.Color
+	colour      Color
 }
 
 // recorder is a Renderer that draws nothing and notes what it was asked
 // for, so a test can look at the music without a window.
 type recorder struct {
-	renderer.Renderer // the calls the engraver does not make
-	lines             []drawnLine
-	glyphs            []drawnGlyph
+	Renderer // the calls the engraver does not make
+	lines    []drawnLine
+	glyphs   []drawnGlyph
 }
 
-func (r *recorder) DrawLine(a, b renderer.Vector2, thick float32,
-	c renderer.Color) {
+func (r *recorder) DrawLine(a, b Vector2, thick float32,
+	c Color) {
 	r.lines = append(r.lines, drawnLine{a, b, thick, c})
 }
 
-func (r *recorder) DrawGlyph(_ rl.Font, g rune, at renderer.Vector2,
-	size float32, c renderer.Color) {
+func (r *recorder) DrawGlyph(_ rl.Font, g rune, at Vector2,
+	size float32, c Color) {
 	// raylib is given the top of the line; the baseline is its middle
 	r.glyphs = append(r.glyphs,
 		drawnGlyph{g, at.X, at.Y + size/2, size, c})
@@ -58,29 +54,29 @@ func (r *recorder) DrawGlyph(_ rl.Font, g rune, at renderer.Vector2,
 // head is one space wide (20 pixels), and a ledger line reaches a quarter
 // of a space (5 pixels) past it on both sides.
 func newTestEngraver() *Engraver {
-	head := musicfont.GlyphBBox{NE: [2]float64{1, 0.5}}
+	head := GlyphBBox{NE: [2]float64{1, 0.5}}
 	stems := map[string][2]float64{
 		"stemUpSE": {1, 0.125}, "stemDownNW": {0, -0.125}}
-	glyphs := map[string]*musicfont.Glyph{}
+	glyphs := map[string]*Glyph{}
 	for name, r := range map[string]rune{"noteheadBlack": 'n',
 		"noteheadHalf": 'h', "noteheadWhole": 'w',
 		"accidentalSharp": '#', "accidentalFlat": 'b',
 		"accidentalNatural": '=', "accidentalDoubleSharp": 'x',
 		"accidentalDoubleFlat": 'B',
 		"gClef":                'G', "fClef": 'F', "cClef": 'C'} {
-		glyphs[name] = &musicfont.Glyph{Name: name, Codepoint: r,
+		glyphs[name] = &Glyph{Name: name, Codepoint: r,
 			BBox: head, Anchors: stems}
 	}
-	return NewEngraver(&musicfont.MusicFont{GlyphMap: glyphs,
-		EngravingDefaults: &musicfont.EngravingDefaults{
+	return NewEngraver(&MusicFont{GlyphMap: glyphs,
+		EngravingDefaults: &EngravingDefaults{
 			StaffLineThickness: 0.1, ThinBarlineThickness: 0.2,
 			LegerLineThickness: 0.15, LegerLineExtension: 0.25,
 			StemThickness: 0.1}})
 }
 
 // drawn is what draw asked the renderer for.
-func drawn(draw func(e *Engraver, b *renderer.CommandBuffer)) recorder {
-	b := renderer.NewCommandBuffer()
+func drawn(draw func(e *Engraver, b *CommandBuffer)) recorder {
+	b := NewCommandBuffer()
 	draw(newTestEngraver(), b)
 	var r recorder
 	b.Execute(&r)
@@ -91,7 +87,7 @@ func drawn(draw func(e *Engraver, b *renderer.CommandBuffer)) recorder {
 // the game draws one: its ledger lines first, and its head on them.
 func note(head string, pos int, accidental string,
 	shift float32) recorder {
-	return drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+	return drawn(func(e *Engraver, b *CommandBuffer) {
 		e.Ledgers(b, head, 50, bottom, pos, false, black)
 		e.Ledgers(b, head, 50, bottom, pos, true, black)
 		e.Head(b, head, 50, bottom, pos, accidental, shift, black)
@@ -126,9 +122,9 @@ func lineAt(lines []drawnLine, y float32) bool {
 // A staff position is a step in the scale: each step up moves a note half
 // a staff space up, from the bottom line (0) to the top line (8).
 func TestPosY(t *testing.T) {
-	if units.StaffSpacePx != 20 {
+	if staffSpacePx != 20 {
 		t.Fatalf("a staff space is %v pixels; these tests need 20",
-			units.StaffSpacePx)
+			staffSpacePx)
 	}
 	for pos, want := range map[int]float32{
 		0: 100, 1: 90, 8: 20, -2: 120, 10: 0} {
@@ -181,7 +177,7 @@ func TestLedgerLines(t *testing.T) {
 // head's own colour, the one straight through it.
 func TestLedgersInTwoRounds(t *testing.T) {
 	round := func(through bool) []drawnLine {
-		return drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+		return drawn(func(e *Engraver, b *CommandBuffer) {
 			e.Ledgers(b, "noteheadBlack", 50, bottom, -4,
 				through, black)
 		}).lines
@@ -266,7 +262,7 @@ func TestAccidental(t *testing.T) {
 func TestClefLines(t *testing.T) {
 	for name, want := range map[string]float32{
 		"gClef": 80, "cClef": 60, "fClef": 40} {
-		r := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+		r := drawn(func(e *Engraver, b *CommandBuffer) {
 			e.Clef(b, name, 0, bottom, black)
 		})
 		if len(r.glyphs) != 1 ||
@@ -283,15 +279,15 @@ func TestStaffLines(t *testing.T) {
 	numbered := func(line int) rl.Color {
 		return rl.Color{R: uint8(line), A: 255}
 	}
-	lines := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+	lines := drawn(func(e *Engraver, b *CommandBuffer) {
 		e.StaffLines(b, 10, bottom, 300, numbered)
 	}).lines
 	if len(lines) != 5 {
 		t.Fatalf("%d lines, want 5", len(lines))
 	}
 	for i, y := range []float32{100, 80, 60, 40, 20} {
-		from := renderer.Vector2{X: 10, Y: y}
-		to := renderer.Vector2{X: 310, Y: y}
+		from := Vector2{X: 10, Y: y}
+		to := Vector2{X: 310, Y: y}
 		if l := lines[i]; l.from != from || l.to != to {
 			t.Errorf("line %d: %v to %v, want %v to %v",
 				i, l.from, l.to, from, to)
@@ -306,7 +302,7 @@ func TestStaffLines(t *testing.T) {
 // A barline reaches from the top line to the bottom line, and over the
 // thickness of both.
 func TestBarlineCoversTheStaff(t *testing.T) {
-	l := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+	l := drawn(func(e *Engraver, b *CommandBuffer) {
 		e.Barline(b, 200, bottom, black)
 	}).lines
 	if len(l) != 1 {
@@ -330,11 +326,11 @@ func TestLineThickness(t *testing.T) {
 		want  float32
 	}{
 		{"staff line", drawn(func(e *Engraver,
-			b *renderer.CommandBuffer) {
+			b *CommandBuffer) {
 			e.StaffLines(b, 0, bottom, 300, same)
 		}).lines, 5, 2},
 		{"barline", drawn(func(e *Engraver,
-			b *renderer.CommandBuffer) {
+			b *CommandBuffer) {
 			e.Barline(b, 0, bottom, black)
 		}).lines, 1, 4},
 		{"ledger line", ledgers, 2, 3},
@@ -357,13 +353,13 @@ func TestLineThickness(t *testing.T) {
 // accidental, stem and ledger lines. The four numbers differ, so two that
 // changed places would show.
 func TestNoteInItsColour(t *testing.T) {
-	r := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+	r := drawn(func(e *Engraver, b *CommandBuffer) {
 		c := rl.Color{R: 1, G: 2, B: 3, A: 4}
 		e.Ledgers(b, "noteheadBlack", 50, bottom, -4, false, c)
 		e.Ledgers(b, "noteheadBlack", 50, bottom, -4, true, c)
 		e.Head(b, "noteheadBlack", 50, bottom, -4, "sharp", 0, c)
 	})
-	want := renderer.Color{R: 1, G: 2, B: 3, A: 4}
+	want := Color{R: 1, G: 2, B: 3, A: 4}
 	if len(r.lines) != 3 || len(r.glyphs) != 2 {
 		t.Fatalf("%d lines and %d glyphs, want 3 and 2",
 			len(r.lines), len(r.glyphs))
@@ -406,7 +402,7 @@ func TestHalfNoteHasAStem(t *testing.T) {
 // spaces, 80 pixels here; raylib wants the height of the line, which in
 // Leland is 4.024 em. GlyphWidth measures at the same size.
 func TestGlyphSize(t *testing.T) {
-	g := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+	g := drawn(func(e *Engraver, b *CommandBuffer) {
 		e.Glyph(b, "gClef", 0, bottom, black)
 		if w := e.GlyphWidth("gClef"); !near(w, 20) {
 			t.Errorf("a sign one space wide is %v, want 20", w)
@@ -421,7 +417,7 @@ func TestGlyphSize(t *testing.T) {
 // ledger line without a head.
 func TestUnknownGlyphDrawsNothing(t *testing.T) {
 	const none = "noSuchGlyph"
-	r := drawn(func(e *Engraver, b *renderer.CommandBuffer) {
+	r := drawn(func(e *Engraver, b *CommandBuffer) {
 		e.Glyph(b, none, 0, bottom, black)
 		e.Ledgers(b, none, 0, bottom, -4, false, black)
 		e.Ledgers(b, none, 0, bottom, -4, true, black)

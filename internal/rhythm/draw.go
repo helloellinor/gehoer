@@ -8,7 +8,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/settings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -86,8 +85,8 @@ func (p *Page) Draw() {
 func (p *Page) drawTempo() {
 	slower, faster, label := p.rhythmTempo()
 	bpm := p.rhythmBpm(p.round)
-	p.drawTempoButton(slower, bpm > settings.RhythmBpmMin)
-	p.drawTempoButton(faster, bpm < settings.RhythmBpmMax)
+	p.drawTempoButton(slower, bpm > drill.RhythmBpmMin)
+	p.drawTempoButton(faster, bpm < drill.RhythmBpmMax)
 	const size = 24
 	text := fmt.Sprintf(p.Tr("Tempo %d"), int(math.Round(bpm)))
 	y := label.Y + (label.Height-size*look.TextScale())/2

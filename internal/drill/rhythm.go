@@ -176,6 +176,15 @@ type RhythmStage struct {
 	Hands        int // HandsOne, or how two hands go together
 }
 
+// The rhythm tempo the player may set on the rhythm screen, beats a
+// minute: from RhythmBpmMin to RhythmBpmMax, RhythmBpmStep a press.
+// Each stage starts at its own tempo (RhythmStage.Bpm), 56 to 80.
+const (
+	RhythmBpmMin  = 40
+	RhythmBpmMax  = 120
+	RhythmBpmStep = 4
+)
+
 // Meter is a time signature as written: Top over Bottom.
 type Meter struct{ Top, Bottom int }
 

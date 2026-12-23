@@ -7,7 +7,7 @@ import (
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/units"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -82,9 +82,9 @@ func (g *Game) slideBand() {
 func (g *Game) bandEnds(staffX float32) (left, right float32) {
 	together := g.style == drill.StyleTogether
 	notes, firstX, headWidth := g.notesFrom(staffX)
-	pad := units.StaffSpacesToPixels(0.6)
+	pad := notation.StaffSpacesToPixels(0.6)
 	// ledger lines reach out past the head
-	ext := units.StaffSpacesToPixels(0.4)
+	ext := notation.StaffSpacesToPixels(0.4)
 	lo, hi := float32(math.Inf(1)), float32(math.Inf(-1))
 	for _, n := range notes {
 		if n.first && !together {

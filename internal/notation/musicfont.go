@@ -1,11 +1,10 @@
-package musicfont
+package notation
 
 import (
 	"encoding/json"
 	"fmt"
 
 	"gehoer/internal/files"
-	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -106,7 +105,7 @@ func LoadMusicFont(metadataPath, fontPath string) (*MusicFont, error) {
 	for i, g := range usedGlyphs {
 		runes[i] = g.codepoint
 	}
-	mf.Font = rl.LoadFontEx(fontPath, int32(units.FontLoadSizePx),
+	mf.Font = rl.LoadFontEx(fontPath, int32(fontLoadSizePx),
 		runes, int32(len(runes)))
 	if mf.Font.Texture.ID == 0 {
 		return nil, fmt.Errorf("failed to load font texture")

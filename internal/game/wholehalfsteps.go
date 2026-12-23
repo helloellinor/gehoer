@@ -6,11 +6,10 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
-	"gehoer/internal/engraver"
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/units"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -225,8 +224,8 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 		// the half steps are gaps, not lines: a gold strip from the
 		// lower place to the upper, E–F and H–C
 		for _, p := range halves {
-			hi := engraver.PosY(sb.y, p+1)
-			lo := engraver.PosY(sb.y, p)
+			hi := notation.PosY(sb.y, p+1)
+			lo := notation.PosY(sb.y, p)
 			strip := rl.NewRectangle(sb.x, hi, width, lo-hi)
 			gold := look.Star
 			gold.A = 110
@@ -248,8 +247,8 @@ func (g *Game) drawHonestStaff(top, bottom float32) {
 	}
 	// the band round the pair, as the exercise staff pads it
 	hw := g.Engraver.GlyphWidth(head)
-	ext := units.StaffSpacesToPixels(0.4) // ledger lines reach past
-	pad := units.StaffSpacesToPixels(0.6)
+	ext := notation.StaffSpacesToPixels(0.4) // ledger lines reach past
+	pad := notation.StaffSpacesToPixels(0.6)
 	l := notes[0].x - ext - pad
 	r := notes[1].x + hw + ext + pad
 	drawStaffBand(staffBand(l, r, sb.y), look.Unknown)

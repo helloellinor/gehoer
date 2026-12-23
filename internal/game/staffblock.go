@@ -3,7 +3,7 @@ package game
 import (
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/units"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -41,7 +41,7 @@ func (g *Game) staffBlockAt(width float32, area rl.Rectangle) staffBlock {
 		block := float32(layout.StaffBlockBottom - layout.StaffBlockTop)
 		sb.y += max(0, (st.Height-block)/2)
 	}
-	sb.clefX = sb.x + units.StaffSpacesToPixels(0.6)
+	sb.clefX = sb.x + notation.StaffSpacesToPixels(0.6)
 	return sb
 }
 
@@ -90,8 +90,8 @@ func (g *Game) drawStaffBlock(width float32, clef string,
 // staffBand is the band from left to right: tall enough for every
 // height a note can land on, so its place gives nothing away.
 func staffBand(left, right, staffY float32) rl.Rectangle {
-	top := staffY - units.StaffSpacesToPixels(4+3.5)
-	bottom := staffY + units.StaffSpacesToPixels(3.5)
+	top := staffY - notation.StaffSpacesToPixels(4+3.5)
+	bottom := staffY + notation.StaffSpacesToPixels(3.5)
 	return rl.NewRectangle(left, top, right-left, bottom-top)
 }
 

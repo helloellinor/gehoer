@@ -11,7 +11,7 @@ import (
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
-	"gehoer/internal/units"
+	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -237,7 +237,7 @@ func (g *Game) drawKeySig() {
 	// the staff: the signs, unless they are what is asked
 	sb := g.drawStaffBlock(g.staffWidth(), "gClef", l.Staff, nil)
 	if !q.toSign || q.shown {
-		after := units.StaffSpacesToPixels(0.6) +
+		after := notation.StaffSpacesToPixels(0.6) +
 			g.Engraver.GlyphWidth("gClef")
 		g.drawSigns(g.Buffer, sb.clefX+after, sb.y,
 			gamut.Signs(q.place), false, look.StaffInk)

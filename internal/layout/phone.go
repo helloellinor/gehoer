@@ -13,8 +13,8 @@ import (
 
 	"gehoer/internal/control"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 	"gehoer/internal/piano"
-	"gehoer/internal/units"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -272,7 +272,7 @@ func (l *Phone) snapStaffEnd(width float32) {
 	endX := l.Staff.X + l.Staff.Width/2 + width/2*zoom
 	// the staff's middle line, on the canvas
 	y := l.Staff.Y + l.Staff.Height/2 +
-		(300-units.StaffSpacesToPixels(2)-StaffBlockMid)*zoom
+		(300-notation.StaffSpacesToPixels(2)-StaffBlockMid)*zoom
 	const H = 1000
 	aspect := v.Width / v.Height
 	W := int32(H * aspect)
