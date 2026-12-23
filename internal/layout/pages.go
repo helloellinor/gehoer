@@ -17,6 +17,10 @@ import (
 // forteikn: as the exercise screen's when it is shortest.
 const PageStaffW = 440
 
+// StaffLead is how far from the staff's left end the first note stands:
+// room for the clef.
+const StaffLead = 170
+
 // Circle is the circle of fifths: its room, and its round buttons.
 type Circle struct {
 	Room rl.Rectangle

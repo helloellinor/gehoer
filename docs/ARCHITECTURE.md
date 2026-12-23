@@ -273,7 +273,9 @@ tools in cmd/ only.
                            later.go, the tones that wait for their
                            moment, one Timeline for every screen, and
                            StopTones, which stops the sound and
-                           clears it.
+                           clears it; exerciseframe.go, what the
+                           ladder and the signatures need from the
+                           game round them (ExerciseFrame).
                            It imports nothing of game.
     internal/scoreboard    the boards that end a run (Board). Show
                            takes the run's Result; Update gives the
@@ -306,16 +308,14 @@ tools in cmd/ only.
     internal/ladder        Tonestige, the tone ladder (Page): the half
                            step against the whole step, heard and then
                            shown.
-                           page.go      the questions, the answers, and
-                                        Frame: what the game provides
-                                        round it
+                           page.go      the questions and the answers
                            draw.go      the staff and the buttons
                            It imports nothing of game.
     internal/signature     Faste forteikn, the key signatures (Page):
                            the signs shown and the key named on the
                            circle of fifths, or the other way.
-                           page.go      the questions, the answers, the
-                                        scale played, and Frame
+                           page.go      the questions, the answers and
+                                        the scale played
                            draw.go      the discs on the circle, the
                                         staff and the buttons
                            It imports nothing of game.

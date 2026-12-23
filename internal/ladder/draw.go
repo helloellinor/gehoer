@@ -6,16 +6,9 @@ import (
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
+	"gehoer/internal/quiz"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
-)
-
-// Where the pair stands on the staff, as the exercise screen sets an
-// interval: the first note so far from the staff's left end, and the
-// second so far from the first.
-const (
-	lead    = 170
-	spacing = 130
 )
 
 // Draw draws the question, or the revealed ladder.
@@ -95,7 +88,8 @@ func (p *Page) drawStaff(top, bottom float32) {
 	band := notation.NewBand()
 	notes := make([]notation.Note, 2)
 	for k, d := range q.pair() {
-		x := staff.X + lead + float32(k)*spacing
+		// as the exercise screen sets an interval
+		x := staff.X + layout.StaffLead + float32(k)*quiz.PairGap
 		notes[k] = notation.Note{Pos: q.pos(d), X: x, Color: ink}
 		band.CoverHead(x, headWidth)
 	}

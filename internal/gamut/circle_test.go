@@ -74,6 +74,20 @@ func TestSignature(t *testing.T) {
 	}
 }
 
+// A caller may add to the signs it is given without writing over the
+// tables every signature is cut from.
+func TestSignatureLeavesTables(t *testing.T) {
+	sharps, flats := SharpPos, FlatPos
+	for signs := -6; signs <= 6; signs++ {
+		_, at := KeySignature(signs)
+		_ = append(at, 99)
+	}
+	if SharpPos != sharps || FlatPos != flats {
+		t.Errorf("the tables were written over: %v, %v",
+			SharpPos, FlatPos)
+	}
+}
+
 // The signs come in the order every pupil learns, the flats as the
 // sharps read backwards; C has none, and F sharp, at the foot, six.
 func TestSignOrder(t *testing.T) {
