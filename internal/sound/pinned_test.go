@@ -59,11 +59,11 @@ func (p pinned) is(want pinned) bool {
 
 // clip makes a sound with a fixed row of numbers for its noise, and gives
 // the samples it is made of.
-func clip(t *testing.T, make func() *Clip) (pcm []byte) {
+func clip(t *testing.T, sound func() *Clip) (pcm []byte) {
 	defer func() { random, madeOf = rand.Float64, nil }()
 	random = rand.New(rand.NewSource(1)).Float64
 	madeOf = func(b []byte) { pcm = b }
-	if make(); pcm == nil {
+	if sound(); pcm == nil {
 		t.Fatal("no clip was made")
 	}
 	return pcm
@@ -78,16 +78,34 @@ func TestSoundsArePinned(t *testing.T) {
 		pcm  []byte
 		want pinned
 	}{
-		{"click", clip(t, MakeClick), pinned{}},
-		{"pop", clip(t, MakePop), pinned{}},
-		{"twinkle", clip(t, MakeTwinkle), pinned{}},
-		{"clap", clip(t, makeClap), pinned{}},
-		{"clave", clip(t, makeClave), pinned{}},
-		{"downbeat", clip(t, MakeDownbeat), pinned{}},
-		{"thwock", clip(t, MakeThwock), pinned{}},
-		{"lowest tone", tone(36), pinned{}},
-		{"middle tone", tone(69), pinned{}},
-		{"highest tone", tone(96), pinned{}},
+		{"click", clip(t, MakeClick), pinned{7056, 28300,
+			[8]int{9705, 4960, 3144, 1908, 1342, 861, 509, 340},
+			0x12f34be0}},
+		{"pop", clip(t, MakePop), pinned{6174, 32111,
+			[8]int{17883, 11014, 6284, 3626, 2045, 1187, 671, 387},
+			0x9b35348b}},
+		{"twinkle", clip(t, MakeTwinkle), pinned{22050, 14854,
+			[8]int{4543, 4115, 2911, 1688, 691, 288, 119, 50},
+			0x1a7f5b96}},
+		{"clap", clip(t, makeClap), pinned{11025, 19660,
+			[8]int{3359, 6220, 3117, 1201, 410, 180, 57, 26},
+			0x47ab70d8}},
+		{"clave", clip(t, makeClave), pinned{5292, 19660,
+			[8]int{8676, 4735, 2629, 1419, 794, 427, 239, 128},
+			0xc0a7beb6}},
+		{"downbeat", clip(t, MakeDownbeat), pinned{2205, 13106,
+			[8]int{2209, 283}, 0x5d1b8520}},
+		{"thwock", clip(t, MakeThwock), pinned{1764, 9830,
+			[8]int{1656, 502}, 0xb865b891}},
+		{"lowest tone", tone(36), pinned{88200, 21454,
+			[8]int{9922, 5168, 2742, 1443, 759, 407, 217, 108},
+			0xfd01c751}},
+		{"middle tone", tone(69), pinned{88200, 21776,
+			[8]int{9953, 5214, 2725, 1438, 763, 406, 216, 108},
+			0xff2d2185}},
+		{"highest tone", tone(96), pinned{88200, 21833,
+			[8]int{9955, 5213, 2725, 1438, 763, 406, 216, 108},
+			0x7f4c8656}},
 	} {
 		if got := pinnedOf(c.pcm); !got.is(c.want) {
 			t.Errorf("%s has changed. It is now:\n%s", c.name,
