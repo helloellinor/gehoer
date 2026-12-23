@@ -144,7 +144,7 @@ jobs:
         export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
         echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
         s=0
-        xvfb-run -a -s "-screen 0 2560x2560x24" \
+        xvfb-run -a -s "-screen 0 2560x2560x24 -noreset" \
           scripts/preview-diff.sh "$BASE" "$HEAD" |
           while IFS= read -r line; do
             echo "$(date +%T) $line"
