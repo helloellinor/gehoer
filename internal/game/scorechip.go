@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -57,11 +58,30 @@ func (g *Game) scoreNote(now float64) (key material.SugarKey, f float32) {
 	if gone := now - j.comboLostAt; j.comboLostAt > 0 && gone < 0.5 {
 		key.Colour = look.Wrong // broken
 	}
-	return key, swell(now-j.comboAt, 0.35)
+	return key, effects.Swell(now-j.comboAt, 0.35)
 }
 
 // comboTier is the step the score box shows: the combo, 1 to 5.
 func (g *Game) comboTier() int { return g.combo() }
+
+// comboFace is the metal of the score box now, if it is of metal.
+func (g *Game) comboFace() (material.FaceKind, bool) {
+	c := g.comboTier()
+	return material.FaceKind(c - 2), c >= 2 && c <= 4
+}
+
+// scoreDigits draws the score: struck into the box when it is of metal
+// (struck is true), in ink otherwise.
+func (g *Game) scoreDigits(s string, x, y, size float32, ink rl.Color,
+	struck bool) {
+	kind, metal := g.comboFace()
+	if !struck || !metal || g.DigitFont.Texture.ID == 0 {
+		g.Digits(s, x, y, size, ink)
+		return
+	}
+	g.TextIn(effects.StruckFont(g.DigitFont, kind), s, x, y, size,
+		rl.White)
+}
 
 // comboColour is the colour of the score's note at tier c: ink, then
 // bronze, silver and gold, and diamond's ice at ×5.
@@ -96,7 +116,7 @@ func (g *Game) drawComboBox(base, box rl.Rectangle, round look.Corners,
 		// looks of a piece with the box and still stands out
 		note.Colour, note.Metal = material.Hex(0x2f6aa8), false // diamond's deep ice
 		if kind, ok := g.comboFace(); ok {
-			// struck into the box, as the number is (satin.go)
+			// struck into the box, as the number is (scoreDigits)
 			*note = material.SugarKey{Filled: true, Note: true,
 				Flags: note.Flags, Emboss: true,
 				Satin: material.FaceMetals[kind]}
@@ -153,8 +173,8 @@ func (g *core) warmStep(c int, base rl.Rectangle, round look.Corners) bool {
 	if _, made := material.FaceFor(base, round, kind); made {
 		return true
 	}
-	if _, ok := embossFonts[kind]; !ok && g.DigitFont.Texture.ID != 0 {
-		g.embossFont(kind)
+	if !effects.Struck(kind) && g.DigitFont.Texture.ID != 0 {
+		effects.StruckFont(g.DigitFont, kind)
 		return true
 	}
 	note := material.SugarKey{Filled: true, Note: true, Flags: flags,

@@ -128,10 +128,10 @@ func (g *Game) sayMedal(level int, name string) {
 	// in Rått's mood, dancing, in the medal's own colour
 	st := voice.Style{Color: r.colour, Size: 48, Level: 3}
 	g.speak("Ny medalje!", st, func() {
-		c := g.juice.flashCentre
 		colours := []rl.Color{r.colour, look.Shade(r.colour, 1.3),
 			look.Star}
-		g.burstWith(c.X, c.Y, 32, colours, look.Seconds(), g.Twinkle)
+		g.stage.Burst(g.stage.FlashCentre, 32, colours,
+			look.Seconds(), g.Twinkle)
 		buzz(hapticHeavy)
 	})
 	g.speak(r.name+": "+name,

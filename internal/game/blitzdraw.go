@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"math"
@@ -54,7 +55,7 @@ func (g *Game) drawHearts(x, cy, r float32, now float64) float32 {
 		case i < b.lives:
 			f := float32(1)
 			if i == b.lives-1 && b.lives > 1 {
-				f = swell(now-g.juice.gainAt, 0.06)
+				f = effects.Swell(now-g.juice.gainAt, 0.06)
 			}
 			material.DrawSugarHeart(hx, cy, r*f, look.Wrong, true)
 		case i == b.lives && now-b.lostAt < 0.5:
@@ -119,6 +120,6 @@ func (g *Game) levelTitle(size float32, ink rl.Color) (float32, rl.Color) {
 	}
 	// in Knallbra's mood: gold that beats once
 	back := float32(math.Max(0, since-0.4) / 0.8)
-	gold := look.Mix(moodInk(2, since, 0), ink, back)
-	return size * swell(since, moodBeat(2)), gold
+	gold := look.Mix(effects.MoodInk(2, since, 0), ink, back)
+	return size * effects.Swell(since, effects.MoodBeat(2)), gold
 }

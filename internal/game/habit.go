@@ -8,8 +8,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/menus"
 	"gehoer/internal/voice"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Habit: what makes you come back every day and stay a little longer, each
@@ -70,10 +68,8 @@ func (g *Game) countRight(now float64) {
 	if p.GoalDone == dailyGoal {
 		style := voice.Style{Color: look.Right, Size: 30, Down: 80}
 		g.speak("Dagens mål!", style, func() {
-			c := g.juice.flashCentre
-			green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
-			g.burst(c.X, c.Y, 24, green, look.Seconds())
-			buzz(hapticHeavy)
+			g.flashBurst(24, look.Right,
+				look.Shade(look.Right, 1.35))
 		})
 	}
 	g.repairStreak()
@@ -96,10 +92,7 @@ func (g *Game) repairStreak() {
 	}
 	p.Repair()
 	g.speak(said, voice.Style{Color: flameColour, Size: 36, Down: 80}, func() {
-		c := g.juice.flashCentre
-		flame := []rl.Color{flameColour, flameCoreColour}
-		g.burst(c.X, c.Y, 30, flame, look.Seconds())
-		buzz(hapticHeavy)
+		g.flashBurst(30, flameColour, flameCoreColour)
 	})
 }
 
