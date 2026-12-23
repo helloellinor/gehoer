@@ -573,6 +573,19 @@ It needs the display awake too. CI runs both on a virtual screen. The
 top of `internal/game/trace_test.go` tells how to read a difference and
 when to write the file again.
 
+The trace follows a few questions through everything. The question
+table goes through them all, and tells of their rules only: what is
+spelled, what sounds, what counts as right, how a wrong answer is
+compared and what the buttons say, for each answer and each way to be
+asked. It is `internal/game/testdata/questions.golden`, written by
+`internal/game/questions_test.go`:
+
+    go test ./internal/game -run TestQuestions
+    go test -tags touch ./internal/game -run TestQuestions
+
+A change that only draws its random numbers in another order changes the
+trace, and nothing in the table.
+
 A new screen must take its time from `look.Seconds` and `drill.Now`,
 the pointer from `look.Pointer` (as `look.MousePos` does), and its
 worked-out pictures from `bake.Later`: those are what cmd/preview

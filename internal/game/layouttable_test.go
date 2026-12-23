@@ -72,7 +72,7 @@ func TestLayoutTable(t *testing.T) {
 	if tableFault != "" {
 		t.Fatal(tableFault)
 	}
-	if *updateTrace {
+	if *updateGolden {
 		err := os.WriteFile(tableFile(), []byte(tableMade), 0o644)
 		if err != nil {
 			t.Fatal(err)
