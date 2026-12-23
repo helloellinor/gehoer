@@ -261,6 +261,50 @@ func TestSpokenOf(t *testing.T) {
 	}
 }
 
+// The file's name, the words said and the words shown come from the same
+// entry in localization.txt, also where the word lists have another
+// (bokmål had «Nå fekk du en 5-ar», English «Endeleg»).
+func TestLineInEachLanguage(t *testing.T) {
+	nn, nb := localization.Nynorsk, localization.Bokmal
+	en := localization.English
+	for _, c := range []struct {
+		l                  *localization.Language
+		text               string
+		said, shown, named string
+	}{
+		{nn, "komma Endeleg!", "Endeleg, <| rein kvint.",
+			"Endeleg,", "komma-endeleg"},
+		{nb, "komma Endeleg!", "Endelig, <| ren kvint.",
+			"Endelig,", "komma-endelig"},
+		{en, "komma Endeleg!", "At last, <| perfect fifth.",
+			"At last,", "komma-at-last"},
+		{nb, gradeLeads[3], "Nå fikk du en 5-er, <| ren kvint.",
+			"Nå fikk du en 5-er,", "komma-naa-fikk-du-en-5-er"},
+		{en, gradeLeads[3], "Now you got a 5, <| perfect fifth.",
+			"Now you got a 5,", "komma-now-you-got-a-5"},
+		{nn, "Ny medalje!", "Nytt heidersteikn!",
+			"Nytt heidersteikn!", "nytt-heidersteikn"},
+		{nb, "Ny medalje!", "Ny medalje!", "Ny medalje!",
+			"ny-medalje"},
+		// said in one breath, written as it is meant
+		{nn, "komma Sånn, ja!", "Sånnja, <| rein kvint.",
+			"Sånn, ja,", "komma-saann-ja"},
+	} {
+		way := SpokenOf(c.text, nil)[0]
+		if got := said(c.l, c.text, way); got != c.said {
+			t.Errorf("%s: said %q, want %q", c.l.Name, got, c.said)
+		}
+		if got := shown(c.l, c.text, way); got != c.shown {
+			t.Errorf("%s: shown %q, want %q", c.l.Name, got,
+				c.shown)
+		}
+		if got := variantSlug(c.l.Tr(c.text), 0); got != c.named {
+			t.Errorf("%s: the file is %q, want %q", c.l.Name, got,
+				c.named)
+		}
+	}
+}
+
 // The two words of luck ×3 are each said one way only, are written as
 // they are said, and have a recording of their own in all three languages.
 func TestTripleWordsAreRecorded(t *testing.T) {

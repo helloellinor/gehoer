@@ -1309,7 +1309,7 @@ var catalog = []wholeText{
 		key: "No fekk du ein %d-ar!",
 		nn:  "No fekk du ein %d-ar!",
 		nb:  "Nå fikk du en %d-er!",
-		en:  "Now you got a %d-ar!",
+		en:  "Now you got a %d!",
 	},
 
 	{
@@ -2084,6 +2084,41 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "komma No fekk du ein 2-ar!",
+		nn:  "komma No fekk du ein 2-ar!",
+		nb:  "komma Nå fikk du en 2-er!",
+		en:  "komma Now you got a 2!",
+	},
+
+	{
+		key: "komma No fekk du ein 3-ar!",
+		nn:  "komma No fekk du ein 3-ar!",
+		nb:  "komma Nå fikk du en 3-er!",
+		en:  "komma Now you got a 3!",
+	},
+
+	{
+		key: "komma No fekk du ein 4-ar!",
+		nn:  "komma No fekk du ein 4-ar!",
+		nb:  "komma Nå fikk du en 4-er!",
+		en:  "komma Now you got a 4!",
+	},
+
+	{
+		key: "komma No fekk du ein 5-ar!",
+		nn:  "komma No fekk du ein 5-ar!",
+		nb:  "komma Nå fikk du en 5-er!",
+		en:  "komma Now you got a 5!",
+	},
+
+	{
+		key: "komma No fekk du ein 6-ar!",
+		nn:  "komma No fekk du ein 6-ar!",
+		nb:  "komma Nå fikk du en 6-er!",
+		en:  "komma Now you got a 6!",
+	},
+
+	{
 		key: "fall2 ",
 		nn:  "fall2 ",
 		nb:  "fall2 ",
@@ -2136,7 +2171,7 @@ var catalog = []wholeText{
 		key: "komma Endeleg!",
 		nn:  "komma Endeleg!",
 		nb:  "komma Endelig!",
-		en:  "komma Endeleg!",
+		en:  "komma At last!",
 	},
 
 	{
