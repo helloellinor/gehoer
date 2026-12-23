@@ -309,7 +309,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 	r.ask(tr)
 	g.unlockAt = 0
-	g.wayNotes = nil             // a degree's own, from a row before
+	g.wayNotes = nil            // a degree's own, from a row before
 	g.schedule = g.schedule[:0] // the question has sounded
 	g.answer(g.q.choice)
 	f.After = -1
