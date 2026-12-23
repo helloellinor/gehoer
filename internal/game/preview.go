@@ -132,21 +132,13 @@ func (g *Game) PreviewGameOver() {
 
 // PreviewGameOverShort makes the run on the board end a little short of
 // the record.
-func (g *Game) PreviewGameOverShort() {
-	r := &g.board.Result.Run
-	r.Record, r.Best = false, r.Score+150
-}
+func (g *Game) PreviewGameOverShort() { g.board.PreviewNearly() }
 
 // PreviewResult shows a finished lesson's result, passed, with points.
 func (g *Game) PreviewResult() {
 	g.startLesson(0, 1)
-	g.right, g.total = 9, 10
-	g.juice.Score, g.juice.Best = 820, 1100
-	g.results = []bool{true, true, true, false, true, true, true, true,
-		true, true}
-	g.juice.bestCombo = 6
 	g.endRun(commons.ScreenResult)
-	g.board.Skip(3)
+	g.board.PreviewLesson()
 }
 
 // PreviewReview opens a gjentaking session with two cards answered.

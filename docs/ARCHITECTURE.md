@@ -177,7 +177,9 @@ Tools built into the game:
     freezewatch*.go   the freeze watch on the Mac
     (timing of each part of a frame, a measuring build:
     internal/stopwatch)
-    preview.go     the states cmd/preview draws the game in
+    preview.go, preview_kinds.go   the states cmd/preview draws the
+                   game in: pages, Spel and boards; then the lessons,
+                   kind by kind
 
 A file ending in `_tinyweb.go` is for the browser build with TinyGo
 (the build tag `tinyweb`; Go's own `js` is not in use), `_gl.go` for
@@ -294,6 +296,8 @@ tools in cmd/ only.
                                         and its buttons
                            weeklytestanswers.go   the answers of a
                                         Vekeprøve
+                           preview.go   the runs made up for
+                                        cmd/preview
                            It imports nothing of game.
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
