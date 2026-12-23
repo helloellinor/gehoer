@@ -48,7 +48,16 @@ type tracer struct {
 	taps []rl.Vector2
 
 	was string // the page as last written down
+
+	counted []bool  // the answers counted towards the day
+	cheers  float64 // when what the game says and shows is over
 }
+
+func (tr *tracer) Counted(right bool) {
+	tr.counted = append(tr.counted, right)
+}
+
+func (tr *tracer) Ahead() float64 { return max(0, tr.cheers-tr.now) }
 
 func (tr *tracer) BackPressed() bool { return tr.back }
 
@@ -236,8 +245,9 @@ func (tr *tracer) saved() {
 		len(tr.p.Cards.Cards))
 }
 
-// TestTrace plays the scenes and compares them with the golden file.
-func TestTrace(t *testing.T) {
+// newTracer is a tracer whose clock is the page's, till t is over. No
+// window is asked for.
+func newTracer(t *testing.T) *tracer {
 	t.Setenv("XDG_CONFIG_HOME", "")
 	tr := &tracer{}
 	seconds, button := look.Seconds, control.Click
@@ -247,13 +257,19 @@ func TestTrace(t *testing.T) {
 		}})
 	look.Seconds = func() float64 { return tr.now }
 	control.Click = func() { tr.note("a button goes down") }
-	sound.Heard = tr.heard
-	defer func() {
+	t.Cleanup(func() {
 		look.Seconds, control.Click = seconds, button
 		look.SetDisplay(display)
-		sound.Heard = nil
 		control.BeginFrame(nil)
-	}()
+	})
+	return tr
+}
+
+// TestTrace plays the scenes and compares them with the golden file.
+func TestTrace(t *testing.T) {
+	tr := newTracer(t)
+	sound.Heard = tr.heard
+	defer func() { sound.Heard = nil }()
 	for _, play := range scenes {
 		t.Setenv("HOME", t.TempDir()) // the cards' own file
 		play(tr)
