@@ -70,6 +70,9 @@ func (l *List) Update(key string, content float32, area rl.Rectangle) {
 		}
 		if !held {
 			l.tap, l.tapped, l.vel = d, true, 0
+			if l.moved { // the drag before it is over
+				l.down, l.moved = false, false
+			}
 			continue
 		}
 		l.down, l.moved = true, false
