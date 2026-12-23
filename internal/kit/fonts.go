@@ -296,6 +296,9 @@ func (g *Kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
 		rl.PopMatrix()
 		rl.EndBlendMode()
 		rl.EndTextureMode()
+		// raylib leaves a texture with no camera at all: without this
+		// the rest of the frame is drawn small in the top left corner
+		look.BeginView()
 		h.key, h.tex = key, rt
 		h.w, h.h = float32(tw)/k, float32(th)/k
 	}
