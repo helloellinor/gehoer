@@ -1,101 +1,79 @@
 package game
 
 import (
-	"fmt"
-	"gehoer/internal/control"
-	"gehoer/internal/layout"
-	"gehoer/internal/look"
 	"math"
 
-	rl "github.com/gen2brain/raylib-go/raylib"
+	"gehoer/internal/chips"
 )
 
-// starChipRect is the star box fitted to how many stars there are now.
-func (g *core) starChipRect(b control.Button) rl.Rectangle {
-	return layout.FitStars(b, g.WidthIn(g.DigitFont,
-		fmt.Sprint(g.Progress.Stars), 30))
-}
+// The bridge to internal/chips, which draws the score, the stars, the
+// lives and the rest at the top of the question's screen: what they show
+// now, and the counting behind it.
 
-// listenBubble draws «Lytt» before a title whose text is drawn at y in
-// font f at size, its left edge at x, and gives how much room it takes
-// with the gap after it. It is drawn as a chosen setting is in Kommunikator
-// (Prikkord): the word in the dot font, in a frame of dots round
-// its letters, the same air on every side; in the ink's colour, white in
-// the dark.
-func (g *core) listenBubble(x, y float32, f rl.Font, size float32) float32 {
-	ts, dot, w, h := g.listenBubbleSize(f, size)
-	mid := y + g.CapOffsetIn(f, size) + g.CapHeight(f, size)/2
-	frame := rl.NewRectangle(x+dot/2, mid-h/2+dot/2, w-dot, h-dot)
-	drawDotFrame(frame, dot, dot, look.Ink)
-	// the letters' ink in the middle of the frame
-	df := g.DigitFont
-	top := mid - (g.CapHeight(df, ts)+g.Descent(df, "Lytt", ts))/2
-	g.TextIn(df, "Lytt", x+dot*1.5-g.InkLeft(df, "Lytt", ts),
-		top-g.CapOffsetIn(df, ts), ts, look.Ink)
-	return w + g.CapHeight(f, size)*0.5
-}
+// chips is what the chips show as the game stands now.
+func (g *Game) chips() chips.View {
+	j := &g.juice
+	return chips.View{
+		Kit:   &g.Kit,
+		Hole:  g.Canvas().Hole,
+		Blitz: g.mode == modeBlitz,
+		Free:  g.mode == modeFree,
 
-// listenBubbleSize is the text size, the dots' spacing, and the width and
-// height of the «Lytt» frame before a title in font f at size.
-func (g *core) listenBubbleSize(f rl.Font,
-	size float32) (ts, dot, w, h float32) {
-	df := g.DigitFont
-	// its capitals as tall as the title's: the word stands as large as it
-	ts = size * g.CapHeight(f, size) / max(1, g.CapHeight(df, size))
-	dot = g.CapHeight(df, ts) * 0.3
-	inkW := g.WidthIn(df, "Lytt", ts) - g.InkLeft(df, "Lytt", ts)
-	inkH := g.CapHeight(df, ts) + g.Descent(df, "Lytt", ts)
-	// a dot's air round the letters, then the dots, half a dot each side
-	return ts, dot, inkW + 3*dot, inkH + 3*dot
-}
+		Score: j.Score,
+		Shown: int(j.shown + 0.5),
+		Combo: g.combo(),
+		Grew:  j.comboAt,
+		Broke: j.comboLostAt,
 
-// drawDotFrame draws a rounded frame of round dots along r's edge, step
-// apart, its corners of the given radius.
-func drawDotFrame(r rl.Rectangle, step, radius float32, color rl.Color) {
-	radius = min(radius, r.Width/2, r.Height/2)
-	straightW, straightH := r.Width-2*radius, r.Height-2*radius
-	arc := float32(math.Pi) / 2 * radius
-	total := 2*straightW + 2*straightH + 4*arc
-	n := max(4, int(total/step+0.5))
-	// the dots evenly round, none doubled where it closes
-	step = total / float32(n)
-	at := func(d float32) rl.Vector2 {
-		// along the top, round the top right corner, down the
-		// right, and so on
-		segs := []float32{straightW, arc, straightH, arc,
-			straightW, arc, straightH, arc}
-		for i, l := range segs {
-			if d > l {
-				d -= l
-				continue
-			}
-			t := d / max(l, 0.0001)
-			cx := [4]float32{r.X + r.Width - radius,
-				r.X + r.Width - radius, r.X + radius, r.X + radius}
-			cy := [4]float32{r.Y + radius, r.Y + r.Height - radius,
-				r.Y + r.Height - radius, r.Y + radius}
-			switch i {
-			case 0:
-				return rl.NewVector2(r.X+radius+t*straightW, r.Y)
-			case 2:
-				return rl.NewVector2(r.X+r.Width, r.Y+radius+t*straightH)
-			case 4:
-				return rl.NewVector2(
-					r.X+r.Width-radius-t*straightW, r.Y+r.Height)
-			case 6:
-				return rl.NewVector2(r.X, r.Y+r.Height-radius-t*straightH)
-			default:
-				k := i / 2
-				a := float64(-math.Pi/2 + float64(k)*math.Pi/2 +
-					float64(t)*math.Pi/2)
-				return rl.NewVector2(
-					cx[k]+radius*float32(math.Cos(a)),
-					cy[k]+radius*float32(math.Sin(a)))
-			}
-		}
-		return rl.NewVector2(r.X+radius, r.Y)
+		Stars:  g.Progress.Stars,
+		Landed: j.starLandAt,
+
+		Rights: g.blitz.LevelRights,
+		Lives:  g.blitz.Lives,
+		Lost:   g.blitz.LostAt,
+		Gained: j.gainAt,
+
+		Questions: g.sessionSize(),
+		Answered:  g.sessionAnswered(),
+
+		Right:   g.right,
+		Wrong:   g.total - g.right,
+		Editing: g.editing,
 	}
-	for i := range n {
-		rl.DrawCircleV(at(float32(i)*step), step/4, color)
+}
+
+// rollScore moves the score as shown towards the real one, by a frame.
+func (g *Game) rollScore() {
+	j := &g.juice
+	// the more luck, the quicker it rolls
+	speed := 9 + 4*float32(j.chipLevel)
+	gap := float32(j.Score) - j.shown
+	j.shown += gap * glide(speed)
+	if math.Abs(float64(float32(j.Score)-j.shown)) < 0.5 {
+		j.shown = float32(j.Score)
 	}
+}
+
+// tickCombo notes when the combo grew or broke since the last frame.
+func (g *Game) tickCombo(now float64) {
+	j := &g.juice
+	c := g.combo()
+	switch {
+	case c > j.comboSeen:
+		j.comboAt = now
+	case c < j.comboSeen:
+		j.comboLostAt = now
+	}
+	j.comboSeen = c
+}
+
+// reviewSize is the most cards one gjentaking session takes.
+const reviewSize = 15
+
+// sessionSize is how many questions this lesson or session has.
+func (g *Game) sessionSize() int {
+	if g.mode == modeReview {
+		return g.reviewTotal
+	}
+	return g.lesson.Questions
 }
