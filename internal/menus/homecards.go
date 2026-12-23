@@ -397,18 +397,24 @@ func (p *Home) cardTitleSize(cards []control.Button) float32 {
 	return size
 }
 
-// The home cards' kinds, in order: the game, gjentaking (what is
-// learnt stays learnt: it comes second), the programs, free practice,
-// statistics.
+// The home cards' kinds. The numbers say nothing of the order they stand
+// in: that is Kind's.
 const (
+	// on the home screen: the game, then gjentaking (what is learnt
+	// stays learnt: it comes second)
 	HomeGame = iota
 	HomeReview
-	HomeProgram // a group on the home screen
+	HomeProgram // a group of programs, or a group's page of its own
+
+	// on Yting's home, which HomePerformance opens
 	HomeStats
 	HomeCollection
-	HomeLessons     // a program on its group's home
-	HomeFree        // free practice on a group's home
-	HomePerformance // on the home screen: opens Samling and Tal
+
+	// on a group's home
+	HomeLessons // the lessons of one program
+	HomeFree    // free practice
+
+	HomePerformance // Yting, last on the home screen
 )
 
 // Kind is what home card i is, and for a group or a program which
