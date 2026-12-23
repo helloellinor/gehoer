@@ -3,19 +3,14 @@ package game
 import (
 	"math/rand"
 
-	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
 )
 
-// bass reports whether the exercise is written in the bass clef.
+// bass reports whether the exercise is written in the bass clef. The tone
+// ladder has a clef of its own (ladder.Question).
 func (g *Game) bass() bool {
-	// the ladder first: it has no mode of its own, so g.mode is still
-	// that of whatever was played before it
-	if g.Screen == commons.ScreenStep {
-		return g.step.bass // the ladder's lesson or draw
-	}
 	if g.mode == modeReview {
 		return g.reviewBass // the clef of the card asked
 	}

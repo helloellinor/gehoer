@@ -248,7 +248,7 @@ type Program struct {
 	// Silent: the notes are shown and read, nothing sounds until the
 	// answer, when the shape plays as the fasit (intervallbestemmelse).
 	Silent bool
-	// Step: the tone ladder, a screen of its own (wholehalfsteps.go).
+	// Step: the tone ladder, a page of its own (internal/ladder).
 	Step bool
 	// KeySigs: faste forteikn, a screen of its own (keysignatures.go).
 	KeySigs bool

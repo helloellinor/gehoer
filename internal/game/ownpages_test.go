@@ -1,10 +1,10 @@
 package game
 
 // Two exercises have a page of their own beside the one all the others
-// share: the whole and half steps (wholehalfsteps.go) and the key
-// signatures (keysignatures.go). These checks pin what the two do today,
-// so that they can be moved: which questions a lesson asks, what sounds,
-// what counts as right, and what is saved.
+// share: the whole and half steps (internal/ladder) and the key
+// signatures (keysignatures.go). These checks hold what the two do:
+// which questions a lesson asks, what sounds, what counts as right, and
+// what is saved.
 //
 // The questions are drawn by chance. The chance is seeded, so a run is
 // like the one before it, and what is wanted holds for any seed: whether
@@ -28,6 +28,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/ladder"
 )
 
 // checker gathers what the checks that TestMain runs in one window find
@@ -98,9 +99,9 @@ func (c *checker) open(id string, n int) {
 // queued are the tones waiting on one of the two pages: each pitch, and
 // the seconds until it sounds.
 func (c *checker) queued() (midis []int, waits []float64) {
-	for _, t := range c.g.later {
-		midis = append(midis, t.midi)
-		waits = append(waits, round3(t.at-c.tr.now))
+	for _, t := range c.g.Later {
+		midis = append(midis, t.Midi)
+		waits = append(waits, round3(t.At-c.tr.now))
 	}
 	return midis, waits
 }
@@ -129,8 +130,9 @@ func (c *checker) stepLessons() {
 		{inG, nil}, {nil, inF}, {inG, inF},
 	} {
 		c.open(stepsID, n)
-		if c.g.Screen != commons.ScreenStep || c.g.step.asked != 0 {
-			c.wrongf("opens as %v, %+v", c.g.Screen, c.g.step)
+		q := c.g.ladderPage.Question
+		if c.g.Screen != commons.ScreenStep || q.Asked != 0 {
+			c.wrongf("opens as %v, %+v", c.g.Screen, q)
 		}
 		got := c.stepDraws()
 		for clef, keys := range want {
@@ -151,8 +153,8 @@ func (c *checker) stepDraws() (heard [2]map[int]bool) {
 	heard = [2]map[int]bool{{}, {}}
 	halves, downs := 0, 0
 	for range draws {
-		c.g.newStepQuestion()
-		q := c.g.step
+		c.g.ladderPage.Ask()
+		q := c.g.ladderPage.Question
 		midis, waits := c.queued()
 		if !slices.Equal(waits, []float64{0.15, 0.65}) {
 			c.wrongf("%v sound after %v s", midis, waits)
@@ -160,8 +162,8 @@ func (c *checker) stepDraws() (heard [2]map[int]bool) {
 		}
 		up := midis[1] - midis[0]
 		size := max(up, -up)
-		if size != 1 && size != 2 || q.shown ||
-			c.g.stepIsHalf() != (size == 1) || q.down != (up < 0) {
+		if size != 1 && size != 2 || q.Shown ||
+			q.IsHalf() != (size == 1) || q.Down != (up < 0) {
 			c.wrongf("%v sound for %+v", midis, q)
 		}
 		if size == 1 {
@@ -171,7 +173,7 @@ func (c *checker) stepDraws() (heard [2]map[int]bool) {
 			downs++
 		}
 		clef := 0
-		if q.bass {
+		if q.Bass {
 			clef = 1
 		}
 		heard[clef][midis[0]], heard[clef][midis[1]] = true, true
@@ -202,15 +204,15 @@ func (c *checker) stepAnswers() {
 	} {
 		c.open(stepsID, 0)
 		c.name = fmt.Sprintf("step from %d, half %v", a.d, a.said)
-		g := c.g
-		g.step.d, g.step.down = a.d, true
+		g, p := c.g, &c.g.ladderPage
+		p.Question.Low, p.Question.Down = a.d, true
 		goal := g.Progress.GoalDone
-		g.answerStep(a.said)
-		g.answerStep(!a.said) // too late
-		want := stepQuestion{d: a.d, down: true, shown: true,
-			choseHalf: a.said, asked: 1, right: a.right}
-		if g.step != want {
-			c.wrongf("%+v, want %+v", g.step, want)
+		p.Answer(a.said)
+		p.Answer(!a.said) // too late
+		want := ladder.Question{Low: a.d, Down: true, Shown: true,
+			SaidHalf: a.said, Asked: 1, Right: a.right}
+		if p.Question != want {
+			c.wrongf("%+v, want %+v", p.Question, want)
 		}
 		if got := g.Progress.GoalDone - goal; got != a.right {
 			c.wrongf("counts %d to the day, want %d", got, a.right)
@@ -219,18 +221,19 @@ func (c *checker) stepAnswers() {
 			c.wrongf("then sounds %v, want %v", midis, a.again)
 		}
 		isHalf := a.d == fromE
-		if m := g.stepAnswerMood(isHalf); m != control.Right {
+		if m := p.Mood(isHalf); m != control.Right {
 			c.wrongf("the true answer has mood %v", m)
 		}
-		if m := g.stepAnswerMood(!isHalf); m != a.other {
+		if m := p.Mood(!isHalf); m != a.other {
 			c.wrongf("the other has mood %v, want %v", m, a.other)
 		}
 		c.tr.now += 0.3 // each tone sounds in its time
-		if g.pumpLater(); len(g.later) != 1 {
-			c.wrongf("%d tones wait after 0.3 s", len(g.later))
+		if g.PumpLater(); len(g.Later) != 1 {
+			c.wrongf("%d tones wait after 0.3 s", len(g.Later))
 		}
-		g.newStepQuestion()
-		if q := g.step; q.shown || q.asked != 1 || q.right != a.right {
+		p.Ask()
+		q := p.Question
+		if q.Shown || q.Asked != 1 || q.Right != a.right {
 			c.wrongf("the next begins as %+v", q)
 		}
 	}
@@ -275,13 +278,13 @@ func (c *checker) keySigDraws() (came [2]map[int]bool) {
 	minors := 0
 	for range draws {
 		was := c.g.keySig
-		c.g.playLater(60, 1)
+		c.g.PlayLater(60, 1)
 		c.g.newKeySigQuestion()
 		q := c.g.keySig
 		if q.place == was.place || q.toSign == was.toSign ||
-			q.shown || len(c.g.later) != 0 {
+			q.shown || len(c.g.Later) != 0 {
 			c.wrongf("%+v after %+v, %d tones", q, was,
-				len(c.g.later))
+				len(c.g.Later))
 			return came
 		}
 		if q.minor {
@@ -377,9 +380,9 @@ func (c *checker) keySigAnswers() {
 		if got := g.Progress.GoalDone - goal; got != a.right {
 			c.wrongf("counts %d to the day, want %d", got, a.right)
 		}
-		if !g.keySig.shown || len(g.later) != 8 {
+		if !g.keySig.shown || len(g.Later) != 8 {
 			c.wrongf("shown %v, %d tones", g.keySig.shown,
-				len(g.later))
+				len(g.Later))
 		}
 		for i := range 24 { // both rings
 			want := control.Neutral
@@ -457,7 +460,8 @@ func (c *checker) saves(id string, right, first bool, want []string) {
 		place = (place + 1) % 12
 	}
 	if id == stepsID {
-		g.answerStep(g.stepIsHalf() == right)
+		p := &g.ladderPage
+		p.Answer(p.Question.IsHalf() == right)
 	} else {
 		g.answerKeySig(place, false)
 	}

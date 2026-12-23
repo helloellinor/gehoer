@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/notation"
@@ -21,7 +22,7 @@ import (
 func (g *Game) staffWidth() float32 {
 	const lead = 170
 	if g.Screen == commons.ScreenStep || g.Screen == commons.ScreenKeySig {
-		return honestWidth // the tone ladder's scale, C4..C5
+		return layout.PageStaffW // it has a page of its own
 	}
 	width := float32(440)
 	if g.style != drill.StyleTogether {
@@ -64,7 +65,7 @@ func (g *Game) drawStaff() {
 	}
 
 	notes, _, headWidth := g.notesFrom(staff.X)
-	e.Notes(buf, wholeNote, notes, staff.Y)
+	e.Notes(buf, notation.WholeNote, notes, staff.Y)
 	// the band over the hidden tones (staffband.go) is drawn first, so
 	// the staff lines and the first note lie on top of it. It stays once
 	// the notes are shown: they lie on it
@@ -234,7 +235,7 @@ func (g *Game) compareRoom() float32 {
 		g.chosen == g.q.choice || g.Engraver == nil {
 		return 0
 	}
-	head := g.Engraver.GlyphWidth(wholeNote)
+	head := g.Engraver.GlyphWidth(notation.WholeNote)
 	right := g.order()
 	wrong := g.inOrder(g.shapeTones(g.chosen))
 	room := float32(0)

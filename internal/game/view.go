@@ -34,11 +34,10 @@ func cutout() [4]float32 {
 
 // layouts are the places of the parts of the screens that ask a question,
 // each reached through the function with its name: phoneLayoutNow,
-// macLayoutNow, ladderNow, signatureNow. A build uses phone or mac.
+// macLayoutNow, signatureNow. A build uses phone or mac.
 type layouts struct {
 	phone     layout.Kept[layout.PhoneIn, layout.Phone]
 	mac       layout.Kept[layout.MacIn, layout.Mac]
-	ladder    layout.Kept[layout.Canvas, layout.Ladder]
 	signature layout.Kept[layout.SignatureIn, layout.Signature]
 	// widest is the widest answer's name on the Mac (widestAnswer)
 	widest       widestKept

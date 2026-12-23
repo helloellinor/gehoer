@@ -93,7 +93,7 @@ lessons, the cards and what is saved: internal/drill):
                    blitzdraw.go draws its clock, lives and end
     circleoffifths.go, fifthssignature.go   the circle of fifths
     keysignatures.go   key signatures
-    wholehalfsteps.go   half steps and whole steps on the staff
+    ownpages.go    the tone ladder: the bridges to internal/ladder
     scaledegrees.go   the degrees of a key
     rhythm.go      rhythm: the bridges to internal/rhythm
 
@@ -184,8 +184,9 @@ and `drill` build on these; `effects` builds on `kit` and `praise`;
 build on `drill` alone;
 `layout` says where things stand, on top of `look`, `control` and
 `piano`; `commons` holds the state every screen shares, on top of
-`kit`, `drill` and `layout`; `rhythm`, a screen of its own, and `menus`, home and the
-pages behind it, build on `commons`; `game` uses them all and holds
+`kit`, `drill` and `layout`; the exercises with a screen of their own,
+`rhythm` and `ladder`, and `menus`, home and the pages behind it, build
+on `commons`; `game` uses them all and holds
 the navigation between screens. `dev` sits above `game`, for the
 tools in cmd/ only.
 
@@ -259,7 +260,9 @@ tools in cmd/ only.
                            progress, cards, the open Screen, the voice;
                            which lessons are open (LessonOpen);
                            header.go, a page's title, the way back
-                           and the room under them.
+                           and the room under them; later.go, the
+                           tones that wait for their moment on the
+                           pages outside the exercise screen.
                            It imports nothing of game.
     internal/rhythm        the rhythm exercise (Page): a bar heard or
                            read and struck back in time with a click.
@@ -274,6 +277,14 @@ tools in cmd/ only.
                                         font (NoteFont)
                            page.go      Page, and Frame: what the
                                         game provides round it
+                           It imports nothing of game.
+    internal/ladder        Tonestige, the tone ladder (Page): the half
+                           step against the whole step, heard and then
+                           shown.
+                           page.go      the questions, the answers, and
+                                        Frame: what the game provides
+                                        round it
+                           draw.go      the staff and the buttons
                            It imports nothing of game.
     internal/menus         the home screen and the pages behind it,
                            drawn; where they lead stays in game

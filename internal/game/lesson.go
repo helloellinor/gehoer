@@ -44,7 +44,7 @@ func (g *Game) startLesson(p, n int) {
 		return
 	}
 	if g.stepAt(p) {
-		g.startStep(p, n) // the tone ladder (wholehalfsteps.go)
+		g.startStep(p, n) // the tone ladder (ownpages.go)
 		return
 	}
 	if p >= 0 && g.Programs[p].KeySigs {

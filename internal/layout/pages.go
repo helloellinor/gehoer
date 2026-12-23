@@ -12,6 +12,11 @@ import (
 
 // Where the parts of the exercises with a screen of their own stand, and
 // the circle of fifths, which stands on several.
+
+// PageStaffW is how long the staff is on the tone ladder and in faste
+// forteikn: as the exercise screen's when it is shortest.
+const PageStaffW = 440
+
 // Circle is the circle of fifths: its room, and its round buttons.
 type Circle struct {
 	Room rl.Rectangle

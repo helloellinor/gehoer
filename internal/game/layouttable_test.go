@@ -466,7 +466,7 @@ func (tb *table) exercise() {
 func (tb *table) ownScreens() {
 	tb.screen("tone ladder", func(g *Game) { g.PreviewStep(0) },
 		func(tb *table) {
-			l := tb.g.ladderNow()
+			l := tb.g.ladderPage.Layout()
 			tb.rect("half", l.Half.Rect)
 			tb.rect("whole", l.Whole.Rect)
 			tb.rect("replay", l.Replay.Rect)
