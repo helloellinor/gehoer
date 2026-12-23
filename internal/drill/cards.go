@@ -9,6 +9,7 @@ import (
 	"log"
 	"math"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -351,31 +352,46 @@ func (c *CardStore) Known(k Kind, bass, circle bool) []int {
 func (c *CardStore) Log(r AnswerRecord) { appendLine(c.LogPath, r) }
 
 // Answers reads the answer log: every answer ever given, oldest first.
-// Lines that do not parse are left out, and those of a shape the game
-// does not have.
 func (c *CardStore) Answers() []AnswerRecord {
-	var all []AnswerRecord
-	for line := range logLines(c.LogPath) {
-		var r AnswerRecord
-		if json.Unmarshal(line, &r) != nil || r.Kind < 0 ||
-			r.Kind >= len(Shapes) || r.Shape < 0 ||
-			r.Shape >= len(Shapes[r.Kind]) {
-			continue
+	return slices.Collect(c.logged())
+}
+
+// logged gives the answers in the log, oldest first. Lines that do not
+// parse are left out, and those the game cannot have written (known).
+func (c *CardStore) logged() iter.Seq[AnswerRecord] {
+	return func(yield func(AnswerRecord) bool) {
+		for line := range logLines(c.LogPath) {
+			var r AnswerRecord
+			if json.Unmarshal(line, &r) != nil || !r.known() {
+				continue
+			}
+			if !yield(r) {
+				return
+			}
 		}
-		all = append(all, r)
 	}
-	return all
+}
+
+// known reports whether the game has all that the answer speaks of: the
+// shape asked and the one chosen, the style, and a root on the staff.
+func (r AnswerRecord) known() bool {
+	if r.Kind < 0 || r.Kind >= len(Shapes) {
+		return false
+	}
+	shapes := len(Shapes[r.Kind])
+	return r.Shape >= 0 && r.Shape < shapes &&
+		r.Chosen >= 0 && r.Chosen < shapes &&
+		r.Style >= 0 && r.Style < int(StyleCount) && r.Root >= 0
 }
 
 // IntroduceBass gives a card to each shape answered in the bass clef
 // before the bass clef had cards of its own, so they come up in
 // gjentaking too. Answers given in gjentaking itself are passed over:
-// what is asked there has its card.
+// what is asked there has its card. answers are the log's (Answers).
 func (c *CardStore) IntroduceBass(answers []AnswerRecord) {
 	var met []Card
 	for _, r := range answers {
-		if !r.Bass() || r.Source == "repetisjon" || r.Style < 0 ||
-			r.Style >= int(StyleCount) {
+		if !r.Bass() || r.Source == "repetisjon" {
 			continue
 		}
 		met = append(met, Card{Kind: Kind(r.Kind), Shape: r.Shape,
@@ -424,99 +440,10 @@ func logLines(path string) iter.Seq[[]byte] {
 	}
 }
 
-// tally counts right answers out of all answers.
-type tally struct {
-	Name         string
-	Right, Total int
-	Typed        map[string]int // wrong names sent, with counts
-}
-
-// bonusStatistics sums up the bonus rounds per interval and per tone.
-type bonusStatistics struct {
-	Rounds, Stars, Slow, Wrong, Skipped int
-	ByInterval                          []tally
-	ByTone                              []tally
-}
-
-func (c *CardStore) BonusStatistics() bonusStatistics {
-	var st bonusStatistics
-	intervals := map[string]*tally{}
-	tones := map[string]*tally{}
-	count := func(m map[string]*tally, name string, right bool, typed string) {
-		t := m[name]
-		if t == nil {
-			t = &tally{Name: name, Typed: map[string]int{}}
-			m[name] = t
-		}
-		t.Total++
-		if right {
-			t.Right++
-		} else {
-			t.Typed[typed]++
-		}
-	}
-	for line := range logLines(c.bonusPath) {
-		var r BonusRecord
-		if json.Unmarshal(line, &r) != nil || r.Shape < 0 ||
-			r.Shape >= len(Shapes[KindInterval]) {
-			continue
-		}
-		st.Rounds++
-		right := false
-		switch r.Result {
-		case "stjerne":
-			st.Stars++
-			right = true
-		case "sein":
-			st.Slow++
-			right = true
-		case "feil":
-			st.Wrong++
-		default:
-			st.Skipped++
-			continue // a skipped round says nothing about which name was believed
-		}
-		count(intervals, Shapes[KindInterval][r.Shape].Name, right, r.Typed)
-		count(tones, r.Tone, right, r.Typed)
-	}
-	// most mistakes first
-	flatten := func(m map[string]*tally) []tally {
-		var out []tally
-		for _, t := range m {
-			out = append(out, *t)
-		}
-		sort.Slice(out, func(i, j int) bool {
-			a, b := out[i], out[j]
-			if wa, wb := a.Total-a.Right, b.Total-b.Right; wa != wb {
-				return wa > wb
-			}
-			if a.Total != b.Total {
-				return a.Total > b.Total
-			}
-			return a.Name < b.Name
-		})
-		return out
-	}
-	st.ByInterval, st.ByTone = flatten(intervals), flatten(tones)
-	return st
-}
-
-// confusion counts how often one shape was taken for another.
-type confusion struct {
-	kind          Kind
-	Asked, Chosen int
-	Count         int    // times asked was answered as chosen
-	AskedTotal    int    // times asked was played at all
-	ByStyle       [3]int // the count split by style
-	ByRoot        [7]int // the count split by root note, C D E F G A H
-}
-
+// Statistics is what the statistics page shows of the answer log.
 type Statistics struct {
-	Answers    int
-	Wrong      int
-	since      time.Time
-	Confusions []confusion
-	bonus      bonusStatistics
+	Answers int
+	Wrong   int
 
 	// for the charts: intervals only, the kind most practised
 	Asked  [12]int     // per interval, times asked
@@ -526,33 +453,18 @@ type Statistics struct {
 	Months [6]int      // answers in each of the last 6 months, this one last
 }
 
-// Statistics reads the answer log and finds the most common mix-ups.
+// Statistics reads the answer log and counts what is in it.
 func (c *CardStore) Statistics() Statistics {
 	var st Statistics
-	st.bonus = c.BonusStatistics()
-
-	type pair struct{ kind, asked, chosen int }
-	type asked struct{ kind, shape int }
-	found := map[pair]*confusion{}
-	totals := map[asked]int{}
-
-	for line := range logLines(c.LogPath) {
-		var r AnswerRecord
-		if json.Unmarshal(line, &r) != nil {
-			continue
-		}
-		if r.Kind < 0 || r.Kind >= len(Shapes) || r.Shape < 0 || r.Shape >= len(Shapes[r.Kind]) ||
-			r.Chosen < 0 || r.Chosen >= len(Shapes[r.Kind]) || r.Style < 0 || r.Style >= int(StyleCount) || r.Root < 0 {
-			continue
-		}
-		if st.Answers == 0 {
-			st.since = r.Time
-		}
+	for r := range c.logged() {
 		st.Answers++
-		totals[asked{r.Kind, r.Shape}]++
-		if r.Kind == int(KindInterval) && r.Shape < 12 && r.Chosen < 12 {
+		if !r.Right() {
+			st.Wrong++
+		}
+		if r.Kind == int(KindInterval) &&
+			r.Shape < Heard && r.Chosen < Heard {
 			st.Asked[r.Shape]++
-			if r.Shape == r.Chosen {
+			if r.Right() {
 				st.Got[r.Shape]++
 			} else {
 				st.Mixed[r.Shape][r.Chosen]++
@@ -564,48 +476,13 @@ func (c *CardStore) Statistics() Statistics {
 		if m := monthsAgo(r.Time); m >= 0 && m < len(st.Months) {
 			st.Months[len(st.Months)-1-m]++
 		}
-		if r.Shape == r.Chosen {
-			continue
-		}
-		st.Wrong++
-		key := pair{r.Kind, r.Shape, r.Chosen}
-		cf := found[key]
-		if cf == nil {
-			cf = &confusion{kind: Kind(r.Kind), Asked: r.Shape, Chosen: r.Chosen}
-			found[key] = cf
-		}
-		cf.Count++
-		cf.ByStyle[r.Style]++
-		cf.ByRoot[r.Root%7]++
 	}
-
-	for key, cf := range found {
-		cf.AskedTotal = totals[asked{key.kind, key.asked}]
-		st.Confusions = append(st.Confusions, *cf)
-	}
-	sort.Slice(st.Confusions, func(i, j int) bool {
-		a, b := st.Confusions[i], st.Confusions[j]
-		if a.Count != b.Count {
-			return a.Count > b.Count
-		}
-		if a.kind != b.kind {
-			return a.kind < b.kind
-		}
-		if a.Asked != b.Asked {
-			return a.Asked < b.Asked
-		}
-		return a.Chosen < b.Chosen
-	})
 	return st
 }
 
 // daysAgo counts the days from t's day to today, by the calendar.
 func daysAgo(t time.Time) int {
-	y1, m1, d1 := Local(t).Date()
-	y2, m2, d2 := Local(Now()).Date()
-	a := time.Date(y1, m1, d1, 0, 0, 0, 0, time.UTC)
-	b := time.Date(y2, m2, d2, 0, 0, 0, 0, time.UTC)
-	return int(b.Sub(a).Hours() / 24)
+	return daysBetween(DayOf(t), DayOf(Now()))
 }
 
 // monthsAgo counts the months from t's month to this one, by the calendar.
