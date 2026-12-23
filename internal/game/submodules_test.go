@@ -7,10 +7,9 @@ import (
 )
 
 // submoduleFiles are the files New reads from the git submodules
-// (.gitmodules), from the project's root: the SMuFL metadata and the
-// Leland font. Without them New panics.
+// (.gitmodules), from the project's root: the Leland font and its
+// measures. Without them New panics.
 var submoduleFiles = []string{
-	"external/smufl/metadata/glyphnames.json",
 	"assets/fonts/Leland/leland_metadata.json",
 	"assets/fonts/Leland/Leland.otf",
 }

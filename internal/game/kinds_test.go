@@ -1,0 +1,415 @@
+package game
+
+// What each kind of question does, in one table: how far apart its tones
+// come, on which roots it may stand, what is shown and what is hidden.
+//
+// The game asks some twenty kinds of question on one screen, and tells
+// them apart in many places («if g.kind == drill.KindDegree …»). Those
+// places are to become one list of traits for each kind. This table is
+// that list as the game has it today, measured from the outside: each
+// row starts a question as the player does, and looks at what comes. A
+// row that changes while code is moved is a mistake in the move.
+//
+// It needs a window and the sound, so TestMain makes it (kindsMade).
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	"gehoer/internal/drill"
+	"gehoer/internal/look"
+)
+
+// kindFacts is what one kind of question does.
+type kindFacts struct {
+	Bass   bool // written in the F clef
+	Circle bool // answered on the circle of fifths
+	Signs  bool // of the circle: a key signature is read, not heard
+	Silent bool // the notes are read, not heard
+	Shown  bool // the notes stand on the staff before the answer
+	Quiet  bool // nothing sounds before the answer
+
+	Gap    float64 // seconds between two tones, one by one
+	Length float64 // seconds from the first tone to the last
+	Roots  int     // how many roots the same question may stand on
+
+	FirstX  float32 // from the staff's end to the first note
+	Spacing float32 // from one note to the next; 0 in one column
+	Width   float32 // the staff's length
+
+	WordTone bool   // the name is said a word to a tone
+	Whole    bool   // room is made for the name said whole
+	Keys     string // the keys on the answer buttons, "-" for none
+
+	// answered right:
+	Bonus    bool // the bonus round asks for a tone's name
+	KeyNames bool // and the piano's keys show theirs in it
+	After    int  // tones that sound after it; -1: it is not told
+	WayHome  bool // the tones home are written on the staff
+
+	Compared bool // answered wrong: the difference is played
+}
+
+// Buttons' keys that several kinds share.
+const (
+	keysIntervals = "V 2 2 V 3 3 4 T 5 V 6 6 V 7 7 8"
+	keysEleven    = "1 2 3 4 5 6 7 8 9 0 -"
+	keysSeven     = "1 2 3 4 5 6 7"
+)
+
+// The base of each kind; a row says what is different in it.
+var (
+	anInterval = kindFacts{Gap: 0.55, Length: 0.55, Roots: 7,
+		FirstX: 170, Spacing: 130, Width: 440, WordTone: true,
+		Keys: keysIntervals, Bonus: true, KeyNames: true, After: 2,
+		Compared: true}
+	aChord = kindFacts{Gap: 0.36, Length: 0.72, Roots: 6,
+		FirstX: 170, Spacing: 92, Width: 446, Whole: true,
+		Keys: "1 2", KeyNames: true, Compared: true}
+	aScale = kindFacts{Gap: 0.3, Length: 2.1, Roots: 5,
+		FirstX: 170, Spacing: 64, Width: 682, Whole: true,
+		Keys: "1 2 3 4", KeyNames: true, Compared: true}
+	aDegree = kindFacts{Gap: 0.55, Length: 3.4, Roots: 6,
+		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
+		Keys: keysSeven, After: 4, WayHome: true, Compared: true}
+	aCircle = kindFacts{Circle: true, Gap: 0.55, Length: 6.25, Roots: 6,
+		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
+		// the discs have no room for a key's name (placeCircle)
+		Keys: "- - - - - -", After: 4, Compared: true}
+)
+
+// but is f with something changed.
+func (f kindFacts) but(change func(*kindFacts)) kindFacts {
+	change(&f)
+	return f
+}
+
+// together is f with its tones in one column, struck at once.
+func together(f *kindFacts) {
+	f.Gap, f.Length, f.FirstX, f.Spacing = 0, 0, 250, 0
+	f.Width, f.WordTone, f.Whole = 440, false, true
+}
+
+// kindRow is a way to be asked, and what is to come of it.
+type kindRow struct {
+	name string
+	// start brings the game to the question
+	start func(tr *tracer)
+	// choice is the answer asked for then, -1 for the one that came
+	choice int
+	want   kindFacts
+}
+
+// lesson starts lesson n of the program id.
+func lesson(id string, n int) func(tr *tracer) {
+	return func(tr *tracer) { tr.g.startLesson(tr.program(id), n) }
+}
+
+// free starts free practice on the first page of its kind.
+func free(k drill.Kind, circle bool) func(tr *tracer) {
+	return func(tr *tracer) {
+		g := tr.g
+		for i, gr := range g.Groups {
+			if gr.Kind == k && gr.Circle == circle {
+				g.Group = i
+				g.startLesson(-1, 0)
+				return
+			}
+		}
+		panic(fmt.Sprint("no page of kind ", k))
+	}
+}
+
+// review starts gjentaking with one card due and the others known.
+func review(due drill.Card, others ...int) func(tr *tracer) {
+	return func(tr *tracer) {
+		// this week's Vekeprøve is taken: the cards come at once
+		tr.g.Progress.WeeklyTests = []drill.WeeklyTest{
+			{Day: drill.Today()}}
+		for _, s := range others {
+			c := due
+			c.Shape = s
+			tr.know(c)
+		}
+		tr.g.Cards.Introduce(due)
+		tr.g.startReview()
+	}
+}
+
+// spel starts Spel at a level, counted from 0.
+func spel(level int) func(tr *tracer) {
+	return func(tr *tracer) {
+		g := tr.g
+		g.Progress.BestLevel = level + 1
+		g.startBlitz()
+		g.blitz.level, g.asked = level, 0
+		g.setBlitzLevel()
+		g.newQuestion()
+	}
+}
+
+// vekeprove starts the week's test of three intervals.
+func vekeprove(tr *tracer) {
+	for _, s := range []int{drill.Maj3, drill.Perf5, drill.Octave} {
+		tr.know(drill.Card{Kind: drill.KindInterval, Shape: s})
+	}
+	tr.g.startReview()
+}
+
+// kindRows are all the ways. The answer asked for is the fifth, dur, or
+// the fifth degree, where the lesson has it: they stand on every root.
+func kindRows() []kindRow {
+	const fifth = 6 // rein kvint among all twelve
+	return []kindRow{
+		{"interval, up", lesson("intervall", 12), fifth, anInterval},
+		{"interval, down", lesson("intervall", 13), fifth, anInterval},
+		{"interval, together", lesson("intervall", 14), fifth,
+			anInterval.but(together)},
+		// augmented and diminished sound as others do: their notes are
+		// shown, so no tone is left to name, nor a difference to hear
+		{"interval, written", lesson("intervall", 15), 1,
+			anInterval.but(func(f *kindFacts) {
+				f.Shown, f.Keys = true, "2 V 3 - -"
+				f.Bonus, f.Compared = false, false
+			})},
+		{"interval, F clef", lesson("bass", 5), fifth,
+			anInterval.but(func(f *kindFacts) { f.Bass = true })},
+		{"interval, silent", lesson("intervall-stille", 3), fifth,
+			anInterval.but(func(f *kindFacts) {
+				f.Silent, f.Shown, f.Quiet = true, true, true
+				f.Bonus = false
+			})},
+		{"interval, free", free(drill.KindInterval, false), fifth,
+			anInterval},
+
+		{"chord, broken", lesson("akkordar", 0), 0, aChord},
+		{"chord, together", lesson("akkordar", 1), 0,
+			aChord.but(together)},
+		// its root is asked for: it is not the lowest tone
+		{"chord, inverted", lesson("akkordar", 13), 0,
+			aChord.but(together).but(func(f *kindFacts) {
+				f.Bonus = true
+			})},
+		{"chord, dur or moll", lesson("tonekjonn-treklang", 1), 0,
+			aChord},
+		{"chord, free", free(drill.KindChord, false), 0,
+			aChord.but(func(f *kindFacts) { f.Keys = keysEleven })},
+
+		{"scale, up", lesson("skalaer", 3), 0, aScale},
+		{"scale, down", lesson("skalaer", 9), 0,
+			aScale.but(func(f *kindFacts) { f.Keys = keysEleven })},
+		{"scale, dur or moll", lesson("tonekjonn", 0), 0,
+			aScale.but(func(f *kindFacts) { f.Keys = "1 2" })},
+		{"scale, free", free(drill.KindScale, false), 0,
+			aScale.but(func(f *kindFacts) { f.Keys = keysEleven })},
+
+		{"degree, in C", lesson("tonetrinn", 5), 4,
+			aDegree.but(func(f *kindFacts) { f.Roots = 1 })},
+		{"degree, the key moves", lesson("tonetrinn", 6), 4, aDegree},
+		{"degree, free", free(drill.KindDegree, false), 4, aDegree},
+
+		{"circle, heard", lesson("kvintsirkel", 8), 4, aCircle},
+		{"circle, read", lesson("kvintsirkel", 7), 4,
+			aCircle.but(func(f *kindFacts) {
+				f.Signs, f.Quiet, f.Length = true, true, 0
+			})},
+		{"circle, free", free(drill.KindDegree, true), 4, aCircle},
+
+		{"card, interval in the F clef", review(drill.Card{
+			Kind: drill.KindInterval, Shape: drill.Perf5,
+			Bass: true}, drill.Maj3, drill.Perf4, drill.Octave), 2,
+			anInterval.but(func(f *kindFacts) {
+				f.Bass, f.Keys = true, "3 4 5 8"
+			})},
+		{"card, chord together", review(drill.Card{
+			Kind: drill.KindChord, Shape: 0,
+			Style: drill.StyleTogether}, 1), 0,
+			aChord.but(together)},
+		{"card, degree", review(drill.Card{Kind: drill.KindDegree,
+			Shape: 4}, 0, 2), 2,
+			aDegree.but(func(f *kindFacts) { f.Keys = "1 3 5" })},
+		// a card of the circle is heard, also one met by reading
+		{"card, circle", review(drill.Card{Kind: drill.KindDegree,
+			Shape: 4, Circle: true}, 3), 1,
+			aCircle.but(func(f *kindFacts) { f.Keys = "- -" })},
+
+		{"Spel, level 1", spel(0), 0,
+			anInterval.but(func(f *kindFacts) { f.Keys = "5 8" })},
+		// from level 2 a root may lie anywhere from two ledger lines
+		// under the staff to two over it: more of them
+		{"Spel, level 2", spel(1), 1,
+			anInterval.but(func(f *kindFacts) {
+				f.Keys, f.Roots = "3 5 8", 13
+			})},
+		// nothing is told before the end
+		{"Vekeprøve", vekeprove, -1,
+			anInterval.but(func(f *kindFacts) {
+				f.Keys = "3 5 8"
+				f.Bonus, f.Compared, f.After = false, false, -1
+			})},
+	}
+}
+
+// ask starts the row's question anew, with nothing saved.
+func (r kindRow) ask(tr *tracer) {
+	tr.name = r.name
+	tr.fresh()
+	r.start(tr)
+	tr.g.syncChoiceButtons() // as each frame does (Run)
+	if r.choice >= 0 {
+		tr.g.ask(r.choice)
+	}
+}
+
+// facts measures what the row's question does.
+func (r kindRow) facts(tr *tracer) kindFacts {
+	g := tr.g
+	r.ask(tr)
+	f := kindFacts{Bass: g.bass(), Circle: g.circle(), Signs: g.signs(),
+		Silent: g.silent(), Shown: g.shown(),
+		Quiet:  len(g.schedule) == 0,
+		Length: round3(g.duration(g.q.tones)),
+		Width:  g.staffWidth()}
+
+	notes, firstX, _ := g.notesFrom(0)
+	f.FirstX, f.Spacing = firstX, notes[1].x-notes[0].x
+
+	var keys []string
+	for _, b := range g.buttons {
+		if b.Key == "" {
+			b.Key = "-"
+		}
+		keys = append(keys, b.Key)
+	}
+	f.Keys = strings.Join(keys, " ")
+
+	// two words on tones one by one: the name shown, and each word said
+	const name = "rein kvint"
+	g.Voice.CancelTimed()
+	g.nameAsPlayed(name, g.q.tones, tr.now+1, look.Ink, false)
+	f.WordTone = len(g.Voice.Timed) == 3
+	g.Voice.CancelTimed()
+	f.Whole = g.sayLength(name) > 0
+
+	g.schedule = g.schedule[:0]
+	g.queue(g.q.tones, tr.now)
+	f.Gap = round3(g.schedule[1].at - g.schedule[0].at)
+
+	roots := map[int]bool{}
+	for range 400 { // enough to meet every one of thirteen
+		g.ask(g.q.choice)
+		roots[g.q.root] = true
+	}
+	f.Roots = len(roots)
+
+	r.ask(tr)
+	g.unlockAt = 0
+	g.wayNotes = nil            // a degree's own, from a row before
+	g.schedule = g.schedule[:0] // the question has sounded
+	g.answer(g.q.choice)
+	f.After = -1
+	if g.answered {
+		f.After = len(g.schedule)
+	}
+	f.Bonus = g.bonus.state == bonusPending
+	f.WayHome = len(g.wayNotes) > 0
+	// as if the bonus round had begun, for the kinds that have none
+	g.answered, g.bonus.state = true, bonusPending
+	f.KeyNames = g.keyNamesShown()
+
+	r.ask(tr)
+	g.unlockAt = 0
+	g.answer((g.q.choice + 1) % len(g.lesson.Choices))
+	f.Compared = g.compare != nil
+	return f
+}
+
+// round3 rounds to a thousandth: sums of times are never quite even.
+func round3(v float64) float64 { return math.Round(v*1000) / 1000 }
+
+// openTracer opens the game in a hidden window for a check that TestMain
+// runs: the clock, the date and the luck are the check's own. Call done
+// when it is over, also when there is a fault.
+func openTracer() (tr *tracer, done func(), fault string) {
+	g, closeGame, fault := hiddenGame(new(fakePlatform).Platform())
+	if fault != "" {
+		return nil, closeGame, fault
+	}
+	home, err := os.MkdirTemp("", "tracer")
+	if err != nil {
+		return nil, closeGame, err.Error()
+	}
+	FitScreen()
+	tr = &tracer{g: g, home: home}
+	seconds, today, draw := look.Seconds, drill.Now, luckDraw
+	look.Seconds = func() float64 { return tr.now }
+	noon := time.Date(2026, time.January, 5, 12, 0, 0, 0, time.UTC)
+	drill.Now = func() time.Time { return noon }
+	luckDraw = func() float64 { return 0.5 } // no luck
+	return tr, func() {
+		look.Seconds, drill.Now, luckDraw = seconds, today, draw
+		os.RemoveAll(home)
+		closeGame()
+	}, ""
+}
+
+// kindsMade is what TestMain found wrong with the table, a line each.
+var kindsMade []string
+
+// makeKinds measures every row, and gives what differs from it. It needs
+// a window, so TestMain runs it.
+func makeKinds() (wrong []string) {
+	tr, done, fault := openTracer()
+	defer done()
+	if fault != "" {
+		return []string{fault}
+	}
+	for _, r := range kindRows() {
+		got, want := reflect.ValueOf(r.facts(tr)),
+			reflect.ValueOf(r.want)
+		for i := range got.NumField() {
+			a, b := got.Field(i).Interface(),
+				want.Field(i).Interface()
+			if a != b {
+				wrong = append(wrong, fmt.Sprintf(
+					"%s: %s is %v, want %v", r.name,
+					got.Type().Field(i).Name, a, b))
+			}
+		}
+	}
+	return append(wrong, readReplayCounts(tr)...)
+}
+
+// readReplayCounts pins what looks like a fault: in a lesson of the circle
+// that is read, «Spel om att» is open before the answer though there is
+// nothing to hear. It plays nothing, and it counts as a replay, so a right
+// answer is graded as Hard. A silent interval's button is closed (Silent).
+//
+// To be decided apart: a change here is to be meant.
+func readReplayCounts(tr *tracer) (wrong []string) {
+	kindRow{"circle, read, replayed", lesson("kvintsirkel", 7), 4,
+		kindFacts{}}.ask(tr)
+	g := tr.g
+	g.replayQuestion()
+	if len(g.schedule) != 0 || g.replays != 1 {
+		wrong = append(wrong, fmt.Sprintf("a signature replayed: %d "+
+			"tones, %d replays; until now 0 and 1", len(g.schedule),
+			g.replays))
+	}
+	return wrong
+}
+
+// Every kind of question does as the table says.
+func TestKinds(t *testing.T) {
+	if windowSkip != "" {
+		t.Skip("the kinds need a window: " + windowSkip)
+	}
+	for _, w := range kindsMade {
+		t.Error(w)
+	}
+}
