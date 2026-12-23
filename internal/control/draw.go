@@ -58,7 +58,7 @@ func Pressable(w Writer, b Button, m Mood) {
 	fill, ink, active := look.ButtonFill, look.Ink, true
 	switch m {
 	case Primary:
-		fill, ink = look.InkFill, look.OnInk
+		fill, ink = look.MainFill, look.OnMain
 	case Indicative:
 		fill, ink = look.Star, look.OnStar
 	case Right:

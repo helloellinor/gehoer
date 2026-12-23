@@ -141,7 +141,7 @@ func (g *Game) drawControls() {
 		next.Label = "Sjå resultatet"
 	}
 	if g.answered {
-		control.Draw(g, next, look.InkFill, look.OnInk, true)
+		control.Draw(g, next, look.MainFill, look.OnMain, true)
 	} else {
 		control.Draw(g, next, look.OffFill, look.Faint, false)
 	}

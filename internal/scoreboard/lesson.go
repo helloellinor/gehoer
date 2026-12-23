@@ -63,7 +63,7 @@ func (b *Board) drawLesson(now float64) {
 		c := panelCorners
 		main.Corners, other.Corners, home.Corners = c, c, c
 	}
-	control.Draw(b, main, look.InkFill, look.OnInk, true)
+	control.Draw(b, main, look.MainFill, look.OnMain, true)
 	if r.HasNext {
 		control.Draw(b, other, look.ButtonFill, look.Ink, true)
 	} else {
