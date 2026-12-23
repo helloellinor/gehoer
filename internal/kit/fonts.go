@@ -424,18 +424,12 @@ func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
 		px := homeMetal(cover, W, H, float64(depth*k), smooth)
 		tex := bake.PixelTexture(W, H, px)
 		rl.SetTextureFilter(tex, rl.FilterBilinear)
-		if len(puffedCache) > 16 {
-			for k, old := range puffedCache {
-				rl.UnloadTexture(old.tex)
-				delete(puffedCache, k)
-			}
-		}
 		// the picture begins m outside the ink's corner, and is
 		// drawn k times smaller than it is painted
 		at := rl.NewRectangle(box.X-m, box.Y-m,
 			float32(W)/k, float32(H)/k)
 		p = puffed{tex: tex, at: at}
-		puffedCache[key] = p
+		keep(puffedCache, key, p)
 	}
 	rl.DrawTexturePro(p.tex, whole(p.tex), p.at, rl.Vector2{}, 0, rl.White)
 }

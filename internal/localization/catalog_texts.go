@@ -1693,17 +1693,17 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "dagar på rad",
-		nn:  "dagar på rad",
-		nb:  "dager på rad",
-		en:  "days in a row",
-	},
-
-	{
 		key: "Svar dei siste 14 dagane",
 		nn:  "Svar dei siste 14 dagane",
 		nb:  "Svar de siste 14 dagene",
 		en:  "Answers, the last 14 days",
+	},
+
+	{
+		key: "i dag",
+		nn:  "i dag",
+		nb:  "i dag",
+		en:  "today",
 	},
 
 	{
@@ -1714,10 +1714,10 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "i dag",
-		nn:  "i dag",
-		nb:  "i dag",
-		en:  "today",
+		key: "dagar på rad",
+		nn:  "dagar på rad",
+		nb:  "dager på rad",
+		en:  "days in a row",
 	},
 
 	{

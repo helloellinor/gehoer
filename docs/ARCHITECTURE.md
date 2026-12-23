@@ -556,6 +556,11 @@ after side by side in `build/preview-diff/side-by-side`. With the upright
 phone come a few pictures of home on low screens (`lowScreens`), as in a
 browser that keeps its bars: there the cards have the least room.
 
+GitHub does the same when asked, with no display and nothing to wait for
+on your own machine: put the label `pictures` on a pull request, or name
+two commits (`.github/workflows/pictures.yml`). It draws with Ubuntu in
+place of the licensed fonts.
+
 - The display must be awake: raylib opens no window without one, not
   even a hidden one. cmd/preview and the tests of internal/game that
   open a window say so and stop.

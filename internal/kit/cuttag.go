@@ -60,7 +60,7 @@ func (g *Kit) DrawCutTag(word string, r rl.Rectangle, size, sp float32) {
 		// drawn k times smaller than it is painted
 		at := rl.NewRectangle(-m, -m, float32(W)/k, float32(H)/k)
 		p = puffed{tex: tex, at: at}
-		puffedCache[key] = p
+		keep(puffedCache, key, p)
 	}
 	to := rl.NewRectangle(r.X+p.at.X, r.Y+p.at.Y, p.at.Width, p.at.Height)
 	rl.DrawTexturePro(p.tex, whole(p.tex), to, rl.Vector2{}, 0, rl.White)

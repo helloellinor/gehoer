@@ -47,85 +47,101 @@ func (p *Stats) Draw() {
 		p.Text("Ingen svar enno.", area.X, area.Y+10, 22, look.Muted)
 		return
 	}
+	l := p.layCharts(area)
+	p.drawKeyNumbers(l.numbers)
+	p.drawIntervalBars(drawTile(l.bars))
+	p.drawMixups(drawTile(l.mixups))
+	p.drawCounts(drawTile(l.days), "Svar dei siste 14 dagane",
+		st.Days[:], "i dag")
+	p.drawCounts(drawTile(l.months), "Svar dei siste 6 månadene",
+		st.Months[:], "no")
+}
+
+// chartPlaces is where the parts of the page stand: a bento grid, each
+// chart on a tile of its own, like the key numbers.
+type chartPlaces struct {
+	numbers rl.Rectangle // the row of key numbers
+	bars    rl.Rectangle // the share right for each interval
+	mixups  rl.Rectangle // the map of mix-ups
+	days    rl.Rectangle // the answers by day
+	months  rl.Rectangle // and by month
+}
+
+// layCharts lays the page out in area.
+func (p *Stats) layCharts(area rl.Rectangle) chartPlaces {
 	ts := look.TextScale()
 	gap := float32(look.Pad)
-
-	// the key numbers, a row of tiles
-	right := 0
-	if st.Answers > 0 {
-		right = int(math.Round(float64(st.Answers-st.Wrong) * 100 /
-			float64(st.Answers)))
+	numbersH := 64*ts + 2*look.Pad
+	l := chartPlaces{numbers: rl.NewRectangle(area.X, area.Y, area.Width,
+		numbersH)}
+	top := area.Y + numbersH + gap
+	if look.Portrait() {
+		// one column: the bars, the map, and under them day and
+		// month side by side
+		l.bars = rl.NewRectangle(area.X, top, area.Width,
+			12*28*ts+40*ts+2*look.Pad)
+		bottom := area.Y + area.Height
+		// the map as high as its square grid needs at this
+		// width; day and month take what is left
+		mapY := l.bars.Y + l.bars.Height + gap
+		mapH := min(p.mixupsHeight(area.Width-2*look.Pad)+2*look.Pad,
+			bottom-mapY-gap-150*ts)
+		l.mixups = rl.NewRectangle(area.X, mapY, area.Width, mapH)
+		counts := bottom - (mapY + mapH + gap)
+		half := (area.Width - gap) / 2
+		l.days = rl.NewRectangle(area.X, bottom-counts, half, counts)
+		l.months = rl.NewRectangle(area.X+half+gap, bottom-counts,
+			half, counts)
+		return l
 	}
+	// lying down: three columns side by side, so the map keeps its size:
+	// the bars and the map of the same height, and beside them, half as
+	// high each, the answers by day and by month
+	h := area.Y + area.Height - top
+	w := area.Width - 2*gap
+	// the map as wide as makes its square grid fill the height; the day and
+	// month charts a fifth or so; the bars the rest
+	mapW := p.mixupsWidth(h-2*look.Pad) + 2*look.Pad
+	countsW := w * 0.22
+	barsW := w - mapW - countsW
+	countsX := area.X + barsW + gap + mapW + gap
+	half := (h - gap) / 2
+	l.bars = rl.NewRectangle(area.X, top, barsW, h)
+	l.mixups = rl.NewRectangle(area.X+barsW+gap, top, mapW, h)
+	l.days = rl.NewRectangle(countsX, top, countsW, half)
+	l.months = rl.NewRectangle(countsX, top+half+gap, countsW, half)
+	return l
+}
+
+// drawTile draws the tile r of a page and gives the room inside it.
+func drawTile(r rl.Rectangle) rl.Rectangle {
+	small := look.Corners{look.Small, look.Small, look.Small, look.Small}
+	look.DrawShape(r, small, look.ButtonFill)
+	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Pad,
+		r.Width-2*look.Pad, r.Height-2*look.Pad)
+}
+
+// drawKeyNumbers draws the key numbers in the row r, each on a tile.
+// There is at least one answer.
+func (p *Stats) drawKeyNumbers(r rl.Rectangle) {
+	st := p.stats
+	ts := look.TextScale()
+	gap := float32(look.Pad)
+	right := int(math.Round(float64(st.Answers-st.Wrong) * 100 /
+		float64(st.Answers)))
 	tiles := []struct{ value, label string }{
 		{fmt.Sprint(st.Answers), "svar"},
 		{fmt.Sprintf("%d%%", right), "rette"},
 		{fmt.Sprint(p.Progress.StreakDays), "dagar på rad"},
 		{fmt.Sprint(p.Progress.Stars), "stjerner"},
 	}
-	tileH := 64*ts + 2*look.Pad
-	tw := (area.Width - gap*float32(len(tiles)-1)) / float32(len(tiles))
-	small := look.Corners{look.Small, look.Small, look.Small, look.Small}
+	w := (r.Width - gap*float32(len(tiles)-1)) / float32(len(tiles))
 	for i, t := range tiles {
-		r := rl.NewRectangle(area.X+float32(i)*(tw+gap), area.Y, tw,
-			tileH)
-		look.DrawShape(r, small, look.ButtonFill)
-		p.Digits(t.value, r.X+look.Pad, r.Y+look.Pad, 38, look.Ink)
-		p.Text(t.label, r.X+look.Pad, r.Y+look.Pad+40*ts, 16,
-			look.Muted)
+		in := drawTile(rl.NewRectangle(r.X+float32(i)*(w+gap), r.Y, w,
+			r.Height))
+		p.Digits(t.value, in.X, in.Y, 38, look.Ink)
+		p.Text(t.label, in.X, in.Y+40*ts, 16, look.Muted)
 	}
-	top := area.Y + tileH + gap
-
-	// the charts as a bento grid: each on a tile of its own, like the key
-	// numbers; the bars and the map of the same height, and beside them,
-	// half as high each, the answers by day and by month
-	box := func(r rl.Rectangle) rl.Rectangle {
-		look.DrawShape(r, small, look.ButtonFill)
-		return rl.NewRectangle(r.X+look.Pad, r.Y+look.Pad,
-			r.Width-2*look.Pad, r.Height-2*look.Pad)
-	}
-	const (
-		days   = "Svar dei siste 14 dagane"
-		months = "Svar dei siste 6 månadene"
-	)
-	if look.Portrait() {
-		// one column: the bars, the map, and under them day and
-		// month side by side
-		bars := rl.NewRectangle(area.X, top, area.Width,
-			12*28*ts+40*ts+2*look.Pad)
-		bottom := area.Y + area.Height
-		// the map as high as its square grid needs at this
-		// width; day and month take what is left
-		mapsY := bars.Y + bars.Height + gap
-		mapsH := min(p.mixupsHeight(area.Width-2*look.Pad)+2*look.Pad,
-			bottom-mapsY-gap-150*ts)
-		maps := rl.NewRectangle(area.X, mapsY, area.Width, mapsH)
-		counts := bottom - (maps.Y + maps.Height + gap)
-		half := (area.Width - gap) / 2
-		p.drawIntervalBars(box(bars))
-		p.drawMixups(box(maps))
-		left := rl.NewRectangle(area.X, bottom-counts, half, counts)
-		p.drawCounts(box(left), days, st.Days[:], "i dag")
-		right := rl.NewRectangle(area.X+half+gap, bottom-counts,
-			half, counts)
-		p.drawCounts(box(right), months, st.Months[:], "no")
-		return
-	}
-	// lying down: three columns side by side, so the map keeps its size
-	h := area.Y + area.Height - top
-	w := area.Width - 2*gap
-	// the map as wide as makes its square grid fill the height; the day and
-	// month charts a fifth or so; the bars the rest
-	mw := p.mixupsWidth(h-2*look.Pad) + 2*look.Pad
-	cw := w * 0.22
-	bw := w - mw - cw
-	cx := area.X + bw + gap + mw + gap
-	half := (h - gap) / 2
-	p.drawIntervalBars(box(rl.NewRectangle(area.X, top, bw, h)))
-	p.drawMixups(box(rl.NewRectangle(area.X+bw+gap, top, mw, h)))
-	p.drawCounts(box(rl.NewRectangle(cx, top, cw, half)), days,
-		st.Days[:], "i dag")
-	p.drawCounts(box(rl.NewRectangle(cx, top+half+gap, cw, half)),
-		months, st.Months[:], "no")
 }
 
 // drawIntervalBars shows per interval the share answered right: a thin
