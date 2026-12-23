@@ -229,7 +229,7 @@ func (p *LessonList) Draw(program int) {
 			}
 			material.DrawSugarBall(sx+r, cy, r, c, true)
 			p.Digits(fmt.Sprintf("%d%%", best), sx+2*r+8,
-				p.DigitsTop(cy, 20), 20, c)
+				p.DigitsTop(cy, 20), 20, look.Ink)
 		}
 		lb := ListenButton(b)
 		lfill := look.Background
@@ -295,7 +295,8 @@ func (p *LessonList) lessonFacts(prog string, i int, x, cy, size float32,
 	bx := x + w + size
 	if draw {
 		material.DrawSugarBall(bx+r, cy, r, c, true)
-		p.Digits(score, bx+2*r+8, p.DigitsTop(cy, size), size, c)
+		p.Digits(score, bx+2*r+8, p.DigitsTop(cy, size), size,
+			look.Ink)
 	}
 	return bx + 2*r + 8 + p.WidthIn(p.DigitFont, score, size) - x
 }

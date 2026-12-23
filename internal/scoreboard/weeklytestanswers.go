@@ -143,6 +143,6 @@ func (b *Board) drawAnswer(i int, button control.Button) {
 	if !right {
 		yours := names[test.Chosen[i]].Name
 		x := row.X + row.Width - 18 - b.TextWidth(yours, size)
-		b.Text(yours, x, cy-capMid, size, look.Wrong)
+		b.Text(yours, x, cy-capMid, size, look.Ink)
 	}
 }

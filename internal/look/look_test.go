@@ -272,6 +272,19 @@ func TestSwitchOn(t *testing.T) {
 	}
 }
 
+// A word in one of the game's colours is read as easily, 7 to 1, against
+// the edge round its letters.
+func TestEdgedInk(t *testing.T) {
+	for name, c := range map[string]rl.Color{
+		"gold": Star, "red": Wrong, "green": Right, "blue": Blue,
+	} {
+		ink, edge := EdgedInk(c)
+		if got := contrast(ink, edge); got < 7 {
+			t.Errorf("%s: %.2f to 1, want 7", name, got)
+		}
+	}
+}
+
 // The text on blue is read as easily, 7 to 1, in both themes, also under
 // the pointer. The blue is taken as it is: a sticker's face is drawn a
 // little darker than its fill, which only helps pale text.

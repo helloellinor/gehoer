@@ -150,14 +150,13 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 	if p.Cut > 0 {
 		alpha *= 1 - easeInOut((now-p.Cut)/flashCut)
 	}
-	c := p.Colour
+	c, edge := look.EdgedInk(p.Colour)
 	c.A = uint8(float64(c.A) * alpha)
 	y := p.Y - rise - size*look.TextScale()/2
 	if p.Slot {
 		y = p.Y - k.CapOffsetIn(k.TitleFont, size)
 	}
-	// a light edge, so the text stands out over the staff and the buttons
-	edge := look.Background
+	// the edge makes the text stand out over the staff and the buttons;
 	// drawn four times over itself, the edge would stay when the text is
 	// nearly gone: each a share, so the four together are as faint as it
 	edge.A = uint8(255 * (1 - math.Pow(1-float64(c.A)/255, 0.25)))
@@ -196,6 +195,17 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 // edgeSteps are the steps to each side a text's light edge is drawn at.
 var edgeSteps = [4][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
 
+// Edged writes a word at x, y in the colour c, its edge first (EdgedInk):
+// write is called for each time the word is drawn.
+func Edged(x, y float32, c rl.Color, write func(x, y float32, c rl.Color)) {
+	ink, edge := look.EdgedInk(c)
+	for _, d := range edgeSteps {
+		// thinner than a flash's edge: these words are smaller
+		write(x+d[0]*0.6, y+d[1]*0.6, edge)
+	}
+	write(x, y, ink)
+}
+
 // drawLively draws the letters written so far of a strong text, one by
 // one, t seconds after it began. Level 1 swells softly, 2 beats once, as
 // the last letter lands;
@@ -213,8 +223,9 @@ func (p *Popup) drawLively(font rl.Font, written []letter, x, y float32,
 		}
 		ink := c
 		if p.Level >= 4 {
-			ink = MoodInk(p.Level, t, i)
-			ink.A = c.A
+			a, b := c.A, edge.A
+			ink, edge = look.EdgedInk(MoodInk(p.Level, t, i))
+			ink.A, edge.A = a, b
 		}
 		lx, ly := x+l.left*scale, y+dy-(size-p.Size)*0.6
 		for _, d := range edgeSteps {

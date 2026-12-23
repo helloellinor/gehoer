@@ -28,6 +28,26 @@ var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 // (TestBlueFill).
 var BlueFill, BlueHover rl.Color
 
+// EdgedInk is the colour a word with an edge round its letters is written
+// in where c is meant, and the edge: black round gold and green, the paper
+// of the light theme round red and blue, so the word can be read on any
+// ground (TestEdgedInk). Any other colour stays as it is, with the paper
+// round it.
+func EdgedInk(c rl.Color) (ink, edge rl.Color) {
+	pale := rl.NewColor(250, 248, 243, 255)
+	switch c {
+	case Star:
+		return Star, OnStar
+	case Right:
+		return rl.NewColor(102, 185, 68, 255), OnStar
+	case Wrong:
+		return rl.NewColor(161, 35, 41, 255), pale
+	case Blue:
+		return Blue, pale
+	}
+	return c, Background
+}
+
 // StarOnInk is gold on an ink-filled thing.
 var StarOnInk rl.Color
 
