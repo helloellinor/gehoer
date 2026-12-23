@@ -31,7 +31,7 @@ plutil -replace CFBundleShortVersionString -string "1.0.$V" "$APP/Contents/Info.
 
 # The program reads these by relative path; cmd/gehoer/main.go switches to Resources/ at start.
 R="$APP/Contents/Resources"
-mkdir -p "$R/assets/fonts/Leland" "$R/external/smufl/metadata"
+mkdir -p "$R/assets/fonts/Leland"
 cp assets/fonts/Leland/Leland.otf assets/fonts/Leland/leland_metadata.json assets/fonts/Leland/LICENSE.txt "$R/assets/fonts/Leland/"
 cp -R assets/piano "$R/assets/"
 cp -R assets/fonts/hus "$R/assets/fonts/"
@@ -41,7 +41,6 @@ cp -R assets/stemme "$R/assets/"
 # (Sak 200)
 . scripts/baked.sh
 baked_copy "$R/assets/baked" || exit 1
-cp external/smufl/metadata/glyphnames.json "$R/external/smufl/metadata/"
 
 # Icon: one 1024 px drawing, scaled to every size macOS asks for.
 ICONSET="build/Gehoer.iconset"

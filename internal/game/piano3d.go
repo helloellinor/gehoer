@@ -9,118 +9,66 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// pianoLow is the lowest key of the piano: middle c, or in the bass
-// clef the c two octaves down (one octave upright), so the keys lie
-// where the notes on the staff are and only one key is the right one.
-func (g *Game) pianoLow() int {
-	if !g.bass() {
-		if g.kind == drill.KindDegree {
-			// tonetrinn lying down: the octave of the key to the
-			// right, the cadence's bass in the octave below it, to
-			// the left
-			r := g.pianoRect()
-			lying := r.Height > 0 &&
-				piano.Octaves(r.Width/r.Height) == 2
-			if lying {
-				return 48
-			}
-		}
-		return 60
-	}
-	r := g.pianoRect()
-	if r.Height > 0 && piano.Octaves(r.Width/r.Height) == 2 {
-		return 36
-	}
-	return 48
-}
-
-// pianoRange is the lowest and highest tone on the piano as it is shown
-// now: one octave from middle c upright, two lying down.
-func (g *Game) pianoRange() (lo, hi int) {
+// pianoRange is the tones on the piano as it is shown now: one octave
+// upright, two lying down.
+func (g *Game) pianoRange() piano.Range {
 	r := g.pianoRect()
 	n := 1
 	if r.Height > 0 {
 		n = piano.Octaves(r.Width / r.Height)
 	}
-	lo = g.pianoLow()
-	return lo, lo + piano.Whites(n)/7*12 + piano.TopC(n) - 1
+	// tonetrinn lying down: the octave of the key to the right, the
+	// cadence's bass in the octave below it, to the left
+	return piano.RangeOf(n, g.bass(), g.kind == drill.KindDegree)
 }
 
-// piano3D holds the drawing surface and which keys are lit.
+// piano3D is the piano on the exercise screen.
 type piano3D struct {
 	// surface is the piano as it is shown: its picture, and how far
 	// down each key is
 	surface piano.Surface
-	// a key played in the comparison: gold and down till then
-	litUntil [24]float64
-	litAt    [24]float64 // when it was struck
-	// struck again while down: up for a moment from then; 0 for not
-	againAt [24]float64
-	// from then its gold tells the octave heard: lighter above,
-	// darker below
-	shadeAt     [24]float64
-	shadeBefore [24]int
-	// +1 heard an octave (or more) above the keys, -1 below, 0 on them
-	shade [24]int
-	// lit by a tone that gives nothing away (a cadence): shown also
-	// while the answer is asked
-	openly   [24]bool
-	openNext bool // the tone being lit now is such a one
-	// and lies below the key's own octave: it is lit dark, as a tone
-	// below
-	lowNext bool
-	held    int // the key the finger holds down, -1 for none
+	// lights are the keys that go down in gold as the tones sound
+	lights piano.Lights
+	// names are the pictures of the names on the keys (pianokeys.go)
+	names keyPictures
+	held  int // the key the finger holds down, -1 for none
+	slid  int // the key SlideNow last sounded, else held
 	// keys sounded as the finger came down (TapNow), till a frame
 	// takes the tap
 	sounded [24]bool
-	nameTex rl.RenderTexture2D // the name pressed into a key, drawn once
-	nameFor string
-	// the black keys' names, letter under letter
-	upright map[string]rl.RenderTexture2D
-	slid    int // the key SlideNow last sounded, else held
 }
 
 // keyColor is the colour of a key's top: white or black, or gold (the
-// hidden tone) and red (a wrong key) when the bonus round is over.
-func (g *Game) keyColor(k piano.Key) rl.Color {
+// hidden tone) and red (a wrong key) when the bonus round is over. keys
+// are the tones on the piano (pianoRange): asked for once a frame.
+func (g *Game) keyColor(k piano.Key, keys piano.Range) rl.Color {
 	if g.bonusShown() {
 		switch {
-		case g.pianoRight(k.Pitch):
+		case g.pianoRight(k.Pitch, keys):
 			return look.Star // the bonus is gold: its key too
 		case k.Pitch == g.bonus.key-1:
 			return look.Wrong
 		}
 	}
-	if g.lit(k.Pitch, look.Seconds()) {
+	now := look.Seconds()
+	if g.piano.lights.Lit(k.Pitch, g.ghostPlays(), now) {
 		// tonetrinn: right is green and wrong is red on the keys too,
 		// as on the buttons and the staff; the rest of the way home is
 		// gold
 		if g.kind == drill.KindDegree && g.answered &&
 			len(g.q.tones) > 1 {
-			if k.Pitch == g.keyOf(g.q.tones[1].Midi) {
+			if k.Pitch == keys.Key(g.q.tones[1].Midi) {
 				return look.Right
 			}
 			if g.chosen >= 0 && g.chosen != g.q.choice {
 				chosen := g.degreeTones(g.chosen, g.q.root)[1]
-				if k.Pitch == g.keyOf(chosen.Midi) {
+				if k.Pitch == keys.Key(chosen.Midi) {
 					return look.Wrong
 				}
 			}
 		}
-		pk := &g.piano
-		sh := pk.shade[k.Pitch]
-		if look.Seconds() < pk.shadeAt[k.Pitch] {
-			// the stroke before, till the key is struck again
-			sh = pk.shadeBefore[k.Pitch]
-		}
-		switch sh {
-		case 1:
-			// a tone above the keys: light, as high tones are
-			return look.StarLight
-		case -1:
-			return look.StarDeep // below: dark
-		}
-		return look.Star // played in the comparison: gold, as the bonus
+		// played in the comparison: gold, as the bonus
+		return shadeGold(g.piano.lights.Shade(k.Pitch, now))
 	}
 	if k.Black {
 		return piano.KeyBlack
@@ -150,21 +98,21 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 	now := look.Seconds()
 	f.Rect = r
 	f.Held = p.held
+	all := g.ghostPlays()
 	for i := range f.Lit {
-		f.Lit[i] = g.lit(i, now)
-		a := p.againAt[i]
-		f.Lift[i] = f.Lit[i] && a > 0 && now >= a && now < a+againLift
+		f.Lit[i] = p.lights.Lit(i, all, now)
+		f.Lift[i] = f.Lit[i] && p.lights.Lifted(i, now)
 	}
 	// only the keys shown: the piano reads no other colour, and each
 	// is worked out every frame
-	shown := piano.KeysShown(r)
+	shown, keys := piano.KeysShown(r), g.pianoRange()
 	for _, k := range shown {
-		f.Colors[k.Pitch] = g.keyColor(k)
+		f.Colors[k.Pitch] = g.keyColor(k, keys)
 	}
 	f.Name, f.In = g.keyName()
 	if f.Name != "" {
 		for _, k := range shown {
-			f.Right[k.Pitch] = g.pianoRight(k.Pitch)
+			f.Right[k.Pitch] = g.pianoRight(k.Pitch, keys)
 		}
 	}
 	f.Typed = g.bonus.typed
