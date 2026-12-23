@@ -11,6 +11,7 @@ import (
 // it for Basso. One that means something the lesson has not is known, and
 // answers nothing.
 func TestAnswerKnowsItsKeys(t *testing.T) {
+	drill.BuildShapes()
 	interval := Asked{Kind: drill.KindInterval}
 	chord := Asked{Kind: drill.KindChord}
 	degree := Asked{Kind: drill.KindDegree}
