@@ -251,10 +251,7 @@ func envFloat(name string, def float64) float64 {
 // key.Emboss, struck down into a plate of the metal.
 func satinSugar(key SugarKey) rl.Texture2D {
 	const n = sugarPx
-	name := look.NewFingerprint()
-	name.Text(key.bakeName())
-	px := bake.Later(MarkMetal(fmt.Sprintf("metalcandy-%x", uint64(name))),
-		n, n, func() []color.RGBA { return satinSugarPixels(key) })
+	px := satinSugarPicture(key)
 	if px == nil {
 		return rl.Texture2D{} // not done yet (bake.Later)
 	}
@@ -262,6 +259,63 @@ func satinSugar(key SugarKey) rl.Texture2D {
 	rl.GenTextureMipmaps(&t)
 	rl.SetTextureFilter(t, rl.FilterTrilinear)
 	return t
+}
+
+// satinSugarPicture is satinSugar's picture, baked or worked out, or nil
+// while it is not done. The clear is coloured here and not before it is
+// baked: a baked file holds only the part that is not clear.
+func satinSugarPicture(key SugarKey) []color.RGBA {
+	const n = sugarPx
+	name := look.NewFingerprint()
+	name.Text(key.bakeName())
+	px := bake.Later(MarkMetal(fmt.Sprintf("metalcandy-%x", uint64(name))),
+		n, n, func() []color.RGBA { return satinSugarPixels(key) })
+	if px != nil {
+		colourTheClear(px, n)
+	}
+	return px
+}
+
+// colourTheClear gives each clear pixel of px, w wide, the colour of the
+// nearest that is not, and leaves it clear. Drawn small, a picture is read
+// from a smaller copy, where each pixel is the mean of several: black among
+// them, clear or not, darkens the edge. It works outwards from the shape,
+// a ring at a time.
+func colourTheClear(px []color.RGBA, w int) {
+	done, ring := make([]bool, len(px)), []int(nil)
+	for i, c := range px {
+		if c.A > 0 {
+			done[i] = true
+			ring = append(ring, i)
+		}
+	}
+	for len(ring) > 0 {
+		var next []int
+		reach := func(from, to int) {
+			if done[to] {
+				return
+			}
+			c := px[from]
+			px[to] = color.RGBA{c.R, c.G, c.B, 0}
+			done[to] = true
+			next = append(next, to)
+		}
+		for _, i := range ring {
+			if i%w > 0 {
+				reach(i, i-1)
+			}
+			if i%w < w-1 {
+				reach(i, i+1)
+			}
+			if i >= w {
+				reach(i, i-w)
+			}
+			if i+w < len(px) {
+				reach(i, i+w)
+			}
+		}
+		ring = next
+	}
 }
 
 // satinSugarPixels works satinSugar's picture out.

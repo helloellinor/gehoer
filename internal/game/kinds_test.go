@@ -282,8 +282,8 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 		Length: round3(g.duration(g.q.Tones)),
 		Width:  g.staffWidth()}
 
-	notes, firstX, _ := g.notesFrom(0)
-	f.FirstX, f.Spacing = firstX, notes[1].X-notes[0].X
+	notes := g.staffNow().Notes(0)
+	f.FirstX, f.Spacing = notes[0].X, notes[1].X-notes[0].X
 
 	f.LowBass = r.want.LowBass // a piano of one octave has no room
 	if keys := g.pianoRange(); keys.Hi-keys.Lo > 12 {
@@ -398,7 +398,67 @@ func makeKinds() (wrong []string) {
 		}
 	}
 	wrong = append(wrong, replays(tr)...)
-	return append(wrong, rhythmAfterCircle(tr)...)
+	wrong = append(wrong, rhythmAfterCircle(tr)...)
+	wrong = append(wrong, rhythmCardCounted(tr)...)
+	return append(wrong, pencilPutOut(tr)...)
+}
+
+// oneRhythmCard leaves one card due, a rhythm: this week's Vekeprøve is
+// taken, and no other card is there.
+func oneRhythmCard(g *Game) {
+	bar := []int{drill.CellTa, drill.CellTaka, drill.CellTaa}
+	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
+	clear(g.Cards.Cards)
+	g.Cards.IntroduceID(drill.RhythmCardID(drill.RhythmCard{
+		Task: drill.TaskEcho, Bars: [2][]int{bar}}))
+}
+
+// rhythmCardCounted checks that a rhythm card is one of the answers the
+// board at the end of gjentaking tells of: one card, right, is 1/1.
+func rhythmCardCounted(tr *tracer) (wrong []string) {
+	g := tr.g
+	tr.name = "a rhythm card in gjentaking"
+	tr.fresh()
+	oneRhythmCard(g)
+	g.startReview()
+	g.rhythmCardDone(true)
+	r := g.board.Result
+	if g.Screen != commons.ScreenReviewDone || !g.board.Played() ||
+		r.Right != 1 || r.Total != 1 {
+		wrong = append(wrong, fmt.Sprintf(
+			"%s: screen %v, a board %v, %d/%d right; want 1/1",
+			tr.name, g.Screen, g.board.Played(), r.Right, r.Total))
+	}
+	return wrong
+}
+
+// pencilPutOut checks that the pencil lit in free practice, where a press
+// on an answer switches it on or off, is out in whatever is begun next.
+// Left lit, no press there would answer anything.
+func pencilPutOut(tr *tracer) (wrong []string) {
+	g := tr.g
+	for _, r := range []struct {
+		name string
+		open func()
+	}{
+		{"Spel", g.startBlitz},
+		{"gjentaking", func() {
+			oneRhythmCard(g)
+			g.startReview()
+		}},
+		{"a lesson", func() { lesson("kvintsirkel", 0)(tr) }},
+	} {
+		tr.name = r.name + " after the pencil"
+		tr.fresh()
+		g.startLesson(-1, 0)
+		g.editing = true
+		r.open()
+		if g.editing {
+			wrong = append(wrong, tr.name+
+				": still lit, so no press answers")
+		}
+	}
+	return wrong
 }
 
 // rhythmAfterCircle checks that rhythm opened after a lesson on the
@@ -415,14 +475,8 @@ func rhythmAfterCircle(tr *tracer) (wrong []string) {
 			}
 		}
 	}
-	bar := []int{drill.CellTa, drill.CellTaka, drill.CellTaa}
 	openCard := func() {
-		// this week's Vekeprøve is taken, and no other card is due
-		g.Progress.WeeklyTests = []drill.WeeklyTest{
-			{Day: drill.Today()}}
-		clear(g.Cards.Cards)
-		g.Cards.IntroduceID(drill.RhythmCardID(drill.RhythmCard{
-			Task: drill.TaskEcho, Bars: [2][]int{bar}}))
+		oneRhythmCard(g)
 		g.startReview()
 	}
 	for _, r := range []struct {

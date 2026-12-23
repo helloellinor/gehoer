@@ -77,6 +77,8 @@ own row; that test lists each with its reason.
 
 - `menus`: home, the lists of lessons, statistics, medals, settings.
 - `chips`: the small pieces over a question: score, stars, lives.
+- `staff`: the staff of a question: which notes are shown, in which
+  colours.
 - `scoreboard`: the board that ends a run.
 - `rhythm`: Rytme, a bar struck back in time.
 - `ladder`: Tonestige, the half step against the whole step.

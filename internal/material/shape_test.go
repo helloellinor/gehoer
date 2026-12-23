@@ -2,6 +2,7 @@ package material
 
 import (
 	"image"
+	"image/color"
 	"math"
 	"testing"
 )
@@ -21,6 +22,50 @@ func TestInsideDistance(t *testing.T) {
 		if math.Abs(row[x]-want) > 1e-9 {
 			t.Errorf("column %d is %v from the edge, want %v",
 				x, row[x], want)
+		}
+	}
+}
+
+// A clear pixel takes the colour of the nearest that is not, and stays
+// clear; what is seen is not touched.
+func TestColourTheClear(t *testing.T) {
+	red, blue := color.RGBA{200, 0, 0, 255}, color.RGBA{0, 0, 200, 90}
+	px := make([]color.RGBA, 7*3)
+	px[7], px[13] = red, blue // the ends of the middle row
+	colourTheClear(px, 7)
+	if px[7] != red || px[13] != blue {
+		t.Errorf("what is seen became %v and %v", px[7], px[13])
+	}
+	for i, c := range px {
+		want := color.RGBA{200, 0, 0, 0}
+		switch x := i % 7; {
+		case i == 7 || i == 13 || x == 3: // seen, or as near to both
+			continue
+		case x > 3:
+			want = color.RGBA{0, 0, 200, 0}
+		}
+		if c != want {
+			t.Errorf("%d, %d is %v, want %v", i%7, i/7, c, want)
+		}
+	}
+}
+
+// The diamond's edge is as light as the diamond: how much of a pixel is
+// covered stands in A alone. Multiplied into the colour too, it made a
+// dark line round the corners.
+func TestDiamondEdgeIsNotDark(t *testing.T) {
+	const w, h = 96, 32
+	px := diamondPixels(w, h, 12)
+	darkest := uint8(255)
+	for _, c := range px {
+		if c.A == 255 {
+			darkest = min(darkest, c.R)
+		}
+	}
+	for i, c := range px {
+		if c.R < darkest {
+			t.Fatalf("%v at %d, %d; the darkest inside is %d", c,
+				i%w, i/w, darkest)
 		}
 	}
 }

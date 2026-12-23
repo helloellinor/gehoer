@@ -391,8 +391,9 @@ func cardColoursOf(kind int, off, hovered bool) cardColours {
 	case kind == HomeReview:
 		// cards are due: blue, so it is what the eye finds after the
 		// game
-		c = cardColours{look.Blue, look.White, look.White}
-		hover = look.Shade(look.Blue, 1.15)
+		c = cardColours{look.Blue, look.OnBlue, look.OnBlue}
+		// the logo's blue stays: it gets a rim (drawCardFace)
+		hover = look.Blue
 	case kind == HomeGame:
 		// the game: dark, with its three hearts, so it is what the eye
 		// finds first
@@ -422,6 +423,9 @@ func drawCardFace(b control.Button, fill rl.Color, off bool) rl.Rectangle {
 	if off {
 		look.DrawShape(r, cardCorners(r), fill)
 		return r
+	}
+	if _, logo := look.OnLogo(fill); logo && control.Hovered(b) {
+		control.DrawRim(r, cardCorners(r))
 	}
 	down := control.Held(b)
 	material.DrawPuffy(r, cardCorners(r), fill, down)

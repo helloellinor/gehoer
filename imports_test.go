@@ -44,8 +44,8 @@ var rows = []row{
 		"notation", "piano"}},
 	{"shared", []string{"kit", "layout", "effects", "voice", "splash",
 		"commons"}},
-	{"screens", []string{"menus", "chips", "scoreboard", "rhythm",
-		"ladder", "signature"}},
+	{"screens", []string{"menus", "chips", "staff", "scoreboard",
+		"rhythm", "ladder", "signature"}},
 	{"program", []string{"game", "dev"}},
 }
 
