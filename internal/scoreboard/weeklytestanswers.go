@@ -111,8 +111,8 @@ func (b *Board) DrawAnswers() {
 }
 
 // drawAnswer draws question i as a row of the lesson list: its ball,
-// green or red, the interval asked, and a missed one's answer red
-// against the right edge, where a lesson's score stands (AnswerNames).
+// green or red, the interval asked, and a missed one's answer red against
+// the right edge, where a lesson's score stands, or under it (AnswerNames).
 func (b *Board) drawAnswer(i int, button control.Button) {
 	const size = answerSize
 	names := drill.Shapes[drill.KindInterval]
@@ -164,7 +164,8 @@ func answerNameX(capH float32) float32 { return 18 + 2*0.6*capH + 12 }
 //
 // The two share a line where any two names have look.Pad between them.
 // Where they have not, as on a phone held upright, yours stands on a line
-// of its own under the other; so all the rows of a page are alike.
+// of its own under the other, and begins where that does; so all the rows
+// of a page are alike.
 func (b *Board) AnswerNames(row rl.Rectangle, askedShape,
 	yoursShape int) (asked, yours rl.Rectangle) {
 	names := drill.Shapes[drill.KindInterval]
@@ -191,7 +192,7 @@ func (b *Board) AnswerNames(row rl.Rectangle, askedShape,
 		// a line's step is that of all broken text (kit.Wrapped)
 		half := answerSize * 1.3 * look.TextScale() / 2
 		asked.Y -= half
-		yours.Y += half
+		yours.X, yours.Y = left, y+half
 	}
 	return asked, yours
 }
