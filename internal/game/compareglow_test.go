@@ -75,13 +75,11 @@ func (c *checker) compareGlow() {
 // glowing is the note that glows brightest in the comparison at a time:
 // the root, the right one or yours.
 func (c *checker) glowing(now float64) string {
-	notes, _, _ := c.g.notesFrom(0)
-	for i := range notes {
-		notes[i].Glow.Size = 0 // the way home has a glow of its own
-	}
-	c.g.lightCompared(notes, now)
+	v := c.g.staffNow()
+	v.Now = now
+	v.Question.Way = nil // the way home has a glow of its own
 	brightest, who := uint8(0), "none"
-	for _, n := range notes {
+	for _, n := range v.Notes(0) {
 		if n.Glow.Size == 0 || n.Glow.Color.A <= brightest {
 			continue
 		}

@@ -99,7 +99,8 @@ func (g *Game) TapNow(w rl.Vector2) {
 // lies on a key and not on a control button.
 func (g *Game) pianoTakes(p rl.Vector2) bool {
 	r, n, m := g.controlButtons()
-	onControl := rl.CheckCollisionPointRec(p, r.Rect) || rl.CheckCollisionPointRec(p, n.Rect) ||
+	onControl := rl.CheckCollisionPointRec(p, r.Rect) ||
+		rl.CheckCollisionPointRec(p, n.Rect) ||
 		(m.Label != "" && rl.CheckCollisionPointRec(p, m.Rect))
 	return !onControl && g.keyAt(p) >= 0
 }

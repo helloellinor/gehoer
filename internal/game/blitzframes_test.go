@@ -57,6 +57,11 @@ func TestMain(m *testing.M) {
 	case missing != "":
 		windowSkip = missing
 	default:
+		// first: a shape once made is kept for the checks after it
+		if e := shapesMadeEarly(); e != "" {
+			fmt.Println("FAIL shapesMadeEarly:", e)
+			os.Exit(1)
+		}
 		if e := countedOffTheQuestion(); e != "" {
 			fmt.Println("FAIL countedOffTheQuestion:", e)
 			os.Exit(1)
@@ -97,6 +102,7 @@ func TestMain(m *testing.M) {
 		keyNamesMade = makeKeyNames()       // for TestKeyNames
 		kindPinsMade = makeKindPins()       // for TestKindPins
 		compareGlowMade = makeCompareGlow() // for TestCompareGlow
+		answerNamesMade = makeAnswerNames() // for TestAnswerNames
 		// for TestQuestions
 		questionsMade, questionsFault = makeQuestions()
 	}

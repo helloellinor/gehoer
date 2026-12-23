@@ -53,7 +53,6 @@ func (g *Game) PreviewBonus() {
 // PreviewWrongKey plays a wrong key in the bonus round.
 func (g *Game) PreviewWrongKey() {
 	g.pianoTap((g.hiddenTone().Midi+1)%12, look.Seconds())
-	g.bonus.namedAt = look.Seconds() - 1 // as when he has said the name
 }
 
 // PreviewFreeEdit opens free practice editing which answers are in it, one
@@ -107,9 +106,8 @@ func (g *Game) PreviewDegreeWay() {
 // answered, a wrong answer.
 func (g *Game) PreviewCircle(answered bool) {
 	// the staff's band in its place at once, not on its way from where
-	// the screen drawn before left it: from this far off it does not
-	// slide (slideBand)
-	g.bandL, g.bandR = -1e4, -1e4
+	// the screen drawn before left it
+	g.band.Jump()
 	for p, prog := range g.Programs {
 		if prog.Circle {
 			g.startLesson(p, len(prog.Lessons)-1)

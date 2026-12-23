@@ -86,7 +86,6 @@ var toBokmal = map[string]string{
 	"rett!":               "riktig!",
 	"rett:":               "riktig:",
 	"ikkje greidd":        "ikke bestått",
-	"i denne økta":        "i denne økten",
 	"loggførte":           "loggført",
 	"skrive ned":          "skrevet ned",
 	"rette men seine":     "riktige men sene",

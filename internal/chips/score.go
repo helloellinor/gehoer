@@ -225,8 +225,5 @@ func (v View) warmStep(c int, box rl.Rectangle, round look.Corners) bool {
 		effects.StruckFont(v.DigitFont, kind)
 		return true
 	}
-	key := boxNote(c)
-	_, had := material.SugarCache[key]
-	material.SugarTexture(key)
-	return !had
+	return !material.MakeSugar(boxNote(c))
 }

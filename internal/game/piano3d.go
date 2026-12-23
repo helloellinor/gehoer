@@ -67,7 +67,7 @@ func (g *Game) keyColor(k piano.Key, keys piano.Range) rl.Color {
 			}
 		}
 		// played in the comparison: gold, as the bonus
-		return shadeGold(g.piano.lights.Shade(k.Pitch, now))
+		return g.piano.lights.Shade(k.Pitch, now).Gold()
 	}
 	if k.Black {
 		return piano.KeyBlack

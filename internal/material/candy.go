@@ -253,6 +253,28 @@ func insideDistance(mask []bool, n int) []float64 {
 	return InsideDistance(mask, n, n)
 }
 
+// MakeSugar makes what DrawSugar draws key with, and tells whether it was
+// made already: the map of the shape where the shader draws it, nothing
+// where the shader needs no map, and else the painted picture. What is
+// worked out on a thread (bake.Later) is not made before it is done: ask
+// again.
+func MakeSugar(key SugarKey) (had bool) {
+	if sugarShaderOn && sugarByShader(key) {
+		LoadSugarShader()
+		if sugarState > 0 {
+			if !mapped(key) {
+				return true
+			}
+			_, had = fieldTex[shapeOnly(key)]
+			shapeField(key)
+			return had
+		}
+	}
+	_, had = SugarCache[key]
+	SugarTexture(key)
+	return had
+}
+
 // SugarTexture paints a ball, heart or star once: the mask of the shape,
 // its height as a cushion, the light on that cushion, and 4 × 4 samples a
 // pixel taken together.

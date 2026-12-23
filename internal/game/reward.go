@@ -212,36 +212,19 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	buzz(hapticWrong)
 }
 
-// sayToneName is whether he says the hidden tone's name when the bonus
-// round ends. Off since 2026-12-07: said as the next question comes, the
-// name seemed to belong to that one. Kept for later.
-const sayToneName = false
-
-// onBonus scores the hidden tone's name and goes on after a moment.
+// onBonus scores the hidden tone's name and goes on after a moment. The
+// name is written on its key at once (keyName). It is not said: he did so
+// until 2026-12-07, and as the next question came the name seemed to
+// belong to that one.
 func (g *Game) onBonus(state int, now float64) {
 	j := &g.juice
-	// the name of the hidden tone flashes and is said: green when you had
-	// it, red when you did not
-	nameColor := look.Right
-	if state == bonusWrong || state == bonusSkipped {
-		nameColor = look.Wrong
-	}
-	// its name is written on its key, not on the staff, as he says it; or
-	// at once, while he does not say it
-	if sayToneName {
-		g.speak(g.bonus.names[0],
-			voice.Style{Color: nameColor, Size: 44, OnKey: true},
-			func() { g.bonus.namedAt = look.Seconds() })
-	} else {
-		g.bonus.namedAt = now
-	}
 	switch state {
 	case bonusWon:
 		x, y := g.starCentre()
 		g.gain(praise.StarPoints*g.combo(), x, y+40, now)
 		// the star flies from the note up to the stars, the bank
-		from := rl.NewVector2(g.bandCanvas.X+g.bandCanvas.Width/2,
-			g.bandCanvas.Y+30)
+		band := g.band.Canvas
+		from := rl.NewVector2(band.X+band.Width/2, band.Y+30)
 		bank := rl.NewVector2(x, y)
 		j.starLandAt = g.stage.Fly(from, bank, now)
 		// at once, on the key: the glass rings and the star takes
