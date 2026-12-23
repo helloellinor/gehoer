@@ -9,6 +9,7 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
+	"gehoer/internal/run"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -30,6 +31,10 @@ const (
 	// a ball fills its circle, a heart does not: a little smaller, so
 	// they look the same
 	ball = glyph * 0.86
+	// how wide the level's balls are: PipsWidth(ball), but a constant,
+	// which Go works out exactly. Rounded as a float32 is, it moved the
+	// whole row by a hair, and some edges changed their shade
+	pipsWidth = run.RightPerLevel*3*ball - ball
 	// the cards still to come, one behind the other
 	cardW, cardH = glyph, 1.36 * glyph
 	// the air on each side of the score, for the combo's box. It is kept
@@ -79,7 +84,7 @@ func (v View) LayRow(right float32) Row {
 	row := Row{}
 	switch {
 	case v.Blitz:
-		row.add(partPips, PipsWidth(ball))
+		row.add(partPips, pipsWidth)
 		row.add(partHearts, heartsWidth(r))
 	case v.Questions > 0:
 		left := strconv.Itoa(v.Questions - v.Answered)
