@@ -19,7 +19,7 @@ reading. `CONTRIBUTING.md` is what you need before your first change.
 - Xcode's command line tools for the Mac app; the Android SDK and NDK
   for the Android app
 
-Two git submodules hold the music font and its metadata:
+A git submodule holds the music font:
 
     git submodule update --init
 
