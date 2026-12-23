@@ -21,22 +21,6 @@ func (g *Game) pianoRange() piano.Range {
 	return piano.RangeOf(n, g.bass(), g.traits.LowBass)
 }
 
-// piano3D is the piano on the exercise screen.
-type piano3D struct {
-	// surface is the piano as it is shown: its picture, and how far
-	// down each key is
-	surface piano.Surface
-	// lights are the keys that go down in gold as the tones sound
-	lights piano.Lights
-	// names are the pictures of the names on the keys
-	names piano.Names
-	held  int // the key the finger holds down, -1 for none
-	slid  int // the key SlideNow last sounded, else held
-	// keys sounded as the finger came down (TapNow), till a frame
-	// takes the tap
-	sounded [24]bool
-}
-
 // keyColor is the colour of a key's top: white or black, or gold (the
 // hidden tone) and red (a wrong key) when the bonus round is over. keys
 // are the tones on the piano (pianoRange): asked for once a frame.
@@ -87,9 +71,6 @@ func (g *Game) renderPiano() {
 	g.piano.surface.Render(&f)
 }
 
-// strike starts the press animation of a key.
-func (g *Game) strike(pitch int) { g.piano.surface.Strike(pitch) }
-
 // pianoFrame fills in f: what the piano in the view r is to show this
 // frame.
 func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
@@ -124,10 +105,6 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 	p.names.Set(g.ButtonFont, g.Tongue, typed)
 	f.Letters = &p.names
 }
-
-// drawPiano puts the rendered model over the dock. It is an object of
-// its own, drawn above the buttons and running over their edges.
-func (g *Game) drawPiano() { g.piano.surface.Draw(g.pianoRect()) }
 
 // pianoRect is where the 3D piano is drawn. On the Mac it stands under
 // the staff, like the keys under the music on a piano's desk, and wide;

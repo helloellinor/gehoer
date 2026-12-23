@@ -10,8 +10,8 @@ import (
 	"gehoer/internal/look"
 )
 
-// screenNames are the screens as the funnel sends them; the server
-// turns them into words (cmd/server/funnel.go, screenWords).
+// screenNames are the screens as the funnel sends them; the statistics
+// turn them into words (cmd/analyse/dropoff.go, its screenNames).
 var screenNames = [...]string{
 	commons.ScreenHome: "home", commons.ScreenProgram: "program",
 	commons.ScreenExercise: "exercise", commons.ScreenResult: "result",
