@@ -477,7 +477,7 @@ func rightGame() *Game {
 		Scores: map[string]int{}, VoiceOff: true}
 	g.Tongue = localization.Nynorsk
 	g.program, g.mode = -1, modeFree
-	g.kind = drill.KindInterval
+	g.setKind(drill.KindInterval, false, false, false)
 	g.lesson = drill.Lesson{Choices: []int{drill.Maj3, drill.Perf5,
 		drill.Tritone}}
 	g.mastery = map[string]*drill.Mastery{}

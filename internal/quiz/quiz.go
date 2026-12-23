@@ -1,0 +1,144 @@
+// Package quiz holds the kinds of question the game asks on its question
+// screen: an interval, a chord, a scale, a degree of a key, and a key on
+// the circle of fifths. It draws nothing and sounds nothing.
+//
+// The game used to ask «is this a degree?» wherever degrees differ. Here
+// each kind says for itself what is so for it, in one place: its Traits.
+// The game finds the kind once, as a question's lesson, card or run
+// begins (Set.For), and after that only reads.
+//
+// Whole and half steps, key signatures and rhythm have screens of their
+// own and are not kinds here.
+package quiz
+
+import "gehoer/internal/drill"
+
+// Kind is one kind of question on the shared question screen.
+//
+// An interface is a list of what a thing can do. Whatever has these
+// methods is a Kind, and the game need not know which one it holds.
+type Kind interface {
+	// Traits is what is fixed for the kind.
+	Traits() Traits
+}
+
+// Traits is what is fixed for a kind of question: the same for every
+// question of it, whatever is asked.
+type Traits struct {
+	// ToneGap is the seconds from one tone to the next, when they are
+	// played one by one.
+	ToneGap float64
+	// RootSpan is how many roots a question may stand on: so many white
+	// keys, from middle c. A degree's key is drawn in another way.
+	RootSpan int
+	// NoteGap is how far apart the notes stand on the staff, from the
+	// left edge of one to that of the next.
+	NoteGap float32
+
+	// WordTone: the name is said a word to a tone, «stor» on the first
+	// and «ters» on the second, when the tones come one by one.
+	WordTone bool
+	// KeyNames: the piano's keys show their names while the bonus round
+	// asks for one.
+	KeyNames bool
+	// LowBass: a piano with room for it has an octave under middle c,
+	// for the bass of the cadence.
+	LowBass bool
+	// WayHome: after the answer the tone goes step by step to the
+	// tonic, and the staff shows the way.
+	WayHome bool
+
+	// Silent: the notes are read. They stand on the staff at once, and
+	// nothing sounds before the answer.
+	Silent bool
+	// Signature: the key's signature stands on the staff.
+	Signature bool
+	// SignatureAsked: the signature is itself the question. It is read,
+	// and nothing sounds before the answer.
+	SignatureAsked bool
+
+	// Board is how the answers lie.
+	Board Board
+}
+
+// Board is how the answers lie on the screen.
+type Board int
+
+const (
+	Rows   Board = iota // buttons in rows
+	Circle              // discs on the circle of fifths
+)
+
+// shapes are the traits of the kinds that are a shape on a root, by
+// drill.Kind.
+var shapes = [...]Traits{
+	drill.KindInterval: {ToneGap: 0.55, RootSpan: 7, NoteGap: 130,
+		WordTone: true, KeyNames: true},
+	drill.KindChord: {ToneGap: 0.36, RootSpan: 6, NoteGap: 92,
+		KeyNames: true},
+	drill.KindScale: {ToneGap: 0.3, RootSpan: 5, NoteGap: 64,
+		KeyNames: true},
+}
+
+// shape is an interval, a chord or a scale: tones on a root.
+type shape struct {
+	kind   drill.Kind
+	silent bool // read, not heard
+}
+
+func (s *shape) Traits() Traits {
+	t := shapes[s.kind]
+	t.Silent = s.silent
+	return t
+}
+
+// degree is tonetrinn: a cadence sets the key, then one tone of it
+// sounds alone.
+type degree struct{}
+
+func (*degree) Traits() Traits {
+	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
+		LowBass: true, WayHome: true}
+}
+
+// circle is kvintsirkelen: a cadence sets the home key, then one in a
+// neighbour key sounds; or that key's signature is read.
+type circle struct {
+	read bool
+}
+
+func (c *circle) Traits() Traits {
+	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
+		LowBass: true, Signature: true, SignatureAsked: c.read,
+		Board: Circle}
+}
+
+// Set has room for one kind of each sort. The game owns one, and For
+// hands out a kind that lies in it, so choosing a kind makes nothing new
+// for the garbage collector. The zero Set is ready to use.
+type Set struct {
+	shape  shape
+	degree degree
+	circle circle
+}
+
+// For is the kind for k. A degree may be asked on the circle of fifths,
+// and there it may be read, as a signature; an interval, a chord or a
+// scale may be silent. What does not go with k is passed over.
+//
+// The kind is good until For is called again. k must be one of the four
+// asked on the question screen. Rhythm is not: asking for it is a fault
+// in the code that calls, and stops the program with a word on why.
+func (s *Set) For(k drill.Kind, onCircle, read, silent bool) Kind {
+	switch {
+	case k == drill.KindRhythm:
+		panic("quiz: rhythm is no kind here, it has its own screen")
+	case k == drill.KindDegree && onCircle:
+		s.circle.read = read
+		return &s.circle
+	case k == drill.KindDegree:
+		return &s.degree
+	}
+	s.shape = shape{kind: k, silent: silent}
+	return &s.shape
+}

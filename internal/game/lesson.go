@@ -13,6 +13,27 @@ func (g *Game) PreviewProgram() {
 	g.Screen = commons.ScreenProgram
 }
 
+// setKind says what kind of question is asked from now on, and finds what
+// is so for it (quiz.Traits). It is done once, as a lesson, a card or a
+// run begins; while the question stands, everything only reads g.traits.
+// onCircle, read and silent are as in quiz.Set.For.
+func (g *Game) setKind(k drill.Kind, onCircle, read, silent bool) {
+	g.kind = k
+	g.traits = g.kinds.For(k, onCircle, read, silent).Traits()
+}
+
+// setLessonKind sets the kind lesson n of program p asks; p = -1 is free
+// practice, of the open page's kind.
+func (g *Game) setLessonKind(p, n int) {
+	if p < 0 {
+		group := &g.Groups[g.Group]
+		g.setKind(group.Kind, group.Circle, false, false)
+		return
+	}
+	prog := &g.Programs[p]
+	g.setKind(prog.Kind, prog.Circle, prog.Signs[n], prog.Silent)
+}
+
 // startLesson begins lesson number n of program p (p = -1 is free practice).
 func (g *Game) startLesson(p, n int) {
 	if g.rhythmAt(p) {
@@ -37,13 +58,11 @@ func (g *Game) startLesson(p, n int) {
 		g.mode = modeFree
 	}
 	g.blitz = blitz{}
+	g.setLessonKind(p, n)
 	if p < 0 {
-		// free practice: of the open page's kind
-		g.kind = g.Groups[g.Group].Kind
 		g.lesson = drill.FreePractice(g.kind, g.Groups[g.Group].Circle)
 	} else {
 		g.lesson = g.Programs[p].Lessons[n]
-		g.kind = g.Programs[p].Kind
 	}
 	g.style = g.lesson.Style
 	g.enabled = make([]bool, len(g.lesson.Choices))
@@ -96,8 +115,8 @@ func (g *Game) nextReview() {
 	}
 	c, _ := drill.ParseCard(id)
 	shapeIndex := c.Shape
-	g.kind, g.style, g.reviewBass = c.Kind, c.Style, c.Bass
-	g.reviewCircle = c.Circle
+	g.setKind(c.Kind, c.Circle, false, false)
+	g.style, g.reviewBass = c.Style, c.Bass
 	g.Screen = commons.ScreenExercise // after a rhythm card too
 	g.lesson = drill.Lesson{Title: "Gjentaking", Keys: true, Style: c.Style,
 		Choices: g.Cards.Known(c.Kind, c.Bass, c.Circle)}

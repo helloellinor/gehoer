@@ -66,7 +66,8 @@ func checkThinking(t *testing.T, p, n int) {
 	g.Cards = drill.LoadCards()
 	g.Programs = drill.BuildPrograms()
 	g.program, g.lessonNo, g.mode = p, n, modeLesson
-	g.kind, g.lesson = g.Programs[p].Kind, g.Programs[p].Lessons[n]
+	g.setLessonKind(p, n)
+	g.lesson = g.Programs[p].Lessons[n]
 	g.style = g.lesson.Style
 	g.enabled = make([]bool, len(g.lesson.Choices))
 	g.enabled[0] = true // its card is made as it is answered

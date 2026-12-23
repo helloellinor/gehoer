@@ -16,6 +16,7 @@ import (
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
 	"gehoer/internal/notation"
+	"gehoer/internal/quiz"
 	"gehoer/internal/rhythm"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/sound"
@@ -108,8 +109,15 @@ type exerciseSetup struct {
 	lessonNo int
 
 	lesson drill.Lesson
-	kind   drill.Kind
 	style  drill.Style
+
+	// the kind of question asked, set by setKind alone: which it is, and
+	// what is so for it (its traits, internal/quiz). kinds is where the
+	// kinds themselves lie
+	kind   drill.Kind
+	traits quiz.Traits
+	kinds  quiz.Set
+
 	// enabled: per choice; only free practice can switch choices off
 	enabled []bool
 }
@@ -143,9 +151,8 @@ type currentQuestion struct {
 	unlockAt float64 // answers are refused until the tones have sounded
 	replays  int     // times the current question was played again
 
-	nextDue      time.Time // when the card just answered comes back
-	reviewBass   bool      // the card asked in gjentaking is in the bass clef
-	reviewCircle bool      // the card asked is a Kvintsirkel card
+	nextDue    time.Time // when the card just answered comes back
+	reviewBass bool      // the card asked in gjentaking is in the bass clef
 }
 
 // timeline is what is due to sound or show, each at its moment: the

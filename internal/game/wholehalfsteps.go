@@ -41,7 +41,7 @@ type stepQuestion struct {
 // Lesson n: 0 in the G clef, 1 in the F clef, 2 either, drawn anew.
 func (g *Game) startStep(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.kind = drill.KindInterval
+	g.setKind(drill.KindInterval, false, false, false)
 	g.step = stepQuestion{}
 	g.Screen = commons.ScreenStep
 	g.newStepQuestion()
