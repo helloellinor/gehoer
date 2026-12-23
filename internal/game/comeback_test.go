@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"slices"
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
@@ -67,6 +68,7 @@ func comesBackInOrder() string {
 		// the first has sounded, the second not
 		until(g.schedule[0].at)
 		lives := g.blitz.lives
+		asked := slices.Clone(g.schedule)
 		frame(60)
 		if g.answered || g.blitz.lives != lives {
 			return m.name + ": a question broken off ran out"
@@ -81,6 +83,21 @@ func comesBackInOrder() string {
 		if g.heardAt < g.schedule[tones-1].at {
 			return m.name + ": may be answered before it is heard"
 		}
+		// the same tones, as far apart as before
+		for i, e := range g.schedule {
+			gap := e.at - g.schedule[0].at
+			if e.midi != asked[i].midi ||
+				!near(gap, asked[i].at-asked[0].at) {
+				return fmt.Sprintf("%s: asked %v, then %v",
+					m.name, asked, g.schedule)
+			}
+		}
+		// Spel's clock starts over: the whole time from the last tone
+		whole := g.schedule[tones-1].at + answerPause + g.timeLimit()
+		if m.name == "Spel" && !near(g.deadline(), whole) {
+			return fmt.Sprintf("Spel: runs out at %v, want %v",
+				g.deadline(), whole)
+		}
 
 		// heard to its end, and then away
 		until(g.unlockAt)
@@ -94,6 +111,25 @@ func comesBackInOrder() string {
 		if g.answered || len(g.schedule) > 0 {
 			return m.name + ": a question heard is asked again"
 		}
+	}
+
+	// heard in Spel, then played again with the button and broken off: it
+	// sounds from its start, but its clock runs on
+	g.startBlitz()
+	until(g.unlockAt)
+	runsOut := g.deadline()
+	g.replayQuestion()
+	tones := len(g.schedule)
+	until(g.schedule[0].at)
+	frame(2)
+	if g.answered || len(g.schedule) != tones || g.replays != 1 {
+		return fmt.Sprintf("played again in Spel: answered %v, %d of "+
+			"%d tones, %d replays", g.answered, len(g.schedule),
+			tones, g.replays)
+	}
+	if g.deadline() != runsOut {
+		return fmt.Sprintf("played again in Spel: runs out at %v, "+
+			"want %v", g.deadline(), runsOut)
 	}
 
 	// the difference after a wrong answer, broken off
