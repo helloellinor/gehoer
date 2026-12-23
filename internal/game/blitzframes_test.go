@@ -83,6 +83,7 @@ func TestMain(m *testing.M) {
 		}
 		tableMade, tableFault = makeTable() // for TestLayoutTable
 		traceMade, traceFault = makeTrace() // for TestTrace
+		kindsMade = makeKinds()             // for TestKinds
 	}
 	os.Exit(m.Run())
 }
