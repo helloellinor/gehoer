@@ -52,7 +52,8 @@ own row; that test lists each with its reason.
 - `gamut`: spells a tone: which note on the staff it is, in which key.
 - `quiz`: the kinds of question, and how each is asked and answered.
 - `run`: a run of questions: the tones still to sound, the rules of
-  Spel and Vekeprøve, how an answer grades its card.
+  Spel, of Vekeprøve and of the bonus round, how an answer grades its
+  card.
 
 **Drawing**: what the screens are drawn with.
 

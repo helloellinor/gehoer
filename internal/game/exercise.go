@@ -106,7 +106,7 @@ func (g *Game) updateExercise() {
 
 	// A bonus round that started this frame waits until the next one, so the
 	// key that gave the answer is not read as the first letter of the name.
-	bonusRound := g.bonus.state == bonusPending
+	bonusRound := g.bonus.Open()
 	if bonusRound {
 		g.updateBonus(now)
 	}
@@ -177,12 +177,12 @@ func (g *Game) updateListen(now float64) {
 // whether it went on to the next question; the frame then stops there.
 func (g *Game) timeMovesOn(now float64) (movedOn bool) {
 	// in the game, a question left too long counts as wrong
-	if d := g.deadline(); d > 0 && now > d && g.bonus.state != bonusPending {
+	if d := g.deadline(); d > 0 && now > d && !g.bonus.Open() {
 		g.timeOut(now)
 	}
 
 	// the bonus round ends by itself when its time is out
-	if g.bonus.state == bonusPending && now > g.bonus.until {
+	if g.bonus.Open() && now > g.bonus.Until {
 		g.sendBonus(now)
 	}
 
@@ -191,7 +191,7 @@ func (g *Game) timeMovesOn(now float64) (movedOn bool) {
 	// Not while he is still saying, or writing, what goes with it: the
 	// words, their text and the notes go together
 	due := g.answered && g.juice.advanceAt > 0 &&
-		now >= g.juice.advanceAt && g.bonus.state != bonusPending
+		now >= g.juice.advanceAt && !g.bonus.Open()
 	if due && now >= g.stage.Written() && !g.Voice.Busy(now) &&
 		len(g.Voice.Timed) == 0 {
 		g.skipOn()
@@ -266,8 +266,7 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 	}
 	if bonusRound {
 		// Neste skips the bonus and goes on at once: one press, never two
-		if g.bonus.state == bonusPending &&
-			(enter() || control.Pressed(next)) {
+		if g.bonus.Open() && (enter() || control.Pressed(next)) {
 			g.sendBonus(now)
 			g.skipOn()
 		}
