@@ -102,8 +102,8 @@ func (g *Game) askHidden(now float64) {
 	if !asked {
 		return
 	}
-	g.bonus = bonus{state: bonusPending, names: g.noteNames(t),
-		started: now, until: now + bonusSeconds*g.pace()}
+	g.bonus = bonus{Bonus: run.NewBonus(g.noteNames(t), now,
+		bonusSeconds*g.pace())}
 	if g.q.Inversion > 0 {
 		// here the root is asked, and no tone is left out: it has to
 		// be said
@@ -117,7 +117,7 @@ func (g *Game) askHidden(now float64) {
 // shown, so no tone is left to name. onRight leaves the intervals to the
 // bonus round (onBonus). The tones that follow the answer sound first.
 func (g *Game) advanceWithoutBonus(now float64) {
-	if !g.traits.TonesFirst || g.bonus.state == bonusPending {
+	if !g.traits.TonesFirst || g.bonus.Open() {
 		return
 	}
 	g.juice.advanceAt = g.Timeline.End(now) + advanceRight*g.pace()

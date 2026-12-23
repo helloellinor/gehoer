@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 	"math/rand"
 
@@ -217,10 +218,10 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 // name is written on its key at once (keyName). It is not said: he did so
 // until 2026-12-07, and as the next question came the name seemed to
 // belong to that one.
-func (g *Game) onBonus(state int, now float64) {
+func (g *Game) onBonus(state run.BonusState, now float64) {
 	j := &g.juice
 	switch state {
-	case bonusWon:
+	case run.BonusWon:
 		x, y := g.starCentre()
 		g.gain(praise.StarPoints*g.combo(), x, y+40, now)
 		// the star flies from the note up to the stars, the bank
@@ -240,12 +241,12 @@ func (g *Game) onBonus(state int, now float64) {
 			g.speak("Stjerne!", voice.Style{Color: look.Star,
 				Size: 36, Down: -60})
 		}
-	case bonusSlow:
+	case run.BonusSlow:
 		x, y := g.starCentre()
 		g.gain(praise.SlowPoints*g.combo(), x, y+40, now)
 	}
 	j.advanceAt = now + advanceRight*g.pace()
-	if state == bonusWrong {
+	if state == run.BonusWrong {
 		j.advanceAt = now + advanceTone*g.pace()
 	}
 }

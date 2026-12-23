@@ -50,12 +50,12 @@ type label struct {
 // the same test as keyColor.
 func (g *Game) keyName() string {
 	b := &g.bonus
-	if !g.bonusShown() || len(b.names) == 0 {
+	if !g.bonusShown() || len(b.Names) == 0 {
 		return ""
 	}
 	// asked every frame, so the last one is kept
 	k := &g.piano.names
-	if name := g.Tr(b.names[0]); name != k.capitalOf {
+	if name := g.Tr(b.Names[0]); name != k.capitalOf {
 		k.capital, k.capitalOf = voice.Capital(name), name
 	}
 	return k.capital
@@ -64,8 +64,7 @@ func (g *Game) keyName() string {
 // bonusShown reports whether the bonus round is over and its keys show
 // the answer, green and red.
 func (g *Game) bonusShown() bool {
-	return g.answered && g.bonus.state != bonusPending &&
-		g.bonus.state != bonusNone && len(g.q.Tones) > 0
+	return g.answered && g.bonus.Ended() && len(g.q.Tones) > 0
 }
 
 // drawName is a new picture with room for all of name, white on clear, to
@@ -179,17 +178,16 @@ func (g *Game) keyNamesShown() bool {
 	if look.Touch || g.Progress.KeyNamesOff || len(g.q.Tones) == 0 {
 		return false
 	}
-	return g.traits.KeyNames && g.answered &&
-		g.bonus.state == bonusPending
+	return g.traits.KeyNames && g.answered && g.bonus.Open()
 }
 
 // typedOf is how many letters of the name have been typed, if what is
 // typed so far is how the name begins; else 0.
 func (g *Game) typedOf(name string) int {
-	if g.bonus.state != bonusPending || g.bonus.typed == "" {
+	if !g.bonus.Open() || g.bonus.Typed == "" {
 		return 0
 	}
-	t := []rune(strings.ToLower(g.bonus.typed))
+	t := []rune(strings.ToLower(g.bonus.Typed))
 	n := []rune(strings.ToLower(g.Tr(name)))
 	if len(t) > len(n) || string(n[:len(t)]) != string(t) {
 		return 0

@@ -17,22 +17,22 @@ func TestAdvanceWithoutBonus(t *testing.T) {
 	for _, c := range []struct {
 		name     string
 		kind     drill.Kind
-		bonus    int
+		bonus    run.BonusState
 		schedule []run.Event
 		want     float64 // 0: left as it was
 	}{
-		{"interval, a bonus round", drill.KindInterval, bonusPending,
+		{"interval, a bonus round", drill.KindInterval, run.BonusOpen,
 			tones, 0},
-		{"interval, no bonus round", drill.KindInterval, bonusNone,
+		{"interval, no bonus round", drill.KindInterval, run.BonusNone,
 			tones, 100.7 + advanceRight},
-		{"interval, nothing sounds", drill.KindInterval, bonusNone,
+		{"interval, nothing sounds", drill.KindInterval, run.BonusNone,
 			nil, now + advanceRight},
-		{"another kind", drill.KindScale, bonusNone, tones, 0},
+		{"another kind", drill.KindScale, run.BonusNone, tones, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := rightGame()
 			g.setKind(quiz.Asked{Kind: c.kind})
-			g.bonus.state = c.bonus
+			g.bonus.State = c.bonus
 			g.Timeline.Events = c.schedule
 			g.advanceWithoutBonus(now)
 			if got := g.juice.advanceAt; got != c.want {

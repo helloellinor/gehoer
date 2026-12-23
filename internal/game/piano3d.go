@@ -114,7 +114,7 @@ func (g *Game) pianoFrame(f *piano.Frame, r rl.Rectangle) {
 			f.Right[k.Pitch] = g.pianoRight(k.Pitch, keys)
 		}
 	}
-	f.Typed = g.bonus.typed
+	f.Typed = g.bonus.Typed
 	f.KeyNames = g.keyNamesShown()
 	f.NamesOff = g.Progress.KeyNamesOff
 	f.Letters = (*keyLetters)(g)

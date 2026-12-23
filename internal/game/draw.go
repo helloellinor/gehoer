@@ -131,7 +131,7 @@ func (g *Game) drawControls() {
 	switch {
 	case !g.answered:
 		// it cannot be pressed yet, and keeps its own name
-	case g.bonus.state == bonusPending:
+	case g.bonus.Open():
 		next.Label = "Hopp over bonus"
 	case g.mode == modeBlitz && g.blitz.Lives <= 0:
 		next.Label = "Avslutt spelet" // the next press ends the run
@@ -162,7 +162,7 @@ func (g *Game) exerciseTitle() string {
 // drawBonusFrame lights the piano in gold during the bonus round: that is
 // where the hidden tone is played.
 func (g *Game) drawBonusFrame(now float64) {
-	if g.bonus.state != bonusPending || g.juice.starWon {
+	if !g.bonus.Open() || g.juice.starWon {
 		return // once a star is won in a run, the bonus is known: no hint
 	}
 	// round what is drawn of the piano, the same gap on every side

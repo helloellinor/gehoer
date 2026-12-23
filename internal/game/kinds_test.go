@@ -24,6 +24,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/run"
 )
 
 // kindFacts is what one kind of question does.
@@ -331,10 +332,10 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	if g.answered {
 		f.After = len(g.Timeline.Events)
 	}
-	f.Bonus = g.bonus.state == bonusPending
+	f.Bonus = g.bonus.Open()
 	f.WayHome = len(g.q.Way) > 0
 	// as if the bonus round had begun, for the kinds that have none
-	g.answered, g.bonus.state = true, bonusPending
+	g.answered, g.bonus.State = true, run.BonusOpen
 	f.KeyNames = g.keyNamesShown()
 
 	r.ask(tr)
