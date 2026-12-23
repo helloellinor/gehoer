@@ -65,7 +65,7 @@ func (tb *table) exerciseOwn() {
 		tb.nums(b.name+"'s corners", b.c[:]...)
 	}
 
-	hd := g.headerNow(g.mode == modeFree)
+	hd := g.headerNow(g.q.mode == modeFree)
 	v := g.chips()
 	score, size := v.ScoreRect(hd)
 	tb.rect("stars' chip", v.StarRect(hd.Stars))

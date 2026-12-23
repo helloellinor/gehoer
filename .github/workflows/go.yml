@@ -57,9 +57,9 @@ jobs:
     - name: Test, the phone's layout
       run: go test -tags touch ./...
 
-    # The tests in internal/game and internal/kit that need a window,
-    # the golden trace among them, in both layouts, one package at a
-    # time. The runner has no screen: Xvfb is one
+    # The tests in internal/game, internal/kit and internal/material
+    # that need a window, the golden trace among them, in both layouts,
+    # one package at a time. The runner has no screen: Xvfb is one
     # that is only kept in memory, and Mesa draws on it without a
     # graphics card. There is no sound card either, and raylib gives up
     # without one, so ALSA is told that its device is "null", which
@@ -79,7 +79,7 @@ jobs:
         for tags in "" touch; do
           xvfb-run -a -s "-screen 0 1280x1024x24" \
             go test -count=1 -p 1 -v -tags "$tags" \
-              ./internal/kit ./internal/game |
+              ./internal/material ./internal/kit ./internal/game |
             tee "$RUNNER_TEMP/window"
           if grep -e '--- SKIP' "$RUNNER_TEMP/window"; then
             echo "::error::A test was skipped where none may be"
@@ -89,6 +89,8 @@ jobs:
           grep -q -e '--- PASS: TestLayoutTable ' "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestQuestions ' "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestMetalKeepsTheView ' \
+            "$RUNNER_TEMP/window"
+          grep -q -e '--- PASS: TestShaderLightsLikeMetal ' \
             "$RUNNER_TEMP/window"
         done
 

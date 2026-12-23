@@ -30,10 +30,10 @@ func (qn *question) circle() bool { return qn.traits.Board == quiz.Circle }
 
 // circleHome is the home key's place on the circle: 0 is C.
 func (qn *question) circleHome() int {
-	// from the root, as the buttons' names are (choiceLabel): the
+	// from the root, as the buttons' names are (label): the
 	// buttons are laid out before the question's tones are set
-	root := qn.q.Root
-	if len(qn.q.Tones) == 0 {
+	root := qn.Root
+	if len(qn.Tones) == 0 {
 		root = gamut.MiddleC - qn.shift()
 	}
 	return gamut.Place(gamut.NaturalMidi(root))
@@ -56,7 +56,7 @@ func (qn *question) signPlace() int {
 	if !qn.answered && !qn.signatureRead() {
 		return qn.circleHome()
 	}
-	place, _ := qn.circlePlace(qn.lesson.Choices[qn.q.Choice])
+	place, _ := qn.circlePlace(qn.shape())
 	return place
 }
 
@@ -77,7 +77,7 @@ func (g *Game) placeCircle(out []control.Button) {
 	}
 	circle := g.circleNow()
 	for i := range out {
-		place, minor := g.circlePlace(g.lesson.Choices[i])
+		place, minor := g.q.circlePlace(g.q.lesson.Choices[i])
 		r := circle.Spots[0][place]
 		if minor {
 			r = circle.Spots[1][place]
@@ -96,15 +96,15 @@ func (g *Game) drawCircleBoard() {
 	g.drawCircleGlow()
 	major, minor := g.Tongue.CircleNames()
 	var taken [2][12]bool // the places that are answers
-	for _, d := range g.lesson.Choices {
-		p, m := g.circlePlace(d)
+	for _, d := range g.q.lesson.Choices {
+		p, m := g.q.circlePlace(d)
 		if m {
 			taken[1][p] = true
 		} else {
 			taken[0][p] = true
 		}
 	}
-	circle, home := g.circleNow(), g.circleHome()
+	circle, home := g.circleNow(), g.q.circleHome()
 	for i := 0; i < 24; i++ {
 		p, ring := i%12, i/12
 		r := circle.Spots[ring][p]
@@ -140,7 +140,7 @@ func (g *Game) drawCircleBoard() {
 // the key you named and green for the right one (Sak 162).
 func (g *Game) drawCircleGlow() {
 	now := look.Seconds()
-	if len(g.compare) < 2 || now >= g.compareEnd || g.chosen < 0 {
+	if len(g.compare) < 2 || now >= g.compareEnd || g.q.chosen < 0 {
 		return
 	}
 	// the two parts: the key you named, and the right one
@@ -148,7 +148,7 @@ func (g *Game) drawCircleGlow() {
 	for k, part := range g.compare[:2] {
 		who, ink := g.q.Choice, look.Right
 		if part.Yours {
-			who, ink = g.chosen, look.Wrong
+			who, ink = g.q.chosen, look.Wrong
 		}
 		if now < part.At || now >= ends[k] || who >= len(g.buttons) {
 			continue

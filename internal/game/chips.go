@@ -16,8 +16,8 @@ func (g *Game) chips() chips.View {
 	return chips.View{
 		Kit:   &g.Kit,
 		Hole:  g.Canvas().Hole,
-		Blitz: g.mode == modeBlitz,
-		Free:  g.mode == modeFree,
+		Blitz: g.q.mode == modeBlitz,
+		Free:  g.q.mode == modeFree,
 
 		Score: j.Score,
 		Shown: int(j.shown + 0.5),
@@ -28,9 +28,9 @@ func (g *Game) chips() chips.View {
 		Stars:  g.Progress.Stars,
 		Landed: j.starLandAt,
 
-		Rights: g.blitz.LevelRights,
-		Lives:  g.blitz.Lives,
-		Lost:   g.blitz.LostAt,
+		Rights: g.q.blitz.LevelRights,
+		Lives:  g.q.blitz.Lives,
+		Lost:   g.q.blitz.LostAt,
 		Gained: j.gainAt,
 
 		Questions: g.sessionSize(),

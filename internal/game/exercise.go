@@ -2,7 +2,6 @@ package game
 
 import (
 	"gehoer/internal/control"
-	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 
@@ -96,7 +95,7 @@ func (g *Game) updateExercise() {
 	// the buttons below must still see that the piano took the finger
 	defer func() { control.OnPiano = false }()
 
-	if g.mode == modeListen {
+	if g.q.mode == modeListen {
 		g.updateListen(now)
 		return
 	}
@@ -106,13 +105,13 @@ func (g *Game) updateExercise() {
 
 	// A bonus round that started this frame waits until the next one, so the
 	// key that gave the answer is not read as the first letter of the name.
-	bonusRound := g.bonus.Open()
+	bonusRound := g.q.bonus.Open()
 	if bonusRound {
 		g.updateBonus(now)
 	}
 
 	g.pressChoiceButtons(now)
-	if !g.answered {
+	if !g.q.answered {
 		g.answerKeys()
 	}
 	g.exerciseControls(now, bonusRound)
@@ -175,12 +174,12 @@ func (g *Game) updateListen(now float64) {
 // whether it went on to the next question; the frame then stops there.
 func (g *Game) timeMovesOn(now float64) (movedOn bool) {
 	// in the game, a question left too long counts as wrong
-	if d := g.deadline(); d > 0 && now > d && !g.bonus.Open() {
+	if d := g.q.deadline(); d > 0 && now > d && !g.q.bonus.Open() {
 		g.timeOut(now)
 	}
 
 	// the bonus round ends by itself when its time is out
-	if g.bonus.Open() && now > g.bonus.Until {
+	if g.q.bonus.Open() && now > g.q.bonus.Until {
 		g.sendBonus(now)
 	}
 
@@ -188,8 +187,8 @@ func (g *Game) timeMovesOn(now float64) (movedOn bool) {
 	// in: a right one at once, a wrong one once the difference is heard.
 	// Not while he is still saying, or writing, what goes with it: the
 	// words, their text and the notes go together
-	due := g.answered && g.juice.advanceAt > 0 &&
-		now >= g.juice.advanceAt && !g.bonus.Open()
+	due := g.q.answered && g.juice.advanceAt > 0 &&
+		now >= g.juice.advanceAt && !g.q.bonus.Open()
 	if due && now >= g.stage.Written() && !g.Voice.Busy(now) &&
 		len(g.Voice.Timed) == 0 {
 		g.skipOn()
@@ -202,23 +201,23 @@ func (g *Game) timeMovesOn(now float64) (movedOn bool) {
 // answers, or, while the free exercise is being edited, turns the
 // choice on or off; a right click always turns it on or off.
 func (g *Game) pressChoiceButtons(now float64) {
-	if g.mode == modeFree && control.Pressed(g.editButton()) {
+	if g.q.mode == modeFree && control.Pressed(g.editButton()) {
 		g.editing = !g.editing
 	}
 	for i, b := range g.buttons {
 		// a button that cannot be pressed stays silent, as drawButton
-		live := g.editing || (!g.answered && now >= g.unlockAt &&
-			g.enabled[i])
+		live := g.editing || (!g.q.answered && now >= g.q.unlockAt &&
+			g.q.enabled[i])
 		if live && control.Pressed(b) {
 			if g.editing {
-				g.toggle(i)
+				g.q.toggle(i)
 			} else {
 				g.answer(i)
 			}
 		}
 		if control.RightClick() &&
 			rl.CheckCollisionPointRec(look.MousePos(), b.Rect) {
-			g.toggle(i)
+			g.q.toggle(i)
 		}
 	}
 }
@@ -228,7 +227,7 @@ func (g *Game) pressChoiceButtons(now float64) {
 // Basso (keyThwock). V before a number asks for the small interval, S goes
 // back to the large.
 func (g *Game) answerKeys() {
-	if g.traits.Sizes {
+	if g.q.traits.Sizes {
 		if keyHit(rl.KeyV) {
 			g.minorPending = !g.minorPending
 		}
@@ -240,7 +239,7 @@ func (g *Game) answerKeys() {
 		if !rl.IsKeyPressed(k.key) {
 			continue
 		}
-		choice, known := g.asks.Answer(g.round(), &g.q,
+		choice, known := g.q.answerFor(
 			quiz.Input{Key: k.char, Small: g.minorPending})
 		if !known {
 			continue
@@ -264,7 +263,7 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 	}
 	if bonusRound {
 		// Neste skips the bonus and goes on at once: one press, never two
-		if g.bonus.Open() && (enter() || control.Pressed(next)) {
+		if g.q.bonus.Open() && (enter() || control.Pressed(next)) {
 			g.sendBonus(now)
 			g.skipOn()
 		}
@@ -272,12 +271,12 @@ func (g *Game) exerciseControls(now float64, bonusRound bool) {
 	}
 	// Neste works at once, also while the comparison after a wrong answer
 	// is still playing: that stops it
-	if g.answered && (enter() || control.Pressed(next)) {
+	if g.q.answered && (enter() || control.Pressed(next)) {
 		g.skipOn()
 		return
 	}
-	if g.mode == modeFree && (keyHit(rl.KeyM) || control.Pressed(mode)) {
-		g.style = (g.style + 1) % drill.StyleCount
+	if g.q.mode == modeFree && (keyHit(rl.KeyM) || control.Pressed(mode)) {
+		g.q.nextStyle()
 		g.asked--
 		g.newQuestion()
 	}
@@ -298,22 +297,21 @@ func (qn *question) mayReplay() bool {
 // the answer it counts as a replay; after it, the sound also says what was
 // heard. It stays on this question either way.
 func (g *Game) replayQuestion() {
-	if !g.mayReplay() {
+	if !g.q.mayReplay() {
 		return
 	}
-	if !g.answered {
-		g.replays++
+	if !g.q.answered {
+		g.q.replays++
 	}
 	g.juice.advanceAt = 0 // listening again: stay on this question
 	switch {
-	case g.missed() && !g.lesson.Written():
+	case g.q.missed() && !g.q.lesson.Written():
 		g.startCompare() // the difference again, as often asked
-	case g.answered:
+	case g.q.answered:
 		// once answered, it is named as it sounds
 		g.stopPlaying()
 		g.Voice.CancelTimed()
-		g.q.Way = nil
-		g.asks.Again(g.host(), g.round(), &g.q)
+		g.q.again(g.host())
 	default:
 		g.play()
 	}

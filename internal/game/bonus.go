@@ -46,7 +46,7 @@ func (k *core) noteNames(t gamut.Tone) []string {
 
 // hiddenTone is the tone the bonus round asks for.
 func (qn *question) hiddenTone() gamut.Tone {
-	t, _ := qn.asks.Hidden(qn.round(), &qn.q)
+	t, _ := qn.hidden()
 	return t
 }
 
@@ -59,7 +59,7 @@ func (qn *question) revealed() bool {
 // ends the round as soon as they settle it. Letters that cannot lead to
 // any note name are not taken.
 func (g *Game) updateBonus(now float64) {
-	b := &g.bonus
+	b := &g.q.bonus
 	var typed []rune
 	for c := rl.GetCharPressed(); c != 0; c = rl.GetCharPressed() {
 		typed = append(typed, rune(c))
@@ -82,8 +82,8 @@ func (g *Game) updateBonus(now float64) {
 // sendBonus ends the round with what has been typed at the given time,
 // and writes it to the log.
 func (g *Game) sendBonus(now float64) {
-	b := &g.bonus
-	hidden := g.hiddenTone()
+	b := &g.q.bonus
+	hidden := g.q.hiddenTone()
 	b.End(now)
 	if b.State == run.BonusWon {
 		g.juice.starWon = true
@@ -92,8 +92,8 @@ func (g *Game) sendBonus(now float64) {
 	g.onBonus(b.State, look.Seconds())
 	g.Cards.LogBonus(drill.BonusRecord{
 		Time:   drill.Now(),
-		Shape:  g.lesson.Choices[g.q.Choice],
-		Style:  int(g.style),
+		Shape:  g.q.shape(),
+		Style:  int(g.q.style),
 		Root:   g.q.Root,
 		Tone:   b.Names[0],
 		Typed:  b.Typed,

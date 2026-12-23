@@ -19,7 +19,7 @@ func (qn *question) timeLeft(now float64) (float64, rl.Color) {
 	switch {
 	case qn.answered:
 		left = 0
-		if qn.chosen == qn.q.Choice {
+		if qn.right() {
 			left = 1
 		}
 	case now > qn.unlockAt:

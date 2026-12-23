@@ -10,16 +10,16 @@ import "gehoer/internal/look"
 // there is none. It comes on the key the very frame the key turns green:
 // the same test as keyColor.
 func (g *Game) keyName() string {
-	if !g.bonusShown() || len(g.bonus.Names) == 0 {
+	if !g.q.bonusShown() || len(g.q.bonus.Names) == 0 {
 		return ""
 	}
-	return g.piano.names.Written(g.bonus.Names[0], g.Tongue)
+	return g.piano.names.Written(g.q.bonus.Names[0], g.Tongue)
 }
 
 // bonusShown reports whether the bonus round is over and its keys show
 // the answer, green and red.
 func (qn *question) bonusShown() bool {
-	return qn.answered && qn.bonus.Ended() && len(qn.q.Tones) > 0
+	return qn.answered && qn.bonus.Ended() && len(qn.Tones) > 0
 }
 
 // keyNamesShown tells whether every key shows its name, to be typed:
@@ -33,12 +33,12 @@ func (g *Game) keyNamesShown() bool {
 	if look.Touch || g.Progress.KeyNamesOff || len(g.q.Tones) == 0 {
 		return false
 	}
-	return g.traits.KeyNames && g.answered && g.bonus.Open()
+	return g.q.traits.KeyNames && g.q.answered && g.q.bonus.Open()
 }
 
 // ghostPlays reports whether the keys go down as the tones sound, as if
 // someone played them: in the comparison, in «Lytt», and once the answer
 // is known; never while it is asked, nor while the bonus waits.
 func (g *Game) ghostPlays() bool {
-	return g.compare != nil || g.mode == modeListen || g.revealed()
+	return g.compare != nil || g.q.mode == modeListen || g.q.revealed()
 }

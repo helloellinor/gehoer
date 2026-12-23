@@ -43,7 +43,7 @@ func (g *Game) drawExerciseFrame(now float64) {
 
 // lessonTitle is the lesson's title; its program and number go on the line
 // under it.
-func (g *Game) lessonTitle() string { return g.lesson.Title }
+func (g *Game) lessonTitle() string { return g.q.lesson.Title }
 
 // titlePlace is where the title is written: from x, its middle level at
 // mid, at size. In listening «Lytt» stands before it, from bubbleX; in
@@ -67,13 +67,13 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 		// ink in line with the back button's edge, in every mode;
 		// «Lytt»'s bubble starts at the edge itself
 		x = hd.Back.Rect.X
-		if g.mode != modeListen {
+		if g.q.mode != modeListen {
 			x -= g.InkLeft(titleFont, title, layout.TitleSize)
 		}
 		room = look.ScreenWidth - look.Pad - x
 	}
 	var pr, pw float32
-	if g.mode == modeBlitz {
+	if g.q.mode == modeBlitz {
 		pr = g.CapHeight(titleFont, layout.TitleSize) / 2
 		pw = chips.PipsWidth(pr)
 	}
@@ -82,7 +82,7 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 		room = g.chipsLeft(hd) - x - 2*look.Pad
 	}
 	bubbleX := x
-	if g.mode == modeListen {
+	if g.q.mode == modeListen {
 		bw := chips.ListenWidth(&g.Kit, titleFont, layout.TitleSize)
 		x += bw
 		room -= bw
@@ -100,7 +100,7 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 // from.
 func (g *Game) titleMid() rl.Vector2 {
 	title := g.exerciseTitle()
-	p := g.titlePlace(title, g.headerNow(g.mode == modeFree))
+	p := g.titlePlace(title, g.headerNow(g.q.mode == modeFree))
 	return rl.NewVector2(p.x+g.WidthIn(g.TitleFont, title, p.size)/2, p.mid)
 }
 
@@ -108,25 +108,25 @@ func (g *Game) titleMid() rl.Vector2 {
 // at the right.
 func (g *Game) drawExerciseHead(now float64) {
 	titleFont, title := g.TitleFont, g.headTitle
-	hd := g.headerNow(g.mode == modeFree)
+	hd := g.headerNow(g.q.mode == modeFree)
 	p := g.titlePlace(title, hd)
-	if g.mode == modeListen {
+	if g.q.mode == modeListen {
 		// «Lytt» as a bubble before the title
 		chips.DrawListen(&g.Kit, p.bubbleX, hd.TitleY, titleFont,
 			layout.TitleSize)
 	}
 	// a new level swells from the middle of its line, blue for a moment
-	ls, ink := g.levelTitle(p.size, look.Ink)
+	ls, ink := g.q.levelTitle(p.size, look.Ink)
 	tw := g.WidthIn(titleFont, title, p.size)
 	g.TextIn(titleFont, title,
 		p.x-(g.WidthIn(titleFont, title, ls)-tw)/2,
 		p.mid-ls*look.TextScale()/2, ls, ink)
-	if g.mode == modeListen {
+	if g.q.mode == modeListen {
 		return
 	}
 
 	v := g.chips()
-	if g.mode == modeBlitz {
+	if g.q.mode == modeBlitz {
 		cy := hd.TitleY + p.pipR +
 			g.CapOffsetIn(titleFont, layout.TitleSize)
 		v.DrawPips(p.pipsX, cy, p.pipR)
@@ -134,12 +134,12 @@ func (g *Game) drawExerciseHead(now float64) {
 	v.DrawStars(hd.Stars, now)
 	v.DrawScore(hd, now)
 	switch {
-	case g.mode == modeBlitz:
+	case g.q.mode == modeBlitz:
 		v.DrawHearts(hd, now)
-	case g.mode == modeReview || g.lesson.Questions > 0:
+	case g.q.mode == modeReview || g.q.lesson.Questions > 0:
 		v.DrawProgress(hd)
 	}
-	if g.mode == modeFree {
+	if g.q.mode == modeFree {
 		v.DrawTally(hd)
 		g.drawEditButton()
 	}
@@ -160,10 +160,10 @@ func (g *Game) drawTimer(now float64) {
 // drawTimeBand shows the clock as the bottom edge of the answer panel.
 func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners,
 	now float64) {
-	if g.mode != modeBlitz {
+	if g.q.mode != modeBlitz {
 		return
 	}
-	left, col := g.timeLeft(now)
+	left, col := g.q.timeLeft(now)
 	track := look.Shade(look.ButtonFill, 0.92)
 	if effects.DrawBand(panel, c, 12, float32(left), track, col) {
 		return
@@ -178,13 +178,13 @@ func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners,
 func (g *Game) chipsLeft(hd layout.Header) float32 {
 	v := g.chips()
 	switch {
-	case g.mode == modeBlitz:
+	case g.q.mode == modeBlitz:
 		return v.HeartsRect(hd).X
-	case g.mode == modeReview || g.lesson.Questions > 0:
+	case g.q.mode == modeReview || g.q.lesson.Questions > 0:
 		return v.ProgressRect(hd).X
-	case g.mode == modeFree && look.Portrait():
+	case g.q.mode == modeFree && look.Portrait():
 		return v.TallyRect(hd).X
-	case g.mode == modeFree:
+	case g.q.mode == modeFree:
 		return g.editButton().Rect.X
 	}
 	score, _ := v.ScoreRect(hd)
@@ -195,7 +195,7 @@ func (g *Game) chipsLeft(hd layout.Header) float32 {
 // answer switches it on or off instead of answering, as a right click
 // does on the Mac.
 func (g *Game) editButton() control.Button {
-	if g.mode != modeFree {
+	if g.q.mode != modeFree {
 		return control.Button{}
 	}
 	hd := g.headerNow(true)

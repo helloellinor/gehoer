@@ -31,13 +31,13 @@ func (h *quizHost) Name(t gamut.Tone) string {
 // under and over it (Sak 176).
 func (h *quizHost) Roots(sh drill.Shape, span int) (first, n int) {
 	g := (*Game)(h)
-	if g.mode == modeBlitz && g.blitz.Level >= run.BlitzWideFrom {
-		return run.BlitzRoots(sh, g.shift())
+	if g.q.mode == modeBlitz && g.q.blitz.Level >= run.BlitzWideFrom {
+		return run.BlitzRoots(sh, g.q.shift())
 	}
 	if look.Touch && look.Portrait() {
 		return (g.pianoRange().Lo/12 - 1) * 7, 7
 	}
-	return gamut.MiddleC - g.shift(), span
+	return gamut.MiddleC - g.q.shift(), span
 }
 
 // HighKey is the highest tone on the piano as it is shown now.

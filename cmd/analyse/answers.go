@@ -44,7 +44,7 @@ type answer struct {
 	Time   time.Time `json:"time"`
 	Kind   int       `json:"kind"`
 	Shape  int       `json:"shape"`
-	Chosen int       `json:"chosen"` // -1: none
+	Chosen int       `json:"chosen"` // -1: none, the time ran out
 	Style  int       `json:"style"`
 	// Root is where the root stands on the staff, counted in steps: 28
 	// is middle C, 29 the D above it.

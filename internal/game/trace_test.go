@@ -272,7 +272,7 @@ func (tr *tracer) game() {
 		return func(g *Game) {
 			g.Progress.BestLevel = level + 1
 			g.startBlitz()
-			g.blitz.Level, g.asked = level, asked
+			g.q.blitz.Level, g.asked = level, asked
 			g.setBlitzLevel()
 			tr.seed()
 			g.newQuestion()
@@ -284,7 +284,7 @@ func (tr *tracer) game() {
 	tr.title("Spel, up to level 2")
 	tr.fresh()
 	atLevel(0, 0)(tr.g)
-	tr.g.blitz.LevelRights = run.RightPerLevel - 1
+	tr.g.q.blitz.LevelRights = run.RightPerLevel - 1
 	tr.out.WriteString(tr.asked())
 	tr.answer(true)
 
@@ -292,8 +292,8 @@ func (tr *tracer) game() {
 	tr.fresh()
 	atLevel(0, 0)(tr.g)
 	tr.out.WriteString(tr.asked())
-	fmt.Fprintf(&tr.out, "deadline at=%s\n", tr.at(tr.g.deadline()))
-	tr.wait(tr.g.deadline() + 0.1)
+	fmt.Fprintf(&tr.out, "deadline at=%s\n", tr.at(tr.g.q.deadline()))
+	tr.wait(tr.g.q.deadline() + 0.1)
 	tr.answered("nothing in time", func(g *Game) {
 		g.timeMovesOn(tr.now)
 	})
@@ -308,7 +308,7 @@ func (tr *tracer) weeklyTest() {
 	}
 	tr.seed()
 	tr.g.startReview()
-	n := len(tr.g.weeklyTest.Shapes)
+	n := len(tr.g.q.weeklyTest.Shapes)
 	for i := range n {
 		tr.title(fmt.Sprintf("Vekeprøve, question %d of %d", i+1, n))
 		tr.out.WriteString(tr.asked())
@@ -378,7 +378,8 @@ func (tr *tracer) fresh() {
 	g.Cards = drill.LoadCards()
 	g.readAnswers()
 	// as when the game is just opened: no question yet, no buttons
-	g.q, g.buttons, g.buttonsCacheKey = quiz.Question{}, nil, buttonsKey{}
+	g.q.Question = quiz.Question{}
+	g.buttons, g.buttonsCacheKey = nil, buttonsKey{}
 	tr.seed()
 }
 
@@ -405,10 +406,10 @@ func (tr *tracer) asked() string {
 	tr.zero = tr.now
 	var b strings.Builder
 	clef := "G"
-	if g.bass() {
+	if g.q.bass() {
 		clef = "F"
 	}
-	style := [...]string{"up", "down", "together"}[g.style]
+	style := [...]string{"up", "down", "together"}[g.q.style]
 	fmt.Fprintf(&b, "asked clef=%s style=%s inversion=%d answer=%q\n",
 		clef, style, g.q.Inversion, g.buttons[g.q.Choice].Label)
 	for _, t := range g.q.Tones {
@@ -429,16 +430,16 @@ func (tr *tracer) asked() string {
 	}
 	// an answer just before the time must be refused
 	early := "none, open at once"
-	if g.unlockAt > tr.now {
-		tr.now = g.unlockAt - 0.001
+	if g.q.unlockAt > tr.now {
+		tr.now = g.q.unlockAt - 0.001
 		g.answer(g.q.Choice)
 		early = "refused"
-		if g.answered {
+		if g.q.answered {
 			early = "TAKEN"
 		}
 		tr.now = tr.zero
 	}
-	fmt.Fprintf(&b, "unlock at=%s early=%q\n", tr.at(g.unlockAt), early)
+	fmt.Fprintf(&b, "unlock at=%s early=%q\n", tr.at(g.q.unlockAt), early)
 	b.WriteString(tr.sounds())
 	return b.String()
 }
@@ -456,7 +457,7 @@ func (tr *tracer) think(right bool) (choice int) {
 	if right {
 		return g.q.Choice
 	}
-	return (g.q.Choice + 1) % len(g.lesson.Choices)
+	return (g.q.Choice + 1) % len(g.q.lesson.Choices)
 }
 
 // wait lets the clock run from the question until the time given, and
@@ -494,9 +495,9 @@ func (tr *tracer) answered(how string, do func(g *Game)) {
 	tr.zero = tr.now
 	do(g)
 	fmt.Fprintf(&tr.out, "\nanswered %s\n", how)
-	if g.bonus.Open() {
+	if g.q.bonus.Open() {
 		fmt.Fprintf(&tr.out, "bonus names=%q until=%s\n",
-			g.bonus.Names, tr.at(g.bonus.Until))
+			g.q.bonus.Names, tr.at(g.q.bonus.Until))
 	}
 	next := "when asked for"
 	if g.juice.advanceAt > 0 {
@@ -615,6 +616,9 @@ func (tr *tracer) record() string {
 	saved := strings.Replace(string(last), own,
 		`"device":"(this build's)"`, 1)
 	name := func(shape int) string {
+		if shape == drill.NoAnswer {
+			return "nothing"
+		}
 		if drill.Kind(r.Kind) == drill.KindDegree {
 			// its own name is the note's in C, whatever the key
 			return fmt.Sprintf("degree %d", shape+1)

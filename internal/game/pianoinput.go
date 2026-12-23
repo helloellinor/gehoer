@@ -20,21 +20,20 @@ func (g *Game) pianoTap(p int, now float64) {
 	if g.piano.strike(p) {
 		g.playKey(p)
 	}
-	if g.traits.PianoAnswers && len(g.q.Tones) > 0 && !g.answered &&
-		g.mode != modeListen {
-		c, _ := g.asks.Answer(g.round(), &g.q,
-			quiz.Input{Midi: g.pianoRange().Lo + p})
+	if g.q.traits.PianoAnswers && len(g.q.Tones) > 0 &&
+		!g.q.answered && g.q.mode != modeListen {
+		c, _ := g.q.answerFor(quiz.Input{Midi: g.pianoRange().Lo + p})
 		g.answer(c)
 		return
 	}
-	if len(g.q.Tones) == 0 || !g.answered || !g.bonus.Open() {
+	if len(g.q.Tones) == 0 || !g.q.answered || !g.q.bonus.Open() {
 		return
 	}
 	name, keys := g.Tongue.PitchName(p%12), g.pianoRange()
-	if g.pianoRight(p, keys) {
-		name = g.bonus.Names[0]
+	if g.q.pianoRight(p, keys) {
+		name = g.q.bonus.Names[0]
 	}
-	g.bonus.play(p, keys.Lo+p, name)
+	g.q.bonus.play(p, keys.Lo+p, name)
 	g.sendBonus(now)
 }
 

@@ -42,7 +42,7 @@ const (
 )
 
 // Game is the whole application. It is put together from parts, each
-// embedded, so g.answered and g.Progress are reached as before:
+// embedded, so g.streak and g.Progress are reached as before:
 //
 //   - core is what every screen shares, home and settings and the
 //     rest (core.go). Its state is commons.State, which the pages in
@@ -81,8 +81,11 @@ type Game struct {
 	// the loading picture, until it has faded from over the game
 	intro *splash.Screen
 
+	// q is the question: what runs, what is asked now, and the answer
+	// (question.go)
+	q question
+
 	layouts   // where the parts of the exercises stand
-	question  // what runs, what is asked now, and the answer (question.go)
 	answerPad // the answer buttons and the keys typed into them
 	playing   // the comparison played, and what is lit with it
 	tally     // the run's count: asked, right, streak
@@ -298,7 +301,7 @@ func (g *Game) sounding() bool {
 }
 
 // ticking tells whether a clock runs on the question, Spel's.
-func (g *Game) ticking() bool { return g.deadline() > look.Seconds() }
+func (g *Game) ticking() bool { return g.q.deadline() > look.Seconds() }
 
 // needsFrames tells whether the Mac's window must draw every frame though
 // nothing is pressed (loop.go). Resting, it looks only every lookEvery:
