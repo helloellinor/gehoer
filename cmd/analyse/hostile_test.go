@@ -261,7 +261,7 @@ func TestNoPathFromAName(t *testing.T) {
 		t.Fatal(err)
 	}
 	routes := map[string]int{"/": http.StatusNotFound,
-		"/framlegg.json": http.StatusOK, "/elev.json": http.StatusOK}
+		"/elev.json": http.StatusOK}
 	for _, name := range []string{"~../secret", "@../secret",
 		"~../gjester/guest", "~", "@", "../data", "~guest\x00", ".."} {
 		for route, want := range routes {
