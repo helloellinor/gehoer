@@ -323,6 +323,14 @@ func (p *LessonList) questionGlyphK(size float32) float32 {
 	return p.CapHeight(p.TextFont, size) * 1.2 / 19
 }
 
+// Preview passes program's first lesson and fails its second, so the list
+// shows both marks, for screenshots. Nothing is saved.
+func (p *LessonList) Preview(program int) {
+	id := p.Programs[program].ID
+	p.Progress.Best[drill.LessonKey(id, 0)] = 90
+	p.Progress.Best[drill.LessonKey(id, 1)] = 60
+}
+
 // DrawCardStack draws the glyph for questions: two cards, one behind
 // the other, the front one's top left corner at (x, y), each cw by ch;
 // k scales the step between them and their corners. The exercise's

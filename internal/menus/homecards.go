@@ -488,3 +488,18 @@ func (p *Home) cardText(i int) (about, status string) {
 // the line itself is drawn as the medals with their counts
 // (DrawMedalRow).
 func collectionStatus() string { return "0" }
+
+// Preview gives the player a rank, a record in Spel, a streak, a day's
+// goal under way and cards that are due, so every home card has something
+// to tell, for screenshots.
+func (p *Home) Preview() {
+	pr := p.Progress
+	pr.Scores["spel"], pr.XP = 1240, 1700
+	pr.StreakDays, pr.StreakLast = 6, drill.Today()
+	pr.GoalDay, pr.GoalDone = drill.Today(), 13
+	for _, shape := range []int{drill.Perf5, drill.Octave, drill.Maj3,
+		drill.Perf4, drill.Min3} {
+		p.Cards.Introduce(drill.Card{Kind: drill.KindInterval,
+			Shape: shape})
+	}
+}

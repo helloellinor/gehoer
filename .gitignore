@@ -4,6 +4,9 @@ build/
 .env
 /gehoer
 CLAUDE.md
+# a submodule once: git leaves its folder behind in an older checkout,
+# where it may be deleted
+/external/smufl/
 # licensed, as the game's below: Gehørsanalyse's page falls back to
 # Ubuntu without them
 cmd/analyse/hus/UnionGothic-Vid.ttf
