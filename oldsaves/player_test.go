@@ -415,7 +415,7 @@ func (p *player) play() {
 		{"2026-12-07", func() {
 			p.lesson("bass", 1)
 			p.lesson(rhythms[0], 2)
-			p.rhythmTempo(rhythms[1], 72)
+			p.rhythmTempo(rhythms[1], 58)
 			p.lesson("tonekjonn-treklang", 0)
 			p.bassMedal()
 		}},

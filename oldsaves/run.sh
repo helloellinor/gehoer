@@ -57,7 +57,7 @@ play() {
 
 play 963923e-phone a touch UTC nb "remind buzz" ""
 play 963923e-mac a "" Europe/Oslo en "keyNames compare" ""
-play 2cc50c7-phone b touch UTC nn "" yes
+play 2cc50c7-phone b touch UTC nn "voice" yes
 play 2cc50c7-mac b "" America/New_York "" "" ""
 play main-phone main touch America/New_York nb "remind" yes
 
@@ -108,11 +108,14 @@ go_on() {
 echo "== packed, five more in 2cc50c7, and back in main"
 cp -r "$out/main-packed" "$out/back"
 go_on b touch UTC back "2026-12-09 17:00" 5 back-old.jsonl
+cp "$out/back/svar.jsonl" "$out/back-packed.jsonl"
+(cd main && SAVES=$out/back go test -count=1 -vet=off -v \
+	-run TestOpenedInABrowser ./internal/files)
 show main touch America/New_York back "2026-12-09 13:00" back.jsonl
 jq -c '{Answers,Wrong,Cards,Stars,XP,StreakDays,GoalDone}' \
 	"$out/packed-in-old.jsonl" "$out/main-in-old.jsonl" "$out/back.jsonl"
 cmp <(head -c "$(stat -c %s "$out/main-packed/svar.jsonl")" \
-	"$out/back/svar.jsonl") "$out/main-packed/svar.jsonl" &&
+	"$out/back-packed.jsonl") "$out/main-packed/svar.jsonl" &&
 	echo "the packed log is whole, with the new lines after it"
 
 ny=America/New_York
