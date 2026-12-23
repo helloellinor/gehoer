@@ -124,20 +124,6 @@ func (g *Game) queueCadence(t int, minor bool, at float64) {
 	}
 }
 
-// letterKeys are the keys of the note letters c, d, e, f, g, a, h.
-var letterKeys = []int32{rl.KeyC, rl.KeyD, rl.KeyE, rl.KeyF, rl.KeyG, rl.KeyA, rl.KeyH}
-
-// answerLetter answers the degree whose note has letter l (0 = c ... 6 = h)
-// in the question's key, if the lesson has it.
-func (g *Game) answerLetter(l int) {
-	for i := range g.lesson.Choices {
-		if g.shapeTones(i)[1].Diatonic%7 == l {
-			g.answer(i)
-			return
-		}
-	}
-}
-
 // heldOver is how long a key of the cadence stays down: past the next
 // chord when that one has a tone on the same key, so the ghost holds it
 // over (light ties it) and it does not come up for a moment between.
@@ -242,18 +228,6 @@ func (g *Game) compareDegree() {
 	g.compare = []segment{{t1, "du svara: " + name(yours)},
 		{t2, "rett: " + name(g.q.Tones[1])}}
 	g.compareEnd = end
-}
-
-// degreeKey is the answer a piano key gives: the choice whose note has the
-// key's name, or -1.
-func (g *Game) degreeKey(p int) int {
-	pc := (g.pianoRange().Lo + p) % 12
-	for i := range g.lesson.Choices {
-		if t := g.shapeTones(i)[1]; t.Midi%12 == pc {
-			return i
-		}
-	}
-	return -1
 }
 
 // PreviewDegree opens the last degree lesson (the key moving), asked and

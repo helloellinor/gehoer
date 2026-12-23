@@ -11,7 +11,7 @@ import (
 // before they were gathered here.
 func TestTraits(t *testing.T) {
 	interval := Traits{ToneGap: 0.55, RootSpan: 7, NoteGap: 130,
-		WordTone: true, KeyNames: true}
+		WordTone: true, Sizes: true, KeyNames: true}
 	silentInterval := interval
 	silentInterval.Silent = true
 	chord := Traits{ToneGap: 0.36, RootSpan: 6, NoteGap: 92,
@@ -19,10 +19,11 @@ func TestTraits(t *testing.T) {
 	scale := Traits{ToneGap: 0.3, RootSpan: 5, NoteGap: 64,
 		KeyNames: true}
 	degree := Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
-		NoteNames: true, LowBass: true, WayHome: true}
+		NoteNames: true, PianoAnswers: true, LowBass: true,
+		WayHome: true}
 	heard := Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: 130,
-		NoteNames: true, LowBass: true, Signature: true,
-		Board: Circle}
+		NoteNames: true, PianoAnswers: true, LowBass: true,
+		Signature: true, Board: Circle}
 	signature := heard
 	signature.SignatureRead = true
 

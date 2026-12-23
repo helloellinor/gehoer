@@ -12,6 +12,7 @@ import (
 type Round struct {
 	// Choices are what may be answered: places in drill.Shapes[kind]
 	Choices []int
+	Enabled []bool // which of them have a button that can be pressed
 	Style   drill.Style
 	Bass    bool // written in the bass clef, and as much lower
 }

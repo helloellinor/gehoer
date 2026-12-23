@@ -199,15 +199,6 @@ func (g *Game) record() {
 // To go back, set it to false.
 const practiceGrades = true
 
-// answerShape answers with a shape index, if that shape is among the choices.
-func (g *Game) answerShape(shapeIndex int) {
-	for i, s := range g.lesson.Choices {
-		if s == shapeIndex {
-			g.answer(i)
-		}
-	}
-}
-
 func (g *Game) toggle(choice int) {
 	if g.mode != modeFree {
 		return

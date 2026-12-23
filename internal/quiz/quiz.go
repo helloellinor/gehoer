@@ -30,6 +30,9 @@ type Kind interface {
 	// Label is what answer button i says, and the key it is pressed
 	// with, "" for none. Before the first question q is empty.
 	Label(h Host, r Round, q *Question, i int) (text, key string)
+	// Answer is the choice a key stands for, or -1 for one the lesson
+	// has not. known tells whether the key means anything to the kind.
+	Answer(r Round, q *Question, in Input) (choice int, known bool)
 }
 
 // Host is what a kind may ask of the game round it.
@@ -57,6 +60,12 @@ type Traits struct {
 	// NoteNames: the answers are named by notes, and a name keeps the
 	// letter it has: «d» is D minor, and «D» D major.
 	NoteNames bool
+	// Sizes: a number names two answers, a small and a large, and V
+	// before it asks for the small.
+	Sizes bool
+	// PianoAnswers: a key of the piano is an answer, and shows whether it
+	// was right.
+	PianoAnswers bool
 	// KeyNames: the piano's keys show their names while the bonus round
 	// asks for one.
 	KeyNames bool
@@ -110,7 +119,7 @@ const PairGap = 130
 // drill.Kind.
 var shapes = [...]Traits{
 	drill.KindInterval: {ToneGap: 0.55, RootSpan: 7, NoteGap: PairGap,
-		WordTone: true, KeyNames: true},
+		WordTone: true, Sizes: true, KeyNames: true},
 	drill.KindChord: {ToneGap: 0.36, RootSpan: 6, NoteGap: 92,
 		KeyNames: true},
 	drill.KindScale: {ToneGap: 0.3, RootSpan: 5, NoteGap: 64,
@@ -135,8 +144,8 @@ type degree struct{}
 
 func (*degree) Traits() Traits {
 	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
-		NoteNames: true, LowBass: true, WayHome: true}
-
+		NoteNames: true, PianoAnswers: true, LowBass: true,
+		WayHome: true}
 }
 
 // circle is kvintsirkelen: a cadence sets the home key, then one in a
@@ -150,8 +159,8 @@ type circle struct {
 
 func (c *circle) Traits() Traits {
 	return Traits{ToneGap: 0.55, RootSpan: 1, NoteGap: PairGap,
-		NoteNames: true, LowBass: true, Signature: true,
-		SignatureRead: c.signatureRead, Board: Circle}
+		NoteNames: true, PianoAnswers: true, LowBass: true,
+		Signature: true, SignatureRead: c.signatureRead, Board: Circle}
 }
 
 // Set has room for one kind of each sort. The game owns one, and For

@@ -79,8 +79,8 @@ func (g *Game) shapeTones(c int) []gamut.Tone {
 // round is what the questions are asked with now, for the kinds
 // (internal/quiz).
 func (g *Game) round() quiz.Round {
-	return quiz.Round{Choices: g.lesson.Choices, Style: g.style,
-		Bass: g.bass()}
+	return quiz.Round{Choices: g.lesson.Choices, Enabled: g.enabled,
+		Style: g.style, Bass: g.bass()}
 }
 
 // ask builds and plays a question for the given choice on a random natural root.

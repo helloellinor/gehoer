@@ -15,6 +15,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 )
 
 // kindPinsMade is what TestMain found wrong.
@@ -51,12 +52,15 @@ func (c *checker) begin(name, program string, n int) {
 	c.g.startLesson(c.tr.program(program), n)
 }
 
-// chosen is the answer a key gives to the question that stands: its
-// number among the buttons, or - when there is none.
-func (c *checker) chosen(press func()) string {
+// typed is the answer a key gives to the question that stands, small when
+// V was pressed before it: its number among the buttons, or - when there
+// is none.
+func (c *checker) typed(key rune, small bool) string {
 	g := c.g
 	g.answered, g.chosen, g.unlockAt = false, -1, 0
-	press()
+	choice, _ := g.asks.Answer(g.round(), &g.q,
+		quiz.Input{Key: key, Small: small})
+	g.answer(choice)
 	if g.chosen < 0 {
 		return "-"
 	}
@@ -78,14 +82,11 @@ func (c *checker) intervalKeys() {
 	} {
 		c.begin(l.name, "intervall", l.lesson)
 		var got []string
-		for _, d := range digitKeys {
-			small := c.chosen(func() { c.g.answerShape(d.minor) })
-			large := c.chosen(func() { c.g.answerShape(d.major) })
-			got = append(got, small+"/"+large)
+		for _, d := range "2345678" {
+			got = append(got, c.typed(d, true)+"/"+
+				c.typed(d, false))
 		}
-		got = append(got, "T"+c.chosen(func() {
-			c.g.answerShape(drill.Tritone)
-		}))
+		got = append(got, "T"+c.typed('t', false))
 		if now := strings.Join(got, " "); now != l.want {
 			c.wrongf("answers %s, want %s", now, l.want)
 		}
@@ -114,12 +115,10 @@ func (c *checker) degreeKeys() {
 		}
 		var numbers, letters []string
 		for i := range 7 {
-			numbers = append(numbers, c.chosen(func() {
-				c.g.answerShape(i)
-			}))
-			letters = append(letters, c.chosen(func() {
-				c.g.answerLetter(i)
-			}))
+			numbers = append(numbers,
+				c.typed(rune("1234567"[i]), false))
+			letters = append(letters,
+				c.typed(rune("cdefgah"[i]), false))
 		}
 		if now := strings.Join(numbers, " "); now != l.numbers {
 			c.wrongf("numbers %s, want %s", now, l.numbers)
