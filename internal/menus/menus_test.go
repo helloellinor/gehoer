@@ -1,12 +1,14 @@
 package menus
 
 import (
+	"math"
 	"slices"
 	"testing"
 
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 
@@ -115,6 +117,58 @@ func TestStatusShownWholeOrNotAtAll(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The room set aside for a card's description is for the lines it is drawn
+// in. They are broken in the language shown, where a text is seldom as
+// long as the one in the code: reckoned from that one, the line under the
+// description stood too high or too low.
+func TestRoomForTheLinesDrawn(t *testing.T) {
+	was := kit.MeasureText
+	defer func() { kit.MeasureText = was; kit.ForgetLines() }()
+	p := homeOf(-1)
+	p.TitleFont = rl.Font{BaseSize: 10, CharsCount: 1,
+		Recs: &rl.Rectangle{}, Chars: &rl.GlyphInfo{OffsetY: 2}}
+	// every letter as wide as the next, in the language shown, as
+	// Kit.TextWidth measures
+	kit.MeasureText = func(s string, _ float32) float32 {
+		return 10 * float32(len([]rune(p.Tr(s))))
+	}
+	for _, p.Tongue = range localization.Languages {
+		kit.ForgetLines()
+		wrong := 0
+		for _, group := range p.Groups {
+			for width := float32(200); width <= 600; width += 10 {
+				if !roomIsRight(p, group.About, width) {
+					wrong++
+				}
+			}
+		}
+		if wrong > 0 {
+			t.Errorf("%s: wrong room for a description %d times",
+				p.Tongue.Name, wrong)
+		}
+	}
+}
+
+// roomIsRight reports whether a card whose words are width wide has room
+// for about in as many lines as it is drawn in, both where its height is
+// reckoned and where the line under it is placed.
+func roomIsRight(p *Home, about string, width float32) bool {
+	const card, margin = 1, 28
+	s := lowCards(200)
+	s.cards[card].Rect.Width = width + 2*margin
+	s.sharedInset = margin
+	s.abouts[card], s.statuses[card] = about, ""
+	s.showAbout[card] = true
+
+	lines := len(kit.WrapLines(p.Tr(about), s.textSize, width))
+	want := cardGap + float32(lines)*s.textSize*1.3*look.TextScale()
+	height := p.contentHeight(s, card, true) -
+		p.contentHeight(s, card, false)
+	placed := p.statusTop(s, card) - p.underTitle(s) - cardGap
+	return math.Abs(float64(height-want)) < 0.01 &&
+		math.Abs(float64(placed-want)) < 0.01
 }
 
 // medals is a record of medals where every shape has the same one.

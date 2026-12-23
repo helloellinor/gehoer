@@ -30,7 +30,8 @@ type homeKey struct {
 	cardLen       int
 	dueCount      int // the cards due now
 	// dueBucket changes every five seconds while no card is due, as
-	// the review card then says how long it is to the next.
+	// the review card then says how long it is to the next; and else
+	// once a minute, as the weekly test may have fallen due.
 	dueBucket int64
 }
 
@@ -102,7 +103,7 @@ func (p *Home) layoutKey() homeKey {
 	due := p.Cards.DueCount(now)
 	bucket := now.Unix() / 5
 	if due > 0 {
-		bucket = 0
+		bucket = now.Unix() / 60
 	}
 	return homeKey{
 		w:             look.ScreenWidth,
@@ -236,7 +237,7 @@ func (p *Home) fitStatuses(s *homeSnapshot) {
 			s.showStatus[i] = true
 			continue
 		default:
-			more := lineCount(p.Tr(s.statuses[i]), s.textSize,
+			more := p.lineCount(s.statuses[i], s.textSize,
 				width) - 1
 			bottom = p.statusTop(s, i) + line +
 				float32(more)*line*1.3
@@ -258,7 +259,7 @@ func (p *Home) underTitle(s *homeSnapshot) float32 {
 func (p *Home) statusTop(s *homeSnapshot, i int) float32 {
 	y := p.underTitle(s) + cardGap
 	if about := s.abouts[i]; about != "" && s.showAbout[i] {
-		n := lineCount(about, s.textSize,
+		n := p.lineCount(about, s.textSize,
 			s.cards[i].Rect.Width-2*s.sharedInset)
 		y += float32(n)*s.textSize*1.3*look.TextScale() + cardGap
 	}
@@ -353,7 +354,7 @@ func (p *Home) cardContentHText(i int, b control.Button,
 	}
 	h := titleSize * ts
 	if about != "" {
-		h += cardGap + float32(lineCount(about, size,
+		h += cardGap + float32(p.lineCount(about, size,
 			b.Rect.Width-2*28))*size*1.3*ts
 	}
 	if kind, _ := p.Kind(i); kind == HomeCollection {
@@ -362,8 +363,8 @@ func (p *Home) cardContentHText(i int, b control.Button,
 	}
 	if status != "" {
 		// one line, or more where a narrow card breaks it
-		h += cardGap + size*ts + float32(lineCount(status, size,
-			b.Rect.Width-2*28)-1)*size*1.3*ts
+		more := p.lineCount(status, size, b.Rect.Width-2*28) - 1
+		h += cardGap + size*ts + float32(more)*size*1.3*ts
 	}
 	return h
 }
