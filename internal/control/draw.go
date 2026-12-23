@@ -62,9 +62,9 @@ func Pressable(w Writer, b Button, m Mood) {
 	case Indicative:
 		fill, ink = look.Star, look.OnStar
 	case Right:
-		fill, ink = look.Right, look.White
+		fill, ink = look.Right, look.OnRight
 	case Wrong:
-		fill, ink = look.Wrong, look.White
+		fill, ink = look.Wrong, look.OnWrong
 	case Disabled:
 		fill, ink, active = look.OffFill, look.Faint, false
 	}
@@ -101,16 +101,25 @@ func Draw(w Writer, b Button, fill, ink rl.Color, active bool) {
 	if b.OnPanel && fill == look.ButtonFill {
 		fill = look.KeyFill
 	}
-	over := active && Hovered(b)
-	if over && (fill == look.ButtonFill || fill == look.KeyFill) {
-		fill = look.HoverFill
-	} else if over {
-		// a coloured one lighter, in its own colour (Sak 164)
-		fill = look.Mix(fill, rl.White, 0.2)
-	}
 	c := b.Corners
 	if c == (look.Corners{}) {
 		c = material.RoundCorners(b.Rect, 0.25)
+	}
+	over := active && Hovered(b)
+	onLogo, logo := look.OnLogo(fill)
+	switch {
+	case logo:
+		// the logo's colour stays as it is, whatever the page asks for
+		// on it, and under the pointer it gets a rim
+		ink = onLogo
+		if over {
+			DrawRim(b.Rect, c)
+		}
+	case over && (fill == look.ButtonFill || fill == look.KeyFill):
+		fill = look.HoverFill
+	case over:
+		// a coloured one lighter, in its own colour (Sak 164)
+		fill = look.Mix(fill, rl.White, 0.2)
 	}
 	flat := fill == look.ButtonFill && !b.OnPanel && look.Touch
 	if fill == look.OffFill || flat {
@@ -130,7 +139,18 @@ func Draw(w Writer, b Button, fill, ink rl.Color, active bool) {
 	r, size := b.Rect, labelSize(w, b)
 	top := r.Y + (r.Height-size*look.TextScale())/2
 	w.Label(b.Label, r.X+r.Width/2, top, size, ink)
-	drawKey(w, b, ink)
+	drawKey(w, b, ink, logo)
+}
+
+// DrawRim draws the rim round a thing in one of the logo's colours while
+// it is pointed at. It is drawn before the thing, which covers its middle.
+func DrawRim(r rl.Rectangle, c look.Corners) {
+	const rim = 2
+	r = rl.NewRectangle(r.X-rim, r.Y-rim, r.Width+2*rim, r.Height+2*rim)
+	for i := range c {
+		c[i] += rim
+	}
+	look.DrawShape(r, c, look.Ink)
 }
 
 // labelSize is the size of b's label: b's own or the usual one, and
@@ -154,8 +174,9 @@ func labelSize(w Writer, b Button) float32 {
 
 // drawKey draws the key that presses b in its upper left corner, where
 // there is a keyboard: muted, or on a coloured button the label's own
-// ink, a little fainter.
-func drawKey(w Writer, b Button, ink rl.Color) {
+// ink, a little fainter; on one of the logo's colours (logo) as clear as
+// the label, for it can have no more contrast than that.
+func drawKey(w Writer, b Button, ink rl.Color, logo bool) {
 	if b.Key == "" || look.Touch {
 		return
 	}
@@ -164,6 +185,9 @@ func drawKey(w Writer, b Button, ink rl.Color) {
 		ink == look.OnStar {
 		keyInk = ink
 		keyInk.A = 190
+	}
+	if logo {
+		keyInk = ink
 	}
 	r := b.Rect
 	switch b.Key {

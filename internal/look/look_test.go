@@ -262,13 +262,52 @@ func TestMutedText(t *testing.T) {
 	}
 }
 
-// «På» in the settings is read as easily, 7 to 1. The green is the same in
-// both themes, and is drawn a little darker than it is: 164 comes out as
-// 161 on the screen (measured in a picture of cmd/preview, 2026-12-23).
-func TestSwitchOn(t *testing.T) {
-	ground := Shade(SwitchOn, 161.0/164)
-	if c := contrast(OnStar, ground); c < 7 {
-		t.Errorf("text on a setting that is on is %.2f to 1, want 7", c)
+// The colours are the logo's; contrast is met with the text's colour. The
+// values are those of the Granum logo's file, in both themes, and the text
+// on each is black or white, whichever is read best. Black on green and
+// white on red cannot reach 7 to 1: there the logo's colour wins, and what
+// the pair does reach is held.
+func TestOnLogo(t *testing.T) {
+	defer SetTheme(false)
+	black := rl.NewColor(0x03, 0x03, 0x03, 255)
+	for _, dark := range []bool{false, true} {
+		SetTheme(dark)
+		for _, c := range []struct {
+			name       string
+			is, logo   rl.Color
+			ink, other rl.Color
+			reach      float64
+		}{
+			{"green", Right, rl.NewColor(0x5A, 0xA4, 0x3C, 255),
+				black, rl.White, 6.6},
+			{"red", Wrong, rl.NewColor(0xD9, 0x30, 0x38, 255),
+				rl.White, black, 4.6},
+			{"gold", Star, rl.NewColor(0xF6, 0xB2, 0x21, 255),
+				black, rl.White, 7},
+			{"blue", Blue, rl.NewColor(0x28, 0x4D, 0xB2, 255),
+				rl.White, black, 7},
+		} {
+			if c.is != c.logo {
+				t.Errorf("dark %v: %s is %v, the logo's is %v",
+					dark, c.name, c.is, c.logo)
+			}
+			ink, ok := OnLogo(c.is)
+			if !ok || ink != c.ink {
+				t.Errorf("dark %v: text on %s is %v, want %v",
+					dark, c.name, ink, c.ink)
+			}
+			best := contrast(c.ink, c.logo)
+			t.Logf("%s: %.2f, the other %.2f", c.name, best,
+				contrast(c.other, c.logo))
+			if best < c.reach {
+				t.Errorf("text on %s is %.2f to 1, want %.1f",
+					c.name, best, c.reach)
+			}
+			if contrast(c.other, c.logo) > best {
+				t.Errorf("on %s the other is read better",
+					c.name)
+			}
+		}
 	}
 }
 

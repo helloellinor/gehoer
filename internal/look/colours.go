@@ -13,12 +13,30 @@ var InkFill rl.Color
 // glow. Text has Muted, which must be read (TestMutedText).
 var SoftInk rl.Color
 
-// OnStar is text on yellow, and on SwitchOn: black in either theme.
-var OnStar = rl.NewColor(3, 3, 3, 255)
+// The text on the Granum logo's colours, the same in either theme: the
+// logo's black or pure white, whichever is read best (TestOnLogo).
+var (
+	OnRight = rl.NewColor(3, 3, 3, 255)
+	OnWrong = rl.White
+	OnStar  = rl.NewColor(3, 3, 3, 255)
+	OnBlue  = rl.White
+)
 
-// SwitchOn is the green of a setting that is on: Right, 5 per cent
-// lighter, so black text on it can be read (TestSwitchOn).
-var SwitchOn = rl.NewColor(95, 172, 63, 255)
+// OnLogo is the colour of the text on fill, if fill is one of the logo's
+// four colours.
+func OnLogo(fill rl.Color) (ink rl.Color, ok bool) {
+	switch fill {
+	case Right:
+		return OnRight, true
+	case Wrong:
+		return OnWrong, true
+	case Star:
+		return OnStar, true
+	case Blue:
+		return OnBlue, true
+	}
+	return rl.Color{}, false
+}
 
 var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 
@@ -31,6 +49,9 @@ var StaffInk rl.Color
 // Wood is the piano's case.
 var Wood rl.Color
 
+// The four are the Granum logo's, exactly, and are drawn as they are: not
+// shaded, not mixed. Where text on one is hard to read, the text's colour
+// is changed (OnLogo).
 var (
 	Right = rl.NewColor(0x5A, 0xA4, 0x3C, 255)
 	Wrong = rl.NewColor(0xD9, 0x30, 0x38, 255)

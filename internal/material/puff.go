@@ -70,14 +70,7 @@ func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 	if bl.shade { // pressed in: the panel's shade falls round it
 		glow, strength = rl.Black, 0.45
 	}
-	if bl.dark > 0 {
-		fill = look.Mix(fill, rl.Black, bl.dark)
-	} else if bl.dark < 0 {
-		fill = look.Mix(fill, rl.White, -bl.dark)
-	}
-	if bl.blue > 0 {
-		fill = look.Mix(fill, rl.NewColor(40, 80, 190, 255), bl.blue)
-	}
+	fill = faceColour(fill, bl)
 	// flat, in its own colour: its shape's light and shade are laid
 	// over it (button.go), where its two lips were drawn before
 	col := puffColours{fill, fill, fill}
@@ -90,6 +83,34 @@ func DrawPuffy(r rl.Rectangle, c look.Corners, fill rl.Color, pressed bool) {
 		look.DrawShape(r, c, fill)
 	}
 	drawButtonShade(r, c, shadeKind)
+}
+
+// faceColour is what a button's face is drawn in, under its shape's light
+// and shade: a little darker than its fill, by how it looks now. One of
+// the logo's colours is never changed: it is seen as it is.
+func faceColour(fill rl.Color, bl buttonLook) rl.Color {
+	if _, ok := look.OnLogo(fill); ok {
+		return underShade(fill)
+	}
+	if bl.dark > 0 {
+		fill = look.Mix(fill, rl.Black, bl.dark)
+	} else if bl.dark < 0 {
+		fill = look.Mix(fill, rl.White, -bl.dark)
+	}
+	if bl.blue > 0 {
+		fill = look.Mix(fill, rl.NewColor(40, 80, 190, 255), bl.blue)
+	}
+	return fill
+}
+
+// underShade is the colour to draw for c to be seen on a button's flat
+// top, where the shape's shade is black, flatShade strong (TestLogoFace).
+func underShade(c rl.Color) rl.Color {
+	const flatShade = 4.0 / 255
+	ch := func(v uint8) uint8 {
+		return uint8(min(255, float32(v)/(1-flatShade)+0.5))
+	}
+	return rl.NewColor(ch(c.R), ch(c.G), ch(c.B), c.A)
 }
 
 // puffLayers are the sticker's three shapes, bottom up: its dark lip, the
@@ -140,6 +161,9 @@ func DrawCutout(r rl.Rectangle, c look.Corners, fill rl.Color) {
 	out := rl.NewRectangle(r.X-g, r.Y-g, r.Width+2*g, r.Height+2*g)
 	for k := range c {
 		c[k] += g
+	}
+	if _, ok := look.OnLogo(fill); ok {
+		fill = underShade(fill)
 	}
 	// the colour all the way out to the edge, the shade on top of it
 	look.DrawShape(out, c, fill)
