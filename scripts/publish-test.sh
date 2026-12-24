@@ -277,6 +277,8 @@ cat > "$OUT/index.html" <<HTML
 <html lang="nn"><head><meta charset="utf-8">
 <meta http-equiv="refresh" content="0; url=spel/?side=$V">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="spel/ikon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="spel/ikon-180.png">
 <title>Gehør</title>
 <script>location.replace((location.protocol === "http:" &&
   location.hostname === "heim.bitraf.no" ? "https://$D" + location.pathname
