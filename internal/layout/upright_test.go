@@ -134,6 +134,25 @@ func inTurn(l Phone, praise, ink rl.Rectangle) (wrong []string) {
 	return wrong
 }
 
+// The pencil of free practice stands on the header, clear of the stars over
+// it and of the praise under it. It hung out over the edge, and a long
+// praise ran into it.
+func TestPencilClearOfThePraise(t *testing.T) {
+	for _, s := range uprightScreens {
+		in := s.in(mostAnswers, PageStaffW)
+		in.Free = true
+		l := LayPhone(in)
+		r, stars := l.Head.UnderStars(90), l.Head.Stars.Rect
+		if r.Y < stars.Y+stars.Height+5 || r.Height < 60 ||
+			r.Y+r.Height > l.Head.Bottom()-5 ||
+			rl.CheckCollisionRecs(r, l.Praise.Room) {
+			t.Errorf("%s: the pencil at %v, the stars at %v and "+
+				"the praise at %v", s.name, r, stars,
+				l.Praise.Room)
+		}
+	}
+}
+
 // An answer can be hit with a finger and the staff read, on every screen
 // upright and with the most answers there are: the least is told here, so
 // nothing shrinks unseen.
