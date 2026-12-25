@@ -18,6 +18,7 @@ func (g *Game) PreviewPraise(most bool, text string, centred bool) {
 	g.band.Jump() // in its place at once
 	choice, root := 0, 30
 	if most {
+		g.Group = 0 // the intervals', whatever was open before
 		g.startLesson(-1, 0)
 		choice, root = len(g.q.lesson.Choices)-1, 34
 	} else {
