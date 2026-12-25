@@ -1,0 +1,69 @@
+# Taken away again before the pull request: writes the golden files anew
+# and draws the upright pictures, once, where there is a window to do it in.
+name: Praise, once
+
+on:
+  push:
+    branches: [ "helloellinor/fix-portrait-staff-praise" ]
+
+permissions:
+  contents: read
+
+jobs:
+
+  once:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ golden-mac, golden-touch, light, dark ]
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    - run: |
+        sudo apt-get update
+        sudo apt-get install -y libgl1-mesa-dev libxi-dev libxcursor-dev \
+          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
+          xvfb libgl1-mesa-dri
+
+    - shell: bash
+      env:
+        CI: ""
+        LIBGL_ALWAYS_SOFTWARE: 1
+        PART: ${{ matrix.part }}
+      run: |
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
+        mkdir out
+        run() { xvfb-run -a -s "-screen 0 2560x2560x24" "$@"; }
+        case $PART in
+        golden-*)
+          tags=
+          [ $PART = golden-mac ] || tags=touch
+          run go test -count=1 -tags "$tags" ./internal/game -update \
+            > out/log 2>&1 || true
+          run go test -count=1 -tags "$tags" ./internal/game \
+            >> out/log 2>&1 || true
+          cp internal/game/testdata/*.golden out
+          grep -v '^INFO' out/log | tail -80
+          ;;
+        *)
+          [ $PART = light ] || export PREVIEW_DARK=1
+          export XDG_CONFIG_HOME=
+          run go run -tags touch ./cmd/preview out upright \
+            > log 2>&1 || { grep -v '^INFO' log | tail -40; exit 1; }
+          ;;
+        esac
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.part }}
+        path: out
+        retention-days: 2
