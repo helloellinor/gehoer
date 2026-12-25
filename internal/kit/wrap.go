@@ -28,7 +28,13 @@ func WrapLines(s string, size, width float32) []string {
 // measured in the font f. The lines are ready to be drawn, by DrawLetters:
 // a line alone is no text to look up in the word list.
 func (g *Kit) LinesIn(f rl.Font, s string, size, width float32) []string {
-	key := lineKey{g.Tr(s), f.Texture.ID, size, width, look.TextScale()}
+	return LinesAsWritten(f, g.Tr(s), size, width)
+}
+
+// LinesAsWritten is LinesIn for a text that is in the player's language
+// already: looked up once more, a tone's name could become another's.
+func LinesAsWritten(f rl.Font, s string, size, width float32) []string {
+	key := lineKey{s, f.Texture.ID, size, width, look.TextScale()}
 	return key.lines(func(line string) float32 {
 		return Measure(f, line, size*look.TextScale())
 	})

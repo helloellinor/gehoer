@@ -6,8 +6,9 @@
 //	go run -tags touch ./cmd/preview <folder> upright   a phone
 //	go run ./cmd/preview <folder> mac                   the Mac app
 //
-// Upright, home is drawn on a few low screens too (lowScreens), and lying,
-// the pages of columns on a tablet's (tablet).
+// Upright, home is drawn on a few low screens too (lowScreens) and the
+// praise on three (praiseScreens), and lying, the pages of columns on a
+// tablet's (tablet).
 //
 // With no layout named it is lying. The phone's layouts need -tags touch,
 // for the game is built for fingers or for a mouse, and the Mac's must be
@@ -144,6 +145,13 @@ func run(args []string) error {
 				return err
 			}
 		}
+		for _, held := range praiseScreens {
+			resize(held)
+			c.drawFrame(g) // the window has its new size after one
+			if err := take(praiseShots); err != nil {
+				return err
+			}
+		}
 	case "lying":
 		resize(tablet)
 		if err := take(tabletShots); err != nil {
@@ -188,6 +196,13 @@ var lowScreens = []layout{
 	{prefix: "låg-667-", width: 375, height: 667},
 	{prefix: "låg-638-", width: 375, height: 638},
 	{prefix: "låg-559-", width: 375, height: 559},
+}
+
+// praiseScreens are where the praise is drawn upright: the smallest there
+// is, a tall phone, and a tablet.
+var praiseScreens = []layout{
+	lowScreens[2], layouts["upright"],
+	{prefix: "brett-ståande-", width: 384, height: 512},
 }
 
 // tablet is a tablet lying down, three to two, with square corners and no

@@ -27,8 +27,7 @@ func (g *core) speak(text string, st voice.Style, onStart ...func()) {
 // flashSaid flashes what is said, for as long as it takes to say, in
 // parts if it does not fit (voice.FlashSaid).
 func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
-	fits := g.flashFits(text, st.Size)
-	g.Voice.FlashSaid(text, st, now, length, fits,
+	g.Voice.FlashSaid(text, st, now, length, g.flashFits,
 		func(part string, share float64) {
 			g.flashWords(part, st, now)
 			g.stage.Hold(share)

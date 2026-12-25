@@ -43,6 +43,47 @@ func texts(fs []flashed) (out []string) {
 // noFlash is for a test that does not look at a line's first part.
 func noFlash(string, float64) {}
 
+// upTo fits lines of n letters at most.
+func upTo(n int) func(string) bool {
+	return func(s string) bool { return len([]rune(s)) <= n }
+}
+
+// A clause too long for the room is parted between two words, and no part
+// is too long but a word that has nowhere to be parted.
+func TestInParts(t *testing.T) {
+	const long = "Ny dag på rad, ikkje bryt rekkja no."
+	for n, want := range map[int][]string{
+		40: {long},
+		21: {"Ny dag på rad,", "ikkje bryt rekkja no."},
+		12: {"Ny dag på", "rad,", "ikkje bryt", "rekkja no."},
+		3: {"Ny", "dag", "på", "rad,", "ikkje", "bryt", "rekkja",
+			"no."},
+	} {
+		if got := inParts(long, upTo(n)); !slices.Equal(got, want) {
+			t.Errorf("%d letters: %q, want %q", n, got, want)
+		}
+	}
+}
+
+// With the voice off a line in parts is still read to the end: the parts
+// come one after the other, each with time to be read.
+func TestPartsWithoutVoice(t *testing.T) {
+	var v Voice
+	var got []flashed
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 0, upTo(20),
+		func(part string, share float64) {
+			got = append(got, flashed{part, 0, share})
+		})
+	got = append(got, run(&v, 0, 5)...)
+	if len(got) != 2 {
+		t.Fatalf("shown as %q, want two parts", texts(got))
+	}
+	if got[0].length < 1 || got[1].at < got[0].length-0.011 {
+		t.Errorf("the first stands %.2f s, the second comes at %.2f",
+			got[0].length, got[1].at)
+	}
+}
+
 // The list the recordings are made from is the same each time it is
 // written, so two of them can be compared line by line.
 func TestLinesInOneOrder(t *testing.T) {
@@ -66,7 +107,7 @@ func TestLongLineInParts(t *testing.T) {
 	const long = "Dagens mål er nådd, men du stoppar vel ikkje no?"
 	var v Voice
 	var got []flashed
-	v.FlashSaid(long, Style{}, 10, 4, false,
+	v.FlashSaid(long, Style{}, 10, 4, upTo(30),
 		func(part string, share float64) {
 			got = append(got, flashed{part, 10, share})
 		})
@@ -90,7 +131,7 @@ func TestLongLineInParts(t *testing.T) {
 func TestShortLineWhole(t *testing.T) {
 	var v Voice
 	var got []string
-	v.FlashSaid("Å, du er god. Klarar du meir?", Style{}, 0, 2, true,
+	v.FlashSaid("Å, du er god. Klarar du meir?", Style{}, 0, 2, upTo(99),
 		func(part string, _ float64) { got = append(got, part) })
 	got = append(got, texts(run(&v, 0, 3))...)
 	if len(got) != 1 {
@@ -171,7 +212,7 @@ func TestTimedLines(t *testing.T) {
 
 	v = Voice{}
 	v.Speak(nn, true, nil, "Rått!", Style{At: 2})
-	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, false,
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, upTo(20),
 		noFlash)
 	v.CancelTimed()
 	left := texts(run(&v, 0, 3))
@@ -189,7 +230,7 @@ func TestHush(t *testing.T) {
 	var v Voice
 	v.Speak(localization.Nynorsk, true, nil, "Rått!", Style{})
 	v.Speak(localization.Nynorsk, true, nil, "Rått!", Style{At: 1})
-	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, false,
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, upTo(20),
 		noFlash)
 	v.Hush()
 	if got := run(&v, 0, 3); len(got) != 0 {

@@ -43,7 +43,7 @@ func (g *Game) drawStatus(now float64) {
 
 // drawExerciseFrame: the back button is drawn with the title
 // (EscButton). While the layout is arranged, the flash spot is shown
-// with a word as large as the largest.
+// with a word in the size they all have, at the left end of its room.
 func (g *Game) drawExerciseFrame(now float64) {
 	if !Arranging {
 		return
@@ -53,9 +53,10 @@ func (g *Game) drawExerciseFrame(now float64) {
 	if !slices.ContainsFunc(g.stage.Popups, slot) {
 		faint := look.Muted
 		faint.A = 90
+		const size = layout.PraiseSize
 		f := g.TitleFont
-		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", 56),
-			y-g.CapOffsetIn(f, 56), 56, faint)
+		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", size),
+			y-g.CapOffsetIn(f, size), size, faint)
 	}
 }
 

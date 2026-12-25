@@ -143,6 +143,32 @@ var tabletShots = []shot{
 	{"fri-vel", (*game.Game).PreviewFreeEdit},
 }
 
+// praiseShots are taken last upright, on each of the praiseScreens: the
+// praise over the staff, with the fewest buttons and with the most. The
+// staff and the piano stand in the same place in all of them.
+var praiseShots = []shot{
+	{"ros-få-kort-venstre", praise(false, false, false)},
+	{"ros-få-lang-venstre", praise(false, true, false)},
+	{"ros-mange-kort-venstre", praise(true, false, false)},
+	{"ros-mange-lang-venstre", praise(true, true, false)},
+	{"ros-få-kort-midt", praise(false, false, true)},
+	{"ros-få-lang-midt", praise(false, true, true)},
+	{"ros-mange-kort-midt", praise(true, false, true)},
+	{"ros-mange-lang-midt", praise(true, true, true)},
+}
+
+func praise(most, long, centred bool) func(*game.Game) {
+	text := "Strålande!"
+	if long {
+		text = "Dagens mål er nådd, men du stoppar vel ikkje no?"
+	}
+	return func(g *game.Game) {
+		g.Tongue = localization.Nynorsk
+		kit.ForgetLines()
+		g.PreviewPraise(most, text, centred)
+	}
+}
+
 // The functions below give a shot whose Preview method takes more than
 // the game: each returns a function that remembers what it was given.
 

@@ -106,7 +106,7 @@ func (g *Game) PreviewGameWrong() {
 	}
 	g.answer(wrong)
 	// as the flash stands, written out
-	g.flashWords("Høyr skilnaden", voice.Style{Color: look.Ink, Size: 32},
+	g.flashWords(g.Tr("Høyr skilnaden"), voice.Style{Color: look.Ink},
 		look.Seconds()-1)
 	if g.compare != nil {
 		for _, t := range g.q.Tones {
