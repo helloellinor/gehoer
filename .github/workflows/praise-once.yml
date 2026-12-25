@@ -1,5 +1,5 @@
-# Taken away again before the pull request: writes the golden files anew
-# and draws the upright pictures, once, where there is a window to do it in.
+# Taken away again before the pull request: draws the upright pictures,
+# once, where there is a window to do it in.
 name: Praise, once
 
 on:
@@ -13,11 +13,11 @@ jobs:
 
   once:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        part: [ golden-mac, golden-touch, light, dark ]
+        part: [ light, dark ]
     steps:
     - uses: actions/checkout@v4
       with:
@@ -33,36 +33,29 @@ jobs:
           libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
           xvfb libgl1-mesa-dri
 
+    - run: go build -buildvcs=false -tags touch -o preview ./cmd/preview
+
     - shell: bash
       env:
-        CI: ""
         LIBGL_ALWAYS_SOFTWARE: 1
-        PART: ${{ matrix.part }}
+        PREVIEW_DARK: ${{ matrix.part == 'dark' && '1' || '' }}
+        XDG_CONFIG_HOME: ""
       run: |
         export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
         echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
         mkdir out
-        run() { xvfb-run -a -s "-screen 0 2560x2560x24" "$@"; }
-        case $PART in
-        golden-*)
-          tags=
-          [ $PART = golden-mac ] || tags=touch
-          run go test -count=1 -tags "$tags" ./internal/game -update \
-            > out/log 2>&1 || true
-          run go test -count=1 -tags "$tags" ./internal/game \
-            >> out/log 2>&1 || true
-          cp internal/game/testdata/*.golden out
-          grep -v '^INFO' out/log | tail -80
-          ;;
-        *)
-          [ $PART = light ] || export PREVIEW_DARK=1
-          export XDG_CONFIG_HOME=
-          run go run -tags touch ./cmd/preview out upright \
-            > log 2>&1 || { grep -v '^INFO' log | tail -40; exit 1; }
-          ;;
-        esac
+        s=0
+        xvfb-run -a -s "-screen 0 2560x2560x24" \
+          ./preview out upright > log 2>&1 || s=$?
+        free -m
+        ls out | wc -l
+        ls -t out | head -3
+        grep -v '^INFO' log | tail -60 || true
+        tail -5 log
+        exit $s
 
     - uses: actions/upload-artifact@v4
+      if: always()
       with:
         name: ${{ matrix.part }}
         path: out
