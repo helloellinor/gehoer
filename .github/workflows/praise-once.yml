@@ -45,13 +45,12 @@ jobs:
         echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
         mkdir out
         s=0
-        xvfb-run -a -s "-screen 0 2560x2560x24" \
-          ./preview out upright > log 2>&1 || s=$?
-        free -m
+        xvfb-run -a -s "-screen 0 2560x2560x24" sh -c \
+          'ulimit -v 9000000; exec timeout -s QUIT 200 \
+            ./preview out upright' > log 2>&1 || s=$?
         ls out | wc -l
         ls -t out | head -3
-        grep -v '^INFO' log | tail -60 || true
-        tail -5 log
+        grep -v '^INFO' log | head -90 || true
         exit $s
 
     - uses: actions/upload-artifact@v4
