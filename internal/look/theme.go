@@ -56,6 +56,7 @@ func SetTheme(d bool) {
 		KeyFill = rl.NewColor(253, 252, 249, 255) // a button on a panel
 		Unknown = rl.NewColor(120, 118, 112, 38)
 		StarOnInk = Star
+		MainFill, OnMain = InkFill, OnInk
 		Wood = rl.NewColor(74, 52, 40, 255) // dark wood
 		White = rl.White
 		KeyWhite = Ivory
@@ -82,6 +83,8 @@ func SetTheme(d bool) {
 		// card's face as it is drawn (TestGameCard)
 		GameFill = rl.NewColor(188, 183, 174, 255)
 		StarOnInk = rl.NewColor(30, 18, 0, 255)
+		MainFill = rl.NewColor(188, 183, 174, 255)
+		OnMain = OnInk
 		Wood = rl.NewColor(196, 160, 116, 255) // light wood
 		// no pure white in the dark: a warm ivory, the lit side of the ink
 		White = rl.NewColor(226, 222, 213, 255)

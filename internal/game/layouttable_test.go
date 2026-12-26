@@ -322,24 +322,24 @@ func (tb *table) menus() {
 		tb.buttons("card", tb.g.homePage.Buttons())
 		tb.rect("gear", tb.g.homePage.GearButton().Rect)
 	}
-	tb.screen("home", (*Game).PreviewHome, cards)
+	tb.screen("home", PreviewHome, cards)
 	for i, group := range tb.g.Groups {
 		tb.screen("home of "+group.Title, func(g *Game) {
-			g.PreviewHome()
+			PreviewHome(g)
 			g.HomeGroup = i
 		}, cards)
 	}
 	tb.screen("home of Yting", func(g *Game) {
-		g.PreviewHome()
+		PreviewHome(g)
 		g.AtPerformance = true
 	}, cards)
-	tb.screen("lessons", (*Game).PreviewProgram, func(tb *table) {
+	tb.screen("lessons", PreviewProgram, func(tb *table) {
 		tb.buttons("row", tb.g.lessonListPage.Buttons(tb.g.program))
 	})
 	none := func(*table) {}
-	tb.screen("settings", (*Game).PreviewSettings, none)
+	tb.screen("settings", PreviewSettings, none)
 	tb.screen("rhythm",
-		func(g *Game) { g.PreviewRhythm(0, 0, false) }, none)
+		func(g *Game) { PreviewRhythm(g, 0, 0, false) }, none)
 }
 
 // kindNames are the kinds of question asked on the exercise screen.
@@ -408,19 +408,19 @@ func (tb *table) modes() {
 		{"chords, downward", style(drill.StyleDown)},
 		{"chords, together", style(drill.StyleTogether)},
 		{"free practice", func(g *Game) { g.startLesson(-1, 0) }},
-		{"listening", (*Game).PreviewListen},
-		{"answered right", (*Game).PreviewLesson},
-		{"answered wrong", (*Game).PreviewFallingWrong},
-		{"the game", (*Game).PreviewGame},
-		{"the game, answered wrong", (*Game).PreviewGameWrong},
+		{"listening", PreviewListen},
+		{"answered right", PreviewLesson},
+		{"answered wrong", PreviewFallingWrong},
+		{"the game", PreviewGame},
+		{"the game, answered wrong", PreviewGameWrong},
 		{"review", func(g *Game) {
-			g.PreviewRecord() // cards that are due
-			g.PreviewReview()
+			PreviewRecord(g) // cards that are due
+			PreviewReview(g)
 		}},
-		{"circle", func(g *Game) { g.PreviewCircle(false) }},
+		{"circle", func(g *Game) { PreviewCircle(g, false) }},
 		{"circle, answered wrong",
-			func(g *Game) { g.PreviewCircle(true) }},
-		{"circle, read", (*Game).PreviewCircleSigns},
+			func(g *Game) { PreviewCircle(g, true) }},
+		{"circle, read", PreviewCircleSigns},
 	} {
 		tb.screen(s.name, s.set, (*table).exercise)
 	}
@@ -465,7 +465,7 @@ func (tb *table) exercise() {
 
 // ownScreens are the exercises with a screen of their own.
 func (tb *table) ownScreens() {
-	tb.screen("tone ladder", func(g *Game) { g.PreviewStep(0) },
+	tb.screen("tone ladder", func(g *Game) { PreviewStep(g, 0) },
 		func(tb *table) {
 			l := tb.g.ladderPage.Layout()
 			tb.rect("half", l.Half.Rect)
@@ -477,7 +477,7 @@ func (tb *table) ownScreens() {
 			tb.nums("ladder, from and to", l.Top, l.Bottom)
 		})
 	tb.screen("signature",
-		func(g *Game) { g.PreviewKeySig(3, true, false) },
+		func(g *Game) { PreviewKeySig(g, 3, true, false) },
 		func(tb *table) {
 			l := tb.g.signaturePage.Layout()
 			tb.rect("staff", l.Staff)
@@ -506,17 +506,17 @@ func (tb *table) boards() {
 		tb.rect("large button", big.Rect)
 		tb.rect("small button", small.Rect)
 	}
-	tb.screen("a lesson's end", (*Game).PreviewResult, board)
+	tb.screen("a lesson's end", PreviewResult, board)
 	tb.screen("the game's end", func(g *Game) {
-		g.PreviewGame()
-		g.PreviewGameOver()
+		PreviewGame(g)
+		PreviewGameOver(g)
 	}, board)
-	tb.screen("weekly test's end", (*Game).PreviewWeeklyTestBoard,
+	tb.screen("weekly test's end", PreviewWeeklyTestBoard,
 		func(tb *table) {
 			board(tb)
 			tb.buttons("ball", tb.g.board.BallButtons())
 		})
-	tb.screen("weekly test's answers", (*Game).PreviewWeeklyTestAnswers,
+	tb.screen("weekly test's answers", PreviewWeeklyTestAnswers,
 		func(tb *table) {
 			tb.buttons("row", tb.g.board.AnswerRows())
 		})

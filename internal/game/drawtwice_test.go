@@ -57,62 +57,62 @@ type scene struct {
 
 // scenes are all the screens, and the moments when something moves.
 var scenes = []scene{
-	{"home", (*Game).PreviewRecord, 0.2},
-	{"settings", (*Game).PreviewSettings, 0.2},
-	{"statistics", (*Game).PreviewStats, 0.2},
-	{"collection", (*Game).PreviewCollection, 0.2},
-	{"lessons", (*Game).PreviewProgram, 0.2},
-	{"a group's home", func(g *Game) { g.PreviewGroup(0) }, 0.2},
+	{"home", PreviewRecord, 0.2},
+	{"settings", PreviewSettings, 0.2},
+	{"statistics", PreviewStats, 0.2},
+	{"collection", PreviewCollection, 0.2},
+	{"lessons", PreviewProgram, 0.2},
+	{"a group's home", func(g *Game) { PreviewGroup(g, 0) }, 0.2},
 
-	{"lesson, right", (*Game).PreviewLesson, 3},
-	{"interval, wrong", (*Game).PreviewFallingWrong, 3},
-	{"bonus", (*Game).PreviewBonus, 1},
-	{"bonus, wrong key", (*Game).PreviewWrongKey, 2},
-	{"inversion", (*Game).PreviewInversion, 1},
-	{"free practice", (*Game).PreviewFreeEdit, 0.5},
-	{"listening", (*Game).PreviewListen, 2},
-	{"degree", func(g *Game) { g.PreviewDegree(true) }, 2},
-	{"circle", func(g *Game) { g.PreviewCircle(false) }, 0.5},
-	{"circle, wrong", func(g *Game) { g.PreviewCircle(true) }, 2},
-	{"circle, read", (*Game).PreviewCircleSigns, 0.5},
-	{"tone ladder", func(g *Game) { g.PreviewStep(0) }, 0.5},
-	{"signature", func(g *Game) { g.PreviewKeySig(3, true, false) }, 0.5},
+	{"lesson, right", PreviewLesson, 3},
+	{"interval, wrong", PreviewFallingWrong, 3},
+	{"bonus", PreviewBonus, 1},
+	{"bonus, wrong key", PreviewWrongKey, 2},
+	{"inversion", PreviewInversion, 1},
+	{"free practice", PreviewFreeEdit, 0.5},
+	{"listening", PreviewListen, 2},
+	{"degree", func(g *Game) { PreviewDegree(g, true) }, 2},
+	{"circle", func(g *Game) { PreviewCircle(g, false) }, 0.5},
+	{"circle, wrong", func(g *Game) { PreviewCircle(g, true) }, 2},
+	{"circle, read", PreviewCircleSigns, 0.5},
+	{"tone ladder", func(g *Game) { PreviewStep(g, 0) }, 0.5},
+	{"signature", func(g *Game) { PreviewKeySig(g, 3, true, false) }, 0.5},
 	{"signature, answered",
-		func(g *Game) { g.PreviewKeySig(3, false, true) }, 0.5},
-	{"rhythm", func(g *Game) { g.PreviewRhythm(0, 0, false) }, 1},
+		func(g *Game) { PreviewKeySig(g, 3, false, true) }, 0.5},
+	{"rhythm", func(g *Game) { PreviewRhythm(g, 0, 0, false) }, 1},
 	{"rhythm, answered",
-		func(g *Game) { g.PreviewRhythm(0, 2, true) }, 0.5},
-	{"two hands", func(g *Game) { g.PreviewRhythm(6, 1, true) }, 0.5},
+		func(g *Game) { PreviewRhythm(g, 0, 2, true) }, 0.5},
+	{"two hands", func(g *Game) { PreviewRhythm(g, 6, 1, true) }, 0.5},
 
-	{"review", (*Game).PreviewReview, 0.5},
-	{"review's end", (*Game).PreviewReviewDone, 4},
-	{"weekly test's end", (*Game).PreviewWeeklyTestBoard, 4},
-	{"weekly test's answers", (*Game).PreviewWeeklyTestAnswers, 0.5},
+	{"review", PreviewReview, 0.5},
+	{"review's end", PreviewReviewDone, 4},
+	{"weekly test's end", PreviewWeeklyTestBoard, 4},
+	{"weekly test's answers", PreviewWeeklyTestAnswers, 0.5},
 
-	{"the game", (*Game).PreviewGame, 1},
+	{"the game", PreviewGame, 1},
 	{"the game, right", func(g *Game) {
-		g.PreviewGame()
-		g.PreviewGameRight()
+		PreviewGame(g)
+		PreviewGameRight(g)
 	}, 3},
 	{"the game, wrong", func(g *Game) {
-		g.PreviewCombo(3) // a combo to break
-		g.PreviewGameWrong()
+		PreviewCombo(g, 3) // a combo to break
+		PreviewGameWrong(g)
 	}, 2},
 	{"the game, a new level", func(g *Game) {
-		g.PreviewGame()
+		PreviewGame(g)
 		g.q.blitz.LevelRights = run.RightPerLevel - 1
-		g.PreviewGameRight()
+		PreviewGameRight(g)
 	}, 4},
 	{"the game, the best combo",
-		func(g *Game) { g.PreviewCombo(5) }, 0.5},
-	{"the game's end", (*Game).PreviewGameOver, 4},
+		func(g *Game) { PreviewCombo(g, 5) }, 0.5},
+	{"the game's end", PreviewGameOver, 4},
 	{"the game's end, a new rank", newRank, 5},
-	{"a lesson's end", (*Game).PreviewResult, 4},
+	{"a lesson's end", PreviewResult, 4},
 }
 
 // newRank ends a run of the game that took the player up a rank.
 func newRank(g *Game) {
-	g.PreviewGame()
+	PreviewGame(g)
 	g.juice.xpStart, g.Progress.XP = 0, 5000
 	g.juice.Record = false // its own sparks would mix with the rank's
 	g.q.blitz.Lives = 0

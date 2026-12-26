@@ -26,7 +26,7 @@ func (g *Game) Draw() {
 	pages[g.Screen].draw(g)
 	g.stage.Draw(&g.Kit, look.Seconds()) // over the piano too
 	if Arranging {
-		g.drawArrange()
+		drawArrange(g)
 	}
 	if g.intro != nil && g.intro.DrawOver(look.Seconds()) {
 		g.intro = nil
@@ -141,7 +141,7 @@ func (g *Game) drawControls() {
 		next.Label = "Sjå resultatet"
 	}
 	if g.q.answered {
-		control.Draw(g, next, look.InkFill, look.OnInk, true)
+		control.Draw(g, next, look.MainFill, look.OnMain, true)
 	} else {
 		control.Draw(g, next, look.OffFill, look.Faint, false)
 	}

@@ -14,31 +14,35 @@ import (
 // The lessons, kind by kind, are in preview_kinds.go. A page or a board
 // that is a package of its own makes up what it shows itself, and the
 // game only opens it.
+//
+// They are functions and not the Game's methods, since they are no part of
+// playing: each takes the game and leaves it standing in its state. Only
+// the tools and the tests call them.
 
 // PreviewHome goes back to the home screen.
-func (g *Game) PreviewHome() {
+func PreviewHome(g *Game) {
 	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
 }
 
 // PreviewRecord gives the preview a record, some points and cards that are
 // due, for the home cards. It opens no page: the game begins on home.
-func (g *Game) PreviewRecord() { g.homePage.Preview() }
+func PreviewRecord(g *Game) { g.homePage.Preview() }
 
 // PreviewGroup opens the page of home group i.
-func (g *Game) PreviewGroup(i int) {
+func PreviewGroup(g *Game, i int) {
 	g.Screen, g.HomeGroup, g.AtPerformance = commons.ScreenHome, -1, false
 	g.openGroup(i)
 }
 
 // PreviewProgram opens the lesson list of the first program.
-func (g *Game) PreviewProgram() {
+func PreviewProgram(g *Game) {
 	g.program, g.Group = 0, 0
 	g.lessonListPage.Preview(g.program)
 	g.Screen = commons.ScreenProgram
 }
 
 // PreviewCircleList opens the circle's lesson list.
-func (g *Game) PreviewCircleList() {
+func PreviewCircleList(g *Game) {
 	for p, prog := range g.Programs {
 		if prog.Circle {
 			g.program = p
@@ -53,22 +57,22 @@ func (g *Game) PreviewCircleList() {
 }
 
 // PreviewStats fills the log with made-up answers and opens the page.
-func (g *Game) PreviewStats() {
+func PreviewStats(g *Game) {
 	g.statsPage.Preview()
 	g.Screen = commons.ScreenStats
 }
 
 // PreviewCollection opens the collection with some medals won.
-func (g *Game) PreviewCollection() {
+func PreviewCollection(g *Game) {
 	g.collectionPage.Preview()
 	g.Screen = commons.ScreenCollection
 }
 
 // PreviewSettings opens the settings page.
-func (g *Game) PreviewSettings() { g.Screen = commons.ScreenSettings }
+func PreviewSettings(g *Game) { g.Screen = commons.ScreenSettings }
 
 // PreviewGame opens the game halfway into a run, with the clock half gone.
-func (g *Game) PreviewGame() {
+func PreviewGame(g *Game) {
 	g.startBlitz()
 	b := &g.q.blitz
 	b.Level, b.Rights, b.Lives = 2, 14, 2
@@ -79,23 +83,23 @@ func (g *Game) PreviewGame() {
 }
 
 // PreviewGameRight answers the question right.
-func (g *Game) PreviewGameRight() {
+func PreviewGameRight(g *Game) {
 	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 }
 
 // PreviewStreak sets the run of right answers in a row: the combo.
-func (g *Game) PreviewStreak(n int) { g.streak = n }
+func PreviewStreak(g *Game, n int) { g.streak = n }
 
 // PreviewCombo opens the game with the combo at ×c: 2 bronze, 3
 // silver, 4 gold, 5 diamond.
-func (g *Game) PreviewCombo(c int) {
-	g.PreviewGame()
+func PreviewCombo(g *Game, c int) {
+	PreviewGame(g)
 	g.streak = praise.ComboSteps[c-2]
 }
 
 // PreviewGameWrong answers the question wrong, with the nearest other choice.
-func (g *Game) PreviewGameWrong() {
+func PreviewGameWrong(g *Game) {
 	g.q.unlockAt = 0
 	wrong := (g.q.Choice + 1) % len(g.q.lesson.Choices)
 	for i := range g.q.lesson.Choices {
@@ -119,14 +123,14 @@ func (g *Game) PreviewGameWrong() {
 
 // PreviewGameLastWrong is the game's last life answered wrong: the
 // difference is played, and Neste ends the run.
-func (g *Game) PreviewGameLastWrong() {
-	g.PreviewGame()
+func PreviewGameLastWrong(g *Game) {
+	PreviewGame(g)
 	g.q.blitz.Lives = 1
-	g.PreviewGameWrong()
+	PreviewGameWrong(g)
 }
 
 // PreviewGameOver ends the run.
-func (g *Game) PreviewGameOver() {
+func PreviewGameOver(g *Game) {
 	g.q.blitz.Lives = 0
 	g.blitzNext()
 	g.board.Skip(1.6)
@@ -134,17 +138,17 @@ func (g *Game) PreviewGameOver() {
 
 // PreviewGameOverShort makes the run on the board end a little short of
 // the record.
-func (g *Game) PreviewGameOverShort() { g.board.PreviewNearly() }
+func PreviewGameOverShort(g *Game) { g.board.PreviewNearly() }
 
 // PreviewResult shows a finished lesson's result, passed, with points.
-func (g *Game) PreviewResult() {
+func PreviewResult(g *Game) {
 	g.startLesson(0, 1)
 	g.endRun(commons.ScreenResult)
 	g.board.PreviewLesson()
 }
 
 // PreviewReview opens a gjentaking session with two cards answered.
-func (g *Game) PreviewReview() {
+func PreviewReview(g *Game) {
 	// this week's Vekeprøve taken: the cards, not the test
 	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
@@ -157,7 +161,7 @@ func (g *Game) PreviewReview() {
 
 // PreviewReviewDone plays the session to its end, mostly right, and shows
 // its score board once it has counted.
-func (g *Game) PreviewReviewDone() {
+func PreviewReviewDone(g *Game) {
 	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
 	g.startReview()
 	for i := 0; g.Screen == commons.ScreenExercise; i++ {
@@ -173,7 +177,7 @@ func (g *Game) PreviewReviewDone() {
 }
 
 // PreviewWeeklyTest opens a Vekeprøve with its first question answered.
-func (g *Game) PreviewWeeklyTest() {
+func PreviewWeeklyTest(g *Game) {
 	for s := drill.Min2; s <= drill.Octave; s++ {
 		c := drill.Card{Kind: drill.KindInterval, Shape: s}
 		g.Cards.Introduce(c)
@@ -186,7 +190,7 @@ func (g *Game) PreviewWeeklyTest() {
 
 // PreviewWeeklyTestBoard takes a Vekeprøve on every interval, three
 // of them missed, and shows its board (cmd/preview).
-func (g *Game) PreviewWeeklyTestBoard() {
+func PreviewWeeklyTestBoard(g *Game) {
 	for s := drill.Min2; s <= drill.Octave; s++ {
 		c := drill.Card{Kind: drill.KindInterval, Shape: s}
 		g.Cards.Introduce(c)
@@ -205,7 +209,7 @@ func (g *Game) PreviewWeeklyTestBoard() {
 }
 
 // PreviewWeeklyTestAnswers shows that test's answers, «Sjå svara».
-func (g *Game) PreviewWeeklyTestAnswers() {
-	g.PreviewWeeklyTestBoard()
+func PreviewWeeklyTestAnswers(g *Game) {
+	PreviewWeeklyTestBoard(g)
 	g.Screen = commons.ScreenWeeklyTestAnswers
 }

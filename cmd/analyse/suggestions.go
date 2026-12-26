@@ -7,6 +7,8 @@ package main
 import (
 	"math"
 	"sort"
+
+	"gehoer/internal/drill"
 )
 
 // The borders. Below them there is too little to say anything of.
@@ -22,7 +24,9 @@ const (
 )
 
 // suggestions is what teaching can build on: what should be practised
-// against each other, and how hard the shapes are.
+// against each other, and how hard the shapes are. Both lists of intervals
+// hold only the twelve told apart by ear (heard): of the others, a wrong
+// answer tells of reading.
 type suggestions struct {
 	Contrasts []pair       // to practise together
 	Hardest   []difficulty // intervals, hardest first
@@ -59,11 +63,18 @@ func suggest(intervals *kindStats, tones []*toneStats,
 	}
 }
 
+// heard tells whether an interval is one of the twelve told apart by ear,
+// and no augmented or diminished one (intervalNames).
+func heard(interval int) bool { return interval < drill.Heard }
+
 // contrasts are the pairs mixed up most. Taking a for b and b for a are
 // added together, since both are helped by hearing them side by side.
 func contrasts(wrong map[confusion]int) []pair {
 	both := map[confusion]int{}
 	for c, n := range wrong {
+		if !heard(c.heard) || !heard(c.answered) {
+			continue
+		}
 		low := min(c.heard, c.answered)
 		high := max(c.heard, c.answered)
 		both[confusion{low, high}] += n
@@ -102,7 +113,7 @@ func hardest(answers map[string][]answer) []difficulty {
 	sums := map[int]*sum{}
 	for _, list := range answers {
 		for shape, s := range byInterval(list) {
-			if s.All < fewestAnswers {
+			if !heard(shape) || s.All < fewestAnswers {
 				continue
 			}
 			if sums[shape] == nil {
