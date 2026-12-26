@@ -50,7 +50,7 @@ func (tb *table) statusRow() {
 	lesson := func(questions int) func(g *Game) {
 		return func(g *Game) {
 			g.askAmong(drill.KindInterval, 4)
-			g.lesson.Questions = questions
+			g.q.lesson.Questions = questions
 		}
 	}
 	points := func(score, stars int) func(g *Game) {
@@ -66,7 +66,7 @@ func (tb *table) statusRow() {
 		{"a lesson of 10", lesson(10)},
 		{"a lesson of 5, one answered", func(g *Game) {
 			lesson(5)(g)
-			g.unlockAt = 0
+			g.q.unlockAt = 0
 			g.answer(g.q.Choice)
 		}},
 		{"a lesson without an end", lesson(0)},
@@ -84,11 +84,11 @@ func (tb *table) statusRow() {
 		{"the game", (*Game).PreviewGame},
 		{"the game, no lives", func(g *Game) {
 			g.PreviewGame()
-			g.blitz.Lives = 0
+			g.q.blitz.Lives = 0
 		}},
 		{"the game, the level won", func(g *Game) {
 			g.PreviewGame()
-			g.blitz.LevelRights = run.RightPerLevel
+			g.q.blitz.LevelRights = run.RightPerLevel
 		}},
 		{"the game, combo at its best", func(g *Game) {
 			g.PreviewGame()

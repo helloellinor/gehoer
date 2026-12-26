@@ -15,7 +15,7 @@ import (
 
 // setKind says what kind of question is asked from now on, and finds what
 // is so for it (quiz.Traits). It is done once, as a lesson, a card or a
-// run begins; while the question stands, everything only reads g.traits.
+// run begins; while the question stands, everything only reads its traits.
 func (qn *question) setKind(a quiz.Asked) {
 	qn.kind = a.Kind
 	qn.asks = qn.kinds.For(a)
@@ -26,7 +26,7 @@ func (qn *question) setKind(a quiz.Asked) {
 // Every start goes through it, so the question has the program's clef.
 func (g *Game) openLesson(p, n int) {
 	g.program, g.lessonNo = p, n
-	g.programBass = p >= 0 && g.Programs[p].Bass
+	g.q.programBass = p >= 0 && g.Programs[p].Bass
 }
 
 // setLessonKind sets the kind lesson n of program p asks; p = -1 is free
@@ -34,11 +34,11 @@ func (g *Game) openLesson(p, n int) {
 func (g *Game) setLessonKind(p, n int) {
 	if p < 0 {
 		group := &g.Groups[g.Group]
-		g.setKind(quiz.Asked{Kind: group.Kind, Circle: group.Circle})
+		g.q.setKind(quiz.Asked{Kind: group.Kind, Circle: group.Circle})
 		return
 	}
 	prog := &g.Programs[p]
-	g.setKind(quiz.Asked{Kind: prog.Kind, Circle: prog.Circle,
+	g.q.setKind(quiz.Asked{Kind: prog.Kind, Circle: prog.Circle,
 		SignatureRead: prog.Signs[n], Silent: prog.Silent})
 }
 
@@ -48,15 +48,8 @@ func (g *Game) setLessonKind(p, n int) {
 // run's own is set after it.
 func (g *Game) beginRun(m mode, p, n int) {
 	g.openLesson(p, n)
-	g.mode = m
+	g.q.begin(m)
 	g.tally = tally{}
-	// the answer of a run before is not this one's: laid out with it, a
-	// lesson with fewer choices fell over
-	g.answered, g.chosen = false, -1
-	g.blitz = run.Blitz{}
-	// a Vekeprøve left half way is not taken: it waits for the next
-	// gjentaking, and nothing else is answered as it
-	g.weeklyTest = run.WeeklyTest{}
 	// the pencil of free practice is out: lit, it would take every press
 	// on an answer
 	g.editing = false
@@ -71,11 +64,7 @@ func (g *Game) beginRun(m mode, p, n int) {
 // switched on, and a button for each. The kind of question is set before
 // it (setKind), since the buttons are named by it.
 func (g *Game) setLesson(l drill.Lesson) {
-	g.lesson, g.style = l, l.Style
-	g.enabled = make([]bool, len(l.Choices))
-	for i := range g.enabled {
-		g.enabled[i] = true
-	}
+	g.q.setLesson(l)
 	g.buttons = g.choiceButtons()
 }
 
@@ -96,7 +85,7 @@ func (g *Game) startLesson(p, n int) {
 	if p < 0 {
 		g.beginRun(modeFree, p, n)
 		g.setLessonKind(p, n)
-		g.setLesson(drill.FreePractice(g.kind,
+		g.setLesson(drill.FreePractice(g.q.kind,
 			g.Groups[g.Group].Circle))
 	} else {
 		g.beginRun(modeLesson, p, n)
@@ -111,10 +100,10 @@ const reviewSize = 15
 
 // sessionSize is how many questions this lesson or session has.
 func (g *Game) sessionSize() int {
-	if g.mode == modeReview {
+	if g.q.mode == modeReview {
 		return g.reviewTotal
 	}
-	return g.lesson.Questions
+	return g.q.lesson.Questions
 }
 
 // startReview begins a session with the cards that FSRS says are due.
@@ -148,13 +137,13 @@ func (g *Game) nextReview() {
 	}
 	c, _ := drill.ParseCard(id)
 	shapeIndex := c.Shape
-	g.setKind(quiz.Asked{Kind: c.Kind, Circle: c.Circle})
-	g.reviewBass = c.Bass
+	g.q.setKind(quiz.Asked{Kind: c.Kind, Circle: c.Circle})
+	g.q.reviewBass = c.Bass
 	g.Screen = commons.ScreenExercise // after a rhythm card too
 	g.setLesson(drill.Lesson{Title: "Gjentaking", Keys: true,
 		Style:   c.Style,
 		Choices: g.Cards.Known(c.Kind, c.Bass, c.Circle)})
-	for i, s := range g.lesson.Choices {
+	for i, s := range g.q.lesson.Choices {
 		if s == shapeIndex {
 			g.ask(i)
 		}
@@ -169,7 +158,7 @@ func (g *Game) startListen(p, n int) {
 		return
 	}
 	g.startLesson(p, n)
-	g.mode, g.paused = modeListen, false
+	g.q.mode, g.paused = modeListen, false
 	g.showShape(0, -1)
 }
 
@@ -177,21 +166,20 @@ func (g *Game) startListen(p, n int) {
 func (g *Game) showShape(choice, root int) {
 	g.piano.lights.Clear() // the last shape's keys come up
 	g.askOn(choice, root)
-	g.answered = true
-	g.chosen = choice
+	g.q.take(choice)
 	// its name flashes on the stave and is said as it plays, a word to a
 	// tone, as in the comparison after a wrong answer. It is the name on
 	// its button, which follows the key drawn
-	g.nameAsPlayed(g.choiceLabel(g.host(), choice), g.q.Tones, g.askedAt,
-		look.Right, false)
-	g.listenAt = look.Seconds() + g.duration(g.q.Tones) +
+	name, _ := g.q.label(g.host(), choice)
+	g.nameAsPlayed(name, g.q.Tones, g.q.askedAt, look.Right, false)
+	g.listenAt = look.Seconds() + g.q.duration(g.q.Tones) +
 		quiz.RingTime + 0.4
 }
 
 // nextShape moves on to the next shape, and to a new root after the last one.
 func (g *Game) nextShape() {
 	next := g.q.Choice + 1
-	if next >= len(g.lesson.Choices) {
+	if next >= len(g.q.lesson.Choices) {
 		g.showShape(0, -1)
 		return
 	}
@@ -199,7 +187,7 @@ func (g *Game) nextShape() {
 }
 
 func (g *Game) lastQuestion() bool {
-	return g.lesson.Questions > 0 && g.asked >= g.lesson.Questions
+	return g.q.lesson.Questions > 0 && g.asked >= g.q.lesson.Questions
 }
 
 // count counts an answer.
@@ -220,14 +208,14 @@ func (t *tally) percent() int {
 }
 
 func (g *Game) next() {
-	if g.mode == modeBlitz {
+	if g.q.mode == modeBlitz {
 		g.blitzNext()
 		return
 	}
-	if g.weeklyTest.Running {
+	if g.q.weeklyTest.Running {
 		return // no question of the test is passed over
 	}
-	if g.mode == modeReview {
+	if g.q.mode == modeReview {
 		g.nextReview()
 		return
 	}
@@ -246,7 +234,7 @@ func (g *Game) leave() {
 	g.Voice.Hush()
 	g.scheduleReminder() // the cards may have moved
 	g.StopTones()
-	if g.program < 0 && (g.mode != modeFree || g.HomeGroup >= 0) {
+	if g.program < 0 && (g.q.mode != modeFree || g.HomeGroup >= 0) {
 		// free practice from a group's home goes back to it
 		g.Screen = commons.ScreenHome
 	} else {
@@ -256,7 +244,7 @@ func (g *Game) leave() {
 
 // reviewing reports whether gjentaking stands on the question's screen.
 func (g *Game) reviewing() bool {
-	return g.Screen == commons.ScreenExercise && g.mode == modeReview
+	return g.Screen == commons.ScreenExercise && g.q.mode == modeReview
 }
 
 // leaveCircle forgets that the question before lay on the circle of
@@ -291,15 +279,15 @@ func (g *Game) result(s commons.Screen) scoreboard.Result {
 	if s == commons.ScreenResult {
 		r.Heading = fmt.Sprintf("%s %d: %s",
 			g.Programs[g.program].Title, g.lessonNo+1,
-			g.lesson.Title)
+			g.q.lesson.Title)
 	}
-	if t := &g.weeklyTest; t.Done {
+	if t := &g.q.weeklyTest; t.Done {
 		r.Test = &scoreboard.Test{Asked: t.Shapes, Chosen: t.Chosen,
 			Last: t.Last, HadLast: t.HadLast}
 	}
 	if s == commons.ScreenGameOver {
-		r.Game = scoreboard.Game{Level: g.blitz.Level + 1,
-			Right: g.blitz.Rights, Fresh: g.blitz.Fresh}
+		r.Game = scoreboard.Game{Level: g.q.blitz.Level + 1,
+			Right: g.q.blitz.Rights, Fresh: g.q.blitz.Fresh}
 		if best := g.Progress.BestLevel; best > 0 {
 			r.Game.Collected = run.BlitzChoices(best - 1)
 		}

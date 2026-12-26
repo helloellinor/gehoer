@@ -19,11 +19,7 @@ import (
 
 // timeLimit is how long a question may wait for its answer.
 func (qn *question) timeLimit() float64 {
-	asked := -1 // no interval's clock
-	if qn.q.Choice >= 0 && qn.q.Choice < len(qn.lesson.Choices) {
-		asked = qn.lesson.Choices[qn.q.Choice]
-	}
-	return qn.blitz.TimeLimit(asked)
+	return qn.blitz.TimeLimit(qn.shape())
 }
 
 // pace is how long the waits between questions are, as a share of their
@@ -39,12 +35,12 @@ func (qn *question) pace() float64 {
 func (g *Game) startBlitz() {
 	g.Voice.Hush()
 	g.beginRun(modeBlitz, -1, 0)
-	g.setKind(quiz.Asked{Kind: drill.KindInterval})
-	g.blitz.Lives = run.MaxLives // every run from level 1
+	g.q.setKind(quiz.Asked{Kind: drill.KindInterval})
+	g.q.blitz.Lives = run.MaxLives // every run from level 1
 	if g.Progress.BestLevel == 0 {
 		// the very first run: the first two intervals are new
 		g.Progress.BestLevel = 1
-		g.blitz.Fresh = run.BlitzChoices(0)
+		g.q.blitz.Fresh = run.BlitzChoices(0)
 	}
 	g.setBlitzLevel()
 	g.newQuestion()
@@ -53,14 +49,14 @@ func (g *Game) startBlitz() {
 // setBlitzLevel asks from the intervals of the level now reached.
 func (g *Game) setBlitzLevel() {
 	g.setLesson(drill.Lesson{Title: "Spel", Style: drill.StyleUp,
-		Choices: run.BlitzChoices(g.blitz.Level)})
+		Choices: run.BlitzChoices(g.q.blitz.Level)})
 }
 
 // blitzRight counts a right answer, and says and shows it when it won a new
 // level (run.Blitz.Right). In the head start the next comes quietly.
 func (g *Game) blitzRight(now float64) {
-	b := &g.blitz
-	if !b.Right(g.lesson.Choices, g.Progress.BestLevel) {
+	b := &g.q.blitz
+	if !b.Right(g.q.lesson.Choices, g.Progress.BestLevel) {
 		return
 	}
 	if run.InHeadStart(b.Level, g.Progress.BestLevel) {
@@ -78,7 +74,7 @@ func (g *Game) blitzRight(now float64) {
 	st := voice.Style{Color: look.Blue, OnTitle: true, Comma: true}
 	g.speak("komma "+text, st, func() {
 		t := look.Seconds()
-		g.blitz.LevelAt = t
+		g.q.blitz.LevelAt = t
 		g.stage.Burst(g.titleMid(), 24, []rl.Color{look.Blue, look.Star,
 			look.Right, look.Wrong}, t, g.Pop)
 		buzz(hapticHeavy)
@@ -106,9 +102,9 @@ func (g *Game) blitzRight(now float64) {
 // waits while it rings, so the next line, and the next question, come after.
 func (g *Game) playNew(sh drill.Shape) {
 	g.speak(sh.Name, voice.Style{Mute: true, NoText: true}, func() {
-		tones, _ := gamut.Spell(sh, gamut.MiddleC-g.shift())
+		tones, _ := gamut.Spell(sh, gamut.MiddleC-g.q.shift())
 		at := look.Seconds() + 0.15
-		gap := g.traits.ToneGap // the game asks intervals only
+		gap := g.q.traits.ToneGap // the game asks intervals only
 		for i, t := range tones {
 			g.Player.Load(t.Midi)
 			g.Timeline.Add(run.Event{At: at + float64(i)*gap,
@@ -127,32 +123,39 @@ func (qn *question) blitzWrong(now float64) {
 }
 
 // timeOut ends a question that waited too long: it counts as wrong, and the
-// right shape is played once more.
+// right shape is played once more. It is remembered as a miss (record), as
+// the user decided 2026-12-23, unless the player was away while it stood
+// open: then it takes its life, and tells nothing of the ear.
+//
+// The funnel does not hear of it (counted): there it is told how many gave
+// an answer, and none was given. To the day a wrong one is nothing anyhow.
 func (g *Game) timeOut(now float64) {
-	g.answered = true
-	g.chosen = -1 // no answer, which is never the right one
+	g.q.take(-1) // no answer, which is never the right one
 	g.count(false)
 	g.onWrong(g.streak, now, "Kjapp deg!") // too slow, not wrong
 	g.streak = 0
-	g.blitzWrong(now)
-	asked := g.lesson.Choices[g.q.Choice]
-	g.blitz.Tune(false, asked, -1)
-	g.blitz.Spacing.After(asked, false, 0, g.total)
+	g.q.blitzWrong(now)
+	asked := g.q.shape()
+	g.q.blitz.Tune(false, asked, -1)
+	g.q.blitz.Spacing.After(asked, false, 0, g.total)
 	g.StopTones()
 	// on the last life too, before the end board: the right one once
 	// more, after «Kjapp deg!», named as it plays, a word to a tone
 	at := now + max(0.4, g.Voice.Ahead()+0.1)
-	g.queueQuestion(g.host(), at)
+	g.q.queue(g.host(), at)
 	g.Voice.CancelTimed()
-	g.nameAsPlayed(g.shapeOf(g.q.Choice).Name, g.q.Tones, at, look.Right,
-		false)
+	g.nameAsPlayed(g.q.shapeOf(g.q.Choice).Name, g.q.Tones, at,
+		look.Right, false)
+	if !g.q.wasAway {
+		g.record()
+	}
 	// like a wrong answer, it waits for Neste
 }
 
 // blitzNext is next() for the game: the end of the run, or a new level's
 // buttons before the next question.
 func (g *Game) blitzNext() {
-	b := &g.blitz
+	b := &g.q.blitz
 	g.StopTones()
 	if b.Lives <= 0 {
 		b.Over = true

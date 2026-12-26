@@ -71,9 +71,9 @@ func (g *Game) combo() int { return praise.Combo(g.streak) }
 // scoreKey names the record of what is being played.
 func (g *Game) scoreKey() string {
 	switch {
-	case g.mode == modeBlitz:
+	case g.q.mode == modeBlitz:
 		return "spel"
-	case g.mode == modeReview:
+	case g.q.mode == modeReview:
 		return "repetisjon"
 	case g.program < 0:
 		return "fri"
@@ -101,7 +101,7 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 func (g *Game) gainQuiet(points int, x, y float32,
 	now float64) praise.News {
 	j := &g.juice
-	news := j.Gain(points, g.mode == modeBlitz)
+	news := j.Gain(points, g.q.mode == modeBlitz)
 	j.gainAt = now
 	g.Progress.XP += points
 	// the points rise in the mood of their luck (set by onRight)
@@ -137,7 +137,7 @@ func (g *Game) staffCentre() (float32, float32) {
 // starCentre is where the stars are counted.
 func (g *Game) starCentre() (float32, float32) {
 	if look.Touch {
-		r := g.chips().StarRect(g.headerNow(g.mode == modeFree).Stars)
+		r := g.chips().StarRect(g.headerNow(g.q.mode == modeFree).Stars)
 		return r.X + r.Width/2, r.Y + r.Height/2
 	}
 	return g.macStarCentre()

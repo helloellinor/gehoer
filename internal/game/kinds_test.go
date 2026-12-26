@@ -157,7 +157,7 @@ func spel(level int) func(tr *tracer) {
 		g := tr.g
 		g.Progress.BestLevel = level + 1
 		g.startBlitz()
-		g.blitz.Level, g.asked = level, 0
+		g.q.blitz.Level, g.asked = level, 0
 		g.setBlitzLevel()
 		g.newQuestion()
 	}
@@ -280,10 +280,11 @@ func (r kindRow) ask(tr *tracer) {
 func (r kindRow) facts(tr *tracer) kindFacts {
 	g := tr.g
 	r.ask(tr)
-	f := kindFacts{Bass: g.bass(), Circle: g.circle(),
-		Signs: g.signatureRead(), Silent: g.silent(), Shown: g.shown(),
+	f := kindFacts{Bass: g.q.bass(), Circle: g.q.circle(),
+		Signs: g.q.signatureRead(), Silent: g.q.silent(),
+		Shown:  g.q.shown(),
 		Quiet:  len(g.Timeline.Events) == 0,
-		Length: round3(g.duration(g.q.Tones)),
+		Length: round3(g.q.duration(g.q.Tones)),
 		Width:  g.staffWidth()}
 
 	notes := g.staffNow().Notes(0)
@@ -311,10 +312,10 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	g.Voice.CancelTimed()
 	f.Whole = g.sayLength(name) > 0
 
-	f.Gap = g.traits.ToneGap // as the staff lights a degree's two
-	if !g.traits.NoteNames { // and as the tones of a shape sound
+	f.Gap = g.q.traits.ToneGap // as the staff lights a degree's two
+	if !g.q.traits.NoteNames { // and as the tones of a shape sound
 		g.Timeline.Clear()
-		g.queueQuestion(g.host(), tr.now)
+		g.q.queue(g.host(), tr.now)
 		e := g.Timeline.Events
 		f.Gap = round3(e[1].At - e[0].At)
 	}
@@ -327,23 +328,23 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	f.Roots = len(roots)
 
 	r.ask(tr)
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	g.q.Way = nil      // a degree's own, from a row before
 	g.Timeline.Clear() // the question has sounded
 	g.answer(g.q.Choice)
 	f.After = -1
-	if g.answered {
+	if g.q.answered {
 		f.After = len(g.Timeline.Events)
 	}
-	f.Bonus = g.bonus.Open()
+	f.Bonus = g.q.bonus.Open()
 	f.WayHome = len(g.q.Way) > 0
 	// as if the bonus round had begun, for the kinds that have none
-	g.answered, g.bonus.State = true, run.BonusOpen
+	g.q.answered, g.q.bonus.State = true, run.BonusOpen
 	f.KeyNames = g.keyNamesShown()
 
 	r.ask(tr)
-	g.unlockAt = 0
-	g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
+	g.q.unlockAt = 0
+	g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
 	f.Compared = g.compare != nil
 	return f
 }
@@ -582,14 +583,14 @@ func rhythmAfterCircle(tr *tracer) (wrong []string) {
 		tr.name = r.name
 		tr.fresh()
 		lesson("kvintsirkel", 8)(tr)
-		if !g.circle() {
+		if !g.q.circle() {
 			wrong = append(wrong, r.name+": the circle never came")
 		}
 		r.open()
-		if g.Screen != commons.ScreenRhythm || g.circle() {
+		if g.Screen != commons.ScreenRhythm || g.q.circle() {
 			wrong = append(wrong, fmt.Sprintf(
 				"%s: screen %v, circle %v", r.name, g.Screen,
-				g.circle()))
+				g.q.circle()))
 		}
 	}
 	return wrong
@@ -616,19 +617,19 @@ func replays(tr *tracer) (wrong []string) {
 	} {
 		kindRow{r.name, r.start, -1, kindFacts{}}.ask(tr)
 		g := tr.g
-		open := g.mayReplay()
+		open := g.q.mayReplay()
 		g.replayQuestion()
-		if open != (r.want == 1) || g.replays != r.want {
-			wrongf("open %v, counts %d, want %d", open, g.replays,
+		if open != (r.want == 1) || g.q.replays != r.want {
+			wrongf("open %v, counts %d, want %d", open, g.q.replays,
 				r.want)
 		}
-		g.unlockAt = 0
+		g.q.unlockAt = 0
 		g.answer(g.q.Choice)
 		g.Timeline.Clear()
 		g.replayQuestion()
-		if len(g.Timeline.Events) == 0 || g.replays != r.want {
+		if len(g.Timeline.Events) == 0 || g.q.replays != r.want {
 			wrongf("once answered, it plays %d tones, counts %d",
-				len(g.Timeline.Events), g.replays)
+				len(g.Timeline.Events), g.q.replays)
 		}
 	}
 	return wrong

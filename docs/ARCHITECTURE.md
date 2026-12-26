@@ -140,13 +140,13 @@ On the question screen the piano is drawn to a picture of its own before
 1. **A lesson begins.** `startLesson` (`internal/game/lesson.go`) finds
    the lesson in its program and asks `quiz` for the kind of question it
    holds: interval, chord, scale, degree or the circle of fifths. From
-   here on `g.asks` is that kind.
-2. **A choice is drawn.** `newQuestion` (`question.go`) picks one of the
-   lesson's choices. In Spel, `run.Blitz` picks, and leans towards what
-   the player mixes up.
-3. **It is spelled.** `g.asks.Spell` makes the question, `g.q`: a root,
+   here on `g.q`, the question (`question.go`), asks that kind.
+2. **A choice is drawn.** `newQuestion` (`asking.go`) has `g.q.draw` pick
+   one of the lesson's choices. In Spel, `run.Blitz` picks, and leans
+   towards what the player mixes up.
+3. **It is spelled.** `g.q.spell` has the kind make the question: a root,
    and its tones as they are written on the staff.
-4. **It sounds.** `g.asks.Ask` hands each tone, with its time, to the
+4. **It sounds.** `g.q.queue` hands each tone, with its time, to the
    `Timeline` (`internal/run/timeline.go`). Each frame plays those that
    are due.
 5. **The player answers**, with a button, a key or the piano. The input
@@ -157,7 +157,7 @@ On the question screen the piano is drawn to a picture of its own before
 7. **It is remembered.** `record` writes the log and the medals, and
    grades the card, which decides when the shape is asked again.
    `counted` (`habit.go`) adds it to the day's goal and the streak.
-8. **It goes on.** After a wrong answer `g.asks.Compare` plays what was
+8. **It goes on.** After a wrong answer `g.q.compare` plays what was
    asked against what was answered. Then `next` (`lesson.go`) asks the
    next question, or ends the run with its board (`scoreboard.go`).
 

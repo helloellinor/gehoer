@@ -26,6 +26,10 @@ GET /
 text/html; charset=utf-8
 GET /hus/Ubuntu-R.ttf
 200
+GET /hus/ikon-180.png
+200
+GET /hus/ikon-192.png
+200
 GET /hus/sukker/bla.png
 200
 GET /hus/sukker/flamme-tom-natt.png

@@ -161,15 +161,15 @@ func blitzFrames(t logger) {
 			drw := time.Since(t2).Milliseconds()
 			t.Logf("frame %d: %d ms (lay %d, update %d, draw %d),"+
 				" answered %v, sched %d", f, ms, lay, upd, drw,
-				g.answered, len(g.Timeline.Events))
+				g.q.answered, len(g.Timeline.Events))
 		}
 		// answer right once the question is open, then go on
 		now := rl.GetTime()
-		open := g.unlockAt > 0 && now > g.unlockAt+0.3
-		if g.Screen == commons.ScreenExercise && !g.answered && open {
+		open := g.q.unlockAt > 0 && now > g.q.unlockAt+0.3
+		if g.Screen == commons.ScreenExercise && !g.q.answered && open {
 			g.answer(g.q.Choice)
 			answered++
-		} else if g.answered && len(g.Timeline.Events) == 0 &&
+		} else if g.q.answered && len(g.Timeline.Events) == 0 &&
 			g.Voice.Until < now {
 			g.next()
 		}

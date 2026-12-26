@@ -54,33 +54,34 @@ func weeklyTestTaken() string {
 
 	g.startReview()
 	g.startBlitz() // left half way, for Spel
-	if g.weeklyTest.Running {
+	if g.q.weeklyTest.Running {
 		return "a test left half way goes on in Spel"
 	}
 	g.startReview()
-	if !g.weeklyTest.Running || g.reviewTotal != 3 {
+	if !g.q.weeklyTest.Running || g.reviewTotal != 3 {
 		return fmt.Sprintf("no test in review: on %v, %d",
-			g.weeklyTest.Running, g.reviewTotal)
+			g.q.weeklyTest.Running, g.reviewTotal)
 	}
 	goal := g.Progress.GoalDone
 	for i := 0; i < 3; i++ {
-		if g.lesson.Title != "Vekeprøve" || len(g.lesson.Choices) != 3 {
+		l := g.q.lesson
+		if l.Title != "Vekeprøve" || len(l.Choices) != 3 {
 			return fmt.Sprintf("question %d: %q, %d choices", i,
-				g.lesson.Title, len(g.lesson.Choices))
+				l.Title, len(l.Choices))
 		}
-		g.replays = run.WeeklyTestPlays - 2
-		if !g.weeklyTestReplay() {
+		g.q.replays = run.WeeklyTestPlays - 2
+		if !g.q.weeklyTestReplay() {
 			return "the second replay refused"
 		}
-		g.replays = run.WeeklyTestPlays - 1
-		if g.weeklyTestReplay() {
+		g.q.replays = run.WeeklyTestPlays - 1
+		if g.q.weeklyTestReplay() {
 			return "a fourth play allowed"
 		}
 		g.next() // Neste does not pass a question over
-		if g.weeklyTest.At != i {
+		if g.q.weeklyTest.At != i {
 			return "Neste passed a question over"
 		}
-		g.unlockAt = 0
+		g.q.unlockAt = 0
 		c := g.q.Choice
 		if i == 2 {
 			c = (c + 1) % 3 // the last one wrong
@@ -94,7 +95,7 @@ func weeklyTestTaken() string {
 		}
 	}
 
-	if g.Screen != commons.ScreenReviewDone || !g.weeklyTest.Done {
+	if g.Screen != commons.ScreenReviewDone || !g.q.weeklyTest.Done {
 		return "no board after the last question"
 	}
 	if g.right != 2 || g.total != 3 || len(g.results) != 3 {
@@ -119,7 +120,7 @@ func weeklyTestTaken() string {
 	// the missed one comes back: its card due within the hour, though
 	// it was graded Easy today; the two right ones are not due
 	missed := drill.Card{Kind: drill.KindInterval,
-		Shape: g.weeklyTest.Shapes[2]}
+		Shape: g.q.weeklyTest.Shapes[2]}
 	soon := drill.Now().Add(time.Hour)
 	if c := g.Cards.Cards[missed.ID()]; c.Due.After(soon) {
 		return fmt.Sprintf("the missed card is due %v", c.Due)
@@ -139,7 +140,7 @@ func weeklyTestTaken() string {
 		return "no ball or row for every question"
 	}
 	g.playWeeklyTestAnswer(2) // the wrong one: the difference
-	if !g.answered || g.compare == nil || len(g.Timeline.Events) == 0 {
+	if !g.q.answered || g.compare == nil || len(g.Timeline.Events) == 0 {
 		return "a wrong answer's row does not play the difference"
 	}
 	// and the answers page sends its tones to the sound: each due now

@@ -90,7 +90,7 @@ func TestOnRight(t *testing.T) {
 	}
 	blitzBest := func(best, score int) func(g *Game) {
 		return func(g *Game) {
-			g.mode = modeBlitz
+			g.q.mode = modeBlitz
 			g.juice.Best, g.juice.Score = best, score
 		}
 	}
@@ -124,11 +124,12 @@ func TestOnRight(t *testing.T) {
 		{name: "too slow for speed", thinking: 5, draw: 0.5,
 			points: 10, said: []saidLine{terts}},
 		{name: "lesson, quick", draw: 0.5, points: 10,
-			set:  func(g *Game) { g.mode = modeLesson },
+			set:  func(g *Game) { g.q.mode = modeLesson },
 			said: []saidLine{terts}},
 		{name: "lesson, thought over", thinking: 2, draw: 0.5,
-			points: 30, set: func(g *Game) { g.mode = modeLesson },
-			said: []saidLine{terts}},
+			points: 30,
+			set:    func(g *Game) { g.q.mode = modeLesson },
+			said:   []saidLine{terts}},
 		{name: "combo", draw: 0.5, points: 150,
 			set:  func(g *Game) { g.streak = 6 },
 			said: []saidLine{terts}},
@@ -233,7 +234,7 @@ func TestOnRight(t *testing.T) {
 			if c.set != nil {
 				c.set(g)
 			}
-			g.unlockAt = now - c.thinking
+			g.q.unlockAt = now - c.thinking
 			score := g.juice.Score
 			luckDraw = func() float64 { return c.draw }
 
@@ -343,7 +344,7 @@ func TestOnRight(t *testing.T) {
 					if c.set != nil {
 						c.set(g)
 					}
-					g.unlockAt = now - c.thinking
+					g.q.unlockAt = now - c.thinking
 					g.stage.FlashCentre = flash
 					return g
 				}, now, c.said, c.shown)
@@ -384,7 +385,7 @@ func TestTripleTakesTurns(t *testing.T) {
 		answer := func(drawn float64, want string, level int) {
 			t.Helper()
 			luckDraw = func() float64 { return drawn }
-			g.unlockAt = now
+			g.q.unlockAt = now
 			g.onRight(g.q.Choice, now)
 			lines := spokenLines(g, now)
 			if len(lines) == 0 || lines[0].key != want {
@@ -400,7 +401,7 @@ func TestTripleTakesTurns(t *testing.T) {
 		answer(double, c.between, 1)
 		answer(triple, c.first, 2)
 		// ×3 under a new record: another lead, so nobody's turn
-		g.mode = modeBlitz
+		g.q.mode = modeBlitz
 		g.juice.Best, g.juice.Score = 300, 290
 		answer(triple, c.record, 4)
 		g.beginRun(modeFree, g.program, g.lessonNo)
@@ -530,9 +531,9 @@ func rightGame() *Game {
 	g.Progress = &drill.Progress{Best: map[string]int{},
 		Scores: map[string]int{}, VoiceOff: true}
 	g.Tongue = localization.Nynorsk
-	g.program, g.mode = -1, modeFree
-	g.setKind(quiz.Asked{Kind: drill.KindInterval})
-	g.lesson = drill.Lesson{Choices: []int{drill.Maj3, drill.Perf5,
+	g.program, g.q.mode = -1, modeFree
+	g.q.setKind(quiz.Asked{Kind: drill.KindInterval})
+	g.q.lesson = drill.Lesson{Choices: []int{drill.Maj3, drill.Perf5,
 		drill.Tritone}}
 	g.mastery = map[string]*drill.Mastery{}
 	g.right, g.streak = 3, 1
