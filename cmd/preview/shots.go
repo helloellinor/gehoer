@@ -160,7 +160,7 @@ func praise(most, long bool) func(*game.Game) {
 	return func(g *game.Game) {
 		g.Tongue = localization.Nynorsk
 		kit.ForgetLines()
-		g.PreviewPraise(most, text)
+		game.PreviewPraise(g, most, text)
 	}
 }
 

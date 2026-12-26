@@ -11,7 +11,7 @@ import (
 // for looking at where the praise stands: among the fewest buttons there
 // are or the most. Of a text there is no room for the first part is shown.
 // With the most buttons the note is the highest asked.
-func (g *Game) PreviewPraise(most bool, text string) {
+func PreviewPraise(g *Game, most bool, text string) {
 	FitScreen()   // the window may be another than the last one drawn
 	g.band.Jump() // in its place at once
 	choice, root := 0, 30
