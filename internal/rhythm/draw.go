@@ -73,7 +73,7 @@ func (p *Page) Draw() {
 		if r.total > 0 && r.asked >= r.total {
 			next.Label = "Ferdig"
 		}
-		control.Draw(p, next, look.InkFill, look.OnInk, true)
+		control.Draw(p, next, look.MainFill, look.OnMain, true)
 	} else {
 		control.Draw(p, next, look.OffFill, look.Faint, false)
 	}

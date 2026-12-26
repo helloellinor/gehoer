@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gehoer/internal/drill"
 )
 
 // madeAnswers is a log of so many answers to stor ters, right and wrong.
@@ -58,6 +60,31 @@ func TestDaysBetween(t *testing.T) {
 			t.Errorf("%s to %s: %d, want %d", c.first, c.second,
 				got, c.want)
 		}
+	}
+}
+
+// The two lists hold only intervals told apart by ear. An augmented or
+// diminished one is in neither, not even beside one of the twelve.
+func TestOnlyHeardIntervals(t *testing.T) {
+	const ters, kvart, oktav = 3, 4, drill.Heard - 1
+	const read = drill.Heard // the first that is only read
+	pairs := contrasts(map[confusion]int{
+		{ters, kvart}: 3, {ters, read}: 9, {read, ters}: 9,
+		{read, read + 1}: 9, {oktav, kvart}: 2,
+	})
+	if len(pairs) != 2 || pairs[0].Name != "stor ters – rein kvart" ||
+		pairs[1].Times != 2 {
+		t.Errorf("mixed up: %+v, want ters and kvart, and oktav", pairs)
+	}
+	var list []answer
+	for _, shape := range []int{ters, oktav, read, read + 4} {
+		for range fewestAnswers {
+			list = append(list, answer{Shape: shape, Chosen: kvart})
+		}
+	}
+	hard := hardest(map[string][]answer{"made up": list})
+	if len(hard) != 2 || hard[0].Shape != ters || hard[1].Shape != oktav {
+		t.Errorf("hardest: %+v, want ters and oktav", hard)
 	}
 }
 
