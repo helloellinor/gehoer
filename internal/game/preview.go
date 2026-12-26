@@ -112,7 +112,7 @@ func PreviewGameWrong(g *Game) {
 	// as the flash stands, written out
 	g.flashWords("Høyr skilnaden", voice.Style{Color: look.Ink, Size: 32},
 		look.Seconds()-1)
-	if g.compare != nil {
+	if g.comparison.playing() {
 		for _, t := range g.q.Tones {
 			// as the right one sounds in the comparison
 			g.piano.light(run.Event{Midi: t.Midi}, g.pianoRange(),

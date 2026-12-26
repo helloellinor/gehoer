@@ -345,7 +345,7 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 	r.ask(tr)
 	g.q.unlockAt = 0
 	g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
-	f.Compared = g.compare != nil
+	f.Compared = g.comparison.playing()
 	return f
 }
 

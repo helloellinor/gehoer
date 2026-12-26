@@ -507,13 +507,13 @@ func (tr *tracer) answered(how string, do func(g *Game)) {
 	// so the tones are written after it is all said
 	said := tr.said()
 	tr.out.WriteString(tr.sounds())
-	for _, s := range g.compare {
+	for _, s := range g.comparison.parts {
 		fmt.Fprintf(&tr.out, "compare at=%s text=%q\n", tr.at(s.At),
 			partText(s))
 	}
-	if g.compare != nil {
+	if g.comparison.playing() {
 		fmt.Fprintf(&tr.out, "compare at=%s text=(over)\n",
-			tr.at(g.compareEnd))
+			tr.at(g.comparison.end))
 	}
 	tr.out.WriteString(said)
 	fmt.Fprintf(&tr.out, "next at=%s\n%s", next, tr.record())

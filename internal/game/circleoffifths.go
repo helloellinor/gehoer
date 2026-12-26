@@ -140,33 +140,29 @@ func (g *Game) drawCircleBoard() {
 // the key you named and green for the right one (Sak 162).
 func (g *Game) drawCircleGlow() {
 	now := look.Seconds()
-	if len(g.compare) < 2 || now >= g.compareEnd || g.q.chosen < 0 {
+	part, end, ok := g.comparison.sounding(now)
+	if !ok || g.q.chosen < 0 {
 		return
 	}
-	// the two parts: the key you named, and the right one
-	ends := [2]float64{g.compare[1].At, g.compareEnd}
-	for k, part := range g.compare[:2] {
-		who, ink := g.q.Choice, look.Right
-		if part.Yours {
-			who, ink = g.q.chosen, look.Wrong
-		}
-		if now < part.At || now >= ends[k] || who >= len(g.buttons) {
-			continue
-		}
-		// it comes up quickly and dies away before the next
-		up := min(1, (now-part.At)/0.15)
-		down := min(1, (ends[k]-now)/0.4)
-		strength := float32(0.9 * up * down)
-		r := g.buttons[who].Rect
-		const layers, spread = 14, float32(34)
-		for i := range layers {
-			s := spread * (1 - float32(i)/layers)
-			c := ink
-			c.A = uint8(255 * strength * 1.6 / layers *
-				float32(i+1) / layers)
-			out := rl.NewRectangle(r.X-s/2, r.Y-s/2, r.Width+s,
-				r.Height+s)
-			look.DrawShape(out, material.RoundCorners(out, 1), c)
-		}
+	who, ink := g.q.Choice, look.Right
+	if part.Yours {
+		who, ink = g.q.chosen, look.Wrong
+	}
+	if who >= len(g.buttons) {
+		return
+	}
+	// it comes up quickly and dies away before the next
+	up := min(1, (now-part.At)/0.15)
+	down := min(1, (end-now)/0.4)
+	strength := float32(0.9 * up * down)
+	r := g.buttons[who].Rect
+	const layers, spread = 14, float32(34)
+	for i := range layers {
+		s := spread * (1 - float32(i)/layers)
+		c := ink
+		c.A = uint8(255 * strength * 1.6 / layers *
+			float32(i+1) / layers)
+		out := rl.NewRectangle(r.X-s/2, r.Y-s/2, r.Width+s, r.Height+s)
+		look.DrawShape(out, material.RoundCorners(out, 1), c)
 	}
 }
