@@ -32,6 +32,14 @@ func (h *quizHost) Name(t gamut.Tone) string {
 func (h *quizHost) Roots(sh drill.Shape, span int) (first, n int) {
 	g := (*Game)(h)
 	if g.q.mode == modeBlitz && g.q.blitz.Level >= run.BlitzWideFrom {
+		if look.Touch && look.Portrait() {
+			// a wrong answer is written beside the right one, and
+			// upright the praise stands right over the ledger
+			// lines: no answer may reach higher than they do. The
+			// root then gives nothing away: before, one so high
+			// that no octave fitted told that it was none
+			sh = g.q.widest()
+		}
 		return run.BlitzRoots(sh, g.q.shift())
 	}
 	if look.Touch && look.Portrait() {

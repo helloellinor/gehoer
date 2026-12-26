@@ -54,7 +54,7 @@ var (
 		back: point{37, 33}, performance: point{187, 630},
 		statistics: point{187, 270}, intervals: point{187, 290},
 		trebleClef: point{187, 130}, firstLesson: point{150, 102},
-		choices: [2]point{{130, 387}, {244, 387}},
+		choices: [2]point{{104, 339}, {271, 339}},
 		key:     point{45, 560}, next: point{278, 632},
 		spel: point{187, 175},
 	}

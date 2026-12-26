@@ -4,7 +4,6 @@ import (
 	"slices"
 
 	"gehoer/internal/gamut"
-	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
 
@@ -36,18 +35,19 @@ func (v View) notes(staffX float32) (out []notation.Note,
 	headWidth = v.Engraver.GlyphWidth(notation.WholeNote)
 	right := v.Round.InOrder(v.Question.Tones)
 	yours := v.Round.InOrder(v.Yours)
+	s := v.spread()
 	if v.together() {
-		firstX = staffX + 250
+		firstX = staffX + s.chord
 		return notation.SetColumn(v.chord(right, yours), firstX,
 			headWidth), firstX, headWidth
 	}
-	firstX = staffX + layout.StaffLead
-	return v.inTurn(right, yours, firstX, headWidth), firstX, headWidth
+	firstX = staffX + s.lead
+	return v.inTurn(right, yours, s, firstX, headWidth), firstX, headWidth
 }
 
 // inTurn sets tones that come one after the other, each in a column of its
-// own from x on.
-func (v View) inTurn(right, yours []gamut.Tone,
+// own from x on, as far apart as s says.
+func (v View) inTurn(right, yours []gamut.Tone, s spread,
 	x, headWidth float32) []notation.Note {
 	var out []notation.Note
 	// a degree: the column of the tone asked, where the way home is
@@ -63,12 +63,12 @@ func (v View) inTurn(right, yours []gamut.Tone,
 			// yours just after the right one; the notes after move
 			// along
 			out = append(out, col...)
-			x += v.Traits.NoteGap + beside +
+			x += v.after(s, i) + beside +
 				notation.StaffSpacesToPixels(airAfterPair)
 			continue
 		}
 		out = append(out, notation.SetColumn(col, x, headWidth)...)
-		x += v.Traits.NoteGap
+		x += v.after(s, i)
 	}
 	if v.Traits.WayHome && v.Revealed && wayX >= 0 {
 		out = v.addWayHome(out, wayX, headWidth)

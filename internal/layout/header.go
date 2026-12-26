@@ -21,6 +21,16 @@ type Header struct {
 // bottom is the panel's lower edge.
 func (h *Header) Bottom() float32 { return h.Panel.Y + h.Panel.Height }
 
+// UnderStars is the room for one more button w wide on an upright header, at
+// the right end of the title's row: all of it on the panel, as far from its
+// edge as from the stars over it.
+func (h *Header) UnderStars(w float32) rl.Rectangle {
+	s := h.Stars.Rect
+	top := s.Y + s.Height + look.Small
+	return rl.NewRectangle(s.X+s.Width-w, top, w,
+		h.Bottom()-look.Small-top)
+}
+
 // HeaderStyle is how a page has its header.
 type HeaderStyle struct {
 	// big is a menu page: the title is larger, and takes the room under

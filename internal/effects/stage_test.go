@@ -15,7 +15,8 @@ func TestLettersOf(t *testing.T) {
 	texts := []string{"", "+50", "Rått!", "Høyr skilnaden"}
 	for _, text := range texts {
 		var whole strings.Builder
-		for _, l := range lettersOf(rl.Font{}, text) {
+		letters, _ := lettersOf(rl.Font{}, text)
+		for _, l := range letters {
 			whole.WriteString(l.text)
 			if text[:l.end] != whole.String() {
 				t.Errorf("%q: %q ends at %d, want %d",
@@ -25,6 +26,39 @@ func TestLettersOf(t *testing.T) {
 		if whole.String() != text {
 			t.Errorf("%q came out as %q", text, whole.String())
 		}
+	}
+}
+
+// A text of two lines has its letters on each, and none for the break.
+func TestLettersOfTwoLines(t *testing.T) {
+	const text = "Høyr\nnå"
+	letters, lines := lettersOf(rl.Font{}, text)
+	if len(letters) != 6 || len(lines) != 2 {
+		t.Fatalf("%d letters on %d lines, want 6 on 2",
+			len(letters), len(lines))
+	}
+	for i, l := range letters {
+		if want := i / 4; l.line != want {
+			t.Errorf("letter %d, %q, is on line %d, want %d",
+				i, l.text, l.line, want)
+		}
+		if got := text[l.end-len(l.text) : l.end]; got != l.text {
+			t.Errorf("letter %d is %q in the text, and %q",
+				i, got, l.text)
+		}
+	}
+}
+
+// Centred or not, a line is drawn from the same place while it is written:
+// where it begins hangs on the whole line alone.
+func TestLineStandsStill(t *testing.T) {
+	p := Popup{Slot: true, X: 100, lines: []extent{{ink: 4, wide: 60}}}
+	if x := p.lineX(0, 0.5); x != 98 {
+		t.Errorf("from the left it begins at %v, want 98", x)
+	}
+	p.Centred = true
+	if x := p.lineX(0, 0.5); x != 85 {
+		t.Errorf("centred it begins at %v, want 85", x)
 	}
 }
 
