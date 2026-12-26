@@ -292,6 +292,83 @@ func TestStreakBrokenByAnOldDevice(t *testing.T) {
 	p.streak("played on", pr, 10, "2026-12-23")
 }
 
+// West of UTC an old game's evening is the next day already. Whoever
+// played earlier the same day too got two days of the streak for one, and
+// gets one of them back when this game opens, but only where the log
+// tells of every day of it.
+func TestDayCountedTwice(t *testing.T) {
+	type answer struct {
+		by    *time.Location // the game's clock; nil is the player's
+		clock string         // the player's
+	}
+	utc := time.UTC // the old game's
+	noons := []answer{{nil, "2026-12-19 12:00"}, {nil, "2026-12-20 12:00"}}
+	p := newPlayer(t)
+	for _, c := range []struct {
+		name     string
+		answers  []answer
+		unlogged int // so many of the first are not in the log
+		days     int // the streak then, on the 21st at 21:00
+	}{
+		{"noon here, evening there", append(noons,
+			answer{nil, "2026-12-21 12:00"},
+			answer{utc, "2026-12-21 20:00"}), 0, 3},
+		{"noon and evening there", []answer{
+			{utc, "2026-12-20 12:00"}, {utc, "2026-12-21 12:00"},
+			{utc, "2026-12-21 20:00"}}, 0, 2},
+		{"evenings alone", []answer{
+			{utc, "2026-12-19 20:00"}, {utc, "2026-12-20 20:00"},
+			{utc, "2026-12-21 20:00"}}, 0, 3},
+		{"begun in the evening, then noon and evening", []answer{
+			{utc, "2026-12-19 20:00"}, {utc, "2026-12-20 12:00"},
+			{utc, "2026-12-20 20:00"}, {utc, "2026-12-21 12:00"},
+			{utc, "2026-12-21 20:00"}}, 0, 3},
+		{"the log does not tell all", append(noons,
+			answer{nil, "2026-12-21 12:00"},
+			answer{utc, "2026-12-21 20:00"}), 1, 4},
+	} {
+		pr := &Progress{}
+		var log []AnswerRecord
+		for i, a := range c.answers {
+			p.at(newYork, a.clock)
+			if a.by != nil {
+				p.zone = a.by
+			}
+			p.right(pr)
+			if i >= c.unlogged {
+				log = append(log, AnswerRecord{Time: Now()})
+			}
+		}
+
+		p.at(newYork, "2026-12-21 21:00")
+		pr.DropDoubleDay(log)
+		pr.RollDay()
+		p.streak(c.name, pr, c.days, "2026-12-21")
+		pr.DropDoubleDay(log) // opened once more
+		p.streak(c.name+", again", pr, c.days, "2026-12-21")
+		p.at(newYork, "2026-12-22 12:00")
+		p.right(pr)
+		p.streak(c.name+", the day after", pr, c.days+1, "2026-12-22")
+	}
+}
+
+// Two days by the clock where they were played are two, though both are
+// one in the place the player has come to.
+func TestTwoDaysBeforeAJourney(t *testing.T) {
+	p := newPlayer(t)
+	pr := &Progress{}
+	var log []AnswerRecord
+	for _, clock := range []string{"2026-12-22 23:30", "2026-12-23 00:30"} {
+		p.at(auckland, clock)
+		p.right(pr)
+		log = append(log, AnswerRecord{Time: Now()})
+	}
+	p.at("America/Los_Angeles", "2026-12-22 20:00")
+	pr.DropDoubleDay(log)
+	pr.RollDay()
+	p.streak("over the date line", pr, 2, "2026-12-22")
+}
+
 // Two devices' progress, joined by the server on a day that has begun:
 // whether the streak goes on is judged then too, and the goal is kept.
 func TestStreakJoinedToday(t *testing.T) {
