@@ -311,6 +311,20 @@ func TestOnLogo(t *testing.T) {
 	}
 }
 
+// The text on the button that leads on is read as easily, 7 to 1, in both
+// themes. In the dark its face is drawn darker than its fill, as the
+// game's card is: 188 comes out as 171 (measured in a picture of
+// cmd/preview, 2026-12-23).
+func TestMainButton(t *testing.T) {
+	defer SetTheme(false)
+	for _, dark := range []bool{false, true} {
+		SetTheme(dark)
+		if c := contrast(OnMain, Shade(MainFill, 171.0/188)); c < 7 {
+			t.Errorf("dark %v: %.2f to 1, want 7", dark, c)
+		}
+	}
+}
+
 // The text on the game's card is read as easily, 7 to 1, in both themes,
 // also under the pointer. In the dark the card's face is drawn darker than
 // its fill: 188 comes out as 171 on the screen (measured in a picture of
