@@ -352,13 +352,16 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 	if run.Record && t >= 1 {
 		size *= effects.Swell(since-0.9, 0.12)
 	}
-	color := look.Ink
-	if run.Record {
-		color = look.Star
-	}
 	w := rl.MeasureTextEx(b.BigFont, shown, size, 0).X
-	rl.DrawTextEx(b.BigFont, shown,
-		rl.NewVector2(cx-w/2, y+(l.scoreSize-size)/2), size, 0, color)
+	number := func(x, y float32, c rl.Color) {
+		rl.DrawTextEx(b.BigFont, shown, rl.NewVector2(x, y), size, 0, c)
+	}
+	if nx, ny := cx-w/2, y+(l.scoreSize-size)/2; run.Record {
+		effects.Edged(nx, ny, effects.DotOutlineOf(size), look.Star,
+			number)
+	} else {
+		number(nx, ny, look.Ink)
+	}
 	// the record, up and to the right of the score, its top on the
 	// score's: placed by the score's full width, so it stands still as
 	// it counts
@@ -369,8 +372,14 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 	case run.Record && since > 0.6:
 		// in two lines, so it keeps inside the box
 		sw := effects.Swell(since-0.6, 0.2)
-		b.Title("Ny", ex, y+4, 20*sw, look.Star)
-		b.Title("rekord!", ex, y+4+24*ts, 20*sw, look.Star)
+		thick := effects.OutlineOf(20 * sw * ts)
+		for i, word := range []string{"Ny", "rekord!"} {
+			wy := y + 4 + float32(i)*24*ts
+			effects.Edged(ex, wy, thick, look.Star,
+				func(x, y float32, c rl.Color) {
+					b.Title(word, x, y, 20*sw, c)
+				})
+		}
 	case run.NearlyBeaten():
 		b.Text(fmt.Sprintf("rekord %d", run.Best), ex, y, 22,
 			look.Wrong)

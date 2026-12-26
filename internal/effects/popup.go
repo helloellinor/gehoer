@@ -168,11 +168,6 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 	if p.Slot {
 		y = p.Y - k.CapOffsetIn(k.TitleFont, size)
 	}
-	// a light edge, so the text stands out over the staff and the buttons
-	edge := look.Background
-	// drawn four times over itself, the edge would stay when the text is
-	// nearly gone: each a share, so the four together are as faint as it
-	edge.A = uint8(255 * (1 - math.Pow(1-float64(c.A)/255, 0.25)))
 	switch {
 	case p.Big:
 		// like a text generator: the letters come one after another;
@@ -184,57 +179,68 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 		}
 		written := p.letters[:min(len(p.letters), int(t*typeRate)+1)]
 		if p.Level >= 1 {
-			p.drawLively(font, written, x, y, t, c, edge)
+			p.drawLively(k, font, written, x, y, t, c)
 			return
 		}
 		shown := ""
 		if n := len(written); n > 0 {
 			shown = p.Text[:written[n-1].end]
 		}
-		for _, d := range edgeSteps {
-			kit.DrawLetters(font, shown, x+d[0], y+d[1], size, edge)
-		}
-		kit.DrawLetters(font, shown, x, y, size, c)
+		word = append(word[:0], piece{shown, x, y, y, c})
+		p.drawWord(k, font, size)
 	case p.Level >= 1:
 		// points in the mood of their luck, rising
 		font := k.DigitFont
 		x := p.X - k.WidthIn(font, p.Text, size)/2
-		p.drawLively(font, p.letters, x, y, t, c, edge)
+		p.drawLively(k, font, p.letters, x, y, t, c)
 	default:
 		k.CentredIn(k.DigitFont, p.Text, p.X, y, size, c)
 	}
 }
 
-// edgeSteps are the steps to each side a text's light edge is drawn at.
-var edgeSteps = [4][2]float32{{-3, 0}, {3, 0}, {0, -3}, {0, 3}}
+// word is what is drawn now, kept so that a frame makes no new one.
+var word []piece
+
+// drawWord draws word: a flash in FlashStyle, points always outlined.
+func (p *Popup) drawWord(k *kit.Kit, font rl.Font, size float32) {
+	height := size * look.TextScale()
+	switch {
+	case !p.Big:
+		drawOutlined(font, word, size, DotOutlineOf(height))
+	case FlashStyle == Plated && platable(word):
+		drawPlated(k, font, word, size)
+	default:
+		drawOutlined(font, word, size, OutlineOf(height))
+	}
+}
 
 // drawLively draws the letters written so far of a strong text, one by
 // one, t seconds after it began. Level 1 swells softly, 2 beats once, as
 // the last letter lands;
 // 3 dances too, the letters bobbing in a wave; 4 does both and each
 // letter runs through the colours of the game.
-func (p *Popup) drawLively(font rl.Font, written []letter, x, y float32,
-	t float64, c, edge rl.Color) {
+func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
+	x, y float32, t float64, c rl.Color) {
 	// the beat: a swell when the word is written out whole
 	size := p.Size * Swell(t-p.writing(), MoodBeat(p.Level))
 	scale := size * look.TextScale() / float32(font.BaseSize)
+	y -= (size - p.Size) * 0.6
+	word = word[:0]
 	for i, l := range written {
 		dy := float32(0)
 		if p.Level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
 		}
-		ink := c
+		ink, line := c, y
 		if p.Level >= 4 {
 			ink = MoodInk(p.Level, t, i)
 			ink.A = c.A
+			line += dy // its plate is its own, and dances with it
 		}
-		lx, ly := x+l.left*scale, y+dy-(size-p.Size)*0.6
-		for _, d := range edgeSteps {
-			kit.DrawLetters(font, l.text, lx+d[0], ly+d[1], size,
-				edge)
-		}
-		kit.DrawLetters(font, l.text, lx, ly, size, ink)
+		word = append(word, piece{l.text, x + l.left*scale, y + dy,
+			line, ink})
 	}
+	p.drawWord(k, font, size)
 }
 
 // easeInOut eases t from 0 to 1: slow at the start and the end.
