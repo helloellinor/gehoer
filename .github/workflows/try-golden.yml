@@ -1,0 +1,72 @@
+# On a branch to be thrown away: writes the golden files anew and draws the
+# pictures, where there is a window to do it in.
+name: Try, golden
+
+on:
+  push:
+    branches: [ "helloellinor/praise-golden" ]
+
+permissions:
+  contents: read
+
+jobs:
+
+  once:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ golden-mac, golden-touch, mac-light, mac-dark, lying-light,
+          lying-dark, upright-light, upright-dark ]
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: true
+
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: go.mod
+
+    - run: |
+        sudo apt-get update
+        sudo apt-get install -y libgl1-mesa-dev libxi-dev libxcursor-dev \
+          libxrandr-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
+          xvfb libgl1-mesa-dri
+
+    - shell: bash
+      env:
+        CI: ""
+        LIBGL_ALWAYS_SOFTWARE: 1
+        PART: ${{ matrix.part }}
+        XDG_CONFIG_HOME: ""
+      run: |
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
+        mkdir out
+        run() { xvfb-run -a -s "-screen 0 2560x2560x24" "$@"; }
+        tags=touch
+        case $PART in *mac*) tags= ;; esac
+        case $PART in
+        golden-*)
+          run go test -count=1 -tags "$tags" ./internal/game -update \
+            > out/log 2>&1 || true
+          cp internal/game/testdata/*.golden out
+          grep -v '^INFO' out/log | tail -80
+          ;;
+        *)
+          case $PART in *-dark) export PREVIEW_DARK=1 ;; esac
+          go build -buildvcs=false -tags "$tags" -o preview ./cmd/preview
+          s=0
+          run sh -c "ulimit -v 9000000; exec ./preview out ${PART%-*}" \
+            > log 2>&1 || s=$?
+          [ $s = 0 ] || grep -v '^INFO' log | head -60
+          exit $s
+          ;;
+        esac
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ matrix.part }}
+        path: out
+        retention-days: 2
