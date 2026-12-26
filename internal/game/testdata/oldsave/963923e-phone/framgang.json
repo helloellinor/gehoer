@@ -1,0 +1,159 @@
+{
+  "best": {
+    "akkordar/0": 90,
+    "akkordar/1": 100,
+    "bass/0": 80,
+    "bass/1": 91,
+    "intervall-stille/0": 91,
+    "intervall/0": 90,
+    "intervall/1": 80,
+    "intervall/2": 80,
+    "intervall/3": 100,
+    "intervall/4": 100,
+    "kvintsirkel/0": 100,
+    "rhythm-halves/0": 100,
+    "rhythm-halves/1": 87,
+    "rhythm-halves/2": 100,
+    "skalaer/0": 80,
+    "tonekjonn-treklang/0": 90,
+    "tonekjonn/0": 100,
+    "tonetrinn/0": 91
+  },
+  "stars": 132,
+  "scores": {
+    "akkordar/0": 319,
+    "akkordar/1": 558,
+    "bass/0": 797,
+    "bass/1": 980,
+    "fri": 1175,
+    "intervall-stille/0": 587,
+    "intervall/0": 629,
+    "intervall/1": 697,
+    "intervall/2": 556,
+    "intervall/3": 1574,
+    "intervall/4": 1526,
+    "kvintsirkel/0": 537,
+    "repetisjon": 1613,
+    "skalaer/0": 323,
+    "spel": 6729,
+    "tonekjonn-treklang/0": 331,
+    "tonekjonn/0": 496,
+    "tonetrinn/0": 370,
+    "weeklyTest": 100
+  },
+  "xp": 31002,
+  "bestLevel": 14,
+  "streakDays": 8,
+  "streakLast": "2026-12-08",
+  "brokenDays": 3,
+  "brokenLast": "2026-11-26",
+  "goalDay": "2026-12-08",
+  "goalDone": 35,
+  "voiceOff": false,
+  "buzzOff": true,
+  "remindOff": true,
+  "keyNamesOff": false,
+  "lang": "bokmål",
+  "scoreScale": 2,
+  "medals": {
+    "0/0": 1,
+    "0/1": 1,
+    "0/11": 3,
+    "0/11/f": 2,
+    "0/2": 1,
+    "0/2/f": 1,
+    "0/3": 2,
+    "0/3/f": 1,
+    "0/4": 2,
+    "0/4/f": 1,
+    "0/6": 2,
+    "0/6/f": 1,
+    "1/0": 1,
+    "1/1": 2,
+    "2/1": 1
+  },
+  "rhythmBpm": {
+    "Ta og ta-ka": 66,
+    "Tredelt takt": 58
+  },
+  "weeklyTests": [
+    {
+      "day": "2026-11-26",
+      "right": 6,
+      "total": 6,
+      "answers": [
+        {
+          "asked": 6,
+          "chosen": 6
+        },
+        {
+          "asked": 1,
+          "chosen": 1
+        },
+        {
+          "asked": 11,
+          "chosen": 11
+        },
+        {
+          "asked": 2,
+          "chosen": 2
+        },
+        {
+          "asked": 3,
+          "chosen": 3
+        },
+        {
+          "asked": 4,
+          "chosen": 4
+        }
+      ]
+    },
+    {
+      "day": "2026-12-03",
+      "right": 10,
+      "total": 10,
+      "answers": [
+        {
+          "asked": 5,
+          "chosen": 5
+        },
+        {
+          "asked": 6,
+          "chosen": 6
+        },
+        {
+          "asked": 2,
+          "chosen": 2
+        },
+        {
+          "asked": 0,
+          "chosen": 0
+        },
+        {
+          "asked": 8,
+          "chosen": 8
+        },
+        {
+          "asked": 3,
+          "chosen": 3
+        },
+        {
+          "asked": 1,
+          "chosen": 1
+        },
+        {
+          "asked": 4,
+          "chosen": 4
+        },
+        {
+          "asked": 11,
+          "chosen": 11
+        },
+        {
+          "asked": 7,
+          "chosen": 7
+        }
+      ]
+    }
+  ]
+}
