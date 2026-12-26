@@ -68,13 +68,22 @@ func TestUprightStandsStill(t *testing.T) {
 			asked[fmt.Sprint(n, " in free practice")] = in
 			asked[fmt.Sprint(n, " scales")] = s.in(n, scaleW)
 		}
+		// the circle's lessons are laid out by themselves: the circle
+		// takes more room than any answers do
 		in := s.in(6, PageStaffW)
 		in.Circle = true
-		asked["the circle"] = in
+		circle := LayPhone(in)
+		for _, d := range standsStill(circle, circle) {
+			t.Errorf("%s, the circle: %s", s.name, d)
+		}
 
 		first := LayPhone(s.in(2, PageStaffW))
 		for what, in := range asked {
 			l := LayPhone(in)
+			if b := l.Choices[0]; b.Height > uprightRow {
+				t.Errorf("%s, %s: an answer is %.0f tall",
+					s.name, what, b.Height)
+			}
 			for _, d := range standsStill(first, l) {
 				t.Errorf("%s, %s: %s", s.name, what, d)
 			}

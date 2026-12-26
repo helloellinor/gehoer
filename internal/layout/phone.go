@@ -91,8 +91,8 @@ type Phone struct {
 	// pianoView is where the 3D piano is drawn: over the dock and
 	// past it.
 	PianoView rl.Rectangle
-	// pad is the air round the answers on their panel, and gap that
-	// between them.
+	// pad is the air over and under the answers on their panel, and gap
+	// that between their rows; to the sides both are look.Pad.
 	pad, gap float32
 }
 
@@ -103,18 +103,18 @@ func LayPhone(in PhoneIn) Phone {
 	outer := in.Corner
 	l.DockCorners = look.Corners{control.PanelRound, control.PanelRound,
 		outer, outer}
-	// the tallest an answer is made, as a share of its width
-	tallest := float32(uprightShape)
+	tallest := float32(uprightRow)
 	if in.upright() {
 		l.upright(in)
 	} else {
 		l.lying(in)
-		tallest = 0
+		tallest = 96
 	}
 	// the feedback over the staff; the answers have the whole panel
 	l.FeedbackX = l.Feed.X + l.Feed.Width/2
 	l.FeedbackY = l.Feed.Y + look.Pad
-	l.Answers = inset(l.Panel, l.pad)
+	l.Answers = rl.NewRectangle(l.Panel.X+look.Pad, l.Panel.Y+l.pad,
+		l.Panel.Width-2*look.Pad, l.Panel.Height-2*l.pad)
 	l.Choices = layChoices(l.Answers, in.Choices, l.AnswerCols, l.gap,
 		tallest)
 	if in.Circle {
@@ -210,9 +210,10 @@ func (l *Phone) lying(in PhoneIn) {
 
 // The parts of the upright screen. What stands on it has one place and one
 // size on a given screen, whatever is asked (the user, 2026-12-25: it was
-// tiresome that the staff moved as more buttons came). So the answers have
-// a panel with room for the most there can be, and fewer grow to fill it;
-// and the staff is as large as the longest question's may be.
+// tiresome that the staff moved as more buttons came). So there is always
+// room for the most answers there can be. The answers keep one size too, and
+// their panel is as tall as its rows, up from the dock: with fewer, the room
+// over it is empty. The staff is as large as the longest question's may be.
 const (
 	// mostRows is how many rows the most answers take, twelve, three to
 	// a row; on a tablet they stand four to a row, in mostRowsTablet.
@@ -220,9 +221,9 @@ const (
 	// uprightStaff is the length, in the staff's own units, that a staff
 	// as wide as the panel is drawn for: a scale's.
 	uprightStaff = StaffLead + 8*64
-	// uprightShape is the tallest an answer is made upright, as a share
-	// of its width.
-	uprightShape = 0.75
+	// uprightRow is how tall an answer is upright; lower only where the
+	// rows there are have no room for it.
+	uprightRow = 72
 	// tabletShape: a canvas lower than this, for its width, is a
 	// tablet's. All on it is twice as large to the hand, so an answer
 	// may be as low as tabletRow.
@@ -237,7 +238,7 @@ type fitting struct {
 	clear    float32 // over the praise's room and under it
 	air      float32 // between the other parts
 	controls float32 // how tall the control buttons are
-	pad, gap float32 // round the answers, and between them
+	pad, gap float32 // over and under the answers, and between rows
 	row      float32 // the least height of an answer
 	// staff is how much of its full size the staff must have, if this is
 	// to be used.
@@ -272,9 +273,6 @@ func (l *Phone) upright(in PhoneIn) {
 			l.AnswerCols = 4
 		}
 	}
-	if in.Choices == 2 || in.Choices == 4 {
-		l.AnswerCols = 2 // no hole in a row
-	}
 	width := in.W - 2*sideMargin
 	// all the ink a staff can have: the band is as tall as notes stand
 	band := notation.BandRect(0, 1, notation.BlockLine)
@@ -300,10 +298,22 @@ func (l *Phone) upright(in PhoneIn) {
 			break
 		}
 	}
-	// what is over goes to the answers, till their panel is as tall as it
-	// is wide, and then to the air over the praise and under the staff
-	panelH = min(width, left-zoom*band.Height)
+	// what is over goes to the answers, till they have their full height,
+	// and then to the air over the praise and under the staff. The circle
+	// of fifths may be as tall as it is wide
+	tall := func(rows, row float32) float32 {
+		return 2*f.pad + rows*row + (rows-1)*f.gap
+	}
+	most := tall(rows, uprightRow)
+	if in.Circle {
+		most = width
+	}
+	panelH = min(most, left-zoom*band.Height)
 	over := left - zoom*band.Height - panelH
+	if !in.Circle {
+		used := (max(1, in.Choices) + l.AnswerCols - 1) / l.AnswerCols
+		panelH = min(panelH, tall(float32(used), uprightRow))
+	}
 
 	l.pad, l.gap = f.pad, f.gap
 	l.Praise = LayPraise(sideMargin,
@@ -466,17 +476,14 @@ func feedH(textScale float32) float32 {
 	return 2*look.Pad + (feedSize+lineSize)*textScale + lineGap
 }
 
-// layChoices lays n answers out in cols columns on area, gap apart, filling
-// it; a last row with fewer stands in the middle. None is taller than shape
-// of its width, or with 0 than 96.
+// layChoices lays n answers out in cols columns on area, the rows gap apart,
+// filling it; a last row with fewer stands in the middle. None is taller than
+// tallest.
 func layChoices(area rl.Rectangle, n, cols int, gap,
-	shape float32) []rl.Rectangle {
+	tallest float32) []rl.Rectangle {
+	const beside = look.Pad
 	rows := (n + cols - 1) / cols
-	w := (area.Width - float32(cols-1)*gap) / float32(cols)
-	tallest := float32(96)
-	if shape > 0 {
-		tallest = shape * w
-	}
+	w := (area.Width - float32(cols-1)*beside) / float32(cols)
 	h := min(tallest,
 		(area.Height-float32(rows-1)*gap)/float32(rows))
 	top := area.Y +
@@ -488,9 +495,9 @@ func layChoices(area rl.Rectangle, n, cols int, gap,
 		if row == rows-1 {
 			inRow = n - row*cols
 		}
-		full := float32(inRow)*w + float32(inRow-1)*gap
+		full := float32(inRow)*w + float32(inRow-1)*beside
 		left := area.X + (area.Width-full)/2
-		out[i] = rl.NewRectangle(left+float32(i%cols)*(w+gap),
+		out[i] = rl.NewRectangle(left+float32(i%cols)*(w+beside),
 			top+float32(row)*(h+gap), w, h)
 	}
 	return out
