@@ -52,8 +52,8 @@ func (t *Timeline) End(from float64) float64 {
 	return from
 }
 
-// After is when the first tone later than at sounds, or infinity when none is to
-// come.
+// After is when the first tone later than at sounds, or infinity when none
+// is to come.
 func (t *Timeline) After(at float64) float64 {
 	first := math.Inf(1)
 	for _, e := range t.Events {

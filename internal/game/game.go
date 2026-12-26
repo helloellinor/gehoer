@@ -15,7 +15,6 @@ import (
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
 	"gehoer/internal/notation"
-	"gehoer/internal/quiz"
 	"gehoer/internal/rhythm"
 	"gehoer/internal/scoreboard"
 	"gehoer/internal/signature"
