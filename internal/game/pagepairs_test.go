@@ -30,7 +30,7 @@ type opening struct {
 func questionOpenings(g *Game) []opening {
 	all := []opening{
 		{"Spel", (*Game).startBlitz},
-		{"the Vekeprøve", (*Game).PreviewWeeklyTest},
+		{"the Vekeprøve", PreviewWeeklyTest},
 	}
 	type asked struct {
 		kind   drill.Kind
