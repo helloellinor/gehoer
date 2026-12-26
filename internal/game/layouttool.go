@@ -110,7 +110,7 @@ func SetNudge(key string, d rl.Vector2) { nudges[key] = d }
 
 // Arrange reads the mouse and keys in the layout tool: drag a part, turn
 // the wheel over the name, O to turn the phone, R to put this way back.
-func (g *Game) Arrange() (turn bool) {
+func Arrange(g *Game) (turn bool) {
 	p := look.MousePos()
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		dragging = ""
@@ -133,7 +133,7 @@ func (g *Game) Arrange() (turn bool) {
 	}
 	if dragging != "" && rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
 		dragging = ""
-		g.SaveArrangement()
+		SaveArrangement(g)
 	}
 	w := rl.GetMouseWheelMove()
 	if w != 0 && rl.CheckCollisionPointRec(p, shown["logo"]) {
@@ -141,7 +141,7 @@ func (g *Game) Arrange() (turn bool) {
 		if r := look.Dials["heim.logo."+orientation()]; r != nil {
 			r.Value = max(r.Min, min(r.Max, r.Value*(1+0.03*w)))
 		}
-		g.SaveArrangement()
+		SaveArrangement(g)
 	}
 	if !Typing && keyHit(rl.KeyR) {
 		o := orientation()
@@ -150,14 +150,14 @@ func (g *Game) Arrange() (turn bool) {
 				delete(nudges, k)
 			}
 		}
-		g.SaveArrangement()
+		SaveArrangement(g)
 	}
 	return !Typing && keyHit(rl.KeyO)
 }
 
 // drawArrange outlines the movable parts with their names and how far
 // they have moved, and gives the keys along the bottom.
-func (g *Game) drawArrange() {
+func drawArrange(g *Game) {
 	names := make([]string, 0, len(seen))
 	for name := range seen {
 		names = append(names, name)
@@ -192,7 +192,7 @@ type arrangedPart struct {
 // ArrangeDir/flytt-<orientation>.json: the canvas, every dial, and each
 // part shown last frame with its move and where it now stands. Arrange
 // calls it after every drag; the layout panel calls it on «Godta».
-func (g *Game) SaveArrangement() {
+func SaveArrangement(g *Game) {
 	out := struct {
 		Canvas [2]float32              `json:"lerret"`
 		Dials  map[string]float32      `json:"rattar"`

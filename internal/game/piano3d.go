@@ -116,9 +116,9 @@ func (g *Game) pianoRect() rl.Rectangle {
 	return nudged("piano", g.macLayoutNow().PianoView)
 }
 
-// RenderPiano draws the 3D piano for the next frame (for the layout
-// preview).
-func (g *Game) RenderPiano() {
+// RenderPiano draws the 3D piano for the next frame, for the tools, which
+// draw without Run.
+func RenderPiano(g *Game) {
 	if g.Screen == commons.ScreenExercise {
 		g.renderPiano()
 	}

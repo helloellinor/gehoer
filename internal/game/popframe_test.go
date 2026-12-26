@@ -16,9 +16,9 @@ import (
 // a frame.
 func popsOnTheirFrame(g *Game, tick func()) string {
 	for name, set := range map[string]func(*Game){
-		"the game": (*Game).PreviewGame,
-		"its end":  (*Game).PreviewGameOver,
-		"home":     (*Game).PreviewHome,
+		"the game": PreviewGame,
+		"its end":  PreviewGameOver,
+		"home":     PreviewHome,
 	} {
 		// between two frames, and on the stroke of one
 		for _, wait := range []float64{0.12, 0.2, 0.33} {
