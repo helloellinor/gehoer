@@ -54,7 +54,7 @@ func (g *Game) drawExercise() {
 	g.drawExerciseHead(now)
 
 	g.staffNow().Draw(g.band)
-	if g.circle() {
+	if g.q.circle() {
 		g.drawCircleBoard()
 	}
 
@@ -81,25 +81,25 @@ func (g *Game) drawExercise() {
 // pressed yet. While the difference is played, the notes on the staff glow
 // as they sound (internal/staff); the answers have no rings of their own.
 func (g *Game) drawAnswers(now float64) {
-	locked := !g.answered && now < g.unlockAt
+	locked := !g.q.answered && now < g.q.unlockAt
 	for i, b := range g.buttons {
 		fill, ink := look.ButtonFill, look.Ink
 		switch {
-		case g.answered && i == g.q.Choice:
+		case g.q.answered && i == g.q.Choice:
 			fill, ink = look.Right, look.OnRight
-			if g.chosen == i && g.mode != modeListen {
+			if g.q.chosen == i && g.q.mode != modeListen {
 				f := effects.Swell(now-g.juice.rightAt, 0.12)
 				b.Rect = effects.Grow(b.Rect, f)
 			}
-		case g.answered && i == g.chosen:
+		case g.q.answered && i == g.q.chosen:
 			fill, ink = look.Wrong, look.OnWrong
-		case !g.enabled[i]:
+		case !g.q.enabled[i]:
 			fill, ink = look.OffFill, look.Faint
 		case locked:
 			ink = look.Muted
 		}
-		live := g.mode == modeListen || g.editing ||
-			(!g.answered && !locked && g.enabled[i])
+		live := g.q.mode == modeListen || g.editing ||
+			(!g.q.answered && !locked && g.q.enabled[i])
 		control.Draw(g, b, fill, ink, live)
 	}
 }
@@ -109,7 +109,7 @@ func (g *Game) drawAnswers(now float64) {
 // they do now.
 func (g *Game) drawControls() {
 	replay, next, mode := g.controlButtons()
-	if g.mode == modeListen {
+	if g.q.mode == modeListen {
 		replay.Label = "Pause"
 		if g.paused {
 			replay.Label = "Hald fram"
@@ -120,34 +120,34 @@ func (g *Game) drawControls() {
 	}
 
 	switch {
-	case g.missed():
+	case g.q.missed():
 		// after a wrong answer: the difference again, yellow and named
 		replay.Label = "Høyr skilnaden"
 		control.Draw(g, replay, look.Star, look.OnStar, true)
-	case g.mayReplay():
+	case g.q.mayReplay():
 		control.Draw(g, replay, look.ButtonFill, look.Ink, true)
 	default:
 		control.Draw(g, replay, look.OffFill, look.Faint, false)
 	}
 
 	switch {
-	case !g.answered:
+	case !g.q.answered:
 		// it cannot be pressed yet, and keeps its own name
-	case g.bonus.Open():
+	case g.q.bonus.Open():
 		next.Label = "Hopp over bonus"
-	case g.mode == modeBlitz && g.blitz.Lives <= 0:
+	case g.q.mode == modeBlitz && g.q.blitz.Lives <= 0:
 		next.Label = "Avslutt spelet" // the next press ends the run
 	case g.lastQuestion():
 		next.Label = "Sjå resultatet"
 	}
-	if g.answered {
+	if g.q.answered {
 		control.Draw(g, next, look.InkFill, look.OnInk, true)
 	} else {
 		control.Draw(g, next, look.OffFill, look.Faint, false)
 	}
 
-	if g.mode == modeFree {
-		mode.Label = g.styleLabel()
+	if g.q.mode == modeFree {
+		mode.Label = g.q.styleLabel()
 		control.Draw(g, mode, look.ButtonFill, look.Ink, true)
 	}
 }
@@ -155,8 +155,8 @@ func (g *Game) drawControls() {
 // exerciseTitle is the title over the exercise: the lesson's, or in the
 // game its level.
 func (g *Game) exerciseTitle() string {
-	if g.mode == modeBlitz {
-		return fmt.Sprintf("Nivå %d", g.blitz.Level+1)
+	if g.q.mode == modeBlitz {
+		return fmt.Sprintf("Nivå %d", g.q.blitz.Level+1)
 	}
 	return g.lessonTitle()
 }
@@ -164,7 +164,7 @@ func (g *Game) exerciseTitle() string {
 // drawBonusFrame lights the piano in gold during the bonus round: that is
 // where the hidden tone is played.
 func (g *Game) drawBonusFrame(now float64) {
-	if !g.bonus.Open() || g.juice.starWon {
+	if !g.q.bonus.Open() || g.juice.starWon {
 		return // once a star is won in a run, the bonus is known: no hint
 	}
 	// round what is drawn of the piano, the same gap on every side

@@ -53,7 +53,7 @@ func (g *Game) startWeeklyTest() {
 	rand.Shuffle(len(shapes), func(i, j int) {
 		shapes[i], shapes[j] = shapes[j], shapes[i]
 	})
-	g.weeklyTest = run.WeeklyTest{Running: true, Shapes: shapes}
+	g.q.weeklyTest = run.WeeklyTest{Running: true, Shapes: shapes}
 	g.reviewTotal = len(shapes)
 	// its own record, so a test does not set gjentaking's
 	g.juice.key = "weeklyTest"
@@ -63,9 +63,9 @@ func (g *Game) startWeeklyTest() {
 
 // askWeeklyTest asks the test's next interval, upward.
 func (g *Game) askWeeklyTest() {
-	t := &g.weeklyTest
-	g.setKind(quiz.Asked{Kind: drill.KindInterval})
-	g.reviewBass = false
+	t := &g.q.weeklyTest
+	g.q.setKind(quiz.Asked{Kind: drill.KindInterval})
+	g.q.reviewBass = false
 	g.Screen = commons.ScreenExercise
 	choices := append([]int(nil), t.Shapes...)
 	sort.Ints(choices)
@@ -81,11 +81,10 @@ func (g *Game) askWeeklyTest() {
 // answerWeeklyTest takes an answer without a word, a colour or a sound
 // of whether it was right, and asks the next question at once.
 func (g *Game) answerWeeklyTest(choice int) {
-	g.answered = true
-	g.chosen = choice
-	g.weeklyTest.Answer(g.lesson.Choices[choice], choice == g.q.Choice)
+	g.q.take(choice)
+	g.q.weeklyTest.Answer(g.q.lesson.Choices[choice], g.q.right())
 	g.record()
-	if g.weeklyTest.Next() {
+	if g.q.weeklyTest.Next() {
 		g.askWeeklyTest()
 		return
 	}
@@ -96,7 +95,7 @@ func (g *Game) answerWeeklyTest(choice int) {
 // answers, now told, the points for them and the right ones counted to
 // the day's goal and the streak.
 func (g *Game) endWeeklyTest() {
-	t := &g.weeklyTest
+	t := &g.q.weeklyTest
 	g.results = t.Right
 	g.total = len(t.Right)
 	g.right = t.Score()
@@ -118,9 +117,9 @@ func (g *Game) endWeeklyTest() {
 // playWeeklyTestAnswer plays question i of the test again: asked anew
 // on a root of its own, and answered as it was.
 func (g *Game) playWeeklyTestAnswer(i int) {
-	t := &g.weeklyTest
+	t := &g.q.weeklyTest
 	index := func(shape int) int {
-		for j, s := range g.lesson.Choices {
+		for j, s := range g.q.lesson.Choices {
 			if s == shape {
 				return j
 			}
@@ -129,7 +128,7 @@ func (g *Game) playWeeklyTestAnswer(i int) {
 	}
 	g.Voice.Hush()
 	g.askOn(index(t.Shapes[i]), -1)
-	g.answered, g.chosen = true, index(t.Chosen[i])
+	g.q.take(index(t.Chosen[i]))
 	if !t.Right[i] {
 		g.startCompare() // right, yours, right, named as they sound
 	}
@@ -144,8 +143,8 @@ func (qn *question) weeklyTestReplay() bool {
 // answered; in Vekeprøve that is counted apart, as its answers are told
 // only at the end.
 func (g *Game) sessionAnswered() int {
-	if g.weeklyTest.Running {
-		return g.weeklyTest.At
+	if g.q.weeklyTest.Running {
+		return g.q.weeklyTest.At
 	}
 	return len(g.results)
 }

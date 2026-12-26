@@ -141,7 +141,7 @@ func moreWays() []kindRow {
 func turned(start func(*tracer), s drill.Style, bass bool) func(*tracer) {
 	return func(tr *tracer) {
 		start(tr)
-		tr.g.style, tr.g.blitz.Bass = s, bass
+		tr.g.q.style, tr.g.q.blitz.Bass = s, bass
 	}
 }
 
@@ -156,14 +156,14 @@ func (tr *tracer) way(r kindRow) {
 	tr.title(r.name)
 	tr.begin(r)
 	var labels, stands string // as written last
-	for i := range tr.g.lesson.Choices {
+	for i := range tr.g.q.lesson.Choices {
 		roots, inversions := tr.places(r, i)
 		// another root for each answer, so all are seen in the table
 		q := staged{r, i, roots[i%len(roots)],
 			inversions[i%len(inversions)]}
 		tr.stage(q)
 		clef := "G"
-		if tr.g.bass() {
+		if tr.g.q.bass() {
 			clef = "F"
 		}
 		fmt.Fprintf(&tr.out, "asked %s on %s, %s clef\n", tr.shape(i),
@@ -227,11 +227,11 @@ func (tr *tracer) stage(q staged) {
 // another answer can be given to it.
 func (tr *tracer) restore(q staged) {
 	g := tr.g
-	if g.weeklyTest.Running {
+	if g.q.weeklyTest.Running {
 		tr.stage(q) // an answer there asks the next at once
 	}
-	g.answered, g.chosen, g.bonus = false, -1, bonus{}
-	g.unlockAt, g.compare, g.q.Way = 0, nil, nil
+	g.q.answered, g.q.chosen, g.q.bonus = false, -1, bonus{}
+	g.q.unlockAt, g.compare, g.q.Way = 0, nil, nil
 	g.Timeline.Clear()
 	g.Voice.Hush()
 }
@@ -263,10 +263,10 @@ func (tr *tracer) questionAsked(q staged) {
 	g := tr.g
 	fmt.Fprintf(&tr.out, "  spelled %s\n", tr.notes(g.q.Tones))
 	fmt.Fprintf(&tr.out, "  sounds %s; open %s\n",
-		tr.tones(g.askedAt, math.Inf(1), g.askedAt),
-		seconds(g.unlockAt-g.askedAt))
+		tr.tones(g.q.askedAt, math.Inf(1), g.q.askedAt),
+		seconds(g.q.unlockAt-g.q.askedAt))
 	var right []string
-	for c := range g.lesson.Choices {
+	for c := range g.q.lesson.Choices {
 		tr.restore(q)
 		if tr.countsRight(c) {
 			right = append(right, tr.shape(c))
@@ -277,8 +277,8 @@ func (tr *tracer) questionAsked(q staged) {
 	for p := range 12 {
 		tr.restore(q)
 		g.pianoTap(p, tr.now)
-		if g.answered {
-			keys = append(keys, keyName(p)+"="+tr.shape(g.chosen))
+		if g.q.answered {
+			keys = append(keys, keyName(p)+"="+tr.shape(g.q.chosen))
 		}
 	}
 	if len(keys) > 0 {
@@ -290,7 +290,7 @@ func (tr *tracer) questionAsked(q staged) {
 // as right.
 func (tr *tracer) countsRight(choice int) bool {
 	g := tr.g
-	if t := &g.weeklyTest; t.Running {
+	if t := &g.q.weeklyTest; t.Running {
 		// it was begun anew just now, so this is its first answer
 		g.answer(choice)
 		return len(t.Right) == 1 && t.Right[0]
@@ -304,22 +304,22 @@ func (tr *tracer) countsRight(choice int) bool {
 func (tr *tracer) answeredRight(q staged) {
 	g := tr.g
 	tr.restore(q)
-	test := g.weeklyTest.Running
+	test := g.q.weeklyTest.Running
 	g.answer(q.choice)
 	if test {
 		tr.out.WriteString("  then nothing is told\n")
 		return
 	}
 	fmt.Fprintf(&tr.out, "  then %s%s\n", tr.fromFirst(), tr.names())
-	if g.bonus.Open() {
+	if g.q.bonus.Open() {
 		var keys []string
 		for p := range 12 {
-			if g.pianoRight(p, g.pianoRange()) {
+			if g.q.pianoRight(p, g.pianoRange()) {
 				keys = append(keys, keyName(p))
 			}
 		}
 		fmt.Fprintf(&tr.out, "  bonus %s, on %s\n",
-			strings.Join(g.bonus.Names, " or "),
+			strings.Join(g.q.bonus.Names, " or "),
 			strings.Join(keys, ", "))
 	}
 	g.Voice.Hush()
@@ -333,10 +333,10 @@ func (tr *tracer) answeredRight(q staged) {
 func (tr *tracer) answeredWrong(q staged) {
 	g := tr.g
 	tr.restore(q)
-	wrong := (q.choice + 1) % len(g.lesson.Choices)
-	test := g.weeklyTest.Running
+	wrong := (q.choice + 1) % len(g.q.lesson.Choices)
+	test := g.q.weeklyTest.Running
 	fmt.Fprintf(&tr.out, "answered %s\n  yours %s\n", tr.shape(wrong),
-		tr.notes(g.shapeTones(wrong)))
+		tr.notes(g.q.shapeTones(wrong)))
 	g.answer(wrong)
 	switch {
 	case test:
@@ -390,14 +390,14 @@ func (tr *tracer) listened() {
 				break
 			}
 		}
-		for i := range g.lesson.Choices {
+		for i := range g.q.lesson.Choices {
 			if i > 0 {
 				g.Voice.Hush()
 				g.nextShape()
 			}
 			fmt.Fprintf(&tr.out, "shows %s: %s; sounds %s%s\n",
 				tr.shape(g.q.Choice), tr.notes(g.q.Tones),
-				tr.tones(g.askedAt, math.Inf(1), g.askedAt),
+				tr.tones(g.q.askedAt, math.Inf(1), g.q.askedAt),
 				tr.names())
 		}
 	}
@@ -407,15 +407,15 @@ func (tr *tracer) listened() {
 // whatever the key, so its number stands there instead.
 func (tr *tracer) shape(choice int) string {
 	g := tr.g
-	if g.kind == drill.KindDegree {
-		return fmt.Sprintf("degree %d", g.lesson.Choices[choice]+1)
+	if g.q.kind == drill.KindDegree {
+		return fmt.Sprintf("degree %d", g.q.lesson.Choices[choice]+1)
 	}
-	return g.shapeOf(choice).Name
+	return g.q.shapeOf(choice).Name
 }
 
 // pos is a tone's place on the staff in the clef in use.
 func (g *Game) pos(t gamut.Tone) int {
-	return gamut.StaffPos(t.Diatonic + g.shift())
+	return gamut.StaffPos(t.Diatonic + g.q.shift())
 }
 
 // notes are tones as they are spelled, and their places on the staff.

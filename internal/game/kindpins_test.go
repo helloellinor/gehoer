@@ -57,14 +57,13 @@ func (c *checker) begin(name, program string, n int) {
 // is none.
 func (c *checker) typed(key rune, small bool) string {
 	g := c.g
-	g.answered, g.chosen, g.unlockAt = false, -1, 0
-	choice, _ := g.asks.Answer(g.round(), &g.q,
-		quiz.Input{Key: key, Small: small})
+	g.q.answered, g.q.chosen, g.q.unlockAt = false, -1, 0
+	choice, _ := g.q.answerFor(quiz.Input{Key: key, Small: small})
 	g.answer(choice)
-	if g.chosen < 0 {
+	if g.q.chosen < 0 {
 		return "-"
 	}
-	return fmt.Sprint(g.chosen)
+	return fmt.Sprint(g.q.chosen)
 }
 
 // intervalKeys tries the digits, each with V before it and without, and
@@ -162,11 +161,11 @@ func (c *checker) uprightRoots() {
 	c.name, c.tr.name = "upright, Spel", "upright, Spel"
 	c.tr.fresh()
 	spel(5)(c.tr)
-	for i, s := range c.g.lesson.Choices {
+	for i, s := range c.g.q.lesson.Choices {
 		if s != drill.Octave {
 			continue
 		}
-		c.g.blitz.Bass = false
+		c.g.q.blitz.Bass = false
 		c.rootsOf(i, c4-2, c4+7) // A3 to C5
 	}
 }

@@ -29,9 +29,9 @@ type widestKept struct {
 func (g *Game) macInNow() layout.MacIn {
 	in := layout.MacIn{
 		Canvas:  g.Canvas(),
-		Choices: len(g.lesson.Choices),
-		Free:    g.mode == modeFree,
-		Circle:  g.circle(),
+		Choices: len(g.q.lesson.Choices),
+		Free:    g.q.mode == modeFree,
+		Circle:  g.q.circle(),
 		Widest:  g.widestAnswer(),
 		StaffW:  g.staffWidth(),
 		Title: layout.MacTitleY(g.TitleFont, layout.MacExerciseTitle,
@@ -59,19 +59,19 @@ func (g *Game) macLayoutNow() *layout.Mac {
 // when there are so few that nobody asks. It is measured once for a lesson
 // and a language.
 func (g *Game) widestAnswer() float32 {
-	if len(g.lesson.Choices) <= 8 {
+	if len(g.q.lesson.Choices) <= 8 {
 		return 0
 	}
 	k := &g.widest
-	if k.kind == g.kind && k.tongue == g.Tongue.Name &&
-		slices.Equal(k.choices, g.lesson.Choices) {
+	if k.kind == g.q.kind && k.tongue == g.Tongue.Name &&
+		slices.Equal(k.choices, g.q.lesson.Choices) {
 		return k.w
 	}
-	k.kind, k.tongue, k.w = g.kind, g.Tongue.Name, 0
-	k.choices = append(k.choices[:0], g.lesson.Choices...)
-	for i := range g.lesson.Choices {
+	k.kind, k.tongue, k.w = g.q.kind, g.Tongue.Name, 0
+	k.choices = append(k.choices[:0], g.q.lesson.Choices...)
+	for i := range g.q.lesson.Choices {
 		k.w = max(k.w, g.WidthIn(g.ButtonFont,
-			g.Tr(g.shapeOf(i).Name), 24))
+			g.Tr(g.q.shapeOf(i).Name), 24))
 	}
 	return k.w
 }

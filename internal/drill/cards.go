@@ -92,15 +92,19 @@ func ParseCard(id string) (c Card, ok bool) {
 //
 // Source is where it was asked: leksjon, fri, repetisjon, spel or
 // weeklyTest (Game.record).
+//
+// A question of Spel whose time ran out is a wrong answer with nothing
+// chosen (NoAnswer) and no thinking time. No line before 2026-12-23 is so.
 type AnswerRecord struct {
-	Time   time.Time `json:"time"`
-	Kind   int       `json:"kind"`
-	Shape  int       `json:"shape"`  // what was played
-	Chosen int       `json:"chosen"` // what was answered
-	Style  int       `json:"style"`
+	Time  time.Time `json:"time"`
+	Kind  int       `json:"kind"`
+	Shape int       `json:"shape"` // what was played
+	// what was answered, or NoAnswer
+	Chosen int `json:"chosen"`
+	Style  int `json:"style"`
 	// diatonic step of the root, 28 = middle C
 	Root int `json:"root"`
-	// thinking time after the tones had sounded
+	// thinking time after the tones had sounded; 0 with NoAnswer
 	Millis int `json:"millis"`
 	// times the question was played again
 	Replays int    `json:"replays"`
@@ -108,6 +112,11 @@ type AnswerRecord struct {
 	Device  string `json:"device"` // mac or telefon
 	Midi    []int  `json:"midi"`   // the tones played, lowest first
 }
+
+// NoAnswer is what was chosen when the time ran out: no shape, so it is
+// wrong, and no mix-up. The number is fixed: cmd/analyse reads it, and a
+// game from before it passes the line over or counts it as wrong.
+const NoAnswer = -1
 
 // MiddleC is the diatonic step of the C between the two staves
 // (internal/gamut tells how the steps are counted).
@@ -380,14 +389,15 @@ func (c *CardStore) logged() iter.Seq[AnswerRecord] {
 }
 
 // known reports whether the game has all that the answer speaks of: the
-// shape asked and the one chosen, the style, and a root on the staff.
+// shape asked and the one chosen, if any was, the style, and a root on the
+// staff.
 func (r AnswerRecord) known() bool {
 	if r.Kind < 0 || r.Kind >= len(Shapes) {
 		return false
 	}
 	shapes := len(Shapes[r.Kind])
 	return r.Shape >= 0 && r.Shape < shapes &&
-		r.Chosen >= 0 && r.Chosen < shapes &&
+		r.Chosen >= NoAnswer && r.Chosen < shapes &&
 		r.Style >= 0 && r.Style < int(StyleCount) && r.Root >= 0
 }
 
@@ -455,7 +465,7 @@ type Statistics struct {
 	// for the charts: intervals only, the kind most practised
 	Asked  [12]int     // per interval, times asked
 	Got    [12]int     // per interval, times answered right
-	Mixed  [12][12]int // [asked][answered], wrong answers only
+	Mixed  [12][12]int // [asked][answered], where a wrong one was given
 	Days   [14]int     // answers on each of the last 14 days, today last
 	Months [6]int      // answers in each of the last 6 months, this one last
 }
@@ -473,7 +483,7 @@ func (c *CardStore) Statistics() Statistics {
 			st.Asked[r.Shape]++
 			if r.Right() {
 				st.Got[r.Shape]++
-			} else {
+			} else if r.Chosen != NoAnswer {
 				st.Mixed[r.Shape][r.Chosen]++
 			}
 		}

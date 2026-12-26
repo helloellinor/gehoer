@@ -6,7 +6,6 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/look"
-	"gehoer/internal/quiz"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -22,14 +21,9 @@ func (qn *question) duration(tones []gamut.Tone) float64 {
 	return qn.asks.Length(qn.round(), len(tones))
 }
 
-// queueQuestion has h sound the question from at.
-func (qn *question) queueQuestion(h quiz.Host, at float64) {
-	qn.asks.Ask(h, qn.round(), &qn.q, at)
-}
-
 func (g *Game) play() {
 	g.stopPlaying()
-	g.queueQuestion(g.host(), look.Seconds())
+	g.q.queue(g.host(), look.Seconds())
 }
 
 // stopPlaying stops the tones, those still to come with them, and the
@@ -42,7 +36,6 @@ func (g *Game) stopPlaying() {
 // startCompare plays the right answer and the one that was given, each
 // named, so the difference can be heard.
 func (g *Game) startCompare() {
-	g.q.Way = nil
 	g.StopTones()
 	// the names of an earlier comparison would come out of step
 	g.Voice.CancelTimed()
@@ -50,15 +43,14 @@ func (g *Game) startCompare() {
 	// the difference begins once he has said «Høyr skilnaden» (queued
 	// just before)
 	at := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	g.compare, g.compareEnd = g.asks.Compare(g.host(), g.round(), &g.q,
-		g.chosen, at)
+	g.compare, g.compareEnd = g.q.compare(g.host(), at)
 }
 
 // sayLength is how long the voice takes to say a shape's name whole, as
 // nameAsPlayed says a chord's or a scale's; 0 for a name said a word to a
 // tone with its tones, or not recorded.
 func (g *Game) sayLength(name string) float64 {
-	if g.traits.WordTone && g.style != drill.StyleTogether {
+	if g.q.traits.WordTone && g.q.style != drill.StyleTogether {
 		return 0
 	}
 	if g.Progress.VoiceOff {
@@ -81,17 +73,17 @@ func (g *Game) sayLength(name string) float64 {
 func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 	color rl.Color, falling bool) {
 	words := strings.Fields(g.Tr(name))
-	if !g.traits.WordTone || g.style == drill.StyleTogether ||
+	if !g.q.traits.WordTone || g.q.style == drill.StyleTogether ||
 		len(words) > len(tones) {
 		g.speak(name, voice.Style{Color: color, Size: 40, Down: 60,
-			At: at, KeepCase: g.traits.NoteNames})
+			At: at, KeepCase: g.q.traits.NoteNames})
 		return
 	}
 	g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at,
 		Mute: true})
 	// each word starts so its stressed vowel falls on the strike of its key:
 	// a word whose vowel comes late starts before its tone
-	played := g.inOrder(tones)
+	played := g.q.inOrder(tones)
 	now := look.Seconds()
 	for j, w := range words {
 		if falling {
@@ -99,7 +91,7 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 			// (voice.FallWord)
 			w = voice.FallWord(w, j, len(words))
 		}
-		t := at + float64(j)*g.traits.ToneGap
+		t := at + float64(j)*g.q.traits.ToneGap
 		if s := g.Voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
 			t += g.Player.Onset(played[j].Midi) - s.Onset
 		}
@@ -128,7 +120,7 @@ func (g *Game) toneDown(at, last float64) float64 {
 	switch {
 	case g.compare != nil:
 		shapeEnd = g.segmentEnd(at)
-	case g.mode == modeListen:
+	case g.q.mode == modeListen:
 		shapeEnd = g.listenAt
 	default:
 		shapeEnd = last + ghostHold

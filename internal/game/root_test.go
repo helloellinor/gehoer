@@ -27,15 +27,16 @@ func TestInvertedChordLogsItsRoot(t *testing.T) {
 	} {
 		g := rightGame()
 		g.Cards = drill.LoadCards()
-		g.setKind(quiz.Asked{Kind: drill.KindChord})
-		g.lesson = drill.Lesson{Choices: []int{0}, Inverted: true}
-		g.enabled = []bool{true}
-		g.q = quiz.Question{Root: root, Inversion: inv, Tones: upright}
+		g.q.setKind(quiz.Asked{Kind: drill.KindChord})
+		g.q.lesson = drill.Lesson{Choices: []int{0}, Inverted: true}
+		g.q.enabled = []bool{true}
+		g.q.Question = quiz.Question{Root: root, Inversion: inv,
+			Tones: upright}
 		if inv > 0 {
 			g.q.Tones = gamut.Invert(upright, inv)
 		}
 		os.Remove(g.Cards.LogPath)
-		g.answered, g.chosen = true, 0 // as answer does
+		g.q.take(0) // as answer does
 		g.record()
 
 		data, err := os.ReadFile(g.Cards.LogPath)
@@ -59,7 +60,7 @@ func TestInvertedChordLogsItsRoot(t *testing.T) {
 		bonusLog := filepath.Join(filepath.Dir(g.Cards.LogPath),
 			"bonus.jsonl")
 		os.Remove(bonusLog)
-		g.bonus = bonus{Bonus: run.NewBonus([]string{"c"}, 0, 0)}
+		g.q.bonus = bonus{Bonus: run.NewBonus([]string{"c"}, 0, 0)}
 		g.sendBonus(0)
 		if data, err = os.ReadFile(bonusLog); err != nil {
 			t.Fatal(err)

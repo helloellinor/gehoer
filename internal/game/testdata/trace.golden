@@ -1292,7 +1292,8 @@ say at=2.040 text="Rein oktav."
 voice at=2.040 file=rein
 voice at=2.600 file=oktav
 next at=when asked for
-record none
+record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":-1,"style":0,"root":28,"millis":0,"replays":0,"source":"spel","device":"(this build's)","midi":[60,72]}
+       asked="rein oktav" answered="nothing"
 
 ==== Vekeprøve, question 1 of 3 ====
 asked clef=G style=up inversion=0 answer="stor ters"

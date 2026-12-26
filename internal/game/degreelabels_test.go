@@ -18,14 +18,14 @@ func TestFirstDegreeNamesItsKey(t *testing.T) {
 	moved := false
 	for range 100 { // the key is drawn: more than c among so many
 		g := rightGame()
-		g.setKind(quiz.Asked{Kind: drill.KindDegree})
-		g.mode = modeLesson
+		g.q.setKind(quiz.Asked{Kind: drill.KindDegree})
+		g.q.mode = modeLesson
 		g.program, g.Programs = 0, []drill.Program{
 			{Kind: drill.KindDegree}}
-		g.lesson = drill.Lesson{Keys: true,
+		g.q.lesson = drill.Lesson{Keys: true,
 			Choices: []int{0, 1, 2, 3, 4, 5, 6}}
 		g.buttons = make([]control.Button, 7)
-		g.q = quiz.Question{} // the game just opened
+		g.q.Question = quiz.Question{} // the game just opened
 
 		g.spell(0, -1)
 		tonic := g.q.Tones[0]

@@ -11,7 +11,7 @@ import (
 // PreviewLesson opens the lesson with the longest title, answered right.
 func (g *Game) PreviewLesson() {
 	g.startLesson(0, 8)
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 }
 
@@ -19,7 +19,7 @@ func (g *Game) PreviewLesson() {
 // yours stands under the right one (Sak 178).
 func (g *Game) PreviewFallingWrong() {
 	g.PreviewLesson()
-	g.style = drill.StyleDown
+	g.q.style = drill.StyleDown
 	g.askOn(g.q.Choice, 24) // low: ledger lines by the heads (Sak 179)
 	g.PreviewGameWrong()
 }
@@ -34,7 +34,7 @@ func (g *Game) PreviewInversion() {
 		for n, l := range pr.Lessons {
 			if l.Inverted {
 				g.startLesson(p, n)
-				g.unlockAt = 0
+				g.q.unlockAt = 0
 				g.answer(g.q.Choice)
 				return
 			}
@@ -46,13 +46,13 @@ func (g *Game) PreviewInversion() {
 // the bonus question shows. For checking the layout without playing.
 func (g *Game) PreviewBonus() {
 	g.startLesson(-1, 0)
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 }
 
 // PreviewWrongKey plays a wrong key in the bonus round.
 func (g *Game) PreviewWrongKey() {
-	g.pianoTap((g.hiddenTone().Midi+1)%12, look.Seconds())
+	g.pianoTap((g.q.hiddenTone().Midi+1)%12, look.Seconds())
 }
 
 // PreviewFreeEdit opens free practice editing which answers are in it, one
@@ -61,9 +61,9 @@ func (g *Game) PreviewFreeEdit() {
 	g.band.Jump() // in its place at once, as in PreviewCircle
 	g.startLesson(-1, 0)
 	g.editing = true
-	for i := range g.enabled {
+	for i := range g.q.enabled {
 		if i != g.q.Choice {
-			g.toggle(i)
+			g.q.toggle(i)
 			break
 		}
 	}
@@ -82,9 +82,9 @@ func (g *Game) PreviewDegree(answered bool) {
 			break
 		}
 	}
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	if answered {
-		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
+		g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
 	}
 }
 
@@ -93,7 +93,7 @@ func (g *Game) PreviewDegree(answered bool) {
 func (g *Game) PreviewDegreeWay() {
 	g.PreviewDegree(false)
 	g.askOn(3, -1) // the 4: three steps down to the 1
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 	if len(g.q.Way) > 1 {
 		d := look.Seconds() - g.q.Way[1].At - 0.05
@@ -114,9 +114,9 @@ func (g *Game) PreviewCircle(answered bool) {
 			g.startLesson(p, len(prog.Lessons)-1)
 		}
 	}
-	g.unlockAt = 0
+	g.q.unlockAt = 0
 	if answered {
-		g.answer((g.q.Choice + 1) % len(g.lesson.Choices))
+		g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
 	}
 }
 
@@ -139,7 +139,7 @@ func (g *Game) PreviewCircleSigns() {
 		for n := range prog.Lessons {
 			if prog.Circle && prog.Signs[n] {
 				g.startLesson(p, n)
-				g.unlockAt = 0
+				g.q.unlockAt = 0
 				return
 			}
 		}

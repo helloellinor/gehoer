@@ -86,7 +86,7 @@ func TestStatisticsCounts(t *testing.T) {
 			in(KindInterval, -1, 0),
 			in(KindInterval, 99, 0),
 			in(KindInterval, 0, 99),
-			in(KindInterval, 0, -1),
+			in(KindInterval, 0, -2),
 			answer(t, now, KindInterval, 0, 0, StyleCount, 28),
 			answer(t, now, KindInterval, 0, 0, -1, 28),
 			answer(t, now, KindInterval, 0, 0, StyleUp, -1),
@@ -188,10 +188,12 @@ func TestStatisticsCharts(t *testing.T) {
 		a(KindInterval, Maj2, Min2, StyleUp, 28),
 		a(KindInterval, Min2, Maj2, StyleTogether, 31),
 		a(KindInterval, Perf5, Perf5, StyleUp, 28),
+		// a kvint whose time ran out: wrong, and taken for nothing
+		a(KindInterval, Perf5, -1, StyleUp, 28),
 	}).Statistics()
 
-	if st.Answers != 8 || st.Wrong != 6 {
-		t.Fatalf("answers %d, wrong %d; want 8, 6", st.Answers,
+	if st.Answers != 9 || st.Wrong != 7 {
+		t.Fatalf("answers %d, wrong %d; want 9, 7", st.Answers,
 			st.Wrong)
 	}
 	if st.Mixed[Min2][Maj2] != 1 || st.Mixed[Maj2][Min2] != 1 {
@@ -204,9 +206,11 @@ func TestStatisticsCharts(t *testing.T) {
 			"want 4, 1, 3", st.Asked[Maj6], st.Got[Maj6],
 			st.Mixed[Maj6][Maj3])
 	}
-	if st.Asked[Perf5] != 1 || st.Got[Perf5] != 1 {
-		t.Errorf("kvint: asked %d, got %d; want 1, 1",
-			st.Asked[Perf5], st.Got[Perf5])
+	if st.Asked[Perf5] != 2 || st.Got[Perf5] != 1 ||
+		st.Mixed[Perf5] != [12]int{} {
+		t.Errorf("kvint: asked %d, got %d, taken for %v; want 2, 1 "+
+			"and nothing", st.Asked[Perf5], st.Got[Perf5],
+			st.Mixed[Perf5])
 	}
 }
 

@@ -20,7 +20,8 @@ const awayAfter = 1.0
 //     left out. It is there to be asked for (Spel av att).
 //   - Spel's clock went on, as it always has: a question that was heard
 //     before the player left runs out. One broken off gets its whole time,
-//     for that is counted from its last tone.
+//     for that is counted from its last tone. If either runs out, it is not
+//     remembered as a miss (timeOut).
 //
 // Update calls it first, before anything looks at the time.
 func (g *Game) comeBack() {
@@ -30,6 +31,7 @@ func (g *Game) comeBack() {
 		return
 	}
 	g.rhythmPage.Resume()
+	g.q.wasAway = g.q.wasAway || g.asking()
 	if !g.Timeline.Overdue(now) {
 		return
 	}

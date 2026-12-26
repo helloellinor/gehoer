@@ -1,7 +1,9 @@
 package game
 
 import (
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -33,12 +35,10 @@ func (f pageFrame) StaffRoom(area rl.Rectangle) rl.Rectangle {
 }
 
 // startStep opens lesson n of program p, the tone ladder
-// (internal/ladder). The kind stays as it was, since the choices of the
-// question before do too: one without the other, and a choice may be past
-// the end of the kind's shapes (TestPagePairs).
+// (internal/ladder).
 func (g *Game) startStep(p, n int) {
 	g.openLesson(p, n)
-	g.leaveCircle()
+	g.q.setKind(quiz.Asked{Kind: drill.KindInterval})
 	g.ladderPage.Start(n)
 }
 
@@ -54,10 +54,10 @@ func (g *Game) updateStep() { g.ladderPage.Update() }
 func (g *Game) drawStep() { g.ladderPage.Draw() }
 
 // startKeySig opens lesson n of program p, faste forteikn
-// (internal/signature). The kind stays, as in startStep.
+// (internal/signature).
 func (g *Game) startKeySig(p, n int) {
 	g.openLesson(p, n)
-	g.leaveCircle()
+	g.q.setKind(quiz.Asked{Kind: drill.KindScale})
 	g.signaturePage.Start(n)
 }
 

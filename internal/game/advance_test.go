@@ -31,8 +31,8 @@ func TestAdvanceWithoutBonus(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := rightGame()
-			g.setKind(quiz.Asked{Kind: c.kind})
-			g.bonus.State = c.bonus
+			g.q.setKind(quiz.Asked{Kind: c.kind})
+			g.q.bonus.State = c.bonus
 			g.Timeline.Events = c.schedule
 			g.advanceWithoutBonus(now)
 			if got := g.juice.advanceAt; got != c.want {

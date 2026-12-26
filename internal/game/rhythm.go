@@ -11,14 +11,14 @@ import "gehoer/internal/drill"
 func (g *Game) startRhythm(p, n int, listen bool) {
 	g.Timeline.Clear()
 	g.openLesson(p, n)
-	g.leaveCircle()
+	g.q.leaveCircle()
 	g.rhythmPage.Start(p, n, listen)
 }
 
 // askRhythmCard asks a rhythm card in gjentaking. When the click
 // begins anew, no tone of the card before is left to sound.
 func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
-	g.leaveCircle()
+	g.q.leaveCircle()
 	if !g.rhythmPage.AskCard(id, c) {
 		g.Timeline.Clear()
 	}

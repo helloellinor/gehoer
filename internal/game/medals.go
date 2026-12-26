@@ -47,6 +47,7 @@ func (g *Game) readAnswers() {
 	g.mastery = drill.CountMastery(answers)
 	g.DayBegan = drill.DayBegan(answers)
 	g.Progress.RightAt(drill.LastRight(answers)...)
+	g.Progress.DropDoubleDay(answers)
 	g.Cards.IntroduceBass(answers)
 }
 
