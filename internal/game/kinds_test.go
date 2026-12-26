@@ -287,7 +287,9 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 		Length: round3(g.q.duration(g.q.Tones)),
 		Width:  g.staffWidth()}
 
-	notes := g.staffNow().Notes(0)
+	v := g.staffNow()
+	v.Length = 0 // as they stand before they are spread over a staff
+	notes := v.Notes(0)
 	f.FirstX, f.Spacing = notes[0].X, notes[1].X-notes[0].X
 
 	f.LowBass = r.want.LowBass // a piano of one octave has no room

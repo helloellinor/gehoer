@@ -474,13 +474,15 @@ func (tb *table) ownScreens() {
 			tb.rect("next", l.Next.Rect)
 			tb.rect("answers' panel", l.Answers)
 			tb.nums("dock's height", l.DockH)
-			tb.nums("ladder, from and to", l.Top, l.Bottom)
+			tb.rect("staff", l.Staff)
+			tb.rect("flash", tb.g.praiseRoom().Room)
 		})
 	tb.screen("signature",
 		func(g *Game) { g.PreviewKeySig(3, true, false) },
 		func(tb *table) {
 			l := tb.g.signaturePage.Layout()
 			tb.rect("staff", l.Staff)
+			tb.rect("flash", tb.g.praiseRoom().Room)
 			tb.rect("circle", l.Circle.Room)
 			_, y, _ := l.Circle.Middle()
 			tb.nums("prompt", y)

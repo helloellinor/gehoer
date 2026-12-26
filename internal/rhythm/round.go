@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/sound"
 
@@ -328,6 +329,14 @@ func handClap(h int) *sound.Clip {
 func (p *Page) rhythmParts() (strip rl.Rectangle,
 	tap, again, next control.Button) {
 	a := p.PageRoom()
+	// over the strip the praise has its room (PraiseRoom): on the Mac
+	// there is one already, but for the air under it
+	over := float32(layout.PraiseClear)
+	if look.Touch {
+		over = layout.PraisedH(look.TextScale())
+	}
+	a.Y += over
+	a.Height -= over
 	gap, ctrl := float32(look.ButtonGap), float32(look.ButtonH)
 	if look.Touch {
 		gap, ctrl = look.Pad, 100
@@ -358,6 +367,14 @@ func (p *Page) rhythmParts() (strip rl.Rectangle,
 		again.Corners = look.Corners{c[1], c[0], c[3], c[2]}
 	}
 	return
+}
+
+// PraiseRoom is the room of the words that flash: over the strip, from its
+// left end.
+func (p *Page) PraiseRoom() layout.PraiseRoom {
+	strip, _, _, _ := p.rhythmParts()
+	return layout.PraiseOver(strip.X, strip.Y, strip.Width,
+		look.TextScale())
 }
 
 // tempoWidth is how wide the tempo is in the foot: two square buttons

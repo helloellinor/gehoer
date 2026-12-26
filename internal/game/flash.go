@@ -34,7 +34,8 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		Colour: st.Color, Level: st.Level}
 	middle := room.Room.X + room.Room.Width/2
 	switch g.Screen {
-	case commons.ScreenExercise:
+	case commons.ScreenExercise, commons.ScreenStep,
+		commons.ScreenKeySig, commons.ScreenRhythm:
 		// always the same spot, from the staff's left end (the user
 		// chose it from pictures, 2026-12-26)
 		p.Slot = true
@@ -80,21 +81,32 @@ func (g *Game) flashFits(text string) bool {
 func (g *Game) praiseRoom() layout.PraiseRoom {
 	size, ts := float32(layout.PraiseSize), look.TextScale()
 	caps := g.CapHeight(g.TitleFont, size)
-	switch {
-	case g.Screen != commons.ScreenExercise:
-		// between the margins, the capitals' middle at the board's
-		// FlashY; the pages with none use only the width and the size
-		top := g.board.Layout().FlashY - caps/2
-		return layout.LayPraise(look.Pad, top,
-			look.ScreenWidth-2*look.Pad, size, 1, ts)
-	case look.Touch:
-		return g.phoneLayoutNow().Praise
+	switch g.Screen {
+	case commons.ScreenExercise:
+		if look.Touch {
+			return g.phoneLayoutNow().Praise
+		}
+		p := g.macLayoutNow().Praise
+		r := nudged("blinkord", p.Room)
+		return p.MovedTo(r.X, r.Y)
+	case commons.ScreenStep:
+		if look.Touch {
+			return g.ladderPage.Layout().Praise
+		}
+		return g.macLayoutNow().Praise
+	case commons.ScreenKeySig:
+		if look.Touch {
+			return g.signaturePage.Layout().Praise
+		}
+		return g.macLayoutNow().Praise
+	case commons.ScreenRhythm:
+		return g.rhythmPage.PraiseRoom()
 	}
-	// on the Mac, as on the phone lying down, in the staff's own room over
-	// its lines: the piano is under it
-	st := g.macStaff()
-	r := nudged("blinkord", rl.NewRectangle(st.X, st.Y, st.Width, caps))
-	return layout.LayPraise(r.X, r.Y, r.Width, size, 1, ts)
+	// between the margins, the capitals' middle at the board's FlashY; the
+	// pages with none use only the width and the size
+	top := g.board.Layout().FlashY - caps/2
+	return layout.LayPraise(look.Pad, top, look.ScreenWidth-2*look.Pad,
+		size, 1, ts)
 }
 
 // flashSpot is where the flashes are written on the question's screen: its

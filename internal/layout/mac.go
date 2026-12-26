@@ -61,12 +61,14 @@ type MacIn struct {
 	// Widest is how wide the widest answer's name is at full size. It is
 	// only looked at when there are more than eight.
 	Widest float32
-	StaffW float32 // how long the staff is
+	// StaffW is the shortest staff the question can do with. The staff is
+	// longer only where it must be.
+	StaffW float32
+	// Page is whether the staff is that of a page of its own, PageStaffW
+	// long, and not the exercise's.
+	Page bool
 	// Title is where the title's line begins.
 	Title float32
-	// BandBottom is how far down the band over the hidden notes
-	// reaches; 0 while there is none.
-	BandBottom float32
 	// PianoRoom is the room over and under the piano, PianoH its height
 	// where there is room for all of it, and PianoBreadth its share of
 	// the width.
@@ -78,7 +80,11 @@ type MacIn struct {
 // Mac is where the parts stand. What the layout tool has dragged is
 // not in it, but for the staff, which the piano keeps under.
 type Mac struct {
+	// Staff is the staff's room, as wide as the staff is long. A room
+	// higher than the staff has it in its middle (notation.PlaceStaff).
 	Staff rl.Rectangle
+	// Praise is the room of the words that flash, over the staff.
+	Praise PraiseRoom
 	// pianoView is where the 3D piano is drawn.
 	PianoView          rl.Rectangle
 	PianoH, AnswersTop float32
@@ -86,6 +92,7 @@ type Mac struct {
 	Choices            []rl.Rectangle // each answer, on its row
 	Circle             Circle         // in the circle's lessons
 	Replay, Next, Mode rl.Rectangle
+	pianoEnd           float32 // how far down the piano's room goes
 }
 
 // macControlsY is the top of the row of control buttons on the Mac, at the
@@ -131,44 +138,71 @@ func (in MacIn) columnW(cols int) float32 {
 		float32(cols)
 }
 
+// macRows is how many rows of answers there is always room for.
+const macRows = 2
+
 // middle lays out what stands between the title and the control buttons: the
-// staff, the piano and the answers, one under the other with the same room
-// between, the whole kept together in the middle of the room there is. The
-// flashes are written in the staff's own room above its lines, as on the
-// phone lying down, so it may stand right under the title. When the answers
-// take so many rows that it does not all fit, the piano gives way.
+// praise, the staff, the piano and the answers, one under the other. The
+// answers have room for two rows however many they are, a single one in the
+// middle of it, so the staff and the piano stand still from one question to
+// the next. The piano has what the others leave.
 func (l *Mac) middle(in MacIn) {
 	const block = float32(notation.BlockBottom - notation.BlockTop)
-	// under the title and its line
-	top := in.Title + MacExerciseTitle*in.TextScale + 8 +
-		20*in.TextScale + 8
+	under := in.Title + MacExerciseTitle*in.TextScale + 8
 	bottom := float32(macControlsY - look.ButtonGap)
-	staffH := block
-	if in.Circle {
+	// how much further the notes reach than the staff's block, over it and
+	// under it
+	past := notesInk - block/2
+	// the staff right under the praise
+	top := under + PraisedH(in.TextScale) + past
+	staffH, ink := block, notesInk
+	switch {
+	case in.Circle:
 		// the circle is staff and answers in one: no rows under the
 		// piano, which stands on the control buttons' gap. The circle
 		// stands beside the staff, and both have all the height over
 		// the piano (the staff in its middle, notation.PlaceStaff)
+		top = under + 20*in.TextScale + 8
 		l.PianoH, l.AnswersTop = 150, bottom+in.PianoRoom
-		staffH = l.AnswersTop - 2*in.PianoRoom - l.PianoH - top
-	} else {
-		rows := float32((in.Choices + l.Cols - 1) / l.Cols)
-		answersH := rows*look.ButtonH + (rows-1)*look.ButtonGap
-		// what the piano may have
-		rest := bottom - top - block - 2*in.PianoRoom - answersH
-		l.PianoH = min(in.PianoH, max(60, rest))
-		// what is over, shared above and below
-		top += max(0, (rest-l.PianoH)/2)
-		l.AnswersTop = top + block + in.PianoRoom + l.PianoH +
-			in.PianoRoom
+		l.pianoEnd = bottom
+		staffH = bottom - l.PianoH - in.PianoRoom - top
+	case in.Beside:
+		// the page of key signatures: the praise would lie on the back
+		// button, both at the margin, so the staff stands lower in a
+		// higher room
+		staffH, ink = block+48, signsInk
+	default:
+		used := (in.Choices + l.Cols - 1) / l.Cols
+		height := func(rows int) float32 {
+			return float32(rows*look.ButtonH +
+				(rows-1)*look.ButtonGap)
+		}
+		answersH := height(max(macRows, used))
+		from := top + block + past + in.PianoRoom
+		l.PianoH = min(in.PianoH, max(60, bottom-answersH-
+			in.PianoRoom-from))
+		l.pianoEnd = from + l.PianoH
+		l.AnswersTop = bottom - (answersH+height(used))/2
+	}
+	length, x := float32(ExerciseStaffW), float32(0)
+	if in.Page || in.Beside {
+		length = PageStaffW
 	}
 	if in.Beside {
 		// the staff on the left, the circle beside it (Sak 226)
-		l.Staff = rl.NewRectangle(look.Margin, top, in.StaffW, staffH)
-		return
+		x = look.Margin
+	} else {
+		x = (in.W-length)/2 + in.StaffMoved.X
+		top += in.StaffMoved.Y
 	}
-	l.Staff = rl.NewRectangle((in.W-in.StaffW)/2+in.StaffMoved.X,
-		top+in.StaffMoved.Y, in.StaffW, staffH)
+	l.Praise = PraiseOver(x, top+staffH/2-ink, length, in.TextScale)
+	// a wrong scale beside the right one may need a longer staff: it grows
+	// to the right, and to the left only when it is at the margin
+	length = max(length, in.StaffW)
+	if !in.Beside {
+		x = max(look.Margin, min(x, in.W-look.Margin-length))
+	}
+	l.Staff = rl.NewRectangle(x, top, length, staffH)
 }
 
 // rows places the answers, a last row with fewer in the middle.
@@ -211,8 +245,9 @@ func (l *Mac) controls(in MacIn) {
 // them.
 func (l *Mac) piano(in MacIn) {
 	w := min(1000, (in.W-2*look.Margin)*in.PianoBreadth)
-	// the band over the hidden notes may reach lower than the staff
-	above := max(l.Staff.Y+l.Staff.Height, in.BandBottom)
+	// the band over the hidden notes reaches lower than the staff's block
+	above := max(l.Staff.Y+l.Staff.Height,
+		l.Staff.Y+l.Staff.Height/2+notesInk)
 	l.PianoView = piano.Between((in.W-w)/2, w, above+in.PianoRoom,
-		l.AnswersTop-in.PianoRoom, in.Scale)
+		l.pianoEnd, in.Scale)
 }

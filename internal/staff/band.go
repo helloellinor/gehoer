@@ -82,15 +82,14 @@ func (v View) bandEnds(staffX float32) (left, right float32) {
 func (v View) bandRect(b Band, staffY float32) rl.Rectangle {
 	band := notation.BandRect(b.left, b.right, staffY)
 	if look.Touch && !look.Portrait() {
-		// lying down, the band reaches as far up and down as the answer
-		// panel beside it: the same gap to the header and to the dock
+		// lying down, the band reaches as far down as the answer panel
+		// beside it: the same gap to the dock. The praise is over it
 		zoom := v.Room.Height /
 			(notation.BlockBottom - notation.BlockTop)
 		mid := v.Room.Y + v.Room.Height/2
-		top := notation.BlockMid + (v.Panel.Y-mid)/zoom
 		bottom := notation.BlockMid +
 			(v.Panel.Y+v.Panel.Height-mid)/zoom
-		band.Y, band.Height = top, bottom-top
+		band.Height = max(band.Height, bottom-band.Y)
 	}
 	return band
 }

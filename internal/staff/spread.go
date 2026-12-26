@@ -3,17 +3,15 @@ package staff
 import (
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
-	"gehoer/internal/look"
 	"gehoer/internal/notation"
 )
 
 // How the notes share the staff's length.
 //
-// On the Mac and on a phone lying down the staff is as long as its notes
-// need. Upright it has one length and one size, whatever is asked
-// (layout.LayPhone), and it is the notes that move: two stand farther apart
-// than on a short staff, and when yours come beside the right ones after a
-// wrong answer, the columns draw nearer together.
+// The staff has one length and one size, whatever is asked (layout.LayPhone
+// and LayMac), and it is the notes that move: two stand farther apart than
+// eight do, and when yours come beside the right ones after a wrong answer,
+// the columns draw nearer together.
 
 // spread is where the notes stand along the staff.
 type spread struct {
@@ -33,10 +31,6 @@ const chordLead = 250
 // the last one, for the band round it.
 const leastLead, leastTail = 112, 24
 
-// oneLength reports whether the staff keeps its length whatever stands on
-// it.
-func oneLength() bool { return look.Touch && look.Portrait() }
-
 // columns is how many columns of notes there are, one after the other.
 func (v View) columns() int {
 	return max(len(v.Question.Tones), len(v.Yours))
@@ -46,7 +40,7 @@ func (v View) columns() int {
 func (v View) spread() spread {
 	s := spread{lead: layout.StaffLead, chord: chordLead,
 		gap: v.Traits.NoteGap}
-	if !oneLength() || v.Length <= 0 {
+	if v.Length <= 0 {
 		return s
 	}
 	n := float32(v.columns())

@@ -53,7 +53,8 @@ func (qn *question) wrongTones() []gamut.Tone {
 	return qn.shapeTones(qn.chosen)
 }
 
-// staffWidth is the length of the staff: room for the clef and the notes.
+// staffWidth is the shortest staff the question can do with: room for the
+// clef and the notes. How long it is drawn, staffRoom tells.
 func (g *Game) staffWidth() float32 {
 	if g.Screen == commons.ScreenStep || g.Screen == commons.ScreenKeySig {
 		return layout.PageStaffW // it has a page of its own
@@ -64,13 +65,11 @@ func (g *Game) staffWidth() float32 {
 // staffRoom is how long the exercise's staff is, and on a phone the area
 // it fills.
 func (g *Game) staffRoom() (width float32, area rl.Rectangle) {
-	width = g.staffWidth()
-	if look.Touch {
-		l := g.phoneLayoutNow()
-		width += l.StaffSnap // its end on a key's line (snapStaffEnd)
-		area = l.Staff
+	if !look.Touch {
+		return g.macLayoutNow().Staff.Width, area
 	}
-	return width, area
+	l := g.phoneLayoutNow()
+	return g.staffWidth() + l.StaffSnap, l.Staff
 }
 
 // staffIn is the room a staff stands in: area on a phone, and on the Mac

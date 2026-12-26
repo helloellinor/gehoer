@@ -21,6 +21,11 @@ const PageStaffW = 440
 // room for the clef.
 const StaffLead = 170
 
+// ExerciseStaffW is how long the staff of the exercise screen is, whatever
+// is asked: as long as a scale needs. Only beside the circle of fifths on
+// the Mac is it PageStaffW.
+const ExerciseStaffW = StaffLead + 8*64
+
 // Circle is the circle of fifths: its room, and its round buttons.
 type Circle struct {
 	Room rl.Rectangle
@@ -80,7 +85,10 @@ type SignatureIn struct {
 
 // Signature places the staff, the circle and the two controls.
 type Signature struct {
-	Staff        rl.Rectangle
+	Staff rl.Rectangle
+	// Praise is the room of the words that flash, over the staff; on the
+	// Mac it comes with the staff's own (Mac).
+	Praise       PraiseRoom
 	Circle       Circle
 	Replay, Next control.Button
 	DockH        float32
@@ -96,19 +104,22 @@ func LaySignaturePhone(in SignatureIn) Signature {
 	top := hd.Bottom() + look.Pad
 	l.DockH, l.Replay, l.Next = layDock(in.Canvas)
 	bottom := H - l.DockH - look.Pad
+	const block = float32(notation.BlockBottom - notation.BlockTop)
 	if in.upright() {
-		l.Staff = rl.NewRectangle(0, top, W, 0.18*H)
-		ct := l.Staff.Y + l.Staff.Height + look.Pad
+		// the staff's block is 0.18 of the height, and its ink less
+		h := PraisedH(in.TextScale) + 0.18*H*2*signsInk/block
+		l.Praise, l.Staff = layPraised(rl.NewRectangle(0, top, W, h),
+			in.StaffW, signsInk, in.TextScale)
+		ct := top + h + look.Pad
 		l.Circle = layCircle(rl.NewRectangle(sideMargin, ct,
 			W-2*sideMargin, bottom-ct))
 		return l
 	}
 	// lying down: the staff on the left, the circle on the right, all the
-	// height between header and dock. The staff is zoomed to its height
-	// (notation.PlaceStaff): a height that keeps it inside the left half
-	block := float32(notation.BlockBottom - notation.BlockTop)
-	h := min(bottom-top, (W/2-2*sideMargin)*block/(in.StaffW+40))
-	l.Staff = rl.NewRectangle(0, top+(bottom-top-h)/2, W/2, h)
+	// height between header and dock
+	l.Praise, l.Staff = layPraised(rl.NewRectangle(sideMargin, top,
+		W/2-2*sideMargin, bottom-top), in.StaffW, signsInk,
+		in.TextScale)
 	l.Circle = layCircle(rl.NewRectangle(W/2, top, W/2-sideMargin,
 		bottom-top))
 	return l
@@ -128,21 +139,24 @@ func LaySignatureMac(in SignatureIn) Signature {
 }
 
 // Ladder places the controls of the tone ladder: the two answers in a
-// panel and the two controls in a dock, with the band the ladder stands in.
+// panel and the two controls in a dock, with the staff the ladder stands on.
 // On a phone they sit on panels; on the Mac they lie on the paper.
 type Ladder struct {
 	Half, Whole, Replay, Next control.Button
 	Answers                   rl.Rectangle
 	DockH                     float32
-	Top, Bottom               float32
-	Panels                    bool
+	// Staff is the staff's room on a phone, and Praise that of the words
+	// that flash over it; on the Mac both come from the exercise's layout
+	// (Mac).
+	Staff  rl.Rectangle
+	Praise PraiseRoom
+	Panels bool
 }
 
 // LayLadderPhone lays the tone ladder out on a phone.
 func LayLadderPhone(c Canvas) Ladder {
 	l := Ladder{Panels: true}
 	hd := LayHeader(c, MenuPageHeader, false)
-	l.Top = hd.Bottom() + look.Pad
 	l.DockH, l.Replay, l.Next = layDock(c)
 	h := float32(control.OptionH + 2*look.Pad)
 	l.Answers = rl.NewRectangle(sideMargin, c.H-l.DockH-look.Pad-h,
@@ -152,7 +166,9 @@ func LayLadderPhone(c Canvas) Ladder {
 		control.OptionH), 2)
 	l.Half = control.Button{Rect: ans[0], Label: "Halvt steg"}
 	l.Whole = control.Button{Rect: ans[1], Label: "Heilt steg"}
-	l.Bottom = l.Answers.Y - look.Pad
+	top := hd.Bottom() + look.Pad
+	l.Praise, l.Staff = layPraised(rl.NewRectangle(0, top, c.W,
+		l.Answers.Y-look.Pad-top), PageStaffW, notesInk, c.TextScale)
 	return l
 }
 
@@ -160,7 +176,7 @@ func LayLadderPhone(c Canvas) Ladder {
 // the controls in one under it.
 func LayLadderMac(c Canvas) Ladder {
 	y := c.H - 2*look.ButtonH - look.ButtonGap - 40
-	l := Ladder{Top: 200, Bottom: y - look.Pad}
+	var l Ladder
 	left, right := macHalves(c.W, y)
 	l.Half = control.Button{Rect: left, Label: "Halvt steg", Key: "1"}
 	l.Whole = control.Button{Rect: right, Label: "Heilt steg", Key: "2"}

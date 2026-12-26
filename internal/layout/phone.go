@@ -70,12 +70,12 @@ type PhoneIn struct {
 type Phone struct {
 	Head  Header
 	Staff rl.Rectangle
-	// StaffSnap is added to the staff's length, in its own units: lying
-	// down so its end sits on a key's line, upright so it is as long as
-	// the panel under it is wide.
+	// StaffSnap is what the staff is longer than the question needs, in
+	// its own units: upright it is as long as the panel under it is wide,
+	// and lying down its end sits on a key's line.
 	StaffSnap float32
-	// Praise is the room of the words that flash. Upright nothing else
-	// ever stands in it; lying down it is the top of the staff's.
+	// Praise is the room of the words that flash, over the staff. Nothing
+	// else ever stands in it.
 	Praise               PraiseRoom
 	FeedbackX, FeedbackY float32
 	Panel, Answers       rl.Rectangle
@@ -160,26 +160,22 @@ func (l *Phone) lying(in PhoneIn) {
 
 	top, bottom := l.Head.Bottom()+look.Pad, l.Dock.Y-look.Pad
 	l.PianoTop = bottom
-	// the staff's column is only as wide as the staff at full height;
-	// the right column gets the rest
+	// the staff has the left half, the answers the right. It is laid out
+	// for one length, whatever is asked, so it stands still from one
+	// question to the next, as upright
 	half := (W - 2*sideMargin - look.Pad) / 2
-	zoom := min(2.2, (bottom-top)/(notation.BlockBottom-notation.BlockTop))
-	left := min(half, (in.StaffW+40)*zoom)
-	right := W - 2*sideMargin - look.Pad - left
+	column := in.avoidHole(rl.NewRectangle(sideMargin, top, half,
+		bottom-top))
+	l.Praise, l.Staff = layPraised(column, ExerciseStaffW, notesInk,
+		in.TextScale)
+	zoom := l.Staff.Height / (notation.BlockBottom - notation.BlockTop)
 	// the staff's column keeps a little room each side of its lines
 	// (about 17 at the staff's scale beyond its lines); the panel
 	// reaches into that on its side, so it stands as far from the
 	// lines' end as it does from the header
 	reach := 17 * zoom
-	l.Panel = in.avoidHole(rl.NewRectangle(W-sideMargin-right-reach, top,
-		right+reach, bottom-top))
-	// height is scarce: the staff keeps all of its column, and the
-	// feedback lines lie over the top of it, on the stave
-	column := in.avoidHole(rl.NewRectangle(sideMargin, top, left,
-		bottom-top))
-	l.Staff = LayStaff(column, in.StaffW)
-	l.Feed = rl.NewRectangle(column.X, column.Y-look.Pad/2, column.Width,
-		feedH(in.TextScale))
+	l.Panel = in.avoidHole(rl.NewRectangle(W-sideMargin-half-reach, top,
+		half+reach, bottom-top))
 	// many answers lie in two wide rows, so each stays tall enough to
 	// tap; where they then were too narrow for their names, four to a
 	// row, or three
@@ -200,12 +196,19 @@ func (l *Phone) lying(in PhoneIn) {
 	// drawn front edge lines up with the bottom of the buttons
 	l.PianoView = piano.ViewTo(l.Piano.X, l.Piano.Width,
 		l.PianoTop+in.PianoRoom, l.Piano.Y+l.Piano.Height, in.Scale)
-	l.snapStaffEnd(in.StaffW)
-	// the words lie over the top of the staff, as wide as it is
-	zoom = l.Staff.Height / (notation.BlockBottom - notation.BlockTop)
-	w := (in.StaffW + l.StaffSnap) * zoom
-	l.Praise = LayPraise(l.Staff.X+l.Staff.Width/2-w/2, l.Staff.Y, w,
-		PraiseSize, 1, in.TextScale)
+	l.snapStaffEnd(ExerciseStaffW)
+	length := ExerciseStaffW + l.StaffSnap
+	l.Praise.Room.Width = length * zoom
+	l.Feed = l.Praise.Room
+	// a question that needs a longer staff has it drawn smaller about its
+	// middle, between the same two ends (as upright)
+	if in.StaffW > length {
+		h := l.Staff.Height * length / in.StaffW
+		l.Staff.Y += (l.Staff.Height - h) / 2
+		l.Staff.Height = h
+		length = in.StaffW
+	}
+	l.StaffSnap = length - in.StaffW
 }
 
 // The parts of the upright screen. What stands on it has one place and one
@@ -217,9 +220,6 @@ const (
 	// mostRows is how many rows the most answers take, twelve, three to
 	// a row; on a tablet they stand four to a row, in mostRowsTablet.
 	mostRows, mostRowsTablet = 4, 3
-	// uprightStaff is the length, in the staff's own units, that a staff
-	// as wide as the panel is drawn for: a scale's.
-	uprightStaff = StaffLead + 8*64
 	// uprightShape is the tallest an answer is made upright, as a share
 	// of its width.
 	uprightShape = 0.75
@@ -278,7 +278,7 @@ func (l *Phone) upright(in PhoneIn) {
 	width := in.W - 2*sideMargin
 	// all the ink a staff can have: the band is as tall as notes stand
 	band := notation.BandRect(0, 1, notation.BlockLine)
-	full := width / uprightStaff
+	full := width / ExerciseStaffW
 
 	var zoom, panelH, left float32
 	var f fitting
@@ -309,7 +309,7 @@ func (l *Phone) upright(in PhoneIn) {
 	l.Praise = LayPraise(sideMargin,
 		l.Head.Bottom()+f.clear+over/2+praiseAir, width,
 		f.praise, f.lines, in.TextScale)
-	l.Praise.Most = 1 + f.clear/(swellShare*f.praise)
+	l.Praise.swellsInto(f.clear)
 	inkTop := l.Praise.Room.Y + l.Praise.Room.Height + f.clear
 	l.Panel = rl.NewRectangle(sideMargin, l.Dock.Y-f.air-panelH, width,
 		panelH)
@@ -439,15 +439,6 @@ const (
 	bonusFrameRoom  = BonusFrameGap + BonusFrameThick
 )
 
-// LayStaff centres a staff of the given length in area, as large as it
-// fits there.
-func LayStaff(area rl.Rectangle, length float32) rl.Rectangle {
-	const block = notation.BlockBottom - notation.BlockTop
-	zoom := min(2.2, area.Height/block, area.Width/(length+40))
-	h := zoom * block
-	return rl.NewRectangle(area.X, area.Y+(area.Height-h)/2, area.Width, h)
-}
-
 // The width a button needs for the name of an interval, «vesle sekund»:
 // narrowestAnswer in the smallest size a button is written in, 12, and
 // roomyAnswer in size 15.
@@ -456,15 +447,6 @@ const narrowestAnswer, roomyAnswer = 112, 139
 // staffClear is the least room between the staff's last line and the
 // answers' panel.
 const staffClear = look.Small / 2
-
-// the feedback's text sizes and the space between its two lines
-const feedSize, lineSize, lineGap = 26, 20, 8
-
-// feedH is the height of the feedback container: two lines of text with the
-// common gap above and below.
-func feedH(textScale float32) float32 {
-	return 2*look.Pad + (feedSize+lineSize)*textScale + lineGap
-}
 
 // layChoices lays n answers out in cols columns on area, gap apart, filling
 // it; a last row with fewer stands in the middle. None is taller than shape

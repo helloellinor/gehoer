@@ -1,6 +1,9 @@
 package layout
 
 import (
+	"gehoer/internal/look"
+	"gehoer/internal/notation"
+
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
@@ -53,6 +56,66 @@ func LayPraise(x, top, w, size float32, lines int,
 			praiseH(size, lines, textScale)),
 		Size: size, Lines: lines, Pitch: size * textScale * pitchShare,
 		top: top}
+}
+
+// swellsInto lets the words swell into the air under the room, clear tall.
+func (p *PraiseRoom) swellsInto(clear float32) {
+	p.Most = 1 + clear/(swellShare*p.Size)
+}
+
+// MovedTo is the room with its top left corner at x, y.
+func (p PraiseRoom) MovedTo(x, y float32) PraiseRoom {
+	p.top += y - p.Room.Y
+	p.Room.X, p.Room.Y = x, y
+	return p
+}
+
+// PraiseClear is the least air between the praise's room and what is under
+// it, enough for the words to swell a little.
+const PraiseClear = look.Small / 2
+
+// PraiseOver is a room for one line of praise, w wide, that ends right over
+// what begins at y, with the least air between.
+func PraiseOver(x, y, w, textScale float32) PraiseRoom {
+	h := praiseH(PraiseSize, 1, textScale)
+	p := LayPraise(x, y-PraiseClear-h+praiseAir, w, PraiseSize, 1,
+		textScale)
+	p.swellsInto(PraiseClear)
+	return p
+}
+
+// PraisedH is the height one line of praise takes, with the air under it.
+func PraisedH(textScale float32) float32 {
+	return praiseH(PraiseSize, 1, textScale) + PraiseClear
+}
+
+// How far the ink of a staff reaches up and down from its middle, in the
+// staff's own units.
+var (
+	// notesInk is with notes: as far as the band that hides them
+	notesInk = notation.BandRect(0, 1, 0).Height / 2
+	// signsInk is with the clef and a key's signs alone: two spaces over
+	// the lines and under them
+	signsInk = notation.StaffSpacesToPixels(4)
+)
+
+// layPraised centres a staff of the given length in area, as large as it
+// fits there with one line of praise over it, from the staff's left end.
+// ink is how far the staff's ink reaches from its middle (notesInk). Where
+// there is no room for the praise over a staff in the middle, the staff
+// stands lower.
+func layPraised(area rl.Rectangle, length, ink,
+	textScale float32) (praise PraiseRoom, staff rl.Rectangle) {
+	h := PraisedH(textScale)
+	zoom := min(2.2, area.Width/(length+40), (area.Height-h)/(2*ink))
+	mid := area.Y + max(area.Height/2, h+ink*zoom)
+
+	tall := zoom * (notation.BlockBottom - notation.BlockTop)
+	staff = rl.NewRectangle(area.X, mid-tall/2, area.Width, tall)
+	w := length * zoom
+	praise = PraiseOver(area.X+(area.Width-w)/2, mid-ink*zoom, w,
+		textScale)
+	return praise, staff
 }
 
 // Caps is where the capitals of the first of n lines begin: fewer lines

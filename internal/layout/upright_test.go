@@ -35,7 +35,7 @@ const mostAnswers = 12
 
 // scaleW is how long a scale's staff is, the longest a question is
 // asked on.
-const scaleW = StaffLead + 8*64
+const scaleW = ExerciseStaffW
 
 // in is what a screen is laid out from.
 func (s uprightScreen) in(n int, staffW float32) PhoneIn {

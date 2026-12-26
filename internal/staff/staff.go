@@ -75,20 +75,19 @@ type View struct {
 	Keys piano.Range
 }
 
-// Width is how long the staff has to be: room for the clef and the notes.
-// Upright, where it has one length (spread.go), it is the least it can do
-// with once your tones stand beside the right ones.
+// Width is the shortest staff the question can do with: room for the clef
+// and the notes, and once your tones stand beside the right ones, the least
+// they can be pressed together into (spread.go).
 func (v View) Width() float32 {
 	width := float32(layout.PageStaffW)
 	if v.together() {
 		return width
 	}
-	if oneLength() && len(v.Yours) > 0 && v.Engraver != nil {
+	if len(v.Yours) > 0 && v.Engraver != nil {
 		return max(width, v.leastLength())
 	}
 	notes := float32(len(v.Question.Tones))
-	return max(width,
-		layout.StaffLead+notes*v.Traits.NoteGap+v.besideRoom())
+	return max(width, layout.StaffLead+notes*v.Traits.NoteGap)
 }
 
 // together reports whether the tones sound at once, and stand in one

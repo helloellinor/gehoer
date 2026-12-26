@@ -19,7 +19,7 @@ func (p *Page) Draw() {
 		control.Dock(l.DockH)
 		control.Panel(l.Answers)
 	}
-	p.drawStaff(l.Top, l.Bottom)
+	p.drawStaff(p.Frame.StaffRoom(l.Staff))
 	if p.Question.Shown {
 		control.Pressable(p, l.Half, p.Mood(true))
 		control.Pressable(p, l.Whole, p.Mood(false))
@@ -32,14 +32,12 @@ func (p *Page) Draw() {
 	control.Pressable(p, l.Replay, control.Neutral)
 }
 
-// drawStaff draws the asked pair on the game's own staff, in top..bottom,
-// with the band round it. After the answer the pair turns right or wrong,
-// and the lines a half step touches (E, B, F) gold.
-func (p *Page) drawStaff(top, bottom float32) {
+// drawStaff draws the asked pair on the game's own staff, in room, with the
+// band round it. After the answer the pair turns right or wrong, and the
+// lines a half step touches (E, B, F) gold.
+func (p *Page) drawStaff(room rl.Rectangle) {
 	const width = layout.PageStaffW
 	q := &p.Question
-	area := layout.LayStaff(rl.NewRectangle(0, top, look.ScreenWidth,
-		bottom-top), width)
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one
 	var halves []int
@@ -62,7 +60,7 @@ func (p *Page) drawStaff(top, bottom float32) {
 		clef = "fClef"
 	}
 	e, buf := p.Engraver, p.Buffer
-	staff := e.BeginStaff(buf, clef, width, p.Frame.StaffRoom(area), gold)
+	staff := e.BeginStaff(buf, clef, width, room, gold)
 	defer staff.End()
 	if q.Shown {
 		// the half steps are gaps, not lines: a gold strip from the
