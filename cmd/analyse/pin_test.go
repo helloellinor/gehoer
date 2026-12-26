@@ -108,6 +108,8 @@ func askAll(s server) string {
 	// of these, only that they are there
 	for _, path := range []string{
 		"/hus/Ubuntu-R.ttf",
+		"/hus/ikon-180.png",
+		"/hus/ikon-192.png",
 		"/hus/sukker/bla.png",
 		"/hus/sukker/flamme-tom-natt.png",
 	} {
