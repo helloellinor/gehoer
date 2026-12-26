@@ -8,6 +8,14 @@
 //
 // Run from the project folder: go run ./cmd/pronounce  (then open
 // http://localhost:8621). Not part of the game.
+//
+// Two more things it does:
+//
+//   - http://localhost:8621/nye plays the new recordings one after another,
+//     once «Klar» is pressed, and marks the wrong ones (new.go).
+//   - go run ./cmd/pronounce -azure makes the recordings that are missing,
+//     with the pronunciation in IPA (make.go, azure.go). With -dry it only
+//     prints what it would ask for.
 package main
 
 import (
@@ -107,8 +115,21 @@ func say(text, out string) error {
 
 func main() {
 	port := flag.Int("port", 8621, "")
+	since := flag.String("since", "origin/main",
+		"/nye plays the recordings made after this commit")
+	record := flag.Bool("azure", false,
+		"make the missing recordings through Azure Speech, and stop")
+	dry := flag.Bool("dry", false,
+		"with -azure: print what would be asked, and ask nothing")
 	flag.Parse()
 	drill.BuildShapes()
+	if *record {
+		if err := recordMissing(*dry); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	serveNew(*since)
 	tries, _ := os.MkdirTemp("", "uttale")
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -177,6 +198,6 @@ func main() {
 		}
 		fmt.Fprintln(w, "ok")
 	})
-	log.Printf("pronounce: http://localhost:%d", *port)
+	log.Printf("pronounce: http://localhost:%d and /nye", *port)
 	log.Fatal(http.ListenAndServe(fmt.Sprintf("127.0.0.1:%d", *port), nil))
 }

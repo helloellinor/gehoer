@@ -33,6 +33,39 @@ func ShownAs(spoken string) string {
 	return spoken
 }
 
+// said is way, one of the ways of the line text (SpokenOf), in the
+// language l: what the recording holds, and, by shown, what the screen
+// writes.
+//
+// Praise that leads into a name has its own entry in localization.txt,
+// «komma Endeleg!», and the recording's file is named after what it says
+// there. The words are taken from the same entry, so the file, the voice
+// and the screen cannot come to say three different things. A lead that is
+// not the entry's own word («Fint,» for «komma Bra!») is turned by itself.
+func said(l *localization.Language, text, way string) string {
+	lead, name, ok := strings.Cut(way, " <| ")
+	if !ok {
+		return l.Tr(way)
+	}
+	word, ok := strings.CutPrefix(text, "komma ")
+	if ok && bare(word) == bare(lead) {
+		whole := strings.TrimPrefix(l.Tr(text), "komma ")
+		return bare(whole) + ", <| " + l.Tr(name)
+	}
+	return l.Tr(lead) + " <| " + l.Tr(name)
+}
+
+// shown is how said is written on the screen.
+func shown(l *localization.Language, text, way string) string {
+	if spelt := ShownAs(way); !strings.HasPrefix(way, spelt) {
+		return l.Tr(spelt) // said in one breath: «Sånnja!»
+	}
+	return ShownAs(said(l, text, way))
+}
+
+// bare is a line without the mark it ends with.
+func bare(line string) string { return strings.TrimRight(line, ".,!?") }
+
 // cheers are what the voice says for a short word on the screen: the
 // screen stays short, the voice eggs you on, low and teasing.
 var cheers = map[string][]string{
@@ -117,6 +150,19 @@ func CatchUpText(missed int) string {
 	return ""
 }
 
+// gradeLeads are what is said when an answer lifts a shape's grade
+// (drill.Mastery.GradeUp, 2 to 6), before the shape's name. Written out
+// whole, as in CatchUpText: a line put together with its number is not in
+// localization.txt, and was turned word by word, half of it left in
+// nynorsk («Nå fekk du en 2-ar!»).
+var gradeLeads = []string{
+	"komma No fekk du ein 2-ar!",
+	"komma No fekk du ein 3-ar!",
+	"komma No fekk du ein 4-ar!",
+	"komma No fekk du ein 5-ar!",
+	"komma No fekk du ein 6-ar!",
+}
+
 // FallWord is the key of word j of n as said in a statement: the words
 // as ever, the last one falling, settled, «rein oktàv!» («fall2 oktav»),
 // in a recording of its own at his usual pitch.
@@ -193,17 +239,22 @@ func sentence(s string) string {
 // Texts are all the lines the voice can say, in nynorsk; ranks are the
 // names of the ranks, ladder the intervals each level of the endless game
 // brings (as drill.Shapes indices).
+//
+// Only what the game asks for stands here. The praise of a right answer
+// always leads into the name of what was heard, so it has its «komma»
+// line and none alone; a new record is told of in both ways.
 func Texts(l *localization.Language, ranks []string,
 	ladder [][]int) []string {
 	lines := []string{"Feil!", "Kjapp deg!", "Ikkje sant?",
-		"Høyr skilnaden", "Nivå-ord", "Bra!", "Sånn, ja!",
-		"Kombo broten", "Strålande!", "Fantastisk!", "Utruleg!",
-		"Ny rekord!", "Stjerne!", "Ein gong til?", "Godt forsøk!",
-		"Leksjonen er greidd.",
-		"Gull!", "Endeleg!", "komma Endeleg!", "Rekordjakt", "Ny dag",
-		"Dagens mål!",
+		"Høyr skilnaden", "Nivå-ord", "Kombo broten", "Ny rekord!",
+		"Stjerne!", "Ein gong til?", "Godt forsøk!",
+		"Leksjonen er greidd.", "Rekordjakt", "Ny dag", "Dagens mål!",
+		// the end boards' (scoreboard.closing); 80 is
+		// drill.PassPercent, held to it by TestNothingIsSilent
+		"Du treng 80 %.", "Ferdig for no.", "Vidare til korta?",
 		// the praise that comes before the name of what was heard, with
 		// a comma
+		"komma Endeleg!",
 		"komma Bra!", "komma Sånn, ja!", "komma Strålande!",
 		"komma Fantastisk!", "komma Utruleg!", "komma Gull!",
 		"komma Ny rekord!", "komma Rekordjakt",
@@ -215,11 +266,7 @@ func Texts(l *localization.Language, ranks []string,
 		lines = append(lines, CatchUpText(missed))
 	}
 	lines = append(lines, "Rekkja er bøtt!", "Læraren har bøtt rekkja di!")
-	// a grade lifted (drill.Mastery.GradeUp)
-	for n := 2; n <= 6; n++ {
-		line := fmt.Sprintf("No fekk du ein %d-ar!", n)
-		lines = append(lines, line, "komma "+line)
-	}
+	lines = append(lines, gradeLeads...)
 	// sorted, for a map gives its keys in a new order each time
 	for _, name := range slices.Sorted(maps.Keys(Rhymes)) {
 		lines = append(lines, "rim "+name)
@@ -284,26 +331,31 @@ func toneNames(l *localization.Language) []string {
 
 // Lines gives every line in all three languages, for making the files:
 // the file's name, a tab, and the words. Bokmål has a line of its own only
-// where it says it otherwise than nynorsk. ranks and ladder as for Texts.
+// where it says it otherwise than nynorsk, or where the file is named
+// otherwise, and so is not found by nynorsk's name. ranks and ladder as
+// for Texts.
 func Lines(ranks []string, ladder [][]int) []string {
 	seen := map[string]bool{}
 	var out []string
-	bokmal, english := localization.Bokmal, localization.English
-	for _, t := range Texts(localization.Nynorsk, ranks, ladder) {
+	nynorsk, bokmal := localization.Nynorsk, localization.Bokmal
+	english := localization.English
+	for _, t := range Texts(nynorsk, ranks, ladder) {
 		for i, v := range SpokenOf(t, ranks) {
-			nn := variantSlug(localization.Nynorsk.Tr(t), i)
+			nn := variantSlug(nynorsk.Tr(t), i)
+			words := said(nynorsk, t, v)
 			if !seen[nn] {
 				seen[nn] = true
-				out = append(out, nn+"\t"+pronounced(v))
+				out = append(out, nn+"\t"+pronounced(words))
 			}
-			// bokmål says it otherwise: its own file
-			if bm := bokmal.Tr(v); bm != v {
-				slug := "bm-" + variantSlug(bokmal.Tr(t), i)
-				if !seen[slug] {
-					seen[slug] = true
-					out = append(out,
-						slug+"\t"+pronounced(bm))
-				}
+			bm, slug := said(bokmal, t, v),
+				variantSlug(bokmal.Tr(t), i)
+			if bm == words && slug == nn {
+				continue // one file serves both
+			}
+			slug = "bm-" + slug
+			if !seen[slug] {
+				seen[slug] = true
+				out = append(out, slug+"\t"+pronounced(bm))
 			}
 		}
 	}
@@ -317,8 +369,8 @@ func Lines(ranks []string, ladder [][]int) []string {
 			slug := "en-" + variantSlug(english.Tr(t), i)
 			if !seen[slug] {
 				seen[slug] = true
-				said := saidInEnglish(english.Tr(v))
-				out = append(out, slug+"\t"+said)
+				words := saidInEnglish(said(english, t, v))
+				out = append(out, slug+"\t"+words)
 			}
 		}
 	}

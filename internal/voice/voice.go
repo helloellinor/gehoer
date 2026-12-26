@@ -156,7 +156,7 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	ways := SpokenOf(text, ranks)
 	i := rand.Intn(len(ways))
 	ln := line{gap: st.Gap, at: st.At, style: st,
-		show: l.Tr(ShownAs(ways[i]))}
+		show: shown(l, text, ways[i])}
 	if st.NoText {
 		ln.show = ""
 	}
@@ -171,7 +171,7 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 			}
 			if len(have) > 0 {
 				i = have[rand.Intn(len(have))]
-				ln.show = l.Tr(ShownAs(ways[i]))
+				ln.show = shown(l, text, ways[i])
 			}
 		}
 		ln.sound = v.Sound(l, key, i)
