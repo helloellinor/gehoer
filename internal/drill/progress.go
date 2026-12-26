@@ -346,11 +346,41 @@ func (p *Progress) moveDays(now time.Time) bool {
 //
 // answers are the log's (CardStore.Answers), for the game to ask with as
 // it starts, before the day begins (RollDay). They must tell of every day
-// of the streak, by the dates it was kept by: Key signatures and whole and
+// of the streak, by the dates it was kept by: key signatures and whole and
 // half steps are not logged, and one day too many is better than one too
 // few. A day dated tomorrow by another clock than UTC was earned on a
 // journey, and is kept.
 func (p *Progress) DropDoubleDay(answers []AnswerRecord) {
+	today := Today()
+	tomorrow := dayAfter(today, 1)
+	if p.StreakLast != tomorrow {
+		return
+	}
+	dated := map[string]bool{} // by the clock of each answer
+	given := map[string]bool{} // by the player's
+	for _, r := range answers {
+		if !r.Right() {
+			continue
+		}
+		day := r.Time.Format(time.DateOnly)
+		_, ahead := r.Time.Zone()
+		if day != tomorrow || ahead == 0 {
+			dated[day] = true
+		}
+		given[DayOf(r.Time)] = true
+	}
+	inRow := func(days map[string]bool, last string) (n int) {
+		for ; days[last]; last = dayBefore(last) {
+			n++
+		}
+		return n
+	}
+	if inRow(dated, tomorrow) == p.StreakDays &&
+		inRow(given, today) == p.StreakDays-1 {
+		// saved by RollDay, which sets the goal's day right too
+		p.StreakDays--
+		p.StreakLast = today
+	}
 }
 
 // PlayedToday reports whether the streak has been kept today.
