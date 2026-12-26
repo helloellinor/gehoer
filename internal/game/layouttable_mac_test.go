@@ -75,23 +75,23 @@ func (tb *table) statusRow() {
 			g.startLesson(-1, 0)
 			g.right, g.total = 104, 117
 		}},
-		{"free practice, editing", (*Game).PreviewFreeEdit},
+		{"free practice, editing", PreviewFreeEdit},
 		{"review", func(g *Game) {
-			g.PreviewRecord() // cards that are due
-			g.PreviewReview()
+			PreviewRecord(g) // cards that are due
+			PreviewReview(g)
 		}},
-		{"weekly test", (*Game).PreviewWeeklyTest},
-		{"the game", (*Game).PreviewGame},
+		{"weekly test", PreviewWeeklyTest},
+		{"the game", PreviewGame},
 		{"the game, no lives", func(g *Game) {
-			g.PreviewGame()
+			PreviewGame(g)
 			g.q.blitz.Lives = 0
 		}},
 		{"the game, the level won", func(g *Game) {
-			g.PreviewGame()
+			PreviewGame(g)
 			g.q.blitz.LevelRights = run.RightPerLevel
 		}},
 		{"the game, combo at its best", func(g *Game) {
-			g.PreviewGame()
+			PreviewGame(g)
 			g.streak = praise.ComboSteps[len(praise.ComboSteps)-1]
 		}},
 		{"no points, no stars", points(0, 0)},

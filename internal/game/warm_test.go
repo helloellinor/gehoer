@@ -34,7 +34,7 @@ func shapesMadeEarly() string {
 	}
 
 	seen := len(bake.WorkedOut())
-	g.PreviewGame()
+	PreviewGame(g)
 	draw(1)
 	for _, p := range bake.WorkedOut()[seen:] {
 		if strings.Contains(p, "heart-field") {
@@ -42,10 +42,10 @@ func shapesMadeEarly() string {
 		}
 	}
 
-	g.PreviewStreak(praise.ComboSteps[2]) // ×4
-	draw(60)                              // one thing is made a frame
+	PreviewStreak(g, praise.ComboSteps[2]) // ×4
+	draw(60)                               // one thing is made a frame
 	seen = len(bake.WorkedOut())
-	g.PreviewStreak(praise.ComboSteps[3]) // ×5
+	PreviewStreak(g, praise.ComboSteps[3]) // ×5
 	draw(1)
 	if late := bake.WorkedOut()[seen:]; len(late) > 0 {
 		return fmt.Sprint("made once ×5 is shown: ", late)

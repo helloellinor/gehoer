@@ -192,37 +192,38 @@ func (t *tool) cutout() [4]float32 {
 // number, or "" for none.
 func (t *tool) openScreen(name, streak string) {
 	g := t.game
-	g.PreviewRecord()
+	game.PreviewRecord(g)
 	switch name {
 	case "spel":
-		g.PreviewGame() // the game screen, in a run with a combo
+		game.PreviewGame(g) // the game screen, in a run with a combo
 	case "leksjon":
-		g.PreviewLesson() // a lesson: the cards left beside the score
+		// a lesson: the cards left beside the score
+		game.PreviewLesson(g)
 	case "samling":
-		g.PreviewCollection() // the medals
+		game.PreviewCollection(g) // the medals
 	case "":
 		if t.mac {
 			// the game, answered wrong: every part of the screen is
 			// out
-			g.PreviewGame()
-			g.PreviewGameWrong()
+			game.PreviewGame(g)
+			game.PreviewGameWrong(g)
 		}
 	}
 	// last, so it stays
 	var n int
 	if _, err := fmt.Sscan(streak, &n); err == nil {
-		g.PreviewStreak(n)
+		game.PreviewStreak(g, n)
 	}
 }
 
 // frame draws one frame, and turns the phone when it is asked to.
 func (t *tool) frame() {
 	game.FitScreen()
-	if t.game.Arrange() && !t.mac {
+	if game.Arrange(t.game) && !t.mac {
 		t.turn()
 	}
-	t.game.RenderPiano()  // the 3D piano, before the frame
-	material.StorePuffs() // and the stickers kept the same
+	game.RenderPiano(t.game) // the 3D piano, before the frame
+	material.StorePuffs()    // and the stickers kept the same
 	// drawing into the piano's own surface leaves raylib's view in
 	// points on a Retina screen; back to the window's pixels
 	w, h := int32(rl.GetRenderWidth()), int32(rl.GetRenderHeight())

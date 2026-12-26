@@ -36,7 +36,7 @@ func makeAnswerNames() (found []string) {
 	if fault != "" {
 		return []string{fault}
 	}
-	g.PreviewWeeklyTestAnswers()
+	PreviewWeeklyTestAnswers(g)
 	for _, now = range windows {
 		FitScreen()
 		rows := g.board.AnswerRows()

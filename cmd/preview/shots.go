@@ -8,7 +8,7 @@ import (
 
 // shot is one picture: the file it is saved as, after the layout's own
 // prefix, and what brings the game to the state it shows. The states
-// are set up without playing, by the game's Preview methods.
+// are set up without playing, by package game's Preview functions.
 type shot struct {
 	name string
 	set  func(g *game.Game)
@@ -19,49 +19,48 @@ type shot struct {
 // left the game, and with the random numbers it left. Put a new one
 // last, or every picture after it may change.
 //
-// (*game.Game).PreviewStats is a method written as a function that takes
-// the game as its argument; a shot whose method needs more is given a
-// small function of its own.
+// A Preview function that takes the game alone stands here as it is; a
+// shot whose function needs more is given a small function of its own.
 var shots = []shot{
 	// home, and the pages behind it
-	{"heim", (*game.Game).PreviewRecord},
-	{"innstillingar", (*game.Game).PreviewSettings},
-	{"statistikk", (*game.Game).PreviewStats},
-	{"samling", (*game.Game).PreviewCollection},
-	{"heim-samling", (*game.Game).PreviewHome},
-	{"leksjonar", (*game.Game).PreviewProgram},
+	{"heim", game.PreviewRecord},
+	{"innstillingar", game.PreviewSettings},
+	{"statistikk", game.PreviewStats},
+	{"samling", game.PreviewCollection},
+	{"heim-samling", game.PreviewHome},
+	{"leksjonar", game.PreviewProgram},
 
 	// a lesson, the review and the weekly test
-	{"leksjon", (*game.Game).PreviewLesson},
-	{"gjentaking", (*game.Game).PreviewReview},
-	{"gjentaking-slutt", (*game.Game).PreviewReviewDone},
-	{"vekeprove-slutt", (*game.Game).PreviewWeeklyTestBoard},
-	{"vekeprove-svar", (*game.Game).PreviewWeeklyTestAnswers},
-	{"bonus", (*game.Game).PreviewBonus},
-	{"feil", (*game.Game).PreviewWrongKey},
+	{"leksjon", game.PreviewLesson},
+	{"gjentaking", game.PreviewReview},
+	{"gjentaking-slutt", game.PreviewReviewDone},
+	{"vekeprove-slutt", game.PreviewWeeklyTestBoard},
+	{"vekeprove-svar", game.PreviewWeeklyTestAnswers},
+	{"bonus", game.PreviewBonus},
+	{"feil", game.PreviewWrongKey},
 
 	// Spel, the endless game
-	{"spel", (*game.Game).PreviewGame},
-	{"spel-feil", (*game.Game).PreviewGameWrong},
-	{"spel-siste-feil", (*game.Game).PreviewGameLastWrong},
-	{"fallande-feil", (*game.Game).PreviewFallingWrong},
+	{"spel", game.PreviewGame},
+	{"spel-feil", game.PreviewGameWrong},
+	{"spel-siste-feil", game.PreviewGameLastWrong},
+	{"fallande-feil", game.PreviewFallingWrong},
 	{"spel-rett", func(g *game.Game) {
-		g.PreviewGame()
-		g.PreviewGameRight()
+		game.PreviewGame(g)
+		game.PreviewGameRight(g)
 	}},
-	{"spel-slutt", (*game.Game).PreviewGameOver},
-	{"spel-slutt-nær", (*game.Game).PreviewGameOverShort},
+	{"spel-slutt", game.PreviewGameOver},
+	{"spel-slutt-nær", game.PreviewGameOverShort},
 
 	// how a lesson ends, free practice, inversions, listening
-	{"resultat", (*game.Game).PreviewResult},
-	{"fri-vel", (*game.Game).PreviewFreeEdit},
-	{"omvending", (*game.Game).PreviewInversion},
-	{"lytt", (*game.Game).PreviewListen},
+	{"resultat", game.PreviewResult},
+	{"fri-vel", game.PreviewFreeEdit},
+	{"omvending", game.PreviewInversion},
+	{"lytt", game.PreviewListen},
 
 	// degrees of a key, half and whole steps, key signatures
 	{"tonetrinn", degree(false)},
 	{"tonetrinn-feil", degree(true)},
-	{"tonetrinn-veg", (*game.Game).PreviewDegreeWay},
+	{"tonetrinn-veg", game.PreviewDegreeWay},
 	{"tonestige", step(0)},
 	{"tonestige-f", step(1)},
 	{"forteikn-namn", keySig(false, false)},
@@ -81,8 +80,8 @@ var shots = []shot{
 	{"kombo-gold", combo(4)},
 	{"kvintsirkel-skilnad-ditt", circleCompare(0)},
 	{"kvintsirkel-skilnad-rett", circleCompare(1)},
-	{"kvintsirkel-les", (*game.Game).PreviewCircleSigns},
-	{"kvintsirkel-leksjonar", (*game.Game).PreviewCircleList},
+	{"kvintsirkel-les", game.PreviewCircleSigns},
+	{"kvintsirkel-leksjonar", game.PreviewCircleList},
 
 	// rhythm: its pages, then each stage's notes, answered
 	{"side-rytme", group(5)},
@@ -111,7 +110,7 @@ var shots = []shot{
 	{"kombo-diamant", combo(5)},
 
 	// a session whose cards left are counted in the status row
-	{"vekeprove", (*game.Game).PreviewWeeklyTest},
+	{"vekeprove", game.PreviewWeeklyTest},
 }
 
 // lowShots are taken last, on each of the lowScreens: home, where the
@@ -120,13 +119,13 @@ var shots = []shot{
 // review card has the longest line, and in English.
 var lowShots = []shot{
 	{"heim", func(g *game.Game) {
-		g.PreviewHome()
-		g.PreviewRecord()
+		game.PreviewHome(g)
+		game.PreviewRecord(g)
 		g.Tongue = localization.Nynorsk
 		kit.ForgetLines() // broken in the language before
 	}},
 	{"heim-ny", func(g *game.Game) {
-		g.PreviewHome()
+		game.PreviewHome(g)
 		clear(g.Cards.Cards)
 		clear(g.Progress.Scores)
 		g.Progress.XP = 0
@@ -138,42 +137,46 @@ var lowShots = []shot{
 // tabletShots are taken last, on the tablet: the pages whose texts have the
 // least room there.
 var tabletShots = []shot{
-	{"statistikk", (*game.Game).PreviewStats},
-	{"leksjonar", (*game.Game).PreviewProgram},
-	{"fri-vel", (*game.Game).PreviewFreeEdit},
+	{"statistikk", game.PreviewStats},
+	{"leksjonar", game.PreviewProgram},
+	{"fri-vel", game.PreviewFreeEdit},
 }
 
 // The functions below give a shot whose Preview method takes more than
 // the game: each returns a function that remembers what it was given.
 
 func degree(answered bool) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewDegree(answered) }
+	return func(g *game.Game) { game.PreviewDegree(g, answered) }
 }
 
 func step(lesson int) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewStep(lesson) }
+	return func(g *game.Game) { game.PreviewStep(g, lesson) }
 }
 
 func keySig(toSign, answered bool) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewKeySig(3, toSign, answered) }
+	return func(g *game.Game) {
+		game.PreviewKeySig(g, 3, toSign, answered)
+	}
 }
 
 func group(card int) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewGroup(card) }
+	return func(g *game.Game) { game.PreviewGroup(g, card) }
 }
 
 func circle(answered bool) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewCircle(answered) }
+	return func(g *game.Game) { game.PreviewCircle(g, answered) }
 }
 
 func circleCompare(part int) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewCircleCompare(part) }
+	return func(g *game.Game) { game.PreviewCircleCompare(g, part) }
 }
 
 func combo(times int) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewCombo(times) }
+	return func(g *game.Game) { game.PreviewCombo(g, times) }
 }
 
 func rhythm(stage, step int, answered bool) func(*game.Game) {
-	return func(g *game.Game) { g.PreviewRhythm(stage, step, answered) }
+	return func(g *game.Game) {
+		game.PreviewRhythm(g, stage, step, answered)
+	}
 }
