@@ -25,7 +25,13 @@ func (g *Game) PreviewPraise(most bool, text string) {
 	g.askOn(choice, root-g.q.shift())
 	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
+	g.PreviewPraiseHere(text)
+}
 
+// PreviewPraiseHere shows text written out as praise on the screen that is
+// open, as PreviewPraise does.
+func (g *Game) PreviewPraiseHere(text string) {
+	FitScreen()
 	text = g.Tr(text)
 	if !g.flashFits(text) {
 		// its first part, as voice.FlashSaid has it

@@ -143,18 +143,26 @@ var tabletShots = []shot{
 	{"fri-vel", (*game.Game).PreviewFreeEdit},
 }
 
-// praiseShots are taken last upright, on each of the praiseScreens: the
-// praise over the staff, with the fewest buttons and with the most. The
-// staff and the piano stand in the same place in all of them.
+// praiseShots are taken last, on each of the praiseScreens: the praise over
+// the staff, with the fewest buttons and with the most, and on the exercises
+// with a page of their own. The staff and the piano stand in the same place
+// in the first four.
 var praiseShots = []shot{
 	{"ros-få-kort", praise(false, false)},
 	{"ros-få-lang", praise(false, true)},
 	{"ros-mange-kort", praise(true, false)},
 	{"ros-mange-lang", praise(true, true)},
+	{"ros-kvintsirkel", praiseOn(circle(false))},
+	{"ros-tonestige", praiseOn(step(0))},
+	{"ros-forteikn", praiseOn(keySig(false, true))},
+	{"ros-rytme", praiseOn(rhythm(0, 2, true))},
+	{"ros-rytme-to-hender", praiseOn(rhythm(9, 1, true))},
 }
 
+const shortPraise = "Strålande!"
+
 func praise(most, long bool) func(*game.Game) {
-	text := "Strålande!"
+	text := shortPraise
 	if long {
 		text = "Dagens mål er nådd, men du stoppar vel ikkje no?"
 	}
@@ -162,6 +170,14 @@ func praise(most, long bool) func(*game.Game) {
 		g.Tongue = localization.Nynorsk
 		kit.ForgetLines()
 		g.PreviewPraise(most, text)
+	}
+}
+
+// praiseOn is the praise on the screen that open opens.
+func praiseOn(open func(*game.Game)) func(*game.Game) {
+	return func(g *game.Game) {
+		open(g)
+		g.PreviewPraiseHere(shortPraise)
 	}
 }
 
