@@ -28,6 +28,18 @@ func (g *Game) PreviewPraise(most bool, text string) {
 	g.PreviewPraiseHere(text)
 }
 
+// PreviewAllChords opens free practice among every chord there is, the most
+// answers with long names, and answers right.
+func (g *Game) PreviewAllChords() {
+	FitScreen()
+	g.band.Jump()
+	g.Group = 1 // the chords'
+	g.startLesson(-1, 0)
+	g.askOn(0, 30-g.q.shift())
+	g.q.unlockAt = 0
+	g.answer(g.q.Choice)
+}
+
 // PreviewPraiseHere shows text written out as praise on the screen that is
 // open, as PreviewPraise does.
 func (g *Game) PreviewPraiseHere(text string) {

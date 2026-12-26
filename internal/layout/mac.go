@@ -93,6 +93,7 @@ type Mac struct {
 	Circle             Circle         // in the circle's lessons
 	Replay, Next, Mode rl.Rectangle
 	pianoEnd           float32 // how far down the piano's room goes
+	rowH               float32 // how tall an answer is
 }
 
 // macControlsY is the top of the row of control buttons on the Mac, at the
@@ -104,7 +105,7 @@ const ScreenHeightMac = 800
 
 // LayMac works out where everything stands.
 func LayMac(in MacIn) Mac {
-	l := Mac{Cols: in.columns()}
+	l := Mac{Cols: in.columns(), rowH: look.ButtonH}
 	l.middle(in)
 	if in.Circle {
 		// the right half; the staff has the left (Sak 226)
@@ -138,14 +139,16 @@ func (in MacIn) columnW(cols int) float32 {
 		float32(cols)
 }
 
-// macRows is how many rows of answers there is always room for.
-const macRows = 2
+// macRows is how many rows of answers there is always room for. More, as
+// when every chord there is is asked by its long name, are macLowRow tall.
+const macRows, macLowRow = 2, 44
 
 // middle lays out what stands between the title and the control buttons: the
 // praise, the staff, the piano and the answers, one under the other. The
 // answers have room for two rows however many they are, a single one in the
 // middle of it, so the staff and the piano stand still from one question to
-// the next. The piano has what the others leave.
+// the next. The piano has what the others leave; a third row takes some of
+// it.
 func (l *Mac) middle(in MacIn) {
 	const block = float32(notation.BlockBottom - notation.BlockTop)
 	under := in.Title + MacExerciseTitle*in.TextScale + 8
@@ -155,6 +158,8 @@ func (l *Mac) middle(in MacIn) {
 	past := notesInk - block/2
 	// the staff right under the praise
 	top := under + PraisedH(in.TextScale) + past
+	// where a circle beside the staff begins, and so the staff's room
+	beside := under + 20*in.TextScale + 8
 	staffH, ink := block, notesInk
 	switch {
 	case in.Circle:
@@ -162,20 +167,24 @@ func (l *Mac) middle(in MacIn) {
 		// piano, which stands on the control buttons' gap. The circle
 		// stands beside the staff, and both have all the height over
 		// the piano (the staff in its middle, notation.PlaceStaff)
-		top = under + 20*in.TextScale + 8
+		top = beside
 		l.PianoH, l.AnswersTop = 150, bottom+in.PianoRoom
 		l.pianoEnd = bottom
 		staffH = bottom - l.PianoH - in.PianoRoom - top
 	case in.Beside:
 		// the page of key signatures: the praise would lie on the back
-		// button, both at the margin, so the staff stands lower in a
-		// higher room
-		staffH, ink = block+48, signsInk
+		// button, both at the margin, so the staff stands lower: in a
+		// room so much higher, from the circle's top
+		const higher = 115
+		top, staffH, ink = beside, block+higher, signsInk
 	default:
 		used := (in.Choices + l.Cols - 1) / l.Cols
+		if used > macRows {
+			l.rowH = macLowRow
+		}
 		height := func(rows int) float32 {
-			return float32(rows*look.ButtonH +
-				(rows-1)*look.ButtonGap)
+			return float32(rows)*l.rowH +
+				float32(rows-1)*look.ButtonGap
 		}
 		answersH := height(max(macRows, used))
 		from := top + block + past + in.PianoRoom
@@ -207,7 +216,8 @@ func (l *Mac) middle(in MacIn) {
 
 // rows places the answers, a last row with fewer in the middle.
 func (l *Mac) rows(in MacIn) {
-	const h, gap = float32(look.ButtonH), float32(look.ButtonGap)
+	const gap = float32(look.ButtonGap)
+	h := l.rowH
 	n, w := in.Choices, in.columnW(l.Cols)
 	l.Choices = make([]rl.Rectangle, n)
 	for i := range l.Choices {

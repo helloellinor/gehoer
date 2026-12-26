@@ -255,6 +255,27 @@ func TestPagesPraise(t *testing.T) {
 	}
 }
 
+// Names so long that eleven answers take three rows: the staff and the praise
+// stand still all the same, and the piano gives way, but not to nothing.
+func TestMacThreeRows(t *testing.T) {
+	for _, w := range macWidths {
+		first := LayMac(macAt(w, 2))
+		in := macAt(w, 11)
+		in.Widest = 600
+		l := LayMac(in)
+		if l.Staff != first.Staff || l.Praise != first.Praise {
+			t.Errorf("%v wide: the staff at %v, not %v", w,
+				l.Staff, first.Staff)
+		}
+		last := l.Choices[10]
+		if end := last.Y + last.Height; l.PianoH < 110 ||
+			end > macControlsY-look.ButtonGap+0.1 {
+			t.Errorf("%v wide: the piano is %.0f tall, the "+
+				"answers end at %.1f", w, l.PianoH, end)
+		}
+	}
+}
+
 // macMoved lists what is wrong with l, beside first, the same window with
 // another question.
 func macMoved(first, l Mac) []string {

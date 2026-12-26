@@ -152,6 +152,7 @@ var praiseShots = []shot{
 	{"ros-få-lang", praise(false, true)},
 	{"ros-mange-kort", praise(true, false)},
 	{"ros-mange-lang", praise(true, true)},
+	{"ros-akkordar", praiseOn((*game.Game).PreviewAllChords)},
 	{"ros-kvintsirkel", praiseOn(circle(false))},
 	{"ros-tonestige", praiseOn(step(0))},
 	{"ros-forteikn", praiseOn(keySig(false, true))},
