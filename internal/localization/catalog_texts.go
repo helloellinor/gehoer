@@ -5,6 +5,15 @@ package localization
 // there, not here.
 
 var catalog = []wholeText{
+	// ---- answer.go ----
+
+	{
+		key: "Feil!",
+		nn:  "Feil!",
+		nb:  "Feil!",
+		en:  "Wrong!",
+	},
+
 	// ---- blitz.go ----
 
 	{
@@ -337,6 +346,15 @@ var catalog = []wholeText{
 		en:  "New record!",
 	},
 
+	// ---- lead.go ----
+
+	{
+		key: "Trippel!",
+		nn:  "Trippel!",
+		nb:  "Trippel!",
+		en:  "Triple!",
+	},
+
 	// ---- lesson.go ----
 
 	{
@@ -349,10 +367,31 @@ var catalog = []wholeText{
 	// ---- luck.go ----
 
 	{
+		key: "Jackpot!",
+		nn:  "Jackpot!",
+		nb:  "Jackpot!",
+		en:  "Jackpot!",
+	},
+
+	{
 		key: "Rått!",
 		nn:  "Rått!",
 		nb:  "Rått!",
 		en:  "Wicked!",
+	},
+
+	{
+		key: "Knallbra!",
+		nn:  "Knallbra!",
+		nb:  "Knallbra!",
+		en:  "Awesome!",
+	},
+
+	{
+		key: "Flott!",
+		nn:  "Flott!",
+		nb:  "Flott!",
+		en:  "Great!",
 	},
 
 	// ---- mac.go ----
@@ -415,10 +454,31 @@ var catalog = []wholeText{
 	// ---- praise.go ----
 
 	{
+		key: "Bra!",
+		nn:  "Bra!",
+		nb:  "Bra!",
+		en:  "Good!",
+	},
+
+	{
 		key: "Sånn, ja!",
 		nn:  "Slik, ja!",
 		nb:  "Sånn, ja!",
 		en:  "That's it!",
+	},
+
+	{
+		key: "Fantastisk!",
+		nn:  "Fantastisk!",
+		nb:  "Fantastisk!",
+		en:  "Fantastic!",
+	},
+
+	{
+		key: "Utruleg!",
+		nn:  "Utruleg!",
+		nb:  "Utrolig!",
+		en:  "Incredible!",
 	},
 
 	// ---- programs.go ----
@@ -1313,6 +1373,20 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Endeleg!",
+		nn:  "Endeleg!",
+		nb:  "Endelig!",
+		en:  "At last!",
+	},
+
+	{
+		key: "Gull!",
+		nn:  "Gull!",
+		nb:  "Gull!",
+		en:  "Gold!",
+	},
+
+	{
 		key: "Du er elektrisk!",
 		nn:  "Du er elektrisk!",
 		nb:  "Du er elektrisk!",
@@ -1324,6 +1398,13 @@ var catalog = []wholeText{
 		nn:  "Kombo broten",
 		nb:  "Kombo brutt",
 		en:  "Combo broken",
+	},
+
+	{
+		key: "Stjerne!",
+		nn:  "Stjerne!",
+		nb:  "Stjerne!",
+		en:  "Star!",
 	},
 
 	// ---- rhythm.go ----
@@ -1735,14 +1816,14 @@ var catalog = []wholeText{
 
 	{
 		key: "Sånnja,",
-		nn:  "Sånnja,",
+		nn:  "Slik, ja,",
 		nb:  "Sånnja,",
 		en:  "That's it,",
 	},
 
 	{
 		key: "Sånn, ja,",
-		nn:  "Sånn, ja,",
+		nn:  "Slik, ja,",
 		nb:  "Sånn, ja,",
 		en:  "That's it,",
 	},
@@ -1752,6 +1833,13 @@ var catalog = []wholeText{
 		nn:  "Sånnja!",
 		nb:  "Sånnja!",
 		en:  "That's it!",
+	},
+
+	{
+		key: "Fint!",
+		nn:  "Fint!",
+		nb:  "Fint!",
+		en:  "Nice!",
 	},
 
 	{
@@ -1787,6 +1875,13 @@ var catalog = []wholeText{
 		nn:  "Der satt den!",
 		nb:  "Der satt den!",
 		en:  "Nailed it!",
+	},
+
+	{
+		key: "Akkurat!",
+		nn:  "Akkurat!",
+		nb:  "Akkurat!",
+		en:  "Exactly!",
 	},
 
 	{
@@ -1941,6 +2036,13 @@ var catalog = []wholeText{
 		nn:  "Gull! Dobbelt opp.",
 		nb:  "Gull! Dobbelt opp.",
 		en:  "Gold! Double up.",
+	},
+
+	{
+		key: "Medalje!",
+		nn:  "Heidersteikn!",
+		nb:  "Medalje!",
+		en:  "Medal!",
 	},
 
 	{
@@ -2190,7 +2292,7 @@ var catalog = []wholeText{
 
 	{
 		key: "komma Sånn, ja!",
-		nn:  "komma Sånn, ja!",
+		nn:  "komma Slik, ja!",
 		nb:  "komma Sånn, ja!",
 		en:  "komma That's it!",
 	},
