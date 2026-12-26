@@ -9,12 +9,10 @@ import (
 
 // PreviewPraise shows a right answer with text written out as its praise,
 // for looking at where the praise stands: among the fewest buttons there
-// are or the most, and centred or from the staff's left end. Of a text
-// there is no room for the first part is shown. With the most buttons the
-// note is the highest asked.
-func (g *Game) PreviewPraise(most bool, text string, centred bool) {
-	FitScreen() // the window may be another than the last one drawn
-	praiseCentred = centred
+// are or the most. Of a text there is no room for the first part is shown.
+// With the most buttons the note is the highest asked.
+func (g *Game) PreviewPraise(most bool, text string) {
+	FitScreen()   // the window may be another than the last one drawn
 	g.band.Jump() // in its place at once
 	choice, root := 0, 30
 	if most {

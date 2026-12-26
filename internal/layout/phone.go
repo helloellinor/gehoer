@@ -234,7 +234,8 @@ const (
 type fitting struct {
 	praise   float32 // the size of the praise
 	lines    int     // and how many lines it has room for
-	air      float32 // between the parts
+	clear    float32 // over the praise's room and under it
+	air      float32 // between the other parts
 	controls float32 // how tall the control buttons are
 	pad, gap float32 // round the answers, and between them
 	row      float32 // the least height of an answer
@@ -248,14 +249,16 @@ type fitting struct {
 // iPhone 8's with the browser's bars showing, the air gives way first, then
 // the controls and the answers, and at last the staff.
 var fittings = [...]fitting{
-	{praise: PraiseSize, lines: 2, air: look.Pad, controls: control.ControlH,
-		pad: look.Pad, gap: look.Pad, row: 72, staff: 1},
-	{praise: 32, lines: 1, air: look.Pad, controls: control.ControlH,
-		pad: look.Pad, gap: look.Small, row: 56, staff: 0.8},
+	{praise: PraiseSize, lines: 2, clear: look.Pad, air: look.Pad,
+		controls: control.ControlH, pad: look.Pad, gap: look.Pad,
+		row: 72, staff: 1},
+	{praise: 32, lines: 1, clear: look.Small, air: look.Pad,
+		controls: control.ControlH, pad: look.Pad, gap: look.Small,
+		row: 56, staff: 0.8},
 	// the clock runs along the foot of the panel, 12 high: the air under
 	// the answers is a little more than that
-	{praise: 32, lines: 1, air: look.Small, controls: 72,
-		pad: 18, gap: look.Small, row: 52},
+	{praise: 32, lines: 1, clear: look.Small / 2, air: look.Small,
+		controls: 72, pad: 18, gap: look.Small, row: 52},
 }
 
 // upright places the parts with the phone held upright, one over the other:
@@ -283,7 +286,7 @@ func (l *Phone) upright(in PhoneIn) {
 		l.dock(in, f.controls)
 		// what is left for the staff when the rest has the least it
 		// can do with
-		left = l.Dock.Y - l.Head.Bottom() - 3*f.air -
+		left = l.Dock.Y - l.Head.Bottom() - 2*f.clear - 2*f.air -
 			praiseH(f.praise, f.lines, in.TextScale)
 		row := f.row
 		if leastRow > 0 {
@@ -304,10 +307,10 @@ func (l *Phone) upright(in PhoneIn) {
 
 	l.pad, l.gap = f.pad, f.gap
 	l.Praise = LayPraise(sideMargin,
-		l.Head.Bottom()+(f.air+over)/2+praiseAir, width,
+		l.Head.Bottom()+f.clear+over/2+praiseAir, width,
 		f.praise, f.lines, in.TextScale)
-	l.Praise.Most = 1 + f.air/2/(swellShare*f.praise)
-	inkTop := l.Praise.Room.Y + l.Praise.Room.Height + f.air/2
+	l.Praise.Most = 1 + f.clear/(swellShare*f.praise)
+	inkTop := l.Praise.Room.Y + l.Praise.Room.Height + f.clear
 	l.Panel = rl.NewRectangle(sideMargin, l.Dock.Y-f.air-panelH, width,
 		panelH)
 

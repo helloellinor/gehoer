@@ -18,12 +18,6 @@ import (
 // all have one size, whatever they say (layout.PraiseRoom); their moods
 // differ in colour and in how they move.
 
-// praiseCentred writes the flashes on the question's screen, upright, with
-// their middle over the staff's. Else they begin at its left end, as they
-// do lying down and on the Mac: there they lie over the staff, and the
-// notes are in the middle.
-var praiseCentred = true
-
 // flashWords shows words for a moment: the written feedback, as a flash and
 // not a line that stays. It is called as the voice says them (see speak).
 // Away from the stave, they flash in the middle of what is shown.
@@ -41,19 +35,15 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 	middle := room.Room.X + room.Room.Width/2
 	switch g.Screen {
 	case commons.ScreenExercise:
-		// always the same spot by the staff
-		upright := look.Touch && look.Portrait()
-		p.Slot, p.Centred = true, praiseCentred && upright
+		// always the same spot, from the staff's left end (the user
+		// chose it from pictures, 2026-12-26)
+		p.Slot = true
 		p.X, p.Y = room.Room.X, room.Caps(len(lines))
-		sparks := p.X + w/2
-		if p.Centred {
-			p.X, sparks = middle, middle
-		}
 		p.Most = room.Most
 		if w > 0 && p.Most > 0 {
 			p.Most = min(p.Most, room.Room.Width/w)
 		}
-		g.stage.Flash(p, rl.NewVector2(sparks, p.Y+
+		g.stage.Flash(p, rl.NewVector2(p.X+w/2, p.Y+
 			(float32(len(lines)-1)*room.Pitch+
 				g.CapHeight(g.TitleFont, room.Size))/2), &g.Kit)
 	case commons.ScreenGameOver, commons.ScreenReviewDone,
