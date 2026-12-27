@@ -335,7 +335,8 @@ func DrawKey(k Key, depth float32, top rl.Color) {
 	})
 }
 
-// caseBoxes gives the blocks of the piano's case: the key bed, deep and reaching out in front of the keys as a key slip, so a key
+// caseBoxes gives the blocks of the piano's case: the key bed, deep and
+// reaching out in front of the keys as a key slip, so a key
 // that goes down sinks into the housing and is never seen below it; and
 // the rail behind the keys.
 func (b Board) caseBoxes(box func(x0, x1, y0, y1, z0, z1 float32)) {
