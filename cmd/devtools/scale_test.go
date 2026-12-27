@@ -48,7 +48,7 @@ const climb = `(async (drive, open) => {
 	if (open) await Promise.race([sound.resume(),
 		new Promise((r) => setTimeout(r, 3000))]);
 	else { await sound.suspend(); sound.resume = () => new Promise(() => {}); }
-	await new Promise((r) => setTimeout(r, 500)); // the tones decoded
+	await l.decoded; // however long it takes on a busy machine
 	const heard = [], seen = [], start = AudioBufferSourceNode.prototype.start;
 	let named = 0;
 	AudioBufferSourceNode.prototype.start = function (at = 0) {
