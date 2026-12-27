@@ -24,6 +24,8 @@
 // For looking closer, set in the environment:
 //
 //	PREVIEW_DARK=1    the dark theme
+//	PREVIEW_LANG=<name>  every shot in one language, by the name the
+//	                  progress keeps it under: français, english
 //	PREVIEW_WAITS=1   also list the pictures the build did not bake
 //	PREVIEW_FRAMES=1  take no pictures: print what a frame costs
 //	                  (measure.go)
@@ -47,6 +49,8 @@ import (
 	"gehoer/internal/bake"
 	"gehoer/internal/drill"
 	"gehoer/internal/game"
+
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -118,6 +122,13 @@ func run(args []string) error {
 
 	if os.Getenv("PREVIEW_FRAMES") != "" {
 		return c.measure(g, name, os.Getenv("PREVIEW_PROFILE"))
+	}
+	if name := os.Getenv("PREVIEW_LANG"); name != "" {
+		only = localization.LanguageNamed(name)
+		show(g, only)
+		localization.OnMissedFrench(func(s string) {
+			fmt.Fprintln(os.Stderr, "no French:", s)
+		})
 	}
 	take := func(shots []shot) error {
 		for _, s := range shots {

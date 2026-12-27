@@ -10,14 +10,16 @@
   let ready = false;
 
   // the language: the browser's. A phone set to bokmål (nb, or plain
-  // no) gets bokmål, to English English, to anything else nynorsk,
-  // as the game is written: 0 nynorsk, 1 bokmål, 2 English
+  // no) gets bokmål, to English English, to French French, to anything
+  // else nynorsk, as the game is written: 0 nynorsk, 1 bokmål,
+  // 2 English, 3 French
   const lang = () => {
     for (const l of navigator.languages || [navigator.language || '']) {
       const s = l.toLowerCase();
       if (s.startsWith('nn')) return 0;
       if (s.startsWith('nb') || s === 'no' || s.startsWith('no-')) return 1;
       if (s === 'en' || s.startsWith('en-')) return 2;
+      if (s === 'fr' || s.startsWith('fr-')) return 3;
     }
     return 0;
   };
@@ -44,6 +46,8 @@
   // a phone. The chosen language's come first, then the rest, four at
   // a time, from stemme/ beside the page (build-wasm.sh). A line whose
   // recording has not come yet is left unsaid, as one with none.
+  // French has no voice: nothing is fetched till another language is
+  // chosen, which the page sees in the progress the game saves.
   const voice = async () => {
     let names;
     try {
@@ -51,8 +55,11 @@
       if (!res.ok) return;
       names = (await res.text()).split('\n').filter(Boolean);
     } catch { return; }
-    const want = globalThis.gehoerSpraak?.() ??
-      ['nynorsk', 'bokmål', 'english'][lang()];
+    const now = () => globalThis.gehoerSpraak?.() ??
+      ['nynorsk', 'bokmål', 'english', 'français'][lang()];
+    while (now() === 'français')
+      await new Promise((done) => setTimeout(done, 3000));
+    const want = now();
     const mine = (n) => want === 'english' ? n.startsWith('en-') :
       !n.startsWith('en-') && (want === 'bokmål' || !n.startsWith('bm-'));
     try { FS.mkdirTree('/assets/stemme'); } catch {}

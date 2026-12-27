@@ -97,11 +97,7 @@ func (p *Page) Ask() {
 
 // KeyName is the name of the key asked: «Ess-dur», «c-moll».
 func (p *Page) KeyName() string {
-	major, minor := p.Tongue.CircleNames()
-	if p.Question.Minor {
-		return minor[p.Question.Place] + "-moll"
-	}
-	return major[p.Question.Place] + "-dur"
+	return p.Tongue.KeyName(p.Question.Place, p.Question.Minor)
 }
 
 // Answer takes the place tapped and shows the truth. A question is

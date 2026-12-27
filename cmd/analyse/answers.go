@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"gehoer/internal/drill"
@@ -139,8 +140,10 @@ func (r toneRound) sound() bool {
 		soundTime(r.Time) && soundTones(r.Midi, r.Played) &&
 		noteName(r.Tone) &&
 		// the game takes no letter that leads away from every name
-		(localization.Nynorsk.IsNamePrefix(r.Typed) ||
-			localization.English.IsNamePrefix(r.Typed))
+		slices.ContainsFunc(localization.Languages,
+			func(l *localization.Language) bool {
+				return l.IsNamePrefix(r.Typed)
+			})
 }
 
 func soundStyle(style int) bool {
@@ -172,9 +175,12 @@ func soundTime(t time.Time) bool {
 // noteName reports whether the game calls any tone this, in any of its
 // languages.
 func noteName(name string) bool {
-	_, norwegian := localization.Nynorsk.AllNoteNames()[name]
-	_, english := localization.English.AllNoteNames()[name]
-	return norwegian || english
+	for _, l := range localization.Languages {
+		if _, ok := l.AllNoteNames()[name]; ok {
+			return true
+		}
+	}
+	return false
 }
 
 // shapeCount is how many shapes the game has of a kind.
