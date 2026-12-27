@@ -134,7 +134,7 @@ func quit(pid int) error {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	return errors.New("Gehør is open and did not quit when asked, so " +
+	return errors.New("the game is open and did not quit when asked, so " +
 		"nothing is installed")
 }
 

@@ -45,7 +45,7 @@ func macCopies(restore string) error {
 	}
 	defer unlock()
 	if pid, err := macPID(); err != nil || pid != 0 {
-		return errors.Join(err, errors.New("Gehør is open on the Mac, "+
+		return errors.Join(err, errors.New("the game is open on the Mac, "+
 			"and would save over it: quit it first"))
 	}
 	if err := c.Restore(restore); err != nil {
@@ -87,7 +87,7 @@ func phoneCopies(restore string) error {
 		return err
 	}
 	if playing, err := p.playing(); err != nil || playing {
-		return errors.Join(err, errors.New("Gehør is open on the "+
+		return errors.Join(err, errors.New("the game is open on the "+
 			"phone, and would save over it: leave it first"))
 	}
 	// the time tells this wish from the last
