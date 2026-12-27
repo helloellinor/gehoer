@@ -377,9 +377,27 @@ func Lines(ranks []string, ladder [][]int) []string {
 	return out
 }
 
-// saidInEnglish spells the note names out for the speech engine:
-// «C#.» is «C sharp.», «Bb.» is «B flat.».
+// gradeNames writes the grades out for the speech engine. It reads «5-ar»
+// as a number and an ending, where one says a word: «femmar». Only what
+// is said changes: the screen and the file's name keep the number.
+var gradeNames = strings.NewReplacer(
+	"2-ar", "toar", "3-ar", "trear", "4-ar", "firar",
+	"5-ar", "femmar", "6-ar", "seksar",
+	"2-er", "toer", "3-er", "treer", "4-er", "firer",
+	"5-er", "femmer", "6-er", "sekser")
+
+// englishGrades are the same in English, where a grade is a number and the
+// comma before the name: «Now you got a 5,». Only for that line: in
+// «Level 12,» it would make «1two».
+var englishGrades = strings.NewReplacer("2,", "two,", "3,", "three,",
+	"4,", "four,", "5,", "five,", "6,", "six,")
+
+// saidInEnglish spells the note names and the grades out for the speech
+// engine: «C#.» is «C sharp.», «Bb.» is «B flat.».
 func saidInEnglish(line string) string {
+	if strings.Contains(line, "got") {
+		line = englishGrades.Replace(line)
+	}
 	line = strings.NewReplacer("Min7", "Minor seven",
 		"Maj7", "Major seven").Replace(line)
 	core := strings.TrimRight(line, ".!?")
@@ -398,8 +416,9 @@ func saidInEnglish(line string) string {
 // pronounced is a line as the speech engine is to be given it, spelt so
 // it comes out as said: «ters» is «tærs», «ein» is «éin»; and «sekst» in
 // a short line the service will not say, but «seksst» it will, and it
-// sounds the same.
+// sounds the same. The grades are written out (gradeNames).
 func pronounced(line string) string {
+	line = gradeNames.Replace(line)
 	if w, ok := strings.CutPrefix(line, "Sekst"); ok && len(w) <= 1 {
 		return "Seksst" + w // the word alone: «Sekst.», «Sekst!»
 	}

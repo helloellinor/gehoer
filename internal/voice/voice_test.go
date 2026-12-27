@@ -307,6 +307,46 @@ func TestLineInEachLanguage(t *testing.T) {
 	}
 }
 
+// A grade is given to the speech engine as a word in every language, and
+// no line is left with its number.
+func TestGradesAreWrittenOut(t *testing.T) {
+	want := map[string]string{
+		"komma-no-fekk-du-ein-2-ar":    "toar",
+		"komma-no-fekk-du-ein-3-ar":    "trear",
+		"komma-no-fekk-du-ein-4-ar":    "firar",
+		"komma-no-fekk-du-ein-5-ar":    "femmar",
+		"komma-no-fekk-du-ein-6-ar":    "seksar",
+		"bm-komma-naa-fikk-du-en-2-er": "toer",
+		"bm-komma-naa-fikk-du-en-3-er": "treer",
+		"bm-komma-naa-fikk-du-en-4-er": "firer",
+		"bm-komma-naa-fikk-du-en-5-er": "femmer",
+		"bm-komma-naa-fikk-du-en-6-er": "sekser",
+		"en-komma-now-you-got-a-2":     "two",
+		"en-komma-now-you-got-a-3":     "three",
+		"en-komma-now-you-got-a-4":     "four",
+		"en-komma-now-you-got-a-5":     "five",
+		"en-komma-now-you-got-a-6":     "six",
+	}
+	for _, l := range Lines(nil, nil) {
+		slug, words, _ := strings.Cut(l, "\t")
+		grade, ok := want[slug]
+		if !ok {
+			continue
+		}
+		delete(want, slug)
+		if !strings.Contains(words, " "+grade+", <| ") {
+			t.Errorf("%s is said %q, want «%s»", slug, words, grade)
+		}
+	}
+	for slug := range want {
+		t.Errorf("%s is not on the list", slug)
+	}
+	const level = "Level 12, <| perfect fifth."
+	if got := saidInEnglish(level); got != level {
+		t.Errorf("%q is said %q: it is no grade", level, got)
+	}
+}
+
 // The two words of luck ×3 are each said one way only, are written as
 // they are said, and have a recording of their own in all three languages.
 func TestTripleWordsAreRecorded(t *testing.T) {
