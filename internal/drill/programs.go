@@ -254,6 +254,9 @@ type Program struct {
 	KeySigs bool
 }
 
+// Listens reports whether the program has «Lytt». Pages that only ask do not.
+func (p Program) Listens() bool { return !p.Step && !p.KeySigs }
+
 // Group is one home card and its page: one program, or several that
 // belong together, each a section of the page under its heading.
 type Group struct {

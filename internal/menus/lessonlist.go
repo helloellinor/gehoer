@@ -127,7 +127,7 @@ func (p *LessonList) Draw(program int) {
 		if !open {
 			r.ink, r.muted = look.Faint, look.Faint
 		}
-		r.Rect = p.drawRowFace(b, open)
+		r.Rect = p.drawRowFace(b, open, r.program.Listens())
 		if look.Touch {
 			p.drawTouchRow(r)
 		} else {
@@ -174,14 +174,15 @@ func titleTooWide(rows []control.Button, size float32) bool {
 // drawRowFace draws the empty row b and gives where it lies now: pressed,
 // it sinks, and what stands on it goes down with it. A lesson not yet open
 // is flat and faint, as an empty gjentaking card.
-func (p *LessonList) drawRowFace(b control.Button, open bool) rl.Rectangle {
+func (p *LessonList) drawRowFace(b control.Button,
+	open, listens bool) rl.Rectangle {
 	r := b.Rect
 	if !open {
 		look.DrawShape(r, RowCorners(r), look.OffFill)
 		return r
 	}
-	over := control.Hovered(b) && !control.Hovered(ListenButton(b)) &&
-		!p.List.Scrolling()
+	over := control.Hovered(b) && !p.List.Scrolling() &&
+		!(listens && control.Hovered(ListenButton(b)))
 	fill := look.ButtonFill
 	if over {
 		fill = look.HoverFill
@@ -218,8 +219,10 @@ func (p *LessonList) drawTouchRow(r lessonRow) {
 	w := p.questionGlyphW(status) +
 		p.WidthIn(p.DigitFont, fmt.Sprint(questions), status)
 	p.drawBest(r, x+w+status, cy, status)
-	control.Draw(p, ListenButton(r.Button), look.Background, look.Ink,
-		false)
+	if r.program.Listens() {
+		control.Draw(p, ListenButton(r.Button), look.Background,
+			look.Ink, false)
+	}
 }
 
 // drawMacRow draws a row for the mouse, all on one line, the capitals on
@@ -242,6 +245,9 @@ func (p *LessonList) drawMacRow(r lessonRow) {
 	p.drawBest(r, cardsX-size-(2*p.ballRadius(size)+8+
 		p.WidthIn(p.DigitFont, "100%", size)), cy, size)
 
+	if !r.program.Listens() {
+		return
+	}
 	fill := look.Background
 	if control.Hovered(listen) {
 		fill = rl.White
