@@ -106,6 +106,7 @@ func TestMain(m *testing.M) {
 		// for TestQuestions
 		questionsMade, questionsFault = makeQuestions()
 		pagePairsMade = makePagePairs()   // for TestPagePairs
+		lessonWaysMade = makeLessonWays() // for TestLessonWays
 		wordStylesMade = makeWordStyles() // for TestWordStyles
 	}
 	os.Exit(m.Run())
