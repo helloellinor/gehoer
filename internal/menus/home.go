@@ -366,7 +366,7 @@ func (p *Home) drawCard(s *homeSnapshot, i int) {
 		}
 	}
 	p.drawCardWords(s, i, r, colours)
-	if kind == HomeProgram || kind == HomeLessons {
+	if s.passedRatio[i] >= 0 {
 		// the share of the lessons passed, as the bottom edge
 		cc := cardCorners(r)
 		look.DrawBand(r, cc, 10, 1, look.Shade(look.ButtonFill, 0.9))
