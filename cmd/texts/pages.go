@@ -13,7 +13,7 @@ import (
 // the words between its tags, the words of a placeholder or a label
 // read aloud, and the words its script asks for with t("…"). Each is a
 // key of the page's list «const texts = [ … ];», where a row holds the
-// key and then what is shown in nynorsk, bokmål and English.
+// key and then what is shown in nynorsk, bokmål, English and French.
 
 var (
 	tagRe = regexp.MustCompile(
@@ -82,7 +82,7 @@ func setList(page string, texts []entry) (string, error) {
 	var rows []string
 	for _, t := range texts {
 		q := []string{quoted(t.key), quoted(t.nn), quoted(t.nb),
-			quoted(t.en)}
+			quoted(t.en), quoted(t.fr)}
 		row := "    [" + strings.Join(q, ", ") + "],"
 		if len([]rune(row)) > 80 {
 			row = "    [" + strings.Join(q, ",\n      ") + "],"

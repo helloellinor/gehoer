@@ -21,7 +21,8 @@ func DrawListen(k *kit.Kit, x, y float32, f rl.Font, size float32) {
 	drawDotFrame(frame, dot, dot, look.Ink)
 	// the letters' ink in the middle of the frame
 	df := k.DigitFont
-	top := mid - (k.CapHeight(df, ts)+k.Descent(df, "Lytt", ts))/2
+	top := mid - (k.CapHeight(df, ts)+k.Descent(df, "Lytt", ts)-
+		k.Rise(df, "Lytt", ts))/2
 	k.TextIn(df, "Lytt", x+dot*1.5-k.InkLeft(df, "Lytt", ts),
 		top-k.CapOffsetIn(df, ts), ts, look.Ink)
 }
@@ -42,7 +43,8 @@ func listenSize(k *kit.Kit, f rl.Font,
 	ts = size * k.CapHeight(f, size) / max(1, k.CapHeight(df, size))
 	dot = k.CapHeight(df, ts) * 0.3
 	inkW := k.WidthIn(df, "Lytt", ts) - k.InkLeft(df, "Lytt", ts)
-	inkH := k.CapHeight(df, ts) + k.Descent(df, "Lytt", ts)
+	inkH := k.CapHeight(df, ts) + k.Descent(df, "Lytt", ts) +
+		k.Rise(df, "Lytt", ts) // the accent of «Écouter»
 	// a dot's air round the letters, then the dots, half a dot each side
 	return ts, dot, inkW + 3*dot, inkH + 3*dot
 }

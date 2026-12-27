@@ -5,6 +5,8 @@
 // mixed with an old one in a browser's cache.
 // Run: go run ./cmd/webpage <version> < web/index.html > index.html
 // and, for the teacher's page: … -teacher <version> … > teacher.html
+// go run ./cmd/webpage -data <folder> lays out the files the game reads
+// (data.go).
 package main
 
 import (
@@ -46,9 +48,16 @@ func teacher(s, v string) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fail("usage: webpage [-teacher] <version> < web/index.html")
+		fail("usage: webpage [-teacher] <version> < web/index.html, " +
+			"or webpage -data <folder>")
 	}
 	v := os.Args[len(os.Args)-1]
+	if os.Args[1] == "-data" {
+		if err := layData("assets", v); err != nil {
+			fail("%v", err)
+		}
+		return
+	}
 	in, err := io.ReadAll(os.Stdin)
 	if err != nil {
 		fail("%v", err)

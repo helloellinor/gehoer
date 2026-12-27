@@ -3,6 +3,7 @@ package rhythm
 import (
 	"fmt"
 	"math"
+	"unicode/utf8"
 
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
@@ -259,6 +260,17 @@ func (p *Page) drawRhythmStrip(s rl.Rectangle, now float64) {
 	}
 }
 
+// hands are the words for who strikes (drill.Weave): together, the right
+// and the left.
+var hands = map[string]string{"S": "Saman", "H": "Høgre", "V": "Venstre"}
+
+// handLetter is the letter a hand's word begins with, in the language it is
+// in: H, or R, or D.
+func handLetter(word string) string {
+	_, n := utf8.DecodeRuneInString(word)
+	return word[:n]
+}
+
 // drawRhythmNames writes what is said at height y, each piece over
 // the middle of its own note: one hand's syllables, or for two hands
 // who strikes (weave).
@@ -266,7 +278,8 @@ func (p *Page) drawRhythmNames(x func(float64) float32, y float32) {
 	r := &p.round
 	if r.hands() == 2 {
 		for _, st := range drill.Weave(r.onsets) {
-			p.TextCentered(st.Who, x(st.At), y, 20, look.Muted)
+			p.TextCentered(handLetter(p.Tr(hands[st.Who])), x(st.At),
+				y, 20, look.Muted)
 		}
 		return
 	}

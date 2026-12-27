@@ -17,7 +17,8 @@
 // go run ./cmd/texts -prune, which takes such texts out.
 //
 // go run ./cmd/texts -check writes nothing, and fails when -apply
-// would change a file or -prune would take a text out (CI runs it).
+// would change a file, -prune would take a text out, or a text has no
+// French (CI runs it).
 package main
 
 import (
@@ -248,6 +249,11 @@ var (
 	leftover []string
 )
 
+// untold are the texts that have no French yet. The other languages are
+// turned word by word where nobody has written them; French cannot be, so
+// the player would meet nynorsk.
+var untold []string
+
 var errUsage = errors.New(
 	"usage: go run ./cmd/texts -apply | -check | -prune")
 
@@ -303,5 +309,15 @@ func main() {
 			fmt.Fprintln(os.Stderr, "  would change:", p)
 		}
 		os.Exit(1)
+	}
+	if len(untold) > 0 {
+		fmt.Fprintln(os.Stderr, "texts without French; write them on")
+		fmt.Fprintln(os.Stderr, "their fr line in localization.txt:")
+		for _, s := range untold {
+			fmt.Fprintln(os.Stderr, "  no French:", s)
+		}
+		if checking {
+			os.Exit(1)
+		}
 	}
 }

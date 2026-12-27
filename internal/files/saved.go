@@ -63,6 +63,9 @@ func syncDir(dir string) {
 	d.Close()
 }
 
+// RemoveSaved takes a saved file away.
+func RemoveSaved(path string) error { return os.Remove(path) }
+
 // AppendSaved adds data to the end of a saved file.
 func AppendSaved(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

@@ -37,9 +37,11 @@ type Platform struct {
 
 	// SystemBokmal tells whether the phone, computer or browser is set
 	// to bokmål; the game then starts in bokmål until a language is
-	// chosen in it. SystemEnglish: the same for English. Nil is no.
+	// chosen in it. SystemEnglish and SystemFrench: the same for
+	// English and for French. Nil is no.
 	SystemBokmal  func() bool
 	SystemEnglish func() bool
+	SystemFrench  func() bool
 
 	// UTCOffset tells how many seconds the player's clock is ahead of
 	// UTC at t. It is asked for every date, and never kept: a page can

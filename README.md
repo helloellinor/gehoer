@@ -4,9 +4,9 @@ Ear training and note reading: intervals, chords, scales, the circle of
 fifths and rhythm, as a game. One program written in Go with raylib,
 built for macOS, Android and the browser.
 
-The texts the player sees are Norwegian (nynorsk, with bokmål and
-English translations). The code, its comments and these documents are
-in English.
+The texts the player sees are Norwegian (nynorsk, with bokmål, English
+and French translations). The code, its comments and these documents
+are in English.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a map of the code, for
 one who has never seen it. [CONTRIBUTING.md](CONTRIBUTING.md) is what
@@ -142,6 +142,9 @@ passkeys belong to it. The page itself uses its own address, so it
 needs no setting; served over plain http (a test on localhost) it
 plays, but keeps no account and sends nothing.
 
+A web server that sends the files itself can send them packed and let
+browsers keep them: [docs/SERVING.md](docs/SERVING.md).
+
 The domain is the one setting, and no domain is in the code. The
 server takes it as `-domain`, or else from `GEHOER_DOMAIN`, and does
 not start without it. The scripts take `GEHOER_DOMAIN` from the
@@ -187,6 +190,13 @@ the answers `cmd/server` keeps, and gives it to the teacher's page:
 shows every player; keep it off the open internet. Two of its fonts
 are the licensed ones and are not in git; the page uses Ubuntu
 without them.
+
+The server's `-pack` lets the browsers pack their old answers, which
+then take a sixth of the room. It is off until asked for, since what is
+packed stays packed: a page, a server or a Gehørsanalyse from before
+packed logs does not see those answers. Turn it on when none of them is
+in use any more. It does nothing without `-analyse`, or with a
+Gehørsanalyse that can't read packed logs.
 
 ## Sound and licences
 

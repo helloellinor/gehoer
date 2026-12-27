@@ -243,6 +243,17 @@ func TestSettingsShowTheirOwnValue(t *testing.T) {
 	}
 }
 
+// A language without a voice has no row to turn the voice off in.
+func TestVoiceRowOnlyWithVoice(t *testing.T) {
+	p := settingsPage(drill.Progress{})
+	for _, l := range localization.Languages {
+		p.Tongue = l
+		if slices.Contains(p.settings(), SettingVoice) != l.Spoken() {
+			t.Errorf("%s: the voice's row is wrong", l.Name)
+		}
+	}
+}
+
 // Pressing the language goes through every language and comes back to the
 // first, and the choice is put where it will be saved.
 func TestToggleLangGoesRound(t *testing.T) {

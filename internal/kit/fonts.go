@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"gehoer/internal/bake"
 	"gehoer/internal/files"
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"math"
+	"unsafe"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -30,15 +32,6 @@ const (
 	digitFontPath = fontDir + "Ndot-57.otf"
 )
 
-// latin is every letter the texts use.
-var latin = func() []rune {
-	runes := make([]rune, 0, 240)
-	for r := rune(32); r < 256; r++ {
-		runes = append(runes, r)
-	}
-	return append(runes, '–', '×', '·', '…')
-}()
-
 // loadFont loads a font at the given atlas size, or gives fallback.
 func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 	if !files.Exists(path) {
@@ -48,6 +41,7 @@ func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 	if f.Texture.ID == 0 {
 		return fallback
 	}
+	makeThinSpace(f)
 	rl.GenTextureMipmaps(&f.Texture)
 	rl.SetTextureFilter(f.Texture, rl.FilterTrilinear)
 	// clamp, not repeat: at a glyph in the atlas corner, smoothing would
@@ -56,20 +50,40 @@ func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 	return f
 }
 
+// makeThinSpace gives a font the narrow space of French, if it was loaded
+// with one: no font of the game's has it, and raylib makes a letter without
+// a picture or a width of it. It is two thirds of the font's own space.
+func makeThinSpace(f rl.Font) {
+	glyphs := unsafe.Slice(f.Chars, f.CharsCount)
+	space := func(r rune) *rl.GlyphInfo {
+		for i := range glyphs {
+			if glyphs[i].Value == r {
+				return &glyphs[i]
+			}
+		}
+		return nil
+	}
+	thin, whole := space(localization.ThinSpace), space(' ')
+	if thin == nil || whole == nil {
+		return
+	}
+	thin.AdvanceX = whole.AdvanceX * 2 / 3
+}
+
 // LoadFonts loads the house fonts, the name's and the clef; bigScore is
 // the size the large score is drawn at, so its atlas is as large.
 func (g *Kit) LoadFonts(bigScore float32) {
 	def := rl.GetFontDefault()
+	letters := localization.Letters
 	// large atlas: letters come out even when drawn small
-	g.TextFont = loadFont(textFontPath, 128, latin, def)
-	g.ButtonFont = loadFont(buttonFontPath, 128, latin, g.TextFont)
-	g.TitleFont = loadFont(titleFontPath, 128, latin, g.TextFont)
-	g.DigitFont = loadFont(digitFontPath, 128, latin, g.TextFont)
+	g.TextFont = loadFont(textFontPath, 128, letters, def)
+	g.ButtonFont = loadFont(buttonFontPath, 128, letters, g.TextFont)
+	g.TitleFont = loadFont(titleFontPath, 128, letters, g.TextFont)
+	g.DigitFont = loadFont(digitFontPath, 128, letters, g.TextFont)
 	if files.Exists(logoFontPath) {
-		g.LogoFont = loadFont(logoFontPath, 160,
-			[]rune("eh\u00f8r"), rl.Font{})
-		g.LogoBig = rl.LoadFontEx(logoFontPath, 800,
-			[]rune("eh\u00f8r"), 4)
+		name := []rune(localization.NameLetters)
+		g.LogoFont = loadFont(logoFontPath, 160, name, rl.Font{})
+		g.LogoBig = rl.LoadFontEx(logoFontPath, 800, name, 4)
 	} else {
 		// Union Gothic is licensed and not in the
 		// repository: the name in the buttons' Ubuntu, as

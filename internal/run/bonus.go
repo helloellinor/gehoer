@@ -3,6 +3,7 @@ package run
 import (
 	"slices"
 	"strings"
+	"unicode/utf8"
 )
 
 // Bonus is the round after a right answer in which one tone stays hidden
@@ -72,7 +73,8 @@ func (b *Bonus) Type(letter rune, now float64) {
 // Rub takes the last letter away at now, if there is one.
 func (b *Bonus) Rub(now float64) {
 	if b.Typed != "" {
-		b.Typed = b.Typed[:len(b.Typed)-1]
+		_, last := utf8.DecodeLastRuneInString(b.Typed) // «é» is two bytes
+		b.Typed = b.Typed[:len(b.Typed)-last]
 		b.last = now
 	}
 }

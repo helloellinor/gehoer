@@ -51,11 +51,13 @@ func main() {
 		rl.SetTargetFPS(60)
 	}
 
+	if checking {
+		// before the game is made: not even its loading is heard
+		rl.InitAudioDevice()
+		rl.SetMasterVolume(0)
+	}
 	g := game.New(p)
 	defer g.Close()
-	if checking {
-		rl.SetMasterVolume(0) // before the first frame: never heard
-	}
 	g.Run()
 }
 

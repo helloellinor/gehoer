@@ -12,7 +12,7 @@ self.addEventListener("install", (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(STORE).then((l) => l.add(TOP)).catch(() => {}));
 });
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+// no clients.claim(): it waits for ever on a game that runs (Sak 396)
 
 // gives up on the net after a few seconds, or at once without net: behind
 // a VPN a dead net never answers (Sak 39; as quickFetch in spel/sw.js)

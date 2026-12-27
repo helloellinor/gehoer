@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
-	"gehoer/internal/localization"
+
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/run"
@@ -122,9 +122,9 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	news praise.News) praise.Moment {
 	shape := g.q.shape()
 	// the rhyme of the interval heard, said before its name (nynorsk and
-	// bokmål only: in English it does not rhyme)
+	// bokmål only: in no other language does it rhyme)
 	rhyme := ""
-	if g.Tongue != localization.English {
+	if g.Tongue.Norwegian() {
 		rhyme = voice.Rhymes[g.q.shapeOf(g.q.Choice).Name]
 	}
 	// counted before this answer, which record() adds after

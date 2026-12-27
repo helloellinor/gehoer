@@ -103,6 +103,12 @@ func WriteSaved(path string, data []byte) error {
 	return nil
 }
 
+// RemoveSaved takes a saved file away, with its parts.
+func RemoveSaved(path string) error {
+	saved.remove(path)
+	return nil
+}
+
 // AppendSaved adds data to the end of a saved file: it writes the last
 // part only, never the whole file.
 func AppendSaved(path string, data []byte) error {

@@ -94,6 +94,11 @@ ends with how long each step took. While the player is playing it waits;
 `-now` does not. The settings show the commit and the branch beside the
 version.
 
+From any branch but `main` it is a trial, and never asks for newer
+versions: the ones that are out may lack what is being tried. To follow
+them again, run it once from `main`. A trial is never published
+(`scripts/publish-test.sh` stops).
+
 Then change, commit and run it again. The full checks above come before
 the pull request; a try does not stand in for them. The branch must have
 `cmd/try` in it: merge `main` in if it is older. The baked pictures are the
@@ -132,8 +137,8 @@ are packed, and `gehoer-copies/` in localStorage has their names.
 ## Language
 
 The code, its comments, the docs and commit messages are in English.
-The player reads Norwegian (nynorsk), with bokmål and English made
-from it.
+The player reads Norwegian (nynorsk), with bokmål, English and French
+made from it.
 
 Some names in the code are Norwegian on purpose: they are data that
 something outside the code knows by name (saved files, the server's
@@ -142,9 +147,9 @@ lists them. Do not rename them.
 
 A text the player sees is written in nynorsk in the code. After you
 add or change one, run `go run ./cmd/texts -apply`: it puts the text
-in `localization.txt`, where its bokmål and English are written, and
-writes the game's catalog from that file. `docs/ARCHITECTURE.md` says
-more about it.
+in `localization.txt`, where its bokmål, English and French are
+written, and writes the game's catalog from that file.
+`docs/ARCHITECTURE.md` says more about it.
 
 ## Ways the code already has
 

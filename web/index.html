@@ -532,7 +532,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // set to bokmål (nb, or plain no) gets bokmål, one set to nynorsk (nn)
   // or to anything else nynorsk, as the game is written. The way in is then
   // written in it; the game reads the same (cmd/gehoer/main_web.go).
-  // English (en) gets English, the first of them that comes in the list.
+  // English (en) gets English and French (fr) French, the first of them
+  // that comes in the list.
   globalThis.gehoerSpraak = () => {
     try {
       const chosen = JSON.parse(localStorage["/gehoer-lagra/gehoer/framgang.json"] || "{}").lang;
@@ -543,190 +544,267 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       if (s.startsWith("nn")) return "nynorsk";
       if (s.startsWith("nb") || s === "no" || s.startsWith("no-")) return "bokmål";
       if (s === "en" || s.startsWith("en-")) return "english";
+      if (s === "fr" || s.startsWith("fr-")) return "français";
     }
     return "nynorsk";
   };
-  globalThis.gehoerBokmal = () => gehoerSpraak() === "bokmål";
-  globalThis.gehoerEngelsk = () => gehoerSpraak() === "english";
   {
     // The page's texts. Made from localization.txt by
     // «go run ./cmd/texts -apply»: rewrite a text there, not here. A row
     // is the text as the page has it, then what is shown for it in
-    // nynorsk, bokmål and English.
+    // nynorsk, bokmål, English and French.
     const texts = [
-    ["Gehør", "Gehør", "Gehør", "Gehør"],
-    ["Kva heiter du?", "Kva heiter du?", "Hva heter du?", "What is your name?"],
-    ["Hei,", "Hei,", "Hei,", "Hi,"],
+    ["Gehør", "Gehør", "Gehør", "Gehør", "Gehør"],
+    ["Kva heiter du?",
+      "Kva heiter du?",
+      "Hva heter du?",
+      "What is your name?",
+      "Comment t’appelles-tu ?"],
+    ["Hei,", "Hei,", "Hei,", "Hi,", "Salut"],
     ["Kjekt at du spelar.",
       "Kjekt at du spelar.",
       "Hyggelig at du spiller.",
-      "Glad you are playing."],
+      "Glad you are playing.",
+      "Ça fait plaisir de te voir jouer."],
     ["Spel i nettlesaren",
       "Spel i nettlesaren",
       "Spill i nettleseren",
-      "Play in the browser"],
+      "Play in the browser",
+      "Jouer dans le navigateur"],
     ["Ta vare på framgangen din",
       "Ta vare på framgangen din",
       "Ta vare på fremgangen din",
-      "Keep your progress"],
+      "Keep your progress",
+      "Sauvegarder tes progrès"],
     ["Med ein passkey får du han att på alle einingane dine.",
       "Med ein passkey får du han att på alle einingane dine.",
       "Med en passkey får du den tilbake på alle enhetene dine.",
-      "With a passkey you get it back on all your devices."],
+      "With a passkey you get it back on all your devices.",
+      "Avec une clé d’accès, tu les retrouves sur tous tes appareils."],
     ["Framgangen din er teken vare på",
       "Framgangen din er teken vare på",
       "Fremgangen din er tatt vare på",
-      "Your progress is kept"],
+      "Your progress is kept",
+      "Tes progrès sont sauvegardés"],
     ["Framgangen din er ikkje henta enno.",
       "Framgangen din er ikkje henta enno.",
       "Fremgangen din er ikke hentet ennå.",
-      "Your progress has not been fetched yet."],
+      "Your progress has not been fetched yet.",
+      "Tes progrès n’ont pas encore été récupérés."],
     ["Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.",
       "Spelet er ope i ei anna fane. Lat ho att, så kjem framgangen din.",
       "Spillet er åpent i en annen fane. Lukk den, så kommer fremgangen din.",
-      "The game is open in another tab. Close it, and your progress comes."],
-    ["Logg ut", "Logg ut", "Logg ut", "Sign out"],
+      "The game is open in another tab. Close it, and your progress comes.",
+      "Le jeu est ouvert dans un autre onglet. Ferme-le et tes progrès arrivent."],
+    ["Logg ut", "Logg ut", "Logg ut", "Sign out", "Se déconnecter"],
     ["Du er framleis innlogga. Prøv ein gong til.",
       "Du er framleis innlogga. Prøv ein gong til.",
       "Du er fortsatt innlogget. Prøv en gang til.",
-      "You are still signed in. Try once more."],
+      "You are still signed in. Try once more.",
+      "Tu es toujours en ligne. Réessaie."],
     ["Hent framgangen din",
       "Hent framgangen din",
       "Hent fremgangen din",
-      "Get your progress"],
+      "Get your progress",
+      "Récupérer tes progrès"],
     ["Har du spela før? Logg inn med passkeyen din.",
       "Har du spela før? Logg inn med passkeyen din.",
       "Har du spilt før? Logg inn med passkeyen din.",
-      "Played before? Sign in with your passkey."],
-    ["Hent", "Hent", "Hent", "Get"],
+      "Played before? Sign in with your passkey.",
+      "Tu as déjà joué ? Connecte-toi avec ta clé d’accès."],
+    ["Hent", "Hent", "Hent", "Get", "Récupérer"],
     ["Eller skriv koden",
       "Eller skriv koden",
       "Eller skriv koden",
-      "Or type the code"],
+      "Or type the code",
+      "Ou saisis le code"],
     ["Fann ingen konto.",
       "Fann ingen konto.",
       "Fant ingen konto.",
-      "No account found."],
+      "No account found.",
+      "Aucun compte trouvé."],
     ["Det gjekk ikkje. Prøv ein gong til.",
       "Det gjekk ikkje. Prøv ein gong til.",
       "Det gikk ikke. Prøv en gang til.",
-      "That did not work. Try once more."],
-    ["Passkey", "Passkey", "Passkey", "Passkey"],
-    ["Legg til passkey", "Legg til passkey", "Legg til passkey", "Add passkey"],
-    ["Kode", "Kode", "Kode", "Code"],
+      "That did not work. Try once more.",
+      "Ça n’a pas marché. Réessaie."],
+    ["Passkey", "Passkey", "Passkey", "Passkey", "Clé d’accès"],
+    ["Legg til passkey",
+      "Legg til passkey",
+      "Legg til passkey",
+      "Add passkey",
+      "Ajouter une clé d’accès"],
+    ["Kode", "Kode", "Kode", "Code", "Code"],
     ["Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
       "Ein annan veg inn: der du ikkje har passkeyen, loggar du inn med koden.",
       "En annen vei inn: der du ikke har passkeyen, logger du inn med koden.",
-      "Another way in: where you do not have the passkey, sign in with the code."],
-    ["Skriv han ned.", "Skriv han ned.", "Skriv den ned.", "Write it down."],
-    ["Vis koden", "Vis koden", "Vis koden", "Show the code"],
-    ["Ny kode", "Ny kode", "Ny kode", "New code"],
+      "Another way in: where you do not have the passkey, sign in with the code.",
+      "Une autre entrée : là où tu n’as pas ta clé d’accès, connecte-toi avec le code."],
+    ["Skriv han ned.",
+      "Skriv han ned.",
+      "Skriv den ned.",
+      "Write it down.",
+      "Note-le quelque part."],
+    ["Vis koden",
+      "Vis koden",
+      "Vis koden",
+      "Show the code",
+      "Afficher le code"],
+    ["Ny kode", "Ny kode", "Ny kode", "New code", "Nouveau code"],
     ["Legg til på heimeskjermen",
       "Legg til på heimeskjermen",
       "Legg til på Hjem-skjermen",
-      "Add to Home Screen"],
+      "Add to Home Screen",
+      "Ajouter à l’écran d’accueil"],
     ["Trykk på Del-knappen",
       "Trykk på Del-knappen",
       "Trykk på Del-knappen",
-      "Tap the Share button"],
+      "Tap the Share button",
+      "Touche le bouton Partager,"],
     ["nedst i Safari.",
       "nedst i Safari.",
       "nederst i Safari.",
-      "at the bottom of Safari."],
+      "at the bottom of Safari.",
+      "en bas de Safari."],
     ["Vel «Legg til på Heim-skjerm».",
       "Vel «Legg til på Heim-skjerm».",
       "Velg «Legg til på Hjem-skjerm».",
-      "Choose “Add to Home Screen”."],
+      "Choose “Add to Home Screen”.",
+      "Choisis « Sur l’écran d’accueil »."],
     ["Opne menyen ⋮ og vel «Installer».",
       "Opne menyen ⋮ og vel «Installer».",
       "Åpne menyen ⋮ og velg «Installer».",
-      "Open the ⋮ menu and choose “Install”."],
+      "Open the ⋮ menu and choose “Install”.",
+      "Ouvre le menu ⋮ et choisis « Installer »."],
     ["Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.",
       "Då ligg Gehør på heimeskjermen som ein app, i fullskjerm.",
       "Da ligger Gehør på Hjem-skjermen som en app, i fullskjerm.",
-      "Gehør is then on your Home Screen as an app, in full screen."],
+      "Gehør is then on your Home Screen as an app, in full screen.",
+      "Gehør est alors sur ton écran d’accueil, comme une appli, en plein écran."],
     ["Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
       "Spelar du i nettlesaren, er det ingenting å installera, og etter fyrste gongen verkar det utan nett òg. Går spelet tregt, kan du lasta ned appen.",
       "Spiller du i nettleseren, er det ingenting å installere, og etter første gang virker det uten nett også. Går spillet tregt, kan du laste ned appen.",
-      "In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app."],
-    ["Android", "Android", "Android", "Android"],
+      "In the browser there is nothing to install, and after the first time it works offline too. If the game runs slowly, download the app.",
+      "Dans le navigateur, il n’y a rien à installer, et après la première fois ça marche aussi hors connexion. Si le jeu rame, télécharge l’appli."],
+    ["Android", "Android", "Android", "Android", "Android"],
     ["Opne fila, og tillat installering når telefonen spør.",
       "Opne fila, og tillat installering når telefonen spør.",
       "Åpne filen, og tillat installering når telefonen spør.",
-      "Open the file, and allow the install when the phone asks."],
-    ["Mac", "Mac", "Mac", "Mac"],
+      "Open the file, and allow the install when the phone asks.",
+      "Ouvre le fichier et autorise l’installation quand le téléphone le demande."],
+    ["Mac", "Mac", "Mac", "Mac", "Mac"],
     ["Flytt Gehør til Programmer. Første gongen: Systeminnstillingar → Personvern og tryggleik → «Opne likevel».",
       "Flytt Gehør til Programmer. Første gong: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel».",
       "Flytt Gehør til Programmer. Første gang: Systeminnstillinger → Personvern og sikkerhet → «Åpne likevel».",
-      "Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”."],
-    ["iPhone og iPad", "iPhone og iPad", "iPhone og iPad", "iPhone and iPad"],
+      "Move Gehør to Applications. The first time: System Settings → Privacy & Security → “Open Anyway”.",
+      "Déplace Gehør dans Applications. La première fois : Réglages Système → Confidentialité et sécurité → « Ouvrir quand même »."],
+    ["iPhone og iPad",
+      "iPhone og iPad",
+      "iPhone og iPad",
+      "iPhone and iPad",
+      "iPhone et iPad"],
     ["Ingen app enno. Bruk nettversjonen.",
       "Ingen app enno. Bruk nettversjonen.",
       "Ingen app ennå. Bruk nettversjonen.",
-      "No app yet. Use the web version."],
+      "No app yet. Use the web version.",
+      "Pas encore d’appli. Utilise la version web."],
     ["Spel i fullskjerm",
       "Spel i fullskjerm",
       "Spill i fullskjerm",
-      "Play in full screen"],
-    ["Namnet ditt", "Namnet ditt", "Navnet ditt", "Your name"],
+      "Play in full screen",
+      "Jouer en plein écran"],
+    ["Namnet ditt", "Namnet ditt", "Navnet ditt", "Your name", "Ton nom"],
     ["Nettlesaren lagrar ikkje framgangen din.",
       "Nettlesaren lagrar ikkje framgangen din.",
       "Nettleseren lagrer ikke framgangen din.",
-      "The browser is not saving your progress."],
+      "The browser is not saving your progress.",
+      "Le navigateur n’enregistre pas tes progrès."],
     ["Nettlesaren er full. Nye svar blir ikkje lagra.",
       "Nettlesaren er full. Nye svar blir ikkje lagra.",
       "Nettleseren er full. Nye svar blir ikke lagret.",
-      "The browser is full. New answers are not saved."],
-    ["Byrja", "Byrja", "Start", "Start"],
-    [" kl. ", " kl. ", " kl. ", " at "],
-    ["i dag", "i dag", "i dag", "today"],
-    ["Éin passkey", "Éin passkey", "Én passkey", "One passkey"],
-    [" passkeyar", " passkeyar", " passkeys", " passkeys"],
+      "The browser is full. New answers are not saved.",
+      "Le navigateur est plein. Les nouvelles réponses ne sont pas enregistrées."],
+    ["Byrja", "Byrja", "Start", "Start", "Commencer"],
+    [" kl. ", " kl. ", " kl. ", " at ", " à "],
+    ["i dag", "i dag", "i dag", "today", "aujourd’hui"],
+    ["Éin passkey",
+      "Éin passkey",
+      "Én passkey",
+      "One passkey",
+      "Une clé d’accès"],
+    [" passkeyar", " passkeyar", " passkeys", " passkeys", " clés d’accès"],
     ["Ingen passkey enno",
       "Ingen passkey enno",
       "Ingen passkey ennå",
-      "No passkey yet"],
-    ["kode", "kode", "kode", "code"],
-    [" og ", " og ", " og ", " and "],
-    ["Innlogga med ", "Innlogga med ", "Innlogget med ", "Signed in with "],
-    ["Innlogga", "Innlogga", "Innlogget", "Signed in"],
+      "No passkey yet",
+      "Pas encore de clé d’accès"],
+    ["passkey", "passkey", "passkey", "passkey", "clé d’accès"],
+    ["kode", "kode", "kode", "code", "code"],
+    [" og ", " og ", " og ", " and ", " et "],
+    ["Innlogga med ",
+      "Innlogga med ",
+      "Innlogget med ",
+      "Signed in with ",
+      "Connexion par "],
+    ["Innlogga", "Innlogga", "Innlogget", "Signed in", "Tu es en ligne"],
     [" · Lagringa feilar",
       " · Lagringa feilar",
       " · Lagringen feiler",
-      " · Saving fails"],
-    [" · Lagra ", " · Lagra ", " · Lagret ", " · Saved "],
-    ["Gøym koden", "Gøym koden", "Skjul koden", "Hide the code"],
-    ["Lag ein kode", "Lag ein kode", "Lag en kode", "Make a code"],
-    ["Logg inn", "Logg inn", "Logg inn", "Sign in"],
+      " · Saving fails",
+      " · L’enregistrement échoue"],
+    [" · Lagra ", " · Lagra ", " · Lagret ", " · Saved ", " · Enregistré : "],
+    ["Gøym koden",
+      "Gøym koden",
+      "Skjul koden",
+      "Hide the code",
+      "Masquer le code"],
+    ["Lag ein kode",
+      "Lag ein kode",
+      "Lag en kode",
+      "Make a code",
+      "Créer un code"],
+    ["Logg inn", "Logg inn", "Logg inn", "Sign in", "Se connecter"],
     ["Har du skrive ned koden?",
       "Har du skrive ned koden?",
       "Har du skrevet ned koden?",
-      "Have you written down the code?"],
-    ["Klasse", "Klasse", "Klasse", "Class"],
-    ["Bli med", "Bli med", "Bli med", "Join"],
+      "Have you written down the code?",
+      "As-tu bien noté le code ?"],
+    ["Klasse", "Klasse", "Klasse", "Class", "Classe"],
+    ["Bli med", "Bli med", "Bli med", "Join", "Rejoindre"],
     ["Klassekode frå læraren",
       "Klassekode frå læraren",
       "Klassekode fra læreren",
-      "Class code from your teacher"],
+      "Class code from your teacher",
+      "Code de classe donné par ton prof"],
     ["Fann inga klasse med den koden.",
       "Fann inga klasse med den koden.",
       "Fant ingen klasse med den koden.",
-      "No class has that code."],
+      "No class has that code.",
+      "Aucune classe n’a ce code."],
     ["Læraren ser namnet ditt og framgangen din.",
       "Læraren ser namnet ditt og framgangen din.",
       "Læreren ser navnet ditt og fremgangen din.",
-      "The teacher sees your name and your progress."],
+      "The teacher sees your name and your progress.",
+      "Ton prof voit ton nom et tes progrès."],
     ["Gå ut av klassa",
       "Gå ut av klassa",
       "Gå ut av klassen",
-      "Leave the class"],
-    ["Du er med i ", "Du er med i ", "Du er med i ", "You are in "],
+      "Leave the class",
+      "Quitter la classe"],
+    ["Du er med i ",
+      "Du er med i ",
+      "Du er med i ",
+      "You are in ",
+      "Ta classe : "],
     ];
-    const column = gehoerEngelsk() ? 3 : gehoerBokmal() ? 2 : 1;
+    // the column of the language in the list; a name it does not know is
+    // nynorsk, as in the game
+    const column = 1 + Math.max(0, ["nynorsk", "bokmål", "english",
+      "français"].indexOf(gehoerSpraak()));
     const shown = new Map(texts.map((row) => [row[0], row[column]]));
     // gehoerText gives a text of the page in the language shown
     globalThis.gehoerText = (nn) => shown.get(nn) ?? nn;
-    document.documentElement.lang = ["nn", "nb", "en"][column - 1];
+    document.documentElement.lang = ["nn", "nb", "en", "fr"][column - 1];
     // the texts written in the page itself: each swapped where it stands
     const walker = document.createTreeWalker(
       document.getElementById("entry"), NodeFilter.SHOW_TEXT);
@@ -832,6 +910,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   });
   globalThis.gehoerVisSpel = () => {
     iSpel = true;
+    setTimeout(keepGame, 4000); // the first screens go before the store
     const lasting = document.getElementById("loading");
     // the press of «Spel i nettlesaren» was the tap: no second one
     if (!isPhone || globalThis.gehoerTrykt) { lasting.classList.add("gone"); return; }
@@ -877,11 +956,56 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   })();
 </script>
 <script>
-  // the game is kept on the device until a new build is out (sw.js)
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(() => {});
-  // the top page above (the link people share) without net too (web/sw-topp.js, Sak 34)
-  if ("serviceWorker" in navigator && location.protocol === "https:" && location.pathname.endsWith("/spel/"))
-    navigator.serviceWorker.register("../sw-topp.js", { scope: "../" }).catch(() => {});
+  // A worker from before Sak 396 claims the page when it is done, and that
+  // hangs a game that runs: the game waits for one that is still at work.
+  async function oldWorkerDone() {
+    const workers = navigator.serviceWorker;
+    const kept = !workers?.controller && await workers?.getRegistration();
+    const last = kept && (kept.installing ?? kept.waiting ?? kept.active);
+    if (!last || last.state === "activated") return;
+    await new Promise((done) => {
+      const line = new MessageChannel();
+      line.port1.onmessage = done; // a newer one answers, and never claims
+      last.postMessage({ gehoerNewer: true }, [line.port2]);
+      last.addEventListener("statechange", () => {
+        if (["activated", "redundant"].includes(last.state)) done();
+      });
+    });
+  }
+
+  // keepGame has sw.js keep the game on the device, once it runs (Sak 396)
+  async function keepGame() {
+    const workers = navigator.serviceWorker;
+    if (!workers || location.protocol !== "https:") return;
+    const build = document.querySelector("meta[name=gehoer-versjon]")?.content;
+    try {
+      const kept = await workers.register("./sw.js");
+      // a new worker fills its store only on this word
+      const tell = () => kept.installing?.postMessage({ gehoerRuns: build });
+      kept.addEventListener("updatefound", tell);
+      tell();
+      if (!kept.installing) await kept.update();
+      // the top page above (the link people share) without net too (Sak 34)
+      if (location.pathname.endsWith("/spel/"))
+        await workers.register("../sw-topp.js", { scope: "../" });
+    } catch {} // the next game tries again
+  }
+
+  // fetchAhead has the game's three files on their way before the press
+  function fetchAhead() {
+    if (globalThis.gehoerSpelar) return;
+    const build = document.querySelector("meta[name=gehoer-versjon]")?.content;
+    const dir = isPhone ? "finger/" : "mus/"; // as start.js
+    for (const [file, as] of [[dir + "index.wasm", "fetch"],
+      ["index.data", "fetch"], [dir + "index.js", "script"]]) {
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = as;
+      if (as === "fetch") link.crossOrigin = "anonymous"; // as fetch() asks
+      link.href = file + "?v=" + build;
+      document.head.append(link);
+    }
+  }
 </script>
 <script>
   // The game starts on the press of «Spel i nettlesaren», on this page, so
@@ -892,13 +1016,15 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // way in: its fonts, its puffed staff, its piano recordings (loading.js).
   // The press then only shows it.
   globalThis.gehoerLasting = import("./loading.js").then((m) => m.start(document.getElementById("scale")));
+  globalThis.gehoerLasting.then(fetchAhead, fetchAhead);
 
   // The game reads the progress as it opens, and after that saves over what
   // is put in its place. So when one has signed in and the server's progress
-  // is not read yet (account.js), it waits for it, five seconds at most.
+  // is not read yet, or the server has newer than this browser
+  // (account.js), it waits for it, five seconds at most.
   async function openGame() {
     let unread = false;
-    try { unread = localStorage.getItem("gehoer-ulesen") !== null; } catch {}
+    try { unread = ["gehoer-ulesen", "gehoer-behind"].some((k) => localStorage.getItem(k) !== null); } catch {}
     if (unread) {
       const ready = new Promise((r) => {
         if (document.readyState === "complete") r();
@@ -907,6 +1033,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       await Promise.race([ready.then(() => globalThis.gehoerLes?.()),
         new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
     }
+    await oldWorkerDone().catch(() => {});
     globalThis.gehoerSpelar = true; // for account.js, here or on its way
     dispatchEvent(new Event("gehoer-spel"));
     import("./start.js");
@@ -953,18 +1080,17 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // to keep it under (a code where there are no passkeys); without, the way
   // to have it back
   import * as L from "./account.js";
-  globalThis.gehoerLes = L.readProgress; // for the game's start, above
+  globalThis.gehoerLes = L.readNewer; // for the game's start, above
   const $ = (id) => document.getElementById(id);
   const show = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
   const hide = (...ids) => ids.forEach((id) => { $(id).hidden = true; });
   const showCode = (k) => { $("code-text").textContent = k; show("code-shown"); };
   // the name the player chose: kept in the browser, sent with the progress,
   // and the page greets them by it (Sak 32)
-  const nb = document.documentElement.lang === "nb";
-  // texts set after the page was translated: in both languages (Sak 40)
-  const en = document.documentElement.lang === "en";
+  // texts set after the page was translated (Sak 40)
   const t = gehoerText; // by its nynorsk, from the page's list
-  const locale = en ? "en-GB" : nb ? "nb-NO" : "nn-NO";
+  const locale = { nn: "nn-NO", nb: "nb-NO", en: "en-GB",
+    fr: "fr-FR" }[document.documentElement.lang];
   function greet() {
     const n = L.playerName();
     // with a name, the greeting stands in place of the question and the
@@ -1006,7 +1132,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       $("passkey-status").textContent = n > 0
         ? (n === 1 ? t("Éin passkey") : n + t(" passkeyar"))
         : t("Ingen passkey enno");
-      const how = info ? [info.passkeyar > 0 && "passkey", info.kode && t("kode")].filter(Boolean).join(t(" og ")) : "";
+      const how = info ? [info.passkeyar > 0 && t("passkey"), info.kode && t("kode")].filter(Boolean).join(t(" og ")) : "";
       const s = $("account-status");
       s.textContent = how ? t("Innlogga med ") + how : t("Innlogga");
       if (L.failing()) { const f = document.createElement("span"); f.className = "error"; f.textContent = t(" · Lagringa feilar"); s.append(f); }

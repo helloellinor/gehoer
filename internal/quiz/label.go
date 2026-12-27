@@ -27,13 +27,13 @@ func (d *degree) Label(h Host, r Round, q *Question, i int) (text,
 	return capital(d.name(h, r, q, i)), strconv.Itoa(r.Choices[i] + 1)
 }
 
-// Label is a degree's, but the name of a minor key is small, as on the
-// circle.
+// Label is a degree's, but a minor key has the name it has on the circle:
+// small, or «La m» in French.
 func (c *circle) Label(h Host, r Round, q *Question, i int) (text,
 	key string) {
 	text, key = c.degree.Label(h, r, q, i)
 	if gamut.MinorDegree(r.Choices[i]) {
-		text = c.name(h, r, q, i)
+		text = h.MinorName(c.name(h, r, q, i))
 	}
 	return text, key
 }
