@@ -92,3 +92,12 @@ func (x tester) filesIn(folder ...string) (all []string) {
 	}
 	return all
 }
+
+func asJSON(t *testing.T, v any) string {
+	t.Helper()
+	data, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
