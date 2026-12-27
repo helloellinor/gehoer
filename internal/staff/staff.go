@@ -76,14 +76,19 @@ type View struct {
 }
 
 // Width is how long the staff has to be: room for the clef and the notes.
+// Upright, where it keeps its length (spread.go), your tones make it longer
+// only if they have no room on it however near they stand.
 func (v View) Width() float32 {
 	width := float32(layout.PageStaffW)
 	if v.together() {
 		return width
 	}
 	notes := float32(len(v.Question.Tones))
-	return max(width,
-		layout.StaffLead+notes*v.Traits.NoteGap+v.besideRoom())
+	asked := layout.StaffLead + notes*v.Traits.NoteGap
+	if oneLength() && len(v.Yours) > 0 && v.Engraver != nil {
+		return max(width, asked, v.leastLength())
+	}
+	return max(width, asked+v.besideRoom())
 }
 
 // together reports whether the tones sound at once, and stand in one

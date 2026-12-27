@@ -2,6 +2,7 @@ package game
 
 import (
 	"math/rand"
+	"slices"
 
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
@@ -114,6 +115,19 @@ func (qn *question) shown() bool {
 // shapeOf is the shape of one of the lesson's choices.
 func (qn *question) shapeOf(choice int) drill.Shape {
 	return drill.Shapes[qn.kind][qn.lesson.Choices[choice]]
+}
+
+// widest is the shape among the lesson's choices that reaches highest over
+// its root.
+func (qn *question) widest() drill.Shape {
+	best, top := drill.Shape{}, -1
+	for c := range qn.lesson.Choices {
+		sh := qn.shapeOf(c)
+		if high := slices.Max(sh.Steps); high > top {
+			best, top = sh, high
+		}
+	}
+	return best
 }
 
 // styleLabel names the button for how the tones come; a press goes on to
