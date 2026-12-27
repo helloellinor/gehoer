@@ -548,6 +548,15 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     }
     return "nynorsk";
   };
+  // gehoerVoiceOf tells whether a recording is said in a language, as
+  // serves does in the game (internal/voice/voicefiles.go): bokmål has some
+  // of its own and nynorsk's for the rest, any other only its own.
+  globalThis.gehoerVoiceOf = (name, lang) => {
+    const own = { "en-": "english", "fr-": "français" }[name.slice(0, 3)];
+    if (own) return own === lang;
+    return lang === "bokmål" ||
+      lang === "nynorsk" && !name.startsWith("bm-");
+  };
   {
     // The page's texts. Made from localization.txt by
     // «go run ./cmd/texts -apply»: rewrite a text there, not here. A row
@@ -973,21 +982,11 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     });
   }
 
-  // keepGame has sw.js keep the game on the device, once it runs (Sak 396)
+  // keepGame has the game kept on the device, once it runs (Sak 396)
   async function keepGame() {
-    const workers = navigator.serviceWorker;
-    if (!workers || location.protocol !== "https:") return;
-    const build = document.querySelector("meta[name=gehoer-versjon]")?.content;
+    if (!navigator.serviceWorker || location.protocol !== "https:") return;
     try {
-      const kept = await workers.register("./sw.js");
-      // a new worker fills its store only on this word
-      const tell = () => kept.installing?.postMessage({ gehoerRuns: build });
-      kept.addEventListener("updatefound", tell);
-      tell();
-      if (!kept.installing) await kept.update();
-      // the top page above (the link people share) without net too (Sak 34)
-      if (location.pathname.endsWith("/spel/"))
-        await workers.register("../sw-topp.js", { scope: "../" });
+      await (await import("./keep.js")).keep();
     } catch {} // the next game tries again
   }
 
