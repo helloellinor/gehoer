@@ -1,0 +1,42 @@
+// Keeps the top page (…/gehoer/, the link people share) on the device, so
+// it opens without net too: it only sends on to spel/, which the game's own
+// worker (spel/sw.js) keeps. The game page registers this one
+// (web/index.html), and publish-test.sh puts it beside the top page.
+// The page is fetched from the net first, and kept; without net it comes
+// from the store (Sak 34).
+
+const STORE = "gehoer-topp";
+const TOP = new URL("./", self.location).href;
+
+self.addEventListener("install", (e) => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(STORE).then((l) => l.add(TOP)).catch(() => {}));
+});
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+
+// gives up on the net after a few seconds, or at once without net: behind
+// a VPN a dead net never answers (Sak 39; as quickFetch in spel/sw.js)
+function quickFetch(req, opt, ms = 3500) {
+  // «no net» only shortens the wait: Firefox kept saying it (Sak 114)
+  if (self.navigator?.onLine === false) ms = 1000;
+  return new Promise((ok, feil) => {
+    const t = setTimeout(() => feil(new Error("tidsavbrot")), ms);
+    fetch(req, opt).then((s) => { clearTimeout(t); ok(s); }, (e) => { clearTimeout(t); feil(e); });
+  });
+}
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET" || req.mode !== "navigate") return;
+  const url = new URL(req.url);
+  if (url.origin + url.pathname !== TOP && url.origin + url.pathname !== TOP + "index.html") return;
+  e.respondWith((async () => {
+    try {
+      const res = await quickFetch(req, { cache: "no-cache" });
+      if (res.ok) await (await caches.open(STORE)).put(TOP, res.clone());
+      return res;
+    } catch {
+      return (await caches.match(TOP)) ?? Response.error();
+    }
+  })());
+});
