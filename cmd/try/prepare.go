@@ -315,53 +315,6 @@ func commitOf(number int) string {
 	return ""
 }
 
-// drawers are the folders where everything has a say in what the baked
-// pictures look like. The files that ask for one count too, but for those of
-// internal/game: they only have the pictures made in time.
-var drawers = []string{"internal/bake", "internal/look",
-	"internal/material", "assets/fonts"}
-
-// warnOfPictures says so when files that draw the baked pictures have
-// changed since the release's commit: the game would show the old ones, or
-// work new ones out while it is played.
-func warnOfPictures(release string) error {
-	if release == "" {
-		fmt.Println("WARNING: it is not known what commit the baked " +
-			"pictures are from, so they may be old.")
-		return nil
-	}
-	users, err := git("grep", "-l", `"gehoer/internal/bake"`, "HEAD",
-		"--", "internal", ":!internal/game")
-	if err != nil {
-		return err
-	}
-	look := slices.Clone(drawers)
-	for line := range strings.Lines(users) {
-		look = append(look, strings.TrimSpace(
-			strings.TrimPrefix(line, "HEAD:")))
-	}
-	args := append([]string{"diff", "--name-only", release, "HEAD", "--"},
-		look...)
-	out, err := git(args...)
-	if err != nil {
-		return err
-	}
-	var changed []string
-	for f := range strings.Lines(out) {
-		if f = strings.TrimSpace(f); !strings.HasSuffix(f, "_test.go") {
-			changed = append(changed, f)
-		}
-	}
-	if len(changed) > 0 {
-		fmt.Printf("WARNING: these have a say in the baked pictures, "+
-			"and have changed since the release (%s):\n  %s\n"+
-			"The pictures are the release's: some may look old, or "+
-			"come late. scripts/bake-assets.sh makes new ones.\n",
-			release[:7], strings.Join(changed, "\n  "))
-	}
-	return nil
-}
-
 // isTry tells whether the Mac app of this number is one this program put
 // there, and no release.
 func isTry(number int) bool {
