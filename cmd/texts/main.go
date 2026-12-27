@@ -6,7 +6,8 @@
 // every one of them, so a new package needs no line here; what is left
 // out is named in codeFiles. A literal
 // counts as a text when it reads as words: it has a space, or a
-// Norwegian letter. Paths, keys, formats and shader code are left out.
+// Norwegian letter, or is called out («Medalje!»). Paths, keys, formats
+// and shader code are left out.
 //
 // Run from the project folder, after rewriting a text or adding one
 // to the code: go run ./cmd/texts -apply
@@ -73,7 +74,8 @@ func words(s string) bool {
 	if strings.ContainsAny(s, "æøåÆØÅ") || strings.Contains(s, " ") {
 		return true
 	}
-	return false
+	// one word called out: «Medalje!»
+	return unicode.IsUpper([]rune(s)[0]) && strings.HasSuffix(s, "!")
 }
 
 // joined is the text of string literals added together, if e is only that.
