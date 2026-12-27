@@ -1,6 +1,8 @@
 package game
 
 import (
+	"strings"
+
 	"gehoer/internal/commons"
 	"gehoer/internal/kit"
 	"gehoer/internal/menus"
@@ -118,6 +120,26 @@ func (g *Game) updateSettings() {
 // package-mac.sh); "" where it is not, and then not shown. The settings
 // page shows it (wire hands it over).
 var Version string
+
+// Commit and Branch are the commit the app was built from and the branch it
+// was on, set as Version is (scripts/stamp.sh). They are apart from it, for
+// the Mac app reads Version as a number. A commit that ends in + had changes
+// never committed; no branch is main.
+var Commit, Branch string
+
+// builtFrom is the commit and the branch, short, as the settings show them.
+func builtFrom() string {
+	commit, changed := strings.CutSuffix(Commit, "+")
+	commit = commit[:min(len(commit), 7)]
+	if changed {
+		commit += "+"
+	}
+	if Branch == "" {
+		return commit
+	}
+	// without whose it is: the last part is the one that tells
+	return commit + " " + Branch[strings.LastIndexByte(Branch, '/')+1:]
+}
 
 // updateScroll keeps the list of the open menu page where it was
 // scrolled to: a program's lessons, or the settings.

@@ -42,6 +42,11 @@ done
 	stop 1 "No domain. Put the site's name for DOMAIN and run:" \
 		"echo GEHOER_DOMAIN=DOMAIN >> \"$ROOT/.env\""
 export GEHOER_DOMAIN
+# a trial never asks for newer versions (cmd/try): whoever got one would
+# never get another. An Android app that is one is stopped by apk_asks_site
+[ -z "$GEHOER_TRIAL" ] ||
+	stop 1 "GEHOER_TRIAL is set, and trials are not given out. Run:" \
+		"unset GEHOER_TRIAL && \"$ME\""
 D=$GEHOER_DOMAIN
 
 # the test place, …/gehoer/prøv/, which only the tester uses. A sak's
@@ -151,16 +156,17 @@ TEXTS=$(go run ./cmd/texts -check 2>&1) || {
 
 # apk_age tells, in one line, when the Android app was built from another
 # commit than the one recorded. That is often on purpose, so nothing here
-# stops. The commit is the one Go writes into every program it builds
-# (go version -m); an app without it is told of by its file's date.
+# stops. The commit is the one stamp.sh has the app built with, which Go
+# notes in the program (go version -m); an app without it is told of by its
+# file's date.
 apk_age() {
 	L=lib/arm64-v8a/libgehoer.so
 	F=$(mktemp) || return 0
 	unzip -p build/Gehoer.apk $L > "$F" 2>/dev/null || true
 	I=$(go version -m "$F" 2>/dev/null || true)
 	rm -f "$F"
-	vcs() { printf '%s\n' "$I" | sed -n "s/.*vcs\.$1=//p"; }
-	A=$(vcs revision)
+	A=$(printf '%s\n' "$I" |
+		sed -n 's/.*game\.Commit=\([0-9a-f]*+*\).*/\1/p')
 	if [ -z "$A" ]; then
 		# its day in the package: 20261212.152335
 		Q='s/.* \(20..\)\(..\)\(..\)\.[0-9].*/\1-\2-\3/p'
@@ -172,10 +178,19 @@ apk_age() {
 		return
 	fi
 	E=
-	[ "$(vcs modified)" != true ] || E=" and changes never committed"
+	case "$A" in
+	*+)
+		A=${A%+}
+		E=" and changes never committed"
+		;;
+	esac
 	[ "$A$E" != "$COMMIT" ] || return 0
-	S=$(date -j -u -f %Y-%m-%dT%H:%M:%SZ "$(vcs time)" +%s 2>/dev/null ||
-		echo 0)
+	S=$(git show -s --format=%ct "$A" 2>/dev/null) || {
+		echo "Note: the Android app was built from" \
+			"$(echo "$A" | cut -c1-7)$E, which is not in this" \
+			"clone. It goes out as it is."
+		return
+	}
 	W=$(date -r "$S" +%Y-%m-%d)
 	HOW="is not from this commit"
 	[ "$S" -ge "$(git log -1 --format=%ct "$COMMIT")" ] ||
@@ -232,6 +247,9 @@ scripts/bake-assets.sh
 # pictures, the piano and the icon bake-assets.sh makes
 scripts/package-web.sh
 scripts/package-mac.sh
+grep -qaF "$D" "build/Gehør.app/Contents/MacOS/gehoer" ||
+	stop 1 "The Mac app does not ask $D for newer versions, so nothing" \
+		"is published. Try again with: \"$ME\""
 
 OUT="build/side"
 rm -rf "$OUT"

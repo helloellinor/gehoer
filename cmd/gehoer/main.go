@@ -3,11 +3,14 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -32,6 +35,10 @@ func useBundleResources() {
 
 func main() {
 	w, h, p := prepare()
+	checking := len(os.Args) > 1 && os.Args[1] == "-check"
+	if checking {
+		checkStart(&p)
+	}
 	rl.SetConfigFlags(rl.FlagMsaa4xHint | rl.FlagVsyncHint)
 	rl.InitWindow(w, h, "Gehør")
 	defer rl.CloseWindow()
@@ -44,7 +51,35 @@ func main() {
 		rl.SetTargetFPS(60)
 	}
 
+	if checking {
+		// before the game is made: not even its loading is heard
+		rl.InitAudioDevice()
+		rl.SetMasterVolume(0)
+	}
 	g := game.New(p)
 	defer g.Close()
 	g.Run()
+}
+
+// checkStart makes this a try of whether the game starts (gehoer -check,
+// by cmd/try): the window is never shown, no sound is heard, and after a
+// second of frames the program ends. It plays with what is saved under
+// HOME, so give it a HOME with a copy.
+func checkStart(p *game.Platform) {
+	if look.DisplayAsleep() {
+		fmt.Fprintln(os.Stderr, look.ErrDisplayAsleep)
+		os.Exit(1)
+	}
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	var first time.Time
+	p.AfterDraw = func() {
+		if first.IsZero() {
+			first = time.Now()
+		}
+		if time.Since(first) > time.Second {
+			fmt.Println("gehoer: it starts")
+			rl.CloseWindow()
+			os.Exit(0)
+		}
+	}
 }

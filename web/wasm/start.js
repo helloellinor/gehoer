@@ -76,6 +76,10 @@ lasting.then((l) => l.filesHere()); // the name, while the game starts
 // clears space; Safari otherwise drops it after a week without a visit.
 navigator.storage?.persist?.();
 
+// the game copies what is saved the first time a build starts
+// (internal/game/saved.go)
+globalThis.gehoerBuild = parseInt(V.slice(0, 7), 16) || 0;
+
 globalThis.Module = {
   canvas,
   instantiateWasm: (imports, done) => {
