@@ -186,7 +186,10 @@ func installPhone(b build, now bool) (string, error) {
 		return "", fmt.Errorf("1.0.%d was put there meanwhile, which "+
 			"is newer: nothing is installed", v)
 	}
-	out, err := p.run(2*time.Minute, "install", "-r", builtAPK)
+	// not incremental: then the app would start before all of it is there,
+	// and need the cable for the rest
+	out, err := p.run(2*time.Minute, "install", "-r", "--no-incremental",
+		builtAPK)
 	if err != nil || !strings.Contains(out, "Success") {
 		return "", fmt.Errorf("the phone did not take it. NEVER "+
 			"uninstall Gehør to get past this: that deletes the "+

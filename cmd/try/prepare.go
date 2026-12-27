@@ -316,7 +316,8 @@ func commitOf(number int) string {
 }
 
 // drawers are the folders where everything has a say in what the baked
-// pictures look like. The files that ask for one count too.
+// pictures look like. The files that ask for one count too, but for those of
+// internal/game: they only have the pictures made in time.
 var drawers = []string{"internal/bake", "internal/look",
 	"internal/material", "assets/fonts"}
 
@@ -330,7 +331,7 @@ func warnOfPictures(release string) error {
 		return nil
 	}
 	users, err := git("grep", "-l", `"gehoer/internal/bake"`, "HEAD",
-		"--", "internal")
+		"--", "internal", ":!internal/game")
 	if err != nil {
 		return err
 	}
