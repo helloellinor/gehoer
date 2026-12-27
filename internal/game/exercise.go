@@ -46,14 +46,8 @@ func (g *Game) soundSchedule() {
 	now := look.Seconds()
 	// the last tone still to come, for the end of the shape
 	last := g.Timeline.End(0)
-	g.nextAt = g.nextAt[:0]
-	for _, ev := range g.Timeline.Events {
-		g.nextAt = append(g.nextAt, ev.At)
-	}
-	rest := g.Timeline.Events[:0]
 	for _, ev := range g.Timeline.Events {
 		if now < ev.At {
-			rest = append(rest, ev)
 			continue
 		}
 		g.Player.Play(ev.Midi)
@@ -65,7 +59,8 @@ func (g *Game) soundSchedule() {
 			g.piano.light(ev, g.pianoRange(), down)
 		}
 	}
-	g.Timeline.Events = rest
+	// only now: each tone's key is held till the one after it (toneDown)
+	g.Timeline.Drop(now)
 }
 
 // updateExercise runs one frame of a question page: the exercise, Lytt

@@ -140,7 +140,7 @@ func weeklyTestTaken() string {
 		return "no ball or row for every question"
 	}
 	g.playWeeklyTestAnswer(2) // the wrong one: the difference
-	if !g.q.answered || g.compare == nil || len(g.Timeline.Events) == 0 {
+	if !g.q.answered || !g.comparison.playing() || g.Timeline.Empty() {
 		return "a wrong answer's row does not play the difference"
 	}
 	// and the answers page sends its tones to the sound: each due now

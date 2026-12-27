@@ -9,17 +9,15 @@ import (
 
 // How the notes share the staff's length.
 //
-// On the Mac and on a phone lying down the staff is as long as its notes
-// need. Upright it has one length and one size, whatever is asked
-// (layout.LayPhone), and it is the notes that move: two stand farther apart
-// than on a short staff, and when yours come beside the right ones after a
-// wrong answer, the columns draw nearer together.
+// On the Mac and on a phone lying down the staff grows longer when yours
+// come beside the right ones after a wrong answer. Upright a longer staff is
+// a smaller one, for it is as wide as the screen: there it keeps its length,
+// and so its size, and the columns draw nearer together.
 
 // spread is where the notes stand along the staff.
 type spread struct {
-	lead  float32 // from the staff's left end to the first note
-	chord float32 // the same, for tones in one column
-	gap   float32 // from one column to the next
+	lead float32 // from the staff's left end to the first note
+	gap  float32 // from one column to the next
 	// squeeze is how much of the air that can be spared is taken, 0 to
 	// 1: at 1 each column stands as near the one before it as it may.
 	squeeze float32
@@ -33,8 +31,7 @@ const chordLead = 250
 // the last one, for the band round it.
 const leastLead, leastTail = 112, 24
 
-// oneLength reports whether the staff keeps its length whatever stands on
-// it.
+// oneLength reports whether the staff keeps its length when yours come.
 func oneLength() bool { return look.Touch && look.Portrait() }
 
 // columns is how many columns of notes there are, one after the other.
@@ -44,19 +41,14 @@ func (v View) columns() int {
 
 // spread works out where the notes stand on a staff v.Length long.
 func (v View) spread() spread {
-	s := spread{lead: layout.StaffLead, chord: chordLead,
-		gap: v.Traits.NoteGap}
-	if !oneLength() || v.Length <= 0 {
-		return s
-	}
-	n := float32(v.columns())
-	f := v.Length / max(layout.PageStaffW, s.lead+n*s.gap)
-	s.lead, s.chord, s.gap = s.lead*f, s.chord*f, s.gap*f
-	if len(v.Yours) == 0 || v.together() || v.Engraver == nil {
+	s := spread{lead: layout.StaffLead, gap: v.Traits.NoteGap}
+	if !oneLength() || v.Length <= 0 || len(v.Yours) == 0 ||
+		v.together() || v.Engraver == nil {
 		return s
 	}
 	// yours beside the right ones: what the staff is too short by is
 	// taken from the air
+	n := float32(v.columns())
 	least := v.leastLength()
 	end := s.lead + (n-1)*s.gap + v.besideRoom() + leastTail +
 		v.Engraver.GlyphWidth(notation.WholeNote)

@@ -30,7 +30,7 @@ func (g *Game) play() {
 // difference after a wrong answer if it is being played.
 func (g *Game) stopPlaying() {
 	g.StopTones()
-	g.compare = nil
+	g.comparison.stop()
 }
 
 // startCompare plays the right answer and the one that was given, each
@@ -43,7 +43,7 @@ func (g *Game) startCompare() {
 	// the difference begins once he has said «Høyr skilnaden» (queued
 	// just before)
 	at := look.Seconds() + max(0.8, g.Voice.Ahead()+0.2)
-	g.compare, g.compareEnd = g.q.compare(g.host(), at)
+	g.comparison.start(g.q.compare(g.host(), at))
 }
 
 // sayLength is how long the voice takes to say a shape's name whole, as
@@ -99,37 +99,22 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 	}
 }
 
-// segmentEnd is when the part of the comparison sounding at t ends: where
-// the next begins, or the comparison's end.
-func (g *Game) segmentEnd(t float64) float64 {
-	for _, s := range g.compare {
-		if s.At > t+0.01 {
-			return s.At
-		}
-	}
-	return g.compareEnd
-}
-
 // toneDown is how long the ghost player holds a tone struck at at: its
 // shape ends at the comparison's next shape, at the next in «Lytt», or a
 // little after the last tone; a tone with another after it in the shape
 // comes up as that one is struck (a scale, a broken chord), tones struck
 // together are held together till the shape ends.
 func (g *Game) toneDown(at, last float64) float64 {
-	var shapeEnd float64
+	shapeEnd := last + ghostHold
 	switch {
-	case g.compare != nil:
-		shapeEnd = g.segmentEnd(at)
+	case g.comparison.playing():
+		shapeEnd = g.comparison.partEnd(at)
 	case g.q.mode == modeListen:
 		shapeEnd = g.listenAt
-	default:
-		shapeEnd = last + ghostHold
 	}
 	down := shapeEnd - 0.15
-	for _, t := range g.nextAt {
-		if t > at+0.01 && t < shapeEnd && t-0.04 < down {
-			down = t - 0.04
-		}
+	if next := g.Timeline.After(at + 0.01); next < shapeEnd {
+		down = min(down, next-0.04)
 	}
 	return down
 }

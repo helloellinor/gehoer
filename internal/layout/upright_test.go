@@ -55,9 +55,20 @@ func staffInk(room rl.Rectangle) rl.Rectangle {
 		room.Width, band.Height*zoom)
 }
 
+// clefInk is what of it the clef and the lines can have: the praise may lie
+// over the rest, where only the highest notes come.
+func clefInk(room rl.Rectangle) rl.Rectangle {
+	ink := staffInk(room)
+	over := overClef * room.Height /
+		(notation.BlockBottom - notation.BlockTop)
+	ink.Y, ink.Height = ink.Y+over, ink.Height-over
+	return ink
+}
+
 // Upright the staff, the piano and the praise stand in the same place
-// whatever is asked and however many answers there are; and the praise's
-// room touches neither the staff's ink nor the buttons.
+// however many answers there are, and a scale's longer staff has the same
+// middle; and the praise's room touches neither the clef, nor the lines, nor
+// the buttons.
 func TestUprightStandsStill(t *testing.T) {
 	for _, s := range uprightScreens {
 		asked := map[string]PhoneIn{}
@@ -66,7 +77,6 @@ func TestUprightStandsStill(t *testing.T) {
 			asked[fmt.Sprint(n, " answers")] = in
 			in.Free = true
 			asked[fmt.Sprint(n, " in free practice")] = in
-			asked[fmt.Sprint(n, " scales")] = s.in(n, scaleW)
 		}
 		// the circle's lessons are laid out by themselves: the circle
 		// takes more room than any answers do
@@ -88,6 +98,41 @@ func TestUprightStandsStill(t *testing.T) {
 				t.Errorf("%s, %s: %s", s.name, what, d)
 			}
 		}
+
+		scale := LayPhone(s.in(2, scaleW))
+		for n := 1; n <= mostAnswers; n++ {
+			l := LayPhone(s.in(n, scaleW))
+			for _, d := range standsStill(scale, l) {
+				t.Errorf("%s, %d scales: %s", s.name, n, d)
+			}
+		}
+		if d := middle(scale.Staff) - middle(first.Staff); d > 0.01 ||
+			d < -0.01 {
+			t.Errorf("%s: a scale's staff stands %.1f lower",
+				s.name, d)
+		}
+	}
+}
+
+// middle is how far down the middle of r is.
+func middle(r rl.Rectangle) float32 { return r.Y + r.Height/2 }
+
+// Where there is room for it, as on a tall phone, the staff is as large
+// upright as one that is held back by nothing but the width.
+func TestUprightStaffFull(t *testing.T) {
+	for _, s := range uprightScreens {
+		if s.height < 1700 {
+			continue
+		}
+		for _, w := range []float32{PageStaffW, scaleW} {
+			got := LayPhone(s.in(mostAnswers, w)).Staff.Height
+			want := LayStaff(rl.NewRectangle(0, 0, 752, 1000),
+				w).Height
+			if d := got - want; d > 0.01 || d < -0.01 {
+				t.Errorf("%s: a staff %.0f long is %.0f tall, "+
+					"want %.0f", s.name, w, got, want)
+			}
+		}
 	}
 }
 
@@ -106,7 +151,7 @@ func standsStill(first, l Phone) (wrong []string) {
 		wrong = append(wrong, fmt.Sprintf("the praise at %v, not %v",
 			l.Praise, first.Praise))
 	}
-	praise, ink := l.Praise.Room, staffInk(l.Staff)
+	praise, ink := l.Praise.Room, clefInk(l.Staff)
 	if rl.CheckCollisionRecs(praise, ink) {
 		wrong = append(wrong, fmt.Sprintf(
 			"the praise, %v, is on the staff, %v", praise, ink))
@@ -186,6 +231,9 @@ func TestUprightLeast(t *testing.T) {
 				lines)
 		}
 		few := LayPhone(s.in(2, PageStaffW)).Choices[0]
+		if rl.CheckCollisionRecs(l.Praise.Room, staffInk(l.Staff)) {
+			t.Logf("%s: the praise reaches over the clef", s.name)
+		}
 		t.Logf("%s: praise %.0f in %d, staff %.0f tall, answers "+
 			"%.0f × %.0f to %.0f × %.0f, controls %.0f, piano "+
 			"%.0f × %.0f", s.name, l.Praise.Size, l.Praise.Lines,

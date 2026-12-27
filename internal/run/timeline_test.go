@@ -1,6 +1,7 @@
 package run
 
 import (
+	"math"
 	"slices"
 	"testing"
 )
@@ -26,6 +27,22 @@ func TestTimelineNext(t *testing.T) {
 	}
 	if !line.Empty() {
 		t.Errorf("left: %v", line.Events)
+	}
+}
+
+// After looks past the tones at the time given, in whatever order they
+// lie; Drop lets go of those whose moment has come, and keeps the order.
+func TestTimelineAfterAndDrop(t *testing.T) {
+	line := Timeline{Events: []Event{{At: 3}, {At: 1}, {At: 2}, {At: 1}}}
+	for at, want := range map[float64]float64{0: 1, 1: 2, 2.5: 3,
+		3: math.Inf(1)} {
+		if got := line.After(at); got != want {
+			t.Errorf("after %v: %v, want %v", at, got, want)
+		}
+	}
+	line.Drop(1)
+	if want := []Event{{At: 3}, {At: 2}}; !slices.Equal(line.Events, want) {
+		t.Errorf("left at 1: %v, want %v", line.Events, want)
 	}
 }
 

@@ -49,16 +49,15 @@ func TestLettersOfTwoLines(t *testing.T) {
 	}
 }
 
-// Centred or not, a line is drawn from the same place while it is written:
-// where it begins hangs on the whole line alone.
-func TestLineStandsStill(t *testing.T) {
-	p := Popup{Slot: true, X: 100, lines: []extent{{ink: 4, wide: 60}}}
-	if x := p.lineX(0, 0.5); x != 98 {
-		t.Errorf("from the left it begins at %v, want 98", x)
+// In the flash spot a line's ink begins at X; elsewhere X is its middle.
+func TestLineFrom(t *testing.T) {
+	line := extent{ink: 4, wide: 60}
+	if d := line.from(true); d != 4 {
+		t.Errorf("in the flash spot it is drawn %v left of X, want 4",
+			d)
 	}
-	p.Centred = true
-	if x := p.lineX(0, 0.5); x != 85 {
-		t.Errorf("centred it begins at %v, want 85", x)
+	if d := line.from(false); d != 30 {
+		t.Errorf("elsewhere it is drawn %v left of X, want 30", d)
 	}
 }
 

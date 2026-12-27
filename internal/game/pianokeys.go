@@ -40,5 +40,6 @@ func (g *Game) keyNamesShown() bool {
 // someone played them: in the comparison, in «Lytt», and once the answer
 // is known; never while it is asked, nor while the bonus waits.
 func (g *Game) ghostPlays() bool {
-	return g.compare != nil || g.q.mode == modeListen || g.q.revealed()
+	return g.comparison.playing() || g.q.mode == modeListen ||
+		g.q.revealed()
 }

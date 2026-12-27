@@ -40,7 +40,7 @@ func lastLifeTaught() string {
 	switch {
 	case g.q.blitz.Lives != 0:
 		return "the wrong answer did not take the last life"
-	case g.compare == nil || g.Timeline.Empty():
+	case !g.comparison.playing() || g.Timeline.Empty():
 		return "the last wrong answer played no difference"
 	case g.q.bonus.Open():
 		return "the last wrong answer started a bonus round"

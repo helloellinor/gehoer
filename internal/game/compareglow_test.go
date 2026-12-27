@@ -56,12 +56,12 @@ func (c *checker) compareGlow() {
 		g.ask(3)
 		g.q.unlockAt = 0
 		g.answer(1)
-		if g.compare == nil {
+		if !g.comparison.playing() {
 			c.wrongf("no comparison")
 			continue
 		}
 		var parts []string
-		for _, p := range g.compare {
+		for _, p := range g.comparison.parts {
 			second := p.At + g.q.traits.ToneGap
 			parts = append(parts, c.glowing(p.At+0.06)+" "+
 				c.glowing(second+0.06))

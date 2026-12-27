@@ -4,16 +4,16 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// PraiseRoom is where the words that flash are written, praise and grades
-// and names alike, and the one size they all have on a screen. A text that
-// does not fit is shown in parts, never made smaller.
+// PraiseRoom is where the words that flash are written upright, praise and
+// grades and names alike, and the one size they all have on a screen. A text
+// that does not fit is shown in parts, never made smaller.
 type PraiseRoom struct {
 	Room  rl.Rectangle
 	Size  float32 // as text sizes are, before look.TextScale
 	Lines int     // how many lines there is room for
 	Pitch float32 // from one line to the next
 	// Most is how much larger the words may swell and still touch nothing
-	// round the room; 0 where they lie over the staff anyhow.
+	// round the room.
 	Most float32
 	// top is where the capitals of a text of all the lines begin
 	top float32
@@ -23,7 +23,7 @@ type PraiseRoom struct {
 const PraiseSize = 40
 
 // praiseAir is the room over the capitals and under the tails of the
-// praise: its letters dance by 5, and their light edge is 3.
+// praise: its letters dance by 5, and their outline is 2.
 const praiseAir = 8
 
 // The measures of the title font, as shares of the size it is drawn at: a

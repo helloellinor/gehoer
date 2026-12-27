@@ -70,12 +70,11 @@ type PhoneIn struct {
 type Phone struct {
 	Head  Header
 	Staff rl.Rectangle
-	// StaffSnap is added to the staff's length, in its own units: lying
-	// down so its end sits on a key's line, upright so it is as long as
-	// the panel under it is wide.
+	// StaffSnap is added to the staff's length lying down, in its own
+	// units, so its end sits on a key's line.
 	StaffSnap float32
-	// Praise is the room of the words that flash. Upright nothing else
-	// ever stands in it; lying down it is the top of the staff's.
+	// Praise is the room upright for the words that flash, over the
+	// staff. Lying down they stand at the top of the staff's own.
 	Praise               PraiseRoom
 	FeedbackX, FeedbackY float32
 	Panel, Answers       rl.Rectangle
@@ -201,26 +200,19 @@ func (l *Phone) lying(in PhoneIn) {
 	l.PianoView = piano.ViewTo(l.Piano.X, l.Piano.Width,
 		l.PianoTop+in.PianoRoom, l.Piano.Y+l.Piano.Height, in.Scale)
 	l.snapStaffEnd(in.StaffW)
-	// the words lie over the top of the staff, as wide as it is
-	zoom = l.Staff.Height / (notation.BlockBottom - notation.BlockTop)
-	w := (in.StaffW + l.StaffSnap) * zoom
-	l.Praise = LayPraise(l.Staff.X+l.Staff.Width/2-w/2, l.Staff.Y, w,
-		PraiseSize, 1, in.TextScale)
 }
 
-// The parts of the upright screen. What stands on it has one place and one
-// size on a given screen, whatever is asked (the user, 2026-12-25: it was
-// tiresome that the staff moved as more buttons came). So there is always
-// room for the most answers there can be. The answers keep one size too, and
-// their panel is as tall as its rows, up from the dock: with fewer, the room
-// over it is empty. The staff is as large as the longest question's may be.
+// The parts of the upright screen. What stands on it has one place on a
+// given screen, whatever is asked (the user, 2026-12-25: it was tiresome
+// that the staff moved as more buttons came). So there is always room for
+// the most answers there can be. The answers keep one size too, and their
+// panel is as tall as its rows, up from the dock: with fewer, the room over
+// it is empty. Only a staff longer than most, a scale's, is drawn smaller,
+// about the same middle.
 const (
 	// mostRows is how many rows the most answers take, twelve, three to
 	// a row; on a tablet they stand four to a row, in mostRowsTablet.
 	mostRows, mostRowsTablet = 4, 3
-	// uprightStaff is the length, in the staff's own units, that a staff
-	// as wide as the panel is drawn for: a scale's.
-	uprightStaff = StaffLead + 8*64
 	// uprightRow is how tall an answer is upright; lower only where the
 	// rows there are have no room for it.
 	uprightRow = 72
@@ -240,26 +232,44 @@ type fitting struct {
 	controls float32 // how tall the control buttons are
 	pad, gap float32 // over and under the answers, and between rows
 	row      float32 // the least height of an answer
+	// over is how far the praise's room may reach down over the staff's
+	// own, in the staff's units: at most overClef.
+	over float32
 	// staff is how much of its full size the staff must have, if this is
 	// to be used.
 	staff float32
 }
 
+// overClef is the room at the top of the staff's own where only the notes
+// on ledger lines come: over the clef, which reaches a space and a half
+// over the lines, as the band reaches three and a half.
+const overClef = 40
+
+// circleOver is the room the header, the staff with the circle's one note
+// and the air round them take: the circle has the rest.
+const circleOver = 372
+
 // fittings are the ways there are, the roomiest first: the first that
-// leaves the staff large enough is used. On the lowest screens, as an
-// iPhone 8's with the browser's bars showing, the air gives way first, then
-// the controls and the answers, and at last the staff.
+// leaves the staff large enough is used. The staff keeps its size as long
+// as it can (the user, 2026-12-26: smaller, it was too small). First the
+// praise has one line, then it is smaller and stands right over the clef,
+// and the air and the answers give way; on the lowest screens, as an iPhone
+// 8's with the browser's bars showing, the controls and the staff too.
 var fittings = [...]fitting{
-	{praise: PraiseSize, lines: 2, clear: look.Pad, air: look.Pad,
+	{praise: PraiseSize, lines: 2, clear: look.Small, air: look.Pad,
+		controls: control.ControlH, pad: look.Pad, gap: look.Pad,
+		row: 72, staff: 1},
+	{praise: PraiseSize, lines: 1, clear: look.Small, air: look.Pad,
 		controls: control.ControlH, pad: look.Pad, gap: look.Pad,
 		row: 72, staff: 1},
 	{praise: 32, lines: 1, clear: look.Small, air: look.Pad,
 		controls: control.ControlH, pad: look.Pad, gap: look.Small,
-		row: 56, staff: 0.8},
+		row: 56, over: overClef, staff: 0.85},
 	// the clock runs along the foot of the panel, 12 high: the air under
 	// the answers is a little more than that
 	{praise: 32, lines: 1, clear: look.Small / 2, air: look.Small,
-		controls: 72, pad: 18, gap: look.Small, row: 52},
+		controls: 72, pad: 18, gap: look.Small, row: 52,
+		over: overClef},
 }
 
 // upright places the parts with the phone held upright, one over the other:
@@ -276,9 +286,9 @@ func (l *Phone) upright(in PhoneIn) {
 	width := in.W - 2*sideMargin
 	// all the ink a staff can have: the band is as tall as notes stand
 	band := notation.BandRect(0, 1, notation.BlockLine)
-	full := width / uprightStaff
+	full := uprightZoom(width, PageStaffW)
 
-	var zoom, panelH, left float32
+	var zoom, inkH, panelH, left float32
 	var f fitting
 	for _, f = range fittings {
 		l.dock(in, f.controls)
@@ -291,48 +301,57 @@ func (l *Phone) upright(in PhoneIn) {
 			row = leastRow
 		}
 		panelH = 2*f.pad + rows*row + (rows-1)*f.gap
+		if in.Circle {
+			// the circle is as tall as it is wide, when the staff
+			// still has room for its one note above it
+			panelH = min(width, l.Dock.Y-l.Head.Bottom()-circleOver)
+		}
 		// a window lower than any phone's: the answers are pressed
 		// together before the staff is gone
-		zoom = max(0.3, min(full, (left-panelH)/band.Height))
+		inkH = band.Height - f.over
+		zoom = max(0.3, min(full, (left-panelH)/inkH))
 		if zoom >= f.staff*full {
 			break
 		}
 	}
 	// what is over goes to the answers, till they have their full height,
-	// and then to the air over the praise and under the staff. The circle
-	// of fifths may be as tall as it is wide
+	// and then to the air over the praise and under the staff
 	tall := func(rows, row float32) float32 {
 		return 2*f.pad + rows*row + (rows-1)*f.gap
 	}
-	most := tall(rows, uprightRow)
-	if in.Circle {
-		most = width
+	if !in.Circle {
+		panelH = tall(rows, uprightRow)
 	}
-	panelH = min(most, left-zoom*band.Height)
-	over := left - zoom*band.Height - panelH
+	panelH = min(panelH, left-zoom*inkH)
+	spare := left - zoom*inkH - panelH
 	if !in.Circle {
 		used := (max(1, in.Choices) + l.AnswerCols - 1) / l.AnswerCols
 		panelH = min(panelH, tall(float32(used), uprightRow))
 	}
-
 	l.pad, l.gap = f.pad, f.gap
-	l.Praise = LayPraise(sideMargin,
-		l.Head.Bottom()+f.clear+over/2+praiseAir, width,
-		f.praise, f.lines, in.TextScale)
-	l.Praise.Most = 1 + f.clear/(swellShare*f.praise)
-	inkTop := l.Praise.Room.Y + l.Praise.Room.Height + f.clear
 	l.Panel = rl.NewRectangle(sideMargin, l.Dock.Y-f.air-panelH, width,
 		panelH)
 
-	// a staff longer than there is room for at this size, as when many
-	// tones of a wrong scale stand beside the right ones, is drawn
-	// smaller about its middle: only then
-	mid := inkTop + zoom*band.Height/2
-	zoom = min(zoom, width/in.StaffW)
+	top := l.Head.Bottom() + f.clear + spare/2
+	inkTop := top + praiseH(f.praise, f.lines, in.TextScale) + f.clear
+	mid := inkTop + zoom*(inkH-band.Height/2)
+	// a longer staff is drawn smaller about the same middle
+	zoom = min(zoom, uprightZoom(width, in.StaffW))
 	h := zoom * (notation.BlockBottom - notation.BlockTop)
 	l.Staff = rl.NewRectangle(sideMargin, mid-h/2, width, h)
-	l.StaffSnap = width/zoom - in.StaffW
+
+	// the praise from the staff's left end, and on to the panel's right
+	x := in.W/2 - in.StaffW*zoom/2
+	l.Praise = LayPraise(x, top+praiseAir, in.W-sideMargin-x, f.praise,
+		f.lines, in.TextScale)
+	l.Praise.Most = 1 + f.clear/(swellShare*f.praise)
 	l.Feed = l.Praise.Room
+}
+
+// uprightZoom is how large a staff of the given length is drawn upright
+// where nothing but the width holds it back, as LayStaff has it.
+func uprightZoom(width, length float32) float32 {
+	return min(2.2, width/(length+40))
 }
 
 // dock places the piano and the controls along the bottom of an upright

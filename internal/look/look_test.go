@@ -262,6 +262,24 @@ func TestMutedText(t *testing.T) {
 	}
 }
 
+// The outline of a word in the logo's colours is read against the page in
+// both themes, 7 to 1; a word in another colour has the page's own.
+func TestEdgeOf(t *testing.T) {
+	defer SetTheme(false)
+	for _, dark := range []bool{false, true} {
+		SetTheme(dark)
+		for _, c := range []rl.Color{Right, Wrong, Star, Blue} {
+			if r := contrast(EdgeOf(c), Background); r < 7 {
+				t.Errorf("dark %v: round %v %.2f to 1, want 7",
+					dark, c, r)
+			}
+		}
+		if EdgeOf(Muted) != Background {
+			t.Errorf("dark %v: grey has an outline", dark)
+		}
+	}
+}
+
 // The colours are the logo's; contrast is met with the text's colour. The
 // values are those of the Granum logo's file, in both themes, and the text
 // on each is black or white, whichever is read best. Black on green and

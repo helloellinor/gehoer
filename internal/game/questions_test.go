@@ -231,7 +231,8 @@ func (tr *tracer) restore(q staged) {
 		tr.stage(q) // an answer there asks the next at once
 	}
 	g.q.answered, g.q.chosen, g.q.bonus = false, -1, bonus{}
-	g.q.unlockAt, g.compare, g.q.Way = 0, nil, nil
+	g.q.unlockAt, g.q.Way = 0, nil
+	g.comparison.stop()
 	g.Timeline.Clear()
 	g.Voice.Hush()
 }
@@ -341,7 +342,7 @@ func (tr *tracer) answeredWrong(q staged) {
 	switch {
 	case test:
 		tr.out.WriteString("  then nothing is told\n")
-	case g.compare == nil:
+	case !g.comparison.playing():
 		fmt.Fprintf(&tr.out, "  compare nothing; sounds %s\n",
 			tr.fromFirst())
 	default:
@@ -351,19 +352,19 @@ func (tr *tracer) answeredWrong(q staged) {
 
 // compared writes down the comparison, each part with its own tones.
 func (tr *tracer) compared() {
-	g := tr.g
-	first := g.compare[0].At
-	for i, s := range g.compare {
+	parts := tr.g.comparison.parts
+	first := parts[0].At
+	for i, s := range parts {
 		end := math.Inf(1)
-		if i+1 < len(g.compare) {
-			end = g.compare[i+1].At
+		if i+1 < len(parts) {
+			end = parts[i+1].At
 		}
 		fmt.Fprintf(&tr.out, "  compare %s %q %s\n",
 			seconds(s.At-first), partText(s),
 			tr.tones(s.At, end, s.At))
 	}
-	fmt.Fprintf(&tr.out, "  over %s%s\n", seconds(g.compareEnd-first),
-		tr.names())
+	fmt.Fprintf(&tr.out, "  over %s%s\n",
+		seconds(tr.g.comparison.end-first), tr.names())
 }
 
 // listened writes down Lytt, where a lesson's shapes are shown in turn

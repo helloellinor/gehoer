@@ -19,7 +19,7 @@ func (g *Game) staffShown() staff.View {
 	v := staff.View{Kit: &g.Kit, Now: look.Seconds(),
 		Question: g.q.Question, Round: g.q.round(), Traits: g.q.traits,
 		Revealed: g.q.revealed(), Yours: g.q.wrongTones(),
-		Compare: g.compare}
+		Compare: g.comparison.parts}
 	if b := &g.q.bonus; b.Open() {
 		v.Naming, v.Typed, v.Left = true, b.Typed, b.Left(v.Now)
 	}

@@ -27,14 +27,15 @@ func PreviewPraise(g *Game, most bool, text string) {
 	g.answer(g.q.Choice)
 
 	text = g.Tr(text)
-	if !g.flashFits(text) {
+	const size = 40 // asked for; upright the room has its own
+	if !g.flashFits(text, size) {
 		// its first part, as voice.FlashSaid has it
 		text, _, _ = strings.Cut(text, ",")
 		text += ","
 	}
 	g.stage.Popups = nil // no points on their way up either
 	const ago = 4        // written out long since, and standing
-	g.flashWords(text, voice.Style{Color: look.Right, Level: 2},
-		look.Seconds()-ago)
+	g.flashWords(text, voice.Style{Color: look.Right, Size: size,
+		Level: 2}, look.Seconds()-ago)
 	g.stage.Hold(3 * ago)
 }
