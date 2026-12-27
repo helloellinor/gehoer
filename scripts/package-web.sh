@@ -79,10 +79,8 @@ go run ./cmd/webpage "$V" < web/index.html > "$OUT/index.html"
 go run ./cmd/webpage -teacher "$V" < web/index.html > "$OUT/teacher.html"
 
 # the game is kept on the device (web/sw.js) until a new build is out:
-# every file of the build, those asked for by name with it. The French
-# voice is kept only where it is asked for (sw.js, stored)
-FILES=$(cd "$OUT" && find . -type f ! -name index.html \
-	! -path "./stemme/fr-*" | LC_ALL=C sort |
+# every file of the build, those asked for by name with it
+FILES=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort |
 	sed -E "s#^(\./(.*\.js|.*\.wasm|index\.data))\$#\1?v=$V#" |
 	sed 's|.*|"&"|' | paste -sd, -)
 sed -e "s|__VERSION__|$V|" -e "s|__FILES__|[$FILES]|" web/sw.js \
