@@ -166,9 +166,10 @@ func New(p Platform) *Game {
 	g := new(Game).wire()
 	g.load()
 	g.makeSounds()
+	g.intro.Loading(0.8)
 	g.warmPictures()
 	voice.Unpack(g.Tongue)
-	g.intro.Loading(1)
+	g.intro.Loading(0.9)
 	g.scheduleReminder()
 	return g
 }
