@@ -800,7 +800,7 @@ fr Sus4 et sus2 face au majeur
 nn Treklangar og sus-akkordar
 nb Treklanger og sus-akkorder
 en Triads and sus chords
-fr Trois sons et accords sus
+fr Accords de 3 sons et sus
 
 = Dur og dominantseptim
 nn Dur og dominantseptim
@@ -848,19 +848,19 @@ fr Majeur et mineur, renversés
 nn Dei fire treklangane i omvending
 nb De fire treklangene i omvending
 en The four triads inverted
-fr Trois sons, renversés
+fr Accords de 3 sons renversés
 
 = Firklangar i omvending
 nn Firklangar i omvending
 nb Firklanger i omvending
 en Seventh chords inverted
-fr Septièmes, renversées
+fr Accords de 7e renversés
 
 = Dur og dei tre mollskalaene, pentatone skalaer og kyrkjetoneartane.
 nn Dur og dei tre mollskalaene, pentatone skalaer og kyrkjetoneartane.
 nb Dur og de tre mollskalaene, pentatone skalaer og kirketoneartene.
 en Major and the three minor scales, pentatonic scales and the church modes.
-fr Le majeur et les trois mineurs, les gammes pentatoniques et les modes anciens.
+fr Le majeur et les trois mineurs, les gammes pentatoniques et les modes.
 
 = Dur og naturleg moll
 nn Dur og naturleg moll
@@ -908,7 +908,7 @@ fr Mineur naturel, dorien et phrygien
 nn Dei sju kyrkjetoneartane
 nb De sju kirketoneartene
 en The seven church modes
-fr Les sept modes anciens
+fr Les sept modes
 
 = Alle skalaer oppover
 nn Alle skalaer oppover
@@ -1046,7 +1046,7 @@ fr Une cadence pose la tonalité, puis une autre arrive dans un ton voisin : l
 nn G og F: eitt steg kvar veg
 nb G og F: ett steg hver vei
 en G and F: one step each way
-fr Sol et fa, à un pas de do
+fr Sol et fa, voisins de do
 
 = Les: C, G og F
 nn Les: C, G og F
@@ -1262,7 +1262,7 @@ fr Le temps et ses deux moitiés.
 nn Tredelt takt
 nb Tredelt takt
 en Triple meter
-fr Temps ternaire
+fr Mesure ternaire
 
 = Slaget delt i tre: ta-ka-da.
 nn Slaget delt i tre: ta-ka-da.
@@ -1340,7 +1340,7 @@ fr À chaque main son rythme.
 nn To mot tre
 nb To mot tre
 en Two against three
-fr Trois pour deux
+fr Trois contre deux
 
 = Tri slag i éi hand mot to i hi.
 nn Tre slag i éi hand mot to i hi.
@@ -2042,7 +2042,7 @@ fr komma Nouveau record !
 nn komma Rekordjakt
 nb komma Rekordjakt
 en komma Record hunt
-fr komma Le record approche
+fr komma Record en vue
 
 = komma Du er elektrisk!
 nn komma Du er elektrisk!

@@ -65,7 +65,7 @@ var toFrench = map[string]string{
 	"skalaer":      "gammes",
 	"treklang":     "accord de trois sons",
 	"tonetrinn":    "degrés",
-	"tonestige":    "échelle de notes",
+	"tonestige":    "tons et demi-tons",
 	"kvintsirkel":  "cycle des quintes",
 	"rytme":        "rythme",
 	"sekstendelar": "doubles croches",
@@ -122,9 +122,9 @@ var toFrench = map[string]string{
 
 	// the ranks
 	"nybyrjar":      "débutant",
-	"spelemann":     "ménétrier",
+	"spelemann":     "instrumentiste",
 	"musikant":      "musicien",
-	"kantor":        "chantre",
+	"kantor":        "chef de chœur",
 	"organist":      "organiste",
 	"kapellmeister": "maître de chapelle",
 	"maestro":       "maestro",
@@ -139,7 +139,7 @@ var toFrench = map[string]string{
 	"svara": "répondu", "spelt": "joué",
 	"forvekslingar": "confusions", "no": "maintenant",
 	"gull": "or", "bronse": "bronze",
-	"rekordjakt": "le record approche",
+	"rekordjakt": "record en vue",
 
 	// the syllables of the rhythms are the game's own, in every language
 	"ta": "ta", "ka": "ka", "ta-a": "ta-a", "ta-ka": "ta-ka",

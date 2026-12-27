@@ -1014,7 +1014,7 @@ var catalog = []wholeText{
 		nn:  "Treklangar og sus-akkordar",
 		nb:  "Treklanger og sus-akkorder",
 		en:  "Triads and sus chords",
-		fr:  "Trois sons et accords sus",
+		fr:  "Accords de 3 sons et sus",
 	},
 
 	{
@@ -1078,7 +1078,7 @@ var catalog = []wholeText{
 		nn:  "Dei fire treklangane i omvending",
 		nb:  "De fire treklangene i omvending",
 		en:  "The four triads inverted",
-		fr:  "Trois sons, renversés",
+		fr:  "Accords de 3 sons renversés",
 	},
 
 	{
@@ -1086,7 +1086,7 @@ var catalog = []wholeText{
 		nn:  "Firklangar i omvending",
 		nb:  "Firklanger i omvending",
 		en:  "Seventh chords inverted",
-		fr:  "Septièmes, renversées",
+		fr:  "Accords de 7e renversés",
 	},
 
 	{
@@ -1099,7 +1099,7 @@ var catalog = []wholeText{
 		en: "Major and the three minor scales, pentatonic scales and the " +
 			"church modes.",
 		fr: "Le majeur et les trois mineurs, les gammes pentatoniques et " +
-			"les modes anciens.",
+			"les modes.",
 	},
 
 	{
@@ -1163,7 +1163,7 @@ var catalog = []wholeText{
 		nn:  "Dei sju kyrkjetoneartane",
 		nb:  "De sju kirketoneartene",
 		en:  "The seven church modes",
-		fr:  "Les sept modes anciens",
+		fr:  "Les sept modes",
 	},
 
 	{
@@ -1356,7 +1356,7 @@ var catalog = []wholeText{
 		nn:  "G og F: eitt steg kvar veg",
 		nb:  "G og F: ett steg hver vei",
 		en:  "G and F: one step each way",
-		fr:  "Sol et fa, à un pas de do",
+		fr:  "Sol et fa, voisins de do",
 	},
 
 	{
@@ -1636,7 +1636,7 @@ var catalog = []wholeText{
 		nn:  "Tredelt takt",
 		nb:  "Tredelt takt",
 		en:  "Triple meter",
-		fr:  "Temps ternaire",
+		fr:  "Mesure ternaire",
 	},
 
 	{
@@ -1740,7 +1740,7 @@ var catalog = []wholeText{
 		nn:  "To mot tre",
 		nb:  "To mot tre",
 		en:  "Two against three",
-		fr:  "Trois pour deux",
+		fr:  "Trois contre deux",
 	},
 
 	{
@@ -2669,7 +2669,7 @@ var catalog = []wholeText{
 		nn:  "komma Rekordjakt",
 		nb:  "komma Rekordjakt",
 		en:  "komma Record hunt",
-		fr:  "komma Le record approche",
+		fr:  "komma Record en vue",
 	},
 
 	{

@@ -122,7 +122,7 @@ func TestFrenchPutTogether(t *testing.T) {
 		"Nytt intervall. Vesle sekst. Lytt godt.": "Nouvel " +
 			"intervalle. Sixte mineure. Écoute bien.",
 		"Gratulerer. No er du Spelemann. Det kler deg.": "Félicitat" +
-			"ions. Nouveau rang_: Ménétrier. Ça te va bien.",
+			"ions. Nouveau rang_: Instrumentiste. Ça te va bien.",
 		"4 dagar på rad. Ein runde i dag òg?": "4 jours d’affilée. " +
 			"On remet ça aujourd’hui_?",
 	} {
