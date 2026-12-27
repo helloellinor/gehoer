@@ -40,7 +40,6 @@ var (
 		"Cutout":       "a window on a desk has no camera hole",
 	})
 	desktop = mouse.and(reasons{
-		"Intro":         "never had the loading picture",
 		"DrawScale":     "raylib knows it",
 		"WindowSize":    "raylib knows it",
 		"SystemBokmal":  "never asked: starts in nynorsk",
