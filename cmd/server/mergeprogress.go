@@ -8,6 +8,8 @@ package main
 //   - counts: counted anew by the joined logs (stars, xp, goalDone)
 //   - the streak: its days joined (mergestreak.go)
 //   - weeklyTests: every one that either device has, once
+//   - scaleSteps: each step as it was practised last, as the cards
+//     (drill.Progress.JoinScaleSteps)
 //   - all the rest, settings and what this server does not know: the
 //     newest change
 //
@@ -36,6 +38,7 @@ var ruled = map[string]bool{
 	"streakDays": true, "streakLast": true,
 	"brokenDays": true, "brokenLast": true,
 	"weeklyTests": true, "rhythmBpm": true, "resetAt": true,
+	"scaleSteps": true, "scaleStepsAt": true,
 }
 
 // progressFile is framgang.json as it was read.
@@ -198,7 +201,8 @@ func (f *progressFile) write() (string, error) {
 }
 
 // mergeRecords takes the highest of each record: 70 % in a lesson on
-// the phone and 90 % on the laptop is 90 %.
+// the phone and 90 % on the laptop is 90 %. The steps of the scales are
+// no records, since a miss lowers them, and have their own rule.
 //
 // The scores have a scale. When the game changes how points are given,
 // it empties them once (drill.LoadProgress), for the old ones could
@@ -207,6 +211,7 @@ func (f *progressFile) write() (string, error) {
 func mergeRecords(out map[string]any, aware []device) {
 	best, scores := map[string]int{}, map[string]int{}
 	medals := map[string]int{}
+	var steps drill.Progress // its steps alone
 	level, scale := 0, 0
 	for _, d := range aware {
 		scale = max(scale, d.file.progress.ScoreScale)
@@ -215,6 +220,7 @@ func mergeRecords(out map[string]any, aware []device) {
 		p := &d.file.progress
 		highest(best, p.Best)
 		highest(medals, p.Medals)
+		steps.JoinScaleSteps(p)
 		level = max(level, p.BestLevel)
 		if p.ScoreScale == scale {
 			highest(scores, p.Scores)
@@ -229,6 +235,12 @@ func mergeRecords(out map[string]any, aware []device) {
 	}
 	if len(medals) > 0 {
 		out["medals"] = medals
+	}
+	if len(steps.ScaleSteps) > 0 {
+		out["scaleSteps"] = steps.ScaleSteps
+	}
+	if len(steps.ScaleStepsAt) > 0 {
+		out["scaleStepsAt"] = steps.ScaleStepsAt
 	}
 }
 

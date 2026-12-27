@@ -48,6 +48,12 @@ type Progress struct {
 	batch       int
 	dirty       bool
 	version     int
+	// how sure the player is of each step of a scale, by ScaleStep.Key
+	ScaleSteps map[string]int `json:"scaleSteps,omitempty"`
+	// when each of them was last practised, in milliseconds since 1970;
+	// a step from before 2026-12-27 has none till it is practised again
+	ScaleStepsAt map[string]int64 `json:"scaleStepsAt,omitempty"`
+
 	// the days missed between the broken streak and the day, as last
 	// counted, with the two days they were counted from: RepairGoal is
 	// asked every frame, and dates are not read anew each time
