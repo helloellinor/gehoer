@@ -191,6 +191,13 @@ shows every player; keep it off the open internet. Two of its fonts
 are the licensed ones and are not in git; the page uses Ubuntu
 without them.
 
+The server's `-pack` lets the browsers pack their old answers, which
+then take a sixth of the room. It is off until asked for, since what is
+packed stays packed: a page, a server or a Gehørsanalyse from before
+packed logs does not see those answers. Turn it on when none of them is
+in use any more. It does nothing without `-analyse`, or with a
+Gehørsanalyse that can't read packed logs.
+
 ## Sound and licences
 
 The piano is the Salamander Grand Piano by Alexander Holm, CC BY 3.0
