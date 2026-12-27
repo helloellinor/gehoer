@@ -422,14 +422,14 @@ func TestProgramOfAnotherType(t *testing.T) {
 	v.play("one")
 }
 
-func TestBackBeforeTheWorkerIsDone(t *testing.T) {
+// Back before the copy is whole: the game starts, and the copy goes on.
+func TestBackBeforeTheCopyIsWhole(t *testing.T) {
 	v := newVisitor(t, buildOf(t, "one"))
 	held := make(chan struct{})
 	v.s.set(func() { v.s.held = held })
 	v.enter()
 	v.play("one")
-	v.until("the worker at work", `navigator.serviceWorker
-		.getRegistration().then((r) => !!r?.installing)`)
+	v.copyHas("one", 5)
 	v.enter()
 	v.play("one")
 	v.answered()
