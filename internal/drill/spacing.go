@@ -13,7 +13,7 @@ package drill
 // asked next. A missed interval comes back after D questions, never at
 // once (its answer must leave working memory first); a right one comes
 // back the later the quicker it was answered, and never for this if it was
-// quicker than r: its priority stays under 0 (Learnt). When nothing has a
+// quicker than r: its priority stays under 0 (Quick). When nothing has a
 // priority above 0, the game picks as before (pickWeighted).
 //
 // The papers write «Log» without a base; ln is used here.
@@ -24,7 +24,7 @@ import "math"
 const (
 	artsA = 0.1 // counter weight: how fast priority grows per question
 	artsB = 1.1 // default weight on the response time part
-	artsR = 1.7 // a right answer quicker than this is learnt, seconds
+	artsR = 1.7 // a right answer quicker than this is quick, seconds
 	artsW = 20  // priority increment for a wrong answer
 	artsD = 2   // enforced delay, questions
 )
@@ -85,18 +85,9 @@ func (s *Spacing) Due(pool, choices []int, answered int) (int, bool) {
 	return best, top > 0
 }
 
-// Learnt reports whether ARTS has nothing left to bring back among
-// choices: each was asked in this run, its last answer right and
-// quicker than r, so its priority never rises above 0.
-func (s *Spacing) Learnt(choices []int) bool {
-	for _, c := range choices {
-		a, seen := s.last[c]
-		if !seen || a.wrong || a.thought >= artsR {
-			return false
-		}
-	}
-	return true
-}
+// Quick reports whether a right answer after thought seconds was quicker
+// than r: ARTS then never brings the interval back.
+func Quick(thought float64) bool { return thought < artsR }
 
 // Held reports whether interval is inside its enforced delay: asked
 // less than D questions ago.

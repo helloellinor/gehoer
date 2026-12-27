@@ -34,7 +34,7 @@ const (
 	// how wide the level's balls are: PipsWidth(ball), but a constant,
 	// which Go works out exactly. Rounded as a float32 is, it moved the
 	// whole row by a hair, and some edges changed their shade
-	pipsWidth = run.RightPerLevel*3*ball - ball
+	pipsWidth = run.PipsPerLevel*3*ball - ball
 	// the cards still to come, one behind the other
 	cardW, cardH = glyph, 1.36 * glyph
 	// the air on each side of the score, for the combo's box. It is kept

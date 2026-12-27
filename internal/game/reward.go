@@ -20,8 +20,9 @@ import (
 
 // onRight is all that a right answer sets off, given with the button of
 // the given choice: the points rise and the button sparks at once, he
-// praises it, and the tones sound with the name of what was heard.
-func (g *Game) onRight(choice int, now float64) {
+// praises it, and the tones sound with the name of what was heard. It
+// reports whether he had words of praise for it.
+func (g *Game) onRight(choice int, now float64) (worded bool) {
 	j := &g.juice
 	x, y := g.buttonCentre(choice)
 	m := g.scoreRight(choice, now)
@@ -46,6 +47,7 @@ func (g *Game) onRight(choice int, now float64) {
 	if !g.q.traits.TonesFirst {
 		j.advanceAt = now + advanceRight*g.q.pace()
 	}
+	return lead != praise.LeadNone
 }
 
 // scoreRight gives the points, which rise from the button of the choice,
@@ -219,6 +221,7 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 // belong to that one.
 func (g *Game) onBonus(state run.BonusState, now float64) {
 	j := &g.juice
+	g.q.blitz.PraisedAt = 0 // the star, and what he says, show alone
 	switch state {
 	case run.BonusWon:
 		x, y := g.starCentre()

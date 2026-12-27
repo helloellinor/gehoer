@@ -14,6 +14,13 @@ var (
 	sugarShader rl.Shader
 	sugarLocs   [4]int32
 	sugarState  int // 0 not tried, 1 loaded, -1 would not compile
+
+	// what the shader is given for one shape, kept so that a frame
+	// allocates nothing for its candy
+	sugarGiven struct {
+		col, kind, tint [4]float32
+		step            [1]float32
+	}
 )
 
 // LoadSugarShader builds the candy's shader, once (warm).
@@ -53,13 +60,15 @@ func drawSugarQuad(x, y, size float32, key SugarKey, tint rl.Color) bool {
 	if perUnit == 0 {
 		perUnit = 1 / PuffPx()
 	}
-	col, kind, tnt, step := sugarUniforms(key, tint, size*perUnit)
+	u := &sugarGiven
+	u.col, u.kind, u.tint, u.step[0] = sugarUniforms(key, tint,
+		size*perUnit)
 	rl.BeginShaderMode(sugarShader)
 	v4 := rl.ShaderUniformVec4
-	rl.SetShaderValue(sugarShader, sugarLocs[0], col[:], v4)
-	rl.SetShaderValue(sugarShader, sugarLocs[1], kind[:], v4)
-	rl.SetShaderValue(sugarShader, sugarLocs[2], tnt[:], v4)
-	rl.SetShaderValue(sugarShader, sugarLocs[3], []float32{step},
+	rl.SetShaderValue(sugarShader, sugarLocs[0], u.col[:], v4)
+	rl.SetShaderValue(sugarShader, sugarLocs[1], u.kind[:], v4)
+	rl.SetShaderValue(sugarShader, sugarLocs[2], u.tint[:], v4)
+	rl.SetShaderValue(sugarShader, sugarLocs[3], u.step[:],
 		rl.ShaderUniformFloat)
 	if tex != 0 {
 		rl.SetTexture(tex) // the shape's distances, as texture0

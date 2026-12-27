@@ -50,15 +50,15 @@ func (g *Game) answer(choice int) {
 	correct := g.q.right()
 	g.count(correct)
 	if g.q.mode == modeBlitz {
-		// when the interval comes back in this run (drill.Spacing);
-		// before blitzRight, which asks ARTS if the level is learnt
-		thought := max(0, now-g.q.heardAt)
-		g.q.blitz.Spacing.After(g.q.shape(), correct, thought, g.total)
+		// when the interval comes back in this run (drill.Spacing)
+		g.q.blitz.Spacing.After(g.q.shape(), correct,
+			g.q.thought(now), g.total)
 	}
+	worded := false // praised in words
 	if correct {
 		g.streak++
 		g.juice.bestCombo = max(g.juice.bestCombo, g.streak)
-		g.onRight(choice, now)
+		worded = g.onRight(choice, now)
 	} else {
 		g.onWrong(g.streak, now, "Feil!")
 		g.streak = 0
@@ -70,7 +70,14 @@ func (g *Game) answer(choice int) {
 		g.q.blitz.Tune(correct, g.q.shape(), g.q.lesson.Choices[choice])
 	}
 	g.record()
+	waiting := g.Voice.Waiting()
 	g.counted(correct)
+	if g.Voice.Waiting() > waiting {
+		worded = true // for the day's goal, or its first answer
+	}
+	if correct && g.q.mode == modeBlitz {
+		g.praiseQuick(worded, now)
+	}
 	if correct {
 		g.askHidden(now)
 		g.advanceWithoutBonus(now)
@@ -136,7 +143,7 @@ func (g *Game) record() {
 	chosen, thinking := drill.NoAnswer, 0.0
 	if q.chosen >= 0 {
 		chosen = q.lesson.Choices[q.chosen]
-		thinking = max(0, look.Seconds()-q.heardAt)
+		thinking = q.thought(look.Seconds())
 	}
 	played := q.shape()
 	// the test's are counted at its end

@@ -10,6 +10,7 @@ package game
 // window with those of Vekeprøve (weeklyrules_test.go).
 
 import (
+	"fmt"
 	"maps"
 	"math"
 	"math/rand"
@@ -18,6 +19,7 @@ import (
 	"strings"
 	"testing"
 
+	"gehoer/internal/chips"
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/run"
@@ -231,6 +233,9 @@ func TestPickWeighted(t *testing.T) {
 // Vekeprøve.
 var rulesMade []string
 
+// praiseCounts is how often praisesQuick saw the balls shine.
+var praiseCounts []string
+
 // makeRules runs the checks of both that need a window.
 func makeRules() []string {
 	tr, done, fault := openTracer()
@@ -240,7 +245,8 @@ func makeRules() []string {
 	}
 	c := &checker{tr: tr, g: tr.g}
 	c.climbs()
-	c.climbsWhenLearnt()
+	c.fillsRow()
+	c.praisesQuick()
 	c.livesLost()
 	c.leftTooLong()
 	c.notTwiceInARow()
@@ -257,6 +263,9 @@ func TestRulesInGame(t *testing.T) {
 	}
 	for _, w := range rulesMade {
 		t.Error(w)
+	}
+	for _, n := range praiseCounts {
+		t.Log(n)
 	}
 }
 
@@ -275,7 +284,7 @@ func (c *checker) spel(name string, best, level int) {
 type climb struct {
 	name        string
 	best, level int
-	learnt      bool // the spacing has nothing to bring back
+	quick       bool // every answer is
 	rights      int  // that the level asks
 	quiet       bool // the next comes without a word
 	news        []int
@@ -288,7 +297,7 @@ func (c *checker) climbs() {
 	seventh := []int{drill.Maj7}
 	for _, r := range []climb{
 		{"new player", 1, 0, false, 6, false, third, 2},
-		{"new player, learnt", 1, 0, true, 3, false, third, 2},
+		{"new player, quick", 1, 0, true, 3, false, third, 2},
 		{"head start", 12, 0, false, 1, true, third, 12},
 		{"head start's last", 12, 7, false, 1, false, sixth, 12},
 		{"after the head start", 12, 8, true, 3, false, seventh, 12},
@@ -305,23 +314,21 @@ func (c *checker) climb(r climb, lives int) {
 	c.spel(r.name, r.best, r.level)
 	b := &c.g.q.blitz
 	b.Lives = lives
-	if r.learnt {
-		for _, s := range c.g.q.lesson.Choices {
-			b.Spacing.After(s, true, 1, 0)
-		}
+	c.g.q.heardAt = c.tr.now - 5
+	if r.quick {
+		c.g.q.heardAt = c.tr.now - 1
 	}
 	n := 0
-	for b.Level == r.level && n < 20 {
-		if b.Lives != lives || b.LevelRights != n {
-			c.wrongf("%d lives of %d, %d right of %d", b.Lives,
-				lives, b.LevelRights, n)
+	for !b.Pending && n < 20 {
+		if b.Lives != lives {
+			c.wrongf("%d lives of %d", b.Lives, lives)
 		}
 		c.g.blitzRight(c.tr.now)
 		n++
 	}
-	if n != r.rights || b.Level != r.level+1 {
-		c.wrongf("level %d after %d right, want %d", b.Level+1, n,
-			r.rights)
+	if n != r.rights || b.Level != r.level {
+		c.wrongf("level %d won after %d right, want %d", b.Level+1,
+			n, r.rights)
 	}
 	if want := min(lives+1, 3); b.Lives != want {
 		c.wrongf("%d lives after %d, want %d", b.Lives, lives, want)
@@ -329,7 +336,7 @@ func (c *checker) climb(r climb, lives int) {
 	if !slices.Equal(b.News, r.news) {
 		c.wrongf("brings %v, want %v", b.News, r.news)
 	}
-	if quiet := b.LevelAt == c.tr.now; quiet != r.quiet {
+	if quiet := c.g.Voice.Ahead() == 0; quiet != r.quiet {
 		c.wrongf("quiet %v, want %v", quiet, r.quiet)
 	}
 	if got := c.g.Progress.BestLevel; got != r.newBest {
@@ -348,32 +355,167 @@ func (c *checker) climb(r climb, lives int) {
 	}
 	// the next question has the new level's buttons
 	c.g.blitzNext()
-	if got := c.g.q.lesson.Choices; b.Pending || b.LevelRights != 0 ||
+	if got := c.g.q.lesson.Choices; b.Pending || b.Pips != 0 ||
+		b.Level != r.level+1 || b.LevelAt != c.tr.now ||
 		!slices.Equal(got, run.BlitzChoices(r.level+1)) {
-		c.wrongf("goes on with %v, %d right", got, b.LevelRights)
+		c.wrongf("goes on with %v, %d balls", got, b.Pips)
 	}
 }
 
-// climbsWhenLearnt: the answer that makes the level learnt is itself
-// counted, so the third right one may end the level; not if it was slow.
-func (c *checker) climbsWhenLearnt() {
-	for _, last := range []struct {
-		thought float64 // seconds
-		level   int
-	}{{1, 1}, {1.69, 1}, {1.7, 0}, {5, 0}} {
-		c.spel("learnt with the third answer", 1, 0)
-		for _, choice := range []int{0, 0, 1} { // the last one unasked
-			c.g.ask(choice)
-			c.g.q.unlockAt = 0
-			c.g.q.heardAt = c.tr.now - 1
-			if choice == 1 {
-				c.g.q.heardAt = c.tr.now - last.thought
+// fillsRow: the title and the row of balls as they are drawn, after each
+// answer and as the next question comes. They tell of the same level, and
+// the row stands full until the next begins.
+func (c *checker) fillsRow() {
+	const slow, wrong, late = 3.0, -1.0, -2.0
+	for _, r := range []struct {
+		name        string
+		best, level int
+		answers     []float64 // seconds thought, or wrong or late
+		pips        []int     // after each
+	}{
+		{"slow", 1, 0, []float64{slow, slow, slow, slow, slow, slow},
+			[]int{1, 2, 3, 4, 5, 6}},
+		{"quick", 1, 0, []float64{0.5, 1, 1.5}, []int{2, 4, 6}},
+		{"five and a quick one", 1, 0, []float64{1, 1, slow, 1},
+			[]int{2, 4, 5, 6}},
+		{"just quick and just not", 1, 0, []float64{1.69, 1.7},
+			[]int{2, 3}},
+		{"easy", 6, 1, []float64{slow}, []int{6}},
+		{"wrong midway", 1, 0, []float64{1, wrong, slow},
+			[]int{2, 2, 3}},
+		{"late midway", 1, 0, []float64{1, late, slow},
+			[]int{2, 2, 3}},
+	} {
+		c.spel(r.name, r.best, r.level)
+		g, level := c.g, r.level
+		c.shows(level, 0)
+		for i, thought := range r.answers {
+			lives := g.q.blitz.Lives
+			g.q.unlockAt = 0
+			switch thought {
+			case late:
+				g.timeOut(c.tr.now)
+			case wrong:
+				g.answer((g.q.Choice + 1) %
+					len(g.q.lesson.Choices))
+			default:
+				g.q.heardAt = c.tr.now - thought
+				g.answer(g.q.Choice)
 			}
-			c.g.answer(choice)
+			c.shows(level, r.pips[i])
+			lost := thought == wrong || thought == late
+			if lost && g.q.blitz.Lives != lives-1 {
+				c.wrongf("%d lives after %d", g.q.blitz.Lives,
+					lives)
+			}
+			pips := r.pips[i]
+			if pips == run.PipsPerLevel {
+				level, pips = level+1, 0
+			}
+			g.next()
+			c.shows(level, pips)
 		}
-		if got := c.g.q.blitz.Level; got != last.level {
-			c.wrongf("level %d after %v s", got+1, last.thought)
+	}
+}
+
+// praisesQuick plays many runs as three players, and counts how often the
+// balls shine for a quick answer: a beginner sees it now and then, a mixed
+// player a few times a run, one always quick once. While they shine, no
+// words stand on the screen but the name of what was heard.
+func (c *checker) praisesQuick() {
+	const runs, most = 20, 60
+	defer func(old func() float64) { luckDraw = old }(luckDraw)
+	luckDraw = rand.Float64 // words of luck too, as the player has them
+	defer func(old string) { c.tr.home = old }(c.tr.home)
+	c.tr.home = "" // nothing saved: thousands of answers
+	for _, p := range []struct {
+		name         string
+		quick, wrong float64 // shares of the answers
+		best         int
+		low, high    float64 // praises a run
+	}{
+		{"beginner", 0.12, 0.25, 1, 0.1, 1.5},
+		{"mixed", 0.45, 0.12, 6, 1, 3},
+		{"always quick", 1, 0, 12, 1, 1},
+	} {
+		answers, praised, none := 0, 0, 0
+		for i := range runs {
+			c.spel(p.name, p.best, 0)
+			rand.Seed(int64(i)) //nolint:staticcheck // as seed
+			seen, n := 0, 0
+			for n < most && c.g.q.blitz.Lives > 0 {
+				if c.playsOne(p.quick, p.wrong) {
+					seen++
+					c.shinesAlone()
+				}
+				c.g.Voice.Hush()
+				c.g.next()
+				c.tr.now += 5
+				n++
+			}
+			answers, praised = answers+n, praised+seen
+			if seen == 0 {
+				none++
+			}
 		}
+		mean := float64(praised) / runs
+		praiseCounts = append(praiseCounts, fmt.Sprintf(
+			"%s: praised %.2f times in a run of %.0f answers, "+
+				"never in %d of %d runs", p.name, mean,
+			float64(answers)/runs, none, runs))
+		if mean < p.low || mean > p.high {
+			c.wrongf("praised %.2f times a run, want %v to %v",
+				mean, p.low, p.high)
+		}
+	}
+}
+
+// playsOne answers a question as a player who is quick and wrong so often,
+// and reports whether the balls began to shine for it.
+func (c *checker) playsOne(quick, wrong float64) bool {
+	g := c.g
+	g.q.unlockAt = 0
+	g.q.heardAt = c.tr.now - 3
+	choice, draw := g.q.Choice, rand.Float64()
+	switch {
+	case draw < wrong:
+		choice = (choice + 1) % len(g.q.lesson.Choices)
+	case draw < wrong+quick:
+		g.q.heardAt = c.tr.now - 1
+	}
+	g.answer(choice)
+	return g.q.blitz.PraisedAt == c.tr.now
+}
+
+// shinesAlone runs the voice for as long as the balls shine, and checks
+// the words it flashes.
+func (c *checker) shinesAlone() {
+	g := c.g
+	if g.q.blitz.Pending || g.q.blitz.Pips < 2 {
+		c.wrongf("shines with %+v", g.q.blitz)
+	}
+	name := g.Tr(g.q.shapeOf(g.q.Choice).Name)
+	g.stage.Clear()
+	for end := c.tr.now + chips.ShineLasts; c.tr.now < end; {
+		g.updateVoice(c.tr.now)
+		c.tr.now += 0.02
+	}
+	for _, p := range g.stage.Popups {
+		words := strings.Trim(strings.ReplaceAll(p.Text, "\n", " "),
+			".")
+		if !strings.EqualFold(words, name) {
+			c.wrongf("shines beside %q", p.Text)
+		}
+	}
+}
+
+// shows checks the title and the balls a frame would draw now.
+func (c *checker) shows(level, pips int) {
+	c.g.settleHead()
+	title := fmt.Sprintf("Nivå %d", level+1)
+	if got := c.g.chips().Pips; c.g.headTitle != title || got != pips {
+		c.wrongf("%q with %d balls, want %q with %d", c.g.headTitle,
+			got, title, pips)
 	}
 }
 
@@ -382,14 +524,14 @@ func (c *checker) climbsWhenLearnt() {
 func (c *checker) livesLost() {
 	c.spel("lives", 1, 0)
 	g := c.g
-	g.q.blitz.LevelRights = 2
+	g.q.blitz.Pips = 2
 	for left := 2; left >= 0; left-- {
 		g.q.unlockAt = 0
 		g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
 		if g.q.blitz.Lives != left || g.q.blitz.LostAt != c.tr.now {
 			c.wrongf("%d left, want %d", g.q.blitz.Lives, left)
 		}
-		if g.q.blitz.Level != 0 || g.q.blitz.LevelRights != 2 {
+		if g.q.blitz.Level != 0 || g.q.blitz.Pips != 2 {
 			c.wrongf("a wrong answer changes the level: %+v",
 				g.q.blitz)
 		}
@@ -401,7 +543,7 @@ func (c *checker) livesLost() {
 	}
 	g.startBlitz()
 	b := g.q.blitz
-	if b.Lives != 3 || b.Level != 0 || b.LevelRights != 0 || b.Over ||
+	if b.Lives != 3 || b.Level != 0 || b.Pips != 0 || b.Over ||
 		b.Difficulty != 0 || b.Quick != nil || b.Recent != nil ||
 		b.Mixed != nil || b.Spacing.Held(g.q.lesson.Choices[0], 0) ||
 		g.total != 0 || len(g.results) != 0 {

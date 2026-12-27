@@ -28,7 +28,8 @@ func (g *Game) chips() chips.View {
 		Stars:  g.Progress.Stars,
 		Landed: j.starLandAt,
 
-		Rights: g.q.blitz.LevelRights,
+		Pips:   g.q.blitz.Pips,
+		Shone:  g.q.blitz.PraisedAt,
 		Lives:  g.q.blitz.Lives,
 		Lost:   g.q.blitz.LostAt,
 		Gained: j.gainAt,

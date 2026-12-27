@@ -15,14 +15,15 @@ import (
 // phone and on the Mac alike, in their own sizes.
 
 // PipsWidth is how wide the level's balls are, half a ball between them.
-func PipsWidth(r float32) float32 { return run.RightPerLevel*3*r - r }
+func PipsWidth(r float32) float32 { return run.PipsPerLevel*3*r - r }
 
-// DrawPips draws the right answers of this level as balls from (x, cy).
+// DrawPips draws the balls of this level from (x, cy).
 func (v View) DrawPips(x, cy, r float32) {
-	for i := range run.RightPerLevel {
+	for i := range run.PipsPerLevel {
 		material.DrawSugarBall(x+r+float32(i)*(2*r+r), cy, r,
-			look.Right, i < v.Rights)
+			look.Right, i < v.Pips)
 	}
+	v.drawShine(x, cy, r, look.Seconds()-v.Shone)
 }
 
 // heartsWidth is how wide the lives are.

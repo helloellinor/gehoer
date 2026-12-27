@@ -32,28 +32,17 @@ func TestSpacingARTS(t *testing.T) {
 	}
 }
 
-// TestSpacingLearnt: a level is learnt when every interval was asked,
-// the last answer right and quicker than r; one unasked, one wrong or
-// one slow keeps it.
-func TestSpacingLearnt(t *testing.T) {
-	var s Spacing
-	s.After(4, true, 1.0, 1)
-	if s.Learnt([]int{4, 7}) {
-		t.Fatal("7 was never asked")
-	}
-	s.After(7, true, 1.2, 2)
-	if s.last[7].priority(2) >= 0 {
-		t.Fatal("just answered: inside the delay, below 0")
-	}
-	if !s.Learnt([]int{4, 7}) {
-		t.Fatal("both right and quick: learnt")
-	}
-	s.After(7, true, 5.0, 3)
-	if s.Learnt([]int{4, 7}) {
-		t.Fatal("7 slow, just answered: not learnt")
-	}
-	s.After(7, false, 0, 7)
-	if s.Learnt([]int{4, 7}) {
-		t.Fatal("7 wrong: not learnt")
+// TestQuick: an answer is quick up to r, the same r that keeps an interval
+// from coming back.
+func TestQuick(t *testing.T) {
+	for thought, want := range map[float64]bool{
+		0: true, 1.69: true, 1.7: false, 5: false} {
+		if Quick(thought) != want {
+			t.Errorf("%v s: quick %v", thought, !want)
+		}
+		back := spaced{thought: thought}.priority(20) > 0
+		if want && back {
+			t.Errorf("%v s: quick, and comes back", thought)
+		}
 	}
 }

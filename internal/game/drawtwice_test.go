@@ -94,13 +94,18 @@ var scenes = []scene{
 		PreviewGame(g)
 		PreviewGameRight(g)
 	}, 3},
+	{"the game, a quick answer praised", func(g *Game) {
+		PreviewGame(g)
+		g.q.blitz.Pips = 2
+		g.q.blitz.PraisedAt = look.Seconds()
+	}, 1},
 	{"the game, wrong", func(g *Game) {
 		PreviewCombo(g, 3) // a combo to break
 		PreviewGameWrong(g)
 	}, 2},
 	{"the game, a new level", func(g *Game) {
 		PreviewGame(g)
-		g.q.blitz.LevelRights = run.RightPerLevel - 1
+		g.q.blitz.Pips = run.PipsPerLevel - 1
 		PreviewGameRight(g)
 	}, 4},
 	{"the game, the best combo",
