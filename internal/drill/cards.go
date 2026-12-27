@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"gehoer/internal/files"
+	"hash/crc32"
 	"iter"
 	"log"
 	"math"
@@ -154,6 +155,7 @@ type CardStore struct {
 
 	scheduler *fsrs.FSRS
 	cardsPath string
+	seen      uint32 // the checksum of what it last held (twogames.go)
 	// LogPath is the answer log; not saved in the cards' file
 	LogPath   string `json:"-"`
 	bonusPath string
@@ -182,10 +184,13 @@ func LoadCards() *CardStore {
 	if err != nil {
 		return c
 	}
-	c.cardsPath = filepath.Join(dir, "gehoer", "kort.json")
+	own := filepath.Join(dir, "gehoer", "kort.json")
 	c.LogPath = filepath.Join(dir, "gehoer", "svar.jsonl")
 	c.bonusPath = filepath.Join(dir, "gehoer", "bonus.jsonl")
-	if data, err := files.ReadSaved(c.cardsPath); err == nil {
+	data, saveTo, err := readOwn(own)
+	c.cardsPath = saveTo
+	if err == nil {
+		c.seen = crc32.ChecksumIEEE(data)
 		if err := json.Unmarshal(data, c); err != nil {
 			log.Printf("drill: %s does not parse: %v",
 				c.cardsPath, err)
@@ -194,6 +199,9 @@ func LoadCards() *CardStore {
 		if c.Cards == nil {
 			c.Cards = map[string]fsrs.Card{}
 		}
+	}
+	if c.cardsPath == own {
+		joinApart(own, c.join, c.writeNow)
 	}
 	return c
 }
@@ -215,13 +223,7 @@ func (c *CardStore) Save() {
 	if c.cardsPath == "" {
 		return
 	}
-	data, err := json.MarshalIndent(c, "", "  ")
-	if err == nil {
-		err = files.WriteSaved(c.cardsPath, data)
-	}
-	if err != nil {
-		log.Printf("drill: saving %s: %v", c.cardsPath, err)
-	}
+	_ = c.writeNow() // told in the log
 }
 
 // Introduce adds a card, due at once, the first time a shape is met in a
