@@ -21,7 +21,38 @@ permissions:
 
 jobs:
 
+  # A merge into main whose files a pull request has just been tested
+  # with is not tested again (scripts/already-tested.sh). When this job
+  # fails, or anything is in doubt, all the others run.
+  same:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # what the checks on the pull request came to
+    outputs:
+      tested: ${{ steps.ask.outputs.tested }}
+    steps:
+    # the whole history, but of the files only the scripts
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        filter: blob:none
+        sparse-checkout: scripts
+
+    - name: Has CI passed on these files?
+      id: ask
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if scripts/already-tested.sh "$GITHUB_SHA"; then
+          echo "tested=yes" >> "$GITHUB_OUTPUT"
+        fi
+
   wasm:
+    needs: same
+    if: ${{ !cancelled() && needs.same.outputs.tested != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -40,6 +71,9 @@ jobs:
         . scripts/toolchain.sh
         echo "tinygo=$TINYGO_VERSION" >> "$GITHUB_OUTPUT"
         echo "tinygo-sha256=$TINYGO_LINUX_SHA256" >> "$GITHUB_OUTPUT"
+        echo "emscripten=$EMSCRIPTEN_VERSION" >> "$GITHUB_OUTPUT"
+        # the runner's Linux, whose libraries Homebrew's programs use
+        echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
 
     # TinyGo's release, checked by its sum before it is unpacked
     - name: Install TinyGo
@@ -59,15 +93,35 @@ jobs:
     # with, which emsdk's leaves out. Homebrew gives its newest only:
     # when that is past the pin, build-wasm.sh stops and says so, and
     # the pin is moved on purpose (scripts/toolchain.sh).
+    #
+    # It and the 63 packages it needs take two minutes to install, so
+    # all that Homebrew laid down is kept, by the pinned version. What
+    # is kept is from a run that passed, so it was of that version, and
+    # build-wasm.sh checks it again here. Move the pin, and it is
+    # installed anew.
+    - name: Cache Emscripten
+      id: kept
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: |
+          /home/linuxbrew/.linuxbrew/*
+          !/home/linuxbrew/.linuxbrew/Homebrew
+        key: "emscripten-${{ steps.pin.outputs.image }}-${{
+          steps.pin.outputs.emscripten }}"
+
     - name: Install Emscripten
-      id: emscripten
+      if: steps.kept.outputs.cache-hit != 'true'
       env:
         HOMEBREW_NO_ANALYTICS: 1
         HOMEBREW_NO_INSTALL_CLEANUP: 1
+      run: /home/linuxbrew/.linuxbrew/bin/brew install emscripten
+
+    - name: Find Emscripten
+      id: emscripten
       run: |
-        eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-        brew install emscripten
-        echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
+        BIN=/home/linuxbrew/.linuxbrew/bin
+        PATH="$BIN:$PATH"
+        echo "$BIN" >> "$GITHUB_PATH"
         echo "EM_CACHE_DIR=$(em-config CACHE)" >> "$GITHUB_ENV"
         echo "version=$(emcc -dumpversion)" >> "$GITHUB_OUTPUT"
 

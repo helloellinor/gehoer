@@ -9,9 +9,43 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 jobs:
 
+  # A merge into main whose files a pull request has just been tested
+  # with is not tested again (scripts/already-tested.sh). When this job
+  # fails, or anything is in doubt, all the others run.
+  same:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # what the checks on the pull request came to
+    outputs:
+      tested: ${{ steps.ask.outputs.tested }}
+    steps:
+    # the whole history, but of the files only the scripts
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        filter: blob:none
+        sparse-checkout: scripts
+
+    - name: Has CI passed on these files?
+      id: ask
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if scripts/already-tested.sh "$GITHUB_SHA"; then
+          echo "tested=yes" >> "$GITHUB_OUTPUT"
+        fi
+
   build:
+    needs: same
+    if: ${{ !cancelled() && needs.same.outputs.tested != 'yes' }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -64,13 +98,29 @@ jobs:
     - name: Test, the phone's layout
       run: go test -tags touch ./...
 
+    # There is no sound card either. raylib's sound library, miniaudio, has
+    # a silent device of its own that takes the sound at the speed it
+    # would be heard, but uses it only when it finds no other. It would
+    # find ALSA, and stop there without a card. So ALSA is hidden from the
+    # window tests: files that are no library stand first where it is
+    # looked for (LD_LIBRARY_PATH).
+    #
+    # Do not give ALSA its "null" device in place of this. It takes all it
+    # is given at once, so the sound's thread mixes without a pause and
+    # holds the lock the game needs for every tone: the table of questions
+    # then took a minute on most runners, against two seconds.
+    - name: A silent sound device that keeps time
+      run: |
+        mkdir "$RUNNER_TEMP/no-alsa"
+        for f in libasound.so libasound.so.2; do
+          echo "Not a library" > "$RUNNER_TEMP/no-alsa/$f"
+        done
+
     # The tests in internal/game, internal/kit and internal/material
     # that need a window, the golden trace among them, in both layouts,
     # one package at a time. The runner has no screen: Xvfb is one
     # that is only kept in memory, and Mesa draws on it without a
-    # graphics card. There is no sound card either, and raylib gives up
-    # without one, so ALSA is told that its device is "null", which
-    # throws away what it is given.
+    # graphics card. The sound goes to the silent device made above.
     #
     # The tests open and close many windows, one at a time. Xvfb starts
     # over each time its last window closes, unless told not to
@@ -86,8 +136,7 @@ jobs:
         CI: ""
         LIBGL_ALWAYS_SOFTWARE: 1
       run: |
-        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
-        echo 'pcm.!default { type null }' > "$ALSA_CONFIG_PATH"
+        export LD_LIBRARY_PATH="$RUNNER_TEMP/no-alsa"
         for tags in "" touch; do
           xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
             go test -count=1 -p 1 -v -tags "$tags" \
@@ -95,6 +144,11 @@ jobs:
             tee "$RUNNER_TEMP/window"
           if grep -e '--- SKIP' "$RUNNER_TEMP/window"; then
             echo "::error::A test was skipped where none may be"
+            exit 1
+          fi
+          if ! grep "Backend: .*miniaudio" "$RUNNER_TEMP/window" ||
+            grep "Backend: .*miniaudio | [^N]" "$RUNNER_TEMP/window"; then
+            echo "::error::The sound is not on the silent device (Null)"
             exit 1
           fi
           grep -q -e '--- PASS: TestTrace ' "$RUNNER_TEMP/window"
@@ -114,7 +168,7 @@ jobs:
         AUDIO_WINDOW: 1
         LIBGL_ALWAYS_SOFTWARE: 1
       run: |
-        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        export LD_LIBRARY_PATH="$RUNNER_TEMP/no-alsa"
         xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
           go test -count=1 -v -tags audiodebug,touch \
             -run TestHundredCorrections ./internal/game |
@@ -132,6 +186,8 @@ jobs:
   # signing, nothing kept. Twice: as players get it, and the audio debug
   # build.
   android:
+    needs: same
+    if: ${{ !cancelled() && needs.same.outputs.tested != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -211,7 +267,9 @@ jobs:
   # The version is named, so a new macOS does not come unseen. GitHub
   # drops each after some years; then name a newer one here.
   mac:
-    if: ${{ !github.event.repository.private }}
+    needs: same
+    if: ${{ !github.event.repository.private && !cancelled() &&
+      needs.same.outputs.tested != 'yes' }}
     runs-on: macos-26
     timeout-minutes: 15
     steps:
@@ -232,6 +290,8 @@ jobs:
 
   # static checks (.golangci.yml), once for each build CI vets above
   lint:
+    needs: same
+    if: ${{ !cancelled() && needs.same.outputs.tested != 'yes' }}
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
