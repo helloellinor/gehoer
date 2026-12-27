@@ -63,6 +63,8 @@ func (p *player) copy() *player {
 	c.progress.Best = maps.Clone(p.progress.Best)
 	c.progress.Scores = maps.Clone(p.progress.Scores)
 	c.progress.Medals = maps.Clone(p.progress.Medals)
+	c.progress.ScaleSteps = maps.Clone(p.progress.ScaleSteps)
+	c.progress.ScaleStepsAt = maps.Clone(p.progress.ScaleStepsAt)
 	c.progress.WeeklyTests = slices.Clone(p.progress.WeeklyTests)
 	c.cards = maps.Clone(p.cards)
 	c.answers, c.bonus = slices.Clone(p.answers), slices.Clone(p.bonus)
@@ -120,6 +122,7 @@ func (p *player) play(at time.Time, repair bool) {
 	g.Record(key, 0, p.r.IntN(101))
 	g.RecordScore(key, p.r.IntN(2000))
 	g.Medals[key] = max(g.Medals[key], p.r.IntN(4))
+	g.GradeStep(drill.ScaleStep{Lower: p.r.IntN(3)}, p.r.IntN(3) > 0)
 	g.BestLevel = max(g.BestLevel, p.r.IntN(9))
 	if p.r.IntN(5) == 0 {
 		g.RecordWeeklyTest([]drill.WeeklyTestAnswer{

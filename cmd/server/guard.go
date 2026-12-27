@@ -12,7 +12,8 @@ package main
 //	                                    stands, the other lies beside
 //
 // The best level, the medals and the records are then raised to the
-// highest of the two. XP and stars are not: the logs count them, and
+// highest of the two, and each step of a scale is the one practised last
+// (drill.Progress.JoinScaleSteps). XP and stars are not: the logs count them, and
 // raising them would have the merge (merge.go) count them twice.
 //
 // The copies beside lie in apart/<account>/, each a document as it was
@@ -29,6 +30,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"gehoer/internal/drill"
 )
 
 // The most copies beside one account's progress, and the most they may
@@ -113,6 +116,7 @@ func (f *progressFile) hasAll(b *progressFile) bool {
 		ours.ScoreScale < theirs.ScoreScale ||
 		!asHigh(ours.Best, theirs.Best) ||
 		!asHigh(ours.Medals, theirs.Medals) ||
+		!ours.HasScaleSteps(theirs) ||
 		ours.ScoreScale == theirs.ScoreScale &&
 			!asHigh(ours.Scores, theirs.Scores) {
 		return false
@@ -238,11 +242,12 @@ func (f *progressFile) asHigh(b *progressFile) bool {
 			return false
 		}
 	}
-	return f.progress.BestLevel >= b.progress.BestLevel
+	return f.progress.BestLevel >= b.progress.BestLevel &&
+		f.progress.HasScaleSteps(&b.progress)
 }
 
-// raisedTo is framgang.json with each record the higher of the two, and
-// everything else as it was.
+// raisedTo is framgang.json with each record the higher of the two, each
+// step of a scale the one practised last, and everything else as it was.
 func (f *progressFile) raisedTo(b *progressFile) (string, error) {
 	out := progressFile{fields: maps.Clone(f.fields)}
 	set := func(name string, v any) error {
@@ -265,6 +270,18 @@ func (f *progressFile) raisedTo(b *progressFile) (string, error) {
 	if err := set("bestLevel", max(f.progress.BestLevel,
 		b.progress.BestLevel)); err != nil {
 		return "", err
+	}
+	if !f.progress.HasScaleSteps(&b.progress) {
+		var steps drill.Progress
+		steps.JoinScaleSteps(&f.progress)
+		steps.JoinScaleSteps(&b.progress)
+		err := set("scaleSteps", steps.ScaleSteps)
+		if err == nil && steps.ScaleStepsAt != nil {
+			err = set("scaleStepsAt", steps.ScaleStepsAt)
+		}
+		if err != nil {
+			return "", err
+		}
 	}
 	return out.write()
 }
