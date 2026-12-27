@@ -62,6 +62,11 @@ type Progress struct {
 	RhythmBpm map[string]float64 `json:"rhythmBpm,omitempty"`
 	// every Vekeprøve taken, oldest first
 	WeeklyTests []WeeklyTest `json:"weeklyTests,omitempty"`
+	// how sure the player is of each step of a scale, by ScaleStep.Key
+	ScaleSteps map[string]int `json:"scaleSteps,omitempty"`
+	// when each of them was last practised, in milliseconds since 1970;
+	// a step from before 2026-12-27 has none till it is practised again
+	ScaleStepsAt map[string]int64 `json:"scaleStepsAt,omitempty"`
 
 	path    string // the file; "" when there is nowhere to save
 	seen    uint32 // the checksum of what it last held (twogames.go)
