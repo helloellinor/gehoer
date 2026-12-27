@@ -64,7 +64,10 @@ func shown(l *localization.Language, text, way string) string {
 }
 
 // bare is a line without the mark it ends with.
-func bare(line string) string { return strings.TrimRight(line, ".,!?") }
+// French has a narrow space before it.
+func bare(line string) string {
+	return strings.TrimRight(line, ".,!?"+string(localization.ThinSpace))
+}
 
 // cheers are what the voice says for a short word on the screen: the
 // screen stays short, the voice eggs you on, low and teasing.
@@ -123,7 +126,7 @@ var cheers = map[string][]string{
 }
 
 // Rhymes are said before an interval's name, rhyming with it: «Fint,
-// rein kvint.» Only in nynorsk and bokmål.
+// rein kvint.» Only in nynorsk and bokmål (Language.Norwegian).
 var Rhymes = map[string]string{
 	"rein kvart":  "Du er smart",
 	"tritonus":    "Bonus",

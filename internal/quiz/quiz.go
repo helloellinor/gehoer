@@ -60,6 +60,9 @@ type Kind interface {
 type Host interface {
 	// Name is a tone's name in the language shown: fiss, or f#.
 	Name(t gamut.Tone) string
+	// MinorName is the name on the circle of the minor key whose tonic
+	// has that name: fiss, or Fa# m.
+	MinorName(tonic string) string
 	// Roots are the roots a shape may be drawn on now, n white keys from
 	// first, for a kind that has span of them when nothing hinders.
 	Roots(sh drill.Shape, span int) (first, n int)

@@ -4,9 +4,9 @@ Ear training and note reading: intervals, chords, scales, the circle of
 fifths and rhythm, as a game. One program written in Go with raylib,
 built for macOS, Android and the browser.
 
-The texts the player sees are Norwegian (nynorsk, with bokmål and
-English translations). The code, its comments and these documents are
-in English.
+The texts the player sees are Norwegian (nynorsk, with bokmål, English
+and French translations). The code, its comments and these documents
+are in English.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is a map of the code, for
 one who has never seen it. [CONTRIBUTING.md](CONTRIBUTING.md) is what

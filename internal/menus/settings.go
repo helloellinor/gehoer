@@ -43,7 +43,8 @@ const (
 	SettingKeyNames        // the names on the keys (keyboard only)
 )
 
-// toggleLang goes on to the next language: nynorsk, bokmål, English.
+// toggleLang goes on to the next language: nynorsk, bokmål, English,
+// French.
 func (p *Settings) toggleLang() {
 	all := localization.Languages
 	for i, l := range all {
@@ -57,6 +58,25 @@ func (p *Settings) toggleLang() {
 	p.Progress.Save()
 }
 
+// settingNames are what the rows are called, by their constant.
+var settingNames = [...]string{"Språk", "Stemme", "Risting", "Påminning",
+	"Høyr skilnaden", "Tangentnamn"}
+
+// settings are the settings that have a row, in order: the voice only in a
+// language that has one, and the names on the keys, to type, only with a
+// keyboard.
+func (p *Settings) settings() []int {
+	var all []int
+	for i := range settingNames {
+		if i == SettingVoice && !p.Tongue.Spoken() ||
+			i == SettingKeyNames && look.Touch {
+			continue
+		}
+		all = append(all, i)
+	}
+	return all
+}
+
 // rows are the rows of the settings page, where the list stands.
 func (p *Settings) rows() []control.Button {
 	return p.rowsAt(p.List.Off())
@@ -66,14 +86,8 @@ func (p *Settings) rows() []control.Button {
 // scroll, as the lessons do: scroll.go).
 func (p *Settings) rowsAt(off float32) []control.Button {
 	var rows []control.Button
-	labels := []string{"Språk", "Stemme", "Risting", "Påminning",
-		"Høyr skilnaden"}
-	if !look.Touch {
-		// the names on the keys, to type: only with a keyboard
-		labels = append(labels, "Tangentnamn")
-	}
 	area := p.PageRoom()
-	for i, label := range labels {
+	for i, setting := range p.settings() {
 		r := rl.NewRectangle(area.X, area.Y-off+float32(i)*MacRowStep,
 			area.Width, MacRowH)
 		if look.Touch {
@@ -82,8 +96,8 @@ func (p *Settings) rowsAt(off float32) []control.Button {
 			y := area.Y - off + float32(i)*(RowH+look.Pad)
 			r = rl.NewRectangle(area.X, y, area.Width, RowH)
 		}
-		rows = append(rows, control.Button{Rect: r, Label: label,
-			Corners: RowCorners(r)})
+		rows = append(rows, control.Button{Rect: r,
+			Label: settingNames[setting], Corners: RowCorners(r)})
 	}
 	return rows
 }
@@ -121,8 +135,9 @@ func (p *Settings) on(i int) bool {
 func (p *Settings) Draw() {
 	defer p.DrawPageHeader("Innstillingar")
 	defer coverAboveList(p.State)
-	rows := p.rows()
-	for i, b := range rows {
+	rows, settings := p.rows(), p.settings()
+	for n, b := range rows {
+		i := settings[n]
 		over := control.Hovered(b) && !p.List.Scrolling()
 		fill := look.ButtonFill
 		if over {
@@ -177,8 +192,9 @@ func (p *Settings) Draw() {
 // reports which row was chosen, -1 for none, so the game can do its
 // part: the buzz felt, the reminder set anew.
 func (p *Settings) Update() (chosen int) {
-	chosen = -1
-	for i, b := range p.rows() {
+	settings := p.settings()
+	for n, b := range p.rows() {
+		i := settings[n]
 		if !p.List.Chosen(b) {
 			continue
 		}
@@ -200,9 +216,9 @@ func (p *Settings) Update() (chosen int) {
 			p.Progress.KeyNamesOff = !p.Progress.KeyNamesOff
 		}
 		p.Progress.Save()
-		chosen = i
+		return i // the rows may be others now
 	}
-	return chosen
+	return -1
 }
 
 // Scroll keeps the list of rows where the finger or the wheel has

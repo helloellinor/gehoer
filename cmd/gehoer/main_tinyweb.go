@@ -35,6 +35,7 @@ func prepare() (p game.Platform) {
 	p.DarkMode = func() bool { return C.gehoer_dark() != 0 }
 	p.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
 	p.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
+	p.SystemFrench = func() bool { return C.gehoer_lang() == 3 }
 	p.UTCOffset = func(t time.Time) int {
 		return int(C.gehoer_utc_offset(C.double(t.UnixMilli())))
 	}

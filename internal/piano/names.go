@@ -130,7 +130,8 @@ func (n *Names) stack(name string) []rl.RenderTexture2D {
 	}
 	var s []rl.RenderTexture2D
 	for _, r := range strings.ToUpper(name) {
-		s = append(s, n.label(n.tongue.Tr(string(r)), -1))
+		// as it is: a letter alone could be a tone's name (French «d»)
+		s = append(s, n.label(string(r), -1))
 	}
 	n.stacks[name] = s
 	return s
@@ -142,8 +143,9 @@ func typedOf(name, typed string) int {
 	if typed == "" {
 		return 0
 	}
-	t := []rune(strings.ToLower(typed))
-	n := []rune(strings.ToLower(name))
+	// «re» is typed for «ré» where the keyboard has no é
+	t := []rune(localization.Plain(strings.ToLower(typed)))
+	n := []rune(localization.Plain(strings.ToLower(name)))
 	if len(t) > len(n) || string(n[:len(t)]) != string(t) {
 		return 0
 	}

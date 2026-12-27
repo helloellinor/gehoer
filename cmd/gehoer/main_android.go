@@ -221,7 +221,7 @@ static int isDark(void) {
 	return callBool(&m, "isDark");
 }
 
-// language is the phone's: 0 nynorsk, 1 bokmål, 2 English
+// language is the phone's: 0 nynorsk, 1 bokmål, 2 English, 3 French
 // (GehoerActivity.language).
 static int language(void) {
 	static jmethodID m;
@@ -521,13 +521,15 @@ func keepCrashes(home string) {
 }
 
 // askPhone sets the hooks that ask the phone, or tell it something.
-// english is whether the game may start in English (mayBeEnglish).
+// english is whether the game may start in English, and so in French
+// (mayBeEnglish).
 func askPhone(p *game.Platform, english bool) {
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.isDark() != 0 }
 	p.SystemBokmal = func() bool { return C.language() == 1 }
 	p.SystemEnglish = func() bool { return english && C.language() == 2 }
+	p.SystemFrench = func() bool { return english && C.language() == 3 }
 	p.UTCOffset = utcOffset
 	// windowSize is in the phone's pixels
 	p.DrawScale = func() float32 { return 1 }

@@ -7,7 +7,7 @@ import "testing"
 func TestCatalog(t *testing.T) {
 	const all = "All akkordane"
 	nn, nb, en := readCatalog([]wholeText{
-		{all, all, "Alle akkordene", "Every chord"},
+		{all, all, "Alle akkordene", "Every chord", "Tous"},
 		{key: "to  \n", en: "two  \n"},
 		{key: "Kjapp deg!", nn: "Skund deg!"},
 	})
