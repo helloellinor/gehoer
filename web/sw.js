@@ -28,6 +28,7 @@ let running;
 const gameRuns = new Promise((ok) => { running = ok; });
 self.addEventListener("message", (e) => {
   if (e.data?.gehoerRuns === VERSION) running();
+  e.ports[0]?.postMessage(true); // not an old one (index.html, oldWorkerDone)
 });
 
 // the whole build is kept before this worker takes over, so it opens

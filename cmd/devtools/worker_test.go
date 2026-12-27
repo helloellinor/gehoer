@@ -39,7 +39,11 @@ const standIn = `if (typeof window === "undefined") {
 // oldPage is what the page did before Sak 396: the worker came at once.
 const oldPage = `<!doctype html>
 <meta name="gehoer-versjon" content="old"><p>old</p>
-<script>navigator.serviceWorker.register("./sw.js")</script>`
+<script>navigator.serviceWorker.register("./sw.js");
+navigator.serviceWorker.register("../sw-topp.js", { scope: "../" })</script>`
+
+// topPage is the page above, the link people share.
+const topPage = `<!doctype html><script>location.replace("spel/")</script>`
 
 // site serves a build, and can be changed for another or cut off.
 type site struct {
@@ -125,6 +129,9 @@ func read(t *testing.T, path string) string {
 func worker(source, build string, files map[string]string) string {
 	var names []string
 	for name := range files {
+		if name[0] == '/' { // outside the game's own folder
+			continue
+		}
 		switch filepath.Ext(name) {
 		case ".html":
 			if name == "index.html" {
@@ -139,6 +146,10 @@ func worker(source, build string, files map[string]string) string {
 	return strings.NewReplacer("__VERSION__", build,
 		"__FILES__", "["+strings.Join(names, ",")+"]").Replace(source)
 }
+
+// topWorker tells whether the top page's worker is there.
+const topWorker = `navigator.serviceWorker.getRegistration("/")
+	.then((r) => r?.active?.state === "activated")`
 
 // buildOf is a build of the page as it is now.
 func buildOf(t *testing.T, build string) map[string]string {
@@ -168,6 +179,8 @@ func buildOf(t *testing.T, build string) map[string]string {
 		"Ubuntu-M.ttf":   read(t, "assets/fonts/hus/Ubuntu-M.ttf"),
 		"index.data":     build,
 		heldFile:         build,
+		"/":              topPage,
+		"/sw-topp.js":    read(t, "web/sw-topp.js"),
 	}
 	for _, dir := range []string{"mus/", "finger/"} {
 		files[dir+"index.wasm"] = build
@@ -181,9 +194,10 @@ func buildOf(t *testing.T, build string) map[string]string {
 func oldBuild(t *testing.T) map[string]string {
 	t.Helper()
 	files := map[string]string{"index.html": oldPage, heldFile: "old",
-		"manifest.json": "{}"}
+		"manifest.json": "{}", "/": topPage,
+		"/sw-topp.js": read(t, "cmd/devtools/testdata/old-sw-topp.js")}
 	files["sw.js"] = worker(read(t,
-		"cmd/devtools/testdata/sw-before-396.js"), "old", files)
+		"cmd/devtools/testdata/old-sw.js"), "old", files)
 	return files
 }
 
@@ -226,12 +240,24 @@ func (v visitor) until(what, expression string) {
 	v.t.Fatalf("%s: not in 40 s. The workers and stores: %v", what, state)
 }
 
-// play presses «Spel» and wants the game up, every part of one build.
-func (v visitor) play(build string) {
+// press presses «Spel».
+func (v visitor) press() {
 	v.t.Helper()
 	v.until("the way in", `!!document.getElementById("play")`)
 	var none any
 	v.ask(v.t, `document.getElementById("play").click() ?? 0`, &none)
+}
+
+// play presses «Spel» and wants the game up, every part of one build.
+func (v visitor) play(build string) {
+	v.t.Helper()
+	v.press()
+	v.up(build)
+}
+
+// up waits for the game, and wants every part of it of one build.
+func (v visitor) up(build string) {
+	v.t.Helper()
 	v.until("the game", `document.getElementById("loading")
 		.classList.contains("gone")`)
 	var parts []string
@@ -249,7 +275,8 @@ const workerState = `(async () => {
 	const stores = {};
 	for (const k of await caches.keys())
 		stores[k] = (await (await caches.open(k)).keys()).length;
-	return { workers: all.map((r) => [r.installing, r.waiting, r.active]
+	return { page: navigator.serviceWorker.controller?.state ?? "free",
+		workers: all.map((r) => [r.installing, r.waiting, r.active]
 		.map((w) => w?.state ?? "-")), stores };
 })()`
 
@@ -266,7 +293,8 @@ func (v visitor) kept(build string) {
 	v.t.Helper()
 	v.until("build "+build+" kept", `(async () => {
 		const r = await navigator.serviceWorker.getRegistration();
-		const stores = await caches.keys();
+		const stores = (await caches.keys())
+			.filter((k) => k !== "gehoer-topp");
 		return r?.active?.state === "activated" && !r.installing &&
 			stores.join() === "gehoer-`+build+`";
 	})()`)
@@ -326,11 +354,19 @@ func TestUpdateFromAHalfFilledStore(t *testing.T) {
 	v.enter()
 	v.until("the old worker at work", `navigator.serviceWorker
 		.getRegistration().then((r) => !!r?.installing)`)
+	v.until("the top page's worker", topWorker)
 	files := buildOf(t, "two")
 	v.s.set(func() { v.s.files = files })
 	v.enter()
-	v.play("two")
+	v.press()
+	time.Sleep(2 * time.Second)
+	var parts []string
+	v.ask(t, `globalThis.parts ?? []`, &parts)
+	if len(parts) > 0 {
+		t.Error("the game started while the old worker could claim it")
+	}
 	close(held)
+	v.up("two")
 	v.kept("two")
 }
 
@@ -339,6 +375,7 @@ func TestOffline(t *testing.T) {
 	v.enter()
 	v.play("one")
 	v.kept("one")
+	v.until("the top page's worker", topWorker)
 	v.open(v.s.URL + "/spel/teacher.html")
 	v.s.set(func() { v.s.cut = true })
 	v.enter()

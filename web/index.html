@@ -878,11 +878,22 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   })();
 </script>
 <script>
-  // an older worker not done yet would take the page over, and hang the game
-  navigator.serviceWorker?.getRegistration().then((r) => {
-    if (r && !navigator.serviceWorker.controller &&
-      r.active?.state !== "activated") return r.unregister();
-  }).catch(() => {});
+  // A worker from before Sak 396 claims the page when it is done, and that
+  // hangs a game that runs: the game waits for one that is still at work.
+  async function oldWorkerDone() {
+    const workers = navigator.serviceWorker;
+    const kept = !workers?.controller && await workers?.getRegistration();
+    const last = kept && (kept.installing ?? kept.waiting ?? kept.active);
+    if (!last || last.state === "activated") return;
+    await new Promise((done) => {
+      const line = new MessageChannel();
+      line.port1.onmessage = done; // a newer one answers, and never claims
+      last.postMessage({ gehoerNewer: true }, [line.port2]);
+      last.addEventListener("statechange", () => {
+        if (["activated", "redundant"].includes(last.state)) done();
+      });
+    });
+  }
 
   // keepGame has sw.js keep the game on the device, once it runs (Sak 396)
   async function keepGame() {
@@ -943,6 +954,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       await Promise.race([ready.then(() => globalThis.gehoerLes?.()),
         new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
     }
+    await oldWorkerDone().catch(() => {});
     globalThis.gehoerSpelar = true; // for account.js, here or on its way
     dispatchEvent(new Event("gehoer-spel"));
     import("./start.js");

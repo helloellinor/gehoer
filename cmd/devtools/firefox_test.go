@@ -33,6 +33,7 @@ user_pref("remote.active-protocols", 1);
 
 // firefox is one browser with one tab.
 type firefox struct {
+	t   *testing.T
 	ws  *socket
 	tab string
 }
@@ -59,6 +60,8 @@ func startFirefox(t *testing.T) *firefox {
 	}
 	cmd := exec.Command(bin, "--headless", "--no-remote",
 		"--profile", profile, "--remote-debugging-port", "0")
+	// its crash helper would outlive it
+	cmd.Env = append(os.Environ(), "MOZ_CRASHREPORTER_DISABLE=1")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	said, err := cmd.StderrPipe()
 	if err != nil {
@@ -68,10 +71,10 @@ func startFirefox(t *testing.T) *firefox {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		// the whole process group, its helpers too
+		// the whole process group: helpers left alone never end
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 		_ = cmd.Wait()
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(500 * time.Millisecond) // they let go of the profile
 	})
 	socketAt := make(chan string, 1)
 	go func() {
@@ -82,7 +85,7 @@ func startFirefox(t *testing.T) *firefox {
 			}
 		}
 	}()
-	f := &firefox{}
+	f := &firefox{t: t}
 	select {
 	case at := <-socketAt:
 		dialing.Lock()
@@ -104,8 +107,40 @@ func startFirefox(t *testing.T) *firefox {
 	return f
 }
 
+// do sends one command. socket.call will not do: it ends the program when
+// something fails, and would leave Firefox running.
 func (f *firefox) do(method string, params map[string]any, result any) {
-	f.ws.call(method, params, result)
+	f.t.Helper()
+	f.ws.id++
+	msg, err := json.Marshal(map[string]any{
+		"id": f.ws.id, "method": method, "params": params,
+	})
+	if err == nil {
+		err = f.ws.c.SetDeadline(time.Now().Add(time.Minute))
+	}
+	if err == nil {
+		err = f.ws.write(msg)
+	}
+	var answer struct {
+		ID             int
+		Result         json.RawMessage
+		Error, Message string
+	}
+	for err == nil && answer.ID != f.ws.id {
+		var b []byte
+		if b, err = f.ws.read(); err == nil {
+			err = json.Unmarshal(b, &answer)
+		}
+	}
+	if err == nil && answer.Error != "" {
+		err = fmt.Errorf("%s: %s", answer.Error, answer.Message)
+	}
+	if err == nil {
+		err = json.Unmarshal(answer.Result, result)
+	}
+	if err != nil {
+		f.t.Fatalf("%s: %v", method, err)
+	}
 }
 
 // open goes to url, and is back when its document is read.
