@@ -192,6 +192,11 @@ else
 	baked_copy "$BAKED" || exit 1
 fi
 
+# what the game reads as it starts, its fonts cut to the letters it uses;
+# stops when a letter is missing (cmd/webpage, data.go)
+rm -rf "$B/data"
+go run ./cmd/webpage -data "$B/data"
+
 # bound together, the files laid in Emscripten's memory
 emcc $OPT $THREADS $BIND -I"$RL" "$B/gehoer-fiksa.bc" \
 	web/wasm/glue.c "$B/$RLD"/*.o \
@@ -201,10 +206,8 @@ emcc $OPT $THREADS $BIND -I"$RL" "$B/gehoer-fiksa.bc" \
 	--shell-file web/wasm/shell.html \
 	-sUSE_GLFW=3 $MEMORY -sSTACK_SIZE=1MB \
 	-sEXPORTED_RUNTIME_METHODS=HEAPF32 \
-	--preload-file assets/fonts@assets/fonts \
-	--preload-file assets/piano@assets/piano \
+	--preload-file "$B/data"@assets \
 	--preload-file "$BAKED"@assets/baked \
-	--preload-file assets/lyd.wav@assets/lyd.wav \
 	-o "$OUT/index.html"
 # the voice is fetched after the game has started (web/wasm/platform.js,
 # Sak 257), from stemme/ beside the page, by the list in it

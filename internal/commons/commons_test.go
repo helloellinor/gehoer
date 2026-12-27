@@ -11,8 +11,14 @@ import (
 // Were this wrong, the player would be locked out of a lesson they have
 // earned, or thrown into one that is too hard.
 func TestLessonOpen(t *testing.T) {
+	scored := make([]drill.Lesson, 4)
+	for i := range scored {
+		scored[i].Questions = 10
+	}
 	s := State{
-		Programs: []drill.Program{{ID: "easy"}, {ID: "hard"}},
+		Programs: []drill.Program{{ID: "easy", Lessons: scored},
+			{ID: "hard", Lessons: scored},
+			{ID: "endless", Lessons: make([]drill.Lesson, 2)}},
 		Progress: &drill.Progress{Best: map[string]int{}},
 	}
 	s.Progress.Record("easy", 0, 80)
@@ -28,6 +34,7 @@ func TestLessonOpen(t *testing.T) {
 		{"after one never tried", 0, 3, false},
 		{"the first of another program", 1, 0, true},
 		{"passed in another program only", 1, 1, false},
+		{"after one with no score to pass", 2, 1, true},
 		{"free practice", -1, 5, true},
 	} {
 		if got := s.LessonOpen(c.program, c.lesson); got != c.want {

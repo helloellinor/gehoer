@@ -190,17 +190,17 @@ var catalog = []wholeText{
 	// ---- fonts.go ----
 
 	{
-		key: "ehør",
-		nn:  "ehør",
-		nb:  "ehør",
-		en:  "ehør",
-	},
-
-	{
 		key: "heim.logo.ståande",
 		nn:  "heim.logo.ståande",
 		nb:  "hjem.logo.ståande",
 		en:  "home.logo.ståande",
+	},
+
+	{
+		key: "ehør",
+		nn:  "ehør",
+		nb:  "ehør",
+		en:  "ehør",
 	},
 
 	{

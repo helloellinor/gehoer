@@ -96,6 +96,17 @@ With both built already, or to time one alone:
 - When a button moves, the walk stops and says so: the buttons' places
   are written in `cmd/devtools/walk.go`.
 
+## Does the page open after an update, and without net?
+
+    go test ./cmd/devtools
+
+opens the real page and its offline worker (`web/sw.js`) in a headless,
+muted Firefox: a first visit, a return before the worker is done, an
+update from the worker of before Sak 396, with its store whole or half
+filled, and a visit without net. A stand-in takes the place of the game
+itself (`cmd/devtools/worker_test.go`). It takes half a minute, and is
+skipped with `-short` and where there is no Firefox.
+
 ## What does a frame cost?
 
     PREVIEW_FRAMES=1 scripts/preview-diff.sh origin/main

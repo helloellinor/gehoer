@@ -20,7 +20,7 @@ Run everything from the repository's root: the game finds its files
 by paths relative to it. If you cloned without the submodule,
 `git submodule update --init` fetches it; the tests in
 `internal/game` stop at once without it. On Linux with ALSA but no
-sound card those tests crash: give ALSA a `null` device, as CI does.
+sound card those tests crash: hide ALSA from them, as CI does.
 
 Three fonts (Union Gothic and Ndot) are licensed and are not in the
 repository. Without them the game draws its titles, digits and name

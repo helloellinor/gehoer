@@ -302,7 +302,7 @@ func TestTrace(t *testing.T) {
 	}
 }
 
-// The two below play the page too. They stand after TestTrace, and so run
+// The three below play the page too. They stand after TestTrace, and so run
 // after it: the claps are made when first heard, with luck drawn from the
 // source that the trace's bars are drawn from.
 
@@ -383,6 +383,54 @@ func TestCheerFirst(t *testing.T) {
 		t.Errorf("the next click at %.2f, and it is %.2f", next,
 			tr.now)
 	}
+}
+
+// Every rhythm lesson is reached: played through with every answer right,
+// each opens the next. The other lessons are played in internal/game.
+func TestLessonsReached(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the cards' own file
+	tr := newTracer(t)
+	tr.begin("every lesson")
+	p := tr.p
+	for i, program := range p.Programs {
+		if program.Kind != drill.KindRhythm {
+			continue
+		}
+		for n := range program.Lessons {
+			if !p.LessonOpen(i, n) {
+				t.Errorf("%s, lesson %d is locked, with the "+
+					"one before it played", program.ID, n+1)
+			}
+			if n+1 == len(program.Lessons) {
+				break // it opens none
+			}
+			p.Start(i, n, false)
+			for range program.Lessons[n].Questions {
+				tr.answerRight()
+				tr.key(rl.KeyEnter)
+			}
+			if p.Screen != commons.ScreenProgram {
+				t.Fatalf("%s, lesson %d has no end",
+					program.ID, n+1)
+			}
+		}
+	}
+}
+
+// answerRight answers the bar with every stroke on its time and held its
+// length. No key can be held here, so the strokes are laid in the round.
+func (tr *tracer) answerRight() {
+	tr.state(rhythmWaits)
+	r := &tr.p.round
+	for h := range r.hands() {
+		for i, on := range r.onsets[h] {
+			at := r.at + on*r.beat
+			r.taps[h] = append(r.taps[h], at)
+			r.lifts[h] = append(r.lifts[h],
+				at+r.durs[h][i]*r.beat)
+		}
+	}
+	tr.p.judgeRhythm()
 }
 
 // scenes are the ways through the page: every step, one hand and two,
