@@ -264,3 +264,17 @@ func TestTwoTabsKeepAllAnswers(t *testing.T) {
 		}
 	}
 }
+
+// Taking a file away takes its parts too, and leaves the others.
+func TestRemoveTakesTheParts(t *testing.T) {
+	s := &mapStore{m: map[string]string{"svar": "a\n", "kort": "{}"}}
+	p := parts{store: s}
+	p.add("svar", "b\n")
+	p.remove("svar")
+	if v, ok := p.read("svar"); ok {
+		t.Errorf("svar reads %q", v)
+	}
+	if v, _ := p.read("kort"); v != "{}" {
+		t.Errorf("kort reads %q", v)
+	}
+}
