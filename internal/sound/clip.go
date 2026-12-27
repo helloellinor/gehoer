@@ -16,6 +16,9 @@ type Clip struct {
 	Onset  float64 // when it strikes, in seconds after it starts (Onset)
 	Path   string  // the recording's file; "" for one the game made
 	snd    rl.Sound
+	// spare is snd once more, for a clip played again while the last of
+	// it fades; made when first needed
+	spare rl.Sound
 }
 
 // Heard is told of every clip as it is played. For the golden trace
@@ -91,19 +94,26 @@ func (c *Clip) Play() {
 	if Heard != nil {
 		Heard(c)
 	}
-	rl.PlaySound(c.snd)
+	if fadeOf(c.snd) >= 0 {
+		if c.spare.Stream.Buffer == nil {
+			c.spare = rl.LoadSoundAlias(c.snd)
+		}
+		c.snd, c.spare = c.spare, c.snd
+	}
+	play(c.snd)
 }
 
 // Silenced is told of every clip that is stopped: a test's ear too, as
 // Heard is.
 var Silenced func(c *Clip)
 
-// Stop stops the clip if it is playing.
+// Stop stops the clip if it is playing, in a few thousandths of a second
+// (hushTime).
 func (c *Clip) Stop() {
 	if Silenced != nil {
 		Silenced(c)
 	}
-	rl.StopSound(c.snd)
+	fadeOut(c.snd, hushTime)
 }
 
 // measure is a wave's length and onset in seconds, and its loudest sample.

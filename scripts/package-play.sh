@@ -18,8 +18,10 @@ KEY=${GEHOER_KEY:-$HOME/.gehoer-release}
 OUT=build/play
 rm -rf "$OUT" && mkdir -p "$OUT/lib/arm64-v8a"
 
-RAYLIB=$(go list -m -f '{{.Dir}}' github.com/gen2brain/raylib-go/raylib)
-CGO_CFLAGS="-I$RAYLIB/external/android/native_app_glue -DMA_DEFAULT_PERIOD_SIZE_IN_MILLISECONDS_LOW_LATENCY=20" \
+# raylib-go patched for Android, and never the audio debug build
+GEHOER_AUDIO_DEBUG=
+. scripts/raylib-android.sh
+CGO_CFLAGS="$ANDROID_CFLAGS" \
 CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
 CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android30-clang" \
 	go build -buildmode=c-shared -ldflags="-s -w -extldflags=-Wl,-soname,libgehoer.so,-z,max-page-size=16384" \

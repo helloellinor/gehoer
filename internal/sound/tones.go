@@ -21,9 +21,6 @@ const (
 	sampleRate = 44100
 	// seconds is how long a synthesised tone lasts.
 	seconds = 2.0
-	// fadeTime is how long Stop takes to silence a tone: cut off at once,
-	// a sounding tone pops.
-	fadeTime = 0.06
 )
 
 // gain is how loud to play a recording whose loudest sample is peak: the

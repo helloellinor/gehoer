@@ -346,6 +346,14 @@ static int leavingBack(struct android_app *app, AInputEvent *e) {
 	return leaving;
 }
 
+#ifdef GEHOER_AUDIO_DEBUG
+// for the audio debug build, which times the sound from them
+// (audiodebug_android.go): when a finger last came down, and when the
+// player last came back, in ns on CLOCK_MONOTONIC
+long long gehoerTapAt = 0, gehoerResumedAt = 0;
+#include <time.h>
+#endif
+
 static int32_t onInput(struct android_app *app, AInputEvent *e) {
 	if (callbackBack(app, e)) return 1; // seen to
 	if (leavingBack(app, e)) return 0;  // Android's own
@@ -361,6 +369,9 @@ static int32_t onInput(struct android_app *app, AInputEvent *e) {
 			tapX[tapN] = AMotionEvent_getX(e, i);
 			tapY[tapN] = AMotionEvent_getY(e, i);
 			tapN++;
+#ifdef GEHOER_AUDIO_DEBUG
+			gehoerTapAt = AMotionEvent_getEventTime(e);
+#endif
 		}
 	}
 	return raylibInput ? raylibInput(app, e) : 0;
@@ -375,6 +386,9 @@ static void catchTaps() {
 
 #include <unistd.h>
 extern void SetMasterVolume(float volume); // raylib's
+// in raylib's copy for Android (cmd/patchraylib/native/resume.h)
+extern void gehoer_audio_paused(void);
+extern void gehoer_audio_resumed(void);
 
 static void (*raylibCommand)(struct android_app *, int32_t) = NULL;
 
@@ -389,14 +403,30 @@ static void (*raylibCommand)(struct android_app *, int32_t) = NULL;
 //
 // The shade with the notifications only takes the focus, and the game is
 // still seen behind it: there the tone rings out.
+//
+// Back in the game, the sound is made sure to run: Android may have taken
+// its output away while the app was frozen.
 static void onCommand(struct android_app *app, int32_t cmd) {
 	if (cmd == APP_CMD_PAUSE) {
+		gehoer_audio_paused();
 		for (int i = 4; i >= 0; i--) {
 			SetMasterVolume(i / 5.0f);
 			usleep(20 * 1000);
 		}
 	}
-	if (cmd == APP_CMD_RESUME) SetMasterVolume(1);
+	if (cmd == APP_CMD_RESUME) {
+		SetMasterVolume(1);
+		gehoer_audio_resumed();
+	}
+#ifdef GEHOER_AUDIO_DEBUG
+	static int away = 0; // the first resume is the app starting
+	if (cmd == APP_CMD_PAUSE) away = 1;
+	if (cmd == APP_CMD_RESUME && away) {
+		struct timespec t;
+		clock_gettime(CLOCK_MONOTONIC, &t);
+		gehoerResumedAt = t.tv_sec*1000000000LL + t.tv_nsec;
+	}
+#endif
 	if (raylibCommand) raylibCommand(app, cmd);
 }
 

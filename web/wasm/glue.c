@@ -13,6 +13,7 @@
 #include <emscripten/stack.h>
 #include "random.h"
 #include "raylib.h"
+#include "../../internal/sound/fade.h" // after raylib.h, which it looks for
 
 // The Go heap, a piece of its own (web/wasm/heap.sed moves TinyGo's
 // heap here): by TinyGo's own way it ran from the program's end to the

@@ -61,6 +61,7 @@ fi
 	echo "the browser is left out: no TinyGo and Emscripten here"
 }
 RAYLIB=$(go list -m -f '{{.Dir}}' github.com/gen2brain/raylib-go/raylib)
+[ -z "$NDK" ] || go run ./cmd/patchraylib || exit 2
 
 # For TinyGo, which cannot be told to read other files than those here:
 # a copy of the folder, with raylib-go as build-wasm.sh mends it.
@@ -112,8 +113,11 @@ build() {
 		LD="-buildid= -s -w -extldflags=-Wl,--build-id=none"
 		export CC="$BIN/aarch64-linux-android30-clang"
 		export CGO_ENABLED=1 GOOS=android GOARCH=arm64
-		export CGO_CFLAGS="-I$RAYLIB/external/android/native_app_glue"
-		go build "$@" -buildmode=c-shared "-ldflags=$LD" \
+		# both sides with raylib-go as it is patched here
+		GLUE=$PWD/build/raylib-android/external/android/native_app_glue
+		export CGO_CFLAGS="-I$GLUE"
+		go build -modfile=build/android.mod "$@" \
+			-buildmode=c-shared "-ldflags=$LD" \
 			-o "$side/android.so" ./cmd/gehoer
 	) || return
 	[ -n "$OPT" ] || return 0

@@ -286,6 +286,21 @@ public class GehoerActivity extends NativeActivity {
         v.vibrate(VibrationEffect.createPredefined(effect));
     }
 
+    /**
+     * The type (AudioDeviceInfo.TYPE_…) of the sound output with this id,
+     * 0 when there is none. Called from the native side, by the audio
+     * debug build.
+     */
+    public int outputType(int id) {
+        android.media.AudioManager am =
+            getSystemService(android.media.AudioManager.class);
+        int outputs = android.media.AudioManager.GET_DEVICES_OUTPUTS;
+        for (android.media.AudioDeviceInfo d : am.getDevices(outputs)) {
+            if (d.getId() == id) return d.getType();
+        }
+        return 0;
+    }
+
     /*
      * Sound. While Gehør is in front it holds the audio focus, like any
      * player: music elsewhere on the phone (Auxio, or the Mac it sends to)
