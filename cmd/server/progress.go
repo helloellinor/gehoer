@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -37,10 +38,11 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
-	file := s.progressFile(accountID)
-	// written beside it, then put in its place: never half a file
-	if os.WriteFile(file+".ny", body, 0o600) != nil ||
-		os.Rename(file+".ny", file) != nil {
+	lock := s.saving.of(accountID)
+	lock.Lock()
+	defer lock.Unlock()
+	if err := saveWhole(s.progressFile(accountID), body); err != nil {
+		log.Printf("could not save progress: %v", cause(err))
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
@@ -91,8 +93,11 @@ func (s *server) putGuest(w http.ResponseWriter, r *http.Request, id string) {
 			return
 		}
 	}
-	if os.WriteFile(file+".ny", body, 0o600) != nil ||
-		os.Rename(file+".ny", file) != nil {
+	lock := s.saving.of(id)
+	lock.Lock()
+	defer lock.Unlock()
+	if err := saveWhole(file, body); err != nil {
+		log.Printf("could not save a guest: %v", cause(err))
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}
