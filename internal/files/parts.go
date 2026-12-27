@@ -129,6 +129,15 @@ func (p *parts) write(key, value string) bool {
 	return stored
 }
 
+// remove takes the file away, with its parts.
+func (p *parts) remove(key string) {
+	for i := p.lastPart(key); i > 0; i-- {
+		p.store.remove(partKey(key, i))
+	}
+	p.last[key] = 0
+	p.store.remove(key)
+}
+
 // writeSmall stores the file, and when there is no room for it, makes
 // some: first by leaving out the spaces that make it easy to read, then
 // by the reserve, of which it takes just what it needs. What is left is
