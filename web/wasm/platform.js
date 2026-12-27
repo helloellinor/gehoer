@@ -46,8 +46,8 @@
   // a phone. The chosen language's come first, then the rest, four at
   // a time, from stemme/ beside the page (build-wasm.sh). A line whose
   // recording has not come yet is left unsaid, as one with none.
-  // French is fetched only where the game is in French, and then alone;
-  // when the language is changed the page looks again for what it lacks.
+  // French has no voice: nothing is fetched till another language is
+  // chosen, which the page sees in the progress the game saves.
   const voice = async () => {
     let names;
     try {
@@ -57,8 +57,10 @@
     } catch { return; }
     const now = () => globalThis.gehoerSpraak?.() ??
       ['nynorsk', 'bokmål', 'english', 'français'][lang()];
-    const french = (n) => n.startsWith('fr-');
-    const mine = (n, want) => want === 'english' ? n.startsWith('en-') :
+    while (now() === 'français')
+      await new Promise((done) => setTimeout(done, 3000));
+    const want = now();
+    const mine = (n) => want === 'english' ? n.startsWith('en-') :
       !n.startsWith('en-') && (want === 'bokmål' || !n.startsWith('bm-'));
     try { FS.mkdirTree('/assets/stemme'); } catch {}
     const fetchAll = async (list) => {
@@ -76,24 +78,8 @@
       await Promise.all([one(), one(), one(), one()]);
       Module._gehoer_voice_came(); // the game unpacks them ahead
     };
-    const others = names.filter((n) => !french(n));
-    const left = { fr: names.filter(french), rest: others };
-    // look fetches what the language now shown lacks, each file once
-    const look = async () => {
-      const want = now(), part = want === 'français' ? 'fr' : 'rest';
-      const list = left[part];
-      left[part] = [];
-      const first = list.filter((n) => french(n) || mine(n, want));
-      if (first.length) await fetchAll(first);
-      const later = list.filter((n) => !first.includes(n));
-      if (later.length) await fetchAll(later);
-    };
-    // the language is in the progress: looked at again as that is saved
-    Module.saved = (file) => {
-      if (!left.fr.length && !left.rest.length) Module.saved = null;
-      else if (file.endsWith('/framgang.json')) look();
-    };
-    await look();
+    await fetchAll(names.filter(mine));
+    await fetchAll(names.filter((n) => !mine(n)));
   };
   Module.onRuntimeInitialized = () => { ready = true; state(); voice(); };
   dark.addEventListener('change', state);
