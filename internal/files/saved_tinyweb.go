@@ -23,6 +23,7 @@ import (
 	"errors"
 	"io"
 	"io/fs"
+	"path"
 	"strconv"
 	"unsafe"
 )
@@ -111,3 +112,31 @@ func AppendSaved(path string, data []byte) error {
 	}
 	return nil
 }
+
+// ReadAside reads a copy set aside (aside.go).
+func ReadAside(name string) ([]byte, error) {
+	v, ok := saved.readAside(path.Base(name))
+	if !ok {
+		return nil, fs.ErrNotExist
+	}
+	return v, nil
+}
+
+// WriteAside sets a copy aside. The player is not told when there is no
+// room: nothing of theirs is lost by it.
+func WriteAside(name string, data []byte) error {
+	if !saved.writeAside(path.Base(name), data) {
+		return errNotStored
+	}
+	return nil
+}
+
+// RemoveAside takes a copy away.
+func RemoveAside(name string) error {
+	saved.removeAside(path.Base(name))
+	return nil
+}
+
+// LittleRoom tells whether there is room for the small files only, and
+// few copies of them. The logs fill a browser's storage by themselves.
+const LittleRoom = true
