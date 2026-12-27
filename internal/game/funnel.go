@@ -20,6 +20,7 @@ var screenNames = [...]string{
 	commons.ScreenSettings: "settings", commons.ScreenRhythm: "rhythm",
 	commons.ScreenStep: "step", commons.ScreenKeySig: "key_sig",
 	commons.ScreenWeeklyTestAnswers: "weekly_test_answers",
+	commons.ScreenScaleSteps:        "scale_steps",
 }
 
 // fpsSpan is how long the frames are counted for each mark, seconds.

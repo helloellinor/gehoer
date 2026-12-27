@@ -101,14 +101,16 @@ const (
 	ScreenKeySig
 	// ScreenWeeklyTestAnswers is the answers of a Vekeprøve.
 	ScreenWeeklyTestAnswers
+	// ScreenScaleSteps is neste steg, the steps of a scale.
+	ScreenScaleSteps
 )
 
 // LessonOpen reports whether lesson n of program p may be played: the
 // first always, every later one once the one before it is passed, so
 // the hard lessons wait until the easier ones are learnt. Free
-// practice (p < 0) is always open.
+// practice (p < 0) is always open, and so are neste steg's scales.
 func (s *State) LessonOpen(p, n int) bool {
-	if n == 0 || p < 0 {
+	if n == 0 || p < 0 || s.Programs[p].ScaleSteps {
 		return true
 	}
 	best, tried := s.Progress.BestScore(s.Programs[p].ID, n-1)

@@ -100,3 +100,18 @@ func WayHome(tonic, d Tone) []Tone {
 	}
 	return out
 }
+
+// SpellNear writes the key midi as near the letter as it can, with one
+// sharp or flat at most: a wrong tone beside the right one. On the letter
+// itself first, then one up or down, then two. Both are on the piano.
+func SpellNear(midi, letter int) Tone {
+	for away := 0; ; away++ {
+		for _, d := range [...]int{letter + away, letter - away} {
+			diff := midi - NaturalMidi(max(0, d))
+			if diff >= -1 && diff <= 1 {
+				return Tone{Diatonic: d, Midi: midi,
+					Accidental: accidentalNames[diff]}
+			}
+		}
+	}
+}

@@ -120,15 +120,7 @@ func (g *Game) updatePiano(now float64) {
 	// over their edges. (On the Mac the piano can be clicked too.)
 	// only a finger or button that is down plays the piano or is kept
 	// from the buttons by it: the ray into the model is cast only then
-	pt := look.MousePos()
-	down := rl.IsMouseButtonDown(rl.MouseButtonLeft)
-	// a phone in the browser: the page's finger
-	if platform.Finger != nil {
-		w, d := platform.Finger()
-		s, o := look.ViewScale()
-		pt = rl.NewVector2((w.X-o.X)/s, (w.Y-o.Y)/s)
-		down = d
-	}
+	pt, down := finger()
 	control.OnPiano = down && g.pianoTakes(pt)
 	control.OnPianoAt = g.pianoTakes
 	// a key sounds whenever it goes down: on the tap, and when the
@@ -142,6 +134,17 @@ func (g *Game) updatePiano(now float64) {
 		g.pianoTap(held, now)
 	}
 	g.piano.hold(held)
+}
+
+// finger is where the finger or the mouse is on the canvas, and whether it
+// is down.
+func finger() (at rl.Vector2, down bool) {
+	if platform.Finger != nil { // a phone in the browser: the page's
+		w, down := platform.Finger()
+		s, o := look.ViewScale()
+		return rl.NewVector2((w.X-o.X)/s, (w.Y-o.Y)/s), down
+	}
+	return look.MousePos(), rl.IsMouseButtonDown(rl.MouseButtonLeft)
 }
 
 // updateListen runs Lytt, where nothing is asked: a choice button shows

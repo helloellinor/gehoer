@@ -318,7 +318,7 @@ func TestResetIsRespected(t *testing.T) {
 func TestEveryFieldHasARule(t *testing.T) {
 	settings := map[string]bool{"voiceOff": true, "buzzOff": true,
 		"remindOff": true, "keyNamesOff": true, "compareOff": true,
-		"lang": true}
+		"lang": true, "scaleSteps": true}
 	p := reflect.TypeFor[drill.Progress]()
 	for i := range p.NumField() {
 		tag, saved := p.Field(i).Tag.Lookup("json")

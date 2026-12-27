@@ -63,7 +63,8 @@ func ownOpenings(g *Game) []opening {
 				continue // one stands for them all
 			}
 			rhythm = true
-		} else if !program.Step && !program.KeySigs {
+		} else if !program.Step && !program.KeySigs &&
+			!program.ScaleSteps {
 			continue
 		}
 		all = append(all, opening{program.ID,
@@ -84,7 +85,7 @@ func makePagePairs() []string {
 	}
 	c := &checker{tr: tr, g: tr.g}
 	questions, own := questionOpenings(c.g), ownOpenings(c.g)
-	if len(questions) < 5 || len(own) != 3 {
+	if len(questions) < 5 || len(own) != 4 {
 		c.name = "openings"
 		c.wrongf("%d to the question's page and %d to others",
 			len(questions), len(own))

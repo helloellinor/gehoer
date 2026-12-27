@@ -147,7 +147,7 @@ func testQuestion(programs []drill.Program, n int) (p, lesson, choice int) {
 	kind, round := kinds[n%len(kinds)], n/len(kinds)
 	for p, program := range programs {
 		if program.Kind != kind || program.Silent || program.Step ||
-			program.KeySigs {
+			program.KeySigs || program.ScaleSteps {
 			continue
 		}
 		// a lesson that is read has no difference to hear

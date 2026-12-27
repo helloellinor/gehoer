@@ -375,6 +375,7 @@ func (tb *table) choices() {
 func (g *Game) askAmong(k drill.Kind, n int) {
 	for p, program := range g.Programs {
 		if program.Kind != k || program.Circle || program.KeySigs ||
+			program.ScaleSteps ||
 			g.rhythmAt(p) || g.stepAt(p) {
 			continue
 		}
@@ -488,6 +489,16 @@ func (tb *table) ownScreens() {
 			tb.rect("next", l.Next.Rect)
 			tb.nums("dock's height", l.DockH)
 			tb.buttons("place", tb.g.signaturePage.Discs())
+		})
+	tb.screen("scale steps",
+		func(g *Game) { PreviewScaleSteps(g, 1, 5, true, false) },
+		func(tb *table) {
+			l := tb.g.gradusPage.Layout()
+			tb.rect("staff", l.Staff)
+			tb.rect("piano", l.PianoView)
+			tb.rect("dock", l.Dock)
+			tb.rect("replay", l.Replay.Rect)
+			tb.rect("next", l.Next.Rect)
 		})
 }
 

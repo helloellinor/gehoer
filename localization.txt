@@ -482,6 +482,11 @@ nn Les utan lyd
 nb Les uten lyd
 en Read in silence
 
+= Neste steg
+nn Neste steg
+nb Neste steg
+en Next step
+
 = Tonekjønn
 nn Tonekjønn
 nb Tonekjønn
@@ -866,6 +871,16 @@ en All seven in C major
 nn Alle sju i fleire toneartar
 nb Alle sju i flere tonearter
 en All seven in several keys
+
+= Høyr ein tone i skalaen, og finn neste steg opp eller ned.
+nn Høyr ein tone i skalaen, og finn neste steg opp eller ned.
+nb Hør en tone i skalaen, og finn neste steg opp eller ned.
+en Hear a tone of the scale, and find the next step up or down.
+
+= Harmonisk moll
+nn Harmonisk moll
+nb Harmonisk moll
+en Harmonic minor
 
 = Ein kadens set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?
 nn Eit forspel set tonearten, så kjem ein kadens i ein nabotoneart: kva for ein?
