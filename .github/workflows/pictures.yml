@@ -114,8 +114,9 @@ jobs:
           echo "- after: $(git log -1 --format='%h %s' "$HEAD")"
         } | tee -a "$GITHUB_STEP_SUMMARY"
 
-    # The screen, the sound and Mesa are as in go.yml's window tests. The
-    # screen is larger than any window drawn, so none is cut.
+    # The screen and Mesa are as in go.yml's window tests; the sound goes
+    # to ALSA's "null" device, which throws it away. The screen is larger
+    # than any window drawn, so none is cut.
     - name: Draw and compare
       shell: bash
       env:
