@@ -127,8 +127,8 @@ function part(box, canvas, cls) {
 
 // start draws the staff and clef into box. It gives show, which shows the
 // notes for a share of the loading, from 0 to 1, filesHere, which makes the
-// name ready, and logo, which has the scale run to its top and turns the
-// staff into the name: the game is ready.
+// name ready, logo, which has the scale run to its top and turns the staff
+// into the name: the game is ready, and decoded, when the tones are.
 export async function start(box) {
   const leland = new FontFace("Leland", "url(Leland.otf)");
   document.fonts.add(await leland.load());
@@ -299,5 +299,5 @@ export async function start(box) {
     box.style.transform = `translateX(${((middle - centre) / VIEW.w) * 100}%)`;
     await sleep(560);
   }
-  return { show, filesHere, logo };
+  return { show, filesHere, logo, decoded };
 }
