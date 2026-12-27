@@ -3,6 +3,7 @@
 package rhythm
 
 import (
+	"cmp"
 	"flag"
 	"fmt"
 	"math"
@@ -45,7 +46,11 @@ type tracer struct {
 	// what is pressed in the frame to come
 	back bool
 	keys []int32
-	taps []rl.Vector2
+	taps []control.Tap
+	when float64 // when it was pressed; 0: at the frame
+	step float64 // how long a frame is
+	dev  *device // what the page sounds on
+	felt int     // strokes felt and not heard
 
 	was string // the page as last written down
 
@@ -56,6 +61,8 @@ type tracer struct {
 func (tr *tracer) Counted(right bool) {
 	tr.counted = append(tr.counted, right)
 }
+
+func (tr *tracer) Felt() { tr.felt++ }
 
 func (tr *tracer) Ahead() float64 { return max(0, tr.cheers-tr.now) }
 
@@ -71,7 +78,26 @@ func (tr *tracer) note(format string, args ...any) {
 	fmt.Fprintf(&tr.out, "%6.0f  %s\n", ms, fmt.Sprintf(format, args...))
 }
 
-// heard writes down a clip as it is played.
+// sounds writes down what has been heard since the frame before, each with
+// its own moment.
+func (tr *tracer) sounds() {
+	slices.SortStableFunc(tr.dev.puts, func(a, b strike) int {
+		return cmp.Compare(a.at, b.at)
+	})
+	now := tr.now
+	for len(tr.dev.puts) > 0 {
+		next := tr.dev.puts[0]
+		tr.now = tr.dev.heardAt(next.at)
+		if tr.now > now {
+			break
+		}
+		tr.dev.puts = tr.dev.puts[1:]
+		tr.heard(next.clip)
+	}
+	tr.now = now
+}
+
+// heard writes down a clip.
 func (tr *tracer) heard(c *sound.Clip) {
 	p := tr.p
 	name := "?"
@@ -116,10 +142,14 @@ func (tr *tracer) looks() string {
 	return s
 }
 
-// frame lets a sixtieth of a second go, and the page run through it.
+// frame lets a frame's time go, and the page run through it.
 func (tr *tracer) frame() {
-	tr.now += 1.0 / 60
-	control.BeginFrame(func() []rl.Vector2 { return tr.taps })
+	tr.now += tr.step
+	tr.sounds()
+	for i := range tr.taps {
+		tr.taps[i].When = tr.when
+	}
+	control.BeginFrame(func() []control.Tap { return tr.taps })
 	next, right := tr.p.Update()
 	if next {
 		tr.note("asks for the next card, right %v", right)
@@ -128,12 +158,12 @@ func (tr *tracer) frame() {
 		tr.note("%s", s)
 		tr.was = s
 	}
-	tr.back, tr.keys, tr.taps = false, nil, nil
+	tr.back, tr.keys, tr.taps, tr.when = false, nil, nil, 0
 }
 
-// until runs the page till ready, ten seconds at most.
+// until runs the page till ready, twenty seconds at most.
 func (tr *tracer) until(ready func() bool) {
-	for i := 0; i < 600 && !ready(); i++ {
+	for end := tr.now + 20; tr.now < end && !ready(); {
 		tr.frame()
 	}
 	if !ready() {
@@ -155,8 +185,8 @@ func (tr *tracer) at(t float64) {
 // frame.
 func (tr *tracer) tap(b control.Button) {
 	r := b.Rect
-	tr.taps = append(tr.taps,
-		rl.NewVector2(r.X+r.Width/2, r.Y+r.Height/2))
+	tr.taps = append(tr.taps, control.Tap{
+		At: rl.NewVector2(r.X+r.Width/2, r.Y+r.Height/2)})
 	tr.frame()
 }
 
@@ -165,18 +195,15 @@ func (tr *tracer) key(k int32) {
 	tr.frame()
 }
 
-// strike strikes the bar in, each stroke late seconds after its time,
-// with the keys or with fingers on the pads. Strokes of both hands at one
-// moment come in one frame. The last skip strokes are left out.
+// strike strikes the bar in, each stroke late seconds after it is due by
+// the click as it is heard, with the keys or with fingers on the pads. The
+// page hears of a stroke in the frame after it. Strokes of both hands at
+// one moment come in one frame. The last skip strokes are left out.
 func (tr *tracer) strike(late float64, skip int, fingers bool) {
 	p, r := tr.p, &tr.p.round
 	tr.state(rhythmWaits)
 	_, tap, _, _ := p.rhythmParts()
 	pads, keys := p.rhythmPads(tap)
-	start := r.at // read: from the bar line; heard: a bar after it
-	if len(r.cues) > 0 {
-		start += drill.RhythmBeats * r.beat
-	}
 	var moments []float64
 	for h := 0; h < r.hands(); h++ {
 		moments = append(moments, r.onsets[h]...)
@@ -184,8 +211,9 @@ func (tr *tracer) strike(late float64, skip int, fingers bool) {
 	slices.Sort(moments)
 	moments = slices.Compact(moments)
 	for _, o := range moments[:len(moments)-skip] {
-		// the frame to come is the one at the moment, or just past it
-		tr.at(start + o*r.beat + late - 1.0/60)
+		moment := tr.dev.heardAt(r.starts+o*r.beat) + late
+		tr.at(moment - tr.step)
+		tr.when = moment
 		for h := 0; h < r.hands(); h++ {
 			if !slices.Contains(r.onsets[h], o) {
 				continue
@@ -195,8 +223,9 @@ func (tr *tracer) strike(late float64, skip int, fingers bool) {
 				continue
 			}
 			b := pads[h].Rect
-			tr.taps = append(tr.taps, rl.NewVector2(
-				b.X+b.Width/2, b.Y+b.Height/2))
+			tr.taps = append(tr.taps, control.Tap{
+				At: rl.NewVector2(b.X+b.Width/2,
+					b.Y+b.Height/2)})
 		}
 		tr.frame()
 	}
@@ -207,12 +236,18 @@ func (tr *tracer) strike(late float64, skip int, fingers bool) {
 func (tr *tracer) begin(name string) {
 	fmt.Fprintf(&tr.out, "\n== %s\n", name)
 	tr.now, tr.was = 100, ""
-	tr.zero = tr.now
+	tr.zero, tr.step = tr.now, 1.0/60
+	// a Mac's speakers, more or less
+	tr.dev = &device{piece: 0.01, delay: 0.03,
+		now: func() float64 { return tr.now }}
 	// the bars are drawn from the shared source, which the first line of
 	// this file lets a test seed
+	sound.Clap() // made once, with noise from the same source
+	sound.Clave()
 	rand.Seed(1) //nolint:staticcheck // see above
 	p := &Page{State: &commons.State{}, Frame: tr,
 		Beat: &sound.Clip{}, Downbeat: &sound.Clip{}}
+	p.Track = tr.dev.track()
 	p.Pop, p.Click = &sound.Clip{}, &sound.Clip{}
 	p.Player = &sound.Player{}
 	p.Tongue = localization.Nynorsk
@@ -257,8 +292,10 @@ func newTracer(t *testing.T) *tracer {
 		}})
 	look.Seconds = func() float64 { return tr.now }
 	control.Click = func() { tr.note("a button goes down") }
+	control.DownAt = func(int32) float64 { return tr.when }
 	t.Cleanup(func() {
 		look.Seconds, control.Click = seconds, button
+		control.DownAt = nil
 		look.SetDisplay(display)
 		control.BeginFrame(nil)
 	})
@@ -268,8 +305,6 @@ func newTracer(t *testing.T) *tracer {
 // TestTrace plays the scenes and compares them with the golden file.
 func TestTrace(t *testing.T) {
 	tr := newTracer(t)
-	sound.Heard = tr.heard
-	defer func() { sound.Heard = nil }()
 	for _, play := range scenes {
 		t.Setenv("HOME", t.TempDir()) // the cards' own file
 		play(tr)
@@ -378,10 +413,18 @@ func TestCheerFirst(t *testing.T) {
 		t.Errorf("the bar begins %.3f beats from the first click",
 			beats)
 	}
-	if next := r.origin + float64(r.clicks)*r.beat; next <= tr.now ||
-		next > tr.now+r.beat {
-		t.Errorf("the next click at %.2f, and it is %.2f", next,
-			tr.now)
+	// the clicks to come go on, one a beat, up to the bar
+	n := 0
+	for tr.p.now() < r.at {
+		if len(tr.dev.puts) > 0 {
+			n++
+			tr.at(tr.dev.heardAt(tr.dev.puts[0].at))
+		}
+		tr.frame()
+	}
+	if want := (r.at - tr.cheers + 2) / r.beat; math.Abs(
+		float64(n)-want) > 1.5 {
+		t.Errorf("%d clicks before the bar, want %.1f", n, want)
 	}
 }
 
@@ -417,17 +460,15 @@ func TestLessonsReached(t *testing.T) {
 	}
 }
 
-// answerRight answers the bar with every stroke on its time and held its
-// length. No key can be held here, so the strokes are laid in the round.
+// answerRight answers the bar with every stroke on its time, laid in the
+// round as they are.
 func (tr *tracer) answerRight() {
 	tr.state(rhythmWaits)
 	r := &tr.p.round
 	for h := range r.hands() {
-		for i, on := range r.onsets[h] {
-			at := r.at + on*r.beat
-			r.taps[h] = append(r.taps[h], at)
-			r.lifts[h] = append(r.lifts[h],
-				at+r.durs[h][i]*r.beat)
+		for _, on := range r.onsets[h] {
+			r.taps[h] = append(r.taps[h],
+				r.barStart()+on*r.beat)
 		}
 	}
 	tr.p.judgeRhythm()

@@ -3,9 +3,8 @@ package rhythm
 import (
 	"math"
 
-	"gehoer/internal/control"
 	"gehoer/internal/drill"
-	"gehoer/internal/look"
+	"gehoer/internal/sound"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
@@ -30,8 +29,8 @@ func (r *round) firstTap() (at float64, any bool) {
 func (r *round) barStart() float64 {
 	t0, _ := r.firstTap()
 	o0, _ := r.span()
-	bar := drill.RhythmBeats * r.beat
-	return r.at + math.Round((t0-r.at-o0*r.beat)/bar)*bar
+	bar := r.bar()
+	return r.starts + math.Round((t0-r.starts-o0*r.beat)/bar)*bar
 }
 
 // span is where the bar's strokes begin and end, in beats, over both
@@ -47,73 +46,11 @@ func (r *round) span() (first, last float64) {
 	return first, last
 }
 
-// letGo notes the moment hand h's open stroke is let go: the key
-// comes up, or the mouse button or the finger on its pad does.
-func (r *round) letGo(h int, pads []control.Button, key int32,
-	now float64) {
-	n := len(r.lifts[h])
-	if n == 0 || r.lifts[h][n-1] >= 0 {
-		return
-	}
-	down := control.HeldOf(pads, h)
-	if r.via[h] {
-		down = rl.IsKeyDown(key)
-	}
-	if !down {
-		r.lifts[h][n-1] = now
-	}
-}
-
-// held reports whether hand h's last stroke is still down.
-func (r *round) held(h int) bool {
-	n := len(r.lifts[h])
-	return n > 0 && r.lifts[h][n-1] < 0
-}
-
-// wait is how many beats after the first stroke the bar is judged:
-// 0.9 after the last stroke, and a little past holdTolerance after
-// the end of a last note that must be held (heldBeats): so a last
-// note held too long is seen to be, and is wrong (Sak 228).
+// wait is how many beats after the first stroke the bar is judged: 0.9
+// after the last one is due.
 func (r *round) wait() float64 {
 	first, last := r.span()
-	w := last - first + 0.9
-	for h := 0; h < r.hands(); h++ {
-		on, d := r.onsets[h], r.durs[h]
-		n := len(on)
-		if n == 0 || len(d) != n {
-			continue
-		}
-		if d[n-1] >= heldBeats {
-			w = max(w, on[n-1]+d[n-1]+holdTolerance+0.15-first)
-		}
-	}
-	return w
-}
-
-// heldBeats is how long a note is, in beats, before its stroke must
-// be held: ta-a and longer. A clap is not held, and the test claps
-// (.context/rhythm-design.md); holding every quarter and eighth was
-// where the user got stuck (2026-12-18). Shorter notes are a tap.
-const heldBeats = 2
-
-// holdTolerance is how far from its end a held stroke may be let go,
-// in beats: loose, half a beat either way.
-const holdTolerance = 0.5
-
-// heldRight reports whether stroke i of hand h was held its length,
-// when it must be (heldBeats): let go within holdTolerance of its
-// end, so a half note from 1.5 beats to 2.5. A stroke with no known
-// release is not judged.
-func (r *round) heldRight(h, i int) bool {
-	if i >= len(r.durs[h]) || i >= len(r.lifts[h]) || r.lifts[h][i] < 0 {
-		return true
-	}
-	d := r.durs[h][i]
-	if d < heldBeats {
-		return true // a tap
-	}
-	held := (r.lifts[h][i] - r.taps[h][i]) / r.beat
-	return held <= d+holdTolerance && held >= d-holdTolerance
+	return last - first + 0.9
 }
 
 // rhythmTolerance is how far from its time a stroke may come, in
@@ -140,27 +77,47 @@ func rhythmTolerance(onsets []float64, scale float64) float64 {
 func (p *Page) judgeRhythm() {
 	r := &p.round
 	r.state = rhythmDone
-	// a stroke still held is let go now
-	for h := range r.lifts {
-		for i, l := range r.lifts[h] {
-			if l < 0 {
-				r.lifts[h][i] = look.Seconds()
-			}
-		}
-	}
 	r.good = p.rhythmRight()
 	if r.step == drill.StepCorrect {
 		r.good = r.chosen == r.changed
 	}
 	p.cardRhythm()
 	r.asked++
+	sounds := p.Click
 	if r.good {
 		r.right++
-		p.Pop.Play()
-	} else {
-		p.Click.Play()
+		sounds = p.Pop
 	}
+	p.put(sounds, p.mixed(), sound.AnswerGain)
+	p.logStrokes()
 	p.Frame.Counted(r.good)
+}
+
+// logStrokes writes to the log how far off the beat the bar was struck, all
+// in all, and the output's delay: on a phone it tells whether the two are
+// told apart as they should. Late is more than 0.
+func (p *Page) logStrokes() {
+	r := &p.round
+	if p.Track == nil || r.step == drill.StepCorrect {
+		return
+	}
+	d, off, n := r.barStart(), 0.0, 0
+	for h := 0; h < r.hands(); h++ {
+		for i, t := range r.taps[h] {
+			if i < len(r.onsets[h]) {
+				off += t - d - r.onsets[h][i]*r.beat
+				n++
+			}
+		}
+	}
+	told := "guessed"
+	if p.Track.Known() {
+		told = "told"
+	}
+	rl.TraceLog(rl.LogInfo, "GEHOER: rhythm: strokes %+.0f ms off, "+
+		"%d of them, output %.0f ms late (%s)",
+		1000*off/float64(max(n, 1)), n,
+		1000*(p.mixed()-p.now()), told)
 }
 
 // cardRhythm keeps the bar as a card: in a lesson it is met, in
@@ -206,8 +163,7 @@ func (p *Page) rhythmRight() bool {
 				break
 			}
 			got := (t - d) / r.beat
-			r.hit[h][i] = math.Abs(got-on[i]) <= tol &&
-				r.heldRight(h, i)
+			r.hit[h][i] = math.Abs(got-on[i]) <= tol
 			good = good && r.hit[h][i]
 		}
 	}

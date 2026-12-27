@@ -92,8 +92,18 @@
     if (!ready) return;
     const [x, y] = at(e);
     if (e.isPrimary) down = true;
-    Module._gehoer_tap(x, y, e.isPrimary ? 1 : 0);
+    Module._gehoer_tap(x, y, e.isPrimary ? 1 : 0, e.timeStamp);
   });
+  // the moments of the keys Rytme is struck with, and of the mouse button:
+  // raylib only knows in which frame they went down
+  const keys = { Space: 32, KeyF: 70, KeyJ: 74 };
+  addEventListener('keydown', (e) => {
+    if (ready && !e.repeat && keys[e.code])
+      Module._gehoer_pressed(keys[e.code], e.timeStamp);
+  }, true);
+  addEventListener('mousedown', (e) => {
+    if (ready && e.button === 0) Module._gehoer_pressed(0, e.timeStamp);
+  }, true);
   canvas.addEventListener('pointermove', (e) => {
     if (!ready || !e.isPrimary || !down) return;
     const [x, y] = at(e);

@@ -22,6 +22,9 @@ type pageFrame struct {
 // Counted makes an answer count towards the day (habit.go).
 func (f pageFrame) Counted(right bool) { f.g.counted(right) }
 
+// Felt has the phone tick under the finger.
+func (f pageFrame) Felt() { buzz(hapticTick) }
+
 // Ahead is how long the game has yet to say and show what it has begun.
 func (f pageFrame) Ahead() float64 {
 	return max(f.Voice.Ahead(), f.stage.FlashesOver()-look.Seconds())

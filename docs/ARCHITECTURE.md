@@ -229,6 +229,9 @@ and `look.MousePos`. Pictures that are slow to make go through
 - **A tone** is a time and a pitch on the `Timeline`. A page of its own
   calls `PlayLater` on the shared state; a kind of question calls
   `Sound` on its host.
+- **A sound in time**, to be struck along with, is put on the `Track`
+  (`internal/sound/track.go`) ahead, with the second it is to begin on.
+  `internal/rhythm/time.go` shows how, and `docs/AUDIO.md` why.
 - **A line for the voice** is spoken with `g.speak`. What the voice says
   is in `internal/voice/voicelines.go`; the recordings, one file for
   each line, are in `assets/stemme`. A line with no file is silent, so

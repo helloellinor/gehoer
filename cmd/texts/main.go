@@ -204,7 +204,7 @@ func gameTexts() []text {
 }
 
 // forDeveloper reports whether a call prints for a developer: println,
-// a panic, the os, log and errors packages, fmt.Errorf.
+// a panic, the os, log and errors packages, fmt.Errorf, raylib's log.
 func forDeveloper(x *ast.CallExpr) bool {
 	if id, ok := x.Fun.(*ast.Ident); ok {
 		return id.Name == "println" || id.Name == "print" ||
@@ -216,7 +216,7 @@ func forDeveloper(x *ast.CallExpr) bool {
 	}
 	p, ok := sel.X.(*ast.Ident)
 	return ok && (p.Name == "os" || p.Name == "log" ||
-		p.Name == "errors" ||
+		p.Name == "errors" || sel.Sel.Name == "TraceLog" ||
 		p.Name == "fmt" && sel.Sel.Name == "Errorf")
 }
 

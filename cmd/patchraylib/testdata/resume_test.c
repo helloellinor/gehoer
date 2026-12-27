@@ -31,7 +31,7 @@ static int reopened;        // by the watch
 static void *callbacks(void *arg) {
 	for (;;) {
 		usleep(20*1000);
-		if (atomic_load(&running)) gehoer_given(960, 0);
+		if (atomic_load(&running)) gehoer_given(960, 0, 48000, 48000);
 	}
 	return arg;
 }
