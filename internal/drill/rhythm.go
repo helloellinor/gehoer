@@ -86,7 +86,8 @@ const (
 	CellTakada
 	CellTaDa
 	CellKa
-	CellHemi // hemiola: three even strokes over two such beats
+	CellHemi      // hemiola: three even strokes over two such beats
+	CellTwoDotted // the two beats themselves, as long as a hemiola
 )
 
 // Cells are all the cells there are, by the constants above.
@@ -148,6 +149,11 @@ var Cells = [...]Cell{
 	CellHemi: {ID: "three-over-two",
 		name: "ta-ta-ta", Beats: 2, Triple: true,
 		Notes: []rhythmNote{{}, {At: 2.0 / 3}, {At: 4.0 / 3}}},
+	// written as two of CellDotted, but one cell: so Finn feilen can
+	// swap it for the three, and the three for it (AlterBar)
+	CellTwoDotted: {ID: "two-dotted-quarters",
+		name: "ta-ta", Beats: 2, Triple: true,
+		Notes: []rhythmNote{{Dot: true}, {At: 1, Dot: true}}},
 }
 
 // How the two hands of a stage go together.
@@ -245,7 +251,7 @@ var RhythmStages = []RhythmStage{
 		[]int{CellTa, CellTaka, CellTaa}, 60, Meter{4, 4}, handsFree},
 	{"two-against-three", "To mot tre",
 		"Tri slag i éi hand mot to i hi.",
-		[]int{CellDotted, CellHemi}, 56, Meter{6, 8}, HandsCross},
+		[]int{CellTwoDotted, CellHemi}, 56, Meter{6, 8}, HandsCross},
 }
 
 // The steps of a stage, one lesson each. The notes are shown in all
@@ -450,12 +456,12 @@ func MakeBars(st RhythmStage) (bars [2][]int) {
 		}
 	case HandsCross:
 		// each half: three against two, or both on the two beats
-		two := []int{CellDotted, CellDotted}
+		two, three := CellTwoDotted, CellHemi
 		for half := 0; half < 2; half++ {
-			pair := [][2][]int{{{CellHemi}, two}, {two, {CellHemi}},
+			pair := [][2]int{{three, two}, {two, three},
 				{two, two}}[rand.Intn(3)]
-			bars[HandR] = append(bars[HandR], pair[HandR]...)
-			bars[HandL] = append(bars[HandL], pair[HandL]...)
+			bars[HandR] = append(bars[HandR], pair[HandR])
+			bars[HandL] = append(bars[HandL], pair[HandL])
 		}
 	}
 	// either hand may have the harder line
