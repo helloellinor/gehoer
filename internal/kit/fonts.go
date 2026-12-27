@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"math"
+	"unsafe"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -40,12 +41,33 @@ func loadFont(path string, size int32, runes []rune, fallback rl.Font) rl.Font {
 	if f.Texture.ID == 0 {
 		return fallback
 	}
+	makeThinSpace(f)
 	rl.GenTextureMipmaps(&f.Texture)
 	rl.SetTextureFilter(f.Texture, rl.FilterTrilinear)
 	// clamp, not repeat: at a glyph in the atlas corner, smoothing would
 	// otherwise reach round to the white square raylib keeps in the far corner
 	rl.SetTextureWrap(f.Texture, rl.WrapClamp)
 	return f
+}
+
+// makeThinSpace gives a font the narrow space of French, if it was loaded
+// with one: no font of the game's has it, and raylib makes a letter without
+// a picture or a width of it. It is two thirds of the font's own space.
+func makeThinSpace(f rl.Font) {
+	glyphs := unsafe.Slice(f.Chars, f.CharsCount)
+	space := func(r rune) *rl.GlyphInfo {
+		for i := range glyphs {
+			if glyphs[i].Value == r {
+				return &glyphs[i]
+			}
+		}
+		return nil
+	}
+	thin, whole := space(localization.ThinSpace), space(' ')
+	if thin == nil || whole == nil {
+		return
+	}
+	thin.AdvanceX = whole.AdvanceX * 2 / 3
 }
 
 // LoadFonts loads the house fonts, the name's and the clef; bigScore is

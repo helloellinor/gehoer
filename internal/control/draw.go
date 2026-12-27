@@ -1,6 +1,8 @@
 package control
 
 import (
+	"strings"
+
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -31,6 +33,8 @@ type Writer interface {
 	Label(s string, cx, y, size float32, c rl.Color)
 	// LabelWidth is how wide Label writes s.
 	LabelWidth(s string, size float32) float32
+	// Tr is s in the player's language, as Label writes it.
+	Tr(s string) string
 	// Hint writes the key that presses a button, in its corner.
 	Hint(s string, x, y, size float32, c rl.Color)
 }
@@ -137,9 +141,28 @@ func Draw(w Writer, b Button, fill, ink rl.Color, active bool) {
 		return
 	}
 	r, size := b.Rect, labelSize(w, b)
-	top := r.Y + (r.Height-size*look.TextScale())/2
-	w.Label(b.Label, r.X+r.Width/2, top, size, ink)
+	lines := labelLines(w, b, size)
+	line := size * look.TextScale()
+	top := r.Y + (r.Height-line*float32(len(lines)))/2
+	for i, s := range lines {
+		w.Label(s, r.X+r.Width/2, top+line*float32(i), size, ink)
+	}
 	drawKey(w, b, ink, logo)
+}
+
+// labelMargin is the room kept free beside a label, both sides together.
+const labelMargin = 20
+
+// labelLines are the lines b's label is written on: one, or two when it is
+// too wide even at its smallest, as «septième mineure» is on a low phone.
+func labelLines(w Writer, b Button, size float32) []string {
+	first, rest, two := strings.Cut(w.Tr(b.Label), " ")
+	high := 2*size*look.TextScale() <= b.Rect.Height
+	if !two || !high ||
+		w.LabelWidth(b.Label, size) <= b.Rect.Width-labelMargin {
+		return []string{b.Label}
+	}
+	return []string{first, rest}
 }
 
 // DrawRim draws the rim round a thing in one of the logo's colours while
@@ -157,7 +180,7 @@ func DrawRim(r rl.Rectangle, c look.Corners) {
 // smaller if the label is too wide for the button.
 func labelSize(w Writer, b Button) float32 {
 	const usual, onLow, smallest = 24, 18, 12
-	const margin = 20 // both sides together
+
 	size := float32(usual)
 	if b.Rect.Height < 40 {
 		size = onLow
@@ -166,7 +189,7 @@ func labelSize(w Writer, b Button) float32 {
 		size = b.Size
 	}
 	for size > smallest &&
-		w.LabelWidth(b.Label, size) > b.Rect.Width-margin {
+		w.LabelWidth(b.Label, size) > b.Rect.Width-labelMargin {
 		size--
 	}
 	return size

@@ -113,7 +113,8 @@ func (p *Progress) joinApart(data []byte) error {
 }
 
 // join takes in what another game has won: the higher of each count and
-// record, the later day, and every Vekeprøve. The settings stay as they
+// record, the later day, each step of a scale as it was practised last,
+// and every Vekeprøve. The settings stay as they
 // are here.
 func (p *Progress) join(other *Progress) {
 	raise(&p.Best, other.Best)
@@ -130,6 +131,7 @@ func (p *Progress) join(other *Progress) {
 		p.GoalDone = max(p.GoalDone, other.GoalDone)
 	}
 	p.joinStreak(other)
+	p.JoinScaleSteps(other)
 	for _, test := range other.WeeklyTests {
 		same := func(t WeeklyTest) bool {
 			return t.Day == test.Day && t.Right == test.Right &&

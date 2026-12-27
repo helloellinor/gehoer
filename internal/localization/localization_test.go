@@ -7,17 +7,20 @@ import "testing"
 func TestSystemLanguage(t *testing.T) {
 	yes, no := func() bool { return true }, func() bool { return false }
 	for _, c := range []struct {
-		bokmal, english func() bool
-		want            *Language
+		bokmal, english, french func() bool
+		want                    *Language
 	}{
-		{nil, nil, Nynorsk}, // the Mac
-		{yes, nil, Bokmal},  // Android, which asks for one only
-		{no, nil, Nynorsk},
-		{yes, no, Bokmal}, // the browser
-		{no, yes, English},
-		{no, no, Nynorsk},
+		{nil, nil, nil, Nynorsk},
+		{nil, nil, no, Nynorsk}, // the Mac, which asks for French only
+		{nil, nil, yes, French},
+		{yes, nil, nil, Bokmal},
+		{no, nil, nil, Nynorsk},
+		{yes, no, no, Bokmal}, // the browser, and Android
+		{no, yes, no, English},
+		{no, no, yes, French},
+		{no, no, no, Nynorsk},
 	} {
-		got := SystemLanguage(c.bokmal, c.english)
+		got := SystemLanguage(c.bokmal, c.english, c.french)
 		if got != c.want {
 			t.Errorf("%s, want %s", got.Name, c.want.Name)
 		}

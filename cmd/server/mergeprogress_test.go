@@ -340,3 +340,27 @@ func TestDamagedProgress(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// Of each step of a scale the one practised last, though it is lower.
+func TestScaleStepsJoined(t *testing.T) {
+	type records = map[string]int
+	type times = map[string]int64
+	phone := device{file: fields{
+		"scaleSteps":   records{"0/0/u": 3, "0/1/u": 2, "0/2/u": 3},
+		"scaleStepsAt": times{"0/0/u": 10, "0/1/u": 30}}.file(t)}
+	laptop := device{file: fields{
+		"scaleSteps":   records{"0/0/u": 1, "0/1/u": 3, "0/2/u": 2},
+		"scaleStepsAt": times{"0/0/u": 20, "0/1/u": 20}}.file(t)}
+	got := bothWays(t, phone, laptop)
+	if s := got.fields["scaleSteps"]; s !=
+		`{"0/0/u":1,"0/1/u":2,"0/2/u":3}` {
+		t.Errorf("steps %s", s)
+	}
+	if s := got.fields["scaleStepsAt"]; s != `{"0/0/u":20,"0/1/u":30}` {
+		t.Errorf("at %s", s)
+	}
+	again := bothWays(t, device{file: got}, laptop)
+	if !reflect.DeepEqual(again.fields, got.fields) {
+		t.Errorf("again: %v\nwant %v", again.fields, got.fields)
+	}
+}
