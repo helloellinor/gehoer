@@ -65,7 +65,10 @@ mkdir -p "$OUT/classes" "$OUT/java"
 [ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
 	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
 		tr -d "\"' \r" | tail -1)
-[ -n "$GEHOER_DOMAIN" ] ||
+# a trial (GEHOER_TRIAL, set by cmd/try) asks none: what is out there may
+# lack what is being tried
+[ -z "$GEHOER_TRIAL" ] || GEHOER_DOMAIN=
+[ -n "$GEHOER_DOMAIN$GEHOER_TRIAL" ] ||
 	echo "No domain (GEHOER_DOMAIN, .env): the app will not ask" \
 		"for newer versions." >&2
 S=

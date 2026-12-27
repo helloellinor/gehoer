@@ -46,8 +46,27 @@ func command(limit time.Duration, env []string, name string,
 }
 
 func (b build) env() []string {
+	trial := ""
+	if b.trial() {
+		trial = "1"
+	}
 	return []string{"GEHOER_NUMBER=" + strconv.Itoa(b.number),
-		"GEHOER_DOMAIN=" + b.domain}
+		"GEHOER_DOMAIN=" + b.domain, "GEHOER_TRIAL=" + trial}
+}
+
+// asksRight fails when an app would ask for newer versions and is a trial,
+// or the other way round. program is what it has the site's address in.
+func (b build) asksRight(app string, program []byte) error {
+	asks := bytes.Contains(program, []byte(b.domain))
+	switch {
+	case asks && b.trial():
+		return fmt.Errorf("the %s app is a trial, and would ask for "+
+			"newer versions", app)
+	case !asks && !b.trial():
+		return fmt.Errorf("the %s app would never ask for newer "+
+			"versions", app)
+	}
+	return nil
 }
 
 func (b build) buildMac() error {
@@ -56,8 +75,8 @@ func (b build) buildMac() error {
 		return err
 	}
 	data, err := os.ReadFile(filepath.Join(builtApp, program))
-	if err == nil && !bytes.Contains(data, []byte(b.domain)) {
-		err = errors.New("the Mac app does not know the domain")
+	if err == nil {
+		err = b.asksRight("Mac", data)
 	}
 	if v := macVersion(builtApp); err == nil && v != b.number {
 		err = fmt.Errorf("the Mac app is 1.0.%d, not 1.0.%d", v,
@@ -84,11 +103,10 @@ func (b build) buildAndroid() error {
 	}
 	defer f.Close()
 	data, err := io.ReadAll(f)
-	if err == nil && !bytes.Contains(data,
-		[]byte("https://"+b.domain+"/")) {
-		err = errors.New("the Android app does not know the domain")
+	if err != nil {
+		return err
 	}
-	return err
+	return b.asksRight("Android", data)
 }
 
 // test runs the quick tests of what is remembered of the player.
