@@ -186,6 +186,12 @@ func (qn *question) heardBy(at float64) {
 	qn.heardAt, qn.unlockAt = at, at+answerPause
 }
 
+// thought is how long the player has thought at now: seconds since the last
+// tone started.
+func (qn *question) thought(now float64) float64 {
+	return max(0, now-qn.heardAt)
+}
+
 // shape is the shape asked for, by its number in drill.Shapes; -1 when the
 // lesson has no such choice.
 func (qn *question) shape() int {

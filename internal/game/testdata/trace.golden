@@ -1251,7 +1251,7 @@ sound at=0.150 tone=C4/60 shown=false low=false
 sound at=0.700 tone=G4/67 shown=false low=false
 
 answered right: "rein kvint"
-bonus names=["g"] until=3.760
+bonus names=["g"] until=4.000
 sound at=0.994 tone=C4/60 shown=false low=false
 sound at=0.994 tone=G4/67 shown=false low=false
 sound at=13.400 tone=C4/60 shown=false low=false

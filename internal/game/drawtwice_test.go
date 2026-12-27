@@ -100,7 +100,7 @@ var scenes = []scene{
 	}, 2},
 	{"the game, a new level", func(g *Game) {
 		PreviewGame(g)
-		g.q.blitz.LevelRights = run.RightPerLevel - 1
+		g.q.blitz.Pips = run.PipsPerLevel - 1
 		PreviewGameRight(g)
 	}, 4},
 	{"the game, the best combo",

@@ -52,39 +52,39 @@ func (g *Game) setBlitzLevel() {
 		Choices: run.BlitzChoices(g.q.blitz.Level)})
 }
 
-// blitzRight counts a right answer, and says and shows it when it won a new
-// level (run.Blitz.Right). In the head start the next comes quietly.
+// blitzRight counts a right answer, and says it when it won the level
+// (run.Blitz.Right). In the head start the next comes quietly. The title and
+// the balls show the level won until the next question (blitzNext).
 func (g *Game) blitzRight(now float64) {
 	b := &g.q.blitz
-	if !b.Right(g.q.lesson.Choices, g.Progress.BestLevel) {
+	quick := drill.Quick(g.q.thought(now))
+	if !b.Right(quick, g.Progress.BestLevel) {
 		return
 	}
-	if run.InHeadStart(b.Level, g.Progress.BestLevel) {
-		// still in the head start: the title swells, nothing is said
-		b.LevelAt = now
+	next := b.Level + 1 // from 0, as Level
+	if run.InHeadStart(next, g.Progress.BestLevel) {
+		// still in the head start: nothing is said
 		buzz(hapticTick)
 		return
 	}
 	_, cy := g.staffCentre()
-	text := fmt.Sprintf("Nivå %d", b.Level+1)
-	// the new level flashes where the level stands, in the title, not on
-	// the staff: as he says it, the title swells, blue, with sparks
+	text := fmt.Sprintf("Nivå %d", next+1)
+	// the sparks fly where the level stands, from the title, not from
+	// the staff, as he says it; the title swells when it turns
 	// «Nivå 3, no blir det spanande.»: the level and its words one
 	// sentence, the words in the comma's pause
 	st := voice.Style{Color: look.Blue, OnTitle: true, Comma: true}
 	g.speak("komma "+text, st, func() {
-		t := look.Seconds()
-		g.q.blitz.LevelAt = t
 		g.stage.Burst(g.titleMid(), 24, []rl.Color{look.Blue, look.Star,
-			look.Right, look.Wrong}, t, g.Pop)
+			look.Right, look.Wrong}, look.Seconds(), g.Pop)
 		buzz(hapticHeavy)
 	})
 	// a few words for the new level, in Knallbra's mood
 	g.speak("Nivå-ord", voice.Style{Color: look.Star, Size: 32, Down: -70,
 		Level: 2})
-	if b.Level+1 > g.Progress.BestLevel {
+	if next+1 > g.Progress.BestLevel {
 		// further than ever: the new intervals join the collection
-		g.Progress.BestLevel = b.Level + 1
+		g.Progress.BestLevel = next + 1
 		g.Progress.Save()
 		b.Fresh = append(b.Fresh, b.News...)
 		for i, s := range b.News {
@@ -152,8 +152,8 @@ func (g *Game) timeOut(now float64) {
 	// like a wrong answer, it waits for Neste
 }
 
-// blitzNext is next() for the game: the end of the run, or a new level's
-// buttons before the next question.
+// blitzNext is next() for the game: the end of the run, or a new level, its
+// title, row and buttons, before the next question.
 func (g *Game) blitzNext() {
 	b := &g.q.blitz
 	g.StopTones()
@@ -163,7 +163,7 @@ func (g *Game) blitzNext() {
 		return
 	}
 	if b.Pending {
-		b.Pending = false
+		b.NextLevel(look.Seconds())
 		g.setBlitzLevel()
 	}
 	g.newQuestion()

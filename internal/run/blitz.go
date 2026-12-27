@@ -18,16 +18,14 @@ import (
 const (
 	// MaxLives is the lives a run begins with, and the most it can have.
 	MaxLives = 3
-	// RightPerLevel is the right answers from one level to the next, at
-	// most.
-	RightPerLevel = 6
-	// leastPerLevel is the right answers before ARTS may let a learnt
-	// level go sooner (Sak 243).
-	leastPerLevel = 3
+	// PipsPerLevel is the balls to fill from one level to the next.
+	PipsPerLevel = 6
+	// quickPips is the balls a quick right answer fills (drill.Quick).
+	quickPips = 2
 )
 
 // headStartLevels: a run still starts at level 1, but the levels more
-// than this many below the player's best pass after one right answer,
+// than this many below the player's best are filled by one right answer,
 // quietly, so a returning player is soon where there is something to
 // learn. Until 2026-12-18 every level asked 3 to 6 right answers in
 // every run: a player at level 12 spent some 30 answers far above 85 %
@@ -55,16 +53,14 @@ var BlitzLadder = [][]int{
 // Blitz is a run of Spel. Begin it with its Lives; the rest is ready at
 // zero.
 type Blitz struct {
-	LevelAt float64 // when the new level was said: the title flashes
+	LevelAt float64 // when the new level came: the title flashes
 	Lives   int
-	Level   int // from 0
+	Level   int // from 0; the next one comes with its first question
 	Rights  int // right answers in this run
-	// LevelRights: right answers on this level; the level pips show them
-	LevelRights int
-	// Pending: a level is won, and its intervals come with the next
-	// question
+	Pips    int // the balls filled on this level
+	// Pending: the level is won, and the next question brings a new one
 	Pending bool
-	News    []int   // the intervals the new level brings
+	News    []int   // the intervals the next level brings, or brought
 	LostAt  float64 // when a life was last lost: its heart breaks
 	Over    bool
 	// Fresh: intervals the game brought for the first time in this run
@@ -205,33 +201,42 @@ func (b *Blitz) Pace() float64 {
 	return max(paceFloor, 1-paceStep*float64(b.Level))
 }
 
-// Right counts a right answer, and reports whether it won the next level:
-// after RightPerLevel right answers, or sooner, from leastPerLevel on, when
-// ARTS has nothing left to bring back (drill.Spacing.Learnt). A level of
-// the head start goes after one. A new level gives a life back.
+// Right counts a right answer, and reports whether it won the level: it
+// fills one ball, a quick one quickPips, and on a level of the head start
+// all of them. The full row wins, and what is over is dropped. A level won
+// gives a life back.
 //
-// choices are the intervals of the level, and best the player's best level
-// (from 1).
-func (b *Blitz) Right(choices []int, best int) (newLevel bool) {
+// best is the player's best level (from 1).
+func (b *Blitz) Right(quick bool, best int) (won bool) {
 	b.Rights++
-	b.LevelRights++
-	warm := InHeadStart(b.Level, best)
-	if !warm && (b.LevelRights < leastPerLevel ||
-		(b.LevelRights < RightPerLevel &&
-			!b.Spacing.Learnt(choices))) {
+	switch {
+	case InHeadStart(b.Level, best):
+		b.Pips = PipsPerLevel
+	case quick:
+		b.Pips = min(b.Pips+quickPips, PipsPerLevel)
+	default:
+		b.Pips++
+	}
+	if b.Pips < PipsPerLevel {
 		return false
 	}
-	b.LevelRights = 0
-	b.Level++
 	b.Pending = true
 	b.News = nil
-	if b.Level < len(BlitzLadder) {
-		b.News = BlitzLadder[b.Level]
+	if next := b.Level + 1; next < len(BlitzLadder) {
+		b.News = BlitzLadder[next]
 	}
 	if b.Lives < MaxLives {
 		b.Lives++
 	}
 	return true
+}
+
+// NextLevel goes on to the level won, its row empty.
+func (b *Blitz) NextLevel(now float64) {
+	b.Level++
+	b.Pips = 0
+	b.Pending = false
+	b.LevelAt = now
 }
 
 // Wrong takes a life, for a wrong answer or a question left too long.

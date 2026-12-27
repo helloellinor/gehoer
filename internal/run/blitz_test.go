@@ -91,6 +91,50 @@ func TestInHeadStart(t *testing.T) {
 	}
 }
 
+// A right answer fills one ball, a quick one two, any one the whole row in
+// the head start; a wrong one none. Six win the level, and what is over is
+// dropped: the next begins empty.
+func TestPips(t *testing.T) {
+	const slow, quick, wrong = 's', 'q', 'w'
+	for _, c := range []struct {
+		name, answers string
+		best, level   int
+		pips          []int // after each answer
+	}{
+		{"slow only", "ssssss", 1, 0, []int{1, 2, 3, 4, 5, 6}},
+		{"quick only", "qqq", 1, 0, []int{2, 4, 6}},
+		{"five and a quick one", "qqsq", 1, 0, []int{2, 4, 5, 6}},
+		{"a wrong one midway", "sswqq", 1, 0, []int{1, 2, 2, 4, 6}},
+		{"easy, slow", "s", 6, 1, []int{6}},
+		{"easy, quick", "q", 6, 1, []int{6}},
+		{"the first not easy", "sq", 6, 2, []int{1, 3}},
+	} {
+		b := Blitz{Lives: MaxLives, Level: c.level}
+		for i, a := range c.answers {
+			won := false
+			if a == wrong {
+				b.Wrong(1)
+			} else {
+				won = b.Right(a == quick, c.best)
+			}
+			if b.Pips != c.pips[i] || b.Level != c.level ||
+				won != (b.Pips == PipsPerLevel) ||
+				won != b.Pending {
+				t.Errorf("%s, answer %d: won %v, %+v",
+					c.name, i+1, won, b)
+			}
+		}
+		if !b.Pending {
+			continue
+		}
+		b.NextLevel(2)
+		if b.Pips != 0 || b.Level != c.level+1 || b.Pending ||
+			b.LevelAt != 2 {
+			t.Errorf("%s, the next level: %+v", c.name, b)
+		}
+	}
+}
+
 func TestQuickAfter(t *testing.T) {
 	f := 1.0
 	for i := 0; i < 3; i++ {

@@ -27,8 +27,9 @@ multiplies them (`internal/praise/luck.go`).
 
 Per session: a lesson (fixed length, passed at 80 %), gjentaking (at
 most 15 cards that FSRS says are due), or Spel: three lives, a clock
-on each question, a new level after 3 to 6 right answers, a record to
-beat. Every Spel run starts at level 1.
+on each question, a new level when six balls are filled (a right answer
+fills one, one in under 1.7 seconds two), a record to beat. Every Spel
+run starts at level 1.
 
 Per day: the streak is kept by one right answer; the daily goal is 20
 right answers and starts at 3. A freeze is earned every 7 days, at most
@@ -181,7 +182,7 @@ feedback on competence (L7).
    where a returning player is far above 85 % (L6). *Done*: a run still
    starts at level 1, but the levels more than three below the best
    pass after one right answer, quietly (`headStartLevels` in
-   `internal/game/blitz.go`). Everyone climbs the same ladder, so the
+   `internal/run/blitz.go`). Everyone climbs the same ladder, so the
    records stay comparable.
 6. **Repair a broken streak** (L9). *Done*: freezes are gone. On the
    day of coming back, after at most three missed days, the goal for

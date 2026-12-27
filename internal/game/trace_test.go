@@ -284,7 +284,7 @@ func (tr *tracer) game() {
 	tr.title("Spel, up to level 2")
 	tr.fresh()
 	atLevel(0, 0)(tr.g)
-	tr.g.q.blitz.LevelRights = run.RightPerLevel - 1
+	tr.g.q.blitz.Pips = run.PipsPerLevel - 1
 	tr.out.WriteString(tr.asked())
 	tr.answer(true)
 

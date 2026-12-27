@@ -88,7 +88,7 @@ func (tb *table) statusRow() {
 		}},
 		{"the game, the level won", func(g *Game) {
 			PreviewGame(g)
-			g.q.blitz.LevelRights = run.RightPerLevel
+			g.q.blitz.Pips = run.PipsPerLevel
 		}},
 		{"the game, combo at its best", func(g *Game) {
 			PreviewGame(g)

@@ -43,7 +43,7 @@ func (qn *question) timeLeft(now float64) (float64, rl.Color) {
 // draw the clock.
 
 // levelTitle is how the level's title is drawn now: its size, larger for a
-// moment as a new level is said, and its colour, gold then back to ink.
+// moment as a new level comes, and its colour, gold then back to ink.
 func (qn *question) levelTitle(size float32, ink rl.Color) (float32,
 	rl.Color) {
 	if qn.mode != modeBlitz || qn.blitz.LevelAt == 0 {

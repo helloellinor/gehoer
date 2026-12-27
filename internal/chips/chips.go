@@ -42,7 +42,7 @@ type View struct {
 	Stars  int     // the stars won, ever
 	Landed float64 // when the last one flew in
 
-	Rights int     // Spel: the right answers of this level
+	Pips   int     // Spel: the balls filled on this level
 	Lives  int     // Spel: the lives left
 	Lost   float64 // when the last one was lost
 	Gained float64 // when points were last won: the last life beats

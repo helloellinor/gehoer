@@ -50,10 +50,9 @@ func (g *Game) answer(choice int) {
 	correct := g.q.right()
 	g.count(correct)
 	if g.q.mode == modeBlitz {
-		// when the interval comes back in this run (drill.Spacing);
-		// before blitzRight, which asks ARTS if the level is learnt
-		thought := max(0, now-g.q.heardAt)
-		g.q.blitz.Spacing.After(g.q.shape(), correct, thought, g.total)
+		// when the interval comes back in this run (drill.Spacing)
+		g.q.blitz.Spacing.After(g.q.shape(), correct,
+			g.q.thought(now), g.total)
 	}
 	if correct {
 		g.streak++
@@ -136,7 +135,7 @@ func (g *Game) record() {
 	chosen, thinking := drill.NoAnswer, 0.0
 	if q.chosen >= 0 {
 		chosen = q.lesson.Choices[q.chosen]
-		thinking = max(0, look.Seconds()-q.heardAt)
+		thinking = q.thought(look.Seconds())
 	}
 	played := q.shape()
 	// the test's are counted at its end
