@@ -132,6 +132,8 @@ type Style struct {
 	// At ties the line to a moment (look.Seconds): said exactly then,
 	// whatever else is being said. 0: in its turn, after the lines before.
 	At float64
+	// From keeps the line back until then, in its turn (look.Seconds)
+	From float64
 	// ends on a comma: what comes next starts in its pause
 	Comma bool
 
@@ -267,6 +269,9 @@ func (v *Voice) Update(now float64,
 		return
 	}
 	l := v.queue[0]
+	if now < l.style.From {
+		return
+	}
 	if l.gap > 0 {
 		// a breath first: the line waits its turn again after it
 		v.queue[0].gap = 0
@@ -293,14 +298,18 @@ func (v *Voice) Update(now float64,
 
 // Ahead is how long the voice has yet to speak: what is left of the line
 // playing, and the lines waiting in turn. Lines tied to a moment (Style.At)
-// are not counted. A waiting line that ends on a comma is counted without
-// its overlap, and makes the answer commaOverlap too long.
+// are not counted. When the last line waiting ends on a comma, the answer is
+// commaOverlap too long.
 func (v *Voice) Ahead() float64 {
-	t := max(0, v.Until-look.Seconds())
-	for _, l := range v.queue {
-		t += l.gap // the breath before it
+	now := look.Seconds()
+	t := max(0, v.Until-now)
+	for i, l := range v.queue {
+		t = max(t, l.style.From-now) + l.gap // the breath before it
 		if l.sound != nil {
 			t += voiceLength(l.sound) + restAfter
+			if l.style.Comma && i < len(v.queue)-1 {
+				t -= commaOverlap
+			}
 		}
 	}
 	return t
