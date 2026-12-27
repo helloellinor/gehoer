@@ -56,11 +56,12 @@ func (p *parts) lastPart(key string) int {
 	}
 	if !known {
 		n = 0
-		for p.store.has(partKey(key, n+1)) {
-			n++
-		}
-		p.last[key] = n
 	}
+	// the game in another tab may have gone on to a new part
+	for p.store.has(partKey(key, n+1)) {
+		n++
+	}
+	p.last[key] = n
 	return n
 }
 

@@ -1,6 +1,7 @@
 package files
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -217,5 +218,49 @@ func TestPartsRefusedWriteKeepsOld(t *testing.T) {
 	}
 	if p.last["svar"] != 1 {
 		t.Fatalf("last part %d, want 1", p.last["svar"])
+	}
+}
+
+// Two tabs with the game, each with its own count of the parts: whatever
+// order they answer in, every answer of both is kept.
+func TestTwoTabsKeepAllAnswers(t *testing.T) {
+	for _, packs := range []bool{false, true} {
+		s := &mapStore{m: map[string]string{}}
+		on := func() bool { return packs }
+		a := parts{store: s, packs: on}
+		b := parts{store: s, packs: on}
+		var want []string
+		give := func(p *parts, who string, n int) {
+			for range n {
+				line := fmt.Sprintf(`{"who":"%s","n":%d,"x":"%s"}`,
+					who, len(want), strings.Repeat("x", 150))
+				want = append(want, line)
+				p.add("svar", line+"\n")
+			}
+		}
+		give(&a, "a", 10)
+		give(&b, "b", 1)
+		give(&a, "a", 500) // past the end of a part
+		give(&b, "b", 1)   // which b has not seen
+		give(&a, "a", 1)
+		give(&b, "b", 900)
+		give(&a, "a", 5)
+
+		fresh := parts{store: s}
+		v, _ := fresh.read("svar")
+		have := map[string]bool{}
+		for line := range LogLines(v) {
+			have[line] = true
+		}
+		lost := 0
+		for _, line := range want {
+			if !have[line] {
+				lost++
+			}
+		}
+		if lost > 0 {
+			t.Errorf("packs %v: %d of %d answers lost", packs, lost,
+				len(want))
+		}
 	}
 }
