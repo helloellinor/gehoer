@@ -210,15 +210,19 @@ func (p *LessonList) drawTouchRow(r lessonRow) {
 	// the number alone on the row's middle
 	mid := r.Rect.Y + r.Rect.Height/2 - p.CapOffsetIn(f, 20) -
 		p.CapHeight(f, 20)/2
-	p.drawRowTitle(r, mid, y)
-
-	x := r.Rect.X + rowTitleX
-	cy := y + lineStep + p.CapOffsetIn(f, status) + p.CapHeight(f, status)/2
-	questions := r.program.Lessons[r.i].Questions
-	p.questionCount(questions, x, cy, status)
-	w := p.questionGlyphW(status) +
-		p.WidthIn(p.DigitFont, fmt.Sprint(questions), status)
-	p.drawBest(r, x+w+status, cy, status)
+	lesson := r.program.Lessons[r.i]
+	if lesson.Scored() {
+		p.drawRowTitle(r, mid, y)
+		x := r.Rect.X + rowTitleX
+		cy := y + lineStep + p.CapOffsetIn(f, status) +
+			p.CapHeight(f, status)/2
+		p.questionCount(lesson.Questions, x, cy, status)
+		w := p.questionGlyphW(status) + p.WidthIn(p.DigitFont,
+			fmt.Sprint(lesson.Questions), status)
+		p.drawBest(r, x+w+status, cy, status)
+	} else {
+		p.drawRowTitle(r, mid, mid) // nothing to count under it
+	}
 	if r.program.Listens() {
 		control.Draw(p, ListenButton(r.Button), look.Background,
 			look.Ink, false)
@@ -241,9 +245,11 @@ func (p *LessonList) drawMacRow(r lessonRow) {
 	listen := ListenButton(r.Button)
 	cardsX := listen.Rect.X - 16 - p.questionGlyphW(size) -
 		p.WidthIn(p.DigitFont, "00", size)
-	p.questionCount(r.program.Lessons[r.i].Questions, cardsX, cy, size)
-	p.drawBest(r, cardsX-size-(2*p.ballRadius(size)+8+
-		p.WidthIn(p.DigitFont, "100%", size)), cy, size)
+	if lesson := r.program.Lessons[r.i]; lesson.Scored() {
+		p.questionCount(lesson.Questions, cardsX, cy, size)
+		p.drawBest(r, cardsX-size-(2*p.ballRadius(size)+8+
+			p.WidthIn(p.DigitFont, "100%", size)), cy, size)
+	}
 
 	if !r.program.Listens() {
 		return
