@@ -216,10 +216,11 @@ EM_JS(void, gehoer_storage_get, (const char *key, char *buf, int n), {
 EM_JS(int, gehoer_storage_set, (const char *key, const char *v, int n), {
 	try {
 		localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
-		return 1;
 	} catch (e) {
 		return 0;
 	}
+	if (Module.saved) Module.saved(UTF8ToString(key)); // platform.js
+	return 1;
 });
 
 EM_JS(void, gehoer_storage_remove, (const char *key), {

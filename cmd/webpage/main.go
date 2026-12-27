@@ -69,6 +69,7 @@ func main() {
 	}
 	s = swap(s, `import("./start.js");`, `import("./start.js?v=`+v+`");`)
 	s = swap(s, `import("./loading.js")`, `import("./loading.js?v=`+v+`")`)
+	s = swap(s, `import("./keep.js")`, `import("./keep.js?v=`+v+`")`)
 	s = swap(s, `from "./account.js"`, `from "./account.js?v=`+v+`"`)
 	s = swap(s, `<meta charset="utf-8">`, `<meta charset="utf-8">
 <meta name="gehoer-versjon" content="`+v+`">`)
