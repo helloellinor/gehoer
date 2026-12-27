@@ -8,23 +8,28 @@ import (
 	saved "gehoer/internal/files"
 )
 
-// Packing is on only when Gehørsanalyse reads packed logs too. It is
+// Packing is on only when it is turned on (-pack), and Gehørsanalyse
+// reads packed logs too. It is
 // never an error, and the health check at the same address is as it was.
 func TestPackedLogs(t *testing.T) {
+	const on, off = true, false
 	ours := saved.PackedVersion + "\n"
 	for _, c := range []struct {
 		name   string
+		pack   bool
 		status int // of Gehørsanalyse; 0: there is none
 		body   string
 		says   string
 	}{
-		{"it reads them", 200, ours, ours},
-		{"it is from before them", 404, "404 page not found\n", "0\n"},
-		{"it reads another version", 200, "99\n", "0\n"},
-		{"it is in trouble", 502, ours, "0\n"},
-		{"there is none", 0, "", "0\n"},
+		{"not turned on", off, 200, ours, "0\n"},
+		{"it reads them", on, 200, ours, ours},
+		{"it is from before them", on, 404, "404 page not found\n", "0\n"},
+		{"it reads another version", on, 200, "99\n", "0\n"},
+		{"it is in trouble", on, 502, ours, "0\n"},
+		{"there is none", on, 0, "", "0\n"},
 	} {
 		x := newTester(t)
+		x.s.pack = c.pack
 		if c.status != 0 {
 			analysis := httptest.NewServer(http.HandlerFunc(
 				func(w http.ResponseWriter, r *http.Request) {
@@ -42,6 +47,7 @@ func TestPackedLogs(t *testing.T) {
 	}
 
 	x := newTester(t)
+	x.s.pack = on
 	gone := httptest.NewServer(nil)
 	gone.Close()
 	x.s.analyse = gone.URL
