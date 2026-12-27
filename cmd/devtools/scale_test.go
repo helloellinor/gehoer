@@ -7,6 +7,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"math"
+	"runtime"
 	"testing"
 
 	"gehoer/internal/splash"
@@ -36,13 +37,16 @@ type climbed struct {
 	Seen  []float64    // when each note is shown
 	Ready float64      // when the game was
 	Named float64      // when the sweep into the name began
+	Open  bool         // sound could be heard
 }
 
 // climb has the page's scale go as drive says, and then the game ready.
 // drive is JavaScript, with show(share) and sleep(ms).
 const climb = `(async (drive, open) => {
 	const l = await gehoerLasting, sound = gehoerLyd;
-	if (open) await sound.resume();
+	// where there is no sound to play on, as on GitHub, it never opens
+	if (open) await Promise.race([sound.resume(),
+		new Promise((r) => setTimeout(r, 3000))]);
 	else { await sound.suspend(); sound.resume = () => new Promise(() => {}); }
 	await new Promise((r) => setTimeout(r, 500)); // the tones decoded
 	const heard = [], seen = [], start = AudioBufferSourceNode.prototype.start;
@@ -63,7 +67,7 @@ const climb = `(async (drive, open) => {
 	await drive(l.show, (ms) => new Promise((r) => setTimeout(r, ms)));
 	const ready = performance.now();
 	await l.logo();
-	return { heard, seen, ready, named };
+	return { heard, seen, ready, named, open: sound.state === "running" };
 })`
 
 func TestScale(t *testing.T) {
@@ -97,7 +101,10 @@ func TestScale(t *testing.T) {
 		var got climbed
 		v.ask(t, fmt.Sprintf(`%s(async (show, sleep) => %s, %v)`,
 			climb, c.drive, !c.shut), &got)
-		got.check(t, c.name, c.shut)
+		if !got.Open && !c.shut && runtime.GOOS == "darwin" {
+			t.Fatalf("%s: the sound did not open", c.name)
+		}
+		got.check(t, c.name, !got.Open)
 		t.Logf("%s: the name %.0f ms after ready, the notes %.0f",
 			c.name, got.Named-got.Ready, got.steps())
 		if after := got.Named - got.Ready; c.waits && after > 400 ||
