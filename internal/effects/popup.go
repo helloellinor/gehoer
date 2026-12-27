@@ -3,6 +3,7 @@ package effects
 import (
 	"math"
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"gehoer/internal/kit"
@@ -21,55 +22,85 @@ type Popup struct {
 	Colour rl.Color
 	// a flash: it stands still while it is written, in the title font
 	Big bool
-	// in the flash spot: written from X, Y is the top of its capitals
+	// in the flash spot: written from X, Y is the top of its capitals.
+	// Its Text may have several lines, with "\n" between them
 	Slot  bool
+	Pitch float32 // from one line to the next
+	// Most is how much larger the words may swell and still be in their
+	// room; 0 is as much as their mood would have it
+	Most  float32
 	Hold  float64 // at least so long it stands: while it is said
 	Level int     // its mood (moods.go)
 	// when it was made to fade, with the notes it named (Fade); 0: not
 	Cut     float64
 	letters []letter // Text, set when it was shown (lettersOf)
+	lines   []extent // and its lines
 }
 
 // letter is one letter of a text: the letter, where it ends in the text's
-// bytes, and how wide all before it is, at the font's own size.
+// bytes, which line it is on, and how wide all before it on that line is,
+// at the font's own size.
 type letter struct {
 	text string
 	end  int
+	line int
 	left float32
 }
 
-// lettersOf measures the letters of text in font f. It is done once, as
-// the text is shown: with no space between letters a text grows in step
-// with its size, so one measure serves every size it is drawn at.
-func lettersOf(f rl.Font, text string) []letter {
+// extent is how far a line reaches, at the font's own size: how far in its
+// ink begins, and how wide it is.
+type extent struct{ ink, wide float32 }
+
+// lettersOf measures the letters of text in font f, and its lines. It is
+// done once, as the text is shown: with no space between letters a text
+// grows in step with its size, so one measure serves every size it is
+// drawn at.
+func lettersOf(f rl.Font, text string) ([]letter, []extent) {
 	out := make([]letter, 0, utf8.RuneCountInString(text))
-	for start, r := range text {
-		l := letter{end: start + utf8.RuneLen(r)}
-		l.text = text[start:l.end]
+	var lines []extent
+	from := 0 // where this line begins in the text
+	for n, line := range strings.Split(text, "\n") {
 		// no font is loaded in a test without a window. Measured as
 		// written: a piece is no word to translate
-		if f.Texture.ID != 0 {
-			l.left = kit.Measure(f, text[:start],
-				float32(f.BaseSize))
+		loaded := f.Texture.ID != 0
+		var e extent
+		if loaded {
+			e.wide = kit.Measure(f, line, float32(f.BaseSize))
 		}
-		out = append(out, l)
+		for start, r := range line {
+			l := letter{line: n, text: string(r)}
+			l.end = from + start + len(l.text)
+			if loaded {
+				l.left = kit.Measure(f, line[:start],
+					float32(f.BaseSize))
+				if start == 0 {
+					info := rl.GetGlyphInfo(f, r)
+					e.ink = float32(info.OffsetX)
+				}
+			}
+			out = append(out, l)
+		}
+		lines = append(lines, e)
+		from += len(line) + 1
 	}
-	return out
+	return out, lines
 }
 
 // Rise lets points rise from a point, in the mood of their luck.
 func (s *Stage) Rise(text string, from rl.Vector2, at float64, level int,
 	k *kit.Kit) {
-	s.Popups = append(s.Popups, Popup{Text: text, X: from.X, Y: from.Y,
-		At: at, Size: moodSize(level), Colour: MoodInk(level, 0, 0),
-		Level: level, letters: lettersOf(k.DigitFont, text)})
+	p := Popup{Text: text, X: from.X, Y: from.Y, At: at,
+		Size: moodSize(level), Colour: MoodInk(level, 0, 0),
+		Level: level}
+	p.letters, p.lines = lettersOf(k.DigitFont, text)
+	s.Popups = append(s.Popups, p)
 }
 
 // Flash shows p as a flash, and keeps its centre for the sparks that go
 // with it. One in the flash spot takes the place of the one before it.
 func (s *Stage) Flash(p Popup, centre rl.Vector2, k *kit.Kit) {
 	p.Big = true
-	p.letters = lettersOf(k.TitleFont, p.Text)
+	p.letters, p.lines = lettersOf(k.TitleFont, p.Text)
 	if p.Slot {
 		s.Popups = slices.DeleteFunc(s.Popups,
 			func(q Popup) bool { return q.Slot })
@@ -173,33 +204,56 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 		// like a text generator: the letters come one after another;
 		// the line stands where the whole of it will, so nothing moves
 		font := k.TitleFont
-		x := p.X - k.WidthIn(font, p.Text, size)/2
-		if p.Slot {
-			x = p.X - k.InkLeft(font, p.Text, size)
-		}
 		written := p.letters[:min(len(p.letters), int(t*typeRate)+1)]
 		if p.Level >= 1 {
-			p.drawLively(k, font, written, x, y, t, c)
+			p.drawLively(k, font, written, y, t, c)
 			return
 		}
-		shown := ""
-		if n := len(written); n > 0 {
-			shown = p.Text[:written[n-1].end]
-		}
-		word = append(word[:0], piece{shown, x, y, y, c})
+		p.setLines(font, written, y, c)
 		p.drawWord(k, font, size)
 	case p.Level >= 1:
 		// points in the mood of their luck, rising
-		font := k.DigitFont
-		x := p.X - k.WidthIn(font, p.Text, size)/2
-		p.drawLively(k, font, p.letters, x, y, t, c)
+		p.drawLively(k, k.DigitFont, p.letters, y, t, c)
 	default:
 		k.CentredIn(k.DigitFont, p.Text, p.X, y, size, c)
 	}
 }
 
+// lineX is where line n is drawn from. It hangs on the whole line, never on
+// how much of it is written, so no letter moves as the next one comes; and
+// on the size the words have at rest, so none moves as they swell.
+func (p *Popup) lineX(f rl.Font, n int) float32 {
+	return p.X - p.lines[n].from(p.Slot)*p.Size*look.TextScale()/
+		float32(max(1, f.BaseSize))
+}
+
+// from is how far left of a popup's X the line is drawn from, at the font's
+// own size: in the flash spot its ink begins at X, elsewhere X is its middle.
+func (e extent) from(slot bool) float32 {
+	if slot {
+		return e.ink
+	}
+	return e.wide / 2
+}
+
 // word is what is drawn now, kept so that a frame makes no new one.
 var word []piece
+
+// setLines makes word of the letters written so far, a piece for each line.
+func (p *Popup) setLines(f rl.Font, written []letter, y float32, c rl.Color) {
+	word = word[:0]
+	for len(written) > 0 {
+		line, n := written[0].line, 1
+		for n < len(written) && written[n].line == line {
+			n++
+		}
+		start := written[0].end - len(written[0].text)
+		y := y + float32(line)*p.Pitch
+		word = append(word, piece{p.Text[start:written[n-1].end],
+			p.lineX(f, line), y, y, c})
+		written = written[n:]
+	}
+}
 
 // drawWord draws word: a flash in FlashStyle, points always outlined.
 func (p *Popup) drawWord(k *kit.Kit, font rl.Font, size float32) {
@@ -220,13 +274,18 @@ func (p *Popup) drawWord(k *kit.Kit, font rl.Font, size float32) {
 // 3 dances too, the letters bobbing in a wave; 4 does both and each
 // letter runs through the colours of the game.
 func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
-	x, y float32, t float64, c rl.Color) {
+	y float32, t float64, c rl.Color) {
 	// the beat: a swell when the word is written out whole
-	size := p.Size * Swell(t-p.writing(), MoodBeat(p.Level))
+	swell := Swell(t-p.writing(), MoodBeat(p.Level))
+	if p.Most > 0 {
+		swell = min(swell, max(1, p.Most))
+	}
+	size := p.Size * swell
 	scale := size * look.TextScale() / float32(font.BaseSize)
 	y -= (size - p.Size) * 0.6
 	word = word[:0]
 	for i, l := range written {
+		x, y := p.lineX(font, l.line), y+float32(l.line)*p.Pitch
 		dy := float32(0)
 		if p.Level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))

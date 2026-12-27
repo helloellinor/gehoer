@@ -230,7 +230,9 @@ and `look.MousePos`. Pictures that are slow to make go through
   `Sound` on its host.
 - **A line for the voice** is spoken with `g.speak`. What the voice says
   is in `internal/voice/voicelines.go`; the recordings, one file for
-  each line, are in `assets/stemme`. A line with no file is silent.
+  each line, are in `assets/stemme`. A line with no file is silent, so
+  `internal/voice/recordings_test.go` fails until it is recorded. `go run
+  ./cmd/pronounce` has a page, `/nye`, for listening to the new ones.
 
 ## The platforms
 
@@ -275,7 +277,8 @@ These three no script runs. Each is for when what it makes is to change:
 
     chipicons        draws Gehørsanalyse's glyphs, cmd/analyse/hus/sukker
     voicelines       lists what the voice says, for packaging/stemme.py
-    pronounce        a page for choosing how the voice says a name
+    pronounce        pages for choosing how the voice says a name, and
+                     for hearing new recordings; makes them, with IPA
 
 ## The texts
 

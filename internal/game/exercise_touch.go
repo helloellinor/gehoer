@@ -203,11 +203,8 @@ func (g *Game) editButton() control.Button {
 	r := rl.NewRectangle(t.X-look.Pad-t.Height, t.Y, t.Height, t.Height)
 	if look.Portrait() {
 		// upright the row of chips is full up to the camera hole: at the
-		// right end of the title's rows, under the stars
-		ts := look.TextScale()
-		mid := hd.TitleY + ((layout.TitleSize+layout.SubtitleSize)*ts+
-			layout.TitleGap)/2
-		r.X, r.Y = look.ScreenWidth-look.Pad-r.Width, mid-r.Height/2
+		// right end of the title's row, under the stars
+		r = hd.UnderStars(r.Width)
 	}
 	const s = look.Small
 	return control.Button{Rect: r, Corners: look.Corners{s, s, s, s},

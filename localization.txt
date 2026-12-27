@@ -17,6 +17,14 @@
 # from the project folder.
 
 
+## answer.go
+
+= Feil!
+nn Feil!
+nb Feil!
+en Wrong!
+
+
 ## blitz.go
 
 = Nivå %d
@@ -273,6 +281,14 @@ nb Ny rekord!
 en New record!
 
 
+## lead.go
+
+= Trippel!
+nn Trippel!
+nb Trippel!
+en Triple!
+
+
 ## lesson.go
 
 = Neste leksjon
@@ -283,10 +299,25 @@ en Next lesson
 
 ## luck.go
 
+= Jackpot!
+nn Jackpot!
+nb Jackpot!
+en Jackpot!
+
 = Rått!
 nn Rått!
 nb Rått!
 en Wicked!
+
+= Knallbra!
+nn Knallbra!
+nb Knallbra!
+en Awesome!
+
+= Flott!
+nn Flott!
+nb Flott!
+en Great!
 
 
 ## mac.go
@@ -338,10 +369,25 @@ en Whole step
 
 ## praise.go
 
+= Bra!
+nn Bra!
+nb Bra!
+en Good!
+
 = Sånn, ja!
 nn Slik, ja!
 nb Sånn, ja!
 en That's it!
+
+= Fantastisk!
+nn Fantastisk!
+nb Fantastisk!
+en Fantastic!
+
+= Utruleg!
+nn Utruleg!
+nb Utrolig!
+en Incredible!
 
 
 ## programs.go
@@ -969,7 +1015,17 @@ en "rim "
 = No fekk du ein %d-ar!
 nn No fekk du ein %d-ar!
 nb Nå fikk du en %d-er!
-en Now you got a %d-ar!
+en Now you got a %d!
+
+= Endeleg!
+nn Endeleg!
+nb Endelig!
+en At last!
+
+= Gull!
+nn Gull!
+nb Gull!
+en Gold!
 
 = Du er elektrisk!
 nn Du er elektrisk!
@@ -980,6 +1036,11 @@ en You're electric!
 nn Kombo broten
 nb Kombo brutt
 en Combo broken
+
+= Stjerne!
+nn Stjerne!
+nb Stjerne!
+en Star!
 
 
 ## rhythm.go
@@ -1284,12 +1345,12 @@ en " sharp"
 ## voicelines.go
 
 = Sånnja,
-nn Sånnja,
+nn Slik, ja,
 nb Sånnja,
 en That's it,
 
 = Sånn, ja,
-nn Sånn, ja,
+nn Slik, ja,
 nb Sånn, ja,
 en That's it,
 
@@ -1297,6 +1358,11 @@ en That's it,
 nn Sånnja!
 nb Sånnja!
 en That's it!
+
+= Fint!
+nn Fint!
+nb Fint!
+en Nice!
 
 = Godt høyrt!
 nn Godt høyrt!
@@ -1322,6 +1388,11 @@ en Oh! There goes the combo.
 nn Der satt den!
 nb Der satt den!
 en Nailed it!
+
+= Akkurat!
+nn Akkurat!
+nb Akkurat!
+en Exactly!
 
 = Strålande. Ikkje stopp no.
 nn Strålande. Ikkje stopp no.
@@ -1433,6 +1504,11 @@ nn Gull! Dobbelt opp.
 nb Gull! Dobbelt opp.
 en Gold! Double up.
 
+= Medalje!
+nn Heidersteikn!
+nb Medalje!
+en Medal!
+
 = Rekorden er rett framfor deg.
 nn Rekorden er rett framfor deg.
 nb Rekorden er rett foran deg.
@@ -1533,6 +1609,31 @@ nn stor septim
 nb stor septim
 en major seventh
 
+= komma No fekk du ein 2-ar!
+nn komma No fekk du ein 2-ar!
+nb komma Nå fikk du en 2-er!
+en komma Now you got a 2!
+
+= komma No fekk du ein 3-ar!
+nn komma No fekk du ein 3-ar!
+nb komma Nå fikk du en 3-er!
+en komma Now you got a 3!
+
+= komma No fekk du ein 4-ar!
+nn komma No fekk du ein 4-ar!
+nb komma Nå fikk du en 4-er!
+en komma Now you got a 4!
+
+= komma No fekk du ein 5-ar!
+nn komma No fekk du ein 5-ar!
+nb komma Nå fikk du en 5-er!
+en komma Now you got a 5!
+
+= komma No fekk du ein 6-ar!
+nn komma No fekk du ein 6-ar!
+nb komma Nå fikk du en 6-er!
+en komma Now you got a 6!
+
 = "fall2 "
 nn "fall2 "
 nb "fall2 "
@@ -1568,10 +1669,15 @@ nn . Det kler deg.
 nb . Det kler deg.
 en . It suits you.
 
+= Du treng 80 %.
+nn Du treng 80 %.
+nb Du trenger 80 %.
+en You need 80 %.
+
 = komma Endeleg!
 nn komma Endeleg!
 nb komma Endelig!
-en komma Endeleg!
+en komma At last!
 
 = komma Bra!
 nn komma Bra!
@@ -1579,7 +1685,7 @@ nb komma Bra!
 en komma Good!
 
 = komma Sånn, ja!
-nn komma Sånn, ja!
+nn komma Slik, ja!
 nb komma Sånn, ja!
 en komma That's it!
 
