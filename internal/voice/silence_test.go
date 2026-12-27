@@ -28,7 +28,7 @@ import (
 // is the only way to be silent, and each has its reason. A text put
 // together as the game runs stands as the code writes it.
 var shownWithoutVoice = map[string]string{
-	`"Grunntonen?"`: "it asks for a tone right after the praise, and " +
+	`g.Tr("Grunntonen?")`: "it asks for a tone right after the praise, and " +
 		"the ear is to be free for it",
 	`r.name + ": " + name`: "which medal it was, under «Ny medalje!», " +
 		"which is said",
@@ -41,6 +41,8 @@ var spokenBy = map[string]func(t *testing.T,
 	l *localization.Language) []string{
 	"voice.go: text": passedOn, // say, which gives it to speak
 	"voice.go: part": passedOn, // the parts of what is being said
+	// a picture of the praise: the player never sees it
+	"preview_praise.go: text": passedOn,
 	"habit.go: voice.CatchUpText(goal / dailyGoal - 1)": func(
 		*testing.T, *localization.Language) (out []string) {
 		for missed := 1; missed <= drill.CatchUpDays; missed++ {
