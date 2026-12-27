@@ -28,6 +28,14 @@ const REPAIR = SAVED_PREFIX + "gehoer/bot.txt";
 const SAVED_AT = "gehoer-lagra-tid"; // when the server last took the progress
 const FAILING = "gehoer-lagra-feil"; // set while sending fails
 const ACCOUNT = "gehoer-konto"; // what the server last said about the account
+// a checksum of the play here that the server last said it has
+const HELD = "gehoer-held";
+// set while the server has newer progress than this browser, that could
+// not be put in place: the game waits for it as it starts (index.html)
+const BEHIND = "gehoer-behind";
+// play that no account has, put away when another progress takes its
+// place: one entry each time, a document as the server takes them
+const ASIDE = "gehoer-aside/";
 
 const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -76,7 +84,7 @@ function savedKeys() {
       if (k?.startsWith(SAVED_PREFIX)) keys.push(k);
     }
   } catch {}
-  return keys;
+  return keys.sort(); // the same play is then always the same text
 }
 
 // savedFiles gathers every file the game has saved. A log grows in
@@ -149,13 +157,30 @@ async function sendAsGuest() {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(documentOf(files)),
+      signal: AbortSignal.timeout?.(120000),
     });
-    if (res.ok) lastSent = content;
+    // an account made meanwhile has not got it
+    if (res.ok && !hasAccount()) lastSent = content;
   } catch {} // no net: the next time
 }
 
-// send keeps the progress on the server when it has changed since last
-export async function send() {
+// played is what has been played here, as one text: the files, but not
+// the teacher's repair, which comes from the server
+function played() {
+  const files = savedFiles();
+  delete files[REPAIR];
+  return JSON.stringify(files);
+}
+const sum = async (text) => b64(await crypto.subtle.digest("SHA-256",
+  new TextEncoder().encode(text)));
+
+// send keeps the progress on the server when it has changed since last:
+// one upload at a time, in the order they were asked for
+let sending = Promise.resolve();
+export const send = () =>
+  sending = sending.then(sendOnce).catch(() => {});
+
+async function sendOnce() {
   if (unread()) await readProgress();
   if (unread()) return; // not read yet: the next time
   const session = read(SESSION);
@@ -164,27 +189,40 @@ export async function send() {
   // class is seen by the teacher before the first game, Sak 218)
   if (!hasProgress() && !playerName()) return;
   const files = savedFiles();
-  const content = contentOf(files);
+  const content = contentOf(files), mine = played();
   if (content === lastSent) return;
+  const same = () => read(SESSION) === session;
   try {
     const res = await fetch(SERVER + "framgang", {
       method: "PUT",
       headers: { "Content-Type": "application/json",
         Authorization: "Bearer " + session },
       body: JSON.stringify(documentOf(files)),
+      signal: AbortSignal.timeout?.(120000),
     });
+    const reply = res.status === 200 ? await res.json() : null;
+    const held = await sum(mine);
+    if (!same()) return; // signed out meanwhile, or in to another
     if (res.ok) {
       lastSent = content;
       write(SAVED_AT, new Date().toISOString());
+      write(HELD, held);
       forget(FAILING);
+      // all of this and more is on the server, from another device
+      // (cmd/server/guard.go). An older server never says so
+      if (reply?.newer && !await takeNewer(session, content)) {
+        write(BEHIND, "1");
+        // with no game open it was the net: tried again
+        if (!playing && !elsewhere) lastSent = "";
+      } else forget(BEHIND);
+      if (!same()) return;
       // a teacher's repair of the streak: kept beside the progress for
       // the game, as long as the server still has it (repair.go)
-      const order = res.status === 200 ? (await res.json())?.bot : null;
-      if (order) write(REPAIR, order);
+      if (reply?.bot) write(REPAIR, reply.bot);
       else forget(REPAIR);
     } else write(FAILING, String(res.status));
-    if (res.status === 401) forget(SESSION);
-  } catch { write(FAILING, "nett"); } // no net: the next time
+    if (res.status === 401) forget(SESSION, BEHIND);
+  } catch { if (same()) write(FAILING, "nett"); } // no net: the next time
   dispatchEvent(new Event("gehoer-lagra")); // the page shows how it went
 }
 
@@ -193,7 +231,8 @@ setInterval(send, 20000);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) send();
 });
-setTimeout(send, 3000);
+// a device that is behind should know before the game is opened
+setTimeout(send, hasAccount() ? 300 : 3000);
 
 // what a new passkey is asked to be
 const passkeyOptions = async (userID) => ({ publicKey: {
@@ -267,18 +306,56 @@ async function whenNoGame(act) {
   });
 }
 
-// putInPlace puts the server's files in place of the browser's; false
-// when they did not all fit, and then the browser's are put back
-function putInPlace(files) {
+// putAside keeps play that no account has beside what took its place. It
+// takes the room of the logs, so without them when there is none.
+function putAside(text) {
+  const files = JSON.parse(text);
+  const small = Object.fromEntries(Object.entries(files).filter(
+    ([name]) => !name.endsWith(".jsonl")));
+  const key = ASIDE + new Date().toISOString();
+  return [files, small].some((filer) => {
+    const entry = JSON.stringify({ versjon: 1, filer });
+    write(key, entry);
+    return read(key) === entry;
+  });
+}
+
+// putInPlace puts the server's files in place of the browser's, and keeps
+// aside, the play here that no account has, if there is any. false when
+// it did not all fit, and then the browser's are put back
+function putInPlace(files, aside) {
   const before = savedKeys().map((k) => [k, read(k)]);
   // with the room the game keeps for its small files (parts.go); it takes
   // it again when it next saves
   forget(...savedKeys(), "gehoer-reserve");
   for (const [name, content] of files) write(name, content);
-  if (files.every(([name, content]) => read(name) === content)) return true;
+  if (files.every(([name, content]) => read(name) === content) &&
+    (!aside || putAside(aside))) return true;
   forget(...savedKeys());
   for (const [name, content] of before) write(name, content);
   return false;
+}
+
+// filesOf are the game's files in a document from the server
+const filesOf = (filer) => Object.entries(filer).filter(([name, content]) =>
+  name.startsWith(SAVED_PREFIX) && typeof content === "string");
+
+// takeNewer puts the server's progress in place of what was just sent,
+// all of which it has; true when that is done. Not with a game open, nor
+// when there has been play since.
+async function takeNewer(session, sent) {
+  if (!await whenNoGame(() => true)) return false;
+  const res = await fetch(SERVER + "framgang", { cache: "no-store",
+    headers: { Authorization: "Bearer " + session },
+    signal: AbortSignal.timeout?.(120000) }).catch(() => null);
+  const { filer, namn } = res?.ok ? await res.json().catch(() => ({})) : {};
+  const files = filesOf(filer ?? {});
+  if (!files.length || !await whenNoGame(() => read(SESSION) === session &&
+    contentOf(savedFiles()) === sent && putInPlace(files))) return false;
+  if (typeof namn === "string" && namn) setPlayerName(namn);
+  lastSent = contentOf(savedFiles());
+  write(HELD, await sum(played()));
+  return true;
 }
 
 // readOnce reads what the server holds for the session, and puts it in
@@ -310,16 +387,19 @@ async function readOnce() {
       if (!info.konto || info.lagra) return false;
     }
     if (!filer || typeof filer !== "object" || !same()) return false;
-    const files = Object.entries(filer).filter(([name, content]) =>
-      name.startsWith(SAVED_PREFIX) && typeof content === "string");
-    if (files.length && !await whenNoGame(() =>
-      same() && putInPlace(files))) return false;
+    const files = filesOf(filer);
+    // play here that the server never took is not thrown away
+    const mine = played();
+    const aside = hasProgress() && read(HELD) !== await sum(mine) && mine;
+    if (files.length && !await whenNoGame(() => same() &&
+      played() === mine && putInPlace(files, aside))) return false;
+    if (files.length) write(HELD, await sum(played()));
     if (!same()) return false;
     // the name goes with the files: whoever had this browser before may
     // have left another. An account with neither takes the browser's
     const held = typeof namn === "string" ? namn : "";
     if (files.length || held) setPlayerName(held);
-    forget(UNREAD);
+    forget(UNREAD, BEHIND);
     lastSent = files.length ? JSON.stringify(savedFiles()) : "";
     return files.length > 0;
   } catch { return false; } // no net, or half an answer
@@ -337,6 +417,8 @@ export function readProgress() {
 }
 // not read the last time the page was open: at once, before the game
 if (!playing) readProgress();
+// and what the game waits for as it starts, when there is something newer
+export const readNewer = () => unread() ? readProgress() : send();
 
 // enter is signing in: the session is kept, and what the server holds
 // for the account is read. true when there was any; when it can't be
@@ -440,7 +522,7 @@ async function ended() {
 // runs out by itself, so it is then kept here, and the page says so
 export async function signOut() {
   if (!await ended() && !await ended()) return false;
-  forget(SESSION, UNREAD, CODE, SAVED_AT, FAILING, ACCOUNT, NAME);
+  forget(SESSION, UNREAD, BEHIND, CODE, SAVED_AT, FAILING, ACCOUNT, NAME);
   write(KNOWN, "1"); // the next time: sign in, not a new account
   lastSent = "";
   return true;
