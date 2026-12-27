@@ -78,13 +78,16 @@ go run ./cmd/webpage "$V" < web/index.html > "$OUT/index.html"
 # the teacher's page (Sak 218), in the way in's own style
 go run ./cmd/webpage -teacher "$V" < web/index.html > "$OUT/teacher.html"
 
-# the game is kept on the device (web/sw.js) until a new build is out:
-# every file of the build, those asked for by name with it
+# the game is kept on the device until a new build is out: every file of
+# the build, those asked for by name with it, and the start of its sum.
+# The page keeps the voice of the language in use only (web/keep.js)
 FILES=$(cd "$OUT" && find . -type f ! -name index.html | LC_ALL=C sort |
-	sed -E "s#^(\./(.*\.js|.*\.wasm|index\.data))\$#\1?v=$V#" |
-	sed 's|.*|"&"|' | paste -sd, -)
-sed -e "s|__VERSION__|$V|" -e "s|__FILES__|[$FILES]|" web/sw.js \
-	> "$OUT/sw.js"
+	xargs shasum -a 256 | awk -v v="$V" '
+	$2 ~ /\.(js|wasm)$/ || $2 == "./index.data" { $2 = $2 "?v=" v }
+	{ printf "%s\"%s\":\"%s\"", s, $2, substr($1, 1, 16); s = "," }')
+sed -e "s|__V__|$V|" -e "s|__FILES__|{$FILES}|" web/keep.js \
+	> "$OUT/keep.js"
+sed "s|__VERSION__|$V|" web/sw.js > "$OUT/sw.js"
 
 # Packed copies beside the files, for a server that sends those
 # (docs/SERVING.md). Not of the pages: publish-test.sh still changes them.

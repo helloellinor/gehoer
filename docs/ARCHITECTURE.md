@@ -275,6 +275,13 @@ saved beside it as `.apart` and joined later. The same file,
 saved. Play that no account has is kept in the browser under
 `gehoer-aside/` when the player signs in (`web/account.js`).
 
+The game is kept on the device, to open without net. The page fills the
+copy while the game runs (`web/keep.js`), one file at a time, and goes on
+where it was cut off. Each file is checked by its sum. Only a whole copy is
+taken over by the worker (`web/sw.js`); the old copy stays till then. Of
+the recordings, the game and the copy fetch only those of the language in
+use (`gehoerVoiceOf` in `web/index.html`), and another's when it is chosen.
+
 ## The server and the tools
 
 `cmd/server` keeps accounts, progress and classes for those who play in
