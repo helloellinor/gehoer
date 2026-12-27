@@ -460,17 +460,14 @@ func TestLessonsReached(t *testing.T) {
 	}
 }
 
-// answerRight answers the bar with every stroke on its time and held its
-// length. No key can be held here, so the strokes are laid in the round.
+// answerRight answers the bar with every stroke on its time, laid in the
+// round as they are.
 func (tr *tracer) answerRight() {
 	tr.state(rhythmWaits)
 	r := &tr.p.round
 	for h := range r.hands() {
-		for i, on := range r.onsets[h] {
-			at := r.at + on*r.beat
-			r.taps[h] = append(r.taps[h], at)
-			r.lifts[h] = append(r.lifts[h],
-				at+r.durs[h][i]*r.beat)
+		for _, on := range r.onsets[h] {
+			r.taps[h] = append(r.taps[h], r.starts+on*r.beat)
 		}
 	}
 	tr.p.judgeRhythm()
