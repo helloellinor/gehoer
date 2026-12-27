@@ -84,7 +84,7 @@ own row; that test lists each with its reason.
 - `rhythm`: Rytme, a bar struck back in time.
 - `ladder`: Tonestige, the half step against the whole step.
 - `signature`: Faste forteikn, the key signatures.
-- `gradus`: Neste steg, the next tone of a scale found on the piano.
+- `nextstep`: Neste steg, the next tone of a scale found on the piano.
 
 **Program**: what ties it together.
 

@@ -21,6 +21,7 @@ type Event struct {
 	// gives nothing away (a cadence)
 	Show bool
 	Low  bool // of a cadence, below the key's own octave: lit dark
+	Soft bool // lies under another tone, and is played softer
 }
 
 // Timeline is the tones still to sound, in the order they were added. The

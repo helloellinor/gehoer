@@ -30,6 +30,7 @@ type Surface struct {
 	target    rl.RenderTexture2D
 	w, h      int32
 	top, rows int32
+	board     Board // the Frame's
 	// caseTex is the case alone, as large as target: its wood is
 	// worked out once and fetched from here (pianoFrag, uMode);
 	// caseFor is a fingerprint of what it was drawn for
@@ -40,14 +41,16 @@ type Surface struct {
 // A Frame is what the game wants the piano to show in one frame. The
 // game builds a new one each frame and hands it to Surface.Render.
 // Index i of each array is the key i semitones above the piano's
-// lowest c.
+// lowest one.
 type Frame struct {
 	// Rect is the piano's view on the canvas (see Between), in the
 	// canvas's units; the picture has as many pixels as the screen
 	// shows there
 	Rect rl.Rectangle
-	Held int      // the key a finger holds down, -1 for none
-	Lit  [24]bool // keys held down in colour, as their tones sound
+	// Board is which keys the piano has; the zero Board goes by Rect
+	Board Board
+	Held  int      // the key a finger holds down, -1 for none
+	Lit   [24]bool // keys held down in colour, as their tones sound
 	// Lift is a lit key let up for a moment, between two strokes
 	// of the same key
 	Lift   [24]bool
@@ -93,10 +96,11 @@ func (s *Surface) Render(f *Frame) {
 		return
 	}
 	s.animate(f)
+	s.board = f.Board
 	sig := s.fingerprint(f, w, h)
 	changed := sig != s.drawn
 	s.drawn = sig
-	top, rows := Rows(f.Rect, viewScale(), h)
+	top, rows := s.board.rowsIn(f.Rect, viewScale(), h)
 	same := s.w == w && s.h == h && s.top == top && s.rows == rows
 	if !changed && same {
 		return
@@ -150,16 +154,16 @@ func (s *Surface) Draw(r rl.Rectangle) {
 		rl.White)
 }
 
-// KeysShown is the keys the piano in the view r shows: one octave or
-// two, by the shape of r in real pixels, as Render draws it; none when
-// r has no pixels. Only these keys' colours are read from a Frame, so
+// KeysShown is the keys the board in the view r shows, the zero Board's by
+// the shape of r in real pixels, as Render draws it; none when r has no
+// pixels. Only these keys' colours are read from a Frame, so
 // the game need work out no others.
-func KeysShown(r rl.Rectangle) []Key {
+func (b Board) KeysShown(r rl.Rectangle) []Key {
 	w, h := pixels(r)
 	if w <= 0 || h <= 0 {
 		return nil
 	}
-	return OctaveKeys[Octaves(float32(w)/float32(h))]
+	return b.in(float32(w) / float32(h)).Keys()
 }
 
 // pixels is how many pixels wide and high the view r is on the
@@ -185,7 +189,9 @@ func viewScale() float32 {
 // garbage for the collector, whose pauses drop frames in the browser.
 func (s *Surface) fingerprint(f *Frame, w, h int32) look.Fingerprint {
 	sig := look.NewFingerprint()
-	sig.Nums(int64(w), int64(h), int64(f.Held))
+	b := f.Board.in(float32(w) / float32(h))
+	sig.Nums(int64(w), int64(h), int64(f.Held), int64(b.First),
+		int64(b.Whites))
 	sig.Text(f.Name)
 	sig.Text(f.Typed)
 	sig.Col(look.Wood)
@@ -197,7 +203,7 @@ func (s *Surface) fingerprint(f *Frame, w, h int32) look.Fingerprint {
 			sig.Nums(int64(i), int64(math.Round(float64(d)*1e4)))
 		}
 	}
-	for _, k := range OctaveKeys[Octaves(float32(w)/float32(h))] {
+	for _, k := range b.Keys() {
 		if c := f.Colors[k.Pitch]; c != (rl.Color{}) {
 			sig.Nums(int64(k.Pitch))
 			sig.Col(c)

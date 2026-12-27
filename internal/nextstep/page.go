@@ -1,4 +1,4 @@
-// Package gradus is Neste steg: finding the next tone of a scale, up or
+// Package nextstep is Neste steg: finding the next tone of a scale, up or
 // down, by ear.
 //
 // The tonic sounds low, and a tone of the scale over it. The player finds
@@ -9,13 +9,10 @@
 // the whole keyboard open. A wrong tone is heard against the right one,
 // which is then to be played, and the step comes back soon.
 //
-// Gradus is Latin for a step, as in Gradus ad Parnassum, the steps up to
-// the Muses' mountain, by which Fux taught counterpoint in 1725.
-//
 // The rules are in question.go, what is heard and pressed in this file, and
 // the drawing in draw.go. It builds on internal/commons, and what it needs
 // of the game round it comes in through Frame.
-package gradus
+package nextstep
 
 import (
 	"gehoer/internal/commons"
@@ -95,7 +92,7 @@ func (p *Page) playScale() {
 // it the tone stood on.
 func (p *Page) playFrom(at float64) {
 	q := &p.Question
-	p.PlayLater(p.low(), at)
+	p.PlaySoftLater(p.low(), at)
 	p.PlayLater(q.Tones[q.At].Midi, at+toneGap)
 }
 
@@ -105,7 +102,8 @@ func (p *Page) ask() {
 	q := &p.Question
 	switch {
 	case q.Walk:
-		p.PlayLater(p.low(), toneGap)
+		// with the tone found: after it, it would cover it
+		p.PlaySoftLater(p.low(), 0)
 	case q.NewKey:
 		// another key: its triad first
 		p.StopTones()
@@ -132,7 +130,7 @@ func (p *Page) Replay() {
 		p.playFrom(0.1)
 		return
 	}
-	p.PlayLater(p.low(), 0.1)
+	p.PlaySoftLater(p.low(), 0.1)
 	from, step := 0, 1
 	if q.Down {
 		from, step = q.top(), -1
@@ -256,16 +254,18 @@ func (p *Page) updatePiano() {
 		return
 	}
 	w, h := p.surface.Size()
-	p.held = piano.KeyAt(at, l.PianoView, w, h)
+	board, tones := p.board()
+	p.held = board.KeyAt(at, l.PianoView, w, h)
 	control.OnPiano = p.held >= 0
 	if fresh && p.held >= 0 {
 		p.surface.Strike(p.held)
-		p.Answer(p.toneOf(p.held))
+		p.Answer(tones.Lo + p.held)
 	}
 }
 
 // stepKeys reads 1, 2 and 3: so many half steps, the way asked.
 func (p *Page) stepKeys() {
+	_, tones := p.board()
 	for i, key := range [...]int32{rl.KeyOne, rl.KeyTwo, rl.KeyThree} {
 		if !p.Frame.KeyHit(key) {
 			continue
@@ -276,39 +276,51 @@ func (p *Page) stepKeys() {
 			n = -n
 		}
 		tone := q.Tones[q.At].Midi + n
-		p.surface.Strike(p.keys().Key(tone))
-		p.Answer(tone)
+		if tones.Shade(tone) == piano.On {
+			p.surface.Strike(tones.Key(tone))
+			p.Answer(tone)
+		}
 	}
 }
 
-// keys are the tones on the piano: an octave upright, else two.
-func (p *Page) keys() piano.Range {
-	r, n := p.Layout().PianoView, 1
-	if r.Height > 0 {
-		n = piano.Octaves(r.Width / r.Height)
+// How many white keys there are: upright the octave and one over it, which
+// is as few as the scale and the keys beside it take.
+const fewKeys, manyKeys = 9, 14
+
+// steep is how the keys are seen upright, in degrees: from higher up than
+// elsewhere, so they are longer on the screen and easier to hit.
+const steep = 34
+
+// board is the piano's keys and the tones they play. They follow the scale:
+// they begin on its tonic, so a step up is always to the right and one down
+// to the left. A scale with a half step over the tonic is given the key
+// under it too, for a whole step down to stand against the half one.
+func (q *Question) board(whites int) (piano.Board, piano.Range) {
+	low := q.Tones[0].Diatonic
+	if q.Size(0) == 1 {
+		low--
 	}
-	return piano.RangeOf(n, false, false)
+	b := piano.Board{First: low % 7, Whites: whites}
+	return b, b.Range(12 * (low/7 + 1))
 }
 
-// toneOf is the tone key k plays. The scale reaches past the keys where
-// they are few: a key is then the tone of its name that lies the way asked,
-// within an octave of the tone stood on.
-func (p *Page) toneOf(k int) int {
-	keys, q := p.keys(), &p.Question
-	tone, from := keys.Lo+k, q.Tones[q.At].Midi
-	if keys.Hi-keys.Lo > 12 {
-		return tone
+// board is the piano as the screen is held.
+func (p *Page) board() (piano.Board, piano.Range) {
+	c := p.Canvas()
+	if !look.Touch || c.W > c.H {
+		return p.Question.board(manyKeys)
 	}
-	if q.Down {
-		return from - (from-tone+24)%12
-	}
-	return from + (tone-from+24)%12
+	b, tones := p.Question.board(fewKeys)
+	b.Angle = steep
+	return b, tones
 }
 
 // Layout is where the parts of the page stand now. It is lent: look, and
 // change nothing in it.
 func (p *Page) Layout() *layout.ScaleSteps {
 	in := layout.ScaleStepsIn{Canvas: p.Canvas(), StaffW: staffW}
+	in.Board, _ = p.board()
+	in.Board.First = 0 // every tonic has the same place
 	if look.Touch {
 		return p.places.From(in, layout.LayScaleStepsPhone)
 	}

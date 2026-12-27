@@ -42,7 +42,7 @@ func (g *Game) comeBack() {
 		return
 	case commons.ScreenScaleSteps:
 		g.Timeline.Clear()
-		g.gradusPage.Resume()
+		g.nextstepPage.Resume()
 		return
 	case commons.ScreenKeySig:
 		g.Timeline.Clear() // the scale, after the answer

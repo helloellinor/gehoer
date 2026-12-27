@@ -1,4 +1,4 @@
-package gradus
+package nextstep
 
 import (
 	"gehoer/internal/control"
@@ -184,9 +184,10 @@ func (p *Page) drawStep(i int, x0, x1, staffY float32) {
 func (p *Page) RenderPiano() {
 	look.FollowTheme()
 	view := p.Layout().PianoView
-	f := piano.Frame{Rect: view, Held: p.held, NamesOff: true}
-	keys := p.keys()
-	for _, k := range piano.KeysShown(view) {
+	board, keys := p.board()
+	f := piano.Frame{Rect: view, Board: board, Held: p.held,
+		NamesOff: true}
+	for _, k := range board.KeysShown(view) {
 		f.Colors[k.Pitch] = look.KeyWhite
 		if k.Black {
 			f.Colors[k.Pitch] = piano.KeyBlack

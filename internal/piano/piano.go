@@ -114,31 +114,10 @@ func Octaves(aspect float32) int {
 	return 1
 }
 
-// camera looks at the keys from in front and a little above, as when
-// sitting at a piano: the keys run back into the screen, narrowing towards
-// the back. It stands as near as it can with the whole piano, case and all,
-// inside a surface of the given shape, so nothing of it is cut off.
-func Camera(aspect float32) rl.Camera3D {
-	// asked several times a frame, for a shape or two of piano: kept
-	key := [3]float32{aspect,
-		look.ReadDial("klaver.vinkel", 20, 4, 60),
-		look.ReadDial("klaver.linse", 10, 2, 60)}
-	if cam, ok := cameras[key]; ok {
-		return cam
-	}
-	if len(cameras) > 16 { // a window being resized
-		cameras = map[[3]float32]rl.Camera3D{}
-	}
-	cameras[key] = findCamera(aspect, float64(key[1]), key[2])
-	return cameras[key]
-}
-
-var cameras = map[[3]float32]rl.Camera3D{}
-
-// CaseCorners are the corners of the piano's case, the key bed and the
+// caseCorners are the corners of the piano's case, the key bed and the
 // rail behind the keys, and the tops of the black keys above the rail.
-func CaseCorners(n int) []rl.Vector3 {
-	wide := CaseWide(n)
+func (b Board) caseCorners() []rl.Vector3 {
+	wide := b.wide()
 	var pts []rl.Vector3
 	for _, x := range []float32{-0.2, wide + 0.2} {
 		for _, y := range []float32{-PressTilt - 0.3, 0.75} {
@@ -159,14 +138,14 @@ func CaseCorners(n int) []rl.Vector3 {
 // out on. Only the surface's shape matters, not its size.
 const trialHeight = 1000
 
-// onScreen is the smallest box round the piano of n octaves, case and
-// all, as cam shows it on a surface w pixels wide and trialHeight high:
-// left, top, right and bottom.
-func onScreen(cam rl.Camera3D, n int, w int32) (x0, y0, x1, y1 float32) {
+// onScreen is the smallest box round the board b, case and all, as cam
+// shows it on a surface w pixels wide and trialHeight high: left, top,
+// right and bottom.
+func onScreen(cam rl.Camera3D, b Board, w int32) (x0, y0, x1, y1 float32) {
 	// from a box turned inside out, which the first corner sets right
 	x0, y0 = math.MaxFloat32, math.MaxFloat32
 	x1, y1 = -math.MaxFloat32, -math.MaxFloat32
-	for _, corner := range CaseCorners(n) {
+	for _, corner := range b.caseCorners() {
 		p := rl.GetWorldToScreenEx(corner, cam, w, trialHeight)
 		x0, y0 = min(x0, p.X), min(y0, p.Y)
 		x1, y1 = max(x1, p.X), max(y1, p.Y)
@@ -178,8 +157,8 @@ func onScreen(cam rl.Camera3D, n int, w int32) (x0, y0, x1, y1 float32) {
 // find its place (findCamera): how it is turned, its lens, and what it is
 // to show.
 type viewpoint struct {
-	octaves int
-	width   int32 // the trial surface's, in pixels
+	board Board
+	width int32 // the trial surface's, in pixels
 	// how much the lens takes in from top to bottom, in degrees
 	fovy float32
 	// from what the camera looks at towards the eye
@@ -202,7 +181,7 @@ func (v *viewpoint) camera(target rl.Vector3, distance float32) rl.Camera3D {
 
 // fits tells whether cam shows the whole piano, with a pixel to spare.
 func (v *viewpoint) fits(cam rl.Camera3D) bool {
-	x0, y0, x1, y1 := onScreen(cam, v.octaves, v.width)
+	x0, y0, x1, y1 := onScreen(cam, v.board, v.width)
 	return x0 >= 1 && y0 >= 1 &&
 		x1 <= float32(v.width)-1 && y1 <= trialHeight-1
 }
@@ -228,7 +207,7 @@ func (v *viewpoint) nearest(target rl.Vector3) float32 {
 // from distance lies as far from the top as from the bottom.
 func (v *viewpoint) centred(target rl.Vector3, distance float32) rl.Vector3 {
 	_, top, _, bottom := onScreen(v.camera(target, distance),
-		v.octaves, v.width)
+		v.board, v.width)
 	// how much of the world a pixel covers, that far off
 	halfLens := float64(v.fovy) / 2 * math.Pi / 180
 	perPixel := 2 * distance * float32(math.Tan(halfLens)) / trialHeight
@@ -236,23 +215,22 @@ func (v *viewpoint) centred(target rl.Vector3, distance float32) rl.Vector3 {
 	return rl.Vector3Add(target, rl.Vector3Scale(v.up, move))
 }
 
-// findCamera sets the camera elevation degrees above the keys, with a
+// findCamera sets the camera b.Angle degrees above the keys, with a
 // lens of fovy degrees, and moves it in until the piano just fits.
-func findCamera(aspect float32, elevation float64, fovy float32) rl.Camera3D {
-	n := Octaves(aspect)
-	angle := elevation * math.Pi / 180
+func findCamera(b Board, aspect, fovy float32) rl.Camera3D {
+	angle := float64(b.Angle) * math.Pi / 180
 	sin, cos := float32(math.Sin(angle)), float32(math.Cos(angle))
 	v := viewpoint{
-		octaves: n,
-		width:   int32(trialHeight * aspect),
-		fovy:    fovy,
-		back:    rl.NewVector3(0, sin, cos),
-		up:      rl.NewVector3(0, cos, -sin),
+		board: b,
+		width: int32(trialHeight * aspect),
+		fovy:  fovy,
+		back:  rl.NewVector3(0, sin, cos),
+		up:    rl.NewVector3(0, cos, -sin),
 	}
 	// from the middle of the piano. How near it can stand and where the
 	// piano's middle is on the screen each change the other a little, so
 	// both are found over again a few times
-	target := rl.NewVector3(CaseWide(n)/2, KeyH/2, -KeyLen/2-0.2)
+	target := rl.NewVector3(b.wide()/2, KeyH/2, -KeyLen/2-0.2)
 	distance := float32(1)
 	for range 4 {
 		distance = v.nearest(target)
@@ -357,12 +335,11 @@ func DrawKey(k Key, depth float32, top rl.Color) {
 	})
 }
 
-// CaseBoxes gives the blocks of the piano's case for n octaves: the key
-// bed, deep and reaching out in front of the keys as a key slip, so a key
+// caseBoxes gives the blocks of the piano's case: the key bed, deep and reaching out in front of the keys as a key slip, so a key
 // that goes down sinks into the housing and is never seen below it; and
 // the rail behind the keys.
-func CaseBoxes(n int, box func(x0, x1, y0, y1, z0, z1 float32)) {
-	wide := CaseWide(n)
+func (b Board) caseBoxes(box func(x0, x1, y0, y1, z0, z1 float32)) {
+	wide := b.wide()
 	box(-0.2, wide+0.2, -PressTilt-0.3, 0, -KeyLen-0.5, 0.2)
 	box(-0.2, wide+0.2, 0, 0.75, -KeyLen-0.5, -KeyLen-0.08)
 }
@@ -376,13 +353,14 @@ func Block(x0, x1, y0, y1, z0, z1 float32, col rl.Color) {
 // GEHOER_WHOLE_PIANO=1: the whole view on the surface, to compare
 var Whole = os.Getenv("GEHOER_WHOLE_PIANO") != ""
 
-// Rows is the part of the view r the piano itself is drawn in: its
+// rowsIn is the part of the view r the piano itself is drawn in: its
 // first row of pixels, and how many, of the view's h. Where the width
 // holds the piano the view is far taller than it, ten thousand pixels on
 // a phone: more than a texture may be in Chrome, which then drew black
 // over the whole screen (Sak 128). All of the view but the piano is empty.
-func Rows(r rl.Rectangle, scale float32, h int32) (top, rows int32) {
-	d := Drawn(r)
+func (b Board) rowsIn(r rl.Rectangle, scale float32,
+	h int32) (top, rows int32) {
+	d := b.Drawn(r)
 	if d.Height <= 0 || Whole {
 		return 0, h
 	}
@@ -547,83 +525,6 @@ func PressAt(k Key, tex rl.RenderTexture2D, cz, w, h float32,
 	rl.SetTexture(0)
 }
 
-// Between is the view in which the drawn piano, rail to wood, fills
-// top to bottom. Worked out once for each place: it asks the camera many
-// times, and the piano's place is asked for many times a frame.
-func Between(x, w, top, bottom, scale float32) rl.Rectangle {
-	key := [5]float32{x, w, top, bottom, scale}
-	if r, ok := places[key]; ok {
-		return r
-	}
-	r := ViewTo(x, w, top, bottom, scale)
-	for i := 0; i < 6; i++ {
-		d := Drawn(r)
-		if d.Height <= 0 {
-			break
-		}
-		r.Height *= (bottom - top) / d.Height
-		r.Y += top - Drawn(r).Y
-	}
-	if len(places) > 64 {
-		places = map[[5]float32]rl.Rectangle{}
-	}
-	places[key] = r
-	return r
-}
-
-var places = map[[5]float32]rl.Rectangle{}
-
-// FrontY is where the bottom of the case's front is drawn on
-// the canvas, when the piano is drawn into r; scale is how many pixels a
-// canvas unit is.
-func FrontY(r rl.Rectangle, scale float32) float32 {
-	w, h := int32(r.Width*scale), int32(r.Height*scale)
-	if w <= 0 || h <= 0 {
-		return r.Y + r.Height
-	}
-	cam := Camera(float32(w) / float32(h))
-	// the case's near bottom corner: its lowest point
-	p := rl.GetWorldToScreenEx(rl.NewVector3(-0.2, -PressTilt-0.3, 0.2),
-		cam, w, h)
-	return r.Y + p.Y/scale
-}
-
-// ViewTo grows the view under top so the drawn front edge of the
-// piano lands on bottom, not the edge of the picture. The picture is a whole
-// number of pixels, so it hangs on scale, how many there are to a canvas
-// unit.
-func ViewTo(x, w, top, bottom, scale float32) rl.Rectangle {
-	// the phone's layout asks for it many times a frame, and each answer
-	// asks the camera over and over: worked out once for each place
-	key := [5]float32{x, w, top, bottom, scale}
-	if r, ok := views[key]; ok {
-		return r
-	}
-	if len(views) > 64 {
-		views = map[[5]float32]rl.Rectangle{}
-	}
-	r := ViewFit(x, w, top, bottom, scale)
-	views[key] = r
-	return r
-}
-
-var views = map[[5]float32]rl.Rectangle{}
-
-func ViewFit(x, w, top, bottom, scale float32) rl.Rectangle {
-	// the height of the view whose drawn front lands on bottom: the camera
-	// changes with the view's shape, so it is searched for
-	lo, hi := float32(1), 4*(bottom-top)
-	for range 30 {
-		mid := (lo + hi) / 2
-		if FrontY(rl.NewRectangle(x, top, w, mid), scale) > bottom {
-			hi = mid
-		} else {
-			lo = mid
-		}
-	}
-	return rl.NewRectangle(x, top, w, lo)
-}
-
 // The light on the keys: from the top left, a little from the front, as
 // on the sugar and the buttons; the eye looks from the front and above.
 var (
@@ -654,37 +555,4 @@ func Lit(c rl.Color, n rl.Vector3) rl.Color {
 		rl.Vector3DotProduct(n, KeyHalf))), 6)) * 95 * (1 - lum)
 	ch := func(v uint8) uint8 { return uint8(min(255, float32(v)*f+spec)) }
 	return rl.NewColor(ch(c.R), ch(c.G), ch(c.B), c.A)
-}
-
-// Drawn is where the piano drawn into r actually lands on the canvas:
-// the corners of its case and keys, seen through its camera. The view r
-// has room round the model, more on one side than another; a frame round
-// the piano goes round this. The layout asks for it many times a frame,
-// and each answer asks the camera a dozen times: worked out once for each r.
-func Drawn(r rl.Rectangle) rl.Rectangle {
-	if d, ok := drawns[r]; ok {
-		return d
-	}
-	if len(drawns) > 64 {
-		drawns = map[rl.Rectangle]rl.Rectangle{}
-	}
-	d := DrawnFit(r)
-	drawns[r] = d
-	return d
-}
-
-var drawns = map[rl.Rectangle]rl.Rectangle{}
-
-func DrawnFit(r rl.Rectangle) rl.Rectangle {
-	if r.Width <= 0 || r.Height <= 0 {
-		return r
-	}
-	const H = trialHeight
-	W := int32(H * r.Width / r.Height)
-	aspect := float32(W) / H
-	x0, y0, x1, y1 := onScreen(Camera(aspect), Octaves(aspect), W)
-	// what falls outside the view is cut off, and so not drawn
-	x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, float32(W)), min(y1, H)
-	k := r.Height / H
-	return rl.NewRectangle(r.X+x0*k, r.Y+y0*k, (x1-x0)*k, (y1-y0)*k)
 }

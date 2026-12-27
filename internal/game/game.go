@@ -9,12 +9,12 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
-	"gehoer/internal/gradus"
 	"gehoer/internal/ladder"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
+	"gehoer/internal/nextstep"
 	"gehoer/internal/notation"
 	"gehoer/internal/rhythm"
 	"gehoer/internal/scoreboard"
@@ -74,8 +74,8 @@ type Game struct {
 	ladderPage ladder.Page
 	// signaturePage is faste forteikn (internal/signature)
 	signaturePage signature.Page
-	// gradusPage is neste steg (internal/gradus)
-	gradusPage gradus.Page
+	// nextstepPage is neste steg (internal/nextstep)
+	nextstepPage nextstep.Page
 
 	// board is the end of a run (internal/scoreboard)
 	board scoreboard.Board
@@ -287,7 +287,7 @@ func (g *Game) sounding() bool {
 	// out frame by frame (clickRhythm)
 	return !g.Timeline.Empty() || g.Voice.Until > now ||
 		g.waiting(now) || g.Screen == commons.ScreenRhythm ||
-		g.gradusPage.Waiting()
+		g.nextstepPage.Waiting()
 }
 
 // ticking tells whether a clock runs on the question, Spel's.
@@ -320,7 +320,7 @@ func (g *Game) Run() {
 			g.beforeFrame()
 		}
 		if g.Screen == commons.ScreenScaleSteps {
-			g.gradusPage.RenderPiano()
+			g.nextstepPage.RenderPiano()
 		}
 		stopwatch.Part("update")
 		g.Update()

@@ -17,8 +17,9 @@ import (
 var (
 	pianoMaterial rl.Material
 	pianoLocs     [len(pianoUniforms)]int32
-	pianoMeshes   [3]*rl.Mesh // by number of octaves; uploaded once each
-	pianoState    int         // 0 not tried, 1 loaded, -1 would not compile
+	pianoState    int // 0 not tried, 1 loaded, -1 would not compile
+	// by which keys they have; uploaded once each
+	pianoMeshes = map[keysOf]*rl.Mesh{}
 )
 
 // pianoEye is where the shader takes the eye's place (uEye);
@@ -54,21 +55,21 @@ func LoadShader() {
 	}
 }
 
-// DrawMesh draws the case and keys of n octaves, and tells whether it
+// DrawMesh draws the case and keys of the board b, and tells whether it
 // could.
-func DrawMesh(n int, depth *[24]float32, cols *[24]rl.Color,
+func DrawMesh(b Board, depth *[24]float32, cols *[24]rl.Color,
 	wood rl.Color) bool {
 	LoadShader()
 	if pianoState < 0 {
 		return false
 	}
-	mesh := pianoMeshes[n]
+	mesh := pianoMeshes[b.keysOf()]
 	if mesh == nil {
 		// the mesh and its data in C's memory, as raylib keeps them: cgo
 		// will not hand C a struct of Go's that holds pointers
 		mesh = (*rl.Mesh)(C.calloc(1, C.size_t(unsafe.Sizeof(rl.Mesh{}))))
-		pianoMeshes[n] = mesh
-		m := buildPianoModel(n)
+		pianoMeshes[b.keysOf()] = mesh
+		m := buildPianoModel(b)
 		mesh.VertexCount = int32(len(m.pos) / 3)
 		mesh.TriangleCount = mesh.VertexCount / 3
 		inC := func(v []float32) *float32 {

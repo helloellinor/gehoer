@@ -209,15 +209,21 @@ func (p *LessonList) drawTouchRow(r lessonRow) {
 	// the number alone on the row's middle
 	mid := r.Rect.Y + r.Rect.Height/2 - p.CapOffsetIn(f, 20) -
 		p.CapHeight(f, 20)/2
+	questions := r.program.Lessons[r.i].Questions
+	_, tried := p.Progress.BestScore(r.program.ID, r.i)
+	if questions == 0 && !tried {
+		y = mid // the title has no line under it
+	}
 	p.drawRowTitle(r, mid, y)
 
 	x := r.Rect.X + rowTitleX
 	cy := y + lineStep + p.CapOffsetIn(f, status) + p.CapHeight(f, status)/2
-	questions := r.program.Lessons[r.i].Questions
-	p.questionCount(questions, x, cy, status)
-	w := p.questionGlyphW(status) +
-		p.WidthIn(p.DigitFont, fmt.Sprint(questions), status)
-	p.drawBest(r, x+w+status, cy, status)
+	if questions > 0 {
+		p.questionCount(questions, x, cy, status)
+		x += p.questionGlyphW(status) + status +
+			p.WidthIn(p.DigitFont, fmt.Sprint(questions), status)
+	}
+	p.drawBest(r, x, cy, status)
 	control.Draw(p, ListenButton(r.Button), look.Background, look.Ink,
 		false)
 }
@@ -238,7 +244,10 @@ func (p *LessonList) drawMacRow(r lessonRow) {
 	listen := ListenButton(r.Button)
 	cardsX := listen.Rect.X - 16 - p.questionGlyphW(size) -
 		p.WidthIn(p.DigitFont, "00", size)
-	p.questionCount(r.program.Lessons[r.i].Questions, cardsX, cy, size)
+	// a lesson that goes on for as long as the player likes has no number
+	if n := r.program.Lessons[r.i].Questions; n > 0 {
+		p.questionCount(n, cardsX, cy, size)
+	}
 	p.drawBest(r, cardsX-size-(2*p.ballRadius(size)+8+
 		p.WidthIn(p.DigitFont, "100%", size)), cy, size)
 

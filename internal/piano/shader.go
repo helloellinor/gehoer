@@ -359,21 +359,21 @@ const onCase = -1
 // sharp is the bevel of a block without any.
 var sharp [4]float32
 
-// buildPianoModel builds the model for n octaves: the case, the dark
+// buildPianoModel builds the model of the board b: the case, the dark
 // inside it, and the keys, all of them up.
-func buildPianoModel(n int) pianoModel {
+func buildPianoModel(b Board) pianoModel {
 	var m pianoModel
-	m.addCase(n)
-	m.addInside(n)
-	for _, k := range OctaveKeys[n] {
+	m.addCase(b)
+	m.addInside(b)
+	for _, k := range b.Keys() {
 		m.addKey(k)
 	}
 	return m
 }
 
 // addCase adds the wood round the keys.
-func (m *pianoModel) addCase(n int) {
-	CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
+func (m *pianoModel) addCase(b Board) {
+	b.caseBoxes(func(x0, x1, y0, y1, z0, z1 float32) {
 		wood := part{pitch: onCase, hinge: [2]float32{z0, z1}}
 		m.addBlock(x0, x1, y0, y1, z0, z1, sharp, 0, wood)
 	})
@@ -382,13 +382,13 @@ func (m *pianoModel) addCase(n int) {
 // addInside makes it dark inside the case (Sak 169): a thin sheet on the
 // bed under the keys and one on the rail behind them, so the keys go down
 // into a hole, not into the wood.
-func (m *pianoModel) addInside(n int) {
+func (m *pianoModel) addInside(b Board) {
 	const thin = 0.01
 	rail := float32(-KeyLen - 0.08) // the rail's front
 	sheet := func(top, z0, z1 float32) {
 		dark := part{pitch: onCase, shaded: 1}
 		dark.hinge = [2]float32{z0, z1}
-		m.addBlock(0, CaseWide(n), 0, top, z0, z1, sharp, 0, dark)
+		m.addBlock(0, b.wide(), 0, top, z0, z1, sharp, 0, dark)
 	}
 	sheet(thin, rail, 0)
 	sheet(KeyH, rail, rail+thin)

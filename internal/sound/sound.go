@@ -120,10 +120,19 @@ func (p *Player) Close() {
 }
 
 // Play starts the tone with the given MIDI note number (60 = middle C).
-func (p *Player) Play(midi int) {
+func (p *Player) Play(midi int) { p.start(midi, 1) }
+
+// PlaySoft starts a tone at half strength, to lie under another and not
+// cover it.
+func (p *Player) PlaySoft(midi int) { p.start(midi, 0.5) }
+
+// start starts a tone at a share of its full strength.
+func (p *Player) start(midi int, share float32) {
 	vs := p.load(midi)
 	i := p.next[midi]
 	p.next[midi] = (i + 1) % voices
+	key, _ := find(midi)
+	rl.SetSoundVolume(vs[i], p.decoded(key).gain*share)
 	play(vs[i])
 	p.playing = append(p.playing, vs[i])
 }

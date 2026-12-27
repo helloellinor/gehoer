@@ -253,7 +253,7 @@ type Program struct {
 	Step bool
 	// KeySigs: faste forteikn, a page of its own (internal/signature).
 	KeySigs bool
-	// ScaleSteps: neste steg, a page of its own (internal/gradus). Its
+	// ScaleSteps: neste steg, a page of its own (internal/nextstep). Its
 	// lessons are a scale each, and all of them are open.
 	ScaleSteps bool
 }

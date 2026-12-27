@@ -71,15 +71,15 @@ func (g *Game) updateKeySig() { g.signaturePage.Update() }
 func (g *Game) drawKeySig() { g.signaturePage.Draw() }
 
 // startScaleSteps opens lesson n of program p, neste steg
-// (internal/gradus). The kind stays, as in startStep.
+// (internal/nextstep). The kind stays, as in startStep.
 func (g *Game) startScaleSteps(p, n int) {
 	g.openLesson(p, n)
 	g.q.leaveCircle()
-	g.gradusPage.Start(g.Programs[p].Lessons[n])
+	g.nextstepPage.Start(g.Programs[p].Lessons[n])
 }
 
 // updateScaleSteps runs neste steg.
-func (g *Game) updateScaleSteps() { g.gradusPage.Update() }
+func (g *Game) updateScaleSteps() { g.nextstepPage.Update() }
 
 // drawScaleSteps draws neste steg.
-func (g *Game) drawScaleSteps() { g.gradusPage.Draw() }
+func (g *Game) drawScaleSteps() { g.nextstepPage.Draw() }

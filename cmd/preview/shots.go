@@ -117,6 +117,7 @@ var shots = []shot{
 	{"neste-steg-ned", scaleSteps(0, 9, false, false)},
 	{"neste-steg-feil", scaleSteps(1, 5, true, false)},
 	{"neste-steg-fritt", scaleSteps(1, 0, false, true)},
+	{"neste-steg-leksjonar", game.PreviewScaleStepsList},
 	{"side-skalaer", group(2)},
 }
 
