@@ -19,6 +19,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"gehoer/internal/splash"
 )
 
 // standIn is index.js of a build: it starts threads that never answer,
@@ -191,7 +193,8 @@ func buildOf(t *testing.T, build string) map[string]string {
 	}
 	named := func(path string) string { // as package-web.sh names them
 		source := strings.NewReplacer("__V__", build,
-			"__SIZES__", "{}").Replace(read(t, path))
+			"__SIZES__", "{}", "__RUN_STEP__",
+			fmt.Sprint(splash.RunStep)).Replace(read(t, path))
 		return regexp.MustCompile(`"\./(loading|funnel|puff-worker)\.js"`).
 			ReplaceAllString(source, `"./$1.js?v=`+build+`"`)
 	}

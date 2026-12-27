@@ -37,7 +37,7 @@ cp "$M/index.js" "$M/index.wasm" "$OUT/mus/"
 # the game already (web/sw.js)
 V=$(cat "$OUT"/finger/* "$OUT"/mus/* "$OUT/index.data" "$OUT"/stemme/* \
 	web/*.js web/*.html web/manifest.json cmd/webpage/*.go \
-	web/wasm/start.js web/wasm/funnel.js \
+	web/wasm/start.js web/wasm/funnel.js internal/splash/tempo.go \
 	assets/fonts/Leland/Leland.otf assets/fonts/hus/* \
 	build/piano-stemd/*.mp3 build/icon-1024.png |
 	shasum | cut -c1-12)
@@ -52,8 +52,11 @@ sed -e "s|__V__|$V|" -e "s|__SIZES__|{ $SIZES }|" -e "s|\"./loading.js\"|\"./loa
 	-e "s|\"./funnel.js\"|\"./funnel.js?v=$V\"|" \
 	web/wasm/start.js > "$OUT/start.js"
 cp web/wasm/funnel.js "$OUT/"
-sed "s|\"./puff-worker.js\"|\"./puff-worker.js?v=$V\"|" \
-	web/loading.js > "$OUT/loading.js"
+# how fast its scale runs to the top, from the one place it is set
+STEP=$(sed -n "s/^const RunStep = \([0-9.]*\)$/\1/p" internal/splash/tempo.go)
+[ -n "$STEP" ] || { echo "no RunStep in internal/splash/tempo.go" >&2; exit 1; }
+sed -e "s|\"./puff-worker.js\"|\"./puff-worker.js?v=$V\"|" \
+	-e "s|__RUN_STEP__|$STEP|" web/loading.js > "$OUT/loading.js"
 cp web/account.js web/puff-worker.js "$OUT/"
 # the loading picture draws its staff in Leland, and the name and the
 # button in the game's own fonts; the name in Ubuntu when Union Gothic,

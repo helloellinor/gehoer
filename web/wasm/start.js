@@ -10,7 +10,10 @@ import * as funnel from "./funnel.js"; // where players stop (Sak 240)
 const V = "__V__"; // the build's name, so a browser never runs an old one
 const canvas = document.getElementById("canvas");
 
-// the scale climbs with the bytes of both downloads together
+// The scale climbs with the loading: the bytes of both downloads together
+// are the first six of its eight notes, the program set up is the seventh,
+// and the last one is the game itself, ready.
+const FILES = 6 / 8, SET_UP = 7 / 8;
 let show = null, share = 0;
 // begun as the page opened (index.html); here, if it was not
 const lasting = globalThis.gehoerLasting ??
@@ -22,7 +25,7 @@ function progress(name, got, total) {
   sizes[name] = total;
   const all = Object.values(sizes).reduce((a, b) => a + b, 0);
   const done = Object.values(loaded).reduce((a, b) => a + b, 0);
-  if (all > 0) share = Math.min(1, done / all);
+  if (all > 0) share = Math.min(1, done / all) * FILES;
   show?.(share);
 }
 
@@ -67,6 +70,8 @@ const [wasm, data] = await Promise.all([
   fetched("index.data").then((res) => res.arrayBuffer()),
 ]);
 
+lasting.then((l) => l.filesHere()); // the name, while the game starts
+
 // Ask the browser to keep the saved progress (localStorage) even when it
 // clears space; Safari otherwise drops it after a week without a visit.
 navigator.storage?.persist?.();
@@ -74,7 +79,10 @@ navigator.storage?.persist?.();
 globalThis.Module = {
   canvas,
   instantiateWasm: (imports, done) => {
-    WebAssembly.instantiate(wasm, imports).then((made) => done(made, wasm));
+    WebAssembly.instantiate(wasm, imports).then((made) => {
+      show?.(SET_UP);
+      done(made, wasm);
+    });
     return {};
   },
   getPreloadedPackage: () => data,
@@ -84,8 +92,8 @@ globalThis.Module = {
   // the game calls this after its first frame (glue.c)
   gameReady: async () => {
     funnel.markLoadDone();
-    show?.(1);
-    await (await lasting).logo(); // the staff turns into the name
+    // the rest of the scale, and the staff turns into the name
+    await (await lasting).logo();
     globalThis.gehoerVisSpel(); // the button on a phone, else straight in
   },
 };

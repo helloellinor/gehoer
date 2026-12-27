@@ -29,6 +29,7 @@ type Player struct {
 	tones   map[int]*[voices]rl.Sound // a source at a pitch
 	next    map[int]int               // the voice each tone starts next
 	playing []rl.Sound                // started since the last Stop
+	run     rl.Sound                  // the last Run played, if any
 }
 
 func NewPlayer() *Player {
@@ -102,6 +103,7 @@ func (p *Player) Close() {
 	for len(fades) > 0 {
 		endFade(fades[0].sound)
 	}
+	p.endRun()
 	for _, vs := range p.tones {
 		for _, v := range vs {
 			rl.UnloadSoundAlias(v)
@@ -170,6 +172,9 @@ func (p *Player) Stop() {
 // Play. Called once a frame.
 func (p *Player) Update() {
 	settleFades()
+	if p.run.Stream.Buffer != nil && !mixer.playing(p.run) {
+		p.endRun()
+	}
 
 	p.mu.Lock()
 	var todo *source

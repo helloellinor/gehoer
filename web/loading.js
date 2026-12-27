@@ -1,6 +1,6 @@
 // The loading picture: a puffy staff with a G clef, and G harmonic minor
-// climbing up it, a note for every eighth of the download; when the game is
-// ready, the staff turns into the name. Each part is rounded like a
+// climbing up it as the game loads; when the game is ready, the notes still
+// to come run to the top, and the staff turns into the name. Each part is rounded like a
 // cushion from its edges, in metal, as the puffy name in the game
 // (internal/kit/puffylogo.go); the work is done in a thread of its own
 // (puff-worker.js), and every movement is a transform or a fade, which the
@@ -24,7 +24,11 @@ const NOTES = [
   { x: 172, y: 18, midi: 72 }, { x: 206, y: 12, midi: 74 }, { x: 250, y: 6, acc: "\uE260", ax: 236, midi: 75 },
   { x: 294, y: 0, acc: "\uE262", ax: 279, midi: 78 }, { x: 328, y: -6, midi: 79 },
 ];
-const STEP = 160; // ms from one note to the next, as the app plays them (internal/game/loading.go)
+// ms from one note to the next: at least STEP while the game loads, and just
+// RUN_STEP when it is ready and the scale runs to the top. That one is
+// RunStep in internal/splash/tempo.go, put in here by package-web.sh.
+const STEP = 160;
+const RUN_STEP = __RUN_STEP__ * 1000;
 
 // The scale sounds as it climbs, on the game's own piano: the recordings
 // it needs, fetched as the page opens, each as loud as the game plays it
@@ -48,20 +52,22 @@ const decoded = Promise.all(KEYS.map((k) => fetch(`piano/${k}.mp3`).then((r) => 
   })
   .catch(() => {})));
 // while the sound is open the scale waits for its tones (they come with the
-// page, long before as a rule), never for a sound that is shut
-async function soundReady() {
+// page, long before as a rule), never for a sound that is shut, and never
+// once the game is ready
+async function soundReady(up) {
   await Promise.race([sound.resume().catch(() => {}), sleep(300)]); // the press may still be opening it
-  if (sound.state === "running") await Promise.race([decoded, sleep(4000)]);
+  if (sound.state === "running") await Promise.race([decoded, up, sleep(4000)]);
 }
-// play sounds a note now, or not at all: never late, out of step with it
-function play(midi) {
+// play sounds a note now, or at a time of the sound's own clock, or not at
+// all: never late, out of step with it
+function play(midi, at = 0) {
   const o = ready.get(midi);
   if (!o || sound.state !== "running") return;
   const src = sound.createBufferSource(), g = sound.createGain();
   src.buffer = o.buf;
   g.gain.value = o.gain;
   src.connect(g).connect(sound.destination);
-  src.start();
+  src.start(at);
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -120,8 +126,9 @@ function part(box, canvas, cls) {
 }
 
 // start draws the staff and clef into box. It gives show, which shows the
-// notes for a share of the download, from 0 to 1, and logo, which turns the
-// staff into the name once the game is ready.
+// notes for a share of the loading, from 0 to 1, filesHere, which makes the
+// name ready, and logo, which has the scale run to its top and turns the
+// staff into the name: the game is ready.
 export async function start(box) {
   const leland = new FontFace("Leland", "url(Leland.otf)");
   document.fonts.add(await leland.load());
@@ -158,40 +165,71 @@ export async function start(box) {
   const linesPart = part(box, lines, "in"), keyPart = part(box, key, "in");
   fadeIn(linesPart); fadeIn(keyPart);
 
-  // the notes come in order, each when its share is reached and it is
-  // ready, in time, each with its tone
+  // The notes come in order, each with its tone, when its share is reached,
+  // STEP apart at least; the last of them rings and stands for as long as
+  // the loading takes. When the game is ready the rest run to the top.
   const notes = [];
-  let want = 0, shown = 0, busy = false;
-  async function more() {
-    if (busy) return;
-    busy = true;
-    if (shown == 0) await soundReady();
-    while (shown < Math.min(want, NOTES.length)) {
-      const el = part(box, await tones[shown], "in tone");
-      // the note and its tone together, the next one in time
-      const at = performance.now();
-      play(NOTES[shown].midi);
+  let want = 0, last = -Infinity; // the notes due, and when the last one came
+  let ready = false, wake = () => {}, gameReady;
+  const up = new Promise((r) => { gameReady = () => { ready = true; r(); wake(); }; });
+  let climbing = null;
+  async function climb() {
+    await soundReady(up);
+    while (!ready && notes.length < NOTES.length) {
+      const wait = notes.length < want ? last + STEP - performance.now() : Infinity;
+      if (wait > 0) {
+        // woken by a new share, or by the game
+        await new Promise((r) => {
+          wake = r;
+          if (wait < Infinity) setTimeout(r, wait);
+        });
+        continue;
+      }
+      const el = part(box, await tones[notes.length], "in tone");
+      last = performance.now();
+      play(NOTES[notes.length].midi);
       notes.push(el);
-      shown++;
-      await fadeIn(el);
-      await sleep(Math.max(0, STEP - (performance.now() - at)));
+      fadeIn(el);
     }
-    busy = false;
+    if (notes.length < NOTES.length) await run();
+  }
+  // run plays the notes still to come, RUN_STEP apart. The sound's own clock
+  // keeps the tones even, however busy the page is; the notes follow it.
+  async function run() {
+    const from = notes.length;
+    const pictures = await Promise.all(tones.slice(from));
+    for (const picture of pictures) notes.push(part(box, picture, "in tone"));
+    await frame(); // laid out, so that they fade in
+    const now = performance.now();
+    const start = Math.max(now + 10, last + RUN_STEP);
+    const clock = sound.currentTime + (start - now) / 1000;
+    for (let i = from; i < NOTES.length; i++)
+      play(NOTES[i].midi, clock + (i - from) * RUN_STEP / 1000);
+    for (let i = from; i < NOTES.length; i++) {
+      last = start + (i - from) * RUN_STEP;
+      const wait = last - performance.now();
+      if (wait > 0) await sleep(wait);
+      notes[i].classList.add("shown");
+    }
   }
   function show(share) {
-    want = Math.max(want, Math.max(1, Math.floor(share * NOTES.length + 1e-9)));
-    more();
+    want = Math.max(want, 1, Math.floor(share * NOTES.length + 1e-9));
+    climbing ??= climb();
+    wake();
   }
 
   // logo: one sweep turns the staff into the name. An edge runs from the
   // right end of the staff to the left: ahead of it the staff and the notes
   // still stand, behind it «ehør» already does; at the same time, with the
   // same timing, the name slides to the middle, so all of it arrives there
-  // together. «ehør» is laid as the game lays its name (internal/kit/fonts.go,
-  // gehorParts): a staff space is half the height of the «e», the G line a
-  // space above the letters' baseline (here the bottom line), and the clef
-  // as far from the «e» as one letter from the next. It resolves when done.
-  async function logo() {
+  // together (below; the name is made ready first).
+  //
+  // nameAndTag puffs the name and its tag. «ehør» is laid as the game lays
+  // it (internal/kit/fonts.go, gehorParts): a staff space is half the height
+  // of the «e», the G line a space above the letters' baseline (here the
+  // bottom line), and the clef as far from the «e» as one letter from the
+  // next.
+  async function nameAndTag() {
     // Ubuntu when Union Gothic, which is licensed, is not in the build
     const union = new FontFace("Gehør Logo",
       "url(UnionGothic-Logo.ttf), url(Ubuntu-M.ttf)");
@@ -233,22 +271,33 @@ export async function start(box) {
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(STAGE, tagX + tagW / 2, 0);
     }, w, h, scale, 0.35);
-    const tag = (c, pic) => {
-      c.getContext("2d").drawImage(pic, 0, 0);
-      return c;
-    };
+    const picture = await name;
+    picture.getContext("2d").drawImage(await tagPic, 0, 0);
+    return { picture, centre: (clefLeft + textRight) / 2 };
+  }
+  let named = null;
+  // its fonts come when the line is free: they are not in the scale's share
+  function filesHere() {
+    named ??= nameAndTag();
+    named.catch(() => {}); // logo tells of it
+  }
 
-    // the whole scale, a moment; the notes still to come come first
-    show(1);
-    while (busy || shown < NOTES.length) await sleep(30);
-    const namePart = part(box, tag(await name, await tagPic), "name");
-    await sleep(300);
+  // logo runs the scale to its top, and then turns the staff into the name.
+  // It resolves when done.
+  async function logo() {
+    filesHere();
+    gameReady();
+    show(0);
+    await climbing;
+    const { picture, centre } = await named;
+    const namePart = part(box, picture, "name");
     await frame();
+    await sleep(last + RUN_STEP - performance.now()); // the last note's time
     for (const el of [linesPart, ...notes]) el.classList.add("away");
     namePart.classList.add("forward");
-    const middle = VIEW.x + VIEW.w / 2, centre = (clefLeft + textRight) / 2;
+    const middle = VIEW.x + VIEW.w / 2;
     box.style.transform = `translateX(${((middle - centre) / VIEW.w) * 100}%)`;
     await sleep(560);
   }
-  return { show, logo };
+  return { show, filesHere, logo };
 }
