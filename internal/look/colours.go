@@ -43,6 +43,16 @@ func OnLogo(fill rl.Color) (ink rl.Color, ok bool) {
 	return rl.Color{}, false
 }
 
+// EdgeOf is the outline round the letters of a word written in c: for the
+// logo's colours the ink, black on paper and pale in the dark, so the word
+// can keep its colour on either ground; for others the paper.
+func EdgeOf(c rl.Color) rl.Color {
+	if _, ok := OnLogo(c); ok {
+		return Ink
+	}
+	return Background
+}
+
 var ButtonFill, HoverFill, OffFill, KeyFill, Unknown rl.Color
 
 // GameFill is the game's card on the home screen: ink on paper, and in

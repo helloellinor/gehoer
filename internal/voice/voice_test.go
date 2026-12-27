@@ -43,6 +43,47 @@ func texts(fs []flashed) (out []string) {
 // noFlash is for a test that does not look at a line's first part.
 func noFlash(string, float64) {}
 
+// upTo fits lines of n letters at most.
+func upTo(n int) func(string) bool {
+	return func(s string) bool { return len([]rune(s)) <= n }
+}
+
+// A clause too long for the room is parted between two words, and no part
+// is too long but a word that has nowhere to be parted.
+func TestInParts(t *testing.T) {
+	const long = "Ny dag på rad, ikkje bryt rekkja no."
+	for n, want := range map[int][]string{
+		40: {long},
+		21: {"Ny dag på rad,", "ikkje bryt rekkja no."},
+		12: {"Ny dag på", "rad,", "ikkje bryt", "rekkja no."},
+		3: {"Ny", "dag", "på", "rad,", "ikkje", "bryt", "rekkja",
+			"no."},
+	} {
+		if got := inParts(long, upTo(n)); !slices.Equal(got, want) {
+			t.Errorf("%d letters: %q, want %q", n, got, want)
+		}
+	}
+}
+
+// With the voice off a line in parts is still read to the end: the parts
+// come one after the other, each with time to be read.
+func TestPartsWithoutVoice(t *testing.T) {
+	var v Voice
+	var got []flashed
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 0, upTo(20),
+		func(part string, share float64) {
+			got = append(got, flashed{part, 0, share})
+		})
+	got = append(got, run(&v, 0, 5)...)
+	if len(got) != 2 {
+		t.Fatalf("shown as %q, want two parts", texts(got))
+	}
+	if got[0].length < 1 || got[1].at < got[0].length-0.011 {
+		t.Errorf("the first stands %.2f s, the second comes at %.2f",
+			got[0].length, got[1].at)
+	}
+}
+
 // The list the recordings are made from is the same each time it is
 // written, so two of them can be compared line by line.
 func TestLinesInOneOrder(t *testing.T) {
@@ -66,7 +107,7 @@ func TestLongLineInParts(t *testing.T) {
 	const long = "Dagens mål er nådd, men du stoppar vel ikkje no?"
 	var v Voice
 	var got []flashed
-	v.FlashSaid(long, Style{}, 10, 4, false,
+	v.FlashSaid(long, Style{}, 10, 4, upTo(30),
 		func(part string, share float64) {
 			got = append(got, flashed{part, 10, share})
 		})
@@ -90,7 +131,7 @@ func TestLongLineInParts(t *testing.T) {
 func TestShortLineWhole(t *testing.T) {
 	var v Voice
 	var got []string
-	v.FlashSaid("Å, du er god. Klarar du meir?", Style{}, 0, 2, true,
+	v.FlashSaid("Å, du er god. Klarar du meir?", Style{}, 0, 2, upTo(99),
 		func(part string, _ float64) { got = append(got, part) })
 	got = append(got, texts(run(&v, 0, 3))...)
 	if len(got) != 1 {
@@ -171,7 +212,7 @@ func TestTimedLines(t *testing.T) {
 
 	v = Voice{}
 	v.Speak(nn, true, nil, "Rått!", Style{At: 2})
-	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, false,
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, upTo(20),
 		noFlash)
 	v.CancelTimed()
 	left := texts(run(&v, 0, 3))
@@ -189,7 +230,7 @@ func TestHush(t *testing.T) {
 	var v Voice
 	v.Speak(localization.Nynorsk, true, nil, "Rått!", Style{})
 	v.Speak(localization.Nynorsk, true, nil, "Rått!", Style{At: 1})
-	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, false,
+	v.FlashSaid("Dagens mål er nådd, litt til?", Style{}, 0, 2, upTo(20),
 		noFlash)
 	v.Hush()
 	if got := run(&v, 0, 3); len(got) != 0 {
@@ -258,6 +299,92 @@ func TestSpokenOf(t *testing.T) {
 	// what follows « <| » is only there for the tune: it is not shown
 	if got := ShownAs("Jackpot, <| rein kvint."); got != "Jackpot," {
 		t.Errorf("shown as %q, want «Jackpot,»", got)
+	}
+}
+
+// The file's name, the words said and the words shown come from the same
+// entry in localization.txt, also where the word lists have another
+// (bokmål had «Nå fekk du en 5-ar», English «Endeleg»).
+func TestLineInEachLanguage(t *testing.T) {
+	nn, nb := localization.Nynorsk, localization.Bokmal
+	en := localization.English
+	for _, c := range []struct {
+		l                  *localization.Language
+		text               string
+		said, shown, named string
+	}{
+		{nn, "komma Endeleg!", "Endeleg, <| rein kvint.",
+			"Endeleg,", "komma-endeleg"},
+		{nb, "komma Endeleg!", "Endelig, <| ren kvint.",
+			"Endelig,", "komma-endelig"},
+		{en, "komma Endeleg!", "At last, <| perfect fifth.",
+			"At last,", "komma-at-last"},
+		{nb, gradeLeads[3], "Nå fikk du en 5-er, <| ren kvint.",
+			"Nå fikk du en 5-er,", "komma-naa-fikk-du-en-5-er"},
+		{en, gradeLeads[3], "Now you got a 5, <| perfect fifth.",
+			"Now you got a 5,", "komma-now-you-got-a-5"},
+		{nn, "Ny medalje!", "Nytt heidersteikn!",
+			"Nytt heidersteikn!", "nytt-heidersteikn"},
+		{nb, "Ny medalje!", "Ny medalje!", "Ny medalje!",
+			"ny-medalje"},
+		{nn, "komma Sånn, ja!", "Slik, ja, <| rein kvint.",
+			"Slik, ja,", "komma-slik-ja"},
+		// said in one breath, written as it is meant
+		{nb, "komma Sånn, ja!", "Sånnja, <| ren kvint.",
+			"Sånn, ja,", "komma-saann-ja"},
+	} {
+		way := SpokenOf(c.text, nil)[0]
+		if got := said(c.l, c.text, way); got != c.said {
+			t.Errorf("%s: said %q, want %q", c.l.Name, got, c.said)
+		}
+		if got := shown(c.l, c.text, way); got != c.shown {
+			t.Errorf("%s: shown %q, want %q", c.l.Name, got,
+				c.shown)
+		}
+		if got := variantSlug(c.l.Tr(c.text), 0); got != c.named {
+			t.Errorf("%s: the file is %q, want %q", c.l.Name, got,
+				c.named)
+		}
+	}
+}
+
+// A grade is given to the speech engine as a word in every language, and
+// no line is left with its number.
+func TestGradesAreWrittenOut(t *testing.T) {
+	want := map[string]string{
+		"komma-no-fekk-du-ein-2-ar":    "toar",
+		"komma-no-fekk-du-ein-3-ar":    "trear",
+		"komma-no-fekk-du-ein-4-ar":    "firar",
+		"komma-no-fekk-du-ein-5-ar":    "femmar",
+		"komma-no-fekk-du-ein-6-ar":    "seksar",
+		"bm-komma-naa-fikk-du-en-2-er": "toer",
+		"bm-komma-naa-fikk-du-en-3-er": "treer",
+		"bm-komma-naa-fikk-du-en-4-er": "firer",
+		"bm-komma-naa-fikk-du-en-5-er": "femmer",
+		"bm-komma-naa-fikk-du-en-6-er": "sekser",
+		"en-komma-now-you-got-a-2":     "two",
+		"en-komma-now-you-got-a-3":     "three",
+		"en-komma-now-you-got-a-4":     "four",
+		"en-komma-now-you-got-a-5":     "five",
+		"en-komma-now-you-got-a-6":     "six",
+	}
+	for _, l := range Lines(nil, nil) {
+		slug, words, _ := strings.Cut(l, "\t")
+		grade, ok := want[slug]
+		if !ok {
+			continue
+		}
+		delete(want, slug)
+		if !strings.Contains(words, " "+grade+", <| ") {
+			t.Errorf("%s is said %q, want «%s»", slug, words, grade)
+		}
+	}
+	for slug := range want {
+		t.Errorf("%s is not on the list", slug)
+	}
+	const level = "Level 12, <| perfect fifth."
+	if got := saidInEnglish(level); got != level {
+		t.Errorf("%q is said %q: it is no grade", level, got)
 	}
 }
 

@@ -5,6 +5,15 @@ package localization
 // there, not here.
 
 var catalog = []wholeText{
+	// ---- answer.go ----
+
+	{
+		key: "Feil!",
+		nn:  "Feil!",
+		nb:  "Feil!",
+		en:  "Wrong!",
+	},
+
 	// ---- blitz.go ----
 
 	{
@@ -337,6 +346,15 @@ var catalog = []wholeText{
 		en:  "New record!",
 	},
 
+	// ---- lead.go ----
+
+	{
+		key: "Trippel!",
+		nn:  "Trippel!",
+		nb:  "Trippel!",
+		en:  "Triple!",
+	},
+
 	// ---- lesson.go ----
 
 	{
@@ -349,10 +367,31 @@ var catalog = []wholeText{
 	// ---- luck.go ----
 
 	{
+		key: "Jackpot!",
+		nn:  "Jackpot!",
+		nb:  "Jackpot!",
+		en:  "Jackpot!",
+	},
+
+	{
 		key: "Rått!",
 		nn:  "Rått!",
 		nb:  "Rått!",
 		en:  "Wicked!",
+	},
+
+	{
+		key: "Knallbra!",
+		nn:  "Knallbra!",
+		nb:  "Knallbra!",
+		en:  "Awesome!",
+	},
+
+	{
+		key: "Flott!",
+		nn:  "Flott!",
+		nb:  "Flott!",
+		en:  "Great!",
 	},
 
 	// ---- mac.go ----
@@ -415,10 +454,31 @@ var catalog = []wholeText{
 	// ---- praise.go ----
 
 	{
+		key: "Bra!",
+		nn:  "Bra!",
+		nb:  "Bra!",
+		en:  "Good!",
+	},
+
+	{
 		key: "Sånn, ja!",
 		nn:  "Slik, ja!",
 		nb:  "Sånn, ja!",
 		en:  "That's it!",
+	},
+
+	{
+		key: "Fantastisk!",
+		nn:  "Fantastisk!",
+		nb:  "Fantastisk!",
+		en:  "Fantastic!",
+	},
+
+	{
+		key: "Utruleg!",
+		nn:  "Utruleg!",
+		nb:  "Utrolig!",
+		en:  "Incredible!",
 	},
 
 	// ---- programs.go ----
@@ -1309,7 +1369,21 @@ var catalog = []wholeText{
 		key: "No fekk du ein %d-ar!",
 		nn:  "No fekk du ein %d-ar!",
 		nb:  "Nå fikk du en %d-er!",
-		en:  "Now you got a %d-ar!",
+		en:  "Now you got a %d!",
+	},
+
+	{
+		key: "Endeleg!",
+		nn:  "Endeleg!",
+		nb:  "Endelig!",
+		en:  "At last!",
+	},
+
+	{
+		key: "Gull!",
+		nn:  "Gull!",
+		nb:  "Gull!",
+		en:  "Gold!",
 	},
 
 	{
@@ -1324,6 +1398,13 @@ var catalog = []wholeText{
 		nn:  "Kombo broten",
 		nb:  "Kombo brutt",
 		en:  "Combo broken",
+	},
+
+	{
+		key: "Stjerne!",
+		nn:  "Stjerne!",
+		nb:  "Stjerne!",
+		en:  "Star!",
 	},
 
 	// ---- rhythm.go ----
@@ -1735,14 +1816,14 @@ var catalog = []wholeText{
 
 	{
 		key: "Sånnja,",
-		nn:  "Sånnja,",
+		nn:  "Slik, ja,",
 		nb:  "Sånnja,",
 		en:  "That's it,",
 	},
 
 	{
 		key: "Sånn, ja,",
-		nn:  "Sånn, ja,",
+		nn:  "Slik, ja,",
 		nb:  "Sånn, ja,",
 		en:  "That's it,",
 	},
@@ -1752,6 +1833,13 @@ var catalog = []wholeText{
 		nn:  "Sånnja!",
 		nb:  "Sånnja!",
 		en:  "That's it!",
+	},
+
+	{
+		key: "Fint!",
+		nn:  "Fint!",
+		nb:  "Fint!",
+		en:  "Nice!",
 	},
 
 	{
@@ -1787,6 +1875,13 @@ var catalog = []wholeText{
 		nn:  "Der satt den!",
 		nb:  "Der satt den!",
 		en:  "Nailed it!",
+	},
+
+	{
+		key: "Akkurat!",
+		nn:  "Akkurat!",
+		nb:  "Akkurat!",
+		en:  "Exactly!",
 	},
 
 	{
@@ -1944,6 +2039,13 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Medalje!",
+		nn:  "Heidersteikn!",
+		nb:  "Medalje!",
+		en:  "Medal!",
+	},
+
+	{
 		key: "Rekorden er rett framfor deg.",
 		nn:  "Rekorden er rett framfor deg.",
 		nb:  "Rekorden er rett foran deg.",
@@ -2084,6 +2186,41 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "komma No fekk du ein 2-ar!",
+		nn:  "komma No fekk du ein 2-ar!",
+		nb:  "komma Nå fikk du en 2-er!",
+		en:  "komma Now you got a 2!",
+	},
+
+	{
+		key: "komma No fekk du ein 3-ar!",
+		nn:  "komma No fekk du ein 3-ar!",
+		nb:  "komma Nå fikk du en 3-er!",
+		en:  "komma Now you got a 3!",
+	},
+
+	{
+		key: "komma No fekk du ein 4-ar!",
+		nn:  "komma No fekk du ein 4-ar!",
+		nb:  "komma Nå fikk du en 4-er!",
+		en:  "komma Now you got a 4!",
+	},
+
+	{
+		key: "komma No fekk du ein 5-ar!",
+		nn:  "komma No fekk du ein 5-ar!",
+		nb:  "komma Nå fikk du en 5-er!",
+		en:  "komma Now you got a 5!",
+	},
+
+	{
+		key: "komma No fekk du ein 6-ar!",
+		nn:  "komma No fekk du ein 6-ar!",
+		nb:  "komma Nå fikk du en 6-er!",
+		en:  "komma Now you got a 6!",
+	},
+
+	{
 		key: "fall2 ",
 		nn:  "fall2 ",
 		nb:  "fall2 ",
@@ -2133,10 +2270,17 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Du treng 80 %.",
+		nn:  "Du treng 80 %.",
+		nb:  "Du trenger 80 %.",
+		en:  "You need 80 %.",
+	},
+
+	{
 		key: "komma Endeleg!",
 		nn:  "komma Endeleg!",
 		nb:  "komma Endelig!",
-		en:  "komma Endeleg!",
+		en:  "komma At last!",
 	},
 
 	{
@@ -2148,7 +2292,7 @@ var catalog = []wholeText{
 
 	{
 		key: "komma Sånn, ja!",
-		nn:  "komma Sånn, ja!",
+		nn:  "komma Slik, ja!",
 		nb:  "komma Sånn, ja!",
 		en:  "komma That's it!",
 	},

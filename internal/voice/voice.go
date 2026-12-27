@@ -38,20 +38,22 @@ type line struct {
 	part bool // a later part of a line being said (FlashSaid)
 }
 
-// FlashSaid flashes what is said, for as long as it takes to say. A line
-// too long to stand in the flash spot at a good size (fits false) is
-// shown in parts, clause by clause, each as its words are said, in place
-// of the one before: never one long line shrunk small. flash shows the
-// first part now, for share seconds; the rest come through Update.
+// FlashSaid flashes what is said, for as long as it takes to say. All words
+// have one size, so a line there is no room for (fits tells) is shown in
+// parts, each as its words are said, in place of the one before. flash
+// shows the first part now, for share seconds; the rest come through
+// Update.
 func (v *Voice) FlashSaid(text string, st Style, now, length float64,
-	fits bool, flash func(part string, share float64)) {
-	parts := []string{text}
-	if !fits {
-		parts = clauses(text)
-	}
+	fits func(string) bool, flash func(part string, share float64)) {
+	parts := inParts(text, fits)
 	total := 0
 	for _, p := range parts {
 		total += len([]rune(p))
+	}
+	if length <= 0 && len(parts) > 1 {
+		// with the voice off nothing tells how long a part is to
+		// stand: as long as it takes to read
+		length = float64(total)/readRate + float64(len(parts))*0.4
 	}
 	done := 0
 	for i, p := range parts {
@@ -67,6 +69,38 @@ func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 		v.later = append(v.later, line{at: at, show: p, style: st,
 			hold: share, part: true})
 	}
+}
+
+// readRate is how many letters a second a part is read at, silently: a
+// little slower than it is written.
+const readRate = 18
+
+// inParts splits a line into parts that fit: the clauses it has, and one
+// too long still where its words part. A word that does not fit alone is a
+// part all the same.
+func inParts(text string, fits func(string) bool) []string {
+	if fits(text) {
+		return []string{text}
+	}
+	var out []string
+	for _, clause := range clauses(text) {
+		part := ""
+		for _, word := range strings.Fields(clause) {
+			longer := word
+			if part != "" {
+				longer = part + " " + word
+			}
+			if part != "" && !fits(longer) {
+				out = append(out, part)
+				longer = word
+			}
+			part = longer
+		}
+		if part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 // clauses splits a line after each comma and each sentence's end; a word
@@ -156,7 +190,7 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	ways := SpokenOf(text, ranks)
 	i := rand.Intn(len(ways))
 	ln := line{gap: st.Gap, at: st.At, style: st,
-		show: l.Tr(ShownAs(ways[i]))}
+		show: shown(l, text, ways[i])}
 	if st.NoText {
 		ln.show = ""
 	}
@@ -171,7 +205,7 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 			}
 			if len(have) > 0 {
 				i = have[rand.Intn(len(have))]
-				ln.show = l.Tr(ShownAs(ways[i]))
+				ln.show = shown(l, text, ways[i])
 			}
 		}
 		ln.sound = v.Sound(l, key, i)

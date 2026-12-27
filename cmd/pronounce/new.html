@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="nn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nye liner</title>
+<style>
+  :root {
+    --paper: #faf8f3; --ink: #030303; --muted: #78766f;
+    --row: #ebe7de; --red: #d93038; --green: #5aa43c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #161514; --ink: #d0ccc4; --muted: #98948c;
+      --row: #2c2a27;
+    }
+  }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 22px system-ui, sans-serif;
+  }
+  main { max-width: 820px; margin: 0 auto; padding: 0 16px 50vh; }
+  header {
+    position: sticky; top: 0; padding: 20px 0; display: flex;
+    align-items: center; gap: 20px; background: var(--paper);
+  }
+  h1 { font-size: 30px; margin: 0; flex: 1; }
+  button {
+    font: inherit; border: 0; border-radius: 14px; cursor: pointer;
+    color: var(--ink); background: var(--row);
+  }
+  button:focus-visible { outline: 3px solid var(--ink); }
+  #ready {
+    padding: 14px 34px; font-weight: 600; color: #fff;
+    background: var(--green);
+  }
+  #ready.playing { background: var(--ink); color: var(--paper); }
+  #ready:disabled { opacity: .4; cursor: default; }
+  #count { color: var(--muted); font-variant-numeric: tabular-nums; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; gap: 10px; margin: 8px 0; }
+  .line {
+    flex: 1; text-align: left; padding: 14px 18px; display: flex;
+    gap: 16px; align-items: baseline;
+  }
+  .line small { color: var(--muted); font-size: 16px; }
+  .heard .line { opacity: .6; }
+  .now .line { opacity: 1; box-shadow: inset 0 0 0 3px var(--green); }
+  .mark { width: 64px; font-size: 26px; }
+  .bad .mark { background: var(--red); color: #fff; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Nye liner</h1>
+  <span id="count"></span>
+  <button id="ready">Klar</button>
+</header>
+<ol id="lines"></ol>
+</main>
+<script>
+// Nothing sounds before the button is pressed. Then each line is played
+// in turn, with a breath between, and x marks the one just heard.
+const sound = new Audio();
+const ready = document.getElementById("ready");
+const count = document.getElementById("count");
+const breath = 900; // milliseconds between two lines, time for a mark
+let lines = [], now = -1, turn = 0;
+
+function show() {
+  const bad = lines.filter(l => l.bad).length;
+  count.textContent = (now < 0 ? lines.length :
+    (now + 1) + " / " + lines.length) + (bad ? "  ✗ " + bad : "");
+}
+
+// play sounds line i, and is done when it has sounded to its end.
+function play(i) {
+  now = i;
+  lines.forEach((l, j) => l.row.classList.toggle("now", j === i));
+  lines[i].row.scrollIntoView({ block: "center", behavior: "smooth" });
+  show();
+  return new Promise((done, failed) => {
+    sound.onended = done;
+    sound.onerror = () => failed(new Error(lines[i].slug));
+    sound.src = "/opptak/" + lines[i].slug + ".mp3?" + lines[i].print;
+    sound.play().catch(failed);
+  }).then(() => lines[i].row.classList.add("heard"));
+}
+
+function stop() {
+  turn++; // the round that is playing sees that it is over
+  sound.pause();
+  ready.textContent = "Klar";
+  ready.classList.remove("playing");
+}
+
+// round plays from line i to the last.
+async function round(i) {
+  stop();
+  const mine = turn;
+  ready.textContent = "Stopp";
+  ready.classList.add("playing");
+  for (; i < lines.length; i++) {
+    try {
+      await play(i);
+    } catch (e) {
+      if (mine === turn) { stop(); count.textContent = "✗ " + e.message; }
+      return;
+    }
+    await new Promise(done => setTimeout(done, breath));
+    if (mine !== turn) return;
+  }
+  stop();
+}
+
+async function mark(l) {
+  const bad = !l.bad;
+  const answer = await fetch("/nye/mark", { method: "POST",
+    body: new URLSearchParams({ slug: l.slug, print: l.print, bad }) });
+  if (!answer.ok) { count.textContent = await answer.text(); return; }
+  l.bad = bad;
+  l.row.classList.toggle("bad", bad);
+  l.row.querySelector(".mark").setAttribute("aria-pressed", bad);
+  show();
+}
+
+ready.onclick = () => {
+  if (ready.classList.contains("playing")) { stop(); return; }
+  // on from where it was stopped, or from the top when all are heard
+  const next = lines.findIndex(l => !l.row.classList.contains("heard"));
+  round(Math.max(0, next));
+};
+addEventListener("keydown", e => {
+  if (e.key === "x" && now >= 0) mark(lines[now]);
+});
+
+async function main() {
+  const answer = await fetch("/nye/lines");
+  if (!answer.ok) throw new Error(await answer.text());
+  lines = await answer.json();
+  for (const [i, l] of lines.entries()) {
+    l.row = document.createElement("li");
+    l.row.innerHTML = `<button class="line"><small></small><span></span>
+      </button><button class="mark" aria-label="Feil">✗</button>`;
+    l.row.querySelector("small").textContent = l.language;
+    l.row.querySelector("span").textContent = l.text;
+    l.row.classList.toggle("bad", l.bad);
+    l.row.querySelector(".line").onclick = () => {
+      stop();
+      play(i).catch(() => {}); // stopped by the next one pressed
+    };
+    l.row.querySelector(".mark").onclick = () => mark(l);
+    document.getElementById("lines").append(l.row);
+  }
+  ready.disabled = lines.length === 0;
+  show();
+}
+main().catch(e => { count.textContent = e.message; });
+</script>
+</body>
+</html>
