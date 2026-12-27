@@ -9,28 +9,35 @@ import (
 )
 
 // localization.txt, at the top of the project, is where the texts are
-// rewritten: the game's, and the two web pages'. Each text is four
+// rewritten: the game's, and the two web pages'. Each text is five
 // lines:
 //
 //	= Kjapp deg!
 //	nn Kjapp deg!
 //	nb Kjapp deg!
 //	en Hurry up!
+//	fr Plus vite !
 //
 // The «=» line is the text as the code has it, and is how the text is
-// found; it is left alone. The other three are what is shown, and are
+// found; it is left alone. The other four are what is shown, and are
 // free to rewrite. A «##» line names the file the texts under it come
 // from; any other «#» line is a note.
 const localizationFile = "localization.txt"
 
 const fileHead = `# Gehør's texts: the game's, and the two web pages'.
 #
-# Each text is four lines. The line with = is the text as the code has
-# it: leave that one alone. Rewrite the other three freely:
+# Each text is five lines. The line with = is the text as the code has
+# it: leave that one alone. Rewrite the other four freely:
 #
 #   nn  what is shown in nynorsk
 #   nb  what is shown in bokmål
 #   en  what is shown in English
+#   fr  what is shown in French; - where it has none yet, which -check
+#       does not let through
+#
+# In French, write plain spaces and apostrophes: the narrow space before
+# ! ? : ; and % and inside « », and the curled ’, are put in by the
+# command under here. The player is «tu».
 #
 # %d and %s stand for a number or a word the game puts in: keep them.
 # A text in "quotes" begins or ends with a space, which the quotes keep.
@@ -49,7 +56,11 @@ type entry struct {
 	nn      string
 	nb      string
 	en      string
+	fr      string // "" till someone has written it
 }
+
+// noFrench stands in the file for a text that has no French yet.
+const noFrench = "-"
 
 // plain tells whether s can stand in the file as it is: no space at
 // either end to lose, no line break, and no quote to be mistaken.
@@ -107,7 +118,7 @@ func readLocalization(path string) ([]entry, error) {
 		case strings.HasPrefix(mark, "#"):
 		case mark == "=":
 			k := read(rest)
-			out = append(out, entry{section, k, k, k, k})
+			out = append(out, entry{section, k, k, k, k, ""})
 			now = &out[len(out)-1]
 		case now == nil:
 			return nil, wrong(n, "a text must begin with a = line")
@@ -117,9 +128,13 @@ func readLocalization(path string) ([]entry, error) {
 			now.nb = read(rest)
 		case mark == "en":
 			now.en = read(rest)
+		case mark == "fr":
+			if now.fr = ""; rest != noFrench {
+				now.fr = frenchSpaced(read(rest))
+			}
 		default:
 			return nil, wrong(n,
-				"a line begins with =, nn, nb, en or #")
+				"a line begins with =, nn, nb, en, fr or #")
 		}
 	}
 	return out, lines.Err()
@@ -136,8 +151,12 @@ func writeLocalization(path string, texts []entry) error {
 			fmt.Fprintf(&b, "\n\n## %s\n", t.section)
 			last = t.section
 		}
-		fmt.Fprintf(&b, "\n= %s\nnn %s\nnb %s\nen %s\n",
-			write(t.key), write(t.nn), write(t.nb), write(t.en))
+		fr := noFrench
+		if t.fr != "" {
+			fr = write(t.fr)
+		}
+		fmt.Fprintf(&b, "\n= %s\nnn %s\nnb %s\nen %s\nfr %s\n",
+			write(t.key), write(t.nn), write(t.nb), write(t.en), fr)
 	}
 	return save(path, []byte(b.String()))
 }

@@ -64,7 +64,10 @@ func shown(l *localization.Language, text, way string) string {
 }
 
 // bare is a line without the mark it ends with.
-func bare(line string) string { return strings.TrimRight(line, ".,!?") }
+// French has a narrow space before it.
+func bare(line string) string {
+	return strings.TrimRight(line, ".,!?"+string(localization.ThinSpace))
+}
 
 // cheers are what the voice says for a short word on the screen: the
 // screen stays short, the voice eggs you on, low and teasing.
@@ -123,7 +126,7 @@ var cheers = map[string][]string{
 }
 
 // Rhymes are said before an interval's name, rhyming with it: «Fint,
-// rein kvint.» Only in nynorsk and bokmål.
+// rein kvint.» Only in nynorsk and bokmål (Language.Norwegian).
 var Rhymes = map[string]string{
 	"rein kvart":  "Du er smart",
 	"tritonus":    "Bonus",
@@ -297,13 +300,13 @@ func Texts(l *localization.Language, ranks []string,
 // intervalWords are the words of the interval names, one by one: said a
 // word to a tone as an interval is played (see nameAsPlayed). Nynorsk and
 // bokmål share the recordings of the words they share, so either has the
-// words of both; English has only its own.
+// words of both; the others have only their own.
 func intervalWords(l *localization.Language) []string {
 	var lines []string
 	languages := []*localization.Language{localization.Nynorsk,
 		localization.Bokmal}
-	if l == localization.English {
-		languages = []*localization.Language{localization.English}
+	if !l.Norwegian() {
+		languages = []*localization.Language{l}
 	}
 	for _, in := range languages {
 		for _, s := range drill.Shapes[drill.KindInterval] {

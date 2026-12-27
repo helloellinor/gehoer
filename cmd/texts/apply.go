@@ -64,7 +64,7 @@ func apply() error {
 	nb, en := localization.Translations(src)
 	var catalog []entry
 	for i, t := range all {
-		e := take(entry{t.file, t.s, t.s, nb[i], en[i]})
+		e := take(entry{t.file, t.s, t.s, nb[i], en[i], ""})
 		catalog = append(catalog, e)
 	}
 
@@ -75,10 +75,10 @@ func apply() error {
 		if err != nil {
 			return err
 		}
-		// a new text of a page is its nynorsk in all three, till the
-		// file says otherwise
+		// a new text of a page is its nynorsk in all, till the file
+		// says otherwise; in French it has none
 		for _, key := range pageKeys(string(b)) {
-			fresh := entry{name, key, key, key, key}
+			fresh := entry{name, key, key, key, key, ""}
 			lists[name] = append(lists[name], take(fresh))
 		}
 	}
@@ -97,6 +97,12 @@ func apply() error {
 			}
 			out = append(out, e)
 			unused++
+		}
+	}
+
+	for _, e := range out {
+		if e.fr == "" && !strings.HasPrefix(e.section, "unused (") {
+			untold = append(untold, e.key)
 		}
 	}
 
