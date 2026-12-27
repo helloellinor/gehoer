@@ -571,6 +571,28 @@ func TestOldCopyStaysTillTheNewIsWhole(t *testing.T) {
 	v.play("two")
 }
 
+// The new build's page may still be asking for its files, in another tab or
+// as it is left, when the net goes and the old copy is opened.
+func TestOldCopyWhileTheNewPageAsks(t *testing.T) {
+	v := newVisitor(t, buildOf(t, "one"))
+	v.enter()
+	v.play("one")
+	v.kept("one")
+	v.s.set(func() { v.s.cut = true })
+	v.enter()
+	v.until("the way in", `!!document.getElementById("play")`)
+	// from a page of its own, as the new build's
+	v.until("the other page's request", `new Promise((done) => {
+		const other = document.createElement("iframe");
+		other.src = "teacher.html";
+		other.onload = () => other.contentWindow
+			.fetch("manifest.json?v=two").catch(() => {})
+			.then(() => done(true));
+		document.body.append(other);
+	})`)
+	v.play("one")
+}
+
 // A file of another build is not kept, and the copy is not whole.
 func TestFileOfAnotherBuild(t *testing.T) {
 	files := buildOf(t, "one")
