@@ -111,6 +111,13 @@ var shots = []shot{
 
 	// a session whose cards left are counted in the status row
 	{"vekeprove", game.PreviewWeeklyTest},
+
+	// neste steg: built from the tonic, missed, and asked from anywhere
+	{"neste-steg", scaleSteps(1, 5, false, false)},
+	{"neste-steg-ned", scaleSteps(0, 9, false, false)},
+	{"neste-steg-feil", scaleSteps(1, 5, true, false)},
+	{"neste-steg-fritt", scaleSteps(1, 0, false, true)},
+	{"side-skalaer", group(2)},
 }
 
 // lowShots are taken last, on each of the lowScreens: home, where the
@@ -178,6 +185,12 @@ func step(lesson int) func(*game.Game) {
 func keySig(toSign, answered bool) func(*game.Game) {
 	return func(g *game.Game) {
 		game.PreviewKeySig(g, 3, toSign, answered)
+	}
+}
+
+func scaleSteps(lesson, steps int, missed, sure bool) func(*game.Game) {
+	return func(g *game.Game) {
+		game.PreviewScaleSteps(g, lesson, steps, missed, sure)
 	}
 }
 

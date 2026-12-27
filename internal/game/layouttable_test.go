@@ -375,6 +375,7 @@ func (tb *table) choices() {
 func (g *Game) askAmong(k drill.Kind, n int) {
 	for p, program := range g.Programs {
 		if program.Kind != k || program.Circle || program.KeySigs ||
+			program.ScaleSteps ||
 			g.rhythmAt(p) || g.stepAt(p) {
 			continue
 		}

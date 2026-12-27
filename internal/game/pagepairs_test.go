@@ -63,7 +63,8 @@ func ownOpenings(g *Game) []opening {
 				continue // one stands for them all
 			}
 			rhythm = true
-		} else if !program.Step && !program.KeySigs {
+		} else if !program.Step && !program.KeySigs &&
+			!program.ScaleSteps {
 			continue
 		}
 		all = append(all, opening{program.ID,

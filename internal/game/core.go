@@ -62,6 +62,8 @@ func (g *Game) wire() *Game {
 	g.ladderPage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.signaturePage.State = &g.State
 	g.signaturePage.Frame = pageFrame{menuFrame{&g.core}, g}
+	g.gradusPage.State = &g.State
+	g.gradusPage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.board.State = &g.State
 	g.board.Frame = menuFrame{&g.core}
 	return g

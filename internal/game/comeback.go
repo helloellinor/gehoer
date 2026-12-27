@@ -40,6 +40,10 @@ func (g *Game) comeBack() {
 		g.Timeline.Clear()
 		g.ladderPage.Resume() // it asks with its tones
 		return
+	case commons.ScreenScaleSteps:
+		g.Timeline.Clear()
+		g.gradusPage.Resume()
+		return
 	case commons.ScreenKeySig:
 		g.Timeline.Clear() // the scale, after the answer
 		return

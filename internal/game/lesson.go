@@ -82,6 +82,10 @@ func (g *Game) startLesson(p, n int) {
 		g.startKeySig(p, n) // faste forteikn (ownpages.go)
 		return
 	}
+	if p >= 0 && g.Programs[p].ScaleSteps {
+		g.startScaleSteps(p, n) // neste steg (ownpages.go)
+		return
+	}
 	if p < 0 {
 		g.beginRun(modeFree, p, n)
 		g.setLessonKind(p, n)
@@ -158,6 +162,9 @@ func (g *Game) startListen(p, n int) {
 		return
 	}
 	g.startLesson(p, n)
+	if p >= 0 && g.Programs[p].ScaleSteps {
+		return // it begins with the scale played
+	}
 	g.q.mode, g.paused = modeListen, false
 	g.showShape(0, -1)
 }

@@ -79,6 +79,12 @@ var scenes = []scene{
 	{"signature", func(g *Game) { PreviewKeySig(g, 3, true, false) }, 0.5},
 	{"signature, answered",
 		func(g *Game) { PreviewKeySig(g, 3, false, true) }, 0.5},
+	{"scale steps", func(g *Game) {
+		PreviewScaleSteps(g, 1, 7, false, false)
+	}, 2},
+	{"scale steps, missed", func(g *Game) {
+		PreviewScaleSteps(g, 1, 5, true, false)
+	}, 2},
 	{"rhythm", func(g *Game) { PreviewRhythm(g, 0, 0, false) }, 1},
 	{"rhythm, answered",
 		func(g *Game) { PreviewRhythm(g, 0, 2, true) }, 0.5},
@@ -182,8 +188,8 @@ func drawingOnlyDraws() string {
 			FitScreen()
 			if g.Screen == commons.ScreenExercise {
 				g.syncChoiceButtons()
-				g.renderPiano()
 			}
+			RenderPiano(g)
 			g.Update()
 			before, buzzes := printOf(g), len(phone.haptics)
 			g.Draw()

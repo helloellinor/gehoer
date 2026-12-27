@@ -84,6 +84,7 @@ own row; that test lists each with its reason.
 - `rhythm`: Rytme, a bar struck back in time.
 - `ladder`: Tonestige, the half step against the whole step.
 - `signature`: Faste forteikn, the key signatures.
+- `gradus`: Neste steg, the next tone of a scale found on the piano.
 
 **Program**: what ties it together.
 
@@ -161,8 +162,8 @@ On the question screen the piano is drawn to a picture of its own before
    asked against what was answered. Then `next` (`lesson.go`) asks the
    next question, or ends the run with its board (`scoreboard.go`).
 
-The files with no folder named are in `internal/game`. Rytme, Tonestige
-and Faste forteikn go their own way: `startLesson` opens their screen,
+The files with no folder named are in `internal/game`. Rytme, Tonestige,
+Faste forteikn and Neste steg go their own way: `startLesson` opens their screen,
 and their own package does the rest.
 
 ## Where new things go

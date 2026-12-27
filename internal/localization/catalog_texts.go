@@ -612,6 +612,13 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Neste steg",
+		nn:  "Neste steg",
+		nb:  "Neste steg",
+		en:  "Next step",
+	},
+
+	{
 		key: "Tonekjønn",
 		nn:  "Tonekjønn",
 		nb:  "Tonekjønn",
@@ -1164,6 +1171,20 @@ var catalog = []wholeText{
 		nn:  "Alle sju i fleire toneartar",
 		nb:  "Alle sju i flere tonearter",
 		en:  "All seven in several keys",
+	},
+
+	{
+		key: "Høyr ein tone i skalaen, og finn neste steg opp eller ned.",
+		nn:  "Høyr ein tone i skalaen, og finn neste steg opp eller ned.",
+		nb:  "Hør en tone i skalaen, og finn neste steg opp eller ned.",
+		en:  "Hear a tone of the scale, and find the next step up or down.",
+	},
+
+	{
+		key: "Harmonisk moll",
+		nn:  "Harmonisk moll",
+		nb:  "Harmonisk moll",
+		en:  "Harmonic minor",
 	},
 
 	{
