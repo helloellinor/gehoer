@@ -82,7 +82,8 @@ first. The baked pictures are not in git: they follow the layout and
 the fonts on the machine. `go run` works without them, working each
 picture out the first time it is shown.
 raylib 5.5 is fetched from GitHub the first time (`cmd/fetchraylib`),
-with three places changed; that file says which and why.
+with three places changed; that file says which and why. The Android
+scripts build with a changed copy of raylib-go too (`cmd/patchraylib`).
 
 ## The browser build
 

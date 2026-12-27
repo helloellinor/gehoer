@@ -21,16 +21,30 @@ rm -rf "$OUT" && mkdir -p "$OUT/lib/arm64-v8a"
 # the settings show it
 V=$(( ($(date +%s) - 1735689600) / 60 ))
 
-# cmd/gehoer/main_android.go reads the window through raylib's android_native_app_glue.h
-RAYLIB=$(go list -m -f '{{.Dir}}' github.com/gen2brain/raylib-go/raylib)
+# the app, and in place of it, with GEHOER_AUDIO_DEBUG=1, the audio debug
+# build (docs/AUDIO.md): an app of its own beside the player's, with its
+# own progress, so that a test never answers in the player's name
+APK=build/Gehoer.apk
+MANIFEST=android/AndroidManifest.xml
+RENAME=
+[ -z "$GEHOER_AUDIO_DEBUG" ] || {
+	APK=build/Gehoer-audiodebug.apk
+	MANIFEST=$OUT/AndroidManifest.xml
+	RENAME="--rename-manifest-package no.gehoer.audiodebug"
+	sed 's/android:label="[^"]*"/android:label="Audio debug"/' \
+		android/AndroidManifest.xml > "$MANIFEST"
+}
+
+# raylib-go patched for Android; cmd/gehoer/main_android.go reads the
+# window through its android_native_app_glue.h
+. scripts/raylib-android.sh
 # -buildvcs=true: the commit is written into the program, or the build
 # stops; publish-test.sh reads it to tell when the app is an older one
-# a larger audio period: with the 10 ms default the phone runs dry and tones go missing
-CGO_CFLAGS="-I$RAYLIB/external/android/native_app_glue -DMA_DEFAULT_PERIOD_SIZE_IN_MILLISECONDS_LOW_LATENCY=20" \
+CGO_CFLAGS="$ANDROID_CFLAGS" \
 GOFLAGS="$GOFLAGS -buildvcs=true" \
 CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
 CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android30-clang" \
-	go build -buildmode=c-shared -ldflags="-s -w -X gehoer/internal/game.Version=1.0.$V -extldflags=-Wl,-soname,libgehoer.so" \
+	go build -tags "$ANDROID_TAGS" -buildmode=c-shared -ldflags="-s -w -X gehoer/internal/game.Version=1.0.$V -extldflags=-Wl,-soname,libgehoer.so" \
 	-o "$OUT/lib/arm64-v8a/libgehoer.so" ./cmd/gehoer
 rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
 # Go reads the pictures straight from assets/: a bake begun meanwhile
@@ -64,10 +78,10 @@ javac -source 11 -target 11 -nowarn -cp "$PLATFORM/android.jar" \
 "$BT/d8" --min-api 30 --lib "$PLATFORM/android.jar" --output "$OUT" $(find "$OUT/classes" -name '*.class')
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$PLATFORM/android.jar" \
 	--version-code "$V" --version-name "1.0.$V" --replace-version \
-	--manifest android/AndroidManifest.xml "$OUT/res.zip"
+	$RENAME --manifest "$MANIFEST" "$OUT/res.zip"
 (cd "$OUT" && zip -qr base.apk lib classes.dex)
 "$BT/zipalign" -f -P 16 4 "$OUT/base.apk" "$OUT/aligned.apk"
 "$BT/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
-	--out build/Gehoer.apk "$OUT/aligned.apk"
+	--out "$APK" "$OUT/aligned.apk"
 # GEHOER_NO_INSTALL=1: built only, to be fetched from the site
-[ -n "$GEHOER_NO_INSTALL" ] || "$SDK/platform-tools/adb" install -r build/Gehoer.apk
+[ -n "$GEHOER_NO_INSTALL" ] || "$SDK/platform-tools/adb" install -r "$APK"
