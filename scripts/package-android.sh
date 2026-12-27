@@ -16,10 +16,12 @@ PLATFORM=$(ls -d "$SDK"/platforms/android-* | sort -V | tail -1)
 OUT=build/android
 rm -rf "$OUT" && mkdir -p "$OUT/lib/arm64-v8a"
 
-# each build a higher version: the minutes since 2025 began. The app asks
+# each build a higher version, with the commit beside it. The app asks
 # the site for the newest (versjon.txt, publish-test.sh) and offers it;
 # the settings show it
-V=$(( ($(date +%s) - 1735689600) / 60 ))
+. scripts/stamp.sh
+# publish-test.sh reads it, to tell when the app is an older one
+[ -n "$COMMIT" ] || { echo "No commit here to build from." >&2; exit 1; }
 
 # the app, and in place of it, with GEHOER_AUDIO_DEBUG=1, the audio debug
 # build (docs/AUDIO.md): an app of its own beside the player's, with its
@@ -38,13 +40,12 @@ RENAME=
 # raylib-go patched for Android; cmd/gehoer/main_android.go reads the
 # window through its android_native_app_glue.h
 . scripts/raylib-android.sh
-# -buildvcs=true: the commit is written into the program, or the build
-# stops; publish-test.sh reads it to tell when the app is an older one
 CGO_CFLAGS="$ANDROID_CFLAGS" \
-GOFLAGS="$GOFLAGS -buildvcs=true" \
+GOFLAGS="$GOFLAGS -buildvcs=false" \
 CGO_ENABLED=1 GOOS=android GOARCH=arm64 \
 CC="$NDK/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android30-clang" \
-	go build -tags "$ANDROID_TAGS" -buildmode=c-shared -ldflags="-s -w -X gehoer/internal/game.Version=1.0.$V -extldflags=-Wl,-soname,libgehoer.so" \
+	go build -tags "$ANDROID_TAGS" -buildmode=c-shared \
+	-ldflags="-s -w $STAMP -extldflags=-Wl,-soname,libgehoer.so" \
 	-o "$OUT/lib/arm64-v8a/libgehoer.so" ./cmd/gehoer
 rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
 # Go reads the pictures straight from assets/: a bake begun meanwhile

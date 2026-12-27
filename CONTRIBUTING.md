@@ -79,6 +79,56 @@ again (`git checkout docs/speed.jsonl`) when it was a test. The times
 are your machine's (an iPhone 8 is about four times slower than an
 M-series Mac), so compare lines made on the same machine.
 
+## Trying a change at once
+
+This is for the owner's Mac, with the owner's phone on its cable. In the
+folder of the change, with everything committed:
+
+    go run ./cmd/try          on both; -mac or -phone for one of them
+    go run ./cmd/try -n       build and check, and install nothing
+
+It builds that commit, runs the quick tests, starts the Mac app hidden
+and muted on a copy of the save, and puts the new version in the old
+one's place. Progress is kept. It takes some ten to thirty seconds, and
+ends with how long each step took. While the player is playing it waits;
+`-now` does not. The settings show the commit and the branch beside the
+version.
+
+Then change, commit and run it again. The full checks above come before
+the pull request; a try does not stand in for them. The branch must have
+`cmd/try` in it: merge `main` in if it is older. The baked pictures are the
+last release's, and it warns when the change may draw them otherwise.
+
+**A try plays on the player's real save.** The next try may be of
+another branch, or of `main`, that knows nothing of this one. So a change
+being tried must never
+
+- rename a key or a file, or give an old key another meaning or unit
+- take away or reorder what the save points at by number or name
+  (lessons, shapes, a program's ID; see «Where new things go» in
+  `docs/ARCHITECTURE.md`)
+- rewrite or shorten the logs, `svar.jsonl` and `bonus.jsonl`
+- need a new key to be there: the older version leaves out what it does
+  not know when it saves, so the key may be gone the next time
+
+A new key with a sensible zero value is fine. If the save must change
+more than that, try it on a copy (`HOME=<folder>`) till it is agreed.
+
+Each version copies the save the first time it starts, and the last few
+copies are kept. To list them, and put one back while Gehør is closed
+(what is there now is copied first, so it can be undone):
+
+    go run ./cmd/try -copies
+    go run ./cmd/try -mac -restore 20261227-071530
+
+The phone puts it back when Gehør is next opened. In a browser, in the
+page's console, and then load the page anew:
+
+    localStorage["gehoer-copies/restore"] = "20261227-071530 1"
+
+The number at the end is any that was not used before. The copies there
+are packed, and `gehoer-copies/` in localStorage has their names.
+
 ## Language
 
 The code, its comments, the docs and commit messages are in English.
