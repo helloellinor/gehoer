@@ -29,7 +29,10 @@
 //	PUT  /gehoer-lagring/gjest/<id>   a guest's progress, for Gehørsanalyse: a
 //	                                  player without an account sends the same
 //	                                  document under a random id of its own
-//	POST /gehoer-lagring/funnel       a session's events, anonymous
+//	                                  (framgang also answers newer: true
+//	                                  when what is kept has all that was
+//	                                  sent, and more: guard.go)
+//	POST /gehoer-lagring/funnel      a session's events, anonymous
 //	                                  (funnel.go; Gehørsanalyse counts
 //	                                  them on its page, «Fråfall»)
 //	GET  /gehoer-lagring/             "ok", for Tilstand
