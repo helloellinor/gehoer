@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/look"
 )
 
 // A stage goes at its own tempo until the player sets another; a
@@ -37,8 +38,11 @@ func TestRhythmTempo(t *testing.T) {
 	if r.beat != 60/st.Bpm {
 		t.Errorf("an answered bar changed tempo")
 	}
-	r.origin, r.clicks = 10, 7
-	next := r.origin + float64(r.clicks)*r.beat
+	seconds := look.Seconds
+	defer func() { look.Seconds = seconds }()
+	r.origin, r.first = 10, 10
+	next := r.origin + 7*r.beat
+	look.Seconds = func() float64 { return next - 0.1 }
 	p.takeTempo()
 	if r.beat != 60/(st.Bpm-8) || r.origin != next || r.clicks != 0 {
 		t.Errorf("taken: beat %v, origin %v (want %v), clicks %d",

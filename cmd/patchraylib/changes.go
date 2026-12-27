@@ -20,7 +20,7 @@ var changes = []change{{
 	to: "#include \"gehoer_stream.h\" // gehoer\n" +
 		"#define MINIAUDIO_IMPLEMENTATION\n",
 }, {
-	why:  "the readout: which frame raylib has mixed to",
+	why:  "which frame raylib has mixed to, for heard.h",
 	file: raudio,
 	from: `        processor->process(pFramesOut, frameCount);
         processor = processor->next;
@@ -32,11 +32,12 @@ var changes = []change{{
     gehoer_mixed(frameCount); // gehoer
 `,
 }, {
-	why: "the watch when the player comes back, and the readout: " +
-		"both need raudio.c's own AUDIO",
+	why: "the watch when the player comes back, when a frame is " +
+		"heard, and the readout: all need raudio.c's own AUDIO",
 	file: raudio,
 	from: "#endif      // SUPPORT_MODULE_RAUDIO",
 	to: "#include \"gehoer_resume.h\" // gehoer\n" +
+		"#include \"gehoer_heard.h\" // gehoer\n" +
 		"#include \"gehoer_readout.h\" // gehoer\n" +
 		"#endif      // SUPPORT_MODULE_RAUDIO",
 }, {
@@ -50,14 +51,16 @@ var changes = []change{{
 		"        ma_device_uninit(&AUDIO.System.device);\n",
 }, {
 	why: "each callback is counted, to know that the sound runs; and " +
-		"for the readout, what is mixed but not given",
+		"for heard.h, how far the mixing is ahead of the stream",
 	file: miniaudio,
 	from: "    ma_device_handle_backend_data_callback" +
 		"(pDevice, pAudioData, NULL, frameCount);\n",
 	to: "    ma_device_handle_backend_data_callback" +
 		"(pDevice, pAudioData, NULL, frameCount);\n" +
 		"    gehoer_given(frameCount, " +
-		"pDevice->playback.intermediaryBufferLen); /* gehoer */\n",
+		"pDevice->playback.intermediaryBufferLen, " +
+		"pDevice->sampleRate, " +
+		"pDevice->playback.internalSampleRate); /* gehoer */\n",
 }, {
 	why:  "each stream opened is counted (the game only plays)",
 	file: miniaudio,

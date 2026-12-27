@@ -76,11 +76,13 @@ var targets = []struct {
 		"NewerVersion": "nothing is published for it",
 		"FetchNewer":   "nothing is published for it",
 		"NewerBusy":    "nothing is published for it",
+		"DownAt":       "the frame is near enough",
 	})},
 	{"Android", "android", nil, everywhere.and(reasons{
 		"Build":     "it has a version",
 		"Finger":    "raylib's pointer does not lag there",
 		"Basso":     "a sound of the Mac's own",
+		"DownAt":    "Taps has the fingers' moments",
 		"NewerBusy": "the phone's browser fetches and shows it",
 	})},
 	{"browser with a mouse", "wasip1", []string{"tinyweb"},

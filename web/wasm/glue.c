@@ -13,7 +13,9 @@
 #include <emscripten/stack.h>
 #include "random.h"
 #include "raylib.h"
-#include "../../internal/sound/fade.h" // after raylib.h, which it looks for
+// after raylib.h, which they look for
+#include "../../internal/sound/fade.h"
+#include "../../internal/sound/track.h"
 
 // The Go heap, a piece of its own (web/wasm/heap.sed moves TinyGo's
 // heap here): by TinyGo's own way it ran from the program's end to the
@@ -298,6 +300,9 @@ static struct {
 	int dark, apple, lang, back, down, n;
 	float measures[7]; // insets top, right, bottom, left; screen w, h; ratio
 	float taps[2 * MAX_TAPS], fx, fy;
+	// when each finger came down, and each key and the mouse button (0),
+	// in ms on the page's clock (performance.now)
+	double when[MAX_TAPS], pressed[128];
 } page_state;
 static int running; // the game is up: a tap may sound at once
 
@@ -311,10 +316,12 @@ EMSCRIPTEN_KEEPALIVE void gehoer_state(int dark, float top, float right,
 	page_state.lang = lang;
 }
 
-EMSCRIPTEN_KEEPALIVE void gehoer_tap(float x, float y, int first) {
+EMSCRIPTEN_KEEPALIVE void gehoer_tap(float x, float y, int first,
+	double when) {
 	if (page_state.n < MAX_TAPS) {
 		page_state.taps[2 * page_state.n] = x;
 		page_state.taps[2 * page_state.n + 1] = y;
+		page_state.when[page_state.n] = when;
 		page_state.n++;
 	}
 	if (first) page_state.fx = x, page_state.fy = y, page_state.down = 1;
@@ -327,6 +334,20 @@ EMSCRIPTEN_KEEPALIVE void gehoer_finger(float x, float y, int down) {
 	if (!down) return;
 	page_state.fx = x, page_state.fy = y;
 	if (running) gehoer_slide_now(x, y);
+}
+
+// a key went down, by raylib's number, or the mouse button, 0
+EMSCRIPTEN_KEEPALIVE void gehoer_pressed(int key, double when) {
+	if (key >= 0 && key < 128) page_state.pressed[key] = when;
+}
+
+// the page's clock, which its events are stamped by. emscripten_get_now
+// counts from another moment in a build with threads.
+EM_JS(double, page_now, (void), { return performance.now(); });
+
+// how long ago that was, in seconds
+double gehoer_pressed_ago(int key) {
+	return (page_now() - page_state.pressed[key]) / 1000;
 }
 
 EMSCRIPTEN_KEEPALIVE void gehoer_back(void) { page_state.back++; }
@@ -355,10 +376,14 @@ int gehoer_take_backs(void) {
 	return n;
 }
 
-// the taps since last asked, two numbers each, into out; their count
-int gehoer_take_taps(float *out) {
+// the taps since last asked, two numbers each, into out, and into ago how
+// long ago each was, in seconds; their count
+int gehoer_take_taps(float *out, double *ago) {
 	int n = page_state.n;
+	double now = n ? page_now() : 0; // asked only when there is a tap
 	for (int i = 0; i < 2 * n; i++) out[i] = page_state.taps[i];
+	for (int i = 0; i < n; i++)
+		ago[i] = (now - page_state.when[i]) / 1000;
 	page_state.n = 0;
 	return n;
 }

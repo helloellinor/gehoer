@@ -61,6 +61,45 @@ The debug build can ask for the other mode, with all else as it is:
 What comes of the wish is Android's to say: `mode`, `buffer` and
 `capacity` in the log are what it gave.
 
+## The clock Rytme goes by
+
+Rytme has one clock: the seconds of sound mixed. `internal/sound/track.h`
+hangs on the end of raylib's mixer and counts every frame that goes by. The
+clicks, the drums and the claps are asked for a while ahead, each with the
+frame it is to begin on, so neither the picture's frames nor the mixer's
+pieces can move them.
+
+What is mixed is heard later, by the output's delay. The platform tells how
+much (`internal/sound/clock.h`), five times a second, and the middle one of
+nine answers is taken (`clock.go`):
+
+- **Android**: `AAudioStream_getTimestamp`, the whole way to the output.
+- **Mac**: CoreAudio's latency of the device and of the stream, its safety
+  offset and its buffer.
+- **The browser**: `getOutputTimestamp` or `outputLatency`. Safari has the
+  second from 18.4; before that the headphones' delay is not known.
+- Elsewhere, and till the platform answers: a guess, 50 ms.
+
+A stroke is judged by when the finger or key went down
+(`control.Tap.When`, `control.DownAt`), against when the beat was heard.
+The picture is drawn by what is heard too. When the output changes in the
+middle of a bar, the bar is begun again and not counted as wrong.
+
+The player's own stroke claps only where that is heard within 80 ms. On a
+slower output it would come as a beat of its own and pull the hand early,
+so there the phone gives a tick instead (`strokeSounds` in
+`internal/rhythm/time.go`).
+
+After each bar the log says how the two agree, in every build:
+
+    adb logcat -d | grep "GEHOER: rhythm"
+    strokes +6 ms off, 6 of them, output 174 ms late (told)
+
+`guessed` means that the platform did not tell. Strokes that are far to the
+same side, bar after bar, on one output and not on another, mean that what
+it told is wrong: some Bluetooth headphones keep their own part to
+themselves.
+
 ## Stopping a sound
 
 A sound cut off in the middle of a wave clicks, and a volume turned down

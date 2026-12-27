@@ -511,32 +511,6 @@ func BarOnsets(bar []int) []float64 {
 	return out
 }
 
-// BarDurations is how long each stroke of BarOnsets lasts, in beats: to
-// the next note or rest of its cell, or to the cell's end. A tie holds
-// the stroke through the note it is tied to. A quarter before a rest is
-// one beat; a half note is two.
-func BarDurations(bar []int) []float64 {
-	var out []float64
-	for _, c := range bar {
-		cl := Cells[c]
-		for i, n := range cl.Notes {
-			if n.Head >= HeadRest || i > 0 && cl.Notes[i-1].Tie {
-				continue
-			}
-			next := i + 1
-			if n.Tie {
-				next++
-			}
-			end := float64(cl.Beats)
-			if next < len(cl.Notes) {
-				end = cl.Notes[next].At
-			}
-			out = append(out, end-n.At)
-		}
-	}
-	return out
-}
-
 // SameBar reports whether two bars are of the same cells. Two that are
 // written otherwise may still sound alike: compare their BarOnsets.
 func SameBar(a, b []int) bool {

@@ -184,3 +184,10 @@ func PreviewRhythm(g *Game, st, step int, answered bool) {
 	}
 	g.rhythmPage.Preview(st, answered)
 }
+
+// PreviewRhythmCount opens a bar of stage st as it is counted in, just
+// after a beat of the count, from 0 (rhythm.Page.PreviewCount).
+func PreviewRhythmCount(g *Game, st, beat int) {
+	PreviewRhythm(g, st, drill.StepRead, false)
+	g.rhythmPage.PreviewCount(st, beat)
+}

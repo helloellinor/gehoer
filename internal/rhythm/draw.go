@@ -19,7 +19,7 @@ import (
 // Draw draws the rhythm screen.
 func (p *Page) Draw() {
 	r := &p.round
-	now := look.Seconds()
+	now := p.heard(look.Seconds() + pictureLead)
 	title := "Fri øving"
 	if r.cardID != "" {
 		title = "Gjentaking"
@@ -51,18 +51,8 @@ func (p *Page) Draw() {
 			control.Draw(p, b, fill, ink, live)
 		}
 	}
-	pads, _ := p.rhythmPads(tap)
-	for h := 0; h < r.hands() && r.step != drill.StepCorrect; h++ {
-		pad := pads[h]
-		pad.Corners = material.RoundCorners(pad.Rect, 0.25)
-		if live && (now-r.downAt[h] < 0.08 || r.held(h)) {
-			material.DrawPuffy(pad.Rect, pad.Corners,
-				look.HoverFill, true)
-			pad.Rect.Y += material.Sink
-			p.drawRhythmLabel(pad, ink)
-		} else {
-			control.Draw(p, pad, fill, ink, false)
-		}
+	if r.step != drill.StepCorrect {
+		p.drawPads(tap, now, fill, ink)
 	}
 	if r.state == rhythmPlays {
 		control.Draw(p, again, look.OffFill, look.Faint, false)
@@ -78,6 +68,53 @@ func (p *Page) Draw() {
 		control.Draw(p, next, look.OffFill, look.Faint, false)
 	}
 	p.drawTempo()
+}
+
+// drawPads draws the pads to strike: down a moment with each stroke. While
+// a bar is counted in, the count stands on them in place of their names.
+func (p *Page) drawPads(tap control.Button, now float64, fill,
+	ink rl.Color) {
+	r := &p.round
+	beat, gone, counting := r.counting(now)
+	pads, _ := p.rhythmPads(tap)
+	for h := 0; h < r.hands(); h++ {
+		pad := pads[h]
+		pad.Corners = material.RoundCorners(pad.Rect, 0.25)
+		down := now-r.downAt[h] < 0.08
+		switch {
+		case counting:
+			pad.Label, pad.Key = "", ""
+			control.Draw(p, pad, fill, ink, false)
+			drawCount(pad.Rect, beat, gone)
+		case r.state == rhythmWaits && down:
+			material.DrawPuffy(pad.Rect, pad.Corners,
+				look.HoverFill, true)
+			pad.Rect.Y += material.Sink
+			p.drawRhythmLabel(pad, ink)
+		default:
+			control.Draw(p, pad, fill, ink, false)
+		}
+	}
+}
+
+// drawCount draws a bar's four beats as balls in r: those that have been
+// heard are filled, and the one just heard is a little larger. The first
+// is the largest, as its click is the heavy one. When the last has had its
+// time the pad comes alive: that is the one to strike on.
+func drawCount(r rl.Rectangle, beat int, gone float64) {
+	step := r.Width / (drill.RhythmBeats + 1)
+	size := min(step*0.3, r.Height*0.2)
+	for b := range drill.RhythmBeats {
+		radius := size
+		if opensBar(b) {
+			radius *= 1.3
+		}
+		if b == beat {
+			radius *= 1 + 0.25*float32(math.Exp(-6*gone))
+		}
+		material.DrawSugarBall(r.X+step*float32(b+1),
+			r.Y+r.Height/2, radius, look.Star, b <= beat)
+	}
 }
 
 // drawTempo draws the tempo between the two buttons: slower, the
@@ -173,16 +210,14 @@ func (p *Page) drawRhythmStrip(s rl.Rectangle, now float64) {
 
 	// the beat sounding now, and the cursor over the bar's notes
 	sounding := -1
-	switch n := int(math.Floor((now - r.origin) / r.beat)); {
-	case n >= 0:
-		sounding = n % drill.RhythmBeats
-	case r.clicks < 0:
-		// the bar waits some beats yet (nextCleanBeat): the click goes
-		// on towards it
+	if now >= r.first {
+		// before the bar the click goes on towards it (nextCleanBeat)
+		n := int(math.Floor((now - r.origin) / r.beat))
 		sounding = (n%drill.RhythmBeats + drill.RhythmBeats) %
 			drill.RhythmBeats
 	}
-	if r.state != rhythmDone && now >= r.at {
+	_, _, counting := r.counting(now)
+	if r.state != rhythmDone && now >= r.at && !counting {
 		at := math.Mod((now-r.at)/r.beat, drill.RhythmBeats)
 		top := line[drill.HandR] - 4*sp
 		cursor := rl.NewRectangle(x(at)-sp, top, 2*sp,
@@ -192,7 +227,7 @@ func (p *Page) drawRhythmStrip(s rl.Rectangle, now float64) {
 	}
 	// tall marks before the bar begins
 	markH := 1.2 * sp
-	if r.state == rhythmPlays && !r.replay && now < r.at {
+	if r.state == rhythmPlays && !r.replay && (now < r.at || counting) {
 		markH = 2.4 * sp
 	}
 	for h := 0; h < hands; h++ {
@@ -214,10 +249,9 @@ func (p *Page) drawRhythmStrip(s rl.Rectangle, now float64) {
 	for h := 0; h < hands; h++ {
 		// Finn feilen has no strokes to set beside their targets
 		if done && r.step != drill.StepCorrect {
-			p.drawRhythmTargets(h, x, taps[h], dot,
-				s.X+s.Width-in)
+			p.drawRhythmTargets(h, x, taps[h], dot)
 		}
-		p.drawRhythmTaps(h, x, taps[h], dot, s.X+s.Width, done)
+		p.drawRhythmTaps(h, x, taps[h], dot, done)
 	}
 }
 
@@ -244,10 +278,8 @@ func (p *Page) drawRhythmNames(x func(float64) float32, y float32) {
 
 // drawRhythmTaps draws hand h's strokes at y, where they fell on the
 // click; judged, green in time and red out.
-// A held stroke's bar is cut off at edge, the panel's right side
-// (Sak 229).
 func (p *Page) drawRhythmTaps(h int, x func(float64) float32,
-	y, dot, edge float32, judged bool) {
+	y, dot float32, judged bool) {
 	r := &p.round
 	if _, any := r.firstTap(); !any {
 		return
@@ -263,46 +295,20 @@ func (p *Page) drawRhythmTaps(h int, x func(float64) float32,
 			}
 		}
 		if beat < drill.RhythmBeats+0.25 {
-			// the time it was held: a bar that grows while down
-			end := look.Seconds()
-			if i < len(r.lifts[h]) && r.lifts[h][i] >= 0 {
-				end = r.lifts[h][i]
-			}
-			if w := x((end-d)/r.beat) - x(beat); w > dot {
-				bar := rl.NewRectangle(x(beat), y-dot*0.6, w,
-					dot*1.2)
-				faint := rl.Fade(ink, 0.55)
-				if cut := edge - bar.X; w > cut {
-					// past the panel: cut straight there
-					bar.Width = cut
-					rl.DrawRectangleRec(bar, faint)
-				} else {
-					rl.DrawRectangleRounded(bar, 1, 8,
-						faint)
-				}
-			}
 			p.rhythmBall(x(beat), y, dot, ink)
 		}
 	}
 }
 
 // drawRhythmTargets draws, faint under hand h's strokes once judged,
-// where each should have come: a ring at its time, and for a note
-// that must be held (heldBeats) a bar its length. A stroke beside its
-// ring was early or late; a bar ending short of the target's was let
-// go too soon. No words: they were feared to look odd (2026-12-18).
-// A bar to the bar's end stops at barline, the closing bar line.
+// where each should have come: a ring at its time. A stroke beside its
+// ring was early or late. No words: they were feared to look odd
+// (2026-12-18). How long a note lasts stands in the notes.
 func (p *Page) drawRhythmTargets(h int, x func(float64) float32,
-	y, dot, barline float32) {
+	y, dot float32) {
 	r := &p.round
 	ink := rl.Fade(look.Faint, 0.6)
-	for i, o := range r.onsets[h] {
-		if i < len(r.durs[h]) && r.durs[h][i] >= heldBeats {
-			end := min(x(o+r.durs[h][i]), barline)
-			bar := rl.NewRectangle(x(o), y-dot*0.6, end-x(o),
-				dot*1.2)
-			rl.DrawRectangleRoundedLinesEx(bar, 1, 8, 1.5, ink)
-		}
+	for _, o := range r.onsets[h] {
 		at := rl.NewVector2(x(o), y)
 		rl.DrawRing(at, dot*1.15, dot*1.15+2, 0, 360, 32, ink)
 	}
@@ -339,11 +345,12 @@ var previewBars = [][2][]int{
 // click stands still.
 func (p *Page) Preview(stage int, answered bool) {
 	r := &p.round
+	p.Track = nil // the picture's own clock
 	r.bars = previewBars[stage]
 	r.setLines()
 	r.cues = nil
 	r.origin = look.Seconds() + 1e6
-	r.at = r.origin
+	r.at, r.starts, r.first = r.origin, r.origin, r.origin
 	r.state = rhythmWaits
 	if r.step == drill.StepCorrect {
 		if answered && r.changed >= 0 { // the cell after it tapped
@@ -362,15 +369,22 @@ func (p *Page) Preview(stage int, answered bool) {
 					o += 0.3 // one stroke late
 				}
 				r.taps[h] = append(r.taps[h], t+o*r.beat)
-				// each held its length, the late one too short
-				d := r.durs[h][i]
-				if h == drill.HandR && i == 2 {
-					d = 0.2
-				}
-				r.lifts[h] = append(r.lifts[h],
-					t+(o+d)*r.beat)
 			}
 		}
 		p.judgeRhythm()
+	}
+}
+
+// PreviewCount sets the round begun (Start) to a fixed bar of stage, while
+// it is counted in: just after beat, from 0, or on the bar line itself
+// when beat is RhythmBeats.
+func (p *Page) PreviewCount(stage, beat int) {
+	p.Preview(stage, false)
+	r := &p.round
+	r.origin = p.now() - (float64(beat)+0.1)*r.beat
+	r.first, r.at, r.starts = r.origin, r.origin, r.origin+r.bar()
+	r.counts = true
+	if beat < drill.RhythmBeats {
+		r.state = rhythmPlays
 	}
 }

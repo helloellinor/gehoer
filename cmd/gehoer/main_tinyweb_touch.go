@@ -8,13 +8,15 @@ float gehoer_measure(int i);
 int gehoer_finger_down(void);
 float gehoer_finger_x(void);
 float gehoer_finger_y(void);
-int gehoer_take_taps(float *out);
+int gehoer_take_taps(float *out, double *ago);
 void gehoer_vibrate(int ms);
 */
 import "C"
 
 import (
+	"gehoer/internal/control"
 	"gehoer/internal/game"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -40,12 +42,20 @@ func measure(i int) float32 { return float32(C.gehoer_measure(C.int(i))) }
 // two frames (web/wasm/platform.js). It gives p what a phone has.
 func fingers(p *game.Platform) {
 	var buf [64]C.float
-	p.Taps = func() []rl.Vector2 {
-		n := int(C.gehoer_take_taps(&buf[0]))
-		out := make([]rl.Vector2, n)
+	var ago [32]C.double
+	p.Taps = func() []control.Tap {
+		n := int(C.gehoer_take_taps(&buf[0], &ago[0]))
+		if n == 0 {
+			return nil
+		}
+		now := look.Seconds()
+		out := make([]control.Tap, n)
 		for i := range out {
-			out[i] = rl.NewVector2(float32(buf[2*i]),
-				float32(buf[2*i+1]))
+			out[i] = control.Tap{
+				At: rl.NewVector2(float32(buf[2*i]),
+					float32(buf[2*i+1])),
+				When: now - float64(ago[i]),
+			}
 		}
 		return out
 	}

@@ -35,8 +35,8 @@ func TestMadeSamples(t *testing.T) {
 		{"thump", clickBody(), 7056, 0.2, 0.5},    // 160 ms
 		{"pop", popSamples(), 6174, 0.3, 1.05},    // 140 ms
 		{"twinkle", twinkleSamples(), 22050, 0.3, 1.5},
-		// made to be exactly 0.4 of full scale
-		{"downbeat", downbeatMix(), 2205, 0.3999, 0.4001},
+		// made to be exactly so much of full scale
+		{"first beat", beatMix(5100, 0.013, 0.5), 4013, 0.4999, 0.5001},
 	} {
 		if len(s.samples) != s.length {
 			t.Errorf("%s: %d samples, want %d",
@@ -68,7 +68,8 @@ func TestMadeClipLengths(t *testing.T) {
 		{"twinkle", MakeTwinkle(), 0.5},
 		{"clap", Clap(), 0.25},
 		{"clave", Clave(), 0.12},
-		{"downbeat", MakeDownbeat(), 0.05},
+		{"first beat", MakeDownbeat(), 0.091},
+		{"beat", MakeBeat(), 0.056},
 		{"thwock", MakeThwock(), 0.04},
 	} {
 		if math.Abs(c.clip.Length-c.want) > 0.0001 {
