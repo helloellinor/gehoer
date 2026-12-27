@@ -54,10 +54,11 @@ func (g *Game) answer(choice int) {
 		g.q.blitz.Spacing.After(g.q.shape(), correct,
 			g.q.thought(now), g.total)
 	}
+	worded := false // praised in words
 	if correct {
 		g.streak++
 		g.juice.bestCombo = max(g.juice.bestCombo, g.streak)
-		g.onRight(choice, now)
+		worded = g.onRight(choice, now)
 	} else {
 		g.onWrong(g.streak, now, "Feil!")
 		g.streak = 0
@@ -69,7 +70,14 @@ func (g *Game) answer(choice int) {
 		g.q.blitz.Tune(correct, g.q.shape(), g.q.lesson.Choices[choice])
 	}
 	g.record()
+	waiting := g.Voice.Waiting()
 	g.counted(correct)
+	if g.Voice.Waiting() > waiting {
+		worded = true // for the day's goal, or its first answer
+	}
+	if correct && g.q.mode == modeBlitz {
+		g.praiseQuick(worded, now)
+	}
 	if correct {
 		g.askHidden(now)
 		g.advanceWithoutBonus(now)

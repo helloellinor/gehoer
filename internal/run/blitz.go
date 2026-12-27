@@ -78,6 +78,9 @@ type Blitz struct {
 
 	// Spacing, by interval: its last answer in this run, for ARTS (drill)
 	Spacing drill.Spacing
+
+	Praise    QuickPraise // which quick answers are praised
+	PraisedAt float64     // when one last was: its two balls shine
 }
 
 // BlitzChoices are the intervals of a level, in interval order.

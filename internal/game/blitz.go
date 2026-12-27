@@ -97,6 +97,16 @@ func (g *Game) blitzRight(now float64) {
 	}
 }
 
+// praiseQuick lets the two balls of a quick answer shine, now and then
+// (run.QuickPraise), and never beside words of praise or a level won.
+func (g *Game) praiseQuick(worded bool, now float64) {
+	b := &g.q.blitz
+	quick := drill.Quick(g.q.thought(now))
+	if b.Praise.After(quick, worded || b.Pending) {
+		b.PraisedAt = now
+	}
+}
+
 // playNew plays a new interval once its name is said, one tone after the
 // other, upwards: the player hears what the new name sounds like. The voice
 // waits while it rings, so the next line, and the next question, come after.
@@ -117,6 +127,7 @@ func (g *Game) playNew(sh drill.Shape) {
 // blitzWrong takes a life.
 func (qn *question) blitzWrong(now float64) {
 	qn.blitz.Wrong(now)
+	qn.blitz.Praise.After(false, false)
 	if qn.blitz.Lives <= 0 {
 		buzz(hapticHeavy)
 	}

@@ -311,6 +311,9 @@ func (v *Voice) Busy(now float64) bool {
 	return now < v.Until || len(v.queue) > 0
 }
 
+// Waiting is how many lines wait for their turn, said or only shown.
+func (v *Voice) Waiting() int { return len(v.queue) }
+
 // Hush stops the voice at once, in the middle of a word, and forgets
 // what was waiting: when the player leaves, and when a wrong answer cuts
 // him off.

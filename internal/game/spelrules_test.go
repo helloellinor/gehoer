@@ -19,6 +19,7 @@ import (
 	"strings"
 	"testing"
 
+	"gehoer/internal/chips"
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/run"
@@ -232,6 +233,9 @@ func TestPickWeighted(t *testing.T) {
 // Vekeprøve.
 var rulesMade []string
 
+// praiseCounts is how often praisesQuick saw the balls shine.
+var praiseCounts []string
+
 // makeRules runs the checks of both that need a window.
 func makeRules() []string {
 	tr, done, fault := openTracer()
@@ -242,6 +246,7 @@ func makeRules() []string {
 	c := &checker{tr: tr, g: tr.g}
 	c.climbs()
 	c.fillsRow()
+	c.praisesQuick()
 	c.livesLost()
 	c.leftTooLong()
 	c.notTwiceInARow()
@@ -258,6 +263,9 @@ func TestRulesInGame(t *testing.T) {
 	}
 	for _, w := range rulesMade {
 		t.Error(w)
+	}
+	for _, n := range praiseCounts {
+		t.Log(n)
 	}
 }
 
@@ -406,6 +414,97 @@ func (c *checker) fillsRow() {
 			}
 			g.next()
 			c.shows(level, pips)
+		}
+	}
+}
+
+// praisesQuick plays many runs as three players, and counts how often the
+// balls shine for a quick answer: a beginner sees it now and then, a mixed
+// player a few times a run, one always quick once. While they shine, no
+// words stand on the screen but the name of what was heard.
+func (c *checker) praisesQuick() {
+	const runs, most = 20, 60
+	defer func(old func() float64) { luckDraw = old }(luckDraw)
+	luckDraw = rand.Float64 // words of luck too, as the player has them
+	defer func(old string) { c.tr.home = old }(c.tr.home)
+	c.tr.home = "" // nothing saved: thousands of answers
+	for _, p := range []struct {
+		name         string
+		quick, wrong float64 // shares of the answers
+		best         int
+		low, high    float64 // praises a run
+	}{
+		{"beginner", 0.12, 0.25, 1, 0.1, 1.5},
+		{"mixed", 0.45, 0.12, 6, 1, 3},
+		{"always quick", 1, 0, 12, 1, 1},
+	} {
+		answers, praised, none := 0, 0, 0
+		for i := range runs {
+			c.spel(p.name, p.best, 0)
+			rand.Seed(int64(i)) //nolint:staticcheck // as seed
+			seen, n := 0, 0
+			for n < most && c.g.q.blitz.Lives > 0 {
+				if c.playsOne(p.quick, p.wrong) {
+					seen++
+					c.shinesAlone()
+				}
+				c.g.Voice.Hush()
+				c.g.next()
+				c.tr.now += 5
+				n++
+			}
+			answers, praised = answers+n, praised+seen
+			if seen == 0 {
+				none++
+			}
+		}
+		mean := float64(praised) / runs
+		praiseCounts = append(praiseCounts, fmt.Sprintf(
+			"%s: praised %.2f times in a run of %.0f answers, "+
+				"never in %d of %d runs", p.name, mean,
+			float64(answers)/runs, none, runs))
+		if mean < p.low || mean > p.high {
+			c.wrongf("praised %.2f times a run, want %v to %v",
+				mean, p.low, p.high)
+		}
+	}
+}
+
+// playsOne answers a question as a player who is quick and wrong so often,
+// and reports whether the balls began to shine for it.
+func (c *checker) playsOne(quick, wrong float64) bool {
+	g := c.g
+	g.q.unlockAt = 0
+	g.q.heardAt = c.tr.now - 3
+	choice, draw := g.q.Choice, rand.Float64()
+	switch {
+	case draw < wrong:
+		choice = (choice + 1) % len(g.q.lesson.Choices)
+	case draw < wrong+quick:
+		g.q.heardAt = c.tr.now - 1
+	}
+	g.answer(choice)
+	return g.q.blitz.PraisedAt == c.tr.now
+}
+
+// shinesAlone runs the voice for as long as the balls shine, and checks
+// the words it flashes.
+func (c *checker) shinesAlone() {
+	g := c.g
+	if g.q.blitz.Pending || g.q.blitz.Pips < 2 {
+		c.wrongf("shines with %+v", g.q.blitz)
+	}
+	name := g.Tr(g.q.shapeOf(g.q.Choice).Name)
+	g.stage.Clear()
+	for end := c.tr.now + chips.ShineLasts; c.tr.now < end; {
+		g.updateVoice(c.tr.now)
+		c.tr.now += 0.02
+	}
+	for _, p := range g.stage.Popups {
+		words := strings.Trim(strings.ReplaceAll(p.Text, "\n", " "),
+			".")
+		if !strings.EqualFold(words, name) {
+			c.wrongf("shines beside %q", p.Text)
 		}
 	}
 }

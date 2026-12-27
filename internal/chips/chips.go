@@ -43,6 +43,7 @@ type View struct {
 	Landed float64 // when the last one flew in
 
 	Pips   int     // Spel: the balls filled on this level
+	Shone  float64 // when the last two were praised (shine.go), or 0
 	Lives  int     // Spel: the lives left
 	Lost   float64 // when the last one was lost
 	Gained float64 // when points were last won: the last life beats

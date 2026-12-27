@@ -23,6 +23,7 @@ func (v View) DrawPips(x, cy, r float32) {
 		material.DrawSugarBall(x+r+float32(i)*(2*r+r), cy, r,
 			look.Right, i < v.Pips)
 	}
+	v.drawShine(x, cy, r, look.Seconds()-v.Shone)
 }
 
 // heartsWidth is how wide the lives are.
