@@ -63,6 +63,59 @@ static ma_result ma_device_init__aaudio(`,
 
 static ma_result ma_device_init__aaudio(`,
 }, {
+	why: "mixed as Android asks, and no more: with no set callback " +
+		"size (below) miniaudio takes the whole buffer for one " +
+		"callback, and would mix that much at once, and ahead",
+	file: raudio,
+	from: "    config.pUserData = NULL;\n",
+	to: "    config.pUserData = NULL;\n" +
+		"    config.noFixedSizedCallback = true; // gehoer\n",
+}, {
+	why: "no set callback size: AAudio.h wants one under half the " +
+		"buffer's capacity, and ours, 960 frames, was more than all " +
+		"of the 512 a phone gave over Bluetooth. Left alone, Android " +
+		"asks for what suits the output",
+	file: miniaudio,
+	from: "((MA_PFN_AAudioStreamBuilder_setFramesPerDataCallback)" +
+		"pContext->aaudio." +
+		"AAudioStreamBuilder_setFramesPerDataCallback)" +
+		"(pBuilder, bufferCapacityInFrames / " +
+		"pDescriptor->periodCount);",
+	to: "/* gehoer: the frames per callback are Android's to choose */",
+}, {
+	why: "performance mode NONE: a larger buffer, that is not run dry " +
+		"by a thread woken late, for some delay",
+	file: miniaudio,
+	from: "(pConfig->performanceProfile == " +
+		"ma_performance_profile_low_latency) ? " +
+		"MA_AAUDIO_PERFORMANCE_MODE_LOW_LATENCY",
+	to: "gehoer_low_latency() /* gehoer */ ? " +
+		"MA_AAUDIO_PERFORMANCE_MODE_LOW_LATENCY",
+}, {
+	why: "opened again, the stream asks for as much buffer as it did " +
+		"at first: three periods, and not one",
+	file: miniaudio,
+	from: "        deviceConfig.periods                        = 1;\n",
+	to: "        deviceConfig.periods                        = " +
+		"MA_DEFAULT_PERIODS; /* gehoer */\n",
+}, {
+	why: "and of the same length: the period the last output came to " +
+		"have is not the next one's",
+	file: miniaudio,
+	from: "deviceConfig.periodSizeInFrames = " +
+		"pDevice->playback.internalPeriodSizeInFrames;",
+	to: "deviceConfig.periodSizeInFrames = 0; " +
+		"/* gehoer: the default, as at the start */",
+}, {
+	why:  "that default is looked for here, which was left unset",
+	file: miniaudio,
+	from: "            descriptorPlayback.periodSizeInFrames = " +
+		"deviceConfig.periodSizeInFrames;\n",
+	to: "            descriptorPlayback.periodSizeInFrames = " +
+		"deviceConfig.periodSizeInFrames;\n" +
+		"            descriptorPlayback.periodSizeInMilliseconds = " +
+		"0; /* gehoer */\n",
+}, {
 	why:  "a stream is not read while it is closed and opened again",
 	file: miniaudio,
 	from: "    return ma_device_reinit__aaudio(pDevice, " +

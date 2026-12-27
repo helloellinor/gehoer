@@ -42,6 +42,24 @@ Each has what AAudio says of the stream just then:
 - `resume`: three seconds after the player came back to the game: whether
   the sound runs again.
 
+## How the stream is set up
+
+`cmd/patchraylib/changes.go` has each change to raylib-go and why:
+
+- The performance mode is NONE. LOW_LATENCY gives a small buffer, and
+  over Bluetooth it was run dry some nine times a minute (2cc50c7).
+- Android chooses how much a callback asks for, and the game mixes just
+  that. miniaudio had set 960 frames, and mixed the next 960 ahead.
+- Opened again when the output changes, the stream asks for the same
+  buffer as at the start: 60 ms (three periods of 20).
+
+The debug build can ask for the other mode, with all else as it is:
+
+    scripts/audio-test.sh corrections <name> low_latency
+
+What comes of the wish is Android's to say: `mode`, `buffer` and
+`capacity` in the log are what it gave.
+
 ## The tests
 
 They need the audio debug build on the phone, and sound aloud there.

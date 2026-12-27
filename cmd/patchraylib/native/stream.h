@@ -2,7 +2,7 @@
 // (cmd/patchraylib/changes.go). Built into raudio.c alone.
 //
 // GEHOER_AUDIO_DEBUG is set by scripts/raylib-android.sh for the audio
-// debug build. Without it nothing here does anything.
+// debug build. Without it there is only the choice of performance mode.
 
 #ifndef GEHOER_STREAM_H
 #define GEHOER_STREAM_H
@@ -14,6 +14,18 @@ enum { GEHOER_STARTED, GEHOER_REROUTED };
 
 #include <pthread.h>
 #include <stdatomic.h>
+#include <string.h>
+#include <sys/system_properties.h>
+
+// gehoer_low_latency tells whether to ask for the performance mode
+// LOW_LATENCY; else it is NONE. The debug build can be told which, to
+// compare them: adb shell setprop debug.gehoer.mode low_latency. It is
+// asked each time a stream is opened.
+static int gehoer_low_latency(void) {
+	char mode[PROP_VALUE_MAX] = "";
+	__system_property_get("debug.gehoer.mode", mode);
+	return strcmp(mode, "low_latency") == 0;
+}
 
 // gehoer_lock is held while the stream is closed and opened again, and
 // while the readout reads it. The audio callback never takes it: AAudio
@@ -64,6 +76,7 @@ static void gehoer_opened(void) {
 
 #else
 
+static inline int gehoer_low_latency(void) { return 0; }
 static inline void gehoer_begin_reopen(int reason) { (void)reason; }
 static inline void gehoer_end_reopen(void) {}
 static inline void gehoer_mixed(int frames) { (void)frames; }
