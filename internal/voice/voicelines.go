@@ -45,6 +45,10 @@ func ShownAs(spoken string) string {
 func said(l *localization.Language, text, way string) string {
 	lead, name, ok := strings.Cut(way, " <| ")
 	if !ok {
+		w, falls := strings.CutPrefix(text, "fall2 ")
+		if falls && l == localization.French {
+			return frenchFall(w)
+		}
 		return l.Tr(way)
 	}
 	word, ok := strings.CutPrefix(text, "komma ")
@@ -300,13 +304,13 @@ func Texts(l *localization.Language, ranks []string,
 // intervalWords are the words of the interval names, one by one: said a
 // word to a tone as an interval is played (see nameAsPlayed). Nynorsk and
 // bokmål share the recordings of the words they share, so either has the
-// words of both; English has only its own.
+// words of both; the others have only their own.
 func intervalWords(l *localization.Language) []string {
 	var lines []string
 	languages := []*localization.Language{localization.Nynorsk,
 		localization.Bokmal}
-	if l == localization.English {
-		languages = []*localization.Language{localization.English}
+	if !l.Norwegian() {
+		languages = []*localization.Language{l}
 	}
 	for _, in := range languages {
 		for _, s := range drill.Shapes[drill.KindInterval] {
@@ -332,7 +336,7 @@ func toneNames(l *localization.Language) []string {
 	return slices.Compact(tones)
 }
 
-// Lines gives every line in all three languages, for making the files:
+// Lines gives every line in all four languages, for making the files:
 // the file's name, a tab, and the words. Bokmål has a line of its own only
 // where it says it otherwise than nynorsk, or where the file is named
 // otherwise, and so is not found by nynorsk's name. ranks and ladder as
@@ -341,7 +345,6 @@ func Lines(ranks []string, ladder [][]int) []string {
 	seen := map[string]bool{}
 	var out []string
 	nynorsk, bokmal := localization.Nynorsk, localization.Bokmal
-	english := localization.English
 	for _, t := range Texts(nynorsk, ranks, ladder) {
 		for i, v := range SpokenOf(t, ranks) {
 			nn := variantSlug(nynorsk.Tr(t), i)
@@ -362,22 +365,75 @@ func Lines(ranks []string, ladder [][]int) []string {
 			}
 		}
 	}
-	// English: every line its own file, en-, with the English note
-	// names and interval words
-	for _, t := range Texts(english, ranks, ladder) {
-		if strings.HasPrefix(t, "rim ") {
-			continue // the rhymes rhyme only in Norwegian
-		}
-		for i, v := range SpokenOf(t, ranks) {
-			slug := "en-" + variantSlug(english.Tr(t), i)
-			if !seen[slug] {
-				seen[slug] = true
-				words := saidInEnglish(said(english, t, v))
-				out = append(out, slug+"\t"+words)
+	// English and French: every line its own file, en- or fr-, with the
+	// language's own note names and interval words
+	for _, l := range []*localization.Language{localization.English,
+		localization.French} {
+		for _, t := range Texts(l, ranks, ladder) {
+			if strings.HasPrefix(t, "rim ") {
+				continue // they rhyme only in Norwegian
+			}
+			if l == localization.French && len(t) == 1 {
+				continue // C is «do» there, and has its line
+			}
+			for i, v := range SpokenOf(t, ranks) {
+				slug := ownFiles(l) + variantSlug(l.Tr(t), i)
+				if !seen[slug] {
+					seen[slug] = true
+					out = append(out, slug+"\t"+
+						spelt(l, said(l, t, v)))
+				}
 			}
 		}
 	}
 	return out
+}
+
+// spelt is a line as the speech engine is to be given it in l.
+func spelt(l *localization.Language, line string) string {
+	switch l {
+	case localization.English:
+		return saidInEnglish(line)
+	case localization.French:
+		return saidInFrench(line)
+	}
+	return pronounced(line)
+}
+
+// frenchFall is the sentence a word is cut out of, falling, as «Det var ein
+// | oktav.» is. In French the word that comes last is mostly the adjective,
+// so it follows a noun it agrees with: «C'était une tierce | majeure.».
+func frenchFall(w string) string {
+	noun := "une quinte"
+	switch w {
+	case "triton":
+		noun = "un"
+	case "mineure", "majeure":
+		noun = "une tierce"
+	case "augmentée":
+		noun = "une seconde"
+	case "diminuée":
+		noun = "une septième"
+	}
+	return "C’était " + noun + " | " + w + "."
+}
+
+// frenchSpoken writes out what the speech engine cannot read.
+var frenchSpoken = strings.NewReplacer(string(localization.ThinSpace), " ",
+	"’", "'", "Sus4", "Sus quatre", "Sus2", "Sus deux",
+	"eur 7", "eur sept") // «Majeur 7.», «Mineur 7.»
+
+// saidInFrench writes the names of the tones out, «Do#.» as «Do dièse.» and
+// «Sib.» as «Si bémol.», and puts plain spaces and apostrophes in.
+func saidInFrench(line string) string {
+	core := strings.TrimRight(line, ".")
+	for _, sign := range [][2]string{{"#", " dièse"}, {"b", " bémol"}} {
+		tone, ok := strings.CutSuffix(core, sign[0])
+		if ok && !strings.Contains(core, " ") {
+			return tone + sign[1] + "."
+		}
+	}
+	return frenchSpoken.Replace(line)
 }
 
 // gradeNames writes the grades out for the speech engine. It reads «5-ar»

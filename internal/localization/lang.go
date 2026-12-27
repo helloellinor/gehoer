@@ -38,10 +38,6 @@ var (
 // Languages are all of them, in the order the button goes through them.
 var Languages = []*Language{Nynorsk, Bokmal, English, French}
 
-// Spoken reports whether the voice has recordings in the language. In one
-// that has none the game writes what would be said, and says nothing.
-func (l *Language) Spoken() bool { return l != French }
-
 // Norwegian reports whether the language is one of the two Norwegian ones,
 // which share the note names and the rhymes.
 func (l *Language) Norwegian() bool { return l == Nynorsk || l == Bokmal }
