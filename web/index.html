@@ -832,6 +832,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   });
   globalThis.gehoerVisSpel = () => {
     iSpel = true;
+    setTimeout(keepGame, 4000); // the first screens go before the store
     const lasting = document.getElementById("loading");
     // the press of «Spel i nettlesaren» was the tap: no second one
     if (!isPhone || globalThis.gehoerTrykt) { lasting.classList.add("gone"); return; }
@@ -877,11 +878,56 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   })();
 </script>
 <script>
-  // the game is kept on the device until a new build is out (sw.js)
-  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("./sw.js").catch(() => {});
-  // the top page above (the link people share) without net too (web/sw-topp.js, Sak 34)
-  if ("serviceWorker" in navigator && location.protocol === "https:" && location.pathname.endsWith("/spel/"))
-    navigator.serviceWorker.register("../sw-topp.js", { scope: "../" }).catch(() => {});
+  // A worker from before Sak 396 claims the page when it is done, and that
+  // hangs a game that runs: the game waits for one that is still at work.
+  async function oldWorkerDone() {
+    const workers = navigator.serviceWorker;
+    const kept = !workers?.controller && await workers?.getRegistration();
+    const last = kept && (kept.installing ?? kept.waiting ?? kept.active);
+    if (!last || last.state === "activated") return;
+    await new Promise((done) => {
+      const line = new MessageChannel();
+      line.port1.onmessage = done; // a newer one answers, and never claims
+      last.postMessage({ gehoerNewer: true }, [line.port2]);
+      last.addEventListener("statechange", () => {
+        if (["activated", "redundant"].includes(last.state)) done();
+      });
+    });
+  }
+
+  // keepGame has sw.js keep the game on the device, once it runs (Sak 396)
+  async function keepGame() {
+    const workers = navigator.serviceWorker;
+    if (!workers || location.protocol !== "https:") return;
+    const build = document.querySelector("meta[name=gehoer-versjon]")?.content;
+    try {
+      const kept = await workers.register("./sw.js");
+      // a new worker fills its store only on this word
+      const tell = () => kept.installing?.postMessage({ gehoerRuns: build });
+      kept.addEventListener("updatefound", tell);
+      tell();
+      if (!kept.installing) await kept.update();
+      // the top page above (the link people share) without net too (Sak 34)
+      if (location.pathname.endsWith("/spel/"))
+        await workers.register("../sw-topp.js", { scope: "../" });
+    } catch {} // the next game tries again
+  }
+
+  // fetchAhead has the game's three files on their way before the press
+  function fetchAhead() {
+    if (globalThis.gehoerSpelar) return;
+    const build = document.querySelector("meta[name=gehoer-versjon]")?.content;
+    const dir = isPhone ? "finger/" : "mus/"; // as start.js
+    for (const [file, as] of [[dir + "index.wasm", "fetch"],
+      ["index.data", "fetch"], [dir + "index.js", "script"]]) {
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = as;
+      if (as === "fetch") link.crossOrigin = "anonymous"; // as fetch() asks
+      link.href = file + "?v=" + build;
+      document.head.append(link);
+    }
+  }
 </script>
 <script>
   // The game starts on the press of «Spel i nettlesaren», on this page, so
@@ -892,13 +938,15 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // way in: its fonts, its puffed staff, its piano recordings (loading.js).
   // The press then only shows it.
   globalThis.gehoerLasting = import("./loading.js").then((m) => m.start(document.getElementById("scale")));
+  globalThis.gehoerLasting.then(fetchAhead, fetchAhead);
 
   // The game reads the progress as it opens, and after that saves over what
   // is put in its place. So when one has signed in and the server's progress
-  // is not read yet (account.js), it waits for it, five seconds at most.
+  // is not read yet, or the server has newer than this browser
+  // (account.js), it waits for it, five seconds at most.
   async function openGame() {
     let unread = false;
-    try { unread = localStorage.getItem("gehoer-ulesen") !== null; } catch {}
+    try { unread = ["gehoer-ulesen", "gehoer-behind"].some((k) => localStorage.getItem(k) !== null); } catch {}
     if (unread) {
       const ready = new Promise((r) => {
         if (document.readyState === "complete") r();
@@ -907,6 +955,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       await Promise.race([ready.then(() => globalThis.gehoerLes?.()),
         new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
     }
+    await oldWorkerDone().catch(() => {});
     globalThis.gehoerSpelar = true; // for account.js, here or on its way
     dispatchEvent(new Event("gehoer-spel"));
     import("./start.js");
@@ -953,7 +1002,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // to keep it under (a code where there are no passkeys); without, the way
   // to have it back
   import * as L from "./account.js";
-  globalThis.gehoerLes = L.readProgress; // for the game's start, above
+  globalThis.gehoerLes = L.readNewer; // for the game's start, above
   const $ = (id) => document.getElementById(id);
   const show = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
   const hide = (...ids) => ids.forEach((id) => { $(id).hidden = true; });

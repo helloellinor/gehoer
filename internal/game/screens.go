@@ -128,9 +128,10 @@ func (g *Game) updateProgram() {
 		g.Screen = commons.ScreenHome
 		return
 	}
+	listens := g.Programs[g.program].Listens()
 	for n, b := range g.lessonListPage.Buttons(g.program) {
 		switch {
-		case g.List.Chosen(menus.ListenButton(b)):
+		case listens && g.List.Chosen(menus.ListenButton(b)):
 			g.startListen(g.program, n)
 			return
 		case g.List.Chosen(b) && g.LessonOpen(g.program, n):

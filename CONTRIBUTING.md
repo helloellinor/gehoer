@@ -20,7 +20,7 @@ Run everything from the repository's root: the game finds its files
 by paths relative to it. If you cloned without the submodule,
 `git submodule update --init` fetches it; the tests in
 `internal/game` stop at once without it. On Linux with ALSA but no
-sound card those tests crash: give ALSA a `null` device, as CI does.
+sound card those tests crash: hide ALSA from them, as CI does.
 
 Three fonts (Union Gothic and Ndot) are licensed and are not in the
 repository. Without them the game draws its titles, digits and name
@@ -93,6 +93,11 @@ one's place. Progress is kept. It takes some ten to thirty seconds, and
 ends with how long each step took. While the player is playing it waits;
 `-now` does not. The settings show the commit and the branch beside the
 version.
+
+From any branch but `main` it is a trial, and never asks for newer
+versions: the ones that are out may lack what is being tried. To follow
+them again, run it once from `main`. A trial is never published
+(`scripts/publish-test.sh` stops).
 
 Then change, commit and run it again. The full checks above come before
 the pull request; a try does not stand in for them. The branch must have

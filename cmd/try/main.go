@@ -17,6 +17,10 @@
 // run, and the Mac's is then started on a copy of what is saved, hidden and
 // muted. Only when all of that is well is anything installed.
 //
+// From any branch but main the apps are trials, which never ask for newer
+// versions: those that are out may lack what is being tried. A try from main
+// puts back an app that asks.
+//
 // The baked pictures are the last release's (prepare.go). Nothing is
 // published: that is scripts/publish-test.sh, and release.sh.
 //
@@ -88,6 +92,10 @@ func run(o options) error {
 		return err
 	}
 	fmt.Printf("Gehør 1.0.%d from %s\n", b.number, b.name())
+	if b.trial() {
+		fmt.Println("A trial: it never asks for newer versions. " +
+			"A try from main does again.")
+	}
 	if err := makeAndCheck(b, o, &t); err != nil {
 		return fmt.Errorf("%w\nNothing is installed", err)
 	}

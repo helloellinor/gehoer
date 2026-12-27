@@ -127,7 +127,7 @@ func (p *LessonList) Draw(program int) {
 		if !open {
 			r.ink, r.muted = look.Faint, look.Faint
 		}
-		r.Rect = p.drawRowFace(b, open)
+		r.Rect = p.drawRowFace(b, open, r.program.Listens())
 		if look.Touch {
 			p.drawTouchRow(r)
 		} else {
@@ -174,14 +174,15 @@ func titleTooWide(rows []control.Button, size float32) bool {
 // drawRowFace draws the empty row b and gives where it lies now: pressed,
 // it sinks, and what stands on it goes down with it. A lesson not yet open
 // is flat and faint, as an empty gjentaking card.
-func (p *LessonList) drawRowFace(b control.Button, open bool) rl.Rectangle {
+func (p *LessonList) drawRowFace(b control.Button,
+	open, listens bool) rl.Rectangle {
 	r := b.Rect
 	if !open {
 		look.DrawShape(r, RowCorners(r), look.OffFill)
 		return r
 	}
-	over := control.Hovered(b) && !control.Hovered(ListenButton(b)) &&
-		!p.List.Scrolling()
+	over := control.Hovered(b) && !p.List.Scrolling() &&
+		!(listens && control.Hovered(ListenButton(b)))
 	fill := look.ButtonFill
 	if over {
 		fill = look.HoverFill
@@ -209,23 +210,23 @@ func (p *LessonList) drawTouchRow(r lessonRow) {
 	// the number alone on the row's middle
 	mid := r.Rect.Y + r.Rect.Height/2 - p.CapOffsetIn(f, 20) -
 		p.CapHeight(f, 20)/2
-	questions := r.program.Lessons[r.i].Questions
-	_, tried := p.Progress.BestScore(r.program.ID, r.i)
-	if questions == 0 && !tried {
-		y = mid // the title has no line under it
+	lesson := r.program.Lessons[r.i]
+	if lesson.Scored() {
+		p.drawRowTitle(r, mid, y)
+		x := r.Rect.X + rowTitleX
+		cy := y + lineStep + p.CapOffsetIn(f, status) +
+			p.CapHeight(f, status)/2
+		p.questionCount(lesson.Questions, x, cy, status)
+		w := p.questionGlyphW(status) + p.WidthIn(p.DigitFont,
+			fmt.Sprint(lesson.Questions), status)
+		p.drawBest(r, x+w+status, cy, status)
+	} else {
+		p.drawRowTitle(r, mid, mid) // nothing to count under it
 	}
-	p.drawRowTitle(r, mid, y)
-
-	x := r.Rect.X + rowTitleX
-	cy := y + lineStep + p.CapOffsetIn(f, status) + p.CapHeight(f, status)/2
-	if questions > 0 {
-		p.questionCount(questions, x, cy, status)
-		x += p.questionGlyphW(status) + status +
-			p.WidthIn(p.DigitFont, fmt.Sprint(questions), status)
+	if r.program.Listens() {
+		control.Draw(p, ListenButton(r.Button), look.Background,
+			look.Ink, false)
 	}
-	p.drawBest(r, x, cy, status)
-	control.Draw(p, ListenButton(r.Button), look.Background, look.Ink,
-		false)
 }
 
 // drawMacRow draws a row for the mouse, all on one line, the capitals on
@@ -244,13 +245,15 @@ func (p *LessonList) drawMacRow(r lessonRow) {
 	listen := ListenButton(r.Button)
 	cardsX := listen.Rect.X - 16 - p.questionGlyphW(size) -
 		p.WidthIn(p.DigitFont, "00", size)
-	// a lesson that goes on for as long as the player likes has no number
-	if n := r.program.Lessons[r.i].Questions; n > 0 {
-		p.questionCount(n, cardsX, cy, size)
+	if lesson := r.program.Lessons[r.i]; lesson.Scored() {
+		p.questionCount(lesson.Questions, cardsX, cy, size)
+		p.drawBest(r, cardsX-size-(2*p.ballRadius(size)+8+
+			p.WidthIn(p.DigitFont, "100%", size)), cy, size)
 	}
-	p.drawBest(r, cardsX-size-(2*p.ballRadius(size)+8+
-		p.WidthIn(p.DigitFont, "100%", size)), cy, size)
 
+	if !r.program.Listens() {
+		return
+	}
 	fill := look.Background
 	if control.Hovered(listen) {
 		fill = rl.White

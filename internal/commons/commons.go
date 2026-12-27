@@ -107,10 +107,10 @@ const (
 
 // LessonOpen reports whether lesson n of program p may be played: the
 // first always, every later one once the one before it is passed, so
-// the hard lessons wait until the easier ones are learnt. Free
-// practice (p < 0) is always open, and so are neste steg's scales.
+// the hard lessons wait until the easier ones are learnt. After one
+// with no score to pass, and in free practice (p < 0), it is open.
 func (s *State) LessonOpen(p, n int) bool {
-	if n == 0 || p < 0 || s.Programs[p].ScaleSteps {
+	if n == 0 || p < 0 || !s.Programs[p].Lessons[n-1].Scored() {
 		return true
 	}
 	best, tried := s.Progress.BestScore(s.Programs[p].ID, n-1)
