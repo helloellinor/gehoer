@@ -37,7 +37,7 @@
 //	                                  them on its page, «Fråfall»)
 //	GET  /gehoer-lagring/             "ok", for Tilstand
 //	GET  /gehoer-lagring/?pakka       the version of packed logs read here,
-//	                                  or 0 (packed.go)
+//	                                  or 0, as without -pack (packed.go)
 //
 // The studio's reader signs in through utfordring, registrer, logg-inn,
 // kode, konto and logg-ut: contract_test.go pins them. Read it first.
@@ -78,6 +78,9 @@ func main() {
 	page := flag.String("page", "",
 		"a folder to serve as the page, beside the accounts "+
 			"(build/tinyweb-side); none: the accounts only")
+	pack := flag.Bool("pack", false,
+		"let the browsers pack their logs; it can not be undone "+
+			"(packed.go)")
 	flag.Parse()
 	if *domain == "" || strings.ContainsAny(*domain, "/:") {
 		log.Fatalf("lagring: domenet manglar eller er feil (%q). Gje "+
@@ -90,6 +93,7 @@ func main() {
 		log.Fatal(err)
 	}
 	s.analyse = strings.TrimSuffix(*analyse, "/")
+	s.pack = *pack
 	h := http.Handler(s)
 	if *page != "" {
 		// the page at the root, the accounts under pathRoot: one
@@ -128,6 +132,7 @@ type server struct {
 	// analyse is where Gehørsanalyse answers, for a class's teacher
 	// (classes.go); "": not asked
 	analyse string
+	pack    bool // the browsers may pack their logs (-pack; packed.go)
 	// remove deletes a file: os.Remove, but for a test of what is
 	// answered when it fails
 	remove func(path string) error
