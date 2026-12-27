@@ -124,6 +124,8 @@ func codeFiles(root string) ([]string, error) {
 		switch {
 		case filepath.Ext(base) != ".go",
 			strings.HasSuffix(base, "_test.go"),
+			// what only the speech engine is given
+			base == "spokenfrench.go",
 			// shader sources
 			strings.Contains(base, "shader"),
 			// the layout tool, which only a developer sees

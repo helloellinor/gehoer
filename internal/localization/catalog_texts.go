@@ -2095,6 +2095,14 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "fall2 ",
+		nn:  "fall2 ",
+		nb:  "fall2 ",
+		en:  "fall2 ",
+		fr:  "fall2 ",
+	},
+
+	{
 		key: "Fint!",
 		nn:  "Fint!",
 		nb:  "Fint!",
@@ -2534,14 +2542,6 @@ var catalog = []wholeText{
 		nb:  "komma Nå fikk du en 6-er!",
 		en:  "komma Now you got a 6!",
 		fr:  "komma Et 6 sur 6 pour toi\u202f!",
-	},
-
-	{
-		key: "fall2 ",
-		nn:  "fall2 ",
-		nb:  "fall2 ",
-		en:  "fall2 ",
-		fr:  "fall2 ",
 	},
 
 	{
