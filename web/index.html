@@ -1020,10 +1020,11 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
 
   // The game reads the progress as it opens, and after that saves over what
   // is put in its place. So when one has signed in and the server's progress
-  // is not read yet (account.js), it waits for it, five seconds at most.
+  // is not read yet, or the server has newer than this browser
+  // (account.js), it waits for it, five seconds at most.
   async function openGame() {
     let unread = false;
-    try { unread = localStorage.getItem("gehoer-ulesen") !== null; } catch {}
+    try { unread = ["gehoer-ulesen", "gehoer-behind"].some((k) => localStorage.getItem(k) !== null); } catch {}
     if (unread) {
       const ready = new Promise((r) => {
         if (document.readyState === "complete") r();
@@ -1079,7 +1080,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // to keep it under (a code where there are no passkeys); without, the way
   // to have it back
   import * as L from "./account.js";
-  globalThis.gehoerLes = L.readProgress; // for the game's start, above
+  globalThis.gehoerLes = L.readNewer; // for the game's start, above
   const $ = (id) => document.getElementById(id);
   const show = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
   const hide = (...ids) => ids.forEach((id) => { $(id).hidden = true; });

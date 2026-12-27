@@ -29,6 +29,8 @@ type Settings struct {
 	// Version is the app's version, shown under the rows; "" where it
 	// is not set, and then not shown.
 	Version string
+	// BuiltFrom is the code it was built from, shown beside it, if any.
+	BuiltFrom string
 }
 
 // The rows of the settings page, in order: what Update reports chosen.
@@ -177,7 +179,11 @@ func (p *Settings) Draw() {
 	// the version, small and dim under the rows, where it is set
 	if p.Version != "" && len(rows) > 0 {
 		last := rows[len(rows)-1].Rect
-		p.TextCentered("Versjon "+p.Version, last.X+last.Width/2,
+		version := "Versjon " + p.Version
+		if p.BuiltFrom != "" {
+			version += " · " + p.BuiltFrom
+		}
+		p.TextCentered(version, last.X+last.Width/2,
 			last.Y+last.Height+2*look.Pad, 18, look.Muted)
 	}
 }

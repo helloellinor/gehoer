@@ -10,21 +10,25 @@ APP="build/Gehør.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-# each build a higher version: the minutes since 2025 began, as the
-# Android app's. The app asks the site for the newest (versjon-mac.txt,
+# each build a higher version, as the Android app's, with the commit
+# beside it. The app asks the site for the newest (versjon-mac.txt,
 # publish-test.sh) and offers it; the settings show it
-V=$(( ($(date +%s) - 1735689600) / 60 ))
+. scripts/stamp.sh
 # the site the app asks for newer versions: GEHOER_DOMAIN, or else its
 # line in .env (untracked; as .env.example). Without it the app
 # asks none
 [ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
 	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
 		tr -d "\"' \r" | tail -1)
-[ -n "$GEHOER_DOMAIN" ] ||
+# a trial (GEHOER_TRIAL, set by cmd/try) asks none: what is out there may
+# lack what is being tried
+[ -z "$GEHOER_TRIAL" ] || GEHOER_DOMAIN=
+[ -n "$GEHOER_DOMAIN$GEHOER_TRIAL" ] ||
 	echo "No domain (GEHOER_DOMAIN, .env): the app will not ask" \
 		"for newer versions." >&2
 D=${GEHOER_DOMAIN:+-X main.domain=$GEHOER_DOMAIN}
-go build -ldflags="-X gehoer/internal/game.Version=1.0.$V $D" -o "$APP/Contents/MacOS/gehoer" ./cmd/gehoer
+go build -buildvcs=false -ldflags="$STAMP $D" \
+	-o "$APP/Contents/MacOS/gehoer" ./cmd/gehoer
 cp packaging/Info.plist "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$V" "$APP/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "1.0.$V" "$APP/Contents/Info.plist"

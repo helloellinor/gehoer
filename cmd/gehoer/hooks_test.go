@@ -49,6 +49,8 @@ var (
 		"WantBack":      "Escape goes back",
 		"Remind":        "the reminder is Android's",
 		"ReviewAsked":   "the reminder is Android's",
+		"Build":         "it has a version",
+		"RestoreWish":   "cmd/try reaches the copies itself",
 	})
 	page = reasons{
 		"Intro":        "the page has a loading picture of its own",
@@ -76,6 +78,7 @@ var targets = []struct {
 		"NewerBusy":    "nothing is published for it",
 	})},
 	{"Android", "android", nil, everywhere.and(reasons{
+		"Build":     "it has a version",
 		"Finger":    "raylib's pointer does not lag there",
 		"Basso":     "a sound of the Mac's own",
 		"NewerBusy": "the phone's browser fetches and shows it",

@@ -187,6 +187,7 @@ func tongueAtStart(chosen string, p Platform) *localization.Language {
 // its player come as early as they can, right after the language: all
 // after them is a wait it covers.
 func (g *Game) load() {
+	copySaved()
 	g.Progress = drill.LoadProgress()
 	g.Tongue = tongueAtStart(g.Progress.Lang, platform)
 	g.Renderer = notation.NewRaylibRenderer()

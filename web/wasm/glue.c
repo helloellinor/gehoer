@@ -238,6 +238,12 @@ EM_JS(int, gehoer_packed_logs, (void), {
 	return globalThis.gehoerPackedLogs ?? 0;
 });
 
+// the build's name (start.js), its first seven digits as a number; 0 when
+// it has none
+EM_JS(int, gehoer_build, (void), {
+	return globalThis.gehoerBuild ?? 0;
+});
+
 // The program's files, for Go (internal/files/cfs_tinyweb.go): built here, with
 // Emscripten's own headers.
 
