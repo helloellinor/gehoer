@@ -31,7 +31,7 @@ type Platform struct {
 	look.Display
 
 	// Intro shows the loading picture while the game loads. False where
-	// the wait is short, or covered by something else.
+	// the wait is short (the Mac), or covered by something else.
 	Intro bool
 
 	// SystemBokmal tells whether the phone, computer or browser is set
