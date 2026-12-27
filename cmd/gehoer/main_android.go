@@ -492,6 +492,7 @@ func prepare() (width, height int32, p game.Platform) {
 	keepCrashes(home)
 	askPhone(&p, english)
 	p.RestoreWish = restoreWish
+	p.KeepResult = keepResults()
 	return 0, 0, p
 }
 

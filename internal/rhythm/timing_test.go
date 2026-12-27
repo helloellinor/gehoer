@@ -197,3 +197,24 @@ func TestOwnStrokeIsHeardOrFelt(t *testing.T) {
 		}
 	}
 }
+
+// What is kept of a bar tells the output's delay, and how far off each
+// stroke was.
+func TestResultTells(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the cards' own file
+	tr := newTracer(t)
+	var got []Result
+	tr.begin("kept")
+	tr.p.KeepResult = func(r Result) { got = append(got, r) }
+	tr.dev.delay = 0.17
+	tr.stage("halves", drill.StepRead, false)
+	tr.strike(0.02, 0, false)
+	if len(got) != 1 {
+		t.Fatalf("%d bars kept, want 1", len(got))
+	}
+	r := got[0]
+	if math.Abs(r.Mean-20) > 1 || len(r.Off) == 0 || !r.Told || !r.Good ||
+		r.Delay < 170 || r.Delay > 185 {
+		t.Errorf("kept %+v", r)
+	}
+}

@@ -100,6 +100,17 @@ same side, bar after bar, on one output and not on another, mean that what
 it told is wrong: some Bluetooth headphones keep their own part to
 themselves.
 
+The phone's log is soon written over. So the app also keeps the last twenty
+bars in a file of its own, which adb can read at any time, with the app
+closed too:
+
+    adb shell cat /sdcard/Android/data/no.gehoer/files/rhythm.json
+
+Each has when it was played, on which output, the delay and whether it was
+told, how far off each stroke was, and the underruns of the stream since it
+was opened (`cmd/gehoer/results.go`). It is written on a thread of its own,
+stays on the phone, and is no part of what is saved.
+
 ## Stopping a sound
 
 A sound cut off in the middle of a wave clicks, and a volume turned down

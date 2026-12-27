@@ -33,6 +33,7 @@ var (
 	}
 	// mouse: where there are no fingers and no phone
 	mouse = everywhere.and(reasons{
+		"KeepResult":   "the phone is what is measured",
 		"Taps":         "raylib has the pointer",
 		"Finger":       "raylib has the pointer",
 		"Haptic":       "nothing in it can buzz",
@@ -56,6 +57,7 @@ var (
 		"Intro":        "the page has a loading picture of its own",
 		"WindowSize":   "raylib knows it",
 		"Basso":        "a sound of the Mac's own",
+		"KeepResult":   "the phone is what is measured",
 		"Remind":       "the reminder is Android's",
 		"ReviewAsked":  "the reminder is Android's",
 		"NewerVersion": "a page is new each time it is opened",

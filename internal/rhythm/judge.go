@@ -95,29 +95,22 @@ func (p *Page) judgeRhythm() {
 
 // logStrokes writes to the log how far off the beat the bar was struck, all
 // in all, and the output's delay: on a phone it tells whether the two are
-// told apart as they should. Late is more than 0.
+// told apart as they should. Late is more than 0. The platform may keep it.
 func (p *Page) logStrokes() {
-	r := &p.round
-	if p.Track == nil || r.step == drill.StepCorrect {
+	m, ok := p.result()
+	if !ok {
 		return
 	}
-	d, off, n := r.barStart(), 0.0, 0
-	for h := 0; h < r.hands(); h++ {
-		for i, t := range r.taps[h] {
-			if i < len(r.onsets[h]) {
-				off += t - d - r.onsets[h][i]*r.beat
-				n++
-			}
-		}
-	}
 	told := "guessed"
-	if p.Track.Known() {
+	if m.Told {
 		told = "told"
 	}
 	rl.TraceLog(rl.LogInfo, "GEHOER: rhythm: strokes %+.0f ms off, "+
 		"%d of them, output %.0f ms late (%s)",
-		1000*off/float64(max(n, 1)), n,
-		1000*(p.mixed()-p.now()), told)
+		m.Mean, len(m.Off), m.Delay, told)
+	if p.KeepResult != nil {
+		p.KeepResult(m)
+	}
 }
 
 // cardRhythm keeps the bar as a card: in a lesson it is met, in
