@@ -57,18 +57,18 @@ func (s *Surface) end() {
 // camera is the eye the piano is seen with, in a view of the
 // Surface's shape.
 func (s *Surface) camera() rl.Camera3D {
-	return Camera(float32(s.w) / float32(s.h))
+	return s.board.Camera(float32(s.w) / float32(s.h))
 }
 
-// octaves is how many octaves the piano in the Surface's view shows.
-func (s *Surface) octaves() int {
-	return Octaves(float32(s.w) / float32(s.h))
+// shown is the board as it is in the Surface's view.
+func (s *Surface) shown() Board {
+	return s.board.in(float32(s.w) / float32(s.h))
 }
 
 // colors is the colour of each key's top for the shader: those of the
 // keys shown, and none for the rest.
 func (s *Surface) colors(f *Frame) (cols [24]rl.Color) {
-	for _, k := range OctaveKeys[s.octaves()] {
+	for _, k := range s.shown().Keys() {
 		cols[k.Pitch] = f.Colors[k.Pitch]
 	}
 	return cols
@@ -82,12 +82,12 @@ func (s *Surface) colors(f *Frame) (cols [24]rl.Color) {
 func (s *Surface) drawCase(f *Frame) {
 	stopwatch.Part("piano-case")
 	cam := s.camera()
-	n := s.octaves()
+	b := s.shown()
 	cols := s.colors(f)
 	Eye = cam.Position
 	want := look.NewFingerprint()
 	want.Nums(int64(s.w), int64(s.h), int64(s.top), int64(s.rows),
-		int64(n))
+		int64(b.First), int64(b.Whites))
 	eye := [...]float32{cam.Position.X, cam.Position.Y,
 		cam.Position.Z, cam.Target.X, cam.Target.Y,
 		cam.Target.Z, cam.Fovy}
@@ -107,7 +107,7 @@ func (s *Surface) drawCase(f *Frame) {
 		s.caseFor = want
 		Mode = 1
 		s.begin(s.caseTex, cam)
-		DrawMesh(n, &s.depth, &cols, look.Wood)
+		DrawMesh(b, &s.depth, &cols, look.Wood)
 		s.end()
 	}
 	Mode, Bake = 2, s.caseTex.Texture
@@ -121,14 +121,14 @@ func (s *Surface) drawCase(f *Frame) {
 // names.
 func (s *Surface) drawKeys(f *Frame) {
 	stopwatch.Part("piano-keys")
-	n := s.octaves()
+	b := s.shown()
 	cols := s.colors(f)
 	s.begin(s.target, s.camera())
-	if !DrawMesh(n, &s.depth, &cols, look.Wood) {
-		CaseBoxes(n, func(x0, x1, y0, y1, z0, z1 float32) {
+	if !DrawMesh(b, &s.depth, &cols, look.Wood) {
+		b.caseBoxes(func(x0, x1, y0, y1, z0, z1 float32) {
 			Block(x0, x1, y0, y1, z0, z1, look.Wood)
 		})
-		for _, k := range OctaveKeys[n] {
+		for _, k := range b.Keys() {
 			DrawKey(k, s.depth[k.Pitch], cols[k.Pitch])
 		}
 	}
@@ -190,7 +190,7 @@ func (s *Surface) names(f *Frame) keyNames {
 	// ghost plays it, green, red. (A white or black key bears one
 	// only where it is to be typed, KeyNames.)
 	if !f.NamesOff {
-		for _, k := range OctaveKeys[s.octaves()] {
+		for _, k := range s.shown().Keys() {
 			if coloured(f.Colors[k.Pitch]) {
 				ns.lit = true
 				break
@@ -217,13 +217,14 @@ func (s *Surface) pressNames(f *Frame, ns *keyNames) {
 	// hidden by them
 	rl.DrawRenderBatchActive()
 	rl.DisableDepthTest()
-	for _, k := range OctaveKeys[s.octaves()] {
+	for _, k := range s.shown().Keys() {
 		named := ns.answer.ID != 0 && f.Right[k.Pitch]
 		col := f.Colors[k.Pitch]
 		if !named && !f.KeyNames && !(ns.lit && coloured(col)) {
 			continue
 		}
-		d, l := s.depth[k.Pitch], &ns.keys[k.Pitch%12]
+		pc := (k.Pitch + s.shown().whitePitch(0)) % 12
+		d, l := s.depth[k.Pitch], &ns.keys[pc]
 		switch {
 		case named:
 			// the answer's own name, on every device: it stays

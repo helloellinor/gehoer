@@ -3,7 +3,7 @@ package drill
 import "strconv"
 
 // ScaleStep is one step of a scale, up or down: from a tone to its
-// neighbour. Neste steg (internal/gradus) teaches them one by one.
+// neighbour. Neste steg (internal/nextstep) teaches them one by one.
 type ScaleStep struct {
 	Scale int // its place in Shapes[KindScale]
 	Lower int // the lower of the two tones: 0 is the tonic

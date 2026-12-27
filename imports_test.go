@@ -45,7 +45,7 @@ var rows = []row{
 	{"shared", []string{"kit", "layout", "effects", "voice", "splash",
 		"commons"}},
 	{"screens", []string{"menus", "chips", "staff", "scoreboard",
-		"rhythm", "ladder", "signature", "gradus"}},
+		"rhythm", "ladder", "signature", "nextstep"}},
 	{"program", []string{"game", "dev"}},
 }
 

@@ -1,4 +1,4 @@
-package gradus
+package nextstep
 
 import (
 	"math/rand"
@@ -230,7 +230,7 @@ func (q *Question) offer(sure Sure) {
 	if q.Down {
 		way, size = -1, from-to
 	}
-	q.Keys = [2]int{to, from + way*q.other(size)}
+	q.Keys = [2]int{to, from + way*q.other(size, from, way)}
 	if q.Keys[0] > q.Keys[1] {
 		q.Keys[0], q.Keys[1] = q.Keys[1], q.Keys[0]
 	}
@@ -238,12 +238,14 @@ func (q *Question) offer(sure Sure) {
 
 // other is the size of step that stands against the right one. A whole step
 // stands against a half step, and in a scale with an augmented second by
-// turns against that, so the pair itself never tells.
-func (q *Question) other(size int) int {
+// turns against that, so the pair itself never tells: but never under the
+// tonic, where the keys end.
+func (q *Question) other(size, from, way int) int {
 	if size != 2 {
 		return 2
 	}
-	if q.augmented() && rand.Intn(2) == 0 {
+	room := from+way*3 >= q.Tones[0].Midi
+	if room && q.augmented() && rand.Intn(2) == 0 {
 		return 3
 	}
 	return 1

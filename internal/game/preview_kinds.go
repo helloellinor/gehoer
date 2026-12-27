@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/look"
 )
@@ -185,6 +186,17 @@ func PreviewRhythm(g *Game, st, step int, answered bool) {
 	g.rhythmPage.Preview(st, answered)
 }
 
+// PreviewScaleStepsList opens neste steg's lesson list.
+func PreviewScaleStepsList(g *Game) {
+	for p, prog := range g.Programs {
+		if prog.ScaleSteps {
+			g.program = p
+		}
+	}
+	g.Group = 2 // Skalaer
+	g.Screen = commons.ScreenProgram
+}
+
 // PreviewScaleSteps opens neste steg's lesson n with steps found from the
 // tonic up. missed answers the next one wrong; sure has every step known,
 // so it is asked from anywhere with the whole keyboard open.
@@ -193,7 +205,7 @@ func PreviewScaleSteps(g *Game, n, steps int, missed, sure bool) {
 	for p, pr := range g.Programs {
 		if pr.ScaleSteps {
 			g.startScaleSteps(p, n)
-			g.gradusPage.Preview(steps, missed, sure)
+			g.nextstepPage.Preview(steps, missed, sure)
 			return
 		}
 	}

@@ -123,6 +123,6 @@ func RenderPiano(g *Game) {
 	case commons.ScreenExercise:
 		g.renderPiano()
 	case commons.ScreenScaleSteps:
-		g.gradusPage.RenderPiano()
+		g.nextstepPage.RenderPiano()
 	}
 }

@@ -1,4 +1,4 @@
-package gradus
+package nextstep
 
 import (
 	"slices"

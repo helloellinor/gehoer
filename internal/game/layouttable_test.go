@@ -493,7 +493,7 @@ func (tb *table) ownScreens() {
 	tb.screen("scale steps",
 		func(g *Game) { PreviewScaleSteps(g, 1, 5, true, false) },
 		func(tb *table) {
-			l := tb.g.gradusPage.Layout()
+			l := tb.g.nextstepPage.Layout()
 			tb.rect("staff", l.Staff)
 			tb.rect("piano", l.PianoView)
 			tb.rect("dock", l.Dock)
