@@ -278,6 +278,7 @@ answers what each player mixes up, for the teacher's page.
     icon             draws the app's icon, for every build
     fetchraylib, irfix, webpage     parts of the browser build
     patchraylib      raylib-go as the Android builds have it
+    audioreport      reads the log of the sound's tests on a phone
 
 These three no script runs. Each is for when what it makes is to change:
 

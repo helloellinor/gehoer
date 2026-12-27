@@ -10,6 +10,9 @@ package sound
 // in raylib's copy for Android (cmd/patchraylib/native/readout.h)
 extern int gehoer_audio_readout(int *out);
 extern int gehoer_audio_opens(void);
+extern int gehoer_audio_beats(void);
+extern long long gehoer_audio_due(void);
+extern long long gehoer_audio_now(void);
 
 static void write_log(const char *line) {
 	__android_log_write(ANDROID_LOG_INFO, "GehoerAudio", line);
@@ -35,6 +38,20 @@ func ReadAudio() (r Readout, ok bool) {
 
 // StreamsOpened is Readout.Opens alone, which costs next to nothing.
 func StreamsOpened() int { return int(C.gehoer_audio_opens()) }
+
+// Callbacks is Readout.Beats alone, which costs next to nothing.
+func Callbacks() int { return int(C.gehoer_audio_beats()) }
+
+// now is Android's clock in ns, the one its taps and its sound go by.
+func now() int64 { return int64(C.gehoer_audio_now()) }
+
+// nextFrameDue is when the frame raylib mixes next will be heard, on
+// now's clock. ok is false while AAudio cannot tell, as just after a
+// stream is opened.
+func nextFrameDue() (at int64, ok bool) {
+	at = int64(C.gehoer_audio_due())
+	return at, at != 0
+}
 
 // writeLog writes a line to the phone's log, under GehoerAudio.
 func writeLog(line string) {

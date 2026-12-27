@@ -34,3 +34,53 @@ Each has what AAudio says of the stream just then:
     mode              low_latency, none or power_saving
     output            speaker, wired, usb or bluetooth
     beats             callbacks since the start
+- `sound`: a tone, a word or a click was started. `output_ms` is from
+  then till it is heard, as AAudio reckons it; `tap_ms` from the finger
+  touching the glass, for the first sound after a tap. The headphones'
+  own delay is in them only when they tell the phone of it, so compare
+  two builds on the same output, and not one output with another.
+- `resume`: three seconds after the player came back to the game: whether
+  the sound runs again.
+
+## The tests
+
+They need the audio debug build on the phone, and sound aloud there.
+
+    scripts/audio-test.sh corrections <name>
+
+has the game ask a hundred questions, a chord, an interval and a scale by
+turns, answer them wrong and play each correction to its end, with the
+voice. The questions are the same each time, and only their roots are
+drawn. It takes some 25 minutes. The log is kept in
+`build/audio-test/<name>.log`, and `cmd/audioreport` counts the underruns
+within the corrections:
+
+    go run ./cmd/audioreport build/audio-test/*.log
+
+Run it with the build as it was before a change, and with the change, on
+the same output, at the same volume, with the screen on. **If the build
+from before shows no underrun, the test proves nothing.** The aim is none
+at all, on the speaker, wired and over Bluetooth. An underrun is a gap for
+certain; that the gaps are what is heard as crackle, only an ear can
+tell. Note the time when it crackles, and look for it in the log.
+
+    scripts/audio-test.sh taps <name> <x> <y>
+
+taps the same place fifty times, a key of the piano or the rhythm's pad,
+and gives the time from tap to sound.
+
+    scripts/audio-test.sh resume <name> <from> <to>
+
+starts with the sound on one output, leaves the game till Android freezes
+it, has you change the output, and comes back. A tone must be heard
+within a second, on the new output, from one stream. The changes to try:
+
+    bluetooth speaker      speaker bluetooth
+    wired speaker          speaker wired
+    usb speaker            speaker usb
+    speaker speaker        bluetooth bluetooth
+
+CI plays the hundred corrections too, on a clock of its own and with no
+sound, so that the test is known to reach its end
+(`TestHundredCorrections`). What only a phone has, AAudio, it cannot
+test.

@@ -2,7 +2,7 @@
 
 package sound
 
-import "fmt"
+import "strconv"
 
 // Readout is how Android plays the game's sound just now, as AAudio tells
 // it: for finding what makes it crackle (docs/AUDIO.md). Only the audio
@@ -61,7 +61,7 @@ func openedName(why int) string {
 	case 1:
 		return "reroute"
 	}
-	return fmt.Sprint(why)
+	return strconv.Itoa(why)
 }
 
 // modeName names an aaudio_performance_mode_t.
@@ -74,7 +74,7 @@ func modeName(mode int) string {
 	case 12:
 		return "low_latency"
 	}
-	return fmt.Sprint(mode)
+	return strconv.Itoa(mode)
 }
 
 // outputName names an AudioDeviceInfo.TYPE_…, those a phone plays on.
@@ -89,5 +89,5 @@ func outputName(kind int) string {
 	case 11, 12, 22: // a device, an accessory, a headset
 		return "usb"
 	}
-	return fmt.Sprintf("type %d", kind)
+	return "type_" + strconv.Itoa(kind)
 }

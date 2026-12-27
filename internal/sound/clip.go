@@ -91,7 +91,7 @@ func (c *Clip) Play() {
 	if Heard != nil {
 		Heard(c)
 	}
-	rl.PlaySound(c.snd)
+	play(c.snd)
 }
 
 // Silenced is told of every clip that is stopped: a test's ear too, as

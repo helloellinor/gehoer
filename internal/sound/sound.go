@@ -133,7 +133,7 @@ func (p *Player) Play(midi int) {
 	v := &vs[i]
 	p.unfade(v)
 	rl.SetSoundVolume(v.sound, v.gain)
-	rl.PlaySound(v.sound)
+	play(v.sound)
 	p.playing = append(p.playing, v)
 }
 

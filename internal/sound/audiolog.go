@@ -11,8 +11,8 @@ func LogAudio(event any) {
 	if err != nil {
 		panic(err) // an event is numbers and words, nothing else
 	}
-	logLine(string(line))
+	LogLine(string(line))
 }
 
-// logLine takes the lines; a test puts its own here.
-var logLine = writeLog
+// LogLine takes the lines; a test puts its own here.
+var LogLine = writeLog

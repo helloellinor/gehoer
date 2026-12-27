@@ -52,6 +52,36 @@ int gehoer_audio_readout(int *out) {
 	return 1;
 }
 
+long long gehoer_audio_now(void) {
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec*1000000000LL + t.tv_nsec;
+}
+
+// gehoer_audio_due is when the frame raylib mixes next will be heard, on
+// gehoer_audio_now's clock; 0 when it is not known. AAudio tells when an
+// earlier frame of the stream was heard, and the rest is counted on.
+long long gehoer_audio_due(void) {
+	long long frame = atomic_load(&gehoer_mixed_frames) +
+		atomic_load(&gehoer_ahead);
+	ma_AAudioStream *s = gehoer_hold();
+	if (s == NULL) return 0;
+	frame -= atomic_load(&gehoer_first);
+	int rate = gehoer_ask("AAudioStream_getSampleRate", s);
+	int32_t (*heard)(ma_AAudioStream *, clockid_t, int64_t *, int64_t *) =
+		(int32_t (*)(ma_AAudioStream *, clockid_t, int64_t *,
+			int64_t *))dlsym(AUDIO.System.context.aaudio.hAAudio,
+			"AAudioStream_getTimestamp");
+	int64_t at = 0, when = 0;
+	long long due = 0;
+	// resampled, raylib's frames and the stream's are not the same
+	if (heard != NULL && rate == (int)AUDIO.System.device.sampleRate &&
+		heard(s, CLOCK_MONOTONIC, &at, &when) == 0)
+		due = when + (frame - at)*1000000000LL/rate;
+	gehoer_end_reopen();
+	return due;
+}
+
 int gehoer_audio_opens(void) { return atomic_load(&gehoer_opens); }
 int gehoer_audio_beats(void) { return atomic_load(&gehoer_beats); }
 

@@ -106,6 +106,22 @@ jobs:
             "$RUNNER_TEMP/window"
         done
 
+    # the audio debug build's hundred corrections, on a clock of their
+    # own: what is run on the phone must get to its end
+    - name: Test with a window, the scripted corrections
+      shell: bash
+      env:
+        AUDIO_WINDOW: 1
+        LIBGL_ALWAYS_SOFTWARE: 1
+      run: |
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
+          go test -count=1 -v -tags audiodebug,touch \
+            -run TestHundredCorrections ./internal/game |
+          tee "$RUNNER_TEMP/window"
+        grep -q -e '--- PASS: TestHundredCorrections ' \
+          "$RUNNER_TEMP/window"
+
     # a text written or rewritten in the code must be in the catalog,
     # or bokmål and English show the old one
     - name: Texts in step with the code

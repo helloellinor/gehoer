@@ -4,8 +4,19 @@ package main
 
 /*
 #include <jni.h>
+#include <stdlib.h>
+#include <sys/system_properties.h>
+#include <android/window.h>
 #include <android_native_app_glue.h>
 extern struct android_app *GetAndroidApp();
+
+extern long long gehoerTapAt, gehoerResumedAt; // main_android.go
+
+// keepAwake keeps the screen from going dark in the middle of a test.
+static void keepAwake(void) {
+	ANativeActivity_setWindowFlags(GetAndroidApp()->activity,
+		AWINDOW_FLAG_KEEP_SCREEN_ON, 0);
+}
 
 // outputType asks the activity for the type of the output with this id
 // (GehoerActivity.outputType); 0 when there is no such output.
@@ -31,11 +42,31 @@ static int outputType(int id) {
 */
 import "C"
 
-import "gehoer/internal/sound"
+import (
+	"unsafe"
+
+	"gehoer/internal/game"
+	"gehoer/internal/sound"
+)
 
 // What the audio debug build asks the phone (internal/game/audiodebug.go).
 func init() {
 	sound.OutputType = func(id int) int {
 		return int(C.outputType(C.int(id)))
 	}
+	sound.TapAt = func() int64 { return int64(C.gehoerTapAt) }
+	sound.ResumedAt = func() int64 { return int64(C.gehoerResumedAt) }
+	game.AudioDebug.Setting = setting
+	game.AudioDebug.KeepAwake = func() { C.keepAwake() }
+}
+
+// setting reads a setting of the phone's that adb can set, and any app
+// can read: adb shell setprop debug.gehoer.<name> <value>. It is kept
+// till the phone starts anew. "" when it is not set.
+func setting(name string) string {
+	key := C.CString("debug.gehoer." + name)
+	defer C.free(unsafe.Pointer(key))
+	var value [C.PROP_VALUE_MAX]C.char
+	C.__system_property_get(key, &value[0])
+	return C.GoString(&value[0])
 }

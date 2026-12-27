@@ -48,8 +48,11 @@ var audio struct {
 
 // watchAudio is called last in every frame's Update.
 func (g *Game) watchAudio() {
+	now := look.Seconds()
 	watchStream()
-	g.watchCorrection(look.Seconds())
+	g.watchCorrection(now)
+	corrections.step(g, now)
+	resumed.step(g, now)
 }
 
 // watchStream logs each stream opened.
