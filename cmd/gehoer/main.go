@@ -52,7 +52,7 @@ func main() {
 	}
 
 	if checking {
-		// before the game loads: its loading picture sounds
+		// before the game is made: not even its loading is heard
 		rl.InitAudioDevice()
 		rl.SetMasterVolume(0)
 	}
