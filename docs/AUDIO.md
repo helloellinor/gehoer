@@ -60,6 +60,15 @@ The debug build can ask for the other mode, with all else as it is:
 What comes of the wish is Android's to say: `mode`, `buffer` and
 `capacity` in the log are what it gave.
 
+## Stopping a sound
+
+A sound cut off in the middle of a wave clicks, and a volume turned down
+once a frame goes in steps, which a slow frame makes larger. So
+`Player.Stop` (60 ms) and the voice's `Hush` (5 ms) let the sound down
+sample by sample in raylib's mixer: `internal/sound/fade.h`, on every
+platform. The drawing thread only starts the fade, and puts it away when
+it is done.
+
 ## The tests
 
 They need the audio debug build on the phone, and sound aloud there.

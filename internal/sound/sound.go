@@ -22,22 +22,13 @@ type source struct {
 	onset float64 // when it strikes, in seconds after it starts
 }
 
-// voice is one tone being played: a source at a pitch.
-type voice struct {
-	sound rl.Sound
-	gain  float32
-	fade  float32 // its volume while it fades out; 0 when not fading
-}
-
 type Player struct {
 	mu sync.Mutex
 	// by recording's MIDI number; a synthesised tone by minus its own
 	sources map[int]*source
-	tones   map[int]*[voices]voice
-	next    map[int]int // the voice each tone starts next
-	playing []*voice    // started since the last Stop
-	fading  []*voice
-	last    float64 // time of the last Update
+	tones   map[int]*[voices]rl.Sound // a source at a pitch
+	next    map[int]int               // the voice each tone starts next
+	playing []rl.Sound                // started since the last Stop
 }
 
 func NewPlayer() *Player {
@@ -48,7 +39,7 @@ func NewPlayer() *Player {
 	}
 	p := &Player{
 		sources: map[int]*source{},
-		tones:   map[int]*[voices]voice{},
+		tones:   map[int]*[voices]rl.Sound{},
 		next:    map[int]int{},
 	}
 	// decode every recording the game can ask for, off the drawing
@@ -108,9 +99,12 @@ func (s *source) toSound() {
 }
 
 func (p *Player) Close() {
+	for len(fades) > 0 {
+		endFade(fades[0].sound)
+	}
 	for _, vs := range p.tones {
 		for _, v := range vs {
-			rl.UnloadSoundAlias(v.sound)
+			rl.UnloadSoundAlias(v)
 		}
 	}
 	p.mu.Lock() // the background may still be decoding
@@ -130,11 +124,8 @@ func (p *Player) Play(midi int) {
 	vs := p.load(midi)
 	i := p.next[midi]
 	p.next[midi] = (i + 1) % voices
-	v := &vs[i]
-	p.unfade(v)
-	rl.SetSoundVolume(v.sound, v.gain)
-	play(v.sound)
-	p.playing = append(p.playing, v)
+	play(vs[i])
+	p.playing = append(p.playing, vs[i])
 }
 
 // Load readies the tone so a later Play starts at once. Decoding a
@@ -142,17 +133,18 @@ func (p *Player) Play(midi int) {
 // late, so close behind it the next one would drown it.
 func (p *Player) Load(midi int) { p.load(midi) }
 
-func (p *Player) load(midi int) *[voices]voice {
+func (p *Player) load(midi int) *[voices]rl.Sound {
 	if vs, ok := p.tones[midi]; ok {
 		return vs
 	}
 	key, ratio := find(midi)
 	s := p.decoded(key)
 	s.toSound()
-	vs := new([voices]voice)
+	vs := new([voices]rl.Sound)
 	for i := range vs {
-		vs[i] = voice{sound: rl.LoadSoundAlias(s.sound), gain: s.gain}
-		rl.SetSoundPitch(vs[i].sound, float32(ratio))
+		vs[i] = rl.LoadSoundAlias(s.sound)
+		rl.SetSoundVolume(vs[i], s.gain)
+		rl.SetSoundPitch(vs[i], float32(ratio))
 	}
 	p.tones[midi] = vs
 	return vs
@@ -165,49 +157,19 @@ func (p *Player) Onset(midi int) float64 {
 }
 
 // Stop silences everything that is sounding, in a few hundredths of a
-// second.
+// second (fadeTime).
 func (p *Player) Stop() {
 	for _, v := range p.playing {
-		if v.fade == 0 {
-			v.fade = v.gain
-			p.fading = append(p.fading, v)
-		}
+		fadeOut(v, fadeTime)
 	}
 	p.playing = p.playing[:0]
 }
 
-func (p *Player) unfade(v *voice) {
-	if v.fade == 0 {
-		return
-	}
-	v.fade = 0
-	for i, f := range p.fading {
-		if f == v {
-			p.fading = append(p.fading[:i], p.fading[i+1:]...)
-			break
-		}
-	}
-}
-
-// Update fades out what Stop silenced, and turns one recording decoded in
-// the background into sound, so none is left to do on a first Play. Called
-// once a frame.
+// Update puts away what has faded out since Stop, and turns one recording
+// decoded in the background into sound, so none is left to do on a first
+// Play. Called once a frame.
 func (p *Player) Update() {
-	now := rl.GetTime()
-	dt := float32(min(now-p.last, 0.1))
-	p.last = now
-	kept := p.fading[:0]
-	for _, v := range p.fading {
-		v.fade -= v.gain * dt / fadeTime
-		if v.fade <= 0 {
-			v.fade = 0
-			rl.StopSound(v.sound)
-			continue
-		}
-		rl.SetSoundVolume(v.sound, v.fade)
-		kept = append(kept, v)
-	}
-	p.fading = kept
+	settleFades()
 
 	p.mu.Lock()
 	var todo *source
