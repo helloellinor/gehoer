@@ -7,6 +7,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/rhythm"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -113,6 +114,10 @@ type Platform struct {
 	// (drill.Copies.RestoreOnce), or "list", to have them told of in
 	// the log. Nil is none.
 	RestoreWish func() string
+
+	// KeepResult keeps how a bar of Rytme was struck, for measuring the
+	// output's delay. It must return at once. Nil: none is kept.
+	KeepResult func(rhythm.Result)
 
 	// AfterDraw is called when the game has drawn its frame, before the
 	// frame is shown (Draw, draw.go). It is for the tools: the layout

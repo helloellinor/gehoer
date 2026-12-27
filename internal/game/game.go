@@ -277,6 +277,7 @@ func (g *Game) makeSounds() {
 	// Rytme's: its click, the two hands, and the sounds of an answer, on
 	// a track where each comes at its very sample
 	r := &g.rhythmPage
+	r.KeepResult = platform.KeepResult
 	r.Beat, r.Downbeat = sound.MakeBeat(), sound.MakeDownbeat()
 	r.Track = sound.OpenTrack(r.Beat, r.Downbeat, sound.Clap(),
 		sound.Clave(), g.Pop, g.Click)

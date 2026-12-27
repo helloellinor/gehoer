@@ -40,6 +40,13 @@ type Page struct {
 	// (in tests): then that click is not heard.
 	Beat, Downbeat *sound.Clip
 
+	// KeepResult is given how each bar was struck. Nil: only the log is.
+	KeepResult func(Result)
+	// lag is the output's delay, added up over so many frames (lags)
+	// since the last result.
+	lag  float64
+	lags int
+
 	// round is the exercise as it runs: the bar, the strokes, the
 	// click's clock.
 	round round

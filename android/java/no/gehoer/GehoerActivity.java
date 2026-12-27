@@ -280,8 +280,7 @@ public class GehoerActivity extends NativeActivity {
 
     /**
      * The type (AudioDeviceInfo.TYPE_…) of the sound output with this id,
-     * 0 when there is none. Called from the native side, by the audio
-     * debug build.
+     * 0 when there is none. Called from the native side.
      */
     public int outputType(int id) {
         android.media.AudioManager am =

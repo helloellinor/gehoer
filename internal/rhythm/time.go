@@ -67,6 +67,7 @@ func (p *Page) look() {
 		return
 	}
 	p.Track.Look(look.Seconds())
+	p.lag, p.lags = p.lag+p.mixed()-p.now(), p.lags+1
 	r := &p.round
 	if r.jumps == p.Track.Jumps() {
 		return

@@ -58,3 +58,16 @@ int gehoer_audio_heard(double *frame, long long *when) {
 	gehoer_unlock();
 	return ok;
 }
+
+// gehoer_audio_output tells of the stream open now: how many times it has
+// run dry, which output it plays on (the id AudioDeviceInfo has), and how
+// many streams have been opened. It gives 0 when there is none.
+int gehoer_audio_output(int *underruns, int *device, int *opened) {
+	ma_AAudioStream *s = gehoer_hold();
+	if (s == NULL) return 0;
+	*underruns = gehoer_ask("AAudioStream_getXRunCount", s);
+	*device = gehoer_ask("AAudioStream_getDeviceId", s);
+	*opened = atomic_load(&gehoer_opens);
+	gehoer_unlock();
+	return 1;
+}

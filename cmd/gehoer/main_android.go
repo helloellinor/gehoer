@@ -508,6 +508,7 @@ func prepare() (width, height int32, p game.Platform) {
 		return formerOnPhone(home, tags)
 	}
 	p.RestoreWish = restoreWish
+	p.KeepResult = keepResults()
 	return 0, 0, p
 }
 
