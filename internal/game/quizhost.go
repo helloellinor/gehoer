@@ -25,6 +25,11 @@ func (h *quizHost) Name(t gamut.Tone) string {
 	return (*Game)(h).noteNames(t)[0]
 }
 
+// MinorName is a minor key's name on the circle, in the language shown.
+func (h *quizHost) MinorName(tonic string) string {
+	return h.Tongue.MinorName(tonic)
+}
+
 // Roots are the span white keys from the C the clef has nearest the
 // middle. Upright on the phone they are the white keys of the octave
 // shown, and in Spel's later levels the whole staff, with two ledger lines

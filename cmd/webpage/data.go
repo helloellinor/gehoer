@@ -85,12 +85,15 @@ func layFile(from, to string) error {
 	return os.WriteFile(to, b, 0o644)
 }
 
-// lettersMissing are the letters of the texts that a font has not.
+// lettersMissing are the letters of the texts that a font has not. The
+// narrow space of French is in none: the game makes it (kit.loadFont).
 func lettersMissing(font []byte) []rune {
 	f, err := readTTF(font)
 	if err != nil {
 		fail("%v", err)
 	}
 	return slices.DeleteFunc(localization.UsedLetters(),
-		func(r rune) bool { return f.number(r) != 0 })
+		func(r rune) bool {
+			return r == localization.ThinSpace || f.number(r) != 0
+		})
 }

@@ -93,6 +93,20 @@ func (g *Kit) Wrapped(s string, x, y, size, width float32, color rl.Color) {
 	}
 }
 
+// Rise is how far the letters of s in font f reach over the capitals: the
+// accent of an É does.
+func (g *Kit) Rise(f rl.Font, s string, size float32) float32 {
+	capital := rl.GetGlyphInfo(f, 'H').OffsetY
+	high := capital
+	for _, r := range g.Tr(s) {
+		if rl.GetGlyphAtlasRec(f, r).Height > 0 {
+			high = min(high, rl.GetGlyphInfo(f, r).OffsetY)
+		}
+	}
+	return float32(capital-high) * size * look.TextScale() /
+		float32(f.BaseSize)
+}
+
 // Descent is how far the letters of s in font f reach below the baseline.
 func (g *Kit) Descent(f rl.Font, s string, size float32) float32 {
 	// bottom is how far below the line's top the ink of glyph r reaches

@@ -95,9 +95,9 @@ public class GehoerActivity extends NativeActivity {
 
     /**
      * The language the game starts in: 0 nynorsk, 1 bokmål (nb, or plain
-     * no), 2 English. It is the first of the phone's languages the game
-     * has, and nynorsk when it has none of them, as in the browser
-     * (web/wasm/platform.js). Called from the native side.
+     * no), 2 English, 3 French. It is the first of the phone's languages
+     * the game has, and nynorsk when it has none of them, as in the
+     * browser (web/wasm/platform.js). Called from the native side.
      *
      * The list is LocaleList's, in the person's own order. The one in the
      * Configuration will not do: Android moves a language it has texts in
@@ -110,6 +110,7 @@ public class GehoerActivity extends NativeActivity {
                 case "nn": return 0;
                 case "nb": case "no": return 1;
                 case "en": return 2;
+                case "fr": return 3;
             }
         }
         return 0;

@@ -82,8 +82,8 @@ M-series Mac), so compare lines made on the same machine.
 ## Language
 
 The code, its comments, the docs and commit messages are in English.
-The player reads Norwegian (nynorsk), with bokmål and English made
-from it.
+The player reads Norwegian (nynorsk), with bokmål, English and French
+made from it.
 
 Some names in the code are Norwegian on purpose: they are data that
 something outside the code knows by name (saved files, the server's
@@ -92,9 +92,9 @@ lists them. Do not rename them.
 
 A text the player sees is written in nynorsk in the code. After you
 add or change one, run `go run ./cmd/texts -apply`: it puts the text
-in `localization.txt`, where its bokmål and English are written, and
-writes the game's catalog from that file. `docs/ARCHITECTURE.md` says
-more about it.
+in `localization.txt`, where its bokmål, English and French are
+written, and writes the game's catalog from that file.
+`docs/ARCHITECTURE.md` says more about it.
 
 ## Ways the code already has
 

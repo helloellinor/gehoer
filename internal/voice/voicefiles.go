@@ -36,6 +36,9 @@ func voiceSlug(text string) string {
 // thread that unpacks them ahead (sound.UnpackAhead): English has its
 // own (en-), bokmål its own (bm-) and nynorsk's for the rest.
 func Unpack(l *localization.Language) {
+	if !l.Spoken() {
+		return
+	}
 	var paths []string
 	for _, n := range files.Names(strings.TrimSuffix(voiceDir, "/")) {
 		en := strings.HasPrefix(n, "en-")
@@ -49,8 +52,12 @@ func Unpack(l *localization.Language) {
 }
 
 // voicePath is the recording of way i of a line, bokmål's own where it
-// says it otherwise; "" when there is none.
+// says it otherwise; "" when there is none. A language without recordings
+// has none at all: never another's in their place.
 func voicePath(l *localization.Language, key string, i int) string {
+	if !l.Spoken() {
+		return ""
+	}
 	slug := variantSlug(key, i)
 	if l == localization.English {
 		// English has only its own: never a Norwegian line in its place

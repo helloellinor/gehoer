@@ -26,15 +26,25 @@ func newLanguage(name, label string, words map[string]string) *Language {
 		map[string]string{}, nil}
 }
 
-// the three languages
+// the languages. French, last, has no word list: it is turned whole
+// (french.go)
 var (
 	Nynorsk = newLanguage("nynorsk", "Nynorsk", nil)
 	Bokmal  = newLanguage("bokmål", "Bokmål", toBokmal)
 	English = newLanguage("english", "English", toEnglish)
+	French  = newLanguage("français", "Français", nil)
 )
 
 // Languages are all of them, in the order the button goes through them.
-var Languages = []*Language{Nynorsk, Bokmal, English}
+var Languages = []*Language{Nynorsk, Bokmal, English, French}
+
+// Spoken reports whether the voice has recordings in the language. In one
+// that has none the game writes what would be said, and says nothing.
+func (l *Language) Spoken() bool { return l != French }
+
+// Norwegian reports whether the language is one of the two Norwegian ones,
+// which share the note names and the rhymes.
+func (l *Language) Norwegian() bool { return l == Nynorsk || l == Bokmal }
 
 // LanguageNamed is the language of that name, or nynorsk for a name it
 // does not know.
@@ -48,16 +58,18 @@ func LanguageNamed(name string) *Language {
 }
 
 // SystemLanguage is the language the game starts in until one is chosen
-// in it: bokmål or English when the phone, computer or browser is set to
-// that, else nynorsk. The two questions are the platform's (SystemBokmal
-// and SystemEnglish of game.Platform); one it cannot answer is nil, and
-// counts as no.
-func SystemLanguage(bokmal, english func() bool) *Language {
+// in it: bokmål, English or French when the phone, computer or browser is
+// set to that, else nynorsk. The questions are the platform's
+// (SystemBokmal and the rest of game.Platform); one it cannot answer is
+// nil, and counts as no.
+func SystemLanguage(bokmal, english, french func() bool) *Language {
 	switch {
 	case bokmal != nil && bokmal():
 		return Bokmal
 	case english != nil && english():
 		return English
+	case french != nil && french():
+		return French
 	}
 	return Nynorsk
 }
@@ -186,6 +198,15 @@ func longestFirst(m map[string]string) []string {
 	return keys
 }
 
+// Words are the words of a text in any of the languages, parted where a
+// line may break: at an ordinary space. strings.Fields parts at the narrow
+// space before a French «!» too, and leaves the sign alone on a line.
+func Words(s string) []string {
+	return strings.FieldsFunc(s, func(r rune) bool {
+		return r == ' ' || r == '\n' || r == '\t'
+	})
+}
+
 // inWord reports whether r is a part of a word: a letter, a digit or a
 // hyphen («sus-akkord» is one word, and so is «r5»).
 func inWord(r rune) bool {
@@ -193,10 +214,14 @@ func inWord(r rune) bool {
 }
 
 // Tr gives s, which is nynorsk, in the language l: whole from the
-// catalog, or, when it is not there, word by word (catalog.go).
+// catalog, or, when it is not there, word by word (catalog.go). French is
+// never turned word by word (french.go).
 func (l *Language) Tr(s string) string {
 	if v, ok := l.whole[s]; ok {
 		return v
+	}
+	if l == French {
+		return l.inFrench(s)
 	}
 	if s == "" || l.words == nil {
 		return s

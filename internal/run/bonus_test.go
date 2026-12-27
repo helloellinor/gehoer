@@ -35,6 +35,8 @@ func TestBonus(t *testing.T) {
 			BonusSkipped},
 		{"nothing to take back", []string{"c"}, "<c", 11, true,
 			BonusWon},
+		{"an accent taken back", []string{"ré"}, "ré<é", 11, true,
+			BonusWon},
 	} {
 		b := NewBonus(c.names, begun, lasts)
 		if !b.Open() || b.Ended() {
