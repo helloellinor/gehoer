@@ -12,7 +12,7 @@ const catalogFile = "internal/localization/catalog_texts.go"
 
 const catalogHead = `package localization
 
-// The game's texts, whole, in its three languages. Made from
+// The game's texts, whole, in its four languages. Made from
 // localization.txt by «go run ./cmd/texts -apply»: rewrite a text
 // there, not here.
 
@@ -60,6 +60,7 @@ func writeCatalog(texts []entry) error {
 		field("nn", t.nn)
 		field("nb", t.nb)
 		field("en", t.en)
+		field("fr", t.fr)
 		b.WriteString("\t},\n")
 	}
 	b.WriteString("}\n")

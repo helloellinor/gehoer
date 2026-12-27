@@ -12,15 +12,16 @@ import (
 // packedLogs answers GET /gehoer-lagring/?pakka: the version of packed
 // logs that may be sent here (internal/files/packed.go), or 0 for none.
 // It is what turns the packing on: a browser asks on each visit, and packs
-// only when the answer is a version it knows. So no browser packs before
-// this server is out, and nobody has to remember an order.
+// only when the answer is a version it knows. What is packed stays packed,
+// so the answer is no until the server is started with -pack: it can read
+// packed logs for a while before any browser writes one.
 //
 // It is asked of the address that has always answered "ok", and not of
 // one of its own: a server from before this answers "ok" still, which is
 // no version, where a 404 would stand as an error in every console.
 func (s *server) packedLogs(w http.ResponseWriter) {
 	version := "0"
-	if s.analysisReadsPacked() {
+	if s.pack && s.analysisReadsPacked() {
 		version = saved.PackedVersion
 	}
 	// a page gone away needs no more

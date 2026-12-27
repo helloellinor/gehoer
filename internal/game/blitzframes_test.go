@@ -100,6 +100,7 @@ func TestMain(m *testing.M) {
 		ownPagesMade = makeOwnPages()       // for TestOwnPages
 		rulesMade = makeRules()             // for TestRulesInGame
 		keyNamesMade = makeKeyNames()       // for TestKeyNames
+		frenchScreensMade = makeFrenchScreens()
 		kindPinsMade = makeKindPins()       // for TestKindPins
 		compareGlowMade = makeCompareGlow() // for TestCompareGlow
 		answerNamesMade = makeAnswerNames() // for TestAnswerNames

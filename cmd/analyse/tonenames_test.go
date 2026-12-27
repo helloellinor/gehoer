@@ -30,6 +30,12 @@ func TestOneNamePerTone(t *testing.T) {
 			{"bb", "b", 58, 0, "b", "h"},
 			{"f#", "gb", 66, 0, "fiss", "fiss"},
 		}},
+		{"French", []round{
+			{"sib", "si", 58, 0, "b", "h"},
+			{"fa#", "", 66, 0, "fiss", ""},
+			{"ré", "re", 62, 0, "d", "d"},
+			{"do", "la", 0, 0, "c", "a"},
+		}},
 		{"old lines, Norwegian", []round{
 			{"b", "a", 0, 0, "b", "a"},
 			{"fiss", "fis", 0, 0, "fiss", "fis"},
@@ -77,6 +83,7 @@ func TestNoteKeys(t *testing.T) {
 	}{
 		{localization.Nynorsk, norwegianKeys},
 		{localization.English, englishKeys},
+		{localization.French, frenchKeys},
 	} {
 		for name := range l.language.AllNoteNames() {
 			if _, ok := l.keys[name]; !ok {

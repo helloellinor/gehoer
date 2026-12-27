@@ -1,8 +1,8 @@
 package kit
 
 import (
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
-	"strings"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -64,7 +64,7 @@ func (key lineKey) lines(measure func(string) float32) []string {
 	}
 	var lines []string
 	line := ""
-	for _, word := range strings.Fields(key.s) {
+	for _, word := range localization.Words(key.s) {
 		c := word
 		if line != "" {
 			c = line + " " + word

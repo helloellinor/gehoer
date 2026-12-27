@@ -14,6 +14,19 @@ type shot struct {
 	set  func(g *game.Game)
 }
 
+// only is the language every shot is shown in, when PREVIEW_LANG names one;
+// nil when each shot has its own.
+var only *localization.Language
+
+// show has the game shown in l, or in the only language asked for.
+func show(g *game.Game, l *localization.Language) {
+	if only != nil {
+		l = only
+	}
+	g.Tongue = l
+	kit.ForgetLines() // broken in the language before
+}
+
 // shots are the pictures, in the order they are taken. All are taken of
 // one game, so the order counts: a shot begins where the one before it
 // left the game, and with the random numbers it left. Put a new one
@@ -129,16 +142,14 @@ var lowShots = []shot{
 	{"heim", func(g *game.Game) {
 		game.PreviewHome(g)
 		game.PreviewRecord(g)
-		g.Tongue = localization.Nynorsk
-		kit.ForgetLines() // broken in the language before
+		show(g, localization.Nynorsk)
 	}},
 	{"heim-ny", func(g *game.Game) {
 		game.PreviewHome(g)
 		clear(g.Cards.Cards)
 		clear(g.Progress.Scores)
 		g.Progress.XP = 0
-		g.Tongue = localization.English
-		kit.ForgetLines()
+		show(g, localization.English)
 	}},
 }
 
@@ -166,8 +177,7 @@ func praise(most, long bool) func(*game.Game) {
 		text = "Dagens mål er nådd, men du stoppar vel ikkje no?"
 	}
 	return func(g *game.Game) {
-		g.Tongue = localization.Nynorsk
-		kit.ForgetLines()
+		show(g, localization.Nynorsk)
 		game.PreviewPraise(g, most, text)
 	}
 }
