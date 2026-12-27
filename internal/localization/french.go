@@ -140,6 +140,9 @@ var toFrench = map[string]string{
 	"forvekslingar": "confusions", "no": "maintenant",
 	"gull": "or", "bronse": "bronze",
 	"rekordjakt": "record en vue",
+	// praise as it leads into a name, without its mark (voice.SpokenOf)
+	"rekorden er rett framfor deg": "le record est juste devant toi",
+	"ikkjesant?":                   "pas vrai" + thin + "?",
 
 	// the syllables of the rhythms are the game's own, in every language
 	"ta": "ta", "ka": "ka", "ta-a": "ta-a", "ta-ka": "ta-ka",
