@@ -190,9 +190,10 @@ func buildOf(t *testing.T, build string) map[string]string {
 		t.Fatal(err)
 	}
 	named := func(path string) string { // as package-web.sh names them
+		source := strings.NewReplacer("__V__", build,
+			"__SIZES__", "{}").Replace(read(t, path))
 		return regexp.MustCompile(`"\./(loading|funnel|puff-worker)\.js"`).
-			ReplaceAllString(strings.NewReplacer("__V__", build,
-				"__SIZES__", "{}").Replace(read(t, path)), `"./$1.js?v=`+build+`"`)
+			ReplaceAllString(source, `"./$1.js?v=`+build+`"`)
 	}
 	files := map[string]string{
 		"index.html":     string(html),
