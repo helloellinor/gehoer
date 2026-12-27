@@ -1,4 +1,4 @@
-// Package splash draws the apps' loading picture, as the web page has it
+// Package splash draws the app's loading picture, as the web page has it
 // (web/loading.js): a puffy staff with a G clef, and G harmonic minor
 // climbing up it as the game loads; then one sweep turns the staff into
 // the name, and the picture fades from over the game. The web page's

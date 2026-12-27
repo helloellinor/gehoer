@@ -297,10 +297,8 @@ func (g *Game) ticking() bool { return g.q.deadline() > look.Seconds() }
 // needsFrames tells whether the Mac's window must draw every frame though
 // nothing is pressed (loop.go). Resting, it looks only every lookEvery:
 // sound would come late, and Spel's time ran out up to that much late
-// (Sak 260). The loading picture moves too, until it has faded away.
-func (g *Game) needsFrames() bool {
-	return g.intro != nil || g.sounding() || g.ticking()
-}
+// (Sak 260).
+func (g *Game) needsFrames() bool { return g.sounding() || g.ticking() }
 
 func (g *Game) Run() {
 	if g.intro != nil {
