@@ -300,13 +300,13 @@ func Texts(l *localization.Language, ranks []string,
 // intervalWords are the words of the interval names, one by one: said a
 // word to a tone as an interval is played (see nameAsPlayed). Nynorsk and
 // bokmål share the recordings of the words they share, so either has the
-// words of both; English has only its own.
+// words of both; the others have only their own.
 func intervalWords(l *localization.Language) []string {
 	var lines []string
 	languages := []*localization.Language{localization.Nynorsk,
 		localization.Bokmal}
-	if l == localization.English {
-		languages = []*localization.Language{localization.English}
+	if !l.Norwegian() {
+		languages = []*localization.Language{l}
 	}
 	for _, in := range languages {
 		for _, s := range drill.Shapes[drill.KindInterval] {
