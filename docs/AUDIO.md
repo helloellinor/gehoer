@@ -17,8 +17,9 @@ It writes to the phone's log, one line of JSON for each event:
 
     adb logcat -v epoch -s GehoerAudio
 
-- `stream_opened`: a stream was opened, at the start (`"opened":"start"`)
-  or by miniaudio when the output changed (`"reroute"`).
+- `stream_opened`: a stream was opened, at the start (`"opened":"start"`),
+  by miniaudio when the output changed (`"reroute"`), or since there was
+  no sound when the player came back (`"resume"`).
 - `correction_start` and `correction_end`: the difference played after a
   wrong answer begins, and has rung out. `whole` is false when it was cut
   short.
@@ -68,6 +69,17 @@ once a frame goes in steps, which a slow frame makes larger. So
 sample by sample in raylib's mixer: `internal/sound/fade.h`, on every
 platform. The drawing thread only starts the fade, and puts it away when
 it is done.
+
+## Coming back to the game
+
+While the player is away Android may freeze the app. If the output is
+changed then, the stream can be dead when the player comes back, without
+miniaudio being told. So the game listens for the callbacks for a second
+after each return (`cmd/patchraylib/native/resume.h`, on a thread of its
+own). 300 ms with none, and the stream is closed and opened again, three
+times at the most. Only one thread at a time may do that, miniaudio's or
+this one, and miniaudio leaves alone a stream opened since the fault it
+was told of.
 
 ## The tests
 

@@ -32,13 +32,25 @@ var changes = []change{{
     gehoer_mixed(frameCount); // gehoer
 `,
 }, {
-	why:  "the readout itself, which reads raudio.c's own AUDIO",
+	why: "the watch when the player comes back, and the readout: " +
+		"both need raudio.c's own AUDIO",
 	file: raudio,
 	from: "#endif      // SUPPORT_MODULE_RAUDIO",
-	to: "#include \"gehoer_readout.h\" // gehoer\n" +
+	to: "#include \"gehoer_resume.h\" // gehoer\n" +
+		"#include \"gehoer_readout.h\" // gehoer\n" +
 		"#endif      // SUPPORT_MODULE_RAUDIO",
 }, {
-	why:  "the readout: each callback, and what is mixed but not given",
+	why: "the sound is not closed while a stream is being opened " +
+		"again, on another thread",
+	file: raudio,
+	from: "        ma_mutex_uninit(&AUDIO.System.lock);\n" +
+		"        ma_device_uninit(&AUDIO.System.device);\n",
+	to: "        gehoer_closing(); // gehoer\n" +
+		"        ma_mutex_uninit(&AUDIO.System.lock);\n" +
+		"        ma_device_uninit(&AUDIO.System.device);\n",
+}, {
+	why: "each callback is counted, to know that the sound runs; and " +
+		"for the readout, what is mixed but not given",
 	file: miniaudio,
 	from: "    ma_device_handle_backend_data_callback" +
 		"(pDevice, pAudioData, NULL, frameCount);\n",
@@ -47,7 +59,7 @@ var changes = []change{{
 		"    gehoer_given(frameCount, " +
 		"pDevice->playback.intermediaryBufferLen); /* gehoer */\n",
 }, {
-	why:  "the readout: each stream opened (the game only plays)",
+	why:  "each stream opened is counted (the game only plays)",
 	file: miniaudio,
 	from: `    *ppStream = pStream;
 
@@ -116,17 +128,25 @@ static ma_result ma_device_init__aaudio(`,
 		"            descriptorPlayback.periodSizeInMilliseconds = " +
 		"0; /* gehoer */\n",
 }, {
-	why:  "a stream is not read while it is closed and opened again",
+	why:  "which stream failed, for the change below",
+	file: miniaudio,
+	from: "    job = ma_job_init(MA_JOB_TYPE_DEVICE_AAUDIO_REROUTE);\n",
+	to: "    gehoer_error(pStream); /* gehoer */\n" +
+		"    job = ma_job_init(MA_JOB_TYPE_DEVICE_AAUDIO_REROUTE);\n",
+}, {
+	why: "one thread at a time closes the stream and opens it again, " +
+		"and one that has been opened since it failed is left alone",
 	file: miniaudio,
 	from: "    return ma_device_reinit__aaudio(pDevice, " +
 		"(ma_device_type)" +
 		"pJob->data.device.aaudio.reroute.deviceType);\n",
 	to: `    /* gehoer */
-    gehoer_begin_reopen(GEHOER_REROUTED);
+    if (!gehoer_begin_reroute(&pDevice->aaudio.pStreamPlayback))
+        return MA_SUCCESS;
     ma_result result = ma_device_reinit__aaudio(pDevice, ` +
 		`(ma_device_type)` +
 		`pJob->data.device.aaudio.reroute.deviceType);
-    gehoer_end_reopen();
+    gehoer_unlock();
     return result;
 `,
 }}

@@ -386,6 +386,9 @@ static void catchTaps() {
 
 #include <unistd.h>
 extern void SetMasterVolume(float volume); // raylib's
+// in raylib's copy for Android (cmd/patchraylib/native/resume.h)
+extern void gehoer_audio_paused(void);
+extern void gehoer_audio_resumed(void);
 
 static void (*raylibCommand)(struct android_app *, int32_t) = NULL;
 
@@ -400,14 +403,21 @@ static void (*raylibCommand)(struct android_app *, int32_t) = NULL;
 //
 // The shade with the notifications only takes the focus, and the game is
 // still seen behind it: there the tone rings out.
+//
+// Back in the game, the sound is made sure to run: Android may have taken
+// its output away while the app was frozen.
 static void onCommand(struct android_app *app, int32_t cmd) {
 	if (cmd == APP_CMD_PAUSE) {
+		gehoer_audio_paused();
 		for (int i = 4; i >= 0; i--) {
 			SetMasterVolume(i / 5.0f);
 			usleep(20 * 1000);
 		}
 	}
-	if (cmd == APP_CMD_RESUME) SetMasterVolume(1);
+	if (cmd == APP_CMD_RESUME) {
+		SetMasterVolume(1);
+		gehoer_audio_resumed();
+	}
 #ifdef GEHOER_AUDIO_DEBUG
 	static int away = 0; // the first resume is the app starting
 	if (cmd == APP_CMD_PAUSE) away = 1;

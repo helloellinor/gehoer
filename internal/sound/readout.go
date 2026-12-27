@@ -60,6 +60,8 @@ func openedName(why int) string {
 		return "start"
 	case 1:
 		return "reroute"
+	case 2:
+		return "resume"
 	}
 	return strconv.Itoa(why)
 }

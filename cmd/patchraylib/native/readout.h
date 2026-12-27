@@ -6,7 +6,6 @@
 #ifdef GEHOER_AUDIO_DEBUG
 
 #include <dlfcn.h>
-#include <time.h>
 
 // gehoer_ask asks AAudio for one number of the stream. miniaudio has not
 // looked up all that is asked for here.
@@ -17,7 +16,7 @@ static int gehoer_ask(const char *name, ma_AAudioStream *stream) {
 }
 
 // gehoer_hold gives the stream now open, and keeps it open until
-// gehoer_end_reopen. NULL, with nothing held, when there is none, or it
+// gehoer_unlock. NULL, with nothing held, when there is none, or it
 // is just being opened again: the drawing thread asks, and never waits.
 static ma_AAudioStream *gehoer_hold(void) {
 	if (!AUDIO.System.isReady ||
@@ -25,7 +24,7 @@ static ma_AAudioStream *gehoer_hold(void) {
 	if (pthread_mutex_trylock(&gehoer_lock) != 0) return NULL;
 	ma_AAudioStream *stream =
 		(ma_AAudioStream *)AUDIO.System.device.aaudio.pStreamPlayback;
-	if (stream == NULL) gehoer_end_reopen();
+	if (stream == NULL) gehoer_unlock();
 	return stream;
 }
 
@@ -48,15 +47,11 @@ int gehoer_audio_readout(int *out) {
 	*out++ = gehoer_ask("AAudioStream_getState", s);
 	*out++ = gehoer_ask("AAudioStream_getDeviceId", s);
 	*out++ = atomic_load(&gehoer_beats);
-	gehoer_end_reopen();
+	gehoer_unlock();
 	return 1;
 }
 
-long long gehoer_audio_now(void) {
-	struct timespec t;
-	clock_gettime(CLOCK_MONOTONIC, &t);
-	return t.tv_sec*1000000000LL + t.tv_nsec;
-}
+long long gehoer_audio_now(void) { return gehoer_now(); }
 
 // gehoer_audio_due is when the frame raylib mixes next will be heard, on
 // gehoer_audio_now's clock; 0 when it is not known. AAudio tells when an
@@ -78,7 +73,7 @@ long long gehoer_audio_due(void) {
 	if (heard != NULL && rate == (int)AUDIO.System.device.sampleRate &&
 		heard(s, CLOCK_MONOTONIC, &at, &when) == 0)
 		due = when + (frame - at)*1000000000LL/rate;
-	gehoer_end_reopen();
+	gehoer_unlock();
 	return due;
 }
 
