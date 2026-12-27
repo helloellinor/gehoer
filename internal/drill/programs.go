@@ -208,6 +208,10 @@ type Lesson struct {
 	Scale     int  // neste steg: its scale, in Shapes[KindScale]
 }
 
+// Scored reports whether the lesson has an end, and so a score to pass it
+// with. The pages that go on for as long as the player likes have none.
+func (l Lesson) Scored() bool { return l.Questions > 0 }
+
 // Written reports whether the lesson is read: it asks augmented or
 // diminished intervals, which sound as others do, so its notes are shown
 // before the answer.
