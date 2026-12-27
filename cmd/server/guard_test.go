@@ -314,3 +314,49 @@ func TestOldDeviceLeavesTheRepair(t *testing.T) {
 		t.Errorf("the order is gone: %v", got)
 	}
 }
+
+// Steps of a scale practised on either device are kept, whichever
+// progress stands, and also where nothing but the steps differs. Those
+// from before they had times are taken in as well.
+func TestScaleStepsAreGuarded(t *testing.T) {
+	steps := func(files map[string]string, text string) map[string]string {
+		return with(files, progressKey, `{`, `{`+text+`,`)
+	}
+	month := played(100, 0, "")
+	for _, c := range []struct{ name, first, second, want string }{
+		{"each its own",
+			`"scaleSteps":{"0/0/u":3,"0/1/u":3},` +
+				`"scaleStepsAt":{"0/0/u":10,"0/1/u":10}`,
+			`"scaleSteps":{"0/0/u":1,"0/2/u":2},` +
+				`"scaleStepsAt":{"0/0/u":20,"0/2/u":5}`,
+			`map[0/0/u:1 0/1/u:3 0/2/u:2] ` +
+				`map[0/0/u:20 0/1/u:10 0/2/u:5]`},
+		{"without times", `"scaleSteps":{"0/0/u":3}`,
+			`"scaleSteps":{"0/1/u":1}`, `map[0/0/u:3 0/1/u:1] map[]`},
+	} {
+		for _, second := range []map[string]string{month,
+			played(40, 0, "")} {
+			a, b := steps(month, c.first), steps(second, c.second)
+			for _, order := range [][2]map[string]string{{a, b}, {b, a}} {
+				x := newTester(t)
+				session := x.codeAccount()
+				x.keep(session, order[0])
+				x.keep(session, order[1])
+				x.keep(session, order[1])
+				text := x.held(session)[progressKey]
+				f, err := readProgress(text)
+				if err != nil {
+					t.Fatal(err)
+				}
+				p := f.progress
+				got := fmt.Sprint(p.ScaleSteps, " ", p.ScaleStepsAt)
+				if got != c.want || p.XP != 1000 {
+					t.Errorf("%s: %s", c.name, text)
+				}
+				if n := len(x.apart(session)); n != 0 {
+					t.Errorf("%s: %d copies beside", c.name, n)
+				}
+			}
+		}
+	}
+}
