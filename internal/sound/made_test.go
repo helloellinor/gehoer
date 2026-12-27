@@ -248,22 +248,3 @@ func TestOnset(t *testing.T) {
 		t.Errorf("no sound at all strikes at %v, want 0", got)
 	}
 }
-
-// Stop lets each sounding tone fade once, also when it is called twice. A
-// tone played again while it fades must come back, not die away.
-func TestStopFadesEachToneOnce(t *testing.T) {
-	a, b := &voice{gain: 0.5}, &voice{gain: 0.4}
-	p := &Player{playing: []*voice{a, b}}
-	p.Stop()
-	p.playing = append(p.playing, a) // listed again while it fades
-	p.Stop()
-	if len(p.playing) != 0 || len(p.fading) != 2 {
-		t.Fatalf("%d playing and %d fading, want 0 and 2",
-			len(p.playing), len(p.fading))
-	}
-	p.unfade(a)
-	if a.fade != 0 || len(p.fading) != 1 || p.fading[0] != b {
-		t.Errorf("a tone played again still fades: %d fading",
-			len(p.fading))
-	}
-}

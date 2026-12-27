@@ -251,6 +251,13 @@ The end of a file's name often tells the same: `_touch.go` and `_mac.go`
 are the two layouts, `_tinyweb.go` the browser, `_gl.go` all but the
 browser.
 
+A third, `audiodebug`, is for finding what makes the sound crackle on
+Android ([AUDIO](AUDIO.md)); players never get it.
+
+For Android raylib-go is a copy with a few places changed
+(`cmd/patchraylib/changes.go`), made by every script that builds for it
+(`scripts/raylib-android.sh`).
+
 In the browser TinyGo turns the game into LLVM's code, and Emscripten
 joins it with raylib (`scripts/build-wasm.sh`; `cmd/irfix` mends the
 calls between the two). `cmd/webpage` makes the page from
@@ -272,6 +279,8 @@ answers what each player mixes up, for the teacher's page.
                      it draw the pictures to bake
     icon             draws the app's icon, for every build
     fetchraylib, irfix, webpage     parts of the browser build
+    patchraylib      raylib-go as the Android builds have it
+    audioreport      reads the log of the sound's tests on a phone
 
 These three no script runs. Each is for when what it makes is to change:
 

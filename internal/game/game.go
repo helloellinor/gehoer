@@ -358,4 +358,5 @@ func (g *Game) Update() {
 	pages[g.Screen].update(g) // the screen's own part (screens.go)
 	g.markFunnel()            // where the player has come (funnel.go)
 	g.Tick()                  // what moves by itself (tick.go)
+	g.watchAudio()            // the audio debug build (audiodebug.go)
 }

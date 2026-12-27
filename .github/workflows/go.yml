@@ -49,6 +49,13 @@ jobs:
         go vet -tags tinyweb,touch ./...
         go vet -tags tinyweb,workers ./internal/threads
 
+    # the audio debug build (docs/AUDIO.md), all of it but what asks
+    # AAudio, which the Android job compiles
+    - name: Vet and test, the audio debug build
+      run: |
+        go vet -tags audiodebug,touch ./...
+        go test -tags audiodebug,touch ./internal/sound ./internal/game
+
     # every test; those that need a window skip themselves where CI is
     # set, as GitHub sets it
     - name: Test, the Mac's layout
@@ -99,6 +106,22 @@ jobs:
             "$RUNNER_TEMP/window"
         done
 
+    # the audio debug build's hundred corrections, on a clock of their
+    # own: what is run on the phone must get to its end
+    - name: Test with a window, the scripted corrections
+      shell: bash
+      env:
+        AUDIO_WINDOW: 1
+        LIBGL_ALWAYS_SOFTWARE: 1
+      run: |
+        export ALSA_CONFIG_PATH="$RUNNER_TEMP/asound.conf"
+        xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
+          go test -count=1 -v -tags audiodebug,touch \
+            -run TestHundredCorrections ./internal/game |
+          tee "$RUNNER_TEMP/window"
+        grep -q -e '--- PASS: TestHundredCorrections ' \
+          "$RUNNER_TEMP/window"
+
     # a text written or rewritten in the code must be in the catalog,
     # or bokmål and English show the old one
     - name: Texts in step with the code
@@ -106,7 +129,8 @@ jobs:
 
   # the game's library for Android (arm64) and the app's Java, with the
   # flags of scripts/package-android.sh. Compiled only: no APK, no
-  # signing, nothing kept.
+  # signing, nothing kept. Twice: as players get it, and the audio debug
+  # build.
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -133,19 +157,29 @@ jobs:
           ls "$ANDROID_HOME/ndk"
           exit 1
         fi
-        go mod download github.com/gen2brain/raylib-go/raylib
-        RAYLIB=$(go list -m -f '{{.Dir}}' \
-          github.com/gen2brain/raylib-go/raylib)
-        GLUE="$RAYLIB/external/android/native_app_glue"
-        PERIOD=MA_DEFAULT_PERIOD_SIZE_IN_MILLISECONDS_LOW_LATENCY=20
         BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-        export CGO_CFLAGS="-I$GLUE -D$PERIOD"
-        export CGO_ENABLED=1 GOOS=android GOARCH=arm64
-        export CC="$BIN/aarch64-linux-android30-clang"
         LD="-s -w -X gehoer/internal/game.Version=ci"
         LD="$LD -extldflags=-Wl,-soname,libgehoer.so"
-        go build -buildmode=c-shared -ldflags="$LD" \
-          -o "$RUNNER_TEMP/libgehoer.so" ./cmd/gehoer
+        for debug in "" 1; do
+          (
+            GEHOER_AUDIO_DEBUG=$debug
+            . scripts/raylib-android.sh
+            export CGO_CFLAGS="$ANDROID_CFLAGS"
+            export CGO_ENABLED=1 GOOS=android GOARCH=arm64
+            export CC="$BIN/aarch64-linux-android30-clang"
+            SO="$RUNNER_TEMP/libgehoer$debug.so"
+            go build -tags "$ANDROID_TAGS" -buildmode=c-shared \
+              -ldflags="$LD" -o "$SO" ./cmd/gehoer
+            # what raylib's copy is to give the game must be in it: a
+            # library may be bound with a function missing, and then
+            # the app stops as it starts
+            if "$BIN/llvm-nm" -D --undefined-only "$SO" |
+              grep gehoer_; then
+              echo "::error::Not in raylib's copy (cmd/patchraylib)"
+              exit 1
+            fi
+          )
+        done
 
     # The activity and the reminder, against the Android the runner has
     # (named, as the NDK above), as package-android.sh compiles them. The
