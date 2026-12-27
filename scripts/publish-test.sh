@@ -42,6 +42,11 @@ done
 	stop 1 "No domain. Put the site's name for DOMAIN and run:" \
 		"echo GEHOER_DOMAIN=DOMAIN >> \"$ROOT/.env\""
 export GEHOER_DOMAIN
+# a trial never asks for newer versions (cmd/try): whoever got one would
+# never get another. An Android app that is one is stopped by apk_asks_site
+[ -z "$GEHOER_TRIAL" ] ||
+	stop 1 "GEHOER_TRIAL is set, and trials are not given out. Run:" \
+		"unset GEHOER_TRIAL && \"$ME\""
 D=$GEHOER_DOMAIN
 
 # the test place, …/gehoer/prøv/, which only the tester uses. A sak's
@@ -242,6 +247,9 @@ scripts/bake-assets.sh
 # pictures, the piano and the icon bake-assets.sh makes
 scripts/package-web.sh
 scripts/package-mac.sh
+grep -qaF "$D" "build/Gehør.app/Contents/MacOS/gehoer" ||
+	stop 1 "The Mac app does not ask $D for newer versions, so nothing" \
+		"is published. Try again with: \"$ME\""
 
 OUT="build/side"
 rm -rf "$OUT"

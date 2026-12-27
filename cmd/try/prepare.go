@@ -22,6 +22,12 @@ type build struct {
 	domain string // the site the apps ask for newer versions
 }
 
+// trial tells whether what is built is a trial: of any commit but main's.
+// The app then never asks for a newer version, for those that are out may
+// lack what is being tried, and what it has saved. A try from main asks
+// again.
+func (b build) trial() bool { return b.branch != "main" }
+
 func (b build) name() string {
 	return strings.TrimSpace(b.commit[:7] + " " + b.branch)
 }

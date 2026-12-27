@@ -14,6 +14,8 @@ COMMIT=$(git rev-parse HEAD 2>/dev/null || true)
 [ -z "$COMMIT" ] || [ -z "$(git status --porcelain)" ] || COMMIT="$COMMIT+"
 BRANCH=$(git branch --show-current 2>/dev/null || true)
 [ "$BRANCH" != main ] || BRANCH=
+# the settings tell a trial by its branch: with none, by git's word for that
+[ -z "$GEHOER_TRIAL" ] || BRANCH=${BRANCH:-HEAD}
 STAMP="-X gehoer/internal/game.Version=1.0.$V"
 STAMP="$STAMP -X gehoer/internal/game.Commit=$COMMIT"
 STAMP="$STAMP -X gehoer/internal/game.Branch=$BRANCH"

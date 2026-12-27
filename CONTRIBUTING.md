@@ -94,6 +94,11 @@ ends with how long each step took. While the player is playing it waits;
 `-now` does not. The settings show the commit and the branch beside the
 version.
 
+From any branch but `main` it is a trial, and never asks for newer
+versions: the ones that are out may lack what is being tried. To follow
+them again, run it once from `main`. A trial is never published
+(`scripts/publish-test.sh` stops).
+
 Then change, commit and run it again. The full checks above come before
 the pull request; a try does not stand in for them. The branch must have
 `cmd/try` in it: merge `main` in if it is older. The baked pictures are the
