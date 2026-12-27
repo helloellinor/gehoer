@@ -17,7 +17,11 @@ const HOME = new URL(PAGE).pathname;
 // under a name of its own, so the two never clear each other's store
 const PREFIX = decodeURI(HOME).includes("/prøv/") ? "gprov-" : "gehoer-";
 const STORE = PREFIX + VERSION;
-let outdated = false;
+// the build each open page is of, by the page's id. One of a newer build may
+// still ask for files while this build's is opened without net: what one
+// page asks for says nothing of another.
+const builds = new Map();
+const isOf = (id, build) => { if (id) builds.set(id, build); };
 
 // a page asks whether this is a worker that would hang it (index.html,
 // oldWorkerDone): one that answers is not
@@ -62,11 +66,13 @@ self.addEventListener("fetch", (e) => {
   // the progress server, and the rest of the site
   if (url.origin !== self.location.origin ||
     !url.pathname.startsWith(HOME)) return;
-  if (req.mode === "navigate") return e.respondWith(page(req));
+  if (req.mode === "navigate")
+    return e.respondWith(page(req, e.resultingClientId));
   // a worker woken again has forgotten the newer page it gave (Sak 108)
   const v = url.searchParams.get("v");
-  if (v && v !== VERSION) outdated = true;
-  if (outdated) return; // a newer game is out: straight from the net
+  if (v) isOf(e.clientId, v);
+  // for a page of a newer build: straight from the net
+  if ((v ?? builds.get(e.clientId) ?? VERSION) !== VERSION) return;
   e.respondWith(stored(req));
 });
 
@@ -85,17 +91,18 @@ function quickFetch(req, opt, ms = 3500) {
   });
 }
 
-async function page(req) {
+async function page(req, id) {
   try {
     const res = await quickFetch(req, { cache: "no-cache" });
     const v = res.ok && await versionOf(res);
     if (v) {
-      outdated = v !== VERSION; // then keepGame has the new worker come
-      if (!outdated) await (await caches.open(STORE)).put(PAGE, res.clone());
+      isOf(id, v); // of another build: keepGame has its worker come
+      if (v === VERSION)
+        await (await caches.open(STORE)).put(PAGE, res.clone());
     }
     return res;
   } catch {
-    outdated = false; // the page below is this build's
+    isOf(id, VERSION); // the page below
     const store = await caches.open(STORE);
     return (await store.match(PAGE)) ?? Response.error();
   }
