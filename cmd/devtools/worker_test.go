@@ -30,11 +30,22 @@ const standIn = `if (typeof window === "undefined") {
   for (let i = 0; i < 3; i++)
     new Worker(document.currentScript.src).postMessage(sleep);
   const text = (b) => new TextDecoder().decode(b);
-  globalThis.parts = [document.querySelector(
-    "meta[name=gehoer-versjon]").content, "BUILD",
-    text(Module.wasmBinary), text(Module.getPreloadedPackage())];
-  setTimeout(Module.gameReady, 200);
+  Module.instantiateWasm({}, (instance, module) => {
+    globalThis.parts = [document.querySelector(
+      "meta[name=gehoer-versjon]").content, "BUILD",
+      text(WebAssembly.Module.customSections(module, "build")[0]),
+      text(Module.getPreloadedPackage())];
+    setTimeout(Module.gameReady, 200);
+  });
 }`
+
+// program is a whole wasm module that does nothing but tell its build.
+func program(build string) string {
+	const name = "build"
+	return "\x00asm\x01\x00\x00\x00\x00" +
+		string([]byte{byte(1 + len(name) + len(build)), byte(len(name))}) +
+		name + build
+}
 
 // oldPage is what the page did before Sak 396: the worker came at once.
 const oldPage = `<!doctype html>
@@ -53,6 +64,7 @@ type site struct {
 	held  chan struct{} // while set, the last recording waits for it
 	cut   bool
 	asked []string
+	plain bool // the program is sent as any other file
 }
 
 const heldFile = "stemme/last.mp3"
@@ -84,6 +96,9 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if s.plain && strings.HasSuffix(name, ".wasm") {
+		h.Set("Content-Type", "application/octet-stream")
+	}
 	h.Set("ETag", fmt.Sprintf(`"%x"`, crc32.ChecksumIEEE([]byte(body))))
 	http.ServeContent(w, r, name, time.Time{}, strings.NewReader(body))
 }
@@ -100,6 +115,19 @@ func (s *site) askedFor(name string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return slices.Contains(s.asked, name)
+}
+
+// timesAsked is how many times a file has been asked for.
+func (s *site) timesAsked(name string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for _, asked := range s.asked {
+		if asked == name {
+			n++
+		}
+	}
+	return n
 }
 
 // newSite serves files until the test is over.
@@ -163,8 +191,8 @@ func buildOf(t *testing.T, build string) map[string]string {
 	}
 	named := func(path string) string { // as package-web.sh names them
 		return regexp.MustCompile(`"\./(loading|funnel|puff-worker)\.js"`).
-			ReplaceAllString(strings.ReplaceAll(read(t, path),
-				"__V__", build), `"./$1.js?v=`+build+`"`)
+			ReplaceAllString(strings.NewReplacer("__V__", build,
+				"__SIZES__", "{}").Replace(read(t, path)), `"./$1.js?v=`+build+`"`)
 	}
 	files := map[string]string{
 		"index.html":     string(html),
@@ -183,7 +211,7 @@ func buildOf(t *testing.T, build string) map[string]string {
 		"/sw-topp.js":    read(t, "web/sw-topp.js"),
 	}
 	for _, dir := range []string{"mus/", "finger/"} {
-		files[dir+"index.wasm"] = build
+		files[dir+"index.wasm"] = program(build)
 		files[dir+"index.js"] = strings.ReplaceAll(standIn, "BUILD", build)
 	}
 	files["sw.js"] = worker(read(t, "web/sw.js"), build, files)
@@ -310,7 +338,19 @@ func TestFirstVisit(t *testing.T) {
 	if v.s.askedFor("sw.js") {
 		t.Error("the worker was fetched before the game ran")
 	}
+	if n := v.s.timesAsked("finger/index.wasm") +
+		v.s.timesAsked("mus/index.wasm"); n != 1 {
+		t.Errorf("the program was asked for %d times", n)
+	}
 	v.kept("one")
+}
+
+// A server that does not call the program wasm: compiled when it is here.
+func TestProgramOfAnotherType(t *testing.T) {
+	v := newVisitor(t, buildOf(t, "one"))
+	v.s.set(func() { v.s.plain = true })
+	v.enter()
+	v.play("one")
 }
 
 func TestBackBeforeTheWorkerIsDone(t *testing.T) {

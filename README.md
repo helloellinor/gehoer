@@ -142,6 +142,9 @@ passkeys belong to it. The page itself uses its own address, so it
 needs no setting; served over plain http (a test on localhost) it
 plays, but keeps no account and sends nothing.
 
+A web server that sends the files itself can send them packed and let
+browsers keep them: [docs/SERVING.md](docs/SERVING.md).
+
 The domain is the one setting, and no domain is in the code. The
 server takes it as `-domain`, or else from `GEHOER_DOMAIN`, and does
 not start without it. The scripts take `GEHOER_DOMAIN` from the
