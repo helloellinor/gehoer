@@ -1252,21 +1252,21 @@ sound at=0.700 tone=G4/67 shown=false low=false
 
 answered right: "rein kvint"
 bonus names=["g"] until=4.000
-sound at=0.994 tone=C4/60 shown=false low=false
-sound at=0.994 tone=G4/67 shown=false low=false
-sound at=13.400 tone=C4/60 shown=false low=false
-sound at=13.950 tone=E4/64 shown=false low=false
+sound at=2.167 tone=C4/60 shown=false low=false
+sound at=2.167 tone=G4/67 shown=false low=false
+sound at=13.800 tone=C4/60 shown=false low=false
+sound at=14.350 tone=E4/64 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Fint,"
-voice at=0.000 file=rim-rein-kvint
-say at=0.700 text="Rein kvint."
-voice at=0.700 file=rein-kvint
-clip at=3.270 name=pop
-voice at=3.270 file=komma-nivaa-2
-say at=4.050 text="Dette klarar du."
-voice at=4.050 file=nivaa-ord-4
-say at=6.690 text="Nytt intervall. Stor ters. Lytt godt."
-voice at=6.690 file=nytt-stor-ters
+clip at=0.400 name=pop
+voice at=0.400 file=komma-nivaa-2
+say at=1.180 text="Fint,"
+voice at=1.180 file=rim-rein-kvint
+say at=1.880 text="Rein kvint."
+voice at=1.880 file=rein-kvint
+say at=4.450 text="Dette klarar du."
+voice at=4.450 file=nivaa-ord-4
+say at=7.090 text="Nytt intervall. Stor ters. Lytt godt."
+voice at=7.090 file=nytt-stor-ters
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":28,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[60,67]}
        asked="rein kvint" answered="rein kvint"

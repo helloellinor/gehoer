@@ -52,48 +52,74 @@ func (g *Game) setBlitzLevel() {
 		Choices: run.BlitzChoices(g.q.blitz.Level)})
 }
 
-// blitzRight counts a right answer, and says it when it won the level
-// (run.Blitz.Right). In the head start the next comes quietly. The title and
-// the balls show the level won until the next question (blitzNext).
-func (g *Game) blitzRight(now float64) {
+// levelBeat is how long the row stands full before the new level comes, in
+// seconds: long enough to be seen. What he has to say of the answer comes
+// after the level, so nothing makes it longer.
+const levelBeat = 0.4
+
+// blitzRight counts a right answer (run.Blitz.Right), and reports whether it
+// won a level that is told of. That comes levelBeat later (sayLevel); in the
+// head start the next comes quietly, with its first question (blitzNext).
+func (g *Game) blitzRight(now float64) (told bool) {
 	b := &g.q.blitz
 	quick := drill.Quick(g.q.thought(now))
 	if !b.Right(quick, g.Progress.BestLevel) {
-		return
+		return false
 	}
-	next := b.Level + 1 // from 0, as Level
-	if run.InHeadStart(next, g.Progress.BestLevel) {
-		// still in the head start: nothing is said
+	if g.quietLevel() {
 		buzz(hapticTick)
-		return
+		return false
 	}
-	_, cy := g.staffCentre()
-	text := fmt.Sprintf("Nivå %d", next+1)
-	// the sparks fly where the level stands, from the title, not from
-	// the staff, as he says it; the title swells when it turns
+	g.sayLevel(now + levelBeat)
+	return true
+}
+
+// quietLevel reports whether the level won is still in the head start.
+func (g *Game) quietLevel() bool {
+	return run.InHeadStart(g.q.blitz.Level+1, g.Progress.BestLevel)
+}
+
+// sayLevel has the level won come all at once, from the time given: as he
+// says its number the title takes it and swells, the row is emptied and the
+// sparks fly. All of it hangs on his line, so no part can come alone.
+func (g *Game) sayLevel(from float64) {
 	// «Nivå 3, no blir det spanande.»: the level and its words one
 	// sentence, the words in the comma's pause
-	st := voice.Style{Color: look.Blue, OnTitle: true, Comma: true}
+	st := voice.Style{Color: look.Blue, OnTitle: true, Comma: true,
+		From: from}
+	// the next one, and Level counts from 0
+	text := fmt.Sprintf("Nivå %d", g.q.blitz.Level+2)
 	g.speak("komma "+text, st, func() {
+		g.q.blitz.NextLevel(look.Seconds())
+		// from the title, where the level stands, not from the staff
 		g.stage.Burst(g.titleMid(), 24, []rl.Color{look.Blue, look.Star,
 			look.Right, look.Wrong}, look.Seconds(), g.Pop)
 		buzz(hapticHeavy)
 	})
-	// a few words for the new level, in Knallbra's mood
+}
+
+// sayLevelWords says what there is to say of the level won, after its number
+// and the praise of the answer: a few words, and what it brings that is new.
+func (g *Game) sayLevelWords() {
+	b := &g.q.blitz
+	// in Knallbra's mood
 	g.speak("Nivå-ord", voice.Style{Color: look.Star, Size: 32, Down: -70,
 		Level: 2})
-	if next+1 > g.Progress.BestLevel {
-		// further than ever: the new intervals join the collection
-		g.Progress.BestLevel = next + 1
-		g.Progress.Save()
-		b.Fresh = append(b.Fresh, b.News...)
-		for i, s := range b.News {
-			sh := drill.Shapes[drill.KindInterval][s]
-			text, y := "Nytt: "+sh.Name, cy-60+float32(i)*50
-			g.speak(text, voice.Style{Color: look.Star, Size: 30,
-				Down: y - cy})
-			g.playNew(sh)
-		}
+	level := b.Level + 2 // the one won, from 1
+	if level <= g.Progress.BestLevel {
+		return
+	}
+	// further than ever: the new intervals join the collection
+	g.Progress.BestLevel = level
+	g.Progress.Save()
+	b.Fresh = append(b.Fresh, b.News...)
+	_, cy := g.staffCentre()
+	for i, s := range b.News {
+		sh := drill.Shapes[drill.KindInterval][s]
+		text, y := "Nytt: "+sh.Name, cy-60+float32(i)*50
+		g.speak(text, voice.Style{Color: look.Star, Size: 30,
+			Down: y - cy})
+		g.playNew(sh)
 	}
 }
 
@@ -163,8 +189,9 @@ func (g *Game) timeOut(now float64) {
 	// like a wrong answer, it waits for Neste
 }
 
-// blitzNext is next() for the game: the end of the run, or a new level, its
-// title, row and buttons, before the next question.
+// blitzNext is next() for the game: the end of the run, or the next question,
+// with the buttons of the level now reached. A level won that has not come yet
+// comes here: a quiet one, or one the player went on from before he said it.
 func (g *Game) blitzNext() {
 	b := &g.q.blitz
 	g.StopTones()
@@ -174,7 +201,17 @@ func (g *Game) blitzNext() {
 		return
 	}
 	if b.Pending {
-		b.NextLevel(look.Seconds())
+		now := look.Seconds()
+		if g.quietLevel() {
+			b.NextLevel(now)
+		} else {
+			// its number is said now, and no more
+			g.Voice.Hush()
+			g.sayLevel(now)
+			g.updateVoice(now)
+		}
+	}
+	if len(g.q.lesson.Choices) != len(run.BlitzChoices(b.Level)) {
 		g.setBlitzLevel()
 	}
 	g.newQuestion()
