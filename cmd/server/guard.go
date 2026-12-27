@@ -13,8 +13,8 @@ package main
 //
 // The best level, the medals and the records are then raised to the
 // highest of the two, and each step of a scale is the one practised last
-// (drill.Progress.JoinScaleSteps). XP and stars are not: the logs count them, and
-// raising them would have the merge (merge.go) count them twice.
+// (drill.Progress.JoinScaleSteps). XP and stars are not raised: the logs
+// count them, and the merge (merge.go) would then count them twice.
 //
 // The copies beside lie in apart/<account>/, each a document as it was
 // sent. One goes when the progress, or a later copy, has all that it
