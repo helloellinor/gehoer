@@ -56,7 +56,7 @@ type homeSnapshot struct {
 	titleOwn    []float32
 	abouts      []string  // the descriptions
 	statuses    []string  // the status lines
-	passedRatio []float32 // the share of the lessons passed
+	passedRatio []float32 // the share of the lessons passed (passedOn)
 	reviewOff   bool      // nothing to review now
 }
 
@@ -291,7 +291,8 @@ func (p *Home) fitTitles(s *homeSnapshot) {
 }
 
 // passedOn is the share of the lessons passed on home card i: of a
-// group's all programs, or of one program. It is 0 for other cards.
+// group's all programs, or of one program. It is -1 where no lesson has a
+// score to pass, and so for other cards.
 func (p *Home) passedOn(i int) float32 {
 	kind, at := p.Kind(i)
 	var programs []int
@@ -304,10 +305,14 @@ func (p *Home) passedOn(i int) float32 {
 	passed, total := 0, 0
 	for _, q := range programs {
 		passed += p.Progress.Passed(p.Programs[q])
-		total += len(p.Programs[q].Lessons)
+		for _, l := range p.Programs[q].Lessons {
+			if l.Scored() {
+				total++
+			}
+		}
 	}
 	if total == 0 {
-		return 0
+		return -1
 	}
 	return float32(passed) / float32(total)
 }

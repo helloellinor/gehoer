@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -156,6 +157,13 @@ func (s savesShown) asWritten(t *testing.T, old savesShown) savesShown {
 	}
 	out := readShown(t, line)
 	onlyOld(out.Open, old.Open)
+	for key, was := range old.Open {
+		// locked for good then, on the pages that save no score
+		id, _, _ := strings.Cut(key, "/")
+		if (id == stepsID || id == keySigsID) && out.Open[key] {
+			out.Open[key] = was
+		}
+	}
 	onlyOld(out.Passed, old.Passed)
 	onlyOld(out.Medals, old.Medals)
 	onlyOld(out.Struggled, old.Struggled)

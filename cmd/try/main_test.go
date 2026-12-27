@@ -166,3 +166,28 @@ func TestReplaceApp(t *testing.T) {
 	}
 	holds(to, "new")
 }
+
+// Only what is built from main asks for newer versions, whatever is set
+// where the program is run.
+func TestTrialsAskNothing(t *testing.T) {
+	t.Setenv("GEHOER_TRIAL", "1")
+	with, without := []byte("..https://site.no/.."), []byte("....")
+	for branch, trial := range map[string]bool{
+		"main": false, "helloellinor/trial": true, "": true} {
+		b := build{number: 7, branch: branch, domain: "site.no"}
+		want := "GEHOER_TRIAL="
+		if trial {
+			want += "1"
+		}
+		if b.trial() != trial || !slices.Contains(b.env(), want) {
+			t.Errorf("%q: trial %v, built with %v", branch,
+				b.trial(), b.env())
+		}
+		if err := b.asksRight("Mac", with); (err != nil) != trial {
+			t.Errorf("%q, an app that asks: %v", branch, err)
+		}
+		if err := b.asksRight("Mac", without); (err == nil) != trial {
+			t.Errorf("%q, one that does not: %v", branch, err)
+		}
+	}
+}
