@@ -21,7 +21,38 @@ permissions:
 
 jobs:
 
+  # A merge into main whose files a pull request has just been tested
+  # with is not tested again (scripts/already-tested.sh). When this job
+  # fails, or anything is in doubt, all the others run.
+  same:
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # what the checks on the pull request came to
+    outputs:
+      tested: ${{ steps.ask.outputs.tested }}
+    steps:
+    # the whole history, but of the files only the scripts
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+        filter: blob:none
+        sparse-checkout: scripts
+
+    - name: Has CI passed on these files?
+      id: ask
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if scripts/already-tested.sh "$GITHUB_SHA"; then
+          echo "tested=yes" >> "$GITHUB_OUTPUT"
+        fi
+
   wasm:
+    needs: same
+    if: ${{ !cancelled() && needs.same.outputs.tested != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
