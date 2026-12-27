@@ -157,6 +157,9 @@ func (g *Game) nextReview() {
 // startListen opens a lesson for listening only: its shapes are played in
 // turn on one root, each with its name, then again on a new root.
 func (g *Game) startListen(p, n int) {
+	if !g.Programs[p].Listens() {
+		return // its page only asks: the list has no «Lytt» there
+	}
 	if g.rhythmAt(p) {
 		g.startRhythm(p, n, true) // heard and shown, nothing asked
 		return
