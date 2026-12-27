@@ -345,10 +345,7 @@ French, the rest of it:
 - Its recordings (`fr-`) are its own: a line without one is silent, never
   said in another language. The last word of a name is mostly an
   adjective, so it is cut out of a sentence with a noun it agrees with
-  (`frenchFall`, `internal/voice/voicelines.go`).
-- On the web they are fetched only where the game is in French
-  (`web/wasm/platform.js`), and are not on the offline worker's list
-  (`scripts/package-web.sh`): it keeps them as they are asked for.
+  (`frenchFall`, `internal/voice/spokenfrench.go`).
 
 ## Names that are data
 
