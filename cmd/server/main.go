@@ -121,6 +121,7 @@ type server struct {
 	// remove deletes a file: os.Remove, but for a test of what is
 	// answered when it fails
 	remove func(path string) error
+	saving saveLocks // save.go
 }
 
 func newServer(dir, domain string) (*server, error) {
