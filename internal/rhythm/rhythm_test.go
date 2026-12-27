@@ -265,3 +265,19 @@ func TestAlterBar(t *testing.T) {
 		t.Fatal("a cell was swapped for itself")
 	}
 }
+
+// Every bar shown has a time signature, free practice's too: with none, a
+// bar line was to be drawn every 0 beats, and the game hung.
+func TestEveryStageHasAMeter(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the cards' own file
+	tr := newTracer(t)
+	tr.begin("free practice")
+	tr.p.Start(-1, 0, false)
+	stages := append([]drill.RhythmStage{tr.p.round.stage},
+		drill.RhythmStages...)
+	for _, s := range stages {
+		if s.Meter.Beats() < 1 {
+			t.Errorf("%q has no time signature", s.Title)
+		}
+	}
+}

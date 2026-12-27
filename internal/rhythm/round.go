@@ -142,9 +142,11 @@ func (p *Page) Start(program, lesson int, listen bool) {
 	p.Voice.Hush()
 	p.Player.Stop()
 	// free practice: every duple cell, read
-	free := drill.RhythmStage{Bpm: 80, Cells: []int{drill.CellTa,
-		drill.CellTaka, drill.CellTiki, drill.CellTaa,
-		drill.CellTaaKa, drill.CellPause, drill.CellTieTaka}}
+	free := drill.RhythmStage{Bpm: 80,
+		Meter: drill.Meter{Top: 4, Bottom: 4},
+		Cells: []int{drill.CellTa, drill.CellTaka, drill.CellTiki,
+			drill.CellTaa, drill.CellTaaKa, drill.CellPause,
+			drill.CellTieTaka}}
 	r := round{p: program, n: lesson, stage: free,
 		step: drill.StepRead, listen: listen, tempoKey: "fri"}
 	if program >= 0 {
@@ -430,7 +432,7 @@ func (p *Page) cellButtons() []control.Button {
 	}
 	// the strip's beats, as drawRhythmStrip lays them out
 	in := float32(look.Pad)
-	bw := (strip.Width - 2*in) / (drill.RhythmBeats + 0.5)
+	bw := (strip.Width - 2*in) / barWidth
 	h := min(tap.Rect.Height, 160)
 	var out []control.Button
 	b := 0

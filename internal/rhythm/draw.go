@@ -181,6 +181,10 @@ func (r *round) rhythmRows(s rl.Rectangle, bw float32) (line,
 	return
 }
 
+// barWidth is how wide the bar is with its time signature, in beats: with
+// room after the last sixteenth, before the bar line.
+const barWidth = drill.RhythmBeats + 0.8
+
 // drawRhythmStrip draws the bar on a panel: each hand's notes on its
 // line; the cursor, where in the bar the click is; a mark for each
 // beat, lit as it sounds; the syllables when they are shown (named);
@@ -200,7 +204,7 @@ func (p *Page) drawRhythmStrip(s rl.Rectangle, now float64) {
 			look.Right)
 	}
 	in := float32(look.Pad)
-	bw := (s.Width - 2*in) / (drill.RhythmBeats + 0.5)
+	bw := (s.Width - 2*in) / barWidth
 	x := func(beat float64) float32 {
 		return s.X + in + (float32(beat)+0.75)*bw
 	}
