@@ -56,6 +56,10 @@ const [wasm, data] = await Promise.all([
 // clears space; Safari otherwise drops it after a week without a visit.
 navigator.storage?.persist?.();
 
+// the game copies what is saved the first time a build starts
+// (internal/game/saved.go)
+globalThis.gehoerBuild = parseInt(V.slice(0, 7), 16) || 0;
+
 globalThis.Module = {
   canvas,
   wasmBinary: new Uint8Array(wasm),

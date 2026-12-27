@@ -177,6 +177,7 @@ func New(p Platform) *Game {
 // its player come as early as they can, right after the language: all
 // after them is a wait it covers.
 func (g *Game) load() {
+	copySaved()
 	g.Progress = drill.LoadProgress()
 	// the system's language, until one is chosen in the game
 	g.Tongue = localization.SystemLanguage(platform.SystemBokmal,

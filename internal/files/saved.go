@@ -78,3 +78,18 @@ func AppendSaved(path string, data []byte) error {
 	}
 	return err
 }
+
+// ReadAside reads a copy set aside (aside.go): here a file as any other.
+func ReadAside(path string) ([]byte, error) { return os.ReadFile(path) }
+
+// WriteAside sets a copy aside, whole or not at all.
+func WriteAside(path string, data []byte) error {
+	return WriteSaved(path, data)
+}
+
+// RemoveAside takes a copy away.
+func RemoveAside(path string) error { return os.Remove(path) }
+
+// LittleRoom tells whether there is room for the small files only, and
+// few copies of them.
+const LittleRoom = false

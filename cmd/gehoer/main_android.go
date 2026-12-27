@@ -5,6 +5,7 @@ package main
 /*
 #include <android/native_window.h>
 #include <android_native_app_glue.h>
+#include <sys/system_properties.h>
 extern struct android_app* GetAndroidApp();
 
 // windowSize gives the size of the app window in pixels, 0 when there is none.
@@ -478,7 +479,18 @@ func prepare() (width, height int32, p game.Platform) {
 	workFrom(home)
 	keepCrashes(home)
 	askPhone(&p, english)
+	p.RestoreWish = restoreWish
 	return 0, 0, p
+}
+
+// restoreWish is made with adb (cmd/try). Only adb may set such a setting,
+// so no other app can put a player's older progress back.
+func restoreWish() string {
+	key := C.CString("debug.gehoer.restore")
+	defer C.free(unsafe.Pointer(key))
+	var value [C.PROP_VALUE_MAX]C.char
+	C.__system_property_get(key, &value[0])
+	return C.GoString(&value[0])
 }
 
 // workFrom writes the game's files to home and works from there, since the

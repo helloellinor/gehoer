@@ -264,6 +264,11 @@ calls between the two). `cmd/webpage` makes the page from
 `web/index.html`. TinyGo's memory is slow to clean up, so code that runs
 every frame should allocate nothing.
 
+The first time a build starts, the game copies what is saved before it
+reads it (`internal/drill/copies.go`, called from `internal/game/saved.go`).
+The copies lie in `copies/` beside the saved files, and in a browser under
+`gehoer-copies/` in localStorage.
+
 ## The server and the tools
 
 `cmd/server` keeps accounts, progress and classes for those who play in
@@ -280,6 +285,7 @@ answers what each player mixes up, for the teacher's page.
     icon             draws the app's icon, for every build
     fetchraylib, irfix, webpage     parts of the browser build
     patchraylib      raylib-go as the Android builds have it
+    try              puts a change on the owner's own Mac and phone
     audioreport      reads the log of the sound's tests on a phone
 
 These three no script runs. Each is for when what it makes is to change:
