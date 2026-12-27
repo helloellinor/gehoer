@@ -14,7 +14,6 @@ import (
 
 func prepare() (width, height int32, p game.Platform) {
 	useBundleResources()
-	p.Intro = true // the loading picture, as on the web page
 	p.DarkMode = followSystemTheme()
 	p.UTCOffset = utcOffset
 	watchForUpdates(&p)
