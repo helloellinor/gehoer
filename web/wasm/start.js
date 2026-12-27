@@ -26,30 +26,45 @@ function progress(name, got, total) {
   show?.(share);
 }
 
-// fetched reads a file whole, counting the bytes as they come.
-async function fetched(url, name, guess) {
-  const res = await fetch(url);
-  const total = +res.headers.get("Content-Length") || guess;
-  progress(name, 0, total);
-  let got = 0;
-  const counted = res.body.pipeThrough(new TransformStream({
-    transform(chunk, ctl) {
-      got += chunk.length;
-      progress(name, got, total);
-      ctl.enqueue(chunk);
-    },
-  }));
-  return new Response(counted).arrayBuffer();
+// each file unpacked (package-web.sh): Content-Length tells the packed size
+const SIZES = __SIZES__;
+
+// fetched asks for a file, and counts its bytes, unpacked, as they come.
+async function fetched(file) {
+  progress(file, 0, SIZES[file]);
+  const res = await fetch(file + "?v=" + V);
+  if (!res.ok) throw new Error(file + ": " + res.status);
+  (async () => {
+    const reader = res.clone().body.getReader();
+    for (let got = 0, r; !(r = await reader.read()).done;)
+      progress(file, got += r.value.length, SIZES[file]);
+  })().catch(() => {}); // the game's own reading tells of it
+  return res;
+}
+
+// compiled makes the program ready while it arrives, where that can be done
+async function compiled(res) {
+  if (!WebAssembly.compileStreaming ||
+    res.headers.get("Content-Type") !== "application/wasm")
+    return WebAssembly.compile(await res.arrayBuffer());
+  return WebAssembly.compileStreaming(res);
 }
 
 // fingers get the phone's layout, as on Android; mouse and keys the Mac's
 const dir = matchMedia("(pointer: coarse)").matches ? "finger/" : "mus/";
 funnel.setup(dir.slice(0, -1), V);
+const script = dir + "index.js?v=" + V;
+// the page may have asked for it already (index.html, fetchAhead)
+if (!document.querySelector(`link[href="${script}"]`)) {
+  const ahead = document.createElement("link");
+  Object.assign(ahead, { rel: "preload", as: "script", href: script });
+  document.head.append(ahead);
+}
 const [wasm, data] = await Promise.all([
-  fetched(dir + "index.wasm?v=" + V, "spel", 2e6),
+  fetched(dir + "index.wasm").then(compiled),
   // the fonts and the pictures: the same for both (the voice comes
   // after the game has started, web/wasm/platform.js)
-  fetched("index.data?v=" + V, "filer", 4e6),
+  fetched("index.data").then((res) => res.arrayBuffer()),
 ]);
 
 // Ask the browser to keep the saved progress (localStorage) even when it
@@ -58,7 +73,10 @@ navigator.storage?.persist?.();
 
 globalThis.Module = {
   canvas,
-  wasmBinary: new Uint8Array(wasm),
+  instantiateWasm: (imports, done) => {
+    WebAssembly.instantiate(wasm, imports).then((made) => done(made, wasm));
+    return {};
+  },
   getPreloadedPackage: () => data,
   // the sound's thread fetches the program's own files by this too:
   // by the build's name, as they are kept on the device (sw.js)
@@ -72,5 +90,5 @@ globalThis.Module = {
   },
 };
 const s = document.createElement("script");
-s.src = dir + "index.js?v=" + V;
+s.src = script;
 document.body.appendChild(s);
