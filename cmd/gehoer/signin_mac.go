@@ -14,10 +14,10 @@ package main
 #include <time.h>
 #include <unistd.h>
 
-// signedByCertificate tells whether the app is signed with a certificate,
-// and not ad hoc. Ad hoc, it could not read its own secrets once it was
-// updated.
-static int signedByCertificate(void) {
+// hardened tells whether the app is signed with the hardened runtime
+// (package-mac.sh). Without it any program could start the app with code
+// of its own put in, and read the secrets that way.
+static int hardened(void) {
 	SecCodeRef self = NULL;
 	SecStaticCodeRef code = NULL;
 	CFDictionaryRef info = NULL;
@@ -26,9 +26,9 @@ static int signedByCertificate(void) {
 		SecCodeCopyStaticCode(self, kSecCSDefaultFlags, &code) == 0 &&
 		SecCodeCopySigningInformation(code, kSecCSSigningInformation,
 			&info) == 0) {
-		CFArrayRef all = CFDictionaryGetValue(info,
-			kSecCodeInfoCertificates);
-		is = all != NULL && CFArrayGetCount(all) > 0;
+		NSNumber *flags = (id)CFDictionaryGetValue(info,
+			kSecCodeInfoFlags);
+		is = (flags.unsignedIntValue & kSecCodeSignatureRuntime) != 0;
 	}
 	if (info) CFRelease(info);
 	if (code) CFRelease(code);
@@ -58,7 +58,10 @@ static char *readSecret(const char *name, int *status) {
 		q[(id)kSecReturnData] = @YES;
 		CFTypeRef data = NULL;
 		*status = SecItemCopyMatching((CFDictionaryRef)q, &data);
-		if (*status == errSecItemNotFound) *status = 0;
+		// not found; or another build's, which was put in place
+		// without being handed it (handover_mac.go)
+		if (*status == errSecItemNotFound ||
+			*status == errSecAuthFailed) *status = 0;
 		if (data == NULL) return NULL;
 		CFIndex n = CFDataGetLength(data);
 		char *text = malloc(n + 1);
@@ -69,15 +72,23 @@ static char *readSecret(const char *name, int *status) {
 	}
 }
 
+// deleteSecret takes the secret away, another build's too. SecItemDelete
+// may not do that.
 static int deleteSecret(const char *name) {
 	@autoreleasepool {
-		int s = SecItemDelete((CFDictionaryRef)secretQuery(name));
-		return s == errSecItemNotFound ? 0 : s;
+		NSMutableDictionary *q = secretQuery(name);
+		q[(id)kSecReturnRef] = @YES;
+		CFTypeRef item = NULL;
+		int s = SecItemCopyMatching((CFDictionaryRef)q, &item);
+		if (s == errSecItemNotFound) return 0;
+		if (s == 0) s = SecKeychainItemDelete((SecKeychainItemRef)item);
+		if (item) CFRelease(item);
+		return s;
 	}
 }
 
-// writeSecret keeps the secret, in place of one there is. One made by
-// another app under our name can't be changed, and is taken away first.
+// writeSecret keeps the secret, in place of one there is. Another build's
+// can't be changed, and is taken away first.
 static int writeSecret(const char *name, const char *value) {
 	@autoreleasepool {
 		NSData *data = [NSData dataWithBytes:value
@@ -142,9 +153,9 @@ import (
 )
 
 // giveAccounts lets the player sign in, in an app built with a server's
-// address and signed with our certificate.
+// address and signed with the hardened runtime.
 func giveAccounts(p *game.Platform) {
-	if accountServer == "" || C.signedByCertificate() == 0 {
+	if accountServer == "" || C.hardened() == 0 {
 		return
 	}
 	var id [16]C.uchar
@@ -152,7 +163,7 @@ func giveAccounts(p *game.Platform) {
 		return
 	}
 	h := sha256.Sum256(C.GoBytes(unsafe.Pointer(&id[0]), 16))
-	C.noDialogs()
+	noDialogs()
 	s := &signIn{server: accountServer, app: "mac", secrets: keychain{},
 		machine: fmt.Sprintf("%x", h[:16]), device: macName,
 		open: openPage}
@@ -161,6 +172,9 @@ func giveAccounts(p *game.Platform) {
 	s.listen = wait.listen
 	giveSignIn(p, s)
 }
+
+// noDialogs has the keychain never ask the player anything.
+func noDialogs() { C.noDialogs() }
 
 func macName() string {
 	name := C.computerName()
@@ -180,8 +194,8 @@ func openPage(address string) error {
 	return nil
 }
 
-// keychain is the player's own keychain. What the app puts there, only an
-// app signed as this one may read.
+// keychain is the player's own keychain. What the app puts there, only this
+// very build may read; it hands it to the next one (handover_mac.go).
 type keychain struct{}
 
 func (keychain) read(name string) (string, error) {

@@ -34,6 +34,13 @@ func useBundleResources() {
 }
 
 func main() {
+	if took, err := tookSecrets(os.Args); took {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "gehoer:", err)
+			os.Exit(1)
+		}
+		return // the app was started for that alone
+	}
 	w, h, p := prepare()
 	checking := len(os.Args) > 1 && os.Args[1] == "-check"
 	if checking {

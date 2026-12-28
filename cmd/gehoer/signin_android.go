@@ -143,3 +143,6 @@ func (keystore) write(name, value string) error {
 	}
 	return nil
 }
+
+// tookSecrets is the Mac's (handover_mac.go): an update keeps the Keystore.
+func tookSecrets([]string) (bool, error) { return false, nil }

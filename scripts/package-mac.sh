@@ -6,9 +6,6 @@ cd "$(dirname "$0")/.."
 # the licensed fonts, or stop
 . scripts/fetch-fonts.sh
 
-# the certificate the app is signed with, or stop
-. scripts/certificate.sh
-
 APP="build/Gehør.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -62,18 +59,9 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$R/Gehoer.icns"
 
-# SIGN is from certificate.sh
-if [ "$SIGN" = - ]; then
-	codesign --force --deep --sign - "$APP"
-else
-	# the hardened runtime keeps other programs' code out of the app,
-	# and so away from its key to the player's account
-	codesign --force --deep --options runtime --timestamp=none \
-		--sign "$SIGN" "$APP"
-	codesign --verify --deep --strict \
-		-R="identifier \"local.gehoer\" and certificate leaf = H\"$SIGN\"" \
-		"$APP"
-fi
+# the hardened runtime keeps other programs' code out of the app, and so
+# away from its key to the player's account (docs/ACCOUNTS.md)
+codesign --force --deep --options runtime --sign - "$APP"
 echo "Built $APP"
 
 if [ "$1" = "install" ]; then

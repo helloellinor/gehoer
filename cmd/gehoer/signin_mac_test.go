@@ -3,9 +3,15 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -72,5 +78,40 @@ func TestAwaited(t *testing.T) {
 	<-forward
 	if !closed(port) {
 		t.Error("the port is open still")
+	}
+}
+
+// What the old app hands over is what the new one keeps, and a sign-in
+// under way does not go along.
+func TestReceiveSecrets(t *testing.T) {
+	old := &memorySecrets{kept: map[string]string{
+		secretSession: "s", secretDevice: "d", secretAsking: "a"}}
+	fresh := &memorySecrets{kept: map[string]string{
+		secretSession: "another build's", secretEnding: "e"}}
+	given, _ := json.Marshal(old.kept)
+	if err := receiveSecrets(bytes.NewReader(given), fresh); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{secretSession: "s", secretDevice: "d"}
+	if !maps.Equal(fresh.kept, want) {
+		t.Errorf("the new app has %v", fresh.kept)
+	}
+	if err := receiveSecrets(strings.NewReader(""), fresh); err == nil ||
+		!maps.Equal(fresh.kept, want) {
+		t.Errorf("given nothing: %v, %v", err, fresh.kept)
+	}
+	// an app from before this is not started: it would open
+	accountServer = "http://127.0.0.1:1/"
+	defer func() { accountServer = "" }()
+	app := t.TempDir()
+	program := filepath.Join(app, "Contents", "MacOS", "gehoer")
+	_ = os.MkdirAll(filepath.Dir(program), 0o700)
+	ran := filepath.Join(app, "ran")
+	_ = os.WriteFile(program, []byte("#!/bin/sh\ntouch "+ran+"\n"), 0o700)
+	if err := handSecrets(app, old); err == nil {
+		t.Error("an old app took the secrets")
+	}
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("the old app was started")
 	}
 }
