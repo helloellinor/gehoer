@@ -2636,7 +2636,7 @@ var catalog = []wholeText{
 		key: "Ingen veg attende.",
 		nn:  "Ingen veg attende.",
 		nb:  "Ingen vei tilbake.",
-		en:  "No turning back.",
+		en:  "Too late to turn back.",
 		fr:  "Impossible de reculer.",
 	},
 

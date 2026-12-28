@@ -2017,7 +2017,7 @@ fr Pas mal du tout.
 = Ingen veg attende.
 nn Ingen veg attende.
 nb Ingen vei tilbake.
-en No turning back.
+en Too late to turn back.
 fr Impossible de reculer.
 
 = Same øyre, større oppgåve.
