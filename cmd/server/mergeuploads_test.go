@@ -300,6 +300,23 @@ func TestMergingBrowsersAtRandom(t *testing.T) {
 	})
 }
 
+// What a browser has won lies beside, without its knowing it, when it is
+// signed out and in again. What it wins then is not taken for the same.
+func TestMergedAfterSigningInAgain(t *testing.T) {
+	session, a, b := inStep(t)
+	code := a.x.code(session)
+	a.visit("none", "game play:300 sent")
+	b.visit("older", "game play:200 points:7 sent signout signin:"+
+		code+" game play:20 sent")
+	a.x.s.merge = true
+	for range 2 {
+		a.visit("none", "sent game home sent")
+		b.visit("none", "sent game home sent")
+	}
+	b.wants("merged", session, b.visit("none", "game"), []int{1227},
+		1227, 0, 73)
+}
+
 // Copies that lie beside from before are merged in at the next upload,
 // and the damaged stay where they are.
 func TestCopiesBesideAreJoined(t *testing.T) {
