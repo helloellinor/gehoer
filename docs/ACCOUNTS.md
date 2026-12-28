@@ -297,8 +297,9 @@ What is left:
   others, then look at the passkeys and make a new code.
 - **A server put back from a backup** has the sessions that were ended
   since. Empty `appsessions/` then, and all apps sign in again.
-- **The count per address** trusts `X-Forwarded-For`. Funnel must set it
-  itself, and not pass on what was sent.
+- **The count per address** trusts `X-Forwarded-For`, which Funnel writes
+  itself («Signing in», above). Only someone with a shell on the machine
+  can make one up.
 - **Programs running as the player** can read the save itself, signed in or
   not.
 
@@ -314,3 +315,7 @@ Each step works alone, and is taken back without the ones before it.
    comes in. Back: sign out, and the player plays on with what is there.
 4. **For all**: the same setting in the release. Back: a release without
    it. The sessions lie unused, and end after 180 days.
+
+A trial does not become a release by mistake. `publish-test.sh` notes in
+`accounts.txt` which apps have accounts, and `release.sh` then refuses,
+unless it is run with `GEHOER_ACCOUNTS=1` too.
