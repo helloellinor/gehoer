@@ -41,6 +41,20 @@ func (x tester) bad() *httptest.Server {
 			_, _ = w.Write([]byte("<html>no</html>"))
 		case "gone":
 			panic(http.ErrAbortHandler)
+		case "noprogress":
+			if strings.HasSuffix(r.URL.Path, "/framgang") {
+				http.Error(w, "no", http.StatusServiceUnavailable)
+				return
+			}
+			x.s.ServeHTTP(w, r)
+		case "lost": // the progress is taken, and the answer lost
+			if r.Method == http.MethodPut {
+				x.s.ServeHTTP(httptest.NewRecorder(), r)
+				panic(http.ErrAbortHandler)
+			}
+			x.s.ServeHTTP(w, r)
+		case "ended": // signed out from another device
+			http.Error(w, "sign in", http.StatusUnauthorized)
 		default:
 			w.Header().Set("Retry-After", "7")
 			http.Error(w, "no", map[any]int{"413": 413, "429": 429,
@@ -68,7 +82,8 @@ const bad = (how) => net(base + "/bad/" + how);
 const files = () => Object.fromEntries([...kept].filter(
   ([k]) => k.startsWith("/gehoer-lagra/")));
 const aside = () => [...kept].filter(([k]) =>
-  k.startsWith("gehoer-aside/")).map(([, v]) => JSON.parse(v).filer);
+  k.startsWith("gehoer-aside/")).map(([, v]) => JSON.parse(v))
+  .filter((d) => !d.konto).map((d) => d.filer);
 let came = false, mem;
 globalThis.Module = { _gehoer_saved_came: () => { came = true; } };
 const readSaved = () => {
