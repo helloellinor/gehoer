@@ -35,12 +35,19 @@ func useBundleResources() {
 
 func main() {
 	w, h, p := prepare()
+	if noFiles(p) {
+		return
+	}
 	checking := len(os.Args) > 1 && os.Args[1] == "-check"
 	if checking {
 		checkStart(&p)
 	}
 	rl.SetConfigFlags(rl.FlagMsaa4xHint | rl.FlagVsyncHint)
 	rl.InitWindow(w, h, "Gehør")
+	if !rl.IsWindowReady() {
+		noPicture(p, false)
+		return
+	}
 	defer rl.CloseWindow()
 	// on a phone the screen sets the pace: at 90 or 120 Hz a cap of 60
 	// would show the frames unevenly, one refresh and then two, and every
@@ -59,6 +66,9 @@ func main() {
 	g := game.New(p)
 	defer g.Close()
 	g.Run()
+	if pictureLost() {
+		noPicture(p, true)
+	}
 }
 
 // checkStart makes this a try of whether the game starts (gehoer -check,

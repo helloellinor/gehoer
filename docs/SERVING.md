@@ -27,10 +27,11 @@ Rule 3 also cures an old fault: with no `Cache-Control`, a browser may
 show last week's page for hours after a release.
 
 Rule 2 looks for the file because `rsync` lays a release out over some
-seconds. `v/` comes last, so a new address is not kept until all its files
-are there. In those same seconds the old build's address can still be
-kept with a new file behind it, and an undone release could then meet it:
-hence a week and no longer. The offline worker keeps the game itself.
+seconds, when an address can have another build's file behind it.
+`release.sh` and `publish-test.sh` take `v/` away first and lay the new
+one last, so in between rule 3 holds for everything. A browser that kept
+the wrong file would meet it when the release is undone. The offline
+worker keeps the game itself.
 
 ## nginx
 
