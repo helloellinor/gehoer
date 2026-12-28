@@ -42,7 +42,8 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 	lock := s.saving.of(accountID)
 	lock.Lock()
 	defer lock.Unlock()
-	k, err := s.keepProgress(accountID, s.partName(r), body) // guard.go
+	k, err := s.keepProgress(accountID, s.partName(r), body,
+		r.URL.Query().Has(laysOnTop)) // guard.go
 	if err != nil {
 		log.Printf("could not save progress: %v", cause(err))
 		status := http.StatusInternalServerError
@@ -56,6 +57,8 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 	if k.newer {
 		reply["newer"] = true
 		body = k.content // which the page will now read
+	} else if !k.stands {
+		reply["apart"] = true // kept, but beside the account's
 	}
 	if order := s.repairReply(accountID, body, k.stands); order != "" {
 		reply["bot"] = order // repair.go
