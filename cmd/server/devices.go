@@ -22,9 +22,10 @@ type signedInDevice struct {
 	App    string    `json:"app"` // mac, android or browser
 	Device string    `json:"device,omitempty"`
 	Made   time.Time `json:"made"`
-	// Used is the day it was last here; of a browser it is not known
-	Used string `json:"used,omitempty"`
-	Here bool   `json:"here,omitempty"` // the browser that asks
+	// Used is when it was last here, to the hour; of a browser it is
+	// not known
+	Used *time.Time `json:"used,omitempty"`
+	Here bool       `json:"here,omitempty"` // the browser that asks
 
 	file string
 }
@@ -55,9 +56,9 @@ func (s *server) devicesOf(accountID string, r *http.Request) (
 		if err != nil || a.Account != accountID {
 			return err
 		}
+		used = used.UTC()
 		all = append(all, signedInDevice{App: a.App, Device: a.Device,
-			Made: a.Made, Used: used.UTC().Format(time.DateOnly),
-			file: file})
+			Made: a.Made, Used: &used, file: file})
 		return nil
 	})
 	for i, d := range all {
