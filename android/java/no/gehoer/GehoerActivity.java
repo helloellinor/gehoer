@@ -1,5 +1,6 @@
 package no.gehoer;
 
+import android.app.AlertDialog;
 import android.app.NativeActivity;
 import android.Manifest;
 import android.app.AlarmManager;
@@ -83,6 +84,24 @@ public class GehoerActivity extends NativeActivity {
     protected void onDestroy() {
         android.os.Process.killProcess(android.os.Process.myPid());
         super.onDestroy(); // not reached: it would wait for ever
+    }
+
+    /**
+     * Tells the player why there is no game to see, in a dialog,
+     * which Android draws, and closes the app when it is put away. Called
+     * from the native side, once (tellAndClose in cmd/gehoer/main_android.go).
+     */
+    public void tellAndClose(String text, String button) {
+        int look = dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert
+            : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
+        runOnUiThread(() -> {
+            if (isFinishing()) return;
+            new AlertDialog.Builder(this, look)
+                .setMessage(text)
+                .setPositiveButton(button, null) // it only goes away
+                .setOnDismissListener(d -> finishAndRemoveTask())
+                .show();
+        });
     }
 
     /*

@@ -2,7 +2,6 @@ package kit
 
 import (
 	"fmt"
-	"gehoer/internal/bake"
 	"gehoer/internal/files"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
@@ -207,13 +206,29 @@ func (g *Kit) GehorAbove(size float32) float32 {
 // DrawGehorStaff draws the staff the name's clef sits on, across within,
 // following its round corners c:
 // five lines a clef's space apart, the E line on the letters' baseline.
-// Round the letters «ehør» the lines are rubbed out, so they stand free on
-// paper, the colour behind them; only the clef sits on the staff.
+// The lines run on behind the letters «ehør»; only the eye of the «ø» is
+// kept clear, in paper, the colour behind them.
 func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners,
 	x, base, size float32, paper rl.Color, final bool) {
 	if g.ClefFont.Texture.ID == 0 || g.LogoFont.Texture.ID == 0 {
 		return
 	}
+	g.drawPuffed(g.gehorStaff(within, c, base, size, final),
+		g.GehorSpace(size), look.InkFill)
+	g.clearEye(g.GehorParts(x, base, size, g.LogoFont, g.ClefFont), paper)
+}
+
+// StaffPicture is the picture DrawGehorStaff draws, without a final
+// barline.
+func (g *Kit) StaffPicture(within rl.Rectangle, c look.Corners,
+	base, size float32) Picture {
+	return barsPicture(g.gehorStaff(within, c, base, size, false),
+		g.GehorSpace(size), look.InkFill)
+}
+
+// gehorStaff is the lines of the name's staff, and its final barline.
+func (g *Kit) gehorStaff(within rl.Rectangle, c look.Corners,
+	base, size float32, final bool) []rl.Rectangle {
 	space := g.GehorSpace(size)
 	thick := g.StaffThick()
 	// how far in the curve of a corner of radius r is, dy from its end
@@ -244,84 +259,24 @@ func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners,
 			rl.NewRectangle(end-0.55*space, top, 0.55*space, h),
 			rl.NewRectangle(end-(0.55+0.37+0.18)*space, top, 0.18*space, h))
 	}
-	g.drawPuffed(parts, space, look.InkFill)
-	// the rubbing out: the letters drawn in the paper's colour, a little
-	// wider all round (0.315 of a space until 2026-12-08, 30 % thinner now)
-	p := g.GehorParts(x, base, size, g.LogoFont, g.ClefFont)
-	r := space * 0.22
-	g.drawLogoHalo(p.text, p.textSize, r, paper)
+	return parts
 }
 
-// drawLogoHalo draws the rubbing out behind "ehør" (49 passes of the
-// letters in the paper's colour) from a texture painted once, so a
-// frame draws one picture instead of 49 lines of text. The texture
-// lies on whole pixels, and the letters in it keep their place within
-// a pixel, so the picture is the same as drawn letter by letter.
-func (g *Kit) drawLogoHalo(textPos rl.Vector2, textSize, r float32,
-	paper rl.Color) {
-	k := logoK()
-	padPx := r + 4
-	// where the texture's corner falls within a real pixel
-	ds := look.DrawScale()
-	at := rl.GetWorldToScreen2D(rl.NewVector2(textPos.X-padPx,
-		textPos.Y-padPx), look.ViewCamera())
-	fx := at.X*ds - float32(math.Floor(float64(at.X*ds)))
-	fy := at.Y*ds - float32(math.Floor(float64(at.Y*ds)))
-	colBits := float32(uint32(paper.R)<<16 | uint32(paper.G)<<8 |
-		uint32(paper.B))
-	key := [6]float32{textSize, r, k, colBits, fx, fy}
-	h := &g.logoHalo
-	if h.tex.ID == 0 || h.key != key {
-		m := rl.MeasureTextEx(g.LogoFont, "ehør", textSize, 0)
-		cw, ch := m.X+2*padPx, m.Y+2*padPx
-		tw := int32(math.Ceil(float64(cw*k))) + 1
-		th := int32(math.Ceil(float64(ch*k))) + 1
-		if tw <= 1 || th <= 1 {
-			return
-		}
-		if h.tex.ID != 0 {
-			rl.UnloadRenderTexture(h.tex)
-		}
-		rt := rl.LoadRenderTexture(tw, th)
-		rl.SetTextureFilter(rt.Texture, rl.FilterBilinear)
-		rl.SetTextureWrap(rt.Texture, rl.WrapClamp)
-		rl.BeginTextureMode(rt)
-		// Clear RGB to paper with alpha 0 so BlendCustomSeparate keeps
-		// straight RGB = paper and exact accumulated Porter-Duff alpha.
-		rl.ClearBackground(rl.Color{R: paper.R, G: paper.G,
-			B: paper.B, A: 0})
-		const srcAlpha, one, oneMinusSrcAlpha = 0x0302, 1, 0x0303
-		const add = 0x8006
-		rl.SetBlendFactorsSeparate(srcAlpha, oneMinusSrcAlpha,
-			one, oneMinusSrcAlpha, add, add)
-		rl.BeginBlendMode(rl.BlendCustomSeparate)
-		rl.PushMatrix()
-		rl.Scalef(k, k, 1)
-		// the letters' corner, with its place within a pixel
-		ox, oy := padPx+fx/k, padPx+fy/k
-		for i := 0; i < 48; i++ {
-			a := float64(i) * math.Pi / 24
-			d := rl.NewVector2(ox+r*float32(math.Cos(a)),
-				oy+r*float32(math.Sin(a)))
-			rl.DrawTextEx(g.LogoFont, "ehør", d, textSize, 0, paper)
-		}
-		rl.DrawTextEx(g.LogoFont, "ehør", rl.NewVector2(ox, oy),
-			textSize, 0, paper)
-		rl.PopMatrix()
-		rl.EndBlendMode()
-		rl.EndTextureMode()
-		// raylib leaves a texture with no camera at all: without this
-		// the rest of the frame is drawn small in the top left corner
-		look.BeginView()
-		h.key, h.tex = key, rt
-		h.w, h.h = float32(tw)/k, float32(th)/k
-	}
-	t := h.tex.Texture
-	src := rl.NewRectangle(0, 0, float32(t.Width), -float32(t.Height))
-	// the corner on the whole pixel at or before the letters' own
-	dst := rl.NewRectangle(textPos.X-padPx-fx/k, textPos.Y-padPx-fy/k,
-		h.w, h.h)
-	rl.DrawTexturePro(t, src, dst, rl.Vector2{}, 0, rl.White)
+// clearEye keeps the staff out of the eye of the «ø», where a line would
+// cross the letter's own stroke (the «e» hides it behind its crossbar). It
+// covers the eye in paper with an ellipse that reaches into the ring round
+// it and never past, so the letter, drawn after, hides its edge.
+func (g *Kit) clearEye(p GehorParts, paper rl.Color) {
+	f := g.LogoFont
+	scale := p.textSize / float32(f.BaseSize)
+	before := rl.MeasureTextEx(f, "eh", p.textSize, 0).X
+	info, ink := rl.GetGlyphInfo(f, 'ø'), rl.GetGlyphAtlasRec(f, 'ø')
+	// the eye's middle is the middle of the letter's ink
+	mx := p.text.X + before + (float32(info.OffsetX)+ink.Width/2)*scale
+	my := p.text.Y + (float32(info.OffsetY)+ink.Height/2)*scale
+	rl.DrawEllipse(int32(math.Round(float64(mx))),
+		int32(math.Round(float64(my))),
+		ink.Width*scale*0.30, ink.Height*scale*0.33, paper)
 }
 
 // StaffThick is how thick the lines of the name's staff are drawn:
@@ -409,42 +364,47 @@ func (g *Kit) GehorParts(x, base, size float32, f, cf rl.Font) GehorParts {
 var puffedCache = map[string]puffed{}
 
 // drawPuffed draws the rectangles in parts as one thing blown up like the
-// name, in its metal (metalPixels), with the measures of the web page's
-// loading picture (web/loading.js): a cushion 0.35 of a staff space deep,
-// smoothed over 0.05 of one; space is the staff space. The picture is
-// painted once, at twice the size it is drawn, and kept.
+// name, in its metal (barsPicture); space is the staff space.
 func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
-	depth := space * 0.35
 	if len(parts) == 0 {
 		return
 	}
-	box := look.Union(parts...)
-	key := fmt.Sprint(parts, space, ink, look.Dark)
-	p, ok := puffedCache[key]
-	if !ok {
-		const k = 2
-		m := depth*2 + 2 // clear room round the ink
-		W, H := int((box.Width+2*m)*k), int((box.Height+2*m)*k)
-		cover := CoverOf(W, H, func(img *rl.Image) {
-			for _, r := range parts {
-				// from the canvas to the picture's own pixels
-				at := rl.NewRectangle((r.X-box.X+m)*k,
-					(r.Y-box.Y+m)*k, r.Width*k,
-					r.Height*k)
-				rl.ImageDrawRectangleRec(img, at, rl.White)
-			}
-		})
-		smooth := max(1, int(math.Round(float64(space*k)/12*0.6)))
-		// in the name's satin metal, as round bars (Sak 151)
-		px := homeMetal(cover, W, H, float64(depth*k), smooth)
-		tex := bake.PixelTexture(W, H, px)
-		rl.SetTextureFilter(tex, rl.FilterBilinear)
-		// the picture begins m outside the ink's corner, and is
-		// drawn k times smaller than it is painted
-		at := rl.NewRectangle(box.X-m, box.Y-m,
-			float32(W)/k, float32(H)/k)
-		p = puffed{tex: tex, at: at}
-		keep(puffedCache, key, p)
-	}
+	p := barsPicture(parts, space, ink).get()
 	rl.DrawTexturePro(p.tex, whole(p.tex), p.at, rl.Vector2{}, 0, rl.White)
+}
+
+// barsPicture is drawPuffed's picture, with the measures of the web page's
+// loading picture (web/loading.js): a cushion 0.35 of a staff space deep,
+// smoothed over 0.05 of one. It is painted once, at twice the size it is
+// drawn, and kept.
+func barsPicture(parts []rl.Rectangle, space float32,
+	ink rl.Color) Picture {
+	key := fmt.Sprint(parts, space, ink, look.Dark)
+	return Picture{key, puffedCache, func() func() painted {
+		return func() painted { return paintBars(parts, space) }
+	}}
+}
+
+func paintBars(parts []rl.Rectangle, space float32) painted {
+	const k = 2
+	depth := space * 0.35
+	box := look.Union(parts...)
+	m := depth*2 + 2 // clear room round the ink
+	W, H := int((box.Width+2*m)*k), int((box.Height+2*m)*k)
+	cover := CoverOf(W, H, func(img *rl.Image) {
+		for _, r := range parts {
+			// from the canvas to the picture's own pixels
+			at := rl.NewRectangle((r.X-box.X+m)*k,
+				(r.Y-box.Y+m)*k, r.Width*k, r.Height*k)
+			rl.ImageDrawRectangleRec(img, at, rl.White)
+		}
+	})
+	smooth := max(1, int(math.Round(float64(space*k)/12*0.6)))
+	// in the name's satin metal, as round bars (Sak 151)
+	px := homeMetal(cover, W, H, float64(depth*k), smooth)
+	// the picture begins m outside the ink's corner, and is drawn k
+	// times smaller than it is painted
+	return painted{px: px, w: W, h: H,
+		at: rl.NewRectangle(box.X-m, box.Y-m,
+			float32(W)/k, float32(H)/k)}
 }

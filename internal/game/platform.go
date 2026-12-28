@@ -125,6 +125,12 @@ type Platform struct {
 	// the log. Nil is none.
 	RestoreWish func() string
 
+	// TakeSaved is asked where the game rests, before each frame. It
+	// puts progress that has come from the player's account in place of
+	// what is saved, and tells whether it did: the game then reads all
+	// of it anew. Nil: nothing comes from anywhere.
+	TakeSaved func() bool
+
 	// AfterDraw is called when the game has drawn its frame, before the
 	// frame is shown (Draw, draw.go). It is for the tools: the layout
 	// tool draws its panel over the window, and cmd/preview takes its
