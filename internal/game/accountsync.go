@@ -88,7 +88,7 @@ func (g *Game) accountPressed() {
 	switch {
 	case s.account == "" || s.refused == s.account:
 		if platform.SignIn != nil {
-			platform.SignIn(g.Tongue.Name)
+			platform.SignIn(g.Tongue.Code())
 		}
 	case since >= leavingShows:
 		if platform.SignOut != nil {

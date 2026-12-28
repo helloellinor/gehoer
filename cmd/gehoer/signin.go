@@ -91,7 +91,7 @@ type signIn struct {
 	open func(address string) error
 	// listen makes ready for the browser to come back, and gives the
 	// port it is to come to; nil where it comes back by a link
-	listen func() (port int, err error)
+	listen func(language string) (port int, err error)
 
 	mu  sync.Mutex
 	now *serverAccount // who is signed in; nil: nobody
@@ -224,7 +224,7 @@ func (s *signIn) begin(language string) error {
 	port := 0
 	if s.listen != nil {
 		var err error
-		if port, err = s.listen(); err != nil {
+		if port, err = s.listen(language); err != nil {
 			return err
 		}
 	}

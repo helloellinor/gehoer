@@ -21,11 +21,11 @@ func TestAwaited(t *testing.T) {
 			}
 			return nil
 		}, forward: func() { forward <- true }}
-	old, err := a.listen()
+	old, err := a.listen("nn")
 	if err != nil {
 		t.Fatal(err)
 	}
-	port, err := a.listen()
+	port, err := a.listen("nn")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestAwaited(t *testing.T) {
 		}
 	}
 	s, to := ask(port, "", "/signed-in?state=right&code=c")
-	if s != 303 || to != a.done {
+	if s != 303 || to != a.done+"#lang=nn" {
 		t.Errorf("the right one: %d to %s", s, to)
 	}
 	<-forward

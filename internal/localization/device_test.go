@@ -24,3 +24,11 @@ func TestDeviceLanguage(t *testing.T) {
 		}
 	}
 }
+
+func TestLanguageCode(t *testing.T) {
+	for _, l := range Languages {
+		if DeviceLanguage([]string{l.Code()}) != l {
+			t.Errorf("%s has the code %s", l.Name, l.Code())
+		}
+	}
+}

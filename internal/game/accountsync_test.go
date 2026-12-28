@@ -332,7 +332,11 @@ func TestAccountRowPressed(t *testing.T) {
 	var now drill.Account
 	g := signedInGame(t, &now)
 	in, out := 0, 0
-	platform.SignIn = func(string) { in++ }
+	platform.SignIn = func(code string) {
+		if code == "nn" {
+			in++
+		}
+	}
 	platform.SignOut = func() { out++; now = nil }
 	g.startSync()
 	state := func() menus.AccountState {

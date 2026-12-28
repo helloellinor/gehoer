@@ -225,7 +225,7 @@ type awaited struct {
 	stop context.CancelFunc // ends the one before
 }
 
-func (a *awaited) listen() (port int, err error) {
+func (a *awaited) listen(language string) (port int, err error) {
 	l, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		return 0, errors.New("no port to wait on")
@@ -239,7 +239,7 @@ func (a *awaited) listen() (port int, err error) {
 	a.mu.Unlock()
 	server := &http.Server{ReadTimeout: 10 * time.Second,
 		IdleTimeout: time.Second, MaxHeaderBytes: 16 << 10,
-		Handler: a.handler(l.Addr().String(), stop)}
+		Handler: a.handler(l.Addr().String(), language, stop)}
 	go func() { _ = server.Serve(l) }() // till it is closed, below
 	go func() {
 		<-ctx.Done()
@@ -254,7 +254,7 @@ func (a *awaited) listen() (port int, err error) {
 
 // handler answers the browser. host is the address it must have asked: a
 // page elsewhere, with a name of its own that points here, has another.
-func (a *awaited) handler(host string, stop func()) http.Handler {
+func (a *awaited) handler(host, language string, stop func()) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter,
 		r *http.Request) {
 		if r.Method != http.MethodGet || r.Host != host ||
@@ -273,6 +273,7 @@ func (a *awaited) handler(host string, stop func()) http.Handler {
 		if err != nil {
 			next += "?no"
 		}
+		next += "#lang=" + url.QueryEscape(language)
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, next, http.StatusSeeOther)
