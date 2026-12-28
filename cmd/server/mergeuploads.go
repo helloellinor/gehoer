@@ -40,6 +40,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"gehoer/internal/drill"
 )
@@ -142,6 +143,9 @@ func (s *server) joinApart(accountID string, main sentCopy) (sentCopy,
 	folder := s.apartFolder(accountID)
 	entries, _ := os.ReadDir(folder) // keepApart tells of a fault
 	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), halfWritten) {
+			continue // no copy (tidy)
+		}
 		data, err := os.ReadFile(filepath.Join(folder, e.Name()))
 		if err != nil {
 			continue // the same
