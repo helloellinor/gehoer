@@ -69,6 +69,13 @@ const [wasm, data] = await Promise.all([
   fetched("index.data").then((res) => res.arrayBuffer()),
 ]);
 
+// the game reads what is saved from here on, and nobody else may put
+// anything there. Not here yet, account.js finds that out as it comes.
+// It asks no server, and is not waited for
+await globalThis.gehoerBegin?.();
+globalThis.gehoerSpelar = true;
+dispatchEvent(new Event("gehoer-spel"));
+
 // Ask the browser to keep the saved progress (localStorage) even when it
 // clears space; Safari otherwise drops it after a week without a visit.
 navigator.storage?.persist?.();

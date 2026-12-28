@@ -35,7 +35,8 @@ function send() {
   const body = JSON.stringify({ s: session, b: build, k: kind, ev });
   const blob = new Blob([body], { type: "text/plain" });
   if (!navigator.sendBeacon?.(URL, blob)) {
-    fetch(URL, { method: "POST", body, keepalive: true }).catch(() => {});
+    fetch(URL, { method: "POST", body, keepalive: true,
+      signal: AbortSignal.timeout?.(20000) }).catch(() => {});
   }
 }
 
