@@ -134,14 +134,17 @@ func InShape(key SugarKey, x, y, s, f float64) bool {
 		// a note: a tilted head, its stem up the right, and its flags
 		// one under the other down the stem
 		hx, hy := cx-r*0.28, cy+r*0.58
-		a := -0.35
+		a := noteTilt
 		dx, dy := x-hx, y-hy
 		u := (dx*math.Cos(a) + dy*math.Sin(a)) / (r * 0.42)
 		v := (-dx*math.Sin(a) + dy*math.Cos(a)) / (r * 0.3)
 		if u*u+v*v <= 1 {
 			return true
 		}
-		if x >= cx+r*0.02 && x <= cx+r*0.17 && y >= cy-r*0.98 && y <= cy+r*0.5 {
+		// the stem stands flush with the head's right side
+		right := cx + r*noteRight
+		if x >= right-r*0.15 && x <= right &&
+			y >= cy-r*0.98 && y <= cy+r*0.5 {
 			return true
 		}
 		if key.Flags == 1 {
@@ -173,6 +176,14 @@ func InShape(key SugarKey, x, y, s, f float64) bool {
 	}
 	return math.Hypot(x-cx, y-cy) <= r
 }
+
+// noteTilt is how a note's head leans, in radians. noteRight is how far
+// right of the middle the head ends when it leans so, in parts of the
+// note's radius: -0.28 + √((0.42 cos)² + (0.3 sin)²).
+const (
+	noteTilt  = -0.35
+	noteRight = 0.1277
+)
 
 // flamePoints are the outline of a flame, in units of its radius, y down:
 // a round foot, the main tongue leaning up to the right, a smaller tongue
@@ -216,12 +227,13 @@ func inFlame(x, y, cx, cy, r float64, core bool) bool {
 }
 
 // inFlag reports whether (x, y) is in the top flag of a note of radius r
-// at (cx, cy): it leaves the top of the stem and curls down to the right.
+// at (cx, cy): it leaves the outer corner of the stem's top and curls down
+// to the right.
 func inFlag(x, y, cx, cy, r float64) bool {
 	return inPoly(x, y, [][2]float64{
-		{cx + r*0.1, cy - r*0.98}, {cx + r*0.5, cy - r*0.6},
-		{cx + r*0.66, cy - r*0.2}, {cx + r*0.55, cy + r*0.1},
-		{cx + r*0.5, cy - r*0.22}, {cx + r*0.15, cy - r*0.5},
+		{cx + r*noteRight, cy - r*0.98}, {cx + r*0.46, cy - r*0.6},
+		{cx + r*0.62, cy - r*0.2}, {cx + r*0.51, cy + r*0.1},
+		{cx + r*0.46, cy - r*0.22}, {cx + r*0.11, cy - r*0.5},
 	})
 }
 
@@ -230,9 +242,9 @@ func inFlag(x, y, cx, cy, r float64) bool {
 func inThinFlag(x, y, cx, cy, r float64) bool {
 	t := cy - r*0.98 // the top of the stem
 	return inPoly(x, y, [][2]float64{
-		{cx + r*0.1, t}, {cx + r*0.42, t + r*0.2},
-		{cx + r*0.56, t + r*0.42}, {cx + r*0.5, t + r*0.62},
-		{cx + r*0.45, t + r*0.42}, {cx + r*0.15, t + r*0.15},
+		{cx + r*noteRight, t}, {cx + r*0.38, t + r*0.2},
+		{cx + r*0.52, t + r*0.42}, {cx + r*0.46, t + r*0.62},
+		{cx + r*0.41, t + r*0.42}, {cx + r*0.11, t + r*0.15},
 	})
 }
 
