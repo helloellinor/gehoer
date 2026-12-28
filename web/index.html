@@ -528,26 +528,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     </div>
   </div></main>
 <script>
-  // The language: the one chosen in the game, else the browser's. A phone
-  // set to bokmål (nb, or plain no) gets bokmål, one set to nynorsk (nn)
-  // or to anything else nynorsk, as the game is written. The way in is then
-  // written in it; the game reads the same (cmd/gehoer/main_web.go).
-  // English (en) gets English and French (fr) French, the first of them
-  // that comes in the list.
-  globalThis.gehoerSpraak = () => {
-    try {
-      const chosen = JSON.parse(localStorage["/gehoer-lagra/gehoer/framgang.json"] || "{}").lang;
-      if (chosen) return chosen;
-    } catch {}
-    for (const l of navigator.languages || [navigator.language || ""]) {
-      const s = l.toLowerCase();
-      if (s.startsWith("nn")) return "nynorsk";
-      if (s.startsWith("nb") || s === "no" || s.startsWith("no-")) return "bokmål";
-      if (s === "en" || s.startsWith("en-")) return "english";
-      if (s === "fr" || s.startsWith("fr-")) return "français";
-    }
-    return "nynorsk";
-  };
+  __LANGUAGE__
   // gehoerVoiceOf tells whether a recording is said in a language, as
   // serves does in the game (internal/voice/voicefiles.go): bokmål has some
   // of its own and nynorsk's for the rest, any other only its own.

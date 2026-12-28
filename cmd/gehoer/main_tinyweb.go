@@ -10,7 +10,7 @@ package main
 
 /*
 int gehoer_dark(void);
-int gehoer_lang(void);
+void gehoer_start_language(char *buf, int n);
 int gehoer_take_backs(void);
 void gehoer_want_back(int want);
 int gehoer_utc_offset(double ms);
@@ -20,10 +20,13 @@ import "C"
 
 import (
 	"strconv"
+	"strings"
 	"time"
+	"unsafe"
 
 	"gehoer/internal/files"
 	"gehoer/internal/game"
+	"gehoer/internal/localization"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -33,9 +36,7 @@ import (
 // it is read from the program's own memory, at no cost to a frame.
 func prepare() (p game.Platform) {
 	p.DarkMode = func() bool { return C.gehoer_dark() != 0 }
-	p.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
-	p.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
-	p.SystemFrench = func() bool { return C.gehoer_lang() == 3 }
+	p.StartLanguage = startLanguage
 	p.UTCOffset = func(t time.Time) int {
 		return int(C.gehoer_utc_offset(C.double(t.UnixMilli())))
 	}
@@ -68,6 +69,16 @@ func prepare() (p game.Platform) {
 	}
 	fingers(&p) // cmd/gehoer/main_tinyweb_touch.go; nothing with a mouse
 	return p
+}
+
+// startLanguage is the page's: this browser remembers it, for the page, the
+// voice and the game alike (web/language.js).
+func startLanguage() *localization.Language {
+	var buf [32]byte
+	C.gehoer_start_language((*C.char)(unsafe.Pointer(&buf[0])),
+		C.int(len(buf)))
+	name, _, _ := strings.Cut(string(buf[:]), "\x00")
+	return localization.LanguageNamed(name)
 }
 
 // The functions below marked //export are the ones the page calls, from

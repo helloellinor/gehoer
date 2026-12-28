@@ -3,6 +3,8 @@
 package game
 
 import (
+	"fmt"
+	"strings"
 	"time"
 
 	"gehoer/internal/bake"
@@ -170,14 +172,55 @@ func New(p Platform) *Game {
 	return g
 }
 
-// tongueAtStart is the language the game starts in: the one chosen in it,
-// or the system's until one is.
-func tongueAtStart(chosen string, p Platform) *localization.Language {
-	if chosen != "" {
-		return localization.LanguageNamed(chosen)
+// tongueAtStart is the language the game starts in, for its texts and its
+// voice alike: the one chosen in it; until one is, the first of the
+// device's that it has; else English.
+//
+// Before 2026-12-28 many devices gave nynorsk whatever they were set to.
+// Who played then and never chose a language keeps the one they had: a
+// save from that time has no LangAtStart, and gets it here. Who only
+// opened the game, and left, gets the device's. A browser keeps this by
+// itself (Platform.StartLanguage), and a save there has no LangAtStart: one
+// from elsewhere is not heeded, and goes.
+func tongueAtStart(save *drill.Progress, p Platform) *localization.Language {
+	if p.StartLanguage != nil {
+		save.LangAtStart = ""
 	}
-	return localization.SystemLanguage(p.SystemBokmal, p.SystemEnglish,
-		p.SystemFrench)
+	if save.Lang != "" {
+		return localization.LanguageNamed(save.Lang)
+	}
+	if p.StartLanguage != nil {
+		return p.StartLanguage()
+	}
+	var tags []string
+	if p.Languages != nil {
+		tags = p.Languages()
+	}
+	now := localization.DeviceLanguage(tags)
+	if now == nil {
+		now = localization.English
+	}
+	if save.LangAtStart == "" {
+		var former *localization.Language
+		if p.FormerLanguage != nil {
+			former = p.FormerLanguage(tags)
+		}
+		if former == nil {
+			former = localization.Nynorsk
+		}
+		save.LangAtStart = drill.LangOfDevice
+		if former != now && !save.Untouched() {
+			save.LangAtStart = former.Name // saved with the rest
+		}
+	}
+	if save.LangAtStart != drill.LangOfDevice {
+		now = localization.LanguageNamed(save.LangAtStart)
+	}
+	// for whoever asks why it came in that language (Sak 403)
+	rl.TraceLog(rl.LogInfo, "%s", fmt.Sprintf(
+		"GEHOER: starts in %s; the device has %s; kept: %s", now.Name,
+		strings.Join(tags, " "), save.LangAtStart))
+	return now
 }
 
 // load reads what the game knows from files: the player's progress and
@@ -189,7 +232,7 @@ func tongueAtStart(chosen string, p Platform) *localization.Language {
 func (g *Game) load() {
 	copySaved()
 	g.Progress = drill.LoadProgress()
-	g.Tongue = tongueAtStart(g.Progress.Lang, platform)
+	g.Tongue = tongueAtStart(g.Progress, platform)
 	g.Renderer = notation.NewRaylibRenderer()
 	g.Buffer = notation.NewCommandBuffer()
 	if platform.Intro {

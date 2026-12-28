@@ -117,6 +117,8 @@ func run(args []string) error {
 		p.DarkMode = func() bool { return true }
 	}
 	p.AfterDraw = c.afterDraw
+	// a shot in no language of its own is in the one the game is written in
+	p.Languages = func() []string { return []string{"nn"} }
 	g := game.New(p)
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 

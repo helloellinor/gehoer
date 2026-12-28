@@ -123,6 +123,8 @@ func (t *tool) openWindow(hidden bool) {
 func (t *tool) platform() game.Platform {
 	var p game.Platform
 	p.WindowSize = phoneSize
+	// till LAYOUT_LANGUAGE or the settings choose another
+	p.Languages = func() []string { return []string{"nn"} }
 	// the window is measured in pixels here
 	p.DrawScale = func() float32 { return 1 }
 	p.PointScale = pointScale

@@ -438,24 +438,10 @@ __STIL__
       "Remove %s from the class?",
       "Retirer %s de la classe ?"],
   ];
-  // the column to read: the language chosen in the game on this device,
-  // else the browser's first of nynorsk, bokmål, English and French
-  const column = (() => {
-    const names = { nynorsk: 1, "bokmål": 2, english: 3 };
-    try {
-      const saved = localStorage["/gehoer-lagra/gehoer/framgang.json"];
-      const chosen = JSON.parse(saved || "{}").lang;
-      if (chosen in names) return names[chosen];
-    } catch {}
-    for (const l of navigator.languages || [navigator.language || ""]) {
-      const s = l.toLowerCase();
-      if (s.startsWith("nn")) return 1;
-      if (s.startsWith("nb") || s === "no" || s.startsWith("no-")) return 2;
-      if (s === "en" || s.startsWith("en-")) return 3;
-      if (s === "fr" || s.startsWith("fr-")) return 4;
-    }
-    return 1;
-  })();
+  __LANGUAGE__
+  // the column to read
+  const column = 1 + Math.max(0, ["nynorsk", "bokmål", "english",
+    "français"].indexOf(gehoerSpraak()));
   const locale = ["nn-NO", "nb-NO", "en-GB", "fr-FR"][column - 1];
   const shown = new Map(texts.map((row) => [row[0], row[column]]));
   // t gives a text in the page's language; a, b … fill its %d and %s
