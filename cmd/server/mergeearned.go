@@ -94,6 +94,7 @@ func openingName(d device) string {
 // same name (web/account.js).
 func pastName(files map[string]string) string {
 	for _, key := range []string{answersKey, bonusKey} {
+		//nolint:errcheck // a piece that can't be read is a line too
 		for line := range saved.LogLines(files[key]) {
 			return drill.PastName(line)
 		}
