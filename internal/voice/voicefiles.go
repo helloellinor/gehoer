@@ -7,6 +7,8 @@ import (
 
 	"gehoer/internal/localization"
 	"gehoer/internal/sound"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The voice's recordings: where each line's file lies, in each
@@ -104,6 +106,7 @@ func (v *Voice) Sound(l *localization.Language, key string,
 			v.sounds = map[string]*sound.Clip{}
 		}
 		s = sound.LoadClip(p)
+		rl.TraceLog(rl.LogInfo, "%s", fmt.Sprintf("GEHOER: voice %s", p))
 		v.sounds[p] = s
 	}
 	return s

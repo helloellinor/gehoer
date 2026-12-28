@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gehoer/internal/game"
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
 )
 
@@ -16,7 +17,8 @@ func prepare() (width, height int32, p game.Platform) {
 	useBundleResources()
 	p.DarkMode = followSystemTheme()
 	p.UTCOffset = utcOffset
-	p.SystemFrench = systemFrench
+	p.Languages = macLanguages
+	p.FormerLanguage = formerLanguage
 	watchForUpdates(&p)
 	p.Basso = func() { // the Mac's «no», for a key nothing takes
 		const basso = "/System/Library/Sounds/Basso.aiff"
@@ -26,29 +28,32 @@ func prepare() (width, height int32, p game.Platform) {
 	return int32(look.ScreenWidth), int32(look.ScreenHeight), p
 }
 
-// systemFrench reports whether the Mac is set to French before any other
-// of the game's languages. For the others it is never asked: there the
-// game starts in nynorsk, as it always has on the Mac.
-func systemFrench() bool {
+// macLanguages are the Mac's, in the person's own order.
+func macLanguages() []string {
 	out, err := exec.Command("defaults", "read", "-g",
 		"AppleLanguages").Output()
-	return err == nil && frenchFirst(string(out))
+	if err != nil {
+		return nil
+	}
+	return appleLanguages(string(out))
 }
 
-// frenchFirst reports whether French is the first of the game's languages
-// in the Mac's list, which reads «( "fr-FR", "en-GB" )», a line for each.
-func frenchFirst(list string) bool {
-	for _, l := range strings.FieldsFunc(list, func(r rune) bool {
+// appleLanguages reads the Mac's list, «( "fr-FR", "en-GB" )», with a
+// line for each.
+func appleLanguages(list string) []string {
+	return strings.FieldsFunc(list, func(r rune) bool {
 		return strings.ContainsRune("()\", \n", r)
-	}) {
-		switch l, _, _ = strings.Cut(l, "-"); l {
-		case "fr":
-			return true
-		case "nn", "nb", "no", "en":
-			return false
-		}
+	})
+}
+
+// formerLanguage: until 2026-12-28 the Mac was asked for French only, and
+// the game began in nynorsk with any other.
+func formerLanguage(tags []string) *localization.Language {
+	l := localization.DeviceLanguage(tags)
+	if l != localization.French {
+		return localization.Nynorsk
 	}
-	return false
+	return l
 }
 
 // followSystemTheme lets the game follow the Mac's light or dark look. The

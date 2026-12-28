@@ -53,23 +53,6 @@ func LanguageNamed(name string) *Language {
 	return Nynorsk
 }
 
-// SystemLanguage is the language the game starts in until one is chosen
-// in it: bokmål, English or French when the phone, computer or browser is
-// set to that, else nynorsk. The questions are the platform's
-// (SystemBokmal and the rest of game.Platform); one it cannot answer is
-// nil, and counts as no.
-func SystemLanguage(bokmal, english, french func() bool) *Language {
-	switch {
-	case bokmal != nil && bokmal():
-		return Bokmal
-	case english != nil && english():
-		return English
-	case french != nil && french():
-		return French
-	}
-	return Nynorsk
-}
-
 // toBokmal maps nynorsk words and phrases to bokmål. Keys are lower case;
 // a capital first letter in the text is kept. Longer keys win, and a key
 // only matches whole words.
