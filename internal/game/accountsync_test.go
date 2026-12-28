@@ -92,9 +92,15 @@ func (a *testAccount) wantAsked(t *testing.T, g *Game, n int) {
 	}
 }
 
-func documentWith(progress string) drill.Reply {
-	return drill.Reply{Newer: []byte(`{"versjon":1,"filer":{` +
-		`"/gehoer-lagra/gehoer/framgang.json":"` + progress + `"}}`)}
+// documentWith is an account's, with so many points: the 10 from before,
+// those won here, and the rest from a phone.
+func documentWith(xp, here int) drill.Reply {
+	parts := fmt.Sprintf(`{\"parts\":{\"before\":{\"xp\":10},`+
+		`\"test\":{\"xp\":%d},\"phone\":{\"xp\":%d}}}`,
+		here, xp-10-here)
+	return drill.Reply{Newer: fmt.Appendf(nil, `{"versjon":1,"filer":{`+
+		`"/gehoer-lagra/gehoer/framgang.json":"{\"xp\":%d}",`+
+		`"/gehoer-lagra/gehoer/earned.json":"%s"}}`, xp, parts)}
 }
 
 // The answer comes in the middle of a round, and waits until it is over.
@@ -107,7 +113,7 @@ func TestTakenInBetweenRounds(t *testing.T) {
 	<-a.asked
 
 	g.Screen = commons.ScreenExercise
-	a.reply <- documentWith(`{\"xp\":50}`)
+	a.reply <- documentWith(50, 0)
 	g.syncUntil(t, "the answer", func() bool {
 		return g.syncing.fresh != nil
 	})
@@ -126,7 +132,7 @@ func TestTakenInBetweenRounds(t *testing.T) {
 			g.Progress.XP)
 	}
 	version := g.Progress.Version()
-	a.reply <- documentWith(`{\"xp\":55}`)
+	a.reply <- documentWith(55, 5)
 	g.syncUntil(t, "55 points", func() bool {
 		return g.Progress.XP == 55
 	})
@@ -137,17 +143,29 @@ func TestTakenInBetweenRounds(t *testing.T) {
 	a.wantAsked(t, g, 0) // and no more until the next round
 }
 
-// Without net the game goes on, and asks again after the next round, not
-// before.
+// stopClock is a clock for the account that goes only when it is told to.
+func stopClock(t *testing.T) (pass func(time.Duration)) {
+	t.Helper()
+	at := time.Date(2026, 12, 28, 12, 0, 0, 0, time.UTC)
+	syncNow = func() time.Time { return at }
+	t.Cleanup(func() { syncNow = time.Now })
+	return func(d time.Duration) { at = at.Add(d) }
+}
+
+// Without net the game goes on, and rounds are played and kept. It asks
+// again by itself, after longer and longer, and not after each round.
 func TestNoNetIsQuiet(t *testing.T) {
+	pass := stopClock(t)
 	a := newTestAccount("anna")
 	var now drill.Account = a
 	g := signedInGame(t, &now)
-	for round := range 3 {
+	for round := range 12 {
 		a.wantAsked(t, g, 1)
 		<-a.asked
 		a.fails <- errors.New("no net")
-		a.wantAsked(t, g, 0)
+		g.syncUntil(t, "no answer", func() bool {
+			return g.syncing.under == nil
+		})
 		if g.Progress.XP != 10+round {
 			t.Fatalf("%d points", g.Progress.XP)
 		}
@@ -156,6 +174,48 @@ func TestNoNetIsQuiet(t *testing.T) {
 		g.Progress.XP++
 		g.Progress.Save()
 		g.Screen = commons.ScreenHome
+		gap := min(latest, soonest<<round)
+		pass(gap/2 - time.Second)
+		a.wantAsked(t, g, 0)
+		pass(gap + time.Second)
+	}
+}
+
+// What the server asks for is kept to, also by one who leaves; and two
+// devices are not back at the same moment.
+func TestBusyServerIsLeftAlone(t *testing.T) {
+	pass := stopClock(t)
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	a.wantAsked(t, g, 1)
+	<-a.asked
+	a.fails <- &drill.BusyError{For: 5 * time.Minute}
+	g.syncUntil(t, "no answer", func() bool {
+		return g.syncing.under == nil
+	})
+	turn := func(want int) {
+		t.Helper()
+		away := !windowAway()
+		windowAway = func() bool { return away }
+		a.wantAsked(t, g, want)
+	}
+	turn(0)
+	pass(5*time.Minute - time.Second)
+	turn(0)
+	g.syncLeaving()
+	a.wantAsked(t, g, 0)
+	pass(time.Second)
+	turn(1)
+
+	times := map[time.Time]bool{}
+	for range 20 {
+		var l retry
+		l.failed(nil)
+		times[l.notBefore] = true
+	}
+	if len(times) < 15 {
+		t.Errorf("%d devices of 20 come back apart", len(times))
 	}
 }
 
@@ -199,7 +259,7 @@ func TestSentOnLeaving(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("nothing is sent on leaving")
 	}
-	a.reply <- documentWith(`{\"xp\":50}`)
+	a.reply <- documentWith(50, 2)
 
 	g.Screen = commons.ScreenHome
 	g.syncUntil(t, "50 points", func() bool {
@@ -289,7 +349,7 @@ func TestAnotherSignsIn(t *testing.T) {
 	a.wantAsked(t, g, 1)
 	now = b
 	b.wantAsked(t, g, 0) // the first is still under way
-	a.reply <- documentWith(`{\"xp\":99}`)
+	a.reply <- documentWith(99, 0)
 	g.syncUntil(t, "bo", func() bool { return len(b.asked) == 1 })
 	if g.Progress.XP != 0 {
 		t.Errorf("bo has %d points", g.Progress.XP)
@@ -300,6 +360,49 @@ func TestAnotherSignsIn(t *testing.T) {
 	if g.Progress.XP != 10 {
 		t.Errorf("anna has %d points", g.Progress.XP)
 	}
+}
+
+// Files from another device's backup: what was there as the game started
+// is the other's, and what is won after is this device's own, also before
+// it has its name. Until then the account is not asked.
+func TestBegunFromABackup(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	dir, err := drill.SavedSync()
+	if err != nil {
+		t.Fatal(err)
+	}
+	config, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parts := filepath.Join(config, "gehoer", drill.EarnedFile)
+	err = os.WriteFile(parts, []byte(
+		`{"here":"old","parts":{"old":{"xp":7}}}`), 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	slow := make(chan struct{})
+	platform.Device = func() (string, error) {
+		<-slow
+		return a.Device(), nil
+	}
+	g.begin()
+	g.Progress.XP = 15 // from 10
+	g.Progress.Save()
+	a.wantAsked(t, g, 0)
+	close(slow)
+	a.wantAsked(t, g, 1)
+	if sent := string(<-a.asked); !strings.Contains(sent, `{\"here\":`+
+		`\"test\",\"parts\":{\"old\":{\"xp\":10,\"stars\":0},`+
+		`\"test\":{\"xp\":5,\"stars\":0}}}`) {
+		t.Errorf("sent %s", sent)
+	}
+	a.reply <- drill.Reply{}
+	g.syncUntil(t, "the answer", func() bool {
+		return !dir.Synced("anna").IsZero()
+	})
 }
 
 // Without the hook nothing is written that was not before.

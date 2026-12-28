@@ -14,6 +14,7 @@ package main
 //	409  the logs here begin otherwise by now: ask for the marks again
 //	413  too much, alone or together with what is kept. In the last
 //	     case it is laid beside that
+//	503  too much at once: again when Retry-After says (load.go)
 //
 // What is sent is made whole, and then goes the way of every upload
 // (keepProgress). So the same sent twice, or sent again because the
@@ -35,7 +36,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
-	"errors"
 	"io"
 	"log"
 	"maps"
@@ -48,11 +48,12 @@ import (
 )
 
 // maxPlain is some 160 000 answers. To merge that many takes a few
-// hundred MB, so no more than atOnce are made whole at the same time.
-const (
-	maxPlain = drill.MostPlain
-	atOnce   = 2
-)
+// hundred MB, so each is made whole in turn (load.go).
+const maxPlain = drill.MostPlain
+
+// marksPerMin is how often one address may ask for marks. An app asks once
+// for each time it sends, and a class has one address.
+const marksPerMin = 2 * perMin
 
 // nearlyFull is when an account's progress is told of in the log, for
 // each MB from there: past maxSize it needs -pack, which can't be undone.
@@ -79,15 +80,29 @@ func (s *server) progressMarks(w http.ResponseWriter, r *http.Request) {
 	if accountID == "" {
 		return
 	}
-	s.making <- struct{}{}
-	defer func() { <-s.making }()
-	own, err := s.keptFiles(accountID)
-	if err != nil {
-		log.Printf("could not read progress: %v", cause(err))
-		http.Error(w, "could not read", http.StatusInternalServerError)
+	if !s.within("marks "+address(r), marksPerMin) {
+		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
-	writeJSON(w, drill.MarksOf(own))
+	marks, err := s.marksOf(accountID)
+	if err != nil {
+		refuse(w, err)
+		return
+	}
+	writeJSON(w, marks)
+}
+
+func (s *server) marksOf(accountID string) (drill.Marks, error) {
+	done, err := s.turn(accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	own, err := s.keptFiles(accountID)
+	if err != nil {
+		return nil, fault{err}
+	}
+	return drill.MarksOf(own), nil
 }
 
 // keptFiles are the files in the account's document; none when there is
@@ -113,44 +128,56 @@ func (s *server) putAdded(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
-	packed, err := io.ReadAll(io.LimitReader(r.Body, maxSize+1))
+	packed, done, err := s.readUpload(r, maxSize)
+	defer done()
 	if err != nil {
-		http.Error(w, "invalid", http.StatusBadRequest)
+		refuse(w, err)
 		return
 	}
-	// only now, so that one on a slow net holds nobody up
-	s.making <- struct{}{}
-	defer func() { <-s.making }()
+	reply, err := s.takeAdded(r, accountID, packed)
+	switch {
+	case err != nil:
+		refuse(w, err)
+	case reply == nil:
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		writeGzipped(w, r, reply)
+	}
+}
+
+// takeAdded keeps what was sent, and gives what is to be answered, nil
+// when there is nothing. As in takeUpload, the next in turn need not wait
+// until that is sent.
+func (s *server) takeAdded(r *http.Request, accountID string,
+	packed []byte) (*addedReply, error) {
+	done, err := s.turn(accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
 	added, err := readAdded(packed)
 	if err != nil {
-		refuse(w, err)
-		return
+		return nil, err
 	}
-
-	lock := s.saving.of(accountID)
-	lock.Lock()
-	defer lock.Unlock()
 	body, err := s.madeWhole(accountID, added)
 	if err != nil {
-		refuse(w, err)
-		return
+		return nil, err
 	}
-	k, order, ok := s.keepSent(w, r, accountID, body)
-	if !ok {
-		return
+	k, order, err := s.keepSent(accountID, upload{body: body,
+		sentBy: s.partName(r), noSettings: true})
+	if err != nil {
+		return nil, err
 	}
 	if !k.stands && !k.newer {
 		// it lies beside what is kept (guard.go), so nothing is lost,
 		// but the account does not have it, and the app is to show
 		// that. Most often the two together are too large
-		refuse(w, errTooLarge)
-		return
+		return nil, errTooLarge
 	}
 	if !k.newer && order == "" {
-		w.WriteHeader(http.StatusNoContent)
-		return
+		return nil, nil
 	}
-	reply := addedReply{Newer: k.newer, Repair: order}
+	reply := &addedReply{Newer: k.newer, Repair: order}
 	if k.newer {
 		// it is kept by now. Without the document here, the device
 		// asks «framgang» for it
@@ -161,7 +188,7 @@ func (s *server) putAdded(w http.ResponseWriter, r *http.Request) {
 			reply.Shortened = &short
 		}
 	}
-	writeGzipped(w, r, reply)
+	return reply, nil
 }
 
 type addedReply struct {
@@ -204,7 +231,7 @@ func (s *server) madeWhole(accountID string,
 	added drill.Shortened) ([]byte, error) {
 	own, err := s.keptFiles(accountID)
 	if err != nil {
-		return nil, notRead{err}
+		return nil, fault{err}
 	}
 	whole, err := added.Whole(own)
 	if err != nil {
@@ -256,26 +283,6 @@ func packLogs(raw []byte) ([]byte, error) {
 		})
 	}
 	return d.write()
-}
-
-// notRead is a fault in reading what is kept, and not in what was sent.
-type notRead struct{ error }
-
-func (n notRead) Unwrap() error { return n.error }
-
-// refuse tells the device why what it sent is not kept.
-func refuse(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, drill.ErrOtherBeginning):
-		http.Error(w, "other beginning", http.StatusConflict)
-	case errors.Is(err, errTooLarge):
-		http.Error(w, "too large", http.StatusRequestEntityTooLarge)
-	case errors.As(err, new(notRead)):
-		log.Printf("could not read progress: %v", cause(err))
-		http.Error(w, "could not read", http.StatusInternalServerError)
-	default:
-		http.Error(w, "invalid", http.StatusBadRequest)
-	}
 }
 
 // writeGzipped is writeJSON, gzipped for whoever takes that.

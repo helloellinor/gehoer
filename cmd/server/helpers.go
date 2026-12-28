@@ -13,28 +13,38 @@ import (
 	"time"
 )
 
-// allow counts a write from the address and tells whether it is within
-// the limit.
-func (s *server) allow(r *http.Request) bool {
+// address is where the request came from.
+func address(r *http.Request) string {
 	addr := r.Header.Get("X-Forwarded-For")
 	if addr == "" {
 		addr, _, _ = net.SplitHostPort(r.RemoteAddr)
 	}
-	addr = strings.TrimSpace(strings.Split(addr, ",")[0])
+	return strings.TrimSpace(strings.Split(addr, ",")[0])
+}
+
+// allow counts a write from the address and tells whether it is within
+// the limit.
+func (s *server) allow(r *http.Request) bool {
+	return s.within(address(r), perMin)
+}
+
+// within counts one more by who, and tells whether there are at most
+// limit of them in the last minute.
+func (s *server) within(who string, limit int) bool {
 	now := time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	recent := s.hits[addr][:0]
-	for _, t := range s.hits[addr] {
+	recent := s.hits[who][:0]
+	for _, t := range s.hits[who] {
 		if now.Sub(t) < time.Minute {
 			recent = append(recent, t)
 		}
 	}
-	if len(recent) >= perMin {
-		s.hits[addr] = recent
+	if len(recent) >= limit {
+		s.hits[who] = recent
 		return false
 	}
-	s.hits[addr] = append(recent, now)
+	s.hits[who] = append(recent, now)
 	return true
 }
 

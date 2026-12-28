@@ -163,7 +163,7 @@ func mergeProgress(stored, sent device, all device,
 	}
 	mergeRecords(out, aware)
 	least := mergeCounts(out, aware, files, all)
-	earned := mergeEarned(aware, len(aware) < len(files), all, least)
+	earned := mergeEarned(aware, least)
 	sum := earned.Sum()
 	out["xp"], out["stars"] = sum.XP, sum.Stars
 
@@ -306,7 +306,7 @@ func count(lines []logLine, which func(logLine) bool) int {
 // undone: only the newest day is counted. On that day the surplus is
 // the head start, and the exercises that count but are not logged.
 func mergeCounts(out map[string]any, aware []device,
-	files []*progressFile, all device) (least drill.EarnedPart) {
+	files []*progressFile, all device) drill.EarnedPart {
 	goalDay := ""
 	for _, f := range files {
 		goalDay = max(goalDay, f.progress.GoalDay)
@@ -317,13 +317,10 @@ func mergeCounts(out map[string]any, aware []device,
 		return l.right && l.day == goalDay
 	}
 	var stars, xp, goal []int
-	most, whole := 0, false
 	for _, d := range aware {
 		p := &d.file.progress
 		stars = append(stars, p.Stars-count(d.bonus, star))
 		xp = append(xp, p.XP-pointsPerRight*count(d.answers, paid))
-		most = max(most, p.XP)
-		whole = whole || len(d.answers) == len(all.answers)
 		if p.GoalDay == goalDay {
 			goal = append(goal, p.GoalDone-count(d.answers, today))
 		}
@@ -334,14 +331,9 @@ func mergeCounts(out map[string]any, aware []device,
 	}
 	out["goalDay"] = goalDay
 	out["goalDone"] = counted(count(all.answers, today), goal)
-	least = drill.EarnedPart{
+	return drill.EarnedPart{
 		XP:    counted(pointsPerRight*count(all.answers, paid), xp),
 		Stars: counted(count(all.bonus, star), stars)}
-	if whole {
-		// one has every answer, and so all the points
-		least.XP = most
-	}
-	return least
 }
 
 // mergeTests is every Vekeprøve, once, the oldest first. Two taken on

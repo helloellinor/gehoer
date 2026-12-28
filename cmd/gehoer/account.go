@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"gehoer/internal/drill"
@@ -52,6 +53,19 @@ func (a serverAccount) Exchange(document []byte) (drill.Reply, error) {
 	}, document)
 }
 
+// retryAfter is how long the server asks for: it says seconds, or a date.
+// No server has the player's progress wait for more than a day.
+func retryAfter(res *http.Response) time.Duration {
+	text := res.Header.Get("Retry-After")
+	var wait time.Duration
+	if n, err := strconv.Atoi(text); err == nil {
+		wait = time.Duration(min(n, 1e6)) * time.Second
+	} else if at, err := http.ParseTime(text); err == nil {
+		wait = time.Until(at)
+	}
+	return min(max(wait, 0), 24*time.Hour)
+}
+
 // ask is a drill.Ask. An error never has the address or the key in it: it
 // goes to the log. An answer that is gzipped is unpacked by net/http.
 func (a serverAccount) ask(token, method, path string, body []byte) (
@@ -71,6 +85,10 @@ func (a serverAccount) ask(token, method, path string, body []byte) (
 		return 0, nil, errors.New("no answer from the server")
 	}
 	defer res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusTooManyRequests, http.StatusServiceUnavailable:
+		return 0, nil, &drill.BusyError{For: retryAfter(res)}
+	}
 	answer, err = io.ReadAll(io.LimitReader(res.Body, mostAnswer))
 	if err != nil {
 		return 0, nil, errors.New("the server's answer was cut off")

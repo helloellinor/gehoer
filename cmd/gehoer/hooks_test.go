@@ -31,6 +31,7 @@ var (
 		"PointScale": "for the layout tool",
 		"AfterDraw":  "for the tools",
 		"Account":    "how to sign in is not decided (account.go)",
+		"Device":     "as Account",
 	}
 	// mouse: where there are no fingers and no phone
 	mouse = everywhere.and(reasons{
@@ -57,6 +58,7 @@ var (
 	apps = reasons{"TakeSaved": "nobody else has the save"}
 	page = reasons{
 		"Account":        "the page itself does it (web/account.js)",
+		"Device":         "the page itself does it (web/account.js)",
 		"OnLeave":        "the page itself does it (web/account.js)",
 		"Intro":          "the page has a loading picture of its own",
 		"WindowSize":     "raylib knows it",
