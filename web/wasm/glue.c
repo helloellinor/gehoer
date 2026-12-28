@@ -200,6 +200,13 @@ EM_JS(int, gehoer_utc_offset, (double ms), {
 	return -60 * new Date(ms).getTimezoneOffset();
 });
 
+// the language the page starts in until one is chosen (web/language.js),
+// into buf, n long; a page without that rule is a test's, in English
+EM_JS(void, gehoer_start_language, (char *buf, int n), {
+	const name = globalThis.gehoerStartLanguage;
+	stringToUTF8(name ? name() : "english", buf, n);
+});
+
 // localStorage, a string per key
 EM_JS(int, gehoer_storage_has, (const char *key), {
 	return localStorage.getItem(UTF8ToString(key)) === null ? 0 : 1;
@@ -218,10 +225,11 @@ EM_JS(void, gehoer_storage_get, (const char *key, char *buf, int n), {
 EM_JS(int, gehoer_storage_set, (const char *key, const char *v, int n), {
 	try {
 		localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
-		return 1;
 	} catch (e) {
 		return 0;
 	}
+	if (Module.saved) Module.saved(UTF8ToString(key)); // platform.js
+	return 1;
 });
 
 EM_JS(void, gehoer_storage_remove, (const char *key), {
@@ -297,7 +305,7 @@ void gehoer_slide_now(float x, float y); // cmd/gehoer/main_tinyweb.go
 
 #define MAX_TAPS 32
 static struct {
-	int dark, apple, lang, back, down, n;
+	int dark, apple, back, down, n;
 	float measures[7]; // insets top, right, bottom, left; screen w, h; ratio
 	float taps[2 * MAX_TAPS], fx, fy;
 	// when each finger came down, and each key and the mouse button (0),
@@ -307,13 +315,11 @@ static struct {
 static int running; // the game is up: a tap may sound at once
 
 EMSCRIPTEN_KEEPALIVE void gehoer_state(int dark, float top, float right,
-	float bottom, float left, float sw, float sh, float ratio, int apple,
-	int lang) {
+	float bottom, float left, float sw, float sh, float ratio, int apple) {
 	float m[7] = {top, right, bottom, left, sw, sh, ratio};
 	for (int i = 0; i < 7; i++) page_state.measures[i] = m[i];
 	page_state.dark = dark;
 	page_state.apple = apple;
-	page_state.lang = lang;
 }
 
 EMSCRIPTEN_KEEPALIVE void gehoer_tap(float x, float y, int first,
@@ -363,7 +369,6 @@ EMSCRIPTEN_KEEPALIVE void gehoer_voice_came(void) {
 }
 int gehoer_dark(void) { return page_state.dark; }
 int gehoer_apple(void) { return page_state.apple; }
-int gehoer_lang(void) { return page_state.lang; }
 float gehoer_measure(int i) { return page_state.measures[i]; }
 int gehoer_finger_down(void) { return page_state.down; }
 float gehoer_finger_x(void) { return page_state.fx; }

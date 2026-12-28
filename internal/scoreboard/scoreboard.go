@@ -265,6 +265,11 @@ type Layout struct {
 // Layout lays out the board of the screen shown, the box centred in the
 // room above the buttons.
 func (b *Board) Layout() Layout {
+	if b.Screen == commons.ScreenGameOver {
+		l := b.layGame()
+		return Layout{Panel: l.panel, ScoreY: l.scoreY, StatsY: l.statsY,
+			BallsY: l.tray.Y, FlashY: l.flashY}
+	}
 	ts := look.TextScale()
 	var l Layout
 	l.scoreSize = ScoreSize * 1.3
@@ -349,18 +354,15 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 	ease := 1 - math.Pow(1-t, 3)
 	shown := fmt.Sprint(int(float64(run.Score)*ease + 0.5))
 	size := l.scoreSize
-	if run.Record && t >= 1 {
-		size *= effects.Swell(since-0.9, 0.12)
-	}
 	w := rl.MeasureTextEx(b.BigFont, shown, size, 0).X
 	number := func(x, y float32, c rl.Color) {
 		rl.DrawTextEx(b.BigFont, shown, rl.NewVector2(x, y), size, 0, c)
 	}
-	if nx, ny := cx-w/2, y+(l.scoreSize-size)/2; run.Record {
-		effects.Edged(nx, ny, effects.DotOutlineOf(size), look.Star,
+	if run.Record {
+		effects.Edged(cx-w/2, y, effects.DotOutlineOf(size), look.Star,
 			number)
 	} else {
-		number(nx, ny, look.Ink)
+		number(cx-w/2, y, look.Ink)
 	}
 	// the record, up and to the right of the score, its top on the
 	// score's: placed by the score's full width, so it stands still as
@@ -371,13 +373,12 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 	switch {
 	case run.Record && since > 0.6:
 		// in two lines, so it keeps inside the box
-		sw := effects.Swell(since-0.6, 0.2)
-		thick := effects.OutlineOf(20 * sw * ts)
+		thick := effects.OutlineOf(20 * ts)
 		for i, word := range []string{"Ny", "rekord!"} {
 			wy := y + 4 + float32(i)*24*ts
 			effects.Edged(ex, wy, thick, look.Star,
 				func(x, y float32, c rl.Color) {
-					b.Title(word, x, y, 20*sw, c)
+					b.Title(word, x, y, 20, c)
 				})
 		}
 	case run.NearlyBeaten():

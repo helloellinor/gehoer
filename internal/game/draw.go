@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
-	"gehoer/internal/effects"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
@@ -87,10 +86,6 @@ func (g *Game) drawAnswers(now float64) {
 		switch {
 		case g.q.answered && i == g.q.Choice:
 			fill, ink = look.Right, look.OnRight
-			if g.q.chosen == i && g.q.mode != modeListen {
-				f := effects.Swell(now-g.juice.rightAt, 0.12)
-				b.Rect = effects.Grow(b.Rect, f)
-			}
 		case g.q.answered && i == g.q.chosen:
 			fill, ink = look.Wrong, look.OnWrong
 		case !g.q.enabled[i]:

@@ -255,12 +255,22 @@ var catalog = []wholeText{
 		fr:  "Encore une fois",
 	},
 
+	// ---- gameparts.go ----
+
 	{
-		key: "nivå",
-		nn:  "nivå",
-		nb:  "nivå",
-		en:  "level",
-		fr:  "niveau",
+		key: "Ny rekord!",
+		nn:  "Ny rekord!",
+		nb:  "Ny rekord!",
+		en:  "New record!",
+		fr:  "Nouveau record\u202f!",
+	},
+
+	{
+		key: "rekord %d",
+		nn:  "rekord %d",
+		nb:  "rekord %d",
+		en:  "record %d",
+		fr:  "record %d",
 	},
 
 	{
@@ -387,16 +397,6 @@ var catalog = []wholeText{
 		nb:  "Medaljene dine og det du forveksler oftest.",
 		en:  "Your medals and what you mix up most.",
 		fr:  "Tes médailles et ce que tu confonds le plus.",
-	},
-
-	// ---- juice.go ----
-
-	{
-		key: "Ny rekord!",
-		nn:  "Ny rekord!",
-		nb:  "Ny rekord!",
-		en:  "New record!",
-		fr:  "Nouveau record\u202f!",
 	},
 
 	// ---- lead.go ----
@@ -1928,14 +1928,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "rekord %d",
-		nn:  "rekord %d",
-		nb:  "rekord %d",
-		en:  "record %d",
-		fr:  "record %d",
-	},
-
-	{
 		key: "berre %d unna",
 		nn:  "berre %d unna",
 		nb:  "bare %d unna",
@@ -2092,6 +2084,14 @@ var catalog = []wholeText{
 		nb:  "Sånnja!",
 		en:  "That's it!",
 		fr:  "Voilà\u202f!",
+	},
+
+	{
+		key: "fall2 ",
+		nn:  "fall2 ",
+		nb:  "fall2 ",
+		en:  "fall2 ",
+		fr:  "fall2 ",
 	},
 
 	{
@@ -2534,14 +2534,6 @@ var catalog = []wholeText{
 		nb:  "komma Nå fikk du en 6-er!",
 		en:  "komma Now you got a 6!",
 		fr:  "komma Et 6 sur 6 pour toi\u202f!",
-	},
-
-	{
-		key: "fall2 ",
-		nn:  "fall2 ",
-		nb:  "fall2 ",
-		en:  "fall2 ",
-		fr:  "fall2 ",
 	},
 
 	{

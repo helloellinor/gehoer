@@ -45,6 +45,8 @@ func (cmd GlyphCommand) Execute(renderer Renderer) {
 // CommandBuffer accumulates drawing commands
 type CommandBuffer struct {
 	commands []DrawCommand
+	// pixels lie under the staff drawn (BeginStaff)
+	pixels Pixels
 }
 
 func NewCommandBuffer() *CommandBuffer {

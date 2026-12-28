@@ -32,12 +32,10 @@ type View struct {
 	// practice, which has a tally and a pencil.
 	Blitz, Free bool
 
-	Score int // the points
-	Shown int // the points as shown, on their way up to Score
-	// Combo is what the points are multiplied by, 1 to 5; Grew and Broke
-	// are when it last did
-	Combo       int
-	Grew, Broke float64
+	Score int     // the points
+	Shown int     // the points as shown, on their way up to Score
+	Combo int     // what the points are multiplied by, 1 to 5
+	Broke float64 // when a wrong answer last broke it
 
 	Stars  int     // the stars won, ever
 	Landed float64 // when the last one flew in

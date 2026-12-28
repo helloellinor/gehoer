@@ -13,8 +13,8 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"math/rand"
+	"slices"
 	"strings"
-	"unicode"
 
 	"gehoer/internal/sound"
 
@@ -31,15 +31,17 @@ type line struct {
 	onStart func()
 	gap     float64 // a breath of silence before it
 	at      float64 // the moment it is tied to; 0 in the queue
+	// with the voice off: when the lines tied to a moment that were
+	// spoken before this one are read
+	after float64
 	// what flashes on the stave as it is said: the very words
 	show  string
 	style Style
 	// a part of a longer line shown on its own: how long it stays
 	hold float64
 	part bool // a later part of a line being said (FlashSaid)
-	// silent: the language has no recordings (Language.Spoken), so the
-	// words must be read, not heard (readSilently)
-	silent bool
+	// no line, but a stop for those after it (HoldWhile)
+	busy func() bool
 }
 
 // FlashSaid flashes what is said, for as long as it takes to say. All words
@@ -50,20 +52,30 @@ type line struct {
 func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 	fits func(string) bool, flash func(part string, share float64)) {
 	parts := inParts(text, fits)
-	total := 0
-	for _, p := range parts {
-		total += len([]rune(p))
+	read := length <= 0 && st.Wait // each part is, before the next
+	weight := func(part string) float64 {
+		if read {
+			return readTime(part)
+		}
+		return float64(len([]rune(part)))
 	}
-	if length <= 0 && len(parts) > 1 {
+	total := 0.0
+	for _, p := range parts {
+		total += weight(p)
+	}
+	if read {
+		length = total
+		v.read = now + length
+	} else if length <= 0 && len(parts) > 1 {
 		// with the voice off nothing tells how long a part is to
 		// stand: as long as it takes to read
-		length = float64(total)/readRate + float64(len(parts))*0.4
+		length = total/readRate + float64(len(parts))*0.4
 	}
-	done := 0
+	done := 0.0
 	for i, p := range parts {
-		n := len([]rune(p))
-		share := length * float64(n) / float64(total)
-		at := now + length*float64(done)/float64(total)
+		n := weight(p)
+		share := length * n / total
+		at := now + length*done/total
 		done += n
 		if i == 0 {
 			flash(p, share)
@@ -79,6 +91,32 @@ func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 // little slower than it is written.
 const readRate = 18
 
+// readTime is how long words shown together take to read.
+func readTime(text string) float64 {
+	return float64(len([]rune(text)))/readRate + 0.4
+}
+
+// readTime is how long l takes to read, in the parts it is shown in.
+func (v *Voice) readTime(l *line) float64 {
+	parts := []string{l.show}
+	if v.Fits != nil {
+		parts = inParts(l.show, func(part string) bool {
+			return v.Fits(l.show, part, l.style)
+		})
+	}
+	t := 0.0
+	for _, p := range parts {
+		t += readTime(p)
+	}
+	return t
+}
+
+// waits reports whether the words of l are to be read before the next line.
+func (l *line) waits() bool {
+	return l.sound == nil && l.style.Wait && l.show != "" &&
+		!l.style.OnTitle
+}
+
 // inParts splits a line into parts that fit: the clauses it has, and one
 // too long still where its words part. A word that does not fit alone is a
 // part all the same.
@@ -89,7 +127,7 @@ func inParts(text string, fits func(string) bool) []string {
 	var out []string
 	for _, clause := range clauses(text) {
 		part := ""
-		for _, word := range localization.Words(clause) {
+		for _, word := range strings.Fields(clause) {
 			longer := word
 			if part != "" {
 				longer = part + " " + word
@@ -107,14 +145,14 @@ func inParts(text string, fits func(string) bool) []string {
 	return out
 }
 
-// clauses splits a line after each comma and each sentence's end; a word
+// clauses splits a line after each comma, colon and sentence's end; a word
 // or two on their own («Å,») go with what follows.
 func clauses(text string) []string {
 	var out []string
 	start := 0
 	r := []rune(text)
 	for i := 0; i < len(r)-1; i++ {
-		if strings.ContainsRune(",.!?", r[i]) && r[i+1] == ' ' &&
+		if strings.ContainsRune(",.:!?", r[i]) && r[i+1] == ' ' &&
 			i+1-start >= 8 {
 			out = append(out, string(r[start:i+1]))
 			start = i + 2
@@ -136,8 +174,15 @@ type Style struct {
 	// At ties the line to a moment (look.Seconds): said exactly then,
 	// whatever else is being said. 0: in its turn, after the lines before.
 	At float64
+	// From keeps the line back until then, in its turn (look.Seconds)
+	From float64
 	// ends on a comma: what comes next starts in its pause
 	Comma bool
+
+	// Wait keeps the next line back until this one is read, when nothing
+	// is said; else the two would flash in each other's place. With the
+	// voice off Speak sets it for every line.
+	Wait bool
 
 	Mute   bool // shown, not said
 	NoText bool // said, not shown
@@ -165,6 +210,10 @@ const (
 // frame has one; Ahead and Hush, which are called from anywhere, ask for it
 // themselves.
 type Voice struct {
+	// Fits reports whether part of the line text has room where it is
+	// shown, for Ahead to know its parts; nil: every line has
+	Fits func(text, part string, st Style) bool
+
 	sounds map[string]*sound.Clip // by path, once loaded
 	queue  []line
 	// lines tied to a moment (the names during a comparison): not queued
@@ -178,6 +227,9 @@ type Voice struct {
 	// has ended, with the pause after it, or a breath is over. The endless
 	// game sets it too, to hold the voice till its tones are done.
 	Until float64
+	// read is when the words now shown are read, with the voice off: no
+	// others come in their place before
+	read float64
 	// saidTimed is the line of Timed last begun: it may still sound
 	saidTimed *sound.Clip
 }
@@ -190,11 +242,12 @@ type Voice struct {
 // (SpokenOf).
 func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	text string, st Style, onStart ...func()) {
+	st.Wait = st.Wait || off
 	key := l.Tr(text)
 	ways := SpokenOf(text, ranks)
 	i := rand.Intn(len(ways))
 	ln := line{gap: st.Gap, at: st.At, style: st,
-		show: shown(l, text, ways[i]), silent: !l.Spoken()}
+		show: shown(l, text, ways[i])}
 	if st.NoText {
 		ln.show = ""
 	}
@@ -226,7 +279,28 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 		v.Timed = append(v.Timed, ln)
 		return
 	}
+	if ln.waits() {
+		for i := range v.Timed {
+			if t := &v.Timed[i]; t.waits() {
+				ln.after = max(ln.after,
+					t.at+v.readTime(t))
+			}
+		}
+	}
 	v.queue = append(v.queue, ln)
+}
+
+// HoldWhile keeps the lines spoken after it back, when all that waits now is
+// said, for as long as busy says so.
+func (v *Voice) HoldWhile(busy func() bool) {
+	v.queue = append(v.queue, line{busy: busy})
+}
+
+// InParts reports whether parts of a long line are still to flash.
+func (v *Voice) InParts() bool {
+	part := func(l line) bool { return l.part }
+	return slices.ContainsFunc(v.Timed, part) ||
+		slices.ContainsFunc(v.later, part)
 }
 
 // CancelTimed drops the lines tied to moments not yet come: a new
@@ -271,16 +345,19 @@ func (v *Voice) Update(now float64,
 		return
 	}
 	l := v.queue[0]
+	if now < l.style.From || l.busy != nil && l.busy() {
+		return
+	}
 	if l.gap > 0 {
 		// a breath first: the line waits its turn again after it
 		v.queue[0].gap = 0
 		v.Until = now + l.gap
 		return
 	}
-	v.queue = v.queue[1:]
-	if l.silent && len(v.queue) > 0 {
-		l = v.readSilently(l, now)
+	if l.show != "" && !l.style.OnTitle && now < max(v.read, l.after) {
+		return // the words before it are not read yet
 	}
+	v.queue = v.queue[1:]
 	if l.show != "" && !l.style.OnTitle {
 		flash(l.show, l.style, now, voiceLength(l.sound))
 	}
@@ -298,54 +375,44 @@ func (v *Voice) Update(now float64,
 	}
 }
 
-// readSilently makes the line l, which nobody says, readable though others
-// wait behind it: the next would else take its place on the staff at once.
-// One that ends on a comma takes the next with it, «Bien, quinte juste.»;
-// any other stands for as long as it takes to read.
-func (v *Voice) readSilently(l line, now float64) line {
-	next := v.queue[0]
-	if l.style.Comma && next.silent && next.gap == 0 &&
-		l.show != "" && next.show != "" {
-		after := next.show
-		if !next.style.KeepCase {
-			r := []rune(after)
-			r[0] = unicode.ToLower(r[0])
-			after = string(r)
-		}
-		l.show += " " + after
-		first, second := l.onStart, next.onStart
-		l.onStart = func() {
-			if first != nil {
-				first()
-			}
-			if second != nil {
-				second()
-			}
-		}
-		v.queue = v.queue[1:]
-	}
-	if len(v.queue) > 0 && l.show != "" {
-		v.Until = now + float64(len([]rune(l.show)))/readRate
-	}
-	return l
-}
-
 // Ahead is how long the voice has yet to speak: what is left of the line
 // playing, and the lines waiting in turn. Lines tied to a moment (Style.At)
-// are not counted. A waiting line that ends on a comma is counted without
-// its overlap, and makes the answer commaOverlap too long.
+// are not counted. When the last line waiting ends on a comma, the answer is
+// commaOverlap too long.
 func (v *Voice) Ahead() float64 {
-	t := max(0, v.Until-look.Seconds())
-	for _, l := range v.queue {
-		t += l.gap // the breath before it
+	now := look.Seconds()
+	t := max(0, v.Until-now)
+	for i, l := range v.queue {
+		t = max(t, l.style.From-now) + l.gap // the breath before it
 		if l.sound != nil {
 			t += voiceLength(l.sound) + restAfter
+			if l.style.Comma && i < len(v.queue)-1 {
+				t -= commaOverlap
+			}
+		}
+	}
+	return v.readAhead(t)
+}
+
+// readAhead is t, or longer when with the voice off it takes longer to read
+// the words now shown and those that wait.
+func (v *Voice) readAhead(t float64) float64 {
+	now := look.Seconds()
+	t = max(t, v.read-now)
+	for i := range v.queue {
+		if l := &v.queue[i]; l.waits() {
+			t = max(t, l.after-now) + v.readTime(l)
 		}
 	}
 	return t
 }
 
-// Busy reports whether the voice is speaking or has more to say.
+// Unread is how long the words now shown, with the voice off, have yet to
+// stand to be read.
+func (v *Voice) Unread(now float64) float64 { return max(0, v.read-now) }
+
+// Busy reports whether the voice is speaking or has more to say. Words that
+// only stand to be read are not counted (Unread).
 func (v *Voice) Busy(now float64) bool {
 	return now < v.Until || len(v.queue) > 0
 }
@@ -364,5 +431,6 @@ func (v *Voice) Hush() {
 		v.saidTimed.Stop() // no harm if it is done already
 	}
 	v.saidTimed = nil
-	v.queue, v.Timed, v.later, v.Until = nil, nil, nil, 0
+	v.queue, v.Timed, v.later = nil, nil, nil
+	v.Until, v.read = 0, 0
 }

@@ -31,6 +31,7 @@ var shownWithoutVoice = map[string]string{
 	`g.Tr("Høyr skilnaden")`: "a picture of the flash (preview.go)",
 	`g.Tr("Grunntonen?")`: "it asks for a tone right after the praise, and " +
 		"the ear is to be free for it",
+	`"Grunntonen?"`: "the same, in its turn with the voice off",
 	`r.name + ": " + name`: "which medal it was, under «Ny medalje!», " +
 		"which is said",
 }
@@ -194,7 +195,7 @@ func leads(t *testing.T, _ *localization.Language) (out []string) {
 }
 
 // TestNothingIsSilent follows every call to what it may say, in each
-// language with a voice, and looks for it on the list.
+// language, and looks for it on the list.
 func TestNothingIsSilent(t *testing.T) {
 	drill.BuildShapes()
 	unused := map[string]bool{}
@@ -206,9 +207,7 @@ func TestNothingIsSilent(t *testing.T) {
 	}
 	found := calls(t, "speak", "say", "flashWords")
 	for _, l := range localization.Languages {
-		if !l.Spoken() {
-			continue
-		}
+
 		listed := Texts(l, praise.RankNames, rules.BlitzLadder)
 		for _, c := range found {
 			written := types.ExprString(c.call.Args[0])

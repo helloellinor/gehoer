@@ -38,10 +38,6 @@ var (
 // Languages are all of them, in the order the button goes through them.
 var Languages = []*Language{Nynorsk, Bokmal, English, French}
 
-// Spoken reports whether the voice has recordings in the language. In one
-// that has none the game writes what would be said, and says nothing.
-func (l *Language) Spoken() bool { return l != French }
-
 // Norwegian reports whether the language is one of the two Norwegian ones,
 // which share the note names and the rhymes.
 func (l *Language) Norwegian() bool { return l == Nynorsk || l == Bokmal }
@@ -53,23 +49,6 @@ func LanguageNamed(name string) *Language {
 		if l.Name == name {
 			return l
 		}
-	}
-	return Nynorsk
-}
-
-// SystemLanguage is the language the game starts in until one is chosen
-// in it: bokmål, English or French when the phone, computer or browser is
-// set to that, else nynorsk. The questions are the platform's
-// (SystemBokmal and the rest of game.Platform); one it cannot answer is
-// nil, and counts as no.
-func SystemLanguage(bokmal, english, french func() bool) *Language {
-	switch {
-	case bokmal != nil && bokmal():
-		return Bokmal
-	case english != nil && english():
-		return English
-	case french != nil && french():
-		return French
 	}
 	return Nynorsk
 }

@@ -17,6 +17,10 @@
 // ledger lines first, heads on top of them. A test gives a Renderer that
 // only takes notes, and so sees the music without a window.
 //
+// A head with a stem, its flag and its beams are set by the font's anchors
+// and kept on the screen's whole pixels (stem.go), on the staff and in
+// rhythm alike.
+//
 // To write a staff with notes on it, begin with Engraver.BeginStaff,
 // which empties the buffer, turns the camera on a phone, draws the empty
 // staff and gives back where it stands. Then say where each Note

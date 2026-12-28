@@ -238,3 +238,26 @@ func TestMedalsDiffer(t *testing.T) {
 		}
 	}
 }
+
+// A note's stem stands flush with the right side of its head: where the
+// head is widest, it ends where the stem does.
+func TestNoteStemMeetsItsHead(t *testing.T) {
+	const s = 2000.0
+	right := func(y0, y1 float64) float64 {
+		most := 0.0
+		for y := y0 * s; y < y1*s; y += 2 {
+			for x := s * 0.4; x < s*0.7; x++ {
+				if InShape(SugarKey{Note: true}, x, y, s, 1) {
+					most = max(most, x)
+				}
+			}
+		}
+		return most / s
+	}
+	stem := right(0.2, 0.6)
+	head := right(0.718, 0.8) // under the stem's foot
+	if off := math.Abs(stem - head); off > 0.001 {
+		t.Errorf("the stem ends at %.4f of the picture, the head at "+
+			"%.4f", stem, head)
+	}
+}

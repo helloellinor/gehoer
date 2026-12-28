@@ -246,6 +246,7 @@ func makeRules() []string {
 	c := &checker{tr: tr, g: tr.g}
 	c.climbs()
 	c.fillsRow()
+	c.levelInOneFrame()
 	c.praisesQuick()
 	c.livesLost()
 	c.leftTooLong()
@@ -253,6 +254,7 @@ func makeRules() []string {
 	c.weeklyOrder()
 	c.weeklyGrades()
 	c.weeklyKept()
+	c.silentWords()
 	return c.found
 }
 
@@ -263,6 +265,9 @@ func TestRulesInGame(t *testing.T) {
 	}
 	for _, w := range rulesMade {
 		t.Error(w)
+	}
+	for _, m := range levelMoments {
+		t.Log(m)
 	}
 	for _, n := range praiseCounts {
 		t.Log(n)
@@ -364,7 +369,7 @@ func (c *checker) climb(r climb, lives int) {
 
 // fillsRow: the title and the row of balls as they are drawn, after each
 // answer and as the next question comes. They tell of the same level, and
-// the row stands full until the next begins.
+// the row stands full until the next begins (levelmoment_test.go).
 func (c *checker) fillsRow() {
 	const slow, wrong, late = 3.0, -1.0, -2.0
 	for _, r := range []struct {

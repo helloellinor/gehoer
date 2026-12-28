@@ -7,6 +7,8 @@ import (
 
 	"gehoer/internal/localization"
 	"gehoer/internal/sound"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // The voice's recordings: where each line's file lies, in each
@@ -16,6 +18,8 @@ import (
 func voiceSlug(text string) string {
 	r := strings.NewReplacer("æ", "ae", "ø", "o", "å", "aa",
 		"Æ", "ae", "Ø", "o", "Å", "aa",
+		"à", "a", "ç", "c", "é", "e", "è", "e", "É", "e", "ê", "e",
+		"î", "i", "ô", "o", "œ", "oe",
 		"#", " sharp") // English c#: not the file of c
 	s := strings.ToLower(r.Replace(text))
 	var b strings.Builder
@@ -32,19 +36,34 @@ func voiceSlug(text string) string {
 	return strings.TrimSuffix(b.String(), "-")
 }
 
-// Unpack hands every recording of the language now chosen to the
-// thread that unpacks them ahead (sound.UnpackAhead): English has its
-// own (en-), bokmål its own (bm-) and nynorsk's for the rest.
-func Unpack(l *localization.Language) {
-	if !l.Spoken() {
-		return
+// ownFiles begins the name of every recording in a language that shares
+// none with another; "" for the two Norwegian ones, which do.
+func ownFiles(l *localization.Language) string {
+	switch l {
+	case localization.English:
+		return "en-"
+	case localization.French:
+		return "fr-"
 	}
+	return ""
+}
+
+// serves reports whether the recording named n may be played in l: English
+// and French have only their own, bokmål its own (bm-) and nynorsk's.
+func serves(n string, l *localization.Language) bool {
+	if own := ownFiles(l); own != "" {
+		return strings.HasPrefix(n, own)
+	}
+	return !strings.HasPrefix(n, "en-") && !strings.HasPrefix(n, "fr-") &&
+		(l == localization.Bokmal || !strings.HasPrefix(n, "bm-"))
+}
+
+// Unpack hands every recording of the language now chosen to the
+// thread that unpacks them ahead (sound.UnpackAhead).
+func Unpack(l *localization.Language) {
 	var paths []string
 	for _, n := range files.Names(strings.TrimSuffix(voiceDir, "/")) {
-		en := strings.HasPrefix(n, "en-")
-		bm := strings.HasPrefix(n, "bm-")
-		if en == (l == localization.English) &&
-			(!bm || l == localization.Bokmal) {
+		if serves(n, l) {
 			paths = append(paths, voiceDir+n)
 		}
 	}
@@ -52,16 +71,12 @@ func Unpack(l *localization.Language) {
 }
 
 // voicePath is the recording of way i of a line, bokmål's own where it
-// says it otherwise; "" when there is none. A language without recordings
-// has none at all: never another's in their place.
+// says it otherwise; "" when there is none.
 func voicePath(l *localization.Language, key string, i int) string {
-	if !l.Spoken() {
-		return ""
-	}
 	slug := variantSlug(key, i)
-	if l == localization.English {
-		// English has only its own: never a Norwegian line in its place
-		if p := voiceDir + "en-" + slug + ".mp3"; sound.Has(p) {
+	if own := ownFiles(l); own != "" {
+		// only its own: never another language's line in its place
+		if p := voiceDir + own + slug + ".mp3"; sound.Has(p) {
 			return p
 		}
 		return ""
@@ -91,6 +106,7 @@ func (v *Voice) Sound(l *localization.Language, key string,
 			v.sounds = map[string]*sound.Clip{}
 		}
 		s = sound.LoadClip(p)
+		rl.TraceLog(rl.LogInfo, "%s", fmt.Sprintf("GEHOER: voice %s", p))
 		v.sounds[p] = s
 	}
 	return s

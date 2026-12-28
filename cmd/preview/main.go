@@ -26,6 +26,8 @@
 //	PREVIEW_DARK=1    the dark theme
 //	PREVIEW_LANG=<name>  every shot in one language, by the name the
 //	                  progress keeps it under: français, english
+//	PREVIEW_ROUNDS=1  only the board that ends Spel, after three
+//	                  made-up runs (rounds.go)
 //	PREVIEW_WAITS=1   also list the pictures the build did not bake
 //	PREVIEW_FRAMES=1  take no pictures: print what a frame costs
 //	                  (measure.go)
@@ -117,6 +119,8 @@ func run(args []string) error {
 		p.DarkMode = func() bool { return true }
 	}
 	p.AfterDraw = c.afterDraw
+	// a shot in no language of its own is in the one the game is written in
+	p.Languages = func() []string { return []string{"nn"} }
 	g := game.New(p)
 	rl.SetMasterVolume(0) // pictures only: no sound out of the speakers
 
@@ -140,13 +144,28 @@ func run(args []string) error {
 		}
 		return nil
 	}
-	if err := take(shots); err != nil {
-		return err
-	}
 	// the same window and game, made another size
 	resize := func(to layout) {
 		l = to
 		rl.SetWindowSize(int(l.width*points), int(l.height*points))
+	}
+	if os.Getenv("PREVIEW_ROUNDS") != "" {
+		held := map[string][]layout{
+			"lying": {tablet}, "upright": praiseScreens}[name]
+		if err := take(roundShots); err != nil {
+			return err
+		}
+		for _, screen := range held {
+			resize(screen)
+			c.drawFrame(g) // the window has its new size after one
+			if err := take(roundShots); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := take(shots); err != nil {
+		return err
 	}
 	switch name {
 	case "upright":

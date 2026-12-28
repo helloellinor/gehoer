@@ -26,9 +26,6 @@ type Popup struct {
 	// Its Text may have several lines, with "\n" between them
 	Slot  bool
 	Pitch float32 // from one line to the next
-	// Most is how much larger the words may swell and still be in their
-	// room; 0 is as much as their mood would have it
-	Most  float32
 	Hold  float64 // at least so long it stands: while it is said
 	Level int     // its mood (moods.go)
 	// when it was made to fade, with the notes it named (Fade); 0: not
@@ -53,8 +50,7 @@ type extent struct{ ink, wide float32 }
 
 // lettersOf measures the letters of text in font f, and its lines. It is
 // done once, as the text is shown: with no space between letters a text
-// grows in step with its size, so one measure serves every size it is
-// drawn at.
+// grows in step with its size, so one measure serves every size.
 func lettersOf(f rl.Font, text string) ([]letter, []extent) {
 	out := make([]letter, 0, utf8.RuneCountInString(text))
 	var lines []extent
@@ -117,9 +113,9 @@ func (s *Stage) Hold(d float64) {
 	}
 }
 
-// flashCut is how long a flash takes to fade when the question it belongs
+// FlashCut is how long a flash takes to fade when the question it belongs
 // to goes, together with its notes.
-const flashCut = 0.35
+const FlashCut = 0.35
 
 // Fade makes the flashes now standing fade.
 func (s *Stage) Fade(now float64) {
@@ -174,7 +170,7 @@ func (p *Popup) life() float64 {
 }
 
 func (p *Popup) over(now float64) bool {
-	return now-p.At > p.life() || p.Cut > 0 && now-p.Cut > flashCut
+	return now-p.At > p.life() || p.Cut > 0 && now-p.Cut > FlashCut
 }
 
 // draw draws the text as it is now.
@@ -191,7 +187,7 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 		alpha = 1 - easeInOut((float64(f)-0.6)/0.4)
 	}
 	if p.Cut > 0 {
-		alpha *= 1 - easeInOut((now-p.Cut)/flashCut)
+		alpha *= 1 - easeInOut((now-p.Cut)/FlashCut)
 	}
 	c := p.Colour
 	c.A = uint8(float64(c.A) * alpha)
@@ -220,8 +216,7 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 }
 
 // lineX is where line n is drawn from. It hangs on the whole line, never on
-// how much of it is written, so no letter moves as the next one comes; and
-// on the size the words have at rest, so none moves as they swell.
+// how much of it is written, so no letter moves as the next one comes.
 func (p *Popup) lineX(f rl.Font, n int) float32 {
 	return p.X - p.lines[n].from(p.Slot)*p.Size*look.TextScale()/
 		float32(max(1, f.BaseSize))
@@ -269,20 +264,19 @@ func (p *Popup) drawWord(k *kit.Kit, font rl.Font, size float32) {
 }
 
 // drawLively draws the letters written so far of a strong text, one by
-// one, t seconds after it began. Level 1 swells softly, 2 beats once, as
-// the last letter lands;
-// 3 dances too, the letters bobbing in a wave; 4 does both and each
-// letter runs through the colours of the game.
+// one, t seconds after it began, all the time at one size.
 func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
 	y float32, t float64, c rl.Color) {
-	// the beat: a swell when the word is written out whole
-	swell := Swell(t-p.writing(), MoodBeat(p.Level))
-	if p.Most > 0 {
-		swell = min(swell, max(1, p.Most))
-	}
-	size := p.Size * swell
-	scale := size * look.TextScale() / float32(font.BaseSize)
-	y -= (size - p.Size) * 0.6
+	p.setLively(font, written, y, t, c)
+	p.drawWord(k, font, p.Size)
+}
+
+// setLively makes word of the letters written so far, a piece for each. From
+// level 3 they dance, bobbing in a wave; at 4 each runs through the colours
+// of the game too. They never grow: that was tiresome (2026-12-27).
+func (p *Popup) setLively(font rl.Font, written []letter, y float32,
+	t float64, c rl.Color) {
+	scale := p.Size * look.TextScale() / float32(max(1, font.BaseSize))
 	word = word[:0]
 	for i, l := range written {
 		x, y := p.lineX(font, l.line), y+float32(l.line)*p.Pitch
@@ -299,7 +293,6 @@ func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
 		word = append(word, piece{l.text, x + l.left*scale, y + dy,
 			line, ink})
 	}
-	p.drawWord(k, font, size)
 }
 
 // easeInOut eases t from 0 to 1: slow at the start and the end.

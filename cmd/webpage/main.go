@@ -29,6 +29,16 @@ func swap(s, a, b string) string {
 	return strings.Replace(s, a, b, 1)
 }
 
+// language puts the rule for the page's language in it, the same for both
+// pages.
+func language(s string) string {
+	rule, err := os.ReadFile("web/language.js")
+	if err != nil {
+		fail("%v", err)
+	}
+	return swap(s, "__LANGUAGE__", strings.TrimSpace(string(rule)))
+}
+
 // teacher makes the teacher's page (web/teacher.html, Sak 218): it wears
 // the way in's own style, taken from the page s, so the two never part.
 func teacher(s, v string) {
@@ -42,7 +52,7 @@ func teacher(s, v string) {
 		fail("%v", err)
 	}
 	out := swap(string(page), "__STIL__", s[from+len("<style>"):to])
-	out = swap(out, "__V__", v)
+	out = language(swap(out, "__V__", v))
 	os.Stdout.WriteString(out)
 }
 
@@ -67,8 +77,10 @@ func main() {
 		teacher(s, v)
 		return
 	}
+	s = language(s)
 	s = swap(s, `import("./start.js");`, `import("./start.js?v=`+v+`");`)
 	s = swap(s, `import("./loading.js")`, `import("./loading.js?v=`+v+`")`)
+	s = swap(s, `import("./keep.js")`, `import("./keep.js?v=`+v+`")`)
 	s = swap(s, `from "./account.js"`, `from "./account.js?v=`+v+`"`)
 	s = swap(s, `<meta charset="utf-8">`, `<meta charset="utf-8">
 <meta name="gehoer-versjon" content="`+v+`">`)

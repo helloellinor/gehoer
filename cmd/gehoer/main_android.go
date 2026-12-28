@@ -19,6 +19,7 @@ static void windowSize(int *w, int *h) {
 
 #include <jni.h>
 #include <stdlib.h>
+#include <string.h>
 
 // insets reads from the phone, in pixels: the radius of the screen's rounded
 // corners, how far up from the bottom edge a swipe goes home (the mandatory
@@ -221,11 +222,21 @@ static int isDark(void) {
 	return callBool(&m, "isDark");
 }
 
-// language is the phone's: 0 nynorsk, 1 bokmål, 2 English, 3 French
-// (GehoerActivity.language).
-static int language(void) {
+// languages are the phone's, «fr-CA,en-US» (GehoerActivity.languages), for
+// the caller to free; NULL when it cannot be asked.
+static char *languages(void) {
 	static jmethodID m;
-	return callInt(&m, "language");
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, &m, "languages",
+		"()Ljava/lang/String;")) return NULL;
+	jstring s = (*env)->CallObjectMethod(env, act, m);
+	if (failed(env) || s == NULL) return NULL;
+	const char *chars = (*env)->GetStringUTFChars(env, s, NULL);
+	char *all = chars ? strdup(chars) : NULL;
+	if (chars) (*env)->ReleaseStringUTFChars(env, s, chars);
+	(*env)->DeleteLocalRef(env, s);
+	return all;
 }
 
 // haptic asks the activity for a short buzz of the given kind.
@@ -464,12 +475,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"time"
 	"unsafe"
 
 	"gehoer"
 	"gehoer/internal/control"
 	"gehoer/internal/game"
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -487,12 +500,25 @@ func init() {
 func prepare() (width, height int32, p game.Platform) {
 	home := rl.HomeDir()
 	os.Setenv("XDG_CONFIG_HOME", home)
-	english := mayBeEnglish(home) // before the files are written there
+
 	workFrom(home)
 	keepCrashes(home)
-	askPhone(&p, english)
+	askPhone(&p)
+	p.FormerLanguage = func(tags []string) *localization.Language {
+		return formerOnPhone(home, tags)
+	}
 	p.RestoreWish = restoreWish
 	return 0, 0, p
+}
+
+// languages are the phone's, in the person's own order.
+func languages() []string {
+	all := C.languages()
+	if all == nil {
+		return nil
+	}
+	defer C.free(unsafe.Pointer(all))
+	return strings.Split(C.GoString(all), ",")
 }
 
 // restoreWish is made with adb (cmd/try). Only adb may set such a setting,
@@ -533,15 +559,11 @@ func keepCrashes(home string) {
 }
 
 // askPhone sets the hooks that ask the phone, or tell it something.
-// english is whether the game may start in English, and so in French
-// (mayBeEnglish).
-func askPhone(p *game.Platform, english bool) {
+func askPhone(p *game.Platform) {
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.isDark() != 0 }
-	p.SystemBokmal = func() bool { return C.language() == 1 }
-	p.SystemEnglish = func() bool { return english && C.language() == 2 }
-	p.SystemFrench = func() bool { return english && C.language() == 3 }
+	p.Languages = languages
 	p.UTCOffset = utcOffset
 	// windowSize is in the phone's pixels
 	p.DrawScale = func() float32 { return 1 }

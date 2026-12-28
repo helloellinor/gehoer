@@ -8,55 +8,42 @@
 // out, and until the new worker takes over every file comes straight from
 // the net, so an old file is never mixed into a new game. Without net the
 // page comes from the store too, and the game plays as it was.
-// It fills its store only when the page says the game runs (keepGame).
+// The page fills the store while its game runs (keep.js).
 
 const VERSION = "__VERSION__";
-// every file of the build (package-web.sh writes the list here)
-const FILES = __FILES__;
 const PAGE = new URL("./", self.location).href;
 const HOME = new URL(PAGE).pathname;
 // the test version (…/gehoer/prøv/, publish-test.sh) keeps its files
 // under a name of its own, so the two never clear each other's store
 const PREFIX = decodeURI(HOME).includes("/prøv/") ? "gprov-" : "gehoer-";
 const STORE = PREFIX + VERSION;
-const WAIT = 10000; // ms for the page's word: the next game asks again
-const AT_ONCE = 4; // files on their way at a time, as the voice's
-let outdated = false;
+// the build each open page is of, by the page's id. One of a newer build may
+// still ask for files while this build's is opened without net: what one
+// page asks for says nothing of another.
+const builds = new Map();
+const isOf = (id, build) => { if (id) builds.set(id, build); };
 
-// a page of this very build says that its game is running
-let running;
-const gameRuns = new Promise((ok) => { running = ok; });
-self.addEventListener("message", (e) => {
-  if (e.data?.gehoerRuns === VERSION) running();
-  e.ports[0]?.postMessage(true); // not an old one (index.html, oldWorkerDone)
-});
+// a page asks whether this is a worker that would hang it (index.html,
+// oldWorkerDone): one that answers is not
+self.addEventListener("message", (e) => e.ports[0]?.postMessage(true));
 
-// the whole build is kept before this worker takes over, so it opens
-// without net after the very first game (Sak 37), and after a new build
-// too: the files a page fetched while the new worker took over went to no
-// store, and the old store was gone (Sak 108). If one file fails, the
-// install fails, and the old worker and its store stay.
+// This worker takes over only when the page has filled its store, so the
+// game opens without net after a new build too, and until then the old
+// worker and its store stay (Sak 108). It fetches nothing itself: a
+// browser stops an install after a minute (Sak 400).
 self.addEventListener("install", (e) => e.waitUntil((async () => {
-  await Promise.race([gameRuns, new Promise((_, no) =>
-    setTimeout(() => no(new Error("no game is running")), WAIT))]);
-  await fill();
+  if (!await whole()) throw new Error("the copy is not whole yet");
   self.skipWaiting();
 })()));
 
-// fill keeps every file; no-cache reuses those the browser has already.
-async function fill() {
+// whole tells whether every file that the page has listed is in the store.
+async function whole() {
+  if (!await caches.has(STORE)) return false;
   const store = await caches.open(STORE);
-  const left = [...FILES];
-  const some = async () => {
-    for (let f; (f = left.shift());)
-      await store.add(new Request(f, { cache: "no-cache" }));
-  };
-  await Promise.all(Array.from({ length: AT_ONCE }, some));
-  // the page last: of another build, and the files may be too
-  const res = await fetch(PAGE, { cache: "no-cache" });
-  if (!res.ok || await versionOf(res) !== VERSION)
-    throw new Error("the page is of another build");
-  await store.put(PAGE, res);
+  const list = await store.match(PAGE + "whole");
+  if (!list) return false;
+  const have = new Set((await store.keys()).map((r) => r.url));
+  return (await list.json()).every((url) => have.has(url));
 }
 
 // versionOf reads the build's fingerprint in a page; the teacher's has none
@@ -79,11 +66,13 @@ self.addEventListener("fetch", (e) => {
   // the progress server, and the rest of the site
   if (url.origin !== self.location.origin ||
     !url.pathname.startsWith(HOME)) return;
-  if (req.mode === "navigate") return e.respondWith(page(req));
+  if (req.mode === "navigate")
+    return e.respondWith(page(req, e.resultingClientId));
   // a worker woken again has forgotten the newer page it gave (Sak 108)
   const v = url.searchParams.get("v");
-  if (v && v !== VERSION) outdated = true;
-  if (outdated) return; // a newer game is out: straight from the net
+  if (v) isOf(e.clientId, v);
+  // for a page of a newer build: straight from the net
+  if ((v ?? builds.get(e.clientId) ?? VERSION) !== VERSION) return;
   e.respondWith(stored(req));
 });
 
@@ -102,28 +91,24 @@ function quickFetch(req, opt, ms = 3500) {
   });
 }
 
-async function page(req) {
+async function page(req, id) {
   try {
     const res = await quickFetch(req, { cache: "no-cache" });
     const v = res.ok && await versionOf(res);
     if (v) {
-      outdated = v !== VERSION; // then keepGame has the new worker come
-      if (!outdated) await (await caches.open(STORE)).put(PAGE, res.clone());
+      isOf(id, v); // of another build: keepGame has its worker come
+      if (v === VERSION)
+        await (await caches.open(STORE)).put(PAGE, res.clone());
     }
     return res;
   } catch {
-    outdated = false; // the page below is this build's
+    isOf(id, VERSION); // the page below
     const store = await caches.open(STORE);
     return (await store.match(PAGE)) ?? Response.error();
   }
 }
 
-// stored answers from the store, and fetches and keeps what it lacks.
-async function stored(req) {
-  const store = await caches.open(STORE);
-  const have = await store.match(req);
-  if (have) return have;
-  const res = await fetch(req);
-  if (res.status === 200) store.put(req, res.clone()).catch(() => {}); // a full store: then from the net next time too
-  return res;
-}
+// stored answers from the store, else from the net. Only the page puts
+// files there, each of them proven to be of this build (keep.js).
+const stored = async (req) =>
+  await (await caches.open(STORE)).match(req) ?? fetch(req);
