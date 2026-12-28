@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"os"
 
 	"gehoer/internal/commons"
@@ -34,7 +35,7 @@ func lastLifeTaught() string {
 	}
 
 	g.startBlitz()
-	g.q.blitz.Lives = 1
+	g.q.blitz.Lives, g.q.blitz.Pips = 1, 4
 	g.q.unlockAt = 0
 	g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices)) // wrong
 	switch {
@@ -50,6 +51,9 @@ func lastLifeTaught() string {
 	g.skipOn() // Neste, early
 	if g.Screen != commons.ScreenGameOver {
 		return "Neste after the last wrong answer did not end the run"
+	}
+	if got := g.board.Result.Game.Pips; got != 4 {
+		return fmt.Sprintf("the board has %d balls, want 4", got)
 	}
 
 	g.startBlitz()
