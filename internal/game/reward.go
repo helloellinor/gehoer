@@ -26,7 +26,6 @@ func (g *Game) onRight(choice int, now float64) (worded bool) {
 	j := &g.juice
 	x, y := g.buttonCentre(choice)
 	m := g.scoreRight(choice, now)
-	j.rightAt = now
 	button := rl.NewVector2(x, y)
 	green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 	g.stage.Burst(button, 12, green, now, g.Pop)
