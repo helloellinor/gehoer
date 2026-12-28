@@ -271,6 +271,40 @@ func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
 	p.drawWord(k, font, p.Size)
 }
 
+// dance is how far up and down the letters of a strong flash go.
+const dance = 5
+
+// Inks are the boxes round the letters of a flash in the flash spot,
+// wherever they dance, with their outline. It has none where no font is
+// loaded, as in a test without a window.
+func (p Popup) Inks(k *kit.Kit) []rl.Rectangle {
+	f := k.TitleFont
+	if f.Texture.ID == 0 {
+		return nil
+	}
+	height := p.Size * look.TextScale()
+	reach := OutlineOf(height)
+	up := reach
+	if p.Level >= 3 {
+		up += dance
+	}
+	y := p.Y - k.CapOffsetIn(f, p.Size)
+	letters, lines := lettersOf(f, p.Text)
+	p.lines = lines
+	out := make([]rl.Rectangle, 0, len(letters))
+	for _, l := range letters {
+		ink := kit.Written{Font: f, Text: l.text, Size: height,
+			X: p.lineX(f, l.line) + l.left*height/
+				float32(max(1, f.BaseSize)),
+			Y: y + float32(l.line)*p.Pitch}.Ink()
+		if ink.Width > 0 {
+			out = append(out, rl.NewRectangle(ink.X-reach,
+				ink.Y-up, ink.Width+2*reach, ink.Height+2*up))
+		}
+	}
+	return out
+}
+
 // setLively makes word of the letters written so far, a piece for each. From
 // level 3 a flash's dance, bobbing in a wave; at 4 each runs through the
 // colours of the game too. They never grow: that was tiresome (2026-12-27).
@@ -283,7 +317,7 @@ func (p *Popup) setLively(font rl.Font, written []letter, y float32,
 		x, y := p.lineX(font, l.line), y+float32(l.line)*p.Pitch
 		dy := float32(0)
 		if p.Big && p.Level >= 3 {
-			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
+			dy = dance * float32(math.Sin(t*9-float64(i)*0.7))
 		}
 		ink, line := c, y
 		if p.Level >= 4 {

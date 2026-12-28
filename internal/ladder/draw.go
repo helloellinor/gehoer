@@ -38,8 +38,6 @@ func (p *Page) Draw() {
 func (p *Page) drawStaff(top, bottom float32) {
 	const width = layout.PageStaffW
 	q := &p.Question
-	area := layout.LayStaff(rl.NewRectangle(0, top, look.ScreenWidth,
-		bottom-top), width)
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one
 	var halves []int
@@ -57,12 +55,9 @@ func (p *Page) drawStaff(top, bottom float32) {
 		}
 		return look.StaffInk
 	}
-	clef := "gClef"
-	if q.Bass {
-		clef = "fClef"
-	}
 	e, buf := p.Engraver, p.Buffer
-	staff := e.BeginStaff(buf, clef, width, p.Frame.StaffRoom(area), gold)
+	staff := e.BeginStaff(buf, q.clef(), width, p.staffRoom(top, bottom),
+		gold)
 	defer staff.End()
 	if q.Shown {
 		// the half steps are gaps, not lines: a gold strip from the
@@ -86,16 +81,54 @@ func (p *Page) drawStaff(top, bottom float32) {
 	// the band round the pair, as the exercise staff pads it
 	headWidth := e.GlyphWidth(notation.WholeNote)
 	band := notation.NewBand()
-	notes := make([]notation.Note, 2)
-	for k, d := range q.pair() {
-		// as the exercise screen sets an interval
-		x := staff.X + layout.StaffLead + float32(k)*quiz.PairGap
-		notes[k] = notation.Note{Pos: q.pos(d), X: x, Color: ink}
-		band.CoverHead(x, headWidth)
+	notes := q.notes(staff.X, ink)
+	for _, n := range notes {
+		band.CoverHead(n.X, headWidth)
 	}
 	left, right := band.Ends()
 	notation.DrawBand(notation.BandRect(left, right, staff.Y),
 		look.Unknown)
 	e.Notes(buf, notation.WholeNote, notes, staff.Y)
 	buf.Execute(p.Renderer)
+}
+
+// staffRoom is the room the staff stands in, between top and bottom.
+func (p *Page) staffRoom(top, bottom float32) rl.Rectangle {
+	return p.Frame.StaffRoom(layout.LayStaff(rl.NewRectangle(0, top,
+		look.ScreenWidth, bottom-top), layout.PageStaffW))
+}
+
+// clef is the glyph of the question's clef.
+func (q *Question) clef() string {
+	if q.Bass {
+		return "fClef"
+	}
+	return "gClef"
+}
+
+// notes are the pair on a staff that begins at staffX, set as the exercise
+// screen sets an interval.
+func (q *Question) notes(staffX float32, ink rl.Color) []notation.Note {
+	notes := make([]notation.Note, 2)
+	for k, d := range q.pair() {
+		x := staffX + layout.StaffLead + float32(k)*quiz.PairGap
+		notes[k] = notation.Note{Pos: q.pos(d), X: x, Color: ink}
+	}
+	return notes
+}
+
+// StaffBoxes is where the staff's lines stand on the canvas, and the boxes
+// round its clef and its notes: what words that flash keep clear of.
+func (p *Page) StaffBoxes() (lines rl.Rectangle, ink []rl.Rectangle) {
+	const width = layout.PageStaffW
+	l, q, e := p.Layout(), &p.Question, p.Engraver
+	at := notation.PlaceStaff(width, p.staffRoom(l.Top, l.Bottom))
+	ink = append(ink, e.ClefBox(q.clef(), at.ClefX, at.Y))
+	for _, n := range q.notes(at.X, look.StaffInk) {
+		ink = append(ink, e.NoteBoxes(notation.WholeNote, n, at.Y)...)
+	}
+	for i := range ink {
+		ink[i] = at.ToCanvas(ink[i])
+	}
+	return at.LinesOnCanvas(width), ink
 }

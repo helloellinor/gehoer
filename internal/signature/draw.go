@@ -9,6 +9,8 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/notation"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Discs are the answers, on the circle: both rings when the key is asked,
@@ -79,10 +81,8 @@ func (p *Page) Draw() {
 	staff := e.BeginStaff(buf, "gClef", layout.PageStaffW,
 		p.Frame.StaffRoom(l.Staff), nil)
 	if !q.ToSign || q.Shown {
-		after := notation.StaffSpacesToPixels(0.6) +
-			e.GlyphWidth("gClef")
 		sign, at := gamut.KeySignature(gamut.Signs(q.Place))
-		e.Signature(buf, sign, at, 0, staff.ClefX+after, staff.Y,
+		e.Signature(buf, sign, at, 0, p.signsX(staff), staff.Y,
 			look.StaffInk)
 	}
 	buf.Execute(p.Renderer)
@@ -112,4 +112,29 @@ func (p *Page) Draw() {
 		control.Pressable(p, l.Next, control.Disabled)
 		control.Pressable(p, l.Replay, control.Disabled)
 	}
+}
+
+// signsX is where the signature begins, after the clef.
+func (p *Page) signsX(s notation.Staff) float32 {
+	return s.ClefX + notation.StaffSpacesToPixels(0.6) +
+		p.Engraver.GlyphWidth("gClef")
+}
+
+// StaffBoxes is where the staff's lines stand on the canvas, and the boxes
+// round its clef and the signs seen on it: what words that flash keep clear
+// of.
+func (p *Page) StaffBoxes() (lines rl.Rectangle, ink []rl.Rectangle) {
+	const width = layout.PageStaffW
+	q, e := &p.Question, p.Engraver
+	at := notation.PlaceStaff(width, p.Frame.StaffRoom(p.Layout().Staff))
+	ink = append(ink, e.ClefBox("gClef", at.ClefX, at.Y))
+	if !q.ToSign || q.Shown {
+		sign, places := gamut.KeySignature(gamut.Signs(q.Place))
+		ink = append(ink, e.SignatureBoxes(sign, places, 0,
+			p.signsX(at), at.Y)...)
+	}
+	for i := range ink {
+		ink[i] = at.ToCanvas(ink[i])
+	}
+	return at.LinesOnCanvas(width), ink
 }

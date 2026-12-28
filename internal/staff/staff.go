@@ -104,16 +104,12 @@ func (v View) signsAsked() bool {
 // Draw draws the staff with its notes, and the band b where it now is.
 func (v View) Draw(b Band) {
 	e, buf := v.Engraver, v.Buffer
-	clef := "gClef"
-	if v.Round.Bass {
-		clef = "fClef"
-	}
+	clef := v.clef()
 	at := e.BeginStaff(buf, clef, v.Length, v.Room, nil)
 	defer at.End()
 	if v.Traits.Signature {
 		// the key's signature after the clef
-		after := notation.StaffSpacesToPixels(0.6) + e.GlyphWidth(clef)
-		v.drawSignature(at.ClefX+after, at.Y)
+		v.drawSignature(v.signatureX(at.ClefX), at.Y)
 		if v.signsAsked() {
 			buf.Execute(v.Renderer)
 			return
@@ -142,6 +138,29 @@ func (v View) Draw(b Band) {
 	}
 }
 
+// clef is the glyph of the clef in use.
+func (v View) clef() string {
+	if v.Round.Bass {
+		return "fClef"
+	}
+	return "gClef"
+}
+
+// signatureX is where the signature begins, after a clef at clefX.
+func (v View) signatureX(clefX float32) float32 {
+	return clefX + notation.StaffSpacesToPixels(0.6) +
+		v.Engraver.GlyphWidth(v.clef())
+}
+
+// signsDown is how many positions lower than in the G clef the signs stand:
+// in the F clef every sign is a line lower.
+func (v View) signsDown() int {
+	if v.Round.Bass {
+		return 2
+	}
+	return 0
+}
+
 // bandFill is the band's colour. In the bonus round it is gold, and beats:
 // the hidden note is asked for.
 func (v View) bandFill() rl.Color {
@@ -153,8 +172,15 @@ func (v View) bandFill() rl.Color {
 		uint8(70+40*pulse))
 }
 
-// nameSize is the text size of the typed tone name.
-const nameSize = 28
+const (
+	// nameSize is the text size of the typed tone name.
+	nameSize = 28
+	// nameUp is how far over the band's foot the name stands.
+	nameUp = 12
+	// starSize is how large the star to win is, from its middle to its
+	// points, and starDown how far its middle is under the band's top.
+	starSize, starDown = 18, 26
+)
 
 // drawNaming draws the bonus round in the band: at the top a star, for
 // there is one to win. The star is the time: it shrinks away, and with it
@@ -164,10 +190,11 @@ const nameSize = 28
 func (v View) drawNaming(band rl.Rectangle) {
 	cx := band.X + band.Width/2
 	if v.Left > 0 {
-		material.DrawSugarStar(cx, band.Y+26, 18*v.Left, true)
+		material.DrawSugarStar(cx, band.Y+starDown, starSize*v.Left,
+			true)
 	}
 	if v.Typed != "" {
-		v.TextCentered(v.Typed, cx, band.Y+band.Height-nameSize-12,
+		v.TextCentered(v.Typed, cx, band.Y+band.Height-nameSize-nameUp,
 			nameSize, look.Ink)
 	}
 }
@@ -188,10 +215,7 @@ func (v View) drawNaming(band rl.Rectangle) {
 // drawSignature writes the signature from x, on a staff whose bottom line
 // is at y.
 func (v View) drawSignature(x, y float32) {
-	down := 0
-	if v.Round.Bass {
-		down = 2 // the F clef: every sign a line lower
-	}
 	sign, at := gamut.KeySignature(gamut.Signs(v.SignPlace))
-	v.Engraver.Signature(v.Buffer, sign, at, down, x, y, look.StaffInk)
+	v.Engraver.Signature(v.Buffer, sign, at, v.signsDown(), x, y,
+		look.StaffInk)
 }

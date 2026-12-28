@@ -49,6 +49,19 @@ type placed struct {
 	popup bool // a text that flashes or rises
 	// holds: a text may stand inside it, but not across its edge
 	holds bool
+	// letters are each letter's own ink, of a text written by letters
+	letters []rl.Rectangle
+}
+
+// touches reports whether a's ink lies over b: by its letters, if it has
+// them, for a «p» may hang down beside a note.
+func (a placed) touches(b placed) bool {
+	if len(a.letters) == 0 || b.holds {
+		return over(a.Rectangle, b.Rectangle)
+	}
+	return slices.ContainsFunc(a.letters, func(l rl.Rectangle) bool {
+		return over(l, b.Rectangle)
+	})
 }
 
 // overlapWatch gathers the texts of a frame.
@@ -70,9 +83,11 @@ func (w *overlapWatch) caught(t kit.Written) {
 		if w.begun {
 			last := &w.texts[len(w.texts)-1]
 			last.Rectangle = look.Union(last.Rectangle, ink)
+			last.letters = append(last.letters, ink)
 			return
 		}
-		w.texts = append(w.texts, placed{w.popup, ink, true, false})
+		w.texts = append(w.texts, placed{name: w.popup, Rectangle: ink,
+			popup: true, letters: []rl.Rectangle{ink}})
 		w.begun = true
 		return
 	}
@@ -86,7 +101,7 @@ func (w *overlapWatch) caught(t kit.Written) {
 			return
 		}
 	}
-	w.texts = append(w.texts, placed{t.Text, ink, false, false})
+	w.texts = append(w.texts, placed{name: t.Text, Rectangle: ink})
 }
 
 // slack is how far two inks may reach into each other: a rounding.
@@ -130,7 +145,7 @@ func (w *overlapWatch) faults(things []placed) (found []string) {
 			// points stand in the score's box, under its digits
 			holds := o.holds && (!t.popup || o.name == "the score")
 			fits := holds && inside(t.Rectangle, o.Rectangle)
-			if over(t.Rectangle, o.Rectangle) && !fits {
+			if t.touches(o) && !fits {
 				say(t, "lies over", o.name)
 			}
 		}
@@ -251,7 +266,9 @@ func makeOverlaps(windows []tableWindow,
 		// the words that flash, one by one, over the frame just drawn
 		look.BeginView()
 		for i := range popups {
-			watch.popup, watch.begun = popups[i].Text, false
+			watch.begun = false
+			watch.popup = strings.ReplaceAll(popups[i].Text, "\n",
+				" ")
 			g.stage.Popups = popups[i : i+1]
 			g.stage.Draw(&g.Kit, look.Seconds())
 		}
@@ -264,6 +281,11 @@ func makeOverlaps(windows []tableWindow,
 	if fault != "" {
 		return []string{fault}
 	}
+	if pictures == "" {
+		drawLittle()
+	}
+	notes := &noteWatch{Renderer: g.Renderer}
+	g.Renderer = notes
 	now := 10.0
 	seconds, frame, pointer := look.Seconds, look.FrameSeconds, look.Pointer
 	today := drill.Now
@@ -284,7 +306,8 @@ func makeOverlaps(windows []tableWindow,
 	told := map[string]bool{}
 	where := ""
 	check = func() {
-		for _, f := range watch.faults(g.thingsNow()) {
+		things := append(g.thingsNow(), notes.parts...)
+		for _, f := range watch.faults(things) {
 			key := where + ": " + numbered(f)
 			if told[key] {
 				continue
@@ -312,7 +335,7 @@ func makeOverlaps(windows []tableWindow,
 	}
 	draw := func(at string) {
 		where = at
-		watch.texts = watch.texts[:0]
+		watch.texts, notes.parts = watch.texts[:0], notes.parts[:0]
 		popups, g.stage.Popups = g.stage.Popups, nil
 		g.Draw()
 	}
@@ -345,6 +368,7 @@ func makeOverlaps(windows []tableWindow,
 			g.everyTitle(func(title string) {
 				draw(in + "the lesson " + title)
 			})
+			g.farNotes(func(at string) { draw(in + at) })
 		}
 	}
 	return found
@@ -432,7 +456,8 @@ func (g *Game) everyTitle(draw func(title string)) {
 func (g *Game) thingsNow() (things []placed) {
 	add := func(name string, r rl.Rectangle, holds bool) {
 		if r.Width > 0 {
-			things = append(things, placed{name, r, false, holds})
+			things = append(things, placed{name: name, Rectangle: r,
+				holds: holds})
 		}
 	}
 	switch g.Screen {
@@ -469,6 +494,10 @@ func (g *Game) thingsNow() (things []placed) {
 	high := notation.StaffSpacesToPixels(4)
 	add("the staff's lines", at.ToCanvas(rl.NewRectangle(at.X, at.Y-high,
 		v.Length, high)), false)
+	if v.Naming {
+		star, _ := v.NamingBoxes()
+		add("the star to win", star, false)
+	}
 	if g.q.mode != modeListen {
 		g.addCounters(add)
 	}

@@ -95,8 +95,14 @@ jobs:
     - name: Test, the Mac's layout
       run: go test ./...
 
+    # cmd/devtools and all it is built of are the same in both layouts, and
+    # its tests, which open the page in a browser, take a minute and a
+    # half: once is enough
     - name: Test, the phone's layout
-      run: go test -tags touch ./...
+      shell: bash
+      run: |
+        go list ./... | grep -v /cmd/devtools$ > "$RUNNER_TEMP/packages"
+        xargs go test -tags touch < "$RUNNER_TEMP/packages"
 
     # There is no sound card either. raylib's sound library, miniaudio, has
     # a silent device of its own that takes the sound at the speed it

@@ -76,14 +76,18 @@ func (e *Engraver) Barline(buf *CommandBuffer, x, y float32,
 // Clef draws a clef on the line it belongs to.
 func (e *Engraver) Clef(buf *CommandBuffer, name string,
 	x, y float32, color rl.Color) {
-	pos := 4 // cClef: middle line
+	e.Glyph(buf, name, x, PosY(y, clefLine(name)), color)
+}
+
+// clefLine is the staff position of the line a clef belongs to.
+func clefLine(name string) int {
 	switch name {
 	case "gClef":
-		pos = 2
+		return 2
 	case "fClef":
-		pos = 6
+		return 6
 	}
-	e.Glyph(buf, name, x, PosY(y, pos), color)
+	return 4 // cClef: middle line
 }
 
 // Ledgers draws a note's ledger lines alone. With several notes, draw
