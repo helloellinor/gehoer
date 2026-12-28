@@ -318,17 +318,16 @@ func (p *Page) drawRhythmNames(x func(float64) float32, y float32) {
 	}
 }
 
-// drawRhythmTaps draws hand h's strokes at y, where they fell on the
-// click; judged, green in time and red out.
+// drawRhythmTaps draws hand h's strokes at y, on their marks or beside
+// them (shownAt); judged, green in time and red out.
 func (p *Page) drawRhythmTaps(h int, x func(float64) float32,
 	y, dot float32, judged bool) {
 	r := &p.round
 	if _, any := r.firstTap(); !any {
 		return
 	}
-	d := r.barStart() // the cursor's clock
-	for i, t := range r.taps[h] {
-		beat := (t - d) / r.beat
+	for i := range r.taps[h] {
+		beat := r.shownAt(h, i)
 		ink := look.Star // yellow while you strike (Sak 174)
 		if judged {
 			ink = look.Wrong
@@ -343,9 +342,10 @@ func (p *Page) drawRhythmTaps(h int, x func(float64) float32,
 }
 
 // drawRhythmTargets draws, faint under hand h's strokes once judged,
-// where each should have come: a ring at its time. A stroke beside its
-// ring was early or late. No words: they were feared to look odd
-// (2026-12-18). How long a note lasts stands in the notes.
+// where each should have come: a ring at its time. A stroke in time lies
+// in its ring; one beside it was early or late. No words: they were
+// feared to look odd (2026-12-18). How long a note lasts stands in the
+// notes.
 func (p *Page) drawRhythmTargets(h int, x func(float64) float32,
 	y, dot float32) {
 	r := &p.round

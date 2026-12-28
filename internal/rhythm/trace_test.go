@@ -467,8 +467,7 @@ func (tr *tracer) answerRight() {
 	r := &tr.p.round
 	for h := range r.hands() {
 		for _, on := range r.onsets[h] {
-			r.taps[h] = append(r.taps[h],
-				r.barStart()+on*r.beat)
+			r.taps[h] = append(r.taps[h], r.starts+on*r.beat)
 		}
 	}
 	tr.p.judgeRhythm()

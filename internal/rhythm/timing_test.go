@@ -131,6 +131,40 @@ func TestEarlyAndLateAreAlike(t *testing.T) {
 	})
 }
 
+// A stroke that is in time is drawn on its mark, early or late within the
+// limit, and one out of time beside it, on the side it fell.
+func TestStrokesInTimeStandOnTheirMarks(t *testing.T) {
+	eachWay(t, func(t *testing.T, tr *tracer, m machine, stage string,
+		bpm float64) {
+		for _, off := range []float64{-0.03, 0.03, -0.3, 0.3} {
+			tr.play(m, stage, bpm, off)
+			r := &tr.p.round
+			for h := range r.hands() {
+				for i := range r.taps[h] {
+					if i >= len(r.onsets[h]) {
+						continue
+					}
+					beside := r.shownAt(h, i) - r.onsets[h][i]
+					fell := r.struckAt(h, i) - r.onsets[h][i]
+					want := 0.0
+					if math.Abs(fell) > rhythmTolerance(
+						r.onsets[h], r.tempoScale()) {
+						want = fell
+					}
+					if beside != want {
+						t.Errorf("%+.0f ms: %.3f beats beside "+
+							"its mark, want %.3f",
+							off*1000, beside, want)
+					}
+					if off == 0.03 && want != 0 {
+						t.Errorf("30 ms late is out of time")
+					}
+				}
+			}
+		}
+	})
+}
+
 // How long the pad or the key is held is no matter: the page never asks.
 // A half note tapped short is as right as any.
 func TestHoldingIsNoMatter(t *testing.T) {
