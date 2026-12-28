@@ -32,7 +32,6 @@ type Kit struct {
 	LogoFont   rl.Font // the name's own cut of Union Gothic
 	LogoBig    rl.Font // the same, large, for painting the puffy name
 	ClefBig    rl.Font // the clef, large, for the same
-	RhythmFont rl.Font // the rhythm's notes (internal/rhythm, notes.go)
 	logoCache  map[[3]float32]puffed
 	logoHalo   struct {
 		key  [6]float32
