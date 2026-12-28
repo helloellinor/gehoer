@@ -386,8 +386,8 @@ func TestLineInEachLanguage(t *testing.T) {
 			"Nytt heidersteikn!", "nytt-heidersteikn"},
 		{nb, "Ny medalje!", "Ny medalje!", "Ny medalje!",
 			"ny-medalje"},
-		{nn, "komma Sånn, ja!", "Slik, ja, <| rein kvint.",
-			"Slik, ja,", "komma-slik-ja"},
+		{nn, "komma Sånn, ja!", "Sånnja, <| rein kvint.",
+			"Sånn, ja,", "komma-saann-ja"},
 		// said in one breath, written as it is meant
 		{nb, "komma Sånn, ja!", "Sånnja, <| ren kvint.",
 			"Sånn, ja,", "komma-saann-ja"},

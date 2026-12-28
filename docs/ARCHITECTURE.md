@@ -235,7 +235,8 @@ and `look.MousePos`. Pictures that are slow to make go through
   ./cmd/pronounce` has a page, `/nye`, for listening to the new ones.
   A line may have several ways to be said (`cheers`, `praises`,
   `Rhymes`): a new one goes last, since the files are numbered in that
-  order, and `choice.go` says none again before the others.
+  order, and `choice.go` says none again before the others, except
+  `favourites`, which come more often.
 
 ## The platforms
 
