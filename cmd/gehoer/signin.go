@@ -280,6 +280,9 @@ func (s *signIn) finish(back url.Values) error {
 	if err := s.loadKept(); err != nil {
 		return err
 	}
+	if s.account() == nil {
+		return errNoSession // written, and yet not to be read
+	}
 	go func() { tellSignIn(s.endOld()) }()
 	return nil
 }

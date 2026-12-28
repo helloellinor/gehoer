@@ -87,19 +87,16 @@ static int deleteSecret(const char *name) {
 	}
 }
 
-// writeSecret keeps the secret, in place of one there is. Another build's
-// can't be changed, and is taken away first.
+// writeSecret keeps the secret, in place of one there is. That one is
+// always taken away, and never changed. It may be another program's, made
+// under our name: macOS would let us change it, and its maker read it.
 static int writeSecret(const char *name, const char *value) {
 	@autoreleasepool {
-		NSData *data = [NSData dataWithBytes:value
-			length:strlen(value)];
+		int s = deleteSecret(name);
+		if (s != 0) return s;
 		NSMutableDictionary *q = secretQuery(name);
-		int s = SecItemUpdate((CFDictionaryRef)q, (CFDictionaryRef)
-			@{(id)kSecValueData: data});
-		if (s == 0) return 0;
-		if (s != errSecItemNotFound && (s = deleteSecret(name)) != 0)
-			return s;
-		q[(id)kSecValueData] = data;
+		q[(id)kSecValueData] = [NSData dataWithBytes:value
+			length:strlen(value)];
 		q[(id)kSecAttrLabel] = @"Gehør";
 		return SecItemAdd((CFDictionaryRef)q, NULL);
 	}
