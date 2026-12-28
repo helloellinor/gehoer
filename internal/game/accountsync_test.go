@@ -74,6 +74,15 @@ func (g *Game) syncUntil(t *testing.T, what string, done func() bool) {
 
 func (a *testAccount) wantAsked(t *testing.T, g *Game, n int) {
 	t.Helper()
+	// the question is asked on another thread, which may be slow to
+	// begin; then some frames more, in which none may come
+	for range 2500 {
+		g.syncAccount()
+		if len(a.asked) >= n {
+			break
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
 	for range 20 {
 		g.syncAccount()
 		time.Sleep(time.Millisecond)
