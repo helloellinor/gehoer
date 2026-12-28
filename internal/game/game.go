@@ -179,10 +179,18 @@ func New(p Platform) *Game {
 // Before 2026-12-28 many devices gave nynorsk whatever they were set to.
 // Who played then and never chose a language keeps the one they had: a
 // save from that time has no LangAtStart, and gets it here. Who only
-// opened the game, and left, gets the device's.
+// opened the game, and left, gets the device's. A browser keeps this by
+// itself (Platform.StartLanguage), and a save there has no LangAtStart: one
+// from elsewhere is not heeded, and goes.
 func tongueAtStart(save *drill.Progress, p Platform) *localization.Language {
+	if p.StartLanguage != nil {
+		save.LangAtStart = ""
+	}
 	if save.Lang != "" {
 		return localization.LanguageNamed(save.Lang)
+	}
+	if p.StartLanguage != nil {
+		return p.StartLanguage()
 	}
 	var tags []string
 	if p.Languages != nil {
@@ -201,8 +209,7 @@ func tongueAtStart(save *drill.Progress, p Platform) *localization.Language {
 			former = localization.Nynorsk
 		}
 		save.LangAtStart = drill.LangOfDevice
-		left := save.Untouched() && (p.Touched == nil || !p.Touched())
-		if former != now && !left {
+		if former != now && !save.Untouched() {
 			save.LangAtStart = former.Name // saved with the rest
 		}
 	}

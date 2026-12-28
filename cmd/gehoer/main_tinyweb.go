@@ -10,8 +10,7 @@ package main
 
 /*
 int gehoer_dark(void);
-int gehoer_languages(char *buf, int n);
-int gehoer_touched(void);
+void gehoer_start_language(char *buf, int n);
 int gehoer_take_backs(void);
 void gehoer_want_back(int want);
 int gehoer_utc_offset(double ms);
@@ -37,9 +36,7 @@ import (
 // it is read from the program's own memory, at no cost to a frame.
 func prepare() (p game.Platform) {
 	p.DarkMode = func() bool { return C.gehoer_dark() != 0 }
-	p.Languages = languages
-	p.FormerLanguage = localization.DeviceLanguage
-	p.Touched = func() bool { return C.gehoer_touched() != 0 }
+	p.StartLanguage = startLanguage
 	p.UTCOffset = func(t time.Time) int {
 		return int(C.gehoer_utc_offset(C.double(t.UnixMilli())))
 	}
@@ -74,13 +71,14 @@ func prepare() (p game.Platform) {
 	return p
 }
 
-// languages are the browser's, in the player's own order. What does not
-// fit is of no matter: nobody has the game's languages so far down.
-func languages() []string {
-	var buf [512]byte
-	n := int(C.gehoer_languages((*C.char)(unsafe.Pointer(&buf[0])),
-		C.int(len(buf))))
-	return strings.Fields(string(buf[:min(n, len(buf)-1)]))
+// startLanguage is the page's: this browser remembers it, for the page, the
+// voice and the game alike (web/language.js).
+func startLanguage() *localization.Language {
+	var buf [32]byte
+	C.gehoer_start_language((*C.char)(unsafe.Pointer(&buf[0])),
+		C.int(len(buf)))
+	name, _, _ := strings.Cut(string(buf[:]), "\x00")
+	return localization.LanguageNamed(name)
 }
 
 // The functions below marked //export are the ones the page calls, from

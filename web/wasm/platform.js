@@ -9,7 +9,6 @@
   const canvas = Module.canvas;
   let ready = false;
 
-
   // an iPhone 1, an iPad 2 (it calls itself a Mac, with fingers)
   const ua = navigator.userAgent;
   const apple = /iPhone/.test(ua) ? 1 : /iPad/.test(ua) ||

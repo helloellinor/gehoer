@@ -40,10 +40,10 @@ var (
 		"Cutout":       "a window on a desk has no camera hole",
 	})
 	desktop = mouse.and(reasons{
-		"Intro":      "never had the loading picture",
-		"DrawScale":  "raylib knows it",
-		"WindowSize": "raylib knows it",
-		"Touched":    "the saved files tell all",
+		"Intro":         "never had the loading picture",
+		"DrawScale":     "raylib knows it",
+		"WindowSize":    "raylib knows it",
+		"StartLanguage": "nobody else has the save",
 
 		"Back":        "Escape goes back",
 		"WantBack":    "Escape goes back",
@@ -53,14 +53,16 @@ var (
 		"RestoreWish": "cmd/try reaches the copies itself",
 	})
 	page = reasons{
-		"Intro":        "the page has a loading picture of its own",
-		"WindowSize":   "raylib knows it",
-		"Basso":        "a sound of the Mac's own",
-		"Remind":       "the reminder is Android's",
-		"ReviewAsked":  "the reminder is Android's",
-		"NewerVersion": "a page is new each time it is opened",
-		"FetchNewer":   "a page is new each time it is opened",
-		"NewerBusy":    "a page is new each time it is opened",
+		"Intro":          "the page has a loading picture of its own",
+		"WindowSize":     "raylib knows it",
+		"Basso":          "a sound of the Mac's own",
+		"Remind":         "the reminder is Android's",
+		"ReviewAsked":    "the reminder is Android's",
+		"NewerVersion":   "a page is new each time it is opened",
+		"FetchNewer":     "a page is new each time it is opened",
+		"NewerBusy":      "a page is new each time it is opened",
+		"Languages":      "StartLanguage tells",
+		"FormerLanguage": "StartLanguage tells",
 	}
 )
 
@@ -78,11 +80,11 @@ var targets = []struct {
 		"NewerBusy":    "nothing is published for it",
 	})},
 	{"Android", "android", nil, everywhere.and(reasons{
-		"Build":     "it has a version",
-		"Finger":    "raylib's pointer does not lag there",
-		"Touched":   "the saved files tell all",
-		"Basso":     "a sound of the Mac's own",
-		"NewerBusy": "the phone's browser fetches and shows it",
+		"Build":         "it has a version",
+		"Finger":        "raylib's pointer does not lag there",
+		"StartLanguage": "nobody else has the save",
+		"Basso":         "a sound of the Mac's own",
+		"NewerBusy":     "the phone's browser fetches and shows it",
 	})},
 	{"browser with a mouse", "wasip1", []string{"tinyweb"},
 		page.and(mouse)},

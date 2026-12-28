@@ -69,3 +69,22 @@ func TestLanguageAtStart(t *testing.T) {
 		}
 	}
 }
+
+// In a browser the page tells the language, and a LangAtStart that has come
+// into the save from elsewhere is not heeded, nor saved again.
+func TestLanguageAtStartInBrowser(t *testing.T) {
+	page := Platform{StartLanguage: func() *localization.Language {
+		return localization.English
+	}}
+	for lang, want := range map[string]*localization.Language{
+		"": localization.English, "français": localization.French,
+	} {
+		p := &drill.Progress{XP: 5, Lang: lang, LangAtStart: "nynorsk"}
+		if got := tongueAtStart(p, page); got != want {
+			t.Errorf("chosen %q: %s, want %s", lang, got.Name, want.Name)
+		}
+		if p.LangAtStart != "" {
+			t.Errorf("chosen %q: %q is kept", lang, p.LangAtStart)
+		}
+	}
+}

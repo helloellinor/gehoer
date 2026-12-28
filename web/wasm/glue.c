@@ -198,18 +198,11 @@ EM_JS(int, gehoer_utc_offset, (double ms), {
 	return -60 * new Date(ms).getTimezoneOffset();
 });
 
-// the browser's languages in the player's own order, «fr-CA en-US», into
-// buf, n long; the length of the whole
-EM_JS(int, gehoer_languages, (char *buf, int n), {
-	const all = navigator.languages || [navigator.language || ""];
-	stringToUTF8(all.join(" "), buf, n);
-	return lengthBytesUTF8(all.join(" "));
-});
-
-// whether the browser held more of the player than an unused save when the
-// page came (web/language.js); a page that does not know says yes
-EM_JS(int, gehoer_touched, (void), {
-	return globalThis.gehoerTouched === false ? 0 : 1;
+// the language the page starts in until one is chosen (web/language.js),
+// into buf, n long; a page without that rule is a test's, in English
+EM_JS(void, gehoer_start_language, (char *buf, int n), {
+	const name = globalThis.gehoerStartLanguage;
+	stringToUTF8(name ? name() : "english", buf, n);
 });
 
 // localStorage, a string per key
@@ -322,7 +315,6 @@ EMSCRIPTEN_KEEPALIVE void gehoer_state(int dark, float top, float right,
 	for (int i = 0; i < 7; i++) page_state.measures[i] = m[i];
 	page_state.dark = dark;
 	page_state.apple = apple;
-
 }
 
 EMSCRIPTEN_KEEPALIVE void gehoer_tap(float x, float y, int first) {
@@ -356,7 +348,6 @@ EMSCRIPTEN_KEEPALIVE void gehoer_voice_came(void) {
 }
 int gehoer_dark(void) { return page_state.dark; }
 int gehoer_apple(void) { return page_state.apple; }
-
 float gehoer_measure(int i) { return page_state.measures[i]; }
 int gehoer_finger_down(void) { return page_state.down; }
 float gehoer_finger_x(void) { return page_state.fx; }

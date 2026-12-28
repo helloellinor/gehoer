@@ -339,12 +339,19 @@ fails on such a text; add its words or its pattern there.
 Until the player chooses a language, the game starts in the first of the
 device's that it has, else in English, text and voice alike. Every build
 hands over the device's list (`Languages`, `internal/game/platform.go`) and
-one function picks (`internal/localization/device.go`); the web pages, shown
-before the game has come, have the same rule in `web/language.js`. The save
-holds the choice in `lang`, and in `langAtStart` whether the game follows
-the device: `device`, or the language a player had before the rule
-(2026-12-28), which nobody loses (`tongueAtStart`, `internal/game/game.go`)
-but those who only opened the game and left (`internal/drill/untouched.go`).
+one function picks (`internal/localization/device.go`). The save holds the
+choice in `lang`, and in `langAtStart` whether the game follows the device:
+`device`, or the language a player had before the rule (2026-12-28), which
+nobody loses (`tongueAtStart`, `internal/game/game.go`) but those who only
+opened the game and left (`internal/drill/untouched.go`).
+
+On the web the page picks by the same rule (`web/language.js`), and the
+game and the voice ask it (`StartLanguage`). An account's save is shared by
+browsers with different languages, so there `langAtStart` is neither read
+nor written: each browser has its own in `gehoer-start-language`, which is
+never sent. A browser whose storage is cleared is as a new one: with none
+of the game's languages it then starts in English, also for a player who
+had nynorsk there before.
 
 French, the rest of it:
 

@@ -44,9 +44,11 @@ type Platform struct {
 	// in its place, is nynorsk.
 	FormerLanguage func(tags []string) *localization.Language
 
-	// Touched tells that the player has left more behind than the game's
-	// own files show, a name or an account. Nil is no.
-	Touched func() bool
+	// StartLanguage is the language until one is chosen, where the device
+	// remembers that itself: in a browser, whose save may be an account's
+	// and so shared with others. The two above and the save's LangAtStart
+	// are then not asked. Nil: they are.
+	StartLanguage func() *localization.Language
 
 	// UTCOffset tells how many seconds the player's clock is ahead of
 	// UTC at t. It is asked for every date, and never kept: a page can
