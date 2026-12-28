@@ -388,7 +388,13 @@ func TestTripleTakesTurns(t *testing.T) {
 			g.q.unlockAt = now
 			g.onRight(g.q.Choice, now)
 			lines := spokenLines(g, now)
-			if len(lines) == 0 || lines[0].key != want {
+			ok := len(lines) > 0 && lines[0].key == want
+			if want == c.record {
+				// said in more ways than one
+				ok = len(lines) > 0 && shownOf(g,
+					"komma Ny rekord!")[lines[0].key]
+			}
+			if !ok {
 				t.Fatalf("said %v, want %q first", lines, want)
 			}
 			if got := lines[0].style.Level; got != level {

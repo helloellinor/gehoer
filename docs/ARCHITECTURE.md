@@ -237,6 +237,9 @@ and `look.MousePos`. Pictures that are slow to make go through
   each line, are in `assets/stemme`. A line with no file is silent, so
   `internal/voice/recordings_test.go` fails until it is recorded. `go run
   ./cmd/pronounce` has a page, `/nye`, for listening to the new ones.
+  A line may have several ways to be said (`cheers`, `praises`,
+  `Rhymes`): a new one goes last, since the files are numbered in that
+  order, and `choice.go` says none again before the others.
 
 ## The platforms
 
