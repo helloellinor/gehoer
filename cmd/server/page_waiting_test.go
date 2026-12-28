@@ -364,6 +364,60 @@ func TestRetriesSpreadOut(t *testing.T) {
 	}
 }
 
+// The account's progress may be more than the browser has room for. It is
+// large then, so it is not fetched over and over; what is here stays as it
+// is, and the page does not say that it is saved.
+func TestNoRoomForTheAccount(t *testing.T) {
+	const script = `
+const [, state] = args;
+let now = 1e12, asked = [], ticks = [];
+Date.now = () => now;
+globalThis.setInterval = (f) => { ticks.push(f); return 0; };
+const put = localStorage.setItem;
+localStorage.setItem = (k, v) => {
+  let size = String(v).length;
+  for (const [name, text] of kept) if (name !== k) size += text.length;
+  if (size > 5000) throw new Error("full");
+  put(k, v);
+};
+kept.set("gehoer-okt", "s").set(PROGRESS, '{"xp":10}');
+for (const [k, v] of Object.entries(JSON.parse(state))) kept.set(k, v);
+const log = PROGRESS.replace("framgang.json", "svar.jsonl");
+globalThis.fetch = async (path, init) => {
+  if (!path.includes("/framgang")) return new Response("{}");
+  if (init?.method === "PUT") return new Response('{"newer":true}');
+  asked.push(now);
+  return new Response(JSON.stringify({ versjon: 1, filer: {
+    [PROGRESS]: '{"xp":50}', [log]: '{"n":1}\n'.repeat(2000) } }));
+};
+const page = await import("./account.mjs");
+for (let i = 0; i < 3 * 180; i++) { // three hours
+  now += 20000;
+  for (const f of ticks) f();
+  for (let j = 0; j < 20; j++) await new Promise(setImmediate);
+}
+print({ asked: asked.length, xp: JSON.parse(kept.get(PROGRESS)).xp,
+  failing: page.failing() });
+`
+	for name, state := range map[string]string{
+		"behind": `{"gehoer-behind":"1","gehoer-in-step":"{\"xp\":10,` +
+			`\"stars\":0,\"logs\":{},\"part\":null,\"parts\":{}}"}`,
+		"just signed in": `{"gehoer-ulesen":"1"}`,
+		"played before it came": `{"gehoer-ulesen":"1",` +
+			`"gehoer-own-play":"1"}`,
+	} {
+		got := runPage[struct {
+			Asked   int
+			XP      int
+			Failing bool
+		}](t, script, "http://x", state)
+		if got.Asked < 5 || got.Asked > 25 || got.XP != 10 ||
+			!got.Failing {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+}
+
 // While one request hangs, the page's timer goes on. What it asks for
 // meanwhile must not come one after the other when the request has failed.
 func TestNothingQueuesBehindAHangingRequest(t *testing.T) {
