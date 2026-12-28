@@ -281,7 +281,8 @@ document.addEventListener("visibilitychange", () => {
 });
 // a device that is behind should know before the game is opened, and one
 // that knows has the more haste
-setTimeout(send, !hasAccount() ? 3000 : read(BEHIND) !== null ? 0 : 300);
+setTimeout(sendInTime,
+  !hasAccount() ? 3000 : read(BEHIND) !== null ? 0 : 300);
 
 // what a new passkey is asked to be
 const passkeyOptions = async (userID) => ({ publicKey: {
