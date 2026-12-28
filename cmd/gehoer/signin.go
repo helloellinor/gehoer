@@ -20,7 +20,6 @@ import (
 	"time"
 
 	"gehoer/internal/drill"
-	"gehoer/internal/game"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -36,10 +35,6 @@ import (
 //
 // How the browser comes back, and where secrets are kept, is the system's:
 // signin_mac.go and signin_android.go.
-
-// accountServer is the progress server's address, baked in by
-// scripts/accounts.sh. Without it there is no signing in.
-var accountServer string
 
 // secretStore is where the system keeps what only this app may read.
 type secretStore interface {
@@ -103,23 +98,6 @@ func newSecret() string {
 	b := make([]byte, 32)
 	rand.Read(b)
 	return base64.RawURLEncoding.EncodeToString(b)
-}
-
-// giveSignIn hands the game what it needs to have accounts, and finds who is
-// signed in.
-func giveSignIn(p *game.Platform, s *signIn) {
-	p.Account = s.account
-	p.SignIn = func(language string) {
-		go func() { tellSignIn(s.begin(language)) }()
-	}
-	p.SignOut = func() {
-		s.set(nil)
-		go func() { tellSignIn(s.signOut()) }()
-	}
-	go func() {
-		tellSignIn(s.load())
-		tellSignIn(s.endOld())
-	}()
 }
 
 // tellSignIn tells the log of an error. None of them has a token, a code
