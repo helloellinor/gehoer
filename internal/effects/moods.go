@@ -9,8 +9,8 @@ import (
 )
 
 // The moods, by the level of luck (praise.Luck), the same wherever they
-// show: Flott a calm gold that swells softly; Knallbra gold that beats
-// once; Rått blue that dances; Jackpot every colour, and the picture jumps.
+// show: Flott and Knallbra gold; Rått blue that dances; Jackpot every
+// colour, and the picture jumps.
 
 // They are asked for every letter of every frame, so they lie in fixed
 // arrays, made once.
@@ -18,7 +18,6 @@ var (
 	rainbow = [...]rl.Color{look.Star, look.Right, look.Blue,
 		look.Wrong}
 	// by level, 0 to 4
-	moodBeats = [...]float32{0.14, 0.18, 0.28, 0.3, 0.4}
 	moodSizes = [...]float32{30, 36, 42, 50, 60}
 )
 
@@ -34,18 +33,13 @@ func MoodInk(level int, t float64, i int) rl.Color {
 	return look.Star
 }
 
-// MoodBeat is how much a level's mood swells (Swell).
-func MoodBeat(level int) float32 {
-	return moodBeats[min(level, 4)]
-}
-
 // moodSize is the size of the points risen from a right answer.
 func moodSize(level int) float32 {
 	return moodSizes[min(level, 4)]
 }
 
-// Swell is how much larger something is drawn a moment after it happened:
-// up quickly, then back with a little spring.
+// Swell is how much larger a chip or a button is drawn a moment after it
+// happened: up quickly, then back with a little spring. Words never swell.
 func Swell(since float64, amount float32) float32 {
 	const length = 0.35
 	if since < 0 || since > length {
