@@ -202,10 +202,13 @@ func (h heim) player() visitor {
 		s.Close()
 	})
 	v := visitor{startFirefox(h.t), h.t, &site{Server: s}}
-	v.do("script.addPreloadScript", map[string]any{"functionDeclaration": `() => {
+	const none = `() => {
 		ServiceWorkerContainer.prototype.register =
 			() => Promise.reject(new Error("no offline copy in this test"));
-	}`}, &struct{}{})
+	}`
+	v.do("script.addPreloadScript", map[string]any{
+		"functionDeclaration": none,
+	}, &struct{}{})
 	return v
 }
 
