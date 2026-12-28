@@ -69,8 +69,9 @@ func (g *Game) blitzRight(now float64) {
 		buzz(hapticTick)
 		return
 	}
-	g.Voice.Then(func() {
-		g.Voice.Until = max(g.Voice.Until, g.stage.FlashesOver())
+	g.Voice.HoldWhile(func() bool {
+		return g.Voice.InParts() ||
+			g.stage.FlashesOver() > look.Seconds()
 	})
 	g.sayLevel(now + levelBeat)
 	g.sayLevelWords()

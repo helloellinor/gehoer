@@ -13,6 +13,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"math/rand"
+	"slices"
 	"strings"
 
 	"gehoer/internal/sound"
@@ -36,6 +37,8 @@ type line struct {
 	// a part of a longer line shown on its own: how long it stays
 	hold float64
 	part bool // a later part of a line being said (FlashSaid)
+	// no line, but a stop for those after it (HoldWhile)
+	busy func() bool
 }
 
 // FlashSaid flashes what is said, for as long as it takes to say. All words
@@ -227,9 +230,17 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	v.queue = append(v.queue, ln)
 }
 
-// Then does f in its turn, when all that waits now is said.
-func (v *Voice) Then(f func()) {
-	v.queue = append(v.queue, line{onStart: f})
+// HoldWhile keeps the lines spoken after it back, when all that waits now is
+// said, for as long as busy says so.
+func (v *Voice) HoldWhile(busy func() bool) {
+	v.queue = append(v.queue, line{busy: busy})
+}
+
+// InParts reports whether parts of a long line are still to flash.
+func (v *Voice) InParts() bool {
+	part := func(l line) bool { return l.part }
+	return slices.ContainsFunc(v.Timed, part) ||
+		slices.ContainsFunc(v.later, part)
 }
 
 // CancelTimed drops the lines tied to moments not yet come: a new
@@ -274,7 +285,7 @@ func (v *Voice) Update(now float64,
 		return
 	}
 	l := v.queue[0]
-	if now < l.style.From {
+	if now < l.style.From || l.busy != nil && l.busy() {
 		return
 	}
 	if l.gap > 0 {
