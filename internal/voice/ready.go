@@ -81,6 +81,9 @@ func (v *Voice) readyLine(c *toReady, text string) {
 		v.next = map[string]int{}
 	}
 	key, ways := c.l.Tr(text), SpokenOf(text, c.ranks)
+	if len(ways) == 0 {
+		return // nothing to say, as an interval with no rhyme (Speak)
+	}
 	if c.lookUp {
 		v.pathsOf(c.l, key, len(ways))
 		return
@@ -148,7 +151,8 @@ func (v *Voice) letGo() {
 	}
 	for i, p := range v.used {
 		s := v.sounds[p]
-		if v.want[p] || v.holds(s) || !s.Unload() {
+		// a clip that is missing (nil) has nothing to unload
+		if s != nil && (v.want[p] || v.holds(s) || !s.Unload()) {
 			continue
 		}
 		delete(v.sounds, p)

@@ -264,34 +264,14 @@ type Voice struct {
 // always what is said. onStart, if given, runs at the same moment. With
 // the voice off, or no recording yet, the words still flash in their
 // turn. l is the language shown, ranks the names of the ranks
-// (SpokenOf).
+// (SpokenOf). A line there is no way to say is silent and shows nothing,
+// but onStart still runs in its turn.
 func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	text string, st Style, onStart ...func()) {
 	st.Wait = st.Wait || off
-	key := l.Tr(text)
-	ways := SpokenOf(text, ranks)
-	have := v.haveOf(l, key, len(ways), off || st.Mute)
-	i, chosen := v.next[text]
-	if chosen && slices.Contains(have, i) {
-		v.tell(text, ways, i, have) // it lies ready (Ready)
-	} else {
-		i = v.pick(text, ways, have)
-	}
-	delete(v.next, text)
-	ln := line{gap: st.Gap, at: st.At, style: st,
-		show: shown(l, text, ways[i])}
-	if st.NoText {
-		ln.show = ""
-	}
-	if !off && !st.Mute {
-		p := v.pathsOf(l, key, len(ways))[i]
-		if Unready != nil && p != "" && !v.asked(text, p) {
-			Unready(p)
-		}
-		ln.sound = v.Sound(l, key, i)
-	}
-	if st.KeepCase {
-		ln.show = sentence(key)
+	ln := line{gap: st.Gap, at: st.At, style: st}
+	if ways := SpokenOf(text, ranks); len(ways) > 0 {
+		v.word(&ln, l, off || st.Mute, text, ways)
 	}
 	if len(onStart) > 0 {
 		ln.onStart = onStart[0]
@@ -311,6 +291,35 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 		}
 	}
 	v.queue = append(v.queue, ln)
+}
+
+// word gives ln its words and its recording: the line text, said one of
+// ways, of which there is one at least. With mute it has only the words.
+func (v *Voice) word(ln *line, l *localization.Language, mute bool,
+	text string, ways []string) {
+	key := l.Tr(text)
+	have := v.haveOf(l, key, len(ways), mute)
+	i, chosen := v.next[text]
+	if chosen && slices.Contains(have, i) {
+		v.tell(text, ways, i, have) // it lies ready (Ready)
+	} else {
+		i = v.pick(text, ways, have)
+	}
+	delete(v.next, text)
+	ln.show = shown(l, text, ways[i])
+	if ln.style.NoText {
+		ln.show = ""
+	}
+	if !mute {
+		p := v.pathsOf(l, key, len(ways))[i]
+		if Unready != nil && p != "" && !v.asked(text, p) {
+			Unready(p)
+		}
+		ln.sound = v.Sound(l, key, i)
+	}
+	if ln.style.KeepCase {
+		ln.show = sentence(key)
+	}
 }
 
 // HoldWhile keeps the lines spoken after it back, when all that waits now is
