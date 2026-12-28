@@ -301,6 +301,9 @@ const retryScript = `
 const [base, session, after] = args;
 kept.set("gehoer-okt", session).set(PROGRESS, '{"xp":10}');
 let now = 1e12, limited = 0;
+// at once, so the page is done with an answer before the clock moves on,
+// on a slow machine too
+crypto.subtle.digest = async () => new ArrayBuffer(32);
 const asked = [], ticks = [];
 Date.now = () => now;
 globalThis.setInterval = (f, ms) => { ticks.push([f, ms]); return 0; };
