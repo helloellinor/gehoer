@@ -63,19 +63,17 @@ the key. The sign-in fills in that one interface.
 
 macOS lets only the very build that made a keychain item read it, unless
 the app is signed by one of Apple's paying developers. The item has a list
-of its own for it (`partition_id: cdhash:…`), whatever the signature says.
-So the updated app may not read what the old one kept.
-
-**A certificate of our own does not help.** On 2026-12-28 it was written
-here that it did. That trial had its keychain outside `~/Library/
-Keychains`, and macOS keeps no such list there. Tried again inside it, as
-the player's own is, the updated app was refused (−25293).
+of its own for it (`partition_id: cdhash:…`), and a certificate of our own
+changes nothing there. So the updated app may not read what the old one
+kept: it was refused (−25293) in a keychain in `~/Library/Keychains`, as
+the player's own is. A keychain kept elsewhere has no such list, so a
+trial there shows nothing.
 
 **So the updater hands the secrets on** (`cmd/gehoer/handover_mac.go`).
 When the new app is in place, the old one starts it with
 `-take-the-players-secrets`, gives them through a pipe, and the new one
-keeps them as its own. It needs no certificate. Tried with the updater
-itself, in a keychain like the player's:
+keeps them as its own. Tried with the updater itself, in a keychain like
+the player's:
 
     the new app, after the update      signed in as before
     the old build, started again       signed out
@@ -87,13 +85,13 @@ itself, in a keychain like the player's:
   programs' code out of ours. An app without it has no signing in.
 - **Put in place in another way** (`package-mac.sh install`, `cmd/try`, a
   download by hand) the app is handed nothing, and the player signs in
-  again. The progress stays. It can't be asked of the old app: then any
-  program could ask it for the secrets.
+  again. The progress stays. The updater knows what it hands the secrets
+  to, since it fetched that app itself a moment before. An installer would
+  have to ask the old app for them, or the old app trust whatever lies in
+  its place. Any program running as the player can do both.
+- **What is left open:** between the new app being put in place and being
+  started, a program already running as the player could swap it.
 - **Moved to a new Mac** with all else, the app is signed out there.
-
-A certificate would still be good for one thing: an updater that refuses
-an app not signed by us. That is a step of its own, and signing in does
-not wait for it.
 
 ## The hardened runtime, for those who have the app
 
