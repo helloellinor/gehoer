@@ -31,6 +31,12 @@ nb Feil!
 en Wrong!
 fr Faux !
 
+= Grunntonen?
+nn Grunntonen?
+nb Grunntonen?
+en The root?
+fr La fondamentale ?
+
 
 ## blitz.go
 
@@ -340,6 +346,30 @@ fr Tes médailles et ce que tu confonds le plus.
 
 ## lead.go
 
+= Fantastisk!
+nn Fantastisk!
+nb Fantastisk!
+en Fantastic!
+fr Fantastique !
+
+= Tre på rad!
+nn Tre på rad!
+nb Tre på rad!
+en Three in a row!
+fr Trois d’affilée !
+
+= Fem på rad!
+nn Fem på rad!
+nb Fem på rad!
+en Five in a row!
+fr Cinq d’affilée !
+
+= Sju på rad!
+nn Sju på rad!
+nb Sju på rad!
+en Seven in a row!
+fr Sept d’affilée !
+
 = Trippel!
 nn Trippel!
 nb Trippel!
@@ -472,23 +502,17 @@ fr Ton
 
 ## praise.go
 
+= Sånn, ja!
+nn Sånn, ja!
+nb Sånn, ja!
+en That's it!
+fr Voilà !
+
 = Bra!
 nn Bra!
 nb Bra!
 en Good!
 fr Bien !
-
-= Sånn, ja!
-nn Slik, ja!
-nb Sånn, ja!
-en That's it!
-fr Voilà !
-
-= Fantastisk!
-nn Fantastisk!
-nb Fantastisk!
-en Fantastic!
-fr Fantastique !
 
 = Utruleg!
 nn Utruleg!
@@ -1622,13 +1646,13 @@ fr " sharp"
 ## voicelines.go
 
 = Sånnja,
-nn Slik, ja,
+nn Sånnja,
 nb Sånnja,
 en That's it,
 fr Voilà,
 
 = Sånn, ja,
-nn Slik, ja,
+nn Sånn, ja,
 nb Sånn, ja,
 en That's it,
 fr Voilà,
@@ -1639,23 +1663,17 @@ nb Sånnja!
 en That's it!
 fr Voilà !
 
+= Ikkjesant?
+nn Ikkjesant?
+nb Ikkesant?
+en Right?
+fr Pas vrai ?
+
 = "fall2 "
 nn "fall2 "
 nb "fall2 "
 en "fall2 "
 fr "fall2 "
-
-= Fint!
-nn Fint!
-nb Fint!
-en Nice!
-fr Joli !
-
-= Godt høyrt!
-nn Godt høyrt!
-nb Godt hørt!
-en Good ear!
-fr Bonne oreille !
 
 = Høyr skilnaden.
 nn Høyr skilnaden.
@@ -1675,71 +1693,35 @@ nb Oi! Der røk komboen.
 en Oh! There goes the combo.
 fr Oh ! Adieu, combo.
 
-= Der satt den!
-nn Der satt den!
-nb Der satt den!
-en Nailed it!
-fr En plein dans le mille !
+= Det skjer dei beste.
+nn Det skjer dei beste.
+nb Det skjer de beste.
+en Happens to the best of us.
+fr Même les meilleurs y passent.
 
-= Akkurat!
-nn Akkurat!
-nb Akkurat!
-en Exactly!
-fr Exactement !
+= Slikt skjer.
+nn Slikt skjer.
+nb Sånt skjer.
+en It happens.
+fr Ça arrive.
 
-= Strålande. Ikkje stopp no.
-nn Strålande. Ikkje stopp no.
-nb Strålende. Ikke stopp nå.
-en Brilliant. Don't stop now.
-fr Brillant. Ne t’arrête pas là.
+= Det gjer ingenting.
+nn Det gjer ingenting.
+nb Det gjør ingenting.
+en Never mind.
+fr Ce n’est pas grave.
 
-= Strålande! Du høyrer alt.
-nn Strålande! Du høyrer alt.
-nb Strålende! Du hører alt.
-en Brilliant! You hear everything.
-fr Brillant ! Rien ne t’échappe.
+= Då byrjar vi på nytt.
+nn Då byrjar vi på nytt.
+nb Da begynner vi på nytt.
+en Let's start again.
+fr On recommence.
 
-= Strålande. Fem på rad!
-nn Strålande. Fem på rad!
-nb Strålende. Fem på rad!
-en Brilliant. Five in a row!
-fr Brillant. Cinq d’affilée !
-
-= Fantastisk. Meir!
-nn Fantastisk. Meir!
-nb Fantastisk. Mer!
-en Fantastic. More!
-fr Fantastique. Encore !
-
-= Fantastisk! Sju på rad.
-nn Fantastisk! Sju på rad.
-nb Fantastisk! Sju på rad.
-en Fantastic! Seven in a row.
-fr Fantastique ! Sept d’affilée.
-
-= Fantastisk. Du er i flyt.
-nn Fantastisk. Du er i flyt.
-nb Fantastisk. Du er i flyt.
-en Fantastic. You're in the flow.
-fr Fantastique. Tu es sur ta lancée.
-
-= Utruleg. Du er rå.
-nn Utruleg. Du er rå.
-nb Utrolig. Du er rå.
-en Incredible. You're a beast.
-fr Incroyable. Quelle machine.
-
-= Utruleg! Kven er du?
-nn Utruleg! Kven er du?
-nb Utrolig! Hvem er du?
-en Incredible! Who are you?
-fr Incroyable ! Mais qui es-tu ?
-
-= Utruleg. Ikkje stopp no.
-nn Utruleg. Ikkje stopp no.
-nb Utrolig. Ikke stopp nå.
-en Incredible. Don't stop now.
-fr Incroyable. Ne t’arrête pas là.
+= Moro så lenge det varte.
+nn Moro så lenge det varte.
+nb Moro så lenge det varte.
+en Fun while it lasted.
+fr C’était bien tant que ça a duré.
 
 = Ny rekord. Å, du er god. Klarar du meir?
 nn Ny rekord. Å, du er god. Klarar du meir?
@@ -1759,6 +1741,18 @@ nb Ny rekord. Se på deg.
 en New record. Look at you.
 fr Nouveau record. Voyez-vous ça.
 
+= Ny rekord. Gratulerer!
+nn Ny rekord. Gratulerer!
+nb Ny rekord. Gratulerer!
+en New record. Congratulations!
+fr Nouveau record. Félicitations !
+
+= Ny rekord. Godt jobba.
+nn Ny rekord. Godt jobba.
+nb Ny rekord. Godt jobbet.
+en New record. Well done.
+fr Nouveau record. Bravo.
+
 = Ein gong til? Kom igjen. Eg veit du vil.
 nn Ein gong til? Kom igjen. Eg veit du vil.
 nb En gang til? Kom igjen. Jeg vet du vil.
@@ -1777,23 +1771,65 @@ nb Prøv igjen. Du er nær.
 en Try again. You're close.
 fr Réessaie. Tu y es presque.
 
+= Eg har tid, om du har.
+nn Eg har tid, om du har.
+nb Jeg har tid, hvis du har.
+en I've got time if you have.
+fr Moi, j’ai le temps. Et toi ?
+
+= Skal vi ta ein til?
+nn Skal vi ta ein til?
+nb Skal vi ta en til?
+en Shall we do one more?
+fr On en refait une ?
+
+= Klar for neste runde?
+nn Klar for neste runde?
+nb Klar for neste runde?
+en Ready to go again?
+fr On repart ?
+
 = Godt forsøk. Men du kan betre enn det.
 nn Godt forsøk. Men du kan betre enn det.
 nb Godt forsøk. Men du kan bedre enn det.
 en Good try. But you can do better than that.
 fr Bien essayé. Mais tu peux faire mieux que ça.
 
-= Nesten. Ein gong til.
-nn Nesten. Ein gong til.
-nb Nesten. En gang til.
-en Almost. Once more.
-fr Presque. Encore une fois.
-
 = Godt forsøk. Neste blir betre.
 nn Godt forsøk. Neste blir betre.
 nb Godt forsøk. Neste blir bedre.
 en Good try. The next one will be better.
 fr Bien essayé. La prochaine sera la bonne.
+
+= Heiderleg innsats.
+nn Heiderleg innsats.
+nb Hederlig innsats.
+en That was a good effort.
+fr C’était du bon travail.
+
+= Det er slik vi lærer.
+nn Det er slik vi lærer.
+nb Det er sånn vi lærer.
+en That's how you learn.
+fr C’est comme ça qu’on apprend.
+
+= Det sit snart.
+nn Det sit snart.
+nb Det sitter snart.
+en You'll get there.
+fr Ça va venir.
+
+= Det kjem seg.
+nn Det kjem seg.
+nb Det kommer seg.
+en It's coming along.
+fr Il y a du progrès.
+
+= Godt jobba.
+nn Godt jobba.
+nb Godt jobbet.
+en Good work.
+fr Beau travail.
 
 = Leksjonen er greidd. Godt jobba, du.
 nn Leksjonen er greidd. Godt jobba, du.
@@ -1807,17 +1843,17 @@ nb Bestått! Videre til neste.
 en Passed! On to the next.
 fr Réussi ! On passe à la suivante.
 
-= Gull! Dobbel poeng.
-nn Gull! Dobbel poeng.
-nb Gull! Dobbel poeng.
-en Gold! Double points.
-fr Or ! Points doublés.
+= Greidd. Eg tvilte aldri.
+nn Greidd. Eg tvilte aldri.
+nb Bestått. Jeg tvilte aldri.
+en Passed. I never doubted it.
+fr Réussi. Je n’en ai jamais douté.
 
-= Gull! Dobbelt opp.
-nn Gull! Dobbelt opp.
-nb Gull! Dobbelt opp.
-en Gold! Double up.
-fr Or ! Ça compte double.
+= Den leksjonen er i boks.
+nn Den leksjonen er i boks.
+nb Den leksjonen er i boks.
+en That lesson's in the bag.
+fr Cette leçon, c’est dans la poche.
 
 = Medalje!
 nn Heidersteikn!
@@ -1837,6 +1873,12 @@ nb Rekorden er nær. Ikke gi deg nå.
 en The record is close. Don't give up now.
 fr Le record est proche. Ne lâche rien.
 
+= Det luktar rekord.
+nn Det luktar rekord.
+nb Det lukter rekord.
+en This could be a record.
+fr Ça sent le record.
+
 = Ny dag på rad, ikkje bryt rekkja no.
 nn Ny dag på rad, ikkje bryt rekkja no.
 nb Ny dag på rad, ikke bryt rekken nå.
@@ -1849,6 +1891,24 @@ nb En dag til på rad, godt.
 en One more day in a row, good.
 fr Un jour de plus d’affilée, bien.
 
+= Fint at du kom.
+nn Fint at du kom.
+nb Fint at du kom.
+en Glad you're here.
+fr Content de te voir.
+
+= Då er vi i gang.
+nn Då er vi i gang.
+nb Da er vi i gang.
+en And we're off.
+fr C’est parti.
+
+= God start.
+nn God start.
+nb God start.
+en Good start.
+fr Bon début.
+
 = Dagens mål er nådd, men du stoppar vel ikkje no?
 nn Dagens mål er nådd, men du stoppar vel ikkje no?
 nb Dagens mål er nådd, men du stopper vel ikke nå?
@@ -1860,6 +1920,18 @@ nn Dagens mål er nådd, litt til?
 nb Dagens mål er nådd, litt til?
 en Today's goal is reached, a little more?
 fr Objectif du jour atteint, encore un peu ?
+
+= Dagens mål er nådd. No er det lov å kvila.
+nn Dagens mål er nådd. No er det lov å kvila.
+nb Dagens mål er nådd. Nå er det lov å hvile.
+en Today's goal is reached. You're allowed to rest.
+fr Objectif du jour atteint. Tu as le droit de te reposer.
+
+= Dagens mål er i boks. Godt gjort.
+nn Dagens mål er i boks. Godt gjort.
+nb Dagens mål er i boks. Godt gjort.
+en Today's goal is in the bag. Well done.
+fr Objectif du jour dans la poche. Bien joué.
 
 = 40 rette i dag bøter rekkja.
 nn 40 rette i dag bøter rekkja.
@@ -1903,6 +1975,288 @@ nb Dette klarer du.
 en You can do this.
 fr Tu vas y arriver.
 
+= Slett ikkje verst.
+nn Slett ikkje verst.
+nb Slett ikke verst.
+en Not bad at all.
+fr Pas mal du tout.
+
+= Då held vi fram.
+nn Då held vi fram.
+nb Da fortsetter vi.
+en On we go.
+fr On continue.
+
+= Senk skuldrene.
+nn Senk skuldrene.
+nb Senk skuldrene.
+en Relax your shoulders.
+fr Relâche les épaules.
+
+= No blir det hakket vanskelegare.
+nn No blir det hakket vanskelegare.
+nb Nå blir det hakket vanskeligere.
+en A bit harder now.
+fr Un peu plus dur, maintenant.
+
+= Ta det med ro.
+nn Ta det med ro.
+nb Ta det med ro.
+en Easy does it.
+fr On reste calme.
+
+= Dette går bra.
+nn Dette går bra.
+nb Dette går bra.
+en This is going well.
+fr Ça se passe bien.
+
+= Stå på.
+nn Stå på.
+nb Stå på.
+en Keep it up.
+fr Continue comme ça.
+
+= Bra,
+nn Bra,
+nb Bra,
+en Good,
+fr Bien,
+
+= Fint,
+nn Fint,
+nb Fint,
+en Nice,
+fr Joli,
+
+= Flott,
+nn Flott,
+nb Flott,
+en Great,
+fr Super,
+
+= Godt høyrt,
+nn Godt høyrt,
+nb Godt hørt,
+en Good ear,
+fr Bonne oreille,
+
+= Nettopp,
+nn Nettopp,
+nb Nettopp,
+en Yes,
+fr Oui,
+
+= Stemmer,
+nn Stemmer,
+nb Stemmer,
+en That's right,
+fr C’est ça,
+
+= Heilt rett,
+nn Heilt rett,
+nb Helt riktig,
+en Correct,
+fr C’est exact,
+
+= Den tok du,
+nn Den tok du,
+nb Den tok du,
+en You got that one,
+fr Tu l’as eue,
+
+= Der satt den,
+nn Der satt den,
+nb Der satt den,
+en Nailed it,
+fr En plein dans le mille,
+
+= Akkurat,
+nn Akkurat,
+nb Akkurat,
+en Exactly,
+fr Exactement,
+
+= Bra jobba,
+nn Bra jobba,
+nb Bra jobbet,
+en Good job,
+fr Beau travail,
+
+= Slik, ja,
+nn Slik, ja,
+nb Slik, ja,
+en Just like that,
+fr C’est bien ça,
+
+= Strålande,
+nn Strålande,
+nb Strålende,
+en Brilliant,
+fr Brillant,
+
+= Framifrå,
+nn Framifrå,
+nb Utmerket,
+en Excellent,
+fr Excellent,
+
+= Glimrande,
+nn Glimrande,
+nb Glimrende,
+en Splendid,
+fr Magnifique,
+
+= Veldig bra,
+nn Veldig bra,
+nb Veldig bra,
+en Very good,
+fr Très bien,
+
+= Steikje bra!
+nn Steikje bra!
+nb Steike bra!
+en Darn good!
+fr Vachement bien !
+
+= Fantastisk,
+nn Fantastisk,
+nb Fantastisk,
+en Fantastic,
+fr Fantastique,
+
+= Imponerande,
+nn Imponerande,
+nb Imponerende,
+en Impressive,
+fr Impressionnant,
+
+= For eit gehør,
+nn For eit gehør,
+nb For et gehør,
+en What an ear,
+fr Quelle oreille,
+
+= Kjempebra,
+nn Kjempebra,
+nb Kjempebra,
+en Terrific,
+fr Formidable,
+
+= Tre på rad,
+nn Tre på rad,
+nb Tre på rad,
+en Three in a row,
+fr Trois d’affilée,
+
+= Fem på rad,
+nn Fem på rad,
+nb Fem på rad,
+en Five in a row,
+fr Cinq d’affilée,
+
+= Dette sit,
+nn Dette sit,
+nb Dette sitter,
+en You've got this,
+fr C’est acquis,
+
+= Sju på rad,
+nn Sju på rad,
+nb Sju på rad,
+en Seven in a row,
+fr Sept d’affilée,
+
+= Du er i flyt,
+nn Du er i flyt,
+nb Du er i flyt,
+en You're on a roll,
+fr Tu es sur ta lancée,
+
+= Utruleg,
+nn Utruleg,
+nb Utrolig,
+en Incredible,
+fr Incroyable,
+
+= Eg er mållaus,
+nn Eg er mållaus,
+nb Jeg er målløs,
+en I'm speechless,
+fr Je suis sans voix,
+
+= Du er rå,
+nn Du er rå,
+nb Du er rå,
+en You're amazing,
+fr Tu m’épates,
+
+= Ny rekord,
+nn Ny rekord,
+nb Ny rekord,
+en New record,
+fr Nouveau record,
+
+= Rekorden er din,
+nn Rekorden er din,
+nb Rekorden er din,
+en The record is yours,
+fr Le record est à toi,
+
+= Rekorden er rett framfor deg,
+nn Rekorden er rett framfor deg,
+nb Rekorden er rett foran deg,
+en The record is right in front of you,
+fr Le record est juste devant toi,
+
+= Rekorden er nær,
+nn Rekorden er nær,
+nb Rekorden er nær,
+en The record is close,
+fr Le record est proche,
+
+= Det luktar rekord,
+nn Det luktar rekord,
+nb Det lukter rekord,
+en This could be a record,
+fr Ça sent le record,
+
+= Gull,
+nn Gull,
+nb Gull,
+en Gold,
+fr Or,
+
+= Reint gull,
+nn Reint gull,
+nb Rent gull,
+en Pure gold,
+fr De l’or pur,
+
+= Endeleg,
+nn Endeleg,
+nb Endelig,
+en At last,
+fr Enfin,
+
+= No sat den,
+nn No sat den,
+nb Nå satt den,
+en Now you've got it,
+fr Ça y est,
+
+= Der losna det,
+nn Der losna det,
+nb Der losnet det,
+en That did it,
+fr Le déclic,
+
+= Der kom det,
+nn Der kom det,
+nb Der kom det,
+en There it is,
+fr Nous y voilà,
+
 = rein kvart
 nn rein kvart
 nb ren kvart
@@ -1915,6 +2269,12 @@ nb Du er smart
 en You're smart
 fr Bien vu
 
+= Fullt fokus
+nn Fullt fokus
+nb Fullt fokus
+en Full focus
+fr Bien vu
+
 = vesle sekst
 nn vesle sekst
 nb liten sekst
@@ -1923,7 +2283,7 @@ fr sixte mineure
 
 = Dine evner veks
 nn Dine evner veks
-nb Evnene dine vokser
+nb Evnene er i vekst
 en Your skills are growing!
 fr Tu progresses
 
@@ -1938,6 +2298,18 @@ nn rein kvint
 nb ren kvint
 en perfect fifth
 fr quinte juste
+
+= Reint og fint
+nn Reint og fint
+nb Rent og fint
+en Clean and fine
+fr Très juste
+
+= Veldig fint
+nn Veldig fint
+nb Veldig fint
+en Very fine
+fr Très juste
 
 = stor septim
 nn stor septim
@@ -2030,7 +2402,7 @@ en komma Good!
 fr komma Bien !
 
 = komma Sånn, ja!
-nn komma Slik, ja!
+nn komma Sånn, ja!
 nb komma Sånn, ja!
 en komma That's it!
 fr komma Voilà !
@@ -2040,6 +2412,24 @@ nn komma Strålande!
 nb komma Strålende!
 en komma Brilliant!
 fr komma Brillant !
+
+= komma Tre på rad!
+nn komma Tre på rad!
+nb komma Tre på rad!
+en komma Three in a row!
+fr komma Trois d’affilée !
+
+= komma Fem på rad!
+nn komma Fem på rad!
+nb komma Fem på rad!
+en komma Five in a row!
+fr komma Cinq d’affilée !
+
+= komma Sju på rad!
+nn komma Sju på rad!
+nb komma Sju på rad!
+en komma Seven in a row!
+fr komma Sept d’affilée !
 
 = komma Fantastisk!
 nn komma Fantastisk!

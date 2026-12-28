@@ -15,6 +15,14 @@ var catalog = []wholeText{
 		fr:  "Faux\u202f!",
 	},
 
+	{
+		key: "Grunntonen?",
+		nn:  "Grunntonen?",
+		nb:  "Grunntonen?",
+		en:  "The root?",
+		fr:  "La fondamentale\u202f?",
+	},
+
 	// ---- blitz.go ----
 
 	{
@@ -402,6 +410,38 @@ var catalog = []wholeText{
 	// ---- lead.go ----
 
 	{
+		key: "Fantastisk!",
+		nn:  "Fantastisk!",
+		nb:  "Fantastisk!",
+		en:  "Fantastic!",
+		fr:  "Fantastique\u202f!",
+	},
+
+	{
+		key: "Tre på rad!",
+		nn:  "Tre på rad!",
+		nb:  "Tre på rad!",
+		en:  "Three in a row!",
+		fr:  "Trois d’affilée\u202f!",
+	},
+
+	{
+		key: "Fem på rad!",
+		nn:  "Fem på rad!",
+		nb:  "Fem på rad!",
+		en:  "Five in a row!",
+		fr:  "Cinq d’affilée\u202f!",
+	},
+
+	{
+		key: "Sju på rad!",
+		nn:  "Sju på rad!",
+		nb:  "Sju på rad!",
+		en:  "Seven in a row!",
+		fr:  "Sept d’affilée\u202f!",
+	},
+
+	{
 		key: "Trippel!",
 		nn:  "Trippel!",
 		nb:  "Trippel!",
@@ -590,27 +630,19 @@ var catalog = []wholeText{
 	// ---- praise.go ----
 
 	{
-		key: "Bra!",
-		nn:  "Bra!",
-		nb:  "Bra!",
-		en:  "Good!",
-		fr:  "Bien\u202f!",
-	},
-
-	{
 		key: "Sånn, ja!",
-		nn:  "Slik, ja!",
+		nn:  "Sånn, ja!",
 		nb:  "Sånn, ja!",
 		en:  "That's it!",
 		fr:  "Voilà\u202f!",
 	},
 
 	{
-		key: "Fantastisk!",
-		nn:  "Fantastisk!",
-		nb:  "Fantastisk!",
-		en:  "Fantastic!",
-		fr:  "Fantastique\u202f!",
+		key: "Bra!",
+		nn:  "Bra!",
+		nb:  "Bra!",
+		en:  "Good!",
+		fr:  "Bien\u202f!",
 	},
 
 	{
@@ -2134,7 +2166,7 @@ var catalog = []wholeText{
 
 	{
 		key: "Sånnja,",
-		nn:  "Slik, ja,",
+		nn:  "Sånnja,",
 		nb:  "Sånnja,",
 		en:  "That's it,",
 		fr:  "Voilà,",
@@ -2142,7 +2174,7 @@ var catalog = []wholeText{
 
 	{
 		key: "Sånn, ja,",
-		nn:  "Slik, ja,",
+		nn:  "Sånn, ja,",
 		nb:  "Sånn, ja,",
 		en:  "That's it,",
 		fr:  "Voilà,",
@@ -2157,27 +2189,19 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Ikkjesant?",
+		nn:  "Ikkjesant?",
+		nb:  "Ikkesant?",
+		en:  "Right?",
+		fr:  "Pas vrai\u202f?",
+	},
+
+	{
 		key: "fall2 ",
 		nn:  "fall2 ",
 		nb:  "fall2 ",
 		en:  "fall2 ",
 		fr:  "fall2 ",
-	},
-
-	{
-		key: "Fint!",
-		nn:  "Fint!",
-		nb:  "Fint!",
-		en:  "Nice!",
-		fr:  "Joli\u202f!",
-	},
-
-	{
-		key: "Godt høyrt!",
-		nn:  "Godt høyrt!",
-		nb:  "Godt hørt!",
-		en:  "Good ear!",
-		fr:  "Bonne oreille\u202f!",
 	},
 
 	{
@@ -2205,91 +2229,43 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Der satt den!",
-		nn:  "Der satt den!",
-		nb:  "Der satt den!",
-		en:  "Nailed it!",
-		fr:  "En plein dans le mille\u202f!",
+		key: "Det skjer dei beste.",
+		nn:  "Det skjer dei beste.",
+		nb:  "Det skjer de beste.",
+		en:  "Happens to the best of us.",
+		fr:  "Même les meilleurs y passent.",
 	},
 
 	{
-		key: "Akkurat!",
-		nn:  "Akkurat!",
-		nb:  "Akkurat!",
-		en:  "Exactly!",
-		fr:  "Exactement\u202f!",
+		key: "Slikt skjer.",
+		nn:  "Slikt skjer.",
+		nb:  "Sånt skjer.",
+		en:  "It happens.",
+		fr:  "Ça arrive.",
 	},
 
 	{
-		key: "Strålande. Ikkje stopp no.",
-		nn:  "Strålande. Ikkje stopp no.",
-		nb:  "Strålende. Ikke stopp nå.",
-		en:  "Brilliant. Don't stop now.",
-		fr:  "Brillant. Ne t’arrête pas là.",
+		key: "Det gjer ingenting.",
+		nn:  "Det gjer ingenting.",
+		nb:  "Det gjør ingenting.",
+		en:  "Never mind.",
+		fr:  "Ce n’est pas grave.",
 	},
 
 	{
-		key: "Strålande! Du høyrer alt.",
-		nn:  "Strålande! Du høyrer alt.",
-		nb:  "Strålende! Du hører alt.",
-		en:  "Brilliant! You hear everything.",
-		fr:  "Brillant\u202f! Rien ne t’échappe.",
+		key: "Då byrjar vi på nytt.",
+		nn:  "Då byrjar vi på nytt.",
+		nb:  "Da begynner vi på nytt.",
+		en:  "Let's start again.",
+		fr:  "On recommence.",
 	},
 
 	{
-		key: "Strålande. Fem på rad!",
-		nn:  "Strålande. Fem på rad!",
-		nb:  "Strålende. Fem på rad!",
-		en:  "Brilliant. Five in a row!",
-		fr:  "Brillant. Cinq d’affilée\u202f!",
-	},
-
-	{
-		key: "Fantastisk. Meir!",
-		nn:  "Fantastisk. Meir!",
-		nb:  "Fantastisk. Mer!",
-		en:  "Fantastic. More!",
-		fr:  "Fantastique. Encore\u202f!",
-	},
-
-	{
-		key: "Fantastisk! Sju på rad.",
-		nn:  "Fantastisk! Sju på rad.",
-		nb:  "Fantastisk! Sju på rad.",
-		en:  "Fantastic! Seven in a row.",
-		fr:  "Fantastique\u202f! Sept d’affilée.",
-	},
-
-	{
-		key: "Fantastisk. Du er i flyt.",
-		nn:  "Fantastisk. Du er i flyt.",
-		nb:  "Fantastisk. Du er i flyt.",
-		en:  "Fantastic. You're in the flow.",
-		fr:  "Fantastique. Tu es sur ta lancée.",
-	},
-
-	{
-		key: "Utruleg. Du er rå.",
-		nn:  "Utruleg. Du er rå.",
-		nb:  "Utrolig. Du er rå.",
-		en:  "Incredible. You're a beast.",
-		fr:  "Incroyable. Quelle machine.",
-	},
-
-	{
-		key: "Utruleg! Kven er du?",
-		nn:  "Utruleg! Kven er du?",
-		nb:  "Utrolig! Hvem er du?",
-		en:  "Incredible! Who are you?",
-		fr:  "Incroyable\u202f! Mais qui es-tu\u202f?",
-	},
-
-	{
-		key: "Utruleg. Ikkje stopp no.",
-		nn:  "Utruleg. Ikkje stopp no.",
-		nb:  "Utrolig. Ikke stopp nå.",
-		en:  "Incredible. Don't stop now.",
-		fr:  "Incroyable. Ne t’arrête pas là.",
+		key: "Moro så lenge det varte.",
+		nn:  "Moro så lenge det varte.",
+		nb:  "Moro så lenge det varte.",
+		en:  "Fun while it lasted.",
+		fr:  "C’était bien tant que ça a duré.",
 	},
 
 	{
@@ -2318,6 +2294,22 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Ny rekord. Gratulerer!",
+		nn:  "Ny rekord. Gratulerer!",
+		nb:  "Ny rekord. Gratulerer!",
+		en:  "New record. Congratulations!",
+		fr:  "Nouveau record. Félicitations\u202f!",
+	},
+
+	{
+		key: "Ny rekord. Godt jobba.",
+		nn:  "Ny rekord. Godt jobba.",
+		nb:  "Ny rekord. Godt jobbet.",
+		en:  "New record. Well done.",
+		fr:  "Nouveau record. Bravo.",
+	},
+
+	{
 		key: "Ein gong til? Kom igjen. Eg veit du vil.",
 		nn:  "Ein gong til? Kom igjen. Eg veit du vil.",
 		nb:  "En gang til? Kom igjen. Jeg vet du vil.",
@@ -2342,6 +2334,30 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Eg har tid, om du har.",
+		nn:  "Eg har tid, om du har.",
+		nb:  "Jeg har tid, hvis du har.",
+		en:  "I've got time if you have.",
+		fr:  "Moi, j’ai le temps. Et toi\u202f?",
+	},
+
+	{
+		key: "Skal vi ta ein til?",
+		nn:  "Skal vi ta ein til?",
+		nb:  "Skal vi ta en til?",
+		en:  "Shall we do one more?",
+		fr:  "On en refait une\u202f?",
+	},
+
+	{
+		key: "Klar for neste runde?",
+		nn:  "Klar for neste runde?",
+		nb:  "Klar for neste runde?",
+		en:  "Ready to go again?",
+		fr:  "On repart\u202f?",
+	},
+
+	{
 		key: "Godt forsøk. Men du kan betre enn det.",
 		nn:  "Godt forsøk. Men du kan betre enn det.",
 		nb:  "Godt forsøk. Men du kan bedre enn det.",
@@ -2350,19 +2366,51 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Nesten. Ein gong til.",
-		nn:  "Nesten. Ein gong til.",
-		nb:  "Nesten. En gang til.",
-		en:  "Almost. Once more.",
-		fr:  "Presque. Encore une fois.",
-	},
-
-	{
 		key: "Godt forsøk. Neste blir betre.",
 		nn:  "Godt forsøk. Neste blir betre.",
 		nb:  "Godt forsøk. Neste blir bedre.",
 		en:  "Good try. The next one will be better.",
 		fr:  "Bien essayé. La prochaine sera la bonne.",
+	},
+
+	{
+		key: "Heiderleg innsats.",
+		nn:  "Heiderleg innsats.",
+		nb:  "Hederlig innsats.",
+		en:  "That was a good effort.",
+		fr:  "C’était du bon travail.",
+	},
+
+	{
+		key: "Det er slik vi lærer.",
+		nn:  "Det er slik vi lærer.",
+		nb:  "Det er sånn vi lærer.",
+		en:  "That's how you learn.",
+		fr:  "C’est comme ça qu’on apprend.",
+	},
+
+	{
+		key: "Det sit snart.",
+		nn:  "Det sit snart.",
+		nb:  "Det sitter snart.",
+		en:  "You'll get there.",
+		fr:  "Ça va venir.",
+	},
+
+	{
+		key: "Det kjem seg.",
+		nn:  "Det kjem seg.",
+		nb:  "Det kommer seg.",
+		en:  "It's coming along.",
+		fr:  "Il y a du progrès.",
+	},
+
+	{
+		key: "Godt jobba.",
+		nn:  "Godt jobba.",
+		nb:  "Godt jobbet.",
+		en:  "Good work.",
+		fr:  "Beau travail.",
 	},
 
 	{
@@ -2382,19 +2430,19 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Gull! Dobbel poeng.",
-		nn:  "Gull! Dobbel poeng.",
-		nb:  "Gull! Dobbel poeng.",
-		en:  "Gold! Double points.",
-		fr:  "Or\u202f! Points doublés.",
+		key: "Greidd. Eg tvilte aldri.",
+		nn:  "Greidd. Eg tvilte aldri.",
+		nb:  "Bestått. Jeg tvilte aldri.",
+		en:  "Passed. I never doubted it.",
+		fr:  "Réussi. Je n’en ai jamais douté.",
 	},
 
 	{
-		key: "Gull! Dobbelt opp.",
-		nn:  "Gull! Dobbelt opp.",
-		nb:  "Gull! Dobbelt opp.",
-		en:  "Gold! Double up.",
-		fr:  "Or\u202f! Ça compte double.",
+		key: "Den leksjonen er i boks.",
+		nn:  "Den leksjonen er i boks.",
+		nb:  "Den leksjonen er i boks.",
+		en:  "That lesson's in the bag.",
+		fr:  "Cette leçon, c’est dans la poche.",
 	},
 
 	{
@@ -2422,6 +2470,14 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Det luktar rekord.",
+		nn:  "Det luktar rekord.",
+		nb:  "Det lukter rekord.",
+		en:  "This could be a record.",
+		fr:  "Ça sent le record.",
+	},
+
+	{
 		key: "Ny dag på rad, ikkje bryt rekkja no.",
 		nn:  "Ny dag på rad, ikkje bryt rekkja no.",
 		nb:  "Ny dag på rad, ikke bryt rekken nå.",
@@ -2435,6 +2491,30 @@ var catalog = []wholeText{
 		nb:  "En dag til på rad, godt.",
 		en:  "One more day in a row, good.",
 		fr:  "Un jour de plus d’affilée, bien.",
+	},
+
+	{
+		key: "Fint at du kom.",
+		nn:  "Fint at du kom.",
+		nb:  "Fint at du kom.",
+		en:  "Glad you're here.",
+		fr:  "Content de te voir.",
+	},
+
+	{
+		key: "Då er vi i gang.",
+		nn:  "Då er vi i gang.",
+		nb:  "Da er vi i gang.",
+		en:  "And we're off.",
+		fr:  "C’est parti.",
+	},
+
+	{
+		key: "God start.",
+		nn:  "God start.",
+		nb:  "God start.",
+		en:  "Good start.",
+		fr:  "Bon début.",
 	},
 
 	{
@@ -2452,6 +2532,22 @@ var catalog = []wholeText{
 		nb:  "Dagens mål er nådd, litt til?",
 		en:  "Today's goal is reached, a little more?",
 		fr:  "Objectif du jour atteint, encore un peu\u202f?",
+	},
+
+	{
+		key: "Dagens mål er nådd. No er det lov å kvila.",
+		nn:  "Dagens mål er nådd. No er det lov å kvila.",
+		nb:  "Dagens mål er nådd. Nå er det lov å hvile.",
+		en:  "Today's goal is reached. You're allowed to rest.",
+		fr:  "Objectif du jour atteint. Tu as le droit de te reposer.",
+	},
+
+	{
+		key: "Dagens mål er i boks. Godt gjort.",
+		nn:  "Dagens mål er i boks. Godt gjort.",
+		nb:  "Dagens mål er i boks. Godt gjort.",
+		en:  "Today's goal is in the bag. Well done.",
+		fr:  "Objectif du jour dans la poche. Bien joué.",
 	},
 
 	{
@@ -2511,6 +2607,382 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Slett ikkje verst.",
+		nn:  "Slett ikkje verst.",
+		nb:  "Slett ikke verst.",
+		en:  "Not bad at all.",
+		fr:  "Pas mal du tout.",
+	},
+
+	{
+		key: "Då held vi fram.",
+		nn:  "Då held vi fram.",
+		nb:  "Da fortsetter vi.",
+		en:  "On we go.",
+		fr:  "On continue.",
+	},
+
+	{
+		key: "Senk skuldrene.",
+		nn:  "Senk skuldrene.",
+		nb:  "Senk skuldrene.",
+		en:  "Relax your shoulders.",
+		fr:  "Relâche les épaules.",
+	},
+
+	{
+		key: "No blir det hakket vanskelegare.",
+		nn:  "No blir det hakket vanskelegare.",
+		nb:  "Nå blir det hakket vanskeligere.",
+		en:  "A bit harder now.",
+		fr:  "Un peu plus dur, maintenant.",
+	},
+
+	{
+		key: "Ta det med ro.",
+		nn:  "Ta det med ro.",
+		nb:  "Ta det med ro.",
+		en:  "Easy does it.",
+		fr:  "On reste calme.",
+	},
+
+	{
+		key: "Dette går bra.",
+		nn:  "Dette går bra.",
+		nb:  "Dette går bra.",
+		en:  "This is going well.",
+		fr:  "Ça se passe bien.",
+	},
+
+	{
+		key: "Stå på.",
+		nn:  "Stå på.",
+		nb:  "Stå på.",
+		en:  "Keep it up.",
+		fr:  "Continue comme ça.",
+	},
+
+	{
+		key: "Bra,",
+		nn:  "Bra,",
+		nb:  "Bra,",
+		en:  "Good,",
+		fr:  "Bien,",
+	},
+
+	{
+		key: "Fint,",
+		nn:  "Fint,",
+		nb:  "Fint,",
+		en:  "Nice,",
+		fr:  "Joli,",
+	},
+
+	{
+		key: "Flott,",
+		nn:  "Flott,",
+		nb:  "Flott,",
+		en:  "Great,",
+		fr:  "Super,",
+	},
+
+	{
+		key: "Godt høyrt,",
+		nn:  "Godt høyrt,",
+		nb:  "Godt hørt,",
+		en:  "Good ear,",
+		fr:  "Bonne oreille,",
+	},
+
+	{
+		key: "Nettopp,",
+		nn:  "Nettopp,",
+		nb:  "Nettopp,",
+		en:  "Yes,",
+		fr:  "Oui,",
+	},
+
+	{
+		key: "Stemmer,",
+		nn:  "Stemmer,",
+		nb:  "Stemmer,",
+		en:  "That's right,",
+		fr:  "C’est ça,",
+	},
+
+	{
+		key: "Heilt rett,",
+		nn:  "Heilt rett,",
+		nb:  "Helt riktig,",
+		en:  "Correct,",
+		fr:  "C’est exact,",
+	},
+
+	{
+		key: "Den tok du,",
+		nn:  "Den tok du,",
+		nb:  "Den tok du,",
+		en:  "You got that one,",
+		fr:  "Tu l’as eue,",
+	},
+
+	{
+		key: "Der satt den,",
+		nn:  "Der satt den,",
+		nb:  "Der satt den,",
+		en:  "Nailed it,",
+		fr:  "En plein dans le mille,",
+	},
+
+	{
+		key: "Akkurat,",
+		nn:  "Akkurat,",
+		nb:  "Akkurat,",
+		en:  "Exactly,",
+		fr:  "Exactement,",
+	},
+
+	{
+		key: "Bra jobba,",
+		nn:  "Bra jobba,",
+		nb:  "Bra jobbet,",
+		en:  "Good job,",
+		fr:  "Beau travail,",
+	},
+
+	{
+		key: "Slik, ja,",
+		nn:  "Slik, ja,",
+		nb:  "Slik, ja,",
+		en:  "Just like that,",
+		fr:  "C’est bien ça,",
+	},
+
+	{
+		key: "Strålande,",
+		nn:  "Strålande,",
+		nb:  "Strålende,",
+		en:  "Brilliant,",
+		fr:  "Brillant,",
+	},
+
+	{
+		key: "Framifrå,",
+		nn:  "Framifrå,",
+		nb:  "Utmerket,",
+		en:  "Excellent,",
+		fr:  "Excellent,",
+	},
+
+	{
+		key: "Glimrande,",
+		nn:  "Glimrande,",
+		nb:  "Glimrende,",
+		en:  "Splendid,",
+		fr:  "Magnifique,",
+	},
+
+	{
+		key: "Veldig bra,",
+		nn:  "Veldig bra,",
+		nb:  "Veldig bra,",
+		en:  "Very good,",
+		fr:  "Très bien,",
+	},
+
+	{
+		key: "Steikje bra!",
+		nn:  "Steikje bra!",
+		nb:  "Steike bra!",
+		en:  "Darn good!",
+		fr:  "Vachement bien\u202f!",
+	},
+
+	{
+		key: "Fantastisk,",
+		nn:  "Fantastisk,",
+		nb:  "Fantastisk,",
+		en:  "Fantastic,",
+		fr:  "Fantastique,",
+	},
+
+	{
+		key: "Imponerande,",
+		nn:  "Imponerande,",
+		nb:  "Imponerende,",
+		en:  "Impressive,",
+		fr:  "Impressionnant,",
+	},
+
+	{
+		key: "For eit gehør,",
+		nn:  "For eit gehør,",
+		nb:  "For et gehør,",
+		en:  "What an ear,",
+		fr:  "Quelle oreille,",
+	},
+
+	{
+		key: "Kjempebra,",
+		nn:  "Kjempebra,",
+		nb:  "Kjempebra,",
+		en:  "Terrific,",
+		fr:  "Formidable,",
+	},
+
+	{
+		key: "Tre på rad,",
+		nn:  "Tre på rad,",
+		nb:  "Tre på rad,",
+		en:  "Three in a row,",
+		fr:  "Trois d’affilée,",
+	},
+
+	{
+		key: "Fem på rad,",
+		nn:  "Fem på rad,",
+		nb:  "Fem på rad,",
+		en:  "Five in a row,",
+		fr:  "Cinq d’affilée,",
+	},
+
+	{
+		key: "Dette sit,",
+		nn:  "Dette sit,",
+		nb:  "Dette sitter,",
+		en:  "You've got this,",
+		fr:  "C’est acquis,",
+	},
+
+	{
+		key: "Sju på rad,",
+		nn:  "Sju på rad,",
+		nb:  "Sju på rad,",
+		en:  "Seven in a row,",
+		fr:  "Sept d’affilée,",
+	},
+
+	{
+		key: "Du er i flyt,",
+		nn:  "Du er i flyt,",
+		nb:  "Du er i flyt,",
+		en:  "You're on a roll,",
+		fr:  "Tu es sur ta lancée,",
+	},
+
+	{
+		key: "Utruleg,",
+		nn:  "Utruleg,",
+		nb:  "Utrolig,",
+		en:  "Incredible,",
+		fr:  "Incroyable,",
+	},
+
+	{
+		key: "Eg er mållaus,",
+		nn:  "Eg er mållaus,",
+		nb:  "Jeg er målløs,",
+		en:  "I'm speechless,",
+		fr:  "Je suis sans voix,",
+	},
+
+	{
+		key: "Du er rå,",
+		nn:  "Du er rå,",
+		nb:  "Du er rå,",
+		en:  "You're amazing,",
+		fr:  "Tu m’épates,",
+	},
+
+	{
+		key: "Ny rekord,",
+		nn:  "Ny rekord,",
+		nb:  "Ny rekord,",
+		en:  "New record,",
+		fr:  "Nouveau record,",
+	},
+
+	{
+		key: "Rekorden er din,",
+		nn:  "Rekorden er din,",
+		nb:  "Rekorden er din,",
+		en:  "The record is yours,",
+		fr:  "Le record est à toi,",
+	},
+
+	{
+		key: "Rekorden er rett framfor deg,",
+		nn:  "Rekorden er rett framfor deg,",
+		nb:  "Rekorden er rett foran deg,",
+		en:  "The record is right in front of you,",
+		fr:  "Le record est juste devant toi,",
+	},
+
+	{
+		key: "Rekorden er nær,",
+		nn:  "Rekorden er nær,",
+		nb:  "Rekorden er nær,",
+		en:  "The record is close,",
+		fr:  "Le record est proche,",
+	},
+
+	{
+		key: "Det luktar rekord,",
+		nn:  "Det luktar rekord,",
+		nb:  "Det lukter rekord,",
+		en:  "This could be a record,",
+		fr:  "Ça sent le record,",
+	},
+
+	{
+		key: "Gull,",
+		nn:  "Gull,",
+		nb:  "Gull,",
+		en:  "Gold,",
+		fr:  "Or,",
+	},
+
+	{
+		key: "Reint gull,",
+		nn:  "Reint gull,",
+		nb:  "Rent gull,",
+		en:  "Pure gold,",
+		fr:  "De l’or pur,",
+	},
+
+	{
+		key: "Endeleg,",
+		nn:  "Endeleg,",
+		nb:  "Endelig,",
+		en:  "At last,",
+		fr:  "Enfin,",
+	},
+
+	{
+		key: "No sat den,",
+		nn:  "No sat den,",
+		nb:  "Nå satt den,",
+		en:  "Now you've got it,",
+		fr:  "Ça y est,",
+	},
+
+	{
+		key: "Der losna det,",
+		nn:  "Der losna det,",
+		nb:  "Der losnet det,",
+		en:  "That did it,",
+		fr:  "Le déclic,",
+	},
+
+	{
+		key: "Der kom det,",
+		nn:  "Der kom det,",
+		nb:  "Der kom det,",
+		en:  "There it is,",
+		fr:  "Nous y voilà,",
+	},
+
+	{
 		key: "rein kvart",
 		nn:  "rein kvart",
 		nb:  "ren kvart",
@@ -2527,6 +2999,14 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Fullt fokus",
+		nn:  "Fullt fokus",
+		nb:  "Fullt fokus",
+		en:  "Full focus",
+		fr:  "Bien vu",
+	},
+
+	{
 		key: "vesle sekst",
 		nn:  "vesle sekst",
 		nb:  "liten sekst",
@@ -2537,7 +3017,7 @@ var catalog = []wholeText{
 	{
 		key: "Dine evner veks",
 		nn:  "Dine evner veks",
-		nb:  "Evnene dine vokser",
+		nb:  "Evnene er i vekst",
 		en:  "Your skills are growing!",
 		fr:  "Tu progresses",
 	},
@@ -2556,6 +3036,22 @@ var catalog = []wholeText{
 		nb:  "ren kvint",
 		en:  "perfect fifth",
 		fr:  "quinte juste",
+	},
+
+	{
+		key: "Reint og fint",
+		nn:  "Reint og fint",
+		nb:  "Rent og fint",
+		en:  "Clean and fine",
+		fr:  "Très juste",
+	},
+
+	{
+		key: "Veldig fint",
+		nn:  "Veldig fint",
+		nb:  "Veldig fint",
+		en:  "Very fine",
+		fr:  "Très juste",
 	},
 
 	{
@@ -2680,7 +3176,7 @@ var catalog = []wholeText{
 
 	{
 		key: "komma Sånn, ja!",
-		nn:  "komma Slik, ja!",
+		nn:  "komma Sånn, ja!",
 		nb:  "komma Sånn, ja!",
 		en:  "komma That's it!",
 		fr:  "komma Voilà\u202f!",
@@ -2692,6 +3188,30 @@ var catalog = []wholeText{
 		nb:  "komma Strålende!",
 		en:  "komma Brilliant!",
 		fr:  "komma Brillant\u202f!",
+	},
+
+	{
+		key: "komma Tre på rad!",
+		nn:  "komma Tre på rad!",
+		nb:  "komma Tre på rad!",
+		en:  "komma Three in a row!",
+		fr:  "komma Trois d’affilée\u202f!",
+	},
+
+	{
+		key: "komma Fem på rad!",
+		nn:  "komma Fem på rad!",
+		nb:  "komma Fem på rad!",
+		en:  "komma Five in a row!",
+		fr:  "komma Cinq d’affilée\u202f!",
+	},
+
+	{
+		key: "komma Sju på rad!",
+		nn:  "komma Sju på rad!",
+		nb:  "komma Sju på rad!",
+		en:  "komma Seven in a row!",
+		fr:  "komma Sept d’affilée\u202f!",
 	},
 
 	{
