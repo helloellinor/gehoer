@@ -206,6 +206,12 @@ EM_JS(int, gehoer_languages, (char *buf, int n), {
 	return lengthBytesUTF8(all.join(" "));
 });
 
+// whether the browser held more of the player than an unused save when the
+// page came (web/language.js); a page that does not know says yes
+EM_JS(int, gehoer_touched, (void), {
+	return globalThis.gehoerTouched === false ? 0 : 1;
+});
+
 // localStorage, a string per key
 EM_JS(int, gehoer_storage_has, (const char *key), {
 	return localStorage.getItem(UTF8ToString(key)) === null ? 0 : 1;

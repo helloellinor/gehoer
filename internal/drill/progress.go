@@ -72,6 +72,8 @@ type Progress struct {
 	// a step from before 2026-12-27 has none till it is practised again
 	ScaleStepsAt map[string]int64 `json:"scaleStepsAt,omitempty"`
 
+	untouched bool // opened before, and nothing more (Untouched)
+
 	path    string // the file; "" when there is nowhere to save
 	seen    uint32 // the checksum of what it last held (twogames.go)
 	batch   int    // the batches open (BeginBatch)
@@ -112,6 +114,8 @@ func LoadProgress() *Progress {
 			log.Printf("drill: %s does not parse: %v", p.path, err)
 			backUpDamaged(p.path, data)
 		}
+		p.untouched = saveTo == own && !damaged &&
+			untouchedSave(filepath.Dir(own), data)
 	case saveTo == own: // no file: a new player
 		p.LangAtStart = LangOfDevice
 	}

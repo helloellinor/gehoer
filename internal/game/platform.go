@@ -44,6 +44,10 @@ type Platform struct {
 	// in its place, is nynorsk.
 	FormerLanguage func(tags []string) *localization.Language
 
+	// Touched tells that the player has left more behind than the game's
+	// own files show, a name or an account. Nil is no.
+	Touched func() bool
+
 	// UTCOffset tells how many seconds the player's clock is ahead of
 	// UTC at t. It is asked for every date, and never kept: a page can
 	// stay open past midnight, into summer time and through a journey.

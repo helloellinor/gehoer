@@ -43,6 +43,7 @@ var (
 		"Intro":      "never had the loading picture",
 		"DrawScale":  "raylib knows it",
 		"WindowSize": "raylib knows it",
+		"Touched":    "the saved files tell all",
 
 		"Back":        "Escape goes back",
 		"WantBack":    "Escape goes back",
@@ -79,6 +80,7 @@ var targets = []struct {
 	{"Android", "android", nil, everywhere.and(reasons{
 		"Build":     "it has a version",
 		"Finger":    "raylib's pointer does not lag there",
+		"Touched":   "the saved files tell all",
 		"Basso":     "a sound of the Mac's own",
 		"NewerBusy": "the phone's browser fetches and shows it",
 	})},

@@ -24,6 +24,12 @@ func TestPageLanguage(t *testing.T) {
 		{"en-US", `{"xp":5}`, ""},
 		// from before the rule, with a language the game has not
 		{"de-DE", `{"xp":5}`, "nynorsk"},
+		{"de-DE", `{"best":{"a/0":0}}`, "nynorsk"},
+		{"de-DE", `{"future":1}`, "nynorsk"},
+		{"de-DE", `{"goalDone":4}`, "nynorsk"},
+		// who only opened it
+		{"de-DE", `{"best":{},"xp":0,"goalDay":"2026-12-21",` +
+			`"goalDone":3,"voiceOff":false,"scoreScale":2}`, "english"},
 		{"en-US", `{"langAtStart":"nynorsk"}`, "nynorsk"},
 		{"en-US", `{"lang":"français","langAtStart":"device"}`,
 			"français"},
@@ -52,6 +58,27 @@ func TestPageLanguage(t *testing.T) {
 		if got != c.want {
 			t.Errorf("%s, save %s: %s, want %s", c.device, c.save, got,
 				c.want)
+		}
+	}
+	// what else the browser holds of a player, seen as the page comes
+	for key, want := range map[string]bool{
+		"gehoer-gjest":                    false, // it makes this itself
+		"gehoer-copies/list.json":         false,
+		"gehoer-namn":                     true,
+		"gehoer-konto":                    true,
+		"gehoer-aside/1":                  true,
+		"/gehoer-lagra/gehoer/svar.jsonl": true,
+	} {
+		var got bool
+		v.ask(t, fmt.Sprintf(`(() => {
+			localStorage.clear();
+			localStorage["/gehoer-lagra/gehoer/framgang.json"] = "{}";
+			localStorage[%q] = "x";
+			return true;
+		})()`, key), &got)
+		v.enter()
+		if v.ask(t, "gehoerTouched", &got); got != want {
+			t.Errorf("with %s touched is %v, want %v", key, got, want)
 		}
 	}
 }

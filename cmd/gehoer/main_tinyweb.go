@@ -11,6 +11,7 @@ package main
 /*
 int gehoer_dark(void);
 int gehoer_languages(char *buf, int n);
+int gehoer_touched(void);
 int gehoer_take_backs(void);
 void gehoer_want_back(int want);
 int gehoer_utc_offset(double ms);
@@ -38,6 +39,7 @@ func prepare() (p game.Platform) {
 	p.DarkMode = func() bool { return C.gehoer_dark() != 0 }
 	p.Languages = languages
 	p.FormerLanguage = localization.DeviceLanguage
+	p.Touched = func() bool { return C.gehoer_touched() != 0 }
 	p.UTCOffset = func(t time.Time) int {
 		return int(C.gehoer_utc_offset(C.double(t.UnixMilli())))
 	}

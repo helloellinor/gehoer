@@ -178,7 +178,8 @@ func New(p Platform) *Game {
 //
 // Before 2026-12-28 many devices gave nynorsk whatever they were set to.
 // Who played then and never chose a language keeps the one they had: a
-// save from that time has no LangAtStart, and gets it here.
+// save from that time has no LangAtStart, and gets it here. Who only
+// opened the game, and left, gets the device's.
 func tongueAtStart(save *drill.Progress, p Platform) *localization.Language {
 	if save.Lang != "" {
 		return localization.LanguageNamed(save.Lang)
@@ -200,7 +201,8 @@ func tongueAtStart(save *drill.Progress, p Platform) *localization.Language {
 			former = localization.Nynorsk
 		}
 		save.LangAtStart = drill.LangOfDevice
-		if former != now {
+		left := save.Untouched() && (p.Touched == nil || !p.Touched())
+		if former != now && !left {
 			save.LangAtStart = former.Name // saved with the rest
 		}
 	}

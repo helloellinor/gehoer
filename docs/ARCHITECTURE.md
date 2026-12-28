@@ -343,7 +343,8 @@ one function picks (`internal/localization/device.go`); the web pages, shown
 before the game has come, have the same rule in `web/language.js`. The save
 holds the choice in `lang`, and in `langAtStart` whether the game follows
 the device: `device`, or the language a player had before the rule
-(2026-12-28), which nobody loses (`tongueAtStart`, `internal/game/game.go`).
+(2026-12-28), which nobody loses (`tongueAtStart`, `internal/game/game.go`)
+but those who only opened the game and left (`internal/drill/untouched.go`).
 
 French, the rest of it:
 

@@ -34,6 +34,10 @@ func TestLanguageAtStart(t *testing.T) {
 			localization.DeviceLanguage, localization.English, "device"},
 		{"old, German", `{"xp":5}`, "de-DE", localization.DeviceLanguage,
 			localization.Nynorsk, "nynorsk"},
+		{"old, only opened", `{"xp":0,"goalDone":3}`, "en-US", none,
+			localization.English, "device"},
+		{"old, only opened, German", `{"xp":0}`, "de-DE",
+			localization.DeviceLanguage, localization.English, "device"},
 		{"chosen", `{"lang":"français"}`, "en-US", none,
 			localization.French, ""},
 		{"chosen, over the device", `{"lang":"nynorsk",` +
