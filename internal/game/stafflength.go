@@ -1,6 +1,8 @@
 package game
 
 import (
+	"slices"
+
 	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
@@ -67,11 +69,15 @@ func (g *Game) settleReviewStaff() {
 	}
 	for _, k := range []drill.Kind{drill.KindInterval, drill.KindChord,
 		drill.KindScale} {
-		for _, bass := range []bool{false, true} {
-			known := g.Cards.Known(k, bass, false)
-			length, _ := g.longestStaff(k, known, false)
-			g.q.staff.length = max(g.q.staff.length, length)
+		// a clef changes no length: those of the two are taken as one
+		known := g.Cards.Known(k, false, false)
+		for _, s := range g.Cards.Known(k, true, false) {
+			if !slices.Contains(known, s) {
+				known = append(known, s)
+			}
 		}
+		length, _ := g.longestStaff(k, known, false)
+		g.q.staff.length = max(g.q.staff.length, length)
 	}
 }
 

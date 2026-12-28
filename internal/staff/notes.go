@@ -143,17 +143,20 @@ func (v View) besideRoom() float32 {
 	if len(v.Yours) == 0 || v.Engraver == nil {
 		return 0
 	}
-	head := v.Engraver.GlyphWidth(notation.WholeNote)
-	right := v.Round.InOrder(v.Question.Tones)
-	yours := v.Round.InOrder(v.Yours)
+	c := v.compared()
+	return c.besideRoom(&v)
+}
+
+func (c *compared) besideRoom(v *View) float32 {
 	room := float32(0)
-	for i := range min(len(right), len(yours)) {
-		if yours[i] == right[i] {
-			continue
+	for i := range min(len(c.right), len(c.yours)) {
+		a, b := c.at(c.right, i), c.at(c.yours, i)
+		if d := b.Diatonic - a.Diatonic; *a == *b || d < -1 || d > 1 {
+			continue // stacked (SetBeside)
 		}
-		pair := [2]notation.Note{v.note(right[i]), v.note(yours[i])}
-		if b := v.Engraver.SetBeside(pair[:], 0, head); b > 0 {
-			room += b + notation.StaffSpacesToPixels(airAfterPair)
+		pair := [2]notation.Note{v.note(*a), v.note(*b)}
+		if r := v.Engraver.SetBeside(pair[:], 0, c.head); r > 0 {
+			room += r + c.air
 		}
 	}
 	return room
