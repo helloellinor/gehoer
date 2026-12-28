@@ -68,8 +68,10 @@ func TestUploadsAreMerged(t *testing.T) {
 	}
 	both := x.held(phone)
 	p, n := progressOf(t, both), len(answersIn(both))
-	if p.XP != 1300 || p.Stars != 26 || n != 130 {
-		t.Errorf("%d points, %d stars, %d answers; want 1300, 26, 130",
+	// no line tells of the stars here, and the pages are from before
+	// they named what they win: then it is the most that either has
+	if p.XP != 1300 || p.Stars != 20 || n != 130 {
+		t.Errorf("%d points, %d stars, %d answers; want 1300, 20, 130",
 			p.XP, p.Stars, n)
 	}
 	if n := len(x.apart(phone)); n != 0 {
@@ -186,6 +188,133 @@ func TestNoMergeWithoutACopy(t *testing.T) {
 	if !maps.Equal(x.held(phone), mine) {
 		t.Error("the progress changed")
 	}
+}
+
+// The first merge could not be saved, and months pass before there is
+// another. What is laid aside is what stood before that one.
+func TestKeptBeforeAMergeThatFailed(t *testing.T) {
+	for _, stopped := range []bool{false, true} {
+		x, phone := newMerger(t)
+		logged(t)
+		account := x.accountOf(phone)
+		x.keep(phone, played(0, 20, "phone"))
+		unlock := x.lockFolder("framgang")
+		w := x.do("PUT", "/gehoer-lagring/framgang", phone,
+			map[string]any{"filer": played(0, 5, "laptop")})
+		x.wantStatus("PUT", w, 500)
+		unlock()
+		x.keep(phone, played(0, 90, "phone"))
+		now, err := os.ReadFile(x.s.progressFile(account))
+		if err != nil {
+			t.Fatal(err)
+		}
+		x.keep(phone, played(0, 5, "laptop"))
+		if stopped { // before it was said that the merge is saved
+			folder := x.s.beforeMerge(account)
+			err := os.Rename(folder, folder+notSaved)
+			if err != nil {
+				t.Fatal(err)
+			}
+			x.keep(phone, played(0, 6, "tablet"))
+		}
+		kept := x.filesIn("before-merge", account)
+		if len(kept) != 2 || kept[0] != string(now) {
+			t.Errorf("stopped %v: %d kept, or not what stood "+
+				"before the merge", stopped, len(kept))
+		}
+	}
+}
+
+// Two pages from before there were names, with 500 points in common that
+// no answer tells of. How many are in common nobody can tell, so the sum
+// is not above the truth, nor below what either had.
+func TestPastThatNoAnswerTellsOf(t *testing.T) {
+	x, phone := newMerger(t)
+	past := func(xp int, who string) map[string]string {
+		files := map[string]string{progressKey: fmt.Sprintf(
+			`{"xp":%d,"stars":0,"scoreScale":2}`, xp)}
+		if who != "" {
+			files[answersKey] = `{"time":"2026-12-05T10:00:00Z",` +
+				`"shape":7,"chosen":7,"who":"` + who + "\"}\n"
+		}
+		return files
+	}
+	x.keep(phone, past(500, ""))
+	x.keep(phone, past(520, "phone"))
+	x.keep(x.oneMore(phone), past(530, "laptop"))
+	both := x.held(phone)
+	p, n := progressOf(t, both), len(answersIn(both))
+	if p.XP < 530 || p.XP > 550 || n != 2 {
+		t.Errorf("%d points and %d answers, want 530 to 550, and 2",
+			p.XP, n)
+	}
+}
+
+// The server that knows nothing of parts has run in between, and each of
+// two old pages has won something in that time. Nothing counts twice,
+// however often they send.
+func TestAnOlderServerAndTwoPages(t *testing.T) {
+	x, phone := newMerger(t)
+	laptop := x.oneMore(phone)
+	x.keep(phone, played(0, 100, "phone"))
+	x.keep(laptop, played(0, 30, "laptop"))
+	both := x.held(phone) // 1300 points
+	more := func(xp, n int, who string) map[string]string {
+		files := with(both, progressKey, `"xp": 1300`,
+			fmt.Sprintf(`"xp": %d`, xp))
+		for i := range n {
+			files[answersKey] += fmt.Sprintf(`{"time":`+
+				`"2026-12-20T10:00:%02dZ","shape":7,`+
+				`"chosen":7,"who":"%s"}`+"\n", i, who)
+		}
+		return files
+	}
+	a, b := more(2300, 50, "phone"), more(1900, 30, "laptop")
+	for range 3 {
+		if err := os.WriteFile(x.s.progressFile(x.accountOf(phone)),
+			[]byte(asJSON(t, map[string]any{"versjon": 1,
+				"filer": a})), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		x.keep(laptop, b)
+		x.keep(phone, a)
+		held := x.held(phone)
+		p, n := progressOf(t, held), len(answersIn(held))
+		if p.XP < 2300 || p.XP > 2900 || n != 210 {
+			t.Errorf("%d points and %d answers, want 2300 to "+
+				"2900, and 210", p.XP, n)
+		}
+	}
+}
+
+// The page of today, on a server that merges, or is started with and
+// without in turn. It names what it wins, so the sum is exact.
+func TestMergingBrowsersAtRandom(t *testing.T) {
+	t.Run("always", func(t *testing.T) {
+		browsersAtRandom(t, func(x tester, _ int) { x.s.merge = true })
+	})
+	t.Run("in turn", func(t *testing.T) {
+		browsersAtRandom(t, func(x tester, visit int) {
+			x.s.merge = visit/2%2 == 0
+		})
+	})
+}
+
+// What a browser has won lies beside, without its knowing it, when it is
+// signed out and in again. What it wins then is not taken for the same.
+func TestMergedAfterSigningInAgain(t *testing.T) {
+	session, a, b := inStep(t)
+	code := a.x.code(session)
+	a.visit("none", "game play:300 sent")
+	b.visit("older", "game play:200 points:7 sent signout")
+	b.visit("older", "signin:"+code+" game play:20 sent")
+	a.x.s.merge = true
+	for range 2 {
+		a.visit("none", "sent game home sent")
+		b.visit("none", "sent game home sent")
+	}
+	b.wants("merged", session, b.visit("none", "game"), []int{1227},
+		1227, 0, 73)
 }
 
 // Copies that lie beside from before are merged in at the next upload,

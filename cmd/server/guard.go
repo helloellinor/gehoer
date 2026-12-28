@@ -92,7 +92,7 @@ func (a sentCopy) hasAll(b sentCopy) bool {
 			continue
 		}
 		switch {
-		case !ok:
+		case !ok && key != earnedKey:
 			return false
 		case key == progressKey:
 			ok = a.progress != nil && b.progress != nil &&
@@ -101,13 +101,37 @@ func (a sentCopy) hasAll(b sentCopy) bool {
 			ok = a.cards != nil && b.cards != nil &&
 				hasCards(a.cards.cards, b.cards.cards)
 		case key == earnedKey:
-			ok = hasParts(ours, text)
+			ok = hasParts(a.parts(), b.parts())
 		case strings.HasSuffix(key, logEnd):
 			ok = hasLines(ours, text)
 		case strings.HasSuffix(key, backupEnd):
 			ok = false // each is a damaged original
 		}
 		if !ok {
+			return false
+		}
+	}
+	return true
+}
+
+// parts is who has won what of the points in c. What nobody has put a
+// name to is from before there were names.
+func (c sentCopy) parts() map[string]drill.EarnedPart {
+	if e := readEarned(c.document.files[earnedKey]); e != nil {
+		return e.Parts
+	}
+	if c.progress == nil {
+		return nil
+	}
+	p := &c.progress.progress
+	return map[string]drill.EarnedPart{
+		pastName(c.document.files): {XP: p.XP, Stars: p.Stars}}
+}
+
+// hasParts tells whether each part in b is as large in a.
+func hasParts(a, b map[string]drill.EarnedPart) bool {
+	for name, part := range b {
+		if a[name].XP < part.XP || a[name].Stars < part.Stars {
 			return false
 		}
 	}
@@ -188,8 +212,9 @@ func (a sentCopy) raised(b sentCopy) sentCopy {
 	}
 	files, changed := maps.Clone(a.document.files), false
 	for key, text := range b.document.files {
+		// (the parts follow the points, and those are not raised)
 		if _, ok := files[key]; ok || key == progressKey ||
-			key == cardsKey || key == repairKey ||
+			key == cardsKey || key == repairKey || key == earnedKey ||
 			strings.HasSuffix(key, logEnd) {
 			continue
 		}
@@ -318,10 +343,17 @@ type kept struct {
 	content []byte // the account's progress now
 }
 
+// laysOnTop is what a page asks with, PUT framgang?on-top, when it knows
+// what is new in what it sends: when the two have gone apart it fetches
+// what is kept, lays its own on top, and sends that. So what is kept
+// stands, however little it is. If the upload took its place, a third
+// device would be in step with something that no longer was.
+const laysOnTop = "on-top"
+
 // keepProgress puts an upload in its place. sentBy names the browser it
 // is from (partName). Hold the account's lock.
-func (s *server) keepProgress(accountID, sentBy string,
-	body []byte) (kept, error) {
+func (s *server) keepProgress(accountID, sentBy string, body []byte,
+	onTop bool) (kept, error) {
 	file := s.progressFile(accountID)
 	old, err := os.ReadFile(file)
 	if isFault(err) {
@@ -329,10 +361,28 @@ func (s *server) keepProgress(accountID, sentBy string,
 	}
 	sent := readCopy(body).credited(sentBy)
 	if err != nil {
+		if !s.pack && sent.tooMuchPacked() {
+			return kept{}, errTooLarge
+		}
 		return kept{stands: true, content: sent.raw},
 			saveWhole(file, sent.raw)
 	}
-	stored := readCopy(old)
+	if s.merge {
+		if err := s.endFirstMerge(accountID, old); err != nil {
+			return kept{}, err
+		}
+	}
+	was := readCopy(old)
+	if !s.pack && !was.hasPacked() && sent.tooMuchPacked() {
+		return kept{}, errTooLarge
+	}
+	stored, unsure := was.restNamed()
+	if unsure {
+		// what the sender counts as its own may be in it already
+		if plain := readCopy(body); stored.hasAll(plain) {
+			sent, sentBy = plain, ""
+		}
+	}
 	here := sent.raised(stored).credited(sentBy)
 	there := stored.raised(sent)
 	hasStored, hasSent := here.hasAll(stored), there.hasAll(sent)
@@ -350,7 +400,7 @@ func (s *server) keepProgress(accountID, sentBy string,
 		k, main = kept{newer: true}, there.named(sent)
 	case merged:
 		k, main = kept{stands: true, newer: true}, both
-	case stored.ahead(sent):
+	case onTop || stored.ahead(sent):
 		k, main, beside = kept{}, there, sent.raw
 	default:
 		beside = stored.raw
@@ -375,6 +425,12 @@ func (s *server) keepProgress(accountID, sentBy string,
 	}
 	if err != nil {
 		return kept{}, err
+	}
+	if s.merge {
+		if err := s.mergeSaved(accountID); err != nil {
+			// the next upload does it (endFirstMerge)
+			log.Printf("could not name a copy: %v", cause(err))
+		}
 	}
 	for _, path := range gone {
 		if err := s.remove(path); isFault(err) {

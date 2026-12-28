@@ -310,6 +310,17 @@ what was played meanwhile on top. Every request has a time limit, and a
 server that fails is asked again later and later, at times that differ from
 browser to browser, and never before the time it gives in `Retry-After`.
 
+The page notes where it was last in step with the account
+(`gehoer-in-step`): the sums, how long each log was, and who had won what.
+What has been played since is laid on top of whatever the account has by
+then, so two devices that have played at once need no merging on the
+server. Each browser counts what is won in it under a name of its own
+(`gehoer-part`), in `earned.json` in what it sends, and so nothing is
+counted twice, not even points that no answer tells of. When nobody can
+tell what is new, the server keeps both sides and answers `apart`, and the
+page then says that saving fails: never «saved» of what the account can't
+show.
+
 The game is kept on the device, to open without net. The page fills the
 copy while the game runs (`web/keep.js`), one file at a time, and goes on
 where it was cut off. Each file is checked by its sum. Only a whole copy is
@@ -324,7 +335,12 @@ a browser. Older progress never takes the place of newer there; what two
 devices each have of their own is kept in `apart/` (`guard.go`). Started
 with `-merge`, it merges the two (`mergeuploads.go`, rules in `merge.go`),
 and lays what an account had before its first merge in `before-merge/`.
-Without `-merge` again, all is as before. Its routes are listed at the top
+The way back is the same program without `-merge`, and not an older one:
+that does not know whose the points are. Every device names what it wins,
+and the sum is exact. Where a page from before the names has gone its own
+way, the sum is what the answers tell of: never less than any one device
+had, too low at worst, and never too high. When much is sent at once, some
+are asked to come back later (`load.go`). Its routes are listed at the top
 of `cmd/server/main.go` and `cmd/server/classes.go`. `cmd/analyse`,
 Gehørsanalyse, reckons from the answers what each player mixes up, for the teacher's page.
 

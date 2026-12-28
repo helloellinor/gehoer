@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -34,37 +33,60 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxSize+1))
+	body, done, err := s.readUpload(r, maxSize)
+	defer done()
+	if errors.Is(err, errFull) {
+		full(w)
+		return
+	}
 	if err != nil || len(body) > maxSize || !json.Valid(body) {
 		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
-	lock := s.saving.of(accountID)
-	lock.Lock()
-	defer lock.Unlock()
-	k, err := s.keepProgress(accountID, s.partName(r), body) // guard.go
-	if err != nil {
+	reply, err := s.takeUpload(r, accountID, body)
+	switch {
+	case errors.Is(err, errFull):
+		full(w)
+	case errors.Is(err, errTooLarge):
+		http.Error(w, "too large", http.StatusRequestEntityTooLarge)
+	case errors.Is(err, errManyApart):
+		log.Printf("could not save progress: %v", err)
+		http.Error(w, "could not save", http.StatusInsufficientStorage)
+	case err != nil:
 		log.Printf("could not save progress: %v", cause(err))
-		status := http.StatusInternalServerError
-		if errors.Is(err, errManyApart) {
-			status = http.StatusInsufficientStorage
-		}
-		http.Error(w, "could not save", status)
-		return
+		http.Error(w, "could not save", http.StatusInternalServerError)
+	case len(reply) == 0:
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		writeJSON(w, reply)
+	}
+}
+
+// takeUpload keeps what was sent, and gives what is to be answered. The
+// next in turn need not wait until that is sent.
+func (s *server) takeUpload(r *http.Request, accountID string,
+	body []byte) (map[string]any, error) {
+	done, err := s.turn(accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	k, err := s.keepProgress(accountID, s.partName(r), body,
+		r.URL.Query().Has(laysOnTop)) // guard.go
+	if err != nil {
+		return nil, err
 	}
 	reply := map[string]any{}
 	if k.newer {
 		reply["newer"] = true
 		body = k.content // which the page will now read
+	} else if !k.stands {
+		reply["apart"] = true // kept, but beside the account's
 	}
 	if order := s.repairReply(accountID, body, k.stands); order != "" {
 		reply["bot"] = order // repair.go
 	}
-	if len(reply) == 0 {
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	writeJSON(w, reply)
+	return reply, nil
 }
 
 // --- guests ---
@@ -87,7 +109,12 @@ func (s *server) putGuest(w http.ResponseWriter, r *http.Request, id string) {
 		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxGuestSize+1))
+	body, done, err := s.readUpload(r, maxGuestSize)
+	defer done()
+	if errors.Is(err, errFull) {
+		full(w)
+		return
+	}
 	if err != nil || len(body) > maxGuestSize || !json.Valid(body) {
 		http.Error(w, "invalid", http.StatusBadRequest)
 		return

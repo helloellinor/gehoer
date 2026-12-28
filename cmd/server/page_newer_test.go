@@ -46,7 +46,7 @@ func TestPageOnAnOldDevice(t *testing.T) {
 		{"only opened", "", played(40, 0, ""), month, false},
 		{"the game is open", "open", played(40, 0, ""),
 			played(40, 0, ""), true},
-		{"has play of its own", "", laptop, laptop, false},
+		{"has play of its own", "", laptop, laptop, true},
 	} {
 		x := newTester(t)
 		session := x.codeAccount()
