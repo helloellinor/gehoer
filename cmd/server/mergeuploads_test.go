@@ -306,8 +306,8 @@ func TestMergedAfterSigningInAgain(t *testing.T) {
 	session, a, b := inStep(t)
 	code := a.x.code(session)
 	a.visit("none", "game play:300 sent")
-	b.visit("older", "game play:200 points:7 sent signout signin:"+
-		code+" game play:20 sent")
+	b.visit("older", "game play:200 points:7 sent signout")
+	b.visit("older", "signin:"+code+" game play:20 sent")
 	a.x.s.merge = true
 	for range 2 {
 		a.visit("none", "sent game home sent")
