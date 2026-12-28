@@ -625,7 +625,8 @@ const hasCome = (text, [length, end]) => text.length >= length &&
 // the logs, and the new points and stars. null when it can't be told.
 function since(from) {
   const files = savedFiles(), now = parsed(files[PROGRESS]), logs = {};
-  if (from.logs[ANSWERS] && now.resetAt !== from.resetAt) return null;
+  if ((from.logs[ANSWERS] || from.whole) &&
+    now.resetAt !== from.resetAt) return null;
   for (const [name, log] of Object.entries(from.logs)) {
     if (!hasCome(files[name] ?? "", log)) return null;
   }
@@ -636,7 +637,8 @@ function since(from) {
   }
   const xp = (now.xp ?? 0) - from.xp, stars = (now.stars ?? 0) - from.stars;
   if (xp < 0 || stars < 0) return null;
-  return { xp, stars, logs, part: from.part, now, cards: files[CARDS] };
+  return { xp, stars, logs, part: from.part, now, cards: files[CARDS],
+    whole: from.whole };
 }
 const isSome = (more) => more.xp > 0 || more.stars > 0 ||
   Object.keys(more.logs).length > 0;
@@ -650,7 +652,9 @@ function lacking(files, more) {
     const left = text.split("\n").filter((l) => l && !there.has(l));
     if (left.length) logs[name] = left.join("\n") + "\n";
   }
-  const theirs = partsIn(all)[partHere()];
+  const parts = partsIn(all); // with others' names and not ours: none yet
+  const theirs = parts[partHere()] ??
+    (more.whole && Object.keys(parts).length ? NONE : undefined);
   let { xp, stars } = more;
   if (theirs && more.part) {
     xp = Math.max(0, more.part.xp + xp - theirs.xp);
@@ -693,6 +697,19 @@ function hasAll(files, point) {
     .map(([name, [length]]) => [name, (here[name] ?? "").slice(0, length)]);
   return xp >= point.xp && stars >= point.stars &&
     (!logs.length || hasLines(files, Object.fromEntries(logs)));
+}
+
+// withoutOwn is for an account that lacks only what this browser has won.
+// An older server may have laid that beside and not said so, and it looked
+// as if the two were in step. The point is then the same, but every line
+// is looked for. null when the account lacks more than that.
+function withoutOwn(files, point) {
+  const theirs = partsIn(Object.fromEntries(files));
+  const others = Object.entries(point.parts ?? {})
+    .filter(([name]) => name !== partHere());
+  return point.part && others.length && others.every(([name, part]) =>
+    theirs[name]?.xp >= part.xp && theirs[name].stars >= part.stars) ?
+    { ...point, logs: {}, whole: true } : null;
 }
 
 // hasLines tells whether files has every answer in played, and there are
@@ -839,9 +856,10 @@ async function takeNewer(session) {
   const { filer, namn } = res?.ok ? await res.json().catch(() => ({})) : {};
   const files = filesOf(filer ?? {});
   if (!files.length) failed(res);
-  const from = stepHere();
+  let from = stepHere();
   if (!files.length || !from || read(SESSION) !== session) return false;
-  if (!hasAll(files, from)) {
+  if (!hasAll(files, from)) from = withoutOwn(files, from);
+  if (!from) {
     // the account went on without some of this: only the server can join
     // the two (merge.go)
     forget(STEP);
