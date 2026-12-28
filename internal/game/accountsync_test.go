@@ -1,0 +1,223 @@
+package game
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"gehoer/internal/commons"
+	"gehoer/internal/drill"
+)
+
+// testAccount is an account that answers what the test says, when it
+// says. All the progress here is made up.
+type testAccount struct {
+	id    string
+	asked chan []byte
+	reply chan drill.Reply
+	fails chan error
+}
+
+func (a *testAccount) ID() string     { return a.id }
+func (a *testAccount) Device() string { return "test" }
+
+func (a *testAccount) Exchange(document []byte) (drill.Reply, error) {
+	a.asked <- document
+	select {
+	case r := <-a.reply:
+		return r, nil
+	case err := <-a.fails:
+		return drill.Reply{}, err
+	}
+}
+
+func newTestAccount(id string) *testAccount {
+	return &testAccount{id: id, asked: make(chan []byte, 9),
+		reply: make(chan drill.Reply, 9), fails: make(chan error, 9)}
+}
+
+// signedInGame is a game at home, signed in to *now, with 10 points.
+func signedInGame(t *testing.T, now *drill.Account) *Game {
+	t.Helper()
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", "")
+	drill.BuildShapes()
+	was, wasAway := platform, windowAway
+	t.Cleanup(func() { platform, windowAway = was, wasAway })
+	platform = Platform{Account: func() drill.Account { return *now }}
+	windowAway = func() bool { return false }
+
+	g := new(Game).wire()
+	g.Progress, g.Cards = drill.LoadProgress(), drill.LoadCards()
+	g.Progress.XP = 10
+	g.Progress.Save()
+	return g
+}
+
+// frames runs the account's part of some frames, until done.
+func (g *Game) syncUntil(t *testing.T, what string, done func() bool) {
+	t.Helper()
+	for range 500 {
+		g.syncAccount()
+		if done() {
+			return
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+	t.Fatalf("never came: %s", what)
+}
+
+func (a *testAccount) wantAsked(t *testing.T, g *Game, n int) {
+	t.Helper()
+	for range 20 {
+		g.syncAccount()
+		time.Sleep(time.Millisecond)
+	}
+	if len(a.asked) != n {
+		t.Fatalf("asked %d times, want %d", len(a.asked), n)
+	}
+}
+
+func documentWith(progress string) drill.Reply {
+	return drill.Reply{Newer: []byte(`{"versjon":1,"filer":{` +
+		`"/gehoer-lagra/gehoer/framgang.json":"` + progress + `"}}`)}
+}
+
+// The answer comes in the middle of a round, and waits until it is over.
+// What was played in the round is sent before anything is replaced.
+func TestTakenInBetweenRounds(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	a.wantAsked(t, g, 1) // as the game starts
+	<-a.asked
+
+	g.Screen = commons.ScreenExercise
+	a.reply <- documentWith(`{\"xp\":50}`)
+	g.syncUntil(t, "the answer", func() bool {
+		return g.syncing.got != nil
+	})
+	a.wantAsked(t, g, 0)
+	if g.Progress.XP != 10 {
+		t.Fatal("the points changed in the middle of a round")
+	}
+	g.Progress.XP = 15
+	g.Progress.Save()
+	g.Screen = commons.ScreenHome
+	g.syncUntil(t, "a new question", func() bool {
+		return len(a.asked) == 1
+	})
+	if g.Progress.XP != 15 {
+		t.Fatalf("%d points: what was played was replaced",
+			g.Progress.XP)
+	}
+	version := g.Progress.Version()
+	a.reply <- documentWith(`{\"xp\":55}`)
+	g.syncUntil(t, "55 points", func() bool {
+		return g.Progress.XP == 55
+	})
+	if g.Progress.Version() == version {
+		t.Error("the screens are not told")
+	}
+	<-a.asked
+	a.wantAsked(t, g, 0) // and no more until the next round
+}
+
+// Without net the game goes on, and asks again after the next round, not
+// before.
+func TestNoNetIsQuiet(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	for round := range 3 {
+		a.wantAsked(t, g, 1)
+		<-a.asked
+		a.fails <- errors.New("no net")
+		a.wantAsked(t, g, 0)
+		if g.Progress.XP != 10+round {
+			t.Fatalf("%d points", g.Progress.XP)
+		}
+		g.Screen = commons.ScreenExercise
+		g.syncAccount()
+		g.Progress.XP++
+		g.Progress.Save()
+		g.Screen = commons.ScreenHome
+	}
+}
+
+// Turned to something else and back again: asked both times.
+func TestAskedWhenLeftAndBack(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	a.reply <- drill.Reply{}
+	a.wantAsked(t, g, 1)
+	for i, away := range []bool{true, false} {
+		windowAway = func() bool { return away }
+		a.reply <- drill.Reply{}
+		a.wantAsked(t, g, 2+i)
+	}
+}
+
+// An account that has signed this device out is not asked again, and the
+// player keeps the progress and plays on.
+func TestSignedOutElsewhere(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	a.fails <- drill.ErrSignedOut
+	a.wantAsked(t, g, 1)
+	g.Screen = commons.ScreenExercise
+	g.syncAccount()
+	g.Screen = commons.ScreenHome
+	a.wantAsked(t, g, 1)
+	now = nil // and signed out here
+	a.wantAsked(t, g, 1)
+	if g.Progress.XP != 10 {
+		t.Errorf("%d points", g.Progress.XP)
+	}
+}
+
+// Another signs in while an answer for the first is on its way. It is
+// thrown away, and each has their own progress.
+func TestAnotherSignsIn(t *testing.T) {
+	a, b := newTestAccount("anna"), newTestAccount("bo")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	a.wantAsked(t, g, 1)
+	now = b
+	b.wantAsked(t, g, 0) // the first is still under way
+	a.reply <- documentWith(`{\"xp\":99}`)
+	g.syncUntil(t, "bo", func() bool { return len(b.asked) == 1 })
+	if g.Progress.XP != 0 {
+		t.Errorf("bo has %d points", g.Progress.XP)
+	}
+	b.reply <- drill.Reply{}
+	now = a
+	g.syncUntil(t, "anna", func() bool { return len(a.asked) == 2 })
+	if g.Progress.XP != 10 {
+		t.Errorf("anna has %d points", g.Progress.XP)
+	}
+}
+
+// Without the hook nothing is written that was not before.
+func TestSwitchedOff(t *testing.T) {
+	var none drill.Account
+	g := signedInGame(t, &none)
+	platform.Account = nil
+	finishSync()
+	g.syncAccount()
+	platform.Account = func() drill.Account { return none }
+	finishSync()
+	g.syncAccount()
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, _ := filepath.Glob(filepath.Join(dir, "gehoer", "*"))
+	if len(all) != 1 {
+		t.Errorf("saved: %v, want framgang.json alone", all)
+	}
+}

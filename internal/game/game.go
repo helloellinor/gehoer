@@ -97,6 +97,8 @@ type Game struct {
 	band staff.Band // over the staff's hidden notes, as it slides
 
 	piano piano3D // the keys, and what lights them (pianohands.go)
+
+	syncing syncing // the player's account (accountsync.go)
 }
 
 // answerPad is the row of answer buttons and what is typed into it:
@@ -231,6 +233,7 @@ func tongueAtStart(save *drill.Progress, p Platform) *localization.Language {
 // its player come as early as they can, right after the language: all
 // after them is a wait it covers.
 func (g *Game) load() {
+	finishSync()
 	copySaved()
 	g.Progress = drill.LoadProgress()
 	g.Tongue = tongueAtStart(g.Progress, platform)
@@ -391,6 +394,7 @@ func (g *Game) openAskedReview() {
 
 // Update runs one frame, but for its drawing.
 func (g *Game) Update() {
+	g.syncAccount() // before the batch: all that was played is saved
 	g.Progress.BeginBatch()
 	defer g.Progress.EndBatch()
 	thwocked = false  // a new frame: the next press may sound

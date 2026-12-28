@@ -100,6 +100,12 @@ type Platform struct {
 	FetchNewer   func()
 	NewerBusy    func() bool
 
+	// Account is the account the player is signed in to, or nil when
+	// they are not. It is asked every frame, and says what it knows at
+	// once. The progress is then kept in step with it (accountsync.go).
+	// Nil: no signing in; in a browser the page does it.
+	Account func() drill.Account
+
 	// Build names the build where Version is not set (menupages.go). The
 	// first time a build starts, what is saved is copied (saved.go).
 	// Nil, and no Version: none is taken.

@@ -30,6 +30,7 @@ var (
 	everywhere = reasons{
 		"PointScale": "for the layout tool",
 		"AfterDraw":  "for the tools",
+		"Account":    "how to sign in is not decided (account.go)",
 	}
 	// mouse: where there are no fingers and no phone
 	mouse = everywhere.and(reasons{
@@ -53,6 +54,7 @@ var (
 		"RestoreWish": "cmd/try reaches the copies itself",
 	})
 	page = reasons{
+		"Account":        "the page itself does it (web/account.js)",
 		"Intro":          "the page has a loading picture of its own",
 		"WindowSize":     "raylib knows it",
 		"Basso":          "a sound of the Mac's own",

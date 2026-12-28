@@ -280,6 +280,9 @@ saved beside it as `.apart` and joined later. The same file,
 saved. Play that no account has is kept in the browser under
 `gehoer-aside/` when the player signs in (`web/account.js`).
 
+The apps can share progress with the web through an account, but it is
+switched off until the way to sign in is decided ([ACCOUNTS](ACCOUNTS.md)).
+
 The game is kept on the device, to open without net. The page fills the
 copy while the game runs (`web/keep.js`), one file at a time, and goes on
 where it was cut off. Each file is checked by its sum. Only a whole copy is
