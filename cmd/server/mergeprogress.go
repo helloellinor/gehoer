@@ -2,7 +2,6 @@ package main
 
 // Merging framgang.json (drill.Progress) of two devices on one account:
 // one small file with many things in it, each with a rule of its own.
-// Nothing calls this yet, as in mergelogs.go.
 //
 //   - records: the highest (best, scores, bestLevel, medals)
 //   - stars, xp: each device's part (mergeearned.go)

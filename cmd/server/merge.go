@@ -1,8 +1,8 @@
 package main
 
 // Merging what two devices on one account have kept, so that neither
-// loses its play. Nothing calls this yet: the server still keeps the
-// last document sent, whole (putProgress).
+// loses its play. It is called for an upload when the server is started
+// with -merge (mergeuploads.go).
 //
 // A document is all the game's files on one device, as web/account.js
 // sends them. Each file has a rule:

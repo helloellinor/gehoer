@@ -81,6 +81,9 @@ func main() {
 	pack := flag.Bool("pack", false,
 		"let the browsers pack their logs; it can not be undone "+
 			"(packed.go)")
+	merge := flag.Bool("merge", false,
+		"merge what two devices each have of their own; without it "+
+			"again, all is as before (mergeuploads.go)")
 	flag.Parse()
 	if *domain == "" || strings.ContainsAny(*domain, "/:") {
 		log.Fatalf("lagring: domenet manglar eller er feil (%q). Gje "+
@@ -94,6 +97,7 @@ func main() {
 	}
 	s.analyse = strings.TrimSuffix(*analyse, "/")
 	s.pack = *pack
+	s.merge = *merge
 	h := http.Handler(s)
 	if *page != "" {
 		// the page at the root, the accounts under pathRoot: one
@@ -133,6 +137,7 @@ type server struct {
 	// (classes.go); "": not asked
 	analyse string
 	pack    bool // the browsers may pack their logs (-pack; packed.go)
+	merge   bool // uploads are merged (-merge; mergeuploads.go)
 	// remove deletes a file: os.Remove, but for a test of what is
 	// answered when it fails
 	remove func(path string) error
@@ -141,7 +146,8 @@ type server struct {
 
 func newServer(dir, domain string) (*server, error) {
 	for _, d := range []string{"kontoar", "framgang", "okter", "kodar",
-		"gjester", "klassar", "klassekodar", "funnel", "boter"} {
+		"gjester", "klassar", "klassekodar", "funnel", "boter",
+		"before-merge"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			return nil, err
 		}
