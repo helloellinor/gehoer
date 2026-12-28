@@ -322,18 +322,22 @@ func (p *Home) touchName() (h layout.Header, x, base float32) {
 // they are ready: the screen is then drawn without painting any. It is
 // for the phone's header; the Mac has no loading picture.
 func (p *Home) PaintAhead() (ready bool) {
-	if !look.Touch || p.LogoBig.Texture.ID == 0 ||
-		p.LogoFont.Texture.ID == 0 || p.ClefBig.Texture.ID == 0 ||
+	if !look.Touch || p.LogoFont.Texture.ID == 0 ||
 		p.ClefFont.Texture.ID == 0 {
-		return true // no puffy name is drawn
+		return true // drawn straight from the fonts
 	}
 	h, x, base := p.touchName()
 	size := kit.GehorSize()
 	tag, text, sp := p.betaTag(x, base, size)
-	return kit.PaintAhead(
-		p.NamePicture(size, look.InkFill),
+	pictures := []kit.Picture{
 		p.StaffPicture(h.Panel, h.Corners, base, size),
-		p.TagPicture(kit.Stage, tag, text, sp))
+		p.TagPicture(kit.Stage, tag, text, sp),
+	}
+	if p.LogoBig.Texture.ID != 0 && p.ClefBig.Texture.ID != 0 {
+		// without the licensed font the name is not puffed
+		pictures = append(pictures, p.NamePicture(size, look.InkFill))
+	}
+	return kit.PaintAhead(pictures...)
 }
 
 // drawTouchHeader is the header on a phone: the name on its staff, the

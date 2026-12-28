@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"time"
 
 	"testing"
@@ -41,10 +42,10 @@ func homeAhead() string {
 		}
 		time.Sleep(2 * time.Millisecond)
 	}
-	before := kit.PaintedLate()
+	before := len(kit.PaintedLate())
 	g.Draw()
-	if kit.PaintedLate() != before {
-		return "the start screen paints pictures in its first frame"
+	if late := kit.PaintedLate()[before:]; len(late) > 0 {
+		return fmt.Sprintf("the first frame paints pictures: %q", late)
 	}
 	return ""
 }

@@ -45,7 +45,7 @@ func paintedAhead() string {
 		}
 		time.Sleep(2 * time.Millisecond)
 	}
-	before := PaintedLate()
+	before := len(PaintedLate())
 	for i, p := range pictures {
 		at := p.plan()().texture()
 		have := p.get()
@@ -59,9 +59,9 @@ func paintedAhead() string {
 		}
 		rl.UnloadTexture(at.tex)
 	}
-	if n := PaintedLate() - before; n > 0 {
-		return fmt.Sprintf("%d pictures painted ahead were painted "+
-			"again", n)
+	if n := PaintedLate()[before:]; len(n) > 0 {
+		return fmt.Sprintf("painted ahead, and then "+
+			"again: %q", n)
 	}
 	return ""
 }

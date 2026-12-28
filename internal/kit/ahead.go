@@ -53,13 +53,13 @@ var ahead = map[string]chan painted{}
 // take every core from the drawing.
 var aheadTurn sync.Mutex
 
-// late counts the pictures that were painted, or waited for, in the middle
-// of the drawing.
-var late int
+// late are the pictures that were painted, or waited for, in the middle of
+// the drawing, by their keys.
+var late []string
 
-// PaintedLate is how many puffed pictures have held the drawing up: painted
+// PaintedLate is the puffed pictures that have held the drawing up: painted
 // when they were first drawn, or not yet done then. The tests ask.
-func PaintedLate() int { return late }
+func PaintedLate() []string { return late }
 
 // get gives the picture as a texture: the one kept, or the one painted
 // ahead, waited for if it is not done, or else painted here and now.
@@ -67,7 +67,7 @@ func (p Picture) get() puffed {
 	if have, ok := p.kept[p.key]; ok {
 		return have
 	}
-	late++
+	late = append(late, p.key)
 	if done, ok := ahead[p.key]; ok {
 		return p.hang(<-done)
 	}
