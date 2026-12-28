@@ -49,11 +49,11 @@ func (c *checker) praisePlayedOut() {
 // it, and gives the name of the recording he praises it with, if any.
 func (c *checker) onePraise(streak int) (praise string) {
 	g := c.g
-	g.newQuestion()
 	g.streak = streak
 	g.q.blitz.Pips = 0 // no level won now
 	// no new grade, nor «Endeleg!»
 	g.mastery = map[string]*drill.Mastery{}
+	g.newQuestion()
 	g.q.unlockAt = 0
 	c.tr.now = g.q.heardAt + 2
 	g.frameAt = c.tr.now
