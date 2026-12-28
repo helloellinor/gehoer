@@ -366,7 +366,8 @@ export async function makePasskey() {
     alg: r.getPublicKeyAlgorithm(), clientDataJSON: b64(r.clientDataJSON),
   });
   await keepOwn();
-  forget(UNREAD, BEHIND); // a new account: the server has nothing for it
+  // a new account: the server has nothing for it
+  forget(UNREAD, BEHIND, PART);
   write(STEP, START);
   write(WHO, b64(account));
   write(SESSION, okt);
@@ -381,7 +382,7 @@ export async function makePasskey() {
 export async function makeCode() {
   const { kode, okt } = await post("ny-kode");
   await keepOwn();
-  forget(UNREAD, BEHIND); // as in makePasskey
+  forget(UNREAD, BEHIND, PART); // as in makePasskey
   write(STEP, START);
   write(WHO, await codeMark(kode));
   write(SESSION, okt);
@@ -449,6 +450,7 @@ async function startOwn(entry, only = false) {
       lang ? [[PROGRESS, JSON.stringify({ lang })]] : [];
     if (!putInPlace(files, aside)) return; // no room: as it is
     write(OWN, JSON.stringify(entry && part || 1));
+    if (entry && part?.name) write(PART, part.name); // it may be sent
     if (entry) forget(entry);
   });
 }
@@ -486,7 +488,7 @@ async function keepOwn(leaving = false) {
   forget(OWN, STEP);
   const more = from && !toBeJoined() ? since(from) : null;
   if (who && more && isSome(more) && putAside(JSON.stringify(
-    asFiles(more, "")), who, more.part)) {
+    asFiles(more, "")), who, partOf(more))) {
     // what was put in place and not sent is in this too
     if (read(PLACED)) forget(read(PLACED), PLACED);
     write(HELD, await sum(text));
@@ -552,6 +554,8 @@ const parsed = (text) => {
 // does not say what it gave. So each browser sends what is won in it
 // under a name of its own, and the sum is all the parts.
 const EARNED = SAVED_PREFIX + "gehoer/earned.json";
+// A name is for as long as the browser is signed in: after that it may
+// begin again with less, and a part only grows (enter).
 const PART = "gehoer-part"; // this browser's name there
 const NONE = { xp: 0, stars: 0 };
 function partHere() {
@@ -561,6 +565,8 @@ function partHere() {
   return read(PART) ?? "web";
 }
 const partsIn = (files) => parsed(files[EARNED]).parts ?? {};
+// partOf is what play that is laid aside goes on from, and by which name
+const partOf = (more) => more.part && { ...more.part, name: partHere() };
 
 // pastName is the part of what was won before anyone had a name. It is
 // called after the first answer, so that it is called the same by all who
@@ -637,8 +643,7 @@ function since(from) {
   }
   const xp = (now.xp ?? 0) - from.xp, stars = (now.stars ?? 0) - from.stars;
   if (xp < 0 || stars < 0) return null;
-  return { xp, stars, logs, part: from.part, now, cards: files[CARDS],
-    whole: from.whole };
+  return { xp, stars, logs, part: from.part, now, cards: files[CARDS] };
 }
 const isSome = (more) => more.xp > 0 || more.stars > 0 ||
   Object.keys(more.logs).length > 0;
@@ -654,7 +659,7 @@ function lacking(files, more) {
   }
   const parts = partsIn(all); // with others' names and not ours: none yet
   const theirs = parts[partHere()] ??
-    (more.whole && Object.keys(parts).length ? NONE : undefined);
+    (Object.keys(parts).length ? NONE : undefined);
   let { xp, stars } = more;
   if (theirs && more.part) {
     xp = Math.max(0, more.part.xp + xp - theirs.xp);
@@ -775,7 +780,7 @@ function place() {
     it.files, it.aside)) return again();
   // signed out before the server has it, it would be nobody's
   const entry = some && read(WHO) &&
-    putAside(JSON.stringify(asFiles(more, "")), read(WHO), more.part);
+    putAside(JSON.stringify(asFiles(more, "")), read(WHO), partOf(more));
   if (entry) {
     // what was put in place before and not sent is in this too
     if (it.from.part && read(PLACED)) forget(read(PLACED));
@@ -973,7 +978,7 @@ export const readNewer = () => unread() ? readProgress() : send();
 // read now, send tries again.
 async function enter(session, who) {
   await keepOwn(true); // what is here was played before
-  forget(OWN, STEP, BEHIND, PLACED, FAILING);
+  forget(OWN, STEP, BEHIND, PLACED, FAILING, PART);
   write(WHO, who);
   write(UNREAD, "1"); // before the session: another tab may be sending
   if (read(UNREAD) === null) throw new Error("localStorage");
