@@ -54,6 +54,26 @@ func TestClosed(t *testing.T) {
 	}
 }
 
+// The game's first frame makes the start screen's name, and may take longer
+// than all of the fade. The picture covers it whole, and fades from the
+// next on, in as long as it always has: never a hard cut (2026-12-28).
+func TestFadeAfterFirstFrame(t *testing.T) {
+	l := &Screen{sweepAt: 10}
+	if a, gone := l.cover(10.6); a != 1 || gone {
+		t.Errorf("the first frame is covered %.2f, want 1", a)
+	}
+	const second = 13.0 // the first frame took over two seconds
+	if a, gone := l.cover(second); a != 1 || gone {
+		t.Errorf("the fade begins at %.2f, want 1", a)
+	}
+	if a, gone := l.cover(second + introFade/2); a <= 0 || a >= 1 || gone {
+		t.Errorf("half way the picture covers %.2f", a)
+	}
+	if a, gone := l.cover(second + introFade + 0.01); a != 0 || !gone {
+		t.Errorf("after the fade it covers %.2f, gone: %v", a, gone)
+	}
+}
+
 // The name is made without its own font too. That one is licensed and not
 // in the repository, so whoever builds the app from it has none. The game
 // is shown when the picture has turned into the name: with no name, it
