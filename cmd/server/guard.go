@@ -457,6 +457,9 @@ func (s *server) keepApart(accountID string, beside []byte,
 	left, size := 0, len(beside)
 	add := readCopy(beside)
 	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), halfWritten) {
+			continue // no copy (tidy)
+		}
 		path := filepath.Join(folder, e.Name())
 		data, err := os.ReadFile(path)
 		if err != nil {
