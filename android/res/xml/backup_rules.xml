@@ -5,4 +5,5 @@
     <exclude domain="file" path="external" />
     <exclude domain="file" path="crash.txt" />
     <exclude domain="file" path="crash-last.txt" />
+    <exclude domain="external" path="rhythm.json" />
 </full-backup-content>
