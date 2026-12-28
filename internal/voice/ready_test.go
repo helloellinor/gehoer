@@ -128,7 +128,8 @@ func TestNoWayToSayIt(t *testing.T) {
 // A clip that is missing is let go of as the others are, also while a line
 // sounds.
 func TestMissingClipLetGo(t *testing.T) {
-	v := Voice{sounds: map[string]*sound.Clip{}, playing: &sound.Clip{}}
+	v := Voice{sounds: map[string]*sound.Clip{},
+		playing: &sound.Clip{}, saidTimed: &sound.Clip{}}
 	for i := range 2 * keepSaid {
 		p := fmt.Sprintf("missing-%d.mp3", i)
 		v.sounds[p], v.used = nil, append(v.used, p)
