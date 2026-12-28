@@ -42,15 +42,22 @@ func TestTimings(t *testing.T) {
 // game.
 func TestClosed(t *testing.T) {
 	l := &Screen{}
-	if !l.Closed(1000) {
+	if !l.Closed(1000, true) {
 		t.Error("the game is shown before the sweep has begun")
 	}
 	l.sweepAt = 10
-	if !l.Closed(10.1) {
+	if !l.Closed(10.1, true) {
 		t.Error("the game is shown in the middle of the sweep")
 	}
-	if l.Closed(12) {
+	if !l.Closed(12, false) {
+		t.Error("the game is shown before its name is painted")
+	}
+	if l.Closed(12, true) {
 		t.Error("the game is still covered two seconds later")
+	}
+	l.covered = true // the game has been shown
+	if l.Closed(12, false) {
+		t.Error("the picture closes again over the game")
 	}
 }
 

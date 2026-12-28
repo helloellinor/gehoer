@@ -341,9 +341,15 @@ func (p *introPart) ready(w int) bool {
 func (l *Screen) MarkLoaded() { l.loaded = true }
 
 // Closed tells whether the picture still covers the game: it does until
-// the sweep is over. A game that has loaded asks it every frame.
-func (l *Screen) Closed(now float64) bool {
-	return l.sweepAt == 0 || now < l.sweepAt+introStay
+// the sweep is over, and the start screen's own pictures are ready; until
+// then the name stands, as the scale does while it waits for the name. A
+// game that has loaded asks it every frame. Once the game is shown the
+// picture never closes again.
+func (l *Screen) Closed(now float64, ready bool) bool {
+	if l.covered {
+		return false
+	}
+	return l.sweepAt == 0 || now < l.sweepAt+introStay || !ready
 }
 
 // Frame draws the picture alone, as a frame of its own.

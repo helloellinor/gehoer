@@ -2,7 +2,6 @@ package kit
 
 import (
 	"fmt"
-	"gehoer/internal/bake"
 	"gehoer/internal/files"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
@@ -214,6 +213,22 @@ func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners,
 	if g.ClefFont.Texture.ID == 0 || g.LogoFont.Texture.ID == 0 {
 		return
 	}
+	g.drawPuffed(g.gehorStaff(within, c, base, size, final),
+		g.GehorSpace(size), look.InkFill)
+	g.clearEye(g.GehorParts(x, base, size, g.LogoFont, g.ClefFont), paper)
+}
+
+// StaffPicture is the picture DrawGehorStaff draws, without a final
+// barline.
+func (g *Kit) StaffPicture(within rl.Rectangle, c look.Corners,
+	base, size float32) Picture {
+	return barsPicture(g.gehorStaff(within, c, base, size, false),
+		g.GehorSpace(size), look.InkFill)
+}
+
+// gehorStaff is the lines of the name's staff, and its final barline.
+func (g *Kit) gehorStaff(within rl.Rectangle, c look.Corners,
+	base, size float32, final bool) []rl.Rectangle {
 	space := g.GehorSpace(size)
 	thick := g.StaffThick()
 	// how far in the curve of a corner of radius r is, dy from its end
@@ -244,8 +259,7 @@ func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners,
 			rl.NewRectangle(end-0.55*space, top, 0.55*space, h),
 			rl.NewRectangle(end-(0.55+0.37+0.18)*space, top, 0.18*space, h))
 	}
-	g.drawPuffed(parts, space, look.InkFill)
-	g.clearEye(g.GehorParts(x, base, size, g.LogoFont, g.ClefFont), paper)
+	return parts
 }
 
 // clearEye keeps the staff out of the eye of the «ø», where a line would
@@ -350,42 +364,47 @@ func (g *Kit) GehorParts(x, base, size float32, f, cf rl.Font) GehorParts {
 var puffedCache = map[string]puffed{}
 
 // drawPuffed draws the rectangles in parts as one thing blown up like the
-// name, in its metal (metalPixels), with the measures of the web page's
-// loading picture (web/loading.js): a cushion 0.35 of a staff space deep,
-// smoothed over 0.05 of one; space is the staff space. The picture is
-// painted once, at twice the size it is drawn, and kept.
+// name, in its metal (barsPicture); space is the staff space.
 func (g *Kit) drawPuffed(parts []rl.Rectangle, space float32, ink rl.Color) {
-	depth := space * 0.35
 	if len(parts) == 0 {
 		return
 	}
-	box := look.Union(parts...)
-	key := fmt.Sprint(parts, space, ink, look.Dark)
-	p, ok := puffedCache[key]
-	if !ok {
-		const k = 2
-		m := depth*2 + 2 // clear room round the ink
-		W, H := int((box.Width+2*m)*k), int((box.Height+2*m)*k)
-		cover := CoverOf(W, H, func(img *rl.Image) {
-			for _, r := range parts {
-				// from the canvas to the picture's own pixels
-				at := rl.NewRectangle((r.X-box.X+m)*k,
-					(r.Y-box.Y+m)*k, r.Width*k,
-					r.Height*k)
-				rl.ImageDrawRectangleRec(img, at, rl.White)
-			}
-		})
-		smooth := max(1, int(math.Round(float64(space*k)/12*0.6)))
-		// in the name's satin metal, as round bars (Sak 151)
-		px := homeMetal(cover, W, H, float64(depth*k), smooth)
-		tex := bake.PixelTexture(W, H, px)
-		rl.SetTextureFilter(tex, rl.FilterBilinear)
-		// the picture begins m outside the ink's corner, and is
-		// drawn k times smaller than it is painted
-		at := rl.NewRectangle(box.X-m, box.Y-m,
-			float32(W)/k, float32(H)/k)
-		p = puffed{tex: tex, at: at}
-		keep(puffedCache, key, p)
-	}
+	p := barsPicture(parts, space, ink).get()
 	rl.DrawTexturePro(p.tex, whole(p.tex), p.at, rl.Vector2{}, 0, rl.White)
+}
+
+// barsPicture is drawPuffed's picture, with the measures of the web page's
+// loading picture (web/loading.js): a cushion 0.35 of a staff space deep,
+// smoothed over 0.05 of one. It is painted once, at twice the size it is
+// drawn, and kept.
+func barsPicture(parts []rl.Rectangle, space float32,
+	ink rl.Color) Picture {
+	key := fmt.Sprint(parts, space, ink, look.Dark)
+	return Picture{key, puffedCache, func() func() painted {
+		return func() painted { return paintBars(parts, space) }
+	}}
+}
+
+func paintBars(parts []rl.Rectangle, space float32) painted {
+	const k = 2
+	depth := space * 0.35
+	box := look.Union(parts...)
+	m := depth*2 + 2 // clear room round the ink
+	W, H := int((box.Width+2*m)*k), int((box.Height+2*m)*k)
+	cover := CoverOf(W, H, func(img *rl.Image) {
+		for _, r := range parts {
+			// from the canvas to the picture's own pixels
+			at := rl.NewRectangle((r.X-box.X+m)*k,
+				(r.Y-box.Y+m)*k, r.Width*k, r.Height*k)
+			rl.ImageDrawRectangleRec(img, at, rl.White)
+		}
+	})
+	smooth := max(1, int(math.Round(float64(space*k)/12*0.6)))
+	// in the name's satin metal, as round bars (Sak 151)
+	px := homeMetal(cover, W, H, float64(depth*k), smooth)
+	// the picture begins m outside the ink's corner, and is drawn k
+	// times smaller than it is painted
+	return painted{px: px, w: W, h: H,
+		at: rl.NewRectangle(box.X-m, box.Y-m,
+			float32(W)/k, float32(H)/k)}
 }

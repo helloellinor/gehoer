@@ -31,6 +31,7 @@ func TestMain(m *testing.M) {
 		rl.SetConfigFlags(rl.FlagWindowHidden)
 		rl.InitWindow(1200, 800, "hidden")
 		viewFault = metalKeepsView()
+		aheadFault = paintedAhead()
 		namesKept = dragWindow(40)
 		rl.CloseWindow()
 	}
