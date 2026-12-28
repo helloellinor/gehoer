@@ -542,6 +542,7 @@ function putInPlace(files, aside) {
     (!aside || putAside(aside))) return true;
   forget(...savedKeys());
   for (const [name, content] of before) write(name, content);
+  write(FAILING, "room");
   return false;
 }
 
@@ -829,6 +830,7 @@ async function mayPlace() {
 // inPlace notes that the account's progress is here, and whether there is
 // more here than the server has
 function inPlace(it, more) {
+  answered(); // and not before: what there is no room for is large
   if (it.name !== undefined) setPlayerName(it.name);
   forget(UNREAD, BEHIND, OWN, HELD, FAILING);
   write(STEP, pointOf(Object.fromEntries(it.files)));
@@ -871,7 +873,6 @@ async function takeNewer(session) {
     write(FAILING, APART);
     return false;
   }
-  answered();
   const it = { session, files, from, name: namn || undefined };
   if (gameTakes()) {
     if (await mayTake()) tellGame(it);
@@ -936,14 +937,16 @@ async function readOnce() {
       return false; // when the game rests
     }
     if (files.length && own) {
-      answered();
       return await whenNoGame(() => {
         coming = it;
         return same() && place();
       });
     }
     if (files.length && !await whenNoGame(() => same() &&
-      played() === mine && putInPlace(files, aside))) return false;
+      played() === mine && putInPlace(files, aside))) {
+      if (!elsewhere) failed();
+      return false;
+    }
     // an account with nothing takes what this browser has
     write(STEP, files.length ? pointOf(Object.fromEntries(files)) : START);
     if (files.length) write(HELD, await sum(played()));
