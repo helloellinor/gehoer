@@ -233,7 +233,7 @@ func tongueAtStart(save *drill.Progress, p Platform) *localization.Language {
 // its player come as early as they can, right after the language: all
 // after them is a wait it covers.
 func (g *Game) load() {
-	finishSync()
+	g.startSync()
 	copySaved()
 	g.Progress = drill.LoadProgress()
 	g.Tongue = tongueAtStart(g.Progress, platform)

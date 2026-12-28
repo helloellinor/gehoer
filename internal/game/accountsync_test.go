@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -97,7 +98,7 @@ func TestTakenInBetweenRounds(t *testing.T) {
 	g.Screen = commons.ScreenExercise
 	a.reply <- documentWith(`{\"xp\":50}`)
 	g.syncUntil(t, "the answer", func() bool {
-		return g.syncing.got != nil
+		return g.syncing.fresh != nil
 	})
 	a.wantAsked(t, g, 0)
 	if g.Progress.XP != 10 {
@@ -161,6 +162,41 @@ func TestAskedWhenLeftAndBack(t *testing.T) {
 	}
 }
 
+// Where the game stands still when the player leaves, all is sent as they
+// go, in the middle of a round too, and after what is under way. No frame
+// comes meanwhile. Back again, what came is put in place, and it asks.
+func TestSentOnLeaving(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	var leave func()
+	platform.OnLeave = func(call func()) { leave = call }
+	g.startSync()
+	a.wantAsked(t, g, 1)
+	<-a.asked
+
+	g.Screen = commons.ScreenExercise
+	g.Progress.XP = 12
+	g.Progress.Save()
+	leave()
+	a.reply <- drill.Reply{} // to the one from before
+	select {
+	case d := <-a.asked:
+		if !strings.Contains(string(d), `\"xp\": 12`) {
+			t.Errorf("sent on leaving: %s", d)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("nothing is sent on leaving")
+	}
+	a.reply <- documentWith(`{\"xp\":50}`)
+
+	g.Screen = commons.ScreenHome
+	g.syncUntil(t, "50 points", func() bool {
+		return g.Progress.XP == 50
+	})
+	a.wantAsked(t, g, 1)
+}
+
 // An account that has signed this device out is not asked again, and the
 // player keeps the progress and plays on.
 func TestSignedOutElsewhere(t *testing.T) {
@@ -207,11 +243,12 @@ func TestSwitchedOff(t *testing.T) {
 	var none drill.Account
 	g := signedInGame(t, &none)
 	platform.Account = nil
-	finishSync()
+	g.startSync()
 	g.syncAccount()
 	platform.Account = func() drill.Account { return none }
-	finishSync()
+	g.startSync()
 	g.syncAccount()
+	g.syncLeaving()
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		t.Fatal(err)

@@ -16,35 +16,39 @@ import (
 // window or app and comes back.
 //
 // The net is asked on a thread of its own, one time at once, and the game
-// never waits for it. What comes back is put in place only where no round
-// is on: at home, and in the list of lessons. Without net nothing
-// happens, and nothing is said; the next round asks again.
+// never waits for it. What comes back is made ready there too, and is put
+// in place only where no round is on: at home, and in the list of
+// lessons. Without net nothing happens, and nothing is said; the next
+// round asks again.
 type syncing struct {
-	account string // whose the files are; "" until it is asked
+	account string // who is signed in; "" until it is asked
 	refused string // the account that no longer knows this device
 	due     bool
-	under   chan synced // the one under way, or nil
-	got     *synced     // come back, and not put in place yet
+	under   chan synced  // the one under way, or nil
+	fresh   *drill.Fresh // come back, and not put in place yet
 
 	playing, away bool // as of the last frame
 }
 
 // synced is what one exchange came to.
 type synced struct {
-	account drill.Account
-	sent    drill.Sent
-	reply   drill.Reply
+	account string
+	fresh   *drill.Fresh // nil when there is nothing to put in place
 	err     error
 }
 
 // windowAway tells whether the player has turned to something else.
 var windowAway = func() bool { return !rl.IsWindowFocused() }
 
-// finishSync puts another account's files in place, if that was cut off.
-// It is called before anything saved is read.
-func finishSync() {
+// startSync puts another account's files in place, if that was cut off,
+// and asks to be told when the player leaves. It is called before
+// anything saved is read.
+func (g *Game) startSync() {
 	if platform.Account == nil {
 		return
+	}
+	if platform.OnLeave != nil {
+		platform.OnLeave(g.syncLeaving)
 	}
 	s, err := drill.SavedSync()
 	if err == nil {
@@ -94,90 +98,127 @@ func (g *Game) syncAccount() {
 	if s.under != nil {
 		select {
 		case got := <-s.under:
-			s.under, s.got = nil, &got
+			s.under = nil
+			g.syncedNow(got)
 		default:
 			return
 		}
 	}
-	saved, err := drill.SavedSync()
-	if err != nil {
-		return // nothing is saved here
-	}
 	account := platform.Account()
 	if account == nil {
-		s.account, s.refused, s.got = "", "", nil
+		s.dropFresh()
+		s.account, s.refused = "", ""
 		return
 	}
 	if id := account.ID(); id != s.account {
-		s.got = nil // it was another's
-		if !g.resting() {
-			return
-		}
-		g.signedIn(saved, id)
+		s.dropFresh() // it was another's
+		s.account, s.refused, s.due = id, "", true
 	}
-	if s.got != nil {
+	if s.fresh != nil {
 		if g.resting() {
-			got := *s.got
-			s.got = nil
-			g.takeIn(saved, got)
+			g.placeFresh()
 		}
 		return
 	}
 	if s.due && s.refused != s.account {
-		s.due = false
-		s.under = make(chan synced, 1)
-		go exchange(saved, account, s.under)
+		s.start(account, nil)
 	}
 }
 
-// signedIn makes the files the account's.
-func (g *Game) signedIn(saved drill.Sync, id string) {
+// syncLeaving is called as the player leaves the app, on a platform where
+// the game then stands still until they are back. What is sent now still
+// goes: only the game's own thread is stopped. It is between two frames,
+// so all that was played is saved.
+func (g *Game) syncLeaving() {
+	account := platform.Account()
 	s := &g.syncing
-	s.account, s.refused, s.due = id, "", true
-	changed, err := saved.SignedIn(id)
-	if err != nil {
-		tellSync(err)
-		s.refused = id // till the next start
-	}
-	if changed {
-		g.readAnew()
-	}
-}
-
-func exchange(saved drill.Sync, account drill.Account, to chan<- synced) {
-	r := synced{account: account}
-	r.sent, r.err = saved.Gather(account.ID(), account.Device())
-	if r.err == nil {
-		r.reply, r.err = account.Exchange(r.sent.Document)
-	}
-	to <- r
-}
-
-// takeIn puts what came back in place.
-func (g *Game) takeIn(saved drill.Sync, r synced) {
-	if errors.Is(r.err, drill.ErrSignedOut) {
-		g.syncing.refused = g.syncing.account
-	}
-	if r.err != nil {
-		tellSync(r.err)
-		return // the next round asks again
-	}
-	changed, err := saved.TakeIn(r.sent, r.reply, r.account.Device())
-	if errors.Is(err, drill.ErrPlayed) {
-		g.syncing.due = true // all is sent again, and joined there
+	if account == nil || account.ID() != s.account ||
+		s.refused == s.account {
 		return
 	}
-	tellSync(err)
-	if changed {
-		g.readAnew()
+	s.dropFresh() // the account gives it again
+	s.start(account, s.under)
+	s.due = true // and again when they are back
+}
+
+// start asks the account, when the one under way before it is done.
+func (s *syncing) start(account drill.Account, before chan synced) {
+	saved, err := drill.SavedSync()
+	if err != nil {
+		return // nothing is saved here
+	}
+	s.due = false
+	under := make(chan synced, 1)
+	s.under = under
+	go func() {
+		if before != nil {
+			if old := <-before; old.fresh != nil {
+				old.fresh.Drop()
+			}
+		}
+		fresh, err := exchange(saved, account)
+		under <- synced{account.ID(), fresh, err}
+	}()
+}
+
+func exchange(saved drill.Sync, account drill.Account) (*drill.Fresh,
+	error) {
+	fresh, err := saved.SignIn(account.ID())
+	if err != nil || fresh != nil {
+		return fresh, err
+	}
+	sent, err := saved.Gather(account.ID(), account.Device())
+	if err != nil {
+		return nil, err
+	}
+	reply, err := account.Exchange(sent.Document)
+	if err != nil {
+		return nil, err
+	}
+	return saved.Prepare(sent, reply, account.Device())
+}
+
+func (s *syncing) dropFresh() {
+	if s.fresh != nil {
+		s.fresh.Drop()
+		s.fresh = nil
 	}
 }
 
-// readAnew reads the progress and the cards from their files, and counts
-// anew what is counted from them.
-func (g *Game) readAnew() {
-	g.Progress.Reload()
-	g.Cards.Reload()
-	g.readAnswers()
+// syncedNow takes what an exchange came to.
+func (g *Game) syncedNow(got synced) {
+	s := &g.syncing
+	s.fresh = got.fresh
+	if got.account != s.account {
+		s.dropFresh()
+		return
+	}
+	switch {
+	case errors.Is(got.err, drill.ErrPlayed):
+		s.due = true // all is sent again, and joined there
+	case errors.Is(got.err, drill.ErrSignedOut):
+		s.refused = s.account
+		tellSync(got.err)
+	default:
+		tellSync(got.err) // the next round asks again
+	}
+}
+
+// placeFresh puts what came back in place.
+func (g *Game) placeFresh() {
+	s := &g.syncing
+	fresh := s.fresh
+	s.fresh = nil
+	err := fresh.Place(g.Progress, g.Cards)
+	if errors.Is(err, drill.ErrPlayed) {
+		s.due = true
+		return
+	}
+	if err != nil {
+		tellSync(err)
+		return
+	}
+	s.due = s.due || fresh.Switched()
+	g.mastery, g.DayBegan = fresh.Mastery, fresh.DayBegan
 	g.scheduleReminder()
 }

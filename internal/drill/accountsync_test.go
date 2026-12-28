@@ -3,10 +3,14 @@ package drill
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"gehoer/internal/files"
 )
 
 // All the progress here is made up.
@@ -46,9 +50,32 @@ func (s Sync) log() string {
 
 func (s Sync) signIn(t *testing.T, account string, changes bool) {
 	t.Helper()
-	changed, err := s.SignedIn(account)
-	if err != nil || changed != changes {
-		t.Fatalf("%s signs in: changed %v, %v", account, changed, err)
+	fresh, err := s.SignIn(account)
+	if err != nil || (fresh != nil) != changes {
+		t.Fatalf("%s signs in: %v, %v", account, fresh, err)
+	}
+	if fresh != nil {
+		if err := fresh.Place(&Progress{}, &CardStore{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// takeIn makes an answer ready and puts it in place.
+func (s Sync) takeIn(sent Sent, r Reply) (p Progress, c CardStore, err error) {
+	fresh, err := s.Prepare(sent, r, "mac")
+	if err == nil {
+		err = fresh.Place(&p, &c)
+	}
+	return p, c, err
+}
+
+// wantNoneStaged fails when anything is left beside the files.
+func (s Sync) wantNoneStaged(t *testing.T) {
+	t.Helper()
+	left, _ := filepath.Glob(s.path("*" + stagedEnd))
+	if len(left) != 0 {
+		t.Errorf("left behind: %v", left)
 	}
 }
 
@@ -103,7 +130,8 @@ func TestAccountsAreKeptApart(t *testing.T) {
 	if p := s.progress(t); p.XP != 7 || s.log() != "b\n" {
 		t.Errorf("bo's: %d points, log %q", p.XP, s.log())
 	}
-	if _, err := s.SignedIn("../anna"); err == nil {
+	s.wantNoneStaged(t)
+	if _, err := s.SignIn("../anna"); err == nil {
 		t.Error("an account's name leads out of the folder")
 	}
 }
@@ -118,6 +146,7 @@ func TestSwitchCutOff(t *testing.T) {
 	s.signIn(t, "anna", true)
 	// as it is when only the log has come in place
 	s.save(t, progressFile, `{"xp":999}`)
+	s.save(t, progressFile+stagedEnd, `{"xp":10}`)
 	if err := s.setState(syncState{Account: "anna",
 		Moving: true}); err != nil {
 		t.Fatal(err)
@@ -134,6 +163,57 @@ func TestSwitchCutOff(t *testing.T) {
 	s.gather(t, "anna")
 }
 
+// Killed at any point while another's files are put in place: after the
+// next start they are all the one's or all the other's.
+func TestKilledInASwitch(t *testing.T) {
+	for steps := 0; ; steps++ {
+		s := syncFolder(t, `{"xp":10}`, "a\n")
+		s.save(t, "bonus.jsonl", "a\n")
+		s.signIn(t, "anna", false)
+		fresh, err := s.SignIn("bo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		// what Place does, in its order
+		do := []func() error{func() error {
+			return os.Rename(s.path(movingFile)+stagedEnd,
+				s.path(stateFile))
+		}}
+		for _, name := range fresh.state.Gone[1:] {
+			do = append(do, func() error {
+				return os.Remove(s.path(name))
+			})
+		}
+		for _, name := range fresh.staged {
+			do = append(do, func() error {
+				return os.Rename(s.path(name)+stagedEnd,
+					s.path(name))
+			})
+		}
+		if steps > len(do) {
+			return
+		}
+		for _, one := range do[:steps] {
+			if err := one(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := s.Finish(); err != nil {
+			t.Fatal(err)
+		}
+		xp, log, who := 0, "", "bo"
+		if steps == 0 {
+			xp, log, who = 10, "a\n", "anna"
+		}
+		if p := s.progress(t); p.XP != xp || s.log() != log {
+			t.Errorf("after %d: %d points, log %q", steps, p.XP,
+				s.log())
+		}
+		s.gather(t, who)
+		s.wantNoneStaged(t)
+	}
+}
+
 // The account's is taken in, with the device's settings, and what was
 // here is copied the first time.
 func TestTakeIn(t *testing.T) {
@@ -145,14 +225,17 @@ func TestTakeIn(t *testing.T) {
 	}
 	r := Reply{Newer: documentOf(`{"xp":30,"lang":"bokmål"}`, "a\nb\n"),
 		Repair: "2026-12-01"}
-	if changed, err := s.TakeIn(sent, r, "mac"); err != nil || !changed {
-		t.Fatalf("changed %v, %v", changed, err)
+	inMemory, _, err := s.takeIn(sent, r)
+	if err != nil {
+		t.Fatal(err)
 	}
-	p := s.progress(t)
-	if p.XP != 30 || !p.VoiceOff || p.Lang != "fransk" ||
-		s.log() != "a\nb\n" {
-		t.Errorf("%+v, log %q", p, s.log())
+	for _, p := range []Progress{s.progress(t), inMemory} {
+		if p.XP != 30 || !p.VoiceOff || p.Lang != "fransk" ||
+			s.log() != "a\nb\n" {
+			t.Errorf("%+v, log %q", p, s.log())
+		}
 	}
+	s.wantNoneStaged(t)
 	if s.Synced().IsZero() {
 		t.Error("not said to be in step")
 	}
@@ -199,11 +282,11 @@ func TestNotTakenIn(t *testing.T) {
 			s.save(t, "svar.jsonl", "a\nb\nmine\n")
 		}
 		log := s.log()
-		changed, err := s.TakeIn(sent, Reply{Newer: c.newer}, "mac")
-		if changed || err == nil || c.want != nil &&
-			!errors.Is(err, c.want) {
-			t.Errorf("%s: changed %v, %v", c.name, changed, err)
+		_, _, err := s.takeIn(sent, Reply{Newer: c.newer})
+		if err == nil || c.want != nil && !errors.Is(err, c.want) {
+			t.Errorf("%s: %v", c.name, err)
 		}
+		s.wantNoneStaged(t)
 		if s.progress(t).XP != 10 || s.log() != log {
 			t.Errorf("%s: the files are changed", c.name)
 		}
@@ -219,5 +302,71 @@ func TestDamagedIsNotSent(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(s.dir, EarnedFile)); err == nil {
 		t.Error("parts were made of it")
+	}
+}
+
+// Something is saved after the answer was made ready: it is not put in
+// place, whatever was saved.
+func TestPlayedWhileReady(t *testing.T) {
+	for name, play := range map[string]func(t *testing.T, s Sync){
+		"an answer": func(t *testing.T, s Sync) {
+			err := files.AppendSaved(s.path("svar.jsonl"),
+				[]byte("mine\n"))
+			if err != nil {
+				t.Fatal(err)
+			}
+		},
+		"as many points": func(t *testing.T, s Sync) {
+			// the same length, and maybe in the same moment
+			s.save(t, progressFile, `{"xp":11}`)
+		},
+		"the first card": func(t *testing.T, s Sync) {
+			s.save(t, "kort.json", `{"cards":{}}`)
+		},
+	} {
+		s := syncFolder(t, `{"xp":10}`, "a\n")
+		s.signIn(t, "anna", false)
+		sent := s.gather(t, "anna")
+		fresh, err := s.Prepare(sent, Reply{Newer: documentOf(
+			`{"xp":30}`, "a\nb\n")}, "mac")
+		if err != nil {
+			t.Fatal(err)
+		}
+		play(t, s)
+		p := Progress{XP: 5}
+		err = fresh.Place(&p, &CardStore{})
+		if !errors.Is(err, ErrPlayed) || p.XP != 5 ||
+			strings.Contains(s.log(), "b") {
+			t.Errorf("%s: %v, %d points, log %q", name, err, p.XP,
+				s.log())
+		}
+		s.wantNoneStaged(t)
+	}
+}
+
+// A browser may keep its answers packed. An app gets them plain, for it
+// counts them so.
+func TestPackedIsUnpacked(t *testing.T) {
+	var log strings.Builder
+	for i := range 3000 {
+		fmt.Fprintf(&log, `{"time":"2026-12-01T10:%02d:%02dZ",`+
+			`"kind":0,"shape":3,"chosen":3,"root":30}`+"\n",
+			i/60%60, i%60)
+	}
+	packed := files.PackLines(slices.Values(strings.Split(
+		strings.TrimSuffix(log.String(), "\n"), "\n")))
+	if !files.HasPacked(packed) {
+		t.Fatal("not packed to begin with")
+	}
+	BuildShapes()
+	s := syncFolder(t, `{"xp":10}`, "")
+	s.signIn(t, "anna", false)
+	_, cards, err := s.takeIn(s.gather(t, "anna"),
+		Reply{Newer: documentOf(`{"xp":30000}`, packed)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := len(cards.Answers()); n != 3000 || s.log() != log.String() {
+		t.Errorf("%d answers of 3000", n)
 	}
 }

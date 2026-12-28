@@ -18,7 +18,11 @@ import (
 //
 //	Gather    reads the files, with none of the device's settings
 //	Exchange  sends them, and gets what the account has (Account)
-//	TakeIn    puts that in place, if nothing was played meanwhile
+//	Prepare   makes that ready, written beside the files and counted
+//	Place     puts it in place, if nothing was played meanwhile
+//
+// All but the last take a while with years of answers, and are done while
+// the game goes on.
 //
 // Nothing is merged here, so there is one set of rules. What goes wrong
 // leaves the files as they were, and the next time does all of it again.
@@ -55,10 +59,11 @@ var (
 	// ErrSignedOut is Exchange's error when the account no longer knows
 	// this device. All others may pass.
 	ErrSignedOut = errors.New("signed out")
-	// ErrPlayed is TakeIn's when something was played since Gather. The
-	// two are then done again.
+	// ErrPlayed is Prepare's and Place's when something was played since
+	// Gather. All is then done again.
 	ErrPlayed = errors.New("drill: played since it was sent")
 
+	errCutOff       = errors.New("drill: a change of account was cut off")
 	errOtherAccount = errors.New("drill: the files are another account's")
 	errAccountName  = errors.New("drill: not the name of an account")
 )
@@ -87,8 +92,10 @@ func SavedSync() (Sync, error) {
 type syncState struct {
 	// Account is whose the files are, "" when no one has signed in
 	Account string `json:"account"`
-	// Moving is set while another account's files are put in place
-	Moving bool `json:"moving,omitempty"`
+	// Moving is set while files are put in place, and Gone are those
+	// that are to go meanwhile
+	Moving bool     `json:"moving,omitempty"`
+	Gone   []string `json:"gone,omitempty"`
 	// Copied is set when the files were copied, before the first time
 	// anything of the account's was taken in
 	Copied bool `json:"copied,omitempty"`
@@ -103,7 +110,7 @@ func (s Sync) aside(account, name string) string {
 }
 
 func (s Sync) state() (state syncState, err error) {
-	data, err := readIfAny(s.path("account.json"))
+	data, err := readIfAny(s.path(stateFile))
 	if err == nil && data != nil {
 		err = json.Unmarshal(data, &state)
 	}
@@ -115,7 +122,7 @@ func (s Sync) setState(state syncState) error {
 	if err != nil {
 		return err
 	}
-	return files.WriteSaved(s.path("account.json"), data)
+	return files.WriteSaved(s.path(stateFile), data)
 }
 
 // readIfAny is a saved file, nil when there is none.
@@ -146,80 +153,88 @@ func (s Sync) Synced() time.Time {
 	return state.Synced
 }
 
-// SignedIn makes the files the account's. The first who signs in on a
+// SignIn makes the files the account's. The first who signs in on a
 // device brings what was played there. When they are another's, they are
-// laid aside and the account's own put in place: changed then tells that
-// the progress must be read anew. No game may write them meanwhile.
-func (s Sync) SignedIn(account string) (changed bool, err error) {
+// laid aside, and the account's own given, to be put in place; it is nil
+// when there is nothing to do.
+func (s Sync) SignIn(account string) (*Fresh, error) {
 	if !soundID(account) {
-		return false, errAccountName
+		return nil, errAccountName
 	}
 	state, err := s.state()
-	if err != nil {
-		return false, err
+	switch {
+	case err != nil:
+		return nil, err
+	case state.Moving:
+		return nil, errCutOff // the next start does the rest
+	case state.Account == account:
+		return nil, nil
+	case state.Account == "":
+		return nil, s.setState(syncState{Account: account})
 	}
-	if state.Moving { // cut off: the files are partly the other's
-		if err = s.Finish(); err == nil {
-			_, err = s.SignedIn(account)
-		}
-		return true, err
-	}
-	switch state.Account {
-	case account:
-		return false, nil
-	case "":
-		return false, s.setState(syncState{Account: account})
-	}
-	for _, name := range syncedFiles {
-		data, err := readIfAny(s.path(name))
-		if err == nil {
-			err = putFile(s.aside(state.Account, name), data)
-		}
-		if err != nil {
-			return false, err
-		}
-	}
-	err = s.setState(syncState{Account: account, Moving: true})
-	if err != nil {
-		return false, err
-	}
-	return true, s.Finish()
-}
-
-// Finish puts the account's files in place, if that was begun and cut
-// off. Call it as the game starts, before anything saved is read.
-func (s Sync) Finish() error {
-	state, err := s.state()
-	if err != nil || !state.Moving {
-		return err
-	}
-	for _, name := range syncedFiles {
-		data, err := readIfAny(s.aside(state.Account, name))
-		if err == nil && name == progressFile {
-			data, err = s.withOwnSettings(data)
-		}
-		if err == nil {
-			err = putFile(s.path(name), data)
-		}
-		if err != nil {
-			return err
-		}
-	}
-	if err := putFile(s.path(repairOrder), nil); err != nil {
-		return err
-	}
-	state.Moving = false
-	return s.setState(state)
-}
-
-// withOwnSettings is an account's framgang.json with the settings of this
-// device, as they are in the one here now.
-func (s Sync) withOwnSettings(account []byte) ([]byte, error) {
-	own, err := readIfAny(s.path(progressFile))
+	own, stamps, err := s.readAll()
 	if err != nil {
 		return nil, err
 	}
-	return TakeShared(account, own)
+	all := map[string][]byte{}
+	for _, name := range syncedFiles {
+		err := putFile(s.aside(state.Account, name), own[name])
+		if err != nil {
+			return nil, err
+		}
+		all[name], err = readIfAny(s.aside(account, name))
+		if err != nil {
+			return nil, err
+		}
+	}
+	all[progressFile], err = TakeShared(all[progressFile],
+		own[progressFile])
+	if err != nil {
+		return nil, err
+	}
+	f := &Fresh{sync: s, stamps: stamps, switched: true}
+	return f, f.stage(own, all, syncState{Account: account})
+}
+
+// Finish puts in place what was being put in place when the game was cut
+// off (Fresh.Place). Call it as the game starts, before anything saved is
+// read. Played on from half of it, the points would not be right: some of
+// them would look like the other devices'.
+func (s Sync) Finish() error {
+	state, err := s.state()
+	if err != nil {
+		return err
+	}
+	if !state.Moving {
+		s.dropStaged() // made ready, and never begun on
+		return nil
+	}
+	return s.move(state)
+}
+
+// move puts the files in place that are not yet. state is what
+// account.json is meanwhile.
+func (s Sync) move(state syncState) error {
+	for _, name := range state.Gone {
+		err := files.RemoveSaved(s.path(name))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	for _, name := range syncedFiles {
+		err := files.MoveSaved(s.path(name)+stagedEnd, s.path(name))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	// this one last: with it, it is done
+	err := files.MoveSaved(s.path(stateFile)+stagedEnd,
+		s.path(stateFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		state.Moving, state.Gone = false, nil
+		return s.setState(state)
+	}
+	return err
 }
 
 // soundID tells whether an account's name can be a folder's.
@@ -229,54 +244,61 @@ func soundID(id string) bool {
 			"0123456789_-") == ""
 }
 
-// TakeIn puts what the account answered in place, and tells whether the
-// progress must be read anew. No game may write the files meanwhile.
+// Prepare makes ready what the account answered, for Place. It is nil when
+// there is nothing to put in place. It takes a while, and may run while
+// the game plays.
 //
 // The account's has all that was sent, and more. Should it not, for
 // whatever reason, it is not taken.
-func (s Sync) TakeIn(sent Sent, r Reply, device string) (bool, error) {
+func (s Sync) Prepare(sent Sent, r Reply, device string) (*Fresh, error) {
 	state, err := s.state()
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	if state.Account != sent.account || state.Moving {
-		return false, errOtherAccount
+		return nil, errOtherAccount
 	}
 	var order []byte
 	if r.Repair != "" {
 		order = []byte(r.Repair)
 	}
 	if err := putFile(s.path(repairOrder), order); err != nil {
-		return false, err
+		return nil, err
 	}
 	state.Synced = time.Now().UTC().Truncate(time.Second)
 	if r.Newer == nil {
-		return false, s.setState(state)
+		return nil, s.setState(state)
 	}
 
-	if err := s.unchanged(sent); err != nil {
-		return false, err
-	}
 	account, err := sent.open(r.Newer, device)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	account[progressFile], err = s.withOwnSettings(account[progressFile])
+	own, stamps, err := s.readAll()
 	if err != nil {
-		return false, err
+		return nil, err
+	}
+	for name, stamp := range stamps {
+		if !stamp.Same(sent.stamps[name]) {
+			return nil, ErrPlayed
+		}
+	}
+	for name, data := range own {
+		if _, ok := account[name]; !ok {
+			account[name] = data
+		}
+	}
+	account[progressFile], err = TakeShared(account[progressFile],
+		own[progressFile])
+	if err != nil {
+		return nil, err
 	}
 	if !state.Copied {
 		if err := CopiesIn(s.dir).Take("account"); err != nil {
-			return false, err
+			return nil, err
 		}
 		state.Copied = true
 	}
-	for _, name := range syncedFiles {
-		if data, ok := account[name]; ok {
-			if err := putFile(s.path(name), data); err != nil {
-				return true, err
-			}
-		}
-	}
-	return true, s.setState(state)
+	f := &Fresh{sync: s, stamps: stamps}
+	return f, f.stage(own, account, state)
 }

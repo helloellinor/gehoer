@@ -4,8 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"hash/crc32"
-	"log"
 	"strings"
 	"time"
 
@@ -35,7 +33,7 @@ type Sent struct {
 	// Document is what to send
 	Document []byte
 	account  string
-	sums     map[string]uint32 // of each file, to know if it is changed
+	stamps   map[string]files.Stamp
 	points   EarnedPart
 	lines    map[string]int // in each log
 }
@@ -67,10 +65,9 @@ func parse(all map[string][]byte) (c contents, partsSound bool, err error) {
 
 // Gather reads what is to be sent to the account from device. It fails
 // when a file can't be read or does not parse: then nothing is sent. It
-// may run while the game plays, but not while SignedIn or TakeIn does.
+// may run while the game plays, but not at once with the others here.
 func (s Sync) Gather(account, device string) (Sent, error) {
-	sent := Sent{account: account, sums: map[string]uint32{},
-		lines: map[string]int{}}
+	sent := Sent{account: account, lines: map[string]int{}}
 	state, err := s.state()
 	if err != nil {
 		return sent, err
@@ -78,12 +75,11 @@ func (s Sync) Gather(account, device string) (Sent, error) {
 	if state.Account != account || state.Moving {
 		return sent, errOtherAccount
 	}
-	now := map[string][]byte{}
-	for _, name := range syncedFiles {
-		if now[name], err = readIfAny(s.path(name)); err != nil {
-			return sent, err
-		}
+	now, stamps, err := s.readAll()
+	if err != nil {
+		return sent, err
 	}
+	sent.stamps = stamps
 	c, sound, err := parse(now)
 	if err != nil {
 		return sent, err
@@ -98,6 +94,10 @@ func (s Sync) Gather(account, device string) (Sent, error) {
 		if err == nil {
 			err = putFile(s.path(EarnedFile), data)
 		}
+		if err == nil {
+			stamps[EarnedFile], err = files.StampSaved(
+				s.path(EarnedFile))
+		}
 		if err != nil {
 			return sent, err
 		}
@@ -107,7 +107,6 @@ func (s Sync) Gather(account, device string) (Sent, error) {
 	d := document{Version: 1, Files: map[string]string{},
 		Saved: time.Now().UTC().Format(time.RFC3339)}
 	for name, data := range now {
-		sent.sums[name] = crc32.ChecksumIEEE(data)
 		if strings.HasSuffix(name, ".jsonl") {
 			sent.lines[name] = countLines(string(data))
 		}
@@ -132,18 +131,19 @@ func countLines(content string) int {
 	return n
 }
 
-// unchanged fails when any file is not as it was sent.
-func (s Sync) unchanged(sent Sent) error {
-	for _, name := range syncedFiles {
-		data, err := readIfAny(s.path(name))
-		if err != nil {
-			return err
-		}
-		if crc32.ChecksumIEEE(data) != sent.sums[name] {
-			return ErrPlayed
-		}
+// unpacked is a log with every line plain. A browser may keep its lines
+// packed (internal/files/packed.go), and an app reads them plain. A
+// damaged piece is kept as it is.
+func unpacked(content string) string {
+	if !files.HasPacked(content) {
+		return content
 	}
-	return nil
+	var all strings.Builder
+	for line := range files.LogLines(content) { //nolint:errcheck // kept
+		all.WriteString(line)
+		all.WriteByte('\n')
+	}
+	return all.String()
 }
 
 // open is the files in the account's document, and fails when it does not
@@ -158,7 +158,11 @@ func (sent Sent) open(raw []byte, device string) (map[string][]byte, error) {
 	}
 	all := map[string][]byte{}
 	for _, name := range syncedFiles {
-		if text := d.Files[documentFolder+name]; text != "" {
+		text := d.Files[documentFolder+name]
+		if strings.HasSuffix(name, ".jsonl") {
+			text = unpacked(text)
+		}
+		if text != "" {
 			all[name] = []byte(text)
 		}
 	}
@@ -193,23 +197,4 @@ func (c Copies) Take(before string) error {
 		err = c.store(x)
 	}
 	return err
-}
-
-// Reload reads the progress anew, when the file has been replaced. All
-// who hold p have the new.
-func (p *Progress) Reload() {
-	if p.batch > 0 || p.dirty {
-		log.Print("drill: not read anew in the middle of a change")
-		return
-	}
-	n := LoadProgress()
-	n.version = p.version + 1
-	*p = *n
-}
-
-// Reload reads the cards anew, as Progress.Reload.
-func (c *CardStore) Reload() {
-	n := LoadCards()
-	n.version = c.version + 1
-	*c = *n
 }

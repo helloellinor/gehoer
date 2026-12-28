@@ -105,6 +105,11 @@ type Platform struct {
 	// once. The progress is then kept in step with it (accountsync.go).
 	// Nil: no signing in; in a browser the page does it.
 	Account func() drill.Account
+	// OnLeave is given what to call when the player leaves the app, on
+	// the game's thread and between two frames. It is for a platform
+	// where the game then stands still, and sees nothing of it before
+	// the player is back. Nil: the game goes on, and sees it itself.
+	OnLeave func(leaving func())
 
 	// Build names the build where Version is not set (menupages.go). The
 	// first time a build starts, what is saved is copied (saved.go).

@@ -34,6 +34,7 @@ var (
 	}
 	// mouse: where there are no fingers and no phone
 	mouse = everywhere.and(reasons{
+		"OnLeave":      "the game goes on behind other windows",
 		"Taps":         "raylib has the pointer",
 		"Finger":       "raylib has the pointer",
 		"Haptic":       "nothing in it can buzz",
@@ -55,6 +56,7 @@ var (
 	})
 	page = reasons{
 		"Account":        "the page itself does it (web/account.js)",
+		"OnLeave":        "the page itself does it (web/account.js)",
 		"Intro":          "the page has a loading picture of its own",
 		"WindowSize":     "raylib knows it",
 		"Basso":          "a sound of the Mac's own",

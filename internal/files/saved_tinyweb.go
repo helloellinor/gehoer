@@ -146,3 +146,14 @@ func RemoveAside(name string) error {
 // LittleRoom tells whether there is room for the small files only, and
 // few copies of them. The logs fill a browser's storage by themselves.
 const LittleRoom = true
+
+// Stamp, StampSaved and MoveSaved are for the apps' accounts
+// (drill.Sync). In a browser the page has the account, and nothing calls
+// them.
+type Stamp struct{}
+
+func StampSaved(string) (Stamp, error) { return Stamp{}, errNotStored }
+
+func (Stamp) Same(Stamp) bool { return false }
+
+func MoveSaved(from, to string) error { return errNotStored }

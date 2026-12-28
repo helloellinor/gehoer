@@ -82,31 +82,57 @@ func (a *installed) play(xp int) {
 	}
 }
 
-// inStep does what the game does after a round. lost: the answer never
-// came.
-func (a *installed) inStep(lost bool) {
+// never is for an exchange that is not cut off.
+const never = -1
+
+// inStep does what the game does after a round. With 0 for killed, the
+// app is killed before the answer comes, with 1 when it is made ready,
+// with more as it is put in place, before that many files less two are.
+func (a *installed) inStep(killed int) {
 	a.x.t.Helper()
-	_, err := a.sync.SignedIn(a.ID())
-	var sent drill.Sent
-	if err == nil {
-		sent, err = a.sync.Gather(a.ID(), a.device)
+	must := func(err error) {
+		a.x.t.Helper()
+		if err != nil {
+			a.x.t.Fatal(err)
+		}
 	}
-	if err != nil {
-		a.x.t.Fatal(err)
-	}
+	must(a.sync.Finish()) // the app starts
+	_, err := a.sync.SignIn(a.ID())
+	must(err)
+	sent, err := a.sync.Gather(a.ID(), a.device)
+	must(err)
 	reply, _ := a.Exchange(sent.Document)
-	if lost {
+	if killed == 0 {
 		return
 	}
-	if _, err := a.sync.TakeIn(sent, reply, a.device); err != nil {
-		a.x.t.Fatal(err)
+	fresh, err := a.sync.Prepare(sent, reply, a.device)
+	must(err)
+	if fresh == nil {
+		return
+	}
+	if killed == never {
+		must(fresh.Place(&drill.Progress{}, &drill.CardStore{}))
+		return
+	}
+	if killed == 1 {
+		return
+	}
+	state := filepath.Join(a.dir, "account.json")
+	must(os.Rename(filepath.Join(a.dir, "moving.json.staged"), state))
+	for _, name := range []string{"svar.jsonl", "bonus.jsonl",
+		"kort.json", "earned.json", "framgang.json"}[:killed-2] {
+		to := filepath.Join(a.dir, name)
+		if _, err := os.Stat(to + ".staged"); err == nil {
+			must(os.Rename(to+".staged", to))
+		}
 	}
 }
 
 // A Mac and a phone with progress from before they signed in, and a
 // browser that has been signed in all along, play in any order. Now and
-// then an answer is lost on the way. At last all three have it all, to
-// the point.
+// then an app is killed on the way, before the answer comes or with half
+// of it put in place, and plays on after a new start. At last all three
+// have it all, to the point.
 func TestAppsAndABrowser(t *testing.T) {
 	for seed := range uint64(12) {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
@@ -136,6 +162,11 @@ func appsAtRandom(t *testing.T, seed uint64) {
 		}
 	}
 	for step := range 30 {
+		for _, a := range apps { // started anew, as after a kill
+			if err := a.sync.Finish(); err != nil {
+				t.Fatal(err)
+			}
+		}
 		switch who := r.IntN(3); who {
 		case 2:
 			b.play(0, step, 10+r.IntN(30))
@@ -143,13 +174,17 @@ func appsAtRandom(t *testing.T, seed uint64) {
 		default:
 			win(apps[who])
 			if r.IntN(3) > 0 {
-				apps[who].inStep(r.IntN(4) == 0)
+				killed := never
+				if r.IntN(2) == 0 {
+					killed = r.IntN(8)
+				}
+				apps[who].inStep(killed)
 			}
 		}
 	}
 	for range 2 {
 		for _, a := range apps {
-			a.inStep(false)
+			a.inStep(never)
 		}
 		b.send(0, false)
 	}

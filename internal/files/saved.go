@@ -3,6 +3,7 @@
 package files
 
 import (
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -96,3 +97,30 @@ func RemoveAside(path string) error { return os.Remove(path) }
 // LittleRoom tells whether there is room for the small files only, and
 // few copies of them.
 const LittleRoom = false
+
+// Stamp tells one state of a saved file from another without reading it.
+// The zero Stamp is of a file that is not there.
+type Stamp struct{ info os.FileInfo }
+
+// StampSaved is the stamp of the file at path now.
+func StampSaved(path string) (Stamp, error) {
+	info, err := os.Stat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return Stamp{}, nil
+	}
+	return Stamp{info}, err
+}
+
+// Same tells whether nothing has been saved between the two. A file saved
+// whole is another file by the same name (WriteSaved), and one added to
+// is longer (AppendSaved).
+func (s Stamp) Same(t Stamp) bool {
+	if s.info == nil || t.info == nil {
+		return s.info == t.info
+	}
+	return os.SameFile(s.info, t.info) && s.info.Size() == t.info.Size() &&
+		s.info.ModTime().Equal(t.info.ModTime())
+}
+
+// MoveSaved puts the file at from in place of the one at to, in one step.
+func MoveSaved(from, to string) error { return os.Rename(from, to) }
