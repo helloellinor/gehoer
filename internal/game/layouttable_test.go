@@ -510,7 +510,12 @@ func (tb *table) boards() {
 	tb.screen("the game's end", func(g *Game) {
 		PreviewGame(g)
 		PreviewGameOver(g)
-	}, board)
+	}, func(tb *table) {
+		board(tb)
+		again, home := tb.g.board.GameButtons()
+		tb.rect("the game's again", again.Rect)
+		tb.rect("the game's home", home.Rect)
+	})
 	tb.screen("weekly test's end", PreviewWeeklyTestBoard,
 		func(tb *table) {
 			board(tb)

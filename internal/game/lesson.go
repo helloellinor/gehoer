@@ -9,7 +9,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/quiz"
-	"gehoer/internal/run"
 	"gehoer/internal/scoreboard"
 )
 
@@ -290,10 +289,8 @@ func (g *Game) result(s commons.Screen) scoreboard.Result {
 	}
 	if s == commons.ScreenGameOver {
 		r.Game = scoreboard.Game{Level: g.q.blitz.Level + 1,
-			Right: g.q.blitz.Rights, Fresh: g.q.blitz.Fresh}
-		if best := g.Progress.BestLevel; best > 0 {
-			r.Game.Collected = run.BlitzChoices(best - 1)
-		}
+			Right: g.q.blitz.Rights, Pips: g.q.blitz.Pips,
+			Fresh: g.q.blitz.Fresh}
 	}
 	return r
 }

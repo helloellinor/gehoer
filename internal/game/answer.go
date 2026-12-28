@@ -113,8 +113,14 @@ func (g *Game) askHidden(now float64) {
 	if g.q.Inversion > 0 {
 		// here the root is asked, and no tone is left out: it has to
 		// be said
-		g.flashWords(g.Tr("Grunntonen?"), voice.Style{
-			Color: look.Star, Size: 32, Down: -60}, now)
+		st := voice.Style{Color: look.Star, Size: 32, Down: -60,
+			Mute: true}
+		if g.Progress.VoiceOff {
+			// in its turn, or the praise would take its place
+			g.speak("Grunntonen?", st)
+			return
+		}
+		g.flashWords(g.Tr("Grunntonen?"), st, now)
 	}
 }
 
