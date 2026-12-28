@@ -973,7 +973,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
 
   // fetchAhead has the game's three files on their way before the press
   function fetchAhead() {
-    if (globalThis.gehoerSpelar) return;
+    if (globalThis.gehoerOpening) return;
     const build = document.querySelector("meta[name=gehoer-versjon]")?.content;
     const dir = isPhone ? "finger/" : "mus/"; // as start.js
     for (const [file, as] of [[dir + "index.wasm", "fetch"],
@@ -998,24 +998,12 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   globalThis.gehoerLasting = import("./loading.js").then((m) => m.start(document.getElementById("scale")));
   globalThis.gehoerLasting.then(fetchAhead, fetchAhead);
 
-  // The game reads the progress as it opens, and after that saves over what
-  // is put in its place. So when one has signed in and the server's progress
-  // is not read yet, or the server has newer than this browser
-  // (account.js), it waits for it, five seconds at most.
+  // The game never waits for the progress server. What the server has that
+  // is newer may come until the game reads what is saved (start.js), and
+  // after that the game takes it at home, between two rounds (account.js).
   async function openGame() {
-    let unread = false;
-    try { unread = ["gehoer-ulesen", "gehoer-behind"].some((k) => localStorage.getItem(k) !== null); } catch {}
-    if (unread) {
-      const ready = new Promise((r) => {
-        if (document.readyState === "complete") r();
-        else addEventListener("load", r, { once: true });
-      });
-      await Promise.race([ready.then(() => globalThis.gehoerLes?.()),
-        new Promise((r) => setTimeout(r, 5000))]).catch(() => {});
-    }
+    globalThis.gehoerOpening = true;
     await oldWorkerDone().catch(() => {});
-    globalThis.gehoerSpelar = true; // for account.js, here or on its way
-    dispatchEvent(new Event("gehoer-spel"));
     import("./start.js");
   }
 
@@ -1060,7 +1048,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   // to keep it under (a code where there are no passkeys); without, the way
   // to have it back
   import * as L from "./account.js";
-  globalThis.gehoerLes = L.readNewer; // for the game's start, above
+
   const $ = (id) => document.getElementById(id);
   const show = (...ids) => ids.forEach((id) => { $(id).hidden = false; });
   const hide = (...ids) => ids.forEach((id) => { $(id).hidden = true; });
