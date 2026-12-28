@@ -1,6 +1,7 @@
 package staff
 
 import (
+	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
@@ -67,41 +68,70 @@ func (v View) after(s spread, i int) float32 {
 	if s.squeeze == 0 {
 		return s.gap
 	}
-	return s.gap - (s.gap-v.leastAfter(i))*s.squeeze
+	c := v.compared()
+	return s.gap - (s.gap-c.leastAfter(&v, i))*s.squeeze
 }
 
 // leastLength is the shortest staff the question can stand on once your
 // tones are beside the right ones.
 func (v View) leastLength() float32 {
-	length := leastLead + leastTail + v.besideRoom() +
-		v.Engraver.GlyphWidth(notation.WholeNote)
+	c := v.compared()
+	length := leastLead + leastTail + c.besideRoom(&v) + c.head
 	for i := range v.columns() - 1 {
-		length += v.leastAfter(i)
+		length += c.leastAfter(&v, i)
 	}
 	return length
 }
 
+// compared is the right tones and yours, with the measures their room is
+// worked out from. They are looked up once for a question, and the tones are
+// not copied to be turned (quiz's InOrder): before a run thousands are
+// measured (game's stafflength.go), and a slow computer is to do it in no
+// time.
+type compared struct {
+	right, yours []gamut.Tone
+	falling      bool    // the last tone comes first
+	head, air    float32 // a note's head, and the air after a pair
+}
+
+func (v *View) compared() compared {
+	return compared{right: v.Question.Tones, yours: v.Yours,
+		falling: v.Round.Style == drill.StyleDown,
+		head:    v.Engraver.GlyphWidth(notation.WholeNote),
+		air:     notation.StaffSpacesToPixels(airAfterPair)}
+}
+
+// at is the tone that comes as number i.
+func (c *compared) at(tones []gamut.Tone, i int) *gamut.Tone {
+	if c.falling {
+		i = len(tones) - 1 - i
+	}
+	return &tones[i]
+}
+
 // leastAfter is the least room from a head in column i to one in the next:
 // the head, a little air, and the next one's accidentals.
-func (v View) leastAfter(i int) float32 {
-	room := v.Engraver.GlyphWidth(notation.WholeNote) +
-		notation.StaffSpacesToPixels(airAfterPair)
-	right := v.Round.InOrder(v.Question.Tones)
-	yours := v.Round.InOrder(v.Yours)
+func (c *compared) leastAfter(v *View, i int) float32 {
+	room := c.head + c.air
 	sign := func(tones []gamut.Tone) float32 {
 		if i+1 >= len(tones) {
 			return 0
 		}
-		return v.Engraver.AccidentalWidth(tones[i+1].Accidental)
+		a := c.at(tones, i+1).Accidental
+		if a == "" {
+			return 0
+		}
+		return v.Engraver.AccidentalWidth(a)
 	}
-	room += sign(right)
-	if i+1 < len(right) && i+1 < len(yours) {
-		d := yours[i+1].Diatonic - right[i+1].Diatonic
-		if yours[i+1] == right[i+1] || d >= -1 && d <= 1 {
+	room += sign(c.right)
+	if i+1 < len(c.right) && i+1 < len(c.yours) {
+		right, yours := c.at(c.right, i+1), c.at(c.yours, i+1)
+		d := yours.Diatonic - right.Diatonic
+		if *yours == *right || d >= -1 && d <= 1 {
 			// one note, or yours after the right one with its sign
 			// between them (besideRoom)
 			return room
 		}
 	}
-	return room + sign(yours)
+	return room + sign(c.yours)
 }
