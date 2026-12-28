@@ -253,6 +253,7 @@ func makeRules() []string {
 	c.weeklyOrder()
 	c.weeklyGrades()
 	c.weeklyKept()
+	c.silentWords()
 	return c.found
 }
 

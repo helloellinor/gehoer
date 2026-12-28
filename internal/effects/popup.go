@@ -117,9 +117,9 @@ func (s *Stage) Hold(d float64) {
 	}
 }
 
-// flashCut is how long a flash takes to fade when the question it belongs
+// FlashCut is how long a flash takes to fade when the question it belongs
 // to goes, together with its notes.
-const flashCut = 0.35
+const FlashCut = 0.35
 
 // Fade makes the flashes now standing fade.
 func (s *Stage) Fade(now float64) {
@@ -174,7 +174,7 @@ func (p *Popup) life() float64 {
 }
 
 func (p *Popup) over(now float64) bool {
-	return now-p.At > p.life() || p.Cut > 0 && now-p.Cut > flashCut
+	return now-p.At > p.life() || p.Cut > 0 && now-p.Cut > FlashCut
 }
 
 // draw draws the text as it is now.
@@ -191,7 +191,7 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 		alpha = 1 - easeInOut((float64(f)-0.6)/0.4)
 	}
 	if p.Cut > 0 {
-		alpha *= 1 - easeInOut((now-p.Cut)/flashCut)
+		alpha *= 1 - easeInOut((now-p.Cut)/FlashCut)
 	}
 	c := p.Colour
 	c.A = uint8(float64(c.A) * alpha)

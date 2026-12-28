@@ -161,6 +161,7 @@ func New(p Platform) *Game {
 	applyPlatform(p)
 	colourMedals()
 	g := new(Game).wire()
+	g.Voice.Fits = g.partFits
 	g.load()
 	g.makeSounds()
 	g.warmPictures()
