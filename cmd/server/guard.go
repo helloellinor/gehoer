@@ -376,6 +376,7 @@ func (s *server) keepProgress(accountID, sentBy string,
 	if err != nil {
 		return kept{}, err
 	}
+	s.tellIfNearlyFull(len(old), len(main.raw))
 	for _, path := range gone {
 		if err := s.remove(path); isFault(err) {
 			log.Printf("could not delete a copy: %v", cause(err))

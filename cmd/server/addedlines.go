@@ -12,7 +12,8 @@ package main
 //	200  {newer, begins, document, bot}: as PUT framgang answers, with
 //	     the newer document in it, shortened too
 //	409  the logs here begin otherwise by now: ask for the marks again
-//	413  too much
+//	413  too much, alone or together with what is kept. In the last
+//	     case it is laid beside that
 //
 // What is sent is made whole, and then goes the way of every upload
 // (keepProgress). So the same sent twice, or sent again because the
@@ -52,6 +53,26 @@ const (
 	maxPlain = drill.MostPlain
 	atOnce   = 2
 )
+
+// nearlyFull is when an account's progress is told of in the log, for
+// each MB from there: past maxSize it needs -pack, which can't be undone.
+const nearlyFull = 6 << 20
+
+// tellIfNearlyFull tells the server's log, once, as an account's progress
+// grows past a whole MB from nearlyFull on. Whose it is it does not say.
+func (s *server) tellIfNearlyFull(before, now int) {
+	const mb = 1 << 20
+	if now < nearlyFull || now/mb <= before/mb {
+		return
+	}
+	packing := "off: past the limit it will be refused"
+	if s.pack {
+		packing = "on"
+	}
+	log.Printf("NEARLY FULL: an account's progress is now %.1f MB, and "+
+		"the limit is %d MB; packing (-pack) is %s",
+		float64(now)/mb, maxSize/mb, packing)
+}
 
 func (s *server) progressMarks(w http.ResponseWriter, r *http.Request) {
 	accountID := s.signedIn(w, r)
@@ -116,6 +137,13 @@ func (s *server) putAdded(w http.ResponseWriter, r *http.Request) {
 	}
 	k, order, ok := s.keepSent(w, r, accountID, body)
 	if !ok {
+		return
+	}
+	if !k.stands && !k.newer {
+		// it lies beside what is kept (guard.go), so nothing is lost,
+		// but the account does not have it, and the app is to show
+		// that. Most often the two together are too large
+		refuse(w, errTooLarge)
 		return
 	}
 	if !k.newer && order == "" {
