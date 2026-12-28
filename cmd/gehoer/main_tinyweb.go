@@ -16,6 +16,7 @@ void gehoer_want_back(int want);
 int gehoer_utc_offset(double ms);
 int gehoer_build(void);
 double gehoer_pressed_ago(int key);
+int gehoer_take_saved(void);
 */
 import "C"
 
@@ -53,6 +54,7 @@ func prepare() (p game.Platform) {
 		wish, _ := files.ReadAside("restore")
 		return string(wish)
 	}
+	p.TakeSaved = func() bool { return C.gehoer_take_saved() != 0 }
 	// WindowSize is in the canvas's own pixels, so one each
 	p.DrawScale = func() float32 { return 1 }
 	// the back gesture and button: a step of the history

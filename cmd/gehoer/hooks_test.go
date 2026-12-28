@@ -52,6 +52,7 @@ var (
 		"Build":       "it has a version",
 		"RestoreWish": "cmd/try reaches the copies itself",
 	})
+	apps = reasons{"TakeSaved": "nobody else has the save"}
 	page = reasons{
 		"Intro":          "the page has a loading picture of its own",
 		"WindowSize":     "raylib knows it",
@@ -74,15 +75,15 @@ var targets = []struct {
 	tags       []string
 	unset      reasons
 }{
-	{"Mac", "darwin", nil, desktop},
-	{"other desktop", "linux", nil, desktop.and(reasons{
+	{"Mac", "darwin", nil, desktop.and(apps)},
+	{"other desktop", "linux", nil, desktop.and(apps).and(reasons{
 		"NewerVersion": "nothing is published for it",
 		"FetchNewer":   "nothing is published for it",
 		"NewerBusy":    "nothing is published for it",
 		"DownAt":       "the frame is near enough",
 		"KeepResult":   "the phone and the Mac are measured",
 	})},
-	{"Android", "android", nil, everywhere.and(reasons{
+	{"Android", "android", nil, everywhere.and(apps).and(reasons{
 		"Build":         "it has a version",
 		"Finger":        "raylib's pointer does not lag there",
 		"StartLanguage": "nobody else has the save",

@@ -367,6 +367,20 @@ void gehoer_voice_arrived(void); // cmd/gehoer/main_tinyweb.go
 EMSCRIPTEN_KEEPALIVE void gehoer_voice_came(void) {
 	if (running) gehoer_voice_arrived();
 }
+
+// Progress has come from the player's account (web/account.js). The game
+// asks for it to be put in place when it rests (gehoer_take_saved).
+static int saved_came = 0;
+EMSCRIPTEN_KEEPALIVE void gehoer_saved_came(void) { saved_came = 1; }
+EM_JS(int, gehoer_place_saved, (void), {
+	return globalThis.gehoerPlace?.() ? 1 : 0;
+});
+int gehoer_take_saved(void) {
+	if (!saved_came) return 0;
+	saved_came = 0;
+	return gehoer_place_saved();
+}
+
 int gehoer_dark(void) { return page_state.dark; }
 int gehoer_apple(void) { return page_state.apple; }
 float gehoer_measure(int i) { return page_state.measures[i]; }
