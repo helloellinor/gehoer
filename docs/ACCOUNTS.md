@@ -242,7 +242,16 @@ with PKCE).
   comes again, two have it, and the session ends.
 - **An app's session** ends when it has not been used for 180 days.
 - **At most 30** questions a minute from one address, on `proof`, `allow`
-  and `token` together, apart from the count for progress.
+  and `token` together, apart from the count for progress. One who has
+  IPv6 counts as one with the whole /64.
+- **At most 6** proofs, and 6 one-time codes, wait for one account. One
+  more takes the oldest away. There is no limit for all accounts together,
+  for a stranger could fill it and keep everyone out.
+- **The address** is the first in `X-Forwarded-For`. From outside it is
+  right, since Funnel writes it itself. Whoever has a shell on the machine
+  can ask 127.0.0.1 and write what they like there, and so pass by these
+  limits. The studio's reader asks from there, without the header. The two
+  routes it uses, `konto` and `logg-ut`, have no limit.
 
 ## What a token may do
 
