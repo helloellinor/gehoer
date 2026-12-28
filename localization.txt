@@ -3021,12 +3021,3 @@ nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
 fr Retirer %s de la classe ?
-
-
-## unused (gameover.go)
-
-= nivå
-nn nivå
-nb nivå
-en level
-fr niveau
