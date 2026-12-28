@@ -36,6 +36,8 @@ FILTER = ",".join([
 # lines said together with a sound (Feil!, Kjapp deg! with the knock), and
 # single words (a word to a tone, as an interval is played), start on the word
 AT_ONCE = {"feil", "kjapp-deg", "en-wrong", "en-hurry-up", "fr-faux", "fr-plus-vite"}
+# after «Steikje bra!» he rests as after a sentence; the name comes sooner
+TAIL = "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.25,areverse"
 PATIENCE = 20  # seconds; a line takes one or two, but a connection may go dead
 LEAD = "silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.005"
 
@@ -110,6 +112,11 @@ def make(text, out, pitch=PITCH, at_once=False):
     if at_once or " " not in text or " | " in text or " <| " in text:  # no breath before it: it lands with a sound
         trimmed = out + ".tmp.mp3"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-af", LEAD,
+                        "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "3", trimmed], check=True)
+        os.replace(trimmed, out)
+    if "! <| " in text:
+        trimmed = out + ".tmp.mp3"
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-af", TAIL,
                         "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "3", trimmed], check=True)
         os.replace(trimmed, out)
 

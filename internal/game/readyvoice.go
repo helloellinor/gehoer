@@ -81,8 +81,10 @@ func (g *Game) nearLevel() bool {
 // leadLines are the leads a right answer now may have (praise.Moment), the
 // likeliest first.
 func (g *Game) leadLines() []string {
+	g.right++ // the answer counts itself, for a moment
 	m := g.rightMoment(0, praise.Luck(0), praise.News(0))
-	m.Streak++ // the answer counts itself
+	g.right--
+	m.Streak++
 	var lines []string
 	if m.Struggled {
 		lines = append(lines, "komma Endeleg!")
@@ -93,13 +95,16 @@ func (g *Game) leadLines() []string {
 	if praise.Combo(m.Streak) == 4 {
 		lines = append(lines, "komma Gull!")
 	}
+	if w := m.RunWord(); w != "" {
+		lines = append(lines, "komma "+w)
+	}
+	if m.Missed || m.Fast { // fast it may be: no time is counted yet
+		lines = append(lines, "komma "+m.EarnedWord())
+	}
 	if m.Rhyme {
 		lines = append(lines, "rim "+g.q.shapeOf(g.q.Choice).Name)
 	}
 	lines = append(lines, "komma Flott!")
-	if w := praise.Cheer(m.Streak); w != "" {
-		lines = append(lines, "komma "+w)
-	}
 	lines = append(lines, "komma "+m.TripleWord(), "komma Rått!",
 		"komma Jackpot!", "komma Ny rekord!", "komma Rekordjakt")
 	if !m.ElectricSaid && m.Streak >= 8 {

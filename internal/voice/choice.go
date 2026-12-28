@@ -24,7 +24,7 @@ func (v *Voice) pick(text string, ways []string, have []int) int {
 
 // choose is pick, with nothing said yet.
 func (v *Voice) choose(text string, ways []string, have []int) int {
-	if i := v.favourite(text, ways, have); i >= 0 {
+	if i := v.favourite(ways, have); i >= 0 {
 		return i
 	}
 	have = ordinary(ways, have)
@@ -59,11 +59,23 @@ func (v *Voice) throw(n int) int {
 func (v *Voice) tell(text string, ways []string, i int, have []int) {
 	if v.said == nil {
 		v.said = map[string][]int{}
-		v.lastFavourite = map[string]bool{}
 	}
 	v.last = ShownAs(ways[i])
-	v.lastFavourite[text] = favourites[lead(ways[i])] > 0
-	if v.lastFavourite[text] {
+	if strings.Contains(ways[i], " <| ") {
+		v.lastPraise = lead(ways[i])
+		// a favourite may be due now that was not when the lines
+		// with one were chosen ahead (Ready)
+		for next := range v.next {
+			word := strings.TrimPrefix(next, "komma ")
+			if slices.ContainsFunc(praises[word],
+				func(way string) bool {
+					return favourites[way] > 0
+				}) {
+				delete(v.next, next)
+			}
+		}
+	}
+	if favourites[lead(ways[i])] > 0 {
 		return // it has no turn
 	}
 	said, n := append(v.said[text], i), len(ordinary(ways, have))
@@ -76,13 +88,10 @@ func (v *Voice) tell(text string, ways []string, i int, have []int) {
 
 // favourite is the way of the line text that is a favourite, when it is
 // to be said now; -1 when another is.
-func (v *Voice) favourite(text string, ways []string, have []int) int {
-	if v.lastFavourite[text] {
-		return -1
-	}
+func (v *Voice) favourite(ways []string, have []int) int {
 	for _, i := range have {
 		chances := favourites[lead(ways[i])]
-		if chances > 0 && ShownAs(ways[i]) != v.last &&
+		if chances > 0 && lead(ways[i]) != v.lastPraise &&
 			v.throw(10) < chances {
 			return i
 		}

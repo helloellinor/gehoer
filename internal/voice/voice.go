@@ -245,8 +245,8 @@ type Voice struct {
 	// words chosen last, of any line
 	said map[string][]int
 	last string
-	// lastFavourite are the lines last said as a favourite (favourites)
-	lastFavourite map[string]bool
+	// lastPraise is the praise chosen last, before whatever name
+	lastPraise string
 	// what Ready has made ready: the way each line will be said next, by
 	// its text, and the recordings asked for, by path
 	next map[string]int

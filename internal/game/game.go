@@ -144,6 +144,8 @@ type rewards struct {
 	// ×3 comes once in some seventy answers, so most runs would have the
 	// first word only
 	tripled int
+	// praisedRuns counts the runs praised (praise.Moment.Runs)
+	praisedRuns int
 }
 
 // New makes the game on the platform p (platform.go). The window is open
