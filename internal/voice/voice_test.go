@@ -84,6 +84,36 @@ func TestPartsWithoutVoice(t *testing.T) {
 	}
 }
 
+// With the voice off a line that waits is read to its end before the next
+// one comes, and their parts are never mixed.
+func TestWaitWithoutVoice(t *testing.T) {
+	var v Voice
+	st := Style{Wait: true}
+	v.queue = []line{{show: "Gratulerer. No er du Kantor.", style: st},
+		{show: "Godt forsøk!", style: st},
+		{show: "Ein gong til?", style: st}}
+	var got []string
+	last := -1.0
+	for f := range 1000 {
+		now := float64(f) / 100
+		v.Update(now, func(s string, st Style, now, length float64) {
+			if now-last < 0.9 {
+				t.Errorf("%q comes after %.2f s", s, now-last)
+			}
+			last = now
+			v.FlashSaid(s, st, now, length, upTo(16),
+				func(part string, _ float64) {
+					got = append(got, part)
+				})
+		})
+	}
+	want := []string{"Gratulerer.", "No er du Kantor.", "Godt forsøk!",
+		"Ein gong til?"}
+	if !slices.Equal(got, want) {
+		t.Errorf("shown as %q, want %q", got, want)
+	}
+}
+
 // The list the recordings are made from is the same each time it is
 // written, so two of them can be compared line by line.
 func TestLinesInOneOrder(t *testing.T) {

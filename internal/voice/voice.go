@@ -50,10 +50,14 @@ func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 	for _, p := range parts {
 		total += len([]rune(p))
 	}
-	if length <= 0 && len(parts) > 1 {
+	silent := length <= 0
+	if silent && (len(parts) > 1 || st.Wait) {
 		// with the voice off nothing tells how long a part is to
 		// stand: as long as it takes to read
 		length = float64(total)/readRate + float64(len(parts))*0.4
+	}
+	if silent && st.Wait {
+		v.Until = now + length + restAfter
 	}
 	done := 0
 	for i, p := range parts {
@@ -103,14 +107,14 @@ func inParts(text string, fits func(string) bool) []string {
 	return out
 }
 
-// clauses splits a line after each comma and each sentence's end; a word
+// clauses splits a line after each comma, colon and sentence's end; a word
 // or two on their own («Å,») go with what follows.
 func clauses(text string) []string {
 	var out []string
 	start := 0
 	r := []rune(text)
 	for i := 0; i < len(r)-1; i++ {
-		if strings.ContainsRune(",.!?", r[i]) && r[i+1] == ' ' &&
+		if strings.ContainsRune(",.:!?", r[i]) && r[i+1] == ' ' &&
 			i+1-start >= 8 {
 			out = append(out, string(r[start:i+1]))
 			start = i + 2
@@ -136,6 +140,10 @@ type Style struct {
 	From float64
 	// ends on a comma: what comes next starts in its pause
 	Comma bool
+
+	// Wait keeps the next line back until this one is read, when nothing
+	// is said; else the two would flash in each other's place
+	Wait bool
 
 	Mute   bool // shown, not said
 	NoText bool // said, not shown
