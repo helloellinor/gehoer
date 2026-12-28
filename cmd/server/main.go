@@ -120,7 +120,7 @@ func main() {
 		log.Printf("sida frå %s", *page)
 	}
 	log.Printf("lagring svarar på 127.0.0.1:%s, lagrar i %s", *port, *dir)
-	log.Fatal(http.ListenAndServe("127.0.0.1:"+*port, h))
+	log.Fatal(serverFor("127.0.0.1:"+*port, h).ListenAndServe())
 }
 
 type server struct {
@@ -142,9 +142,11 @@ type server struct {
 	// answered when it fails
 	remove func(path string) error
 	saving saveLocks // save.go
-	// making holds one for each document being made whole
-	// (addedlines.go)
-	making chan struct{}
+	// uploads is the room that they take, making has one in it for each
+	// that is worked on, and patience is how long one waits (load.go)
+	uploads  room
+	making   chan struct{}
+	patience time.Duration
 }
 
 func newServer(dir, domain string) (*server, error) {
@@ -159,7 +161,8 @@ func newServer(dir, domain string) (*server, error) {
 		hits:       map[string][]time.Time{},
 		challenges: map[string]time.Time{},
 		remove:     os.Remove,
-		making:     make(chan struct{}, atOnce)}, nil
+		making:     make(chan struct{}, atOnce),
+		patience:   patience}, nil
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {

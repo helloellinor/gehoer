@@ -53,6 +53,13 @@ func (x tester) bad() *httptest.Server {
 				panic(http.ErrAbortHandler)
 			}
 			x.s.ServeHTTP(w, r)
+		case "older": // it keeps an upload beside, and does not say so
+			if r.Method != http.MethodPut {
+				x.s.ServeHTTP(w, r)
+				return
+			}
+			x.s.ServeHTTP(httptest.NewRecorder(), r)
+			w.WriteHeader(http.StatusNoContent)
 		case "ended": // signed out from another device
 			http.Error(w, "sign in", http.StatusUnauthorized)
 		default:

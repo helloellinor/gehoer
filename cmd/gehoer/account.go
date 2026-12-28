@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"gehoer/internal/drill"
@@ -49,29 +50,47 @@ func (a serverAccount) Exchange(document []byte) (r drill.Reply, err error) {
 	if err != nil {
 		return r, err
 	}
-	status, body, err := a.ask(token, http.MethodPut, document)
+	status, body, err := a.ask(token, http.MethodPut,
+		"?"+drill.WithoutSettings, document)
 	if err != nil || status == http.StatusNoContent {
 		return r, err
 	}
 	var reply struct {
 		Newer  bool   `json:"newer"`
+		Apart  bool   `json:"apart"`
 		Repair string `json:"bot"`
 	}
 	if err := json.Unmarshal(body, &reply); err != nil {
 		return r, errors.New("the server's answer can't be read")
 	}
 	r.Repair = reply.Repair
-	if reply.Newer {
-		_, r.Newer, err = a.ask(token, http.MethodGet, nil)
+	switch {
+	case reply.Apart:
+		err = drill.ErrBeside
+	case reply.Newer:
+		_, r.Newer, err = a.ask(token, http.MethodGet, "", nil)
 	}
 	return r, err
 }
 
+// retryAfter is how long the server asks for: it says seconds, or a date.
+// No server has the player's progress wait for more than a day.
+func retryAfter(res *http.Response) time.Duration {
+	text := res.Header.Get("Retry-After")
+	var wait time.Duration
+	if n, err := strconv.Atoi(text); err == nil {
+		wait = time.Duration(min(n, 1e6)) * time.Second
+	} else if at, err := http.ParseTime(text); err == nil {
+		wait = time.Until(at)
+	}
+	return min(max(wait, 0), 24*time.Hour)
+}
+
 // ask asks the server for the progress, or sends it. An error never has
 // the address or the key in it: it goes to the log.
-func (a serverAccount) ask(token, method string, document []byte) (
+func (a serverAccount) ask(token, method, query string, document []byte) (
 	status int, body []byte, err error) {
-	at, err := url.Parse(a.base + "framgang")
+	at, err := url.Parse(a.base + "framgang" + query)
 	if err != nil || at.Scheme != "https" && at.Hostname() != "127.0.0.1" {
 		return 0, nil, errNotSecure
 	}
@@ -91,6 +110,8 @@ func (a serverAccount) ask(token, method string, document []byte) (
 	case http.StatusOK, http.StatusNoContent:
 	case http.StatusUnauthorized:
 		return 0, nil, drill.ErrSignedOut
+	case http.StatusTooManyRequests, http.StatusServiceUnavailable:
+		return 0, nil, &drill.BusyError{For: retryAfter(res)}
 	default:
 		return 0, nil, fmt.Errorf("the server answers %d", res.StatusCode)
 	}

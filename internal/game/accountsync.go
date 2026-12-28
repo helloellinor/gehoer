@@ -3,6 +3,8 @@ package game
 import (
 	"errors"
 	"fmt"
+	"math/rand/v2"
+	"time"
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
@@ -18,16 +20,66 @@ import (
 // The net is asked on a thread of its own, one time at once, and the game
 // never waits for it. What comes back is made ready there too, and is put
 // in place only where no round is on: at home, and in the list of
-// lessons. Without net nothing happens, and nothing is said; the next
-// round asks again.
+// lessons. Without net nothing happens, and nothing is said. It is asked
+// again by itself, after longer and longer.
 type syncing struct {
 	account string // who is signed in; "" until it is asked
 	refused string // the account that no longer knows this device
 	due     bool
+	begun   chan struct{} // closed when the device is named (begin)
+	retry   retry
 	under   chan synced  // the one under way, or nil
 	fresh   *drill.Fresh // come back, and not put in place yet
 
 	playing, away bool // as of the last frame
+}
+
+// retry is when a server that failed may be asked again. It is left alone
+// for longer and longer, and never as long by two devices: else all would
+// be back at once, and bring it down again as it comes up. The page does
+// the same (web/account.js).
+type retry struct {
+	failures int
+	// asked is when the server's own time is over (drill.BusyError), and
+	// notBefore when the game asks by itself
+	asked, notBefore time.Time
+	hasty            time.Time // the last time that notBefore was not kept
+}
+
+const (
+	soonest = 20 * time.Second
+	latest  = 30 * time.Minute
+)
+
+var syncNow = time.Now // for the tests
+
+func (l *retry) failed(err error) {
+	var busy *drill.BusyError
+	l.asked = syncNow()
+	if errors.As(err, &busy) {
+		l.asked = l.asked.Add(min(busy.For, 2*latest))
+	}
+	gap := min(latest, soonest<<min(l.failures, 9))
+	l.failures++
+	l.notBefore = l.asked.Add(gap/2 +
+		time.Duration(rand.Int64N(int64(gap))))
+}
+
+// now tells whether the server may be asked now.
+func (l *retry) now() bool { return !syncNow().Before(l.notBefore) }
+
+// inHaste is now for one who leaves or comes back: it may be the last
+// chance for long. Then only what the server itself asks for is kept to.
+func (l *retry) inHaste() bool {
+	now := syncNow()
+	if l.now() {
+		return true
+	}
+	if now.Before(l.asked) || now.Sub(l.hasty) < soonest {
+		return false
+	}
+	l.hasty = now
+	return true
 }
 
 // synced is what one exchange came to.
@@ -55,6 +107,41 @@ func (g *Game) startSync() {
 		err = s.Finish()
 	}
 	tellSync(err)
+}
+
+// begin names the device in the parts of the points, as the game starts
+// (drill.Sync.Begin). Where the name is kept may be slow to give it, so it
+// is asked on a thread of its own, and no one is asked for the progress
+// until it is there.
+func (g *Game) begin() {
+	if platform.Account == nil || platform.Device == nil {
+		return
+	}
+	before := drill.EarnedPart{XP: g.Progress.XP, Stars: g.Progress.Stars}
+	begun := make(chan struct{})
+	g.syncing.begun = begun
+	go func() {
+		defer close(begun)
+		s, err := drill.SavedSync()
+		var device string
+		if err == nil {
+			device, err = platform.Device()
+		}
+		if err == nil {
+			err = s.Begin(device, before)
+		}
+		tellSync(err)
+	}()
+}
+
+// hasBegun tells whether the device has its name.
+func (s *syncing) hasBegun() bool {
+	select {
+	case <-s.begun:
+		return true
+	default:
+		return s.begun == nil
+	}
 }
 
 // tellSync tells the log of an error; the player is not told.
@@ -93,6 +180,7 @@ func (g *Game) syncAccount() {
 	if s.playing && !playing || away != s.away {
 		s.due = true
 	}
+	turned := away != s.away
 	s.playing, s.away = playing, away
 
 	if s.under != nil {
@@ -113,6 +201,7 @@ func (g *Game) syncAccount() {
 	if id := account.ID(); id != s.account {
 		s.dropFresh() // it was another's
 		s.account, s.refused, s.due = id, "", true
+		s.retry = retry{}
 	}
 	if s.fresh != nil {
 		if g.resting() {
@@ -120,7 +209,8 @@ func (g *Game) syncAccount() {
 		}
 		return
 	}
-	if s.due && s.refused != s.account {
+	if s.due && s.refused != s.account && s.hasBegun() &&
+		(s.retry.now() || turned && s.retry.inHaste()) {
 		s.start(account, nil)
 	}
 }
@@ -133,7 +223,8 @@ func (g *Game) syncLeaving() {
 	account := platform.Account()
 	s := &g.syncing
 	if account == nil || account.ID() != s.account ||
-		s.refused == s.account {
+		s.refused == s.account || !s.hasBegun() ||
+		!s.retry.inHaste() {
 		return
 	}
 	s.dropFresh() // the account gives it again
@@ -194,13 +285,17 @@ func (g *Game) syncedNow(got synced) {
 		return
 	}
 	switch {
+	case got.err == nil:
+		s.retry = retry{}
 	case errors.Is(got.err, drill.ErrPlayed):
-		s.due = true // all is sent again, and joined there
+		s.due, s.retry = true, retry{} // sent again, and joined there
 	case errors.Is(got.err, drill.ErrSignedOut):
 		s.refused = s.account
 		tellSync(got.err)
 	default:
-		tellSync(got.err) // the next round asks again
+		tellSync(got.err)
+		s.due = true
+		s.retry.failed(got.err)
 	}
 }
 
