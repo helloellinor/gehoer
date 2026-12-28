@@ -4,6 +4,8 @@
     new phone: the game's own files (assets, and external of older versions),
     which every start writes anew, and the notes of a crash. Android makes no
     backup at all of an app with more than 25 MB, and those would fill it.
+    Also rhythm.json, in the folder that adb can read: it tells of the sound
+    of this phone, and would be wrong on another.
 
     All else is the player's and goes with it: gehoer/, with the progress,
     the cards, the answers and their copies. A new file is backed up unless
@@ -15,11 +17,13 @@
         <exclude domain="file" path="external" />
         <exclude domain="file" path="crash.txt" />
         <exclude domain="file" path="crash-last.txt" />
+        <exclude domain="external" path="rhythm.json" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="assets" />
         <exclude domain="file" path="external" />
         <exclude domain="file" path="crash.txt" />
         <exclude domain="file" path="crash-last.txt" />
+        <exclude domain="external" path="rhythm.json" />
     </device-transfer>
 </data-extraction-rules>

@@ -18,19 +18,20 @@ func Clap() *Clip {
 	return clapClip
 }
 
-// makeClap is three bursts at 0, 10 and 20 ms, each dying in a few
-// ms, and from 30 ms the tail, dying over a tenth of a second; a
-// little of a brighter band on top for the snap. 0.25 s in all.
+// makeClap is the body, dying over a tenth of a second, with a little of a
+// brighter band for the snap, and two fainter bursts at 8 and 16 ms. The
+// 808 has its bursts before the body, which so comes 30 ms after the clap
+// begins: beside a click it was heard late. Here the first is the hardest,
+// and the clap falls where it is put. 0.25 s in all.
 func makeClap() *Clip {
 	mix := make([]float64, int(sampleRate*0.25))
 	ms := func(t float64) int { return int(sampleRate * t / 1000) }
-	for i := range 3 {
-		keyClick(mix, ms(float64(i)*10), 1100, 4, 420, 1)
-	}
-	keyClick(mix, ms(30), 1100, 4, 30, 0.9)
-	keyClick(mix, ms(30), 2400, 5, 55, 0.25)
-	// 0.6 of full scale: over the beat's click, under the piano
-	return clipFrom(toPeak(mix, 0.6), 1)
+	keyClick(mix, 0, 1100, 4, 420, 1.2)
+	keyClick(mix, 0, 2400, 5, 55, 0.3)
+	keyClick(mix, 0, 1100, 4, 34, 1)
+	keyClick(mix, ms(8), 1100, 4, 420, 0.7)
+	keyClick(mix, ms(16), 1100, 4, 420, 0.45)
+	return clipFrom(toPeak(mix, peakClap), 1)
 }
 
 var claveClip *Clip
@@ -55,5 +56,5 @@ func makeClave() *Clip {
 		mix[i] = decay * (math.Sin(2*math.Pi*2500*t) +
 			0.35*math.Sin(2*math.Pi*1670*t))
 	}
-	return clipFrom(toPeak(mix, 0.6), 1) // as loud as the clap
+	return clipFrom(toPeak(mix, peakClave), 1)
 }

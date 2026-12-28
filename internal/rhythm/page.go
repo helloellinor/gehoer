@@ -4,7 +4,8 @@
 // What is taught (the stages, the cells, the bars, the cards) is in
 // internal/drill. This package runs a round of it on the screen: the
 // click, the strokes and their judging (round.go, judge.go), and the
-// drawing of the strip, the notes and the pads (draw.go, notes.go).
+// drawing of the strip, the notes and the pads (draw.go, notes.go). It
+// all goes by one clock, the sound's (time.go).
 //
 // It builds on internal/commons, the state every screen shares, and
 // imports nothing of package game. What it needs of the game round it
@@ -30,10 +31,21 @@ type Page struct {
 	// Frame is what the game around the page provides.
 	Frame Frame
 
+	// Track is where the page's sounds are put, and its clock (time.go).
+	// Nil is no sound, and the clock of the pictures (look.Seconds).
+	Track *sound.Track
+
 	// Beat is the click on every beat; Downbeat the heavier one on a
 	// bar's first beat, so the bar line pulls. Either may be nil
 	// (in tests): then that click is not heard.
 	Beat, Downbeat *sound.Clip
+
+	// KeepResult is given how each bar was struck. Nil: only the log is.
+	KeepResult func(Result)
+	// lag is the output's delay, added up over so many frames (lags)
+	// since the last result.
+	lag  float64
+	lags int
 
 	// round is the exercise as it runs: the bar, the strokes, the
 	// click's clock.
@@ -56,4 +68,6 @@ type Frame interface {
 	// Ahead is how long that goes on yet, in seconds: the next bar
 	// waits for it (playRhythm).
 	Ahead() float64
+	// Felt has a stroke felt in the finger, on what can buzz.
+	Felt()
 }

@@ -458,7 +458,12 @@ func rhythmCounts(tr *tracer) (wrong []string) {
 	}
 	keys := &heldKeys{Frame: g.rhythmPage.Frame}
 	g.rhythmPage.Frame = keys
-	defer func() { g.rhythmPage.Frame = keys.Frame }()
+	// the clock is the test's own, and no mixer keeps to it
+	track := g.rhythmPage.Track
+	g.rhythmPage.Track = nil
+	defer func() {
+		g.rhythmPage.Frame, g.rhythmPage.Track = keys.Frame, track
+	}()
 	hit := func(key int32) {
 		keys.key = key
 		g.updateRhythm()
@@ -469,7 +474,8 @@ func rhythmCounts(tr *tracer) (wrong []string) {
 	id := drill.RhythmCardID(card)
 	beat := 60 / drill.RhythmStages[0].Bpm
 	// ask has start ask the card, and reads and strikes it in time: its
-	// bar begins with the click, 0.4 seconds after it was asked
+	// bar begins when the click, begun 0.4 seconds after it was asked,
+	// has counted one in
 	ask := func(start func()) {
 		// nothing is left of what was said and shown before
 		g.Voice.Hush()
@@ -477,7 +483,7 @@ func rhythmCounts(tr *tracer) (wrong []string) {
 		tr.now += 10
 		g.Screen = commons.ScreenHome
 		start()
-		begins := tr.now + 0.4
+		begins := tr.now + 0.4 + drill.RhythmBeats*beat
 		tr.now = begins - 0.1
 		hit(0)
 		for _, onset := range drill.BarOnsets(card.Bars[0]) {

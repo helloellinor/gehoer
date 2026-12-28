@@ -228,6 +228,9 @@ and `look.MousePos`. Pictures that are slow to make go through
 - **A tone** is a time and a pitch on the `Timeline`. A page of its own
   calls `PlayLater` on the shared state; a kind of question calls
   `Sound` on its host.
+- **A sound in time**, to be struck along with, is put on the `Track`
+  (`internal/sound/track.go`) ahead, with the second it is to begin on.
+  `internal/rhythm/time.go` shows how, and `docs/AUDIO.md` why.
 - **A line for the voice** is spoken with `g.speak`. What the voice says
   is in `internal/voice/voicelines.go`; the recordings, one file for
   each line, are in `assets/stemme`. A line with no file is silent, so
@@ -271,8 +274,9 @@ The copies lie in `copies/` beside the saved files, and in a browser under
 
 Android backs up all that lies in the app's storage but what
 `android/res/xml/backup_rules_12.xml` names (`backup_rules.xml` on Android
-11): the game's own files, which each start writes anew. More than 25 MB
-and it would back up nothing.
+11): the game's own files, which each start writes anew, and a trial's
+`rhythm.json`, measured on that phone alone. More than 25 MB and it would
+back up nothing.
 
 A save that cannot be read is left as it is; what is played meanwhile is
 saved beside it as `.apart` and joined later. The same file,

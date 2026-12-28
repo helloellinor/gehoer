@@ -272,15 +272,15 @@ func (g *Game) makeSounds() {
 	g.Click = sound.MakeClick()
 	thwockClip = sound.MakeThwock()
 	control.Click = thwock // every button pressed sounds it (thwock.go)
-	// the rhythm's click: the thwock on every beat, a heavier one on
-	// each bar's first
-	g.rhythmPage.Beat = thwockClip
-	g.rhythmPage.Downbeat = sound.MakeDownbeat()
 	g.Pop = sound.MakePop()
 	g.Twinkle = sound.MakeTwinkle()
-	// the rhythm's two hands too
-	sound.Clap()
-	sound.Clave()
+	// Rytme's: its click, the two hands, and the sounds of an answer, on
+	// a track where each comes at its very sample
+	r := &g.rhythmPage
+	r.KeepResult = platform.KeepResult
+	r.Beat, r.Downbeat = sound.MakeBeat(), sound.MakeDownbeat()
+	r.Track = sound.OpenTrack(r.Beat, r.Downbeat, sound.Clap(),
+		sound.Clave(), g.Pop, g.Click)
 }
 
 // warmPictures paints the pictures and makes the shaders a question will
@@ -329,8 +329,8 @@ func (g *Game) Close() {
 // sounding tells whether sound is playing or due.
 func (g *Game) sounding() bool {
 	now := look.Seconds()
-	// the rhythm screen's click goes on as long as it is open, handed
-	// out frame by frame (clickRhythm)
+	// the rhythm screen's click goes on as long as it is open, put on
+	// the track frame by frame (rhythm, putClicks)
 	return !g.Timeline.Empty() || g.Voice.Until > now ||
 		g.waiting(now) || g.Screen == commons.ScreenRhythm
 }

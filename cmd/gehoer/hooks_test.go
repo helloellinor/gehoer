@@ -63,6 +63,7 @@ var (
 		"NewerBusy":      "a page is new each time it is opened",
 		"Languages":      "StartLanguage tells",
 		"FormerLanguage": "StartLanguage tells",
+		"KeepResult":     "the phone and the Mac are measured",
 	}
 )
 
@@ -78,8 +79,11 @@ var targets = []struct {
 		"NewerVersion": "nothing is published for it",
 		"FetchNewer":   "nothing is published for it",
 		"NewerBusy":    "nothing is published for it",
+		"DownAt":       "the frame is near enough",
+		"KeepResult":   "the phone and the Mac are measured",
 	})},
 	{"Android", "android", nil, everywhere.and(reasons{
+		"DownAt":        "Taps has the fingers' moments",
 		"Build":         "it has a version",
 		"Finger":        "raylib's pointer does not lag there",
 		"StartLanguage": "nobody else has the save",

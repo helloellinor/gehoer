@@ -63,7 +63,9 @@ func newTestEngraver() *Engraver {
 		"accidentalSharp": '#', "accidentalFlat": 'b',
 		"accidentalNatural": '=', "accidentalDoubleSharp": 'x',
 		"accidentalDoubleFlat": 'B',
-		"gClef":                'G', "fClef": 'F', "cClef": 'C'} {
+		"flag8thUp":            '1', "flag16thUp": '2',
+		"flag8thDown": '3', "flag16thDown": '4',
+		"gClef": 'G', "fClef": 'F', "cClef": 'C'} {
 		glyphs[name] = &Glyph{Name: name, Codepoint: r,
 			BBox: head, Anchors: stems}
 	}
@@ -71,7 +73,8 @@ func newTestEngraver() *Engraver {
 		EngravingDefaults: &EngravingDefaults{
 			StaffLineThickness: 0.1, ThinBarlineThickness: 0.2,
 			LegerLineThickness: 0.15, LegerLineExtension: 0.25,
-			StemThickness: 0.1}})
+			StemThickness: 0.1, BeamThickness: 0.5,
+			BeamSpacing: 0.25}})
 }
 
 // drawn is what draw asked the renderer for.

@@ -56,6 +56,30 @@ static void gehoer_closing(void) {
 	pthread_mutex_unlock(&gehoer_lock);
 }
 
+// A frame has two numbers: as raylib mixes it, and in the stream open now,
+// which counts from its own start. gehoer_lead is how far the first is ahead
+// of the second, in ns of sound.
+static atomic_llong gehoer_mixed_frames;
+static atomic_llong gehoer_stream_given;
+static atomic_llong gehoer_lead;
+
+static void gehoer_mixed(int frames) {
+	atomic_fetch_add(&gehoer_mixed_frames, frames);
+}
+
+// gehoer_count counts a callback of AAudio's, when it is answered; waiting
+// is what miniaudio has mixed and not yet given. raylib mixes at one rate,
+// and the stream may have another.
+static void gehoer_count(int frames, int waiting, int mix_rate,
+	int stream_rate) {
+	long long given =
+		atomic_fetch_add(&gehoer_stream_given, frames) + frames;
+	long long mixed = atomic_load(&gehoer_mixed_frames) - waiting;
+	atomic_store(&gehoer_lead, mixed*1000000000LL/mix_rate -
+		given*1000000000LL/stream_rate);
+	atomic_fetch_add(&gehoer_beats, 1);
+}
+
 #ifdef GEHOER_AUDIO_DEBUG
 
 #include <string.h>
@@ -73,31 +97,13 @@ static int gehoer_low_latency(void) {
 
 static atomic_int gehoer_largest; // the most frames a callback asked for
 
-// A frame has three numbers: as raylib mixes it, as it is given to
-// Android, and in the stream open now, which counts from its own start.
-// Between the first two lies what miniaudio has had mixed ahead.
-static atomic_llong gehoer_mixed_frames;
-static atomic_llong gehoer_given_frames;
-static atomic_llong gehoer_ahead; // given + waiting - mixed
-static atomic_llong gehoer_first; // the first frame given to this stream
-
-static void gehoer_mixed(int frames) {
-	atomic_fetch_add(&gehoer_mixed_frames, frames);
-}
-
-// gehoer_given counts a callback of AAudio's, when it is answered;
-// waiting is what miniaudio has mixed and not yet given.
-static void gehoer_given(int frames, int waiting) {
-	long long given = atomic_fetch_add(&gehoer_given_frames, frames);
-	atomic_store(&gehoer_ahead, given + frames + waiting -
-		atomic_load(&gehoer_mixed_frames));
-	atomic_fetch_add(&gehoer_beats, 1);
+static void gehoer_note_size(int frames) {
 	if (frames > atomic_load(&gehoer_largest))
 		atomic_store(&gehoer_largest, frames);
 }
 
 static void gehoer_opened(void) {
-	atomic_store(&gehoer_first, atomic_load(&gehoer_given_frames));
+	atomic_store(&gehoer_stream_given, 0);
 	atomic_store(&gehoer_largest, 0);
 	atomic_store(&gehoer_closed, 0);
 	atomic_fetch_add(&gehoer_opens, 1);
@@ -106,15 +112,20 @@ static void gehoer_opened(void) {
 #else
 
 static inline int gehoer_low_latency(void) { return 0; }
-static inline void gehoer_mixed(int frames) { (void)frames; }
-static inline void gehoer_given(int frames, int waiting) {
-	(void)frames; (void)waiting;
-	atomic_fetch_add(&gehoer_beats, 1);
-}
+static inline void gehoer_note_size(int frames) { (void)frames; }
 static inline void gehoer_opened(void) {
+	atomic_store(&gehoer_stream_given, 0);
 	atomic_store(&gehoer_closed, 0);
 	atomic_fetch_add(&gehoer_opens, 1);
 }
 
 #endif
+
+// gehoer_given is told of each callback of AAudio's.
+static void gehoer_given(int frames, int waiting, int mix_rate,
+	int stream_rate) {
+	gehoer_count(frames, waiting, mix_rate, stream_rate);
+	gehoer_note_size(frames);
+}
+
 #endif

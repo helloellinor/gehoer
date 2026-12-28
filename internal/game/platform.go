@@ -3,9 +3,11 @@ package game
 import (
 	"time"
 
+	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/rhythm"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -58,9 +60,13 @@ type Platform struct {
 	UTCOffset func(t time.Time) int
 
 	// Taps gives every finger that came down since the last frame, in
-	// window pixels, so no tap is lost however quick. Nil: no fingers,
-	// the mouse is read from raylib.
-	Taps func() []rl.Vector2
+	// window pixels and with its moment, so no tap is lost however
+	// quick. Nil: no fingers, the mouse is read from raylib.
+	Taps func() []control.Tap
+	// DownAt gives when a key last went down, or the mouse button, as
+	// control.DownAt has it: raylib only knows the frame. Nil: the
+	// frame it is.
+	DownAt func(key int32) float64
 	// Finger is where the finger is, in window pixels, and whether it
 	// is down: as the page saw it last, not as raylib passes it on,
 	// which lagged a sliding finger. Nil: raylib's pointer.
@@ -109,6 +115,10 @@ type Platform struct {
 	// the log. Nil is none.
 	RestoreWish func() string
 
+	// KeepResult keeps how a bar of Rytme was struck, for measuring the
+	// output's delay. It must return at once. Nil: none is kept.
+	KeepResult func(rhythm.Result)
+
 	// AfterDraw is called when the game has drawn its frame, before the
 	// frame is shown (Draw, draw.go). It is for the tools: the layout
 	// tool draws its panel over the window, and cmd/preview takes its
@@ -119,7 +129,7 @@ type Platform struct {
 // platform is the Platform New was given.
 var platform Platform
 
-// applyPlatform puts p in place: here, and in the two packages under the
+// applyPlatform puts p in place: here, and in the three packages under the
 // game that ask it something of their own. It is the first thing New
 // does, before anything is measured or dated.
 //
@@ -129,6 +139,7 @@ var platform Platform
 func applyPlatform(p Platform) {
 	platform = p
 	look.SetDisplay(p.Display)
+	control.DownAt = p.DownAt
 	drill.UTCOffset = p.UTCOffset
 	FitScreen() // the canvas, shaped to the platform's window
 }

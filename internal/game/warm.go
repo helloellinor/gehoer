@@ -8,8 +8,8 @@ import (
 
 // warm makes, under the loading picture, what would else be made the
 // first time it is shown: each of these stopped the game for a moment
-// right when something new came (a first spark, a first time band, the
-// first rhythm). Called once from New.
+// right when something new came (a first spark, a first time band).
+// Called once from New.
 func (g *Game) warm() {
 	material.LoadPuffShader()  // every button
 	material.LoadSugarShader() // the candy balls and stars
@@ -19,5 +19,4 @@ func (g *Game) warm() {
 	if material.GpuMetal {
 		material.LoadMetalShader() // the metal's light
 	}
-	g.rhythmPage.NoteFont() // the rhythm's notes
 }

@@ -118,6 +118,11 @@ var shots = []shot{
 	{"rytme-hender-to-rytmar", rhythm(9, 1, true)},
 	{"rytme-hender-to-mot-tre", rhythm(10, 1, true)},
 	{"rytme-steg-hoyr-svara", rhythm(0, 0, true)},
+	// the bar that counts the player in, by its four beats
+	{"rytme-teljing-1", counting(0)},
+	{"rytme-teljing-2", counting(1)},
+	{"rytme-teljing-3", counting(2)},
+	{"rytme-teljing-4", counting(3)},
 
 	// the combo's last step, whose score is written in ink
 	{"kombo-diamant", combo(5)},
@@ -205,6 +210,10 @@ func circleCompare(part int) func(*game.Game) {
 
 func combo(times int) func(*game.Game) {
 	return func(g *game.Game) { game.PreviewCombo(g, times) }
+}
+
+func counting(beat int) func(*game.Game) {
+	return func(g *game.Game) { game.PreviewRhythmCount(g, 0, beat) }
 }
 
 func rhythm(stage, step int, answered bool) func(*game.Game) {

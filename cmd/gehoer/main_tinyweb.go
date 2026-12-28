@@ -15,6 +15,7 @@ int gehoer_take_backs(void);
 void gehoer_want_back(int want);
 int gehoer_utc_offset(double ms);
 int gehoer_build(void);
+double gehoer_pressed_ago(int key);
 */
 import "C"
 
@@ -27,6 +28,7 @@ import (
 	"gehoer/internal/files"
 	"gehoer/internal/game"
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -66,6 +68,9 @@ func prepare() (p game.Platform) {
 			n = 1
 		}
 		C.gehoer_want_back(n)
+	}
+	p.DownAt = func(key int32) float64 {
+		return look.Seconds() - float64(C.gehoer_pressed_ago(C.int(key)))
 	}
 	fingers(&p) // cmd/gehoer/main_tinyweb_touch.go; nothing with a mouse
 	return p

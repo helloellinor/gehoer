@@ -61,6 +61,62 @@ The debug build can ask for the other mode, with all else as it is:
 What comes of the wish is Android's to say: `mode`, `buffer` and
 `capacity` in the log are what it gave.
 
+## The clock Rytme goes by
+
+Rytme has one clock: the seconds of sound mixed. `internal/sound/track.h`
+hangs on the end of raylib's mixer and counts every frame that goes by. The
+clicks, the drums and the claps are asked for a while ahead, each with the
+frame it is to begin on, so neither the picture's frames nor the mixer's
+pieces can move them.
+
+What is mixed is heard later, by the output's delay. The platform tells how
+much (`internal/sound/clock.h`), five times a second, and the middle one of
+nine answers is taken (`clock.go`):
+
+- **Android**: `AAudioStream_getTimestamp`, the whole way to the output.
+- **Mac**: CoreAudio's latency of the device and of the stream, its safety
+  offset and its buffer.
+- **The browser**: `getOutputTimestamp` or `outputLatency`. Safari has the
+  second from 18.4; before that the headphones' delay is not known.
+- Elsewhere, and till the platform answers: a guess, 50 ms.
+
+A stroke is judged by when the finger or key went down
+(`control.Tap.When`, `control.DownAt`), against when the beat was heard.
+The picture is drawn by what is heard too. When the output changes in the
+middle of a bar, the bar is begun again and not counted as wrong.
+
+The player's own stroke claps only where that is heard within 80 ms. On a
+slower output it would come as a beat of its own and pull the hand early,
+so there the phone gives a tick instead (`strokeSounds` in
+`internal/rhythm/time.go`).
+
+After each bar the log says how the two agree, in every build:
+
+    adb logcat -d | grep "GEHOER: rhythm"
+    strokes +6 ms off, 6 of them, output 174 ms late (told)
+
+`guessed` means that the platform did not tell. Strokes that are far to the
+same side, bar after bar, on one output and not on another, mean that what
+it told is wrong: some Bluetooth headphones keep their own part to
+themselves.
+
+The phone's log is soon written over. So the app also keeps the last twenty
+bars in a file of its own, which adb can read at any time, with the app
+closed too:
+
+    adb shell cat /sdcard/Android/data/no.gehoer/files/rhythm.json
+
+Each has when it was played, on which output, the delay and whether it was
+told, how far off each stroke was, and the underruns of the stream since it
+was opened (`cmd/gehoer/results.go`). The Mac keeps the same, but for the
+underruns, which it does not tell (-1):
+
+    cat ~/Library/Application\ Support/gehoer/measured/rhythm.json
+
+The file is written on a thread of its own, stays where it was written, and
+is no part of what is saved. Only a trial writes one, a build from another
+branch than main.
+
 ## Stopping a sound
 
 A sound cut off in the middle of a wave clicks, and a volume turned down
