@@ -171,8 +171,8 @@ bonus names=["g"] until=4.000
 sound at=1.282 tone=D4/62 shown=false low=false
 sound at=1.282 tone=G4/67 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Du er smart,"
-voice at=0.000 file=rim-rein-kvart
+say at=0.000 text="Soleklart,"
+voice at=0.000 file=rim-rein-kvart-2
 say at=0.990 text="Rein kvart."
 voice at=0.990 file=rein-kvart
 next at=when asked for
@@ -746,54 +746,6 @@ record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":6,"chosen":0,"style":0,"r
        asked="degree 7" answered="degree 1"
 
 ==== Degree 4, home downward ====
-asked clef=G style=up inversion=0 answer="A"
-note name=e tone=E4/64 place=0 accidental=none
-note name=a tone=A4/69 place=3 accidental=none
-button label="E" key="1"
-button label="Fiss" key="2"
-button label="Giss" key="3"
-button label="A" key="4"
-button label="H" key="5"
-button label="Ciss" key="6"
-button label="Diss" key="7"
-unlock at=3.650 early="refused"
-sound at=0.150 tone=E3/52 shown=true low=true
-sound at=0.150 tone=E4/64 shown=true low=false
-sound at=0.150 tone=G#4/68 shown=true low=false
-sound at=0.150 tone=B4/71 shown=true low=false
-sound at=0.900 tone=A3/57 shown=true low=true
-sound at=0.900 tone=E4/64 shown=true low=false
-sound at=0.900 tone=A4/69 shown=true low=false
-sound at=0.900 tone=C#4/61 shown=true low=true
-sound at=1.650 tone=B3/59 shown=true low=true
-sound at=1.650 tone=D#4/63 shown=true low=true
-sound at=1.650 tone=F#4/66 shown=true low=false
-sound at=1.650 tone=B4/71 shown=true low=false
-sound at=2.400 tone=E3/52 shown=true low=true
-sound at=2.400 tone=E4/64 shown=true low=false
-sound at=2.400 tone=G#4/68 shown=true low=false
-sound at=2.400 tone=B4/71 shown=true low=false
-sound at=3.550 tone=A4/69 shown=false low=false
-
-answered right: "A"
-sound at=0.150 tone=A4/69 shown=false low=false
-sound at=0.650 tone=G#4/68 shown=false low=false
-sound at=1.150 tone=F#4/66 shown=false low=false
-sound at=1.650 tone=E4/64 shown=false low=false
-clip at=0.000 name=pop
-voice at=0.150 file=a
-say at=0.150 text="A."
-voice at=0.650 file=giss
-say at=0.650 text="Giss."
-voice at=1.150 file=fiss
-say at=1.150 text="Fiss."
-voice at=1.650 file=e
-say at=1.650 text="E."
-next at=0.500
-record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":3,"chosen":3,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,69]}
-       asked="degree 4" answered="degree 4"
-
-NOT THE SAME QUESTION AGAIN
 asked clef=G style=up inversion=0 answer="G"
 note name=d tone=D4/62 place=-1 accidental=none
 note name=g tone=G4/67 place=2 accidental=none
@@ -822,6 +774,24 @@ sound at=2.400 tone=D4/62 shown=true low=false
 sound at=2.400 tone=F#4/66 shown=true low=false
 sound at=2.400 tone=A4/69 shown=true low=false
 sound at=3.550 tone=G4/67 shown=false low=false
+
+answered right: "G"
+sound at=0.150 tone=G4/67 shown=false low=false
+sound at=0.650 tone=F#4/66 shown=false low=false
+sound at=1.150 tone=E4/64 shown=false low=false
+sound at=1.650 tone=D4/62 shown=false low=false
+clip at=0.000 name=pop
+voice at=0.150 file=g
+say at=0.150 text="G."
+voice at=0.650 file=fiss
+say at=0.650 text="Fiss."
+voice at=1.150 file=e
+say at=1.150 text="E."
+voice at=1.650 file=d
+say at=1.650 text="D."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":3,"chosen":3,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
+       asked="degree 4" answered="degree 4"
 
 answered wrong: "A"
 sound at=4.749 tone=A4/69 shown=false low=false
@@ -861,54 +831,6 @@ record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":3,"chosen":4,"style":0,"r
        asked="degree 4" answered="degree 5"
 
 ==== Degree 5, home upward ====
-asked clef=G style=up inversion=0 answer="A"
-note name=d tone=D4/62 place=-1 accidental=none
-note name=a tone=A4/69 place=3 accidental=none
-button label="D" key="1"
-button label="E" key="2"
-button label="Fiss" key="3"
-button label="G" key="4"
-button label="A" key="5"
-button label="H" key="6"
-button label="Ciss" key="7"
-unlock at=3.650 early="refused"
-sound at=0.150 tone=D3/50 shown=true low=true
-sound at=0.150 tone=D4/62 shown=true low=false
-sound at=0.150 tone=F#4/66 shown=true low=false
-sound at=0.150 tone=A4/69 shown=true low=false
-sound at=0.900 tone=G3/55 shown=true low=true
-sound at=0.900 tone=D4/62 shown=true low=false
-sound at=0.900 tone=G4/67 shown=true low=false
-sound at=0.900 tone=B4/71 shown=true low=false
-sound at=1.650 tone=A3/57 shown=true low=true
-sound at=1.650 tone=C#4/61 shown=true low=true
-sound at=1.650 tone=E4/64 shown=true low=false
-sound at=1.650 tone=A4/69 shown=true low=false
-sound at=2.400 tone=D3/50 shown=true low=true
-sound at=2.400 tone=D4/62 shown=true low=false
-sound at=2.400 tone=F#4/66 shown=true low=false
-sound at=2.400 tone=A4/69 shown=true low=false
-sound at=3.550 tone=A4/69 shown=false low=false
-
-answered right: "A"
-sound at=0.150 tone=A4/69 shown=false low=false
-sound at=0.650 tone=B4/71 shown=false low=false
-sound at=1.150 tone=C#5/73 shown=false low=false
-sound at=1.650 tone=D5/74 shown=false low=false
-clip at=0.000 name=pop
-voice at=0.150 file=a
-say at=0.150 text="A."
-voice at=0.650 file=h
-say at=0.650 text="H."
-voice at=1.150 file=ciss
-say at=1.150 text="Ciss."
-voice at=1.650 file=d
-say at=1.650 text="D."
-next at=0.500
-record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":4,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,69]}
-       asked="degree 5" answered="degree 5"
-
-NOT THE SAME QUESTION AGAIN
 asked clef=G style=up inversion=0 answer="H"
 note name=e tone=E4/64 place=0 accidental=none
 note name=h tone=B4/71 place=4 accidental=none
@@ -937,6 +859,24 @@ sound at=2.400 tone=E4/64 shown=true low=false
 sound at=2.400 tone=G#4/68 shown=true low=false
 sound at=2.400 tone=B4/71 shown=true low=false
 sound at=3.550 tone=B4/71 shown=false low=false
+
+answered right: "H"
+sound at=0.150 tone=B4/71 shown=false low=false
+sound at=0.650 tone=C#5/73 shown=false low=false
+sound at=1.150 tone=D#5/75 shown=false low=false
+sound at=1.650 tone=E5/76 shown=false low=false
+clip at=0.000 name=pop
+voice at=0.150 file=h
+say at=0.150 text="H."
+voice at=0.650 file=ciss
+say at=0.650 text="Ciss."
+voice at=1.150 file=diss
+say at=1.150 text="Diss."
+voice at=1.650 file=e
+say at=1.650 text="E."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":4,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,71]}
+       asked="degree 5" answered="degree 5"
 
 answered wrong: "Ciss"
 sound at=4.749 tone=C#4/61 shown=false low=false
@@ -973,58 +913,6 @@ record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":5,"style":0,"r
        asked="degree 5" answered="degree 6"
 
 ==== Circle, heard, a minor key ====
-asked clef=G style=up inversion=0 answer="h"
-note name=a tone=A4/69 place=3 accidental=none
-note name=h tone=B4/71 place=4 accidental=none
-button label="A" key=""
-button label="h" key=""
-button label="ciss" key=""
-button label="D" key=""
-button label="E" key=""
-button label="fiss" key=""
-unlock at=6.500 early="refused"
-sound at=0.150 tone=A3/57 shown=true low=true
-sound at=0.150 tone=A4/69 shown=true low=false
-sound at=0.150 tone=C#4/61 shown=true low=true
-sound at=0.150 tone=E4/64 shown=true low=true
-sound at=0.900 tone=D4/62 shown=true low=true
-sound at=0.900 tone=A4/69 shown=true low=false
-sound at=0.900 tone=F#4/66 shown=true low=true
-sound at=1.650 tone=E4/64 shown=true low=true
-sound at=1.650 tone=G#4/68 shown=true low=true
-sound at=1.650 tone=B4/71 shown=true low=false
-sound at=2.400 tone=A3/57 shown=true low=true
-sound at=2.400 tone=A4/69 shown=true low=false
-sound at=2.400 tone=C#4/61 shown=true low=true
-sound at=2.400 tone=E4/64 shown=true low=true
-sound at=4.150 tone=B3/59 shown=false low=true
-sound at=4.150 tone=B4/71 shown=false low=false
-sound at=4.150 tone=D4/62 shown=false low=true
-sound at=4.150 tone=F#4/66 shown=false low=true
-sound at=4.900 tone=E4/64 shown=false low=true
-sound at=4.900 tone=B4/71 shown=false low=false
-sound at=4.900 tone=G4/67 shown=false low=true
-sound at=5.650 tone=F#4/66 shown=false low=true
-sound at=5.650 tone=A#4/70 shown=false low=true
-sound at=5.650 tone=C#4/61 shown=false low=true
-sound at=6.400 tone=B3/59 shown=false low=true
-sound at=6.400 tone=B4/71 shown=false low=false
-sound at=6.400 tone=D4/62 shown=false low=true
-sound at=6.400 tone=F#4/66 shown=false low=true
-
-answered right: "h"
-sound at=0.150 tone=B3/59 shown=true low=true
-sound at=0.150 tone=B4/71 shown=true low=false
-sound at=0.150 tone=D4/62 shown=true low=true
-sound at=0.150 tone=F#4/66 shown=true low=true
-clip at=0.000 name=pop
-voice at=0.150 file=h
-say at=0.150 text="h."
-next at=0.500
-record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":1,"chosen":1,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,71]}
-       asked="degree 2" answered="degree 2"
-
-NOT THE SAME QUESTION AGAIN
 asked clef=G style=up inversion=0 answer="g"
 note name=f tone=F4/65 place=1 accidental=none
 note name=g tone=G4/67 place=2 accidental=none
@@ -1064,6 +952,18 @@ sound at=6.400 tone=G3/55 shown=false low=true
 sound at=6.400 tone=G4/67 shown=false low=false
 sound at=6.400 tone=A#4/70 shown=false low=false
 sound at=6.400 tone=D4/62 shown=false low=true
+
+answered right: "g"
+sound at=0.150 tone=G3/55 shown=true low=true
+sound at=0.150 tone=G4/67 shown=true low=false
+sound at=0.150 tone=A#4/70 shown=true low=false
+sound at=0.150 tone=D4/62 shown=true low=true
+clip at=0.000 name=pop
+voice at=0.150 file=g
+say at=0.150 text="g."
+next at=0.500
+record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":1,"chosen":1,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,67]}
+       asked="degree 2" answered="degree 2"
 
 answered wrong: "a"
 sound at=4.749 tone=A3/57 shown=true low=true
@@ -1189,13 +1089,13 @@ sound at=0.700 tone=C3/48 shown=false low=false
 
 answered right: "rein kvint"
 bonus names=["c"] until=4.000
-sound at=0.994 tone=F2/41 shown=false low=false
-sound at=0.994 tone=C3/48 shown=false low=false
+sound at=1.569 tone=F2/41 shown=false low=false
+sound at=1.569 tone=C3/48 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Fint,"
-voice at=0.000 file=rim-rein-kvint
-say at=0.700 text="Rein kvint."
-voice at=0.700 file=rein-kvint
+say at=0.000 text="Kvass som flint,"
+voice at=0.000 file=rim-rein-kvint-2
+say at=1.270 text="Rein kvint."
+voice at=1.270 file=rein-kvint
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":17,"millis":2500,"replays":0,"source":"repetisjon","device":"(this build's)","midi":[41,48]}
        asked="rein kvint" answered="rein kvint"
@@ -1352,21 +1252,21 @@ sound at=0.700 tone=G4/67 shown=false low=false
 
 answered right: "rein kvint"
 bonus names=["g"] until=4.000
-sound at=1.412 tone=C4/60 shown=false low=false
-sound at=1.412 tone=G4/67 shown=false low=false
-sound at=14.310 tone=C4/60 shown=false low=false
-sound at=14.860 tone=E4/64 shown=false low=false
+sound at=0.994 tone=C4/60 shown=false low=false
+sound at=0.994 tone=G4/67 shown=false low=false
+sound at=13.410 tone=C4/60 shown=false low=false
+sound at=13.960 tone=E4/64 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Reint og fint,"
-voice at=0.000 file=rim-rein-kvint-3
-say at=1.120 text="Rein kvint."
-voice at=1.120 file=rein-kvint
-clip at=3.700 name=pop
-voice at=3.700 file=komma-nivaa-2
-say at=4.480 text="Utsikta blir betre."
-voice at=4.480 file=nivaa-ord-7
-say at=7.600 text="Nytt intervall. Stor ters. Lytt godt."
-voice at=7.600 file=nytt-stor-ters
+say at=0.000 text="Fint,"
+voice at=0.000 file=rim-rein-kvint
+say at=0.700 text="Rein kvint."
+voice at=0.700 file=rein-kvint
+clip at=3.280 name=pop
+voice at=3.280 file=komma-nivaa-2
+say at=4.060 text="Ingen veg attende."
+voice at=4.060 file=nivaa-ord-12
+say at=6.700 text="Nytt intervall. Stor ters. Lytt godt."
+voice at=6.700 file=nytt-stor-ters
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":28,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[60,67]}
        asked="rein kvint" answered="rein kvint"

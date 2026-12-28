@@ -38,6 +38,9 @@ func (v *Voice) choose(text string, ways []string, have []int) int {
 	}); len(other) > 0 {
 		free = other
 	}
+	if v.Dice != nil {
+		return free[v.Dice(len(free))]
+	}
 	return free[rand.Intn(len(free))]
 }
 

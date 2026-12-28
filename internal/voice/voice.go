@@ -212,6 +212,10 @@ type Voice struct {
 	// Fits reports whether part of the line text has room where it is
 	// shown, for Ahead to know its parts; nil: every line has
 	Fits func(text, part string, st Style) bool
+	// Dice throws for the way a line is said, 0 to n-1; nil: the dice
+	// all throw. A test has some of its own, so the voice does not
+	// change which questions its seed gives.
+	Dice func(n int) int
 
 	sounds map[string]*sound.Clip // by path, once loaded
 	queue  []line
