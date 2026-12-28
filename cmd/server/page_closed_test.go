@@ -245,6 +245,20 @@ func TestLaidBesideIsNotSaved(t *testing.T) {
 	}
 }
 
+// An older server lays an upload beside, and says no word of it. The page
+// thinks that it is in step. It finds out when the server is a newer one,
+// and lays its own on top then.
+func TestLaidBesideByAnOlderServer(t *testing.T) {
+	session, a, b := inStep(t)
+	a.visit("none", "game play:10 sent") // so the points have names
+	b.visit("none", "sent home sent")
+	a.visit("none", "game play:300 sent")
+	b.visit("older", "game play:20 points:5 sent")
+	b.visit("none", "game play:30 sent home sent sent")
+	b.wants("then", session, b.visit("none", "game"), []int{1065},
+		1065, 0, 74)
+}
+
 // Three browsers and a server that fails now and then. In the end every
 // point is there once, on them all, also those that no answer tells of.
 func TestBrowsersAtRandom(t *testing.T) {
