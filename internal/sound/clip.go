@@ -14,26 +14,13 @@ import (
 type Clip struct {
 	Length float64 // in seconds
 	Path   string  // the recording's file; "" for one the game made
-	snd    rl.Sound
+	// wave is a recording's samples, kept to find its onset by, till
+	// Unload; empty for one the game made
+	wave rl.Wave
+	snd  rl.Sound
 	// spare is snd once more, for a clip played again while the last of
 	// it fades; made when first needed
 	spare rl.Sound
-	// wave is the recording itself, kept to find its onset by
-	wave rl.Wave
-}
-
-// strikes are the onsets found, by recording: each takes as long to find
-// as the sound takes to make, and few are asked for.
-var strikes = map[string]float64{}
-
-// Onset is when the recording strikes, in seconds after it starts.
-func (c *Clip) Onset() float64 {
-	at, ok := strikes[c.Path]
-	if !ok && c.wave.FrameCount > 0 {
-		_, at, _ = measure(c.wave)
-		strikes[c.Path] = at
-	}
-	return at
 }
 
 // Heard is told of every clip as it is played. For the golden trace
@@ -60,16 +47,30 @@ func loadClip(path string) *Clip {
 	delete(kept, path) // taken here, ready or not
 	// unpacked ahead, on a thread of its own
 	if w, s, ok := unpackedAhead(path); ok {
-		return clipOf(w, s)
+		return recorded(w, s)
 	}
 	t := time.Now()
-	c := clipOf(rl.LoadWave(path), rl.Sound{})
+	c := recorded(rl.LoadWave(path), rl.Sound{})
 	if len(loadTimes) < 16 { // nobody may be asking for them
 		ms := time.Since(t).Milliseconds()
 		loadTimes = append(loadTimes,
 			path+" "+strconv.Itoa(int(ms))+" ms")
 	}
 	return c
+}
+
+// strikes are the onsets found, by recording: each takes as long to find
+// as the sound takes to make, and few are asked for.
+var strikes = map[string]float64{}
+
+// Onset is when the recording strikes, in seconds after it starts.
+func (c *Clip) Onset() float64 {
+	at, ok := strikes[c.Path]
+	if !ok && c.wave.FrameCount > 0 {
+		_, at, _ = measure(c.wave)
+		strikes[c.Path] = at
+	}
+	return at
 }
 
 // loadTimes are the recordings loadClip had to unpack itself, each with
@@ -90,10 +91,7 @@ func ClipOf(pcm []byte) *Clip {
 	if madeOf != nil {
 		madeOf(pcm)
 	}
-	c := clipOf(waveOf(pcm), rl.Sound{})
-	rl.UnloadWave(c.wave)
-	c.wave = rl.Wave{}
-	return c
+	return clipOf(waveOf(pcm))
 }
 
 // madeOf is shown the samples of every clip made in code, for the test
@@ -101,8 +99,16 @@ func ClipOf(pcm []byte) *Clip {
 // them: raylib has them.
 var madeOf func(pcm []byte)
 
-// clipOf is the clip of w, and of s, the sound made of it, if it has been.
-func clipOf(w rl.Wave, s rl.Sound) *Clip {
+func clipOf(w rl.Wave) *Clip {
+	defer rl.UnloadWave(w)
+	c := recorded(w, rl.Sound{})
+	c.wave = rl.Wave{} // the sound has its own copy
+	return c
+}
+
+// recorded is the clip of w, a recording, which it keeps till Unload; and
+// of s, the sound made of it, if it has been.
+func recorded(w rl.Wave, s rl.Sound) *Clip {
 	if s.Stream.Buffer == nil {
 		s = rl.LoadSoundFromWave(w)
 	}
