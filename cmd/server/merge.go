@@ -10,6 +10,7 @@ package main
 //	svar.jsonl, bonus.jsonl   every line, once      mergelogs.go
 //	kort.json                 the latest review     mergecards.go
 //	framgang.json             field by field        mergeprogress.go
+//	earned.json               each device's part    mergeearned.go
 //	bot.txt                   left out: the server sends it (repair.go)
 //	*.bak                     the longer of the two
 //	any other                 the server's, else the device's
@@ -118,7 +119,10 @@ func (d document) write() ([]byte, error) {
 
 // mergeDocuments merges the document that the server has with the one a
 // device sent. known is nil when the device did not say what it knew.
-func mergeDocuments(stored, sent []byte, known *lastSync) ([]byte, error) {
+// sentBy names the device, as the server knows it, for one that keeps no
+// count of its own (mergeearned.go).
+func mergeDocuments(stored, sent []byte, known *lastSync,
+	sentBy string) ([]byte, error) {
 	a, err := readDocument(stored)
 	if err != nil {
 		return nil, fmt.Errorf("the stored document: %w", err)
@@ -137,7 +141,7 @@ func mergeDocuments(stored, sent []byte, known *lastSync) ([]byte, error) {
 		known == nil && a.name == "" {
 		merged.name = b.name
 	}
-	merged.files, err = mergeFiles(a.files, b.files, known)
+	merged.files, err = mergeFiles(a.files, b.files, known, sentBy)
 	if err != nil {
 		return nil, err
 	}
@@ -168,12 +172,13 @@ func addMissing[V any](to, from map[string]V) {
 }
 
 // mergeFiles merges the files of the server, a, and of the device, b.
-func mergeFiles(a, b map[string]string,
-	known *lastSync) (map[string]string, error) {
+func mergeFiles(a, b map[string]string, known *lastSync,
+	sentBy string) (map[string]string, error) {
 	if anyTooLong(a) || anyTooLong(b) {
 		return nil, errTooLong
 	}
 	fa, fb := readFiles(a), readFiles(b)
+	fb.device.sentBy = sentBy
 	for name := range fa.damaged {
 		if fb.damaged[name] {
 			return nil, fmt.Errorf("%s: %w", name, errBothDamaged)
@@ -210,6 +215,13 @@ func mergeFiles(a, b map[string]string,
 	if progress != nil {
 		if out[progressKey], err = progress.write(); err != nil {
 			return nil, err
+		}
+		if len(progress.earned.Parts) > 0 {
+			data, err := json.Marshal(progress.earned)
+			if err != nil {
+				return nil, err
+			}
+			out[earnedKey] = string(data)
 		}
 	}
 	if fa.hasCards || fb.hasCards {
@@ -248,6 +260,9 @@ func readFiles(content map[string]string) files {
 		var err error
 		switch key {
 		case answersKey, bonusKey, repairKey:
+		case earnedKey:
+			f.device.earned = readEarned(text)
+			f.device.lost = f.device.earned == nil
 		case progressKey:
 			f.device.file, err = readProgress(text)
 		case cardsKey:

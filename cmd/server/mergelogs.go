@@ -54,6 +54,9 @@ type logLine struct {
 	day   string
 	right bool // the shape played was the one chosen
 	star  bool // the hidden tone was named in time
+	// paid is whether it is sure to have given points. Those of a
+	// Vekeprøve come at its end, and one that is left gives none
+	paid bool
 }
 
 // maxLogLines is the most lines of one log that are merged. A line takes
@@ -102,6 +105,7 @@ func readLog(content string) []logLine {
 			Shape  *int      `json:"shape"`
 			Chosen *int      `json:"chosen"`
 			Result string    `json:"result"`
+			Source string    `json:"source"`
 		}
 		line := logLine{text: text, at: last}
 		if json.Unmarshal([]byte(text), &r) == nil && !r.Time.IsZero() {
@@ -113,6 +117,7 @@ func readLog(content string) []logLine {
 			line.day = r.Time.Format(time.DateOnly)
 			line.right = r.Shape != nil && r.Chosen != nil &&
 				*r.Shape == *r.Chosen
+			line.paid = line.right && r.Source != "weeklyTest"
 			line.star = r.Result == "stjerne"
 			last = r.Time
 		}
