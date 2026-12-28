@@ -305,16 +305,42 @@ func (p *Home) Draw() {
 	}
 }
 
-// drawTouchHeader is the header on a phone: the name on its staff, the
-// chip of stars and streak, and the gear.
-func (p *Home) drawTouchHeader() {
+// touchName is where the name stands on a phone, and the panel its staff
+// runs across.
+func (p *Home) touchName() (h layout.Header, x, base float32) {
 	h, nameTop := p.header()
 	// one radius: the panel's lower corners as round as its upper
 	// ones, which follow the screen's, so the staff is cut alike at
 	// both ends
 	h.Corners[2], h.Corners[3] = h.Corners[0], h.Corners[1]
+	x, base = p.logoAt(nameTop)
+	return h, x, base
+}
+
+// PaintAhead has the header's puffed pictures (the staff, the name and
+// the tag) painted beside the app's loading picture, and gives whether
+// they are ready: the screen is then drawn without painting any. It is
+// for the phone's header; the Mac has no loading picture.
+func (p *Home) PaintAhead() (ready bool) {
+	if !look.Touch || p.LogoBig.Texture.ID == 0 ||
+		p.LogoFont.Texture.ID == 0 || p.ClefBig.Texture.ID == 0 ||
+		p.ClefFont.Texture.ID == 0 {
+		return true // no puffy name is drawn
+	}
+	h, x, base := p.touchName()
+	size := kit.GehorSize()
+	tag, text, sp := p.betaTag(x, base, size)
+	return kit.PaintAhead(
+		p.NamePicture(size, look.InkFill),
+		p.StaffPicture(h.Panel, h.Corners, base, size),
+		p.TagPicture(kit.Stage, tag, text, sp))
+}
+
+// drawTouchHeader is the header on a phone: the name on its staff, the
+// chip of stars and streak, and the gear.
+func (p *Home) drawTouchHeader() {
+	h, x, base := p.touchName()
 	// no panel behind the name: it stands on the page itself
-	x, base := p.logoAt(nameTop)
 	// the staff the clef sits on runs across the whole top bar
 	p.DrawGehorStaff(h.Panel, h.Corners, x, base, kit.GehorSize(),
 		look.Background, false)
