@@ -139,6 +139,15 @@ func LoadProgress() *Progress {
 	return p
 }
 
+// Reload reads the progress anew, when something else than this game has
+// put another in place of what was saved. All who hold p then have that.
+// Not in a batch: what is changed there is not saved yet.
+func (p *Progress) Reload() {
+	version := p.version + 1
+	*p = *LoadProgress()
+	p.version += version
+}
+
 // backUpDamaged keeps a saved file that does not parse as path+".bak",
 // so the player's data is still there when the game later writes the
 // file anew. A .bak already there is kept: it may be the older, better

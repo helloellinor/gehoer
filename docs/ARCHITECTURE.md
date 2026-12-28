@@ -296,6 +296,17 @@ saved beside it as `.apart` and joined later. The same file,
 saved. Play that no account has is kept in the browser under
 `gehoer-aside/` when the player signs in (`web/account.js`).
 
+The game in a browser never waits for the server. It asks for the
+progress (`gehoerBegin`) and begins with what the browser has. Is the
+signed-in account's own progress still to come, it begins at nothing, and
+all that is played is that account's. Signed out before the progress
+came, that play waits in `gehoer-aside/` with the account's id, and is
+laid on top when the account is back. Newer progress is put in place only
+at home, between two rounds (`TakeSaved` in `internal/game/saved.go`), with
+what was played meanwhile on top. Every request has a time limit, and a
+server that fails is asked again later and later, at times that differ from
+browser to browser, and never before the time it gives in `Retry-After`.
+
 The game is kept on the device, to open without net. The page fills the
 copy while the game runs (`web/keep.js`), one file at a time, and goes on
 where it was cut off. Each file is checked by its sum. Only a whole copy is
