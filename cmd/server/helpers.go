@@ -13,12 +13,6 @@ import (
 	"time"
 )
 
-// allow counts a write from the address and tells whether it is within
-// the limit.
-func (s *server) allow(r *http.Request) bool {
-	return s.within(address(r), perMin)
-}
-
 // address is where the request came from.
 func address(r *http.Request) string {
 	addr := r.Header.Get("X-Forwarded-For")
@@ -26,6 +20,12 @@ func address(r *http.Request) string {
 		addr, _, _ = net.SplitHostPort(r.RemoteAddr)
 	}
 	return strings.TrimSpace(strings.Split(addr, ",")[0])
+}
+
+// allow counts a write from the address and tells whether it is within
+// the limit.
+func (s *server) allow(r *http.Request) bool {
+	return s.within(address(r), perMin)
 }
 
 // within counts one more by who, and tells whether there are at most

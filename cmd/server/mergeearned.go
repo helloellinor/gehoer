@@ -20,14 +20,13 @@ package main
 // (counted): it may be some too low, and never counts a point twice.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"log"
 	"maps"
 	"slices"
 
 	"gehoer/internal/drill"
+	saved "gehoer/internal/files"
 )
 
 const earnedKey = savedFolder + drill.EarnedFile
@@ -49,8 +48,11 @@ func readEarned(content string) *drill.Earned {
 	}
 	within := func(n int) int { return min(max(n, 0), mostEarned) }
 	for name, part := range e.Parts {
-		e.Parts[name] = drill.EarnedPart{XP: within(part.XP),
+		part = drill.EarnedPart{XP: within(part.XP),
 			Stars: within(part.Stars)}
+		if e.Parts[name] = part; part == (drill.EarnedPart{}) {
+			delete(e.Parts, name) // it tells of nothing
+		}
 	}
 	if len(e.Parts) == 0 {
 		return nil
@@ -85,11 +87,21 @@ func earnedOf(d device) drill.Earned {
 func openingName(d device) string {
 	for _, lines := range [][]logLine{d.answers, d.bonus} {
 		if len(lines) > 0 {
-			sum := sha256.Sum256([]byte(lines[0].text))
-			return "before-" + hex.EncodeToString(sum[:8])
+			return drill.PastName(lines[0].text)
 		}
 	}
-	return "before"
+	return drill.PastName("")
+}
+
+// pastName is openingName for the files of a document. The page finds the
+// same name (web/account.js).
+func pastName(files map[string]string) string {
+	for _, key := range []string{answersKey, bonusKey} {
+		for line := range saved.LogLines(files[key]) {
+			return drill.PastName(line)
+		}
+	}
+	return drill.PastName("")
 }
 
 func firstPart(e drill.Earned) string {
@@ -97,21 +109,19 @@ func firstPart(e drill.Earned) string {
 }
 
 // mergeEarned merges the parts of the devices that know of the newest
-// reset; unaware is whether there is one that does not. Where the parts
-// can't tell it all, least does, which is what the logs say that there is
-// at least: the first part is raised to it.
-func mergeEarned(aware []device, unaware bool, all device,
+// reset. Where the parts can't tell it all, least does, which is what the
+// logs say that there is at least: the sum is raised to it. It is never
+// more than there is, so where the parts tell it all, it raises nothing.
+func mergeEarned(aware []device,
 	least drill.EarnedPart) drill.Earned {
 	merged := drill.Earned{Parts: map[string]drill.EarnedPart{}}
-	exact := !unaware
 	for i, d := range aware {
 		e := earnedOf(d)
-		// before there were parts, two may have gone apart in one
-		exact = exact && d.earned != nil
 		if i > 0 && !apartOrKnown(aware[0], d) {
-			// one or the other, and the logs for the rest
-			exact = false
-			if ahead(e, merged) {
+			// one or the other, and the logs for the rest. The names
+			// stand: else those who have them would win it all anew
+			named, was := d.earned != nil, aware[0].earned != nil
+			if named && !was || named == was && ahead(e, merged) {
 				merged.Parts = e.Parts
 			}
 			continue
@@ -126,13 +136,11 @@ func mergeEarned(aware []device, unaware bool, all device,
 	sum := merged.Sum()
 	more := drill.EarnedPart{XP: max(0, least.XP-sum.XP),
 		Stars: max(0, least.Stars-sum.Stars)}
-	if exact || more == (drill.EarnedPart{}) {
+	if more == (drill.EarnedPart{}) {
 		return merged
 	}
-	name := openingName(all)
-	if len(merged.Parts) > 0 {
-		name = firstPart(merged)
-	}
+	// a name that no device has, so that none counts on from it
+	const name = "joined"
 	part := merged.Parts[name]
 	merged.Parts[name] = drill.EarnedPart{XP: part.XP + more.XP,
 		Stars: part.Stars + more.Stars}
@@ -155,9 +163,18 @@ func ahead(a, b drill.Earned) bool {
 }
 
 // apartOrKnown tells whether the parts of the two can be laid together:
-// they have a part in common, or nothing at all.
+// both know whose their points are, or they have a part in common, or
+// nothing at all. Two that both know nothing can be, if they began with
+// the same answer. Else they may have a past in common that no answer
+// tells of.
 func apartOrKnown(a, b device) bool {
-	if !a.lost && !b.lost && (a.earned != nil || b.earned != nil) {
+	if a.earned != nil && b.earned != nil {
+		return true
+	}
+	if a.earned == nil && b.earned == nil {
+		return openingName(a) == openingName(b)
+	}
+	if !a.lost && !b.lost {
 		theirs := earnedOf(b).Parts
 		for name := range earnedOf(a).Parts {
 			if _, both := theirs[name]; both {

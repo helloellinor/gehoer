@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"math/rand/v2"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,7 +37,7 @@ func (a *app) files(t *testing.T) map[string]string {
 	files := map[string]string{answersKey: a.answers,
 		bonusKey: a.bonus, progressKey: asJSON(t, &a.p)}
 	if a.name != "" { // not a page
-		a.earned = a.earned.Settle(&a.p, a.name)
+		a.settle()
 	}
 	if len(a.earned.Parts) > 0 {
 		files[earnedKey] = asJSON(t, a.earned)
@@ -64,8 +65,23 @@ func (a *app) take(t *testing.T, document []byte) {
 		t.Errorf("the account's parts are of %q", a.earned.Here)
 	}
 	if a.name != "" {
-		a.earned = a.earned.Settle(&a.p, a.name)
+		a.earned = a.earned.NamePast(&a.p, firstLine(a.answers))
+		a.settle()
 	}
+}
+
+// settle is what an app does before it sends.
+func (a *app) settle() { a.earned = a.earned.Settle(&a.p, a.name) }
+
+// begin is the first start of a game that keeps parts.
+func (a *app) begin() {
+	a.earned = a.earned.NamePast(&a.p, firstLine(a.answers))
+	a.settle()
+}
+
+func firstLine(log string) string {
+	line, _, _ := strings.Cut(log, "\n")
+	return line
 }
 
 func wantSums(t *testing.T, when string, document []byte, xp, stars int) {
@@ -181,6 +197,8 @@ func TestEarnedBeforeTheParts(t *testing.T) {
 	copied.name = "new"
 	old.win(morning.Add(time.Hour), 2, 40)
 	copied.win(morning.Add(2*time.Hour), 3, 40)
+	old.begin()
+	copied.begin()
 	a, b := old.document(t), copied.document(t)
 	account := mergeSent(t, a, b, "")
 	const least, most = 8*40 + 2*pointsPerRight, 10 * 40

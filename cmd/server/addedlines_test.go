@@ -365,3 +365,44 @@ func (x tester) wantReply(w *httptest.ResponseRecorder) (
 	}
 	return got
 }
+
+// One who asks and asks for the marks takes no turn from another player:
+// there is a limit to it, and one account has one turn at a time.
+func TestMarksHaveALimit(t *testing.T) {
+	x, phone := newMerger(t)
+	x.keep(phone, years(100))
+	refused := 0
+	for range marksPerMin + 10 {
+		w := x.do("GET", "/gehoer-lagring/progress/marks", phone, nil)
+		if w.Code == http.StatusTooManyRequests {
+			refused++
+		} else {
+			x.wantStatus("marks", w, 200)
+		}
+	}
+	if refused != 10 {
+		t.Errorf("%d refused, want 10", refused)
+	}
+	// the marks take nothing from what may be sent
+	if got := x.keep(phone, withAnswer(years(100), 1)); got != nil {
+		t.Errorf("answered %v", got)
+	}
+
+	logged(t)
+	x.s.patience = 20 * time.Millisecond
+	done, err := x.s.turn(x.accountOf(phone))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer done()
+	x.s.hits = map[string][]time.Time{}
+	for _, r := range [][2]string{{"GET", "progress/marks"},
+		{"PUT", "progress/added"}} {
+		w := x.do(r[0], "/gehoer-lagring/"+r[1], phone,
+			gzipped(t, []byte(`{"document":{}}`)))
+		x.wantStatus(r[1]+" out of turn", w, 503)
+		if w.Header().Get("Retry-After") == "" {
+			t.Errorf("%s: not told when to come back", r[1])
+		}
+	}
+}
