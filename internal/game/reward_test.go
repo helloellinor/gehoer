@@ -565,6 +565,7 @@ func spokenLines(g *Game, now float64) []saidLine {
 	for range 6 {
 		g.Voice.Update(now, func(text string, st voice.Style,
 			_, _ float64) {
+			st.Wait = false // every line has it, the voice off
 			out = append(out, saidLine{text, st})
 		})
 	}

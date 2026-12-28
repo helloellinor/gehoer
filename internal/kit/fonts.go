@@ -248,40 +248,8 @@ func (g *Kit) DrawGehorStaff(within rl.Rectangle, c look.Corners,
 	// the rubbing out: the letters drawn in the paper's colour, a little
 	// wider all round (0.315 of a space until 2026-12-08, 30 % thinner now)
 	p := g.GehorParts(x, base, size, g.LogoFont, g.ClefFont)
-	if NameBorder <= 0 {
-		if ClearEye {
-			g.clearEye(p, paper)
-		}
-		return
-	}
-	r := space * NameBorder
+	r := space * 0.22
 	g.drawLogoHalo(p.text, p.textSize, r, paper)
-}
-
-// NameBorder is how wide the staff's lines are rubbed out round «ehør», in
-// staff spaces; at 0 they run on behind the letters. A variable only so
-// that cmd/preview can show the name without it (PREVIEW_LOGO).
-var NameBorder float32 = 0.22
-
-// ClearEye keeps the line out of the eye of the «ø» when there is no
-// NameBorder: there it crosses the letter's own stroke. In the «e» the
-// crossbar hides it. A variable for cmd/preview, as NameBorder is.
-var ClearEye bool
-
-// clearEye covers the eye of the «ø» in paper: an ellipse that reaches
-// into the ring round the eye and never past it, so the letter, drawn
-// after, hides its edge.
-func (g *Kit) clearEye(p GehorParts, paper rl.Color) {
-	f := g.LogoFont
-	scale := p.textSize / float32(f.BaseSize)
-	before := rl.MeasureTextEx(f, "eh", p.textSize, 0).X
-	info, ink := rl.GetGlyphInfo(f, 'ø'), rl.GetGlyphAtlasRec(f, 'ø')
-	// the eye's middle is the middle of the letter's ink
-	mx := p.text.X + before + (float32(info.OffsetX)+ink.Width/2)*scale
-	my := p.text.Y + (float32(info.OffsetY)+ink.Height/2)*scale
-	rl.DrawEllipse(int32(math.Round(float64(mx))),
-		int32(math.Round(float64(my))),
-		ink.Width*scale*0.30, ink.Height*scale*0.33, paper)
 }
 
 // drawLogoHalo draws the rubbing out behind "ehør" (49 passes of the

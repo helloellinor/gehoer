@@ -26,8 +26,8 @@
 //	PREVIEW_DARK=1    the dark theme
 //	PREVIEW_LANG=<name>  every shot in one language, by the name the
 //	                  progress keeps it under: français, english
-//	PREVIEW_LOGO=<look>  only home, with the name in one of the looks
-//	                  in logo.go: now, borderless, cleareye
+//	PREVIEW_ROUNDS=1  only the board that ends Spel, after three
+//	                  made-up runs (rounds.go)
 //	PREVIEW_WAITS=1   also list the pictures the build did not bake
 //	PREVIEW_FRAMES=1  take no pictures: print what a frame costs
 //	                  (measure.go)
@@ -127,9 +127,6 @@ func run(args []string) error {
 	if os.Getenv("PREVIEW_FRAMES") != "" {
 		return c.measure(g, name, os.Getenv("PREVIEW_PROFILE"))
 	}
-	if name := os.Getenv("PREVIEW_LOGO"); name != "" {
-		return c.shootLogo(g, l, out, name)
-	}
 	if name := os.Getenv("PREVIEW_LANG"); name != "" {
 		only = localization.LanguageNamed(name)
 		show(g, only)
@@ -147,13 +144,28 @@ func run(args []string) error {
 		}
 		return nil
 	}
-	if err := take(shots); err != nil {
-		return err
-	}
 	// the same window and game, made another size
 	resize := func(to layout) {
 		l = to
 		rl.SetWindowSize(int(l.width*points), int(l.height*points))
+	}
+	if os.Getenv("PREVIEW_ROUNDS") != "" {
+		held := map[string][]layout{
+			"lying": {tablet}, "upright": praiseScreens}[name]
+		if err := take(roundShots); err != nil {
+			return err
+		}
+		for _, screen := range held {
+			resize(screen)
+			c.drawFrame(g) // the window has its new size after one
+			if err := take(roundShots); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := take(shots); err != nil {
+		return err
 	}
 	switch name {
 	case "upright":
@@ -201,10 +213,6 @@ var layouts = map[string]layout{
 	// the top of the phone to the left
 	"lying": {"liggjande-", 2392 / 2, 1080 / 2,
 		[4]float32{47, 519, 90, 562}, 100},
-	// the name as large as home draws it, for looking closely
-	"large": {prefix: "stor-", width: 1100, height: 1104},
-	// and as small: the browser on an iPhone 8 lying down
-	"small": {prefix: "liten-", width: 667, height: 375},
 	// the hole at the top, left of the middle
 	"upright": {"ståande-", 1080 / 2, 2392 / 2,
 		[4]float32{519, 47, 562, 90}, 100},
