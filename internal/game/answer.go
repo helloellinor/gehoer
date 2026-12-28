@@ -76,6 +76,8 @@ func (g *Game) answer(choice int) {
 		worded = true // for the day's goal, or its first answer
 	}
 	if correct && g.q.mode == modeBlitz {
+		// a new level is the biggest, so it comes after all the rest
+		g.blitzRight(now)
 		g.praiseQuick(worded, now)
 	}
 	if correct {

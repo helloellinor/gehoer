@@ -22,7 +22,6 @@ func (g *Game) chips() chips.View {
 		Score: j.Score,
 		Shown: int(j.shown + 0.5),
 		Combo: g.combo(),
-		Grew:  j.comboAt,
 		Broke: j.comboLostAt,
 
 		Stars:  g.Progress.Stars,
@@ -55,14 +54,11 @@ func (g *Game) rollScore() {
 	}
 }
 
-// tickCombo notes when the combo grew or broke since the last frame.
+// tickCombo notes when the combo broke since the last frame.
 func (g *Game) tickCombo(now float64) {
 	j := &g.juice
 	c := g.combo()
-	switch {
-	case c > j.comboSeen:
-		j.comboAt = now
-	case c < j.comboSeen:
+	if c < j.comboSeen {
 		j.comboLostAt = now
 	}
 	j.comboSeen = c

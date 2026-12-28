@@ -115,12 +115,8 @@ func (g *Game) drawExerciseHead(now float64) {
 		chips.DrawListen(&g.Kit, p.bubbleX, hd.TitleY, titleFont,
 			layout.TitleSize)
 	}
-	// a new level swells from the middle of its line, blue for a moment
-	ls, ink := g.q.levelTitle(p.size, look.Ink)
-	tw := g.WidthIn(titleFont, title, p.size)
-	g.TextIn(titleFont, title,
-		p.x-(g.WidthIn(titleFont, title, ls)-tw)/2,
-		p.mid-ls*look.TextScale()/2, ls, ink)
+	g.TextIn(titleFont, title, p.x, p.mid-p.size*look.TextScale()/2,
+		p.size, g.q.levelInk(look.Ink))
 	if g.q.mode == modeListen {
 		return
 	}
