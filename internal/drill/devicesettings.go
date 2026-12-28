@@ -66,10 +66,15 @@ func KeepSettings(sent, account []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	changed := false
 	for _, name := range append([]string{"lang"}, deviceSettings...) {
-		if value, ok := theirs[name]; ok {
-			fields[name] = value
+		value, ok := theirs[name]
+		if ok && string(value) != string(fields[name]) {
+			fields[name], changed = value, true
 		}
+	}
+	if !changed {
+		return sent, nil // letter for letter
 	}
 	return json.MarshalIndent(fields, "", "  ")
 }

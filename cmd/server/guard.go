@@ -369,6 +369,9 @@ func (a sentCopy) withSettings(stored sentCopy) sentCopy {
 	text, err := drill.KeepSettings(
 		[]byte(a.document.files[progressKey]),
 		[]byte(stored.document.files[progressKey]))
+	if err == nil && string(text) == a.document.files[progressKey] {
+		return a
+	}
 	if err == nil {
 		d := a.document
 		d.files = maps.Clone(d.files)
