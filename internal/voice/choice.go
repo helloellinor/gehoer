@@ -11,8 +11,8 @@ import (
 
 // pick chooses one of ways to say the line text: never one again before the
 // others have been said, nor soon after it. have are the ways there are to
-// choose among, one at least. Told for as long as the game is open, across rounds.
-// Favourites come more often than the others, outside their turns.
+// choose among, one at least. Told for as long as the game is open, across
+// rounds. Favourites come more often than the others, outside their turns.
 //
 // Two lines may share words («Flott,» is praise and luck): what was said
 // last is passed over in any line that has something else.
