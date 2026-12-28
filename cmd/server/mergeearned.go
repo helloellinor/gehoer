@@ -20,14 +20,13 @@ package main
 // (counted): it may be some too low, and never counts a point twice.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"log"
 	"maps"
 	"slices"
 
 	"gehoer/internal/drill"
+	saved "gehoer/internal/files"
 )
 
 const earnedKey = savedFolder + drill.EarnedFile
@@ -85,11 +84,21 @@ func earnedOf(d device) drill.Earned {
 func openingName(d device) string {
 	for _, lines := range [][]logLine{d.answers, d.bonus} {
 		if len(lines) > 0 {
-			sum := sha256.Sum256([]byte(lines[0].text))
-			return "before-" + hex.EncodeToString(sum[:8])
+			return drill.PastName(lines[0].text)
 		}
 	}
-	return "before"
+	return drill.PastName("")
+}
+
+// pastName is openingName for the files of a document. The page finds the
+// same name (web/account.js).
+func pastName(files map[string]string) string {
+	for _, key := range []string{answersKey, bonusKey} {
+		for line := range saved.LogLines(files[key]) {
+			return drill.PastName(line)
+		}
+	}
+	return drill.PastName("")
 }
 
 func firstPart(e drill.Earned) string {

@@ -1,6 +1,10 @@
 package drill
 
-import "maps"
+import (
+	"fmt"
+	"hash/fnv"
+	"maps"
+)
 
 // Earned tells which device has earned how much of the points and the
 // stars. The progress has only the sums, and from two sums nobody can
@@ -33,6 +37,18 @@ type Earned struct {
 type EarnedPart struct {
 	XP    int `json:"xp"`
 	Stars int `json:"stars"`
+}
+
+// PastName is the part of what was won before anyone had a name. It is
+// called after the first answer ever, so that it is called the same on
+// every device with the same past; without an answer it has one name.
+func PastName(firstAnswer string) string {
+	if firstAnswer == "" {
+		return "before"
+	}
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(firstAnswer)) // it never fails
+	return fmt.Sprintf("before-%08x", h.Sum32())
 }
 
 // EarnedFile is the file's name, beside framgang.json.

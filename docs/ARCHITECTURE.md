@@ -307,6 +307,17 @@ what was played meanwhile on top. Every request has a time limit, and a
 server that fails is asked again later and later, at times that differ from
 browser to browser, and never before the time it gives in `Retry-After`.
 
+The page notes where it was last in step with the account
+(`gehoer-in-step`): the sums, how long each log was, and who had won what.
+What has been played since is laid on top of whatever the account has by
+then, so two devices that have played at once need no merging on the
+server. Each browser counts what is won in it under a name of its own
+(`gehoer-part`), in `earned.json` in what it sends, and so nothing is
+counted twice, not even points that no answer tells of. When nobody can
+tell what is new, the server keeps both sides and answers `apart`, and the
+page then says that saving fails: never «saved» of what the account can't
+show.
+
 The game is kept on the device, to open without net. The page fills the
 copy while the game runs (`web/keep.js`), one file at a time, and goes on
 where it was cut off. Each file is checked by its sum. Only a whole copy is
