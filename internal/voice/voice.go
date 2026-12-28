@@ -12,7 +12,6 @@ package voice
 import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
-	"math/rand"
 	"strings"
 
 	"gehoer/internal/sound"
@@ -176,9 +175,13 @@ type Voice struct {
 	Until float64
 	// saidTimed is the line of Timed last begun: it may still sound
 	saidTimed *sound.Clip
+	// said is which ways each line has been said, for pick, and last the
+	// words chosen last, of any line
+	said map[string][]int
+	last string
 }
 
-// Speak queues a line, said one of its ways at random, and the words of
+// Speak queues a line, said one of its ways (pick), and the words of
 // that very way flash on the stave as he says them: what is written is
 // always what is said. onStart, if given, runs at the same moment. With
 // the voice off, or no recording yet, the words still flash in their
@@ -188,26 +191,23 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	text string, st Style, onStart ...func()) {
 	key := l.Tr(text)
 	ways := SpokenOf(text, ranks)
-	i := rand.Intn(len(ways))
+	have, recorded := []int{}, []int{}
+	for i := range ways {
+		have = append(have, i)
+		if !off && !st.Mute && voicePath(l, key, i) != "" {
+			recorded = append(recorded, i)
+		}
+	}
+	if len(recorded) > 0 {
+		have = recorded // one that is not would only be shown
+	}
+	i := v.pick(text, ways, have)
 	ln := line{gap: st.Gap, at: st.At, style: st,
 		show: shown(l, text, ways[i])}
 	if st.NoText {
 		ln.show = ""
 	}
 	if !off && !st.Mute {
-		// the way chosen, if it is recorded; else another that is
-		if voicePath(l, key, i) == "" {
-			var have []int
-			for j := range ways {
-				if voicePath(l, key, j) != "" {
-					have = append(have, j)
-				}
-			}
-			if len(have) > 0 {
-				i = have[rand.Intn(len(have))]
-				ln.show = shown(l, text, ways[i])
-			}
-		}
 		ln.sound = v.Sound(l, key, i)
 	}
 	if st.KeepCase {

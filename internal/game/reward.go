@@ -123,10 +123,8 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	shape := g.q.shape()
 	// the rhyme of the interval heard, said before its name (nynorsk and
 	// bokmål only: in no other language does it rhyme)
-	rhyme := ""
-	if g.Tongue.Norwegian() {
-		rhyme = voice.Rhymes[g.q.shapeOf(g.q.Choice).Name]
-	}
+	rhymes := g.Tongue.Norwegian() &&
+		voice.Rhymes[g.q.shapeOf(g.q.Choice).Name] != nil
 	// counted before this answer, which record() adds after
 	known := g.masteryOf(g.q.kind, shape, g.q.bass())
 	return praise.Moment{
@@ -140,7 +138,7 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 		ElectricSaid: g.juice.electric,
 		Tripled:      g.tripled,
 		// «Fint, rein kvint.» always, the others while still new
-		Rhyme: rhyme != "" &&
+		Rhyme: rhymes &&
 			(shape == drill.Perf5 || g.juice.known[shape] < 2),
 	}
 }
