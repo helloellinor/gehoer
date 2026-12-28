@@ -8,9 +8,12 @@ to sign in is not decided, so all of it is switched off: no build sets
 
     internal/drill/accountsync.go      whose the files are, and taking in
     internal/drill/accountdocument.go  what is sent, and what comes back
+    internal/drill/accountexchange.go  the questions to the server
+    internal/drill/accountlines.go     only the lines the other lacks
     internal/game/accountsync.go       when: at the start, after a round,
                                        on leaving the window and on return
     cmd/gehoer/account.go              asks the server (not in a browser)
+    cmd/server/addedlines.go           takes the new lines
     cmd/server/mergeuploads.go         merges, when started with `-merge`
 
 The game knows only `drill.Account`: a name for the account, a name for
@@ -22,6 +25,11 @@ the key. Whichever way is chosen, it fills in that one interface.
   if nothing was played since it was sent.
 - **Without net** nothing is said; a line in the log, and the next round
   asks again.
+- **The row in the settings** is there only where there is an account. It
+  has the time they were last in step, or the date, on green.
+- **Refused** (400, 413, 507) the row turns red and the time stands. The
+  game asks again after an hour, or when the row is pressed: what is
+  refused is most often too much, and would go over the net in vain.
 - **Off the drawing.** What comes back is written beside the save, read
   and counted on that thread too. The game's own thread only renames the
   files.

@@ -1531,6 +1531,12 @@ nb Påminnelse
 en Reminder
 fr Rappel
 
+= Logg inn
+nn Logg inn
+nb Logg inn
+en Sign in
+fr Se connecter
+
 = "Versjon "
 nn "Versjon "
 nb "Versjon "

@@ -147,9 +147,13 @@ func putFile(path string, data []byte) error {
 	return files.RemoveSaved(path)
 }
 
-// Synced is when the account last answered, the zero time if never.
-func (s Sync) Synced() time.Time {
+// Synced is when the account last answered, the zero time if never, or if
+// the files are another's.
+func (s Sync) Synced(account string) time.Time {
 	state, _ := s.state()
+	if state.Account != account {
+		return time.Time{}
+	}
 	return state.Synced
 }
 

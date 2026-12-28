@@ -21,6 +21,10 @@ func TestServerAccount(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(
 		w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
+		if strings.HasPrefix(r.URL.Path, "/progress/") {
+			http.NotFound(w, r) // it is from before them
+			return
+		}
 		asked = append(asked, r.Method+" "+r.URL.Path+" "+string(body))
 		if r.Header.Get("Authorization") != "Bearer "+key {
 			t.Error("asked without the key")

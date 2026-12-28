@@ -4,9 +4,7 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -30,9 +28,8 @@ type serverAccount struct {
 func (a serverAccount) ID() string     { return a.id }
 func (a serverAccount) Device() string { return a.device }
 
-// mostProgress is the most that is read of an answer: the server keeps no
-// more than 8 MB.
-const mostProgress = 9 << 20
+// mostAnswer is the most that is read of an answer, unpacked.
+const mostAnswer = drill.MostPlain + 1<<20
 
 var errNotSecure = errors.New("the server's address is not https")
 
@@ -44,59 +41,39 @@ var progressClient = &http.Client{
 	},
 }
 
-func (a serverAccount) Exchange(document []byte) (r drill.Reply, err error) {
+func (a serverAccount) Exchange(document []byte) (drill.Reply, error) {
 	token, err := a.token()
 	if err != nil {
-		return r, err
+		return drill.Reply{}, err
 	}
-	status, body, err := a.ask(token, http.MethodPut, document)
-	if err != nil || status == http.StatusNoContent {
-		return r, err
-	}
-	var reply struct {
-		Newer  bool   `json:"newer"`
-		Repair string `json:"bot"`
-	}
-	if err := json.Unmarshal(body, &reply); err != nil {
-		return r, errors.New("the server's answer can't be read")
-	}
-	r.Repair = reply.Repair
-	if reply.Newer {
-		_, r.Newer, err = a.ask(token, http.MethodGet, nil)
-	}
-	return r, err
+	return drill.Exchange(func(method, path string, body []byte) (int,
+		[]byte, error) {
+		return a.ask(token, method, path, body)
+	}, document)
 }
 
-// ask asks the server for the progress, or sends it. An error never has
-// the address or the key in it: it goes to the log.
-func (a serverAccount) ask(token, method string, document []byte) (
-	status int, body []byte, err error) {
-	at, err := url.Parse(a.base + "framgang")
+// ask is a drill.Ask. An error never has the address or the key in it: it
+// goes to the log. An answer that is gzipped is unpacked by net/http.
+func (a serverAccount) ask(token, method, path string, body []byte) (
+	status int, answer []byte, err error) {
+	at, err := url.Parse(a.base + path)
 	if err != nil || at.Scheme != "https" && at.Hostname() != "127.0.0.1" {
 		return 0, nil, errNotSecure
 	}
 	req, err := http.NewRequest(method, at.String(),
-		bytes.NewReader(document))
+		bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, errNotSecure
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
-	req.Header.Set("Content-Type", "application/json")
 	res, err := progressClient.Do(req)
 	if err != nil {
 		return 0, nil, errors.New("no answer from the server")
 	}
 	defer res.Body.Close()
-	switch res.StatusCode {
-	case http.StatusOK, http.StatusNoContent:
-	case http.StatusUnauthorized:
-		return 0, nil, drill.ErrSignedOut
-	default:
-		return 0, nil, fmt.Errorf("the server answers %d", res.StatusCode)
-	}
-	body, err = io.ReadAll(io.LimitReader(res.Body, mostProgress))
+	answer, err = io.ReadAll(io.LimitReader(res.Body, mostAnswer))
 	if err != nil {
 		return 0, nil, errors.New("the server's answer was cut off")
 	}
-	return res.StatusCode, body, nil
+	return res.StatusCode, answer, nil
 }

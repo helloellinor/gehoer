@@ -221,7 +221,7 @@ func TestTakeIn(t *testing.T) {
 	s := syncFolder(t, `{"xp":10,"voiceOff":true,"lang":"fransk"}`, "a\n")
 	s.signIn(t, "anna", false)
 	sent := s.gather(t, "anna")
-	if !s.Synced().IsZero() {
+	if !s.Synced("anna").IsZero() {
 		t.Error("in step before anything was sent")
 	}
 	r := Reply{Newer: documentOf(`{"xp":30,"lang":"bokmål"}`, "a\nb\n"),
@@ -237,7 +237,7 @@ func TestTakeIn(t *testing.T) {
 		}
 	}
 	s.wantNoneStaged(t)
-	if s.Synced().IsZero() {
+	if s.Synced("anna").IsZero() {
 		t.Error("not said to be in step")
 	}
 	all, err := CopiesIn(s.dir).List()
