@@ -15,11 +15,15 @@ import (
 // Two lines may share words («Flott,» is praise and luck): what was said
 // last is passed over in any line that has something else.
 func (v *Voice) pick(text string, ways []string, have []int) int {
-	if v.said == nil {
-		v.said = map[string][]int{}
-	}
+	i := v.choose(text, ways, have)
+	v.tell(text, ways[i], i, len(have))
+	return i
+}
+
+// choose is pick, with nothing said yet.
+func (v *Voice) choose(text string, ways []string, have []int) int {
 	// the ways said, the last one last
-	said := slices.DeleteFunc(v.said[text], func(i int) bool {
+	said := without(v.said[text], func(i int) bool {
 		return !slices.Contains(have, i)
 	})
 	// what is said in this turn, when all have been said a new one begins
@@ -34,17 +38,23 @@ func (v *Voice) pick(text string, ways []string, have []int) int {
 	}); len(other) > 0 {
 		free = other
 	}
-	i := free[rand.Intn(len(free))]
-	said = append(said, i)
-	// whole turns from long ago are forgotten
-	if len(said) >= 3*len(have) {
-		said = said[len(have):]
+	return free[rand.Intn(len(free))]
+}
+
+// tell remembers that way i of the line text, one of have, is said.
+func (v *Voice) tell(text, way string, i, have int) {
+	if v.said == nil {
+		v.said = map[string][]int{}
 	}
-	v.said[text], v.last = said, ShownAs(ways[i])
-	return i
+	said := append(v.said[text], i)
+	// whole turns from long ago are forgotten
+	if len(said) >= 3*have {
+		said = said[have:]
+	}
+	v.said[text], v.last = said, ShownAs(way)
 }
 
 // without is those of from that drop does not tell of.
-func without(from []int, drop func(int) bool) []int {
+func without[T any](from []T, drop func(T) bool) []T {
 	return slices.DeleteFunc(slices.Clone(from), drop)
 }

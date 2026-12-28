@@ -283,6 +283,7 @@ func (c *checker) spel(name string, best, level int) {
 	c.g.startBlitz()
 	c.g.q.blitz.Level = level
 	c.g.setBlitzLevel()
+	c.g.readyVoice() // as at a question on that level
 }
 
 // climb is a level left, and what is to come of it.

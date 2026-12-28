@@ -1151,6 +1151,117 @@ en Apprentice
 fr Apprenti
 
 
+## readyvoice.go
+
+= Kombo broten
+nn Kombo broten
+nb Kombo brutt
+en Combo broken
+fr Combo cassé
+
+= Stjerne!
+nn Stjerne!
+nb Stjerne!
+en Star!
+fr Étoile !
+
+= komma Flott!
+nn komma Flott!
+nb komma Flott!
+en komma Great!
+fr komma Super !
+
+= komma Rått!
+nn komma Rått!
+nb komma Rått!
+en komma Wicked!
+fr komma Énorme !
+
+= komma Jackpot!
+nn komma Jackpot!
+nb komma Jackpot!
+en komma Jackpot!
+fr komma Jackpot !
+
+= komma Ny rekord!
+nn komma Ny rekord!
+nb komma Ny rekord!
+en komma New record!
+fr komma Nouveau record !
+
+= komma Rekordjakt
+nn komma Rekordjakt
+nb komma Rekordjakt
+en komma Record hunt
+fr komma Record en vue
+
+= "rim "
+nn "rim "
+nb "rim "
+en "rim "
+fr "rim "
+
+= komma Endeleg!
+nn komma Endeleg!
+nb komma Endelig!
+en komma At last!
+fr komma Enfin !
+
+= komma Gull!
+nn komma Gull!
+nb komma Gull!
+en komma Gold!
+fr komma Or !
+
+= komma Du er elektrisk!
+nn komma Du er elektrisk!
+nb komma Du er elektrisk!
+en komma You're electric!
+fr komma Électrique !
+
+= komma Nivå %d
+nn komma Nivå %d
+nb komma Nivå %d
+en komma Level %d
+fr komma Niveau %d
+
+= Ein gong til?
+nn Ein gong til?
+nb En gang til?
+en One more time?
+fr Encore une fois ?
+
+= Godt forsøk!
+nn Godt forsøk!
+nb Godt forsøk!
+en Good try!
+fr Bien essayé !
+
+= Leksjonen er greidd.
+nn Leksjonen er greidd.
+nb Leksjonen er bestått.
+en Lesson passed.
+fr Leçon réussie.
+
+= Du treng %d %%.
+nn Du treng %d %%.
+nb Du trenger %d %%.
+en You need %d %%.
+fr Il te faut %d %%.
+
+= Ferdig for no.
+nn Ferdig for no.
+nb Ferdig for nå.
+en Done for now.
+fr Fini pour l’instant.
+
+= Vidare til korta?
+nn Vidare til korta?
+nb Videre til kortene?
+en On to the cards?
+fr On passe aux cartes ?
+
+
 ## reminder.go
 
 = Det er tid for gjentaking.
@@ -1207,12 +1318,6 @@ fr Passer aux cartes
 
 ## reward.go
 
-= "rim "
-nn "rim "
-nb "rim "
-en "rim "
-fr "rim "
-
 = No fekk du ein %d-ar!
 nn No fekk du ein %d-ar!
 nb Nå fikk du en %d-er!
@@ -1236,18 +1341,6 @@ nn Du er elektrisk!
 nb Du er elektrisk!
 en You're electric!
 fr Électrique !
-
-= Kombo broten
-nn Kombo broten
-nb Kombo brutt
-en Combo broken
-fr Combo cassé
-
-= Stjerne!
-nn Stjerne!
-nb Stjerne!
-en Star!
-fr Étoile !
 
 
 ## rhythm.go
@@ -1452,42 +1545,6 @@ fr Oui
 
 
 ## scoreboard.go
-
-= Leksjonen er greidd.
-nn Leksjonen er greidd.
-nb Leksjonen er bestått.
-en Lesson passed.
-fr Leçon réussie.
-
-= Godt forsøk!
-nn Godt forsøk!
-nb Godt forsøk!
-en Good try!
-fr Bien essayé !
-
-= Du treng %d %%.
-nn Du treng %d %%.
-nb Du trenger %d %%.
-en You need %d %%.
-fr Il te faut %d %%.
-
-= Ferdig for no.
-nn Ferdig for no.
-nb Ferdig for nå.
-en Done for now.
-fr Fini pour l’instant.
-
-= Vidare til korta?
-nn Vidare til korta?
-nb Videre til kortene?
-en On to the cards?
-fr On passe aux cartes ?
-
-= Ein gong til?
-nn Ein gong til?
-nb En gang til?
-en One more time?
-fr Encore une fois ?
 
 = berre %d unna
 nn berre %d unna
@@ -2488,12 +2545,6 @@ nb Du trenger 80 %.
 en You need 80 %.
 fr Il te faut 80 %.
 
-= komma Endeleg!
-nn komma Endeleg!
-nb komma Endelig!
-en komma At last!
-fr komma Enfin !
-
 = komma Bra!
 nn komma Bra!
 nb komma Bra!
@@ -2524,65 +2575,17 @@ nb komma Utrolig!
 en komma Incredible!
 fr komma Incroyable !
 
-= komma Gull!
-nn komma Gull!
-nb komma Gull!
-en komma Gold!
-fr komma Or !
-
-= komma Ny rekord!
-nn komma Ny rekord!
-nb komma Ny rekord!
-en komma New record!
-fr komma Nouveau record !
-
-= komma Rekordjakt
-nn komma Rekordjakt
-nb komma Rekordjakt
-en komma Record hunt
-fr komma Record en vue
-
-= komma Du er elektrisk!
-nn komma Du er elektrisk!
-nb komma Du er elektrisk!
-en komma You're electric!
-fr komma Électrique !
-
 = komma Trippel!
 nn komma Trippel!
 nb komma Trippel!
 en komma Triple!
 fr komma Triple !
 
-= komma Jackpot!
-nn komma Jackpot!
-nb komma Jackpot!
-en komma Jackpot!
-fr komma Jackpot !
-
-= komma Flott!
-nn komma Flott!
-nb komma Flott!
-en komma Great!
-fr komma Super !
-
 = komma Knallbra!
 nn komma Knallbra!
 nb komma Knallbra!
 en komma Awesome!
 fr komma Génial !
-
-= komma Rått!
-nn komma Rått!
-nb komma Rått!
-en komma Wicked!
-fr komma Énorme !
-
-= komma Nivå %d
-nn komma Nivå %d
-nb komma Nivå %d
-en komma Level %d
-fr komma Niveau %d
 
 = Minor seven
 nn Minor seven

@@ -42,7 +42,8 @@ func LoadClip(path string) *Clip {
 }
 
 func loadClip(path string) *Clip {
-	// unpacked ahead, on a thread of its own, where there is one
+	delete(kept, path) // taken here, ready or not
+	// unpacked ahead, on a thread of its own
 	if w, _, ok := unpackedAhead(path); ok {
 		return clipOf(w)
 	}
@@ -101,6 +102,26 @@ func (c *Clip) Play() {
 		c.snd, c.spare = c.spare, c.snd
 	}
 	play(c.snd)
+}
+
+// Unload lets go of the clip's memory, unless it is still heard; it tells
+// whether it did. The clip is not to be used after it.
+func (c *Clip) Unload() bool {
+	for _, s := range []rl.Sound{c.snd, c.spare} {
+		if s.Stream.Buffer != nil &&
+			(mixer.playing(s) || fadeOf(s) >= 0) {
+			return false
+		}
+	}
+	// the two have their samples in common, and one lets go of them
+	if c.spare.Stream.Buffer != nil {
+		rl.UnloadSoundAlias(c.spare)
+	}
+	if c.snd.Stream.Buffer != nil {
+		rl.UnloadSound(c.snd)
+	}
+	c.snd, c.spare = rl.Sound{}, rl.Sound{}
+	return true
 }
 
 // Silenced is told of every clip that is stopped: a test's ear too, as

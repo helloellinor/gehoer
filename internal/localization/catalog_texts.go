@@ -1495,6 +1495,152 @@ var catalog = []wholeText{
 		fr:  "Apprenti",
 	},
 
+	// ---- readyvoice.go ----
+
+	{
+		key: "Kombo broten",
+		nn:  "Kombo broten",
+		nb:  "Kombo brutt",
+		en:  "Combo broken",
+		fr:  "Combo cassé",
+	},
+
+	{
+		key: "Stjerne!",
+		nn:  "Stjerne!",
+		nb:  "Stjerne!",
+		en:  "Star!",
+		fr:  "Étoile\u202f!",
+	},
+
+	{
+		key: "komma Flott!",
+		nn:  "komma Flott!",
+		nb:  "komma Flott!",
+		en:  "komma Great!",
+		fr:  "komma Super\u202f!",
+	},
+
+	{
+		key: "komma Rått!",
+		nn:  "komma Rått!",
+		nb:  "komma Rått!",
+		en:  "komma Wicked!",
+		fr:  "komma Énorme\u202f!",
+	},
+
+	{
+		key: "komma Jackpot!",
+		nn:  "komma Jackpot!",
+		nb:  "komma Jackpot!",
+		en:  "komma Jackpot!",
+		fr:  "komma Jackpot\u202f!",
+	},
+
+	{
+		key: "komma Ny rekord!",
+		nn:  "komma Ny rekord!",
+		nb:  "komma Ny rekord!",
+		en:  "komma New record!",
+		fr:  "komma Nouveau record\u202f!",
+	},
+
+	{
+		key: "komma Rekordjakt",
+		nn:  "komma Rekordjakt",
+		nb:  "komma Rekordjakt",
+		en:  "komma Record hunt",
+		fr:  "komma Record en vue",
+	},
+
+	{
+		key: "rim ",
+		nn:  "rim ",
+		nb:  "rim ",
+		en:  "rim ",
+		fr:  "rim ",
+	},
+
+	{
+		key: "komma Endeleg!",
+		nn:  "komma Endeleg!",
+		nb:  "komma Endelig!",
+		en:  "komma At last!",
+		fr:  "komma Enfin\u202f!",
+	},
+
+	{
+		key: "komma Gull!",
+		nn:  "komma Gull!",
+		nb:  "komma Gull!",
+		en:  "komma Gold!",
+		fr:  "komma Or\u202f!",
+	},
+
+	{
+		key: "komma Du er elektrisk!",
+		nn:  "komma Du er elektrisk!",
+		nb:  "komma Du er elektrisk!",
+		en:  "komma You're electric!",
+		fr:  "komma Électrique\u202f!",
+	},
+
+	{
+		key: "komma Nivå %d",
+		nn:  "komma Nivå %d",
+		nb:  "komma Nivå %d",
+		en:  "komma Level %d",
+		fr:  "komma Niveau %d",
+	},
+
+	{
+		key: "Ein gong til?",
+		nn:  "Ein gong til?",
+		nb:  "En gang til?",
+		en:  "One more time?",
+		fr:  "Encore une fois\u202f?",
+	},
+
+	{
+		key: "Godt forsøk!",
+		nn:  "Godt forsøk!",
+		nb:  "Godt forsøk!",
+		en:  "Good try!",
+		fr:  "Bien essayé\u202f!",
+	},
+
+	{
+		key: "Leksjonen er greidd.",
+		nn:  "Leksjonen er greidd.",
+		nb:  "Leksjonen er bestått.",
+		en:  "Lesson passed.",
+		fr:  "Leçon réussie.",
+	},
+
+	{
+		key: "Du treng %d %%.",
+		nn:  "Du treng %d %%.",
+		nb:  "Du trenger %d %%.",
+		en:  "You need %d %%.",
+		fr:  "Il te faut %d\u202f%%.",
+	},
+
+	{
+		key: "Ferdig for no.",
+		nn:  "Ferdig for no.",
+		nb:  "Ferdig for nå.",
+		en:  "Done for now.",
+		fr:  "Fini pour l’instant.",
+	},
+
+	{
+		key: "Vidare til korta?",
+		nn:  "Vidare til korta?",
+		nb:  "Videre til kortene?",
+		en:  "On to the cards?",
+		fr:  "On passe aux cartes\u202f?",
+	},
+
 	// ---- reminder.go ----
 
 	{
@@ -1566,14 +1712,6 @@ var catalog = []wholeText{
 	// ---- reward.go ----
 
 	{
-		key: "rim ",
-		nn:  "rim ",
-		nb:  "rim ",
-		en:  "rim ",
-		fr:  "rim ",
-	},
-
-	{
 		key: "No fekk du ein %d-ar!",
 		nn:  "No fekk du ein %d-ar!",
 		nb:  "Nå fikk du en %d-er!",
@@ -1603,22 +1741,6 @@ var catalog = []wholeText{
 		nb:  "Du er elektrisk!",
 		en:  "You're electric!",
 		fr:  "Électrique\u202f!",
-	},
-
-	{
-		key: "Kombo broten",
-		nn:  "Kombo broten",
-		nb:  "Kombo brutt",
-		en:  "Combo broken",
-		fr:  "Combo cassé",
-	},
-
-	{
-		key: "Stjerne!",
-		nn:  "Stjerne!",
-		nb:  "Stjerne!",
-		en:  "Star!",
-		fr:  "Étoile\u202f!",
 	},
 
 	// ---- rhythm.go ----
@@ -1886,54 +2008,6 @@ var catalog = []wholeText{
 	},
 
 	// ---- scoreboard.go ----
-
-	{
-		key: "Leksjonen er greidd.",
-		nn:  "Leksjonen er greidd.",
-		nb:  "Leksjonen er bestått.",
-		en:  "Lesson passed.",
-		fr:  "Leçon réussie.",
-	},
-
-	{
-		key: "Godt forsøk!",
-		nn:  "Godt forsøk!",
-		nb:  "Godt forsøk!",
-		en:  "Good try!",
-		fr:  "Bien essayé\u202f!",
-	},
-
-	{
-		key: "Du treng %d %%.",
-		nn:  "Du treng %d %%.",
-		nb:  "Du trenger %d %%.",
-		en:  "You need %d %%.",
-		fr:  "Il te faut %d\u202f%%.",
-	},
-
-	{
-		key: "Ferdig for no.",
-		nn:  "Ferdig for no.",
-		nb:  "Ferdig for nå.",
-		en:  "Done for now.",
-		fr:  "Fini pour l’instant.",
-	},
-
-	{
-		key: "Vidare til korta?",
-		nn:  "Vidare til korta?",
-		nb:  "Videre til kortene?",
-		en:  "On to the cards?",
-		fr:  "On passe aux cartes\u202f?",
-	},
-
-	{
-		key: "Ein gong til?",
-		nn:  "Ein gong til?",
-		nb:  "En gang til?",
-		en:  "One more time?",
-		fr:  "Encore une fois\u202f?",
-	},
 
 	{
 		key: "berre %d unna",
@@ -3265,14 +3339,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "komma Endeleg!",
-		nn:  "komma Endeleg!",
-		nb:  "komma Endelig!",
-		en:  "komma At last!",
-		fr:  "komma Enfin\u202f!",
-	},
-
-	{
 		key: "komma Bra!",
 		nn:  "komma Bra!",
 		nb:  "komma Bra!",
@@ -3313,38 +3379,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "komma Gull!",
-		nn:  "komma Gull!",
-		nb:  "komma Gull!",
-		en:  "komma Gold!",
-		fr:  "komma Or\u202f!",
-	},
-
-	{
-		key: "komma Ny rekord!",
-		nn:  "komma Ny rekord!",
-		nb:  "komma Ny rekord!",
-		en:  "komma New record!",
-		fr:  "komma Nouveau record\u202f!",
-	},
-
-	{
-		key: "komma Rekordjakt",
-		nn:  "komma Rekordjakt",
-		nb:  "komma Rekordjakt",
-		en:  "komma Record hunt",
-		fr:  "komma Record en vue",
-	},
-
-	{
-		key: "komma Du er elektrisk!",
-		nn:  "komma Du er elektrisk!",
-		nb:  "komma Du er elektrisk!",
-		en:  "komma You're electric!",
-		fr:  "komma Électrique\u202f!",
-	},
-
-	{
 		key: "komma Trippel!",
 		nn:  "komma Trippel!",
 		nb:  "komma Trippel!",
@@ -3353,43 +3387,11 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "komma Jackpot!",
-		nn:  "komma Jackpot!",
-		nb:  "komma Jackpot!",
-		en:  "komma Jackpot!",
-		fr:  "komma Jackpot\u202f!",
-	},
-
-	{
-		key: "komma Flott!",
-		nn:  "komma Flott!",
-		nb:  "komma Flott!",
-		en:  "komma Great!",
-		fr:  "komma Super\u202f!",
-	},
-
-	{
 		key: "komma Knallbra!",
 		nn:  "komma Knallbra!",
 		nb:  "komma Knallbra!",
 		en:  "komma Awesome!",
 		fr:  "komma Génial\u202f!",
-	},
-
-	{
-		key: "komma Rått!",
-		nn:  "komma Rått!",
-		nb:  "komma Rått!",
-		en:  "komma Wicked!",
-		fr:  "komma Énorme\u202f!",
-	},
-
-	{
-		key: "komma Nivå %d",
-		nn:  "komma Nivå %d",
-		nb:  "komma Nivå %d",
-		en:  "komma Level %d",
-		fr:  "komma Niveau %d",
 	},
 
 	{

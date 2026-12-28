@@ -530,7 +530,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
 <script>
   __LANGUAGE__
   // gehoerVoiceOf tells whether a recording is said in a language, as
-  // serves does in the game (internal/voice/voicefiles.go): bokmål has some
+  // voicePath does in the game (internal/voice/voicefiles.go): bokmål has some
   // of its own and nynorsk's for the rest, any other only its own.
   globalThis.gehoerVoiceOf = (name, lang) => {
     const own = { "en-": "english", "fr-": "français" }[name.slice(0, 3)];

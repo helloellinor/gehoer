@@ -235,6 +235,16 @@ type Voice struct {
 	// words chosen last, of any line
 	said map[string][]int
 	last string
+	// what Ready has made ready: the way each line will be said next, by
+	// its text, and the recordings asked for, by path
+	next map[string]int
+	want map[string]bool
+	// coming are the lines Ready has yet to prepare
+	coming *toReady
+	// paths are where the recordings of the lines asked for lie (pathsOf)
+	paths map[lineIn][]string
+	// used are the sounds loaded, the one last asked for last
+	used []string
 }
 
 // Speak queues a line, said one of its ways (pick), and the words of
@@ -248,23 +258,24 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	st.Wait = st.Wait || off
 	key := l.Tr(text)
 	ways := SpokenOf(text, ranks)
-	have, recorded := []int{}, []int{}
-	for i := range ways {
-		have = append(have, i)
-		if !off && !st.Mute && voicePath(l, key, i) != "" {
-			recorded = append(recorded, i)
-		}
+	have := v.haveOf(l, key, len(ways), off || st.Mute)
+	i, chosen := v.next[text]
+	if chosen && slices.Contains(have, i) {
+		v.tell(text, ways[i], i, len(have)) // it lies ready (Ready)
+	} else {
+		i = v.pick(text, ways, have)
 	}
-	if len(recorded) > 0 {
-		have = recorded // one that is not would only be shown
-	}
-	i := v.pick(text, ways, have)
+	delete(v.next, text)
 	ln := line{gap: st.Gap, at: st.At, style: st,
 		show: shown(l, text, ways[i])}
 	if st.NoText {
 		ln.show = ""
 	}
 	if !off && !st.Mute {
+		p := v.pathsOf(l, key, len(ways))[i]
+		if Unready != nil && p != "" && !v.asked(text, p) {
+			Unready(p)
+		}
 		ln.sound = v.Sound(l, key, i)
 	}
 	if st.KeepCase {
@@ -321,6 +332,8 @@ func (v *Voice) CancelTimed() {
 // the words of a line as it is said, for length seconds.
 func (v *Voice) Update(now float64,
 	flash func(text string, st Style, now, length float64)) {
+	v.letGo()
+	v.readySome()
 	v.Timed, v.later = append(v.Timed, v.later...), nil
 	// the lines tied to a moment, each at its moment
 	keep := v.Timed[:0]
