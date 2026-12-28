@@ -22,7 +22,9 @@ type fakePlatform struct {
 // Platform is the Platform to give New.
 func (f *fakePlatform) Platform() Platform {
 	return Platform{
-		Haptic: func(kind int) { f.haptics = append(f.haptics, kind) },
+		// what the scenes and traces are written in
+		Languages: func() []string { return []string{"nn-NO"} },
+		Haptic:    func(kind int) { f.haptics = append(f.haptics, kind) },
 		Back: func() bool {
 			if f.backs == 0 {
 				return false

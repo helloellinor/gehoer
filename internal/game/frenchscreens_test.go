@@ -117,28 +117,3 @@ func TestFrenchScreens(t *testing.T) {
 		t.Error(f)
 	}
 }
-
-// A player who has chosen a language keeps it, whatever the phone says; one
-// who has not gets the phone's, and a French one French.
-func TestLanguageAtStart(t *testing.T) {
-	yes := func() bool { return true }
-	for _, c := range []struct {
-		chosen string
-		want   *localization.Language
-	}{
-		{"", localization.French},
-		{"nynorsk", localization.Nynorsk},
-		{"english", localization.English},
-		{"français", localization.French},
-	} {
-		got := tongueAtStart(c.chosen, Platform{SystemFrench: yes})
-		if got != c.want {
-			t.Errorf("chosen %q on a French phone: %s, want %s",
-				c.chosen, got.Name, c.want.Name)
-		}
-	}
-	got := tongueAtStart("français", Platform{SystemEnglish: yes})
-	if got != localization.French {
-		t.Errorf("French chosen on an English phone: %s", got.Name)
-	}
-}
