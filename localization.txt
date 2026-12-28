@@ -202,17 +202,17 @@ nb hjem.logo.ståande
 en home.logo.ståande
 fr heim.logo.ståande
 
-= ehør
-nn ehør
-nb ehør
-en ehør
-fr ehør
-
 = Gehør
 nn Gehør
 nb Gehør
 en Gehør
 fr Gehør
+
+= ehør
+nn ehør
+nb ehør
+en ehør
+fr ehør
 
 
 ## gameover.go
