@@ -241,6 +241,9 @@ func (tb *table) screen(name string, set func(g *Game),
 	rand.Seed(1) //nolint:staticcheck // as in trace_test.go
 	g.Tongue = localization.Nynorsk
 	g.Progress.Stars = 137
+	// no lines made ready: choosing them takes throws of the same dice,
+	// and the question would be another
+	g.Progress.VoiceOff = true
 	set(g)
 	g.juice.Score, g.juice.shown = 1240, 1240
 	g.band.Jump() // in its place at once

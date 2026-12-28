@@ -75,8 +75,8 @@ func words(s string) bool {
 	if strings.ContainsAny(s, "æøåÆØÅ") || strings.Contains(s, " ") {
 		return true
 	}
-	// one word called out: «Medalje!», «Omkamp?», or praise that leads into
-	// a name: «Nettopp,»
+	// one word called out: «Medalje!», or praise that leads into a name:
+	// «Nettopp,»
 	return unicode.IsUpper([]rune(s)[0]) &&
 		strings.ContainsAny(s[len(s)-1:], "!?,")
 }

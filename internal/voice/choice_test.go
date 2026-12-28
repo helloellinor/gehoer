@@ -2,6 +2,7 @@ package voice
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"testing"
 
@@ -83,18 +84,60 @@ func TestSharedWordsNotInARow(t *testing.T) {
 
 // Bokmål rhymes in its own words, not in nynorsk's.
 func TestRhymesInBokmal(t *testing.T) {
-	for _, c := range [][3]string{
-		{"rim vesle sekst", "Evnene er i vekst, <| liten sekst.",
-			"Ørene er i vekst, <| liten sekst."},
-		{"rim stor septim", "Sublim, <| stor septim.",
-			"Helt legitim, <| stor septim."},
+	for _, c := range [][2]string{
+		{"rim vesle sekst", "Evnene er i vekst, <| liten sekst."},
+		{"rim stor septim", "Sublim, <| stor septim."},
 	} {
-		ways := SpokenOf(c[0], nil)
-		for i, want := range c[1:] {
-			got := said(localization.Bokmal, c[0], ways[i])
-			if got != want {
-				t.Errorf("%s: %q, want %q", c[0], got, want)
+		way := SpokenOf(c[0], nil)[0]
+		got := said(localization.Bokmal, c[0], way)
+		if got != c[1] {
+			t.Errorf("%s: %q, want %q", c[0], got, c[1])
+		}
+	}
+}
+
+// A favourite comes more often than any other of its line, but never twice
+// running, and the others still come in turns.
+func TestFavourites(t *testing.T) {
+	for _, c := range []struct {
+		text, lead string
+		from, to   float64 // its share of the times the line is said
+	}{
+		{"komma Sånn, ja!", "Sånnja,", 0.40, 0.50},
+		{"komma Strålande!", "Steikje bra!", 0.24, 0.34},
+	} {
+		v := Voice{}
+		ways := SpokenOf(c.text, nil)
+		var have []int
+		for i := range ways {
+			have = append(have, i)
+		}
+		const times = 4000
+		said, last := map[string]int{}, ""
+		for range times {
+			now := lead(ways[v.pick(c.text, ways, have)])
+			if now == last {
+				t.Fatalf("«%s» twice running", now)
 			}
+			said[now]++
+			last = now
+		}
+		share := float64(said[c.lead]) / times
+		if share < c.from || share > c.to {
+			t.Errorf("«%s» is %.2f of its line, want %.2f–%.2f",
+				c.lead, share, c.from, c.to)
+		}
+		if len(said) != len(ways) {
+			t.Errorf("%s: %d ways said, of %d", c.text, len(said),
+				len(ways))
+		}
+	}
+	for f := range favourites {
+		if !slices.ContainsFunc(slices.Collect(maps.Values(praises)),
+			func(ways []string) bool {
+				return slices.Contains(ways, f)
+			}) {
+			t.Errorf("the favourite «%s» is no line", f)
 		}
 	}
 }

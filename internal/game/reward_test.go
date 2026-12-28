@@ -104,6 +104,17 @@ func TestOnRight(t *testing.T) {
 	record := leadIn("komma Ny rekord!", big(56, 4))
 	chase := leadIn("komma Rekordjakt", nil)
 	electric := leadIn("komma Du er elektrisk!", blue(52, 0))
+	sann := leadIn("komma Sånn, ja!", green(52))
+	earned := func(set func(g *Game)) func(g *Game) {
+		return func(g *Game) {
+			g.right, g.streak = 7, 4 // big praise has rested
+			set(g)
+		}
+	}
+	missed := func(g *Game) {
+		g.mastery[thirdKey] = &drill.Mastery{
+			Recent: []bool{true, true, false}}
+	}
 	kvintRhyme := leadIn("rim rein kvint", rhyme)
 	terts, kvint := nameLine("stor ters"), nameLine("rein kvint")
 	tritonus := nameLine("tritonus")
@@ -117,25 +128,52 @@ func TestOnRight(t *testing.T) {
 		level    int        // the luck: 0 none, 1 Flott … 4 Jackpot
 		said     []saidLine // the lead, if any, then the name, if said
 	}{
-		{name: "plain", draw: 0.5, points: 50,
-			said: []saidLine{terts}},
+		{name: "after a miss", draw: 0.5, points: 50,
+			said: []saidLine{sann, terts}},
 		{name: "slow", thinking: 2, draw: 0.5, points: 30,
+			said: []saidLine{sann, terts}},
+		{name: "warm words first", draw: 0.5, points: 50,
+			set: func(g *Game) {
+				struggles(g)
+				g.q.Choice, g.streak = 0, 2
+				g.juice.warmed, g.juice.bigAt = false, 0
+			}, said: []saidLine{sann, terts}},
+		{name: "fast", thinking: 1, draw: 0.5, points: 80,
+			set: earned(func(*Game) {}),
+			said: []saidLine{leadIn("komma Fantastisk!", green(52)),
+				terts}},
+		{name: "fast, in a lesson", thinking: 1, draw: 0.5, points: 40,
+			set:  earned(func(g *Game) { g.q.mode = modeLesson }),
 			said: []saidLine{terts}},
+		{name: "missed last time", thinking: 2, draw: 0.5, points: 60,
+			set: earned(missed),
+			said: []saidLine{leadIn("komma Strålande!", green(52)),
+				terts}},
+		{name: "big praise rests", thinking: 1, draw: 0.5, points: 80,
+			set: func(g *Game) {
+				missed(g)
+				g.right, g.streak = 6, 4
+			}, said: []saidLine{terts}},
+		{name: "the fourth run is counted", draw: 0.5, points: 100,
+			set: func(g *Game) {
+				g.streak, g.praisedRuns = 3, 3
+			}, said: []saidLine{leadIn("komma Tre på rad!", green(52)),
+				terts}},
 		{name: "too slow for speed", thinking: 5, draw: 0.5,
-			points: 10, said: []saidLine{terts}},
+			points: 10, said: []saidLine{sann, terts}},
 		{name: "lesson, quick", draw: 0.5, points: 10,
 			set:  func(g *Game) { g.q.mode = modeLesson },
-			said: []saidLine{terts}},
+			said: []saidLine{sann, terts}},
 		{name: "lesson, thought over", thinking: 2, draw: 0.5,
 			points: 30,
 			set:    func(g *Game) { g.q.mode = modeLesson },
-			said:   []saidLine{terts}},
+			said:   []saidLine{sann, terts}},
 		{name: "combo", draw: 0.5, points: 150,
 			set:  func(g *Game) { g.streak = 6 },
 			said: []saidLine{terts}},
 		{name: "too early for luck", draw: 0.001, points: 50,
 			set:  func(g *Game) { g.right = 2 },
-			said: []saidLine{terts}},
+			said: []saidLine{sann, terts}},
 		{name: "jackpot", draw: 0.001, points: 500, level: 4,
 			said: []saidLine{jackpot, terts}},
 		{name: "rått", draw: 0.01, points: 250, level: 3,
@@ -145,7 +183,7 @@ func TestOnRight(t *testing.T) {
 		{name: "flott", draw: 0.04, points: 100, level: 1,
 			said: []saidLine{flott, terts}},
 		{name: "no luck past the chances", draw: 0.05, points: 50,
-			said: []saidLine{terts}},
+			said: []saidLine{sann, terts}},
 		{name: "endeleg over jackpot", draw: 0.001, points: 500,
 			level: 4, set: struggles,
 			said: []saidLine{endeleg, terts}},
@@ -194,16 +232,16 @@ func TestOnRight(t *testing.T) {
 			set: func(g *Game) { g.q.Choice = 2 },
 			said: []saidLine{leadIn("rim tritonus", rhyme),
 				tritonus}},
-		{name: "known: no rhyme, no name", draw: 0.5, points: 50,
+		{name: "known: no rhyme, no name", draw: 0.5, points: 100,
 			set: func(g *Game) {
-				g.q.Choice = 2
+				g.q.Choice, g.streak = 2, 4
 				g.juice.known = map[int]int{drill.Tritone: 2}
 			}},
 		{name: "no rhyme in English", draw: 0.5, points: 50,
 			set: func(g *Game) {
 				g.q.Choice = 1
 				g.Tongue = localization.English
-			}, said: []saidLine{kvint}},
+			}, said: []saidLine{sann, kvint}},
 		{name: "milestone", draw: 0.5, points: 100,
 			set: func(g *Game) { g.streak = 5 },
 			said: []saidLine{leadIn("komma Strålande!", green(52)),
@@ -226,7 +264,7 @@ func TestOnRight(t *testing.T) {
 			}, said: []saidLine{record, terts}},
 		{name: "a record too small to cheer", draw: 0.5, points: 50,
 			set:  blitzBest(150, 140),
-			said: []saidLine{terts}},
+			said: []saidLine{sann, terts}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -272,7 +310,13 @@ func TestOnRight(t *testing.T) {
 		said     saidLine
 		shown    leadShown
 	}{
-		{lead: praise.LeadNone, draw: 0.5, said: terts},
+		{lead: praise.LeadNone, draw: 0.5, set: streak(4),
+			said: terts},
+		{lead: praise.LeadEarned, draw: 0.5, set: earned(missed),
+			thinking: 2,
+			said:     leadIn("komma Strålande!", green(52)),
+			shown: leadShown{showers: []shower{{16, flash, now,
+				greens}}, sounds: "pop", heavy: true}},
 		{lead: praise.LeadRecord, draw: 0.5,
 			set: blitzBest(300, 290), said: record,
 			shown: leadShown{showers: []shower{{24, flash, now,
@@ -543,6 +587,9 @@ func rightGame() *Game {
 		drill.Tritone}}
 	g.mastery = map[string]*drill.Mastery{}
 	g.right, g.streak = 3, 1
+	// its warm words are said, and big praise was given just now
+	g.juice.warmed, g.juice.lastLead = true, praise.LeadMilestone
+	g.juice.bigAt = 3
 	return g
 }
 

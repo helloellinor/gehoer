@@ -81,6 +81,10 @@ func bare(line string) string {
 // screen stays short, the voice eggs you on, low and teasing. A new way goes
 // last: the recordings are numbered as the ways stand. Which is said is
 // chosen by pick; the moments that come often have the most.
+//
+// The test of a line: a kind, dry music teacher would say it aloud, just
+// then. No pictures, nothing translated, nothing to think over (the user,
+// 2026-12-28).
 var cheers = map[string][]string{
 	"Feil!":      {"Feil!"},
 	"Kjapp deg!": {"Kjapp deg!"},
@@ -88,30 +92,27 @@ var cheers = map[string][]string{
 	"Ikkje sant?":    {"Ikkjesant?"},
 	"Høyr skilnaden": {"Høyr skilnaden."},
 	"Kombo broten": {"Oj! Kombo broten!", "Oi! Der rauk komboen.",
-		"Komboen takkar for seg.", "Det skjer dei beste.",
-		"Rist det av deg.", "Vi byggjer ein ny.",
-		"Fin kombo, så lenge han varte."},
+		"Det skjer dei beste.", "Slikt skjer.",
+		"Det gjer ingenting.", "Då byrjar vi på nytt.",
+		"Moro så lenge det varte."},
 	"Ny rekord!": {"Ny rekord. Å, du er god. Klarar du meir?",
 		"Ny rekord! Kor høgt kan du gå?", "Ny rekord. Sjå på deg.",
-		"Der fall rekorden. Og du står.",
-		"Rekorden er din. Pass godt på han."},
+		"Ny rekord. Gratulerer!", "Ny rekord. Godt jobba."},
 	// one short word: won by reading as often as by ear, and by those
 	// doing well already
 	"Stjerne!": {"Stjerne!"},
 	"Ein gong til?": {"Ein gong til? Kom igjen. Eg veit du vil.",
 		"Ein runde til?", "Prøv igjen. Du er nær.",
-		"Ein til, medan øyra er varme?", "Eg har tid, om du har.",
-		"Berre éin til. Det seier alle.", "Frå toppen igjen?",
-		"Omkamp?", "Du veit kvar knappen er."},
+		"Eg har tid, om du har.", "Skal vi ta ein til?",
+		"Klar for neste runde?"},
 	// «Ein gong til?» comes right after, so none of these asks for it
 	"Godt forsøk!": {"Godt forsøk. Men du kan betre enn det.",
-		"Ærleg innsats.", "Godt forsøk. Neste blir betre.",
-		"Sjølv virtuosar bommar.", "Feil er òg øving.",
-		"Øyra arbeider vidare utan deg.", "Det sit snart."},
+		"Godt forsøk. Neste blir betre.", "Heiderleg innsats.",
+		"Det er slik vi lærer.", "Det sit snart.", "Det kjem seg.",
+		"Godt jobba."},
 	"Leksjonen er greidd.": {"Leksjonen er greidd. Godt jobba, du.",
-		"Greidd! Vidare til neste.", "Leksjonen er i hamn.",
-		"Greidd. Eg tvilte aldri.", "Kryss av for den.",
-		"Den leksjonen sat."},
+		"Greidd! Vidare til neste.", "Greidd. Eg tvilte aldri.",
+		"Den leksjonen er i boks."},
 	"Du er elektrisk!": {"Du er elektrisk!"},
 	// «Tredobbelt!» is recorded too (komma-trippel-2), and not used:
 	// the user chose «Trippel!»
@@ -122,14 +123,12 @@ var cheers = map[string][]string{
 	"Rått!":       {"Rått!"},
 	"Ny medalje!": {"Ny medalje!", "Medalje!"},
 	"Rekordjakt": {"Rekorden er rett framfor deg.",
-		"Rekorden er nær. Ikkje gje deg no.", "Rekorden skjelv.",
-		"Det luktar rekord.", "Du kan skimta rekorden."},
+		"Rekorden er nær. Ikkje gje deg no.", "Det luktar rekord."},
 	"Ny dag": {"Ny dag på rad, ikkje bryt rekkja no.",
 		"Ein dag til på rad, godt.", "Fint at du kom.",
-		"Første rette i dag.", "Der var du. Då er vi i gang."},
+		"Då er vi i gang.", "God start."},
 	"Dagens mål!": {"Dagens mål er nådd, men du stoppar vel ikkje no?",
 		"Dagens mål er nådd, litt til?",
-		"Dagens mål er nådd. Resten er rein moro.",
 		"Dagens mål er nådd. No er det lov å kvila.",
 		"Dagens mål er i boks. Godt gjort."},
 	// a broken streak: how to mend it, and that it is mended
@@ -140,36 +139,44 @@ var cheers = map[string][]string{
 	"Læraren har bøtt rekkja di!":  {"Læraren har bøtt rekkja di!"},
 	// after «Nivå N», a breath, then one of these: true on any level
 	"Nivå-ord": {"No blir det spanande.", "Du er på veg.",
-		"Høyr godt etter no.", "Dette klarar du.", "Eitt hakk til.",
-		"Litt brattare no.", "Utsikta blir betre.", "Senk skuldrene.",
-		"Eg hadde det på kjensla.", "No veit tonane kven du er.",
-		"Slett ikkje verst.", "Ingen veg attende.",
-		"Same øyre, større oppgåve.", "Naboane byrjar å lytta.",
-		"Kven hadde trudd det? Eg.", "Pust ut. Og så vidare.",
-		"Her er lufta tynnare.", "Då held vi fram."},
+		"Høyr godt etter no.", "Dette klarar du.",
+		"Slett ikkje verst.", "Då held vi fram.", "Senk skuldrene.",
+		"No blir det hakket vanskelegare.", "Ta det med ro.",
+		"Dette går bra.", "Godt jobba.", "Stå på."},
 }
 
 // praises are the ways to praise a right answer, each with the comma that
-// leads into the name of what was heard: «Fint, rein kvint.» They are said
-// at one length of a run (praise.Cheer), so those with a number are true.
+// leads into the name of what was heard: «Fint, rein kvint.» praise.PickLead
+// tells which are said when.
 var praises = map[string][]string{
 	"Bra!": {"Bra,", "Fint,", "Flott,", "Godt høyrt,", "Nettopp,",
-		"Stemmer,", "Heilt rett,", "Ja visst,", "Den tok du,"},
+		"Stemmer,", "Heilt rett,", "Den tok du,"},
 	// one breath, more push
-	"Sånn, ja!": {"Sånnja,", "Der satt den,", "Akkurat,", "Tre på rad,",
-		"Klokkeklart,", "Presist,", "Du høyrer det,"},
-	"Strålande!": {"Strålande,", "Fem på rad,", "Framifrå,",
-		"Skarpt høyrt,", "Dette sit,", "Glimrande,"},
-	"Fantastisk!": {"Fantastisk,", "Sju på rad,", "Storarta,",
-		"Du er i flyt,", "For eit øyre,", "Imponerande,"},
-	"Utruleg!": {"Utruleg,", "Uhøyrt,", "Makelaust,", "Ustoppeleg,",
-		"Eg er mållaus,", "Eg tek av meg hatten,"},
-	"Ny rekord!": {"Ny rekord,", "Der fall rekorden,", "Rekorden er din,"},
+	"Sånn, ja!": {"Sånnja,", "Der satt den,", "Akkurat,", "Bra jobba,",
+		"Slik, ja,"},
+	"Strålande!": {"Strålande,", "Framifrå,", "Glimrande,",
+		"Veldig bra,", "Steikje bra!"},
+	"Fantastisk!": {"Fantastisk,", "Imponerande,", "For eit gehør,",
+		"Kjempebra,", "Hatten av,"},
+	// only true of a run (praise.RunWord)
+	"Tre på rad!": {"Tre på rad,"},
+	"Fem på rad!": {"Fem på rad,", "Dette sit,"},
+	"Sju på rad!": {"Sju på rad,", "Du er i flyt,"},
+	"Utruleg!":    {"Utruleg,", "Eg er mållaus,", "Du er rå,"},
+	"Ny rekord!":  {"Ny rekord,", "Rekorden er din,"},
 	"Rekordjakt": {"Rekorden er rett framfor deg,", "Rekorden er nær,",
-		"Rekorden skjelv,", "Det luktar rekord,",
-		"Du kan skimta rekorden,"},
-	"Gull!":    {"Gull,", "Reint gull,", "Gull verdt,"},
+		"Det luktar rekord,"},
+	"Gull!":    {"Gull,", "Reint gull,"},
 	"Endeleg!": {"Endeleg,", "No sat den,", "Der losna det,", "Der kom det,"},
+}
+
+// favourites are ways the user would hear more often than the others of
+// their line, but never twice running (Voice.favourite). Each has how many
+// chances in ten it gets when its line is said: 8 makes it nearly every
+// other time, 4 between every third and every fourth.
+var favourites = map[string]int{
+	"Sånnja,":      8,
+	"Steikje bra!": 4,
 }
 
 // Rhymes are said before an interval's name, rhyming with it: «Fint,
@@ -177,10 +184,10 @@ var praises = map[string][]string{
 var Rhymes = map[string][]string{
 	"rein kvart":  {"Du er smart", "Soleklart"},
 	"tritonus":    {"Bonus", "Fullt fokus"},
-	"vesle sekst": {"Dine evner veks", "Øyra er i vekst"},
+	"vesle sekst": {"Dine evner veks"},
 	"stor sekst":  {"Perfekt", "Korrekt"},
-	"rein kvint":  {"Fint", "Kvass som flint", "Reint og fint"},
-	"stor septim": {"Sublim", "Heilt legitim"},
+	"rein kvint":  {"Fint", "Reint og fint", "Kjempefint", "Veldig fint"},
+	"stor septim": {"Sublim"},
 }
 
 // CatchUpText is what is said when one comes back after missed days:
@@ -316,6 +323,7 @@ func Texts(l *localization.Language, ranks []string,
 		// a comma
 		"komma Endeleg!",
 		"komma Bra!", "komma Sånn, ja!", "komma Strålande!",
+		"komma Tre på rad!", "komma Fem på rad!", "komma Sju på rad!",
 		"komma Fantastisk!", "komma Utruleg!", "komma Gull!",
 		"komma Ny rekord!", "komma Rekordjakt",
 		"komma Du er elektrisk!", "komma Trippel!", "komma Jackpot!",

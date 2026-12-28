@@ -26,7 +26,6 @@ import (
 	"gehoer/internal/staff"
 	"gehoer/internal/stopwatch"
 	"gehoer/internal/threads"
-	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -148,6 +147,8 @@ type rewards struct {
 	// ×3 comes once in some seventy answers, so most runs would have the
 	// first word only
 	tripled int
+	// praisedRuns counts the runs praised (praise.Moment.Runs)
+	praisedRuns int
 }
 
 // New makes the game on the platform p (platform.go). The window is open
@@ -156,8 +157,8 @@ type rewards struct {
 // The platform comes first, since the window's size, the language and
 // every date are asked of it. Then what is read from files, with the sound
 // device; then the sounds, which need that device; then the pictures. The
-// voice and the reminder come last: they are in the language load chose,
-// and the reminder is counted from the cards it read.
+// reminder comes last: it is in the language load chose, and is counted
+// from the cards it read.
 //
 // Where the platform shows the loading picture, each step also moves it
 // on (g.intro; its methods do nothing where there is none).
@@ -171,9 +172,9 @@ func New(p Platform) *Game {
 	g.makeSounds()
 	g.intro.Loading(0.8)
 	g.warmPictures()
-	voice.Unpack(g.Tongue)
-	g.intro.Loading(0.9)
+	g.intro.Loading(1)
 	g.scheduleReminder()
+	g.readyVoice()
 	return g
 }
 

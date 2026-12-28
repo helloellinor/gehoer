@@ -44,13 +44,14 @@ sound at=0.700 tone=A#4/70 shown=false low=false
 
 answered right: "tritonus"
 bonus names=["aiss"] until=4.000
-sound at=1.282 tone=E4/64 shown=false low=false
-sound at=1.282 tone=A#4/70 shown=false low=false
+sound at=0.994 tone=E4/64 shown=false low=false
+sound at=0.994 tone=A#4/70 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Bonus,"
-voice at=0.000 file=rim-tritonus
-say at=0.990 text="Tritonus."
-voice at=0.990 file=tritonus
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+say at=0.700 text="Tritonus."
+voice at=0.700 file=tritonus
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":5,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
        asked="tritonus" answered="tritonus"
@@ -106,13 +107,14 @@ sound at=0.700 tone=E4/64 shown=false low=false
 
 answered right: "tritonus"
 bonus names=["e"] until=4.000
-sound at=1.412 tone=E4/64 shown=false low=false
-sound at=1.412 tone=A#4/70 shown=false low=false
+sound at=1.203 tone=E4/64 shown=false low=false
+sound at=1.203 tone=A#4/70 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Fullt fokus,"
-voice at=0.000 file=rim-tritonus-2
-say at=1.120 text="Tritonus."
-voice at=1.120 file=tritonus
+say at=0.000 text="Bra jobba,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-4
+say at=0.910 text="Tritonus."
+voice at=0.910 file=tritonus
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":5,"style":1,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
        asked="tritonus" answered="tritonus"
@@ -168,13 +170,14 @@ sound at=0.150 tone=G4/67 shown=false low=false
 
 answered right: "rein kvart"
 bonus names=["g"] until=4.000
-sound at=1.282 tone=D4/62 shown=false low=false
-sound at=1.282 tone=G4/67 shown=false low=false
+sound at=0.994 tone=D4/62 shown=false low=false
+sound at=0.994 tone=G4/67 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Soleklart,"
-voice at=0.000 file=rim-rein-kvart-2
-say at=0.990 text="Rein kvart."
-voice at=0.990 file=rein-kvart
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+say at=0.700 text="Rein kvart."
+voice at=0.700 file=rein-kvart
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":4,"chosen":4,"style":2,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
        asked="rein kvart" answered="rein kvart"
@@ -220,12 +223,15 @@ sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.700 tone=C5/72 shown=false low=false
 
 answered right: "vesle ters"
-sound at=0.150 tone=A4/69 shown=false low=false
-sound at=0.150 tone=C5/72 shown=false low=false
+sound at=1.099 tone=A4/69 shown=false low=false
+sound at=1.099 tone=C5/72 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Vesle ters."
-voice at=0.000 file=vesle-ters
-next at=0.650
+say at=0.000 text="Akkurat,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-3
+say at=0.800 text="Vesle ters."
+voice at=0.800 file=vesle-ters
+next at=1.599
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":2,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,72]}
        asked="vesle ters" answered="vesle ters"
 
@@ -262,11 +268,14 @@ sound at=0.700 tone=C4/60 shown=false low=false
 
 answered right: "rein oktav"
 bonus names=["c"] until=4.000
-sound at=0.150 tone=C3/48 shown=false low=false
-sound at=0.150 tone=C4/60 shown=false low=false
+sound at=0.994 tone=C3/48 shown=false low=false
+sound at=0.994 tone=C4/60 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Rein oktav."
-voice at=0.000 file=rein-oktav
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+say at=0.700 text="Rein oktav."
+voice at=0.700 file=rein-oktav
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":11,"style":0,"root":21,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[48,60]}
        asked="rein oktav" answered="rein oktav"
@@ -325,10 +334,11 @@ answered right: "stor septim"
 sound at=0.150 tone=A4/69 shown=false low=false
 sound at=0.700 tone=G#5/80 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Sublim,"
-voice at=0.000 file=rim-stor-septim
-say at=0.750 text="Stor septim."
-voice at=0.750 file=stor-septim
+say at=0.000 text="Slik, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-5
+say at=1.350 text="Stor septim."
+voice at=1.350 file=stor-septim
 next at=1.200
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":10,"chosen":10,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,80]}
        asked="stor septim" answered="stor septim"
@@ -379,8 +389,11 @@ sound at=0.870 tone=A4/69 shown=false low=false
 answered right: "moll"
 sound none
 clip at=0.000 name=pop
-say at=0.000 text="Moll."
-voice at=0.000 file=moll
+say at=0.000 text="Der satt den,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-2
+say at=0.910 text="Moll."
+voice at=0.910 file=moll
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":1,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,65,69]}
        asked="moll" answered="moll"
@@ -433,8 +446,11 @@ sound at=0.150 tone=D5/74 shown=false low=false
 answered right: "moll"
 sound none
 clip at=0.000 name=pop
-say at=0.000 text="Moll."
-voice at=0.000 file=moll
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+say at=0.700 text="Moll."
+voice at=0.700 file=moll
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":1,"chosen":1,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,74]}
        asked="moll" answered="moll"
@@ -488,8 +504,11 @@ answered right: "forstørra"
 bonus names=["g"] until=4.000
 sound none
 clip at=0.000 name=pop
-say at=0.000 text="Forstørra."
-voice at=0.000 file=forstorra
+say at=0.000 text="Akkurat,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-3
+say at=0.800 text="Forstørra."
+voice at=0.800 file=forstorra
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":1,"shape":3,"chosen":3,"style":2,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[71,75,79]}
        asked="forstørra" answered="forstørra"
@@ -552,8 +571,11 @@ sound at=2.250 tone=C5/72 shown=false low=false
 answered right: "melodisk moll"
 sound none
 clip at=0.000 name=pop
-say at=0.000 text="Melodisk moll."
-voice at=0.000 file=melodisk-moll
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+say at=0.700 text="Melodisk moll."
+voice at=0.700 file=melodisk-moll
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":3,"chosen":3,"style":0,"root":28,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[60,62,63,65,67,69,71,72]}
        asked="melodisk moll" answered="melodisk moll"
@@ -634,8 +656,11 @@ sound at=1.650 tone=G4/67 shown=false low=false
 answered right: "mollpentaton"
 sound none
 clip at=0.000 name=pop
-say at=0.000 text="Mollpentaton."
-voice at=0.000 file=mollpentaton
+say at=0.000 text="Bra jobba,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-4
+say at=0.910 text="Mollpentaton."
+voice at=0.910 file=mollpentaton
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":2,"shape":10,"chosen":10,"style":1,"root":32,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[67,70,72,74,77,79]}
        asked="mollpentaton" answered="mollpentaton"
@@ -712,13 +737,16 @@ sound at=2.400 tone=C4/60 shown=true low=true
 sound at=3.550 tone=E4/64 shown=false low=false
 
 answered right: "E"
-sound at=0.150 tone=E4/64 shown=false low=false
-sound at=0.650 tone=F4/65 shown=false low=false
+sound at=1.647 tone=E4/64 shown=false low=false
+sound at=2.147 tone=F4/65 shown=false low=false
 clip at=0.000 name=pop
-voice at=0.150 file=e
-say at=0.150 text="E."
-voice at=0.650 file=f
-say at=0.650 text="F."
+say at=0.000 text="Slik, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-5
+voice at=1.650 file=e
+say at=1.650 text="E."
+voice at=2.150 file=f
+say at=2.150 text="F."
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":6,"chosen":6,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,64]}
        asked="degree 7" answered="degree 7"
@@ -776,19 +804,22 @@ sound at=2.400 tone=A4/69 shown=true low=false
 sound at=3.550 tone=G4/67 shown=false low=false
 
 answered right: "G"
-sound at=0.150 tone=G4/67 shown=false low=false
-sound at=0.650 tone=F#4/66 shown=false low=false
-sound at=1.150 tone=E4/64 shown=false low=false
-sound at=1.650 tone=D4/62 shown=false low=false
+sound at=0.994 tone=G4/67 shown=false low=false
+sound at=1.494 tone=F#4/66 shown=false low=false
+sound at=1.994 tone=E4/64 shown=false low=false
+sound at=2.494 tone=D4/62 shown=false low=false
 clip at=0.000 name=pop
-voice at=0.150 file=g
-say at=0.150 text="G."
-voice at=0.650 file=fiss
-say at=0.650 text="Fiss."
-voice at=1.150 file=e
-say at=1.150 text="E."
-voice at=1.650 file=d
-say at=1.650 text="D."
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+voice at=1.000 file=g
+say at=1.000 text="G."
+voice at=1.500 file=fiss
+say at=1.500 text="Fiss."
+voice at=2.000 file=e
+say at=2.000 text="E."
+voice at=2.500 file=d
+say at=2.500 text="D."
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":3,"chosen":3,"style":0,"root":29,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[62,67]}
        asked="degree 4" answered="degree 4"
@@ -861,19 +892,22 @@ sound at=2.400 tone=B4/71 shown=true low=false
 sound at=3.550 tone=B4/71 shown=false low=false
 
 answered right: "H"
-sound at=0.150 tone=B4/71 shown=false low=false
-sound at=0.650 tone=C#5/73 shown=false low=false
-sound at=1.150 tone=D#5/75 shown=false low=false
-sound at=1.650 tone=E5/76 shown=false low=false
+sound at=1.203 tone=B4/71 shown=false low=false
+sound at=1.703 tone=C#5/73 shown=false low=false
+sound at=2.203 tone=D#5/75 shown=false low=false
+sound at=2.703 tone=E5/76 shown=false low=false
 clip at=0.000 name=pop
-voice at=0.150 file=h
-say at=0.150 text="H."
-voice at=0.650 file=ciss
-say at=0.650 text="Ciss."
-voice at=1.150 file=diss
-say at=1.150 text="Diss."
-voice at=1.650 file=e
-say at=1.650 text="E."
+say at=0.000 text="Der satt den,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-2
+voice at=1.210 file=h
+say at=1.210 text="H."
+voice at=1.710 file=ciss
+say at=1.710 text="Ciss."
+voice at=2.210 file=diss
+say at=2.210 text="Diss."
+voice at=2.710 file=e
+say at=2.710 text="E."
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":4,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,71]}
        asked="degree 5" answered="degree 5"
@@ -954,13 +988,16 @@ sound at=6.400 tone=A#4/70 shown=false low=false
 sound at=6.400 tone=D4/62 shown=false low=true
 
 answered right: "g"
-sound at=0.150 tone=G3/55 shown=true low=true
-sound at=0.150 tone=G4/67 shown=true low=false
-sound at=0.150 tone=A#4/70 shown=true low=false
-sound at=0.150 tone=D4/62 shown=true low=true
+sound at=0.994 tone=G3/55 shown=true low=true
+sound at=0.994 tone=G4/67 shown=true low=false
+sound at=0.994 tone=A#4/70 shown=true low=false
+sound at=0.994 tone=D4/62 shown=true low=true
 clip at=0.000 name=pop
-voice at=0.150 file=g
-say at=0.150 text="g."
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+voice at=1.000 file=g
+say at=1.000 text="g."
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":1,"chosen":1,"style":0,"root":31,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[65,67]}
        asked="degree 2" answered="degree 2"
@@ -1020,13 +1057,16 @@ unlock at=0.100 early="refused"
 sound none
 
 answered right: "E"
-sound at=0.150 tone=E3/52 shown=true low=true
-sound at=0.150 tone=E4/64 shown=true low=false
-sound at=0.150 tone=G#4/68 shown=true low=false
-sound at=0.150 tone=B4/71 shown=true low=false
+sound at=1.203 tone=E3/52 shown=true low=true
+sound at=1.203 tone=E4/64 shown=true low=false
+sound at=1.203 tone=G#4/68 shown=true low=false
+sound at=1.203 tone=B4/71 shown=true low=false
 clip at=0.000 name=pop
-voice at=0.150 file=e
-say at=0.150 text="E."
+say at=0.000 text="Bra jobba,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-4
+voice at=1.210 file=e
+say at=1.210 text="E."
 next at=0.500
 record {"time":"2026-01-05T12:00:00Z","kind":3,"shape":4,"chosen":4,"style":0,"root":33,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[69,64]}
        asked="degree 5" answered="degree 5"
@@ -1089,13 +1129,14 @@ sound at=0.700 tone=C3/48 shown=false low=false
 
 answered right: "rein kvint"
 bonus names=["c"] until=4.000
-sound at=1.569 tone=F2/41 shown=false low=false
-sound at=1.569 tone=C3/48 shown=false low=false
+sound at=0.994 tone=F2/41 shown=false low=false
+sound at=0.994 tone=C3/48 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Kvass som flint,"
-voice at=0.000 file=rim-rein-kvint-2
-say at=1.270 text="Rein kvint."
-voice at=1.270 file=rein-kvint
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+say at=0.700 text="Rein kvint."
+voice at=0.700 file=rein-kvint
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":17,"millis":2500,"replays":0,"source":"repetisjon","device":"(this build's)","midi":[41,48]}
        asked="rein kvint" answered="rein kvint"
@@ -1143,11 +1184,14 @@ sound at=0.700 tone=A5/81 shown=false low=false
 
 answered right: "rein oktav"
 bonus names=["a"] until=4.000
-sound at=0.150 tone=A4/69 shown=false low=false
-sound at=0.150 tone=A5/81 shown=false low=false
+sound at=1.647 tone=A4/69 shown=false low=false
+sound at=1.647 tone=A5/81 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Rein oktav."
-voice at=0.000 file=rein-oktav
+say at=0.000 text="Slik, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-5
+say at=1.350 text="Rein oktav."
+voice at=1.350 file=rein-oktav
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":11,"chosen":11,"style":0,"root":33,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[69,81]}
        asked="rein oktav" answered="rein oktav"
@@ -1200,11 +1244,14 @@ sound at=0.700 tone=F3/53 shown=false low=false
 
 answered right: "vesle ters"
 bonus names=["f"] until=2.800
-sound at=0.150 tone=F3/53 shown=false low=false
-sound at=0.150 tone=G#3/56 shown=false low=false
+sound at=1.099 tone=F3/53 shown=false low=false
+sound at=1.099 tone=G#3/56 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Vesle ters."
-voice at=0.000 file=vesle-ters
+say at=0.000 text="Akkurat,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja-3
+say at=0.800 text="Vesle ters."
+voice at=0.800 file=vesle-ters
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":2,"chosen":2,"style":1,"root":24,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[53,56]}
        asked="vesle ters" answered="vesle ters"
@@ -1252,21 +1299,22 @@ sound at=0.700 tone=G4/67 shown=false low=false
 
 answered right: "rein kvint"
 bonus names=["g"] until=4.000
-sound at=1.412 tone=C4/60 shown=false low=false
-sound at=1.412 tone=G4/67 shown=false low=false
-sound at=15.590 tone=C4/60 shown=false low=false
-sound at=16.140 tone=E4/64 shown=false low=false
+sound at=0.994 tone=C4/60 shown=false low=false
+sound at=0.994 tone=G4/67 shown=false low=false
+sound at=13.360 tone=C4/60 shown=false low=false
+sound at=13.910 tone=E4/64 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Reint og fint,"
-voice at=0.000 file=rim-rein-kvint-3
-say at=1.120 text="Rein kvint."
-voice at=1.120 file=rein-kvint
-clip at=3.700 name=pop
-voice at=3.700 file=komma-nivaa-2
-say at=4.480 text="Pust ut. Og så vidare."
-voice at=4.480 file=nivaa-ord-16
-say at=8.880 text="Nytt intervall. Stor ters. Lytt godt."
-voice at=8.880 file=nytt-stor-ters
+say at=0.000 text="Sånn, ja,"
+clip at=0.000 name=pop
+voice at=0.000 file=komma-saann-ja
+say at=0.700 text="Rein kvint."
+voice at=0.700 file=rein-kvint
+clip at=3.280 name=pop
+voice at=3.280 file=komma-nivaa-2
+say at=4.060 text="Du er på veg."
+voice at=4.060 file=nivaa-ord-2
+say at=6.650 text="Nytt intervall. Stor ters. Lytt godt."
+voice at=6.650 file=nytt-stor-ters
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":28,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[60,67]}
        asked="rein kvint" answered="rein kvint"

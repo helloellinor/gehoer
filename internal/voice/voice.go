@@ -38,7 +38,6 @@ type line struct {
 	style Style
 	// a part of a longer line shown on its own: how long it stays
 	hold float64
-	part bool // a later part of a line being said (FlashSaid)
 	// no line, but a stop for those after it (HoldWhile)
 	busy func() bool
 }
@@ -50,7 +49,10 @@ type line struct {
 // Update.
 func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 	fits func(string) bool, flash func(part string, share float64)) {
-	parts := inParts(text, fits)
+	parts := []string{text}
+	if !st.Part {
+		parts = inParts(text, fits)
+	}
 	read := length <= 0 && st.Wait // each part is, before the next
 	weight := func(part string) float64 {
 		if read {
@@ -81,8 +83,9 @@ func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 			continue
 		}
 		// the next part comes as its words are said
+		st.Part = true
 		v.later = append(v.later, line{at: at, show: p, style: st,
-			hold: share, part: true})
+			hold: share})
 	}
 }
 
@@ -98,7 +101,7 @@ func readTime(text string) float64 {
 // readTime is how long l takes to read, in the parts it is shown in.
 func (v *Voice) readTime(l *line) float64 {
 	parts := []string{l.show}
-	if v.Fits != nil {
+	if v.Fits != nil && !l.style.Part {
 		parts = inParts(l.show, func(part string) bool {
 			return v.Fits(l.show, part, l.style)
 		})
@@ -185,6 +188,9 @@ type Style struct {
 
 	Mute   bool // shown, not said
 	NoText bool // said, not shown
+	// a later part of a line being said (FlashSaid): not parted again,
+	// for the time it stands is reckoned for all of it
+	Part bool
 	// the words flash in the header's title, not on the staff
 	OnTitle bool
 	// shown with the letters it has, not a sentence's capital: «d.» is
@@ -212,6 +218,10 @@ type Voice struct {
 	// Fits reports whether part of the line text has room where it is
 	// shown, for Ahead to know its parts; nil: every line has
 	Fits func(text, part string, st Style) bool
+	// Dice throws for the way a line is said, 0 to n-1; nil: the dice
+	// all throw. A test has some of its own, so the voice does not
+	// change which questions its seed gives.
+	Dice func(n int) int
 
 	sounds map[string]*sound.Clip // by path, once loaded
 	queue  []line
@@ -235,6 +245,18 @@ type Voice struct {
 	// words chosen last, of any line
 	said map[string][]int
 	last string
+	// lastPraise is the praise chosen last, before whatever name
+	lastPraise string
+	// what Ready has made ready: the way each line will be said next, by
+	// its text, and the recordings asked for, by path
+	next map[string]int
+	want map[string]bool
+	// coming are the lines Ready has yet to prepare
+	coming *toReady
+	// paths are where the recordings of the lines asked for lie (pathsOf)
+	paths map[lineIn][]string
+	// used are the sounds loaded, the one last asked for last
+	used []string
 }
 
 // Speak queues a line, said one of its ways (pick), and the words of
@@ -248,23 +270,24 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	st.Wait = st.Wait || off
 	key := l.Tr(text)
 	ways := SpokenOf(text, ranks)
-	have, recorded := []int{}, []int{}
-	for i := range ways {
-		have = append(have, i)
-		if !off && !st.Mute && voicePath(l, key, i) != "" {
-			recorded = append(recorded, i)
-		}
+	have := v.haveOf(l, key, len(ways), off || st.Mute)
+	i, chosen := v.next[text]
+	if chosen && slices.Contains(have, i) {
+		v.tell(text, ways, i, have) // it lies ready (Ready)
+	} else {
+		i = v.pick(text, ways, have)
 	}
-	if len(recorded) > 0 {
-		have = recorded // one that is not would only be shown
-	}
-	i := v.pick(text, ways, have)
+	delete(v.next, text)
 	ln := line{gap: st.Gap, at: st.At, style: st,
 		show: shown(l, text, ways[i])}
 	if st.NoText {
 		ln.show = ""
 	}
 	if !off && !st.Mute {
+		p := v.pathsOf(l, key, len(ways))[i]
+		if Unready != nil && p != "" && !v.asked(text, p) {
+			Unready(p)
+		}
 		ln.sound = v.Sound(l, key, i)
 	}
 	if st.KeepCase {
@@ -298,7 +321,7 @@ func (v *Voice) HoldWhile(busy func() bool) {
 
 // InParts reports whether parts of a long line are still to flash.
 func (v *Voice) InParts() bool {
-	part := func(l line) bool { return l.part }
+	part := func(l line) bool { return l.style.Part }
 	return slices.ContainsFunc(v.Timed, part) ||
 		slices.ContainsFunc(v.later, part)
 }
@@ -310,7 +333,7 @@ func (v *Voice) InParts() bool {
 func (v *Voice) CancelTimed() {
 	var keep []line
 	for _, l := range append(v.Timed, v.later...) {
-		if l.part {
+		if l.style.Part {
 			keep = append(keep, l)
 		}
 	}
@@ -321,6 +344,8 @@ func (v *Voice) CancelTimed() {
 // the words of a line as it is said, for length seconds.
 func (v *Voice) Update(now float64,
 	flash func(text string, st Style, now, length float64)) {
+	v.letGo()
+	v.readySome()
 	v.Timed, v.later = append(v.Timed, v.later...), nil
 	// the lines tied to a moment, each at its moment
 	keep := v.Timed[:0]
