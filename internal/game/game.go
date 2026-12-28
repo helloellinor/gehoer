@@ -399,6 +399,7 @@ func (g *Game) openAskedReview() {
 
 // Update runs one frame, but for its drawing.
 func (g *Game) Update() {
+	g.takeSaved() // before the batch: all that was played is saved
 	g.Progress.BeginBatch()
 	defer g.Progress.EndBatch()
 	thwocked = false  // a new frame: the next press may sound
