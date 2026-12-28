@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -169,6 +170,65 @@ func TestMoreThanFits(t *testing.T) {
 	}
 	if n := len(answersIn(x.held(phone))); n != 60_002 {
 		t.Errorf("%d answers", n)
+	}
+}
+
+// Without packing, as the server runs: all is well up to the limit, the
+// log tells of it in good time, and past it what is kept stands.
+func TestUpToTheLimit(t *testing.T) {
+	x, phone := newMerger(t)
+	told := logged(t)
+	for _, c := range []struct {
+		answers, lines int // in all, that the log has
+		fits           bool
+	}{
+		{25_000, 0, true}, {38_000, 1, true}, {38_001, 1, true},
+		{45_000, 2, true}, {46_000, 2, false},
+	} {
+		files := years(c.answers)
+		_, _, err := x.add(phone, files)
+		if c.fits != (err == nil) ||
+			!c.fits && !errors.Is(err, drill.ErrRefused) {
+			t.Fatalf("%d answers: %v", c.answers, err)
+		}
+		if c.fits && !maps.Equal(x.held(phone), files) {
+			t.Errorf("%d answers: not all is kept", c.answers)
+		}
+		if n := strings.Count(told.String(), "NEARLY FULL"); n != c.lines {
+			t.Errorf("%d answers: told %d times, want %d",
+				c.answers, n, c.lines)
+		}
+	}
+	if n := len(answersIn(x.held(phone))); n != 45_000 {
+		t.Errorf("%d answers after the refusal", n)
+	}
+	if strings.Contains(told.String(), x.accountOf(phone)) {
+		t.Error("the log names the account")
+	}
+}
+
+// Two that each fit and together do not, without packing: the second is
+// told so each time, and nothing is lost.
+func TestTogetherTooLarge(t *testing.T) {
+	x, phone := newMerger(t)
+	mine, other := years(30_000), years(25_000)
+	other[answersKey] = strings.ReplaceAll(other[answersKey], `"mac"`,
+		`"telefon"`)
+	if _, _, err := x.add(phone, mine); err != nil {
+		t.Fatal(err)
+	}
+	laptop := x.oneMore(phone)
+	for range 2 {
+		_, _, err := x.add(laptop, other)
+		if !errors.Is(err, drill.ErrRefused) {
+			t.Errorf("the laptop is told %v", err)
+		}
+	}
+	if !maps.Equal(x.held(phone), mine) || len(x.apart(phone)) != 1 {
+		t.Errorf("%d copies beside, want one", len(x.apart(phone)))
+	}
+	if _, _, err := x.add(phone, withAnswer(mine, 1)); err != nil {
+		t.Errorf("the phone is told %v", err)
 	}
 }
 

@@ -199,6 +199,16 @@ with 140,000 answers.
 - **A save of more than 8 MB plain** is kept with its logs packed. That
   needs `-pack`, and a Gehørsanalyse that reads them. Without, it is
   refused (413), and what is kept stands.
+- **Decided 2026-12-28, by the user: the server runs without `-pack` for
+  now**, because what is packed stays packed. Only an account past 8 MB
+  needs it, so the first version does not wait for it. Up to the limit
+  all works without.
+- **In good time:** as an account's progress grows past 6 MB, and again
+  past 7, the server's log has a line that begins with `NEARLY FULL`,
+  with the size. It does not say whose it is.
+- **Two devices that each fit, and together do not:** the second is laid
+  beside (`apart/`) and told 413, so its row turns red. Nothing is lost,
+  and they are joined at an upload once there is room.
 - **The browsers** send to `framgang` as before, and read packed logs
   since before 5c018de5.
 - **The way back.** The server of 5c018de5 answers 404 to the two routes,
