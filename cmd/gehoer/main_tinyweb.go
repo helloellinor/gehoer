@@ -14,12 +14,15 @@ int gehoer_lang(void);
 int gehoer_take_backs(void);
 void gehoer_want_back(int want);
 int gehoer_utc_offset(double ms);
+int gehoer_build(void);
 */
 import "C"
 
 import (
+	"strconv"
 	"time"
 
+	"gehoer/internal/files"
 	"gehoer/internal/game"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -32,8 +35,20 @@ func prepare() (p game.Platform) {
 	p.DarkMode = func() bool { return C.gehoer_dark() != 0 }
 	p.SystemBokmal = func() bool { return C.gehoer_lang() == 1 }
 	p.SystemEnglish = func() bool { return C.gehoer_lang() == 2 }
+	p.SystemFrench = func() bool { return C.gehoer_lang() == 3 }
 	p.UTCOffset = func(t time.Time) int {
 		return int(C.gehoer_utc_offset(C.double(t.UnixMilli())))
+	}
+	p.Build = func() string {
+		if n := int(C.gehoer_build()); n != 0 {
+			return "web " + strconv.FormatInt(int64(n), 16)
+		}
+		return "" // a page made without start.js, to time it
+	}
+	// made in the browser's console (CONTRIBUTING.md)
+	p.RestoreWish = func() string {
+		wish, _ := files.ReadAside("restore")
+		return string(wish)
 	}
 	// WindowSize is in the canvas's own pixels, so one each
 	p.DrawScale = func() float32 { return 1 }

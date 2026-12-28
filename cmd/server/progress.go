@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -37,18 +39,32 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
-	file := s.progressFile(accountID)
-	// written beside it, then put in its place: never half a file
-	if os.WriteFile(file+".ny", body, 0o600) != nil ||
-		os.Rename(file+".ny", file) != nil {
-		http.Error(w, "could not save", http.StatusInternalServerError)
+	lock := s.saving.of(accountID)
+	lock.Lock()
+	defer lock.Unlock()
+	k, err := s.keepProgress(accountID, body) // guard.go
+	if err != nil {
+		log.Printf("could not save progress: %v", cause(err))
+		status := http.StatusInternalServerError
+		if errors.Is(err, errManyApart) {
+			status = http.StatusInsufficientStorage
+		}
+		http.Error(w, "could not save", status)
 		return
 	}
-	if order := s.repairReply(accountID, body); order != "" {
-		writeJSON(w, map[string]string{"bot": order}) // repair.go
+	reply := map[string]any{}
+	if k.newer {
+		reply["newer"] = true
+		body = k.content // which the page will now read
+	}
+	if order := s.repairReply(accountID, body, k.stands); order != "" {
+		reply["bot"] = order // repair.go
+	}
+	if len(reply) == 0 {
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, reply)
 }
 
 // --- guests ---
@@ -91,8 +107,11 @@ func (s *server) putGuest(w http.ResponseWriter, r *http.Request, id string) {
 			return
 		}
 	}
-	if os.WriteFile(file+".ny", body, 0o600) != nil ||
-		os.Rename(file+".ny", file) != nil {
+	lock := s.saving.of(id)
+	lock.Lock()
+	defer lock.Unlock()
+	if err := saveWhole(file, body); err != nil {
+		log.Printf("could not save a guest: %v", cause(err))
 		http.Error(w, "could not save", http.StatusInternalServerError)
 		return
 	}

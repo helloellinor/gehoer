@@ -26,6 +26,8 @@ function progress(name, got, total) {
   show?.(share);
 }
 
+const LONGEST = 6000; // ms the picture may take when the game is ready
+
 // each file unpacked (package-web.sh): Content-Length tells the packed size
 const SIZES = __SIZES__;
 
@@ -71,6 +73,10 @@ const [wasm, data] = await Promise.all([
 // clears space; Safari otherwise drops it after a week without a visit.
 navigator.storage?.persist?.();
 
+// the game copies what is saved the first time a build starts
+// (internal/game/saved.go)
+globalThis.gehoerBuild = parseInt(V.slice(0, 7), 16) || 0;
+
 globalThis.Module = {
   canvas,
   instantiateWasm: (imports, done) => {
@@ -85,7 +91,10 @@ globalThis.Module = {
   gameReady: async () => {
     funnel.markLoadDone();
     show?.(1);
-    await (await lasting).logo(); // the staff turns into the name
+    // the staff turns into the name; a font that fails, or never answers,
+    // does not hold the game up (Sak 400)
+    await Promise.race([lasting.then((l) => l.logo()).catch(() => {}),
+      new Promise((done) => setTimeout(done, LONGEST))]);
     globalThis.gehoerVisSpel(); // the button on a phone, else straight in
   },
 };

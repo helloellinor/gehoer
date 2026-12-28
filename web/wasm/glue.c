@@ -216,10 +216,11 @@ EM_JS(void, gehoer_storage_get, (const char *key, char *buf, int n), {
 EM_JS(int, gehoer_storage_set, (const char *key, const char *v, int n), {
 	try {
 		localStorage.setItem(UTF8ToString(key), UTF8ToString(v, n));
-		return 1;
 	} catch (e) {
 		return 0;
 	}
+	if (Module.saved) Module.saved(UTF8ToString(key)); // platform.js
+	return 1;
 });
 
 EM_JS(void, gehoer_storage_remove, (const char *key), {
@@ -236,6 +237,12 @@ EM_JS(void, gehoer_storage_failed, (int whole), {
 // there on this visit (web/account.js); 0, pack nothing, when it has not
 EM_JS(int, gehoer_packed_logs, (void), {
 	return globalThis.gehoerPackedLogs ?? 0;
+});
+
+// the build's name (start.js), its first seven digits as a number; 0 when
+// it has none
+EM_JS(int, gehoer_build, (void), {
+	return globalThis.gehoerBuild ?? 0;
 });
 
 // The program's files, for Go (internal/files/cfs_tinyweb.go): built here, with

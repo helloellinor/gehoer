@@ -170,6 +170,16 @@ func New(p Platform) *Game {
 	return g
 }
 
+// tongueAtStart is the language the game starts in: the one chosen in it,
+// or the system's until one is.
+func tongueAtStart(chosen string, p Platform) *localization.Language {
+	if chosen != "" {
+		return localization.LanguageNamed(chosen)
+	}
+	return localization.SystemLanguage(p.SystemBokmal, p.SystemEnglish,
+		p.SystemFrench)
+}
+
 // load reads what the game knows from files: the player's progress and
 // cards, the programs, and the fonts. The progress comes first, because it
 // holds the language chosen and whether the phone may buzz, and the cards
@@ -177,13 +187,9 @@ func New(p Platform) *Game {
 // its player come as early as they can, right after the language: all
 // after them is a wait it covers.
 func (g *Game) load() {
+	copySaved()
 	g.Progress = drill.LoadProgress()
-	// the system's language, until one is chosen in the game
-	g.Tongue = localization.SystemLanguage(platform.SystemBokmal,
-		platform.SystemEnglish)
-	if g.Progress.Lang != "" {
-		g.Tongue = localization.LanguageNamed(g.Progress.Lang)
-	}
+	g.Tongue = tongueAtStart(g.Progress.Lang, platform)
 	g.Renderer = notation.NewRaylibRenderer()
 	g.Buffer = notation.NewCommandBuffer()
 	if platform.Intro {

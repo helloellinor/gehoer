@@ -36,9 +36,11 @@ type Platform struct {
 
 	// SystemBokmal tells whether the phone, computer or browser is set
 	// to bokmål; the game then starts in bokmål until a language is
-	// chosen in it. SystemEnglish: the same for English. Nil is no.
+	// chosen in it. SystemEnglish and SystemFrench: the same for
+	// English and for French. Nil is no.
 	SystemBokmal  func() bool
 	SystemEnglish func() bool
+	SystemFrench  func() bool
 
 	// UTCOffset tells how many seconds the player's clock is ahead of
 	// UTC at t. It is asked for every date, and never kept: a page can
@@ -89,6 +91,15 @@ type Platform struct {
 	NewerVersion func() bool
 	FetchNewer   func()
 	NewerBusy    func() bool
+
+	// Build names the build where Version is not set (menupages.go). The
+	// first time a build starts, what is saved is copied (saved.go).
+	// Nil, and no Version: none is taken.
+	Build func() string
+	// RestoreWish is a developer's wish to have such a copy back
+	// (drill.Copies.RestoreOnce), or "list", to have them told of in
+	// the log. Nil is none.
+	RestoreWish func() string
 
 	// AfterDraw is called when the game has drawn its frame, before the
 	// frame is shown (Draw, draw.go). It is for the tools: the layout

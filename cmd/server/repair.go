@@ -62,9 +62,11 @@ func brokenIn(document []byte) brokenStreak {
 
 // repairReply is the order to send back after the account uploaded
 // document, "" when there is none; an order the upload shows done or
-// out of date is dropped. The progress is kept by then, so trouble with
-// the order is logged and no more.
-func (s *server) repairReply(accountID string, document []byte) string {
+// out of date is dropped, if the upload stands as the progress: an old
+// device knows nothing of the streak. The progress is kept by then, so
+// trouble with the order is logged and no more.
+func (s *server) repairReply(accountID string, document []byte,
+	stands bool) string {
 	order, err := s.repairOrder(accountID)
 	if err != nil {
 		log.Printf("could not read a repair order: %v", cause(err))
@@ -74,6 +76,9 @@ func (s *server) repairReply(accountID string, document []byte) string {
 	}
 	if b := brokenIn(document); b.Days > 0 && b.Last == order {
 		return order
+	}
+	if !stands {
+		return ""
 	}
 	if err := s.remove(s.repairFile(accountID)); isFault(err) {
 		log.Printf("could not delete a repair order: %v", cause(err))

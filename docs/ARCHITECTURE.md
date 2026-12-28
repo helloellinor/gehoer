@@ -22,7 +22,7 @@ nothing in [PROVING](PROVING.md).
     android/        the Android project the game is packed into
     packaging/      the Mac app's icon and Info.plist; the voice's script
     assets/         fonts, the piano, the voice
-    localization.txt   every text the player reads, in three languages
+    localization.txt   every text the player reads, in four languages
 
 ## The packages, from the bottom up
 
@@ -40,7 +40,7 @@ own row; that test lists each with its reason.
 - `files`: reads the game's files, and saves the player's.
 - `threads`: starts work beside the game, where there are threads.
 - `funnel`: tells the web page how far a player has come.
-- `localization`: the three languages, and the names of notes and keys.
+- `localization`: the four languages, and the names of notes and keys.
 - `praise`: points, luck, ranks, and which word of praise wins.
 - `drill`: what is practised, and what is remembered of the answers:
   programs, lessons, cards, progress, medals.
@@ -264,10 +264,29 @@ calls between the two). `cmd/webpage` makes the page from
 `web/index.html`. TinyGo's memory is slow to clean up, so code that runs
 every frame should allocate nothing.
 
+The first time a build starts, the game copies what is saved before it
+reads it (`internal/drill/copies.go`, called from `internal/game/saved.go`).
+The copies lie in `copies/` beside the saved files, and in a browser under
+`gehoer-copies/` in localStorage.
+
+A save that cannot be read is left as it is; what is played meanwhile is
+saved beside it as `.apart` and joined later. The same file,
+`internal/drill/twogames.go`, takes in what the game in another tab has
+saved. Play that no account has is kept in the browser under
+`gehoer-aside/` when the player signs in (`web/account.js`).
+
+The game is kept on the device, to open without net. The page fills the
+copy while the game runs (`web/keep.js`), one file at a time, and goes on
+where it was cut off. Each file is checked by its sum. Only a whole copy is
+taken over by the worker (`web/sw.js`); the old copy stays till then. Of
+the recordings, the game and the copy fetch only those of the language in
+use (`gehoerVoiceOf` in `web/index.html`), and another's when it is chosen.
+
 ## The server and the tools
 
 `cmd/server` keeps accounts, progress and classes for those who play in
-a browser. Its routes are listed at the top of `cmd/server/main.go` and
+a browser. Older progress never takes the place of newer there; what two
+devices each have of their own is kept in `apart/` (`guard.go`). Its routes are listed at the top of `cmd/server/main.go` and
 `cmd/server/classes.go`. `cmd/analyse`, Gehørsanalyse, reckons from the
 answers what each player mixes up, for the teacher's page.
 
@@ -280,6 +299,7 @@ answers what each player mixes up, for the teacher's page.
     icon             draws the app's icon, for every build
     fetchraylib, irfix, webpage     parts of the browser build
     patchraylib      raylib-go as the Android builds have it
+    try              puts a change on the owner's own Mac and phone
     audioreport      reads the log of the sound's tests on a phone
 
 These three no script runs. Each is for when what it makes is to change:
@@ -294,20 +314,37 @@ These three no script runs. Each is for when what it makes is to change:
 A text is written in nynorsk where it is used. `Tr`
 (`internal/kit/kit.go`) gives it in the language shown.
 
-**To change a text, change it in `localization.txt`.** It has four lines
+**To change a text, change it in `localization.txt`.** It has five lines
 for each: the text as the code has it (`=`, left alone), then what is
-shown in nynorsk, bokmål and English. Then
+shown in nynorsk, bokmål, English and French. Then
 
     go run ./cmd/texts -apply
 
 writes the game's catalog and the web pages' lists from the file, and
-adds to the file any text that is new in the code. Fill in its bokmål
-and English there and run it again. A text the code no longer has is
-moved to the end, under `unused`; `-prune` takes those out. `-check`
-changes nothing and fails when something is out of step. CI runs it.
+adds to the file any text that is new in the code. Fill in its bokmål,
+English and French there and run it again. A text the code no longer has
+is moved to the end, under `unused`; `-prune` takes those out. `-check`
+changes nothing and fails when something is out of step, or when a text
+has no French. CI runs it.
 
-A text put together as the game runs is not in the catalog. It is turned
-word by word, which often reads badly, so prefer whole texts.
+A text put together as the game runs is not in the catalog. In bokmål and
+English it is turned word by word, which often reads badly, so prefer
+whole texts. In French word by word would be wrong nearly every time: the
+adjective comes last and follows its noun («stor ters», «tierce
+majeure»). Such a text is taken apart by `internal/localization/french.go`
+instead, and one it does not know is shown in nynorsk.
+`TestFrenchScreens` (`internal/game`) plays every scene in French and
+fails on such a text; add its words or its pattern there.
+
+French, the rest of it:
+
+- The player is «tu» throughout.
+- Type an ordinary space before `! ? : ;` and a straight `'`: `-apply`
+  puts in the narrow space no line breaks at, and `’`.
+- Notes are do ré mi. The letters that press keys stay letters.
+- It has no recordings (`Language.Spoken`): what would be said is shown,
+  and the setting for the voice is not. Never let it play another
+  language's.
 
 ## Names that are data
 

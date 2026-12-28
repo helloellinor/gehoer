@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"gehoer/internal/files"
+	"hash/crc32"
 	"io/fs"
 	"log"
 	"path/filepath"
@@ -61,8 +62,14 @@ type Progress struct {
 	RhythmBpm map[string]float64 `json:"rhythmBpm,omitempty"`
 	// every Vekeprøve taken, oldest first
 	WeeklyTests []WeeklyTest `json:"weeklyTests,omitempty"`
+	// how sure the player is of each step of a scale, by ScaleStep.Key
+	ScaleSteps map[string]int `json:"scaleSteps,omitempty"`
+	// when each of them was last practised, in milliseconds since 1970;
+	// a step from before 2026-12-27 has none till it is practised again
+	ScaleStepsAt map[string]int64 `json:"scaleStepsAt,omitempty"`
 
 	path    string // the file; "" when there is nowhere to save
+	seen    uint32 // the checksum of what it last held (twogames.go)
 	batch   int    // the batches open (BeginBatch)
 	dirty   bool   // changed in a batch, and not written yet
 	version int    // counts the changes (Version)
@@ -82,21 +89,20 @@ func LoadProgress() *Progress {
 	if err != nil {
 		return p
 	}
-	p.path = filepath.Join(dir, "gehoer", "framgang.json")
-	// damaged: there is a file, but it could not be read; it is not
+	own := filepath.Join(dir, "gehoer", "framgang.json")
+	// damaged: there is a file, but it does not parse; it is not
 	// written over here, only when the player changes something
 	damaged := false
-	data, err := files.ReadSaved(p.path)
+	data, saveTo, err := readOwn(own)
+	p.path = saveTo
 	switch {
 	case err == nil:
+		p.seen = crc32.ChecksumIEEE(data)
 		if err := json.Unmarshal(data, p); err != nil {
 			damaged = true
 			log.Printf("drill: %s does not parse: %v", p.path, err)
 			backUpDamaged(p.path, data)
 		}
-	case !errors.Is(err, fs.ErrNotExist):
-		damaged = true
-		log.Printf("drill: %v", err)
 	}
 	if p.Best == nil {
 		p.Best = map[string]int{}
@@ -108,9 +114,12 @@ func LoadProgress() *Progress {
 		// records set with points of an older, higher scale cannot be
 		// reached now: they start again, once
 		p.Scores, p.ScoreScale = map[string]int{}, scoreScale
-		if p.path != "" && !damaged {
+		if p.path == own && !damaged {
 			p.Save()
 		}
+	}
+	if p.path == own {
+		joinApart(own, p.joinApart, p.writeNow)
 	}
 	return p
 }
@@ -185,7 +194,7 @@ func (p *Progress) EndBatch() {
 	}
 	if p.batch == 0 && p.dirty {
 		p.dirty = false
-		p.writeNow()
+		_ = p.writeNow() // told in the log
 	}
 }
 
@@ -202,21 +211,11 @@ func (p *Progress) Save() {
 		p.dirty = true
 		return
 	}
-	p.writeNow()
+	_ = p.writeNow() // told in the log
 }
 
 // Version counts the changes, so a screen knows when to count anew.
 func (p *Progress) Version() int { return p.version }
-
-func (p *Progress) writeNow() {
-	data, err := json.MarshalIndent(p, "", "  ")
-	if err == nil {
-		err = files.WriteSaved(p.path, data)
-	}
-	if err != nil {
-		log.Printf("drill: saving %s: %v", p.path, err)
-	}
-}
 
 // HeadStart is the right answers the daily goal begins with, a gift for
 // coming back (the endowed progress effect, Nunes & Drèze 2006).

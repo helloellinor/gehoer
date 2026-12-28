@@ -10,14 +10,16 @@
   let ready = false;
 
   // the language: the browser's. A phone set to bokmål (nb, or plain
-  // no) gets bokmål, to English English, to anything else nynorsk,
-  // as the game is written: 0 nynorsk, 1 bokmål, 2 English
+  // no) gets bokmål, to English English, to French French, to anything
+  // else nynorsk, as the game is written: 0 nynorsk, 1 bokmål,
+  // 2 English, 3 French
   const lang = () => {
     for (const l of navigator.languages || [navigator.language || '']) {
       const s = l.toLowerCase();
       if (s.startsWith('nn')) return 0;
       if (s.startsWith('nb') || s === 'no' || s.startsWith('no-')) return 1;
       if (s === 'en' || s.startsWith('en-')) return 2;
+      if (s === 'fr' || s.startsWith('fr-')) return 3;
     }
     return 0;
   };
@@ -39,42 +41,54 @@
       px(k.paddingRight), px(k.paddingBottom), px(k.paddingLeft),
       screen.width, screen.height, devicePixelRatio || 1, apple, lang());
   };
-  // The voice comes after the game has started (Sak 257): 14 MB in
-  // some 600 small files would hold the loading picture up for long on
-  // a phone. The chosen language's come first, then the rest, four at
-  // a time, from stemme/ beside the page (build-wasm.sh). A line whose
-  // recording has not come yet is left unsaid, as one with none.
+  // The voice comes after the game has started (Sak 257): in hundreds of
+  // small files it would hold the loading picture up for long on a phone.
+  // Only the chosen language's is fetched, four files at a time, from
+  // stemme/ beside the page (build-wasm.sh); another's when it is chosen,
+  // which the page sees in the progress the game saves (glue.c). A line
+  // whose recording has not come yet is left unsaid, as one with none.
   const voice = async () => {
-    let names;
+    let left; // those not fetched
     try {
       const res = await fetch('stemme/liste.txt');
       if (!res.ok) return;
-      names = (await res.text()).split('\n').filter(Boolean);
+      left = new Set((await res.text()).split('\n').filter(Boolean));
     } catch { return; }
-    const want = globalThis.gehoerSpraak?.() ??
-      ['nynorsk', 'bokmål', 'english'][lang()];
-    const mine = (n) => want === 'english' ? n.startsWith('en-') :
-      !n.startsWith('en-') && (want === 'bokmål' || !n.startsWith('bm-'));
+    const now = () => globalThis.gehoerSpraak?.() ??
+      ['nynorsk', 'bokmål', 'english', 'français'][lang()];
+    const of = globalThis.gehoerVoiceOf ?? (() => true); // index.html
+    let want = now();
     try { FS.mkdirTree('/assets/stemme'); } catch {}
-    const fetchAll = async (list) => {
-      let i = 0;
+    const look = async () => {
+      const mine = want, list = [...left].filter((n) => of(n, mine));
+      if (!list.length) return;
       const one = async () => {
-        while (i < list.length) {
-          const n = list[i++];
+        for (let n; mine === want && (n = list.shift());)
           try {
             const res = await fetch('stemme/' + n);
-            if (res.ok) FS.writeFile('/assets/stemme/' + n,
+            if (!res.ok) continue;
+            FS.writeFile('/assets/stemme/' + n,
               new Uint8Array(await res.arrayBuffer()));
+            left.delete(n);
           } catch {}
-        }
       };
       await Promise.all([one(), one(), one(), one()]);
       Module._gehoer_voice_came(); // the game unpacks them ahead
     };
-    await fetchAll(names.filter(mine));
-    await fetchAll(names.filter((n) => !mine(n)));
+    Module.saved = (file) => {
+      if (!file.endsWith('/framgang.json') || now() === want) return;
+      want = now();
+      globalThis.gehoerVoice = look();
+      dispatchEvent(new Event('gehoer-voice')); // the copy too (keep.js)
+    };
+    await look();
   };
-  Module.onRuntimeInitialized = () => { ready = true; state(); voice(); };
+  // gehoerVoice is done when the voice is here: the copy waits for it
+  Module.onRuntimeInitialized = () => {
+    ready = true;
+    state();
+    globalThis.gehoerVoice = voice();
+  };
   dark.addEventListener('change', state);
   for (const t of ['resize', 'orientationchange', 'languagechange'])
     addEventListener(t, state);

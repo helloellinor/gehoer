@@ -5,6 +5,7 @@ package main
 /*
 #include <android/native_window.h>
 #include <android_native_app_glue.h>
+#include <sys/system_properties.h>
 extern struct android_app* GetAndroidApp();
 
 // windowSize gives the size of the app window in pixels, 0 when there is none.
@@ -220,7 +221,7 @@ static int isDark(void) {
 	return callBool(&m, "isDark");
 }
 
-// language is the phone's: 0 nynorsk, 1 bokmål, 2 English
+// language is the phone's: 0 nynorsk, 1 bokmål, 2 English, 3 French
 // (GehoerActivity.language).
 static int language(void) {
 	static jmethodID m;
@@ -478,7 +479,18 @@ func prepare() (width, height int32, p game.Platform) {
 	workFrom(home)
 	keepCrashes(home)
 	askPhone(&p, english)
+	p.RestoreWish = restoreWish
 	return 0, 0, p
+}
+
+// restoreWish is made with adb (cmd/try). Only adb may set such a setting,
+// so no other app can put a player's older progress back.
+func restoreWish() string {
+	key := C.CString("debug.gehoer.restore")
+	defer C.free(unsafe.Pointer(key))
+	var value [C.PROP_VALUE_MAX]C.char
+	C.__system_property_get(key, &value[0])
+	return C.GoString(&value[0])
 }
 
 // workFrom writes the game's files to home and works from there, since the
@@ -509,13 +521,15 @@ func keepCrashes(home string) {
 }
 
 // askPhone sets the hooks that ask the phone, or tell it something.
-// english is whether the game may start in English (mayBeEnglish).
+// english is whether the game may start in English, and so in French
+// (mayBeEnglish).
 func askPhone(p *game.Platform, english bool) {
 	p.Intro = true // the loading picture, as on the web page
 	p.WindowSize = windowSize
 	p.DarkMode = func() bool { return C.isDark() != 0 }
 	p.SystemBokmal = func() bool { return C.language() == 1 }
 	p.SystemEnglish = func() bool { return english && C.language() == 2 }
+	p.SystemFrench = func() bool { return english && C.language() == 3 }
 	p.UTCOffset = utcOffset
 	// windowSize is in the phone's pixels
 	p.DrawScale = func() float32 { return 1 }
