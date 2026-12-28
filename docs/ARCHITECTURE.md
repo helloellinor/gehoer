@@ -282,10 +282,10 @@ Android backs up all that lies in the app's storage but what
 
 The game's own files lie in the APK, and raylib reads them from the disk, so
 a start writes them out, once for each build (`cmd/gehoer/gamefiles.go`).
-`assets/.whole` holds the stamp of the build whose set is all there. It is
-taken away before the first file is written and comes back after the last,
-so a start that was cut short is done again by the next. Each start looks
-at the names and sizes, and at every byte of the music font, and writes
+Beside them a file, `.whole`, holds the stamp of the build whose set is all
+there. It is taken away before the first file is written and comes back after
+the last, so a start that was cut short is done again by the next. Each start
+looks at the names and sizes, and at every byte of the music font, and writes
 what does not fit. The log tells: `adb logcat | grep "game's files"`. On a
 full phone, or with a music font that cannot be read, the player gets a
 message and the game closes.
