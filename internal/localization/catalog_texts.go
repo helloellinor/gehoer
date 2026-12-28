@@ -230,19 +230,19 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "ehør",
-		nn:  "ehør",
-		nb:  "ehør",
-		en:  "ehør",
-		fr:  "ehør",
-	},
-
-	{
 		key: "Gehør",
 		nn:  "Gehør",
 		nb:  "Gehør",
 		en:  "Gehør",
 		fr:  "Gehør",
+	},
+
+	{
+		key: "ehør",
+		nn:  "ehør",
+		nb:  "ehør",
+		en:  "ehør",
+		fr:  "ehør",
 	},
 
 	// ---- gameover.go ----
@@ -255,12 +255,22 @@ var catalog = []wholeText{
 		fr:  "Encore une fois",
 	},
 
+	// ---- gameparts.go ----
+
 	{
-		key: "nivå",
-		nn:  "nivå",
-		nb:  "nivå",
-		en:  "level",
-		fr:  "niveau",
+		key: "Ny rekord!",
+		nn:  "Ny rekord!",
+		nb:  "Ny rekord!",
+		en:  "New record!",
+		fr:  "Nouveau record\u202f!",
+	},
+
+	{
+		key: "rekord %d",
+		nn:  "rekord %d",
+		nb:  "rekord %d",
+		en:  "record %d",
+		fr:  "record %d",
 	},
 
 	{
@@ -389,16 +399,6 @@ var catalog = []wholeText{
 		fr:  "Tes médailles et ce que tu confonds le plus.",
 	},
 
-	// ---- juice.go ----
-
-	{
-		key: "Ny rekord!",
-		nn:  "Ny rekord!",
-		nb:  "Ny rekord!",
-		en:  "New record!",
-		fr:  "Nouveau record\u202f!",
-	},
-
 	// ---- lead.go ----
 
 	{
@@ -497,6 +497,76 @@ var catalog = []wholeText{
 		nb:  "Henter …",
 		en:  "Fetching …",
 		fr:  "Téléchargement…",
+	},
+
+	// ---- nopicture.go ----
+
+	{
+		key: "Gehør får ikkje til å vise noko på denne telefonen, og må " +
+			"lukke seg.",
+		nn: "Gehør får ikkje til å vise noko på denne telefonen, og må " +
+			"lukke seg.",
+		nb: "Gehør får ikke til å vise noe på denne telefonen, og må lukke " +
+			"seg.",
+		en: "Gehør can’t show anything on this phone, and has to close.",
+		fr: "Le jeu n’arrive à rien afficher sur ce téléphone et doit se " +
+			"fermer.",
+	},
+
+	{
+		key: "Gehør mista biletet og må lukke seg. Det du har gjort, er " +
+			"lagra. Opne spelet på nytt.",
+		nn: "Gehør mista biletet og må lukke seg. Det du har gjort, er " +
+			"lagra. Opne spelet på nytt.",
+		nb: "Gehør mistet bildet og må lukke seg. Det du har gjort, er " +
+			"lagret. Åpne spillet på nytt.",
+		en: "Gehør lost its picture and has to close. What you have done is " +
+			"saved. Open the game again.",
+		fr: "Le jeu a perdu l’image et doit se fermer. Ce que tu as fait " +
+			"est enregistré. Rouvre-le.",
+	},
+
+	{
+		key: "Lukk Gehør",
+		nn:  "Lukk Gehør",
+		nb:  "Lukk Gehør",
+		en:  "Close Gehør",
+		fr:  "Fermer le jeu",
+	},
+
+	{
+		key: "Telefonen er full, og Gehør får ikkje plass til filene sine. " +
+			"Frigjer %d MB og opne spelet på nytt. Det du har gjort, er " +
+			"lagra.",
+		nn: "Telefonen er full, og Gehør får ikkje plass til filene sine. " +
+			"Frigjer %d MB og opne spelet på nytt. Det du har gjort, er " +
+			"lagra.",
+		nb: "Telefonen er full, og Gehør får ikke plass til filene sine. " +
+			"Frigjør %d MB og åpne spillet på nytt. Det du har gjort, er " +
+			"lagret.",
+		en: "The phone is full, and there is no room for Gehør’s files. " +
+			"Free %d MB and open the game again. What you have done is " +
+			"saved.",
+		fr: "Le téléphone est plein, et le jeu n’a pas la place pour ses " +
+			"fichiers. Libère %d Mo et rouvre le jeu. Ce que tu as fait est " +
+			"enregistré.",
+	},
+
+	{
+		key: "Gehør får ikkje lese filene sine og må lukke seg. Start " +
+			"telefonen på nytt, og opne spelet igjen. Det du har gjort, er " +
+			"lagra.",
+		nn: "Gehør får ikkje lese filene sine og må lukke seg. Start " +
+			"telefonen på nytt, og opne spelet igjen. Det du har gjort, er " +
+			"lagra.",
+		nb: "Gehør får ikke lest filene sine og må lukke seg. Start " +
+			"telefonen på nytt, og åpne spillet igjen. Det du har gjort, er " +
+			"lagret.",
+		en: "Gehør can’t read its files and has to close. Restart the phone " +
+			"and open the game again. What you have done is saved.",
+		fr: "Le jeu n’arrive pas à lire ses fichiers et doit se fermer. " +
+			"Redémarre le téléphone et rouvre le jeu. Ce que tu as fait est " +
+			"enregistré.",
 	},
 
 	// ---- pages.go ----
@@ -1925,14 +1995,6 @@ var catalog = []wholeText{
 		nb:  "En gang til?",
 		en:  "One more time?",
 		fr:  "Encore une fois\u202f?",
-	},
-
-	{
-		key: "rekord %d",
-		nn:  "rekord %d",
-		nb:  "rekord %d",
-		en:  "record %d",
-		fr:  "record %d",
 	},
 
 	{

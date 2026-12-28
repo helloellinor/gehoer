@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -52,4 +53,20 @@ func copySaved() {
 				s.ID, s.XP, s.Before))
 		}
 	}
+}
+
+// takeSaved lets the platform put progress that has come from the player's
+// account in place of what is saved, and reads it. Only between two
+// rounds, at home or in the list of lessons: a round under way is never
+// changed. The language stays as it is until the next start.
+func (g *Game) takeSaved() {
+	if platform.TakeSaved == nil || g.Screen != commons.ScreenHome &&
+		g.Screen != commons.ScreenProgram || !platform.TakeSaved() {
+		return
+	}
+	g.Progress.Reload()
+	g.Cards.Reload()
+	buzzOff = g.Progress.BuzzOff
+	g.readAnswers()
+	g.scheduleReminder()
 }

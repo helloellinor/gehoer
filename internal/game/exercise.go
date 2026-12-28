@@ -2,6 +2,7 @@ package game
 
 import (
 	"gehoer/internal/control"
+	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 
@@ -184,8 +185,10 @@ func (g *Game) timeMovesOn(now float64) (movedOn bool) {
 	// words, their text and the notes go together
 	due := g.q.answered && g.juice.advanceAt > 0 &&
 		now >= g.juice.advanceAt && !g.q.bonus.Open()
+	// with the voice off the last words are read to the end as they fade
 	if due && now >= g.stage.Written() && !g.Voice.Busy(now) &&
-		len(g.Voice.Timed) == 0 {
+		len(g.Voice.Timed) == 0 &&
+		g.Voice.Unread(now) <= effects.FlashCut {
 		g.skipOn()
 		return true
 	}

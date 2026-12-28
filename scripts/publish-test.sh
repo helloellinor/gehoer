@@ -216,9 +216,12 @@ if [ -n "$DRY" ]; then
 	echo "Would build: bake-assets.sh, package-web.sh, package-mac.sh" \
 		"(GEHOER_DOMAIN=$D)"
 	echo "Would lay out build/side/, check the files again, and run:"
-	echo "  ssh heim \"mkdir -p 'www/gehoer/$PLACE'\""
-	echo "  rsync -a --delete --exclude='/[0-9]*/' build/side/" \
-		"\"heim:www/gehoer/$PLACE/\""
+	echo "  ssh heim \"mkdir -p 'www/gehoer/$PLACE/spel' &&" \
+		"rm -rf 'www/gehoer/$PLACE/spel/v'\""
+	echo "  rsync -a --delete --exclude='/[0-9]*/' --exclude=/spel/v/" \
+		"build/side/ \"heim:www/gehoer/$PLACE/\""
+	echo "  rsync -a build/side/spel/v" \
+		"\"heim:www/gehoer/$PLACE/spel/\""
 	echo "Would be at: https://$D/ellinorlinnea/gehoer/$PLACE/"
 	exit 0
 fi
@@ -318,10 +321,14 @@ echo "$COMMIT" > "$OUT/utgaave.txt"
 # to the test place ($PLACE, above). The game friends have
 # (…/gehoer/spel/, and …/gehoer/ that sends on to it) is changed by
 # release.sh alone, when this has been tested.
+# The build's mark (spel/v) goes first and comes last, as in release.sh.
 # heim that does not answer fails at once, no hour-long hang (Sak 201)
-ssh -o ConnectTimeout=15 heim "mkdir -p 'www/gehoer/$PLACE'"
-rsync -a --delete --exclude='/[0-9]*/' -e 'ssh -o ConnectTimeout=15' \
-	"$OUT/" "heim:www/gehoer/$PLACE/"
+ssh -o ConnectTimeout=15 heim "mkdir -p 'www/gehoer/$PLACE/spel' &&
+	rm -rf 'www/gehoer/$PLACE/spel/v'"
+rsync -a --delete --exclude='/[0-9]*/' --exclude=/spel/v/ \
+	-e 'ssh -o ConnectTimeout=15' "$OUT/" "heim:www/gehoer/$PLACE/"
+rsync -a -e 'ssh -o ConnectTimeout=15' "$OUT/spel/v" \
+	"heim:www/gehoer/$PLACE/spel/"
 # heim's nginx has no TLS; Tailscale Funnel on heim (the node «matrix»)
 # puts HTTPS in front of it, with a Let's Encrypt certificate:
 #   tailscale funnel --bg --https=443 http://127.0.0.1:8736  (snoggvev/framfor → nginx :80)
