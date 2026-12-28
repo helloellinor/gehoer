@@ -26,48 +26,64 @@ func (g *Game) readyVoice() {
 	case commons.ScreenGameOver, commons.ScreenReviewDone,
 		commons.ScreenResult:
 		texts = g.boardLines()
+	case commons.ScreenHome:
+		g.Voice.LookUp(g.Tongue, praise.RankNames,
+			voice.Texts(g.Tongue, praise.RankNames,
+				run.BlitzLadder))
+		return
 	}
 	g.Voice.Ready(g.Tongue, g.Progress.VoiceOff, praise.RankNames, texts)
 }
 
-// comingLines are the lines an answer to this question can bring, those
-// said at once first.
+// comingLines are the lines an answer to this question can bring, the
+// likeliest first (voice.soundsAhead).
 func (g *Game) comingLines() []string {
 	q := &g.q
 	if q.mode == modeListen {
-		return g.namesReady() // only named
+		names, _ := g.namesReady()
+		return names // no answer: it is only named
 	}
-	lines := []string{"Feil!", "Kombo broten"}
+	names, right := g.namesReady()
+	lines := append([]string{"Feil!"}, names[:right]...)
+	if praise.Combo(g.streak) > 1 {
+		lines = append(lines, "Kombo broten")
+	}
+	lines = append(lines, g.dayLines()...)
 	if q.mode == modeBlitz {
+		// first when the next answer is likely to win the level
+		level, leads := g.levelLines(), g.leadLines()
+		if g.nearLevel() {
+			lines = append(append(lines, level...), leads...)
+		} else {
+			lines = append(append(lines, leads...), level...)
+		}
 		lines = append(lines, "Kjapp deg!")
+	} else {
+		lines = append(lines, g.leadLines()...)
 	}
-	lines = append(lines, g.leadLines()...)
-	lines = append(lines, g.namesReady()...)
-	lines = append(lines, "Høyr skilnaden", "Ikkje sant?", "Ny medalje!")
+	lines = append(lines, names[right:]...)
+	lines = append(lines, "Høyr skilnaden", "Ikkje sant?", "Ny medalje!",
+		"Kombo broten")
 	if _, asked := q.hidden(); asked {
 		// a star, and its points may touch the record
 		lines = append(lines, "Stjerne!", "Ny rekord!", "Rekordjakt")
 	}
-	lines = append(lines, g.dayLines()...)
-	if q.mode == modeBlitz {
-		lines = append(lines, g.levelLines()...)
-	}
 	return lines
 }
 
-// leadLines are the leads a right answer now may have (praise.LeadOrder).
+// nearLevel reports whether the next right answer may win the level: a
+// quick one does, or it is a level of the head start.
+func (g *Game) nearLevel() bool {
+	b := g.q.blitz // a copy, answered for a try
+	return b.Right(true, g.Progress.BestLevel)
+}
+
+// leadLines are the leads a right answer now may have (praise.Moment), the
+// likeliest first.
 func (g *Game) leadLines() []string {
 	m := g.rightMoment(0, praise.Luck(0), praise.News(0))
 	m.Streak++ // the answer counts itself
-	lines := []string{"komma Flott!", "komma Rått!", "komma Jackpot!",
-		"komma " + m.TripleWord(), "komma Ny rekord!",
-		"komma Rekordjakt"}
-	if m.Rhyme {
-		lines = append(lines, "rim "+g.q.shapeOf(g.q.Choice).Name)
-	}
-	if w := praise.Cheer(m.Streak); w != "" {
-		lines = append(lines, "komma "+w)
-	}
+	var lines []string
 	if m.Struggled {
 		lines = append(lines, "komma Endeleg!")
 	}
@@ -77,6 +93,15 @@ func (g *Game) leadLines() []string {
 	if praise.Combo(m.Streak) == 4 {
 		lines = append(lines, "komma Gull!")
 	}
+	if m.Rhyme {
+		lines = append(lines, "rim "+g.q.shapeOf(g.q.Choice).Name)
+	}
+	lines = append(lines, "komma Flott!")
+	if w := praise.Cheer(m.Streak); w != "" {
+		lines = append(lines, "komma "+w)
+	}
+	lines = append(lines, "komma "+m.TripleWord(), "komma Rått!",
+		"komma Jackpot!", "komma Ny rekord!", "komma Rekordjakt")
 	if !m.ElectricSaid && m.Streak >= 8 {
 		lines = append(lines, "komma Du er elektrisk!")
 	}
@@ -85,10 +110,10 @@ func (g *Game) leadLines() []string {
 
 // namesReady are the names that may be said of the question: the right
 // answer's first, then the others', whole and a word at a time, as
-// nameAsPlayed says them, and of their tones where those are named.
-func (g *Game) namesReady() []string {
+// nameAsPlayed says them, and of their tones where those are named. The
+// first right of them are the right answer's.
+func (g *Game) namesReady() (lines []string, right int) {
 	q := &g.q
-	var lines []string
 	add := func(c int) {
 		name, _ := q.label(g.host(), c)
 		if !q.traits.NoteNames && q.kind != drill.KindDegree {
@@ -109,12 +134,13 @@ func (g *Game) namesReady() []string {
 		}
 	}
 	add(q.Choice)
+	right = len(lines)
 	for c := range q.lesson.Choices {
 		if c != q.Choice && q.enabled[c] {
 			add(c)
 		}
 	}
-	return lines
+	return lines, right
 }
 
 // dayLines are what a right answer now has to say of the day (countRight).

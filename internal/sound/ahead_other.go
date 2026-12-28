@@ -16,8 +16,12 @@ const aheadThread = false
 
 // ahead is a recording being unpacked, or lying ready.
 type ahead struct {
-	path    string
-	wave    rl.Wave
+	path string
+	wave rl.Wave
+	// the sound made of the wave, on the thread too, if it is to be
+	sound     rl.Sound
+	withSound bool
+
 	ready   bool
 	dropped bool // nobody wants it any more
 }
@@ -33,8 +37,8 @@ var aheads = struct {
 
 // unpackAhead hands one recording to the thread. It is a variable, as
 // dropAhead is, so that a test can see what is handed over.
-var unpackAhead = func(path string, _ bool) {
-	a := &ahead{path: path}
+var unpackAhead = func(path string, withSound bool) {
+	a := &ahead{path: path, withSound: withSound}
 	aheads.Lock()
 	defer aheads.Unlock()
 	aheads.by[path] = a
@@ -56,27 +60,37 @@ func unpackQueue() {
 			continue
 		}
 		aheads.Unlock()
-		w := rl.LoadWave(a.path)
+		w, s := rl.LoadWave(a.path), rl.Sound{}
 		if w.FrameCount > 0 {
 			// 16 bits a sample, half of what the unpacking gives
 			rl.WaveFormat(&w, int32(w.SampleRate), 16,
 				int32(w.Channels))
+			if a.withSound {
+				s = rl.LoadSoundFromWave(w)
+			}
 		}
 		aheads.Lock()
 		if a.dropped {
-			rl.UnloadWave(w)
+			unload(w, s)
 			continue
 		}
-		a.wave, a.ready = w, true
+		a.wave, a.sound, a.ready = w, s, true
 	}
 	aheads.running = false
 }
 
 // dropAhead throws a recording away, unpacked or not.
 var dropAhead = func(path string) {
-	if w, _, ok := unpackedAhead(path); ok {
-		rl.UnloadWave(w)
+	if w, s, ok := unpackedAhead(path); ok {
+		unload(w, s)
 	}
+}
+
+func unload(w rl.Wave, s rl.Sound) {
+	if s.Stream.Buffer != nil {
+		rl.UnloadSound(s)
+	}
+	rl.UnloadWave(w)
 }
 
 // unpackedAhead takes the recording at path, if it is ready; if not, the
@@ -90,5 +104,5 @@ func unpackedAhead(path string) (w rl.Wave, s rl.Sound, ok bool) {
 	}
 	delete(aheads.by, path)
 	a.dropped = !a.ready
-	return a.wave, s, a.ready && a.wave.FrameCount > 0
+	return a.wave, a.sound, a.ready && a.wave.FrameCount > 0
 }

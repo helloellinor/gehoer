@@ -16,7 +16,7 @@ func TestReadyIsWhatIsSaid(t *testing.T) {
 	t.Chdir("../..") // the recordings lie at the project's root
 	var unready []string
 	Unready = func(p string) { unready = append(unready, p) }
-	defer func() { Unready = nil; sound.Keep(nil) }()
+	defer func() { Unready = nil; sound.KeepOnly(nil) }()
 	texts := []string{"Nivå-ord", "komma Bra!", "Kombo broten", "stor ters"}
 	for _, l := range localization.Languages {
 		v := Voice{}
@@ -43,7 +43,7 @@ func TestReadyIsWhatIsSaid(t *testing.T) {
 // again.
 func TestReadyGoesRoundAllWays(t *testing.T) {
 	t.Chdir("../..")
-	defer sound.Keep(nil)
+	defer sound.KeepOnly(nil)
 	v := Voice{}
 	l := localization.Nynorsk
 	n := len(SpokenOf("Nivå-ord", nil))

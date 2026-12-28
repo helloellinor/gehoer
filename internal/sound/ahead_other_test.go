@@ -15,24 +15,39 @@ func TestUnpackedOnTheThread(t *testing.T) {
 	want := LoadClip(path)
 	unpackAhead(path, false)
 	settled(t)
-	w, _, ok := unpackedAhead(path)
-	if !ok {
-		t.Fatal("not unpacked")
+	w, s, ok := unpackedAhead(path)
+	if !ok || s.Stream.Buffer != nil {
+		t.Fatal("not unpacked, or a sound made unasked")
 	}
+	defer unload(w, s)
 	length, onset, _ := measure(w)
-	if length != want.Length || onset != want.Onset {
+	if length != want.Length || onset != want.Onset() {
 		t.Errorf("%v s, strikes at %v; want %v and %v", length, onset,
-			want.Length, want.Onset)
+			want.Length, want.Onset())
 	}
 	if _, _, ok := unpackedAhead(path); ok {
 		t.Error("taken twice")
 	}
-	unpackAhead(path, false)
-	dropAhead(path)
-	settled(t)
-	if _, _, ok := unpackedAhead(path); ok {
-		t.Error("there after it was dropped")
+	for _, withSound := range []bool{false, true} {
+		unpackAhead(path, withSound)
+		dropAhead(path)
+		settled(t)
+		if _, _, ok := unpackedAhead(path); ok {
+			t.Error("there after it was dropped")
+		}
 	}
+	// the sound too is the same as one made at once: none, where there is
+	// no sound device
+	unpackAhead(path, true)
+	settled(t)
+	w2, made, ok := unpackedAhead(path)
+	had := want.snd.Stream.Buffer != nil
+	if !ok || (made.Stream.Buffer != nil) != had ||
+		made.FrameCount != want.snd.FrameCount {
+		t.Errorf("a sound of %d frames, want %d", made.FrameCount,
+			want.snd.FrameCount)
+	}
+	unload(w2, made)
 }
 
 // settled waits till the thread has no more to do.

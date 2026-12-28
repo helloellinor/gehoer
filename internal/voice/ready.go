@@ -13,7 +13,13 @@ import (
 
 // readyAFrame is how many lines Ready prepares in a frame. All forty at
 // once took 14 ms on a slow processor, just as the tones begin.
-const readyAFrame = 4
+const readyAFrame = 2
+
+// soundsAhead is how many of the lines have their sound made on the thread
+// too: the first, likeliest to be said. Made as one is said, it takes 3–6 ms
+// of the frame on a slow processor, and an answer may have four. More would
+// take room: a sound is four times its recording.
+const soundsAhead = 10
 
 // toReady is what Ready was asked for and has not come to yet.
 type toReady struct {
@@ -21,6 +27,17 @@ type toReady struct {
 	ranks []string
 	texts []string
 	paths []string // of those it has come to
+	// they are only looked up, with nothing unpacked (LookUp)
+	lookUp bool
+}
+
+// LookUp finds the recordings of texts, a few in each frame. It is for a
+// screen where nothing is said: found first as a question came, they held
+// up its first frame, for 3–6 ms and on a slow processor far longer.
+func (v *Voice) LookUp(l *localization.Language, ranks []string,
+	texts []string) {
+	v.want = map[string]bool{}
+	v.coming = &toReady{l: l, ranks: ranks, texts: texts, lookUp: true}
 }
 
 // Ready has the lines that may be said next unpacked, on a thread of their
@@ -53,11 +70,9 @@ func (v *Voice) readySome() {
 		return
 	}
 	// all are chosen: what was made ready before, and is not among them,
-	// goes; and so does what has been said meanwhile
+	// goes
 	v.coming = nil
-	sound.Keep(without(c.paths, func(p string) bool {
-		return v.sounds[p] != nil
-	}))
+	sound.KeepOnly(c.paths)
 }
 
 // readyLine chooses how one line will be said, and has it unpacked.
@@ -66,6 +81,10 @@ func (v *Voice) readyLine(c *toReady, text string) {
 		v.next = map[string]int{}
 	}
 	key, ways := c.l.Tr(text), SpokenOf(text, c.ranks)
+	if c.lookUp {
+		v.pathsOf(c.l, key, len(ways))
+		return
+	}
 	have := v.haveOf(c.l, key, len(ways), false)
 	i, ok := v.next[text]
 	if !ok || !slices.Contains(have, i) || ShownAs(ways[i]) == v.last {
@@ -79,7 +98,7 @@ func (v *Voice) readyLine(c *toReady, text string) {
 	v.want[p] = true
 	c.paths = append(c.paths, p)
 	if v.sounds[p] == nil {
-		sound.KeepAlso(p)
+		sound.KeepAlso(p, len(c.paths) <= soundsAhead)
 	}
 }
 
@@ -121,7 +140,7 @@ func (v *Voice) haveOf(l *localization.Language, key string, n int,
 const keepSaid = 12
 
 // letGo unloads the line asked for longest ago, when there are more than
-// keepSaid. One a frame is enough. Until 2026-12-28 every line said was
+// keepSaid, and it is not among those that may be said next. One a frame is enough. Until 2026-12-28 every line said was
 // kept till the game was closed.
 func (v *Voice) letGo() {
 	if len(v.sounds) <= keepSaid {
@@ -129,14 +148,11 @@ func (v *Voice) letGo() {
 	}
 	for i, p := range v.used {
 		s := v.sounds[p]
-		if v.holds(s) || !s.Unload() {
+		if v.want[p] || v.holds(s) || !s.Unload() {
 			continue
 		}
 		delete(v.sounds, p)
 		v.used = slices.Delete(v.used, i, i+1)
-		if v.want[p] {
-			sound.KeepAlso(p) // it may be said again: packed out anew
-		}
 		return
 	}
 }

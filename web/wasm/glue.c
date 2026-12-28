@@ -420,10 +420,11 @@ static void unpack(recording *o) {
 	// 16 bits a sample, half of what the unpacking gives
 	if (w.data) WaveFormat(&w, w.sampleRate, 16, w.channels);
 	o->wave = w;
-	// and, for the piano, the sound made of it, set to the device's
+	// and, if asked for, the sound made of it, set to the device's
 	// rate: on the drawing thread that took 24–30 ms of a frame for each
 	// recording, and the next tone came late. (A sound is several times
-	// its recording in size: the voice's are made when they are said.)
+	// its recording in size, so it is asked for only for the likeliest
+	// of the voice's lines.)
 	if (w.data && o->with_sound) o->sound = LoadSoundFromWave(w);
 	if (w.data && became(o, WORKING, READY)) return;
 	// no sound in it, or nobody wants it any more

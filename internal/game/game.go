@@ -168,6 +168,7 @@ func New(p Platform) *Game {
 	g.warmPictures()
 	g.intro.Loading(1)
 	g.scheduleReminder()
+	g.readyVoice()
 	return g
 }
 

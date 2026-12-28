@@ -14,20 +14,29 @@ func TestKeep(t *testing.T) {
 	}()
 	kept = map[string]bool{}
 	var did []string
-	unpackAhead = func(p string, _ bool) { did = append(did, "+"+p) }
+	unpackAhead = func(p string, withSound bool) {
+		if withSound {
+			p += " with sound"
+		}
+		did = append(did, "+"+p)
+	}
 	dropAhead = func(p string) { did = append(did, "-"+p) }
 
-	Keep([]string{"a", "b"})
-	Keep([]string{"b", "c", "c"})
-	KeepAlso("b")
+	KeepAlso("a", false)
+	KeepAlso("b", true)
+	KeepAlso("b", true)
+	KeepOnly([]string{"b", "c"})
+	KeepAlso("c", false)
 	delete(kept, "c") // taken
-	KeepAlso("c")
-	Keep(nil)
-	if n := len(did); n != 7 { // b and c go in any order
+	KeepAlso("c", false)
+	KeepAlso("b", false) // now without its sound
+	KeepOnly(nil)
+	if n := len(did); n != 9 { // b and c go in any order
 		t.Fatalf("did %q", did)
 	}
-	slices.Sort(did[5:])
-	want := []string{"+a", "+b", "-a", "+c", "+c", "-b", "-c"}
+	slices.Sort(did[7:])
+	want := []string{"+a", "+b with sound", "-a", "+c", "+c", "-b", "+b",
+		"-b", "-c"}
 	if !slices.Equal(did, want) {
 		t.Errorf("did %q, want %q", did, want)
 	}
