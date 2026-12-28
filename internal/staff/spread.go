@@ -42,7 +42,8 @@ func (v View) columns() int {
 
 // spread works out where the notes stand on a staff v.Length long.
 func (v View) spread() spread {
-	s := spread{lead: layout.StaffLead, gap: v.Traits.NoteGap}
+	s := spread{lead: layout.StaffLead + v.Inset,
+		gap: v.Traits.NoteGap}
 	if !oneLength() || v.Length <= 0 || len(v.Yours) == 0 ||
 		v.together() || v.Engraver == nil {
 		return s

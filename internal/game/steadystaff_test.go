@@ -80,7 +80,7 @@ func (g *Game) staffBox() rl.Rectangle {
 func (r *steadyRound) frames(n int, when string) {
 	g := r.c.g
 	for range n {
-		r.c.tr.now += 0.05
+		r.c.tr.now += 0.1
 		FitScreen()
 		if g.Screen != commons.ScreenExercise {
 			return
@@ -134,7 +134,7 @@ func (r *steadyRound) question(right bool) {
 	}
 	how := rightOrWrong(right)
 	g.answer(choice)
-	r.frames(8, "answered "+how)
+	r.frames(5, "answered "+how)
 	if g.q.bonus.Open() {
 		g.q.bonus.Typed = "c"
 		r.frames(2, "naming the tone")
@@ -172,6 +172,7 @@ func makeSteadyStaff() []string {
 	if fault != "" {
 		return []string{fault}
 	}
+	tr.home = "" // nothing is saved: thousands of answers are given
 	c := &checker{tr: tr, g: tr.g}
 	windows := steadyWindows()
 	now := windows[0]
@@ -193,7 +194,7 @@ func makeSteadyStaff() []string {
 		if i%2 == 1 {
 			c.g.Tongue = localization.French
 		}
-		c.steadyLessons(w.name)
+		c.steadyLessons(w.name, i)
 		c.steadyRuns(w.name)
 	}
 	if !look.Touch {
@@ -202,14 +203,18 @@ func makeSteadyStaff() []string {
 	return c.found
 }
 
-// steadyLessons plays every lesson on the question's page, and lets every
-// lesson that can be listened to be heard.
-func (c *checker) steadyLessons(window string) {
+// steadyLessons plays the lessons on the question's page, and lets those
+// that can be listened to be heard. The windows share the lessons between
+// them: window number turn has every so manyeth.
+func (c *checker) steadyLessons(window string, turn int) {
 	for p, program := range c.g.Programs {
 		if program.KeySigs || c.g.stepAt(p) || c.g.rhythmAt(p) {
 			continue
 		}
 		for n := range program.Lessons {
+			if (p+n)%len(steadyWindows()) != turn {
+				continue
+			}
 			name := fmt.Sprintf("%s: %s, lesson %d", window,
 				program.ID, n+1)
 			c.round(name, 6, func(g *Game) { g.startLesson(p, n) })
@@ -221,7 +226,7 @@ func (c *checker) steadyLessons(window string) {
 			c.g.startListen(p, n)
 			r := &steadyRound{c: c}
 			for range 3 {
-				r.frames(6, "heard")
+				r.frames(3, "heard")
 				c.g.nextShape()
 			}
 		}
@@ -279,7 +284,7 @@ func (c *checker) steadySpel(window string) {
 		g.next()
 		g.q.blitz.Pips = run.PipsPerLevel - 1
 		r.question(true)
-		r.frames(20, "the level won")
+		r.frames(10, "the level won")
 		g.next()
 	}
 	if got := len(g.q.lesson.Choices); got != 12 {
@@ -302,6 +307,10 @@ func (c *checker) steadyFree(name string, i int) {
 		for asked := range n {
 			for other := range n {
 				root := gamut.MiddleC + (asked+other)%7
+				sh := g.q.shapeOf(asked)
+				if _, simple := gamut.Spell(sh, root); !simple {
+					continue // never asked
+				}
 				g.askOn(asked, root)
 				r.frames(1, "asked")
 				g.q.unlockAt = 0

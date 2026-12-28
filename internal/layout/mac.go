@@ -40,12 +40,19 @@ func MacTitleY(f rl.Font, size, textScale float32) float32 {
 	return look.Margin - over*size*textScale/float32(f.BaseSize)
 }
 
+// escW is how wide the Mac's back button is, and FlashLeft the least a flash
+// over the staff begins from the left: clear of that button.
+const (
+	escW      = 90
+	FlashLeft = look.Margin + escW + look.Pad
+)
+
 // EscUnder is the Mac's small back button, a little under a title whose
 // capitals are capH high, its left edge at the margin.
 func EscUnder(capH float32) rl.Rectangle {
 	// the air over it, and a third over the octave of that: 40.3
 	const gap, h = 16, 16 * look.MajorTenth
-	return rl.NewRectangle(look.Margin, look.Margin+capH+gap, 90, h)
+	return rl.NewRectangle(look.Margin, look.Margin+capH+gap, escW, h)
 }
 
 // MacIn is all that the Mac's exercise screen is laid out from. Every field
@@ -102,9 +109,7 @@ func LayMac(in MacIn) Mac {
 	l := Mac{Cols: in.columns()}
 	l.middle(in)
 	if in.Circle {
-		// the right half; the staff has the left (Sak 226)
-		l.Circle = layCircle(rl.NewRectangle(in.W/2, l.Staff.Y,
-			in.W/2-look.Margin, l.Staff.Height))
+		l.Circle = circleBeside(in.Canvas, l.Staff)
 	}
 	l.rows(in)
 	l.controls(in)
@@ -143,15 +148,20 @@ const underTitle = 28
 // The staff has one place in a window, whatever is asked, as on the phone
 // upright (phone.go): right under the title, where there is room for the
 // most answers there can be. The piano stands right under it, and the
-// answers up from the control buttons: with one row, the room over them is
-// empty. The flashes are written in the staff's own room above its lines,
-// as on the phone lying down. When the answers take three rows, the piano
-// gives way.
+// answers under that: a second row comes under the first, and with one the
+// room for it is empty. The flashes are written in the staff's own room
+// above its lines, as on the phone lying down. When the answers take three
+// rows, the piano gives way.
 func (l *Mac) middle(in MacIn) {
 	const block = float32(notation.BlockBottom - notation.BlockTop)
-	top := in.Title + MacExerciseTitle*in.TextScale + underTitle
+	title := in.Title + MacExerciseTitle*in.TextScale
+	top := title + underTitle
 	bottom := float32(macControlsY - look.ButtonGap)
 	staffH := block
+	if in.Beside {
+		top = title + overCircle
+		staffH = signatureFoot(in.H) - top
+	}
 	if in.Circle {
 		// the circle is staff and answers in one: no rows under the
 		// piano, which stands on the control buttons' gap. The circle
@@ -165,15 +175,44 @@ func (l *Mac) middle(in MacIn) {
 		// what the piano may have
 		rest := bottom - top - block - 2*in.PianoRoom - answersH
 		l.PianoH = min(in.PianoH, max(60, rest))
-		l.AnswersTop = bottom - answersH
+		l.AnswersTop = top + block + in.PianoRoom + l.PianoH +
+			in.PianoRoom
 	}
 	if in.Beside {
-		// the staff on the left, the circle beside it (Sak 226)
-		l.Staff = rl.NewRectangle(look.Margin, top, in.StaffW, staffH)
+		// the staff on the left, the circle beside it (Sak 226), as
+		// wide as the staff's room is high
+		left, _ := besideCircle(in.W, in.StaffW, staffH)
+		l.Staff = rl.NewRectangle(left, top, in.StaffW, staffH)
 		return
 	}
 	l.Staff = rl.NewRectangle((in.W-in.StaffW)/2+in.StaffMoved.X,
 		top+in.StaffMoved.Y, in.StaffW, staffH)
+}
+
+// overCircle is the air between the title and a circle beside the staff.
+const overCircle = 36
+
+// mostBeside is the most air there is at each side of a staff and the circle
+// beside it, and between the two.
+const mostBeside = 6 * look.Pad
+
+// besideCircle is the one rule for a staff with a circle at its right, the
+// circle as wide as it is high: the same air from the window's edge to the
+// staff, from the staff to the circle, and from the circle to the other edge.
+// It grows with the window up to mostBeside; in a wider one the two keep
+// together in the middle. The staff begins at left.
+func besideCircle(w, staffW, circle float32) (left, air float32) {
+	air = min(mostBeside, (w-staffW-circle)/3)
+	return (w - staffW - air - circle) / 2, air
+}
+
+// circleBeside is the circle at the right of a staff placed by besideCircle,
+// whose room is as high as the circle.
+func circleBeside(c Canvas, staff rl.Rectangle) Circle {
+	d := staff.Height
+	_, air := besideCircle(c.W, staff.Width, d)
+	return layCircle(rl.NewRectangle(staff.X+staff.Width+air, staff.Y,
+		d, d))
 }
 
 // rows places the answers, a last row with fewer in the middle.

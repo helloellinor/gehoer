@@ -39,9 +39,7 @@ type question struct {
 	programBass bool // the program open is in the bass clef
 	reviewBass  bool // the card asked in gjentaking is
 
-	// reviewStaff is the longest staff a session of gjentaking may need
-	// (longestCard); 0 in every other run
-	reviewStaff float32
+	staff staffLength // the Mac's staff through this run (stafflength.go)
 
 	// the two modes with a run of their own, by the rules in internal/run
 	blitz      run.Blitz      // Spel, the endless game with lives
@@ -70,7 +68,7 @@ func (qn *question) begin(m mode) {
 	// the answer of a run before is not this one's: laid out with it, a
 	// lesson with fewer choices fell over
 	qn.answered, qn.chosen = false, -1
-	qn.reviewStaff = 0
+	qn.staff = staffLength{}
 	qn.blitz = run.Blitz{}
 	// a Vekeprøve left half way is not taken: it waits for the next
 	// gjentaking, and nothing else is answered as it
