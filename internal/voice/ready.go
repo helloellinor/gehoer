@@ -139,9 +139,9 @@ func (v *Voice) haveOf(l *localization.Language, key string, n int,
 // device plays it.
 const keepSaid = 12
 
-// letGo unloads the line asked for longest ago, when there are more than
-// keepSaid, and it is not among those that may be said next. One a frame is enough. Until 2026-12-28 every line said was
-// kept till the game was closed.
+// letGo unloads the line asked for longest ago that may not be said next,
+// when there are more than keepSaid. One a frame is enough. Until
+// 2026-12-28 every line said was kept till the game was closed.
 func (v *Voice) letGo() {
 	if len(v.sounds) <= keepSaid {
 		return
