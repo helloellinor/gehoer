@@ -62,6 +62,8 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL shapesMadeEarly:", e)
 			os.Exit(1)
 		}
+		// early too: a picture once painted is kept
+		homeAheadFault = homeAhead() // for TestHomePaintedAhead
 		if e := countedOffTheQuestion(); e != "" {
 			fmt.Println("FAIL countedOffTheQuestion:", e)
 			os.Exit(1)

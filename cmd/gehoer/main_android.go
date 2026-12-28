@@ -311,12 +311,45 @@ static int takeReview(void) {
 	return callBool(&m, "takeReview");
 }
 
+// what is wrong with the picture, "" when nothing is, and the format of
+// the window's buffers: in raylib's copy for Android
+// (cmd/patchraylib/native/display.h)
+extern const char *gehoer_display_fault(void);
+extern int gehoer_buffer_format(void);
+
+// noPicture has the activity tell the player why there is no game to see
+// (GehoerActivity.noPicture), and waits till the app is gone. Android's
+// events must be seen to meanwhile, or the phone says that the app hangs;
+// but nobody does anything with them, for raylib's part is over.
+static void noPicture(const char *text, const char *button) {
+	struct android_app *app = GetAndroidApp();
+	app->onAppCmd = NULL;
+	app->onInputEvent = NULL;
+	static jmethodID m;
+	jobject act;
+	JNIEnv *env = java(&act);
+	if (env == NULL || !method(env, act, &m, "noPicture",
+		"(Ljava/lang/String;Ljava/lang/String;)V")) return;
+	jstring t = (*env)->NewStringUTF(env, text);
+	jstring b = (*env)->NewStringUTF(env, button);
+	(*env)->CallVoidMethod(env, act, m, t, b);
+	if (failed(env)) return; // the app closes without a word
+	while (!app->destroyRequested) {
+		int events;
+		struct android_poll_source *source = NULL;
+		int got = ALooper_pollOnce(-1, NULL, &events,
+			(void **)&source);
+		if (got >= 0 && source) source->process(app, source);
+	}
+}
+
 // followWindow lets the drawing buffers take the window size again (raylib
 // fixes them to the size at start), so the picture follows a turned phone.
 static void followWindow() {
 	struct android_app *app = GetAndroidApp();
 	if (app == NULL || app->window == NULL) return;
-	ANativeWindow_setBuffersGeometry(app->window, 0, 0, 0);
+	ANativeWindow_setBuffersGeometry(app->window, 0, 0,
+		gehoer_buffer_format());
 }
 // Every finger that comes down is kept here until the game reads it.
 // raylib only looks at whether a finger is down once a frame, so a quick
@@ -510,6 +543,21 @@ func prepare() (width, height int32, p game.Platform) {
 	p.RestoreWish = restoreWish
 	keepResults(&p)
 	return 0, 0, p
+}
+
+// pictureLost tells whether the picture went away while the game was open.
+func pictureLost() bool { return *C.gehoer_display_fault() != 0 }
+
+// noPicture tells the player that there is nothing to draw on, and closes
+// the app when that is read. What went wrong is written under it, so that
+// a picture of the screen tells it to whoever is asked for help.
+func noPicture(p game.Platform, lost bool) {
+	text, button := game.NoPicture(p, lost)
+	text += "\n\n(" + C.GoString(C.gehoer_display_fault()) + ")"
+	t, b := C.CString(text), C.CString(button)
+	defer C.free(unsafe.Pointer(t))
+	defer C.free(unsafe.Pointer(b))
+	C.noPicture(t, b)
 }
 
 // languages are the phone's, in the person's own order.

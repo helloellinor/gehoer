@@ -77,21 +77,38 @@ if [ -z "$UNDO" ]; then
 	fi
 fi
 
+# lay gives the commands, on heim, that lay a version out for people. While
+# the files change, ?v=<build> may give another build's, so the build's mark
+# (spel/v) goes first and the new one comes last: between them browsers keep
+# nothing unasked (docs/SERVING.md). The new files are put in place together
+# when all have come: one stopped before that leaves the old game whole, and
+# files waiting in .~tmp~, which the next one takes away.
+lay() {
+	cat <<END
+	rm -rf gehoer/spel/v &&
+	find gehoer -name ".~tmp~" -prune -exec rm -rf "{}" + &&
+	rsync -a --delete --delete-delay --delay-updates --exclude=/prøv/ \\
+		--exclude="/[0-9]*/" --exclude=/spel/v/ $1/ gehoer/ &&
+	rsync -a --include=/v/ --include="/v/*" --exclude="*" \\
+		$1/spel/ gehoer/spel/
+END
+}
+
 # -n: what it would do, and nothing done. It only reads the version
 # numbers off the site
 if [ -n "$DRY" ]; then
-	R="rsync -a --delete --exclude=/prøv/"
 	echo "Domain: $GEHOER_DOMAIN"
 	echo "Out now: 1.0.$(curl -s "${SITE}versjon.txt" | head -1)"
 	if [ -n "$UNDO" ]; then
 		echo "Would put back www/gehoer-forre/ on heim:"
-		echo "  $R gehoer-forre/ gehoer/"
+		lay gehoer-forre
 	else
 		P=$(curl -s "${TEST}versjon.txt" | head -1)
 		echo "Would let out the test version on heim" \
 			"(Mac 1.0.$M, Android 1.0.$P):"
-		echo "  $R gehoer/ gehoer-forre/"
-		echo "  $R --exclude=\"/[0-9]*/\" gehoer/prøv/ gehoer/"
+		echo "	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~" \
+			"gehoer/ gehoer-forre/"
+		lay gehoer/prøv
 		echo "and $MARK"
 	fi
 	echo "${SITE}spel/"
@@ -101,7 +118,7 @@ fi
 if [ -n "$UNDO" ]; then
 	ssh heim 'set -e; cd www
 		test -f gehoer-forre/versjon.txt
-		rsync -a --delete --exclude=/prøv/ gehoer-forre/ gehoer/'
+'"$(lay gehoer-forre)"
 	echo "Put back: $(curl -s "${SITE}versjon.txt" | head -1)"
 	exit 0
 fi
@@ -112,9 +129,9 @@ ssh heim 'set -e; cd www
 	test -f gehoer/prøv/versjon.txt
 	[ "$(cat gehoer/prøv/utgaave.txt)" = '"$H"' ] || exit 9
 	[ "$(head -1 gehoer/prøv/versjon-mac.txt)" = '"$M"' ] || exit 9
-	rsync -a --delete --exclude=/prøv/ gehoer/ gehoer-forre/
-	rsync -a --delete --exclude=/prøv/ --exclude="/[0-9]*/" \
-		gehoer/prøv/ gehoer/' || {
+	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~ \
+		gehoer/ gehoer-forre/
+'"$(lay gehoer/prøv)" || {
 	RC=$?
 	[ $RC != 9 ] || stop 1 "The test version was changed just now, so" \
 		"nothing is released. To see it, run: \"$ME\" -n"

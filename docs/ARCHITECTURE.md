@@ -265,6 +265,13 @@ For Android raylib-go is a copy with a few places changed
 (`cmd/patchraylib/changes.go`), made by every script that builds for it
 (`scripts/raylib-android.sh`).
 
+One of the changes is how the game gets something to draw on
+(`native/display.h`). It asks for a surface with smoothed edges (four
+samples), and where the phone has none, for less, a step at a time. The log
+tells which step it was: `adb logcat | grep "GEHOER: picture"`. A phone with
+nothing to draw on gets a message, with EGL's error in it, and the game
+closes (`internal/game/nopicture.go`).
+
 In the browser TinyGo turns the game into LLVM's code, and Emscripten
 joins it with raylib (`scripts/build-wasm.sh`; `cmd/irfix` mends the
 calls between the two). `cmd/webpage` makes the page from

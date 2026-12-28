@@ -16,14 +16,30 @@ func (p *Home) drawBeta(x, base, size float32) {
 	if p.LogoFont.Texture.ID == 0 || p.ClefFont.Texture.ID == 0 {
 		return
 	}
+	r, text, sp := p.betaTag(x, base, size)
+	// the staff is rubbed out under the tag, whose edge is soft; then the
+	// tag itself: a bubble of metal with the word struck down into it
+	paper := look.Background
+	if look.Touch {
+		paper = look.ButtonFill // the phone's top panel
+	}
+	round := r.Height / 2
+	look.DrawShape(r, look.Corners{round, round, round, round}, paper)
+	p.DrawCutTag(kit.Stage, r, text, sp)
+}
+
+// betaTag is where the tag of drawBeta stands, how large its text is, and
+// the name's staff space, which the tag is measured in.
+func (p *Home) betaTag(x, base, size float32) (r rl.Rectangle,
+	text, sp float32) {
 	parts := p.GehorParts(x, base, size, p.LogoFont, p.ClefFont)
-	sp := p.GehorSpace(size)
+	sp = p.GehorSpace(size)
 	ts := look.TextScale()
-	text := float32(int(max(11, 1.1*sp/ts)))
+	text = float32(int(max(11, 1.1*sp/ts)))
 	w := p.WidthIn(p.ButtonFont, kit.Stage, text) + 1.2*sp
 	h := text*ts + 0.5*sp
 	// the letters' top is the staff's top line (base less four spaces)
-	r := rl.NewRectangle(parts.Ink.X+parts.Ink.Width+0.6*sp,
+	r = rl.NewRectangle(parts.Ink.X+parts.Ink.Width+0.6*sp,
 		base-4*sp-h/2, w, h)
 	if look.Touch && look.Portrait() {
 		// upright the stars stand there: as far left of them as the
@@ -32,12 +48,5 @@ func (p *Home) drawBeta(x, base, size float32) {
 		info, _ := p.column()
 		r.X = min(r.X, info.X-look.Pad-w)
 	}
-	// the staff is rubbed out under the tag, whose edge is soft; then the
-	// tag itself: a bubble of metal with the word struck down into it
-	paper := look.Background
-	if look.Touch {
-		paper = look.ButtonFill // the phone's top panel
-	}
-	look.DrawShape(r, look.Corners{h / 2, h / 2, h / 2, h / 2}, paper)
-	p.DrawCutTag(kit.Stage, r, text, sp)
+	return r, text, sp
 }

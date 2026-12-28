@@ -54,7 +54,7 @@ const (
 	// ready they run (RunStep)
 	introStep  = 0.16
 	introSweep = 0.55 // the staff turns into the name
-	introStay  = 0.56 // from the start of the sweep until the picture goes
+	introStay  = 0.56 // from the start of the sweep until the game is drawn
 	introFade  = 0.35 // the picture fades from over the game
 )
 
@@ -92,6 +92,11 @@ type Screen struct {
 	// how far the sweep slides the picture, in layout units, to the middle
 	shift   float32
 	sweepAt float64 // when the sweep began; 0 before
+	// when the picture began to fade: from the game's second frame, not
+	// its first, which makes the start screen's name and may take longer
+	// than all of the fade; 0 before
+	fadeAt  float64
+	covered bool // the game's first frame is drawn, under the picture
 }
 
 // New starts puffing the staff, the clef and the notes, and draws the
@@ -344,9 +349,15 @@ func (p *introPart) ready(w int) bool {
 func (l *Screen) MarkLoaded() { l.loaded = true }
 
 // Closed tells whether the picture still covers the game: it does until
-// the sweep is over. A game that has loaded asks it every frame.
-func (l *Screen) Closed(now float64) bool {
-	return l.sweepAt == 0 || now < l.sweepAt+introStay
+// the sweep is over, and the start screen's own pictures are ready; until
+// then the name stands, as the scale does while it waits for the name. A
+// game that has loaded asks it every frame. Once the game is shown the
+// picture never closes again.
+func (l *Screen) Closed(now float64, ready bool) bool {
+	if l.covered {
+		return false
+	}
+	return l.sweepAt == 0 || now < l.sweepAt+introStay || !ready
 }
 
 // Frame draws the picture alone, as a frame of its own.
@@ -362,16 +373,31 @@ func (l *Screen) Frame() {
 	rl.EndDrawing()
 }
 
+// cover is how much the picture covers the game at now, from 1 to 0, and
+// whether it is gone. It is asked once a frame, from the first that draws
+// the game: that one it covers whole, however long it takes, and the fade
+// begins with the next.
+func (l *Screen) cover(now float64) (a float32, gone bool) {
+	if !l.covered {
+		l.covered = true
+		return 1, false
+	}
+	if l.fadeAt == 0 {
+		l.fadeAt = now
+	}
+	t := (now - l.fadeAt) / introFade
+	return float32(1 - ease(min(1, t))), t >= 1
+}
+
 // DrawOver draws the picture over the game while it fades, and gives
 // whether it is gone. All its parts are shown by then (Closed), so there
 // is nothing left to advance.
 func (l *Screen) DrawOver(now float64) (gone bool) {
-	t := (now - l.sweepAt - introStay) / introFade
-	if t >= 1 {
+	a, gone := l.cover(now)
+	if gone {
 		l.unload()
 		return true
 	}
-	a := float32(1 - ease(t))
 	paper := look.Background
 	paper.A = uint8(255 * a)
 	rl.DrawRectangleRec(rl.NewRectangle(-look.ScreenWidth,
