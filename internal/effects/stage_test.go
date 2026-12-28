@@ -97,7 +97,6 @@ func TestTickAllocatesNothing(t *testing.T) {
 		s.Written()
 		for i := range s.Popups {
 			MoodInk(4, 1.1, i)
-			MoodBeat(4)
 		}
 	})
 	if n != 0 {

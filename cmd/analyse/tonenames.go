@@ -9,7 +9,8 @@ package main
 //	midi 70   b in Norwegian   bb in English
 //	midi 71   h in Norwegian   b  in English
 //
-// A French name, sib or si, is never one of theirs.
+// A French name, sib or si, is never one of theirs. So a French round
+// tells by itself, and says nothing of the others.
 //
 // The number is the key itself, so the name is made anew from that. It is
 // the usual one: fiss, also where the staff had g flat, for the line does
@@ -63,6 +64,13 @@ func (k noteKeys) has(name string, midi int) bool {
 	return ok && (midi == 0 || key == midi%12)
 }
 
+// lettered reports whether the names are letters, as in Norwegian and
+// English. A round that does not tell its language is in one of those.
+func (k noteKeys) lettered() bool {
+	_, ok := k["c"]
+	return ok
+}
+
 // norwegian is the usual Norwegian name of a tone called so in the
 // language. What is no whole name, as when the player was wrong at the
 // first letters, stays as it is.
@@ -102,18 +110,22 @@ func languageOf(r toneRound) noteKeys {
 func inNorwegian(rounds []toneRound) []toneRound {
 	language := norwegianKeys
 	for _, r := range rounds { // the first ones are as the first that tells
-		if l := languageOf(r); l != nil {
+		if l := languageOf(r); l.lettered() {
 			language = l
 			break
 		}
 	}
 	out := make([]toneRound, 0, len(rounds))
 	for _, r := range rounds {
-		if l := languageOf(r); l != nil {
-			language = l
+		told := languageOf(r)
+		if told.lettered() {
+			language = told
 		}
-		r.Tone, r.Typed = language.norwegian(r.Tone),
-			language.norwegian(r.Typed)
+		if told == nil {
+			told = language
+		}
+		r.Tone, r.Typed = told.norwegian(r.Tone),
+			told.norwegian(r.Typed)
 		if r.Midi > 0 {
 			r.Tone = localization.Nynorsk.PitchName(r.Midi % 12)
 		}

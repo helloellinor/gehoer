@@ -6,6 +6,8 @@ package main
 // visit when the worker claimed the page (Sak 396).
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"hash/crc32"
 	"net/http"
@@ -66,10 +68,11 @@ type site struct {
 	held  chan struct{} // while set, the last recording waits for it
 	cut   bool
 	asked []string
-	plain bool // the program is sent as any other file
+	plain bool   // the program is sent as any other file
+	stuck string // a file that is never answered
 }
 
-const heldFile = "stemme/last.mp3"
+const heldFile = "piano/last.mp3"
 
 func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimPrefix(r.URL.Path, "/spel/")
@@ -78,11 +81,15 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	body, ok := s.files[name]
-	held, cut := s.held, s.cut
+	held, cut, stuck := s.held, s.cut, s.stuck
 	s.asked = append(s.asked, name)
 	s.mu.Unlock()
 	if cut {
 		panic(http.ErrAbortHandler) // no answer at all: no net
+	}
+	if stuck != "" && name == stuck {
+		<-r.Context().Done()
+		return
 	}
 	if held != nil && name == heldFile {
 		select {
@@ -155,7 +162,26 @@ func read(t *testing.T, path string) string {
 	return string(b)
 }
 
-// worker fills in a worker's build and files, as package-web.sh does.
+// keeper fills in the build and the sums of its files, as package-web.sh
+// does.
+func keeper(source, build string, files map[string]string) string {
+	sums := map[string]string{}
+	for name, body := range files {
+		if name[0] == '/' || name == "index.html" {
+			continue
+		}
+		switch filepath.Ext(name) {
+		case ".js", ".wasm", ".data":
+			name += "?v=" + build
+		}
+		sums["./"+name] = fmt.Sprintf("%x", sha256.Sum256([]byte(body)))[:16]
+	}
+	list, _ := json.Marshal(sums)
+	return strings.NewReplacer("__V__", build,
+		"__FILES__", string(list)).Replace(source)
+}
+
+// worker fills in an old worker's build and files, as was done then.
 func worker(source, build string, files map[string]string) string {
 	var names []string
 	for name := range files {
@@ -218,8 +244,21 @@ func buildOf(t *testing.T, build string) map[string]string {
 		files[dir+"index.wasm"] = program(build)
 		files[dir+"index.js"] = strings.ReplaceAll(standIn, "BUILD", build)
 	}
-	files["sw.js"] = worker(read(t, "web/sw.js"), build, files)
+	for name := range voices {
+		files["stemme/"+name] = build + name
+	}
+	files["keep.js"] = keeper(read(t, "web/keep.js"), build, files)
+	files["sw.js"] = strings.ReplaceAll(read(t, "web/sw.js"),
+		"__VERSION__", build)
 	return files
+}
+
+// voices are recordings, and the languages they are said in.
+var voices = map[string][]string{
+	"bra.mp3":     {"nynorsk", "bokmål"},
+	"bm-bra.mp3":  {"bokmål"},
+	"en-good.mp3": {"english"},
+	"fr-bien.mp3": {"français"},
 }
 
 // oldBuild is a build with the page and the worker from before Sak 396.
@@ -349,6 +388,35 @@ func TestFirstVisit(t *testing.T) {
 	v.kept("one")
 }
 
+// The game comes up though the loading picture cannot be drawn: a font
+// that is not there, or one whose answer never comes.
+func TestGameWithoutItsPicture(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		spoil func(s *site)
+	}{
+		{"no font for the name", func(s *site) {
+			delete(s.files, "Ubuntu-M.ttf")
+		}},
+		{"no answer for the name's font", func(s *site) {
+			s.stuck = "Ubuntu-M.ttf"
+		}},
+		{"no font for the staff", func(s *site) {
+			delete(s.files, "Leland.otf")
+		}},
+		{"no answer for the staff's font", func(s *site) {
+			s.stuck = "Leland.otf"
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			v := newVisitor(t, buildOf(t, "one"))
+			v.s.set(func() { c.spoil(v.s) })
+			v.enter()
+			v.play("one")
+		})
+	}
+}
+
 // A server that does not call the program wasm: compiled when it is here.
 func TestProgramOfAnotherType(t *testing.T) {
 	v := newVisitor(t, buildOf(t, "one"))
@@ -357,14 +425,14 @@ func TestProgramOfAnotherType(t *testing.T) {
 	v.play("one")
 }
 
-func TestBackBeforeTheWorkerIsDone(t *testing.T) {
+// Back before the copy is whole: the game starts, and the copy goes on.
+func TestBackBeforeTheCopyIsWhole(t *testing.T) {
 	v := newVisitor(t, buildOf(t, "one"))
 	held := make(chan struct{})
 	v.s.set(func() { v.s.held = held })
 	v.enter()
 	v.play("one")
-	v.until("the worker at work", `navigator.serviceWorker
-		.getRegistration().then((r) => !!r?.installing)`)
+	v.copyHas("one", 5)
 	v.enter()
 	v.play("one")
 	v.answered()
@@ -421,6 +489,168 @@ func TestOffline(t *testing.T) {
 	v.kept("one")
 	v.until("the top page's worker", topWorker)
 	v.open(v.s.URL + "/spel/teacher.html")
+	v.s.set(func() { v.s.cut = true })
+	v.enter()
+	v.play("one")
+}
+
+// speak chooses a language, as the game does and tells the page.
+func (v visitor) speak(language string) {
+	v.t.Helper()
+	var none any
+	v.ask(v.t, fmt.Sprintf(`(() => {
+		localStorage.setItem("/gehoer-lagra/gehoer/framgang.json",
+			JSON.stringify({ lang: %q }));
+		dispatchEvent(new Event("gehoer-voice"));
+		return 0;
+	})()`, language), &none)
+}
+
+// inCopy tells whether a file is in a build's copy, with the right words.
+func (v visitor) inCopy(build, name string) bool {
+	v.t.Helper()
+	var body string
+	v.ask(v.t, fmt.Sprintf(`caches.open("gehoer-%s")
+		.then((s) => s.match(%q)).then((r) => r ? r.text() : "")`,
+		build, name), &body)
+	return body != "" && body == v.s.files[name]
+}
+
+// copyHas waits until so many files are in a build's copy.
+func (v visitor) copyHas(build string, atLeast int) {
+	v.t.Helper()
+	v.until("files in the copy", fmt.Sprintf(`caches.open("gehoer-%s")
+		.then((s) => s.keys()).then((k) => k.length >= %d)`,
+		build, atLeast))
+}
+
+// A copy cut off again and again goes on where it was, is not taken for
+// whole on the way, and then opens without net.
+func TestCopyCutOff(t *testing.T) {
+	v := newVisitor(t, buildOf(t, "one"))
+	v.s.set(func() { v.s.held = make(chan struct{}) })
+	for i := range 3 {
+		v.enter()
+		v.play("one")
+		v.copyHas("one", 4+3*i) // of the 11 before the one held
+	}
+	v.until("no worker of a copy that is not whole", `navigator.serviceWorker
+		.getRegistrations().then((all) => all.length === 0)`)
+	v.s.set(func() { close(v.s.held); v.s.held = nil })
+	v.enter()
+	v.play("one")
+	v.kept("one")
+	if n := v.s.timesAsked("teacher.html"); n != 1 {
+		t.Errorf("a file of the copy was fetched %d times", n)
+	}
+	v.s.set(func() { v.s.cut = true })
+	v.enter()
+	v.play("one")
+}
+
+// The old copy opens without net until the new one is whole.
+func TestOldCopyStaysTillTheNewIsWhole(t *testing.T) {
+	v := newVisitor(t, buildOf(t, "one"))
+	v.enter()
+	v.play("one")
+	v.kept("one")
+	files := buildOf(t, "two")
+	files[heldFile] = "two" // not in the old copy
+	held := make(chan struct{})
+	v.s.set(func() { v.s.files, v.s.held = files, held })
+	v.enter()
+	v.play("two")
+	v.copyHas("two", 5)
+	v.s.set(func() { v.s.cut = true })
+	v.enter()
+	v.play("one")
+	v.s.set(func() { v.s.cut = false })
+	close(held)
+	v.enter()
+	v.play("two")
+	v.kept("two")
+	v.s.set(func() { v.s.cut = true })
+	v.enter()
+	v.play("two")
+}
+
+// The new build's page may still be asking for its files, in another tab or
+// as it is left, when the net goes and the old copy is opened.
+func TestOldCopyWhileTheNewPageAsks(t *testing.T) {
+	v := newVisitor(t, buildOf(t, "one"))
+	v.enter()
+	v.play("one")
+	v.kept("one")
+	v.s.set(func() { v.s.cut = true })
+	v.enter()
+	v.until("the way in", `!!document.getElementById("play")`)
+	// from a page of its own, as the new build's
+	v.until("the other page's request", `new Promise((done) => {
+		const other = document.createElement("iframe");
+		other.src = "teacher.html";
+		other.onload = () => other.contentWindow
+			.fetch("manifest.json?v=two").catch(() => {})
+			.then(() => done(true));
+		document.body.append(other);
+	})`)
+	v.play("one")
+}
+
+// A file of another build is not kept, and the copy is not whole.
+func TestFileOfAnotherBuild(t *testing.T) {
+	files := buildOf(t, "one")
+	right := files["teacher.html"]
+	files["teacher.html"] = "of another build"
+	v := newVisitor(t, files)
+	v.enter()
+	v.play("one")
+	v.copyHas("one", 5)
+	time.Sleep(3 * time.Second)
+	if v.inCopy("one", "teacher.html") {
+		t.Error("the file of another build was kept")
+	}
+	var workers int
+	v.ask(t, `navigator.serviceWorker.getRegistrations()
+		.then((all) => all.length)`, &workers)
+	if workers != 0 {
+		t.Error("the worker took a copy that is not whole")
+	}
+	v.s.set(func() { files["teacher.html"] = right })
+	v.kept("one") // it asks again of itself
+}
+
+// Only the voice of the language in use is fetched, and another's when it
+// is chosen; the game opens without net in both.
+func TestVoiceOfTheLanguage(t *testing.T) {
+	v := newVisitor(t, buildOf(t, "one"))
+	v.enter()
+	chosen := map[string]bool{}
+	for i, language := range []string{"français", "bokmål", "english"} {
+		v.speak(language)
+		if i == 0 {
+			v.play("one")
+		}
+		chosen[language] = true
+		for name, spoken := range voices {
+			if slices.Contains(spoken, language) {
+				v.until(name, fmt.Sprintf(`caches.open("gehoer-one")
+					.then((s) => s.match(%q)).then((r) => !!r)`,
+					"stemme/"+name))
+			}
+		}
+		v.kept("one")
+		for name, spoken := range voices {
+			want := slices.ContainsFunc(spoken, func(l string) bool {
+				return chosen[l]
+			})
+			if v.s.askedFor("stemme/"+name) != want {
+				t.Errorf("%s: %s fetched is %v", language, name, !want)
+			}
+			if v.inCopy("one", "stemme/"+name) != want {
+				t.Errorf("%s: %s kept is %v", language, name, !want)
+			}
+		}
+	}
 	v.s.set(func() { v.s.cut = true })
 	v.enter()
 	v.play("one")

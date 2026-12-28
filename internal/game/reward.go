@@ -30,8 +30,6 @@ func (g *Game) onRight(choice int, now float64) (worded bool) {
 	button := rl.NewVector2(x, y)
 	green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 	g.stage.Burst(button, 12, green, now, g.Pop)
-	// a new level comes first of all he says, so that it comes at once
-	newLevel := g.q.mode == modeBlitz && g.blitzRight(now)
 	// one thing said before the name, with a comma (praise.LeadOrder)
 	lead := praise.PickLead(m)
 	switch lead {
@@ -43,9 +41,6 @@ func (g *Game) onRight(choice int, now float64) (worded bool) {
 	named := g.sayRight(lead, m, button)
 	buzz(hapticTick)
 	g.soundRight(named, now)
-	if newLevel {
-		g.sayLevelWords()
-	}
 	if !g.q.traits.TonesFirst {
 		j.advanceAt = now + advanceRight*g.q.pace()
 	}
@@ -114,7 +109,7 @@ func (g *Game) sayRight(lead praise.Lead, m praise.Moment,
 func (g *Game) soundRight(named bool, now float64) {
 	// the praise came at once (sayRight); then the name of what you heard,
 	// and with the name the interval's two tones sound together; in
-	// Spel with no name they sound at once, also when he says a new level
+	// Spel with no name they sound at once
 	at := now + 0.15
 	if named || g.q.mode != modeBlitz {
 		at = max(at, now+g.Voice.Ahead())

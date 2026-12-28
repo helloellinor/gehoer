@@ -344,7 +344,6 @@ func (l *Phone) upright(in PhoneIn) {
 	x := in.W/2 - in.StaffW*zoom/2
 	l.Praise = LayPraise(x, top+praiseAir, in.W-sideMargin-x, f.praise,
 		f.lines, in.TextScale)
-	l.Praise.Most = 1 + f.clear/(swellShare*f.praise)
 	l.Feed = l.Praise.Room
 }
 

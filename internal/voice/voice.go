@@ -231,6 +231,11 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	v.queue = append(v.queue, ln)
 }
 
+// Then does f in its turn, when all that waits now is said.
+func (v *Voice) Then(f func()) {
+	v.queue = append(v.queue, line{onStart: f})
+}
+
 // CancelTimed drops the lines tied to moments not yet come: a new
 // comparison sets its own. The parts of a long line being said now are
 // kept (FlashSaid): its words are on their way, and «litt til?» is
@@ -310,7 +315,7 @@ func (v *Voice) Update(now float64,
 func (v *Voice) readSilently(l line, now float64) line {
 	next := v.queue[0]
 	if l.style.Comma && next.silent && next.gap == 0 &&
-		l.show != "" && next.show != "" {
+		!l.style.OnTitle && l.show != "" && next.show != "" {
 		after := next.show
 		if !next.style.KeepCase {
 			r := []rune(after)

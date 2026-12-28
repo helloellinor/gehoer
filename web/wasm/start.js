@@ -29,6 +29,8 @@ function progress(name, got, total) {
   show?.(share);
 }
 
+const LONGEST = 6000; // ms the picture may take when the game is ready
+
 // each file unpacked (package-web.sh): Content-Length tells the packed size
 const SIZES = __SIZES__;
 
@@ -96,8 +98,10 @@ globalThis.Module = {
   // the game calls this after its first frame (glue.c)
   gameReady: async () => {
     funnel.markLoadDone();
-    // the rest of the scale, and the staff turns into the name
-    await (await lasting).logo();
+    // the rest of the scale, and the staff turns into the name; a font that
+    // fails, or never answers, does not hold the game up (Sak 400)
+    await Promise.race([lasting.then((l) => l.logo()).catch(() => {}),
+      new Promise((done) => setTimeout(done, LONGEST))]);
     globalThis.gehoerVisSpel(); // the button on a phone, else straight in
   },
 };
