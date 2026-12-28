@@ -1,12 +1,14 @@
 package rhythm
 
 import (
-	"fmt"
 	"math"
+	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -82,17 +84,40 @@ func (p *Page) Draw() {
 }
 
 // drawTempo draws the tempo between the two buttons: slower, the
-// beats a minute, faster; a button that can go no further is off.
+// beats a minute, faster; a button that can go no further is off. The
+// number is in the dot font, as every number the player can set.
 func (p *Page) drawTempo() {
 	slower, faster, label := p.rhythmTempo()
 	bpm := p.rhythmBpm(p.round)
 	p.drawTempoButton(slower, bpm > drill.RhythmBpmMin)
 	p.drawTempoButton(faster, bpm < drill.RhythmBpmMax)
-	const size = 24
-	text := fmt.Sprintf(p.Tr("Tempo %d"), int(math.Round(bpm)))
-	y := label.Y + (label.Height-size*look.TextScale())/2
-	p.CentredIn(p.ButtonFont, text, label.X+label.Width/2, y, size,
-		look.Ink)
+	word, wordX, numberX := p.placeTempo(label)
+	// the word's capitals on the middle of the row, and the number on
+	// their baseline
+	mid := label.Y + label.Height/2
+	f := p.ButtonFont
+	capital := p.CapHeight(f, tempoSize)
+	kit.DrawLetters(f, word, wordX, mid-capital/2-
+		p.CapOffsetIn(f, tempoSize), tempoSize, look.Ink)
+	up := (p.CapHeight(p.DigitFont, tempoDigits) - capital) / 2
+	p.Digits(strconv.Itoa(int(math.Round(bpm))), numberX,
+		p.DigitsTop(mid-up, tempoDigits), tempoDigits, look.Ink)
+}
+
+// The sizes of «Tempo» and of its number.
+const tempoSize, tempoDigits = 24, 30
+
+// placeTempo is «Tempo» with the space after it, and where it and its
+// number begin, the two centred in label. There is always room for three
+// digits, so nothing moves when the number goes from 96 to 100.
+func (p *Page) placeTempo(label rl.Rectangle) (word string, wordX,
+	numberX float32) {
+	word, _, _ = strings.Cut(p.Tr("Tempo %d"), "%d")
+	ts := look.TextScale()
+	w := kit.Measure(p.ButtonFont, word, tempoSize*ts)
+	number := kit.Measure(p.DigitFont, "100", tempoDigits*ts)
+	wordX = label.X + (label.Width-w-number)/2
+	return word, wordX, wordX + w
 }
 
 // drawTempoButton draws slower or faster: off at the end of the range.
