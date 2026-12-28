@@ -195,12 +195,72 @@ func makeSteadyStaff() []string {
 			c.g.Tongue = localization.French
 		}
 		c.steadyLessons(w.name, i)
+		c.steadyPages(w.name)
 		c.steadyRuns(w.name)
 	}
 	if !look.Touch {
 		c.steadyResized(&now)
 	}
 	return c.found
+}
+
+// phoneGrows reports whether a staff of this kind still changes its size on
+// a phone: where the shapes have unlike numbers of tones, yours beside the
+// right ones may take a longer staff, and upright that is a smaller one. The
+// user wants the phone as it is (2026-12-27).
+func phoneGrows(k drill.Kind) bool {
+	return look.Touch && (k == drill.KindChord || k == drill.KindScale)
+}
+
+// steadyPages goes through the pages with a staff of their own, the tone
+// ladder and the key signatures: neither the staff's room nor the circle may
+// move from question to question.
+func (c *checker) steadyPages(window string) {
+	g := c.g
+	for p, program := range g.Programs {
+		if !program.KeySigs && !g.stepAt(p) {
+			continue
+		}
+		for n := range program.Lessons {
+			c.tr.fresh()
+			g.startLesson(p, n)
+			first := g.pagePlaces(program.KeySigs)
+			for i := range 8 {
+				if program.KeySigs {
+					g.signaturePage.Answer(i, i%2 == 1)
+				} else {
+					g.ladderPage.Answer(i%2 == 0)
+				}
+				told := g.pagePlaces(program.KeySigs)
+				if program.KeySigs {
+					g.signaturePage.Ask()
+				} else {
+					g.ladderPage.Ask()
+				}
+				asked := g.pagePlaces(program.KeySigs)
+				steadyStaffSeen += 2
+				if told != first || asked != first {
+					c.name = window + ": " + program.ID
+					c.wrongf("question %d: %v and %v, "+
+						"not %v", i+1, told, asked,
+						first)
+					break
+				}
+			}
+		}
+	}
+}
+
+// pagePlaces is where the staff of a page of its own stands, and the topmost
+// disc of the circle on that of the key signatures.
+func (g *Game) pagePlaces(signs bool) [2]rl.Rectangle {
+	if signs {
+		l := g.signaturePage.Layout()
+		return [2]rl.Rectangle{g.staffIn(l.Staff), l.Circle.Spots[0][0]}
+	}
+	l := g.ladderPage.Layout()
+	return [2]rl.Rectangle{g.staffIn(rl.NewRectangle(0, l.Top,
+		look.ScreenWidth, l.Bottom-l.Top))}
 }
 
 // steadyLessons plays the lessons on the question's page, and lets those
@@ -217,6 +277,9 @@ func (c *checker) steadyLessons(window string, turn int) {
 			}
 			name := fmt.Sprintf("%s: %s, lesson %d", window,
 				program.ID, n+1)
+			if phoneGrows(program.Kind) {
+				continue
+			}
 			c.round(name, 6, func(g *Game) { g.startLesson(p, n) })
 			if !program.Listens() {
 				continue
@@ -243,7 +306,7 @@ func (c *checker) steadyRuns(window string) {
 	})
 	c.steadySpel(window)
 	for i, group := range c.g.Groups {
-		if group.Kind == drill.KindRhythm {
+		if group.Kind == drill.KindRhythm || phoneGrows(group.Kind) {
 			continue
 		}
 		c.steadyFree(window+": free practice, "+group.Title, i)
@@ -255,6 +318,9 @@ func (c *checker) steadyRuns(window string) {
 			for _, k := range []drill.Kind{drill.KindInterval,
 				drill.KindChord, drill.KindScale,
 				drill.KindDegree} {
+				if phoneGrows(k) {
+					continue
+				}
 				g.Cards.Introduce(drill.Card{Kind: k, Shape: s})
 			}
 		}
