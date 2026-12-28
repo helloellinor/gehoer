@@ -534,6 +534,41 @@ var catalog = []wholeText{
 		fr:  "Fermer le jeu",
 	},
 
+	{
+		key: "Telefonen er full, og Gehør får ikkje plass til filene sine. " +
+			"Frigjer %d MB og opne spelet på nytt. Det du har gjort, er " +
+			"lagra.",
+		nn: "Telefonen er full, og Gehør får ikkje plass til filene sine. " +
+			"Frigjer %d MB og opne spelet på nytt. Det du har gjort, er " +
+			"lagra.",
+		nb: "Telefonen er full, og Gehør får ikke plass til filene sine. " +
+			"Frigjør %d MB og åpne spillet på nytt. Det du har gjort, er " +
+			"lagret.",
+		en: "The phone is full, and there is no room for Gehør’s files. " +
+			"Free %d MB and open the game again. What you have done is " +
+			"saved.",
+		fr: "Le téléphone est plein, et le jeu n’a pas la place pour ses " +
+			"fichiers. Libère %d Mo et rouvre le jeu. Ce que tu as fait est " +
+			"enregistré.",
+	},
+
+	{
+		key: "Gehør får ikkje lese filene sine og må lukke seg. Start " +
+			"telefonen på nytt, og opne spelet igjen. Det du har gjort, er " +
+			"lagra.",
+		nn: "Gehør får ikkje lese filene sine og må lukke seg. Start " +
+			"telefonen på nytt, og opne spelet igjen. Det du har gjort, er " +
+			"lagra.",
+		nb: "Gehør får ikke lest filene sine og må lukke seg. Start " +
+			"telefonen på nytt, og åpne spillet igjen. Det du har gjort, er " +
+			"lagret.",
+		en: "Gehør can’t read its files and has to close. Restart the phone " +
+			"and open the game again. What you have done is saved.",
+		fr: "Le jeu n’arrive pas à lire ses fichiers et doit se fermer. " +
+			"Redémarre le téléphone et rouvre le jeu. Ce que tu as fait est " +
+			"enregistré.",
+	},
+
 	// ---- pages.go ----
 
 	{

@@ -2,8 +2,8 @@
 <!--
     What Android 12 and later leaves out of its backup, and of a move to a
     new phone: the game's own files (assets, and external of older versions),
-    which every start writes anew, and the notes of a crash. Android makes no
-    backup at all of an app with more than 25 MB, and those would fill it.
+    which the first start writes again, and the notes of a crash. Android makes
+    no backup at all of an app with more than 25 MB, and those would fill it.
 
     All else is the player's and goes with it: gehoer/, with the progress,
     the cards, the answers and their copies. A new file is backed up unless

@@ -35,6 +35,9 @@ func useBundleResources() {
 
 func main() {
 	w, h, p := prepare()
+	if noFiles(p) {
+		return
+	}
 	checking := len(os.Args) > 1 && os.Args[1] == "-check"
 	if checking {
 		checkStart(&p)

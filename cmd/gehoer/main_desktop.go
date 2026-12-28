@@ -30,6 +30,9 @@ func prepare() (width, height int32, p game.Platform) {
 	return int32(look.ScreenWidth), int32(look.ScreenHeight), p
 }
 
+// noFiles: a computer reads the files from the folder they came in.
+func noFiles(game.Platform) bool { return false }
+
 // noPicture: a computer that gives no window has a terminal to say it in.
 func noPicture(game.Platform, bool) {
 	fmt.Fprintln(os.Stderr, "gehoer: no window to draw in")
