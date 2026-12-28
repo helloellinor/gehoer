@@ -2930,14 +2930,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Hatten av,",
-		nn:  "Hatten av,",
-		nb:  "Hatten av,",
-		en:  "Hats off,",
-		fr:  "Chapeau,",
-	},
-
-	{
 		key: "Tre på rad,",
 		nn:  "Tre på rad,",
 		nb:  "Tre på rad,",
