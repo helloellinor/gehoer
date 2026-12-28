@@ -3,8 +3,6 @@
 package chips
 
 import (
-	"strconv"
-
 	"gehoer/internal/control"
 	"gehoer/internal/effects"
 	"gehoer/internal/layout"
@@ -17,8 +15,11 @@ import (
 
 // The chips in the phone's header, from the right: the stars, the score,
 // and one more that tells how far it has come: the lives in Spel, the
-// questions left of a session, the tally of free practice. Upright that one
-// stands at the left, beside the back button, clear of the camera hole.
+// questions left of a session, the tally of free practice. Where the title
+// has a row of its own, as upright, that one stands at the left, beside the
+// back button; the tally, which is wider, in the title's row. Where a camera
+// hole leaves no room for the score beside the stars, the score and the
+// lives, or the questions, change places.
 
 const (
 	chipDigits = 30 // the size of every number
@@ -35,8 +36,7 @@ var round = look.Corners{look.Small, look.Small, look.Small, look.Small}
 // DrawStars draws the number of stars on its chip b.
 func (v View) DrawStars(b control.Button, now float64) {
 	const r = 18
-	count := strconv.Itoa(v.Stars)
-	w := v.WidthIn(v.DigitFont, count, chipDigits) + 2*r + 12
+	w := v.digitRoom(v.starCells(), chipDigits) + 2*r + 12
 	b.Rect = v.StarRect(b)
 	// the chip swells when a won star lands in it
 	f := effects.Swell(now-v.Landed, 0.16)
@@ -51,33 +51,62 @@ func (v View) DrawStars(b control.Button, now float64) {
 	x := b.Rect.X + inL + (b.Rect.Width-inL-inR-w)/2
 	cy := b.Rect.Y + b.Rect.Height/2
 	material.DrawStarOf(x+r, cy, r, v.Stars)
-	v.Digits(count, x+2*r+12, cy-chipDigits*look.TextScale()/2,
-		chipDigits, look.Ink)
+	v.digitsIn(v.Stars, x+w, cy, chipDigits)
 }
 
-// ScoreRect is the score's chip, left of the stars, and the size of its
-// digits. It is as wide as what is in it: the note and the score. It stays
-// between the camera hole and the stars; a score too wide for that room is
-// set smaller.
-func (v View) ScoreRect(hd layout.Header) (rl.Rectangle, float32) {
+// ScoreRect is the score's chip, left of the stars: as wide whatever the
+// score is.
+func (v View) ScoreRect(hd layout.Header) rl.Rectangle {
+	inner := v.scoreRoom(scoreGlyph()/2, chipDigits)
+	if v.changed(hd) {
+		return v.leftChip(hd, inner)
+	}
+	return v.rightChip(hd, inner)
+}
+
+// changed reports whether the score has changed places with the chip beside
+// the back button: when it would reach in under the camera hole.
+func (v View) changed(hd layout.Header) bool {
+	stars, hole := v.StarRect(hd.Stars), v.Hole
+	if !hd.TwoRows || hole.Width <= 0 ||
+		hole.Y > stars.Y+stars.Height || hole.X > stars.X {
+		return false
+	}
+	w := v.scoreRoom(scoreGlyph()/2, chipDigits) + 2*chipAir
+	return stars.X-look.Pad-w < hole.X+hole.Width
+}
+
+// chipWidth is how wide a chip is round what is inner wide. Where the room
+// up to the camera hole is short, the air at its ends gives way.
+func chipWidth(inner, room float32) float32 {
+	return min(inner+2*chipAir, max(room, inner+2*chipAir/3))
+}
+
+// holeReach is how far a chip may reach into the gap kept round the camera
+// hole (Hole, a look.Pad on each side): half of it is left.
+const holeReach = look.Pad / 2
+
+// leftChip is a chip beside the back button, round what is inner wide.
+func (v View) leftChip(hd layout.Header, inner float32) rl.Rectangle {
+	stars, back := v.StarRect(hd.Stars), hd.Back.Rect
+	x := back.X + back.Width + look.Pad
+	w := inner + 2*chipAir
+	if v.changed(hd) {
+		w = chipWidth(inner, v.Hole.X+holeReach-x)
+	}
+	return rl.NewRectangle(x, stars.Y, w, stars.Height)
+}
+
+// rightChip is a chip beside the stars, round what is inner wide.
+func (v View) rightChip(hd layout.Header, inner float32) rl.Rectangle {
 	stars := v.StarRect(hd.Stars)
-	score := strconv.Itoa(max(v.Score, 0))
-	width := func(size float32) float32 {
-		return scoreGlyph() + 12 + v.WidthIn(v.DigitFont, score, size) +
-			2*chipAir
-	}
 	right := stars.X - look.Pad
-	room := right
-	if h := v.Hole; h.Width > 0 && h.Y < stars.Y+stars.Height &&
-		h.X+h.Width < right {
-		room = right - (h.X + h.Width) // keep out of the camera hole
+	w := inner + 2*chipAir
+	if v.changed(hd) {
+		w = chipWidth(inner,
+			right-v.Hole.X-v.Hole.Width+holeReach)
 	}
-	size := float32(chipDigits)
-	for size > 16 && width(size) > room {
-		size--
-	}
-	w := width(size)
-	return rl.NewRectangle(right-w, stars.Y, w, stars.Height), size
+	return rl.NewRectangle(right-w, stars.Y, w, stars.Height)
 }
 
 // scoreGlyph is the width of the score's note.
@@ -86,40 +115,49 @@ func scoreGlyph() float32 { return 26 * look.TextScale() }
 // DrawScore draws the score, and in its note the combo. The box stands
 // still; only the note beats, at ×1.
 func (v View) DrawScore(hd layout.Header, now float64) {
-	r, size := v.ScoreRect(hd)
-	v.warm(r, round)
-	v.drawBox(r, round, true)
-	v.drawScore(r, scoreGlyph()/2, strconv.Itoa(v.Shown), size, now)
+	p := v.PlaceScore(hd, now)
+	v.warm(p.Box, round)
+	v.drawBox(p.Box, round, true)
+	v.drawScore(p, scoreGlyph()/2, now)
 }
 
-// besideScore is the place of a chip w wide next to the score: left of it,
-// or upright beside the back button, the common gap between.
-func (v View) besideScore(hd layout.Header, w float32) rl.Rectangle {
-	score, _ := v.ScoreRect(hd)
-	r := rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
-	if look.Portrait() {
-		r.X = hd.Back.Rect.X + hd.Back.Rect.Width + look.Pad
+// PlaceScore is where the score stands on its chip.
+func (v View) PlaceScore(hd layout.Header, now float64) ScorePlace {
+	return v.placeScore(v.ScoreRect(hd), scoreGlyph()/2, chipDigits,
+		now)
+}
+
+// besideScore is the chip next to the score, round what is inner wide: left
+// of it, or with the title in a row of its own beside the back button.
+func (v View) besideScore(hd layout.Header, inner float32) rl.Rectangle {
+	switch {
+	case v.changed(hd):
+		return v.rightChip(hd, inner)
+	case hd.TwoRows:
+		return v.leftChip(hd, inner)
 	}
-	return r
+	score := v.ScoreRect(hd)
+	w := inner + 2*chipAir
+	return rl.NewRectangle(score.X-look.Pad-w, score.Y, w, score.Height)
 }
 
 // HeartsRect is the chip of the lives.
 func (v View) HeartsRect(hd layout.Header) rl.Rectangle {
-	return v.besideScore(hd, heartsWidth(heart)+2*chipAir)
+	return v.besideScore(hd, heartsWidth(heart))
 }
 
 // DrawHearts draws the lives on their chip.
 func (v View) DrawHearts(hd layout.Header, now float64) {
 	r := v.HeartsRect(hd)
 	material.DrawPuffy(r, round, look.KeyFill, false)
-	v.drawHearts(r.X+chipAir, r.Y+r.Height/2, heart, now)
+	air := (r.Width - heartsWidth(heart)) / 2
+	v.drawHearts(r.X+air, r.Y+r.Height/2, heart, now)
 }
 
 // ProgressRect is the chip of the questions left: as wide as two digits
 // need, so it stands still while they are counted down.
 func (v View) ProgressRect(hd layout.Header) rl.Rectangle {
-	return v.besideScore(hd, v.WidthIn(v.DigitFont, "20", chipDigits)+
-		2*chipAir+40)
+	return v.besideScore(hd, v.digitRoom(2, chipDigits)+40)
 }
 
 // DrawProgress draws the questions left of a session: a little stack of
@@ -134,25 +172,26 @@ func (v View) DrawProgress(hd layout.Header) {
 	ts := look.TextScale()
 	// the glyph: two cards, one behind the other
 	cw, ch := 14*ts, 19*ts
-	left := strconv.Itoa(v.Questions - v.Answered)
 	// glyph and number, centred
-	w := cw + 5*ts + 12 + v.WidthIn(v.DigitFont, left, chipDigits)
+	w := cw + 5*ts + 12 + v.digitRoom(2, chipDigits)
 	gx, gy := r.X+(r.Width-w)/2, r.Y+(r.Height-ch)/2
 	menus.DrawCardStack(gx, gy, cw, ch, ts)
-	v.Digits(left, gx+cw+5*ts+12, r.Y+(r.Height-chipDigits*ts)/2,
-		chipDigits, look.Ink)
+	v.digitsIn(v.Questions-v.Answered, gx+w, r.Y+r.Height/2, chipDigits)
 	look.DrawBand(r, round, chipBand,
 		float32(v.Answered)/float32(v.Questions), look.Blue)
 }
 
-// TallyRect is the chip of the tally, where a session's progress stands.
+// TallyRect is the chip of the tally: where a session's progress stands, or,
+// where the title has a row of its own, at the right end of that, beside the
+// pencil: it is too wide for the other.
 func (v View) TallyRect(hd layout.Header) rl.Rectangle {
-	r := v.ProgressRect(hd)
-	w := v.tallyWidth(10*look.TextScale(), chipDigits) + 2*chipAir
-	if !look.Portrait() {
-		r.X += r.Width - w // it grows to the left, away from the score
+	inner := v.tallyWidth(10*look.TextScale(), chipDigits)
+	if !hd.TwoRows {
+		return v.besideScore(hd, inner)
 	}
-	r.Width = w
+	r := hd.UnderStars(hd.Stars.Rect.Height)
+	w := inner + 2*chipAir
+	r.X, r.Width = r.X-look.Pad-w, w
 	return r
 }
 

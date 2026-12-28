@@ -1,7 +1,10 @@
 package chips
 
 import (
+	"strconv"
+
 	"gehoer/internal/effects"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 
@@ -97,57 +100,71 @@ func (v View) drawBox(box rl.Rectangle, round look.Corners, plain bool) {
 	}
 }
 
-// drawScore draws the note, of radius r, and the number shown, at size, in
-// box: set by their ink, their middle at the box's.
-func (v View) drawScore(box rl.Rectangle, r float32, shown string,
-	size float32, now float64) {
-	key := v.note(now)
+// The score stands still while it counts. Its room has cells for more digits
+// than it has (kit.WriteCells): the note keeps to the left end, the number to
+// the right, and a digit more comes in the room between. As wide as the number
+// itself, the box moved with each digit, and what is beside it.
+
+// scoreCells is how many digits the score always has room for.
+const scoreCells = 6
+
+// scoreGap is the least room between the note's ink and the number's.
+const scoreGap = 9
+
+// digitRoom is how wide a number is with so many cells, its digits at size.
+func (v View) digitRoom(cells int, size float32) float32 {
+	return float32(cells) * kit.CellWidth(v.DigitFont,
+		size*look.TextScale())
+}
+
+// digitsIn writes n in cells that end at right, its middle at cy.
+func (v View) digitsIn(n int, right, cy, size float32) {
+	high := size * look.TextScale()
+	kit.WriteCells(v.DigitFont, strconv.Itoa(n), right, cy-high/2, high,
+		look.Ink)
+}
+
+// scoreRoom is how wide the score is, its note of radius r and its digits at
+// size, with no air at its ends.
+func (v View) scoreRoom(r, size float32) float32 {
+	note := widestNote()
+	return (note.right-note.left)*r + scoreGap*look.TextScale() +
+		v.digitRoom(max(scoreCells, kit.Cells(v.Score)), size)
+}
+
+// ScorePlace is where the score stands: its box, the middle of its note, and
+// where the cells of its number end, their top, and the size of the digits.
+type ScorePlace struct {
+	Box        rl.Rectangle
+	Note       rl.Vector2
+	Right, Top float32
+	Size       float32
+}
+
+// placeScore sets the note, of radius r, and the number, at size, in the
+// middle of box.
+func (v View) placeScore(box rl.Rectangle, r, size float32,
+	now float64) ScorePlace {
+	air := (box.Width - v.scoreRoom(r, size)) / 2
 	cy := box.Y + box.Height/2
-	noteX, x := v.layScore(box, r, shown, size, key.Flags)
-	material.DrawSugar(noteX, noteMid(cy, r, key.Flags), r, key, rl.White)
+	return ScorePlace{Box: box, Size: size,
+		Note: rl.NewVector2(box.X+air-widestNote().left*r,
+			noteMid(cy, r, v.note(now).Flags)),
+		Right: box.X + box.Width - air, Top: v.DigitsTop(cy, size)}
+}
+
+// drawScore draws the note, of radius r, and the number in their places.
+func (v View) drawScore(p ScorePlace, r float32, now float64) {
+	material.DrawSugar(p.Note.X, p.Note.Y, r, v.note(now), rl.White)
 
 	// The number never grows nor changes colour (taken out 2026-12-11),
 	// and no bar under it tells the way to the record.
-	y := v.DigitsTop(cy, size)
-	if struck(v.Combo) && v.DigitFont.Texture.ID != 0 {
-		v.TextIn(effects.StruckFont(v.DigitFont, face(v.Combo)), shown,
-			x, y, size, rl.White)
-		return
+	font, ink := v.DigitFont, scoreInk(v.Combo)
+	if struck(v.Combo) && font.Texture.ID != 0 {
+		font, ink = effects.StruckFont(font, face(v.Combo)), rl.White
 	}
-	v.Digits(shown, x, y, size, scoreInk(v.Combo))
-}
-
-// scoreGap is the room between the note's ink and the number's.
-const scoreGap = 9
-
-// layScore sets the note, of radius r, and the number s, at size, in box,
-// measured by their ink and not by their boxes: as far from the box's left
-// edge to the note as from the number to its right edge. It gives the
-// note's centre and where the number is drawn from.
-func (v View) layScore(box rl.Rectangle, r float32, s string, size float32,
-	flags int) (noteX, digitsX float32) {
-	note := noteInk(flags)
-	left, right := v.digitInk(s, size)
-	noteW := (note.right - note.left) * r
-	gap := scoreGap * look.TextScale()
-	x := box.X + (box.Width-noteW-gap-(right-left))/2
-	return x - note.left*r, x + noteW + gap - left
-}
-
-// digitInk is where the ink of the number s at size begins and ends, from
-// where it is drawn: its first glyph's left edge and its last glyph's right
-// edge, without the empty room the font keeps round them.
-func (v View) digitInk(s string, size float32) (left, right float32) {
-	f := v.DigitFont
-	if s == "" || f.BaseSize == 0 {
-		return 0, v.WidthIn(f, s, size)
-	}
-	k := size * look.TextScale() / float32(f.BaseSize)
-	first := rl.GetGlyphInfo(f, rune(s[0])) // digits: a byte each
-	last := rl.GetGlyphInfo(f, rune(s[len(s)-1]))
-	end := float32(last.OffsetX + last.Image.Width)
-	slack := (float32(last.AdvanceX) - end) * k
-	return float32(first.OffsetX) * k, v.WidthIn(f, s, size) - slack
+	kit.WriteCells(font, strconv.Itoa(v.Shown), p.Right, p.Top,
+		p.Size*look.TextScale(), ink)
 }
 
 // inkEdges is where the ink of a shape ends on each side of its centre, in
@@ -180,6 +197,17 @@ func noteInk(flags int) inkEdges {
 	ink := inkEdges{part(left), part(right), part(top), part(bottom)}
 	noteInks[flags] = ink
 	return ink
+}
+
+// widestNote is where the ink of the widest note ends on each side, so the
+// note stands on one spot whatever its flags.
+func widestNote() inkEdges {
+	w := noteInk(0)
+	for n := 1; n <= 4; n++ {
+		ink := noteInk(n)
+		w.left, w.right = min(w.left, ink.left), max(w.right, ink.right)
+	}
+	return w
 }
 
 // noteMid is the centre to draw a note of radius r at, so that its ink

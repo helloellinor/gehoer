@@ -362,6 +362,16 @@ func (p *Page) rhythmParts() (strip rl.Rectangle,
 	return
 }
 
+// WordsRoom is the room for words that flash: at the top of the pad to
+// strike, over its name.
+func (p *Page) WordsRoom() rl.Rectangle {
+	const name = 24 // the largest a button's name is written
+	_, tap, _, _ := p.rhythmParts()
+	r := tap.Rect
+	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Small, r.Width-2*look.Pad,
+		(r.Height-name*look.TextScale())/2-2*look.Small)
+}
+
 // tempoWidth is how wide the tempo is in the foot: two square buttons
 // and the number between them.
 func tempoWidth(ctrl, gap float32) float32 { return 2*ctrl + 2*gap + 150 }

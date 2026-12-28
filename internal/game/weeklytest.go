@@ -101,8 +101,7 @@ func (g *Game) endWeeklyTest() {
 	g.right = t.Score()
 	t.Last, t.HadLast = g.Progress.LastWeeklyTest()
 	g.Progress.RecordWeeklyTest(t.Answers())
-	g.gainQuiet(praise.BasePoints*g.right, look.ScreenWidth/2, 300,
-		look.Seconds())
+	g.gainQuiet(praise.BasePoints*g.right, look.Seconds())
 	t.Running, t.Done = false, true
 	g.scheduleReminder()
 	g.endRun(commons.ScreenReviewDone)

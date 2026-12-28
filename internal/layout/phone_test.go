@@ -37,8 +37,12 @@ func TestStaffEndsClearOfThePanel(t *testing.T) {
 func TestManyAnswersHaveRoom(t *testing.T) {
 	for w := float32(1067); w <= 1800; w += 10 {
 		for n := 9; n <= 12; n++ {
-			b := LayPhone(lyingAt(w, n)).Choices[0]
-			if b.Width < narrowestAnswer || b.Height < 56 {
+			l := LayPhone(lyingAt(w, n))
+			b, least := l.Choices[0], float32(leastTap)
+			if l.Head.TwoRows {
+				least = tabletRow
+			}
+			if b.Width < narrowestAnswer || b.Height < least {
 				t.Errorf("%v wide, %d: %.0f × %.0f",
 					w, n, b.Width, b.Height)
 			}

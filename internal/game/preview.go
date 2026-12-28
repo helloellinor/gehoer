@@ -155,6 +155,9 @@ func PreviewReview(g *Game) {
 	g.q.unlockAt = 0
 	g.answer(g.q.Choice)
 	g.next()
+	if g.Screen != commons.ScreenExercise {
+		return // a rhythm card, which is struck on a page of its own
+	}
 	g.q.unlockAt = 0
 	g.answer((g.q.Choice + 1) % len(g.q.lesson.Choices))
 }
@@ -211,5 +214,7 @@ func PreviewWeeklyTestBoard(g *Game) {
 // PreviewWeeklyTestAnswers shows that test's answers, «Sjå svara».
 func PreviewWeeklyTestAnswers(g *Game) {
 	PreviewWeeklyTestBoard(g)
+	g.Voice.Hush()
+	g.stage.Clear()
 	g.Screen = commons.ScreenWeeklyTestAnswers
 }

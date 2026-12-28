@@ -69,6 +69,7 @@ func (g *Game) updateBoard() {
 	case scoreboard.NextLesson:
 		g.startLesson(g.program, g.lessonNo+1)
 	case scoreboard.SeeAnswers:
+		g.Voice.Hush() // its words would flash over the answers
 		g.Screen = commons.ScreenWeeklyTestAnswers
 		if i := g.board.Lit; i >= 0 {
 			g.playWeeklyTestAnswer(i)

@@ -12,7 +12,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// Popup is a text shown for a moment: points that rise, or a flash, words
+// Popup is a text shown for a moment: points just won, or a flash, words
 // written letter by letter as the voice says them.
 type Popup struct {
 	Text   string
@@ -82,12 +82,15 @@ func lettersOf(f rl.Font, text string) ([]letter, []extent) {
 	return out, lines
 }
 
-// Rise lets points rise from a point, in the mood of their luck.
-func (s *Stage) Rise(text string, from rl.Vector2, at float64, level int,
-	k *kit.Kit) {
-	p := Popup{Text: text, X: from.X, Y: from.Y, At: at,
-		Size: moodSize(level), Colour: MoodInk(level, 0, 0),
-		Level: level}
+// Points shows points just won, with their middle at mid, in the mood of
+// their luck. They take the place of the ones before them, and stand still:
+// there is no way to rise that is clear of the names and the piano.
+func (s *Stage) Points(text string, mid rl.Vector2, size float32, at float64,
+	level int, k *kit.Kit) {
+	s.Popups = slices.DeleteFunc(s.Popups,
+		func(p Popup) bool { return !p.Big })
+	p := Popup{Text: text, X: mid.X, Y: mid.Y, At: at, Size: size,
+		Colour: MoodInk(level, 0, 0), Level: level}
 	p.letters, p.lines = lettersOf(k.DigitFont, text)
 	s.Popups = append(s.Popups, p)
 }
@@ -177,10 +180,7 @@ func (p *Popup) over(now float64) bool {
 func (p *Popup) draw(k *kit.Kit, now float64) {
 	t := now - p.At
 	f := float32(t / p.life())
-	size, rise := p.Size, 90*f
-	if p.Big {
-		rise = 0 // it stands still while it is written
-	}
+	size := p.Size
 	// it fades out gently, eased at both ends, not in a straight line
 	alpha := 1.0
 	if f > 0.6 {
@@ -191,7 +191,7 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 	}
 	c := p.Colour
 	c.A = uint8(float64(c.A) * alpha)
-	y := p.Y - rise - size*look.TextScale()/2
+	y := p.Y - size*look.TextScale()/2
 	if p.Slot {
 		y = p.Y - k.CapOffsetIn(k.TitleFont, size)
 	}
@@ -208,7 +208,7 @@ func (p *Popup) draw(k *kit.Kit, now float64) {
 		p.setLines(font, written, y, c)
 		p.drawWord(k, font, size)
 	case p.Level >= 1:
-		// points in the mood of their luck, rising
+		// points in the mood of their luck
 		p.drawLively(k, k.DigitFont, p.letters, y, t, c)
 	default:
 		k.CentredIn(k.DigitFont, p.Text, p.X, y, size, c)
@@ -272,8 +272,9 @@ func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
 }
 
 // setLively makes word of the letters written so far, a piece for each. From
-// level 3 they dance, bobbing in a wave; at 4 each runs through the colours
-// of the game too. They never grow: that was tiresome (2026-12-27).
+// level 3 a flash's dance, bobbing in a wave; at 4 each runs through the
+// colours of the game too. They never grow: that was tiresome (2026-12-27).
+// Points stand right by the score, and stand still.
 func (p *Popup) setLively(font rl.Font, written []letter, y float32,
 	t float64, c rl.Color) {
 	scale := p.Size * look.TextScale() / float32(max(1, font.BaseSize))
@@ -281,7 +282,7 @@ func (p *Popup) setLively(font rl.Font, written []letter, y float32,
 	for i, l := range written {
 		x, y := p.lineX(font, l.line), y+float32(l.line)*p.Pitch
 		dy := float32(0)
-		if p.Level >= 3 {
+		if p.Big && p.Level >= 3 {
 			dy = 5 * float32(math.Sin(t*9-float64(i)*0.7))
 		}
 		ink, line := c, y

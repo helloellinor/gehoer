@@ -53,6 +53,9 @@ type PhoneIn struct {
 	Choices int  // how many answers there are
 	Free    bool // free practice: there is a button for the direction
 	Circle  bool // the answers stand on the circle of fifths
+	// Widest is how wide the widest answer's name is at size 24, twice
+	// the smallest a button is written in.
+	Widest float32
 	// StaffW is how long the staff is, in the staff's own units.
 	StaffW float32
 	// PianoRoom is how much lower the piano stands lying down, to keep
@@ -187,12 +190,28 @@ func (l *Phone) lying(in PhoneIn) {
 		return (l.Panel.Width - gaps) / float32(cols)
 	}
 	l.AnswerCols = 4
+	least := float32(leastTap)
+	if l.Head.TwoRows && in.Choices > 8 {
+		// a tablet: the title's row has taken of the height
+		l.pad, l.gap = look.Small, look.Small
+		least = tabletRow
+	}
+	tall := func(cols int) float32 {
+		rows := float32((in.Choices + cols - 1) / cols)
+		return (l.Panel.Height - 2*l.pad - (rows-1)*l.gap) / rows
+	}
 	if n := in.Choices; n > 8 {
 		if wide((n+1)/2) >= narrowestAnswer {
 			l.AnswerCols = (n + 1) / 2
-		} else if wide(4) < roomyAnswer {
+		} else if wide(4) < roomyAnswer && tall(3) >= least {
 			l.AnswerCols = 3
 		}
+	}
+	// where the widest name still would not go in, fewer to a row, as
+	// long as the rows stay tall enough
+	for l.AnswerCols > 1 && wide(l.AnswerCols) < in.Widest/2+20 &&
+		tall(l.AnswerCols-1) >= least {
+		l.AnswerCols--
 	}
 	// a little lower and so a little smaller: room between the piano's
 	// rail and the band over the hidden notes, which turns gold. The
@@ -323,6 +342,10 @@ func (l *Phone) upright(in PhoneIn) {
 		panelH = tall(rows, uprightRow)
 	}
 	panelH = min(panelH, left-zoom*inkH)
+	if in.Circle && panelH < leastCircle {
+		l.circleBeside(in)
+		return
+	}
 	spare := left - zoom*inkH - panelH
 	if !in.Circle {
 		used := (max(1, in.Choices) + l.AnswerCols - 1) / l.AnswerCols
@@ -345,6 +368,30 @@ func (l *Phone) upright(in PhoneIn) {
 	l.Praise = LayPraise(x, top+praiseAir, in.W-sideMargin-x, f.praise,
 		f.lines, in.TextScale)
 	l.Feed = l.Praise.Room
+}
+
+// leastCircle is the narrowest circle with names that can be read; under a
+// staff with less room for it, the circle goes beside the staff.
+const leastCircle, widestBeside = 320, 400
+
+// circleBeside places the circle's lesson on a low upright screen, a
+// tablet's or a browser's: the praise on a line of its own, and under it the
+// staff on the left and the circle on the right, as lying down.
+func (l *Phone) circleBeside(in PhoneIn) {
+	f := fittings[len(fittings)-1]
+	l.dock(in, f.controls)
+	top := l.Head.Bottom() + f.clear
+	l.Praise = LayPraise(sideMargin, top+praiseAir, in.W-2*sideMargin,
+		f.praise, 1, in.TextScale)
+	l.Feed = l.Praise.Room
+	top += l.Praise.Room.Height + f.clear
+	high := l.Dock.Y - f.air - top
+	side := min(high, widestBeside)
+	l.pad, l.gap = f.pad, f.gap
+	l.Panel = rl.NewRectangle(in.W-sideMargin-side, top+(high-side)/2,
+		side, side)
+	l.Staff = LayStaff(rl.NewRectangle(sideMargin, top,
+		l.Panel.X-look.Pad-sideMargin, high), in.StaffW)
 }
 
 // uprightZoom is how large a staff of the given length is drawn upright
@@ -480,6 +527,9 @@ func LayStaff(area rl.Rectangle, length float32) rl.Rectangle {
 // narrowestAnswer in the smallest size a button is written in, 12, and
 // roomyAnswer in size 15.
 const narrowestAnswer, roomyAnswer = 112, 139
+
+// leastTap is the least height of an answer lying down.
+const leastTap = 56
 
 // staffClear is the least room between the staff's last line and the
 // answers' panel.

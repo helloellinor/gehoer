@@ -113,8 +113,7 @@ func (g *Kit) LoadFonts(bigScore float32) {
 
 // TextIn draws s in the given font, scaled like all text.
 func (g *Kit) TextIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
-	rl.DrawTextEx(f, g.Tr(s), rl.NewVector2(x, y),
-		size*look.TextScale(), 0, color)
+	Write(f, g.Tr(s), x, y, size*look.TextScale(), color)
 }
 
 // DrawLetters draws s as it is, never put into another language: for
@@ -122,7 +121,7 @@ func (g *Kit) TextIn(f rl.Font, s string, x, y, size float32, color rl.Color) {
 // can be a word of its own in the word list: the lone h of «this» was
 // the tone H, and came out as B, «tBis» (Sak 213).
 func DrawLetters(f rl.Font, s string, x, y, size float32, c rl.Color) {
-	rl.DrawTextEx(f, s, rl.NewVector2(x, y), size*look.TextScale(), 0, c)
+	Write(f, s, x, y, size*look.TextScale(), c)
 }
 
 func (g *Kit) WidthIn(f rl.Font, s string, size float32) float32 {
