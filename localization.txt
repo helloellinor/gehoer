@@ -1165,6 +1165,24 @@ nb Stjerne!
 en Star!
 fr Étoile !
 
+= komma Endeleg!
+nn komma Endeleg!
+nb komma Endelig!
+en komma At last!
+fr komma Enfin !
+
+= komma Gull!
+nn komma Gull!
+nb komma Gull!
+en komma Gold!
+fr komma Or !
+
+= "rim "
+nn "rim "
+nb "rim "
+en "rim "
+fr "rim "
+
 = komma Flott!
 nn komma Flott!
 nb komma Flott!
@@ -1194,24 +1212,6 @@ nn komma Rekordjakt
 nb komma Rekordjakt
 en komma Record hunt
 fr komma Record en vue
-
-= "rim "
-nn "rim "
-nb "rim "
-en "rim "
-fr "rim "
-
-= komma Endeleg!
-nn komma Endeleg!
-nb komma Endelig!
-en komma At last!
-fr komma Enfin !
-
-= komma Gull!
-nn komma Gull!
-nb komma Gull!
-en komma Gold!
-fr komma Or !
 
 = komma Du er elektrisk!
 nn komma Du er elektrisk!

@@ -1514,6 +1514,30 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "komma Endeleg!",
+		nn:  "komma Endeleg!",
+		nb:  "komma Endelig!",
+		en:  "komma At last!",
+		fr:  "komma Enfin\u202f!",
+	},
+
+	{
+		key: "komma Gull!",
+		nn:  "komma Gull!",
+		nb:  "komma Gull!",
+		en:  "komma Gold!",
+		fr:  "komma Or\u202f!",
+	},
+
+	{
+		key: "rim ",
+		nn:  "rim ",
+		nb:  "rim ",
+		en:  "rim ",
+		fr:  "rim ",
+	},
+
+	{
 		key: "komma Flott!",
 		nn:  "komma Flott!",
 		nb:  "komma Flott!",
@@ -1551,30 +1575,6 @@ var catalog = []wholeText{
 		nb:  "komma Rekordjakt",
 		en:  "komma Record hunt",
 		fr:  "komma Record en vue",
-	},
-
-	{
-		key: "rim ",
-		nn:  "rim ",
-		nb:  "rim ",
-		en:  "rim ",
-		fr:  "rim ",
-	},
-
-	{
-		key: "komma Endeleg!",
-		nn:  "komma Endeleg!",
-		nb:  "komma Endelig!",
-		en:  "komma At last!",
-		fr:  "komma Enfin\u202f!",
-	},
-
-	{
-		key: "komma Gull!",
-		nn:  "komma Gull!",
-		nb:  "komma Gull!",
-		en:  "komma Gold!",
-		fr:  "komma Or\u202f!",
 	},
 
 	{
