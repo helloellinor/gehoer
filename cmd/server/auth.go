@@ -28,16 +28,18 @@ func randomID(n int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-func (s *server) challenge(w http.ResponseWriter) {
+// challengesPerMin is how many challenges one address may have. Each is
+// kept until it lapses, and a class signs in from one address.
+const challengesPerMin = 120
+
+func (s *server) challenge(w http.ResponseWriter, r *http.Request) {
+	if !s.within("challenge "+address(r), challengesPerMin) {
+		http.Error(w, "too many", http.StatusTooManyRequests)
+		return
+	}
 	c := randomID(32)
 	s.mu.Lock()
-	now := time.Now()
-	for k, t := range s.challenges {
-		if now.After(t) {
-			delete(s.challenges, k)
-		}
-	}
-	s.challenges[c] = now.Add(5 * time.Minute)
+	s.challenges[c] = time.Now().Add(5 * time.Minute)
 	s.mu.Unlock()
 	writeJSON(w, map[string]string{"utfordring": c})
 }

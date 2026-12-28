@@ -133,6 +133,7 @@ type server struct {
 	hits   map[string][]time.Time // writes by address, the last minute
 	// challenges handed out, by when they lapse
 	challenges map[string]time.Time
+	nextSweep  time.Time // when to forget what is past (helpers.go)
 	// analyse is where Gehørsanalyse answers, for a class's teacher
 	// (classes.go); "": not asked
 	analyse string
@@ -176,7 +177,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "" && r.Method == http.MethodGet:
 		_, _ = io.WriteString(w, "ok\n") // a health check gone away
 	case path == "utfordring" && r.Method == http.MethodPost:
-		s.challenge(w)
+		s.challenge(w, r)
 	case path == "registrer" && r.Method == http.MethodPost:
 		s.register(w, r)
 	case path == "logg-inn" && r.Method == http.MethodPost:

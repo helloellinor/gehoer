@@ -272,6 +272,104 @@ func TestTimeLimits(t *testing.T) {
 	}
 }
 
+// Whoever has IPv6 can take a new address for each request, and is one all
+// the same. Someone on another network is another.
+func TestAddress(t *testing.T) {
+	for in, want := range map[string]string{
+		"192.0.2.7":                 "192.0.2.7",
+		"192.0.2.7, 127.0.0.1":      "192.0.2.7",
+		"::ffff:192.0.2.7":          "192.0.2.7",
+		"2001:db8:1:2:3:4:5:6":      "2001:db8:1:2::/64",
+		"2001:db8:1:2:ffff:4:5:6":   "2001:db8:1:2::/64",
+		"2001:db8:1:3:3:4:5:6":      "2001:db8:1:3::/64",
+		"fe80::1%en0":               "fe80::/64",
+		"something else altogether": "something else altogether",
+	} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.Header.Set("X-Forwarded-For", in)
+		if got := address(r); got != want {
+			t.Errorf("%s: %s, not %s", in, got, want)
+		}
+	}
+	r := httptest.NewRequest("GET", "/", nil)
+	r.RemoteAddr = "[2001:db8:1:2:3:4:5:6]:50123"
+	if got := address(r); got != "2001:db8:1:2::/64" {
+		t.Errorf("without the header: %s", got)
+	}
+}
+
+// from sends an empty request from the address.
+func (x tester) from(address, method, path, session string) int {
+	r := httptest.NewRequest(method, "/gehoer-lagring/"+path, nil)
+	r.Header.Set("X-Forwarded-For", address)
+	if session != "" {
+		r.Header.Set("Authorization", "Bearer "+session)
+	}
+	w := httptest.NewRecorder()
+	x.s.ServeHTTP(w, r)
+	return w.Code
+}
+
+// One network can't fill the server with challenges, and it takes nothing
+// from the next that signs in.
+func TestChallengesHaveALimit(t *testing.T) {
+	x := newTester(t)
+	for i := range 3 * challengesPerMin {
+		c := x.from(fmt.Sprintf("2001:db8:1:2::%x", i+1), "POST",
+			"utfordring", "")
+		want := 200
+		if i >= challengesPerMin {
+			want = 429
+		}
+		if c != want {
+			t.Fatalf("number %d: %d", i+1, c)
+		}
+	}
+	if n := len(x.s.challenges); n != challengesPerMin {
+		t.Errorf("%d are kept", n)
+	}
+	if c := x.from("2001:db8:1:3::1", "POST", "utfordring",
+		""); c != 200 {
+		t.Errorf("the next network: %d", c)
+	}
+}
+
+// What has lapsed is forgotten, of the addresses and of the challenges.
+func TestSweep(t *testing.T) {
+	x := newTester(t)
+	for i := range 200 {
+		x.from(fmt.Sprint("192.0.2.", i), "POST", "utfordring", "")
+	}
+	x.s.mu.Lock()
+	x.s.sweep(time.Now().Add(2 * time.Minute))
+	if len(x.s.hits) != 0 || len(x.s.challenges) != 200 {
+		t.Errorf("after two minutes: %d addresses, %d challenges",
+			len(x.s.hits), len(x.s.challenges))
+	}
+	x.s.sweep(time.Now().Add(6 * time.Minute))
+	if len(x.s.challenges) != 0 {
+		t.Errorf("%d old challenges", len(x.s.challenges))
+	}
+	x.s.mu.Unlock()
+}
+
+// All that the studio's reader asks comes from 127.0.0.1, for all who read
+// there, so no count of requests may stand in its way.
+func TestReaderMeetsNoLimit(t *testing.T) {
+	x := newTester(t)
+	session := x.codeAccount()
+	for range 10 * perMin {
+		if c := x.from("", "GET", "konto", session); c != 200 {
+			t.Fatalf("konto: %d", c)
+		}
+		// one that is signed out already is answered the same
+		if c := x.from("", "POST", "logg-ut",
+			"no-such-session-at-all"); c != 204 {
+			t.Fatalf("logg-ut: %d", c)
+		}
+	}
+}
+
 // A player with a phone, a tablet and a laptop meets no limit, also when
 // all three send at the same moment, round after round.
 func TestThreeDevicesMeetNoLimit(t *testing.T) {
