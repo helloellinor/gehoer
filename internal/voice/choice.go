@@ -3,6 +3,7 @@ package voice
 import (
 	"math/rand"
 	"slices"
+	"strings"
 )
 
 // How one of a line's ways is chosen. By a throw of the dice alone, one of
@@ -11,17 +12,22 @@ import (
 // pick chooses one of ways to say the line text: never one again before the
 // others have been said, nor soon after it. have are the ways there are to
 // choose among. Told for as long as the game is open, across rounds.
+// Favourites come more often than the others, outside their turns.
 //
 // Two lines may share words («Flott,» is praise and luck): what was said
 // last is passed over in any line that has something else.
 func (v *Voice) pick(text string, ways []string, have []int) int {
 	i := v.choose(text, ways, have)
-	v.tell(text, ways[i], i, len(have))
+	v.tell(text, ways, i, have)
 	return i
 }
 
 // choose is pick, with nothing said yet.
 func (v *Voice) choose(text string, ways []string, have []int) int {
+	if i := v.favourite(text, ways, have); i >= 0 {
+		return i
+	}
+	have = ordinary(ways, have)
 	// the ways said, the last one last
 	said := without(v.said[text], func(i int) bool {
 		return !slices.Contains(have, i)
@@ -38,23 +44,67 @@ func (v *Voice) choose(text string, ways []string, have []int) int {
 	}); len(other) > 0 {
 		free = other
 	}
+	return free[v.throw(len(free))]
+}
+
+// throw is a number from 0 up to n, by the dice.
+func (v *Voice) throw(n int) int {
 	if v.Dice != nil {
-		return free[v.Dice(len(free))]
+		return v.Dice(n)
 	}
-	return free[rand.Intn(len(free))]
+	return rand.Intn(n)
 }
 
 // tell remembers that way i of the line text, one of have, is said.
-func (v *Voice) tell(text, way string, i, have int) {
+func (v *Voice) tell(text string, ways []string, i int, have []int) {
 	if v.said == nil {
 		v.said = map[string][]int{}
+		v.lastFavourite = map[string]bool{}
 	}
-	said := append(v.said[text], i)
+	v.last = ShownAs(ways[i])
+	v.lastFavourite[text] = favourites[lead(ways[i])] > 0
+	if v.lastFavourite[text] {
+		return // it has no turn
+	}
+	said, n := append(v.said[text], i), len(ordinary(ways, have))
 	// whole turns from long ago are forgotten
-	if len(said) >= 3*have {
-		said = said[have:]
+	if len(said) >= 3*n {
+		said = said[n:]
 	}
-	v.said[text], v.last = said, ShownAs(way)
+	v.said[text] = said
+}
+
+// favourite is the way of the line text that is a favourite, when it is
+// to be said now; -1 when another is.
+func (v *Voice) favourite(text string, ways []string, have []int) int {
+	if v.lastFavourite[text] {
+		return -1
+	}
+	for _, i := range have {
+		chances := favourites[lead(ways[i])]
+		if chances > 0 && ShownAs(ways[i]) != v.last &&
+			v.throw(10) < chances {
+			return i
+		}
+	}
+	return -1
+}
+
+// ordinary is those of have that are no favourites; all, if none is left.
+func ordinary(ways []string, have []int) []int {
+	other := without(have, func(i int) bool {
+		return favourites[lead(ways[i])] > 0
+	})
+	if len(other) == 0 {
+		return have
+	}
+	return other
+}
+
+// lead is what is kept of way, praise that leads into a name.
+func lead(way string) string {
+	before, _, _ := strings.Cut(way, " <| ")
+	return before
 }
 
 // without is those of from that drop does not tell of.

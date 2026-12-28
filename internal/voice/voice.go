@@ -245,6 +245,8 @@ type Voice struct {
 	// words chosen last, of any line
 	said map[string][]int
 	last string
+	// lastFavourite are the lines last said as a favourite (favourites)
+	lastFavourite map[string]bool
 	// what Ready has made ready: the way each line will be said next, by
 	// its text, and the recordings asked for, by path
 	next map[string]int
@@ -271,7 +273,7 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	have := v.haveOf(l, key, len(ways), off || st.Mute)
 	i, chosen := v.next[text]
 	if chosen && slices.Contains(have, i) {
-		v.tell(text, ways[i], i, len(have)) // it lies ready (Ready)
+		v.tell(text, ways, i, have) // it lies ready (Ready)
 	} else {
 		i = v.pick(text, ways, have)
 	}
