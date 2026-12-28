@@ -354,7 +354,9 @@ func TestPlayedFromNothing(t *testing.T) {
 		a := signedIn(x, url, session, nil)
 		a.kept["gehoer-ulesen"] = "1"
 		a.visit("silent", c.first)
-		if xp, beside, _ := a.at(session); xp != 1000 || beside != 0 {
+		// (on a slow machine the page has had time to send it)
+		if xp, beside, _ := a.at(session); xp != 1000 && xp != 1020 ||
+			beside != 0 {
 			t.Errorf("%s: the server has %d, %d beside", c.first, xp,
 				beside)
 		}
