@@ -73,7 +73,7 @@ func (s Sync) takeIn(sent Sent, r Reply) (p Progress, c CardStore, err error) {
 // wantNoneStaged fails when anything is left beside the files.
 func (s Sync) wantNoneStaged(t *testing.T) {
 	t.Helper()
-	left, _ := filepath.Glob(s.path("*" + stagedEnd))
+	left, _ := filepath.Glob(s.path("*" + stagedEnd + "*"))
 	if len(left) != 0 {
 		t.Errorf("left behind: %v", left)
 	}
@@ -308,6 +308,18 @@ func TestDamagedIsNotSent(t *testing.T) {
 // Something is saved after the answer was made ready: it is not put in
 // place, whatever was saved.
 func TestPlayedWhileReady(t *testing.T) {
+	// what a kill left, before anything was put in place
+	cut := syncFolder(t, `{"xp":10}`, "a\n")
+	cut.save(t, "svar.jsonl"+stagedEnd, "b\n")
+	cut.save(t, "kort.json"+stagedEnd+".123.tmp", `{"ca`)
+	if err := cut.Finish(); err != nil {
+		t.Fatal(err)
+	}
+	cut.wantNoneStaged(t)
+	if cut.log() != "a\n" {
+		t.Errorf("the log is now %q", cut.log())
+	}
+
 	for name, play := range map[string]func(t *testing.T, s Sync){
 		"an answer": func(t *testing.T, s Sync) {
 			err := files.AppendSaved(s.path("svar.jsonl"),

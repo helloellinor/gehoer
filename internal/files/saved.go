@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // SavedDir is the folder the game keeps its saved state in.
@@ -66,6 +67,21 @@ func syncDir(dir string) {
 
 // RemoveSaved takes a saved file away.
 func RemoveSaved(path string) error { return os.Remove(path) }
+
+// RemoveLike takes away the saved files in dir that have part in their
+// name, those cut off half written too. It is for what can be done
+// without: one that will not go is left.
+func RemoveLike(dir, part string) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if strings.Contains(e.Name(), part) {
+			_ = os.Remove(filepath.Join(dir, e.Name()))
+		}
+	}
+}
 
 // AppendSaved adds data to the end of a saved file.
 func AppendSaved(path string, data []byte) error {

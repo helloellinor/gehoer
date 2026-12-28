@@ -198,10 +198,4 @@ func (f *Fresh) unchanged(p *Progress) error {
 // never made.
 func (f *Fresh) Drop() { f.sync.dropStaged() }
 
-func (s Sync) dropStaged() {
-	for _, name := range append([]string{stateFile, movingFile},
-		syncedFiles...) {
-		// most often there is none
-		_ = files.RemoveSaved(s.path(name) + stagedEnd)
-	}
-}
+func (s Sync) dropStaged() { files.RemoveLike(s.dir, stagedEnd) }

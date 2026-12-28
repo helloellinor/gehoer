@@ -109,6 +109,9 @@ func RemoveSaved(path string) error {
 	return nil
 }
 
+// RemoveLike is for the synced progress, which the page does not have.
+func RemoveLike(dir, part string) {}
+
 // AppendSaved adds data to the end of a saved file: it writes the last
 // part only, never the whole file.
 func AppendSaved(path string, data []byte) error {
