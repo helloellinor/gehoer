@@ -135,49 +135,57 @@ func (s *server) putAdded(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	reply, err := s.takeAdded(r, accountID, packed)
-	switch {
-	case err != nil:
+	if err != nil {
 		refuse(w, err)
-	case reply == nil:
-		w.WriteHeader(http.StatusNoContent)
-	default:
-		writeGzipped(w, r, reply)
+		return
 	}
+	defer reply.done()
+	if reply.body == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if reply.gzipped {
+		w.Header().Set("Content-Encoding", "gzip")
+	}
+	// the status is sent; a client gone away needs nothing more
+	_, _ = w.Write(reply.body)
 }
 
 // takeAdded keeps what was sent, and gives what is to be answered, nil
 // when there is nothing. As in takeUpload, the next in turn need not wait
 // until that is sent.
 func (s *server) takeAdded(r *http.Request, accountID string,
-	packed []byte) (*addedReply, error) {
+	packed []byte) (out packedReply, err error) {
 	done, err := s.turn(accountID)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	defer done()
 	added, err := readAdded(packed)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	body, err := s.madeWhole(accountID, added)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	k, order, err := s.keepSent(accountID, upload{body: body,
 		sentBy: s.partName(r), noSettings: true})
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	if !k.stands && !k.newer {
 		// it lies beside what is kept (guard.go), so nothing is lost,
 		// but the account does not have it, and the app is to show
 		// that. Most often the two together are too large
-		return nil, errTooLarge
+		return out, errTooLarge
 	}
+	out.done = func() {}
 	if !k.newer && order == "" {
-		return nil, nil
+		return out, nil
 	}
-	reply := &addedReply{Newer: k.newer, Repair: order}
+	reply := addedReply{Newer: k.newer, Repair: order}
 	if k.newer {
 		// it is kept by now. Without the document here, the device
 		// asks «framgang» for it
@@ -188,7 +196,52 @@ func (s *server) takeAdded(r *http.Request, accountID string,
 			reply.Shortened = &short
 		}
 	}
-	return reply, nil
+	return s.packReply(r, reply)
+}
+
+// packedReply is an answer as it goes over the net. It may be large, and
+// lie here for as long as a slow phone takes to fetch it. So it is packed,
+// and takes room as the uploads do, until done is called.
+type packedReply struct {
+	body    []byte // nil: nothing to say
+	gzipped bool
+	done    func()
+}
+
+func (s *server) packReply(r *http.Request, reply addedReply) (
+	packedReply, error) {
+	gzipped := strings.Contains(r.Header.Get("Accept-Encoding"), "gzip")
+	body, err := packJSON(reply, gzipped)
+	if err != nil {
+		return packedReply{}, fault{err}
+	}
+	from, size := address(r), cap(body)
+	if s.uploads.take(from, size) {
+		return packedReply{body, gzipped,
+			func() { s.uploads.give(from, size) }}, nil
+	}
+	// no room for it: the device is told that there is something newer,
+	// and asks «framgang» for it
+	reply.Shortened = nil
+	body, err = packJSON(reply, gzipped)
+	if err != nil {
+		return packedReply{}, fault{err}
+	}
+	return packedReply{body, gzipped, func() {}}, nil
+}
+
+func packJSON(v any, gzipped bool) ([]byte, error) {
+	var out bytes.Buffer
+	if !gzipped {
+		err := json.NewEncoder(&out).Encode(v)
+		return out.Bytes(), err
+	}
+	z := gzip.NewWriter(&out)
+	err := json.NewEncoder(z).Encode(v)
+	if closed := z.Close(); err == nil {
+		err = closed
+	}
+	return out.Bytes(), err
 }
 
 type addedReply struct {
@@ -283,18 +336,4 @@ func packLogs(raw []byte) ([]byte, error) {
 		})
 	}
 	return d.write()
-}
-
-// writeGzipped is writeJSON, gzipped for whoever takes that.
-func writeGzipped(w http.ResponseWriter, r *http.Request, v any) {
-	if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
-		writeJSON(w, v)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Content-Encoding", "gzip")
-	z := gzip.NewWriter(w)
-	// the status is sent; a client gone away needs nothing more
-	_ = json.NewEncoder(z).Encode(v)
-	_ = z.Close()
 }
