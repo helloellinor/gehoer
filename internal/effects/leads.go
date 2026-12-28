@@ -104,7 +104,7 @@ var LeadLooks = [...]LeadLook{
 	praise.LeadFive: {Colour: look.Blue, Size: 60, Level: 3,
 		Clouds: cloud(44, look.Blue, blueLight, look.Star, starLight),
 		Heavy:  true},
-	// ×3: gold that beats once, sparks
+	// ×3: gold, sparks
 	praise.LeadTriple: {Colour: look.Star, Size: 54, Level: 2,
 		Clouds: cloud(28, look.Star, starLight, look.Right),
 		Heavy:  true},

@@ -55,10 +55,10 @@ var BlitzLadder = [][]int{
 type Blitz struct {
 	LevelAt float64 // when the new level came: the title flashes
 	Lives   int
-	Level   int // from 0; the next one comes with its first question
+	Level   int // from 0; the next one comes a little after it is won
 	Rights  int // right answers in this run
 	Pips    int // the balls filled on this level
-	// Pending: the level is won, and the next question brings a new one
+	// Pending: the level is won, and the new one has not come yet
 	Pending bool
 	News    []int   // the intervals the next level brings, or brought
 	LostAt  float64 // when a life was last lost: its heart breaks
