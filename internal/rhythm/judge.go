@@ -151,21 +151,39 @@ func (p *Page) cardRhythm() {
 // as its line has, each in time.
 func (p *Page) rhythmRight() bool {
 	r := &p.round
-	d := r.barStart() // on the click: late is late
 	good := true
 	for h := 0; h < r.hands(); h++ {
-		on, taps := r.onsets[h], r.taps[h]
+		taps := r.taps[h]
 		r.hit[h] = make([]bool, len(taps))
-		good = good && len(taps) == len(on)
-		tol := rhythmTolerance(on, r.tempoScale())
-		for i, t := range taps {
-			if i >= len(on) {
-				break
-			}
-			got := (t - d) / r.beat
-			r.hit[h][i] = math.Abs(got-on[i]) <= tol
+		good = good && len(taps) == len(r.onsets[h])
+		for i := range taps {
+			r.hit[h][i] = r.inTime(h, i)
 			good = good && r.hit[h][i]
 		}
 	}
 	return good
+}
+
+// struckAt is where in the bar, in beats, stroke i of hand h fell: on the
+// click, so late is late.
+func (r *round) struckAt(h, i int) float64 {
+	return (r.taps[h][i] - r.barStart()) / r.beat
+}
+
+// inTime tells whether stroke i of hand h came when note i of its line did.
+func (r *round) inTime(h, i int) bool {
+	on := r.onsets[h]
+	return i < len(on) && math.Abs(r.struckAt(h, i)-on[i]) <=
+		rhythmTolerance(on, r.tempoScale())
+}
+
+// shownAt is where in the bar stroke i of hand h is drawn. One in time
+// stands on its mark, for so it felt: nobody hits the thousandth of a
+// second, and a ball a little beside its mark looked like a fault. One out
+// of time stands where it fell.
+func (r *round) shownAt(h, i int) float64 {
+	if r.inTime(h, i) {
+		return r.onsets[h][i]
+	}
+	return r.struckAt(h, i)
 }
