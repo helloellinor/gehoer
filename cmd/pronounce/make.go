@@ -27,12 +27,16 @@ type speaker string
 const (
 	finn   speaker = "nb-NO-FinnNeural"
 	andrew speaker = "en-US-AndrewNeural" // the en- lines
+	yves   speaker = "fr-FR-YvesNeural"   // the fr- lines
 )
 
 // speakerOf is the voice of a line, by its file's name.
 func speakerOf(slug string) speaker {
-	if strings.HasPrefix(slug, "en-") {
+	switch {
+	case strings.HasPrefix(slug, "en-"):
 		return andrew
+	case strings.HasPrefix(slug, "fr-"):
+		return yves
 	}
 	return finn
 }
@@ -67,7 +71,8 @@ var treatment = []string{
 // atOnce are the lines said together with a sound, which start on the
 // word. A single word does too, and praise that leads into a name.
 var atOnce = map[string]bool{"feil": true, "kjapp-deg": true,
-	"en-wrong": true, "en-hurry-up": true}
+	"en-wrong": true, "en-hurry-up": true,
+	"fr-faux": true, "fr-plus-vite": true}
 
 // startsOnWord reports whether a line is to have no quiet before it.
 func startsOnWord(slug, line string) bool {

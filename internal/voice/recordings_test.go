@@ -53,13 +53,15 @@ func languageOf(slug string) string {
 	switch {
 	case strings.HasPrefix(slug, "en-"):
 		return "English"
+	case strings.HasPrefix(slug, "fr-"):
+		return "French"
 	case strings.HasPrefix(slug, "bm-"):
 		return "bokmål"
 	}
 	return "nynorsk"
 }
 
-// Every line has a recording, in all three languages. The files no line
+// Every line has a recording, in all four languages. The files no line
 // uses are only told of (go test -v): nobody hears them, but everybody
 // downloads them.
 func TestEveryLineIsRecorded(t *testing.T) {
@@ -89,10 +91,7 @@ func TestEveryLineIsRecorded(t *testing.T) {
 func TestLinesFindTheirOwnRecording(t *testing.T) {
 	lines := allLines(t)
 	check := func(l *localization.Language, text, way string, i int) {
-		want := pronounced(said(l, text, way))
-		if l == localization.English {
-			want = saidInEnglish(said(l, text, way))
-		}
+		want := spelt(l, said(l, text, way))
 		path := voicePath(l, l.Tr(text), i)
 		if path == "" {
 			return // TestEveryLineIsRecorded tells of it
@@ -113,8 +112,7 @@ func TestLinesFindTheirOwnRecording(t *testing.T) {
 	for _, l := range localization.Languages {
 		ranks := praise.RankNames
 		for _, text := range Texts(l, ranks, rules.BlitzLadder) {
-			if l == localization.English &&
-				strings.HasPrefix(text, "rim ") {
+			if !l.Norwegian() && strings.HasPrefix(text, "rim ") {
 				continue // the rhymes rhyme only in Norwegian
 			}
 			for i, way := range SpokenOf(text, ranks) {

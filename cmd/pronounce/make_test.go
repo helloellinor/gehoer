@@ -21,8 +21,8 @@ func TestAsInStemme(t *testing.T) {
 		t.Fatal(err)
 	}
 	script := string(data)
-	want := append([]string{string(finn), string(andrew), rate, pitch},
-		treatment...)
+	want := append([]string{string(finn), string(andrew), string(yves),
+		rate, pitch}, treatment...)
 	for slug := range atOnce {
 		want = append(want, slug)
 	}
