@@ -480,7 +480,8 @@ func (b *Board) newsFit(w float32) float32 {
 
 // newsW is how wide the news is, the star counted.
 func (b *Board) newsW(w float32) float32 {
-	return newsStar + 12 + b.WidthIn(b.ButtonFont, b.newsLine(), b.newsFit(w))
+	return newsStar + 12 +
+		b.WidthIn(b.ButtonFont, b.newsLine(), b.newsFit(w))
 }
 
 // drawNews draws the news under y, set smaller when it is wider than w.
@@ -494,7 +495,8 @@ func (b *Board) drawNews(cx, y, w float32) {
 	x := cx - b.newsW(w)/2
 	cy := y + 14 + lineH(newsSize)/2
 	material.DrawSugarStar(x+r, cy, r*1.12, true)
-	b.TextIn(b.ButtonFont, line, x+newsStar+12, cy-lineH(size)/2, size, look.Ink)
+	b.TextIn(b.ButtonFont, line, x+newsStar+12, cy-lineH(size)/2, size,
+		look.Ink)
 }
 
 // drawRankBar draws the rank, its points and its bar w wide from (x, y):
