@@ -338,3 +338,30 @@ func TestRetriesSpreadOut(t *testing.T) {
 		}
 	}
 }
+
+// While one request hangs, the page's timer goes on. What it asks for
+// meanwhile must not come one after the other when the request has failed.
+func TestNothingQueuesBehindAHangingRequest(t *testing.T) {
+	asked := runPage[int](t, `
+kept.set("gehoer-okt", "s").set(PROGRESS, '{"xp":10}');
+let asked = 0, give, tick;
+globalThis.setInterval = (f) => { tick = f; return 0; };
+globalThis.fetch = (path) => path.endsWith("/framgang")
+  ? (asked++, new Promise((_, no) => { give = no; }))
+  : Promise.reject(new Error("no"));
+const rest = async () => {
+  for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 1));
+};
+const page = await import("./account.mjs");
+page.send();
+await rest();
+for (let i = 0; i < 6; i++) tick();
+await rest();
+give(new Error("time is up"));
+await rest();
+print(asked);
+`)
+	if asked != 1 {
+		t.Errorf("%d requests, one after the other", asked)
+	}
+}

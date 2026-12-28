@@ -215,8 +215,10 @@ const sum = async (text) => b64(await crypto.subtle.digest("SHA-256",
 let sending = Promise.resolve();
 export const send = () =>
   sending = sending.then(sendOnce).catch(() => {});
-// and by itself, but not before a server that failed has had its time
-function sendInTime() { if (Date.now() >= notBefore) send(); }
+// and by itself, but not before a server that failed has had its time. It
+// is asked when its turn comes: the one before may have failed meanwhile
+const sendInTime = () => sending = sending.then(
+  () => Date.now() >= notBefore ? sendOnce() : null).catch(() => {});
 
 async function sendOnce() {
   if (coming || toBeJoined()) return; // the game has it to put in place
