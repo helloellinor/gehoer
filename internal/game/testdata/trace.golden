@@ -44,13 +44,13 @@ sound at=0.700 tone=A#4/70 shown=false low=false
 
 answered right: "tritonus"
 bonus names=["aiss"] until=4.000
-sound at=1.282 tone=E4/64 shown=false low=false
-sound at=1.282 tone=A#4/70 shown=false low=false
+sound at=1.412 tone=E4/64 shown=false low=false
+sound at=1.412 tone=A#4/70 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Bonus,"
-voice at=0.000 file=rim-tritonus
-say at=0.990 text="Tritonus."
-voice at=0.990 file=tritonus
+say at=0.000 text="Fullt fokus,"
+voice at=0.000 file=rim-tritonus-2
+say at=1.120 text="Tritonus."
+voice at=1.120 file=tritonus
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":5,"style":0,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
        asked="tritonus" answered="tritonus"
@@ -106,13 +106,13 @@ sound at=0.700 tone=E4/64 shown=false low=false
 
 answered right: "tritonus"
 bonus names=["e"] until=4.000
-sound at=1.412 tone=E4/64 shown=false low=false
-sound at=1.412 tone=A#4/70 shown=false low=false
+sound at=1.282 tone=E4/64 shown=false low=false
+sound at=1.282 tone=A#4/70 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Fullt fokus,"
-voice at=0.000 file=rim-tritonus-2
-say at=1.120 text="Tritonus."
-voice at=1.120 file=tritonus
+say at=0.000 text="Bonus,"
+voice at=0.000 file=rim-tritonus
+say at=0.990 text="Tritonus."
+voice at=0.990 file=tritonus
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":5,"chosen":5,"style":1,"root":30,"millis":2500,"replays":0,"source":"leksjon","device":"(this build's)","midi":[64,70]}
        asked="tritonus" answered="tritonus"
@@ -171,8 +171,8 @@ bonus names=["g"] until=4.000
 sound at=1.282 tone=D4/62 shown=false low=false
 sound at=1.282 tone=G4/67 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Soleklart,"
-voice at=0.000 file=rim-rein-kvart-2
+say at=0.000 text="Du er smart,"
+voice at=0.000 file=rim-rein-kvart
 say at=0.990 text="Rein kvart."
 voice at=0.990 file=rein-kvart
 next at=when asked for
@@ -1089,13 +1089,13 @@ sound at=0.700 tone=C3/48 shown=false low=false
 
 answered right: "rein kvint"
 bonus names=["c"] until=4.000
-sound at=1.569 tone=F2/41 shown=false low=false
-sound at=1.569 tone=C3/48 shown=false low=false
+sound at=0.994 tone=F2/41 shown=false low=false
+sound at=0.994 tone=C3/48 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Kvass som flint,"
-voice at=0.000 file=rim-rein-kvint-2
-say at=1.270 text="Rein kvint."
-voice at=1.270 file=rein-kvint
+say at=0.000 text="Fint,"
+voice at=0.000 file=rim-rein-kvint
+say at=0.700 text="Rein kvint."
+voice at=0.700 file=rein-kvint
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":17,"millis":2500,"replays":0,"source":"repetisjon","device":"(this build's)","midi":[41,48]}
        asked="rein kvint" answered="rein kvint"
@@ -1252,21 +1252,21 @@ sound at=0.700 tone=G4/67 shown=false low=false
 
 answered right: "rein kvint"
 bonus names=["g"] until=4.000
-sound at=0.994 tone=C4/60 shown=false low=false
-sound at=0.994 tone=G4/67 shown=false low=false
-sound at=13.410 tone=C4/60 shown=false low=false
-sound at=13.960 tone=E4/64 shown=false low=false
+sound at=1.412 tone=C4/60 shown=false low=false
+sound at=1.412 tone=G4/67 shown=false low=false
+sound at=14.750 tone=C4/60 shown=false low=false
+sound at=15.300 tone=E4/64 shown=false low=false
 clip at=0.000 name=pop
-say at=0.000 text="Fint,"
-voice at=0.000 file=rim-rein-kvint
-say at=0.700 text="Rein kvint."
-voice at=0.700 file=rein-kvint
-clip at=3.280 name=pop
-voice at=3.280 file=komma-nivaa-2
-say at=4.060 text="Ingen veg attende."
-voice at=4.060 file=nivaa-ord-12
-say at=6.700 text="Nytt intervall. Stor ters. Lytt godt."
-voice at=6.700 file=nytt-stor-ters
+say at=0.000 text="Reint og fint,"
+voice at=0.000 file=rim-rein-kvint-3
+say at=1.120 text="Rein kvint."
+voice at=1.120 file=rein-kvint
+clip at=3.700 name=pop
+voice at=3.700 file=komma-nivaa-2
+say at=4.480 text="Naboane byrjar å lytta."
+voice at=4.480 file=nivaa-ord-14
+say at=8.040 text="Nytt intervall. Stor ters. Lytt godt."
+voice at=8.040 file=nytt-stor-ters
 next at=when asked for
 record {"time":"2026-01-05T12:00:00Z","kind":0,"shape":6,"chosen":6,"style":0,"root":28,"millis":2500,"replays":0,"source":"spel","device":"(this build's)","midi":[60,67]}
        asked="rein kvint" answered="rein kvint"
