@@ -2110,12 +2110,6 @@ nb Kjempebra,
 en Terrific,
 fr Formidable,
 
-= Hatten av,
-nn Hatten av,
-nb Hatten av,
-en Hats off,
-fr Chapeau,
-
 = Tre på rad,
 nn Tre på rad,
 nb Tre på rad,

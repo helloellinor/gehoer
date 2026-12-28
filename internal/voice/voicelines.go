@@ -157,7 +157,7 @@ var praises = map[string][]string{
 	"Strålande!": {"Strålande,", "Framifrå,", "Glimrande,",
 		"Veldig bra,", "Steikje bra!"},
 	"Fantastisk!": {"Fantastisk,", "Imponerande,", "For eit gehør,",
-		"Kjempebra,", "Hatten av,"},
+		"Kjempebra,"},
 	// only true of a run (praise.RunWord)
 	"Tre på rad!": {"Tre på rad,"},
 	"Fem på rad!": {"Fem på rad,", "Dette sit,"},
