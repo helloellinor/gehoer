@@ -265,6 +265,11 @@ type Layout struct {
 // Layout lays out the board of the screen shown, the box centred in the
 // room above the buttons.
 func (b *Board) Layout() Layout {
+	if b.Screen == commons.ScreenGameOver {
+		l := b.layGame()
+		return Layout{Panel: l.panel, ScoreY: l.scoreY, StatsY: l.statsY,
+			BallsY: l.tray.Y, FlashY: l.flashY}
+	}
 	ts := look.TextScale()
 	var l Layout
 	l.scoreSize = ScoreSize * 1.3

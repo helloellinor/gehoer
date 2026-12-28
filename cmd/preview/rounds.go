@@ -17,11 +17,3 @@ var roundShots = []shot{
 func round(k scoreboard.Round) func(*game.Game) {
 	return func(g *game.Game) { game.PreviewRound(g, k) }
 }
-
-// designs are the proposals for that board, by the letter each is shown
-// under.
-var designs = map[string]scoreboard.Design{
-	"A": scoreboard.DesignRow,
-	"B": scoreboard.DesignLadder,
-	"C": scoreboard.DesignDial,
-}

@@ -223,11 +223,20 @@ nb En gang til
 en Once more
 fr Encore une fois
 
-= nivå
-nn nivå
-nb nivå
-en level
-fr niveau
+
+## gameparts.go
+
+= Ny rekord!
+nn Ny rekord!
+nb Ny rekord!
+en New record!
+fr Nouveau record !
+
+= rekord %d
+nn rekord %d
+nb rekord %d
+en record %d
+fr record %d
 
 = lengste kombo
 nn lengste kombo
@@ -327,15 +336,6 @@ nn Heidersteikna dine og det du forvekslar oftast.
 nb Medaljene dine og det du forveksler oftest.
 en Your medals and what you mix up most.
 fr Tes médailles et ce que tu confonds le plus.
-
-
-## juice.go
-
-= Ny rekord!
-nn Ny rekord!
-nb Ny rekord!
-en New record!
-fr Nouveau record !
 
 
 ## lead.go
@@ -1428,12 +1428,6 @@ nn Høyr att
 nb Hør igjen
 en Hear again
 fr Réécouter
-
-= rekord %d
-nn rekord %d
-nb rekord %d
-en record %d
-fr record %d
 
 
 ## rows.go
@@ -3027,3 +3021,12 @@ nn Ta %s ut av klassa?
 nb Ta %s ut av klassen?
 en Remove %s from the class?
 fr Retirer %s de la classe ?
+
+
+## unused (gameover.go)
+
+= nivå
+nn nivå
+nb nivå
+en level
+fr niveau

@@ -28,7 +28,6 @@
 //	                  progress keeps it under: français, english
 //	PREVIEW_ROUNDS=1  only the board that ends Spel, after three
 //	                  made-up runs (rounds.go)
-//	PREVIEW_DESIGN=A  with PREVIEW_ROUNDS: a proposal for it, A, B or C
 //	PREVIEW_WAITS=1   also list the pictures the build did not bake
 //	PREVIEW_FRAMES=1  take no pictures: print what a frame costs
 //	                  (measure.go)
@@ -55,7 +54,6 @@ import (
 
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
-	"gehoer/internal/scoreboard"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -150,7 +148,6 @@ func run(args []string) error {
 		rl.SetWindowSize(int(l.width*points), int(l.height*points))
 	}
 	if os.Getenv("PREVIEW_ROUNDS") != "" {
-		scoreboard.Shown = designs[os.Getenv("PREVIEW_DESIGN")]
 		held := map[string][]layout{
 			"lying": {tablet}, "upright": praiseScreens}[name]
 		if err := take(roundShots); err != nil {

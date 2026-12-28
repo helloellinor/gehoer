@@ -255,12 +255,22 @@ var catalog = []wholeText{
 		fr:  "Encore une fois",
 	},
 
+	// ---- gameparts.go ----
+
 	{
-		key: "nivå",
-		nn:  "nivå",
-		nb:  "nivå",
-		en:  "level",
-		fr:  "niveau",
+		key: "Ny rekord!",
+		nn:  "Ny rekord!",
+		nb:  "Ny rekord!",
+		en:  "New record!",
+		fr:  "Nouveau record\u202f!",
+	},
+
+	{
+		key: "rekord %d",
+		nn:  "rekord %d",
+		nb:  "rekord %d",
+		en:  "record %d",
+		fr:  "record %d",
 	},
 
 	{
@@ -387,16 +397,6 @@ var catalog = []wholeText{
 		nb:  "Medaljene dine og det du forveksler oftest.",
 		en:  "Your medals and what you mix up most.",
 		fr:  "Tes médailles et ce que tu confonds le plus.",
-	},
-
-	// ---- juice.go ----
-
-	{
-		key: "Ny rekord!",
-		nn:  "Ny rekord!",
-		nb:  "Ny rekord!",
-		en:  "New record!",
-		fr:  "Nouveau record\u202f!",
 	},
 
 	// ---- lead.go ----
@@ -1857,14 +1857,6 @@ var catalog = []wholeText{
 		nb:  "Hør igjen",
 		en:  "Hear again",
 		fr:  "Réécouter",
-	},
-
-	{
-		key: "rekord %d",
-		nn:  "rekord %d",
-		nb:  "rekord %d",
-		en:  "record %d",
-		fr:  "record %d",
 	},
 
 	// ---- rows.go ----
