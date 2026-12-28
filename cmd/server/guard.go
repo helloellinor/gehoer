@@ -350,11 +350,41 @@ type kept struct {
 // device would be in step with something that no longer was.
 const laysOnTop = "on-top"
 
-// keepProgress puts an upload in its place. sentBy names the browser it
-// is from (partName). Hold the account's lock.
-func (s *server) keepProgress(accountID, sentBy string, body []byte,
-	onTop bool) (kept, error) {
-	file := s.progressFile(accountID)
+// upload is what a device sent.
+type upload struct {
+	body   []byte
+	sentBy string // names the browser it is from (partName)
+	onTop  bool   // the device lays its own on top (laysOnTop)
+	// noSettings is for an app: it leaves out the settings that are the
+	// device's own (drill.WithoutSettings)
+	noSettings bool
+}
+
+// withSettings is a, that an app sent, with the settings that the account
+// has from its browsers.
+func (a sentCopy) withSettings(stored sentCopy) sentCopy {
+	if a.progress == nil || stored.progress == nil {
+		return a
+	}
+	text, err := drill.KeepSettings(
+		[]byte(a.document.files[progressKey]),
+		[]byte(stored.document.files[progressKey]))
+	if err == nil {
+		d := a.document
+		d.files = maps.Clone(d.files)
+		d.files[progressKey] = string(text)
+		var raw []byte
+		if raw, err = d.write(); err == nil {
+			return readCopy(raw)
+		}
+	}
+	log.Printf("could not keep the settings: %v", err)
+	return a
+}
+
+// keepProgress puts an upload in its place. Hold the account's lock.
+func (s *server) keepProgress(accountID string, up upload) (kept, error) {
+	file, body, sentBy := s.progressFile(accountID), up.body, up.sentBy
 	old, err := os.ReadFile(file)
 	if isFault(err) {
 		return kept{}, err // it may be read again later
@@ -383,6 +413,9 @@ func (s *server) keepProgress(accountID, sentBy string, body []byte,
 			sent, sentBy = plain, ""
 		}
 	}
+	if up.noSettings {
+		sent = sent.withSettings(stored)
+	}
 	here := sent.raised(stored).credited(sentBy)
 	there := stored.raised(sent)
 	hasStored, hasSent := here.hasAll(stored), there.hasAll(sent)
@@ -400,7 +433,7 @@ func (s *server) keepProgress(accountID, sentBy string, body []byte,
 		k, main = kept{newer: true}, there.named(sent)
 	case merged:
 		k, main = kept{stands: true, newer: true}, both
-	case onTop || stored.ahead(sent):
+	case up.onTop || stored.ahead(sent):
 		k, main, beside = kept{}, there, sent.raw
 	default:
 		beside = stored.raw

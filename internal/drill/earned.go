@@ -51,18 +51,43 @@ func PastName(firstAnswer string) string {
 	return fmt.Sprintf("before-%08x", h.Sum32())
 }
 
+// OldProgram is the part of what was won while a server ran that knows
+// nothing of parts: it keeps what a page sends, and the page did not say
+// whose the newest points were.
+const OldProgram = "old-program"
+
 // NamePast gives what was won before there were any parts its name. A
 // device does it once, before anything more is won on it: with what it
 // has when it is given a game that keeps parts, and with what it takes
 // from an account that has none. It is not the device's own, for others
 // may have the same past.
 func (e Earned) NamePast(p *Progress, firstAnswer string) Earned {
-	if len(e.Parts) > 0 || p.XP <= 0 && p.Stars <= 0 {
+	if e.Here != "" || len(e.Parts) > 0 || p.XP <= 0 && p.Stars <= 0 {
 		return e
 	}
 	e.Parts = map[string]EarnedPart{PastName(firstAnswer): {
 		XP: max(0, p.XP), Stars: max(0, p.Stars)}}
 	return e
+}
+
+// Taken is what device takes from an account with the progress p. All of
+// it has a name by then, and none of it is the device's own because it has
+// none: what the device wins next would else be counted with it.
+func (e Earned) Taken(p *Progress, firstAnswer, device string) Earned {
+	e.Here = ""
+	e = e.NamePast(p, firstAnswer).Settle(p, OldProgram)
+	e.Here = device
+	return e
+}
+
+// HasAll tells whether each part of b is as large in e.
+func (e Earned) HasAll(b Earned) bool {
+	for name, part := range b.Parts {
+		if e.Parts[name].XP < part.XP || e.Parts[name].Stars < part.Stars {
+			return false
+		}
+	}
+	return true
 }
 
 // EarnedFile is the file's name, beside framgang.json.

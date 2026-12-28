@@ -35,6 +35,7 @@ type Sent struct {
 	account  string
 	stamps   map[string]files.Stamp
 	points   EarnedPart
+	earned   Earned
 	lines    map[string]int // in each log
 }
 
@@ -90,7 +91,9 @@ func (s Sync) Gather(account, device string) (Sent, error) {
 	// they are not made anew here: whose the points are is then for the
 	// server to find out
 	if sound || state.Synced.IsZero() {
-		data, err := json.Marshal(c.earned.Settle(&c.progress, device))
+		sent.earned = c.earned.NamePast(&c.progress,
+			firstAnswer(now)).Settle(&c.progress, device)
+		data, err := json.Marshal(sent.earned)
 		if err == nil {
 			err = putFile(s.path(EarnedFile), data)
 		}
@@ -121,6 +124,17 @@ func (s Sync) Gather(account, device string) (Sent, error) {
 	}
 	sent.Document, err = json.Marshal(d)
 	return sent, err
+}
+
+// firstAnswer is the first line of the logs, which names the past of a
+// player (PastName).
+func firstAnswer(all map[string][]byte) string {
+	for _, name := range []string{"svar.jsonl", "bonus.jsonl"} {
+		for line := range files.LogLines(string(all[name])) { //nolint:errcheck
+			return line
+		}
+	}
+	return ""
 }
 
 func countLines(content string) int {
@@ -176,12 +190,13 @@ func (sent Sent) open(raw []byte, device string) (map[string][]byte, error) {
 	for name, n := range sent.lines {
 		less = less || countLines(string(all[name])) < n
 	}
+	if sound || all[EarnedFile] == nil {
+		c.earned = c.earned.Taken(&c.progress, firstAnswer(all), device)
+		all[EarnedFile], err = json.Marshal(c.earned)
+		less = less || !c.earned.HasAll(sent.earned)
+	}
 	if less {
 		return nil, errLess
-	}
-	if sound {
-		c.earned.Here = device
-		all[EarnedFile], err = json.Marshal(c.earned)
 	}
 	return all, err
 }

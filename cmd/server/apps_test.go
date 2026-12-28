@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -31,12 +32,16 @@ func (a *installed) Device() string { return a.device }
 func (a *installed) Exchange(document []byte) (r drill.Reply, err error) {
 	x := a.x
 	x.s.hits = map[string][]time.Time{}
-	w := x.do("PUT", "/gehoer-lagring/framgang", a.session,
-		json.RawMessage(document))
+	w := x.do("PUT", "/gehoer-lagring/framgang?"+drill.WithoutSettings,
+		a.session, json.RawMessage(document))
 	if w.Code == http.StatusNoContent {
 		return r, nil
 	}
-	if answer[map[string]any](x, w)["newer"] == true {
+	reply := answer[map[string]any](x, w)
+	if reply["apart"] == true {
+		return r, drill.ErrBeside
+	}
+	if reply["newer"] == true {
 		r.Newer = x.do("GET", "/gehoer-lagring/framgang", a.session,
 			nil).Body.Bytes()
 	}
@@ -59,8 +64,34 @@ func (a *installed) files() map[string]string {
 		progressKey: a.file("framgang.json")}
 }
 
+// copyTo is another device, set up from a backup of this one, and the
+// game opened there.
+func (a *installed) copyTo(device string) *installed {
+	b := newApp(a.x, a.session, device)
+	if err := os.CopyFS(b.dir, os.DirFS(a.dir)); err != nil {
+		a.x.t.Fatal(err)
+	}
+	p := progressOf(a.x.t, b.files())
+	err := b.sync.Begin(device, drill.EarnedPart{XP: p.XP, Stars: p.Stars})
+	if err != nil {
+		a.x.t.Fatal(err)
+	}
+	return b
+}
+
 // play is one right answer for so many points.
 func (a *installed) play(xp int) {
+	a.x.t.Helper()
+	a.step++
+	a.write(xp, a.file("svar.jsonl")+fmt.Sprintf(`{"time":`+
+		`"2026-12-05T10:%02d:%02dZ","shape":7,"chosen":7,"who":"%s"}`,
+		a.step/60, a.step%60, a.device)+"\n")
+}
+
+// points are won where no answer is kept, as in the rhythms.
+func (a *installed) points(xp int) { a.write(xp, a.file("svar.jsonl")) }
+
+func (a *installed) write(xp int, log string) {
 	a.x.t.Helper()
 	p := map[string]any{"xp": 0.0}
 	if text := a.file("framgang.json"); text != "" {
@@ -69,10 +100,6 @@ func (a *installed) play(xp int) {
 		}
 	}
 	p["xp"] = p["xp"].(float64) + float64(xp)
-	a.step++
-	log := a.file("svar.jsonl") + fmt.Sprintf(`{"time":`+
-		`"2026-12-05T10:%02d:%02dZ","shape":7,"chosen":7,"who":"%s"}`,
-		a.step/60, a.step%60, a.device) + "\n"
 	for name, text := range map[string]string{
 		"framgang.json": asJSON(a.x.t, p), "svar.jsonl": log} {
 		err := os.WriteFile(filepath.Join(a.dir, name), []byte(text), 0o600)
@@ -101,7 +128,8 @@ func (a *installed) inStep(killed int) {
 	must(err)
 	sent, err := a.sync.Gather(a.ID(), a.device)
 	must(err)
-	reply, _ := a.Exchange(sent.Document)
+	reply, err := a.Exchange(sent.Document)
+	must(err)
 	if killed == 0 {
 		return
 	}
@@ -128,13 +156,127 @@ func (a *installed) inStep(killed int) {
 	}
 }
 
+// wantAll checks that each has all the answers, and the points exactly.
+func wantAll(t *testing.T, xp, answers int, all ...map[string]string) {
+	t.Helper()
+	for i, files := range all {
+		p, n := progressOf(t, files), len(answersIn(files))
+		if p.XP != xp || n != answers {
+			t.Errorf("device %d: %d points and %d answers, want "+
+				"%d and %d", i, p.XP, n, xp, answers)
+		}
+	}
+}
+
+// A player with 50 points in the browser signs in on a fresh phone. Both
+// play before either has heard of the other, and the browser's page is
+// from before there were names. The past that they share counts once, and
+// what each has won once.
+func TestFreshPhone(t *testing.T) {
+	for _, c := range [][2]int{{1, 5}, {5, 1}, {4, 4}} {
+		x, web := newMerger(t)
+		b := &browsers{x: x, sessions: []string{web},
+			files: []map[string]string{played(0, 5, "web")},
+			sent:  map[string]bool{}, earned: 50}
+		b.send(0, false)
+		phone := newApp(x, web, "phone")
+		phone.inStep(never)
+		for range c[1] {
+			phone.play(20)
+			b.earned += 20
+		}
+		phone.inStep(never)
+		for i := range c[0] {
+			b.play(0, 40+i, 20)
+		}
+		for range 2 {
+			b.send(0, false)
+			phone.inStep(never)
+		}
+		wantAll(t, b.earned, 5+c[0]+c[1], x.held(web), b.files[0],
+			phone.files())
+	}
+}
+
+// Two phones, one of them set up as a copy of the other before the game
+// kept parts. They are merged, all the answers are there, and the points
+// they share count once. What the one with the fewest won before the
+// first sign-in, beyond what its answers tell of, nobody can know.
+func TestCopiedPhone(t *testing.T) {
+	x, session := newMerger(t)
+	first := newApp(x, session, "first")
+	second := newApp(x, session, "second")
+	for range 5 {
+		first.play(20)
+	}
+	for _, name := range []string{"svar.jsonl", "framgang.json"} {
+		err := os.WriteFile(filepath.Join(second.dir, name),
+			[]byte(first.file(name)), 0o600)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	first.play(20)
+	second.play(20)
+	second.play(20)
+	known := 5*20 + 2*20 + pointsPerRight
+	for i := range 4 {
+		first.inStep(never)
+		second.inStep(never)
+		wantAll(t, known+40*i, 8+2*i, second.files())
+		first.play(20) // and from now on all is known
+		second.play(20)
+	}
+	if n := len(x.apart(session)); n != 0 {
+		t.Errorf("%d beside", n)
+	}
+}
+
+// The browser's own settings stay, also when an app is ahead of it and
+// its file takes the place of the account's; and one that the player
+// changes in the browser is changed.
+func TestBrowserKeepsItsSettings(t *testing.T) {
+	x, web := newMerger(t)
+	mine := with(played(0, 5, "web"), progressKey, `{`, `{"voiceOff":true,`+
+		`"buzzOff":true,"remindOff":true,"keyNamesOff":true,"lang":"en",`)
+	x.keep(web, mine)
+	phone := newApp(x, web, "phone")
+	for i := range 3 {
+		phone.inStep(never)
+		p := progressOf(t, x.held(web))
+		if !p.VoiceOff || !p.BuzzOff || !p.RemindOff || !p.KeyNamesOff ||
+			p.Lang != "en" || p.XP != 50+20*i {
+			t.Fatalf("after %d rounds: %+v", i, p)
+		}
+		if own := progressOf(t, phone.files()); own.VoiceOff {
+			t.Error("the phone is silent, as the browser")
+		}
+		phone.play(20)
+	}
+	phone.inStep(never)
+	loud := x.held(web)
+	loud = with(loud, progressKey, `"voiceOff": true`, `"voiceOff": false`)
+	x.keep(web, loud)
+	phone.play(20)
+	phone.inStep(never)
+	if p := progressOf(t, x.held(web)); p.VoiceOff || !p.BuzzOff {
+		t.Errorf("changed in the browser, and now %+v", p)
+	}
+}
+
 // A Mac and a phone with progress from before they signed in, and a
 // browser that has been signed in all along, play in any order. Now and
 // then an app is killed on the way, before the answer comes or with half
-// of it put in place, and plays on after a new start. At last all three
-// have it all, to the point.
+// of it put in place, and plays on after a new start. On the way comes a
+// new phone, and one set up from the Mac's backup. Some points are won where
+// no answer is kept. At last all have it all, to the point.
 func TestAppsAndABrowser(t *testing.T) {
-	for seed := range uint64(12) {
+	seeds := uint64(12)
+	if n, err := strconv.ParseUint(os.Getenv("SEEDS"), 10,
+		64); err == nil {
+		seeds = n
+	}
+	for seed := range seeds {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			t.Parallel() // most of the time is the disk's
 			appsAtRandom(t, seed)
@@ -153,22 +295,42 @@ func appsAtRandom(t *testing.T, seed uint64) {
 		newApp(x, session, "phone")}
 	win := func(a *installed) {
 		xp := 10 + r.IntN(30)
-		a.play(xp)
+		if r.IntN(4) == 0 {
+			a.points(xp)
+		} else {
+			a.play(xp)
+		}
 		b.earned += xp
 	}
 	for _, a := range apps { // before they signed in
-		for range 1 + r.IntN(5) {
+		a.play(10) // else two pasts without an answer look the same
+		b.earned += 10
+		for range r.IntN(5) {
 			win(a)
 		}
 	}
-	for step := range 30 {
+	newPhone, backup := 5+r.IntN(20), 5+r.IntN(20)
+	for step := range 40 {
+		if step == newPhone {
+			apps = append(apps, newApp(x, session, "new"))
+		}
+		if step == backup {
+			if err := apps[0].sync.Finish(); err != nil {
+				t.Fatal(err)
+			}
+			apps[0].inStep(never) // the parts are begun by then
+			for range r.IntN(3) {
+				win(apps[0])
+			}
+			apps = append(apps, apps[0].copyTo("restored"))
+		}
 		for _, a := range apps { // started anew, as after a kill
 			if err := a.sync.Finish(); err != nil {
 				t.Fatal(err)
 			}
 		}
-		switch who := r.IntN(3); who {
-		case 2:
+		switch who := r.IntN(len(apps) + 1); who {
+		case len(apps):
 			b.play(0, step, 10+r.IntN(30))
 			b.send(0, r.IntN(3) == 0)
 		default:
@@ -188,8 +350,10 @@ func appsAtRandom(t *testing.T, seed uint64) {
 		}
 		b.send(0, false)
 	}
-	all := []map[string]string{b.files[0], apps[0].files(),
-		apps[1].files()}
+	all := []map[string]string{b.files[0]}
+	for _, a := range apps {
+		all = append(all, a.files())
+	}
 	for i, files := range all {
 		n, xp := len(answersIn(files)), progressOf(t, files).XP
 		if n != len(answersIn(all[0])) || xp != b.earned {

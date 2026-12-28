@@ -89,13 +89,16 @@ func (s Sync) gather(t *testing.T, account string) Sent {
 	return sent
 }
 
-// documentOf is an account's document.
+// documentOf is an account's document, with the 10 points that this
+// device had when it began to keep parts, and 20 from a phone.
 func documentOf(progress, log string) []byte {
+	past := PastName(firstAnswer(map[string][]byte{
+		"svar.jsonl": []byte(log)}))
 	data, _ := json.Marshal(document{Version: 1, Files: map[string]string{
 		documentFolder + progressFile: progress,
 		documentFolder + "svar.jsonl": log,
-		documentFolder + EarnedFile: `{"parts":{"mac":{"xp":10},` +
-			`"phone":{"xp":20}}}`}})
+		documentFolder + EarnedFile: `{"parts":{"` + past +
+			`":{"xp":10},"phone":{"xp":20}}}`}})
 	return data
 }
 
@@ -252,7 +255,8 @@ func TestTakeIn(t *testing.T) {
 	s.save(t, progressFile, `{"xp":35}`)
 	s.gather(t, "anna")
 	data, _ := os.ReadFile(s.path(EarnedFile))
-	want := `{"here":"mac","parts":{"mac":{"xp":15,"stars":0},` +
+	want := `{"here":"mac","parts":{"` + PastName("a") +
+		`":{"xp":10,"stars":0},"mac":{"xp":5,"stars":0},` +
 		`"phone":{"xp":20,"stars":0}}}`
 	if string(data) != want {
 		t.Errorf("the parts are %s", data)
@@ -420,6 +424,56 @@ func TestPlayedWhileReady(t *testing.T) {
 	}
 }
 
+// An account with points that have no name: from a page before there were
+// names, or let in by an older server. None of them is this device's own,
+// also when it wins more.
+func TestUnnamedIsNotThisDevices(t *testing.T) {
+	for parts, want := range map[string]string{
+		"": `{"` + PastName("a") + `":{"xp":30,"stars":0},` +
+			`"mac":{"xp":5,"stars":0}}`,
+		`{"parts":{"phone":{"xp":20}}}`: `{"mac":{"xp":5,"stars":0},` +
+			`"old-program":{"xp":10,"stars":0},` +
+			`"phone":{"xp":20,"stars":0}}`,
+	} {
+		s := syncFolder(t, `{"xp":0}`, "")
+		s.signIn(t, "anna", false)
+		d, err := json.Marshal(document{Version: 1,
+			Files: map[string]string{
+				documentFolder + progressFile: `{"xp":30}`,
+				documentFolder + "svar.jsonl": "a\nb\n",
+				documentFolder + EarnedFile:   parts}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _, err = s.takeIn(s.gather(t, "anna"), Reply{Newer: d})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.save(t, progressFile, `{"xp":35}`)
+		s.gather(t, "anna")
+		data, _ := os.ReadFile(s.path(EarnedFile))
+		want = `{"here":"mac","parts":` + want + `}`
+		if string(data) != want {
+			t.Errorf("%q: the parts are %s\nwant %s", parts, data,
+				want)
+		}
+	}
+}
+
+// The account has as many points in all, and yet not those won here. It
+// is not taken: they would be gone.
+func TestOwnPointsAreNotGiven(t *testing.T) {
+	s := syncFolder(t, `{"xp":0}`, "")
+	s.signIn(t, "anna", false)
+	s.gather(t, "anna")
+	s.save(t, progressFile, `{"xp":7}`) // won here, in no answer
+	_, err := s.Prepare(s.gather(t, "anna"),
+		Reply{Newer: documentOf(`{"xp":30}`, "a\nb\n")}, "mac")
+	if !errors.Is(err, errLess) {
+		t.Errorf("taken: %v", err)
+	}
+}
+
 // A browser may keep its answers packed. An app gets them plain, for it
 // counts them so.
 func TestPackedIsUnpacked(t *testing.T) {
@@ -435,7 +489,7 @@ func TestPackedIsUnpacked(t *testing.T) {
 		t.Fatal("not packed to begin with")
 	}
 	BuildShapes()
-	s := syncFolder(t, `{"xp":10}`, "")
+	s := syncFolder(t, `{"xp":0}`, "")
 	s.signIn(t, "anna", false)
 	_, cards, err := s.takeIn(s.gather(t, "anna"),
 		Reply{Newer: documentOf(`{"xp":30000}`, packed)})
