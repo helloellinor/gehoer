@@ -58,9 +58,6 @@ func (b *Board) drawScore(x, y, size, w float32, now float64) {
 		(1-math.Pow(1-t, 3)) + 0.5))
 	full := rl.MeasureTextEx(b.BigFont, strconv.Itoa(rn.Score), size, 0).X
 	size *= min(1, w/full)
-	if rn.Record && t >= 1 {
-		size *= effects.Swell(since-0.9, 0.12)
-	}
 	x -= rl.MeasureTextEx(b.BigFont, shown, size, 0).X / 2
 	write := func(x, y float32, c rl.Color) {
 		rl.DrawTextEx(b.BigFont, shown, rl.NewVector2(x, y), size, 0, c)
@@ -75,17 +72,16 @@ func (b *Board) drawScore(x, y, size, w float32, now float64) {
 
 // drawRecord draws the line under the score: a new record, how near it was,
 // or the record. It is no wider than w.
-func (b *Board) drawRecord(x, y, w float32, now float64) {
+func (b *Board) drawRecord(x, y, w float32) {
 	rn := &b.Result.Run
 	if rn.Record {
 		const word = "Ny rekord!"
-		sw := effects.Swell(now-b.at-0.6, 0.2)
 		// the French is long
-		sw *= min(1, w/b.WidthIn(b.TitleFont, word, recordSize))
-		x -= b.WidthIn(b.TitleFont, word, recordSize*sw) / 2
-		effects.Edged(x, y, effects.OutlineOf(lineH(recordSize)*sw),
+		fit := min(1, w/b.WidthIn(b.TitleFont, word, recordSize))
+		x -= b.WidthIn(b.TitleFont, word, recordSize*fit) / 2
+		effects.Edged(x, y, effects.OutlineOf(lineH(recordSize)*fit),
 			look.Star, func(x, y float32, c rl.Color) {
-				b.Title(word, x, y, recordSize*sw, c)
+				b.Title(word, x, y, recordSize*fit, c)
 			})
 		return
 	}

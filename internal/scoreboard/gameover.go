@@ -156,7 +156,7 @@ func (b *Board) drawGameOver(now float64) {
 	mid := look.ScreenWidth / 2
 	material.DrawPuffy(l.panel, panelCorners, lit(look.ButtonFill), false)
 	b.drawScore(mid, l.scoreY, l.scoreSize, l.w, now)
-	b.drawRecord(mid, l.recordY, l.w, now)
+	b.drawRecord(mid, l.recordY, l.w)
 
 	const r = look.Pad
 	material.DrawCutout(l.tray, look.Corners{r, r, r, r}, look.Background)
