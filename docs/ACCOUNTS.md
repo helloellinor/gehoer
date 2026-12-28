@@ -100,9 +100,9 @@ certificate.
   Support/gehoer`, which does not depend on the signature. Points, stars
   and settings were the same after both steps.
 - **With the hardened runtime** the sound device opened, files were read
-  and saved, and the update was looked for, fetched and put in place. No
-  entitlement was needed. The window is not tried yet: the Mac's screen
-  was asleep, and raylib opens none then.
+  and saved, the update was looked for, fetched and put in place, and
+  the game drew, in a hidden window with OpenGL on the Mac's graphics
+  processor. No entitlement was needed.
 - **Fetched in a browser** the app is refused at first, as today, and the
   player must allow it in System Settings. Gatekeeper refuses an ad hoc
   signature and a certificate of our own alike. Only Apple's own
