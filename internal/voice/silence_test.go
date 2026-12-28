@@ -31,6 +31,7 @@ var shownWithoutVoice = map[string]string{
 	`g.Tr("Høyr skilnaden")`: "a picture of the flash (preview.go)",
 	`g.Tr("Grunntonen?")`: "it asks for a tone right after the praise, and " +
 		"the ear is to be free for it",
+	`"Grunntonen?"`: "the same, in its turn with the voice off",
 	`r.name + ": " + name`: "which medal it was, under «Ny medalje!», " +
 		"which is said",
 }

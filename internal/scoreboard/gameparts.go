@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/praise"
@@ -16,7 +18,8 @@ import (
 )
 
 // The parts of the board that ends Spel, from the top: the score, the
-// record, the level with its balls, the run's two numbers, and the rank.
+// record, the level with its balls, what is new, the run's two numbers, and
+// the rank.
 
 // lit is a fill made as much lighter as a puffy face is drawn darker, so the
 // panel keeps the paper's warmth.
@@ -123,13 +126,14 @@ func (b *Board) drawStats(x, y, w float32) {
 // newsMost is how many new intervals are named; more are counted.
 const newsMost = 2
 
-// newsLine is what the run brought: «Nytt: Liten sekund».
+// newsLine names what the run brought: «Vesle sekst, stor septim».
 func (b *Board) newsLine() string {
 	fresh := b.Result.Game.Fresh
 	if len(fresh) == 0 {
 		return ""
 	}
-	line := b.Tr("Nytt: " + drill.Shapes[drill.KindInterval][fresh[0]].Name)
+	first := drill.Shapes[drill.KindInterval][fresh[0]].Name
+	line := localization.Capital(b.Tr(first))
 	for _, s := range fresh[1:min(len(fresh), newsMost)] {
 		line += ", " + b.Tr(drill.Shapes[drill.KindInterval][s].Name)
 	}
@@ -139,15 +143,29 @@ func (b *Board) newsLine() string {
 	return line
 }
 
-// drawNews draws what the run brought from (x, y), under the level that
-// brought it; smaller when it is wider than w.
+// newsWord is what stands beside the names: «nytt», the voice's word for a
+// new interval without its colon.
+func (b *Board) newsWord() string {
+	return strings.ToLower(strings.TrimRight(b.Tr("Nytt: "),
+		": "+string(localization.ThinSpace)))
+}
+
+// drawNews draws what the run brought on a line w wide from (x, y), as the
+// numbers under it: the names in ink, and small at the other end what they
+// are. The names are smaller when there is no room for them.
 func (b *Board) drawNews(x, y, w float32) {
 	line := b.newsLine()
 	if line == "" {
 		return
 	}
-	size := newsSize * min(1, w/b.WidthIn(b.ButtonFont, line, newsSize))
-	b.TextIn(b.ButtonFont, line, x, y, size, look.Ink)
+	small, word := statSize*0.8, b.newsWord()
+	drop := (lineH(statSize) - lineH(small)) * 0.75
+	wordW := b.TextWidth(word, small)
+	b.Text(word, x+w-wordW, y+drop, small, look.Muted)
+	size := statSize * min(1, (w-wordW-20)/
+		b.WidthIn(b.ButtonFont, line, statSize))
+	b.TextIn(b.ButtonFont, line, x, y+(lineH(statSize)-lineH(size))*0.75,
+		size, look.Ink)
 }
 
 // drawRankBar draws the rank, its points and its bar w wide from (x, y):

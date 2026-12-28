@@ -10,9 +10,9 @@ import (
 
 // The board at the end of «Spel», the game with lives. The score is the
 // large thing on it. Under it lies the level reached, with its balls in a
-// tray as they stood in play and the number of the level they lead to, and
-// in the same tray what the levels brought that is new. Then come the run's
-// two numbers, and the rank. What is drawn is in gameparts.go.
+// tray as they stood in play and the number of the level they lead to. Then
+// come the intervals the levels brought that are new, the run's two numbers,
+// and the rank. What is drawn is in gameparts.go.
 
 // Game is how far a run of the game came.
 type Game struct {
@@ -48,7 +48,6 @@ const (
 	gameW   = 640 // what is in the panel, at the widest
 	gamePad = 32  // from the panel's edge in to it
 	trayPad = 18  // over and under what is in the tray
-	newsGap = 14  // from the level down to what it brought
 	barH    = 16  // the rank's bar
 	// scoreInk is how high the large digits' ink is, as a share of their
 	// text size, and digitAbove the empty room over it
@@ -60,7 +59,6 @@ var (
 	recordSize = sized(20, 22)
 	levelSize  = sized(28, 34)
 	statSize   = sized(24, 26)
-	newsSize   = sized(20, 22)
 	rankSize   = sized(22, 24)
 )
 
@@ -81,8 +79,8 @@ type gameLayout struct {
 	panel, tray rl.Rectangle
 	x, w        float32
 
-	scoreSize                      float32
-	scoreY, recordY, statsY, rankY float32 // the tops
+	scoreSize                             float32
+	scoreY, recordY, newsY, statsY, rankY float32 // the tops
 
 	flashY      float32 // the middle of the room for the flashes
 	again, home control.Button
@@ -98,14 +96,15 @@ func (b *Board) layGame() gameLayout {
 		l.scoreSize, gap = ScoreSize, 20
 	}
 	trayH := lineH(levelSize) + 2*trayPad
-	if len(b.Result.Game.Fresh) > 0 {
-		trayH += newsGap + lineH(newsSize)
-	}
 	// from the panel's top, each part under the one before
 	l.scoreY = gamePad
 	l.recordY = l.scoreY + l.scoreSize*scoreInk + 8
 	trayY := l.recordY + lineH(recordSize) + gap
-	l.statsY = trayY + trayH + gap
+	l.newsY = trayY + trayH + gap
+	l.statsY = l.newsY
+	if len(b.Result.Game.Fresh) > 0 {
+		l.statsY += lineH(statSize) + gap
+	}
 	l.rankY = l.statsY + lineH(statSize) + gap
 	height := l.rankY + lineH(rankSize) + 10 + barH + gamePad
 
@@ -134,8 +133,8 @@ func (b *Board) layGame() gameLayout {
 	l.panel = rl.NewRectangle(left, top, w, height)
 	l.x = left + gamePad
 	l.tray = rl.NewRectangle(l.x-gamePad/2, top+trayY, l.w+gamePad, trayH)
-	for _, part := range []*float32{&l.scoreY, &l.recordY, &l.statsY,
-		&l.rankY} {
+	for _, part := range []*float32{&l.scoreY, &l.recordY, &l.newsY,
+		&l.statsY, &l.rankY} {
 		*part += top
 	}
 	// the flashes stand over the panel, near it on a tall screen: under
@@ -160,10 +159,9 @@ func (b *Board) drawGameOver(now float64) {
 
 	const r = look.Pad
 	material.DrawCutout(l.tray, look.Corners{r, r, r, r}, look.Background)
-	y := l.tray.Y + trayPad
-	b.drawLevel(l.x, y+lineH(levelSize)/2, l.w)
-	b.drawNews(l.x, y+lineH(levelSize)+newsGap, l.w)
+	b.drawLevel(l.x, l.tray.Y+l.tray.Height/2, l.w)
 
+	b.drawNews(l.x, l.newsY, l.w)
 	b.drawStats(l.x, l.statsY, l.w)
 	b.drawRankBar(l.x, l.rankY, l.w, now)
 	b.drawEndButtons(l.again, l.home, true)

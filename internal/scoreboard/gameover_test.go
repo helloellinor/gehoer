@@ -73,11 +73,11 @@ func TestNewsLine(t *testing.T) {
 		want  string
 	}{
 		{nil, ""},
-		{[]int{drill.Min2}, "Nytt: vesle sekund"},
+		{[]int{drill.Min2}, "Vesle sekund"},
 		{[]int{drill.Min6, drill.Maj7},
-			"Nytt: vesle sekst, stor septim"},
+			"Vesle sekst, stor septim"},
 		{[]int{drill.Perf5, drill.Octave, drill.Maj3, drill.Perf4},
-			"Nytt: rein kvint, rein oktav +2"},
+			"Rein kvint, rein oktav +2"},
 	} {
 		b.Result.Game.Fresh = c.fresh
 		if got := b.newsLine(); got != c.want {

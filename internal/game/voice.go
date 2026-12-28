@@ -27,17 +27,21 @@ func (g *core) speak(text string, st voice.Style, onStart ...func()) {
 // flashSaid flashes what is said, for as long as it takes to say, in
 // parts if it does not fit (voice.FlashSaid).
 func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
-	fits := func(part string) bool {
-		if part != text && !uprightNow() && !g.onBoard() {
-			return true // a clause is shrunk to fit, not parted
-		}
-		return g.flashFits(part, st.Size)
-	}
+	fits := func(part string) bool { return g.partFits(text, part, st) }
 	g.Voice.FlashSaid(text, st, now, length, fits,
 		func(part string, share float64) {
 			g.flashWords(part, st, now)
 			g.stage.Hold(share)
 		})
+}
+
+// partFits reports whether part of the line text has room as a flash of its
+// own (voice.Voice's Fits).
+func (g *Game) partFits(text, part string, st voice.Style) bool {
+	if part != text && !uprightNow() && !g.onBoard() {
+		return true // a clause is shrunk to fit, not parted
+	}
+	return g.flashFits(part, st.Size)
 }
 
 // updateVoice starts the next line when the last one is done.
