@@ -22,6 +22,14 @@ the key. Whichever way is chosen, it fills in that one interface.
   if nothing was played since it was sent.
 - **Without net** nothing is said; a line in the log, and the next round
   asks again.
+- **Off the drawing.** What comes back is written beside the save, read
+  and counted on that thread too. The game's own thread only renames the
+  files.
+- **Killed midway.** Before the answer has come, nothing has changed. As
+  soon as the first file is put in place, `account.json` says so, and the
+  next start does the rest before anything is read.
+- **Leaving on Android** begins a send at once (`Platform.OnLeave`): the
+  game's loop stands still from then on, and only Go's other threads run.
 - **Copied first.** Before anything of an account's is taken in for the
   first time, the save is copied to `copies/`.
 - **Several accounts.** The progress on the device is one account's at a
@@ -58,8 +66,8 @@ in the list of processes then either.)
 
 Sign with the hardened runtime as well (`codesign -o runtime`). Without
 it, any program could start ours with code of its own put in and read the
-token that way. With it, the trial's was kept out. The game itself has not
-been tried with the hardened runtime yet.
+token that way. With it, the trial's was kept out. The game itself runs
+with it, and needs no entitlements: see «The change of signature».
 
 What is left:
 
@@ -72,11 +80,72 @@ What is left:
   nothing is lost in the change.
 - With the certificate gone, a new one makes every Mac sign in once more.
 
+## The change of signature, for those who have the app
+
+Tried on 2026-12-28 on macOS 27.3: the whole app, under a name and with a
+save of its own, a certificate in a keychain made for it, and a site on
+the same Mac. The app updated itself as it does today (`replaceApp`),
+from ad hoc to the certificate, and then to the next with the
+certificate.
+
+- **macOS asked nothing**, in either step. The app fetches the zip
+  itself, so it has no quarantine mark. The system's log has only silent
+  look-ups, and none about changing other apps.
+- **Progress and settings stay.** They lie in `~/Library/Application
+  Support/gehoer`, which does not depend on the signature. Points, stars
+  and settings were the same after both steps.
+- **With the hardened runtime** the sound device opened, files were read
+  and saved, and the update was looked for, fetched and put in place. No
+  entitlement was needed. The window is not tried yet: the Mac's screen
+  was asleep, and raylib opens none then.
+- **Fetched in a browser** the app is refused at first, as today, and the
+  player must allow it in System Settings. Gatekeeper refuses an ad hoc
+  signature and a certificate of our own alike. Only Apple's own
+  (Developer ID, notarised) changes that.
+- **The way back** to an ad hoc build is an update like any other, but
+  that build may not read the token: the player signs in again.
+- `package-mac.sh` signs with `--sign -`. It needs the certificate's name
+  there and `-o runtime`, and must stop when the certificate is missing.
+  An ad hoc build let out by mistake signs everyone out.
+- **Not made, worth having:** the updater puts in place whatever the site
+  gives. With a certificate it could first ask `codesign --verify` for
+  ours, and refuse another's.
+
 ## The key on Android
 
 A key in the Android Keystore that never leaves it encrypts the token
 (AES-GCM), and the result lies in `getNoBackupFilesDir()`, so no backup
 has it. Tried on an emulator, not on a phone.
+
+## Measured
+
+On 2026-12-28, with 36,000 answers and 3,000 cards (7.4 MB). A frame is
+16 ms. How long the game's own thread is held:
+
+    the Mac, busy with other work   1–12 ms  (before: 242–330)
+    its slow cores, held back       2–6 ms   (before: 563–1010)
+    the game on an emulator         2.4 ms
+
+The rest takes 0.1–0.9 s on the other thread. The emulator runs on the
+Mac's processor. A real phone is not tried.
+
+On an emulator with Android 16, against a server on the Mac:
+
+- After Home, the app's threads went on for 70 seconds with other apps
+  opened in between. Then Android froze it. An answer that took 25
+  seconds came through.
+- Frozen midway, the server keeps what it was sent. The app goes on when
+  the player is back, and asks again.
+- Killed 16 times at different moments, before the answer, while it was
+  made ready and after it was in place, with points won on both sides
+  each time: every point and answer was there at the end.
+- Go's https works with Android's own certificates.
+
+**Too large:** the server takes 8 MB. That is about 40,000 answers. A
+larger save is refused each time (400), and only the log says so. The
+browsers may send their logs packed (`-pack`). The apps should do the
+same before they are let out. It also spares the net: all of it is sent
+after each round.
 
 ## What a token may do
 
