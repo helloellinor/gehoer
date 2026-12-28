@@ -3,6 +3,7 @@ package main
 import (
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"io"
 	"io/fs"
 	"log"
@@ -420,11 +421,19 @@ func (s *server) pupilOf(accountID string) (p pupil, err error) {
 		Name  string            `json:"namn"`
 		Files map[string]string `json:"filer"`
 	}
-	data, err := os.ReadFile(file)
+	readable := false
+	err = s.lookAt(func() error {
+		data, err := os.ReadFile(file)
+		readable = err == nil && json.Unmarshal(data, &doc) == nil
+		// no more of it than what is read below
+		doc.Files = map[string]string{
+			progressKey: strings.Clone(doc.Files[progressKey])}
+		return err
+	})
 	if isFault(err) {
 		return p, err
 	}
-	if err != nil || json.Unmarshal(data, &doc) != nil {
+	if !readable {
 		return p, nil
 	}
 	p.Name = doc.Name
@@ -481,6 +490,10 @@ func (s *server) showClass(w http.ResponseWriter, r *http.Request,
 	pupils := make([]pupil, 0, len(c.Pupils))
 	for _, e := range c.Pupils {
 		p, err := s.pupilOf(e)
+		if errors.Is(err, errFull) {
+			full(w)
+			return
+		}
 		if failedRead(w, "a pupil's progress", err) {
 			return
 		}

@@ -161,9 +161,11 @@ type server struct {
 	saving saveLocks // save.go
 	// uploads is the room that they take, making has one in it for each
 	// that is worked on, and patience is how long one waits (load.go)
-	uploads  room
+	uploads  *room
 	making   chan struct{}
 	patience time.Duration
+	inHand   *room         // requests that are being answered
+	looking  chan struct{} // one in it while a pupil's is read
 }
 
 func newServer(dir, domain string) (*server, error) {
@@ -174,12 +176,16 @@ func newServer(dir, domain string) (*server, error) {
 			return nil, err
 		}
 	}
+	tidy(dir)
 	return &server{rpID: domain, origin: "https://" + domain, dir: dir,
 		hits:       map[string][]time.Time{},
 		challenges: map[string]time.Time{},
 		proofs:     map[string]proof{},
 		appCodes:   map[string]*appCode{},
 		remove:     os.Remove,
+		uploads:    newRoom(maxReading, maxReadingFrom),
+		inHand:     newRoom(mostInHand, mostInHandFrom),
+		looking:    make(chan struct{}, 1),
 		making:     make(chan struct{}, atOnce),
 		patience:   patience}, nil
 }
@@ -188,6 +194,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	// Funnel may hand the path on with its mount point or without it
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, pathRoot), "/")
+	if !alwaysAnswered(r.Method, path) {
+		from := address(r)
+		if !s.inHand.take(from, 1) {
+			full(w)
+			return
+		}
+		defer s.inHand.give(from, 1)
+	}
 	switch {
 	case path == "" && r.Method == http.MethodGet &&
 		r.URL.Query().Has("pakka"):

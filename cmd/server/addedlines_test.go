@@ -296,19 +296,46 @@ func TestAddedLimits(t *testing.T) {
 
 // The answer is gzipped for one who asks for it so.
 func TestAddedReplyIsGzipped(t *testing.T) {
+	x := newTester(t)
 	r := httptest.NewRequest("PUT", "/", nil)
 	r.Header.Set("Accept-Encoding", "gzip")
-	w := httptest.NewRecorder()
-	writeGzipped(w, r, addedReply{Newer: true})
-	z, err := gzip.NewReader(w.Body)
-	if err != nil {
-		t.Fatal(err)
+	unpacked := func(reply packedReply, err error) (got map[string]any) {
+		t.Helper()
+		if err != nil || !reply.gzipped {
+			t.Fatalf("gzipped %v, %v", reply.gzipped, err)
+		}
+		z, err := gzip.NewReader(bytes.NewReader(reply.body))
+		if err == nil {
+			err = json.NewDecoder(z).Decode(&got)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
 	}
-	var got map[string]any
-	if err := json.NewDecoder(z).Decode(&got); err != nil ||
-		len(got) != 1 || got["newer"] != true {
-		t.Errorf("%v, %v", got, err)
+	full := addedReply{Newer: true, Shortened: &drill.Shortened{
+		Document: json.RawMessage(`{"versjon":1}`)}}
+	reply, err := x.s.packReply(r, full)
+	if got := unpacked(reply, err); got["newer"] != true ||
+		got["document"] == nil {
+		t.Errorf("%v", got)
 	}
+	// it takes room until it is sent
+	if n := x.s.uploads.all; n < len(reply.body) {
+		t.Errorf("%d bytes are counted, of %d", n, len(reply.body))
+	}
+	reply.done()
+	if n := x.s.uploads.all; n != 0 {
+		t.Errorf("%d bytes are never given back", n)
+	}
+	// without room the device is told to fetch it
+	x.s.uploads.most = 0
+	reply, err = x.s.packReply(r, full)
+	if got := unpacked(reply, err); got["newer"] != true ||
+		len(got) != 1 {
+		t.Errorf("without room: %v", got)
+	}
+	reply.done()
 }
 
 // What installed apps depend on, written out: they are not updated with
