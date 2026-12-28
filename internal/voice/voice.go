@@ -241,8 +241,8 @@ type Voice struct {
 	// words chosen last, of any line
 	said map[string][]int
 	last string
-	// lastFavourite are the lines last said as a favourite (favourites)
-	lastFavourite map[string]bool
+	// lastPraise is the praise chosen last, before whatever name
+	lastPraise string
 }
 
 // Speak queues a line, said one of its ways (pick), and the words of

@@ -146,20 +146,24 @@ var cheers = map[string][]string{
 }
 
 // praises are the ways to praise a right answer, each with the comma that
-// leads into the name of what was heard: «Fint, rein kvint.» They are said
-// at one length of a run (praise.Cheer), so those with a number are true.
+// leads into the name of what was heard: «Fint, rein kvint.» praise.PickLead
+// tells which are said when.
 var praises = map[string][]string{
 	"Bra!": {"Bra,", "Fint,", "Flott,", "Godt høyrt,", "Nettopp,",
 		"Stemmer,", "Heilt rett,", "Den tok du,"},
 	// one breath, more push
-	"Sånn, ja!": {"Sånnja,", "Der satt den,", "Akkurat,", "Tre på rad,",
-		"Bra jobba,", "Slik, ja,"},
-	"Strålande!": {"Strålande,", "Fem på rad,", "Framifrå,",
-		"Dette sit,", "Glimrande,", "Veldig bra,", "Steikje bra!"},
-	"Fantastisk!": {"Fantastisk,", "Sju på rad,", "Du er i flyt,",
-		"Imponerande,", "For eit gehør,", "Kjempebra,"},
-	"Utruleg!":   {"Utruleg,", "Eg er mållaus,", "Hatten av,", "Du er rå,"},
-	"Ny rekord!": {"Ny rekord,", "Rekorden er din,"},
+	"Sånn, ja!": {"Sånnja,", "Der satt den,", "Akkurat,", "Bra jobba,",
+		"Slik, ja,"},
+	"Strålande!": {"Strålande,", "Framifrå,", "Glimrande,",
+		"Veldig bra,", "Steikje bra!"},
+	"Fantastisk!": {"Fantastisk,", "Imponerande,", "For eit gehør,",
+		"Kjempebra,", "Hatten av,"},
+	// only true of a run (praise.RunWord)
+	"Tre på rad!": {"Tre på rad,"},
+	"Fem på rad!": {"Fem på rad,", "Dette sit,"},
+	"Sju på rad!": {"Sju på rad,", "Du er i flyt,"},
+	"Utruleg!":    {"Utruleg,", "Eg er mållaus,", "Du er rå,"},
+	"Ny rekord!":  {"Ny rekord,", "Rekorden er din,"},
 	"Rekordjakt": {"Rekorden er rett framfor deg,", "Rekorden er nær,",
 		"Det luktar rekord,"},
 	"Gull!":    {"Gull,", "Reint gull,"},
@@ -319,6 +323,7 @@ func Texts(l *localization.Language, ranks []string,
 		// a comma
 		"komma Endeleg!",
 		"komma Bra!", "komma Sånn, ja!", "komma Strålande!",
+		"komma Tre på rad!", "komma Fem på rad!", "komma Sju på rad!",
 		"komma Fantastisk!", "komma Utruleg!", "komma Gull!",
 		"komma Ny rekord!", "komma Rekordjakt",
 		"komma Du er elektrisk!", "komma Trippel!", "komma Jackpot!",

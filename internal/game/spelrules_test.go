@@ -247,6 +247,7 @@ func makeRules() []string {
 	c.climbs()
 	c.fillsRow()
 	c.levelInOneFrame()
+	c.praisePlayedOut()
 	c.praisesQuick()
 	c.livesLost()
 	c.leftTooLong()
@@ -424,7 +425,8 @@ func (c *checker) fillsRow() {
 }
 
 // praisesQuick plays many runs as three players, and counts how often the
-// balls shine for a quick answer: a beginner sees it now and then, a mixed
+// balls shine for a quick answer: a beginner hardly ever sees it, since he
+// praises nearly every right answer of hers in words; a mixed
 // player a few times a run, one always quick once. While they shine, no
 // words stand on the screen but the name of what was heard.
 func (c *checker) praisesQuick() {
@@ -439,7 +441,7 @@ func (c *checker) praisesQuick() {
 		best         int
 		low, high    float64 // praises a run
 	}{
-		{"beginner", 0.12, 0.25, 1, 0.1, 1.5},
+		{"beginner", 0.12, 0.25, 1, 0, 1.5},
 		{"mixed", 0.45, 0.12, 6, 1, 3},
 		{"always quick", 1, 0, 12, 1, 1},
 	} {

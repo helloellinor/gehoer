@@ -20,11 +20,10 @@ func (v *Voice) pick(text string, ways []string, have []int) int {
 	if v.said == nil {
 		v.said = map[string][]int{}
 	}
-	if i := v.favourite(text, ways, have); i >= 0 {
-		v.lastFavourite[text], v.last = true, ShownAs(ways[i])
+	if i := v.favourite(ways, have); i >= 0 {
+		v.last, v.lastPraise = ShownAs(ways[i]), lead(ways[i])
 		return i
 	}
-	delete(v.lastFavourite, text)
 	if other := without(have, func(i int) bool {
 		return favourites[lead(ways[i])] > 0
 	}); len(other) > 0 {
@@ -53,21 +52,18 @@ func (v *Voice) pick(text string, ways []string, have []int) int {
 		said = said[len(have):]
 	}
 	v.said[text], v.last = said, ShownAs(ways[i])
+	if strings.Contains(ways[i], " <| ") {
+		v.lastPraise = lead(ways[i])
+	}
 	return i
 }
 
 // favourite is the way of the line text that is a favourite, when it is
 // to be said now; -1 when another is.
-func (v *Voice) favourite(text string, ways []string, have []int) int {
-	if v.lastFavourite == nil {
-		v.lastFavourite = map[string]bool{}
-	}
-	if v.lastFavourite[text] {
-		return -1
-	}
+func (v *Voice) favourite(ways []string, have []int) int {
 	for _, i := range have {
 		chances := favourites[lead(ways[i])]
-		if chances > 0 && ShownAs(ways[i]) != v.last &&
+		if chances > 0 && lead(ways[i]) != v.lastPraise &&
 			rand.Intn(10) < chances {
 			return i
 		}

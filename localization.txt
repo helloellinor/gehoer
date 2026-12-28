@@ -346,6 +346,30 @@ fr Tes médailles et ce que tu confonds le plus.
 
 ## lead.go
 
+= Fantastisk!
+nn Fantastisk!
+nb Fantastisk!
+en Fantastic!
+fr Fantastique !
+
+= Tre på rad!
+nn Tre på rad!
+nb Tre på rad!
+en Three in a row!
+fr Trois d’affilée !
+
+= Fem på rad!
+nn Fem på rad!
+nb Fem på rad!
+en Five in a row!
+fr Cinq d’affilée !
+
+= Sju på rad!
+nn Sju på rad!
+nb Sju på rad!
+en Seven in a row!
+fr Sept d’affilée !
+
 = Trippel!
 nn Trippel!
 nb Trippel!
@@ -445,23 +469,17 @@ fr Ton
 
 ## praise.go
 
-= Bra!
-nn Bra!
-nb Bra!
-en Good!
-fr Bien !
-
 = Sånn, ja!
 nn Sånn, ja!
 nb Sånn, ja!
 en That's it!
 fr Voilà !
 
-= Fantastisk!
-nn Fantastisk!
-nb Fantastisk!
-en Fantastic!
-fr Fantastique !
+= Bra!
+nn Bra!
+nb Bra!
+en Good!
+fr Bien !
 
 = Utruleg!
 nn Utruleg!
@@ -2026,12 +2044,6 @@ nb Akkurat,
 en Exactly,
 fr Exactement,
 
-= Tre på rad,
-nn Tre på rad,
-nb Tre på rad,
-en Three in a row,
-fr Trois d’affilée,
-
 = Bra jobba,
 nn Bra jobba,
 nb Bra jobbet,
@@ -2050,23 +2062,11 @@ nb Strålende,
 en Brilliant,
 fr Brillant,
 
-= Fem på rad,
-nn Fem på rad,
-nb Fem på rad,
-en Five in a row,
-fr Cinq d’affilée,
-
 = Framifrå,
 nn Framifrå,
 nb Utmerket,
 en Excellent,
 fr Excellent,
-
-= Dette sit,
-nn Dette sit,
-nb Dette sitter,
-en You've got this,
-fr C’est acquis,
 
 = Glimrande,
 nn Glimrande,
@@ -2092,18 +2092,6 @@ nb Fantastisk,
 en Fantastic,
 fr Fantastique,
 
-= Sju på rad,
-nn Sju på rad,
-nb Sju på rad,
-en Seven in a row,
-fr Sept d’affilée,
-
-= Du er i flyt,
-nn Du er i flyt,
-nb Du er i flyt,
-en You're on a roll,
-fr Tu es sur ta lancée,
-
 = Imponerande,
 nn Imponerande,
 nb Imponerende,
@@ -2122,6 +2110,42 @@ nb Kjempebra,
 en Terrific,
 fr Formidable,
 
+= Hatten av,
+nn Hatten av,
+nb Hatten av,
+en Hats off,
+fr Chapeau,
+
+= Tre på rad,
+nn Tre på rad,
+nb Tre på rad,
+en Three in a row,
+fr Trois d’affilée,
+
+= Fem på rad,
+nn Fem på rad,
+nb Fem på rad,
+en Five in a row,
+fr Cinq d’affilée,
+
+= Dette sit,
+nn Dette sit,
+nb Dette sitter,
+en You've got this,
+fr C’est acquis,
+
+= Sju på rad,
+nn Sju på rad,
+nb Sju på rad,
+en Seven in a row,
+fr Sept d’affilée,
+
+= Du er i flyt,
+nn Du er i flyt,
+nb Du er i flyt,
+en You're on a roll,
+fr Tu es sur ta lancée,
+
 = Utruleg,
 nn Utruleg,
 nb Utrolig,
@@ -2133,12 +2157,6 @@ nn Eg er mållaus,
 nb Jeg er målløs,
 en I'm speechless,
 fr Je suis sans voix,
-
-= Hatten av,
-nn Hatten av,
-nb Hatten av,
-en Hats off,
-fr Chapeau,
 
 = Du er rå,
 nn Du er rå,
@@ -2367,6 +2385,24 @@ nn komma Strålande!
 nb komma Strålende!
 en komma Brilliant!
 fr komma Brillant !
+
+= komma Tre på rad!
+nn komma Tre på rad!
+nb komma Tre på rad!
+en komma Three in a row!
+fr komma Trois d’affilée !
+
+= komma Fem på rad!
+nn komma Fem på rad!
+nb komma Fem på rad!
+en komma Five in a row!
+fr komma Cinq d’affilée !
+
+= komma Sju på rad!
+nn komma Sju på rad!
+nb komma Sju på rad!
+en komma Seven in a row!
+fr komma Sept d’affilée !
 
 = komma Fantastisk!
 nn komma Fantastisk!

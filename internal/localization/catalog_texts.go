@@ -410,6 +410,38 @@ var catalog = []wholeText{
 	// ---- lead.go ----
 
 	{
+		key: "Fantastisk!",
+		nn:  "Fantastisk!",
+		nb:  "Fantastisk!",
+		en:  "Fantastic!",
+		fr:  "Fantastique\u202f!",
+	},
+
+	{
+		key: "Tre på rad!",
+		nn:  "Tre på rad!",
+		nb:  "Tre på rad!",
+		en:  "Three in a row!",
+		fr:  "Trois d’affilée\u202f!",
+	},
+
+	{
+		key: "Fem på rad!",
+		nn:  "Fem på rad!",
+		nb:  "Fem på rad!",
+		en:  "Five in a row!",
+		fr:  "Cinq d’affilée\u202f!",
+	},
+
+	{
+		key: "Sju på rad!",
+		nn:  "Sju på rad!",
+		nb:  "Sju på rad!",
+		en:  "Seven in a row!",
+		fr:  "Sept d’affilée\u202f!",
+	},
+
+	{
 		key: "Trippel!",
 		nn:  "Trippel!",
 		nb:  "Trippel!",
@@ -528,14 +560,6 @@ var catalog = []wholeText{
 	// ---- praise.go ----
 
 	{
-		key: "Bra!",
-		nn:  "Bra!",
-		nb:  "Bra!",
-		en:  "Good!",
-		fr:  "Bien\u202f!",
-	},
-
-	{
 		key: "Sånn, ja!",
 		nn:  "Sånn, ja!",
 		nb:  "Sånn, ja!",
@@ -544,11 +568,11 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Fantastisk!",
-		nn:  "Fantastisk!",
-		nb:  "Fantastisk!",
-		en:  "Fantastic!",
-		fr:  "Fantastique\u202f!",
+		key: "Bra!",
+		nn:  "Bra!",
+		nb:  "Bra!",
+		en:  "Good!",
+		fr:  "Bien\u202f!",
 	},
 
 	{
@@ -2649,14 +2673,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Tre på rad,",
-		nn:  "Tre på rad,",
-		nb:  "Tre på rad,",
-		en:  "Three in a row,",
-		fr:  "Trois d’affilée,",
-	},
-
-	{
 		key: "Bra jobba,",
 		nn:  "Bra jobba,",
 		nb:  "Bra jobbet,",
@@ -2681,27 +2697,11 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Fem på rad,",
-		nn:  "Fem på rad,",
-		nb:  "Fem på rad,",
-		en:  "Five in a row,",
-		fr:  "Cinq d’affilée,",
-	},
-
-	{
 		key: "Framifrå,",
 		nn:  "Framifrå,",
 		nb:  "Utmerket,",
 		en:  "Excellent,",
 		fr:  "Excellent,",
-	},
-
-	{
-		key: "Dette sit,",
-		nn:  "Dette sit,",
-		nb:  "Dette sitter,",
-		en:  "You've got this,",
-		fr:  "C’est acquis,",
 	},
 
 	{
@@ -2737,22 +2737,6 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Sju på rad,",
-		nn:  "Sju på rad,",
-		nb:  "Sju på rad,",
-		en:  "Seven in a row,",
-		fr:  "Sept d’affilée,",
-	},
-
-	{
-		key: "Du er i flyt,",
-		nn:  "Du er i flyt,",
-		nb:  "Du er i flyt,",
-		en:  "You're on a roll,",
-		fr:  "Tu es sur ta lancée,",
-	},
-
-	{
 		key: "Imponerande,",
 		nn:  "Imponerande,",
 		nb:  "Imponerende,",
@@ -2777,6 +2761,54 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Hatten av,",
+		nn:  "Hatten av,",
+		nb:  "Hatten av,",
+		en:  "Hats off,",
+		fr:  "Chapeau,",
+	},
+
+	{
+		key: "Tre på rad,",
+		nn:  "Tre på rad,",
+		nb:  "Tre på rad,",
+		en:  "Three in a row,",
+		fr:  "Trois d’affilée,",
+	},
+
+	{
+		key: "Fem på rad,",
+		nn:  "Fem på rad,",
+		nb:  "Fem på rad,",
+		en:  "Five in a row,",
+		fr:  "Cinq d’affilée,",
+	},
+
+	{
+		key: "Dette sit,",
+		nn:  "Dette sit,",
+		nb:  "Dette sitter,",
+		en:  "You've got this,",
+		fr:  "C’est acquis,",
+	},
+
+	{
+		key: "Sju på rad,",
+		nn:  "Sju på rad,",
+		nb:  "Sju på rad,",
+		en:  "Seven in a row,",
+		fr:  "Sept d’affilée,",
+	},
+
+	{
+		key: "Du er i flyt,",
+		nn:  "Du er i flyt,",
+		nb:  "Du er i flyt,",
+		en:  "You're on a roll,",
+		fr:  "Tu es sur ta lancée,",
+	},
+
+	{
 		key: "Utruleg,",
 		nn:  "Utruleg,",
 		nb:  "Utrolig,",
@@ -2790,14 +2822,6 @@ var catalog = []wholeText{
 		nb:  "Jeg er målløs,",
 		en:  "I'm speechless,",
 		fr:  "Je suis sans voix,",
-	},
-
-	{
-		key: "Hatten av,",
-		nn:  "Hatten av,",
-		nb:  "Hatten av,",
-		en:  "Hats off,",
-		fr:  "Chapeau,",
 	},
 
 	{
@@ -3102,6 +3126,30 @@ var catalog = []wholeText{
 		nb:  "komma Strålende!",
 		en:  "komma Brilliant!",
 		fr:  "komma Brillant\u202f!",
+	},
+
+	{
+		key: "komma Tre på rad!",
+		nn:  "komma Tre på rad!",
+		nb:  "komma Tre på rad!",
+		en:  "komma Three in a row!",
+		fr:  "komma Trois d’affilée\u202f!",
+	},
+
+	{
+		key: "komma Fem på rad!",
+		nn:  "komma Fem på rad!",
+		nb:  "komma Fem på rad!",
+		en:  "komma Five in a row!",
+		fr:  "komma Cinq d’affilée\u202f!",
+	},
+
+	{
+		key: "komma Sju på rad!",
+		nn:  "komma Sju på rad!",
+		nb:  "komma Sju på rad!",
+		en:  "komma Seven in a row!",
+		fr:  "komma Sept d’affilée\u202f!",
 	},
 
 	{
