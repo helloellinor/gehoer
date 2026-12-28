@@ -230,19 +230,19 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "ehør",
-		nn:  "ehør",
-		nb:  "ehør",
-		en:  "ehør",
-		fr:  "ehør",
-	},
-
-	{
 		key: "Gehør",
 		nn:  "Gehør",
 		nb:  "Gehør",
 		en:  "Gehør",
 		fr:  "Gehør",
+	},
+
+	{
+		key: "ehør",
+		nn:  "ehør",
+		nb:  "ehør",
+		en:  "ehør",
+		fr:  "ehør",
 	},
 
 	// ---- gameover.go ----
