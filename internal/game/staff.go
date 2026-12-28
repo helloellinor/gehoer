@@ -2,9 +2,11 @@ package game
 
 import (
 	"gehoer/internal/commons"
+	"gehoer/internal/drill"
 	"gehoer/internal/gamut"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
+	"gehoer/internal/quiz"
 	"gehoer/internal/staff"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -20,6 +22,9 @@ func (g *Game) staffShown() staff.View {
 		Question: g.q.Question, Round: g.q.round(), Traits: g.q.traits,
 		Revealed: g.q.revealed(), Yours: g.q.wrongTones(),
 		Compare: g.comparison.parts}
+	if !look.Touch {
+		v.Least = g.q.longestStaff()
+	}
 	if b := &g.q.bonus; b.Open() {
 		v.Naming, v.Typed, v.Left = true, b.Typed, b.Left(v.Now)
 	}
@@ -51,6 +56,37 @@ func (qn *question) wrongTones() []gamut.Tone {
 		return nil
 	}
 	return qn.shapeTones(qn.chosen)
+}
+
+// longestStaff is how long the staff has to be for the longest question of
+// the run now played, whatever is asked now: the Mac's staff stands in the
+// middle, so it keeps still only as long as it keeps its length.
+func (qn *question) longestStaff() float32 {
+	if qn.circle() {
+		return 0 // the staff stands beside the circle, as short as it can
+	}
+	tones := 0
+	for c := range qn.lesson.Choices {
+		tones = max(tones, 1+len(qn.shapeOf(c).Steps))
+	}
+	return max(qn.reviewStaff, staff.Longest(qn.traits.NoteGap, tones))
+}
+
+// longestCard is the same for a session of gjentaking, which goes from one
+// kind to another: long enough for every card the player has.
+func (g *Game) longestCard() float32 {
+	longest := float32(0)
+	var kinds quiz.Set
+	for id := range g.Cards.Cards {
+		c, ok := drill.ParseCard(id)
+		if !ok || c.Circle {
+			continue
+		}
+		traits := kinds.For(quiz.Asked{Kind: c.Kind}).Traits()
+		tones := 1 + len(drill.Shapes[c.Kind][c.Shape].Steps)
+		longest = max(longest, staff.Longest(traits.NoteGap, tones))
+	}
+	return longest
 }
 
 // staffWidth is the length of the staff: room for the clef and the notes.

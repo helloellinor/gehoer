@@ -115,6 +115,7 @@ func (g *Game) startReview() {
 		g.startWeeklyTest() // once a week, before the cards
 		return
 	}
+	g.q.reviewStaff = g.longestCard()
 	g.nextReview()
 }
 

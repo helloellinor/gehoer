@@ -110,7 +110,8 @@ func TestMain(m *testing.M) {
 		lessonWaysMade = makeLessonWays() // for TestLessonWays
 		// for TestLessonsReached
 		lessonsReachedMade = makeLessonsReached()
-		wordStylesMade = makeWordStyles() // for TestWordStyles
+		wordStylesMade = makeWordStyles()   // for TestWordStyles
+		steadyStaffMade = makeSteadyStaff() // for TestSteadyStaff
 	}
 	os.Exit(m.Run())
 }

@@ -62,6 +62,10 @@ type View struct {
 	// Where it stands. Width needs none of these: the layout asks for the
 	// width before it can tell them.
 
+	// Least is the shortest the staff is drawn, whatever is asked: on
+	// the Mac what the longest question of the run needs (Longest), so
+	// that it has one length from the first to the last; else 0.
+	Least float32
 	// Length is how long the staff is drawn: Width, or a little more, to
 	// end on the line of a key.
 	Length float32
@@ -76,19 +80,24 @@ type View struct {
 }
 
 // Width is how long the staff has to be: room for the clef and the notes.
-// Upright, where it keeps its length (spread.go), your tones make it longer
-// only if they have no room on it however near they stand.
+// Where it keeps its length (spread.go), your tones make it longer only if
+// they have no room on it however near they stand.
 func (v View) Width() float32 {
-	width := float32(layout.PageStaffW)
+	width := max(layout.PageStaffW, v.Least)
 	if v.together() {
 		return width
 	}
-	notes := float32(len(v.Question.Tones))
-	asked := layout.StaffLead + notes*v.Traits.NoteGap
+	asked := Longest(v.Traits.NoteGap, len(v.Question.Tones))
 	if oneLength() && len(v.Yours) > 0 && v.Engraver != nil {
 		return max(width, asked, v.leastLength())
 	}
 	return max(width, asked+v.besideRoom())
+}
+
+// Longest is how long the staff has to be for so many tones, one after the
+// other and gap apart.
+func Longest(gap float32, tones int) float32 {
+	return max(layout.PageStaffW, layout.StaffLead+float32(tones)*gap)
 }
 
 // together reports whether the tones sound at once, and stand in one
