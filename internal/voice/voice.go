@@ -38,7 +38,6 @@ type line struct {
 	style Style
 	// a part of a longer line shown on its own: how long it stays
 	hold float64
-	part bool // a later part of a line being said (FlashSaid)
 	// no line, but a stop for those after it (HoldWhile)
 	busy func() bool
 }
@@ -50,7 +49,10 @@ type line struct {
 // Update.
 func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 	fits func(string) bool, flash func(part string, share float64)) {
-	parts := inParts(text, fits)
+	parts := []string{text}
+	if !st.Part {
+		parts = inParts(text, fits)
+	}
 	read := length <= 0 && st.Wait // each part is, before the next
 	weight := func(part string) float64 {
 		if read {
@@ -81,8 +83,9 @@ func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 			continue
 		}
 		// the next part comes as its words are said
+		st.Part = true
 		v.later = append(v.later, line{at: at, show: p, style: st,
-			hold: share, part: true})
+			hold: share})
 	}
 }
 
@@ -98,7 +101,7 @@ func readTime(text string) float64 {
 // readTime is how long l takes to read, in the parts it is shown in.
 func (v *Voice) readTime(l *line) float64 {
 	parts := []string{l.show}
-	if v.Fits != nil {
+	if v.Fits != nil && !l.style.Part {
 		parts = inParts(l.show, func(part string) bool {
 			return v.Fits(l.show, part, l.style)
 		})
@@ -185,6 +188,9 @@ type Style struct {
 
 	Mute   bool // shown, not said
 	NoText bool // said, not shown
+	// a later part of a line being said (FlashSaid): not parted again,
+	// for the time it stands is reckoned for all of it
+	Part bool
 	// the words flash in the header's title, not on the staff
 	OnTitle bool
 	// shown with the letters it has, not a sentence's capital: «d.» is
@@ -313,7 +319,7 @@ func (v *Voice) HoldWhile(busy func() bool) {
 
 // InParts reports whether parts of a long line are still to flash.
 func (v *Voice) InParts() bool {
-	part := func(l line) bool { return l.part }
+	part := func(l line) bool { return l.style.Part }
 	return slices.ContainsFunc(v.Timed, part) ||
 		slices.ContainsFunc(v.later, part)
 }
@@ -325,7 +331,7 @@ func (v *Voice) InParts() bool {
 func (v *Voice) CancelTimed() {
 	var keep []line
 	for _, l := range append(v.Timed, v.later...) {
-		if l.part {
+		if l.style.Part {
 			keep = append(keep, l)
 		}
 	}
