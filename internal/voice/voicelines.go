@@ -56,6 +56,10 @@ func said(l *localization.Language, text, way string) string {
 		whole := strings.TrimPrefix(l.Tr(text), "komma ")
 		return bare(whole) + ", <| " + l.Tr(name)
 	}
+	if strings.HasPrefix(text, "rim ") {
+		// a rhyme stands in localization.txt without its comma
+		return bare(l.Tr(bare(lead))) + ", <| " + l.Tr(name)
+	}
 	return l.Tr(lead) + " <| " + l.Tr(name)
 }
 

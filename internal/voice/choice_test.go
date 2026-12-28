@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+
+	"gehoer/internal/localization"
 )
 
 // nWays gives n ways to say one line, and the numbers of them all.
@@ -76,5 +78,23 @@ func TestSharedWordsNotInARow(t *testing.T) {
 	v.said, v.last = nil, "Flott."
 	if v.pick("praise", praise, []int{0}) != 0 {
 		t.Error("the only way there is was not said")
+	}
+}
+
+// Bokmål rhymes in its own words, not in nynorsk's.
+func TestRhymesInBokmal(t *testing.T) {
+	for _, c := range [][3]string{
+		{"rim vesle sekst", "Evnene er i vekst, <| liten sekst.",
+			"Ørene er i vekst, <| liten sekst."},
+		{"rim stor septim", "Sublim, <| stor septim.",
+			"Helt legitim, <| stor septim."},
+	} {
+		ways := SpokenOf(c[0], nil)
+		for i, want := range c[1:] {
+			got := said(localization.Bokmal, c[0], ways[i])
+			if got != want {
+				t.Errorf("%s: %q, want %q", c[0], got, want)
+			}
+		}
 	}
 }

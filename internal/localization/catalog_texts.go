@@ -3115,7 +3115,7 @@ var catalog = []wholeText{
 	{
 		key: "Dine evner veks",
 		nn:  "Dine evner veks",
-		nb:  "Evnene dine vokser",
+		nb:  "Evnene er i vekst",
 		en:  "Your skills are growing!",
 		fr:  "Tu progresses",
 	},

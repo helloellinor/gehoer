@@ -3,6 +3,7 @@ package voice
 import (
 	"fmt"
 	"gehoer/internal/files"
+	"slices"
 	"strings"
 
 	"gehoer/internal/localization"
@@ -62,12 +63,24 @@ func serves(n string, l *localization.Language) bool {
 // thread that unpacks them ahead (sound.UnpackAhead).
 func Unpack(l *localization.Language) {
 	var paths []string
-	for _, n := range files.Names(strings.TrimSuffix(voiceDir, "/")) {
-		if serves(n, l) {
-			paths = append(paths, voiceDir+n)
-		}
+	for _, n := range ahead(files.Names(
+		strings.TrimSuffix(voiceDir, "/")), l) {
+		paths = append(paths, voiceDir+n)
 	}
 	sound.UnpackAhead(paths, false)
+}
+
+// ahead is those of the recordings named that l may come to play. Bokmål
+// never plays nynorsk's where it has its own: they are left packed, for
+// unpacked the voice is the most of what the game keeps in memory.
+func ahead(names []string, l *localization.Language) (out []string) {
+	for _, n := range names {
+		if serves(n, l) && !(l == localization.Bokmal &&
+			slices.Contains(names, "bm-"+n)) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 // voicePath is the recording of way i of a line, bokmål's own where it
