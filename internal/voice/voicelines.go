@@ -45,6 +45,10 @@ func ShownAs(spoken string) string {
 func said(l *localization.Language, text, way string) string {
 	lead, name, ok := strings.Cut(way, " <| ")
 	if !ok {
+		w, falls := strings.CutPrefix(text, "fall2 ")
+		if falls && l == localization.French {
+			return frenchFall(w)
+		}
 		return l.Tr(way)
 	}
 	word, ok := strings.CutPrefix(text, "komma ")
@@ -332,7 +336,7 @@ func toneNames(l *localization.Language) []string {
 	return slices.Compact(tones)
 }
 
-// Lines gives every line in all three languages, for making the files:
+// Lines gives every line in all four languages, for making the files:
 // the file's name, a tab, and the words. Bokmål has a line of its own only
 // where it says it otherwise than nynorsk, or where the file is named
 // otherwise, and so is not found by nynorsk's name. ranks and ladder as
@@ -341,7 +345,6 @@ func Lines(ranks []string, ladder [][]int) []string {
 	seen := map[string]bool{}
 	var out []string
 	nynorsk, bokmal := localization.Nynorsk, localization.Bokmal
-	english := localization.English
 	for _, t := range Texts(nynorsk, ranks, ladder) {
 		for i, v := range SpokenOf(t, ranks) {
 			nn := variantSlug(nynorsk.Tr(t), i)
@@ -362,22 +365,39 @@ func Lines(ranks []string, ladder [][]int) []string {
 			}
 		}
 	}
-	// English: every line its own file, en-, with the English note
-	// names and interval words
-	for _, t := range Texts(english, ranks, ladder) {
-		if strings.HasPrefix(t, "rim ") {
-			continue // the rhymes rhyme only in Norwegian
-		}
-		for i, v := range SpokenOf(t, ranks) {
-			slug := "en-" + variantSlug(english.Tr(t), i)
-			if !seen[slug] {
-				seen[slug] = true
-				words := saidInEnglish(said(english, t, v))
-				out = append(out, slug+"\t"+words)
+	// English and French: every line its own file, en- or fr-, with the
+	// language's own note names and interval words
+	for _, l := range []*localization.Language{localization.English,
+		localization.French} {
+		for _, t := range Texts(l, ranks, ladder) {
+			if strings.HasPrefix(t, "rim ") {
+				continue // they rhyme only in Norwegian
+			}
+			if l == localization.French && len(t) == 1 {
+				continue // C is «do» there, and has its line
+			}
+			for i, v := range SpokenOf(t, ranks) {
+				slug := ownFiles(l) + variantSlug(l.Tr(t), i)
+				if !seen[slug] {
+					seen[slug] = true
+					out = append(out, slug+"\t"+
+						spelt(l, said(l, t, v)))
+				}
 			}
 		}
 	}
 	return out
+}
+
+// spelt is a line as the speech engine is to be given it in l.
+func spelt(l *localization.Language, line string) string {
+	switch l {
+	case localization.English:
+		return saidInEnglish(line)
+	case localization.French:
+		return saidInFrench(line)
+	}
+	return pronounced(line)
 }
 
 // gradeNames writes the grades out for the speech engine. It reads «5-ar»

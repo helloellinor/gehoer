@@ -1612,6 +1612,12 @@ nb Sånnja!
 en That's it!
 fr Voilà !
 
+= "fall2 "
+nn "fall2 "
+nb "fall2 "
+en "fall2 "
+fr "fall2 "
+
 = Fint!
 nn Fint!
 nb Fint!
@@ -1941,12 +1947,6 @@ nn komma No fekk du ein 6-ar!
 nb komma Nå fikk du en 6-er!
 en komma Now you got a 6!
 fr komma Et 6 sur 6 pour toi !
-
-= "fall2 "
-nn "fall2 "
-nb "fall2 "
-en "fall2 "
-fr "fall2 "
 
 = "Nivå "
 nn "Nivå "
