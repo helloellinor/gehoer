@@ -17,7 +17,7 @@ func (s *server) progressFile(accountID string) string {
 }
 
 func (s *server) getProgress(w http.ResponseWriter, r *http.Request) {
-	accountID := s.signedIn(w, r)
+	accountID := s.mayProgress(w, r)
 	if accountID == "" {
 		return
 	}
@@ -26,7 +26,7 @@ func (s *server) getProgress(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
-	accountID := s.signedIn(w, r)
+	accountID := s.mayProgress(w, r)
 	if accountID == "" {
 		return
 	}
