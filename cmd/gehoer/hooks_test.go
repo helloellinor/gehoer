@@ -33,7 +33,6 @@ var (
 	}
 	// mouse: where there are no fingers and no phone
 	mouse = everywhere.and(reasons{
-		"KeepResult":   "the phone is what is measured",
 		"Taps":         "raylib has the pointer",
 		"Finger":       "raylib has the pointer",
 		"Haptic":       "nothing in it can buzz",
@@ -64,7 +63,7 @@ var (
 		"NewerBusy":      "a page is new each time it is opened",
 		"Languages":      "StartLanguage tells",
 		"FormerLanguage": "StartLanguage tells",
-		"KeepResult":     "the phone is what is measured",
+		"KeepResult":     "the phone and the Mac are measured",
 	}
 )
 
@@ -81,6 +80,7 @@ var targets = []struct {
 		"FetchNewer":   "nothing is published for it",
 		"NewerBusy":    "nothing is published for it",
 		"DownAt":       "the frame is near enough",
+		"KeepResult":   "the phone and the Mac are measured",
 	})},
 	{"Android", "android", nil, everywhere.and(reasons{
 		"DownAt":        "Taps has the fingers' moments",
