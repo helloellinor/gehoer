@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -367,6 +368,96 @@ func TestReaderMeetsNoLimit(t *testing.T) {
 			"no-such-session-at-all"); c != 204 {
 			t.Fatalf("logg-ut: %d", c)
 		}
+	}
+}
+
+// Requests that stand still are only so many, from one address and in all.
+// However full it is, the server says that it runs, for else it is killed,
+// and it answers the studio's reader.
+func TestRequestsInHand(t *testing.T) {
+	x := newTester(t)
+	logged(t)
+	session := x.codeAccount()
+	came, stop := make(chan struct{}), make(chan struct{})
+	var wg sync.WaitGroup
+	still := func(address string) {
+		r := httptest.NewRequest("POST", "/gehoer-lagring/logg-inn",
+			&halfSent{0, came, stop})
+		r.Header.Set("X-Forwarded-For", address)
+		done := make(chan struct{})
+		wg.Go(func() {
+			x.s.ServeHTTP(httptest.NewRecorder(), r)
+			close(done)
+		})
+		select {
+		case <-came:
+		case <-done:
+		}
+	}
+	for range mostInHandFrom + 20 {
+		still("192.0.2.1")
+	}
+	if n := x.s.inHand.from["192.0.2.1"]; n != mostInHandFrom {
+		t.Errorf("one address has %d", n)
+	}
+	if c := x.from("192.0.2.2", "POST", "utfordring", ""); c != 200 {
+		t.Errorf("another address: %d", c)
+	}
+	for i := range mostInHand + 50 {
+		still(fmt.Sprintf("192.0.3.%d", i%200))
+	}
+	if n := x.s.inHand.all; n != mostInHand {
+		t.Errorf("%d in all", n)
+	}
+	if c := x.from("192.0.2.2", "POST", "utfordring", ""); c != 503 {
+		t.Errorf("one more: %d", c)
+	}
+	empty := x.fill()
+	begun := time.Now()
+	for _, r := range [][2]string{{"GET", ""}, {"GET", "konto"},
+		{"POST", "logg-ut"}} {
+		c := x.from("", r[0], r[1], session)
+		if c != 200 && c != 204 {
+			t.Errorf("%s /%s: %d while full", r[0], r[1], c)
+		}
+	}
+	if d := time.Since(begun); d > time.Second {
+		t.Errorf("they waited %v", d)
+	}
+	empty()
+	close(stop)
+	wg.Wait()
+	if x.s.inHand.all != 0 || len(x.s.inHand.from) != 0 {
+		t.Error("the places are not given back")
+	}
+}
+
+// Teachers who look at their classes read one pupil's progress at a time.
+func TestOneLooksAtATime(t *testing.T) {
+	x := newTester(t)
+	var now, most atomic.Int32
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			err := x.s.lookAt(func() error {
+				most.Store(max(most.Load(), now.Add(1)))
+				time.Sleep(time.Millisecond)
+				now.Add(-1)
+				return nil
+			})
+			if err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	if most.Load() != 1 {
+		t.Errorf("%d at once", most.Load())
+	}
+	x.s.patience = 5 * time.Millisecond
+	x.s.looking <- struct{}{}
+	if err := x.s.lookAt(func() error { return nil }); err != errFull {
+		t.Errorf("with one that never ends: %v", err)
 	}
 }
 

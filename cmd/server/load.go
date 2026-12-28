@@ -10,11 +10,15 @@ package main
 //	          together, and maxReadingFrom from one address
 //	working   one upload an account, and atOnce in all: to read and
 //	          merge one takes far more room than the upload itself
+//	looking   one pupil's progress at once, for the teachers' pages
+//	in hand   mostInHand requests are answered at once, and
+//	          mostInHandFrom from one address: one that sends slowly
+//	          takes some room too
 //
 //	503  full: try again when Retry-After says
 //
-// Only uploads are held back so. Whoever signs in or out, or asks for the
-// account, never waits for them.
+// Whoever signs in or out, or asks for the account, never waits for an
+// upload. And some are answered however full it is (alwaysAnswered).
 
 import (
 	"errors"
@@ -25,6 +29,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	saved "gehoer/internal/files"
@@ -36,8 +41,22 @@ const (
 	maxReadingFrom = 32 << 20
 	// patience is how long an upload waits for its turn. A player's own
 	// devices may well send at the same moment
-	patience = 3 * time.Second
+	patience       = 3 * time.Second
+	mostInHand     = 1000
+	mostInHandFrom = 100
 )
+
+// alwaysAnswered are the requests that take next to nothing, and that
+// others go by: the one that tells whether the server runs (where it runs,
+// it is killed and started again if that takes 8 s), and the two that the
+// studio's reader asks.
+func alwaysAnswered(method, path string) bool {
+	switch method + " " + path {
+	case "GET ", "GET konto", "POST logg-ut":
+		return true
+	}
+	return false
+}
 
 // How long one request may take. An upload of maxSize gets through in
 // readTime at 70 kB a second.
@@ -59,22 +78,25 @@ func serverFor(addr string, h http.Handler) *http.Server {
 
 var errFull = errors.New("too much at once")
 
-// room is what the uploads take while they are read and worked on.
+// room is so much of something, and how much of it is taken: the bytes of
+// the uploads while they are read and worked on, or the requests in hand.
 type room struct {
-	mu   sync.Mutex
-	all  int
-	from map[string]int // by address
+	most, mostFrom int // in all, and from one address
+	mu             sync.Mutex
+	all            int
+	from           map[string]int // by address
 }
 
-// take adds n bytes from the address, if there is room for them.
+func newRoom(most, mostFrom int) *room {
+	return &room{most: most, mostFrom: mostFrom, from: map[string]int{}}
+}
+
+// take adds n from the address, if there is room for them.
 func (m *room) take(from string, n int) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.all+n > maxReading || m.from[from]+n > maxReadingFrom {
+	if m.all+n > m.most || m.from[from]+n > m.mostFrom {
 		return false
-	}
-	if m.from == nil {
-		m.from = map[string]int{}
 	}
 	m.all += n
 	m.from[from] += n
@@ -142,10 +164,30 @@ func (s *server) turn(accountID string) (done func(), err error) {
 	}
 }
 
+// lookAt calls f when nobody else looks at a pupil's progress.
+func (s *server) lookAt(f func() error) error {
+	timer := time.NewTimer(4 * s.patience)
+	defer timer.Stop()
+	select {
+	case s.looking <- struct{}{}:
+		defer func() { <-s.looking }()
+		return f()
+	case <-timer.C:
+		return errFull
+	}
+}
+
+// toldFull is when the log was last told, in seconds: a line for each who
+// is turned away would fill the disk.
+var toldFull atomic.Int64
+
 // full answers that there is too much to do right now. All who are told
 // so are not to come back at the same moment.
 func full(w http.ResponseWriter) {
-	log.Print("FULL: an upload is asked to come back later")
+	now, last := time.Now().Unix(), toldFull.Load()
+	if now-last >= 60 && toldFull.CompareAndSwap(last, now) {
+		log.Print("FULL: some are asked to come back later")
+	}
 	w.Header().Set("Retry-After", strconv.Itoa(5+rand.IntN(11)))
 	http.Error(w, "busy", http.StatusServiceUnavailable)
 }
