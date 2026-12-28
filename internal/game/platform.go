@@ -105,6 +105,11 @@ type Platform struct {
 	// once. The progress is then kept in step with it (accountsync.go).
 	// Nil: no signing in; in a browser the page does it.
 	Account func() drill.Account
+	// SignIn has the player sign in, in the browser; language is the
+	// game's, by its name. SignOut signs them out here. Neither waits:
+	// Account tells when it is done. Nil: as Account.
+	SignIn  func(language string)
+	SignOut func()
 	// OnLeave is given what to call when the player leaves the app, on
 	// the game's thread and between two frames. It is for a platform
 	// where the game then stands still, and sees nothing of it before

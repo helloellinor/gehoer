@@ -23,7 +23,11 @@ import (
 // lessons. Without net nothing happens, and nothing is said; the next
 // round asks again.
 type syncing struct {
-	account string    // who is signed in; "" until it is asked
+	account string // who is signed in; "" until it is asked
+	// signedIn is the sign-in itself: the same player may sign in anew
+	signedIn drill.Account
+	// leaving is when the row was pressed, and shows «Logg ut»
+	leaving time.Time
 	refused string    // the account that no longer knows this device
 	last    time.Time // when it last was in step
 	due     bool
@@ -57,9 +61,44 @@ func (s *syncing) mayAsk() bool {
 // settings. Without net nothing is said: only the time stands.
 func (g *Game) accountState() (menus.AccountState, bool) {
 	s := &g.syncing
+	if s.account == "" {
+		return menus.AccountState{SignedOut: true},
+			platform.SignIn != nil
+	}
+	ended := s.refused == s.account
 	return menus.AccountState{Synced: s.last,
-		Refused:   !s.notTaken.IsZero(),
-		SignedOut: s.refused == s.account}, s.account != ""
+		Refused:   ended || !s.notTaken.IsZero(),
+		SignedOut: ended,
+		Leaving:   time.Since(s.leaving) < leavingShows}, true
+}
+
+const (
+	// leavingShows is how long the row says «Logg ut» once pressed.
+	leavingShows = 4 * time.Second
+	// leavingAfter keeps a double tap from signing out.
+	leavingAfter = 500 * time.Millisecond
+)
+
+// accountPressed is the account's row pressed. Signed out, the player signs
+// in. Signed in, the account is asked at once, and the row says «Logg ut»
+// for a little while: pressed again then, it does.
+func (g *Game) accountPressed() {
+	s := &g.syncing
+	since := time.Since(s.leaving)
+	switch {
+	case s.account == "" || s.refused == s.account:
+		if platform.SignIn != nil {
+			platform.SignIn(g.Tongue.Name)
+		}
+	case since >= leavingShows:
+		if platform.SignOut != nil {
+			s.leaving = time.Now()
+		}
+		g.syncAgain()
+	case since >= leavingAfter:
+		s.leaving = time.Time{}
+		platform.SignOut()
+	}
 }
 
 // syncAgain asks at once, for the player pressed the account's row.
@@ -144,7 +183,11 @@ func (g *Game) syncAccount() {
 	if account == nil {
 		s.dropFresh()
 		s.account, s.refused, s.notTaken = "", "", time.Time{}
+		s.signedIn, s.leaving = nil, time.Time{}
 		return
+	}
+	if account != s.signedIn {
+		s.signedIn, s.refused, s.due = account, "", true
 	}
 	if id := account.ID(); id != s.account {
 		s.dropFresh() // it was another's

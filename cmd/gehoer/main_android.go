@@ -564,6 +564,7 @@ func askPhone(p *game.Platform) {
 	p.FetchNewer = func() { C.fetchNewer() }
 	p.ReviewAsked = func() bool { return C.takeReview() != 0 }
 	p.OnLeave = func(call func()) { leaving = call }
+	giveAccounts(p)
 	p.WantBack = func(want bool) {
 		w := 0
 		if want {

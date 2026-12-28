@@ -273,6 +273,7 @@ func TestAccountRow(t *testing.T) {
 		{AccountState{Synced: now.AddDate(0, 0, -4), Refused: true},
 			"24/12", false},
 		{AccountState{Synced: now, SignedOut: true}, "Logg inn", false},
+		{AccountState{Synced: now, Leaving: true}, "Logg ut", false},
 	} {
 		state = c.state
 		if got := state.text(now); got != c.says {
