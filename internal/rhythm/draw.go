@@ -83,9 +83,6 @@ func (p *Page) Draw() {
 	p.drawTempo()
 }
 
-// The sizes of «Tempo» and of its number.
-const tempoSize, tempoDigits = 24, 30
-
 // drawTempo draws the tempo between the two buttons: slower, the
 // beats a minute, faster; a button that can go no further is off. The
 // number is in the dot font, as every number the player can set.
@@ -106,6 +103,9 @@ func (p *Page) drawTempo() {
 	p.Digits(strconv.Itoa(int(math.Round(bpm))), numberX,
 		p.DigitsTop(mid-up, tempoDigits), tempoDigits, look.Ink)
 }
+
+// The sizes of «Tempo» and of its number.
+const tempoSize, tempoDigits = 24, 30
 
 // placeTempo is «Tempo» with the space after it, and where it and its
 // number begin, the two centred in label. There is always room for three
