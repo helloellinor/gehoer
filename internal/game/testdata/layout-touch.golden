@@ -538,7 +538,13 @@ home  408.00 1065.14 222.00 77.00
 large button  170.00 939.14 460.00 110.00
 small button  170.00 1065.14 460.00 77.00
 -- the game's end --
+board  48.00 441.73 704.00 473.41
+score, numbers, balls, flash  473.73 756.14 646.14 331.73
+the game's again  48.00 939.14 704.00 110.00
+the game's home  48.00 1065.14 704.00 77.00
 -- weekly test's end --
+board  52.00 269.30 696.00 400.53
+score, numbers, balls, flash  297.30 463.53 562.03 804.48
 ball 1  202.00 551.03 33.00 44.00
 ball 2  235.00 551.03 33.00 44.00
 ball 3  268.00 551.03 33.00 44.00
@@ -1116,7 +1122,13 @@ home  719.47 699.00 222.00 77.00
 large button  481.47 573.00 460.00 110.00
 small button  481.47 699.00 460.00 77.00
 -- the game's end --
+board  359.47 126.11 704.00 413.77
+score, numbers, balls, flash  158.11 392.89 294.89 63.06
+the game's again  604.80 563.89 458.67 110.00
+the game's home  359.47 563.89 229.33 110.00
 -- weekly test's end --
+board  363.47 109.18 696.00 354.65
+score, numbers, balls, flash  137.18 269.52 356.02 518.41
 ball 1  513.47 345.02 33.00 44.00
 ball 2  546.47 345.02 33.00 44.00
 ball 3  579.47 345.02 33.00 44.00
@@ -1673,7 +1685,13 @@ home  408.00 1295.42 222.00 77.00
 large button  170.00 1169.42 460.00 110.00
 small button  170.00 1295.42 460.00 77.00
 -- the game's end --
+board  48.00 672.02 704.00 473.41
+score, numbers, balls, flash  704.02 986.42 876.42 562.02
+the game's again  48.00 1169.42 704.00 110.00
+the game's home  48.00 1295.42 704.00 77.00
 -- weekly test's end --
+board  52.00 384.45 696.00 400.53
+score, numbers, balls, flash  412.45 578.68 677.18 977.20
 ball 1  202.00 666.18 33.00 44.00
 ball 2  235.00 666.18 33.00 44.00
 ball 3  268.00 666.18 33.00 44.00
@@ -2230,7 +2248,13 @@ home  408.00 1295.42 222.00 77.00
 large button  170.00 1169.42 460.00 110.00
 small button  170.00 1295.42 460.00 77.00
 -- the game's end --
+board  48.00 672.02 704.00 473.41
+score, numbers, balls, flash  704.02 986.42 876.42 562.02
+the game's again  48.00 1169.42 704.00 110.00
+the game's home  48.00 1295.42 704.00 77.00
 -- weekly test's end --
+board  52.00 384.45 696.00 400.53
+score, numbers, balls, flash  412.45 578.68 677.18 977.20
 ball 1  202.00 666.18 33.00 44.00
 ball 2  235.00 666.18 33.00 44.00
 ball 3  268.00 666.18 33.00 44.00
@@ -2867,7 +2891,13 @@ home  893.93 699.00 222.00 77.00
 large button  655.93 573.00 460.00 110.00
 small button  655.93 699.00 460.00 77.00
 -- the game's end --
+board  533.93 126.11 704.00 413.77
+score, numbers, balls, flash  158.11 392.89 294.89 63.06
+the game's again  779.26 563.89 458.67 110.00
+the game's home  533.93 563.89 229.33 110.00
 -- weekly test's end --
+board  537.93 109.18 696.00 354.65
+score, numbers, balls, flash  137.18 269.52 356.02 518.41
 ball 1  687.93 345.02 33.00 44.00
 ball 2  720.93 345.02 33.00 44.00
 ball 3  753.93 345.02 33.00 44.00
@@ -3502,7 +3532,13 @@ home  893.93 699.00 222.00 77.00
 large button  655.93 573.00 460.00 110.00
 small button  655.93 699.00 460.00 77.00
 -- the game's end --
+board  533.93 126.11 704.00 413.77
+score, numbers, balls, flash  158.11 392.89 294.89 63.06
+the game's again  779.26 563.89 458.67 110.00
+the game's home  533.93 563.89 229.33 110.00
 -- weekly test's end --
+board  537.93 109.18 696.00 354.65
+score, numbers, balls, flash  137.18 269.52 356.02 518.41
 ball 1  687.93 345.02 33.00 44.00
 ball 2  720.93 345.02 33.00 44.00
 ball 3  753.93 345.02 33.00 44.00
@@ -4075,7 +4111,13 @@ home  408.00 913.07 222.00 77.00
 large button  170.00 787.07 460.00 110.00
 small button  170.00 913.07 460.00 77.00
 -- the game's end --
+board  48.00 289.67 704.00 473.41
+score, numbers, balls, flash  321.67 604.07 494.07 179.67
+the game's again  48.00 787.07 704.00 110.00
+the game's home  48.00 913.07 704.00 77.00
 -- weekly test's end --
+board  52.00 193.27 696.00 400.53
+score, numbers, balls, flash  221.27 387.50 486.00 690.44
 ball 1  202.00 475.00 33.00 44.00
 ball 2  235.00 475.00 33.00 44.00
 ball 3  268.00 475.00 33.00 44.00
@@ -4638,7 +4680,13 @@ home  541.33 699.00 222.00 77.00
 large button  303.33 573.00 460.00 110.00
 small button  303.33 699.00 460.00 77.00
 -- the game's end --
+board  181.33 126.11 704.00 413.77
+score, numbers, balls, flash  158.11 392.89 294.89 63.06
+the game's again  426.67 563.89 458.67 110.00
+the game's home  181.33 563.89 229.33 110.00
 -- weekly test's end --
+board  185.33 109.18 696.00 354.65
+score, numbers, balls, flash  137.18 269.52 356.02 518.41
 ball 1  335.33 345.02 33.00 44.00
 ball 2  368.33 345.02 33.00 44.00
 ball 3  401.33 345.02 33.00 44.00

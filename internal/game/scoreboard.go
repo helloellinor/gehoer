@@ -26,7 +26,9 @@ func (g *Game) endRun(s commons.Screen) {
 	g.Screen = s
 	if r.Run.Record {
 		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
-		g.stage.Burst(rl.NewVector2(look.ScreenWidth/2, 300), 36, gold,
+		// from the score
+		y := g.board.Layout().ScoreY + 50
+		g.stage.Burst(rl.NewVector2(look.ScreenWidth/2, y), 36, gold,
 			now+0.6, g.Pop)
 	}
 }
