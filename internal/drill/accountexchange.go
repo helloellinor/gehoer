@@ -121,7 +121,8 @@ func sendAdded(ask Ask, document []byte, marks Marks) (r Reply, err error) {
 
 // exchangeWhole sends all of the document, as the browsers do.
 func exchangeWhole(ask Ask, document []byte) (r Reply, err error) {
-	status, body, err := ask(methodPut, "framgang", document)
+	status, body, err := ask(methodPut, "framgang?"+WithoutSettings,
+		document)
 	switch {
 	case err != nil || status == noContent:
 		return r, err
@@ -130,12 +131,16 @@ func exchangeWhole(ask Ask, document []byte) (r Reply, err error) {
 	}
 	var reply struct {
 		Newer  bool   `json:"newer"`
+		Apart  bool   `json:"apart"`
 		Repair string `json:"bot"`
 	}
 	if json.Unmarshal(body, &reply) != nil {
 		return r, errUnreadable
 	}
 	r.Repair = reply.Repair
+	if reply.Apart {
+		return r, ErrBeside
+	}
 	if reply.Newer {
 		r.Newer, err = getWhole(ask)
 	}

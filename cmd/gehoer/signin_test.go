@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -249,6 +250,62 @@ func TestSignOutWithoutNet(t *testing.T) {
 	}
 	if x.secrets.kept[secretEnding] != "" {
 		t.Error("it is asked for ever")
+	}
+}
+
+// While the server thinks about an old session, for as long as it likes,
+// the player can sign out here, and is not signed in at the next start.
+func TestSignOutWhileTheServerThinks(t *testing.T) {
+	x := newSignIn(t)
+	_ = x.begin("nn")
+	if err := x.finish(x.back("good")); err != nil {
+		t.Fatal(err)
+	}
+	x.keeping.Lock()
+	err := x.toEnd("an-old-token")
+	x.keeping.Unlock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.mu.Lock() // the server answers nothing from here
+	var both sync.WaitGroup
+	both.Go(func() { _ = x.endOld() })
+	time.Sleep(50 * time.Millisecond) // it has asked by now
+	both.Go(func() { _ = x.signOut() })
+	gone := false
+	for range 100 {
+		if text, _ := x.secrets.read(secretSession); text == "" {
+			gone = true
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	x.mu.Unlock()
+	both.Wait()
+	if !gone {
+		t.Error("it waited for the server")
+	}
+	ended := x.endedNow()
+	slices.Sort(ended)
+	if !slices.Equal(ended, []string{"an-old-token", "token-1"}) {
+		t.Errorf("ended: %q", ended)
+	}
+	if text, _ := x.secrets.read(secretEnding); text != "" {
+		t.Error("some are asked about for ever")
+	}
+}
+
+// Asked by the game and by the sign-in at once, the device has one name.
+func TestOneNameForTheDevice(t *testing.T) {
+	x := newSignIn(t)
+	names := make([]string, 20)
+	var all sync.WaitGroup
+	for i := range names {
+		all.Go(func() { names[i], _ = x.deviceName() })
+	}
+	all.Wait()
+	if names[0] == "" || len(slices.Compact(names)) != 1 {
+		t.Errorf("the names: %q", names)
 	}
 }
 

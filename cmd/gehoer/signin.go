@@ -14,6 +14,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -92,6 +93,8 @@ type signIn struct {
 	now *serverAccount // who is signed in; nil: nobody
 	// keeping is held while secrets are changed, off the drawing
 	keeping sync.Mutex
+	naming  sync.Mutex // held while the device is given its name
+	ending  sync.Mutex // held while the server ends tokens (endOld)
 }
 
 func newSecret() string {
@@ -180,6 +183,8 @@ func (s *signIn) token() (string, error) {
 // deviceName is what the points won here go by. It is made once, stays
 // when the player signs out, and is another on another machine.
 func (s *signIn) deviceName() (string, error) {
+	s.naming.Lock()
+	defer s.naming.Unlock()
 	name, err := s.secrets.read(secretDevice)
 	if err != nil {
 		return "", err
@@ -286,9 +291,14 @@ func (s *signIn) trade(code, verifier string) (session, error) {
 	return kept, nil
 }
 
+// signInClient has less time than progressClient, for little is sent, and
+// a player may be waiting for it.
+var signInClient = &http.Client{Timeout: 30 * time.Second,
+	CheckRedirect: progressClient.CheckRedirect}
+
 func (s *signIn) post(path, token string, body []byte) (int, []byte,
 	error) {
-	return ask(progressClient, s.server, token, http.MethodPost, path,
+	return ask(signInClient, s.server, token, http.MethodPost, path,
 		body)
 }
 
@@ -317,21 +327,38 @@ func (s *signIn) toEnd(token string) error {
 }
 
 // endOld has the server end the tokens that are noted. Those it could not
-// be asked about stay noted.
+// be asked about stay noted. keeping is not held while the server thinks: a
+// player who signs out meanwhile is signed out here at once.
 func (s *signIn) endOld() error {
+	s.ending.Lock()
+	defer s.ending.Unlock()
 	s.keeping.Lock()
-	defer s.keeping.Unlock()
 	waiting, err := s.secrets.read(secretEnding)
+	s.keeping.Unlock()
 	if err != nil || waiting == "" {
 		return err
 	}
-	var left []string
+	ended := map[string]bool{}
 	var failed error
 	for _, token := range strings.Fields(waiting) {
 		if err := s.end(token); err != nil {
-			left, failed = append(left, token), err
+			failed = err
+			continue
 		}
+		ended[token] = true
 	}
+	if len(ended) == 0 {
+		return failed
+	}
+	s.keeping.Lock()
+	defer s.keeping.Unlock()
+	// read again: more may have been noted
+	waiting, err = s.secrets.read(secretEnding)
+	if err != nil {
+		return errors.Join(failed, err)
+	}
+	left := slices.DeleteFunc(strings.Fields(waiting),
+		func(token string) bool { return ended[token] })
 	return errors.Join(failed, s.secrets.write(secretEnding,
 		strings.Join(left, "\n")))
 }
@@ -343,6 +370,19 @@ func (s *signIn) end(token string) error {
 			status)
 	}
 	return err
+}
+
+// retryAfter is how long the server asks for: it says seconds, or a date.
+// No server has the player's progress wait for more than a day.
+func retryAfter(res *http.Response) time.Duration {
+	text := res.Header.Get("Retry-After")
+	var wait time.Duration
+	if n, err := strconv.Atoi(text); err == nil {
+		wait = time.Duration(min(n, 1e6)) * time.Second
+	} else if at, err := http.ParseTime(text); err == nil {
+		wait = time.Until(at)
+	}
+	return min(max(wait, 0), 24*time.Hour)
 }
 
 // ask sends the server one question. An error never has the address or the
@@ -367,6 +407,10 @@ func ask(client *http.Client, base, token, method, path string,
 		return 0, nil, errors.New("no answer from the server")
 	}
 	defer res.Body.Close()
+	switch res.StatusCode {
+	case http.StatusTooManyRequests, http.StatusServiceUnavailable:
+		return 0, nil, &drill.BusyError{For: retryAfter(res)}
+	}
 	answer, err = io.ReadAll(io.LimitReader(res.Body, mostAnswer))
 	if err != nil {
 		return 0, nil, errors.New("the server's answer was cut off")

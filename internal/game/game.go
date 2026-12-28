@@ -236,6 +236,7 @@ func (g *Game) load() {
 	g.startSync()
 	copySaved()
 	g.Progress = drill.LoadProgress()
+	g.begin()
 	g.Tongue = tongueAtStart(g.Progress, platform)
 	g.Renderer = notation.NewRaylibRenderer()
 	g.Buffer = notation.NewCommandBuffer()

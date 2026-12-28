@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -50,8 +51,10 @@ const (
 	// signInsPerMin is how often one address may ask the routes here.
 	// One sign-in asks three times, and a class has one address
 	signInsPerMin = 30
-	// mostWaiting is how many proofs, and how many codes, there may be
-	mostWaiting = 1000
+	// mostWaiting is how many proofs, and how many codes, one account
+	// may have. There is no limit for all together: whoever filled that
+	// would keep a player from signing out a lost phone
+	mostWaiting = 6
 
 	appTokenStart = "gehoer-app-"
 	androidBack   = "no.gehoer:/signed-in"
@@ -61,6 +64,34 @@ const (
 type proof struct {
 	account string
 	until   time.Time
+}
+
+func (p proof) waits() (string, time.Time)    { return p.account, p.until }
+func (c *appCode) waits() (string, time.Time) { return c.Account, c.until }
+
+// makeRoom deletes what has lapsed, and the account's oldest ones, so that
+// it may have one more. Hold s.mu.
+func makeRoom[W interface{ waits() (string, time.Time) }](
+	all map[string]W, accountID string) {
+	var own []string
+	for k, one := range all {
+		account, until := one.waits()
+		if time.Now().After(until) {
+			delete(all, k)
+		} else if account == accountID {
+			own = append(own, k)
+		}
+	}
+	// they all last equally long, so the oldest lapses first
+	slices.SortFunc(own, func(a, b string) int {
+		_, first := all[a].waits()
+		_, second := all[b].waits()
+		return first.Compare(second)
+	})
+	for len(own) >= mostWaiting {
+		delete(all, own[0])
+		own = own[1:]
+	}
 }
 
 // appCode is a yes to one app on one device, until it is fetched.
@@ -146,23 +177,12 @@ func (s *server) prove(w http.ResponseWriter, r *http.Request) {
 	if accountID == "" {
 		return
 	}
-	token, now := randomID(32), time.Now()
+	token := randomID(32)
 	s.mu.Lock()
-	for k, p := range s.proofs {
-		if now.After(p.until) {
-			delete(s.proofs, k)
-		}
-	}
-	full := len(s.proofs) >= mostWaiting
-	if !full {
-		s.proofs[hashName(token)] = proof{accountID,
-			now.Add(proofLasts)}
-	}
+	makeRoom(s.proofs, accountID)
+	s.proofs[hashName(token)] = proof{accountID,
+		time.Now().Add(proofLasts)}
 	s.mu.Unlock()
-	if full {
-		http.Error(w, "too many", http.StatusTooManyRequests)
-		return
-	}
 	writeJSON(w, map[string]string{"proof": token})
 }
 
@@ -230,31 +250,33 @@ func (s *server) allowApp(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid", http.StatusBadRequest)
 		return
 	}
-	accountID := s.proven(w, r, true)
-	if accountID == "" {
-		return
-	}
-	code, now := randomID(32), time.Now()
-	s.mu.Lock()
-	for k, c := range s.appCodes {
-		if now.After(c.until) {
-			delete(s.appCodes, k)
-		}
-	}
-	full := len(s.appCodes) >= mostWaiting
-	if !full {
-		s.appCodes[hashName(code)] = &appCode{
-			appSession: appSession{Account: accountID, App: in.App,
-				Device: deviceName(in.Device)},
-			challenge: in.Challenge, until: now.Add(codeLasts)}
-	}
-	s.mu.Unlock()
-	if full {
-		http.Error(w, "too many", http.StatusTooManyRequests)
+	code := s.codeFor(w, r, appCode{challenge: in.Challenge,
+		appSession: appSession{App: in.App,
+			Device: deviceName(in.Device)}})
+	if code == "" {
 		return
 	}
 	writeJSON(w, map[string]string{"back": back + "?" + url.Values{
 		"code": {code}, "state": {in.State}}.Encode()})
+}
+
+// codeFor trades the request's proof for a one-time code. The one becomes
+// the other in one step, for whoever signs out all others (endOthers): in
+// between there would be neither to find.
+func (s *server) codeFor(w http.ResponseWriter, r *http.Request,
+	c appCode) string {
+	s.signingIn.Lock()
+	defer s.signingIn.Unlock()
+	if c.Account = s.proven(w, r, true); c.Account == "" {
+		return ""
+	}
+	code := randomID(32)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	makeRoom(s.appCodes, c.Account)
+	c.until = time.Now().Add(codeLasts)
+	s.appCodes[hashName(code)] = &c
+	return code
 }
 
 // appToken trades a code for a session. A code is good for one try, right

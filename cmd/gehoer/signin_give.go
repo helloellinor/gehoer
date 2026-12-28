@@ -12,6 +12,7 @@ var accountServer string
 // signed in.
 func giveSignIn(p *game.Platform, s *signIn) {
 	p.Account = s.account
+	p.Device = s.deviceName
 	p.SignIn = func(language string) {
 		go func() { tellSignIn(s.begin(language)) }()
 	}

@@ -131,7 +131,7 @@ func main() {
 		log.Printf("sida frå %s", *page)
 	}
 	log.Printf("lagring svarar på 127.0.0.1:%s, lagrar i %s", *port, *dir)
-	log.Fatal(http.ListenAndServe("127.0.0.1:"+*port, h))
+	log.Fatal(serverFor("127.0.0.1:"+*port, h).ListenAndServe())
 }
 
 type server struct {
@@ -149,6 +149,7 @@ type server struct {
 	proofs    map[string]proof
 	appCodes  map[string]*appCode
 	signingIn sync.Mutex
+	nextSweep time.Time // when to forget what is past (helpers.go)
 	// analyse is where Gehørsanalyse answers, for a class's teacher
 	// (classes.go); "": not asked
 	analyse string
@@ -158,9 +159,11 @@ type server struct {
 	// answered when it fails
 	remove func(path string) error
 	saving saveLocks // save.go
-	// making holds one for each document being made whole
-	// (addedlines.go)
-	making chan struct{}
+	// uploads is the room that they take, making has one in it for each
+	// that is worked on, and patience is how long one waits (load.go)
+	uploads  room
+	making   chan struct{}
+	patience time.Duration
 }
 
 func newServer(dir, domain string) (*server, error) {
@@ -177,7 +180,8 @@ func newServer(dir, domain string) (*server, error) {
 		proofs:     map[string]proof{},
 		appCodes:   map[string]*appCode{},
 		remove:     os.Remove,
-		making:     make(chan struct{}, atOnce)}, nil
+		making:     make(chan struct{}, atOnce),
+		patience:   patience}, nil
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -191,7 +195,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "" && r.Method == http.MethodGet:
 		_, _ = io.WriteString(w, "ok\n") // a health check gone away
 	case path == "utfordring" && r.Method == http.MethodPost:
-		s.challenge(w)
+		s.challenge(w, r)
 	case path == "registrer" && r.Method == http.MethodPost:
 		s.register(w, r)
 	case path == "logg-inn" && r.Method == http.MethodPost:

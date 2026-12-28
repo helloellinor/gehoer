@@ -121,12 +121,13 @@ func (s *server) endDevice(w http.ResponseWriter, r *http.Request) {
 // endOthers signs out all but the browser that asks. What was on its way
 // in goes too: codes not fetched yet, and other browsers' proofs.
 func (s *server) endOthers(w http.ResponseWriter, r *http.Request) {
+	s.signingIn.Lock()
+	defer s.signingIn.Unlock()
+	// asked for in turn: one that another just ended ends nobody
 	accountID := s.proven(w, r, false)
 	if accountID == "" {
 		return
 	}
-	s.signingIn.Lock()
-	defer s.signingIn.Unlock()
 	own := hashName(r.Header.Get("Gehoer-Proof"))
 	s.mu.Lock()
 	for k, c := range s.appCodes {

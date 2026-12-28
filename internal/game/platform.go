@@ -110,6 +110,10 @@ type Platform struct {
 	// Account tells when it is done. Nil: as Account.
 	SignIn  func(language string)
 	SignOut func()
+	// Device is what the points won here go by, as Account.Device, also
+	// when nobody is signed in. It is asked once as the game starts, on
+	// a thread of its own, and may take its time. Nil: no accounts.
+	Device func() (string, error)
 	// OnLeave is given what to call when the player leaves the app, on
 	// the game's thread and between two frames. It is for a platform
 	// where the game then stands still, and sees nothing of it before

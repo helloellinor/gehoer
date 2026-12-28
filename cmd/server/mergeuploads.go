@@ -10,7 +10,8 @@ package main
 //     can't be merged, the guard does as before: one stands, the other
 //     lies beside.
 //   - Before an account's first merge, all that goes into it is laid in
-//     before-merge/<account>/, and is never touched again.
+//     before-merge/<account>/, and is never touched again once that
+//     merge is saved.
 //
 // An old page needs to know nothing of this. It is told {newer: true},
 // as when it is only behind, and puts the merged progress in place.
@@ -20,11 +21,12 @@ package main
 // and an account's own progress from before is 0.json in its folder in
 // before-merge.
 //
-// The server from before this can run on the same folder too. It keeps
-// earned.json and does not read it, so it does not note whose the points
-// are that are won meanwhile. If two devices have then gone apart when
-// merging begins again, some of those may be counted twice; no answer is
-// lost.
+// The server from before this can run on the same folder too, but go back
+// with this one, without -merge. The old one keeps earned.json and does
+// not read it, so it does not note whose the points are that an old page
+// wins meanwhile. They get a name of their own when this one is back
+// (OldProgram), and what a page won in that time and sends again may then
+// be counted once too few. None is counted twice, and no answer is lost.
 
 import (
 	"crypto/sha256"
@@ -38,6 +40,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+
+	"gehoer/internal/drill"
 )
 
 // partName is what the server calls the browser that sent r, in the
@@ -83,22 +87,21 @@ func (a sentCopy) credited(sentBy string) sentCopy {
 	return readCopy(raw)
 }
 
-// hasParts tells whether each part in b is as large in a.
-func hasParts(a, b string) bool {
-	ours, theirs := readEarned(a), readEarned(b)
-	if theirs == nil {
-		return true // damaged, and the logs count instead
+// restNamed is what is kept with a name on all its points, and whether
+// any are the old program's. Whose those are nobody can tell: a page that
+// sends no answer that is not here has then nothing new.
+func (a sentCopy) restNamed() (sentCopy, bool) {
+	e := readEarned(a.document.files[earnedKey])
+	if e == nil || a.progress == nil {
+		return a, false
 	}
-	if ours == nil {
-		return false
+	sum, p := e.Sum(), &a.progress.progress
+	if sum.XP < p.XP || sum.Stars < p.Stars {
+		a = a.credited(drill.OldProgram)
+		e = readEarned(a.document.files[earnedKey])
 	}
-	for name, part := range theirs.Parts {
-		old, ok := ours.Parts[name]
-		if !ok || old.XP < part.XP || old.Stars < part.Stars {
-			return false
-		}
-	}
-	return true
+	_, has := e.Parts[drill.OldProgram]
+	return a, has
 }
 
 // mergedWith is a and b in one, a's settings before b's, and false when
@@ -158,10 +161,12 @@ func (s *server) beforeMerge(accountID string) string {
 	return filepath.Join(s.dir, "before-merge", accountID)
 }
 
+// notSaved ends the name of the folder until the merge is saved.
+const notSaved = ".new"
+
 // keepBeforeMerge lays aside what goes into an account's first merge:
 // 0.json is what the server kept, 1.json the upload, and the rest the
-// copies from beside.
-// The folder comes whole or not at all.
+// copies from beside. Call mergeSaved when the merge is saved.
 func (s *server) keepBeforeMerge(accountID string, all [][]byte) error {
 	folder := s.beforeMerge(accountID)
 	if _, err := os.Stat(folder); err == nil {
@@ -169,21 +174,41 @@ func (s *server) keepBeforeMerge(accountID string, all [][]byte) error {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	tmp, err := os.MkdirTemp(filepath.Dir(folder), "new-")
-	if err != nil {
-		return err
-	}
-	for i, data := range all {
-		if err == nil {
-			err = saveWhole(filepath.Join(tmp,
-				fmt.Sprintf("%d.json", i)), data)
-		}
-	}
+	folder += notSaved
+	err := os.RemoveAll(folder)
 	if err == nil {
-		err = os.Rename(tmp, folder)
+		err = os.Mkdir(folder, 0o700)
 	}
-	if err != nil {
-		_ = os.RemoveAll(tmp) // the error above is the one to tell
+	// 0.json comes last: with it there, all of it is
+	for i := len(all) - 1; i >= 0 && err == nil; i-- {
+		err = saveWhole(filepath.Join(folder,
+			fmt.Sprintf("%d.json", i)), all[i])
 	}
 	return err
+}
+
+// mergeSaved lets the copies from before the first merge stand for good.
+func (s *server) mergeSaved(accountID string) error {
+	folder := s.beforeMerge(accountID)
+	err := os.Rename(folder+notSaved, folder)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // it was not the first
+	}
+	return err
+}
+
+// endFirstMerge is for a server that stopped, or could not save, in the
+// midst of an account's first merge. If what is kept now is still what
+// was laid aside, the merge was never saved, and the copies are no use:
+// more may be played before there is one.
+func (s *server) endFirstMerge(accountID string, now []byte) error {
+	folder := s.beforeMerge(accountID) + notSaved
+	was, err := os.ReadFile(filepath.Join(folder, "0.json"))
+	switch {
+	case isFault(err):
+		return err
+	case err == nil && string(was) != string(now):
+		return s.mergeSaved(accountID)
+	}
+	return os.RemoveAll(folder)
 }

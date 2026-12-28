@@ -63,10 +63,21 @@ var (
 	// Gather. All is then done again.
 	ErrPlayed = errors.New("drill: played since it was sent")
 
+	// ErrBeside is Exchange's error when the account has kept what was
+	// sent, but beside its own progress: it can't show it.
+	ErrBeside = errors.New("drill: kept beside the account's progress")
+
 	errCutOff       = errors.New("drill: a change of account was cut off")
 	errOtherAccount = errors.New("drill: the files are another account's")
 	errAccountName  = errors.New("drill: not the name of an account")
 )
+
+// BusyError is Exchange's error when the server asks for some time.
+type BusyError struct{ For time.Duration }
+
+func (b *BusyError) Error() string {
+	return "the server is busy, for " + b.For.String()
+}
 
 const progressFile = "framgang.json"
 
@@ -198,6 +209,24 @@ func (s Sync) SignIn(account string) (*Fresh, error) {
 	}
 	f := &Fresh{sync: s, stamps: stamps, switched: true}
 	return f, f.stage(own, all, syncState{Account: account})
+}
+
+// Begin tells the parts that it is on device that points are won from now
+// on. Files from another's backup name the other still. What was won
+// before, which is what the game had as it started, is the other's: it
+// counts it as its own too. device alone wins what comes after.
+func (s Sync) Begin(device string, before EarnedPart) error {
+	data, err := readIfAny(s.path(EarnedFile))
+	var e Earned
+	if err != nil || json.Unmarshal(data, &e) != nil ||
+		e.Here == "" || e.Here == device {
+		return err // none yet, or none that can be read
+	}
+	e = e.Settle(&Progress{XP: before.XP, Stars: before.Stars}, device)
+	if data, err = json.Marshal(e); err != nil {
+		return err
+	}
+	return putFile(s.path(EarnedFile), data)
 }
 
 // Finish puts in place what was being put in place when the game was cut

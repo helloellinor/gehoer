@@ -31,6 +31,12 @@ const TEXTS = {
 };
 const KINDS = { mac: "Mac", android: "Android" };
 const SESSION = "gehoer-okt"; // the browser's own (web/account.js)
+// deviceName is the name as the server keeps it (appsignin.go): one line,
+// and nothing in it that can turn the text round or hide a part. Anyone
+// can make a link here, with any name in it
+const deviceName = (name) => [...name
+  .replace(/[^\p{L}\p{M}\p{N}\p{P}\p{S}\s\x85]|\uFEFF/gu, "")
+  .replace(/[\s\x85]+/gu, " ").trim()].slice(0, 40).join("");
 
 const asked = new URLSearchParams(location.hash.slice(1));
 // the address keeps nothing of it, nor does the browser's history
@@ -118,7 +124,7 @@ function signIn() {
     page.replaceChildren(el("h1", {}, T.refused));
     return;
   }
-  const device = asked.get("device") ?? "";
+  const device = deviceName(asked.get("device") ?? "");
   const no = el("button", {}, T.no);
   no.onclick = () => page.replaceChildren(el("h1", {}, T.refused));
   proving(T.ask, [el("p", { className: "device" }, kind,
