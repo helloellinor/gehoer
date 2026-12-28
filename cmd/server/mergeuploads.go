@@ -102,13 +102,22 @@ func hasParts(a, b string) bool {
 }
 
 // mergedWith is a and b in one, a's settings before b's, and false when
-// that can't be done with nothing lost.
-func (a sentCopy) mergedWith(b sentCopy, sentBy string) (sentCopy, bool) {
+// that can't be done with nothing lost. When it is too large, its logs
+// are packed, if they may be.
+func (a sentCopy) mergedWith(b sentCopy, sentBy string,
+	mayPack func() bool) (sentCopy, bool) {
 	if a.progress == nil || b.progress == nil ||
 		a.damaged > 0 || b.damaged > 0 {
 		return a, false // the guard keeps the damaged as it is
 	}
 	raw, err := mergeDocuments(a.raw, b.raw, nil, sentBy)
+	if errors.Is(err, errTooLarge) && mayPack() {
+		// with one packed, both are (mergeFiles)
+		var packed []byte
+		if packed, err = packLogs(a.raw); err == nil {
+			raw, err = mergeDocuments(packed, b.raw, nil, sentBy)
+		}
+	}
 	if err != nil {
 		log.Printf("could not merge: %v", err)
 		return a, false
@@ -138,7 +147,7 @@ func (s *server) joinApart(accountID string, main sentCopy) (sentCopy,
 		if main.hasAll(c) {
 			continue
 		}
-		if both, ok := main.mergedWith(c, ""); ok {
+		if both, ok := main.mergedWith(c, "", s.mayPack); ok {
 			main, joined = both, append(joined, data)
 		}
 	}

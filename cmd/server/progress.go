@@ -42,6 +42,29 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 	lock := s.saving.of(accountID)
 	lock.Lock()
 	defer lock.Unlock()
+	k, order, ok := s.keepSent(w, r, accountID, body)
+	if !ok {
+		return
+	}
+	reply := map[string]any{}
+	if k.newer {
+		reply["newer"] = true
+	}
+	if order != "" {
+		reply["bot"] = order // repair.go
+	}
+	if len(reply) == 0 {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	writeJSON(w, reply)
+}
+
+// keepSent keeps a document that was sent, and gives a teacher's repair
+// if there is one. When it can't be kept it answers itself, and ok is
+// false. Hold the account's lock.
+func (s *server) keepSent(w http.ResponseWriter, r *http.Request,
+	accountID string, body []byte) (k kept, order string, ok bool) {
 	k, err := s.keepProgress(accountID, s.partName(r), body) // guard.go
 	if err != nil {
 		log.Printf("could not save progress: %v", cause(err))
@@ -50,21 +73,12 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 			status = http.StatusInsufficientStorage
 		}
 		http.Error(w, "could not save", status)
-		return
+		return k, "", false
 	}
-	reply := map[string]any{}
 	if k.newer {
-		reply["newer"] = true
-		body = k.content // which the page will now read
+		body = k.content // which the device will now read
 	}
-	if order := s.repairReply(accountID, body, k.stands); order != "" {
-		reply["bot"] = order // repair.go
-	}
-	if len(reply) == 0 {
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	writeJSON(w, reply)
+	return k, s.repairReply(accountID, body, k.stands), true
 }
 
 // --- guests ---

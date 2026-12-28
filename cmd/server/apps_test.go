@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -23,24 +24,30 @@ type installed struct {
 	dir             string
 	sync            drill.Sync
 	step            int
+
+	before bool // the server is one from before progress/added
+	twice  bool // each upload is sent twice
 }
 
 func (a *installed) ID() string     { return a.x.accountOf(a.session) }
 func (a *installed) Device() string { return a.device }
 
-func (a *installed) Exchange(document []byte) (r drill.Reply, err error) {
-	x := a.x
-	x.s.hits = map[string][]time.Time{}
-	w := x.do("PUT", "/gehoer-lagring/framgang", a.session,
-		json.RawMessage(document))
-	if w.Code == http.StatusNoContent {
-		return r, nil
-	}
-	if answer[map[string]any](x, w)["newer"] == true {
-		r.Newer = x.do("GET", "/gehoer-lagring/framgang", a.session,
-			nil).Body.Bytes()
-	}
-	return r, nil
+func (a *installed) Exchange(document []byte) (drill.Reply, error) {
+	return drill.Exchange(func(method, path string, body []byte) (int,
+		[]byte, error) {
+		if a.before && strings.HasPrefix(path, "progress/") {
+			return http.StatusNotFound, nil, nil
+		}
+		a.x.s.hits = map[string][]time.Time{}
+		if a.twice && method == "PUT" {
+			// the first answer is lost
+			a.x.do(method, "/gehoer-lagring/"+path, a.session,
+				string(body))
+		}
+		w := a.x.do(method, "/gehoer-lagring/"+path, a.session,
+			string(body))
+		return w.Code, w.Body.Bytes(), nil
+	}, document)
 }
 
 func newApp(x tester, session, device string) *installed {
@@ -101,7 +108,8 @@ func (a *installed) inStep(killed int) {
 	must(err)
 	sent, err := a.sync.Gather(a.ID(), a.device)
 	must(err)
-	reply, _ := a.Exchange(sent.Document)
+	reply, err := a.Exchange(sent.Document)
+	must(err)
 	if killed == 0 {
 		return
 	}
@@ -131,8 +139,9 @@ func (a *installed) inStep(killed int) {
 // A Mac and a phone with progress from before they signed in, and a
 // browser that has been signed in all along, play in any order. Now and
 // then an app is killed on the way, before the answer comes or with half
-// of it put in place, and plays on after a new start. At last all three
-// have it all, to the point.
+// of it put in place, and plays on after a new start; the server is now
+// and then the one from before, and some uploads come twice. At last all
+// three have it all, to the point.
 func TestAppsAndABrowser(t *testing.T) {
 	for seed := range uint64(12) {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
@@ -178,6 +187,8 @@ func appsAtRandom(t *testing.T, seed uint64) {
 				if r.IntN(2) == 0 {
 					killed = r.IntN(8)
 				}
+				apps[who].before = r.IntN(4) == 0
+				apps[who].twice = r.IntN(4) == 0
 				apps[who].inStep(killed)
 			}
 		}

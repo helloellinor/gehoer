@@ -142,6 +142,9 @@ type server struct {
 	// answered when it fails
 	remove func(path string) error
 	saving saveLocks // save.go
+	// making holds one for each document being made whole
+	// (addedlines.go)
+	making chan struct{}
 }
 
 func newServer(dir, domain string) (*server, error) {
@@ -155,7 +158,8 @@ func newServer(dir, domain string) (*server, error) {
 	return &server{rpID: domain, origin: "https://" + domain, dir: dir,
 		hits:       map[string][]time.Time{},
 		challenges: map[string]time.Time{},
-		remove:     os.Remove}, nil
+		remove:     os.Remove,
+		making:     make(chan struct{}, atOnce)}, nil
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -190,6 +194,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.getProgress(w, r)
 	case path == "framgang" && r.Method == http.MethodPut:
 		s.putProgress(w, r)
+	case path == "progress/marks" && r.Method == http.MethodGet:
+		s.progressMarks(w, r)
+	case path == "progress/added" && r.Method == http.MethodPut:
+		s.putAdded(w, r)
 	case strings.HasPrefix(path, "gjest/") && r.Method == http.MethodPut:
 		s.putGuest(w, r, strings.TrimPrefix(path, "gjest/"))
 	case path == "funnel" && r.Method == http.MethodPost:

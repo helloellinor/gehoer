@@ -342,7 +342,7 @@ func (s *server) keepProgress(accountID, sentBy string,
 	var both sentCopy
 	merged := false
 	if s.merge && !hasStored && !hasSent {
-		both, merged = stored.mergedWith(sent, sentBy)
+		both, merged = stored.mergedWith(sent, sentBy, s.mayPack)
 	}
 	switch {
 	case hasStored && !(hasSent && stored.ahead(sent)):
