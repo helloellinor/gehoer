@@ -97,6 +97,13 @@ var levelWays = []levelWay{
 		then: func(g *Game) { awayFor = 20 }, after: 0.2},
 	{name: "the voice off", best: 1, level: 1, pips: 5, thought: 3,
 		set: func(g *Game) { g.Progress.VoiceOff = true }},
+	{name: "the day's goal, the voice off", best: 1, level: 1, pips: 5,
+		thought: 3, set: func(g *Game) {
+			// in parts, the last of them long after the first
+			g.Progress.VoiceOff = true
+			g.Progress.RollDay()
+			g.Progress.GoalDone = dailyGoal - 1
+		}},
 	{name: "after the last interval", best: 14, level: 12, pips: 5,
 		thought: 3},
 }
@@ -192,7 +199,8 @@ func (c *checker) watchLevel(w levelWay) (s levelSeen) {
 		}
 		g.settleHead()
 		if s.title == 0 && g.headTitle != before {
-			s.words = g.stage.FlashesOver() > c.tr.now+frame
+			s.words = g.stage.FlashesOver() > c.tr.now+frame ||
+				g.Voice.InParts()
 		}
 		first(&s.full, g.chips().Pips == run.PipsPerLevel)
 		first(&s.title, g.headTitle != before)
