@@ -28,7 +28,7 @@ func (g *core) speak(text string, st voice.Style, onStart ...func()) {
 // parts if it does not fit (voice.FlashSaid).
 func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
 	fits := func(part string) bool {
-		if part != text && !uprightNow() {
+		if part != text && !uprightNow() && !g.onBoard() {
 			return true // a clause is shrunk to fit, not parted
 		}
 		return g.flashFits(part, st.Size)

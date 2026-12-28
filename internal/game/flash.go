@@ -42,8 +42,9 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		// one spot, centred like the rest of the screen: in the middle
 		// of the room between the rank panel and the buttons; a new
 		// flash takes it from the one before. Here they are plain,
-		// whatever their mood
-		p.Size = g.flashSize(text, st.Size, look.ScreenWidth-2*look.Pad)
+		// whatever their mood, and all of one size
+		p.Size = g.flashSize(text, boardWords(),
+			look.ScreenWidth-2*look.Pad)
 		w := g.WidthIn(f, text, p.Size)
 		mid := g.board.Layout().FlashY
 		p.X = look.ScreenWidth/2 - w/2 + g.InkLeft(f, text, p.Size)
@@ -56,6 +57,16 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		p.Y = look.ScreenHeight*0.62 + st.Down
 		g.stage.Flash(p, rl.NewVector2(p.X, p.Y), &g.Kit)
 	}
+}
+
+// boardWords is the size of the flashes on the boards that end a run: one
+// for them all, so the words do not jump from part to part. The longest
+// name of a rank stands whole in it on the narrowest screen.
+func boardWords() float32 {
+	if look.Touch {
+		return 32
+	}
+	return 36
 }
 
 // uprightNow reports whether the phone is held upright. There the words have
@@ -100,7 +111,8 @@ func (g *Game) flashSize(text string, size, w float32) float32 {
 
 // flashFits reports whether text stands in the flash spot without being
 // made much smaller than asked (flashWords shrinks it to fit); upright,
-// where nothing is made smaller, whether its lines have room.
+// where nothing is made smaller, whether its lines have room; and on a
+// board, whether it has room at the one size there.
 func (g *Game) flashFits(text string, size float32) bool {
 	if g.Screen == commons.ScreenExercise && uprightNow() {
 		room := g.phoneLayoutNow().Praise
@@ -110,7 +122,20 @@ func (g *Game) flashFits(text string, size float32) bool {
 	if g.Screen == commons.ScreenExercise {
 		_, _, w = g.flashSpot()
 	}
+	if g.onBoard() {
+		return g.WidthIn(g.TitleFont, text, boardWords()) <= w
+	}
 	return g.WidthIn(g.TitleFont, text, size*0.8) <= w
+}
+
+// onBoard reports whether a board that ends a run is shown.
+func (g *Game) onBoard() bool {
+	switch g.Screen {
+	case commons.ScreenGameOver, commons.ScreenReviewDone,
+		commons.ScreenResult:
+		return true
+	}
+	return false
 }
 
 // flashSpot is where the flashes are written: the left edge of the staff

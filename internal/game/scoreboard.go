@@ -38,13 +38,14 @@ func (g *Game) tickBoard() {
 	e := g.board.Tick(look.Seconds())
 	if e.NewRank != "" {
 		// its name, with sparks and a buzz as he says it
-		st := voice.Style{Color: look.Star, Size: 40}
+		st := voice.Style{Color: look.Star, Wait: true}
 		g.speak(e.NewRank+"!", st, func() {
 			g.flashBurst(30, look.Star, look.Shade(look.Star, 1.3))
 		})
 	}
 	for _, l := range e.Closing {
-		g.say(l) // low and slow
+		// low and slow
+		g.speak(l, voice.Style{Color: look.Ink, Wait: true})
 	}
 }
 
