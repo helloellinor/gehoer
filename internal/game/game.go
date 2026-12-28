@@ -262,6 +262,9 @@ func (g *Game) load() {
 
 	g.LoadFonts(scoreboard.ScoreSize)
 	g.intro.FontsLoaded(g.LogoBig, g.ButtonFont)
+	if g.intro != nil {
+		g.homePage.PaintAhead() // begun now; Run asks for them
+	}
 	g.intro.Loading(0.75)
 }
 
@@ -354,10 +357,15 @@ func (g *Game) Run() {
 		FitScreen()
 		stopwatch.Part("stickers")
 		material.StorePuffs() // stickers kept the same, onto textures
-		if g.intro != nil && g.intro.Closed(look.Seconds()) {
-			// the loading picture still covers the game
-			g.intro.Frame()
-			return
+		if g.intro != nil {
+			// the start screen's name, staff and tag are painted
+			// meanwhile, beside the drawing
+			ready := g.homePage.PaintAhead()
+			if g.intro.Closed(look.Seconds(), ready) {
+				// the loading picture still covers the game
+				g.intro.Frame()
+				return
+			}
 		}
 		if g.Screen == commons.ScreenExercise {
 			// the phone may have turned, the window been resized: the
@@ -392,6 +400,7 @@ func (g *Game) openAskedReview() {
 
 // Update runs one frame, but for its drawing.
 func (g *Game) Update() {
+	g.takeSaved() // before the batch: all that was played is saved
 	g.Progress.BeginBatch()
 	defer g.Progress.EndBatch()
 	thwocked = false  // a new frame: the next press may sound

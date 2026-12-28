@@ -206,6 +206,13 @@ func LoadCards() *CardStore {
 	return c
 }
 
+// Reload reads the cards anew, as Progress.Reload does the progress.
+func (c *CardStore) Reload() {
+	version := c.version + 1
+	*c = *LoadCards()
+	c.version += version
+}
+
 // Usable reports whether a stored card still names an existing shape.
 // Cards that do not are left in the file but never asked.
 func Usable(id string) bool {

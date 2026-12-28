@@ -42,15 +42,42 @@ func TestTimings(t *testing.T) {
 // game.
 func TestClosed(t *testing.T) {
 	l := &Screen{}
-	if !l.Closed(1000) {
+	if !l.Closed(1000, true) {
 		t.Error("the game is shown before the sweep has begun")
 	}
 	l.sweepAt = 10
-	if !l.Closed(10.1) {
+	if !l.Closed(10.1, true) {
 		t.Error("the game is shown in the middle of the sweep")
 	}
-	if l.Closed(12) {
+	if !l.Closed(12, false) {
+		t.Error("the game is shown before its name is painted")
+	}
+	if l.Closed(12, true) {
 		t.Error("the game is still covered two seconds later")
+	}
+	l.covered = true // the game has been shown
+	if l.Closed(12, false) {
+		t.Error("the picture closes again over the game")
+	}
+}
+
+// The game's first frame makes the start screen's name, and may take longer
+// than all of the fade. The picture covers it whole, and fades from the
+// next on, in as long as it always has: never a hard cut (2026-12-28).
+func TestFadeAfterFirstFrame(t *testing.T) {
+	l := &Screen{sweepAt: 10}
+	if a, gone := l.cover(10.6); a != 1 || gone {
+		t.Errorf("the first frame is covered %.2f, want 1", a)
+	}
+	const second = 13.0 // the first frame took over two seconds
+	if a, gone := l.cover(second); a != 1 || gone {
+		t.Errorf("the fade begins at %.2f, want 1", a)
+	}
+	if a, gone := l.cover(second + introFade/2); a <= 0 || a >= 1 || gone {
+		t.Errorf("half way the picture covers %.2f", a)
+	}
+	if a, gone := l.cover(second + introFade + 0.01); a != 0 || !gone {
+		t.Errorf("after the fade it covers %.2f, gone: %v", a, gone)
 	}
 }
 

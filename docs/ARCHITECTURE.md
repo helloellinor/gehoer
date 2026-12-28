@@ -268,6 +268,13 @@ For Android raylib-go is a copy with a few places changed
 (`cmd/patchraylib/changes.go`), made by every script that builds for it
 (`scripts/raylib-android.sh`).
 
+One of the changes is how the game gets something to draw on
+(`native/display.h`). It asks for a surface with smoothed edges (four
+samples), and where the phone has none, for less, a step at a time. The log
+tells which step it was: `adb logcat | grep "GEHOER: picture"`. A phone with
+nothing to draw on gets a message, with EGL's error in it, and the game
+closes (`internal/game/nopicture.go`).
+
 In the browser TinyGo turns the game into LLVM's code, and Emscripten
 joins it with raylib (`scripts/build-wasm.sh`; `cmd/irfix` mends the
 calls between the two). `cmd/webpage` makes the page from
@@ -281,14 +288,34 @@ The copies lie in `copies/` beside the saved files, and in a browser under
 
 Android backs up all that lies in the app's storage but what
 `android/res/xml/backup_rules_12.xml` names (`backup_rules.xml` on Android
-11): the game's own files, which each start writes anew. More than 25 MB
-and it would back up nothing.
+11): the game's own files. More than 25 MB and it would back up nothing.
+
+The game's own files lie in the APK, and raylib reads them from the disk, so
+a start writes them out, once for each build (`cmd/gehoer/gamefiles.go`).
+Beside them a file, `.whole`, holds the stamp of the build whose set is all
+there. It is taken away before the first file is written and comes back after
+the last, so a start that was cut short is done again by the next. Each start
+looks at the names and sizes, and at every byte of the music font, and writes
+what does not fit. The log tells: `adb logcat | grep "game's files"`. On a
+full phone, or with a music font that cannot be read, the player gets a
+message and the game closes.
 
 A save that cannot be read is left as it is; what is played meanwhile is
 saved beside it as `.apart` and joined later. The same file,
 `internal/drill/twogames.go`, takes in what the game in another tab has
 saved. Play that no account has is kept in the browser under
 `gehoer-aside/` when the player signs in (`web/account.js`).
+
+The game in a browser never waits for the server. It asks for the
+progress (`gehoerBegin`) and begins with what the browser has. Is the
+signed-in account's own progress still to come, it begins at nothing, and
+all that is played is that account's. Signed out before the progress
+came, that play waits in `gehoer-aside/` with the account's id, and is
+laid on top when the account is back. Newer progress is put in place only
+at home, between two rounds (`TakeSaved` in `internal/game/saved.go`), with
+what was played meanwhile on top. Every request has a time limit, and a
+server that fails is asked again later and later, at times that differ from
+browser to browser, and never before the time it gives in `Retry-After`.
 
 The game is kept on the device, to open without net. The page fills the
 copy while the game runs (`web/keep.js`), one file at a time, and goes on
