@@ -50,8 +50,12 @@ type Progress struct {
 	// settings: the keys show no names to type (keyboard only)
 	KeyNamesOff bool `json:"keyNamesOff"`
 	// settings: a wrong answer does not play the difference by itself
-	CompareOff bool   `json:"compareOff,omitempty"`
-	Lang       string `json:"lang,omitempty"`
+	CompareOff bool `json:"compareOff,omitempty"`
+	// the language the player has chosen; none till they do
+	Lang string `json:"lang,omitempty"`
+	// the language until one is chosen: LangOfDevice, or the name of the
+	// one a player had before the game asked every device
+	LangAtStart string `json:"langAtStart,omitempty"`
 	// the scale the records were set in (see scoreScale)
 	ScoreScale int `json:"scoreScale,omitempty"`
 	// the collection: the medal won by each shape, by MedalKey
@@ -68,6 +72,8 @@ type Progress struct {
 	// a step from before 2026-12-27 has none till it is practised again
 	ScaleStepsAt map[string]int64 `json:"scaleStepsAt,omitempty"`
 
+	untouched bool // opened before, and nothing more (Untouched)
+
 	path    string // the file; "" when there is nowhere to save
 	seen    uint32 // the checksum of what it last held (twogames.go)
 	batch   int    // the batches open (BeginBatch)
@@ -83,10 +89,15 @@ type Progress struct {
 	lastRight []time.Time
 }
 
+// LangOfDevice, as LangAtStart, is the device's language, whichever it is
+// at each start.
+const LangOfDevice = "device"
+
 func LoadProgress() *Progress {
 	p := &Progress{Best: map[string]int{}, Scores: map[string]int{}}
 	dir, err := files.SavedDir()
 	if err != nil {
+		p.LangAtStart = LangOfDevice
 		return p
 	}
 	own := filepath.Join(dir, "gehoer", "framgang.json")
@@ -103,6 +114,10 @@ func LoadProgress() *Progress {
 			log.Printf("drill: %s does not parse: %v", p.path, err)
 			backUpDamaged(p.path, data)
 		}
+		p.untouched = saveTo == own && !damaged &&
+			untouchedSave(filepath.Dir(own), data)
+	case saveTo == own: // no file: a new player
+		p.LangAtStart = LangOfDevice
 	}
 	if p.Best == nil {
 		p.Best = map[string]int{}
