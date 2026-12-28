@@ -3,6 +3,8 @@
 package main
 
 import (
+	"fmt"
+	"os"
 	"os/exec"
 	"strings"
 	"sync/atomic"
@@ -27,6 +29,15 @@ func prepare() (width, height int32, p game.Platform) {
 	}
 	return int32(look.ScreenWidth), int32(look.ScreenHeight), p
 }
+
+// noPicture: a computer that gives no window has a terminal to say it in.
+func noPicture(game.Platform, bool) {
+	fmt.Fprintln(os.Stderr, "gehoer: no window to draw in")
+	os.Exit(1)
+}
+
+// pictureLost: a computer's window does not lose its picture.
+func pictureLost() bool { return false }
 
 // macLanguages are the Mac's, in the person's own order.
 func macLanguages() []string {

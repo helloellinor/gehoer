@@ -499,6 +499,41 @@ var catalog = []wholeText{
 		fr:  "Téléchargement…",
 	},
 
+	// ---- nopicture.go ----
+
+	{
+		key: "Gehør får ikkje til å vise noko på denne telefonen, og må " +
+			"lukke seg.",
+		nn: "Gehør får ikkje til å vise noko på denne telefonen, og må " +
+			"lukke seg.",
+		nb: "Gehør får ikke til å vise noe på denne telefonen, og må lukke " +
+			"seg.",
+		en: "Gehør can’t show anything on this phone, and has to close.",
+		fr: "Le jeu n’arrive à rien afficher sur ce téléphone et doit se " +
+			"fermer.",
+	},
+
+	{
+		key: "Gehør mista biletet og må lukke seg. Det du har gjort, er " +
+			"lagra. Opne spelet på nytt.",
+		nn: "Gehør mista biletet og må lukke seg. Det du har gjort, er " +
+			"lagra. Opne spelet på nytt.",
+		nb: "Gehør mistet bildet og må lukke seg. Det du har gjort, er " +
+			"lagret. Åpne spillet på nytt.",
+		en: "Gehør lost its picture and has to close. What you have done is " +
+			"saved. Open the game again.",
+		fr: "Le jeu a perdu l’image et doit se fermer. Ce que tu as fait " +
+			"est enregistré. Rouvre-le.",
+	},
+
+	{
+		key: "Lukk Gehør",
+		nn:  "Lukk Gehør",
+		nb:  "Lukk Gehør",
+		en:  "Close Gehør",
+		fr:  "Fermer le jeu",
+	},
+
 	// ---- pages.go ----
 
 	{
