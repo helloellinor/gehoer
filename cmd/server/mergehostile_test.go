@@ -28,7 +28,7 @@ func mergeCost(t *testing.T, a, b []byte) (took time.Duration, mb uint64,
 	var before, after runtime.MemStats
 	runtime.ReadMemStats(&before)
 	start := processorTime(t)
-	_, err = mergeDocuments(a, b, nil)
+	_, err = mergeDocuments(a, b, nil, "")
 	took = processorTime(t) - start
 	runtime.ReadMemStats(&after)
 	return took, (after.TotalAlloc - before.TotalAlloc) >> 20, err

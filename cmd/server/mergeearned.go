@@ -1,0 +1,187 @@
+package main
+
+// Merging the points and the stars of two devices on one account.
+//
+// The logs count some of them (counted), but do not say what an answer
+// gave, with speed, combo and luck. So each device keeps count of its own
+// in earned.json (drill.Earned), and merging those is exact:
+//
+//	each device's part     the larger of the two states of it
+//	the sum                all the parts
+//
+// What does not have the file is a page or a game from before it. If it
+// has no answer in common with the other, the two have never met, and all
+// it has is a part more. That is the first sign-in: a phone, a Mac and a
+// browser that have each been played on alone. That part is named after
+// its first answer, and is found again by it.
+//
+// If they have answers in common, and no part, nobody can tell how much
+// of the points is common too. The logs then set the sum, as before
+// (counted): it may be some too low, and never counts a point twice.
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"log"
+	"maps"
+	"slices"
+
+	"gehoer/internal/drill"
+)
+
+const earnedKey = savedFolder + drill.EarnedFile
+
+// mostEarned is the most one part may tell of: far more than anyone can
+// win, and little enough that the sums never run over.
+const mostEarned = 1 << 40
+
+// readEarned reads earned.json. One that is damaged is as none: the logs
+// then set the sums.
+func readEarned(content string) *drill.Earned {
+	if content == "" {
+		return nil
+	}
+	var e drill.Earned
+	if err := json.Unmarshal([]byte(content), &e); err != nil {
+		log.Printf("the parts of the points can't be read: %v", err)
+		return nil
+	}
+	within := func(n int) int { return min(max(n, 0), mostEarned) }
+	for name, part := range e.Parts {
+		e.Parts[name] = drill.EarnedPart{XP: within(part.XP),
+			Stars: within(part.Stars)}
+	}
+	if len(e.Parts) == 0 {
+		return nil
+	}
+	return &e
+}
+
+// earnedOf is the parts of a device, with all it has earned in them.
+func earnedOf(d device) drill.Earned {
+	p := d.file.progress
+	p.XP = min(max(p.XP, 0), mostEarned)
+	p.Stars = min(max(p.Stars, 0), mostEarned)
+	name := openingName(d)
+	if d.earned != nil {
+		e := *d.earned
+		if e.Here == "" {
+			// the page takes the account's file as it is, and
+			// that names no device: the sender does (sentBy)
+			e.Here = d.sentBy
+		}
+		if e.Here == "" {
+			e.Here = firstPart(e)
+		}
+		return e.Settle(&p, e.Here)
+	}
+	return drill.Earned{}.Settle(&p, name)
+}
+
+// openingName is the part of what was earned before there were any: named
+// after the first answer ever, so that it has the same name on every
+// device that has the same past.
+func openingName(d device) string {
+	for _, lines := range [][]logLine{d.answers, d.bonus} {
+		if len(lines) > 0 {
+			sum := sha256.Sum256([]byte(lines[0].text))
+			return "before-" + hex.EncodeToString(sum[:8])
+		}
+	}
+	return "before"
+}
+
+func firstPart(e drill.Earned) string {
+	return slices.Min(slices.Collect(maps.Keys(e.Parts)))
+}
+
+// mergeEarned merges the parts of the devices that know of the newest
+// reset; unaware is whether there is one that does not. Where the parts
+// can't tell it all, least does, which is what the logs say that there is
+// at least: the first part is raised to it.
+func mergeEarned(aware []device, unaware bool, all device,
+	least drill.EarnedPart) drill.Earned {
+	merged := drill.Earned{Parts: map[string]drill.EarnedPart{}}
+	exact := !unaware
+	for i, d := range aware {
+		e := earnedOf(d)
+		// before there were parts, two may have gone apart in one
+		exact = exact && d.earned != nil
+		if i > 0 && !apartOrKnown(aware[0], d) {
+			// one or the other, and the logs for the rest
+			exact = false
+			if ahead(e, merged) {
+				merged.Parts = e.Parts
+			}
+			continue
+		}
+		for name, part := range e.Parts {
+			old := merged.Parts[name]
+			merged.Parts[name] = drill.EarnedPart{
+				XP:    max(old.XP, part.XP),
+				Stars: max(old.Stars, part.Stars)}
+		}
+	}
+	sum := merged.Sum()
+	more := drill.EarnedPart{XP: max(0, least.XP-sum.XP),
+		Stars: max(0, least.Stars-sum.Stars)}
+	if exact || more == (drill.EarnedPart{}) {
+		return merged
+	}
+	name := openingName(all)
+	if len(merged.Parts) > 0 {
+		name = firstPart(merged)
+	}
+	part := merged.Parts[name]
+	merged.Parts[name] = drill.EarnedPart{XP: part.XP + more.XP,
+		Stars: part.Stars + more.Stars}
+	return merged
+}
+
+// ahead orders two states so that it never matters which came first.
+func ahead(a, b drill.Earned) bool {
+	if len(a.Parts) == 0 || len(b.Parts) == 0 {
+		return len(b.Parts) == 0
+	}
+	x, y := a.Sum(), b.Sum()
+	if x.XP != y.XP {
+		return x.XP > y.XP
+	}
+	if x.Stars != y.Stars {
+		return x.Stars > y.Stars
+	}
+	return firstPart(a) < firstPart(b)
+}
+
+// apartOrKnown tells whether the parts of the two can be laid together:
+// they have a part in common, or nothing at all.
+func apartOrKnown(a, b device) bool {
+	if !a.lost && !b.lost && (a.earned != nil || b.earned != nil) {
+		theirs := earnedOf(b).Parts
+		for name := range earnedOf(a).Parts {
+			if _, both := theirs[name]; both {
+				return true
+			}
+		}
+	}
+	for _, d := range []device{a, b} {
+		if d.earned == nil && len(d.answers)+len(d.bonus) == 0 {
+			return false // no answers to tell by
+		}
+	}
+	return !haveCommon(a.answers, b.answers) &&
+		!haveCommon(a.bonus, b.bonus)
+}
+
+func haveCommon(a, b []logLine) bool {
+	lines := make(map[string]bool, len(a))
+	for _, line := range a {
+		if line.readable {
+			lines[line.text] = true
+		}
+	}
+	return slices.ContainsFunc(b, func(line logLine) bool {
+		return lines[line.text]
+	})
+}

@@ -27,7 +27,7 @@ func doc(t *testing.T, name string, files map[string]string) []byte {
 // merge merges two documents, and fails the test when it can't.
 func merge(t *testing.T, a, b []byte, known *lastSync) []byte {
 	t.Helper()
-	data, err := mergeDocuments(a, b, known)
+	data, err := mergeDocuments(a, b, known, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestMergeDamaged(t *testing.T) {
 			}
 		}
 
-		_, err := mergeDocuments(broken, broken, nil)
+		_, err := mergeDocuments(broken, broken, nil, "")
 		if !errors.Is(err, errBothDamaged) {
 			t.Errorf("%s damaged on both: %v", key, err)
 		}
@@ -184,10 +184,10 @@ func TestMergeRefuses(t *testing.T) {
 	for _, text := range []string{"x", "3", `{"filer":3}`,
 		`{"versjon":2}`} {
 		bad := []byte(text)
-		if _, err := mergeDocuments(good, bad, nil); err == nil {
+		if _, err := mergeDocuments(good, bad, nil, ""); err == nil {
 			t.Errorf("merged with the sent %s", bad)
 		}
-		if _, err := mergeDocuments(bad, good, nil); err == nil {
+		if _, err := mergeDocuments(bad, good, nil, ""); err == nil {
 			t.Errorf("merged with the stored %s", bad)
 		}
 	}
@@ -222,7 +222,8 @@ func TestMergeLarge(t *testing.T) {
 		t.Errorf("only %.2f MB: not near the limit", mb(got))
 	}
 
-	_, err := mergeDocuments(phone, log(2*answers, answers/2), nil)
+	_, err := mergeDocuments(phone, log(2*answers, answers/2), nil,
+		"")
 	if !errors.Is(err, errTooLarge) {
 		t.Errorf("too large together: %v", err)
 	}
