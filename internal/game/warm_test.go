@@ -7,6 +7,8 @@ import (
 	"gehoer/internal/bake"
 	"gehoer/internal/commons"
 	"gehoer/internal/praise"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // shapesMadeEarly: the game's hearts are there when a run begins, and the
@@ -17,7 +19,13 @@ func shapesMadeEarly() string {
 	was := bake.WaitForPictures
 	bake.WaitForPictures = true // counted by bake.WorkedOut
 	defer func() { bake.WaitForPictures = was }()
-	g, done, fault := hiddenGame(new(fakePlatform).Platform())
+	p := new(fakePlatform).Platform()
+	p.AfterDraw = func() {
+		if oneSizeShots {
+			oneSizeShot = rl.LoadImageFromScreen()
+		}
+	}
+	g, done, fault := hiddenGame(p)
 	defer done()
 	if fault != "" {
 		return fault
@@ -50,5 +58,6 @@ func shapesMadeEarly() string {
 	if late := bake.WorkedOut()[seen:]; len(late) > 0 {
 		return fmt.Sprint("made once ×5 is shown: ", late)
 	}
+	oneSizeMade = makeOneSize(g) // for TestOneSize
 	return ""
 }

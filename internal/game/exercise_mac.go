@@ -144,11 +144,8 @@ func (g *Game) drawExerciseHead(now float64) {
 	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
 		(size+layout.SubtitleSize)*look.TextScale()+layout.TitleGap)
 	translated(moved("tittel", block), func() {
-		ls, ink := g.q.levelTitle(size, look.Ink)
-		tw := g.WidthIn(titleFont, title, size)
-		g.TextIn(titleFont, title,
-			left-(g.WidthIn(titleFont, title, ls)-tw)/2,
-			y+(size-ls)*look.TextScale()/2, ls, ink)
+		g.TextIn(titleFont, title, left, y, size,
+			g.q.levelInk(look.Ink))
 		// the back button keeps to the margin, under the bubble
 		g.DrawEsc()
 	})

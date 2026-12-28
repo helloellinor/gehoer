@@ -46,12 +46,10 @@ type juice struct {
 	bestCombo  int     // the longest combo in the run, for its board
 	// when points were last added: the score chip swells
 	gainAt    float64
-	rightAt   float64 // when the last answer was right: its button swells
-	gainLevel int     // the luck of the points being gained: their mood
-	chipLevel int     // the mood of the last points, for the score chip
+	gainLevel int // the luck of the points being gained: their mood
+	chipLevel int // the mood of the last points, for the score chip
 	// the combo a frame ago (tickCombo): to see it grow or break
 	comboSeen   int
-	comboAt     float64 // when the combo last grew: its pill beats
 	comboLostAt float64 // when a wrong answer broke it: the note goes red
 	advanceAt   float64 // when to go on to the next question; 0 for never
 	// when the last won star lands in the bank: its chip swells
