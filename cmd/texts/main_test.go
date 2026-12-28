@@ -47,6 +47,7 @@ func TestCodeFilesFindsNewPackages(t *testing.T) {
 		"brandnew/notes.txt",
 		"look/dials.go",
 		"material/candyshader.go",
+		"voice/spokenfrench.go",
 		"localization/english.go",
 	} {
 		file := filepath.Join(root, filepath.FromSlash(name))

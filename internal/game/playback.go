@@ -81,9 +81,7 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 	}
 	g.speak(name, voice.Style{Color: color, Size: 40, Down: 60, At: at,
 		Mute: true})
-	if !g.Tongue.Spoken() {
-		return // no word of it is said
-	}
+
 	// each word starts so its stressed vowel falls on the strike of its key:
 	// a word whose vowel comes late starts before its tone
 	played := g.q.inOrder(tones)

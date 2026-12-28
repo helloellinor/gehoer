@@ -19,6 +19,7 @@ import edge_tts
 OUT = "assets/stemme"
 VOICE = NB = "nb-NO-FinnNeural"
 EN = "en-US-AndrewNeural"  # the en- lines: warm, low, unhurried
+FR = "fr-FR-YvesNeural"  # the fr- lines: his pitch lies between the two
 RATE, PITCH = "-6%", "-3Hz"  # a touch slower and lower: close, not reading
 FILTER = ",".join([
     "highpass=f=50",
@@ -34,12 +35,12 @@ FILTER = ",".join([
 
 # lines said together with a sound (Feil!, Kjapp deg! with the knock), and
 # single words (a word to a tone, as an interval is played), start on the word
-AT_ONCE = {"feil", "kjapp-deg", "en-wrong", "en-hurry-up"}
+AT_ONCE = {"feil", "kjapp-deg", "en-wrong", "en-hurry-up", "fr-faux", "fr-plus-vite"}
 LEAD = "silenceremove=start_periods=1:start_threshold=-40dB:start_silence=0.005"
 
 
 async def spoken(text, path, pitch):
-    """Says text into path; gives when each word starts, in seconds."""
+    """Says text into path; gives each word and when it starts, in seconds."""
     comm = edge_tts.Communicate(text, VOICE, rate=RATE, pitch=pitch, boundary="WordBoundary")
     starts = []
     with open(path, "wb") as f:
@@ -47,8 +48,20 @@ async def spoken(text, path, pitch):
             if chunk["type"] == "audio":
                 f.write(chunk["data"])
             elif chunk["type"] == "WordBoundary":
-                starts.append(chunk["offset"] / 1e7)
+                starts.append((chunk["text"], chunk["offset"] / 1e7))
     return starts
+
+
+def start_after(head, words):
+    """When the first word after head starts. By letters, not by words: the
+    service may hear «C'était» as one word or as two."""
+    letters = lambda s: sum(c.isalnum() for c in s)
+    left = letters(head)
+    for word, start in words:
+        if left <= 0:
+            return start
+        left -= letters(word)
+    raise ValueError("no word after: " + head)
 
 
 def speak(text, path, pitch=PITCH):
@@ -66,7 +79,7 @@ def speak(text, path, pitch=PITCH):
                 # comes before the bar kept, with the pause after its comma
                 whole = path + ".heil.mp3"
                 starts = asyncio.run(spoken(head + " " + tail, whole, pitch))
-                end = starts[len(head.split())] - 0.03
+                end = start_after(head, starts) - 0.03
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", whole, "-t", f"{end:.3f}",
                                 "-c:a", "libmp3lame", "-q:a", "2", path], check=True)
                 os.remove(whole)
@@ -76,7 +89,7 @@ def speak(text, path, pitch=PITCH):
                 return
             whole = path + ".heil.mp3"
             starts = asyncio.run(spoken(before + " " + after, whole, pitch))
-            keep = starts[len(before.split())] - 0.03  # a breath before the kept word
+            keep = start_after(before, starts) - 0.03  # a breath before the kept word
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{max(0, keep):.3f}", "-i", whole,
                             "-c:a", "libmp3lame", "-q:a", "2", path], check=True)
             os.remove(whole)
@@ -86,13 +99,13 @@ def speak(text, path, pitch=PITCH):
     raise err
 
 
-def make(text, out, pitch=PITCH):
+def make(text, out, pitch=PITCH, at_once=False):
     """One recording of text into out, as the game's own are made."""
     with tempfile.NamedTemporaryFile(suffix=".mp3") as tmp:
         speak(text, tmp.name, pitch)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp.name, "-af", FILTER,
                         "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "3", out], check=True)
-    if " " not in text or " | " in text or " <| " in text:  # no breath before it: it lands with a sound
+    if at_once or " " not in text or " | " in text or " <| " in text:  # no breath before it: it lands with a sound
         trimmed = out + ".tmp.mp3"
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-af", LEAD,
                         "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "3", trimmed], check=True)
@@ -115,20 +128,12 @@ def main():
         if os.path.exists(out) and not again:
             continue
         global VOICE
-        VOICE = EN if slug.startswith("en-") else NB
-        with tempfile.NamedTemporaryFile(suffix=".mp3") as tmp:
-            try:
-                speak(text, tmp.name, pitch)
-            except Exception as e:  # leave it for the next round
-                print("feila:", slug, e.__class__.__name__, file=sys.stderr, flush=True)
-                continue
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp.name, "-af", FILTER,
-                            "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "3", out], check=True)
-        if slug in AT_ONCE or " " not in text or " | " in text or " <| " in text:  # no breath before it
-            trimmed = out + ".tmp.mp3"
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-af", LEAD,
-                            "-ar", "44100", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "3", trimmed], check=True)
-            os.replace(trimmed, out)
+        VOICE = {"en-": EN, "fr-": FR}.get(slug[:3], NB)
+        try:
+            make(text, out, pitch, slug in AT_ONCE)
+        except Exception as e:  # leave it for the next round
+            print("feila:", slug, e.__class__.__name__, file=sys.stderr, flush=True)
+            continue
         print(slug, text, flush=True)
         time.sleep(1.5)
 

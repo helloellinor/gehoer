@@ -104,6 +104,8 @@ func languageOf(slug string) string {
 	switch {
 	case strings.HasPrefix(slug, "en-"):
 		return "en"
+	case strings.HasPrefix(slug, "fr-"):
+		return "fr"
 	case strings.HasPrefix(slug, "bm-"):
 		return "nb"
 	}

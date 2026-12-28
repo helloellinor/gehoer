@@ -14,7 +14,6 @@ import (
 	"gehoer/internal/look"
 	"math/rand"
 	"strings"
-	"unicode"
 
 	"gehoer/internal/sound"
 
@@ -37,9 +36,6 @@ type line struct {
 	// a part of a longer line shown on its own: how long it stays
 	hold float64
 	part bool // a later part of a line being said (FlashSaid)
-	// silent: the language has no recordings (Language.Spoken), so the
-	// words must be read, not heard (readSilently)
-	silent bool
 }
 
 // FlashSaid flashes what is said, for as long as it takes to say. All words
@@ -89,7 +85,7 @@ func inParts(text string, fits func(string) bool) []string {
 	var out []string
 	for _, clause := range clauses(text) {
 		part := ""
-		for _, word := range localization.Words(clause) {
+		for _, word := range strings.Fields(clause) {
 			longer := word
 			if part != "" {
 				longer = part + " " + word
@@ -196,7 +192,7 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	ways := SpokenOf(text, ranks)
 	i := rand.Intn(len(ways))
 	ln := line{gap: st.Gap, at: st.At, style: st,
-		show: shown(l, text, ways[i]), silent: !l.Spoken()}
+		show: shown(l, text, ways[i])}
 	if st.NoText {
 		ln.show = ""
 	}
@@ -288,9 +284,6 @@ func (v *Voice) Update(now float64,
 		return
 	}
 	v.queue = v.queue[1:]
-	if l.silent && len(v.queue) > 0 {
-		l = v.readSilently(l, now)
-	}
 	if l.show != "" && !l.style.OnTitle {
 		flash(l.show, l.style, now, voiceLength(l.sound))
 	}
@@ -306,38 +299,6 @@ func (v *Voice) Update(now float64,
 	if l.style.Comma {
 		v.Until -= commaOverlap
 	}
-}
-
-// readSilently makes the line l, which nobody says, readable though others
-// wait behind it: the next would else take its place on the staff at once.
-// One that ends on a comma takes the next with it, «Bien, quinte juste.»;
-// any other stands for as long as it takes to read.
-func (v *Voice) readSilently(l line, now float64) line {
-	next := v.queue[0]
-	if l.style.Comma && next.silent && next.gap == 0 &&
-		!l.style.OnTitle && l.show != "" && next.show != "" {
-		after := next.show
-		if !next.style.KeepCase {
-			r := []rune(after)
-			r[0] = unicode.ToLower(r[0])
-			after = string(r)
-		}
-		l.show += " " + after
-		first, second := l.onStart, next.onStart
-		l.onStart = func() {
-			if first != nil {
-				first()
-			}
-			if second != nil {
-				second()
-			}
-		}
-		v.queue = v.queue[1:]
-	}
-	if len(v.queue) > 0 && l.show != "" {
-		v.Until = now + float64(len([]rune(l.show)))/readRate
-	}
-	return l
 }
 
 // Ahead is how long the voice has yet to speak: what is left of the line

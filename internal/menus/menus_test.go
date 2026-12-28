@@ -243,13 +243,13 @@ func TestSettingsShowTheirOwnValue(t *testing.T) {
 	}
 }
 
-// A language without a voice has no row to turn the voice off in.
-func TestVoiceRowOnlyWithVoice(t *testing.T) {
+// The voice can be turned off in every language.
+func TestVoiceRowInEveryLanguage(t *testing.T) {
 	p := settingsPage(drill.Progress{})
 	for _, l := range localization.Languages {
 		p.Tongue = l
-		if slices.Contains(p.settings(), SettingVoice) != l.Spoken() {
-			t.Errorf("%s: the voice's row is wrong", l.Name)
+		if !slices.Contains(p.settings(), SettingVoice) {
+			t.Errorf("%s: no row for the voice", l.Name)
 		}
 	}
 }

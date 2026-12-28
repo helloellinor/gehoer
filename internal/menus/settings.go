@@ -62,14 +62,12 @@ func (p *Settings) toggleLang() {
 var settingNames = [...]string{"Språk", "Stemme", "Risting", "Påminning",
 	"Høyr skilnaden", "Tangentnamn"}
 
-// settings are the settings that have a row, in order: the voice only in a
-// language that has one, and the names on the keys, to type, only with a
-// keyboard.
+// settings are the settings that have a row, in order: the names on the
+// keys, to type, only with a keyboard.
 func (p *Settings) settings() []int {
 	var all []int
 	for i := range settingNames {
-		if i == SettingVoice && !p.Tongue.Spoken() ||
-			i == SettingKeyNames && look.Touch {
+		if i == SettingKeyNames && look.Touch {
 			continue
 		}
 		all = append(all, i)
