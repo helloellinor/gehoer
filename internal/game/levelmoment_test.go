@@ -13,8 +13,8 @@ import (
 )
 
 // A new level comes in one frame: its number in the title, the title's
-// swell, the row emptied, the voice saying «Nivå 3» and the sparks. Before
-// it the row stands full for a moment.
+// gold, the row emptied, the voice saying «Nivå 3» and the sparks. Before it
+// the row stands full, and what he says of the answer is said and gone.
 
 // frame is the length of the frames played here, in seconds.
 const frame = 1. / 60
@@ -22,8 +22,12 @@ const frame = 1. / 60
 // levelSeen is when each part of a new level was first seen or heard, in
 // seconds after the answer that won it; 0 for never.
 type levelSeen struct {
-	title, swell, row, voice, sparks float64
+	title, gold, row, voice, sparks float64
 
+	praised  float64 // when he had said all there was of the answer
+	words    bool    // whether its words still stood as the level came
+	overlap  bool    // whether he ever began a line over another
+	skipped  bool    // the player went on before the level
 	full     float64 // when the row was first seen full
 	voiceEnd float64 // when he has said the level's number
 	tone     float64 // when the next question's first tone comes
@@ -31,9 +35,9 @@ type levelSeen struct {
 }
 
 func (s levelSeen) String() string {
-	return fmt.Sprintf("title %.2f, swell %.2f, row %.2f, voice %.2f, "+
-		"sparks %.2f; next tone %.2f", s.title, s.swell, s.row,
-		s.voice, s.sparks, s.tone)
+	return fmt.Sprintf("praised %.2f; title %.2f, gold %.2f, row %.2f, "+
+		"voice %.2f, sparks %.2f; next tone %.2f", s.praised, s.title,
+		s.gold, s.row, s.voice, s.sparks, s.tone)
 }
 
 // levelMoments is what levelInOneFrame saw, a line for each way.
@@ -76,8 +80,19 @@ var levelWays = []levelWay{
 		}, after: 0.2},
 	{name: "Neste at once", best: 9, level: 6, pips: 5, thought: 3,
 		then: (*Game).skipOn, after: frame},
+	{name: "Neste in the praise", best: 1, level: 1, pips: 5, thought: 3,
+		then: (*Game).skipOn, after: 0.5},
 	{name: "Neste as he says it", best: 1, level: 1, pips: 5, thought: 3,
 		then: (*Game).skipOn, after: 4},
+	{name: "a Jackpot", best: 1, level: 1, pips: 5, thought: 3,
+		set: func(g *Game) {
+			luckDraw = func() float64 { return 0 }
+		}},
+	{name: "the day's goal", best: 1, level: 1, pips: 5, thought: 3,
+		set: func(g *Game) {
+			g.Progress.RollDay()
+			g.Progress.GoalDone = dailyGoal - 1
+		}},
 	{name: "away and back", best: 1, level: 1, pips: 5, thought: 3,
 		then: func(g *Game) { awayFor = 20 }, after: 0.2},
 	{name: "the voice off", best: 1, level: 1, pips: 5, thought: 3,
@@ -106,7 +121,9 @@ func winBonus(g *Game) {
 // sounds, and checks when the parts of the new level came.
 func (c *checker) levelInOneFrame() {
 	defer func(old func(*sound.Clip)) { sound.Heard = old }(sound.Heard)
+	defer func(old func() float64) { luckDraw = old }(luckDraw)
 	for _, w := range levelWays {
+		luckDraw = func() float64 { return 0.5 } // no luck
 		c.spel(w.name, w.best, w.level)
 		g := c.g
 		g.newQuestion()
@@ -127,13 +144,22 @@ func (c *checker) levelInOneFrame() {
 func (c *checker) watchLevel(w levelWay) (s levelSeen) {
 	g, b := c.g, &c.g.q.blitz
 	said := fmt.Sprintf("komma-nivaa-%d", w.level+2)
+	spoken := 0.0 // when the line he began last is said
 	sound.Heard = func(clip *sound.Clip) {
+		if !strings.Contains(clip.Path, "stemme") {
+			return
+		}
 		name := strings.TrimSuffix(filepath.Base(clip.Path), ".mp3")
+		end := c.tr.now + clip.Length
 		if name == said {
 			s.times++
-			s.voice = c.tr.now
-			s.voiceEnd = c.tr.now + clip.Length
+			s.voice, s.voiceEnd = c.tr.now, end
+		} else if s.voice == 0 {
+			s.praised = end
 		}
+		// a comma's pause may hold the next line's breath
+		s.overlap = s.overlap || c.tr.now < spoken-0.3
+		spoken = end
 	}
 	g.settleHead()
 	before := g.headTitle
@@ -155,13 +181,23 @@ func (c *checker) watchLevel(w levelWay) (s levelSeen) {
 		}
 		if w.then != nil && !done && c.tr.now >= won+w.after {
 			done = true
-			w.then(g)
+			// going on cuts off what he is saying
+			asked, pending, cut := g.asked, b.Pending, spoken
+			spoken = 0
+			if w.then(g); g.asked > asked {
+				s.skipped = pending
+			} else {
+				spoken = max(spoken, cut)
+			}
 		}
 		g.settleHead()
+		if s.title == 0 && g.headTitle != before {
+			s.words = g.stage.FlashesOver() > c.tr.now+frame
+		}
 		first(&s.full, g.chips().Pips == run.PipsPerLevel)
 		first(&s.title, g.headTitle != before)
 		first(&s.row, g.chips().Pips == 0)
-		first(&s.swell, b.LevelAt > 0)
+		first(&s.gold, g.q.levelInk(look.Ink) != look.Ink)
 		for _, p := range g.stage.Sparks {
 			first(&s.sparks, p.Colour == look.Blue)
 		}
@@ -174,8 +210,8 @@ func (c *checker) watchLevel(w levelWay) (s levelSeen) {
 			}
 		}
 	}
-	for _, at := range []*float64{&s.title, &s.swell, &s.row, &s.voice,
-		&s.sparks, &s.full, &s.voiceEnd, &s.tone} {
+	for _, at := range []*float64{&s.title, &s.gold, &s.row, &s.voice,
+		&s.sparks, &s.full, &s.voiceEnd, &s.tone, &s.praised} {
 		if *at > 0 {
 			*at -= won
 		}
@@ -208,7 +244,14 @@ func (c *checker) oneMoment(w levelWay, s levelSeen) {
 		return
 	}
 	same("the row empties", s.row)
-	same("the title swells", s.swell)
+	same("the title is gold", s.gold)
+	if s.overlap {
+		c.wrongf("he speaks over himself: %v", s)
+	}
+	if !s.skipped && !w.quiet && (s.words || at < s.praised) {
+		c.wrongf("the level at %.2f, the praise until %.2f, its "+
+			"words still there: %v", at, s.praised, s.words)
+	}
 	if !w.quiet {
 		same("the sparks fly", s.sparks)
 		if !c.g.Progress.VoiceOff {

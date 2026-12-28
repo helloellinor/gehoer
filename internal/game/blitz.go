@@ -53,25 +53,27 @@ func (g *Game) setBlitzLevel() {
 }
 
 // levelBeat is how long the row stands full before the new level comes, in
-// seconds: long enough to be seen. What he has to say of the answer comes
-// after the level, so nothing makes it longer.
+// seconds, when he has nothing to say of the answer: long enough to be seen.
 const levelBeat = 0.4
 
-// blitzRight counts a right answer (run.Blitz.Right), and reports whether it
-// won a level that is told of. That comes levelBeat later (sayLevel); in the
-// head start the next comes quietly, with its first question (blitzNext).
-func (g *Game) blitzRight(now float64) (told bool) {
+// blitzRight counts a right answer (run.Blitz.Right). A level it wins comes
+// when his words of the answer are said, and gone from the staff; in the
+// head start quietly, with its first question (blitzNext).
+func (g *Game) blitzRight(now float64) {
 	b := &g.q.blitz
 	quick := drill.Quick(g.q.thought(now))
 	if !b.Right(quick, g.Progress.BestLevel) {
-		return false
+		return
 	}
 	if g.quietLevel() {
 		buzz(hapticTick)
-		return false
+		return
 	}
+	g.Voice.Then(func() {
+		g.Voice.Until = max(g.Voice.Until, g.stage.FlashesOver())
+	})
 	g.sayLevel(now + levelBeat)
-	return true
+	g.sayLevelWords()
 }
 
 // quietLevel reports whether the level won is still in the head start.
@@ -80,7 +82,7 @@ func (g *Game) quietLevel() bool {
 }
 
 // sayLevel has the level won come all at once, from the time given: as he
-// says its number the title takes it and swells, the row is emptied and the
+// says its number the title takes it, in gold, the row is emptied and the
 // sparks fly. All of it hangs on his line, so no part can come alone.
 func (g *Game) sayLevel(from float64) {
 	// «Nivå 3, no blir det spanande.»: the level and its words one
@@ -98,8 +100,8 @@ func (g *Game) sayLevel(from float64) {
 	})
 }
 
-// sayLevelWords says what there is to say of the level won, after its number
-// and the praise of the answer: a few words, and what it brings that is new.
+// sayLevelWords says what there is to say of the level won, after its
+// number: a few words, and what it brings that is new.
 func (g *Game) sayLevelWords() {
 	b := &g.q.blitz
 	// in Knallbra's mood

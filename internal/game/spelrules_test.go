@@ -327,9 +327,7 @@ func (c *checker) climb(r climb, lives int) {
 		if b.Lives != lives {
 			c.wrongf("%d lives of %d", b.Lives, lives)
 		}
-		if c.g.blitzRight(c.tr.now) {
-			c.g.sayLevelWords()
-		}
+		c.g.blitzRight(c.tr.now)
 		n++
 	}
 	if n != r.rights || b.Level != r.level {
