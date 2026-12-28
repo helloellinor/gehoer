@@ -40,17 +40,16 @@ var (
 		"Cutout":       "a window on a desk has no camera hole",
 	})
 	desktop = mouse.and(reasons{
-		"Intro":         "never had the loading picture",
-		"DrawScale":     "raylib knows it",
-		"WindowSize":    "raylib knows it",
-		"SystemBokmal":  "never asked: starts in nynorsk",
-		"SystemEnglish": "never asked: starts in nynorsk",
-		"Back":          "Escape goes back",
-		"WantBack":      "Escape goes back",
-		"Remind":        "the reminder is Android's",
-		"ReviewAsked":   "the reminder is Android's",
-		"Build":         "it has a version",
-		"RestoreWish":   "cmd/try reaches the copies itself",
+		"Intro":      "never had the loading picture",
+		"DrawScale":  "raylib knows it",
+		"WindowSize": "raylib knows it",
+
+		"Back":        "Escape goes back",
+		"WantBack":    "Escape goes back",
+		"Remind":      "the reminder is Android's",
+		"ReviewAsked": "the reminder is Android's",
+		"Build":       "it has a version",
+		"RestoreWish": "cmd/try reaches the copies itself",
 	})
 	page = reasons{
 		"Intro":        "the page has a loading picture of its own",

@@ -9,20 +9,7 @@
   const canvas = Module.canvas;
   let ready = false;
 
-  // the language: the browser's. A phone set to bokmål (nb, or plain
-  // no) gets bokmål, to English English, to French French, to anything
-  // else nynorsk, as the game is written: 0 nynorsk, 1 bokmål,
-  // 2 English, 3 French
-  const lang = () => {
-    for (const l of navigator.languages || [navigator.language || '']) {
-      const s = l.toLowerCase();
-      if (s.startsWith('nn')) return 0;
-      if (s.startsWith('nb') || s === 'no' || s.startsWith('no-')) return 1;
-      if (s === 'en' || s.startsWith('en-')) return 2;
-      if (s === 'fr' || s.startsWith('fr-')) return 3;
-    }
-    return 0;
-  };
+
   // an iPhone 1, an iPad 2 (it calls itself a Mac, with fingers)
   const ua = navigator.userAgent;
   const apple = /iPhone/.test(ua) ? 1 : /iPad/.test(ua) ||
@@ -32,14 +19,14 @@
 
   // state hands over all the measures: dark, how far the safe area
   // keeps in from the top, right, bottom and left (the page's points),
-  // the screen's size, the pixels to a point, Apple, the language
+  // the screen's size, the pixels to a point, Apple
   const state = () => {
     if (!ready) return;
     const k = getComputedStyle(edge);
     const px = (v) => parseFloat(v) || 0;
     Module._gehoer_state(dark.matches ? 1 : 0, px(k.paddingTop),
       px(k.paddingRight), px(k.paddingBottom), px(k.paddingLeft),
-      screen.width, screen.height, devicePixelRatio || 1, apple, lang());
+      screen.width, screen.height, devicePixelRatio || 1, apple);
   };
   // The voice comes after the game has started (Sak 257): in hundreds of
   // small files it would hold the loading picture up for long on a phone.
@@ -54,9 +41,9 @@
       if (!res.ok) return;
       left = new Set((await res.text()).split('\n').filter(Boolean));
     } catch { return; }
-    const now = () => globalThis.gehoerSpraak?.() ??
-      ['nynorsk', 'bokmål', 'english', 'français'][lang()];
-    const of = globalThis.gehoerVoiceOf ?? (() => true); // index.html
+    // both in index.html; a page without them fetches every voice
+    const now = () => globalThis.gehoerSpraak?.();
+    const of = globalThis.gehoerVoiceOf ?? (() => true);
     let want = now();
     try { FS.mkdirTree('/assets/stemme'); } catch {}
     const look = async () => {
@@ -90,7 +77,7 @@
     globalThis.gehoerVoice = voice();
   };
   dark.addEventListener('change', state);
-  for (const t of ['resize', 'orientationchange', 'languagechange'])
+  for (const t of ['resize', 'orientationchange'])
     addEventListener(t, state);
   for (const t of ['fullscreenchange', 'webkitfullscreenchange'])
     window.addEventListener(t, () => setTimeout(state, 300), true);

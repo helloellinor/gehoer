@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/localization"
 	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -34,13 +35,14 @@ type Platform struct {
 	// the wait is short, or covered by something else.
 	Intro bool
 
-	// SystemBokmal tells whether the phone, computer or browser is set
-	// to bokmål; the game then starts in bokmål until a language is
-	// chosen in it. SystemEnglish and SystemFrench: the same for
-	// English and for French. Nil is no.
-	SystemBokmal  func() bool
-	SystemEnglish func() bool
-	SystemFrench  func() bool
+	// Languages are those the phone, computer or browser is set to, as
+	// tags («fr-CA»), in the person's own order. Until one is chosen in
+	// it, the game starts in the first that it has. Nil is none.
+	Languages func() []string
+	// FormerLanguage is the language an earlier version would have
+	// started in with these: who plays already keeps it. Nil, from it or
+	// in its place, is nynorsk.
+	FormerLanguage func(tags []string) *localization.Language
 
 	// UTCOffset tells how many seconds the player's clock is ahead of
 	// UTC at t. It is asked for every date, and never kept: a page can
