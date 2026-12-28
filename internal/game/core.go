@@ -26,6 +26,9 @@ type core struct {
 	// stage is where the flashes, the sparks and the flying stars are,
 	// with their sounds, over whichever screen is open
 	stage effects.Stage
+	// staged is the screen the words on the stage belong to
+	// (leaveWords)
+	staged commons.Screen
 
 	// frameAt is when the last frame was, to know a long absence
 	// (comeback.go)

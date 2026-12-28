@@ -374,6 +374,30 @@ func (p *Page) rhythmParts() (strip rl.Rectangle,
 	return
 }
 
+// WordsRoom is the room for words that flash: at the top of the pad to
+// strike, over its name. Of two pads it is the left, and on the Mac beside
+// the letter of its key: across both they lay over the other's.
+func (p *Page) WordsRoom() rl.Rectangle {
+	const name = 24 // the largest a button's name is written
+	_, tap, _, _ := p.rhythmParts()
+	r := tap.Rect
+	if p.round.hands() == 2 && !look.Touch {
+		pads, _ := p.rhythmPads(tap)
+		r = pads[drill.HandL].Rect
+		r.X, r.Width = r.X+look.Pad, r.Width-look.Pad
+	}
+	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Small, r.Width-2*look.Pad,
+		(r.Height-name*look.TextScale())/2-2*look.Small)
+}
+
+// FootButtons are the buttons along the foot: listening again, the tempo's
+// two, and going on.
+func (p *Page) FootButtons() [4]rl.Rectangle {
+	_, _, again, next := p.rhythmParts()
+	slower, faster, _ := p.rhythmTempo()
+	return [4]rl.Rectangle{again.Rect, slower.Rect, faster.Rect, next.Rect}
+}
+
 // tempoWidth is how wide the tempo is in the foot: two square buttons
 // and the number between them.
 func tempoWidth(ctrl, gap float32) float32 { return 2*ctrl + 2*gap + 150 }

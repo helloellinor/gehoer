@@ -23,6 +23,7 @@ import (
 	"gehoer/internal/control"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/kit"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -338,7 +339,7 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 	now float64) {
 	run := &b.Result.Run
 	ts := look.TextScale()
-	cx := look.ScreenWidth / 2
+	cx := float32(look.ScreenWidth) / 2
 	since := now - b.at
 
 	look.DrawShape(l.Panel, panelCorners, look.ButtonFill)
@@ -349,46 +350,19 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 	}
 	y := l.ScoreY
 
-	// the score counts up from nothing, quickly
-	t := min(1, since/0.9)
-	ease := 1 - math.Pow(1-t, 3)
-	shown := fmt.Sprint(int(float64(run.Score)*ease + 0.5))
-	size := l.scoreSize
-	w := rl.MeasureTextEx(b.BigFont, shown, size, 0).X
-	number := func(x, y float32, c rl.Color) {
-		rl.DrawTextEx(b.BigFont, shown, rl.NewVector2(x, y), size, 0, c)
+	// the score, and up to the right of it the record, its top on the
+	// score's. The two are placed by the score's full width, so they stand
+	// still as it counts
+	wide := b.scoreWide(l.scoreSize)
+	note := b.recordNote(l.barW - wide - recordGap)
+	left := cx - wide/2
+	if len(note) > 0 {
+		// to the left of the middle where the record needs the room
+		left = min(left, cx+l.barW/2-b.noteWide(note)-recordGap-wide)
 	}
-	if run.Record {
-		effects.Edged(cx-w/2, y, effects.DotOutlineOf(size), look.Star,
-			number)
-	} else {
-		number(cx-w/2, y, look.Ink)
-	}
-	// the record, up and to the right of the score, its top on the
-	// score's: placed by the score's full width, so it stands still as
-	// it counts
-	full := rl.MeasureTextEx(b.BigFont, fmt.Sprint(run.Score),
-		l.scoreSize, 0)
-	ex := cx + full.X/2 + 16
-	switch {
-	case run.Record && since > 0.6:
-		// in two lines, so it keeps inside the box
-		thick := effects.OutlineOf(20 * ts)
-		for i, word := range []string{"Ny", "rekord!"} {
-			wy := y + 4 + float32(i)*24*ts
-			effects.Edged(ex, wy, thick, look.Star,
-				func(x, y float32, c rl.Color) {
-					b.Title(word, x, y, 20, c)
-				})
-		}
-	case run.NearlyBeaten():
-		b.Text(fmt.Sprintf("rekord %d", run.Best), ex, y, 22,
-			look.Wrong)
-		b.Text(fmt.Sprintf("berre %d unna", run.Left()), ex,
-			y+26*ts, 18, look.Wrong)
-	case !run.Record && run.Best > 0:
-		b.Text(fmt.Sprintf("rekord %d", run.Best), ex, y, 22,
-			look.Muted)
+	b.drawCount(left+wide, y, l.scoreSize, now)
+	if !run.Record || since > 0.6 {
+		b.drawNote(note, left+wide+recordGap, y)
 	}
 
 	// the run's numbers side by side, each its name under it
@@ -399,6 +373,81 @@ func (b *Board) drawBox(l Layout, heading string, stats []stat,
 			look.Ink)
 		b.TextCentered(st.name, sx, l.StatsY+numSize*ts+4, nameSize,
 			look.Muted)
+	}
+}
+
+// recordGap is the room between the score and the record beside it.
+const recordGap = 16
+
+// noteLine is a line of what is told of the record beside the score.
+type noteLine struct {
+	text   string
+	size   float32
+	colour rl.Color
+}
+
+// recordNote is what is told of the record, in the player's language and in
+// lines no wider than room where they can be broken: a new record, how near
+// it was, or the record.
+func (b *Board) recordNote(room float32) []noteLine {
+	run := &b.Result.Run
+	near := run.NearlyBeaten()
+	ink := look.Muted
+	switch {
+	case run.Record:
+		return []noteLine{{b.Tr("Ny"), 20, look.Star},
+			{b.Tr("rekord!"), 20, look.Star}}
+	case near:
+		ink = look.Wrong
+	case run.Best <= 0:
+		return nil
+	}
+	var note []noteLine
+	add := func(text string, size float32) {
+		text = b.Tr(text)
+		for _, line := range kit.WrapLines(text, size, room) {
+			note = append(note, noteLine{line, size, ink})
+		}
+	}
+	add(fmt.Sprintf("rekord %d", run.Best), 22)
+	if near {
+		add(fmt.Sprintf("berre %d unna", run.Left()), 18)
+	}
+	return note
+}
+
+// noteFont is the font of the record's lines: a new one stands in the
+// title's.
+func (b *Board) noteFont() rl.Font {
+	if b.Result.Run.Record {
+		return b.TitleFont
+	}
+	return b.TextFont
+}
+
+// noteWide is how wide the widest of the lines is.
+func (b *Board) noteWide(note []noteLine) (w float32) {
+	for _, l := range note {
+		w = max(w, kit.Measure(b.noteFont(), l.text,
+			l.size*look.TextScale()))
+	}
+	return w
+}
+
+// drawNote draws the lines from (x, y) down.
+func (b *Board) drawNote(note []noteLine, x, y float32) {
+	ts, font := look.TextScale(), b.noteFont()
+	for _, l := range note {
+		write := func(x, y float32, c rl.Color) {
+			kit.DrawLetters(font, l.text, x, y, l.size, c)
+		}
+		if b.Result.Run.Record {
+			effects.Edged(x, y+4, effects.OutlineOf(l.size*ts),
+				l.colour, write)
+		} else {
+			write(x, y, l.colour)
+		}
+		y += (l.size + 4) * ts
 	}
 }
 

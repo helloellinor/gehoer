@@ -47,6 +47,19 @@ func TestMain(m *testing.M) {
 		blitzFrames(logger{})
 		return
 	}
+	if folder := os.Getenv("OVERLAPS"); folder != "" && missing == "" {
+		// every window and language, with pictures (overlaps_test.go)
+		for _, f := range allOverlaps(folder) {
+			fmt.Println(f)
+		}
+		return
+	}
+	if os.Getenv("SCORETRACE") != "" && missing == "" {
+		for _, f := range watchScore() {
+			fmt.Println(f)
+		}
+		return
+	}
 	// the checks that need a window, on the main thread; not where CI
 	// is set, which has no screen. A step of its own there empties CI
 	// and runs them on a virtual one (.github/workflows/go.yml).
@@ -114,6 +127,8 @@ func TestMain(m *testing.M) {
 		lessonsReachedMade = makeLessonsReached()
 		wordStylesMade = makeWordStyles()   // for TestWordStyles
 		steadyStaffMade = makeSteadyStaff() // for TestSteadyStaff
+		steadyScoreMade = watchScore()      // for TestSteadyScore
+		overlapsMade = someOverlaps()       // for TestOverlaps
 	}
 	os.Exit(m.Run())
 }

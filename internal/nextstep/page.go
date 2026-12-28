@@ -20,6 +20,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
+	"gehoer/internal/notation"
 	"gehoer/internal/piano"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -327,6 +328,37 @@ func (p *Page) Layout() *layout.ScaleSteps {
 	in.Title = layout.MacTitleY(p.TitleFont, layout.MacMenuTitle,
 		look.TextScale())
 	return p.places.From(in, layout.LayScaleStepsMac)
+}
+
+// StaffLines is where the staff's lines stand on the canvas, and PianoDrawn
+// where the piano is seen.
+func (p *Page) StaffLines() rl.Rectangle {
+	at := notation.PlaceStaff(staffW, p.Layout().Staff)
+	high := notation.StaffSpacesToPixels(4)
+	return at.ToCanvas(rl.NewRectangle(at.X, at.Y-high, staffW, high))
+}
+
+// PianoDrawn: see StaffLines.
+func (p *Page) PianoDrawn() rl.Rectangle {
+	board, _ := p.board()
+	return board.Drawn(p.Layout().PianoView)
+}
+
+// WordsRoom is the room for words that flash: between the piano and the
+// buttons on the Mac, over the staff on a phone.
+func (p *Page) WordsRoom() rl.Rectangle {
+	l := p.Layout()
+	r := l.Staff
+	if look.Touch {
+		hd := layout.LayMenuHeader(p.Canvas(), layout.MenuPageHeader)
+		r.Y = hd.Bottom()
+		r.Height = p.StaffLines().Y - r.Y
+		return r
+	}
+	keys := p.PianoDrawn()
+	r.Y = keys.Y + keys.Height
+	r.Height = l.Replay.Rect.Y - r.Y
+	return r
 }
 
 // Preview makes up how far the player has come, for screenshots.

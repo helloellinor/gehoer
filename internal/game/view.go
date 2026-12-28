@@ -38,7 +38,7 @@ func cutout() [4]float32 {
 type layouts struct {
 	phone layout.Kept[layout.PhoneIn, layout.Phone]
 	mac   layout.Kept[layout.MacIn, layout.Mac]
-	// widest is the widest answer's name on the Mac (widestAnswer)
+	// widest is the widest answer's name (widestAnswer)
 	widest       widestKept
 	exerciseHead // the exercise's title (settleHead)
 }
@@ -50,6 +50,7 @@ func (g *Game) phoneInNow() layout.PhoneIn {
 		Choices:   len(g.q.lesson.Choices),
 		Free:      g.q.mode == modeFree,
 		Circle:    g.q.circle(),
+		Widest:    g.widestAnswer(),
 		StaffW:    g.staffWidth(),
 		PianoRoom: pianoRoomLying(),
 	}

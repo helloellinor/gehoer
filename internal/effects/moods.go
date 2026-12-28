@@ -12,14 +12,9 @@ import (
 // show: Flott and Knallbra gold; Rått blue that dances; Jackpot every
 // colour, and the picture jumps.
 
-// They are asked for every letter of every frame, so they lie in fixed
-// arrays, made once.
-var (
-	rainbow = [...]rl.Color{look.Star, look.Right, look.Blue,
-		look.Wrong}
-	// by level, 0 to 4
-	moodSizes = [...]float32{30, 36, 42, 50, 60}
-)
+// rainbow is asked for every letter of every frame, so it lies in a fixed
+// array, made once.
+var rainbow = [...]rl.Color{look.Star, look.Right, look.Blue, look.Wrong}
 
 // MoodInk is the colour of a level's mood at t seconds, for the i-th
 // letter or digit: Jackpot runs through the colours of the game.
@@ -31,11 +26,6 @@ func MoodInk(level int, t float64, i int) rl.Color {
 		return look.Blue
 	}
 	return look.Star
-}
-
-// moodSize is the size of the points risen from a right answer.
-func moodSize(level int) float32 {
-	return moodSizes[min(level, 4)]
 }
 
 // Swell is how much larger a chip or a button is drawn a moment after it

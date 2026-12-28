@@ -8,6 +8,7 @@ import (
 
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/kit"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -59,26 +60,36 @@ func (b *Board) drawLevel(x, cy, w float32) {
 	}
 }
 
-// drawScore draws the score counting up, its middle at x and its ink's top
-// at y; smaller when it is wider than w.
-func (b *Board) drawScore(x, y, size, w float32, now float64) {
+// scoreWide is how wide the score is at size: a cell for each digit it ends
+// with, so nothing moves while it counts up.
+func (b *Board) scoreWide(size float32) float32 {
+	return float32(kit.Cells(b.Result.Run.Score)) *
+		kit.CellWidth(b.BigFont, size)
+}
+
+// drawCount draws the score counting up from nothing, quickly, its cells
+// ending at right and its line's top at y.
+func (b *Board) drawCount(right, y, size float32, now float64) {
 	rn := &b.Result.Run
-	since := now - b.at
-	t := min(1, since/0.9)
+	t := min(1, (now-b.at)/0.9)
 	shown := strconv.Itoa(int(float64(rn.Score)*
 		(1-math.Pow(1-t, 3)) + 0.5))
-	full := rl.MeasureTextEx(b.BigFont, strconv.Itoa(rn.Score), size, 0).X
-	size *= min(1, w/full)
-	x -= rl.MeasureTextEx(b.BigFont, shown, size, 0).X / 2
-	write := func(x, y float32, c rl.Color) {
-		rl.DrawTextEx(b.BigFont, shown, rl.NewVector2(x, y), size, 0, c)
+	write := func(right, y float32, c rl.Color) {
+		kit.WriteCells(b.BigFont, shown, right, y, size, c)
 	}
-	y -= size * digitAbove
 	if rn.Record {
-		effects.Edged(x, y, effects.DotOutlineOf(size), look.Star, write)
+		effects.Edged(right, y, effects.DotOutlineOf(size), look.Star,
+			write)
 		return
 	}
-	write(x, y, look.Ink)
+	write(right, y, look.Ink)
+}
+
+// drawScore draws the score with its middle at x and its ink's top at y;
+// smaller when it is wider than w.
+func (b *Board) drawScore(x, y, size, w float32, now float64) {
+	size *= min(1, w/b.scoreWide(size))
+	b.drawCount(x+b.scoreWide(size)/2, y-size*digitAbove, size, now)
 }
 
 // drawRecord draws the line under the score: a new record, how near it was,

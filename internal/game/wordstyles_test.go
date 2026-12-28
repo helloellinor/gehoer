@@ -51,7 +51,8 @@ func makeWordStyles() (found []string) {
 		g.Draw()
 		defer rl.UnloadImage(shot)
 		scale := float32(shot.Width) / look.ScreenWidth
-		x, y, w := g.flashSpot()
+		x, _, w := g.flashSpot()
+		y := g.stage.Popups[0].Y
 		h := g.CapHeight(g.TitleFont, 40)
 		left, right := int32(x*scale), int32((x+w)*scale)
 		for py := int32(y * scale); py < int32((y+h)*scale); py++ {

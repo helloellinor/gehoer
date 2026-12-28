@@ -2,6 +2,8 @@ package control
 
 import (
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"gehoer/internal/look"
 	"gehoer/internal/material"
@@ -140,24 +142,49 @@ func Draw(w Writer, b Button, fill, ink rl.Color, active bool) {
 		drawBack(w, b, ink)
 		return
 	}
+	DrawLabel(w, b, ink)
+	drawKey(w, b, ink, logo)
+}
+
+// DrawLabel draws b's label alone, in the middle of b.
+func DrawLabel(w Writer, b Button, ink rl.Color) {
 	r, size := b.Rect, labelSize(w, b)
 	lines := labelLines(w, b, size)
 	line := size * look.TextScale()
-	top := r.Y + (r.Height-line*float32(len(lines)))/2
+	// two lines on a small disc stand closer
+	pitch := min(line, max(r.Height/2, closest*line))
+	top := r.Y + (r.Height-line-pitch*float32(len(lines)-1))/2
 	for i, s := range lines {
-		w.Label(s, r.X+r.Width/2, top+line*float32(i), size, ink)
+		w.Label(s, r.X+r.Width/2, top+pitch*float32(i), size, ink)
 	}
-	drawKey(w, b, ink, logo)
 }
 
 // labelMargin is the room kept free beside a label, both sides together.
 const labelMargin = 20
 
+// closest is the least from one line of a label to the next, of the height
+// of a line.
+const closest = 0.75
+
+// round tells whether b is a disc.
+func (b Button) round() bool { return b.Corners[0] >= b.Rect.Height/2 }
+
 // labelLines are the lines b's label is written on: one, or two when it is
 // too wide even at its smallest, as «septième mineure» is on a low phone.
 func labelLines(w Writer, b Button, size float32) []string {
-	first, rest, two := strings.Cut(w.Tr(b.Label), " ")
-	high := 2*size*look.TextScale() <= b.Rect.Height
+	name := w.Tr(b.Label)
+	first, rest, two := strings.Cut(name, " ")
+	if at := strings.IndexFunc(name, unicode.IsSpace); b.round() && at > 0 {
+		// a key's name, «Mib m», has a thin space that holds it
+		// together; a disc is too small for that
+		_, wide := utf8.DecodeRuneInString(name[at:])
+		first, rest, two = name[:at], name[at+wide:], true
+	}
+	// as close as two lines can stand, one's tails over the other's
+	// capitals; on a disc less is enough, as nothing is beside them
+	least := (1 + closest) * size * look.TextScale()
+	high := least <= b.Rect.Height || b.round() &&
+		size*look.TextScale() <= b.Rect.Height
 	if !two || !high ||
 		w.LabelWidth(b.Label, size) <= b.Rect.Width-labelMargin {
 		return []string{b.Label}

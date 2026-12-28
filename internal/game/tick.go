@@ -32,8 +32,19 @@ func (g *Game) Tick() {
 		g.settleStaff()
 	}
 	g.settleHead()
+	g.leaveWords()
 	// last, so what this frame has set off is there
 	g.stage.Tick(look.Seconds())
+}
+
+// leaveWords takes away the words that flashed on the screen just left: the
+// new one has names and buttons where they stood. What this very frame has
+// set off belongs to the new one, and stays.
+func (g *Game) leaveWords() {
+	if g.Screen != g.staged {
+		g.staged = g.Screen
+		g.stage.ClearBefore(g.frameAt)
+	}
 }
 
 // settleStaff lays out the Mac's screens with a staff after everything has

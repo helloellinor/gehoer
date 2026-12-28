@@ -88,7 +88,7 @@ pencil  0.00 0.00 0.00 0.00
 staff's room  380.00 118.53 440.00 208.00
 staff, piano's height, answers  118.53 190.00 564.53
 columns  4.00
-status, from, to, middle  811.03 1146.12 68.25
+status, from, to, middle  794.30 1146.12 68.25
 title  53.88 44.53 46.00
 -- 3 intervals --
 answer 1  192.16 564.53 262.56 56.00
@@ -356,10 +356,10 @@ replay  53.88 710.00 262.56 56.00
 next  330.44 710.00 539.12 56.00
 flash  380.00 118.53 440.00
 title's middle  133.12 67.53
-pencil  682.58 46.25 44.00 44.00
+pencil  636.18 46.25 44.00 44.00
 staff's room  380.00 118.53 440.00 208.00
 columns  6.00
-status, from, to, middle  690.58 1146.12 68.25
+status, from, to, middle  644.18 1146.12 68.25
 -- listening --
 answer 1  330.44 564.53 262.56 56.00
 answer 2  607.00 564.53 262.56 56.00
@@ -368,15 +368,15 @@ next  607.00 710.00 539.12 56.00
 title's middle  483.15 67.53
 pencil  0.00 0.00 0.00 0.00
 columns  4.00
-status, from, to, middle  811.03 1146.12 68.25
+status, from, to, middle  794.30 1146.12 68.25
 title  164.57 44.53 46.00
 -- answered right --
-esc  53.88 96.75 90.00 40.32
+esc  53.88 96.13 90.00 40.32
 answer 1  192.16 564.53 262.56 56.00
 answer 2  468.72 564.53 262.56 56.00
 answer 3  745.28 564.53 262.56 56.00
-title's middle  413.16 66.64
-title  53.88 45.14 43.00
+title's middle  404.81 66.35
+title  53.88 45.35 42.00
 -- answered wrong --
 band  660.00 112.53 111.68 220.00
 -- the game --
@@ -387,7 +387,7 @@ answer 2  330.44 564.53 262.56 56.00
 answer 3  607.00 564.53 262.56 56.00
 answer 4  883.56 564.53 262.56 56.00
 title's middle  110.84 67.53
-status, from, to, middle  529.72 1146.12 68.25
+status, from, to, middle  512.99 1146.12 68.25
 title  53.88 44.53 46.00
 -- the game, answered wrong --
 band  645.76 112.53 84.08 220.00
@@ -396,8 +396,9 @@ band  660.00 112.53 69.84 220.00
 answer 5  330.44 634.53 262.56 56.00
 answer 6  607.00 634.53 262.56 56.00
 title's middle  153.25 67.53
-status, from, to, middle  825.87 1146.12 68.25
+status, from, to, middle  809.13 1146.12 68.25
 -- circle --
+esc  53.88 98.00 90.00 40.32
 staff's block  121.51 156.00 440.00 208.00
 bottom line, clef  364.27 133.51
 band  401.51 214.27 69.84 220.00
@@ -411,17 +412,20 @@ answer 6  805.99 212.17 47.54 47.54
 flash  167.88 126.53 393.63
 feedback  341.51 121.25
 staff's middle  341.51 324.27
-title's middle  416.49 67.53
+title's middle  408.60 67.24
 circle  683.02 126.53 395.47 395.47
 staff's room  121.51 126.53 440.00 395.47
 staff, piano's height, answers  126.53 150.00 720.00
-status, from, to, middle  811.03 1146.12 68.25
+status, from, to, middle  794.30 1146.12 68.25
+title  53.88 44.74 45.00
 -- circle, answered wrong --
 -- circle, read --
+esc  53.88 98.63 90.00 40.32
 answer 1  847.14 126.53 67.23 67.23
 answer 2  929.20 148.52 67.23 67.23
 answer 3  765.08 148.52 67.23 67.23
 title's middle  297.53 67.53
+title  53.88 44.53 46.00
 -- tone ladder --
 esc  53.88 106.10 90.00 40.32
 half  53.88 634.00 519.18 56.00
@@ -498,46 +502,48 @@ row 11  605.72 487.75 540.40 44.00
 row 12  605.72 543.18 540.40 44.00
 -- status row, a lesson of 10 --
 esc  53.88 98.63 90.00 40.32
-widths  60.66 78.83 84.50
-begins  855.53
+widths  60.66 140.06 84.50
+begins  794.30
 -- status row, a lesson of 5, one answered --
-widths  45.83 93.66 84.50
+widths  45.83 140.06 84.50
+begins  809.13
 -- status row, a lesson without an end --
-widths  78.83 84.50
-begins  949.49
+widths  140.06 84.50
+begins  888.26
 -- status row, free practice --
-widths  28.00 119.82 78.83 84.50
-begins  735.07
-pencil  727.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  644.18
+pencil  636.18 46.25 44.00 44.00
 -- status row, free practice, many answered --
-widths  28.00 164.32 78.83 84.50
-begins  690.58
-pencil  682.58 46.25 44.00 44.00
+widths  28.00 164.32 140.06 84.50
+begins  629.34
+pencil  621.34 46.25 44.00 44.00
 -- status row, free practice, editing --
-widths  28.00 119.82 78.83 84.50
-begins  735.07
-pencil  727.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  644.18
+pencil  636.18 46.25 44.00 44.00
 -- status row, review --
-widths  45.83 93.66 84.50
-begins  855.53
+widths  45.83 140.06 84.50
+begins  809.13
 pencil  0.00 0.00 0.00 0.00
 -- status row, weekly test --
-widths  60.66 78.83 84.50
+widths  60.66 140.06 84.50
+begins  794.30
 -- status row, the game --
-widths  204.68 104.00 123.33 84.50
-begins  529.72
+widths  204.68 104.00 140.06 84.50
+begins  512.99
 -- status row, the game, no lives --
 -- status row, the game, the level won --
 -- status row, the game, combo at its best --
 -- status row, no points, no stars --
-widths  60.66 78.83 54.83
-begins  885.20
+widths  60.66 140.06 84.50
+begins  794.30
 -- status row, many points and stars --
-widths  60.66 167.83 114.16
-begins  736.87
+widths  60.66 154.90 114.16
+begins  749.80
 -- status row, points under nothing --
-widths  60.66 78.83 54.83
-begins  885.20
+widths  60.66 140.06 84.50
+begins  794.30
 
 ==== 1440 x 900 ====
 canvas  1280.00 800.00
@@ -620,7 +626,7 @@ pencil  0.00 0.00 0.00 0.00
 staff's room  420.00 118.53 440.00 208.00
 staff, piano's height, answers  118.53 190.00 564.53
 columns  4.00
-status, from, to, middle  891.03 1226.12 68.25
+status, from, to, middle  874.30 1226.12 68.25
 title  53.88 44.53 46.00
 -- 3 intervals --
 answer 1  202.16 564.53 282.56 56.00
@@ -882,10 +888,10 @@ replay  53.88 710.00 282.56 56.00
 next  350.44 710.00 579.12 56.00
 flash  420.00 118.53 440.00
 title's middle  133.12 67.53
-pencil  762.58 46.25 44.00 44.00
+pencil  716.18 46.25 44.00 44.00
 staff's room  420.00 118.53 440.00 208.00
 columns  6.00
-status, from, to, middle  770.58 1226.12 68.25
+status, from, to, middle  724.18 1226.12 68.25
 -- listening --
 answer 1  350.44 564.53 282.56 56.00
 answer 2  647.00 564.53 282.56 56.00
@@ -894,7 +900,7 @@ next  647.00 710.00 579.12 56.00
 title's middle  483.15 67.53
 pencil  0.00 0.00 0.00 0.00
 columns  4.00
-status, from, to, middle  891.03 1226.12 68.25
+status, from, to, middle  874.30 1226.12 68.25
 title  164.57 44.53 46.00
 -- answered right --
 answer 1  202.16 564.53 282.56 56.00
@@ -911,7 +917,7 @@ answer 2  350.44 564.53 282.56 56.00
 answer 3  647.00 564.53 282.56 56.00
 answer 4  943.56 564.53 282.56 56.00
 title's middle  110.84 67.53
-status, from, to, middle  609.72 1226.12 68.25
+status, from, to, middle  592.99 1226.12 68.25
 -- the game, answered wrong --
 band  685.76 112.53 84.08 220.00
 -- review --
@@ -919,7 +925,7 @@ band  700.00 112.53 69.84 220.00
 answer 5  350.44 634.53 282.56 56.00
 answer 6  647.00 634.53 282.56 56.00
 title's middle  153.25 67.53
-status, from, to, middle  905.87 1226.12 68.25
+status, from, to, middle  889.13 1226.12 68.25
 -- circle --
 staff's block  150.27 156.00 440.00 208.00
 bottom line, clef  364.27 162.27
@@ -938,7 +944,7 @@ title's middle  416.49 67.53
 circle  734.27 126.53 395.47 395.47
 staff's room  150.27 126.53 440.00 395.47
 staff, piano's height, answers  126.53 150.00 720.00
-status, from, to, middle  891.03 1226.12 68.25
+status, from, to, middle  874.30 1226.12 68.25
 -- circle, answered wrong --
 -- circle, read --
 answer 1  898.39 126.53 67.23 67.23
@@ -1021,46 +1027,48 @@ row 11  645.72 487.75 580.40 44.00
 row 12  645.72 543.18 580.40 44.00
 -- status row, a lesson of 10 --
 esc  53.88 98.63 90.00 40.32
-widths  60.66 78.83 84.50
-begins  935.53
+widths  60.66 140.06 84.50
+begins  874.30
 -- status row, a lesson of 5, one answered --
-widths  45.83 93.66 84.50
+widths  45.83 140.06 84.50
+begins  889.13
 -- status row, a lesson without an end --
-widths  78.83 84.50
-begins  1029.49
+widths  140.06 84.50
+begins  968.26
 -- status row, free practice --
-widths  28.00 119.82 78.83 84.50
-begins  815.07
-pencil  807.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  724.18
+pencil  716.18 46.25 44.00 44.00
 -- status row, free practice, many answered --
-widths  28.00 164.32 78.83 84.50
-begins  770.58
-pencil  762.58 46.25 44.00 44.00
+widths  28.00 164.32 140.06 84.50
+begins  709.34
+pencil  701.34 46.25 44.00 44.00
 -- status row, free practice, editing --
-widths  28.00 119.82 78.83 84.50
-begins  815.07
-pencil  807.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  724.18
+pencil  716.18 46.25 44.00 44.00
 -- status row, review --
-widths  45.83 93.66 84.50
-begins  935.53
+widths  45.83 140.06 84.50
+begins  889.13
 pencil  0.00 0.00 0.00 0.00
 -- status row, weekly test --
-widths  60.66 78.83 84.50
+widths  60.66 140.06 84.50
+begins  874.30
 -- status row, the game --
-widths  204.68 104.00 123.33 84.50
-begins  609.72
+widths  204.68 104.00 140.06 84.50
+begins  592.99
 -- status row, the game, no lives --
 -- status row, the game, the level won --
 -- status row, the game, combo at its best --
 -- status row, no points, no stars --
-widths  60.66 78.83 54.83
-begins  965.20
+widths  60.66 140.06 84.50
+begins  874.30
 -- status row, many points and stars --
-widths  60.66 167.83 114.16
-begins  816.87
+widths  60.66 154.90 114.16
+begins  829.80
 -- status row, points under nothing --
-widths  60.66 78.83 54.83
-begins  965.20
+widths  60.66 140.06 84.50
+begins  874.30
 
 ==== 900 x 800 ====
 canvas  1200.00 800.00
@@ -1143,7 +1151,7 @@ pencil  0.00 0.00 0.00 0.00
 staff's room  380.00 118.53 440.00 208.00
 staff, piano's height, answers  118.53 190.00 564.53
 columns  4.00
-status, from, to, middle  811.03 1146.12 68.25
+status, from, to, middle  794.30 1146.12 68.25
 title  53.88 44.53 46.00
 -- 3 intervals --
 answer 1  192.16 564.53 262.56 56.00
@@ -1411,10 +1419,10 @@ replay  53.88 710.00 262.56 56.00
 next  330.44 710.00 539.12 56.00
 flash  380.00 118.53 440.00
 title's middle  133.12 67.53
-pencil  682.58 46.25 44.00 44.00
+pencil  636.18 46.25 44.00 44.00
 staff's room  380.00 118.53 440.00 208.00
 columns  6.00
-status, from, to, middle  690.58 1146.12 68.25
+status, from, to, middle  644.18 1146.12 68.25
 -- listening --
 answer 1  330.44 564.53 262.56 56.00
 answer 2  607.00 564.53 262.56 56.00
@@ -1423,15 +1431,15 @@ next  607.00 710.00 539.12 56.00
 title's middle  483.15 67.53
 pencil  0.00 0.00 0.00 0.00
 columns  4.00
-status, from, to, middle  811.03 1146.12 68.25
+status, from, to, middle  794.30 1146.12 68.25
 title  164.57 44.53 46.00
 -- answered right --
-esc  53.88 96.75 90.00 40.32
+esc  53.88 96.13 90.00 40.32
 answer 1  192.16 564.53 262.56 56.00
 answer 2  468.72 564.53 262.56 56.00
 answer 3  745.28 564.53 262.56 56.00
-title's middle  413.16 66.64
-title  53.88 45.14 43.00
+title's middle  404.81 66.35
+title  53.88 45.35 42.00
 -- answered wrong --
 band  660.00 112.53 111.68 220.00
 -- the game --
@@ -1442,7 +1450,7 @@ answer 2  330.44 564.53 262.56 56.00
 answer 3  607.00 564.53 262.56 56.00
 answer 4  883.56 564.53 262.56 56.00
 title's middle  110.84 67.53
-status, from, to, middle  529.72 1146.12 68.25
+status, from, to, middle  512.99 1146.12 68.25
 title  53.88 44.53 46.00
 -- the game, answered wrong --
 band  645.76 112.53 84.08 220.00
@@ -1451,8 +1459,9 @@ band  660.00 112.53 69.84 220.00
 answer 5  330.44 634.53 262.56 56.00
 answer 6  607.00 634.53 262.56 56.00
 title's middle  153.25 67.53
-status, from, to, middle  825.87 1146.12 68.25
+status, from, to, middle  809.13 1146.12 68.25
 -- circle --
+esc  53.88 98.00 90.00 40.32
 staff's block  121.51 156.00 440.00 208.00
 bottom line, clef  364.27 133.51
 band  401.51 214.27 69.84 220.00
@@ -1466,17 +1475,20 @@ answer 6  805.99 212.17 47.54 47.54
 flash  167.88 126.53 393.63
 feedback  341.51 121.25
 staff's middle  341.51 324.27
-title's middle  416.49 67.53
+title's middle  408.60 67.24
 circle  683.02 126.53 395.47 395.47
 staff's room  121.51 126.53 440.00 395.47
 staff, piano's height, answers  126.53 150.00 720.00
-status, from, to, middle  811.03 1146.12 68.25
+status, from, to, middle  794.30 1146.12 68.25
+title  53.88 44.74 45.00
 -- circle, answered wrong --
 -- circle, read --
+esc  53.88 98.63 90.00 40.32
 answer 1  847.14 126.53 67.23 67.23
 answer 2  929.20 148.52 67.23 67.23
 answer 3  765.08 148.52 67.23 67.23
 title's middle  297.53 67.53
+title  53.88 44.53 46.00
 -- tone ladder --
 esc  53.88 106.10 90.00 40.32
 half  53.88 634.00 519.18 56.00
@@ -1553,46 +1565,48 @@ row 11  605.72 487.75 540.40 44.00
 row 12  605.72 543.18 540.40 44.00
 -- status row, a lesson of 10 --
 esc  53.88 98.63 90.00 40.32
-widths  60.66 78.83 84.50
-begins  855.53
+widths  60.66 140.06 84.50
+begins  794.30
 -- status row, a lesson of 5, one answered --
-widths  45.83 93.66 84.50
+widths  45.83 140.06 84.50
+begins  809.13
 -- status row, a lesson without an end --
-widths  78.83 84.50
-begins  949.49
+widths  140.06 84.50
+begins  888.26
 -- status row, free practice --
-widths  28.00 119.82 78.83 84.50
-begins  735.07
-pencil  727.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  644.18
+pencil  636.18 46.25 44.00 44.00
 -- status row, free practice, many answered --
-widths  28.00 164.32 78.83 84.50
-begins  690.58
-pencil  682.58 46.25 44.00 44.00
+widths  28.00 164.32 140.06 84.50
+begins  629.34
+pencil  621.34 46.25 44.00 44.00
 -- status row, free practice, editing --
-widths  28.00 119.82 78.83 84.50
-begins  735.07
-pencil  727.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  644.18
+pencil  636.18 46.25 44.00 44.00
 -- status row, review --
-widths  45.83 93.66 84.50
-begins  855.53
+widths  45.83 140.06 84.50
+begins  809.13
 pencil  0.00 0.00 0.00 0.00
 -- status row, weekly test --
-widths  60.66 78.83 84.50
+widths  60.66 140.06 84.50
+begins  794.30
 -- status row, the game --
-widths  204.68 104.00 123.33 84.50
-begins  529.72
+widths  204.68 104.00 140.06 84.50
+begins  512.99
 -- status row, the game, no lives --
 -- status row, the game, the level won --
 -- status row, the game, combo at its best --
 -- status row, no points, no stars --
-widths  60.66 78.83 54.83
-begins  885.20
+widths  60.66 140.06 84.50
+begins  794.30
 -- status row, many points and stars --
-widths  60.66 167.83 114.16
-begins  736.87
+widths  60.66 154.90 114.16
+begins  749.80
 -- status row, points under nothing --
-widths  60.66 78.83 54.83
-begins  885.20
+widths  60.66 140.06 84.50
+begins  794.30
 
 ==== 2400 x 800 ====
 canvas  2400.00 800.00
@@ -1675,7 +1689,7 @@ pencil  0.00 0.00 0.00 0.00
 staff's room  980.00 118.53 440.00 208.00
 staff, piano's height, answers  118.53 190.00 564.53
 columns  4.00
-status, from, to, middle  2011.03 2346.12 68.25
+status, from, to, middle  1994.30 2346.12 68.25
 title  53.88 44.53 46.00
 -- 3 intervals --
 answer 1  342.16 564.53 562.56 56.00
@@ -1909,10 +1923,10 @@ replay  53.88 710.00 562.56 56.00
 next  630.44 710.00 1139.12 56.00
 flash  980.00 118.53 440.00
 title's middle  133.12 67.53
-pencil  1882.58 46.25 44.00 44.00
+pencil  1836.18 46.25 44.00 44.00
 staff's room  980.00 118.53 440.00 208.00
 columns  6.00
-status, from, to, middle  1890.58 2346.12 68.25
+status, from, to, middle  1844.18 2346.12 68.25
 -- listening --
 answer 1  630.44 564.53 562.56 56.00
 answer 2  1207.00 564.53 562.56 56.00
@@ -1921,7 +1935,7 @@ next  1207.00 710.00 1139.12 56.00
 title's middle  483.15 67.53
 pencil  0.00 0.00 0.00 0.00
 columns  4.00
-status, from, to, middle  2011.03 2346.12 68.25
+status, from, to, middle  1994.30 2346.12 68.25
 title  164.57 44.53 46.00
 -- answered right --
 answer 1  342.16 564.53 562.56 56.00
@@ -1938,7 +1952,7 @@ answer 2  630.44 564.53 562.56 56.00
 answer 3  1207.00 564.53 562.56 56.00
 answer 4  1783.56 564.53 562.56 56.00
 title's middle  110.84 67.53
-status, from, to, middle  1729.72 2346.12 68.25
+status, from, to, middle  1712.99 2346.12 68.25
 -- the game, answered wrong --
 band  1245.76 112.53 84.08 220.00
 -- review --
@@ -1946,7 +1960,7 @@ band  1260.00 112.53 69.84 220.00
 answer 5  630.44 634.53 562.56 56.00
 answer 6  1207.00 634.53 562.56 56.00
 title's middle  153.25 67.53
-status, from, to, middle  2025.87 2346.12 68.25
+status, from, to, middle  2009.13 2346.12 68.25
 -- circle --
 staff's block  710.27 156.00 440.00 208.00
 bottom line, clef  364.27 722.27
@@ -1965,7 +1979,7 @@ title's middle  416.49 67.53
 circle  1294.27 126.53 395.47 395.47
 staff's room  710.27 126.53 440.00 395.47
 staff, piano's height, answers  126.53 150.00 720.00
-status, from, to, middle  2011.03 2346.12 68.25
+status, from, to, middle  1994.30 2346.12 68.25
 -- circle, answered wrong --
 -- circle, read --
 answer 1  1458.39 126.53 67.23 67.23
@@ -2048,43 +2062,45 @@ row 11  1205.72 487.75 1140.40 44.00
 row 12  1205.72 543.18 1140.40 44.00
 -- status row, a lesson of 10 --
 esc  53.88 98.63 90.00 40.32
-widths  60.66 78.83 84.50
-begins  2055.53
+widths  60.66 140.06 84.50
+begins  1994.30
 -- status row, a lesson of 5, one answered --
-widths  45.83 93.66 84.50
+widths  45.83 140.06 84.50
+begins  2009.13
 -- status row, a lesson without an end --
-widths  78.83 84.50
-begins  2149.49
+widths  140.06 84.50
+begins  2088.26
 -- status row, free practice --
-widths  28.00 119.82 78.83 84.50
-begins  1935.07
-pencil  1927.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  1844.18
+pencil  1836.18 46.25 44.00 44.00
 -- status row, free practice, many answered --
-widths  28.00 164.32 78.83 84.50
-begins  1890.58
-pencil  1882.58 46.25 44.00 44.00
+widths  28.00 164.32 140.06 84.50
+begins  1829.34
+pencil  1821.34 46.25 44.00 44.00
 -- status row, free practice, editing --
-widths  28.00 119.82 78.83 84.50
-begins  1935.07
-pencil  1927.07 46.25 44.00 44.00
+widths  28.00 149.49 140.06 84.50
+begins  1844.18
+pencil  1836.18 46.25 44.00 44.00
 -- status row, review --
-widths  45.83 93.66 84.50
-begins  2055.53
+widths  45.83 140.06 84.50
+begins  2009.13
 pencil  0.00 0.00 0.00 0.00
 -- status row, weekly test --
-widths  60.66 78.83 84.50
+widths  60.66 140.06 84.50
+begins  1994.30
 -- status row, the game --
-widths  204.68 104.00 123.33 84.50
-begins  1729.72
+widths  204.68 104.00 140.06 84.50
+begins  1712.99
 -- status row, the game, no lives --
 -- status row, the game, the level won --
 -- status row, the game, combo at its best --
 -- status row, no points, no stars --
-widths  60.66 78.83 54.83
-begins  2085.20
+widths  60.66 140.06 84.50
+begins  1994.30
 -- status row, many points and stars --
-widths  60.66 167.83 114.16
-begins  1936.87
+widths  60.66 154.90 114.16
+begins  1949.80
 -- status row, points under nothing --
-widths  60.66 78.83 54.83
-begins  2085.20
+widths  60.66 140.06 84.50
+begins  1994.30

@@ -46,24 +46,25 @@ func (g *Game) drawExerciseFrame(now float64) {
 func (g *Game) lessonTitle() string { return g.q.lesson.Title }
 
 // titlePlace is where the title is written: from x, its middle level at
-// mid, at size. In listening «Lytt» stands before it, from bubbleX; in
+// mid, in its lines. In listening «Lytt» stands before it, from bubbleX; in
 // the game the level's balls stand after it, from pipsX, of radius pipR.
 type titlePlace struct {
-	x, mid, size float32
-	bubbleX      float32
-	pipsX, pipR  float32
+	x, mid float32
+	headLines
+	bubbleX     float32
+	pipsX, pipR float32
 }
 
 // titlePlace lays the title out in the header hd.
 func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 	titleFont := g.TitleFont
 	x := hd.TitleX
-	// the title steps down until it fits: upright, the width of the
-	// screen; lying down, the room left of the feedback board and chips
+	// the title has the width of the screen where it has a row of its
+	// own, else the room left of the chips
 	room := look.ScreenWidth - look.Pad - x
 	// in the game the title is the level, and its balls cling to the
 	// right end of the title's row, as tall as its capitals
-	if look.Portrait() {
+	if hd.TwoRows {
 		// ink in line with the back button's edge, in every mode;
 		// «Lytt»'s bubble starts at the edge itself
 		x = hd.Back.Rect.X
@@ -71,15 +72,19 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 			x -= g.InkLeft(titleFont, title, layout.TitleSize)
 		}
 		room = look.ScreenWidth - look.Pad - x
+		if g.q.mode == modeFree { // the tally and the pencil
+			room = g.chipsLeft(hd) - x
+		}
 	}
 	var pr, pw float32
 	if g.q.mode == modeBlitz {
 		pr = g.CapHeight(titleFont, layout.TitleSize) / 2
 		pw = chips.PipsWidth(pr)
 	}
-	if !look.Portrait() {
-		// left of the feedback board, which stands left of the chips
+	high := hd.Bottom() - hd.TitleY
+	if !hd.TwoRows {
 		room = g.chipsLeft(hd) - x - 2*look.Pad
+		high = hd.Panel.Height - 2*look.Small
 	}
 	bubbleX := x
 	if g.q.mode == modeListen {
@@ -87,36 +92,34 @@ func (g *Game) titlePlace(title string, hd layout.Header) titlePlace {
 		x += bw
 		room -= bw
 	}
-	size := float32(layout.TitleSize)
-	for size > 16 && g.WidthIn(titleFont, title, size) > room-pw-look.Pad {
-		size--
-	}
+	wide := room - pw - look.Pad
 	return titlePlace{x: x,
-		mid:  hd.TitleY + layout.TitleSize*look.TextScale()/2,
-		size: size, bubbleX: bubbleX, pipsX: x + room - pw, pipR: pr}
+		mid: hd.TitleY + layout.TitleSize*look.TextScale()/2,
+		headLines: g.fitTitle(title, layout.TitleSize, high,
+			func(float32) float32 { return wide }),
+		bubbleX: bubbleX, pipsX: x + room - pw, pipR: pr}
 }
 
 // titleMid is the middle of the title, where a new level's sparks fly
 // from.
 func (g *Game) titleMid() rl.Vector2 {
-	title := g.exerciseTitle()
-	p := g.titlePlace(title, g.headerNow(g.q.mode == modeFree))
-	return rl.NewVector2(p.x+g.WidthIn(g.TitleFont, title, p.size)/2, p.mid)
+	p := g.titlePlace(g.exerciseTitle(), g.headerNow(g.q.mode == modeFree))
+	return rl.NewVector2(p.x+p.width(g.TitleFont)/2, p.mid)
 }
 
 // drawExerciseHead draws the title beside the back button, and the chips
 // at the right.
 func (g *Game) drawExerciseHead(now float64) {
-	titleFont, title := g.TitleFont, g.headTitle
+	titleFont := g.TitleFont
 	hd := g.headerNow(g.q.mode == modeFree)
-	p := g.titlePlace(title, hd)
+	p := g.titlePlace(g.headTitle, hd)
 	if g.q.mode == modeListen {
 		// «Lytt» as a bubble before the title
 		chips.DrawListen(&g.Kit, p.bubbleX, hd.TitleY, titleFont,
 			layout.TitleSize)
 	}
-	g.TextIn(titleFont, title, p.x, p.mid-p.size*look.TextScale()/2,
-		p.size, g.q.levelInk(look.Ink))
+	p.draw(titleFont, p.x, p.mid-p.size*look.TextScale()/2,
+		g.q.levelInk(look.Ink))
 	if g.q.mode == modeListen {
 		return
 	}
@@ -168,6 +171,14 @@ func (g *Game) drawTimeBand(panel rl.Rectangle, c look.Corners,
 	look.DrawBand(panel, c, 12, float32(left), col)
 }
 
+// scorePlace is where the score stands, how far down the points just won may
+// reach under it, and their size: they stand on its chip, under its digits.
+func (g *Game) scorePlace(now float64) (p chips.ScorePlace,
+	foot, size float32) {
+	p = g.chips().PlaceScore(g.headerNow(g.q.mode == modeFree), now)
+	return p, p.Box.Y + p.Box.Height, 13
+}
+
 // chipsLeft is the left edge of the chips at the right of the header: the
 // stars and the score, then the hearts in the game or the progress in a
 // session.
@@ -178,16 +189,15 @@ func (g *Game) chipsLeft(hd layout.Header) float32 {
 		return v.HeartsRect(hd).X
 	case g.q.mode == modeReview || g.q.lesson.Questions > 0:
 		return v.ProgressRect(hd).X
-	case g.q.mode == modeFree && look.Portrait():
+	case g.q.mode == modeFree && hd.TwoRows:
 		return v.TallyRect(hd).X
 	case g.q.mode == modeFree:
 		return g.editButton().Rect.X
 	}
-	score, _ := v.ScoreRect(hd)
-	return score.X
+	return v.ScoreRect(hd).X
 }
 
-// editButton stands left of the tally in free practice: lit, a tap on an
+// editButton stands beside the tally in free practice: lit, a tap on an
 // answer switches it on or off instead of answering, as a right click
 // does on the Mac.
 func (g *Game) editButton() control.Button {
@@ -195,12 +205,13 @@ func (g *Game) editButton() control.Button {
 		return control.Button{}
 	}
 	hd := g.headerNow(true)
-	t := g.chips().TallyRect(hd)
-	r := rl.NewRectangle(t.X-look.Pad-t.Height, t.Y, t.Height, t.Height)
-	if look.Portrait() {
-		// upright the row of chips is full up to the camera hole: at the
-		// right end of the title's row, under the stars
-		r = hd.UnderStars(r.Width)
+	// where the title has a row of its own, the one over it is full: at
+	// the right end of the title's, under the stars, the tally beside it
+	r := hd.UnderStars(hd.Stars.Rect.Height)
+	if !hd.TwoRows {
+		t := g.chips().TallyRect(hd)
+		r = rl.NewRectangle(t.X-look.Pad-t.Height, t.Y, t.Height,
+			t.Height)
 	}
 	const s = look.Small
 	return control.Button{Rect: r, Corners: look.Corners{s, s, s, s},

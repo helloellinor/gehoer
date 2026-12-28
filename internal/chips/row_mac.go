@@ -3,9 +3,8 @@
 package chips
 
 import (
-	"strconv"
-
 	"gehoer/internal/effects"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
@@ -87,17 +86,13 @@ func (v View) LayRow(right float32) Row {
 		row.add(partPips, pipsWidth)
 		row.add(partHearts, heartsWidth(r))
 	case v.Questions > 0:
-		left := strconv.Itoa(v.Questions - v.Answered)
 		row.add(partCards, cardW+5+12+
-			v.WidthIn(v.DigitFont, left, digits))
+			v.digitRoom(kit.Cells(v.Questions), digits))
 	case v.Free:
 		row.add(partPencil, 2*r)
 		row.add(partTally, v.tallyWidth(ball, digits))
 	}
-	// as wide as the score is to be, not as it is on its way up
-	score := strconv.Itoa(max(v.Score, 0))
-	row.add(partScore, 2*r+12+
-		v.WidthIn(v.DigitFont, score, digits)+2*scorePad)
+	row.add(partScore, v.scoreRoom(r, digits)+2*scorePad)
 	row.add(partStars, v.RowStarsWidth())
 
 	w := float32(0)
@@ -144,7 +139,7 @@ func (v View) drawPart(p Part, x, cy float32, now float64) {
 	case partStars:
 		f := effects.Swell(now-v.Landed, 0.16)
 		material.DrawStarOf(x+r, cy, r*f, v.Stars)
-		v.rowNumber(v.Stars, x+2*r+12, cy)
+		v.digitsIn(v.Stars, x+p.Width, cy, digits)
 	}
 }
 
@@ -156,17 +151,11 @@ func PencilRect(x, cy float32) rl.Rectangle {
 	return rl.NewRectangle(x-8, cy-side/2, side, side)
 }
 
-// rowNumber writes a number of the row from x, its middle at cy.
-func (v View) rowNumber(n int, x, cy float32) {
-	v.Digits(strconv.Itoa(n), x, cy-digits*look.TextScale()/2, digits,
-		look.Ink)
-}
-
 // drawCards draws the questions left of a session, w wide: a stack of
 // cards, the number, and under them a thin bar for how far it has come.
 func (v View) drawCards(x, cy, w float32) {
 	menus.DrawCardStack(x, cy-cardH/2, cardW, cardH, 1)
-	v.rowNumber(v.Questions-v.Answered, x+cardW+5+12, cy)
+	v.digitsIn(v.Questions-v.Answered, x+w, cy, digits)
 
 	y := cy + digits*look.TextScale()/2 + 8
 	bar := func(w float32, c rl.Color) {
@@ -183,31 +172,36 @@ func (v View) drawCards(x, cy, w float32) {
 // of the combo's metal, as on the phone. The box stands still: only the
 // note beats.
 func (v View) drawRowScore(x, cy, w float32, now float64) {
-	const padY = 3 // no higher than the row
-	shown := strconv.Itoa(v.Shown)
-	h := digits*look.TextScale() + 2*padY
-	box := rl.NewRectangle(x, cy-h/2, w, h)
-	if struck(v.Combo) {
-		box = v.metalBox(shown, x+w/2, cy)
-	}
+	p := v.placeRowScore(x, cy, w, now)
 	// the corners of the Mac's buttons, not softer (Sak 161)
 	const k = 0.25 * look.ButtonH / 2
 	round := look.Corners{k, k, k, k}
-	v.warm(box, round)
-	v.drawBox(box, round, false)
-	v.drawScore(box, glyph, shown, digits, now)
+	v.warm(p.Box, round)
+	v.drawBox(p.Box, round, false)
+	v.drawScore(p, glyph, now)
 }
 
-// metalBox is the box of metal round the score s and its note, its middle
-// at (cx, cy): as far from its edge to the ink over and under the note as
-// to the sides.
-func (v View) metalBox(s string, cx, cy float32) rl.Rectangle {
-	const r = glyph
-	margin := 2 * 9 * look.TextScale()
-	ink := noteInk(flags(v.Combo))
-	left, right := v.digitInk(s, digits)
-	w := (ink.right-ink.left)*r + scoreGap*look.TextScale() +
-		right - left + margin
-	h := (ink.bottom-ink.top)*r + margin
-	return rl.NewRectangle(cx-w/2, cy-h/2, w, h)
+// placeRowScore is where the score stands in its room of the row.
+func (v View) placeRowScore(x, cy, w float32, now float64) ScorePlace {
+	const padY = 3 // no higher than the row
+	h := digits*look.TextScale() + 2*padY
+	if struck(v.Combo) {
+		// as far to the ink over and under the note as to the sides
+		ink := noteInk(flags(v.Combo))
+		h = (ink.bottom-ink.top)*glyph + 2*scorePad
+	}
+	box := rl.NewRectangle(x, cy-h/2, w, h)
+	return v.placeScore(box, glyph, digits, now)
+}
+
+// PlaceScore is where the score stands in a row with its middle at cy.
+func (v View) PlaceScore(row *Row, cy float32, now float64) ScorePlace {
+	x := row.Left
+	for _, p := range row.Parts() {
+		if p.kind == partScore {
+			return v.placeRowScore(x, cy, p.Width, now)
+		}
+		x += p.Width + gap
+	}
+	return ScorePlace{}
 }

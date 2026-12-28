@@ -39,8 +39,8 @@ func (tb *table) exerciseOwn() {
 	tb.nums("columns", float32(l.Cols))
 	tb.nums("status, from, to, middle", g.status.Left,
 		macStatusRight(), g.macStatusMid())
-	x, y, size := g.titlePlace(g.exerciseTitle())
-	tb.nums("title", x, y, size)
+	x, y, h := g.titlePlace(g.exerciseTitle())
+	tb.nums("title", x, y, h.size)
 }
 
 // statusRow writes down what the status row holds in every state it has:
@@ -110,8 +110,8 @@ func (tb *table) statusRow() {
 			tb.nums("widths", widths...)
 			tb.nums("begins", tb.g.status.Left)
 			tb.rect("pencil", tb.g.editButton().Rect)
-			x, y, size := tb.g.titlePlace(tb.g.exerciseTitle())
-			tb.nums("title", x, y, size)
+			x, y, h := tb.g.titlePlace(tb.g.exerciseTitle())
+			tb.nums("title", x, y, h.size)
 		})
 	}
 }
