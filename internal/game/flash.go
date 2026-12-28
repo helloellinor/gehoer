@@ -84,10 +84,7 @@ func (g *Game) flashInRoom(p effects.Popup) {
 			room.Size*look.TextScale()))
 	}
 	p.Text, p.Slot = strings.Join(lines, "\n"), true
-	p.Size, p.Pitch, p.Most = room.Size, room.Pitch, room.Most
-	if w > 0 {
-		p.Most = max(1, min(p.Most, room.Room.Width/w))
-	}
+	p.Size, p.Pitch = room.Size, room.Pitch
 	p.X, p.Y = room.Room.X, room.Caps(len(lines))
 	tall := float32(len(lines)-1)*room.Pitch +
 		g.CapHeight(g.TitleFont, room.Size)

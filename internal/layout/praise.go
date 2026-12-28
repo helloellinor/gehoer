@@ -12,9 +12,6 @@ type PraiseRoom struct {
 	Size  float32 // as text sizes are, before look.TextScale
 	Lines int     // how many lines there is room for
 	Pitch float32 // from one line to the next
-	// Most is how much larger the words may swell and still touch nothing
-	// round the room.
-	Most float32
 	// top is where the capitals of a text of all the lines begin
 	top float32
 }
@@ -33,9 +30,6 @@ const (
 	capShare   = 0.63
 	tailShare  = 0.2
 	pitchShare = 1.05
-	// swellShare is how far down the tails come, for each unit the size
-	// swells (effects.Popup).
-	swellShare = 0.88
 )
 
 // praiseH is the height of a room for so many lines of praise.

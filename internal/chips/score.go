@@ -63,24 +63,20 @@ func boxNote(c int) material.SugarKey {
 	return key
 }
 
-// note is the note beside the score, and how much larger it is drawn now:
-// it beats as the combo grows, but not when it is part of the metal. When
-// a wrong answer breaks the combo it flashes red.
-func (v View) note(now float64) (key material.SugarKey, beat float32) {
+// note is the note beside the score, always of one size: a combo that grows
+// shows in its colour, its flags and its box. When a wrong answer breaks
+// the combo it flashes red.
+func (v View) note(now float64) material.SugarKey {
 	c := v.Combo
-	beat = 1
-	if !struck(c) {
-		beat = effects.Swell(now-v.Grew, 0.35)
-	}
 	switch {
 	case v.Broke > 0 && now-v.Broke < 0.5:
 		return material.SugarKey{Colour: look.Wrong, Filled: true,
-			Note: true, Flags: flags(c), Metal: c > 1}, beat
+			Note: true, Flags: flags(c), Metal: c > 1}
 	case c > 1:
-		return boxNote(c), beat
+		return boxNote(c)
 	}
 	return material.SugarKey{Colour: ComboColour(c), Filled: true,
-		Note: true}, beat
+		Note: true}
 }
 
 // drawBox draws the score's box: bevelled metal or diamond (Fasa) from ×2.
@@ -105,11 +101,10 @@ func (v View) drawBox(box rl.Rectangle, round look.Corners, plain bool) {
 // box: set by their ink, their middle at the box's.
 func (v View) drawScore(box rl.Rectangle, r float32, shown string,
 	size float32, now float64) {
-	key, beat := v.note(now)
+	key := v.note(now)
 	cy := box.Y + box.Height/2
 	noteX, x := v.layScore(box, r, shown, size, key.Flags)
-	material.DrawSugar(noteX, noteMid(cy, r, key.Flags), r*beat, key,
-		rl.White)
+	material.DrawSugar(noteX, noteMid(cy, r, key.Flags), r, key, rl.White)
 
 	// The number never grows nor changes colour (taken out 2026-12-11),
 	// and no bar under it tells the way to the record.

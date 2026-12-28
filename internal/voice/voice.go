@@ -13,6 +13,7 @@ import (
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"math/rand"
+	"slices"
 	"strings"
 
 	"gehoer/internal/sound"
@@ -39,6 +40,8 @@ type line struct {
 	// a part of a longer line shown on its own: how long it stays
 	hold float64
 	part bool // a later part of a line being said (FlashSaid)
+	// no line, but a stop for those after it (HoldWhile)
+	busy func() bool
 }
 
 // FlashSaid flashes what is said, for as long as it takes to say. All words
@@ -171,6 +174,8 @@ type Style struct {
 	// At ties the line to a moment (look.Seconds): said exactly then,
 	// whatever else is being said. 0: in its turn, after the lines before.
 	At float64
+	// From keeps the line back until then, in its turn (look.Seconds)
+	From float64
 	// ends on a comma: what comes next starts in its pause
 	Comma bool
 
@@ -285,6 +290,19 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	v.queue = append(v.queue, ln)
 }
 
+// HoldWhile keeps the lines spoken after it back, when all that waits now is
+// said, for as long as busy says so.
+func (v *Voice) HoldWhile(busy func() bool) {
+	v.queue = append(v.queue, line{busy: busy})
+}
+
+// InParts reports whether parts of a long line are still to flash.
+func (v *Voice) InParts() bool {
+	part := func(l line) bool { return l.part }
+	return slices.ContainsFunc(v.Timed, part) ||
+		slices.ContainsFunc(v.later, part)
+}
+
 // CancelTimed drops the lines tied to moments not yet come: a new
 // comparison sets its own. The parts of a long line being said now are
 // kept (FlashSaid): its words are on their way, and «litt til?» is
@@ -327,6 +345,9 @@ func (v *Voice) Update(now float64,
 		return
 	}
 	l := v.queue[0]
+	if now < l.style.From || l.busy != nil && l.busy() {
+		return
+	}
 	if l.gap > 0 {
 		// a breath first: the line waits its turn again after it
 		v.queue[0].gap = 0
@@ -356,14 +377,18 @@ func (v *Voice) Update(now float64,
 
 // Ahead is how long the voice has yet to speak: what is left of the line
 // playing, and the lines waiting in turn. Lines tied to a moment (Style.At)
-// are not counted. A waiting line that ends on a comma is counted without
-// its overlap, and makes the answer commaOverlap too long.
+// are not counted. When the last line waiting ends on a comma, the answer is
+// commaOverlap too long.
 func (v *Voice) Ahead() float64 {
-	t := max(0, v.Until-look.Seconds())
-	for _, l := range v.queue {
-		t += l.gap // the breath before it
+	now := look.Seconds()
+	t := max(0, v.Until-now)
+	for i, l := range v.queue {
+		t = max(t, l.style.From-now) + l.gap // the breath before it
 		if l.sound != nil {
 			t += voiceLength(l.sound) + restAfter
+			if l.style.Comma && i < len(v.queue)-1 {
+				t -= commaOverlap
+			}
 		}
 	}
 	return v.readAhead(t)
