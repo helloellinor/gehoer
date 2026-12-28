@@ -64,6 +64,7 @@ func (g *Game) beginRun(m mode, p, n int) {
 // it (setKind), since the buttons are named by it.
 func (g *Game) setLesson(l drill.Lesson) {
 	g.q.setLesson(l)
+	g.settleStaffLength()
 	g.buttons = g.choiceButtons()
 }
 
@@ -118,6 +119,7 @@ func (g *Game) startReview() {
 		g.startWeeklyTest() // once a week, before the cards
 		return
 	}
+	g.settleReviewStaff()
 	g.nextReview()
 }
 

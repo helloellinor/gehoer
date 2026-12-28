@@ -9,10 +9,11 @@ import (
 
 // How the notes share the staff's length.
 //
-// On the Mac and on a phone lying down the staff grows longer when yours
-// come beside the right ones after a wrong answer. Upright a longer staff is
-// a smaller one, for it is as wide as the screen: there it keeps its length,
-// and so its size, and the columns draw nearer together.
+// The staff keeps its length when yours come beside the right ones after a
+// wrong answer, and the columns draw nearer together. Upright a longer staff
+// is a smaller one, for it is as wide as the screen; on the Mac it stands in
+// the middle, and a longer one begins farther to the left. Only on a phone
+// lying down does it grow.
 
 // spread is where the notes stand along the staff.
 type spread struct {
@@ -32,7 +33,7 @@ const chordLead = 250
 const leastLead, leastTail = 112, 24
 
 // oneLength reports whether the staff keeps its length when yours come.
-func oneLength() bool { return look.Touch && look.Portrait() }
+func oneLength() bool { return !look.Touch || look.Portrait() }
 
 // columns is how many columns of notes there are, one after the other.
 func (v View) columns() int {
@@ -41,7 +42,8 @@ func (v View) columns() int {
 
 // spread works out where the notes stand on a staff v.Length long.
 func (v View) spread() spread {
-	s := spread{lead: layout.StaffLead, gap: v.Traits.NoteGap}
+	s := spread{lead: layout.StaffLead + v.Inset,
+		gap: v.Traits.NoteGap}
 	if !oneLength() || v.Length <= 0 || len(v.Yours) == 0 ||
 		v.together() || v.Engraver == nil {
 		return s

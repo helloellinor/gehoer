@@ -37,7 +37,7 @@ func (v View) notes(staffX float32) (out []notation.Note,
 	yours := v.Round.InOrder(v.Yours)
 	s := v.spread()
 	if v.together() {
-		firstX = staffX + chordLead
+		firstX = staffX + chordLead + v.Inset
 		return notation.SetColumn(v.chord(right, yours), firstX,
 			headWidth), firstX, headWidth
 	}
