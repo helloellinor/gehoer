@@ -18,6 +18,10 @@ import (
 type Game struct {
 	Level int // the level reached, from 1
 	Right int // the right answers
+	// Pips are the balls filled on that level, of run.PipsPerLevel.
+	Pips int
+	// Before is the best level before this run, from 1; 0 for none.
+	Before int
 	// Collected are the intervals the game has brought in all runs, and
 	// Fresh those that came in this one.
 	Collected, Fresh []int
@@ -45,6 +49,10 @@ func EndButtons() (again, home control.Button) {
 // drawGameOver draws the level, the right answers and the longest combo,
 // and the intervals collected as balls.
 func (b *Board) drawGameOver(now float64) {
+	if Shown != DesignNow {
+		b.drawRound(now)
+		return
+	}
 	r := &b.Result
 	l := b.Layout()
 	b.drawBox(l, "", []stat{

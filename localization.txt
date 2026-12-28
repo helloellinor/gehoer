@@ -1429,6 +1429,12 @@ nb Hør igjen
 en Hear again
 fr Réécouter
 
+= rekord %d
+nn rekord %d
+nb rekord %d
+en record %d
+fr record %d
+
 
 ## rows.go
 
@@ -1482,12 +1488,6 @@ nn Ein gong til?
 nb En gang til?
 en One more time?
 fr Encore une fois ?
-
-= rekord %d
-nn rekord %d
-nb rekord %d
-en record %d
-fr record %d
 
 = berre %d unna
 nn berre %d unna

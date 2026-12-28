@@ -1859,6 +1859,14 @@ var catalog = []wholeText{
 		fr:  "Réécouter",
 	},
 
+	{
+		key: "rekord %d",
+		nn:  "rekord %d",
+		nb:  "rekord %d",
+		en:  "record %d",
+		fr:  "record %d",
+	},
+
 	// ---- rows.go ----
 
 	{
@@ -1925,14 +1933,6 @@ var catalog = []wholeText{
 		nb:  "En gang til?",
 		en:  "One more time?",
 		fr:  "Encore une fois\u202f?",
-	},
-
-	{
-		key: "rekord %d",
-		nn:  "rekord %d",
-		nb:  "rekord %d",
-		en:  "record %d",
-		fr:  "record %d",
 	},
 
 	{
