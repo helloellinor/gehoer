@@ -332,7 +332,12 @@ a browser. Older progress never takes the place of newer there; what two
 devices each have of their own is kept in `apart/` (`guard.go`). Started
 with `-merge`, it merges the two (`mergeuploads.go`, rules in `merge.go`),
 and lays what an account had before its first merge in `before-merge/`.
-Without `-merge` again, all is as before. Its routes are listed at the top
+The way back is the same program without `-merge`, and not an older one:
+that does not know whose the points are. Every device names what it wins,
+and the sum is exact. Where a page from before the names has gone its own
+way, the sum is what the answers tell of: never less than any one device
+had, too low at worst, and never too high. When much is sent at once, some
+are asked to come back later (`load.go`). Its routes are listed at the top
 of `cmd/server/main.go` and `cmd/server/classes.go`. `cmd/analyse`,
 Gehørsanalyse, reckons from the answers what each player mixes up, for the teacher's page.
 

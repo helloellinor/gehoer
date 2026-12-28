@@ -361,6 +361,9 @@ func (s *server) keepProgress(accountID, sentBy string, body []byte,
 	}
 	sent := readCopy(body).credited(sentBy)
 	if err != nil {
+		if !s.pack && sent.tooMuchPacked() {
+			return kept{}, errTooLarge
+		}
 		return kept{stands: true, content: sent.raw},
 			saveWhole(file, sent.raw)
 	}
@@ -369,7 +372,11 @@ func (s *server) keepProgress(accountID, sentBy string, body []byte,
 			return kept{}, err
 		}
 	}
-	stored, unsure := readCopy(old).restNamed()
+	was := readCopy(old)
+	if !s.pack && !was.hasPacked() && sent.tooMuchPacked() {
+		return kept{}, errTooLarge
+	}
+	stored, unsure := was.restNamed()
 	if unsure {
 		// what the sender counts as its own may be in it already
 		if plain := readCopy(body); stored.hasAll(plain) {

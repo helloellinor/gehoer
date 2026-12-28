@@ -13,15 +13,19 @@ import (
 	"time"
 )
 
-// allow counts a write from the address and tells whether it is within
-// the limit.
-func (s *server) allow(r *http.Request) bool {
+// address is where the request came from.
+func address(r *http.Request) string {
 	addr := r.Header.Get("X-Forwarded-For")
 	if addr == "" {
 		addr, _, _ = net.SplitHostPort(r.RemoteAddr)
 	}
-	addr = strings.TrimSpace(strings.Split(addr, ",")[0])
-	now := time.Now()
+	return strings.TrimSpace(strings.Split(addr, ",")[0])
+}
+
+// allow counts a write from the address and tells whether it is within
+// the limit.
+func (s *server) allow(r *http.Request) bool {
+	addr, now := address(r), time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	recent := s.hits[addr][:0]
