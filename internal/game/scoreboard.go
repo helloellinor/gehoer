@@ -44,8 +44,7 @@ func (g *Game) tickBoard() {
 		})
 	}
 	for _, l := range e.Closing {
-		// low and slow
-		g.speak(l, voice.Style{Color: look.Ink, Wait: true})
+		g.say(l) // low and slow
 	}
 }
 

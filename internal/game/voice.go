@@ -13,8 +13,8 @@ import (
 // say queues a line, in the language shown; onStart, if given, runs the
 // moment the voice begins it.
 func (g *Game) say(text string, onStart ...func()) {
-	g.speak(text, voice.Style{Color: look.Ink, Size: 36, Down: 60},
-		onStart...)
+	g.speak(text, voice.Style{Color: look.Ink, Size: 36, Down: 60,
+		Wait: true}, onStart...)
 }
 
 // speak queues a line in the language shown, said unless the voice is
