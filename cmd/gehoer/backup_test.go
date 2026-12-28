@@ -10,13 +10,16 @@ import (
 	"testing"
 )
 
-// notBackedUp is all that Android may leave out of its backup. The
-// player's own, gehoer/ and the mark asks-for-english, must never be here.
-var notBackedUp = []string{"assets", "external", "crash.txt",
-	"crash-last.txt"}
+// notBackedUp is all that Android may leave out of its backup, each with
+// the folder it lies in: file is the app's own, external the one that adb
+// can read. The player's own, gehoer/ and the mark asks-for-english, must
+// never be here.
+var notBackedUp = []string{"file assets", "file external",
+	"file crash.txt", "file crash-last.txt", "external rhythm.json"}
 
-// Android's backup leaves out the game's own files and nothing else, by the
-// rules of Android 11 and by those from 12 on.
+// Android's backup leaves out the game's own files and what was measured on
+// this phone (results_android.go), and nothing else, by the rules of
+// Android 11 and by those from 12 on.
 func TestBackupRules(t *testing.T) {
 	const res = "../../android/res/xml/"
 	manifest, err := os.ReadFile("../../android/AndroidManifest.xml")
@@ -67,7 +70,7 @@ func TestBackupRules(t *testing.T) {
 		}
 		var want []string
 		for _, name := range notBackedUp {
-			want = append(want, "exclude file "+name)
+			want = append(want, "exclude "+name)
 		}
 		for _, list := range c.lists {
 			if !slices.Equal(found[list], want) {
