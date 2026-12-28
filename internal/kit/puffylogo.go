@@ -1,7 +1,7 @@
 package kit
 
 import (
-	"gehoer/internal/bake"
+	"fmt"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"image/color"
@@ -79,20 +79,34 @@ func (g *Kit) puffyLogo(size float32,
 	if g.LogoBig.Texture.ID == 0 || g.ClefBig.Texture.ID == 0 {
 		return rl.Texture2D{}, rl.Rectangle{}, false
 	}
+	p := g.NamePicture(size, color).get()
+	return p.tex, p.at, true
+}
+
+// NamePicture is the puffed name for a size. It needs the name's large
+// font and the clef's.
+func (g *Kit) NamePicture(size float32, color rl.Color) Picture {
 	// painted at twice the screen's pixels, then halved by averaging: as
 	// smooth as before, and as sharp as the screen can show
 	k := 2 * logoK()
-	// the colour too: the theme can change it while the game runs
-	key := [3]float32{size * k, look.TextScale(),
-		float32(uint32(color.R)<<16 | uint32(color.G)<<8 |
-			uint32(color.B))}
-	if look.Dark {
-		key[1] = -key[1] // shaded otherwise in the dark
+	if g.logoCache == nil {
+		g.logoCache = map[string]puffed{}
 	}
-	if p, ok := g.logoCache[key]; ok {
-		return p.tex, p.at, true
-	}
-	parts := g.GehorParts(0, 0, size*k, g.LogoBig, g.ClefBig)
+	// the colour too: the theme can change it while the game runs, and
+	// the name is shaded otherwise in the dark
+	key := fmt.Sprint("name:", size*k, look.TextScale(), color, look.Dark)
+	return Picture{key, g.logoCache, func() func() painted {
+		parts := g.GehorParts(0, 0, size*k, g.LogoBig, g.ClefBig)
+		letters, clef := g.LogoBig, g.ClefBig
+		return func() painted {
+			return paintName(parts, letters, clef, k)
+		}
+	}}
+}
+
+// paintName paints the name laid out in parts, k pixels a canvas unit.
+func paintName(parts GehorParts, letterFont, clefFont rl.Font,
+	k float32) painted {
 	// clear room round the ink, wide enough for any font's overhang
 	m := float32(int(parts.Ink.Height * 0.15))
 	W, H := int(parts.Ink.Width+2*m), int(parts.Ink.Height+2*m)
@@ -110,13 +124,13 @@ func (g *Kit) puffyLogo(size float32,
 		for _, d := range []float32{-parts.bold, -parts.bold / 2, 0,
 			parts.bold / 2, parts.bold} {
 			at := rl.NewVector2(parts.clef.X+d+dx, parts.clef.Y+dy)
-			PaintGlyphs(img, g.ClefBig, []rune{0xE050}, at,
+			PaintGlyphs(img, clefFont, []rune{0xE050}, at,
 				parts.clefSize)
 		}
 	}), W, H, space*0.35, smooth)
 	px := homeMetal(CoverOf(W, H, func(img *rl.Image) {
 		at := rl.NewVector2(parts.text.X+dx, parts.text.Y+dy)
-		PaintGlyphs(img, g.LogoBig, []rune("ehør"), at, parts.textSize)
+		PaintGlyphs(img, letterFont, []rune("ehør"), at, parts.textSize)
 	}), W, H, space*0.6, smooth)
 	for i, letter := range px {
 		px[i] = Over(letter, clef[i])
@@ -124,15 +138,8 @@ func (g *Kit) puffyLogo(size float32,
 	// where it lies, in canvas units, from the name's (x, baseline)
 	at := rl.NewRectangle(-dx/k, -dy/k, float32(W)/k, float32(H)/k)
 	px, W, H = halve(px, W, H)
-	tex := bake.PixelTexture(W, H, px)
-	rl.SetTextureFilter(tex, rl.FilterBilinear) // drawn about pixel for pixel
-	rl.SetTextureWrap(tex, rl.WrapClamp)
-	p := puffed{tex: tex, at: at}
-	if g.logoCache == nil {
-		g.logoCache = map[[3]float32]puffed{}
-	}
-	keep(g.logoCache, key, p)
-	return p.tex, p.at, true
+	// drawn about pixel for pixel
+	return painted{px: px, w: W, h: H, at: at, clamp: true}
 }
 
 // halve averages each 2 × 2 block of pixels into one, weighting the colour
