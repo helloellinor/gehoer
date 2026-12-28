@@ -43,52 +43,25 @@ import "C"
 
 import (
 	"path/filepath"
-	"runtime"
-	"time"
 
 	"gehoer/internal/game"
-	"gehoer/internal/rhythm"
-
-	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// keepResults has the bars struck in Rytme kept in a file. The phone is
-// asked and the file is written on a thread of its own: the drawing thread
-// only hands the bar over, and never waits. When the writing does not keep
-// up, the bar is let go.
-func keepResults() func(rhythm.Result) {
+// keepResults has the bars struck in Rytme kept in a file on the phone,
+// when the app is a trial.
+func keepResults(p *game.Platform) {
 	folder := C.GoString(C.externalFolder())
 	if folder == "" {
-		return nil
+		return
 	}
-	path := filepath.Join(folder, "rhythm.json")
-	bars := make(chan rhythm.Result, 4)
-	go func() {
-		runtime.LockOSThread() // joined to Java (outputKindOf)
-		for r := range bars {
-			if err := keep(path, playedOn(r)); err != nil {
-				rl.TraceLog(rl.LogWarning,
-					"GEHOER: rhythm.json: %s", err.Error())
-			}
-		}
-	}()
-	return func(r rhythm.Result) {
-		select {
-		case bars <- r:
-		default:
-		}
-	}
+	p.KeepResult = keepBars(filepath.Join(folder, "rhythm.json"), playedOn)
 }
 
 // playedOn adds to a bar what it was heard on.
-func playedOn(r rhythm.Result) kept {
-	k := kept{Time: time.Now().UTC().Truncate(time.Second),
-		Version: game.Version, Output: "unknown", Underruns: -1,
-		Result: r}
+func playedOn(k *kept) {
 	var underruns, device, opened C.int
 	if C.gehoer_audio_output(&underruns, &device, &opened) != 0 {
 		k.Underruns, k.Stream = int(underruns), int(opened)
 		k.Output = outputKind(int(C.outputKindOf(device)))
 	}
-	return k
 }

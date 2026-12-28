@@ -108,8 +108,14 @@ closed too:
 
 Each has when it was played, on which output, the delay and whether it was
 told, how far off each stroke was, and the underruns of the stream since it
-was opened (`cmd/gehoer/results.go`). It is written on a thread of its own,
-stays on the phone, and is no part of what is saved.
+was opened (`cmd/gehoer/results.go`). The Mac keeps the same, but for the
+underruns, which it does not tell (-1):
+
+    cat ~/Library/Application\ Support/gehoer/measured/rhythm.json
+
+The file is written on a thread of its own, stays where it was written, and
+is no part of what is saved. Only a trial writes one, a build from another
+branch than main.
 
 ## Stopping a sound
 

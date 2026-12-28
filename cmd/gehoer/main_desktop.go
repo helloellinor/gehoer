@@ -21,6 +21,7 @@ func prepare() (width, height int32, p game.Platform) {
 	p.FormerLanguage = formerLanguage
 	watchForUpdates(&p)
 	timePresses(&p)
+	keepResults(&p)
 	p.Basso = func() { // the Mac's «no», for a key nothing takes
 		const basso = "/System/Library/Sounds/Basso.aiff"
 		// waited for, so it leaves no zombie; no sound is no harm
