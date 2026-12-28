@@ -285,9 +285,18 @@ The copies lie in `copies/` beside the saved files, and in a browser under
 
 Android backs up all that lies in the app's storage but what
 `android/res/xml/backup_rules_12.xml` names (`backup_rules.xml` on Android
-11): the game's own files, which each start writes anew, and a trial's
-`rhythm.json`, measured on that phone alone. More than 25 MB and it would
-back up nothing.
+11): the game's own files, and a trial's `rhythm.json`, measured on that phone
+alone. More than 25 MB and it would back up nothing.
+
+The game's own files lie in the APK, and raylib reads them from the disk, so
+a start writes them out, once for each build (`cmd/gehoer/gamefiles.go`).
+Beside them a file, `.whole`, holds the stamp of the build whose set is all
+there. It is taken away before the first file is written and comes back after
+the last, so a start that was cut short is done again by the next. Each start
+looks at the names and sizes, and at every byte of the music font, and writes
+what does not fit. The log tells: `adb logcat | grep "game's files"`. On a
+full phone, or with a music font that cannot be read, the player gets a
+message and the game closes.
 
 A save that cannot be read is left as it is; what is played meanwhile is
 saved beside it as `.apart` and joined later. The same file,

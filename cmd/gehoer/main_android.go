@@ -317,18 +317,18 @@ static int takeReview(void) {
 extern const char *gehoer_display_fault(void);
 extern int gehoer_buffer_format(void);
 
-// noPicture has the activity tell the player why there is no game to see
-// (GehoerActivity.noPicture), and waits till the app is gone. Android's
+// tellAndClose has the activity tell the player why there is no game to see
+// (GehoerActivity.tellAndClose), and waits till the app is gone. Android's
 // events must be seen to meanwhile, or the phone says that the app hangs;
 // but nobody does anything with them, for raylib's part is over.
-static void noPicture(const char *text, const char *button) {
+static void tellAndClose(const char *text, const char *button) {
 	struct android_app *app = GetAndroidApp();
 	app->onAppCmd = NULL;
 	app->onInputEvent = NULL;
 	static jmethodID m;
 	jobject act;
 	JNIEnv *env = java(&act);
-	if (env == NULL || !method(env, act, &m, "noPicture",
+	if (env == NULL || !method(env, act, &m, "tellAndClose",
 		"(Ljava/lang/String;Ljava/lang/String;)V")) return;
 	jstring t = (*env)->NewStringUTF(env, text);
 	jstring b = (*env)->NewStringUTF(env, button);
@@ -505,10 +505,13 @@ static int takeTaps(float *x, float *y, double *ago) {
 import "C"
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"syscall"
 	"time"
 	"unsafe"
 
@@ -549,15 +552,10 @@ func prepare() (width, height int32, p game.Platform) {
 func pictureLost() bool { return *C.gehoer_display_fault() != 0 }
 
 // noPicture tells the player that there is nothing to draw on, and closes
-// the app when that is read. What went wrong is written under it, so that
-// a picture of the screen tells it to whoever is asked for help.
+// the app.
 func noPicture(p game.Platform, lost bool) {
 	text, button := game.NoPicture(p, lost)
-	text += "\n\n(" + C.GoString(C.gehoer_display_fault()) + ")"
-	t, b := C.CString(text), C.CString(button)
-	defer C.free(unsafe.Pointer(t))
-	defer C.free(unsafe.Pointer(b))
-	C.noPicture(t, b)
+	tellAndClose(text, button, C.GoString(C.gehoer_display_fault()))
 }
 
 // languages are the phone's, in the person's own order.
@@ -580,18 +578,84 @@ func restoreWish() string {
 	return C.GoString(&value[0])
 }
 
-// workFrom writes the game's files to home and works from there, since the
-// game reads them as plain files. What went wrong first is logged, and the
-// game starts with what there is.
+// workFrom has the game's files lie whole in home, and works from there,
+// since the game reads them as plain files (gamefiles.go). What goes wrong
+// is logged, and the game starts with what there is, unless it could not
+// play with that: see noFiles.
 func workFrom(home string) {
-	err := writeFiles(builtIn, home)
-	if moved := os.Chdir(home); err == nil {
-		err = moved
+	began := time.Now()
+	files, err := newGameFiles(builtIn, home)
+	var written int64
+	var names []string
+	if err == nil {
+		names = files.toWrite()
+	}
+	if len(names) > 0 {
+		if written, err = files.write(names); err == nil {
+			go func() {
+				if err := files.whole(); err != nil {
+					logFiles(err)
+				}
+			}()
+		}
 	}
 	if err != nil {
-		rl.TraceLog(rl.LogWarning, "GEHOER: the game's files: %s",
-			err.Error())
+		logFiles(err)
 	}
+	rl.TraceLog(rl.LogInfo, "%s", fmt.Sprintf("GEHOER: the game's files: "+
+		"%d to write, %d bytes written, in %d ms", len(names), written,
+		time.Since(began).Milliseconds()))
+	switch {
+	case errors.Is(err, syscall.ENOSPC):
+		filesFault, filesMissing = err, files.missing()
+	case len(names) > 0 && !files.readable():
+		if filesFault = err; err == nil {
+			filesFault = errors.New(musicFont[0])
+		}
+	}
+	if err := os.Chdir(home); err != nil {
+		logFiles(err)
+	}
+}
+
+func logFiles(err error) {
+	rl.TraceLog(rl.LogWarning, "%s",
+		fmt.Errorf("GEHOER: the game's files: %w", err).Error())
+}
+
+// filesFault is why the game's files cannot be used, nil when they can;
+// filesMissing is how many bytes there was no room for.
+var (
+	filesFault   error
+	filesMissing int64
+)
+
+// noFiles tells whether the game cannot start for want of its files. The
+// player is then told, and the app closed. On a full phone it is closed
+// even if the game could do without what is missing: what is played could
+// not be saved either.
+func noFiles(p game.Platform) bool {
+	if filesFault == nil {
+		return false
+	}
+	text, button := game.NoFiles(p)
+	if errors.Is(filesFault, syscall.ENOSPC) {
+		// and some room for what the player does
+		const spare = 5
+		text, button = game.NoRoom(p, int(filesMissing/1e6)+1+spare)
+	}
+	tellAndClose(text, button, filesFault.Error())
+	return true
+}
+
+// tellAndClose shows text, and closes the app when it is read. What went
+// wrong is written under it, so that a picture of the screen tells it to
+// whoever is asked for help.
+func tellAndClose(text, button, fault string) {
+	t, b := C.CString(text+"\n\n("+fault+")"), C.CString(button)
+	defer C.free(unsafe.Pointer(t))
+	defer C.free(unsafe.Pointer(b))
+	C.tellAndClose(t, b)
 }
 
 // keepCrashes has a crash write its reason to crash.txt in home, and logs

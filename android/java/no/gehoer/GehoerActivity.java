@@ -73,11 +73,11 @@ public class GehoerActivity extends NativeActivity {
     }
 
     /**
-     * Tells the player that the game has nothing to draw on, in a dialog,
+     * Tells the player why there is no game to see, in a dialog,
      * which Android draws, and closes the app when it is put away. Called
-     * from the native side, once (noPicture in cmd/gehoer/main_android.go).
+     * from the native side, once (tellAndClose in cmd/gehoer/main_android.go).
      */
-    public void noPicture(String text, String button) {
+    public void tellAndClose(String text, String button) {
         int look = dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert
             : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert;
         runOnUiThread(() -> {
