@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -255,6 +256,69 @@ func TestTakeIn(t *testing.T) {
 		`"phone":{"xp":20,"stars":0}}}`
 	if string(data) != want {
 		t.Errorf("the parts are %s", data)
+	}
+}
+
+// What was measured of the device, as its sound's delay, is the device's:
+// it is not sent, copied, laid aside with an account or taken in, also if
+// the account has one.
+func TestMeasuredStaysHere(t *testing.T) {
+	const mine = `{"delay":"of this device"}`
+	measured := []string{filepath.Join("measured", "rhythm.json"),
+		"rhythm.json"}
+	s := syncFolder(t, `{"xp":10}`, "a\n")
+	for _, name := range measured {
+		s.save(t, name, mine)
+	}
+	s.signIn(t, "anna", false)
+	sent := s.gather(t, "anna")
+	if strings.Contains(string(sent.Document), "rhythm.json") ||
+		strings.Contains(string(sent.Document), "of this device") {
+		t.Errorf("sent: %s", sent.Document)
+	}
+
+	var d document
+	err := json.Unmarshal(documentOf(`{"xp":30}`, "a\nb\n"), &d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range measured {
+		d.Files[documentFolder+filepath.ToSlash(name)] = `{"delay":"other"}`
+	}
+	newer, err := json.Marshal(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.takeIn(sent, Reply{Newer: newer}); err != nil {
+		t.Fatal(err)
+	}
+	if p := s.progress(t); p.XP != 30 {
+		t.Errorf("not taken in: %d points", p.XP)
+	}
+	s.signIn(t, "bo", true)
+
+	var found []string
+	err = filepath.WalkDir(s.dir, func(path string, e fs.DirEntry,
+		err error) error {
+		if err != nil || e.IsDir() {
+			return err
+		}
+		data, err := os.ReadFile(path)
+		if strings.Contains(string(data), `"delay"`) ||
+			strings.Contains(path, "rhythm") {
+			name, _ := filepath.Rel(s.dir, path)
+			found = append(found, name)
+			if string(data) != mine {
+				t.Errorf("%s is now %s", name, data)
+			}
+		}
+		return err
+	})
+	if err != nil || !slices.Equal(found, measured) {
+		t.Errorf("measured lies in %v, %v", found, err)
+	}
+	if all, err := CopiesIn(s.dir).List(); err != nil || len(all) == 0 {
+		t.Errorf("nothing was copied: %v", err)
 	}
 }
 

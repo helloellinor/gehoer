@@ -37,6 +37,11 @@ the key. Whichever way is chosen, it fills in that one interface.
   signs in first on a device brings what was played there.
 - **Signing out** moves nothing. The player plays on, and it is sent when
   that account signs in again.
+- **Measured of the device** (`measured/rhythm.json` on the Mac,
+  `rhythm.json` on Android, from trial builds) is left out of it all: it
+  is not sent, not copied, not laid aside with an account and not taken
+  in. Only the files named in `syncedFiles` go with an account, and only
+  those named in `copies.go` are copied.
 - **Settings of the device** (voice, buzz, reminder, key names) are not
   sent, and the language chosen on the device stands.
 
