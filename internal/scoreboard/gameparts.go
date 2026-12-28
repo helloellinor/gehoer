@@ -28,7 +28,9 @@ func lit(c rl.Color) rl.Color {
 }
 
 // drawLevel draws «Nivå 6», the six balls and the number of the level
-// they lead to, w wide from x, their middle at cy.
+// they lead to, w wide from x, their middle at cy. The two numbers are
+// alike, in the reading font: the player cannot set them, and the dot font
+// is for a number that can be set.
 func (b *Board) drawLevel(x, cy, w float32) {
 	g := &b.Result.Game
 	name := b.Tr(fmt.Sprintf("Nivå %d", g.Level))
@@ -36,9 +38,15 @@ func (b *Board) drawLevel(x, cy, w float32) {
 	top := cy - lineH(levelSize)/2
 	b.TextIn(b.ButtonFont, name, x, top, levelSize, look.Ink)
 	left := b.WidthIn(b.ButtonFont, name, levelSize)
-	size := levelSize * 1.15
-	right := b.WidthIn(b.DigitFont, next, size)
-	b.Digits(next, x+w-right, cy-lineH(size)/2, size, look.Ink)
+	right := b.WidthIn(b.ButtonFont, next, levelSize)
+	b.TextIn(b.ButtonFont, next, x+w-right, top, levelSize, look.Ink)
+	// room for two digits at each end, so the balls stand still from
+	// level 1 to 98
+	digit := b.WidthIn(b.ButtonFont, "0", levelSize)
+	if g.Level < 10 {
+		left += digit
+	}
+	right = max(right, 2*digit)
 	// the balls fill the room between, as far apart as in play
 	const air = 28
 	room := w - left - right - 2*air

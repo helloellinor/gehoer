@@ -42,7 +42,6 @@ var drawMay = map[string]string{
 	"Buffer":        "the staff's drawing commands, emptied and filled",
 	"piano.names":   "the keys' names, drawn once and kept",
 	"logoCache":     "the name's picture, drawn once and kept",
-	"logoHalo":      "the glow behind it, the same",
 	"homePage.snap": "the home cards' layout, kept while it is right",
 	"Cards":         "how many cards are due, counted once and kept",
 }

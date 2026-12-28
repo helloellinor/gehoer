@@ -273,6 +273,11 @@ reads it (`internal/drill/copies.go`, called from `internal/game/saved.go`).
 The copies lie in `copies/` beside the saved files, and in a browser under
 `gehoer-copies/` in localStorage.
 
+Android backs up all that lies in the app's storage but what
+`android/res/xml/backup_rules_12.xml` names (`backup_rules.xml` on Android
+11): the game's own files, which each start writes anew. More than 25 MB
+and it would back up nothing.
+
 A save that cannot be read is left as it is; what is played meanwhile is
 saved beside it as `.apart` and joined later. The same file,
 `internal/drill/twogames.go`, takes in what the game in another tab has
