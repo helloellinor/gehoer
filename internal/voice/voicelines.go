@@ -167,12 +167,12 @@ var praises = map[string][]string{
 }
 
 // favourites are ways the user would hear more often than the others of
-// their line, each with how likely it is every time its line is said, but
-// never twice running: 0.8 makes it nearly every other time, 0.4 between
-// every third and every fourth (Voice.favourite).
-var favourites = map[string]float64{
-	"Sånnja,":      0.8,
-	"Steikje bra!": 0.4,
+// their line, but never twice running (Voice.favourite). Each has how many
+// chances in ten it gets when its line is said: 8 makes it nearly every
+// other time, 4 between every third and every fourth.
+var favourites = map[string]int{
+	"Sånnja,":      8,
+	"Steikje bra!": 4,
 }
 
 // Rhymes are said before an interval's name, rhyming with it: «Fint,

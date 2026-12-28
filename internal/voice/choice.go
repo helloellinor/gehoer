@@ -66,8 +66,9 @@ func (v *Voice) favourite(text string, ways []string, have []int) int {
 		return -1
 	}
 	for _, i := range have {
-		if ShownAs(ways[i]) != v.last &&
-			rand.Float64() < favourites[lead(ways[i])] {
+		chances := favourites[lead(ways[i])]
+		if chances > 0 && ShownAs(ways[i]) != v.last &&
+			rand.Intn(10) < chances {
 			return i
 		}
 	}
