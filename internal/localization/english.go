@@ -19,6 +19,7 @@ var toEnglish = map[string]string{
 	"risting":                   "vibration",
 	"påminning":                 "reminder",
 	"tangentnamn":               "key names",
+	"konto":                     "account",
 	"versjon":                   "version",
 	"ny versjon":                "new version",
 	"hentar …":                  "fetching …",

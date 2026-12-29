@@ -11,6 +11,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/menus"
 )
 
 // testAccount is an account that answers what the test says, when it
@@ -286,6 +287,59 @@ func TestSignedOutElsewhere(t *testing.T) {
 	}
 }
 
+// What is played here is refused: the account's row says so, the time
+// stands, and nothing more is sent in vain until an hour has gone or the
+// player presses the row.
+func TestRefusedShowsInItsRow(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	g.startSync()
+	state := func() menus.AccountState {
+		s, there := g.settingsPage.Account()
+		if !there {
+			t.Fatal("no account")
+		}
+		return s
+	}
+	a.reply <- drill.Reply{}
+	a.wantAsked(t, g, 1)
+	synced := state().Synced
+	if synced.IsZero() || state().Refused {
+		t.Fatalf("in step: %+v", state())
+	}
+
+	round := func() {
+		g.Screen = commons.ScreenExercise
+		g.syncAccount()
+		g.Screen = commons.ScreenHome
+	}
+	round()
+	a.fails <- fmt.Errorf("%w: 413", drill.ErrRefused)
+	a.wantAsked(t, g, 2)
+	if !state().Refused || !state().Synced.Equal(synced) {
+		t.Errorf("refused: %+v", state())
+	}
+	round()
+	a.wantAsked(t, g, 2)
+
+	g.syncAgain()
+	a.wantAsked(t, g, 3)
+	if !state().Refused {
+		t.Error("said to be taken before it was")
+	}
+	a.reply <- drill.Reply{}
+	g.syncUntil(t, "taken", func() bool { return !state().Refused })
+
+	// no net is no refusal
+	round()
+	a.fails <- errors.New("no net")
+	a.wantAsked(t, g, 4)
+	if state().Refused {
+		t.Error("without net it is said to be refused")
+	}
+}
+
 // Another signs in while an answer for the first is on its way. It is
 // thrown away, and each has their own progress.
 func TestAnotherSignsIn(t *testing.T) {
@@ -347,7 +401,7 @@ func TestBegunFromABackup(t *testing.T) {
 	}
 	a.reply <- drill.Reply{}
 	g.syncUntil(t, "the answer", func() bool {
-		return !dir.Synced().IsZero()
+		return !dir.Synced("anna").IsZero()
 	})
 }
 

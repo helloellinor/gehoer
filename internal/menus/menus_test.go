@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 	"testing"
+	"time"
 
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
@@ -239,6 +240,46 @@ func TestSettingsShowTheirOwnValue(t *testing.T) {
 				t.Errorf("%d is off: row %d says %s",
 					turned, row, got)
 			}
+		}
+	}
+}
+
+// The account has a row where there is one: the time it was last in step,
+// or the date when that is not today.
+func TestAccountRow(t *testing.T) {
+	p := settingsPage(drill.Progress{})
+	if slices.Contains(p.settings(), SettingAccount) {
+		t.Error("a row where the game has no accounts")
+	}
+	state, there := AccountState{}, false
+	p.Account = func() (AccountState, bool) { return state, there }
+	if slices.Contains(p.settings(), SettingAccount) {
+		t.Error("a row with no account")
+	}
+	there = true
+	if !slices.Contains(p.settings(), SettingAccount) {
+		t.Error("no row for the account")
+	}
+
+	now := time.Date(2026, 12, 28, 20, 0, 0, 0, time.Local)
+	for _, c := range []struct {
+		state AccountState
+		says  string
+		green bool
+	}{
+		{AccountState{}, "–", false},
+		{AccountState{Synced: now.Add(-358 * time.Minute)}, "14.02", true},
+		{AccountState{Synced: now.AddDate(0, 0, -4)}, "24/12", true},
+		{AccountState{Synced: now.AddDate(0, 0, -4), Refused: true},
+			"24/12", false},
+		{AccountState{Synced: now, SignedOut: true}, "Logg inn", false},
+	} {
+		state = c.state
+		if got := state.text(now); got != c.says {
+			t.Errorf("%+v says %s, want %s", c.state, got, c.says)
+		}
+		if p.on(SettingAccount) != c.green {
+			t.Errorf("%+v: green is not %v", c.state, c.green)
 		}
 	}
 }

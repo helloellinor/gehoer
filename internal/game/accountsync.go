@@ -8,6 +8,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/menus"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -23,13 +24,17 @@ import (
 // lessons. Without net nothing happens, and nothing is said. It is asked
 // again by itself, after longer and longer.
 type syncing struct {
-	account string // who is signed in; "" until it is asked
-	refused string // the account that no longer knows this device
+	account string    // who is signed in; "" until it is asked
+	refused string    // the account that no longer knows this device
+	last    time.Time // when it last was in step
 	due     bool
 	begun   chan struct{} // closed when the device is named (begin)
-	retry   retry
-	under   chan synced  // the one under way, or nil
-	fresh   *drill.Fresh // come back, and not put in place yet
+	// notTaken is when it last would not have what was sent
+	// (drill.ErrRefused and ErrBeside), and zero once it does
+	notTaken time.Time
+	retry    retry
+	under    chan synced  // the one under way, or nil
+	fresh    *drill.Fresh // come back, and not put in place yet
 
 	playing, away bool // as of the last frame
 }
@@ -89,6 +94,36 @@ type synced struct {
 	err     error
 }
 
+// askAgain is how long the game waits when what it sends is refused. It
+// is most often too much, and then all of it goes over the net in vain.
+const askAgain = time.Hour
+
+// mayAsk tells whether the account may be asked now.
+func (s *syncing) mayAsk() bool {
+	return s.refused != s.account && s.hasBegun() && (s.notTaken.IsZero() ||
+		time.Since(s.notTaken) > askAgain)
+}
+
+// accountState is how it is with the account, for its row in the
+// settings. Without net nothing is said: only the time stands.
+func (g *Game) accountState() (menus.AccountState, bool) {
+	s := &g.syncing
+	return menus.AccountState{Synced: s.last,
+		Refused:   !s.notTaken.IsZero(),
+		SignedOut: s.refused == s.account}, s.account != ""
+}
+
+// syncAgain asks at once, for the player pressed the account's row.
+func (g *Game) syncAgain() {
+	s := &g.syncing
+	s.due = true
+	s.retry.notBefore = s.retry.asked // only what the server asks for
+	if !s.notTaken.IsZero() {
+		// still refused until it is taken
+		s.notTaken = time.Now().Add(-2 * askAgain)
+	}
+}
+
 // windowAway tells whether the player has turned to something else.
 var windowAway = func() bool { return !rl.IsWindowFocused() }
 
@@ -102,6 +137,7 @@ func (g *Game) startSync() {
 	if platform.OnLeave != nil {
 		platform.OnLeave(g.syncLeaving)
 	}
+	g.settingsPage.Account = g.accountState
 	s, err := drill.SavedSync()
 	if err == nil {
 		err = s.Finish()
@@ -195,12 +231,16 @@ func (g *Game) syncAccount() {
 	account := platform.Account()
 	if account == nil {
 		s.dropFresh()
-		s.account, s.refused = "", ""
+		s.account, s.refused, s.notTaken = "", "", time.Time{}
 		return
 	}
 	if id := account.ID(); id != s.account {
 		s.dropFresh() // it was another's
 		s.account, s.refused, s.due = id, "", true
+		s.notTaken, s.last = time.Time{}, time.Time{}
+		if saved, err := drill.SavedSync(); err == nil {
+			s.last = saved.Synced(id)
+		}
 		s.retry = retry{}
 	}
 	if s.fresh != nil {
@@ -209,7 +249,7 @@ func (g *Game) syncAccount() {
 		}
 		return
 	}
-	if s.due && s.refused != s.account && s.hasBegun() &&
+	if s.due && s.mayAsk() &&
 		(s.retry.now() || turned && s.retry.inHaste()) {
 		s.start(account, nil)
 	}
@@ -222,8 +262,7 @@ func (g *Game) syncAccount() {
 func (g *Game) syncLeaving() {
 	account := platform.Account()
 	s := &g.syncing
-	if account == nil || account.ID() != s.account ||
-		s.refused == s.account || !s.hasBegun() ||
+	if account == nil || account.ID() != s.account || !s.mayAsk() ||
 		!s.retry.inHaste() {
 		return
 	}
@@ -286,7 +325,15 @@ func (g *Game) syncedNow(got synced) {
 	}
 	switch {
 	case got.err == nil:
+		if got.fresh != nil && got.fresh.Switched() {
+			break // it was not asked yet
+		}
+		s.last, s.notTaken = time.Now(), time.Time{}
 		s.retry = retry{}
+	case errors.Is(got.err, drill.ErrRefused),
+		errors.Is(got.err, drill.ErrBeside):
+		s.notTaken = time.Now()
+		tellSync(got.err)
 	case errors.Is(got.err, drill.ErrPlayed):
 		s.due, s.retry = true, retry{} // sent again, and joined there
 	case errors.Is(got.err, drill.ErrSignedOut):
