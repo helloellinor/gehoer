@@ -146,7 +146,7 @@ func TestUpdateKeys(t *testing.T) {
 	if _, err := UpdateKeys(); err != nil {
 		t.Error(err)
 	}
-	if strings.Contains(updateKeys, privateTitle) {
+	if strings.Contains(updateKeys, strings.TrimSpace(privateTitle)) {
 		t.Fatal("A PRIVATE KEY IS IN updatekeys.txt")
 	}
 	private, public, err := NewUpdateKey()
@@ -161,7 +161,7 @@ func TestUpdateKeys(t *testing.T) {
 	}
 	seed := strings.Split(private, "\n")[1]
 	for _, bad := range []string{"", seed, public,
-		privateTitle + "\n" + seed[:30], privateTitle} {
+		privateTitle + seed[:30], privateTitle} {
 		_, err := ReadPrivateKey(bad)
 		if err == nil || strings.Contains(err.Error(), seed[:30]) {
 			t.Error("a broken private key is taken, or told of")

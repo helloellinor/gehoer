@@ -152,21 +152,21 @@ func NewUpdateKey() (private, public string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	return privateTitle + "\n" +
+	return privateTitle +
 			base64.StdEncoding.EncodeToString(key.Seed()) + "\n",
 		base64.StdEncoding.EncodeToString(pub), nil
 }
 
-const privateTitle = "gehoer update key: PRIVATE, show it to nobody"
+// privateTitle is the private file's first line.
+const privateTitle = "gehoer update key: PRIVATE, show it to nobody\n"
 
 // ReadPrivateKey reads what NewUpdateKey made. Its errors tell nothing of
 // what is in it.
 func ReadPrivateKey(text string) (ed25519.PrivateKey, error) {
-	title, line, _ := strings.Cut(text, "\n")
+	line, ours := strings.CutPrefix(text, privateTitle)
 	seed, err := base64.StdEncoding.Strict().DecodeString(
 		strings.TrimSpace(line))
-	if title != privateTitle || err != nil || len(seed) !=
-		ed25519.SeedSize {
+	if !ours || err != nil || len(seed) != ed25519.SeedSize {
 		return nil, errors.New("that file is no update key")
 	}
 	return ed25519.NewKeyFromSeed(seed), nil
