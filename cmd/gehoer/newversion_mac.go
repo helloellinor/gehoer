@@ -3,7 +3,8 @@
 package main
 
 import (
-	"bufio"
+	"crypto/ed25519"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,6 +16,9 @@ import (
 	"sync/atomic"
 	"time"
 
+	rl "github.com/gen2brain/raylib-go/raylib"
+
+	"gehoer/internal/files"
 	"gehoer/internal/game"
 )
 
@@ -24,6 +28,12 @@ import (
 // «Ny versjon». A press fetches the zip, puts the new app in place of this
 // one, and opens it. Fetched by the app itself, the new one carries no
 // quarantine mark, so the Mac does not ask again whether to open it.
+//
+// Once there are keys (internal/files/updatekeys.txt) the new version is
+// signed, and nothing of it is used before it is found to be ours: neither
+// unpacked, nor put in place, nor given the player's sign-in. When it is
+// not, this app stays, and the browser is not asked to fetch it either
+// (docs/UPDATES.md).
 
 // domain is the site the app asks, baked in by package-mac.sh (-X) from
 // GEHOER_DOMAIN. Without it (go run, or a build with no domain) the app
@@ -52,8 +62,23 @@ func tester() bool {
 var (
 	newerHave atomic.Bool
 	newerBusy atomic.Bool
-	newerURL  atomic.Value // string: the zip of the newer version
+	newerURL  atomic.Value // newer: the newer version, and where it is
 )
+
+type newer struct {
+	files.Update
+	url string
+}
+
+// updater puts a newer version in place of app. What it does to the Mac
+// is set by a test, which opens nothing.
+type updater struct {
+	app     string              // the Gehør.app to replace
+	keys    []ed25519.PublicKey // none: nothing is checked
+	secrets secretStore
+	start   func(app string) error // the new one
+	byHand  func(open ...string)   // for what it could not do itself
+}
 
 // watchForUpdates asks the sites once, off the drawing, and hands the game
 // what it needs to show and fetch the newer version, in p.
@@ -68,6 +93,19 @@ func watchForUpdates(p *game.Platform) {
 	if domain == "" {
 		return // built without a site: none to ask
 	}
+	keys, err := files.UpdateKeys()
+	if err != nil {
+		tellUpdate(err) // never without the check it was to make
+		return
+	}
+	u := updater{app: appBundle(), keys: keys, secrets: keychain{},
+		start: func(app string) error {
+			return exec.Command("open", "-n", app).Start()
+		},
+		byHand: func(what ...string) {
+			// that failing too, nothing is left to try
+			_ = exec.Command("open", what...).Run()
+		}}
 	p.NewerVersion = newerHave.Load
 	p.NewerBusy = newerBusy.Load
 	p.FetchNewer = func() {
@@ -75,45 +113,58 @@ func watchForUpdates(p *game.Platform) {
 			return
 		}
 		go func() {
-			url := newerURL.Load().(string)
-			if replaceApp(url) == nil {
+			err := u.replace(newerURL.Load().(newer))
+			if err == nil {
 				os.Exit(0) // the new one is open
 			}
-			// could not put it in place: the browser fetches it
-			// instead. That failing too, nothing is left to try
-			_ = exec.Command("open", url).Run()
+			if len(keys) > 0 {
+				tellUpdate(err)
+			}
 			newerBusy.Store(false)
 		}()
 	}
 	go func() {
-		client := http.Client{Timeout: 6 * time.Second}
 		for _, site := range newerSites {
 			if tester() {
 				// prøv/, as an address spells it
 				site += "pr%C3%B8v/"
 			}
-			res, err := client.Get(site + "versjon-mac.txt")
-			if err != nil {
+			newest, ok := askNewest(site, keys)
+			if !ok {
 				continue
 			}
-			sc := bufio.NewScanner(res.Body)
-			var lines []string
-			for sc.Scan() {
-				lines = append(lines, strings.TrimSpace(sc.Text()))
-			}
-			res.Body.Close()
-			if res.StatusCode != 200 || len(lines) < 2 {
-				continue
-			}
-			newest, err := strconv.ParseInt(lines[0], 10, 64)
-			if err != nil {
-				continue
-			}
-			newerURL.Store(site + lines[1])
-			newerHave.Store(newest > own)
+			newerURL.Store(newest)
+			newerHave.Store(newest.Number > own)
 			return
 		}
 	}()
+}
+
+// askNewest asks a site for its newest version. One that should be signed
+// and is not, is none.
+func askNewest(site string, keys []ed25519.PublicKey) (n newer, ok bool) {
+	client := http.Client{Timeout: 6 * time.Second}
+	res, err := client.Get(site + "versjon-mac.txt")
+	if err != nil {
+		return n, false
+	}
+	text, err := io.ReadAll(io.LimitReader(res.Body, 64<<10))
+	res.Body.Close()
+	if res.StatusCode != 200 || err != nil {
+		return n, false
+	}
+	newest, err := files.ReadUpdate(string(text), keys)
+	if err != nil {
+		if len(keys) > 0 {
+			tellUpdate(err)
+		}
+		return n, false
+	}
+	return newer{newest, site + newest.Zip}, true
+}
+
+func tellUpdate(err error) {
+	rl.TraceLog(rl.LogWarning, "%s", fmt.Sprintf("GEHOER: update: %v", err))
 }
 
 // appBundle is the Gehør.app this program runs from, or "".
@@ -131,12 +182,24 @@ func appBundle() string {
 	return app
 }
 
-// replaceApp fetches the zip at url, puts the app in it in place of this
-// one, and opens the new one. The caller ends this one when it is done:
-// os.Exit here would skip what is deferred, and leave the zip and the
-// old app behind.
-func replaceApp(url string) error {
-	app := appBundle()
+// replace fetches n, puts the app in it in place of this one, and opens
+// the new one. The caller ends this one when it is done: os.Exit here
+// would skip what is deferred, and leave the zip and the old app behind.
+//
+// When it fails, the player is left to do it by hand. With no keys the
+// browser fetches the zip. With keys it never does, for what it gets is
+// not checked: only a zip that is found to be ours is shown, in Finder.
+func (u updater) replace(n newer) (err error) {
+	app, url := u.app, n.url
+	hand := []string{url}
+	if len(u.keys) > 0 {
+		hand = nil
+	}
+	defer func() {
+		if err != nil && hand != nil {
+			u.byHand(hand...)
+		}
+	}()
 	tmp, err := os.MkdirTemp("", "gehoer-ny")
 	if err != nil {
 		return err
@@ -167,12 +230,28 @@ func replaceApp(url string) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
+	if len(u.keys) > 0 {
+		if err := checkZip(n.Update, zip); err != nil {
+			return err
+		}
+	}
 	if err := exec.Command("ditto", "-x", "-k", zip, tmp).Run(); err != nil {
 		return err
 	}
 	found, _ := filepath.Glob(filepath.Join(tmp, "*.app"))
 	if len(found) != 1 {
 		return fmt.Errorf("no app in %s", url)
+	}
+	if len(u.keys) > 0 {
+		if err := checkApp(n.Update, found[0]); err != nil {
+			return err
+		}
+		// it is ours: if it can't be put in place, the player can
+		defer func() {
+			if err != nil {
+				hand = keepZip(n.Update, zip)
+			}
+		}()
 	}
 	// the old one aside, the new one in its place; back again if that fails
 	old := filepath.Join(tmp, "gammal.app")
@@ -188,6 +267,50 @@ func replaceApp(url string) error {
 		return err
 	}
 	// the player stays signed in (handover_mac.go)
-	tellSignIn(handSecrets(app, keychain{}))
-	return exec.Command("open", "-n", app).Start()
+	tellSignIn(handSecrets(app, u.secrets))
+	return u.start(app)
+}
+
+func checkZip(n files.Update, path string) error {
+	zip, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer zip.Close()
+	return n.CheckZip(zip)
+}
+
+// checkApp wants the app to be the one that was signed for: Gehør, and of
+// that number. An old one could else be signed for as a new one by a slip.
+func checkApp(n files.Update, app string) error {
+	if info, err := os.Lstat(app); err != nil || !info.IsDir() {
+		return errors.New("what is in the zip is no app")
+	}
+	for key, want := range map[string]string{
+		"CFBundleIdentifier": files.UpdateBundle,
+		"CFBundleVersion":    strconv.FormatInt(n.Number, 10),
+	} {
+		got, err := exec.Command("plutil", "-extract", key, "raw",
+			filepath.Join(app, "Contents", "Info.plist")).Output()
+		if err != nil || strings.TrimSpace(string(got)) != want {
+			return fmt.Errorf("the app in the zip has another %s", key)
+		}
+	}
+	return nil
+}
+
+// keepZip keeps a zip that is checked, where the player can take it from,
+// and gives what `open` needs to show it in Finder. In the caches: the Mac
+// asks no leave for that folder, as it does for Downloads.
+func keepZip(n files.Update, zip string) (show []string) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return nil
+	}
+	to := filepath.Join(dir, files.UpdateBundle, filepath.Base(n.Zip))
+	if os.MkdirAll(filepath.Dir(to), 0o700) != nil ||
+		os.Rename(zip, to) != nil {
+		return nil
+	}
+	return []string{"-R", to}
 }
