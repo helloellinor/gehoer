@@ -185,7 +185,9 @@ with 140,000 answers.
   each MB after it, the server's log has a line that begins with
   `NEARLY FULL`, with the size. When the server starts there is one more,
   with how many are past 4 MB already. It does not say whose it is. Whoever
-  looks after the server is to be told of that line; the player is not.
+  looks after the server is to be told of the line for each MB; the player
+  is not. The one at the start says nothing new after a restart, so the
+  watch passes it over.
   A browser is full first, at some 30,000 answers (about 6 MB), as long
   as it may not pack them. At heim's pace in December 2026, 46 KB a day,
   4 MB is some 80 days away and a full browser some 130.
@@ -517,11 +519,13 @@ block that starts the server, at the same time as it:
 ```bash
 # each new NEARLY FULL in the server's log is one line in vakt.logg, and
 # gehoer-plass says OK no more until someone has taken it away. A dry run
-# (TORR=1) tells of them and writes nothing, so they are new the next time
+# (TORR=1) tells of them and writes nothing, so they are new the next time.
+# What the server says when it starts is passed over: it is said each time
 full_told="$HOME/gehoer-lagring/nearly-full.told"
 full_light="$HOME/tilstand/gehoer-plass"
 full_lines=$(grep -aE '^[0-9/]+ [0-9:]+ NEARLY FULL: ' \
-    "$HOME/gehoer-lagring/lagring.logg" 2>/dev/null || true)
+    "$HOME/gehoer-lagring/lagring.logg" 2>/dev/null |
+    grep -av 'NEARLY FULL: at the start' || true)
 full_now=$(printf '%s' "$full_lines" | grep -c '' || true)
 full_before=$(cat "$full_told" 2>/dev/null || true)
 case $full_before in '' | *[!0-9]*) full_before=0 ;; esac

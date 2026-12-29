@@ -224,6 +224,13 @@ func TestNearlyFullIsPassedOn(t *testing.T) {
 			t.Fatal(err)
 		}
 		look("read and taken away", "OK")
+		// what the server says each time it starts (addedlines.go)
+		start := "NEARLY FULL: at the start, accounts past 4 MB: 2. " +
+			"The largest is 6.0 MB, and the limit is 8 MB"
+		add(at + start)
+		look("a start", "OK")
+		add(at + start)
+		look("one more start", "OK")
 		if err := os.Remove(serverLog); err != nil {
 			t.Fatal(err)
 		}

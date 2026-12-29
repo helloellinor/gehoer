@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"gehoer/internal/drill"
 )
@@ -126,6 +127,82 @@ func TestEarnedAfterAMerge(t *testing.T) {
 		x.keep(laptop, more(1330, 1, "l"))
 		if p := progressOf(t, x.held(phone)); p.XP != 1430 {
 			t.Errorf("%d points, want 1430", p.XP)
+		}
+	}
+}
+
+// Two browsers have begun one account, and it is merged while both have
+// old pages: the logs tell of the points of the second. Then devices come
+// with names for what they have. Each point is there, once, whoever comes
+// first: the browser itself, a phone, or a Mac with years behind it.
+//
+// (The first is what happened to the made-up player 91, who got 1,199
+// points too many.)
+func TestNamedAfterTheLogsToldOfIt(t *testing.T) {
+	at := func(hour, n int) string {
+		return rights(morning.Add(time.Duration(hour)*time.Hour), n)
+	}
+	a, b := at(0, 40), at(1, 20)
+	files := func(xp int, answers string,
+		parts map[string]int) map[string]string {
+		f := map[string]string{answersKey: answers,
+			progressKey: fmt.Sprintf(`{"xp":%d}`, xp)}
+		if parts != nil {
+			e := drill.Earned{Parts: map[string]drill.EarnedPart{}}
+			for name, xp := range parts {
+				e.Parts[name] = drill.EarnedPart{XP: xp}
+			}
+			f[earnedKey] = asJSON(t, e)
+		}
+		return f
+	}
+	past := func(answers string) string {
+		return drill.PastName(firstLine(answers))
+	}
+	type coming struct {
+		who    string
+		files  map[string]string
+		points int // that nobody else has
+	}
+	browser := coming{"browser", files(1500+90, b+at(5, 2),
+		map[string]int{past(b): 1500, "web-b": 90}), 1500 + 90}
+	phone := coming{"phone", files(700, at(2, 9),
+		map[string]int{past(at(2, 9)): 700}), 700}
+	mac := coming{"mac", files(103_034, at(-9000, 300),
+		map[string]int{past(at(-9000, 1)): 103_034}), 103_034}
+	for _, order := range [][]coming{{browser, phone, mac},
+		{phone, browser, mac}, {mac, phone, browser},
+		{mac, browser, phone}, {phone, mac}, {mac}} {
+		x := newTester(t)
+		first := x.codeAccount()
+		second := x.oneMore(first)
+		sessions := map[string]string{"browser": second}
+		for _, who := range []string{"phone", "mac"} {
+			sessions[who] = x.oneMore(first)
+		}
+		x.keep(first, files(4000, a, nil))
+		x.keep(second, files(1500, b, nil)) // laid beside
+		x.s.merge = true
+		x.keep(first, files(4000+80, a+at(4, 2), nil))
+		told := progressOf(t, x.held(first)).XP - 4080
+		if told <= 0 || told >= 1500 {
+			t.Fatalf("the logs tell of %d points", told)
+		}
+		want, names := 4080+told, ""
+		for _, c := range order {
+			want += c.points
+			if c.who == "browser" {
+				want -= told // they have a name now
+			}
+			names += " " + c.who
+			for range 2 { // it did not hear the answer
+				x.keep(sessions[c.who], c.files)
+				got := progressOf(t, x.held(first)).XP
+				if got != want {
+					t.Errorf("%s: %d points, want %d", names,
+						got, want)
+				}
+			}
 		}
 	}
 }

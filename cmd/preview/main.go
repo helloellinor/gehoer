@@ -34,16 +34,21 @@
 //	PREVIEW_PROFILE=<file>  with PREVIEW_FRAMES: write profiles too, that
 //	                  tell where in the code it is spent
 //
-// The go:debug line under this comment is a directive to the go command,
+// The go:debug lines under this comment are directives to the go command,
 // for this program only: math/rand starts from the same seed on every
-// run, so the same questions are drawn. The game does not have it.
+// run, and can be given a new one (seed), so the same questions are drawn.
+// The game does not have them.
 //
 //go:debug randautoseed=0
+//go:debug randseednop=0
 package main
 
 import (
 	"errors"
 	"fmt"
+	"hash/fnv"
+	"math"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"time"
@@ -136,6 +141,8 @@ func run(args []string) error {
 	}
 	take := func(shots []shot) error {
 		for _, s := range shots {
+			seed(s.name)
+			c.wholeTurn()
 			s.set(g)
 			file := filepath.Join(out, l.prefix+s.name+".png")
 			if err := c.shoot(g, file); err != nil {
@@ -293,6 +300,24 @@ func holdStill() *camera {
 	// screen is taken with a button's shade still missing
 	bake.WaitForPictures = true
 	return c
+}
+
+// seed starts the random numbers anew for the shot called name. With one row
+// of numbers for them all, a shot more changed the questions of every shot
+// after it.
+func seed(name string) {
+	h := fnv.New32a()
+	h.Write([]byte(name))
+	//nolint:staticcheck // the game draws from math/rand's own source
+	rand.Seed(int64(h.Sum32()))
+}
+
+// wholeTurn moves the clock on to where all that glows by it begins a turn
+// (sines of 4 and 14 times the seconds), so that a shot glows the same
+// however many came before it.
+func (c *camera) wholeTurn() {
+	const turn = math.Pi / 2
+	c.now = math.Ceil(c.now/turn) * turn
 }
 
 // drawFrame draws the game once, and moves the clock on.
