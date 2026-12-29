@@ -30,28 +30,32 @@ type signedInDevice struct {
 	file string
 }
 
-// devicesOf are the places the account is signed in, the newest first.
+// devicesOf are the places the account is signed in, the newest first. Have
+// a reader's place (owners.go).
 func (s *server) devicesOf(accountID string, r *http.Request) (
 	[]signedInDevice, error) {
 	all := []signedInDevice{} // [] and not null, to the page
 	here := s.sessionFile(r)
-	err := s.eachSession("okter", func(file string) error {
-		kept, err := os.ReadFile(file)
-		if err != nil || string(kept) != accountID {
-			return err
-		}
-		info, err := os.Stat(file)
-		if err != nil {
-			return err
-		}
-		all = append(all, signedInDevice{App: "browser", file: file,
-			Made: info.ModTime().UTC(), Here: file == here})
-		return nil
-	})
+	browsers, unread, err := s.sessionOwners.filesOf(
+		filepath.Join(s.dir, "okter"), accountID)
 	if err != nil {
 		return nil, err
 	}
-	err = s.eachSession("appsessions", func(file string) error {
+	for _, file := range browsers {
+		info, err := os.Stat(file)
+		if isFault(err) {
+			unread = append(unread, err)
+		}
+		if err == nil {
+			all = append(all, signedInDevice{App: "browser",
+				file: file, Made: info.ModTime().UTC(),
+				Here: file == here})
+		}
+	}
+	for _, err := range unread {
+		leftOut(err)
+	}
+	err = s.eachAppSession(func(file string) error {
 		a, used, err := s.readAppSession(file)
 		if err != nil || a.Account != accountID {
 			return err
@@ -70,11 +74,17 @@ func (s *server) devicesOf(accountID string, r *http.Request) (
 	return all, err
 }
 
-// eachSession calls f with each file in the folder. One that can't be read
-// is most likely another's: it is told in the log and passed over, so that
-// it keeps nobody from ending the rest.
-func (s *server) eachSession(folder string, f func(file string) error) error {
-	dir := filepath.Join(s.dir, folder)
+// leftOut tells the log of a session that can't be read. It is most likely
+// another's, and is passed over, so that it keeps nobody from ending the
+// rest.
+func leftOut(err error) {
+	log.Printf("a session left out of the devices: %v", cause(err))
+}
+
+// eachAppSession calls f with each app's session. All are read each time:
+// one that has been idle too long is then deleted (readAppSession).
+func (s *server) eachAppSession(f func(file string) error) error {
+	dir := filepath.Join(s.dir, "appsessions")
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return err
@@ -84,8 +94,7 @@ func (s *server) eachSession(folder string, f func(file string) error) error {
 			continue
 		}
 		if err := f(filepath.Join(dir, e.Name())); isFault(err) {
-			log.Printf("a session left out of the devices: %v",
-				cause(err))
+			leftOut(err)
 		}
 	}
 	return nil
@@ -96,7 +105,12 @@ func (s *server) listDevices(w http.ResponseWriter, r *http.Request) {
 	if accountID == "" {
 		return
 	}
+	done, err := s.reader(r)
+	if failedRead(w, "the devices", err) {
+		return
+	}
 	all, err := s.devicesOf(accountID, r)
+	done()
 	if failedRead(w, "the devices", err) {
 		return
 	}
@@ -113,6 +127,11 @@ func (s *server) endDevice(w http.ResponseWriter, r *http.Request) {
 	if accountID == "" || !readJSON(w, r, &in) {
 		return
 	}
+	done, err := s.reader(r)
+	if failedRead(w, "the devices", err) {
+		return
+	}
+	defer done()
 	s.endWhere(w, r, accountID, func(d signedInDevice) bool {
 		return d.ID == in.ID
 	})
@@ -121,6 +140,15 @@ func (s *server) endDevice(w http.ResponseWriter, r *http.Request) {
 // endOthers signs out all but the browser that asks. What was on its way
 // in goes too: codes not fetched yet, and other browsers' proofs.
 func (s *server) endOthers(w http.ResponseWriter, r *http.Request) {
+	if s.proven(w, r, false) == "" {
+		return
+	}
+	// the place first: nobody who signs in is to wait for it
+	done, err := s.reader(r)
+	if failedRead(w, "the devices", err) {
+		return
+	}
+	defer done()
 	s.signingIn.Lock()
 	defer s.signingIn.Unlock()
 	// asked for in turn: one that another just ended ends nobody
@@ -146,7 +174,8 @@ func (s *server) endOthers(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// endWhere signs out those of the account's devices that which picks.
+// endWhere signs out those of the account's devices that which picks. Have
+// a reader's place.
 func (s *server) endWhere(w http.ResponseWriter, r *http.Request,
 	accountID string, which func(signedInDevice) bool) {
 	all, err := s.devicesOf(accountID, r)

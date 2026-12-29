@@ -145,6 +145,9 @@ func mergeDocuments(stored, sent []byte, known *lastSync,
 	if err != nil {
 		return nil, err
 	}
+	if merged.tooManyEntries() {
+		return nil, errTooLarge
+	}
 	data, err := merged.write()
 	if err == nil && len(data) > maxSize {
 		return nil, errTooLarge

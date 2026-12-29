@@ -166,6 +166,11 @@ type server struct {
 	patience time.Duration
 	inHand   *room         // requests that are being answered
 	looking  chan struct{} // one in it while a pupil's is read
+	// localInHand is as inHand, for the programs on this machine, and in
+	// readers is one for each that goes through a folder (owners.go)
+	localInHand               *room
+	readers, localReaders     chan struct{}
+	codeOwners, sessionOwners owners
 }
 
 func newServer(dir, domain string) (*server, error) {
@@ -186,8 +191,13 @@ func newServer(dir, domain string) (*server, error) {
 		uploads:    newRoom(maxReading, maxReadingFrom),
 		inHand:     newRoom(mostInHand, mostInHandFrom),
 		looking:    make(chan struct{}, 1),
-		making:     make(chan struct{}, atOnce),
-		patience:   patience}, nil
+
+		localInHand:  newRoom(mostLocalInHand, mostLocalInHand),
+		readers:      make(chan struct{}, readersAtOnce),
+		localReaders: make(chan struct{}, localReadersAtOnce),
+
+		making:   make(chan struct{}, atOnce),
+		patience: patience}, nil
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -195,12 +205,15 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Funnel may hand the path on with its mount point or without it
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, pathRoot), "/")
 	if !alwaysAnswered(r.Method, path) {
-		from := address(r)
-		if !s.inHand.take(from, 1) {
+		from, hand := address(r), s.inHand
+		if isLocal(r) {
+			hand = s.localInHand
+		}
+		if !hand.take(from, 1) {
 			full(w)
 			return
 		}
-		defer s.inHand.give(from, 1)
+		defer hand.give(from, 1)
 	}
 	switch {
 	case path == "" && r.Method == http.MethodGet &&

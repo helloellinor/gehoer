@@ -454,6 +454,10 @@ func (s *server) keepProgress(accountID string, up upload) (kept, error) {
 		}
 	}
 	k.content = main.raw
+	if main.document.tooManyEntries() {
+		// each had few enough, and the two together have not
+		return kept{}, errTooLarge
+	}
 
 	gone, err := s.keepApart(accountID, beside, main, here)
 	if err == nil && string(main.raw) != string(old) {

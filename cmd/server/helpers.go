@@ -129,6 +129,10 @@ func isFault(err error) bool {
 // failedRead answers 500, and logs why, when err is a fault. what is
 // what was read; as in deleted, the log is never told the path.
 func failedRead(w http.ResponseWriter, what string, err error) bool {
+	if errors.Is(err, errFull) {
+		full(w) // 503: nothing is wrong, but too many read (reader)
+		return true
+	}
 	if !isFault(err) {
 		return false
 	}

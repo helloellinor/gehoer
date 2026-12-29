@@ -299,10 +299,14 @@ func TestAddress(t *testing.T) {
 	}
 }
 
-// from sends an empty request from the address.
+// from sends an empty request from the address, or, when that is "", from
+// the machine itself, as the studio's reader does.
 func (x tester) from(address, method, path, session string) int {
 	r := httptest.NewRequest(method, "/gehoer-lagring/"+path, nil)
-	r.Header.Set("X-Forwarded-For", address)
+	r.RemoteAddr = "127.0.0.1:50000"
+	if address != "" {
+		r.Header.Set("X-Forwarded-For", address)
+	}
 	if session != "" {
 		r.Header.Set("Authorization", "Bearer "+session)
 	}
@@ -412,6 +416,11 @@ func TestRequestsInHand(t *testing.T) {
 	if c := x.from("192.0.2.2", "POST", "utfordring", ""); c != 503 {
 		t.Errorf("one more: %d", c)
 	}
+	for _, address := range []string{"192.0.2.2", "127.0.0.1"} {
+		if c := x.from(address, "GET", "konto", session); c != 503 {
+			t.Errorf("konto from outside, as %s: %d", address, c)
+		}
+	}
 	empty := x.fill()
 	begun := time.Now()
 	for _, r := range [][2]string{{"GET", ""}, {"GET", "konto"},
@@ -427,7 +436,8 @@ func TestRequestsInHand(t *testing.T) {
 	empty()
 	close(stop)
 	wg.Wait()
-	if x.s.inHand.all != 0 || len(x.s.inHand.from) != 0 {
+	if x.s.inHand.all != 0 || len(x.s.inHand.from) != 0 ||
+		x.s.localInHand.all != 0 {
 		t.Error("the places are not given back")
 	}
 }

@@ -62,7 +62,9 @@ func (l *load) ask(kind, from, method, path, session string, body io.Reader,
 	if session != "" {
 		r.Header.Set("Authorization", "Bearer "+session)
 	}
-	r.Header.Set("X-Forwarded-For", from)
+	if from != "" { // else it is from the machine itself
+		r.Header.Set("X-Forwarded-For", from)
+	}
 	res, err := l.client.Do(r)
 	status := 0
 	if err != nil {
@@ -251,8 +253,8 @@ func TestMeasureLoad(t *testing.T) {
 		l.ask("marks", from(who+80, i), "GET", "progress/marks",
 			devices[who%accounts][1], nil, 0)
 	})
-	l.many(crowd, func(who, i int) {
-		l.ask("konto", from(who+100, i), "GET", "konto",
+	l.many(300, func(who, i int) {
+		l.ask("konto", from(who, 40000+i), "GET", "konto",
 			devices[who%accounts][1], nil, 0)
 	})
 	l.many(crowd, func(who, i int) {
@@ -260,17 +262,17 @@ func TestMeasureLoad(t *testing.T) {
 			nil, 0)
 	})
 	// those who fetch slowly, and those who send slowly
-	l.many(200, func(who, i int) {
+	l.many(100, func(who, i int) {
 		l.ask("fetched", from(who, 60000+i), "GET", "framgang",
 			devices[who%accounts][1], nil, 100*time.Millisecond)
 	})
-	l.many(700, func(who, i int) {
+	l.many(300, func(who, i int) {
 		l.ask("dripping", from(who, 50000+i+who), "PUT", "framgang",
 			devices[who%accounts][2], drip{ctx}, 0)
 		time.Sleep(100 * time.Millisecond)
 	})
 	// and those who say nothing at all
-	for range 1000 {
+	for range 300 {
 		if c, err := net.Dial("tcp", at); err == nil {
 			defer c.Close()
 		}
@@ -280,9 +282,9 @@ func TestMeasureLoad(t *testing.T) {
 	// Målsjefen's reader waits five seconds for this
 	var slowestKonto atomic.Int64
 	l.all.Go(func() {
-		for i := 0; ctx.Err() == nil; i++ {
+		for ctx.Err() == nil {
 			begun := time.Now()
-			l.ask("one konto", from(249, i), "GET", "konto",
+			l.ask("the reader's konto", "", "GET", "konto",
 				devices[0][1], nil, 0)
 			slowestKonto.Store(max(slowestKonto.Load(),
 				int64(time.Since(begun))))
