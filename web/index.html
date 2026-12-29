@@ -214,9 +214,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   #entry a:hover, #entry .link:hover { text-decoration-color: var(--stempel); }
   #entry a:focus-visible, #entry .link:focus-visible { outline: 2px solid var(--stempel); outline-offset: .2rem; }
   #entry .size { color: var(--blekk-svakt); font-size: .85rem; margin-left: .5rem; white-space: nowrap; }
-  #entry p { margin: .35rem 0 0; overflow-wrap: break-word; hyphens: auto; }
-  /* the account's texts are short: no word in them is split */
-  #entry :is(#progress, #passkey-row, #code-row, #class) p { hyphens: manual; }
+  /* a word is broken only where it is wider than the whole line */
+  #entry p { margin: .35rem 0 0; overflow-wrap: break-word; }
   #entry .none, #entry .none .icon { color: var(--blekk-svakt); }
   #entry .title { font-weight: 700; font-size: 1.12em; }
   /* the code in a box of its own, on one line (Sak 111): 19 signs, about
@@ -341,6 +340,27 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   #entry .brace path { fill: none; stroke: currentColor; stroke-width: 1.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   #entry .brace i { flex: 1; position: relative; }
   #entry .brace i::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5.25px; border-left: 1.5px solid currentColor; }
+  /* Large text on a phone (cmd/devtools, TestLargeText). A rem here is the
+     reader's own text size, so at the usual size no phone is as narrow as
+     this. The icons go over their texts, and the hare and the brace away:
+     the words have the whole width. What is typed is written smaller where
+     it must be, so that all of it shows. */
+  @media (max-width: 19.99rem) {
+    body.entry #entry { padding-left: 4vw; padding-right: 4vw; }
+    #entry { overflow-wrap: break-word; }
+    #entry ul > li { grid-template-columns: minmax(0, 1fr); row-gap: .4rem; }
+    #entry .download { padding-left: 0; }
+    #entry :is(.hare, .brace) { display: none; }
+    #entry .size { display: block; margin-left: 0; }
+    #entry #play { padding-left: .6em; padding-right: .6em; }
+    #entry :is(#progress, #passkey-row, #code-row, #class) button.link { padding-left: .6em; padding-right: .6em; }
+    #name-box, #code-signin, #class-join { container-type: inline-size; }
+    #name-field { font-size: min(1.12em, 100cqi / 12); }
+    #code-signin .code-row #code-field { flex-basis: 100%; font-size: min(.85em, 100cqi / 13); }
+    #class-join .code-row { flex-wrap: wrap; }
+    #class-field { flex: 1 1 100%; }
+    #greeting-name { font-size: 1.4em; }
+  }
 </style>
 <link rel="preload" href="Leland.otf" as="font" type="font/otf" crossorigin>
 <script>
