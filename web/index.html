@@ -219,14 +219,18 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   #entry :is(#progress, #passkey-row, #code-row, #class) p { hyphens: manual; }
   #entry .none, #entry .none .icon { color: var(--blekk-svakt); }
   #entry .title { font-weight: 700; font-size: 1.12em; }
-  /* the code in a box of its own, on one line (Sak 111) */
-  #progress .code {
+  /* the code in a box of its own, on one line (Sak 111): 19 signs, about
+     14em with the box. With large text on a narrow phone it is written
+     smaller, so that all of it shows */
+  #code-shown { container-type: inline-size; }
+  #code-row .code {
     display: inline-block; white-space: nowrap; max-width: 100%;
     box-sizing: border-box; overflow-x: auto;
     padding: .25em .6em; margin: .3em 0; border-radius: .4em;
     background: color-mix(in srgb, currentColor 10%, transparent);
     border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
     font-family: ui-monospace, Menlo, monospace; font-size: 1em;
+    font-size: min(1em, 100cqi / 14);
     letter-spacing: .03em; user-select: all;
   }
   #code-field, #class-field { font: inherit; font-family: ui-monospace, Menlo, monospace; width: 13em; max-width: 100%; padding: .2em .4em; margin: .3em 0; border: 1px solid currentColor; border-radius: .3em; background: transparent; color: inherit; }
