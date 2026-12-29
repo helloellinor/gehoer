@@ -39,6 +39,7 @@ func makeWordStyles() (found []string) {
 	}
 	FitScreen()
 	PreviewGame(g)
+	g.Tick() // the words are placed by the title and the staff
 
 	// flash draws «Stjerne!» in style s, and counts the pixels where it
 	// stands that are gold, and those that are ink

@@ -117,18 +117,46 @@ func (q *Question) notes(staffX float32, ink rl.Color) []notation.Note {
 	return notes
 }
 
-// StaffBoxes is where the staff's lines stand on the canvas, and the boxes
-// round its clef and its notes: what words that flash keep clear of.
-func (p *Page) StaffBoxes() (lines rl.Rectangle, ink []rl.Rectangle) {
-	const width = layout.PageStaffW
-	l, q, e := p.Layout(), &p.Question, p.Engraver
-	at := notation.PlaceStaff(width, p.staffRoom(l.Top, l.Bottom))
-	ink = append(ink, e.ClefBox(q.clef(), at.ClefX, at.Y))
+// staffPlace is where the staff stands.
+func (p *Page) staffPlace() notation.Staff {
+	l := p.Layout()
+	return notation.PlaceStaff(layout.PageStaffW,
+		p.staffRoom(l.Top, l.Bottom))
+}
+
+// StaffLines is where the staff's lines stand on the canvas.
+func (p *Page) StaffLines() rl.Rectangle {
+	return p.staffPlace().LinesOnCanvas(layout.PageStaffW)
+}
+
+// StaffBoxes are the boxes round the staff's clef and its notes on the
+// canvas: what words that flash keep clear of.
+func (p *Page) StaffBoxes() []rl.Rectangle {
+	q, e, at := &p.Question, p.Engraver, p.staffPlace()
+	ink := []rl.Rectangle{e.ClefBox(q.clef(), at.ClefX, at.Y)}
 	for _, n := range q.notes(at.X, look.StaffInk) {
 		ink = append(ink, e.NoteBoxes(notation.WholeNote, n, at.Y)...)
 	}
 	for i := range ink {
 		ink[i] = at.ToCanvas(ink[i])
 	}
-	return at.LinesOnCanvas(width), ink
+	return ink
+}
+
+// StaffSeen changes whenever what is seen on the staff does.
+func (p *Page) StaffSeen() [4]int {
+	q := &p.Question
+	first := q.pair()[0]
+	if q.Bass {
+		first = -first
+	}
+	return [4]int{q.Asked, first, q.Low}
+}
+
+// StaffFree is the room round the staff, between the header and the
+// answers.
+func (p *Page) StaffFree() rl.Rectangle {
+	l := p.Layout()
+	return rl.NewRectangle(look.Pad, l.Top-look.Pad,
+		look.ScreenWidth-2*look.Pad, l.Bottom-l.Top+2*look.Pad)
 }

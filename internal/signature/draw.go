@@ -120,14 +120,22 @@ func (p *Page) signsX(s notation.Staff) float32 {
 		p.Engraver.GlyphWidth("gClef")
 }
 
-// StaffBoxes is where the staff's lines stand on the canvas, and the boxes
-// round its clef and the signs seen on it: what words that flash keep clear
-// of.
-func (p *Page) StaffBoxes() (lines rl.Rectangle, ink []rl.Rectangle) {
-	const width = layout.PageStaffW
-	q, e := &p.Question, p.Engraver
-	at := notation.PlaceStaff(width, p.Frame.StaffRoom(p.Layout().Staff))
-	ink = append(ink, e.ClefBox("gClef", at.ClefX, at.Y))
+// staffPlace is where the staff stands.
+func (p *Page) staffPlace() notation.Staff {
+	return notation.PlaceStaff(layout.PageStaffW,
+		p.Frame.StaffRoom(p.Layout().Staff))
+}
+
+// StaffLines is where the staff's lines stand on the canvas.
+func (p *Page) StaffLines() rl.Rectangle {
+	return p.staffPlace().LinesOnCanvas(layout.PageStaffW)
+}
+
+// StaffBoxes are the boxes round the staff's clef and the signs seen on it,
+// on the canvas: what words that flash keep clear of.
+func (p *Page) StaffBoxes() []rl.Rectangle {
+	q, e, at := &p.Question, p.Engraver, p.staffPlace()
+	ink := []rl.Rectangle{e.ClefBox("gClef", at.ClefX, at.Y)}
 	if !q.ToSign || q.Shown {
 		sign, places := gamut.KeySignature(gamut.Signs(q.Place))
 		ink = append(ink, e.SignatureBoxes(sign, places, 0,
@@ -136,5 +144,34 @@ func (p *Page) StaffBoxes() (lines rl.Rectangle, ink []rl.Rectangle) {
 	for i := range ink {
 		ink[i] = at.ToCanvas(ink[i])
 	}
-	return at.LinesOnCanvas(width), ink
+	return ink
+}
+
+// StaffSeen changes whenever what is seen on the staff does.
+func (p *Page) StaffSeen() [4]int {
+	q := &p.Question
+	if q.ToSign && !q.Shown {
+		return [4]int{1} // no signs
+	}
+	return [4]int{0, q.Place}
+}
+
+// StaffFree is the room round the staff: upright between the header and the
+// circle, lying down beside it, and on the Mac over the controls.
+func (p *Page) StaffFree() rl.Rectangle {
+	l := p.Layout()
+	if !look.Touch {
+		s := p.Frame.StaffRoom(rl.Rectangle{})
+		s.Height = l.Replay.Rect.Y - s.Y
+		return s
+	}
+	s := l.Staff
+	top, foot := s.Y-look.Pad, s.Y+s.Height+look.Pad
+	if !look.Portrait() {
+		// the staff is in the middle of a higher room
+		dock := look.ScreenHeight - l.DockH
+		top, foot = top-(dock-foot), dock
+	}
+	return rl.NewRectangle(s.X+look.Pad, top, s.Width-2*look.Pad,
+		foot-top)
 }

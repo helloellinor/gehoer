@@ -29,6 +29,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/kit"
+	"gehoer/internal/layout"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
@@ -83,11 +84,11 @@ func (w *overlapWatch) caught(t kit.Written) {
 		if w.begun {
 			last := &w.texts[len(w.texts)-1]
 			last.Rectangle = look.Union(last.Rectangle, ink)
-			last.letters = append(last.letters, ink)
+			last.letters = append(last.letters, lettersIn(t)...)
 			return
 		}
 		w.texts = append(w.texts, placed{name: w.popup, Rectangle: ink,
-			popup: true, letters: []rl.Rectangle{ink}})
+			popup: true, letters: lettersIn(t)})
 		w.begun = true
 		return
 	}
@@ -102,6 +103,19 @@ func (w *overlapWatch) caught(t kit.Written) {
 		}
 	}
 	w.texts = append(w.texts, placed{name: t.Text, Rectangle: ink})
+}
+
+// lettersIn is the ink of each letter of t.
+func lettersIn(t kit.Written) (inks []rl.Rectangle) {
+	for _, r := range t.Text {
+		one := t
+		one.Text = string(r)
+		if ink := one.Ink(); ink.Width > 0 {
+			inks = append(inks, ink)
+		}
+		t.X += kit.Measure(t.Font, one.Text, t.Size)
+	}
+	return inks
 }
 
 // slack is how far two inks may reach into each other: a rounding.
@@ -215,6 +229,14 @@ var overlapMoments = []scene{
 	}, 1},
 	{"words by the signature", func(g *Game) {
 		PreviewKeySig(g, 3, true, false)
+		g.longWords()
+	}, 1},
+	{"words in Rytme", func(g *Game) {
+		PreviewRhythm(g, 0, 2, true)
+		g.longWords()
+	}, 1},
+	{"words in Rytme, two hands", func(g *Game) {
+		PreviewRhythm(g, 6, 1, true)
 		g.longWords()
 	}, 1},
 	{"weekly test", PreviewWeeklyTest, 0.3},
@@ -436,16 +458,17 @@ func (g *Game) largeNumbers() {
 // everyTitle draws every lesson of the question's screen.
 func (g *Game) everyTitle(draw func(title string)) {
 	for p, program := range g.Programs {
-		if program.Step || program.KeySigs ||
-			strings.HasPrefix(program.ID, "rytme") {
-			continue // pages of their own
+		if program.Step || program.KeySigs {
+			continue // one title for all their lessons
 		}
 		for n, lesson := range program.Lessons {
 			g.startLesson(p, n)
 			g.stage.Popups = nil
 			g.largeNumbers()
 			FitScreen()
-			g.beforeFrame()
+			if g.Screen == commons.ScreenExercise {
+				g.beforeFrame()
+			}
 			g.Tick()
 			draw(lesson.Title)
 		}
@@ -460,7 +483,20 @@ func (g *Game) thingsNow() (things []placed) {
 				holds: holds})
 		}
 	}
+	if g.Screen == commons.ScreenRhythm {
+		back := g.Esc
+		if look.Touch {
+			back = layout.LayHeader(g.Canvas(),
+				layout.MenuPageHeader, false).Back.Rect
+		}
+		add("the back button", back, true)
+	}
 	switch g.Screen {
+	case commons.ScreenRhythm:
+		for i, r := range g.rhythmPage.FootButtons() {
+			add("the foot's button "+strconv.Itoa(i+1), r, true)
+		}
+		return things
 	case commons.ScreenResult:
 		again, next, home := g.board.LessonButtons()
 		add("the button again", again.Rect, true)

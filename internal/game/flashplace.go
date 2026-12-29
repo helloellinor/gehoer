@@ -34,34 +34,56 @@ type flashing struct {
 	staff staffSeen // the staff it was placed by
 }
 
-// staffSeen is all that decides what is seen on the staff. It is compared
-// in every frame, which costs less than to work out the notes.
+// staffPage is a page of its own with a staff. A new page has its words
+// kept clear of its notes when it has these and is named in staffPageNow.
+type staffPage interface {
+	// StaffLines is where the staff's lines stand on the canvas.
+	StaffLines() rl.Rectangle
+	// StaffBoxes are the boxes round the ink seen on the staff.
+	StaffBoxes() []rl.Rectangle
+	// StaffSeen changes whenever what is seen on the staff does.
+	StaffSeen() [4]int
+	// StaffFree is the room round the staff: from what stands over it
+	// to what stands under it and beside it.
+	StaffFree() rl.Rectangle
+}
+
+// staffPageNow is the page now open, if it is one with a staff.
+func (g *Game) staffPageNow() (staffPage, bool) {
+	switch g.Screen {
+	case commons.ScreenStep:
+		return &g.ladderPage, true
+	case commons.ScreenKeySig:
+		return &g.signaturePage, true
+	}
+	return nil, false
+}
+
+// staffSeen is all that decides what is seen on the staff, and where it
+// stands. It is compared in every frame while words flash, which costs less
+// than to work out the notes.
 type staffSeen struct {
-	screen                      commons.Screen
-	asked, root, choice, chosen int
-	answered, naming, typed     bool
-	way                         int // the steps of a way home so far
-	width, height               float32
+	screen                  commons.Screen
+	question                [4]int
+	answered, naming, typed bool
+	way                     int // the steps of a way home so far
+	lines                   rl.Rectangle
+	foot                    float32 // where the room under it ends
 }
 
 // staffSeenNow is the staff as it is now seen.
 func (g *Game) staffSeenNow() staffSeen {
-	s := staffSeen{screen: g.Screen, width: look.ScreenWidth,
-		height: look.ScreenHeight}
-	switch g.Screen {
-	case commons.ScreenStep:
-		q := &g.ladderPage.Question
-		s.asked, s.root, s.answered = q.Asked, q.Low, q.Shown
-	case commons.ScreenKeySig:
-		q := &g.signaturePage.Question
-		s.root, s.answered, s.naming = q.Place, q.Shown, q.ToSign
-	default:
-		q := &g.q
-		s.asked, s.root, s.choice = g.asked, q.Root, q.Choice
-		s.chosen, s.answered = q.chosen, q.answered
-		s.naming, s.typed = q.bonus.Open(), q.bonus.Typed != ""
-		s.way = len(q.Way)
+	room := g.besideStaff()
+	s := staffSeen{screen: g.Screen, lines: g.staffLines(),
+		foot: room.Y + room.Height}
+	if p, ok := g.staffPageNow(); ok {
+		s.question = p.StaffSeen()
+		return s
 	}
+	q := &g.q
+	s.question = [4]int{g.asked, q.Root, q.Choice, q.chosen}
+	s.answered, s.way = q.answered, len(q.Way)
+	s.naming, s.typed = q.bonus.Open(), q.bonus.Typed != ""
 	return s
 }
 
@@ -83,8 +105,8 @@ func (g *Game) clearSpot() (effects.Popup, rl.Vector2) {
 	if g.TitleFont.Texture.ID == 0 {
 		return usual(size, 1) // no window: nothing can be measured
 	}
-	lines, taken := g.takenByStaff()
 	room := g.besideStaff()
+	lines, taken := g.takenByStaff(room)
 	for s := size; s >= min(size, readable); s -= 2 {
 		for _, share := range [...]float32{1, broken} {
 			p, mid := usual(s, share)
@@ -105,22 +127,23 @@ func (g *Game) keepWordsClear() {
 	if g.flashing.usual == nil || !g.staffShownNow() {
 		return
 	}
-	seen := g.staffSeenNow()
-	if seen == g.flashing.staff {
-		return
-	}
-	g.flashing.staff = seen
 	i := slices.IndexFunc(g.stage.Popups,
 		func(p effects.Popup) bool { return p.Slot })
 	if i < 0 {
 		return
 	}
+	seen := g.staffSeenNow()
+	if seen == g.flashing.staff {
+		return
+	}
+	g.flashing.staff = seen
 	now := g.stage.Popups[i]
 	inks := now.Inks(&g.Kit)
 	if len(inks) == 0 {
 		return // no window: nothing can be measured
 	}
-	if _, taken := g.takenByStaff(); !anyOver(inks, taken, 0, 0) {
+	_, taken := g.takenByStaff(g.besideStaff())
+	if !anyOver(inks, taken, 0, 0) {
 		return
 	}
 	if now.Cut > 0 {
@@ -135,34 +158,34 @@ func (g *Game) keepWordsClear() {
 // staffShownNow reports whether the screen now open has a staff that words
 // flash by.
 func (g *Game) staffShownNow() bool {
-	switch g.Screen {
-	case commons.ScreenExercise, commons.ScreenStep,
-		commons.ScreenKeySig:
-		return true
-	}
-	return false
+	_, own := g.staffPageNow()
+	return own || g.Screen == commons.ScreenExercise
 }
 
 // takenByStaff is where the staff's lines stand on the canvas, and all that
-// words may not lie over: the lines, and the ink of what is on them.
-func (g *Game) takenByStaff() (lines rl.Rectangle, taken []rl.Rectangle) {
-	switch g.Screen {
-	case commons.ScreenStep:
-		lines, taken = g.ladderPage.StaffBoxes()
-	case commons.ScreenKeySig:
-		lines, taken = g.signaturePage.StaffBoxes()
-	default:
-		lines, taken = g.staffLines(), g.staffNow().Boxes()
+// words may not lie over: the lines, the ink of what is on them, and what
+// stands under the room for words.
+func (g *Game) takenByStaff(room rl.Rectangle) (lines rl.Rectangle,
+	taken []rl.Rectangle) {
+	if p, ok := g.staffPageNow(); ok {
+		taken = p.StaffBoxes()
+	} else {
+		taken = g.staffNow().Boxes()
 	}
-	taken = append(taken, lines)
+	lines = g.staffLines()
+	taken = append(taken, lines, rl.NewRectangle(0, room.Y+room.Height+
+		look.Small/2, look.ScreenWidth, look.ScreenHeight))
 	if !look.Touch {
 		taken = append(taken, g.Esc)
 	}
 	return lines, taken
 }
 
-// staffLines is where the lines of the question's staff stand on the canvas.
+// staffLines is where the lines of the staff now shown stand on the canvas.
 func (g *Game) staffLines() rl.Rectangle {
+	if p, ok := g.staffPageNow(); ok {
+		return p.StaffLines()
+	}
 	v := g.staffNow()
 	return notation.PlaceStaff(v.Length, v.Room).LinesOnCanvas(v.Length)
 }
@@ -227,37 +250,31 @@ func anyOver(inks, taken []rl.Rectangle, dx, dy float32) bool {
 // stands over it to what stands under it.
 func (g *Game) besideStaff() rl.Rectangle {
 	x, _, w := g.flashSpot()
-	top, foot := g.Esc.Y, float32(0)
-	switch g.Screen {
-	case commons.ScreenStep:
-		l := g.ladderPage.Layout()
-		foot = l.Bottom + look.Pad
+	var top, foot float32
+	if p, ok := g.staffPageNow(); ok {
+		r := p.StaffFree()
+		top, foot = r.Y, r.Y+r.Height
 		if look.Touch {
-			top = l.Top - look.Pad
-			x, w = look.Pad, look.ScreenWidth-2*look.Pad
+			x, w = r.X, r.Width
 		}
-	case commons.ScreenKeySig:
-		l := g.signaturePage.Layout()
-		foot = l.Replay.Rect.Y
-		if look.Touch {
-			s := l.Staff
-			top, foot = s.Y-look.Pad, s.Y+s.Height+look.Pad
-			x, w = s.X+look.Pad, s.Width-2*look.Pad
-		}
-	default:
+	} else {
 		// the piano's back may stand up over the dock
 		foot = piano.Drawn(g.pianoRect()).Y
-		if !look.Touch {
-			break
+		if look.Touch {
+			l := g.phoneLayoutNow()
+			top, foot = l.Head.Bottom(), min(foot, l.Dock.Y)
+			if uprightNow() {
+				foot = l.Panel.Y
+				// from where the words of a long text begin
+				left := min(x, l.Dock.X+look.Pad)
+				x, w = left, x+w-left
+			}
+		} else {
+			top = g.macStatusBottom()
 		}
-		l := g.phoneLayoutNow()
-		top, foot = l.Head.Bottom(), min(foot, l.Dock.Y)
-		if uprightNow() {
-			foot = l.Panel.Y
-			// from where the words of a long text begin
-			left := min(x, l.Dock.X+look.Pad)
-			x, w = left, x+w-left
-		}
+	}
+	if !look.Touch {
+		top = max(top, g.Esc.Y) // the title is over the back button
 	}
 	top, foot = top+look.Small/2, foot-look.Small/2
 	return rl.NewRectangle(x, top, w, foot-top)

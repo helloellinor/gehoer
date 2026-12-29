@@ -83,7 +83,8 @@ func (v View) Width() float32 {
 	if v.together() {
 		return width
 	}
-	notes := float32(len(v.Question.Tones))
+	// a wrong answer may have more tones than the right one
+	notes := float32(max(len(v.Question.Tones), len(v.Yours)))
 	asked := layout.StaffLead + notes*v.Traits.NoteGap
 	if oneLength() && len(v.Yours) > 0 && v.Engraver != nil {
 		return max(width, asked, v.leastLength())
