@@ -250,6 +250,8 @@ func fromLogs(account, sent device) map[string]drill.EarnedPart {
 
 // own is which parts of all, that the logs told the account a of, are the
 // sender's, who has the parts b: those that came from the same browser.
+// With a new answer (not every) it is only so for a past that the account
+// has not got yet.
 //
 // If there are none, it may have signed in anew, or be a copy from beside.
 // Then it is those with the same past, when it is only now that it is
@@ -259,21 +261,25 @@ func fromLogs(account, sent device) map[string]drill.EarnedPart {
 // that is new. Nobody can tell for sure: rather too many than too few.
 func own(all map[string]drill.EarnedPart, a, b drill.Earned,
 	sent device, every bool) []string {
-	var here, same []string
+	var here, same, unknown []string
 	known := false
 	for _, name := range slices.Sorted(maps.Keys(all)) {
 		past, sentBy := drill.WhoseFromLogs(name)
 		_, has := b.Parts[past]
 		_, there := a.Parts[past]
 		switch {
+		case !every && (there || past == ""):
+			// more in a past that others have too may be what hides
+			// theirs: the most of it stands (drill.Earned.Join)
 		case sentBy != "" && sentBy == sent.sentBy:
 			here = append(here, name)
-		case (there || past == "") && (!every ||
-			sentBy != "" && sent.sentBy != ""):
+		case (there || past == "") && sentBy != "" && sent.sentBy != "":
 		case name == drill.FromLogs || past != "" &&
 			(has || past == openingName(sent)):
 			same = append(same, name)
 			known = known || there
+		case sentBy == "":
+			unknown = append(unknown, name)
 		}
 	}
 	if len(here) > 0 {
@@ -281,6 +287,10 @@ func own(all map[string]drill.EarnedPart, a, b drill.Earned,
 	}
 	if known && len(same) > 1 {
 		return nil
+	}
+	if len(same) == 0 && every {
+		// all the sender names is in the account already, by some name
+		return unknown
 	}
 	return same
 }

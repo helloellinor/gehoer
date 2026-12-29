@@ -519,6 +519,49 @@ func TestToldOfAnotherWithThePast(t *testing.T) {
 	}
 }
 
+// Two old pages have played on from one past, and the one with less of it
+// goes past the other. Its past then stands for both, and hides what the
+// other won. What the logs told of is not to go as well.
+func TestToldOfAndThenAhead(t *testing.T) {
+	line := praise.LeastPoints(2310, true)
+	a := rights(morning, 5)
+	at := func(hour, n int) string {
+		return rights(morning.Add(time.Duration(hour)*time.Hour), n)
+	}
+	past := drill.PastName(firstLine(a))
+	s := &tellings{t: t}
+	s.send("page-b", 900+500, a+at(1, 5), map[string]int{past: 900 + 500})
+	s.send("page-b", 900+500+600, a+at(1, 5)+at(2, 1), map[string]int{
+		past: 900 + 500, "web-b": 600})
+	was := s.send("page-c", 900+10*line, a+at(3, 10), nil)
+	if want := 900 + 500 + 600 + 10*line; was != want {
+		t.Fatalf("%d points, want %d", was, want)
+	}
+	// 250 more than the other has, and one more answer
+	got := s.send("page-c", 900+500+250, a+at(3, 10)+at(4, 1), nil)
+	if got != was+250 {
+		t.Errorf("%d points, want %d", got, was+250)
+	}
+}
+
+// A copy from beside went by another past than the browser it is from does
+// now. The browser has no new answer: what it names is there already.
+func TestToldOfByAnotherPast(t *testing.T) {
+	a, b := rights(morning, 5), rights(morning.Add(time.Hour), 5)
+	past := func(answers string) string {
+		return drill.PastName(firstLine(answers))
+	}
+	account := doc(t, "", map[string]string{answersKey: a + b,
+		progressKey: `{"xp":1500}`, earnedKey: asJSON(t, drill.Earned{
+			Parts: map[string]drill.EarnedPart{past(a): {XP: 1300},
+				drill.FromLogsOf(past(a), ""): {XP: 200}}})})
+	s := &tellings{t: t, account: account}
+	if got := s.send("page-b", 700, b, map[string]int{
+		past(b): 700}); got != 1300+700 {
+		t.Errorf("%d points, want %d", got, 1300+700)
+	}
+}
+
 // A copy from beside has no browser that the server knows. When it has the
 // account's own past, what the logs told of it is not another's who plays
 // on from that past.
