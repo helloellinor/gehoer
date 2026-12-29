@@ -36,7 +36,15 @@ func (g *Game) onRight(choice int, now float64) (worded bool) {
 		j.electric = true // once a run
 	case praise.LeadTriple:
 		g.tripled++ // the other word next time
+	case praise.LeadEarned:
+		j.bigAt = g.right
+	case praise.LeadMilestone:
+		j.warmed = true
+		if m.Streak == 3 || m.Streak == 5 || m.Streak == 7 {
+			g.praisedRuns++
+		}
 	}
+	j.lastLead = lead
 	named := g.sayRight(lead, m, button)
 	buzz(hapticTick)
 	g.soundRight(named, now)
@@ -76,7 +84,8 @@ var luckDraw = rand.Float64
 func (g *Game) sayRight(lead praise.Lead, m praise.Moment,
 	button rl.Vector2) (named bool) {
 	shown := effects.LeadLooks[lead]
-	if lead == praise.LeadRhyme && praise.Cheer(m.Streak) != "" {
+	if lead == praise.LeadRhyme && m.Streak > 1 &&
+		praise.Cheer(m.Streak) != "" {
 		// a milestone of the run keeps its look and its sparks
 		shown = effects.LeadLooks[praise.LeadMilestone]
 	}
@@ -123,13 +132,19 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 	shape := g.q.shape()
 	// the rhyme of the interval heard, said before its name (nynorsk and
 	// bokmål only: in no other language does it rhyme)
-	rhyme := ""
-	if g.Tongue.Norwegian() {
-		rhyme = voice.Rhymes[g.q.shapeOf(g.q.Choice).Name]
-	}
+	rhymes := g.Tongue.Norwegian() &&
+		voice.Rhymes[g.q.shapeOf(g.q.Choice).Name] != nil
 	// counted before this answer, which record() adds after
 	known := g.masteryOf(g.q.kind, shape, g.q.bass())
+	big := g.juice.bigAt == 0 || g.right-g.juice.bigAt >= praise.BigRest
 	return praise.Moment{
+		Missed: big && known.MissedLast(),
+		// in a lesson an answer thought over is as good (ScoreRight)
+		Fast: big && g.q.mode != modeLesson &&
+			thinking < praise.FastTime,
+		Last:         g.juice.lastLead,
+		Warmed:       g.juice.warmed,
+		Runs:         g.praisedRuns,
 		Record:       news == praise.NewRecord,
 		Chase:        news == praise.RecordNear,
 		Struggled:    known.Struggled(),
@@ -140,7 +155,7 @@ func (g *Game) rightMoment(thinking float64, luck praise.Luck,
 		ElectricSaid: g.juice.electric,
 		Tripled:      g.tripled,
 		// «Fint, rein kvint.» always, the others while still new
-		Rhyme: rhyme != "" &&
+		Rhyme: rhymes &&
 			(shape == drill.Perf5 || g.juice.known[shape] < 2),
 	}
 }
@@ -163,8 +178,9 @@ var leadWords = [...]func(praise.Moment) string{
 	praise.LeadFive:      luckWord,
 	praise.LeadTriple:    praise.Moment.TripleWord,
 	praise.LeadDouble:    luckWord,
+	praise.LeadEarned:    praise.Moment.EarnedWord,
 	praise.LeadChase:     words("Rekordjakt"),
-	praise.LeadMilestone: cheerWord,
+	praise.LeadMilestone: praise.Moment.RunWord,
 }
 
 // words is a text that is always the same.
@@ -172,8 +188,7 @@ func words(text string) func(praise.Moment) string {
 	return func(praise.Moment) string { return text }
 }
 
-func luckWord(m praise.Moment) string  { return m.Luck.Word() }
-func cheerWord(m praise.Moment) string { return praise.Cheer(m.Streak) }
+func luckWord(m praise.Moment) string { return m.Luck.Word() }
 
 // lastLife reports whether a wrong answer now ends the game: the run has
 // one life left, about to be lost.

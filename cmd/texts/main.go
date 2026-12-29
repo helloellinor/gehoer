@@ -75,8 +75,10 @@ func words(s string) bool {
 	if strings.ContainsAny(s, "æøåÆØÅ") || strings.Contains(s, " ") {
 		return true
 	}
-	// one word called out: «Medalje!»
-	return unicode.IsUpper([]rune(s)[0]) && strings.HasSuffix(s, "!")
+	// one word called out: «Medalje!», or praise that leads into a name:
+	// «Nettopp,»
+	return unicode.IsUpper([]rune(s)[0]) &&
+		strings.ContainsAny(s[len(s)-1:], "!?,")
 }
 
 // joined is the text of string literals added together, if e is only that.
