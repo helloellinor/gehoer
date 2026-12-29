@@ -135,13 +135,14 @@ func TestNearlyFullIsPassedOn(t *testing.T) {
 			in("gehoer-lagring/nearly-full.told")} {
 			_ = os.Remove(f) // from the round before
 		}
+		dry := ""
 		look := func(what, wantLight string, want ...string) {
 			t.Helper()
 			_ = os.Remove(in("vakt.logg"))
 			cmd := exec.Command("/bin/bash", "-c", set+
 				"\nlogg() { echo \"$*\" >>\"$HOME/vakt.logg\"; }\n#"+
 				block)
-			cmd.Env = []string{"HOME=" + home,
+			cmd.Env = []string{"HOME=" + home, dry,
 				"PATH=" + os.Getenv("PATH")}
 			if out, err := cmd.CombinedOutput(); err != nil ||
 				len(out) > 0 {
@@ -156,8 +157,9 @@ func TestNearlyFullIsPassedOn(t *testing.T) {
 				t.Errorf("%s, %s: told %q, want %q", set, what,
 					told, lines)
 			}
-			if got, _ := os.ReadFile(light); !strings.HasSuffix(
-				string(got), wantLight+"\n") {
+			got, _ := os.ReadFile(light)
+			if wantLight != "" && !strings.HasSuffix(string(got),
+				wantLight+"\n") {
 				t.Errorf("%s, %s: the light is %q, want %q", set,
 					what, got, wantLight)
 			}
@@ -177,15 +179,46 @@ func TestNearlyFullIsPassedOn(t *testing.T) {
 		const at = "2026/12/29 02:00:00 "
 		one, two := "NEARLY FULL: an account's progress is now 4.1 MB",
 			`NEARLY FULL: 5.0 MB; $(echo no) \n "quoted"`
+		kept := func() (all string) {
+			for _, f := range []string{light,
+				in("gehoer-lagring/nearly-full.told")} {
+				text, err := os.ReadFile(f)
+				all += fmt.Sprintf("%q %v\n", text, err)
+			}
+			return all
+		}
+		// a dry run says the same, and what it says is new after it too
+		dryLook := func(what, wantLight string, want ...string) {
+			t.Helper()
+			before := kept()
+			dry = "TORR=1"
+			look(what, wantLight, want...)
+			dry = ""
+			if after := kept(); after != before {
+				t.Errorf("%s, %s: written in a dry run:\n%s%s", set,
+					what, before, after)
+			}
+		}
+		if err := os.RemoveAll(in("tilstand")); err != nil {
+			t.Fatal(err)
+		}
+		dry = "TORR=1"
+		look("dry, and no log yet", "")
+		dry = ""
+		if _, err := os.Stat(in("tilstand")); err == nil {
+			t.Errorf("%s: a dry run makes a folder", set)
+		}
 		look("no log yet", "OK")
 		add(at + "lagring svarar")
 		add(at + "someone wrote NEARLY FULL: in a name")
 		look("nothing", "OK")
 		add(at + one)
+		dryLook("the first, dry", "OK", one)
 		look("the first", one, one)
 		look("told already", one)
 		add(at + two)
 		add(at + one)
+		dryLook("two at once, dry", one, two, one)
 		look("two at once", one, two, one)
 		if err := os.Remove(light); err != nil {
 			t.Fatal(err)

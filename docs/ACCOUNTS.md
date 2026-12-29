@@ -340,6 +340,9 @@ What is left:
 Five steps, in this order. Each has its own check and its own way back, and
 **each waits for her yes**.
 
+`scripts/release.sh undo` goes back one release, and no further. If a step
+took two releases, it gives the first of them and not the step before.
+
 1. **What the server is built from is in `main`**: the points that count
    once (#349, #352, #359), and the log that tells of a nearly full
    account in time (#351).
@@ -354,7 +357,9 @@ Five steps, in this order. Each has its own check and its own way back, and
    - Check, before `-merge`: the list under «Look», and that a browser
      which is signed in saves a round.
    - Back, before `-merge`: `lagring.before` and `vakt.sh.before`. The
-     newer server's files stay, and today's does not look at them.
+     newer server's files stay, and today's does not look at them. Take
+     the line for `gehoer-plass` out of `~/tilstand.conf` too: the watch
+     that keeps it fresh is gone, and the light would turn red.
    - Check, with `-merge`: the command line ends in `-merge`. An account
      played on in two browsers has the answers of both, and the points no
      lower than either had. The log has no «could not merge» for it.
@@ -510,7 +515,8 @@ block that starts the server, at the same time as it:
 
 ```bash
 # each new NEARLY FULL in the server's log is one line in vakt.logg, and
-# gehoer-plass says OK no more until someone has taken it away
+# gehoer-plass says OK no more until someone has taken it away. A dry run
+# (TORR=1) tells of them and writes nothing, so they are new the next time
 full_told="$HOME/gehoer-lagring/nearly-full.told"
 full_light="$HOME/tilstand/gehoer-plass"
 full_lines=$(grep -aE '^[0-9/]+ [0-9:]+ NEARLY FULL: ' \
@@ -520,17 +526,21 @@ full_before=$(cat "$full_told" 2>/dev/null || true)
 case $full_before in '' | *[!0-9]*) full_before=0 ;; esac
 # a log begun anew has fewer
 if [ "$full_now" -lt "$full_before" ]; then full_before=0; fi
-mkdir -p "$HOME/tilstand"
 if [ "$full_now" -gt "$full_before" ]; then
     printf '%s\n' "$full_lines" | tail -n "+$((full_before + 1))" |
         while read -r _ _ full_text; do
             logg "gehoerlagringa: $full_text"
         done
-    printf '%s\n' "$full_lines" | tail -n 1 >"$full_light"
-elif [ ! -e "$full_light" ] || grep -q '^OK' "$full_light"; then
-    echo OK >"$full_light"
 fi
-echo "$full_now" >"$full_told"
+if [ "${TORR:-}" != 1 ]; then
+    mkdir -p "$HOME/tilstand"
+    if [ "$full_now" -gt "$full_before" ]; then
+        printf '%s\n' "$full_lines" | tail -n 1 >"$full_light"
+    elif [ ! -e "$full_light" ] || grep -q '^OK' "$full_light"; then
+        echo OK >"$full_light"
+    fi
+    echo "$full_now" >"$full_told"
+fi
 ```
 
 And one line in `~/tilstand.conf`, beside the watch's own:
