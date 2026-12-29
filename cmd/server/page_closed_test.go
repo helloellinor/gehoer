@@ -259,6 +259,53 @@ func TestLaidBesideByAnOlderServer(t *testing.T) {
 		1065, 0, 74)
 }
 
+// An old page, whose points have no names, takes the place of what a
+// browser has won. The two are then not in step, and the browser still
+// says which points are its own. When the server begins to merge, each
+// point is there once.
+func TestNamesWhenNotInStep(t *testing.T) {
+	session, a, _ := inStep(t)
+	a.visit("none", "game play:20 sent")
+	a.x.keep(session, played(70, 10, "old page")) // 800 points
+	a.visit("none", "game play:30 sent home sent")
+	a.visit("none", "sent")
+	a.wants("behind", session, a.visit("none", "game play:100 sent"),
+		[]int{750, 850}, 850, 1, 83)
+
+	a.x.s.merge = true
+	a.visit("none", "game play:5 sent home sent")
+	a.wants("merged", session, a.visit("none", "game"), []int{955},
+		955, 0, 84)
+}
+
+// An old page had an account with parts and played on. It could not say
+// whose the new points were, so the server named them by the session. The
+// new page finds them in the browser, and calls them the same.
+func TestTheServersNameForPlay(t *testing.T) {
+	x := newTester(t)
+	x.s.merge = true
+	url, session := x.bad().URL, x.codeAccount()
+	files := played(70, 5, "own") // 750 points, 700 of them with a name
+	past := pastName(files)
+	files[earnedKey] = `{"parts":{"` + past + `":{"xp":700,"stars":0}}}`
+	x.keep(session, files)
+	a := signedIn(x, url, session, files)
+	// the first of these goes as the old page's did: not in step yet
+	a.visit("none", "game play:10 sent play:20 sent")
+
+	parts := readEarned(x.held(session)[earnedKey]).Parts
+	var named []string
+	for name, part := range parts {
+		kind, _, _ := strings.Cut(name, "-")
+		named = append(named, fmt.Sprint(kind, " ", part.XP))
+	}
+	slices.Sort(named)
+	if want := []string{"before 700", "page 60",
+		"web 20"}; !slices.Equal(named, want) {
+		t.Errorf("the parts are %v, want %v", named, want)
+	}
+}
+
 // Three browsers and a server that fails now and then. In the end every
 // point is there once, on them all, also those that no answer tells of.
 func TestBrowsersAtRandom(t *testing.T) {
