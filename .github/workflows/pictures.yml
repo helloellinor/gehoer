@@ -16,6 +16,9 @@
 #	gh workflow run pictures.yml -f head=168
 #	gh workflow run pictures.yml -f base=main -f head=<branch or commit>
 #
+# Read a stranger's pull request before starting a run of it by hand: the
+# run executes its code.
+#
 # A pull request is compared as GitHub merges it into main, with the main
 # it is merged into: what differs is then its own doing. To ask again
 # after a push, take the label off and put it back.
@@ -74,6 +77,7 @@ jobs:
   compare:
     if: ${{ !github.event.label || github.event.label.name == 'pictures' }}
     runs-on: ubuntu-latest
+    cache-mode: read # GitHub itself lets this job save nothing
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -96,8 +100,8 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
 
-    # A pull request's run has a cache of its own. One started by hand
-    # would fill main's, with what a stranger's code may have left there.
+    # A run started by hand is rare and may be slow, so it does without
+    # the cache, which would be main's own.
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
