@@ -46,8 +46,9 @@ input { font: inherit; width: 100%; margin-top: .3rem; border: 0;
   h1 { font-size: min(2.5rem, 12.5vw); overflow-wrap: break-word; }
   .device { padding-left: .7rem; padding-right: .7rem; }
   .buttons { flex-wrap: wrap; }
-  .row button { max-width: 100%; overflow-wrap: break-word; }
-  button, a.button { padding-left: .7rem; padding-right: .7rem; }
+  button, a.button { max-width: 100%; overflow-wrap: break-word;
+    font-size: min(1em, 10.5vw); padding-left: .3rem; padding-right: .3rem; }
+  .row button { font-size: min(1em, 9vw); }
   label { container-type: inline-size; }
   input { font-size: min(1em, 100cqi / 14); padding-left: .5em;
     padding-right: .5em; }
