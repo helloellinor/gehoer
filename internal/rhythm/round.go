@@ -386,6 +386,33 @@ func (p *Page) FootButtons() [4]rl.Rectangle {
 	return [4]rl.Rectangle{again.Rect, slower.Rect, faster.Rect, next.Rect}
 }
 
+// NotesRooms is where each hand's notes stand on the strip: from the top of
+// their stems to the foot of the time signature.
+func (p *Page) NotesRooms() []rl.Rectangle {
+	strip, _, _, _ := p.rhythmParts()
+	in := float32(look.Pad)
+	bw := (strip.Width - 2*in) / (drill.RhythmBeats + 0.5)
+	line, _, sp := p.round.rhythmRows(strip, bw)
+	var rooms []rl.Rectangle
+	for _, y := range line[:p.round.hands()] {
+		rooms = append(rooms, rl.NewRectangle(strip.X+in, y-3.5*sp,
+			strip.Width-2*in, 5.7*sp))
+	}
+	return rooms
+}
+
+// CellRooms is where Finn feilen's buttons stand; in the other steps there
+// are none.
+func (p *Page) CellRooms() (rooms []rl.Rectangle) {
+	if p.round.step != drill.StepCorrect {
+		return nil
+	}
+	for _, b := range p.cellButtons() {
+		rooms = append(rooms, b.Rect)
+	}
+	return rooms
+}
+
 // tempoWidth is how wide the tempo is in the foot: two square buttons
 // and the number between them.
 func tempoWidth(ctrl, gap float32) float32 { return 2*ctrl + 2*gap + 150 }
