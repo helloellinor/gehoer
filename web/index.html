@@ -215,6 +215,8 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
   #entry a:focus-visible, #entry .link:focus-visible { outline: 2px solid var(--stempel); outline-offset: .2rem; }
   #entry .size { color: var(--blekk-svakt); font-size: .85rem; margin-left: .5rem; white-space: nowrap; }
   #entry p { margin: .35rem 0 0; overflow-wrap: break-word; hyphens: auto; }
+  /* the account's texts are short: no word in them is split */
+  #entry :is(#progress, #passkey-row, #code-row, #class) p { hyphens: manual; }
   #entry .none, #entry .none .icon { color: var(--blekk-svakt); }
   #entry .title { font-weight: 700; font-size: 1.12em; }
   /* the code in a box of its own, on one line (Sak 111) */
@@ -320,7 +322,10 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
     #entry .hare { width: 1.7rem; height: 1.7rem; }
     #entry .download .brace { left: 2rem; }
     #name-field { width: 100%; box-sizing: border-box; }
-    #code-signin .code-row #code-field { flex: 1 1 auto; font-size: .85em; padding: .3em .4em; }
+    /* room for the whole code, 19 signs; where the button takes it, the
+       button goes under the box */
+    #code-signin .code-row { flex-wrap: wrap; }
+    #code-signin .code-row #code-field { flex: 1 1 calc(19ch + 1em); font-size: .85em; padding: .3em .4em; }
     #greeting-name { font-size: 1.6em; overflow-wrap: anywhere; }
   }
   #entry .brace {
