@@ -24,6 +24,7 @@ func (g *Game) endRun(s commons.Screen) {
 	g.Voice.Hush()
 	g.stopPlaying()
 	g.Screen = s
+	g.readyVoice()
 	if r.Run.Record {
 		gold := []rl.Color{look.Star, look.Shade(look.Star, 1.3)}
 		// from the score
