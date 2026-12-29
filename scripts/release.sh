@@ -13,13 +13,20 @@
 #   scripts/release.sh -with-accounts
 # GEHOER_ACCOUNTS is not looked at: it may be left from making the trial.
 #
+# A Mac app that some released version would not take, by the keys it has,
+# is refused too. When those who still run it must fetch the app anew:
+#   scripts/release.sh -leave-behind
+# (docs/UPDATES.md)
+#
 # The version that is replaced is kept in gehoer-forre/ on the server.
 # prøv/ lies inside gehoer/ and is never touched here.
 #
 # Each release is marked in git with a tag of its own, slept-1.0.<the Mac
 # app's version>: that number is new for every test version, while the
-# Android app's may stay the same from one release to the next. A tag is
-# never moved. (Tags up to 1.0.1023623 have the Android app's number.)
+# Android app's may stay the same from one release to the next. It is set
+# just before the files are laid out, so that none are out without it. A
+# tag is never moved. (Tags up to 1.0.1023623 have the Android app's
+# number.)
 set -e
 cd "$(dirname "$0")/.."
 # every stop is one line with the command to run next, in full, so it
@@ -34,11 +41,12 @@ stop() { # stop <exit code> <the line, in pieces>
 }
 # -n anywhere: a dry run. Anything unknown stops it, so a mistyped
 # switch never releases
-DRY= UNDO= OPEN=no
+DRY= UNDO= OPEN=no LEAVE=
 for a; do
 	case "$a" in
 	-n) DRY=1 ;;
 	-with-accounts) OPEN=yes ;;
+	-leave-behind) LEAVE=1 ;;
 	undo | attende) UNDO=1 ;;
 	*) stop 2 "Unknown argument $a. To see what it would do, run:" \
 		"\"$ME\" -n" ;;
@@ -94,36 +102,61 @@ if [ -z "$UNDO" ] && [ $OPEN = no ] &&
 fi
 
 # The apps that know the keys (docs/UPDATES.md) take only what is signed
-# for a release, with a key that they have themselves. So it is signed here,
-# by the keys of the last released version, whatever is in this checkout.
-# keys_of gives how many there are in a commit, and lays them in a file
+# for a release, with a key that they have themselves. Someone may have
+# skipped a version, or have one that was undone. So it is signed here for
+# the keys of every released version, whatever is in this checkout: the
+# tags tell which they are, and the one people have now must be among them.
+# keys_of gives how many there are in a file of git's, and lays it out
 KEYS=internal/files/updatekeys.txt
-keys_of() { # keys_of <commit> <file>
+keys_of() { # keys_of <git's name for the file, or nothing> <file>
 	: > "$2"
-	! git cat-file -e "$1:$KEYS" 2>/dev/null ||
-		git show "$1:$KEYS" > "$2" || return 1
+	[ -z "$1" ] || git cat-file blob "$1" > "$2" || return 1
 	go run ./cmd/devtools -count-update-keys "$2"
+}
+# with_keys gives the released versions with this file of keys, on one line
+with_keys() { # with_keys <git's name for the file>
+	sed -n "s/^$1 //p" "$SIGNED/released" | tr '\n' ' ' | sed 's/ $//'
 }
 SIGNS=
 if [ -z "$UNDO" ]; then
 	SIGNED=$(mktemp -d)
 	trap 'rm -rf "$SIGNED"' EXIT
 	trap 'exit 1' INT TERM
-	LAST=$(git for-each-ref --sort=-creatordate --count=1 \
-		--format='%(objectname)' 'refs/tags/slept-1.0.*')
-	[ -n "$LAST" ] ||
-		stop 1 "This clone has no tag of an earlier release" \
-			"(slept-…), and can't tell which keys the apps out" \
-			"there have, so nothing is released. Release from the" \
-			"clone that has them. To see them, run:" \
-			"git -C \"$ROOT\" tag -l \"slept-*\""
-	OUT_KEYS=$(keys_of "$LAST" "$SIGNED/out.txt") &&
-		NEW_KEYS=$(keys_of "$H" "$SIGNED/new.txt") ||
-		stop 1 "The keys of the last release, or of the test" \
-			"version, can't be read, for the reason above, so" \
-			"nothing is released. Look at: git -C \"$ROOT\" show" \
-			"$(short "$H"):$KEYS"
-	[ "$OUT_KEYS" = 0 ] || [ "$NEW_KEYS" != 0 ] ||
+	OUT=$(curl -fs "${SITE}versjon-mac.txt" | head -1)
+	echo "$OUT" | grep -Eqx '[0-9]+' ||
+		stop 1 "Could not read off the site which version people have," \
+			"so nothing is released. Try again with: \"$ME\" -n"
+	git rev-parse -q --verify "refs/tags/slept-1.0.$OUT^{commit}" \
+		> /dev/null ||
+		stop 1 "People have the Mac app 1.0.$OUT, and this clone has" \
+			"no tag for it, so it can't tell which keys the apps" \
+			"have, and nothing is released. Release from the" \
+			"clone that has the tag, or find the commit" \
+			"(docs/UPDATES.md) and run:" \
+			"git -C \"$ROOT\" tag slept-1.0.$OUT COMMIT"
+	# a line for each released version that has the file: git's name for
+	# it, which is the same as long as the keys are, and the version
+	: > "$SIGNED/released"
+	for V in $(git for-each-ref --format='%(refname)' \
+		'refs/tags/slept-1.0.*'); do
+		B=$(git rev-parse -q --verify "$V:$KEYS" 2>/dev/null) ||
+			continue
+		echo "$B ${V#refs/tags/slept-}" >> "$SIGNED/released"
+	done
+	B=$(git rev-parse -q --verify "$H:$KEYS" 2>/dev/null) || B=
+	NEW_KEYS=$(keys_of "$B" "$SIGNED/new.txt") ||
+		stop 1 "The keys of the test version can't be read, for the" \
+			"reason above, so nothing is released. Look at:" \
+			"git -C \"$ROOT\" show $(short "$H"):$KEYS"
+	OUT_KEYS=
+	for B in $(cut -d ' ' -f 1 "$SIGNED/released" | sort -u); do
+		N=$(keys_of "$B" "$SIGNED/$B") ||
+			stop 1 "The keys of $(with_keys "$B") can't be read," \
+				"for the reason above, so nothing is released." \
+				"Look at: git -C \"$ROOT\" cat-file blob $B"
+		[ "$N" = 0 ] || OUT_KEYS="$OUT_KEYS $B"
+	done
+	[ -z "$OUT_KEYS" ] || [ "$NEW_KEYS" != 0 ] ||
 		stop 1 "The apps out there check their updates, and the test" \
 			"version has no keys to check the next one with, so" \
 			"nothing is released. To see what became of them, run:" \
@@ -140,8 +173,12 @@ if [ -n "$SIGNS" ]; then
 		stop 1 "The key that updates are signed with is not here:" \
 			"$KEY. With the spare, run:" \
 			"GEHOER_UPDATE_KEY=THE_SPARE \"$ME\""
-	# the first version with keys goes to apps that check nothing
-	[ "$OUT_KEYS" != 0 ] || cp "$SIGNED/new.txt" "$SIGNED/out.txt"
+	# any of the keys may sign, and then each version is asked. The first
+	# version with keys goes to apps that check nothing
+	for B in new.txt $OUT_KEYS; do
+		cat "$SIGNED/$B"
+		echo
+	done > "$SIGNED/all.txt"
 	T="$SIGNED/versjon-mac.txt"
 	curl -fs "${TEST}versjon-mac.txt" > "$T" || true
 	Z=$(sed -n 2p "$T")
@@ -156,18 +193,37 @@ if [ -n "$SIGNS" ]; then
 		stop 1 "The Mac app in the test place is not the one that was" \
 			"signed there, so nothing is released. To make a" \
 			"new one, run: \"$ROOT/scripts/publish-test.sh\""
-	go run ./cmd/devtools -known-keys "$SIGNED/out.txt" \
+	go run ./cmd/devtools -known-keys "$SIGNED/all.txt" \
 		-update-key "$KEY" -channel release -sign-update "$T" ||
 		stop 1 "The apps out there would not take the Mac app, for" \
 			"the reason above, so nothing is released. With a key" \
 			"that they know, run: GEHOER_UPDATE_KEY=THE_KEY \"$ME\""
+	BEHIND=
+	for B in $OUT_KEYS; do
+		go run ./cmd/devtools -known-keys "$SIGNED/$B" \
+			-channel release -check-update "$T" ||
+			BEHIND="$BEHIND $(with_keys "$B")"
+	done
+	[ -z "$BEHIND" ] || [ -n "$LEAVE" ] ||
+		stop 1 "Whoever still has$BEHIND would not get the Mac app," \
+			"for the reason above, so nothing is released. With a" \
+			"key that they all know, run:" \
+			"GEHOER_UPDATE_KEY=THE_KEY \"$ME\"." \
+			"If there is none, or nobody has those any more, run:" \
+			"\"$ME\" -leave-behind"
 	# it is written on heim by a command there
 	! grep -Eqv '^[A-Za-z0-9+/=._-]+$' "$T" ||
 		stop 1 "The zip has a strange name: $Z. Nothing is released."
 	[ "$(head -1 "$T")" = "$M" ] ||
 		stop 1 "The test version was changed just now, so nothing is" \
 			"released. To see it, run: \"$ME\" -n"
-	echo "The Mac app is signed, and the apps out there will take it."
+	if [ -n "$BEHIND" ]; then
+		echo "The Mac app is signed. Those who have$BEHIND must fetch" \
+			"it anew from the page."
+	else
+		echo "The Mac app is signed, and the apps out there will" \
+			"take it."
+	fi
 fi
 
 # lay gives the commands, on heim, that lay a version out for people. While
@@ -206,12 +262,12 @@ if [ -n "$DRY" ]; then
 		lay gehoer-forre
 	else
 		P=$(curl -s "${TEST}versjon.txt" | head -1)
-		echo "Would let out the test version on heim" \
+		echo "Would $MARK"
+		echo "and let out the test version on heim" \
 			"(Mac 1.0.$M, Android 1.0.$P):"
 		echo "	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~" \
 			"gehoer/ gehoer-forre/"
 		lay gehoer/prøv
-		echo "and $MARK"
 	fi
 	echo "${SITE}spel/"
 	exit 0
@@ -225,6 +281,11 @@ if [ -n "$UNDO" ]; then
 	exit 0
 fi
 
+# mark the code that people get, before they can get it: if the line to heim
+# is cut, a version that may be out has its tag all the same, and the next
+# release knows its keys
+[ -n "$HAS" ] || git tag "$TAG" "$H"
+
 # heim looks once more that the test version is the one looked at above
 # (another may have been published just now), before it changes anything
 ssh heim 'set -e; cd www
@@ -236,13 +297,15 @@ ssh heim 'set -e; cd www
 		gehoer/ gehoer-forre/
 '"$(lay gehoer/prøv)" || {
 	RC=$?
+	# heim changed nothing, so the tag set just now goes too
+	case $RC in
+	8 | 9) [ -n "$HAS" ] || git tag -d "$TAG" > /dev/null ;;
+	esac
 	[ $RC != 8 ] || stop 1 "$NOT_OPEN"
 	[ $RC != 9 ] || stop 1 "The test version was changed just now, so" \
 		"nothing is released. To see it, run: \"$ME\" -n"
 	exit $RC
 }
-# mark the code that is now out, so git tells what people have
-[ "$MARK" != "tag $H $TAG" ] || git tag "$TAG" "$H"
 N=$(curl -s "${SITE}versjon.txt" | head -1)
 echo "Released: Mac 1.0.$M, Android 1.0.$N"
 echo "${SITE}spel/"

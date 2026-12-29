@@ -64,6 +64,8 @@ func newHeim(t *testing.T) heim {
 	h.git("init", "-q")
 	h.commit()
 	h.git("tag", "slept-1.0.1") // people have a version already
+	h.write(filepath.Join(h.home, "www/gehoer/versjon-mac.txt"),
+		"1\nmac.zip\n", 0o644)
 	h.write(filepath.Join(h.bin, "go"), asGo(t), 0o755)
 	for name, body := range fakes {
 		h.write(filepath.Join(h.bin, name), "#!/bin/sh\n"+
