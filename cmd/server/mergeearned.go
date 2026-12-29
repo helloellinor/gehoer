@@ -27,6 +27,7 @@ import (
 	"log"
 	"maps"
 	"slices"
+	"strings"
 
 	"gehoer/internal/drill"
 	saved "gehoer/internal/files"
@@ -135,10 +136,17 @@ func mergeEarned(aware []device,
 			}
 			continue
 		}
-		merged = merged.Join(e)
+		was := merged
+		merged = was.Join(e)
 		if i > 0 {
-			merged = merged.WithFromLogs(fromLogs(aware[0], d))
 			rest = fromLogsOf(added(aware[0], d))
+			if name := lessened(was, e, merged); name != "" {
+				rest = drill.FromLogs
+				if strings.HasPrefix(name, drill.PagePart) {
+					rest = drill.FromLogsOf("", name)
+				}
+			}
+			merged = merged.WithFromLogs(fromLogs(aware[0], d))
 		}
 	}
 	return merged.RaisedTo(least, rest)
@@ -146,6 +154,22 @@ func mergeEarned(aware []device,
 
 func fromLogsOf(d device) string {
 	return drill.FromLogsOf(openingName(d), d.sentBy)
+}
+
+// lessened is the part that Join took the most from, by a guess: "" when
+// it took nothing. If the logs then raise the sum, they do it for that.
+func lessened(a, b, both drill.Earned) string {
+	most, least := "", 0
+	for _, e := range []drill.Earned{a, b} {
+		for _, name := range slices.Sorted(maps.Keys(e.Parts)) {
+			gone := e.Parts[name].XP - both.Parts[name].XP
+			if gone > least || gone == least && gone > 0 &&
+				name < most {
+				most, least = name, gone
+			}
+		}
+	}
+	return most
 }
 
 // added is the one of the two whose lines are added when the sum is raised:
@@ -200,12 +224,16 @@ func fromLogs(account, sent device) map[string]drill.EarnedPart {
 	}
 	a, b := earnedOf(account), earnedOf(sent)
 	named := b.NamedBeyond(a)
-	if !hasEvery(account.answers, sent.answers) ||
-		!hasEvery(account.bonus, sent.bonus) {
+	every := hasEvery(account.answers, sent.answers) &&
+		hasEvery(account.bonus, sent.bonus)
+	if !every {
 		named = b.PastBeyond(a)
 	}
 	all := a.AllFromLogs()
 	for _, name := range own(all, a, b, sent) {
+		if name == drill.FromLogs && !every {
+			continue // nobody's, and it may be another's
+		}
 		part := all[name]
 		lower := part.Less(b.Parts[name]).Least(named)
 		all[name], named = part.Less(lower), named.Less(lower)
@@ -233,7 +261,8 @@ func own(all map[string]drill.EarnedPart, a, b drill.Earned,
 		case sentBy != "" && sentBy == sent.sentBy:
 			here = append(here, name)
 		case there && sentBy != "" && sent.sentBy != "":
-		case past == "" || has || past == openingName(sent):
+		case name == drill.FromLogs || past != "" &&
+			(has || past == openingName(sent)):
 			same = append(same, name)
 			known = known || there
 		}

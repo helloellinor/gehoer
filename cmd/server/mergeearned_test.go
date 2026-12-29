@@ -361,8 +361,9 @@ func TestToldOfAndThenPlayedOn(t *testing.T) {
 	}
 	told := 3 * line
 	account := send(900+told, first+own, fmt.Sprintf(
-		`{%q:{"xp":900},"joined":{"xp":%d}}`,
-		drill.PastName(firstLine(first)), told))
+		`{%q:{"xp":900},%q:{"xp":%d}}`,
+		drill.PastName(firstLine(first)), drill.FromLogsOf(
+			drill.PastName(firstLine(own)), ""), told))
 	played := rights(morning.Add(2*time.Hour), 1)
 	browser := send(400+70, own+played, fmt.Sprintf(
 		`{%q:{"xp":400},"web-a":{"xp":70}}`,
@@ -515,6 +516,31 @@ func TestToldOfAnotherWithThePast(t *testing.T) {
 		past: 900 + 4*line + 150})
 	if got != was+150 {
 		t.Errorf("%d points, want %d", got, was+150)
+	}
+}
+
+// What a page won, and gave no name, is taken for what another has more of
+// in its past (drill.Earned.Join). The logs raise the sum for it. That is
+// then the page's, and stays when the other plays on.
+func TestToldOfWhatJoinTook(t *testing.T) {
+	line := praise.LeastPoints(2310, true)
+	at := func(hour, n int) string {
+		return rights(morning.Add(time.Duration(hour)*time.Hour), n)
+	}
+	a, c := at(0, 5), at(2, 4)
+	past := drill.PastName(firstLine(a))
+	s := &tellings{t: t}
+	s.send("page-a", 900, a, nil)
+	s.send("page-c", 900+500+600, a+c, map[string]int{past: 900,
+		"web-b": 500})
+	// the first has not heard of the other, and plays on by its old page
+	was := s.send("page-a", 900+700, a+at(3, 5), nil)
+	if want := 900 + 500 + 600 + 5*line; was != want {
+		t.Fatalf("%d points, want %d", was, want)
+	}
+	got := s.send("page-a", 900+700+200, a+at(3, 5)+at(4, 2), nil)
+	if got != was+200 {
+		t.Errorf("%d points, want %d", got, was+200)
 	}
 }
 
