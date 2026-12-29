@@ -86,7 +86,8 @@ the player's:
 - **Put in place in another way** (`package-mac.sh install`, `cmd/try`, a
   download by hand) the app is handed nothing, and the player signs in
   again. The progress stays. The updater knows what it hands the secrets
-  to, since it fetched that app itself a moment before. An installer would
+  to, since it fetched that app itself a moment before, and checks it once
+  updates are signed ([UPDATES.md](UPDATES.md)). An installer would
   have to ask the old app for them, or the old app trust whatever lies in
   its place. Any program running as the player can do both.
 - **What is left open:** between the new app being put in place and being
@@ -337,33 +338,49 @@ What is left:
 ## Putting it out, and taking it back
 
 Five steps, in this order. Each has its own check and its own way back, and
-**each waits for her yes**. The points that count once (#349) and the
-limits on `konto` and `devices` are in `main` before the first.
+**each waits for her yes**.
 
-1. **The new server, without `-merge`** («The server's step», below). It
-   does as today's: two that differ are laid beside each other. The limits
-   on load and time, and the new routes (`progress/…`, `app/…`,
-   `devices`), are there from this step on, though no flag is set.
-   - Check: the list under «Look», below, and that a browser which is
-     signed in saves a round.
-   - Back: `lagring.before` and `vakt.sh.before`. The newer server's files
-     stay, and today's does not look at them.
-2. **The friends' web page** (`scripts/release.sh`, of a test version
-   without accounts in the apps). It comes after the server, for with
-   today's server it is better in nothing: a browser that was laid aside
-   is mended, and a false «saved» avoided, only when the new one runs. In
-   this order the random rollouts also count points twice least often.
+`scripts/release.sh undo` goes back one release, and no further. If a step
+took two releases, it gives the first of them and not the step before.
+
+1. **What the server is built from is in `main`**: the points that count
+   once (#349, #352, #359), and the log that tells of a nearly full
+   account in time (#351).
+   - Check: CI is green on the very commit that is built, both «Go» and
+     «Browser build».
+   - Back: nothing runs from it yet.
+2. **The new server, and `-merge` the same evening** («The server's step»,
+   below). First without `-merge`, for a short check only: it then does as
+   today's, and two that differ are laid beside each other. The limits on
+   load and time, and the new routes (`progress/…`, `app/…`, `devices`),
+   are there from the start.
+   - Check, before `-merge`: the list under «Look», and that a browser
+     which is signed in saves a round.
+   - Back, before `-merge`: `lagring.before` and `vakt.sh.before`. The
+     newer server's files stay, and today's does not look at them. Take
+     the line for `gehoer-plass` out of `~/tilstand.conf` too: the watch
+     that keeps it fresh is gone, and the light would turn red.
+   - Check, with `-merge`: the command line ends in `-merge`. An account
+     played on in two browsers has the answers of both, and the points no
+     lower than either had. The log has no «could not merge» for it.
+   - Back, with `-merge`: the line without it. What was merged stays, and
+     an account's progress from before is `0.json` in its folder in
+     `before-merge/`.
+3. **The friends' web page, a day or two after** (`scripts/release.sh`, of
+   a test version without accounts in the apps). Never before the server.
    - Check: one signed-in browser plays a round, and says it is saved. The
      points are the same when the page is opened again.
    - Back: `scripts/release.sh undo`. The server stays.
-3. **`-merge`**: the one word more in `vakt.sh`.
-   - Check: the command line ends in `-merge`. An account played on in two
-     browsers has the answers of both, and the points no lower than either
-     had. The log has no «could not merge» for it.
-   - Back: the line without `-merge`. What was merged stays, and an
-     account's progress from before is `0.json` in its folder in
-     `before-merge/`.
-4. **Accounts in the apps, on one of her devices first.** A trial build:
+4. **Signed Mac updates** (UPDATES.md): her yes to the key, and a place for
+   the spare, come first.
+   - Check: `publish-test.sh` says that it is signed, and a test app of the
+     version before takes it and starts. `release.sh -n` says that the apps
+     out there will take it.
+   - Back: `scripts/release.sh undo`, as long as the version it goes back
+     to is signed too. The one from before the keys is not: an app that has
+     the keys stays as it is and takes the next signed one. So mend it
+     with a new version, signed with the same key.
+5. **Accounts in the apps, on one of her devices first.** A trial build:
    `GEHOER_ACCOUNTS=1` when the apps are built. Without it an app has no
    row and asks no server. The save is copied to `copies/` before anything
    comes in.
@@ -374,20 +391,35 @@ limits on `konto` and `devices` are in `main` before the first.
    - **From now on `-merge` stays on.** Switched off and on again with apps
      about, 2 of 100 random runs ended with a wrong total. If something is
      wrong with the merging, take the accounts out of the apps first.
-5. **For all**: the apps with accounts, by
-   `scripts/release.sh -with-accounts`. Back: a release without them. The
-   sessions lie unused, and end after 180 days.
+   - Then for all: `scripts/release.sh -with-accounts`, with the same
+     check. Back: a release without them. The sessions lie unused, and end
+     after 180 days.
 
 A trial does not become a release by mistake. `publish-test.sh` notes in
 `accounts.txt` which apps have accounts, and `release.sh` then refuses
 without `-with-accounts`. What `GEHOER_ACCOUNTS` was set to in the shell
 does not count there.
 
-**What may be counted wrong on the way.** With pages of both kinds and the
-two servers in turn, an old page's points often come out some too low, and
-its answers are lost no oftener than today. Points count twice in one case:
-an account that has points and no answer at all when its first new page
-opens. An account that has an answer today can't come there.
+**What may be counted wrong on the way.** No answer is lost, and no device
+shows fewer points than it did. But an old page does not say whose its
+points are. Where two such are merged, the logs decide, and they tell of
+less than was won. Made-up players over 14 days, 60 to 120 of each kind, in
+this order and with #359:
+
+- One browser, or a browser, a Mac and a phone new from the start: exact.
+- Two browsers that share a past: 3.3 % of the points lack. With days of
+  the plain server and the page first, as was planned before, it was 7.1 %.
+- Two browsers that each began the account: 5.5 %.
+- An old save of 103,034 points: exact when only the Mac has it. With a copy
+  on one more device 5 % lack, with copies on all three 9 %.
+- No run ended above the truth. Without #359, 8 of 120 did, when two
+  browsers had each begun the account.
+
+**Never the page before the server.** The new page then names its points,
+today's server writes others over them without a name, and `-merge` finds the
+same points under two names: 15 of 120 runs with two such browsers ended too
+high, by up to 14,878. The same may happen if today's server is put back
+after step 3, so it is not, but for a new one that will not run at all.
 
 ### The server's step
 
@@ -413,7 +445,7 @@ else
 fi
 ```
 
-With the new server (step 1):
+With the new server, for the short check:
 
 ```bash
 if svarar "http://127.0.0.1:8735/gehoer-lagring/"; then
@@ -425,7 +457,7 @@ else
 fi
 ```
 
-And when it merges (step 3), with ` -merge` after the analysis's address:
+And the same evening, with ` -merge` after the analysis's address:
 
 ```bash
 if svarar "http://127.0.0.1:8735/gehoer-lagring/"; then
@@ -443,7 +475,7 @@ is not there; the log then says so. The three backslashes are for the two
 shells on the way: only the last is to read `$$`, its own number.
 `TestStartLine` runs the blocks from this page, in a tmux of its own.
 
-Step 1, in `~/gehoer-lagring`:
+In `~/gehoer-lagring`:
 
 1. Build the new program beside the old, as `lagring.new`.
 2. `cp -p ~/vakt.sh ~/vakt.sh.before`, `cp lagring lagring.before` and
@@ -457,7 +489,7 @@ Step 1, in `~/gehoer-lagring`:
    in `8440`, `grep -z GOMEMLIMIT $p/environ` finds it,
    `cat $p/oom_score_adj` says 500, and `/gehoer-lagring/` answers.
 
-**Back** from step 1:
+**Back** from there:
 
 ```sh
 cp lagring.before lagring.new && mv lagring.new lagring
@@ -465,18 +497,60 @@ cp ~/vakt.sh.before ~/vakt.sh
 tmux kill-session -t =gehoerlagring; ~/vakt.sh
 ```
 
-Step 3 is 3 to 5 again, with the third block and no new program, after
-`cp -p ~/vakt.sh ~/vakt.sh.step1`. The command line then ends in `-merge`.
+`-merge` is 3 to 5 again, with the third block and no new program, after
+`cp -p ~/vakt.sh ~/vakt.sh.plain`. The command line then ends in `-merge`.
 **Back** from it is with the new program kept:
 
 ```sh
-cp ~/vakt.sh.step1 ~/vakt.sh
+cp ~/vakt.sh.plain ~/vakt.sh
 tmux kill-session -t =gehoerlagring; ~/vakt.sh
 ```
 
-From step 3 on, `lagring.before` is only for a new program that will not
+From then on, `lagring.before` is only for a new program that will not
 run at all. `data.before` is not to be put back: what was played since
 would be lost.
+
+**Told of a nearly full account.** This goes in `vakt.sh` too, after the
+block that starts the server, at the same time as it:
+
+```bash
+# each new NEARLY FULL in the server's log is one line in vakt.logg, and
+# gehoer-plass says OK no more until someone has taken it away. A dry run
+# (TORR=1) tells of them and writes nothing, so they are new the next time
+full_told="$HOME/gehoer-lagring/nearly-full.told"
+full_light="$HOME/tilstand/gehoer-plass"
+full_lines=$(grep -aE '^[0-9/]+ [0-9:]+ NEARLY FULL: ' \
+    "$HOME/gehoer-lagring/lagring.logg" 2>/dev/null || true)
+full_now=$(printf '%s' "$full_lines" | grep -c '' || true)
+full_before=$(cat "$full_told" 2>/dev/null || true)
+case $full_before in '' | *[!0-9]*) full_before=0 ;; esac
+# a log begun anew has fewer
+if [ "$full_now" -lt "$full_before" ]; then full_before=0; fi
+if [ "$full_now" -gt "$full_before" ]; then
+    printf '%s\n' "$full_lines" | tail -n "+$((full_before + 1))" |
+        while read -r _ _ full_text; do
+            logg "gehoerlagringa: $full_text"
+        done
+fi
+if [ "${TORR:-}" != 1 ]; then
+    mkdir -p "$HOME/tilstand"
+    if [ "$full_now" -gt "$full_before" ]; then
+        printf '%s\n' "$full_lines" | tail -n 1 >"$full_light"
+    elif [ ! -e "$full_light" ] || grep -q '^OK' "$full_light"; then
+        echo OK >"$full_light"
+    fi
+    echo "$full_now" >"$full_told"
+fi
+```
+
+And one line in `~/tilstand.conf`, beside the watch's own:
+
+    gehoer · Plass i Gehør-lagringa · fersk ~/tilstand/gehoer-plass 15m OK · kategori=Jobbar
+
+The light in Tilstand then turns red by itself at the first such line, and
+stays red until someone has read `gehoer-plass` and taken it away. It is
+also red if the watch has stopped. The line has the size, and names no
+player. `TestNearlyFullIsPassedOn` runs the block from this page.
 
 `GOMEMLIMIT` makes Go tidy up sooner as the memory nears it. It stops
 nothing: what does is the limits in the program. `choom` has the machine

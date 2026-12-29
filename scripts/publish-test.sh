@@ -68,6 +68,24 @@ apk_asks_site() {
 APK_STOP="build/Gehoer.apk is missing or asks another site. To build it, run:"
 APK_STOP="$APK_STOP GEHOER_NO_INSTALL=1 \"$ROOT/scripts/package-android.sh\""
 
+# the Mac app's updates are signed once there are keys (docs/UPDATES.md).
+# The private one must be here before anything is built: an app that knows
+# the keys takes no update without
+UPDATE_KEYS=internal/files/updatekeys.txt
+UPDATE_KEY="$HOME/Library/Application Support/Gehoer signing/update.key"
+UPDATE_KEY=${GEHOER_UPDATE_KEY:-$UPDATE_KEY}
+SIGNS=$(go run ./cmd/devtools -count-update-keys $UPDATE_KEYS) ||
+	stop 1 "The keys that updates are signed with can't be read, for" \
+		"the reason above, so nothing is published. Look at:" \
+		"\"$ROOT/$UPDATE_KEYS\""
+[ "$SIGNS" != 0 ] || SIGNS=
+[ -z "$SIGNS" ] || [ -f "$UPDATE_KEY" ] ||
+	stop 1 "The key that updates are signed with is not here:" \
+		"$UPDATE_KEY. With the spare, run:" \
+		"GEHOER_UPDATE_KEY=THE_SPARE \"$ME\""
+NOT_SIGNED="Signing is not set up: the Mac app goes out unsigned, and checks"
+NOT_SIGNED="$NOT_SIGNED no update (docs/UPDATES.md)."
+
 # the commit recorded as shipped, and the tree of files it holds
 COMMIT=$(git rev-parse HEAD)
 TREE=$(git rev-parse "$COMMIT^{tree}")
@@ -213,6 +231,11 @@ if [ -n "$DRY" ]; then
 		echo "build/Gehoer.apk asks https://$D/: no (would stop)"
 		echo "$APK_STOP"
 	fi
+	if [ -n "$SIGNS" ]; then
+		echo "Would sign the Mac app with $UPDATE_KEY"
+	else
+		echo "$NOT_SIGNED"
+	fi
 	echo "Would build: bake-assets.sh, package-web.sh, package-mac.sh" \
 		"(GEHOER_DOMAIN=$D)"
 	echo "Would lay out build/side/, check the files again, and run:"
@@ -282,6 +305,17 @@ M=$(plutil -extract CFBundleVersion raw "build/Gehør.app/Contents/Info.plist")
 MACZIP="Gehoer-mac-1.0.$M.zip"
 cp "$OUT/Gehoer-mac.zip" "$OUT/$MACZIP"
 printf '%s\n%s\n' "$M" "$MACZIP" > "$OUT/versjon-mac.txt"
+# the zip's sum and the signature after them: older apps read two lines.
+# It is signed as a test version, which only the tester's app takes
+if [ -n "$SIGNS" ]; then
+	go run ./cmd/devtools -update-key "$UPDATE_KEY" \
+		-known-keys $UPDATE_KEYS -channel test \
+		-sign-update "$OUT/versjon-mac.txt" ||
+		stop 1 "The Mac app is not signed, so nothing is published." \
+			"When that is mended, run: \"$ME\""
+else
+	echo "$NOT_SIGNED"
+fi
 
 mb() { echo "$(( ($(stat -f %z "$1") + 524288) / 1048576 )) MB"; }
 # the game's link carries the build's version: a browser that kept an old

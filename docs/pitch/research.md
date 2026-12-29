@@ -674,7 +674,5 @@ game.
 - Initials for Tollefsen's co-authors (40), Slette (43) and Nichols &
   Springer (46), and the page in the kulturskule plan (36): taken from
   other notes, not from the documents themselves.
-- Syllables: in Gehør «ta-ka» is two eighths and sixteenths are
-  «ti-ki-ti-ki»; in Melby's guide «ta-ka-ta-ka» is four sixteenths. A
-  teacher coming from that guide will notice. An open choice in the
-  rhythm plan.
+- Syllables: in Gehør four sixteenths are «ta-ka-ta-ka», as in Melby's
+  guide, and two eighths are «ta-ka».

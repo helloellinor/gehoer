@@ -15,6 +15,8 @@
 //	                                    these builds, with no error;
 //	                                    nothing is timed (starts.go)
 //
+// It also signs the Mac app's updates (updates.go).
+//
 // A browser it did not start is asked only when -attach says where its
 // debugging socket is. Chrome on the phone's, brought here by
 // `adb forward tcp:9222 localabstract:chrome_devtools_remote`:
@@ -64,9 +66,12 @@ func main() {
 		"running with its debugging socket at this `address`")
 	open := flag.Bool("starts", false, "open the builds in the folders "+
 		"given, and fail if the game does not start (starts.go)")
+	var signing updates
+	signing.flags(flag.CommandLine)
 	flag.Parse()
 	modes := 0
-	for _, asked := range []bool{*phone, *open, *attach != ""} {
+	for _, asked := range []bool{*phone, *open, *attach != "",
+		signing.asked()} {
 		if asked {
 			modes++
 		}
@@ -76,6 +81,12 @@ func main() {
 			"-starts <folder> and -attach")
 		flag.Usage()
 		os.Exit(2)
+	}
+	if signing.asked() {
+		if err := signing.run(os.Stdout); err != nil {
+			fail(err)
+		}
+		return
 	}
 	addr = *attach
 	if *open {

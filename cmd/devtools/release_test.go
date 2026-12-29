@@ -1,3 +1,5 @@
+//go:build !tinyweb && !android
+
 package main
 
 // How a version is laid out for people (scripts/release.sh, and the end of
@@ -12,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -21,7 +24,7 @@ import (
 type heim struct {
 	t         *testing.T
 	home, bin string
-	repo      string // a folder with the scripts, and no git history
+	repo      string // a repository with the scripts
 }
 
 // fakes stand before the real programs: nothing here reaches a server.
@@ -58,6 +61,10 @@ func newHeim(t *testing.T) heim {
 		t.Skip("no rsync to lay a version out with")
 	}
 	h := heim{t, t.TempDir(), t.TempDir(), t.TempDir()}
+	h.git("init", "-q")
+	h.commit()
+	h.git("tag", "slept-1.0.1") // people have a version already
+	h.write(filepath.Join(h.bin, "go"), asGo(t), 0o755)
 	for name, body := range fakes {
 		h.write(filepath.Join(h.bin, name), "#!/bin/sh\n"+
 			"HEIM='"+h.home+"' RSYNC='"+rsync+"'\n"+body+"\n", 0o755)
@@ -76,6 +83,41 @@ func newHeim(t *testing.T) heim {
 	return h
 }
 
+// commit is the repository as it is now, and its hash. Each is of the day
+// after the one before, for the newest release is found by that.
+func (h heim) commit() string {
+	h.t.Helper()
+	keys := filepath.Join(h.repo, updateKeysFile)
+	if _, err := os.Stat(keys); err == nil {
+		h.git("add", "-f", updateKeysFile)
+	}
+	h.git("commit", "-q", "--allow-empty", "-m", "a build")
+	return strings.TrimSpace(h.git("rev-parse", "HEAD"))
+}
+
+func (h heim) git(args ...string) string {
+	h.t.Helper()
+	count := exec.Command("git", "rev-list", "--count", "--all")
+	count.Dir = h.repo
+	before, _ := count.Output() // none before the first
+	n, _ := strconv.Atoi(strings.TrimSpace(string(before)))
+	when := time.Unix(1_700_000_000+int64(n)*86_400, 0).Format(
+		time.RFC3339)
+	cmd := exec.Command("git", args...)
+	cmd.Dir = h.repo
+	cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE="+when,
+		"GIT_COMMITTER_DATE="+when, "GIT_AUTHOR_NAME=t",
+		"GIT_AUTHOR_EMAIL=t@heim.test", "GIT_COMMITTER_NAME=t",
+		"GIT_COMMITTER_EMAIL=t@heim.test",
+		"GIT_CONFIG_GLOBAL=/dev/null",
+		"GIT_CEILING_DIRECTORIES="+filepath.Dir(h.repo))
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		h.t.Fatalf("git %v: %v %s", args, err, out)
+	}
+	return string(out)
+}
+
 func (h heim) write(path, body string, mode os.FileMode) {
 	h.t.Helper()
 	err := os.MkdirAll(filepath.Dir(path), 0o755)
@@ -90,15 +132,23 @@ func (h heim) write(path, body string, mode os.FileMode) {
 // run runs a script, stopped on its way or not, and wants it to end so.
 func (h heim) run(stop, script string, args ...string) {
 	h.t.Helper()
+	h.says(stop, script, args...)
+}
+
+// says is run, and gives what the script said.
+func (h heim) says(stop, script string, args ...string) string {
+	h.t.Helper()
 	cmd := exec.Command("sh", append([]string{
 		filepath.Join(h.repo, "scripts", script)}, args...)...)
 	cmd.Env = append(os.Environ(), "GEHOER_DOMAIN=heim.test", "STOP="+stop,
+		"HOME="+h.home, "GEHOER_UPDATE_KEY=",
 		"PATH="+h.bin+":"+os.Getenv("PATH"),
 		"GIT_CEILING_DIRECTORIES="+filepath.Dir(h.repo))
 	said, err := cmd.CombinedOutput()
 	if (err != nil) != (stop != "") {
 		h.t.Fatalf("%s %v, stop %q: %v\n%s", script, args, stop, err, said)
 	}
+	return string(said)
 }
 
 // publish lays a build out in the test place.
@@ -135,9 +185,10 @@ func (h heim) pack(build string) {
 	number := fmt.Sprint(sum)
 	h.write(filepath.Join(side, "versjon.txt"), number+"\n", 0o644)
 	h.write(filepath.Join(side, "versjon-mac.txt"), number+"\n", 0o644)
-	h.write(filepath.Join(side, "utgaave.txt"),
-		fmt.Sprintf("%040x\n", sum), 0o644)
+	commit := h.commit()
+	h.write(filepath.Join(side, "utgaave.txt"), commit+"\n", 0o644)
 	// a date of its own: of files alike in size and date rsync takes none
+	sum = crc32.ChecksumIEEE([]byte(commit))
 	built := time.Unix(1_700_000_000+int64(sum%1_000_000), 0)
 	err := filepath.Walk(side, func(path string, _ os.FileInfo,
 		err error) error {
