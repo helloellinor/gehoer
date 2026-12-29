@@ -15,7 +15,7 @@ var sameWords = map[*Language][]string{
 	English: {"alfa", "tt", "ta", "ka", "english", "nynorsk",
 		"major", "minor"},
 	Bokmal: {"alfa", "tt", "ta", "ka", "english", "nynorsk",
-		"kvintsirkel", "lokrisk", "musikant", "pause", "perfekt",
+		"konto", "kvintsirkel", "lokrisk", "musikant", "pause", "perfekt",
 		"prosent", "risting", "samling", "soleklart", "stemme",
 		"stjerner", "sublim", "tonestige", "tonetrinn", "venstre"},
 }

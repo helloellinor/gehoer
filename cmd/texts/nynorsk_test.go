@@ -1,7 +1,9 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -64,6 +66,44 @@ func isName(key string) bool {
 			strings.TrimSpace(key) == name
 }
 
+// signInTexts are the texts of the page where an app is signed in, which
+// the server has itself, with a list of its own.
+func signInTexts(t *testing.T) []entry {
+	const page = "cmd/server/apppage/page.js"
+	b, err := os.ReadFile(filepath.Join("..", "..", page))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, list, _ := strings.Cut(string(b), "const TEXTS = {")
+	list, _, _ = strings.Cut(list, "\n};")
+	in := map[string]map[string]string{}
+	for _, g := range signInListRe.FindAllStringSubmatch(list, -1) {
+		in[g[1]] = map[string]string{}
+		for _, text := range signInTextRe.FindAllStringSubmatch(g[2],
+			-1) {
+			in[g[1]][text[1]] = text[2]
+		}
+	}
+	var out []entry
+	for name, nn := range in["nn"] {
+		e := entry{page, nn, nn, in["nb"][name], in["en"][name],
+			in["fr"][name]}
+		if e.nb == "" || e.en == "" || e.fr == "" {
+			t.Errorf("%s: «%s» is not in every language", page, nn)
+		}
+		out = append(out, e)
+	}
+	if len(out) == 0 {
+		t.Fatalf("no texts are read from %s", page)
+	}
+	return out
+}
+
+var (
+	signInListRe = regexp.MustCompile(`(?s)(nn|nb|en|fr): \{(.*?)\}`)
+	signInTextRe = regexp.MustCompile(`(\w+): "([^"]*)"`)
+)
+
 // No text of the game or the web pages has a nynorsk word left in another
 // language. They are shown whole, so the word lists never see them.
 func TestNoNynorskLeft(t *testing.T) {
@@ -75,6 +115,7 @@ func TestNoNynorskLeft(t *testing.T) {
 	if len(texts) == 0 {
 		t.Fatal("no texts are read")
 	}
+	texts = append(texts, signInTexts(t)...)
 	nynorsk := map[string]bool{}
 	for _, e := range texts {
 		for _, w := range wordsOf(e.key + " " + e.nn) {
