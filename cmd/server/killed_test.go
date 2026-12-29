@@ -81,8 +81,18 @@ func runServer(t *testing.T, dir string, env ...string) (at string,
 // Whatever it was in the middle of, what is kept is whole, has all that any
 // device was told is kept, and the next upload goes through.
 func TestKilled(t *testing.T) {
-	const devices, kills = 3, 12
 	x, first := newMerger(t)
+	killedOverAndOver(t, x, first, 12, func() (string, func()) {
+		return runToKill(t, x.s.dir)
+	})
+}
+
+// killedOverAndOver starts a server on x's folder, and stops it while
+// three devices send what they have, kills times.
+func killedOverAndOver(t *testing.T, x tester, first string, kills int,
+	start func() (at string, stop func())) {
+	t.Helper()
+	const devices = 3
 	account := x.accountOf(first)
 	sessions := []string{first}
 	for range devices - 1 {
@@ -92,7 +102,7 @@ func TestKilled(t *testing.T) {
 	taken := make([][]byte, devices) // what the server said it had
 	lines, merges := 0, 0
 	for kill := range kills {
-		at, stop := runToKill(t, x.s.dir)
+		at, stop := start()
 		var all sync.WaitGroup
 		for d := range devices {
 			for range 200 {

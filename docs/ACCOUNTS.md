@@ -323,41 +323,64 @@ unless it is run with `GEHOER_ACCOUNTS=1` too.
 
 ### The server's step
 
-The server runs in the tmux session `gehoerlagring`, and `vakt.sh` starts
+The server runs in the tmux session `gehoerlagring`, and `~/vakt.sh` starts
 it again when it does not answer within 8 seconds. The command that starts
-it stands in `vakt.sh`, so that is where it is changed. Changed by hand in
-tmux only, it would be back as before at the next restart.
+it stands there, so that is where it is changed. Changed by hand in tmux
+only, it would be back as before at the next restart.
 
-Today:
+One line changes, the one with `new-session`. `gehoer.example.org` stands
+here for the domain, which stays as it is in `vakt.sh`: the program does
+not start without it, and gets it from nowhere else.
 
-```sh
-./lagring -port 8735 -dir data -analyse http://127.0.0.1:8440
+Before:
+
+```bash
+if svarar "http://127.0.0.1:8735/gehoer-lagring/"; then
+    logg "gehoerlagringa svarar"
+else
+    logg "gehoerlagringa svarar ikkje — reiser henne"
+    gjer tmux kill-session -t =gehoerlagring
+    gjer tmux new-session -d -s gehoerlagring -c "$HOME/gehoer-lagring" -e GEHOER_DOMAIN=gehoer.example.org "bash -c \"./lagring -port 8735 -dir data -analyse http://127.0.0.1:8440 2>&1 | tee -a lagring.logg\""
+fi
 ```
 
-With accounts, all on one line in `vakt.sh`:
+After:
 
-```sh
-GOMEMLIMIT=1GiB choom -n 500 -- ./lagring -port 8735 -dir data
-  -analyse http://127.0.0.1:8440 -merge
+```bash
+if svarar "http://127.0.0.1:8735/gehoer-lagring/"; then
+    logg "gehoerlagringa svarar"
+else
+    logg "gehoerlagringa svarar ikkje — reiser henne"
+    gjer tmux kill-session -t =gehoerlagring
+    gjer tmux new-session -d -s gehoerlagring -c "$HOME/gehoer-lagring" -e GEHOER_DOMAIN=gehoer.example.org -e GOMEMLIMIT=1GiB "bash -c \"choom -n 500 -p \\\$\\\$ >>lagring.logg 2>&1; ./lagring -port 8735 -dir data -analyse http://127.0.0.1:8440 -merge 2>&1 | tee -a lagring.logg\""
+fi
 ```
 
-The program does not start without `GEHOER_DOMAIN` (or `-domain`). See
-that the line, or what `vakt.sh` reads, gives it: cron hands on nothing.
+`choom` sets it on the `bash` that then starts the server, which inherits
+it. It is a command by itself, so the server starts though `choom` fails or
+is not there; the log then says so. The three backslashes are for the two
+shells on the way: only the last is to read `$$`, its own number.
+`TestStartLine` runs both blocks from this page, in a tmux of its own.
+
+In `~/gehoer-lagring`:
 
 1. Build the new program beside the old, as `lagring.new`.
 2. `cp -p ~/vakt.sh ~/vakt.sh.before`, `cp lagring lagring.before` and
    `cp -a data data.before`.
-3. Change the line in `~/vakt.sh`.
-4. `mv lagring.new lagring`, then `tmux kill-session -t gehoerlagring` and
-   `~/vakt.sh`, which starts it with the new line.
-5. Look: `tr '\0' ' ' </proc/$(pgrep -x lagring)/cmdline` ends in
-   `-merge`, and `/gehoer-lagring/` answers.
+3. Change the line in `~/vakt.sh`, and see that `bash -n ~/vakt.sh` says
+   nothing.
+4. `mv lagring.new lagring`, then `tmux kill-session -t =gehoerlagring` and
+   `~/vakt.sh`, which starts it with the new line. Start it in no other
+   way: by hand it is easily without the domain.
+5. Look, with `p=/proc/$(pgrep -x lagring)`: `tr '\0' ' ' <$p/cmdline` ends
+   in `-merge`, `grep -z GOMEMLIMIT $p/environ` finds it,
+   `cat $p/oom_score_adj` says 500, and `/gehoer-lagring/` answers.
 
 **Back**, with the new program kept:
 
 ```sh
 cp ~/vakt.sh.before ~/vakt.sh
-tmux kill-session -t gehoerlagring; ~/vakt.sh
+tmux kill-session -t =gehoerlagring; ~/vakt.sh
 ```
 
 The apps then keep what is played on the device, and send it when `-merge`
@@ -394,12 +417,12 @@ is the folder that holds `lagring` and `data`:
 
 ```ini
 [Service]
-WorkingDirectory=%h/lagring
-ExecStart=%h/lagring/lagring -port 8735 -dir data \
+WorkingDirectory=%h/gehoer-lagring
+ExecStart=%h/gehoer-lagring/lagring -port 8735 -dir data \
   -analyse http://127.0.0.1:8440 -merge
 Environment=GOMEMLIMIT=1GiB
 # and GEHOER_DOMAIN, in a file that only the user can read
-EnvironmentFile=%h/lagring/domain
+EnvironmentFile=%h/gehoer-lagring/domain
 MemoryMax=2G
 OOMScoreAdjust=500
 Restart=always
