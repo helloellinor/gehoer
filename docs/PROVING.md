@@ -33,7 +33,8 @@ foot for five days. Ubuntu stands in for the licensed fonts there
   have changed there since shows as a difference too.
 - Both sides are drawn with the fonts and the baked pictures that lie
   here.
-- The questions come from random numbers, one row for each picture. A
+- The questions come from random numbers, one row for each picture. A new
+  picture changes no other but for the answers counted in the statistics. A
   change that draws one more changes the questions after it in the same
   picture.
 - The commit named must be f2958ca or later. Before it, two runs of the

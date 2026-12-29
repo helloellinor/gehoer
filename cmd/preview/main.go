@@ -47,6 +47,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"math"
 	"math/rand"
 	"os"
 	"path/filepath"
@@ -141,6 +142,7 @@ func run(args []string) error {
 	take := func(shots []shot) error {
 		for _, s := range shots {
 			seed(s.name)
+			c.wholeTurn()
 			s.set(g)
 			file := filepath.Join(out, l.prefix+s.name+".png")
 			if err := c.shoot(g, file); err != nil {
@@ -308,6 +310,14 @@ func seed(name string) {
 	h.Write([]byte(name))
 	//nolint:staticcheck // the game draws from math/rand's own source
 	rand.Seed(int64(h.Sum32()))
+}
+
+// wholeTurn moves the clock on to where all that glows by it begins a turn
+// (sines of 4 and 14 times the seconds), so that a shot glows the same
+// however many came before it.
+func (c *camera) wholeTurn() {
+	const turn = math.Pi / 2
+	c.now = math.Ceil(c.now/turn) * turn
 }
 
 // drawFrame draws the game once, and moves the clock on.
