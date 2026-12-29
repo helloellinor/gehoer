@@ -180,9 +180,13 @@ with 140,000 answers.
   now**, because what is packed stays packed. Only an account past 8 MB
   needs it, so the first version does not wait for it. Up to the limit
   all works without.
-- **In good time:** as an account's progress grows past 6 MB, and again
-  past 7, the server's log has a line that begins with `NEARLY FULL`,
-  with the size. It does not say whose it is.
+- **In good time:** as an account's progress grows past 4 MB, and past
+  each MB after it, the server's log has a line that begins with
+  `NEARLY FULL`, with the size. It does not say whose it is. Whoever
+  looks after the server is to be told of that line; the player is not.
+  A browser is full first, at some 30,000 answers (about 6 MB), as long
+  as it may not pack them. At heim's pace in December 2026, 46 KB a day,
+  4 MB is some 80 days away and a full browser some 130.
 - **Two devices that each fit, and together do not:** the second is laid
   beside (`apart/`) and told 413, so its row turns red. Nothing is lost,
   and they are joined at an upload once there is room.

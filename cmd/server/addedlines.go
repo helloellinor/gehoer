@@ -57,7 +57,9 @@ const marksPerMin = 2 * perMin
 
 // nearlyFull is when an account's progress is told of in the log, for
 // each MB from there: past maxSize it needs -pack, which can't be undone.
-const nearlyFull = 6 << 20
+// Half the limit, for the browsers are full before the server is: one
+// holds some 30 000 answers, 6 MB here, until it may pack them too.
+const nearlyFull = maxSize / 2
 
 // tellIfNearlyFull tells the server's log, once, as an account's progress
 // grows past a whole MB from nearlyFull on. Whose it is it does not say.

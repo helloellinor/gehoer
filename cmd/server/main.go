@@ -70,8 +70,10 @@ import (
 )
 
 const (
-	maxSize  = 8 << 20 // the answer log grows; years of play fit
-	perMin   = 30      // writes a minute from one address
+	// the answer log grows: some 40 000 answers fit, half a year for one
+	// who plays much each day (nearlyFull tells of it in good time)
+	maxSize  = 8 << 20
+	perMin   = 30 // writes a minute from one address
 	pathRoot = "/gehoer-lagring"
 )
 
