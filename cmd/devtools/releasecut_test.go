@@ -1,9 +1,10 @@
-//go:build !tinyweb && !android
+//go:build !tinyweb && !android && !touch
 
 package main
 
 // A release or an undo that is cut off on heim, at every step of it, and
-// what release.sh makes of it afterwards.
+// what release.sh makes of it afterwards. It is slow, and the same with the
+// touch layout, so it is run without.
 
 import (
 	"fmt"
@@ -58,7 +59,7 @@ func newCuts(t *testing.T) cuts {
 	}
 	dir := filepath.Join(c.home, "cutting")
 	for _, name := range []string{"rm", "find", "rsync", "mv", "ls", "cat",
-		"head", "touch"} {
+		"head", "cmp"} {
 		c.write(filepath.Join(dir, name), cutting, 0o755)
 	}
 	// only what runs on heim is cut
@@ -101,7 +102,13 @@ func (c cuts) everyStep(try func(step string), args ...string) {
 	c.t.Helper()
 	www, kept := filepath.Join(c.home, "www"), c.t.TempDir()
 	copyOf(c.t, www, kept)
+	note, begun := os.ReadFile(c.note())
 	back := func() {
+		if begun == nil {
+			c.write(c.note(), string(note), 0o644)
+		} else {
+			_ = os.Remove(c.note()) // most often there is none
+		}
 		if err := os.RemoveAll(www); err != nil {
 			c.t.Fatal(err)
 		}
@@ -135,6 +142,30 @@ func (c cuts) everyStep(try func(step string), args ...string) {
 	if n < 5 {
 		c.t.Fatalf("release.sh %v has %d steps to cut", args, n)
 	}
+}
+
+// note is where the clone keeps the release it has not seen the end of.
+func (c cuts) note() string {
+	return filepath.Join(c.repo, ".git/gehoer-release")
+}
+
+// there tells if this is in heim's folder.
+func (c cuts) there(name string) bool {
+	_, err := os.Stat(filepath.Join(c.home, "www", name))
+	return err == nil
+}
+
+// whole tells if what people have has its build's mark.
+func (c cuts) whole() bool {
+	marks, _ := filepath.Glob(filepath.Join(c.home, "www/gehoer/spel/v/*"))
+	return len(marks) > 0
+}
+
+// copying tells if heim is as a release leaves it that has begun on the
+// copy and not touched what people have.
+func (c cuts) copying() bool {
+	return c.whole() && (c.there("gehoer-forre.new") ||
+		c.there("gehoer-forre.old") || !c.there("gehoer-forre"))
 }
 
 // copyOf copies a folder with its dates.
@@ -239,28 +270,170 @@ func TestReleaseAgainWhenOut(t *testing.T) {
 	c.want("undone", two)
 }
 
-// Undone right after the cut, people have the version from before: it is put
-// back, or it was never changed, and then the undo says so. If heim had not
-// begun, it is two that is undone, and release.sh has said to run it again.
-func TestReleaseCutAndUndone(t *testing.T) {
-	c, one, two := threeOut(t)
-	c.everyStep(func(string) {
-		whole := c.people() == two
-		kept, _ := os.ReadFile(filepath.Join(c.home,
-			"www/gehoer-forre/spel/v/one"))
-		_, err := os.Stat(filepath.Join(c.home, "www/gehoer-forre.part"))
-		if whole && len(kept) > 0 && err != nil {
-			c.at("", "undo")
-			c.want("two undone", one)
-			return
-		}
-		said, err := c.command("", "release.sh", "undo").CombinedOutput()
-		if err != nil && (!whole ||
-			!strings.Contains(string(said), "nothing to undo")) {
+// undone undoes a release that was cut off, and wants people to have what
+// they had before it. If it was never changed, undo is to say so, and the
+// next one gives the version before that.
+func (c cuts) undone(had, before string) {
+	c.t.Helper()
+	untouched := c.whole() && c.people() == had
+	said, err := c.command("", "release.sh", "undo").CombinedOutput()
+	c.want("undone", had)
+	if !untouched {
+		if err != nil {
 			c.t.Errorf("undo: %v\n%s", err, said)
 		}
-		c.want("undone", two)
+		return
+	}
+	if err == nil || !strings.Contains(string(said), "nothing to undo") {
+		c.t.Errorf("nothing was changed, and undo: %v\n%s", err, said)
+	}
+	c.at("", "undo")
+	c.want("undone once more", before)
+}
+
+// Undone right after the cut, people have the version from before. So it is
+// when heim never began, for the clone knows.
+func TestReleaseCutAndUndone(t *testing.T) {
+	c, one, two := threeOut(t)
+	c.everyStep(func(string) { c.undone(two, one) })
+	c.write(c.note(), "3 "+c.number("gehoer"), 0o644)
+	c.undone(two, one)
+}
+
+// Another clone can undo it too, once heim has begun.
+func TestReleaseCutAndUndoneElsewhere(t *testing.T) {
+	c, one, two := threeOut(t)
+	n := 0
+	c.everyStep(func(string) {
+		if c.whole() && !c.copying() {
+			return
+		}
+		n++
+		if err := os.Remove(c.note()); err != nil {
+			c.t.Fatal(err)
+		}
+		c.undone(two, one)
 	})
+	if n < 8 {
+		t.Errorf("only %d places", n)
+	}
+}
+
+// An undo that finds nothing to undo can be cut off as well.
+func TestUndoOfNothingCut(t *testing.T) {
+	c, one, two := threeOut(t)
+	n := 0
+	c.everyStep(func(string) {
+		if !c.copying() || c.people() != two {
+			return // or three is out, and only .old is left to go
+		}
+		n++
+		for step := 1; ; step++ {
+			www, kept := filepath.Join(c.home, "www"), c.t.TempDir()
+			copyOf(c.t, www, kept)
+			note, err := os.ReadFile(c.note())
+			if err != nil {
+				c.t.Fatal(err)
+			}
+			c.write(c.steps+".told", "", 0o644)
+			c.write(c.steps, "0\n", 0o644)
+			c.write(c.steps+".cut", fmt.Sprintln(step), 0o644)
+			said, _ := c.command("", "release.sh", "undo").CombinedOutput()
+			c.write(c.steps+".cut", "", 0o644)
+			if strings.Contains(string(said), "nothing to undo") {
+				return // it came to the end
+			}
+			c.want("undo cut off", two)
+			c.undone(two, one)
+			if c.t.Failed() {
+				told, _ := os.ReadFile(c.steps + ".told")
+				c.t.Fatalf("undo cut off at step %d\n%s", step, told)
+			}
+			if err := os.RemoveAll(www); err != nil {
+				c.t.Fatal(err)
+			}
+			copyOf(c.t, kept, www)
+			c.write(c.note(), string(note), 0o644)
+		}
+	})
+	if n < 3 {
+		t.Errorf("only %d places", n)
+	}
+}
+
+// number is the Mac app's in a folder on heim.
+func (c cuts) number(folder string) string {
+	c.t.Helper()
+	body, err := os.ReadFile(filepath.Join(c.home, "www", folder,
+		"versjon-mac.txt"))
+	if err != nil {
+		c.t.Fatal(err)
+	}
+	return strings.Split(string(body), "\n")[0]
+}
+
+// undo -n tells the Mac app's numbers, for the Android app's may be the
+// same in both, and changes nothing.
+func TestUndoTellsWhatItWouldDo(t *testing.T) {
+	c, _, two := threeOut(t)
+	for _, folder := range []string{"gehoer", "gehoer-forre"} {
+		c.write(filepath.Join(c.home, "www", folder, "versjon.txt"),
+			"7\n", 0o644)
+	}
+	has := c.people()
+	out, back := "Out now: the Mac app 1.0."+c.number("gehoer")+"\n",
+		"Would put back: the Mac app 1.0."+c.number("gehoer-forre")+"\n"
+	said := c.says("", "release.sh", "undo", "-n")
+	if !strings.Contains(said, out) || !strings.Contains(said, back) {
+		t.Errorf("want %q and %q, it says\n%s", out, back, said)
+	}
+	c.want("only told", has)
+	if has == two {
+		t.Error("the Android number was not changed")
+	}
+
+	c.write(c.note(), "3 "+c.number("gehoer"), 0o644)
+	said = c.says("", "release.sh", "undo", "-n")
+	if !strings.Contains(said, "undo would stop") {
+		t.Errorf("a release changed nothing, and it says\n%s", said)
+	}
+	if err := os.RemoveAll(filepath.Join(c.home,
+		"www/gehoer/spel/v")); err != nil {
+		t.Fatal(err)
+	}
+	said = c.says("", "release.sh", "undo", "-n")
+	if !strings.Contains(said, "more than one version") ||
+		!strings.Contains(said, back) {
+		t.Errorf("a release was cut off, and it says\n%s", said)
+	}
+}
+
+// A clone that is behind has an older release.sh, and stops. It is not
+// stopped by anything else that is new in main.
+func TestReleaseWantsTheNewestScript(t *testing.T) {
+	c, _, two := threeOut(t)
+	c.git("add", "-f", "scripts/release.sh")
+	c.git("commit", "-q", "-m", "release.sh")
+	c.git("push", "-q", "origin", "HEAD:refs/heads/main")
+	c.git("checkout", "-q", "-b", "behind")
+	c.git("commit", "-q", "--allow-empty", "-m", "something new")
+	c.git("push", "-q", "origin", "HEAD:refs/heads/main")
+	c.git("reset", "-q", "--hard", "HEAD~1")
+	c.says("", "release.sh", "-n")
+
+	body := read(t, "scripts/release.sh")
+	c.write(filepath.Join(c.repo, "scripts/release.sh"),
+		body+"# newer\n", 0o755)
+	c.git("commit", "-q", "-am", "a newer release.sh")
+	c.git("push", "-q", "-f", "origin", "HEAD:refs/heads/main")
+	c.says("", "release.sh", "-n")
+	c.git("reset", "-q", "--hard", "HEAD~1")
+	c.refuses("behind", "newer release.sh in main")
+	if said := c.says("behind", "release.sh", "undo"); !strings.
+		Contains(said, "newer release.sh in main") {
+		t.Errorf("undo says\n%s", said)
+	}
+	c.want("behind", two)
 }
 
 // An undo that was cut off can be run again, or the release can.
@@ -347,13 +520,26 @@ func TestReleaseWaitsForTheOther(t *testing.T) {
 	tags := c.git("tag", "-l")
 	for _, args := range [][]string{nil, {"undo"}} {
 		said, err := c.command("", "release.sh", args...).CombinedOutput()
-		if err == nil || !strings.Contains(string(said), "still at work") {
+		end := fmt.Sprintf("'pkill -P %d; kill %[1]d'", other.Process.Pid)
+		if err == nil || !strings.Contains(string(said), "still at work") ||
+			!strings.Contains(string(said), end) {
 			t.Errorf("%v: %v\n%s", args, err, said)
 		}
 		c.want("another is at work", two)
 	}
 	if now := c.git("tag", "-l"); now != tags {
 		t.Errorf("it did nothing, and the tags are\n%s", now)
+	}
+	if _, err := os.Stat(c.note()); err == nil {
+		t.Error("it did nothing, and is noted as begun")
+	}
+	// ended as it says there
+	id := fmt.Sprint(other.Process.Pid)
+	if out, err := exec.Command("sh", "-c", "ps -o etime= -p "+id+
+		"; pgrep -lP "+id+"; pkill -P "+id+"; kill "+id+
+		"; true").CombinedOutput(); err != nil ||
+		!strings.Contains(string(out), "sleep") {
+		t.Errorf("%v: %s", err, out)
 	}
 	stop()
 	c.at("")

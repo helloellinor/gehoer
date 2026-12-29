@@ -8,6 +8,9 @@
 #   scripts/release.sh undo   put back the version that was there before
 #   scripts/release.sh -n …   tell what it would do, and do nothing
 #
+# Run it from an updated main: what heim is left with by one that was cut
+# off, an older one of these does not know.
+#
 # A test version whose apps have accounts (accounts.txt) is refused, for
 # those are a trial. When everyone is to have them:
 #   scripts/release.sh -with-accounts
@@ -62,6 +65,17 @@ done
 	stop 1 "No domain. Put the site's name for DOMAIN and run:" \
 		"echo GEHOER_DOMAIN=DOMAIN >> \"$ROOT/.env\""
 SITE="https://$GEHOER_DOMAIN/ellinorlinnea/gehoer/"
+
+# main's own release.sh must be this one, or known to it
+if GIT_TERMINAL_PROMPT=0 git fetch -q origin main < /dev/null 2>/dev/null
+then
+	C=$(git rev-list -1 FETCH_HEAD -- scripts/release.sh)
+	[ -z "$C" ] || git merge-base --is-ancestor "$C" HEAD ||
+		stop 1 "There is a newer release.sh in main, so nothing is done." \
+			"To fetch it, run: git -C \"$ROOT\" merge origin/main"
+else
+	echo "Could not ask GitHub if there is a newer release.sh." >&2
+fi
 
 # the test version's numbers and commit, off the site, and the tag it
 # gets: looked at before anything is changed, so a release that cannot be
@@ -232,33 +246,80 @@ fi
 alone() {
 	cat <<'END'
 P=$(cat gehoer-forre.pid 2>/dev/null) || P=
-[ -z "$P" ] || [ "$P" = $$ ] ||
-	! ps -o args= -p "$P" | grep -q gehoer-forre || exit 6
+if [ -n "$P" ] && [ "$P" != $$ ] &&
+	ps -o args= -p "$P" | grep -q gehoer-forre; then
+	echo "To see how long it has been at it, and with what, run:" \
+		"ssh heim 'ps -o etime= -p $P; pgrep -lP $P'" >&2
+	echo "If it hangs, end it with:" \
+		"ssh heim 'pkill -P $P; kill $P'" >&2
+	exit 6
+fi
 echo $$ > gehoer-forre.pid
 END
 }
 RUNNING="One that was cut off is still at work on heim, so nothing is done."
 RUNNING="$RUNNING Wait a minute, and then run:"
 
-# keep gives the commands, on heim, that keep what people have, for undo.
-# gehoer/ is whole when it has its build's mark (lay, below). If it has none,
-# a release or an undo was cut off in it, and the last whole one is kept
-# already. So it is when the version to be released is out: what was there
-# before it is what undo is to give. gehoer-forre.part is there while the
-# copy is not whole.
+# asks gives what heim can be asked, as commands there. The version people
+# have is whole when it has its build's mark (lay, below). A release has not
+# touched it while the copy is on its way or being swapped in, or when it is
+# still like the copy. If the line was cut before heim began, only this clone
+# knows: then it is the number people had, $1, that tells.
+asks() {
+	cat <<'END'
+whole() { [ -n "$(ls gehoer/spel/v 2>/dev/null)" ]; }
+number() { head -1 "$1/versjon-mac.txt" 2>/dev/null; }
+alike() { cmp -s gehoer/versjon-mac.txt gehoer-forre/versjon-mac.txt; }
+untouched() {
+	whole && { [ -e gehoer-forre.new ] || [ ! -e gehoer-forre ] ||
+		{ [ -e gehoer-forre.old ] && alike; } ||
+		{ [ -n "$1" ] && [ "$(number gehoer)" = "$1" ]; }; }
+}
+END
+}
+
+# keep gives the commands, on heim, that keep what people have, for undo. If
+# it is not whole, a release or an undo was cut off in it, and the last whole
+# one is kept already. So it is when the version to be released is out: what
+# was there before it is what undo is to give. The copy is made beside and
+# swapped in, and the one before it goes when the release is out.
 keep() {
 	cat <<END
-if [ -n "\$(ls gehoer/spel/v 2>/dev/null)" ] && {
-	[ -e gehoer-forre.part ] ||
-	[ "\$(cat gehoer/utgaave.txt 2>/dev/null)" != $H ] ||
-	[ "\$(head -1 gehoer/versjon-mac.txt)" != $M ]; }; then
-	touch gehoer-forre.part
-	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~ \\
-		gehoer/ gehoer-forre/
-	rm gehoer-forre.part
+if whole && { [ "\$(cat gehoer/utgaave.txt 2>/dev/null)" != $H ] ||
+	[ "\$(number gehoer)" != $M ]; }; then
+	[ -e gehoer-forre ] || [ ! -e gehoer-forre.old ] ||
+		mv gehoer-forre.old gehoer-forre
+	if ! alike; then
+		rm -rf gehoer-forre.old
+		rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~ \\
+			gehoer/ gehoer-forre.new/
+		[ ! -e gehoer-forre ] || mv gehoer-forre gehoer-forre.old
+		mv gehoer-forre.new gehoer-forre
+	fi
 fi
 END
 }
+DONE="rm -rf gehoer-forre.old gehoer-forre.new"
+
+# back gives the commands, on heim, that put the copies as they were before
+# a release that did not touch what people have.
+back() {
+	cat <<'END'
+rm -rf gehoer-forre.new
+if [ -e gehoer-forre.old ] && { [ ! -e gehoer-forre ] || alike; }; then
+	[ ! -e gehoer-forre ] || mv gehoer-forre gehoer-forre.new
+	mv gehoer-forre.old gehoer-forre
+	rm -rf gehoer-forre.new
+fi
+END
+}
+
+# The release that this clone has begun and not seen the end of: its number,
+# and the one people had
+BEGUN=$(git rev-parse --git-common-dir)/gehoer-release
+WAS=$(cat "$BEGUN" 2>/dev/null) || WAS=
+HAD=${WAS#* }
+echo "$HAD" | grep -Eqx '[0-9]+' || HAD=
 
 # lay gives the commands, on heim, that lay a version out for people. While
 # the files change, ?v=<build> may give another build's, so the build's mark
@@ -290,16 +351,38 @@ END
 # the site, and when there are keys the whole Mac app too, to check it
 if [ -n "$DRY" ]; then
 	echo "Domain: $GEHOER_DOMAIN"
-	echo "Out now: 1.0.$(curl -s "${SITE}versjon.txt" | head -1)"
 	if [ -n "$UNDO" ]; then
-		echo "Would put back www/gehoer-forre/ on heim:"
+		SEEN=$(ssh heim 'set -e; cd www
+'"$(asks)"'
+			N=$(number gehoer) B=$(number gehoer-forre) || true
+			S=cut
+			! whole || S=whole
+			! untouched "'"$HAD"'" || S=untouched
+			echo "$S ${N:-?} ${B:-?}"') ||
+			stop 1 "Could not ask heim. Try again with: \"$ME\" undo -n"
+		B=${SEEN##* } S=${SEEN%% *}
+		N=${SEEN#* } N=${N% *}
+		case $S in
+		untouched)
+			echo "Out now: the Mac app 1.0.$N, whole. The last release" \
+				"was cut off before it changed that, so undo would" \
+				"stop, and change nothing for people."
+			exit 0 ;;
+		cut) echo "Out now: files of more than one version" ;;
+		*) echo "Out now: the Mac app 1.0.$N" ;;
+		esac
+		echo "Would put back: the Mac app 1.0.$B"
+		echo "from www/gehoer-forre/ on heim:"
+		echo "$DONE"
 		lay gehoer-forre
 	else
+		echo "Out now: the Mac app 1.0.$OUT"
 		P=$(curl -s "${TEST}versjon.txt" | head -1)
 		echo "Would $MARK, let out the test version on heim" \
 			"(Mac 1.0.$M, Android 1.0.$P), and push the tag:"
 		keep
-		lay gehoer/prøv
+		echo "$(lay gehoer/prøv) &&"
+		echo "$DONE"
 	fi
 	echo "${SITE}spel/"
 	exit 0
@@ -307,19 +390,30 @@ fi
 
 if [ -n "$UNDO" ]; then
 	ssh heim 'set -e; cd www
+'"$(alone)
+$(asks)"'
+		if untouched "'"$HAD"'"; then
+'"$(back)"'
+			exit 7
+		fi
 		test -f gehoer-forre/versjon.txt
-'"$(alone)"'
-		[ ! -e gehoer-forre.part ] || exit 7
-'"$(lay gehoer-forre)" || {
+'"$DONE
+$(lay gehoer-forre)" || {
 		RC=$?
 		[ $RC != 6 ] || stop 1 "$RUNNING \"$ME\" undo"
-		[ $RC != 7 ] || stop 1 "The last release was cut off before it" \
-			"changed what people have, so there is nothing to undo." \
-			"To release the test version, run: \"$ME\""
+		if [ $RC = 7 ]; then
+			rm -f "$BEGUN"
+			stop 1 "The last release was cut off before it changed what" \
+				"people have, so there is nothing to undo. Another" \
+				"undo takes away the version they have. To see which" \
+				"that is, run: \"$ME\" undo -n"
+		fi
 		stop $RC "Heim did not finish, so people may have some files of" \
 			"each version. Run it again: \"$ME\" undo"
 	}
-	echo "Put back: $(curl -s "${SITE}versjon.txt" | head -1)"
+	rm -f "$BEGUN"
+	echo "Put back: the Mac app 1.0.$(curl -s "${SITE}versjon-mac.txt" |
+		head -1)"
 	exit 0
 fi
 
@@ -327,6 +421,9 @@ fi
 # is cut, a version that may be out has its tag all the same, and the next
 # release knows its keys
 [ -n "$HAS" ] || git tag "$TAG" "$H"
+# and what they have now, for undo. When the site has the new number already
+# it is what the first try wrote that counts
+[ "$OUT" = "$M" ] || echo "$M $OUT" > "$BEGUN"
 
 # heim looks once more that the test version is the one looked at above
 # (another may have been published just now), before it changes anything
@@ -336,21 +433,29 @@ ssh heim 'set -e; cd www
 	[ "$(head -1 gehoer/prøv/versjon-mac.txt)" = '"$M"' ] || exit 9
 	[ '$OPEN' = yes ] || [ ! -e gehoer/prøv/accounts.txt ] || exit 8
 '"$(alone)
+$(asks)
 $(keep)
-$(lay gehoer/prøv)" || {
+$(lay gehoer/prøv) &&
+$DONE" || {
 	RC=$?
 	# heim changed nothing, so the tag set just now goes too
 	case $RC in
-	6 | 8 | 9) [ -n "$HAS" ] || git tag -d "$TAG" > /dev/null ;;
+	6 | 8 | 9)
+		[ -n "$HAS" ] || git tag -d "$TAG" > /dev/null
+		if [ -n "$WAS" ]; then
+			echo "$WAS" > "$BEGUN"
+		else
+			rm -f "$BEGUN"
+		fi ;;
 	esac
 	[ $RC != 6 ] || stop 1 "$RUNNING \"$ME\""
 	[ $RC != 8 ] || stop 1 "$NOT_OPEN"
 	[ $RC != 9 ] || stop 1 "The test version was changed just now, so" \
 		"nothing is released. To see it, run: \"$ME\" -n"
-	# if heim never began, undo would take away the release before this one
-	stop $RC "Heim did not finish, and it may be out or not. Run it again," \
-		"also if it is to be undone: \"$ME\""
+	stop $RC "Heim did not finish, and it may be out or not. Run it again:" \
+		"\"$ME\". Or give it up: \"$ME\" undo"
 }
+rm -f "$BEGUN"
 N=$(curl -s "${SITE}versjon.txt" | head -1)
 echo "Released: Mac 1.0.$M, Android 1.0.$N"
 echo "${SITE}spel/"

@@ -86,10 +86,31 @@ fetches the whole zip, some 25 MB.
 ## The tags, and one that is missing
 
 `release.sh` sets the tag just before it lays the files out. If the line to
-heim is cut, the version may be out, and it has its tag. Run it again: what
-people had before is still kept, and `release.sh undo` puts it back. Run it
-again also if it is to be undone. If heim had not begun when the line was
-cut, an undo at once takes away the release before it instead.
+heim is cut, the version may be out, and it has its tag. Run it again, or
+give it up with `release.sh undo`. What people had before is kept until the
+new one is whole.
+
+If the release was cut off before it changed anything for people, there is
+nothing to undo, and `undo` stops and says so. The next `undo` takes away the
+version they have. `release.sh undo -n` tells which one is out, which one
+undo would put back, and if it would stop.
+
+Only the clone that began the release knows of one that never reached heim.
+To undo from another, look first:
+
+    ssh heim 'head -1 www/gehoer/versjon-mac.txt; ls www/gehoer/spel/v'
+
+If the number is still the old one, and `spel/v` has its file, the release
+changed nothing. Then there is nothing to undo.
+
+Release and undo only from an updated `main`. An older checkout's
+`release.sh` does not know what a cut release leaves on heim (`gehoer-forre`
+with `.new`, `.old` and `.pid`). This one stops when `main` on GitHub has a
+newer one, but those from before 29 December 2026 do not look.
+
+When the line is cut, the commands on heim may go on alone. `release.sh` then
+does nothing until they are done, and tells how to see them, and how to end
+them if they hang.
 
 If the line to heim never came up, the tag is there all the same. It does no
 harm when that version is released later. If it never will be, its keys count

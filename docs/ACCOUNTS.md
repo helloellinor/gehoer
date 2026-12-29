@@ -366,6 +366,13 @@ took two releases, it gives the first of them and not the step before.
    - Check, with `-merge`: the command line ends in `-merge`. An account
      played on in two browsers has the answers of both, and the points no
      lower than either had. The log has no «could not merge» for it.
+   - Read the log's start line once, by hand; if there is none, no account
+     is past 4 MB:
+     `grep -a 'NEARLY FULL: at the start' lagring.logg | tail -n 1`. The
+     light passes it over. An account that is past 4 MB already does not
+     turn it red until it passes its next whole MB, some three weeks at
+     heim's pace. One whose very first upload is that large is told of no
+     sooner, or in the start line of the next restart.
    - Back, with `-merge`: the line without it. What was merged stays, and
      an account's progress from before is `0.json` in its folder in
      `before-merge/`.
@@ -556,6 +563,11 @@ The light in Tilstand then turns red by itself at the first such line, and
 stays red until someone has read `gehoer-plass` and taken it away. It is
 also red if the watch has stopped. The line has the size, and names no
 player. `TestNearlyFullIsPassedOn` runs the block from this page.
+
+A block from before #364 counted the start lines too. Where it has run with
+such lines in the log, this one finds fewer than were told, takes the log
+for a new one, and tells of the real lines once more. That is no new
+warning. Where none has run before, it does not happen.
 
 `GOMEMLIMIT` makes Go tidy up sooner as the memory nears it. It stops
 nothing: what does is the limits in the program. `choom` has the machine
