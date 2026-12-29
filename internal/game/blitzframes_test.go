@@ -92,6 +92,7 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL layoutToolMovesParts:", e)
 			os.Exit(1)
 		}
+		playsWithoutServerOrExit()
 		tableMade, tableFault = makeTable() // for TestLayoutTable
 		traceMade, traceFault = makeTrace() // for TestTrace
 		kindsMade = makeKinds()             // for TestKinds
