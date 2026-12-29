@@ -128,14 +128,10 @@ func (c sentCopy) parts() map[string]drill.EarnedPart {
 		pastName(c.document.files): {XP: p.XP, Stars: p.Stars}}
 }
 
-// hasParts tells whether each part in b is as large in a.
+// hasParts tells whether all that is earned in b is in a, also when it
+// has another name there.
 func hasParts(a, b map[string]drill.EarnedPart) bool {
-	for name, part := range b {
-		if a[name].XP < part.XP || a[name].Stars < part.Stars {
-			return false
-		}
-	}
-	return true
+	return drill.Earned{Parts: a}.HasAll(drill.Earned{Parts: b})
 }
 
 func (f *progressFile) hasAll(b *progressFile) bool {

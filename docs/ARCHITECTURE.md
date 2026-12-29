@@ -453,4 +453,4 @@ them:
 - the dials of the layout tool (`heim.logo.ståande` …), kept in JSON
   files by that name
 
-Rhythm's syllables (`ta`, `taa`, `tiki`) are the method's own words.
+Rhythm's syllables (`ta`, `ta-a`, `ta-ka`) are the method's own words.

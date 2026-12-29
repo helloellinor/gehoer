@@ -1420,11 +1420,11 @@ nb Slaget delt i tre: ta-ka-da.
 en The beat in three: ta-ka-da.
 fr Le temps divisé en trois : ta-ka-da.
 
-= Slaget delt i fire: ti-ki-ti-ki.
+= Slaget delt på fire: ta-ka-ta-ka.
 nn Slaget delt på fire: ta-ka-ta-ka.
 nb Slaget delt på fire: ta-ka-ta-ka.
 en The beat in four: ta-ka-ta-ka.
-fr Le temps divisé en quatre : ti-ki-ti-ki.
+fr Le temps divisé en quatre : ta-ka-ta-ka.
 
 = Lange notar
 nn Lange notar

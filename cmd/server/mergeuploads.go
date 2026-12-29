@@ -26,7 +26,9 @@ package main
 // not read it, so it does not note whose the points are that an old page
 // wins meanwhile. They get a name of their own when this one is back
 // (OldProgram), and what a page won in that time and sends again may then
-// be counted once too few. None is counted twice, and no answer is lost.
+// be counted once too few. None is counted twice (drill.Earned.Join), and
+// no answer is lost. One case is left: an account that had points and no
+// answer at all when its first page gave names. Those few may count twice.
 
 import (
 	"crypto/sha256"
@@ -51,7 +53,7 @@ import (
 func (s *server) partName(r *http.Request) string {
 	sum := sha256.Sum256([]byte("part " +
 		filepath.Base(s.sessionFile(r))))
-	return "page-" + hex.EncodeToString(sum[:8])
+	return drill.PagePart + hex.EncodeToString(sum[:8])
 }
 
 // credited is a with all its points in parts. A page that has played on
