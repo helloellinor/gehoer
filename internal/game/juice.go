@@ -56,7 +56,11 @@ type juice struct {
 	starLandAt float64
 	// a star was won in this run: the gold frame round the piano is not
 	// needed
-	starWon bool
+	starWon  bool
+	lastLead praise.Lead // of the last right answer
+	warmed   bool        // praise.Moment.Warmed
+	// how many were right when big praise was last given; 0 for never
+	bigAt int
 	// by shape: right in a row in this run, so its name need not be said
 	// each time
 	known    map[int]int
