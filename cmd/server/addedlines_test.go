@@ -182,8 +182,8 @@ func TestUpToTheLimit(t *testing.T) {
 		answers, lines int // in all, that the log has
 		fits           bool
 	}{
-		{25_000, 0, true}, {38_000, 1, true}, {38_001, 1, true},
-		{45_000, 2, true}, {46_000, 2, false},
+		{15_000, 0, true}, {25_000, 1, true}, {38_000, 2, true},
+		{38_001, 2, true}, {45_000, 3, true}, {46_000, 3, false},
 	} {
 		files := years(c.answers)
 		_, _, err := x.add(phone, files)
