@@ -274,6 +274,9 @@ func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
 // dance is how far up and down the letters of a strong flash go.
 const dance = 5
 
+// Jumps reports whether the picture jumps as p is shown (LeadLook.Jolt).
+func (p Popup) Jumps() bool { return p.Level >= 4 }
+
 // Inks are the boxes round the letters of a flash in the flash spot,
 // wherever they dance, with their outline. It has none where no font is
 // loaded, as in a test without a window.

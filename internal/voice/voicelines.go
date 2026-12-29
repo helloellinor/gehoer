@@ -71,6 +71,16 @@ func shown(l *localization.Language, text, way string) string {
 	return ShownAs(said(l, text, way))
 }
 
+// Written are all the ways the line text may be written on the screen in the
+// language l; ranks as for SpokenOf.
+func Written(l *localization.Language, text string, ranks []string) []string {
+	ways := slices.Clone(SpokenOf(text, ranks))
+	for i, way := range ways {
+		ways[i] = shown(l, text, way)
+	}
+	return ways
+}
+
 // bare is a line without the mark it ends with.
 // French has a narrow space before it.
 func bare(line string) string {

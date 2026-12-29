@@ -152,6 +152,9 @@ func (s *Stage) shake(now float64) float32 {
 	return 6 * f * float32(math.Sin(since*60))
 }
 
+// JumpUp and JumpDown are how far a jump goes at most, up and then down.
+const JumpUp, JumpDown = 12, 8
+
 func (s *Stage) lift(now float64) float32 {
 	const length = 0.45
 	since := now - s.JoltAt

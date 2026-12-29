@@ -12,7 +12,9 @@ import (
 	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
+	"gehoer/internal/praise"
 	"gehoer/internal/quiz"
+	"gehoer/internal/run"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -151,4 +153,51 @@ func (g *Game) farthest() (high, low quiz.Question) {
 		}
 	}
 	return high, low
+}
+
+// everyLine flashes each line there is, in each of its ways, over an answer
+// in Spel, with the star to win there and then a wrong one: which way is
+// said in the scenes is left to chance. With leads it is only what goes
+// before a name.
+func (g *Game) everyLine(leads bool, draw func(at string)) {
+	texts := voice.Texts(g.Tongue, praise.RankNames, run.BlitzLadder)
+	for _, wrong := range []bool{false, true} {
+		PreviewCombo(g, 5)
+		if wrong {
+			PreviewGameWrong(g)
+		} else {
+			PreviewGameRight(g)
+		}
+		g.largeNumbers()
+		FitScreen()
+		for _, text := range texts {
+			lead := strings.HasPrefix(text, "komma ") ||
+				strings.HasPrefix(text, "rim ")
+			if leads && !lead || wrong && lead {
+				continue
+			}
+			st := voice.Style{Size: 40, Color: look.Ink}
+			if lead {
+				st.Size, st.Level = 56, 4 // as a new record
+			}
+			for _, way := range voice.Written(g.Tongue, text,
+				praise.RankNames) {
+				g.flashParts(way, st, draw)
+			}
+		}
+		g.stage.Clear()
+	}
+}
+
+// flashParts flashes text part by part, each written to its end.
+func (g *Game) flashParts(text string, st voice.Style, draw func(at string)) {
+	for _, part := range voice.Parts(text, func(part string) bool {
+		return g.partFits(text, part, st)
+	}) {
+		g.Voice.Hush()
+		g.stage.Popups = nil
+		g.flashWords(part, st, look.Seconds()-5)
+		g.stage.Hold(20)
+		draw("the line " + part)
+	}
 }

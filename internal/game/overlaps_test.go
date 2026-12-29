@@ -266,10 +266,11 @@ func (g *Game) longWords() {
 }
 
 // makeOverlaps plays the scenes in each window and language, a frame every
-// step seconds, and pictures the faults into a folder, if one is named.
+// step seconds, and every line that flashes, or only the leads (everyLine).
+// It pictures the faults into a folder, if one is named.
 func makeOverlaps(windows []tableWindow,
 	tongues func(window int) []*localization.Language,
-	step float64, pictures string) (found []string) {
+	every bool, step float64, pictures string) (found []string) {
 	window := windows[0]
 	p := new(fakePlatform).Platform()
 	p.WindowSize = func() (float32, float32) { return window.w, window.h }
@@ -364,7 +365,9 @@ func makeOverlaps(windows []tableWindow,
 	for i := range windows {
 		window = windows[i]
 		if pictures != "" {
-			rl.SetWindowSize(int(window.w)/2, int(window.h)/2)
+			dots := rl.GetWindowScaleDPI() // for each unit
+			rl.SetWindowSize(int(window.w/dots.X),
+				int(window.h/dots.Y))
 		}
 		for _, tongue := range tongues(i) {
 			g.Tongue, g.Progress.Lang = tongue, tongue.Name
@@ -391,6 +394,7 @@ func makeOverlaps(windows []tableWindow,
 				draw(in + "the lesson " + title)
 			})
 			g.farNotes(func(at string) { draw(in + at) })
+			g.everyLine(!every, func(at string) { draw(in + at) })
 		}
 	}
 	return found
@@ -425,7 +429,7 @@ func allOverlaps(folder string) []string {
 	every := func(int) []*localization.Language {
 		return localization.Languages
 	}
-	return makeOverlaps(windows, every, 0.1, folder)
+	return makeOverlaps(windows, every, true, 0.1, folder)
 }
 
 // someOverlaps is what the tests have time for.
@@ -436,7 +440,7 @@ func someOverlaps() []string {
 		func(window int) []*localization.Language {
 			return []*localization.Language{localization.French,
 				others[window%len(others)]}
-		}, 0.2, "")
+		}, false, 0.2, "")
 }
 
 // largeNumbers gives the screen now shown the numbers of one who has played

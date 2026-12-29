@@ -107,7 +107,8 @@ func (g *Game) clearSpot() (effects.Popup, rl.Vector2) {
 		return usual(size, 1) // no window: nothing can be measured
 	}
 	room := g.besideStaff()
-	lines, taken := g.takenByStaff(room)
+	first, _ := usual(size, 1)
+	lines, taken := g.takenByStaff(room, first.Jumps())
 	for s := size; s >= min(size, readable); s -= 2 {
 		for _, share := range [...]float32{1, broken} {
 			p, mid := usual(s, share)
@@ -143,7 +144,7 @@ func (g *Game) keepWordsClear() {
 	if len(inks) == 0 {
 		return // no window: nothing can be measured
 	}
-	_, taken := g.takenByStaff(g.besideStaff())
+	_, taken := g.takenByStaff(g.besideStaff(), now.Jumps())
 	if !anyOver(inks, taken, 0, 0) {
 		return
 	}
@@ -166,15 +167,26 @@ func (g *Game) staffShownNow() bool {
 // takenByStaff is where the staff's lines stand on the canvas, and all that
 // words may not lie over: the lines, the ink of what is on them, and what
 // stands under the room for words.
-func (g *Game) takenByStaff(room rl.Rectangle) (lines rl.Rectangle,
-	taken []rl.Rectangle) {
+//
+// On a phone the staff stands still while all else jumps (Stage.Offset).
+// With jumps set the words come with a jump, and need that much more room
+// to the staff.
+func (g *Game) takenByStaff(room rl.Rectangle, jumps bool) (
+	lines rl.Rectangle, taken []rl.Rectangle) {
 	if p, ok := g.staffPageNow(); ok {
 		taken = p.StaffBoxes()
 	} else {
 		taken = g.staffNow().Boxes()
 	}
 	lines = g.staffLines()
-	taken = append(taken, lines, rl.NewRectangle(0, room.Y+room.Height+
+	taken = append(taken, lines)
+	if jumps && look.Touch {
+		for i := range taken {
+			taken[i].Y -= effects.JumpDown
+			taken[i].Height += effects.JumpDown + effects.JumpUp
+		}
+	}
+	taken = append(taken, rl.NewRectangle(0, room.Y+room.Height+
 		look.Small/2, look.ScreenWidth, look.ScreenHeight))
 	if !look.Touch {
 		taken = append(taken, g.Esc)
