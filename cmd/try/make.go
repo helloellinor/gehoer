@@ -57,6 +57,10 @@ func (b build) env() []string {
 // asksRight fails when an app would ask for newer versions and is a trial,
 // or the other way round. program is what it has the site's address in.
 func (b build) asksRight(app string, program []byte) error {
+	// the server it signs in to (scripts/accounts.sh) is on the same
+	// domain, and a trial may have it
+	program = bytes.ReplaceAll(program,
+		[]byte("https://"+b.domain+"/gehoer-lagring/"), nil)
 	asks := bytes.Contains(program, []byte(b.domain))
 	switch {
 	case asks && b.trial():

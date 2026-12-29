@@ -1,7 +1,7 @@
 package main
 
 // Merging the cards of two devices on one account (kort.json,
-// drill.CardStore). Nothing calls this yet, as in mergelogs.go.
+// drill.CardStore).
 //
 // A card is one thing to know by ear, and when it is due again. Its
 // state can't be worked out from the answer log: the log does not say

@@ -2,10 +2,10 @@ package main
 
 // Merging framgang.json (drill.Progress) of two devices on one account:
 // one small file with many things in it, each with a rule of its own.
-// Nothing calls this yet, as in mergelogs.go.
 //
 //   - records: the highest (best, scores, bestLevel, medals)
-//   - counts: counted anew by the joined logs (stars, xp, goalDone)
+//   - stars, xp: each device's part (mergeearned.go)
+//   - goalDone: counted anew by the joined logs
 //   - the streak: its days joined (mergestreak.go)
 //   - weeklyTests: every one that either device has, once
 //   - scaleSteps: each step as it was practised last, as the cards
@@ -52,6 +52,8 @@ type progressFile struct {
 	resetAt time.Time
 	fields  map[string]string // every field, as written, without spaces
 	tests   []weeklyTest
+	// earned is, of a merged file, whose the points are
+	earned drill.Earned
 }
 
 // weeklyTest is a Vekeprøve, with its text the same however its fields
@@ -104,6 +106,9 @@ type device struct {
 	file    *progressFile // nil when it has none, or a damaged one
 	answers []logLine     // svar.jsonl
 	bonus   []logLine     // bonus.jsonl
+	earned  *drill.Earned // earned.json, nil when it has none
+	lost    bool          // it has one, that can't be read
+	sentBy  string        // the device's name to the server, or ""
 }
 
 // unaware tells whether the device has not heard of the reset at t. Its
@@ -157,7 +162,10 @@ func mergeProgress(stored, sent device, all device,
 		out[name] = value
 	}
 	mergeRecords(out, aware)
-	mergeCounts(out, aware, files, all)
+	least := mergeCounts(out, aware, files, all)
+	earned := mergeEarned(aware, least)
+	sum := earned.Sum()
+	out["xp"], out["stars"] = sum.XP, sum.Stars
 
 	var streaks []streak
 	for _, d := range aware {
@@ -180,7 +188,11 @@ func mergeProgress(stored, sent device, all device,
 	if err != nil {
 		return nil, err
 	}
-	return readProgress(string(data))
+	merged, err := readProgress(string(data))
+	if err == nil {
+		merged.earned = earned
+	}
+	return merged, err
 }
 
 // write is the file again, laid out as the game writes it.
@@ -249,10 +261,10 @@ func highest(to, from map[string]int) {
 // pointsPerRight is the XP a right answer is counted as when two
 // devices are merged: the least it gives (praise.BasePoints).
 //
-// This is the one place to change how XP is merged. The log does not
-// say what an answer gave, with speed, combo and luck, so what the one
-// device won beyond this is lost, always from the one that won less of
-// it. For XP to be exact, the game must write the points in the log.
+// It is used only when a device keeps no count of its own
+// (mergeearned.go). The log does not say what an answer gave, with speed,
+// combo and luck, so what the one device won beyond this is then lost,
+// always from the one that won less of it.
 const pointsPerRight = 10
 
 // counted is a count of two devices together, when each has counted on
@@ -287,20 +299,20 @@ func count(lines []logLine, which func(logLine) bool) int {
 	return n
 }
 
-// mergeCounts counts the stars, the XP and today's right answers anew
-// (counted). Today is the newest goalDay.
+// mergeCounts counts today's right answers anew (counted), and gives the
+// XP and the stars that the logs tell of. Today is the newest goalDay.
 //
 // The day's goal goes back to its head start each morning. That is not
 // undone: only the newest day is counted. On that day the surplus is
 // the head start, and the exercises that count but are not logged.
 func mergeCounts(out map[string]any, aware []device,
-	files []*progressFile, all device) {
+	files []*progressFile, all device) drill.EarnedPart {
 	goalDay := ""
 	for _, f := range files {
 		goalDay = max(goalDay, f.progress.GoalDay)
 	}
 	star := func(l logLine) bool { return l.star }
-	right := func(l logLine) bool { return l.right }
+	paid := func(l logLine) bool { return l.paid }
 	today := func(l logLine) bool {
 		return l.right && l.day == goalDay
 	}
@@ -308,7 +320,7 @@ func mergeCounts(out map[string]any, aware []device,
 	for _, d := range aware {
 		p := &d.file.progress
 		stars = append(stars, p.Stars-count(d.bonus, star))
-		xp = append(xp, p.XP-pointsPerRight*count(d.answers, right))
+		xp = append(xp, p.XP-pointsPerRight*count(d.answers, paid))
 		if p.GoalDay == goalDay {
 			goal = append(goal, p.GoalDone-count(d.answers, today))
 		}
@@ -317,10 +329,11 @@ func mergeCounts(out map[string]any, aware []device,
 		// only a device that has not heard of the reset was open then
 		goal = append(goal, drill.HeadStart)
 	}
-	out["stars"] = counted(count(all.bonus, star), stars)
-	out["xp"] = counted(pointsPerRight*count(all.answers, right), xp)
 	out["goalDay"] = goalDay
 	out["goalDone"] = counted(count(all.answers, today), goal)
+	return drill.EarnedPart{
+		XP:    counted(pointsPerRight*count(all.answers, paid), xp),
+		Stars: counted(count(all.bonus, star), stars)}
 }
 
 // mergeTests is every Vekeprøve, once, the oldest first. Two taken on
@@ -357,6 +370,14 @@ func mergeSettings(stored, sent device,
 	for name, value := range between(stored, sent, known,
 		(*progressFile).settings) {
 		out[name] = json.RawMessage(value)
+	}
+	// the language a device starts in is its own, and never
+	// the account's (internal/localization/device.go)
+	delete(out, "langAtStart")
+	if stored.file != nil {
+		if v, ok := stored.file.fields["langAtStart"]; ok {
+			out["langAtStart"] = json.RawMessage(v)
+		}
 	}
 	tempos := map[string]json.RawMessage{}
 	for title, bpm := range between(stored, sent, known,

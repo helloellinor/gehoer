@@ -1,6 +1,8 @@
 package menus
 
 import (
+	"time"
+
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
 	"gehoer/internal/kit"
@@ -31,6 +33,18 @@ type Settings struct {
 	Version string
 	// BuiltFrom is the code it was built from, shown beside it, if any.
 	BuiltFrom string
+	// Account tells how it is with the player's account, and false
+	// when there is none; nil where the game has no accounts. Without
+	// one it has no row.
+	Account func() (AccountState, bool)
+}
+
+// AccountState is how the progress here and the player's account are.
+type AccountState struct {
+	Synced    time.Time // when they were last in step; zero: never
+	Refused   bool      // the account does not take what is played here
+	SignedOut bool      // nobody is signed in here, or not any more
+	Leaving   bool      // the next press signs out
 }
 
 // The rows of the settings page, in order: what Update reports chosen.
@@ -41,6 +55,7 @@ const (
 	SettingReminder        // the reminder to come back
 	SettingCompare         // the comparison after a wrong answer
 	SettingKeyNames        // the names on the keys (keyboard only)
+	SettingAccount         // the player's account, where there is one
 )
 
 // toggleLang goes on to the next language: nynorsk, bokmål, English,
@@ -60,14 +75,43 @@ func (p *Settings) toggleLang() {
 
 // settingNames are what the rows are called, by their constant.
 var settingNames = [...]string{"Språk", "Stemme", "Risting", "Påminning",
-	"Høyr skilnaden", "Tangentnamn"}
+	"Høyr skilnaden", "Tangentnamn", "Konto"}
+
+// account is how it is with the account, and false when there is none.
+func (p *Settings) account() (AccountState, bool) {
+	if p.Account == nil {
+		return AccountState{}, false
+	}
+	return p.Account()
+}
+
+// text is the account's value: when it was last in step, the time today
+// and else the date. The row is green then, and red when it is refused:
+// the time stands still while the player plays on.
+func (a AccountState) text(now time.Time) string {
+	synced := a.Synced.In(now.Location())
+	switch {
+	case a.SignedOut:
+		return "Logg inn"
+	case a.Leaving:
+		return "Logg ut"
+	case a.Synced.IsZero():
+		return "–"
+	case synced.Format(time.DateOnly) == now.Format(time.DateOnly):
+		return synced.Format("15.04")
+	}
+	return synced.Format("2/1")
+}
 
 // settings are the settings that have a row, in order: the names on the
-// keys, to type, only with a keyboard.
+// keys, to type, only with a keyboard, and the account when there is one.
 func (p *Settings) settings() []int {
 	var all []int
 	for i := range settingNames {
 		if i == SettingKeyNames && look.Touch {
+			continue
+		}
+		if _, ok := p.account(); i == SettingAccount && !ok {
 			continue
 		}
 		all = append(all, i)
@@ -105,6 +149,9 @@ func (p *Settings) value(i int) string {
 	switch {
 	case i == SettingLanguage:
 		return p.Tongue.Label
+	case i == SettingAccount:
+		a, _ := p.account()
+		return a.text(time.Now())
 	case p.on(i):
 		return "På"
 	}
@@ -114,6 +161,10 @@ func (p *Settings) value(i int) string {
 // on reports whether setting i is on; the language is neither on nor off.
 func (p *Settings) on(i int) bool {
 	switch i {
+	case SettingAccount:
+		a, _ := p.account()
+		return !a.SignedOut && !a.Leaving && !a.Refused &&
+			!a.Synced.IsZero()
 	case SettingVoice:
 		return !p.Progress.VoiceOff
 	case SettingBuzz:
@@ -157,6 +208,12 @@ func (p *Settings) Draw() {
 		// ground is the indicator: green when on, an empty well
 		// when off
 		win, wc := rowControl(b.Rect)
+		value, size := p.value(i), controlSize()
+		// «Se connecter» is wider than any word of the other rows
+		if more := kit.MeasureLabel(p.Tr(value), size) + size -
+			win.Width; more > 0 {
+			win.X, win.Width = win.X-more, win.Width+more
+		}
 		// as the back button: the light colour of a thing on a panel
 		fill = look.Mix(look.KeyFill, rl.Black, material.RestDarken)
 		ink := look.Ink
@@ -164,14 +221,17 @@ func (p *Settings) Draw() {
 		case i == SettingLanguage: // neither on nor off
 		case p.on(i):
 			fill, ink = look.Right, look.OnRight
+		case i == SettingAccount:
+			if a, _ := p.account(); a.Refused && !a.Leaving {
+				fill, ink = look.Wrong, look.OnWrong
+			}
 		case !look.Dark:
 			// in the dark the window is lighter than a card, and
 			// only the full ink is 7 to 1 on it
 			ink = look.Muted
 		}
 		material.DrawCutout(win, wc, fill)
-		size := controlSize()
-		p.CentredIn(p.ButtonFont, p.value(i), win.X+win.Width/2,
+		p.CentredIn(p.ButtonFont, value, win.X+win.Width/2,
 			win.Y+(win.Height-size*ts)/2, size, ink)
 	}
 	// the version, small and dim under the rows, where it is set
@@ -197,6 +257,8 @@ func (p *Settings) Update() (chosen int) {
 			continue
 		}
 		switch i {
+		case SettingAccount:
+			return i // nothing is saved: the game asks again
 		case SettingLanguage:
 			p.toggleLang()
 		case SettingVoice:

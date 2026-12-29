@@ -109,6 +109,9 @@ func RemoveSaved(path string) error {
 	return nil
 }
 
+// RemoveLike is for the synced progress, which the page does not have.
+func RemoveLike(dir, part string) {}
+
 // AppendSaved adds data to the end of a saved file: it writes the last
 // part only, never the whole file.
 func AppendSaved(path string, data []byte) error {
@@ -146,3 +149,14 @@ func RemoveAside(name string) error {
 // LittleRoom tells whether there is room for the small files only, and
 // few copies of them. The logs fill a browser's storage by themselves.
 const LittleRoom = true
+
+// Stamp, StampSaved and MoveSaved are for the apps' accounts
+// (drill.Sync). In a browser the page has the account, and nothing calls
+// them.
+type Stamp struct{}
+
+func StampSaved(string) (Stamp, error) { return Stamp{}, errNotStored }
+
+func (Stamp) Same(Stamp) bool { return false }
+
+func MoveSaved(from, to string) error { return errNotStored }

@@ -33,6 +33,7 @@ var (
 	}
 	// mouse: where there are no fingers and no phone
 	mouse = everywhere.and(reasons{
+		"OnLeave":      "the game goes on behind other windows",
 		"Taps":         "raylib has the pointer",
 		"Finger":       "raylib has the pointer",
 		"Haptic":       "nothing in it can buzz",
@@ -54,6 +55,11 @@ var (
 	})
 	apps = reasons{"TakeSaved": "nobody else has the save"}
 	page = reasons{
+		"Account":        "the page itself does it (web/account.js)",
+		"SignIn":         "the page itself does it (web/account.js)",
+		"SignOut":        "the page itself does it (web/account.js)",
+		"Device":         "the page itself does it (web/account.js)",
+		"OnLeave":        "the page itself does it (web/account.js)",
 		"Intro":          "the page has a loading picture of its own",
 		"WindowSize":     "raylib knows it",
 		"Basso":          "a sound of the Mac's own",
@@ -79,6 +85,10 @@ var targets = []struct {
 		"NewerVersion": "nothing is published for it",
 		"FetchNewer":   "nothing is published for it",
 		"NewerBusy":    "nothing is published for it",
+		"Account":      "nowhere to keep the secrets",
+		"Device":       "nowhere to keep the secrets",
+		"SignIn":       "nowhere to keep the secrets",
+		"SignOut":      "nowhere to keep the secrets",
 	})},
 	{"Android", "android", nil, everywhere.and(apps).and(reasons{
 		"Build":         "it has a version",
@@ -219,11 +229,12 @@ func (r reader) assigned(n *ast.AssignStmt, p string) {
 }
 
 // handedOn reads the function n calls, when it is given p to fill in:
-// fingers(&p).
+// fingers(&p), or fingers(p) where p is a pointer already.
 func (r reader) handedOn(n *ast.CallExpr, p string) {
 	for _, a := range n.Args {
 		u, ok := a.(*ast.UnaryExpr)
-		if !ok || u.Op != token.AND || !named(u.X, p) {
+		if !named(a, p) && (!ok || u.Op != token.AND ||
+			!named(u.X, p)) {
 			continue
 		}
 		if to, ok := n.Fun.(*ast.Ident); ok {

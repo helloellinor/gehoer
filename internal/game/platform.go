@@ -100,6 +100,26 @@ type Platform struct {
 	FetchNewer   func()
 	NewerBusy    func() bool
 
+	// Account is the account the player is signed in to, or nil when
+	// they are not. It is asked every frame, and says what it knows at
+	// once. The progress is then kept in step with it (accountsync.go).
+	// Nil: no signing in; in a browser the page does it.
+	Account func() drill.Account
+	// SignIn has the player sign in, in the browser; language is
+	// the code of the game's. SignOut signs them out here. Neither waits:
+	// Account tells when it is done. Nil: as Account.
+	SignIn  func(language string)
+	SignOut func()
+	// Device is what the points won here go by, as Account.Device, also
+	// when nobody is signed in. It is asked once as the game starts, on
+	// a thread of its own, and may take its time. Nil: no accounts.
+	Device func() (string, error)
+	// OnLeave is given what to call when the player leaves the app, on
+	// the game's thread and between two frames. It is for a platform
+	// where the game then stands still, and sees nothing of it before
+	// the player is back. Nil: the game goes on, and sees it itself.
+	OnLeave func(leaving func())
+
 	// Build names the build where Version is not set (menupages.go). The
 	// first time a build starts, what is saved is copied (saved.go).
 	// Nil, and no Version: none is taken.

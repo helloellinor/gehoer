@@ -39,6 +39,7 @@ var toFrench = map[string]string{
 	"stemme":        "voix",
 	"risting":       "vibrations",
 	"tangentnamn":   "nom des touches",
+	"konto":         "compte",
 	"av":            "non",
 	"heim":          "accueil",
 	"attende":       "retour",

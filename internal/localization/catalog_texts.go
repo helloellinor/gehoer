@@ -2169,6 +2169,22 @@ var catalog = []wholeText{
 	},
 
 	{
+		key: "Logg inn",
+		nn:  "Logg inn",
+		nb:  "Logg inn",
+		en:  "Sign in",
+		fr:  "Se connecter",
+	},
+
+	{
+		key: "Logg ut",
+		nn:  "Logg ut",
+		nb:  "Logg ut",
+		en:  "Sign out",
+		fr:  "Se déconnecter",
+	},
+
+	{
 		key: "Versjon ",
 		nn:  "Versjon ",
 		nb:  "Versjon ",
