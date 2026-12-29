@@ -1,8 +1,8 @@
 # Accounts in the apps
 
-How the Mac and Android apps are to share progress with the web. The way
-to sign in is not decided, so all of it is switched off: no build sets
-`Platform.Account`, and nothing shows in the settings.
+How the Mac and Android apps are to share progress with the web. The
+server can sign them in; the apps can not yet, so nothing shows in the
+settings.
 
 ## What is there
 
@@ -216,34 +216,68 @@ with 140,000 answers.
   A save of more than 8 MB it refuses, until the newer runs again. Tried
   with both programs in turn on one folder: nothing was lost.
 
+## Signing in
+
+Decided 2026-12-28, by the user: Gehør's own server. The passkey belongs
+to the site, so it is used in the browser, never in the app (RFC 8252,
+with PKCE).
+
+    GET  /gehoer-lagring/app/sign-in    the page that asks
+    POST /gehoer-lagring/app/proof      the passkey or the code, just used
+    POST /gehoer-lagring/app/allow      yes: a one-time code
+    POST /gehoer-lagring/app/token      the code: the app's session
+    POST /gehoer-lagring/app/sign-out   the app's session ends
+
+- **The app** makes a secret and opens the page with the secret's hash and
+  a word of its own (the state). They stand after the `#`, which is sent
+  to no server and comes in no log.
+- **The page** says what is asking and what the device calls itself. Only
+  a press on «Ja», with the passkey or the code there and then, lets it
+  in. That the browser is signed in already is not enough.
+- **The one-time code** lasts three minutes and one try. It goes only to
+  the browser that said yes, and from there to the app on the same device:
+  on the Mac to a port on 127.0.0.1 the app listens on, on Android to
+  `no.gehoer:/signed-in`. The page can't choose another place.
+- **The app** trades it and the secret for a session. If the same code
+  comes again, two have it, and the session ends.
+- **An app's session** ends when it has not been used for 180 days.
+- **At most 30** questions a minute from one address, on `proof`, `allow`
+  and `token` together, apart from the count for progress. One who has
+  IPv6 counts as one with the whole /64.
+- **At most 6** proofs, and 6 one-time codes, wait for one account. One
+  more takes the oldest away. There is no limit for all accounts together,
+  for a stranger could fill it and keep everyone out.
+- **The address** is the first in `X-Forwarded-For`. From outside it is
+  right, since Funnel writes it itself. Whoever has a shell on the machine
+  can ask 127.0.0.1 and write what they like there, and so pass by these
+  limits. The studio's reader asks from there, without the header. The two
+  routes it uses, `konto` and `logg-ut`, have no limit.
+
 ## What a token may do
 
 Gehør's progress, and nothing else. An app's session is kept in a folder
-of its own, `appsessions/`, and not in `okter/`. The routes there are today
+of its own, `appsessions/`, and not in `okter/`. The routes there were
 look only in `okter/`, so an app's token opens none of them: not the
 passkeys, the code, the classes or the studio's reader. Only `framgang`,
-and ending itself, look in both.
+`progress/…` and ending itself take it.
 
 ## A lost phone
 
-Planned, not made. It comes with the first version of the sign-in, if the
-way chosen is the server's own. (Nøklar already lists devices and signs
-each one out.)
+The page `/gehoer-lagring/app/devices` lists where the account is signed
+in, and signs out one, or all the others.
 
     GET  /gehoer-lagring/devices             the devices of the account
     POST /gehoer-lagring/devices/end         {id}: that one is signed out
-    POST /gehoer-lagring/devices/end-others  all but the one that asks
+    POST /gehoer-lagring/devices/end-others  all but the browser that asks
 
-- **What is kept.** A session's file holds the account's name and nothing
-  more, and `signedIn` demands that. So what the list needs lies beside,
-  in `devices/<hash>.json`: the account, the app, the device's name, when
-  it signed in, and the day it was last used. Sessions from before have
-  none; they are listed as «a browser», and can be ended all the same.
+- **What is kept** of an app: the account, the app, the device's name and
+  when it signed in. The file's own time is the day it was last used. A
+  browser's session holds the account's name and nothing more, as before,
+  so it is listed as «Nettlesar» with the day it signed in.
 - **The id** in the list is made from the session's hash. It can end a
   session and never open one.
-- **Who may.** Only a browser that has just used the passkey or the code
-  again. An app's token may not: else whoever has the lost phone could
-  sign out everyone else.
+- **Who may.** Only a browser that has used the passkey or the code within
+  ten minutes. A session will not do, for it may be the lost phone's.
 - **What the lost phone does then.** It gets 401 at its next exchange and
   asks no more. What is saved on it stays on it: this ends its way to the
   account, and does not wipe the phone.
@@ -251,9 +285,5 @@ each one out.)
   must be replaced (`byt-kode`). A passkey is taken away where the phone
   keeps its passkeys.
 - **The way back.** A server from before does not know `appsessions/`. The
-  apps are then signed out, and keep their progress.
-
-To be tried: one account can't see or end another's devices; an ended one
-gets 401 at once; `end-others` leaves the one that asked; an app's token
-is refused on every route but its two; an id made up or from another list
-does nothing.
+  apps are then signed out, and keep their progress. With the newer server
+  again they are signed in as they were.

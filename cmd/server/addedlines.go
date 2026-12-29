@@ -76,7 +76,7 @@ func (s *server) tellIfNearlyFull(before, now int) {
 }
 
 func (s *server) progressMarks(w http.ResponseWriter, r *http.Request) {
-	accountID := s.signedIn(w, r)
+	accountID := s.mayProgress(w, r)
 	if accountID == "" {
 		return
 	}
@@ -120,7 +120,7 @@ func (s *server) keptFiles(accountID string) (map[string]string, error) {
 }
 
 func (s *server) putAdded(w http.ResponseWriter, r *http.Request) {
-	accountID := s.signedIn(w, r)
+	accountID := s.mayProgress(w, r)
 	if accountID == "" {
 		return
 	}

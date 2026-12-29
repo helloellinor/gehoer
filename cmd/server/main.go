@@ -32,6 +32,17 @@
 //	                                  (framgang also answers newer: true
 //	                                  when what is kept has all that was
 //	                                  sent, and more: guard.go)
+//	GET  /gehoer-lagring/app/…        the page where a player lets an
+//	                                  app in (apppage.go)
+//	POST /gehoer-lagring/app/proof    the passkey or the code, just used
+//	POST /gehoer-lagring/app/allow    yes to an app: a one-time code
+//	POST /gehoer-lagring/app/token    the code: an app's session, for the
+//	                                  progress only (appsignin.go)
+//	POST /gehoer-lagring/app/sign-out the app's session ends
+//	GET  /gehoer-lagring/devices      where the account is signed in
+//	POST /gehoer-lagring/devices/end  one of them is signed out
+//	POST /gehoer-lagring/devices/end-others  all but this browser
+//	                                  (devices.go)
 //	POST /gehoer-lagring/funnel      a session's events, anonymous
 //	                                  (funnel.go; Gehørsanalyse counts
 //	                                  them on its page, «Fråfall»)
@@ -133,7 +144,12 @@ type server struct {
 	hits   map[string][]time.Time // writes by address, the last minute
 	// challenges handed out, by when they lapse
 	challenges map[string]time.Time
-	nextSweep  time.Time // when to forget what is past (helpers.go)
+	// proofs and appCodes are by the hash of what was handed out, and
+	// signingIn is held while a code is traded (appsignin.go)
+	proofs    map[string]proof
+	appCodes  map[string]*appCode
+	signingIn sync.Mutex
+	nextSweep time.Time // when to forget what is past (helpers.go)
 	// analyse is where Gehørsanalyse answers, for a class's teacher
 	// (classes.go); "": not asked
 	analyse string
@@ -155,7 +171,7 @@ type server struct {
 func newServer(dir, domain string) (*server, error) {
 	for _, d := range []string{"kontoar", "framgang", "okter", "kodar",
 		"gjester", "klassar", "klassekodar", "funnel", "boter",
-		"before-merge"} {
+		"before-merge", "appsessions"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			return nil, err
 		}
@@ -164,6 +180,8 @@ func newServer(dir, domain string) (*server, error) {
 	return &server{rpID: domain, origin: "https://" + domain, dir: dir,
 		hits:       map[string][]time.Time{},
 		challenges: map[string]time.Time{},
+		proofs:     map[string]proof{},
+		appCodes:   map[string]*appCode{},
 		remove:     os.Remove,
 		uploads:    newRoom(maxReading, maxReadingFrom),
 		inHand:     newRoom(mostInHand, mostInHandFrom),
@@ -221,6 +239,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "funnel" && r.Method == http.MethodPost:
 		s.putFunnel(w, r)
 	case s.classRoutes(w, r, path):
+	case s.appRoutes(w, r, path): // appsignin.go
 	default:
 		http.Error(w, "unknown", http.StatusNotFound)
 	}
