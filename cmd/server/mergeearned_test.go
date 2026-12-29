@@ -349,6 +349,30 @@ func TestToldOfAndThenNamed(t *testing.T) {
 	wantSums(t, "seen", mergeSent(t, other, seen, ""), 1100+told, 0)
 }
 
+// Two browsers that each began the account, with an old page. The second
+// gets a new page, which names its past, and plays before it has sent.
+func TestToldOfAndThenPlayedOn(t *testing.T) {
+	first, own := rights(morning, 5), rights(morning.Add(time.Hour), 3)
+	line := praise.LeastPoints(2310, true)
+	send := func(xp int, answers, parts string) []byte {
+		return doc(t, "", map[string]string{answersKey: answers,
+			progressKey: fmt.Sprintf(`{"xp":%d}`, xp),
+			earnedKey:   `{"parts":` + parts + `}`})
+	}
+	told := 3 * line
+	account := send(900+told, first+own, fmt.Sprintf(
+		`{%q:{"xp":900},"joined":{"xp":%d}}`,
+		drill.PastName(firstLine(first)), told))
+	played := rights(morning.Add(2*time.Hour), 1)
+	browser := send(400+70, own+played, fmt.Sprintf(
+		`{%q:{"xp":400},"web-a":{"xp":70}}`,
+		drill.PastName(firstLine(own))))
+	merged := mergeSent(t, account, browser, "")
+	wantSums(t, "played on", merged, 900+400+70, 0)
+	wantSums(t, "sent again", mergeSent(t, merged, browser, ""),
+		900+400+70, 0)
+}
+
 // The answers of a test may be sent before it is over. What it gives at
 // the end is new then, and no line tells of it.
 func TestToldOfAndThenATest(t *testing.T) {

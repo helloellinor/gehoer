@@ -125,6 +125,12 @@ func (e Earned) NamedBeyond(b Earned) EarnedPart {
 	return e.beyond(b, func(name string) bool { return name != FromLogs })
 }
 
+// PastBeyond is how much more e has than b of what was won before there
+// were any parts.
+func (e Earned) PastBeyond(b Earned) EarnedPart {
+	return e.beyond(b, isPast)
+}
+
 // Less is p without as much as there is in q.
 func (p EarnedPart) Less(q EarnedPart) EarnedPart { return p.beyond(q) }
 

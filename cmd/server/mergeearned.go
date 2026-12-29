@@ -153,22 +153,28 @@ func mergeEarned(aware []device,
 // points when it won more.
 //
 // With a new answer among them, nobody can tell what the new one gave.
-// They are then all counted as new, which may be as much as joined too
-// many. The pages send what they have before they play on, so it takes a
-// page that could not, and that another device was merged in for.
+// But a device names its past before it plays on (drill.NamePast), so no
+// new answer is in that: only what else it names is then counted as new.
+//
+//	the account   {past: 900, joined: 60}
+//	the device    {its past: 400, web: 70}     70 is for a new answer
+//	merged        {past: 900, its past: 400, web: 70}
+//
+// Some of the past may never have been sent before. Then the sum is some
+// too low, but never lower than the account's, nor than the logs tell.
 func fromLogs(account, sent device) drill.EarnedPart {
 	if account.earned == nil {
 		account, sent = sent, account
 	}
 	a, b := earnedOf(account), earnedOf(sent)
 	part := a.Parts[drill.FromLogs]
-	if part == (drill.EarnedPart{}) ||
-		!hasEvery(account.answers, sent.answers) ||
+	named := b.NamedBeyond(a)
+	if !hasEvery(account.answers, sent.answers) ||
 		!hasEvery(account.bonus, sent.bonus) {
-		return part
+		named = b.PastBeyond(a)
 	}
 	unseen := part.Less(b.Parts[drill.FromLogs])
-	return part.Less(unseen.Least(b.NamedBeyond(a)))
+	return part.Less(unseen.Least(named))
 }
 
 // ahead orders two states so that it never matters which came first.
