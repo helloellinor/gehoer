@@ -20,6 +20,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 [ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
 	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
 		tr -d "\"' \r" | tail -1)
+. scripts/accounts.sh
 # a trial (GEHOER_TRIAL, set by cmd/try) asks none: what is out there may
 # lack what is being tried
 [ -z "$GEHOER_TRIAL" ] || GEHOER_DOMAIN=
@@ -58,7 +59,9 @@ for size in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$R/Gehoer.icns"
 
-codesign --force --deep --sign - "$APP"
+# the hardened runtime keeps other programs' code out of the app, and so
+# away from its key to the player's account (docs/ACCOUNTS.md)
+codesign --force --deep --options runtime --sign - "$APP"
 echo "Built $APP"
 
 if [ "$1" = "install" ]; then

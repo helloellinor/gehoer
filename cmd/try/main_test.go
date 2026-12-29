@@ -189,5 +189,9 @@ func TestTrialsAskNothing(t *testing.T) {
 		if err := b.asksRight("Mac", without); (err == nil) != trial {
 			t.Errorf("%q, one that does not: %v", branch, err)
 		}
+		signsIn := []byte("..https://site.no/gehoer-lagring/..")
+		if err := b.asksRight("Mac", signsIn); (err == nil) != trial {
+			t.Errorf("%q, one that only signs in: %v", branch, err)
+		}
 	}
 }

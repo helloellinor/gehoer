@@ -28,16 +28,18 @@ func randomID(n int) string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
-func (s *server) challenge(w http.ResponseWriter) {
+// challengesPerMin is how many challenges one address may have. Each is
+// kept until it lapses, and a class signs in from one address.
+const challengesPerMin = 120
+
+func (s *server) challenge(w http.ResponseWriter, r *http.Request) {
+	if !s.within("challenge "+address(r), challengesPerMin) {
+		http.Error(w, "too many", http.StatusTooManyRequests)
+		return
+	}
 	c := randomID(32)
 	s.mu.Lock()
-	now := time.Now()
-	for k, t := range s.challenges {
-		if now.After(t) {
-			delete(s.challenges, k)
-		}
-	}
-	s.challenges[c] = now.Add(5 * time.Minute)
+	s.challenges[c] = time.Now().Add(5 * time.Minute)
 	s.mu.Unlock()
 	writeJSON(w, map[string]string{"utfordring": c})
 }
@@ -134,30 +136,42 @@ func (s *server) register(w http.ResponseWriter, r *http.Request) {
 	s.startSession(w, in.Account)
 }
 
+// assertion is a challenge signed with a passkey, as the page sends it.
+type assertion struct {
+	ID string `json:"id"`
+	// the user handle in the assertion
+	Account           string `json:"konto"`
+	ClientDataJSON    string `json:"clientDataJSON"`
+	AuthenticatorData string `json:"authenticatorData"`
+	Signature         string `json:"signature"`
+}
+
 func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		ID string `json:"id"`
-		// the user handle in the assertion
-		Account           string `json:"konto"`
-		ClientDataJSON    string `json:"clientDataJSON"`
-		AuthenticatorData string `json:"authenticatorData"`
-		Signature         string `json:"signature"`
-	}
+	var in assertion
 	if !readJSON(w, r, &in) {
 		return
 	}
+	if accountID := s.accountByPasskey(w, in); accountID != "" {
+		s.startSession(w, accountID)
+	}
+}
+
+// accountByPasskey is the account in signed for. When the signature is not
+// good it answers itself, and gives "".
+func (s *server) accountByPasskey(w http.ResponseWriter,
+	in assertion) string {
 	if !idRE.MatchString(in.Account) {
 		http.Error(w, "invalid", http.StatusBadRequest)
-		return
+		return ""
 	}
 	var acc account
 	err := readFile(s.accountFile(in.Account), &acc)
 	if failedRead(w, "an account", err) {
-		return
+		return ""
 	}
 	if err != nil {
 		http.Error(w, "unknown account", http.StatusNotFound)
-		return
+		return ""
 	}
 	var cred *credential
 	for i := range acc.Credentials {
@@ -170,17 +184,17 @@ func (s *server) signIn(w http.ResponseWriter, r *http.Request) {
 	sig, e3 := base64.RawURLEncoding.DecodeString(in.Signature)
 	if cred == nil || e1 != nil || e2 != nil || e3 != nil {
 		http.Error(w, "invalid", http.StatusBadRequest)
-		return
+		return ""
 	}
 	if err := s.clientData(cd, "webauthn.get"); err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
-		return
+		return ""
 	}
 	if err := verifyAssertion(s.rpID, *cred, ad, cd, sig); err != nil {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
-		return
+		return ""
 	}
-	s.startSession(w, in.Account)
+	return in.Account
 }
 
 // verifyAssertion checks a signature made with the passkey: over the
@@ -286,15 +300,23 @@ func (s *server) signInCode(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "too many", http.StatusTooManyRequests)
 		return
 	}
-	accountID, err := os.ReadFile(s.codeFile(in.Code))
+	if accountID := s.accountByCode(w, in.Code); accountID != "" {
+		s.startSession(w, accountID)
+	}
+}
+
+// accountByCode is the account with the code. When there is none it
+// answers itself, and gives "".
+func (s *server) accountByCode(w http.ResponseWriter, code string) string {
+	accountID, err := os.ReadFile(s.codeFile(code))
 	if failedRead(w, "a code", err) {
-		return
+		return ""
 	}
 	if err != nil || !idRE.Match(accountID) {
 		http.Error(w, "unknown code", http.StatusNotFound)
-		return
+		return ""
 	}
-	s.startSession(w, string(accountID))
+	return string(accountID)
 }
 
 // --- sessions: a random token, kept as its hash, naming the account ---

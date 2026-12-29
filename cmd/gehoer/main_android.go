@@ -435,6 +435,8 @@ extern void SetMasterVolume(float volume); // raylib's
 extern void gehoer_audio_paused(void);
 extern void gehoer_audio_resumed(void);
 
+extern void gehoerLeaving(void); // leave_android.go
+
 static void (*raylibCommand)(struct android_app *, int32_t) = NULL;
 
 // onCommand takes the sound away while the game is not in front. raylib
@@ -453,6 +455,7 @@ static void (*raylibCommand)(struct android_app *, int32_t) = NULL;
 // its output away while the app was frozen.
 static void onCommand(struct android_app *app, int32_t cmd) {
 	if (cmd == APP_CMD_PAUSE) {
+		gehoerLeaving(); // first: the sound takes a tenth of a second
 		gehoer_audio_paused();
 		for (int i = 4; i >= 0; i--) {
 			SetMasterVolume(i / 5.0f);
@@ -672,6 +675,8 @@ func askPhone(p *game.Platform) {
 	p.NewerVersion = func() bool { return C.hasNewer() != 0 }
 	p.FetchNewer = func() { C.fetchNewer() }
 	p.ReviewAsked = func() bool { return C.takeReview() != 0 }
+	p.OnLeave = func(call func()) { leaving = call }
+	giveAccounts(p)
 	p.WantBack = func(want bool) {
 		w := 0
 		if want {

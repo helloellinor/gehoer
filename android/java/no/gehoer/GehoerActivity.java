@@ -14,15 +14,29 @@ import android.os.Bundle;
 import android.os.LocaleList;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.provider.Settings;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * Gehør runs as a NativeActivity. This adds one thing: the system bars are
@@ -202,6 +216,10 @@ public class GehoerActivity extends NativeActivity {
             review = true;
             i.removeExtra(REVIEW); // once: not again when the activity is made anew
         }
+        if (i != null && i.getData() != null) {
+            signedIn = i.getDataString();
+            i.setData(null);
+        }
     }
 
     /** Whether gjentaking was asked for since it was last asked. Called from the native side, each frame. */
@@ -209,6 +227,104 @@ public class GehoerActivity extends NativeActivity {
         boolean r = review;
         review = false;
         return r;
+    }
+
+    /*
+     * Signing in (cmd/gehoer/signin.go). The browser comes back with the
+     * link no.gehoer:/signed-in, here or to onNewIntent. Any app may send
+     * such a link: the game takes only one with the word it gave itself.
+     */
+    private volatile String signedIn;
+
+    /** What the browser came back with, once; null when nothing. Called from the native side, each frame. */
+    public String takeSignedIn() {
+        String s = signedIn;
+        if (s != null) signedIn = null;
+        return s;
+    }
+
+    /** Opens a page in the player's browser; null when there is none. Called from the native side. */
+    public String browse(String address) {
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        return "";
+    }
+
+    /** What the player calls the phone, or its model. Called from the native side. */
+    public String deviceName() {
+        String name = Settings.Global.getString(getContentResolver(), Settings.Global.DEVICE_NAME);
+        return name != null && !name.isEmpty() ? name : Build.MODEL;
+    }
+
+    /*
+     * Secrets. Each is a file that no backup takes, encrypted (AES-GCM)
+     * with a key that is made in the Android Keystore and never leaves it.
+     * The name goes into the encryption, so that one can't be put in
+     * another's place.
+     */
+    private static final String KEY = "secrets";
+    private static final int IV = 12;
+
+    private File secretFile(String name) {
+        return new File(getNoBackupFilesDir(), "secret-" + name);
+    }
+
+    private Cipher cipher(int mode, String name, byte[] iv) throws Exception {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        SecretKey key = (SecretKey) store.getKey(KEY, null);
+        if (key == null) {
+            KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+            g.init(new KeyGenParameterSpec.Builder(KEY, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256).build());
+            key = g.generateKey();
+        }
+        Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
+        if (iv == null) c.init(mode, key);
+        else c.init(mode, key, new GCMParameterSpec(128, iv));
+        c.updateAAD(name.getBytes(StandardCharsets.UTF_8));
+        return c;
+    }
+
+    /** The secret by that name, "" when there is none; throws when it can't be read. Called from the native side. */
+    public synchronized String readSecret(String name) throws Exception {
+        File f = secretFile(name);
+        if (!f.exists()) return "";
+        byte[] d = Files.readAllBytes(f.toPath());
+        Cipher c = cipher(Cipher.DECRYPT_MODE, name, Arrays.copyOf(d, IV));
+        return new String(c.doFinal(d, IV, d.length - IV), StandardCharsets.UTF_8);
+    }
+
+    /** Keeps a secret, "" takes it away; throws when it can't. Called from the native side. */
+    public synchronized String writeSecret(String name, String value) throws Exception {
+        File f = secretFile(name);
+        if (value.isEmpty()) {
+            Files.deleteIfExists(f.toPath());
+            return "";
+        }
+        Cipher c;
+        try {
+            c = cipher(Cipher.ENCRYPT_MODE, name, null);
+        } catch (GeneralSecurityException e) {
+            // the key is of no use any more: a new one, and what the old
+            // one encrypted is lost, and signed in to again
+            KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            store.deleteEntry(KEY);
+            c = cipher(Cipher.ENCRYPT_MODE, name, null);
+        }
+        byte[] text = c.doFinal(value.getBytes(StandardCharsets.UTF_8));
+        File fresh = new File(getNoBackupFilesDir(), "fresh-" + name);
+        try (FileOutputStream o = new FileOutputStream(fresh)) {
+            o.write(c.getIV());
+            o.write(text);
+            o.getFD().sync();
+        }
+        if (!fresh.renameTo(f)) throw new java.io.IOException("rename");
+        return "";
     }
 
     /** Whether the site has a newer version. Called from the native side. */

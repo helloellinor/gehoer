@@ -187,5 +187,7 @@ func replaceApp(url string) error {
 		}
 		return err
 	}
+	// the player stays signed in (handover_mac.go)
+	tellSignIn(handSecrets(app, keychain{}))
 	return exec.Command("open", "-n", app).Start()
 }

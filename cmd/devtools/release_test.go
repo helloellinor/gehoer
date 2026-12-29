@@ -224,6 +224,79 @@ func TestPublishCutOff(t *testing.T) {
 	h.marked("prøv/spel", "two")
 }
 
+// A trial whose apps have accounts stays in the test place, whichever way
+// it is looked for, until everyone is to have them.
+func TestAccountsAreNotReleased(t *testing.T) {
+	t.Parallel()
+	h := newHeim(t)
+	h.publish("one")
+	h.run("", "release.sh")
+	h.pack("two")
+	mark := filepath.Join(h.repo, "build/side/accounts.txt")
+	h.write(mark, "Mac\n", 0o644)
+	h.run("", "publish.sh")
+	h.run("accounts", "release.sh")
+	h.run("accounts", "release.sh", "-n")
+	// what is left in the shell from making the trial lets nothing out
+	left := filepath.Join(h.repo, "scripts/left.sh")
+	h.write(left, "GEHOER_ACCOUNTS=1 exec sh "+
+		"\"$(dirname \"$0\")/release.sh\"\n", 0o755)
+	h.run("accounts", "left.sh")
+	h.marked("spel", "one")
+
+	// the site does not say so, but heim has it
+	curl := filepath.Join(h.bin, "curl")
+	body, err := os.ReadFile(curl)
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := string(body)
+	h.write(curl, strings.Replace(whole, "\nfor u;",
+		"\ncase \"$*\" in *accounts.txt) exit 22 ;; esac\nfor u;", 1),
+		0o755)
+	h.run("accounts", "release.sh")
+	h.marked("spel", "one")
+	h.write(curl, whole, 0o755)
+
+	t.Run("for everyone", func(t *testing.T) {
+		h.run("", "release.sh", "-with-accounts")
+		h.marked("spel", "two")
+	})
+	h.publish("three") // without them, and the mark goes away
+	h.run("", "release.sh")
+	h.marked("spel", "three")
+}
+
+// An address is taken only when it ends in the path that publish-test.sh
+// looks for in the apps: else a trial with it would not be marked.
+func TestAccountAddresses(t *testing.T) {
+	t.Parallel()
+	for address, ok := range map[string]bool{
+		"":                                      true,
+		"1":                                     true,
+		"http://127.0.0.1:8735/gehoer-lagring/": true,
+		"https://heim.test/gehoer-lagring/":     true,
+		"https://heim.test/":                    false,
+		"https://heim.test/lagring/":            false,
+		"https://heim.test/gehoer-lagring":      false,
+		"http://127.0.0.1:8735/":                false,
+		"0":                                     false,
+	} {
+		cmd := exec.Command("sh", "-c",
+			`. ../../scripts/accounts.sh; echo "$STAMP"`)
+		cmd.Env = append(os.Environ(), "GEHOER_DOMAIN=heim.test",
+			"GEHOER_ACCOUNTS="+address, "STAMP=")
+		stamp, err := cmd.Output()
+		if (err == nil) != ok {
+			t.Errorf("%q: %v, want it taken: %v", address, err, ok)
+		}
+		if marked := strings.Contains(string(stamp),
+			"/gehoer-lagring/"); marked != (ok && address != "") {
+			t.Errorf("%q gives %q", address, stamp)
+		}
+	}
+}
+
 // released is heim with build one let out and build two in the test place.
 func released(t *testing.T) heim {
 	t.Helper()

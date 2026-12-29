@@ -1,7 +1,6 @@
 package main
 
-// Merging the streak of two devices on one account. Nothing calls this
-// yet, as in mergelogs.go.
+// Merging the streak of two devices on one account.
 //
 // The higher of two streaks would be wrong both ways: a streak that
 // ended in spring would beat the one going on now, and two that fill

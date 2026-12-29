@@ -8,34 +8,77 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"strings"
 	"time"
 )
 
-// allow counts a write from the address and tells whether it is within
-// the limit.
-func (s *server) allow(r *http.Request) bool {
+// address is where the request came from. One who has IPv6 has at least a
+// /64 of it, which is more addresses than anyone could count, so all of
+// those are one here.
+func address(r *http.Request) string {
 	addr := r.Header.Get("X-Forwarded-For")
 	if addr == "" {
 		addr, _, _ = net.SplitHostPort(r.RemoteAddr)
 	}
 	addr = strings.TrimSpace(strings.Split(addr, ",")[0])
+	ip, err := netip.ParseAddr(addr)
+	if err != nil {
+		return addr
+	}
+	ip = ip.Unmap().WithZone("") // ::ffff:192.0.2.1 is 192.0.2.1
+	if ip.Is4() {
+		return ip.String()
+	}
+	return netip.PrefixFrom(ip, 64).Masked().String()
+}
+
+// allow counts a write from the address and tells whether it is within
+// the limit.
+func (s *server) allow(r *http.Request) bool {
+	return s.within(address(r), perMin)
+}
+
+// within counts one more by who, and tells whether there are at most
+// limit of them in the last minute.
+func (s *server) within(who string, limit int) bool {
 	now := time.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	recent := s.hits[addr][:0]
-	for _, t := range s.hits[addr] {
+	s.sweep(now)
+	recent := s.hits[who][:0]
+	for _, t := range s.hits[who] {
 		if now.Sub(t) < time.Minute {
 			recent = append(recent, t)
 		}
 	}
-	if len(recent) >= perMin {
-		s.hits[addr] = recent
+	if len(recent) >= limit {
+		s.hits[who] = recent
 		return false
 	}
-	s.hits[addr] = append(recent, now)
+	s.hits[who] = append(recent, now)
 	return true
+}
+
+// sweep forgets, once a minute, who has not been here for one, and the
+// challenges that have lapsed. Otherwise each address that ever came would
+// take room for ever. Hold s.mu.
+func (s *server) sweep(now time.Time) {
+	if now.Before(s.nextSweep) {
+		return
+	}
+	s.nextSweep = now.Add(time.Minute)
+	for who, times := range s.hits {
+		if n := len(times); n == 0 || now.Sub(times[n-1]) >= time.Minute {
+			delete(s.hits, who)
+		}
+	}
+	for c, until := range s.challenges {
+		if now.After(until) {
+			delete(s.challenges, c)
+		}
+	}
 }
 
 // --- small helpers ---
@@ -86,6 +129,10 @@ func isFault(err error) bool {
 // failedRead answers 500, and logs why, when err is a fault. what is
 // what was read; as in deleted, the log is never told the path.
 func failedRead(w http.ResponseWriter, what string, err error) bool {
+	if errors.Is(err, errFull) {
+		full(w) // 503: nothing is wrong, but too many read (reader)
+		return true
+	}
 	if !isFault(err) {
 		return false
 	}
