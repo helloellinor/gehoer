@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+
+	"gehoer/internal/drill"
 )
 
 // --- progress ---
@@ -71,8 +73,10 @@ func (s *server) takeUpload(r *http.Request, accountID string,
 		return nil, err
 	}
 	defer done()
-	k, err := s.keepProgress(accountID, s.partName(r), body,
-		r.URL.Query().Has(laysOnTop)) // guard.go
+	asked := r.URL.Query()
+	k, err := s.keepProgress(accountID, upload{body: body, // guard.go
+		sentBy: s.partName(r), onTop: asked.Has(laysOnTop),
+		noSettings: asked.Has(drill.WithoutSettings)})
 	if err != nil {
 		return nil, err
 	}

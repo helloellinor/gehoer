@@ -25,7 +25,7 @@ package main
 // with this one, without -merge. The old one keeps earned.json and does
 // not read it, so it does not note whose the points are that an old page
 // wins meanwhile. They get a name of their own when this one is back
-// (oldProgram), and what a page won in that time and sends again may then
+// (OldProgram), and what a page won in that time and sends again may then
 // be counted once too few. None is counted twice, and no answer is lost.
 
 import (
@@ -41,6 +41,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"gehoer/internal/drill"
 )
 
 // partName is what the server calls the browser that sent r, in the
@@ -86,11 +88,6 @@ func (a sentCopy) credited(sentBy string) sentCopy {
 	return readCopy(raw)
 }
 
-// oldProgram is the part of what was won while a server ran that knows
-// nothing of parts: it keeps what a page sends, and the page did not say
-// whose the newest points were.
-const oldProgram = "old-program"
-
 // restNamed is what is kept with a name on all its points, and whether
 // any are the old program's. Whose those are nobody can tell: a page that
 // sends no answer that is not here has then nothing new.
@@ -101,10 +98,10 @@ func (a sentCopy) restNamed() (sentCopy, bool) {
 	}
 	sum, p := e.Sum(), &a.progress.progress
 	if sum.XP < p.XP || sum.Stars < p.Stars {
-		a = a.credited(oldProgram)
+		a = a.credited(drill.OldProgram)
 		e = readEarned(a.document.files[earnedKey])
 	}
-	_, has := e.Parts[oldProgram]
+	_, has := e.Parts[drill.OldProgram]
 	return a, has
 }
 

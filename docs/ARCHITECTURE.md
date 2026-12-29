@@ -306,6 +306,9 @@ saved beside it as `.apart` and joined later. The same file,
 saved. Play that no account has is kept in the browser under
 `gehoer-aside/` when the player signs in (`web/account.js`).
 
+The apps can share progress with the web through an account, but it is
+switched off until the way to sign in is decided ([ACCOUNTS](ACCOUNTS.md)).
+
 The game in a browser never waits for the server. It asks for the
 progress (`gehoerBegin`) and begins with what the browser has. Is the
 signed-in account's own progress still to come, it begins at nothing, and
