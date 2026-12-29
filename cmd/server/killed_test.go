@@ -45,9 +45,17 @@ func TestServerToKill(t *testing.T) {
 // runToKill starts the server, and gives its address and how to kill it.
 func runToKill(t *testing.T, dir string) (at string, kill func()) {
 	t.Helper()
+	at, _, kill = runServer(t, dir)
+	return at, kill
+}
+
+// runServer is runToKill, and gives the server's process id too.
+func runServer(t *testing.T, dir string, env ...string) (at string,
+	pid int, kill func()) {
+	t.Helper()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestServerToKill$",
-		"-test.timeout=60s")
-	cmd.Env = append(os.Environ(), killedIn+"="+dir)
+		"-test.timeout=10m")
+	cmd.Env = append(append(os.Environ(), killedIn+"="+dir), env...)
 	out, err := cmd.StdoutPipe()
 	if err == nil {
 		err = cmd.Start()
@@ -63,18 +71,28 @@ func runToKill(t *testing.T, dir string) (at string, kill func()) {
 	lines := bufio.NewScanner(out)
 	for lines.Scan() {
 		if a, ok := strings.CutPrefix(lines.Text(), "at "); ok {
-			return a, kill
+			return a, cmd.Process.Pid, kill
 		}
 	}
 	t.Fatal("the server never came up")
-	return "", nil
+	return "", 0, nil
 }
 
 // Whatever it was in the middle of, what is kept is whole, has all that any
 // device was told is kept, and the next upload goes through.
 func TestKilled(t *testing.T) {
-	const devices, kills = 3, 12
 	x, first := newMerger(t)
+	killedOverAndOver(t, x, first, 12, func() (string, func()) {
+		return runToKill(t, x.s.dir)
+	})
+}
+
+// killedOverAndOver starts a server on x's folder, and stops it while
+// three devices send what they have, kills times.
+func killedOverAndOver(t *testing.T, x tester, first string, kills int,
+	start func() (at string, stop func())) {
+	t.Helper()
+	const devices = 3
 	account := x.accountOf(first)
 	sessions := []string{first}
 	for range devices - 1 {
@@ -84,7 +102,7 @@ func TestKilled(t *testing.T) {
 	taken := make([][]byte, devices) // what the server said it had
 	lines, merges := 0, 0
 	for kill := range kills {
-		at, stop := runToKill(t, x.s.dir)
+		at, stop := start()
 		var all sync.WaitGroup
 		for d := range devices {
 			for range 200 {
