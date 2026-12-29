@@ -3,6 +3,7 @@ package drill
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -76,7 +77,7 @@ var (
 type BusyError struct{ For time.Duration }
 
 func (b *BusyError) Error() string {
-	return "the server is busy, for " + b.For.String()
+	return fmt.Errorf("drill: the server is busy for %v", b.For).Error()
 }
 
 const progressFile = "framgang.json"
