@@ -23,3 +23,13 @@ func DeviceLanguage(tags []string) *Language {
 	}
 	return nil
 }
+
+// Code is the language's code, for a web page.
+func (l *Language) Code() string {
+	for _, code := range []string{"nb", "en", "fr"} {
+		if deviceLanguages[code] == l {
+			return code
+		}
+	}
+	return "nn"
+}

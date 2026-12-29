@@ -1,8 +1,8 @@
 # Accounts in the apps
 
 How the Mac and Android apps are to share progress with the web. The
-server can sign them in; the apps can not yet, so nothing shows in the
-settings.
+player signs in through the browser. An app has it only when it is built
+with `GEHOER_ACCOUNTS`; without, nothing shows in the settings.
 
 ## What is there
 
@@ -13,20 +13,26 @@ settings.
     internal/game/accountsync.go       when: at the start, after a round,
                                        on leaving the window and on return
     cmd/gehoer/account.go              asks the server (not in a browser)
+    cmd/gehoer/signin.go               signing in and out; beside it the
+                                       Mac's and Android's own halves
+    cmd/server/appsignin.go            the server's side, and its page
+    cmd/server/devices.go              where one is signed in
     cmd/server/addedlines.go           takes the new lines
     cmd/server/mergeuploads.go         merges, when started with `-merge`
 
 The game knows only `drill.Account`: a name for the account, a name for
 the device, and `Exchange`. It never sees how the player signed in, nor
-the key. Whichever way is chosen, it fills in that one interface.
+the key. The sign-in fills in that one interface.
 
 - **Nothing waits.** The net is asked on a thread of its own. What comes
   back is put in place only at home and in the list of lessons, and only
   if nothing was played since it was sent.
 - **Without net** nothing is said; a line in the log, and the next round
   asks again.
-- **The row in the settings** is there only where there is an account. It
-  has the time they were last in step, or the date, on green.
+- **The row in the settings** says «Logg inn» when nobody is. Signed in, it
+  has the time they were last in step, or the date, on green. Pressed, it
+  asks at once and says «Logg ut» for four seconds; pressed again then, it
+  signs out.
 - **Refused** (400, 413, 507) the row turns red and the time stands. The
   game asks again after an hour, or when the row is pressed: what is
   refused is most often too much, and would go over the net in vain.
@@ -55,82 +61,53 @@ the key. Whichever way is chosen, it fills in that one interface.
 
 ## The key on the Mac
 
-Tried on 2026-12-28 with small programs and a keychain made for it.
+macOS lets only the very build that made a keychain item read it, unless
+the app is signed by one of Apple's paying developers. The item has a list
+of its own for it (`partition_id: cdhash:…`), and a certificate of our own
+changes nothing there. So the updated app may not read what the old one
+kept: it was refused (−25293) in a keychain in `~/Library/Keychains`, as
+the player's own is. A keychain kept elsewhere has no such list, so a
+trial there shows nothing.
 
-An app signed as ours is today (ad hoc) owns its keychain item only until
-it is updated: the next build may not read it. Going through
-`/usr/bin/security` works across updates, but then every program that runs
-as the player can ask the same tool for the token, unseen.
+**So the updater hands the secrets on** (`cmd/gehoer/handover_mac.go`).
+When the new app is in place, the old one starts it with
+`-take-the-players-secrets`, gives them through a pipe, and the new one
+keeps them as its own. Tried with the updater itself, in a keychain like
+the player's:
 
-**Better, and it works with what we have:** sign the app with a
-certificate of our own, made once on the Mac that builds. No Apple account
-is needed. The app then keeps the token itself, through the Security
-framework. In the trial:
+    the new app, after the update      signed in as before
+    the old build, started again       signed out
+    another program                    refused
+    code put into ours (DYLD_…)        kept out
+    an item planted under our name     deleted, and made anew
 
-    our app, and our updated app           read it
-    a program signed by another            refused
-    one signed ad hoc with our app's name  refused
-    one of ours by another name            refused
-    /usr/bin/security                      must ask the player first
+- **The hardened runtime** (`codesign --options runtime`) keeps other
+  programs' code out of ours. An app without it has no signing in.
+- **Put in place in another way** (`package-mac.sh install`, `cmd/try`, a
+  download by hand) the app is handed nothing, and the player signs in
+  again. The progress stays. The updater knows what it hands the secrets
+  to, since it fetched that app itself a moment before. An installer would
+  have to ask the old app for them, or the old app trust whatever lies in
+  its place. Any program running as the player can do both.
+- **What is left open:** between the new app being put in place and being
+  started, a program already running as the player could swap it.
+- **Moved to a new Mac** with all else, the app is signed out there.
 
-No command is run, so there is no command line for others to list. (With
-the `security` tool the token can go in on standard input. It did not show
-in the list of processes then either.)
-
-Sign with the hardened runtime as well (`codesign -o runtime`). Without
-it, any program could start ours with code of its own put in and read the
-token that way. With it, the trial's was kept out. The game itself runs
-with it, and needs no entitlements: see «The change of signature».
-
-What is left:
-
-- Whoever can use the certificate's private key can sign a program that
-  reads the token. It lies in the login keychain of the Mac that builds,
-  and must ask before each use.
-- A program running as the player can still ask for the token with a
-  dialog, and the player may say yes.
-- An app from before the certificate has no token to bring along, so
-  nothing is lost in the change.
-- With the certificate gone, a new one makes every Mac sign in once more.
-
-## The change of signature, for those who have the app
+## The hardened runtime, for those who have the app
 
 Tried on 2026-12-28 on macOS 27.3: the whole app, under a name and with a
-save of its own, a certificate in a keychain made for it, and a site on
-the same Mac. The app updated itself as it does today (`replaceApp`),
-from ad hoc to the certificate, and then to the next with the
-certificate.
+save of its own, updating itself as it does today (`replaceApp`).
 
-- **macOS asked nothing**, in either step. The app fetches the zip
-  itself, so it has no quarantine mark. The system's log has only silent
-  look-ups, and none about changing other apps.
+- **macOS asked nothing.** The app fetches the zip itself, so it has no
+  quarantine mark.
 - **Progress and settings stay.** They lie in `~/Library/Application
-  Support/gehoer`, which does not depend on the signature. Points, stars
-  and settings were the same after both steps.
-- **With the hardened runtime** the sound device opened, files were read
-  and saved, the update was looked for, fetched and put in place, and
-  the game drew, in a hidden window with OpenGL on the Mac's graphics
-  processor. No entitlement was needed.
+  Support/gehoer`, which does not depend on the signature.
+- **The game runs** with it: sound, files, the update and the drawing. No
+  entitlement was needed.
 - **Fetched in a browser** the app is refused at first, as today, and the
-  player must allow it in System Settings. Gatekeeper refuses an ad hoc
-  signature and a certificate of our own alike. Only Apple's own
-  (Developer ID, notarised) changes that.
-- **The way back** to an ad hoc build is an update like any other, but
-  that build may not read the token: the player signs in again.
-- `package-mac.sh` signs with `--sign -`. It needs the certificate's name
-  there and `-o runtime`, and must stop when the certificate is missing.
-  An ad hoc build let out by mistake signs everyone out.
-- **After the certificate, a step of its own** (Foreman's, who has the
-  updater): `replaceApp` puts in place whatever the site gives. It is to
-  refuse an app not signed by us, before the old one is moved:
-
-      codesign --verify --deep --strict -R='identifier "local.gehoer"
-        and certificate leaf = H"<our certificate>"' <the new app>
-
-  Not before the first version with the certificate is out: an app from
-  before it can't ask for it, and one that asks takes no ad hoc build
-  again. A new certificate must be let in by a version signed with the
-  old one, or no one can update.
+  player must allow it in System Settings.
+- **The way back** to a build from before is an update like any other. It
+  has no signing in, and the progress stays.
 
 ## The key on Android
 
@@ -287,3 +264,58 @@ in, and signs out one, or all the others.
 - **The way back.** A server from before does not know `appsessions/`. The
   apps are then signed out, and keep their progress. With the newer server
   again they are signed in as they were.
+
+## Looked for, and what is left
+
+Gone through on 2026-12-28, each with a test or a trial.
+
+- **A stolen or a sent link.** The code goes to an app on the device where
+  «Ja» was pressed, and never to who made the link. That app refuses it,
+  for it did not ask (the state).
+- **A code used twice** ends the session it gave. One tried without the
+  secret is used up.
+- **Another app that takes our link** on Android gets a code without the
+  secret. On the Mac there is no link to take.
+- **A page that tricks.** No page may frame ours, «Ja» needs the passkey or
+  the code each time, and what the device calls itself is shown as text.
+- **Logs and backups.** The server's log, the app's and Android's have no
+  token, code or secret. The server keeps only their hashes. Android's
+  backup leaves the secrets out.
+- **Ended or idle** sessions get 401 at once. The row turns red, and the
+  progress stays.
+
+What is left:
+
+- **A hostile app may start a sign-in of its own** and call itself Gehør.
+  The page can't tell. If the player says yes, it reaches the progress,
+  and nothing else. On Android a verified link would stop it: a file on
+  the domain (`assetlinks.json`), and an https address to come back to.
+- **Whoever can change a page on the domain** can ask for the passkey in
+  our name. So it was before, too.
+- **A browser's session** can add a passkey or change the code without
+  proving anything anew, as before. After a lost phone: sign out the
+  others, then look at the passkeys and make a new code.
+- **A server put back from a backup** has the sessions that were ended
+  since. Empty `appsessions/` then, and all apps sign in again.
+- **The count per address** trusts `X-Forwarded-For`, which Funnel writes
+  itself («Signing in», above). Only someone with a shell on the machine
+  can make one up.
+- **Programs running as the player** can read the save itself, signed in or
+  not.
+
+## Putting it out, and taking it back
+
+Each step works alone, and is taken back without the ones before it.
+
+1. **The server** with `-merge`, and without `-pack`. The browsers go on as
+   before. Back: the server of before. What was merged stays.
+2. **A trial build**: `GEHOER_ACCOUNTS=1` when the apps are built. Without
+   it an app has no row and asks no server. Back: the build of before.
+3. **The first sign-in.** The save is copied to `copies/` before anything
+   comes in. Back: sign out, and the player plays on with what is there.
+4. **For all**: the same setting in the release. Back: a release without
+   it. The sessions lie unused, and end after 180 days.
+
+A trial does not become a release by mistake. `publish-test.sh` notes in
+`accounts.txt` which apps have accounts, and `release.sh` then refuses,
+unless it is run with `GEHOER_ACCOUNTS=1` too.

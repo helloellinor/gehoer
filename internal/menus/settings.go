@@ -43,7 +43,8 @@ type Settings struct {
 type AccountState struct {
 	Synced    time.Time // when they were last in step; zero: never
 	Refused   bool      // the account does not take what is played here
-	SignedOut bool      // it no longer knows this device
+	SignedOut bool      // nobody is signed in here, or not any more
+	Leaving   bool      // the next press signs out
 }
 
 // The rows of the settings page, in order: what Update reports chosen.
@@ -92,6 +93,8 @@ func (a AccountState) text(now time.Time) string {
 	switch {
 	case a.SignedOut:
 		return "Logg inn"
+	case a.Leaving:
+		return "Logg ut"
 	case a.Synced.IsZero():
 		return "–"
 	case synced.Format(time.DateOnly) == now.Format(time.DateOnly):
@@ -160,7 +163,8 @@ func (p *Settings) on(i int) bool {
 	switch i {
 	case SettingAccount:
 		a, _ := p.account()
-		return !a.SignedOut && !a.Refused && !a.Synced.IsZero()
+		return !a.SignedOut && !a.Leaving && !a.Refused &&
+			!a.Synced.IsZero()
 	case SettingVoice:
 		return !p.Progress.VoiceOff
 	case SettingBuzz:
@@ -218,7 +222,7 @@ func (p *Settings) Draw() {
 		case p.on(i):
 			fill, ink = look.Right, look.OnRight
 		case i == SettingAccount:
-			if a, _ := p.account(); a.Refused {
+			if a, _ := p.account(); a.Refused && !a.Leaving {
 				fill, ink = look.Wrong, look.OnWrong
 			}
 		case !look.Dark:

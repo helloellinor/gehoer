@@ -317,6 +317,14 @@ as_committed ||
 	stop 1 "The commit changed during the build, so nothing is" \
 		"published. To build the new one, run: \"$ME\""
 echo "$COMMIT" > "$OUT/utgaave.txt"
+# and whether an app in it has accounts (scripts/accounts.sh): release.sh
+# lets none of those out by mistake. The address is in the program itself
+SERVER=/gehoer-lagring/
+APPS=
+! grep -qaF "$SERVER" "build/Gehør.app/Contents/MacOS/gehoer" || APPS=Mac
+! unzip -p build/Gehoer.apk 'lib/*' | grep -qaF "$SERVER" ||
+	APPS="$APPS Android"
+[ -z "$APPS" ] || echo "$APPS" > "$OUT/accounts.txt"
 
 # to the test place ($PLACE, above). The game friends have
 # (…/gehoer/spel/, and …/gehoer/ that sends on to it) is changed by

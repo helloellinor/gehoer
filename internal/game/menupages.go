@@ -114,7 +114,7 @@ func (g *Game) updateSettings() {
 	case menus.SettingReminder:
 		g.scheduleReminder()
 	case menus.SettingAccount:
-		g.syncAgain()
+		g.accountPressed()
 	}
 }
 

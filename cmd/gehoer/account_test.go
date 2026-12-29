@@ -47,7 +47,7 @@ func TestServerAccount(t *testing.T) {
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, answer)
 	}))
-	a := serverAccount{id: "anna", device: "mac", base: server.URL + "/",
+	a := &serverAccount{id: "anna", device: "mac", base: server.URL + "/",
 		token: func() (string, error) { return key, nil }}
 
 	for _, c := range []struct {

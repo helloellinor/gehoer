@@ -33,9 +33,19 @@ RENAME=
 	APK=build/Gehoer-audiodebug.apk
 	MANIFEST=$OUT/AndroidManifest.xml
 	RENAME="--rename-manifest-package no.gehoer.audiodebug"
-	sed 's/android:label="[^"]*"/android:label="Audio debug"/' \
+	# and with a link of its own, or it could take the player's sign-in
+	sed -e 's/android:label="[^"]*"/android:label="Audio debug"/' \
+		-e 's/android:scheme="no.gehoer"/android:scheme="no.gehoer.audiodebug"/' \
 		android/AndroidManifest.xml > "$MANIFEST"
 }
+
+# the site the app asks for newer versions: GEHOER_DOMAIN, or else its
+# line in .env (untracked; as .env.example). Without it the app
+# asks none
+[ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
+	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
+		tr -d "\"' \r" | tail -1)
+. scripts/accounts.sh
 
 # raylib-go patched for Android; cmd/gehoer/main_android.go reads the
 # window through its android_native_app_glue.h
@@ -59,12 +69,6 @@ rm -f "$OUT/lib/arm64-v8a/libgehoer.h"
 "$BT/aapt2" compile --dir android/res -o "$OUT/res.zip"
 # the small Java activity (immersive mode), compiled to classes.dex
 mkdir -p "$OUT/classes" "$OUT/java"
-# the site the app asks for newer versions: GEHOER_DOMAIN, or else its
-# line in .env (untracked; as .env.example). Without it the app
-# asks none
-[ -n "$GEHOER_DOMAIN" ] || [ ! -f .env ] ||
-	GEHOER_DOMAIN=$(sed -n 's/^\(export \)\{0,1\}GEHOER_DOMAIN=//p' .env |
-		tr -d "\"' \r" | tail -1)
 # a trial (GEHOER_TRIAL, set by cmd/try) asks none: what is out there may
 # lack what is being tried
 [ -z "$GEHOER_TRIAL" ] || GEHOER_DOMAIN=

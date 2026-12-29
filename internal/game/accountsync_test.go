@@ -11,6 +11,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
+	"gehoer/internal/localization"
 	"gehoer/internal/menus"
 )
 
@@ -53,6 +54,7 @@ func signedInGame(t *testing.T, now *drill.Account) *Game {
 	windowAway = func() bool { return false }
 
 	g := new(Game).wire()
+	g.Tongue = localization.Nynorsk
 	g.Progress, g.Cards = drill.LoadProgress(), drill.LoadCards()
 	g.Progress.XP = 10
 	g.Progress.Save()
@@ -423,5 +425,87 @@ func TestSwitchedOff(t *testing.T) {
 	all, _ := filepath.Glob(filepath.Join(dir, "gehoer", "*"))
 	if len(all) != 1 {
 		t.Errorf("saved: %v, want framgang.json alone", all)
+	}
+}
+
+// The account's row: signed out it signs in, and signed in it asks at once
+// and says «Logg ut» for a while, in which one more press signs out.
+func TestAccountRowPressed(t *testing.T) {
+	a := newTestAccount("anna")
+	var now drill.Account
+	g := signedInGame(t, &now)
+	in, out := 0, 0
+	platform.SignIn = func(code string) {
+		if code == "nn" {
+			in++
+		}
+	}
+	platform.SignOut = func() { out++; now = nil }
+	g.startSync()
+	state := func() menus.AccountState {
+		s, there := g.settingsPage.Account()
+		if !there {
+			t.Fatal("no row")
+		}
+		return s
+	}
+	g.syncAccount()
+	if !state().SignedOut || state().Refused {
+		t.Errorf("before: %+v", state())
+	}
+	g.accountPressed()
+	if in != 1 {
+		t.Fatal("the row does not sign in")
+	}
+	now = a
+	a.reply <- drill.Reply{}
+	a.wantAsked(t, g, 1)
+	g.accountPressed()
+	g.accountPressed() // a double tap
+	if out != 0 || !state().Leaving {
+		t.Errorf("signed out %d, %+v", out, state())
+	}
+	a.reply <- drill.Reply{}
+	a.wantAsked(t, g, 2)
+	g.syncing.leaving = time.Now().Add(-leavingShows)
+	if state().Leaving {
+		t.Error("it says «Logg ut» for ever")
+	}
+	g.accountPressed() // shown anew, and not signed out
+	if out != 0 {
+		t.Error("signed out by a press long after")
+	}
+	a.reply <- drill.Reply{}
+	a.wantAsked(t, g, 3)
+	g.syncing.leaving = time.Now().Add(-leavingAfter)
+	g.accountPressed()
+	g.syncAccount()
+	if out != 1 || !state().SignedOut || state().Leaving {
+		t.Errorf("signed out %d, %+v", out, state())
+	}
+}
+
+// Signed out elsewhere, the row is red and signs in; and when the same
+// player has signed in anew, the account is asked again.
+func TestSignsInAnew(t *testing.T) {
+	a, again := newTestAccount("anna"), newTestAccount("anna")
+	var now drill.Account = a
+	g := signedInGame(t, &now)
+	in := 0
+	platform.SignIn = func(string) { in++ }
+	a.fails <- drill.ErrSignedOut
+	a.wantAsked(t, g, 1)
+	if s, _ := g.accountState(); !s.SignedOut || !s.Refused {
+		t.Errorf("signed out elsewhere: %+v", s)
+	}
+	g.accountPressed()
+	if in != 1 {
+		t.Error("the row does not sign in")
+	}
+	now = again
+	again.reply <- drill.Reply{}
+	again.wantAsked(t, g, 1)
+	if s, _ := g.accountState(); s.SignedOut || s.Refused {
+		t.Errorf("signed in anew: %+v", s)
 	}
 }
