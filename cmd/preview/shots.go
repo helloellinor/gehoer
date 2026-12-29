@@ -118,6 +118,9 @@ var shots = []shot{
 	{"rytme-hender-to-rytmar", rhythm(9, 1, true)},
 	{"rytme-hender-to-mot-tre", rhythm(10, 1, true)},
 	{"rytme-steg-hoyr-svara", rhythm(0, 0, true)},
+	// Finn feilen: which cell was played wrong, with one hand and two
+	{"rytme-finn-feilen", rhythm(2, 4, true)},
+	{"rytme-finn-feilen-hender", rhythm(6, 4, true)},
 
 	// the combo's last step, whose score is written in ink
 	{"kombo-diamant", combo(5)},
