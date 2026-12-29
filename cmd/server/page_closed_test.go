@@ -278,6 +278,34 @@ func TestNamesWhenNotInStep(t *testing.T) {
 		955, 0, 84)
 }
 
+// An old page had an account with parts and played on. It could not say
+// whose the new points were, so the server named them by the session. The
+// new page finds them in the browser, and calls them the same.
+func TestTheServersNameForPlay(t *testing.T) {
+	x := newTester(t)
+	x.s.merge = true
+	url, session := x.bad().URL, x.codeAccount()
+	files := played(70, 5, "own") // 750 points, 700 of them with a name
+	past := pastName(files)
+	files[earnedKey] = `{"parts":{"` + past + `":{"xp":700,"stars":0}}}`
+	x.keep(session, files)
+	a := signedIn(x, url, session, files)
+	// the first of these goes as the old page's did: not in step yet
+	a.visit("none", "game play:10 sent play:20 sent")
+
+	parts := readEarned(x.held(session)[earnedKey]).Parts
+	var named []string
+	for name, part := range parts {
+		kind, _, _ := strings.Cut(name, "-")
+		named = append(named, fmt.Sprint(kind, " ", part.XP))
+	}
+	slices.Sort(named)
+	if want := []string{"before 700", "page 60",
+		"web 20"}; !slices.Equal(named, want) {
+		t.Errorf("the parts are %v, want %v", named, want)
+	}
+}
+
 // Three browsers and a server that fails now and then. In the end every
 // point is there once, on them all, also those that no answer tells of.
 func TestBrowsersAtRandom(t *testing.T) {

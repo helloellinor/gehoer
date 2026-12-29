@@ -285,7 +285,7 @@ async function sendOnce() {
       body: JSON.stringify(documentOf(sent)),
     }, LONG);
     const reply = res.status === 200 ? await res.json() : null;
-    const held = await sum(mine);
+    const held = await sum(mine), byServer = await pagePart(session);
     if (!same()) return; // signed out meanwhile, or in to another
     if (res.ok) {
       answered();
@@ -299,7 +299,7 @@ async function sendOnce() {
         // with a step, what the server has of this browser's is looked
         // for by name: that it has all, it can say of the answers only
         if (!reply?.newer || read(STEP) === null) {
-          inStep(pointOf(sent));
+          inStep(pointOf(sent, byServer));
         }
         write(SAVED_AT, new Date().toISOString());
         forget(FAILING);
@@ -520,11 +520,21 @@ function inStep(point) {
 // stepIfHeld is for a browser that was in step before there were steps
 async function stepIfHeld() {
   if (!hasAccount() || unread() || read(STEP) !== null) return;
-  const text = played();
+  const text = played(), byServer = await pagePart(read(SESSION));
   if (read(HELD) === await sum(text) && played() === text &&
     hasAccount() && !unread()) {
-    inStep(pointOf(named(JSON.parse(text))));
+    inStep(pointOf(named(JSON.parse(text)), byServer));
   }
+}
+
+// pagePart is what the server calls the play that a page before this one
+// sent with no name (partName in cmd/server/mergeuploads.go). Called
+// anything else here, the same points would be in two parts.
+async function pagePart(session) {
+  const hash = async (text) => [...new Uint8Array(await crypto.subtle
+    .digest("SHA-256", new TextEncoder().encode(text)))]
+    .map((n) => n.toString(16).padStart(2, "0")).join("");
+  return "page-" + (await hash("part " + await hash(session))).slice(0, 16);
 }
 
 // putAside keeps play that no account has beside what took its place. It
@@ -604,9 +614,13 @@ function pastName(files) {
 // were, and how long each log was, with how it ended there. It is small,
 // and what has been played since can be told from it. part is what this
 // browser had won by then; null when that is not known.
+//
+// What no part tells of was won before there were any (pastName); or,
+// where some are, by a page that knew nothing of them. That is byServer,
+// when the files are this browser's own.
 const NOTHING = { xp: 0, stars: 0, logs: {}, part: null, parts: {} };
 const END = 200;
-function pointOf(files) {
+function pointOf(files, byServer) {
   const { xp = 0, stars = 0, resetAt } = parsed(files[PROGRESS]);
   const logs = Object.fromEntries(Object.entries(files)
     .filter(([name]) => name.endsWith(".jsonl"))
@@ -617,7 +631,9 @@ function pointOf(files) {
     rest.stars -= part.stars;
   }
   if (rest.xp > 0 || rest.stars > 0) {
-    const name = pastName(files) ?? "", old = parts[name] ?? NONE;
+    const some = Object.keys(parts).length > 0;
+    const name = some && byServer || (pastName(files) ?? "");
+    const old = parts[name] ?? NONE;
     parts[name] = { xp: old.xp + Math.max(0, rest.xp),
       stars: old.stars + Math.max(0, rest.stars) };
   }
