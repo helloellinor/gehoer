@@ -744,7 +744,7 @@ function withoutOwn(files, point) {
   const theirs = partsIn(Object.fromEntries(files));
   const others = Object.entries(point.parts ?? {})
     // (what only the logs told of may have its names now: FromLogs)
-    .filter(([name]) => name !== partHere() && name !== "joined");
+    .filter(([name]) => name !== partHere() && !/^joined(\/|$)/.test(name));
   return point.part && others.length && others.every(([name, part]) =>
     theirs[name]?.xp >= part.xp && theirs[name].stars >= part.stars &&
     (!name.startsWith("before") || theirs[name].xp === part.xp)) ?

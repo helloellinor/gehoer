@@ -373,6 +373,151 @@ func TestToldOfAndThenPlayedOn(t *testing.T) {
 		900+400+70, 0)
 }
 
+// tellings sends what devices have, one after the other, to an account
+// that has nothing.
+type tellings struct {
+	t       *testing.T
+	account []byte
+}
+
+// send is a device with answers and xp points, and its parts if it has
+// them, that is by to the server. It gives the account's points after it.
+func (s *tellings) send(by string, xp int, answers string,
+	parts map[string]int) int {
+	s.t.Helper()
+	files := map[string]string{answersKey: answers,
+		progressKey: fmt.Sprintf(`{"xp":%d}`, xp)}
+	if parts != nil {
+		e := drill.Earned{Parts: map[string]drill.EarnedPart{}}
+		for name, xp := range parts {
+			e.Parts[name] = drill.EarnedPart{XP: xp}
+		}
+		files[earnedKey] = asJSON(s.t, e)
+	}
+	s.account = mergeSent(s.t, s.account, doc(s.t, "", files), by)
+	return gameProgress(s.t, filesOf(s.t, s.account)).XP
+}
+
+// What the logs told of is somebody's. Another who names a past, or plays
+// on, takes none of it.
+func TestToldOfIsSomebodys(t *testing.T) {
+	line := praise.LeastPoints(2310, true)
+	at := func(hour, n int) string {
+		return rights(morning.Add(time.Duration(hour)*time.Hour), n)
+	}
+	past := func(answers string) string {
+		return drill.PastName(firstLine(answers))
+	}
+	a, b, c := at(0, 5), at(1, 3), at(2, 4)
+	more := at(3, 1)
+	for _, by := range []bool{true, false} { // known by its session, or not
+		name := func(session string) string {
+			if by {
+				return session
+			}
+			return ""
+		}
+		// both began the account with an old page and an old server
+		begin := func() *tellings {
+			s := &tellings{t: t, account: doc(t, "",
+				map[string]string{answersKey: a,
+					progressKey: `{"xp":900}`})}
+			s.send(name("page-b"), 400, b, nil)
+			return s
+		}
+		want := func(what string, got, want int) {
+			t.Helper()
+			if got != want {
+				t.Errorf("sessions %v, %s: %d points, want %d",
+					by, what, got, want)
+			}
+		}
+		told := 3 * line
+
+		// a phone that the account has never met
+		s := begin()
+		phone := map[string]int{past(c): 500}
+		want("a stranger", s.send("page-p", 500, c, phone),
+			900+told+500)
+		want("a stranger again", s.send("page-p", 500, c, phone),
+			900+told+500)
+		// and then the browser names what is its own
+		browser := map[string]int{past(b): 400, "web-b": 70}
+		want("its own, after a stranger",
+			s.send(name("page-b"), 470, b+more, browser),
+			900+500+470)
+
+		// two are told of by the logs, for one has played on from the
+		// account's past, and the other gives its past a name
+		for _, played := range []bool{false, true} {
+			s = begin()
+			s.send(name("page-c"), 900+4*line, a+c, nil)
+			s.send(name("page-d"), 900+2*line, a+at(4, 2), nil)
+			xp, answers, parts := 400, b, map[string]int{past(b): 400}
+			if played {
+				xp, answers = xp+70, b+more
+				parts["web-b"] = 70
+			}
+			want(fmt.Sprint("one of two, played on ", played),
+				s.send(name("page-b"), xp, answers, parts),
+				900+xp+6*line)
+		}
+	}
+}
+
+// Browsers have played on from one past, with old pages. When one of them
+// gives its play a name, the others' is still there.
+func TestToldOfFromOnePast(t *testing.T) {
+	line := praise.LeastPoints(2310, true)
+	a := rights(morning, 5)
+	at := func(hour, n int) string {
+		return a + rights(morning.Add(time.Duration(hour)*time.Hour), n)
+	}
+	s := &tellings{t: t}
+	s.send("page-a", 900, a, nil)
+	s.send("page-b", 900+5*line, at(1, 5), nil)
+	s.send("page-c", 900+4*line, at(2, 4), nil)
+	was := s.send("page-d", 900+3*line, at(3, 3), nil)
+	if want := 900 + 12*line; was != want {
+		t.Fatalf("%d points, want %d", was, want)
+	}
+	// its three answers gave more than the logs tell
+	got := s.send("page-d", 900+3*line+200, at(3, 3), map[string]int{
+		drill.PastName(firstLine(a)): 900, "web-d": 3*line + 200})
+	if got != was+200 {
+		t.Errorf("%d points, want %d", got, was+200)
+	}
+}
+
+// The same with two: one is told of by the logs, and the other, that no
+// line told of, comes with more in the past they share. The server knows
+// that they are not the same browser.
+func TestToldOfAnotherWithThePast(t *testing.T) {
+	line := praise.LeastPoints(2310, true)
+	a := rights(morning, 5)
+	at := func(hour, n int) string {
+		return a + rights(morning.Add(time.Duration(hour)*time.Hour), n)
+	}
+	past := drill.PastName(firstLine(a))
+	s := &tellings{t: t}
+	s.send("page-a", 900, a, map[string]int{past: 900})
+	was := s.send("page-c", 900+4*line, at(2, 4), map[string]int{
+		past: 900 + 4*line})
+	was = max(was, s.send("page-d", 900+3*line, at(3, 3), nil))
+	if want := 900 + 7*line; was != want {
+		t.Fatalf("%d points, want %d", was, want)
+	}
+	// the first plays on, by its name, with luck that no line tells of
+	was = s.send("page-a", 900+500, at(1, 1), map[string]int{past: 900,
+		"web-a": 500})
+	// 150 more in the past, for one more answer
+	got := s.send("page-e", 900+4*line+150, at(4, 1), map[string]int{
+		past: 900 + 4*line + 150})
+	if got != was+150 {
+		t.Errorf("%d points, want %d", got, was+150)
+	}
+}
+
 // The answers of a test may be sent before it is over. What it gives at
 // the end is new then, and no line tells of it.
 func TestToldOfAndThenATest(t *testing.T) {
