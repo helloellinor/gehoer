@@ -9,7 +9,9 @@
 #   scripts/release.sh -n …   tell what it would do, and do nothing
 #
 # Run it from an updated main: what heim is left with by one that was cut
-# off, an older one of these does not know.
+# off, an older one of these does not know. And undo from the clone that
+# released: another can't see a release that was cut off before heim began,
+# and takes away one version too many (docs/UPDATES.md).
 #
 # A test version whose apps have accounts (accounts.txt) is refused, for
 # those are a trial. When everyone is to have them:
@@ -66,13 +68,18 @@ done
 		"echo GEHOER_DOMAIN=DOMAIN >> \"$ROOT/.env\""
 SITE="https://$GEHOER_DOMAIN/ellinorlinnea/gehoer/"
 
-# main's own release.sh must be this one, or known to it
-if GIT_TERMINAL_PROMPT=0 git fetch -q origin main < /dev/null 2>/dev/null
+# main's own release.sh must be this one, or known to it. A GitHub that
+# takes the call and says nothing is given up after some ten seconds
+if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes \
+	-o ConnectTimeout=10 -o ServerAliveInterval=5 \
+	-o ServerAliveCountMax=2" \
+	git fetch -q origin main < /dev/null 2>/dev/null
 then
 	C=$(git rev-list -1 FETCH_HEAD -- scripts/release.sh)
 	[ -z "$C" ] || git merge-base --is-ancestor "$C" HEAD ||
 		stop 1 "There is a newer release.sh in main, so nothing is done." \
-			"To fetch it, run: git -C \"$ROOT\" merge origin/main"
+			"To fetch it, run: git -C \"$ROOT\" merge origin/main." \
+			"If git refuses, see «An older checkout» in docs/UPDATES.md"
 else
 	echo "Could not ask GitHub if there is a newer release.sh." >&2
 fi
