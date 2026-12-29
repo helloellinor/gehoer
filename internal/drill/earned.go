@@ -128,6 +128,9 @@ func (e Earned) NamedBeyond(b Earned) EarnedPart {
 // Less is p without as much as there is in q.
 func (p EarnedPart) Less(q EarnedPart) EarnedPart { return p.beyond(q) }
 
+// Least is what there is in both p and q.
+func (p EarnedPart) Least(q EarnedPart) EarnedPart { return p.smaller(q) }
+
 // Join is e and b together: of each part the larger. But the same points
 // by two names are counted once:
 //

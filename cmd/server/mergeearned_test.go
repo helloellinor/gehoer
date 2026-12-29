@@ -338,4 +338,33 @@ func TestToldOfAndThenNamed(t *testing.T) {
 	// and when nothing was named, it is still there
 	wantSums(t, "unnamed", mergeSent(t, account, phone, ""),
 		900+told+70, 0)
+
+	// one that has seen what the logs told of names only what is new
+	// (a test's sum has no line)
+	parts := `{%q:{"xp":900},"joined":{"xp":%d},%q:{"xp":100}}`
+	seen := send(1000+told, past+own,
+		fmt.Sprintf(parts, name, told, "phone"))
+	other := send(1000+told, past+own,
+		fmt.Sprintf(parts, name, told, "web-b"))
+	wantSums(t, "seen", mergeSent(t, other, seen, ""), 1100+told, 0)
+}
+
+// The answers of a test may be sent before it is over. What it gives at
+// the end is new then, and no line tells of it.
+func TestToldOfAndThenATest(t *testing.T) {
+	answers := rights(morning, 5)
+	name := drill.PastName(firstLine(answers))
+	send := func(xp int, tests, more string) []byte {
+		return doc(t, "", map[string]string{answersKey: answers,
+			progressKey: fmt.Sprintf(`{"xp":%d,"weeklyTests":[%s]}`,
+				xp, tests),
+			earnedKey: fmt.Sprintf(`{"parts":{%q:{"xp":900},`+
+				`"joined":{"xp":60}%s}}`, name, more)})
+	}
+	account := send(960, "", "")
+	phone := send(1060, `{"day":"2026-12-25","right":10,"total":12}`,
+		`,"phone":{"xp":100}`)
+	merged := mergeSent(t, account, phone, "")
+	wantSums(t, "the test", merged, 1060, 0)
+	wantSums(t, "sent again", mergeSent(t, merged, phone, ""), 1060, 0)
 }

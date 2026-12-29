@@ -146,8 +146,16 @@ func mergeEarned(aware []device,
 // for, they are what the logs told of, and would count twice:
 //
 //	the account   {past: 160, joined: 8}    168
-//	the device    {past: 90, web: 50}       140, all its answers known
+//	the device    {past: 90, web: 50}       140
 //	merged        {past: 160, web: 50}      210, and not 218
+//
+// What the device has of it already is not among them: it had those
+// points when it won more.
+//
+// With a new answer among them, nobody can tell what the new one gave.
+// They are then all counted as new, which may be as much as joined too
+// many. The pages send what they have before they play on, so it takes a
+// page that could not, and that another device was merged in for.
 func fromLogs(account, sent device) drill.EarnedPart {
 	if account.earned == nil {
 		account, sent = sent, account
@@ -159,7 +167,8 @@ func fromLogs(account, sent device) drill.EarnedPart {
 		!hasEvery(account.bonus, sent.bonus) {
 		return part
 	}
-	return part.Less(b.NamedBeyond(a))
+	unseen := part.Less(b.Parts[drill.FromLogs])
+	return part.Less(unseen.Least(b.NamedBeyond(a)))
 }
 
 // ahead orders two states so that it never matters which came first.
