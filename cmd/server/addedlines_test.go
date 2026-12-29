@@ -9,6 +9,8 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -204,6 +206,35 @@ func TestUpToTheLimit(t *testing.T) {
 	}
 	if strings.Contains(told.String(), x.accountOf(phone)) {
 		t.Error("the log names the account")
+	}
+}
+
+// Who is past it when the server starts is told of there and then, by
+// number and never by name.
+func TestNearlyFullAtTheStart(t *testing.T) {
+	x := newTester(t)
+	told := logged(t)
+	keep := func(name string, size int) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(x.s.dir, "framgang", name),
+			make([]byte, size), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	keep("small.json", nearlyFull-1)
+	keep("begun.json.1"+halfWritten, maxSize)
+	x.s.tellHowManyNearlyFull()
+	if told.Len() > 0 {
+		t.Fatalf("nobody is nearly full: %s", told)
+	}
+	keep("one.json", nearlyFull)
+	keep("other.json", nearlyFull+nearlyFull/2)
+	x.s.tellHowManyNearlyFull()
+	want := "NEARLY FULL: at the start, accounts past 4 MB: 2. The " +
+		"largest is 6.0 MB, and the limit is 8 MB\n"
+	if !strings.HasSuffix(told.String(), want) ||
+		strings.Count(told.String(), "\n") != 1 {
+		t.Errorf("told %q", told)
 	}
 }
 
