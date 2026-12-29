@@ -6,6 +6,7 @@ package sound
 #include <stdlib.h>
 void gehoer_unpack_ahead(const char *path, int with_sound);
 int gehoer_take_unpacked(const char *path, unsigned *out);
+void gehoer_drop_unpacked(const char *path);
 */
 import "C"
 
@@ -15,7 +16,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// aheadThread: recordings are unpacked on a thread of their own.
+// aheadThread: the piano's recordings go the way of UnpackAhead.
 const aheadThread = true
 
 // unpackAhead hands one recording to the thread (web/wasm/glue.c).
@@ -26,6 +27,13 @@ var unpackAhead = func(path string, withSound bool) {
 	}
 	c := C.CString(path)
 	C.gehoer_unpack_ahead(c, n)
+	C.free(unsafe.Pointer(c))
+}
+
+// dropAhead throws a recording away, unpacked or not.
+var dropAhead = func(path string) {
+	c := C.CString(path)
+	C.gehoer_drop_unpacked(c)
 	C.free(unsafe.Pointer(c))
 }
 

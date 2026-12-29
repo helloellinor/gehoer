@@ -7,14 +7,15 @@
 // sparks, the buzz, the voice) stays in the game.
 package praise
 
-// Cheer is the word for a milestone of a run of right answers in a
-// row, or "" between them.
+// Cheer is the praise for so many right answers in a row, or "" where
+// there is none. The first after a miss has its own: warm words are not
+// only for those who get many right.
 func Cheer(streak int) string {
 	switch {
+	case streak == 1, streak == 3:
+		return "Sånn, ja!"
 	case streak == 2:
 		return "Bra!"
-	case streak == 3:
-		return "Sånn, ja!"
 	case streak == 5:
 		return "Strålande!"
 	case streak == 7:
