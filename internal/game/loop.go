@@ -126,3 +126,6 @@ func screenPrint() uint64 {
 	}
 	return h
 }
+
+// inBackground does f on a thread of its own.
+func inBackground(f func()) { go f() }
