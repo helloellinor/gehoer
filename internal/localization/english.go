@@ -1,5 +1,13 @@
 package localization
 
+// englishAlone are the words turned only where they are the whole text: they
+// are English words too, and in the list below «No cards yet» would become
+// «Now cards yet».
+var englishAlone = map[string]string{
+	"no":    "now",
+	"spelt": "played",
+}
+
 // toEnglish maps nynorsk to English, as toBokmal does to bokmål: keys
 // lower case, longer keys first, whole words only, a capital first
 // letter kept. English is not nynorsk word for word, so whole lines
@@ -75,6 +83,8 @@ var toEnglish = map[string]string{
 	"les med stavingar": "read with syllables",
 	"les og slå":        "read and tap",
 	"saman":             "together",
+	"tonestige":         "tone ladder",
+	"prosent":           "percent",
 	"annankvar":         "by turns",
 	"puls og rytme":     "pulse and rhythm",
 	"to rytmar":         "two rhythms",
@@ -143,6 +153,7 @@ var toEnglish = map[string]string{
 	"svar dei siste 14 dagane":  "answers, the last 14 days",
 	"svar dei siste 6 månadene": "answers, the last 6 months",
 	"dagar på rad":              "days in a row",
+	"svara":                     "answered",
 	"i dag":                     "today",
 	"svar":                      "answers",
 	"rette":                     "right",

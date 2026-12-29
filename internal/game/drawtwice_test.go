@@ -30,6 +30,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
+	"gehoer/internal/menus"
 	"gehoer/internal/praise"
 	"gehoer/internal/run"
 
@@ -58,6 +59,15 @@ type scene struct {
 var scenes = []scene{
 	{"home", PreviewRecord, 0.2},
 	{"settings", PreviewSettings, 0.2},
+	{"settings, signed out",
+		accountRow(menus.AccountState{SignedOut: true}), 0.2},
+	{"settings, signed in", accountRow(menus.AccountState{
+		Synced: time.Date(2025, time.December, 28, 12, 0, 0, 0,
+			time.UTC)}), 0.2},
+	{"settings, signing out",
+		accountRow(menus.AccountState{Leaving: true}), 0.2},
+	{"settings, refused",
+		accountRow(menus.AccountState{Refused: true}), 0.2},
 	{"statistics", PreviewStats, 0.2},
 	{"collection", PreviewCollection, 0.2},
 	{"lessons", PreviewProgram, 0.2},
@@ -112,6 +122,16 @@ var scenes = []scene{
 	{"the game's end", PreviewGameOver, 4},
 	{"the game's end, a new rank", newRank, 5},
 	{"a lesson's end", PreviewResult, 4},
+}
+
+// accountRow opens the settings with the row of an account, «Konto».
+func accountRow(state menus.AccountState) func(g *Game) {
+	return func(g *Game) {
+		PreviewSettings(g)
+		g.settingsPage.Account = func() (menus.AccountState, bool) {
+			return state, true
+		}
+	}
 }
 
 // newRank ends a run of the game that took the player up a rank.

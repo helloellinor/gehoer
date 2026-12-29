@@ -7,8 +7,9 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// MeasureText measures text as drawn: Kit.TextWidth, once LoadFonts has
-// run; nil before. WrapLines breaks lines by it.
+// MeasureText measures a text that is in the player's language already, as
+// Kit.Text draws it, once LoadFonts has run; nil before. WrapLines breaks
+// lines by it.
 var MeasureText func(s string, size float32) float32
 
 // MeasureLabel measures what is written on a button: Kit.LabelWidth, once

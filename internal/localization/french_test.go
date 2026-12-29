@@ -201,7 +201,7 @@ func TestFrenchKeys(t *testing.T) {
 	}
 	// the others as before
 	for l, want := range map[*Language]string{Nynorsk: "ess-moll",
-		English: "eb-moll"} {
+		English: "Eb minor"} {
 		if got := l.KeyName(6, true); got != want {
 			t.Errorf("%s: %q, want %q", l.Name, got, want)
 		}

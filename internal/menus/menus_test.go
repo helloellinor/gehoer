@@ -130,10 +130,9 @@ func TestRoomForTheLinesDrawn(t *testing.T) {
 	p := homeOf(-1)
 	p.TitleFont = rl.Font{BaseSize: 10, CharsCount: 1,
 		Recs: &rl.Rectangle{}, Chars: &rl.GlyphInfo{OffsetY: 2}}
-	// every letter as wide as the next, in the language shown, as
-	// Kit.TextWidth measures
+	// every letter as wide as the next
 	kit.MeasureText = func(s string, _ float32) float32 {
-		return 10 * float32(len([]rune(p.Tr(s))))
+		return 10 * float32(len([]rune(s)))
 	}
 	for _, p.Tongue = range localization.Languages {
 		kit.ForgetLines()

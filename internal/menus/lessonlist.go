@@ -73,7 +73,7 @@ func (p *LessonList) buttonsAt(program int, off float32) []control.Button {
 			cols = (len(lessons) + 4) / 5
 		}
 		rows := touchRows(area, lessons, cols)
-		for cols > 1 && titleTooWide(rows, smallestTitle) {
+		for cols > 1 && p.titleTooWide(rows, smallestTitle) {
 			cols--
 			rows = touchRows(area, lessons, cols)
 		}
@@ -119,7 +119,7 @@ func (p *LessonList) Draw(program int) {
 	defer coverAboveList(p.State)
 
 	rows := p.Buttons(program)
-	size := rowTitleSize(rows)
+	size := p.rowTitleSize(rows)
 	for i, b := range rows {
 		open := p.LessonOpen(program, i)
 		r := lessonRow{b, p.Programs[program], i, size, look.Ink,
@@ -154,9 +154,9 @@ const largestTitle, smallestTitle = 20, 13
 
 // rowTitleSize is the largest size at which every row's title fits before
 // its listen button: one size for them all.
-func rowTitleSize(rows []control.Button) float32 {
+func (p *LessonList) rowTitleSize(rows []control.Button) float32 {
 	size := float32(largestTitle)
-	for size > smallestTitle && titleTooWide(rows, size) {
+	for size > smallestTitle && p.titleTooWide(rows, size) {
 		size--
 	}
 	return size
@@ -164,10 +164,11 @@ func rowTitleSize(rows []control.Button) float32 {
 
 // titleTooWide tells whether any row's title, written in size, would reach
 // its listen button.
-func titleTooWide(rows []control.Button, size float32) bool {
+func (p *LessonList) titleTooWide(rows []control.Button,
+	size float32) bool {
 	return slices.ContainsFunc(rows, func(b control.Button) bool {
 		room := ListenButton(b).Rect.X - (b.Rect.X + rowTitleX) - 16
-		return kit.MeasureText(b.Label, size) > room
+		return kit.MeasureText(p.Tr(b.Label), size) > room
 	})
 }
 

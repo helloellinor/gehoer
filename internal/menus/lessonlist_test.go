@@ -32,13 +32,15 @@ func TestLessonTitlesClearOfListen(t *testing.T) {
 	p := &LessonList{State: &commons.State{Programs: programs}}
 	// every letter half as wide as it is high, about as in the text font
 	kit.MeasureText = func(s string, size float32) float32 {
-		letters := float32(len([]rune(p.Tr(s))))
+		letters := float32(len([]rune(s)))
 		return letters * size * look.TextScale() / 2
 	}
-	kit.MeasureLabel = kit.MeasureText
+	kit.MeasureLabel = func(s string, size float32) float32 {
+		return kit.MeasureText(p.Tr(s), size)
+	}
 	covered := func(program int) bool {
 		rows := p.buttonsAt(program, 0)
-		return titleTooWide(rows, rowTitleSize(rows))
+		return p.titleTooWide(rows, p.rowTitleSize(rows))
 	}
 	look.ScreenHeight = 800
 	for _, look.ScreenWidth = range []float32{1200, 1422, 1772} {
