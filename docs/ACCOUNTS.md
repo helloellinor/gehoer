@@ -183,7 +183,8 @@ with 140,000 answers.
   all works without.
 - **In good time:** as an account's progress grows past 4 MB, and past
   each MB after it, the server's log has a line that begins with
-  `NEARLY FULL`, with the size. It does not say whose it is. Whoever
+  `NEARLY FULL`, with the size. When the server starts there is one more,
+  with how many are past 4 MB already. It does not say whose it is. Whoever
   looks after the server is to be told of that line; the player is not.
   A browser is full first, at some 30,000 answers (about 6 MB), as long
   as it may not pack them. At heim's pace in December 2026, 46 KB a day,
