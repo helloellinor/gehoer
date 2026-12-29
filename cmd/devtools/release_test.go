@@ -237,6 +237,11 @@ func TestAccountsAreNotReleased(t *testing.T) {
 	h.run("", "publish.sh")
 	h.run("accounts", "release.sh")
 	h.run("accounts", "release.sh", "-n")
+	// what is left in the shell from making the trial lets nothing out
+	left := filepath.Join(h.repo, "scripts/left.sh")
+	h.write(left, "GEHOER_ACCOUNTS=1 exec sh "+
+		"\"$(dirname \"$0\")/release.sh\"\n", 0o755)
+	h.run("accounts", "left.sh")
 	h.marked("spel", "one")
 
 	// the site does not say so, but heim has it
@@ -254,15 +259,42 @@ func TestAccountsAreNotReleased(t *testing.T) {
 	h.write(curl, whole, 0o755)
 
 	t.Run("for everyone", func(t *testing.T) {
-		script := filepath.Join(h.repo, "scripts/open.sh")
-		h.write(script, "GEHOER_ACCOUNTS=1 exec sh "+
-			"\"$(dirname \"$0\")/release.sh\"\n", 0o755)
-		h.run("", "open.sh")
+		h.run("", "release.sh", "-with-accounts")
 		h.marked("spel", "two")
 	})
 	h.publish("three") // without them, and the mark goes away
 	h.run("", "release.sh")
 	h.marked("spel", "three")
+}
+
+// An address is taken only when it ends in the path that publish-test.sh
+// looks for in the apps: else a trial with it would not be marked.
+func TestAccountAddresses(t *testing.T) {
+	t.Parallel()
+	for address, ok := range map[string]bool{
+		"":                                      true,
+		"1":                                     true,
+		"http://127.0.0.1:8735/gehoer-lagring/": true,
+		"https://heim.test/gehoer-lagring/":     true,
+		"https://heim.test/":                    false,
+		"https://heim.test/lagring/":            false,
+		"https://heim.test/gehoer-lagring":      false,
+		"http://127.0.0.1:8735/":                false,
+		"0":                                     false,
+	} {
+		cmd := exec.Command("sh", "-c",
+			`. ../../scripts/accounts.sh; echo "$STAMP"`)
+		cmd.Env = append(os.Environ(), "GEHOER_DOMAIN=heim.test",
+			"GEHOER_ACCOUNTS="+address, "STAMP=")
+		stamp, err := cmd.Output()
+		if (err == nil) != ok {
+			t.Errorf("%q: %v, want it taken: %v", address, err, ok)
+		}
+		if marked := strings.Contains(string(stamp),
+			"/gehoer-lagring/"); marked != (ok && address != "") {
+			t.Errorf("%q gives %q", address, stamp)
+		}
+	}
 }
 
 // released is heim with build one let out and build two in the test place.

@@ -10,7 +10,8 @@
 #
 # A test version whose apps have accounts (accounts.txt) is refused, for
 # those are a trial. When everyone is to have them:
-#   GEHOER_ACCOUNTS=1 scripts/release.sh
+#   scripts/release.sh -with-accounts
+# GEHOER_ACCOUNTS is not looked at: it may be left from making the trial.
 #
 # The version that is replaced is kept in gehoer-forre/ on the server.
 # prøv/ lies inside gehoer/ and is never touched here.
@@ -33,10 +34,11 @@ stop() { # stop <exit code> <the line, in pieces>
 }
 # -n anywhere: a dry run. Anything unknown stops it, so a mistyped
 # switch never releases
-DRY= UNDO=
+DRY= UNDO= OPEN=no
 for a; do
 	case "$a" in
 	-n) DRY=1 ;;
+	-with-accounts) OPEN=yes ;;
 	undo | attende) UNDO=1 ;;
 	*) stop 2 "Unknown argument $a. To see what it would do, run:" \
 		"\"$ME\" -n" ;;
@@ -82,8 +84,6 @@ if [ -z "$UNDO" ]; then
 fi
 
 # the apps of a trial with accounts stop here, and again on heim below
-OPEN=no
-[ "$GEHOER_ACCOUNTS" != 1 ] || OPEN=yes
 NOT_OPEN="The test version has accounts, and is not for everyone, so nothing"
 NOT_OPEN="$NOT_OPEN is released. To make one without, run:"
 NOT_OPEN="$NOT_OPEN unset GEHOER_ACCOUNTS &&"

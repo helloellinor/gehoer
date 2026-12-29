@@ -25,8 +25,9 @@ type watched struct {
 	env          []string
 }
 
-// startBlocks is the blocks of the page: before and after.
-func startBlocks(t *testing.T) (before, after string) {
+// startBlocks is the blocks of the page: before, with the new server, and
+// when it merges.
+func startBlocks(t *testing.T) (before, after, merging string) {
 	t.Helper()
 	page, err := os.ReadFile("../../docs/ACCOUNTS.md")
 	if err != nil {
@@ -39,10 +40,10 @@ func startBlocks(t *testing.T) (before, after string) {
 			blocks = append(blocks, code)
 		}
 	}
-	if len(blocks) != 2 {
-		t.Fatalf("%d blocks for vakt.sh, want 2", len(blocks))
+	if len(blocks) != 3 {
+		t.Fatalf("%d blocks for vakt.sh, want 3", len(blocks))
 	}
-	return blocks[0], blocks[1]
+	return blocks[0], blocks[1], blocks[2]
 }
 
 // newWatched makes a home for the block, with data as its folder. choom is
@@ -182,17 +183,18 @@ func (w *watched) server() (pid, args, env string) {
 }
 
 func TestStartLine(t *testing.T) {
-	before, after := startBlocks(t)
+	before, after, merging := startBlocks(t)
 	for _, c := range []struct {
 		name, block, choom string
-		merge              bool
+		limit, merge       bool
 	}{
-		{"before", before, "", false},
-		{"after", after, "", true},
-		{"after, choom noted", after, `echo "choom $*"`, true},
-		{"after, choom fails", after,
-			"echo choom: failed >&2; exit 1", true},
-		{"after, choom missing", after, "exit 127", true},
+		{"before", before, "", false, false},
+		{"after", after, "", true, false},
+		{"merging", merging, "", true, true},
+		{"after, choom noted", merging, `echo "choom $*"`, true, true},
+		{"after, choom fails", merging,
+			"echo choom: failed >&2; exit 1", true, true},
+		{"after, choom missing", merging, "exit 127", true, true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			w := newWatched(t, c.block, t.TempDir(), c.choom)
@@ -203,7 +205,7 @@ func TestStartLine(t *testing.T) {
 			}
 			for _, v := range []string{"GEHOER_DOMAIN=" +
 				"gehoer.example.org", "GOMEMLIMIT=1GiB"} {
-				want := c.merge || strings.HasPrefix(v, "GEHOER")
+				want := c.limit || strings.HasPrefix(v, "GEHOER")
 				if slices.Contains(strings.Fields(env), v) != want {
 					t.Errorf("%s is handed on: %v, want %v", v,
 						!want, want)
@@ -249,9 +251,9 @@ func (w *watched) asksForItsParent(pid string) {
 // The watch ends the session and starts another in one breath, also in the
 // middle of an upload. What is kept is whole.
 func TestStartLineKilled(t *testing.T) {
-	_, after := startBlocks(t)
+	_, _, merging := startBlocks(t)
 	x, first := newMerger(t)
-	w := newWatched(t, after, x.s.dir, "")
+	w := newWatched(t, merging, x.s.dir, "")
 	killedOverAndOver(t, x, first, 8, w.start)
 	// the old one has let go of the port when the new one asks for it
 	last := ""
