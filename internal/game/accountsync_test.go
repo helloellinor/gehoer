@@ -76,6 +76,7 @@ func (g *Game) syncUntil(t *testing.T, what string, done func() bool) {
 
 func (a *testAccount) wantAsked(t *testing.T, g *Game, n int) {
 	t.Helper()
+	answered := len(a.reply)+len(a.fails) > 0
 	// the question is asked on another thread, which may be slow to
 	// begin; then some frames more, in which none may come
 	for range 2500 {
@@ -84,6 +85,11 @@ func (a *testAccount) wantAsked(t *testing.T, g *Game, n int) {
 			break
 		}
 		time.Sleep(2 * time.Millisecond)
+	}
+	// an answer that lies ready is let come, however slow the machine
+	for i := 0; answered && g.syncing.under != nil && i < 2500; i++ {
+		time.Sleep(2 * time.Millisecond)
+		g.syncAccount()
 	}
 	for range 20 {
 		g.syncAccount()
