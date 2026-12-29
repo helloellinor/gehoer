@@ -109,6 +109,97 @@ func newWatched(t *testing.T, block, data, choom string) *watched {
 	return w
 }
 
+// The block that passes NEARLY FULL on is run as it stands, too: one line
+// for each new one, and gehoer-plass keeps the last until it is taken away.
+func TestNearlyFullIsPassedOn(t *testing.T) {
+	page, err := os.ReadFile("../../docs/ACCOUNTS.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, block, _ := strings.Cut(string(page), "```bash\n# each new NEARLY")
+	block, _, found := strings.Cut(block, "```")
+	if !found {
+		t.Fatal("no block for NEARLY FULL")
+	}
+	home := t.TempDir()
+	if err := os.Mkdir(filepath.Join(home, "gehoer-lagring"),
+		0o700); err != nil {
+		t.Fatal(err)
+	}
+	in := func(name string) string { return filepath.Join(home, name) }
+	serverLog := in("gehoer-lagring/lagring.logg")
+	light := in("tilstand/gehoer-plass")
+	// the watch may stop at the first fault, or go on
+	for _, set := range []string{"set -euo pipefail", ":"} {
+		for _, f := range []string{serverLog, light, in("vakt.logg"),
+			in("gehoer-lagring/nearly-full.told")} {
+			_ = os.Remove(f) // from the round before
+		}
+		look := func(what, wantLight string, want ...string) {
+			t.Helper()
+			_ = os.Remove(in("vakt.logg"))
+			cmd := exec.Command("/bin/bash", "-c", set+
+				"\nlogg() { echo \"$*\" >>\"$HOME/vakt.logg\"; }\n#"+
+				block)
+			cmd.Env = []string{"HOME=" + home,
+				"PATH=" + os.Getenv("PATH")}
+			if out, err := cmd.CombinedOutput(); err != nil ||
+				len(out) > 0 {
+				t.Fatalf("%s, %s: %v: %s", set, what, err, out)
+			}
+			told, _ := os.ReadFile(in("vakt.logg"))
+			var lines string
+			for _, l := range want {
+				lines += "gehoerlagringa: " + l + "\n"
+			}
+			if string(told) != lines {
+				t.Errorf("%s, %s: told %q, want %q", set, what,
+					told, lines)
+			}
+			if got, _ := os.ReadFile(light); !strings.HasSuffix(
+				string(got), wantLight+"\n") {
+				t.Errorf("%s, %s: the light is %q, want %q", set,
+					what, got, wantLight)
+			}
+		}
+		add := func(text string) {
+			t.Helper()
+			f, err := os.OpenFile(serverLog,
+				os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+			if err == nil {
+				_, err = f.WriteString(text + "\n")
+				_ = f.Close()
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+		}
+		const at = "2026/12/29 02:00:00 "
+		one, two := "NEARLY FULL: an account's progress is now 4.1 MB",
+			`NEARLY FULL: 5.0 MB; $(echo no) \n "quoted"`
+		look("no log yet", "OK")
+		add(at + "lagring svarar")
+		add(at + "someone wrote NEARLY FULL: in a name")
+		look("nothing", "OK")
+		add(at + one)
+		look("the first", one, one)
+		look("told already", one)
+		add(at + two)
+		add(at + one)
+		look("two at once", one, two, one)
+		if err := os.Remove(light); err != nil {
+			t.Fatal(err)
+		}
+		look("read and taken away", "OK")
+		if err := os.Remove(serverLog); err != nil {
+			t.Fatal(err)
+		}
+		look("a log begun anew", "OK")
+		add(at + one)
+		look("the first in the new log", one, one)
+	}
+}
+
 func (w *watched) run(script string) (string, error) {
 	cmd := exec.Command("/bin/bash", "-c", script)
 	cmd.Env = w.env
