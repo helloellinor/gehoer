@@ -152,17 +152,22 @@ func (h heim) run(stop, script string, args ...string) {
 // says is run, and gives what the script said.
 func (h heim) says(stop, script string, args ...string) string {
 	h.t.Helper()
+	said, err := h.command(stop, script, args...).CombinedOutput()
+	if (err != nil) != (stop != "") {
+		h.t.Fatalf("%s %v, stop %q: %v\n%s", script, args, stop, err, said)
+	}
+	return string(said)
+}
+
+// command is a script, ready to be run.
+func (h heim) command(stop, script string, args ...string) *exec.Cmd {
 	cmd := exec.Command("sh", append([]string{
 		filepath.Join(h.repo, "scripts", script)}, args...)...)
 	cmd.Env = append(os.Environ(), "GEHOER_DOMAIN=heim.test", "STOP="+stop,
 		"HOME="+h.home, "GEHOER_UPDATE_KEY=",
 		"PATH="+h.bin+":"+os.Getenv("PATH"),
 		"GIT_CEILING_DIRECTORIES="+filepath.Dir(h.repo))
-	said, err := cmd.CombinedOutput()
-	if (err != nil) != (stop != "") {
-		h.t.Fatalf("%s %v, stop %q: %v\n%s", script, args, stop, err, said)
-	}
-	return string(said)
+	return cmd
 }
 
 // publish lays a build out in the test place.

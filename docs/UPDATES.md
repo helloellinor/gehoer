@@ -86,8 +86,23 @@ fetches the whole zip, some 25 MB.
 ## The tags, and one that is missing
 
 `release.sh` sets the tag just before it lays the files out. If the line to
-heim is cut, the version may be out, and it has its tag. Run it again. The
-tag of one that never came out does no harm: its keys count too.
+heim is cut, the version may be out, and it has its tag. Run it again: what
+people had before is still kept, and `release.sh undo` puts it back. Run it
+again also if it is to be undone. If heim had not begun when the line was
+cut, an undo at once takes away the release before it instead.
+
+If the line to heim never came up, the tag is there all the same. It does no
+harm when that version is released later. If it never will be, its keys count
+too, as if someone had it. Look first that the site's `versjon-mac.txt` has
+another number, and that the tag is not on GitHub. Then take it away here:
+
+    git ls-remote --tags origin slept-1.0.NUMBER
+    git tag -d slept-1.0.NUMBER
+
+A release that was cut off may be out. If it isn't run again, and the next
+one is a newer version, nothing pushes the older one's tag. Do that by hand:
+
+    git push origin refs/tags/slept-1.0.NUMBER
 
 The tags are on GitHub. A fresh clone that releases are to be made from
 needs them all: `git fetch --tags`. `release.sh` pushes its new tag itself
