@@ -444,8 +444,8 @@ them:
   address
 - the recordings in `assets/stemme`, each named after the line it says
 - the published addresses (`spel/`, `prøv/`), and `versjon.txt`,
-  `versjon-mac.txt` and `utgaave.txt`, which the apps and the release
-  script read
+  `versjon-mac.txt` ([UPDATES.md](UPDATES.md)) and `utgaave.txt`, which the
+  apps and the release script read
 - the tags `slept-1.0.<number>`, one for each release, on the commit it
   was built from. The number is the Mac app's version; in the three
   oldest, up to `slept-1.0.1023623`, it is the Android app's, and that

@@ -94,6 +94,31 @@ if [ -z "$UNDO" ] && [ $OPEN = no ] &&
 	stop 1 "$NOT_OPEN"
 fi
 
+# the apps that know the keys (docs/UPDATES.md) take only what is signed:
+# a test version they would refuse is not let out
+if [ -n "$UNDO" ]; then
+	:
+elif ! [ -f internal/files/updatekeys.txt ] || ! grep -qv \
+	'^[[:space:]]*\(#.*\)\{0,1\}$' internal/files/updatekeys.txt; then
+	echo "Signing is not set up: the Mac app goes out unsigned, and" \
+		"checks no update (docs/UPDATES.md)."
+else
+	SIGNED=$(mktemp -d)
+	trap 'rm -rf "$SIGNED"' EXIT
+	trap 'exit 1' INT TERM
+	curl -fs "${TEST}versjon-mac.txt" > "$SIGNED/versjon-mac.txt" || true
+	Z=$(sed -n 2p "$SIGNED/versjon-mac.txt")
+	case "$Z" in
+	*/* | '') ;;
+	*) curl -fs "$TEST$Z" > "$SIGNED/$Z" || true ;;
+	esac
+	go run ./cmd/devtools -check-update "$SIGNED/versjon-mac.txt" ||
+		stop 1 "The apps out there would not take the Mac app of the" \
+			"test version, so nothing is released. To make a" \
+			"new one, run: \"$ROOT/scripts/publish-test.sh\""
+	echo "The Mac app is signed, and the apps out there will take it."
+fi
+
 # lay gives the commands, on heim, that lay a version out for people. While
 # the files change, ?v=<build> may give another build's, so the build's mark
 # (spel/v) goes first and the new one comes last: between them browsers keep

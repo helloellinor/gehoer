@@ -86,7 +86,8 @@ the player's:
 - **Put in place in another way** (`package-mac.sh install`, `cmd/try`, a
   download by hand) the app is handed nothing, and the player signs in
   again. The progress stays. The updater knows what it hands the secrets
-  to, since it fetched that app itself a moment before. An installer would
+  to, since it fetched that app itself a moment before, and checks it once
+  updates are signed ([UPDATES.md](UPDATES.md)). An installer would
   have to ask the old app for them, or the old app trust whatever lies in
   its place. Any program running as the player can do both.
 - **What is left open:** between the new app being put in place and being

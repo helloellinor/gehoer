@@ -90,6 +90,12 @@ func (h heim) write(path, body string, mode os.FileMode) {
 // run runs a script, stopped on its way or not, and wants it to end so.
 func (h heim) run(stop, script string, args ...string) {
 	h.t.Helper()
+	h.says(stop, script, args...)
+}
+
+// says is run, and gives what the script said.
+func (h heim) says(stop, script string, args ...string) string {
+	h.t.Helper()
 	cmd := exec.Command("sh", append([]string{
 		filepath.Join(h.repo, "scripts", script)}, args...)...)
 	cmd.Env = append(os.Environ(), "GEHOER_DOMAIN=heim.test", "STOP="+stop,
@@ -99,6 +105,7 @@ func (h heim) run(stop, script string, args ...string) {
 	if (err != nil) != (stop != "") {
 		h.t.Fatalf("%s %v, stop %q: %v\n%s", script, args, stop, err, said)
 	}
+	return string(said)
 }
 
 // publish lays a build out in the test place.
