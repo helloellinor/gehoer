@@ -272,6 +272,9 @@ func readAdded(packed []byte) (added drill.Shortened, err error) {
 	if len(plain) > maxPlain {
 		return added, errTooLarge
 	}
+	if err == nil && commasOutside(plain) > mostEntries {
+		err = errTooLarge
+	}
 	if err == nil {
 		err = json.Unmarshal(plain, &added)
 	}

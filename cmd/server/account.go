@@ -23,27 +23,20 @@ func (s *server) sessionFile(r *http.Request) string {
 
 // codesOf is the files naming the account's codes. A code that can't be
 // read may be anyone's: unread is why, for the last such one. err is
-// when the codes can't be listed at all.
-func (s *server) codesOf(accountID string) (out []string,
+// when the codes can't be listed at all, or too many ask (reader).
+func (s *server) codesOf(r *http.Request, accountID string) (out []string,
 	unread, err error) {
-	dir := filepath.Join(s.dir, "kodar")
-	files, err := os.ReadDir(dir)
+	done, err := s.reader(r)
 	if err != nil {
 		return nil, nil, err
 	}
-	for _, f := range files {
-		if f.IsDir() {
-			continue // no code
-		}
-		path := filepath.Join(dir, f.Name())
-		b, err := os.ReadFile(path)
-		if isFault(err) {
-			unread = err
-		} else if err == nil && string(b) == accountID {
-			out = append(out, path)
-		}
+	defer done()
+	out, faults, err := s.codeOwners.filesOf(
+		filepath.Join(s.dir, "kodar"), accountID)
+	if n := len(faults); n > 0 {
+		unread = faults[n-1]
 	}
-	return out, unread, nil
+	return out, unread, err
 }
 
 func (s *server) accountInfo(w http.ResponseWriter, r *http.Request) {
@@ -56,7 +49,7 @@ func (s *server) accountInfo(w http.ResponseWriter, r *http.Request) {
 	if failedRead(w, "an account", err) {
 		return
 	}
-	codes, unread, err := s.codesOf(accountID)
+	codes, unread, err := s.codesOf(r, accountID)
 	if failedRead(w, "the codes", err) {
 		return
 	}
@@ -137,7 +130,7 @@ func (s *server) replaceCode(w http.ResponseWriter, r *http.Request) {
 	// a new code says that the old ones are gone. With a code that can't
 	// be read that is not known, whoever it belongs to, so none is made
 	// and the old ones stay
-	old, unread, err := s.codesOf(accountID)
+	old, unread, err := s.codesOf(r, accountID)
 	if failedRead(w, "the codes", err) ||
 		failedRead(w, "a code", unread) {
 		return

@@ -88,6 +88,9 @@ func (s *server) takeUpload(r *http.Request, accountID string,
 // if there is one. Call it in turn (load.go).
 func (s *server) keepSent(accountID string, up upload) (k kept,
 	order string, err error) {
+	if tooManyEntries(up.body) {
+		return k, "", errTooLarge
+	}
 	k, err = s.keepProgress(accountID, up) // guard.go
 	if err != nil {
 		if !errors.Is(err, errManyApart) && !errors.Is(err, errTooLarge) {

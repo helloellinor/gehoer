@@ -13,12 +13,15 @@ package main
 //	looking   one pupil's progress at once, for the teachers' pages
 //	in hand   mostInHand requests are answered at once, and
 //	          mostInHandFrom from one address: one that sends slowly
-//	          takes some room too
+//	          takes some room too. The programs on the machine itself
+//	          have mostLocalInHand of their own
+//	readers   readersAtOnce go through the codes or the sessions, and
+//	          localReadersAtOnce of the machine's own (owners.go)
 //
 //	503  full: try again when Retry-After says
 //
 // Whoever signs in or out, or asks for the account, never waits for an
-// upload. And some are answered however full it is (alwaysAnswered).
+// upload. And two are answered however full it is (alwaysAnswered).
 
 import (
 	"errors"
@@ -48,11 +51,11 @@ const (
 
 // alwaysAnswered are the requests that take next to nothing, and that
 // others go by: the one that tells whether the server runs (where it runs,
-// it is killed and started again if that takes 8 s), and the two that the
-// studio's reader asks.
+// it is killed and started again if that takes 8 s), and the one that ends
+// a session, which the studio's reader asks too.
 func alwaysAnswered(method, path string) bool {
 	switch method + " " + path {
-	case "GET ", "GET konto", "POST logg-ut":
+	case "GET ", "POST logg-ut":
 		return true
 	}
 	return false

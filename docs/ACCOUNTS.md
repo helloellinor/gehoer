@@ -227,8 +227,31 @@ with PKCE).
 - **The address** is the first in `X-Forwarded-For`. From outside it is
   right, since Funnel writes it itself. Whoever has a shell on the machine
   can ask 127.0.0.1 and write what they like there, and so pass by these
-  limits. The studio's reader asks from there, without the header. The two
-  routes it uses, `konto` and `logg-ut`, have no limit.
+  limits.
+- **From the machine itself** is what comes from 127.0.0.1 with no header
+  that begins with `X-Forwarded-`. The studio's reader asks so, and has
+  places of its own that nobody outside can fill. What comes through
+  Funnel comes from 127.0.0.1 too, but always with the header, and a
+  visitor who sends one of their own gets no further: any at all makes it
+  a visitor.
+
+## When many ask at once
+
+What is too much is told «busy» (503), and never waits in line for long.
+A player plays on, and is in step later.
+
+- **1000 requests** open at once, and 100 from one address, so that no one
+  takes them all. `konto` counts like the others. Signing out and the
+  health check are always answered, and the machine itself has 100 places
+  of its own.
+- **Four at a time** read the folders of codes and sessions, which `konto`
+  and `devices` need, and two more from the machine itself.
+- **200,000 entries** in what is sent: cards, answers and the like. Fifty
+  years of a test each week is 137,000. It stops a document of tiny
+  pieces, which takes far more memory than room on the disk.
+- **Known, and left so:** someone with ten or so IPv6 networks (/64) can
+  hold all 1000. The others are then told «busy» as long as it lasts, and
+  play on.
 
 ## What a token may do
 
@@ -296,7 +319,11 @@ What is left:
   proving anything anew, as before. After a lost phone: sign out the
   others, then look at the passkeys and make a new code.
 - **A server put back from a backup** has the sessions that were ended
-  since. Empty `appsessions/` then, and all apps sign in again.
+  since. Empty `appsessions/` then, and all apps sign in again. Each
+  browser sends what the backup lacks the next time it is open. One that
+  signs out and in again before that takes the older progress in place of
+  its own, for it believes that the server had it all: open the page once,
+  and wait until it is saved, before signing out.
 - **The count per address** trusts `X-Forwarded-For`, which Funnel writes
   itself («Signing in», above). Only someone with a shell on the machine
   can make one up.
@@ -305,21 +332,58 @@ What is left:
 
 ## Putting it out, and taking it back
 
-Each step works alone, and is taken back without the ones before it.
+Five steps, in this order. Each has its own check and its own way back, and
+**each waits for her yes**. The points that count once (#349) and the
+limits on `konto` and `devices` are in `main` before the first.
 
-1. **The server** with `-merge`, and without `-pack`. The browsers go on as
-   before. Back: the same program without `-merge` (below). What was merged
-   stays.
-2. **A trial build**: `GEHOER_ACCOUNTS=1` when the apps are built. Without
-   it an app has no row and asks no server. Back: the build of before.
-3. **The first sign-in.** The save is copied to `copies/` before anything
-   comes in. Back: sign out, and the player plays on with what is there.
-4. **For all**: the same setting in the release. Back: a release without
-   it. The sessions lie unused, and end after 180 days.
+1. **The new server, without `-merge`** («The server's step», below). It
+   does as today's: two that differ are laid beside each other. The limits
+   on load and time, and the new routes (`progress/…`, `app/…`,
+   `devices`), are there from this step on, though no flag is set.
+   - Check: the list under «Look», below, and that a browser which is
+     signed in saves a round.
+   - Back: `lagring.before` and `vakt.sh.before`. The newer server's files
+     stay, and today's does not look at them.
+2. **The friends' web page** (`scripts/release.sh`, of a test version
+   without accounts in the apps). It comes after the server, for with
+   today's server it is better in nothing: a browser that was laid aside
+   is mended, and a false «saved» avoided, only when the new one runs. In
+   this order the random rollouts also count points twice least often.
+   - Check: one signed-in browser plays a round, and says it is saved. The
+     points are the same when the page is opened again.
+   - Back: `scripts/release.sh undo`. The server stays.
+3. **`-merge`**: the one word more in `vakt.sh`.
+   - Check: the command line ends in `-merge`. An account played on in two
+     browsers has the answers of both, and the points no lower than either
+     had. The log has no «could not merge» for it.
+   - Back: the line without `-merge`. What was merged stays, and an
+     account's progress from before is `0.json` in its folder in
+     `before-merge/`.
+4. **Accounts in the apps, on one of her devices first.** A trial build:
+   `GEHOER_ACCOUNTS=1` when the apps are built. Without it an app has no
+   row and asks no server. The save is copied to `copies/` before anything
+   comes in.
+   - Check: the app and the web have the same points and answers, before
+     and after a round on each.
+   - Back: sign out, and the player plays on with what is there; or the
+     build of before.
+   - **From now on `-merge` stays on.** Switched off and on again with apps
+     about, 2 of 100 random runs ended with a wrong total. If something is
+     wrong with the merging, take the accounts out of the apps first.
+5. **For all**: the apps with accounts, by
+   `scripts/release.sh -with-accounts`. Back: a release without them. The
+   sessions lie unused, and end after 180 days.
 
 A trial does not become a release by mistake. `publish-test.sh` notes in
-`accounts.txt` which apps have accounts, and `release.sh` then refuses,
-unless it is run with `GEHOER_ACCOUNTS=1` too.
+`accounts.txt` which apps have accounts, and `release.sh` then refuses
+without `-with-accounts`. What `GEHOER_ACCOUNTS` was set to in the shell
+does not count there.
+
+**What may be counted wrong on the way.** With pages of both kinds and the
+two servers in turn, an old page's points often come out some too low, and
+its answers are lost no oftener than today. Points count twice in one case:
+an account that has points and no answer at all when its first new page
+opens. An account that has an answer today can't come there.
 
 ### The server's step
 
@@ -328,9 +392,10 @@ it again when it does not answer within 8 seconds. The command that starts
 it stands there, so that is where it is changed. Changed by hand in tmux
 only, it would be back as before at the next restart.
 
-One line changes, the one with `new-session`. `gehoer.example.org` stands
-here for the domain, which stays as it is in `vakt.sh`: the program does
-not start without it, and gets it from nowhere else.
+One line changes, the one with `new-session`. **`gehoer.example.org` stands
+here for the domain. Whoever copies a block puts the real one in its
+place**, as it is in `vakt.sh` today: the program does not start without
+one, gets it from nowhere else, and with a wrong one nobody can sign in.
 
 Before:
 
@@ -344,7 +409,19 @@ else
 fi
 ```
 
-After:
+With the new server (step 1):
+
+```bash
+if svarar "http://127.0.0.1:8735/gehoer-lagring/"; then
+    logg "gehoerlagringa svarar"
+else
+    logg "gehoerlagringa svarar ikkje — reiser henne"
+    gjer tmux kill-session -t =gehoerlagring
+    gjer tmux new-session -d -s gehoerlagring -c "$HOME/gehoer-lagring" -e GEHOER_DOMAIN=gehoer.example.org -e GOMEMLIMIT=1GiB "bash -c \"choom -n 500 -p \\\$\\\$ >>lagring.logg 2>&1; ./lagring -port 8735 -dir data -analyse http://127.0.0.1:8440 2>&1 | tee -a lagring.logg\""
+fi
+```
+
+And when it merges (step 3), with ` -merge` after the analysis's address:
 
 ```bash
 if svarar "http://127.0.0.1:8735/gehoer-lagring/"; then
@@ -360,52 +437,76 @@ fi
 it. It is a command by itself, so the server starts though `choom` fails or
 is not there; the log then says so. The three backslashes are for the two
 shells on the way: only the last is to read `$$`, its own number.
-`TestStartLine` runs both blocks from this page, in a tmux of its own.
+`TestStartLine` runs the blocks from this page, in a tmux of its own.
 
-In `~/gehoer-lagring`:
+Step 1, in `~/gehoer-lagring`:
 
 1. Build the new program beside the old, as `lagring.new`.
 2. `cp -p ~/vakt.sh ~/vakt.sh.before`, `cp lagring lagring.before` and
    `cp -a data data.before`.
 3. Change the line in `~/vakt.sh`, and see that `bash -n ~/vakt.sh` says
-   nothing.
+   nothing, and that `grep example.org ~/vakt.sh` finds nothing.
 4. `mv lagring.new lagring`, then `tmux kill-session -t =gehoerlagring` and
    `~/vakt.sh`, which starts it with the new line. Start it in no other
    way: by hand it is easily without the domain.
 5. Look, with `p=/proc/$(pgrep -x lagring)`: `tr '\0' ' ' <$p/cmdline` ends
-   in `-merge`, `grep -z GOMEMLIMIT $p/environ` finds it,
+   in `8440`, `grep -z GOMEMLIMIT $p/environ` finds it,
    `cat $p/oom_score_adj` says 500, and `/gehoer-lagring/` answers.
 
-**Back**, with the new program kept:
+**Back** from step 1:
 
 ```sh
+cp lagring.before lagring.new && mv lagring.new lagring
 cp ~/vakt.sh.before ~/vakt.sh
 tmux kill-session -t =gehoerlagring; ~/vakt.sh
 ```
 
-The apps then keep what is played on the device, and send it when `-merge`
-is back. `lagring.before` is only for a new program that will not run at
-all. `data.before` is not to be put back: what was played since would be
-lost.
+Step 3 is 3 to 5 again, with the third block and no new program, after
+`cp -p ~/vakt.sh ~/vakt.sh.step1`. The command line then ends in `-merge`.
+**Back** from it is with the new program kept:
+
+```sh
+cp ~/vakt.sh.step1 ~/vakt.sh
+tmux kill-session -t =gehoerlagring; ~/vakt.sh
+```
+
+From step 3 on, `lagring.before` is only for a new program that will not
+run at all. `data.before` is not to be put back: what was played since
+would be lost.
 
 `GOMEMLIMIT` makes Go tidy up sooner as the memory nears it. It stops
 nothing: what does is the limits in the program. `choom` has the machine
 end this server before the others, if it runs out all the same.
 
-Measured on a Mac with 8 cores (2026-12-28), with some 1900 who ask at
-once, two merges under way all the time, and large, slow, packed and hung
-requests among them:
+**At the worst it takes some 1.1 GB**, and heim had 10.4 GB free when it
+was looked at. Measured on a Mac with 8 cores (2026-12-28), two merges
+under way all the time:
 
-- 5000 answers for each account: 295 MB at the most.
-- 36000 answers for each, about all there is room for: 1010 MB at the
-  most without `GOMEMLIMIT`, and 755 MB with it at 1 GiB.
-- `/gehoer-lagring/` answered within 0.1 s, where `vakt.sh` waits 8.
-- `GET konto` answered within 0.4 s, with the codes of a thousand others.
+- 300 callers of `konto` at once, among large, slow, packed and hung
+  requests, and accounts of 36,000 answers, about all there is room for:
+  1.09 GB without `GOMEMLIMIT`, and 1.07 to 1.13 with it at 1 GiB.
+- The same with 5000 answers for each: 670 MB.
+- `/gehoer-lagring/` answered within 24 ms, where `vakt.sh` waits 8 s, and
+  `GET konto` within 131 ms.
+- One free account that opens `konto` or `devices` all it can, with 5000
+  codes in the folder:
+
+        open at once                     1500       5000
+        the most memory                 80 MB      80 MB
+        /gehoer-lagring/                14 ms      74 ms
+        the studio's reader: konto     210 ms     229 ms
+        logg-ut                         63 ms      71 ms
+
+  Before four at a time read the codes, the reader got no answer within
+  its 5 seconds, and the memory went to 592 MB.
+- Documents of tiny pieces took up to 1.46 GB, eight at a time. With the
+  limit on entries, 419 MB.
 - At rest: 12 MB.
 
-It is measured again with `GEHOER_MEASURE=5000 go test ./cmd/server -run
-TestMeasureLoad -v`, never against a server that anyone uses. The memory
-of the connections themselves is the machine's, and not in these numbers.
+It is measured again with `GEHOER_MEASURE=5000`, `GEHOER_MEASURE_OPEN=1500`
+or `GEHOER_MEASURE_TINY=1` and `go test ./cmd/server -run TestMeasure -v`,
+never against a server that anyone uses. The memory of the connections
+themselves is the machine's, and not in these numbers.
 
 ### Later: a service of its own
 
