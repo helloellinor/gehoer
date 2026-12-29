@@ -180,9 +180,15 @@ func leads(t *testing.T, _ *localization.Language) (out []string) {
 			praise.Moment{Tripled: tripled}.TripleWord())
 	}
 	for streak := range 100 {
-		if s := praise.Cheer(streak); s != "" {
-			said = append(said, s)
+		for runs := range 4 {
+			m := praise.Moment{Streak: streak, Runs: runs}
+			if s := m.RunWord(); s != "" {
+				said = append(said, s)
+			}
 		}
+	}
+	for _, missed := range []bool{false, true} {
+		said = append(said, praise.Moment{Missed: missed}.EarnedWord())
 	}
 	grade := stringsIn(t, "../game/reward.go", "gradeWords")
 	for n := 2; n <= 6; n++ {

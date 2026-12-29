@@ -193,6 +193,7 @@ func (c *checker) watchLevel(w levelWay) (s levelSeen) {
 			spoken = 0
 			if w.then(g); g.asked > asked {
 				s.skipped = pending
+				s.voiceEnd = min(s.voiceEnd, c.tr.now)
 			} else {
 				spoken = max(spoken, cut)
 			}

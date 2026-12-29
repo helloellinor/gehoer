@@ -92,12 +92,17 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL layoutToolMovesParts:", e)
 			os.Exit(1)
 		}
+		playsWithoutServerOrExit()
 		tableMade, tableFault = makeTable() // for TestLayoutTable
-		traceMade, traceFault = makeTrace() // for TestTrace
-		kindsMade = makeKinds()             // for TestKinds
-		ownPagesMade = makeOwnPages()       // for TestOwnPages
-		rulesMade = makeRules()             // for TestRulesInGame
-		keyNamesMade = makeKeyNames()       // for TestKeyNames
+		// for TestTrace and TestLinesAreReady
+		listenUnready("trace", func() {
+			traceMade, traceFault = makeTrace()
+		})
+		kindsMade = makeKinds()       // for TestKinds
+		ownPagesMade = makeOwnPages() // for TestOwnPages
+		// for TestRulesInGame and TestLinesAreReady
+		listenUnready("rules", func() { rulesMade = makeRules() })
+		keyNamesMade = makeKeyNames() // for TestKeyNames
 		frenchScreensMade = makeFrenchScreens()
 		kindPinsMade = makeKindPins()       // for TestKindPins
 		compareGlowMade = makeCompareGlow() // for TestCompareGlow

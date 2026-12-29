@@ -5,7 +5,6 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/piano"
 	"gehoer/internal/quiz"
-	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -47,8 +46,11 @@ func (qn *question) pianoRight(p int, keys piano.Range) bool {
 
 // VoiceArrived is called when recordings of the voice have come after
 // the game began (the browser fetches them then, web/wasm/platform.js):
-// those of the language now chosen are unpacked ahead.
-func (g *Game) VoiceArrived() { voice.Unpack(g.Tongue) }
+// those that may be said next are unpacked ahead.
+func (g *Game) VoiceArrived() {
+	g.Voice.Arrived()
+	g.readyVoice()
+}
 
 // SlideNow sounds the key a sliding finger has just come onto, at w in
 // window pixels, the moment the browser says so, as TapNow does for a
