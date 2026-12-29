@@ -519,6 +519,32 @@ func TestToldOfAnotherWithThePast(t *testing.T) {
 	}
 }
 
+// A copy from beside has no browser that the server knows. When it has the
+// account's own past, what the logs told of it is not another's who plays
+// on from that past.
+func TestToldOfACopyWithThePast(t *testing.T) {
+	line := praise.LeastPoints(2310, true)
+	a := rights(morning, 5)
+	at := func(hour, n int) string {
+		return a + rights(morning.Add(time.Duration(hour)*time.Hour), n)
+	}
+	past := drill.PastName(firstLine(a))
+	s := &tellings{t: t}
+	s.send("page-a", 900, a, map[string]int{past: 900})
+	s.send("page-a", 900+500, at(1, 1), map[string]int{past: 900,
+		"web-a": 500})
+	was := s.send("", 900+3*line, at(3, 3), nil)
+	was = max(was, s.send("", 900+2*line, at(5, 2), nil))
+	if want := 900 + 500 + 5*line; was != want {
+		t.Fatalf("%d points, want %d", was, want)
+	}
+	got := s.send("page-e", 900+3*line+100, at(4, 1), map[string]int{
+		past: 900 + 3*line + 100})
+	if got != was+100 {
+		t.Errorf("%d points, want %d", got, was+100)
+	}
+}
+
 // What a page won, and gave no name, is taken for what another has more of
 // in its past (drill.Earned.Join). The logs raise the sum for it. That is
 // then the page's, and stays when the other plays on.

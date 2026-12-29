@@ -172,12 +172,22 @@ func lessened(a, b, both drill.Earned) string {
 	return most
 }
 
-// added is the one of the two whose lines are added when the sum is raised:
-// it is raised to the points of the one with the most that no line tells
-// of, and the lines that only the other has (counted). When they have as
-// much, it is the same one whichever came first.
+// added is the one of the two whose lines are added when the sum is raised.
+// Have they a past in common, the most of it stands (drill.Earned.Join),
+// and the logs tell of what the other won. Else it is raised to the points
+// of the one with the most that no line tells of, and the lines that only
+// the other has (counted). When they have as much, it is the same one
+// whichever came first.
 func added(a, b device) device {
-	c := cmp.Compare(unlogged(a), unlogged(b))
+	past := openingName(a)
+	ours, theirs := earnedOf(a).Parts[past], earnedOf(b).Parts[past]
+	c := 0
+	if ours.XP > 0 && theirs.XP > 0 {
+		c = cmp.Compare(ours.XP, theirs.XP)
+	}
+	if c == 0 {
+		c = cmp.Compare(unlogged(a), unlogged(b))
+	}
 	if c == 0 {
 		c = cmp.Compare(openingName(a), openingName(b))
 	}
@@ -230,10 +240,7 @@ func fromLogs(account, sent device) map[string]drill.EarnedPart {
 		named = b.PastBeyond(a)
 	}
 	all := a.AllFromLogs()
-	for _, name := range own(all, a, b, sent) {
-		if name == drill.FromLogs && !every {
-			continue // nobody's, and it may be another's
-		}
+	for _, name := range own(all, a, b, sent, every) {
 		part := all[name]
 		lower := part.Less(b.Parts[name]).Least(named)
 		all[name], named = part.Less(lower), named.Less(lower)
@@ -248,9 +255,10 @@ func fromLogs(account, sent device) map[string]drill.EarnedPart {
 // Then it is those with the same past, when it is only now that it is
 // given a name. Has the account that past already, others may have played
 // on from it too. It is then not one that came from another browser, and
-// only the same when there is one such part. Rather too many than too few.
+// only the same when there is one such part and the sender has no answer
+// that is new. Nobody can tell for sure: rather too many than too few.
 func own(all map[string]drill.EarnedPart, a, b drill.Earned,
-	sent device) []string {
+	sent device, every bool) []string {
 	var here, same []string
 	known := false
 	for _, name := range slices.Sorted(maps.Keys(all)) {
@@ -260,7 +268,8 @@ func own(all map[string]drill.EarnedPart, a, b drill.Earned,
 		switch {
 		case sentBy != "" && sentBy == sent.sentBy:
 			here = append(here, name)
-		case there && sentBy != "" && sent.sentBy != "":
+		case (there || past == "") && (!every ||
+			sentBy != "" && sent.sentBy != ""):
 		case name == drill.FromLogs || past != "" &&
 			(has || past == openingName(sent)):
 			same = append(same, name)
