@@ -96,10 +96,13 @@ jobs:
         fetch-depth: 0
         persist-credentials: false
 
+    # A pull request's run has a cache of its own. One started by hand
+    # would fill main's, with what a stranger's code may have left there.
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
         go-version-file: go.mod
+        cache: ${{ github.event_name == 'pull_request' }}
 
     - name: What raylib needs to build and draw on Linux
       run: |
