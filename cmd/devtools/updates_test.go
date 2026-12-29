@@ -5,11 +5,14 @@ package main
 import (
 	"crypto/ed25519"
 	"encoding/base64"
+	"flag"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gehoer/internal/files"
 )
 
 // The keys here are made by the tests, in folders that go away with them.
@@ -55,39 +58,49 @@ func TestSignUpdate(t *testing.T) {
 	_, spare := aKey(t)
 	keys := []ed25519.PublicKey{spare, public}
 	text := laidOut(t)
-	if err := checkUpdate(text, keys); err == nil {
+	const test, release = files.Test, files.Release
+	if err := checkUpdate(text, keys, test); err == nil {
 		t.Error("what is not signed is found right")
 	}
-	if err := signUpdate(text, strange, keys); err == nil {
+	if err := signUpdate(text, strange, keys, test); err == nil {
 		t.Error("signed with a key the app does not know")
 	}
-	if err := signUpdate(text, key, nil); err == nil {
+	if err := signUpdate(text, key, nil, test); err == nil {
 		t.Error("signed, and the app has no keys")
 	}
-	if err := signUpdate(text, key, keys); err != nil {
+	if err := signUpdate(text, key, keys, ""); err == nil {
+		t.Error("signed for nobody")
+	}
+	if err := signUpdate(text, key, keys, test); err != nil {
 		t.Fatal(err)
 	}
-	if err := checkUpdate(text, nil); err == nil {
+	if err := checkUpdate(text, nil, test); err == nil {
 		t.Error("found right by no keys")
+	}
+	if err := checkUpdate(text, keys, release); err == nil {
+		t.Error("a test version is found right for all")
+	}
+	if err := signUpdate(text, key, keys, release); err != nil {
+		t.Errorf("a test version can't be let out: %v", err)
 	}
 	zip := filepath.Join(filepath.Dir(text), "mac-200.zip")
 	if err := os.WriteFile(zip, []byte("another"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := checkUpdate(text, keys); err == nil {
+	if err := checkUpdate(text, keys, release); err == nil {
 		t.Error("another zip is found right")
 	}
 	if err := os.Remove(zip); err != nil {
 		t.Fatal(err)
 	}
-	if err := checkUpdate(text, keys); err == nil {
+	if err := checkUpdate(text, keys, release); err == nil {
 		t.Error("no zip is found right")
 	}
 	// a key that others can read is not used
 	if err := os.Chmod(key, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := signUpdate(laidOut(t), key, keys); err == nil {
+	if err := signUpdate(laidOut(t), key, keys, test); err == nil {
 		t.Error("a key that all can read is used")
 	}
 }
@@ -111,31 +124,25 @@ func TestNewUpdateKeyKeepsTheOld(t *testing.T) {
 	}
 }
 
-// TestAsDevtools is no test: the scripts run it in devtools' place, with
-// the keys that a test has made for the app's.
+// TestAsDevtools is no test: the scripts run it in devtools' place.
 func TestAsDevtools(t *testing.T) {
 	args := strings.Split(os.Getenv("AS_DEVTOOLS"), "\n")
 	if len(args) < 2 {
 		t.Skip("run by the tests of the scripts")
 	}
-	var keys []ed25519.PublicKey
-	for _, line := range strings.Fields(os.Getenv("TEST_KEYS")) {
-		keys = append(keys, publicOf(t, line))
-	}
-	var err error
-	switch {
-	case args[0] == "-check-update" && len(args) == 2:
-		err = checkUpdate(args[1], keys)
-	case args[0] == "-update-key" && args[2] == "-sign-update":
-		err = signUpdate(args[3], args[1], keys)
-	case args[0] == "-new-update-key" && len(args) == 2:
-		var line string
-		if line, err = newUpdateKey(args[1]); err == nil {
-			err = os.WriteFile(os.Getenv("SAID"), []byte(line+"\n"),
-				0o600)
-		}
-	default:
+	var u updates
+	f := flag.NewFlagSet("devtools", flag.ContinueOnError)
+	u.flags(f)
+	var said strings.Builder
+	err := f.Parse(args)
+	if err == nil && !u.asked() {
 		t.Fatalf("asked for %q", args)
+	}
+	if err == nil {
+		err = u.run(&said)
+	}
+	if err == nil {
+		err = os.WriteFile(os.Getenv("SAID"), []byte(said.String()), 0o600)
 	}
 	if err != nil {
 		t.Fatal(err)
@@ -165,7 +172,6 @@ cat "$SAID"; rm -f "$SAID"
 type script struct {
 	t               *testing.T
 	repo, bin, home string
-	keys            string // for TEST_KEYS
 }
 
 const updateKeysFile = "internal/files/updatekeys.txt"
@@ -191,7 +197,7 @@ func (s script) write(path, body string, mode os.FileMode) {
 func (s script) run(path string, args ...string) (string, error) {
 	s.t.Helper()
 	cmd := exec.Command("sh", append([]string{path}, args...)...)
-	cmd.Env = append(os.Environ(), "HOME="+s.home, "TEST_KEYS="+s.keys,
+	cmd.Env = append(os.Environ(), "HOME="+s.home,
 		"PATH="+s.bin+":"+os.Getenv("PATH"),
 		"GIT_CEILING_DIRECTORIES="+filepath.Dir(s.repo))
 	said, err := cmd.CombinedOutput()
@@ -232,6 +238,10 @@ func TestMakeUpdateKey(t *testing.T) {
 		}
 	}
 	nothing("no folder")
+	s.write(keysFile, "# damaged\rnone\r", 0o644)
+	nothing("a damaged file", stick)
+	none("a damaged file")
+	s.write(keysFile, "# none yet\n", 0o644)
 	nothing("a folder that is not there", filepath.Join(plain, "x"))
 	nothing("the same disk", plain)
 	none("refused")
@@ -310,8 +320,17 @@ func TestPublishSigns(t *testing.T) {
 	}
 	other, _ := aKey(t)
 	key, public := aKey(t)
-	s.keys = base64.StdEncoding.EncodeToString(public)
-	s.write(filepath.Join(s.repo, updateKeysFile), "# one\n"+s.keys+"\n",
+	line := base64.StdEncoding.EncodeToString(public)
+	for _, damaged := range []string{"# one\r" + line + "\r",
+		"# one\r\n" + line + "\r\n", "# " + line + "\n", line[1:] + "\n",
+		"\ufeff# none\n"} {
+		s.write(filepath.Join(s.repo, updateKeysFile), damaged, 0o644)
+		if said, err := s.run(path); err == nil ||
+			!strings.Contains(said, "can't be read") {
+			t.Errorf("%q: %v\n%s", damaged, err, said)
+		}
+	}
+	s.write(filepath.Join(s.repo, updateKeysFile), "# one\n"+line+"\n",
 		0o644)
 	if said, err := s.run(path); err == nil ||
 		strings.Contains(said, "laid out") {
@@ -330,13 +349,55 @@ func TestPublishSigns(t *testing.T) {
 	if said, err := s.run(path); err != nil {
 		t.Fatalf("%v\n%s", err, said)
 	}
-	if err := checkUpdate(text, []ed25519.PublicKey{public}); err != nil {
+	err = checkUpdate(text, []ed25519.PublicKey{public}, files.Test)
+	if err != nil {
 		t.Error(err)
 	}
 }
 
-// Once the apps have keys, a test version they would refuse is not let
-// out. Before that release.sh says that signing is not set up.
+// packSigned makes a build ready with those lines in updatekeys.txt, its
+// zip signed by key as a test version, and lays it in the test place.
+func (h heim) packSigned(build, keys, key string) (text string) {
+	h.t.Helper()
+	h.write(filepath.Join(h.repo, updateKeysFile), keys, 0o644)
+	h.pack(build)
+	side := filepath.Join(h.repo, "build/side")
+	text = filepath.Join(side, "versjon-mac.txt")
+	number, err := os.ReadFile(text)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	h.write(text, strings.TrimSpace(string(number))+"\nmac.zip\n", 0o644)
+	h.write(filepath.Join(side, "mac.zip"), "the zip of "+build, 0o644)
+	if key != "" {
+		private, err := readUpdateKey(key)
+		if err != nil {
+			h.t.Fatal(err)
+		}
+		public, _ := private.Public().(ed25519.PublicKey)
+		err = signUpdate(text, key, []ed25519.PublicKey{public},
+			files.Test)
+		if err != nil {
+			h.t.Fatal(err)
+		}
+	}
+	h.run("", "publish.sh")
+	return text
+}
+
+// refuses wants release.sh to stop and say why, with -n and without.
+func (h heim) refuses(what, why string) {
+	h.t.Helper()
+	for _, args := range [][]string{{}, {"-n"}} {
+		if said := h.says("refused", "release.sh", args...); !strings.
+			Contains(said, why) {
+			h.t.Errorf("%s %v: it says\n%s", what, args, said)
+		}
+	}
+}
+
+// The apps out there have the keys of the version they run. So it is those
+// that a release is signed for, whatever is in the checkout.
 func TestReleaseWantsItSigned(t *testing.T) {
 	t.Parallel()
 	h := newHeim(t)
@@ -348,39 +409,90 @@ func TestReleaseWantsItSigned(t *testing.T) {
 	h.marked("spel", "one")
 
 	key, public := aKey(t)
-	line := base64.StdEncoding.EncodeToString(public)
-	h.write(filepath.Join(h.repo, updateKeysFile), line+"\n", 0o644)
-	h.write(filepath.Join(h.bin, "go"), strings.Replace(asGo(t), "\n",
-		"\nTEST_KEYS="+line+" && export TEST_KEYS\n", 1), 0o755)
-	h.publish("two")
-	h.run("not signed", "release.sh")
-	h.run("not signed", "release.sh", "-n")
-	h.marked("spel", "one")
+	spare, spares := aKey(t)
+	third, thirds := aKey(t)
+	_, fourths := aKey(t)
+	lines := func(keys ...ed25519.PublicKey) (text string) {
+		for _, k := range keys {
+			text += base64.StdEncoding.EncodeToString(k) + "\n"
+		}
+		return text
+	}
+	use := func(from string) {
+		t.Helper()
+		body, err := os.ReadFile(from)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.write(filepath.Join(h.home, "Library/Application Support",
+			"Gehoer signing/update.key"), string(body), 0o600)
+	}
+	out := func(folder string, channel files.Channel,
+		keys ...ed25519.PublicKey) error {
+		return checkUpdate(filepath.Join(h.home, "www/gehoer", folder,
+			"versjon-mac.txt"), keys, channel)
+	}
+	both := lines(public, spares)
 
-	h.pack("two")
-	side := filepath.Join(h.repo, "build/side")
-	text := filepath.Join(side, "versjon-mac.txt")
-	number, err := os.ReadFile(text)
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.write(text, strings.TrimSpace(string(number))+"\nmac.zip\n", 0o644)
-	h.write(filepath.Join(side, "mac.zip"), "the zip", 0o644)
-	err = signUpdate(text, key, []ed25519.PublicKey{public})
-	if err != nil {
-		t.Fatal(err)
-	}
-	h.run("", "publish.sh")
+	h.packSigned("two", both, key)
+	h.refuses("the key is not here", "is not here")
+	use(key)
+	h.packSigned("two", both, "")
+	h.refuses("not signed", "not signed")
+	h.packSigned("two", both, third)
+	h.refuses("a stranger's", "not signed by us")
+	h.packSigned("two", both, key)
 	zip := filepath.Join(h.home, "www/gehoer/prøv/mac.zip")
 	h.write(zip, "changed on heim", 0o644)
-	h.run("not signed", "release.sh")
+	h.refuses("a changed zip", "not the one that was signed")
 	h.marked("spel", "one")
-	h.write(zip, "the zip", 0o644)
+	h.packSigned("two", both, key)
 	if said := h.says("", "release.sh"); !strings.Contains(said,
 		"The Mac app is signed") {
 		t.Errorf("signed, and it says:\n%s", said)
 	}
 	h.marked("spel", "two")
-	h.run("", "release.sh", "undo") // the one before had no signature
+	if err := out("", files.Release, public); err != nil {
+		t.Errorf("what is out, for all: %v", err)
+	}
+	if out("prøv", files.Release, public) == nil {
+		t.Error("the test place has one that all would take")
+	}
+
+	// from here on the apps out there have the two keys
+	h.packSigned("three", "# none\n", "")
+	h.refuses("no keys any more", "has no keys")
+	h.packSigned("three", "# in use\r"+lines(public), key)
+	h.refuses("a damaged file", "can't be read")
+	use(third)
+	h.packSigned("three", lines(thirds, fourths), third)
+	h.refuses("both keys are others", "not one that the apps know")
+	h.marked("spel", "two")
+
+	// the one in use is lost: signed with the spare, and with a new spare
+	use(spare)
+	h.packSigned("three", lines(spares, thirds), spare)
+	h.run("", "release.sh")
+	h.marked("spel", "three")
+	if err := out("", files.Release, public, spares); err != nil {
+		t.Errorf("signed with the spare: %v", err)
+	}
+	h.run("", "release.sh", "undo")
+	h.marked("spel", "two")
+	if err := out("", files.Release, public); err != nil {
+		t.Errorf("put back: %v", err)
+	}
+}
+
+// A clone that does not know what was released can't tell which keys the
+// apps have.
+func TestReleaseWantsTheLastTag(t *testing.T) {
+	t.Parallel()
+	h := newHeim(t)
+	h.git("tag", "-d", "slept-1.0.1")
+	h.publish("one")
+	h.refuses("no tag", "no tag of an earlier release")
+	h.git("tag", "slept-1.0.1")
+	h.run("", "release.sh")
 	h.marked("spel", "one")
 }

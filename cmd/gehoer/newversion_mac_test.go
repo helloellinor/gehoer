@@ -107,10 +107,17 @@ func (x *updateTest) tell(text string) {
 func (x *updateTest) sign(number int, zip string,
 	key ed25519.PrivateKey) string {
 	x.t.Helper()
+	return x.signFor(files.Release, number, zip, key)
+}
+
+func (x *updateTest) signFor(c files.Channel, number int, zip string,
+	key ed25519.PrivateKey) string {
+	x.t.Helper()
 	f, err := os.Open(filepath.Join(x.site, zip))
 	x.must(err)
 	defer f.Close()
-	text, err := files.Update{Number: int64(number), Zip: zip}.Sign(f, key)
+	text, err := files.Update{Number: int64(number), Zip: zip}.Sign(f, key,
+		c)
 	x.must(err)
 	return text
 }
@@ -119,7 +126,7 @@ func (x *updateTest) sign(number int, zip string,
 // it. It gives the number of the app that is there afterwards.
 func (x *updateTest) update() (number string, err error) {
 	x.t.Helper()
-	n, ok := askNewest(x.address, x.u.keys)
+	n, ok := askNewest(x.address, x.u.keys, follows()...)
 	if ok && n.Number > 100 {
 		err = x.u.replace(n)
 	}
@@ -177,6 +184,33 @@ func TestUpdateSigned(t *testing.T) {
 		x.u.keys = public
 		x.tell(x.sign(200, x.put(200, files.UpdateBundle), keys[i]))
 		x.wantNew(name)
+	}
+}
+
+// Only the tester's app takes a test version, wherever it lies; and it
+// takes what is let out as well.
+func TestUpdateChannels(t *testing.T) {
+	for _, c := range []files.Channel{files.Test, files.Release} {
+		for _, isTester := range []bool{false, true} {
+			x := newUpdateTest(t)
+			if isTester {
+				dir, err := os.UserConfigDir()
+				x.must(err)
+				x.must(os.MkdirAll(filepath.Join(dir, "gehoer"), 0o700))
+				x.must(os.WriteFile(filepath.Join(dir, "gehoer",
+					"prøv"), nil, 0o600))
+			}
+			keys, public := updateKeys(t, 1)
+			x.u.keys = public
+			x.tell(x.signFor(c, 200, x.put(200, files.UpdateBundle),
+				keys[0]))
+			what := fmt.Sprintf("a %s, tester %v", c, isTester)
+			if c == files.Release || isTester {
+				x.wantNew(what)
+			} else {
+				x.wantOld(what)
+			}
+		}
 	}
 }
 
