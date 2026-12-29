@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -24,28 +25,30 @@ type installed struct {
 	dir             string
 	sync            drill.Sync
 	step            int
+
+	before bool // the server is one from before progress/added
+	twice  bool // each upload is sent twice
 }
 
 func (a *installed) ID() string     { return a.x.accountOf(a.session) }
 func (a *installed) Device() string { return a.device }
 
-func (a *installed) Exchange(document []byte) (r drill.Reply, err error) {
-	x := a.x
-	x.s.hits = map[string][]time.Time{}
-	w := x.do("PUT", "/gehoer-lagring/framgang?"+drill.WithoutSettings,
-		a.session, json.RawMessage(document))
-	if w.Code == http.StatusNoContent {
-		return r, nil
-	}
-	reply := answer[map[string]any](x, w)
-	if reply["apart"] == true {
-		return r, drill.ErrBeside
-	}
-	if reply["newer"] == true {
-		r.Newer = x.do("GET", "/gehoer-lagring/framgang", a.session,
-			nil).Body.Bytes()
-	}
-	return r, nil
+func (a *installed) Exchange(document []byte) (drill.Reply, error) {
+	return drill.Exchange(func(method, path string, body []byte) (int,
+		[]byte, error) {
+		if a.before && strings.HasPrefix(path, "progress/") {
+			return http.StatusNotFound, nil, nil
+		}
+		a.x.s.hits = map[string][]time.Time{}
+		if a.twice && method == "PUT" {
+			// the first answer is lost
+			a.x.do(method, "/gehoer-lagring/"+path, a.session,
+				string(body))
+		}
+		w := a.x.do(method, "/gehoer-lagring/"+path, a.session,
+			string(body))
+		return w.Code, w.Body.Bytes(), nil
+	}, document)
 }
 
 func newApp(x tester, session, device string) *installed {
@@ -340,6 +343,8 @@ func appsAtRandom(t *testing.T, seed uint64) {
 				if r.IntN(2) == 0 {
 					killed = r.IntN(8)
 				}
+				apps[who].before = r.IntN(4) == 0
+				apps[who].twice = r.IntN(4) == 0
 				apps[who].inStep(killed)
 			}
 		}

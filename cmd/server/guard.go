@@ -428,7 +428,7 @@ func (s *server) keepProgress(accountID string, up upload) (kept, error) {
 	var both sentCopy
 	merged := false
 	if s.merge && !hasStored && !hasSent {
-		both, merged = stored.mergedWith(sent, sentBy)
+		both, merged = stored.mergedWith(sent, sentBy, s.mayPack)
 	}
 	switch {
 	case hasStored && !(hasSent && stored.ahead(sent)):
@@ -462,6 +462,7 @@ func (s *server) keepProgress(accountID string, up upload) (kept, error) {
 	if err != nil {
 		return kept{}, err
 	}
+	s.tellIfNearlyFull(len(old), len(main.raw))
 	if s.merge {
 		if err := s.mergeSaved(accountID); err != nil {
 			// the next upload does it (endFirstMerge)

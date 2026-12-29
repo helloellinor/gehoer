@@ -212,6 +212,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.getProgress(w, r)
 	case path == "framgang" && r.Method == http.MethodPut:
 		s.putProgress(w, r)
+	case path == "progress/marks" && r.Method == http.MethodGet:
+		s.progressMarks(w, r)
+	case path == "progress/added" && r.Method == http.MethodPut:
+		s.putAdded(w, r)
 	case strings.HasPrefix(path, "gjest/") && r.Method == http.MethodPut:
 		s.putGuest(w, r, strings.TrimPrefix(path, "gjest/"))
 	case path == "funnel" && r.Method == http.MethodPost:

@@ -47,16 +47,8 @@ func (s *server) putProgress(w http.ResponseWriter, r *http.Request) {
 	}
 	reply, err := s.takeUpload(r, accountID, body)
 	switch {
-	case errors.Is(err, errFull):
-		full(w)
-	case errors.Is(err, errTooLarge):
-		http.Error(w, "too large", http.StatusRequestEntityTooLarge)
-	case errors.Is(err, errManyApart):
-		log.Printf("could not save progress: %v", err)
-		http.Error(w, "could not save", http.StatusInsufficientStorage)
 	case err != nil:
-		log.Printf("could not save progress: %v", cause(err))
-		http.Error(w, "could not save", http.StatusInternalServerError)
+		refuse(w, err)
 	case len(reply) == 0:
 		w.WriteHeader(http.StatusNoContent)
 	default:
@@ -74,7 +66,7 @@ func (s *server) takeUpload(r *http.Request, accountID string,
 	}
 	defer done()
 	asked := r.URL.Query()
-	k, err := s.keepProgress(accountID, upload{body: body, // guard.go
+	k, order, err := s.keepSent(accountID, upload{body: body,
 		sentBy: s.partName(r), onTop: asked.Has(laysOnTop),
 		noSettings: asked.Has(drill.WithoutSettings)})
 	if err != nil {
@@ -83,14 +75,56 @@ func (s *server) takeUpload(r *http.Request, accountID string,
 	reply := map[string]any{}
 	if k.newer {
 		reply["newer"] = true
-		body = k.content // which the page will now read
 	} else if !k.stands {
 		reply["apart"] = true // kept, but beside the account's
 	}
-	if order := s.repairReply(accountID, body, k.stands); order != "" {
+	if order != "" {
 		reply["bot"] = order // repair.go
 	}
 	return reply, nil
+}
+
+// keepSent keeps a document that was sent, and gives a teacher's repair
+// if there is one. Call it in turn (load.go).
+func (s *server) keepSent(accountID string, up upload) (k kept,
+	order string, err error) {
+	k, err = s.keepProgress(accountID, up) // guard.go
+	if err != nil {
+		if !errors.Is(err, errManyApart) && !errors.Is(err, errTooLarge) {
+			err = fault{err}
+		}
+		return k, "", err
+	}
+	body := up.body
+	if k.newer {
+		body = k.content // which the device will now read
+	}
+	return k, s.repairReply(accountID, body, k.stands), nil
+}
+
+// fault is one of the server's own, and not of what was sent.
+type fault struct{ error }
+
+func (f fault) Unwrap() error { return f.error }
+
+// refuse tells the device why what it sent is not kept.
+func refuse(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, errFull):
+		full(w)
+	case errors.Is(err, drill.ErrOtherBeginning):
+		http.Error(w, "other beginning", http.StatusConflict)
+	case errors.Is(err, errTooLarge):
+		http.Error(w, "too large", http.StatusRequestEntityTooLarge)
+	case errors.Is(err, errManyApart):
+		log.Printf("could not save progress: %v", err)
+		http.Error(w, "could not save", http.StatusInsufficientStorage)
+	case errors.As(err, new(fault)):
+		log.Printf("could not save progress: %v", cause(err))
+		http.Error(w, "could not save", http.StatusInternalServerError)
+	default:
+		http.Error(w, "invalid", http.StatusBadRequest)
+	}
 }
 
 // --- guests ---

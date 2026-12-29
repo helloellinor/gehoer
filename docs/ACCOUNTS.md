@@ -112,9 +112,17 @@ certificate.
 - `package-mac.sh` signs with `--sign -`. It needs the certificate's name
   there and `-o runtime`, and must stop when the certificate is missing.
   An ad hoc build let out by mistake signs everyone out.
-- **Not made, worth having:** the updater puts in place whatever the site
-  gives. With a certificate it could first ask `codesign --verify` for
-  ours, and refuse another's.
+- **After the certificate, a step of its own** (Foreman's, who has the
+  updater): `replaceApp` puts in place whatever the site gives. It is to
+  refuse an app not signed by us, before the old one is moved:
+
+      codesign --verify --deep --strict -R='identifier "local.gehoer"
+        and certificate leaf = H"<our certificate>"' <the new app>
+
+  Not before the first version with the certificate is out: an app from
+  before it can't ask for it, and one that asks takes no ad hoc build
+  again. A new certificate must be let in by a version signed with the
+  old one, or no one can update.
 
 ## The key on Android
 
@@ -146,11 +154,59 @@ On an emulator with Android 16, against a server on the Mac:
   each time: every point and answer was there at the end.
 - Go's https works with Android's own certificates.
 
-**Too large:** the server takes 8 MB. That is about 40,000 answers. A
-larger save is refused each time (400), and only the log says so. The
-browsers may send their logs packed (`-pack`). The apps should do the
-same before they are let out. It also spares the net: all of it is sent
-after each round.
+## Only the new answers
+
+The apps used to send all of the save after each round, and the server
+took no more than 8 MB: about 40,000 answers. Now an app asks how the
+account's logs begin, and sends the lines after the last place where its
+own are the same (`internal/drill/accountlines.go`). The answer comes
+back the same way. A file that is the same on both sides is left out.
+
+The server puts its own lines in again, and has the document that would
+have been sent whole. It goes the way of every upload. So a lost answer
+or the same sent twice changes nothing, and the guard and the merge are
+as they were.
+
+    GET  /gehoer-lagring/progress/marks   how the logs begin
+    PUT  /gehoer-lagring/progress/added   the new lines, gzipped
+
+Measured on 2026-12-28 with 36,000 answers and 3,000 cards, all
+different:
+
+                                    before     now
+    the first time, sent            7.8 MB     0.93 MB
+    a round of 20 answers, sent     7.8 MB     164 KB
+    nothing new, sent               7.8 MB     0.3 KB
+    20 from another device, back    7.8 MB     2 KB
+    a new device, back              8.1 MB     0.94 MB
+
+Of a round, nearly all is the cards: `kort.json` goes whole when one of
+them has changed. With 60,000 answers a round is the same 164 KB. The
+server takes some 0.4 s and 130 MB of memory for it, and 1.4 s and 390 MB
+with 140,000 answers.
+
+- **The limits.** 8 MB for what is sent and for what is kept, each as it
+  is, packed or not. 32 MB for the same unpacked: about 160,000 answers.
+  No more than two are unpacked at once.
+- **A save of more than 8 MB plain** is kept with its logs packed. That
+  needs `-pack`, and a Gehørsanalyse that reads them. Without, it is
+  refused (413), and what is kept stands.
+- **Decided 2026-12-28, by the user: the server runs without `-pack` for
+  now**, because what is packed stays packed. Only an account past 8 MB
+  needs it, so the first version does not wait for it. Up to the limit
+  all works without.
+- **In good time:** as an account's progress grows past 6 MB, and again
+  past 7, the server's log has a line that begins with `NEARLY FULL`,
+  with the size. It does not say whose it is.
+- **Two devices that each fit, and together do not:** the second is laid
+  beside (`apart/`) and told 413, so its row turns red. Nothing is lost,
+  and they are joined at an upload once there is room.
+- **The browsers** send to `framgang` as before, and read packed logs
+  since before 5c018de5.
+- **The way back.** The server of 5c018de5 answers 404 to the two routes,
+  and the app sends it the whole. It keeps and gives out what is packed.
+  A save of more than 8 MB it refuses, until the newer runs again. Tried
+  with both programs in turn on one folder: nothing was lost.
 
 ## What a token may do
 
