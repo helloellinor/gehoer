@@ -82,6 +82,8 @@ var toEnglish = map[string]string{
 	"les med stavingar": "read with syllables",
 	"les og slå":        "read and tap",
 	"saman":             "together",
+	"tonestige":         "tone ladder",
+	"prosent":           "percent",
 	"annankvar":         "by turns",
 	"puls og rytme":     "pulse and rhythm",
 	"to rytmar":         "two rhythms",

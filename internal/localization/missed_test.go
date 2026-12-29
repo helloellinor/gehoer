@@ -22,6 +22,16 @@ func TestStatisticsWords(t *testing.T) {
 			}
 		}
 	}
+	// a lesson with its program and number before it (exercise_mac.go)
+	const lesson = "Tonetrinn 7: Alle sju i fleire toneartar"
+	for l, want := range map[*Language]string{
+		Bokmal:  "Tonetrinn 7: Alle sju i flere tonearter",
+		English: "Scale degrees 7: All seven in several keys",
+	} {
+		if got := l.Tr(lesson); got != want {
+			t.Errorf("%s: «%s», want «%s»", l.Label, got, want)
+		}
+	}
 	// English words of the same letters are left alone
 	if got := English.Tr("No cards yet"); got != "No cards yet" {
 		t.Errorf("English is turned once more: «%s»", got)

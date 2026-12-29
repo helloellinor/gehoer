@@ -85,6 +85,9 @@ func makeFrenchScreens() (found []string) {
 	// French last: its titles are measured after
 	for _, tongue := range []*localization.Language{localization.Bokmal,
 		localization.English, localization.French} {
+		// nothing said in the language before is left to flash
+		g.Voice.Hush()
+		g.stage.Clear()
 		g.Tongue, g.Progress.Lang = tongue, tongue.Name
 		kit.ForgetLines()
 		for _, s := range append(slices.Clone(emptyPages),
