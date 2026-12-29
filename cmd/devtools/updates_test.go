@@ -381,6 +381,17 @@ func (h heim) packSigned(build, keys, key string) (text string) {
 			h.t.Fatal(err)
 		}
 	}
+	// the date of the rest of the build, which no other has (pack)
+	info, err := os.Stat(filepath.Join(side, "utgaave.txt"))
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	for _, f := range []string{text, filepath.Join(side, "mac.zip")} {
+		err := os.Chtimes(f, info.ModTime(), info.ModTime())
+		if err != nil {
+			h.t.Fatal(err)
+		}
+	}
 	h.run("", "publish.sh")
 	return text
 }
