@@ -34,9 +34,10 @@ foot for five days. Ubuntu stands in for the licensed fonts there
 - Both sides are drawn with the fonts and the baked pictures that lie
   here.
 - The questions come from random numbers, one row for each picture. A new
-  picture changes no other but for the answers counted in the statistics. A
-  change that draws one more changes the questions after it in the same
-  picture.
+  picture leaves the questions in the others alone. It changes the answers
+  counted in the statistics, and a little of the light on the piano's keys
+  in the one or two pictures after it. A change that draws one more number
+  changes the questions after it in the same picture.
 - The commit named must be f2958ca or later. Before it, two runs of the
   same code gave different pictures.
 - It knows only the screens in `cmd/preview/shots.go`. Sound, input and
