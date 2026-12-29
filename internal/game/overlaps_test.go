@@ -389,6 +389,13 @@ func makeOverlaps(windows []tableWindow,
 			if !slices.Contains(tongues(i), tongue) {
 				continue
 			}
+			// a lesson is seen before it is answered: the points
+			// stand where the row was laid when last drawn, which
+			// else was in the window before
+			g.startLesson(0, 0)
+			FitScreen()
+			g.beforeFrame()
+			draw(in + "a lesson just opened")
 			for _, s := range append(slices.Clone(scenes),
 				overlapMoments...) {
 				// no player goes from one scene to the next
