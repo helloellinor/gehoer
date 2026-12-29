@@ -6,8 +6,8 @@ package game
 // screen, in every language, with the longest titles and a large score.
 //
 // The tests go through every window in French, which is the longest, and in
-// one of the other languages. All of them in every window, with a picture of
-// each fault in a folder:
+// one of the other languages; the rhythm stages in all four. All of it in
+// every language, with a picture of each fault in a folder:
 //
 //	OVERLAPS=<folder> go test ./internal/game
 //	OVERLAPS=<folder> go test -tags touch ./internal/game
@@ -381,10 +381,14 @@ func makeOverlaps(windows []tableWindow,
 			rl.SetWindowSize(int(window.w/dots.X),
 				int(window.h/dots.Y))
 		}
-		for _, tongue := range tongues(i) {
+		for _, tongue := range localization.Languages {
 			g.Tongue, g.Progress.Lang = tongue, tongue.Name
 			kit.ForgetLines()
 			in := window.name + ", " + tongue.Name + ", "
+			g.everyRhythm(func(at string) { draw(in + at) })
+			if !slices.Contains(tongues(i), tongue) {
+				continue
+			}
 			for _, s := range append(slices.Clone(scenes),
 				overlapMoments...) {
 				// no player goes from one scene to the next
@@ -491,6 +495,43 @@ func (g *Game) everyTitle(draw func(title string)) {
 	}
 }
 
+// everyRhythm draws every rhythm stage as each beat counts the player in,
+// and at each of its steps, asked and answered, and then with the longest
+// words that flash there.
+func (g *Game) everyRhythm(draw func(at string)) {
+	for st, stage := range drill.RhythmStages {
+		for beat := range drill.RhythmBeats {
+			g.Voice.Hush()
+			g.stage.Clear()
+			PreviewRhythmCount(g, st, beat)
+			FitScreen()
+			g.stage.Popups = nil
+			draw(fmt.Sprintf("the rhythm %s, counted in, beat %d",
+				stage.ID, beat+1))
+		}
+		for step := drill.StepHear; step <= drill.StepCorrect; step++ {
+			at := fmt.Sprintf("the rhythm %s, step %d", stage.ID,
+				step+1)
+			for _, answered := range []bool{false, true} {
+				g.Voice.Hush()
+				g.stage.Clear()
+				PreviewRhythm(g, st, step, answered)
+				FitScreen()
+				g.stage.Popups = nil
+				if answered {
+					at += ", answered"
+				}
+				draw(at)
+			}
+			words := voice.Style{Color: look.Right, Size: 40}
+			g.flashWords("Objectif du jour atteint,", words,
+				look.Seconds()-0.8)
+			draw(at + ", with words")
+			g.stage.Clear()
+		}
+	}
+}
+
 // thingsNow are what no text may lie over on the screen now shown.
 func (g *Game) thingsNow() (things []placed) {
 	add := func(name string, r rl.Rectangle, holds bool) {
@@ -510,6 +551,17 @@ func (g *Game) thingsNow() (things []placed) {
 		add("the back button", back, true)
 	}
 	switch g.Screen {
+	case commons.ScreenRhythm:
+		for i, r := range g.rhythmPage.FootButtons() {
+			add("the foot's button "+strconv.Itoa(i+1), r, true)
+		}
+		for i, r := range g.rhythmPage.NotesRooms() {
+			add("the notes of line "+strconv.Itoa(i+1), r, false)
+		}
+		for i, r := range g.rhythmPage.CellRooms() {
+			add("the cell's button "+strconv.Itoa(i+1), r, true)
+		}
+		return things
 	case commons.ScreenResult:
 		again, next, home := g.board.LessonButtons()
 		add("the button again", again.Rect, true)
@@ -527,11 +579,6 @@ func (g *Game) thingsNow() (things []placed) {
 		add("the button next", l.Next.Rect, true)
 		add("the piano", g.nextstepPage.PianoDrawn(), false)
 		add("the staff's lines", g.nextstepPage.StaffLines(), false)
-		return things
-	case commons.ScreenRhythm:
-		for i, r := range g.rhythmPage.FootButtons() {
-			add("the foot's button "+strconv.Itoa(i+1), r, true)
-		}
 		return things
 	case commons.ScreenExercise:
 	default:

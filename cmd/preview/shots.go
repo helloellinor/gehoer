@@ -123,6 +123,9 @@ var shots = []shot{
 	{"rytme-teljing-2", counting(1)},
 	{"rytme-teljing-3", counting(2)},
 	{"rytme-teljing-4", counting(3)},
+	// Finn feilen: which cell was played wrong, with one hand and two
+	{"rytme-finn-feilen", rhythm(2, 4, true)},
+	{"rytme-finn-feilen-hender", rhythm(6, 4, true)},
 
 	// the combo's last step, whose score is written in ink
 	{"kombo-diamant", combo(5)},
