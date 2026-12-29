@@ -9,12 +9,14 @@ package main
 import (
 	"fmt"
 	"hash/crc32"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 // cutting stands before a program on heim. It counts the steps, and at the
@@ -496,6 +498,60 @@ func TestReleaseCutAndGivenUp(t *testing.T) {
 		c.at("", "undo")
 		c.want("five undone", out)
 	})
+}
+
+// A GitHub that takes the call and then says nothing does not hold up an
+// undo.
+func TestUndoWhenGitHubIsSilent(t *testing.T) {
+	ssh, err := exec.LookPath("ssh")
+	if err != nil {
+		t.Skip("no ssh to call with")
+	}
+	c, one, _ := threeOut(t)
+	silent, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	called := make(chan net.Conn, 9)
+	go func() {
+		for {
+			call, err := silent.Accept()
+			if err != nil {
+				return
+			}
+			called <- call // held, and never answered
+		}
+	}()
+	defer silent.Close()
+	c.git("remote", "set-url", "origin",
+		"ssh://git@"+silent.Addr().String()+"/gehoer.git")
+	fake := filepath.Join(c.bin, "ssh")
+	body, err := os.ReadFile(fake)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.write(fake, strings.Replace(string(body), "\n", "\ncase \" $* \" in "+
+		"*' heim '*) ;; *) exec '"+ssh+"' \"$@\" ;; esac\n", 1), 0o755)
+
+	cmd := c.command("", "release.sh", "undo")
+	said := &strings.Builder{}
+	cmd.Stdout, cmd.Stderr = said, said
+	cmd.WaitDelay = time.Second
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	late := time.AfterFunc(45*time.Second, func() { _ = cmd.Process.Kill() })
+	err = cmd.Wait()
+	if !late.Stop() || err != nil {
+		t.Errorf("undo waits for GitHub, or fails: %v\n%s", err, said)
+	}
+	if !strings.Contains(said.String(), "Could not ask GitHub") {
+		t.Errorf("it says\n%s", said)
+	}
+	if len(called) == 0 {
+		t.Error("GitHub was not called")
+	}
+	c.want("undone", one)
 }
 
 // While one that lost its line is still at work on heim, another does

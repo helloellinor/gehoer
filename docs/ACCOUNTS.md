@@ -344,7 +344,8 @@ Five steps, in this order. Each has its own check and its own way back, and
 **each waits for her yes**.
 
 `scripts/release.sh undo` goes back one release, and no further. If a step
-took two releases, it gives the first of them and not the step before.
+took two releases, it gives the first of them and not the step before. Run it
+from the clone that released; from another, look first (UPDATES.md, «Undo»).
 
 1. **What the server is built from is in `main`**: the points that count
    once (#349, #352, #359), and the log that tells of a nearly full
@@ -366,13 +367,19 @@ took two releases, it gives the first of them and not the step before.
    - Check, with `-merge`: the command line ends in `-merge`. An account
      played on in two browsers has the answers of both, and the points no
      lower than either had. The log has no «could not merge» for it.
-   - Read the log's start line once, by hand; if there is none, no account
-     is past 4 MB:
-     `grep -a 'NEARLY FULL: at the start' lagring.logg | tail -n 1`. The
-     light passes it over. An account that is past 4 MB already does not
-     turn it red until it passes its next whole MB, some three weeks at
-     heim's pace. One whose very first upload is that large is told of no
-     sooner, or in the start line of the next restart.
+   - Read the log's start line once, by hand. The log goes on from start to
+     start, so it is the last two of these that count:
+
+         grep -aE 'at the start,|nearly full:|lagring svarar' lagring.logg |
+             tail -n 2
+
+     `NEARLY FULL: at the start` right before the last «lagring svarar»
+     tells how many accounts are past 4 MB. If it is not there, none are,
+     unless the line there says that it can't tell. The light passes it
+     over: an account past 4 MB already does not turn it red until it passes
+     its next whole MB, some three weeks at heim's pace. Nor does one whose
+     very first upload is that large, and that one is in the start line only
+     from the next restart.
    - Back, with `-merge`: the line without it. What was merged stays, and
      an account's progress from before is `0.json` in its folder in
      `before-merge/`.
@@ -564,10 +571,12 @@ stays red until someone has read `gehoer-plass` and taken it away. It is
 also red if the watch has stopped. The line has the size, and names no
 player. `TestNearlyFullIsPassedOn` runs the block from this page.
 
-A block from before #364 counted the start lines too. Where it has run with
-such lines in the log, this one finds fewer than were told, takes the log
-for a new one, and tells of the real lines once more. That is no new
-warning. Where none has run before, it does not happen.
+A block from before #364 counted the start lines too. Where that one has run,
+take `~/gehoer-lagring/nearly-full.told` away as this one is put in. It then
+tells of the real lines in the log once more, and the light turns red for
+them, which is no new warning. With the old count left there, a real line
+that comes just then may never be told. Where no block has run before,
+there is nothing to take away.
 
 `GOMEMLIMIT` makes Go tidy up sooner as the memory nears it. It stops
 nothing: what does is the limits in the program. `choom` has the machine
