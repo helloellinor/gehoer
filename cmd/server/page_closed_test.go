@@ -259,6 +259,25 @@ func TestLaidBesideByAnOlderServer(t *testing.T) {
 		1065, 0, 74)
 }
 
+// An old page, whose points have no names, takes the place of what a
+// browser has won. The two are then not in step, and the browser still
+// says which points are its own. When the server begins to merge, each
+// point is there once.
+func TestNamesWhenNotInStep(t *testing.T) {
+	session, a, _ := inStep(t)
+	a.visit("none", "game play:20 sent")
+	a.x.keep(session, played(70, 10, "old page")) // 800 points
+	a.visit("none", "game play:30 sent home sent")
+	a.visit("none", "sent")
+	a.wants("behind", session, a.visit("none", "game play:100 sent"),
+		[]int{750, 850}, 850, 1, 83)
+
+	a.x.s.merge = true
+	a.visit("none", "game play:5 sent home sent")
+	a.wants("merged", session, a.visit("none", "game"), []int{955},
+		955, 0, 84)
+}
+
 // Three browsers and a server that fails now and then. In the end every
 // point is there once, on them all, also those that no answer tells of.
 func TestBrowsersAtRandom(t *testing.T) {
