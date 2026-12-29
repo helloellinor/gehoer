@@ -390,120 +390,153 @@ EM_JS(void, gehoer_vibrate, (int ms), {
 	if (navigator.vibrate) navigator.vibrate(ms);
 });
 
-// The voice's recordings unpacked ahead, on a thread of their own
-// (internal/sound/ahead_tinyweb.go). Unpacked when it was to be said, each took
-// 5–16 ms of a frame on a phone, and one answer could ask for five
-// (60 ms). Go names them all at the start (gehoer_unpack_ahead): the file
-// is read here, on the drawing thread, which has the files; the other
-// thread unpacks them one by one, from memory. When a recording is to
-// be said, Go takes it (gehoer_take_unpacked) if it is ready, and unpacks it
-// itself if it is not.
+// Recordings unpacked ahead, on a thread of their own
+// (internal/sound/ahead_tinyweb.go): the piano's as the game starts, and
+// the voice's lines that may be said next. Unpacked when it was to be
+// said, each took 5–16 ms of a frame on a phone, and one answer could ask
+// for five (60 ms). The file is read here, on the drawing thread, which
+// has the files; the other thread unpacks it, from memory. When a recording
+// is to be said, Go takes it (gehoer_take_unpacked) if it is ready, and
+// unpacks it itself if it is not; one no longer wanted it drops.
 #ifdef GEHOER_THREADS
+#include <emscripten/threading.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <string.h>
-#include <unistd.h>
 
-enum { WAITING, WORKING, READY, TAKEN };
+// Whose a place in the table is: the drawing thread's when it is FREE or
+// READY, and the other's when it is WORKING or DROPPED. Only WAITING may
+// either take, by changing it to WORKING.
+enum { FREE, WAITING, WORKING, READY, DROPPED };
 typedef struct {
 	char path[112];
 	unsigned char *file; // as it is, till unpacked; n bytes
 	int n;
 	int with_sound; // the sound is made on the thread too
+	unsigned turn;  // the lowest is unpacked first
 	Wave wave;
 	Sound sound; // made of the wave, on the thread too
 	atomic_int state;
 } recording;
-#define MAX_RECORDINGS 560
+// the piano's 28, and the voice's for one question (some 60)
+#define MAX_RECORDINGS 160
 static recording recordings[MAX_RECORDINGS];
-static atomic_int recording_count;
+static _Atomic uint32_t recordings_asked; // how many; wakes the thread
+
+static int became(recording *o, int from, int to) {
+	return atomic_compare_exchange_strong(&o->state, &from, to);
+}
+
+static void unpack(recording *o) {
+	Wave w = LoadWaveFromMemory(".mp3", o->file, o->n);
+	UnloadFileData(o->file);
+	// 16 bits a sample, half of what the unpacking gives
+	if (w.data) WaveFormat(&w, w.sampleRate, 16, w.channels);
+	o->wave = w;
+	// and, if asked for, the sound made of it, set to the device's
+	// rate: on the drawing thread that took 24–30 ms of a frame for each
+	// recording, and the next tone came late. (A sound is several times
+	// its recording in size, so it is asked for only for the likeliest
+	// of the voice's lines.)
+	if (w.data && o->with_sound) o->sound = LoadSoundFromWave(w);
+	if (w.data && became(o, WORKING, READY)) return;
+	// no sound in it, or nobody wants it any more
+	if (w.data) {
+		if (o->with_sound) UnloadSound(o->sound);
+		UnloadWave(w);
+	}
+	atomic_store(&o->state, FREE);
+}
 
 static void *unpacker(void *arg) {
-	for (int i = 0;;) {
-		if (i >= atomic_load(&recording_count)) {
-			usleep(30000);
-			continue;
+	for (;;) {
+		uint32_t asked = atomic_load(&recordings_asked);
+		recording *next = NULL;
+		for (int i = 0; i < MAX_RECORDINGS; i++) {
+			recording *o = &recordings[i];
+			if (atomic_load(&o->state) == WAITING &&
+				(!next || o->turn < next->turn))
+				next = o;
 		}
-		recording *o = &recordings[i++];
-		int v = WAITING;
-		if (!atomic_compare_exchange_strong(&o->state, &v, WORKING))
-			continue; // taken by Go already
-		Wave w = LoadWaveFromMemory(".mp3", o->file, o->n);
-		UnloadFileData(o->file);
-		// 16 bits a sample, half of what the unpacking gives
-		if (w.data) WaveFormat(&w, w.sampleRate, 16, w.channels);
-		o->wave = w;
-		// and, for the piano, the sound made of it, set to the
-		// device's rate: on the drawing thread that took 24–30 ms
-		// of a frame for each recording, and the next tone came
-		// late. (A sound is several times its recording in size:
-		// the voice's 200 are made when they are said.)
-		if (w.data && o->with_sound) o->sound = LoadSoundFromWave(w);
-		v = WORKING;
-		if (w.data &&
-			atomic_compare_exchange_strong(&o->state, &v, READY))
-			continue;
-		// no sound in it, or Go went on without it meanwhile
-		if (w.data) {
-			if (o->with_sound) UnloadSound(o->sound);
-			UnloadWave(w);
-		}
-		atomic_store(&o->state, TAKEN);
+		if (!next)
+			emscripten_futex_wait((void *)&recordings_asked, asked,
+				INFINITY);
+		else if (became(next, WAITING, WORKING))
+			unpack(next);
 	}
 	return NULL;
 }
 
 void gehoer_unpack_ahead(const char *path, int with_sound) {
 	static int running;
-	int n = atomic_load(&recording_count);
-	if (n >= MAX_RECORDINGS || strlen(path) >= sizeof recordings[0].path) return;
-	recording *o = &recordings[n];
+	recording *o = NULL;
+	for (int i = 0; i < MAX_RECORDINGS && !o; i++)
+		if (atomic_load(&recordings[i].state) == FREE)
+			o = &recordings[i];
+	if (!o || strlen(path) >= sizeof o->path) return;
 	o->file = LoadFileData(path, &o->n);
 	if (!o->file) return;
 	strcpy(o->path, path);
 	o->with_sound = with_sound;
 	o->sound = (Sound){0};
+	o->turn = atomic_load(&recordings_asked);
 	atomic_store(&o->state, WAITING);
-	atomic_store(&recording_count, n + 1);
+	atomic_fetch_add(&recordings_asked, 1);
+	emscripten_futex_wake((void *)&recordings_asked, 1);
 	if (!running) {
 		pthread_t t;
 		running = !pthread_create(&t, NULL, unpacker, NULL);
 	}
 }
 
+// taken gives the recording at path if it is ready, its place no longer in
+// use once it is read; NULL if it is not, and the thread lets it be.
+static recording *taken(const char *path) {
+	for (int i = 0; i < MAX_RECORDINGS; i++) {
+		recording *o = &recordings[i];
+		int v = atomic_load(&o->state);
+		if (v == FREE || v == DROPPED || strcmp(o->path, path)) continue;
+		if (became(o, WAITING, WORKING)) {
+			UnloadFileData(o->file);
+			atomic_store(&o->state, FREE);
+			return NULL;
+		}
+		if (became(o, WORKING, DROPPED)) return NULL;
+		// ready, or there was no sound in it
+		return atomic_load(&o->state) == READY ? o : NULL;
+	}
+	return NULL;
+}
+
 // Into out go eleven numbers: the wave (frames, rate, bits, channels, data)
 // and the sound (buffer, processor, rate, bits, channels, frames).
 int gehoer_take_unpacked(const char *path, unsigned *out) {
-	int n = atomic_load(&recording_count);
-	for (int i = 0; i < n; i++) {
-		recording *o = &recordings[i];
-		if (strcmp(o->path, path)) continue;
-		int v = READY;
-		if (atomic_compare_exchange_strong(&o->state, &v, TAKEN)) {
-			Wave w = o->wave;
-			Sound s = o->sound;
-			unsigned v[11] = {w.frameCount, w.sampleRate, w.sampleSize,
-				w.channels, (unsigned)(uintptr_t)w.data,
-				(unsigned)(uintptr_t)s.stream.buffer,
-				(unsigned)(uintptr_t)s.stream.processor,
-				s.stream.sampleRate, s.stream.sampleSize,
-				s.stream.channels, s.frameCount};
-			memcpy(out, v, sizeof v);
-			return 1;
-		}
-		// not ready: Go unpacks it itself, and the thread lets it be
-		v = WAITING;
-		if (atomic_compare_exchange_strong(&o->state, &v, TAKEN))
-			UnloadFileData(o->file);
-		v = WORKING;
-		atomic_compare_exchange_strong(&o->state, &v, TAKEN);
-		return 0;
-	}
-	return 0;
+	recording *o = taken(path);
+	if (!o) return 0;
+	Wave w = o->wave;
+	Sound s = o->sound;
+	unsigned v[11] = {w.frameCount, w.sampleRate, w.sampleSize, w.channels,
+		(unsigned)(uintptr_t)w.data,
+		(unsigned)(uintptr_t)s.stream.buffer,
+		(unsigned)(uintptr_t)s.stream.processor, s.stream.sampleRate,
+		s.stream.sampleSize, s.stream.channels, s.frameCount};
+	memcpy(out, v, sizeof v);
+	atomic_store(&o->state, FREE);
+	return 1;
+}
+
+void gehoer_drop_unpacked(const char *path) {
+	recording *o = taken(path);
+	if (!o) return;
+	if (o->with_sound) UnloadSound(o->sound);
+	UnloadWave(o->wave);
+	atomic_store(&o->state, FREE);
 }
 #else
 void gehoer_unpack_ahead(const char *path, int with_sound) {}
 int gehoer_take_unpacked(const char *path, unsigned *out) { return 0; }
+void gehoer_drop_unpacked(const char *path) {}
 #endif
 
 // The workers (Sak 235): threads that run the game's kernels, Go

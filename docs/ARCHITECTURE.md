@@ -233,6 +233,16 @@ and `look.MousePos`. Pictures that are slow to make go through
   each line, are in `assets/stemme`. A line with no file is silent, so
   `internal/voice/recordings_test.go` fails until it is recorded. `go run
   ./cmd/pronounce` has a page, `/nye`, for listening to the new ones.
+  A line may have several ways to be said (`cheers`, `praises`,
+  `Rhymes`): a new one goes last, since the files are numbered in that
+  order, and `choice.go` says none again before the others, except
+  `favourites`, which come more often.
+  A new line an answer can bring goes in `internal/game/readyvoice.go`
+  too. The recordings are kept packed, and only those that may be said
+  next are unpacked, on a thread of their own (`internal/voice/ready.go`):
+  a whole language unpacked takes 50 to 105 MB. `TestLinesAreReady` fails
+  for a line that was forgotten; it is said all the same, but unpacked in
+  the frame that asks for it.
 
 ## The platforms
 
