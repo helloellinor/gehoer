@@ -30,10 +30,13 @@ KEYS=internal/files/updatekeys.txt
 DIR="$HOME/Library/Application Support/Gehoer signing"
 KEY="$DIR/update.key"
 
-if grep -qv '^[[:space:]]*\(#.*\)\{0,1\}$' $KEYS; then
+# a damaged file stops it here: that is not the same as no keys
+count() { go run ./cmd/devtools -count-update-keys $KEYS; }
+N=$(count)
+[ "$N" = 0 ] || {
 	echo "There are keys in $KEYS already, so nothing is made." >&2
 	exit 1
-fi
+}
 umask 077
 mkdir -p "$DIR"
 for f in "$KEY" "$SPARE"; do
@@ -67,6 +70,10 @@ THEN=$(go run ./cmd/devtools -new-update-key "$SPARE")
 	printf '# the spare\n%s\n' "$THEN"
 } >> $KEYS
 trap - EXIT
+[ "$(count)" = 2 ] || {
+	echo "The two keys are made, but $KEYS is not as it should be." >&2
+	exit 1
+}
 
 echo "Made: $KEY"
 echo "Made: $SPARE"

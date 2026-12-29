@@ -23,7 +23,7 @@ func testKey(t *testing.T) (ed25519.PrivateKey, ed25519.PublicKey) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	known, err := publicKeys("# a test's\n\n" + public + "\n")
+	known, err := ReadUpdateKeys("# a test's\n\n" + public + "\n")
 	if err != nil || len(known) != 1 || !known[0].Equal(key.Public()) {
 		t.Fatalf("the public half: %v, %v", known, err)
 	}
@@ -32,8 +32,13 @@ func testKey(t *testing.T) (ed25519.PrivateKey, ed25519.PublicKey) {
 
 func signedUpdate(t *testing.T, key ed25519.PrivateKey) string {
 	t.Helper()
+	return signedFor(t, key, Release)
+}
+
+func signedFor(t *testing.T, key ed25519.PrivateKey, c Channel) string {
+	t.Helper()
 	u := Update{Number: 200, Zip: "Gehoer-mac-1.0.200.zip"}
-	text, err := u.Sign(strings.NewReader("the zip"), key)
+	text, err := u.Sign(strings.NewReader("the zip"), key, c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +58,7 @@ func TestReadUpdate(t *testing.T) {
 		"lines from Windows": strings.ReplaceAll(text, "\n", "\r\n"),
 		"a line more":        text + "for a later app\n",
 	} {
-		u, err := ReadUpdate(good, keys)
+		u, err := ReadUpdate(good, keys, Release)
 		if err != nil || u.Number != 200 ||
 			u.Zip != "Gehoer-mac-1.0.200.zip" {
 			t.Errorf("%s: %+v, %v", name, u, err)
@@ -85,17 +90,28 @@ func TestReadUpdate(t *testing.T) {
 		"another zip":        with(1, "Gehoer-mac-1.0.199.zip"),
 		"another sum":        with(2, strings.Repeat("0", 64)),
 		"a stranger's":       signedUpdate(t, stranger),
+		"a test version":     signedFor(t, key, Test),
 		"the lines out of row": l[0] + "\n" + l[1] + "\n" + l[3] + "\n" +
 			l[2],
 	} {
-		if u, err := ReadUpdate(bad, keys); err == nil {
+		if u, err := ReadUpdate(bad, keys, Release); err == nil {
 			t.Errorf("%s is taken: %+v", name, u)
+		}
+	}
+	for _, c := range []Channel{Test, Release} {
+		// the tester's app takes both, and one that follows none nothing
+		_, err := ReadUpdate(signedFor(t, key, c), keys, Test, Release)
+		if err != nil {
+			t.Errorf("the tester's app and a %s: %v", c, err)
+		}
+		if _, err := ReadUpdate(signedFor(t, key, c), keys); err == nil {
+			t.Errorf("a %s is taken by one that follows nothing", c)
 		}
 	}
 	for i := range text {
 		b := []byte(text)
 		b[i] ^= 1
-		if _, err := ReadUpdate(string(b), keys); err == nil &&
+		if _, err := ReadUpdate(string(b), keys, Release); err == nil &&
 			b[i] > ' ' && text[i] > ' ' {
 			t.Errorf("changed at %d (%q), it is taken", i, text[i])
 		}
@@ -155,8 +171,21 @@ func TestUpdateKeys(t *testing.T) {
 	}
 	for _, bad := range []string{"x", public[:20], public + public,
 		private, public + " # mine"} {
-		if keys, err := publicKeys(bad); err == nil {
+		if keys, err := ReadUpdateKeys(bad); err == nil {
 			t.Errorf("a slip gives %d keys and no error", len(keys))
+		}
+	}
+	// damaged so that it once was read as having none
+	for _, bad := range []string{"# in use\r" + public + "\r",
+		"# in use\r\n" + public + "\r\n", "#" + public, "## " + public,
+		"\ufeff# none", "# in use\u2028" + public, "# none\x00"} {
+		if keys, err := ReadUpdateKeys(bad); err == nil {
+			t.Errorf("%q gives %d keys and no error", bad, len(keys))
+		}
+	}
+	for _, none := range []string{"", "\n", "# none yet\n\n\t\n"} {
+		if keys, err := ReadUpdateKeys(none); err != nil || keys != nil {
+			t.Errorf("%q: %v, %v", none, keys, err)
 		}
 	}
 	seed := strings.Split(private, "\n")[1]
@@ -177,9 +206,14 @@ func TestSignRefuses(t *testing.T) {
 	for _, u := range []Update{{Number: 0, Zip: "a.zip"},
 		{Number: 1, Zip: "../a.zip"}, {Number: 1, Zip: "a.dmg"},
 		{Number: 1}} {
-		if _, err := u.Sign(strings.NewReader(""), key); err == nil {
+		_, err := u.Sign(strings.NewReader(""), key, Release)
+		if err == nil {
 			t.Errorf("%+v is signed", u)
 		}
+	}
+	u := Update{Number: 1, Zip: "a.zip"}
+	if _, err := u.Sign(strings.NewReader(""), key, "all"); err == nil {
+		t.Error("signed for a channel that is not there")
 	}
 }
 
