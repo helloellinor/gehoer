@@ -120,7 +120,7 @@ func (g *Game) begin() {
 	before := drill.EarnedPart{XP: g.Progress.XP, Stars: g.Progress.Stars}
 	begun := make(chan struct{})
 	g.syncing.begun = begun
-	go func() {
+	inBackground(func() {
 		defer close(begun)
 		s, err := drill.SavedSync()
 		var device string
@@ -131,7 +131,7 @@ func (g *Game) begin() {
 			err = s.Begin(device, before)
 		}
 		tellSync(err)
-	}()
+	})
 }
 
 // hasBegun tells whether the device has its name.
@@ -241,7 +241,7 @@ func (s *syncing) start(account drill.Account, before chan synced) {
 	s.due = false
 	under := make(chan synced, 1)
 	s.under = under
-	go func() {
+	inBackground(func() {
 		if before != nil {
 			if old := <-before; old.fresh != nil {
 				old.fresh.Drop()
@@ -249,7 +249,7 @@ func (s *syncing) start(account drill.Account, before chan synced) {
 		}
 		fresh, err := exchange(saved, account)
 		under <- synced{account.ID(), fresh, err}
-	}()
+	})
 }
 
 func exchange(saved drill.Sync, account drill.Account) (*drill.Fresh,
