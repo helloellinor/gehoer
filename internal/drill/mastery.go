@@ -77,6 +77,12 @@ func (m *Mastery) Struggled() bool {
 	return len(last) >= 4 && 2*countRight(last) < len(last)
 }
 
+// MissedLast reports whether the last answer to the shape was wrong.
+func (m *Mastery) MissedLast() bool {
+	n := len(m.Recent)
+	return n > 0 && !m.Recent[n-1]
+}
+
 // GradeUp is the shape's new grade, of its last 10 answers, if a right
 // answer now lifts it; else 0. Not before 5 answers: fewer tell little.
 func (m *Mastery) GradeUp() int {

@@ -94,7 +94,7 @@ func (g *Game) nameAsPlayed(name string, tones []gamut.Tone, at float64,
 		}
 		t := at + float64(j)*g.q.traits.ToneGap
 		if s := g.Voice.Sound(g.Tongue, g.Tr(w), 0); s != nil {
-			t += g.Player.Onset(played[j].Midi) - s.Onset
+			t += g.Player.Onset(played[j].Midi) - s.Onset()
 		}
 		g.speak(w, voice.Style{At: max(t, now), NoText: true})
 	}

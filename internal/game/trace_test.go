@@ -391,6 +391,8 @@ func (tr *tracer) seed() {
 	// shared one is seeded, which the first line of this file allows
 	seed := int64(crc32.ChecksumIEEE([]byte(tr.name)))
 	rand.Seed(seed) //nolint:staticcheck // see above
+	// the voice's lines are chosen as each question comes
+	tr.g.Voice.Dice = rand.New(rand.NewSource(seed)).Intn
 }
 
 // asked writes down the question now on the screen.

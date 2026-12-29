@@ -26,6 +26,7 @@ func (g *Game) askOn(choice, root int) {
 	g.spell(choice, root)
 	g.forget()
 	g.sound()
+	g.readyVoice()
 }
 
 // spell makes the question, and names the buttons by it when its key
