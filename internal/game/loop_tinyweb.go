@@ -34,3 +34,7 @@ func gcCount() uint32
 //
 //export gehoer_gc
 func gehoerGC() uint32 { return gcCount() }
+
+// inBackground does f at once: the program has one thread there. Nothing
+// asks for it, for the page itself keeps the account (web/account.js).
+func inBackground(f func()) { f() }
