@@ -59,6 +59,15 @@ func tester() bool {
 	return err == nil
 }
 
+// follows are the channels this app takes its new versions from: everyone
+// only what was let out, and the tester what is tested too.
+func follows() []files.Channel {
+	if tester() {
+		return []files.Channel{files.Test, files.Release}
+	}
+	return []files.Channel{files.Release}
+}
+
 var (
 	newerHave atomic.Bool
 	newerBusy atomic.Bool
@@ -129,7 +138,7 @@ func watchForUpdates(p *game.Platform) {
 				// prøv/, as an address spells it
 				site += "pr%C3%B8v/"
 			}
-			newest, ok := askNewest(site, keys)
+			newest, ok := askNewest(site, keys, follows()...)
 			if !ok {
 				continue
 			}
@@ -142,7 +151,8 @@ func watchForUpdates(p *game.Platform) {
 
 // askNewest asks a site for its newest version. One that should be signed
 // and is not, is none.
-func askNewest(site string, keys []ed25519.PublicKey) (n newer, ok bool) {
+func askNewest(site string, keys []ed25519.PublicKey,
+	channels ...files.Channel) (n newer, ok bool) {
 	client := http.Client{Timeout: 6 * time.Second}
 	res, err := client.Get(site + "versjon-mac.txt")
 	if err != nil {
@@ -153,7 +163,7 @@ func askNewest(site string, keys []ed25519.PublicKey) (n newer, ok bool) {
 	if res.StatusCode != 200 || err != nil {
 		return n, false
 	}
-	newest, err := files.ReadUpdate(string(text), keys)
+	newest, err := files.ReadUpdate(string(text), keys, channels...)
 	if err != nil {
 		if len(keys) > 0 {
 			tellUpdate(err)
