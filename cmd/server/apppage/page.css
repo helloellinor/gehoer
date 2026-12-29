@@ -9,7 +9,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink);
-  font: 20px/1.35 Ubuntu, system-ui, sans-serif; }
+  font: 1.25rem/1.35 Ubuntu, system-ui, sans-serif; }
 main { max-width: 34rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
 h1 { font-size: 2.5rem; font-weight: 400; line-height: 1.15; margin: 0; }
 .device { background: var(--panel); border-radius: 12px;
@@ -38,3 +38,17 @@ input { font: inherit; width: 100%; margin-top: .3rem; border: 0;
 .wrong { background: var(--no); color: var(--on-no); border-radius: 12px;
   padding: .8rem 1rem; }
 .wrong:empty { display: none; }
+/* Large text on a phone (cmd/devtools, TestLargeText). A rem here is the
+   reader's own text size, so at the usual size no phone is as narrow as
+   this: headings and the code are written smaller, so that all shows. */
+@media (max-width: 19.99rem) {
+  main { padding-left: 4vw; padding-right: 4vw; }
+  h1 { font-size: min(2.5rem, 12.5vw); overflow-wrap: break-word; }
+  .device { padding-left: .7rem; padding-right: .7rem; }
+  .buttons { flex-wrap: wrap; }
+  .row button { max-width: 100%; overflow-wrap: break-word; }
+  button, a.button { padding-left: .7rem; padding-right: .7rem; }
+  label { container-type: inline-size; }
+  input { font-size: min(1em, 100cqi / 14); padding-left: .5em;
+    padding-right: .5em; }
+}
