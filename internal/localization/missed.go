@@ -3,7 +3,6 @@ package localization
 import (
 	"slices"
 	"strings"
-	"unicode/utf8"
 )
 
 // A word that the word list does not have is shown in nynorsk, and nothing
@@ -78,6 +77,9 @@ func (m *missedWords) tell(l *Language, text, made string, left []string) {
 		strings.Contains(text, " | ") {
 		return
 	}
+	if isCap(text) {
+		return
+	}
 	again := m.pieceOfMade(l, text)
 	m.made[l][plain(made)] = true
 	if again {
@@ -91,13 +93,22 @@ func (m *missedWords) tell(l *Language, text, made string, left []string) {
 	}
 }
 
+// isCap reports whether the text is one of the lone capitals the game writes:
+// the key that gives an answer, «T», with the interval's number after it,
+// «V 2», or the hands that strike, «S».
+func isCap(text string) bool {
+	letter, number, _ := strings.Cut(text, " ")
+	return len(letter) == 1 && strings.Contains("JMSTV", letter) &&
+		strings.Trim(number, "0123456789") == ""
+}
+
 // isSign reports whether the word is a sign and no word of a language: a
 // tone's name, a key on the keyboard, a short name with a number, «sus4»,
 // or in bokmål a key's name, «e-moll».
 func (l *Language) isSign(word string) bool {
 	_, tone := l.AllNoteNames()[word]
-	return tone || utf8.RuneCountInString(word) == 1 ||
-		word == "esc" || strings.ContainsAny(word, "0123456789") ||
+	return tone || word == "esc" ||
+		strings.ContainsAny(word, "0123456789") ||
 		l == Bokmal && (strings.HasSuffix(word, "-dur") ||
 			strings.HasSuffix(word, "-moll"))
 }

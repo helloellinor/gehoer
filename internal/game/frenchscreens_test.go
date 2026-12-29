@@ -7,10 +7,12 @@ package game
 // a window: TestMain makes it.
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"strings"
 	"testing"
+	"unsafe"
 
 	"gehoer/internal/commons"
 	"gehoer/internal/kit"
@@ -71,6 +73,9 @@ func makeFrenchScreens() (found []string) {
 	look.FrameSeconds = func() float32 { return step }
 	look.Pointer = func() rl.Vector2 { return rl.NewVector2(-1, -1) }
 
+	if !lineAsBroken(g) {
+		found = append(found, "a broken line is looked up once more")
+	}
 	in := ""
 	localization.OnMissedFrench(func(s string) {
 		found = append(found, in+": no French for "+s)
@@ -120,6 +125,37 @@ func makeFrenchScreens() (found []string) {
 	}
 	slices.Sort(found)
 	return slices.Compact(found)
+}
+
+// lineAsBroken reports whether an English text broken into lines is drawn
+// as it was: the word «no» alone on a line is nynorsk for «now» too.
+func lineAsBroken(g *Game) bool {
+	was := g.Tongue
+	defer func() { g.Tongue = was; kit.ForgetLines() }()
+	g.Tongue = localization.English
+	kit.ForgetLines()
+	const size, first, second = 20, "yes", "no"
+	drawn := func(draw func()) []byte {
+		t := rl.LoadRenderTexture(200, 100)
+		defer rl.UnloadRenderTexture(t)
+		rl.BeginTextureMode(t)
+		rl.ClearBackground(rl.White)
+		draw()
+		rl.EndTextureMode()
+		img := rl.LoadImageFromTexture(t.Texture)
+		defer rl.UnloadImage(img)
+		return bytes.Clone(unsafe.Slice((*byte)(img.Data), 200*100*4))
+	}
+	// too narrow for two words
+	broken := drawn(func() {
+		g.Wrapped(first+" "+second, 5, 5, size, 1, rl.Black)
+	})
+	want := drawn(func() {
+		kit.DrawLetters(g.TextFont, first, 5, 5, size, rl.Black)
+		kit.DrawLetters(g.TextFont, second, 5,
+			5+size*1.3*look.TextScale(), size, rl.Black)
+	})
+	return bytes.Equal(broken, want)
 }
 
 // frenchTitles lists the lessons whose French title does not end short of

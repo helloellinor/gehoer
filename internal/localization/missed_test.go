@@ -48,7 +48,9 @@ func TestMissedWords(t *testing.T) {
 	English.Tr("svara kattepus 3")
 	English.Tr(English.Tr("Spel om att")) // turned twice
 	Bokmal.Tr("tone kattepus")            // «tone» is bokmål too
-	want := []string{"english kattepus", "bokmål kattepus"}
+	English.Tr("dur i moll")              // one letter is a word too
+	want := []string{"english kattepus", "bokmål kattepus",
+		"english i"}
 	if !slices.Equal(got, want) {
 		t.Errorf("told of %q, want %q", got, want)
 	}

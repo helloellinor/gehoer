@@ -107,7 +107,9 @@ func (g *Kit) LoadFonts(bigScore float32) {
 		g.ClefBig = rl.LoadFontEx(leland, 1024, []rune{0xE050}, 1)
 		rl.SetTextureWrap(g.ClefFont.Texture, rl.WrapClamp)
 	}
-	MeasureText = g.TextWidth
+	MeasureText = func(s string, size float32) float32 {
+		return Measure(g.TextFont, s, size*look.TextScale())
+	}
 	MeasureLabel = g.LabelWidth
 }
 
