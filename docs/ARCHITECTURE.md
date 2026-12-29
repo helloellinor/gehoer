@@ -375,8 +375,9 @@ whole texts. In French word by word would be wrong nearly every time: the
 adjective comes last and follows its noun («stor ters», «tierce
 majeure»). Such a text is taken apart by `internal/localization/french.go`
 instead, and one it does not know is shown in nynorsk.
-`TestFrenchScreens` (`internal/game`) plays every scene in French and
-fails on such a text; add its words or its pattern there.
+`TestFrenchScreens` (`internal/game`) plays every page in French, English
+and bokmål, and fails on such a text and on a word the other two leave in
+nynorsk; add its words or its pattern there, or the word to its list.
 
 Until the player chooses a language, the game starts in the first of the
 device's that it has, else in English, text and voice alike. Every build

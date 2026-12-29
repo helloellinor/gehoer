@@ -216,6 +216,7 @@ func (l *Language) turn(s string) string {
 	}
 	low := strings.ToLower(s)
 	var out strings.Builder
+	var left []string // the words the list does not have
 	prev := rune(' ')
 	for i := 0; i < len(s); {
 		if !inWord(prev) {
@@ -249,11 +250,17 @@ func (l *Language) turn(s string) string {
 			}
 		}
 		r, n := utf8.DecodeRuneInString(s[i:])
+		if missed != nil && unicode.IsLetter(r) && !inWord(prev) {
+			left = append(left, firstWord(low[i:]))
+		}
 		out.WriteRune(r)
 		prev = r
 		i += n
 	}
 	v := out.String()
 	l.cache[s] = v
+	if missed != nil {
+		missed.tell(l, s, v, left)
+	}
 	return v
 }

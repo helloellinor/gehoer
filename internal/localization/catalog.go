@@ -19,6 +19,9 @@ type wholeText struct{ key, nn, nb, en, fr string }
 func init() {
 	nn, nb, en := readCatalog(catalog)
 	Nynorsk.whole, Bokmal.whole, English.whole = nn, nb, en
+	for key, word := range englishAlone {
+		en[key] = word
+	}
 	readFrench(catalog)
 }
 
