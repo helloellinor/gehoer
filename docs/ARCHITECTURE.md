@@ -237,6 +237,12 @@ and `look.MousePos`. Pictures that are slow to make go through
   `Rhymes`): a new one goes last, since the files are numbered in that
   order, and `choice.go` says none again before the others, except
   `favourites`, which come more often.
+  A new line an answer can bring goes in `internal/game/readyvoice.go`
+  too. The recordings are kept packed, and only those that may be said
+  next are unpacked, on a thread of their own (`internal/voice/ready.go`):
+  a whole language unpacked takes 50 to 105 MB. `TestLinesAreReady` fails
+  for a line that was forgotten; it is said all the same, but unpacked in
+  the frame that asks for it.
 
 ## The platforms
 

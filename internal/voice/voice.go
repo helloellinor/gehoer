@@ -218,6 +218,10 @@ type Voice struct {
 	// Fits reports whether part of the line text has room where it is
 	// shown, for Ahead to know its parts; nil: every line has
 	Fits func(text, part string, st Style) bool
+	// Dice throws for the way a line is said, 0 to n-1; nil: the dice
+	// all throw. A test has some of its own, so the voice does not
+	// change which questions its seed gives.
+	Dice func(n int) int
 
 	sounds map[string]*sound.Clip // by path, once loaded
 	queue  []line
@@ -243,6 +247,16 @@ type Voice struct {
 	last string
 	// lastPraise is the praise chosen last, before whatever name
 	lastPraise string
+	// what Ready has made ready: the way each line will be said next, by
+	// its text, and the recordings asked for, by path
+	next map[string]int
+	want map[string]bool
+	// coming are the lines Ready has yet to prepare
+	coming *toReady
+	// paths are where the recordings of the lines asked for lie (pathsOf)
+	paths map[lineIn][]string
+	// used are the sounds loaded, the one last asked for last
+	used []string
 }
 
 // Speak queues a line, said one of its ways (pick), and the words of
@@ -250,33 +264,14 @@ type Voice struct {
 // always what is said. onStart, if given, runs at the same moment. With
 // the voice off, or no recording yet, the words still flash in their
 // turn. l is the language shown, ranks the names of the ranks
-// (SpokenOf).
+// (SpokenOf). A line there is no way to say is silent and shows nothing,
+// but onStart still runs in its turn.
 func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 	text string, st Style, onStart ...func()) {
 	st.Wait = st.Wait || off
-	key := l.Tr(text)
-	ways := SpokenOf(text, ranks)
-	have, recorded := []int{}, []int{}
-	for i := range ways {
-		have = append(have, i)
-		if !off && !st.Mute && voicePath(l, key, i) != "" {
-			recorded = append(recorded, i)
-		}
-	}
-	if len(recorded) > 0 {
-		have = recorded // one that is not would only be shown
-	}
-	i := v.pick(text, ways, have)
-	ln := line{gap: st.Gap, at: st.At, style: st,
-		show: shown(l, text, ways[i])}
-	if st.NoText {
-		ln.show = ""
-	}
-	if !off && !st.Mute {
-		ln.sound = v.Sound(l, key, i)
-	}
-	if st.KeepCase {
-		ln.show = sentence(key)
+	ln := line{gap: st.Gap, at: st.At, style: st}
+	if ways := SpokenOf(text, ranks); len(ways) > 0 {
+		v.word(&ln, l, off || st.Mute, text, ways)
 	}
 	if len(onStart) > 0 {
 		ln.onStart = onStart[0]
@@ -296,6 +291,35 @@ func (v *Voice) Speak(l *localization.Language, off bool, ranks []string,
 		}
 	}
 	v.queue = append(v.queue, ln)
+}
+
+// word gives ln its words and its recording: the line text, said one of
+// ways, of which there is one at least. With mute it has only the words.
+func (v *Voice) word(ln *line, l *localization.Language, mute bool,
+	text string, ways []string) {
+	key := l.Tr(text)
+	have := v.haveOf(l, key, len(ways), mute)
+	i, chosen := v.next[text]
+	if chosen && slices.Contains(have, i) {
+		v.tell(text, ways, i, have) // it lies ready (Ready)
+	} else {
+		i = v.pick(text, ways, have)
+	}
+	delete(v.next, text)
+	ln.show = shown(l, text, ways[i])
+	if ln.style.NoText {
+		ln.show = ""
+	}
+	if !mute {
+		p := v.pathsOf(l, key, len(ways))[i]
+		if Unready != nil && p != "" && !v.asked(text, p) {
+			Unready(p)
+		}
+		ln.sound = v.Sound(l, key, i)
+	}
+	if ln.style.KeepCase {
+		ln.show = sentence(key)
+	}
 }
 
 // HoldWhile keeps the lines spoken after it back, when all that waits now is
@@ -329,6 +353,8 @@ func (v *Voice) CancelTimed() {
 // the words of a line as it is said, for length seconds.
 func (v *Voice) Update(now float64,
 	flash func(text string, st Style, now, length float64)) {
+	v.letGo()
+	v.readySome()
 	v.Timed, v.later = append(v.Timed, v.later...), nil
 	// the lines tied to a moment, each at its moment
 	keep := v.Timed[:0]
