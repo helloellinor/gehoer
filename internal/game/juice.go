@@ -2,8 +2,10 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/voice"
@@ -47,6 +49,8 @@ type juice struct {
 	// when points were last added: the score chip swells
 	gainAt    float64
 	gainLevel int // the luck of the points being gained: their mood
+	// the canvas the points are placed on (keepPointsAtScore)
+	pointsOn  layout.Canvas
 	chipLevel int // the mood of the last points, for the score chip
 	// the combo a frame ago (tickCombo): to see it grow or break
 	comboSeen   int
@@ -131,6 +135,25 @@ func (g *Game) pointsPlace(text string, now float64) (rl.Vector2, float32) {
 	mid := (digits+foot)/2 - g.CapHeight(f, size)/2 -
 		g.CapOffsetIn(f, size) + size*look.TextScale()/2
 	return rl.NewVector2(p.Right-g.WidthIn(f, text, size)/2, mid), size
+}
+
+// keepPointsAtScore moves the points now shown with the score, when the
+// window has a new shape or the phone has turned. Those won in that very
+// frame too: the Mac's row was not yet laid out for it (settleHead).
+func (g *Game) keepPointsAtScore() {
+	c := g.Canvas()
+	if g.Screen != commons.ScreenExercise || c == g.juice.pointsOn {
+		return
+	}
+	g.juice.pointsOn = c
+	for i := range g.stage.Popups {
+		p := &g.stage.Popups[i]
+		if p.Big {
+			continue // words that flash (keepWordsClear)
+		}
+		mid, _ := g.pointsPlace(p.Text, look.Seconds())
+		p.X, p.Y = mid.X, mid.Y
+	}
 }
 
 // buttonCentre is the middle of an answer button.
