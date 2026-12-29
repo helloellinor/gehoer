@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"gehoer/internal/drill"
+	"gehoer/internal/praise"
 )
 
 // The points and the stars of devices played on apart. Everything here
@@ -24,7 +25,10 @@ type app struct {
 	bonus   string
 }
 
-// win is n right answers from at on, of xp points each and a star.
+// starred is the least a right answer (answerLine) with a star gives.
+var starred = praise.LeastPoints(2310, true) + praise.StarPoints
+
+// win is n right answers from at on, of xp points each with the star's.
 func (a *app) win(at time.Time, n, xp int) {
 	a.answers += rights(at, n)
 	a.bonus += stars(at, n)
@@ -109,10 +113,10 @@ func TestFirstSignIn(t *testing.T) {
 		return morning.Add(time.Duration(n) * time.Hour)
 	}
 	web, phone, mac := &app{}, &app{name: "phone"}, &app{name: "mac"}
-	web.win(hour(0), 5, 31)
-	phone.win(hour(1), 7, 47)
-	mac.win(hour(2), 11, 23)
-	xp, n := 5*31+7*47+11*23, 5+7+11
+	web.win(hour(0), 5, 71)
+	phone.win(hour(1), 7, 87)
+	mac.win(hour(2), 11, 83)
+	xp, n := 5*71+7*87+11*83, 5+7+11
 	docs := [][]byte{web.document(t), phone.document(t), mac.document(t)}
 	for _, o := range [][3]int{{0, 1, 2}, {0, 2, 1}, {1, 0, 2},
 		{1, 2, 0}, {2, 0, 1}, {2, 1, 0}} {
@@ -144,7 +148,7 @@ func TestEarnedIsExact(t *testing.T) {
 		at, xp, n := morning, 0, 0
 		for _, d := range []*app{phone, mac} {
 			at = at.Add(time.Hour)
-			wins, each := r.IntN(9), 10+r.IntN(90)
+			wins, each := r.IntN(9), starred+r.IntN(90)
 			d.win(at, wins, each)
 			xp, n = xp+wins*each, n+wins
 		}
@@ -155,7 +159,7 @@ func TestEarnedIsExact(t *testing.T) {
 			d := devices[r.IntN(3)]
 			if r.IntN(3) > 0 {
 				at = at.Add(time.Hour)
-				wins, each := 1+r.IntN(5), 10+r.IntN(90)
+				wins, each := 1+r.IntN(5), starred+r.IntN(90)
 				d.win(at, wins, each)
 				xp, n = xp+wins*each, n+wins
 				continue
@@ -176,32 +180,32 @@ func TestEarnedIsExact(t *testing.T) {
 // had in common counts once, and what each has won since is there.
 func TestEarnedOfABackup(t *testing.T) {
 	old := &app{name: "old"}
-	old.win(morning, 5, 40)
+	old.win(morning, 5, 80)
 	old.files(t) // the game was open, so there are parts
 	copied := *old
 	copied.name = "new"
 	copied.earned.Parts = maps.Clone(old.earned.Parts)
-	old.win(morning.Add(time.Hour), 2, 40)
+	old.win(morning.Add(time.Hour), 2, 80)
 	copied.earned = copied.earned.Settle(&copied.p, "new")
-	copied.win(morning.Add(2*time.Hour), 3, 40)
+	copied.win(morning.Add(2*time.Hour), 3, 80)
 	account := mergeSent(t, old.document(t), copied.document(t), "")
-	wantSums(t, "a backup", account, 10*40, 10)
+	wantSums(t, "a backup", account, 10*80, 10)
 }
 
 // The same, from before there were parts: nobody can tell all of it. No
 // point counts twice, and none is gone that either had.
 func TestEarnedBeforeTheParts(t *testing.T) {
 	old := &app{name: "old"}
-	old.win(morning, 5, 40)
+	old.win(morning, 5, 80)
 	copied := *old
 	copied.name = "new"
-	old.win(morning.Add(time.Hour), 2, 40)
-	copied.win(morning.Add(2*time.Hour), 3, 40)
+	old.win(morning.Add(time.Hour), 2, 80)
+	copied.win(morning.Add(2*time.Hour), 3, 80)
 	old.begin()
 	copied.begin()
 	a, b := old.document(t), copied.document(t)
 	account := mergeSent(t, a, b, "")
-	const least, most = 8*40 + 2*pointsPerRight, 10 * 40
+	least, most := 8*80+2*starred, 10*80
 	xp := gameProgress(t, filesOf(t, account)).XP
 	if xp < least || xp > most {
 		t.Errorf("%d points, want %d to %d", xp, least, most)
@@ -214,13 +218,13 @@ func TestDamagedParts(t *testing.T) {
 	for _, damaged := range []string{"{", "null", `{"parts":3}`,
 		`{"parts":{"x":{"xp":-5,"stars":-9}}}`} {
 		phone := &app{name: "phone"}
-		phone.win(morning, 5, 40)
+		phone.win(morning, 5, 80)
 		files := phone.files(t)
 		good := doc(t, "", files)
 		files[earnedKey] = damaged
 		got := mergeSent(t, good, doc(t, "", files), "")
 		p := gameProgress(t, filesOf(t, got))
-		if p.XP != 200 || p.Stars != 5 {
+		if p.XP != 400 || p.Stars != 5 {
 			t.Errorf("%s: %d points, %d stars", damaged, p.XP,
 				p.Stars)
 		}
@@ -246,4 +250,92 @@ func TestStartLanguageIsNotShared(t *testing.T) {
 			t.Errorf("%s: %q, want %q", what, got, c.want)
 		}
 	}
+}
+
+// A line tells how long was thought, and that is worth points. What is
+// not told is counted as the least.
+func TestWhatALineProves(t *testing.T) {
+	answer := func(chosen, millis, replays int, source string) string {
+		return fmt.Sprintf(`{"time":"2026-12-20T10:00:00Z","shape":7,`+
+			`"chosen":%d,"millis":%d,"replays":%d,"source":%q}`,
+			chosen, millis, replays, source)
+	}
+	tone := func(day int, result string) string {
+		return fmt.Sprintf(`{"time":"2026-12-%02dT10:00:00Z",`+
+			`"shape":7,"result":%q}`, day, result)
+	}
+	for _, c := range []struct {
+		what, line string
+		want       int
+	}{
+		{"quick", answer(7, 1000, 0, "fri"), 39},
+		{"in Spel", answer(7, 1000, 0, "spel"), 39},
+		{"slow", answer(7, 9000, 0, "fri"), 10},
+		{"a lesson, quick", answer(7, 100, 0, "leksjon"), 10},
+		{"a lesson, slow", answer(7, 9000, 0, "leksjon"), 50},
+		{"heard again", answer(7, 1000, 1, "fri"), 10},
+		{"no time told", answer(7, 0, 0, "fri"), 10},
+		{"a time in words", strings.Replace(answer(7, 1, 0, "fri"),
+			`"millis":1`, `"millis":"long"`, 1), 10},
+		{"wrong", answer(5, 1000, 0, "fri"), 0},
+		{"a test", answer(7, 1000, 0, "weeklyTest"), 0},
+		{"a star", tone(20, "stjerne"), 40},
+		{"a tone named late", tone(20, "sein"), 10},
+		{"a tone missed", tone(20, "feil"), 0},
+		{"a star of an older scale", tone(5, "stjerne"), 0},
+	} {
+		if n := readLog(c.line)[0].points; n != c.want {
+			t.Errorf("%s: %d points, want %d", c.what, n, c.want)
+		}
+	}
+}
+
+// The points of a Vekeprøve come at its end, and its lines give none. The
+// test itself tells of them.
+func TestPointsOfATest(t *testing.T) {
+	test := func(day string) map[string]any {
+		return map[string]any{"day": day, "right": 9, "total": 12}
+	}
+	phone := device{file: fields{"xp": 1000,
+		"weeklyTests": []any{test("2026-12-18")}}.file(t)}
+	laptop := device{file: fields{"xp": 990, "weeklyTests": []any{
+		test("2026-12-18"), test("2026-12-25")}}.file(t)}
+	if n := bothWays(t, phone, laptop).progress.XP; n != 1090 {
+		t.Errorf("%d points, want 1090", n)
+	}
+}
+
+// What the logs told of counts once when whoever won it gives it a name,
+// and however often it is sent. What is new counts beside it.
+func TestToldOfAndThenNamed(t *testing.T) {
+	past, own := rights(morning, 5), rights(morning.Add(time.Hour), 3)
+	line := praise.LeastPoints(2310, true)
+	send := func(xp int, answers string, parts string) []byte {
+		files := map[string]string{answersKey: answers,
+			progressKey: fmt.Sprintf(`{"xp":%d}`, xp)}
+		if parts != "" {
+			files[earnedKey] = `{"parts":` + parts + `}`
+		}
+		return doc(t, "", files)
+	}
+	name := drill.PastName(firstLine(past))
+	// the account has the browser's three answers, and no name for them
+	told := 3 * line
+	account := send(900+told, past+own, fmt.Sprintf(
+		`{%q:{"xp":900},"joined":{"xp":%d}}`, name, told))
+	browser := send(800+200, past+own, fmt.Sprintf(
+		`{%q:{"xp":800},"web-a":{"xp":200}}`, name))
+	merged := mergeSent(t, account, browser, "")
+	wantSums(t, "named", merged, 900+200, 0)
+	wantSums(t, "sent again", mergeSent(t, merged, browser, ""), 1100, 0)
+
+	// a phone took the account as it was, and has played on
+	phone := send(900+told+70, past+own+
+		rights(morning.Add(2*time.Hour), 1), fmt.Sprintf(
+		`{%q:{"xp":900},"joined":{"xp":%d},"phone":{"xp":70}}`,
+		name, told))
+	wantSums(t, "an old copy", mergeSent(t, merged, phone, ""), 1170, 0)
+	// and when nothing was named, it is still there
+	wantSums(t, "unnamed", mergeSent(t, account, phone, ""),
+		900+told+70, 0)
 }

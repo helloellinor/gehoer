@@ -2,8 +2,8 @@ package main
 
 // Merging the points and the stars of two devices on one account.
 //
-// The logs count some of them (counted), but do not say what an answer
-// gave, with speed, combo and luck. So each device keeps count of its own
+// The logs tell the least that there is (proved), but not what the combo
+// and the luck made of an answer. So each device keeps count of its own
 // in earned.json (drill.Earned), and merging those is exact:
 //
 //	each device's part     the larger of the two states of it
@@ -130,19 +130,36 @@ func mergeEarned(aware []device,
 			continue
 		}
 		merged = merged.Join(e)
+		if i > 0 {
+			merged = merged.WithFromLogs(fromLogs(aware[0], d))
+		}
 	}
-	sum := merged.Sum()
-	more := drill.EarnedPart{XP: max(0, least.XP-sum.XP),
-		Stars: max(0, least.Stars-sum.Stars)}
-	if more == (drill.EarnedPart{}) {
-		return merged
+	return merged.RaisedTo(least)
+}
+
+// fromLogs is how much of the two is still told of by the logs alone
+// (drill.FromLogs), when their parts are laid together.
+//
+// Only the server writes it, so the account's own is the last word: a
+// device has it as it once was. And when the account has every answer of
+// the device, and the device names points that the account has no name
+// for, they are what the logs told of, and would count twice:
+//
+//	the account   {past: 160, joined: 8}    168
+//	the device    {past: 90, web: 50}       140, all its answers known
+//	merged        {past: 160, web: 50}      210, and not 218
+func fromLogs(account, sent device) drill.EarnedPart {
+	if account.earned == nil {
+		account, sent = sent, account
 	}
-	// a name that no device has, so that none counts on from it
-	const name = "joined"
-	part := merged.Parts[name]
-	merged.Parts[name] = drill.EarnedPart{XP: part.XP + more.XP,
-		Stars: part.Stars + more.Stars}
-	return merged
+	a, b := earnedOf(account), earnedOf(sent)
+	part := a.Parts[drill.FromLogs]
+	if part == (drill.EarnedPart{}) ||
+		!hasEvery(account.answers, sent.answers) ||
+		!hasEvery(account.bonus, sent.bonus) {
+		return part
+	}
+	return part.Less(b.NamedBeyond(a))
 }
 
 // ahead orders two states so that it never matters which came first.
@@ -195,13 +212,26 @@ func apartOrKnown(a, b device) bool {
 }
 
 func haveCommon(a, b []logLine) bool {
-	lines := make(map[string]bool, len(a))
-	for _, line := range a {
+	lines := readableIn(a)
+	return slices.ContainsFunc(b, func(line logLine) bool {
+		return lines[line.text]
+	})
+}
+
+// hasEvery tells whether every line of b that can be read is in a.
+func hasEvery(a, b []logLine) bool {
+	lines := readableIn(a)
+	return !slices.ContainsFunc(b, func(line logLine) bool {
+		return line.readable && !lines[line.text]
+	})
+}
+
+func readableIn(log []logLine) map[string]bool {
+	lines := make(map[string]bool, len(log))
+	for _, line := range log {
 		if line.readable {
 			lines[line.text] = true
 		}
 	}
-	return slices.ContainsFunc(b, func(line logLine) bool {
-		return lines[line.text]
-	})
+	return lines
 }

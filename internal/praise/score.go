@@ -57,3 +57,28 @@ func ScoreRight(a Answer, draw func() float64) (points int, luck Luck) {
 	}
 	return points * luck.Times(), luck
 }
+
+// LeastPoints is the least that a right answer can have given, when all
+// that is known of it is its line in the log (cmd/server/mergelogs.go):
+// millis is how long was thought, by the log. The combo and the luck are
+// not in the line, and neither is where a run began, so they are not
+// counted: from the times of two answers nobody can tell a new run from
+// the next question.
+//
+// The log measures from the last tone, and the points from when it may be
+// answered, a little later; and the line is written a little after the
+// points are given. So a lesson, where time is worth points, has some
+// taken off.
+//
+// It holds for all the logs there are. Until 2026-12-11 a right answer
+// gave 50 and more, as much as the most here. If the points are changed
+// so that they are fewer, this must still be right for the old lines.
+func LeastPoints(millis int, lesson bool) int {
+	const late = 0.25 // seconds, more than the two differ by
+	a := Answer{Thinking: float64(millis+1) / 1000, Lesson: lesson}
+	if lesson {
+		a.Thinking = max(0, a.Thinking-late)
+	}
+	points, _ := ScoreRight(a, nil) // too early in a run for luck
+	return points
+}

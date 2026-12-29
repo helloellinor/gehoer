@@ -92,6 +92,42 @@ func isPast(name string) bool {
 	return strings.HasPrefix(name, PastName("")+"-")
 }
 
+// FromLogs is the part that a server raises the sum with, where the logs
+// tell of more than the parts do (cmd/server/mergeearned.go). It is no
+// one's, so that no device counts on from it. And it is the one part that
+// may be less later: whoever won those points may give them a name.
+const FromLogs = "joined"
+
+// RaisedTo is e with a sum of least or more, the rest being FromLogs.
+func (e Earned) RaisedTo(least EarnedPart) Earned {
+	more, part := least.beyond(e.Sum()), e.Parts[FromLogs]
+	if more == (EarnedPart{}) {
+		return e
+	}
+	return e.WithFromLogs(EarnedPart{part.XP + more.XP,
+		part.Stars + more.Stars})
+}
+
+// WithFromLogs is e with that much FromLogs, and no more.
+func (e Earned) WithFromLogs(part EarnedPart) Earned {
+	e.Parts = maps.Clone(e.Parts)
+	if e.Parts == nil {
+		e.Parts = map[string]EarnedPart{}
+	}
+	if e.Parts[FromLogs] = part; part == (EarnedPart{}) {
+		delete(e.Parts, FromLogs)
+	}
+	return e
+}
+
+// NamedBeyond is how much more e has than b in the parts with a name.
+func (e Earned) NamedBeyond(b Earned) EarnedPart {
+	return e.beyond(b, func(name string) bool { return name != FromLogs })
+}
+
+// Less is p without as much as there is in q.
+func (p EarnedPart) Less(q EarnedPart) EarnedPart { return p.beyond(q) }
+
 // Join is e and b together: of each part the larger. But the same points
 // by two names are counted once:
 //
@@ -171,15 +207,18 @@ func (p EarnedPart) smaller(q EarnedPart) EarnedPart {
 	return EarnedPart{min(p.XP, q.XP), min(p.Stars, q.Stars)}
 }
 
-// HasAll tells whether all in b is in e: together they are no more.
+// HasAll tells whether all in b is in e: together they are no more. What
+// is FromLogs in b may have its names in e: then the sums tell.
 func (e Earned) HasAll(b Earned) bool {
 	both := e.Join(b)
 	for name, part := range both.Parts {
-		if part.beyond(e.Parts[name]) != (EarnedPart{}) {
+		if name != FromLogs &&
+			part.beyond(e.Parts[name]) != (EarnedPart{}) {
 			return false
 		}
 	}
-	return true
+	return b.Parts[FromLogs] == (EarnedPart{}) ||
+		b.Sum().beyond(e.Sum()) == (EarnedPart{})
 }
 
 // EarnedFile is the file's name, beside framgang.json.
