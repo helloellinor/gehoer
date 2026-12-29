@@ -108,18 +108,20 @@ func (v *Voice) Sound(l *localization.Language, key string,
 	if p == "" {
 		return nil
 	}
-	v.used = append(without(v.used, func(q string) bool {
-		return q == p
-	}), p)
-	s, ok := v.sounds[p]
-	if !ok {
+	s := v.sounds[p]
+	if s == nil {
+		if s = sound.LoadClip(p); s == nil {
+			return nil // gone since it was looked for: silent
+		}
 		if v.sounds == nil {
 			v.sounds = map[string]*sound.Clip{}
 		}
-		s = sound.LoadClip(p)
 		rl.TraceLog(rl.LogInfo, "%s", fmt.Sprintf("GEHOER: voice %s", p))
 		v.sounds[p] = s
 	}
+	v.used = append(without(v.used, func(q string) bool {
+		return q == p
+	}), p)
 	return s
 }
 

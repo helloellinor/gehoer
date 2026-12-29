@@ -1,6 +1,7 @@
 package voice
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -93,6 +94,51 @@ func TestSaidLinesLetGo(t *testing.T) {
 	}
 	if len(v.sounds) > keepSaid || len(v.used) != len(v.sounds) {
 		t.Errorf("%d are kept, %d in order; want %d at most",
+			len(v.sounds), len(v.used), keepSaid)
+	}
+}
+
+// A line with no way to be said, a rhyme for an interval that has none, is
+// silent and shows nothing. What was to happen with it still does.
+func TestNoWayToSayIt(t *testing.T) {
+	const text = "rim prim"
+	if ways := SpokenOf(text, nil); len(ways) > 0 {
+		t.Fatalf("%q can be said: %q", text, ways)
+	}
+	for _, off := range []bool{false, true} {
+		for _, at := range []float64{0, 1} { // in turn, and at a moment
+			v, begun := Voice{}, 0
+			l := localization.Nynorsk
+			v.LookUp(l, nil, []string{text})
+			v.Update(1, nil)
+			v.Ready(l, off, nil, []string{text})
+			v.Speak(l, off, nil, text, Style{At: at},
+				func() { begun++ })
+			v.Update(2, func(show string, _ Style, _, _ float64) {
+				t.Errorf("off %v: %q is shown", off, show)
+			})
+			if begun != 1 || v.Busy(2) {
+				t.Errorf("off %v, at %v: begun %d times, busy %v",
+					off, at, begun, v.Busy(2))
+			}
+		}
+	}
+}
+
+// A clip that is missing is let go of as the others are, also while a line
+// sounds.
+func TestMissingClipLetGo(t *testing.T) {
+	v := Voice{sounds: map[string]*sound.Clip{},
+		playing: &sound.Clip{}, saidTimed: &sound.Clip{}}
+	for i := range 2 * keepSaid {
+		p := fmt.Sprintf("missing-%d.mp3", i)
+		v.sounds[p], v.used = nil, append(v.used, p)
+	}
+	for range 2 * keepSaid { // one a frame
+		v.Update(1, nil)
+	}
+	if len(v.sounds) != keepSaid || len(v.used) != keepSaid {
+		t.Errorf("%d are kept, %d in order; want %d",
 			len(v.sounds), len(v.used), keepSaid)
 	}
 }
