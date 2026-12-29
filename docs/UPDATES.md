@@ -89,8 +89,12 @@ fetches the whole zip, some 25 MB.
 heim is cut, the version may be out, and it has its tag. Run it again. The
 tag of one that never came out does no harm: its keys count too.
 
-The tags are only in the clone that releases are made from, and are not
-pushed. If that clone is lost, they must be set by hand, for every released
+The tags are on GitHub. A fresh clone that releases are to be made from
+needs them all: `git fetch --tags`. `release.sh` pushes its new tag itself
+when the release is out. If that fails, it says so, with the command to run,
+and the release still counts.
+
+If a tag is not on GitHub either, it must be set by hand, for every released
 version that has keys. For the one people have now:
 
 1. The number is the first line of `versjon-mac.txt` on the site, and the
@@ -106,7 +110,9 @@ version that has keys. For the one people have now:
 
        git merge-base --is-ancestor COMMIT origin/main && echo yes
 
-3. `git tag slept-1.0.NUMBER COMMIT`
+3. `git tag slept-1.0.NUMBER COMMIT`, and
+   `git push origin refs/tags/slept-1.0.NUMBER`. Never with force: a tag is
+   not moved.
 
 The version before it is in `gehoer-forre/` on heim, in the same way. For
 those before that there is only what was written down when they went out.

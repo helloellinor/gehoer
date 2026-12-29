@@ -547,6 +547,67 @@ func TestReleaseIsMarkedFirst(t *testing.T) {
 	h.marked("spel", "two")
 }
 
+// The tag is pushed when the release is out: that one and no other. If it
+// can't be, or GitHub has it on another commit, that is said, and the
+// release stands.
+func TestReleasePushesItsTag(t *testing.T) {
+	t.Parallel()
+	h := newHeim(t)
+	h.git("tag", "a-tag-of-my-own")
+	newest := func() string {
+		tags := strings.Fields(h.git("tag", "-l", "slept-*",
+			"--sort=-creatordate"))
+		return tags[0]
+	}
+	h.publish("one")
+	h.run("", "release.sh", "-n")
+	if got := h.pushed(); got != "" {
+		t.Errorf("a dry run pushed %q", got)
+	}
+	if said := h.says("", "release.sh"); strings.Contains(said, "NOT") {
+		t.Errorf("pushed, and it says:\n%s", said)
+	}
+	first := newest()
+	if got := h.pushed(); got != first {
+		t.Errorf("%q is pushed, want only %q", got, first)
+	}
+
+	// no way there: the release is out, and the next run pushes it
+	h.publish("two")
+	away := h.github() + ".away"
+	if err := os.Rename(h.github(), away); err != nil {
+		t.Fatal(err)
+	}
+	said := h.says("", "release.sh")
+	second := newest()
+	for _, want := range []string{"Released: Mac", "NOT on GitHub",
+		"push origin refs/tags/" + second} {
+		if !strings.Contains(said, want) {
+			t.Errorf("not pushed, and it does not say %q:\n%s", want,
+				said)
+		}
+	}
+	h.marked("spel", "two")
+	if err := os.Rename(away, h.github()); err != nil {
+		t.Fatal(err)
+	}
+	h.run("", "release.sh")
+	if got := h.pushed(); !strings.Contains(got, second) {
+		t.Errorf("%q is pushed, and not %q", got, second)
+	}
+
+	// GitHub has the tag on another commit: it is not moved there
+	h.git("--git-dir="+h.github(), "tag", "-f", second, first)
+	if said := h.says("", "release.sh"); !strings.Contains(said,
+		"NOT on GitHub") {
+		t.Errorf("another commit has the tag, and it says:\n%s", said)
+	}
+	if h.git("--git-dir="+h.github(), "rev-parse", second) !=
+		h.git("rev-parse", first) {
+		t.Error("the tag was moved")
+	}
+}
+
 // Not everyone has the last version. One who skipped some, or has one that
 // was undone, must be given the next one too, or be left behind knowingly.
 func TestReleaseIsForEveryVersion(t *testing.T) {

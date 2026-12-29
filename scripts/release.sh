@@ -24,9 +24,9 @@
 # Each release is marked in git with a tag of its own, slept-1.0.<the Mac
 # app's version>: that number is new for every test version, while the
 # Android app's may stay the same from one release to the next. It is set
-# just before the files are laid out, so that none are out without it. A
-# tag is never moved. (Tags up to 1.0.1023623 have the Android app's
-# number.)
+# just before the files are laid out, so that none are out without it, and
+# pushed to GitHub when they are out. A tag is never moved. (Tags up to
+# 1.0.1023623 have the Android app's number.)
 set -e
 cd "$(dirname "$0")/.."
 # every stop is one line with the command to run next, in full, so it
@@ -130,9 +130,9 @@ if [ -z "$UNDO" ]; then
 		> /dev/null ||
 		stop 1 "People have the Mac app 1.0.$OUT, and this clone has" \
 			"no tag for it, so it can't tell which keys the apps" \
-			"have, and nothing is released. Release from the" \
-			"clone that has the tag, or find the commit" \
-			"(docs/UPDATES.md) and run:" \
+			"have, and nothing is released. Fetch the tags with:" \
+			"git -C \"$ROOT\" fetch --tags. If it is not on GitHub" \
+			"either, find the commit (docs/UPDATES.md) and run:" \
 			"git -C \"$ROOT\" tag slept-1.0.$OUT COMMIT"
 	# a line for each released version that has the file: git's name for
 	# it, which is the same as long as the keys are, and the version
@@ -262,9 +262,8 @@ if [ -n "$DRY" ]; then
 		lay gehoer-forre
 	else
 		P=$(curl -s "${TEST}versjon.txt" | head -1)
-		echo "Would $MARK"
-		echo "and let out the test version on heim" \
-			"(Mac 1.0.$M, Android 1.0.$P):"
+		echo "Would $MARK, let out the test version on heim" \
+			"(Mac 1.0.$M, Android 1.0.$P), and push the tag:"
 		echo "	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~" \
 			"gehoer/ gehoer-forre/"
 		lay gehoer/prøv
@@ -309,3 +308,8 @@ ssh heim 'set -e; cd www
 N=$(curl -s "${SITE}versjon.txt" | head -1)
 echo "Released: Mac 1.0.$M, Android 1.0.$N"
 echo "${SITE}spel/"
+# this one tag and no other. The release is out whether it goes or not
+GIT_TERMINAL_PROMPT=0 git push -q origin "refs/tags/$TAG" < /dev/null ||
+	echo "The release is out, but its tag $TAG is NOT on GitHub, for the" \
+		"reason above. To push it, run:" \
+		"git -C \"$ROOT\" push origin refs/tags/$TAG" >&2
