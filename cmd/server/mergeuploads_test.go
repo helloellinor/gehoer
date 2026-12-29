@@ -287,6 +287,53 @@ func TestAnOlderServerAndTwoPages(t *testing.T) {
 	}
 }
 
+// A new page has told the older server whose its points are, and that
+// keeps the file beside what an old page goes on to send without it. What
+// the old page won then is in its next total too, and counts once, with
+// the merging begun at once or later.
+func TestAnOldPageOnAfterNames(t *testing.T) {
+	for _, merge := range []bool{true, false} {
+		x, old := newMerger(t)
+		past := played(0, 10, "both") // 100 points
+		wins := func(files map[string]string, from, n,
+			xp int) map[string]string {
+			files = maps.Clone(files)
+			p := gameProgress(t, files)
+			for i := range n {
+				p.XP += xp
+				files[answersKey] += fmt.Sprintf(`{"time":`+
+					`"2026-12-20T10:00:%02dZ","shape":7,`+
+					`"chosen":7,"who":"old"}`+"\n", from+i)
+			}
+			files[progressKey] = asJSON(t, p)
+			return files
+		}
+		played := wins(past, 0, 10, 30)
+		kept := maps.Clone(played)
+		kept[earnedKey] = fmt.Sprintf(`{"parts":{"%s":{"xp":%d}}}`,
+			pastName(past), progressOf(t, past).XP)
+		if err := os.WriteFile(x.s.progressFile(x.accountOf(old)),
+			[]byte(asJSON(t, map[string]any{"versjon": 1,
+				"filer": kept})), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		x.s.merge = merge
+		want := progressOf(t, played).XP + 60
+		played = wins(played, 10, 2, 30)
+		x.keep(old, played)
+		x.s.merge = true
+		for range 2 {
+			x.keep(old, played)
+			held := x.held(old)
+			if p := progressOf(t, held); p.XP != want ||
+				len(answersIn(held)) != len(answersIn(played)) {
+				t.Errorf("merging at once %v: %d points, want %d",
+					merge, p.XP, want)
+			}
+		}
+	}
+}
+
 // The page of today, on a server that merges, or is started with and
 // without in turn. It names what it wins, so the sum is exact.
 func TestMergingBrowsersAtRandom(t *testing.T) {
