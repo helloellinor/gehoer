@@ -92,37 +92,88 @@ func isPast(name string) bool {
 	return strings.HasPrefix(name, PastName("")+"-")
 }
 
-// FromLogs is the part that a server raises the sum with, where the logs
-// tell of more than the parts do (cmd/server/mergeearned.go). It is no
-// one's, so that no device counts on from it. And it is the one part that
-// may be less later: whoever won those points may give them a name.
+// FromLogs begins the names of the parts that a server raises the sum
+// with, where the logs tell of more than the parts do
+// (cmd/server/mergeearned.go). No device counts on from them. And they are
+// the only parts that may be less later: whoever won those points may give
+// them a name of their own.
+//
+// So there is one for each who did, called after the past they had
+// (PastName) and the browser they came from, when the server knows it:
+//
+//	joined/before-1a2b3c4d/page-5e6f708192a3b4c5
 const FromLogs = "joined"
 
-// RaisedTo is e with a sum of least or more, the rest being FromLogs.
-func (e Earned) RaisedTo(least EarnedPart) Earned {
-	more, part := least.beyond(e.Sum()), e.Parts[FromLogs]
+// FromLogsOf is the name of the part for the points of one device.
+func FromLogsOf(past, sentBy string) string {
+	return FromLogs + "/" + past + "/" + sentBy
+}
+
+// WhoseFromLogs is what FromLogsOf made the name of: empty for a part that
+// tells of nobody.
+func WhoseFromLogs(name string) (past, sentBy string) {
+	_, whose, _ := strings.Cut(name, "/")
+	past, sentBy, _ = strings.Cut(whose, "/")
+	return past, sentBy
+}
+
+// IsFromLogs tells whether the part with this name is a FromLogs.
+func IsFromLogs(name string) bool {
+	return name == FromLogs || strings.HasPrefix(name, FromLogs+"/")
+}
+
+// RaisedTo is e with a sum of least or more, the rest being in the part
+// name, one of FromLogs.
+func (e Earned) RaisedTo(least EarnedPart, name string) Earned {
+	more, part := least.beyond(e.Sum()), e.Parts[name]
 	if more == (EarnedPart{}) {
 		return e
 	}
-	return e.WithFromLogs(EarnedPart{part.XP + more.XP,
-		part.Stars + more.Stars})
-}
-
-// WithFromLogs is e with that much FromLogs, and no more.
-func (e Earned) WithFromLogs(part EarnedPart) Earned {
 	e.Parts = maps.Clone(e.Parts)
 	if e.Parts == nil {
 		e.Parts = map[string]EarnedPart{}
 	}
-	if e.Parts[FromLogs] = part; part == (EarnedPart{}) {
-		delete(e.Parts, FromLogs)
+	e.Parts[name] = EarnedPart{part.XP + more.XP, part.Stars + more.Stars}
+	return e
+}
+
+// AllFromLogs is the parts of e that are FromLogs.
+func (e Earned) AllFromLogs() map[string]EarnedPart {
+	all := map[string]EarnedPart{}
+	for name, part := range e.Parts {
+		if IsFromLogs(name) {
+			all[name] = part
+		}
 	}
+	return all
+}
+
+// WithFromLogs is e with those FromLogs, and no others.
+func (e Earned) WithFromLogs(all map[string]EarnedPart) Earned {
+	parts := map[string]EarnedPart{}
+	for name, part := range e.Parts {
+		if !IsFromLogs(name) {
+			parts[name] = part
+		}
+	}
+	for name, part := range all {
+		if part != (EarnedPart{}) {
+			parts[name] = part
+		}
+	}
+	e.Parts = parts
 	return e
 }
 
 // NamedBeyond is how much more e has than b in the parts with a name.
 func (e Earned) NamedBeyond(b Earned) EarnedPart {
-	return e.beyond(b, func(name string) bool { return name != FromLogs })
+	return e.beyond(b, func(name string) bool { return !IsFromLogs(name) })
+}
+
+// PastBeyond is how much more e has than b of what was won before there
+// were any parts.
+func (e Earned) PastBeyond(b Earned) EarnedPart {
+	return e.beyond(b, isPast)
 }
 
 // Less is p without as much as there is in q.
@@ -215,12 +266,12 @@ func (p EarnedPart) smaller(q EarnedPart) EarnedPart {
 func (e Earned) HasAll(b Earned) bool {
 	both := e.Join(b)
 	for name, part := range both.Parts {
-		if name != FromLogs &&
+		if !IsFromLogs(name) &&
 			part.beyond(e.Parts[name]) != (EarnedPart{}) {
 			return false
 		}
 	}
-	return b.Parts[FromLogs] == (EarnedPart{}) ||
+	return len(b.AllFromLogs()) == 0 ||
 		b.Sum().beyond(e.Sum()) == (EarnedPart{})
 }
 
