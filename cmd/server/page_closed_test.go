@@ -262,6 +262,11 @@ func TestLaidBesideByAnOlderServer(t *testing.T) {
 // Three browsers and a server that fails now and then. In the end every
 // point is there once, on them all, also those that no answer tells of.
 func TestBrowsersAtRandom(t *testing.T) {
+	browsersAtRandom(t, func(tester, int) {})
+}
+
+// browsersAtRandom calls before ahead of each visit, with its number.
+func browsersAtRandom(t *testing.T, before func(x tester, visit int)) {
 	seeds := uint64(4)
 	if n, err := strconv.ParseUint(os.Getenv("SEEDS"), 10,
 		64); err == nil {
@@ -281,7 +286,8 @@ func TestBrowsersAtRandom(t *testing.T) {
 			middle := []string{"sent", "home", "came", "server:none",
 				"server:503", "server:lost", "play", "play", "points"}
 			sum, answers, told := 700, 70, ""
-			for range 10 {
+			for visit := range 10 {
+				before(a.x, visit)
 				steps := "game"
 				if r.IntN(2) == 0 {
 					steps = "sent game"

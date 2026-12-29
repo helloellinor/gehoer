@@ -51,6 +51,20 @@ func PastName(firstAnswer string) string {
 	return fmt.Sprintf("before-%08x", h.Sum32())
 }
 
+// NamePast gives what was won before there were any parts its name. A
+// device does it once, before anything more is won on it: with what it
+// has when it is given a game that keeps parts, and with what it takes
+// from an account that has none. It is not the device's own, for others
+// may have the same past.
+func (e Earned) NamePast(p *Progress, firstAnswer string) Earned {
+	if len(e.Parts) > 0 || p.XP <= 0 && p.Stars <= 0 {
+		return e
+	}
+	e.Parts = map[string]EarnedPart{PastName(firstAnswer): {
+		XP: max(0, p.XP), Stars: max(0, p.Stars)}}
+	return e
+}
+
 // EarnedFile is the file's name, beside framgang.json.
 const EarnedFile = "earned.json"
 

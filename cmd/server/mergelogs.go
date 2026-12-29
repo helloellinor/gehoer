@@ -1,7 +1,6 @@
 package main
 
-// Joining the logs of two devices on one account. Nothing calls this
-// yet: it is the first step of letting both keep their progress.
+// Joining the logs of two devices on one account.
 //
 // A log is a file of JSON lines that only grows, one line per answer
 // (internal/drill/cards.go). Two devices that were in step and then

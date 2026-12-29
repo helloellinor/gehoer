@@ -11,6 +11,9 @@ package main
 //	each has something of its own       the one with the most play
 //	                                    stands, the other lies beside
 //
+// With -merge (mergeuploads.go) the last is only for those that can't be
+// merged. The others are, and the merged stands: {newer: true}.
+//
 // The best level, the medals and the records are then raised to the
 // highest of the two, and each step of a scale is the one practised last
 // (drill.Progress.JoinScaleSteps). XP and stars are not raised: the logs
@@ -19,7 +22,7 @@ package main
 // The copies beside lie in apart/<account>/, each a document as it was
 // sent. One goes when the progress, or a later copy, has all that it
 // has: so there is one for each time a device has gone its own way. When
-// uploads are merged, they are what is to be merged first.
+// uploads are merged, they are merged in at the account's next upload.
 
 import (
 	"encoding/json"
@@ -347,31 +350,72 @@ type kept struct {
 // device would be in step with something that no longer was.
 const laysOnTop = "on-top"
 
-// keepProgress puts an upload in its place. Hold the account's lock.
-func (s *server) keepProgress(accountID string, body []byte,
+// keepProgress puts an upload in its place. sentBy names the browser it
+// is from (partName). Hold the account's lock.
+func (s *server) keepProgress(accountID, sentBy string, body []byte,
 	onTop bool) (kept, error) {
 	file := s.progressFile(accountID)
 	old, err := os.ReadFile(file)
 	if isFault(err) {
 		return kept{}, err // it may be read again later
 	}
+	sent := readCopy(body).credited(sentBy)
 	if err != nil {
-		return kept{stands: true, content: body}, saveWhole(file, body)
+		if !s.pack && sent.tooMuchPacked() {
+			return kept{}, errTooLarge
+		}
+		return kept{stands: true, content: sent.raw},
+			saveWhole(file, sent.raw)
 	}
-	stored, sent := readCopy(old), readCopy(body)
-	here, there := sent.raised(stored), stored.raised(sent)
+	if s.merge {
+		if err := s.endFirstMerge(accountID, old); err != nil {
+			return kept{}, err
+		}
+	}
+	was := readCopy(old)
+	if !s.pack && !was.hasPacked() && sent.tooMuchPacked() {
+		return kept{}, errTooLarge
+	}
+	stored, unsure := was.restNamed()
+	if unsure {
+		// what the sender counts as its own may be in it already
+		if plain := readCopy(body); stored.hasAll(plain) {
+			sent, sentBy = plain, ""
+		}
+	}
+	here := sent.raised(stored).credited(sentBy)
+	there := stored.raised(sent)
 	hasStored, hasSent := here.hasAll(stored), there.hasAll(sent)
 
 	k, main := kept{stands: true}, here
 	var beside []byte
+	var both sentCopy
+	merged := false
+	if s.merge && !hasStored && !hasSent {
+		both, merged = stored.mergedWith(sent, sentBy)
+	}
 	switch {
 	case hasStored && !(hasSent && stored.ahead(sent)):
 	case hasSent:
 		k, main = kept{newer: true}, there.named(sent)
+	case merged:
+		k, main = kept{stands: true, newer: true}, both
 	case onTop || stored.ahead(sent):
 		k, main, beside = kept{}, there, sent.raw
 	default:
 		beside = stored.raw
+	}
+	if s.merge {
+		var joined [][]byte
+		main, joined = s.joinApart(accountID, main)
+		if merged || len(joined) > 0 {
+			k.newer = true
+			err = s.keepBeforeMerge(accountID,
+				append([][]byte{old, body}, joined...))
+		}
+		if err != nil {
+			return kept{}, err // the device sends it again
+		}
 	}
 	k.content = main.raw
 
@@ -381,6 +425,12 @@ func (s *server) keepProgress(accountID string, body []byte,
 	}
 	if err != nil {
 		return kept{}, err
+	}
+	if s.merge {
+		if err := s.mergeSaved(accountID); err != nil {
+			// the next upload does it (endFirstMerge)
+			log.Printf("could not name a copy: %v", cause(err))
+		}
 	}
 	for _, path := range gone {
 		if err := s.remove(path); isFault(err) {
@@ -407,6 +457,9 @@ func (s *server) keepApart(accountID string, beside []byte,
 	left, size := 0, len(beside)
 	add := readCopy(beside)
 	for _, e := range entries {
+		if strings.HasSuffix(e.Name(), halfWritten) {
+			continue // no copy (tidy)
+		}
 		path := filepath.Join(folder, e.Name())
 		data, err := os.ReadFile(path)
 		if err != nil {

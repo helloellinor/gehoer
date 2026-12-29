@@ -81,6 +81,9 @@ func main() {
 	pack := flag.Bool("pack", false,
 		"let the browsers pack their logs; it can not be undone "+
 			"(packed.go)")
+	merge := flag.Bool("merge", false,
+		"merge what two devices each have of their own; without it "+
+			"again, all is as before (mergeuploads.go)")
 	flag.Parse()
 	if *domain == "" || strings.ContainsAny(*domain, "/:") {
 		log.Fatalf("lagring: domenet manglar eller er feil (%q). Gje "+
@@ -94,6 +97,7 @@ func main() {
 	}
 	s.analyse = strings.TrimSuffix(*analyse, "/")
 	s.pack = *pack
+	s.merge = *merge
 	h := http.Handler(s)
 	if *page != "" {
 		// the page at the root, the accounts under pathRoot: one
@@ -116,7 +120,7 @@ func main() {
 		log.Printf("sida frå %s", *page)
 	}
 	log.Printf("lagring svarar på 127.0.0.1:%s, lagrar i %s", *port, *dir)
-	log.Fatal(http.ListenAndServe("127.0.0.1:"+*port, h))
+	log.Fatal(serverFor("127.0.0.1:"+*port, h).ListenAndServe())
 }
 
 type server struct {
@@ -129,33 +133,57 @@ type server struct {
 	hits   map[string][]time.Time // writes by address, the last minute
 	// challenges handed out, by when they lapse
 	challenges map[string]time.Time
+	nextSweep  time.Time // when to forget what is past (helpers.go)
 	// analyse is where Gehørsanalyse answers, for a class's teacher
 	// (classes.go); "": not asked
 	analyse string
 	pack    bool // the browsers may pack their logs (-pack; packed.go)
+	merge   bool // uploads are merged (-merge; mergeuploads.go)
 	// remove deletes a file: os.Remove, but for a test of what is
 	// answered when it fails
 	remove func(path string) error
 	saving saveLocks // save.go
+	// uploads is the room that they take, making has one in it for each
+	// that is worked on, and patience is how long one waits (load.go)
+	uploads  *room
+	making   chan struct{}
+	patience time.Duration
+	inHand   *room         // requests that are being answered
+	looking  chan struct{} // one in it while a pupil's is read
 }
 
 func newServer(dir, domain string) (*server, error) {
 	for _, d := range []string{"kontoar", "framgang", "okter", "kodar",
-		"gjester", "klassar", "klassekodar", "funnel", "boter"} {
+		"gjester", "klassar", "klassekodar", "funnel", "boter",
+		"before-merge"} {
 		if err := os.MkdirAll(filepath.Join(dir, d), 0o700); err != nil {
 			return nil, err
 		}
 	}
+	tidy(dir)
 	return &server{rpID: domain, origin: "https://" + domain, dir: dir,
 		hits:       map[string][]time.Time{},
 		challenges: map[string]time.Time{},
-		remove:     os.Remove}, nil
+		remove:     os.Remove,
+		uploads:    newRoom(maxReading, maxReadingFrom),
+		inHand:     newRoom(mostInHand, mostInHandFrom),
+		looking:    make(chan struct{}, 1),
+		making:     make(chan struct{}, atOnce),
+		patience:   patience}, nil
 }
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	// Funnel may hand the path on with its mount point or without it
 	path := strings.Trim(strings.TrimPrefix(r.URL.Path, pathRoot), "/")
+	if !alwaysAnswered(r.Method, path) {
+		from := address(r)
+		if !s.inHand.take(from, 1) {
+			full(w)
+			return
+		}
+		defer s.inHand.give(from, 1)
+	}
 	switch {
 	case path == "" && r.Method == http.MethodGet &&
 		r.URL.Query().Has("pakka"):
@@ -163,7 +191,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "" && r.Method == http.MethodGet:
 		_, _ = io.WriteString(w, "ok\n") // a health check gone away
 	case path == "utfordring" && r.Method == http.MethodPost:
-		s.challenge(w)
+		s.challenge(w, r)
 	case path == "registrer" && r.Method == http.MethodPost:
 		s.register(w, r)
 	case path == "logg-inn" && r.Method == http.MethodPost:
