@@ -525,6 +525,11 @@ func (g *Game) thingsNow() (things []placed) {
 		add("the button mode", mode.Rect, true)
 	}
 	add("the piano", piano.Drawn(g.pianoRect()), false)
+	if r, shown := g.bonusFrame(); shown {
+		const line = layout.BonusFrameThick
+		add("the gold frame", rl.NewRectangle(r.X-line, r.Y-line,
+			r.Width+2*line, r.Height+2*line), false)
+	}
 	v := g.staffNow()
 	at := notation.PlaceStaff(v.Length, v.Room)
 	high := notation.StaffSpacesToPixels(4)

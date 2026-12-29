@@ -6,6 +6,7 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/effects"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
 	"gehoer/internal/piano"
@@ -260,6 +261,9 @@ func (g *Game) besideStaff() rl.Rectangle {
 	} else {
 		// the piano's back may stand up over the dock
 		foot = piano.Drawn(g.pianoRect()).Y
+		if r, shown := g.bonusFrame(); shown {
+			foot = r.Y - layout.BonusFrameThick
+		}
 		if look.Touch {
 			l := g.phoneLayoutNow()
 			top, foot = l.Head.Bottom(), min(foot, l.Dock.Y)
