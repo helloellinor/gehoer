@@ -1093,7 +1093,7 @@ if (location.protocol === "http:" && location.hostname === "heim.bitraf.no")
       // again by itself, and nothing is uploaded meanwhile
       if (L.gameElsewhere()) show("game-elsewhere");
       else if (L.unread()) show("unread");
-      else if (L.hasProgress()) show("kept"); // else there is none to keep
+      else if (L.hasProgress() && !L.failing()) show("kept");
       // passkey only where the browser has them (Sak 122)
       if (L.canPasskey() || info?.passkeyar > 0) show("passkey-row");
       const n = info?.passkeyar ?? 0;

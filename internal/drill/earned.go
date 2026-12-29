@@ -1,0 +1,90 @@
+package drill
+
+import (
+	"fmt"
+	"hash/fnv"
+	"maps"
+)
+
+// Earned tells which device has earned how much of the points and the
+// stars. The progress has only the sums, and from two sums nobody can
+// tell what two devices have in common:
+//
+//	phone    1300 points    both began at 1000, or each at nothing?
+//	Mac      1260 points    1560 together, or 2560
+//
+// So each device counts what is earned on it under a name of its own. A
+// part only grows, and of two states of one part the larger is the newer:
+// merging the same twice changes nothing (cmd/server/mergeearned.go).
+//
+//	phone    {account: 1000, phone: 300}
+//	Mac      {account: 1000, mac: 260}
+//	merged   {account: 1000, phone: 300, mac: 260}    1560
+//
+// It is a file beside the progress, earned.json, and no field in it: a
+// game from before this leaves out the fields it does not know when it
+// saves, but never touches a file it does not know. What it earns is then
+// what the sum has beyond the parts (Settle).
+type Earned struct {
+	// Here is the part that what is earned here goes to. A device that
+	// has its files from another's backup finds the other's name here
+	Here string `json:"here,omitempty"`
+	// Parts are what is earned, by the name of the device
+	Parts map[string]EarnedPart `json:"parts"`
+}
+
+// EarnedPart is what one device has earned.
+type EarnedPart struct {
+	XP    int `json:"xp"`
+	Stars int `json:"stars"`
+}
+
+// PastName is the part of what was won before anyone had a name. It is
+// called after the first answer ever, so that it is called the same on
+// every device with the same past; without an answer it has one name.
+func PastName(firstAnswer string) string {
+	if firstAnswer == "" {
+		return "before"
+	}
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(firstAnswer)) // it never fails
+	return fmt.Sprintf("before-%08x", h.Sum32())
+}
+
+// EarnedFile is the file's name, beside framgang.json.
+const EarnedFile = "earned.json"
+
+// Sum is all that is earned.
+func (e Earned) Sum() EarnedPart {
+	var sum EarnedPart
+	for _, part := range e.Parts {
+		sum.XP += part.XP
+		sum.Stars += part.Stars
+	}
+	return sum
+}
+
+// Settle gives Here what the progress has beyond the parts, and goes over
+// to the name device. Call it before the two are sent or read.
+//
+// The order matters for a phone that was set up from another's backup.
+// What it brought was earned under the other's name, and the other tells
+// of it too: under a new name it would count twice.
+func (e Earned) Settle(p *Progress, device string) Earned {
+	parts := maps.Clone(e.Parts)
+	if parts == nil {
+		parts = map[string]EarnedPart{}
+	}
+	here := e.Here
+	if here == "" {
+		here = device
+	}
+	sum, part := e.Sum(), parts[here]
+	more := EarnedPart{max(0, p.XP-sum.XP), max(0, p.Stars-sum.Stars)}
+	if more != (EarnedPart{}) {
+		part.XP += more.XP
+		part.Stars += more.Stars
+		parts[here] = part
+	}
+	return Earned{Here: device, Parts: parts}
+}

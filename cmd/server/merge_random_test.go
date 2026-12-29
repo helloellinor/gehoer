@@ -448,11 +448,11 @@ func FuzzMerge(f *testing.F) {
 			progressKey: progress1, cardsKey: cards1})
 		b := doc(t, "", map[string]string{answersKey: log2,
 			progressKey: progress2, cardsKey: cards2})
-		got, err := mergeDocuments(a, b, nil)
+		got, err := mergeDocuments(a, b, nil, "")
 		if err != nil {
 			return // it says so, and nothing is written
 		}
-		again, err := mergeDocuments(got, b, nil)
+		again, err := mergeDocuments(got, b, nil, "")
 		if err != nil || string(again) != string(got) {
 			t.Errorf("again: %s (%v)\nwant %s", again, err, got)
 		}

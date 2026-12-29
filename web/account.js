@@ -23,6 +23,8 @@ const KNOWN = "gehoer-kjend-konto";
 // is there nothing is uploaded, for an upload takes the place of it all
 const UNREAD = "gehoer-ulesen";
 const PROGRESS = SAVED_PREFIX + "gehoer/framgang.json";
+const CARDS = SAVED_PREFIX + "gehoer/kort.json";
+const ANSWERS = SAVED_PREFIX + "gehoer/svar.jsonl";
 // a teacher's repair of the streak, for the game (drill.RepairOrdered)
 const REPAIR = SAVED_PREFIX + "gehoer/bot.txt";
 const SAVED_AT = "gehoer-lagra-tid"; // when the server last took the progress
@@ -33,6 +35,12 @@ const HELD = "gehoer-held";
 // set while the server has newer progress than this browser, that could
 // not be put in place: the game waits for it as it starts (index.html)
 const BEHIND = "gehoer-behind";
+// where this browser was last in step with the account (pointOf): what is
+// played since then is all that the account may lack
+const STEP = "gehoer-in-step";
+// what FAILING says when the server has what was sent, but laid it beside
+// the account's progress, which has play that is not here
+const APART = "apart";
 // play that no account has, put away when another progress takes its
 // place: one entry each time, a document as the server takes them. One
 // with a "konto" is that account's, and is taken back when it is back
@@ -92,13 +100,20 @@ function ask(path, init, ms = SHORT) {
 // long by two browsers: else all would be back at once, and bring it down
 // again as it comes up. What it asks for itself (Retry-After) is kept to.
 const SOONEST = 20000, LATEST = 30 * 60000;
-let failures = 0, notBefore = 0;
-function answered() { failures = notBefore = 0; }
+let failures = 0, notBefore = 0, asked = 0;
+function answered() { failures = notBefore = asked = 0; }
 function failed(res) {
-  const after = Number(res?.headers.get("Retry-After")) * 1000 || 0;
+  const after = Math.min(retryAfter(res), 2 * LATEST);
   const gap = Math.min(LATEST, SOONEST * 2 ** Math.min(failures++, 9));
-  notBefore = Date.now() + Math.min(after, 2 * LATEST) +
-    gap * (0.5 + Math.random());
+  asked = Date.now() + after;
+  notBefore = asked + gap * (0.5 + Math.random());
+}
+// how long the server asks for, in ms: it says seconds, or a date
+function retryAfter(res) {
+  const text = res?.headers.get("Retry-After") ?? "";
+  const ms = /^\d+$/.test(text) ? text * 1000 :
+    Date.parse(text) - Date.now();
+  return Math.max(0, ms || 0);
 }
 
 async function post(path, body) {
@@ -218,13 +233,21 @@ const sum = async (text) => b64(await crypto.subtle.digest("SHA-256",
 
 // send keeps the progress on the server when it has changed since last:
 // one upload at a time, in the order they were asked for
-let sending = Promise.resolve();
+let sending = stepIfHeld().catch(() => {});
 export const send = () =>
   sending = sending.then(sendOnce).catch(() => {});
 // and by itself, but not before a server that failed has had its time. It
 // is asked when its turn comes: the one before may have failed meanwhile
 const sendInTime = () => sending = sending.then(
   () => Date.now() >= notBefore ? sendOnce() : null).catch(() => {});
+// as the page is put away, or the net is back, it may be the last chance
+// for long: then only what the server itself has asked for is waited out
+let lastHaste = 0;
+function sendInHaste() {
+  if (Date.now() < asked || Date.now() - lastHaste < SOONEST) return;
+  lastHaste = Date.now();
+  send();
+}
 
 async function sendOnce() {
   if (coming || toBeJoined()) return; // the game has it to put in place
@@ -235,16 +258,26 @@ async function sendOnce() {
   // (with only a name there is still that to keep: a pupil new in a
   // class is seen by the teacher before the first game, Sak 218)
   if (!hasProgress() && !playerName()) return;
+  // sent as it is, it would only be laid beside: the account's comes first
+  const behind = read(BEHIND) !== null;
+  if (behind && read(STEP) !== null) {
+    const done = await takeNewer(session);
+    dispatchEvent(new Event("gehoer-lagra"));
+    if (done || coming || !elsewhere && read(STEP) !== null) return;
+  }
   const files = savedFiles();
   const content = contentOf(files), mine = played();
   if (content === lastSent) return;
   const same = () => read(SESSION) === session;
   try {
-    const res = await ask("framgang", {
+    const sent = named(files);
+    // in step once, it can lay what is new on top of what is there
+    const onTop = read(STEP) !== null ? "?on-top" : "";
+    const res = await ask("framgang" + onTop, {
       method: "PUT",
       headers: { "Content-Type": "application/json",
         Authorization: "Bearer " + session },
-      body: JSON.stringify(documentOf(files)),
+      body: JSON.stringify(documentOf(sent)),
     }, LONG);
     const reply = res.status === 200 ? await res.json() : null;
     const held = await sum(mine);
@@ -252,16 +285,26 @@ async function sendOnce() {
     if (res.ok) {
       answered();
       lastSent = content;
-      write(SAVED_AT, new Date().toISOString());
       write(HELD, held);
-      forget(FAILING);
-      if (read(PLACED)) forget(read(PLACED), PLACED);
-      // all of this and more is on the server, from another device
-      // (cmd/server/guard.go). An older server never says so
-      if (reply?.newer) {
+      // the server has it, and the account can't show it: an older server
+      // does not say so, but one that is behind is never in step by this
+      const apart = reply?.apart || behind && !reply?.newer;
+      if (apart) write(FAILING, APART);
+      else {
+        // with a step, what the server has of this browser's is looked
+        // for by name: that it has all, it can say of the answers only
+        if (!reply?.newer || read(STEP) === null) {
+          write(STEP, pointOf(sent));
+        }
+        write(SAVED_AT, new Date().toISOString());
+        forget(FAILING);
+        if (read(PLACED)) forget(read(PLACED), PLACED);
+      }
+      // the server has more, from another device (cmd/server/guard.go)
+      if (apart || reply?.newer) {
         write(BEHIND, "1");
-        if (await takeNewer(session, content, files)) forget(BEHIND);
-        else if (!coming && !elsewhere) {
+        if (read(STEP) !== null && !await takeNewer(session) && !coming &&
+          !elsewhere && read(STEP) !== null) {
           lastSent = ""; // the net, or no room here: tried again
           failed();
         }
@@ -269,7 +312,9 @@ async function sendOnce() {
       if (!same()) return;
       // play of this account's that lies here still: it is read anew, and
       // that is laid on top
-      if (waiting()) await whenNoGame(() => write(UNREAD, "1"));
+      if (!apart && !reply?.newer && waiting()) {
+        await whenNoGame(() => write(UNREAD, "1"));
+      }
       // a teacher's repair of the streak: kept beside the progress for
       // the game, as long as the server still has it (repair.go)
       if (reply?.bot) write(REPAIR, reply.bot);
@@ -289,8 +334,9 @@ async function sendOnce() {
 // every little while, and when the page is put away
 setInterval(sendInTime, 20000);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) sendInTime();
+  if (document.hidden) sendInHaste();
 });
+addEventListener("online", sendInHaste);
 // a device that is behind should know before the game is opened, and one
 // that knows has the more haste
 setTimeout(sendInTime,
@@ -320,7 +366,9 @@ export async function makePasskey() {
     alg: r.getPublicKeyAlgorithm(), clientDataJSON: b64(r.clientDataJSON),
   });
   await keepOwn();
-  forget(UNREAD); // a new account: the server holds nothing for it
+  // a new account: the server has nothing for it
+  forget(UNREAD, BEHIND, PART);
+  write(STEP, START);
   write(WHO, b64(account));
   write(SESSION, okt);
   write(KNOWN, "1");
@@ -334,7 +382,9 @@ export async function makePasskey() {
 export async function makeCode() {
   const { kode, okt } = await post("ny-kode");
   await keepOwn();
-  forget(UNREAD, WHO); // as in makePasskey
+  forget(UNREAD, BEHIND, PART); // as in makePasskey
+  write(STEP, START);
+  write(WHO, await codeMark(kode));
   write(SESSION, okt);
   write(KNOWN, "1");
   write(CODE, kode);
@@ -351,12 +401,18 @@ const GAME = "gehoer-spel";
 let playing = false;    // the game is open in this tab
 let elsewhere = false;  // the last read stopped at one open in another
 export const gameElsewhere = () => unread() && elsewhere;
+let opened = Promise.resolve(); // when the other tabs can see that it is
 function gameOpened() {
   if (playing) return;
   playing = true;
-  // kept as long as the page is
-  navigator.locks?.request(GAME, { mode: "shared" },
-    () => new Promise(() => {})).catch(() => {});
+  if (!navigator.locks) return;
+  opened = new Promise((seen) => {
+    // kept as long as the page is
+    navigator.locks.request(GAME, { mode: "shared" }, () => {
+      seen();
+      return new Promise(() => {});
+    }).catch(seen);
+  });
 }
 addEventListener(GAME, gameOpened); // the game reads what is saved
 if (globalThis.gehoerSpelar) gameOpened(); // it did before this was read
@@ -370,6 +426,13 @@ async function begin() {
   await keepOwn();
   await startOwn(waiting());
   gameOpened();
+  await opened;
+  // another tab's game may be putting progress in place this very moment
+  // (mayPlace): what is saved is read after that. It takes a frame
+  if (navigator.locks) {
+    await Promise.race([navigator.locks.request(PLACING, () => {}),
+      new Promise((done) => setTimeout(done, 2 * PERMIT))]);
+  }
 }
 globalThis.gehoerBegin = () => begin().catch(gameOpened);
 
@@ -382,10 +445,12 @@ async function startOwn(entry, only = false) {
   await whenNoGame(() => {
     if (!unread() || read(OWN) !== null || played() !== text) return;
     const lang = parsed(read(PROGRESS)).lang;
-    const files = entry ? filesOf(parsed(read(entry)).filer ?? {}) :
+    const { filer, part } = parsed(entry ? read(entry) : "");
+    const files = entry ? filesOf(filer ?? {}) :
       lang ? [[PROGRESS, JSON.stringify({ lang })]] : [];
     if (!putInPlace(files, aside)) return; // no room: as it is
-    write(OWN, "1");
+    write(OWN, JSON.stringify(entry && part || 1));
+    if (entry && part?.name) write(PART, part.name); // it may be sent
     if (entry) forget(entry);
   });
 }
@@ -393,8 +458,8 @@ async function startOwn(entry, only = false) {
 // waiting is an entry with play of the account that is signed in, which
 // the server has not got
 function waiting() {
-  const who = read(WHO);
-  if (!who || !hasAccount()) return undefined;
+  const who = (read(WHO) ?? "").split(" ").filter(Boolean);
+  if (!who.length || !hasAccount()) return undefined;
   const entries = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -402,17 +467,30 @@ function waiting() {
       if (k?.startsWith(ASIDE) && k !== read(PLACED)) entries.push(k);
     }
   } catch {}
-  return entries.sort().find((k) => parsed(read(k)).konto === who);
+  return entries.sort().find((k) => (parsed(read(k)).konto ?? "")
+    .split(" ").some((name) => who.includes(name)));
 }
 
-// keepOwn lays the account's own play aside in its name, once the account
-// is no longer signed in: whoever plays on here may be another. What is
-// here stays, and counts as held, as far as nothing is added to it.
+// Whose the play is, WHO tells by the account's id, and by a mark of the
+// code it was signed in with: the server may not have told the id yet.
+// Nobody can find the code from the mark
+const codeMark = async (code) =>
+  "code-" + await sum(code.toLowerCase().replace(/[- ]/g, ""));
+
+// keepOwn lays aside, in the account's name, the play that the account
+// can't show yet, once it is no longer signed in: whoever plays on here
+// may be another. What is here stays, and counts as held, as far as
+// nothing is added to it.
 async function keepOwn(leaving = false) {
-  if (read(OWN) === null || hasAccount() && !leaving) return;
+  if (hasAccount() && !leaving) return;
+  const from = ownFrom() ?? stepHere();
   const text = played(), who = read(WHO);
-  forget(OWN);
-  if (who && Object.keys(since({}) ?? {}).length && putAside(text, who)) {
+  forget(OWN, STEP);
+  const more = from && !toBeJoined() ? since(from) : null;
+  if (who && more && isSome(more) && putAside(JSON.stringify(
+    asFiles(more, "")), who, partOf(more))) {
+    // what was put in place and not sent is in this too
+    if (read(PLACED)) forget(read(PLACED), PLACED);
     write(HELD, await sum(text));
   }
 }
@@ -428,16 +506,24 @@ async function whenNoGame(act) {
   });
 }
 
+// stepIfHeld is for a browser that was in step before there were steps
+async function stepIfHeld() {
+  if (!hasAccount() || unread() || read(STEP) !== null) return;
+  const text = played();
+  if (read(HELD) === await sum(text) && played() === text &&
+    hasAccount() && !unread()) write(STEP, pointOf(JSON.parse(text)));
+}
+
 // putAside keeps play that no account has beside what took its place. It
 // takes the room of the logs, so without them when there is none; but
 // all or nothing of what is an account's. It gives the entry's name.
-function putAside(text, konto) {
+function putAside(text, konto, part) {
   const files = JSON.parse(text);
   const small = Object.fromEntries(Object.entries(files).filter(
     ([name]) => !name.endsWith(".jsonl")));
   const key = ASIDE + new Date().toISOString() + (konto ? "-own" : "");
   return (konto ? [files] : [files, small]).some((filer) => {
-    const entry = JSON.stringify({ versjon: 1, konto, filer });
+    const entry = JSON.stringify({ versjon: 1, konto, part, filer });
     write(key, entry);
     return read(key) === entry;
   }) && key;
@@ -456,6 +542,7 @@ function putInPlace(files, aside) {
     (!aside || putAside(aside))) return true;
   forget(...savedKeys());
   for (const [name, content] of before) write(name, content);
+  write(FAILING, "room");
   return false;
 }
 
@@ -463,26 +550,172 @@ const parsed = (text) => {
   try { return JSON.parse(text) ?? {}; } catch { return {}; }
 };
 
-// since is what has been played after the files were as in from: the new
-// lines of the logs, and the rest to lie beside, with only the new points
-// and stars. {} when there is nothing new, and null when it can't be told.
+// Who has won what (drill.Earned, cmd/server/mergeearned.go). From two
+// sums nobody can tell what two devices have in common, and an answer
+// does not say what it gave. So each browser sends what is won in it
+// under a name of its own, and the sum is all the parts.
+const EARNED = SAVED_PREFIX + "gehoer/earned.json";
+// A name is for as long as the browser is signed in: after that it may
+// begin again with less, and a part only grows (enter).
+const PART = "gehoer-part"; // this browser's name there
+const NONE = { xp: 0, stars: 0 };
+function partHere() {
+  if (read(PART) === null) {
+    write(PART, "web-" + b64(crypto.getRandomValues(new Uint8Array(12))));
+  }
+  return read(PART) ?? "web";
+}
+const partsIn = (files) => parsed(files[EARNED]).parts ?? {};
+// partOf is what play that is laid aside goes on from, and by which name
+const partOf = (more) => more.part && { ...more.part, name: partHere() };
+
+// pastName is the part of what was won before anyone had a name. It is
+// called after the first answer, so that it is called the same by all who
+// have the same past (pastName in mergeearned.go). null: it can't be read
+function pastName(files) {
+  for (const log of ["svar.jsonl", "bonus.jsonl"]) {
+    const text = files[SAVED_PREFIX + "gehoer/" + log] ?? "";
+    const line = text.split("\n", 50).find((l) => l);
+    if (!line) continue;
+    if (line[0] !== "{") return null; // packed
+    let h = 0x811c9dc5; // FNV-1a, for place can't wait for a better one
+    for (const byte of new TextEncoder().encode(line)) {
+      h = Math.imul(h ^ byte, 0x01000193) >>> 0;
+    }
+    return "before-" + h.toString(16).padStart(8, "0");
+  }
+  return "before";
+}
+
+// A point is how far the files had come: the points and stars, whose they
+// were, and how long each log was, with how it ended there. It is small,
+// and what has been played since can be told from it. part is what this
+// browser had won by then; null when that is not known.
+const NOTHING = { xp: 0, stars: 0, logs: {}, part: null, parts: {} };
+const END = 200;
+function pointOf(files) {
+  const { xp = 0, stars = 0, resetAt } = parsed(files[PROGRESS]);
+  const logs = Object.fromEntries(Object.entries(files)
+    .filter(([name]) => name.endsWith(".jsonl"))
+    .map(([name, text]) => [name, [text.length, text.slice(-END)]]));
+  const parts = { ...partsIn(files) }, rest = { xp, stars };
+  for (const part of Object.values(parts)) {
+    rest.xp -= part.xp;
+    rest.stars -= part.stars;
+  }
+  if (rest.xp > 0 || rest.stars > 0) {
+    const name = pastName(files) ?? "", old = parts[name] ?? NONE;
+    parts[name] = { xp: old.xp + Math.max(0, rest.xp),
+      stars: old.stars + Math.max(0, rest.stars) };
+  }
+  return JSON.stringify({ xp, stars, resetAt, logs, parts,
+    part: parts[partHere()] ?? NONE });
+}
+function stepHere() {
+  const point = parsed(read(STEP));
+  return point.logs ? point : null;
+}
+// START is the step of an account that has nothing yet
+const START = JSON.stringify({ ...NOTHING, part: NONE });
+// ownFrom is where play that began at nothing began, when that is what is
+// here
+function ownFrom() {
+  const own = read(OWN);
+  if (own === null) return null;
+  const part = parsed(own);
+  return { ...NOTHING, part: part.xp === undefined ? null : part };
+}
+const hasCome = (text, [length, end]) => text.length >= length &&
+  text.slice(Math.max(0, length - END), length) === end;
+
+// since is what has been played after the point from: the new lines of
+// the logs, and the new points and stars. null when it can't be told.
 function since(from) {
-  const files = savedFiles(), now = parsed(files[PROGRESS]);
-  const then = parsed(from[PROGRESS]), out = {};
+  const files = savedFiles(), now = parsed(files[PROGRESS]), logs = {};
+  if ((from.logs[ANSWERS] || from.whole) &&
+    now.resetAt !== from.resetAt) return null;
+  for (const [name, log] of Object.entries(from.logs)) {
+    if (!hasCome(files[name] ?? "", log)) return null;
+  }
   for (const [name, text] of Object.entries(files)) {
     if (!name.endsWith(".jsonl")) continue;
-    const old = from[name] ?? "";
-    if (!text.startsWith(old)) return null;
-    if (text.length > old.length) out[name] = text.slice(old.length);
+    const length = from.logs[name]?.[0] ?? 0;
+    if (text.length > length) logs[name] = text.slice(length);
   }
-  const xp = (now.xp ?? 0) - (then.xp ?? 0);
-  const stars = (now.stars ?? 0) - (then.stars ?? 0);
+  const xp = (now.xp ?? 0) - from.xp, stars = (now.stars ?? 0) - from.stars;
   if (xp < 0 || stars < 0) return null;
-  if (!xp && !stars && !Object.keys(out).length) return {};
-  out[PROGRESS + BESIDE] = JSON.stringify({ ...now, xp, stars });
-  const cards = files[SAVED_PREFIX + "gehoer/kort.json"];
-  if (cards) out[SAVED_PREFIX + "gehoer/kort.json" + BESIDE] = cards;
-  return out;
+  return { xp, stars, logs, part: from.part, now, cards: files[CARDS] };
+}
+const isSome = (more) => more.xp > 0 || more.stars > 0 ||
+  Object.keys(more.logs).length > 0;
+
+// lacking is what files, from the server, lack of more. It may have been
+// taken there, all or some of it, and the answer lost.
+function lacking(files, more) {
+  const all = Object.fromEntries(files), logs = {};
+  for (const [name, text] of Object.entries(more.logs)) {
+    const there = new Set((all[name] ?? "").split("\n"));
+    const left = text.split("\n").filter((l) => l && !there.has(l));
+    if (left.length) logs[name] = left.join("\n") + "\n";
+  }
+  const parts = partsIn(all); // with others' names and not ours: none yet
+  const theirs = parts[partHere()] ??
+    (Object.keys(parts).length ? NONE : undefined);
+  let { xp, stars } = more;
+  if (theirs && more.part) {
+    xp = Math.max(0, more.part.xp + xp - theirs.xp);
+    stars = Math.max(0, more.part.stars + stars - theirs.stars);
+  } else if (!theirs && Object.keys(more.logs).length &&
+    !Object.keys(logs).length) {
+    xp = stars = 0; // taken there before play had names
+  }
+  return { ...more, xp, stars, logs, part: theirs ?? NONE };
+}
+
+// asFiles is play as files, with the end beside on those that the game is
+// to join with its own
+function asFiles({ xp, stars, logs, now, cards }, beside) {
+  const files = { ...logs };
+  files[PROGRESS + beside] = JSON.stringify({ ...now, xp, stars });
+  if (cards) files[CARDS + beside] = cards;
+  return files;
+}
+
+// named is files as they are sent: with what each has won
+function named(files) {
+  const from = stepHere(), more = from && since(from);
+  if (from && !more) forget(STEP); // begun anew: nobody can tell
+  if (!more || !more.part || from.parts[""]) return files;
+  const parts = { ...from.parts }, { xp, stars } = more.part;
+  if (isSome(more)) {
+    parts[partHere()] = { xp: xp + more.xp, stars: stars + more.stars };
+  }
+  return Object.keys(parts).length ?
+    { ...files, [EARNED]: JSON.stringify({ parts }) } : files;
+}
+
+// hasAll tells whether files, from the server, have all that was here at
+// the point: else the account has gone its own way without it
+function hasAll(files, point) {
+  const theirs = Object.fromEntries(files), here = savedFiles();
+  const { xp = 0, stars = 0 } = parsed(theirs[PROGRESS]);
+  const logs = Object.entries(point.logs).filter(([, [length]]) => length)
+    .map(([name, [length]]) => [name, (here[name] ?? "").slice(0, length)]);
+  return xp >= point.xp && stars >= point.stars &&
+    (!logs.length || hasLines(files, Object.fromEntries(logs)));
+}
+
+// withoutOwn is for an account that lacks only what this browser has won.
+// An older server may have laid that beside and not said so, and it looked
+// as if the two were in step. The point is then the same, but every line
+// is looked for. null when the account lacks more than that.
+function withoutOwn(files, point) {
+  const theirs = partsIn(Object.fromEntries(files));
+  const others = Object.entries(point.parts ?? {})
+    .filter(([name]) => name !== partHere());
+  return point.part && others.length && others.every(([name, part]) =>
+    theirs[name]?.xp >= part.xp && theirs[name].stars >= part.stars) ?
+    { ...point, logs: {}, whole: true } : null;
 }
 
 // hasLines tells whether files has every answer in played, and there are
@@ -536,25 +769,71 @@ function place() {
     return false;
   };
   if (!it || read(SESSION) !== it.session) return false;
-  let more = it.from ? since(it.from) : {};
-  // it was sent, and the answer never came: it is not counted twice
-  if (it.own && more && hasLines(it.files, more)) more = {};
-  if (!more || !it.from && played() !== it.mine) return again();
-  const own = it.own && Object.keys(more).length > 0 && played();
-  if (!putInPlace(laidOn(it.files, more), it.aside)) return again();
+  let more = null, some = false;
+  if (it.from) {
+    more = since(it.from);
+    if (!more) forget(STEP); // begun anew: as if it never was in step
+    else more = lacking(it.files, more);
+    some = !!more && isSome(more);
+  }
+  if (it.from ? !more : played() !== it.mine) return again();
+  if (!putInPlace(some ? laidOn(it.files, asFiles(more, BESIDE)) :
+    it.files, it.aside)) return again();
   // signed out before the server has it, it would be nobody's
-  const entry = own && read(WHO) && putAside(own, read(WHO));
-  if (entry) write(PLACED, entry);
-  inPlace(it, Object.keys(more).length > 0);
+  const entry = some && read(WHO) &&
+    putAside(JSON.stringify(asFiles(more, "")), read(WHO), partOf(more));
+  if (entry) {
+    // what was put in place before and not sent is in this too
+    if (it.from.part && read(PLACED)) forget(read(PLACED));
+    write(PLACED, entry);
+  }
+  inPlace(it, some);
   return true;
 }
-globalThis.gehoerPlace = place;
+
+// The game asks, where it rests. That no other tab has the game open can't
+// be told on the spot. So the first time it is found out, and the game is
+// told to ask once more: the permit lasts for a moment, and a game that
+// opens in another tab meanwhile waits for that to be over (begin).
+const PLACING = "gehoer-placing", PERMIT = 1000;
+let permit = 0, asking = false, used = () => {};
+globalThis.gehoerPlace = () => {
+  if (!coming) return false;
+  if (!navigator.locks || Date.now() < permit) {
+    permit = 0;
+    try { return place(); } finally { used(); }
+  }
+  if (!asking) {
+    asking = true;
+    mayPlace().catch(() => {}).then(() => { asking = false; });
+  }
+  return false;
+};
+async function mayPlace() {
+  await navigator.locks.request(PLACING, async () => {
+    if (!await aloneInGame()) {
+      coming = null; // asked for anew when the other is closed
+      elsewhere = true;
+      return;
+    }
+    if (!coming) return;
+    permit = Date.now() + PERMIT;
+    const done = new Promise((r) => { used = r; });
+    globalThis.Module._gehoer_saved_came();
+    await Promise.race([done, new Promise((r) => setTimeout(r, PERMIT))]);
+    permit = 0;
+  });
+  // not asked in time: the game had begun a round. It is told again
+  if (coming) globalThis.Module._gehoer_saved_came();
+}
 
 // inPlace notes that the account's progress is here, and whether there is
 // more here than the server has
 function inPlace(it, more) {
+  answered(); // and not before: what there is no room for is large
   if (it.name !== undefined) setPlayerName(it.name);
-  forget(UNREAD, BEHIND, OWN, HELD);
+  forget(UNREAD, BEHIND, OWN, HELD, FAILING);
+  write(STEP, pointOf(Object.fromEntries(it.files)));
   lastSent = more ? "" : contentOf(savedFiles());
   if (!more) sum(played()).then((held) => write(HELD, held));
   dispatchEvent(new Event("gehoer-lagra"));
@@ -564,32 +843,45 @@ function inPlace(it, more) {
 const filesOf = (filer) => Object.entries(filer).filter(([name, content]) =>
   name.startsWith(SAVED_PREFIX) && typeof content === "string");
 
-// takeNewer puts the server's progress in place of what was just sent,
-// all of which it has; true when that is done. With the game open in this
-// tab, the game is to do it. Not with one open in another, nor when there
-// has been play since.
-async function takeNewer(session, sent, had) {
-  const mayTake = async () => gameTakes() ? aloneInGame() :
-    whenNoGame(() => true);
-  if (!await mayTake()) return false;
+// takeNewer puts the server's progress in place of what is here, with
+// what was played since the two were in step on top; true when that is
+// done. With the game open in this tab, the game is to do it. Not with one
+// open in another.
+async function takeNewer(session) {
+  const mayTake = async () => {
+    if (!gameTakes()) return whenNoGame(() => true);
+    elsewhere = !await aloneInGame();
+    return !elsewhere;
+  };
+  if (!await mayTake()) {
+    if (playing && !gameTakes()) elsewhere = true; // an older game
+    return false;
+  }
   const res = await ask("framgang", { cache: "no-store",
     headers: { Authorization: "Bearer " + session } }, LONG)
     .catch(() => null);
   const { filer, namn } = res?.ok ? await res.json().catch(() => ({})) : {};
   const files = filesOf(filer ?? {});
-  if (!files.length || read(SESSION) !== session) return false;
+  if (!files.length) failed(res);
+  let from = stepHere();
+  if (!files.length || !from || read(SESSION) !== session) return false;
+  if (!hasAll(files, from)) from = withoutOwn(files, from);
+  if (!from) {
+    // the account went on without some of this: only the server can join
+    // the two (merge.go)
+    forget(STEP);
+    write(FAILING, APART);
+    return false;
+  }
+  const it = { session, files, from, name: namn || undefined };
   if (gameTakes()) {
-    if (await aloneInGame()) {
-      tellGame({ session, files, from: had, name: namn || undefined });
-    }
+    if (await mayTake()) tellGame(it);
     return false; // not yet
   }
-  if (!await whenNoGame(() => read(SESSION) === session &&
-    contentOf(savedFiles()) === sent && putInPlace(files))) return false;
-  if (typeof namn === "string" && namn) setPlayerName(namn);
-  lastSent = contentOf(savedFiles());
-  write(HELD, await sum(played()));
-  return true;
+  return whenNoGame(() => {
+    coming = it;
+    return place();
+  });
 }
 
 // readOnce reads what the server holds for the session, and puts it in
@@ -600,7 +892,8 @@ async function readOnce() {
   elsewhere = false;
   if (coming) return false; // the game has it to put in place
   const same = () => read(SESSION) === session;
-  if (read(WHO) === null) await accountInfo(); // signed in with a code
+  // signed in with a code, or by an older page
+  if (!knowsID()) await accountInfo();
   if (!same()) return false;
   await startOwn(waiting(), true);
   const get = async (path) => {
@@ -636,7 +929,7 @@ async function readOnce() {
     const mine = played(), own = read(OWN) !== null;
     const aside = !own && hasProgress() && read(HELD) !== await sum(mine) &&
       mine;
-    const it = { session, files, from: own ? {} : null, own, aside, mine,
+    const it = { session, files, from: ownFrom(), aside, mine,
       // whoever had this browser before may have left another name
       name: typeof namn === "string" && namn ? namn : own ? undefined : "" };
     if (files.length && gameTakes()) {
@@ -644,14 +937,18 @@ async function readOnce() {
       return false; // when the game rests
     }
     if (files.length && own) {
-      answered();
       return await whenNoGame(() => {
         coming = it;
         return same() && place();
       });
     }
     if (files.length && !await whenNoGame(() => same() &&
-      played() === mine && putInPlace(files, aside))) return false;
+      played() === mine && putInPlace(files, aside))) {
+      if (!elsewhere) failed();
+      return false;
+    }
+    // an account with nothing takes what this browser has
+    write(STEP, files.length ? pointOf(Object.fromEntries(files)) : START);
     if (files.length) write(HELD, await sum(played()));
     if (!same()) return false;
     answered();
@@ -659,7 +956,7 @@ async function readOnce() {
     // have left another. An account with neither takes the browser's
     const held = typeof namn === "string" ? namn : "";
     if (files.length || held) setPlayerName(held);
-    forget(UNREAD, BEHIND, OWN);
+    forget(UNREAD, BEHIND, OWN, FAILING);
     lastSent = files.length ? JSON.stringify(savedFiles()) : "";
     return files.length > 0;
   } catch { failed(); return false; } // no net, or half an answer
@@ -684,8 +981,8 @@ export const readNewer = () => unread() ? readProgress() : send();
 // read now, send tries again.
 async function enter(session, who) {
   await keepOwn(true); // what is here was played before
-  forget(OWN, PLACED);
-  if (who) write(WHO, who); else forget(WHO);
+  forget(OWN, STEP, BEHIND, PLACED, FAILING, PART);
+  write(WHO, who);
   write(UNREAD, "1"); // before the session: another tab may be sending
   if (read(UNREAD) === null) throw new Error("localStorage");
   coming = null;
@@ -714,7 +1011,7 @@ export async function signIn() {
 export async function signInWithCode(code) {
   const { okt } = await post("kode", { kode: code.trim() });
   write(CODE, code.trim().toLowerCase());
-  return enter(okt);
+  return enter(okt, await codeMark(code));
 }
 
 // with the session: a POST, its answer when it has one
@@ -724,7 +1021,10 @@ async function postSigned(path, body) {
       Authorization: "Bearer " + read(SESSION) },
     body: JSON.stringify(body ?? {}) });
   if (res.status === 401) forget(SESSION);
-  if (!res.ok) throw new Error(path + ": " + res.status);
+  if (!res.ok) {
+    throw Object.assign(new Error(path + ": " + res.status),
+      { status: res.status });
+  }
   return res.status === 204 ? null : res.json();
 }
 
@@ -741,11 +1041,20 @@ export async function accountInfo() {
     if (res.status === 401) { forget(SESSION, ACCOUNT); return null; }
     if (!res.ok) return undefined;
     const info = await res.json();
-    if (info.konto && read(SESSION) === session) write(WHO, info.konto);
+    if (read(SESSION) === session) isAccount(info.konto);
     if (info.lagra) write(SAVED_AT, info.lagra);
     write(ACCOUNT, JSON.stringify(info));
     return info;
   } catch { return undefined; }
+}
+
+const knowsID = () => (read(WHO) ?? "").split(" ").some((name) =>
+  name && !name.startsWith("code-"));
+
+// isAccount notes the account's id, beside a mark of its code
+function isAccount(id) {
+  const who = (read(WHO) ?? "").split(" ").filter(Boolean);
+  if (id && !who.includes(id)) write(WHO, [id, ...who].join(" "));
 }
 
 // addPasskey makes a passkey for the account the session belongs to,
@@ -763,10 +1072,17 @@ export async function addPasskey() {
 }
 
 // replaceCode gives the account a new code, in place of any old one
+// The old one ends as the server makes it. When the answer does not come,
+// nobody knows which holds: then none is shown, and one more can be made.
 export async function replaceCode() {
-  const { kode } = await postSigned("byt-kode");
-  write(CODE, kode);
-  return kode;
+  try {
+    const { kode } = await postSigned("byt-kode");
+    write(CODE, kode);
+    return kode;
+  } catch (e) {
+    if (e?.status === undefined) forget(CODE);
+    throw e;
+  }
 }
 
 // ended asks the server to end the session; true only when it says 204,
@@ -785,7 +1101,7 @@ async function ended() {
 // false when the server could not end it, asked twice: a session never
 // runs out by itself, so it is then kept here, and the page says so
 export async function signOut() {
-  if (read(OWN) !== null && read(WHO) === null) await accountInfo();
+  if (!knowsID()) await accountInfo();
   if (!await ended() && !await ended()) return false;
   forget(SESSION, UNREAD, BEHIND, CODE, SAVED_AT, FAILING, ACCOUNT, NAME);
   await keepOwn();
