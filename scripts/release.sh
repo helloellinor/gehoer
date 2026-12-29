@@ -18,7 +18,8 @@
 #   scripts/release.sh -leave-behind
 # (docs/UPDATES.md)
 #
-# The version that is replaced is kept in gehoer-forre/ on the server.
+# The version that is replaced is kept in gehoer-forre/ on the server. A
+# release that was cut off can be run again, or undone.
 # prøv/ lies inside gehoer/ and is never touched here.
 #
 # Each release is marked in git with a tag of its own, slept-1.0.<the Mac
@@ -226,6 +227,39 @@ if [ -n "$SIGNS" ]; then
 	fi
 fi
 
+# alone gives the commands, on heim, that stop one that comes while another
+# runs: when the line is cut, the one on heim may go on without it.
+alone() {
+	cat <<'END'
+P=$(cat gehoer-forre.pid 2>/dev/null) || P=
+[ -z "$P" ] || [ "$P" = $$ ] ||
+	! ps -o args= -p "$P" | grep -q gehoer-forre || exit 6
+echo $$ > gehoer-forre.pid
+END
+}
+RUNNING="One that was cut off is still at work on heim, so nothing is done."
+RUNNING="$RUNNING Wait a minute, and then run:"
+
+# keep gives the commands, on heim, that keep what people have, for undo.
+# gehoer/ is whole when it has its build's mark (lay, below). If it has none,
+# a release or an undo was cut off in it, and the last whole one is kept
+# already. So it is when the version to be released is out: what was there
+# before it is what undo is to give. gehoer-forre.part is there while the
+# copy is not whole.
+keep() {
+	cat <<END
+if [ -n "\$(ls gehoer/spel/v 2>/dev/null)" ] && {
+	[ -e gehoer-forre.part ] ||
+	[ "\$(cat gehoer/utgaave.txt 2>/dev/null)" != $H ] ||
+	[ "\$(head -1 gehoer/versjon-mac.txt)" != $M ]; }; then
+	touch gehoer-forre.part
+	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~ \\
+		gehoer/ gehoer-forre/
+	rm gehoer-forre.part
+fi
+END
+}
+
 # lay gives the commands, on heim, that lay a version out for people. While
 # the files change, ?v=<build> may give another build's, so the build's mark
 # (spel/v) goes first and the new one comes last: between them browsers keep
@@ -264,8 +298,7 @@ if [ -n "$DRY" ]; then
 		P=$(curl -s "${TEST}versjon.txt" | head -1)
 		echo "Would $MARK, let out the test version on heim" \
 			"(Mac 1.0.$M, Android 1.0.$P), and push the tag:"
-		echo "	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~" \
-			"gehoer/ gehoer-forre/"
+		keep
 		lay gehoer/prøv
 	fi
 	echo "${SITE}spel/"
@@ -275,7 +308,17 @@ fi
 if [ -n "$UNDO" ]; then
 	ssh heim 'set -e; cd www
 		test -f gehoer-forre/versjon.txt
-'"$(lay gehoer-forre)"
+'"$(alone)"'
+		[ ! -e gehoer-forre.part ] || exit 7
+'"$(lay gehoer-forre)" || {
+		RC=$?
+		[ $RC != 6 ] || stop 1 "$RUNNING \"$ME\" undo"
+		[ $RC != 7 ] || stop 1 "The last release was cut off before it" \
+			"changed what people have, so there is nothing to undo." \
+			"To release the test version, run: \"$ME\""
+		stop $RC "Heim did not finish, so people may have some files of" \
+			"each version. Run it again: \"$ME\" undo"
+	}
 	echo "Put back: $(curl -s "${SITE}versjon.txt" | head -1)"
 	exit 0
 fi
@@ -292,18 +335,21 @@ ssh heim 'set -e; cd www
 	[ "$(cat gehoer/prøv/utgaave.txt)" = '"$H"' ] || exit 9
 	[ "$(head -1 gehoer/prøv/versjon-mac.txt)" = '"$M"' ] || exit 9
 	[ '$OPEN' = yes ] || [ ! -e gehoer/prøv/accounts.txt ] || exit 8
-	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~ \
-		gehoer/ gehoer-forre/
-'"$(lay gehoer/prøv)" || {
+'"$(alone)
+$(keep)
+$(lay gehoer/prøv)" || {
 	RC=$?
 	# heim changed nothing, so the tag set just now goes too
 	case $RC in
-	8 | 9) [ -n "$HAS" ] || git tag -d "$TAG" > /dev/null ;;
+	6 | 8 | 9) [ -n "$HAS" ] || git tag -d "$TAG" > /dev/null ;;
 	esac
+	[ $RC != 6 ] || stop 1 "$RUNNING \"$ME\""
 	[ $RC != 8 ] || stop 1 "$NOT_OPEN"
 	[ $RC != 9 ] || stop 1 "The test version was changed just now, so" \
 		"nothing is released. To see it, run: \"$ME\" -n"
-	exit $RC
+	# if heim never began, undo would take away the release before this one
+	stop $RC "Heim did not finish, and it may be out or not. Run it again," \
+		"also if it is to be undone: \"$ME\""
 }
 N=$(curl -s "${SITE}versjon.txt" | head -1)
 echo "Released: Mac 1.0.$M, Android 1.0.$N"
