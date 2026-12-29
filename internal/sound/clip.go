@@ -13,9 +13,11 @@ import (
 // knock of a wrong answer.
 type Clip struct {
 	Length float64 // in seconds
-	Onset  float64 // when it strikes, in seconds after it starts (Onset)
 	Path   string  // the recording's file; "" for one the game made
-	snd    rl.Sound
+	// wave is a recording's samples, kept to find its onset by, till
+	// Unload; empty for one the game made
+	wave rl.Wave
+	snd  rl.Sound
 	// spare is snd once more, for a clip played again while the last of
 	// it fades; made when first needed
 	spare rl.Sound
@@ -42,18 +44,33 @@ func LoadClip(path string) *Clip {
 }
 
 func loadClip(path string) *Clip {
-	// unpacked ahead, on a thread of its own, where there is one
-	if w, _, ok := unpackedAhead(path); ok {
-		return clipOf(w)
+	delete(kept, path) // taken here, ready or not
+	// unpacked ahead, on a thread of its own
+	if w, s, ok := unpackedAhead(path); ok {
+		return recorded(w, s)
 	}
 	t := time.Now()
-	c := clipOf(rl.LoadWave(path))
+	c := recorded(rl.LoadWave(path), rl.Sound{})
 	if len(loadTimes) < 16 { // nobody may be asking for them
 		ms := time.Since(t).Milliseconds()
 		loadTimes = append(loadTimes,
 			path+" "+strconv.Itoa(int(ms))+" ms")
 	}
 	return c
+}
+
+// strikes are the onsets found, by recording: each takes as long to find
+// as the sound takes to make, and few are asked for.
+var strikes = map[string]float64{}
+
+// Onset is when the recording strikes, in seconds after it starts.
+func (c *Clip) Onset() float64 {
+	at, ok := strikes[c.Path]
+	if !ok && c.wave.FrameCount > 0 {
+		_, at, _ = measure(c.wave)
+		strikes[c.Path] = at
+	}
+	return at
 }
 
 // loadTimes are the recordings loadClip had to unpack itself, each with
@@ -84,8 +101,21 @@ var madeOf func(pcm []byte)
 
 func clipOf(w rl.Wave) *Clip {
 	defer rl.UnloadWave(w)
-	c := &Clip{snd: rl.LoadSoundFromWave(w)}
-	c.Length, c.Onset, _ = measure(w)
+	c := recorded(w, rl.Sound{})
+	c.wave = rl.Wave{} // the sound has its own copy
+	return c
+}
+
+// recorded is the clip of w, a recording, which it keeps till Unload; and
+// of s, the sound made of it, if it has been.
+func recorded(w rl.Wave, s rl.Sound) *Clip {
+	if s.Stream.Buffer == nil {
+		s = rl.LoadSoundFromWave(w)
+	}
+	c := &Clip{snd: s, wave: w}
+	if w.SampleRate > 0 {
+		c.Length = float64(w.FrameCount) / float64(w.SampleRate)
+	}
 	return c
 }
 
@@ -101,6 +131,27 @@ func (c *Clip) Play() {
 		c.snd, c.spare = c.spare, c.snd
 	}
 	play(c.snd)
+}
+
+// Unload lets go of the clip's memory, unless it is still heard; it tells
+// whether it did. The clip is not to be used after it.
+func (c *Clip) Unload() bool {
+	for _, s := range []rl.Sound{c.snd, c.spare} {
+		if s.Stream.Buffer != nil &&
+			(mixer.playing(s) || fadeOf(s) >= 0) {
+			return false
+		}
+	}
+	// the two have their samples in common, and one lets go of them
+	if c.spare.Stream.Buffer != nil {
+		rl.UnloadSoundAlias(c.spare)
+	}
+	if c.snd.Stream.Buffer != nil {
+		rl.UnloadSound(c.snd)
+	}
+	rl.UnloadWave(c.wave)
+	c.snd, c.spare, c.wave = rl.Sound{}, rl.Sound{}, rl.Wave{}
+	return true
 }
 
 // Silenced is told of every clip that is stopped: a test's ear too, as

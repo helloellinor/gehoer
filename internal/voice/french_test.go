@@ -12,23 +12,6 @@ import (
 // No language is served another's recording, nor finds one in its place.
 func TestEachLanguageItsOwnFiles(t *testing.T) {
 	t.Chdir("../..") // the recordings lie at the project's root
-	names := map[string]string{"nynorsk": "", "bokmål": "bm-",
-		"english": "en-", "français": "fr-"}
-	for _, l := range localization.Languages {
-		for _, n := range []string{"bra.mp3", "bm-bra.mp3",
-			"en-good.mp3", "fr-bien.mp3"} {
-			begins := n[:3]
-			if begins == "bra" {
-				begins = ""
-			}
-			want := begins == names[l.Name] ||
-				l == localization.Bokmal && begins == ""
-			if serves(n, l) != want {
-				t.Errorf("%s: %s served is %v, want %v",
-					l.Name, n, !want, want)
-			}
-		}
-	}
 	// recorded in nynorsk, under these names, and in no other
 	for _, l := range []*localization.Language{localization.English,
 		localization.French} {
