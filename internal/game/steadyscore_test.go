@@ -91,6 +91,7 @@ func watchScore() (found []string) {
 	if fault != "" {
 		return []string{fault}
 	}
+	drawLittle()
 	now := 10.0
 	seconds, frame := look.Seconds, look.FrameSeconds
 	defer func() {

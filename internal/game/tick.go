@@ -33,6 +33,7 @@ func (g *Game) Tick() {
 	}
 	g.settleHead()
 	g.leaveWords()
+	g.keepWordsClear()
 	// last, so what this frame has set off is there
 	g.stage.Tick(look.Seconds())
 }

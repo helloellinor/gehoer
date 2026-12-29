@@ -30,6 +30,9 @@ type core struct {
 	// (leaveWords)
 	staged commons.Screen
 
+	// flashing is the flash by the staff (flashplace.go)
+	flashing flashing
+
 	// frameAt is when the last frame was, to know a long absence
 	// (comeback.go)
 	frameAt float64

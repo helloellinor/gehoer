@@ -87,28 +87,19 @@ func (p *Page) drawStaff(room rl.Rectangle) {
 	staff := e.BeginStaff(buf, "gClef", staffW, room, nil)
 	defer staff.End()
 	head := e.GlyphWidth(notation.WholeNote)
-	x := func(i int) float32 {
-		return staff.X + lead + float32(i)*noteGap
-	}
+	x := func(i int) float32 { return place(staff.X, i) }
 	var notes []notation.Note
 	band := notation.NewBand()
 	band.CoverHead(x(q.Target()), head)
-	for i, t := range q.Tones {
+	for i := range q.Tones {
 		if !p.shown(i) {
 			continue
 		}
-		col := []notation.Note{note(t, p.ink(i))}
-		if i == q.Target() && q.Missed {
-			// yours just after the right one, and the band round both
-			col = append(col, p.wrongNote())
-			if e.SetBeside(col, x(i), head) == 0 {
-				notation.SetColumn(col, x(i), head)
-			}
+		col := p.column(i, x(i), head)
+		if len(col) > 1 { // the band round both
 			for _, n := range col {
 				e.Cover(&band, n, head)
 			}
-		} else {
-			col[0].X = x(i)
 		}
 		notes = append(notes, col...)
 	}
@@ -125,6 +116,27 @@ func (p *Page) drawStaff(room rl.Rectangle) {
 	}
 	e.Notes(buf, notation.WholeNote, notes, staff.Y)
 	buf.Execute(p.Renderer)
+}
+
+// place is where tone i of the scale stands on a staff that begins at left.
+func place(left float32, i int) float32 {
+	return left + lead + float32(i)*noteGap
+}
+
+// column is the tone at place i as it is written at x, and after a miss the
+// one played, just after the right one. head is how wide a head is.
+func (p *Page) column(i int, x, head float32) []notation.Note {
+	q := &p.Question
+	col := []notation.Note{note(q.Tones[i], p.ink(i))}
+	if i != q.Target() || !q.Missed {
+		col[0].X = x
+		return col
+	}
+	col = append(col, p.wrongNote())
+	if p.Engraver.SetBeside(col, x, head) == 0 {
+		notation.SetColumn(col, x, head)
+	}
+	return col
 }
 
 // wrongNote is the tone played wrong, written beside the right one.
@@ -177,6 +189,15 @@ func (p *Page) drawStep(i int, x0, x1, staffY float32) {
 	line(mid-half, y, mid-half, y+deep)
 	line(mid-half-thick/2, y+deep, mid+half+thick/2, y+deep)
 	line(mid+half, y+deep, mid+half, y)
+}
+
+// stepBox is the box round what drawStep draws under mid.
+func (q *Question) stepBox(i int, mid, staffY float32) rl.Rectangle {
+	const thick = 3
+	size := float32(q.Size(i))
+	return rl.NewRectangle(mid-size*9-thick/2,
+		staffY+notation.StaffSpacesToPixels(2.5)-thick/2,
+		size*18+thick, 9+max(0, size*4.5-9)+thick)
 }
 
 // RenderPiano draws the piano's picture for the next frame. It is called

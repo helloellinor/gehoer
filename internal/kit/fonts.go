@@ -72,7 +72,10 @@ func makeThinSpace(f rl.Font) {
 // LoadFonts loads the house fonts, the name's and the clef; bigScore is
 // the size the large score is drawn at, so its atlas is as large.
 func (g *Kit) LoadFonts(bigScore float32) {
-	clear(cells) // a new font may have the number of one unloaded
+	// a new font may have the number of one unloaded
+	clear(widths)
+	clear(cells)
+	ForgetLines()
 	def := rl.GetFontDefault()
 	letters := localization.Letters
 	// large atlas: letters come out even when drawn small

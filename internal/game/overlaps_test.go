@@ -50,6 +50,19 @@ type placed struct {
 	popup bool // a text that flashes or rises
 	// holds: a text may stand inside it, but not across its edge
 	holds bool
+	// letters are each letter's own ink, of a text written by letters
+	letters []rl.Rectangle
+}
+
+// touches reports whether a's ink lies over b: by its letters, if it has
+// them, for a «p» may hang down beside a note.
+func (a placed) touches(b placed) bool {
+	if len(a.letters) == 0 || b.holds {
+		return over(a.Rectangle, b.Rectangle)
+	}
+	return slices.ContainsFunc(a.letters, func(l rl.Rectangle) bool {
+		return over(l, b.Rectangle)
+	})
 }
 
 // overlapWatch gathers the texts of a frame.
@@ -71,9 +84,11 @@ func (w *overlapWatch) caught(t kit.Written) {
 		if w.begun {
 			last := &w.texts[len(w.texts)-1]
 			last.Rectangle = look.Union(last.Rectangle, ink)
+			last.letters = append(last.letters, lettersIn(t)...)
 			return
 		}
-		w.texts = append(w.texts, placed{w.popup, ink, true, false})
+		w.texts = append(w.texts, placed{name: w.popup, Rectangle: ink,
+			popup: true, letters: lettersIn(t)})
 		w.begun = true
 		return
 	}
@@ -87,7 +102,20 @@ func (w *overlapWatch) caught(t kit.Written) {
 			return
 		}
 	}
-	w.texts = append(w.texts, placed{t.Text, ink, false, false})
+	w.texts = append(w.texts, placed{name: t.Text, Rectangle: ink})
+}
+
+// lettersIn is the ink of each letter of t.
+func lettersIn(t kit.Written) (inks []rl.Rectangle) {
+	for _, r := range t.Text {
+		one := t
+		one.Text = string(r)
+		if ink := one.Ink(); ink.Width > 0 {
+			inks = append(inks, ink)
+		}
+		t.X += kit.Measure(t.Font, one.Text, t.Size)
+	}
+	return inks
 }
 
 // slack is how far two inks may reach into each other: a rounding.
@@ -131,7 +159,7 @@ func (w *overlapWatch) faults(things []placed) (found []string) {
 			// points stand in the score's box, under its digits
 			holds := o.holds && (!t.popup || o.name == "the score")
 			fits := holds && inside(t.Rectangle, o.Rectangle)
-			if over(t.Rectangle, o.Rectangle) && !fits {
+			if t.touches(o) && !fits {
 				say(t, "lies over", o.name)
 			}
 		}
@@ -207,6 +235,10 @@ var overlapMoments = []scene{
 		PreviewScaleSteps(g, 1, 5, true, false)
 		g.longWords()
 	}, 1},
+	{"words by the scale's top, wrong", func(g *Game) {
+		PreviewScaleSteps(g, 0, 6, true, false)
+		g.longWords()
+	}, 1},
 	{"the scale, every key open", func(g *Game) {
 		PreviewScaleSteps(g, 1, 0, false, true)
 		g.longWords()
@@ -246,10 +278,11 @@ func (g *Game) longWords() {
 }
 
 // makeOverlaps plays the scenes in each window and language, a frame every
-// step seconds, and pictures the faults into a folder, if one is named.
+// step seconds, and every line that flashes, or only the leads (everyLine).
+// It pictures the faults into a folder, if one is named.
 func makeOverlaps(windows []tableWindow,
 	tongues func(window int) []*localization.Language,
-	step float64, pictures string) (found []string) {
+	every bool, step float64, pictures string) (found []string) {
 	window := windows[0]
 	p := new(fakePlatform).Platform()
 	p.WindowSize = func() (float32, float32) { return window.w, window.h }
@@ -268,7 +301,9 @@ func makeOverlaps(windows []tableWindow,
 		// the words that flash, one by one, over the frame just drawn
 		look.BeginView()
 		for i := range popups {
-			watch.popup, watch.begun = popups[i].Text, false
+			watch.begun = false
+			watch.popup = strings.ReplaceAll(popups[i].Text, "\n",
+				" ")
 			g.stage.Popups = popups[i : i+1]
 			g.stage.Draw(&g.Kit, look.Seconds())
 		}
@@ -281,6 +316,11 @@ func makeOverlaps(windows []tableWindow,
 	if fault != "" {
 		return []string{fault}
 	}
+	if pictures == "" {
+		drawLittle()
+	}
+	notes := &noteWatch{Renderer: g.Renderer}
+	g.Renderer = notes
 	now := 10.0
 	seconds, frame, pointer := look.Seconds, look.FrameSeconds, look.Pointer
 	today := drill.Now
@@ -301,7 +341,8 @@ func makeOverlaps(windows []tableWindow,
 	told := map[string]bool{}
 	where := ""
 	check = func() {
-		for _, f := range watch.faults(g.thingsNow()) {
+		things := append(g.thingsNow(), notes.parts...)
+		for _, f := range watch.faults(things) {
 			key := where + ": " + numbered(f)
 			if told[key] {
 				continue
@@ -329,14 +370,16 @@ func makeOverlaps(windows []tableWindow,
 	}
 	draw := func(at string) {
 		where = at
-		watch.texts = watch.texts[:0]
+		watch.texts, notes.parts = watch.texts[:0], notes.parts[:0]
 		popups, g.stage.Popups = g.stage.Popups, nil
 		g.Draw()
 	}
 	for i := range windows {
 		window = windows[i]
 		if pictures != "" {
-			rl.SetWindowSize(int(window.w)/2, int(window.h)/2)
+			dots := rl.GetWindowScaleDPI() // for each unit
+			rl.SetWindowSize(int(window.w/dots.X),
+				int(window.h/dots.Y))
 		}
 		for _, tongue := range tongues(i) {
 			g.Tongue, g.Progress.Lang = tongue, tongue.Name
@@ -362,6 +405,8 @@ func makeOverlaps(windows []tableWindow,
 			g.everyTitle(func(title string) {
 				draw(in + "the lesson " + title)
 			})
+			g.farNotes(func(at string) { draw(in + at) })
+			g.everyLine(!every, func(at string) { draw(in + at) })
 		}
 	}
 	return found
@@ -396,7 +441,7 @@ func allOverlaps(folder string) []string {
 	every := func(int) []*localization.Language {
 		return localization.Languages
 	}
-	return makeOverlaps(windows, every, 0.1, folder)
+	return makeOverlaps(windows, every, true, 0.1, folder)
 }
 
 // someOverlaps is what the tests have time for.
@@ -407,7 +452,7 @@ func someOverlaps() []string {
 		func(window int) []*localization.Language {
 			return []*localization.Language{localization.French,
 				others[window%len(others)]}
-		}, 0.2, "")
+		}, false, 0.2, "")
 }
 
 // largeNumbers gives the screen now shown the numbers of one who has played
@@ -450,7 +495,8 @@ func (g *Game) everyTitle(draw func(title string)) {
 func (g *Game) thingsNow() (things []placed) {
 	add := func(name string, r rl.Rectangle, holds bool) {
 		if r.Width > 0 {
-			things = append(things, placed{name, r, false, holds})
+			things = append(things, placed{name: name, Rectangle: r,
+				holds: holds})
 		}
 	}
 	if g.Screen == commons.ScreenScaleSteps ||
@@ -504,11 +550,20 @@ func (g *Game) thingsNow() (things []placed) {
 		add("the button mode", mode.Rect, true)
 	}
 	add("the piano", piano.Drawn(g.pianoRect()), false)
+	if r, shown := g.bonusFrame(); shown {
+		const line = layout.BonusFrameThick
+		add("the gold frame", rl.NewRectangle(r.X-line, r.Y-line,
+			r.Width+2*line, r.Height+2*line), false)
+	}
 	v := g.staffNow()
 	at := notation.PlaceStaff(v.Length, v.Room)
 	high := notation.StaffSpacesToPixels(4)
 	add("the staff's lines", at.ToCanvas(rl.NewRectangle(at.X, at.Y-high,
 		v.Length, high)), false)
+	if v.Naming {
+		star, _ := v.NamingBoxes()
+		add("the star to win", star, false)
+	}
 	if g.q.mode != modeListen {
 		g.addCounters(add)
 	}

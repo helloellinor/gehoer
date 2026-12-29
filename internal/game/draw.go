@@ -159,12 +159,26 @@ func (g *Game) exerciseTitle() string {
 // drawBonusFrame lights the piano in gold during the bonus round: that is
 // where the hidden tone is played.
 func (g *Game) drawBonusFrame(now float64) {
+	r, shown := g.bonusFrame()
+	if !shown {
+		return
+	}
+	pulse := float32(0.5 + 0.5*math.Sin(now*4))
+	c := look.Star
+	c.A = uint8(150 + 100*pulse)
+	rl.DrawRectangleRoundedLinesEx(r, 0.08, 8,
+		layout.BonusFrameThick-2+2*pulse, c)
+}
+
+// bonusFrame is where the gold frame stands, its line outside it, and
+// whether it is shown.
+func (g *Game) bonusFrame() (r rl.Rectangle, shown bool) {
 	if !g.q.bonus.Open() || g.juice.starWon {
-		return // once a star is won in a run, the bonus is known: no hint
+		// once a star is won in a run, the bonus is known: no hint
+		return r, false
 	}
 	// round what is drawn of the piano, the same gap on every side
 	p := piano.Drawn(g.pianoRect())
-	pulse := float32(0.5 + 0.5*math.Sin(now*4))
 	// the gap as small as the screen's edge needs, where the piano comes
 	// near it (lying down it reaches almost to the bottom): the frame, its
 	// line drawn outside it, is never cut off
@@ -173,8 +187,6 @@ func (g *Game) drawBonusFrame(now float64) {
 	if room := look.ScreenHeight - (p.Y + p.Height) - thick - 1; room < gap {
 		gap = max(3, room)
 	}
-	r := rl.NewRectangle(p.X-gap, p.Y-gap, p.Width+2*gap, p.Height+2*gap)
-	c := look.Star
-	c.A = uint8(150 + 100*pulse)
-	rl.DrawRectangleRoundedLinesEx(r, 0.08, 8, thick-2+2*pulse, c)
+	return rl.NewRectangle(p.X-gap, p.Y-gap, p.Width+2*gap,
+		p.Height+2*gap), true
 }

@@ -333,9 +333,60 @@ func (p *Page) Layout() *layout.ScaleSteps {
 // StaffLines is where the staff's lines stand on the canvas, and PianoDrawn
 // where the piano is seen.
 func (p *Page) StaffLines() rl.Rectangle {
+	return notation.PlaceStaff(staffW, p.Layout().Staff).
+		LinesOnCanvas(staffW)
+}
+
+// StaffBoxes are the boxes round what words that flash keep clear of: the
+// staff's clef, its notes, the steps marked under it, and the piano.
+func (p *Page) StaffBoxes() []rl.Rectangle {
+	q, e := &p.Question, p.Engraver
 	at := notation.PlaceStaff(staffW, p.Layout().Staff)
-	high := notation.StaffSpacesToPixels(4)
-	return at.ToCanvas(rl.NewRectangle(at.X, at.Y-high, staffW, high))
+	ink := []rl.Rectangle{e.ClefBox("gClef", at.ClefX, at.Y)}
+	head := e.GlyphWidth(notation.WholeNote)
+	for i := range q.Tones {
+		if !p.shown(i) {
+			continue
+		}
+		for _, n := range p.column(i, place(at.X, i), head) {
+			ink = append(ink, e.NoteBoxes(notation.WholeNote, n,
+				at.Y)...)
+		}
+		if i < q.top() && p.shown(i+1) {
+			mid := (place(at.X, i) + place(at.X, i+1) + head) / 2
+			ink = append(ink, q.stepBox(i, mid, at.Y))
+		}
+	}
+	for i := range ink {
+		ink[i] = at.ToCanvas(ink[i])
+	}
+	return append(ink, p.PianoDrawn())
+}
+
+// StaffSeen changes whenever what is seen on the staff does.
+func (p *Page) StaffSeen() [4]int {
+	q := &p.Question
+	state := 0
+	for i, is := range [...]bool{q.Walk, q.Down, q.Missed, q.Found} {
+		if is {
+			state |= 1 << i
+		}
+	}
+	return [4]int{q.At, state, q.Wrong, q.Tones[0].Midi}
+}
+
+// StaffFree is the room round the staff: under the header, down to the
+// buttons on the Mac, where the words stand under the piano, and to the
+// piano on a phone.
+func (p *Page) StaffFree() rl.Rectangle {
+	l := p.Layout()
+	r, foot := l.Staff, l.Replay.Rect.Y
+	if look.Touch {
+		hd := layout.LayMenuHeader(p.Canvas(), layout.MenuPageHeader)
+		r.Y, foot = hd.Bottom(), min(p.PianoDrawn().Y, l.Dock.Y)
+	}
+	r.Height = foot - r.Y
+	return r
 }
 
 // PianoDrawn: see StaffLines.

@@ -83,6 +83,7 @@ func TestLayoutTable(t *testing.T) {
 		t.Fatal(err)
 	}
 	if d := tableDiff(string(want), tableMade); d != "" {
+		keepMade(t, tableFile(), tableMade)
 		t.Errorf("parts stand elsewhere than %s says "+
 			"(- the file, + now):\n%s", tableFile(), d)
 	}

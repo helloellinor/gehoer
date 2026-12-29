@@ -51,7 +51,7 @@ func (v *Voice) FlashSaid(text string, st Style, now, length float64,
 	fits func(string) bool, flash func(part string, share float64)) {
 	parts := []string{text}
 	if !st.Part {
-		parts = inParts(text, fits)
+		parts = Parts(text, fits)
 	}
 	read := length <= 0 && st.Wait // each part is, before the next
 	weight := func(part string) float64 {
@@ -102,7 +102,7 @@ func readTime(text string) float64 {
 func (v *Voice) readTime(l *line) float64 {
 	parts := []string{l.show}
 	if v.Fits != nil && !l.style.Part {
-		parts = inParts(l.show, func(part string) bool {
+		parts = Parts(l.show, func(part string) bool {
 			return v.Fits(l.show, part, l.style)
 		})
 	}
@@ -119,10 +119,10 @@ func (l *line) waits() bool {
 		!l.style.OnTitle
 }
 
-// inParts splits a line into parts that fit: the clauses it has, and one
-// too long still where its words part. A word that does not fit alone is a
-// part all the same.
-func inParts(text string, fits func(string) bool) []string {
+// Parts splits a line into parts that fit: the clauses it has, and one too
+// long still where its words part. A word that does not fit alone is a part
+// all the same.
+func Parts(text string, fits func(string) bool) []string {
 	if fits(text) {
 		return []string{text}
 	}

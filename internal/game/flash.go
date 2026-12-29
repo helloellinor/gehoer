@@ -27,26 +27,18 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		Colour: st.Color, Level: st.Level}
 	switch g.Screen {
 	case commons.ScreenExercise:
-		if uprightNow() {
-			g.flashInRoom(p)
-			return
+		_, _, w := g.flashSpot()
+		size := g.flashLines(text, st.Size, w).size
+		if uprightNow() { // there they all have one
+			size = g.praiseRoom(text).Size
 		}
-		// always the same spot by the staff, written from its left edge
-		x, y, w := g.flashSpot()
-		h := g.flashLines(text, st.Size, w)
-		pitch := h.size * look.TextScale() * titlePitch
-		tall := g.CapHeight(f, h.size) + float32(len(h.lines)-1)*pitch
-		if look.Touch {
-			// on a wide, low staff there is less room of its own
-			// over the lines than over it
-			tail := 0.2 * h.size * look.TextScale() // of a «g»
-			y = max(min(y, g.staffTop()-look.Small-tail-tall),
-				g.phoneLayoutNow().Head.Bottom()+look.Small)
-		}
-		p.Text, p.Size = strings.Join(h.lines, "\n"), h.size
-		p.X, p.Y, p.Pitch, p.Slot = x, y, pitch, true
-		mid := rl.NewVector2(x+h.width(f)/2, y+tall/2)
-		g.stage.Flash(p, mid, &g.Kit)
+		g.flashClear(func(size, share float32) (effects.Popup,
+			rl.Vector2) {
+			if uprightNow() {
+				return g.flashInRoom(p, text, size, share)
+			}
+			return g.flashOver(p, text, size, share)
+		}, size)
 	case commons.ScreenGameOver, commons.ScreenReviewDone,
 		commons.ScreenResult:
 		// one spot, centred like the rest of the screen: in the middle
@@ -62,18 +54,64 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		p.Slot, p.Level = true, 0
 		g.stage.Flash(p, rl.NewVector2(look.ScreenWidth/2, mid), &g.Kit)
 	default:
-		// a page of its own: in the middle of its room for them
-		r := g.wordsRoom()
-		h := g.flashLines(text, st.Size, r.Width)
-		pitch := h.size * look.TextScale() * titlePitch
-		more := float32(len(h.lines)-1) * pitch
-		p.Text, p.Size = strings.Join(h.lines, "\n"), h.size
-		w, tall := h.width(f), g.CapHeight(f, h.size)+more
-		mid := rl.NewVector2(r.X+r.Width/2, r.Y+r.Height/2)
-		p.X = mid.X - w/2 + g.InkLeft(f, h.lines[0], h.size)
-		p.Y, p.Pitch, p.Slot = mid.Y-tall/2, pitch, true
+		size := g.flashLines(text, st.Size, g.wordsRoom().Width).size
+		if g.staffShownNow() {
+			g.flashClear(func(size, share float32) (effects.Popup,
+				rl.Vector2) {
+				return g.flashOnPage(p, text, size, share)
+			}, size)
+			return
+		}
+		p, mid := g.flashOnPage(p, text, size, 1)
 		g.stage.Flash(p, mid, &g.Kit)
 	}
+}
+
+// linesAt is text at a size in a room w wide, as flashLines sets it; with a
+// share under 1 its lines are broken at that share of the room.
+func (g *Game) linesAt(text string, size, w, share float32) headLines {
+	if share < 1 {
+		return headLines{kit.LinesAsWritten(g.TitleFont, text, size,
+			share*w), size}
+	}
+	return g.flashLines(text, size, w)
+}
+
+// flashOnPage is p with text on a page of its own: in the middle of the
+// page's room for words.
+func (g *Game) flashOnPage(p effects.Popup, text string,
+	size, share float32) (effects.Popup, rl.Vector2) {
+	f, r := g.TitleFont, g.wordsRoom()
+	h := g.linesAt(text, size, r.Width, share)
+	pitch := h.size * look.TextScale() * titlePitch
+	more := float32(len(h.lines)-1) * pitch
+	p.Text, p.Size = strings.Join(h.lines, "\n"), h.size
+	w, tall := h.width(f), g.CapHeight(f, h.size)+more
+	mid := rl.NewVector2(r.X+r.Width/2, r.Y+r.Height/2)
+	p.X = mid.X - w/2 + g.InkLeft(f, h.lines[0], h.size)
+	p.Y, p.Pitch, p.Slot = mid.Y-tall/2, pitch, true
+	return p, mid
+}
+
+// flashOver is p with text over the staff, written from its left edge, or
+// higher where the staff's lines are in the way.
+func (g *Game) flashOver(p effects.Popup, text string,
+	size, share float32) (effects.Popup, rl.Vector2) {
+	f := g.TitleFont
+	x, y, w := g.flashSpot()
+	h := g.linesAt(text, size, w, share)
+	pitch := h.size * look.TextScale() * titlePitch
+	tall := g.CapHeight(f, h.size) + float32(len(h.lines)-1)*pitch
+	if look.Touch {
+		// on a wide, low staff there is less room of its own over the
+		// lines than over it
+		tail := 0.2 * h.size * look.TextScale() // of a «g»
+		y = max(min(y, g.staffLines().Y-look.Small-tail-tall),
+			g.phoneLayoutNow().Head.Bottom()+look.Small)
+	}
+	p.Text, p.Size = strings.Join(h.lines, "\n"), h.size
+	p.X, p.Y, p.Pitch, p.Slot = x, y, pitch, true
+	return p, rl.NewVector2(x+h.width(f)/2, y+tall/2)
 }
 
 // flashLines is text as it flashes in a room w wide: on one line, made
@@ -123,14 +161,6 @@ func (g *Game) wordsRoom() rl.Rectangle {
 	return r
 }
 
-// staffTop is where the staff's top line stands on a phone.
-func (g *Game) staffTop() float32 {
-	v := g.staffNow()
-	at := notation.PlaceStaff(v.Length, v.Room)
-	high := notation.StaffSpacesToPixels(4)
-	return at.ToCanvas(rl.NewRectangle(at.X, at.Y-high, v.Length, high)).Y
-}
-
 // boardWords is the size of the flashes on the boards that end a run: one
 // for them all, so the words do not jump from part to part. The longest
 // name of a rank stands whole in it on the narrowest screen.
@@ -145,22 +175,18 @@ func boardWords() float32 {
 // a room of their own over the staff, and one size (layout.PraiseRoom).
 func uprightNow() bool { return look.Touch && look.Portrait() }
 
-// flashInRoom shows p in the upright screen's room for praise, from the
-// staff's left end, on as many lines as it takes.
-func (g *Game) flashInRoom(p effects.Popup) {
-	room := g.praiseRoom(p.Text)
-	lines := g.praiseLines(p.Text, room)
-	w := float32(0) // the widest line's
-	for _, line := range lines {
-		w = max(w, kit.Measure(g.TitleFont, line,
-			room.Size*look.TextScale()))
-	}
-	p.Text, p.Slot = strings.Join(lines, "\n"), true
-	p.Size, p.Pitch = room.Size, room.Pitch
-	p.X, p.Y = room.Room.X, room.Caps(len(lines))
-	tall := float32(len(lines)-1)*room.Pitch +
-		g.CapHeight(g.TitleFont, room.Size)
-	g.stage.Flash(p, rl.NewVector2(p.X+w/2, p.Y+tall/2), &g.Kit)
+// flashInRoom is p with text in the upright screen's room for praise, from
+// the staff's left end, on as many lines as it takes.
+func (g *Game) flashInRoom(p effects.Popup, text string,
+	size, share float32) (effects.Popup, rl.Vector2) {
+	f, room := g.TitleFont, g.praiseRoom(text)
+	h := headLines{kit.LinesAsWritten(f, text, size,
+		share*room.Room.Width), size}
+	p.Text, p.Slot = strings.Join(h.lines, "\n"), true
+	p.Size, p.Pitch = size, room.Pitch*size/room.Size
+	p.X, p.Y = room.Room.X, room.Caps(len(h.lines))
+	tall := float32(len(h.lines)-1)*p.Pitch + g.CapHeight(f, size)
+	return p, rl.NewVector2(p.X+h.width(f)/2, p.Y+tall/2)
 }
 
 // praiseRoom is the room for text upright: from the staff's left end, or,
