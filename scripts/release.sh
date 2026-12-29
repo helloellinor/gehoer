@@ -75,12 +75,11 @@ if [ -z "$UNDO" ]; then
 			"\"$ROOT/scripts/publish-test.sh\""
 	MARK="tag $H $TAG"
 	[ -z "$HAS" ] || MARK="leave the tag $TAG, already on $H"
-	if ! git cat-file -e "$H^{commit}" 2>/dev/null; then
-		MARK="set no tag"
-		echo "Note: commit $(short "$H") is not in this clone, so" \
-			"the release gets no tag. To fetch it first, run:" \
+	# the next release looks for the keys in this one's tag
+	git cat-file -e "$H^{commit}" 2>/dev/null ||
+		stop 1 "Commit $(short "$H") of the test version is not in" \
+			"this clone, so nothing is released. To fetch it, run:" \
 			"git -C \"$ROOT\" fetch --all"
-	fi
 fi
 
 # the apps of a trial with accounts stop here, and again on heim below
@@ -94,28 +93,80 @@ if [ -z "$UNDO" ] && [ $OPEN = no ] &&
 	stop 1 "$NOT_OPEN"
 fi
 
-# the apps that know the keys (docs/UPDATES.md) take only what is signed:
-# a test version they would refuse is not let out
-if [ -n "$UNDO" ]; then
-	:
-elif ! [ -f internal/files/updatekeys.txt ] || ! grep -qv \
-	'^[[:space:]]*\(#.*\)\{0,1\}$' internal/files/updatekeys.txt; then
-	echo "Signing is not set up: the Mac app goes out unsigned, and" \
-		"checks no update (docs/UPDATES.md)."
-else
+# The apps that know the keys (docs/UPDATES.md) take only what is signed
+# for a release, with a key that they have themselves. So it is signed here,
+# by the keys of the last released version, whatever is in this checkout.
+# keys_of gives how many there are in a commit, and lays them in a file
+KEYS=internal/files/updatekeys.txt
+keys_of() { # keys_of <commit> <file>
+	: > "$2"
+	! git cat-file -e "$1:$KEYS" 2>/dev/null ||
+		git show "$1:$KEYS" > "$2" || return 1
+	go run ./cmd/devtools -count-update-keys "$2"
+}
+SIGNS=
+if [ -z "$UNDO" ]; then
 	SIGNED=$(mktemp -d)
 	trap 'rm -rf "$SIGNED"' EXIT
 	trap 'exit 1' INT TERM
-	curl -fs "${TEST}versjon-mac.txt" > "$SIGNED/versjon-mac.txt" || true
-	Z=$(sed -n 2p "$SIGNED/versjon-mac.txt")
+	LAST=$(git for-each-ref --sort=-creatordate --count=1 \
+		--format='%(objectname)' 'refs/tags/slept-1.0.*')
+	[ -n "$LAST" ] ||
+		stop 1 "This clone has no tag of an earlier release" \
+			"(slept-…), and can't tell which keys the apps out" \
+			"there have, so nothing is released. Release from the" \
+			"clone that has them. To see them, run:" \
+			"git -C \"$ROOT\" tag -l \"slept-*\""
+	OUT_KEYS=$(keys_of "$LAST" "$SIGNED/out.txt") &&
+		NEW_KEYS=$(keys_of "$H" "$SIGNED/new.txt") ||
+		stop 1 "The keys of the last release, or of the test" \
+			"version, can't be read, for the reason above, so" \
+			"nothing is released. Look at: git -C \"$ROOT\" show" \
+			"$(short "$H"):$KEYS"
+	[ "$OUT_KEYS" = 0 ] || [ "$NEW_KEYS" != 0 ] ||
+		stop 1 "The apps out there check their updates, and the test" \
+			"version has no keys to check the next one with, so" \
+			"nothing is released. To see what became of them, run:" \
+			"git -C \"$ROOT\" log -p $(short "$H") -- $KEYS"
+	[ "$NEW_KEYS" = 0 ] || SIGNS=1
+	[ -n "$SIGNS" ] ||
+		echo "Signing is not set up: the Mac app goes out unsigned," \
+			"and checks no update (docs/UPDATES.md)."
+fi
+if [ -n "$SIGNS" ]; then
+	KEY="$HOME/Library/Application Support/Gehoer signing/update.key"
+	KEY=${GEHOER_UPDATE_KEY:-$KEY}
+	[ -f "$KEY" ] ||
+		stop 1 "The key that updates are signed with is not here:" \
+			"$KEY. With the spare, run:" \
+			"GEHOER_UPDATE_KEY=THE_SPARE \"$ME\""
+	# the first version with keys goes to apps that check nothing
+	[ "$OUT_KEYS" != 0 ] || cp "$SIGNED/new.txt" "$SIGNED/out.txt"
+	T="$SIGNED/versjon-mac.txt"
+	curl -fs "${TEST}versjon-mac.txt" > "$T" || true
+	Z=$(sed -n 2p "$T")
 	case "$Z" in
 	*/* | '') ;;
 	*) curl -fs "$TEST$Z" > "$SIGNED/$Z" || true ;;
 	esac
-	go run ./cmd/devtools -check-update "$SIGNED/versjon-mac.txt" ||
-		stop 1 "The apps out there would not take the Mac app of the" \
-			"test version, so nothing is released. To make a" \
+	# first that it is what was published from here: nothing else that
+	# may lie on the site is signed
+	go run ./cmd/devtools -known-keys "$SIGNED/new.txt" -channel test \
+		-check-update "$T" ||
+		stop 1 "The Mac app in the test place is not the one that was" \
+			"signed there, so nothing is released. To make a" \
 			"new one, run: \"$ROOT/scripts/publish-test.sh\""
+	go run ./cmd/devtools -known-keys "$SIGNED/out.txt" \
+		-update-key "$KEY" -channel release -sign-update "$T" ||
+		stop 1 "The apps out there would not take the Mac app, for" \
+			"the reason above, so nothing is released. With a key" \
+			"that they know, run: GEHOER_UPDATE_KEY=THE_KEY \"$ME\""
+	# it is written on heim by a command there
+	! grep -Eqv '^[A-Za-z0-9+/=._-]+$' "$T" ||
+		stop 1 "The zip has a strange name: $Z. Nothing is released."
+	[ "$(head -1 "$T")" = "$M" ] ||
+		stop 1 "The test version was changed just now, so nothing is" \
+			"released. To see it, run: \"$ME\" -n"
 	echo "The Mac app is signed, and the apps out there will take it."
 fi
 
@@ -125,19 +176,28 @@ fi
 # nothing unasked (docs/SERVING.md). The new files are put in place together
 # when all have come: one stopped before that leaves the old game whole, and
 # files waiting in .~tmp~, which the next one takes away.
+# A test version that is signed anew does not bring its own versjon-mac.txt:
+# the new one is put in its place when the zip it tells of is there.
 lay() {
+	NOT= THEN=
+	if [ "$1" = gehoer/prøv ] && [ -n "$SIGNS" ]; then
+		NOT="--exclude=/versjon-mac.txt "
+		THEN="echo \"$(cat "$T")\" > gehoer/.versjon-mac &&
+	mv gehoer/.versjon-mac gehoer/versjon-mac.txt &&"
+	fi
 	cat <<END
 	rm -rf gehoer/spel/v &&
 	find gehoer -name ".~tmp~" -prune -exec rm -rf "{}" + &&
 	rsync -a --delete --delete-delay --delay-updates --exclude=/prøv/ \\
-		--exclude="/[0-9]*/" --exclude=/spel/v/ $1/ gehoer/ &&
+		$NOT--exclude="/[0-9]*/" --exclude=/spel/v/ $1/ gehoer/ &&
+	$THEN
 	rsync -a --include=/v/ --include="/v/*" --exclude="*" \\
 		$1/spel/ gehoer/spel/
 END
 }
 
-# -n: what it would do, and nothing done. It only reads the version
-# numbers off the site
+# -n: what it would do, and nothing done. It reads the version numbers off
+# the site, and when there are keys the whole Mac app too, to check it
 if [ -n "$DRY" ]; then
 	echo "Domain: $GEHOER_DOMAIN"
 	echo "Out now: 1.0.$(curl -s "${SITE}versjon.txt" | head -1)"

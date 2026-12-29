@@ -67,7 +67,7 @@ func main() {
 	open := flag.Bool("starts", false, "open the builds in the folders "+
 		"given, and fail if the game does not start (starts.go)")
 	var signing updates
-	signing.flags()
+	signing.flags(flag.CommandLine)
 	flag.Parse()
 	modes := 0
 	for _, asked := range []bool{*phone, *open, *attach != "",
@@ -83,7 +83,7 @@ func main() {
 		os.Exit(2)
 	}
 	if signing.asked() {
-		if err := signing.run(); err != nil {
+		if err := signing.run(os.Stdout); err != nil {
 			fail(err)
 		}
 		return

@@ -74,8 +74,11 @@ APK_STOP="$APK_STOP GEHOER_NO_INSTALL=1 \"$ROOT/scripts/package-android.sh\""
 UPDATE_KEYS=internal/files/updatekeys.txt
 UPDATE_KEY="$HOME/Library/Application Support/Gehoer signing/update.key"
 UPDATE_KEY=${GEHOER_UPDATE_KEY:-$UPDATE_KEY}
-SIGNS=
-! grep -qv '^[[:space:]]*\(#.*\)\{0,1\}$' $UPDATE_KEYS || SIGNS=1
+SIGNS=$(go run ./cmd/devtools -count-update-keys $UPDATE_KEYS) ||
+	stop 1 "The keys that updates are signed with can't be read, for" \
+		"the reason above, so nothing is published. Look at:" \
+		"\"$ROOT/$UPDATE_KEYS\""
+[ "$SIGNS" != 0 ] || SIGNS=
 [ -z "$SIGNS" ] || [ -f "$UPDATE_KEY" ] ||
 	stop 1 "The key that updates are signed with is not here:" \
 		"$UPDATE_KEY. With the spare, run:" \
@@ -302,9 +305,11 @@ M=$(plutil -extract CFBundleVersion raw "build/Gehør.app/Contents/Info.plist")
 MACZIP="Gehoer-mac-1.0.$M.zip"
 cp "$OUT/Gehoer-mac.zip" "$OUT/$MACZIP"
 printf '%s\n%s\n' "$M" "$MACZIP" > "$OUT/versjon-mac.txt"
-# the zip's sum and the signature after them: older apps read two lines
+# the zip's sum and the signature after them: older apps read two lines.
+# It is signed as a test version, which only the tester's app takes
 if [ -n "$SIGNS" ]; then
 	go run ./cmd/devtools -update-key "$UPDATE_KEY" \
+		-known-keys $UPDATE_KEYS -channel test \
 		-sign-update "$OUT/versjon-mac.txt" ||
 		stop 1 "The Mac app is not signed, so nothing is published." \
 			"When that is mended, run: \"$ME\""
