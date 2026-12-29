@@ -364,11 +364,17 @@ func (p *Page) rhythmParts() (strip rl.Rectangle,
 
 // WordsRoom is the room for words that flash: at the top of the pad to
 // strike, over its name. Of two pads it is the left, and on the Mac beside
-// the letter of its key: across both they lay over the other's.
+// the letter of its key: across both they lay over the other's. In Finn
+// feilen it is under the buttons.
 func (p *Page) WordsRoom() rl.Rectangle {
 	const name = 24 // the largest a button's name is written
 	_, tap, _, _ := p.rhythmParts()
 	r := tap.Rect
+	if p.round.step == drill.StepCorrect {
+		h := cellHeight(r.Height)
+		return rl.NewRectangle(r.X+look.Pad, r.Y+h,
+			r.Width-2*look.Pad, r.Height-h)
+	}
 	if p.round.hands() == 2 && !look.Touch {
 		pads, _ := p.rhythmPads(tap)
 		r = pads[drill.HandL].Rect
@@ -460,6 +466,13 @@ func (p *Page) rhythmPads(tap control.Button) (pads [2]control.Button,
 	return pads, [2]int32{drill.HandR: rl.KeyJ, drill.HandL: rl.KeyF}
 }
 
+// cellHeight is how high Finn feilen's buttons are in a room this high: so
+// that the words that flash have room under them.
+func cellHeight(room float32) float32 {
+	const words = 44
+	return min(room-words*look.TextScale(), 160)
+}
+
 // cellButtons are Finn feilen's buttons, in the room to strike in: one
 // under each cell of the right hand's bar, as wide as the cell is on
 // the strip, with its number as its key.
@@ -472,7 +485,7 @@ func (p *Page) cellButtons() []control.Button {
 	// the strip's beats, as drawRhythmStrip lays them out
 	in := float32(look.Pad)
 	bw := (strip.Width - 2*in) / (drill.RhythmBeats + 0.5)
-	h := min(tap.Rect.Height, 160)
+	h := cellHeight(tap.Rect.Height)
 	var out []control.Button
 	b := 0
 	for i, c := range p.round.bars[drill.HandR] {
