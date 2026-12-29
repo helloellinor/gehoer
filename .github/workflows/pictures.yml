@@ -1,10 +1,17 @@
-# Shows what a change does to the screens, when somebody asks: draws every
-# shot of cmd/preview with two commits on the same runner and compares
-# them to the pixel (scripts/preview-diff.sh). Green: every picture is the
-# same. Red: some differ, and they lie side by side in the artifacts at
-# the foot of the run's page, for five days.
+# Shows what a change does to the screens: draws every shot of cmd/preview
+# with two commits on the same runner and compares them to the pixel
+# (scripts/preview-diff.sh). Those that differ lie side by side in the
+# artifacts at the foot of the run's page, for five days.
 #
-# To ask, put the label "pictures" on a pull request, or
+# It runs by itself on a pull request that may change a screen. Among the
+# checks there, "Pictures, mac" and so on name the pictures that differ. A
+# change that is meant to be seen is no fault, so they are green all the
+# same: red is only a comparison that could not be made.
+#
+# Asked for, a run is green when every picture is the same, and red when
+# some differ. That red belongs to the comparison, and tells nothing of the
+# branch the run was started from, main or another. To ask, put the label
+# "pictures" on a pull request, which measures the frames too, or
 #
 #	gh workflow run pictures.yml -f head=168
 #	gh workflow run pictures.yml -f base=main -f head=<branch or commit>
@@ -41,10 +48,20 @@ on:
         description: A branch or a commit; empty for a pull request's own
         default: ""
   pull_request:
-    types: [ labeled ]
+    types: [ opened, reopened, synchronize, labeled ]
+    paths:
+    - internal/**
+    - assets/**
+    - cmd/preview/**
+    - cmd/previewcompare/**
+    - scripts/preview-diff.sh
+    - go.mod
+    - go.sum
+    - .github/workflows/pictures.yml
 
 permissions:
   contents: read
+  statuses: write # which pictures differ, among the checks
 
 concurrency:
   group: pictures-${{ github.event.number || github.run_id }}-${{
@@ -60,7 +77,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [ mac, lying, upright, frames ]
+        # the frames only when asked for
+        part: ${{ fromJSON(github.event_name == 'pull_request' &&
+          github.event.action != 'labeled' &&
+          '["mac", "lying", "upright"]' ||
+          '["mac", "lying", "upright", "frames"]') }}
     steps:
     # this workflow's own commit, whose scripts are used; the two to be
     # compared are fetched below
@@ -118,6 +139,7 @@ jobs:
     # to ALSA's "null" device, which throws it away. The screen is larger
     # than any window drawn, so none is cut.
     - name: Draw and compare
+      id: compare
       shell: bash
       env:
         GEHOER_LISENS: "" # Ubuntu in place of the licensed fonts
@@ -156,13 +178,44 @@ jobs:
             "$RUNNER_TEMP/report" | cut -d' ' -f2- || true
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
-        exit $s
+        echo "came-to=$s" >> "$GITHUB_OUTPUT"
+        [ $s -le 1 ] || exit $s
+
+    - name: Tell the pull request which differ
+      if: ${{ github.event_name == 'pull_request' &&
+        matrix.part != 'frames' }}
+      env:
+        GH_TOKEN: ${{ github.token }}
+        COMMIT: ${{ github.event.pull_request.head.sha }}
+        PAGE: ${{ github.server_url }}/${{ github.repository
+          }}/actions/runs/${{ github.run_id }}
+      run: |
+        # light and dark are one here; GitHub takes 140 letters
+        says=$(sed -n 's/^[^ ]* \(.*\)\.png: .*/\1/p' "$RUNNER_TEMP/report" |
+          sort -u | awk '
+            length(names $0) < 90 { names = names " " $0; next }
+            { more++ }
+            END {
+              if (NR == 0) print "every picture is the same"
+              else print NR " differ:" names \
+                (more ? " and " more " more" : "")
+            }')
+        gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" --silent \
+          -f state=success -f context="Pictures, ${{ matrix.part }}" \
+          -f description="$says" -f target_url="$PAGE" ||
+          echo "::warning::Could not tell the pull request: $says"
 
     - name: Keep those that differ
-      if: failure()
+      if: ${{ steps.compare.outputs.came-to == '1' }}
       uses: actions/upload-artifact@v4
       with:
         name: side-by-side-${{ matrix.part }}
         path: build/preview-diff/side-by-side
         if-no-files-found: ignore
         retention-days: 5
+
+    - name: Red where some differ, if it was asked for
+      if: ${{ steps.compare.outputs.came-to == '1' &&
+        (github.event_name != 'pull_request' ||
+        github.event.action == 'labeled') }}
+      run: exit 1

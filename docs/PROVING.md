@@ -16,8 +16,11 @@ The display must be awake, since raylib opens no window without one. If
 you have not the licensed fonts, put `GEHOER_LISENS=` (set to nothing)
 before the command, and Ubuntu stands in for them on both sides.
 
-GitHub does the same with no work for your machine. Put the label
-`pictures` on the pull request, or
+GitHub does the same with no work for your machine, on every pull request
+that may change a screen: the checks called `Pictures` name the pictures
+that differ. They are green all the same, since a change may be meant. To
+have the frames measured too, put the label `pictures` on the pull
+request; to compare any two commits:
 
     gh workflow run pictures.yml -f head=<the pull request's number>
     gh workflow run pictures.yml -f base=main -f head=<a branch>
@@ -30,8 +33,9 @@ foot for five days. Ubuntu stands in for the licensed fonts there
   have changed there since shows as a difference too.
 - Both sides are drawn with the fonts and the baked pictures that lie
   here.
-- The questions come from one row of random numbers. A change that draws
-  one more changes every question after it.
+- The questions come from random numbers, one row for each picture. A
+  change that draws one more changes the questions after it in the same
+  picture.
 - The commit named must be f2958ca or later. Before it, two runs of the
   same code gave different pictures.
 - It knows only the screens in `cmd/preview/shots.go`. Sound, input and
