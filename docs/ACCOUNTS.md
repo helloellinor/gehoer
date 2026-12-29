@@ -308,7 +308,8 @@ What is left:
 Each step works alone, and is taken back without the ones before it.
 
 1. **The server** with `-merge`, and without `-pack`. The browsers go on as
-   before. Back: the server of before. What was merged stays.
+   before. Back: the same program without `-merge` (below). What was merged
+   stays.
 2. **A trial build**: `GEHOER_ACCOUNTS=1` when the apps are built. Without
    it an app has no row and asks no server. Back: the build of before.
 3. **The first sign-in.** The save is copied to `copies/` before anything
@@ -319,3 +320,97 @@ Each step works alone, and is taken back without the ones before it.
 A trial does not become a release by mistake. `publish-test.sh` notes in
 `accounts.txt` which apps have accounts, and `release.sh` then refuses,
 unless it is run with `GEHOER_ACCOUNTS=1` too.
+
+### The server's step
+
+The server runs in the tmux session `gehoerlagring`, and `vakt.sh` starts
+it again when it does not answer within 8 seconds. The command that starts
+it stands in `vakt.sh`, so that is where it is changed. Changed by hand in
+tmux only, it would be back as before at the next restart.
+
+Today:
+
+```sh
+./lagring -port 8735 -dir data -analyse http://127.0.0.1:8440
+```
+
+With accounts, all on one line in `vakt.sh`:
+
+```sh
+GOMEMLIMIT=1GiB choom -n 500 -- ./lagring -port 8735 -dir data
+  -analyse http://127.0.0.1:8440 -merge
+```
+
+The program does not start without `GEHOER_DOMAIN` (or `-domain`). See
+that the line, or what `vakt.sh` reads, gives it: cron hands on nothing.
+
+1. Build the new program beside the old, as `lagring.new`.
+2. `cp -p ~/vakt.sh ~/vakt.sh.before`, `cp lagring lagring.before` and
+   `cp -a data data.before`.
+3. Change the line in `~/vakt.sh`.
+4. `mv lagring.new lagring`, then `tmux kill-session -t gehoerlagring` and
+   `~/vakt.sh`, which starts it with the new line.
+5. Look: `tr '\0' ' ' </proc/$(pgrep -x lagring)/cmdline` ends in
+   `-merge`, and `/gehoer-lagring/` answers.
+
+**Back**, with the new program kept:
+
+```sh
+cp ~/vakt.sh.before ~/vakt.sh
+tmux kill-session -t gehoerlagring; ~/vakt.sh
+```
+
+The apps then keep what is played on the device, and send it when `-merge`
+is back. `lagring.before` is only for a new program that will not run at
+all. `data.before` is not to be put back: what was played since would be
+lost.
+
+`GOMEMLIMIT` makes Go tidy up sooner as the memory nears it. It stops
+nothing: what does is the limits in the program. `choom` has the machine
+end this server before the others, if it runs out all the same.
+
+Measured on a Mac with 8 cores (2026-12-28), with some 1900 who ask at
+once, two merges under way all the time, and large, slow, packed and hung
+requests among them:
+
+- 5000 answers for each account: 295 MB at the most.
+- 36000 answers for each, about all there is room for: 1010 MB at the
+  most without `GOMEMLIMIT`, and 755 MB with it at 1 GiB.
+- `/gehoer-lagring/` answered within 0.1 s, where `vakt.sh` waits 8.
+- `GET konto` answered within 0.4 s, with the codes of a thousand others.
+- At rest: 12 MB.
+
+It is measured again with `GEHOER_MEASURE=5000 go test ./cmd/server -run
+TestMeasureLoad -v`, never against a server that anyone uses. The memory
+of the connections themselves is the machine's, and not in these numbers.
+
+### Later: a service of its own
+
+A user service can have a limit that holds, and does not need `vakt.sh`
+to come up again. It needs lingering for the user (`loginctl enable-linger`,
+which may take an administrator), or it ends when the last session does.
+`~/.config/systemd/user/gehoer-lagring.service`, where `WorkingDirectory`
+is the folder that holds `lagring` and `data`:
+
+```ini
+[Service]
+WorkingDirectory=%h/lagring
+ExecStart=%h/lagring/lagring -port 8735 -dir data \
+  -analyse http://127.0.0.1:8440 -merge
+Environment=GOMEMLIMIT=1GiB
+# and GEHOER_DOMAIN, in a file that only the user can read
+EnvironmentFile=%h/lagring/domain
+MemoryMax=2G
+OOMScoreAdjust=500
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target
+```
+
+The limit is then the service's alone, and not that of the scope which the
+server shares with others today. In `vakt.sh` the kill and the start become
+`systemctl --user restart gehoer-lagring`, in the same step, or there would
+be two servers for one port. Cron must set
+`XDG_RUNTIME_DIR=/run/user/$(id -u)` for it.
