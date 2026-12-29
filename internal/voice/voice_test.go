@@ -114,6 +114,35 @@ func TestWaitWithoutVoice(t *testing.T) {
 	}
 }
 
+// On a phone lying down a clause is shrunk to fit, where a whole line is
+// parted. A later clause is no line of its own: it is not parted again, for
+// then its last word was gone after half a second (Sak 411).
+func TestPartNotPartedAgain(t *testing.T) {
+	const long = "Fin kombo, så lenge han varte."
+	v := Voice{queue: []line{{show: long, style: Style{Wait: true}}}}
+	var got []string
+	for f := range 1000 {
+		now := float64(f) / 100
+		v.Update(now, func(s string, st Style, now, length float64) {
+			fits := func(part string) bool {
+				return part != s || len([]rune(part)) < 16
+			}
+			v.FlashSaid(s, st, now, length, fits,
+				func(part string, share float64) {
+					got = append(got, part)
+					if share < readTime(part)-1e-9 {
+						t.Errorf("%q stands %.2f s",
+							part, share)
+					}
+				})
+		})
+	}
+	want := []string{"Fin kombo,", "så lenge han varte."}
+	if !slices.Equal(got, want) {
+		t.Errorf("shown as %q, want %q", got, want)
+	}
+}
+
 // The list the recordings are made from is the same each time it is
 // written, so two of them can be compared line by line.
 func TestLinesInOneOrder(t *testing.T) {
@@ -357,8 +386,8 @@ func TestLineInEachLanguage(t *testing.T) {
 			"Nytt heidersteikn!", "nytt-heidersteikn"},
 		{nb, "Ny medalje!", "Ny medalje!", "Ny medalje!",
 			"ny-medalje"},
-		{nn, "komma Sånn, ja!", "Slik, ja, <| rein kvint.",
-			"Slik, ja,", "komma-slik-ja"},
+		{nn, "komma Sånn, ja!", "Sånnja, <| rein kvint.",
+			"Sånn, ja,", "komma-saann-ja"},
 		// said in one breath, written as it is meant
 		{nb, "komma Sånn, ja!", "Sånnja, <| ren kvint.",
 			"Sånn, ja,", "komma-saann-ja"},

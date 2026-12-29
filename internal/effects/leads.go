@@ -111,6 +111,9 @@ var LeadLooks = [...]LeadLook{
 	// ×2: a bigger gold word, a few sparks, no buzz
 	praise.LeadDouble: {Colour: look.Star, Size: 48, Level: 1,
 		Clouds: cloud(10, look.Star, starLight)},
+	// a fast answer, or right on one missed last time
+	praise.LeadEarned: {Colour: look.Right, Size: 52,
+		Clouds: cloud(16, greens...), Heavy: true},
 	// ×1: a word rhyming with the name, when the name is said
 	praise.LeadRhyme: {Colour: look.Right, Size: 40, Down: -60},
 	praise.LeadChase: {Colour: look.Star, Size: 40, Down: -60},
