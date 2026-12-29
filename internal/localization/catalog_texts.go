@@ -1872,11 +1872,11 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Slaget delt i fire: ti-ki-ti-ki.",
+		key: "Slaget delt på fire: ta-ka-ta-ka.",
 		nn:  "Slaget delt på fire: ta-ka-ta-ka.",
 		nb:  "Slaget delt på fire: ta-ka-ta-ka.",
 		en:  "The beat in four: ta-ka-ta-ka.",
-		fr:  "Le temps divisé en quatre\u202f: ti-ki-ti-ki.",
+		fr:  "Le temps divisé en quatre\u202f: ta-ka-ta-ka.",
 	},
 
 	{

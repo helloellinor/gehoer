@@ -71,8 +71,8 @@ var toEnglish = map[string]string{
 	"bindebogar":   "ties",
 	"slaget og dei to halvdelane av det.": "the beat and its " +
 		"two halves.",
-	"slaget delt i tre: ta-ka-da.":     "the beat in three: ta-ka-da.",
-	"slaget delt i fire: ti-ki-ti-ki.": "the beat in four: ti-ki-ti-ki.",
+	"slaget delt i tre: ta-ka-da.":      "the beat in three: ta-ka-da.",
+	"slaget delt på fire: ta-ka-ta-ka.": "the beat in four: ta-ka-ta-ka.",
 	"tonar som varer over fleire slag: ta-a.": "tones that last " +
 		"over several beats: ta-a.",
 	"slag der det er stilt.": "beats of silence.",

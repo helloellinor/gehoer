@@ -147,8 +147,8 @@ var toFrench = map[string]string{
 
 	// the syllables of the rhythms are the game's own, in every language
 	"ta": "ta", "ka": "ka", "ta-a": "ta-a", "ta-ka": "ta-ka",
-	"ta-ka-da": "ta-ka-da", "ta-da": "ta-da", "ti": "ti", "ki": "ki",
-	"da": "da", "ti-ki-ti-ki": "ti-ki-ti-ki",
+	"ta-ka-da": "ta-ka-da", "ta-da": "ta-da", "da": "da",
+	"ta-ka-ta-ka": "ta-ka-ta-ka",
 }
 
 // A letter alone is never turned into a tone's name, though c is do: it may
