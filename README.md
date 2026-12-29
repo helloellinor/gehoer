@@ -171,9 +171,11 @@ the commit it built (`utgaave.txt`), and stops when a file here is
 changed or new and not committed; `-n` prints the check. The Android
 app it gives out is the one last built: when that was from another
 commit, it says which, and goes on. `release.sh` marks the commit
-released with the tag `slept-1.0.<version of the Mac app>` in the clone
-it is run from. It never moves a tag: if the tag is on another commit,
-it stops before anything is changed on the server. The line in
+released with the tag `slept-1.0.<version of the Mac app>`, and pushes
+it to GitHub. It never moves a tag: if the tag is on another commit,
+it stops before anything is changed on the server. It also stops when
+the version people have now has no such tag in the clone: a fresh one
+needs `git fetch --tags` ([docs/UPDATES.md](docs/UPDATES.md)). The line in
 `web/index.html` that sends `heim.bitraf.no` on to HTTPS (at the
 domain `publish-test.sh` fills in) does nothing on any other domain.
 

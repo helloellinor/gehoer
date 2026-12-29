@@ -65,19 +65,57 @@ own backups, if there are any.
 
 ## What release.sh stops at
 
-An app checks with the keys of the version it runs. So `release.sh` goes by
-the `updatekeys.txt` of the last released commit, the newest `slept-…` tag,
-and not by the checkout's. It stops when:
+An app checks with the keys of the version it runs, and not everyone has the
+last one: someone may have skipped it, or have one that was undone. So
+`release.sh` goes by the `updatekeys.txt` of every released version, the
+`slept-1.0.…` tags, and not by the checkout's. It stops when:
 
-- the apps out there have keys, and the test version has none,
-- the key it is signed with is not one that those apps have, as when both
-  are replaced at once,
+- some released version has keys, and the test version has none,
+- a released version with keys does not know the key it is signed with. It
+  says which. Sign with one that they all know, or say with `-leave-behind`
+  that those who still have them must fetch the app anew from the page,
 - a key file is damaged,
-- the clone has no `slept-…` tag. They are only in the clone that releases
-  are made from.
+- the version people have now, by the site's `versjon-mac.txt`, has no tag.
+
+So a new key can sign once every released version knows it. Until then the
+one in use before it does, or the spare.
 
 `release.sh -n` does all of this too. Once there are keys it therefore
 fetches the whole zip, some 25 MB.
+
+## The tags, and one that is missing
+
+`release.sh` sets the tag just before it lays the files out. If the line to
+heim is cut, the version may be out, and it has its tag. Run it again. The
+tag of one that never came out does no harm: its keys count too.
+
+The tags are on GitHub. A fresh clone that releases are to be made from
+needs them all: `git fetch --tags`. `release.sh` pushes its new tag itself
+when the release is out. If that fails, it says so, with the command to run,
+and the release still counts.
+
+If a tag is not on GitHub either, it must be set by hand, for every released
+version that has keys. For the one people have now:
+
+1. The number is the first line of `versjon-mac.txt` on the site, and the
+   commit is `utgaave.txt` beside it.
+2. The site's word is not enough for the commit: anyone who can write there
+   can have changed it. Fetch the zip that `versjon-mac.txt` names, unpack
+   it, and look at what the program was built with, without opening it. If
+   there is a zip from the build itself, look at that one.
+
+       go version -m Gehør.app/Contents/MacOS/gehoer | grep -a game.Commit
+
+   It must be the same commit, and one that is in `main`:
+
+       git merge-base --is-ancestor COMMIT origin/main && echo yes
+
+3. `git tag slept-1.0.NUMBER COMMIT`, and
+   `git push origin refs/tags/slept-1.0.NUMBER`. Never with force: a tag is
+   not moved.
+
+The version before it is in `gehoer-forre/` on heim, in the same way. For
+those before that there is only what was written down when they went out.
 
 **A damaged key file** is one with the line ends of another system (CR), with
 any character but plain ASCII, with a line that is no key, or with a key
@@ -103,6 +141,21 @@ built with one all the same offers no updates, and says why in its log.
   that key is `~/.android/debug.keystore`, and needs a spare too.
 - The Mac it is built on, if someone else runs programs there.
 - Being kept from hearing of a new version.
+- `utgaave.txt` and `accounts.txt`, which lie unsigned in the test place
+  and tell `release.sh` which commit the test version is, and whether its
+  apps have accounts. Whoever can write on the site can change them. Apps
+  with keys still take no program of theirs, for the zip is signed. But they
+  can
+  - name another commit in `utgaave.txt`, one that the clone has and whose
+    keys fit the signature. The tag is then set on that one. A later release
+    may then be signed with a key that these apps do not have, and they
+    refuse it. In git it looks as if people have other code than they do,
+  - take away `accounts.txt`. A trial with accounts is then released to
+    everyone, if `release.sh` is run while it lies in the test place,
+  - put one there, and `release.sh` stops when it should not.
+
+  So see that the commit `release.sh -n` tells of is the one that was
+  published, and that what is in the test place is no trial.
 - An earlier version, signed as a release, being served again. An app takes
   it if it is newer than its own. So one who has 1 can be given 2 when 3 is
   out, but never something older than what they have.
