@@ -49,8 +49,8 @@ func TestCompareFolders(t *testing.T) {
 		image.Pt(2, 3), image.Pt(5, 4))
 	writePicture(t, before, "c.png", 8, 8)
 	writePicture(t, after, "c.png", 8, 9)
-	writePicture(t, before, "gone.png", 8, 8)
-	writePicture(t, after, "new.png", 8, 8)
+	writePicture(t, before, "gone.png", 8, 8, image.Pt(1, 1))
+	writePicture(t, after, "new.png", 8, 8, image.Pt(1, 1))
 	out.Reset()
 	same, err = compareFolders(&out, before, after, beside)
 	if err != nil || same {
@@ -68,10 +68,35 @@ func TestCompareFolders(t *testing.T) {
 	if out.String() != want {
 		t.Errorf("got:\n%swant:\n%s", &out, want)
 	}
-	// only what differs, and is in both folders, is laid side by side
+	// only what differs is laid side by side
 	saved, err := pictureNames(beside)
-	if err != nil || strings.Join(saved, " ") != "b.png c.png" {
+	if err != nil ||
+		strings.Join(saved, " ") != "b.png c.png gone.png new.png" {
 		t.Errorf("side by side: %v, err = %v", saved, err)
+	}
+	// the white point is to the left in what is gone, and to the right,
+	// past the gap, in what is new
+	for name, want := range map[string][2]bool{
+		"gone.png": {true, false},
+		"new.png":  {false, true},
+	} {
+		f, err := os.Open(filepath.Join(beside, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := png.Decode(f)
+		f.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		white := color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+		right := m.Bounds().Dx() - 8
+		got := [2]bool{pixel(m, 1, 1) == white,
+			pixel(m, right+1, 1) == white}
+		if got != want {
+			t.Errorf("%s: white to the left and right: %v, want %v",
+				name, got, want)
+		}
 	}
 }
 

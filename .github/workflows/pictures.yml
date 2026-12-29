@@ -59,9 +59,10 @@ on:
     - go.sum
     - .github/workflows/pictures.yml
 
+# The code that is drawn may be a stranger's pull request. The job that
+# runs it may only read, and what it hands on is not trusted.
 permissions:
   contents: read
-  statuses: write # which pictures differ, among the checks
 
 concurrency:
   group: pictures-${{ github.event.number || github.run_id }}-${{
@@ -82,6 +83,10 @@ jobs:
           github.event.action != 'labeled' &&
           '["mac", "lying", "upright"]' ||
           '["mac", "lying", "upright", "frames"]') }}
+    outputs: # each part fills in its own
+      mac: ${{ steps.compare.outputs.mac }}
+      lying: ${{ steps.compare.outputs.lying }}
+      upright: ${{ steps.compare.outputs.upright }}
     steps:
     # this workflow's own commit, whose scripts are used; the two to be
     # compared are fetched below
@@ -89,6 +94,7 @@ jobs:
       with:
         submodules: true
         fetch-depth: 0
+        persist-credentials: false
 
     - name: Set up Go
       uses: actions/setup-go@v5
@@ -147,6 +153,7 @@ jobs:
         PREVIEW_LAYOUTS: ${{ matrix.part == 'frames' && 'mac upright' ||
           matrix.part }}
         PREVIEW_FRAMES: ${{ matrix.part == 'frames' && '1' || '' }}
+        PART: ${{ matrix.part }}
       run: |
         if [ -n "$PREVIEW_FRAMES" ]; then
           for c in "$BASE" "$HEAD"; do
@@ -178,32 +185,24 @@ jobs:
             "$RUNNER_TEMP/report" | cut -d' ' -f2- || true
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
-        echo "came-to=$s" >> "$GITHUB_OUTPUT"
         [ $s -le 1 ] || exit $s
 
-    - name: Tell the pull request which differ
-      if: ${{ github.event_name == 'pull_request' &&
-        matrix.part != 'frames' }}
-      env:
-        GH_TOKEN: ${{ github.token }}
-        COMMIT: ${{ github.event.pull_request.head.sha }}
-        PAGE: ${{ github.server_url }}/${{ github.repository
-          }}/actions/runs/${{ github.run_id }}
-      run: |
         # light and dark are one here; GitHub takes 140 letters
         says=$(sed -n 's/^[^ ]* \(.*\)\.png: .*/\1/p' "$RUNNER_TEMP/report" |
           sort -u | awk '
             length(names $0) < 90 { names = names " " $0; next }
             { more++ }
             END {
-              if (NR == 0) print "every picture is the same"
-              else print NR " differ:" names \
+              if (NR) print NR " differ:" names \
                 (more ? " and " more " more" : "")
             }')
-        gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" --silent \
-          -f state=success -f context="Pictures, ${{ matrix.part }}" \
-          -f description="$says" -f target_url="$PAGE" ||
-          echo "::warning::Could not tell the pull request: $says"
+        # xvfb-run and tee may fail with 1 too
+        if [ $s = 1 ] && [ -z "$says" ]; then
+          echo "::error::Ended with 1, but no picture is named"
+          exit 2
+        fi
+        echo "came-to=$s" >> "$GITHUB_OUTPUT"
+        echo "$PART=${says:-every picture is the same}" >> "$GITHUB_OUTPUT"
 
     - name: Keep those that differ
       if: ${{ steps.compare.outputs.came-to == '1' }}
@@ -219,3 +218,41 @@ jobs:
         (github.event_name != 'pull_request' ||
         github.event.action == 'labeled') }}
       run: exit 1
+
+  # Runs nothing of the code that was drawn, so it may write. The words
+  # come from that code: they are only ever text here, and of them only
+  # letters, digits and a few signs are kept. A part that says nothing was
+  # not compared, and is red by itself.
+  tell:
+    name: tell the pull request
+    needs: compare
+    if: ${{ !cancelled() && github.event_name == 'pull_request' &&
+      needs.compare.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write # which pictures differ, among the checks
+    steps:
+    - name: Tell which pictures differ
+      env:
+        LC_ALL: C.UTF-8 # å is a letter
+        GH_TOKEN: ${{ github.token }}
+        COMMIT: ${{ github.event.pull_request.head.sha }}
+        PAGE: ${{ github.server_url }}/${{ github.repository
+          }}/actions/runs/${{ github.run_id }}
+        MAC: ${{ needs.compare.outputs.mac }}
+        LYING: ${{ needs.compare.outputs.lying }}
+        UPRIGHT: ${{ needs.compare.outputs.upright }}
+      run: |
+        tell() {
+          says=$(printf '%s' "$2" | tr '\n' ' ' |
+            sed 's/[^[:alnum:] :_-]//g')
+          [ -n "$says" ] || return 0
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" --silent \
+            -f state=success -f context="Pictures, $1" \
+            -f description="${says:0:140}" -f target_url="$PAGE" ||
+            echo "::warning::Could not tell of the pictures, $1"
+        }
+        tell mac "$MAC"
+        tell lying "$LYING"
+        tell upright "$UPRIGHT"
