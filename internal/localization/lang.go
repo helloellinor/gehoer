@@ -150,7 +150,8 @@ var toBokmal = map[string]string{
 	"leksjonar": "leksjoner", "leksjonane": "leksjonene",
 	"rundar": "runder", "bonusrundar": "bonusrunder",
 	"dagar": "dager", "timar": "timer",
-	"namn": "navn", "namnet": "navnet", "tonenamn": "tonenavn",
+	"saman": "sammen",
+	"namn":  "navn", "namnet": "navnet", "tonenamn": "tonenavn",
 	"akkordar": "akkorder", "sus-akkordar": "sus-akkorder",
 	"treklangar": "treklanger", "firklangar": "firklanger",
 	"treklangane": "treklangene", "firklangane": "firklangene",
@@ -208,14 +209,29 @@ func (l *Language) Tr(s string) string {
 	return l.turn(s)
 }
 
+// endsInDigit reports whether s ends with a number, as a lesson's does.
+func endsInDigit(s string) bool {
+	return s != "" && s[len(s)-1] >= '0' && s[len(s)-1] <= '9'
+}
+
 // turn puts s, which is nynorsk, into the language by its word list;
 // the result is kept in its cache.
 func (l *Language) turn(s string) string {
 	if v, ok := l.cache[s]; ok {
 		return v
 	}
+	// «Tonetrinn 7: Alle sju …»: the title after the colon is whole in the
+	// catalog, and shown as it is there
+	if head, title, ok := strings.Cut(s, ": "); ok && endsInDigit(head) {
+		if v, whole := l.whole[title]; whole {
+			v = l.Tr(head) + ": " + v
+			l.cache[s] = v
+			return v
+		}
+	}
 	low := strings.ToLower(s)
 	var out strings.Builder
+	var left []string // the words the list does not have
 	prev := rune(' ')
 	for i := 0; i < len(s); {
 		if !inWord(prev) {
@@ -249,11 +265,17 @@ func (l *Language) turn(s string) string {
 			}
 		}
 		r, n := utf8.DecodeRuneInString(s[i:])
+		if missed != nil && unicode.IsLetter(r) && !inWord(prev) {
+			left = append(left, firstWord(low[i:]))
+		}
 		out.WriteRune(r)
 		prev = r
 		i += n
 	}
 	v := out.String()
 	l.cache[s] = v
+	if missed != nil {
+		missed.tell(l, s, v, left)
+	}
 	return v
 }

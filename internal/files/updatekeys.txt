@@ -1,0 +1,8 @@
+# THE KEYS THAT THE MAC APP'S UPDATES ARE SIGNED WITH: the public halves.
+#
+# One on a line, as scripts/make-update-key.sh writes it. Any of them will
+# do, so there can be one in use and a spare. While there is none here,
+# signing is not set up: the app checks nothing, and takes an update as it
+# did before (docs/UPDATES.md).
+#
+# Never a private key: this file is in git.

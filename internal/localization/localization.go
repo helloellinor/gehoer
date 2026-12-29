@@ -169,7 +169,7 @@ func (l *Language) MinorName(tone string) string {
 }
 
 // KeyName is the whole name of the key at a place on the circle of fifths:
-// «Ess-dur», «c-moll». English is made from it by its word list.
+// «Ess-dur», «c-moll», in English «Eb major», «C minor».
 func (l *Language) KeyName(place int, minor bool) string {
 	name, small := l.CircleNames()
 	short, mode := name[place], "-dur"
@@ -178,6 +178,10 @@ func (l *Language) KeyName(place int, minor bool) string {
 	}
 	if l == French {
 		return frenchKeyName(short, minor)
+	}
+	if l == English {
+		return Capital(short) + map[bool]string{false: " major",
+			true: " minor"}[minor]
 	}
 	return short + mode
 }

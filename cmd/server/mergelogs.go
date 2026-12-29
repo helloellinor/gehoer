@@ -1,7 +1,6 @@
 package main
 
-// Joining the logs of two devices on one account. Nothing calls this
-// yet: it is the first step of letting both keep their progress.
+// Joining the logs of two devices on one account.
 //
 // A log is a file of JSON lines that only grows, one line per answer
 // (internal/drill/cards.go). Two devices that were in step and then
@@ -30,6 +29,7 @@ import (
 	"time"
 
 	saved "gehoer/internal/files"
+	"gehoer/internal/praise"
 )
 
 // logLine is one line of a log, and of what it says only what the
@@ -54,6 +54,8 @@ type logLine struct {
 	day   string
 	right bool // the shape played was the one chosen
 	star  bool // the hidden tone was named in time
+	// points is the least that it is sure to have given (leastPoints)
+	points int
 }
 
 // maxLogLines is the most lines of one log that are merged. A line takes
@@ -102,6 +104,7 @@ func readLog(content string) []logLine {
 			Shape  *int      `json:"shape"`
 			Chosen *int      `json:"chosen"`
 			Result string    `json:"result"`
+			answerKnown
 		}
 		line := logLine{text: text, at: last}
 		if json.Unmarshal([]byte(text), &r) == nil && !r.Time.IsZero() {
@@ -114,12 +117,51 @@ func readLog(content string) []logLine {
 			line.right = r.Shape != nil && r.Chosen != nil &&
 				*r.Shape == *r.Chosen
 			line.star = r.Result == "stjerne"
+			if line.right {
+				line.points = r.leastPoints()
+			} else if !r.Time.Before(sinceStarPoints) {
+				line.points = toneLeast[r.Result]
+			}
 			last = r.Time
 		}
 		lines = append(lines, line)
 	}
 	return lines
 }
+
+// answerKnown is what a line says of how an answer was given. A line with
+// something else than a number there is an answer all the same.
+type answerKnown struct {
+	Millis  any    `json:"millis"`
+	Replays any    `json:"replays"`
+	Source  string `json:"source"`
+}
+
+// leastPoints is what a right answer is sure to have given. The points of
+// a Vekeprøve come at its end, and one that is left gives none: they are
+// counted by the test itself (proved).
+func (a answerKnown) leastPoints() int {
+	millis, _ := a.Millis.(float64)
+	replays, _ := a.Replays.(float64)
+	switch {
+	case a.Source == "weeklyTest":
+		return 0
+	case millis <= 0 || replays > 0:
+		// no time told, or it may be counted from another playing
+		return pointsPerRight
+	}
+	const long = 60_000 // it gives no other points than this
+	return praise.LeastPoints(int(min(millis, long)),
+		a.Source == "leksjon")
+}
+
+// toneLeast is what the hidden tone gives at least, with no combo. What it
+// gave before sinceStarPoints nobody has written down.
+var (
+	toneLeast = map[string]int{
+		"stjerne": praise.StarPoints, "sein": praise.SlowPoints}
+	sinceStarPoints = time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+)
 
 // joinLogs is every line of a and b, once, the oldest first. The order
 // matters to the game: a medal is won by the last answers to a shape

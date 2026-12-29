@@ -83,10 +83,11 @@ func (g *Kit) DigitsTop(cy, size float32) float32 {
 		g.CapHeight(g.DigitFont, size)/2
 }
 
-// Wrapped draws text broken into lines no wider than width.
+// Wrapped draws text broken into lines no wider than width. A line is
+// drawn as it is: looked up alone, an English «no» would become «now».
 func (g *Kit) Wrapped(s string, x, y, size, width float32, color rl.Color) {
 	for _, line := range WrapLines(g.Tr(s), size, width) {
-		g.Text(line, x, y, size, color)
+		DrawLetters(g.TextFont, line, x, y, size, color)
 		y += size * 1.3 * look.TextScale() // the text is drawn that much larger
 	}
 }

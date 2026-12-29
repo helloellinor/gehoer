@@ -113,6 +113,8 @@ func (g *Game) updateSettings() {
 		buzz(hapticTick) // so you feel it come back
 	case menus.SettingReminder:
 		g.scheduleReminder()
+	case menus.SettingAccount:
+		g.accountPressed()
 	}
 }
 

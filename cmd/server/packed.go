@@ -21,12 +21,16 @@ import (
 // no version, where a 404 would stand as an error in every console.
 func (s *server) packedLogs(w http.ResponseWriter) {
 	version := "0"
-	if s.pack && s.analysisReadsPacked() {
+	if s.mayPack() {
 		version = saved.PackedVersion
 	}
 	// a page gone away needs no more
 	_, _ = io.WriteString(w, version+"\n")
 }
+
+// mayPack tells whether logs may be packed: it is turned on, and all who
+// read them can.
+func (s *server) mayPack() bool { return s.pack && s.analysisReadsPacked() }
 
 // analysisReadsPacked asks Gehørsanalyse whether it reads the version that
 // this server does. It is a program of its own, and counts the answers:

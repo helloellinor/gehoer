@@ -1369,7 +1369,7 @@ var catalog = []wholeText{
 		key: "Dur og moll i samklang",
 		nn:  "Dur og moll i samklang",
 		nb:  "Dur og moll i samklang",
-		en:  "Major and minor i harmonic",
+		en:  "Major and minor, harmonic",
 		fr:  "Majeur et mineur, plaqués",
 	},
 
@@ -1553,7 +1553,7 @@ var catalog = []wholeText{
 	{
 		key: "Alle intervalla utan ende. Vel sjølv retning og kva intervall " +
 			"som er med.",
-		nn: "Unedelege intervallar. Vel sjølv retning og kva intervall som " +
+		nn: "Uendelege intervallar. Vel sjølv retning og kva intervall som " +
 			"er med.",
 		nb: "Uendelige intervaller. Velg selv retning og hvilke som er med.",
 		en: "All the intervals, without end. Choose the direction and which " +
@@ -1897,11 +1897,11 @@ var catalog = []wholeText{
 	},
 
 	{
-		key: "Slaget delt i fire: ti-ki-ti-ki.",
+		key: "Slaget delt på fire: ta-ka-ta-ka.",
 		nn:  "Slaget delt på fire: ta-ka-ta-ka.",
 		nb:  "Slaget delt på fire: ta-ka-ta-ka.",
 		en:  "The beat in four: ta-ka-ta-ka.",
-		fr:  "Le temps divisé en quatre\u202f: ti-ki-ti-ki.",
+		fr:  "Le temps divisé en quatre\u202f: ta-ka-ta-ka.",
 	},
 
 	{
@@ -2191,6 +2191,22 @@ var catalog = []wholeText{
 		nb:  "Påminnelse",
 		en:  "Reminder",
 		fr:  "Rappel",
+	},
+
+	{
+		key: "Logg inn",
+		nn:  "Logg inn",
+		nb:  "Logg inn",
+		en:  "Sign in",
+		fr:  "Se connecter",
+	},
+
+	{
+		key: "Logg ut",
+		nn:  "Logg ut",
+		nb:  "Logg ut",
+		en:  "Sign out",
+		fr:  "Se déconnecter",
 	},
 
 	{

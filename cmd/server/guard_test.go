@@ -123,7 +123,7 @@ func TestBothSidesAreKept(t *testing.T) {
 	session := x.codeAccount()
 	x.keep(session, played(40, 60, "phone"))
 	laptop := played(40, 5, "laptop")
-	if got := x.keep(session, laptop); got != nil {
+	if got := x.keep(session, laptop); got["apart"] != true {
 		t.Errorf("the laptop is answered %v", got)
 	}
 	want := func(what string, main map[string]string,

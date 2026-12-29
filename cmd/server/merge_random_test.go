@@ -30,6 +30,7 @@ type player struct {
 	answers  []string
 	bonus    []string
 	settings map[string]any
+	name     string    // its part of the points, "" for an old page
 	old      bool      // goes by UTC, wherever the player is
 	last     time.Time // last played, on the player's clock
 }
@@ -153,12 +154,17 @@ func (p *player) progressFile(t *testing.T) string {
 
 func (p *player) document(t *testing.T) []byte {
 	t.Helper()
-	return doc(t, "Ola", map[string]string{
+	files := map[string]string{
 		answersKey:  file(p.answers...),
 		bonusKey:    file(p.bonus...),
 		cardsKey:    cardsFile(t, p.cards),
 		progressKey: p.progressFile(t),
-	})
+	}
+	if p.name != "" {
+		files[earnedKey] = asJSON(t,
+			drill.Earned{}.Settle(&p.progress, p.name))
+	}
+	return doc(t, "Ola", files)
 }
 
 // life is when and where a made-up player plays.
@@ -351,6 +357,14 @@ func gameProgress(t *testing.T, files map[string]string) *drill.Progress {
 func TestThreeDevices(t *testing.T) {
 	for seed := range uint64(seeds) {
 		devices, known := apart(t, seed, false)
+		if gameProgress(t, map[string]string{
+			progressKey: known.progress}).XP == 0 {
+			// with nothing in common, and no names, nobody can tell
+			// that it is so (apartOrKnown)
+			for i, p := range devices {
+				p.name = fmt.Sprint("device ", i)
+			}
+		}
 		got := sameInAnyOrder(t, seed, devices, known)
 		checkStreak(t, seed, got, devices...)
 		if atHome(seed) {
@@ -448,11 +462,11 @@ func FuzzMerge(f *testing.F) {
 			progressKey: progress1, cardsKey: cards1})
 		b := doc(t, "", map[string]string{answersKey: log2,
 			progressKey: progress2, cardsKey: cards2})
-		got, err := mergeDocuments(a, b, nil)
+		got, err := mergeDocuments(a, b, nil, "")
 		if err != nil {
 			return // it says so, and nothing is written
 		}
-		again, err := mergeDocuments(got, b, nil)
+		again, err := mergeDocuments(got, b, nil, "")
 		if err != nil || string(again) != string(got) {
 			t.Errorf("again: %s (%v)\nwant %s", again, err, got)
 		}

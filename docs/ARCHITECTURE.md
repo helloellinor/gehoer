@@ -311,6 +311,9 @@ saved beside it as `.apart` and joined later. The same file,
 saved. Play that no account has is kept in the browser under
 `gehoer-aside/` when the player signs in (`web/account.js`).
 
+The apps can share progress with the web through an account, but it is
+switched off until the way to sign in is decided ([ACCOUNTS](ACCOUNTS.md)).
+
 The game in a browser never waits for the server. It asks for the
 progress (`gehoerBegin`) and begins with what the browser has. Is the
 signed-in account's own progress still to come, it begins at nothing, and
@@ -321,6 +324,17 @@ at home, between two rounds (`TakeSaved` in `internal/game/saved.go`), with
 what was played meanwhile on top. Every request has a time limit, and a
 server that fails is asked again later and later, at times that differ from
 browser to browser, and never before the time it gives in `Retry-After`.
+
+The page notes where it was last in step with the account
+(`gehoer-in-step`): the sums, how long each log was, and who had won what.
+What has been played since is laid on top of whatever the account has by
+then, so two devices that have played at once need no merging on the
+server. Each browser counts what is won in it under a name of its own
+(`gehoer-part`), in `earned.json` in what it sends, and so nothing is
+counted twice, not even points that no answer tells of. When nobody can
+tell what is new, the server keeps both sides and answers `apart`, and the
+page then says that saving fails: never «saved» of what the account can't
+show.
 
 The game is kept on the device, to open without net. The page fills the
 copy while the game runs (`web/keep.js`), one file at a time, and goes on
@@ -333,9 +347,17 @@ use (`gehoerVoiceOf` in `web/index.html`), and another's when it is chosen.
 
 `cmd/server` keeps accounts, progress and classes for those who play in
 a browser. Older progress never takes the place of newer there; what two
-devices each have of their own is kept in `apart/` (`guard.go`). Its routes are listed at the top of `cmd/server/main.go` and
-`cmd/server/classes.go`. `cmd/analyse`, Gehørsanalyse, reckons from the
-answers what each player mixes up, for the teacher's page.
+devices each have of their own is kept in `apart/` (`guard.go`). Started
+with `-merge`, it merges the two (`mergeuploads.go`, rules in `merge.go`),
+and lays what an account had before its first merge in `before-merge/`.
+The way back is the same program without `-merge`, and not an older one:
+that does not know whose the points are. Every device names what it wins,
+and the sum is exact. Where a page from before the names has gone its own
+way, the sum is what the answers tell of: never less than any one device
+had, too low at worst, and never too high. When much is sent at once, some
+are asked to come back later (`load.go`). Its routes are listed at the top
+of `cmd/server/main.go` and `cmd/server/classes.go`. `cmd/analyse`,
+Gehørsanalyse, reckons from the answers what each player mixes up, for the teacher's page.
 
     preview          draws every screen to a picture
     previewcompare   compares two folders of such pictures
@@ -380,8 +402,9 @@ whole texts. In French word by word would be wrong nearly every time: the
 adjective comes last and follows its noun («stor ters», «tierce
 majeure»). Such a text is taken apart by `internal/localization/french.go`
 instead, and one it does not know is shown in nynorsk.
-`TestFrenchScreens` (`internal/game`) plays every scene in French and
-fails on such a text; add its words or its pattern there.
+`TestFrenchScreens` (`internal/game`) plays every page in French, English
+and bokmål, and fails on such a text and on a word the other two leave in
+nynorsk; add its words or its pattern there, or the word to its list.
 
 Until the player chooses a language, the game starts in the first of the
 device's that it has, else in English, text and voice alike. Every build
@@ -426,8 +449,8 @@ them:
   address
 - the recordings in `assets/stemme`, each named after the line it says
 - the published addresses (`spel/`, `prøv/`), and `versjon.txt`,
-  `versjon-mac.txt` and `utgaave.txt`, which the apps and the release
-  script read
+  `versjon-mac.txt` ([UPDATES.md](UPDATES.md)) and `utgaave.txt`, which the
+  apps and the release script read
 - the tags `slept-1.0.<number>`, one for each release, on the commit it
   was built from. The number is the Mac app's version; in the three
   oldest, up to `slept-1.0.1023623`, it is the Android app's, and that
@@ -435,4 +458,4 @@ them:
 - the dials of the layout tool (`heim.logo.ståande` …), kept in JSON
   files by that name
 
-Rhythm's syllables (`ta`, `taa`, `tiki`) are the method's own words.
+Rhythm's syllables (`ta`, `ta-a`, `ta-ka`) are the method's own words.

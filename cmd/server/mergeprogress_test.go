@@ -111,18 +111,19 @@ func TestStarsAreCounted(t *testing.T) {
 	}
 }
 
-// The design's example: from 1000 XP, the phone wins 300 with 10 right
-// answers and the laptop 260 with 8. All of it would be 1560.
+// The design's example: from 1000 XP, the phone wins 350 with 10 right
+// answers and the laptop 260 with 8. All of it would be 1610. Of the 260
+// the lines tell of 240.
 func TestXPIsCounted(t *testing.T) {
 	shared := rights(morning, 50)
-	phone := device{file: fields{"xp": 1300}.file(t),
+	phone := device{file: fields{"xp": 1350}.file(t),
 		answers: readLog(shared +
 			rights(morning.Add(time.Hour), 10))}
 	laptop := device{file: fields{"xp": 1260}.file(t),
 		answers: readLog(shared +
 			rights(morning.Add(2*time.Hour), 8))}
-	if n := bothWays(t, phone, laptop).progress.XP; n != 1380 {
-		t.Errorf("%d XP, want 1380", n)
+	if n := bothWays(t, phone, laptop).progress.XP; n != 1590 {
+		t.Errorf("%d XP, want 1590", n)
 	}
 	if pointsPerRight != praise.BasePoints {
 		t.Error("a right answer gives other points than counted here")
@@ -263,7 +264,7 @@ func TestResetIsRespected(t *testing.T) {
 	noon := morning.Add(3 * time.Hour)
 	soon, one := noon.Add(time.Minute), noon.Add(time.Hour)
 	phone := device{file: fields{"stars": 3, "resetAt": noon,
-		"xp":      3 * pointsPerRight,
+		"xp":      3 * starred,
 		"goalDay": fri, "goalDone": drill.HeadStart + 3}.file(t),
 		bonus:   readLog(stars(soon, 3)),
 		answers: readLog(rights(soon, 3))}
@@ -282,7 +283,7 @@ func TestResetIsRespected(t *testing.T) {
 	got := file.progress
 	for name, c := range map[string]struct{ have, want int }{
 		"stars":  {got.Stars, 5},
-		"xp":     {got.XP, 5 * pointsPerRight},
+		"xp":     {got.XP, 5 * starred},
 		"goal":   {got.GoalDone, drill.HeadStart + 5},
 		"streak": {got.StreakDays, 1},
 		"broken": {got.BrokenDays, 0},

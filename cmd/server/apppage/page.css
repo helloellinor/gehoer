@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light dark;
+  --paper: #faf9f4; --ink: #000; --panel: #d8d3cb; --well: #e8e7e3;
+  --yes: #5aa43c; --no: #d93038; --on-yes: #000; --on-no: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #1b1a18; --ink: #fff; --panel: #3a3733;
+    --well: #55514b; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font: 1.25rem/1.35 Ubuntu, system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 2.5rem 1.25rem; }
+h1 { font-size: 2.5rem; font-weight: 400; line-height: 1.15; margin: 0; }
+.device { background: var(--panel); border-radius: 12px;
+  padding: 1rem 1.1rem; margin: 1.5rem 0; overflow-wrap: anywhere; }
+.device b { display: block; font-size: 1.5rem; }
+/* a button that leaves the name too little room goes under it; a word is
+   broken only where it is wider than the whole line */
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem;
+  margin: .6rem 0; overflow-wrap: break-word; }
+.row > :first-child { flex: 1 1 8rem; max-width: 100%; }
+.row b { font-size: 1.1rem; }
+.buttons { display: flex; gap: .8rem; margin-top: 1.5rem; }
+button, a.button { font: inherit; font-weight: 700; text-align: center;
+  text-decoration: none; border: 0; border-radius: 12px; cursor: pointer;
+  padding: .8rem 1.3rem; background: var(--panel); color: var(--ink); }
+.buttons > * { flex: 1; }
+.row button { background: var(--well); }
+.yes { background: var(--yes) !important;
+  color: var(--on-yes) !important; }
+button:disabled { opacity: .5; cursor: default; }
+label { display: block; margin-top: 1.5rem; }
+input { font: inherit; width: 100%; margin-top: .3rem; border: 0;
+  border-radius: 12px; padding: .8rem 1rem; background: var(--panel);
+  color: var(--ink); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.wrong { background: var(--no); color: var(--on-no); border-radius: 12px;
+  padding: .8rem 1rem; }
+.wrong:empty { display: none; }
+/* Large text on a phone (cmd/devtools, TestLargeText). A rem here is the
+   reader's own text size, so at the usual size no phone is as narrow as
+   this: headings and the code are written smaller, so that all shows. */
+@media (max-width: 19.99rem) {
+  main { padding-left: 4vw; padding-right: 4vw; }
+  h1 { font-size: min(2.5rem, 12.5vw); overflow-wrap: break-word; }
+  .device { padding-left: .7rem; padding-right: .7rem; }
+  .buttons { flex-wrap: wrap; }
+  button, a.button { max-width: 100%; overflow-wrap: break-word;
+    font-size: min(1em, 10.5vw); padding-left: .3rem; padding-right: .3rem; }
+  .row button { font-size: min(1em, 9vw); }
+  label { container-type: inline-size; }
+  input { font-size: min(1em, 100cqi / 14); padding-left: .5em;
+    padding-right: .5em; }
+}

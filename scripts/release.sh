@@ -8,6 +8,11 @@
 #   scripts/release.sh undo   put back the version that was there before
 #   scripts/release.sh -n …   tell what it would do, and do nothing
 #
+# A test version whose apps have accounts (accounts.txt) is refused, for
+# those are a trial. When everyone is to have them:
+#   scripts/release.sh -with-accounts
+# GEHOER_ACCOUNTS is not looked at: it may be left from making the trial.
+#
 # The version that is replaced is kept in gehoer-forre/ on the server.
 # prøv/ lies inside gehoer/ and is never touched here.
 #
@@ -29,10 +34,11 @@ stop() { # stop <exit code> <the line, in pieces>
 }
 # -n anywhere: a dry run. Anything unknown stops it, so a mistyped
 # switch never releases
-DRY= UNDO=
+DRY= UNDO= OPEN=no
 for a; do
 	case "$a" in
 	-n) DRY=1 ;;
+	-with-accounts) OPEN=yes ;;
 	undo | attende) UNDO=1 ;;
 	*) stop 2 "Unknown argument $a. To see what it would do, run:" \
 		"\"$ME\" -n" ;;
@@ -75,6 +81,42 @@ if [ -z "$UNDO" ]; then
 			"the release gets no tag. To fetch it first, run:" \
 			"git -C \"$ROOT\" fetch --all"
 	fi
+fi
+
+# the apps of a trial with accounts stop here, and again on heim below
+NOT_OPEN="The test version has accounts, and is not for everyone, so nothing"
+NOT_OPEN="$NOT_OPEN is released. To make one without, run:"
+NOT_OPEN="$NOT_OPEN unset GEHOER_ACCOUNTS &&"
+NOT_OPEN="$NOT_OPEN GEHOER_NO_INSTALL=1 \"$ROOT/scripts/package-android.sh\" &&"
+NOT_OPEN="$NOT_OPEN \"$ROOT/scripts/publish-test.sh\""
+if [ -z "$UNDO" ] && [ $OPEN = no ] &&
+	curl -fs "${TEST}accounts.txt" > /dev/null 2>&1; then
+	stop 1 "$NOT_OPEN"
+fi
+
+# the apps that know the keys (docs/UPDATES.md) take only what is signed:
+# a test version they would refuse is not let out
+if [ -n "$UNDO" ]; then
+	:
+elif ! [ -f internal/files/updatekeys.txt ] || ! grep -qv \
+	'^[[:space:]]*\(#.*\)\{0,1\}$' internal/files/updatekeys.txt; then
+	echo "Signing is not set up: the Mac app goes out unsigned, and" \
+		"checks no update (docs/UPDATES.md)."
+else
+	SIGNED=$(mktemp -d)
+	trap 'rm -rf "$SIGNED"' EXIT
+	trap 'exit 1' INT TERM
+	curl -fs "${TEST}versjon-mac.txt" > "$SIGNED/versjon-mac.txt" || true
+	Z=$(sed -n 2p "$SIGNED/versjon-mac.txt")
+	case "$Z" in
+	*/* | '') ;;
+	*) curl -fs "$TEST$Z" > "$SIGNED/$Z" || true ;;
+	esac
+	go run ./cmd/devtools -check-update "$SIGNED/versjon-mac.txt" ||
+		stop 1 "The apps out there would not take the Mac app of the" \
+			"test version, so nothing is released. To make a" \
+			"new one, run: \"$ROOT/scripts/publish-test.sh\""
+	echo "The Mac app is signed, and the apps out there will take it."
 fi
 
 # lay gives the commands, on heim, that lay a version out for people. While
@@ -129,10 +171,12 @@ ssh heim 'set -e; cd www
 	test -f gehoer/prøv/versjon.txt
 	[ "$(cat gehoer/prøv/utgaave.txt)" = '"$H"' ] || exit 9
 	[ "$(head -1 gehoer/prøv/versjon-mac.txt)" = '"$M"' ] || exit 9
+	[ '$OPEN' = yes ] || [ ! -e gehoer/prøv/accounts.txt ] || exit 8
 	rsync -a --delete --exclude=/prøv/ --exclude=.~tmp~ \
 		gehoer/ gehoer-forre/
 '"$(lay gehoer/prøv)" || {
 	RC=$?
+	[ $RC != 8 ] || stop 1 "$NOT_OPEN"
 	[ $RC != 9 ] || stop 1 "The test version was changed just now, so" \
 		"nothing is released. To see it, run: \"$ME\" -n"
 	exit $RC

@@ -287,7 +287,8 @@ jobs:
           -d "$RUNNER_TEMP/classes" android/java/no/gehoer/*.java
 
   # The Mac's own files (_darwin.go, newversion_mac.go), which no job on
-  # Linux reads: built and vetted, no tests.
+  # Linux reads: built and vetted. Of the tests, only that of the app's
+  # updates (docs/UPDATES.md), which needs the Mac's own tools.
   #
   # This job is free because the repository is public: GitHub's standard
   # runners, the Mac's too, cost nothing there. In a private one a
@@ -319,6 +320,9 @@ jobs:
 
     - name: Vet on the Mac
       run: go vet ./...
+
+    - name: Test the app's updates
+      run: go test -v -run '^TestUpdate' ./cmd/gehoer
 
   # static checks (.golangci.yml), once for each build CI vets above
   lint:
