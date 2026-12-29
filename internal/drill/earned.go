@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"hash/fnv"
 	"maps"
+	"slices"
+	"strings"
 )
 
 // Earned tells which device has earned how much of the points and the
@@ -80,10 +82,100 @@ func (e Earned) Taken(p *Progress, firstAnswer, device string) Earned {
 	return e
 }
 
-// HasAll tells whether each part of b is as large in e.
+// PagePart begins the name that the server gives to what a browser won,
+// when its page did not say whose it was.
+const PagePart = "page-"
+
+func isPage(name string) bool { return strings.HasPrefix(name, PagePart) }
+func isOld(name string) bool  { return name == OldProgram }
+func isPast(name string) bool {
+	return strings.HasPrefix(name, PastName("")+"-")
+}
+
+// Join is e and b together: of each part the larger. But the same points
+// by two names are counted once:
+//
+//	one      {past: 149, old-program: 151}    300
+//	other    {past: 300}                      300, and the same ones
+//	joined   {past: 300}                      and not 451
+//
+// Where they are not the same after all, the sum is some too low. The
+// logs then raise it to what they know of: it never counts a point twice.
+func (e Earned) Join(b Earned) Earned {
+	parts := map[string]EarnedPart{}
+	for _, one := range []Earned{e, b} {
+		for name, part := range one.Parts {
+			parts[name] = parts[name].larger(part)
+		}
+	}
+	for _, two := range [][2]Earned{{e, b}, {b, e}} {
+		one, other := two[0], two[1]
+		// a page takes what has no name for its past, which then is more.
+		// One that has no past has it by the guessed name
+		none := one.beyond(Earned{}, isPast) == (EarnedPart{})
+		past := other.beyond(one, func(name string) bool {
+			_, both := one.Parts[name]
+			return isPast(name) && (both || none)
+		})
+		past = one.countedIn(past, other, parts, isPage)
+		one.countedIn(past, other, parts, isOld)
+	}
+	for _, two := range [][2]Earned{{e, b}, {b, e}} {
+		// an old page sends all it has once more, and the server names it
+		one, other := two[0], two[1]
+		more := Earned{Parts: parts}.beyond(one, isPage)
+		one.countedIn(more, other, parts, isOld)
+	}
+	return Earned{Parts: parts}
+}
+
+// countedIn takes from parts what e has more of than other by the guessed
+// names, as far as there is as much in more. It gives what is left of more.
+func (e Earned) countedIn(more EarnedPart, other Earned,
+	parts map[string]EarnedPart, guessed func(string) bool) EarnedPart {
+	for _, name := range slices.Sorted(maps.Keys(e.Parts)) {
+		if !guessed(name) {
+			continue
+		}
+		same := parts[name].beyond(other.Parts[name]).smaller(more)
+		more = more.beyond(same)
+		if parts[name] = parts[name].beyond(same); parts[name] ==
+			(EarnedPart{}) {
+			delete(parts, name)
+		}
+	}
+	return more
+}
+
+// beyond is how much more e has than b, in the parts that is tells of.
+func (e Earned) beyond(b Earned, is func(string) bool) EarnedPart {
+	var more EarnedPart
+	for name, part := range e.Parts {
+		if is(name) {
+			d := part.beyond(b.Parts[name])
+			more.XP, more.Stars = more.XP+d.XP, more.Stars+d.Stars
+		}
+	}
+	return more
+}
+
+func (p EarnedPart) beyond(q EarnedPart) EarnedPart {
+	return EarnedPart{max(0, p.XP-q.XP), max(0, p.Stars-q.Stars)}
+}
+
+func (p EarnedPart) larger(q EarnedPart) EarnedPart {
+	return EarnedPart{max(p.XP, q.XP), max(p.Stars, q.Stars)}
+}
+
+func (p EarnedPart) smaller(q EarnedPart) EarnedPart {
+	return EarnedPart{min(p.XP, q.XP), min(p.Stars, q.Stars)}
+}
+
+// HasAll tells whether all in b is in e: together they are no more.
 func (e Earned) HasAll(b Earned) bool {
-	for name, part := range b.Parts {
-		if e.Parts[name].XP < part.XP || e.Parts[name].Stars < part.Stars {
+	both := e.Join(b)
+	for name, part := range both.Parts {
+		if part.beyond(e.Parts[name]) != (EarnedPart{}) {
 			return false
 		}
 	}

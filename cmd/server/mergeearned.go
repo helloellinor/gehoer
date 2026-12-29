@@ -8,6 +8,8 @@ package main
 //
 //	each device's part     the larger of the two states of it
 //	the sum                all the parts
+//	by a guessed name      only what the other does not have by its own
+//	                       (drill.Earned.Join)
 //
 // What does not have the file is a page or a game from before it. If it
 // has no answer in common with the other, the two have never met, and all
@@ -127,12 +129,7 @@ func mergeEarned(aware []device,
 			}
 			continue
 		}
-		for name, part := range e.Parts {
-			old := merged.Parts[name]
-			merged.Parts[name] = drill.EarnedPart{
-				XP:    max(old.XP, part.XP),
-				Stars: max(old.Stars, part.Stars)}
-		}
+		merged = merged.Join(e)
 	}
 	sum := merged.Sum()
 	more := drill.EarnedPart{XP: max(0, least.XP-sum.XP),
@@ -176,10 +173,15 @@ func apartOrKnown(a, b device) bool {
 		return openingName(a) == openingName(b)
 	}
 	if !a.lost && !b.lost {
-		theirs := earnedOf(b).Parts
-		for name := range earnedOf(a).Parts {
-			if _, both := theirs[name]; both {
-				return true
+		// what an old program let through has no name of its own, and
+		// may be in the points of the one that has no parts
+		ours, theirs := earnedOf(a).Parts, earnedOf(b).Parts
+		_, old := ours[drill.OldProgram]
+		if _, has := theirs[drill.OldProgram]; !old && !has {
+			for name := range ours {
+				if _, both := theirs[name]; both {
+					return true
+				}
 			}
 		}
 	}
