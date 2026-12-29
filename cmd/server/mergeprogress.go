@@ -58,7 +58,10 @@ type progressFile struct {
 
 // weeklyTest is a Vekeprøve, with its text the same however its fields
 // were ordered.
-type weeklyTest struct{ day, text string }
+type weeklyTest struct {
+	day, text string
+	right     int
+}
 
 // readProgress reads framgang.json. An error means that it is damaged:
 // the game reads it into the same struct, and can't either.
@@ -82,7 +85,9 @@ func readProgress(content string) (*progressFile, error) {
 			return nil, err
 		}
 		day, _ := test["day"].(string)
-		f.tests = append(f.tests, weeklyTest{day, string(text)})
+		right, _ := test["right"].(float64)
+		f.tests = append(f.tests, weeklyTest{day, string(text),
+			int(min(max(right, 0), mostRight))})
 	}
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -259,13 +264,36 @@ func highest(to, from map[string]int) {
 }
 
 // pointsPerRight is the XP a right answer is counted as when two
-// devices are merged: the least it gives (praise.BasePoints).
+// devices are merged and its line tells no more: the least it gives
+// (praise.BasePoints).
 //
-// It is used only when a device keeps no count of its own
-// (mergeearned.go). The log does not say what an answer gave, with speed,
-// combo and luck, so what the one device won beyond this is then lost,
-// always from the one that won less of it.
+// What a line proves (logLine.points) is used only when a device keeps no
+// count of its own (mergeearned.go). The log does not say what the combo
+// and the luck made of an answer, so what the one device won beyond this
+// is then lost, always from the one that won less of it.
 const pointsPerRight = 10
+
+// mostRight is more than any Vekeprøve asks.
+const mostRight = 1000
+
+// proved is the points that the answers, the hidden tones and the tests
+// are sure to have given, each counted once.
+func proved(answers, bonus []logLine, tests []weeklyTest) (n int) {
+	for _, line := range answers {
+		n += line.points
+	}
+	for _, line := range bonus {
+		n += line.points
+	}
+	once := map[weeklyTest]bool{}
+	for _, test := range tests {
+		if !once[test] {
+			n += pointsPerRight * test.right
+			once[test] = true
+		}
+	}
+	return n
+}
 
 // counted is a count of two devices together, when each has counted on
 // its own. The highest of the two loses some: from 100 stars, the phone
@@ -312,15 +340,16 @@ func mergeCounts(out map[string]any, aware []device,
 		goalDay = max(goalDay, f.progress.GoalDay)
 	}
 	star := func(l logLine) bool { return l.star }
-	paid := func(l logLine) bool { return l.paid }
 	today := func(l logLine) bool {
 		return l.right && l.day == goalDay
 	}
 	var stars, xp, goal []int
+	var tests []weeklyTest
 	for _, d := range aware {
 		p := &d.file.progress
 		stars = append(stars, p.Stars-count(d.bonus, star))
-		xp = append(xp, p.XP-pointsPerRight*count(d.answers, paid))
+		xp = append(xp, p.XP-proved(d.answers, d.bonus, d.file.tests))
+		tests = append(tests, d.file.tests...)
 		if p.GoalDay == goalDay {
 			goal = append(goal, p.GoalDone-count(d.answers, today))
 		}
@@ -332,7 +361,7 @@ func mergeCounts(out map[string]any, aware []device,
 	out["goalDay"] = goalDay
 	out["goalDone"] = counted(count(all.answers, today), goal)
 	return drill.EarnedPart{
-		XP:    counted(pointsPerRight*count(all.answers, paid), xp),
+		XP:    counted(proved(all.answers, all.bonus, tests), xp),
 		Stars: counted(count(all.bonus, star), stars)}
 }
 

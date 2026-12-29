@@ -38,6 +38,11 @@ const BEHIND = "gehoer-behind";
 // where this browser was last in step with the account (pointOf): what is
 // played since then is all that the account may lack
 const STEP = "gehoer-in-step";
+// the last STEP, when the account went its own way without some of what
+// is here. The two are not in step, but whose points are whose is as true
+// as before: without it they would be sent with no name (named), and
+// count twice when they are met again under their own
+const LAST_STEP = "gehoer-last-in-step";
 // what FAILING says when the server has what was sent, but laid it beside
 // the account's progress, which has play that is not here
 const APART = "apart";
@@ -280,7 +285,7 @@ async function sendOnce() {
       body: JSON.stringify(documentOf(sent)),
     }, LONG);
     const reply = res.status === 200 ? await res.json() : null;
-    const held = await sum(mine);
+    const held = await sum(mine), byServer = await pagePart(session);
     if (!same()) return; // signed out meanwhile, or in to another
     if (res.ok) {
       answered();
@@ -294,7 +299,7 @@ async function sendOnce() {
         // with a step, what the server has of this browser's is looked
         // for by name: that it has all, it can say of the answers only
         if (!reply?.newer || read(STEP) === null) {
-          write(STEP, pointOf(sent));
+          inStep(pointOf(sent, byServer));
         }
         write(SAVED_AT, new Date().toISOString());
         forget(FAILING);
@@ -368,7 +373,7 @@ export async function makePasskey() {
   await keepOwn();
   // a new account: the server has nothing for it
   forget(UNREAD, BEHIND, PART);
-  write(STEP, START);
+  inStep(START);
   write(WHO, b64(account));
   write(SESSION, okt);
   write(KNOWN, "1");
@@ -383,7 +388,7 @@ export async function makeCode() {
   const { kode, okt } = await post("ny-kode");
   await keepOwn();
   forget(UNREAD, BEHIND, PART); // as in makePasskey
-  write(STEP, START);
+  inStep(START);
   write(WHO, await codeMark(kode));
   write(SESSION, okt);
   write(KNOWN, "1");
@@ -485,7 +490,7 @@ async function keepOwn(leaving = false) {
   if (hasAccount() && !leaving) return;
   const from = ownFrom() ?? stepHere();
   const text = played(), who = read(WHO);
-  forget(OWN, STEP);
+  forget(OWN, STEP, LAST_STEP);
   const more = from && !toBeJoined() ? since(from) : null;
   if (who && more && isSome(more) && putAside(JSON.stringify(
     asFiles(more, "")), who, partOf(more))) {
@@ -506,12 +511,30 @@ async function whenNoGame(act) {
   });
 }
 
+// inStep notes that this browser and the account are in step at the point
+function inStep(point) {
+  write(STEP, point);
+  forget(LAST_STEP);
+}
+
 // stepIfHeld is for a browser that was in step before there were steps
 async function stepIfHeld() {
   if (!hasAccount() || unread() || read(STEP) !== null) return;
-  const text = played();
+  const text = played(), byServer = await pagePart(read(SESSION));
   if (read(HELD) === await sum(text) && played() === text &&
-    hasAccount() && !unread()) write(STEP, pointOf(JSON.parse(text)));
+    hasAccount() && !unread()) {
+    inStep(pointOf(named(JSON.parse(text)), byServer));
+  }
+}
+
+// pagePart is what the server calls the play that a page before this one
+// sent with no name (partName in cmd/server/mergeuploads.go). Called
+// anything else here, the same points would be in two parts.
+async function pagePart(session) {
+  const hash = async (text) => [...new Uint8Array(await crypto.subtle
+    .digest("SHA-256", new TextEncoder().encode(text)))]
+    .map((n) => n.toString(16).padStart(2, "0")).join("");
+  return "page-" + (await hash("part " + await hash(session))).slice(0, 16);
 }
 
 // putAside keeps play that no account has beside what took its place. It
@@ -591,9 +614,13 @@ function pastName(files) {
 // were, and how long each log was, with how it ended there. It is small,
 // and what has been played since can be told from it. part is what this
 // browser had won by then; null when that is not known.
+//
+// What no part tells of was won before there were any (pastName); or,
+// where some are, by a page that knew nothing of them. That is byServer,
+// when the files are this browser's own.
 const NOTHING = { xp: 0, stars: 0, logs: {}, part: null, parts: {} };
 const END = 200;
-function pointOf(files) {
+function pointOf(files, byServer) {
   const { xp = 0, stars = 0, resetAt } = parsed(files[PROGRESS]);
   const logs = Object.fromEntries(Object.entries(files)
     .filter(([name]) => name.endsWith(".jsonl"))
@@ -604,15 +631,17 @@ function pointOf(files) {
     rest.stars -= part.stars;
   }
   if (rest.xp > 0 || rest.stars > 0) {
-    const name = pastName(files) ?? "", old = parts[name] ?? NONE;
+    const some = Object.keys(parts).length > 0;
+    const name = some && byServer || (pastName(files) ?? "");
+    const old = parts[name] ?? NONE;
     parts[name] = { xp: old.xp + Math.max(0, rest.xp),
       stars: old.stars + Math.max(0, rest.stars) };
   }
   return JSON.stringify({ xp, stars, resetAt, logs, parts,
     part: parts[partHere()] ?? NONE });
 }
-function stepHere() {
-  const point = parsed(read(STEP));
+function stepHere(key = STEP) {
+  const point = parsed(read(key));
   return point.logs ? point : null;
 }
 // START is the step of an account that has nothing yet
@@ -683,8 +712,8 @@ function asFiles({ xp, stars, logs, now, cards }, beside) {
 
 // named is files as they are sent: with what each has won
 function named(files) {
-  const from = stepHere(), more = from && since(from);
-  if (from && !more) forget(STEP); // begun anew: nobody can tell
+  const from = stepHere() ?? stepHere(LAST_STEP), more = from && since(from);
+  if (from && !more) forget(STEP, LAST_STEP); // begun anew: nobody can tell
   if (!more || !more.part || from.parts[""]) return files;
   const parts = { ...from.parts }, { xp, stars } = more.part;
   if (isSome(more)) {
@@ -708,13 +737,17 @@ function hasAll(files, point) {
 // withoutOwn is for an account that lacks only what this browser has won.
 // An older server may have laid that beside and not said so, and it looked
 // as if the two were in step. The point is then the same, but every line
-// is looked for. null when the account lacks more than that.
+// is looked for. null when the account lacks more than that. So it is when
+// the pasts are not the same: two browsers have then played on from one,
+// each before it had a name, and the server is to count that by the logs.
 function withoutOwn(files, point) {
   const theirs = partsIn(Object.fromEntries(files));
   const others = Object.entries(point.parts ?? {})
-    .filter(([name]) => name !== partHere());
+    // (what only the logs told of may have its names now: FromLogs)
+    .filter(([name]) => name !== partHere() && name !== "joined");
   return point.part && others.length && others.every(([name, part]) =>
-    theirs[name]?.xp >= part.xp && theirs[name].stars >= part.stars) ?
+    theirs[name]?.xp >= part.xp && theirs[name].stars >= part.stars &&
+    (!name.startsWith("before") || theirs[name].xp === part.xp)) ?
     { ...point, logs: {}, whole: true } : null;
 }
 
@@ -772,7 +805,8 @@ function place() {
   let more = null, some = false;
   if (it.from) {
     more = since(it.from);
-    if (!more) forget(STEP); // begun anew: as if it never was in step
+    // begun anew: as if it never was in step
+    if (!more) forget(STEP, LAST_STEP);
     else more = lacking(it.files, more);
     some = !!more && isSome(more);
   }
@@ -833,7 +867,7 @@ function inPlace(it, more) {
   answered(); // and not before: what there is no room for is large
   if (it.name !== undefined) setPlayerName(it.name);
   forget(UNREAD, BEHIND, OWN, HELD, FAILING);
-  write(STEP, pointOf(Object.fromEntries(it.files)));
+  inStep(pointOf(Object.fromEntries(it.files)));
   lastSent = more ? "" : contentOf(savedFiles());
   if (!more) sum(played()).then((held) => write(HELD, held));
   dispatchEvent(new Event("gehoer-lagra"));
@@ -869,6 +903,7 @@ async function takeNewer(session) {
   if (!from) {
     // the account went on without some of this: only the server can join
     // the two (merge.go)
+    write(LAST_STEP, read(STEP));
     forget(STEP);
     write(FAILING, APART);
     return false;
@@ -948,7 +983,7 @@ async function readOnce() {
       return false;
     }
     // an account with nothing takes what this browser has
-    write(STEP, files.length ? pointOf(Object.fromEntries(files)) : START);
+    inStep(files.length ? pointOf(Object.fromEntries(files)) : START);
     if (files.length) write(HELD, await sum(played()));
     if (!same()) return false;
     answered();
@@ -981,7 +1016,7 @@ export const readNewer = () => unread() ? readProgress() : send();
 // read now, send tries again.
 async function enter(session, who) {
   await keepOwn(true); // what is here was played before
-  forget(OWN, STEP, BEHIND, PLACED, FAILING, PART);
+  forget(OWN, STEP, LAST_STEP, BEHIND, PLACED, FAILING, PART);
   write(WHO, who);
   write(UNREAD, "1"); // before the session: another tab may be sending
   if (read(UNREAD) === null) throw new Error("localStorage");
