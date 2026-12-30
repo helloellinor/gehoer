@@ -145,7 +145,7 @@ func (g *Game) updatePiano(now float64) {
 		}
 		tapped[k] = true
 	}
-	if held >= 0 && held != g.piano.held && !tapped[held] {
+	if g.piano.cameOnto(held, &tapped, int(rl.GetTouchPointCount())) {
 		g.pianoTap(held, now)
 	}
 	g.piano.hold(held)

@@ -171,33 +171,19 @@ func (v View) drawScore(p ScorePlace, r float32, now float64) {
 // parts of its radius: left and top are below zero.
 type inkEdges struct{ left, right, top, bottom float32 }
 
-// noteInks are the notes measured, by their flags.
-var noteInks = map[int]inkEdges{}
+// noteInks are the notes measured, by their flags. To measure the five held
+// up the frame that opened the first lesson, so it is done in a test:
+// TestNoteInks says what to write here when a note has another shape.
+var noteInks = [...]inkEdges{
+	{-0.6802326, 0.12209302, -0.9709302, 0.8895349},
+	{-0.6802326, 0.6104651, -0.9709302, 0.8895349},
+	{-0.6802326, 0.51744187, -0.9709302, 0.8895349},
+	{-0.6802326, 0.51744187, -0.9709302, 0.8895349},
+	{-0.6802326, 0.51744187, -0.9709302, 0.8895349},
+}
 
 // noteInk is where the ink of a note with flags ends.
-func noteInk(flags int) inkEdges {
-	if ink, ok := noteInks[flags]; ok {
-		return ink
-	}
-	const s = 200.0
-	key := material.SugarKey{Filled: true, Note: true, Flags: flags}
-	left, right, top, bottom := s, 0.0, s, 0.0
-	for y := 0.5; y < s; y++ {
-		for x := 0.5; x < s; x++ {
-			if material.InShape(key, x, y, s, 1) {
-				left, right = min(left, x), max(right, x)
-				top, bottom = min(top, y), max(bottom, y)
-			}
-		}
-	}
-	part := func(at float64) float32 {
-		const r = s / 2 * 0.86 // the radius InShape draws within
-		return float32((at - s/2) / r)
-	}
-	ink := inkEdges{part(left), part(right), part(top), part(bottom)}
-	noteInks[flags] = ink
-	return ink
-}
+func noteInk(flags int) inkEdges { return noteInks[max(flags, 0)] }
 
 // widestNote is where the ink of the widest note ends on each side, so the
 // note stands on one spot whatever its flags.

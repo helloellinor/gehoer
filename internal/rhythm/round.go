@@ -578,7 +578,8 @@ func (p *Page) takeCell() {
 // takeStrokes takes the strokes of this frame, and judges the bar when it
 // is over: when its length has gone since the first stroke, or with a
 // stroke too many. Each has the moment the finger or key went down, and
-// what was heard just then is what it is measured by. The click goes on.
+// what was heard just then is what it is measured by. One from before the
+// player was let in, heard of late, belongs to the count. The click goes on.
 func (p *Page) takeStrokes(now float64) {
 	r := &p.round
 	_, tap, _, _ := p.rhythmParts()
@@ -590,7 +591,11 @@ func (p *Page) takeStrokes(now float64) {
 			strikes = append(strikes, control.PressedAt(keys[h]))
 		}
 		for _, t := range strikes {
-			r.taps[h] = append(r.taps[h], p.heard(t))
+			at := p.heard(t)
+			if at < r.opens {
+				continue
+			}
+			r.taps[h] = append(r.taps[h], at)
 			r.downAt[h] = now
 			p.strokeSounds(h)
 		}
