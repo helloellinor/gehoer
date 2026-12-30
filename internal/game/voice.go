@@ -28,6 +28,11 @@ func (g *core) speak(text string, st voice.Style, onStart ...func()) {
 // flashSaid flashes what is said, for as long as it takes to say, in
 // parts if it does not fit (voice.FlashSaid).
 func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
+	if st.Part && g.Screen == commons.ScreenExercise {
+		// a part made for another shape of the window may be too long
+		// for this one
+		st.Part = g.wordsFit(text)
+	}
 	fits := func(part string) bool { return g.partFits(text, part, st) }
 	g.Voice.FlashSaid(text, st, now, length, fits,
 		func(part string, share float64) {
