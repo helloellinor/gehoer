@@ -80,6 +80,9 @@ var (
 	fingers bool
 	// frameTaps are this frame's taps on the canvas.
 	frameTaps []Tap
+	// cameDown is what CameDown last gave, kept so that no frame makes a
+	// new one.
+	cameDown []rl.Vector2
 	// lastTap is where the last finger came down that the game took,
 	// and lastTapAt when: a button shows pressed by the same taps that
 	// press it.
@@ -253,6 +256,22 @@ func Strikes(b Button) (at []float64) {
 		at = append(at, PressedAt(Mouse))
 	}
 	return at
+}
+
+// CameDown are the points on the canvas where a finger came down this
+// frame, for the piano: also one that is up again already. at is where the
+// finger or the mouse is now, and fresh whether it came down since the frame
+// before: that is the one where the platform gives no taps. A tap is never
+// both. What it gives is lent till the next frame.
+func CameDown(at rl.Vector2, fresh bool) []rl.Vector2 {
+	cameDown = cameDown[:0]
+	for _, t := range frameTaps {
+		cameDown = append(cameDown, t.At)
+	}
+	if len(cameDown) == 0 && fresh {
+		cameDown = append(cameDown, at)
+	}
+	return cameDown
 }
 
 // Clicked is a press that leads to another screen: a card, a row, the

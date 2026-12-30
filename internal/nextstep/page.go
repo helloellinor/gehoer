@@ -243,25 +243,37 @@ func (p *Page) Update() {
 	}
 }
 
-// updatePiano reads the finger on the piano. A key answers as it is
-// pressed; one slid onto does nothing.
+// updatePiano reads the fingers on the piano. A key answers as it is
+// pressed, also when the finger is up again before the frame; one slid onto
+// does nothing.
 func (p *Page) updatePiano() {
 	at, down := p.Frame.Finger()
 	fresh := down && !p.down
 	p.down, p.held = down, -1
+	if down {
+		p.held, _ = p.keyAt(at)
+	}
+	control.OnPiano = p.held >= 0
+	for _, pt := range control.CameDown(at, fresh) {
+		if key, tone := p.keyAt(pt); key >= 0 {
+			p.surface.Strike(key)
+			p.Answer(tone)
+		}
+	}
+}
+
+// keyAt is the key of the piano at a point of the canvas, and its tone. The
+// key is -1 where there is none, or a button lies over it.
+func (p *Page) keyAt(at rl.Vector2) (key, tone int) {
 	l := p.Layout()
-	if !down || rl.CheckCollisionPointRec(at, l.Replay.Rect) ||
+	if rl.CheckCollisionPointRec(at, l.Replay.Rect) ||
 		rl.CheckCollisionPointRec(at, l.Next.Rect) {
-		return
+		return -1, 0
 	}
 	w, h := p.surface.Size()
 	board, tones := p.board()
-	p.held = board.KeyAt(at, l.PianoView, w, h)
-	control.OnPiano = p.held >= 0
-	if fresh && p.held >= 0 {
-		p.surface.Strike(p.held)
-		p.Answer(tones.Lo + p.held)
-	}
+	key = board.KeyAt(at, l.PianoView, w, h)
+	return key, tones.Lo + key
 }
 
 // stepKeys reads 1, 2 and 3: so many half steps, the way asked.

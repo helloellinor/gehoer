@@ -101,6 +101,10 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL layoutFollowsWindow:", e)
 			os.Exit(1)
 		}
+		if e := quickTapsAnswer(); e != "" {
+			fmt.Println("FAIL quickTapsAnswer:", e)
+			os.Exit(1)
+		}
 		if e := layoutToolMovesParts(); e != "" {
 			fmt.Println("FAIL layoutToolMovesParts:", e)
 			os.Exit(1)

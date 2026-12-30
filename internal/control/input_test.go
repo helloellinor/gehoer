@@ -43,6 +43,29 @@ func TestStrikesHaveTheirMoments(t *testing.T) {
 		t.Errorf("left: %v", at)
 	}
 
+	// the piano: a finger that is up again is there, and one that is
+	// still down is there once
+	here := rl.NewVector2(200, 400)
+	none := func() []Tap { return nil }
+	one := func() []Tap { return []Tap{on(200, 9.99)} }
+	for _, c := range []struct {
+		name  string
+		taps  func() []Tap
+		fresh bool
+		want  int
+	}{
+		{"up again before the frame", one, false, 1},
+		{"still down", one, true, 1},
+		{"held since before", none, false, 0},
+		{"a platform with no taps", nil, true, 1},
+	} {
+		BeginFrame(c.taps)
+		at := CameDown(here, c.fresh)
+		if len(at) != c.want || c.want == 1 && at[0] != here {
+			t.Errorf("%s: %v", c.name, at)
+		}
+	}
+
 	DownAt = func(key int32) float64 { return 9.9 + float64(key)/1000 }
 	defer func() { DownAt = nil }()
 	if at := PressedAt(rl.KeySpace); at != 9.932 {

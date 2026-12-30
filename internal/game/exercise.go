@@ -124,14 +124,28 @@ func (g *Game) updatePiano(now float64) {
 	pt, down := finger()
 	control.OnPiano = down && g.pianoTakes(pt)
 	control.OnPianoAt = g.pianoTakes
-	// a key sounds whenever it goes down: on the tap, and when the
-	// finger slides onto it; the drawing shows the same held key
+	// a key sounds whenever it goes down: on the tap, also when the
+	// finger is up again before the frame, and when the finger slides
+	// onto it; the drawing shows the same held key
 	held := -1
 	if control.OnPiano {
 		held = g.piano.keyAt(pt, g.pianoRect())
 	}
-	if held >= 0 && (held != g.piano.held ||
-		rl.IsMouseButtonPressed(rl.MouseButtonLeft)) {
+	var tapped [24]bool // the keys this frame's taps have struck
+	fresh := down && rl.IsMouseButtonPressed(rl.MouseButtonLeft)
+	for _, at := range control.CameDown(pt, fresh) {
+		if !g.pianoTakes(at) {
+			continue
+		}
+		k := g.piano.keyAt(at, g.pianoRect())
+		if tapped == [24]bool{} {
+			g.pianoTap(k, now)
+		} else if g.piano.strike(k) {
+			g.playKey(k) // a frame has one answer: this one sounds
+		}
+		tapped[k] = true
+	}
+	if held >= 0 && held != g.piano.held && !tapped[held] {
 		g.pianoTap(held, now)
 	}
 	g.piano.hold(held)
