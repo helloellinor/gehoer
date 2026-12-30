@@ -30,8 +30,9 @@ func quickTapsAnswer() string {
 	if fault != "" {
 		return fault
 	}
-	// along the front of the piano in r, from the left, a key at a time
-	// and then some, till one has answered
+	// along the white keys of the piano in r, over the wood in front of
+	// them, from the left, a key at a time and then some, till one has
+	// answered
 	tapAlong := func(r rl.Rectangle, render func(),
 		answered func() bool) bool {
 		for i := range 60 {
@@ -39,7 +40,7 @@ func quickTapsAnswer() string {
 			render()
 			scale, o := look.ViewScale()
 			x := r.X + r.Width*(float32(i)+0.5)/60
-			y := r.Y + r.Height*0.8
+			y := r.Y + r.Height*0.6
 			taps = []control.Tap{{At: rl.NewVector2(
 				x*scale+o.X, y*scale+o.Y)}}
 			control.TapsFrom = 0
