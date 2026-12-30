@@ -395,7 +395,6 @@ func makeOverlaps(windows []tableWindow,
 			g.startLesson(0, 0)
 			FitScreen()
 			g.beforeFrame()
-			g.Tick()
 			draw(in + "a lesson just opened")
 			for _, s := range append(slices.Clone(scenes),
 				overlapMoments...) {
