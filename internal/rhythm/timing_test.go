@@ -227,6 +227,33 @@ func TestMissedDelayMidway(t *testing.T) {
 	}
 }
 
+// A stroke is judged by when it came, however late the frame that hears
+// of it.
+func TestSlowFrameKeepsTheStroke(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the cards' own file
+	for _, late := range []float64{0.1, 0.3, 0.6} {
+		tr := newTracer(t)
+		tr.begin("a slow frame")
+		tr.stage("halves", drill.StepRead, false)
+		tr.state(rhythmWaits)
+		r := &tr.p.round
+		step := tr.step
+		for i, o := range r.onsets[0] {
+			moment := tr.dev.heardAt(r.starts + o*r.beat)
+			tr.at(moment - step)
+			if tr.when = moment; i == len(r.onsets[0])-1 {
+				tr.step = late // the last stroke's frame
+			}
+			tr.key(rl.KeySpace)
+			tr.step = step
+		}
+		tr.state(rhythmDone)
+		if !r.good {
+			t.Errorf("a frame %v s late: judged wrong", late)
+		}
+	}
+}
+
 // The player's own stroke sounds where it can be heard as the stroke. Where
 // the output is too slow for that it is felt.
 func TestOwnStrokeIsHeardOrFelt(t *testing.T) {

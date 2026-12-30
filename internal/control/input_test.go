@@ -32,12 +32,14 @@ func TestStrikesHaveTheirMoments(t *testing.T) {
 	}
 	BeginFrame(func() []Tap {
 		return []Tap{on(700, 9.99), on(200, 9.995), on(710, 0),
-			on(210, 11), on(220, 3)}
+			on(210, 11), on(220, 3), on(230, 9.2)}
 	})
 	if at := Strikes(right); !slices.Equal(at, []float64{9.99, 10}) {
 		t.Errorf("right: %v", at)
 	}
-	if at := Strikes(left); !slices.Equal(at, []float64{9.995, 10, 10}) {
+	// the last one waited for a slow frame, and keeps its moment
+	if at := Strikes(left); !slices.Equal(at,
+		[]float64{9.995, 10, 10, 9.2}) {
 		t.Errorf("left: %v", at)
 	}
 

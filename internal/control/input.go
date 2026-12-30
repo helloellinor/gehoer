@@ -59,8 +59,11 @@ func PressedAt(key int32) float64 {
 }
 
 // stampedWithin is how old a press may be, in seconds, and still be this
-// frame's: a frame is seldom so slow.
-const stampedWithin = 0.25
+// frame's. A slow phone may halt for some tenths of a second, and Rytme
+// judges a stroke by its moment. What is older is no slow frame's: the
+// platform has no moment for the key (then it is ages ago), or the app has
+// been away since.
+const stampedWithin = 1.0
 
 // stamped is the moment when, if a press heard of now can be from then;
 // else it is now.
