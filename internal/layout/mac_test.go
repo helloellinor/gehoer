@@ -87,6 +87,12 @@ func TestWordsBesideStaff(t *testing.T) {
 			l.Staff.X != (w-PageStaffW)/2 {
 			t.Errorf("%.0f wide: a page's staff at %v", w, l.Staff)
 		}
+		steps := LayScaleStepsMac(ScaleStepsIn{Canvas: page.Canvas,
+			StaffW: PageStaffW, Title: page.Title})
+		if steps.Staff.X != (w-PageStaffW)/2 {
+			t.Errorf("%.0f wide: neste steg's staff at %v", w,
+				steps.Staff)
+		}
 	}
 	in := macIn(macWidths[0], 11)
 	in.StaffW = scale

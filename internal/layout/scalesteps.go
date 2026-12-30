@@ -63,7 +63,7 @@ func (l *Phone) setBoard(b piano.Board, scale float32) {
 // press but the keys, so the piano is larger than the exercise's.
 func LayScaleStepsMac(in ScaleStepsIn) ScaleSteps {
 	const pianoRoom, pianoH, breadth = 24, 260, 0.95
-	m := LayMac(MacIn{Canvas: in.Canvas, StaffW: in.StaffW,
+	m := LayMac(MacIn{Canvas: in.Canvas, StaffW: in.StaffW, Page: true,
 		Title: in.Title, PianoRoom: pianoRoom, PianoH: pianoH,
 		PianoBreadth: breadth})
 	return ScaleSteps{Staff: m.Staff, PianoView: m.PianoView,
