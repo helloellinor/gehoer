@@ -50,6 +50,8 @@ type placed struct {
 	popup bool // a text that flashes or rises
 	// holds: a text may stand inside it, but not across its edge
 	holds bool
+	// flashed: only what flashes may not lie over it
+	flashed bool
 	// letters are each letter's own ink, of a text written by letters
 	letters []rl.Rectangle
 }
@@ -156,6 +158,9 @@ func (w *overlapWatch) faults(things []placed) (found []string) {
 			}
 		}
 		for _, o := range things {
+			if o.flashed && !t.popup {
+				continue
+			}
 			// points stand in the score's box, under its digits
 			holds := o.holds && (!t.popup || o.name == "the score")
 			fits := holds && inside(t.Rectangle, o.Rectangle)
@@ -210,6 +215,10 @@ var overlapMoments = []scene{
 	{"a record in Spel", func(g *Game) {
 		PreviewGame(g)
 		g.juice.Best, g.juice.Score = overlapScore, overlapScore-5
+		PreviewGameRight(g)
+	}, 3},
+	{"the bonus step, with its praise and then the name", func(g *Game) {
+		PreviewGame(g)
 		PreviewGameRight(g)
 	}, 3},
 	{"a star in Spel", func(g *Game) {
@@ -316,6 +325,7 @@ func makeOverlaps(windows []tableWindow,
 	if fault != "" {
 		return []string{fault}
 	}
+	g.TitleFont = widened(g.TitleFont, unionWidth)
 	if pictures == "" {
 		drawLittle()
 	}
@@ -607,6 +617,10 @@ func (g *Game) thingsNow() (things []placed) {
 	high := notation.StaffSpacesToPixels(4)
 	add("the staff's lines", at.ToCanvas(rl.NewRectangle(at.X, at.Y-high,
 		v.Length, high)), false)
+	if !look.Touch {
+		things = append(things, placed{name: "the band",
+			Rectangle: g.band.Canvas, flashed: true})
+	}
 	if v.Naming {
 		star, _ := v.NamingBoxes()
 		add("the star to win", star, false)

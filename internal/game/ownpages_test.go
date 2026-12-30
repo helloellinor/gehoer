@@ -39,6 +39,8 @@ type checker struct {
 	g     *Game
 	name  string
 	found []string
+	// rules looks at each frame of the rounds, where it is set
+	rules *threeRules
 }
 
 // wrongf notes a fault in what is tried now.
