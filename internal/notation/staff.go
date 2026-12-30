@@ -62,6 +62,14 @@ func (s Staff) ToCanvas(r rl.Rectangle) rl.Rectangle {
 		r.Height*s.zoom)
 }
 
+// FromCanvas is where x on the canvas lies in the block's own measures.
+func (s Staff) FromCanvas(x float32) float32 {
+	if !look.Touch {
+		return x
+	}
+	return look.ScreenWidth/2 + (x-s.cx)/s.zoom
+}
+
 // BeginStaff begins a new drawing of a staff: whatever was in the buffer
 // is gone, and on a phone the camera is turned to the block, so what the
 // caller draws next is in the block's measures. Call End when all is

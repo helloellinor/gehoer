@@ -76,8 +76,7 @@ type Phone struct {
 	// StaffSnap is added to the staff's length lying down, in its own
 	// units, so its end sits on a key's line.
 	StaffSnap float32
-	// Praise is the room upright for the words that flash, over the
-	// staff. Lying down they stand at the top of the staff's own.
+	// Praise is the room for the words that flash (words.go).
 	Praise               PraiseRoom
 	FeedbackX, FeedbackY float32
 	Panel, Answers       rl.Rectangle
@@ -219,6 +218,11 @@ func (l *Phone) lying(in PhoneIn) {
 	l.PianoView = piano.ViewTo(l.Piano.X, l.Piano.Width,
 		l.PianoTop+in.PianoRoom, l.Piano.Y+l.Piano.Height, in.Scale)
 	l.snapStaffEnd(in.StaffW)
+	// the words have one place, whatever is asked
+	most := in.avoidHole(rl.NewRectangle(sideMargin, top,
+		min(half, (in.wordsStaff()+40)*zoom), bottom-top))
+	l.wordsUnder(in, LayStaff(most, in.wordsStaff()),
+		min(overPiano(l.PianoView), l.Dock.Y))
 }
 
 // The parts of the upright screen. What stands on it has one place on a
@@ -347,6 +351,7 @@ func (l *Phone) upright(in PhoneIn) {
 		return
 	}
 	spare := left - zoom*inkH - panelH
+	mostH := panelH // with the most answers there can be
 	if !in.Circle {
 		used := (max(1, in.Choices) + l.AnswerCols - 1) / l.AnswerCols
 		panelH = min(panelH, tall(float32(used), uprightRow))
@@ -358,16 +363,23 @@ func (l *Phone) upright(in PhoneIn) {
 	top := l.Head.Bottom() + f.clear + spare/2
 	inkTop := top + praiseH(f.praise, f.lines, in.TextScale) + f.clear
 	mid := inkTop + zoom*(inkH-band.Height/2)
+	const block = notation.BlockBottom - notation.BlockTop
+	// the words have one place, whatever is asked: from where most staffs
+	// begin, or, where the highest notes have that room, under the staff
+	if f.over == 0 {
+		x := in.W/2 - PageStaffW*zoom/2
+		l.Praise = overStaff(x, in.W-sideMargin-x, top+praiseAir,
+			f.praise, f.lines, in.TextScale)
+	} else {
+		h := min(zoom, uprightZoom(width, in.wordsStaff())) * block
+		l.wordsUnder(in, rl.NewRectangle(sideMargin, mid-h/2, width, h),
+			l.Dock.Y-f.air-mostH)
+	}
+	l.Feed = l.Praise.Room
 	// a longer staff is drawn smaller about the same middle
 	zoom = min(zoom, uprightZoom(width, in.StaffW))
-	h := zoom * (notation.BlockBottom - notation.BlockTop)
+	h := zoom * block
 	l.Staff = rl.NewRectangle(sideMargin, mid-h/2, width, h)
-
-	// the praise from the staff's left end, and on to the panel's right
-	x := in.W/2 - in.StaffW*zoom/2
-	l.Praise = LayPraise(x, top+praiseAir, in.W-sideMargin-x, f.praise,
-		f.lines, in.TextScale)
-	l.Feed = l.Praise.Room
 }
 
 // leastCircle is the narrowest circle with names that can be read; under a
@@ -381,7 +393,7 @@ func (l *Phone) circleBeside(in PhoneIn) {
 	f := fittings[len(fittings)-1]
 	l.dock(in, f.controls)
 	top := l.Head.Bottom() + f.clear
-	l.Praise = LayPraise(sideMargin, top+praiseAir, in.W-2*sideMargin,
+	l.Praise = overStaff(sideMargin, in.W-2*sideMargin, top+praiseAir,
 		f.praise, 1, in.TextScale)
 	l.Feed = l.Praise.Room
 	top += l.Praise.Room.Height + f.clear

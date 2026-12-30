@@ -8,7 +8,7 @@ import (
 	"gehoer/internal/run"
 )
 
-// Upright the praise stands right over the staff's ledger lines, and in
+// The band over the answer reaches no higher than two ledger lines, and in
 // Spel a wrong answer is written beside the right one, from the same root:
 // so no answer there is may reach higher than two ledger lines over the
 // staff, whichever was asked (quizHost.Roots).

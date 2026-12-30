@@ -88,6 +88,7 @@ type MacIn struct {
 // not in it, but for the staff, which the piano keeps under.
 type Mac struct {
 	Staff rl.Rectangle
+	Words PraiseRoom // for the words that flash (words.go)
 	// pianoView is where the 3D piano is drawn.
 	PianoView          rl.Rectangle
 	PianoH, AnswersTop float32
@@ -114,6 +115,7 @@ func LayMac(in MacIn) Mac {
 	l.rows(in)
 	l.controls(in)
 	l.piano(in)
+	l.words(in)
 	return l
 }
 

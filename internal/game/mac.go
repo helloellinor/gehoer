@@ -42,9 +42,7 @@ func (g *Game) macInNow() layout.MacIn {
 		StaffMoved:   nudge("notelinjer"),
 	}
 	in.Beside = in.Circle || g.Screen == commons.ScreenKeySig
-	if band := g.band.Canvas; band.Height > 0 {
-		in.BandBottom = band.Y + band.Height
-	}
+	in.BandBottom = g.band.Foot
 	return in
 }
 

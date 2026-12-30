@@ -8,7 +8,6 @@ import (
 	"gehoer/internal/kit"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/notation"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -27,18 +26,9 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		Colour: st.Color, Level: st.Level}
 	switch g.Screen {
 	case commons.ScreenExercise:
-		_, _, w := g.flashSpot()
-		size := g.flashLines(text, st.Size, w).size
-		if uprightNow() { // there they all have one
-			size = g.praiseRoom(text).Size
-		}
-		g.flashClear(func(size, share float32) (effects.Popup,
-			rl.Vector2) {
-			if uprightNow() {
-				return g.flashInRoom(p, text, size, share)
-			}
-			return g.flashOver(p, text, size, share)
-		}, size)
+		g.wordsRoomed = g.wordsPlace()
+		p, mid := g.flashInRoom(p, text, g.wordsRoomed)
+		g.stage.Flash(p, mid, &g.Kit)
 	case commons.ScreenGameOver, commons.ScreenReviewDone,
 		commons.ScreenResult:
 		// one spot, centred like the rest of the screen: in the middle
@@ -55,8 +45,8 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 		g.stage.Flash(p, rl.NewVector2(look.ScreenWidth/2, mid), &g.Kit)
 	default:
 		size := g.flashLines(text, st.Size, g.wordsRoom().Width).size
-		if g.staffShownNow() {
-			g.flashClear(func(size, share float32) (effects.Popup,
+		if page, ok := g.staffPageNow(); ok {
+			g.flashClear(page, func(size, share float32) (effects.Popup,
 				rl.Vector2) {
 				return g.flashOnPage(p, text, size, share)
 			}, size)
@@ -91,27 +81,6 @@ func (g *Game) flashOnPage(p effects.Popup, text string,
 	p.X = mid.X - w/2 + g.InkLeft(f, h.lines[0], h.size)
 	p.Y, p.Pitch, p.Slot = mid.Y-tall/2, pitch, true
 	return p, mid
-}
-
-// flashOver is p with text over the staff, written from its left edge, or
-// higher where the staff's lines are in the way.
-func (g *Game) flashOver(p effects.Popup, text string,
-	size, share float32) (effects.Popup, rl.Vector2) {
-	f := g.TitleFont
-	x, y, w := g.flashSpot()
-	h := g.linesAt(text, size, w, share)
-	pitch := h.size * look.TextScale() * titlePitch
-	tall := g.CapHeight(f, h.size) + float32(len(h.lines)-1)*pitch
-	if look.Touch {
-		// on a wide, low staff there is less room of its own over the
-		// lines than over it
-		tail := 0.2 * h.size * look.TextScale() // of a «g»
-		y = max(min(y, g.staffLines().Y-look.Small-tail-tall),
-			g.phoneLayoutNow().Head.Bottom()+look.Small)
-	}
-	p.Text, p.Size = strings.Join(h.lines, "\n"), h.size
-	p.X, p.Y, p.Pitch, p.Slot = x, y, pitch, true
-	return p, rl.NewVector2(x+h.width(f)/2, y+tall/2)
 }
 
 // flashLines is text as it flashes in a room w wide: on one line, made
@@ -171,42 +140,6 @@ func boardWords() float32 {
 	return 36
 }
 
-// uprightNow reports whether the phone is held upright. There the words have
-// a room of their own over the staff, and one size (layout.PraiseRoom).
-func uprightNow() bool { return look.Touch && look.Portrait() }
-
-// flashInRoom is p with text in the upright screen's room for praise, from
-// the staff's left end, on as many lines as it takes.
-func (g *Game) flashInRoom(p effects.Popup, text string,
-	size, share float32) (effects.Popup, rl.Vector2) {
-	f, room := g.TitleFont, g.praiseRoom(text)
-	h := headLines{kit.LinesAsWritten(f, text, size,
-		share*room.Room.Width), size}
-	p.Text, p.Slot = strings.Join(h.lines, "\n"), true
-	p.Size, p.Pitch = size, room.Pitch*size/room.Size
-	p.X, p.Y = room.Room.X, room.Caps(len(h.lines))
-	tall := float32(len(h.lines)-1)*p.Pitch + g.CapHeight(f, size)
-	return p, rl.NewVector2(p.X+h.width(f)/2, p.Y+tall/2)
-}
-
-// praiseRoom is the room for text upright: from the staff's left end, or,
-// where it would take too many lines there, from the answers' panel's.
-func (g *Game) praiseRoom(text string) layout.PraiseRoom {
-	l := g.phoneLayoutNow()
-	room := l.Praise
-	if len(g.praiseLines(text, room)) > room.Lines {
-		room.Room.Width += room.Room.X - l.Dock.X - look.Pad
-		room.Room.X = l.Dock.X + look.Pad
-	}
-	return room
-}
-
-// praiseLines is text as it is written in room: broken where it is full.
-func (g *Game) praiseLines(text string, room layout.PraiseRoom) []string {
-	return kit.LinesAsWritten(g.TitleFont, text, room.Size,
-		room.Room.Width)
-}
-
 // flashSize is size, or as much smaller as text needs to be w wide at
 // most.
 func (g *Game) flashSize(text string, size, w float32) float32 {
@@ -217,18 +150,13 @@ func (g *Game) flashSize(text string, size, w float32) float32 {
 }
 
 // flashFits reports whether text stands in the flash spot without being
-// made much smaller than asked (flashWords shrinks it to fit); upright,
-// where nothing is made smaller, whether its lines have room; and on a
-// board, whether it has room at the one size there.
+// made much smaller than asked (flashWords shrinks it to fit); by a
+// question and on a board, where all have one size, whether it has room.
 func (g *Game) flashFits(text string, size float32) bool {
-	if g.Screen == commons.ScreenExercise && uprightNow() {
-		room := g.praiseRoom(text)
-		return len(g.praiseLines(text, room)) <= room.Lines
+	if g.Screen == commons.ScreenExercise {
+		return g.wordsFit(text)
 	}
 	w := look.ScreenWidth - 2*look.Pad
-	if g.Screen == commons.ScreenExercise {
-		_, _, w = g.flashSpot()
-	}
 	if g.onBoard() {
 		return g.WidthIn(g.TitleFont, text, boardWords()) <= w
 	}
@@ -245,25 +173,18 @@ func (g *Game) onBoard() bool {
 	return false
 }
 
-// flashSpot is where the flashes are written: the left edge of the staff
-// and where the capitals begin, at the top of the room over the staff; and
-// how wide a flash may be.
+// flashSpot is where the flashes are written: their left edge, where the
+// capitals begin, and how wide a flash may be. By a question it is the room
+// for words; on the Mac's pages with a staff of their own the room of that
+// staff, over its lines.
 func (g *Game) flashSpot() (x, y, w float32) {
-	if !look.Touch {
-		// on the Mac, as on the phone lying down, in the staff's own room
-		// over its lines: the piano is under it
-		st := g.macStaff()
-		left := max(st.X, layout.FlashLeft)
-		r := nudged("blinkord", rl.NewRectangle(left, st.Y,
-			st.X+st.Width-left, g.CapHeight(g.TitleFont, 56)))
-		return r.X, r.Y, r.Width
-	}
-	if uprightNow() {
-		p := g.phoneLayoutNow().Praise
+	if look.Touch || g.Screen == commons.ScreenExercise {
+		p := g.wordsPlace()
 		return p.Room.X, p.Caps(1), p.Room.Width
 	}
-	s := g.phoneLayoutNow().Staff
-	zoom := s.Height / (notation.BlockBottom - notation.BlockTop)
-	w = (g.staffWidth() + g.phoneLayoutNow().StaffSnap) * zoom
-	return s.X + s.Width/2 - w/2, s.Y, w
+	st := g.macStaff()
+	left := max(st.X, layout.FlashLeft)
+	r := nudged("blinkord", rl.NewRectangle(left, st.Y,
+		st.X+st.Width-left, g.CapHeight(g.TitleFont, 56)))
+	return r.X, r.Y, r.Width
 }

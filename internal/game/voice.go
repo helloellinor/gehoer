@@ -1,6 +1,7 @@
 package game
 
 import (
+	"gehoer/internal/commons"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/run"
@@ -38,7 +39,7 @@ func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
 // partFits reports whether part of the line text has room as a flash of its
 // own (voice.Voice's Fits).
 func (g *Game) partFits(text, part string, st voice.Style) bool {
-	if part != text && !uprightNow() && !g.onBoard() {
+	if part != text && g.Screen != commons.ScreenExercise && !g.onBoard() {
 		return true // a clause is shrunk to fit, not parted
 	}
 	return g.flashFits(part, st.Size)

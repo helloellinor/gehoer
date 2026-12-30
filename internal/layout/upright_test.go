@@ -153,6 +153,9 @@ func standsStill(first, l Phone) (wrong []string) {
 			l.Praise, first.Praise))
 	}
 	praise, ink := l.Praise.Room, clefInk(l.Staff)
+	if praise.Y > middle(l.Staff) {
+		return append(wrong, underIt(l, praise, ink)...)
+	}
 	if rl.CheckCollisionRecs(praise, ink) {
 		wrong = append(wrong, fmt.Sprintf(
 			"the praise, %v, is on the staff, %v", praise, ink))
@@ -167,11 +170,35 @@ func standsStill(first, l Phone) (wrong []string) {
 	return append(wrong, inTurn(l, praise, ink)...)
 }
 
+// underIt lists what is wrong on a screen where the praise stands under the
+// staff: beside the column with the answer, under the clef and the lowest
+// notes, and over the answers' panel.
+func underIt(l Phone, praise, ink rl.Rectangle) []string {
+	wrong := inTurn(l, rl.Rectangle{}, ink)
+	zoom := l.Staff.Height / (notation.BlockBottom - notation.BlockTop)
+	foot := l.Staff.Y + (notation.BlockLine-notation.BlockTop+ColumnFoot)*
+		zoom
+	if praise.Y < foot-0.5 {
+		wrong = append(wrong, fmt.Sprintf(
+			"the praise at %.1f, over the staff's foot at %.1f",
+			praise.Y, foot))
+	}
+	if end := praise.Y + praise.Height; end > l.Panel.Y {
+		wrong = append(wrong, fmt.Sprintf(
+			"the praise to %.1f, the panel from %.1f", end,
+			l.Panel.Y))
+	}
+	return wrong
+}
+
 // inTurn lists which of an upright screen's parts do not stand clear of the
-// one over them: the header, the praise, the staff, the answers' panel, the
-// dock, and in it the piano and the controls.
+// one over them: the header, the praise if it is there, the staff, the
+// answers' panel, the dock, and in it the piano and the controls.
 func inTurn(l Phone, praise, ink rl.Rectangle) (wrong []string) {
 	drawn := piano.Drawn(l.PianoView)
+	if praise.Height == 0 {
+		praise.Y = l.Head.Bottom() + 5
+	}
 	panel := l.Panel
 	if panel.X > l.Staff.X+l.Staff.Width {
 		// a low screen's circle, beside the staff: the two are one

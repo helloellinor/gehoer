@@ -48,13 +48,16 @@ func makeWordStyles() (found []string) {
 		g.stage.Popups = nil
 		g.flashWords("Stjerne!", voice.Style{Color: look.Star,
 			Size: 40}, look.Seconds()-1)
+		// so small as they are by a question, few pixels are of one
+		// colour
+		g.stage.Popups[0].Size = 40
 		g.stage.Hold(20) // it does not fade meanwhile
 		g.Draw()
 		defer rl.UnloadImage(shot)
 		scale := float32(shot.Width) / look.ScreenWidth
 		x, _, w := g.flashSpot()
 		y := g.stage.Popups[0].Y
-		h := g.CapHeight(g.TitleFont, 40)
+		h := g.CapHeight(g.TitleFont, g.stage.Popups[0].Size)
 		left, right := int32(x*scale), int32((x+w)*scale)
 		for py := int32(y * scale); py < int32((y+h)*scale); py++ {
 			for px := left; px < right; px++ {

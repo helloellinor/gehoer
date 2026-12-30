@@ -74,7 +74,7 @@ const (
 // The base of each kind; a row says what is different in it.
 var (
 	anInterval = kindFacts{Gap: 0.55, Length: 0.55, Roots: 7,
-		FirstX: 170, Spacing: 130, Width: 440, WordTone: true,
+		FirstX: 170, Spacing: 148, Width: 440, WordTone: true,
 		Keys: keysIntervals, Bonus: true, KeyNames: !look.Touch,
 		After: 2, Compared: true}
 	aChord = kindFacts{Gap: 0.36, Length: 0.72, Roots: 6,
@@ -84,11 +84,11 @@ var (
 		FirstX: 170, Spacing: 64, Width: 682, Whole: true,
 		Keys: "1 2 3 4", KeyNames: !look.Touch, Compared: true}
 	aDegree = kindFacts{Gap: 0.55, Length: 3.4, Roots: 6,
-		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
+		FirstX: 170, Spacing: 148, Width: 440, Whole: true,
 		Keys: keysSeven, After: 4, WayHome: true, Compared: true,
 		LowBass: true}
 	aCircle = kindFacts{Circle: true, Gap: 0.55, Length: 6.25, Roots: 6,
-		FirstX: 170, Spacing: 130, Width: 440, Whole: true,
+		FirstX: 170, Spacing: 148, Width: 440, Whole: true,
 		// the discs have no room for a key's name (placeCircle)
 		Keys: "- - - - - -", After: 4, Compared: true, LowBass: true}
 )
@@ -101,7 +101,7 @@ func (f kindFacts) but(change func(*kindFacts)) kindFacts {
 
 // together is f with its tones in one column, struck at once.
 func together(f *kindFacts) {
-	f.Gap, f.Length, f.FirstX, f.Spacing = 0, 0, 250, 0
+	f.Gap, f.Length, f.FirstX, f.Spacing = 0, 0, 366, 0
 	f.Width, f.WordTone, f.Whole = 440, false, true
 }
 
@@ -110,7 +110,7 @@ func chordTogether(f *kindFacts) {
 	together(f)
 	if !look.Touch {
 		// in the middle of a staff as long as the longest, broken
-		f.FirstX, f.Width = 253, 446
+		f.FirstX, f.Width = 369, 446
 	}
 }
 
