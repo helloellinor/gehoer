@@ -255,7 +255,7 @@ func rhythmJoints(p *Page, space, zoom float32, i int) (out []joint) {
 	}
 	const row = 5.5
 	cells := []int{drill.CellTa, drill.CellTaa, drill.CellTaaKa,
-		drill.CellTaka, drill.CellTiki}
+		drill.CellTaka, drill.CellTakaTaka}
 	lines := []float64{line, line, line + row*s, line + 2*row*s,
 		line + 2*row*s}
 	k := picture(func() {

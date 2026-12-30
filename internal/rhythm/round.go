@@ -144,7 +144,7 @@ func (p *Page) Start(program, lesson int, listen bool) {
 	// free practice: every duple cell, read
 	free := drill.RhythmStage{Bpm: 80,
 		Meter: drill.Meter{Top: 4, Bottom: 4},
-		Cells: []int{drill.CellTa, drill.CellTaka, drill.CellTiki,
+		Cells: []int{drill.CellTa, drill.CellTaka, drill.CellTakaTaka,
 			drill.CellTaa, drill.CellTaaKa, drill.CellPause,
 			drill.CellTieTaka}}
 	r := round{p: program, n: lesson, stage: free,

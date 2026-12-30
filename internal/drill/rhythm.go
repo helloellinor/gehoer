@@ -70,14 +70,13 @@ const (
 )
 
 // The cells, as indices into Cells, whose IDs tell the note values. Most
-// are named by their syllables; Tiki is only the code's old word for
-// sixteenths, which are said ta-ka-ta-ka.
+// are named by their syllables.
 const (
 	CellTa = iota
 	CellTaka
-	CellTiki
-	CellTaTiki
-	CellTikiTa
+	CellTakaTaka
+	CellTaTaka
+	CellTakaTa
 	CellTaa
 	CellTaaKa
 	CellPause
@@ -98,15 +97,15 @@ var Cells = [...]Cell{
 	CellTaka: {ID: "two-eighths",
 		name: "ta-ka", Beats: 1, Notes: []rhythmNote{{}, {At: 0.5}},
 		Beams: [][2]int{{0, 1}}},
-	CellTiki: {ID: "four-sixteenths",
+	CellTakaTaka: {ID: "four-sixteenths",
 		name: "ta-ka-ta-ka", Beats: 1,
 		Notes: []rhythmNote{{}, {At: 0.25}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 3}}, Beams2: [][2]int{{0, 3}}},
-	CellTaTiki: {ID: "eighth-two-sixteenths",
+	CellTaTaka: {ID: "eighth-two-sixteenths",
 		name: "ta-ta-ka", Beats: 1,
 		Notes: []rhythmNote{{}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{1, 2}}},
-	CellTikiTa: {ID: "two-sixteenths-eighth",
+	CellTakaTa: {ID: "two-sixteenths-eighth",
 		name: "ta-ka-ta", Beats: 1,
 		Notes: []rhythmNote{{}, {At: 0.25}, {At: 0.5}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{0, 1}}},
@@ -217,8 +216,8 @@ var RhythmStages = []RhythmStage{
 		[]int{CellDotted, CellTakada, CellTaDa}, 72, Meter{6, 8},
 		HandsOne},
 	{"sixteenths", "Sekstendelar", "Slaget delt på fire: ta-ka-ta-ka.",
-		[]int{CellTa, CellTaka, CellTiki, CellTaTiki, CellTikiTa},
-		66, Meter{4, 4}, HandsOne},
+		[]int{CellTa, CellTaka, CellTakaTaka, CellTaTaka,
+			CellTakaTa}, 66, Meter{4, 4}, HandsOne},
 	{"long-notes", "Lange notar",
 		"Tonar som varer over fleire slag: ta-a.",
 		[]int{CellTa, CellTaka, CellTaa, CellTaaKa}, 80, Meter{4, 4},
