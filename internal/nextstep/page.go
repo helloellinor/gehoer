@@ -331,7 +331,7 @@ func (p *Page) board() (piano.Board, piano.Range) {
 // Layout is where the parts of the page stand now. It is lent: look, and
 // change nothing in it.
 func (p *Page) Layout() *layout.ScaleSteps {
-	in := layout.ScaleStepsIn{Canvas: p.Canvas(), StaffW: staffW}
+	in := layout.ScaleStepsIn{Canvas: p.Canvas(), StaffW: staffW()}
 	in.Board, _ = p.board()
 	in.Board.First = 0 // every tonic has the same place
 	if look.Touch {
@@ -345,15 +345,15 @@ func (p *Page) Layout() *layout.ScaleSteps {
 // StaffLines is where the staff's lines stand on the canvas, and PianoDrawn
 // where the piano is seen.
 func (p *Page) StaffLines() rl.Rectangle {
-	return notation.PlaceStaff(staffW, p.Layout().Staff).
-		LinesOnCanvas(staffW)
+	return notation.PlaceStaff(staffW(), p.Layout().Staff).
+		LinesOnCanvas(staffW())
 }
 
 // StaffBoxes are the boxes round what words that flash keep clear of: the
 // staff's clef, its notes, the steps marked under it, and the piano.
 func (p *Page) StaffBoxes() []rl.Rectangle {
 	q, e := &p.Question, p.Engraver
-	at := notation.PlaceStaff(staffW, p.Layout().Staff)
+	at := notation.PlaceStaff(staffW(), p.Layout().Staff)
 	ink := []rl.Rectangle{e.ClefBox("gClef", at.ClefX, at.Y)}
 	head := e.GlyphWidth(notation.WholeNote)
 	for i := range q.Tones {
@@ -387,17 +387,14 @@ func (p *Page) StaffSeen() [4]int {
 	return [4]int{q.At, state, q.Wrong, q.Tones[0].Midi}
 }
 
-// StaffFree is the room round the staff: under the header, down to the
-// buttons on the Mac, where the words stand under the piano, and to the
-// piano on a phone.
+// StaffFree is the room round the staff on a phone: from the header to the
+// piano.
 func (p *Page) StaffFree() rl.Rectangle {
 	l := p.Layout()
-	r, foot := l.Staff, l.Replay.Rect.Y
-	if look.Touch {
-		hd := layout.LayMenuHeader(p.Canvas(), layout.MenuPageHeader)
-		r.Y, foot = hd.Bottom(), min(p.PianoDrawn().Y, l.Dock.Y)
-	}
-	r.Height = foot - r.Y
+	r := l.Staff
+	hd := layout.LayMenuHeader(p.Canvas(), layout.MenuPageHeader)
+	r.Y = hd.Bottom()
+	r.Height = min(p.PianoDrawn().Y, l.Dock.Y) - r.Y
 	return r
 }
 
@@ -407,20 +404,12 @@ func (p *Page) PianoDrawn() rl.Rectangle {
 	return board.Drawn(p.Layout().PianoView)
 }
 
-// WordsRoom is the room for words that flash: between the piano and the
-// buttons on the Mac, over the staff on a phone.
+// WordsRoom is the room for words that flash on a phone: over the staff.
 func (p *Page) WordsRoom() rl.Rectangle {
-	l := p.Layout()
-	r := l.Staff
-	if look.Touch {
-		hd := layout.LayMenuHeader(p.Canvas(), layout.MenuPageHeader)
-		r.Y = hd.Bottom()
-		r.Height = p.StaffLines().Y - r.Y
-		return r
-	}
-	keys := p.PianoDrawn()
-	r.Y = keys.Y + keys.Height
-	r.Height = l.Replay.Rect.Y - r.Y
+	r := p.Layout().Staff
+	hd := layout.LayMenuHeader(p.Canvas(), layout.MenuPageHeader)
+	r.Y = hd.Bottom()
+	r.Height = p.StaffLines().Y - r.Y
 	return r
 }
 

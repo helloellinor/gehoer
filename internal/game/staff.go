@@ -20,7 +20,9 @@ func (g *Game) staffShown() staff.View {
 		Question: g.q.Question, Round: g.q.round(), Traits: g.q.traits,
 		Revealed: g.q.revealed(), Yours: g.q.wrongTones(),
 		Compare: g.comparison.parts}
-	g.q.staff.fit(&v)
+	if !g.q.circle() {
+		g.q.staff.fit(&v)
+	}
 	if b := &g.q.bonus; b.Open() {
 		v.Naming, v.Typed, v.Left = true, b.Typed, b.Left(v.Now)
 	}
@@ -56,8 +58,12 @@ func (qn *question) wrongTones() []gamut.Tone {
 
 // staffWidth is the length of the staff: room for the clef and the notes.
 func (g *Game) staffWidth() float32 {
-	if g.Screen == commons.ScreenStep || g.Screen == commons.ScreenKeySig {
-		return layout.PageStaffW // it has a page of its own
+	switch g.Screen { // those with a page of their own
+	case commons.ScreenKeySig:
+		return layout.PageStaffW
+	case commons.ScreenStep, commons.ScreenScaleSteps:
+		w, _ := layout.StaffW(layout.PageStaffW)
+		return w
 	}
 	return g.staffShown().Width()
 }

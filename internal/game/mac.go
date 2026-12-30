@@ -36,15 +36,12 @@ func (g *Game) macInNow() layout.MacIn {
 		StaffW:  g.staffWidth(),
 		Title: layout.MacTitleY(g.TitleFont, layout.MacExerciseTitle,
 			look.TextScale()),
-		PianoRoom:    look.ReadDial("mac.piano.luft", 24, 6, 60),
+		PianoRoom:    look.ReadDial("mac.piano.luft", 16, 6, 60),
 		PianoH:       look.ReadDial("mac.piano.høgd", 190, 60, 300),
 		PianoBreadth: look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1),
 		StaffMoved:   nudge("notelinjer"),
 	}
 	in.Beside = in.Circle || g.Screen == commons.ScreenKeySig
-	if band := g.band.Canvas; band.Height > 0 {
-		in.BandBottom = band.Y + band.Height
-	}
 	return in
 }
 
@@ -97,9 +94,6 @@ func (g *core) macStatusMid() float32 {
 	return look.Margin + g.CapHeight(g.TitleFont, layout.MacExerciseTitle)/2 +
 		nudges["mac/status"].Y
 }
-
-// macStatusBottom is where the row's highest parts end.
-func (g *core) macStatusBottom() float32 { return g.macStatusMid() + 25 }
 
 // macStarCentre is the middle of the row's star.
 func (g *Game) macStarCentre() (x, y float32) {

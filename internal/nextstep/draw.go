@@ -3,6 +3,7 @@ package nextstep
 import (
 	"gehoer/internal/control"
 	"gehoer/internal/gamut"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/notation"
@@ -18,8 +19,14 @@ import (
 const (
 	noteGap = 72 // from one tone's place to the next
 	lead    = 126
-	staffW  = lead + 7*noteGap + 66
+	ownW    = lead + 7*noteGap + 66 // the staff these need
 )
+
+// staffW is how long the staff is drawn.
+func staffW() float32 {
+	w, _ := layout.StaffW(ownW)
+	return w
+}
 
 // greenFor is how long a tone found is green.
 const greenFor = 0.9
@@ -84,7 +91,7 @@ func note(t gamut.Tone, c rl.Color) notation.Note {
 // drawStaff draws the scale as far as it is found.
 func (p *Page) drawStaff(room rl.Rectangle) {
 	q, e, buf := &p.Question, p.Engraver, p.Buffer
-	staff := e.BeginStaff(buf, "gClef", staffW, room, nil)
+	staff := e.BeginStaff(buf, "gClef", staffW(), room, nil)
 	defer staff.End()
 	head := e.GlyphWidth(notation.WholeNote)
 	x := func(i int) float32 { return place(staff.X, i) }
@@ -120,7 +127,8 @@ func (p *Page) drawStaff(room rl.Rectangle) {
 
 // place is where tone i of the scale stands on a staff that begins at left.
 func place(left float32, i int) float32 {
-	return left + lead + float32(i)*noteGap
+	_, inset := layout.StaffW(ownW)
+	return left + inset + lead + float32(i)*noteGap
 }
 
 // column is the tone at place i as it is written at x, and after a miss the

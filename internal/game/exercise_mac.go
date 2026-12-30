@@ -54,8 +54,9 @@ func (g *Game) drawExerciseFrame(now float64) {
 		faint := look.Muted
 		faint.A = 90
 		f := g.TitleFont
-		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", 56),
-			y-g.CapOffsetIn(f, 56), 56, faint)
+		const size = layout.PraiseMost
+		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", size),
+			y-g.CapOffsetIn(f, size), size, faint)
 	}
 }
 
@@ -169,7 +170,9 @@ func (g *Game) drawExerciseHead(now float64) {
 // metal from ×2 on.
 func (g *Game) scorePlace(now float64) (p chips.ScorePlace,
 	foot, size float32) {
-	const under = 48 // from the digits, past the edge of the box
+	// from the digits, past the edge of the box, and no farther into the
+	// strip where words flash than those in small letters leave free
+	const under = 35
 	p = g.chips().PlaceScore(&g.status, g.macStatusMid(), now)
 	return p, p.Box.Y + p.Box.Height + under, 18
 }

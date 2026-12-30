@@ -73,12 +73,8 @@ type MacIn struct {
 	StaffW float32
 	// Title is where the title's line begins.
 	Title float32
-	// BandBottom is how far down the band over the hidden notes
-	// reaches; 0 while there is none.
-	BandBottom float32
-	// PianoRoom is the room over and under the piano, PianoH its height
-	// where there is room for all of it, and PianoBreadth its share of
-	// the width.
+	// PianoRoom is the room over and under the piano, PianoH the most it
+	// may be high, and PianoBreadth its share of the width.
 	PianoRoom, PianoH, PianoBreadth float32
 	// StaffMoved is how far the layout tool has dragged the staff.
 	StaffMoved rl.Vector2
@@ -117,16 +113,23 @@ func LayMac(in MacIn) Mac {
 	return l
 }
 
+// The text of the answers: as large as it is, and the least it is made to
+// have two rows of them and not three.
+const answerText, leastAnswerText = 24, 18
+
 // columns is how many answers stand in a row: four, or, when there are more
-// than eight, six or five, if their names still fit at full size, so there
-// are two rows, not three, and the piano keeps its size.
+// than eight, six or five, if their names fit there, at full size or a little
+// smaller, so there are two rows.
 func (in MacIn) columns() int {
 	if in.Choices <= 8 {
 		return 4
 	}
-	for _, cols := range [...]int{6, 5} {
-		if in.Widest <= in.columnW(cols)-20 {
-			return cols
+	for _, size := range [...]float32{answerText, leastAnswerText} {
+		for _, cols := range [...]int{6, 5} {
+			if in.Choices <= 2*cols && in.Widest*size/answerText <=
+				in.columnW(cols)-20 {
+				return cols
+			}
 		}
 	}
 	return 4
@@ -138,28 +141,43 @@ func (in MacIn) columnW(cols int) float32 {
 		float32(cols)
 }
 
-// underTitle is the air between the title and the staff's room: as much as
-// lets the piano have its full height over two rows of answers.
-const underTitle = 28
+// The Mac's question, from the title down: a strip for the words that flash,
+// the staff with its band, the piano, the answers and the controls. Each has
+// a place of its own that hangs on nothing but the window, so none moves
+// another and none lies over another (the user, 2026-12-30: "I don't want
+// the staff to change sizes. But I also don't want the praise text
+// overlapping with it. And I don't want the addition of answer buttons
+// moving any of those things.").
+const (
+	// PraiseLine is the line the words stand on, and PraiseMost the
+	// largest they are. Their tails and their dance end over the band.
+	PraiseLine, PraiseMost = 137, 46
+	// macBandTop is where the band begins, which reaches as high as any
+	// note, and bandOver how far it goes over the staff's room at the top
+	// and at the foot (notation.BandRect).
+	macBandTop, bandOver = 154, 6
+	// answersH is the room of the answers: two rows, however many there
+	// are.
+	answersH = 2*look.ButtonH + look.ButtonGap
+	// lowGap is between the rows when there are more than two in it.
+	lowGap = 8
+	// circlePianoRoom is the room over and under the piano in the
+	// circle's lessons.
+	circlePianoRoom = 24
+)
 
 // middle lays out what stands between the title and the control buttons: the
 // staff, the piano and the answers, one under the other.
 //
-// The staff has one place in a window, whatever is asked, as on the phone
-// upright (phone.go): right under the title, where there is room for the
-// most answers there can be. The piano stands right under it, and the
-// answers under that: a second row comes under the first, and with one the
-// room for it is empty. The flashes are written in the staff's own room
-// above its lines, as on the phone lying down. When the answers take three
-// rows, the piano gives way.
+// Beside a circle the staff stands in the middle of a higher room, where the
+// strip over it is free too.
 func (l *Mac) middle(in MacIn) {
 	const block = float32(notation.BlockBottom - notation.BlockTop)
-	title := in.Title + MacExerciseTitle*in.TextScale
-	top := title + underTitle
+	top := float32(macBandTop + bandOver)
 	bottom := float32(macControlsY - look.ButtonGap)
 	staffH := block
 	if in.Beside {
-		top = title + overCircle
+		top = in.Title + MacExerciseTitle*in.TextScale + overCircle
 		staffH = signatureFoot(in.H) - top
 	}
 	if in.Circle {
@@ -167,16 +185,15 @@ func (l *Mac) middle(in MacIn) {
 		// piano, which stands on the control buttons' gap. The circle
 		// stands beside the staff, and both have all the height over
 		// the piano (the staff in its middle, notation.PlaceStaff)
-		l.PianoH, l.AnswersTop = 150, bottom+in.PianoRoom
-		staffH = l.AnswersTop - 2*in.PianoRoom - l.PianoH - top
+		l.PianoH, l.AnswersTop = 150, bottom+circlePianoRoom
+		staffH = bottom - circlePianoRoom - l.PianoH - top
 	} else {
-		rows := float32((in.Choices + l.Cols - 1) / l.Cols)
-		answersH := rows*look.ButtonH + (rows-1)*look.ButtonGap
-		// what the piano may have
-		rest := bottom - top - block - 2*in.PianoRoom - answersH
-		l.PianoH = min(in.PianoH, max(60, rest))
-		l.AnswersTop = top + block + in.PianoRoom + l.PianoH +
-			in.PianoRoom
+		l.AnswersTop = bottom
+		if in.Choices > 0 {
+			l.AnswersTop -= answersH
+		}
+		l.PianoH = min(in.PianoH, l.AnswersTop-in.PianoRoom-
+			(macBandTop+bandOver+block+bandOver+in.PianoRoom))
 	}
 	if in.Beside {
 		// the staff on the left, the circle beside it (Sak 226), as
@@ -215,10 +232,16 @@ func circleBeside(c Canvas, staff rl.Rectangle) Circle {
 		d, d))
 }
 
-// rows places the answers, a last row with fewer in the middle.
+// rows places the answers, a last row with fewer in the middle. More than two
+// rows are lower ones, in the same room.
 func (l *Mac) rows(in MacIn) {
-	const h, gap = float32(look.ButtonH), float32(look.ButtonGap)
+	const gap = float32(look.ButtonGap)
 	n, w := in.Choices, in.columnW(l.Cols)
+	h, down := float32(look.ButtonH), gap
+	if rows := float32((n + l.Cols - 1) / l.Cols); rows > 2 {
+		down = lowGap
+		h = (answersH - (rows-1)*down) / rows
+	}
 	l.Choices = make([]rl.Rectangle, n)
 	for i := range l.Choices {
 		row := i / l.Cols
@@ -229,7 +252,7 @@ func (l *Mac) rows(in MacIn) {
 		left := (in.W - (float32(inRow)*w + float32(inRow-1)*gap)) / 2
 		l.Choices[i] = rl.NewRectangle(
 			left+float32(i%l.Cols)*(w+gap),
-			l.AnswersTop+float32(row)*(h+gap), w, h)
+			l.AnswersTop+float32(row)*(h+down), w, h)
 	}
 }
 
@@ -255,9 +278,14 @@ func (l *Mac) controls(in MacIn) {
 // them.
 func (l *Mac) piano(in MacIn) {
 	w := min(1000, (in.W-2*look.Margin)*in.PianoBreadth)
-	under := l.Staff.Y + l.Staff.Height
-	// the band over the hidden notes may reach lower than the staff
-	l.PianoView = piano.Between((in.W-w)/2, w,
-		max(under, in.BandBottom)+in.PianoRoom,
-		under+in.PianoRoom+l.PianoH, in.Scale)
+	top := l.Staff.Y + l.Staff.Height
+	if in.Circle {
+		top += circlePianoRoom
+	} else {
+		// the band may reach lower than the staff's room, and the room
+		// for it is there whether it does or not
+		top += bandOver + in.PianoRoom
+	}
+	l.PianoView = piano.Between((in.W-w)/2, w, top, top+l.PianoH,
+		in.Scale)
 }

@@ -17,22 +17,21 @@ var macWidths = []float32{1200, 1280, 1422, 1896, 2400}
 // macIn is what the Mac's exercise is laid out from, w wide.
 func macIn(w float32, n int) MacIn {
 	return MacIn{Canvas: Canvas{W: w, H: ScreenHeightMac, Scale: 1,
-		TextScale: 1}, Choices: n, StaffW: PageStaffW, Title: 49,
-		PianoRoom: 24, PianoH: 190, PianoBreadth: 0.85}
+		TextScale: 1}, Choices: n, StaffW: MacStaffW, Title: 49,
+		PianoRoom: 16, PianoH: 190, PianoBreadth: 0.85}
 }
 
-// The staff has one place however many answers there are, and the piano has
-// too, as long as they take no more than two rows; it is then as tall as it
-// is ever made. With three rows it gives way, and the staff does not.
+// The staff and the piano have one place and one size however many answers
+// there are and however long their names; the answers have one room.
 func TestMacStandsStill(t *testing.T) {
 	for _, w := range macWidths {
 		first := LayMac(macIn(w, 1))
-		if first.PianoH != 190 {
+		if first.PianoH < 160 {
 			t.Errorf("%.0f wide: the piano is %.1f tall", w,
 				first.PianoH)
 		}
 		for n := 1; n <= mostAnswers; n++ {
-			for _, name := range []float32{100, 1000} {
+			for _, name := range []float32{100, 180, 1000} {
 				in := macIn(w, n)
 				in.Widest = name
 				l := LayMac(in)
@@ -41,8 +40,7 @@ func TestMacStandsStill(t *testing.T) {
 						"staff at %v, not %v", w, n,
 						l.Staff, first.Staff)
 				}
-				two := n <= 2*l.Cols
-				if two && l.PianoView != first.PianoView {
+				if l.PianoView != first.PianoView {
 					t.Errorf("%.0f wide, %d answers: the "+
 						"piano at %v, not %v", w, n,
 						l.PianoView, first.PianoView)
@@ -85,7 +83,7 @@ func ringEnds(c Circle) (left, right float32) {
 func TestCircleBesideStaff(t *testing.T) {
 	for _, w := range macWidths {
 		in := macIn(w, 6)
-		in.Beside = true
+		in.Beside, in.StaffW = true, PageStaffW
 		page := LayMac(in)
 		sign := LaySignatureMac(SignatureIn{Canvas: in.Canvas,
 			StaffW: in.StaffW, Staff: page.Staff})

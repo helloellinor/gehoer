@@ -36,7 +36,7 @@ func (p *Page) Draw() {
 // with the band round it. After the answer the pair turns right or wrong,
 // and the lines a half step touches (E, B, F) gold.
 func (p *Page) drawStaff(top, bottom float32) {
-	const width = layout.PageStaffW
+	width, _ := layout.StaffW(layout.PageStaffW)
 	q := &p.Question
 	// the places on the staff where a half step starts (E or H), from
 	// just below the bottom line to just above the top one
@@ -110,8 +110,9 @@ func (q *Question) clef() string {
 // screen sets an interval.
 func (q *Question) notes(staffX float32, ink rl.Color) []notation.Note {
 	notes := make([]notation.Note, 2)
+	_, inset := layout.StaffW(layout.PageStaffW)
 	for k, d := range q.pair() {
-		x := staffX + layout.StaffLead + float32(k)*quiz.PairGap
+		x := staffX + inset + layout.StaffLead + float32(k)*quiz.PairGap
 		notes[k] = notation.Note{Pos: q.pos(d), X: x, Color: ink}
 	}
 	return notes
@@ -120,13 +121,14 @@ func (q *Question) notes(staffX float32, ink rl.Color) []notation.Note {
 // staffPlace is where the staff stands.
 func (p *Page) staffPlace() notation.Staff {
 	l := p.Layout()
-	return notation.PlaceStaff(layout.PageStaffW,
-		p.staffRoom(l.Top, l.Bottom))
+	width, _ := layout.StaffW(layout.PageStaffW)
+	return notation.PlaceStaff(width, p.staffRoom(l.Top, l.Bottom))
 }
 
 // StaffLines is where the staff's lines stand on the canvas.
 func (p *Page) StaffLines() rl.Rectangle {
-	return p.staffPlace().LinesOnCanvas(layout.PageStaffW)
+	width, _ := layout.StaffW(layout.PageStaffW)
+	return p.staffPlace().LinesOnCanvas(width)
 }
 
 // StaffBoxes are the boxes round the staff's clef and its notes on the
