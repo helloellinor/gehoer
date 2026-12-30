@@ -9,6 +9,7 @@ import (
 	"gehoer/internal/drill"
 	"gehoer/internal/localization"
 	"gehoer/internal/look"
+	"gehoer/internal/praise"
 	"gehoer/internal/sound"
 )
 
@@ -62,6 +63,36 @@ func TestInParts(t *testing.T) {
 		if got := Parts(long, upTo(n)); !slices.Equal(got, want) {
 			t.Errorf("%d letters: %q, want %q", n, got, want)
 		}
+	}
+}
+
+// The narrow space before a French «?» is no place to part a line: the sign
+// would flash alone.
+func TestFrenchSignsStayWithTheirWord(t *testing.T) {
+	const long = "On continue encore un peu\u202f?"
+	want := []string{"On continue", "encore un", "peu\u202f?"}
+	if got := Parts(long, upTo(11)); !slices.Equal(got, want) {
+		t.Errorf("%q, want %q", got, want)
+	}
+	// nor does any line the game has part there, however little fits
+	drill.BuildShapes()
+	signs := 0
+	for _, text := range Texts(localization.French, praise.RankNames,
+		nil) {
+		for _, way := range Written(localization.French, text,
+			praise.RankNames) {
+			for _, part := range Parts(way, upTo(1)) {
+				if strings.ContainsAny(part, "?!:") {
+					signs++
+				}
+				if strings.Trim(part, "?!: \u202f\u00a0") == "" {
+					t.Errorf("%q alone, of %q", part, way)
+				}
+			}
+		}
+	}
+	if signs == 0 {
+		t.Error("no French line has a sign")
 	}
 }
 
