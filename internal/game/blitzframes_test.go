@@ -105,6 +105,10 @@ func TestMain(m *testing.M) {
 			fmt.Println("FAIL quickTapsAnswer:", e)
 			os.Exit(1)
 		}
+		if e := heldKeyStaysSilent(); e != "" {
+			fmt.Println("FAIL heldKeyStaysSilent:", e)
+			os.Exit(1)
+		}
 		if e := layoutToolMovesParts(); e != "" {
 			fmt.Println("FAIL layoutToolMovesParts:", e)
 			os.Exit(1)
