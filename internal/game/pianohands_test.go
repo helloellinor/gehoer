@@ -9,7 +9,7 @@ func TestNextFingerStrikesNoKeyAgain(t *testing.T) {
 	const none = -1
 	type frame struct {
 		held    int   // the key under the first finger
-		taps    []int // the keys tapped
+		taps    []int // the keys tapped, none for a button
 		fingers int   // on the screen
 		struck  bool  // the held key is struck, besides the taps
 	}
@@ -47,6 +47,23 @@ func TestNextFingerStrikesNoKeyAgain(t *testing.T) {
 			{4, []int{4}, 1, false}, {2, []int{2}, 2, false},
 			{4, nil, 1, false}, {5, nil, 1, true},
 			{4, nil, 1, true}},
+		"it taps a button, twice": {
+			{4, []int{4}, 1, false}, {none, []int{none}, 2, false},
+			{none, nil, 2, false}, {4, nil, 1, false},
+			{none, []int{none}, 2, false}, {4, nil, 1, false},
+			{5, nil, 1, true}, {4, nil, 1, true}},
+		"the one that held lifts, and the button's slides": {
+			{4, []int{4}, 1, false}, {none, []int{none}, 2, false},
+			{none, nil, 1, false}, {4, nil, 1, true}},
+		"the button's lifts within a frame's time": {
+			{4, []int{4}, 1, false}, {4, []int{none}, 1, false},
+			{4, nil, 1, false}, {5, nil, 1, true}},
+		"one slides off the keys, and back": {
+			{4, []int{4}, 1, false}, {none, nil, 1, false},
+			{4, nil, 1, true}},
+		"one slides off and back while another holds": {
+			{4, []int{4}, 1, false}, {4, []int{7}, 2, false},
+			{none, nil, 2, false}, {4, nil, 2, true}},
 		"one finger taps two keys within a frame's time": {
 			{4, []int{4}, 1, false}, {2, []int{2}, 1, false},
 			{4, nil, 1, true}},
@@ -61,10 +78,15 @@ func TestNextFingerStrikesNoKeyAgain(t *testing.T) {
 		p.hold(none)
 		for i, f := range frames {
 			var tapped [24]bool
+			aside := false
 			for _, k := range f.taps {
-				tapped[k] = true
+				if k == none {
+					aside = true
+				} else {
+					tapped[k] = true
+				}
 			}
-			if got := p.cameOnto(f.held, &tapped,
+			if got := p.cameOnto(f.held, &tapped, aside,
 				f.fingers); got != f.struck {
 				t.Errorf("%s, frame %d: key %d struck %v", name,
 					i, f.held, got)
