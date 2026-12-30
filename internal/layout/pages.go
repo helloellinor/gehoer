@@ -20,8 +20,9 @@ const PageStaffW = 440
 // MacStaffW is how long the staff is on the Mac, on every screen where no
 // circle stands beside it: as the longest question needs, so it has one
 // length and one place whatever is asked (the user, 2026-12-30). A shorter
-// question's notes stand in the middle of it.
-const MacStaffW = 768
+// question's notes stand in the middle of it. The longest is a scale with a
+// wrong one beside it, the signs of both written out.
+const MacStaffW = 1002
 
 // StaffW is how long the staff of a page of its own is that needs own, and
 // Inset how much farther in its notes then stand.

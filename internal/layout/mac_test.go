@@ -18,7 +18,7 @@ var macWidths = []float32{1200, 1280, 1422, 1896, 2400}
 func macIn(w float32, n int) MacIn {
 	return MacIn{Canvas: Canvas{W: w, H: ScreenHeightMac, Scale: 1,
 		TextScale: 1}, Choices: n, StaffW: MacStaffW, Title: 49,
-		PianoRoom: 16, PianoH: 190, PianoBreadth: 0.85}
+		PianoRoom: 18, PianoH: 190, PianoBreadth: 0.85}
 }
 
 // The staff and the piano have one place and one size however many answers

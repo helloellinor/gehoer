@@ -36,7 +36,7 @@ func (g *Game) macInNow() layout.MacIn {
 		StaffW:  g.staffWidth(),
 		Title: layout.MacTitleY(g.TitleFont, layout.MacExerciseTitle,
 			look.TextScale()),
-		PianoRoom:    look.ReadDial("mac.piano.luft", 16, 6, 60),
+		PianoRoom:    look.ReadDial("mac.piano.luft", 18, 6, 60),
 		PianoH:       look.ReadDial("mac.piano.høgd", 190, 60, 300),
 		PianoBreadth: look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1),
 		StaffMoved:   nudge("notelinjer"),

@@ -164,6 +164,10 @@ const (
 	// circlePianoRoom is the room over and under the piano in the
 	// circle's lessons.
 	circlePianoRoom = 24
+	// MacFrameGap is the gap of the bonus round's gold frame round the
+	// piano: it stands clear of the band over it and the answers under it
+	// (BonusFrameThick).
+	MacFrameGap = 6
 )
 
 // middle lays out what stands between the title and the control buttons: the
