@@ -132,9 +132,11 @@ func (g *Game) updatePiano(now float64) {
 		held = g.piano.keyAt(pt, g.pianoRect())
 	}
 	var tapped [24]bool // the keys this frame's taps have struck
+	aside := false      // a tap came down beside the keys
 	fresh := down && rl.IsMouseButtonPressed(rl.MouseButtonLeft)
 	for _, at := range control.CameDown(pt, fresh) {
 		if !g.pianoTakes(at) {
+			aside = true
 			continue
 		}
 		k := g.piano.keyAt(at, g.pianoRect())
@@ -145,11 +147,15 @@ func (g *Game) updatePiano(now float64) {
 		}
 		tapped[k] = true
 	}
-	if g.piano.cameOnto(held, &tapped, int(rl.GetTouchPointCount())) {
+	if g.piano.cameOnto(held, &tapped, aside, fingersDown()) {
 		g.pianoTap(held, now)
 	}
 	g.piano.hold(held)
 }
+
+// fingersDown is how many fingers are on the screen, as raylib counts them:
+// none where there is a mouse. A test puts its own here.
+var fingersDown = func() int { return int(rl.GetTouchPointCount()) }
 
 // finger is where the finger or the mouse is on the canvas, and whether it
 // is down.
