@@ -26,6 +26,11 @@ func (g *Game) scoreParts() frameParts {
 	return f
 }
 
+// titleInks is the header, which the title stands in.
+func (g *Game) titleInks() []rl.Rectangle {
+	return []rl.Rectangle{g.headerNow(g.q.mode == modeFree).Panel}
+}
+
 // addCounters adds what counts at the top of the question's screen.
 func (g *Game) addCounters(add func(string, rl.Rectangle, bool)) {
 	hd := g.headerNow(g.q.mode == modeFree)

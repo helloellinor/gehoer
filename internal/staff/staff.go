@@ -77,6 +77,12 @@ type View struct {
 	// Panel is the panel beside the staff on a phone lying down: the
 	// band is as tall.
 	Panel rl.Rectangle
+	// WordsEnd is where on the canvas the room under the staff for the
+	// words that flash ends; 0 where they have another.
+	WordsEnd float32
+	// WordsBeside is whether those words have their room at the left of
+	// the staff: then nothing on it gives way for them.
+	WordsBeside bool
 	// Keys are the tones on the piano: a note of the way home has the
 	// gold of the key that plays it.
 	Keys piano.Range
@@ -93,7 +99,7 @@ func (v View) Width() float32 {
 	// a wrong answer may have more tones than the right one
 	notes := float32(max(len(v.Question.Tones), len(v.Yours)))
 	asked := layout.StaffLead + notes*v.Traits.NoteGap
-	if oneLength() && len(v.Yours) > 0 && v.Engraver != nil {
+	if len(v.Yours) > 0 && v.Engraver != nil {
 		return max(width, asked, v.leastLength())
 	}
 	return max(width, asked+v.besideRoom())

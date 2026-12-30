@@ -4,6 +4,7 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/layout"
 	"gehoer/internal/run"
 )
 
@@ -32,6 +33,9 @@ type core struct {
 
 	// flashing is the flash by the staff (flashplace.go)
 	flashing flashing
+	// wordsRoomed is the room the words by a question were last put in
+	// (keepWordsInRoom).
+	wordsRoomed layout.PraiseRoom
 
 	// frameAt is when the last frame was, to know a long absence
 	// (comeback.go)

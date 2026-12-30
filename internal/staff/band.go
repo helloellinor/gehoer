@@ -3,6 +3,7 @@ package staff
 import (
 	"math"
 
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
 
@@ -21,6 +22,9 @@ type Band struct {
 	// Canvas is where it lies on the canvas: the piano keeps under it, and
 	// a star won flies from it.
 	Canvas rl.Rectangle
+	// Foot is how far down any band may reach on the canvas: under a long
+	// question it ends sooner, for the words to stand there.
+	Foot float32
 }
 
 // farOff is a place no band is ever at.
@@ -46,6 +50,8 @@ func (b *Band) Slide(v View, share float32) {
 		b.left, b.right = left, right
 	}
 	b.Canvas = at.ToCanvas(v.bandRect(*b, at.Y))
+	all := at.ToCanvas(v.tallBand(*b, at.Y))
+	b.Foot = all.Y + all.Height
 }
 
 // bandEnds is where the band is to begin and end, on a staff that begins
@@ -74,12 +80,32 @@ func (v View) bandEnds(staffX float32) (left, right float32) {
 		}
 		v.Engraver.Cover(&band, n, headWidth)
 	}
-	return band.Ends()
+	left, right = band.Ends()
+	if v.WordsEnd > 0 && v.columns() == 2 && !v.together() {
+		// it leaves the words that flash their room (layout's
+		// words.go), with less air before a sign, but some
+		end := notation.PlaceStaff(v.Length, v.Room).
+			FromCanvas(v.WordsEnd)
+		left = max(left, min(end,
+			left+notation.StaffSpacesToPixels(0.5)))
+	}
+	return left, right
 }
 
 // bandRect is the band b as it is drawn now, on a staff whose bottom line
 // is at staffY.
 func (v View) bandRect(b Band, staffY float32) rl.Rectangle {
+	band := v.tallBand(b, staffY)
+	if !v.WordsBeside && !v.together() && len(v.Question.Tones) > 2 {
+		// nearly as long as the staff: it ends over the words that
+		// flash under it (layout's words.go)
+		band.Height = staffY + layout.ColumnFoot - band.Y
+	}
+	return band
+}
+
+// tallBand is the band as tall as there is room for.
+func (v View) tallBand(b Band, staffY float32) rl.Rectangle {
 	band := notation.BandRect(b.left, b.right, staffY)
 	if look.Touch && !look.Portrait() {
 		// lying down, the band reaches as far up and down as the answer

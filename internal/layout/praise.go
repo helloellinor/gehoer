@@ -49,6 +49,12 @@ func LayPraise(x, top, w, size float32, lines int,
 		top: top}
 }
 
+// MoveTo puts the room where r begins, as the layout tool has moved it.
+func (p *PraiseRoom) MoveTo(r rl.Rectangle) {
+	p.top += r.Y - p.Room.Y
+	p.Room.X, p.Room.Y = r.X, r.Y
+}
+
 // Caps is where the capitals of the first of n lines begin: fewer lines
 // than there is room for stand in the middle of it.
 func (p PraiseRoom) Caps(n int) float32 {

@@ -271,16 +271,27 @@ func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
 	p.drawWord(k, font, p.Size)
 }
 
-// dance is how far up and down the letters of a strong flash go.
-const dance = 5
+// danceOf is how far up and down the letters of a strong flash go, so high:
+// small ones go less far.
+func danceOf(height float32) float32 { return min(5, height*0.09) }
 
 // Jumps reports whether the picture jumps as p is shown (LeadLook.Jolt).
 func (p Popup) Jumps() bool { return p.Level >= 4 }
 
-// Inks are the boxes round the letters of a flash in the flash spot,
-// wherever they dance, with their outline. It has none where no font is
-// loaded, as in a test without a window.
+// Inks are the boxes round the letters a flash in the flash spot will have
+// once it is shown (Stage.Flash), wherever they dance, with their outline.
+// It has none where no font is loaded, as in a test without a window.
 func (p Popup) Inks(k *kit.Kit) []rl.Rectangle {
+	if k.TitleFont.Texture.ID == 0 {
+		return nil
+	}
+	p.letters, p.lines = lettersOf(k.TitleFont, p.Text)
+	return p.Drawn(k)
+}
+
+// Drawn are the same boxes for a flash that is shown, with its letters as
+// they were measured then: where it is drawn.
+func (p Popup) Drawn(k *kit.Kit) []rl.Rectangle {
 	f := k.TitleFont
 	if f.Texture.ID == 0 {
 		return nil
@@ -289,13 +300,11 @@ func (p Popup) Inks(k *kit.Kit) []rl.Rectangle {
 	reach := OutlineOf(height)
 	up := reach
 	if p.Level >= 3 {
-		up += dance
+		up += danceOf(height)
 	}
 	y := p.Y - k.CapOffsetIn(f, p.Size)
-	letters, lines := lettersOf(f, p.Text)
-	p.lines = lines
-	out := make([]rl.Rectangle, 0, len(letters))
-	for _, l := range letters {
+	out := make([]rl.Rectangle, 0, len(p.letters))
+	for _, l := range p.letters {
 		ink := kit.Written{Font: f, Text: l.text, Size: height,
 			X: p.lineX(f, l.line) + l.left*height/
 				float32(max(1, f.BaseSize)),
@@ -320,7 +329,8 @@ func (p *Popup) setLively(font rl.Font, written []letter, y float32,
 		x, y := p.lineX(font, l.line), y+float32(l.line)*p.Pitch
 		dy := float32(0)
 		if p.Big && p.Level >= 3 {
-			dy = dance * float32(math.Sin(t*9-float64(i)*0.7))
+			dy = danceOf(p.Size*look.TextScale()) *
+				float32(math.Sin(t*9-float64(i)*0.7))
 		}
 		ink, line := c, y
 		if p.Level >= 4 {

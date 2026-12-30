@@ -53,6 +53,55 @@ func TestMacStandsStill(t *testing.T) {
 	}
 }
 
+// The words that flash stand at the left of a staff no longer than a chord's
+// longest, in one place in a window, clear of it and of the back button. On a
+// page of its own the staff stands in the middle, as a longer one does.
+func TestWordsBesideStaff(t *testing.T) {
+	const chord, scale = 580, 1001
+	for _, w := range macWidths {
+		first := LayMac(macIn(w, 4))
+		for _, long := range []float32{PageStaffW, chord} {
+			in := macIn(w, 4)
+			in.StaffW = long
+			l := LayMac(in)
+			r := l.Words.Room
+			if !l.WordsBeside || l.Words != first.Words ||
+				l.Staff.X != first.Staff.X {
+				t.Errorf("%.0f wide, a staff of %.0f: the words "+
+					"at %v, the staff at %v", w, long, r,
+					l.Staff)
+			}
+			if r.X < look.Margin || r.X+r.Width > l.Staff.X ||
+				l.Staff.X+long > w-look.Margin {
+				t.Errorf("%.0f wide: the words at %v and the "+
+					"staff at %v", w, r, l.Staff)
+			}
+			if esc := EscUnder(33); rl.CheckCollisionRecs(r, esc) {
+				t.Errorf("%.0f wide: the words at %v, the back "+
+					"button at %v", w, r, esc)
+			}
+		}
+		page := macIn(w, 4)
+		page.Page = true
+		if l := LayMac(page); l.WordsBeside ||
+			l.Staff.X != (w-PageStaffW)/2 {
+			t.Errorf("%.0f wide: a page's staff at %v", w, l.Staff)
+		}
+		steps := LayScaleStepsMac(ScaleStepsIn{Canvas: page.Canvas,
+			StaffW: PageStaffW, Title: page.Title})
+		if steps.Staff.X != (w-PageStaffW)/2 {
+			t.Errorf("%.0f wide: neste steg's staff at %v", w,
+				steps.Staff)
+		}
+	}
+	in := macIn(macWidths[0], 11)
+	in.StaffW = scale
+	if l := LayMac(in); l.WordsBeside || l.Words.Room.Y < middle(l.Staff) {
+		t.Errorf("a scale's words at %v, the staff at %v", l.Words.Room,
+			l.Staff)
+	}
+}
+
 // macInTurn tells which of the Mac's parts do not stand clear of the one
 // over them.
 func macInTurn(t *testing.T, l Mac) {

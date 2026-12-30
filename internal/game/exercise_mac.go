@@ -43,7 +43,7 @@ func (g *Game) drawStatus(now float64) {
 
 // drawExerciseFrame: the back button is drawn with the title
 // (EscButton). While the layout is arranged, the flash spot is shown
-// with a word as large as the largest.
+// with a word in it.
 func (g *Game) drawExerciseFrame(now float64) {
 	if !Arranging {
 		return
@@ -53,9 +53,9 @@ func (g *Game) drawExerciseFrame(now float64) {
 	if !slices.ContainsFunc(g.stage.Popups, slot) {
 		faint := look.Muted
 		faint.A = 90
-		f := g.TitleFont
-		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", 56),
-			y-g.CapOffsetIn(f, 56), 56, faint)
+		f, size := g.TitleFont, g.wordsPlace().Size
+		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", size),
+			y-g.CapOffsetIn(f, size), size, faint)
 	}
 }
 
@@ -174,12 +174,10 @@ func (g *Game) scorePlace(now float64) (p chips.ScorePlace,
 	return p, p.Box.Y + p.Box.Height + under, 18
 }
 
-// feedbackSpot is over the staff, where the flashes are: the piano is
-// under it.
+// feedbackSpot is over the staff: the words that flash are under it.
 func (g *Game) feedbackSpot() (x, y float32) {
-	_, fy, _ := g.flashSpot()
 	x, _ = g.staffCentre()
-	return x, fy - g.CapOffset(26)
+	return x, g.macStaff().Y - g.CapOffset(26)
 }
 
 // drawTimer shows the time left as a bar.
