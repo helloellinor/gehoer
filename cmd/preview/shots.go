@@ -29,8 +29,9 @@ func show(g *game.Game, l *localization.Language) {
 
 // shots are the pictures, in the order they are taken. All are taken of
 // one game, so the order counts: a shot begins where the one before it
-// left the game, and with the random numbers it left. Put a new one
-// last, or every picture after it may change.
+// left the game, though with random numbers of its own (seed). One more
+// changes the number of answers in the statistics after it, but hardly
+// anything else.
 //
 // A Preview function that takes the game alone stands here as it is; a
 // shot whose function needs more is given a small function of its own.

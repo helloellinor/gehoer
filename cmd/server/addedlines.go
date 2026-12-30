@@ -41,6 +41,7 @@ import (
 	"maps"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"gehoer/internal/drill"
@@ -75,6 +76,35 @@ func (s *server) tellIfNearlyFull(before, now int) {
 	log.Printf("NEARLY FULL: an account's progress is now %.1f MB, and "+
 		"the limit is %d MB; packing (-pack) is %s",
 		float64(now)/mb, maxSize/mb, packing)
+}
+
+// tellHowManyNearlyFull tells the same of those who are past it already
+// when the server starts: tellIfNearlyFull has nothing on them until the
+// next whole MB. It asks for the sizes only, and reads no progress.
+func (s *server) tellHowManyNearlyFull() {
+	folder := filepath.Join(s.dir, "framgang")
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		log.Printf("can't tell who is nearly full: %v", cause(err))
+		return
+	}
+	n, largest := 0, int64(0)
+	for _, e := range entries {
+		if !strings.HasSuffix(e.Name(), ".json") {
+			continue // half written (saveWhole)
+		}
+		info, err := e.Info()
+		if err == nil && info.Size() >= nearlyFull {
+			n, largest = n+1, max(largest, info.Size())
+		}
+	}
+	if n == 0 {
+		return
+	}
+	const mb = 1 << 20
+	log.Printf("NEARLY FULL: at the start, accounts past %d MB: %d. The "+
+		"largest is %.1f MB, and the limit is %d MB", nearlyFull/mb, n,
+		float64(largest)/mb, maxSize/mb)
 }
 
 func (s *server) progressMarks(w http.ResponseWriter, r *http.Request) {

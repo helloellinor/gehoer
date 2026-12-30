@@ -64,6 +64,10 @@ func newHeim(t *testing.T) heim {
 	h.git("init", "-q")
 	h.commit()
 	h.git("tag", "slept-1.0.1") // people have a version already
+	h.git("init", "-q", "--bare", h.github())
+	h.git("remote", "add", "origin", h.github())
+	h.write(filepath.Join(h.home, "www/gehoer/versjon-mac.txt"),
+		"1\nmac.zip\n", 0o644)
 	h.write(filepath.Join(h.bin, "go"), asGo(t), 0o755)
 	for name, body := range fakes {
 		h.write(filepath.Join(h.bin, name), "#!/bin/sh\n"+
@@ -81,6 +85,16 @@ func newHeim(t *testing.T) heim {
 		"set -e\ncd \"$(dirname \"$0\")/..\"\n"+
 			"PLACE=prøv OUT=build/side D=heim.test\n#"+laying, 0o755)
 	return h
+}
+
+// github is the folder in GitHub's place, where the tags are pushed.
+func (h heim) github() string { return filepath.Join(h.home, "github.git") }
+
+// pushed is the tags there.
+func (h heim) pushed() string {
+	h.t.Helper()
+	return strings.Join(strings.Fields(h.git("--git-dir="+h.github(),
+		"tag", "-l")), " ")
 }
 
 // commit is the repository as it is now, and its hash. Each is of the day
@@ -138,17 +152,22 @@ func (h heim) run(stop, script string, args ...string) {
 // says is run, and gives what the script said.
 func (h heim) says(stop, script string, args ...string) string {
 	h.t.Helper()
+	said, err := h.command(stop, script, args...).CombinedOutput()
+	if (err != nil) != (stop != "") {
+		h.t.Fatalf("%s %v, stop %q: %v\n%s", script, args, stop, err, said)
+	}
+	return string(said)
+}
+
+// command is a script, ready to be run.
+func (h heim) command(stop, script string, args ...string) *exec.Cmd {
 	cmd := exec.Command("sh", append([]string{
 		filepath.Join(h.repo, "scripts", script)}, args...)...)
 	cmd.Env = append(os.Environ(), "GEHOER_DOMAIN=heim.test", "STOP="+stop,
 		"HOME="+h.home, "GEHOER_UPDATE_KEY=",
 		"PATH="+h.bin+":"+os.Getenv("PATH"),
 		"GIT_CEILING_DIRECTORIES="+filepath.Dir(h.repo))
-	said, err := cmd.CombinedOutput()
-	if (err != nil) != (stop != "") {
-		h.t.Fatalf("%s %v, stop %q: %v\n%s", script, args, stop, err, said)
-	}
-	return string(said)
+	return cmd
 }
 
 // publish lays a build out in the test place.

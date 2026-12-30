@@ -132,6 +132,7 @@ func main() {
 		})
 		log.Printf("sida frå %s", *page)
 	}
+	s.tellHowManyNearlyFull()
 	log.Printf("lagring svarar på 127.0.0.1:%s, lagrar i %s", *port, *dir)
 	log.Fatal(serverFor("127.0.0.1:"+*port, h).ListenAndServe())
 }

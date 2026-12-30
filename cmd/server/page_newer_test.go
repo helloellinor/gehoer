@@ -126,9 +126,16 @@ func TestPageSetsUnsentPlayAside(t *testing.T) {
 const sendTwiceScript = `
 const [base, session] = args;
 kept.set("gehoer-okt", session).set(PROGRESS, '{"xp":10}');
+const real = globalThis.fetch;
+const begun = new Promise((begin) => {
+	globalThis.fetch = (address, options) => {
+		if ((options?.method ?? "GET") !== "GET") begin();
+		return real(address, options);
+	};
+});
 const page = await import("./account.mjs");
 const first = page.send();
-await sleep(20);
+await begun; // with the play of before
 kept.set(PROGRESS, '{"xp":20}');
 await Promise.all([first, page.send(), page.send()]);
 print(await held(session));

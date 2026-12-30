@@ -6,8 +6,8 @@
 //
 // Given a third folder, it saves there a picture of each screen that
 // differs: before to the left, after to the right, with a red frame round
-// what is not the same. scripts/preview-diff.sh makes the two folders and
-// runs this.
+// what is not the same. A screen that is in one folder only has an empty
+// side. scripts/preview-diff.sh makes the two folders and runs this.
 //
 // Each screen gets a line: identical, or how many pixels differ and the
 // area they lie within. The exit code is 0 when all are identical, 1
@@ -78,8 +78,14 @@ func compareFolders(w io.Writer, before, after, beside string) (bool,
 		switch {
 		case !slices.Contains(now, name):
 			verdict = "only in " + before
+			if err := saveAlone(before, beside, name, true); err != nil {
+				return false, err
+			}
 		case !slices.Contains(old, name):
 			verdict = "only in " + after
+			if err := saveAlone(after, beside, name, false); err != nil {
+				return false, err
+			}
 		default:
 			d, err := compareFiles(filepath.Join(before, name),
 				filepath.Join(after, name),
@@ -165,6 +171,31 @@ func compareFiles(before, after, beside, name string) (difference,
 			sideBySide(old, now, d.area))
 	}
 	return d, err
+}
+
+// saveAlone saves folder/name as beside/name, with nothing where the
+// other picture would have been: to the right when it is gone, to the
+// left when it is new. It does nothing when beside is "".
+func saveAlone(folder, beside, name string, gone bool) error {
+	if beside == "" {
+		return nil
+	}
+	file := filepath.Join(folder, name)
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return err
+	}
+	m, err := png.Decode(bytes.NewReader(b))
+	if err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	// the empty side is clear all over, so the grey behind shows
+	var old, now image.Image = image.NewNRGBA(m.Bounds()), m
+	if gone {
+		old, now = now, old
+	}
+	return savePicture(filepath.Join(beside, name),
+		sideBySide(old, now, image.Rectangle{}))
 }
 
 // comparePictures counts the pixels that differ, however little, and

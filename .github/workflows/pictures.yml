@@ -1,13 +1,23 @@
-# Shows what a change does to the screens, when somebody asks: draws every
-# shot of cmd/preview with two commits on the same runner and compares
-# them to the pixel (scripts/preview-diff.sh). Green: every picture is the
-# same. Red: some differ, and they lie side by side in the artifacts at
-# the foot of the run's page, for five days.
+# Shows what a change does to the screens: draws every shot of cmd/preview
+# with two commits on the same runner and compares them to the pixel
+# (scripts/preview-diff.sh). Those that differ lie side by side in the
+# artifacts at the foot of the run's page, for five days.
 #
-# To ask, put the label "pictures" on a pull request, or
+# It runs by itself on a pull request that may change a screen. Among the
+# checks there, "Pictures, mac" and so on name the pictures that differ. A
+# change that is meant to be seen is no fault, so they are green all the
+# same: red is only a comparison that could not be made.
+#
+# Asked for, a run is green when every picture is the same, and red when
+# some differ. That red belongs to the comparison, and tells nothing of the
+# branch the run was started from, main or another. To ask, put the label
+# "pictures" on a pull request, which measures the frames too, or
 #
 #	gh workflow run pictures.yml -f head=168
 #	gh workflow run pictures.yml -f base=main -f head=<branch or commit>
+#
+# Read a stranger's pull request before starting a run of it by hand: the
+# run executes its code.
 #
 # A pull request is compared as GitHub merges it into main, with the main
 # it is merged into: what differs is then its own doing. To ask again
@@ -41,8 +51,19 @@ on:
         description: A branch or a commit; empty for a pull request's own
         default: ""
   pull_request:
-    types: [ labeled ]
+    types: [ opened, reopened, synchronize, labeled ]
+    paths:
+    - internal/**
+    - assets/**
+    - cmd/preview/**
+    - cmd/previewcompare/**
+    - scripts/preview-diff.sh
+    - go.mod
+    - go.sum
+    - .github/workflows/pictures.yml
 
+# The code that is drawn may be a stranger's pull request. The job that
+# runs it may only read, and what it hands on is not trusted.
 permissions:
   contents: read
 
@@ -56,11 +77,20 @@ jobs:
   compare:
     if: ${{ !github.event.label || github.event.label.name == 'pictures' }}
     runs-on: ubuntu-latest
+    cache-mode: read # GitHub itself lets this job save nothing
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: [ mac, lying, upright, frames ]
+        # the frames only when asked for
+        part: ${{ fromJSON(github.event_name == 'pull_request' &&
+          github.event.action != 'labeled' &&
+          '["mac", "lying", "upright"]' ||
+          '["mac", "lying", "upright", "frames"]') }}
+    outputs: # each part fills in its own
+      mac: ${{ steps.compare.outputs.mac }}
+      lying: ${{ steps.compare.outputs.lying }}
+      upright: ${{ steps.compare.outputs.upright }}
     steps:
     # this workflow's own commit, whose scripts are used; the two to be
     # compared are fetched below
@@ -68,11 +98,15 @@ jobs:
       with:
         submodules: true
         fetch-depth: 0
+        persist-credentials: false
 
+    # A run started by hand is rare and may be slow, so it does without
+    # the cache, which would be main's own.
     - name: Set up Go
       uses: actions/setup-go@v5
       with:
         go-version-file: go.mod
+        cache: ${{ github.event_name == 'pull_request' }}
 
     - name: What raylib needs to build and draw on Linux
       run: |
@@ -118,6 +152,7 @@ jobs:
     # to ALSA's "null" device, which throws it away. The screen is larger
     # than any window drawn, so none is cut.
     - name: Draw and compare
+      id: compare
       shell: bash
       env:
         GEHOER_LISENS: "" # Ubuntu in place of the licensed fonts
@@ -125,6 +160,7 @@ jobs:
         PREVIEW_LAYOUTS: ${{ matrix.part == 'frames' && 'mac upright' ||
           matrix.part }}
         PREVIEW_FRAMES: ${{ matrix.part == 'frames' && '1' || '' }}
+        PART: ${{ matrix.part }}
       run: |
         if [ -n "$PREVIEW_FRAMES" ]; then
           for c in "$BASE" "$HEAD"; do
@@ -156,13 +192,74 @@ jobs:
             "$RUNNER_TEMP/report" | cut -d' ' -f2- || true
           echo '```'
         } >> "$GITHUB_STEP_SUMMARY"
-        exit $s
+        [ $s -le 1 ] || exit $s
+
+        # light and dark are one here; GitHub takes 140 letters
+        says=$(sed -n 's/^[^ ]* \(.*\)\.png: .*/\1/p' "$RUNNER_TEMP/report" |
+          sort -u | awk '
+            length(names $0) < 90 { names = names " " $0; next }
+            { more++ }
+            END {
+              if (NR) print NR " differ:" names \
+                (more ? " and " more " more" : "")
+            }')
+        # xvfb-run and tee may fail with 1 too
+        if [ $s = 1 ] && [ -z "$says" ]; then
+          echo "::error::Ended with 1, but no picture is named"
+          exit 2
+        fi
+        echo "came-to=$s" >> "$GITHUB_OUTPUT"
+        echo "$PART=${says:-every picture is the same}" >> "$GITHUB_OUTPUT"
 
     - name: Keep those that differ
-      if: failure()
+      if: ${{ steps.compare.outputs.came-to == '1' }}
       uses: actions/upload-artifact@v4
       with:
         name: side-by-side-${{ matrix.part }}
         path: build/preview-diff/side-by-side
         if-no-files-found: ignore
         retention-days: 5
+
+    - name: Red where some differ, if it was asked for
+      if: ${{ steps.compare.outputs.came-to == '1' &&
+        (github.event_name != 'pull_request' ||
+        github.event.action == 'labeled') }}
+      run: exit 1
+
+  # Runs nothing of the code that was drawn, so it may write. The words
+  # come from that code: they are only ever text here, and of them only
+  # letters, digits and a few signs are kept. A part that says nothing was
+  # not compared, and is red by itself.
+  tell:
+    name: tell the pull request
+    needs: compare
+    if: ${{ !cancelled() && github.event_name == 'pull_request' &&
+      needs.compare.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write # which pictures differ, among the checks
+    steps:
+    - name: Tell which pictures differ
+      env:
+        LC_ALL: C.UTF-8 # å is a letter
+        GH_TOKEN: ${{ github.token }}
+        COMMIT: ${{ github.event.pull_request.head.sha }}
+        PAGE: ${{ github.server_url }}/${{ github.repository
+          }}/actions/runs/${{ github.run_id }}
+        MAC: ${{ needs.compare.outputs.mac }}
+        LYING: ${{ needs.compare.outputs.lying }}
+        UPRIGHT: ${{ needs.compare.outputs.upright }}
+      run: |
+        tell() {
+          says=$(printf '%s' "$2" | tr '\n' ' ' |
+            sed 's/[^[:alnum:] :_-]//g')
+          [ -n "$says" ] || return 0
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$COMMIT" --silent \
+            -f state=success -f context="Pictures, $1" \
+            -f description="${says:0:140}" -f target_url="$PAGE" ||
+            echo "::warning::Could not tell of the pictures, $1"
+        }
+        tell mac "$MAC"
+        tell lying "$LYING"
+        tell upright "$UPRIGHT"

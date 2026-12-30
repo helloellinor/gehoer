@@ -22,10 +22,12 @@ package main
 // (counted): it may be some too low, and never counts a point twice.
 
 import (
+	"cmp"
 	"encoding/json"
 	"log"
 	"maps"
 	"slices"
+	"strings"
 
 	"gehoer/internal/drill"
 	saved "gehoer/internal/files"
@@ -118,27 +120,90 @@ func firstPart(e drill.Earned) string {
 func mergeEarned(aware []device,
 	least drill.EarnedPart) drill.Earned {
 	merged := drill.Earned{Parts: map[string]drill.EarnedPart{}}
+	rest := drill.FromLogs // whose the points are that only logs tell of
 	for i, d := range aware {
 		e := earnedOf(d)
 		if i > 0 && !apartOrKnown(aware[0], d) {
 			// one or the other, and the logs for the rest. The names
 			// stand: else those who have them would win it all anew
 			named, was := d.earned != nil, aware[0].earned != nil
-			if named && !was || named == was && ahead(e, merged) {
-				merged.Parts = e.Parts
+			rest = fromLogsOf(d)
+			if len(e.Parts)+len(merged.Parts) == 0 {
+				rest = drill.FromLogs // it is of both
+			} else if named && !was ||
+				named == was && ahead(e, merged) {
+				merged.Parts, rest = e.Parts, fromLogsOf(aware[0])
 			}
 			continue
 		}
-		merged = merged.Join(e)
+		was := merged
+		merged = was.Join(e)
 		if i > 0 {
+			rest = fromLogsOf(added(aware[0], d))
+			if name := lessened(was, e, merged); name != "" {
+				rest = drill.FromLogs
+				if strings.HasPrefix(name, drill.PagePart) {
+					rest = drill.FromLogsOf("", name)
+				}
+			}
 			merged = merged.WithFromLogs(fromLogs(aware[0], d))
 		}
 	}
-	return merged.RaisedTo(least)
+	return merged.RaisedTo(least, rest)
 }
 
-// fromLogs is how much of the two is still told of by the logs alone
-// (drill.FromLogs), when their parts are laid together.
+func fromLogsOf(d device) string {
+	return drill.FromLogsOf(openingName(d), d.sentBy)
+}
+
+// lessened is the part that Join took the most from, by a guess: "" when
+// it took nothing. If the logs then raise the sum, they do it for that.
+func lessened(a, b, both drill.Earned) string {
+	most, least := "", 0
+	for _, e := range []drill.Earned{a, b} {
+		for _, name := range slices.Sorted(maps.Keys(e.Parts)) {
+			gone := e.Parts[name].XP - both.Parts[name].XP
+			if gone > least || gone == least && gone > 0 &&
+				name < most {
+				most, least = name, gone
+			}
+		}
+	}
+	return most
+}
+
+// added is the one of the two whose lines are added when the sum is raised.
+// Have they a past in common, the most of it stands (drill.Earned.Join),
+// and the logs tell of what the other won. Else it is raised to the points
+// of the one with the most that no line tells of, and the lines that only
+// the other has (counted). When they have as much, it is the same one
+// whichever came first.
+func added(a, b device) device {
+	past := openingName(a)
+	ours, theirs := earnedOf(a).Parts[past], earnedOf(b).Parts[past]
+	c := 0
+	if ours.XP > 0 && theirs.XP > 0 {
+		c = cmp.Compare(ours.XP, theirs.XP)
+	}
+	if c == 0 {
+		c = cmp.Compare(unlogged(a), unlogged(b))
+	}
+	if c == 0 {
+		c = cmp.Compare(openingName(a), openingName(b))
+	}
+	if c < 0 {
+		return a
+	}
+	return b
+}
+
+// unlogged is the points that d has beyond what its logs prove.
+func unlogged(d device) int {
+	return d.file.progress.XP - proved(d.answers, d.bonus, d.file.tests)
+}
+
+// fromLogs is what is still told of by the logs alone (drill.FromLogs),
+// when the parts of the two are laid together.
 //
 // Only the server writes it, so the account's own is the last word: a
 // device has it as it once was. And when the account has every answer of
@@ -150,25 +215,84 @@ func mergeEarned(aware []device,
 //	merged        {past: 160, web: 50}      210, and not 218
 //
 // What the device has of it already is not among them: it had those
-// points when it won more.
+// points when it won more. And what is another's stays: a name for one's
+// own points is none for theirs (own).
 //
 // With a new answer among them, nobody can tell what the new one gave.
-// They are then all counted as new, which may be as much as joined too
-// many. The pages send what they have before they play on, so it takes a
-// page that could not, and that another device was merged in for.
-func fromLogs(account, sent device) drill.EarnedPart {
+// But a device names its past before it plays on (drill.NamePast), so no
+// new answer is in that: only what else it names is then counted as new.
+//
+//	the account   {past: 900, joined: 60}
+//	the device    {its past: 400, web: 70}     70 is for a new answer
+//	merged        {past: 900, its past: 400, web: 70}
+//
+// The past of one's own may be more than the logs told of. That is then
+// new, and nothing is taken from anyone for it.
+func fromLogs(account, sent device) map[string]drill.EarnedPart {
 	if account.earned == nil {
 		account, sent = sent, account
 	}
 	a, b := earnedOf(account), earnedOf(sent)
-	part := a.Parts[drill.FromLogs]
-	if part == (drill.EarnedPart{}) ||
-		!hasEvery(account.answers, sent.answers) ||
-		!hasEvery(account.bonus, sent.bonus) {
-		return part
+	named := b.NamedBeyond(a)
+	every := hasEvery(account.answers, sent.answers) &&
+		hasEvery(account.bonus, sent.bonus)
+	if !every {
+		named = b.PastBeyond(a)
 	}
-	unseen := part.Less(b.Parts[drill.FromLogs])
-	return part.Less(unseen.Least(b.NamedBeyond(a)))
+	all := a.AllFromLogs()
+	for _, name := range own(all, a, b, sent, every) {
+		part := all[name]
+		lower := part.Less(b.Parts[name]).Least(named)
+		all[name], named = part.Less(lower), named.Less(lower)
+	}
+	return all
+}
+
+// own is which parts of all, that the logs told the account a of, are the
+// sender's, who has the parts b: those that came from the same browser.
+// With a new answer (not every) it is only so for a past that the account
+// has not got yet.
+//
+// If there are none, it may have signed in anew, or be a copy from beside.
+// Then it is those with the same past, when it is only now that it is
+// given a name. Has the account that past already, others may have played
+// on from it too. It is then not one that came from another browser, and
+// only the same when there is one such part and the sender has no answer
+// that is new. Nobody can tell for sure: rather too many than too few.
+func own(all map[string]drill.EarnedPart, a, b drill.Earned,
+	sent device, every bool) []string {
+	var here, same, unknown []string
+	known := false
+	for _, name := range slices.Sorted(maps.Keys(all)) {
+		past, sentBy := drill.WhoseFromLogs(name)
+		_, has := b.Parts[past]
+		_, there := a.Parts[past]
+		switch {
+		case !every && (there || past == ""):
+			// more in a past that others have too may be what hides
+			// theirs: the most of it stands (drill.Earned.Join)
+		case sentBy != "" && sentBy == sent.sentBy:
+			here = append(here, name)
+		case (there || past == "") && sentBy != "" && sent.sentBy != "":
+		case name == drill.FromLogs || past != "" &&
+			(has || past == openingName(sent)):
+			same = append(same, name)
+			known = known || there
+		case sentBy == "":
+			unknown = append(unknown, name)
+		}
+	}
+	if len(here) > 0 {
+		return here
+	}
+	if known && len(same) > 1 {
+		return nil
+	}
+	if len(same) == 0 && every {
+		// all the sender names is in the account already, by some name
+		return unknown
+	}
+	return same
 }
 
 // ahead orders two states so that it never matters which came first.

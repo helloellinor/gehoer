@@ -429,15 +429,7 @@ func TestReleaseWantsItSigned(t *testing.T) {
 		}
 		return text
 	}
-	use := func(from string) {
-		t.Helper()
-		body, err := os.ReadFile(from)
-		if err != nil {
-			t.Fatal(err)
-		}
-		h.write(filepath.Join(h.home, "Library/Application Support",
-			"Gehoer signing/update.key"), string(body), 0o600)
-	}
+	use := h.useKey
 	out := func(folder string, channel files.Channel,
 		keys ...ed25519.PublicKey) error {
 		return checkUpdate(filepath.Join(h.home, "www/gehoer", folder,
@@ -477,7 +469,7 @@ func TestReleaseWantsItSigned(t *testing.T) {
 	h.refuses("a damaged file", "can't be read")
 	use(third)
 	h.packSigned("three", lines(thirds, fourths), third)
-	h.refuses("both keys are others", "not one that the apps know")
+	h.refuses("both keys are others", "still has 1.0.")
 	h.marked("spel", "two")
 
 	// the one in use is lost: signed with the spare, and with a new spare
@@ -495,15 +487,200 @@ func TestReleaseWantsItSigned(t *testing.T) {
 	}
 }
 
-// A clone that does not know what was released can't tell which keys the
-// apps have.
+// A clone that does not know what people have can't tell which keys the
+// apps have, though it has the tags of others.
 func TestReleaseWantsTheLastTag(t *testing.T) {
 	t.Parallel()
 	h := newHeim(t)
 	h.git("tag", "-d", "slept-1.0.1")
 	h.publish("one")
-	h.refuses("no tag", "no tag of an earlier release")
-	h.git("tag", "slept-1.0.1")
+	h.refuses("no tag", "no tag for it")
+	h.git("tag", "slept-1.0.2")
+	h.refuses("another's tag", "tag slept-1.0.1 COMMIT")
+	h.git("tag", "slept-1.0.1", "slept-1.0.2")
+
+	mac := filepath.Join(h.home, "www/gehoer/versjon-mac.txt")
+	h.write(mac, "<html>\n", 0o644)
+	h.refuses("no number", "which version people have")
+	h.write(mac, "1\n", 0o644)
 	h.run("", "release.sh")
 	h.marked("spel", "one")
+}
+
+// The tag is there before the files are: a release that was cut off, and
+// may be out, is known to the next one. One that heim refuses leaves none.
+func TestReleaseIsMarkedFirst(t *testing.T) {
+	t.Parallel()
+	h := newHeim(t)
+	h.publish("one")
+	tags := func() string { return h.git("tag", "-l", "slept-*") }
+	before := tags()
+	if h.says("", "release.sh", "-n"); tags() != before {
+		t.Errorf("a dry run sets a tag:\n%s", tags())
+	}
+
+	// heim has another version than the site told of
+	ssh := filepath.Join(h.bin, "ssh")
+	body, err := os.ReadFile(ssh)
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := string(body)
+	h.write(ssh, strings.Replace(whole, "\ncd \"$HEIM\"",
+		"\nexit 9\ncd \"$HEIM\"", 1), 0o755)
+	if h.says("another", "release.sh"); tags() != before {
+		t.Errorf("heim refused it, and it has a tag:\n%s", tags())
+	}
+
+	// all is laid out, and then the line is cut
+	h.write(ssh, strings.Replace(whole, "&& exec sh -c \"$*\"",
+		"&& sh -c \"$*\"; exit 255", 1), 0o755)
+	h.says("line", "release.sh")
+	h.marked("spel", "one")
+	if tags() == before {
+		t.Error("it is out, and has no tag")
+	}
+	h.write(ssh, whole, 0o755)
+	h.run("", "release.sh")
+	h.publish("two")
+	h.run("", "release.sh")
+	h.marked("spel", "two")
+}
+
+// The tag is pushed when the release is out: that one and no other. If it
+// can't be, or GitHub has it on another commit, that is said, and the
+// release stands.
+func TestReleasePushesItsTag(t *testing.T) {
+	t.Parallel()
+	h := newHeim(t)
+	h.git("tag", "a-tag-of-my-own")
+	newest := func() string {
+		tags := strings.Fields(h.git("tag", "-l", "slept-*",
+			"--sort=-creatordate"))
+		return tags[0]
+	}
+	h.publish("one")
+	h.run("", "release.sh", "-n")
+	if got := h.pushed(); got != "" {
+		t.Errorf("a dry run pushed %q", got)
+	}
+	if said := h.says("", "release.sh"); strings.Contains(said, "NOT") {
+		t.Errorf("pushed, and it says:\n%s", said)
+	}
+	first := newest()
+	if got := h.pushed(); got != first {
+		t.Errorf("%q is pushed, want only %q", got, first)
+	}
+
+	// no way there: the release is out, and the next run pushes it
+	h.publish("two")
+	away := h.github() + ".away"
+	if err := os.Rename(h.github(), away); err != nil {
+		t.Fatal(err)
+	}
+	said := h.says("", "release.sh")
+	second := newest()
+	for _, want := range []string{"Released: Mac", "NOT on GitHub",
+		"push origin refs/tags/" + second} {
+		if !strings.Contains(said, want) {
+			t.Errorf("not pushed, and it does not say %q:\n%s", want,
+				said)
+		}
+	}
+	h.marked("spel", "two")
+	if err := os.Rename(away, h.github()); err != nil {
+		t.Fatal(err)
+	}
+	h.run("", "release.sh")
+	if got := h.pushed(); !strings.Contains(got, second) {
+		t.Errorf("%q is pushed, and not %q", got, second)
+	}
+
+	// GitHub has the tag on another commit: it is not moved there
+	h.git("--git-dir="+h.github(), "tag", "-f", second, first)
+	if said := h.says("", "release.sh"); !strings.Contains(said,
+		"NOT on GitHub") {
+		t.Errorf("another commit has the tag, and it says:\n%s", said)
+	}
+	if h.git("--git-dir="+h.github(), "rev-parse", second) !=
+		h.git("rev-parse", first) {
+		t.Error("the tag was moved")
+	}
+}
+
+// Not everyone has the last version. One who skipped some, or has one that
+// was undone, must be given the next one too, or be left behind knowingly.
+func TestReleaseIsForEveryVersion(t *testing.T) {
+	t.Parallel()
+	h := newHeim(t)
+	var names [4]string
+	var lines [4]string
+	var publics [4]ed25519.PublicKey
+	for i := range names {
+		names[i], publics[i] = aKey(t)
+		lines[i] = base64.StdEncoding.EncodeToString(publics[i]) + "\n"
+	}
+	release := func(build string, key int, keys string, args ...string) {
+		t.Helper()
+		h.packSigned(build, keys, names[key])
+		h.useKey(names[key])
+		h.run("", "release.sh", args...)
+		h.marked("spel", build)
+	}
+	taken := func(key int) error {
+		return checkUpdate(filepath.Join(h.home, "www/gehoer",
+			"versjon-mac.txt"), publics[key:key+1], files.Release)
+	}
+	release("one", 0, lines[0]+lines[1])
+	release("two", 1, lines[1]+lines[2])
+
+	// those who have two know the third key; those who have one do not
+	h.packSigned("three", lines[2]+lines[3], names[2])
+	h.useKey(names[2])
+	h.refuses("one was skipped", "still has 1.0.")
+	// and the same when two is undone, and people have one again
+	h.run("", "release.sh", "undo")
+	h.packSigned("three", lines[0]+lines[3], names[0])
+	h.useKey(names[0])
+	h.refuses("two was undone", "still has 1.0.")
+	h.marked("spel", "one")
+
+	// the key that both know
+	release("three", 1, lines[1]+lines[3])
+	if err := taken(1); err != nil {
+		t.Errorf("signed with the key that all know: %v", err)
+	}
+
+	// it is lost: those who have one can't be reached any more
+	h.packSigned("four", lines[2]+lines[3], names[3])
+	h.useKey(names[3])
+	h.refuses("the common key is lost", "-leave-behind")
+	said := h.says("", "release.sh", "-leave-behind")
+	if !strings.Contains(said, "must fetch it anew") {
+		t.Errorf("some are left behind, and it says:\n%s", said)
+	}
+	h.marked("spel", "four")
+	if err := taken(3); err != nil {
+		t.Errorf("signed with the new key: %v", err)
+	}
+	// a key that no version has is no way out
+	stranger, _ := aKey(t)
+	h.packSigned("five", lines[2]+lines[3], names[3])
+	h.useKey(stranger)
+	if said := h.says("stranger", "release.sh",
+		"-leave-behind"); !strings.Contains(said, "not one that the apps") {
+		t.Errorf("a stranger's key, and it says:\n%s", said)
+	}
+	h.marked("spel", "four")
+}
+
+// useKey lays the key in its place on this Mac.
+func (h heim) useKey(from string) {
+	h.t.Helper()
+	body, err := os.ReadFile(from)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	h.write(filepath.Join(h.home, "Library/Application Support",
+		"Gehoer signing/update.key"), string(body), 0o600)
 }
