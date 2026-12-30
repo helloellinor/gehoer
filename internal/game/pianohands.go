@@ -24,6 +24,9 @@ type piano3D struct {
 	// keys sounded as the finger came down (tapped), till a frame
 	// takes the tap
 	sounded [24]bool
+	// others are the keys struck by the fingers beside the one that is
+	// followed, while there are any (cameOnto)
+	others [24]bool
 }
 
 // keyAt is the key under a point of the canvas, on the piano drawn in r;
@@ -57,6 +60,27 @@ func (p *piano3D) slidOnto(k int) (sounds bool) {
 	}
 	p.tapped(k)
 	return true
+}
+
+// cameOnto reports whether the finger the frame follows has come onto key k,
+// -1 for none, without a tap, so that the key is still to be struck. tapped
+// are the keys the frame's taps have struck, and fingers how many are on the
+// screen.
+//
+// When the first of several fingers lifts, Android puts the next in its
+// place: that one has not slid, and its key was struck as it came down.
+func (p *piano3D) cameOnto(k int, tapped *[24]bool, fingers int) bool {
+	came := k >= 0 && k != p.held && !tapped[k] && !p.others[k]
+	for i, t := range tapped {
+		p.others[i] = p.others[i] || t
+	}
+	if k >= 0 {
+		p.others[k] = false // the followed finger's own now
+	}
+	if fingers < 2 {
+		p.others = [24]bool{}
+	}
+	return came
 }
 
 // hold ends the frame's reading of the finger: it is on key k now, -1 for
