@@ -96,7 +96,7 @@ func (v View) bandEnds(staffX float32) (left, right float32) {
 // is at staffY.
 func (v View) bandRect(b Band, staffY float32) rl.Rectangle {
 	band := v.tallBand(b, staffY)
-	if !v.together() && len(v.Question.Tones) > 2 {
+	if !v.WordsBeside && !v.together() && len(v.Question.Tones) > 2 {
 		// nearly as long as the staff: it ends over the words that
 		// flash under it (layout's words.go)
 		band.Height = staffY + layout.ColumnFoot - band.Y

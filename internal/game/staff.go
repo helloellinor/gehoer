@@ -38,8 +38,11 @@ func (g *Game) staffNow() staff.View {
 	v.Room = g.staffIn(area)
 	if look.Touch {
 		v.Panel = g.phoneLayoutNow().Panel
+	} else {
+		v.WordsBeside = g.macLayoutNow().WordsBeside
 	}
-	if w := g.wordsPlace().Room; w.Y > v.Room.Y+v.Room.Height/2 {
+	if w := g.wordsPlace().Room; !v.WordsBeside &&
+		w.Y > v.Room.Y+v.Room.Height/2 {
 		v.WordsEnd = w.X + w.Width
 	}
 	v.Keys = g.pianoRange()

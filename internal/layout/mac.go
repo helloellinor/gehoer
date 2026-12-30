@@ -65,11 +65,14 @@ type MacIn struct {
 	// Beside is whether a circle stands beside the staff: in the
 	// circle's lessons and on the page of key signatures.
 	Beside bool
+	// Page is whether the staff is that of a page of its own, as the tone
+	// ladder's, where no words have their room beside it.
+	Page bool
 	// Widest is how wide the widest answer's name is at full size. It is
 	// only looked at when there are more than eight.
 	Widest float32
-	// StaffW is how long the staff is: the same through a run, as the
-	// staff stands in the middle (staff.View's Least).
+	// StaffW is how long the staff is: the same through a run
+	// (staff.View's Least).
 	StaffW float32
 	// Title is where the title's line begins.
 	Title float32
@@ -89,6 +92,9 @@ type MacIn struct {
 type Mac struct {
 	Staff rl.Rectangle
 	Words PraiseRoom // for the words that flash (words.go)
+	// WordsBeside is whether that room is at the left of the staff, and not
+	// under it.
+	WordsBeside bool
 	// pianoView is where the 3D piano is drawn.
 	PianoView          rl.Rectangle
 	PianoH, AnswersTop float32
@@ -151,8 +157,8 @@ const underTitle = 28
 // upright (phone.go): right under the title, where there is room for the
 // most answers there can be. The piano stands right under it, and the
 // answers under that: a second row comes under the first, and with one the
-// room for it is empty. The flashes are written in the staff's own room
-// above its lines, as on the phone lying down. When the answers take three
+// room for it is empty. The words that flash stand at the left of the staff,
+// or under one too long for that (words.go). When the answers take three
 // rows, the piano gives way.
 func (l *Mac) middle(in MacIn) {
 	const block = float32(notation.BlockBottom - notation.BlockTop)
@@ -187,7 +193,11 @@ func (l *Mac) middle(in MacIn) {
 		l.Staff = rl.NewRectangle(left, top, in.StaffW, staffH)
 		return
 	}
-	l.Staff = rl.NewRectangle((in.W-in.StaffW)/2+in.StaffMoved.X,
+	left := (in.W - in.StaffW) / 2
+	if l.WordsBeside = in.wordsBeside(); l.WordsBeside {
+		left = in.staffAfterWords()
+	}
+	l.Staff = rl.NewRectangle(left+in.StaffMoved.X,
 		top+in.StaffMoved.Y, in.StaffW, staffH)
 }
 

@@ -41,6 +41,7 @@ func (g *Game) macInNow() layout.MacIn {
 		PianoBreadth: look.ReadDial("mac.piano.breidd", 0.85, 0.3, 1),
 		StaffMoved:   nudge("notelinjer"),
 	}
+	_, in.Page = g.staffPageNow()
 	in.Beside = in.Circle || g.Screen == commons.ScreenKeySig
 	in.BandBottom = g.band.Foot
 	return in

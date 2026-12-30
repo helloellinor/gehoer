@@ -5,7 +5,10 @@ package game
 // spot for it"). Here that room is held against all that is on the screen, in
 // every lesson and at every level of Spel, asked, answered right with the
 // bonus round, and answered wrong, whether words stand in it or not. It has
-// one place on a screen, whatever is asked, but beside the circle of fifths.
+// one place on a screen, whatever is asked, but beside the circle of fifths,
+// and under a staff too long to have it at its left: on the Mac and in a
+// browser there an interval, a chord and Spel always have it there, and the
+// staff then begins in one place too.
 //
 // Then every line there is, in every language, is held against the room
 // itself. The words are as wide as in Union Gothic, which is licensed and not
@@ -61,10 +64,15 @@ type freeWords struct {
 	g      *Game
 	window string
 	// first is where the room first was: beside the circle by the title of
-	// each lesson, else by no name
+	// each lesson, else by which side of the staff it is on
 	first map[string]layout.PraiseRoom
-	told  map[string]freeFault
-	looks int
+	// staffX is where the staff first began with the words at its left; 0
+	// before there was one
+	staffX float32
+	told   map[string]freeFault
+	// looks is how many times it looked, and beside how many of them the
+	// room was at the left of the staff
+	looks, beside int
 }
 
 // freeFault is the worst of one fault in a window.
@@ -99,8 +107,11 @@ func (f *freeWords) look(when string) {
 	f.looks++
 	when += " (" + g.exerciseTitle() + ")"
 	room, kind := g.wordsPlace(), ""
-	if g.q.circle() {
+	switch {
+	case g.q.circle():
 		kind = g.exerciseTitle()
+	case !look.Touch:
+		kind = f.besideStaff(when, room)
 	}
 	first, seen := f.first[kind]
 	if !seen {
@@ -132,6 +143,47 @@ func (f *freeWords) look(when string) {
 				room.Room)
 		}
 	}
+}
+
+// besideStaff tells on which side of the Mac's staff the room is, and holds
+// what is to be so at its left: the staff begins where it first did, inside
+// the margins, and the words are large.
+func (f *freeWords) besideStaff(when string, room layout.PraiseRoom) string {
+	const large = 29 // the smallest the words were when they were in the way
+	g := f.g
+	if !g.macLayoutNow().WordsBeside {
+		if k := g.q.kind; k == drill.KindInterval ||
+			k == drill.KindChord {
+			f.wrong(1, "the words under a short staff", "%s", when)
+		}
+		return "under the staff"
+	}
+	f.beside++
+	box := g.staffBox()
+	if f.staffX == 0 {
+		f.staffX = box.X
+	}
+	if d := max(box.X-f.staffX, f.staffX-box.X); d > slack {
+		f.wrong(d, "the staff began elsewhere", "%s: at %.1f, not %.1f",
+			when, box.X, f.staffX)
+	}
+	if by := box.X + box.Width - (look.ScreenWidth -
+		look.Margin); by > slack {
+		f.wrong(by, "the staff reaches past the margin", "%s: %.1f",
+			when, box)
+	}
+	if room.Room.X < look.Margin-slack {
+		f.wrong(look.Margin-room.Room.X,
+			"the room reaches past the margin", "%s: %.1f", when,
+			room.Room)
+	}
+	for _, p := range g.stage.Popups {
+		if p.Slot && p.Size < large {
+			f.wrong(large-p.Size, "small words", "%s: %q at %.0f",
+				when, p.Text, p.Size)
+		}
+	}
+	return "beside the staff"
 }
 
 // roundWords is all on the question's screen that may not come into the room
@@ -273,13 +325,34 @@ func (f *freeWords) everyRoot(when string) {
 	}
 }
 
-// everyWords flashes each line there is in the language now chosen, at its
-// largest, and dancing.
-func (f *freeWords) everyWords() {
+// everyRoom does something in Spel, and by the longest staff there is, where
+// the words have another room.
+func (f *freeWords) everyRoom(do func()) {
 	g := f.g
 	PreviewGame(g)
 	g.largeNumbers()
 	g.Tick()
+	do()
+	if look.Touch {
+		return
+	}
+	program, lesson, longest := -1, 0, float32(0)
+	f.lessons(func(p, n int) {
+		if w := g.staffWidth(); w > longest && !g.q.circle() {
+			program, lesson, longest = p, n, w
+		}
+	})
+	g.startLesson(program, lesson)
+	g.largeNumbers()
+	g.beforeFrame()
+	g.Tick()
+	do()
+}
+
+// everyWords flashes each line there is in the language now chosen, at its
+// largest, and dancing.
+func (f *freeWords) everyWords() {
+	g := f.g
 	st := voice.Style{Size: 66, Level: 4, Color: look.Star}
 	texts := voice.Texts(g.Tongue, praise.RankNames, run.BlitzLadder)
 	for _, text := range append(texts, g.Tr("Kjapp deg!"),
@@ -303,7 +376,6 @@ func (f *freeWords) everyWords() {
 // line of the room.
 func (f *freeWords) everyName() {
 	g := f.g
-	PreviewGame(g)
 	room := g.wordsPlace()
 	for s := drill.Min2; s <= drill.Octave; s++ {
 		name := g.Tr(drill.Shapes[drill.KindInterval][s].Name) + "."
@@ -314,10 +386,11 @@ func (f *freeWords) everyName() {
 }
 
 // freeWordsMade is what TestMain found in the room for words, and
-// freeWordsSeen how many times it looked.
+// freeWordsSeen how many times it looked, freeWordsBeside of them with the
+// room at the left of the staff.
 var (
-	freeWordsMade []string
-	freeWordsSeen int
+	freeWordsMade                  []string
+	freeWordsSeen, freeWordsBeside int
 )
 
 // makeFreeWords looks at the room in every window and language.
@@ -343,6 +416,7 @@ func makeFreeWords() []string {
 	for i, w := range windows {
 		now = w
 		f.window, f.first = w.name, map[string]layout.PraiseRoom{}
+		f.staffX = 0
 		for j, tongue := range localization.Languages {
 			g.Tongue, g.Progress.Lang = tongue, tongue.Name
 			kit.ForgetLines()
@@ -354,11 +428,13 @@ func makeFreeWords() []string {
 			} else { // the titles are of other lengths
 				f.lessons(func(int, int) { f.look(tongue.Name) })
 			}
-			f.everyWords()
-			f.everyName()
+			f.everyRoom(func() {
+				f.everyWords()
+				f.everyName()
+			})
 		}
 	}
-	freeWordsSeen = f.looks
+	freeWordsSeen, freeWordsBeside = f.looks, f.beside
 	var found []string
 	for _, key := range slices.Sorted(maps.Keys(f.told)) {
 		found = append(found, key+": "+f.told[key].text)
@@ -389,6 +465,12 @@ func TestFreeWords(t *testing.T) {
 	if freeWordsSeen < 1000 {
 		t.Errorf("the room was looked at %d times", freeWordsSeen)
 	}
+	if !look.Touch && freeWordsBeside < 1000 {
+		t.Errorf("the room was beside the staff %d times",
+			freeWordsBeside)
+	}
+	t.Logf("looked %d times, %d beside the staff", freeWordsSeen,
+		freeWordsBeside)
 	for _, f := range freeWordsMade {
 		t.Error(f)
 	}

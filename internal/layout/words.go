@@ -15,10 +15,15 @@ import (
 // interval names in one go. Otherwise, we don't really care where it
 // splits").
 //
-// It is one line under the staff, to the left of the column that hides the
-// answer. Three tones or more, one after the other, have a column nearly as
-// long as the staff: it ends over the words (ColumnFoot). A tall phone held
-// upright has room for them over the staff and all its notes.
+// On the Mac and in a browser there the staff stands a little to the right,
+// and the words have the room at its left, on up to three lines: praise is to
+// be large. A scale's staff is as long as the window and leaves no such room.
+//
+// There, and on a phone, the words are one line under the staff, to the left
+// of the column that hides the answer. Three tones or more, one after the
+// other, have a column nearly as long as the staff: it ends over the words
+// (ColumnFoot). A tall phone held upright has room for them over the staff
+// and all its notes.
 
 const (
 	// wordsEnd is how far along the staff the words may reach, in its own
@@ -54,6 +59,39 @@ const (
 	longestName, longestRead = 14.8, 16.9
 )
 
+const (
+	// besideWords is the size of the words at the left of the Mac's staff,
+	// and besideLines how many lines there is room for.
+	besideWords, besideLines = 32, 3
+	// besideW is how wide that room is: the longest name and its outline.
+	// besideAir is the air between it and the staff.
+	besideW, besideAir = 486, 24
+	// staffAside is how much to the left of the window's middle that staff
+	// begins. In the narrowest window, 1200 wide, the words then begin at
+	// the margin, and the longest staff of a chord, 580, ends at the other.
+	staffAside = 36
+)
+
+// staffAfterWords is where a staff with the words at its left begins: one
+// place in a window, however long the staff is.
+func (in MacIn) staffAfterWords() float32 { return in.W/2 - staffAside }
+
+// wordsBeside reports whether the words have their room at the left of the
+// staff: by every question on a staff that then ends inside the margin.
+func (in MacIn) wordsBeside() bool {
+	return !in.Beside && !in.Page &&
+		in.staffAfterWords()+in.StaffW <= in.W-look.Margin
+}
+
+// besideStaff is the room for words at the left of a staff that begins at
+// staffX, whose lines have their middle at mid.
+func besideStaff(staffX, mid, textScale float32) PraiseRoom {
+	const size = besideWords
+	high := size * textScale * (capShare + (besideLines-1)*pitchShare)
+	return LayPraise(staffX-besideAir-besideW, mid-high/2, besideW, size,
+		besideLines, textScale)
+}
+
 // underStaff is the room for words under a staff that begins at staffX, has
 // its bottom line at line and is drawn zoom times its own size. They stand
 // in the middle between it and what is below, at foot, and are no larger
@@ -79,12 +117,17 @@ func overStaff(x, w, caps, most float32, lines int,
 	return LayPraise(x, caps, w, size, lines, textScale)
 }
 
-// words finds the Mac's room for words, over the piano with the bonus
-// round's gold frame.
+// words finds the Mac's room for words: at the left of the staff, or under it
+// and over the piano with the bonus round's gold frame.
 func (l *Mac) words(in MacIn) {
 	block := float32(notation.BlockBottom - notation.BlockTop)
 	line := l.Staff.Y + max(0, (l.Staff.Height-block)/2) +
 		notation.BlockLine - notation.BlockTop
+	if l.WordsBeside {
+		l.Words = besideStaff(l.Staff.X,
+			line-notation.StaffSpacesToPixels(2), in.TextScale)
+		return
+	}
 	// a question on a staff longer than it needs stands in its middle
 	x := l.Staff.X + (l.Staff.Width-PageStaffW)/2
 	l.Words = underStaff(look.Margin, x, line, 1, overPiano(l.PianoView),

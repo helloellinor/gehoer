@@ -11,11 +11,13 @@ import (
 	"gehoer/internal/staff"
 )
 
-// The length of the Mac's staff. It stands in the middle of the window, so it
-// keeps still only as long as it keeps its length: one that grew when a wrong
-// answer came beside the right one slid to the left. So it is as long from
-// the first question of a run as the longest one may need (the user,
-// 2026-12-27). On a phone the staff finds its own length (staff.View.Width).
+// The length of the Mac's staff. A long one stands in the middle of the
+// window, so it keeps still only as long as it keeps its length: one that grew
+// when a wrong answer came beside the right one slid to the left. A shorter
+// one begins after the words (layout's words.go), and is to end in one place.
+// So it is as long from the first question of a run as the longest one may
+// need (the user, 2026-12-27). On a phone the staff finds its own length
+// (staff.View.Width).
 
 // staffLength is the length the Mac's staff has through a run, and how far
 // apart the notes stand on it.

@@ -11,8 +11,8 @@ import (
 //
 // The staff keeps its length when yours come beside the right ones after a
 // wrong answer, and the columns draw nearer together. On a phone a longer
-// staff is a smaller one, for its room is as wide as before; on the Mac it
-// stands in the middle, and a longer one begins farther to the left.
+// staff is a smaller one, for its room is as wide as before; on the Mac a
+// scale's stands in the middle, and a longer one begins farther to the left.
 
 // spread is where the notes stand along the staff.
 type spread struct {
@@ -23,13 +23,18 @@ type spread struct {
 	squeeze float32
 }
 
-// chordLead is how far from the staff's left end tones in one column
-// stand: the column of the widest chord, with a wrong answer in it, begins
-// after the words that flash (layout's words.go).
-const chordLead = 366
+// chordLead is how far from the staff's left end tones in one column stand.
+// Over words that flash (layout's words.go) it is farther: the column of the
+// widest chord, with a wrong answer in it, begins after them.
+func (v View) chordLead() float32 {
+	if v.WordsBeside {
+		return 250
+	}
+	return 366
+}
 
 // columnAside is how much farther to the right than its kind has it the
-// second of two tones stands, to make room for those words (the user,
+// second of two tones stands, to make room for words under it (the user,
 // 2026-12-30). With more there would be no room for a wrong tone beside it,
 // and the two would have to move back.
 const columnAside = 18
@@ -47,7 +52,7 @@ func (v View) columns() int {
 func (v View) spread() spread {
 	s := spread{lead: layout.StaffLead + v.Inset,
 		gap: v.Traits.NoteGap}
-	if v.columns() == 2 {
+	if v.columns() == 2 && !v.WordsBeside {
 		s.gap += columnAside
 	}
 	if v.Length <= 0 || len(v.Yours) == 0 ||
