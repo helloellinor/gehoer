@@ -68,11 +68,16 @@ func (p *piano3D) slidOnto(k int) (sounds bool) {
 // screen.
 //
 // When the first of several fingers lifts, Android puts the next in its
-// place: that one has not slid, and its key was struck as it came down.
+// place: that one has not slid, and its key was struck as it came down. A
+// new finger gets the lowest free number, and so may come in ahead of one
+// that is down already, which is followed again when the new one lifts.
 func (p *piano3D) cameOnto(k int, tapped *[24]bool, fingers int) bool {
 	came := k >= 0 && k != p.held && !tapped[k] && !p.others[k]
 	for i, t := range tapped {
 		p.others[i] = p.others[i] || t
+	}
+	if k >= 0 && k != p.held && tapped[k] && p.held >= 0 {
+		p.others[p.held] = true // still down, behind a new finger
 	}
 	if k >= 0 {
 		p.others[k] = false // the followed finger's own now

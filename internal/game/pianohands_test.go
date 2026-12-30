@@ -33,6 +33,23 @@ func TestNextFingerStrikesNoKeyAgain(t *testing.T) {
 			{4, []int{4}, 1, false}, {4, []int{7}, 2, false},
 			{none, nil, 0, false}, {none, nil, 1, false},
 			{7, nil, 1, true}},
+		// Android gives a new finger the lowest free number, so it
+		// comes in ahead of the one already down
+		"a new finger taps ahead of the one that holds": {
+			{0, []int{0}, 1, false}, {0, []int{4}, 2, false},
+			{4, nil, 1, false}, {2, []int{2}, 2, false},
+			{4, nil, 1, false}, {2, []int{2}, 2, false},
+			{4, nil, 1, false}},
+		"and the one behind it lifts first": {
+			{4, []int{4}, 1, false}, {2, []int{2}, 2, false},
+			{2, nil, 1, false}, {4, nil, 1, true}},
+		"it lifts, and the one that held slides": {
+			{4, []int{4}, 1, false}, {2, []int{2}, 2, false},
+			{4, nil, 1, false}, {5, nil, 1, true},
+			{4, nil, 1, true}},
+		"one finger taps two keys within a frame's time": {
+			{4, []int{4}, 1, false}, {2, []int{2}, 1, false},
+			{4, nil, 1, true}},
 		"one finger slides, and back": {
 			{4, []int{4}, 1, false}, {5, nil, 1, true},
 			{4, nil, 1, true}},
