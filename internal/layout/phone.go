@@ -217,12 +217,15 @@ func (l *Phone) lying(in PhoneIn) {
 	// drawn front edge lines up with the bottom of the buttons
 	l.PianoView = piano.ViewTo(l.Piano.X, l.Piano.Width,
 		l.PianoTop+in.PianoRoom, l.Piano.Y+l.Piano.Height, in.Scale)
-	l.snapStaffEnd(in.StaffW)
 	// the words have one place, whatever is asked
-	most := in.avoidHole(rl.NewRectangle(sideMargin, top,
-		min(half, (in.wordsStaff()+40)*zoom), bottom-top))
-	l.wordsUnder(in, LayStaff(most, in.wordsStaff()),
-		min(overPiano(l.PianoView), l.Dock.Y))
+	most := LayStaff(in.avoidHole(rl.NewRectangle(sideMargin, top,
+		min(half, (in.wordsStaff()+40)*zoom), bottom-top)),
+		in.wordsStaff())
+	foot := min(overPiano(l.PianoView), l.Dock.Y)
+	lift := in.liftForWords(most, foot)
+	most.Y, l.Staff.Y = most.Y-lift, l.Staff.Y-lift
+	l.snapStaffEnd(in.StaffW)
+	l.wordsUnder(in, most, foot)
 }
 
 // The parts of the upright screen. What stands on it has one place on a

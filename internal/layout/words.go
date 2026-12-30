@@ -36,6 +36,12 @@ const (
 	// riseShare is how much higher than a capital a «d» reaches, as a
 	// share of the size too.
 	riseShare = 0.07
+	// wordsTall is how tall the room for a line is, as such a share.
+	wordsTall = riseShare + capShare + tailShare + 2*wordsAir
+	// easyWords is a size that is easy to read on a phone, and mostLift
+	// how far the staff may stand higher for it, in its own units: over
+	// the highest notes there is a little more room than that.
+	easyWords, mostLift = 17, 12
 )
 
 const (
@@ -55,11 +61,10 @@ const (
 func underStaff(left, staffX, line, zoom, foot, most,
 	textScale float32) PraiseRoom {
 	top, end := line+ColumnFoot*zoom, staffX+wordsEnd*zoom
-	const tall = riseShare + capShare + tailShare + 2*wordsAir
 	size := min(most, float32(int((end-left)/(longestName*textScale))),
-		float32(int((foot-top)/(tall*textScale))))
+		float32(int((foot-top)/(wordsTall*textScale)+0.01)))
 	x := max(left, end-longestRead*size*textScale)
-	high := tall * size * textScale
+	high := wordsTall * size * textScale
 	y := (top + foot - high) / 2
 	return PraiseRoom{Room: rl.NewRectangle(x, y, end-x, high),
 		Size: size, Lines: 1, Pitch: size * textScale * pitchShare,
@@ -96,6 +101,20 @@ func (l *Phone) wordsUnder(in PhoneIn, staff rl.Rectangle, foot float32) {
 	line := staff.Y + (notation.BlockLine-notation.BlockTop)*zoom
 	l.Praise = underStaff(sideMargin, x, line, zoom, foot, lowWords,
 		in.TextScale)
+}
+
+// liftForWords is how much higher a staff in the room given has to stand for
+// the words under it, over foot, to be easy to read: a large staff leaves them
+// little room.
+func (in PhoneIn) liftForWords(staff rl.Rectangle, foot float32) float32 {
+	zoom := staff.Height / (notation.BlockBottom - notation.BlockTop)
+	wide := (wordsEnd-in.wordsStaff()/2)*zoom + staff.X + staff.Width/2 -
+		sideMargin
+	size := min(easyWords, float32(int(wide/(longestName*in.TextScale))))
+	under := staff.Y +
+		(notation.BlockLine-notation.BlockTop+ColumnFoot)*zoom
+	need := wordsTall*size*in.TextScale - (foot - under)
+	return max(0, min(need, mostLift*zoom))
 }
 
 // wordsStaff is how long the staff is that the words have their room under.

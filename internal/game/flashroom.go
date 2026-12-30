@@ -44,7 +44,7 @@ func (g *Game) flashInRoom(p effects.Popup, text string,
 		// «É» reaches up over the room: down with it, and where a
 		// tail is in the way («Électrique,») a little smaller too
 		r, ink := room.Room, look.Union(inks...)
-		for ink.Height > r.Height && p.Size > 12 {
+		for ink.Height > r.Height && p.Size > 10 {
 			p.Size--
 			ink = look.Union(p.Inks(&g.Kit)...)
 		}
