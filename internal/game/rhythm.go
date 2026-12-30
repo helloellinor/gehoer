@@ -1,6 +1,9 @@
 package game
 
-import "gehoer/internal/drill"
+import (
+	"gehoer/internal/commons"
+	"gehoer/internal/drill"
+)
 
 // The game's side of the rhythm exercise, which is a package of its
 // own (internal/rhythm): thin bridges that hand it what is the game's
@@ -19,6 +22,9 @@ func (g *Game) startRhythm(p, n int, listen bool) {
 // begins anew, no tone of the card before is left to sound.
 func (g *Game) askRhythmCard(id string, c drill.RhythmCard) {
 	g.q.leaveCircle()
+	if g.Screen != commons.ScreenRhythm {
+		g.stage.Clear() // the words and points of the page before
+	}
 	if !g.rhythmPage.AskCard(id, c) {
 		g.Timeline.Clear()
 	}

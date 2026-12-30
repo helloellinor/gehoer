@@ -36,3 +36,10 @@ func hiddenGame(p Platform) (g *Game, done func(), fault string) {
 	}
 	return g, done, fault
 }
+
+// drawLittle makes the hidden window so small that hardly a pixel is
+// painted, for the checks that are told of each thing as it is drawn and
+// never look at the picture: the game asks its platform for the window's
+// size, not this one. On CI, where the processor paints, most of the time
+// went to pixels no one saw.
+func drawLittle() { rl.SetWindowSize(16, 16) }

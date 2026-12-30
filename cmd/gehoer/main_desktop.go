@@ -22,6 +22,7 @@ func prepare() (width, height int32, p game.Platform) {
 	p.Languages = macLanguages
 	p.FormerLanguage = formerLanguage
 	watchForUpdates(&p)
+	timePresses(&p)
 	giveAccounts(&p)
 	p.Basso = func() { // the Mac's «no», for a key nothing takes
 		const basso = "/System/Library/Sounds/Basso.aiff"

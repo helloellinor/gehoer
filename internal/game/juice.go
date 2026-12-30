@@ -2,8 +2,10 @@ package game
 
 import (
 	"fmt"
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/effects"
+	"gehoer/internal/layout"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/voice"
@@ -11,7 +13,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// The score of a run, as it shows: the points (internal/praise) rise,
+// The score of a run, as it shows: the points (internal/praise) come,
 // the combo grows, and a wrong answer breaks it. Each lesson, free
 // practice and repetition keep their own record.
 
@@ -47,6 +49,8 @@ type juice struct {
 	// when points were last added: the score chip swells
 	gainAt    float64
 	gainLevel int // the luck of the points being gained: their mood
+	// the canvas the points are placed on (keepPointsAtScore)
+	pointsOn  layout.Canvas
 	chipLevel int // the mood of the last points, for the score chip
 	// the combo a frame ago (tickCombo): to see it grow or break
 	comboSeen   int
@@ -83,11 +87,11 @@ func (g *Game) scoreKey() string {
 	return drill.LessonKey(g.Programs[g.program].ID, g.lessonNo)
 }
 
-// gain adds points, shows them rising from (x, y), keeps the record, and
-// says what there is to say of it.
-func (g *Game) gain(points int, x, y float32, now float64) {
+// gain adds points, shows them at the score, keeps the record, and says what
+// there is to say of it.
+func (g *Game) gain(points int, now float64) {
 	st := voice.Style{Color: look.Star, Size: 40, Down: 70}
-	switch g.gainQuiet(points, x, y, now) {
+	switch g.gainQuiet(points, now) {
 	case praise.NewRecord:
 		// in the mood it has as a lead, and with its sparks
 		l := effects.LeadLooks[praise.LeadRecord]
@@ -100,21 +104,56 @@ func (g *Game) gain(points int, x, y float32, now float64) {
 
 // gainQuiet adds points as gain does, but leaves it to the caller to say
 // what they have to tell of the record.
-func (g *Game) gainQuiet(points int, x, y float32,
-	now float64) praise.News {
+func (g *Game) gainQuiet(points int, now float64) praise.News {
 	j := &g.juice
 	news := j.Gain(points, g.q.mode == modeBlitz)
 	j.gainAt = now
 	g.Progress.XP += points
-	// the points rise in the mood of their luck (set by onRight)
+	// the points show in the mood of their luck (set by onRight)
 	lv := j.gainLevel
 	j.chipLevel = lv // and the score chip beats in it
-	g.stage.Rise(fmt.Sprintf("+%d", points), rl.NewVector2(x, y), now, lv,
-		&g.Kit)
+	text := fmt.Sprintf("+%d", points)
+	mid, size := g.pointsPlace(text, now)
+	g.stage.Points(text, mid, size, now, lv, &g.Kit)
 	if !g.Progress.RecordScore(j.key, j.Score) {
 		g.Progress.Save()
 	}
 	return news
+}
+
+// pointsPlace is the middle of text, points just won, and its size: under
+// the score's digits, where they are counted, clear of all else.
+func (g *Game) pointsPlace(text string, now float64) (rl.Vector2, float32) {
+	f := g.DigitFont
+	if f.BaseSize == 0 {
+		return rl.Vector2{}, 0 // no window, as in a test
+	}
+	p, foot, size := g.scorePlace(now)
+	digits := p.Top + g.CapOffsetIn(f, p.Size) + g.CapHeight(f, p.Size)
+	// its figures in the middle of the room between; it is drawn by the
+	// middle of its line
+	mid := (digits+foot)/2 - g.CapHeight(f, size)/2 -
+		g.CapOffsetIn(f, size) + size*look.TextScale()/2
+	return rl.NewVector2(p.Right-g.WidthIn(f, text, size)/2, mid), size
+}
+
+// keepPointsAtScore moves the points now shown with the score, when the
+// window has a new shape or the phone has turned. Those won in that very
+// frame too: the Mac's row was not yet laid out for it (settleHead).
+func (g *Game) keepPointsAtScore() {
+	c := g.Canvas()
+	if g.Screen != commons.ScreenExercise || c == g.juice.pointsOn {
+		return
+	}
+	g.juice.pointsOn = c
+	for i := range g.stage.Popups {
+		p := &g.stage.Popups[i]
+		if p.Big {
+			continue // words that flash (keepWordsClear)
+		}
+		mid, _ := g.pointsPlace(p.Text, look.Seconds())
+		p.X, p.Y = mid.X, mid.Y
+	}
 }
 
 // buttonCentre is the middle of an answer button.

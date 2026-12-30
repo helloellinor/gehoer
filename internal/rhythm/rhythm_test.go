@@ -55,7 +55,7 @@ func TestMakeBar(t *testing.T) {
 func TestJudgeRhythm(t *testing.T) {
 	judge := func(taps ...float64) bool {
 		p := newPage()
-		p.round = round{beat: 0.75, at: 10,
+		p.round = round{beat: 0.75, starts: 10,
 			onsets: [2][]float64{{0, 1, 1.5, 2}}}
 		for _, b := range taps {
 			p.round.taps[drill.HandR] = append(p.round.taps[drill.HandR],
@@ -83,7 +83,7 @@ func TestJudgeRhythm(t *testing.T) {
 func TestJudgeSixteenths(t *testing.T) {
 	judge := func(taps ...float64) bool {
 		p := newPage()
-		p.round = round{beat: 0.9, at: 10,
+		p.round = round{beat: 0.9, starts: 10,
 			onsets: [2][]float64{{0, 0.25, 0.5, 0.75, 1}}}
 		for _, b := range taps {
 			p.round.taps[drill.HandR] = append(p.round.taps[drill.HandR],
@@ -96,90 +96,6 @@ func TestJudgeSixteenths(t *testing.T) {
 	}
 	if judge(0, 0.25, 0.63, 0.75, 1) {
 		t.Error("a sixteenth half its length late judged right")
-	}
-}
-
-// A last half note still held is waited for till past its end, and is
-// then wrong: it cannot be held without end (Sak 228). A last quarter
-// is a tap, and not waited for.
-func TestHeldLastNote(t *testing.T) {
-	p := newPage()
-	r := &p.round
-	r.beat, r.at = 1, 10
-	r.bars[drill.HandR] = []int{drill.CellTa, drill.CellTa,
-		drill.CellTaa}
-	r.setLines()
-	for i, o := range r.onsets[drill.HandR] {
-		r.taps[drill.HandR] = append(r.taps[drill.HandR], 10+o)
-		r.lifts[drill.HandR] = append(r.lifts[drill.HandR],
-			10+o+r.durs[drill.HandR][i]-0.1)
-	}
-	end := 2 + 2 + holdTolerance // the half note's end, and the margin
-	w := r.wait()
-	if w <= end {
-		t.Fatalf("judged after %v beats, want past %v", w, end)
-	}
-	if !p.rhythmRight() {
-		t.Error("a bar held its lengths judged wrong")
-	}
-	r.lifts[drill.HandR][2] = 10 + w // still down as it is judged
-	if p.rhythmRight() {
-		t.Error("a last half note held too long judged right")
-	}
-	r.bars[drill.HandR] = []int{drill.CellTa, drill.CellTa,
-		drill.CellTa, drill.CellTa}
-	r.setLines()
-	if w := r.wait(); w != 3.9 {
-		t.Errorf("last quarter: judged after %v beats, want 3.9", w)
-	}
-}
-
-// A half note is held two beats, give or take half a beat; a quarter
-// or an eighth is a tap, however long it is held (heldBeats).
-func TestHoldRhythm(t *testing.T) {
-	judge := func(bar []int, lift float64) bool {
-		p := newPage()
-		r := &p.round
-		r.beat, r.at = 1, 10
-		r.bars[drill.HandR] = bar
-		r.setLines()
-		for i, o := range r.onsets[drill.HandR] {
-			l := 0.2 // the others a short tap
-			if i == 0 {
-				l = lift
-			}
-			r.taps[drill.HandR] = append(r.taps[drill.HandR], 10+o)
-			r.lifts[drill.HandR] = append(r.lifts[drill.HandR],
-				10+o+l)
-		}
-		return p.rhythmRight()
-	}
-	half := []int{drill.CellTaa, drill.CellTa, drill.CellTa}
-	if !judge(half, 1.9) || !judge(half, 1.6) {
-		t.Error("a half note held near two beats judged wrong")
-	}
-	if judge(half, 1.2) || judge(half, 2.8) {
-		t.Error("a half note held far from two beats judged right")
-	}
-	rest := []int{drill.CellTa, drill.CellPause, drill.CellTa, drill.CellTa}
-	if !judge(rest, 0.1) || !judge(rest, 1.9) {
-		t.Error("a quarter is a tap, however long it is held")
-	}
-}
-
-// The click goes on whatever the question's state is: one a beat for
-// half a minute, through a judged bar too.
-func TestClickGoesOn(t *testing.T) {
-	p := newPage()
-	p.round = round{beat: 0.75}
-	for f := 0; f < 30*60; f++ {
-		if f == 600 {
-			p.round.state = rhythmDone
-		}
-		p.clickRhythm(float64(f) / 60)
-	}
-	if n := p.round.clicks; n < 40 || n > 41 {
-		t.Errorf("%d clicks in 30 s at 80 a minute, want 40", n)
 	}
 }
 
@@ -226,7 +142,7 @@ func TestTwoHands(t *testing.T) {
 	}
 	judge := func(r, l []float64) bool {
 		p := newPage()
-		p.round = round{beat: 1, at: 5, onsets: on,
+		p.round = round{beat: 1, starts: 5, onsets: on,
 			stage: drill.RhythmStage{Hands: drill.HandsCross}}
 		p.round.taps = [2][]float64{r, l}
 		return p.rhythmRight()

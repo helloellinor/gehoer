@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"gehoer/internal/look"
 	"gehoer/internal/notation"
 	"gehoer/internal/piano"
 
@@ -171,11 +172,20 @@ func standsStill(first, l Phone) (wrong []string) {
 // dock, and in it the piano and the controls.
 func inTurn(l Phone, praise, ink rl.Rectangle) (wrong []string) {
 	drawn := piano.Drawn(l.PianoView)
+	panel := l.Panel
+	if panel.X > l.Staff.X+l.Staff.Width {
+		// a low screen's circle, beside the staff: the two are one
+		// row, which the praise is over and the dock under
+		both := look.Union(ink, panel)
+		ink = rl.NewRectangle(both.X, both.Y, both.Width, 0)
+		panel = rl.NewRectangle(both.X, both.Y+look.Small, both.Width,
+			both.Height-look.Small)
+	}
 	parts := []struct {
 		name string
 		r    rl.Rectangle
 	}{{"header", l.Head.Panel}, {"praise", praise}, {"staff", ink},
-		{"panel", l.Panel}, {"piano", drawn},
+		{"panel", panel}, {"piano", drawn},
 		{"controls", l.Next.Rect}}
 	for i, p := range parts[1:] {
 		over := parts[i]

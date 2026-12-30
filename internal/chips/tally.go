@@ -1,9 +1,8 @@
 package chips
 
 import (
-	"strconv"
-
 	"gehoer/internal/effects"
+	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/run"
@@ -55,21 +54,24 @@ func (v View) drawHearts(x, cy, r float32, now float64) {
 
 // tallyWidth is how wide the tally is, with digits of the given size.
 func (v View) tallyWidth(r, size float32) float32 {
-	right, wrong := strconv.Itoa(v.Right), strconv.Itoa(v.Wrong)
-	return 2*(2*r+10) + v.WidthIn(v.DigitFont, right, size) + 22 +
-		v.WidthIn(v.DigitFont, wrong, size)
+	return 2*(2*r+10) + v.countRoom(v.Right, size) + 22 +
+		v.countRoom(v.Wrong, size)
+}
+
+// countRoom is the room of one count in the tally: always two digits.
+func (v View) countRoom(n int, size float32) float32 {
+	return v.digitRoom(max(2, kit.Cells(n)), size)
 }
 
 // drawTally draws the tally from x, its middle at cy.
 func (v View) drawTally(x, cy, r, size float32) {
-	ts := look.TextScale()
 	for _, t := range []struct {
 		n int
 		c rl.Color
 	}{{v.Right, look.Right}, {v.Wrong, look.Wrong}} {
-		s := strconv.Itoa(t.n)
 		material.DrawSugarBall(x+r, cy, r, t.c, true)
-		v.Digits(s, x+2*r+10, cy-size*ts/2, size, look.Ink)
-		x += 2*r + 10 + v.WidthIn(v.DigitFont, s, size) + 22
+		x += 2*r + 10 + v.countRoom(t.n, size)
+		v.digitsIn(t.n, x, cy, size)
+		x += 22
 	}
 }

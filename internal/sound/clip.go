@@ -21,6 +21,10 @@ type Clip struct {
 	// spare is snd once more, for a clip played again while the last of
 	// it fades; made when first needed
 	spare rl.Sound
+	// for one made in code: its samples till OpenTrack has them, and
+	// its number on the track
+	pcm    []byte
+	sample int
 }
 
 // Heard is told of every clip as it is played. For the golden trace
@@ -91,12 +95,13 @@ func ClipOf(pcm []byte) *Clip {
 	if madeOf != nil {
 		madeOf(pcm)
 	}
-	return clipOf(waveOf(pcm))
+	c := clipOf(waveOf(pcm))
+	c.pcm = pcm
+	return c
 }
 
 // madeOf is shown the samples of every clip made in code, for the test
-// that pins them (pinned_test.go); nil in the game. A Clip keeps none of
-// them: raylib has them.
+// that pins them (pinned_test.go); nil in the game.
 var madeOf func(pcm []byte)
 
 func clipOf(w rl.Wave) *Clip {

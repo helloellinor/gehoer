@@ -105,6 +105,26 @@ func together(f *kindFacts) {
 	f.Width, f.WordTone, f.Whole = 440, false, true
 }
 
+// chordTogether is together for a chord.
+func chordTogether(f *kindFacts) {
+	together(f)
+	if !look.Touch {
+		// in the middle of a staff as long as the longest, broken
+		f.FirstX, f.Width = 253, 446
+	}
+}
+
+// long gives the notes' distance and the staff's length on the Mac, where
+// the staff is as long as the lesson's longest question needs, answered
+// wrong (stafflength.go). On a phone it has the question's own.
+func long(spacing, width float32) func(f *kindFacts) {
+	return func(f *kindFacts) {
+		if !look.Touch {
+			f.Spacing, f.Width = spacing, width
+		}
+	}
+}
+
 // kindRow is a way to be asked, and what is to come of it.
 type kindRow struct {
 	name string
@@ -199,24 +219,30 @@ func kindRows() []kindRow {
 
 		{"chord, broken", lesson("akkordar", 0), 0, aChord},
 		{"chord, together", lesson("akkordar", 1), 0,
-			aChord.but(together)},
+			aChord.but(chordTogether)},
 		// its root is asked for: it is not the lowest tone
 		{"chord, inverted", lesson("akkordar", 13), 0,
-			aChord.but(together).but(func(f *kindFacts) {
+			aChord.but(chordTogether).but(func(f *kindFacts) {
 				f.Bonus = true
 			})},
 		{"chord, dur or moll", lesson("tonekjonn-treklang", 1), 0,
 			aChord},
 		{"chord, free", free(drill.KindChord, false), 0,
-			aChord.but(func(f *kindFacts) { f.Keys = keysEleven })},
+			aChord.but(long(102.6, 580.4)).but(func(f *kindFacts) {
+				f.Keys = keysEleven
+			})},
 
-		{"scale, up", lesson("skalaer", 3), 0, aScale},
+		{"scale, up", lesson("skalaer", 3), 0,
+			aScale.but(long(74.61, 766.88))},
 		{"scale, down", lesson("skalaer", 9), 0,
-			aScale.but(func(f *kindFacts) { f.Keys = keysEleven })},
+			aScale.but(long(103.87, 1000.96)).but(
+				func(f *kindFacts) { f.Keys = keysEleven })},
 		{"scale, dur or moll", lesson("tonekjonn", 0), 0,
-			aScale.but(func(f *kindFacts) { f.Keys = "1 2" })},
+			aScale.but(long(74.61, 766.88)).but(
+				func(f *kindFacts) { f.Keys = "1 2" })},
 		{"scale, free", free(drill.KindScale, false), 0,
-			aScale.but(func(f *kindFacts) { f.Keys = keysEleven })},
+			aScale.but(long(103.87, 1000.96)).but(
+				func(f *kindFacts) { f.Keys = keysEleven })},
 
 		{"degree, in C", lesson("tonetrinn", 5), 4,
 			aDegree.but(func(f *kindFacts) { f.Roots = 1 })},
@@ -239,7 +265,7 @@ func kindRows() []kindRow {
 		{"card, chord together", review(drill.Card{
 			Kind: drill.KindChord, Shape: 0,
 			Style: drill.StyleTogether}, 1), 0,
-			aChord.but(together)},
+			aChord.but(chordTogether)},
 		{"card, degree", review(drill.Card{Kind: drill.KindDegree,
 			Shape: 4}, 0, 2), 2,
 			aDegree.but(func(f *kindFacts) { f.Keys = "1 3 5" })},
@@ -289,6 +315,8 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 	notes := g.staffNow().Notes(0)
 	f.FirstX, f.Spacing = notes[0].X, notes[1].X-notes[0].X
+	// a length worked out from glyphs is never quite even
+	f.Spacing, f.Width = round2(f.Spacing), round2(f.Width)
 
 	f.LowBass = r.want.LowBass // a piano of one octave has no room
 	if keys := g.pianoRange(); keys.Hi-keys.Lo > 12 {
@@ -351,6 +379,11 @@ func (r kindRow) facts(tr *tracer) kindFacts {
 
 // round3 rounds to a thousandth: sums of times are never quite even.
 func round3(v float64) float64 { return math.Round(v*1000) / 1000 }
+
+// round2 rounds to a hundredth of a unit on the canvas.
+func round2(v float32) float32 {
+	return float32(math.Round(float64(v)*100) / 100)
+}
 
 // openTracer opens the game in a hidden window for a check that TestMain
 // runs: the clock, the date and the luck are the check's own. Call done
@@ -458,7 +491,12 @@ func rhythmCounts(tr *tracer) (wrong []string) {
 	}
 	keys := &heldKeys{Frame: g.rhythmPage.Frame}
 	g.rhythmPage.Frame = keys
-	defer func() { g.rhythmPage.Frame = keys.Frame }()
+	// the clock is the test's own, and no mixer keeps to it
+	track := g.rhythmPage.Track
+	g.rhythmPage.Track = nil
+	defer func() {
+		g.rhythmPage.Frame, g.rhythmPage.Track = keys.Frame, track
+	}()
 	hit := func(key int32) {
 		keys.key = key
 		g.updateRhythm()
@@ -469,7 +507,8 @@ func rhythmCounts(tr *tracer) (wrong []string) {
 	id := drill.RhythmCardID(card)
 	beat := 60 / drill.RhythmStages[0].Bpm
 	// ask has start ask the card, and reads and strikes it in time: its
-	// bar begins with the click, 0.4 seconds after it was asked
+	// bar begins when the click, begun 0.4 seconds after it was asked,
+	// has counted one in
 	ask := func(start func()) {
 		// nothing is left of what was said and shown before
 		g.Voice.Hush()
@@ -477,7 +516,7 @@ func rhythmCounts(tr *tracer) (wrong []string) {
 		tr.now += 10
 		g.Screen = commons.ScreenHome
 		start()
-		begins := tr.now + 0.4
+		begins := tr.now + 0.4 + drill.RhythmBeats*beat
 		tr.now = begins - 0.1
 		hit(0)
 		for _, onset := range drill.BarOnsets(card.Bars[0]) {

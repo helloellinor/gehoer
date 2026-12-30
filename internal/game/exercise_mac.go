@@ -59,12 +59,13 @@ func (g *Game) drawExerciseFrame(now float64) {
 	}
 }
 
-// exerciseHead is the exercise's title, where and how large it is written,
-// and the status row at its right.
+// exerciseHead is the exercise's title, where it is written and in which
+// lines, and the status row at its right.
 type exerciseHead struct {
-	headTitle              string
-	headX, headY, headSize float32
-	status                 chips.Row
+	headTitle    string
+	headX, headY float32
+	head         headLines
+	status       chips.Row
 }
 
 // settleHead places the title of the exercise with its status row and, on
@@ -78,8 +79,12 @@ func (g *Game) settleHead() {
 		g.status = g.chips().LayRow(macStatusRight())
 		h := &g.exerciseHead
 		h.headTitle = g.exerciseTitle()
-		h.headX, h.headY, h.headSize = g.titlePlace(h.headTitle)
-		g.Esc = layout.EscUnder(g.CapHeight(g.TitleFont, h.headSize))
+		h.headX, h.headY, h.head = g.titlePlace(h.headTitle)
+		size := h.head.size
+		if len(h.head.lines) > 1 { // as tall as one at full size
+			size = layout.MacExerciseTitle
+		}
+		g.Esc = layout.EscUnder(g.CapHeight(g.TitleFont, size))
 	case commons.HeaderOf(g.Screen) == layout.MenuPageHeader,
 		// a group's own home is a page as the others
 		g.Screen == commons.ScreenHome &&
@@ -98,9 +103,14 @@ func (g *Game) lessonTitle() string {
 		g.lessonNo+1, g.q.lesson.Title)
 }
 
-// titlePlace is where the title is written, and how large: up in the
-// corner, stepping down until it ends short of the status at the right.
-func (g *Game) titlePlace(title string) (x, y, size float32) {
+// macTitleHigh is the height there is for a title of several lines: one at
+// full size, and some of the margin over it.
+const macTitleHigh = 50
+
+// titlePlace is where the title is written, and in which lines: up in the
+// corner, ending short of the status at the right. Several lines stand about
+// the middle of one at full size.
+func (g *Game) titlePlace(title string) (x, y float32, h headLines) {
 	f := g.TitleFont
 	x = look.Margin
 	room := look.ScreenWidth - look.Margin - x
@@ -114,44 +124,54 @@ func (g *Game) titlePlace(title string) (x, y, size float32) {
 		}
 		return chips.ListenWidth(&g.Kit, f, size)
 	}
-	size = layout.MacExerciseTitle
-	for size > 20 && bubble(size)+g.WidthIn(f, title, size) > room {
-		size--
+	h = g.fitTitle(title, layout.MacExerciseTitle, macTitleHigh,
+		func(size float32) float32 { return room - bubble(size) })
+	y = layout.MacTitleY(f, h.size, look.TextScale())
+	if len(h.lines) > 1 {
+		y += (g.CapHeight(f, layout.MacExerciseTitle) -
+			g.CapHeight(f, h.size)) / 2
 	}
-	y = layout.MacTitleY(f, size, look.TextScale())
-	return x + bubble(size), y, size
+	return x + bubble(h.size), y, h
 }
 
 // titleMid is the middle of the title, where a new level's sparks fly
 // from.
 func (g *Game) titleMid() rl.Vector2 {
-	title := g.exerciseTitle()
-	x, y, size := g.titlePlace(title)
-	return rl.NewVector2(x+g.WidthIn(g.TitleFont, title, size)/2,
-		y+size*look.TextScale()/2)
+	x, y, h := g.titlePlace(g.exerciseTitle())
+	return rl.NewVector2(x+h.width(g.TitleFont)/2,
+		y+h.size*look.TextScale()/2)
 }
 
 // drawExerciseHead draws the title up in the corner, where the back button
 // was, and the status at the right.
 func (g *Game) drawExerciseHead(now float64) {
 	titleFont := g.TitleFont
-	title, left, y, size := g.headTitle, g.headX, g.headY, g.headSize
+	left, y, size := g.headX, g.headY, g.head.size
 	if g.q.mode == modeListen {
 		chips.DrawListen(&g.Kit, look.Margin, y, titleFont, size)
 	}
 	// the block the layout tool moves: the title, and the room of a line
 	// under it
-	block := rl.NewRectangle(left, y, g.WidthIn(titleFont, title, size),
+	block := rl.NewRectangle(left, y, g.head.width(titleFont),
 		(size+layout.SubtitleSize)*look.TextScale()+layout.TitleGap)
 	translated(moved("tittel", block), func() {
-		g.TextIn(titleFont, title, left, y, size,
-			g.q.levelInk(look.Ink))
+		g.head.draw(titleFont, left, y, g.q.levelInk(look.Ink))
 		// the back button keeps to the margin, under the bubble
 		g.DrawEsc()
 	})
 	if g.q.mode != modeListen {
 		g.drawStatus(now)
 	}
+}
+
+// scorePlace is where the score stands, how far down the points just won may
+// reach under it, and their size: they stand under its box, which is of
+// metal from ×2 on.
+func (g *Game) scorePlace(now float64) (p chips.ScorePlace,
+	foot, size float32) {
+	const under = 48 // from the digits, past the edge of the box
+	p = g.chips().PlaceScore(&g.status, g.macStatusMid(), now)
+	return p, p.Box.Y + p.Box.Height + under, 18
 }
 
 // feedbackSpot is over the staff, where the flashes are: the piano is

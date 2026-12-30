@@ -59,7 +59,7 @@ func TestInParts(t *testing.T) {
 		3: {"Ny", "dag", "på", "rad,", "ikkje", "bryt", "rekkja",
 			"no."},
 	} {
-		if got := inParts(long, upTo(n)); !slices.Equal(got, want) {
+		if got := Parts(long, upTo(n)); !slices.Equal(got, want) {
 			t.Errorf("%d letters: %q, want %q", n, got, want)
 		}
 	}

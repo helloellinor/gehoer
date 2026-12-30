@@ -17,6 +17,7 @@ var (
 	windowSkip string // why there is no window; "" where there is one
 	viewFault  string
 	namesKept  int
+	oldWidths  string
 )
 
 func TestMain(m *testing.M) {
@@ -33,6 +34,7 @@ func TestMain(m *testing.M) {
 		viewFault = metalKeepsView()
 		aheadFault = paintedAhead()
 		namesKept = dragWindow(40)
+		oldWidths = widthsAfterLoading()
 		rl.CloseWindow()
 	}
 	os.Exit(m.Run())
@@ -104,6 +106,37 @@ func metalKeepsView() string {
 	rl.EndDrawing()
 	if after != before {
 		return "the view is lost once the metal is lit"
+	}
+	return ""
+}
+
+// raylib gives a font's number to the next one when it is let go. What was
+// measured in the old one must not be taken for the new.
+func TestLoadingForgetsWidths(t *testing.T) {
+	if windowSkip != "" {
+		t.Skip(windowSkip)
+	}
+	if oldWidths != "" {
+		t.Error(oldWidths)
+	}
+}
+
+// widthsAfterLoading loads the fonts with widths left over from others, and
+// tells which of them is still believed.
+func widthsAfterLoading() string {
+	const wrong = 9999
+	for id := range uint32(256) {
+		cells[id] = wrong
+		widths[widthKey{id, "0"}] = wrong
+	}
+	new(Kit).LoadFonts(100)
+	if len(cells) > 0 {
+		return "a digit's cell is as wide as in a font let go"
+	}
+	for k, w := range widths {
+		if w == wrong {
+			return "«" + k.s + "» is as wide as in a font let go"
+		}
 	}
 	return ""
 }

@@ -67,10 +67,8 @@ func (tb *table) exerciseOwn() {
 
 	hd := g.headerNow(g.q.mode == modeFree)
 	v := g.chips()
-	score, size := v.ScoreRect(hd)
 	tb.rect("stars' chip", v.StarRect(hd.Stars))
-	tb.rect("score's chip", score)
-	tb.nums("score's size", size)
+	tb.rect("score's chip", v.ScoreRect(hd))
 	tb.rect("hearts' chip", v.HeartsRect(hd))
 	tb.rect("progress chip", v.ProgressRect(hd))
 	tb.rect("tally's chip", v.TallyRect(hd))

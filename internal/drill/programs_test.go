@@ -18,6 +18,7 @@ func TestBuildProgramsKeepsIDs(t *testing.T) {
 		"intervall", "bass", "tonestige", "intervall-stille",
 		"akkordar", "skalaer", "forteikn", "tonekjonn",
 		"tonekjonn-treklang", "tonetrinn", "kvintsirkel",
+		"neste-steg",
 	} {
 		if !slices.Contains(ids, id) {
 			t.Errorf("no program %q any more", id)
@@ -32,7 +33,9 @@ func TestBuildProgramsKeepsIDs(t *testing.T) {
 
 // ownScreen: a program drawn by a screen of its own, which asks no
 // shapes from its lessons.
-func ownScreen(p Program) bool { return p.Step || p.KeySigs }
+func ownScreen(p Program) bool {
+	return p.Step || p.KeySigs || p.ScaleSteps
+}
 
 // shapeCount is how many shapes a program's choices can name.
 func shapeCount(p Program) int {

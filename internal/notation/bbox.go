@@ -9,3 +9,6 @@ type GlyphBBox struct {
 
 // Width returns the bounding box width in staff spaces.
 func (b GlyphBBox) Width() float64 { return b.NE[0] - b.SW[0] }
+
+// Height returns the bounding box height in staff spaces.
+func (b GlyphBBox) Height() float64 { return b.NE[1] - b.SW[1] }

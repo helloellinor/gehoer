@@ -84,6 +84,7 @@ own row; that test lists each with its reason.
 - `rhythm`: Rytme, a bar struck back in time.
 - `ladder`: Tonestige, the half step against the whole step.
 - `signature`: Faste forteikn, the key signatures.
+- `nextstep`: Neste steg, the next tone of a scale found on the piano.
 
 **Program**: what ties it together.
 
@@ -161,8 +162,8 @@ On the question screen the piano is drawn to a picture of its own before
    asked against what was answered. Then `next` (`lesson.go`) asks the
    next question, or ends the run with its board (`scoreboard.go`).
 
-The files with no folder named are in `internal/game`. Rytme, Tonestige
-and Faste forteikn go their own way: `startLesson` opens their screen,
+The files with no folder named are in `internal/game`. Rytme, Tonestige,
+Faste forteikn and Neste steg go their own way: `startLesson` opens their screen,
 and their own package does the rest.
 
 ## Where new things go
@@ -228,6 +229,9 @@ and `look.MousePos`. Pictures that are slow to make go through
 - **A tone** is a time and a pitch on the `Timeline`. A page of its own
   calls `PlayLater` on the shared state; a kind of question calls
   `Sound` on its host.
+- **A sound in time**, to be struck along with, is put on the `Track`
+  (`internal/sound/track.go`) ahead, with the second it is to begin on.
+  `internal/rhythm/time.go` shows how, and `docs/AUDIO.md` why.
 - **A line for the voice** is spoken with `g.speak`. What the voice says
   is in `internal/voice/voicelines.go`; the recordings, one file for
   each line, are in `assets/stemme`. A line with no file is silent, so

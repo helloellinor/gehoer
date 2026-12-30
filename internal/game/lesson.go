@@ -64,6 +64,7 @@ func (g *Game) beginRun(m mode, p, n int) {
 // it (setKind), since the buttons are named by it.
 func (g *Game) setLesson(l drill.Lesson) {
 	g.q.setLesson(l)
+	g.settleStaffLength()
 	g.buttons = g.choiceButtons()
 }
 
@@ -79,6 +80,10 @@ func (g *Game) startLesson(p, n int) {
 	}
 	if p >= 0 && g.Programs[p].KeySigs {
 		g.startKeySig(p, n) // faste forteikn (ownpages.go)
+		return
+	}
+	if p >= 0 && g.Programs[p].ScaleSteps {
+		g.startScaleSteps(p, n) // neste steg (ownpages.go)
 		return
 	}
 	if p < 0 {
@@ -114,6 +119,7 @@ func (g *Game) startReview() {
 		g.startWeeklyTest() // once a week, before the cards
 		return
 	}
+	g.settleReviewStaff()
 	g.nextReview()
 }
 
@@ -160,6 +166,9 @@ func (g *Game) startListen(p, n int) {
 		return
 	}
 	g.startLesson(p, n)
+	if p >= 0 && g.Programs[p].ScaleSteps {
+		return // it begins with the scale played
+	}
 	g.q.mode, g.paused = modeListen, false
 	g.showShape(0, -1)
 }

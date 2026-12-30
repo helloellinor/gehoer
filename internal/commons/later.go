@@ -20,12 +20,23 @@ func (s *State) PlayLater(midi int, delay float64) {
 	s.Timeline.Add(run.Event{At: look.Seconds() + delay, Midi: midi})
 }
 
+// PlaySoftLater queues a tone that lies under the others, played softer.
+func (s *State) PlaySoftLater(midi int, delay float64) {
+	s.Player.Load(midi)
+	s.Timeline.Add(run.Event{At: look.Seconds() + delay, Midi: midi,
+		Soft: true})
+}
+
 // PumpLater plays the queued tones whose moment has come. A page that
 // queues tones calls it every frame.
 func (s *State) PumpLater() {
 	now := look.Seconds()
 	for e, ok := s.Timeline.Next(now); ok; e, ok = s.Timeline.Next(now) {
-		s.Player.Play(e.Midi)
+		if e.Soft {
+			s.Player.PlaySoft(e.Midi)
+		} else {
+			s.Player.Play(e.Midi)
+		}
 	}
 }
 

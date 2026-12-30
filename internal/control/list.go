@@ -60,7 +60,9 @@ func (l *List) Update(key string, content float32, area rl.Rectangle) {
 	// where a finger came down this frame; one already up again is a tap
 	var downs []rl.Vector2
 	if fingers {
-		downs = frameTaps
+		for _, t := range frameTaps {
+			downs = append(downs, t.At)
+		}
 	} else if look.Touch && rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		downs = []rl.Vector2{p}
 	} // with a mouse the wheel scrolls, and a click chooses at once

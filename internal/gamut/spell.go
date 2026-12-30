@@ -15,7 +15,8 @@ var accidentalNames = map[int]string{-2: "doubleflat", -1: "flat",
 // That is hard to read, and the caller may choose another root.
 func Spell(sh drill.Shape, root int) (tones []Tone, simple bool) {
 	rootMidi := NaturalMidi(root)
-	tones = []Tone{{Diatonic: root, Midi: rootMidi}}
+	tones = make([]Tone, 1, 1+len(sh.Steps))
+	tones[0] = Tone{Diatonic: root, Midi: rootMidi}
 	simple = true
 	for i := range sh.Steps {
 		d := root + sh.Steps[i]
@@ -40,8 +41,9 @@ func FromTop(sh drill.Shape, top Tone) []Tone {
 	}
 	ds, ms := sh.Steps[n-1], sh.Semis[n-1]
 	rootD, rootM := top.Diatonic-ds, top.Midi-ms
-	tones := []Tone{{Diatonic: rootD, Midi: rootM,
-		Accidental: accidentalNames[rootM-NaturalMidi(rootD)]}}
+	tones := make([]Tone, 1, 1+n)
+	tones[0] = Tone{Diatonic: rootD, Midi: rootM,
+		Accidental: accidentalNames[rootM-NaturalMidi(rootD)]}
 	for i := range sh.Steps {
 		d, m := rootD+sh.Steps[i], rootM+sh.Semis[i]
 		tones = append(tones, Tone{Diatonic: d, Midi: m,
@@ -99,4 +101,19 @@ func WayHome(tonic, d Tone) []Tone {
 		}
 	}
 	return out
+}
+
+// SpellNear writes the key midi as near the letter as it can, with one
+// sharp or flat at most: a wrong tone beside the right one. On the letter
+// itself first, then one up or down, then two. Both are on the piano.
+func SpellNear(midi, letter int) Tone {
+	for away := 0; ; away++ {
+		for _, d := range [...]int{letter + away, letter - away} {
+			diff := midi - NaturalMidi(max(0, d))
+			if diff >= -1 && diff <= 1 {
+				return Tone{Diatonic: d, Midi: midi,
+					Accidental: accidentalNames[diff]}
+			}
+		}
+	}
 }

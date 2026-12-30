@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"testing"
 
 	"gehoer/internal/look"
@@ -70,7 +71,7 @@ func (c gainRun) check(t *testing.T) {
 		sum += points
 		stage.JoltAt, stage.Sparks = 0, nil
 
-		g.gain(points, 1, 2, look.Seconds())
+		g.gain(points, look.Seconds())
 
 		checkSaid(t, g, spokenLines(g, look.Seconds()), want)
 		if stage.JoltAt != jolt || len(stage.Sparks) != sparks {
@@ -88,7 +89,8 @@ func (c gainRun) check(t *testing.T) {
 	if got := g.Progress.Scores["key"]; got != c.kept {
 		t.Errorf("the record kept is %d, want %d", got, c.kept)
 	}
-	if n := len(stage.Popups); n != len(c.gains) {
-		t.Errorf("%d points risen, want %d", n, len(c.gains))
+	last := fmt.Sprintf("+%d", c.gains[len(c.gains)-1])
+	if p := stage.Popups; len(p) != 1 || p[0].Text != last {
+		t.Errorf("shown %v, want the last points alone, %s", p, last)
 	}
 }

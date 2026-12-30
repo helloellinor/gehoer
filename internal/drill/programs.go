@@ -205,6 +205,7 @@ type Lesson struct {
 	Questions int  // 0 = endless (free practice)
 	Inverted  bool // chords: played in an inversion, the root not lowest
 	Keys      bool // degrees: the key moves from question to question
+	Scale     int  // neste steg: its scale, in Shapes[KindScale]
 }
 
 // Scored reports whether the lesson has an end, and so a score to pass it
@@ -256,6 +257,9 @@ type Program struct {
 	Step bool
 	// KeySigs: faste forteikn, a page of its own (internal/signature).
 	KeySigs bool
+	// ScaleSteps: neste steg, a page of its own (internal/nextstep). Its
+	// lessons are a scale each, and all of them are open.
+	ScaleSteps bool
 }
 
 // Listens reports whether the program has «Lytt». Pages that only ask do not.
@@ -317,10 +321,11 @@ func BuildGroups(programs []Program) []Group {
 		{
 			Title: "Skalaer",
 			About: programs[at("skalaer")].About,
-			Programs: []int{at("skalaer"),
+			Programs: []int{at("skalaer"), at("neste-steg"),
 				at("forteikn")},
-			Headings: []string{"Leksjonar", "Faste forteikn"},
-			Kind:     KindScale,
+			Headings: []string{"Leksjonar", "Neste steg",
+				"Faste forteikn"},
+			Kind: KindScale,
 		},
 		{
 			Title: "Tonekjønn",
@@ -711,6 +716,18 @@ func BuildPrograms() []Program {
 			},
 		},
 		circleProgram(),
+		{
+			ID:    "neste-steg",
+			Title: "Neste steg",
+			About: "Høyr ein tone i skalaen, " +
+				"og finn neste steg opp eller ned.",
+			Kind:       KindScale,
+			ScaleSteps: true,
+			Lessons: []Lesson{
+				{Title: "Dur", Scale: scaleMajor},
+				{Title: "Harmonisk moll", Scale: scaleHarmonic},
+			},
+		},
 	}, rhythmPrograms()...)
 }
 

@@ -84,6 +84,52 @@ func layoutFollowsWindow() string {
 	if !look.Touch && len(seen) < 2 {
 		return fmt.Sprint("the columns were always ", seen)
 	}
+	return pointsFollowWindow(g, shapes, func(s windowShape) { now = s })
+}
+
+// pointsFollowWindow gives the window, by reshape, a new shape while points
+// just won are shown, and in the very frame they are won: they stand at the
+// score, wherever it has moved. It returns what went wrong, or "".
+func pointsFollowWindow(g *Game, shapes []windowShape,
+	reshape func(windowShape)) string {
+	atScore := func(when string) string {
+		for _, p := range g.stage.Popups {
+			if p.Big {
+				continue
+			}
+			want, _ := g.pointsPlace(p.Text, look.Seconds())
+			if got := rl.NewVector2(p.X, p.Y); got != want {
+				return fmt.Sprintf("points won %s stand at "+
+					"%v, the score wants them at %v",
+					when, got, want)
+			}
+			return ""
+		}
+		return "no points shown, won " + when
+	}
+	frame := func(s windowShape, act func()) { // as Run has it
+		reshape(s)
+		FitScreen()
+		g.beforeFrame()
+		act()
+		g.Tick()
+	}
+	for i, s := range shapes {
+		next := shapes[(i+1)%len(shapes)]
+		frame(s, func() { PreviewGame(g) })
+		frame(s, func() { PreviewGameRight(g) })
+		frame(next, func() {})
+		if e := atScore("in " + s.name + ", before " +
+			next.name); e != "" {
+			return e
+		}
+		frame(s, func() { PreviewGame(g) })
+		frame(next, func() { PreviewGameRight(g) })
+		if e := atScore("as " + s.name + " became " +
+			next.name); e != "" {
+			return e
+		}
+	}
 	return ""
 }
 

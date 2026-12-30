@@ -61,12 +61,13 @@ func TestLineFrom(t *testing.T) {
 	}
 }
 
-// A new flash takes the flash spot, and leaves the points that rise and
-// the flashes that stand elsewhere.
+// A new flash takes the flash spot, and leaves the points and the flashes
+// that stand elsewhere; new points take the place of the ones before.
 func TestFlashTakesTheSpot(t *testing.T) {
 	var s Stage
 	k := new(kit.Kit)
-	s.Rise("+50", rl.Vector2{}, 1, 0, k)
+	s.Points("+10", rl.Vector2{}, 13, 1, 0, k)
+	s.Points("+50", rl.Vector2{}, 13, 1, 0, k)
 	s.Flash(Popup{Text: "one", At: 1, Slot: true}, rl.Vector2{}, k)
 	s.Flash(Popup{Text: "elsewhere", At: 1}, rl.Vector2{}, k)
 	centre := rl.NewVector2(3, 4)
@@ -89,7 +90,7 @@ func TestTickAllocatesNothing(t *testing.T) {
 	k := new(kit.Kit)
 	s.Burst(rl.Vector2{}, 40, rainbow[:], 1, nil)
 	s.Fly(rl.Vector2{}, rl.Vector2{}, 1)
-	s.Rise("+50", rl.Vector2{}, 1, 4, k)
+	s.Points("+50", rl.Vector2{}, 13, 1, 4, k)
 	s.Flash(Popup{Text: "Rått!", At: 1, Level: 4}, rl.Vector2{}, k)
 	n := testing.AllocsPerRun(100, func() {
 		s.Tick(1.1)

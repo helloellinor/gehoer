@@ -46,6 +46,9 @@ var pages = [...]page{
 	commons.ScreenWeeklyTestAnswers: {
 		update: (*Game).updateWeeklyTestAnswers,
 		draw:   (*Game).drawWeeklyTestAnswers},
+	commons.ScreenScaleSteps: {
+		update: (*Game).updateScaleSteps,
+		draw:   (*Game).drawScaleSteps},
 }
 
 // updateHome is the home screen, and a group's home under it.

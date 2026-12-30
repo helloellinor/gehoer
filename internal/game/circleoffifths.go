@@ -125,13 +125,10 @@ func (g *Game) drawCircleBoard() {
 			fill, ink = look.Star, look.OnStar
 		}
 		look.DrawShape(r, round, fill)
-		// the name never taller than fits its disc
-		f, size := g.ButtonFont, min(24, 0.4*r.Height)
-		for size > 12 && g.WidthIn(f, name, size) > r.Width-16 {
-			size--
-		}
-		y := r.Y + (r.Height-size*look.TextScale())/2
-		g.CentredIn(f, name, r.X+r.Width/2, y, size, ink)
+		// the name never taller than fits its disc, and set as the
+		// answers' are
+		control.DrawLabel(g, control.Button{Rect: r, Label: name,
+			Corners: round, Size: min(24, 0.4*r.Height)}, ink)
 	}
 }
 

@@ -55,13 +55,9 @@ func (g *Game) macLayoutNow() *layout.Mac {
 	return g.mac.From(g.macInNow(), layout.LayMac)
 }
 
-// widestAnswer is how wide the widest answer's name is at full size, or 0
-// when there are so few that nobody asks. It is measured once for a lesson
-// and a language.
+// widestAnswer is how wide the widest answer's name is at full size. It is
+// measured once for a lesson and a language.
 func (g *Game) widestAnswer() float32 {
-	if len(g.q.lesson.Choices) <= 8 {
-		return 0
-	}
 	k := &g.widest
 	if k.kind == g.q.kind && k.tongue == g.Tongue.Name &&
 		slices.Equal(k.choices, g.q.lesson.Choices) {
@@ -70,8 +66,8 @@ func (g *Game) widestAnswer() float32 {
 	k.kind, k.tongue, k.w = g.q.kind, g.Tongue.Name, 0
 	k.choices = append(k.choices[:0], g.q.lesson.Choices...)
 	for i := range g.q.lesson.Choices {
-		k.w = max(k.w, g.WidthIn(g.ButtonFont,
-			g.Tr(g.q.shapeOf(i).Name), 24))
+		name, _ := g.q.label(g.host(), i)
+		k.w = max(k.w, g.LabelWidth(name, 24))
 	}
 	return k.w
 }
@@ -101,6 +97,9 @@ func (g *core) macStatusMid() float32 {
 	return look.Margin + g.CapHeight(g.TitleFont, layout.MacExerciseTitle)/2 +
 		nudges["mac/status"].Y
 }
+
+// macStatusBottom is where the row's highest parts end.
+func (g *core) macStatusBottom() float32 { return g.macStatusMid() + 25 }
 
 // macStarCentre is the middle of the row's star.
 func (g *Game) macStarCentre() (x, y float32) {

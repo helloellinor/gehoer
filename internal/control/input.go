@@ -5,7 +5,6 @@
 package control
 
 import (
-	"math"
 	"strings"
 
 	"gehoer/internal/look"
@@ -34,12 +33,50 @@ var OnPianoAt func(rl.Vector2) bool
 // board's button.
 var TapsFrom float64
 
+// Tap is a finger that came down: where, and when by look.Seconds. The
+// frame that hears of it comes later, by up to its own length. When is 0
+// where the platform does not tell.
+type Tap struct {
+	At   rl.Vector2
+	When float64
+}
+
+// DownAt gives when a key last went down, or the mouse button (Mouse), by
+// look.Seconds; 0 when it is not known. The game sets it from its platform;
+// nil knows none.
+var DownAt func(key int32) float64
+
+// Mouse is the left mouse button to DownAt: no key has the number 0.
+const Mouse int32 = 0
+
+// PressedAt is when key went down, for one that was pressed this frame.
+func PressedAt(key int32) float64 {
+	now := look.Seconds()
+	if DownAt == nil {
+		return now
+	}
+	return stamped(DownAt(key), now)
+}
+
+// stampedWithin is how old a press may be, in seconds, and still be this
+// frame's: a frame is seldom so slow.
+const stampedWithin = 0.25
+
+// stamped is the moment when, if a press heard of now can be from then;
+// else it is now.
+func stamped(when, now float64) float64 {
+	if when > now || when < now-stampedWithin {
+		return now
+	}
+	return when
+}
+
 var (
 	// fingers tells whether the platform hands over the fingers itself
 	// (BeginFrame's taps); if not, the pointer is read from raylib.
 	fingers bool
 	// frameTaps are this frame's taps on the canvas.
-	frameTaps []rl.Vector2
+	frameTaps []Tap
 	// lastTap is where the last finger came down that the game took,
 	// and lastTapAt when: a button shows pressed by the same taps that
 	// press it.
@@ -67,7 +104,7 @@ const (
 // taps gives every finger that came down since the last frame, in window
 // pixels, so no tap is lost however quick (game.Platform's Taps). Nil is
 // a platform that gives none: the mouse is read from raylib.
-func BeginFrame(taps func() []rl.Vector2) {
+func BeginFrame(taps func() []Tap) {
 	readTaps(taps)
 	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
 		clickFrom = look.MousePos()
@@ -75,7 +112,7 @@ func BeginFrame(taps func() []rl.Vector2) {
 	OnPianoAt = nil
 }
 
-func readTaps(taps func() []rl.Vector2) {
+func readTaps(taps func() []Tap) {
 	frameTaps = frameTaps[:0]
 	fingers = taps != nil
 	if !fingers {
@@ -86,11 +123,12 @@ func readTaps(taps func() []rl.Vector2) {
 	if now < TapsFrom {
 		return
 	}
-	for _, p := range came {
-		frameTaps = append(frameTaps, onCanvas(p))
+	for _, t := range came {
+		t.At, t.When = onCanvas(t.At), stamped(t.When, now)
+		frameTaps = append(frameTaps, t)
 	}
 	if len(frameTaps) > 0 {
-		lastTap, lastTapAt = frameTaps[len(frameTaps)-1], now
+		lastTap, lastTapAt = frameTaps[len(frameTaps)-1].At, now
 	}
 }
 
@@ -98,46 +136,6 @@ func readTaps(taps func() []rl.Vector2) {
 func onCanvas(p rl.Vector2) rl.Vector2 {
 	scale, o := look.ViewScale()
 	return rl.NewVector2((p.X-o.X)/scale, (p.Y-o.Y)/scale)
-}
-
-// touchCount is how many fingers are on the glass now, and touchAt where
-// finger i of them is, in window pixels. They are raylib's; a test puts
-// fingers of its own there.
-var (
-	touchCount = rl.GetTouchPointCount
-	touchAt    = rl.GetTouchPosition
-)
-
-// HeldOf reports whether button i of pads is held down by a finger or
-// the mouse. The rhythm page asks: it has a pad for each hand, and a
-// half note must be let go in time.
-//
-// Each finger holds the pad it is nearest, also when it has slid a
-// little off it. The mouse button would not do for fingers: raylib has
-// it down until the last of them is lifted.
-func HeldOf(pads []Button, i int) bool {
-	n := touchCount()
-	for f := range n {
-		if nearest(pads, onCanvas(touchAt(f))) == i {
-			return true
-		}
-	}
-	return n == 0 && rl.IsMouseButtonDown(rl.MouseButtonLeft)
-}
-
-// nearest is which of bs lies nearest p; the first of two as near.
-func nearest(bs []Button, p rl.Vector2) int {
-	best, least := 0, float32(math.MaxFloat32)
-	for i, b := range bs {
-		r := b.Rect
-		// how far outside it p is, to the side and up or down
-		dx := max(r.X-p.X, 0, p.X-(r.X+r.Width))
-		dy := max(r.Y-p.Y, 0, p.Y-(r.Y+r.Height))
-		if d := dx*dx + dy*dy; d < least {
-			best, least = i, d
-		}
-	}
-	return best
 }
 
 // Hovered reports whether b is lit: the mouse is over it, or its key is
@@ -227,30 +225,31 @@ func letterOrDigit(r rune) bool {
 // Pressed reports whether b is pressed this frame; it sounds as it goes
 // down.
 func Pressed(b Button) bool {
-	if PressedSilently(b) {
+	if len(Strikes(b)) > 0 {
 		Click() // every button sounds as it goes down
 		return true
 	}
 	return false
 }
 
-// PressedSilently is Pressed without the click, for what makes a sound
-// of its own: the pads of the rhythm page clap.
-func PressedSilently(b Button) bool {
+// Strikes are the presses on b this frame, each with its moment, for what
+// makes a sound of its own and must know the time: Rytme's pads.
+func Strikes(b Button) (at []float64) {
 	if fingers {
-		for _, p := range frameTaps {
-			if rl.CheckCollisionPointRec(p, b.Rect) &&
-				(OnPianoAt == nil || !OnPianoAt(p)) {
-				return true
+		for _, t := range frameTaps {
+			if rl.CheckCollisionPointRec(t.At, b.Rect) &&
+				(OnPianoAt == nil || !OnPianoAt(t.At)) {
+				at = append(at, t.When)
 			}
 		}
-		return false
+		return at
 	}
-	if OnPiano {
-		return false
+	if rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !OnPiano &&
+		!CtrlDown() &&
+		rl.CheckCollisionPointRec(look.MousePos(), b.Rect) {
+		at = append(at, PressedAt(Mouse))
 	}
-	return rl.IsMouseButtonPressed(rl.MouseButtonLeft) && !CtrlDown() &&
-		rl.CheckCollisionPointRec(look.MousePos(), b.Rect)
+	return at
 }
 
 // Clicked is a press that leads to another screen: a card, a row, the

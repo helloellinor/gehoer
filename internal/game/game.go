@@ -16,6 +16,7 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/menus"
+	"gehoer/internal/nextstep"
 	"gehoer/internal/notation"
 	"gehoer/internal/rhythm"
 	"gehoer/internal/scoreboard"
@@ -74,6 +75,8 @@ type Game struct {
 	ladderPage ladder.Page
 	// signaturePage is faste forteikn (internal/signature)
 	signaturePage signature.Page
+	// nextstepPage is neste steg (internal/nextstep)
+	nextstepPage nextstep.Page
 
 	// board is the end of a run (internal/scoreboard)
 	board scoreboard.Board
@@ -169,6 +172,7 @@ func New(p Platform) *Game {
 	g.Voice.Fits = g.partFits
 	g.load()
 	g.makeSounds()
+	g.intro.Loading(0.8)
 	g.warmPictures()
 	g.intro.Loading(1)
 	g.scheduleReminder()
@@ -280,15 +284,14 @@ func (g *Game) makeSounds() {
 	g.Click = sound.MakeClick()
 	thwockClip = sound.MakeThwock()
 	control.Click = thwock // every button pressed sounds it (thwock.go)
-	// the rhythm's click: the thwock on every beat, a heavier one on
-	// each bar's first
-	g.rhythmPage.Beat = thwockClip
-	g.rhythmPage.Downbeat = sound.MakeDownbeat()
 	g.Pop = sound.MakePop()
 	g.Twinkle = sound.MakeTwinkle()
-	// the rhythm's two hands too
-	sound.Clap()
-	sound.Clave()
+	// Rytme's: its click, the two hands, and the sounds of an answer, on
+	// a track where each comes at its very sample
+	r := &g.rhythmPage
+	r.Beat, r.Downbeat = sound.MakeBeat(), sound.MakeDownbeat()
+	r.Track = sound.OpenTrack(r.Beat, r.Downbeat, sound.Clap(),
+		sound.Clave(), g.Pop, g.Click)
 }
 
 // warmPictures paints the pictures and makes the shaders a question will
@@ -337,10 +340,11 @@ func (g *Game) Close() {
 // sounding tells whether sound is playing or due.
 func (g *Game) sounding() bool {
 	now := look.Seconds()
-	// the rhythm screen's click goes on as long as it is open, handed
-	// out frame by frame (clickRhythm)
+	// the rhythm screen's click goes on as long as it is open, put on
+	// the track frame by frame (rhythm, putClicks)
 	return !g.Timeline.Empty() || g.Voice.Until > now ||
-		g.waiting(now) || g.Screen == commons.ScreenRhythm
+		g.waiting(now) || g.Screen == commons.ScreenRhythm ||
+		g.nextstepPage.Waiting()
 }
 
 // ticking tells whether a clock runs on the question, Spel's.
@@ -376,6 +380,9 @@ func (g *Game) Run() {
 			// answers are laid out again for the screen as it is now
 			stopwatch.Part("piano")
 			g.beforeFrame()
+		}
+		if g.Screen == commons.ScreenScaleSteps {
+			g.nextstepPage.RenderPiano()
 		}
 		stopwatch.Part("update")
 		g.Update()

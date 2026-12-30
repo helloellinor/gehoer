@@ -10,8 +10,8 @@ func titleOver(g *Game, title string) float32 {
 	hd := g.headerNow(false)
 	p := g.titlePlace(title, hd)
 	room := look.ScreenWidth - look.Pad
-	if !look.Portrait() {
+	if !hd.TwoRows {
 		room = g.chipsLeft(hd) - look.Pad
 	}
-	return p.x + g.WidthIn(g.TitleFont, title, p.size) - room
+	return p.x + p.width(g.TitleFont) - room
 }

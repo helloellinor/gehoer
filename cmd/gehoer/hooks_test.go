@@ -41,7 +41,7 @@ var (
 		"Cutout":       "a window on a desk has no camera hole",
 	})
 	desktop = mouse.and(reasons{
-		"Intro":         "never had the loading picture",
+		"Intro":         "opens in half a second",
 		"DrawScale":     "raylib knows it",
 		"WindowSize":    "raylib knows it",
 		"StartLanguage": "nobody else has the save",
@@ -85,6 +85,7 @@ var targets = []struct {
 		"NewerVersion": "nothing is published for it",
 		"FetchNewer":   "nothing is published for it",
 		"NewerBusy":    "nothing is published for it",
+		"DownAt":       "the frame is near enough",
 		"Account":      "nowhere to keep the secrets",
 		"Device":       "nowhere to keep the secrets",
 		"SignIn":       "nowhere to keep the secrets",
@@ -96,6 +97,7 @@ var targets = []struct {
 		"StartLanguage": "nobody else has the save",
 		"Basso":         "a sound of the Mac's own",
 		"NewerBusy":     "the phone's browser fetches and shows it",
+		"DownAt":        "Taps has the fingers' moments",
 	})},
 	{"browser with a mouse", "wasip1", []string{"tinyweb"},
 		page.and(mouse)},
