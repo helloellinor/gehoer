@@ -9,6 +9,7 @@ import (
 	"gehoer/internal/kit"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
+	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -93,5 +94,15 @@ func (g *Game) keepWordsInRoom() {
 		return
 	}
 	text := strings.ReplaceAll(p.Text, "\n", " ")
-	g.stage.Popups[i], _ = g.flashInRoom(p, text, room)
+	if !g.wordsFit(text) {
+		// fewer lines than before: in parts from here on, each when its
+		// words are said
+		g.flashSaid(text, voice.Style{Size: p.Size, Color: p.Colour,
+			Level: p.Level}, p.At, p.Hold)
+		return
+	}
+	// shown anew, as its letters are measured line by line; it keeps the
+	// moment it began, and is written on from where it was
+	p, mid := g.flashInRoom(p, text, room)
+	g.stage.Flash(p, mid, &g.Kit)
 }

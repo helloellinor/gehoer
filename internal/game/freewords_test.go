@@ -21,6 +21,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"gehoer/internal/commons"
 	"gehoer/internal/drill"
 	"gehoer/internal/kit"
 	"gehoer/internal/layout"
@@ -65,6 +66,7 @@ type freeWords struct {
 	first map[string]layout.PraiseRoom
 	told  map[string]freeFault
 	looks int
+	turns int // how many times the window turned with words in it
 }
 
 // freeFault is the worst of one fault in a window.
@@ -120,16 +122,23 @@ func (f *freeWords) look(when string) {
 				when, t.Rectangle, room.Room)
 		}
 	}
+	f.wordsInside(when)
+}
+
+// wordsInside holds the words now shown, as they are drawn, against the
+// room.
+func (f *freeWords) wordsInside(when string) {
+	g := f.g
+	room := g.wordsPlace().Room
 	for _, p := range g.stage.Popups {
 		if !p.Slot {
 			continue
 		}
-		if ink := look.Union(p.Inks(&g.Kit)...); !inside(ink,
-			room.Room) {
-			f.wrong(outsideBy(ink, room.Room),
+		ink := look.Union(p.Drawn(&g.Kit)...)
+		if !inside(ink, room) {
+			f.wrong(outsideBy(ink, room),
 				"words out of the room", "%s: %q at %.1f, "+
-					"not in %.1f", when, p.Text, ink,
-				room.Room)
+					"not in %.1f", when, p.Text, ink, room)
 		}
 	}
 }
@@ -193,26 +202,185 @@ func (f *freeWords) answered(when string) {
 // everyLesson asks at every level of Spel and in every lesson.
 func (f *freeWords) everyLesson() {
 	g := f.g
-	ask := func(when string) {
-		for range 2 {
-			g.newQuestion()
-			g.syncChoiceButtons()
-			g.band.Jump()
-			g.Tick()
-			f.look(when + ", asked")
-			f.answered(when)
-		}
-	}
 	PreviewGame(g)
 	for level := range run.BlitzLadder {
 		g.q.blitz.Level = level + 1
 		g.setBlitzLevel()
 		g.largeNumbers()
-		ask(fmt.Sprint("level ", level+1))
+		f.ask(fmt.Sprint("level ", level+1))
 	}
 	f.lessons(func(p, n int) {
-		ask(fmt.Sprint(g.Programs[p].ID, " ", n+1))
+		f.ask(fmt.Sprint(g.Programs[p].ID, " ", n+1))
 	})
+}
+
+// ask asks two questions of what is now played, and answers them.
+func (f *freeWords) ask(when string) {
+	for range 2 {
+		f.g.newQuestion()
+		f.asked(when)
+	}
+}
+
+// asked looks at the question just asked, and answers it.
+func (f *freeWords) asked(when string) {
+	f.settle()
+	f.look(when + ", asked")
+	f.answered(when)
+}
+
+// settle has all on the screen in its place at once.
+func (f *freeWords) settle() {
+	f.g.largeNumbers()
+	f.g.syncChoiceButtons()
+	f.g.band.Jump()
+	f.g.Tick()
+}
+
+// everyRun looks at what is neither Spel nor a lesson with questions: free
+// practice in every group, listening, gjentaking and a Vekeprøve.
+func (f *freeWords) everyRun() {
+	g := f.g
+	for i, group := range g.Groups {
+		if group.Kind == drill.KindRhythm {
+			continue
+		}
+		g.Group = i
+		g.startLesson(-1, 0)
+		f.ask("free practice, " + group.Title)
+	}
+	f.lessons(func(p, n int) {
+		if !g.Programs[p].Listens() {
+			return
+		}
+		g.startListen(p, n)
+		for range 3 {
+			f.settle()
+			g.stage.Popups = nil
+			name := g.exerciseNameHeard()
+			for _, part := range voice.Parts(name, g.wordsFit) {
+				g.flashWords(part, voice.Style{Size: 40,
+					Color: look.Right}, look.Seconds())
+				f.look("listening")
+			}
+			g.stage.Clear()
+			g.nextShape()
+		}
+	})
+	cards, progress := g.Cards, g.Progress.WeeklyTests
+	defer func() { g.Cards, g.Progress.WeeklyTests = cards, progress }()
+	f.review()
+	f.weeklyTest()
+}
+
+// exerciseNameHeard is the name of the shape now listened to.
+func (g *Game) exerciseNameHeard() string {
+	name, _ := g.q.label(g.host(), g.q.Choice)
+	return g.Tr(name) + "."
+}
+
+// noCards is a store with none of the cards the window before had answered.
+func noCards() *drill.CardStore {
+	c := drill.LoadCards()
+	clear(c.Cards)
+	return c
+}
+
+// review goes through gjentaking with cards of every kind, in both clefs,
+// and on the circle of fifths.
+func (f *freeWords) review() {
+	g := f.g
+	g.Cards = noCards()
+	g.Progress.WeeklyTests = []drill.WeeklyTest{{Day: drill.Today()}}
+	for _, k := range []drill.Kind{drill.KindInterval, drill.KindChord,
+		drill.KindScale, drill.KindDegree} {
+		for s := range 3 {
+			for _, bass := range []bool{false, true} {
+				g.Cards.Introduce(drill.Card{Kind: k, Shape: s,
+					Bass: bass})
+			}
+			if k == drill.KindDegree {
+				g.Cards.Introduce(drill.Card{Kind: k, Shape: s,
+					Circle: true})
+			}
+		}
+	}
+	g.startReview()
+	asked := 0
+	for g.reviewTotal = 1000; g.Screen == commons.ScreenExercise &&
+		asked < 40; asked++ {
+		f.asked("gjentaking")
+		g.next()
+	}
+	if asked < 20 {
+		f.wrong(1, "gjentaking is short", "only %d cards", asked)
+	}
+}
+
+// weeklyTest takes a Vekeprøve with every interval in it.
+func (f *freeWords) weeklyTest() {
+	g := f.g
+	g.Cards, g.Progress.WeeklyTests = noCards(), nil
+	for s := drill.Min2; s <= drill.Octave; s++ {
+		g.Cards.Introduce(drill.Card{Kind: drill.KindInterval,
+			Shape: s})
+	}
+	g.startReview()
+	if !g.q.weeklyTest.Running {
+		f.wrong(1, "no Vekeprøve", "gjentaking began at once")
+		return
+	}
+	for g.Screen == commons.ScreenExercise {
+		f.settle()
+		f.look("Vekeprøve")
+		g.q.unlockAt = 0
+		g.answer(0)
+	}
+}
+
+// turned gives the window each shape in turn while words flash, in the middle
+// of their writing: they stand in their new room as the letters are drawn,
+// also those that then come in parts, and are not begun anew.
+func (f *freeWords) turned(tr *tracer, windows []windowShape,
+	reshape func(windowShape)) {
+	g := f.g
+	texts := voice.Texts(g.Tongue, praise.RankNames, run.BlitzLadder)
+	st := voice.Style{Size: 66, Level: 4, Color: look.Star}
+	for i, from := range windows {
+		to := windows[(i+1)%len(windows)]
+		f.window = from.name + " made " + to.name
+		for _, text := range texts {
+			reshape(from)
+			FitScreen()
+			PreviewGame(g)
+			g.Voice.Hush()
+			g.stage.Clear()
+			g.Tick()
+			way := voice.Written(g.Tongue, text,
+				praise.RankNames)[0]
+			g.flashSaid(way, st, tr.now, 2)
+			was := g.stage.Popups[0]
+			tr.now += 0.3
+			reshape(to)
+			FitScreen()
+			g.beforeFrame()
+			g.Tick()
+			f.wordsInside("turned")
+			f.turns++
+			if len(g.stage.Popups) == 0 ||
+				g.stage.Popups[0].At != was.At {
+				f.wrong(1, "the words began anew", "%q", way)
+			}
+			for range 8 { // the parts still to come
+				tr.now += 0.3
+				g.updateVoice(tr.now)
+				f.wordsInside("later")
+				g.stage.Tick(tr.now)
+			}
+		}
+	}
+	g.Voice.Hush()
+	g.stage.Clear()
 }
 
 // lessons opens every lesson of the question's screen.
@@ -314,10 +482,11 @@ func (f *freeWords) everyName() {
 }
 
 // freeWordsMade is what TestMain found in the room for words, and
-// freeWordsSeen how many times it looked.
+// freeWordsSeen how many times it looked, and freeWordsTurned how many times
+// the window turned while words flashed.
 var (
-	freeWordsMade []string
-	freeWordsSeen int
+	freeWordsMade                  []string
+	freeWordsSeen, freeWordsTurned int
 )
 
 // makeFreeWords looks at the room in every window and language.
@@ -351,6 +520,7 @@ func makeFreeWords() []string {
 			if j == i%len(localization.Languages) {
 				f.everyLesson()
 				f.everyNote()
+				f.everyRun()
 			} else { // the titles are of other lengths
 				f.lessons(func(int, int) { f.look(tongue.Name) })
 			}
@@ -358,7 +528,12 @@ func makeFreeWords() []string {
 			f.everyName()
 		}
 	}
-	freeWordsSeen = f.looks
+	for _, tongue := range localization.Languages {
+		g.Tongue, g.Progress.Lang = tongue, tongue.Name
+		kit.ForgetLines()
+		f.turned(tr, windows, func(w windowShape) { now = w })
+	}
+	freeWordsSeen, freeWordsTurned = f.looks, f.turns
 	var found []string
 	for _, key := range slices.Sorted(maps.Keys(f.told)) {
 		found = append(found, key+": "+f.told[key].text)
@@ -389,6 +564,10 @@ func TestFreeWords(t *testing.T) {
 	if freeWordsSeen < 1000 {
 		t.Errorf("the room was looked at %d times", freeWordsSeen)
 	}
+	if freeWordsTurned < 100 {
+		t.Errorf("the window turned %d times", freeWordsTurned)
+	}
+	t.Logf("looked %d times, turned %d", freeWordsSeen, freeWordsTurned)
 	for _, f := range freeWordsMade {
 		t.Error(f)
 	}
