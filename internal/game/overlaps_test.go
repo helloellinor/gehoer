@@ -34,6 +34,7 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/notation"
 	"gehoer/internal/piano"
+	"gehoer/internal/staff"
 	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -50,6 +51,8 @@ type placed struct {
 	popup bool // a text that flashes or rises
 	// holds: a text may stand inside it, but not across its edge
 	holds bool
+	// flashed: only what flashes may not lie over it
+	flashed bool
 	// letters are each letter's own ink, of a text written by letters
 	letters []rl.Rectangle
 }
@@ -156,6 +159,9 @@ func (w *overlapWatch) faults(things []placed) (found []string) {
 			}
 		}
 		for _, o := range things {
+			if o.flashed && !t.popup {
+				continue
+			}
 			// points stand in the score's box, under its digits
 			holds := o.holds && (!t.popup || o.name == "the score")
 			fits := holds && inside(t.Rectangle, o.Rectangle)
@@ -316,6 +322,7 @@ func makeOverlaps(windows []tableWindow,
 	if fault != "" {
 		return []string{fault}
 	}
+	g.TitleFont = widened(g.TitleFont, unionWidth)
 	if pictures == "" {
 		drawLittle()
 	}
@@ -532,6 +539,15 @@ func (g *Game) everyRhythm(draw func(at string)) {
 	}
 }
 
+// columnNow is where the column over the answer stands once it has slid to its
+// place; empty where there is none.
+func (g *Game) columnNow() rl.Rectangle {
+	var band staff.Band
+	band.Jump()
+	band.Slide(g.staffNow(), 1)
+	return band.Canvas
+}
+
 // thingsNow are what no text may lie over on the screen now shown.
 func (g *Game) thingsNow() (things []placed) {
 	add := func(name string, r rl.Rectangle, holds bool) {
@@ -607,6 +623,8 @@ func (g *Game) thingsNow() (things []placed) {
 	high := notation.StaffSpacesToPixels(4)
 	add("the staff's lines", at.ToCanvas(rl.NewRectangle(at.X, at.Y-high,
 		v.Length, high)), false)
+	things = append(things, placed{name: "the column",
+		Rectangle: g.columnNow(), flashed: true})
 	if v.Naming {
 		star, _ := v.NamingBoxes()
 		add("the star to win", star, false)
