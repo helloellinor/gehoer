@@ -234,7 +234,8 @@ func (f *freeWords) lessons(do func(p, n int)) {
 }
 
 // everyNote asks each answer of Spel's last level on every root it is asked
-// on, in both clefs.
+// on, in both clefs, and each of the last lesson in the F clef, whose roots
+// go higher and lower.
 func (f *freeWords) everyNote() {
 	g := f.g
 	PreviewGame(g)
@@ -242,21 +243,34 @@ func (f *freeWords) everyNote() {
 	g.setBlitzLevel()
 	for _, bass := range []bool{false, true} {
 		g.q.blitz.Bass = bass
-		for choice := range g.q.lesson.Choices {
-			seen := map[string]bool{}
-			for range 40 {
-				g.spell(choice, -1)
-				key := fmt.Sprint(g.q.Tones)
-				if seen[key] {
-					continue
-				}
-				seen[key] = true
-				f.answered(fmt.Sprintf("bass %v, %v", bass,
-					g.q.Tones))
-			}
-		}
+		f.everyRoot(fmt.Sprintf("bass %v", bass))
 	}
 	g.q.blitz.Bass = false
+	last, lesson := -1, 0
+	f.lessons(func(p, n int) {
+		if g.Programs[p].ID == "bass" {
+			last, lesson = p, n
+		}
+	})
+	g.startLesson(last, lesson)
+	f.everyRoot("the last lesson in the F clef")
+}
+
+// everyRoot asks each answer there is now on every root it is asked on.
+func (f *freeWords) everyRoot(when string) {
+	g := f.g
+	for choice := range g.q.lesson.Choices {
+		seen := map[string]bool{}
+		for range 40 {
+			g.spell(choice, -1)
+			key := fmt.Sprint(g.q.Tones)
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			f.answered(fmt.Sprintf("%s, %v", when, g.q.Tones))
+		}
+	}
 }
 
 // everyWords flashes each line there is in the language now chosen, at its

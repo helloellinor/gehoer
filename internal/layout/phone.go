@@ -373,6 +373,12 @@ func (l *Phone) upright(in PhoneIn) {
 		x := in.W/2 - PageStaffW*zoom/2
 		l.Praise = overStaff(x, in.W-sideMargin-x, top+praiseAir,
 			f.praise, f.lines, in.TextScale)
+		// up, clear of the sign of the highest note, but not onto the
+		// header
+		r := l.Praise.Room
+		r.Y -= max(0, min(r.Y-l.Head.Bottom(),
+			r.Y+r.Height-(inkTop-signOver*zoom)))
+		l.Praise.MoveTo(r)
 	} else {
 		h := min(zoom, uprightZoom(width, in.wordsStaff())) * block
 		l.wordsUnder(in, rl.NewRectangle(sideMargin, mid-h/2, width, h),
@@ -384,6 +390,10 @@ func (l *Phone) upright(in PhoneIn) {
 	h := zoom * block
 	l.Staff = rl.NewRectangle(sideMargin, mid-h/2, width, h)
 }
+
+// signOver is how far over the band the sharp of the highest note reaches, a
+// little rounded up: A sharp in the F clef, in the staff's own units.
+const signOver = 27
 
 // leastCircle is the narrowest circle with names that can be read; under a
 // staff with less room for it, the circle goes beside the staff.
