@@ -119,12 +119,28 @@ var shots = []shot{
 	{"rytme-hender-to-rytmar", rhythm(9, 1, true)},
 	{"rytme-hender-to-mot-tre", rhythm(10, 1, true)},
 	{"rytme-steg-hoyr-svara", rhythm(0, 0, true)},
+	// the bar that counts the player in, by its four beats
+	{"rytme-teljing-1", counting(0)},
+	{"rytme-teljing-2", counting(1)},
+	{"rytme-teljing-3", counting(2)},
+	{"rytme-teljing-4", counting(3)},
+	// Finn feilen: which cell was played wrong, with one hand and two
+	{"rytme-finn-feilen", rhythm(2, 4, true)},
+	{"rytme-finn-feilen-hender", rhythm(6, 4, true)},
 
 	// the combo's last step, whose score is written in ink
 	{"kombo-diamant", combo(5)},
 
 	// a session whose cards left are counted in the status row
 	{"vekeprove", game.PreviewWeeklyTest},
+
+	// neste steg: built from the tonic, missed, and asked from anywhere
+	{"neste-steg", scaleSteps(1, 5, false, false)},
+	{"neste-steg-ned", scaleSteps(0, 9, false, false)},
+	{"neste-steg-feil", scaleSteps(1, 5, true, false)},
+	{"neste-steg-fritt", scaleSteps(1, 0, false, true)},
+	{"neste-steg-leksjonar", game.PreviewScaleStepsList},
+	{"side-skalaer", group(2)},
 }
 
 // lowShots are taken last, on each of the lowScreens: home, where the
@@ -192,6 +208,12 @@ func keySig(toSign, answered bool) func(*game.Game) {
 	}
 }
 
+func scaleSteps(lesson, steps int, missed, sure bool) func(*game.Game) {
+	return func(g *game.Game) {
+		game.PreviewScaleSteps(g, lesson, steps, missed, sure)
+	}
+}
+
 func group(card int) func(*game.Game) {
 	return func(g *game.Game) { game.PreviewGroup(g, card) }
 }
@@ -206,6 +228,10 @@ func circleCompare(part int) func(*game.Game) {
 
 func combo(times int) func(*game.Game) {
 	return func(g *game.Game) { game.PreviewCombo(g, times) }
+}
+
+func counting(beat int) func(*game.Game) {
+	return func(g *game.Game) { game.PreviewRhythmCount(g, 0, beat) }
 }
 
 func rhythm(stage, step int, answered bool) func(*game.Game) {

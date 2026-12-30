@@ -29,6 +29,8 @@ type buttonsKey struct {
 	circle        bool
 	editing       bool
 	tongue        *localization.Language
+	// panel moves aside when a wrong answer makes the staff longer
+	panel rl.Rectangle
 }
 
 // syncChoiceButtons lays the answers out again when something they hang on
@@ -45,6 +47,9 @@ func (g *Game) syncChoiceButtons() {
 		circle:   g.q.circle(),
 		editing:  g.editing,
 		tongue:   g.Tongue,
+	}
+	if look.Touch {
+		k.panel = g.phoneLayoutNow().Panel
 	}
 	if !Arranging && len(g.buttons) == k.choices && k == g.buttonsCacheKey {
 		return

@@ -22,6 +22,9 @@ type pageFrame struct {
 // Counted makes an answer count towards the day (habit.go).
 func (f pageFrame) Counted(right bool) { f.g.counted(right) }
 
+// Felt has the phone tick under the finger.
+func (f pageFrame) Felt() { buzz(hapticTick) }
+
 // Ahead is how long the game has yet to say and show what it has begun.
 func (f pageFrame) Ahead() float64 {
 	return max(f.Voice.Ahead(), f.stage.FlashesOver()-look.Seconds())
@@ -31,6 +34,9 @@ func (f pageFrame) Ahead() float64 {
 func (f pageFrame) StaffRoom(area rl.Rectangle) rl.Rectangle {
 	return f.g.staffIn(area)
 }
+
+// Finger is the finger or the mouse, as the question's piano reads it.
+func (f pageFrame) Finger() (at rl.Vector2, down bool) { return finger() }
 
 // startStep opens lesson n of program p, the tone ladder
 // (internal/ladder). The kind stays as it was, since the choices of the
@@ -66,3 +72,17 @@ func (g *Game) updateKeySig() { g.signaturePage.Update() }
 
 // drawKeySig draws faste forteikn.
 func (g *Game) drawKeySig() { g.signaturePage.Draw() }
+
+// startScaleSteps opens lesson n of program p, neste steg
+// (internal/nextstep). The kind stays, as in startStep.
+func (g *Game) startScaleSteps(p, n int) {
+	g.openLesson(p, n)
+	g.q.leaveCircle()
+	g.nextstepPage.Start(g.Programs[p].Lessons[n])
+}
+
+// updateScaleSteps runs neste steg.
+func (g *Game) updateScaleSteps() { g.nextstepPage.Update() }
+
+// drawScaleSteps draws neste steg.
+func (g *Game) drawScaleSteps() { g.nextstepPage.Draw() }

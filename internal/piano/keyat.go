@@ -6,7 +6,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// KeyAt is the key under the point pt of the canvas, on the piano drawn
+// KeyAt is the key under the point pt of the canvas, on the board drawn
 // in the view r with a picture of w by h pixels (Surface.Size); -1 when
 // there is none, or before the first picture is drawn.
 //
@@ -16,7 +16,7 @@ import (
 // white one's behind it. The nearest is the one seen, and so the one
 // pressed. A ray that slips down between the blocks is given the key
 // whose whole box it meets, so there is no dead strip between two keys.
-func KeyAt(pt rl.Vector2, r rl.Rectangle, w, h int32) int {
+func (b Board) KeyAt(pt rl.Vector2, r rl.Rectangle, w, h int32) int {
 	if w == 0 || !rl.CheckCollisionPointRec(pt, r) {
 		return -1
 	}
@@ -24,8 +24,8 @@ func KeyAt(pt rl.Vector2, r rl.Rectangle, w, h int32) int {
 	v := (pt.Y - r.Y) / r.Height * float32(h)
 	aspect := float32(w) / float32(h)
 	ray := rl.GetScreenToWorldRayEx(rl.NewVector2(u, v),
-		Camera(aspect), w, h)
-	keys := OctaveKeys[Octaves(aspect)]
+		b.Camera(aspect), w, h)
+	keys := b.in(aspect).Keys()
 	if k := firstMet(ray, keys, KeyBoxes); k >= 0 {
 		return k
 	}

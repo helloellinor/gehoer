@@ -17,9 +17,7 @@ func (g *Kit) TextHalo(s string, cx, y, size float32, color rl.Color) {
 }
 
 func (g *Kit) Text(s string, x, y, size float32, color rl.Color) {
-	s = g.Tr(s)
-	size *= look.TextScale()
-	rl.DrawTextEx(g.TextFont, s, rl.NewVector2(x, y), size, 0, color)
+	g.TextIn(g.TextFont, s, x, y, size, color)
 }
 
 func (g *Kit) TextWidth(s string, size float32) float32 {

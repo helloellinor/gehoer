@@ -114,16 +114,20 @@ func LaySignaturePhone(in SignatureIn) Signature {
 	return l
 }
 
+// signatureControls is where the controls of the page of key signatures
+// stand on the Mac, and signatureFoot how far down the circle reaches.
+func signatureControls(h float32) float32 { return h - look.ButtonH - 40 }
+func signatureFoot(h float32) float32 {
+	return signatureControls(h) - look.Pad
+}
+
 // LaySignatureMac lays the page out on the Mac: the staff on the left, the
-// circle all the height beside it, from the staff's top to the controls, so
-// the two never meet, whatever the window's size.
+// circle all the height beside it, from the staff's top to the controls, the
+// two placed by the same rule as in the circle's lessons (besideCircle).
 func LaySignatureMac(in SignatureIn) Signature {
 	var l Signature
-	y := in.H - look.ButtonH - 40
-	l.Replay, l.Next = layMacControls(in.W, y)
-	x := in.Staff.X + in.Staff.Width + look.Margin
-	l.Circle = layCircle(rl.NewRectangle(x, in.Staff.Y,
-		in.W-look.Margin-x, y-look.Pad-in.Staff.Y))
+	l.Replay, l.Next = layMacControls(in.W, signatureControls(in.H))
+	l.Circle = circleBeside(in.Canvas, in.Staff)
 	return l
 }
 

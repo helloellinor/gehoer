@@ -95,8 +95,14 @@ jobs:
     - name: Test, the Mac's layout
       run: go test ./...
 
+    # cmd/devtools and all it is built of are the same in both layouts, and
+    # its tests, which open the page in a browser, take a minute and a
+    # half: once is enough
     - name: Test, the phone's layout
-      run: go test -tags touch ./...
+      shell: bash
+      run: |
+        go list ./... | grep -v /cmd/devtools$ > "$RUNNER_TEMP/packages"
+        xargs go test -tags touch < "$RUNNER_TEMP/packages"
 
     # There is no sound card either. raylib's sound library, miniaudio, has
     # a silent device of its own that takes the sound at the speed it
@@ -116,10 +122,10 @@ jobs:
           echo "Not a library" > "$RUNNER_TEMP/no-alsa/$f"
         done
 
-    # The tests in internal/game, internal/kit and internal/material
-    # that need a window, the golden trace among them, in both layouts,
-    # one package at a time. The runner has no screen: Xvfb is one
-    # that is only kept in memory, and Mesa draws on it without a
+    # The tests in internal/game, internal/kit, internal/material and
+    # internal/rhythm that need a window, the golden trace among them, in
+    # both layouts, one package at a time. The runner has no screen: Xvfb
+    # is one that is only kept in memory, and Mesa draws on it without a
     # graphics card. The sound goes to the silent device made above.
     #
     # The tests open and close many windows, one at a time. Xvfb starts
@@ -130,6 +136,10 @@ jobs:
     # CI is emptied, since the tests skip what needs a window where it is
     # set. Nothing may be skipped here: a step that skips would be green
     # with a broken screen too.
+    #
+    # The second layout is tested also where the first fails, so one run
+    # tells of both. A golden table that differs is kept as it was made
+    # here, to be put in testdata if the change was meant.
     - name: Test with a window, both layouts
       shell: bash # with pipefail, so a failed test is not lost in tee
       env:
@@ -137,11 +147,21 @@ jobs:
         LIBGL_ALWAYS_SOFTWARE: 1
       run: |
         export LD_LIBRARY_PATH="$RUNNER_TEMP/no-alsa"
+        export GOLDEN_MADE="$RUNNER_TEMP/golden"
+        mkdir -p "$GOLDEN_MADE"
+        failed=""
         for tags in "" touch; do
           xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
             go test -count=1 -p 1 -v -tags "$tags" \
               ./internal/material ./internal/kit ./internal/game |
-            tee "$RUNNER_TEMP/window"
+            tee "$RUNNER_TEMP/window" || failed=1
+          # of rhythm's, only the one that looks at a window: the rest
+          # have run above
+          xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" \
+            go test -count=1 -v -tags "$tags" \
+              -run TestNotesMeetTheirStems ./internal/rhythm |
+            tee -a "$RUNNER_TEMP/window" || failed=1
+          if [ -n "$failed" ]; then continue; fi
           if grep -e '--- SKIP' "$RUNNER_TEMP/window"; then
             echo "::error::A test was skipped where none may be"
             exit 1
@@ -154,11 +174,23 @@ jobs:
           grep -q -e '--- PASS: TestTrace ' "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestLayoutTable ' "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestQuestions ' "$RUNNER_TEMP/window"
+          grep -q -e '--- PASS: TestNotesMeetTheirStems ' \
+            "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestMetalKeepsTheView ' \
             "$RUNNER_TEMP/window"
           grep -q -e '--- PASS: TestShaderLightsLikeMetal ' \
             "$RUNNER_TEMP/window"
         done
+        [ -z "$failed" ]
+
+    - name: Keep the golden tables made here
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: golden
+        path: ${{ runner.temp }}/golden
+        if-no-files-found: ignore
+        retention-days: 5
 
     # the audio debug build's hundred corrections, on a clock of their
     # own: what is run on the phone must get to its end

@@ -34,17 +34,23 @@ func (e *Engraver) GlyphWidth(name string) float32 {
 // Glyph draws a glyph with its SMuFL origin at (x, baselineY).
 func (e *Engraver) Glyph(buf *CommandBuffer, name string,
 	x, baselineY float32, color rl.Color) {
+	e.glyphAt(buf, name, x, baselineY, staffSpacePx, color)
+}
+
+// glyphAt is Glyph where a staff space is space.
+func (e *Engraver) glyphAt(buf *CommandBuffer, name string,
+	x, baselineY, space float32, color rl.Color) {
 	g, ok := e.MusicFont.GetGlyph(name)
 	if !ok {
 		return
 	}
 	// raylib positions text by the top of the line box; the baseline of
 	// this font sits exactly in the middle of it (see
-	// raylibFontScaleFactor).
-	pos := rl.Vector2{X: x, Y: baselineY - fontRenderSizePx/2}
+	// raylibFontScaleFactor). An em is four staff spaces.
+	size := space * 4 * raylibFontScaleFactor
+	pos := rl.Vector2{X: x, Y: baselineY - size/2}
 	buf.AddCommand(NewGlyphCommand(e.MusicFont.Font,
-		g.Codepoint, pos, fontRenderSizePx,
-		color))
+		g.Codepoint, pos, size, color))
 }
 
 // StaffLines draws the five staff lines, each in the colour its line
@@ -76,14 +82,18 @@ func (e *Engraver) Barline(buf *CommandBuffer, x, y float32,
 // Clef draws a clef on the line it belongs to.
 func (e *Engraver) Clef(buf *CommandBuffer, name string,
 	x, y float32, color rl.Color) {
-	pos := 4 // cClef: middle line
+	e.Glyph(buf, name, x, PosY(y, clefLine(name)), color)
+}
+
+// clefLine is the staff position of the line a clef belongs to.
+func clefLine(name string) int {
 	switch name {
 	case "gClef":
-		pos = 2
+		return 2
 	case "fClef":
-		pos = 6
+		return 6
 	}
-	e.Glyph(buf, name, x, PosY(y, pos), color)
+	return 4 // cClef: middle line
 }
 
 // Ledgers draws a note's ledger lines alone. With several notes, draw
@@ -129,39 +139,21 @@ func (e *Engraver) Ledgers(buf *CommandBuffer, notehead string,
 func (e *Engraver) Head(buf *CommandBuffer, notehead string,
 	x, y float32, pos int, accidental string, accidentalShift float32,
 	color rl.Color) {
-	g, ok := e.MusicFont.GetGlyph(notehead)
-	if !ok {
+	if _, ok := e.MusicFont.GetGlyph(notehead); !ok {
 		return
 	}
-	defaults := e.MusicFont.EngravingDefaults
 	noteY := PosY(y, pos)
-
-	e.Glyph(buf, notehead, x, noteY, color)
+	if notehead == WholeNote {
+		e.Glyph(buf, notehead, x, noteY, color)
+	} else {
+		// below the middle line the stem goes up
+		e.Stemmed(buf, notehead, x, noteY, pos < 4,
+			Size{staffSpacePx, buf.pixels}, color)
+	}
 
 	if name := accidentalGlyph(accidental); name != "" {
 		accX := x - e.GlyphWidth(name) - ss(0.3) - accidentalShift
 		e.Glyph(buf, name, accX, noteY, color)
-	}
-
-	if notehead != "noteheadWhole" {
-		stemThickness := ss(defaults.StemThickness)
-		length := ss(3.5)
-		var sx, sy, ey float32
-		if pos < 4 { // below the middle line: stem up, on the right
-			a := g.Anchors["stemUpSE"]
-			sx = x + ss(a[0]) - stemThickness/2
-			sy = noteY - ss(a[1])
-			ey = noteY - length
-		} else {
-			a := g.Anchors["stemDownNW"]
-			sx = x + ss(a[0]) + stemThickness/2
-			sy = noteY - ss(a[1])
-			ey = noteY + length
-		}
-		buf.AddCommand(NewLineCommand(
-			rl.Vector2{X: sx, Y: sy},
-			rl.Vector2{X: sx, Y: ey},
-			stemThickness, color))
 	}
 }
 

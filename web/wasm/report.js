@@ -95,7 +95,7 @@ if (typeof window !== 'undefined') {
       if (first) return; // what lay there when the page came up
       const [, what, x, y] = t.split(' ');
       if (what !== 'tap') return;
-      Module._gehoer_tap(+x, +y, 1);
+      Module._gehoer_tap(+x, +y, 1, performance.now());
       setTimeout(() => Module._gehoer_finger(0, 0, 0), 60);
     }).catch(() => {});
   }, 500);

@@ -77,22 +77,8 @@ func (p *Stats) layCharts(area rl.Rectangle) chartPlaces {
 		numbersH)}
 	top := area.Y + numbersH + gap
 	if look.Portrait() {
-		// one column: the bars, the map, and under them day and
-		// month side by side
-		l.bars = rl.NewRectangle(area.X, top, area.Width,
-			12*28*ts+40*ts+2*look.Pad)
-		bottom := area.Y + area.Height
-		// the map as high as its square grid needs at this
-		// width; day and month take what is left
-		mapY := l.bars.Y + l.bars.Height + gap
-		mapH := min(p.mixupsHeight(area.Width-2*look.Pad)+2*look.Pad,
-			bottom-mapY-gap-150*ts)
-		l.mixups = rl.NewRectangle(area.X, mapY, area.Width, mapH)
-		counts := bottom - (mapY + mapH + gap)
-		half := (area.Width - gap) / 2
-		l.days = rl.NewRectangle(area.X, bottom-counts, half, counts)
-		l.months = rl.NewRectangle(area.X+half+gap, bottom-counts,
-			half, counts)
+		p.stackCharts(&l, rl.NewRectangle(area.X, top, area.Width,
+			area.Y+area.Height-top))
 		return l
 	}
 	// lying down: three columns side by side, so the map keeps its size:
@@ -112,6 +98,61 @@ func (p *Stats) layCharts(area rl.Rectangle) chartPlaces {
 	l.days = rl.NewRectangle(countsX, top, countsW, half)
 	l.months = rl.NewRectangle(countsX, top+half+gap, countsW, half)
 	return l
+}
+
+// leastCell is the smallest a square of the map may be: a ball in it can be
+// seen, and an interval's short name stands over it.
+const leastCell = 26
+
+// stackCharts lays the charts out upright in room, the way that suits its
+// height: the map keeps squares large enough to read.
+func (p *Stats) stackCharts(l *chartPlaces, room rl.Rectangle) {
+	const gap = look.Pad
+	ts := look.TextScale()
+	bottom := room.Y + room.Height
+	half := (room.Width - gap) / 2
+	// the bars over all the width, with rows this high
+	bars := func(row float32) float32 {
+		l.bars = rl.NewRectangle(room.X, room.Y, room.Width,
+			12*row*ts+40*ts+2*look.Pad)
+		return l.bars.Y + l.bars.Height + gap
+	}
+	// day and month side by side, from y down
+	counts := func(y float32) {
+		l.days = rl.NewRectangle(room.X, y, half, bottom-y)
+		l.months = rl.NewRectangle(room.X+half+gap, y, half, bottom-y)
+	}
+	least := p.mixupsHeightOf(leastCell) + 2*look.Pad
+
+	// one column: the bars, the map, as high as its square grid needs at
+	// this width, and under them day and month
+	y := bars(28)
+	high := min(p.mixupsHeight(room.Width-2*look.Pad)+2*look.Pad,
+		bottom-y-gap-150*ts)
+	if high >= least {
+		l.mixups = rl.NewRectangle(room.X, y, room.Width, high)
+		counts(y + high + gap)
+		return
+	}
+	// a lower screen: day over month beside the map
+	const narrowest = 230 // the least a chart of counts can do with
+	y = bars(24)
+	high = bottom - y
+	if high >= least {
+		wide := min(p.mixupsWidth(high-2*look.Pad)+2*look.Pad,
+			room.Width-gap-narrowest)
+		l.mixups = rl.NewRectangle(room.X, y, wide, high)
+		x, each := room.X+wide+gap, (high-gap)/2
+		w := room.X + room.Width - x
+		l.days = rl.NewRectangle(x, y, w, each)
+		l.months = rl.NewRectangle(x, y+each+gap, w, each)
+		return
+	}
+	// the lowest: the bars beside the map, day and month under them
+	wide := p.mixupsWidth(least-2*look.Pad) + 2*look.Pad
+	l.bars = rl.NewRectangle(room.X, room.Y, room.Width-gap-wide, least)
+	l.mixups = rl.NewRectangle(room.X+room.Width-wide, room.Y, wide, least)
+	counts(room.Y + least + gap)
 }
 
 // drawTile draws the tile r of a page and gives the room inside it.
@@ -154,16 +195,25 @@ func (p *Stats) drawIntervalBars(r rl.Rectangle) {
 	y := r.Y + 30*ts
 	rowH := min(40*ts, (r.Y+r.Height-y)/12) // the rows spread over the tile
 	intervals := drill.Shapes[drill.KindInterval]
-	nameW := float32(0)
-	for i := 0; i < 12; i++ {
-		nameW = max(nameW, p.TextWidth(intervals[i].Name, 15))
-	}
 	valueW := p.TextWidth("100%  · 999", 13)
+	name := func(i int) string { return intervals[i].Name }
+	// widths are the names' column and the track, as wide as is left
+	widths := func() (nameW, trackW float32) {
+		for i := 0; i < 12; i++ {
+			nameW = max(nameW, p.TextWidth(name(i), 15))
+		}
+		return nameW, r.Width - nameW - 14 - valueW - 14
+	}
+	nameW, trackW := widths()
+	if trackW < 80 {
+		// no bar to speak of: the short names, as the map has them
+		name = p.Tongue.IntervalShort
+		nameW, trackW = widths()
+	}
 	trackX := r.X + nameW + 14
-	trackW := r.Width - nameW - 14 - valueW - 14
 	for i := 0; i < 12; i++ {
 		cy := y + float32(i)*rowH + rowH/2
-		p.Text(intervals[i].Name, r.X, cy-15*ts/2, 15, look.Ink)
+		p.Text(name(i), r.X, cy-15*ts/2, 15, look.Ink)
 		track := rl.NewRectangle(trackX, cy-8, trackW, 16)
 		// lighter than the tile it lies on
 		rl.DrawRectangleRounded(track, 1, 8, look.KeyFill)
@@ -183,10 +233,17 @@ func (p *Stats) drawIntervalBars(r rl.Rectangle) {
 }
 
 // mixupsLabels are the room the map's names take: the row names on the
-// left, and over the grid the title and the column names.
+// left, and over the grid the title, the name of the rows and the column
+// names, each on a line of its own.
 func (p *Stats) mixupsLabels() (left, top float32) {
 	ts := look.TextScale()
-	return p.TextWidth("tt", 13) + 12, 30*ts + 16*ts
+	return p.TextWidth("tt", 13) + 12, 28*ts + 15*ts + 16*ts
+}
+
+// mixupsHeightOf is how high the map is with squares of the size cell.
+func (p *Stats) mixupsHeightOf(cell float32) float32 {
+	_, top := p.mixupsLabels()
+	return top + 12*cell + 16*look.TextScale()
 }
 
 // mixupsWidth is how wide the map is with a grid as high as h allows.
@@ -197,8 +254,8 @@ func (p *Stats) mixupsWidth(h float32) float32 {
 
 // mixupsHeight is how high the map is with a grid as wide as w allows.
 func (p *Stats) mixupsHeight(w float32) float32 {
-	left, top := p.mixupsLabels()
-	return top + (w - left) + 16*look.TextScale()
+	left, _ := p.mixupsLabels()
+	return p.mixupsHeightOf((w - left) / 12)
 }
 
 // drawMixups is the map of mix-ups: a row for each interval played, a
@@ -209,8 +266,8 @@ func (p *Stats) drawMixups(r rl.Rectangle) {
 	st := p.stats
 	ts := look.TextScale()
 	p.TextIn(p.ButtonFont, "Forvekslingar", r.X, r.Y, 18, look.Ink)
-	labelW := p.TextWidth("tt", 13) + 12
-	top := r.Y + 30*ts + 16*ts // title, then the column labels
+	labelW, labelH := p.mixupsLabels()
+	top := r.Y + labelH
 	cell := min((r.Width-labelW)/12, (r.Y+r.Height-top-16*ts)/12)
 	// a grid the height holds back stands in the middle of the tile, its
 	// names with it; the title stays at the left
@@ -229,12 +286,20 @@ func (p *Stats) drawMixups(r rl.Rectangle) {
 			}
 		}
 	}
+	// the column names as large as leaves air between them
+	size := float32(13)
+	for a := range 12 {
+		name := p.Tongue.IntervalShort(a)
+		for size > 8 && p.TextWidth(name, size) > cell-5 {
+			size--
+		}
+	}
 	for a := 0; a < 12; a++ {
 		name := p.Tongue.IntervalShort(a)
-		p.Text(name, lx, grid.Y+float32(a)*cell+(cell-13*ts)/2, 13,
+		p.Text(name, lx, grid.Y+float32(a)*cell+(cell-size*ts)/2, size,
 			look.Muted)
 		p.CentredIn(p.TextFont, name, grid.X+float32(a)*cell+cell/2,
-			grid.Y-15*ts, 13, look.Muted)
+			grid.Y-(size+2)*ts, size, look.Muted)
 		for b := 0; b < 12; b++ {
 			c := rl.NewRectangle(grid.X+float32(b)*cell+1,
 				grid.Y+float32(a)*cell+1, cell-2, cell-2)
@@ -257,8 +322,8 @@ func (p *Stats) drawMixups(r rl.Rectangle) {
 	}
 	// the axes, named once
 	p.Text("svara", grid.X, grid.Y+grid.Height+4, 12, look.Muted)
-	// over the row names
-	p.Text("spelt", grid.X-labelW, grid.Y-30*ts, 12, look.Muted)
+	// over the row names, on a line of its own under the title
+	p.Text("spelt", grid.X-labelW, grid.Y-31*ts, 12, look.Muted)
 }
 
 // drawCounts shows a count for each of a row of days or months as bars,
@@ -274,9 +339,13 @@ func (p *Stats) drawCounts(r rl.Rectangle, title string, counts []int,
 		kit.DrawLetters(p.ButtonFont, line, r.X,
 			r.Y+float32(i)*lineStep*ts, size, look.Ink)
 	}
-	most := 0
-	for _, n := range counts {
-		most = max(most, n)
+	// the highest gets its number, and of two as high the latest: side by
+	// side, their numbers would lie over each other
+	most, highest := 0, 0
+	for i, n := range counts {
+		if n >= most {
+			most, highest = n, i
+		}
 	}
 	base := r.Y + r.Height - 16*ts
 	more := float32(len(lines)-1) * lineStep * ts // the lines after one
@@ -296,7 +365,7 @@ func (p *Stats) drawCounts(r rl.Rectangle, title string, counts []int,
 		h = max(h, sw)
 		stick := rl.NewRectangle(x+(w-sw)/2, base-h, sw, h)
 		material.DrawSugarBar(stick, look.Blue)
-		if n == most {
+		if i == highest {
 			p.CentredIn(p.TextFont, fmt.Sprint(n), x+w/2,
 				base-h-15*ts, 13, look.Ink)
 		}

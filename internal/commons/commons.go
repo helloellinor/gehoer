@@ -101,6 +101,8 @@ const (
 	ScreenKeySig
 	// ScreenWeeklyTestAnswers is the answers of a Vekeprøve.
 	ScreenWeeklyTestAnswers
+	// ScreenScaleSteps is neste steg, the steps of a scale.
+	ScreenScaleSteps
 )
 
 // LessonOpen reports whether lesson n of program p may be played: the

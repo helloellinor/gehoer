@@ -18,20 +18,21 @@ import (
 //
 // The click goes from the screen is opened till it is left (Sak 142).
 // Everything else falls on its bar lines: the bar is heard from a bar
-// line, played in from one, and the next begins on one.
+// line, counted in from one and struck from one. All times are seconds of
+// sound (time.go).
 
 // The states of a rhythm question.
 const (
-	rhythmPlays = iota // the bar is coming, or sounding
+	rhythmPlays = iota // the bar is coming, sounding or counted in
 	rhythmWaits        // the player strikes it in
 	rhythmDone         // judged: the bar and the strokes are shown
 )
 
 // cue is a stroke of the bar to sound, in one hand's sound.
 type cue struct {
-	at      float64
-	hand    int
-	sounded bool
+	at   float64
+	hand int
+	put  bool // on the track, or too late for it
 }
 
 // round is the rhythm exercise as it runs.
@@ -44,19 +45,20 @@ type round struct {
 	asked, right int
 	listen       bool // only heard and shown, nothing asked
 
-	origin float64 // the first click: the beats are counted from it
-	clicks int     // clicks handed to the sound so far
+	origin float64 // a bar line: the beats are counted from it
+	first  float64 // the first click of all
+	clicks int     // the next click to put, counted from the origin
+	jumps  int     // Track.Jumps, as last seen
 
 	bars   [2][]int     // each hand's cells of the bar asked
 	onsets [2][]float64 // its strokes, in beats from the bar's start
 	state  int
-	at     float64 // the bar line the bar sounds, or is read, from
+	at     float64 // the bar line it all begins on
+	starts float64 // the bar line the player strikes from
+	counts bool    // the bar before that is counted in
 	opens  float64 // when the player's strokes begin to count
 	cues   []cue
-	durs   [2][]float64 // how long each stroke lasts, in beats
 	taps   [2][]float64 // when the player struck, each hand
-	lifts  [2][]float64 // when each stroke was let go; -1: still down
-	via    [2]bool      // the open stroke was struck with a key
 	hit    [2][]bool    // which strokes came at their time
 	good   bool
 	downAt [2]float64 // a pad went down: it stays down a moment
@@ -127,6 +129,7 @@ func (p *Page) takeTempo() {
 	if beat == r.beat {
 		return
 	}
+	p.takeBack()
 	r.origin += float64(r.clicks) * r.beat
 	r.clicks = 0
 	r.beat = beat
@@ -141,7 +144,7 @@ func (p *Page) Start(program, lesson int, listen bool) {
 	// free practice: every duple cell, read
 	free := drill.RhythmStage{Bpm: 80,
 		Meter: drill.Meter{Top: 4, Bottom: 4},
-		Cells: []int{drill.CellTa, drill.CellTaka, drill.CellTiki,
+		Cells: []int{drill.CellTa, drill.CellTaka, drill.CellTakaTaka,
 			drill.CellTaa, drill.CellTaaKa, drill.CellPause,
 			drill.CellTieTaka}}
 	r := round{p: program, n: lesson, stage: free,
@@ -156,7 +159,7 @@ func (p *Page) Start(program, lesson int, listen bool) {
 		r.step = drill.StepName // heard with its syllables
 	}
 	r.beat = 60 / p.rhythmBpm(r)
-	r.origin = look.Seconds() + 0.4
+	p.startClock(&r)
 	p.round = r
 	p.Screen = commons.ScreenRhythm
 	p.nextRhythm()
@@ -176,13 +179,12 @@ func (p *Page) nextRhythm() {
 	p.playRhythm()
 }
 
-// setLines works out each hand's strokes and their lengths from bars,
-// and in Finn feilen the bar played: the right hand's with one cell
-// swapped, and the left's the same when the hands strike together.
+// setLines works out each hand's strokes from bars, and in Finn feilen
+// the bar played: the right hand's with one cell swapped, and the left's
+// the same when the hands strike together.
 func (r *round) setLines() {
 	for h := range r.bars {
 		r.onsets[h] = drill.BarOnsets(r.bars[h])
-		r.durs[h] = drill.BarDurations(r.bars[h])
 	}
 	r.played, r.changed = r.bars, -1
 	if r.step != drill.StepCorrect {
@@ -214,31 +216,36 @@ func (r *round) barsGood(old [2][]int) bool {
 		!drill.SameBar(r.bars[drill.HandR], r.bars[drill.HandL])
 }
 
-// nextBarLine is the first bar line at least lead beats from now.
-func (r *round) nextBarLine(lead float64) float64 {
-	bar := drill.RhythmBeats * r.beat
-	n := math.Ceil((look.Seconds() + lead*r.beat - r.origin) / bar)
-	return r.origin + max(n, 0)*bar
+// bar is how long the bar is, in seconds.
+func (r *round) bar() float64 { return drill.RhythmBeats * r.beat }
+
+// nextBarLine is the first bar line at least lead beats from now that
+// something can still be put on.
+func (p *Page) nextBarLine(lead float64) float64 {
+	r := &p.round
+	from := max(p.now()+lead*r.beat, p.mixed()+ready)
+	n := math.Ceil((from - r.origin) / r.bar())
+	return r.origin + max(n, 0)*r.bar()
 }
 
 // nextCleanBeat is the first beat of the running click, at least lead
 // seconds from now, that is still clean to begin on (its click not yet
-// sounded), made a bar line: the beats are counted from it from now on, so
+// mixed), made a bar line: the beats are counted from it from now on, so
 // no count-in waits for the old bar to end (Sak 173).
-func (r *round) nextCleanBeat(lead float64) float64 {
-	from := look.Seconds() + max(0.05, lead)
+func (p *Page) nextCleanBeat(lead float64) float64 {
+	r := &p.round
+	from := max(p.now()+lead, p.mixed()+ready)
 	n := math.Ceil((from - r.origin) / r.beat)
-	n = max(n, 0)
-	r.origin += n * r.beat
-	r.clicks -= int(n) // the same clicks, counted from the new origin
+	r.origin += max(n, 0) * r.beat
+	p.takeBack() // the clicks to come: which is the heavy one is new
 	return r.origin
 }
 
 // playRhythm begins the question on the next clean beat: the bar is
-// heard over four beats and played in over the four after, as an
-// echo in tempo. The reading steps have no bar to hear: the player
-// begins at the bar line. In Finn feilen the bar is heard whole, and
-// then a cell may be tapped.
+// heard over four beats, four are counted in with the click alone, and
+// then the player strikes. The reading steps have no bar to hear, and
+// begin with the count. In Finn feilen the bar is heard whole, and then a
+// cell may be tapped.
 //
 // What the game says and shows of the answer before, as that the day's
 // goal is reached, is over first: the ear and the eye are the bar's.
@@ -247,30 +254,35 @@ func (p *Page) playRhythm() {
 	p.takeTempo() // one chosen since the bar before
 	r.state, r.replay = rhythmPlays, false
 	r.taps, r.hit = [2][]float64{}, [2][]bool{}
-	r.lifts = [2][]float64{}
-	r.at = r.nextCleanBeat(p.Frame.Ahead())
+	r.at = p.nextCleanBeat(p.Frame.Ahead())
+	r.starts = r.at
 	r.cues = r.cues[:0]
 	read := r.step == drill.StepReadNamed || r.step == drill.StepRead
-	if read && !r.listen {
-		r.opens = r.at - 0.4*r.beat
-		return
+	if !read || r.listen {
+		r.cueBar()
+		r.starts += r.bar()
 	}
-	r.cueBar()
-	r.opens = r.at + (drill.RhythmBeats-0.4)*r.beat
-	if r.step == drill.StepCorrect {
-		r.opens = r.at + drill.RhythmBeats*r.beat
+	r.counts = !r.listen && r.step != drill.StepCorrect
+	r.opens = r.starts
+	if r.counts {
+		r.starts += r.bar()
+		r.opens = r.starts - earliest*r.beat
 	}
 }
+
+// earliest is how long before the bar line a stroke is taken for the
+// bar's, in beats.
+const earliest = 0.4
 
 // replayRhythm sounds the answered bar again from the next bar line,
 // and leaves the answer standing.
 func (p *Page) replayRhythm() {
 	r := &p.round
 	r.state, r.replay = rhythmPlays, true
-	r.at = r.nextBarLine(1)
+	r.at = p.nextBarLine(1)
 	r.cues = r.cues[:0]
 	r.cueBar()
-	r.opens = r.at + drill.RhythmBeats*r.beat
+	r.opens = r.at + r.bar()
 }
 
 // Resume puts the screen in order when the player has been away and no
@@ -280,15 +292,15 @@ func (p *Page) replayRhythm() {
 // A bar broken off is begun again, in the hearing of it or in the striking;
 // it is not counted as asked for again (retried). Of an answered bar heard
 // again, what is overdue is left out: Høyr att is there. The click looks
-// after itself (clickRhythm).
+// after itself (putClicks).
 func (p *Page) Resume() {
 	r := &p.round
 	if p.Screen != commons.ScreenRhythm {
 		return
 	}
-	now, late := look.Seconds(), false
+	mixed, late := p.mixed(), false
 	for _, c := range r.cues {
-		late = late || !c.sounded && c.at < now
+		late = late || !c.put && c.at < mixed
 	}
 	_, struck := r.firstTap()
 	switch {
@@ -362,6 +374,63 @@ func (p *Page) rhythmParts() (strip rl.Rectangle,
 	return
 }
 
+// WordsRoom is the room for words that flash: at the top of the pad to
+// strike, over its name. Of two pads it is the left, and on the Mac beside
+// the letter of its key: across both they lay over the other's. In Finn
+// feilen it is under the buttons.
+func (p *Page) WordsRoom() rl.Rectangle {
+	const name = 24 // the largest a button's name is written
+	_, tap, _, _ := p.rhythmParts()
+	r := tap.Rect
+	if p.round.step == drill.StepCorrect {
+		h := cellHeight(r.Height)
+		return rl.NewRectangle(r.X+look.Pad, r.Y+h,
+			r.Width-2*look.Pad, r.Height-h)
+	}
+	if p.round.hands() == 2 && !look.Touch {
+		pads, _ := p.rhythmPads(tap)
+		r = pads[drill.HandL].Rect
+		r.X, r.Width = r.X+look.Pad, r.Width-look.Pad
+	}
+	return rl.NewRectangle(r.X+look.Pad, r.Y+look.Small, r.Width-2*look.Pad,
+		(r.Height-name*look.TextScale())/2-2*look.Small)
+}
+
+// FootButtons are the buttons along the foot: listening again, the tempo's
+// two, and going on.
+func (p *Page) FootButtons() [4]rl.Rectangle {
+	_, _, again, next := p.rhythmParts()
+	slower, faster, _ := p.rhythmTempo()
+	return [4]rl.Rectangle{again.Rect, slower.Rect, faster.Rect, next.Rect}
+}
+
+// NotesRooms is where each hand's notes stand on the strip: from the top of
+// their stems to the foot of the time signature.
+func (p *Page) NotesRooms() []rl.Rectangle {
+	strip, _, _, _ := p.rhythmParts()
+	in := float32(look.Pad)
+	bw := (strip.Width - 2*in) / barWidth
+	line, _, sp := p.round.rhythmRows(strip, bw)
+	var rooms []rl.Rectangle
+	for _, y := range line[:p.round.hands()] {
+		rooms = append(rooms, rl.NewRectangle(strip.X+in, y-3.5*sp,
+			strip.Width-2*in, 5.7*sp))
+	}
+	return rooms
+}
+
+// CellRooms is where Finn feilen's buttons stand; in the other steps there
+// are none.
+func (p *Page) CellRooms() (rooms []rl.Rectangle) {
+	if p.round.step != drill.StepCorrect {
+		return nil
+	}
+	for _, b := range p.cellButtons() {
+		rooms = append(rooms, b.Rect)
+	}
+	return rooms
+}
+
 // tempoWidth is how wide the tempo is in the foot: two square buttons
 // and the number between them.
 func tempoWidth(ctrl, gap float32) float32 { return 2*ctrl + 2*gap + 150 }
@@ -409,6 +478,13 @@ func (p *Page) rhythmPads(tap control.Button) (pads [2]control.Button,
 	return pads, [2]int32{drill.HandR: rl.KeyJ, drill.HandL: rl.KeyF}
 }
 
+// cellHeight is how high Finn feilen's buttons are in a room this high: so
+// that the words that flash have room under them.
+func cellHeight(room float32) float32 {
+	const words = 44
+	return min(room-words*look.TextScale(), 160)
+}
+
 // cellButtons are Finn feilen's buttons, in the room to strike in: one
 // under each cell of the right hand's bar, as wide as the cell is on
 // the strip, with its number as its key.
@@ -420,8 +496,8 @@ func (p *Page) cellButtons() []control.Button {
 	}
 	// the strip's beats, as drawRhythmStrip lays them out
 	in := float32(look.Pad)
-	bw := (strip.Width - 2*in) / (drill.RhythmBeats + 0.5)
-	h := min(tap.Rect.Height, 160)
+	bw := (strip.Width - 2*in) / barWidth
+	h := cellHeight(tap.Rect.Height)
 	var out []control.Button
 	b := 0
 	for i, c := range p.round.bars[drill.HandR] {
@@ -442,16 +518,18 @@ func (p *Page) cellButtons() []control.Button {
 // next card.
 func (p *Page) Update() (next, right bool) {
 	r := &p.round
-	now := look.Seconds()
 	if p.Frame.BackPressed() {
 		p.leaveRhythm()
 		return false, false
 	}
-	p.clickRhythm(now)
-	r.soundCues(now)
-	switch {
-	case r.state == rhythmPlays:
+	p.look()
+	now := p.now()
+	p.putClicks()
+	p.putCues()
+	if r.state == rhythmPlays {
 		r.open(now)
+	}
+	switch {
 	case r.state == rhythmWaits && r.step == drill.StepCorrect:
 		p.takeCell()
 	case r.state == rhythmWaits:
@@ -472,20 +550,8 @@ func (p *Page) Update() (next, right bool) {
 	return false, false
 }
 
-// soundCues sounds the strokes of the bar whose moment has come.
-func (r *round) soundCues(now float64) {
-	for i := range r.cues {
-		c := &r.cues[i]
-		if c.sounded || now < c.at {
-			continue
-		}
-		c.sounded = true
-		handClap(c.hand).Play()
-	}
-}
-
-// open lets the player in when the bar has been heard; where nothing is
-// asked of them, the question is done.
+// open lets the player in when the count is over; where nothing is asked
+// of them, the question is done.
 func (r *round) open(now float64) {
 	if now < r.opens {
 		return
@@ -510,23 +576,24 @@ func (p *Page) takeCell() {
 }
 
 // takeStrokes takes the strokes of this frame, and judges the bar when it
-// is over: when its length has gone since the first stroke (a long last
-// note is held to its end), or with a stroke too many. The click goes on.
+// is over: when its length has gone since the first stroke, or with a
+// stroke too many. Each has the moment the finger or key went down, and
+// what was heard just then is what it is measured by. The click goes on.
 func (p *Page) takeStrokes(now float64) {
 	r := &p.round
 	_, tap, _, _ := p.rhythmParts()
 	pads, keys := p.rhythmPads(tap)
 	many := false
 	for h := 0; h < r.hands(); h++ {
-		byKey := p.Frame.KeyHit(keys[h])
-		if byKey || control.PressedSilently(pads[h]) {
-			r.taps[h] = append(r.taps[h], now)
-			r.lifts[h] = append(r.lifts[h], -1)
-			r.via[h] = byKey
-			r.downAt[h] = now
-			handClap(h).Play()
+		strikes := control.Strikes(pads[h])
+		if p.Frame.KeyHit(keys[h]) {
+			strikes = append(strikes, control.PressedAt(keys[h]))
 		}
-		r.letGo(h, pads[:r.hands()], keys[h], now)
+		for _, t := range strikes {
+			r.taps[h] = append(r.taps[h], p.heard(t))
+			r.downAt[h] = now
+			p.strokeSounds(h)
+		}
 		many = many || len(r.taps[h]) > len(r.onsets[h])
 	}
 	t0, struck := r.firstTap()
@@ -580,32 +647,6 @@ func (p *Page) nextPressed() bool {
 		(control.Pressed(next) || enter)
 }
 
-// opensBar reports whether click n, counted from the origin, is the
-// first beat of a bar: the bar line, where the click is heavier.
-func opensBar(n int) bool { return n%drill.RhythmBeats == 0 }
-
-// clickRhythm sounds the beat's clicks, each at its moment: one every
-// beat, as long as the screen is open, the first of each bar heavier, so
-// the bar line pulls.
-func (p *Page) clickRhythm(now float64) {
-	r := &p.round
-	for {
-		at := r.origin + float64(r.clicks)*r.beat
-		if now < at {
-			return
-		}
-		clip := p.Beat
-		if opensBar(r.clicks) {
-			clip = p.Downbeat
-		}
-		// a click whose moment is long gone (the app slept): left out
-		if clip != nil && at > now-0.05 {
-			clip.Play()
-		}
-		r.clicks++
-	}
-}
-
 // endRhythm keeps the lesson's score and goes back to the list.
 func (p *Page) endRhythm() {
 	r := &p.round
@@ -621,6 +662,7 @@ func (p *Page) endRhythm() {
 func (p *Page) leaveRhythm() {
 	p.Player.Stop()
 	p.round.cues = nil
+	p.takeBack()
 	p.Screen = commons.ScreenProgram
 	if p.round.p < 0 {
 		p.Screen = commons.ScreenHome
@@ -648,12 +690,12 @@ func (p *Page) AskCard(id string, c drill.RhythmCard) (kept bool) {
 		cardID: id}
 	r.tempoKey = r.stage.Title
 	r.beat = 60 / p.rhythmBpm(r)
-	r.origin, r.clicks = look.Seconds()+0.4, 0
 	wasHere := p.Screen == commons.ScreenRhythm
 	kept = wasHere && old.beat == r.beat
 	if kept {
-		r.origin, r.clicks = old.origin, old.clicks
+		r.origin, r.first, r.jumps = old.origin, old.first, old.jumps
 	} else {
+		p.startClock(&r)
 		p.Player.Stop()
 	}
 	if !wasHere {

@@ -21,6 +21,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"gehoer/internal/splash"
 )
 
 // standIn is index.js of a build: it starts threads that never answer,
@@ -217,7 +219,8 @@ func buildOf(t *testing.T, build string) map[string]string {
 	}
 	named := func(path string) string { // as package-web.sh names them
 		source := strings.NewReplacer("__V__", build,
-			"__SIZES__", "{}").Replace(read(t, path))
+			"__SIZES__", "{}", "__RUN_STEP__",
+			fmt.Sprint(splash.RunStep)).Replace(read(t, path))
 		return regexp.MustCompile(`"\./(loading|funnel|puff-worker)\.js"`).
 			ReplaceAllString(source, `"./$1.js?v=`+build+`"`)
 	}
@@ -408,8 +411,21 @@ func TestGameWithoutItsPicture(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			v := newVisitor(t, buildOf(t, "one"))
 			v.s.set(func() { c.spoil(v.s) })
+			v.do("script.addPreloadScript", map[string]any{
+				"functionDeclaration": `() => {
+	globalThis.uncaught = [];
+	// this site has no tones for the scale, and they are left out
+	addEventListener("unhandledrejection", (e) =>
+		e.reason?.name === "EncodingError" ||
+			uncaught.push(String(e.reason)));
+}`}, &struct{}{})
 			v.enter()
 			v.play("one")
+			var uncaught []string
+			v.ask(t, `uncaught`, &uncaught)
+			if len(uncaught) > 0 {
+				t.Errorf("nobody caught %q", uncaught)
+			}
 		})
 	}
 }

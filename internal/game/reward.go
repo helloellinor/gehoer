@@ -19,13 +19,13 @@ import (
 // leads its praise, is decided in internal/praise; here it is shown.
 
 // onRight is all that a right answer sets off, given with the button of
-// the given choice: the points rise and the button sparks at once, he
+// the given choice: the points show and the button sparks at once, he
 // praises it, and the tones sound with the name of what was heard. It
 // reports whether he had words of praise for it.
 func (g *Game) onRight(choice int, now float64) (worded bool) {
 	j := &g.juice
 	x, y := g.buttonCentre(choice)
-	m := g.scoreRight(choice, now)
+	m := g.scoreRight(now)
 	button := rl.NewVector2(x, y)
 	green := []rl.Color{look.Right, look.Shade(look.Right, 1.35)}
 	g.stage.Burst(button, 12, green, now, g.Pop)
@@ -54,13 +54,9 @@ func (g *Game) onRight(choice int, now float64) (worded bool) {
 	return lead != praise.LeadNone
 }
 
-// scoreRight gives the points, which rise from the button of the choice,
-// and tells what is known of the answer, to praise it by.
-func (g *Game) scoreRight(choice int, now float64) praise.Moment {
-	x, top := g.buttonCentre(choice)
-	if choice >= 0 && choice < len(g.buttons) {
-		top = g.buttons[choice].Rect.Y
-	}
+// scoreRight gives the points, and tells what is known of the answer, to
+// praise it by.
+func (g *Game) scoreRight(now float64) praise.Moment {
 	thinking := max(0, now-g.q.unlockAt)
 	points, luck := praise.ScoreRight(praise.Answer{
 		Thinking: thinking,
@@ -68,8 +64,8 @@ func (g *Game) scoreRight(choice int, now float64) praise.Moment {
 		Streak:   g.streak,
 		Right:    g.right,
 	}, luckDraw)
-	g.juice.gainLevel = int(luck) // the points rise in its mood
-	news := g.gainQuiet(points, x, top-8, now)
+	g.juice.gainLevel = int(luck) // the points show in its mood
+	news := g.gainQuiet(points, now)
 	g.juice.gainLevel = 0 // other points (a bonus, a star) are plain
 	return g.rightMoment(thinking, luck, news)
 }
@@ -239,12 +235,11 @@ func (g *Game) onBonus(state run.BonusState, now float64) {
 	g.q.blitz.PraisedAt = 0 // the star, and what he says, show alone
 	switch state {
 	case run.BonusWon:
-		x, y := g.starCentre()
-		g.gain(praise.StarPoints*g.combo(), x, y+40, now)
+		g.gain(praise.StarPoints*g.combo(), now)
 		// the star flies from the note up to the stars, the bank
 		band := g.band.Canvas
 		from := rl.NewVector2(band.X+band.Width/2, band.Y+30)
-		bank := rl.NewVector2(x, y)
+		bank := rl.NewVector2(g.starCentre())
 		j.starLandAt = g.stage.Fly(from, bank, now)
 		// at once, on the key: the glass rings and the star takes
 		// off; it lands in the bank with a spray of its own, quietly
@@ -259,8 +254,7 @@ func (g *Game) onBonus(state run.BonusState, now float64) {
 				Size: 36, Down: -60})
 		}
 	case run.BonusSlow:
-		x, y := g.starCentre()
-		g.gain(praise.SlowPoints*g.combo(), x, y+40, now)
+		g.gain(praise.SlowPoints*g.combo(), now)
 	}
 	j.advanceAt = now + advanceRight*g.q.pace()
 	if state == run.BonusWrong {

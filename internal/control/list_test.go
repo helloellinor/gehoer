@@ -28,7 +28,7 @@ func TestTapChoosesRow(t *testing.T) {
 	row := Button{Rect: rl.NewRectangle(0, 100, 400, 80)}
 	other := Button{Rect: rl.NewRectangle(0, 200, 400, 80)}
 	at := rl.NewVector2(200, 140)
-	taps := func() []rl.Vector2 { return []rl.Vector2{at} }
+	taps := func() []Tap { return []Tap{{At: at}} }
 
 	var l List
 	BeginFrame(taps)
@@ -59,8 +59,8 @@ func TestQuickTapEndsDrag(t *testing.T) {
 		fingers = false
 	}()
 	l := List{key: "page", moved: true} // dragged, and let go
-	BeginFrame(func() []rl.Vector2 {
-		return []rl.Vector2{rl.NewVector2(200, 140)}
+	BeginFrame(func() []Tap {
+		return []Tap{{At: rl.NewVector2(200, 140)}}
 	})
 	l.Update("page", 1000, rl.NewRectangle(0, 0, 400, 400))
 	if l.Scrolling() {

@@ -26,6 +26,12 @@ type core struct {
 	// stage is where the flashes, the sparks and the flying stars are,
 	// with their sounds, over whichever screen is open
 	stage effects.Stage
+	// staged is the screen the words on the stage belong to
+	// (leaveWords)
+	staged commons.Screen
+
+	// flashing is the flash by the staff (flashplace.go)
+	flashing flashing
 
 	// frameAt is when the last frame was, to know a long absence
 	// (comeback.go)
@@ -62,6 +68,8 @@ func (g *Game) wire() *Game {
 	g.ladderPage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.signaturePage.State = &g.State
 	g.signaturePage.Frame = pageFrame{menuFrame{&g.core}, g}
+	g.nextstepPage.State = &g.State
+	g.nextstepPage.Frame = pageFrame{menuFrame{&g.core}, g}
 	g.board.State = &g.State
 	g.board.Frame = menuFrame{&g.core}
 	return g

@@ -356,6 +356,7 @@ static void followWindow() {
 // tap between two frames, or a second finger, would be lost.
 #define MAX_TAPS 32
 static float tapX[MAX_TAPS], tapY[MAX_TAPS];
+static int64_t tapAt[MAX_TAPS]; // when, in ns on CLOCK_MONOTONIC
 static int tapN = 0;
 static int32_t (*raylibInput)(struct android_app *, AInputEvent *) = NULL;
 
@@ -396,7 +397,6 @@ static int leavingBack(struct android_app *app, AInputEvent *e) {
 // (audiodebug_android.go): when a finger last came down, and when the
 // player last came back, in ns on CLOCK_MONOTONIC
 long long gehoerTapAt = 0, gehoerResumedAt = 0;
-#include <time.h>
 #endif
 
 static int32_t onInput(struct android_app *app, AInputEvent *e) {
@@ -413,6 +413,7 @@ static int32_t onInput(struct android_app *app, AInputEvent *e) {
 				AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT;
 			tapX[tapN] = AMotionEvent_getX(e, i);
 			tapY[tapN] = AMotionEvent_getY(e, i);
+			tapAt[tapN] = AMotionEvent_getEventTime(e);
 			tapN++;
 #ifdef GEHOER_AUDIO_DEBUG
 			gehoerTapAt = AMotionEvent_getEventTime(e);
@@ -429,6 +430,7 @@ static void catchTaps() {
 	app->onInputEvent = onInput;
 }
 
+#include <time.h>
 #include <unistd.h>
 extern void SetMasterVolume(float volume); // raylib's
 // in raylib's copy for Android (cmd/patchraylib/native/resume.h)
@@ -487,10 +489,18 @@ static void catchCommands() {
 	app->onAppCmd = onCommand;
 }
 
-// takeTaps copies the taps since last time into x, y and forgets them.
-static int takeTaps(float *x, float *y) {
+// takeTaps copies the taps since last time into x, y, with how long ago each
+// was, in seconds, and forgets them.
+static int takeTaps(float *x, float *y, double *ago) {
 	int n = tapN;
-	for (int i = 0; i < n; i++) { x[i] = tapX[i]; y[i] = tapY[i]; }
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	long long now = t.tv_sec*1000000000LL + t.tv_nsec;
+	for (int i = 0; i < n; i++) {
+		x[i] = tapX[i];
+		y[i] = tapY[i];
+		ago[i] = (now - tapAt[i])/1e9;
+	}
 	tapN = 0;
 	return n;
 }
@@ -509,8 +519,10 @@ import (
 	"unsafe"
 
 	"gehoer"
+	"gehoer/internal/control"
 	"gehoer/internal/game"
 	"gehoer/internal/localization"
+	"gehoer/internal/look"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -694,13 +706,18 @@ func askPhone(p *game.Platform) {
 		C.free(unsafe.Pointer(t))
 		C.free(unsafe.Pointer(x))
 	}
-	p.Taps = func() []rl.Vector2 {
+	p.Taps = func() []control.Tap {
 		C.catchTaps()
-		var x, y [32]C.float
-		n := int(C.takeTaps(&x[0], &y[0]))
-		out := make([]rl.Vector2, n)
+		var x, y [C.MAX_TAPS]C.float
+		var ago [C.MAX_TAPS]C.double
+		n := int(C.takeTaps(&x[0], &y[0], &ago[0]))
+		now := look.Seconds()
+		out := make([]control.Tap, n)
 		for i := range out {
-			out[i] = rl.NewVector2(float32(x[i]), float32(y[i]))
+			out[i] = control.Tap{
+				At:   rl.NewVector2(float32(x[i]), float32(y[i])),
+				When: now - float64(ago[i]),
+			}
 		}
 		return out
 	}

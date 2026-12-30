@@ -15,8 +15,7 @@ const (
 
 // Derived unit variables initialized on package load
 var (
-	fontLoadSizePx   = musicFontSizePx * musicFontLoadMultiplier
-	fontRenderSizePx = emPx * raylibFontScaleFactor
+	fontLoadSizePx = musicFontSizePx * musicFontLoadMultiplier
 
 	emPx         = float32(musicFontSizePx)
 	staffSpacePx = emPx * 0.25

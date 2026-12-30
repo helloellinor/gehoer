@@ -50,9 +50,9 @@ var introNotes = [...]introNote{
 // The timings of the web page's picture, in seconds.
 const (
 	introFadeIn = 0.3 // a part fades in
-	// from one note of the scale to the next: the app plays them
+	// at least this between two notes while the game loads; when it is
+	// ready they run (RunStep)
 	introStep  = 0.16
-	introWait  = 0.3  // the whole scale stands a moment
 	introSweep = 0.55 // the staff turns into the name
 	introStay  = 0.56 // from the start of the sweep until the game is drawn
 	introFade  = 0.35 // the picture fades from over the game
@@ -74,11 +74,19 @@ type Screen struct {
 	leland rl.Font // the clef, the notehead and the accidentals
 	// sounds a note as it comes; nil before the sound is ready
 	play func(midi int)
+	// sounds the notes from one to the last, a RunStep apart, as one
+	// sound; false when it cannot yet
+	run func(from int) bool
 
 	staff, clef, name introPart
 	notes             [len(introNotes)]introPart
 
 	want, shown int // the notes due by what is loaded, and shown
+	// when the run to the top began, 0 before; its first note, and
+	// whether it is one sound
+	runAt   float64
+	runFrom int
+	oneRun  bool
 	// the game has loaded: the rest of the scale, then the name
 	loaded bool
 	// how far the sweep slides the picture, in layout units, to the middle
@@ -410,17 +418,19 @@ func (l *Screen) advance(now float64) {
 	if l.staff.at == 0 || l.clef.at == 0 || l.play == nil {
 		return // the notes wait for the staff, and for their tones
 	}
-	l.nextNote(now)
+	if l.loaded {
+		l.runUp(now)
+	} else {
+		l.nextNote(now)
+	}
 	l.beginSweep(now)
 }
 
 // nextNote shows and sounds the scale's next note, when its share of the
-// loading is reached and it is ready, in time after the one before it.
+// loading is reached and it is ready, in time after the one before it. The
+// last one shown rings and stands for as long as the loading takes.
 func (l *Screen) nextNote(now float64) {
 	due := min(max(1, l.want), len(introNotes))
-	if l.loaded {
-		due = len(introNotes)
-	}
 	i := l.shown
 	if i >= due || !l.notes[i].ready(l.w) {
 		return
@@ -433,14 +443,46 @@ func (l *Screen) nextNote(now float64) {
 	l.shown++
 }
 
+// runUp plays the notes still to come when the game has loaded, evenly,
+// a RunStep apart: all of the scale after a quick start, none after a
+// slow one. A frame that comes late shows every note it owes.
+func (l *Screen) runUp(now float64) {
+	if l.shown == len(introNotes) {
+		return
+	}
+	if l.runAt == 0 {
+		ready := true
+		for i := range l.notes[l.shown:] {
+			ready = l.notes[l.shown+i].ready(l.w) && ready
+		}
+		if !ready || l.shown > 0 &&
+			now < l.notes[l.shown-1].at+RunStep {
+			return
+		}
+		l.runAt, l.runFrom = now, l.shown
+		l.oneRun = l.run != nil && l.run(l.shown)
+	}
+	for l.shown < len(introNotes) {
+		at := l.runAt + float64(l.shown-l.runFrom)*RunStep
+		if at > now {
+			return
+		}
+		l.notes[l.shown].at = at
+		if !l.oneRun {
+			l.play(introNotes[l.shown].midi)
+		}
+		l.shown++
+	}
+}
+
 // beginSweep turns the staff into the name when the game has loaded, the
-// whole scale has stood a moment and the name is ready.
+// last note has had its time and the name is ready.
 func (l *Screen) beginSweep(now float64) {
 	if !l.loaded || l.sweepAt != 0 || l.shown < len(introNotes) ||
 		!l.name.ready(l.w) {
 		return
 	}
-	if now-l.notes[len(l.notes)-1].at > introWait {
+	if now-l.notes[len(l.notes)-1].at >= RunStep {
 		l.sweepAt, l.name.at = now, now
 	}
 }
@@ -529,6 +571,12 @@ func (l *Screen) WithSound(p *sound.Player) {
 	if l == nil {
 		return
 	}
+	var midis []int
+	for _, n := range introNotes {
+		midis = append(midis, n.midi)
+	}
+	run := p.NewRun(midis)
+	l.run = func(from int) bool { return run.Play(from, RunStep) }
 	for _, n := range introNotes {
 		p.Load(n.midi)
 		l.Frame() // the staff may come meanwhile

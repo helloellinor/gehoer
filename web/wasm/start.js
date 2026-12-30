@@ -10,19 +10,23 @@ import * as funnel from "./funnel.js"; // where players stop (Sak 240)
 const V = "__V__"; // the build's name, so a browser never runs an old one
 const canvas = document.getElementById("canvas");
 
-// the scale climbs with the bytes of both downloads together
+// The scale climbs with the loading: the bytes of both downloads together
+// are the first six of its eight notes, the program set up is the seventh,
+// and the last one is the game itself, ready.
+const FILES = 6 / 8, SET_UP = 7 / 8;
 let show = null, share = 0;
 // begun as the page opened (index.html); here, if it was not
 const lasting = globalThis.gehoerLasting ??
   start(document.getElementById("scale"));
-lasting.then((l) => { show = l.show; show(share); });
+// a picture that cannot be drawn does not hold the game up (gameReady)
+lasting.then((l) => { show = l.show; show(share); }).catch(() => {});
 const sizes = {}, loaded = {};
 function progress(name, got, total) {
   loaded[name] = got;
   sizes[name] = total;
   const all = Object.values(sizes).reduce((a, b) => a + b, 0);
   const done = Object.values(loaded).reduce((a, b) => a + b, 0);
-  if (all > 0) share = Math.min(1, done / all);
+  if (all > 0) share = Math.min(1, done / all) * FILES;
   show?.(share);
 }
 
@@ -69,6 +73,8 @@ const [wasm, data] = await Promise.all([
   fetched("index.data").then((res) => res.arrayBuffer()),
 ]);
 
+// the name, while the game starts
+lasting.then((l) => l.filesHere()).catch(() => {});
 // the game reads what is saved from here on, and nobody else may put
 // anything there. Not here yet, account.js finds that out as it comes.
 // It asks no server, and is not waited for
@@ -87,7 +93,10 @@ globalThis.gehoerBuild = parseInt(V.slice(0, 7), 16) || 0;
 globalThis.Module = {
   canvas,
   instantiateWasm: (imports, done) => {
-    WebAssembly.instantiate(wasm, imports).then((made) => done(made, wasm));
+    WebAssembly.instantiate(wasm, imports).then((made) => {
+      show?.(SET_UP);
+      done(made, wasm);
+    });
     return {};
   },
   getPreloadedPackage: () => data,
@@ -97,9 +106,8 @@ globalThis.Module = {
   // the game calls this after its first frame (glue.c)
   gameReady: async () => {
     funnel.markLoadDone();
-    show?.(1);
-    // the staff turns into the name; a font that fails, or never answers,
-    // does not hold the game up (Sak 400)
+    // the rest of the scale, and the staff turns into the name; a font that
+    // fails, or never answers, does not hold the game up (Sak 400)
     await Promise.race([lasting.then((l) => l.logo()).catch(() => {}),
       new Promise((done) => setTimeout(done, LONGEST))]);
     globalThis.gehoerVisSpel(); // the button on a phone, else straight in

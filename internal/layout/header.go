@@ -16,13 +16,16 @@ type Header struct {
 	Back, Stars    control.Button
 	TitleX, TitleY float32
 	TitleSize      float32
+	// TwoRows: the title has a row of its own under the buttons and the
+	// counters, upright and where they would leave it too little room.
+	TwoRows bool
 }
 
 // bottom is the panel's lower edge.
 func (h *Header) Bottom() float32 { return h.Panel.Y + h.Panel.Height }
 
-// UnderStars is the room for one more button w wide on an upright header, at
-// the right end of the title's row: all of it on the panel, as far from its
+// UnderStars is the room for one more button w wide on a header of two rows,
+// at the right end of the title's: all of it on the panel, as far from its
 // edge as from the stars over it.
 func (h *Header) UnderStars(w float32) rl.Rectangle {
 	s := h.Stars.Rect
@@ -38,12 +41,15 @@ type HeaderStyle struct {
 	big bool
 	// noSubtitle keeps no room for a line under the title.
 	noSubtitle bool
+	// counters is the exercise's: the score, and what else is counted,
+	// stand beside the title.
+	counters bool
 }
 
 // The headers there are: the exercise's, the menu pages', and that of home
 // and the boards.
 var (
-	ExerciseHeader = HeaderStyle{noSubtitle: true}
+	ExerciseHeader = HeaderStyle{noSubtitle: true, counters: true}
 	MenuPageHeader = HeaderStyle{big: true, noSubtitle: true}
 	HomeHeader     = HeaderStyle{}
 )
@@ -70,6 +76,10 @@ const menuTitleSize = 28 * look.MinorSixth // over a label, 28: 44.4
 // headerH is the height of the header panel lying down: a tritone over a
 // control, 141.4.
 const headerH = control.ControlH * look.Tritone
+
+// twoRowsUnder: lying down, a canvas narrower than this, a tablet's, has no
+// room for the title beside the counters.
+const twoRowsUnder = 1350
 
 // avoidHole narrows r so it keeps out of the camera hole, from the side the
 // hole is on.
@@ -120,8 +130,14 @@ func LayHeader(c Canvas, s HeaderStyle, withMode bool) Header {
 			rowH-2*look.Pad),
 		Corners: look.Corners{small, inner, small, small},
 		OnPanel: true}
+	if withMode && !c.upright() {
+		h.Stars.Rect.X = c.W - look.Pad - 200 - look.Pad - 150
+		h.Stars.Rect.Width = 150
+		h.Stars.Corners[1] = small
+	}
 	h.Panel = rl.NewRectangle(0, 0, c.W, rowH)
-	if c.upright() {
+	h.TwoRows = c.upright() || s.counters && c.W < twoRowsUnder
+	if h.TwoRows {
 		// under the buttons: the title and the room under it. The
 		// gap under the buttons is pad, and so is the one under that
 		h.TitleX, h.TitleY = sideMargin+28, rowH
@@ -132,11 +148,6 @@ func LayHeader(c Canvas, s HeaderStyle, withMode bool) Header {
 				look.Pad
 		}
 	} else {
-		if withMode {
-			h.Stars.Rect.X = c.W - look.Pad - 200 - look.Pad - 150
-			h.Stars.Rect.Width = 150
-			h.Stars.Corners[1] = small
-		}
 		h.TitleX = h.Back.Rect.X + h.Back.Rect.Width + look.Pad
 		// the title and the room under it, one block, centred in the
 		// bar

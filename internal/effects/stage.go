@@ -14,7 +14,7 @@ import (
 )
 
 // Stage is all that plays over the screen for a moment: words that flash,
-// points that rise, sparks, stars that fly, and the picture's own shake
+// points just won, sparks, stars that fly, and the picture's own shake
 // and jump. It is given every place as a point on the canvas, and knows
 // nothing of what stands there.
 //
@@ -90,6 +90,13 @@ func (s *Stage) Fly(from, to rl.Vector2, at float64) (lands float64) {
 // Clear takes the words and the sparks away at once.
 func (s *Stage) Clear() { s.Popups, s.Sparks = nil, nil }
 
+// ClearBefore takes away the words shown before the time at: those of a
+// screen that was left, which has other things where they stand.
+func (s *Stage) ClearBefore(at float64) {
+	s.Popups = slices.DeleteFunc(s.Popups,
+		func(p Popup) bool { return p.At < at })
+}
+
 // Tick plays the sounds now due, and drops the sparks, the words and the
 // stars whose time is over.
 func (s *Stage) Tick(now float64) {
@@ -144,6 +151,9 @@ func (s *Stage) shake(now float64) float32 {
 	f := float32(1 - since/length)
 	return 6 * f * float32(math.Sin(since*60))
 }
+
+// JumpUp and JumpDown are how far a jump goes at most, up and then down.
+const JumpUp, JumpDown = 12, 8
 
 func (s *Stage) lift(now float64) float32 {
 	const length = 0.45

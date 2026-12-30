@@ -70,14 +70,13 @@ const (
 )
 
 // The cells, as indices into Cells, whose IDs tell the note values. Most
-// are named by their syllables; Tiki is only the code's old word for
-// sixteenths, which are said ta-ka-ta-ka.
+// are named by their syllables.
 const (
 	CellTa = iota
 	CellTaka
-	CellTiki
-	CellTaTiki
-	CellTikiTa
+	CellTakaTaka
+	CellTaTaka
+	CellTakaTa
 	CellTaa
 	CellTaaKa
 	CellPause
@@ -98,15 +97,15 @@ var Cells = [...]Cell{
 	CellTaka: {ID: "two-eighths",
 		name: "ta-ka", Beats: 1, Notes: []rhythmNote{{}, {At: 0.5}},
 		Beams: [][2]int{{0, 1}}},
-	CellTiki: {ID: "four-sixteenths",
+	CellTakaTaka: {ID: "four-sixteenths",
 		name: "ta-ka-ta-ka", Beats: 1,
 		Notes: []rhythmNote{{}, {At: 0.25}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 3}}, Beams2: [][2]int{{0, 3}}},
-	CellTaTiki: {ID: "eighth-two-sixteenths",
+	CellTaTaka: {ID: "eighth-two-sixteenths",
 		name: "ta-ta-ka", Beats: 1,
 		Notes: []rhythmNote{{}, {At: 0.5}, {At: 0.75}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{1, 2}}},
-	CellTikiTa: {ID: "two-sixteenths-eighth",
+	CellTakaTa: {ID: "two-sixteenths-eighth",
 		name: "ta-ka-ta", Beats: 1,
 		Notes: []rhythmNote{{}, {At: 0.25}, {At: 0.5}},
 		Beams: [][2]int{{0, 2}}, Beams2: [][2]int{{0, 1}}},
@@ -217,8 +216,8 @@ var RhythmStages = []RhythmStage{
 		[]int{CellDotted, CellTakada, CellTaDa}, 72, Meter{6, 8},
 		HandsOne},
 	{"sixteenths", "Sekstendelar", "Slaget delt på fire: ta-ka-ta-ka.",
-		[]int{CellTa, CellTaka, CellTiki, CellTaTiki, CellTikiTa},
-		66, Meter{4, 4}, HandsOne},
+		[]int{CellTa, CellTaka, CellTakaTaka, CellTaTaka,
+			CellTakaTa}, 66, Meter{4, 4}, HandsOne},
 	{"long-notes", "Lange notar",
 		"Tonar som varer over fleire slag: ta-a.",
 		[]int{CellTa, CellTaka, CellTaa, CellTaaKa}, 80, Meter{4, 4},
@@ -514,32 +513,6 @@ func BarOnsets(bar []int) []float64 {
 			tied = n.Tie
 		}
 		b += float64(Cells[c].Beats)
-	}
-	return out
-}
-
-// BarDurations is how long each stroke of BarOnsets lasts, in beats: to
-// the next note or rest of its cell, or to the cell's end. A tie holds
-// the stroke through the note it is tied to. A quarter before a rest is
-// one beat; a half note is two.
-func BarDurations(bar []int) []float64 {
-	var out []float64
-	for _, c := range bar {
-		cl := Cells[c]
-		for i, n := range cl.Notes {
-			if n.Head >= HeadRest || i > 0 && cl.Notes[i-1].Tie {
-				continue
-			}
-			next := i + 1
-			if n.Tie {
-				next++
-			}
-			end := float64(cl.Beats)
-			if next < len(cl.Notes) {
-				end = cl.Notes[next].At
-			}
-			out = append(out, end-n.At)
-		}
 	}
 	return out
 }

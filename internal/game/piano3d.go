@@ -119,7 +119,10 @@ func (g *Game) pianoRect() rl.Rectangle {
 // RenderPiano draws the 3D piano for the next frame, for the tools, which
 // draw without Run.
 func RenderPiano(g *Game) {
-	if g.Screen == commons.ScreenExercise {
+	switch g.Screen {
+	case commons.ScreenExercise:
 		g.renderPiano()
+	case commons.ScreenScaleSteps:
+		g.nextstepPage.RenderPiano()
 	}
 }

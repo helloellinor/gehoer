@@ -74,14 +74,17 @@ func (e *Engraver) BeginStaff(buf *CommandBuffer, clef string,
 	width float32, room rl.Rectangle, line func(int) rl.Color) Staff {
 	buf.Clear()
 	s := PlaceStaff(width, room)
+	camera := look.ViewCamera()
 	if look.Touch {
 		scale, offset := look.ViewScale()
 		mid := rl.NewVector2(look.ScreenWidth/2, BlockMid)
 		at := rl.NewVector2(offset.X+s.cx*scale, offset.Y+s.cy*scale)
+		camera = rl.Camera2D{Offset: at, Target: mid,
+			Zoom: scale * s.zoom}
 		rl.EndMode2D()
-		rl.BeginMode2D(rl.Camera2D{Offset: at, Target: mid,
-			Zoom: scale * s.zoom})
+		rl.BeginMode2D(camera)
 	}
+	buf.pixels = PixelsUnder(camera)
 	if line == nil {
 		line = func(int) rl.Color { return look.StaffInk }
 	}

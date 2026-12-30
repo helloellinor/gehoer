@@ -9,6 +9,8 @@ import (
 	"gehoer/internal/look"
 	"gehoer/internal/material"
 	"gehoer/internal/notation"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
 // Discs are the answers, on the circle: both rings when the key is asked,
@@ -79,10 +81,8 @@ func (p *Page) Draw() {
 	staff := e.BeginStaff(buf, "gClef", layout.PageStaffW,
 		p.Frame.StaffRoom(l.Staff), nil)
 	if !q.ToSign || q.Shown {
-		after := notation.StaffSpacesToPixels(0.6) +
-			e.GlyphWidth("gClef")
 		sign, at := gamut.KeySignature(gamut.Signs(q.Place))
-		e.Signature(buf, sign, at, 0, staff.ClefX+after, staff.Y,
+		e.Signature(buf, sign, at, 0, p.signsX(staff), staff.Y,
 			look.StaffInk)
 	}
 	buf.Execute(p.Renderer)
@@ -112,4 +112,66 @@ func (p *Page) Draw() {
 		control.Pressable(p, l.Next, control.Disabled)
 		control.Pressable(p, l.Replay, control.Disabled)
 	}
+}
+
+// signsX is where the signature begins, after the clef.
+func (p *Page) signsX(s notation.Staff) float32 {
+	return s.ClefX + notation.StaffSpacesToPixels(0.6) +
+		p.Engraver.GlyphWidth("gClef")
+}
+
+// staffPlace is where the staff stands.
+func (p *Page) staffPlace() notation.Staff {
+	return notation.PlaceStaff(layout.PageStaffW,
+		p.Frame.StaffRoom(p.Layout().Staff))
+}
+
+// StaffLines is where the staff's lines stand on the canvas.
+func (p *Page) StaffLines() rl.Rectangle {
+	return p.staffPlace().LinesOnCanvas(layout.PageStaffW)
+}
+
+// StaffBoxes are the boxes round the staff's clef and the signs seen on it,
+// on the canvas: what words that flash keep clear of.
+func (p *Page) StaffBoxes() []rl.Rectangle {
+	q, e, at := &p.Question, p.Engraver, p.staffPlace()
+	ink := []rl.Rectangle{e.ClefBox("gClef", at.ClefX, at.Y)}
+	if !q.ToSign || q.Shown {
+		sign, places := gamut.KeySignature(gamut.Signs(q.Place))
+		ink = append(ink, e.SignatureBoxes(sign, places, 0,
+			p.signsX(at), at.Y)...)
+	}
+	for i := range ink {
+		ink[i] = at.ToCanvas(ink[i])
+	}
+	return ink
+}
+
+// StaffSeen changes whenever what is seen on the staff does.
+func (p *Page) StaffSeen() [4]int {
+	q := &p.Question
+	if q.ToSign && !q.Shown {
+		return [4]int{1} // no signs
+	}
+	return [4]int{0, q.Place}
+}
+
+// StaffFree is the room round the staff: upright between the header and the
+// circle, lying down beside it, and on the Mac over the controls.
+func (p *Page) StaffFree() rl.Rectangle {
+	l := p.Layout()
+	if !look.Touch {
+		s := p.Frame.StaffRoom(rl.Rectangle{})
+		s.Height = l.Replay.Rect.Y - s.Y
+		return s
+	}
+	s := l.Staff
+	top, foot := s.Y-look.Pad, s.Y+s.Height+look.Pad
+	if !look.Portrait() {
+		// the staff is in the middle of a higher room
+		dock := look.ScreenHeight - l.DockH
+		top, foot = top-(dock-foot), dock
+	}
+	return rl.NewRectangle(s.X+look.Pad, top, s.Width-2*look.Pad,
+		foot-top)
 }

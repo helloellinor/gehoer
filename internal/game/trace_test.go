@@ -110,6 +110,21 @@ func TestTrace(t *testing.T) {
 	checkGolden(t, traceFile, traceMade)
 }
 
+// keepMade writes what was made where a golden file says otherwise into the
+// folder GOLDEN_MADE names, if any. CI sets it and keeps the folder: the
+// tables are made without the licensed fonts, and CI has none.
+func keepMade(t *testing.T, file, made string) {
+	t.Helper()
+	folder := os.Getenv("GOLDEN_MADE")
+	if folder == "" {
+		return
+	}
+	to := filepath.Join(folder, filepath.Base(file))
+	if err := os.WriteFile(to, []byte(made), 0o644); err != nil {
+		t.Error(err)
+	}
+}
+
 // checkGolden compares what was made now with a golden file; with -update
 // it writes the file first.
 func checkGolden(t *testing.T, file, made string) {
@@ -129,6 +144,7 @@ func checkGolden(t *testing.T, file, made string) {
 		t.Fatal(err)
 	}
 	if d := traceDiff(string(want), made); d != "" {
+		keepMade(t, file, made)
 		t.Errorf("the player meets something else than %s says "+
 			"(- the file, + now):\n%s", file, d)
 	}

@@ -88,6 +88,7 @@ var screenNames = map[string]string{
 	"game_over": "Spelet slutt", "settings": "Innstillingar",
 	"rhythm": "Rytme", "step": "Tonestige", "key_sig": "Forteikn",
 	"weekly_test_answers": "Svara på vekeprøva",
+	"scale_steps":         "Neste steg",
 }
 
 // played reports whether the game itself told of anything: an answer, or
