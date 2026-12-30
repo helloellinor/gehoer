@@ -254,6 +254,35 @@ func TestSlowFrameKeepsTheStroke(t *testing.T) {
 	}
 }
 
+// A tap along with the count that the page hears of late, in the frame that
+// lets the player in, is no stroke of the bar's. One just after that moment
+// is.
+func TestLateCountInTapIsNoStroke(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the cards' own file
+	for _, c := range []struct {
+		off    float64 // from when strokes begin to count
+		struck bool
+	}{{-0.25, false}, {-0.01, false}, {0.01, true}} {
+		tr := newTracer(t)
+		tr.begin("a late count-in tap")
+		tr.stage("halves", drill.StepRead, false)
+		r := &tr.p.round
+		opens := tr.dev.heardAt(r.opens)
+		tr.at(opens - 0.3)
+		tr.step = opens + 0.05 - tr.now // a slow frame, past it
+		tr.when, tr.felt = opens+c.off, 0
+		tr.dev.puts = nil
+		tr.key(rl.KeySpace)
+		if r.state != rhythmWaits {
+			t.Fatal("the player was not let in")
+		}
+		if _, struck := r.firstTap(); struck != c.struck {
+			t.Errorf("%+.0f ms: taken for a stroke %v", c.off*1000,
+				struck)
+		}
+	}
+}
+
 // The player's own stroke sounds where it can be heard as the stroke. Where
 // the output is too slow for that it is felt.
 func TestOwnStrokeIsHeardOrFelt(t *testing.T) {

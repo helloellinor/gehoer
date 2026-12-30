@@ -10,6 +10,42 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// The measures written down for the notes are those of the shapes drawn. With
+// flags -1, as at no combo at all, a note is the one without.
+func TestNoteInks(t *testing.T) {
+	for flags := -1; flags < len(noteInks); flags++ {
+		if got, want := noteInk(flags), measured(flags); got != want {
+			t.Errorf("%d flags: %v is written down, and the shape "+
+				"is\n{%v, %v, %v, %v}", flags, got,
+				want.left, want.right, want.top, want.bottom)
+		}
+	}
+	if most := flags(5); most != len(noteInks)-1 {
+		t.Errorf("%d flags at the highest combo, and %d notes measured",
+			most, len(noteInks))
+	}
+}
+
+// measured goes through a note's shape point by point for where it ends.
+func measured(flags int) inkEdges {
+	const s = 200.0
+	key := material.SugarKey{Filled: true, Note: true, Flags: flags}
+	left, right, top, bottom := s, 0.0, s, 0.0
+	for y := 0.5; y < s; y++ {
+		for x := 0.5; x < s; x++ {
+			if material.InShape(key, x, y, s, 1) {
+				left, right = min(left, x), max(right, x)
+				top, bottom = min(top, y), max(bottom, y)
+			}
+		}
+	}
+	part := func(at float64) float32 {
+		const r = s / 2 * 0.86 // the radius InShape draws within
+		return float32((at - s/2) / r)
+	}
+	return inkEdges{part(left), part(right), part(top), part(bottom)}
+}
+
 // The score is read on the ground of every step of the combo, in both
 // themes: at ×1 the page (the Mac) and the chip (the phone), at ×2 to ×4
 // metal with the digits struck into it, at ×5 diamond. On diamond the dark
