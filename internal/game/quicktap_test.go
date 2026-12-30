@@ -2,6 +2,7 @@ package game
 
 import (
 	"fmt"
+	"strings"
 
 	"gehoer/internal/control"
 	"gehoer/internal/look"
@@ -50,6 +51,7 @@ func quickTapsAnswer() string {
 		return false
 	}
 
+	var faults []string
 	steps, notes := false, false
 	for i, pr := range g.Programs {
 		switch {
@@ -61,7 +63,8 @@ func quickTapsAnswer() string {
 			at := q.At
 			if !tapAlong(page.PianoDrawn(), page.RenderPiano,
 				func() bool { return q.Missed || q.At != at }) {
-				return "Neste steg: no quick tap answers"
+				faults = append(faults,
+					"Neste steg: no quick tap answers")
 			}
 		case !notes:
 			g.startLesson(i, 0)
@@ -72,9 +75,12 @@ func quickTapsAnswer() string {
 			g.syncChoiceButtons()
 			g.renderPiano()
 			r := piano.Board{}.Drawn(g.pianoRect())
-			if !tapAlong(r, g.renderPiano,
-				func() bool { return g.q.answered }) {
-				return "an ordinary lesson: no quick tap answers"
+			if !tapAlong(r, func() {
+				g.q.unlockAt = 0 // the question has been heard
+				g.renderPiano()
+			}, func() bool { return g.q.answered }) {
+				faults = append(faults, "an ordinary lesson: "+
+					"no quick tap answers")
 			}
 		}
 	}
@@ -82,5 +88,5 @@ func quickTapsAnswer() string {
 		return fmt.Sprintf("lessons found: Neste steg %v, notes %v",
 			steps, notes)
 	}
-	return ""
+	return strings.Join(faults, "; ")
 }
