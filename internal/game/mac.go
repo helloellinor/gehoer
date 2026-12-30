@@ -96,9 +96,6 @@ func (g *core) macStatusMid() float32 {
 		nudges["mac/status"].Y
 }
 
-// macStatusBottom is where the row's highest parts end.
-func (g *core) macStatusBottom() float32 { return g.macStatusMid() + 25 }
-
 // macStarCentre is the middle of the row's star.
 func (g *Game) macStarCentre() (x, y float32) {
 	return macStatusRight() - g.chips().RowStarsWidth() + menus.MacGlyph,

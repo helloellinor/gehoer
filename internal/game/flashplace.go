@@ -7,7 +7,6 @@ import (
 	"gehoer/internal/commons"
 	"gehoer/internal/effects"
 	"gehoer/internal/look"
-	"gehoer/internal/notation"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -170,15 +169,6 @@ func (g *Game) takenByStaff(page staffPage, room rl.Rectangle, jumps bool) (
 		taken = append(taken, g.Esc)
 	}
 	return lines, taken
-}
-
-// staffLines is where the lines of the staff now shown stand on the canvas.
-func (g *Game) staffLines() rl.Rectangle {
-	if p, ok := g.staffPageNow(); ok {
-		return p.StaffLines()
-	}
-	v := g.staffNow()
-	return notation.PlaceStaff(v.Length, v.Room).LinesOnCanvas(v.Length)
 }
 
 // roomFor is how far a text whose letters are inks must move to lie in room
