@@ -205,6 +205,28 @@ func TestOutputChangesMidway(t *testing.T) {
 	}
 }
 
+// Over headphones, the device once cannot tell how late they are, while the
+// bar is struck: the bar goes on.
+func TestMissedDelayMidway(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // the cards' own file
+	tr := newTracer(t)
+	tr.begin("a miss")
+	tr.dev.delay = 0.17
+	tr.stage("halves", drill.StepRead, false)
+	r := &tr.p.round
+	tr.at(tr.dev.heardAt(r.starts))
+	tr.key(rl.KeySpace)
+	starts := r.starts
+	tr.dev.mute = 1
+	tr.at(tr.now + 0.5)
+	if tr.dev.mute != 0 {
+		t.Fatal("the device was not asked")
+	}
+	if _, struck := r.firstTap(); !struck || r.starts != starts {
+		t.Error("the bar was begun again")
+	}
+}
+
 // The player's own stroke sounds where it can be heard as the stroke. Where
 // the output is too slow for that it is felt.
 func TestOwnStrokeIsHeardOrFelt(t *testing.T) {

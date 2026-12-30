@@ -50,6 +50,7 @@ func (t *Track) Look(now float64) {
 // which it was not used. The next answer is no jump.
 func (t *Track) Forget() {
 	t.clock.seen, t.clock.odd = t.clock.seen[:0], t.clock.odd[:0]
+	t.clock.missed = 0
 }
 
 // Heard is the second of sound heard at the moment at.

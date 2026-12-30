@@ -114,6 +114,56 @@ func TestTrackLetsASlipBe(t *testing.T) {
 	}
 }
 
+// An answer or a few that do not come change nothing: the track goes by what
+// it was last told, also when it had hardly been told anything.
+func TestTrackLetsAMissBe(t *testing.T) {
+	for _, told := range []float64{0.05, 5} { // seconds before the miss
+		for misses := 1; misses <= 4; misses++ {
+			o := &fakeOutput{now: 100, piece: 0.02, delay: 0.17,
+				noise: 0.003}
+			tr := o.track()
+			o.run(tr, told)
+			o.silent = true
+			for range misses {
+				o.now += askEvery + 0.01
+				tr.Look(o.now)
+			}
+			off := math.Abs(tr.Heard(o.now) - o.heard())
+			o.silent = false
+			off = max(off, o.run(tr, 5))
+			if off > 0.004 || tr.Jumps() != 0 || !tr.Known() {
+				t.Errorf("%d missed after %v s: %.1f ms off, "+
+					"%d jumps, known %v", misses, told,
+					off*1000, tr.Jumps(), tr.Known())
+			}
+		}
+	}
+}
+
+// A platform that stops telling is given up after about a second, and the
+// track goes on by a guess. When it tells again, that is taken at once.
+func TestTrackGivesUpASilentOutput(t *testing.T) {
+	o := &fakeOutput{now: 100, piece: 0.02, delay: 0.17, noise: 0.003}
+	tr := o.track()
+	o.run(tr, 5)
+	o.silent = true
+	o.run(tr, 0.5)
+	if !tr.Known() {
+		t.Error("given up within half a second")
+	}
+	o.run(tr, 1)
+	if tr.Known() || tr.Jumps() != 1 {
+		t.Errorf("silent for 1.5 s: known %v, %d jumps", tr.Known(),
+			tr.Jumps())
+	}
+	o.silent = false
+	if off := o.run(tr, 5); off > 0.004 || !tr.Known() ||
+		tr.Jumps() != 2 {
+		t.Errorf("telling again: %.1f ms off, known %v, %d jumps",
+			off*1000, tr.Known(), tr.Jumps())
+	}
+}
+
 // Where the platform cannot tell, the track goes on by a guess, and says
 // so.
 func TestTrackGuesses(t *testing.T) {

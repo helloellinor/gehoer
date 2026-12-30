@@ -14,6 +14,7 @@ type device struct {
 	delay float64 // from mixed till heard, at the least
 	fast  float64 // how much faster its clock runs than the game's
 	noise float64 // how far off its answers are, at the most
+	mute  int     // so many times to come it cannot tell
 
 	now  func() float64
 	puts []strike
@@ -38,6 +39,10 @@ func (d *device) track() *sound.Track {
 	return sound.NewTrack(sound.Output{
 		Mixed: d.mixed,
 		Zero: func() (float64, bool) {
+			if d.mute > 0 {
+				d.mute--
+				return 0, false
+			}
 			off := 0.0
 			if d.noise > 0 {
 				off = (rand.Float64()*2 - 1) * d.noise

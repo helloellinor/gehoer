@@ -14,13 +14,20 @@ type clock struct {
 	known bool      // the platform has told; else it is a guess
 	seen  []float64 // the last answers
 	odd   []float64 // the last ones, when they are far from zero
-	jumps int       // times zero was found to be another
-	next  float64   // when to ask again
+	// missed is how many times in a row the platform could not tell,
+	// though it has told before
+	missed int
+	jumps  int     // times zero was found to be another
+	next   float64 // when to ask again
 }
 
 const (
 	seenMost = 9 // answers kept: the middle one of them is taken
 	oddMost  = 3 // so many in a row far off, and zero is another
+	// missedMost is how many times in a row the platform may fail to
+	// tell before it is taken to have stopped: about a second, asked
+	// every askEvery. Till then what it last told holds.
+	missedMost = 5
 	// jumpAt is how far off, in seconds, an answer must be to be odd;
 	// a guess goes by the mixer's pieces, which are rough
 	jumpAt      = 0.015
@@ -33,14 +40,25 @@ const (
 )
 
 // due tells whether the platform is to be asked at the moment now: at
-// every frame till it has settled, and when the last answer was odd.
+// every frame till it has settled, and when the last answer was odd; but
+// not at once again when it could not tell.
 func (c *clock) due(now float64) bool {
+	if c.missed > 0 {
+		return now >= c.next
+	}
 	return len(c.seen) < seenMost || len(c.odd) > 0 || now >= c.next
 }
 
 // take takes in an answer, got at the moment now.
 func (c *clock) take(now, zero float64, known bool) {
 	c.next = now + askEvery
+	if !known && c.known && len(c.seen) > 0 {
+		// a guess in place of what it told would be another delay
+		if c.missed++; c.missed < missedMost {
+			return
+		}
+	}
+	c.missed = 0
 	if known != c.known || len(c.seen) == 0 {
 		if len(c.seen) > 0 && math.Abs(zero-c.zero) > jumpAt {
 			c.jumps++
