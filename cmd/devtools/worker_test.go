@@ -411,8 +411,21 @@ func TestGameWithoutItsPicture(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			v := newVisitor(t, buildOf(t, "one"))
 			v.s.set(func() { c.spoil(v.s) })
+			v.do("script.addPreloadScript", map[string]any{
+				"functionDeclaration": `() => {
+	globalThis.uncaught = [];
+	// this site has no tones for the scale, and they are left out
+	addEventListener("unhandledrejection", (e) =>
+		e.reason?.name === "EncodingError" ||
+			uncaught.push(String(e.reason)));
+}`}, &struct{}{})
 			v.enter()
 			v.play("one")
+			var uncaught []string
+			v.ask(t, `uncaught`, &uncaught)
+			if len(uncaught) > 0 {
+				t.Errorf("nobody caught %q", uncaught)
+			}
 		})
 	}
 }

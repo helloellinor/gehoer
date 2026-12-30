@@ -18,7 +18,8 @@ let show = null, share = 0;
 // begun as the page opened (index.html); here, if it was not
 const lasting = globalThis.gehoerLasting ??
   start(document.getElementById("scale"));
-lasting.then((l) => { show = l.show; show(share); });
+// a picture that cannot be drawn does not hold the game up (gameReady)
+lasting.then((l) => { show = l.show; show(share); }).catch(() => {});
 const sizes = {}, loaded = {};
 function progress(name, got, total) {
   loaded[name] = got;
@@ -72,7 +73,8 @@ const [wasm, data] = await Promise.all([
   fetched("index.data").then((res) => res.arrayBuffer()),
 ]);
 
-lasting.then((l) => l.filesHere()); // the name, while the game starts
+// the name, while the game starts
+lasting.then((l) => l.filesHere()).catch(() => {});
 // the game reads what is saved from here on, and nobody else may put
 // anything there. Not here yet, account.js finds that out as it comes.
 // It asks no server, and is not waited for
