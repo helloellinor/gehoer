@@ -25,10 +25,6 @@ func (g *Game) flashWords(text string, st voice.Style, at float64) {
 	f := g.TitleFont
 	p := effects.Popup{Text: text, At: at, Size: st.Size,
 		Colour: st.Color, Level: st.Level}
-	if !look.Touch && g.staffShownNow() {
-		g.flashInStrip(p, text)
-		return
-	}
 	switch g.Screen {
 	case commons.ScreenExercise:
 		_, _, w := g.flashSpot()
@@ -106,11 +102,13 @@ func (g *Game) flashOver(p effects.Popup, text string,
 	h := g.linesAt(text, size, w, share)
 	pitch := h.size * look.TextScale() * titlePitch
 	tall := g.CapHeight(f, h.size) + float32(len(h.lines)-1)*pitch
-	// on a wide, low staff there is less room of its own over the lines
-	// than over it
-	tail := 0.2 * h.size * look.TextScale() // of a «g»
-	y = max(min(y, g.staffLines().Y-look.Small-tail-tall),
-		g.phoneLayoutNow().Head.Bottom()+look.Small)
+	if look.Touch {
+		// on a wide, low staff there is less room of its own over the
+		// lines than over it
+		tail := 0.2 * h.size * look.TextScale() // of a «g»
+		y = max(min(y, g.staffLines().Y-look.Small-tail-tall),
+			g.phoneLayoutNow().Head.Bottom()+look.Small)
+	}
 	p.Text, p.Size = strings.Join(h.lines, "\n"), h.size
 	p.X, p.Y, p.Pitch, p.Slot = x, y, pitch, true
 	return p, rl.NewVector2(x+h.width(f)/2, y+tall/2)
@@ -149,7 +147,11 @@ func (g *Game) wordsRoom() rl.Rectangle {
 		return rl.NewRectangle(look.Pad, look.ScreenHeight*0.62,
 			W-2*look.Pad, 0)
 	}
-	// a phone: on the Mac these have the strip (praisestrip.go)
+	// over the staff, as with the other questions
+	if !look.Touch {
+		x, y, w := g.flashSpot()
+		return rl.NewRectangle(x, y, w, g.CapHeight(g.TitleFont, 56))
+	}
 	r := rl.NewRectangle(2*look.Pad, g.ladderPage.Layout().Top,
 		W-4*look.Pad, 2*look.Pad)
 	if g.Screen == commons.ScreenKeySig {
@@ -224,8 +226,7 @@ func (g *Game) flashFits(text string, size float32) bool {
 		return len(g.praiseLines(text, room)) <= room.Lines
 	}
 	w := look.ScreenWidth - 2*look.Pad
-	if g.Screen == commons.ScreenExercise ||
-		!look.Touch && g.staffShownNow() {
+	if g.Screen == commons.ScreenExercise {
 		_, _, w = g.flashSpot()
 	}
 	if g.onBoard() {
@@ -245,15 +246,16 @@ func (g *Game) onBoard() bool {
 }
 
 // flashSpot is where the flashes are written: the left edge of the staff
-// and where the capitals begin, at the top of the room over the staff, or on
-// the Mac in the strip over it; and how wide a flash may be.
+// and where the capitals begin, at the top of the room over the staff; and
+// how wide a flash may be.
 func (g *Game) flashSpot() (x, y, w float32) {
 	if !look.Touch {
+		// on the Mac, as on the phone lying down, in the staff's own room
+		// over its lines: the piano is under it
 		st := g.macStaff()
 		left := max(st.X, layout.FlashLeft)
-		caps := g.CapHeight(g.TitleFont, layout.PraiseMost)
-		r := nudged("blinkord", rl.NewRectangle(left,
-			layout.PraiseLine-caps, st.X+st.Width-left, caps))
+		r := nudged("blinkord", rl.NewRectangle(left, st.Y,
+			st.X+st.Width-left, g.CapHeight(g.TitleFont, 56)))
 		return r.X, r.Y, r.Width
 	}
 	if uprightNow() {

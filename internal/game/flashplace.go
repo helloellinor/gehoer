@@ -14,12 +14,11 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// On a phone words that flash by a staff keep clear of the notes on it; on the
-// Mac they have a strip of their own (praisestrip.go). They have one spot,
-// over the staff, and stand there whenever it is free. A note high on its
-// ledger lines, the top of the clef or the star of the bonus round may reach
-// into it; then they stand where there is room: a little higher, under the
-// staff, or further along. Only what is seen on the staff counts
+// Words that flash by a staff keep clear of the notes on it. They have one
+// spot, over the staff, and stand there whenever it is free. A note high on
+// its ledger lines, the top of the clef or the star of the bonus round may
+// reach into it; then they stand where there is room: a little higher, under
+// the staff, or further along. Only what is seen on the staff counts
 // (staff.View.Boxes), so the words never tell of a note that is still
 // hidden. When the staff changes under words that stand there, they are
 // placed anew, if they are in the way (keepWordsClear).
@@ -34,8 +33,6 @@ type flashing struct {
 	usual flashAt
 	size  float32
 	staff staffSeen // the staff it was placed by
-	// canvas is what it was placed on, on the Mac (keepWordsInStrip)
-	canvas layout.Canvas
 }
 
 // staffPage is a page of its own with a staff. A new page has its words
@@ -96,8 +93,7 @@ func (g *Game) staffSeenNow() staffSeen {
 // flashClear shows the flash that usual writes, at the size given, where it
 // lies over nothing.
 func (g *Game) flashClear(usual flashAt, size float32) {
-	g.flashing = flashing{usual: usual, size: size,
-		staff: g.staffSeenNow()}
+	g.flashing = flashing{usual, size, g.staffSeenNow()}
 	p, mid := g.clearSpot()
 	g.stage.Flash(p, mid, &g.Kit)
 }
@@ -133,10 +129,6 @@ func (g *Game) clearSpot() (effects.Popup, rl.Vector2) {
 // they belong to are gone at once instead.
 func (g *Game) keepWordsClear() {
 	if g.flashing.usual == nil || !g.staffShownNow() {
-		return
-	}
-	if !look.Touch {
-		g.keepWordsInStrip()
 		return
 	}
 	i := slices.IndexFunc(g.stage.Popups,
@@ -190,7 +182,7 @@ func (g *Game) takenByStaff(room rl.Rectangle, jumps bool) (
 	}
 	lines = g.staffLines()
 	taken = append(taken, lines)
-	if jumps {
+	if jumps && look.Touch {
 		for i := range taken {
 			taken[i].Y -= effects.JumpDown
 			taken[i].Height += effects.JumpDown + effects.JumpUp
@@ -198,6 +190,9 @@ func (g *Game) takenByStaff(room rl.Rectangle, jumps bool) (
 	}
 	taken = append(taken, rl.NewRectangle(0, room.Y+room.Height+
 		look.Small/2, look.ScreenWidth, look.ScreenHeight))
+	if !look.Touch {
+		taken = append(taken, g.Esc)
+	}
 	return lines, taken
 }
 
@@ -273,21 +268,31 @@ func (g *Game) besideStaff() rl.Rectangle {
 	var top, foot float32
 	if p, ok := g.staffPageNow(); ok {
 		r := p.StaffFree()
-		x, w, top, foot = r.X, r.Width, r.Y, r.Y+r.Height
+		top, foot = r.Y, r.Y+r.Height
+		if look.Touch {
+			x, w = r.X, r.Width
+		}
 	} else {
 		// the piano's back may stand up over the dock
 		foot = piano.Drawn(g.pianoRect()).Y
 		if r, shown := g.bonusFrame(); shown {
 			foot = r.Y - layout.BonusFrameThick
 		}
-		l := g.phoneLayoutNow()
-		top, foot = l.Head.Bottom(), min(foot, l.Dock.Y)
-		if uprightNow() {
-			foot = l.Panel.Y
-			// from where the words of a long text begin
-			left := min(x, l.Dock.X+look.Pad)
-			x, w = left, x+w-left
+		if look.Touch {
+			l := g.phoneLayoutNow()
+			top, foot = l.Head.Bottom(), min(foot, l.Dock.Y)
+			if uprightNow() {
+				foot = l.Panel.Y
+				// from where the words of a long text begin
+				left := min(x, l.Dock.X+look.Pad)
+				x, w = left, x+w-left
+			}
+		} else {
+			top = g.macStatusBottom()
 		}
+	}
+	if !look.Touch {
+		top = max(top, g.Esc.Y) // the title is over the back button
 	}
 	top, foot = top+look.Small/2, foot-look.Small/2
 	return rl.NewRectangle(x, top, w, foot-top)

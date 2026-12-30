@@ -5,7 +5,6 @@ package game
 import (
 	"strconv"
 
-	"gehoer/internal/kit"
 	"gehoer/internal/look"
 	"gehoer/internal/menus"
 
@@ -24,19 +23,6 @@ func (g *Game) scoreParts() frameParts {
 	g.scoreShown(f, v.PlaceScore(&g.status, g.macStatusMid(), now),
 		func() { v.DrawRow(&g.status, g.macStatusMid(), now) })
 	return f
-}
-
-// titleInks is where the lines of the title are seen.
-func (g *Game) titleInks() (inks []rl.Rectangle) {
-	h := g.head
-	pitch := h.size * look.TextScale() * titlePitch
-	y := g.headY - float32(len(h.lines)-1)*pitch/2 // as headLines.draw
-	for i, line := range h.lines {
-		inks = append(inks, kit.Written{Font: g.TitleFont, Text: line,
-			X: g.headX, Y: y + float32(i)*pitch,
-			Size: h.size * look.TextScale()}.Ink())
-	}
-	return inks
 }
 
 // addCounters adds what counts at the top of the question's screen, and the

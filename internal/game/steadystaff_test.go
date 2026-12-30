@@ -54,8 +54,6 @@ func steadyWindows() []windowShape {
 	return []windowShape{
 		{"1200 x 800", 1200, 800, none},
 		{"1440 x 900", 1440, 900, none},
-		{"1585 x 1044, the user's", 1585, 1044, none},
-		{"2380 x 1546, a full screen", 2380, 1546, none},
 		{"2400 x 800, wide", 2400, 800, none},
 		{"900 x 800, narrow", 900, 800, none},
 		{"480 x 900, very narrow", 480, 900, none},
@@ -99,9 +97,6 @@ func (r *steadyRound) frames(n int, when string) {
 // look compares the staff with where it first stood.
 func (r *steadyRound) look(when string) {
 	steadyStaffSeen++
-	if r.c.rules != nil {
-		r.c.rules.frame(r.c.name + ", " + when)
-	}
 	b := r.c.g.staffBox()
 	if r.first == (rl.Rectangle{}) {
 		r.first = b
@@ -179,9 +174,6 @@ func makeSteadyStaff() []string {
 	}
 	tr.home = "" // nothing is saved: thousands of answers are given
 	c := &checker{tr: tr, g: tr.g}
-	c.g.TitleFont = widened(c.g.TitleFont, unionWidth)
-	c.rules = &threeRules{g: c.g, told: map[string]bool{}}
-	defer func() { c.rules.tell() }() // to TestThreeRules
 	windows := steadyWindows()
 	now := windows[0]
 	p := new(fakePlatform).Platform()
@@ -195,22 +187,20 @@ func makeSteadyStaff() []string {
 	for i, w := range windows {
 		now = w
 		FitScreen()
-		c.rules.begin(w.name)
-		// by turns with the voice and without, and in each language
+		// by turns with the voice and without, and in French, whose
+		// words are the longest
 		c.g.Progress.VoiceOff = i%2 == 1
-		c.g.Tongue = localization.Languages[i%
-			len(localization.Languages)]
+		c.g.Tongue = localization.Nynorsk
+		if i%2 == 1 {
+			c.g.Tongue = localization.French
+		}
 		c.steadyLessons(w.name, i)
 		c.steadyPages(w.name)
 		c.steadyScaleSteps(w.name)
 		c.steadyRuns(w.name)
 	}
 	if !look.Touch {
-		c.rules.window = ""
-		rules := c.rules
-		c.rules = nil // the window itself changes
 		c.steadyResized(&now)
-		c.rules = rules
 	}
 	return c.found
 }

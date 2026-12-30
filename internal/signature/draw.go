@@ -156,10 +156,15 @@ func (p *Page) StaffSeen() [4]int {
 	return [4]int{0, q.Place}
 }
 
-// StaffFree is the room round the staff on a phone: upright between the
-// header and the circle, lying down beside it.
+// StaffFree is the room round the staff: upright between the header and the
+// circle, lying down beside it, and on the Mac over the controls.
 func (p *Page) StaffFree() rl.Rectangle {
 	l := p.Layout()
+	if !look.Touch {
+		s := p.Frame.StaffRoom(rl.Rectangle{})
+		s.Height = l.Replay.Rect.Y - s.Y
+		return s
+	}
 	s := l.Staff
 	top, foot := s.Y-look.Pad, s.Y+s.Height+look.Pad
 	if !look.Portrait() {

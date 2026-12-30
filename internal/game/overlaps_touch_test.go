@@ -26,10 +26,6 @@ func (g *Game) scoreParts() frameParts {
 	return f
 }
 
-// titleInks: the title stands in the header, whose foot the words keep under
-// (TestOverlaps looks at it as it is drawn).
-func (g *Game) titleInks() []rl.Rectangle { return nil }
-
 // addCounters adds what counts at the top of the question's screen.
 func (g *Game) addCounters(add func(string, rl.Rectangle, bool)) {
 	hd := g.headerNow(g.q.mode == modeFree)

@@ -11,36 +11,34 @@ import (
 	"gehoer/internal/staff"
 )
 
-// The Mac's staff has one length, layout.MacStaffW, whatever is asked (the
-// user, 2026-12-30): it stands in the middle of the window, so one that grew
-// also moved to the left. The notes of a run stand in the middle of it, as on
-// a staff just long enough for the longest question of the run. On a phone
-// the staff finds its own length (staff.View.Width).
+// The length of the Mac's staff. It stands in the middle of the window, so it
+// keeps still only as long as it keeps its length: one that grew when a wrong
+// answer came beside the right one slid to the left. So it is as long from
+// the first question of a run as the longest one may need (the user,
+// 2026-12-27). On a phone the staff finds its own length (staff.View.Width).
 
-// staffLength is how long a staff the longest question of the Mac's run
-// needs, and how far apart the notes stand on it.
+// staffLength is the length the Mac's staff has through a run, and how far
+// apart the notes stand on it.
 type staffLength struct {
 	length float32
 	gap    float32 // 0: as far as the kind has it (quiz.Traits.NoteGap)
 }
 
-// fit has v drawn on the Mac's staff. Your tones do not move the right ones:
-// they are left out as the notes are put in the middle.
+// fit has v drawn on a staff of this length. Tones that sound together, and
+// a card of gjentaking shorter than the longest, stand in its middle and not
+// at its left end.
 func (l staffLength) fit(v *staff.View) {
 	if l.length == 0 {
 		return // a phone, or beside the circle
 	}
-	own := l.length
+	own := v.Width()
+	v.Least = l.length
 	if l.gap > 0 {
 		v.Traits.NoteGap = l.gap
 	}
 	if l.gap == 0 || v.Round.Style == drill.StyleTogether {
-		right := *v
-		right.Yours = nil
-		own = right.Width()
+		v.Inset = max(0, l.length-own) / 2
 	}
-	v.Least = layout.MacStaffW
-	v.Inset = max(0, layout.MacStaffW-own) / 2
 }
 
 // settleStaffLength finds the length for the lesson now set. In gjentaking it

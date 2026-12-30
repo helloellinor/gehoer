@@ -184,9 +184,6 @@ func (g *Game) bonusFrame() (r rl.Rectangle, shown bool) {
 	// line drawn outside it, is never cut off
 	const thick = layout.BonusFrameThick
 	gap := float32(layout.BonusFrameGap)
-	if !look.Touch {
-		gap = layout.MacFrameGap
-	}
 	if room := look.ScreenHeight - (p.Y + p.Height) - thick - 1; room < gap {
 		gap = max(3, room)
 	}
