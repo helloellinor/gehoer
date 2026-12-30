@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"gehoer/internal/control"
+	"gehoer/internal/drill"
 	"gehoer/internal/look"
 	"gehoer/internal/quiz"
 
@@ -141,7 +142,11 @@ func heldKeyStaysSilent() string {
 	try("Høyr att", lesson, replay)
 	try("Neste", lesson, next)
 	try("an answer", lesson, func() control.Button { return g.buttons[0] })
-	g.Group = 0 // the intervals
+	for i, group := range g.Groups { // tonetrinn: its keys answer
+		if group.Kind == drill.KindDegree && !group.Circle {
+			g.Group = i
+		}
+	}
 	try("how the tones are played", -1, mode)
 	try("the pencil", -1, g.editButton)
 	return strings.Join(faults, "; ")
