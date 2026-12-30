@@ -129,7 +129,7 @@ func Parts(text string, fits func(string) bool) []string {
 	var out []string
 	for _, clause := range clauses(text) {
 		part := ""
-		for _, word := range strings.Fields(clause) {
+		for _, word := range localization.Words(clause) {
 			longer := word
 			if part != "" {
 				longer = part + " " + word
