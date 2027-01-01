@@ -3,6 +3,8 @@ build/
 # the domain, for the scripts (as .env.example)
 .env
 /gehoer
+# private keys (scripts/make-update-key.sh), should one ever lie here
+*update.key
 CLAUDE.md
 # a submodule once: git leaves its folder behind in an older checkout,
 # where it may be deleted

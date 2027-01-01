@@ -56,12 +56,83 @@ which is then put away. It writes their public halves into
 `updatekeys.txt`. Commit that, and publish as always: `publish-test.sh` and
 `release.sh` sign from then on.
 
-The first version with keys is itself fetched by apps that check nothing.
+Without a stick, when an encrypted copy of the Mac is kept elsewhere:
+
+    scripts/make-update-key.sh -copied-elsewhere
+
+The spare then lies beside the one in use, as `gehoer-spare-update.key`, and
+the whole folder goes into the copy. Three things must be true first:
+
+- it is encrypted before it leaves the Mac,
+- what opens it is not on the server that the key is to protect against,
+- and it is also somewhere else than on this Mac.
+
+**What the spare covers then** is a Mac that is lost or damaged: both keys
+come back from the copy. It does not cover theft. Whoever takes the Mac with
+its keys, or the copy with what opens it, has both. Then no key is good any
+more, and everyone must fetch the app by hand from the page («If a key is
+lost»).
+
+**Try the copy before the public halves are committed.**
+
+1. `mktemp -d` makes a new folder that only you can read, outside any git
+   repository, and prints its name.
+2. Take the keys' folder out of a finished copy, into that one.
+3. `sh scripts/try-update-keys.sh THAT_FOLDER`, which finds the keys in it.
+   They must be the same as this Mac's, and each signs a made-up update that
+   the apps must take. It says «All 2 work», or what is wrong.
+4. Take the folder away.
+
+Never print a key, and never give one on a command line.
+
+**If `make-update-key.sh` was stopped on its way,** the next one says so and
+makes nothing. It takes away only what it made itself, so it is for you to
+move away what was left. It tells which files, and when not to.
 
 The key has no passphrase: a script could not use it unasked if it had.
-Whoever can read the file, or the spare's stick, can sign. It is kept from
-other users of the Mac, and lies in no git repository. It is in the Mac's
-own backups, if there are any.
+Whoever can read the file, or the spare, can sign. It is kept from other
+users of the Mac, and lies in no git repository.
+
+## The first signed release
+
+The apps people have check nothing, so they fetch the first version with
+keys as they always have. The first one is thus no safer than those before:
+what is on the site is what they get. From then on, on every Mac that has it:
+
+- a version signed as a release, by either key, is taken,
+- one that is not signed, or signed by someone else, is not offered. The app
+  stays as it is, says nothing, and the reason is in its log,
+- a test version is taken only on the tester's Mac, and there too it must be
+  signed.
+
+Someone who skips the first one and takes a later one is in the same place.
+The web version and the Android app are not touched by this.
+
+Step by step. Each release still waits for the owner's yes:
+
+1. `updatekeys.txt` with the two keys is in `main`, the copy is tried, and
+   CI is green. Release from the clone that releases, with `main` and
+   `git fetch --tags`.
+2. `scripts/publish-test.sh -n` says «Would sign the Mac app with». If it
+   says that signing is not set up, this checkout has no keys: stop.
+3. `scripts/publish-test.sh`. `versjon-mac.txt` in the test place now has
+   four lines.
+4. On the tester's Mac the app from before takes it and opens, and the
+   player is still signed in with the same points. That Mac takes only
+   signed versions from now on.
+5. `scripts/release.sh -n` says «The Mac app is signed, and the apps out
+   there will take it».
+6. `scripts/release.sh`. The site's own `versjon-mac.txt` has four lines too.
+7. On a Mac with the version before, the app takes it and opens.
+
+From then on **every** version is made from a checkout with the keys.
+`release.sh` refuses one without them. `publish-test.sh` can't know: from an
+old branch it lays out an unsigned one, which the tester's app does not
+take.
+
+**If it must be undone:** `release.sh undo` puts the one before back for
+those who have not updated. Those who have keep the one with keys. They are
+offered nothing until there is a newer one that is signed, so make that.
 
 ## What release.sh stops at
 
@@ -181,14 +252,31 @@ built with one all the same offers no updates, and says why in its log.
 
 ## If a key is lost
 
-- **The one in use:** publish with the spare,
-  `GEHOER_UPDATE_KEY=<its file> scripts/publish-test.sh`. Let that version
-  carry a new spare's public half in `updatekeys.txt`.
-- **Both:** the apps out there take no more updates. Each player must fetch
-  the app anew from the page.
-- **Someone else has it:** take its public half out of `updatekeys.txt`,
-  and publish with the spare. An app that has not updated yet still trusts
-  the old one.
+- **The one in use:** the spare takes its place, and gets a new spare.
+  1. If a damaged `update.key` is there, move it away. Then move the spare
+     to `~/Library/Application Support/Gehoer signing/update.key`.
+  2. Take the lost one's line out of `updatekeys.txt`. Take the whole line
+     out: one that is commented out counts as damaged.
+  3. `scripts/make-update-key.sh -new-spare -copied-elsewhere`, or with the
+     folder of a stick in place of the last word.
+  4. Try the copy again, commit `updatekeys.txt`, and publish as always. The
+     apps out there know the old spare, so they take it.
+- **This Mac, with both:** take them out of the encrypted copy, as above, and
+  put them in the same folder, readable by you only.
+- **Both, and the copy too:** the apps out there take no more updates. Each
+  player must fetch the app anew from the page.
+- **Someone may have both:** two new ones, in this order.
+  1. Take the lines of both old halves out of `updatekeys.txt`.
+  2. Move both old private files away, to a place outside any git
+     repository.
+  3. `scripts/make-update-key.sh`, as the first time. Try the copy again,
+     and commit.
+  4. `publish-test.sh`, and `release.sh -leave-behind`.
+
+  No app out there takes what the new ones sign, so each player must fetch
+  the app anew from the page. Until they do, their apps trust the old keys.
+- **Someone else has the one in use, and not the spare:** the same as when it
+  is lost. An app that has not updated yet still trusts the old one.
 
 ## What it does not cover
 
