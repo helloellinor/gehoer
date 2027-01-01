@@ -10,7 +10,9 @@ package game
 // What moves by design is left out: the whole picture shakes for a moment
 // after a wrong answer and jumps at a great combo (effects.Stage's Offset),
 // and in gjentaking a card on the circle of fifths has the staff beside the
-// circle.
+// circle. There a phone also has a longer and so smaller staff for a scale
+// than for the other cards (the user, 2026-12-31); each of the two stands
+// still.
 //
 // It needs a window, and TestMain makes it.
 
@@ -38,9 +40,8 @@ var (
 )
 
 // steadyWindows are the windows the rounds are played in: on the Mac and in
-// a browser as they open, wide, and narrower than the canvas may be. On a
-// phone only upright: lying down the staff has never kept still, and the
-// user wants the phone as it is (2026-12-27).
+// a browser as they open, wide, and narrower than the canvas may be; on a
+// phone small, tall and a tablet, upright and lying down.
 func steadyWindows() []windowShape {
 	none := [4]float32{}
 	if look.Touch {
@@ -49,6 +50,10 @@ func steadyWindows() []windowShape {
 			{"a tall phone", 1080, 2392,
 				[4]float32{519, 47, 562, 90}},
 			{"a tablet", 1536, 2048, none},
+			{"iPhone 8, lying", 1334, 750, none},
+			{"a tall phone, lying", 2392, 1080,
+				[4]float32{47, 519, 90, 562}},
+			{"a tablet, lying", 2048, 1536, none},
 		}
 	}
 	return []windowShape{
@@ -62,8 +67,10 @@ func steadyWindows() []windowShape {
 
 // steadyRound watches the staff through one round.
 type steadyRound struct {
-	c     *checker
-	first rl.Rectangle
+	c *checker
+	// first is where it first stood; on a phone a scale's staff has a
+	// place of its own, the second
+	first [2]rl.Rectangle
 	moved bool // told of once
 }
 
@@ -98,15 +105,19 @@ func (r *steadyRound) frames(n int, when string) {
 func (r *steadyRound) look(when string) {
 	steadyStaffSeen++
 	b := r.c.g.staffBox()
-	if r.first == (rl.Rectangle{}) {
-		r.first = b
+	first := &r.first[0]
+	if look.Touch && r.c.g.q.kind == drill.KindScale {
+		first = &r.first[1]
 	}
-	if r.moved || sameBox(b, r.first) {
+	if *first == (rl.Rectangle{}) {
+		*first = b
+	}
+	if r.moved || sameBox(b, *first) {
 		return
 	}
 	r.moved = true
 	r.c.wrongf("question %d, %s: the staff at %.1f, not %.1f",
-		r.c.g.asked, when, b, r.first)
+		r.c.g.asked, when, b, *first)
 }
 
 // sameBox reports whether two boxes are the same, but for the last bits of
@@ -205,14 +216,6 @@ func makeSteadyStaff() []string {
 	return c.found
 }
 
-// phoneGrows reports whether a staff of this kind still changes its size on
-// a phone: where the shapes have unlike numbers of tones, yours beside the
-// right ones may take a longer staff, and upright that is a smaller one. The
-// user wants the phone as it is (2026-12-27).
-func phoneGrows(k drill.Kind) bool {
-	return look.Touch && (k == drill.KindChord || k == drill.KindScale)
-}
-
 // steadyPages goes through the pages with a staff of their own, the tone
 // ladder and the key signatures: neither the staff's room nor the circle may
 // move from question to question.
@@ -308,22 +311,22 @@ func (g *Game) pagePlaces(signs bool) [2]rl.Rectangle {
 
 // steadyLessons plays the lessons on the question's page, and lets those
 // that can be listened to be heard. The windows share the lessons between
-// them: window number turn has every so manyeth.
+// them: window number turn has every so manyeth. But every window of a phone
+// has all with chords and scales, where the notes are many for its staff.
 func (c *checker) steadyLessons(window string, turn int) {
 	for p, program := range c.g.Programs {
 		if program.KeySigs || c.g.stepAt(p) || c.g.rhythmAt(p) ||
 			program.ScaleSteps {
 			continue
 		}
+		all := look.Touch && (program.Kind == drill.KindChord ||
+			program.Kind == drill.KindScale)
 		for n := range program.Lessons {
-			if (p+n)%len(steadyWindows()) != turn {
+			if !all && (p+n)%len(steadyWindows()) != turn {
 				continue
 			}
 			name := fmt.Sprintf("%s: %s, lesson %d", window,
 				program.ID, n+1)
-			if phoneGrows(program.Kind) {
-				continue
-			}
 			c.round(name, 6, func(g *Game) { g.startLesson(p, n) })
 			if !program.Listens() {
 				continue
@@ -350,7 +353,7 @@ func (c *checker) steadyRuns(window string) {
 	})
 	c.steadySpel(window)
 	for i, group := range c.g.Groups {
-		if group.Kind == drill.KindRhythm || phoneGrows(group.Kind) {
+		if group.Kind == drill.KindRhythm {
 			continue
 		}
 		c.steadyFree(window+": free practice, "+group.Title, i)
@@ -362,9 +365,6 @@ func (c *checker) steadyRuns(window string) {
 			for _, k := range []drill.Kind{drill.KindInterval,
 				drill.KindChord, drill.KindScale,
 				drill.KindDegree} {
-				if phoneGrows(k) {
-					continue
-				}
 				g.Cards.Introduce(drill.Card{Kind: k, Shape: s})
 			}
 		}

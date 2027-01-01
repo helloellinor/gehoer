@@ -91,14 +91,18 @@ func (g *Game) answer(choice int) {
 // compareWrong plays the difference after a wrong answer, which waits for
 // Neste: that is when it is listened to, as long as it takes (as asked,
 // 2026-12-07). After the last life's too: the run ends on Neste. With it off
-// in the settings it is played only when asked for (Spel av att).
+// in the settings it is played only when asked for (Spel av att), and is seen
+// alone: where the two have no room beside each other on a phone's staff,
+// they take turns without a sound.
 //
 // Read intervals sound alike: there is no difference to hear, and the staff
 // shows it (your notes in red by the right ones).
 func (g *Game) compareWrong() {
-	if !g.Progress.CompareOff && !g.q.lesson.Written() {
-		g.startCompare()
+	if g.Progress.CompareOff || g.q.lesson.Written() {
+		g.comparison.startSilent(look.Seconds())
+		return
 	}
+	g.startCompare()
 }
 
 // askHidden starts the bonus round after a right answer, if the question

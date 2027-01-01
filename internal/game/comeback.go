@@ -17,7 +17,8 @@ const awayAfter = 1.0
 //   - A question broken off is asked again from its start. It is not
 //     counted as listened to again: the player did not ask for it.
 //   - What followed an answer, as the difference after a wrong one, is
-//     left out. It is there to be asked for (Spel av att).
+//     left out. It is there to be asked for (Spel av att). The staff shows
+//     the difference in silence, from its start (startSilent).
 //   - Spel's clock went on, as it always has: a question that was heard
 //     before the player left runs out. One broken off gets its whole time,
 //     for that is counted from its last tone. If either runs out, it is not
@@ -33,6 +34,9 @@ func (g *Game) comeBack() {
 	g.rhythmPage.Resume()
 	g.q.wasAway = g.q.wasAway || g.asking()
 	if !g.Timeline.Overdue(now) {
+		if g.comparison.silentNow(last) {
+			g.comparison.startSilent(now) // they went on unseen
+		}
 		return
 	}
 	switch g.Screen {
@@ -54,4 +58,7 @@ func (g *Game) comeBack() {
 	}
 	g.stopPlaying()
 	g.Voice.CancelTimed() // the names of the tones left out
+	if g.q.missed() {
+		g.comparison.startSilent(now)
+	}
 }

@@ -35,7 +35,7 @@ func (e *Engraver) NoteBoxes(head string, n Note, y float32) []rl.Rectangle {
 	}
 	noteY := PosY(y, n.Pos)
 	box := e.GlyphBox(head, n.X, noteY)
-	if n.Pos <= -2 || n.Pos >= 10 {
+	if Ledgered(n.Pos) {
 		ext := ss(e.MusicFont.EngravingDefaults.LegerLineExtension)
 		box.X -= ext
 		box.Width += 2 * ext
@@ -54,6 +54,19 @@ func (e *Engraver) NoteBoxes(head string, n Note, y float32) []rl.Rectangle {
 		out = append(out, e.GlyphBox(name, x, noteY))
 	}
 	return out
+}
+
+// Ledgered reports whether a note in position pos stands on ledger lines.
+func Ledgered(pos int) bool { return pos <= -2 || pos >= 10 }
+
+// LedgerAir is the least air after a head on ledger lines that keeps them
+// clear of what comes next: of its ledger lines too, if both have them.
+func (e *Engraver) LedgerAir(both bool) float32 {
+	air := ss(e.MusicFont.EngravingDefaults.LegerLineExtension)
+	if both {
+		air *= 2
+	}
+	return air + ss(0.1)
 }
 
 // SignatureBoxes are the boxes round the signs of a key signature, as

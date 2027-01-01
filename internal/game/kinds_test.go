@@ -78,7 +78,7 @@ var (
 		Keys: keysIntervals, Bonus: true, KeyNames: !look.Touch,
 		After: 2, Compared: true}
 	aChord = kindFacts{Gap: 0.36, Length: 0.72, Roots: 6,
-		FirstX: 170, Spacing: 92, Width: 446, Whole: true,
+		FirstX: 170, Spacing: 92, Width: chordWidth(), Whole: true,
 		Keys: "1 2", KeyNames: !look.Touch, Compared: true}
 	aScale = kindFacts{Gap: 0.3, Length: 2.1, Roots: 5,
 		FirstX: 170, Spacing: 64, Width: 682, Whole: true,
@@ -92,6 +92,15 @@ var (
 		// the discs have no room for a key's name (placeCircle)
 		Keys: "- - - - - -", After: 4, Compared: true, LowBass: true}
 )
+
+// chordWidth is the staff's length for a chord of three tones: on a phone
+// that of every staff but the scales'.
+func chordWidth() float32 {
+	if look.Touch {
+		return 440
+	}
+	return 446
+}
 
 // but is f with something changed.
 func (f kindFacts) but(change func(*kindFacts)) kindFacts {
@@ -116,7 +125,7 @@ func chordTogether(f *kindFacts) {
 
 // long gives the notes' distance and the staff's length on the Mac, where
 // the staff is as long as the lesson's longest question needs, answered
-// wrong (stafflength.go). On a phone it has the question's own.
+// wrong (stafflength.go). On a phone it has the kind's own.
 func long(spacing, width float32) func(f *kindFacts) {
 	return func(f *kindFacts) {
 		if !look.Touch {
@@ -228,9 +237,11 @@ func kindRows() []kindRow {
 		{"chord, dur or moll", lesson("tonekjonn-treklang", 1), 0,
 			aChord},
 		{"chord, free", free(drill.KindChord, false), 0,
-			aChord.but(long(102.6, 580.4)).but(func(f *kindFacts) {
+			aChord.but(func(f *kindFacts) {
 				f.Keys = keysEleven
-			})},
+				// four tones gathered on a phone's staff
+				f.Spacing = 76.06
+			}).but(long(102.6, 580.4))},
 
 		{"scale, up", lesson("skalaer", 3), 0,
 			aScale.but(long(74.61, 766.88))},

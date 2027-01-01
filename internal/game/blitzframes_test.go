@@ -127,6 +127,7 @@ func TestMain(m *testing.M) {
 		frenchScreensMade = makeFrenchScreens()
 		kindPinsMade = makeKindPins()       // for TestKindPins
 		compareGlowMade = makeCompareGlow() // for TestCompareGlow
+		takeTurnsMade = makeTakeTurns()     // for TestTakeTurns
 		answerNamesMade = makeAnswerNames() // for TestAnswerNames
 		// for TestQuestions
 		questionsMade, questionsFault = makeQuestions()
