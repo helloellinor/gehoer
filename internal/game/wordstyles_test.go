@@ -38,8 +38,8 @@ func makeWordStyles() (found []string) {
 		found = append(found, "the flashing words are not outlined")
 	}
 	FitScreen()
-	PreviewGame(g)
-	g.Tick() // the words are placed by the title and the staff
+	PreviewStep(g, 0) // no piano: there the words are burnt into its wood
+	g.Tick()          // the words are placed by the title and the staff
 
 	// flash draws «Stjerne!» in style s, and counts the pixels where it
 	// stands that are gold, and those that are ink
@@ -52,11 +52,11 @@ func makeWordStyles() (found []string) {
 		g.Draw()
 		defer rl.UnloadImage(shot)
 		scale := float32(shot.Width) / look.ScreenWidth
-		x, _, w := g.flashSpot()
-		y := g.stage.Popups[0].Y
-		h := g.CapHeight(g.TitleFont, 40)
+		p := g.stage.Popups[0]
+		x, w := g.wordsRoom().X, g.wordsRoom().Width
+		h := g.CapHeight(g.TitleFont, p.Size)
 		left, right := int32(x*scale), int32((x+w)*scale)
-		for py := int32(y * scale); py < int32((y+h)*scale); py++ {
+		for py := int32(p.Y * scale); py < int32((p.Y+h)*scale); py++ {
 			for px := left; px < right; px++ {
 				c := rl.GetImageColor(*shot, px, py)
 				if nearly(c, look.Star) {

@@ -191,15 +191,6 @@ func (p *Page) drawStep(i int, x0, x1, staffY float32) {
 	line(mid+half, y+deep, mid+half, y)
 }
 
-// stepBox is the box round what drawStep draws under mid.
-func (q *Question) stepBox(i int, mid, staffY float32) rl.Rectangle {
-	const thick = 3
-	size := float32(q.Size(i))
-	return rl.NewRectangle(mid-size*9-thick/2,
-		staffY+notation.StaffSpacesToPixels(2.5)-thick/2,
-		size*18+thick, 9+max(0, size*4.5-9)+thick)
-}
-
 // RenderPiano draws the piano's picture for the next frame. It is called
 // before the frame is drawn.
 func (p *Page) RenderPiano() {

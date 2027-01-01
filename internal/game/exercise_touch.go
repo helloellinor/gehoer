@@ -144,12 +144,6 @@ func (g *Game) drawExerciseHead(now float64) {
 	}
 }
 
-// feedbackSpot is where the feedback goes: over the staff.
-func (g *Game) feedbackSpot() (x, y float32) {
-	l := g.phoneLayoutNow()
-	return l.FeedbackX, l.FeedbackY
-}
-
 // drawTimer shows the time left as a band round the answer panel.
 func (g *Game) drawTimer(now float64) {
 	const r = control.PanelRound

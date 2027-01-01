@@ -205,7 +205,8 @@ func (g *Game) onWrong(lost int, now float64, word string) {
 	// word flashes: whatever he was saying is cut off for it
 	g.Voice.Hush()
 	g.Click.Play()
-	g.speak(word, voice.Style{Color: look.Wrong, Size: 56, Down: -50})
+	g.speak(word, voice.Style{Color: look.Wrong, Size: 56, Down: -50,
+		Hot: g.q.chosen < 0}) // the time ran out
 	// the last life's wrong answer is taught like any other: the end
 	// board waits for Neste (blitzNext)
 	if praise.Combo(lost) > 1 && !g.q.lastLife() {

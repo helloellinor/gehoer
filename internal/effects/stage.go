@@ -31,6 +31,8 @@ type Stage struct {
 	FlashCentre rl.Vector2
 	ShakeAt     float64 // when the picture was last shaken; 0: never
 	JoltAt      float64 // when it last jumped; 0: never
+	// burning is the picture of the words now burnt into the piano
+	burning burning
 }
 
 // Spark is one piece of confetti: where it was thrown from, how fast it
@@ -90,6 +92,11 @@ func (s *Stage) Fly(from, to rl.Vector2, at float64) (lands float64) {
 // Clear takes the words and the sparks away at once.
 func (s *Stage) Clear() { s.Popups, s.Sparks = nil, nil }
 
+// Reset empties the stage, as it was at first. The picture of burnt words is
+// kept, to be drawn over: it lives on the graphics card, and a lesson begun
+// would leave one behind.
+func (s *Stage) Reset() { *s = Stage{burning: s.burning} }
+
 // ClearBefore takes away the words shown before the time at: those of a
 // screen that was left, which has other things where they stand.
 func (s *Stage) ClearBefore(at float64) {
@@ -130,7 +137,7 @@ func (s *Stage) Draw(k *kit.Kit, now float64) {
 	for i := range s.Popups {
 		p := &s.Popups[i]
 		if t := now - p.At; t >= 0 && !p.over(now) {
-			p.draw(k, now)
+			p.draw(k, &s.burning, now)
 		}
 	}
 	s.drawStars(now)
@@ -151,9 +158,6 @@ func (s *Stage) shake(now float64) float32 {
 	f := float32(1 - since/length)
 	return 6 * f * float32(math.Sin(since*60))
 }
-
-// JumpUp and JumpDown are how far a jump goes at most, up and then down.
-const JumpUp, JumpDown = 12, 8
 
 func (s *Stage) lift(now float64) float32 {
 	const length = 0.45

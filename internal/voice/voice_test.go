@@ -56,7 +56,8 @@ func TestInParts(t *testing.T) {
 	for n, want := range map[int][]string{
 		40: {long},
 		21: {"Ny dag på rad,", "ikkje bryt rekkja no."},
-		12: {"Ny dag på", "rad,", "ikkje bryt", "rekkja no."},
+		// «rad,» alone would only flicker past
+		12: {"Ny dag", "på rad,", "ikkje bryt", "rekkja no."},
 		3: {"Ny", "dag", "på", "rad,", "ikkje", "bryt", "rekkja",
 			"no."},
 	} {
@@ -66,11 +67,31 @@ func TestInParts(t *testing.T) {
 	}
 }
 
+// No part is so short that it only flickers past, where the parts beside it
+// can help it, and not a word is lost.
+func TestNoShortParts(t *testing.T) {
+	for text, want := range map[string][]string{
+		"Leksjonen er greidd. Godt jobba, du.": {"Leksjonen",
+			"er greidd.", "Godt jobba, du."},
+		"Det var ikkje verst, du.": {"Det var ikkje",
+			"verst, du."},
+		"Dette var særs bra.": {"Dette var", "særs bra."},
+	} {
+		got := Parts(text, upTo(15))
+		if !slices.Equal(got, want) {
+			t.Errorf("%q, want %q", got, want)
+		}
+		if s := strings.Join(got, " "); s != text {
+			t.Errorf("%q has become %q", text, s)
+		}
+	}
+}
+
 // The narrow space before a French «?» is no place to part a line: the sign
 // would flash alone.
 func TestFrenchSignsStayWithTheirWord(t *testing.T) {
 	const long = "On continue encore un peu\u202f?"
-	want := []string{"On continue", "encore un", "peu\u202f?"}
+	want := []string{"On continue", "encore", "un peu\u202f?"}
 	if got := Parts(long, upTo(11)); !slices.Equal(got, want) {
 		t.Errorf("%q, want %q", got, want)
 	}

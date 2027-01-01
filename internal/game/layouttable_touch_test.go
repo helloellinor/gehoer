@@ -48,7 +48,6 @@ func (tb *table) exerciseOwn() {
 	tb.nums("staff's end moved", l.StaffSnap)
 	tb.rect("panel", l.Panel)
 	tb.rect("answers", l.Answers)
-	tb.rect("feedback's room", l.Feed)
 	tb.nums("columns", float32(l.AnswerCols))
 	tb.rect("dock", l.Dock)
 	tb.nums("dock's corners", l.DockCorners[:]...)

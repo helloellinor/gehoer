@@ -27,6 +27,11 @@ func (g *core) speak(text string, st voice.Style, onStart ...func()) {
 // flashSaid flashes what is said, for as long as it takes to say, in
 // parts if it does not fit (voice.FlashSaid).
 func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
+	if wood, ok := g.woodNow(); ok && st.Part {
+		// a part made for another shape of the window may be too long
+		// for this one
+		st.Part = g.fitsWood(text, wood)
+	}
 	fits := func(part string) bool { return g.partFits(text, part, st) }
 	g.Voice.FlashSaid(text, st, now, length, fits,
 		func(part string, share float64) {
@@ -38,7 +43,10 @@ func (g *Game) flashSaid(text string, st voice.Style, now, length float64) {
 // partFits reports whether part of the line text has room as a flash of its
 // own (voice.Voice's Fits).
 func (g *Game) partFits(text, part string, st voice.Style) bool {
-	if part != text && !uprightNow() && !g.onBoard() {
+	if wood, ok := g.woodNow(); ok {
+		return g.fitsWood(part, wood)
+	}
+	if part != text && !g.onBoard() {
 		return true // a clause is shrunk to fit, not parted
 	}
 	return g.flashFits(part, st.Size)

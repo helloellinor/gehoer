@@ -6,19 +6,17 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/effects"
-	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"gehoer/internal/notation"
-	"gehoer/internal/piano"
+	"gehoer/internal/voice"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// Words that flash by a staff keep clear of the notes on it. They have one
-// spot, over the staff, and stand there whenever it is free. A note high on
-// its ledger lines, the top of the clef or the star of the bonus round may
-// reach into it; then they stand where there is room: a little higher, under
-// the staff, or further along. Only what is seen on the staff counts
+// On the pages with a staff and no piano, the words that flash keep clear of
+// the notes. They have one spot, over the staff, and stand there whenever it
+// is free. A note high on its ledger lines or the top of the clef may reach
+// into it; then they stand where there is room: a little higher, under the
+// staff, or further along. Only what is seen on the staff counts
 // (staff.View.Boxes), so the words never tell of a note that is still
 // hidden. When the staff changes under words that stand there, they are
 // placed anew, if they are in the way (keepWordsClear).
@@ -28,15 +26,18 @@ import (
 // its middle.
 type flashAt func(size, share float32) (p effects.Popup, mid rl.Vector2)
 
-// flashing is how the flash now by the staff was written, to place it anew.
+// flashing is how the flash now shown was written, to place it anew.
 type flashing struct {
+	style voice.Style
+	// by a staff, where there is no piano
 	usual flashAt
 	size  float32
 	staff staffSeen // the staff it was placed by
 }
 
-// staffPage is a page of its own with a staff. A new page has its words
-// kept clear of its notes when it has these and is named in staffPageNow.
+// staffPage is a page of its own with a staff and no piano. A new page has
+// its words kept clear of its notes when it has these and is named in
+// staffPageNow.
 type staffPage interface {
 	// StaffLines is where the staff's lines stand on the canvas.
 	StaffLines() rl.Rectangle
@@ -49,15 +50,13 @@ type staffPage interface {
 	StaffFree() rl.Rectangle
 }
 
-// staffPageNow is the page now open, if it is one with a staff.
+// staffPageNow is the page now open, if it is such a one.
 func (g *Game) staffPageNow() (staffPage, bool) {
 	switch g.Screen {
 	case commons.ScreenStep:
 		return &g.ladderPage, true
 	case commons.ScreenKeySig:
 		return &g.signaturePage, true
-	case commons.ScreenScaleSteps:
-		return &g.nextstepPage, true
 	}
 	return nil, false
 }
@@ -66,35 +65,26 @@ func (g *Game) staffPageNow() (staffPage, bool) {
 // stands. It is compared in every frame while words flash, which costs less
 // than to work out the notes.
 type staffSeen struct {
-	screen                  commons.Screen
-	question                [4]int
-	answered, naming, typed bool
-	way                     int // the steps of a way home so far
-	lines                   rl.Rectangle
-	foot                    float32 // where the room under it ends
+	screen   commons.Screen
+	question [4]int
+	lines    rl.Rectangle
+	foot     float32 // where the room under it ends
 }
 
-// staffSeenNow is the staff as it is now seen.
-func (g *Game) staffSeenNow() staffSeen {
-	room := g.besideStaff()
-	s := staffSeen{screen: g.Screen, lines: g.staffLines(),
-		foot: room.Y + room.Height}
-	if p, ok := g.staffPageNow(); ok {
-		s.question = p.StaffSeen()
-		return s
-	}
-	q := &g.q
-	s.question = [4]int{g.asked, q.Root, q.Choice, q.chosen}
-	s.answered, s.way = q.answered, len(q.Way)
-	s.naming, s.typed = q.bonus.Open(), q.bonus.Typed != ""
-	return s
+// seenNow is the staff of page as it is now seen.
+func (g *Game) seenNow(page staffPage) staffSeen {
+	room := g.besideStaff(page)
+	return staffSeen{g.Screen, page.StaffSeen(), page.StaffLines(),
+		room.Y + room.Height}
 }
 
 // flashClear shows the flash that usual writes, at the size given, where it
 // lies over nothing.
 func (g *Game) flashClear(usual flashAt, size float32) {
-	g.flashing = flashing{usual, size, g.staffSeenNow()}
-	p, mid := g.clearSpot()
+	page, _ := g.staffPageNow()
+	f := &g.flashing
+	f.usual, f.size, f.staff = usual, size, g.seenNow(page)
+	p, mid := g.clearSpot(page)
 	g.stage.Flash(p, mid, &g.Kit)
 }
 
@@ -102,15 +92,14 @@ func (g *Game) flashClear(usual flashAt, size float32) {
 // usual spot, or elsewhere by the staff. Where a long line has room nowhere
 // it is broken, and then made smaller, but no smaller than it can be read;
 // if that does not help either, it stands in its usual spot.
-func (g *Game) clearSpot() (effects.Popup, rl.Vector2) {
+func (g *Game) clearSpot(page staffPage) (effects.Popup, rl.Vector2) {
 	const readable, broken = 24, 0.6
 	usual, size := g.flashing.usual, g.flashing.size
 	if g.TitleFont.Texture.ID == 0 {
 		return usual(size, 1) // no window: nothing can be measured
 	}
-	room := g.besideStaff()
-	first, _ := usual(size, 1)
-	lines, taken := g.takenByStaff(room, first.Jumps())
+	room := g.besideStaff(page)
+	lines, taken := page.StaffLines(), g.takenByStaff(page, room)
 	for s := size; s >= min(size, readable); s -= 2 {
 		for _, share := range [...]float32{1, broken} {
 			p, mid := usual(s, share)
@@ -128,7 +117,8 @@ func (g *Game) clearSpot() (effects.Popup, rl.Vector2) {
 // on the staff where they stand. Words that already fade with the question
 // they belong to are gone at once instead.
 func (g *Game) keepWordsClear() {
-	if g.flashing.usual == nil || !g.staffShownNow() {
+	page, ok := g.staffPageNow()
+	if !ok || g.flashing.usual == nil {
 		return
 	}
 	i := slices.IndexFunc(g.stage.Popups,
@@ -136,7 +126,7 @@ func (g *Game) keepWordsClear() {
 	if i < 0 {
 		return
 	}
-	seen := g.staffSeenNow()
+	seen := g.seenNow(page)
 	if seen == g.flashing.staff {
 		return
 	}
@@ -146,7 +136,7 @@ func (g *Game) keepWordsClear() {
 	if len(inks) == 0 {
 		return // no window: nothing can be measured
 	}
-	_, taken := g.takenByStaff(g.besideStaff(), now.Jumps())
+	taken := g.takenByStaff(page, g.besideStaff(page))
 	if !anyOver(inks, taken, 0, 0) {
 		return
 	}
@@ -154,55 +144,21 @@ func (g *Game) keepWordsClear() {
 		g.stage.Popups = slices.Delete(g.stage.Popups, i, i+1)
 		return
 	}
-	p, mid := g.clearSpot()
+	p, mid := g.clearSpot(page)
 	p.Hold = now.Hold
 	g.stage.Flash(p, mid, &g.Kit)
 }
 
-// staffShownNow reports whether the screen now open has a staff that words
-// flash by.
-func (g *Game) staffShownNow() bool {
-	_, own := g.staffPageNow()
-	return own || g.Screen == commons.ScreenExercise
-}
-
-// takenByStaff is where the staff's lines stand on the canvas, and all that
-// words may not lie over: the lines, the ink of what is on them, and what
-// stands under the room for words.
-//
-// On a phone the staff stands still while all else jumps (Stage.Offset).
-// With jumps set the words come with a jump, and need that much more room
-// to the staff.
-func (g *Game) takenByStaff(room rl.Rectangle, jumps bool) (
-	lines rl.Rectangle, taken []rl.Rectangle) {
-	if p, ok := g.staffPageNow(); ok {
-		taken = p.StaffBoxes()
-	} else {
-		taken = g.staffNow().Boxes()
-	}
-	lines = g.staffLines()
-	taken = append(taken, lines)
-	if jumps && look.Touch {
-		for i := range taken {
-			taken[i].Y -= effects.JumpDown
-			taken[i].Height += effects.JumpDown + effects.JumpUp
-		}
-	}
-	taken = append(taken, rl.NewRectangle(0, room.Y+room.Height+
-		look.Small/2, look.ScreenWidth, look.ScreenHeight))
+// takenByStaff is all that words may not lie over: the staff's lines, the
+// ink of what is on them, and what stands under the room for words.
+func (g *Game) takenByStaff(page staffPage, room rl.Rectangle) []rl.Rectangle {
+	taken := append(page.StaffBoxes(), page.StaffLines(),
+		rl.NewRectangle(0, room.Y+room.Height+look.Small/2,
+			look.ScreenWidth, look.ScreenHeight))
 	if !look.Touch {
 		taken = append(taken, g.Esc)
 	}
-	return lines, taken
-}
-
-// staffLines is where the lines of the staff now shown stand on the canvas.
-func (g *Game) staffLines() rl.Rectangle {
-	if p, ok := g.staffPageNow(); ok {
-		return p.StaffLines()
-	}
-	v := g.staffNow()
-	return notation.PlaceStaff(v.Length, v.Room).LinesOnCanvas(v.Length)
+	return taken
 }
 
 // roomFor is how far a text whose letters are inks must move to lie in room
@@ -263,37 +219,15 @@ func anyOver(inks, taken []rl.Rectangle, dx, dy float32) bool {
 
 // besideStaff is the room where words may flash by the staff: from what
 // stands over it to what stands under it.
-func (g *Game) besideStaff() rl.Rectangle {
-	x, _, w := g.flashSpot()
-	var top, foot float32
-	if p, ok := g.staffPageNow(); ok {
-		r := p.StaffFree()
-		top, foot = r.Y, r.Y+r.Height
-		if look.Touch {
-			x, w = r.X, r.Width
-		}
-	} else {
-		// the piano's back may stand up over the dock
-		foot = piano.Drawn(g.pianoRect()).Y
-		if r, shown := g.bonusFrame(); shown {
-			foot = r.Y - layout.BonusFrameThick
-		}
-		if look.Touch {
-			l := g.phoneLayoutNow()
-			top, foot = l.Head.Bottom(), min(foot, l.Dock.Y)
-			if uprightNow() {
-				foot = l.Panel.Y
-				// from where the words of a long text begin
-				left := min(x, l.Dock.X+look.Pad)
-				x, w = left, x+w-left
-			}
-		} else {
-			top = g.macStatusBottom()
-		}
-	}
+func (g *Game) besideStaff(page staffPage) rl.Rectangle {
+	r := page.StaffFree()
+	top, foot := r.Y, r.Y+r.Height
 	if !look.Touch {
+		over := g.overMacStaff()
+		r.X, r.Width = over.X, over.Width
 		top = max(top, g.Esc.Y) // the title is over the back button
 	}
-	top, foot = top+look.Small/2, foot-look.Small/2
-	return rl.NewRectangle(x, top, w, foot-top)
+	r.Y = top + look.Small/2
+	r.Height = foot - look.Small/2 - r.Y
+	return r
 }

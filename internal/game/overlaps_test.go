@@ -52,7 +52,12 @@ type placed struct {
 	holds bool
 	// letters are each letter's own ink, of a text written by letters
 	letters []rl.Rectangle
+	// wood is the front of the piano, for a text burnt into it
+	wood rl.Rectangle
 }
+
+// underWood are the things that have the wood with the words in them.
+var underWood = []string{"the piano", "the gold frame"}
 
 // touches reports whether a's ink lies over b: by its letters, if it has
 // them, for a «p» may hang down beside a note.
@@ -155,7 +160,14 @@ func (w *overlapWatch) faults(things []placed) (found []string) {
 				say(o, "lies over", t.name)
 			}
 		}
+		burnt := t.wood.Height > 0
+		if burnt && !inside(t.Rectangle, t.wood) {
+			say(t, "is cut off by", "the wood's edge")
+		}
 		for _, o := range things {
+			if burnt && slices.Contains(underWood, o.name) {
+				continue
+			}
 			// points stand in the score's box, under its digits
 			holds := o.holds && (!t.popup || o.name == "the score")
 			fits := holds && inside(t.Rectangle, o.Rectangle)
@@ -306,6 +318,14 @@ func makeOverlaps(windows []tableWindow,
 				" ")
 			g.stage.Popups = popups[i : i+1]
 			g.stage.Draw(&g.Kit, look.Seconds())
+			if p := popups[i]; p.Wood.Height > 0 {
+				// a picture drawn before, not written now
+				inks := p.Inks(&g.Kit)
+				watch.texts = append(watch.texts, placed{
+					name: watch.popup, popup: true,
+					Rectangle: look.Union(inks...),
+					letters:   inks, wood: p.Wood})
+			}
 		}
 		rl.EndMode2D()
 		g.stage.Popups, watch.popup = popups, ""
