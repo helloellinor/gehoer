@@ -115,12 +115,6 @@ fr Clé de fa
 
 ## draw.go
 
-= vesle ...
-nn vesle ...
-nb liten ...
-en minor ...
-fr … mineure
-
 = Hald fram
 nn Hald fram
 nb Fortsett
@@ -182,15 +176,6 @@ en Key signatures
 fr Armures
 
 
-## exercise_mac.go
-
-= Strålande!
-nn Strålande!
-nb Strålende!
-en Brilliant!
-fr Brillant !
-
-
 ## exercisebuttons.go
 
 = Spel om att
@@ -198,6 +183,15 @@ nn Spel om
 nb Spill igjen
 en Play again
 fr Rejouer
+
+
+## flashwood.go
+
+= vesle ...
+nn vesle ...
+nb liten ...
+en minor ...
+fr … mineure
 
 
 ## fonts.go
@@ -345,6 +339,12 @@ fr Tes médailles et ce que tu confonds le plus.
 
 
 ## lead.go
+
+= Strålande!
+nn Strålande!
+nb Strålende!
+en Brilliant!
+fr Brillant !
 
 = Fantastisk!
 nn Fantastisk!

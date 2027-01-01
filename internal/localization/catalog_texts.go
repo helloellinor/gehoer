@@ -120,14 +120,6 @@ var catalog = []wholeText{
 	// ---- draw.go ----
 
 	{
-		key: "vesle ...",
-		nn:  "vesle ...",
-		nb:  "liten ...",
-		en:  "minor ...",
-		fr:  "… mineure",
-	},
-
-	{
 		key: "Hald fram",
 		nn:  "Hald fram",
 		nb:  "Fortsett",
@@ -207,16 +199,6 @@ var catalog = []wholeText{
 		fr:  "Armures",
 	},
 
-	// ---- exercise_mac.go ----
-
-	{
-		key: "Strålande!",
-		nn:  "Strålande!",
-		nb:  "Strålende!",
-		en:  "Brilliant!",
-		fr:  "Brillant\u202f!",
-	},
-
 	// ---- exercisebuttons.go ----
 
 	{
@@ -225,6 +207,16 @@ var catalog = []wholeText{
 		nb:  "Spill igjen",
 		en:  "Play again",
 		fr:  "Rejouer",
+	},
+
+	// ---- flashwood.go ----
+
+	{
+		key: "vesle ...",
+		nn:  "vesle ...",
+		nb:  "liten ...",
+		en:  "minor ...",
+		fr:  "… mineure",
 	},
 
 	// ---- fonts.go ----
@@ -408,6 +400,14 @@ var catalog = []wholeText{
 	},
 
 	// ---- lead.go ----
+
+	{
+		key: "Strålande!",
+		nn:  "Strålande!",
+		nb:  "Strålende!",
+		en:  "Brilliant!",
+		fr:  "Brillant\u202f!",
+	},
 
 	{
 		key: "Fantastisk!",
