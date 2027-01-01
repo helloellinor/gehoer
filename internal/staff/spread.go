@@ -117,12 +117,13 @@ func (c *compared) ledgered(v *View, i int) bool {
 
 // leastAfter is the least room from a head in column i to one in the next:
 // the head, a little air, and the next one's accidentals. On a phone it is a
-// little more where both have ledger lines, which else would meet; the Mac's
-// staff is as it was.
+// little more after one with ledger lines, which else would meet the next
+// one's, or its sign; the Mac's staff is as it was.
 func (c *compared) leastAfter(v *View, i int) float32 {
 	room := c.head + c.air
-	if look.Touch && c.ledgered(v, i) && c.ledgered(v, i+1) {
-		room = c.head + max(c.air, v.Engraver.LedgerAir())
+	if look.Touch && c.ledgered(v, i) {
+		room = c.head +
+			max(c.air, v.Engraver.LedgerAir(c.ledgered(v, i+1)))
 	}
 	sign := func(tones []gamut.Tone) float32 {
 		if i+1 >= len(tones) {

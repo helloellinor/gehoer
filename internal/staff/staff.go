@@ -70,7 +70,8 @@ type View struct {
 	// for the kind; or 0.
 	Least float32
 	// Inset is how much farther in on the staff the notes stand than they
-	// would on one of their own length; 0 on a phone.
+	// would on one of their own length. On a phone it is 0, or less where
+	// the notes need more of the staff (Gather).
 	Inset float32
 	// Length is how long the staff is drawn: Width, or a little more, to
 	// end on the line of a key.

@@ -48,11 +48,22 @@ func (v View) other() View {
 // Gather sets the columns so near together that n of them have room on a
 // staff v.Length long. n is the most tones an answer of the lesson has, so
 // the notes stand as they stood when the next question comes.
+//
+// A note with ledger lines keeps clear of the next one's sharp. What the
+// staff is too short for that, the notes take from the room after the clef.
 func (v *View) Gather(n int) {
 	if n < 2 {
 		return
 	}
-	room := v.Length - layout.StaffLead - leastTail -
-		v.Engraver.GlyphWidth(notation.WholeNote)
-	v.Traits.NoteGap = min(v.Traits.NoteGap, room/float32(n-1))
+	head := v.Engraver.GlyphWidth(notation.WholeNote)
+	room := v.Length - layout.StaffLead - leastTail - head
+	gaps := float32(n - 1)
+	least := min(v.Traits.NoteGap, head+v.Engraver.LedgerAir(false)+
+		v.Engraver.AccidentalWidth("sharp"))
+	if short := least*gaps - room; short > 0 && !v.together() {
+		short = min(short, layout.StaffLead-leastLead)
+		v.Inset -= short
+		room += short
+	}
+	v.Traits.NoteGap = min(v.Traits.NoteGap, room/gaps)
 }

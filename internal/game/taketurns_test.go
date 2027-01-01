@@ -45,7 +45,10 @@ func makeTakeTurns() []string {
 	}
 	tr.home = "" // nothing is saved
 	c := &checker{tr: tr, g: tr.g}
-	windows := steadyWindows()
+	// and an unfolded phone, whose staff lying down ends on a key well
+	// short of its length
+	windows := append(steadyWindows(),
+		windowShape{"unfolded, lying", 2208, 1768, [4]float32{}})
 	now := windows[0]
 	p := new(fakePlatform).Platform()
 	p.WindowSize = func() (float32, float32) { return now.w, now.h }

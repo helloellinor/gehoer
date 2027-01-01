@@ -59,10 +59,14 @@ func (e *Engraver) NoteBoxes(head string, n Note, y float32) []rl.Rectangle {
 // Ledgered reports whether a note in position pos stands on ledger lines.
 func Ledgered(pos int) bool { return pos <= -2 || pos >= 10 }
 
-// LedgerAir is the least air between two heads on ledger lines that keeps
-// their lines apart.
-func (e *Engraver) LedgerAir() float32 {
-	return 2*ss(e.MusicFont.EngravingDefaults.LegerLineExtension) + ss(0.1)
+// LedgerAir is the least air after a head on ledger lines that keeps them
+// clear of what comes next: of its ledger lines too, if both have them.
+func (e *Engraver) LedgerAir(both bool) float32 {
+	air := ss(e.MusicFont.EngravingDefaults.LegerLineExtension)
+	if both {
+		air *= 2
+	}
+	return air + ss(0.1)
 }
 
 // SignatureBoxes are the boxes round the signs of a key signature, as
