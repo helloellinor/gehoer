@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"flag"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -207,6 +208,16 @@ func (s script) run(path string, args ...string) (string, error) {
 // The keys are made once, shown to nobody, and never where git takes them.
 func TestMakeUpdateKey(t *testing.T) {
 	t.Parallel()
+	for _, beside := range []bool{false, true} {
+		t.Run(fmt.Sprintf("beside %v", beside), func(t *testing.T) {
+			t.Parallel()
+			makeUpdateKey(t, beside)
+		})
+	}
+}
+
+// makeUpdateKey has the spare on a stick, or beside the one in use.
+func makeUpdateKey(t *testing.T, beside bool) {
 	s := newScript(t)
 	path := filepath.Join(s.repo, "scripts/make-update-key.sh")
 	s.write(path, read(t, "scripts/make-update-key.sh"), 0o755)
@@ -219,6 +230,11 @@ func TestMakeUpdateKey(t *testing.T) {
 	key := filepath.Join(s.home,
 		"Library/Application Support/Gehoer signing/update.key")
 	spare := filepath.Join(stick, "gehoer-spare-update.key")
+	place := stick
+	if beside {
+		place = "-copied-elsewhere"
+		spare = filepath.Join(filepath.Dir(key), filepath.Base(spare))
+	}
 	nothing := func(what string, args ...string) {
 		t.Helper()
 		before, _ := os.ReadFile(keysFile)
@@ -238,8 +254,9 @@ func TestMakeUpdateKey(t *testing.T) {
 		}
 	}
 	nothing("no folder")
+	nothing("a slip of the pen", "-copied")
 	s.write(keysFile, "# damaged\rnone\r", 0o644)
-	nothing("a damaged file", stick)
+	nothing("a damaged file", place)
 	none("a damaged file")
 	s.write(keysFile, "# none yet\n", 0o644)
 	nothing("a folder that is not there", filepath.Join(plain, "x"))
@@ -249,11 +266,21 @@ func TestMakeUpdateKey(t *testing.T) {
 	if out, err := git.CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	nothing("a home folder that git takes all of", stick)
+	nothing("a home folder that git takes all of", place)
 	none("git would take it")
 	s.write(filepath.Join(s.home, ".gitignore"), "/Library\n", 0o644)
+	s.write(spare, "one from before\n", 0o600)
+	nothing("there is a spare", place)
+	if body, err := os.ReadFile(spare); err != nil ||
+		string(body) != "one from before\n" {
+		t.Errorf("the spare from before is now %q, %v", body, err)
+	}
+	if err := os.Remove(spare); err != nil {
+		t.Fatal(err)
+	}
+	none("there was a spare")
 
-	said, err := s.run(path, stick)
+	said, err := s.run(path, place)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, said)
 	}
@@ -278,13 +305,19 @@ func TestMakeUpdateKey(t *testing.T) {
 		if !public[i].Equal(private.Public()) {
 			t.Errorf("%s is not key %d in the file", f, i)
 		}
+		for _, of := range []string{f, filepath.Dir(f)} {
+			if info, err := os.Stat(of); err != nil ||
+				of != stick && info.Mode()&0o077 != 0 {
+				t.Errorf("others can read %s: %v %v", of, info.Mode(), err)
+			}
+		}
 		text, _ := os.ReadFile(f)
 		secret := strings.Split(string(text), "\n")[1]
 		if strings.Contains(said+string(lines), secret) {
 			t.Errorf("the private half of %s was shown", f)
 		}
 	}
-	nothing("made already", stick)
+	nothing("made already", place)
 }
 
 // publish-test.sh signs what it has laid out, when there are keys, and

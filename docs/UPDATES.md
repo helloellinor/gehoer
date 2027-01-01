@@ -56,12 +56,91 @@ which is then put away. It writes their public halves into
 `updatekeys.txt`. Commit that, and publish as always: `publish-test.sh` and
 `release.sh` sign from then on.
 
-The first version with keys is itself fetched by apps that check nothing.
+Without a stick, when an encrypted copy of the Mac is kept elsewhere:
+
+    scripts/make-update-key.sh -copied-elsewhere
+
+The spare then lies beside the one in use, as `gehoer-spare-update.key`, and
+the whole folder goes into the copy. Three things must be true first:
+
+- it is encrypted before it leaves the Mac,
+- what opens it is not on the server that the key is to protect against,
+- and it is also somewhere else than on this Mac.
+
+**What the spare covers then** is a Mac that is lost or damaged: both keys
+come back from the copy. It does not cover theft. Whoever takes the Mac with
+its keys, or the copy with what opens it, has both. Then no key is good any
+more, and everyone must fetch the app by hand from the page («If a key is
+lost»).
+
+**Try the copy before the public halves are committed.** Take the folder out
+of a finished copy into a new folder that only you can read, and compare it
+with the Mac's:
+
+    KEYS="$HOME/Library/Application Support/Gehoer signing"
+    (cd "$KEYS" && shasum -a 256 *.key) > RESTORED/sums
+    (cd RESTORED && shasum -a 256 -c sums)
+
+Then let each of the two sign a made-up update, and see that it is taken:
+
+    printf '1\na.zip\n' > RESTORED/versjon-mac.txt
+    echo made up > RESTORED/a.zip
+    for K in update.key gehoer-spare-update.key; do
+        go run ./cmd/devtools -update-key "RESTORED/$K" -channel test \
+            -known-keys internal/files/updatekeys.txt \
+            -sign-update RESTORED/versjon-mac.txt &&
+        go run ./cmd/devtools -channel test \
+            -known-keys internal/files/updatekeys.txt \
+            -check-update RESTORED/versjon-mac.txt && echo "$K works"
+    done
+
+Take RESTORED away afterwards. Never print a key, and never give one on a
+command line.
 
 The key has no passphrase: a script could not use it unasked if it had.
-Whoever can read the file, or the spare's stick, can sign. It is kept from
-other users of the Mac, and lies in no git repository. It is in the Mac's
-own backups, if there are any.
+Whoever can read the file, or the spare, can sign. It is kept from other
+users of the Mac, and lies in no git repository.
+
+## The first signed release
+
+The apps people have check nothing, so they fetch the first version with
+keys as they always have. The first one is thus no safer than those before:
+what is on the site is what they get. From then on, on every Mac that has it:
+
+- a version signed as a release, by either key, is taken,
+- one that is not signed, or signed by someone else, is not offered. The app
+  stays as it is, says nothing, and the reason is in its log,
+- a test version is taken only on the tester's Mac, and there too it must be
+  signed.
+
+Someone who skips the first one and takes a later one is in the same place.
+The web version and the Android app are not touched by this.
+
+Step by step. Each release still waits for the owner's yes:
+
+1. `updatekeys.txt` with the two keys is in `main`, the copy is tried, and
+   CI is green. Release from the clone that releases, with `main` and
+   `git fetch --tags`.
+2. `scripts/publish-test.sh -n` says «Would sign the Mac app with». If it
+   says that signing is not set up, this checkout has no keys: stop.
+3. `scripts/publish-test.sh`. `versjon-mac.txt` in the test place now has
+   four lines.
+4. On the tester's Mac the app from before takes it and opens, and the
+   player is still signed in with the same points. That Mac takes only
+   signed versions from now on.
+5. `scripts/release.sh -n` says «The Mac app is signed, and the apps out
+   there will take it».
+6. `scripts/release.sh`. The site's own `versjon-mac.txt` has four lines too.
+7. On a Mac with the version before, the app takes it and opens.
+
+From then on **every** version is made from a checkout with the keys.
+`release.sh` refuses one without them. `publish-test.sh` can't know: from an
+old branch it lays out an unsigned one, which the tester's app does not
+take.
+
+**If it must be undone:** `release.sh undo` puts the one before back for
+those who have not updated. Those who have keep the one with keys. They are
+offered nothing until there is a newer one that is signed, so make that.
 
 ## What release.sh stops at
 
@@ -184,11 +263,17 @@ built with one all the same offers no updates, and says why in its log.
 - **The one in use:** publish with the spare,
   `GEHOER_UPDATE_KEY=<its file> scripts/publish-test.sh`. Let that version
   carry a new spare's public half in `updatekeys.txt`.
-- **Both:** the apps out there take no more updates. Each player must fetch
-  the app anew from the page.
-- **Someone else has it:** take its public half out of `updatekeys.txt`,
-  and publish with the spare. An app that has not updated yet still trusts
-  the old one.
+- **This Mac, with both:** take them out of the encrypted copy, as above, and
+  put them in the same folder, readable by you only.
+- **Both, and the copy too:** the apps out there take no more updates. Each
+  player must fetch the app anew from the page.
+- **Someone may have both:** make two new ones, and take both old halves out
+  of `updatekeys.txt`. No app out there takes what the new ones sign, so
+  each player must fetch the app anew from the page (`-leave-behind`). Until
+  they do, their apps trust the old keys.
+- **Someone else has the one in use, and not the spare:** take its public
+  half out of `updatekeys.txt`, and publish with the spare. An app that has
+  not updated yet still trusts the old one.
 
 ## What it does not cover
 

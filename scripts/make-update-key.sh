@@ -5,10 +5,16 @@
 #   scripts/make-update-key.sh <a folder for the spare>
 #
 # The folder is one that is not on this Mac's own disk, a USB stick say,
-# which is put away afterwards. It makes two keys:
+# which is put away afterwards. Or, when an encrypted copy of this Mac is
+# kept elsewhere and the folder with the keys is in it:
+#
+#   scripts/make-update-key.sh -copied-elsewhere
+#
+# It makes two keys:
 #
 #   the one in use   ~/Library/Application Support/Gehoer signing/update.key
-#   the spare        <the folder>/gehoer-spare-update.key
+#   the spare        <the folder>/gehoer-spare-update.key, or beside the
+#                    one in use with -copied-elsewhere
 #
 # Neither is ever shown. Their public halves go into
 # internal/files/updatekeys.txt, which is then to be committed. From then
@@ -20,15 +26,25 @@ set -e
 	sed -n '2,/^set -e/s/^# \{0,1\}//p' "$0" >&2
 	exit 2
 }
-[ -d "$1" ] || {
-	echo "There is no folder $1." >&2
-	exit 1
-}
-SPARE=$(cd "$1" && pwd -P)/gehoer-spare-update.key
-cd "$(dirname "$0")/.."
 KEYS=internal/files/updatekeys.txt
 DIR="$HOME/Library/Application Support/Gehoer signing"
 KEY="$DIR/update.key"
+BESIDE=
+case "$1" in
+-copied-elsewhere)
+	BESIDE=1
+	SPARE="$DIR/gehoer-spare-update.key" ;;
+-*)
+	echo "Unknown argument $1, so nothing is made." >&2
+	exit 2 ;;
+*)
+	[ -d "$1" ] || {
+		echo "There is no folder $1." >&2
+		exit 1
+	}
+	SPARE=$(cd "$1" && pwd -P)/gehoer-spare-update.key ;;
+esac
+cd "$(dirname "$0")/.."
 
 # a damaged file stops it here: that is not the same as no keys
 count() { go run ./cmd/devtools -count-update-keys $KEYS; }
@@ -53,7 +69,8 @@ for f in "$KEY" "$SPARE"; do
 		exit 1
 	fi
 done
-if [ "$(stat -f %d "$DIR")" = "$(stat -f %d "$(dirname "$SPARE")")" ]; then
+if [ -z "$BESIDE" ] &&
+	[ "$(stat -f %d "$DIR")" = "$(stat -f %d "$(dirname "$SPARE")")" ]; then
 	echo "The spare must not lie on the same disk as the other key:" \
 		"lost with it, it is no spare. Nothing is made." >&2
 	exit 1
@@ -77,4 +94,10 @@ trap - EXIT
 
 echo "Made: $KEY"
 echo "Made: $SPARE"
-echo "Take the spare out and put it away. Then commit $KEYS."
+if [ -n "$BESIDE" ]; then
+	echo "Both are on this Mac only, until they are in the copy. Take them" \
+		"out of a finished copy and try them (docs/UPDATES.md). Then" \
+		"commit $KEYS."
+else
+	echo "Take the spare out and put it away. Then commit $KEYS."
+fi

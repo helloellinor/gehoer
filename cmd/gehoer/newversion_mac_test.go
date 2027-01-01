@@ -345,6 +345,45 @@ func TestUpdateByHand(t *testing.T) {
 	}
 }
 
+// The Macs that have an app from before the keys go on to the first signed
+// one as they always have. From then on the app has the keys, and takes
+// nothing else: not the unsigned, not a stranger's, not a test version.
+func TestUpdateIntoTheKeys(t *testing.T) {
+	x := newUpdateTest(t)
+	keys, public := updateKeys(t, 2)
+	strange, _ := updateKeys(t, 1)
+	ours, started := files.UpdateBundle, 0
+	step := func(what, text, want string, taken bool) {
+		t.Helper()
+		x.tell(text)
+		x.must(os.RemoveAll(x.given))
+		number, err := x.update()
+		if taken {
+			started++
+		}
+		if number != want || x.started != started ||
+			x.secretsGiven() != taken || len(x.byHand) != 0 {
+			t.Errorf("%s: %v, the app is %s, want %s; %d started, want %d,"+
+				" sign-in given %v, opened %q", what, err, number, want,
+				x.started, started, x.secretsGiven(), x.byHand)
+		}
+	}
+	// 100 has no keys
+	step("unsigned, as today", "150\n"+x.put(150, ours)+"\n", "150", true)
+	step("the first signed", x.sign(200, x.put(200, ours), keys[0]), "200",
+		true)
+	x.u.keys = public // what 200 has in it
+	step("unsigned", "300\n"+x.put(300, ours)+"\n", "200", false)
+	step("a stranger's", x.sign(300, x.put(300, ours), strange[0]), "200",
+		false)
+	step("a test version", x.signFor(files.Test, 300, x.put(300, ours),
+		keys[0]), "200", false)
+	step("the next signed", x.sign(400, x.put(400, ours), keys[0]), "400",
+		true)
+	step("with the spare", x.sign(500, x.put(500, ours), keys[1]), "500",
+		true)
+}
+
 // With no keys all is as before: signed or not it is taken, and what fails
 // is left to the browser.
 func TestUpdateWithoutKeys(t *testing.T) {
