@@ -7,7 +7,8 @@ package game
 // notes keep clear of each other and stay on the staff, and each tone of the
 // comparison has its note there, glowing in its own colour, as it sounds.
 // So it is also when the comparison is heard again midway, and nothing of it
-// is left on the next question.
+// is left on the next question. Where the difference is not played, they take
+// turns without a sound.
 //
 // It needs a window, and TestMain makes it.
 
@@ -119,6 +120,7 @@ func (c *checker) turnPairs(name string, root int) {
 			g.askOn(asked, root)
 			g.q.unlockAt = 0
 			c.turnPair(other)
+			c.turnSilent(asked, other, root)
 			if len(c.found) > found {
 				return
 			}
@@ -175,6 +177,97 @@ func (c *checker) turnPair(other int) {
 		c.wrongf("the next question: the staff at %.1f, not %.1f",
 			g.staffBox(), asked)
 	}
+}
+
+// turnSilent answers asked with other where the difference is not played:
+// with it off in the settings, and when the player left in the middle of it.
+// Yours and the right ones take turns then too, and nothing sounds.
+func (c *checker) turnSilent(asked, other, root int) {
+	g := c.g
+	wrong := func() {
+		c.tr.now++
+		g.askOn(asked, root)
+		g.q.unlockAt = 0
+		g.Timeline.Clear() // the question has been heard
+		g.answer(other)
+	}
+	away := func() {
+		g.frameAt = c.tr.now
+		c.tr.now += 30
+		g.comeBack()
+	}
+	g.Progress.CompareOff = true
+	wrong()
+	c.silentTurns("off")
+
+	// away in the middle of the silent turns: they begin again
+	c.tr.now = g.comparison.silent + 1.5*silentTurn
+	away()
+	c.silentTurns("off, and away")
+
+	// asked for: it is played, from the right ones
+	c.tr.now = g.comparison.silent + 1.5*silentTurn
+	g.replayQuestion()
+	if g.staffNow().Turn == staff.YoursTurn || g.comparison.silent != 0 {
+		c.wrongf("yours stand there still as it is played")
+	}
+	g.Progress.CompareOff = false
+
+	// left in the middle of yours, as it is played
+	wrong()
+	if g.q.lesson.Written() {
+		return
+	}
+	g.Timeline.Clear()
+	g.startCompare()
+	c.tr.now = g.comparison.parts[1].At + 0.2
+	away()
+	c.silentTurns("away")
+
+	// and the next question in the middle of yours
+	c.tr.now = g.comparison.silent + 1.5*silentTurn
+	g.q.unlockAt = 0
+	g.newQuestion()
+	if v := g.staffNow(); v.Turn != staff.SideBySide ||
+		g.comparison.silent != 0 {
+		c.wrongf("the silent turns go on in the next question")
+	}
+}
+
+// silentTurns follows the silent turns from their start, which is now.
+func (c *checker) silentTurns(when string) {
+	g := c.g
+	from := c.tr.now
+	if g.comparison.silent != from || g.comparison.playing() ||
+		!g.Timeline.Empty() {
+		c.wrongf("%s: silent turns from %.1f, not %.1f; playing %v",
+			when, g.comparison.silent, from, g.comparison.playing())
+		return
+	}
+	turns := g.staffNow().Turn != staff.SideBySide
+	for i, yours := range []bool{false, true, false, true, false, false} {
+		c.tr.now = from + (float64(i)+0.5)*silentTurn
+		want := staff.SideBySide
+		if turns {
+			want = staff.RightTurn
+			if yours {
+				want = staff.YoursTurn
+			}
+		}
+		v := g.staffNow()
+		if v.Turn != want {
+			c.wrongf("%s: turn %d after %.1f s, want %d", when,
+				v.Turn, c.tr.now-from, want)
+		}
+		c.turnRoom(v)
+		for _, n := range v.Notes(0) {
+			if n.Hidden || n.Glow.Size > 0 {
+				c.wrongf("%s: a note is hidden or glows: %+v",
+					when, n)
+			}
+		}
+	}
+	c.tr.now = from
 }
 
 // turnHeard follows the comparison now queued: every tone as it sounds, and

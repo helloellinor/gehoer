@@ -8,7 +8,7 @@ import (
 // A phone's staff has one size, and your tones do not always have room beside
 // the right ones on it. Then the two take turns (the user, 2026-12-31): each
 // stands on the staff while it sounds, in the same columns, and the right one
-// stays when all is played.
+// stays when all is played. Where nothing sounds they do so in silence.
 
 // Turn is which tones stand on the staff after a wrong answer.
 type Turn int
@@ -23,7 +23,7 @@ const (
 
 // TakeTurns has yours and the right ones take turns, if they have no room
 // beside each other on a staff v.Length long. yours tells whether yours are
-// the ones that sound now.
+// the ones that sound now, or whose silent turn it is.
 func (v *View) TakeTurns(yours bool) {
 	v.Turn = SideBySide
 	if len(v.Yours) == 0 || v.together() || v.leastLength() <= v.Length {
