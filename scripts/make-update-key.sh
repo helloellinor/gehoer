@@ -16,12 +16,29 @@
 #   the spare        <the folder>/gehoer-spare-update.key, or beside the
 #                    one in use with -copied-elsewhere
 #
-# Neither is ever shown. Their public halves go into
+# When the spare has been put in the lost key's place, it makes a new spare
+# and nothing else:
+#
+#   scripts/make-update-key.sh -new-spare <a folder, or -copied-elsewhere>
+#
+# No key is ever shown. Their public halves go into
 # internal/files/updatekeys.txt, which is then to be committed. From then
 # on publish-test.sh signs, and the apps built after it check.
 #
-# It never writes over a key, and does nothing when there is one.
+# It never writes over a key, and takes away none but those it made itself
+# and did not finish with.
 set -e
+stop() { # stop <exit code> <the line, in pieces>
+	RC=$1
+	shift
+	echo "$*" >&2
+	exit "$RC"
+}
+ONLY_SPARE=
+[ "$1" != -new-spare ] || {
+	ONLY_SPARE=1
+	shift
+}
 [ -n "$1" ] || {
 	sed -n '2,/^set -e/s/^# \{0,1\}//p' "$0" >&2
 	exit 2
@@ -29,70 +46,101 @@ set -e
 KEYS=internal/files/updatekeys.txt
 DIR="$HOME/Library/Application Support/Gehoer signing"
 KEY="$DIR/update.key"
+LOCK="$DIR/being-made"
 BESIDE=
 case "$1" in
 -copied-elsewhere)
 	BESIDE=1
 	SPARE="$DIR/gehoer-spare-update.key" ;;
--*)
-	echo "Unknown argument $1, so nothing is made." >&2
-	exit 2 ;;
+-*) stop 2 "Unknown argument $1, so nothing is made." ;;
 *)
-	[ -d "$1" ] || {
-		echo "There is no folder $1." >&2
-		exit 1
-	}
+	[ -d "$1" ] || stop 1 "There is no folder $1."
 	SPARE=$(cd "$1" && pwd -P)/gehoer-spare-update.key ;;
 esac
 cd "$(dirname "$0")/.."
+devtools() { go run ./cmd/devtools "$@"; }
 
-# a damaged file stops it here: that is not the same as no keys
-count() { go run ./cmd/devtools -count-update-keys $KEYS; }
-N=$(count)
-[ "$N" = 0 ] || {
-	echo "There are keys in $KEYS already, so nothing is made." >&2
-	exit 1
-}
 umask 077
 mkdir -p "$DIR"
+# one at a time, from whatever clone: they make the same files
+mkdir "$LOCK" 2>/dev/null ||
+	stop 1 "Another one is making keys just now, so nothing is made here." \
+		"If none is, one was stopped on its way. Then run:" \
+		"rmdir \"$LOCK\", and this again."
+NOW= THEN=
+# what this one made is taken away again if anything fails: no key is in
+# use before the end. NOW and THEN are set as soon as their keys are there
+undo() {
+	[ -z "$NOW" ] || rm -f "$KEY"
+	[ -z "$THEN" ] || rm -f "$SPARE"
+	rm -f "$KEYS.new"
+	rmdir "$LOCK"
+}
+trap undo EXIT
+trap 'exit 1' HUP INT TERM
+
+# a damaged file stops it here: that is not the same as no keys
+N=$(devtools -count-update-keys $KEYS)
+if [ -n "$ONLY_SPARE" ]; then
+	[ -f "$KEY" ] || stop 1 "There is no $KEY. Put the old spare there" \
+		"first (docs/UPDATES.md). Nothing is made."
+	devtools -known-keys $KEYS -fits-update-key "$KEY" ||
+		stop 1 "$KEY is not in $KEYS, for the reason above, so nothing" \
+			"is made."
+	[ "$N" = 1 ] || stop 1 "There are $N keys in $KEYS. Take out the line" \
+		"of the one that is lost first, so that only the one in use is" \
+		"left. Nothing is made."
+else
+	[ "$N" = 0 ] ||
+		stop 1 "There are keys in $KEYS already, so nothing is made."
+fi
+[ -w "$KEYS" ] || stop 1 "$KEYS can't be written, so nothing is made."
 for f in "$KEY" "$SPARE"; do
-	[ ! -e "$f" ] || {
-		echo "$f is there already, so nothing is made." >&2
-		exit 1
-	}
+	[ -z "$ONLY_SPARE" ] || [ "$f" != "$KEY" ] || continue
+	[ ! -e "$f" ] ||
+		stop 1 "$f is there already, so nothing is made. If a run that was" \
+			"stopped left it, or it is an old one, move it away to a" \
+			"place outside any git repository, and run this again. Don't" \
+			"if its public half is in an updatekeys.txt that is" \
+			"committed anywhere: then it may be in use."
 	# not where git, and so GitHub, would take it: the home folder may be
 	# a repository too
 	D=$(dirname "$f")
 	if git -C "$D" rev-parse --git-dir > /dev/null 2>&1 &&
 		! git -C "$D" check-ignore -q "$f"; then
-		echo "$D lies in a git repository, so nothing is made." >&2
-		exit 1
+		stop 1 "$D lies in a git repository, so nothing is made."
 	fi
 done
 if [ -z "$BESIDE" ] &&
 	[ "$(stat -f %d "$DIR")" = "$(stat -f %d "$(dirname "$SPARE")")" ]; then
-	echo "The spare must not lie on the same disk as the other key:" \
-		"lost with it, it is no spare. Nothing is made." >&2
-	exit 1
+	stop 1 "The spare must not lie on the same disk as the other key:" \
+		"lost with it, it is no spare. Nothing is made."
 fi
 
-# what is made is taken away again if anything here fails: no key is in
-# use before the end
-trap 'rm -f "$KEY" "$SPARE"' EXIT
-trap 'exit 1' INT TERM
-NOW=$(go run ./cmd/devtools -new-update-key "$KEY")
-THEN=$(go run ./cmd/devtools -new-update-key "$SPARE")
+[ -n "$ONLY_SPARE" ] || NOW=$(devtools -new-update-key "$KEY")
+THEN=$(devtools -new-update-key "$SPARE")
+TODAY=$(date +%Y-%m-%d)
 {
-	printf '\n# in use, made %s\n%s\n' "$(date +%Y-%m-%d)" "$NOW"
-	printf '# the spare\n%s\n' "$THEN"
-} >> $KEYS
-trap - EXIT
-[ "$(count)" = 2 ] || {
-	echo "The two keys are made, but $KEYS is not as it should be." >&2
-	exit 1
-}
+	cat $KEYS
+	echo
+	[ -n "$ONLY_SPARE" ] || printf '# in use, made %s\n%s\n' "$TODAY" "$NOW"
+	printf '# the spare, made %s\n%s\n' "$TODAY" "$THEN"
+} > $KEYS.new
+# both are there and are the two in the file, before it counts
+N=$(devtools -count-update-keys $KEYS.new)
+[ "$N" = 2 ] || stop 1 "$KEYS would have $N keys and not 2. Nothing is made."
+for f in "$KEY" "$SPARE"; do
+	devtools -known-keys $KEYS.new -fits-update-key "$f" ||
+		stop 1 "$f is not as it was made, for the reason above. Nothing is" \
+			"made."
+done
+chmod 644 $KEYS.new
+MADE=$NOW
+trap '' HUP INT TERM # from here it is to be finished
+mv -f $KEYS.new $KEYS
+NOW= THEN=
 
-echo "Made: $KEY"
+[ -z "$MADE" ] || echo "Made: $KEY"
 echo "Made: $SPARE"
 if [ -n "$BESIDE" ]; then
 	echo "Both are on this Mac only, until they are in the copy. Take them" \
