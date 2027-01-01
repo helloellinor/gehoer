@@ -178,7 +178,7 @@ func TestMakeUpdateKeyKilled(t *testing.T) {
 			t.Fatalf("killed, and there are %d public keys", n)
 		}
 		lock := filepath.Join(k.folder, "being-made")
-		k.refused("rmdir \""+lock+"\"", k.make, "-copied-elsewhere")
+		k.refused("rm \""+lock+"\"", k.make, "-copied-elsewhere")
 		if err := os.Remove(lock); err != nil {
 			t.Fatal(err)
 		}

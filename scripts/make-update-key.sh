@@ -63,12 +63,14 @@ devtools() { go run ./cmd/devtools "$@"; }
 umask 077
 mkdir -p "$DIR"
 # one at a time, from whatever clone: they make the same files. A signal
-# waits until the lock is sure to be taken away again
+# waits until the lock is sure to be taken away again. The lock is a file
+# made with -C, which fails if there is one: mkdir in Ubuntu 26.04 can let
+# two at once both make the same folder
 trap '' HUP INT TERM
-mkdir "$LOCK" 2>/dev/null ||
+(set -C && : > "$LOCK") 2>/dev/null ||
 	stop 1 "Another one is making keys just now, so nothing is made here." \
 		"If none is, one was stopped on its way. Then run:" \
-		"rmdir \"$LOCK\", and this again."
+		"rm \"$LOCK\", and this again."
 OURS= OUR_SPARE=
 # what this one made is taken away again if anything fails: no key is in
 # use before the end. A key is noted as ours just before it is made, when
@@ -78,7 +80,7 @@ undo() {
 	[ -z "$OURS" ] || rm -f "$KEY"
 	[ -z "$OUR_SPARE" ] || rm -f "$SPARE"
 	rm -f "$KEYS.new"
-	rmdir "$LOCK"
+	rm -f "$LOCK"
 }
 trap undo EXIT
 trap 'exit 1' HUP INT TERM
