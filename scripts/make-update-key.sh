@@ -125,10 +125,10 @@ fi
 
 if [ -z "$ONLY_SPARE" ]; then
 	OURS=1
-	NOW=$(devtools -new-update-key "$KEY")
+	NOW=$(devtools -new-update-key "$KEY") || { OURS=; exit 1; }
 fi
 OUR_SPARE=1
-THEN=$(devtools -new-update-key "$SPARE")
+THEN=$(devtools -new-update-key "$SPARE") || { OUR_SPARE=; exit 1; }
 TODAY=$(date +%Y-%m-%d)
 {
 	cat $KEYS

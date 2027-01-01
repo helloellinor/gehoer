@@ -145,24 +145,30 @@ func TestMakeUpdateKeyTwiceAtOnce(t *testing.T) {
 // made that many keys.
 func (k keyMaker) stopped(keys int) {
 	k.t.Helper()
-	// go's stand-in waits once the keys are made
+	// go's stand-in waits once the keys are made, and says so
+	waits := filepath.Join(k.bin, "waits")
 	slow := strings.Replace(asGo(k.t), "shift 2\n", fmt.Sprintf(
 		"shift 2\nn=$(ls '%s' 2>/dev/null | grep -c update.key)\n"+
-			"[ $n != %d ] || sleep 30\n", k.folder, keys), 1)
+			"[ $n != %d ] || { : > '%s'; sleep 60; exit 1; }\n",
+		k.folder, keys, waits), 1)
 	k.write(filepath.Join(k.bin, "go"), slow, 0o755)
 	cmd := k.command(k.make, "-copied-elsewhere")
+	// with all it has started, which would else go on without it
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
 		k.t.Fatal(err)
 	}
-	for range 200 {
-		in, _ := filepath.Glob(filepath.Join(k.folder, "*update.key"))
-		if len(in) == keys {
+	for i := 0; ; i++ {
+		if _, err := os.Stat(waits); err == nil {
+			break
+		}
+		if i == 1000 {
+			k.t.Error("it never came to where it is to be killed")
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	time.Sleep(200 * time.Millisecond) // it is in the sleep by now
-	_ = cmd.Process.Kill()
+	_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
 	_ = cmd.Wait()
 	k.write(filepath.Join(k.bin, "go"), asGo(k.t), 0o755)
 }
@@ -196,6 +202,27 @@ func TestMakeUpdateKeyKilled(t *testing.T) {
 		}
 		k.done(k.make, "-copied-elsewhere")
 		k.whole("after one that was killed")
+	}
+}
+
+// A key that somebody else puts there at the last moment stays theirs.
+func TestMakeUpdateKeyAnothersStays(t *testing.T) {
+	t.Parallel()
+	for _, name := range []string{updateKeyName, spareKeyName} {
+		k := newKeyMaker(t)
+		theirs := filepath.Join(k.folder, name)
+		k.write(filepath.Join(k.bin, "go"), strings.Replace(asGo(t),
+			"shift 2\n", fmt.Sprintf("shift 2\n[ \"$1 $2\" != "+
+				"\"-new-update-key %[1]s\" ] || echo theirs > '%[1]s'\n",
+				theirs), 1), 0o755)
+		k.refused("file exists", k.make, "-copied-elsewhere")
+		if got, _ := os.ReadFile(theirs); string(got) != "theirs\n" {
+			t.Errorf("%s: another's key is now %q", name, got)
+		}
+		in, _ := os.ReadDir(k.folder)
+		if len(in) != 1 || len(k.public()) != 0 {
+			t.Errorf("%s: left behind: %v", name, in)
+		}
 	}
 }
 
