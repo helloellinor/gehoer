@@ -10,7 +10,9 @@ import (
 // Boxes is where the ink of what is now seen on the staff lies on the
 // canvas: the clef and the signature, the notes with their ledger lines and
 // accidentals, and in the bonus round the star and what is typed. A hidden
-// note is left out, so whoever keeps clear of them gives nothing away.
+// note is left out, so whoever keeps clear of them gives nothing away. Where
+// yours and the right ones take turns both are in: words stand still while
+// the notes come and go.
 func (v View) Boxes() []rl.Rectangle {
 	e := v.Engraver
 	at := notation.PlaceStaff(v.Length, v.Room)
@@ -22,7 +24,11 @@ func (v View) Boxes() []rl.Rectangle {
 			v.signatureX(at.ClefX), at.Y)...)
 	}
 	if !v.signsAsked() {
-		for _, n := range v.Notes(at.X) {
+		notes := v.Notes(at.X)
+		if v.Turn != SideBySide {
+			notes = append(notes, v.other().Notes(at.X)...)
+		}
+		for _, n := range notes {
 			out = append(out, e.NoteBoxes(notation.WholeNote, n,
 				at.Y)...)
 		}

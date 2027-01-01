@@ -43,6 +43,8 @@ type View struct {
 	// Yours are the tones of a wrong answer, in the order of
 	// Question.Tones; none when it was right, or is not known yet.
 	Yours []gamut.Tone
+	// Turn is which of the two stand there now (TakeTurns).
+	Turn Turn
 	// Compare are the parts of the difference being played: the notes
 	// glow as they sound.
 	Compare []quiz.Part
@@ -64,7 +66,8 @@ type View struct {
 
 	// Least is the shortest the staff is drawn, whatever is asked: on
 	// the Mac what the longest question of the run needs, so that it has
-	// one length from the first to the last; else 0.
+	// one length from the first to the last; on a phone the length it has
+	// for the kind; or 0.
 	Least float32
 	// Inset is how much farther in on the staff the notes stand than they
 	// would on one of their own length; 0 on a phone.
@@ -83,20 +86,21 @@ type View struct {
 }
 
 // Width is how long the staff has to be: room for the clef and the notes.
-// Where it keeps its length (spread.go), your tones make it longer only if
-// they have no room on it however near they stand.
+// Your tones make it longer only if they have no room on it however near they
+// stand (spread.go). On a phone no tones do: it has one length, and they are
+// gathered on it or take turns (turns.go).
 func (v View) Width() float32 {
 	width := max(layout.PageStaffW, v.Least)
-	if v.together() {
+	if look.Touch || v.together() {
 		return width
 	}
 	// a wrong answer may have more tones than the right one
 	notes := float32(max(len(v.Question.Tones), len(v.Yours)))
 	asked := layout.StaffLead + notes*v.Traits.NoteGap
-	if oneLength() && len(v.Yours) > 0 && v.Engraver != nil {
+	if len(v.Yours) > 0 && v.Engraver != nil {
 		return max(width, asked, v.leastLength())
 	}
-	return max(width, asked+v.besideRoom())
+	return max(width, asked)
 }
 
 // together reports whether the tones sound at once, and stand in one

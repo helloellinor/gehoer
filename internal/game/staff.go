@@ -38,6 +38,9 @@ func (g *Game) staffNow() staff.View {
 	v.Room = g.staffIn(area)
 	if look.Touch {
 		v.Panel = g.phoneLayoutNow().Panel
+		v.Gather(g.q.staff.tones)
+		part, _, _ := g.comparison.sounding(v.Now)
+		v.TakeTurns(part.Yours)
 	}
 	v.Keys = g.pianoRange()
 	return v

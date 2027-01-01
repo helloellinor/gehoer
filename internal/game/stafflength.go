@@ -11,25 +11,32 @@ import (
 	"gehoer/internal/staff"
 )
 
-// The length of the Mac's staff. It stands in the middle of the window, so it
+// The length of the staff. The Mac's stands in the middle of the window, so it
 // keeps still only as long as it keeps its length: one that grew when a wrong
 // answer came beside the right one slid to the left. So it is as long from
 // the first question of a run as the longest one may need (the user,
-// 2026-12-27). On a phone the staff finds its own length (staff.View.Width).
+// 2026-12-27). On a phone a longer staff is a smaller one, so there all have
+// one length but the scales, and the notes find room on it (staff's
+// turns.go; the user, 2026-12-31).
 
-// staffLength is the length the Mac's staff has through a run, and how far
-// apart the notes stand on it.
+// staffLength is the length the staff has through a run, and how the notes
+// stand on it.
 type staffLength struct {
-	length float32
+	length float32 // 0: as long as the staff of a page
 	gap    float32 // 0: as far as the kind has it (quiz.Traits.NoteGap)
+	tones  int     // on a phone, the most tones an answer has
 }
 
 // fit has v drawn on a staff of this length. Tones that sound together, and
 // a card of gjentaking shorter than the longest, stand in its middle and not
 // at its left end.
 func (l staffLength) fit(v *staff.View) {
+	if look.Touch {
+		v.Least = l.length
+		return
+	}
 	if l.length == 0 {
-		return // a phone, or beside the circle
+		return // beside the circle
 	}
 	own := v.Width()
 	v.Least = l.length
@@ -44,7 +51,12 @@ func (l staffLength) fit(v *staff.View) {
 // settleStaffLength finds the length for the lesson now set. In gjentaking it
 // is found once for all the cards (settleReviewStaff).
 func (g *Game) settleStaffLength() {
-	if look.Touch || g.q.mode == modeReview {
+	if look.Touch {
+		g.q.staff = phoneStaff(g.q.kind, g.q.lesson.Choices,
+			g.q.traits.NoteGap)
+		return
+	}
+	if g.q.mode == modeReview {
 		return
 	}
 	l := &g.q.staff
@@ -52,13 +64,34 @@ func (g *Game) settleStaffLength() {
 	if g.q.circle() {
 		return // the staff stands beside the circle, always as short
 	}
-	tones := 0
+	var tones int
 	l.length, tones = g.longestStaff(g.q.kind, g.q.lesson.Choices,
 		g.q.lesson.Inverted)
 	if l.length > layout.PageStaffW {
 		// the notes of the longest question fill the staff evenly
 		l.gap = (l.length - layout.StaffLead) / float32(tones)
 	}
+}
+
+// phoneStaff is the staff a phone has for a lesson with these answers, whose
+// notes stand gap apart. A scale's is as long as eight notes need, for every
+// scale; the others' as that of a page.
+func phoneStaff(k drill.Kind, choices []int, gap float32) staffLength {
+	l := staffLength{tones: mostTones(k, choices)}
+	if k == drill.KindScale {
+		const octave = 8
+		l.length = layout.StaffLead + octave*gap
+	}
+	return l
+}
+
+// mostTones is how many tones the longest of the answers has.
+func mostTones(k drill.Kind, choices []int) int {
+	n := 0
+	for _, c := range choices {
+		n = max(n, 1+len(drill.Shapes[k][c].Steps))
+	}
+	return n
 }
 
 // settleReviewStaff finds the length for a session of gjentaking, which goes
@@ -86,10 +119,7 @@ func (g *Game) settleReviewStaff() {
 // tones the longest question has.
 func (g *Game) longestStaff(kind drill.Kind, choices []int,
 	inverted bool) (length float32, tones int) {
-	for _, c := range choices {
-		tones = max(tones, 1+len(drill.Shapes[kind][c].Steps))
-	}
-	length = layout.PageStaffW
+	length, tones = layout.PageStaffW, mostTones(kind, choices)
 	if tones <= 2 {
 		return length, tones // two notes and yours have room on it
 	}
