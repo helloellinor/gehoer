@@ -21,8 +21,10 @@ DIR="$HOME/Library/Application Support/Gehoer signing"
 ! git -C "$FROM" rev-parse --git-dir > /dev/null 2>&1 ||
 	stop "$FROM lies in a git repository. Move the keys out of it first:" \
 		"mktemp -d makes a folder for them."
-[ "$FROM" != "$(cd "$DIR" 2>/dev/null && pwd -P)" ] ||
-	stop "That is this Mac's own folder, and no copy."
+OWN=$(cd "$DIR" 2>/dev/null && pwd -P) || OWN=
+case "$OWN/" in
+"$FROM"/*) stop "This Mac's own keys lie in $FROM: that is no copy." ;;
+esac
 
 umask 077
 T=$(mktemp -d)
@@ -40,6 +42,9 @@ while IFS= read -r K; do
 	[ ! -e "$T/$NAME.seen" ] || stop "There are two named $NAME in $FROM."
 	: > "$T/$NAME.seen"
 	if [ -e "$DIR/$NAME" ]; then
+		# by another way to the same file (a link, other capitals)
+		[ ! "$K" -ef "$DIR/$NAME" ] ||
+			stop "$K is this Mac's own key, and no copy."
 		cmp -s "$K" "$DIR/$NAME" ||
 			stop "$NAME is another than the one on this Mac."
 		SAME="the same as on this Mac, and "

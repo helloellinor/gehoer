@@ -62,17 +62,21 @@ devtools() { go run ./cmd/devtools "$@"; }
 
 umask 077
 mkdir -p "$DIR"
-# one at a time, from whatever clone: they make the same files
+# one at a time, from whatever clone: they make the same files. A signal
+# waits until the lock is sure to be taken away again
+trap '' HUP INT TERM
 mkdir "$LOCK" 2>/dev/null ||
 	stop 1 "Another one is making keys just now, so nothing is made here." \
 		"If none is, one was stopped on its way. Then run:" \
 		"rmdir \"$LOCK\", and this again."
-NOW= THEN=
+OURS= OUR_SPARE=
 # what this one made is taken away again if anything fails: no key is in
-# use before the end. NOW and THEN are set as soon as their keys are there
+# use before the end. A key is noted as ours just before it is made, when
+# it is seen that there is none
 undo() {
-	[ -z "$NOW" ] || rm -f "$KEY"
-	[ -z "$THEN" ] || rm -f "$SPARE"
+	trap '' HUP INT TERM # nothing cuts this short
+	[ -z "$OURS" ] || rm -f "$KEY"
+	[ -z "$OUR_SPARE" ] || rm -f "$SPARE"
 	rm -f "$KEYS.new"
 	rmdir "$LOCK"
 }
@@ -117,7 +121,11 @@ if [ -z "$BESIDE" ] &&
 		"lost with it, it is no spare. Nothing is made."
 fi
 
-[ -n "$ONLY_SPARE" ] || NOW=$(devtools -new-update-key "$KEY")
+if [ -z "$ONLY_SPARE" ]; then
+	OURS=1
+	NOW=$(devtools -new-update-key "$KEY")
+fi
+OUR_SPARE=1
 THEN=$(devtools -new-update-key "$SPARE")
 TODAY=$(date +%Y-%m-%d)
 {
@@ -135,12 +143,11 @@ for f in "$KEY" "$SPARE"; do
 			"made."
 done
 chmod 644 $KEYS.new
-MADE=$NOW
 trap '' HUP INT TERM # from here it is to be finished
 mv -f $KEYS.new $KEYS
-NOW= THEN=
+OURS= OUR_SPARE=
 
-[ -z "$MADE" ] || echo "Made: $KEY"
+[ -n "$ONLY_SPARE" ] || echo "Made: $KEY"
 echo "Made: $SPARE"
 if [ -n "$BESIDE" ]; then
 	echo "Both are on this Mac only, until they are in the copy. Take them" \

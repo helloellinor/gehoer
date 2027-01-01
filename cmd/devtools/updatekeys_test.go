@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -149,10 +150,7 @@ func (k keyMaker) stopped(keys int) {
 		"shift 2\nn=$(ls '%s' 2>/dev/null | grep -c update.key)\n"+
 			"[ $n != %d ] || sleep 30\n", k.folder, keys), 1)
 	k.write(filepath.Join(k.bin, "go"), slow, 0o755)
-	cmd := exec.Command("sh", k.make, "-copied-elsewhere")
-	cmd.Env = append(os.Environ(), "HOME="+k.home,
-		"PATH="+k.bin+":"+os.Getenv("PATH"),
-		"GIT_CEILING_DIRECTORIES="+filepath.Dir(k.repo))
+	cmd := k.command(k.make, "-copied-elsewhere")
 	if err := cmd.Start(); err != nil {
 		k.t.Fatal(err)
 	}
@@ -199,6 +197,39 @@ func TestMakeUpdateKeyKilled(t *testing.T) {
 		k.done(k.make, "-copied-elsewhere")
 		k.whole("after one that was killed")
 	}
+}
+
+// Stopped softly, once or twice, wherever it is, it takes away what it had
+// begun.
+func TestMakeUpdateKeyStopped(t *testing.T) {
+	t.Parallel()
+	var all sync.WaitGroup
+	for i := range 48 {
+		all.Add(1)
+		go func() {
+			defer all.Done()
+			k := newKeyMaker(t)
+			time.Sleep(time.Duration(i%4) * 100 * time.Millisecond)
+			cmd := k.command(k.make, "-copied-elsewhere")
+			if err := cmd.Start(); err != nil {
+				t.Error(err)
+				return
+			}
+			time.Sleep(time.Duration(i) * 12 * time.Millisecond)
+			_ = cmd.Process.Signal(syscall.SIGTERM)
+			time.Sleep(3 * time.Millisecond)
+			_ = cmd.Process.Signal(syscall.SIGINT)
+			if cmd.Wait() == nil {
+				k.whole("it was done before it was stopped")
+				return
+			}
+			left, _ := filepath.Glob(filepath.Join(k.folder, "*"))
+			if len(left) != 0 || len(k.public()) != 0 {
+				t.Errorf("stopped after %d ms: left behind: %v", i*12, left)
+			}
+		}()
+	}
+	all.Wait()
 }
 
 // With an updatekeys.txt that can't be written nothing is made.
@@ -321,7 +352,21 @@ func TestTryUpdateKeys(t *testing.T) {
 			t.Error("a key was shown")
 		}
 	}
+	// the Mac's own keys are no copy, whatever way leads to them
 	k.refused("no copy", k.try, k.folder)
+	for folder := filepath.Dir(k.folder); len(folder) >= len(k.home); {
+		k.refused("no copy", k.try, folder)
+		folder = filepath.Dir(folder)
+	}
+	linked := t.TempDir()
+	for _, name := range []string{updateKeyName, spareKeyName} {
+		err := os.Link(filepath.Join(k.folder, name),
+			filepath.Join(linked, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	k.refused("no copy", k.try, linked)
 
 	// a new Mac has nothing to compare with
 	if err := os.Rename(k.folder, k.folder+" gone"); err != nil {

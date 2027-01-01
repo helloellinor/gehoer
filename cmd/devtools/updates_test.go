@@ -197,12 +197,17 @@ func (s script) write(path, body string, mode os.FileMode) {
 
 func (s script) run(path string, args ...string) (string, error) {
 	s.t.Helper()
+	said, err := s.command(path, args...).CombinedOutput()
+	return string(said), err
+}
+
+// command is a script, ready to be run.
+func (s script) command(path string, args ...string) *exec.Cmd {
 	cmd := exec.Command("sh", append([]string{path}, args...)...)
 	cmd.Env = append(os.Environ(), "HOME="+s.home,
 		"PATH="+s.bin+":"+os.Getenv("PATH"),
 		"GIT_CEILING_DIRECTORIES="+filepath.Dir(s.repo))
-	said, err := cmd.CombinedOutput()
-	return string(said), err
+	return cmd
 }
 
 // The keys are made once, shown to nobody, and never where git takes them.
