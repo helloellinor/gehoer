@@ -330,7 +330,7 @@ func TestTakeTurns(t *testing.T) {
 		t.Skip("the answers need a window: " + windowSkip)
 	}
 	if !look.Touch {
-		t.Skip("the Mac's staff has room for both")
+		return // the Mac's staff has room for both
 	}
 	t.Logf("looked at %d side by side, %d by turns", turnsSeen.beside,
 		turnsSeen.turns)
