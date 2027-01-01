@@ -119,9 +119,9 @@ func Octaves(aspect float32) int {
 func (b Board) caseCorners() []rl.Vector3 {
 	wide := b.wide()
 	var pts []rl.Vector3
-	for _, x := range []float32{-0.2, wide + 0.2} {
-		for _, y := range []float32{-PressTilt - 0.3, 0.75} {
-			for _, z := range []float32{-KeyLen - 0.5, 0.2} {
+	for _, x := range []float32{-caseSide, wide + caseSide} {
+		for _, y := range []float32{-caseFoot, 0.75} {
+			for _, z := range []float32{-KeyLen - 0.5, caseLip} {
 				pts = append(pts, rl.NewVector3(x, y, z))
 			}
 		}
@@ -341,8 +341,8 @@ func DrawKey(k Key, depth float32, top rl.Color) {
 // the rail behind the keys.
 func (b Board) caseBoxes(box func(x0, x1, y0, y1, z0, z1 float32)) {
 	wide := b.wide()
-	box(-0.2, wide+0.2, -PressTilt-0.3, 0, -KeyLen-0.5, 0.2)
-	box(-0.2, wide+0.2, 0, 0.75, -KeyLen-0.5, -KeyLen-0.08)
+	box(-caseSide, wide+caseSide, -caseFoot, 0, -KeyLen-0.5, caseLip)
+	box(-caseSide, wide+caseSide, 0, 0.75, -KeyLen-0.5, -KeyLen-0.08)
 }
 
 // Block draws a part of the piano that does not move.

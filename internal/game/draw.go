@@ -60,11 +60,7 @@ func (g *Game) drawExercise() {
 	// No written feedback: the voice, the colours, the rings and the
 	// flashes say it (as decided, 2026-12-07); listening, too, names what
 	// it plays in flashes (showShape). Only V on the Mac shows that a
-	// minor interval is coming.
-	if g.minorPending {
-		x, y := g.feedbackSpot()
-		g.TextHalo("vesle ...", x, y, 26, look.Muted)
-	}
+	// minor interval is coming (smallNext).
 
 	g.drawTimer(now)
 	g.drawAnswers(now)

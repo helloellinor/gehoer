@@ -250,10 +250,10 @@ func (g *Game) pressChoiceButtons(now float64) {
 func (g *Game) answerKeys() {
 	if g.q.traits.Sizes {
 		if keyHit(rl.KeyV) {
-			g.minorPending = !g.minorPending
+			g.smallNext(!g.minorPending)
 		}
 		if keyHit(rl.KeyS) {
-			g.minorPending = false
+			g.smallNext(false)
 		}
 	}
 	for _, k := range typedKeys {
@@ -266,10 +266,10 @@ func (g *Game) answerKeys() {
 			continue
 		}
 		keyTaken()
-		g.answer(choice)
 		if k.char != 't' { // the tritone has one size
-			g.minorPending = false
+			g.smallNext(false)
 		}
+		g.answer(choice)
 	}
 }
 

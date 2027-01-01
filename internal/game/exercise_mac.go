@@ -7,10 +7,8 @@ import (
 	"gehoer/internal/chips"
 	"gehoer/internal/commons"
 	"gehoer/internal/control"
-	"gehoer/internal/effects"
 	"gehoer/internal/layout"
 	"gehoer/internal/look"
-	"slices"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
@@ -41,23 +39,9 @@ func (g *Game) drawStatus(now float64) {
 // The exercise screen's parts as the Mac draws them; exercise_touch.go has
 // the same functions for the phone, and drawExercise calls them.
 
-// drawExerciseFrame: the back button is drawn with the title
-// (EscButton). While the layout is arranged, the flash spot is shown
-// with a word as large as the largest.
-func (g *Game) drawExerciseFrame(now float64) {
-	if !Arranging {
-		return
-	}
-	x, y, _ := g.flashSpot()
-	slot := func(p effects.Popup) bool { return p.Slot }
-	if !slices.ContainsFunc(g.stage.Popups, slot) {
-		faint := look.Muted
-		faint.A = 90
-		f := g.TitleFont
-		g.TextIn(f, "Strålande!", x-g.InkLeft(f, "Strålande!", 56),
-			y-g.CapOffsetIn(f, 56), 56, faint)
-	}
-}
+// drawExerciseFrame draws nothing: the Mac has no panels, and the back button
+// is drawn with the title (EscButton).
+func (g *Game) drawExerciseFrame(float64) {}
 
 // exerciseHead is the exercise's title, where it is written and in which
 // lines, and the status row at its right.
@@ -172,14 +156,6 @@ func (g *Game) scorePlace(now float64) (p chips.ScorePlace,
 	const under = 48 // from the digits, past the edge of the box
 	p = g.chips().PlaceScore(&g.status, g.macStatusMid(), now)
 	return p, p.Box.Y + p.Box.Height + under, 18
-}
-
-// feedbackSpot is over the staff, where the flashes are: the piano is
-// under it.
-func (g *Game) feedbackSpot() (x, y float32) {
-	_, fy, _ := g.flashSpot()
-	x, _ = g.staffCentre()
-	return x, fy - g.CapOffset(26)
 }
 
 // drawTimer shows the time left as a bar.

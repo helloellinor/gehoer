@@ -76,20 +76,19 @@ type Phone struct {
 	// StaffSnap is added to the staff's length lying down, in its own
 	// units, so its end sits on a key's line.
 	StaffSnap float32
-	// Praise is the room upright for the words that flash, over the
-	// staff. Lying down they stand at the top of the staff's own.
-	Praise               PraiseRoom
-	FeedbackX, FeedbackY float32
-	Panel, Answers       rl.Rectangle
-	Choices              []rl.Rectangle // each answer, on the panel
-	Circle               Circle         // in the circle's lessons
-	Feed                 rl.Rectangle   // the feedback container
-	AnswerCols           int
-	Dock                 rl.Rectangle
-	DockCorners          look.Corners
-	Replay, Next, Mode   control.Button
-	Piano                rl.Rectangle
-	PianoTop             float32 // where the piano's back is
+	// Praise is the room upright over the staff where the words that flash
+	// stood before they were burnt into the piano. It is kept empty, so
+	// the staff stands where it did.
+	Praise             PraiseRoom
+	Panel, Answers     rl.Rectangle
+	Choices            []rl.Rectangle // each answer, on the panel
+	Circle             Circle         // in the circle's lessons
+	AnswerCols         int
+	Dock               rl.Rectangle
+	DockCorners        look.Corners
+	Replay, Next, Mode control.Button
+	Piano              rl.Rectangle
+	PianoTop           float32 // where the piano's back is
 	// pianoView is where the 3D piano is drawn: over the dock and
 	// past it.
 	PianoView rl.Rectangle
@@ -112,9 +111,7 @@ func LayPhone(in PhoneIn) Phone {
 		l.lying(in)
 		tallest = 96
 	}
-	// the feedback over the staff; the answers have the whole panel
-	l.FeedbackX = l.Feed.X + l.Feed.Width/2
-	l.FeedbackY = l.Feed.Y + look.Pad
+	// the answers have the whole panel
 	l.Answers = rl.NewRectangle(l.Panel.X+look.Pad, l.Panel.Y+l.pad,
 		l.Panel.Width-2*look.Pad, l.Panel.Height-2*l.pad)
 	l.Choices = layChoices(l.Answers, in.Choices, l.AnswerCols, l.gap,
@@ -175,13 +172,10 @@ func (l *Phone) lying(in PhoneIn) {
 	reach := 17 * zoom
 	l.Panel = in.avoidHole(rl.NewRectangle(W-sideMargin-right-reach, top,
 		right+reach, bottom-top))
-	// height is scarce: the staff keeps all of its column, and the
-	// feedback lines lie over the top of it, on the stave
+	// height is scarce: the staff keeps all of its column
 	column := in.avoidHole(rl.NewRectangle(sideMargin, top, left,
 		bottom-top))
 	l.Staff = LayStaff(column, in.StaffW)
-	l.Feed = rl.NewRectangle(column.X, column.Y-look.Pad/2, column.Width,
-		feedH(in.TextScale))
 	// many answers lie in two wide rows, so each stays tall enough to
 	// tap; where they then were too narrow for their names, four to a
 	// row, or three
@@ -367,7 +361,6 @@ func (l *Phone) upright(in PhoneIn) {
 	x := in.W/2 - in.StaffW*zoom/2
 	l.Praise = LayPraise(x, top+praiseAir, in.W-sideMargin-x, f.praise,
 		f.lines, in.TextScale)
-	l.Feed = l.Praise.Room
 }
 
 // leastCircle is the narrowest circle with names that can be read; under a
@@ -383,7 +376,6 @@ func (l *Phone) circleBeside(in PhoneIn) {
 	top := l.Head.Bottom() + f.clear
 	l.Praise = LayPraise(sideMargin, top+praiseAir, in.W-2*sideMargin,
 		f.praise, 1, in.TextScale)
-	l.Feed = l.Praise.Room
 	top += l.Praise.Room.Height + f.clear
 	high := l.Dock.Y - f.air - top
 	side := min(high, widestBeside)
@@ -534,15 +526,6 @@ const leastTap = 56
 // staffClear is the least room between the staff's last line and the
 // answers' panel.
 const staffClear = look.Small / 2
-
-// the feedback's text sizes and the space between its two lines
-const feedSize, lineSize, lineGap = 26, 20, 8
-
-// feedH is the height of the feedback container: two lines of text with the
-// common gap above and below.
-func feedH(textScale float32) float32 {
-	return 2*look.Pad + (feedSize+lineSize)*textScale + lineGap
-}
 
 // layChoices lays n answers out in cols columns on area, the rows gap apart,
 // filling it; a last row with fewer stands in the middle. None is taller than

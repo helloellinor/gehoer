@@ -5,7 +5,6 @@ import (
 
 	"gehoer/internal/commons"
 	"gehoer/internal/drill"
-	"gehoer/internal/effects"
 	"gehoer/internal/look"
 	"gehoer/internal/praise"
 	"gehoer/internal/quiz"
@@ -55,7 +54,7 @@ func (g *Game) beginRun(m mode, p, n int) {
 	key := g.scoreKey()
 	g.juice = juice{Run: praise.Run{Best: g.Progress.Scores[key]},
 		key: key, xpStart: g.Progress.XP}
-	g.stage = effects.Stage{}
+	g.stage.Reset()
 	g.Screen = commons.ScreenExercise
 }
 

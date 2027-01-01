@@ -24,7 +24,12 @@ type Popup struct {
 	Big bool
 	// in the flash spot: written from X, Y is the top of its capitals.
 	// Its Text may have several lines, with "\n" between them
-	Slot  bool
+	Slot bool
+	// Wood is the front of the piano, when the words are burnt into it
+	// (burn.go). They are then in the flash spot, and on one line. Hot
+	// ones never cool
+	Wood  rl.Rectangle
+	Hot   bool
 	Pitch float32 // from one line to the next
 	Hold  float64 // at least so long it stands: while it is said
 	Level int     // its mood (moods.go)
@@ -104,9 +109,15 @@ func (s *Stage) Flash(p Popup, centre rl.Vector2, k *kit.Kit) {
 		s.Popups = slices.DeleteFunc(s.Popups,
 			func(q Popup) bool { return q.Slot })
 	}
+	if p.burnt() {
+		s.burning.make(k.TitleFont, &p)
+	}
 	s.Popups = append(s.Popups, p)
 	s.FlashCentre = centre
 }
+
+// burnt reports whether the words are burnt into the piano's wood.
+func (p *Popup) burnt() bool { return p.Wood.Height > 0 }
 
 // Hold keeps the flash just written standing at least d seconds: as long
 // as the voice takes to say it, so it can be read along to the end.
@@ -176,19 +187,28 @@ func (p *Popup) over(now float64) bool {
 	return now-p.At > p.life() || p.Cut > 0 && now-p.Cut > FlashCut
 }
 
-// draw draws the text as it is now.
-func (p *Popup) draw(k *kit.Kit, now float64) {
-	t := now - p.At
-	f := float32(t / p.life())
-	size := p.Size
-	// it fades out gently, eased at both ends, not in a straight line
+// left is how much of the text is left as it goes, from 1 to 0. It fades out
+// gently, eased at both ends, not in a straight line.
+func (p *Popup) left(now float64) float64 {
+	f := (now - p.At) / p.life()
 	alpha := 1.0
 	if f > 0.6 {
-		alpha = 1 - easeInOut((float64(f)-0.6)/0.4)
+		alpha = 1 - easeInOut((f-0.6)/0.4)
 	}
 	if p.Cut > 0 {
 		alpha *= 1 - easeInOut((now-p.Cut)/FlashCut)
 	}
+	return alpha
+}
+
+// draw draws the text as it is now; burn is the picture of what is burnt.
+func (p *Popup) draw(k *kit.Kit, burn *burning, now float64) {
+	t, alpha := now-p.At, p.left(now)
+	if p.burnt() {
+		p.drawBurnt(burn, k.TitleFont, t, alpha)
+		return
+	}
+	size := p.Size
 	c := p.Colour
 	c.A = uint8(float64(c.A) * alpha)
 	y := p.Y - size*look.TextScale()/2
@@ -274,12 +294,9 @@ func (p *Popup) drawLively(k *kit.Kit, font rl.Font, written []letter,
 // dance is how far up and down the letters of a strong flash go.
 const dance = 5
 
-// Jumps reports whether the picture jumps as p is shown (LeadLook.Jolt).
-func (p Popup) Jumps() bool { return p.Level >= 4 }
-
 // Inks are the boxes round the letters of a flash in the flash spot,
-// wherever they dance, with their outline. It has none where no font is
-// loaded, as in a test without a window.
+// wherever they dance, with their outline; in the wood they never do. It has
+// none where no font is loaded, as in a test without a window.
 func (p Popup) Inks(k *kit.Kit) []rl.Rectangle {
 	f := k.TitleFont
 	if f.Texture.ID == 0 {
@@ -287,8 +304,11 @@ func (p Popup) Inks(k *kit.Kit) []rl.Rectangle {
 	}
 	height := p.Size * look.TextScale()
 	reach := OutlineOf(height)
+	if p.burnt() {
+		reach = 0
+	}
 	up := reach
-	if p.Level >= 3 {
+	if p.Level >= 3 && !p.burnt() {
 		up += dance
 	}
 	y := p.Y - k.CapOffsetIn(f, p.Size)

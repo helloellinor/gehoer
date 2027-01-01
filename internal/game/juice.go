@@ -149,7 +149,7 @@ func (g *Game) keepPointsAtScore() {
 	for i := range g.stage.Popups {
 		p := &g.stage.Popups[i]
 		if p.Big {
-			continue // words that flash (keepWordsClear)
+			continue // words that flash (keepOnWood)
 		}
 		mid, _ := g.pointsPlace(p.Text, look.Seconds())
 		p.X, p.Y = mid.X, mid.Y

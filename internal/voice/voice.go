@@ -14,6 +14,7 @@ import (
 	"gehoer/internal/look"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"gehoer/internal/sound"
 
@@ -144,8 +145,71 @@ func Parts(text string, fits func(string) bool) []string {
 			out = append(out, part)
 		}
 	}
+	return evened(out, fits)
+}
+
+// shortPart is how many letters a part must have to be read before the next
+// takes its place.
+const shortPart = 8
+
+// evened is parts with none so short that it only flickers past, where that
+// can be helped: a short one goes with the part before it if they fit
+// together, or takes words from its end, or else goes with the one after. Two
+// short ones in a row go together first.
+func evened(parts []string, fits func(string) bool) []string {
+	out := parts[:0:0]
+	for i := 0; i < len(parts); i++ {
+		part := parts[i]
+		if letters(part) >= shortPart {
+			out = append(out, part)
+			continue
+		}
+		both, joins := "", false // with the one after
+		if i+1 < len(parts) {
+			both = part + " " + parts[i+1]
+			joins = fits(both)
+		}
+		if n := len(out); n > 0 {
+			before := &out[n-1]
+			if all := *before + " " + part; fits(all) {
+				*before = all
+				continue
+			}
+			if !joins || letters(parts[i+1]) >= shortPart {
+				*before, part = share(*before, part, fits)
+				joins = joins && part == parts[i]
+			}
+		}
+		if joins {
+			parts[i+1] = both
+			continue
+		}
+		out = append(out, part)
+	}
 	return out
 }
+
+// share moves words from the end of a to the start of b, for as long as that
+// makes the shorter of the two longer.
+func share(a, b string, fits func(string) bool) (string, string) {
+	for {
+		words := localization.Words(a)
+		if len(words) < 2 {
+			return a, b
+		}
+		last := words[len(words)-1]
+		less := strings.Join(words[:len(words)-1], " ")
+		more := last + " " + b
+		if !fits(more) || min(letters(less), letters(more)) <=
+			min(letters(a), letters(b)) {
+			return a, b
+		}
+		a, b = less, more
+	}
+}
+
+// letters is how many letters and signs s has.
+func letters(s string) int { return utf8.RuneCountInString(s) }
 
 // clauses splits a line after each comma, colon and sentence's end; a word
 // or two on their own («Å,») go with what follows.
@@ -197,6 +261,9 @@ type Style struct {
 	// the key of D minor, and «D.» that of D major
 	KeepCase bool
 	Level    int // how strong the flash is: 0 plain, up to 4 jackpot
+	// Hot words stay red-hot in the piano's wood, and are seen at a
+	// glance: they say to hurry
+	Hot bool
 }
 
 // The pauses between two lines, in seconds.

@@ -135,6 +135,8 @@ func TestMain(m *testing.M) {
 		// for TestLessonsReached
 		lessonsReachedMade = makeLessonsReached()
 		wordStylesMade = makeWordStyles()   // for TestWordStyles
+		burntPixelsMade = makeBurntPixels() // for TestBurntPixels
+		woodWordsMade = makeWoodWords()     // for TestWoodWords
 		steadyStaffMade = makeSteadyStaff() // for TestSteadyStaff
 		steadyScoreMade = watchScore()      // for TestSteadyScore
 		overlapsMade = someOverlaps()       // for TestOverlaps

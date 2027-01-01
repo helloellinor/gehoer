@@ -159,8 +159,8 @@ func (b Board) frontY(r rl.Rectangle, scale float32) float32 {
 	}
 	cam := b.Camera(float32(w) / float32(h))
 	// the case's near bottom corner: its lowest point
-	p := rl.GetWorldToScreenEx(rl.NewVector3(-0.2, -PressTilt-0.3, 0.2),
-		cam, w, h)
+	p := rl.GetWorldToScreenEx(rl.NewVector3(-caseSide, -caseFoot,
+		caseLip), cam, w, h)
 	return r.Y + p.Y/scale
 }
 

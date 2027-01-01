@@ -32,6 +32,8 @@ var shownWithoutVoice = map[string]string{
 	`g.Tr("Grunntonen?")`: "it asks for a tone right after the praise, and " +
 		"the ear is to be free for it",
 	`"Grunntonen?"`: "the same, in its turn with the voice off",
+	`g.Tr("vesle ...")`: "what the key V does while an interval is typed: " +
+		"a name to be finished",
 	`r.name + ": " + name`: "which medal it was, under «Ny medalje!», " +
 		"which is said",
 }
