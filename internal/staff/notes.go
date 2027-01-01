@@ -92,13 +92,15 @@ func (v View) chord(right, yours []gamut.Tone) []notation.Note {
 }
 
 // column are the notes of column i, where the tones come one after the
-// other: the right one, and yours where it is another.
+// other: the right one, and yours where it is another; or when the two take
+// turns, the one whose turn it is.
 func (v View) column(right, yours []gamut.Tone, i int) []notation.Note {
 	var col []notation.Note
-	if i < len(right) {
+	same := i < len(right) && i < len(yours) && yours[i] == right[i]
+	if i < len(right) && (same || v.Turn != YoursTurn) {
 		col = append(col, v.asked(right[i], i, look.NoteRight))
 	}
-	if i < len(yours) && (i >= len(right) || yours[i] != right[i]) {
+	if i < len(yours) && !same && v.Turn != RightTurn {
 		col = append(col, v.asked(yours[i], max(i, 1),
 			look.NoteWrong))
 	}

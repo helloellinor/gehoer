@@ -54,10 +54,20 @@ func (b *Band) Slide(v View, share float32) {
 // Before the answer it has one size whatever it hides: the smallest,
 // round the heads alone, as if no hidden note had a sign before it nor a
 // chord a second in it, so the band's width gives nothing away. Once
-// answered it grows to fit what it covers.
+// answered it grows to fit what it covers. Where yours and the right ones take
+// turns it fits both, and stands still as they come and go.
 func (v View) bandEnds(staffX float32) (left, right float32) {
-	notes, firstX, headWidth := v.notes(staffX)
 	band := notation.NewBand()
+	v.cover(&band, staffX)
+	if v.Turn != SideBySide {
+		v.other().cover(&band, staffX)
+	}
+	return band.Ends()
+}
+
+// cover makes band reach round the notes that stand on the staff now.
+func (v View) cover(band *notation.Band, staffX float32) {
+	notes, firstX, headWidth := v.notes(staffX)
 	for _, n := range notes {
 		if n.Given && !v.together() {
 			continue // the first tone is not hidden
@@ -72,9 +82,8 @@ func (v View) bandEnds(staffX float32) (left, right float32) {
 			band.CoverHead(x, headWidth)
 			continue
 		}
-		v.Engraver.Cover(&band, n, headWidth)
+		v.Engraver.Cover(band, n, headWidth)
 	}
-	return band.Ends()
 }
 
 // bandRect is the band b as it is drawn now, on a staff whose bottom line

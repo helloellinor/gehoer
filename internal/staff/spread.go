@@ -11,10 +11,11 @@ import (
 // How the notes share the staff's length.
 //
 // The staff keeps its length when yours come beside the right ones after a
-// wrong answer, and the columns draw nearer together. Upright a longer staff
-// is a smaller one, for it is as wide as the screen; on the Mac it stands in
-// the middle, and a longer one begins farther to the left. Only on a phone
-// lying down does it grow.
+// wrong answer, and the columns draw nearer together. On a phone a longer
+// staff is a smaller one, for its room is as wide as before; on the Mac it
+// stands in the middle, and a longer one begins farther to the left. Where
+// they have no room however near they stand, the two take turns on a phone
+// (turns.go).
 
 // spread is where the notes stand along the staff.
 type spread struct {
@@ -33,9 +34,6 @@ const chordLead = 250
 // the last one, for the band round it.
 const leastLead, leastTail = 112, 24
 
-// oneLength reports whether the staff keeps its length when yours come.
-func oneLength() bool { return !look.Touch || look.Portrait() }
-
 // columns is how many columns of notes there are, one after the other.
 func (v View) columns() int {
 	return max(len(v.Question.Tones), len(v.Yours))
@@ -45,7 +43,7 @@ func (v View) columns() int {
 func (v View) spread() spread {
 	s := spread{lead: layout.StaffLead + v.Inset,
 		gap: v.Traits.NoteGap}
-	if !oneLength() || v.Length <= 0 || len(v.Yours) == 0 ||
+	if v.Length <= 0 || len(v.Yours) == 0 || v.Turn != SideBySide ||
 		v.together() || v.Engraver == nil {
 		return s
 	}
@@ -109,10 +107,24 @@ func (c *compared) at(tones []gamut.Tone, i int) *gamut.Tone {
 	return &tones[i]
 }
 
+// ledgered reports whether a tone in column i stands on ledger lines.
+func (c *compared) ledgered(v *View, i int) bool {
+	return i < len(c.right) &&
+		notation.Ledgered(v.pos(*c.at(c.right, i))) ||
+		i < len(c.yours) &&
+			notation.Ledgered(v.pos(*c.at(c.yours, i)))
+}
+
 // leastAfter is the least room from a head in column i to one in the next:
-// the head, a little air, and the next one's accidentals.
+// the head, a little air, and the next one's accidentals. On a phone it is a
+// little more after one with ledger lines, which else would meet the next
+// one's, or its sign; the Mac's staff is as it was.
 func (c *compared) leastAfter(v *View, i int) float32 {
 	room := c.head + c.air
+	if look.Touch && c.ledgered(v, i) {
+		room = c.head +
+			max(c.air, v.Engraver.LedgerAir(c.ledgered(v, i+1)))
+	}
 	sign := func(tones []gamut.Tone) float32 {
 		if i+1 >= len(tones) {
 			return 0
